@@ -8,7 +8,7 @@ Tried with a stand-in AI only, by playing some 250 real skips on made-up saves: 
 - **The new system runs the skip.** The old engine for countries does no sums in his game and makes no AI requests of its own: a skip is one request. What was left of it was text, some of it wrong. It is out.
 - **Eleven faults fixed.** The two worst: an Action given a second time under the same headline never happened, and only Britain and America ever moved.
 - **Events do follow him, but not everywhere.** Money, firms, people, votes, wars and office reach the story. His older private past, his fame and the balance of what is told hardly do.
-- **Four things for him to decide,** at the end.
+- **The four questions it ended with** were taken up the same evening: see "Done since".
 
 ## How an event comes to be
 1. The skip is cut at the day of any vote he has a part in, so time stops there.
@@ -58,7 +58,7 @@ Still there, and harmless:
 | Fame | **Weakly.** The number is told, and little changes with it. |
 | What the news is about | **Hardly.** The same balance for a student, a Prime Minister and a criminal. |
 | Leading another country | **Partly.** He is told as its leader, but the news and figures are still Britain's. |
-| **His own older past** | **No.** The game's history keeps public events alone. About ten months back, small private things are gone from what the AI reads, unless they are on somebody's card, his records or a storyline. |
+| **His own older past** | **Now yes** (see "Done since"). It was: the game's history keeps public events alone. About ten months back, small private things are gone from what the AI reads, unless they are on somebody's card, his records or a storyline. |
 
 ## What could hurt a long game
 1. **Leaders abroad go stale.** Britain, France, Germany and America change on the real day by themselves. The rest wait for the AI to remember: left alone, Renzi, Rajoy and Davutoğlu still lead in 2021.
@@ -69,11 +69,17 @@ Still there, and harmless:
 6. **Saudi Arabia sinks for years:** its economy goes from 55 to 26 by 2021, from first guesses made in December. Claude A's to tune.
 7. **Growth is fine.** What the AI reads levels off near 170,000 characters, a skip stays at four to ten seconds, and five years added a tenth to the save.
 
-## For him to decide
-1. **Should real leaders abroad change on their real day by themselves,** where nothing he did changed it, and settle those old elections? It ends 1 and 2. *Our pick: yes.* Costs his AI nothing.
-2. **Should the story remember his private past?** A short paragraph a year, written with the history the AI already writes. *Our pick: yes.* It fits in what was cut today.
-3. **Should the AI be able to say "this didn't happen here"** of a real event he has stopped? *Our pick: yes,* a few words.
-4. **A year's skip: more events, or fewer of each kind?** *Our pick: more events.*
+## Done since: his own story (Claude C, 24 December, evening)
+He asked for the fixes to be split with Claude B, which was taken as his yes to the four questions this report ended with. Three are mine:
+- **"This didn't happen here."** The AI can say it of a real event due in the skip, by that event's own id and with what he did to stop it. The event isn't written in, no country feels it, he is told in the skip's notes, and the next skip knows. Without a reason, or where the answer tells the event all the same, it happens as it did. Tried: the Brussels bombers arrested in February, no bombing in March, Belgium untouched.
+- **His private past.** When the game folds its older history, the same request also gets his older private events and writes a paragraph for each year, of about 50 words. **The limits:** a skip is told about 750 characters of it, which is the last two years or so; the years before stay in the save. No event is ever removed. It is told to skips alone, never to a post, a person or the world, and not to the Advisor.
+- **A very long skip asks for what it has to tell.** A year now asks for 23 to 27 events. A month asks as before.
+
+**Found on the way (B-82, fixed):** the world's history is read by everyone, and the AI was told to keep his private life out of it only when a skip carried that job. Asked on its own, as it is in his game, it was given his closed chats and Actions with no such word. It is told every time now.
+
+**What it costs his AI:** at most what was cut this afternoon, about 1,300 characters a skip: up to 750 for the past, and about 2,500 more in the history request, which comes about every fifth skip.
+
+Claude B has the other half: leaders and elections abroad (1 and 2 above), and lines about the dead.
 
 ## Known, not mended
 - A line about somebody dead ("feels happy") is still filed on them, if the AI writes one.

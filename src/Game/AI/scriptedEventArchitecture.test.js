@@ -19,7 +19,7 @@ test("time skips gate authored beats natively before prompting and persist accep
   assert.equal(gameplay.includes("simulationHistory).length === 0 && segmentIndex === 0"), false);
   assert.match(gameplay, /planScriptedEvents\(/);
   assert.match(gameplay, /scriptedPlan\.eligible/);
-  assert.match(gameplay, /buildScriptedEventsInstruction\(scriptedBeats, \{ language: scriptedLanguage \}\)/);
+  assert.match(gameplay, /buildScriptedEventsInstruction\(scriptedBeats, \{ language: scriptedLanguage, life: Boolean\(state\.life\) \}\)/);
   assert.match(gameplay, /commitScriptedEventPlan\(/);
   assert.match(gameplay, /scriptedEventState:\s*state\.scriptedEventState/);
   assert.match(gameplay, /scriptedEventState:\s*normalizeScriptedEventState\(/);

@@ -249,7 +249,7 @@ export const takePreventedBeats = (answer, due) => {
         if (!found) { rest.push(line); continue; }
         const row = Object.fromEntries(lineBody(found[1]).split("|").map((part) => /^\s*(event|why)\s*:\s*(.*)$/i.exec(part)).filter(Boolean).map(([, key, value]) => [key.toLowerCase(), value.trim()]));
         const beat = row.event ? asArray(due).find((one) => beatKey(one?.id) === beatKey(row.event)) : null;
-        if (beat && row.why && !beatIsWritten(beat, answer?.events) && !prevented.some((one) => one.beat === beat)) prevented.push({ beat, reason: row.why.slice(0, 200) });
+        if (beat && row.why && !beatIsWritten(beat, answer?.events) && !prevented.some((one) => one.beat === beat)) prevented.push({ beat, reason: row.why.slice(0, 200).replace(/[.\s]+$/, "") });
     }
     if (rest.length !== lines.length) answer.characterUpdates = typeof said === "string" ? rest.join("\n") : rest;
     return prevented;

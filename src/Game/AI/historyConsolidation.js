@@ -275,16 +275,18 @@ const historyJobFence = (edge) => `########## ${edge} OF A SEPARATE JOB: THE HIS
 // The job's two fences, for what reads the assembled prompt (promptDedupe.js collapseRepeatsInsideJob).
 export const HISTORY_JOB_FENCES = Object.freeze({ begin: historyJobFence("BEGINNING"), end: historyJobFence("END") });
 
+// A life-sim game's (runtime/lifeEvents.js), whose history everyone reads and his private life is not in: part of the brief itself, so that the fold asked
+// on its own after a skip has it too. Only the skip that carried one did, and the talks and Actions folded are his private ones as well.
+export const PUBLIC_HISTORY_RULE = "The history it writes is public, read by everyone in the world: put nothing of the player's private life in it (what he did, who he was with), only what the world could know.";
+
 // `brief`: the system prompt the consolidator's own request would have carried.
-// `privateLife`: a life-sim game (runtime/lifeEvents.js), whose summary everyone reads and his private life is not in.
-export const buildSkipHistoryJob = (brief, { privateLife = false } = {}) => {
+export const buildSkipHistoryJob = (brief) => {
   const text = normalizeString(brief);
   if (!text) return "";
   return [
     historyJobFence("BEGINNING"),
-    ...(privateLife ? ["The history it writes is public, read by everyone in the world: put nothing of the player's private life in it (what he did, who he was with), only what the world could know."] : []),
     "One more job rides on this answer, and it is separate from the period you are simulating: the campaign's older history is due to be folded into its history document. Everything between these two fence lines is that job's own brief. The role it gives you, its inputs and its rules belong to it alone, and nothing in it changes how you write the events.",
-    `Do it LAST, after the events and everything else, and put its answer in the "${HISTORY_FIELD}" field: ${HISTORY_TIERS_OUTPUT}, with "eras" too where the brief asks for them. Where the brief tells you to return JSON, to use a tool, or shows an output format, that describes the content of this one field.`,
+    `Do it LAST, after the events and everything else, and put its answer in the "${HISTORY_FIELD}" field: ${HISTORY_TIERS_OUTPUT}, with "eras" and the other fields too where the brief asks for them. Where the brief tells you to return JSON, to use a tool, or shows an output format, that describes the content of this one field.`,
     "It covers ONLY the events, conversations and orders its brief lists. The events you write in this answer are not part of it: they are folded on a later turn.",
     "",
     text,
