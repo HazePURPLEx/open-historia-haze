@@ -17,7 +17,7 @@ export const createStrip = (app) => {
     while (cards.length > n) { cards.pop().remove(); ways.pop().remove(); } while (cards.length < n) { const c = card(cards.length), w = way(); cards.push(c); ways.push(w); row.append(c, w); }
     poses().forEach((p, i) => {
       const c = cards[i], w = ways[i], on = i === app.p; c.setAttribute("aria-current", String(on)); c.setAttribute("aria-label", `Pose ${i + 1} of ${n}${p.hold || p.act ? `, ${stays(p).toLowerCase()}` : ""}`); c.stay.textContent = stays(p); const pic = app.picture(i); if (pic) { if (c.img.src !== pic) c.img.src = pic; c.img.hidden = false; } else c.img.hidden = !c.img.src;
-      w.children[0].textContent = paceOf(p.time); w.children[1].textContent = secs(p.time); w.classList.toggle("round", i === n - 1 && goes); w.setAttribute("aria-label", `${i === n - 1 ? "Back to the first" : `To pose ${i + 2}`}: ${paceOf(p.time)}, ${secs(p.time)}. Change`);
+      w.children[0].textContent = p.auto ? secs(p.time) : paceOf(p.time); w.children[1].textContent = p.auto ? "as it takes" : secs(p.time); w.classList.toggle("round", i === n - 1 && goes); w.setAttribute("aria-label", `${i === n - 1 ? "Back to the first" : `To pose ${i + 2}`}: ${p.auto ? "as long as it takes" : paceOf(p.time)}, ${secs(p.time)}. Change`);
     });
     lay(); tabs.replaceChildren(...app.scene.moves.map((m, i) => { const on = i === app.m, b = el("button", { class: "tab", "aria-pressed": String(on), onclick: (e) => (on ? moveMenu(e.currentTarget) : app.go(i, 0)) }, el("span", {}, m.name), on && icon("more", 18)); if (on) b.setAttribute("aria-label", `${m.name}, options`); return b; }), button("Add a move", (e) => addMenu(e.currentTarget), { icon: "plus", class: "quiet" }));
     all.hidden = app.scene.moves.length < 2; where();
