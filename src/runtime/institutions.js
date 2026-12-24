@@ -8,7 +8,7 @@ import { stableAsciiId } from "./stableId.js";
 export const INSTITUTIONS_SCHEMA_VERSION = 1;
 export const INSTITUTION_LEDGER_VERSION = 1;
 
-const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const clean = (value) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim();
 const lower = (value) => clean(value).toLocaleLowerCase();
 const array = (value) => Array.isArray(value) ? value : [];
 const clone = (value) => {

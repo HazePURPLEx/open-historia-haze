@@ -22,7 +22,7 @@ import { getPoliticalProfile, getPoliticalProfileKey, isParliamentarySystem } fr
 import { leadsOf, takenByHim, warsOnNewLeader } from "./wars.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
-const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const clean = (value) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim();
 const fold = (value) => clean(value).toLowerCase();
 const nameOf = (holder) => clean(typeof holder === "string" ? holder : holder?.name);
 // (The same two names are asked about on every day of a skip: each pair is looked at once.)

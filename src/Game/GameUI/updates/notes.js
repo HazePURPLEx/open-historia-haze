@@ -85,6 +85,20 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/worldLookups.js, politicalActors.js, gameState.js, character.js (docs/integration/speed/README.md).
+  {
+    id: "2026-12-quicker",
+    kind: "minor",
+    date: "2026-12-24",
+    banners: [{
+      title: "Quicker",
+      items: [
+        "Every window opens sooner. You and Power open in half the time or less.",
+        "Opening a game takes about a fifth less.",
+        "The game's own part of a time skip takes about a quarter less. How long your AI takes to write is up to your AI.",
+      ],
+    }],
+  },
   // GameUI/window/BarButton.jsx, bar.css, hudDock.js, and a walk of every screen at phone size (docs/integration/phone-upright/README.md).
   {
     id: "2026-12-bar-of-six",

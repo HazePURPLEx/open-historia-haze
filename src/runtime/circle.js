@@ -54,7 +54,7 @@ const FIELD_MOST = Object.freeze({ name: 60, title: 120, role: 200, species: 60,
 export const CIRCLE_FIELDS = Object.freeze(Object.keys(FIELD_MOST));
 
 const list = (value) => (Array.isArray(value) ? value : []);
-const oneLine = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+const oneLine = (value, most) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim().slice(0, most);
 // A card's text cut to fit at a clause or a word, never mid-word ("…Oxford University Athl", the Oxford game's Ines
 // Duarte, HazePURPLEx, 2026-12-13).
 const fitLine = (value, most) => {
@@ -67,7 +67,7 @@ const fitLine = (value, most) => {
 };
 const fold = (value) => oneLine(value, 120).toLowerCase();
 // A game date, BC years and long years included (a YYYY-MM-DD pattern lost them: review, 2026-12-10).
-const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
+const dateOf = (value) => { const said = oneLine(value, 20); return isGameDate(said) ? normalizeGameDate(said) : ""; };
 // Marked quiet by a skip that had no date to give.
 const UNDATED = "undated";
 

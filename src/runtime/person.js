@@ -29,7 +29,7 @@ export const PERSON_STATS_MOST = 25;
 const NOTE_MOST = 200;
 
 const isRecord = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
-const clean = (value, most = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+const clean = (value, most = 120) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim().slice(0, most);
 const fold = (value) => clean(value).toLocaleLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const DATE = /^-?\d{4,6}-\d{2}-\d{2}$/;
 

@@ -8,13 +8,15 @@
 
 let reading = null;
 
+// (A read of another world inside it, as one worked out from the first, keeps its own answers, and the first's go on after it.)
 export const readingWorld = (world, read) => {
-  if (reading || !world || typeof world !== "object") return read();
+  if (reading?.world === world || !world || typeof world !== "object") return read();
+  const outer = reading;
   reading = { world, answers: new Map() };
   try {
     return read();
   } finally {
-    reading = null;
+    reading = outer;
   }
 };
 
