@@ -94,3 +94,16 @@ test("In a game played as one person it has the look of the other screens, and o
   for (const file of [advisor, recipients]) for (const [, size] of file.matchAll(/fontSize: ?"(0?\.\d+)rem"/g)) assert.ok(Number(size) >= 0.75, size);
   for (const [, size] of `${styles}${look}`.matchAll(/font-size: (0?\.\d+)rem/g)) assert.ok(Number(size) >= 0.75, size);
 });
+
+test("The one look keeps what he writes in on the window, however short, and cuts no name, mode or number", () => {
+  const look = read("./advisorLook.css"), rule = (selector, from = look) => from.split("\n").find((line) => line.includes(`${selector} {`)) || "";
+  assert.match(rule(".oh-advisor-recipient-trigger"), /flex: 1 1 0; min-width: 7\.5rem/);
+  assert.match(rule(".oh-advisor-request-modes"), /flex-wrap: wrap/);
+  assert.match(rule(".oh-advisor-start-form:not(:has(> section))"), /flex: 0 0 auto !important/);
+  assert.match(rule(".oh-md-table-wrap :is(th, td)"), /overflow-wrap: break-word/);
+  const short = look.slice(look.indexOf("@media (max-height: 700px)"));
+  assert.match(rule(".oh-advisor-start-form", short), /max-height: 40% !important/);
+  assert.match(rule(".oh-advisor-request-modes", short), /flex-wrap: nowrap/);
+  // Every rule of it is for the game he plays as one person.
+  assert.ok(!look.split("\n").some((line) => /^\s*\.oh-advisor/.test(line) && !line.includes("[data-one-look]")));
+});
