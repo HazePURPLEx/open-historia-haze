@@ -59,10 +59,10 @@ const AO = (v) => /* glsl */`
     reflectedLight.indirectSpecular *= ao * ao; reflectedLight.directSpecular *= mix(1., ao, .7); reflectedLight.directDiffuse *= mix(1., ao, .45); }`;
 
 export const skinMaterial = (maps, share) => {
-  const u = share ? { ...share, skinC: { value: maps.c }, skinM: { value: maps.m }, muscle: { value: new Vector2(.2, .2) } } : { skinA: { value: maps.a }, skinB: { value: maps.b }, tone: { value: new Color("#dcae90") }, hairTone: { value: new Color("#2b1c14") }, brow: { value: 1 }, scalp: { value: 0 } };
+  const u = share ? { ...share, skinC: { value: maps.c }, skinM: { value: maps.m }, muscle: { value: new Vector2(.2, .2) } } : { skinA: { value: maps.a }, skinB: { value: maps.b }, tone: { value: new Color("#dcae90") }, hairTone: { value: new Color("#2b1c14") }, brow: { value: 1 }, scalp: { value: 0 }, makeup: { value: 0 } };
   return build({ roughness: .5, metalness: 0 }, {
     vhead: "attribute float part, scalpy; varying float vPart, vScalp;", vertex: "vPart = part * 255.; vScalp = scalpy;",
-    head: "varying float vPart, vScalp; uniform sampler2D skinA, skinB, skinC, skinM; uniform vec2 muscle; vec4 cMu; float kMu; uniform vec3 tone, hairTone; uniform float brow, scalp; vec4 sA, sB; float inMouth, teeth;",
+    head: "varying float vPart, vScalp; uniform sampler2D skinA, skinB, skinC, skinM; uniform vec2 muscle; vec4 cMu; float kMu; uniform vec3 tone, hairTone; uniform float brow, scalp, makeup; vec4 sA, sB; float inMouth, teeth, onScalp;",
     colour: /* glsl */`
       #ifdef BODY
  vec4 c4 = texture2D(skinC, vP); sA = vec4(c4.rg, 0., 0.); sB = vec4(.5, .5, c4.b, c4.a); cMu = texture2D(skinM, vP); kMu = mix(muscle.x, muscle.y, cMu.a); sB.b *= mix(1., cMu.b, kMu * .6); sA.r *= mix(1., cMu.b * .25 + .75, kMu * .5);
@@ -73,9 +73,9 @@ export const skinMaterial = (maps, share) => {
       teeth = smoothstep(1.5, 1.9, vPart) * (1. - smoothstep(2.1, 2.5, vPart)); inMouth = smoothstep(.5, .9, vPart) * (1. - teeth);
       { vec3 c = tone; float red = (sA.g - .5) * 2., deep = 1. - dot(tone, vec3(.33));
         c *= 2. * sA.r;
-        c = mix(c, c * vec3(1.06, .72, .70), clamp(red, 0., 1.) * mix(1., .75, deep)); c = mix(c, c * vec3(.94, 1.01, 1.0), clamp(-red, 0., 1.));
-        float lip = sA.a; vec3 lc = mix(vec3(.60, .255, .235), tone * vec3(.78, .52, .52), .55); c = mix(c, lc * 2. * sA.r, lip * .82);
-        float sc = smoothstep(.25, .75, vScalp) * scalp, h = clamp(sA.b * brow, 0., 1.); c = mix(c, hairTone * .8 + tone * .02, h); c = mix(c, hairTone * mix(.75, .26, step(.5, scalp)), sc); sB.a *= 1. - sc;
+        c = mix(c, c * vec3(1.06, .72, .70), clamp(red * (1. + .7 * makeup), 0., 1.) * mix(1., .75, deep)); c = mix(c, c * vec3(.94, 1.01, 1.0), clamp(-red, 0., 1.));
+        float lip = sA.a; vec3 lc = mix(vec3(.60, .255, .235), tone * vec3(.78, .52, .52), .55); lc = mix(lc, vec3(.50, .12, .13), makeup * .6); c = mix(c, lc * 2. * sA.r, lip * mix(.82, .94, makeup));
+        float sc = smoothstep(.25, .75, vScalp) * scalp, h = clamp(sA.b * brow, 0., 1.); c = mix(c, hairTone * .8 + tone * .02, h); c = mix(c, hairTone * mix(.75, .30, step(.5, scalp)), sc); sB.a *= 1. - sc; onScalp = sc;
         c = mix(c, vec3(.36, .10, .095) , inMouth); c = mix(c, vec3(.74, .70, .62), teeth);
         diffuseColor.rgb = c; }`,
     rough: "roughnessFactor = mix(.66, .30, sB.a); roughnessFactor = mix(roughnessFactor, .28, max(inMouth, teeth));",
@@ -84,17 +84,19 @@ export const skinMaterial = (maps, share) => {
  s += (cMu.rg - .5) * 1.2 * kMu;
 #endif
  if (vPart < .5) { mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); } }`,
-    ao: AO("sB.b * mix(1., .42, max(inMouth * step(vPart, 1.5), 0.)) * mix(1., .75, teeth)"), soft: "1.0",
+    ao: AO("sB.b * mix(1., .42, max(inMouth * step(vPart, 1.5), 0.)) * mix(1., .75, teeth)") + "reflectedLight.directSpecular *= 1. - .95 * onScalp; reflectedLight.indirectSpecular *= 1. - .95 * onScalp;", soft: "1.0",
   }, u, share ? "body" : "skin", { defines: share ? { BODY: "" } : null });
 };
 
 export const FABRICS = { cotton: [0, .90, .10, 1], jersey: [1, .92, .14, 1], knit: [2, .95, .30, 1], denim: [3, .86, .05, 1], wool: [4, .93, .25, 1], satin: [5, .52, .08, 1], leather: [6, .48, 0, 1], rubber: [7, .75, 0, 1] };
-export const clothMaterial = (map, weave) => {
-  const u = { clothMap: { value: map }, weave: { value: weave }, tint: { value: new Color("#888") }, tint2: { value: new Color("#eee") }, tint3: { value: new Color("#ddd") }, kind: { value: new Vector2(0, 0) }, fuzz: { value: .1 }, rough: { value: .9 }, tile: { value: 12 }, fade: { value: 0 }, detail: { value: .6 } };
+const LAP = 'attribute vec4 lapv; uniform vec2 lap;', LAID = 'transformed += lapv.xyz * mix(lap.y, lap.x, lapv.w);';
+export const clothMaterial = (map, weave, lap) => {
+  const u = { clothMap: { value: map }, weave: { value: weave }, tint: { value: new Color("#888") }, tint2: { value: new Color("#eee") }, tint3: { value: new Color("#ddd") }, kind: { value: new Vector2(0, 0) }, fuzz: { value: .1 }, rough: { value: .9 }, tile: { value: 12 }, fade: { value: 0 }, detail: { value: .6 }, cutY: { value: -9 }, ...(lap && { lap }) };
   return build({ roughness: .9, metalness: 0, side: DoubleSide }, {
-    vhead: "attribute float part; varying float vPart;", vertex: "vPart = part * 255.;",
-    head: "varying float vPart; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard; vec3 fuzzC;",
+    vhead: "attribute float part; varying float vPart, vRest;" + (lap ? LAP : ""), vertex: "vPart = part * 255.; vRest = position.y;" + (lap ? LAID : ""),
+    head: "varying float vPart, vRest; uniform float cutY; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard; vec3 fuzzC;",
     colour: /* glsl */`
+      if (vRest < cutY) discard;
       cM = texture2D(clothMap, vP); isTrim = smoothstep(.5, .9, vPart) * (1. - smoothstep(1.1, 1.5, vPart)); isHard = smoothstep(1.5, 1.9, vPart);
       { wV = textureGrad(weave, fract(vP * tile) * .24 + .005 + kind, dFdx(vP * tile) * .24, dFdy(vP * tile) * .24);
         vec3 c = mix(mix(tint, tint2, isTrim), tint3, isHard); float sh = cM.a * 2.;
@@ -105,7 +107,7 @@ export const clothMaterial = (map, weave) => {
     normal: /* glsl */`{ vec2 s = (cM.rg - .5) * 3. + (wV.rg - .5) * 1.4 * detail * (1. - isHard); mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); }`,
     ao: AO("mix(.30, 1., pow(cM.b, .8))") + /* glsl */`{ float rim = pow(1. - saturate(dot(normal, geometryViewDir)), 3.); vec3 L = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; reflectedLight.indirectDiffuse += L * rim * fuzz * 2.2; }`,
     soft: ".25",
-  }, u, "cloth");
+  }, u, lap ? "skirt" : "cloth");
 };
 
 export const hairMaterial = (strips) => {
@@ -147,13 +149,18 @@ export const eyeMaterial = () => {
 export const lashMaterial = () => build({ color: "#120b08", roughness: .9, side: DoubleSide, alphaTest: .3, alphaToCoverage: true }, {
   colour: /* glsl */`{ float low = step(vP.x, .5), n = mix(92., 60., low), t = vP.y * mix(1.25, 3., low), a = 0.;
     for (int k = 0; k < 2; k++) { float x = vP.x * n + float(k) * .5, i = floor(x) + float(k) * 57., r = fract(sin(i * 91.7) * 437.5), c = .5 + (r - .5) * .4 + (fract(r * 7.3) - .5) * .9 * t, wide = mix(.42, .05, t), w = abs(fract(x) - c), l = .5 + .5 * r; a = max(a, (1. - smoothstep(wide, wide + max(.10, fwidth(x)), w)) * (1. - smoothstep(l * .8, l, t))); }
-    a = mix(max(a * .9, 1. - smoothstep(.06, .16, t)), a * .55, low); diffuseColor.a = a; }`,
+    a = mix(max(a * .9, 1. - smoothstep(.06, .16, t)), a * .42, low); diffuseColor.a = a; }`,
 }, {}, "lash");
 
 export const hairShadow = (strips) => {
   const m = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide });
   m.onBeforeCompile = (sh) => { skinned(sh); sh.uniforms.strips = { value: strips }; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvP = uv;"); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vP; uniform sampler2D strips;").replace("#include <map_fragment>", "if (texture2D(strips, vP).r < .4) discard;"); };
   m.customProgramCacheKey = () => "people-hair-shadow"; return m;
+};
+export const skirtShadow = (lap) => {
+  const m = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide });
+  m.onBeforeCompile = (sh) => { skinned(sh); sh.uniforms.lap = lap; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + LAP).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + LAID); };
+  m.customProgramCacheKey = () => "people-skirt-shadow"; return m;
 };
 export const shadowMaterials = () => {
   const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking }), dist = new MeshDistanceMaterial();
