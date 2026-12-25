@@ -177,7 +177,7 @@ class Person {
         const n = p.pos.length / 3, g = new BufferGeometry(); g.setIndex(attr(n < 65536 ? Uint16Array.from(p.tri) : p.tri, 1)); for (const [k, v, w, norm] of [["position", p.pos, 3], ["normal", p.nor, 3], ["uv", p.uv, 2], ["part", p.part, 1, true], ["skinIndex", p.si, 4], ["skinWeight", p.sw, 4, true]]) g.setAttribute(k, attr(v, w, norm)); g.setAttribute("arm", attr(this.#arm(g), 1, true));
         if (old) { const o = old[i]; o.mesh.geometry.dispose(); o.mesh.geometry = g; return Object.assign(o, { pos: p.pos, nor: p.nor, whole: null }); }
         let mat; if (p.kind === "metal") mat = metalMaterial("#ffffff"); else { mat = clothMaterial(this.lib.plain ?? flat(128, 128, 255, 128), this.lib.weave, null, this.press, false); const u = mat.userData.u, [k, rough, fuzz] = FABRICS[p.fabric]; u.kind.value.set((k % 4) * .25, Math.floor(k / 4) * .25); u.rough.value = p.rough ?? rough; u.fuzz.value = fuzz; u.tile.value = p.tile; u.detail.value = p.detail; }
-        const mesh = this.#add(g, mat, null); mesh.userData.small = slot; return { ...p, mesh, mat };
+        const mesh = this.#add(g, mat, null); mesh.userData.small = slot; mesh.userData.paint = p.kind === "metal" ? (p.own ? (slot === "watch" ? "watch2" : slot) : null) : p.plain ? null : slot; return { ...p, mesh, mat };
       }) };
     }
     this.#tones();
