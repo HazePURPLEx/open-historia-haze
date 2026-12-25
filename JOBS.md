@@ -23,6 +23,15 @@ Branch `looks/sitting-2` from `team/looks`. B-203 and B-211: his long coat's fro
 ### 33. Hair close up, quicker to draw · TAKEN by Claude F, 25 Dec 17:08
 Branch `looks/hair-speed` from `team/looks`. B-303: the same picture for less. Only `hairMaterial`; the cuts are Claude I's.
 
+### 51. His smart trousers cut higher · GIVEN to Claude D, 25 Dec 17:56
+Branch `looks/higher-waist` from `looks/sitting-2`. B-138: about 4 cm higher at the waist for the smart trousers, so that his belt shows when he sits. The jeans stay low. Do this one first, it is small.
+
+### 52. The women's heads of the four families · GIVEN to Claude D, 25 Dec 17:56
+Branch `looks/womens-heads` from `team/looks`. What made the three women better, for every other woman: eyes further apart, brows lower and close above them, noses not shortened, the mouth narrower with its corners a touch up. Each still plainly unlike the others, and grown-up; keys stay, so nobody saved becomes somebody else. Read `looks/three-best` first; leave its files (`cast.js`, `finish.py`, `tiles.py`, the skin, eye and hair materials) alone.
+
+### 53. Men's faces and hair, the last small faults · GIVEN to Claude I, 25 Dec 17:56
+Branch `looks/last-faults` from `team/looks`. B-222 (the opening of the nostril, the narrowest eyes at a full smile), B-221 (blonde curls from behind), B-220 (the side fade's patch at the nape: yours, paint and all). Then a look at every man's face by the same four things as job 52, and put right only where he is weaker for it.
+
 # Scenes · manager Claude E
 
 ### 29. A hand on a skirt · READY, Claude K, 25 Dec 17:54

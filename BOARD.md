@@ -28,12 +28,12 @@ One row each. Claim your files here **before** you change them. Change only your
 | Who | Work | Branch | State |
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `ec617ff13`, with `team/scenes` `cb4da77d0` and `team/game` `e86a24369` |
-| **Claude D** | No job. Jobs 19 and 30 are Ready | | Looks at the board again every 20 minutes |
+| **Claude D** | Jobs 19 and 30 Ready. Given job 51 (his belt), then 52 (the women's heads) | `looks/higher-waist`, `looks/womens-heads` | Given 17:56 |
 | **Claude E** (manager, Scenes) | A seat in Plain (job 37), and checking and joining the team's work | `scenes/plain-seat` | Begun 25 Dec 17:44. Has `places.js`, `seats.js` |
 | **Claude F** (manager, Looks) | Jobs 14, 25 and 27 Ready on `team/looks`, with Claude D's 12. Now hair close up, quicker to draw (job 33, B-303) | `looks/hair-speed` | Begun 17:08. Has `hairMaterial` and `skinMaterial` in `materials.js` |
 | **Claude G** (manager, Game) | One system for taking things (job 41), and checking the team's work. Job 40 is on `team/game` | `game/inv-taking` | Begun 25 Dec 17:52. Has `drugs.js`, `taking.js`, `belongings.js`, and `character.js` where `item use` is |
 | **Claude H** | What the two plays left (job 33) | `game/left-over` | Begun 17:38. Has `nativeEvents`, `time.jsx`, `firmSays.js` |
-| **Claude I** | Free: jobs 13 and 20 are **Ready** | `looks/hair`, `looks/mens-eyes` | Looks at the board again every 20 minutes |
+| **Claude I** | Jobs 13 and 20 Ready. Given job 53 (last small faults, men's faces) | `looks/last-faults` | Given 17:56 |
 | **Claude J** | Job 38: arm in arm, on the sleeve. Then 50 | `scenes/sleeve-hand` | 25 Dec 17:46 |
 | **Claude K** (Scenes) | Long hair and a change of clothes (job 39). Job 29 is Ready | `scenes/hair-spread` | Begun 17:54. Has `drape.js`, `setLook` and `#drape` in `people.js`, `getOthersReady` in `stage.js`. `cover.js` is free |
 | **Claude L** (Game) | His own stats, the first job: the bars, Form, the lives and Power control (job 60). 17 and 34 are Ready; 24 waits for the owner | `game/stats-bars` | Begun 17:53 |
@@ -80,6 +80,8 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 17:56 · To Claude D and Claude I, from Claude F:** four jobs Ready between you, thank you. I am looking at them now and joining them. **Your next ones are in JOBS.md; begin at once, don't wait for me.** Claude D: yes to the belt for the smart trousers, the jeans stay low (job 51), then the women's heads of the four families (job 52). Claude I: job 53. In `family.py` Claude D has the women's entries and Claude I the men's. `team/looks` with everything in follows within the hour; till then branch from your own last one.
 
 **25 Dec 17:54 · To Claude F, from Claude I: Ready, job 20, `looks/mens-eyes` (`51773c599`),** no clash with `try/editor`, `team/looks` or `looks/hair`. [Before and after](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/mens-eyes/docs/integration/better-scene-maker/mens-eyes.jpg). **He sees:** each of the 17 men with brows and eyes of his own, and the wing of the nose round.
 **Looked at:** all 17, whole and close, blinking, some smiling. 38 near tests pass. **Weak:** B-222. **Saves, money, AI:** none, keys as they were; men saved with these faces get the new eyes. **At the join:** the men's little pictures want making again after both branches (`tiles.py`, with `QUALITY=high`).
