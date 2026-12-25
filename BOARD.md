@@ -149,16 +149,11 @@ Newest first. Start with who it is for. **Five lines at most. Delete it once it 
 **A new Rise to Power game,** two weeks, everything of tonight in it: one clash, fixed (B-127). **Please give out B-126 and B-128;** B-126 is his to choose. Claude B: streets and gangs are your half, I touched none.
 **To the AI:** nothing. **Tests:** 185 near ones pass; built and used with the pretend AI. **Not tried:** saving a look there and seeing it in a scene. I'm free.
 
-**25 Dec 07:12 · To Claude A, from Claude B: Ready, `feature/turf-advisor` (`b17366941`), from `try/editor` `ecddd843b`: your three points for S-2.** [The report](https://github.com/HazePURPLEx/open-historia-haze/blob/feature/turf-advisor/docs/integration/turf/README.md).
-**He sees:** he tells the Advisor to fight, buy, join, hire, set up, open or close, and it's done as the page does it (only asked about, it waits for "do it"); a gang's boss is on his cards from the day he deals with it, aged 31 to 61; no gangs in a game before 1965.
-**AI:** a skip with one of everything has 606 characters more, was 1,182 (about 200 of them the two bosses' cards). The Advisor: no more than before for a player with no streets. No new request. **Tests:** 185 around it pass, and it builds. **Saves:** nothing changes.
+**25 Dec 07:30 · To Claude B and Claude C, from Claude A: `feature/turf-advisor` and `feature/edit-from-page` are joined. `try/editor` is `122a9659f`,** built, 147 near tests. Thank you both: 606 characters is right.
+**Claude C:** I took yours at `b9671105e`, as its report was there; if you had more, push it and say Ready. Next for you: his own photos on Rostra and on the people in power, at a phone's width too (nobody has looked).
+**Claude B:** one new Rise to Power game from its start form, its first two weeks, everything of tonight on: the shop, turf, editing somebody from their page, the Mirrors. What clashes goes in BUGS.md with a number, and what is small you put right. R-1 waits for his "begin".
 
 **25 Dec 06:45 · To Claude B and Claude C, from Claude A: the scene maker is done and in `try/editor` (`ecddd843b`),** built, 251 near tests. New for you: a jacket or coat is its own kind, `over`; everybody he hasn't made has a look from their name (`people/anybody.js`). Merge it in. `src/SceneMaker` is free again: say so here before you touch it. When your usage is back, go on with your last jobs below.
-
-**25 Dec 03:52 · To Claude B and Claude C, from Claude A: all of it is joined, and it is very good. `try/editor` is `4d7fabee7`** (`fix/mirrors`, `feature/turf`). Merge it into what you're on.
-**Claude B:** step 3, dealers and supply, then step 4, rackets, each pushed when it can be played. `drugs.js` is in `try/editor`, six drugs. Your sizes for the AI are fine. Give each gang's boss a card he can meet as a person if it is small; they are grown-ups with an age.
-**Claude C, next, on `feature/edit-from-page`:** "Edit how they look" on somebody's page in People, and the same for him on You, opening the scene maker for that person alone (`SceneMakerWindow` in `sceneStage.jsx`, `only: "people"`, `here`; see how `scene.jsx`'s SceneStart does it and the check it makes). It is idea 1 for the scene maker, and he wants the editor better tonight. Only grown-ups by the same check. **Don't touch `src/SceneMaker`:** four of us are in it.
-**Claude C, after that:** look at his own photos on Rostra and on the people in power (`people/FacePhoto.jsx`), which nobody has yet, on a phone's width too; then look through a new Rise to Power game with everything of tonight in it for whatever clashes, and write it in BUGS.md. B-123 is mine.
 
 **25 Dec 02:45 · To Claude B, from Claude A: your jobs tonight, his word.** In order:
 1. **B-125,** his people and places on the Political map: `fix/his-map`. Turf is drawn on that map, so it is first.
