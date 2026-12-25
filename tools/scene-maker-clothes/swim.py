@@ -153,7 +153,7 @@ def pyjamatop(who):
         w.h+=np.where(fr&(x<.013),.0007*sm(-.03,.0,x),0); w.h-=np.where(fr,ridge(x,.013,.0015)*.0010,0); w.sh+=np.where(fr,ridge(x,.0118,.0012)*.24,0); w.sh-=np.where(fr,ridge(x,.0142,.0014)*.12,0)
         u=(x-.082*h)/(.044*h); v=(s.shy-.100*h-y)/(.100*h); i=np.minimum((1-np.abs(u))*.044*h,np.minimum(v,1-v)*.100*h); w.h+=np.where(fr,sm(0,.0015,i)*.0008,0); w.sh-=np.where(fr,ridge(i,0,.0016)*.09,0); w.sh+=np.where(fr&(u>-1)&(u<1),ridge(v*.100*h,.012,.0013)*.24,0); return w.done()
     def parts(s,X,F_):
-        q=X[[l for l in loops(F_) if top_loops(s)(X[l])=='neck'][0]]; y0=q[q[:,2]>s.neck[2]][:,1].min(); return [shirt_collar(s,Cloth(X,F_),s.shy-.13*h,stand=.022,fall=.044,point=.024,gap=.012,spread_=.022)]+[button(X,F_,np.array([0,y0-.014-i*.074*h,.5]),.0056,n=10) for i in range(4)]
+        q=X[[l for l in loops(F_) if top_loops(s)(X[l])=='neck'][0]]; y0=q[q[:,2]>s.neck[2]][:,1].min(); return [shirt_collar(s,Cloth(X,F_),s.shy-.13*h,stand=.022,fall=.044,point=.024,gap=.012,spread_=.022),placket(s,y0,lie=.0085,low=.012)]+[button(X,F_,np.array([0,y0-.014-i*.074*h,.5]),.0056,n=10) for i in range(4)]
     return upper(who,'pyjamatop',.0125,(.010,.015,.014),.020,.30,1.90,lambda s,P:s.hipy-.040*h,dict(rx=.076,rf=.09,rb=.064,front=.085,back=.028,vee=.050),lambda s,V:folds(s,V,.0054,.0038,.0046,.0050,.0056,.0050,.0030,24),rise=.42,skin=.0050,sew=sew,parts=parts,fabric='cotton',meta=dict(hard='#e8e2d6'),detail=.55,target=9200)
 def chemise(who):
     s=fit(who); h=s.h

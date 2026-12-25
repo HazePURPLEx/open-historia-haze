@@ -156,7 +156,7 @@ def shirt(who):
         d,a=w.edge('neck'); w.sh-=ridge(d,.002,.002)*.05; p=1-sm(.0155,.0165,ax); w.h+=np.where(fr,p*.0011,0); w.sh-=np.where(fr,ridge(ax,.0165,.0012)*.09,0); w.stitch(np.where(fr,ax,9),y,.0120,-.05); w.h+=np.where(fr,np.sin(y/.016+2*np.sin(y/.05))*.0004*p,0)
         yk=s.shy+.012*s.h; w.sh-=np.where(w.lab==0,ridge(y,yk-.05*s.h,.0012)*.08,0); w.h-=np.where(w.lab==0,ridge(y,yk-.05*s.h,.0016)*.0006,0); return w.done()
     def parts(s,X,F_):
-        from clothes import shirt_collar; from pieces import Cloth; o=[shirt_collar(s,Cloth(X,F_),s.shy-.12*s.h,gap=.010,point=.026,spread_=.020)]; y0=X[[l for l in loops(F_) if top_loops(s)(X[l])=='neck'][0]]; y0=y0[y0[:,2]>s.neck[2]][:,1].min(); 
+        from clothes import shirt_collar,placket; from pieces import Cloth; o=[shirt_collar(s,Cloth(X,F_),s.shy-.12*s.h,gap=.010,point=.026,spread_=.020)]; y0=X[[l for l in loops(F_) if top_loops(s)(X[l])=='neck'][0]]; y0=y0[y0[:,2]>s.neck[2]][:,1].min(); o.append(placket(s,y0))
         for i in range(6): y=y0-.012-i*.078*s.h; o.append(button(X,F_,np.array([0,y,.5]),.0052,n=10))
         return o
     hem=lambda s,P:s.hemy-.005*s.h+.035*s.h*sm(.06*s.h,.17*s.h,np.abs(P[:,0]))

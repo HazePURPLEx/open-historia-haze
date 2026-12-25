@@ -100,13 +100,20 @@ def covered(who,V,F_,margin=.024,far=.14,arms=.024):
     """for every face of the body: is it well under this cloth?"""
     B,T3=body_low(who); Q4=skin_faces(who)[1]; Nn=normals(B,T3)
     vv=np.unique(Q4); P=B[vv]; hit=np.ones(len(vv),bool)
-    dr=np.full(len(P),9.)   # (an arm comes a long way out of its hole or its sleeve when it is raised: more of it stays drawn)
-    for l in loops(F_): e=arms if margin>.01 and abs(V[l,0].mean())>.09 and V[l,1].mean()>.95 else 0; dr=np.minimum(dr,cKDTree(V[l]).query(P)[0]-e)
+    dr=np.full(len(P),9.)   # (an arm comes a long way out of its hole or its sleeve when it is raised, and one looks up a wide trouser leg when they sit: more of it stays drawn)
+    for l in loops(F_): e=arms if margin>.01 and abs(V[l,0].mean())>.09 and V[l,1].mean()>.95 else .085 if margin>.01 and V[l,1].mean()<.35 else 0; dr=np.minimum(dr,cKDTree(V[l]).query(P)[0]-e)
     hit=inside_of(V,F_,P,Nn[vv],.004,far)&(dr>margin)
     m=np.zeros(len(B),bool); m[vv]=hit; 
     if NEW: w_=np.where((dr>margin)&~hit)[0]; m[vv[w_]]|=(within(V,F_,P[w_])>.80) if far>.1 and len(w_) else False; fr=np.zeros(len(B),bool); fr[vv]=(dr>margin)&(cKDTree(V).query(P)[0]<.05); m=fill_in(m,T3,fr)
     return m[Q4].all(1)
 
+def on_faces(P,T,Q,k=48):
+    """the triangle nearest to each point, and how much of each of its corners. (The three nearest corners will not do: on thinned cloth those of a collar's edge are all at the neck, and it stays up when the shoulder goes down)"""
+    A,B,C=P[T[:,0]],P[T[:,1]],P[T[:,2]]; c=(A+B+C)/3; k=min(k,len(T)); i=cKDTree(c).query(Q,k=k)[1].reshape(len(Q),k); best=np.full(len(Q),9.); at=np.zeros(len(Q),int); W=np.zeros((len(Q),3))
+    for n in range(k):
+        t=i[:,n]; a,b,c_=A[t],B[t],C[t]; u,v,q=b-a,c_-a,Q-a; uu,vv,uv=(u*u).sum(1),(v*v).sum(1),(u*v).sum(1); d=np.maximum(uu*vv-uv*uv,1e-16); x=(vv*(q*u).sum(1)-uv*(q*v).sum(1))/d; y=(uu*(q*v).sum(1)-uv*(q*u).sum(1))/d
+        w=np.maximum(np.stack([1-x-y,x,y],1),0); w/=w.sum(1,keepdims=True); r=np.linalg.norm(Q-(a*w[:,:1]+b*w[:,1:2]+c_*w[:,2:]),axis=1); m=r<best-1e-7; best[m]=r[m]; at[m]=t[m]; W[m]=w[m]
+    return T[at],W
 def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cotton',tiles=None,hem=.010,thick=.0012,shade=None,part=None,relief=None,meta=None,cover=True,occl=(),q=80,detail=.6,extra_parts=(),flat_from=None,save=True,cover2=None,follows=None,sleeve=None,bare=None,part_of=None,margin=.024,every=.045):
     """V,F_: dropped cloth, fine. lab: pattern piece of each triangle. relief(P,uv,chart..) not used yet"""
     tiles=tiles or dict(cotton=.018,jersey=.022,knit=.05,denim=.020,wool=.022,satin=.02,crepe=.012,leather=.05,rubber=.04)[fabric]; t0=time.time(); up=up or {}; flats=[e for e in extra_parts if 'flat' in e]; src,uvm,tri,S,fl_=cut_charts(V if flat_from is None else flat_from,F_,lab,up,[e['flat'] for e in flats])
@@ -186,11 +193,11 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
             if ep.get('body'): B_=body(who); bu=np.unique(B_.bodyT); dd,j=cKDTree(B_.V[bu]).query(vq,k=8); w_=1/(dd+.003); w_/=w_.sum(1,keepdims=True); Y_=(B_.W[bu][j]*w_[...,None]).sum(1); Y_=Y_*[0 if n_.startswith(('upperarm','lowerarm','neck')) else 1 for n_ in B_.BONES]; Y_/=np.maximum(Y_.sum(1,keepdims=True),1e-9); k_=np.clip((cKDTree(V).query(vq)[0]-.004)/.05,0,1)[:,None]; X_=X_*(1-k_)+Y_*k_
             GW[b:b+len(vq)]=X_; b+=len(vq)
     if hem and len(extra_parts):   # what is sewn on goes wherever the cloth under it goes; a button goes as one
-        tl=cKDTree(P); b=len(P)+sum(2*len(r) for r in loops(gi[low]))
+        b=len(P)+sum(2*len(r) for r in loops(gi[low]))
         for ep in extra_parts:
             n_=len(ep['V'])
             if not (ep.get('body') or ep.get('neck')):
-                Q_=ep['V'] if not ep.get('stiff',ep.get('part',2)==2) else np.repeat(ep['V'].mean(0)[None],n_,0); dd,j=tl.query(Q_,k=3); w_=1/(dd+.003); w_=np.round(w_/w_.sum(1,keepdims=True)*254).astype(int); w_[:,0]=255-w_[:,1]-w_[:,2]; behind.append(np.c_[b+np.arange(n_),j,w_])
+                Q_=ep['V'] if not ep.get('stiff',ep.get('part',2)==2) else np.repeat(ep['V'].mean(0)[None],n_,0); j,w_=on_faces(P,gi[low],Q_); w_=np.round(w_*254).astype(int); w_[:,0]=255-w_[:,1]-w_[:,2]; behind.append(np.c_[b+np.arange(n_),j,w_])
             b+=n_
     K=Pack(); 
     # order the drawn corners by first use: squeezes better
