@@ -233,7 +233,7 @@ def him_undercut(H):
     return [stubble(H,lambda X:~top(X)&((X[:,1]<.086)|(X[:,2]<-.075)))]+ms,dict(close=1)
 def him_fade(H):
     low=lambda X:X[...,1]-.022*st(.0,-.09,X[...,2]); a=his_part(H,lambda X:.45+.55*st(.040,.085,low(X)),lambda P,r:nape(H)(P,r)&(low(P)>.030+.003*r),lambda X:low(X)>.046); keep=lambda V:low(V)>.026
-    return [stubble(H,lambda X:(low(X)>.018)&(low(X)<.052))]+a,dict(part=[.034,.034],paint=lambda X:np.where(H.line(X)>0,4.-15.*st(-.022,.050,low(X)),9.),trim=keep,close=1)
+    return [stubble(H,lambda X:(low(X)>.018)&(low(X)<.052))]+a,dict(part=[.034,.034],paint=lambda X:np.where(H.line(X)>0,4.-15.*st(-.022,.050,low(X))+15.*st(.020,-.034,low(X)),9.),trim=keep,close=1)
 def him_waves(H): p=(.016,.008); return let_down(H,p,.150,k=22,uneven=.050,seg=26,volume=1.35,rise=.040,sweep=.50,part_at=1e9,pull=(.18,.48),span=(-.04,.10),wave=dict(amp=.0135,long=.108,start=(-.13,-.02),lift=.9,lag=.16),seed=35,shoulders=False)
 def him_longback(H):
     p=(0,0); G=H.on(np.array([[0,.34,-.94]]))[0]; hi=lambda X,d=0.:X[:,1]>.062+d+.10*np.clip(-X[:,2]-.02,0,.05)
