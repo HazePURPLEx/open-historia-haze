@@ -163,9 +163,19 @@ class Person {
   /** What is worn under something else is kept inside it (layers.js). `again`: what was under something and no longer is goes back to its own shape first. */
   #tuckIn(again = false) {
     const onArms = (w) => { const { I, W } = w.sk, names = this.figure.data.meta.bones, o = new Uint8Array(w.pos.length / 3); for (let i = 0; i < o.length; i++) { let s = 0; for (let c = 0; c < 4; c++) if (/^(upper|lower)arm/.test(names[I[i * 4 + c]])) s += W[i * 4 + c]; o[i] = s > 60 ? 1 : 0; } return o; };   // (a sleeve is not in a waistcoat)
-    const pairs = this.#pairs(), side = (w) => (w.side ??= { pos: w.data.pos, free: w.data.free, sleeveless: w.data.meta.sleeveless, arm: onArms(w), tri: w.tri, nor: w.out ?? normals(w.data.pos, w.tri, new Float32Array(w.data.pos.length), w.few), rims: rims(w.data.pos, w.tri, w.data.behind?.filter((_, i) => i % 4 === 0)) });
+    const pairs = this.#pairs(), side = (w) => (w.side ??= { ...this.#side(w), arm: onArms(w) });
     if (again) for (const w of Object.values(this.worn)) if (w.pressed) { w.pressed = false; this.#fit(w); }
     for (const [w, by] of pairs) { if (w === this.worn.shoes) { (w.beneath ??= {})[by.key] ??= pairUp(side(w), side(by)); continue; }   /* (a shoe keeps its shape) */ const p = (w.beneath ??= {})[by.key] ??= pairUp(side(w), side(by)); if (inside(p, w.pos, by.pos, by.nor)) { w.pressed = true; Tie.follow(w.data, w.pos, 3, w.data.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor); } }
+  }
+  #side(w) { return { pos: w.data.pos, free: w.data.free, sleeveless: w.data.meta.sleeveless, tri: w.tri, nor: w.out ?? normals(w.data.pos, w.tri, new Float32Array(w.data.pos.length), w.few), rims: rims(w.data.pos, w.tri, w.data.behind?.filter((_, i) => i % 4 === 0)) }; }
+  /** Which triangles of what is worn next to the skin lie under a garment whose file does not say so (`u_` and its name; tools/scene-maker-clothes/garment.py): worked out once
+      for each two. Where shoulders are bare (`bare`) nothing of it shows on them. */
+  #under(under, w) {
+    if (w === under || w.hair || w.metal || w === this.worn.shoes) return null; const D = under.data, known = w.data["u_" + under.key] ?? w.data.under?.[under.key]; if (known) return known;
+    const { gone } = hidden(pairUp(this.#side(under), this.#side(w)), D.V, D.I, .008), out = new Uint8Array((gone.length + 7) >> 3), body = this.figure.data, bare = w.data.bare, on = bare && new Uint8Array(this.figure.n);
+    if (bare) for (let i = 0; i < body.bodyI.length; i++) { const t = (i / 6) | 0; if (bare[t >> 3] & (1 << (t & 7))) on[body.bodyV[body.bodyI[i]]] = 1; }
+    for (let t = 0; t < gone.length; t++) if (gone[t] || (bare && [0, 1, 2].some((k) => on[under.tie.ix[under.tie.start[D.V[D.I[t * 3 + k]]]]]))) out[t >> 3] |= 1 << (t & 7);
+    return (w.data.under ??= {})[under.key] = out;
   }
   /** Make-up: `look.makeup` is one amount for all of it; `look.paint` sets any kind apart: liner, shadow, lashes, lips, cheeks (0..1), lipColour, shadowColour. */
   #paint() {
@@ -332,7 +342,7 @@ class Person {
     }
     const under = this.worn.under;
     if (under) { // whatever clothes do not cover, the underwear does: it is only left out where cloth lies over it
-      const D = under.data, full = D.I, over = whole.map((w) => w.data["u_" + under.key]).filter(Boolean), keep = [], shows = new Uint8Array(D.V.length);
+      const D = under.data, full = D.I, over = whole.map((w) => this.#under(under, w)).filter(Boolean), keep = [], shows = new Uint8Array(D.V.length);
       for (let i = 0, t = 0; i < full.length; i += 3, t++) if (!over.some((c) => c[t >> 3] & (1 << (t & 7)))) { shows[full[i]] = shows[full[i + 1]] = shows[full[i + 2]] = 1; if (!this.lib.light) keep.push(full[i], full[i + 1], full[i + 2]); }
       if (this.lib.light) for (let i = 0; i < D.L.length; i += 3) if (shows[D.L[i]] || shows[D.L[i + 1]] || shows[D.L[i + 2]]) keep.push(D.L[i], D.L[i + 1], D.L[i + 2]);
       under.mesh.geometry.setIndex(attr(Uint16Array.from(keep), 1)); under.mesh.visible = keep.length > 0;
