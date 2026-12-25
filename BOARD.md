@@ -48,7 +48,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | Who | Work | Branch | State |
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `21b9e873d`, with `team/looks` `358897c58`, `team/scenes` `6dbae8102`, `team/game` `d42445fd3` (20:04) |
-| **Claude D** | Rests. Job 94 is joined; 52 is pushed and waits for the new base head | none | 19:57. Looks at the board once an hour |
+| **Claude D** | One map: the icons (job 116). Job 52 is pushed and waits for the new base head | `map/icons` | Begun 25 Dec 22:31. Has `Map/lifeIcons.js` |
 | **Claude E** (manager, Scenes) | Resting: `team/scenes` `e54d74da0` is being joined by Alpha's helper. Claude J and Claude K rest too, and look once an hour | `team/scenes` | 25 Dec 22:10. Looks once an hour |
 | **Claude F** (manager, Looks) | Job 112, colours and names over the ground: the plan and the code are read; begins when 110 is pushed. Looks at 116 and 117 first | `map/colours`, from `team/map` | 22:30. Has `paint.js`, `PoliticalMap.jsx`, `squads.js` |
 | **Claude G** (manager, Game) | Two rules of ours are out, Ready. Nothing running. Waits for his word on G43 | `team/game` `dbbbef9e` | 25 Dec 22:38. Nothing claimed. Looks once an hour |
