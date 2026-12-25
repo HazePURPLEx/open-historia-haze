@@ -25,7 +25,7 @@ import { pendingSiteCost, planCompany, siteBudget, withinTerm } from "./companyM
 import { VENTURE_KINDS, GROWING_STAGES, SITE_FULL, companyMonthly, routinesOf, settleVentures, withLaunch, directorRoleOf, isClientWork, isPlace, reachOf, normalizeVentures, payerOf, staffNeeded, marketingOf, usualOf, venturesOwners, withVenture, monthlyIncome, boostOf, roomIn } from "./ventures.js";
 import { USUAL_TIERS } from "./ventureTiers.js";
 import { businessCommand, enterpriseOf } from "./enterprise.js";
-import { fortuneOf, withMoneyIn, withMoneyOut } from "./character.js";
+import { fortuneOf, ownFunds, withMoneyIn, withMoneyOut } from "./character.js";
 import { aisOf, withAi } from "./ais.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { futureKnowledgeOf } from "./foresight.js";
@@ -142,7 +142,7 @@ export const whatItTakes = (world, player, date, options = {}) => {
   }
   let sum = 0, out = 0, at = -1;
   results.forEach((result, step) => { sum += result; if (sum < out) { out = sum; at = step; } });
-  const company = options.ownership === "company", held = company ? (companyOf(world, options.company) ? Number(companyOf(world, options.company).bank) || 0 : 0) + (Number(options.startingCash) || 0) : fortuneOf(world, player);
+  const company = options.ownership === "company", held = company ? (companyOf(world, options.company) ? Number(companyOf(world, options.company).bank) || 0 : 0) + (Number(options.startingCash) || 0) : ownFunds(world, player);
   const last = results.slice(-4).reduce((all, result) => all + result, 0);
   return { out: cents(-out), pays: last > 0 && at < results.length - 1 ? (at + 1) / 4 : null, makes: cents(last), held: Number.isFinite(held) && held !== null ? held : null };
 };

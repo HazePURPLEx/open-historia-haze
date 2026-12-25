@@ -2224,6 +2224,8 @@ export const withMoneyIn = (world, player, { amount: sum = 0, text: what = "", d
 // line for it; never more than his Fortune holds. `from`: one of his identities, whose own account pays instead (never
 // below nothing either). `cash`: out of his wallet or the identity's instead. `company`: out of that company's own
 // business account instead. { world, paid, from }.
+// What he has to pay his own way with: his bank and the cash on him, or null where the game keeps no Fortune of his.
+export const ownFunds = (world, player) => { const has = fortuneOf(world, player); return Number.isFinite(has) && has !== null ? cents(Math.max(0, has) + (Number(world?.character?.cash) || 0)) : null; };
 export const withMoneyOut = (world, player, { amount: sum = 0, text: what = "", date = "", from = "", cash = false, company = "", taxable = false } = {}) => {
   const owed = cents(Number(sum) || 0);
   if (!(owed > 0)) return { world, paid: 0, from: "" };
