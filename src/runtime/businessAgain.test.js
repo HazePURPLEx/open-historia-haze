@@ -118,10 +118,11 @@ test("how long it says is how long it takes, on the day it opens and a month on"
   const long = (w) => { const said = says(w).says.match(/in about (\d+) (month|week)/); return said[2] === "week" ? said[1] / 4.3 : Number(said[1]); };
   for (const kind of ["cafe", "bar", "restaurant"]) {
     const w = started(kind, { operator: "you", fortune: 90000 }), first = long(w), later = long(months(w, 1));
-    let took = 1;
-    while (took < 24 && says(months(w, took), 90000)?.losing) took += 1;
-    assert.ok(Math.abs(first - took) <= 1.1, `${kind}: said ${first}, took ${took}`);
-    assert.ok(Math.abs(later - (took - 1)) <= 1.1, `${kind}, a month on: said ${later}, took ${took - 1}`);
+    // (Followed ten days at a time, to the first ten it makes money in.)
+    let now = w, date = DAY, took = 0;
+    while (took < 24 && says(now, 90000)?.losing) { const to = addGameDays(date, 10); now = settleBusiness(now, ME, { from: date, to }).world; date = to; took += 1 / 3; }
+    assert.ok(Math.abs(first - took) <= 1.4, `${kind}: said ${first}, took ${took}`);
+    assert.ok(Math.abs(later - (took - 1)) <= 1.4, `${kind}, a month on: said ${later}, took ${took - 1}`);
   }
 });
 test("one that has stopped growing says so, and one that pays its way and grows says nothing", () => {

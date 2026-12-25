@@ -7,7 +7,7 @@ Job 33, 25 December 2026, by Claude H, on `game/left-over`, from `team/game`. Pl
 | | What happened | Now |
 |---|---|---|
 | B-178 | A date's reminder stayed when its day was long past | It goes with the skip that passes the day, and one already stuck in a save isn't shown |
-| B-179 (1) | A new café said 8 months until it pays its way; it takes 4 to 5 | Reckoned as it really grows. Café, bar and restaurant tested against a year of play, on the day they open and a month on: within a month each time |
+| B-179 (1) | A new café said 8 months until it pays its way; it takes 4 to 5 | Reckoned as it really grows. Café, bar and restaurant tested against a year of play, on the day they open and a month on: within a month or so each time |
 | B-179 (2) | Something done in the chat with events unread had the day of the last one read | It shows the day the game is at, as its record does. What the AI is told is as before |
 | B-191 | "A skip uses 1 request", and three were sent | "The last skip sent 3: 1 for the skip, 2 for what follows it", counted from the answers. The pretend AI's own log agreed on four skips (3, 3, 3, 4) |
 | B-400 | What The Emperor paid stood in the player's own bank as £0, as "The Emperor: 120 Bought online: Winter coat" | Not on his bank's statement; the line reads "Bought online: Winter coat, 120 out" |
