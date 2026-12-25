@@ -687,7 +687,7 @@ const workSection = (circle, who) => {
 
 // `from`, `to`: the period; `about`: his Actions, whose people's wants come first; `room`: how many of them may ask
 // something of him in it (waiting.js roomIn).
-export const skipCircleBlock = (whole, { player = "", date = "", from = date, to = "", about = "", room = 0 } = {}) => {
+export const skipCircleBlock = (whole, { player = "", date = "", from = date, to = "", about = "", room = 0, powerful = false } = {}) => {
   const circle = toldCircle(whole, about);
   const { told, empty } = wantersOf(circle, about);
   const text = circleText(circle, { deeds: 1, date, wanting: told.map((p) => p.id) }) || "Nobody yet.";
@@ -698,7 +698,7 @@ export const skipCircleBlock = (whole, { player = "", date = "", from = date, to
     `Each carries on with their assignment and standing orders, with the powers written here; a dead, missing or captured one does nothing.`,
     text,
     ...workSection(circle, who),
-    ...skipWantsText({ told: told.length, empty: empty.map((p) => p.name), who, days: diffGameDays(from, end) ?? 30, room }),
+    ...skipWantsText({ told: told.length, empty: empty.map((p) => p.name), who, days: diffGameDays(from, end) ?? 30, room, powerful }),
     ...(normalizeCircle(circle).people.some((p) => p.group === "secret") ? [`Secret agents: nobody in the world knows they work for ${who}. Their work shows in this period's events only as its results (a leak, a sudden change of heart, an accident, a vote that turns), never credited to him or named as his, unless an event of this period exposes one: then write it, with status: exposed.`] : []),
     ...(normalizeCircle(circle).people.some((p) => p.group === "people") ? [`The people in ${who}'s life carry on with their own lives this period; one who meets him or hears of what he did may think better or worse of him. When an event changes how one of them gets on with him, write: circle update | name: <name> | standing: <hostile, cold, neutral, warm or close> | feels: <why, a few words> | deed: <what happened between them>, and where it is their first meeting, met: <where and how, and the day>. Where an event changes what one of them is to him, add stage: <met, known, talking, dating, friend, or ex where it plainly ended>; never girlfriend or wife, which only ${who} decides. One with a relationship of their own is with that person until an event changes it: then write circle update | name: <name> | partner: <who, and how it stands; none when it ends>.`] : []),
     "When an event has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line, their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, exposed, retired or dead> | deed: <what they did, a few words> | orders: done (only when their orders were carried out or failed for good). Give only the fields that changed.",

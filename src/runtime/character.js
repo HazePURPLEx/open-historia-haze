@@ -24,6 +24,7 @@ import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 import { taxOfCountry } from "./countryLife.js";
 import { powerEffectsOf } from "./powerEffects.js";
 import { techAtWork } from "./techAtWork.js";
+import { statsAtWork } from "./yourStats.js";
 import { withScheduleHome } from "./schedule.js";
 import { asDone, beginBuild, buildTitle, buildsText, countOf, isDone, itemOfBuild, keepBuilds, normalizeBuild, sizeOf as buildSizeOf } from "./workshopRecords.js";
 import { WORKER_OPS, WORKERS_GRAMMAR, WORKERS_SKIP_RULE, applyWorkerOp, canBuild, isWorker, withWorkerItem, workersOf, workersText } from "./workers.js";
@@ -970,7 +971,8 @@ export const withProjectOnProperty = (character, project) => {
 // taken off, months short kept as arrears; a company's or an identity's letting rent paid into its account, and a
 // company's upkeep out of it; and every property's value grown by its rate (runtime/property.js).
 // { character, paid (his, for the mortgages), short (his, unpaid), left, lines (his ledger lines), changed }.
-const settleProperties = (character, { days, to, left }) => {
+// `interest`: what part of it he is charged, the more he is trusted (yourStats.js): the payment stays, and he is done with it sooner.
+const settleProperties = (character, { days, to, left, interest = 1 }) => {
   let c = character;
   let room = left;
   let paid = 0;
@@ -1010,7 +1012,7 @@ const settleProperties = (character, { days, to, left }) => {
         short = cents(short + due - made);
         if (made) lines.push({ text: `Mortgage on ${item.name}, ${daysSaid(days)}${made < due ? " (not all of it: the money ran out)" : ""}`, amount: -made });
       }
-      const owed = owedAfter(item.owed, item.rate, days, made);
+      const owed = owedAfter(item.owed, item.rate * interest, days, made);
       // (Years and months behind to a day's worth: to the hundredth and the tenth, a single day's skip rounded both away, and he was never behind.)
       if (owed <= 1) Object.assign(next, { owed: 0, rate: undefined, years: undefined, payment: undefined, arrears: undefined });
       else Object.assign(next, { owed, years: Math.max(0, Math.round((item.years - days / 365) * 1e5) / 1e5), arrears: due > made ? Math.round(((due - made) / item.payment) * 1000) / 1000 : undefined });
@@ -1994,6 +1996,8 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   // Salaries: each company keeping its own account pays its directors for the days, out of that account and never more
   // than it holds; his own into his Fortune (or the account of the identity holding the company), an identity's into
   // its account, anyone else's to them.
+  // (Whoever runs one for him takes nothing for it, once his Leadership is among the best: yourStats.js.)
+  const self = statsAtWork(world), forNothing = (director) => { const job = directorJob(director); return self.freeManager && !isHim(director, player) && job?.role === "ceo" && job.part === 1; };
   let salaryIn = 0;
   let paidSalaries = false;
   const salaryLines = [];
@@ -2003,7 +2007,7 @@ export const settleCharacterPeriod = (world, player, from, to) => {
       let payrollDue = 0, payrollPaid = 0;
       const periods = service.get(index) || list(company.directors).filter(d => d.salary > 0).map(director => ({ director, days }));
       for (const { director, days: paidDays } of periods) {
-        if (!paidDays) continue;
+        if (!paidDays || forNothing(director)) continue;
         const handler = payrollAgent(world, c, player, company, to);
         const due = cents((director.salary * paidDays) / 365);
         const him = isHim(director, player);
@@ -2047,7 +2051,7 @@ export const settleCharacterPeriod = (world, player, from, to) => {
     return { ...line, paid: cents(paid), short: paid < -line.amount };
   });
   // His mortgages next, before his things' upkeep; values grow; a company's and an identity's property paid its way.
-  const property = settleProperties(c, { days, to, left });
+  const property = settleProperties(c, { days, to, left, interest: self.interest });
   c = property.character;
   left = property.left;
   const owed = days ? cents((yearlyUpkeep(c) * days) / 365) : 0;
