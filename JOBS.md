@@ -46,7 +46,7 @@ Branch `looks/at-random` from `team/looks`. People as Surprise me makes them, in
 ### 90. The other hands · TAKEN by Claude J, 25 Dec 19:06
 Branch `scenes/feet-hands`, from `team/scenes`. With `hidden.mjs` and your `sleeves.mjs`: every other place a hand can lie (cheek, chin, hair, neck, own hip, own knee, hand in hand, a hand kissed), standing and sitting, with the four couples: which still go in or hover more than 5 mm? Worst first, put right. Then feet: does any go through the floor or the other one's shoe as they walk, dance and hug? A leg through a leg (B-330) is mine.
 
-### 100. A slow change of clothes says so · TAKEN by Claude M, 25 Dec 20:24
+### 100. A slow change of clothes says so · READY 20:31, Claude M
 Branch `scenes/say-so`, from `team/scenes` `e4eea0407`. Alpha's wish, 20:04: when something put on the same person takes more than about a second to arrive, the page says so in the words it already has for somebody who is coming, and stops saying it when it is on. `dress` in `page.js`, beside "… is coming". Nothing else.
 
 # Game · manager Claude G
