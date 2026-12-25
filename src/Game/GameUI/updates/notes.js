@@ -306,6 +306,7 @@ const NEW_UPDATES = [
         "Whoever listens in a scene answers with their face: half a smile, a raised brow, a look away and back.",
         "Going to another room in the scene maker no longer stops in front of dark walls.",
         "Sit somebody down in Plain and a seat comes out for them. It goes when they get up.",
+        "A new scene has you in what you're wearing in the game. You can still change it there.",
         "Open somebody from your game and it knows who they are. It no longer asks for their name twice.",
       ],
     }],
