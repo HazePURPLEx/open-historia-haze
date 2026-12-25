@@ -355,7 +355,7 @@ import { registryOf } from "../../runtime/marketRegistry.js";
 import { activateNativeEvents, landNativeEvents } from "../../runtime/nativeEvents/host/session.js";
 import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
 import { ASKED_MOST, TAKEN_MOST, answerProblem, foundOf, withSomebodyNew } from "../../runtime/foundPeople.js";
-import { besideHimText, drugById, startsHighText, textedHighText, offerText, saidYes, theirHighText, tookIt, withoutTakes } from "../../runtime/drugs.js";
+import { besideHimText, canOffer, startsHighText, textedHighText, offerSaid, saidYes, theirHighText, tookIt, withoutTakes } from "../../runtime/drugs.js";
 import { wornOff } from "../../runtime/taking.js";
 import { COUNTRIES_WITH_A_CAST, castOf } from "../../runtime/inPower/index.js";
 import { dayPlan, whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, trainingKept, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
@@ -15227,7 +15227,7 @@ export const answerPhoneGift = async ({ person, gift, signal } = {}) => answerPh
 export const speakOnPhone = async ({ person, text = "", call, ringing = false, signal } = {}) => answerPhoneText({ person, text: ringing ? "(rang them)" : text, signal, call, ringing });
 // What a robot's answer never has, whatever comes back: a plan to meet, a photo, a change of heart, heat.
 const ROBOT_ANSWER = Object.freeze({ planAction: "none", photo: "", feeling: "same", feelingWhy: "", heat: 0 });
-// `offer`: the id of a drug he is offering them in it (GameUI/phoneShop.jsx): whether they take it is theirs to say.
+// `offer`: what he is offering them in it, a drug's id or that of a drink or a smoke of his (runtime/drugs.js takeable; GameUI/phoneShop.jsx): whether they take it is theirs to say.
 export const answerPhoneText = async ({ person, text, signal, gift = false, photo = false, call = "", ringing = false, fromDraft = "", offer = "" } = {}) => {
   if (inSharedGame()) throw new Error("Texts are not in shared games yet.");
   const author = normalizeString(person?.author);
@@ -15251,7 +15251,7 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   // Someone who has died never answers: his text stays unread.
   if (diedOnHisCards(normalizeWorldState(bundle.world), author)) return { replied: false, reply: "" };
   const thread = textThreadWith(bundle.world?.phone, author);
-  const { him, variables } = await phoneVariables(bundle, { author, role: role || thread?.role || (thread?.country ? `whoever wrote to him from ${thread.country} about this, as the messages show` : ""), thread, call: Boolean(call), ask: ringing ? `He is ringing you now. Pick up and say what you say as you answer, or do not (an empty text) where you would not or could not take a call from him at this moment. "from" is your own name.` : call ? `You are on the phone with him. His last line above is what he has just said. Say what you say back, as ${author}. "from" is your own name.` : gift ? `A gift from him has just been delivered to you: ${message}. Its note, if any, is his last message. Text him about it as ${author}, as you truly feel about getting that from him, or leave it on read (an empty text). "from" is your own name.` : `He has just texted you. Answer his text as ${author}, or leave it on read (an empty text) if you would not answer now. "from" is your own name.${drugById(offer) && !built ? ` ${offerText(drugById(offer))}` : ""}` });
+  const { him, variables } = await phoneVariables(bundle, { author, role: role || thread?.role || (thread?.country ? `whoever wrote to him from ${thread.country} about this, as the messages show` : ""), thread, call: Boolean(call), ask: ringing ? `He is ringing you now. Pick up and say what you say as you answer, or do not (an empty text) where you would not or could not take a call from him at this moment. "from" is your own name.` : call ? `You are on the phone with him. His last line above is what he has just said. Say what you say back, as ${author}. "from" is your own name.` : gift ? `A gift from him has just been delivered to you: ${message}. Its note, if any, is his last message. Text him about it as ${author}, as you truly feel about getting that from him, or leave it on read (an empty text). "from" is your own name.` : `He has just texted you. Answer his text as ${author}, or leave it on read (an empty text) if you would not answer now. "from" is your own name.${offer && !built && canOffer(bundle.world, author, date) ? ` ${offerSaid(bundle.world, offer)}` : ""}` });
   const { payload: said } = await runJsonTask("phoneText", {
     signal,
     userMessage: `${him} has texted you. Answer.`,
