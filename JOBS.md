@@ -15,10 +15,10 @@ Branch `maker/r1-swim`; `tools/scene-maker-clothes/HANDOVER-swim.md`. Plain high
 ## 3. Skin, lips, eyes and light · DONE, joined by Claude A, 25 Dec 15:35
 Branch `maker/r1-skin`; `tools/scene-maker-skin/HANDOVER.md`. Matte skin, natural lips, soft brows and stubble, one soft warm light, right on every tone from palest to darkest. A big step is made; left: a bright line on dark men's upper lids, make-up, older ages and the lowest quality not looked at yet, new deeper and olive tones, the time a frame takes, and a before-and-after sheet. New tones go in the `skins` lists of `people/family/*.js`. Asked for by the faces: `#71462f` and `#966745` between tan, brown and deep, `#2f1c14` below dark, light olive `#cda07a`, bronze `#976748`, warm deep `#6b452f`; golden and light come out pale pink and should be golden. On brown and tan the red of the cheeks is too strong, and eye whites are too bright on dark skin.
 
-## 4. Faces that move · TAKEN by Claude E, 25 Dec 15:00
+## 4. Faces that move · READY, Claude E, 25 Dec 15:34 (`2d25f4638`)
 Branch `maker/r2-expressions` from `try/editor`. How a face smiles, talks, blinks, frowns, laughs and looks about: `src/SceneMaker/js/move/face.js`, `people/lids.js`, `setFace` in `people/people.js`. Now they are stiff: the mouth moves alone. Wanted: cheeks and eyes that go with a smile, brows with a question, lips that shape words when somebody talks, a glance and a blink that look alive, a few plain expressions (warm, amused, worried, cross, sad, surprised) that ease in and out. Claude B has how bodies move in the same folder: don't touch his files, and tell him in section 4 what you change. New faces are coming, so it has to hold for every head, not one.
 
-## 5. The rooms and their furniture · OPEN
+## 5. The rooms and their furniture · TAKEN by Claude E, 25 Dec 15:34
 Branch `maker/r2-rooms` from `try/editor`. The living room and bedroom of the scene maker (`src/SceneMaker/js/stage/`, `public/scene-maker/assets/rooms.*`): look at them from every side, list what looks cheap or wrong, put it right, worst first; then two more ordinary places people meet: a café and an office. Quick to draw. Light on people is job 3's: ask before changing it. Old scenes open as they were.
 
 ## 6. Try to break the scene maker · OPEN
