@@ -61,7 +61,7 @@ test("the Emperor in full: all three his and all three lives at the top double e
 test("she builds her life: 5 when she knows him, 15 when she is his, each once", () => {
   const start = world(), step = (before, hers) => grown(before, { ...before, household: { mirrors: mirrors(hers) } }, { to: TO, player }).world;
   const knows = step(start, { warlord: { knows: "yes" } }), his = step(knows, { warlord: { knows: "yes", back: true } });
-  assert.equal(barValue(knows, "warlord"), 5); assert.ok(barValue(his, "warlord") >= 20, "15 more, and faster now she is his");
+  assert.equal(barValue(knows, "warlord"), 5); assert.equal(barValue(his, "warlord"), 20);
   const lost = step(his, { warlord: { knows: "yes" } });
   assert.equal(barValue(lost, "warlord"), barValue(his, "warlord"), "nothing about her takes a point off");
   assert.equal(barValue(step(lost, { warlord: { knows: "yes", back: true } }), "warlord"), barValue(his, "warlord"), "and only once");

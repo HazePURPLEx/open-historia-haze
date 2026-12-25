@@ -117,7 +117,7 @@ const mostGrown = (after, had, date) => {
   doubled("staff", staff, { what: "doubled", why: "Twice as many people work for you" });
   doubled("men", menWithHim(after), { what: "doubled", why: "Twice as many men stand with you" });
   // The women from his past lives: she knows him, and she is his again, each once (plan.md, "Each life and its Mirror").
-  for (const mirror of normalizeMirrors(after?.household?.mirrors)) reach(`k:${mirror.form}`, mirror.back ? 2 : mirror.knows === "yes" ? 1 : 0, (step) => ({ stat: mirror.form, by: step === 2 ? 15 : 5, why: step === 2 ? `${mirror.name} is yours again` : `${mirror.name} knows it is you`, ...(mirror[step === 2 ? "since" : "knownSince"] ? { date: mirror[step === 2 ? "since" : "knownSince"] } : {}) }));
+  for (const mirror of normalizeMirrors(after?.household?.mirrors)) reach(`k:${mirror.form}`, mirror.back ? 2 : mirror.knows === "yes" ? 1 : 0, (step) => ({ stat: mirror.form, herself: true, by: step === 2 ? 15 : 5, why: step === 2 ? `${mirror.name} is yours again` : `${mirror.name} knows it is you`, ...(mirror[step === 2 ? "since" : "knownSince"] ? { date: mirror[step === 2 ? "since" : "knownSince"] } : {}) }));
   for (const movement of movementsOf(after)) doubled(`m:${lower(movement.name)}`, backersOf(movement), { what: "movementDoubled", why: `${movement.name} has twice the people` });
   return { facts, most };
 };

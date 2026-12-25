@@ -112,7 +112,7 @@ const FORM_BUILDS = 0.25;
 // of it; with all three his and every life at level 5 he is the Emperor in full, and each life's own bonus is doubled. Once she is his, whatever
 // builds her life counts for a quarter more. Nothing about her ever takes a point off.
 const HERS = Object.freeze({ warlord: (level) => ({ herMen: 5 * level }), architect: (level) => ({ herTerms: fine(1 + 0.05 * level) }), paragon: (level) => ({ herFollowers: fine(1 + 0.05 * level), herSavings: fine(1 + 0.05 * level) }) });
-const HERS_BUILDS = 1.25;
+const HERS_BUILDS = 1.25; // (`herself`: not for her knowing him and being his again, which are what they are.)
 const hersBack = (world) => normalizeMirrors(world?.household?.mirrors).filter((mirror) => mirror.back).map((mirror) => mirror.form);
 const doubled = (value) => fine(1 + (value - 1) * 2);
 // A game without the new bars: whatever multiplies does nothing, and the rest is null, for "as it was here before".
@@ -203,7 +203,7 @@ const moved = (world, key, delta, { date, why }) => {
 //   stat   or one bar and `by`, for what no record shows (TOLD, CHOSE)
 // { world, moved: [{ stat, before, after, level }] }: `level` only where it is a new one. What he does builds him faster on form, by what he has
 // discovered and by his powers, and there is no limit on a week. In a game without the new bars nothing happens.
-export const counted = (world, { what = "", size = "medium", stat = "", by = 0, date = "", why = "" } = {}) => {
+export const counted = (world, { what = "", size = "medium", stat = "", by = 0, date = "", why = "", herself = false } = {}) => {
   if (!hasYourStats(world) || !isGameDate(date)) return { world, moved: [] };
   const builds = stat ? { [stat]: by } : BUILDS[what] || {}, rows = [];
   let next = { ...world, person: begun({ ...world.person, yours: normalizeYours(world.person.yours) }) };
@@ -211,7 +211,7 @@ export const counted = (world, { what = "", size = "medium", stat = "", by = 0, 
   for (const [key, amount] of Object.entries(builds)) {
     const points = Number(Array.isArray(amount) ? amount[Math.max(0, SIZES.indexOf(size))] : amount), row = list(next.person.stats).find((one) => one?.key === key);
     if (!row || !KEYS.includes(key) || !(points > 0) || (key === POWER_CONTROL.key && !hasPowers(next))) continue;
-    const done = moved(next, key, two(withTechOnStat(next, row, withPowerEffects(next.character, row, points, { stronger: statsAtWork(next).powers })) * building * (back.includes(key) ? HERS_BUILDS : 1)), { date, why });
+    const done = moved(next, key, two(withTechOnStat(next, row, withPowerEffects(next.character, row, points, { stronger: statsAtWork(next).powers })) * building * (back.includes(key) && !herself ? HERS_BUILDS : 1)), { date, why });
     next = done.world;
     rows.push({ stat: key, before: done.before, after: done.after, ...(levelOf(done.after) > levelOf(done.before) ? { level: levelOf(done.after) } : {}) });
   }
