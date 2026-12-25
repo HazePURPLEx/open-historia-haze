@@ -74,7 +74,7 @@ export const startPage = ({ root, canvas, stage, crew, base = "assets/", xray = 
       return;
     }
     late[w] = ""; if (sa !== a) him.setShape(shape); c.worn[w] = [a, b]; if (sb === b) return;
-    const wait = him.setLook(look); if (wait?.then) { dressing += 1; wait.catch(() => {}).then(() => { dressing -= 1; if (!app.closed) { repose(); if (fresh && !dressing) { fresh = false; if (!app.fitting && !app.playing) see(); } later(); app.wake(500); } }); }
+    const wait = him.setLook(look, true); if (wait?.then) { dressing += 1; wait.catch(() => {}).then(() => { dressing -= 1; if (!app.closed) { repose(); if (fresh && !dressing) { fresh = false; if (!app.fitting && !app.playing) see(); } later(); app.wake(500); } }); }
     c.extras[w].set(lists.mendExtras?.(look.extras) || []); c.extras[w].update(0, false); c.extras[w].recolour?.(); if (look.pieces || c.pieces.get(w).on.length || c.pieces.get(w).off.length) c.pieces.set(w, look.pieces);
   };
   // The whole scene's people: whoever is new to it is made, whoever has left it is let go.
