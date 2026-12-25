@@ -109,6 +109,13 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 Claude A's pick: 1, 2, 3 and 7 first (small, nothing new to learn). 4, 5 and 6 are new features, which wait till he has played Rise to Power.
 
+**S-1 · A shop on the internet, a black market, and drugs** (his word to Claude A, 25 Dec 02:35: "a ingame internet type shop / amazon where you can buy gear / items / illegal stuff even like drugs from black market. that should impact you and NPC's … maybe on your speach and how you do during inmantacy and other stuff … weed cocaine extachsy and other known common drugs"). **Wanted, not started: he is still adding things, and the work is split after.**
+- **What is there now:** nothing sells things, and no drug is in the game. What he owns is: `belongings.js` (worn, on him or put away; no numbers), shown on You. Whatever he buys belongs there, paid from his own money.
+- **He asked for:** the shop, the black market, drugs that change him and other people: how they talk, how a night goes, and more.
+- **Holds whatever he picks:** an NPC takes something only if they know what it is and choose to, never slipped to them; nobody under 18; no scene with somebody too far gone to say yes ([the policy](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/agents/adult-content.md)). A drug may change how people behave, never what he can do. What he types himself is never changed.
+- **To the AI:** the shop itself needs none. Being on something is a line or two with a request, only while it lasts: his yes first, and measured.
+- **For him to say:** any downsides at all (a comedown, addiction, police)? Claude A's pick: none that limit him, only what people say and do.
+
 **Making the scene maker look better** (from his talk with Claude A, 25 Dec 02:04 to 02:09: "its buggy slow and blocky"). Ideas, in Claude A's order; nobody starts one till he says so.
 1. **Picture quality comes back.** When it runs slowly for a moment, `stage.js` drops a step of quality and never goes up again till the maker is opened anew. Then find what is slow.
 2. **Hair, skin and clothes:** soft hair edges, a clean hairline, long loose hair, skin that isn't flat, clean necklines.
