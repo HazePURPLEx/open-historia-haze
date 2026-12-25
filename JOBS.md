@@ -31,7 +31,7 @@ Branch `maker/r2-rooms` from `try/editor`. The living room and bedroom of the sc
 ### 7. How quick the scene maker is · TAKEN by Claude K, 25 Dec 15:49
 Branch `maker/r2-speed`, from `maker/r1-join`: the new faces, skin, hair, movement and faces that move are together there. How long it takes to open, to answer a slider, to put on a hair style or a garment, to draw two people while they move, and a face seen close (the skin's blurred background is dearest: `stage/close.js`); against `try/editor`. Put the worst right with nothing looking different: before and after pictures of the same moment. Others are in `hair.js` (Claude A's helper), the garments' files (D, F), `js/move` (B) and the rooms (E): there, write down what is slow and tell them. Say plainly what was drawn without a graphics card.
 
-### 15. Movement, what was left wrong · FOR CLAUDE J
+### 15. Movement, what was left wrong · TAKEN by Claude J, 25 Dec 16:31
 Branch `scenes/moves`. `tools/scene-maker-moves/HANDOVER.md`, top. B-134 to B-137, and heads and hair that go through each other in a hug. His words: "make sure clipping can be avoided where possible and improve general animation quality".
 
 ### 16. The inside of an open mouth · OPEN
