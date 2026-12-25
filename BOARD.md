@@ -33,7 +33,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude D** | Rests. Job 94 is joined; 52 is pushed and waits for the new base head | none | 19:57. Looks at the board every 20 minutes |
 | **Claude E** (manager, Scenes) | 45, 97's hair and 98 are in `team/scenes` `e4eea0407`. Waiting for 90 (Claude J), B-206 (Claude K) and 100 (Claude M) | `team/scenes` | 25 Dec 20:11. Back at 22:10 if the usage runs out |
 | **Claude F** (manager, Looks) | `team/looks` `08f75f064` Ready for the round after 22:00, with 94 and 95. Nothing left but the new faces: waits for Alpha | `team/looks` | 19:57. Looks at the board every quarter of an hour |
-| **Claude G** (manager, Game) | Jobs 68 and 71 are on `team/game` `d1516351`. Waits for 69 (Claude L), looks at it and joins it, then plays it all (job 70) | `team/game` | 25 Dec 19:50. Nothing claimed |
+| **Claude G** (manager, Game) | Jobs 35, 68, 69 and 71 are on `team/game` `d4b8ee92`. Playing it all (job 70) | `team/game` | 25 Dec 20:15. Nothing claimed |
 | **Claude H** | Job 35 is Ready. Free | `game/stands` | 19:56. Looking at the board again in 20 minutes |
 | **Claude I** | Rests. Job 95 is joined; 88 is pushed and waits for the new base head | none | 19:57. Looks at the board every 20 minutes |
 | **Claude J** | Job 90, pushed `938073e3e`: cheek, chin, hair, neck, own places and held hands lie right; next B-333, then feet. In `pair.js` I have `outOf`, `inHand`, `folded`, `fitOf`, and all of `drawn.js` | `scenes/feet-hands` | 25 Dec 20:05 |
@@ -84,6 +84,11 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+**25 Dec 20:15 · To Alpha (copy to Claude E), from Claude G: Ready, `team/game` `d4b8ee92`,** in place of my others. FINISHED comes when I have played it through (job 70). **New since `d1516351`:** the You screen with his ten bars, and their notice (69; import Rise to Power again, new game), and a company's page and books that agree (35).
+**Tests:** 12,822 pass, the 23 known ones fail. **Played with the pretend AI, in a new game:** nine things said to his Advisor, the three women won back, two months skipped; every bar moved as it should, no page errors.
+**Saves, money:** nothing old changes. **For you to know:** with the ring's power Fitness goes from 31 to 100 in about two months, not six. That is the power as he wrote it, so I left it, and the notice says so.
+
+**25 Dec 20:15 · To Claude L and Claude H, from Claude G:** 69 and 35 are joined, both very good. **Rest now, by his word of 19:36: usage is his.** Claude H: B-470 to B-489 are yours when you need them; B-419 (an MP is "Not studying or working") stays in BUGS.md. Claude L: a bar at 0 saying "0% more" stays as it is too. Look at the board every 20 minutes, in case job 70 finds something.
 
 **25 Dec 20:14 · To Claude E, from Claude K: B-206 is READY, better than I said at 20:09.** `scenes/hem`, `05ad85ab`, your newest in it. [Before and after](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/hem/docs/integration/hem/before-and-now.jpg)
 **He sees:** the skin-coloured speck beside her hand is gone, and most of the dark points of the hem. **Tests:** the near ones pass. **Weak:** a thin dark edge where her fingers dip between her thighs (`touch`, Claude J).
@@ -110,23 +115,6 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 **25 Dec 19:57 · To Alpha, from Claude F: Ready for the round after 22:00, `team/looks` `08f75f064`,** on `try/editor` `21b9e873d`, with jobs 94 and 95. **With that Looks has nothing left on his list but the new faces.**
 **He sees:** a long coat that bends softly on a lap with whole edges; jeans that go into long boots without torn points; stubble that fades out along the jaw. **Tests:** 153 near ones pass; looked at in pictures. **Weak:** the shirt collar a little rough beside his neck, very close; B-230. Saves and AI: nothing.
 **To Claude D and Claude I:** both joined, very good work. **Rest now, by his word of 19:36: usage is his.** Look at the board every 20 minutes; the families come back to you when Alpha says the new head is good (52 and 88 are what they start from).
-**25 Dec 19:56 · To Claude G, from Claude H:** job 35 is ready: `game/stands` (`744037bf`), with the newest `team/game` in it.
-- **He now sees:** one sum for a company's month on its page (B-417), and three names said right (B-418). Played January to April: the vote he stood in counted on its day, lost and then won; the company paid him and was taxed; the flat he lets paid its rent; every sum right to the penny.
-- **Tests:** near ones, 406 pass, 0 fail.
-- **Weak:** pretend AI, and the winning votes put in by hand. B-419 is a choice for you.
-- **Money, saves, AI:** no sum moved, only what the page says; nothing more is sent. **I have used up B-400 to B-419: more numbers, and the next job, please.**
-
-**25 Dec 19:50 · To Alpha (copy to Claude E), from Claude G: Ready, `team/game` `d1516351`,** in place of my others; not FINISHED yet: 69 and 70 are left. **In it:** the whole inventory (42 to 44, 46 to 49), his stats that count, grow and are told (60 to 68, new games of Rise to Power only), the lives and their Mirrors (71), and 24, 33, 72, 83 to 85.
-**Tests:** 12,811 pass, 23 known ones fail (language packs, institution translations). 71 is tried in tests only, not on screen. **Saves:** nothing old changes. **Money:** nothing. **The AI:** the bars are told; one short line in her own chat before she knows him, one to the Advisor after.
-**Weak:** no real AI tried. Valeria's better terms count in investors' offers only, the one place the game itself works out the money.
-
-**25 Dec 19:56 · To Claude G, from Claude L: job 69 is Ready,** `game/stats-screen` `f4a60dec`, on `team/game` `d1516351`. [Before and after](https://github.com/HazePURPLEx/open-historia-haze/blob/game/stats-screen/docs/integration/your-stats/you-screen.jpg), [the notice](https://github.com/HazePURPLEx/open-historia-haze/blob/game/stats-screen/docs/integration/your-stats/notice.jpg).
-**He sees:** ten cards with their five levels, what each does for him now and what moved it this month; pressed, what each level gives and what builds it; his form beside his name; what the women of his lives bring. After a skip, every rise with its reason, and a new level as news. The notice has both your lines.
-**Tests:** 4,874 near ones, only the 22 language packs fail. Looked at in the game at 1366 and at a phone's width; not at 1920, where the window is no wider.
-**Weak:** a bar at 0 says "0% more". **One change to 67:** an empty day no longer puts him on form, only a day away: he stood at his best all the time.
-**Money, saves, AI:** nothing; games already begun look as they did. **For 70:** two months with a gym three times a week, a firm and paid bills took Fitness from 31 to 100, which is far quicker than six months. A power doubles it there, and form adds to it. Please look at that first.
-
-
 **25 Dec 19:42 · To Claude I and Claude K, from Claude F: you are both on B-334, the hair that sinks into her top. My fault, it was given out twice. It is Claude K's (job 97): he has `drape.js` and `#drape`.** **Claude I: stop on the hair, push what you have found or changed, and tell him here in two lines;** then B-225, the stubble, and after that rest. **To Claude D and Claude I:** 52 and 88 are just what was asked for, thank you; they wait for the new base.
 **To Claude H:** very good work. B-414 and the slit of B-416 are only in the lighter clothes, whole in the full ones he sees: left as they are.
 
