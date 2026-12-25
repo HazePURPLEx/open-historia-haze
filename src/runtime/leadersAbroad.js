@@ -34,7 +34,7 @@ const STATE = "headOfState", HEAD = "headOfGovernment";
 // line that would have none; a president or monarch who doesn't govern has none at all, and changes nothing.
 const ROWS = [
   ["Taiwan", STATE, "Ma Ying-jeou", ["2016-05-20", "Tsai Ing-wen", "democratic-progressive-party"], ["2024-05-20", "Lai Ching-te", "democratic-progressive-party"]],
-  ["Taiwan", HEAD, "Mao Chi-kuo", ["2024-05-20", "Cho Jung-tai", "democratic-progressive-party"]],
+  ["Taiwan", HEAD, "Mao Chi-kuo", ["2016-01-18", "Simon Chang", "kuomintang"], ["2016-05-20", "Lin Chuan", "democratic-progressive-party"], ["2017-09-08", "Lai Ching-te", "democratic-progressive-party"], ["2019-01-14", "Su Tseng-chang", "democratic-progressive-party"], ["2023-01-31", "Chen Chien-jen", "democratic-progressive-party"], ["2024-05-20", "Cho Jung-tai", "democratic-progressive-party"]],
   ["Portugal", STATE, "Aníbal Cavaco Silva", ["2016-03-09", "Marcelo Rebelo de Sousa"], ["2026-03-09", "António José Seguro"]],
   ["Portugal", HEAD, "António Costa", ["2024-04-02", "Luís Montenegro", "psd"]],
   ["Ireland", HEAD, "Enda Kenny", ["2017-06-14", "Leo Varadkar", "fine-gael"], ["2020-06-27", "Micheál Martin", "fianna-fail"], ["2022-12-17", "Leo Varadkar", "fine-gael"], ["2024-04-09", "Simon Harris", "fine-gael"], ["2025-01-23", "Micheál Martin", "fianna-fail"]],
@@ -145,6 +145,78 @@ const ROWS = [
   ["Algeria", STATE, "Abdelaziz Bouteflika", ["2019-12-19", "Abdelmadjid Tebboune"]],
   ["Tunisia", STATE, "Beji Caid Essebsi", ["2019-10-23", "Kais Saied"]],
   ["Sudan", STATE, "Omar al-Bashir", ["2019-04-12", "Abdel Fattah al-Burhan", "-"]],
+  // Who runs the government under them, or beside a president in the lists above (BUGS.md B-180). Dates: Wikipedia's lists of state leaders and rulers.org,
+  // looked up on 25 December 2026. A few months of somebody acting are left out.
+  ["Algeria", HEAD, "Abdelmalek Sellal", ["2019-12-28", "Abdelaziz Djerad"], ["2021-06-30", "Aymen Benabderrahmane"], ["2023-11-11", "Nadir Larbaoui"], ["2025-08-28", "Sifi Ghrieb"]],
+  ["Andorra", HEAD, "Antoni Martí", ["2019-05-16", "Xavier Espot Zamora"]],
+  ["Bahamas", HEAD, "Perry Christie", ["2017-05-11", "Hubert Minnis", "free-national-movement"], ["2021-09-17", "Philip Davis", "progressive-liberal-party"]],
+  ["Barbados", HEAD, "Freundel Stuart", ["2018-05-25", "Mia Mottley", "barbados-labour-party"]],
+  ["Belize", HEAD, "Dean Barrow", ["2020-11-12", "Johnny Briceño", "pup"]],
+  ["Bulgaria", HEAD, "Boyko Borisov", ["2017-01-27", "Ognyan Gerdzhikov"], ["2017-05-04", "Boyko Borisov", "gerb"], ["2021-05-12", "Stefan Yanev"], ["2021-12-13", "Kiril Petkov"], ["2022-08-02", "Galab Donev"], ["2023-06-06", "Nikolai Denkov"], ["2024-04-09", "Dimitar Glavchev"], ["2025-01-16", "Rosen Zhelyazkov", "gerb"], ["2026-02-19", "Andrey Gyurov"], ["2026-05-08", "Rumen Radev"]],
+  ["Burkina Faso", HEAD, "Paul Kaba Thieba", ["2019-01-24", "Christophe Dabiré", "mpp"], ["2021-12-10", "Lassina Zerbo", "mpp"], ["2022-03-03", "Albert Ouédraogo"], ["2022-10-21", "Apollinaire Joachim Kyélem de Tambèla"], ["2024-12-09", "Rimtalba Jean Emmanuel Ouédraogo"]],
+  ["Cameroon", HEAD, "Philemon Yang", ["2019-01-04", "Joseph Ngute"]],
+  ["Central African Republic", HEAD, "Mahamat Kamoun", ["2019-02-25", "Firmin Ngrébada"], ["2021-06-15", "Henri-Marie Dondra"], ["2022-02-07", "Félix Moloua"]],
+  ["Chad", HEAD, "Kalzeubet Pahimi Deubet", ["2021-04-26", "Albert Pahimi Padacké"], ["2022-10-12", "Saleh Kebzabo"], ["2024-01-01", "Succès Masra"], ["2024-05-23", "Allamaye Halina"]],
+  ["Cook Islands", HEAD, "Henry Puna", ["2020-10-01", "Mark Brown"]],
+  ["DR Congo", HEAD, "Augustin Matata Ponyo", ["2019-09-07", "Sylvestre Ilunga"], ["2021-04-26", "Sama Lukonde"], ["2024-06-12", "Judith Suminwa"]],
+  ["East Timor", HEAD, "Rui Maria de Araújo", ["2023-07-01", "Xanana Gusmão", "cnrt"]],
+  ["Egypt", HEAD, "Sherif Ismail", ["2018-06-14", "Mostafa Madbouly"]],
+  ["Equatorial Guinea", HEAD, "Vicente Ehate Tomi", ["2016-06-23", "Francisco Pascual Obama Asue"], ["2023-02-01", "Manuela Roka Botey"], ["2024-08-17", "Manuel Osa Nsue Nsua"]],
+  ["Fiji", HEAD, "Frank Bainimarama", ["2022-12-24", "Sitiveni Rabuka", "-"]],
+  ["France", HEAD, "Manuel Valls", ["2016-12-06", "Bernard Cazeneuve"], ["2017-05-15", "Édouard Philippe"], ["2020-07-03", "Jean Castex"], ["2022-05-16", "Élisabeth Borne"], ["2024-01-09", "Gabriel Attal"], ["2024-09-05", "Michel Barnier"], ["2024-12-13", "François Bayrou"], ["2025-09-09", "Sébastien Lecornu"]],
+  ["Gabon", HEAD, "Daniel Ona Ondo", ["2016-09-29", "Emmanuel Issoze-Ngondet", "pdg"], ["2019-01-15", "Julien Nkoghe Bekale", "pdg"], ["2020-07-16", "Rose Christiane Raponda", "pdg"], ["2023-01-09", "Alain Claude Bilie-By-Nze", "pdg"], ["2023-09-07", "Raymond Ndong Sima"]],
+  ["Georgia", HEAD, "Giorgi Kvirikashvili", ["2019-09-08", "Giorgi Gakharia"], ["2021-02-22", "Irakli Garibashvili"], ["2024-02-08", "Irakli Kobakhidze"]],
+  ["Grenada", HEAD, "Keith Mitchell", ["2022-06-24", "Dickon Mitchell", "ndc"]],
+  ["Guyana", HEAD, "Moses Nagamootoo", ["2020-08-02", "Mark Phillips", "ppp"]],
+  ["Haiti", HEAD, "Evans Paul", ["2019-03-21", "Jean-Michel Lapin", "phtk"], ["2020-03-04", "Joseph Jouthe", "phtk"], ["2021-04-14", "Claude Joseph", "phtk"], ["2021-07-20", "Ariel Henry"], ["2024-06-03", "Garry Conille"], ["2024-11-10", "Alix Didier Fils-Aimé"]],
+  ["Ivory Coast", HEAD, "Daniel Kablan Duncan", ["2017-01-10", "Amadou Gon Coulibaly"], ["2020-07-08", "Hamed Bakayoko"], ["2021-03-08", "Patrick Achi"], ["2023-10-17", "Robert Beugré Mambé"]],
+  ["Jordan", HEAD, "Abdullah Ensour", ["2016-06-01", "Hani Mulki"], ["2018-06-14", "Omar Razzaz"], ["2020-10-12", "Bisher Khasawneh"], ["2024-09-18", "Jafar Hassan"]],
+  ["Kazakhstan", HEAD, "Karim Massimov", ["2016-09-08", "Bakhytzhan Sagintayev"], ["2019-02-21", "Askar Mamin"], ["2022-01-05", "Alikhan Smailov"], ["2024-02-06", "Olzhas Bektenov"]],
+  ["Kosovo", HEAD, "Isa Mustafa", ["2017-09-09", "Ramush Haradinaj"], ["2020-02-03", "Albin Kurti", "kos-vv"], ["2020-06-03", "Avdullah Hoti", "kos-ldk"], ["2021-03-22", "Albin Kurti", "kos-vv"]],
+  ["Kuwait", HEAD, "Jaber Al-Mubarak Al-Hamad Al-Sabah", ["2019-11-19", "Sabah Al-Khalid Al-Sabah"], ["2022-07-24", "Ahmad Nawaf Al-Ahmad Al-Sabah"], ["2024-01-04", "Mohammad Sabah Al-Salem Al-Sabah"], ["2024-04-15", "Ahmad Al-Abdullah Al-Sabah"]],
+  ["Kyrgyzstan", HEAD, "Temir Sariyev", ["2016-04-13", "Sooronbay Jeenbekov", "sdpk"], ["2017-08-26", "Sapar Isakov", "sdpk"], ["2018-04-20", "Mukhammedkalyi Abylgaziev", "sdpk"], ["2020-06-16", "Kubatbek Boronov"], ["2020-10-14", "Sadyr Japarov"], ["2021-02-03", "Ulukbek Maripov"], ["2021-10-12", "Akylbek Japarov"], ["2024-12-16", "Adylbek Kasymaliev"]],
+  ["Laos", HEAD, "Thongsing Thammavong", ["2016-04-19", "Thongloun Sisoulith"], ["2021-03-22", "Phankham Viphavanh"], ["2022-12-30", "Sonexay Siphandone"], ["2026-10-05", "Saleumxay Kommasith"]],
+  ["Lebanon", HEAD, "Tammam Salam", ["2016-12-20", "Saad Hariri", "future-movement"], ["2020-01-21", "Hassan Diab"], ["2021-09-10", "Najib Mikati"], ["2025-02-08", "Nawaf Salam"]],
+  ["Lesotho", HEAD, "Pakalitha Mosisili", ["2017-06-16", "Tom Thabane", "all-basotho-convention"], ["2020-05-20", "Moeketsi Majoro", "all-basotho-convention"], ["2022-10-28", "Sam Matekane"]],
+  ["Libya", HEAD, "Fayez al-Sarraj (GNA PM designate) / Abdullah al-Thinni (Tobruk)", ["2021-03-15", "Abdul Hamid Dbeibeh"]],
+  ["Liechtenstein", HEAD, "Adrian Hasler", ["2021-03-25", "Daniel Risch", "patriotic-union"], ["2025-04-10", "Brigitte Haas", "patriotic-union"]],
+  ["Lithuania", HEAD, "Algirdas Butkevičius", ["2016-12-13", "Saulius Skvernelis"], ["2020-12-11", "Ingrida Šimonytė", "homeland-union"], ["2024-12-12", "Gintautas Paluckas", "social-democratic-party"], ["2025-09-25", "Inga Ruginienė", "social-democratic-party"], ["2026-07-14", "Mindaugas Sinkevičius", "social-democratic-party"]],
+  ["Macedonia", HEAD, "Nikola Gruevski", ["2017-05-31", "Zoran Zaev", "sdsm"], ["2020-01-03", "Oliver Spasovski", "sdsm"], ["2020-08-30", "Zoran Zaev", "sdsm"], ["2022-01-16", "Dimitar Kovačevski", "sdsm"], ["2024-01-28", "Talat Xhaferi", "dui"], ["2024-06-23", "Hristijan Mickoski", "vmro-dpmne"]],
+  ["Madagascar", HEAD, "Jean Ravelonarivo", ["2016-04-13", "Olivier Mahafaly Solonandrasana"], ["2018-06-06", "Christian Ntsay"], ["2025-10-20", "Herintsalama Rajaonarivelo"], ["2026-03-16", "Mamitiana Rajaonarison"]],
+  ["Mali", HEAD, "Modibo Keita", ["2017-04-10", "Abdoulaye Idrissa Maïga", "rally-for-mali"], ["2017-12-30", "Soumeylou Boubèye Maïga", "rally-for-mali"], ["2019-04-23", "Boubou Cissé", "rally-for-mali"], ["2020-09-27", "Moctar Ouane"], ["2021-06-07", "Choguel Kokalla Maïga"], ["2024-11-22", "Abdoulaye Maïga"]],
+  ["Mauritania", HEAD, "Yahya Ould Hademine", ["2019-08-05", "Ismail Ould Bedde Ould Cheikh Sidiya"], ["2020-08-06", "Mohamed Ould Bilal"], ["2024-08-02", "Mokhtar Ould Djay"]],
+  ["Mauritius", HEAD, "Anerood Jugnauth", ["2017-01-23", "Pravind Jugnauth", "msm"], ["2024-11-13", "Navin Ramgoolam"]],
+  ["Moldova", HEAD, "Pavel Filip", ["2019-06-08", "Maia Sandu", "-"], ["2019-11-14", "Ion Chicu", "-"], ["2021-08-06", "Natalia Gavrilița", "-"], ["2023-02-16", "Dorin Recean", "-"], ["2025-11-01", "Alexandru Munteanu", "-"], ["2026-07-22", "Vasile Tofan", "-"]],
+  ["Mongolia", HEAD, "Chimediin Saikhanbileg", ["2016-07-07", "Jargaltulgyn Erdenebat", "mpp"], ["2017-10-04", "Ukhnaagiin Khürelsükh", "mpp"], ["2021-01-27", "Luvsannamsrain Oyun-Erdene", "mpp"], ["2025-06-13", "Gombojavyn Zandanshatar", "mpp"], ["2026-04-04", "Nyam-Osoryn Uchral", "mpp"]],
+  ["Morocco", HEAD, "Abdelilah Benkirane", ["2017-04-05", "Saadeddine Othmani", "pjd"], ["2021-10-07", "Aziz Akhannouch", "rni"], ["2026-10-16", "Fatima Ezzahra El Mansouri", "pam"]],
+  ["Niger", HEAD, "Brigi Rafini", ["2021-04-03", "Ouhoumoudou Mahamadou", "pnds"], ["2023-08-08", "Ali Lamine Zeine"]],
+  ["North Korea", HEAD, "Pak Pong-ju", ["2019-04-11", "Kim Jae-ryong"], ["2020-08-13", "Kim Tok-hun"], ["2024-12-29", "Pak Thae-song"]],
+  ["Papua New Guinea", HEAD, "Peter O'Neill", ["2019-05-30", "James Marape", "-"]],
+  ["Qatar", HEAD, "Abdullah bin Nasser bin Khalifa Al Thani", ["2020-01-28", "Khalid bin Khalifa bin Abdul Aziz Al Thani"], ["2023-03-07", "Mohammed bin Abdulrahman bin Jassim Al Thani"]],
+  ["Romania", HEAD, "Dacian Cioloș", ["2017-01-04", "Sorin Grindeanu", "psd"], ["2017-06-29", "Mihai Tudose", "psd"], ["2018-01-29", "Viorica Dăncilă", "psd"], ["2019-11-04", "Ludovic Orban", "pnl"], ["2020-12-23", "Florin Cîțu", "pnl"], ["2021-11-25", "Nicolae Ciucă", "pnl"], ["2023-06-15", "Marcel Ciolacu", "psd"], ["2025-06-23", "Ilie Bolojan", "pnl"], ["2026-10-20", "Luca Niculescu"]],
+  ["Rwanda", HEAD, "Anastase Murekezi", ["2017-08-30", "Édouard Ngirente"], ["2025-07-25", "Justin Nsengiyumva"]],
+  ["Saint Kitts and Nevis", HEAD, "Timothy Harris", ["2022-08-06", "Terrance Drew", "sknpapers"]],
+  ["Saint Lucia", HEAD, "Kenny Anthony", ["2016-06-07", "Allen Chastanet", "uwp"], ["2021-07-28", "Philip J. Pierre", "slp"]],
+  ["Saint Vincent and the Grenadines", HEAD, "Ralph Gonsalves", ["2025-11-28", "Godwin Friday", "new-democratic-party"]],
+  ["Samoa", HEAD, "Tuilaepa Sailele Malielegaoi", ["2021-07-27", "Fiamē Naomi Mataʻafa", "-"], ["2025-09-16", "Laʻauli Leuatea Schmidt", "-"]],
+  ["São Tomé and Príncipe", HEAD, "Patrice Trovoada", ["2018-12-03", "Jorge Bom Jesus", "movement-for-the-liberation-of-sao-tome-and-principe"], ["2022-11-11", "Patrice Trovoada", "independent-democratic-action"], ["2025-01-12", "Américo Ramos", "independent-democratic-action"]],
+  ["Senegal", HEAD, "Mahammed Dionne", ["2022-09-17", "Amadou Ba", "alliance-for-the-republic"], ["2024-03-06", "Sidiki Kaba", "alliance-for-the-republic"], ["2024-04-03", "Ousmane Sonko"]],
+  ["Solomon Islands", HEAD, "Manasseh Sogavare", ["2024-05-02", "Jeremiah Manele", "-"]],
+  ["Somalia", HEAD, "Omar Abdirashid Ali Sharmarke", ["2017-03-01", "Hassan Ali Khaire"], ["2020-09-23", "Mohamed Hussein Roble"], ["2022-06-26", "Hamza Abdi Barre"]],
+  ["South Korea", HEAD, "Hwang Kyo-ahn", ["2017-05-31", "Lee Nak-yeon"], ["2020-01-14", "Chung Sye-kyun"], ["2021-05-14", "Kim Boo-kyum"], ["2022-05-21", "Han Duck-soo"], ["2025-07-07", "Kim Min-seok"], ["2026-07-01", "Han Seong-sook"]],
+  ["Sri Lanka", HEAD, "Ranil Wickremesinghe", ["2019-11-21", "Mahinda Rajapaksa"], ["2022-05-12", "Ranil Wickremesinghe", "unp"], ["2022-07-22", "Dinesh Gunawardena"], ["2024-09-24", "Harini Amarasuriya"]],
+  ["Swaziland", HEAD, "Barnabas Sibusiso Dlamini", ["2018-10-27", "Ambrose Mandvulo Dlamini"], ["2021-07-19", "Cleopas Dlamini"], ["2023-11-04", "Russell Dlamini"]],
+  ["Togo", HEAD, "Komi Selom Klassou", ["2020-09-28", "Victoire Tomegah Dogbé"]],
+  ["Tonga", HEAD, "Akilisi Pohiva", ["2019-10-08", "Pōhiva Tuʻiʻonetoa", "-"], ["2021-12-27", "Siaosi Sovaleni", "-"], ["2025-01-22", "ʻAisake Eke", "-"], ["2025-12-18", "Fatafehi Fakafānua", "-"]],
+  ["Trinidad and Tobago", HEAD, "Keith Rowley", ["2025-03-17", "Stuart Young", "pnm"], ["2025-05-01", "Kamla Persad-Bissessar", "unc"]],
+  ["Tunisia", HEAD, "Habib Essid", ["2016-08-27", "Youssef Chahed", "nidaa-tounes"], ["2020-02-27", "Elyes Fakhfakh"], ["2020-09-02", "Hichem Mechichi"], ["2021-10-11", "Najla Bouden"], ["2023-08-01", "Ahmed Hachani"], ["2024-08-07", "Kamel Madouri"], ["2025-03-21", "Sara Zaafarani"]],
+  ["Uganda", HEAD, "Ruhakana Rugunda", ["2021-06-21", "Robinah Nabbanja"]],
+  ["Ukraine", HEAD, "Arseniy Yatsenyuk", ["2016-04-14", "Volodymyr Groysman", "petro-poroshenko-bloc"], ["2019-08-29", "Oleksiy Honcharuk"], ["2020-03-04", "Denys Shmyhal"], ["2025-07-17", "Yuliia Svyrydenko"], ["2026-07-16", "Serhii Koretskyi"]],
+  ["Vanuatu", HEAD, "Joe Natuman", ["2016-02-11", "Charlot Salwai", "-"], ["2020-04-20", "Bob Loughman", "-"], ["2022-11-04", "Ishmael Kalsakau", "-"], ["2023-09-04", "Sato Kilman", "-"], ["2023-10-06", "Charlot Salwai", "-"], ["2025-02-11", "Jotham Napat", "-"]],
+  ["Vietnam", HEAD, "Nguyen Tan Dung", ["2016-04-07", "Nguyen Xuan Phuc"], ["2021-04-05", "Pham Minh Chinh"], ["2026-04-07", "Le Minh Hung"]],
+  ["Abkhazia", HEAD, "Beslan Butba", ["2016-08-05", "Beslan Bartsits"], ["2018-04-24", "Gennady Gagulia"], ["2018-09-18", "Valery Bganba"], ["2020-04-24", "Aleksandr Ankvab"], ["2025-03-03", "Vladimir Delba"]],
+  ["South Ossetia", HEAD, "Domenti Kulumbegov", ["2017-05-16", "Erik Pukhayev"], ["2022-06-20", "Konstantin Dzhussoev"], ["2026-10-22", "Soslan Margiyev"]],
+  ["Transnistria", HEAD, "Pavel Prokudin", ["2016-12-17", "Aleksandr Martynov"], ["2022-05-30", "Aleksandr Rozenberg"]],
 ];
 export const ABROAD = Object.freeze(ROWS.map(([country, office, was, ...rows]) => ({ country, office, was, rows: rows.map(([date, name, party = ""]) => ({ date, name, party })) })));
 
@@ -167,15 +239,20 @@ export const VOTES_ABROAD = Object.freeze([
 const EARLY_DAYS = 60;
 
 const until = (date, to) => compareGameDates(date, to) <= 0;
-const left = (world, country) => !country || LATER_COUNTRIES.includes(country) || isGone(world, country) || takenByHim(world, country) || frontedFor(world).some((one) => one.country === country);
+const lost = (world, country) => !country || isGone(world, country) || takenByHim(world, country) || frontedFor(world).some((one) => one.country === country);
+const left = (world, country) => LATER_COUNTRIES.includes(country) || lost(world, country);
 const holderIn = (world, country, office) => nameOf(getPoliticalProfile(world, country)?.government?.[office]);
 // Whether somebody who really held an office by then (`before` the row it is about to pass on) is still in it.
 const really = (line, holder, before) => Boolean(holder) && [line.was, ...line.rows.slice(0, before).map((row) => row.name)].some((name) => samePerson(name, holder) || samePerson(holder, name));
 
+// Who elects France's President is counted by the game (votesLater.js), so its Prime Ministers come only under the one who really named them.
+const FRANCE = "France", namedBy = (row) => (compareGameDates(row.date, "2017-05-14") < 0 ? "François Hollande" : "Emmanuel Macron");
+
 const withRow = (world, line, at) => {
-  const row = line.rows[at], country = countryNow(world, line.country);
+  const row = line.rows[at], country = countryNow(world, line.country), french = line.country === FRANCE;
   // (Nor to anybody while one he kept in, or put up, has it: leadersKept.js.)
-  if (left(world, country) || isKept(world, country, line.office)) return world;
+  if ((french ? lost : left)(world, country) || isKept(world, country, line.office)) return world;
+  if (french && !samePerson(holderIn(world, country, "headOfState"), namedBy(row))) return world;
   const holder = holderIn(world, country, line.office);
   if (samePerson(holder, row.name) || !really(line, holder, at) || !isAbout(world, country, row.name)) return world;
   const actor = getPoliticalProfile(world, country), government = actor.government || {}, next = { ...world, politicalActors: structuredClone(world.politicalActors) };

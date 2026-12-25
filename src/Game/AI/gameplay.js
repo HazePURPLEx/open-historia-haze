@@ -11321,7 +11321,7 @@ const applySimulationResult = async ({
     {
       const from = normalizeString(baseGame.gameDate), to = normalizeString(nextGame.gameDate), trade = settleTrade(worldWithImpacts, from, to), days = diffGameDays(from, to);
       worldWithImpacts = trade.world;
-      for (const entry of trade.payments) worldWithImpacts = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.text}, ${daysSaid(days)}`, date: to, cash: true }).world;
+      for (const entry of trade.payments) worldWithImpacts = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.text}, ${daysSaid(days)}`, date: to, to: entry.to, cash: true }).world;
       if (trade.payments.length || trade.left.length) logDebugEvent("turn", `Streets: ${[...trade.payments.map((entry) => `${entry.text} ${entry.amount}`), ...trade.left.map((name) => `${name} has left the house`)].join("; ")}.`, undefined, { verbose: true });
     }
     const settled = settleCharacterPeriod(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));

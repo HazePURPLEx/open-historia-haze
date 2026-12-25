@@ -76,9 +76,17 @@ test("a game begun before this has what is behind it gone through once", () => {
   assert.equal(who(run(back, "2019-01-02", "2019-01-03"), "Italy"), "Matteo Renzi");
 });
 
+test("France's Prime Ministers come under the President who named them, and under nobody else", () => {
+  const france = (president, pm) => world({ France: actor("France", president, pm) });
+  assert.equal(who(run(france("François Hollande", "Manuel Valls"), "2016-12-01", "2016-12-07"), "France"), "Bernard Cazeneuve");
+  const macron = run(france("Emmanuel Macron", "Bernard Cazeneuve"), "2017-05-15", "2020-07-04");
+  assert.deepEqual([who(macron, "France"), who(macron, "France", "headOfState")], ["Jean Castex", "Emmanuel Macron"]);
+  assert.equal(who(run(france("Marine Le Pen", "Bernard Cazeneuve"), "2017-05-14", "2020-07-04"), "France"), "Bernard Cazeneuve");
+});
+
 test("the table is in order, and has none of the countries whose votes the game counts", () => {
   for (const { country, office, was, rows } of ABROAD) {
-    assert.ok(!LATER_COUNTRIES.includes(country) && ["headOfState", "headOfGovernment"].includes(office) && was && rows.length, country);
+    assert.ok((!LATER_COUNTRIES.includes(country) || (country === "France" && office === "headOfGovernment")) && ["headOfState", "headOfGovernment"].includes(office) && was && rows.length, country);
     rows.forEach((row, at) => { assert.ok(isGameDate(row.date) && row.name, `${country} ${row.date}`); if (at) assert.ok(row.date > rows[at - 1].date, `${country} ${row.date}`); });
   }
   assert.equal(new Set(ABROAD.map(({ country, office }) => `${country}|${office}`)).size, ABROAD.length);

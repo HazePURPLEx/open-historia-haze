@@ -165,7 +165,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const money = (value, { prefix = "$", suffix = "" } = {}) => {
   const n = Number(value) || 0;
   const abs = Math.abs(n);
-  const short = abs >= 1e9 ? `${(abs / 1e9).toFixed(abs >= 1e10 ? 0 : 1)}bn` : abs >= 1e6 ? `${(abs / 1e6).toFixed(abs >= 1e7 ? 0 : 1)}m` : abs >= 1e3 ? `${Math.round(abs / 1e3)}k` : `${Math.round(abs)}`;
+  const short = abs >= 1e9 ? `${(abs / 1e9).toFixed(abs >= 1e10 ? 0 : 1)}bn` : abs >= 1e6 ? `${(abs / 1e6).toFixed(abs >= 1e7 ? 0 : 1)}m` : abs >= 1e3 ? `${(abs / 1e3).toFixed(abs >= 1e4 ? 0 : 1)}k` : `${Math.round(abs)}`;
   return `${n < 0 ? "−" : "+"}${prefix}${short.replace(/\.0(?=[a-z])/, "")}${suffix}`;
 };
 

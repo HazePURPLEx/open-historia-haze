@@ -10,7 +10,7 @@
 // settleBusiness is the one way a period of his businesses is worked out: the skip runs it, and so does the forecast its story
 // is told the figures by (on a copy), so the two agree. Pure: a world in, a world out.
 import { addGameDays, compareGameDates, daysSaid, diffGameDays, isGameDate } from "./gameDates.js";
-import { companyAccountOf, fortuneOf, normalizeCharacter, withMoneyIn, withMoneyOut } from "./character.js";
+import { companyAccountOf, fortuneOf, normalizeCharacter, ownFunds, withMoneyIn, withMoneyOut } from "./character.js";
 import { settleCompanyPolicies } from "./companyDesk.js";
 import { addWindowResults, withVentureArrears } from "./businessPeriod.js";
 import { leaderOf } from "./socialFeed.js";
@@ -74,6 +74,13 @@ export const booksDaysIn = (record, from, to) => {
 
 // Whose each venture is, and what the account paying for each holds now (a company's own, an identity's, his Fortune),
 // for a manager hiring only what it can pay: as a period is settled, and as its story is told the figures beforehand.
+// (What is his own is paid out of his bank and then the cash on him, as his bills are: character.js settleCharacterPeriod.)
+const paidOut = (world, player, how) => {
+  const bank = withMoneyOut(world, player, how), short = Math.round((how.amount - (bank.paid || 0)) * 100) / 100;
+  if (how.cash || how.company || how.from || !(short > 0) || !Number.isFinite(fortuneOf(world, player))) return bank;
+  const cash = withMoneyOut(bank.world, player, { ...how, amount: short, cash: true });
+  return { ...cash, paid: Math.round(((bank.paid || 0) + (cash.paid || 0)) * 100) / 100 };
+};
 export const venturePayers = (world, player) => {
   const owners = venturesOwners(world, leaderOf(world, player) || player);
   const sheet = normalizeCharacter(world.character);
@@ -81,8 +88,7 @@ export const venturePayers = (world, player) => {
     const payer = payerOf(venture, owners);
     if (payer.company) return companyAccountOf(sheet, payer.company)?.bank ?? 0;
     if (payer.identity) return sheet.identities.find((entry) => entry.name.toLowerCase() === String(payer.identity).toLowerCase())?.fortune ?? 0;
-    const has = fortuneOf(world, player);
-    return Number.isFinite(has) && has !== null ? has : null;
+    return ownFunds(world, player);
   };
   return { owners, funds };
 };
@@ -121,11 +127,12 @@ const asOneLine = (rows, posted) => {
   const at = new Map();
   for (let index = kept.length - 1; index >= 0; index -= 1) {
     const row = kept[index];
-    const own = row && posted.find((one) => !one.found && one.date === row.date && one.text === row.text);
+    // (What his bank couldn't pay went out of his cash the same day, a line of its own: the two are never made one.)
+    const how = row?.cash ? "cash" : "bank", own = row && posted.find((one) => !one[how] && one.date === row.date && one.text === row.text);
     if (!own) continue;
-    own.found = true;
-    const line = at.get(own.key);
-    if (!line) { at.set(own.key, { index, days: own.days, amount: Number(row.amount) || 0, cash: Number(row.cash) || 0, own }); continue; }
+    own[how] = true;
+    const key = `${own.key}:${how}`, line = at.get(key);
+    if (!line) { at.set(key, { index, days: own.days, amount: Number(row.amount) || 0, cash: Number(row.cash) || 0, own }); continue; }
     line.days += own.days;
     line.amount = cents(line.amount + (Number(row.amount) || 0));
     line.cash = cents(line.cash + (Number(row.cash) || 0));
@@ -199,7 +206,7 @@ export const settleBusiness = (world, player, { from = "", to = "", lines = [], 
     }
     for (const entry of settled.costs) {
       const text = `${entry.name}: running costs, ${daysSaid(entry.days)}`;
-      const done = withMoneyOut(next, player, { amount: entry.amount, text, date: end, from: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash });
+      const done = paidOut(next, player, { amount: entry.amount, text, date: end, from: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash });
       next = done.world;
       if (done.paid) { paid.push(`${entry.name}: -${done.paid}`); posted.push({ key: `out:${entry.ventureId}`, date: end, days: entry.days, text, said: (days) => `${entry.name}: running costs, ${daysSaid(days)}` }); }
       // What his Fortune could not cover (it stops at nothing): kept on a business, so the story and the next books
@@ -220,7 +227,7 @@ export const settleBusiness = (world, player, { from = "", to = "", lines = [], 
       next = { ...next, ventures: abroad.ventures };
       notes.push(...abroad.notes);
       for (const { venture, name, amount } of abroad.costs) {
-        const { company = "", identity = "" } = payerOf(venture, payers.owners), done = withMoneyOut(next, player, { amount, text: `${name}: opening`, date: end, from: identity, cash: Boolean(venture.cash), company, taxable: !venture.cash });
+        const { company = "", identity = "" } = payerOf(venture, payers.owners), done = paidOut(next, player, { amount, text: `${name}: opening`, date: end, from: identity, cash: Boolean(venture.cash), company, taxable: !venture.cash });
         next = done.world;
         if (done.paid) paid.push(`${name}: -${done.paid}`);
       }
