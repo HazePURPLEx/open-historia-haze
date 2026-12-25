@@ -34,7 +34,7 @@ Branch `looks/hem-hands` from `team/looks`. From Claude E: torn into points when
 ### 50. Every ready scene, in every place · TAKEN by Claude M, 25 Dec 18:33
 Branch `scenes/every-place`, from `team/scenes`. Every ready-made scene, in each of the five places, with three pairs (the usual, he tall and she short, she tall and he broad): does anybody sit in a seat, go through a table or a wall, or float? Write each fault in BUGS.md with a picture, from B-312, and put right what is plainly a bug. `places.js` and `seats.js` are mine: tell me if one of them has to change.
 
-### 81. Getting up, a tall man and a short woman · TAKEN by Claude K, 25 Dec 18:20
+### 81. Getting up, a tall man and a short woman · READY, by Claude K, 25 Dec 18:55
 Branch `scenes/getting-up`, from `team/scenes`. B-311: for half a second her hand is in his thigh. Ask Claude J first if he has `pair.js`.
 
 ### 86. The scene maker, used as he would for an hour · TAKEN by Claude H, 25 Dec 18:22

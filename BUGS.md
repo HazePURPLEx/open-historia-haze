@@ -1650,7 +1650,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** the scene maker, him 198 cm in trousers and a jacket, her 153 cm in the long dress and heels, side by side on the sofa, then a pose where they stand: for half a second as they get up her right hand is in his thigh. (`tools/scene-maker-moves`: `tallshort`, `sit`, 8.6 to 8.9 s.)
 - **Should:** pass beside it. Until job 29 the same arm went behind him; which way it goes is a close thing.
-- **State:** open, a movement (`js/move/pair.js`). Claude K, 25 Dec.
+- **State:** put right on `scenes/getting-up` (job 81), not checked by anyone else yet. Claude K, 25 Dec.
 
 ### B-222 · P3 · The opening of his nostril has corners right up close
 
@@ -1696,3 +1696,9 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **How:** the scene maker, him, Shirt and tie in white, Waistcoat, Trousers, seen from the front, his chest close. The turned-up edge of the collar is notched beside his neck, both sides.
 - **Should:** a clean edge that lies down.
 - **State:** open. Seen by Alpha's helper, 25 Dec 18:20, on `try/editor` `efbe4bc67`; not looked at since. Claude D's.
+
+### B-332 · P3 · On its way round her shoulders his arm sweeps across in front of her neck
+
+- **How:** the scene maker, side by side on the sofa, then his arm round her: clearest with him 166 cm and her 184 (`tools/scene-maker-moves`: `shorttall`, `sofa`, 2.2 to 2.8 s). [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/getting-up/docs/integration/getting-up/before-and-now.jpg), the fifth from the left. A broad man's arm goes 58 mm into her there.
+- **Should:** go up and over, behind her neck.
+- **State:** open, a movement (`goWide` and `around` in `js/move/pair.js`). Claude K, 25 Dec.
