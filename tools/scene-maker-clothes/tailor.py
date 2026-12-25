@@ -61,7 +61,7 @@ class Fit:
     def top(s,ease=.012,arm_ease=.010,sig=.02,slope=.25,arm_sig=.012,legs=True,blend=.03,wide=None,sleeves=True,arm_hang=None,below=None,high=.008,loose=True):
         g=bridge(s.torso(legs),sig,.002)
         if s.who=='her':   # cloth spans the bust from side to side; loose cloth falls straight from it
-            by=bust_at(s.who,s.V)[0][1]; k=np.clip((s.Y-s.waisty-.02)/.05,0,1)*np.clip((by+.09-s.Y)/.05,0,1); q=ndi.gaussian_filter(g,[(.034 if loose else .020)/H,.010/H,.012/H]); g=g*(1-k)+np.minimum(g,np.maximum(q,g-(.030 if loose else .016)))*k; slope=None if slope is None else min(slope,.36) if loose else slope
+            by=bust_at(s.who,s.V)[0][1]; k=np.clip((s.Y-s.waisty-.02)/.05,0,1)*np.clip((by+.09-s.Y)/.05,0,1); q=ndi.gaussian_filter(g,[(.034 if loose else .026)/H,.010/H,.012/H]); g=g*(1-k)+np.minimum(g,np.maximum(q,g-(.030 if loose else .022)))*k; slope=None if slope is None else min(slope,.36) if loose else slope
         if slope is not None:
             y0=int((s.shy-.02-LO[1])/H); h=hang(g[:,:y0],slope); g=np.concatenate([h,g[:,y0:]],1)
             g=np.minimum(g,ndi.gaussian_filter(g,.008/H)+.0005); lo=np.clip((s.shy-.12-s.Y)/.08,0,1); g=g*(1-lo)+np.minimum(g,ndi.gaussian_filter(g,[.022/H,.030/H,.022/H])+.0015)*lo   # (no hard edge where it leaves the bust)

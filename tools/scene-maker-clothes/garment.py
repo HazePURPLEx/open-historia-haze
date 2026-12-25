@@ -105,7 +105,7 @@ def covered(who,V,F_,margin=.024,far=.14,arms=.024):
     if NEW: w_=np.where((dr>margin)&~hit)[0]; m[vv[w_]]|=(within(V,F_,P[w_])>.80) if far>.1 and len(w_) else False; fr=np.zeros(len(B),bool); fr[vv]=(dr>margin)&(cKDTree(V).query(P)[0]<.05); m=fill_in(m,T3,fr)
     return m[Q4].all(1)
 
-def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cotton',tiles=None,hem=.010,thick=.0012,shade=None,part=None,relief=None,meta=None,cover=True,occl=(),q=80,detail=.6,extra_parts=(),flat_from=None,save=True,cover2=None,follows=None,sleeve=None):
+def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cotton',tiles=None,hem=.010,thick=.0012,shade=None,part=None,relief=None,meta=None,cover=True,occl=(),q=80,detail=.6,extra_parts=(),flat_from=None,save=True,cover2=None,follows=None,sleeve=None,bare=None):
     """V,F_: dropped cloth, fine. lab: pattern piece of each triangle. relief(P,uv,chart..) not used yet"""
     tiles=tiles or dict(cotton=.018,jersey=.022,knit=.05,denim=.020,wool=.022,satin=.02,crepe=.012,leather=.05,rubber=.04)[fabric]; t0=time.time(); up=up or {}; flats=[e for e in extra_parts if 'flat' in e]; src,uvm,tri,S,fl_=cut_charts(V if flat_from is None else flat_from,F_,lab,up,[e['flat'] for e in flats])
     for e,fq in zip(flats,fl_): e['uv']=fq/S
@@ -177,6 +177,7 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
         b=len(P)+(sum(2*len(r) for r in loops(gi[low])) if hem else 0)
         for ep in extra_parts: 
             vq=ep['V']; dd,j=(ft if hem else cKDTree(V)).query(vq,k=4); w_=1/(dd+.002); w_/=w_.sum(1,keepdims=True); X_=(fw[j]*w_[...,None]).sum(1); X_=X_.mean(0)[None].repeat(len(vq),0) if ep.get('stiff',ep.get('part',2)==2) else X_
+            if ep.get('neck'): B_=body(who); bu=np.unique(B_.bodyT); dd,j=cKDTree(B_.V[bu]).query(vq,k=8); w_=1/(dd+.003); w_/=w_.sum(1,keepdims=True); Y_=(B_.W[bu][j]*w_[...,None]).sum(1); k_=np.clip((cKDTree(V).query(vq)[0]-.003)/.045,0,1)[:,None]; X_=X_*(1-k_)+Y_*k_
             if ep.get('body'): B_=body(who); bu=np.unique(B_.bodyT); dd,j=cKDTree(B_.V[bu]).query(vq,k=8); w_=1/(dd+.003); w_/=w_.sum(1,keepdims=True); Y_=(B_.W[bu][j]*w_[...,None]).sum(1); Y_=Y_*[0 if n_.startswith(('upperarm','lowerarm','neck')) else 1 for n_ in B_.BONES]; Y_/=np.maximum(Y_.sum(1,keepdims=True),1e-9); k_=np.clip((cKDTree(V).query(vq)[0]-.004)/.05,0,1)[:,None]; X_=X_*(1-k_)+Y_*k_
             GW[b:b+len(vq)]=X_; b+=len(vq)
     K=Pack(); 
@@ -198,7 +199,7 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
         for u in UNDER[who]:
             uf=PEOPLE+f'{who}.{u}.bin'
             if not os.path.exists(uf): continue
-            g=load(uf); tr=g['V'][:,0][g['I']]; GP=g['pos']; Bv,Bf=body_low(who); bv=np.unique(Bf); _,jb=cKDTree(Bv[bv]).query(GP); gn_=normals(Bv,Bf)[bv][jb]; rim=np.concatenate(loops(F_)); hid=inside_of(V,F_,GP,gn_,.014,.17)&(cKDTree(V[rim]).query(GP)[0]>.004); hid=(hid|((within(V,F_,GP)>.72)&(cKDTree(V[rim]).query(GP)[0]>.012))) if NEW else hid; hid=fill_in(hid,tr,(cKDTree(V[rim]).query(GP)[0]>.006)&(cKDTree(V).query(GP)[0]<.03),8) if NEW else hid; K.add('u_'+u,np.packbits(hid[tr].all(1),bitorder='little'))
+            g=load(uf); tr=g['V'][:,0][g['I']]; GP=g['pos']; Bv,Bf=body_low(who); bv=np.unique(Bf); _,jb=cKDTree(Bv[bv]).query(GP); gn_=normals(Bv,Bf)[bv][jb]; rim=np.concatenate(loops(F_)); hid=inside_of(V,F_,GP,gn_,.014,.17)&(cKDTree(V[rim]).query(GP)[0]>.004); hid=(hid|((within(V,F_,GP)>.72)&(cKDTree(V[rim]).query(GP)[0]>.012))) if NEW else hid; hid=fill_in(hid,tr,(cKDTree(V[rim]).query(GP)[0]>.006)&(cKDTree(V).query(GP)[0]<.03),8) if NEW else hid; hid=hid|bare(GP) if bare is not None and u in('bra','croptop') else hid; K.add('u_'+u,np.packbits(hid[tr].all(1),bitorder='little'))
     K.meta=dict(low=round(float(V[:,1].min()),4),fabric=fabric,tile=round(S/tiles,3),detail=detail,map=mn,side=S,**(meta or {})); nb2=K.save(OUT+f'{who}.{key}.bin') if save else 0
     print(f'{who}.{key}: {len(I)} triangles, light {len(I2)}, {len(pos)} points, side {S:.2f} m, {nb2//1024}+{nb_//1024} KB, {time.time()-t0:.0f}s',flush=True)
     return dict(V=V,F=F_,ctx=ctx,maps=M)
