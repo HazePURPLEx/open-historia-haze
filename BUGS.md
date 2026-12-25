@@ -955,7 +955,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **So also:** while she does not know him, give her chat her code phrases and what only the two of them know, as things that tell her it is him. That sends more to the AI in those chats: measure it and ask him first.
 - **How sure:** the code, the scenario and his save agree. Not played.
 - **For the fixer:** a sentence shown and sent whole is a command's exact form, not a keyword search. Claude A is in `people/PersonPage.jsx` and `phoneKit.jsx` now: wait for that, or agree it first.
-- **State:** fixed on `fix/mirrors` (`972b5715a`), by Claude C, 25 Dec 03:31.
+- **State:** fixed on `fix/mirrors` (`972b5715a`), by Claude C, 25 Dec 03:31. Her private lines by text: on `feature/code-words`, 25 Dec 12:17.
 
 ### B-122 · P1 · An election is told in the news and not recorded
 - **Where:** the skip's political settling (`gameplay.js`, `settleGeneratedPoliticalEvent` and `politicalImpactCompletenessFailure`), `src/Game/GameUI/recordOfficeChange.jsx`
