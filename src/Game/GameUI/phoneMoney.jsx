@@ -62,6 +62,8 @@ export const TakeCash = ({ purse, fmt, onDone }) => {
     </Form>
   );
 };
+// What moved his own bank: not cash, nor what one of his other identities paid, which stood there as £0 (BUGS.md B-400).
+export const onHisBank = (line) => !line.cash && Boolean(line.amount);
 export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, onHome, onSent, player = "", date = "" }) => {
   const companies = useMemo(() => companyAccounts(world), [world]);
   const [at, setAt] = useState("me");
@@ -74,7 +76,7 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
   const monthly = (income - costs) / 12;
   const lasts = fortune !== null && monthly < 0 ? (fortune + (sheet.cash || 0)) / -monthly : null; // (His cash pays what the bank can't.)
   const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts <= 0 ? "You have no money left to pay your bills." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`;
-  const statement = [...sheet.ledger].filter((line) => !line.cash).reverse();
+  const statement = [...sheet.ledger].filter(onHisBank).reverse();
   return (
     <>
       <AppBar title="Bank" onHome={onHome} />

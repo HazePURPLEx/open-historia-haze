@@ -2259,7 +2259,7 @@ export const withMoneyIn = (world, player, { amount: sum = 0, text: what = "", d
     return { world: { ...world, character: normalizeCharacter(c) }, paid, into: identity ? identity.name : "", cash: true };
   }
   if (identity) {
-    const done = withIdentityMoney(c, identity.name, paid, { date, text: `${money(paid)} ${what}` });
+    const done = withIdentityMoney(c, identity.name, paid, { date, text: `${what}, ${money(paid)} in` });
     return { world: { ...world, character: normalizeCharacter(done.character) }, paid: done.moved, into: identity.name };
   }
   c = withLedger(c, { date, text: what, amount: paid });
@@ -2301,7 +2301,7 @@ export const withMoneyOut = (world, player, { amount: sum = 0, text: what = "", 
     return { world: { ...world, character: normalizeCharacter(c) }, paid, from: identity ? identity.name : "", cash: true };
   }
   if (identity) {
-    const done = withIdentityMoney(c, identity.name, -owed, { date, text: `${money(Math.min(owed, identity.fortune))} ${what}` });
+    const done = withIdentityMoney(c, identity.name, -owed, { date, text: `${what}, ${money(Math.min(owed, identity.fortune))} out` });
     return { world: { ...world, character: normalizeCharacter(done.character) }, paid: cents(-done.moved), from: identity.name };
   }
   const has = fortuneOf(world, player);

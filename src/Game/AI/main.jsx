@@ -18,7 +18,7 @@ import {
     updateEntry,
 } from "./providerConfig.js";
 import { fallbackAvailability, formatResetTime, runWithFallback } from "./fallbackRunner.js";
-import { BACKGROUND_REQUEST, PLAYER_REQUEST, lookupRoundLimit, noRequestLimit, requestLedger, savingRequests, unlimitedRequests } from "./requestBudget.js";
+import { BACKGROUND_REQUEST, PLAYER_REQUEST, countAfterSkip, lookupRoundLimit, noRequestLimit, requestLedger, savingRequests, unlimitedRequests } from "./requestBudget.js";
 import { requestActivity } from "./requestActivity.js";
 import { isPoliticalActorTool, collectPoliticalActorToolCalls } from "./politicalWorldV2/stagedActorContract.js";
 import { TIMELINE_CONSEQUENCE_TOOL_NAME, collectTimelineConsequenceToolCalls } from "./timelineConsequenceWire.js";
@@ -4501,7 +4501,7 @@ export const checkSkipForRecords = async ({ events = [], from = "", to = "", rou
         release = claimSkipRecordCheck(JSON.stringify([campaign, basis.scope]));
         if (!release) return;
         // (Never what only he could have decided, where he ordered and planned nothing: runtime/hisOwnDoing.js.)
-        const { lines } = withoutHisChoices(await proposeRecordsFromMessage({ text, label: `The time skip's events about him, ${from} to ${to}` }), { ordered, events });
+        const { lines } = withoutHisChoices(await proposeRecordsFromMessage({ text, label: `The time skip's events about him, ${from} to ${to}`, onRequest: countAfterSkip() }), { ordered, events });
         if (campaignIdentity() !== campaign) return;
         if (!lines.length) { completed = true; return; }
         for (let waited = 0; isSimulationBusy() && waited < 20 && campaignIdentity() === campaign; waited += 1) await idleForFiling();
@@ -5386,7 +5386,7 @@ export const RECORD_LINES_FROM_MESSAGE_SYSTEM = [
 // The lines a message leaves unfiled, found and not yet filed: the "Check for records" button shows them to tick
 // (GameUI/recordChanges.jsx), and fileRecordLines files those ticked. `question`: his message the reply answered, so
 // what he did is read with what the Advisor told of it, and whoever either names gets her full record.
-export async function proposeRecordsFromMessage({ text = "", question = "", label = "" } = {}) {
+export async function proposeRecordsFromMessage({ text = "", question = "", label = "", onRequest = null } = {}) {
     const message = String(text ?? "").trim();
     if (!message) return [];
     const [savedWorld, gameData] = await Promise.all([readJson(JSON_URLS.world, { force: true, defaultValue: {} }), readJson(JSON_URLS.game, { force: true })]);
@@ -5415,7 +5415,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
     ].filter(Boolean);
     const answer = await callAI(`${RECORD_LINES_FROM_MESSAGE_SYSTEM}\n\n${blocks.map(recordCheckView).join("\n\n")}`, [
         { role: "user", parts: [{ text: `${asked ? `[His message]\n${asked}\n\n` : ""}[${label || "The Advisor's message"}${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
-    ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor check records", taskKey: "advisor", agentKind: "advisor" });
+    ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor check records", taskKey: "advisor", agentKind: "advisor", ...(onRequest ? { onRequest } : {}) });
     // A line however it was set off (numbered, bold, in backticks), read from its tag on (runtime/recordLine.js).
     const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|HOME|STATS?)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
     logDebugEvent("advisor", "Check a message for records: the lines found.", lines.join("\n") || "(none)", { verbose: true });
