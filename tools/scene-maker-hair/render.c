@@ -74,7 +74,7 @@ void render(const Mesh*M,int nm,const f*eye,const f*to,f fov,int W,int H,int pas
     n=nrm(n);v3 w=nrm(sub(c.o,p));int kind=(int)(ex[3]+.5f);col=V(0,0,0);f ao=ex[0];
     if(kind==1){T=nrm(T);f o[4];tex1(0,uv[0],uv[1],o);if(dot(n,w)<0&&0)n=mul(n,-1);f gr=o[1],le=o[2],de=o[3];
       if(mode==1)col=V(ex[0],ex[0],ex[0]);else if(mode==2){col=V(.5f+.5f*T.x,.5f+.5f*T.y,.5f+.5f*T.z);}else if(mode==3)col=V(.5f+.5f*n.x,.5f+.5f*n.y,.5f+.5f*n.z);else if(mode==4)col=mul(V(rnd((int)(ex[1]*9999)+1),rnd((int)(ex[1]*9999)+2),rnd((int)(ex[1]*9999)+3)),.8f);else{
-      f k1=mx(.12f,.30f+1.40f*gr)*(.91f+.18f*ex[1])*(.55f+.45f*de);v3 ba=mul(HC,k1);f occ=.25f+.75f*ao;
+      f gv=sst(.30f,.92f,de);f s_=sst(.12f,.80f,ao*(.40f+.60f*gv));f lm=.3f*HC.x+.59f*HC.y+.11f*HC.z,fa=sst(.03f,.35f,lm);v3 dp=mul(V(powf(HC.x,1.45f)*1.08f,powf(HC.y,1.6f),powf(HC.z,1.75f)*.8f),.30f+.14f*fa);v3 ba=mul(mixv(dp,mul(HC,1.14f),s_),(.62f+.76f*gr)*(.90f+.20f*ex[1]));ao=ao*(.55f+.45f*gv);f occ=.25f+.75f*ao;
       for(int i=0;i<nl;i++){f sh=lit(&lc[i],LZ[i],p,140,.0015f);col=add(col,mulv(hair(T,n,w,Lg[i].dir,sh*(.45f+.55f*ao),le,gr,ex[1],ba),Lg[i].col));}
       f up=.5f+.5f*n.y;v3 am=add(mul(V(.20f,.19f,.19f),1-up),mul(V(.52f,.54f,.58f),up));col=add(col,mul(mulv(ba,am),occ*occ*1.25f));}
     }else if(kind==0){f sp;v3 a=skin(p,n,&sp);for(int i=0;i<nl;i++){f nld=dot(n,Lg[i].dir);f sh=lit(&lc[i],LZ[i],add(p,mul(n,.001f)),0,.0025f);v3 d=V(cl((nld+.30f)/1.30f,0,1),cl((nld+.12f)/1.12f,0,1),cl((nld+.08f)/1.08f,0,1));d=mul(d,sh);v3 h=nrm(add(Lg[i].dir,w));f fr=.04f+.96f*powf(1-mx(0,dot(w,h)),5);f s=(powf(mx(0,dot(n,h)),22)*2.2f+powf(mx(0,dot(n,h)),70)*3.f)*fr*sp*mx(0,nld)*sh;col=add(col,mulv(add(mulv(a,d),V(s,s,s)),Lg[i].col));}
