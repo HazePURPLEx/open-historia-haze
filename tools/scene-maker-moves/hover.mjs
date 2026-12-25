@@ -1,0 +1,7 @@
+// How far hands that rest on somebody are from what is really drawn there: node hover.mjs [scenes,comma] [couples,comma]. + sunk in, - standing off, in mm; for each hand its worst both ways, and how often it is over 15.
+import { moverFor, blankAnimation } from "./lab.mjs"; import { SCENES } from "./scenes.mjs";
+const [sc = "hug,dance,dances,kiss,sofa,hands,greet,rest", pr = "usual,tallshort,shorttall,broad"] = process.argv.slice(2), o = [0, 0, 0];
+for (const pair of pr.split(",")) for (const name of sc.split(",")) { const S = SCENES[name], m = await moverFor(pair, S.place); m.places_ = () => m.room.places; const clip = m.compile(S.make(m, blankAnimation)); clip.prepare(); const P = m.pair, R = {};
+  for (let t = 0; t < clip.length; t += .1) { clip.set(t, false); for (let b = 0; b < 2; b++) for (let k = 0; k < 2; k++) { const l = P.handLinks[b][k].find((v) => v.w > .98); if (!l || !P.outOf(b, k, o)) continue; const n = P.b[b].palmN[k], v = -(o[0] * n[0] + o[1] * n[1] + o[2] * n[2]) * 1000, e = R[`${b ? "her" : "his"} ${k ? "right" : "left"} ${l.key}`] ||= { in: 0, off: 0, n: 0, bad: 0 }; e.n++; if (Math.abs(v) > 15) e.bad++; if (v > e.in) { e.in = v; e.ti = t; } if (v < e.off) { e.off = v; e.to = t; } } }
+  console.log(pair, name, Object.entries(R).map(([k, e]) => `${k}: +${e.in.toFixed(0)}@${(e.ti ?? 0).toFixed(1)} ${e.off.toFixed(0)}@${(e.to ?? 0).toFixed(1)} (${Math.round(e.bad / e.n * 100)}%)`).join("; ")); }
+process.exit(0);

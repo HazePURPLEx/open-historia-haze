@@ -1,0 +1,7 @@
+// One leg or hand, picture by picture: node trace.mjs <scene> <couple> <him|her> <0|1> <from s> <to s>
+import { moverFor, blankAnimation } from "./lab.mjs"; import { SCENES } from "./scenes.mjs";
+const [name, pair, who, k_, a, z] = process.argv.slice(2), k = +k_, S = SCENES[name], m = await moverFor(pair, S.place); m.places_ = () => m.room.places; const clip = m.compile(S.make(m, blankAnimation)); clip.prepare(); const b = who === "her" ? 1 : 0, B = m.pair.b[b], D = 180 / Math.PI; let w = null, w2 = null, h = null, h2 = null;
+const LEG = [37, 43], ARM = [13, 25];
+for (let t = +a - 2 / 60; t <= +z; t += 1 / 60) { clip.set(t, false); const x = B.x, i = LEG[k], n = [...B.knee[k]], j = (p, q, r) => (r ? Math.hypot(...[0, 1, 2].map((c) => (p[c] - 2 * q[c] + r[c]) * 1000)).toFixed(0) : "-"), tip = [...B.P[B.a[k].fingers[8]]], hd = [...B.palmAt[k]];
+  console.log(t.toFixed(3), "knee jump", j(n, w || n, w2), "| reach", B.legReach[k].toFixed(3), "bears", B.flat[k].toFixed(2), "hip y", B.H[1].toFixed(3), "foot y", x[i + 2].toFixed(3), "lift", (x[i + 4] * D).toFixed(0), "->", (B.lifted[k] * D).toFixed(0), "knee", (x[i + 5] * D).toFixed(0), "fdir", (x[i + 3] * D).toFixed(0), "yaw", (x[3] * D).toFixed(0), "ankle", B.ankle[k].map((v) => v.toFixed(3)).join(","), "ball y", B.ball[k][1].toFixed(3), "| tip jump", j(tip, h || tip, h2), "palm", hd.map((v) => v.toFixed(3)).join(",")); w2 = w; w = n; h2 = h; h = tip; }
+process.exit(0);
