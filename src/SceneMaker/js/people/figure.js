@@ -11,13 +11,21 @@ export const normals = (pos, tri, out, more) => {
 /** Adds up the directions of the triangles round each point; with `only`, just for the points marked in it. */
 const gather = (pos, tri, out, only) => {
   for (let i = 0; i < tri.length; i += 3) {
-    const a = tri[i] * 3, b = tri[i + 1] * 3, c = tri[i + 2] * 3;
+    const a = tri[i] * 3, b = tri[i + 1] * 3, c = tri[i + 2] * 3; if (only && !only[tri[i]] && !only[tri[i + 1]] && !only[tri[i + 2]]) continue;
     const ax = pos[a], ay = pos[a + 1], az = pos[a + 2], ux = pos[b] - ax, uy = pos[b + 1] - ay, uz = pos[b + 2] - az, vx = pos[c] - ax, vy = pos[c + 1] - ay, vz = pos[c + 2] - az;
     const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
     if (!only || only[tri[i]]) { out[a] += x; out[a + 1] += y; out[a + 2] += z; }
     if (!only || only[tri[i + 1]]) { out[b] += x; out[b + 1] += y; out[b + 2] += z; }
     if (!only || only[tri[i + 2]]) { out[c] += x; out[c + 1] += y; out[c + 2] += z; }
   }
+};
+/** Who is beside whom on a cloth, listed point by point, so that evening something out over it need not go through its triangles each time. `all`: both others of each triangle,
+    each neighbour once with how often it comes (`w`); otherwise only the next one round each triangle. Made once for each cloth. */
+const besideOf = (tri, n, all) => {
+  const start = new Uint32Array(n + 1), many = new Uint16Array(n); for (let t = 0; t < tri.length; t++) many[tri[t]] += all ? 2 : 1; for (let i = 0; i < n; i++) start[i + 1] = start[i] + many[i];
+  const to = new Uint32Array(start[n]), w = new Float32Array(start[n]), at = start.slice(0, n), end = start.slice(0, n), put = (p, q) => { if (all) for (let j = start[p]; j < at[p]; j++) if (to[j] === q) { w[j] += 1; return; } to[at[p]] = q; w[at[p]++] = 1; };
+  for (let t = 0; t < tri.length; t += 3) { const a = tri[t], b = tri[t + 1], c = tri[t + 2]; put(a, b); if (all) put(a, c); put(b, c); if (all) put(b, a); put(c, a); if (all) put(c, b); }
+  let k = 0; for (let i = 0; i < n; i++) { const from = start[i], stop = at[i]; start[i] = k; for (let j = from; j < stop; j++, k++) { to[k] = to[j]; w[k] = w[j]; } end[i] = k; } start[n] = k; return { start, to: to.slice(0, k), w: w.slice(0, k), many };
 };
 /** Triangles over drawn corners -> triangles over points. */
 export const onPoints = (tri, V) => { const o = new Uint32Array(tri.length); for (let i = 0; i < o.length; i++) o[i] = V[tri[i]]; return o; };
@@ -98,37 +106,39 @@ export class Tie {
   constructor(figure, pos, nor, { reach = .035, facing = .15, keep = 14 } = {}) {
     const B = figure.data.pos, BN = figure.restNor ??= figure.guided(normals(B, figure.tri, new Float32Array(B.length))), n = pos.length / 3, m = B.length / 3, cell = .03;
     // Cloth follows points about a centimetre apart, all over: where the skin is drawn much finer (hands, wrists, feet), only some of them count, or each thread would go its own way.
-    const far = figure.data.guide ? 1.1e-4 : 0, grid = figure.grid ??= (() => { const g = new Map(), near = (i) => { const x = B[i * 3], y = B[i * 3 + 1], z = B[i * 3 + 2]; for (let a = -.012; a < .02; a += .012) for (let b = -.012; b < .02; b += .012) for (let c = -.012; c < .02; c += .012) for (const j of g.get(key(x + a, y + b, z + c)) ?? []) if ((B[j * 3] - x) ** 2 + (B[j * 3 + 1] - y) ** 2 + (B[j * 3 + 2] - z) ** 2 < far && BN[j * 3] * BN[i * 3] + BN[j * 3 + 1] * BN[i * 3 + 1] + BN[j * 3 + 2] * BN[i * 3 + 2] > .2) return true; return false; };
-      for (let i = 0; i < m; i++) { if (figure.skip?.[i] || (far && near(i))) continue; const k = key(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]); (g.get(k) ?? g.set(k, []).get(k)).push(i); } return g; })();
+    const far = figure.data.guide ? 1.1e-4 : 0, near_ = figure.grid ??= (() => { const g = new Map(), near = (i) => { const x = B[i * 3], y = B[i * 3 + 1], z = B[i * 3 + 2]; for (let a = -.012; a < .02; a += .012) for (let b = -.012; b < .02; b += .012) for (let c = -.012; c < .02; c += .012) for (const j of g.get(key(x + a, y + b, z + c)) ?? []) if ((B[j * 3] - x) ** 2 + (B[j * 3 + 1] - y) ** 2 + (B[j * 3 + 2] - z) ** 2 < far && BN[j * 3] * BN[i * 3] + BN[j * 3 + 1] * BN[i * 3 + 1] + BN[j * 3 + 2] * BN[i * 3 + 2] > .2) return true; return false; };
+      const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], at = (v) => Math.floor(v / cell) + 100; for (let i = 0; i < m; i++) { if (figure.skip?.[i] || (far && near(i))) continue; const k = key(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]); (g.get(k) ?? g.set(k, []).get(k)).push(i); for (let c = 0; c < 3; c++) { const v = at(B[i * 3 + c]); if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; } }
+      // the same, box by box in one row: where each box's points begin, which they are, and where they are and face
+      const [X, Y, Z] = lo.map((v, c) => hi[c] - v + 1), start = new Uint32Array(X * Y * Z + 1); let k = 0; const ids = [], P = []; for (let a = 0, q = 0; a < X; a++) for (let b = 0; b < Y; b++) for (let c = 0; c < Z; c++, q++) { start[q] = k; for (const j of g.get((a + lo[0]) * 1e6 + (b + lo[1]) * 1e3 + c + lo[2]) ?? []) { ids.push(j); P.push(B[j * 3], B[j * 3 + 1], B[j * 3 + 2], BN[j * 3], BN[j * 3 + 1], BN[j * 3 + 2]); k++; } } start[X * Y * Z] = k; return { lo, X, Y, Z, start, ids: Uint32Array.from(ids), P: Float32Array.from(P) }; })();
     function key(x, y, z) { return (Math.floor(x / cell) + 100) * 1e6 + (Math.floor(y / cell) + 100) * 1e3 + Math.floor(z / cell) + 100; }
-    this.start = new Uint32Array(n + 1); const ix = [], we = [], cand = [];
-    /** Fills `cand` with the body points round a place: how far, which, how squarely they face it. Gives the nearest distance, and the nearest of any facing. */
+    this.start = new Uint32Array(n + 1); const { lo: LO, X: NX, Y: NY, Z: NZ, start: AT, ids: ID, P: BP } = near_, ix = [], we = [], cd = new Float64Array(m), cf = new Float64Array(m), cj = new Uint32Array(m), tw = new Float64Array(keep + 1), tj = new Uint32Array(keep + 1); let many = 0, any = 9;
+    /** Finds the body points round a place (`many` of them): how far (`cd`), which (`cj`), how squarely they face it (`cf`). Gives the nearest distance; `any` is the nearest of any facing. */
     const round = (i, R, min) => {
-      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], fx = Math.floor(x / cell) + 100, fy = Math.floor(y / cell) + 100, fz = Math.floor(z / cell) + 100; let best = 9, any = 9;
-      cand.length = 0;
-      for (let a = fx - R; a <= fx + R; a++) for (let b = fy - R; b <= fy + R; b++) for (let c = fz - R; c <= fz + R; c++) {
-        const l = grid.get(a * 1e6 + b * 1e3 + c); if (!l) continue;
-        for (const j of l) {
-          const d = Math.hypot(B[j * 3] - x, B[j * 3 + 1] - y, B[j * 3 + 2] - z); if (d > R * cell) continue; if (d < any) any = d;
-          const f = nor[i * 3] * BN[j * 3] + nor[i * 3 + 1] * BN[j * 3 + 1] + nor[i * 3 + 2] * BN[j * 3 + 2]; if (f < min) continue;
-          cand.push([d, j, Math.max(.02, f - min), 0]); if (d < best) best = d;
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], p = nor[i * 3], q = nor[i * 3 + 1], r = nor[i * 3 + 2], fx = Math.floor(x / cell) + 100 - LO[0], fy = Math.floor(y / cell) + 100 - LO[1], fz = Math.floor(z / cell) + 100 - LO[2], lim = R * cell, wide = lim * lim * 1.0000001; let best = 9;
+      many = 0; any = 9; const c0 = Math.max(0, fz - R), c1 = Math.min(NZ - 1, fz + R); if (c0 > c1) return best;
+      for (let a = Math.max(0, fx - R), a1 = Math.min(NX - 1, fx + R); a <= a1; a++) for (let b = Math.max(0, fy - R), b1 = Math.min(NY - 1, fy + R); b <= b1; b++) {
+        const row = (a * NY + b) * NZ;   // (the boxes behind one another lie in one row)
+        for (let k = AT[row + c0], e = AT[row + c1 + 1]; k < e; k++) {
+          const o = k * 6, dx = BP[o] - x, dy = BP[o + 1] - y, dz = BP[o + 2] - z, dd = dx * dx + dy * dy + dz * dz; if (dd > wide) continue; const d = Math.sqrt(dd); if (d > lim) continue; if (d < any) any = d;
+          const f = p * BP[o + 3] + q * BP[o + 4] + r * BP[o + 5]; if (f < min) continue;
+          cd[many] = d; cj[many] = ID[k]; cf[many++] = Math.max(.02, f - min); if (d < best) best = d;
         }
       }
-      return [best, any];
+      return best;
     };
     for (let i = 0; i < n; i++) {
-      let sum = 0, best = 9, any = 9;
-      for (let R = 2; R <= 14 && !cand.length || R === 2; R += 3) [best, any] = round(i, R, facing);
+      let sum = 0, best = 9; many = 0;
+      for (let R = 2; R <= 14 && !many || R === 2; R += 3) best = round(i, R, facing);
       // a turned-in hem faces the other way: it follows the skin beside it, never a hand that happens to face it from afar
-      if (!cand.length || best > any + .04) for (let R = Math.max(2, Math.ceil(any / cell)); R <= 14; R += 3) { [best] = round(i, R, -2); if (cand.length) break; }
-      const s = reach + best * .5;
-      for (const q of cand) { const t = (q[0] - best) / s; q[3] = t < 1 ? (1 - t * t) ** 2 * q[2] : 0; }
-      cand.sort((p, q) => q[3] - p[3]); if (cand.length > keep) cand.length = keep;
-      const low = cand.length === keep ? cand[keep - 1][3] * .98 : 0, a = ix.length;
-      for (const q of cand) { const w = q[3] - low; if (w > 0) { ix.push(q[1]); we.push(w); sum += w; } }
-      if (!sum) { ix.push(cand[0]?.[1] ?? 0); we.push(1); sum = 1; }
+      if (!many || best > any + .04) for (let R = Math.max(2, Math.ceil(any / cell)); R <= 14; R += 3) { best = round(i, R, -2); if (many) break; }
+      // the `keep` that count the most, the most first
+      const s = reach + best * .5; let top = 0;
+      for (let k = 0; k < many; k++) { const t = (cd[k] - best) / s; if (!(t < 1)) continue; const w = (1 - t * t) ** 2 * cf[k]; if (!(w > 0) || (top === keep && w <= tw[keep - 1])) continue; let e = top < keep ? top++ : keep - 1; while (e > 0 && tw[e - 1] < w) { tw[e] = tw[e - 1]; tj[e] = tj[e - 1]; e--; } tw[e] = w; tj[e] = cj[k]; }
+      const low = top === keep ? tw[keep - 1] * .98 : 0, a = ix.length;
+      for (let k = 0; k < top; k++) { const w = tw[k] - low; if (w > 0) { ix.push(tj[k]); we.push(w); sum += w; } }
+      if (!sum) { ix.push(many ? cj[0] : 0); we.push(1); sum = 1; }
       for (let j = a; j < ix.length; j++) we[j] /= sum;
-      this.start[i + 1] = ix.length; cand.length = 0;
+      this.start[i + 1] = ix.length;
     }
     this.ix = Uint16Array.from(ix); this.we = Float32Array.from(we); this.n = n;
   }
@@ -144,18 +154,23 @@ export class Tie {
   /** The same, evened out along the cloth: over a bust or a belly that has grown it is drawn straight, and does not wrinkle where the skin under it moved less. It never
       comes nearer to the skin than it was. */
   ease(from, to, out, tri, times = 22) {
-    const n = this.n, D = new Float32Array(n * 3), S = new Float32Array(n * 3), many = this.many ??= (() => { const m = new Uint16Array(n); for (const p of tri) m[p] += 2; return m; })(); let any = 0;
+    const n = this.n, D = new Float32Array(n * 3); let any = 0;
     for (let i = 0; i < D.length; i++) any = Math.max(any, Math.abs(D[i] = to[i] - from[i])); if (any < 1e-4) return;
-    let A = Float32Array.from(D), B = S;
+    const { start, to: J, w: K, many } = this.beside ??= besideOf(tri, n, true); let A = Float32Array.from(D), B = new Float32Array(n * 3);
     for (let k = 0; k < times; k++) {
-      B.fill(0); for (let t = 0; t < tri.length; t += 3) { const a = tri[t] * 3, b = tri[t + 1] * 3, c = tri[t + 2] * 3; for (let e = 0; e < 3; e++) { const x = A[a + e], y = A[b + e], z = A[c + e]; B[a + e] += y + z; B[b + e] += x + z; B[c + e] += x + y; } }
-      for (let i = 0; i < n; i++) for (let e = 0, o = i * 3; e < 3; e++, o++) B[o] = many[i] ? A[o] * .4 + B[o] / many[i] * .6 : A[o];
+      for (let i = 0, o = 0; i < n; i++, o += 3) {
+        const m = many[i]; if (!m) { B[o] = A[o]; B[o + 1] = A[o + 1]; B[o + 2] = A[o + 2]; continue; } let x = 0, y = 0, z = 0;
+        for (let j = start[i], e = start[i + 1]; j < e; j++) { const q = J[j] * 3, w = K[j]; x += A[q] * w; y += A[q + 1] * w; z += A[q + 2] * w; }
+        const f = .6 / m; B[o] = A[o] * .4 + x * f; B[o + 1] = A[o + 1] * .4 + y * f; B[o + 2] = A[o + 2] * .4 + z * f;
+      }
       [A, B] = [B, A];
     }
     // how much further out it has to be to stay clear: spread wide and evened out too, so that it makes no ridge
-    let s = new Float32Array(n), q = new Float32Array(n); for (let i = 0; i < n; i++) { const o = i * 3; s[i] = Math.max(0, (D[o] - A[o]) * out[o] + (D[o + 1] - A[o + 1]) * out[o + 1] + (D[o + 2] - A[o + 2]) * out[o + 2]); }
-    for (let k = 0; k < 4; k++) { q.set(s); for (let t = 0; t < tri.length; t += 3) { const a = tri[t], b = tri[t + 1], c = tri[t + 2], m = Math.max(s[a], s[b], s[c]); if (m > q[a]) q[a] = m; if (m > q[b]) q[b] = m; if (m > q[c]) q[c] = m; } [s, q] = [q, s]; }
-    for (let k = 0; k < 8; k++) { q.fill(0); for (let t = 0; t < tri.length; t += 3) { const a = tri[t], b = tri[t + 1], c = tri[t + 2]; q[a] += s[b] + s[c]; q[b] += s[a] + s[c]; q[c] += s[a] + s[b]; } for (let i = 0; i < n; i++) q[i] = many[i] ? s[i] * .4 + q[i] / many[i] * .6 : s[i]; [s, q] = [q, s]; }
+    let s = new Float32Array(n), q = new Float32Array(n), some = false; for (let i = 0; i < n; i++) { const o = i * 3; if ((s[i] = Math.max(0, (D[o] - A[o]) * out[o] + (D[o + 1] - A[o + 1]) * out[o + 1] + (D[o + 2] - A[o + 2]) * out[o + 2]))) some = true; }
+    if (some) {
+      for (let k = 0; k < 4; k++) { for (let i = 0; i < n; i++) { let m = s[i]; for (let j = start[i], e = start[i + 1]; j < e; j++) { const v = s[J[j]]; if (v > m) m = v; } q[i] = m; } [s, q] = [q, s]; }
+      for (let k = 0; k < 8; k++) { for (let i = 0; i < n; i++) { const m = many[i]; if (!m) { q[i] = s[i]; continue; } let v = 0; for (let j = start[i], e = start[i + 1]; j < e; j++) v += s[J[j]] * K[j]; q[i] = s[i] * .4 + v / m * .6; } [s, q] = [q, s]; }
+    }
     for (let i = 0; i < n; i++) for (let e = 0, o = i * 3; e < 3; e++, o++) to[o] = from[o] + A[o] + out[o] * s[i];
   }
   /** For a skirt: from each point of its front to where it would lie on the legs, and which leg (0 right, 1 left). */
@@ -169,11 +184,10 @@ export class Tie {
       out[i * 4] = (x + a * l - pos[o]) * g; out[i * 4 + 1] = (y + b * l - pos[o + 1]) * g * .3; out[i * 4 + 2] = (z + c * l - pos[o + 2]) * g; out[i * 4 + 3] = Math.min(1, Math.max(0, pos[o] / .16 + .5));
     }
     // evened out over the cloth, and the pleats let down flat, so that it lies whole over the lap
-    const sum = new Float32Array(this.n * 3), many = new Uint16Array(this.n), even = (A, w, m, times) => {
+    const sum = new Float32Array(this.n * 3), { start, to: J } = this.after ??= besideOf(tri, this.n, false), even = (A, w, m, times) => {
       for (let k = 0; k < times; k++) {
-        sum.fill(0); many.fill(0);
-        for (let t = 0; t < tri.length; t += 3) for (let e = 0; e < 3; e++) { const p = tri[t + e], q = tri[t + (e + 1) % 3]; for (let c = 0; c < 3; c++) sum[p * 3 + c] += A[q * w + c]; many[p]++; }
-        for (let i = 0; i < this.n; i++) if (many[i]) for (let c = 0; c < 3; c++) A[i * w + c] = A[i * w + c] * (1 - m) + sum[i * 3 + c] / many[i] * m;
+        for (let i = 0, o = 0; i < this.n; i++, o += 3) { let x = 0, y = 0, z = 0; for (let j = start[i], e = start[i + 1]; j < e; j++) { const q = J[j] * w; x += A[q]; y += A[q + 1]; z += A[q + 2]; } sum[o] = x; sum[o + 1] = y; sum[o + 2] = z; }
+        for (let i = 0; i < this.n; i++) { const c = start[i + 1] - start[i]; if (c) for (let e = 0; e < 3; e++) A[i * w + e] = A[i * w + e] * (1 - m) + sum[i * 3 + e] / c * m; }
       }
     };
     if (lift) { even(out, 4, .6, 6); return out; } const flat = Float32Array.from(pos); even(flat, 3, .6, 16); even(out, 4, .6, 20);
