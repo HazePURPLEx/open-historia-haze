@@ -1473,3 +1473,15 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** her, "Natural curls", blonde, from behind. They are slimmer and end in points since job 13, but all wind alike and cross in rows.
 - **State:** open. Team Looks. Claude I, 25 Dec.
+
+### B-158 · P2 · A new woman wears the last one's hair and clothes for a while
+
+- **How:** the scene maker, People, Seraphina, then Sophie, then Valeria, each for the first time. Her face and colouring change first; hair and clothes when all of hers have been fetched (`setLook` in `people/people.js`: the face at once, the garments after `Promise.all`). Here, without a graphics card, 11 to 12 seconds apart the first time; picked again, everything changes together.
+- **Should:** change all at once, or show plainly that she is coming.
+- **State:** open. Measured by Alpha's helper, 25 Dec, on `try/editor` `ec617ff13`. How long it is on his PC isn't known. Claude G's.
+
+### B-310 · P3 · The office opens with nobody in the picture
+
+- **How:** the scene maker, Talk, Place, Office: they sit on the sofa, but the picture shows the plant and an empty wall. Front, Side or Back finds them. The café is right.
+- **Should:** look at them.
+- **State:** open. Seen by Alpha's helper, 25 Dec, on `try/editor` `ec617ff13`; not looked at on `team/scenes` `0dbd99d83`. Claude E's.
