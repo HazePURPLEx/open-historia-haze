@@ -60,7 +60,13 @@ const provide = (map, id) => {
   } catch { /* the map is between styles: asked again when the next one has loaded */ }
 };
 
-const FrontWeatherLayers = () => {
+// `afar`: under the flat map, seen from far off and gone before the first streets (zoom 9, atlas/style/streets.js).
+const AFAR_UNTIL = 8;
+const thinned = (opacity) => [...opacity.slice(0, 3), 3, opacity[4], 6, ["*", 0.6, opacity[4]], AFAR_UNTIL, 0];
+const PATTERN_AFAR = thinned(PATTERN_OPACITY), WASH_AFAR = thinned(WASH_OPACITY);
+
+const FrontWeatherLayers = ({ afar = false }) => {
+  const patternOpacity = afar ? PATTERN_AFAR : PATTERN_OPACITY, reach = afar ? { maxzoom: AFAR_UNTIL } : {};
   const { current: mapRef } = useMap();
   const map = mapRef?.getMap?.() ?? mapRef ?? null;
   const switchedOn = useMapSettingDefaultOn(MAP_SETTING_KEYS.seasonsWeather);
@@ -104,30 +110,34 @@ const FrontWeatherLayers = () => {
       <Layer
         id="fronts-weather-wash"
         type="fill"
+        {...reach}
         filter={["has", "wash"]}
         paint={{
           "fill-color": ["get", "wash"],
-          "fill-opacity": WASH_OPACITY,
+          "fill-opacity": afar ? WASH_AFAR : WASH_OPACITY,
           "fill-antialias": false,
         }}
       />
       <Layer
         id="fronts-weather-pattern"
         type="fill"
+        {...reach}
         filter={["has", "pattern"]}
-        paint={{ "fill-pattern": PATTERN_LAYERS[0], "fill-opacity": PATTERN_OPACITY, "fill-antialias": false }}
+        paint={{ "fill-pattern": PATTERN_LAYERS[0], "fill-opacity": patternOpacity, "fill-antialias": false }}
       />
       <Layer
         id="fronts-weather-pattern-b"
         type="fill"
+        {...reach}
         filter={["has", "pattern"]}
-        paint={{ "fill-pattern": PATTERN_LAYERS[1], "fill-opacity": PATTERN_OPACITY, "fill-antialias": false }}
+        paint={{ "fill-pattern": PATTERN_LAYERS[1], "fill-opacity": patternOpacity, "fill-antialias": false }}
       />
       <Layer
         id="fronts-weather-pattern-c"
         type="fill"
+        {...reach}
         filter={["has", "pattern"]}
-        paint={{ "fill-pattern": PATTERN_LAYERS[2], "fill-opacity": PATTERN_OPACITY, "fill-antialias": false }}
+        paint={{ "fill-pattern": PATTERN_LAYERS[2], "fill-opacity": patternOpacity, "fill-antialias": false }}
       />
     </Source>
   );

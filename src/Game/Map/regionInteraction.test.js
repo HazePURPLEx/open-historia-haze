@@ -10,6 +10,8 @@ const source = readFileSync(new URL("./Nations.jsx", import.meta.url), "utf8");
 const start = source.indexOf("  const handleRegionClick = useCallback(");
 const end = source.indexOf("\n  useEffect(() => {", start);
 assert.ok(start >= 0 && end > start, "gameplay click handler");
+// What a press does while something waits for a place, as it is, with the same side effects substituted.
+const placing = readFileSync(new URL("./pressToPlace.js", import.meta.url), "utf8").replace(/^import .*$/gm, "").replace("export const", "const");
 const types = [
   { id: "sea", water: true, interactable: false },
   { id: "inaccessible", interactable: false },
@@ -66,12 +68,14 @@ const runClick = async ({ region = null, unit = null, feature = null, life = nul
     placeUnitAdmin: async (...args) => { record("admin")(...args); return true; },
     deployUnit: async (...args) => { record("deploy")(...args); return { ok: true }; },
   };
+  const given = { setInteractionMode: record("set-mode"), savePropertyAt: async (...args) => { record("property")(...args); }, logDebugEvent: () => {}, SETTLE_NOT_SAVED: "", UNIT_NOT_SAVED: "", ...deps };
+  deps.pressToPlace = new Function(...Object.keys(given), placing + "\nreturn pressToPlace;")(...Object.values(given));
   const keys = Object.keys(deps);
   const handler = new Function(...keys, source.slice(start, end) + "\nreturn handleRegionClick;")(...keys.map((key) => deps[key]));
   await handler({ point: { x: 20, y: 40 }, lngLat: { lng: 12, lat: 43 } });
   return calls;
 };
-const selection = (calls) => calls.filter(([name]) => ["region", "ocean", "unit", "feature", "deploy", "settle", "admin"].includes(name));
+const selection = (calls) => calls.filter(([name]) => ["region", "ocean", "unit", "feature", "deploy", "settle", "admin", "property"].includes(name));
 
 test("N033: canonical stable region ID wins over missing or stale rendered type metadata", () => {
   const canSelect = policy(types, records);
@@ -118,6 +122,13 @@ test("N033: explicitly armed deployment and structure placement do not use terri
     const calls = selection(await runClick({ region: hit("sea-1"), mode }));
     assert.equal(calls.length, 1);
     assert.equal(calls[0][0], action);
+  }
+});
+
+test("a home or a car he is putting on the map goes where he presses, and says whether that is the sea", async () => {
+  for (const mode of [{ kind: "property-buy", buy: { name: "Yacht" } }, { kind: "property-place", id: "p1" }]) {
+    assert.deepEqual(selection(await runClick({ region: hit("land-2"), mode })), [["property", mode, { lng: 12, lat: 43, atSea: false }]]);
+    assert.deepEqual(selection(await runClick({ mode })), [["property", mode, { lng: 12, lat: 43, atSea: true }]]);
   }
 });
 

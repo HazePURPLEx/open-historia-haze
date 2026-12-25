@@ -881,7 +881,6 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
     styleUsesGlobeCoords,
     terrainEnabled,
   ]);
-  const groundIds = useMemo(() => new Set((worldStyle?.layers ?? []).map((layer) => layer.id)), [worldStyle]);
   const basemapRenderKey = buildBasemapRenderKey({
     projection,
     basemapId: effectiveBasemap,
@@ -1342,7 +1341,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
         onMoveEnd={handleMoveEnd}
       >
         <MapScene isGlobe={isGlobe} body={body} atlasOwner={atlasOwner} />
-        {under && <GroundUnder ids={groundIds} />}
+        {under && <GroundUnder />}
       </Map>
       {isGlobe && (
         <canvas

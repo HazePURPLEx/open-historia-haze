@@ -195,8 +195,10 @@ test("its layers are in the map's order: the weather over the walls and under th
   assert.match(component, /useMapSettingDefaultOn\(MAP_SETTING_KEYS\.seasonsWeather\)/);
   assert.match(component, /useMapSettingDefaultOn\(MAP_SETTING_KEYS\.weatherEffects\)/);
   assert.match(component, /const shown = switchedOn && effectsOn && /);
-  // Seen at every zoom, the whole world at once too.
-  assert.doesNotMatch(component, /minzoom|maxzoom/);
+  // Seen at every zoom, the whole world at once too; under the flat map alone it is gone before the streets (one map, point 8).
+  assert.doesNotMatch(component, /minzoom/);
+  assert.deepEqual([...component.matchAll(/^.*maxzoom.*$/gm)].length, 1);
+  assert.match(component, /reach = afar \? \{ maxzoom: AFAR_UNTIL \} : \{\}/);
   assert.match(component, /resolveMissingImages\(map, \(id\) => provide\(map, id\)\)/);
   for (const name of ["frontWeatherFeatures.js", "weatherPatches.js", "mapPatterns.js", "FrontWeatherLayers.jsx", "IceLayers.jsx"]) assert.doesNotMatch(read(name), /createLinearGradient|createRadialGradient|createConicGradient|gradient\(/i);
   // The patches are the zones' weather as the last turn wrote it, else worked out as the turn would.
