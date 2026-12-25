@@ -12,6 +12,9 @@ def compact(V,F_,*more):
 def biggest(V,F_,n=1):
     e=edges(F_)[0]; c=cg.connected_components(sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(len(V),len(V))),directed=False)[1]
     k=np.argsort(-np.bincount(c[F_[:,0]]))[:n]; return compact(V,F_[np.isin(c[F_[:,0]],k)])
+def main_piece(T_):
+    """of a garment's triangles: those of the cloth itself, without its belt loops and what else is sewn on"""
+    e=edges(T_)[0]; n=int(T_.max())+1; c=cg.connected_components(sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(n,n)),directed=False)[1][T_[:,0]]; return T_[c==np.bincount(c).argmax()]
 def adj(n,F_):
     e=edges(F_)[0]; A=sp.coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),shape=(n,n)).tocsr(); return A
 def grad(g,P,h=.003,lo=None):

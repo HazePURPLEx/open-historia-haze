@@ -64,6 +64,6 @@ Keys and labels. Her: `under` swimsuit "Swimsuit", bikini "Bikini", sporty "Spor
 **Still weak**
 - A thin sliver of a swimsuit shows at the armpits of a T-shirt worn over it. On the heaviest build a hand can sink a little into the robe.
 - Lace is only a fine edge at a distance. The robes are thick at the shoulders and sleeves.
-- No swim briefs for him (see above); fitted trunks are there instead. Sitting and arms up not looked at.
+- No swim briefs for him (see above); fitted trunks are there instead. Arms up is good. Sitting on the floor: trouser hems go ragged over the foot, and the rash vest's sleeve seams fray with arms up.
 - New words he will read, for `catalog-en.json`: the labels above, and "Underwear and swimwear".
 - To the AI: nothing more. Rows marked `home` or `swim` are left out of "Describe her".

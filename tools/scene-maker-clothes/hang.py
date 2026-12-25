@@ -7,8 +7,8 @@ def worn(who,keys,lo=None):
     fs=[PEOPLE+f'{who}.{k}.bin' if not os.path.exists(OUT+f'{who}.{k}.bin') else OUT+f'{who}.{k}.bin' for k in keys]; f=CACHE+f"worn_{who}_{'_'.join(keys)}.npz"
     if os.path.exists(f) and os.path.getmtime(f)>max(os.path.getmtime(x) for x in fs): return np.load(f)['g'].astype(np.float32)
     P=[];Q=[]
-    for x in fs: g=load(x); tr=g['V'][:,0][g['I']]; tr=tr[g['part'][g['I']].max(1)==0] if 'part' in g else tr; hem=np.zeros(len(g['pos']),bool); hem[g['behind'][:,0]]=True; tr=tr[~hem[tr].any(1)]; p,q=dots(g['pos'].astype(float),tr,normals(g['pos'],tr)); m=p[:,1]>.55; P.append(p[m]);Q.append(q[m])
-    P=np.concatenate(P);Q=np.concatenate(Q); ok,d,i,G_=near(P,.06,3); k=np.isfinite(d[:,0]); ok,d,i=ok[k],d[k],np.minimum(i[k],len(P)-1); sd=((G_[ok][:,None]-P[i])*Q[i]).sum(2); w=np.where(np.isfinite(d),1/(d+.001),0); m=(sd*w).sum(1)/w.sum(1); g=np.full(len(G_),.09,np.float32); g[ok]=np.where(m<0,-1,1)*np.maximum(np.abs(m),d[:,0]*.8); g=g.reshape(N); np.savez(f,g=g.astype(np.float16)); return g
+    for x in fs: g=load(x); tr=g['V'][:,0][g['I']]; tr=tr[g['part'][g['I']].max(1)==0] if 'part' in g else tr; hem=np.zeros(len(g['pos']),bool); hem[g['behind'][:,0]]=True; tr=main_piece(tr[~hem[tr].any(1)]); p,q=dots(g['pos'].astype(float),tr,normals(g['pos'],tr)); m=p[:,1]>.55; P.append(p[m]);Q.append(q[m]); top=min(top,p[:,1].max()) if len(P)>1 else p[:,1].max()
+    P=np.concatenate(P);Q=np.concatenate(Q); ok,d,i,G_=near(P,.06,3); k=np.isfinite(d[:,0]); ok,d,i=ok[k],d[k],np.minimum(i[k],len(P)-1); sd=((G_[ok][:,None]-P[i])*Q[i]).sum(2); w=np.where(np.isfinite(d),1/(d+.001),0); m=(sd*w).sum(1)/w.sum(1); g=np.full(len(G_),.09,np.float32); g[ok]=np.where(m<0,-1,1)*np.maximum(np.abs(m),d[:,0]*.8); g=g.reshape(N); g[:,int((top-.008-LO[1])/H):]=.09; g=np.minimum(np.maximum(g,ndi.median_filter(g,3)),ndi.gaussian_filter(g,.006/H)+.0008); np.savez(f,g=g.astype(np.float16)); return g
 def both_ways(g,y0,y1,down,up):
     """between two heights cloth neither draws in under a bulge faster than `down`, nor over one faster than `up`: a waist's hollow is spanned, as far as the cut allows"""
     a,b=int((y0-LO[1])/H),int((y1-LO[1])/H); d=g[:,:b+1].copy(); u=d.copy()
@@ -32,7 +32,7 @@ def settle(V,F_,d,field,skin,pin=None,rounds=8,smooth=2,way=None):
     """the cloth moved out by its folds, and clear of what is under it, evenly: where it has to give way the cloth round it goes too"""
     Nn=way if way is not None else normals(V,F_); Nn=calm(Nn,F_,np.ones(len(V)),10); Nn/=np.maximum(np.linalg.norm(Nn,axis=1,keepdims=True),1e-9); a=np.ones(len(V)) if pin is None else 1-pin; X=V+Nn*(d*a)[:,None]; A=adj(len(V),F_); D=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1)); L=D@A; X=soften(X,F_,smooth); sk=np.broadcast_to(skin,(len(V),))
     for r in range(rounds):
-        need=np.maximum(0,sk-sample(field,X))
+        need=np.maximum(0,sk-sample(field,X)); need=np.minimum(need,1.5*(L@(L@need))+.0012)   # (one stray place in the field is no reason to give way)
         if need.max()<2e-4: break
         w=need.copy()
         for _ in range(4 if r<rounds-2 else 1): w=np.maximum(w,L@w*.96)
