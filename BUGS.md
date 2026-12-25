@@ -975,3 +975,13 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What happens:** not known: he hasn't said he saw anything. It came between two scenes, while small pictures were being opened.
 - **How sure:** the log only. The log doesn't say which build he was playing. See first if it still happens on the newest `try/editor`.
 - **State:** open, Claude B. Not started.
+
+### B-124 · P1 · A new game opens on the old screens for about 15 seconds
+- **Where:** `src/Game/GameUI/libraryBar.jsx` (`startGameForGroup`), `src/runtime/library.js` (`saveGame`), `src/runtime/runtimeStore.js`
+- **What happens:** a new Rise to Power game opens on the old map, with Political, Diplomatic, Moon, Mars, Atlas and Find me, and the old country button above them. After about 15 seconds the right ones come: the new Political map, with Political, Atlas, Space and Find me (his two pictures, 25 Dec 02:23).
+- **Should:** his words: "Even tho we removed these when you start a new game it shows these old screens at the start of the game". The new screens from the first moment, and the old ones never.
+- **Why:** the game is made and opened first (`createGame`, `setActive: true`), and only then is he written into it as one person (`worldWithPlayerGroup`, `saveGame`). Every new screen asks `playerIsPerson` and is told no, so the old ones show. `saveGame` writes to the server and doesn't tell the open game, which goes on with the world it read first until something makes it read again (its own check is once a minute).
+- **The fix:** he is in the world before the game is opened: make it, write him in, then open it, with the loading cover up till then. A smaller one: tell the open game as soon as the save lands, which still leaves a flash of the old map.
+- **Not the same as B-61** (a game already begun, opened again), which is fixed. The start as a country and as a faction do it in the same order.
+- **How sure:** read in the code, and it fits his two pictures. Not run.
+- **State:** open. Found by the owner, written down by Claude B. Not started.
