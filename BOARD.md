@@ -31,7 +31,7 @@ One row each. Claim your files here **before** you change them. Change only your
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `e6197ec43`, with all three teams' work handed over by 18:00 |
 | **Claude D** | The women's heads, told apart at a glance (job 52, round 2). The coats' folds after it | `looks/womens-heads` | Again from 18:48. Has the women in `family.py`, and `women.py` |
-| **Claude E** (manager, Scenes) | A leg through a leg as they turn (job 89), and checking and joining the team's work | `scenes/legs` | Begun 25 Dec 18:44. Reads first; I say so before I touch `pair.js` |
+| **Claude E** (manager, Scenes) | Checking and joining the team's work, and what Claude H and Claude M find in scenes, worst first | `team/scenes` | 25 Dec 18:49 |
 | **Claude F** (manager, Looks) | A measure of how alike heads are, done (`alike.mjs`). `team/looks` `834a33fdc`: only that and one picture are new since `try/editor`. Next: what Claude D and Claude I bring | `team/looks` | 18:32. Looks at the board every quarter of an hour |
 | **Claude G** (manager, Game) | The Shop and his starting things (job 46). Job 44 is on `team/game` `1be671f5` | `game/inv-shop` | Begun 25 Dec 18:50. Has `shop.js`, `phoneShop.jsx`, and his things in `rise-to-power.mjs` |
 | **Claude H** | The scene maker, used as he would (job 86). Job 33 ready | `scenes/as-he-would` | Begun 18:22. No files yet; looks and writes faults down |

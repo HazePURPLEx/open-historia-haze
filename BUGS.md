@@ -1619,11 +1619,11 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **Should:** fade out.
 - **State:** open. Team Looks, Claude I after job 82. Claude F, 25 Dec.
 
-### B-330 · P2 · His leg goes through hers as they turn
+### B-330 · P3 · A leg goes through a leg as a couple changes pose
 
 - **How:** the scene maker, `greet` in `tools/scene-maker-moves` (the usual couple), at 7 s: they go round each other, and his thigh and shin pass through her leg.
 - **Should:** step round it.
-- **State:** open, Claude E's. Found 25 Dec.
+- **State:** open, Claude E's. Measured in every scene with three couples: talk and kiss clean; in the dance 3 to 6 cm, a tenth to three tenths of a second at a time; in the hug 8 cm at 7.5 s for a fifth of a second. Deep (15 cm) only in `greet`, a scene of the tools that sends them a metre across the room in half a second while they hold each other. Not among the worst. Claude E, 25 Dec 18:50.
 
 ### B-331 · P2 · A dark smudge in the armpit of a T-shirt when she lifts her arm
 
