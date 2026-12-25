@@ -43,7 +43,7 @@ One record for drink, tobacco and the drugs, his and anybody else's: `src/runtim
 
 **Sharing (job 47).** Through the Advisor: `with: <names>` on `item use`, each has the same as he does. By text: `answerPhoneText({ offer })` takes a drug's id or that of any drink or smoke of his; they are told plainly what it is, and only their yes takes it. Only a person on his cards known to be 18 or over, never a robot (`mayOffer.js` `canOffer`); anybody else is refused, and the reply says so. For the new screen's button: `takeable(world, itemId)`, then the phone's own offer.
 
-**Scenes:** none starts, and a skip has no night, on a day when either of them is drunk or high (`mayOffer.js` `soberGate`, asked in `advisor.jsx` and `skipNights.js`).
+**Scenes:** drink and drugs stop none (his word, 25 December, 21:06). "Nobody drunk or high" is a line of his own in 6.7 and Rise to Power, under Rules & AI, and nothing in the code looks for it.
 
 **The hangover (job 48).** The day after eight drinks or more, that day alone: whoever is with him, the Advisor and a skip are told in one line. The switch is on his sheet's settings (`settings.noHangover`); off, nothing is sent. `had` on a row keeps the most he had drunk, as some of it wears off the same night.
 
