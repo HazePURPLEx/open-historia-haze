@@ -68,14 +68,29 @@ The game counts what is on its own records, on the day it happens, and says why.
 | **Leadership** | a month leading staff or men +4 to +12 by how many · a first hire, a manager +4 · his staff or his men doubled +6 · a party led +10 · a war won +8 |
 | **Influence** | each push in a vote +2 to +8 by its size · a seat won +10 · a law passed +6 · a movement doubled +4 |
 | **Street name** | a borough +4 · a dealer +2 · a gang that stands with him +10, taken over +10 |
-| **His three lives** | half of whatever builds their bars. Warlord: Fitness, Leadership, Street name. Architect: Intellect, Business, Connections. Paragon: Charm, Fame, Trust, Influence |
+| **His three lives** | what he does the way that man would: see below |
 | **Power control** | a session training a power +1.3 |
+
+### His three lives
+
+His own briefs: they "follow his own choices, never events" (`top.md`), and rise when a choice of his clearly fits one (`advisor.md` 3.1). So the gym or a paid bill moves none of them. Two things do:
+
+1. **How he plays it.** The way he takes in a scene or a talk, by the menu's number or in his own words: +1 for the life it fits, once for each scene however many choices it had. The Advisor or the skip says which, in the one line below.
+2. **What he does that belongs to that life,** from the game's own records:
+
+| | He | What builds it |
+|---|---|---|
+| **Warlord** | takes | a borough +3 · a street fight won +2 · an enemy broken +5 · a nation taken +15 · a night with somebody new +2 · a bastard +5 |
+| **Architect** | arranges | a deal signed +2 · a favour owed him +2 · a secret affair begun +3 · another kind of power his affairs reach (money, politics, police, media, business, crime) +6 · a child of his raised in another man's house +6 |
+| **Paragon** | is loved | a push in a vote +2 · a law passed +5 · a movement doubled +3 · something given to the world +6 · a child with his own name +6 · a wedding +5 |
+
+One thing he does may build a bar and a life both. The same six months to the top at a steady go; the amounts are the planner's. They ease down as the bars do, left alone for 35 days, unless he still holds something of that life's: ground or an enemy (Warlord), a secret affair or a child placed (Architect), a movement, a gift or a child with his name (Paragon). **The louder a life, the more often its voice speaks, as today;** what else each does is above.
 
 - **What no record shows** (a speech that lands, a rescue) the AI says in one line with a word for its size: small +2, medium +4, large +8, huge +15. Never a number, and never for what the game has counted.
 - **His Action happens as he wrote it.** "I become the fittest man in London" makes him that. Telling the Advisor to set one does it too.
 - **Research** goes on raising its fields, and technologies go on making some of them rise faster.
 - **A bar left alone for a month eases down** (his word, 17:10). When nothing has built it for 35 days, and nothing of his stands behind it, it loses a point a week till something builds it again. It never goes under where he began the game.
-  - **What he still has keeps its bar up,** however long the skip: a routine (Fitness, Intellect, Power control) · people he is close to (Charm) · a favour owed him, or a powerful friend (Connections) · bills paid (Trust) · a company running (Business) · staff or men (Leadership) · a seat, a party or a movement (Influence) · a borough, a dealer or a gang with him (Street name) · a social media manager or a press officer at work (Fame). One is enough. The three lives never drop by themselves.
+  - **What he still has keeps its bar up,** however long the skip: a routine (Fitness, Intellect, Power control) · people he is close to (Charm) · a favour owed him, or a powerful friend (Connections) · bills paid (Trust) · a company running (Business) · staff or men (Leadership) · a seat, a party or a movement (Influence) · a borough, a dealer or a gang with him (Street name) · a social media manager or a press officer at work (Fame). One is enough.
   - It is told where the rises are, "Fitness −2: no training for six weeks", so he sees why.
   - The 35 days and the point a week are the planner's figures for his "like a month": two numbers in the one file, easy to change.
   - The old ways of falling go: Fame's 1.5 a month from the first day, and a routine's fade after 14 days.
@@ -98,10 +113,10 @@ Counted on a draft of the real wording ([told.txt](told.txt)):
 
 | | The bars today | The new ones, with their rules |
 |---|---|---|
-| Every skip | 7,901 characters | about 1,220 |
-| Every message to the Advisor | 7,901 | about 1,220 |
+| Every skip | 7,901 characters | about 1,310 |
+| Every message to the Advisor | 7,901 | about 1,310 |
 
-**About 6,700 fewer each time.** The dating app's request changes by a few words, and still asks for four people. No new requests.
+**About 6,600 fewer each time.** The dating app's request changes by a few words, and still asks for four people. No new requests.
 
 ## What stays as it is
 

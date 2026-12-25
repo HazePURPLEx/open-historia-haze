@@ -12,6 +12,9 @@ STEADY = {  # bar: [(what, how many in a steady month, points each)]
     "Leadership": [("a month leading a middling firm", 1, 8), ("a manager", 1, 4), ("staff or men doubled", 0.7, 6)],
     "Influence": [("a push in a vote, middling", 3, 4), ("a movement doubled", 1, 4)],
     "Street name": [("a borough", 3, 4), ("a dealer", 2, 2)],
+    "Warlord": [("a scene played his way", 5, 1), ("a borough", 2, 3), ("somebody new", 1.5, 2), ("a street fight won", 1, 2)],
+    "Architect": [("a scene played his way", 5, 1), ("a deal signed", 2, 2), ("a favour owed him", 1, 2), ("a secret affair begun", 0.7, 3), ("another kind of power reached", 0.5, 6)],
+    "Paragon": [("a scene played his way", 5, 1), ("a push in a vote", 3, 2), ("a movement doubled", 0.7, 3), ("something given to the world", 0.5, 6)],
     "Power control": [("a power trained, 3 a week", 13, 1.3)],
 }
 def fame(times):
