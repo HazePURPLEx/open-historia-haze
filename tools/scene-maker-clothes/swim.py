@@ -42,13 +42,19 @@ def span(s,g,firm):
     """firm cloth goes straight from one side of the bust to the other, and from there down to the waist"""
     if s.who!='her': return g
     b=bust(s)[1]; k=np.clip((s.Y-s.waisty+.02)/.06,0,1)*np.clip((b+.10-s.Y)/.06,0,1); q=ndi.gaussian_filter(g,[.030/H,.014/H,.012/H]); return g*(1-k)+np.minimum(g,np.maximum(q-.001,g-firm))*k
+def cupped(s,g):
+    """a lined cup keeps its own round shape: there the cloth is one smooth curve that clears everything under it"""
+    b=bust(s); G=ndi.gaussian_filter(g,.012/H); w=np.zeros_like(g); B=body(s.who).allV; Z=axes()
+    for q in(1,-1):
+        p=np.array([b[0]*q,b[1],b[2]]); d=((Z[0][:,None,None]-p[0])**2+(Z[1][None,:,None]-p[1])**2+(Z[2][None,None,:]-p[2]+.02)**2)**.5; near=B[np.linalg.norm(B-p,axis=1)<.06]; off=max(0.,float(sample(G,near).max())); w=np.maximum(w,np.clip((.105-d)/.055,0,1)); s.cup_off=max(getattr(s,'cup_off',0.),off)
+    w=w*w*(3-2*w); print('cups eased by %.1f mm'%(s.cup_off*1000)); return g*(1-w)+np.minimum(g,G-min(s.cup_off,.0060)-.0010)*w
 def brief(s,P,rise,cut,seat): return np.minimum(briefline(s,P,rise,cut,seat),P[:,1]-s.crotch+.016*s.h)   # (nothing of it hangs between the legs)
 def side_panel(s,w,half=.030):
     """the sides in a deeper shade, as if cut from a second cloth of the same colour"""
     d=np.abs(w.z-s.zmid(w.y)-.006)-(half+.010*gauss(w.y-s.waisty,.10))*s.h; on=1-sm(-.0008,.0008,d); on*=(np.abs(w.x)>.05); w.sh-=on*.16; w.h-=ridge(d,0,.0014)*.0006*(np.abs(w.x)>.05); return on
 def next_to(who,key,want,sew,sig=(.018,.008,.018),ease=.0030,n=2,one=False,fabric='jersey',size=1024,parts=None,band=None,target=6000,meta=None,even=20,detail=.3,firm=0.,**kw):
     """want(s,P): above 0 where there is cloth. one: front and back are each one piece from top to bottom. band: lines (one above 0 on its own side) that cut off bands of the second colour"""
-    s=fit(who); g=s.torso(); g=np.where(s.Y>s.waisty+.02,ndi.gaussian_filter(g,[.014/H,.008/H,.012/H])-.0015,g) if who=='her' else g; g=span(s,g,firm) if firm else g; g=np.minimum(g,ndi.gaussian_filter(g,.013/H)-.0022); g=bridge(g,list(sig),.0005)-ease;   # (it is lined: a cloth with a shape of its own, smooth over whatever is under it)
+    s=fit(who); g=s.torso(); g=np.where(s.Y>s.waisty+.02,ndi.gaussian_filter(g,[.014/H,.008/H,.012/H])-.0015,g) if who=='her' else g; g=span(s,g,firm) if firm else g; g=np.minimum(g,ndi.gaussian_filter(g,.013/H)-.0022); g=cupped(s,g) if who=='her' else g; g=bridge(g,list(sig),.0005)-ease;   # (it is lined: a cloth with a shape of its own, smooth over whatever is under it)
     g=np.minimum(g,ndi.gaussian_filter(g,.004/H)+.0005)
     V,F_=surface(g); V,F_=split(V,F_,want(s,V),'pos')[:2]; V,F_=biggest(V,F_,n); V=evenloop(V,F_,even); zc=lambda P:P[:,2]-np.where(P[:,1]<s.crotch+.05,s.leg['L'][0][2]-.022,s.zmid(P[:,1])); cuts=[zc]+[(lambda P,b=b:b(s,P)) for b in (band or ())]
     V,F_,(fr,*bd)=smooth_labels(V,F_,cuts); c=V[F_].mean(1); lab=fr*1+(0 if one else 2*(c[:,1]>s.waisty+.02)); trim={}
@@ -97,7 +103,7 @@ def sporty(who):
 def lacy(w,rows):
     for n,wd in rows: d,a=w.edge(n); lace(w,d,a,wd)
 def lace_set(who):
-    def want(s,P): return np.maximum(low(s,P,brief(s,P,.062,.96,.66)),high(s,P,cups(s,P,low_=.072,mid=.016,peak=.088,side=.030,edge=.018,back=.012)))
+    def want(s,P): return np.maximum(low(s,P,brief(s,P,.062,.96,.66)),high(s,P,cups(s,P,low_=.080,mid=.020,peak=.094,side=.030,edge=.018,back=.012)))
     def sew(s,w): lacy(w,(('tophigh',.020),('waist',.022),('leg',.014))); w.hem('toplow',.008,light=-.05); b=bust(s); m=(w.lab==3); w.h-=np.where(m,ridge(np.abs(w.x)-b[0]*.98,.0,.0014)*.0006*(w.y<b[1]-.012),0); return w.done()
     return next_to(who,'laceset',want,sew,firm=.010,parts=lambda s,X,F_:straps_(s,X,F_,.0090)+[front_bow(s,X,F_)],fabric='jersey',meta=dict(rough=.90),detail=.35)
 def straps_(s,X,F_,wide):
