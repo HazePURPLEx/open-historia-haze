@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/page (who is here), runtime/sceneMoves.js, GameUI/scene.jsx (before a scene).
+  {
+    id: "2026-12-who-is-there",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "The right people in your scenes",
+      items: [
+        "The scene maker opens with whoever is in your scene, by name, in place of the last people you had in it.",
+        "A move you've made is only the movement now: whoever you're with is who you see in it, never the woman you made it with.",
+        "Somebody you haven't made a look for has a plain one of her own, the same every time.",
+        "What you hadn't finished is kept on the scene maker's first page, for when you want it.",
+        "New when you start a scene: change how everybody looks before it begins, with Edit in the scene maker.",
+      ],
+    }],
+  },
   // GameUI/scene.jsx and GameUI/night, runtime/sceneNight.js: the scene screen rebuilt (docs/integration/the-night/README.md).
   {
     id: "2026-12-the-night",

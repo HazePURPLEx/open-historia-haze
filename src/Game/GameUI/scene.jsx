@@ -25,7 +25,7 @@ import { discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, positionM
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { useMade } from "../../runtime/makerKeep.js";
-import { madeFor, moveFor, movesFrom, othersFor, ownPicture, saidFor, shownWith } from "../../runtime/sceneMoves.js";
+import { hereNow, looksOf, madeFor, moveFor, movesFrom, ownPicture, playedBy, saidFor } from "../../runtime/sceneMoves.js";
 import { paceOf } from "../../runtime/nightSums.js";
 import { nightOf } from "../../runtime/sceneNight.js";
 import { pictureFor } from "../../runtime/smallScenes.js";
@@ -58,7 +58,7 @@ const CSS = `
 .oh-scene-h{margin:0;font-size:15px;color:#d9aebb;font-weight:400}
 .oh-scene-chips{display:flex;flex-wrap:wrap;gap:8px}
 .oh-scene-chip{min-height:38px;padding:6px 15px;border-radius:99px;border:1px solid transparent;background:#401c2a;color:#fdf0f2;font-size:15px;cursor:pointer;font-family:inherit;text-align:left}
-.oh-scene-chip:hover{border-color:#d9aebb}.oh-scene-chip.liked{background:#d42f6b;color:#fff;font-weight:600}
+.oh-scene-chip:disabled{opacity:.5;cursor:default}.oh-scene-chip:not(:disabled):hover{border-color:#d9aebb}.oh-scene-chip.liked{background:#d42f6b;color:#fff;font-weight:600}
 .oh-scene-input{flex:1;min-height:46px;box-sizing:border-box;padding:0 14px;border-radius:12px;border:1px solid #5c2a3c;background:#12070b;color:#fdf0f2;font-size:16px;font-family:inherit;min-width:0}.oh-scene-input::placeholder{color:#c396a5}
 .oh-scene :focus-visible{outline:2px solid #f4e1d8;outline-offset:2px}
 @media (max-width: 760px){.oh-scene-chip{min-height:44px}}
@@ -142,9 +142,9 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   };
   // One picture at a time, and none while the scene maker is open or the night is being ended: a move of his own while it is shown, then his own
   // version of the picture for where the night is, or the ready one.
-  const him = madeFor(made, player, "him"), her = madeFor(made, group ? women[0].name : herName, "her"), others = group ? othersFor(made, women.slice(1).map((woman) => woman.name)) : [], now = moves.find((move) => move.id === showing) || null;
-  const picture = pictureFor({ step: part === "edge" ? "peak" : part, position: part === "together" || part === "after" ? how.position : "", asked: busy && draft?.move ? [draft.move] : [], practices: bedroom.practices, beats: run.beats.length }), herNow = group ? madeFor(made, herName, "her") : her, own = ownPicture(scenes, picture, { him, her: herNow });
-  const shown = making || busy === "end" ? null : now ? <SceneStage move={{ key: now.id, name: now.name, shown: shownWith(now, { him, her, others }) }} him={him} her={her} others={others} /> : own ? <SceneStage move={{ key: own.id, name: own.name, shown: own.shown }} /> : <SmallPicture picture={picture} him={him} her={herNow} />;
+  const him = madeFor(made, player, "him"), theirs = group ? women.map((woman) => woman.name) : [herName].filter(Boolean), looks = looksOf(made, theirs), her = looks[0] || null, others = looks.slice(1), now = moves.find((move) => move.id === showing) || null;
+  const picture = pictureFor({ step: part === "edge" ? "peak" : part, position: part === "together" || part === "after" ? how.position : "", asked: busy && draft?.move ? [draft.move] : [], practices: bedroom.practices, beats: run.beats.length }), herNow = looks[Math.max(0, theirs.indexOf(herName))] || null, own = ownPicture(scenes, picture, { made, you: player, name: herName });
+  const shown = making || busy === "end" ? null : now ? <SceneStage move={{ key: now.id, name: now.name, shown: playedBy(now, { made, you: player, names: theirs }) }} him={him} her={her} others={others} /> : own ? <SceneStage move={{ key: own.id, name: own.name, shown: own.shown }} /> : <SmallPicture picture={picture} him={him} her={herNow} />;
   // The two voices: at the peak his wants to let go and hers to wait, and pressing one does that; otherwise he follows what it says.
   const said = voicesOf(beat, bedroom), follow = (voice) => send(["Follow", `${voice.by}:`, voice.says].join(" "));
   const voices = [said.his ? { key: "his", ...said.his, does: edge ? "Let go" : `Follow ${said.his.name}`, go: () => (edge ? setAsking(true) : follow(said.his)) } : null,
@@ -207,7 +207,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
           chance={pregnancyChance(household, herName, { protection, date })} protection={protection} setProtection={setProtection} discretion={discretionOf(household, herName)} moments={herMoments(household, herName)} likes={likes} limits={limits} profile={profile}
           attraction={{ his: herNight?.his || 0, hers: herNight?.hers || 0 }} stage={stage} most={stage.most ?? null} finished={night.him.finishes} holds={holdBacksIn(run)} load={night.load} world={world} />}
       </main>
-      {making ? <SceneMakerWindow you={player} onClose={() => setMaking(false)} /> : null}
+      {making ? <SceneMakerWindow you={player} here={hereNow({ made, you: player, names: theirs })} onClose={() => setMaking(false)} /> : null}
     </div>
   );
 };
@@ -215,11 +215,13 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
 // Before a scene: who with (the women he knows, or anyone typed) and where. `initial`: { with: [names], place }.
 // `check(names)`: whether a scene with them may be played (runtime/sceneGate.js): said before he presses Start, and an
 // age on no record is asked for here.
-export const SceneStart = ({ initial = {}, women = [], busy = false, check = null, onStart, onCancel }) => {
+export const SceneStart = ({ initial = {}, women = [], busy = false, player = "", check = null, onStart, onCancel }) => {
   const [chosen, setChosen] = React.useState(() => (Array.isArray(initial.with) ? initial.with : []));
   const [other, setOther] = React.useState("");
   const [place, setPlace] = React.useState(initial.place || "");
   const [opener, setOpener] = React.useState("");
+  // How they look, changed in the scene maker before the scene begins ("a option to use the editor to edit people before a scene", HazePURPLEx, 2026-12-25).
+  const made = useMade("people"), [looking, setLooking] = React.useState(false);
   const known = [...new Set([...women, ...chosen])];
   const toggle = (name) => setChosen((now) => (now.includes(name) ? now.filter((n) => n !== name) : [...now, name]));
   const names = [...chosen, ...other.split(/\s*(?:,|&|\band\b)\s*/i).map((n) => n.trim()).filter(Boolean)];
@@ -236,11 +238,13 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, check = nul
   }, [asked]);
   const tooYoung = gate.needsAge.find((name) => ages[name] && Number(ages[name]) < 18);
   const ready = names.length > 0 && !busy && (gate.ok || (gate.needsAge.length > 0 && gate.needsAge.every((name) => Number(ages[name]) >= 18 && Number(ages[name]) <= 120)));
+  // (Those who pass the check, as for the scene itself.)
+  const everyone = [...new Set(names)];
   return (
     <div className="oh-scene" role="dialog" aria-modal="true" aria-label="Start a scene" style={{ alignItems: "flex-start" }}>
       <style>{CSS}</style>
       <form className="oh-scene-card" style={{ maxHeight: "84vh", overflow: "auto", width: "min(560px, 100%)", padding: 18, display: "flex", flexDirection: "column", gap: 14, marginTop: "8vh" }}
-        onSubmit={(event) => { event.preventDefault(); if (ready) onStart({ with: [...new Set(names)], place: place.trim(), plan: initial.plan || "", opener, ages: Object.fromEntries(gate.needsAge.map((name) => [name, ages[name]])) }); }}>
+        onSubmit={(event) => { event.preventDefault(); if (ready) onStart({ with: everyone, place: place.trim(), plan: initial.plan || "", opener, ages: Object.fromEntries(gate.needsAge.map((name) => [name, ages[name]])) }); }}>
         <h1 style={{ margin: 0, fontSize: 18, color: "#fff" }}>Start a scene</h1>
         <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <h2 className="oh-scene-h">Who with</h2>
@@ -259,6 +263,10 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, check = nul
         ))}
         {tooYoung || (gate.problem && !gate.needsAge.length) ? <div role="alert" style={{ color: "#fca5a5", fontSize: 13 }}>{tooYoung ? `Scenes are for adults, so there are none with ${tooYoung}.` : gate.problem}</div> : null}
         <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <h2 className="oh-scene-h">How they look</h2>
+          <div className="oh-scene-chips"><button type="button" className="oh-scene-chip" disabled={!ready} title={ready ? undefined : "Pick who with first"} onClick={() => setLooking(true)}>Edit in the scene maker</button></div>
+        </section>
+        <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <h2 className="oh-scene-h">Where</h2>
           <input className="oh-scene-input" value={place} onChange={(event) => setPlace(event.target.value)} placeholder="Where the story is now, or somewhere else" aria-label="Where" />
         </section>
@@ -273,6 +281,7 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, check = nul
           <button type="submit" className="oh-scene-btn her" disabled={!ready}>Start</button>
         </div>
       </form>
+      {looking ? <SceneMakerWindow you={player} only="people" here={hereNow({ made, you: player, names: everyone })} onClose={() => setLooking(false)} /> : null}
     </div>
   );
 };

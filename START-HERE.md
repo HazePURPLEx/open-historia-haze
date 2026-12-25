@@ -46,6 +46,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## In the trunk now (newest first)
 
+- **25 Dec · The scene maker knows who is in the scene, by Claude A (his word, 01:45).** It begins with them (`sceneMoves.js` `hereNow`, given as `here`), and a move is only the movement: `playedBy` puts in whoever is there, and `looksOf` says how each woman looks, never as somebody else. What he hadn't finished waits on the maker's first page. **Start a scene** has Edit in the scene maker (`only: "people"`), for how they look and nothing else. Pictures: [before a scene](docs/integration/scene-ready/before-a-scene.jpg), [how they look](docs/integration/scene-ready/how-they-look.jpg).
 - **25 Dec · The rebuilt scene screen is in the test copy, joined by Claude A (his word, 01:01).** `night/screen`, and `night/screen-unfinished` for its two fixes: a condom counts as soon as it is set, and the ending counts the rest of the night when it is played out. [The night](docs/integration/the-night/README.md).
 - **25 Dec · Open bugs, by Claude B.** What he learns in a skip is in date order, an Undo of a first meeting gives them back, how far a country is heard goes by its size, the maker's first screen and his hairline: [docs/integration/open-bugs](docs/integration/open-bugs/README.md).
 - **24 Dec · Fate: Rise to Power, its first days, by Claude B.** Played from the start form; ten things put right, and what a new player can do in the first weeks: [docs/integration/first-sixty](docs/integration/first-sixty/README.md).

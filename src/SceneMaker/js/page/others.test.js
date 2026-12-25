@@ -1,5 +1,5 @@
 // Run: node --test js/page/others.test.js
-import test from "node:test"; import assert from "node:assert/strict"; import { blankPose } from "../move/pose.js"; import { MOST, addOne, asKept, bringBack, bringFront, everybody, fitMove, idsOf, inRoom, joinedBy, moveOf, poseKept, poseOf, putWith, reframe, someoneInFront, standIns, takeOut } from "./others.js"; import { soundScene } from "./scene.js";
+import test from "node:test"; import assert from "node:assert/strict"; import { blankPose } from "../move/pose.js"; import { MOST, givenBack, recast, addOne, asKept, bringBack, bringFront, everybody, fitMove, idsOf, inRoom, joinedBy, moveOf, poseKept, poseOf, putWith, reframe, someoneInFront, standIns, takeOut } from "./others.js"; import { soundScene } from "./scene.js";
 const scene = () => soundScene({ name: "A", place: "living", people: {}, moves: [{ name: "One", poses: [blankPose(), blankPose()] }] }), near = (a, b, e = 1e-6) => assert.ok(Math.hypot(...a.map((v, i) => v - b[i])) < e, `${a} ${b}`);
 test("up to six, each where there is room, and nobody else is changed", () => {
   const s = scene(), was = JSON.stringify(s.people); let n = 2; while (addOne(s, n % 2 ? "him" : "her", { name: `N${n}` }, blankPose())) n += 1; assert.equal(n, MOST); assert.equal(everybody(s).length, MOST); assert.equal(JSON.stringify(s.people), was);
@@ -37,4 +37,16 @@ test("with both of the first pair out, somebody who is there is in front; and no
 test("more women than a move was made for: they take its places in turn, and whoever is left stands near by", () => {
   const s = scene(); addOne(s, "her", { name: "Kept" }, blankPose()); joinedBy(s, [{ look: { hair: "bob" } }, { look: { hair: "bun" } }], blankPose()); const all = everybody(s).filter((o) => o.w === "her"); assert.equal(all.length, 3); assert.equal(all[1].p.look.hair, "bob"); assert.equal(all[2].p.look.hair, "bun");
   for (const p of s.moves[0].poses) assert.deepEqual(Object.keys(p.more).sort(), ["2", "3"]); const one = scene(); joinedBy(one, null, blankPose()); assert.equal(everybody(one).length, 2); joinedBy(one, Array(9).fill({}), blankPose()); assert.equal(everybody(one).length, MOST);
+});
+test("a move plays with whoever is there: the women it was made with who aren't, aren't", () => {
+  const s = scene(); addOne(s, "her", { name: "Kept" }, blankPose()); joinedBy(s, [], blankPose()); assert.equal(everybody(s).filter((o) => o.w === "her").length, 1); for (const p of s.moves[0].poses) assert.equal(Object.keys(p.more || {}).length, 0);
+  const alone = scene(); addOne(alone, "her", { name: "Kept" }, blankPose()); joinedBy(alone, null, blankPose()); assert.equal(everybody(alone).length, 3);
+});
+test("whoever is in the game's scene takes the places, and one kept keeps its own people unless they are changed", () => {
+  const here = { him: { name: "Rowan", npc: "Rowan", shape: {}, look: { hair: "short" } }, her: [{ name: "Priya", npc: "Priya", shape: {}, look: { hair: "bob", wear: { top: "tee" } } }, { name: "Ana", npc: "Ana", shape: {}, look: { hair: "bun" } }] };
+  const s = scene(); Object.assign(s.people.her, { name: "Sophie", npc: "Sophie", id: "p1", look: { hair: "wavy" } }); const poses = JSON.stringify(s.moves), lent = recast(s, here, blankPose(), undefined, { more: false });
+  assert.equal(s.people.her.name, "Priya"); assert.equal(s.people.her.id, undefined); assert.equal(s.people.him.name, "Rowan"); assert.equal(JSON.stringify(s.moves), poses); assert.equal(everybody(s).length, 2);
+  assert.equal(givenBack(s, lent).people.her.name, "Sophie"); assert.equal(s.people.her.name, "Priya"); s.people.her.look.hair = "curls"; assert.equal(givenBack(s, lent).people.her.look.hair, "curls");
+  const all = scene(); recast(all, here, blankPose()); assert.deepEqual(everybody(all).filter((o) => o.w === "her").map((o) => o.p.name), ["Priya", "Ana"]);
+  const bed = scene(); bed.covers = { up: .5 }; bed.people.her.look = { wear: { top: "none" } }; recast(bed, here, blankPose(), undefined, { more: false }); assert.equal(bed.people.her.look.wear.top, "none"); assert.equal(bed.people.her.clothes.top, "tee"); assert.equal(here.her[0].look.wear.top, "tee");
 });

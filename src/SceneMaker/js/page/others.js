@@ -71,5 +71,19 @@ export const soundMore = (o, person, pose) => { const out = {}; for (const [id, 
 // A scene his game plays with more women in it than the move was made for: those it has take the places in turn, and whoever is left stands near by.
 // `others`: [{ shape, look }], the women besides the one in front. Changes the scene and gives it back.
 export const joinedBy = (s, others, blank, free = () => true) => {
-  const places = everybody(s).filter((o) => o.w === "her" && !(o.id === "1")); (others || []).forEach((who, i) => { const at = places[i]; if (at) { if (who) Object.assign(at.p, copy(who)); } else addOne(s, "her", who, blank, free); }); return s;
+  const places = everybody(s).filter((o) => o.w === "her" && !(o.id === "1")); (others || []).forEach((who, i) => { const at = places[i]; if (at) { if (who) Object.assign(at.p, copy(who)); } else addOne(s, "her", who, blank, free); });
+  // (Said who the others are, a woman the move was made with who isn't one of them isn't there.)
+  if (Array.isArray(others)) for (const at of places.slice(others.length).reverse()) takeOut(s, at.id, at.w); return s;
 };
+// The people of his game's scene (`here`: { him, her: [...] }, each { name, npc, id, shape, look }) take the places of whoever a scene was made with, in
+// turn: a move is only the movement. In bed they wear what the scene has them in. `more`: whoever there is no place for stands near by. Gives back who
+// stood where before, so that the scene can be kept with its own people (`givenBack`).
+export const recast = (s, here, blank, free = () => true, { more = true } = {}) => {
+  const lent = [], women = here?.her || [], put = (at, who) => {
+    if (!at || !who) return; const { p } = at, was = copy(p), wear = s.covers && p.look?.wear; for (const k of Object.keys(p)) if (k !== "away" && k !== "as") delete p[k];
+    Object.assign(p, { shape: {}, look: {} }, copy(who)); if (wear) { p.clothes = copy(p.look.wear || {}); p.look.wear = { ...p.look.wear, ...copy(wear) }; } lent.push({ id: at.id, w: at.w, was, now: JSON.stringify(p) });
+  };
+  const all = everybody(s), places = all.filter((o) => o.w === "her"); put(all.find((o) => o.w === "him"), here?.him); women.forEach((who, i) => { if (places[i]) put(places[i], who); else if (more) addOne(s, "her", who, blank, free); }); return lent;
+};
+// The scene as it is saved: whoever only stood in, and wasn't changed, gives the place back.
+export const givenBack = (s, lent) => { const kept = copy(s); for (const { id, w, was, now } of lent || []) { const people = peopleOf(kept, id); if (people && JSON.stringify(people[w]) === now) people[w] = copy(was); } return kept; };

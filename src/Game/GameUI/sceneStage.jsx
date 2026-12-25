@@ -68,12 +68,13 @@ export const SmallPicture = ({ picture, him = null, her = null }) => {
   return <div className="oh-scene-stage" role="img" aria-label="A small moving picture of the scene" data-picture={picture} data-loading={!there || undefined}><div ref={box} /><span className="veil" data-gone={there || undefined}>{state === "loading" ? "Getting the room ready…" : ""}</span></div>;
 };
 
-// The maker itself, over everything, opened from the scene screen.
-export const SceneMakerWindow = ({ you = "", onClose }) => {
-  const box = React.useRef(null), close = React.useRef(onClose), [failed, setFailed] = React.useState(false); close.current = onClose;
+// The maker itself, over everything. `here`: who is in the scene (runtime/sceneMoves.js hereNow), whom it begins with; `only`: "people" to change how they
+// look and nothing else, before a scene.
+export const SceneMakerWindow = ({ you = "", here = null, only = "", onClose }) => {
+  const box = React.useRef(null), close = React.useRef(onClose), begins = React.useRef({ here, only }), [failed, setFailed] = React.useState(false); close.current = onClose;
   React.useEffect(() => {
     let made = null, gone = false; const root = box.current;
-    (async () => { const [{ openMaker }, { askFor, readPerson, soundRules }, , world] = await Promise.all([import("../../SceneMaker/js/main.js"), import("../../SceneMaker/js/page/describe.js"), import("../../SceneMaker/style.css"), readWorldState().catch(() => null)]); if (gone) return; made = await openMaker(root, { base: BASE, reach: makerReach, you, known: peopleOfHisLife(world).map((person) => person.name), ask: { send: describeSomebody, askFor, readPerson, rules: () => [soundRules(world?.makerRules), generationBlock(world)].filter(Boolean).join("\n\n") }, back: { label: "Back to the game", go: () => close.current() } }); if (gone) made?.dispose(); })().catch((error) => { console.warn("The scene maker can't open here.", error); if (!gone) setFailed(true); });
+    (async () => { const [{ openMaker }, { askFor, readPerson, soundRules }, , world] = await Promise.all([import("../../SceneMaker/js/main.js"), import("../../SceneMaker/js/page/describe.js"), import("../../SceneMaker/style.css"), readWorldState().catch(() => null)]); if (gone) return; made = await openMaker(root, { base: BASE, reach: makerReach, you, ...begins.current, known: peopleOfHisLife(world).map((person) => person.name), ask: { send: describeSomebody, askFor, readPerson, rules: () => [soundRules(world?.makerRules), generationBlock(world)].filter(Boolean).join("\n\n") }, back: { label: "Back to the game", go: () => close.current() } }); if (gone) made?.dispose(); })().catch((error) => { console.warn("The scene maker can't open here.", error); if (!gone) setFailed(true); });
     return () => { gone = true; made?.dispose(); };
   }, []);
   return createPortal(<div className="oh-maker" role="dialog" aria-modal="true" aria-label="Scene maker"><style>{".oh-maker{position:fixed;inset:0;z-index:10060;background:#1a1714}.oh-maker>.maker{position:absolute;inset:0}.oh-maker-none{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px;text-align:center;background:#1a1714;color:#f4f1ea;font:16px/1.5 Inter,system-ui,sans-serif}.oh-maker-none p{margin:0;max-width:34ch}"}</style>

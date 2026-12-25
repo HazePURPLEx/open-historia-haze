@@ -2,7 +2,7 @@
 // Run: node --test src/runtime/sceneMoves.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { madeFor, moveFor, movesFrom, othersFor, ownPicture, saidFor, shownWith, showsThem } from "./sceneMoves.js";
+import { hereNow, looksOf, madeFor, moveFor, movesFrom, othersFor, ownPicture, playedBy, saidFor, shownWith, showsThem } from "./sceneMoves.js";
 
 const pose = { time: 1, hold: 0, him: {}, her: {}, links: [] };
 const kept = [{ id: "s1", name: "Evening", what: JSON.stringify({ v: 1, name: "Evening", place: "living", people: { him: { shape: { height: 1.9 } }, her: {} }, moves: [
@@ -45,4 +45,15 @@ test("a small picture he has made his own stands in for the ready one, the newes
   assert.equal(ownPicture(all, "behind"), null); assert.equal(ownPicture(null, "above-him"), null);
   assert.deepEqual(movesFrom(all).map((move) => move.name), ["Slow dance", "Stop"]);
   assert.deepEqual(movesFrom([{ id: "w", what: scene({ moves: [{ name: "Stay", words: ["stay"], what: "", poses: [pose] }] }) }]).map((move) => move.name), ["Stay"]);
+});
+
+test("a move made with one of them is played by whoever is there, never by somebody else", () => {
+  const [made] = movesFrom([{ id: "s2", what: JSON.stringify({ place: "living", people: { him: {}, her: { name: "Sophie", npc: "Sophie Sterling", look: { hair: "mohawk" } } }, moves: [{ name: "Hug", poses: [pose] }] }) }]), people = [{ id: "p1", name: "Priya", what: JSON.stringify({ who: "her", npc: "Priya Nair", look: { hair: "bob" } }) }];
+  const as = (names) => playedBy(made, { made: people, you: "Rowan Marsh", names }).people.her.look; assert.equal(as(["Priya Nair"]).hair, "bob"); assert.equal(as(["Sophie Sterling"]).hair, "mohawk");
+  const plain = as(["Ana Lopez"]); assert.notEqual(plain.hair, "mohawk"); assert.deepEqual(plain, as(["Ana Lopez"]));
+  const looks = looksOf([], ["Ana Lopez", "Li Wei", "Mia Cole", "Ada Reed", "Zoe Hart"]).map((one) => JSON.stringify(one.look)); assert.equal(new Set(looks).size, 5); assert.ok(looksOf([], ["Sophie Sterling"])[0].look.hairColour);
+});
+test("the maker begins with who is in the scene, as they look, with their names", () => {
+  const people = [{ id: "p1", name: "Priya", what: JSON.stringify({ who: "her", npc: "Priya Nair", look: { hair: "bob" } }) }], here = hereNow({ made: people, you: "Rowan Marsh", names: ["Priya Nair", "Ana Lopez"] });
+  assert.deepEqual([here.him.name, here.him.npc], ["Rowan Marsh", "Rowan Marsh"]); assert.deepEqual(here.her.map((one) => [one.name, one.npc, one.id]), [["Priya", "Priya Nair", "p1"], ["Ana Lopez", "Ana Lopez", undefined]]); assert.equal(here.her[0].look.hair, "bob"); assert.equal(hereNow().him, null);
 });
