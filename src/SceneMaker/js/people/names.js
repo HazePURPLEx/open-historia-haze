@@ -63,7 +63,7 @@ export const SKINS = [
   c("porcelain", "Porcelain", "#efd0c0"), c("fair", "Fair", "#e6bfa9"), c("light", "Light", "#d8a98e"), c("olive", "Olive", "#c1946f"), c("golden", "Golden", "#d8ab86"), c("tan", "Tan", "#aa7a58"), c("brown", "Brown", "#845539"), c("deep", "Deep", "#5f3a27"), c("dark", "Dark", "#412619"),
 ];
 export const HAIR_COLOURS = [
-  c("raven", "Raven", "#0b0a0d"), c("black", "Black", "#16120f"), c("espresso", "Dark brown", "#2b1c14"), c("chestnut", "Chestnut", "#4a3020"), c("brown", "Brown", "#5f422b"), c("auburn", "Auburn", "#6b2d1a"), c("ginger", "Ginger", "#a2532a"), c("darkblonde", "Dark blonde", "#8b6c47"), c("honey", "Honey blonde", "#a9824f"), c("blonde", "Blonde", "#b99762"), c("platinum", "Platinum", "#d8c8a8"), c("grey", "Grey", "#85817c"),
+  c("raven", "Raven", "#0b0a0d"), c("black", "Black", "#16120f"), c("espresso", "Dark brown", "#2b1c14"), c("chestnut", "Chestnut", "#4a3020"), c("brown", "Brown", "#5f422b"), c("auburn", "Auburn", "#5a3527"), c("ginger", "Ginger", "#8d5c3e"), c("darkblonde", "Dark blonde", "#8b6c47"), c("honey", "Honey blonde", "#a9824f"), c("blonde", "Blonde", "#b99762"), c("platinum", "Platinum", "#d8c8a8"), c("grey", "Grey", "#85817c"),
 ];
 export const EYE_COLOURS = [
   c("darkbrown", "Dark brown", "#3a2214"), c("brown", "Brown", "#5f3a1e"), c("hazel", "Hazel", "#7a5c2e"), c("amber", "Amber", "#94652a"), c("green", "Green", "#5d7446"), c("grey", "Grey", "#76828a"), c("blue", "Blue", "#4f7ea3"), c("emerald", "Bright green", "#4f9a5e"), c("crimson", "Crimson", "#6e0f19"),

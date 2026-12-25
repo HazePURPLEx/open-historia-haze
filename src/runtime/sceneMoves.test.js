@@ -2,7 +2,7 @@
 // Run: node --test src/runtime/sceneMoves.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hereNow, looksOf, madeFor, moveFor, movesFrom, othersFor, ownPicture, playedBy, saidFor, shownWith, showsThem } from "./sceneMoves.js";
+import { agesIn, hereNow, looksOf, madeFor, moveFor, movesFrom, othersFor, ownPicture, playedBy, saidFor, shownWith, showsThem } from "./sceneMoves.js";
 
 const pose = { time: 1, hold: 0, him: {}, her: {}, links: [] };
 const kept = [{ id: "s1", name: "Evening", what: JSON.stringify({ v: 1, name: "Evening", place: "living", people: { him: { shape: { height: 1.9 } }, her: {} }, moves: [
@@ -52,7 +52,8 @@ test("a move made with one of them is played by whoever is there, never by someb
   const as = (names) => playedBy(made, { made: people, you: "Rowan Marsh", names }).people.her.look; assert.equal(as(["Priya Nair"]).hair, "bob"); assert.equal(as(["Sophie Sterling"]).hair, "mohawk");
   const plain = as(["Ana Lopez"]); assert.notEqual(plain.hair, "mohawk"); assert.deepEqual(plain, as(["Ana Lopez"]));
   const looks = looksOf([], ["Ana Lopez", "Li Wei", "Mia Cole", "Ada Reed", "Zoe Hart"]).map((one) => JSON.stringify(one.look)); assert.equal(new Set(looks).size, 5); assert.ok(looksOf([], ["Sophie Sterling"])[0].look.hairColour);
-  const [her] = looksOf([], ["Priya Nair"]); assert.deepEqual(looksOf([], ["Ana Lopez", "Priya Nair"])[1], her); assert.ok(her.shape.age >= 24); assert.equal(looksOf(people, ["Priya Nair"])[0].look.hair, "bob");
+  const [her] = looksOf([], ["Priya Nair"]); assert.deepEqual(looksOf([], ["Ana Lopez", "Priya Nair"])[1], her); assert.ok(her.shape.age >= 21); assert.equal(looksOf(people, ["Priya Nair"])[0].look.hair, "bob");
+  const ageOf = agesIn({ circle: { people: [{ name: "Priya Nair", born: "1970" }, { name: "Mia Cole", born: "2005-01-01" }] } }, "2016-06-01"); assert.equal(looksOf([], ["priya nair"], null, ageOf)[0].shape.age, 46); assert.ok(looksOf([], ["Mia Cole"], null, ageOf)[0].shape.age >= 21); assert.equal(hereNow({ names: ["Priya Nair"], ageOf }).her[0].shape.age, 46);
 });
 test("the maker begins with who is in the scene, as they look, with their names", () => {
   const people = [{ id: "p1", name: "Priya", what: JSON.stringify({ who: "her", npc: "Priya Nair", look: { hair: "bob" } }) }], here = hereNow({ made: people, you: "Rowan Marsh", names: ["Priya Nair", "Ana Lopez"] });
