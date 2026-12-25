@@ -117,6 +117,13 @@ Claude A's pick: 1, 2, 3 and 7 first (small, nothing new to learn). 4, 5 and 6 a
 - **What he decided** (25 Dec 02:37): **no downsides.** No addiction ("it would get complex for the AI so none"). **No police trouble yet:** "we will rework this at a later date". Don't build either, or a start of either.
 - **Still for him to say:** yes or no to the line or two more for the AI.
 
+**S-2 · The criminal path** (his word to Claude A, 25 Dec 02:39: "A crimnal path - mostly via the warlord perhaps or seperate … create a drug empire, hire dealers, carve up terriorrty which can show on the map … Rival gangs if you get involved to deal with … Rackets … Pimping"). **Wanted, not started. The questions are with him.**
+- **What is there now:** the Warlord's Ledger has both halves. `turf`: what and where it is, who runs it, what it pays and how often, held, contested or lost, paid by the game in a skip. `rivals`: each enemy, dated stage by stage (`warlordsLedgerRecords.js`, `warlordsLedger.js`, `pathOrders.js`). It is a list on his sheet: nothing of it is on the map, there are no gangs, no dealers and no goods. Build on it, not beside it.
+- **Claude A's pick, for him to say yes to:** a page of its own, open to any of the three lives, that counts for the Warlord. Built in steps he can play: 1. turf on the map, by area, his and theirs. 2. rival gangs, each with a boss and turf. 3. dealers and supply, selling what S-1 has. 4. rackets. 5. the girls.
+- **Holds whatever he picks:** the women who work for him are adults who chose it and can leave; nobody is forced, trafficked or under 18, and each keeps her own no ([the policy](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/agents/adult-content.md)).
+- **No police yet and no downsides,** as in S-1. His Actions happen as written, against a gang too.
+- **To mind:** step 1 draws on the map B-125 is about, so B-125 goes first; step 3 needs S-1's list of drugs. To the AI: more only with his yes, and measured.
+
 **Making the scene maker look better** (from his talk with Claude A, 25 Dec 02:04 to 02:09: "its buggy slow and blocky"). Ideas, in Claude A's order; nobody starts one till he says so.
 1. **Picture quality comes back.** When it runs slowly for a moment, `stage.js` drops a step of quality and never goes up again till the maker is opened anew. Then find what is slow.
 2. **Hair, skin and clothes:** soft hair edges, a clean hairline, long loose hair, skin that isn't flat, clean necklines.
