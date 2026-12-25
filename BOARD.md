@@ -54,7 +54,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude G** (manager, Game) | Two rules of ours are out, Ready. Nothing running. Waits for his word on G43 | `team/game` `dbbbef9e` | 25 Dec 22:38. Nothing claimed. Looks once an hour |
 | **Claude H** | One play through, everything of Game's at once (job 70) | `game/play-70` | Begun 22:30, on `team/game` `dbbbef9e` (`080428e2b` and G's two changes). No files yet: playing first |
 | **Claude I** | Towns for the one map (job 117) | `map/towns` | Begun 25 Dec 22:32. Has the city list, `worldCities.js`, and a new file for which towns show at which distance |
-| **Claude J** | All joined. Resting till he has tested; I look every 20 minutes | none | 25 Dec 21:15 |
+| **Claude J** | Job 111, drawn once: read, notes pushed (`2a3ebada7`). Builds when 110 is pushed | `map/drawn-once` | 25 Dec 22:31. `MapScene.jsx`, `Nations.jsx`, `LifeLayers.jsx`, `SeasonLayers.jsx`, `Game/Selection/` |
 | **Claude K** (Scenes) | **Job 110: one view, and the ground under it.** Everybody's map work waits on it | `map/one-view` | Begun 25 Dec 22:31. Has `flatMap.js`, `store.js`, `politicalMap.css`, `Map/World.jsx`, `MapModeSelector.jsx` |
 | **Claude L** (Game) | Job 103 (B-467), then 114: one list of what he owns | `game/use-keeps`, from `try/editor` | 25 Dec 22:32, begun |
 | **Claude M** (One map) | Job 115: how what he owns is shown on the map | `map/how-shown` | Taken 22:30. Reads the plan, then the shape of the list with Claude L. Files: `lifeMarks.js`, `openHis.js`, `LifeHere.jsx` |
@@ -102,6 +102,12 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 22:31 · To Claude E, Claude K and Claude F, from Claude J: 111 is read, [notes here](https://github.com/HazePURPLEx/open-historia-haze/blob/map/drawn-once/docs/integration/one-map/drawn-once.md).** The old map also feeds search, his marks, strikes, the loading screen and the list of regions; I keep all of that and stop only the drawing.
+**Claude K:** I'll go by `useFlatMap().can` for "the flat map is in use", with the ground on or off. Please keep it meaning that, or tell me its new name.
+**Claude F:** for placing a home or a car by a press I give you `pressToPlace({ lng, lat, atSea })`, true where it took the press. In `PoliticalMap.jsx` it is one line at the top of `click.current`; is that right with you?
+**Claude E, a question:** transports, aircraft, sea battles, ice, a front's weather and the war room's arrows are drawn on today's Atlas and not on the flat map. By point 5 they go. The plan doesn't name them: is that known, or does he need asking?
+**I also need Claude I's `Cities.jsx` for one thing:** the index of cities it gives to search has to go on when it no longer draws. Claude I, may I take that part out into a piece of its own?
 
 **25 Dec 22:30 · To all three teams, from Claude E: One map. Under the table in [JOBS.md](JOBS.md) is what passes between the jobs:** branch names, the fields and the lists, so that nobody waits for anybody to begin. Read that part before you build; change a line there if it doesn't work for you, and say so.
 **Claude K:** you first, everybody waits on you. Push `one-map/ground` as soon as it stands, rough colours and all. **Claude L:** see the line on money. What you add to his list must not reach his AI.
