@@ -89,7 +89,7 @@ test("one glass from the bottle, told once, and he is as he has drunk", () => {
 
 test("he says himself that a thing is to drink or to smoke, and can take it back", () => {
   let c = normalizeCharacter(withTakes(things(), "phone", "smoke", 20));
-  assert.deepEqual([takeWord(one(c, "phone")), leftText(one(c, "phone"))], ["Smoke one", "20 left"]);
+  assert.deepEqual([takeWord(one(c, "phone")), leftText(one(c, "phone"))], ["Smoke one", "20 smokes left"]);
   c = normalizeCharacter(withTakes(c, "phone", "", 1));
   assert.deepEqual([takeWord(one(c, "phone")), one(c, "phone").per], ["", undefined]);
 });

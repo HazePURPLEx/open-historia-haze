@@ -6,7 +6,7 @@
 .oh-things-top b { font-size: 1.15rem; font-weight: 800; }
 .oh-things-how { background: rgba(214, 165, 75, .14); border-radius: 999px; color: #d6a54b; font-size: .92rem; font-weight: 700; padding: .25rem .85rem; }
 .oh-things-two { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
-.oh-things-body { display: grid; gap: .55rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); padding: .9rem; }
+.oh-things-body { align-content: start; border-right: 1px solid rgba(244, 241, 234, .12); display: grid; gap: .55rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); padding: .9rem; }
 .oh-things-side { display: flex; flex-direction: column; gap: .45rem; justify-content: space-between; min-width: 0; }
 .oh-things-under { display: grid; gap: .55rem; grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 .oh-things-him { align-items: center; display: flex; justify-content: center; min-height: 0; min-width: 0; user-select: none; }
@@ -22,7 +22,9 @@
 .oh-things[data-carrying] .oh-things-place { border-style: dashed; }
 .oh-win .oh-things-place[data-over] { background: #3a2d12; border-color: #f0cd8b; border-style: solid; }
 .oh-things [data-oh-carry] { touch-action: manipulation; -webkit-touch-callout: none; }
-.oh-things-list { border-left: 1px solid rgba(244, 241, 234, .12); min-width: 0; padding: 1rem 1.1rem 1.1rem; }
+/* (It stays beside him while the page is scrolled.) */
+.oh-things-list { align-self: start; min-width: 0; padding: 1rem 1.1rem 1.1rem; position: sticky; top: 0; }
+@container (min-width: 43.01rem) { .oh-things-list { box-sizing: border-box; max-height: min(41rem, calc(100dvh - 15rem)); overflow-y: auto; scrollbar-width: thin; } }
 .oh-win .oh-things-list h3 { font-size: 1.15rem; margin-bottom: .3rem; }
 .oh-things-row { border-bottom: 1px solid rgba(244, 241, 234, .12); padding: .75rem 0 .8rem; }
 .oh-things-row:last-child { border-bottom: none; }
@@ -37,6 +39,7 @@
 .oh-things-about { background: rgba(0, 0, 0, .22); border-radius: 10px; display: grid; gap: .55rem; margin-top: .6rem; padding: .7rem .8rem; }
 .oh-things-about label { align-items: center; color: #f4f1ea; display: flex; flex-wrap: wrap; font-size: .9rem; gap: .4rem .7rem; justify-content: space-between; }
 .oh-win .oh-things :is(select, input:not([type=checkbox])) { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: #f4f1ea; font-size: .92rem; min-height: 2.6rem; min-width: 0; padding: .35rem .6rem; }
+.oh-things-list { scroll-margin-top: .4rem; }
 .oh-things-list > select { margin-top: .8rem; width: 100%; }
 .oh-things-foot { border-top: 1px solid rgba(244, 241, 234, .12); display: grid; gap: .75rem; padding: .85rem 1.1rem; }
 .oh-things-line { align-items: center; display: flex; flex-wrap: wrap; gap: .45rem; }
@@ -55,7 +58,8 @@
 /* Too narrow for the two beside each other: what is in the place comes under him, as on the picture of a phone. */
 @container (max-width: 43rem) {
   .oh-things-two { grid-template-columns: minmax(0, 1fr); }
-  .oh-things-list { border-left: none; border-top: 1px solid rgba(244, 241, 234, .12); }
+  .oh-things-body { border-right: none; }
+  .oh-things-list { border-top: 1px solid rgba(244, 241, 234, .12); position: static; }
 }
 @container (max-width: 27rem) {
   .oh-things-top { padding: .6rem .9rem; }

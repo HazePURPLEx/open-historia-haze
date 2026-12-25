@@ -80,7 +80,7 @@ export const howHeIs = (world, date) => {
 };
 
 // --- What he says of a thing -----------------------------------------------------------------------------------------------------------
-const UNIT = { drink: "glasses", smoke: "" };
+const UNIT = { drink: "glasses", smoke: "smokes" };
 // Something to drink or to smoke, how many are in a full one; or neither. (The six drugs are known by their id, and stay what they are.)
 export const withTakes = (character, id, takes, per = 1) => ({ ...character, possessions: character.possessions.map((item) => {
   if (item.id !== id || drugOfItem(item)) return item;

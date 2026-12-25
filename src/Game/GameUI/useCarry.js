@@ -3,8 +3,9 @@
 // is picked up as soon as it moves; with a finger, held for a moment, so that a finger still scrolls the page. Pressing does what it always did.
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const MOVED = 6, HELD_MS = 280, EDGE = 56;
-const scrollerOf = (node) => { for (let at = node?.parentElement; at; at = at.parentElement) if (/(auto|scroll)/.test(getComputedStyle(at).overflowY) && at.scrollHeight > at.clientHeight) return at; return null; };
+const MOVED = 6, HELD_MS = 280, EDGE = 72;
+// What scrolls the places it can be put, not only the list it was picked up from.
+const scrollerOf = (node) => { for (let at = node?.parentElement; at; at = at.parentElement) if (/(auto|scroll)/.test(getComputedStyle(at).overflowY) && at.scrollHeight > at.clientHeight && at.querySelector("[data-oh-drop]")) return at; return null; };
 const dropAt = (x, y) => document.elementFromPoint(x, y)?.closest?.("[data-oh-drop]")?.dataset.ohDrop || "";
 
 export const useCarry = ({ onDrop, disabled = false }) => {
@@ -54,7 +55,7 @@ export const useCarry = ({ onDrop, disabled = false }) => {
       listen("contextmenu", (menu) => { if (touch) menu.preventDefault(); });
       listen("pointerup", (end) => stop(one.up ? dropAt(end.clientX, end.clientY) : ""));
       listen("pointercancel", () => stop());
-      listen("keydown", (key) => { if (one.up && key.key === "Escape") { key.stopPropagation(); stop(); } }, { capture: true });
+      listen("keydown", (key) => { if (one.up && key.key === "Escape") { key.preventDefault(); key.stopImmediatePropagation(); stop(); } }, { capture: true });
     },
   }), [disabled, stop]);
   return { carry, held, ghost };

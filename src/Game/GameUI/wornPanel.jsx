@@ -72,8 +72,8 @@ export const WornPanel = ({ sheet, schedule, date, locked, busy, write, writeWor
 
   const show = (key) => {
     setAt((was) => (was === key ? "" : key)); setAbout("");
-    // (Where the two are under each other, what he pressed for may be off the page.)
-    requestAnimationFrame(() => list.current?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+    // (Where the two are under each other, what he pressed for is off the page.)
+    requestAnimationFrame(() => { const it = list.current, him = it?.previousElementSibling; if (him && it.offsetTop >= him.offsetTop + him.offsetHeight - 4) it.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
   };
   const box = (key, label, here, said = "") => {
     const names = here.slice(0, here.length > 2 ? 1 : 2), one = here.length === 1 && key !== "pockets" && !said ? here[0] : null, picked = one && !off ? carry(one.id, one.name) : {};
@@ -146,7 +146,7 @@ export const WornPanel = ({ sheet, schedule, date, locked, busy, write, writeWor
         </div>
         <div className="oh-things-list" ref={list}>
           {!open && <><h3>{unsorted.length ? "Needs a place" : "Your things"}</h3>
-            <p>{unsorted.length ? "Say where on you each goes. Drag it there, or press Change." : locked ? "Press a place to see what's in it." : "Press a place to change what's in it, or drag a thing from one to another."}</p>
+            <p>{unsorted.length ? "Say where on you each goes: drag it there, or pick a place." : locked ? "Press a place to see what's in it." : "Press a place to change what's in it, or drag a thing from one to another."}</p>
             {unsorted.map((item) => (
               <div key={item.id} className="oh-things-row" data-oh-thing={item.id}>
                 <b data-no-translate {...(off ? {} : carry(item.id, item.name))}>{item.name}</b>
