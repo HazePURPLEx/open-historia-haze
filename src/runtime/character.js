@@ -34,6 +34,7 @@ import { aisOf, aisText, mindsSettled } from "./ais.js";
 import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenHeld, seenOn, settledThings, slotOf, staysWhenUsed, withItemInside, withItemState, withSlot, withOutfitOn, withOutfitSaved } from "./belongings.js";
 import { offeredTo } from "./mayOffer.js";
 import { amountLeft, takesOf, takingFields, usedUp, withTaken } from "./taking.js";
+import { mapLook } from "./mapLook.js";
 import { homeFits, homeKindSaid, HOME_KINDS, NEEDS_HOME } from "./homeRise.js";
 import { grownValue, isProperty, monthlyPayment, owedAfter, residentsOf } from "./property.js";
 import { companyVentures, companyWorth, hisOwnBusinesses, directorEffect, directorJob, helpsOf, ratingOf } from "./ventures.js";
@@ -159,7 +160,8 @@ const normalizeBusiness = (raw) => {
   const said = parseStake(raw.stake);
   const stake = Number.isFinite(said) ? Math.max(0, Math.min(100, said)) : 100;
   return { id: oneLine(raw.id, 60), name, kind: oneLine(raw.kind, 160), stake: raw.stake === undefined || raw.stake === "" ? 100 : stake, value: amount(raw.value), income: amount(raw.income), status, notes: oneLine(raw.notes, 300), secret: yes(raw.secret),
-    // Where it is based, so the map can show it (runtime/lifeOnMap.js).
+    // Where it is based, so the map can show it (runtime/lifeOnMap.js), its own spot where he put it there (placeProperty.js), and its icon (mapLook.js).
+    ...(spotOf(raw) || {}), ...(mapLook(raw.icon) ? { icon: mapLook(raw.icon) } : {}),
     ...(oneLine(raw.location, 120) ? { location: oneLine(raw.location, 120) } : {}),
     ...(oneLine(raw.heldBy, 100) ? { heldBy: oneLine(raw.heldBy, 100) } : {}),
     // The company of his it sits under, for his Corporation page's tree (corporation.js): how it shows, not who is paid.
@@ -290,7 +292,9 @@ const normalizePossession = (raw, categories) => {
   // (settleCharacterPeriod): a home's living costs were never paid ("living costs at every time skip", 2026-12-11).
   const upkeep = amount(raw.upkeep);
   return { id: oneLine(raw.id, 60), name, category, location: oneLine(raw.location, 120), value: amount(raw.value), quantity, ...belongingFields(raw, { category, wearing: yes(raw.wearing), carried: yes(raw.carried), date: dateOf }), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), ...(upkeep ? { upkeep } : {}),
-    ...(oneLine(raw.heldBy, 100) ? { heldBy: oneLine(raw.heldBy, 100) } : {}), ...propertyFields(raw), ...takingFields(raw) };
+    ...(oneLine(raw.heldBy, 100) ? { heldBy: oneLine(raw.heldBy, 100) } : {}), ...propertyFields(raw), ...takingFields(raw),
+    // Which icon it has on the map, where that isn't its category's (mapLook.js).
+    ...(mapLook(raw.icon) ? { icon: mapLook(raw.icon) } : {}) };
 };
 // A home's and a property's own (runtime/property.js; "How can we improve buildings and ownership of homes?",
 // HazePURPLEx, 2026-12-15): `home` the one he lives in, with `residents`; `boughtFor` what it cost him in all; `growth`
@@ -1737,7 +1741,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     // What he gets while he is one of his identities is that identity's: its gear, its property, its business.
     if (["item", "business"].includes(kind) && op === "add" && !found && !given.heldBy && worn) given.heldBy = worn.name;
     if (ownLine) delete given.heldBy;
-    if (kind === "item") for (const key of HIS_SPOT) delete given[key];
+    if (kind === "item" || kind === "business") for (const key of HIS_SPOT) delete given[key];
     for (const key of ["with", "in", "method", "paidwith", "payment", "by"]) delete given[key];
     // A company's director ("director: him | role: Managing director | salary: 40000", "remove director: Clem"): kept on
     // its list after the rest of the line, never merged into the company as fields.

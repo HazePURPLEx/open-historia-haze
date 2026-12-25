@@ -153,6 +153,20 @@ export const NEAR_HIM_KM = 15;
 // 2026-12-22: everyone within 15 km was in one ring round him, from Putney to Hackney).
 export const AT_HIS_DOOR_KM = 1;
 
+// A home of his where he put it, else by its own name where that is pinned ("Rented room in a shared house in
+// Hackney"), else by where it says it is ("London", no more than the city's middle: `spot` false).
+export const propertyAt = (item, locate) => {
+  if (finite(item.lng, item.lat)) return { lng: item.lng, lat: item.lat, name: item.name, spot: true };
+  const own = locate(item.name);
+  return own?.spot ? own : (item.location ? locate(item.location) : null) || own;
+};
+// Where a car is kept or a business is: at a property of his, where that is what it says (BUGS.md B-460), else by the map's names. { at, own }:
+// `own` that property, which stands where he puts it and is never asked about.
+export const keptAt = (possessions, location, locate) => {
+  const said = normalizePlaceText(location), own = said ? possessions.find((one) => one.category === HOMES && normalizePlaceText(one.name) === said) || null : null;
+  return { own, at: own ? propertyAt(own, locate) : said ? locate(location) : null };
+};
+
 // Him and his world on `date`: { him, things, unplaced }.
 //   him       { lng, lat, where, away } where he is that day (his schedule's day), or null where it is not known
 //   things    [{ kind, name, detail, where, lng, lat, secret, offset }] his homes, cars, businesses, studies, work and
@@ -166,13 +180,7 @@ export const lifeOnMap = (world, date, find) => {
   const ask = (kind, name, place) => unplaced.push({ kind, name: oneLine(name, 120), place: oneLine(place, 120) });
 
   const c = normalizeCharacter(world?.character);
-  // A home of his where he put it, else by its own name where that is pinned ("Rented room in a shared house in
-  // Hackney"), else by where it says it is ("London", no more than the city's middle: `spot` false).
-  const homeAt = (item) => {
-    if (finite(item.lng, item.lat)) return { lng: item.lng, lat: item.lat, name: item.name, spot: true };
-    const own = locate(item.name);
-    return own?.spot ? own : (item.location ? locate(item.location) : null) || own;
-  };
+  const homeAt = (item) => propertyAt(item, locate);
   // The one he lives in himself (not one of his identities').
   const lived = c.possessions.find((item) => item.home && item.category === HOMES && !holderOf(c, item)) || null;
   const sameName = (a, b) => Boolean(normalizePlaceText(a)) && normalizePlaceText(a) === normalizePlaceText(b);
@@ -219,11 +227,17 @@ export const lifeOnMap = (world, date, find) => {
       const at = homeAt(item);
       if (at?.spot) place("home", item.name, item.location || item.name, item.location && item.location !== item.name ? item.location : "", { secret: item.secret, found: at });
       else if (at) towns.push({ name: item.name, lng: at.lng, lat: at.lat });
-    } else if (item.category === VEHICLES && item.location) place("vehicle", item.name, item.location, item.location, { secret: item.secret });
+    } else if (item.category === VEHICLES && item.location) {
+      const { own, at } = keptAt(c.possessions, item.location, locate);
+      if (at || !own) place("vehicle", item.name, item.location, item.location, { secret: item.secret, found: at });
+    }
   }
   for (const business of c.businesses) {
     if (business.status === "closed" || business.status === "sold") continue;
-    place("business", business.name, business.location, business.kind, { secret: business.secret, askIfNone: true });
+    const { own, at } = keptAt(c.possessions, business.location, locate), put = finite(business.lng, business.lat) ? { lng: business.lng, lat: business.lat } : at;
+    if (own && !put) continue;
+    // (Where he put it himself, if he has: placeProperty.js.)
+    place("business", business.name, business.location, business.kind, { secret: business.secret, askIfNone: true, found: put });
   }
   // Where he studies: the school, college or university, not each course in it (a course is no place: HazePURPLEx's
   // screenshot, 2026-12-13, had a badge for Ethics, Theory of Politics and Macroeconomics round Oxford).

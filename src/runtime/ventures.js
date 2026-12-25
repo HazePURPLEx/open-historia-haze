@@ -377,6 +377,8 @@ const normalizeVenture = (raw) => {
     // In another country than his (ventureAbroad.js): which, where in it, and the company of his it came from. And, on one at home, where it
     // is to open at the next count.
     ...(oneLine(raw.country, 60) ? { country: oneLine(raw.country, 60), place: oneLine(raw.place, 60), branchOf: oneLine(raw.branchOf, 60) } : {}),
+    // Where he put it on the map himself (placeProperty.js withBusinessAt).
+    ...(raw.lng !== null && raw.lat !== null && Number.isFinite(raw.lng) && Number.isFinite(raw.lat) ? { lng: raw.lng, lat: raw.lat } : {}),
     ...(list(raw.openIn).length ? { openIn: [...new Set(list(raw.openIn).map((one) => oneLine(one, 60)).filter(Boolean))].slice(0, VENTURES_MOST.openIn) } : {}),
     stage: stageOf(raw.stage) || "idea",
     audience: whole(raw.audience),

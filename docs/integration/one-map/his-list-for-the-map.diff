@@ -1,0 +1,21 @@
+diff --git a/src/Game/PoliticalMap/PoliticalMap.jsx b/src/Game/PoliticalMap/PoliticalMap.jsx
+index d8660383..95967532 100644
+--- a/src/Game/PoliticalMap/PoliticalMap.jsx
++++ b/src/Game/PoliticalMap/PoliticalMap.jsx
+@@ -31,6 +31,7 @@ import { holesOf } from "./marks.js";
+ import { HereBox, LifeHere, openLife } from "./LifeHere.jsx";
+ import { MapKey } from "./MapKey.jsx";
+ import { buildModel, provinceAt, spreadOf } from "./model.js";
++import { ownedOnMap } from "../../runtime/ownedOnMap.js";
+ import { openHis } from "./openHis.js";
+ import { PALETTE, shadeOf, UNKNOWN } from "./paint.js";
+ import { PlaceCard } from "./PlaceCard.jsx";
+@@ -179,7 +180,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
+     return by;
+   }, [world, when, showRobots]);
+   // And the people and places in his life, on the same two.
+-  const things = useSyncExternalStore(subscribeHisLife, getHisLife, getHisLife), life = useMemo(() => (showRobots ? things.map((one) => { const [x, y] = placeOf(one.lng, one.lat); return { x, y, kind: one.kind, name: one.name, where: one.where, detail: one.detail }; }) : NO_LIFE), [things, showRobots]);
++  const things = useMemo(() => (world ? ownedOnMap(world, { date, find, player, provinceAt: (lng, lat) => provinceAt(today, ...placeOf(lng, lat), NEAR_KM)?.id || "", centreOf: (id) => { const at = today.province.get(id)?.shape.name; return at ? { lng: lngOf(at[0]), lat: latOf(at[1]) } : null; } }).things : NO_LIFE), [world, date, find, player, today]), life = useMemo(() => (showRobots ? things.map((one) => { const [x, y] = placeOf(one.lng, one.lat); return { x, y, kind: one.kind, name: one.name, where: one.where, detail: one.detail }; }) : NO_LIFE), [things, showRobots]);
+   // Whose streets are whose in the city he looks at (the Turf button).
+   const ground = useMemo(() => (on?.turf ? cityGround(world, on.turf) : null), [world, on]), around = ground && street ? ground.find((one) => one.id === street.id) : null;
+   const turf = useMemo(() => (ground ? { city: on.turf, ground, open: street?.id || "", fights: new Set(gangsOf(world).fights.flatMap((one) => (one.area ? [one.area] : ground.filter((area) => area.gang?.id === one.gang).map(({ id }) => id)))) } : null), [world, on, ground, street]);
