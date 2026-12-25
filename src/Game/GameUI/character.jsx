@@ -139,7 +139,8 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
   const ready = String(values[first] ?? "").trim().length > 0 && !busy;
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
-      {boxes.map(([key, label, type]) => type === "residents" ? (
+      {/* (Of his things only a car, a boat or a plane is on the map, with an icon to choose.) */}
+      {boxes.filter(([key]) => key !== "icon" || collection !== "possessions" || values.category === "Vehicles").map(([key, label, type]) => type === "residents" ? (
         // Who lives at a property of his (characterScreen.jsx PROPERTY_FIELDS): picked from the people in his life; one the
         // list lacks (a cat, a name with no card) stays until taken off.
         <div key={key} role="group" aria-label={label} style={{ ...soft, display: "flex", flexWrap: "wrap", gap: "0.3rem", gridColumn: "1 / -1" }}>
