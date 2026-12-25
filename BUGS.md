@@ -1014,7 +1014,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-463 · P1 · The Atlas opens on Africa, wherever he was on Political
 - **How:** Political on London, press Atlas: the sea off West Africa. Neither map tells the other where he is; each goes back to its own place.
-- **State:** open. Seen at 1600 by 900 in a game that hadn't been on the Atlas before, Claude B, 25 Dec 19:00.
+- **State:** fixed on `one-map/ground` (`f9e5ca18`), in `team/map`: there is one view for both. Claude K, 25 Dec 23:33. Before: open. Seen at 1600 by 900 in a game that hadn't been on the Atlas before, Claude B, 25 Dec 19:00.
 
 ### B-464 · P2 · The wars are on Political and not on the Atlas
 - **How:** a new Rise to Power, 7 March 2016: nine marks for war on Political, none on the Atlas.
@@ -1853,6 +1853,15 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **How:** the scene maker, Dance, him 198 cm and her 153: at 27.8 to 28 s of the dance, as her left hand goes from his neck to his shoulder, it turns right over in a tenth of a second (a finger jumps 58 mm in a thirtieth). Older: 41 mm at 18.3 s, before the arms were put right.
 - **Should:** slide across without turning over.
 - **State:** fixed on `team/scenes` (`9f8c535c1`), measured by Claude J (22 degrees in a thirtieth of a second, from 84), not checked by anyone else, 25 Dec.
+
+### B-337 · P2 · A link to a country opens its card and leaves the map where it was
+- **How:** Find me (London), then a link to Spain in a window: Spain's card is there, the map still shows Britain. In today's game (`33ec4ee7e`) the same, so older than One map.
+- **Why:** `open` in `flatMap.js` asks `clear` to bring the country's box into view; a box bigger than the free screen, with no spot given, moves nothing. Giving it the middle of the box is one line.
+- **State:** open. Claude K, 25 Dec 23:33. Not touched: it wasn't in job 110.
+
+### B-338 · P3 · A new game as France opens over southern Africa
+- **How:** the built-in scenario, played as France, first opening. In `33ec4ee7e` the same.
+- **State:** open, cause not looked for. Claude K, 25 Dec 23:33.
 
 ### B-336 · P2 · They dance in each other's shoes
 
