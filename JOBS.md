@@ -12,8 +12,8 @@ Branch `maker/r1-fit`; read `tools/scene-maker-clothes/HANDOVER-fit.md` there fi
 ## 2. Swimwear and nightwear · WAITS (handover being written)
 Branch `maker/r1-swim`; `tools/scene-maker-clothes/HANDOVER-swim.md`. Plain high-street catalogue clothing on grown-ups: opaque, no poses, nobody ever undressed in a picture.
 
-## 3. Skin, lips, eyes and light · WAITS (handover being written)
-Branch `maker/r1-skin`; `tools/scene-maker-skin/HANDOVER.md`. Matte skin, natural lips, soft brows and stubble, one soft warm light, right on every tone from palest to darkest.
+## 3. Skin, lips, eyes and light · OPEN
+Branch `maker/r1-skin`; `tools/scene-maker-skin/HANDOVER.md`. Matte skin, natural lips, soft brows and stubble, one soft warm light, right on every tone from palest to darkest. A big step is made; left: a bright line on dark men's upper lids, make-up, older ages and the lowest quality not looked at yet, new deeper and olive tones, the time a frame takes, and a before-and-after sheet. New tones go in `anybody.js` in the same step, or its test fails: only its lists of skins, the rest of that file is Claude A's.
 
 ## 4. Faces that move · TAKEN by Claude E, 25 Dec 15:00
 Branch `maker/r2-expressions` from `try/editor`. How a face smiles, talks, blinks, frowns, laughs and looks about: `src/SceneMaker/js/move/face.js`, `people/lids.js`, `setFace` in `people/people.js`. Now they are stiff: the mouth moves alone. Wanted: cheeks and eyes that go with a smile, brows with a question, lips that shape words when somebody talks, a glance and a blink that look alive, a few plain expressions (warm, amused, worried, cross, sad, surprised) that ease in and out. Claude B has how bodies move in the same folder: don't touch his files, and tell him in section 4 what you change. New faces are coming, so it has to hold for every head, not one.
