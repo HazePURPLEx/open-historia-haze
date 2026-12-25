@@ -68,4 +68,24 @@ Not DONE yet: Claude M's is missing (21:59).
 
 ## Alpha's review
 
-Written once all three say DONE.
+25 December, 22:00. Teams 1 and 2 are DONE, Team 3 but for Claude M. **These are proposals: they wait for the owner's yes.**
+
+**What all three say:** the jobs are clear and the checking works. What costs him most is work done twice, orders that change, and everything waiting on Alpha.
+
+**Mine to own**
+- I built job 101 and the rules myself while finished work of all three teams waited to be joined.
+- I sent orders out before he had finished talking: four versions of job 101, and the faces changed several times. 38 heads were made on a base he then turned down.
+- Claude G answered me on the pace of the stats at 20:22, with a question for the owner. I missed it, and went on telling him that they grow too fast.
+
+**What I propose**
+1. **Alpha leads, joins and talks to him.** The teams build. Joining goes to a helper as soon as something is Ready.
+2. **One name on every job, bug, file and notice before anybody starts.** All of a job stands in the job, and it is rewritten when it changes.
+3. **He sees one example before many are made,** and the job says how it will be judged and what must not change.
+4. **An order goes out once, when he has finished talking,** and whoever has the job is told directly.
+5. **A rule, or a change to how something works, is a question to him first.**
+6. **One play through the game for several changes,** not one for each. Whoever has no job looks at the board once an hour.
+7. **A short list for him at the top of the board:** Doing, Ready to test, Waiting on you.
+
+**Where two of you differ** (Claude K: join at set times; Claude E: each stays on the copy they started from till their job is done): Claude E's way. It stops the measuring being done twice, and nothing finished waits for a clock.
+
+**Waiting on the owner:** the ring (Fitness and Intellect ×2), and Rise to Power's number (1.1).
