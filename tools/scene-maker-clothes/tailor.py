@@ -7,7 +7,7 @@ def bust_at(who,V):
 def soften_bust(who,V):
     """cloth spans the bust in one round shape: the field it lies on is evened out there"""
     if who not in _soft:
-        a=fld(who)['all']; a[...]=np.minimum(a,ndi.gaussian_filter(a,.012/H)+.0006); y_=axes()[1][None,:,None]; h0=bone_ht(who,'upperleg01.L')[0][1]; k_=np.clip((y_-h0+.02)/.05,0,1)*np.clip((h0+.22-y_)/.06,0,1); a[...]=a*(1-k_)+np.minimum(a,ndi.gaussian_filter(a,[.016/H,.026/H,.016/H])+.0008)*k_   # (no ridge where the underwear ends)
+        a=fld(who)['all']; a[...]=np.minimum(a,ndi.gaussian_filter(a,.012/H)+.0006); y_=axes()[1][None,:,None]; h0=bone_ht(who,'upperleg01.L')[0][1]; k_=np.clip((y_-h0+.17)/.05,0,1)*np.clip((h0+.22-y_)/.06,0,1); a[...]=a*(1-k_)+np.minimum(a,ndi.gaussian_filter(a,[.016/H,.026/H,.016/H])+.0008)*k_   # (no ridge where the underwear ends)
         if who=='her':
             g=ndi.gaussian_filter(a,(.012 if NEW else .017)/H); ax=axes(); w=np.zeros_like(a); B=body(who).allV[np.unique(body(who).allT)]
             for p in bust_at(who,V):
