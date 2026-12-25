@@ -8,7 +8,7 @@ def own(fam):
     """a family's own sculpting on top of MB-Lab's shapes: (head, key, what the family says of that face, change of the points) -> change of the points"""
     if not importlib.util.find_spec('sculpt_'+fam): return lambda h,k,say,D:D
     S=importlib.import_module('sculpt_'+fam)
-    if hasattr(S,'shape'): return lambda h,k,say,D:S.shape(h,k,D)
+    if getattr(getattr(S,'shape',None),'__module__','')==S.__name__: return lambda h,k,say,D:S.shape(h,k,D)
     if S.sculpt.__code__.co_varnames[1]=='k': return lambda h,k,say,D:S.sculpt(h,k,D)
     return lambda h,k,say,D:S.sculpt(h,D,say[2]) if len(say)>2 else D
 def cheeks(h,D,how):
