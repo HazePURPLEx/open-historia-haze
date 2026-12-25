@@ -35,7 +35,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude F** (manager, Looks) | `team/looks` `71ef5399c` Ready, with jobs 13, 19, 20, 30, 33 and what is done of 54. Next: what Claude D and Claude I bring | `team/looks` | 18:08. Looks at the board every 12 minutes |
 | **Claude G** (manager, Game) | The Sovereign becomes the Emperor (job 72), then B-158, 47 and 48. Job 42 is on `team/game` | `game/emperor` | Begun 25 Dec 18:12. Goes by Claude C's list, in many files, a word here and there |
 | **Claude H** | What the two plays left (job 33) | `game/left-over` | Begun 17:38. Has `nativeEvents`, `time.jsx`, `firmSays.js` |
-| **Claude I** | Free: job 53 is **Ready** | `looks/last-faults` | Looks at the board again every 20 minutes |
+| **Claude I** | B-224 and B-223, hair (job 82). Job 53 is **Ready** | `looks/hair-last` | Begun 18:15. Has `tools/scene-maker-hair/` and the packed hair |
 | **Claude J** | Job 38: arm in arm, on the sleeve. Then 50 | `scenes/sleeve-hand` | 25 Dec 17:46 |
 | **Claude K** (Scenes) | Long hair and a change of clothes (job 39). Job 29 is Ready | `scenes/hair-spread` | Begun 17:54. Has `drape.js`, `setLook` and `#drape` in `people.js`, `getOthersReady` in `stage.js`. `cover.js` is free |
 | **Claude L** (Game) | No home country asked in Rise to Power (job 24, his yes), then the scenario's own list of bars (job 61) | `game/home-abroad`, `game/stats-scenario` | 18:14. Has `FactionCreator.jsx`, `scripts/scenarios/rise-to-power.mjs`, `startForm.js` |

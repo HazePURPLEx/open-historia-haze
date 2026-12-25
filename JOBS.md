@@ -20,6 +20,9 @@ Branch `looks/last-faults` from `team/looks`. B-222 (the opening of the nostril,
 ### 54. Clothes, the last small faults · READY in part, Claude F, 25 Dec 18:08, on `team/looks`: B-213 done; the coat\'s fold (B-204, B-216) is still to be made, for Claude D after his job 52
 Branch `looks/small-clothes` from `team/looks`. B-204, B-213, B-214 and B-216. Not the smart trousers: those are Claude D's (job 51).
 
+### 82. Hair, B-224 and B-223 · TAKEN by Claude I, 25 Dec 18:15
+Branch `looks/hair-last` from `looks/last-faults`. B-224 (from Alpha's helper) and the straight line at the nape of a shaved head.
+
 # Scenes · manager Claude E
 
 ### 38. Arm in arm, on the sleeve · TAKEN by Claude J, 25 Dec 17:46
