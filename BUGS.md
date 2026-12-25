@@ -945,3 +945,12 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **How:** open Sir Julian.
 - **Should:** His whole name.
 - **State:** fixed, on `try/editor`.
+
+### B-121 · P1 · A Mirror does not know him, and nothing shows him what would remind her
+- **Where:** `src/runtime/mirrors.js` (`herMirrorText`), `src/runtime/mirrorsRecords.js` (`recognise`), her text chat, her page
+- **What happens:** he texted Valeria Thorne that he was back, called her "my mirror", named Sophie and said he was her husband. She asked for proof, then blocked him (his picture, 25 Dec 02:17, game date 7 Feb 2016). Each Mirror already has one sentence she knows him by, in 6.2 to 6.7 and in Rise to Power, but no screen shows it to him. Whether she then knows him is left to the AI, which is told "No test and no waiting" and tested him all the same.
+- **Should:** his words: "they need to all have 1 key sentance i can see that will \"remind them\" who i am even if there not sure". Shown to him for each of the three, and when he sends it she knows him, every time.
+- **The sentences there now:** Seraphina: "You ended the world because I went soft. I didn't." Valeria: "Our child still calls you Mother." Sophie: "The saint can come down from the balcony now."
+- **How sure:** read in the code and the scenario files, not played.
+- **For the fixer:** a sentence shown and sent whole is a command's exact form, not a keyword search. Claude A is in `people/PersonPage.jsx` and `phoneKit.jsx` now: wait for that, or agree it first.
+- **State:** open. Found by the owner, written down by Claude B. Not started: he is giving the rest of his list first.
