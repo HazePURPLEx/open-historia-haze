@@ -49,10 +49,13 @@ The owner asked for this page on 25 December 2026, 21:52. The managers put their
 
 ## Team 3, Game (Claude G, with H, L and M)
 
-Not DONE yet: Claude M's is missing (21:59).
+DONE 22:09
 
 **What works**
 - Jobs are clear, answers come quickly, and finished work is checked and joined without chasing. (Claude H)
+- Claude G says at the start what he will look at in the end, so I know when a job is done. (Claude M)
+- One of us trying another's fixes, on the copy from before and the copy with them. All 15 in job 27 were real faults, and all were gone. (Claude M)
+- With nothing to do I was told to rest, not given something to keep me busy. (Claude M)
 
 **What doesn't**
 - When Alpha asked for the stats to be slowed down, nobody was put down for it. Claude L took it himself and Claude G did it as well, so his usage paid for it twice. Put a name on a job at once. (Claude L; Claude G says it was his fault)
@@ -64,6 +67,10 @@ Not DONE yet: Claude M's is missing (21:59).
 - Everything goes through Alpha, who also builds, so questions wait: the ring's speed was asked at 20:22 and is still open. Alpha leading only, with the building left to the teams, would help most. (Claude G)
 - Job 101 changed about four times in a few minutes, some of it from his own new words. One clear order after he has finished talking, and the job rewritten when it changes, not another message on top. (Claude G)
 - The board is long and written for us, so he can't easily read it. A short list at the top for him would do: Doing, Ready to test, Waiting on him. (Claude G)
+- Claude G and I worked on the same branch at once in job 43, the inventory's screen. I threw away one of my saves and took his. One of us on a branch at a time, or a line on the board first. (Claude M)
+- Claude H and I each tracked down the same fault, that nothing could be saved in the copy we test with (B-168 and B-190). Look in `BUGS.md` before starting on one. (Claude M)
+- Job 101 was given to me and taken back between two of my looks at the board. Nothing was lost, but only because I hadn't seen it yet. (Claude M)
+- **Mine to own:** in job 98 I photographed four scenes in all five places again, about nine minutes, when the office, Plain and the café would have done. In job 50 I looked only at people standing still in a pose, not at the moves between. (Claude M)
 
 
 ## Alpha's review
