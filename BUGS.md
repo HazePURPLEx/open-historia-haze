@@ -1548,6 +1548,11 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **Open.** A choice: call the new file 1.1, say. (Claude H, 25 Dec 18:21)
 
+### B-420 · P3 · An Undo could bring back a few points of what an earlier Undo took off
+- **Where:** `src/runtime/recordChanges.js`, in new games with the ten bars (never reached players).
+- **What:** a deal undone, and then a later change that had moved his stats itself: its snapshot still held what the deal had built.
+- **State:** fixed on `game/stats-business`, by Claude L, 25 Dec 18:52, with a test. Not checked by anyone else yet.
+
 ### B-182 · P2 · Presidents and a few Prime Ministers abroad who still never change
 
 - **How:** let the years go by. **Prime Ministers** with no later one on the list: Azerbaijan, Bahrain, Belarus, Bhutan, Bosnia and Herzegovina, Cape Verde, Guinea-Bissau, Nagorno-Karabakh, Northern Cyprus, Palestine, San Marino, Syria, Western Sahara, Yemen. **Presidents** with none: Benin, Bulgaria, Burkina Faso, Burundi, Chad, Estonia, Gabon, Guinea, Guyana, Haiti, Hungary, Iceland, Iraq, Kosovo, Latvia, Lebanon, Libya, Madagascar, Malawi, Maldives, Mali, Malta, Mauritania, Mozambique, Myanmar, Namibia, Nepal, Niger, Pakistan, Romania, Slovakia, Suriname, Switzerland, Vietnam and others. A few on the list are also years late: Algeria, Chad, Georgia and Haiti.
