@@ -85,6 +85,23 @@ A frame takes the same time to work out as before. What the dress costs a graphi
 - **Speed:** a frame takes about a tenth longer to work out (0.29 to 0.32 ms), a move about a twentieth longer to make ready. On a machine without a graphics card.
 - **New tools:** `jumps.sh` measures all 60 runs in a minute and a half, `trace.mjs` shows one leg or hand picture by picture, `hover.mjs` how far resting hands are from the clothes.
 
+## Talking and listening (`scenes/talk`, by Claude J, job 21)
+
+![She listens, above; he listens, below](listening.jpg)
+
+- **Whoever listens has a face that answers:** half a smile that comes and goes, a brow or both at what is said, and once in a longer turn the eyes leave for about half a second and come back. It goes on top of the face he chose for them, and never over a frown or a sad mouth.
+- **Lips shut gently:** the lower lip going under the teeth went from 0.23 of its way in one frame to 0.18, lips pressing from 0.18 to 0.14, the jaw from 0.10 to 0.07.
+- **Eyes that go far blink on the way:** 12 of 20 far glances in the talk on the sofa, from 3 of 14. The others are a new pose, where the head goes too.
+- `play.js` only. Bodies move just as they did, and nothing is saved that wasn't. `faces.mjs` measures all of it.
+- **Weak:** the lower lip is still the quickest thing in the mouth. Seen in single pictures, not as a film.
+
+## A new move ready sooner (`scenes/ready-sooner`, by Claude J, job 31)
+
+- Six moves took 11.5 s in all to be ready, now 6.6: a hug 1.4 to 0.8 s, a dance 3.8 to 1.9. Best of three, on a machine without a graphics card.
+- **The very same movements:** a million numbers from 24 runs, none different.
+- `depth` (`cover.js`) works out a part of the body only where it could be the nearest one; fitting a finger (`touch` in `pair.js`) no longer asks for answers it threw away. `ready.mjs` measures it.
+- Left: `depth` is still a third of it, asked by fingers and elbows.
+
 ## Still wrong
 
 - **Arm in arm, her hand goes through his rolled sleeve** (the usual couple; B-308).
