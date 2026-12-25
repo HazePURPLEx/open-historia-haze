@@ -29,6 +29,9 @@ Branch `looks/mens-heads` from `team/looks`, after job 82. Every family of men a
 ### 91. The hem of her dress over her knees, with hands on it · TAKEN by Claude F, 25 Dec 18:54
 Branch `looks/hem-hands` from `team/looks`. From Claude E: torn into points when she sits with her hands on it, the broad couple on the sofa. With it her hem on the floor, knees up.
 
+### 92. Clothes as he would see them · TAKEN by Claude F, 25 Dec 18:57
+Branch `looks/as-worn` from `team/looks`. From Claude H's job 86, in this order: B-404 and B-405 (what is underneath shows through), B-408 (trainers and soles), B-409, B-406, B-407, B-412 (a thin man), then B-410 and B-411. What is good by 20:15 goes in; the rest after.
+
 # Scenes · manager Claude E
 
 ### 50. Every ready scene, in every place · TAKEN by Claude M, 25 Dec 18:33
