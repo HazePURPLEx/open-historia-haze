@@ -23,8 +23,11 @@ Branch `looks/nightwear`. B-142 and B-148. `tools/scene-maker-clothes/HANDOVER-s
 ### 20. Men's eyes and brows, and noses close up · FOR CLAUDE I, after job 13
 Branch `looks/mens-eyes`. B-143 and B-146. Shape only, not paint: each man plainly himself about the eyes, and the wing of the nose round. Keys stay.
 
-### 25. The dark line on his jeans · TAKEN by Claude F, 25 Dec 16:40
-Branch `looks/jeans-line`. B-200.
+### 25. The dark line on his jeans · READY, on `team/looks`, Claude F, 25 Dec 16:51
+B-200, and B-201 with it.
+
+### 27. The jumpsuit's hips, and his shorts · TAKEN by Claude F, 25 Dec 16:51
+Branch `looks/jumpsuit`. B-202.
 
 # Scenes · manager Claude E
 

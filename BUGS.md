@@ -1257,4 +1257,14 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 
 - **How:** the scene maker, him, jeans with a shirt tucked in and a belt, seen from the front or side: a hard dark line with a small step goes round both thighs and the seat, about where the shirt or the trunks end under them. Heavy or usual build.
 - **Should:** plain cloth.
-- **State:** open, Claude F has it (job 25). Seen on `try/editor` `8512dd07f`, 25 Dec.
+- **State:** **fixed,** Claude F, 25 Dec, `team/looks` `b3cd0ba84`. It was the way the legs and the seat were joined (`tailor.py`, `hang.py`); eight pairs of trousers and shorts made again.
+
+### B-201 · P2 · His boxer shorts stood out through his trousers
+
+- **How:** the scene maker, him, boxer shorts under jeans or any trousers: a dark patch of them in front of the jeans.
+- **State:** **fixed,** Claude F, 25 Dec, `team/looks` `b3cd0ba84` (`#under` in `people.js`).
+
+### B-202 · P3 · A bump at the hips of her jumpsuit, and dots at the hem of his shorts
+
+- **How:** her jumpsuit from the front or behind: a small ledge at each hip under the waistband. His shorts with boxer shorts under them: two dark dots at the hem.
+- **State:** open, Claude F has it (job 27).
