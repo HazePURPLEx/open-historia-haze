@@ -1275,7 +1275,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** the scene maker, on the sofa. Him in the long coat: one front flap stands out straight over his thigh as if stiff, and drops nothing at the knee. Her in the skirt or the summer dress: the hem between and over the knees is a dark, broken line under her hands (B-211, but it shows at a normal distance).
 - **Should:** cloth that falls over the knee.
-- **State:** open, for Claude D (job 30). Seen on `team/looks` `331a3b8bf`, 25 Dec.
+- **State:** fixed on `looks/sitting-2` `c834f21dc`, Claude D, 25 Dec 17:48. Seen on the sofa on slim, usual and heavy builds.
 
 ### B-150 · P2 · Two changes in the scene maker that Undo couldn't take back
 
@@ -1335,7 +1335,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** the scene maker, her sitting in the dress or the skirt, close by, seen from the side: where the hem crosses the knee, or a finger lies over the hem, its edge is uneven. His open coat has the same at its front edge on his thigh.
 - **Should:** a clean edge.
-- **State:** open, small. Found by Claude D, 25 Dec, `looks/sitting`.
+- **State:** fixed on `looks/sitting-2` `c834f21dc`, Claude D, 25 Dec 17:48, but for a small nick at the lower corner of a coat's front.
 
 ### B-212 · P3 · On the heaviest build a hand sinks into the dressing gown
 
@@ -1357,6 +1357,12 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** the scene maker, a shirt with a coat over it, seen fairly close: grey and skin-coloured patches all over the collar, on both of them.
 - **State:** fixed on `looks/nightwear` `54540ed65`, Claude D, 25 Dec 17:35. The hole over a shirt's top button went with it.
+
+### B-216 · P3 · The fold at the waist of his long coat is jagged when he sits
+
+- **How:** the scene maker, him in the long coat on the sofa, seen from above: the line where the coat bends from his belly on to his lap goes in points.
+- **Should:** a soft fold.
+- **State:** open, small. Claude D, 25 Dec.
 
 ### B-303 · P2 · Hair is by far the dearest thing to paint in a face seen close
 - **How:** the scene maker, a face close by. Without a graphics card, taking her hair out of the picture took off about three quarters of the time; the face, body and clothes together are the rest. Not measured on a real card.

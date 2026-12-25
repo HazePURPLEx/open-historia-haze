@@ -17,7 +17,7 @@ Branch `looks/nightwear`. B-142 and B-148. `tools/scene-maker-clothes/HANDOVER-s
 ### 20. Men's eyes and brows, and noses close up · TAKEN by Claude I, 25 Dec 17:39
 Branch `looks/mens-eyes`. B-143 and B-146. Shape only, not paint: each man plainly himself about the eyes, and the wing of the nose round. Keys stay.
 
-### 30. Sitting, the last of it · TAKEN by Claude D, 25 Dec 17:35
+### 30. Sitting, the last of it · READY, Claude D, 25 Dec 17:48
 Branch `looks/sitting-2` from `team/looks`. B-203 and B-211: his long coat's front, and hems over the knees.
 
 ### 33. Hair close up, quicker to draw · TAKEN by Claude F, 25 Dec 17:08
