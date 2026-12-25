@@ -18,6 +18,9 @@ export const SHAPES = [
   s("upperLip", "Upper lip", "Face"), s("lowerLip", "Lower lip", "Face"), s("mouthCorners", "Mouth corners", "Face", { ends: ["Down", "Up"] }), s("chinLength", "Chin length", "Face"), s("chinPoint", "Chin tip", "Face", { ends: ["Square", "Pointed"] }),
   s("jawAngle", "Jaw corners", "Face", { ends: ["Soft", "Square"] }), s("cheekHollow", "Cheeks under the bone", "Face", { ends: ["Full", "Hollow"] }), s("forehead", "Forehead height", "Face"), s("ears", "Ears", "Face"),
   { key: "age", label: "Age", group: "Face", min: 20, max: 65, default: 25, step: 1, unit: "years" },
+  // By hand only (tools/scene-maker-faces/hand.py): "Describe" sends the AI nothing of them, and nobody made from a name alone has them, so everybody there is stays as they are.
+  ...[s("noseOut", "How far the nose sticks out", "Face", { ends: ["Flat", "Far out"] }), s("noseTipSize", "Nose tip size", "Face", { ends: ["Fine", "Round"] }), s("noseBridgeWidth", "Bridge width", "Face", { ends: ["Narrow", "Wide"] }), s("noseRoot", "Nose between the eyes", "Face", { ends: ["Low", "High"] }),
+    s("faceWidth", "Face width", "Face", { ends: ["Narrow", "Wide"] }), s("cheekHeight", "Cheekbone height", "Face", { ends: ["Low", "High"] }), s("jawHeight", "Jaw corner height", "Face", { ends: ["Low", "High"] }), s("underChin", "Under the chin", "Face", { ends: ["Tight", "Full"] }), s("chinCleft", "Chin dimple", "Face", { ends: ["Smooth", "Deep"] })].map((x) => ({ ...x, hand: true })),
 ];
 export const shapesOf = (who) => SHAPES.filter((x) => !x.who || x.who === who);
 
