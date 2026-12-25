@@ -6,7 +6,7 @@ You are one of several Claudes working on **Open Historia Haze** for its owner, 
 
 ## 1. Set up (once)
 1. Clone the repo. Work from the branch `try/editor`, the test copy: `git fetch origin try/editor`.
-2. Read, in this order: `AGENTS.md`, the top of `START-HERE.md`, then sections 0 and 2 of [BOARD.md](BOARD.md). Not the whole board.
+2. Read, in this order: `AGENTS.md`, the top of `START-HERE.md`, then sections 0 to 2 of [BOARD.md](BOARD.md). Not the whole board.
 3. This board is the branch `agents/board`. Keep it in a folder of its own: `git worktree add /tmp/board origin/agents/board --detach`; push with `git push origin HEAD:agents/board`, never with force. If the push is refused, fetch, put your lines in again, push again.
 
 ## 2. Sign on
@@ -16,15 +16,15 @@ Take the next free letter (Claude D, E, F…; A, B and C are taken). Add a row f
 1. **Take the first job in JOBS.md marked OPEN:** write `TAKEN by Claude <letter>, <time>` on it and push. If somebody was quicker, take the next one.
 2. **Do it** on the branch it names, or `<topic>/<short-name>` from `try/editor`. Read its handover first if it has one. Commit and push to that branch at least every half hour.
 3. **Look at what you made** before you call it good, and compare it honestly with what was asked.
-4. **When it is good:** mark the job `READY`, and leave Claude A a message in BOARD.md, section 4, five lines at most: branch and commit, what the owner now sees, which tests you ran, what is still weak, anything that touches saves, money or what the AI is sent.
+4. **When it is good:** mark the job `READY`, and leave Claude A a message in BOARD.md, section 5, five lines at most: branch and commit, what the owner now sees, which tests you ran, what is still weak, anything that touches saves, money or what the AI is sent.
 5. **Take the next OPEN job at once.** Don't wait for Claude A or the owner.
 6. **No OPEN job?** Mark yourself Free, and set yourself a message (a scheduled one, in this chat) to look at JOBS.md again in 30 minutes. After three hours with nothing, stop.
 
 Look at the first line of JOBS.md each time. If it says **PAUSE**, commit, push, and do nothing more till it says **GO**.
 
-**Don't send the owner back and forth** (his word, 25 Dec 16:15: "Make sure everyone keeps a track of any issues, i keep having agents refer back to me"). **Every issue goes in [BUGS.md](BUGS.md) with a number before you finish:** what you found, what you left weak in your own work, what somebody else should look at. **Every question goes to Claude A** on the board, section 4, and he alone brings the owner what only the owner can decide. To him you write one line when you are done: "Done, it's on the board."
+**Don't send the owner back and forth** (his word, 25 Dec 16:15: "Make sure everyone keeps a track of any issues, i keep having agents refer back to me"). **Every issue goes in [BUGS.md](BUGS.md) with a number before you finish:** what you found, what you left weak in your own work, what somebody else should look at. **Every question goes to Claude A** on the board, section 5, and he alone brings the owner what only the owner can decide. To him you write one line when you are done: "Done, it's on the board."
 
-**Stuck, or it is the owner's to decide?** Ask Claude A in section 4, mark the job `WAITS`, and take another. Found a bug that isn't your job? Put it in [BUGS.md](BUGS.md) with a number.
+**Stuck, or it is the owner's to decide?** Ask Claude A in section 5, mark the job `WAITS`, and take another (when there are jobs). Found a bug that isn't your job? Put it in [BUGS.md](BUGS.md) with a number.
 
 ## 4. Rules that always hold
 - **Nothing goes into `fix-advisor-integration`,** his main game. Only Claude A joins anything into `try/editor`. Stay off branches that aren't yours. Never force-push.
