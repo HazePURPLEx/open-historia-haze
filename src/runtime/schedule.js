@@ -157,7 +157,7 @@ export const normalizeRecap = (raw) => {
   if (!raw || typeof raw !== "object" || !isGameDate(raw.from) || !isGameDate(raw.to)) return null;
   const rows = (value, most, shape) => list(value).map(shape).filter(Boolean).slice(0, most);
   const money = raw.money && typeof raw.money === "object"
-    ? { in: num(raw.money.in), out: num(raw.money.out), lines: rows(raw.money.lines, 6, (line) => (oneLine(line?.text, 160) ? { text: oneLine(line.text, 160), amount: num(line.amount), date: dateOf(line.date) } : null)), ...(num(raw.money.unpaid) > 0 ? { unpaid: num(raw.money.unpaid) } : {}) }
+    ? { in: num(raw.money.in), out: num(raw.money.out), lines: rows(raw.money.lines, 6, (line) => (oneLine(line?.text, 160) ? { text: oneLine(line.text, 160), amount: num(line.amount), date: dateOf(line.date) } : null)), ...(num(raw.money.unpaid) > 0 ? { unpaid: num(raw.money.unpaid) } : {}), ...(num(raw.money.more?.count) > 0 ? { more: { count: Math.trunc(num(raw.money.more.count)), amount: num(raw.money.more.amount) } } : {}) }
     : null;
   return {
     from: dateOf(raw.from),
