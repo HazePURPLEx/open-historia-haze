@@ -16,21 +16,21 @@ The sums came out to the penny each time: what the streets, the dealer and the s
 
 | | What happened | Now |
 |---|---|---|
-| B-145 | With nothing left, a skip paid no bill and said nothing | "Your week" has "Bills you couldn't pay" and how much. With £0, the bank said the money "runs out within a month"; it says there is none left |
-| B-146 | As The Emperor, the shop spent his own bank and put the things among his own | It spends The Emperor's and says whose; the things are his gear |
-| B-147 | "Kingston", "Chelsea", "the City" weren't known to the Advisor's streets | They are. A record's own name is still read whole |
-| B-148 | The card of a borough in the south stood behind the bar at the foot | Above it |
-| B-149 | The Events covered the map's first two colours, always | They stand beside it |
-| B-150 | "Turf: Sutton, 1 days" | "1 day", in every line of a statement |
-| B-151 | "lean, hair, textured crop" where no hair colour is picked | "hair: textured crop". No longer than before |
-| B-152 | An offer said nobody on his cards is 18, when it meant nobody he has met | It says so |
-| B-153 | `npm run dev` could not save: every write was refused as another site's | It saves. The server's check is as it was |
+| B-160 | With nothing left, a skip paid no bill and said nothing | "Your week" has "Bills you couldn't pay" and how much. With £0, the bank said the money "runs out within a month"; it says there is none left |
+| B-161 | As The Emperor, the shop spent his own bank and put the things among his own | It spends The Emperor's and says whose; the things are his gear |
+| B-162 | "Kingston", "Chelsea", "the City" weren't known to the Advisor's streets | They are. A record's own name is still read whole |
+| B-163 | The card of a borough in the south stood behind the bar at the foot | Above it |
+| B-164 | The Events covered the map's first two colours, always | They stand beside it |
+| B-165 | "Turf: Sutton, 1 days" | "1 day", in every line of a statement |
+| B-166 | "lean, hair, textured crop" where no hair colour is picked | "hair: textured crop". No longer than before |
+| B-167 | An offer said nobody on his cards is 18, when it meant nobody he has met | It says so |
+| B-168 | `npm run dev` could not save: every write was refused as another site's | It saves. The server's check is as it was |
 
 ![The borough's card before, its last button behind the bar](borough-before.jpg)
 
 ## Left for somebody to decide
 
-In BUGS.md, B-154 to B-158.
+In BUGS.md, B-169 to B-173.
 
 ## Not tried
 
