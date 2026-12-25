@@ -65,6 +65,7 @@ const NEW_UPDATES = [
         "The same for you, at the top of the You screen.",
         "It needs their age on their card. The first time, it may ask if they are a woman or a man.",
         "With your Advisor and your phone both open, the map's colours no longer slip under the phone.",
+        "Rostra finds anybody you follow, even if they haven't posted yet.",
       ],
     }],
   },

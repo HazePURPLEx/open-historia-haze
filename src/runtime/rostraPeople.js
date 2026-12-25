@@ -140,6 +140,17 @@ export const followingPosts = (posts, rostra) => {
   return list(posts).filter((post) => post?.kind !== "player" && follows.some((follow) => same(follow.author, post?.author)));
 };
 
+// Everybody the search knows by name, each once: who has posted (`posts` oldest first, their newest word on who they are standing), who he
+// follows whether or not they have posted yet (BUGS.md B-128), and the people of his own life. `now` says who somebody is today.
+export const everyoneOn = ({ posts = [], rostra = null, people = [], now = (person) => person } = {}) => {
+  const all = new Map();
+  const add = (person) => { const key = fold(person.author); if (key && !all.has(key)) all.set(key, person); };
+  for (const post of [...list(posts)].reverse()) if (post?.kind !== "player") add(now({ author: post.author, role: post.role, country: post.country, reach: post.reach }));
+  for (const person of list(people)) add({ author: person.name, role: person.role, country: "" });
+  for (const follow of normalizeRostra(rostra).follows) add(now({ author: follow.author, role: "", country: follow.country || "" }));
+  return [...all.values()];
+};
+
 // --- Profiles ----------------------------------------------------------------------
 
 // The same seeded luck the counts under a post use (socialFeed.js), for a person.
