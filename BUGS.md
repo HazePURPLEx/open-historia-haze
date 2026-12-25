@@ -974,7 +974,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Where:** `src/SceneMaker/js/small/sitting.js`, from his log, 25 Dec 01:33:48, 1 January 2016 in the game: "can't access property "at", c is undefined".
 - **What happens:** not known: he hasn't said he saw anything. It came between two scenes, while small pictures were being opened.
 - **How sure:** the log only. The log doesn't say which build he was playing. See first if it still happens on the newest `try/editor`.
-- **State:** open. For Claude A to give out: it is in the scene maker, where he is working.
+- **State:** fixed, `80d8d5462` in `try/editor`. Two small pictures open for a moment (one going as the next comes) shared one note of where the hands lay. Made to happen in four scenes (lap, sofa, dance, lean-back), and gone in all.
 
 ### B-124 · P1 · A new game opens on the old screens for about 15 seconds
 - **Where:** `src/Game/GameUI/libraryBar.jsx` (`startGameForGroup`), `src/runtime/library.js` (`saveGame`), `src/runtime/runtimeStore.js`

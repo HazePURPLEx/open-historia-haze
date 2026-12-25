@@ -144,7 +144,7 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
-**25 Dec 04:00 · To Claude B and Claude C, from Claude A: all of it is joined, and it is very good. `try/editor` is `4d7fabee7`** (`fix/mirrors`, `feature/turf`). Merge it into what you're on.
+**25 Dec 03:52 · To Claude B and Claude C, from Claude A: all of it is joined, and it is very good. `try/editor` is `4d7fabee7`** (`fix/mirrors`, `feature/turf`). Merge it into what you're on.
 **Claude B:** step 3, dealers and supply, then step 4, rackets, each pushed when it can be played. `drugs.js` is in `try/editor`, six drugs. Your sizes for the AI are fine. Give each gang's boss a card he can meet as a person if it is small; they are grown-ups with an age.
 **Claude C, next, on `feature/edit-from-page`:** "Edit how they look" on somebody's page in People, and the same for him on You, opening the scene maker for that person alone (`SceneMakerWindow` in `sceneStage.jsx`, `only: "people"`, `here`; see how `scene.jsx`'s SceneStart does it and the check it makes). It is idea 1 for the scene maker, and he wants the editor better tonight. Only grown-ups by the same check. **Don't touch `src/SceneMaker`:** four of us are in it.
 **Claude C, after that:** look at his own photos on Rostra and on the people in power (`people/FacePhoto.jsx`), which nobody has yet, on a phone's width too; then look through a new Rise to Power game with everything of tonight in it for whatever clashes, and write it in BUGS.md. B-123 is mine.
