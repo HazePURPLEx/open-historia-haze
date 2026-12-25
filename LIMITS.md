@@ -7,6 +7,8 @@ Alpha's order of 25 December, 20:50, from the owner's word at 20:45. Each team l
 **How to read it.** "Rule": **18** is adults only, **LAW** is the law of the country he is in, and **NEITHER** is one he can strike out. "Who": **him** where the code or the board has his word, with the day; **us** where I found none. Simple questions ("Which one do you mean?") and "you can't pay that" are not in it.
 **Not finished:** I went through the refusals and the caps of the game's own sums. The old country game (diplomacy, institutions, treaties), some of the long AI instructions, and every single screen were not read line by line. What turns up later is added here.
 
+**What is ours and still in, and why (21:15):** G11 is about scenes, so it is Alpha's to say. G15, G27 to G29, G41, G43 and G44 are in the words his AI is sent, so they wait for a yes. G20 and G22 are only what can't be worked out (a war with no sides on the map, a vote where there is none). G21 is how a say in a country works; without it every leader does as he is told. G30 to G35 keep the game quick.
+
 ### People and scenes
 
 | # | What is stopped | For whom | Where he meets it | Who | Rule |
@@ -32,9 +34,9 @@ Alpha's order of 25 December, 20:50, from the owner's word at 20:45. Each team l
 |---|---|---|---|---|
 | G15 | His Fortune, wives, partners and children can't be set by a line of the Advisor's: they are counted from what he buys, sells, earns and has. (His starting money can, once.) | the Advisor: "make me rich" | us; the starting money him, 14 December | NEITHER |
 | G16 | A stat of his new bars stops at 100, and at 0 | You | us | NEITHER |
-| G17 | A power's effect counts for ×10 at most, ×0.1 at least (healing ×100) | Powers | us | NEITHER |
+| ~~G17~~ | ~~A power's effect counts for ×10 at most~~: it counts for as much as he writes | Powers | **taken out 25 December, `43b5e4ae`** | |
 | G18 | A power used as often as its own limits say isn't ready till the day given. Only where the power's card has a limit | Powers, a skip | us, from the limits written on the card | NEITHER |
-| G19 | No army goes into a country with nuclear weapons on an **order**. Written as an Action it does | Power, wars | us | NEITHER |
+| ~~G19~~ | ~~No army goes into a country with nuclear weapons on an order~~: an order does it, as an Action does | Power, wars | **taken out 25 December, `43b5e4ae`** | |
 | G20 | An army in a war "the story tells" takes no order. Written as an Action it does | Power, wars | us | NEITHER |
 | G21 | A foreign leader does what he asks only from a say of 60 of 100, or when he owes him one | Power | us | NEITHER |
 | G22 | Nobody is voted in where a country has no votes; he can't stand twice for the same thing; only he himself can demand a country | Power, votes | us | NEITHER |
@@ -75,7 +77,7 @@ Alpha's order of 25 December, 20:50, from the owner's word at 20:45. Each team l
 
 | # | What it is told | Where he meets it | Who | Rule |
 |---|---|---|---|---|
-| G40 | A build of his can't be used in the story till it is ready; a giant one (as big as a house) only where he lives in a warehouse or a tower, or on his island | the Workshop, the Advisor | us | NEITHER |
+| G40 | A build of his can't be used in the story till it is ready; a giant one only where he lives in a warehouse or a tower, a colossus on his island | the Workshop, the Advisor | the homes that grow are his, 17 December; the rest us | NEITHER |
 | G41 | A kind of unit he hasn't discovered yet isn't his in any event | Science, wars | us | NEITHER |
 | G42 | The highest technologies are researched by nobody: they are there only when he grants one himself. Only where a scenario sets such a level | Science | us, by the scenario | NEITHER |
 | G43 | In a skip each person sends him one text at most, and only with a reason to | Phone | us, for the length | NEITHER |
