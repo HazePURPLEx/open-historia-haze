@@ -142,6 +142,7 @@ const NEW_UPDATES = [
         "Seraphina, Valeria and Sophie are three different women now.",
         "Far more clothes: jackets and coats that go over a top, suits and ties, dresses, skirts, hoodies, heels and long boots, sunglasses, and patterns.",
         "Hats, scarves, gloves, belts and watches, and new jewellery: crosses, a crucifix, lockets and pearls. They're under Clothes.",
+        "Swimwear, nightwear and underwear to choose from: swimsuits, swim shorts, pyjamas, dressing gowns and more.",
         "Faces move as a whole: cheeks and eyes go with a smile, a laugh shows teeth, and lips shape words. Four new faces to pull: Warm, Amused, Worried and Cross.",
         "In scenes, hands rest on the other person where they used to sink in, elbows and hands no longer jump, and standing and hugging look more natural.",
         "Open somebody from your game and it knows who they are. It no longer asks for their name twice.",
