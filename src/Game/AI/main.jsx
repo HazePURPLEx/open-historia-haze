@@ -185,6 +185,7 @@ import { FORMS_GRAMMAR, formsBlock } from "../../runtime/threeForms.js";
 import { SETTING_UP, unfinishedBlock } from "../../runtime/settingUp.js";
 import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, isPrivateChannelChat, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
+import { highText } from "../../runtime/drugs.js";
 import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, normalizeCharacter, presenceCharacterBlock, readCharacterLines, wornIdentity } from "../../runtime/character.js";
 import { powersLastBlock } from "../../runtime/powersInPlay.js";
 import { unplacedLifeBlock } from "./lifePlaces.js";
@@ -4285,7 +4286,9 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const characterDirective = keepsCharacter(worldData) || playerFortune !== null || personalScreens
         ? [advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player: gameData?.country || "", date: gameData?.gameDate || "", own: hisOwnBusinesses(worldData, gameData?.country || "", { date: gameData?.gameDate || "" }).worth }),
             // His places the map cannot find yet, for it to show him and his world (AI/lifePlaces.js).
-            unplacedLifeBlock(worldData, gameData?.gameDate || "")].filter(Boolean).join("\n\n")
+            unplacedLifeBlock(worldData, gameData?.gameDate || ""),
+            // Who is on something today, only then (runtime/drugs.js); never told to a scene.
+            scene ? "" : highText(worldData, gameData?.gameDate || "")].filter(Boolean).join("\n\n")
         : "";
     // The Warlord's Ledger (runtime/warlordsLedger.js): his enemies and his turf, and its lines, in a game where he is
     // one person or that keeps one already.

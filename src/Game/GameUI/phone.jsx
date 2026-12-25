@@ -40,7 +40,7 @@ import { rostraLookVars } from "./rostraLooks.js";
 import { SocialPanel, StatusBar, activeGameId, readSeenNumbers, writeSeenNumber } from "./social.jsx";
 import { openPhoneAdvisorThread, openPhoneConversation } from "./phoneOpen.js";
 import { markOf, newSince, seenOf } from "./phoneSeen.js";
-import { answerPhoneGift, sendPhoneTextFirst } from "./phoneText.js";
+import { answerPhoneGift, answerPhoneText, sendPhoneTextFirst } from "./phoneText.js";
 import { mutateWorldState, readChatsState, readGameData } from "../../runtime/gameState.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { createPlayerActivity, PLAYER_ACTIVITY_EVENTS } from "../../runtime/playerActivity.js";
@@ -51,6 +51,7 @@ import { APPS, MapsApp, NewsApp, SettingsApp } from "./phoneApps.jsx";
 import { CalendarApp } from "./phoneCalendar.jsx";
 import { ContactsApp, MemoriesApp } from "./phonePeople.jsx";
 import { BankApp, BusinessApp, GiftsApp } from "./phoneMoney.jsx";
+import { ShopApp } from "./phoneShop.jsx";
 import { toYou } from "./household.jsx";
 import { CallScreen } from "./phoneCall.jsx";
 import { DatingApp } from "./phoneDating.jsx";
@@ -74,6 +75,8 @@ const selectSchedule = (world) => world?.schedule ?? null;
 const selectHousehold = (world) => world?.household ?? null;
 const selectCircle = (world) => world?.circle ?? null;
 const selectVentures = (world) => world?.ventures ?? null;
+const selectHigh = (world) => world?.high ?? null;
+const selectFound = (world) => world?.foundPeople ?? null;
 // The private channel that keeps his records, if the game has one ("Fate": JAX), for the phone's dock.
 const selectPhone = (world) => world?.phone ?? null;
 const selectTextWaiting = (world) => !world?.scene && (world?.sceneNights || []).some((night) => night?.next?.length);
@@ -132,6 +135,13 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
     setThanking(name);
     try { await answerPhoneGift({ person, gift: item }); } catch (failure) { console.warn("[phone] no word about the gift yet:", failure?.message || failure); } finally { setThanking(""); }
   };
+  // Something from the black market offered to someone: their conversation opens, and their answer says if they took it.
+  const offered = async ({ name, text, drug }) => {
+    const person = { author: name, role: cardRoleOf(circle.people.find((entry) => entry.name === name)) };
+    openText(person);
+    setThanking(name);
+    try { await answerPhoneText({ person, text, offer: drug }); } catch (failure) { console.warn("[phone] no answer to the offer yet:", failure?.message || failure); } finally { setThanking(""); }
+  };
   // A story sent to someone: whom, picked first; their conversation opens with it written.
   const [sharing, setSharing] = useState(null);
   // Opened from a text's pop-up, or from anywhere that names someone: straight to that conversation.
@@ -160,9 +170,13 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
   }, [isOpen, notified, openWith]);
 
   const storedVentures = useRuntimeState("world", selectVentures);
+  const storedHigh = useRuntimeState("world", selectHigh);
+  const storedFound = useRuntimeState("world", selectFound);
   // His records as the apps read them (runtime/phoneLife.js).
   const world = useMemo(() => ({ character: storedSheet, circle: storedCircle, countryStats, household: storedHousehold, person: personRecord, phone, schedule: storedSchedule, ventures: storedVentures }),
     [storedSheet, storedCircle, countryStats, storedHousehold, personRecord, phone, storedSchedule, storedVentures]);
+  // (And, for the Shop, who is on something today and who truly lived.)
+  const shopWorld = useMemo(() => ({ ...world, high: storedHigh, foundPeople: storedFound }), [world, storedHigh, storedFound]);
   useEffect(() => { latestWorld.current = world; }, [world]);
   const aboutHim = useMemo(() => storiesAboutHim(events, world, country), [events, world, country]);
   const currency = { prefix: fortuneRow?.prefix || "", suffix: fortuneRow?.suffix || "" };
@@ -334,7 +348,8 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
         {screen === "share" && sharing && <SharePicker people={reachablePeople(world)} title={sharing.title} onPick={(person) => openText({ author: person.name, role: cardRoleOf(person), draft: `Did you see this? "${sharing.title}"` })} onBack={() => setScreen("news")} />}
         {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} places={placesOf(world, { home, today: gameDate })} onHome={() => setScreen("home")} onShow={onClose} />}
         {screen === "business" && <BusinessApp world={world} player={country} fmt={fmt} onHome={() => setScreen("home")} onOpen={() => (onOpenSheet ? onOpenSheet("business") : openCharacterTab("corporation"))} />}
-        {screen === "gifts" && <GiftsApp world={world} fmt={fmt} fortune={fortune} start={openFor.gifts} onGiven={(gift) => void giftSent(gift)} onHome={() => setScreen("home")} />}
+        {screen === "gifts" && <GiftsApp world={world} fmt={fmt} fortune={fortune} start={openFor.gifts} item={openFor.gift} onGiven={(gift) => void giftSent(gift)} onHome={() => setScreen("home")} />}
+        {screen === "shop" && <ShopApp world={shopWorld} date={gameDate} fmt={fmt} fortune={fortune} onGift={(gift) => { setOpenFor({ gift }); setScreen("gifts"); }} onOffer={(offer) => void offered(offer)} onHome={() => setScreen("home")} />}
         {screen === "memories" && <MemoriesApp onReading={readingMemories} key={openFor.memories || "every"} world={world} circle={circle} start={openFor.memories} onHome={() => setScreen("home")} />}
         {screen === "settings" && <SettingsApp wallpaper={wallpaper} onWallpaper={chooseWallpaper} often={normalizePhone(phone).settings.often} onOften={(often) => void mutateWorldState((world) => ({ ...world, phone: withTextOften(world.phone, often) })).catch(() => null)} onHome={() => setScreen("home")} />}
         {screen === "rostra" && rostraOn && (
