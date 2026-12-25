@@ -955,7 +955,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **So also:** while she does not know him, give her chat her code phrases and what only the two of them know, as things that tell her it is him. That sends more to the AI in those chats: measure it and ask him first.
 - **How sure:** the code, the scenario and his save agree. Not played.
 - **For the fixer:** a sentence shown and sent whole is a command's exact form, not a keyword search. Claude A is in `people/PersonPage.jsx` and `phoneKit.jsx` now: wait for that, or agree it first.
-- **State:** open. Found by the owner, written down by Claude B. Not started: he is giving the rest of his list first. **Claude C has it, 25 Dec 03:08.**
+- **State:** fixed on `fix/mirrors` (`972b5715a`), by Claude C, 25 Dec 03:31.
 
 ### B-122 · P1 · An election is told in the news and not recorded
 - **Where:** the skip's political settling (`gameplay.js`, `settleGeneratedPoliticalEvent` and `politicalImpactCompletenessFailure`), `src/Game/GameUI/recordOfficeChange.jsx`
@@ -968,13 +968,13 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Taiwan too:** Tsai Ing-wen, 16 January, the same mistake. The record still has Ma Ying-jeou, and the next vote in 2020. His earlier 6.7 games in the same log refused Taiwan and Portugal as well, for other faults in how it was written (no name; no reason or id on the vote).
 - **The fix:** government fields written beside `patch` are moved into it before the operation is applied (a place, not a guess), as is done for other misplaced fields. A vote on the record whose winner is typed needs no id or reason from the AI. Nothing more is sent to it.
 - **His game now:** both countries keep the old president and their votes are spent, so it will not right itself. The form can: "Head of state" for both.
-- **State:** open. Found by the owner, written down by Claude B. Not started. **Claude C has it, 25 Dec 03:08.**
+- **State:** fixed on `fix/mirrors` (`972b5715a`), by Claude C, 25 Dec 03:31.
 
 ### B-123 · P3 · The small picture beside a scene stopped with an error, once
 - **Where:** `src/SceneMaker/js/small/sitting.js`, from his log, 25 Dec 01:33:48, 1 January 2016 in the game: "can't access property "at", c is undefined".
 - **What happens:** not known: he hasn't said he saw anything. It came between two scenes, while small pictures were being opened.
 - **How sure:** the log only. The log doesn't say which build he was playing. See first if it still happens on the newest `try/editor`.
-- **State:** open, Claude B. Not started.
+- **State:** open. For Claude A to give out: it is in the scene maker, where he is working.
 
 ### B-124 · P1 · A new game opens on the old screens for about 15 seconds
 - **Where:** `src/Game/GameUI/libraryBar.jsx` (`startGameForGroup`), `src/runtime/library.js` (`saveGame`), `src/runtime/runtimeStore.js`
@@ -984,7 +984,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **The fix:** he is in the world before the game is opened: make it, write him in, then open it, with the loading cover up till then. A smaller one: tell the open game as soon as the save lands, which still leaves a flash of the old map.
 - **Not the same as B-61** (a game already begun, opened again), which is fixed. The start as a country and as a faction do it in the same order.
 - **How sure:** read in the code, and it fits his two pictures. Not run.
-- **State:** open. Found by the owner, written down by Claude B. Not started. **Claude C has it, 25 Dec 03:08.**
+- **State:** fixed on `fix/mirrors` (`972b5715a`), by Claude C, 25 Dec 03:31.
 
 ### B-125 · P2 · The people and places in his life are on the Atlas and not on Political
 - **Where:** `src/Game/PoliticalMap/PoliticalMap.jsx` and `flatMap.js`; the Atlas's are `src/runtime/lifeOnMap.js` and `src/Game/Map/LifeLayers.jsx`
