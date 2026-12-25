@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/GameUI/companyAccount.jsx, runtime/races.js partyText, YourWeek.jsx (docs/integration/stands).
+  {
+    id: "2026-12-books-agree",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Your company's books agree",
+      items: [
+        "The month on a company's page and the one in its books are the same sum now, with your own part in it.",
+        "A party of yours whose name begins with The is called by its name: \"Leader of The Dawn Party\".",
+        "A company's books say \"you\" where they mean you, and Your week says 1 client, not 1 clients.",
+      ],
+    }],
+  },
   // wornPanel.jsx, things.css, useCarry.js, HisFigure.jsx, runtime/bodyScreen.js (docs/integration/inventory/screen.md).
   {
     id: "2026-12-on-your-body",
