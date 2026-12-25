@@ -23,7 +23,7 @@ test("a business he owns himself is in what he makes, by the figure its own page
   assert.ok(month(w) > 0);
   assert.ok(Math.abs(year.in - month(w) * 12) < 0.1);
   assert.ok(Math.abs(year.tax - year.in * 0.3) < 0.1 && year.out === year.tax);
-  assert.deepEqual(moneyAYear(world({ ventures: [] }), ME, { date: DAY }), { in: 0, out: 0, tax: 0, own: { in: 0, out: 0, worth: 0 } });
+  assert.deepEqual(moneyAYear(world({ ventures: [] }), ME, { date: DAY }), { in: 0, out: 0, tax: 0, own: { in: 0, out: 0, worth: 0 }, streets: 0 });
 });
 
 test("one that loses money goes out, and is no reason to pay less on the rest", () => {
