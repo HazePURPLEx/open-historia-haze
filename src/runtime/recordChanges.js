@@ -36,7 +36,7 @@ import { normalizeFormations } from "./formations.js";
 import { normalizeUnits } from "./units.js";
 import { normalizeSpace } from "./space/atWork.js";
 import { spaceMoved } from "./space/program.js";
-import { highKept, highMoved } from "./drugs.js";
+import { takenKept, takenMoved } from "./taking.js";
 import { gangsKept, gangsMoved } from "./turf/trade.js";
 import { normalizeWarOrders } from "./warOrders.js";
 import { regionsMoved, withRegionsBack } from "./regions/days.js";
@@ -44,7 +44,7 @@ import { normalizeRegions } from "./regions/kept.js";
 import { officesMoved, withOfficesKept } from "./leadersChanged.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "offices", "gangs", "high"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "offices", "gangs", "taken"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -59,8 +59,8 @@ const NORMALIZE = {
   laws: normalizeLaws,
   // How the gangs stand with him, his fights and what he runs on his streets (turf/ground.js, turf/trade.js).
   gangs: gangsKept,
-  // Who is on something today (drugs.js).
-  high: highKept,
+  // Who has drunk, smoked or taken something today (taking.js).
+  taken: takenKept,
   lifeThreads: value => ({ dropped: droppedThreads(value) }),
   votes: normalizeVotes, countrySums: normalizeSums, regions: (value) => normalizeRegions(value) || {}, warOrders: normalizeWarOrders, hisUnits: normalizeUnits, hisFormations: normalizeFormations, hisSpace: normalizeSpace,
   domesticEligibility: value => list(value),
@@ -108,6 +108,7 @@ const wholeList = (key, idOf) => (now, was) => {
 };
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
 const RESTORE = {
+  taken: wholeList("taken", (row) => `${row.who}|${row.what ?? row.drug}|${row.date}`),
   votes: wholeList("votes", (row) => row.id), countrySums: wholeList("countrySums", (row) => row.country), regions: withRegionsBack, hisUnits: wholeList("hisUnits", (row) => row.id), hisFormations: wholeList("hisFormations", (row) => row.id),
   // (As they were, but for one a time skip has carried out since, which is not told again: one that is gone, and whose war has been worked
   // out to a later day than it was given on, or which the story's war has on its record.)
@@ -142,7 +143,9 @@ const putBack = (key, now, kept, world) => {
 };
 
 // A record of the world's by its name. (Who holds its offices is a part of its political records, read with the world.)
-const sectionOf = (world, key) => (key === "offices" ? world : world?.[key]);
+// (Who has had what is `high` in an older save, and an older change of it is read as one of `taken`.)
+const sectionOf = (world, key) => (key === "offices" ? world : key === "taken" ? world?.taken ?? world?.high : world?.[key]);
+const sectionNow = (key) => (key === "high" ? "taken" : key);
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const text = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -573,7 +576,7 @@ const NOTES_OF = {
   laws: () => ["Legislation updated"],
   // What he did for a side of a vote (votes.js), and how his country feels about its government (countrySums.js).
   gangs: gangsMoved,
-  high: highMoved,
+  taken: takenMoved,
   votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"], warOrders: () => ["Your part in a war changed"], hisUnits: unitsMoved, hisSpace: spaceMoved, hisFormations: () => ["Your formations changed"],
   offices: (before, after) => Object.entries(officesMoved(before, after)).slice(0, 4).map(([country, was]) => {
     const now = after?.politicalActors?.byPolity?.[country], name = (holder) => (typeof holder === "string" ? holder : holder?.name) || "nobody";
@@ -685,9 +688,9 @@ export const normalizeRecordChanges = (value) => list(value)
     player: text(entry.player, 120),
     ...(text(entry.messageId, 160) ? { messageId: text(entry.messageId, 160) } : {}),
     notes: list(entry.notes).map((note) => text(note, 300)).filter(Boolean).slice(0, NOTES_MOST),
-    sections: list(entry.sections).filter((key) => RECORD_SECTIONS.includes(key)),
+    sections: list(entry.sections).map(sectionNow).filter((key) => RECORD_SECTIONS.includes(key)),
     stats: entry.stats && typeof entry.stats === "object" && !Array.isArray(entry.stats) ? entry.stats : {},
-    ...(entry.snapshot && typeof entry.snapshot === "object" && !Array.isArray(entry.snapshot) ? { snapshot: entry.snapshot } : {}),
+    ...(entry.snapshot && typeof entry.snapshot === "object" && !Array.isArray(entry.snapshot) ? { snapshot: entry.snapshot.high ? { ...entry.snapshot, taken: entry.snapshot.high } : entry.snapshot } : {}),
     undoable: entry.undoable !== false,
     ...(entry.undone === true ? { undone: true, undoneAt: text(entry.undoneAt, 40) } : {}),
   }))
@@ -780,7 +783,7 @@ export const undoRecordChange = (world, id, { at = "" } = {}) => {
   if (plan.blocked) return { world, undone: [], blocked: plan.blocked };
   let next = { ...world };
   for (const entry of plan.entries.slice().reverse()) {
-    for (const key of entry.sections) if (entry.snapshot?.[key]) next = key === "offices" ? withOfficesKept(next, entry.snapshot.offices) : { ...next, [key]: putBack(key, next[key], entry.snapshot[key], next) };
+    for (const key of entry.sections) if (entry.snapshot?.[key]) next = key === "offices" ? withOfficesKept(next, entry.snapshot.offices) : { ...next, [key]: putBack(key, sectionOf(next, key), entry.snapshot[key], next) };
     const player = entry.player;
     if (player && next.countryStats?.[player]) {
       const stats = JSON.parse(JSON.stringify(next.countryStats[player]));

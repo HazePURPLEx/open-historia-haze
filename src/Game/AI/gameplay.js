@@ -356,6 +356,7 @@ import { activateNativeEvents, landNativeEvents } from "../../runtime/nativeEven
 import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
 import { ASKED_MOST, TAKEN_MOST, answerProblem, foundOf, withSomebodyNew } from "../../runtime/foundPeople.js";
 import { drugById, hisHighText, offerText, saidYes, theirHighText, tookIt, withoutTakes } from "../../runtime/drugs.js";
+import { wornOff } from "../../runtime/taking.js";
 import { COUNTRIES_WITH_A_CAST, castOf } from "../../runtime/inPower/index.js";
 import { dayPlan, whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, trainingKept, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
@@ -11297,6 +11298,8 @@ const applySimulationResult = async ({
   // renamed, its sheet is under the new name, and the old one paid the period's income into nothing (the review of
   // 2026-12-07). The same for the science and the household below.
   {
+    // A few hours on the same day: what anybody drank before them wears off a step (runtime/taking.js), before what these hours say is filed.
+    if (result.mode !== "interactive" && normalizeString(baseGame.gameDate) === normalizeString(nextGame.gameDate)) worldWithImpacts = wornOff(worldWithImpacts, normalizeString(nextGame.gameDate));
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     // (His streets first, before his bills: the cash they pay can pay what his bank can't, settleCharacterPeriod.)
     // The streets he was fighting for and has won by now (runtime/turf/ground.js): his from the day each was won.

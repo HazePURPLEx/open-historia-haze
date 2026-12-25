@@ -66,6 +66,7 @@ const NEW_UPDATES = [
         "A gang's boss who joins you is somebody you know, so you can text them.",
         "Someone's card no longer says \"not met yet\" once you've met them.",
         "Small sums in Saved to your records are exact: £1,500 is £1.5k, not £2k.",
+        "Tell your Advisor you take something you got on the black market and you're on it for the rest of the day, the same as from your phone. A second one the same day and you're very high.",
       ],
     }],
   },

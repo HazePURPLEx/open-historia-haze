@@ -31,6 +31,7 @@ import { suitsOf, suitsText, suitWorn } from "./suits.js";
 import { settleAppointments, payrollAgent, payrollReport } from "./advisorEmployment.js";
 import { aisOf, aisText, mindsSettled } from "./ais.js";
 import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenOn, settledThings, slotOf, withItemState, withOutfitOn, withOutfitSaved } from "./belongings.js";
+import { amountLeft, takesOf, takingFields, usedUp, withTaken } from "./taking.js";
 import { homeFits, homeKindSaid, HOME_KINDS, NEEDS_HOME } from "./homeRise.js";
 import { grownValue, isProperty, monthlyPayment, owedAfter, residentsOf } from "./property.js";
 import { companyVentures, companyWorth, hisOwnBusinesses, directorEffect, directorJob, helpsOf, ratingOf } from "./ventures.js";
@@ -287,7 +288,7 @@ const normalizePossession = (raw, categories) => {
   // (settleCharacterPeriod): a home's living costs were never paid ("living costs at every time skip", 2026-12-11).
   const upkeep = amount(raw.upkeep);
   return { id: oneLine(raw.id, 60), name, category, location: oneLine(raw.location, 120), value: amount(raw.value), quantity, ...belongingFields(raw, { category, wearing: yes(raw.wearing), carried: yes(raw.carried), date: dateOf }), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), ...(upkeep ? { upkeep } : {}),
-    ...(oneLine(raw.heldBy, 100) ? { heldBy: oneLine(raw.heldBy, 100) } : {}), ...propertyFields(raw) };
+    ...(oneLine(raw.heldBy, 100) ? { heldBy: oneLine(raw.heldBy, 100) } : {}), ...propertyFields(raw), ...takingFields(raw) };
 };
 // A home's and a property's own (runtime/property.js; "How can we improve buildings and ownership of homes?",
 // HazePURPLEx, 2026-12-15): `home` the one he lives in, with `residents`; `boughtFor` what it cost him in all; `growth`
@@ -1326,6 +1327,8 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
   const notes = [];
   // What he gave, and to whom ("item give | name: Rolex | to: Mia"): the household keeps it on her record.
   const gifts = [];
+  // What he drank, smoked or took, each on its own day (taking.js): filed on the world beside the character.
+  const took = [], tookOn = (fields) => (isGameDate(fields.date) && date && compareGameDates(fields.date, date) <= 0 ? fields.date : date);
   // What could not be read as written: told even where nothing changed.
   const warnings = [];
   const warn = (note) => { notes.push(note); warnings.push(note); };
@@ -1421,6 +1424,9 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         if (short) { throughBank(holder, -short, `${line} (the rest by card)`); notes.push(`only ${money(cents(sum - short))} in cash: the rest by card`); }
       } else throughBank(holder, -sum, line);
       notes.push(`${holder ? `${holder.name} ` : ""}${kind === "spend" ? "spent" : "earned"} ${money(sum)}${inCash ? " in cash" : ""}${what ? ` (${what})` : ""}`);
+      // ("spend | amount: 20 | on: four pints | drinks: 4": drunk where they were bought.)
+      const drinks = kind === "spend" ? Math.trunc(Number(fields.drinks)) || 0 : 0;
+      if (drinks > 0) { took.push({ what: "drink", amount: drinks, date: tookOn(fields) }); notes.push(`${drinks} ${drinks === 1 ? "drink" : "drinks"}`); }
       continue;
     }
     // Cash: "cash withdraw | amount: 200" from the bank into his wallet, "cash deposit" back, "cash lose | amount: 50 |
@@ -1655,6 +1661,15 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       // "quantity: all" takes the stack. (A remove with no quantity used to take the whole stack: ten black cards gone
       // for the one he gave.)
       const all = /^\s*(all|every|everything|the lot)\s*$/i.test(String(fields.quantity ?? ""));
+      // Drunk, smoked or taken: a glass from the bottle and not the bottle (taking.js). `quantity` is glasses then.
+      const takes = kind === "item" && fields.how === "use" ? takesOf(found) : "";
+      if (takes) {
+        const { item: rest, used } = usedUp(found, all ? amountLeft(found) : Math.max(1, Math.trunc(Number(fields.quantity)) || 1));
+        c = { ...c, possessions: records.flatMap((record) => (record === found ? [rest].filter(Boolean) : [record])) };
+        took.push({ what: takes, amount: used, date: tookOn(fields) });
+        notes.push(`${found.name}${used > 1 || found.per > 1 ? `: ${used}` : ""} ${takes === "drink" ? "drunk" : takes === "smoke" ? "smoked" : "taken"}${rest && found.per > 1 ? `, ${found.unit || "servings"} left: ${amountLeft(rest)}` : ""}`);
+        continue;
+      }
       const quantity = all ? found.quantity : Math.max(1, Math.trunc(Number(fields.quantity)) || 1);
       const remaining = kind === "item" && !all && found.quantity > quantity ? found.quantity - quantity : 0;
       c = { ...c, [collection]: remaining ? records.map((record) => (record === found ? { ...record, quantity: remaining } : record)) : records.filter((record) => record !== found) };
@@ -1784,7 +1799,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     }
     notes.push(found ? `${name} updated` : `${name} ${price ? "bought" : "added"}`);
   }
-  return { character: normalizeCharacter(c), delta: cents(delta), notes, gifts, warnings };
+  return { character: normalizeCharacter(c), delta: cents(delta), notes, gifts, warnings, took };
 };
 
 // The world with a reply's (or a time skip's) [CHARACTER] changes applied, Fortune moved by what was paid:
@@ -1862,7 +1877,7 @@ export const fileCharacterReply = (world, reply, { player = "", date = "", publi
   const engineRun = engineRunOf(world);
   const applied = applyCharacterOps(before, ops, { date, public: fromWorld, player, engineRun, engineWorld: world });
   const done = { ...applied, character: withPremisesPayers(applied.character, world?.ventures) };
-  const changed = JSON.stringify(done.character) !== JSON.stringify(before) || done.delta !== 0;
+  const changed = JSON.stringify(done.character) !== JSON.stringify(before) || done.delta !== 0 || done.took.length > 0;
   if (!changed) return { world, changed: false, notes: done.warnings, gifts: [], reply: shown };
   // A new home of his moves where his Schedule says he is on a day with nothing planned (runtime/property.js).
   const homed = withHomeFollowed(world, before, done.character);
@@ -1871,7 +1886,7 @@ export const fileCharacterReply = (world, reply, { player = "", date = "", publi
   const notes = done.delta < 0 && moved.fortune !== null && Number(moved.fortune) < 0
     ? [...done.notes, `Fortune below zero (-${money(-Number(moved.fortune))}): he has spent more than he had`]
     : done.notes;
-  return { world: withNamesFollowed(world, moved.world), changed: true, notes, gifts: done.gifts, reply: shown };
+  return { world: done.took.reduce((next, one) => withTaken(next, "", one.what, one.amount, one.date), withNamesFollowed(world, moved.world)), changed: true, notes, gifts: done.gifts, reply: shown };
 };
 
 // His black cards on the sheet, by the household's record of whom he gave one (runtime/household.js): a woman newly
