@@ -1,5 +1,5 @@
 // Skin, cloth, hair, eyes and lashes. All are three's own standard material with a few lines put in, so room lights, shadows and fog work as for anything else.
-import { MeshStandardMaterial, MeshDepthMaterial, MeshDistanceMaterial, RGBADepthPacking, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, Vector2, Vector3, Vector4, ShaderChunk, NoColorSpace } from "three";
+import { MeshStandardMaterial, MeshDepthMaterial, MeshDistanceMaterial, RGBADepthPacking, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, Vector2, Vector3, Vector4, ShaderChunk, NoColorSpace, CustomBlending, OneFactor, ZeroFactor } from "three";
 import { skinned } from "./skeleton.js";
 import { PRESS_PARS, PRESS } from "../move/press.js";
 
@@ -28,13 +28,13 @@ const softLight = LIT.replace("reflectedLight.directDiffuse += irradiance * diff
 #ifdef TIGHT
   { PhysicalMaterial wet = material; wet.roughness = max(material.roughness * .46, .14); reflectedLight.directSpecular += irradiance * BRDF_GGX(directLight.direction, geometryViewDir, geometryNormal, wet) * tight; }
 #endif`);
-// hair: two streaks along each strand, one clear and one in the hair's own colour, and light that comes round it
+// hair: a narrow clear streak and a wide one in the hair's own colour, both across the strands, and light that comes round and a little through it
 const strands = LIT.replace("reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;", "").replace("reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );", /* glsl */`
-  { vec3 H = normalize(directLight.direction + geometryViewDir); float nl = saturate((dot(geometryNormal, directLight.direction) + .28) / 1.28), tl = dot(hairT, directLight.direction);
-    float a = dot(normalize(hairT + geometryNormal * .10), H), b = dot(normalize(hairT - geometryNormal * .14), H); float s1 = pow(max(1. - a * a, 0.), 70.), s2 = pow(max(1. - b * b, 0.), 14.);
-    float back = pow(saturate(dot(-geometryViewDir, directLight.direction)), 6.) * .55;
-    reflectedLight.directDiffuse += directLight.color * diffuseBRDF * (nl * mix(1., sqrt(max(1. - tl * tl, 0.)), .5) + back);
-    reflectedLight.directSpecular += directLight.color * nl * hairD * (vec3(.030) * s1 + material.diffuseColor * .15 * s2); }`);
+  { vec3 H = normalize(directLight.direction + geometryViewDir); float raw = dot(geometryNormal, directLight.direction), nl = saturate((raw + .35) / 1.35), tl = dot(hairT, directLight.direction);
+    float a = dot(normalize(hairT + geometryNormal * (.08 + hairJ)), H), b = dot(normalize(hairT - geometryNormal * (.12 - hairJ)), H); float s1 = pow(max(1. - a * a, 0.), 60.), s2 = pow(max(1. - b * b, 0.), 11.);
+    float back = pow(saturate(dot(-geometryViewDir, directLight.direction)), 5.) * hairThin;
+    reflectedLight.directDiffuse += directLight.color * diffuseBRDF * (nl * nl * mix(1., sqrt(max(1. - tl * tl, 0.)), .6) * 1.12 + back) * hairD;
+    reflectedLight.directSpecular += directLight.color * smoothstep(-.15, .55, raw) * hairD * hairD * (hairS1 * s1 + hairS2 * s2); }`);
 if (softLight === LIT) console.warn("people: this three.js has a different light chunk; skin will look a little harder");
 
 /** put: { head (declarations), colour, normal, rough, ao } pieces of GLSL */
@@ -167,22 +167,27 @@ export const clothMaterial = (map, weave, lap, bars, loose) => {
   }, u, lap ? "skirt" : "cloth", { push: pushed(loose ? "skirt" : "cloth", bars) });
 };
 
+// Each lock is cut out softly by the card's own corners-within-a-dot (alpha to coverage), so locks need no sorting and are drawn once. What is written into the picture itself is
+// always solid (the blending keeps its fourth number at 1): half-solid dots in it were lit up by the page behind and glittered.
 export const hairMaterial = (strips, bars) => {
   const u = { strips: { value: strips }, tint: { value: new Color("#4b2c1b") }, fall: { value: new Vector3() } };
-  const m = build({ roughness: .62, metalness: 0, side: DoubleSide, alphaTest: .38, alphaToCoverage: true }, {
+  const m = build({ roughness: .6, metalness: 0, side: DoubleSide, alphaTest: .3, alphaToCoverage: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor }, {
     vhead: "attribute vec3 tan; attribute vec4 ha; varying vec3 vTan; varying vec4 vHa; uniform vec3 fall;", vertex: "vHa = ha;",
     after: "transformed += (bindMatrixInverse * vec4(fall * ha.x, 0.)).xyz;", turn: "vTan = normalize(normalMatrix * (bindMatrixInverse * vec4(qturn(dqR, tan), 0.)).xyz);",
-    head: "varying vec3 vTan; varying vec4 vHa; uniform sampler2D strips; uniform vec3 tint; vec4 hs; vec3 hairT; float hairD;",
+    head: "varying vec3 vTan; varying vec4 vHa; uniform sampler2D strips; uniform vec3 tint; vec4 hs; vec3 hairT, hairS1, hairS2; float hairD, hairJ, hairThin;",
+    // ha: how freely it swings, how open it lies (1 outside), the lock's own number, and how near the edge of the hair it is (1 at it, 0 from 20 mm in)
     colour: /* glsl */`
-      hs = texture2D(strips, vP); { vec2 g = fwidth(vP * 512.); diffuseColor.a = hs.r * smoothstep(-.01, .15, vP.y + (hs.g - .5) * .12) * (1. + .35 * max(0., log2(max(max(g.x, g.y), 1.)))); }
-      { float in_ = (1. - vHa.w) * 20., own = fract(sin(floor(vP.x * 300.) * 12.9898) * 43758.5453); diffuseColor.a *= smoothstep(-1.2, 1.2, in_ - .6 - own * own * 10. + (hs.g - .5) * 5.); }   // (millimetres in from the edge: there every strand begins at a place of its own)
-      hairD = vHa.y * mix(.62, 1., hs.a); diffuseColor.rgb = tint * (.62 + 1.45 * hs.g) * (.95 + .10 * vHa.z) * mix(.90, 1.10, smoothstep(0., .9, vP.y)) * mix(vec3(1.), mix(vec3(.80, .74, .66), vec3(1.), hs.g), smoothstep(.25, .6, dot(tint, vec3(.33))));`,
+      hs = texture2D(strips, vP); float own = fract(sin(floor(vP.x * 360.) * 12.9898) * 43758.5453), far = max(0., log2(max(length(dFdx(vP * 1024.)), length(dFdy(vP * 1024.)))));
+      { float in_ = (1. - vHa.w) * 20.; diffuseColor.a = clamp((hs.r - .5) * mix(1.5, 1.05, min(far, 1.)) + .5 + .09 * far, 0., 1.) * smoothstep(own * .055 - .012, own * .055 + .018, vP.y) * smoothstep(-1.5, 2.5, in_ - own * own * 9.); }   // (at the edge of the hair every strand begins at a place of its own)
+      float lum = dot(tint, vec3(.30, .59, .11)), fair = smoothstep(.03, .35, lum), tone = mix(hs.g, .5, .35 * min(far * .5, 1.));
+      hairD = mix(.30, 1., vHa.y) * mix(.70, 1., hs.a); hairJ = (hs.g - .5) * .22 + (vHa.z - .5) * .10; hairThin = .32 * smoothstep(.3, 1., vP.y) + .06;
+      vec3 c = tint * mix(.50, 1.50, tone) * (.86 + .28 * vHa.z) * mix(mix(.84, .72, fair), 1.06, smoothstep(0., .55, vP.y));
+      c *= mix(vec3(1.), mix(vec3(1.), vec3(1.02, .90, .72), fair), (1. - hairD) * .9);   // deep in fair hair the light is warmer
+      hairS1 = vec3(.022) + tint * .05; hairS2 = pow(tint, vec3(.75)) * .16 + .006; diffuseColor.rgb = c;`,
     rough: "", normal: /* glsl */`normal *= faceDirection; hairT = normalize(vTan); {   // (a lock is lit by the way the hair lies, whichever side of it is seen)
-      vec3 side = normalize(cross(normal, hairT)); normal = normalize(normal + side * (hs.b - .5) * 1.1); hairT = normalize(hairT + normal * (vHa.z - .5) * .07 + normal * (hs.g - .5) * .22); }`,
-    // where a lock starts and along its edges it thins out grain by grain instead of ending in a hard line
-    cut: /* glsl */`{ float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))), w = max(fwidth(diffuseColor.a), .12) * .5; float k = mix(.55, .22, smoothstep(.05, .25, vP.y));
-      diffuseColor.a = smoothstep(alphaTest - w, alphaTest + w, diffuseColor.a + (n - .5) * k); if (diffuseColor.a < .1) discard; }`,
-    ao: AO("hairD") + "reflectedLight.indirectSpecular *= .55;", hair: true,
+      vec3 side = normalize(cross(normal, hairT)); normal = normalize(normal + side * (hs.b - .5) * .7 * (1. - .5 * min(far * .5, 1.))); hairT = normalize(hairT + normal * (hs.g - .5) * .12); }`,
+    cut: /* glsl */`{ float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); diffuseColor.a = clamp(diffuseColor.a + (n - .5) * .22 * step(.02, diffuseColor.a) * step(diffuseColor.a, .98), 0., 1.); if (diffuseColor.a < .12) discard; }`,
+    ao: /* glsl */`reflectedLight.indirectDiffuse *= computeMultiBounceOcclusion(hairD, material.diffuseContribution); reflectedLight.indirectSpecular *= hairD * hairD * .45 * mix(vec3(1.), sqrt(tint), .6);`, hair: true,
   }, u, "hair", { push: pushed("hair", bars) });
   return m;
 };
