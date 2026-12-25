@@ -84,7 +84,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| **Nobody** | **The rebuilt scene screen: stopped, not in the test copy.** Claude A stopped on it 25 Dec 00:20. It is no goal for B or C | `night/*`, left as they are | none | 24 Dec 20:12 | Stopped, 25 Dec 00:20 |
+| **Claude A** | **The rebuilt scene screen:** 
 | **Claude C** (new, his word, 25 Dec 00:19) | **Fate: Rise to Power, its first year by skips:** sizes, stats, powers that are off, Haverstock Pryce bought and broken. Claimed, not begun | `scenario/first-year`, from `try/editor` | the scenario's texts and records; no scene files | 25 Dec 00:20 | 25 Dec 00:20 |
 | **Claude B** (new) | **The alpha testers' guide,** one page. `fix/open-bugs` is joined into `try/editor` | `alpha/guide`, from `try/editor` | a new page in `docs/`, no code | 25 Dec 00:25 | Given, not begun |
 
