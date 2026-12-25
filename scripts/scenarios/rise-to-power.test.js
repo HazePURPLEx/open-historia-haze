@@ -107,8 +107,8 @@ test("his bars: ten, his three lives and his Power control, and what the game co
     const lines = startFormLines(form, { ...startFormValues(form), strength }).join("\n"), now = withYourStatsBegun(readPersonLines(begun(strength), lines, { date: START, player: "Zed Smith" }).world);
     assert.ok(hasYourStats(now) && statsAtWork(now).on, strength);
     assert.deepEqual(Object.fromEntries(keys.map((key) => [key, now.person.yours.began[key]])), { fitness: 25, intellect: 85, charm: 25, publicProfile: 20, connections: 5, reputation: 50, business: 20, leadership: 10, politicalInfluence: 0, underworld: 0, warlord: 20, architect: 20, paragon: 20, ringControl: 10 }, strength);
-    // (Kinetic Engine has his training do twice as much, where it is awake.)
-    assert.equal(barValue(counted(now, { what: "training", date: START }).world, "fitness"), strength === "genius" ? 26.3 : 27.67, strength);
+    // (Kinetic Engine has his training do a quarter more, where it is awake.)
+    assert.equal(barValue(counted(now, { what: "training", date: START }).world, "fitness"), strength === "genius" ? 26.3 : 26.64, strength);
   }
   const said = (one, block) => block(one, { player: "Zed Smith" }).length;
   for (const block of [advisorPersonBlock, skipPersonBlock]) assert.ok(said(world, block) < said(old.pack.data.world, block) - 6000, `${said(world, block)} of ${said(old.pack.data.world, block)}`);

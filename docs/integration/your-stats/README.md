@@ -98,3 +98,15 @@ Built as [the plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/
 - **Valeria's better terms** count in what investors offer, the only deals whose money the game itself works out. Terms the AI writes in a deal are not changed.
 - **Left out:** a night with her counts nothing here; a plan kept with her does.
 - **More to the AI:** one line under 80 characters in her own chat before she knows him, from level 3; one line to the Advisor (`helped:`) once one of them knows him.
+
+## How fast (measured 25 December, 20:20)
+
+Months from nothing to the top at the plan's steady month (`pace.py`), by the game's own sums in a real new Rise to Power, with his bills paid:
+
+| Fitness | Intellect | Charm | Connections | Trust | Business | Leadership | Influence | Street name | Warlord | Architect | Paragon | Power control |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4.6 (was 2.8) | 4.8 (was 3.0) | 5.9 | 6.0 | 6.0 | 6.0 | 6.0 | 6.0 | 6.0 | 7.4 | 6.0 | 6.0 | 5.6 |
+
+- **Why it was too fast:** two of his powers, Kinetic Engine and Absolute Mind, doubled every rise of Fitness and Intellect. Nothing but the gym and a street fight counts for Fitness: no firm, no bills. Without powers both take six months.
+- **What changed:** those two powers say ×1.25 now, on their cards too. No other figure. What he writes as an Action, or sets, is as he wrote it.
+- **Fame** goes by press and is not in this table. **Warlord** is slower, as the row read off his nights is left out.

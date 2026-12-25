@@ -93,6 +93,10 @@ world.person = { ...was, stats: [...COUNTED.map((key) => was.stats.find((row) =>
 for (const tech of world.science.tree) for (const effect of tech.effects || []) effect.stat = instead(effect.stat);
 if (world.person.leads.some((lead) => gone.has(lead.stat)) || world.science.tree.some((tech) => (tech.effects || []).some((effect) => !now.has(effect.stat)))) throw new Error("Something still goes by a bar that has gone.");
 power("Gemini Engine").effects = once(power("Gemini Engine").effects, "stress rises ×0.5", "form rises ×2");
+// (Doubled, these two went from nothing to the top in under three months, and every other bar in six: his word is "Lets say it takes 6 month ti max".
+// A quarter more is what a great form gives, and the power's own card says so. docs/integration/your-stats/README.md, "How fast".)
+power("Kinetic Engine").effects = once(power("Kinetic Engine").effects, "fitness rises ×2", "fitness rises ×1.25");
+power("Absolute Mind").effects = once(power("Absolute Mind").effects, "intellect rises ×2", "intellect rises ×1.25");
 him.identities[0].notes = once(him.identities[0].notes, "his own Public profile does not", "his own Fame does not");
 
 // What an eighteen-year-old in his place already has, so that nothing of his start hangs on the AI writing it.
