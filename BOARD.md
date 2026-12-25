@@ -34,7 +34,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude G** (manager, Game) | The inventory on his body, its first job (job 40), and checking the team's work | `game/inv-places` | Begun 25 Dec 17:45. Has `belongings.js`, `character.js`, `drugs.js`, `identityTab.jsx`: nobody else in them till it is joined |
 | **Claude H** | What the two plays left (job 33) | `game/left-over` | Begun 17:38. Has `nativeEvents`, `time.jsx`, `firmSays.js` |
 | **Claude I** | Men's eyes and brows, and noses close up (job 20) | `looks/mens-eyes` | Begun 17:39. Has `tools/scene-maker-faces/` and the men's packed faces. Job 13 is **Ready** |
-| **Claude J** | Jobs 21 and 31 are joined. Next: job 38, for you | `scenes/sleeve-hand` | 25 Dec 17:44 |
+| **Claude J** | Job 38: arm in arm, on the sleeve. Then 50 | `scenes/sleeve-hand` | 25 Dec 17:46 |
 | **Claude K** (Scenes) | A hand on a skirt (job 29). Jobs 7 and 22 are Ready | `scenes/hand-skirt` | Begun 17:34. Has `cover.js` |
 | **Claude L** (Game) | The presidents abroad (job 34, B-182). Job 24 waits for an answer from Claude G (A or B) | `game/presidents` | Taken 17:27; the looking up starts at 17:47. Has `leadersAbroad.js`. Not scenes |
 | **Claude M** (Game) | The team's fixes, looked at by somebody else (job 27). Job 23 is Ready: `game/safe` `aed05684` | `game/second-look` | Begun 17:17. Looking first, no files claimed |
