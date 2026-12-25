@@ -2,7 +2,7 @@
 // "a ingame internet type shop / amazon where you can buy gear / items / illegal stuff" (HazePURPLEx, 2026-12-25). What it sells and what
 // each costs, in the game's money. Whatever he buys is paid from his bank and is an ordinary thing of his from then on (character.js
 // possessions, belongings.js): told, worn, carried, sold and given as any other. Nothing here asks the AI. Pure.
-import { CHARACTER_MOST, fortuneOf, normalizeCharacter, withMoneyOut } from "./character.js";
+import { CHARACTER_MOST, fortuneOf, normalizeCharacter, withMoneyOut, wornIdentity } from "./character.js";
 import { DRUGS, itemIdOf } from "./drugs.js";
 
 const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
@@ -28,23 +28,25 @@ export const BLACK_MARKET = Object.freeze([
 ].map(Object.freeze));
 export const goodsById = (id) => [...SHOP, ...BLACK_MARKET].find((one) => one.id === id) || null;
 
-// Bought: { world, paid, problem }. A second of the same goes on the first's stack.
+// What he can spend here: his bank, or while he is one of his identities that man's (identityTab.jsx: "What you buy, spend and earn now is his").
+export const shopFunds = (world, player) => { const worn = wornIdentity(world?.character); return worn ? worn.fortune : fortuneOf(world, player); };
+// Bought: { world, paid, problem }. A second of the same goes on the first's stack. As one of his identities it is that man's.
 export const buyFrom = (world, player, { id = "", many = 1, date = "" } = {}) => {
   const goods = goodsById(id);
   const count = Math.max(1, Math.min(100, Math.trunc(Number(many)) || 1));
   if (!goods) return { world, paid: 0, problem: "It isn't sold here." };
   const cost = cents(goods.price * count);
-  const has = fortuneOf(world, player);
+  const has = shopFunds(world, player), holder = wornIdentity(world?.character)?.name || "";
   if (has === null || !(Number(has) >= cost)) return { world, paid: 0, problem: "You don't have that much." };
-  const had = (character) => character.possessions.find((one) => (goods.drug ? one.id === goods.id : one.name === goods.name && one.category === goods.category && !one.heldBy && Boolean(one.secret) === Boolean(goods.secret)));
+  const had = (character) => character.possessions.find((one) => (goods.drug ? one.id === goods.id : one.name === goods.name && one.category === goods.category && (one.heldBy || "") === holder && Boolean(one.secret) === Boolean(goods.secret)));
   const before = normalizeCharacter(world?.character);
   if (!had(before) && before.possessions.length >= CHARACTER_MOST.possessions) return { world, paid: 0, problem: "You own as much as the game can keep. Let something go first." };
-  const out = withMoneyOut(world, player, { amount: cost, text: `Bought online: ${count > 1 ? `${count}× ` : ""}${goods.secret ? "a private order" : goods.name}`, date });
+  const out = withMoneyOut(world, player, { amount: cost, text: `Bought online: ${count > 1 ? `${count}× ` : ""}${goods.secret ? "a private order" : goods.name}`, date, from: holder });
   if (!(out.paid > 0)) return { world, paid: 0, problem: "Your bank couldn't pay for it." };
   const character = normalizeCharacter(out.world.character);
   const mine = had(character);
   const possessions = mine
     ? character.possessions.map((one) => (one === mine ? { ...one, quantity: one.quantity + count } : one))
-    : [...character.possessions, { ...(goods.drug ? { id: goods.id } : {}), name: goods.name, category: goods.category, value: goods.price, quantity: count, got: date, ...(goods.slot ? { slot: goods.slot } : {}), ...(goods.secret ? { secret: true } : {}) }];
+    : [...character.possessions, { ...(goods.drug ? { id: goods.id } : {}), name: goods.name, category: goods.category, value: goods.price, quantity: count, got: date, ...(holder ? { heldBy: holder } : {}), ...(goods.slot ? { slot: goods.slot } : {}), ...(goods.secret ? { secret: true } : {}) }];
   return { world: { ...out.world, character: normalizeCharacter({ ...character, possessions }) }, paid: out.paid, problem: "" };
 };

@@ -157,7 +157,7 @@ export const normalizeRecap = (raw) => {
   if (!raw || typeof raw !== "object" || !isGameDate(raw.from) || !isGameDate(raw.to)) return null;
   const rows = (value, most, shape) => list(value).map(shape).filter(Boolean).slice(0, most);
   const money = raw.money && typeof raw.money === "object"
-    ? { in: num(raw.money.in), out: num(raw.money.out), lines: rows(raw.money.lines, 6, (line) => (oneLine(line?.text, 160) ? { text: oneLine(line.text, 160), amount: num(line.amount), date: dateOf(line.date) } : null)) }
+    ? { in: num(raw.money.in), out: num(raw.money.out), lines: rows(raw.money.lines, 6, (line) => (oneLine(line?.text, 160) ? { text: oneLine(line.text, 160), amount: num(line.amount), date: dateOf(line.date) } : null)), ...(num(raw.money.unpaid) > 0 ? { unpaid: num(raw.money.unpaid) } : {}) }
     : null;
   return {
     from: dateOf(raw.from),
@@ -167,7 +167,7 @@ export const normalizeRecap = (raw) => {
     plans: rows(raw.plans, 30, (plan) => (oneLine(plan?.what, 160) && isGameDate(plan.date) ? { date: dateOf(plan.date), part: oneLine(plan.part, 20), what: oneLine(plan.what, 160), with: oneLine(plan.with, 160), status: plan.status === "missed" ? "missed" : "done", outcome: oneLine(plan.outcome, 300) } : null)),
     routines: rows(raw.routines, 20, (row) => (oneLine(row?.what, 120) ? { what: oneLine(row.what, 120), sessions: Math.max(0, Math.trunc(num(row.sessions))), of: Math.max(0, Math.trunc(num(row.of))) } : null)),
     stats: rows(raw.stats, 24, (row) => (oneLine(row?.stat, 60) && num(row.change) ? { stat: oneLine(row.stat, 60), from: Number.isFinite(Number(row.from)) && row.from !== null ? Number(row.from) : null, to: num(row.to), change: num(row.change) } : null)),
-    money: money && (money.in || money.out || money.lines.length) ? money : null,
+    money: money && (money.in || money.out || money.unpaid || money.lines.length) ? money : null,
     people: rows(raw.people, 12, (name) => oneLine(name, 80) || null),
     // His streets: the boroughs won and lost, and who has left his house on her own day (turf/trade.js streetsRecap).
     ...(raw.streets && typeof raw.streets === "object" ? { streets: { won: rows(raw.streets.won, 33, (name) => oneLine(name, 60) || null), lost: rows(raw.streets.lost, 33, (name) => oneLine(name, 60) || null), left: rows(raw.streets.left, 12, (name) => oneLine(name, 60) || null) } } : {}),
