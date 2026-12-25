@@ -195,7 +195,7 @@ class Person {
   #underHat(w) {
     const g = w.mesh.geometry, a = g.attributes.ha, own = w.sway ?? w.data.ha, on = this.small.hat; if (!on && !w.capped) return; const all = w.whole ??= g.index.array;
     if (!on) { w.capped = false; a.array.set(own); a.needsUpdate = true; g.setIndex(attr(all, 1)); return; }
-    const gone = underHat(this.#skulled(), g.attributes.position.array, a.array, own, /^(ponytail|tied)$/.test(w.key)); w.capped = true; g.attributes.position.needsUpdate = a.needsUpdate = true; g.setIndex(attr(all.filter((_, i) => { const k = i - i % 3; return !(gone[all[k]] && gone[all[k + 1]] && gone[all[k + 2]]); }), 1));
+    const gone = underHat(this.#skulled(), g.attributes.position.array, a.array, own, /^hair-(ponytail|tied)$/.test(w.key)); w.capped = true; g.attributes.position.needsUpdate = a.needsUpdate = true; g.setIndex(attr(all.filter((_, i) => { const k = i - i % 3; return !(gone[all[k]] && gone[all[k + 1]] && gone[all[k + 2]]); }), 1));
   }
   /** Which garment lies over which: [the inner one, the outer one]. */
   #pairs() { const { over, top, bottom, onepiece, shoes } = this.worn, out = []; if (shoes && bottom && !bottom.lap) { if (shoes.data.meta.tall ? !shoes.through : !bottom.through) out.push(shoes.data.meta.tall ? [bottom, shoes] : [shoes, bottom]); } if (this.#tucks() && !bottom.through) out.push([top, bottom]); else if (top && bottom && !bottom.lap && !top.through) out.push([bottom, top]); if (over && !over.through) for (const w of [top, onepiece, bottom]) if (w) out.push([w, over]); return out; }
