@@ -1,6 +1,6 @@
 """The three heads of family_best.py: sculpted as the White ones are, then what those can't do. In millimetres, as there; everything 0 when it isn't said.
 heights:(nose, mouth, chin)  how far up the underside of the nose, the mouth and the chin go; what is between them follows
-after:{...}  sculpt_mideast.py's words: nose, lids, fold, deep, at, wide;  hollow: how much shade under the cheekbone;  dimple: how deep"""
+after:{...}  sculpt_mideast.py's words: nose, lids, fold, deep, at, wide;  soft:(how much, how wide)  the cheek evened out into one curve (family.py, cheeks);  hollow: how much shade under the cheekbone;  dimple: how deep"""
 import sculpt_white, sculpt_mideast
 from lab import *; from scipy.interpolate import PchipInterpolator
 def heights(h,V,q):
@@ -9,9 +9,10 @@ def bigger(h,V,x=0,y=0,z=0,size=1):
     """the eyeball and its lids together: outwards, up, forwards, times as big; the bridge of the nose between them stays as it is"""
     e=sculpt_white.middle(h,V); s=np.sign(V[:,0]); w=(sculpt_white.near_eye(V,e,.0175,.045)*ss(.002,.0125,np.abs(V[:,0])))[:,None]; c=np.c_[s*e[0],np.full(len(s),e[1]),np.full(len(s),e[2])]; return V+w*(np.c_[s*x,np.full(len(s),y),np.full(len(s),z)]*1e-3+(V-c)*(size-1))
 def sculpt(h,D,q):
-    q=dict(q); after=dict(q.pop('after',{})); hi=q.pop('heights',None); hollow=q.pop('hollow',0); dim=q.pop('dimple',0); eyes=q.pop('eyes',None); D=sculpt_white.sculpt(h,D,q) if q else D; V=h.head0+D
+    q=dict(q); after=dict(q.pop('after',{})); hi=q.pop('heights',None); hollow=q.pop('hollow',0); soft=q.pop('soft',None); dim=q.pop('dimple',0); eyes=q.pop('eyes',None); D=sculpt_white.sculpt(h,D,q) if q else D; V=h.head0+D
     if eyes: V=bigger(h,V,**eyes)
     if hi: V=heights(h,V,hi)
+    if soft: from family import cheeks; V=h.head0+cheeks(h,V-h.head0,soft)
     if hollow: after.setdefault('at',[]); after['at']=list(after['at'])+[('cheek',(6,-13,-14),(11,9,16),(-hollow,0,-hollow*.4)),('cheek',(9,5,-12),(12,7,14),(hollow*.45,0,hollow*.2))]
     if dim: V=dimples(h,V,dim)
     D=V-h.head0; return sculpt_mideast.shape(h,'',D,after) if after else h.level(D)
