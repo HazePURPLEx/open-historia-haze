@@ -69,12 +69,13 @@ export const canOffer = (world, name, date) => {
 
 // --- What the AI is told, only while somebody is on something ---------------------------------------------------------
 const said = (drugs) => drugs.filter((drug) => drug.talk).map((drug) => `${drug.name.toLowerCase()} (talks ${drug.talk}; ${drug.feel})`).join(" and ");
-// (For the Advisor: him, and whoever took something with him today.)
+// (Him alone: for somebody on the phone with him, who can hear it.)
+export const hisHighText = (world, date, him = "He") => (said(onNow(world, "", date)) ? `Today, till the day is over, ${him} is on ${said(onNow(world, "", date))}. Whoever is with him may see it, and hear it. It never changes his own words or stops anything he does.` : "");
+// (For the Advisor: him, and whoever took something he offered today.)
 export const highText = (world, date, him = "He") => {
-  const his = said(onNow(world, "", date));
   const names = [...new Set(rows(world).filter((row) => row.who && row.date === date).map((row) => row.who))].filter((name) => said(onNow(world, name, date)));
   return [
-    his ? `Today, till the day is over, ${him} is on ${his}. People with him may see it. It never changes his own words or stops anything he does.` : "",
+    hisHighText(world, date, him),
     names.length ? `On something today, by their own choice: ${names.map((name) => `${name}, ${said(onNow(world, name, date))}`).join("; ")}.` : "",
   ].filter(Boolean).join(" ");
 };

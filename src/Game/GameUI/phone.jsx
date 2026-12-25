@@ -40,7 +40,7 @@ import { rostraLookVars } from "./rostraLooks.js";
 import { SocialPanel, StatusBar, activeGameId, readSeenNumbers, writeSeenNumber } from "./social.jsx";
 import { openPhoneAdvisorThread, openPhoneConversation } from "./phoneOpen.js";
 import { markOf, newSince, seenOf } from "./phoneSeen.js";
-import { answerPhoneGift, sendPhoneTextFirst } from "./phoneText.js";
+import { answerPhoneGift, answerPhoneText, sendPhoneTextFirst } from "./phoneText.js";
 import { mutateWorldState, readChatsState, readGameData } from "../../runtime/gameState.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { createPlayerActivity, PLAYER_ACTIVITY_EVENTS } from "../../runtime/playerActivity.js";
@@ -51,6 +51,7 @@ import { APPS, MapsApp, NewsApp, SettingsApp } from "./phoneApps.jsx";
 import { CalendarApp } from "./phoneCalendar.jsx";
 import { ContactsApp, MemoriesApp } from "./phonePeople.jsx";
 import { BankApp, BusinessApp, GiftsApp } from "./phoneMoney.jsx";
+import { ShopApp } from "./phoneShop.jsx";
 import { toYou } from "./household.jsx";
 import { CallScreen } from "./phoneCall.jsx";
 import { DatingApp } from "./phoneDating.jsx";
@@ -131,6 +132,13 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
     openText(person);
     setThanking(name);
     try { await answerPhoneGift({ person, gift: item }); } catch (failure) { console.warn("[phone] no word about the gift yet:", failure?.message || failure); } finally { setThanking(""); }
+  };
+  // Something from the black market offered to someone: their conversation opens, and their answer says if they took it.
+  const offered = async ({ name, text, drug }) => {
+    const person = { author: name, role: cardRoleOf(circle.people.find((entry) => entry.name === name)) };
+    openText(person);
+    setThanking(name);
+    try { await answerPhoneText({ person, text, offer: drug }); } catch (failure) { console.warn("[phone] no answer to the offer yet:", failure?.message || failure); } finally { setThanking(""); }
   };
   // A story sent to someone: whom, picked first; their conversation opens with it written.
   const [sharing, setSharing] = useState(null);
@@ -334,7 +342,8 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
         {screen === "share" && sharing && <SharePicker people={reachablePeople(world)} title={sharing.title} onPick={(person) => openText({ author: person.name, role: cardRoleOf(person), draft: `Did you see this? "${sharing.title}"` })} onBack={() => setScreen("news")} />}
         {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} places={placesOf(world, { home, today: gameDate })} onHome={() => setScreen("home")} onShow={onClose} />}
         {screen === "business" && <BusinessApp world={world} player={country} fmt={fmt} onHome={() => setScreen("home")} onOpen={() => (onOpenSheet ? onOpenSheet("business") : openCharacterTab("corporation"))} />}
-        {screen === "gifts" && <GiftsApp world={world} fmt={fmt} fortune={fortune} start={openFor.gifts} onGiven={(gift) => void giftSent(gift)} onHome={() => setScreen("home")} />}
+        {screen === "gifts" && <GiftsApp world={world} fmt={fmt} fortune={fortune} start={openFor.gifts} item={openFor.gift} onGiven={(gift) => void giftSent(gift)} onHome={() => setScreen("home")} />}
+        {screen === "shop" && <ShopApp world={world} date={gameDate} fmt={fmt} fortune={fortune} onGift={(gift) => { setOpenFor({ gift }); setScreen("gifts"); }} onOffer={(offer) => void offered(offer)} onHome={() => setScreen("home")} />}
         {screen === "memories" && <MemoriesApp onReading={readingMemories} key={openFor.memories || "every"} world={world} circle={circle} start={openFor.memories} onHome={() => setScreen("home")} />}
         {screen === "settings" && <SettingsApp wallpaper={wallpaper} onWallpaper={chooseWallpaper} often={normalizePhone(phone).settings.often} onOften={(often) => void mutateWorldState((world) => ({ ...world, phone: withTextOften(world.phone, often) })).catch(() => null)} onHome={() => setScreen("home")} />}
         {screen === "rostra" && rostraOn && (
