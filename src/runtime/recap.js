@@ -15,6 +15,7 @@ import { compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizePerson } from "./person.js";
 import { RECAPS_KEPT, normalizeRecap, normalizeSchedule } from "./schedule.js";
+import { barsMoved, hasYourStats, isYourBar } from "./yourStats.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 160) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -37,6 +38,12 @@ const byCount = (names) => {
   return [...tally.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 };
 
+const barsSaid = (before, after) => barsMoved(before, after).map(({ key, label, from, to, by, why, level }) => ({ stat: label, from, to, change: by, bar: key, why, ...(level ? { level } : {}) }));
+// A recap whose bars moved again as the period's days were gone through (a war won, a seat): the same one, with what they came to in all.
+export const withBarsAgain = (schedule, before, after, { from = "", to = "" } = {}) => {
+  const recap = hasYourStats(after) ? recapFor(schedule, from, to) : null;
+  return recap ? withRecap(schedule, { ...recap, stats: [...recap.stats.filter((row) => !row.bar), ...barsSaid(before, after)] }) : schedule;
+};
 // The recap of the period from `from` (the day the skip started on) to `to`, from the world before it and after it;
 // null where no day passed or nothing of his own life is there to tell.
 export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0, from = "", to = "" } = {}) => {
@@ -66,7 +73,9 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
   // His own stats, as they stood before and after.
   const was = normalizePerson(before?.person);
   const now = normalizePerson(after?.person);
+  // (The new bars with the reasons and any new level: yourStats.js barsMoved.)
   const stats = now.stats
+    .filter((stat) => !hasYourStats(after) || !isYourBar(stat.key))
     .map((stat) => {
       const a = Number(was.values[stat.key]);
       const b = Number(now.values[stat.key]);
@@ -74,7 +83,8 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
       const change = Math.round(((Number.isFinite(a) ? b - a : 0)) * 100) / 100;
       return change ? { stat: oneLine(stat.label || stat.name || stat.key, 60), from: Number.isFinite(a) ? a : null, to: b, change } : null;
     })
-    .filter(Boolean);
+    .filter(Boolean)
+    .concat(barsSaid(before, after));
 
   // Money: the lines his ledger gained in the period.
   // (Not what went into the wallet of one of his identities, which is that man's: the game writes his name before it.)

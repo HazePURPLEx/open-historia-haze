@@ -129,7 +129,7 @@ test("no line, card or scene makes a girlfriend, a wife, a contact or a night of
   }
   const both = said(world, "[HOUSEHOLD] night add | name: Imogen Thursfield and Bolt | date: 2016-02-20");
   assert.deepEqual(both.household.log.nights.map((night) => [night.name, list(night.with)]), [["Imogen Thursfield", []]], "her night is hers");
-  assert.equal(sceneGate(world, ["Bolt"], { date: day }).problem, "Bolt is a robot.");
+  assert.equal(sceneGate(world, ["Bolt"], { date: day }).problem, "Bolt is a robot, so the game has no age for it.");
   assert.equal(withContact(world, { name: "Bolt" }).robot, "Bolt");
   // One the size of a robot that he never said is one is no person either.
   const old = { ...world, character: normalizeCharacter({ builds: [{ name: "Ava", size: "robot", status: "ready" }, { name: "Rose", size: "gadget", status: "ready" }] }) };

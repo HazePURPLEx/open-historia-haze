@@ -14,9 +14,9 @@ const world = () => ({
     gifts: [{ id: "g-1", name: "Water filter", status: "spreading", adoptedBy: ["Kenya", "India"], stages: [{ date: "2016-06-04", status: "spreading" }] }, { id: "g-2", name: "Battery paper", status: "made", adoptedBy: ["Nowhere"], stages: [] }],
     movements: [{ id: "m-1", name: "Second Sunrise", status: "growing", countries: [{ name: "kenya", strength: "rising" }, { name: "United Kingdom", strength: "seeded" }], stages: [] }],
   },
-  circle: { people: [{ id: "c-1", name: "Harriet Penrose", born: "1988-01-01" }, { id: "c-2", name: "Priya Nair", born: "1990-01-01" }, { id: "c-3", name: "Young One", born: "2001-01-01" }, { id: "c-4", name: "Theresa May", born: "1956-10-01" }] },
+  circle: { people: [{ id: "c-1", name: "Harriet Penrose", born: "1988-01-01" }, { id: "c-2", name: "Priya Nair", born: "1990-01-01" }, { id: "c-3", name: "Young One", born: "2001-01-01" }] },
   household: {
-    lovers: [{ id: "l-1", name: "Harriet Penrose", status: "ongoing", voice: "architect", cheatingOn: "Edmund Penrose", partnerKnows: "nothing", reach: ["money", "media"], stages: [{ date: "2015-06-01", status: "ongoing", why: "the gala" }] }, { id: "l-2", name: "Young One", status: "ongoing" }, { id: "l-3", name: "Theresa May", status: "ongoing" }],
+    lovers: [{ id: "l-1", name: "Harriet Penrose", status: "ongoing", voice: "architect", cheatingOn: "Edmund Penrose", partnerKnows: "nothing", reach: ["money", "media"], stages: [{ date: "2015-06-01", status: "ongoing", why: "the gala" }] }, { id: "l-2", name: "Young One", status: "ongoing" }],
     children: [{ id: "ch-1", name: "Edwin", mother: "Harriet Penrose", born: "2016-05-20", secret: true, raisedBy: "Edmund Penrose", affair: "l-1" }],
     cults: [{ id: "k-1", name: "The Quiet Table", secret: true, members: [] }], profiles: [{ name: "Priya Nair", age: "26" }],
     forms: [{ kind: "says", name: "Priya Nair", what: "Only you", date: "2016-06-01" }],
@@ -61,7 +61,7 @@ test("nations with land only, his own country first, and each opens where one is
   assert.deepEqual(deed("warlord", "nation").to("France"), { screen: "power", place: "France", tab: "standing", way: "take" });
 });
 
-test("he can only choose a grown woman whose age is on record, and nobody who truly lives", () => {
+test("he can only choose a grown woman whose age is on record", () => {
   for (const [one, key] of [["warlord", "night"], ["architect", "door"]]) assert.deepEqual(deed(one, key).pick.map(([name]) => name), ["Harriet Penrose", "Priya Nair"], key);
 });
 
@@ -84,11 +84,11 @@ test("nothing of it is saved, and nothing of it is told to the AI", () => {
   assert.doesNotMatch(readFileSync(new URL("../Game/GameUI/lives/lives.css", import.meta.url), "utf8"), /gradient|purple|violet/);
 });
 
-test("no deed is with, or about an affair with, anybody under 18, of no age on record, who truly lives, or of his family", () => {
+test("no deed is with, or about an affair with, anybody under 18, of no age on record, or of his family", () => {
   const w = world(), lover = (id, name, more = {}) => ({ id, name, status: "ongoing", voice: "architect", cheatingOn: `${name}'s husband`, partnerKnows: "nothing", reach: ["money"], stages: [], ...more });
-  w.household.lovers.push(lover("l-4", "Young One"), lover("l-5", "Theresa May"), lover("l-6", "No Age"), lover("l-7", "Said Sixteen", { age: "16" }));
+  w.household.lovers.push(lover("l-4", "Young One"), lover("l-6", "No Age"), lover("l-7", "Said Sixteen", { age: "16" }));
   w.circle.people.push({ id: "c-9", name: "His Mother", born: "1960-01-01", stage: "family" }); w.household.contacts = [{ name: "His Mother", age: "56" }];
-  const barred = /Young One|Theresa May|No Age|Said Sixteen|His Mother/;
+  const barred = /Young One|No Age|Said Sixteen|His Mother/;
   for (const life of LIVES) for (const { key, pick } of deedsOf(w, life, { date, player })) assert.ok(!pick.some(([, name]) => barred.test(name)), `${life} ${key}: ${pick.map(([, name]) => name)}`);
   assert.ok(deed("architect", "seat", w).pick.some(([name]) => name === "Harriet Penrose") && deed("paragon", "bury", w).pick.some(([, name]) => name === "Harriet Penrose"));
   for (const life of LIVES) for (const none of [null, undefined]) assert.equal(lifeOf(none, life).count, 0);

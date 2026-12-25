@@ -9,11 +9,11 @@ const world = { person: { home: "London" }, character: { born: "1990-01-01" }, f
   { name: "Joan Vale", title: "Mother", group: "family", stage: "family", born: "1962-02-03" },
 ] } };
 
-test("whose look can be changed from their page: a grown-up by their records, and nobody of his family", () => {
+test("whose look can be changed from their page: a grown-up by their records, his family too", () => {
   assert.deepEqual(canEditLook(world, "Mara Finch", date), { shown: true, ready: true, why: "" });
   assert.deepEqual([canEditLook(world, "Olu Bright", date).shown, canEditLook(world, "Olu Bright", date).ready], [true, false], "asked for an age first");
   assert.equal(canEditLook(world, "Teddy Finch", date).shown, false, "a child");
-  assert.equal(canEditLook(world, "Joan Vale", date).shown, false, "his mother");
+  assert.equal(canEditLook(world, "Joan Vale", date).ready, true, "his mother");
   assert.equal(canEditOwnLook("1990-01-01", date).ready, true);
   assert.equal(canEditOwnLook("2000-01-01", date).shown, false);
   // His own date of birth is on no record yet (Rise to Power begins so): the press is there and says what it waits for.

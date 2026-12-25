@@ -128,3 +128,12 @@ test("a thing said to go somewhere else is there, and an Undo gives back its pla
   const kept = withRecordChange(before, after, { id: "one", date: DAY, player: "p" }), { world, blocked } = undoRecordChange(kept, "one"); assert.equal(blocked, ""); assert.deepEqual([at(world.character, "Laptop").inside, at(world.character, "Laptop").place], ["backpack", undefined]);
   const worn = withRecordChange({ character: KIT(), recordChanges: [] }, { character: withItemState(KIT(), "wool-coat", "worn"), recordChanges: [] }, { id: "two", date: DAY, player: "p" }); assert.deepEqual(worn.recordChanges[0].notes, ["Now wearing: Wool coat"]);
 });
+test("a car, a home, a coat and a phone are still his when he uses them; a bottle and one of a stack are gone (B-467)", () => {
+  const start = () => normalizeCharacter({ builds: [{ name: "Atlas Mark 1", size: "robot", status: "ready", worker: true, count: 3 }], possessions: [{ name: "Jaguar", category: "Vehicles" }, { name: "Vans", category: "Vehicles", quantity: 3 }, { name: "Flat in Hackney", category: "Properties" }, { name: "Wool coat", category: "Wardrobe" }, { name: "Mum's photo", category: "Other" }, { name: "Atlas Mark 1", category: "Gear", quantity: 3 },
+    { name: "Bottle of gin", category: "Other", takes: "drink", per: 1 }, { name: "Medkits", category: "Gear", quantity: 3 }, { name: "Sandwich", category: "Other" }] });
+  const run = (c, line) => { const done = file(c, `[CHARACTER] ${line}`); return { ...done, many: (name) => at(done.character, name)?.quantity ?? 0 }; };
+  for (const [name, many] of [["Jaguar", 1], ["Vans", 3], ["Flat in Hackney", 1], ["Wool coat", 1], ["Mum's photo", 1], ["Atlas Mark 1", 3]]) { const done = run(start(), `item use | name: ${name}`); assert.equal(done.many(name), many, name); assert.match(done.notes.join(), /used, and still his/); }
+  assert.equal(run(start(), "item use | name: Jaguar | quantity: all").many("Jaguar"), 1);
+  assert.deepEqual([run(start(), "item use | name: Bottle of gin").many("Bottle of gin"), run(start(), "item use | name: Medkits").many("Medkits"), run(start(), "item use | name: Medkits | quantity: all").many("Medkits"), run(start(), "item eat | name: Sandwich").many("Sandwich")], [0, 2, 0, 0]);
+  for (const line of ["item give | name: Jaguar | to: Mia", "item lose | name: Jaguar", "item sell | name: Jaguar | price: 9000", "item remove | name: Jaguar"]) assert.equal(run(start(), line).many("Jaguar"), 0, line);
+});

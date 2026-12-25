@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { runDays } from "./countryDays.js";
 import { gripOf } from "./grip.js";
 import { leaderOf } from "./leadersChanged.js";
-import { electionOf, hisSeats, ladderOf, partyLeader, raceFor, seatsText, withElectionCalled, withStand } from "./races.js";
+import { electionOf, hisSeats, ladderOf, partyLeader, partyText, raceFor, seatsText, withElectionCalled, withStand } from "./races.js";
 import { voteNight } from "./regions/index.js";
 import { advisorVotesBlock, fileVoteReply, normalizeVotes, openVotes, sharesOf, skipVotesBlock, splitVoteLines, voteCards, voteThatStops, votedHere, weighed } from "./votes.js";
 
@@ -181,4 +181,10 @@ test("he is himself, however a line says so", () => {
   assert.equal(raceFor(game(), { for: "parliament", in: "Leeds", party: "Labour", who: "Denise Okafor" }, at).race.him, undefined);
   assert.equal(raceFor(game(), { for: "rule", country: GB, front: "himself" }, at).race.front, undefined);
   assert.equal(raceFor(game(), { for: "rule", country: GB, front: "Denise Okafor" }, at).race.front, "Denise Okafor");
+});
+
+test("a party whose own name begins with The is not called the The (B-418)", () => {
+  assert.equal(partyText("The Dawn Party"), "The Dawn Party");
+  assert.equal(partyText("Labour Party"), "the Labour Party");
+  assert.equal(partyText("New Dawn"), "New Dawn");
 });

@@ -25,7 +25,8 @@ import { normalizeLaws } from "./laws.js";
 import { normalizeGovernment } from "./government.js";
 import { appearanceText } from "./appearance.js";
 import { normalizePerson, personStatRow } from "./person.js";
-import { barValue, isYourBar } from "./yourStats.js";
+import { barValue, isYourBar, ungrown } from "./yourStats.js";
+import { grown } from "./growing.js";
 import { normalizeVentures } from "./ventures.js";
 import { normalizeDeals } from "./deals.js";
 import { normalizeNights } from "./sceneNights.js";
@@ -506,7 +507,7 @@ const personNotes = (before, after) => {
   if (was.home !== now.home) notes.push(now.home ? (was.home ? `Moved from ${text(was.home, 60)} to ${text(now.home, 60)}` : `Lives in ${text(now.home, 60)}`) : "Home cleared");
   for (const stat of now.stats) {
     // (The new bars count in tenths, and a session at the gym is 1.3: yourStats.js.)
-    const standing = (person) => (!Object.hasOwn(person.values, stat.key) ? null : person.yours && isYourBar(stat.key) ? barValue({ person }, stat.key) : person.values[stat.key]);
+    const standing = (person) => (!Object.hasOwn(person.values, stat.key) ? null : person.yours && isYourBar(stat.key) ? Math.round(barValue({ person }, stat.key) * 10) / 10 : person.values[stat.key]);
     const a = standing(was), b = standing(now);
     if (a === b) continue;
     notes.push(stat.kind === "currency" && Number.isFinite(a) && Number.isFinite(b) ? `${text(stat.label, 60)}: ${money(b - a, stat.prefix || stat.suffix ? { prefix: stat.prefix || "", suffix: stat.suffix || "" } : undefined)}` : `${text(stat.label, 60)}: ${number(a)} → ${number(b)}`);
@@ -693,6 +694,7 @@ export const normalizeRecordChanges = (value) => list(value)
     sections: list(entry.sections).map(sectionNow).filter((key) => RECORD_SECTIONS.includes(key)),
     stats: entry.stats && typeof entry.stats === "object" && !Array.isArray(entry.stats) ? entry.stats : {},
     ...(entry.snapshot && typeof entry.snapshot === "object" && !Array.isArray(entry.snapshot) ? { snapshot: entry.snapshot.high ? { ...entry.snapshot, taken: entry.snapshot.high } : entry.snapshot } : {}),
+    ...(entry.grew && typeof entry.grew === "object" && !Array.isArray(entry.grew) ? { grew: entry.grew } : {}),
     undoable: entry.undoable !== false,
     ...(entry.undone === true ? { undone: true, undoneAt: text(entry.undoneAt, 40) } : {}),
   }))
@@ -713,9 +715,13 @@ const trimSnapshots = (entries) => {
 };
 
 // `after` with an entry for what changed since `before`, in its records; `after` as it is where nothing did.
-export const withRecordChange = (before, after, { id = "", source = "", date = "", round = 0, player = "", messageId = "", undoable = true, at = "", filing = null } = {}) => {
-  if (!after || typeof after !== "object") return after;
-  const { notes, sections, stats } = describeRecordChanges(before, after, { player });
+export const withRecordChange = (before, changed, { id = "", source = "", date = "", round = 0, player = "", messageId = "", undoable = true, at = "", filing = null } = {}) => {
+  if (!changed || typeof changed !== "object") return changed;
+  // What he did builds him (growing.js); a time skip has counted its own by now. Kept apart from the records it changed, as his money is, so that
+  // undoing a deal doesn't take back all else that has built him since. (Where his own stats changed as well, the snapshot of them holds it all.)
+  const count = undoable === false ? { world: changed, grew: [] } : grown(before, changed, { to: text(date, 20), player: text(player, 120) }), after = count.world;
+  const plain = describeRecordChanges(before, changed, { player }), apart = after !== changed && !plain.sections.includes("person");
+  const { notes, sections, stats } = after === changed ? plain : apart ? { ...plain, notes: [...plain.notes, ...NOTES_OF.person(sectionOf(before, "person"), sectionOf(after, "person"))].slice(0, NOTES_MOST) } : describeRecordChanges(before, after, { player });
   if (!sections.length) return after;
   const entry = {
     id: text(id, 120) || newId(),
@@ -729,6 +735,7 @@ export const withRecordChange = (before, after, { id = "", source = "", date = "
     notes: notes.length ? notes : ["Records changed"],
     sections,
     stats,
+    ...(apart ? { grew: { grew: count.grew, most: count.most } } : {}),
     undoable: undoable !== false,
     ...(undoable !== false ? { snapshot: Object.fromEntries(sections.map((key) => [key, keptOf(key, sectionOf(before, key), sectionOf(after, key))])) } : {}),
   };
@@ -778,14 +785,25 @@ export const undoPlanFor = (world, id) => {
   return { entries: plan, blocked: "" };
 };
 
+// A snapshot of him with what something built taken out of it: the same parts of him.
+const keptLess = (person, parts, grew) => {
+  const was = ungrown({ person: { ...person, ...Object.fromEntries(Object.entries(parts).filter(([, value]) => value !== null)) } }, grew).person;
+  return Object.fromEntries(Object.keys(parts).map((key) => [key, was[key] ?? null]));
+};
 // The world with `id` and every later change to the same records taken back: each section put back as it was before
 // the earliest of them, and the player's stats they moved put back. { world, undone: [ids], blocked }.
 export const undoRecordChange = (world, id, { at = "" } = {}) => {
   const plan = undoPlanFor(world, id);
   if (plan.blocked) return { world, undone: [], blocked: plan.blocked };
-  let next = { ...world };
+  let next = { ...world }, all = normalizeRecordChanges(world?.recordChanges);
   for (const entry of plan.entries.slice().reverse()) {
     for (const key of entry.sections) if (entry.snapshot?.[key]) next = key === "offices" ? withOfficesKept(next, entry.snapshot.offices) : { ...next, [key]: putBack(key, sectionOf(next, key), entry.snapshot[key], next) };
+    if (entry.grew) {
+      next = ungrown(next, entry.grew);
+      // And out of what later changes to his stats kept of him, or undoing one of those would bring it back (BUGS.md B-420).
+      const at = all.findIndex((one) => one.id === entry.id);
+      all = all.map((one, index) => (index > at && one.snapshot?.person?.__parts ? { ...one, snapshot: { ...one.snapshot, person: { __parts: keptLess(next.person, one.snapshot.person.__parts, entry.grew) } } } : one));
+    }
     const player = entry.player;
     if (player && next.countryStats?.[player]) {
       const stats = JSON.parse(JSON.stringify(next.countryStats[player]));
@@ -823,7 +841,7 @@ export const undoRecordChange = (world, id, { at = "" } = {}) => {
   // not replay an undelivered summary after the user has undone that entry.
   if (undone.has(next.pendingSceneCompletion?.recordChangeId)) next.pendingSceneCompletion = null;
   const when = at || new Date().toISOString();
-  next.recordChanges = trimSnapshots(normalizeRecordChanges(world?.recordChanges).map((entry) => (undone.has(entry.id) ? { ...entry, undone: true, undoneAt: when } : entry)));
+  next.recordChanges = trimSnapshots(all.map((entry) => (undone.has(entry.id) ? { ...entry, undone: true, undoneAt: when } : entry)));
   return { world: next, undone: [...undone], blocked: "" };
 };
 

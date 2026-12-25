@@ -13,6 +13,7 @@
 // Pure, and runs in bare node.
 import { AIS_MOST, withAi, withNewAi, AI_TIERS, FORESIGHT_SKIP, RESEARCH_AI_PACE, aisAtWork, aisOf, researchBoostOf, withAiMemory } from "./ais.js";
 import { powerEffectsOf } from "./powerEffects.js";
+import { statsAtWork } from "./yourStats.js";
 import { normalizeScience, paceOf, techStatus, withKnownTechs } from "./science.js";
 import { personStatValue } from "./person.js";
 import { addGameDays } from "./gameDates.js";
@@ -43,7 +44,7 @@ export const capabilitiesOf = (world, { advisor = "JAX" } = {}) => {
   if (future.advisorYear) advisorTier = "core";
   const boost = researchBoostOf(character, world);
   const researchTier = boost.tier;
-  const effects = powerEffectsOf(character);
+  const effects = powerEffectsOf(character, { stronger: statsAtWork(world).powers });
   const foresight = boost.foresight;
   const reach = Math.max(0, Math.min(100, Number(personStatValue(world, "publicProfile")) || 0));
   const caps = {

@@ -23,6 +23,7 @@ import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { ageOn, bornFromAge, normalizeBorn } from "./ages.js";
 import { ADVISOR_WANTS, WANTS_ASKED, WANTS_ROOM, WANTS_TOLD, byLatest, fitting, ownWantText, skipWantsText, wantBits, wantOf, withWantLine } from "./wants.js";
+import { statsAtWork } from "./yourStats.js";
 export const CIRCLE_GROUPS = Object.freeze(["circle", "friend", "secret", "people"]);
 // "if theres is a women / a teacher / a boss we want to keep track of theres no real system for this" (HazePURPLEx,
 // 2026-12-13): the People column, everyone else in his life (a teacher, a boss, a colleague, a neighbour, a rival),
@@ -338,7 +339,7 @@ const SKIP_FIELDS = Object.freeze(["where", "status", "standing", "feels", "part
 const SKIP_ADD_FIELDS = Object.freeze(["title", "role", "species", "powers", "deal", "where", "orders", "status", "standing", "feels", "partner"]);
 // `room`: how many more of them may bring him something that waits for his answer (waiting.js roomIn).
 // `robot`: whether a name is a robot's he built and nobody else's (robotPeople.js); no card is made of one.
-export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0, robot = null } = {}) => {
+export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0, robot = null, friendly = false } = {}) => {
   let c = normalizeCircle(circle);
   // (Those dead before it began: "feels happy" was filed on Tom Ashby after his funeral, BUGS.md B-79. A skip that has one die may still say how.)
   const dead = new Set(skip ? c.people.filter((person) => person.status === "dead").map((person) => person.id) : []);
@@ -410,6 +411,8 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
     next = wanted.record;
     // One of the People a line is about has just been part of his story: seen on that day.
     if ((next.group === "people") && dateOf(date)) next.lastSeen = dateOf(fields.seen) || dateOf(date);
+    // (Everybody new starts out friendly, once his Charm is among the best: yourStats.js. One said to be cold or hostile is as said.)
+    if (friendly && !found && ["", "neutral"].includes(next.standing || "")) next.standing = "warm";
     const after = withPerson(c, next);
     if (JSON.stringify(after) === JSON.stringify(c)) continue;
     c = after;
@@ -424,14 +427,14 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
 export const fileCircleReply = (world, reply, { date = "", robot = null } = {}) => {
   const ops = readCircleLines(reply, { tagged: true });
   if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
-  const applied = applyCircleOps(world?.circle, ops, { date, robot });
+  const applied = applyCircleOps(world?.circle, ops, { date, robot, friendly: statsAtWork(world).startsFriendly });
   return { world: applied.changed ? { ...world, circle: applied.circle } : world, changed: applied.changed, notes: applied.notes, reply: withoutCircleLines(reply) };
 };
 // A time skip's lines (its characterUpdates). { world, changed, notes }
 export const fileCircleSkipLines = (world, lines, { date = "", room = 0, robot = null } = {}) => {
   const ops = readCircleLines(list(lines).map(String).join("\n"), { tagged: false });
   if (!ops.length) return { world, changed: false, notes: [] };
-  const applied = applyCircleOps(world?.circle, ops, { date, skip: true, room, robot });
+  const applied = applyCircleOps(world?.circle, ops, { date, skip: true, room, robot, friendly: statsAtWork(world).startsFriendly });
   return { world: applied.changed ? { ...world, circle: applied.circle } : world, changed: applied.changed, notes: applied.notes };
 };
 
@@ -687,7 +690,7 @@ const workSection = (circle, who) => {
 
 // `from`, `to`: the period; `about`: his Actions, whose people's wants come first; `room`: how many of them may ask
 // something of him in it (waiting.js roomIn).
-export const skipCircleBlock = (whole, { player = "", date = "", from = date, to = "", about = "", room = 0 } = {}) => {
+export const skipCircleBlock = (whole, { player = "", date = "", from = date, to = "", about = "", room = 0, powerful = false } = {}) => {
   const circle = toldCircle(whole, about);
   const { told, empty } = wantersOf(circle, about);
   const text = circleText(circle, { deeds: 1, date, wanting: told.map((p) => p.id) }) || "Nobody yet.";
@@ -698,7 +701,7 @@ export const skipCircleBlock = (whole, { player = "", date = "", from = date, to
     `Each carries on with their assignment and standing orders, with the powers written here; a dead, missing or captured one does nothing.`,
     text,
     ...workSection(circle, who),
-    ...skipWantsText({ told: told.length, empty: empty.map((p) => p.name), who, days: diffGameDays(from, end) ?? 30, room }),
+    ...skipWantsText({ told: told.length, empty: empty.map((p) => p.name), who, days: diffGameDays(from, end) ?? 30, room, powerful }),
     ...(normalizeCircle(circle).people.some((p) => p.group === "secret") ? [`Secret agents: nobody in the world knows they work for ${who}. Their work shows in this period's events only as its results (a leak, a sudden change of heart, an accident, a vote that turns), never credited to him or named as his, unless an event of this period exposes one: then write it, with status: exposed.`] : []),
     ...(normalizeCircle(circle).people.some((p) => p.group === "people") ? [`The people in ${who}'s life carry on with their own lives this period; one who meets him or hears of what he did may think better or worse of him. When an event changes how one of them gets on with him, write: circle update | name: <name> | standing: <hostile, cold, neutral, warm or close> | feels: <why, a few words> | deed: <what happened between them>, and where it is their first meeting, met: <where and how, and the day>. Where an event changes what one of them is to him, add stage: <met, known, talking, dating, friend, or ex where it plainly ended>; never girlfriend or wife, which only ${who} decides. One with a relationship of their own is with that person until an event changes it: then write circle update | name: <name> | partner: <who, and how it stands; none when it ends>.`] : []),
     "When an event has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line, their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, exposed, retired or dead> | deed: <what they did, a few words> | orders: done (only when their orders were carried out or failed for good). Give only the fields that changed.",

@@ -30,3 +30,9 @@ How many hands have more than 8 % of the back of their fingers hidden by the oth
 - **Saved scenes:** arms and hands stand up to 2.5 cm from where they were drawn before, which is where he had put them by the numbers.
 
 Money and what the AI is sent: nothing.
+
+## Her legs in Talk (job 99, B-192)
+
+Her pose was laid while he still sat too close, so her far foot was sent off his leg and into the seat, and only then were they moved apart. Which way it ended up was a matter of a few centimetres in their sizes. They are moved apart first now, and a foot meant for the floor stands clear of the seat, heel too (`feetdown` in `move/ready.js`). In trousers she still folds one leg up on the seat. Seven couples, in a dress and in jeans, size set before and after: no leg touches the other's, where it went up to 6 cm in. Scenes already kept stay as they are.
+
+![Talk, three couples](talk.jpg)

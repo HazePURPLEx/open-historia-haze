@@ -47,6 +47,8 @@ const normalizeMirror = (raw) => {
     ...(dateOf(raw.knownSince) ? { knownSince: dateOf(raw.knownSince) } : {}),
     ...(Number.isInteger(raw.savingCarry) && Math.abs(raw.savingCarry) <= 15 && raw.savingCarry ? { savingCarry: raw.savingCarry } : {}),
     ...(Array.isArray(raw.briefed) ? { briefed: raw.briefed.map(key => oneLine(key, 140)).filter(Boolean).slice(-32) } : {}),
+    // What of hers he has used, so that it builds her life (growing.js).
+    ...(list(raw.helped).length ? { helped: list(raw.helped).map((one) => ({ what: oneLine(one?.what, 120), date: dateOf(one?.date) })).filter((one) => one.what && one.date).slice(-40) } : {}),
     knows: knowsOf(raw.knows) || "no", back: yes(raw.back), since: dateOf(raw.since),
     ...(husband ? { husband: { name: husband, about: oneLine(raw.husband.about, 240), left: yes(raw.husband.left), ...(dateOf(raw.husband.since) ? { since: dateOf(raw.husband.since) } : {}) } } : {}),
     ...(raw.monthly !== undefined || raw.hidden !== undefined ? { hidden: money(raw.hidden), monthly: money(raw.monthly) } : {}),

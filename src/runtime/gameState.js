@@ -457,6 +457,8 @@ export const WORLD_DEFAULTS = {
   cannotGenerate: "",
   // His own rules for the scene maker's Describe somebody; none: the preset ones (SceneMaker/js/page/describe.js).
   makerRules: "",
+  // His own rules for intimacy scenes (sceneRules.js).
+  intimacyRules: "",
   startingTimelineText: "",
   units: [],
 };
@@ -4907,6 +4909,7 @@ export const normalizeWorldState = (world) => {
     canGenerate: generationText(nextWorld.canGenerate),
     cannotGenerate: generationText(nextWorld.cannotGenerate),
     makerRules: generationText(nextWorld.makerRules),
+    intimacyRules: generationText(nextWorld.intimacyRules),
     startingTimelineText: normalizeOptionalString(nextWorld.startingTimelineText),
     units,
     // Pruned against the units computed just above, on every read AND write, so

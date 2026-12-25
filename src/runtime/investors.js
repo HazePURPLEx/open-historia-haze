@@ -21,6 +21,7 @@ import { EARNING_STAGES, companyVentures, normalizeVentures, ownerOf, payerOf, v
 import { personStatValue } from "./person.js";
 import { resolveBusinessOffer } from "./businessOffers.js";
 import { techAtWork } from "./techAtWork.js";
+import { statsAtWork } from "./yourStats.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -56,7 +57,7 @@ const normalizeOffer = (raw) => {
   if (!what || !who || !(Number(raw.money) > 0)) return null;
   return { id: oneLine(raw.id, 60) || newId(), kind: raw.kind === "whole" ? "whole" : "slice", who, what, percent: raw.kind === "whole" ? 100 : Math.max(0.1, Math.min(100, Number(raw.percent) || 10)), money: cents(raw.money), status: ["offered", "accepted", "refused", "gone"].includes(raw.status) ? raw.status : "offered", date: dateOf(raw.date), until: dateOf(raw.until), ...(raw.final === true ? { final: true } : {}), ...(oneLine(raw.into, 100) ? { into: oneLine(raw.into, 100) } : {}), ...(Number(raw.share) > 0 ? { share: Math.round(Math.min(100, Number(raw.share)) * 100) / 100 } : {}),
     // What its percent is of (businessOffers.js): "company", points of the whole; none, a part of his part, as kept before.
-    ...(raw.basis === "company" ? { basis: "company" } : {}), ...(["sale", "issue"].includes(raw.operation) ? { operation: raw.operation } : {}) };
+    ...(raw.basis === "company" ? { basis: "company" } : {}), ...(["sale", "issue"].includes(raw.operation) ? { operation: raw.operation } : {}), ...(raw.opened === true ? { opened: true } : {}) };
 };
 const normalizeFloat = (raw) => (oneLine(raw?.company, 100) && Number(raw.price) > 0 ? { company: oneLine(raw.company, 100), base: cents(raw.base), marked: cents(raw.marked), mood: Math.max(0.4, Math.min(2.5, Number(raw.mood) || 1)), price: Math.round(Number(raw.price) * 10000) / 10000, since: dateOf(raw.since), history: list(raw.history).map((row) => ({ date: dateOf(row?.date), price: Math.round((Number(row?.price) || 0) * 10000) / 10000 })).filter((row) => row.date && row.price > 0).slice(-HISTORY_MOST) } : null);
 export const normalizeInvestors = (raw) => ({
@@ -102,6 +103,9 @@ export const takeShares = (world, company, who, percent = Infinity) => {
   return withKept(withStake(world, held.name, (stake) => stake + part), { gifts: nextGifts });
 };
 
+// How much more than they first say they would pay, as a part of it: theirs from the day they come.
+const spareOf = (id) => 0.08 + chance(`${id}|most`) * 0.32;
+
 // --- Who comes ---------------------------------------------------------------------------------------------
 // The day after `from` the next comes, about every `every` days, by the one roll its day and name give.
 const comesOn = (seed, every) => 1 + Math.floor(-Math.log(1 - chance(`${seed}|when`)) * every);
@@ -112,7 +116,8 @@ export const offersComing = (world, from, to, { leader = "" } = {}) => {
   const open = (name) => offers.some((offer) => offer.status === "offered" && fold(offer.what) === fold(name) && !(offer.until && diffGameDays(offer.until, to) > 0));
   const sought = (name) => seeking.some((one) => fold(one) === fold(name));
   // (More from each with what he has found of investing: techAtWork.js.)
-  const known = 1 + fame(world) / 50, more = techAtWork(world, { date: from }).offers;
+  // (And by what he is: Connections brings those with more money, Business makes them pay more: yourStats.js.)
+  const he = statsAtWork(world), known = 1 + fame(world) / 50, more = techAtWork(world, { date: from }).offers * he.offers * he.investors * he.herTerms;
   const coming = [];
   const add = (kind, what, every, hot, build) => {
     const seed = `${from}|${kind}|${fold(what)}`;
@@ -120,7 +125,8 @@ export const offersComing = (world, from, to, { leader = "" } = {}) => {
     if (day > days || open(what)) return;
     const names = kind === "whole" ? BUYERS : INVESTORS;
     // Priced on a part of the whole company's worth, and kept as that: points of the whole (businessOffers.js).
-    coming.push({ id: `offer-${from}-${kind}-${fold(what).replace(/[^a-z0-9]+/g, "-")}`, kind, ...(kind === "slice" ? { basis: "company" } : {}), what, who: names[Math.floor(chance(`${seed}|who`) * names.length)], ...build((part) => chance(`${seed}|${part}`)), status: "offered", date: addGameDays(from, day), until: addGameDays(from, day + OPEN_DAYS), day });
+    const id = `offer-${from}-${kind}-${fold(what).replace(/[^a-z0-9]+/g, "-")}`, built = build((part) => chance(`${seed}|${part}`));
+    coming.push({ id, kind, ...(kind === "slice" ? { basis: "company" } : {}), what, who: names[Math.floor(chance(`${seed}|who`) * names.length)], ...built, ...(he.opensWithMost ? { money: nice(built.money * (1 + spareOf(id))), opened: true } : {}), status: "offered", date: addGameDays(from, day), until: addGameDays(from, day + OPEN_DAYS), day });
   };
   for (const company of companiesOf(world)) {
     if (company.value < SLICE_FROM || company.stake < 20 || floats.some((one) => fold(one.company) === fold(company.name))) continue;
@@ -209,12 +215,14 @@ export const refuseOffer = (world, id, { date = "" } = {}) => {
   if (!deals.some((deal) => deal?.offerId === id && deal.status === "talking")) return refused;
   return { ...refused, deals: { ...refused.deals, deals: deals.map((deal) => (deal?.offerId === id && deal.status === "talking" ? { ...deal, status: "declined", ready: false, history: [...list(deal.history), { date, text: "He refused the offer" }] } : deal)) } };
 };
-// He asks for more, once: they pay it if it is within what they had in mind, or stay where they are. Either is their last word.
+// He asks for more, once: they pay it if it is within what they had in mind, or stay where they are. Either is their last word. What they had in
+// mind goes further the more he is trusted; one who opened with it all (`opened`: his Business at level 5) has only that left.
 export const askMore = (world, id, money) => {
   const offer = offerOf(world, id);
   const asked = cents(money);
   if (!offer || offer.final || !(asked > offer.money)) return world;
-  return changeOffer(world, id, { final: true, ...(asked <= offer.money * (1.08 + chance(`${offer.id}|most`) * 0.32) ? { money: asked } : {}) });
+  const spare = spareOf(offer.id), most = (offer.money / (offer.opened ? 1 + spare : 1)) * (1 + spare * statsAtWork(world).asking);
+  return changeOffer(world, id, { final: true, ...(asked <= most ? { money: asked } : {}) });
 };
 export const seekOffers = (world, name, on = true) => withKept(world, { seeking: [...kept(world).seeking.filter((one) => fold(one) !== fold(name)), ...(on ? [name] : [])] });
 export const floatCompany = (world, name, percent, { date = "", player = "", into = "company" } = {}) => {

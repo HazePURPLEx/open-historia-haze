@@ -13,6 +13,7 @@ import { movePersonStat } from "../person.js";
 import { bornFromAge } from "../ages.js";
 import { findPerson, normalizeCircle, withPerson, withStage as withMet } from "../circle.js";
 import { areaById, areaNamed, CITIES, gangById, gangNamed } from "./areas.js";
+import { hasYourStats, statsAtWork } from "../yourStats.js";
 
 export const HIMSELF = 5, YEARS_TAKE = 12;
 const fold = (value) => String(value ?? "").trim().toLowerCase();
@@ -44,25 +45,30 @@ export const cityGround = (world, city) => {
 };
 const everyArea = (world) => CITIES.flatMap((city) => cityGround(world, city));
 
-// His men, all told.
-export const hisMen = (world, ground = everyArea(world)) => {
+// The men of his streets and of the gangs that stand with him; how many he counts for himself; and what they all come to in a fight. In a game
+// with the new bars that goes by his Fitness and by how he leads them, and the Warlord's Mirror sends her own once she is his (yourStats.js).
+export const menWithHim = (world, ground = everyArea(world)) => {
   const { stands } = gangsOf(world);
-  return HIMSELF + ground.reduce((sum, one) => sum + (one.his || stands[one.gang?.id]?.how === "allied" ? one.men : 0), 0);
+  return ground.reduce((sum, one) => sum + (one.his || stands[one.gang?.id]?.how === "allied" ? one.men : 0), 0);
 };
+export const himself = (world) => statsAtWork(world).men ?? HIMSELF;
+export const hisMen = (world, ground = everyArea(world)) => { const { soldiers, herMen } = statsAtWork(world); return Math.round((himself(world) + herMen + menWithHim(world, ground) * soldiers) * 10) / 10; };
 export const fightDays = (theirs, his) => Math.max(1, Math.ceil((2 * theirs) / his));
+// What streets that bring `pays` a month cost him: less, the better his Street name.
+export const costOf = (world, pays) => Math.round(pays * YEARS_TAKE * statsAtWork(world).prices);
 
 // The gangs of a city: { ...gang, how ("" their own, "allied" or "his"), areas, men, price (for the whole of it), atWar }.
 export const cityGangs = (world, city) => {
   const ground = cityGround(world, city), { stands, fights } = gangsOf(world), rivals = list(world?.character?.rivals);
   return city.gangs.map((gang) => {
     const areas = ground.filter((one) => one.gang?.id === gang.id);
-    return { ...gang, how: stands[gang.id]?.how || "", areas, men: areas.reduce((sum, one) => sum + one.men, 0), price: areas.reduce((sum, one) => sum + one.pays * YEARS_TAKE, 0),
+    return { ...gang, how: stands[gang.id]?.how || "", areas, men: areas.reduce((sum, one) => sum + one.men, 0), price: costOf(world, areas.reduce((sum, one) => sum + one.pays, 0)),
       atWar: fights.some((one) => one.gang === gang.id) || rivals.some((one) => fold(one.name) === fold(gang.name) && one.status === "at war") };
   });
 };
 const targetOf = (world, gangId, areaId) => {
   const ground = everyArea(world), areas = ground.filter((one) => (areaId ? one.id === areaId && !one.his : one.gang?.id === gangId));
-  return { ground, areas, men: areas.reduce((sum, one) => sum + one.men, 0), price: areas.reduce((sum, one) => sum + one.pays * YEARS_TAKE, 0) };
+  return { ground, areas, men: areas.reduce((sum, one) => sum + one.men, 0), price: costOf(world, areas.reduce((sum, one) => sum + one.pays, 0)) };
 };
 
 // --- What he does ----------------------------------------------------------------------------------------------------------
@@ -80,9 +86,10 @@ const withBoss = (world, gang, date, { role = `runs ${gang.name}, a London gang`
   return { ...world, circle: withPerson(circle, known(has ? { ...has, role } : { name: gang.boss, group: "people", role, born: bornFromAge(gang.age, date) })) };
 };
 // Each borough that becomes his raises his Underworld standing, where the game keeps that number (HazePURPLEx, 2026-12-25: "Yes to all"). One
-// lost takes nothing off. `before`: the world as it was.
+// lost takes nothing off. `before`: the world as it was. (With the new bars that is growing.js's to count, for Street name and his Warlord both.)
 export const STANDING = 3;
 export const withStanding = (before, world) => {
+  if (hasYourStats(world)) return world;
   const was = new Set(everyArea(before).filter((one) => one.his).map((one) => one.id)), won = everyArea(world).filter((one) => one.his && !was.has(one.id)).length;
   return won ? movePersonStat(world, "underworld", won * STANDING).world : world;
 };
@@ -126,7 +133,7 @@ export const buyGround = (world, player, { gang: gangId = "", area = "", date })
 };
 // How long a fight would take, and the day it would be won: after the one before it.
 export const fightPlan = (world, { gang = "", area = "", date }) => {
-  const { ground, men } = targetOf(world, gang, area), days = fightDays(men, hisMen(world, ground)), begun = gangsOf(world).fights.reduce((day, one) => later(one.due, day), date);
+  const { ground, men } = targetOf(world, gang, area), days = statsAtWork(world).quickFight ? 1 : fightDays(men, hisMen(world, ground)), begun = gangsOf(world).fights.reduce((day, one) => later(one.due, day), date);
   return { men, days, begun, due: addGameDays(begun, days) };
 };
 export const startFight = (world, { id, gang: gangId = "", area = "", date }) => {
@@ -153,6 +160,9 @@ const settled = (world) => {
   const { fights } = gangsOf(world), left = fights.filter((one) => targetOf(world, one.gang, one.area).areas.length);
   return left.length === fights.length ? world : withGangs(world, { fights: left });
 };
+// A borough's own record of how it became his, where that was a fight.
+const BY_FIGHT = " in a fight";
+export const foughtFor = (why) => String(why || "").endsWith(BY_FIGHT);
 // The fights won by `date`: each area his from the day it was won. { world, notes }
 export const settleFights = (world, date) => {
   if (!world?.gangs || !isCanonicalGameDate(date)) return { world, notes: [] };
@@ -164,7 +174,7 @@ export const settleFights = (world, date) => {
     const gang = gangById(fight.gang), { areas } = targetOf(next, fight.gang, fight.area);
     next = callOff(next, fight.id).world;
     if (!areas.length) continue;
-    const why = `Taken from ${gang.name} in a fight`;
+    const why = `Taken from ${gang.name}${BY_FIGHT}`;
     next = withAreas(next, areas.map((one) => one.id), { date: fight.due, why });
     next = beaten(next, gang, { date: fight.due, why: "He has all their streets" });
     notes.push(`${areas.map((one) => one.name).join(", ")} taken from ${gang.name}`);

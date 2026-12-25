@@ -22,6 +22,8 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { Link } from "./window/Link.jsx";
 import { normalizePerson } from "../../runtime/person.js";
 import { buildsOf, fadingStats, normalizeSchedule } from "../../runtime/schedule.js";
+import { hasYourStats, isYourBar } from "../../runtime/yourStats.js";
+import { OnForm, YourBars } from "./YourBars.jsx";
 
 
 // The screen's own classes: its layout, and the narrow one for a phone.
@@ -103,6 +105,7 @@ export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt,
         {counts.length > 0 && <div className="oh-sheet-counts">{counts.map((stat) => <span key={stat.key} data-no-translate>{stat.icon ? `${stat.icon} ` : ""}{stat.label} <b>{Number(record.values[stat.key] ?? 0).toLocaleString("en-GB")}</b></span>)}</div>}
         {children ? <div className="oh-person-press">{children}</div> : null}
       </div>
+      {hasYourStats({ person }) && <OnForm world={{ person, character: sheet }} date={date} />}
       {onMoney ? <button type="button" className="oh-sheet-money" onClick={onMoney}>{money}</button> : <div className="oh-sheet-money">{money}</div>}
     </header>
   );
@@ -115,7 +118,7 @@ export const StatBars = ({ person, schedule, science }) => {
   const record = normalizePerson(person);
   const s = normalizeSchedule(schedule);
   const fields = Array.isArray(science?.settings?.fields) ? science.settings.fields : [];
-  const bars = record.stats.filter((stat) => Number.isFinite(stat.maximum) && stat.maximum <= 100 && stat.kind !== "currency");
+  const bars = record.stats.filter((stat) => Number.isFinite(stat.maximum) && stat.maximum <= 100 && stat.kind !== "currency" && !(record.yours && isYourBar(stat.key)));
   if (!bars.length) return null;
   // What a routine built and none keeps up now (schedule.js fadingStats).
   const fading = new Set(fadingStats({ person, schedule }).map((row) => row.key));
@@ -181,6 +184,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
   const working = sheet.jobs.filter((job) => job.status === "working");
   return (
     <>
+      {hasYourStats({ person }) && <YourBars world={{ person, character: sheet }} date={date} />}
       <StatBars person={person} schedule={schedule} science={science} />
       <div className="ohc-cards">
         <Card title="Worth">
@@ -306,7 +310,7 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date =
   );
 };
 
-export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm, date = "", schedule = null }) => {
+export const PossessionsTab = ({ sheet, locked, busy, write, writeWorld, fmt, RecordForm, date = "", schedule = null, figure = "" }) => {
   const [find, setFind] = useState("");
   const [sort, setSort] = useState("category");
   const [editing, setEditing] = useState(null);
@@ -332,7 +336,7 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm, da
     : <PossessionCard key={item.id} item={item} withCategory={withCategory} locked={locked} fmt={fmt} date={date} write={write} onEdit={() => setEditing(item.id)} />);
   return (
     <>
-      <WornPanel sheet={sheet} schedule={schedule} date={date} locked={locked} busy={busy} write={write} />
+      <WornPanel sheet={sheet} schedule={schedule} date={date} locked={locked} busy={busy} write={write} writeWorld={writeWorld} figure={figure} />
       <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.6rem", marginBottom: "0.8rem" }}>
         <input value={find} onChange={(event) => setFind(event.target.value)} placeholder="Search your things" aria-label="Search your things"
           style={{ background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, flex: "1 1 12rem", font: "inherit", fontSize: "0.95rem", minWidth: 0, padding: "0.45rem 0.65rem" }} />

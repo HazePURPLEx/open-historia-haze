@@ -11,7 +11,7 @@ import { rulesForTurn } from "../../src/runtime/ruleSections.js";
 import { openVotes } from "../../src/runtime/votes.js";
 
 const read = async (name) => { const zip = await JSZip.loadAsync(fs.readFileSync(`scenarios/${name}`)); return { zip, pack: JSON.parse(await zip.file("scenario.json").async("string")) }; };
-const { pack } = await read("Fate-Rise-to-Power-1.0-Scenario.zip"), old = await read("Fate-London-Roboticist-6.7-Scenario.zip"), { world } = pack.data;
+const { pack } = await read("Fate-Rise-to-Power-1.1-Scenario.zip"), old = await read("Fate-London-Roboticist-6.7-Scenario.zip"), { world } = pack.data;
 const form = withPlayerName(normalizeStartForm(world.startForm), "Zed Smith"), START = "2016-01-01";
 const begun = (strength) => fileCharacterReply(structuredClone(world), startFormLines(form, { ...startFormValues(form), strength }).join("\n"), { date: START, player: "Zed Smith" }).world;
 const awake = (w) => normalizeCharacter(w.character).powers.filter((power) => !powerIsOff(power)).map((power) => power.name);
@@ -42,6 +42,10 @@ test("three strengths, and each wakes what it says", () => {
   for (const name of ["Shield", "Lightning", "X-ray Vision", "Null-Gravity Aura", "Past Lives"]) assert.ok(ring.includes(name), name);
   for (const name of ["Absolute Mind", "Gemini Engine", "Master Roboticist", "The Talent Eye", "Magnetism"]) assert.ok(genius.includes(name), name);
   for (const name of ["Shield", "Teleportation", "Lightning"]) assert.ok(!genius.includes(name), name);
+});
+test("no home country is asked: its story is written for London, and the others ask as they did", () => {
+  assert.equal(form.homeSet, true); assert.equal(world.person.home, "United Kingdom");
+  assert.equal(normalizeStartForm(old.pack.data.world.startForm).homeSet, undefined);
 });
 test("the start's own lines: his age, home, money, parents and what they went through", () => {
   const lines = startFormLines(form, { ...startFormValues(form), strength: "full" });
@@ -82,7 +86,30 @@ test("the game still counts London's Mayor, the referendum and America's preside
 });
 test("the world, the women and the bedroom are 6.7's", () => {
   const was = old.pack.data.world;
-  for (const part of ["politicalActors", "institutions", "powerStatus", "regionOwnershipOverrides", "wars", "regions", "science"]) assert.deepEqual(world[part], was[part], part);
+  for (const part of ["politicalActors", "institutions", "powerStatus", "regionOwnershipOverrides", "wars", "regions"]) assert.deepEqual(world[part], was[part], part);
+  // (What raised his Scientific reputation raises Trust, which took its place.)
+  assert.deepEqual(world.science, JSON.parse(JSON.stringify(was.science).replaceAll("\"scientificReputation\"", "\"reputation\"")));
   assert.deepEqual(world.household.mirrors, was.household.mirrors);
   assert.deepEqual(world.household.bedroom.practices, was.household.bedroom.practices);
+});
+test("his things have their places, and nobody he meets is told of the ring", async () => {
+  const { presenceCharacterBlock, normalizeCharacter } = await import("../../src/runtime/character.js"), JSZip = (await import("jszip")).default, { readFileSync } = await import("node:fs");
+  const zip = await JSZip.loadAsync(readFileSync(new URL("../../scenarios/Fate-Rise-to-Power-1.1-Scenario.zip", import.meta.url))), him = normalizeCharacter(JSON.parse(await zip.file("scenario.json").async("string")).data.world.character);
+  const ring = him.possessions.find((item) => item.category === "Artifacts"); assert.equal(ring.place, "fingers"); assert.equal(ring.secret, true);
+  const told = presenceCharacterBlock(him, { player: "Tester", date: "2016-01-01" }); assert.match(told, /Wearing: Grey jumper, Dark jeans, Leather boots/); assert.ok(!told.includes(ring.name));
+});
+test("his bars: ten, his three lives and his Power control, and what the game counts; nothing left that goes by one of the old", async () => {
+  const { BARS, hasYourStats, LIVES, POWER_CONTROL, statsAtWork, withYourStatsBegun, counted, barValue } = await import("../../src/runtime/yourStats.js"), { normalizePerson, readPersonLines, advisorPersonBlock, skipPersonBlock } = await import("../../src/runtime/person.js");
+  const bars = [...BARS, ...LIVES, POWER_CONTROL], keys = bars.map((bar) => bar.key), person = normalizePerson(world.person);
+  assert.deepEqual(person.stats.map((stat) => stat.key), ["fortune", "partners", "wives", "children", ...keys]);
+  assert.deepEqual([person.drift, person.values.reputation, person.leads.length], [{}, 50, 20]);
+  for (const strength of ["ring", "genius", "full"]) {
+    const lines = startFormLines(form, { ...startFormValues(form), strength }).join("\n"), now = withYourStatsBegun(readPersonLines(begun(strength), lines, { date: START, player: "Zed Smith" }).world);
+    assert.ok(hasYourStats(now) && statsAtWork(now).on, strength);
+    assert.deepEqual(Object.fromEntries(keys.map((key) => [key, now.person.yours.began[key]])), { fitness: 25, intellect: 85, charm: 25, publicProfile: 20, connections: 5, reputation: 50, business: 20, leadership: 10, politicalInfluence: 0, underworld: 0, warlord: 20, architect: 20, paragon: 20, ringControl: 10 }, strength);
+    // (Kinetic Engine has his training do twice as much, where it is awake.)
+    assert.equal(barValue(counted(now, { what: "training", date: START }).world, "fitness"), strength === "genius" ? 26.3 : 27.67, strength);
+  }
+  const said = (one, block) => block(one, { player: "Zed Smith" }).length;
+  for (const block of [advisorPersonBlock, skipPersonBlock]) assert.ok(said(world, block) < said(old.pack.data.world, block) - 6000, `${said(world, block)} of ${said(old.pack.data.world, block)}`);
 });

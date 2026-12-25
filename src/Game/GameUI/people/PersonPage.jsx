@@ -8,7 +8,6 @@ import { affairsOf } from "../../../runtime/affairs.js";
 import { ageOn } from "../../../runtime/ages.js";
 import { keepsBedroom } from "../../../runtime/bedroom.js";
 import { ROMANTIC_STAGES, STAGES, atWork, neverMet, saysStage, worksForHim } from "../../../runtime/circle.js";
-import { isRealPerson } from "../../../runtime/foundPeople.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { arrangementPeople, canRateLooks, personLines, personOf, togetherWith, withRecord } from "../../../runtime/household.js";
 import { cardRoleOf, peopleListsOf } from "../../../runtime/people.js";
@@ -113,7 +112,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
         {unmet && !locked && texting && <FollowButton world={world} name={name} busy={busy} write={people.write} />}
         {!locked && look.shown && <EditLook name={card?.name || name} you={player} hers={romance || Boolean(record || kept.lover || herSentence(world, name))} ready={look.ready} why={look.why} world={world} date={date} />}
         {/* A scene with them, for a grown-up he is seeing and has met (runtime/sceneGate.js checks again before it starts). */}
-        {!locked && keepsBedroom(household.bedroom) && !young && !isRealPerson(world, name) && one.stage !== "enemy" && (card ? !neverMet(card) && Boolean(romance || recordOf(household, name) || kept.lover || kept.log) : Boolean(record || kept.lover || kept.log)) && <button type="button" onClick={() => askForScene({ with: [name] })}>Start a scene</button>}
+        {!locked && keepsBedroom(household.bedroom) && !young && one.stage !== "enemy" && (card ? !neverMet(card) && Boolean(romance || recordOf(household, name) || kept.lover || kept.log) : Boolean(record || kept.lover || kept.log)) && <button type="button" onClick={() => askForScene({ with: [name] })}>Start a scene</button>}
         {/* (A scenario's own Message button only wrote the same text through the Advisor: Text does it.) */}
         {commands.filter((command) => !texting || command.label !== "Message").map((command) => <button type="button" key={command.label} title={commandText(command, name)} onClick={() => askAdvisor(commandText(command, name))}>{command.label}</button>)}
       </div>}

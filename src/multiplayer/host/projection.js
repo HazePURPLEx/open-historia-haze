@@ -138,6 +138,7 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "canGenerate",
   "cannotGenerate",
   "makerRules",
+  "intimacyRules",
   // Native event cards: one player's private choices and memories (runtime/nativeEvents; refused in a shared game).
   "nativeEvents",
   "actionSuggestions", "chargedRefusals", "chatKnowledgeCursors", "consolidatedHistory",

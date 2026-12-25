@@ -53,6 +53,151 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/belongings.js staysWhenUsed.
+  {
+    id: "2026-12-use-and-keep",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "What you use stays yours",
+      items: [
+        "Using your car, your home or your clothes no longer takes them away for good. Only what's used up goes, like a drink or one of a stack.",
+      ],
+    }],
+  },
+  // DesignerRulesAIWorkspace.jsx, runtime/sceneRules.js.
+  {
+    id: "2026-12-rules-in-the-open",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Your rules, out in the open",
+      items: [
+        "Under Rules & AI, \"Rules for the editor\" and \"Rules for intimacy scenes\" are two boxes of your own. Change or delete any line, and see exactly what your AI is sent.",
+        "What always holds in a scene is written on the same page.",
+        "Being drunk or high no longer stops a scene in the game itself. In Roboticist 6.7 and Rise to Power it's a line in your box, yours to delete.",
+        "\"Edit how they look\" works for your grown-up family too, and for real politicians on your cards.",
+      ],
+    }],
+  },
+  // runtime/yourStats.js, growing.js, growingLife.js, YourBars.jsx (docs/integration/your-stats/README.md).
+  {
+    id: "2026-12-ten-bars",
+    kind: "major",
+    date: "2026-12-25",
+    banners: [{
+      theme: "wallChart",
+      title: "Ten bars that count",
+      subtitle: "What you do makes you who you are",
+      lead: "In a new Rise to Power your stats are ten bars, and every point of each does something for you. They rise by themselves, from what you do. A low one never stops you.",
+      sections: [
+        {
+          heading: "Each does something",
+          icon: "star",
+          items: [
+            "Fitness counts in a street fight, Trust makes loans cheaper, Connections brings bigger offers, Influence makes what you do in a vote count for more. Your screen says what each does for you now.",
+            "Each has five levels. The fifth gives something extra: a fight over in a day, a manager who costs nothing, gangs that offer to stand with you.",
+            "Your three lives and your power control count in the same way. The women of those lives help you once they are yours: men for a fight, better terms, more people behind you.",
+          ],
+        },
+        {
+          heading: "They rise by themselves",
+          icon: "flag",
+          items: [
+            "The gym, a course, a deal signed, a borough taken, a push in a vote, somebody met: each raises its bar on the day, and says why.",
+            "At a steady go of it a bar takes about six months from nothing to the top. A power that trains you faster makes it quicker still.",
+            "Paid bills, time with family and days away put you on form, and then everything builds you faster.",
+            "Leave one alone for five weeks, with nothing of yours behind it, and it eases down a little. Never below where you began.",
+          ],
+        },
+        {
+          heading: "Where you see it",
+          icon: "book",
+          items: [
+            "Open You: the bars, their levels and what moved each this month. Press one for its levels and what builds it.",
+            "After a time skip, Your month lists every rise with its reason, and a new level is news.",
+            "Your Advisor plays to your best ones, and says what would bring up one that's in your way. Tell it something no record shows, like a speech that landed, and that counts too.",
+            "To have them, import Rise to Power 1.1 and start a new game. Games you have already begun keep the stats they had.",
+          ],
+        },
+      ],
+    }],
+  },
+  // runtime/hisPart.js, powerEffects.js, mayOffer.js (docs/integration/his-own-army).
+  {
+    id: "2026-12-rules-out",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Rules that weren't yours are out",
+      items: [
+        "You can order your army into a country with nuclear weapons now. Before, only an Action sent it there.",
+        "A power's effect counts for as much as you write on it. Before, it stopped at ten times.",
+        "Anybody you know who is 18 or over can be offered a drink, a smoke or a drug, a real politician too. They can still say no.",
+      ],
+    }],
+  },
+  // Game/GameUI/companyAccount.jsx, runtime/races.js partyText, YourWeek.jsx (docs/integration/stands).
+  {
+    id: "2026-12-books-agree",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Your company's books agree",
+      items: [
+        "The month on a company's page and the one in its books are the same sum now, with your own part in it.",
+        "A party of yours whose name begins with The is called by its name: \"Leader of The Dawn Party\".",
+        "A company's books say \"you\" where they mean you, and Your week says 1 client, not 1 clients.",
+      ],
+    }],
+  },
+  // wornPanel.jsx, things.css, useCarry.js, HisFigure.jsx, runtime/bodyScreen.js (docs/integration/inventory/screen.md).
+  {
+    id: "2026-12-on-your-body",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Everything on your body",
+      items: [
+        "Your Things page shows you with a place for everything: head to feet, both hands, both wrists, pockets, a holster and every bag you have with you.",
+        "In the middle is you, dressed in what you have on. Under Change you say what a thing looks like, where it goes, and whether it's hidden.",
+        "Press a place to see what's in it and what could be, or drag a thing from one place to another. On a phone, hold it for a moment first.",
+        "Have a glass, smoke one or share it with a friend, straight from the page. At the top it says how clear-headed you are.",
+        "The Shop sells hats, gloves, belts, a holdall, a holster, drink and tobacco. What you buy knows where it goes and how it looks on you.",
+        "At the bottom you read exactly what your Advisor is told of what you have on you.",
+      ],
+    }],
+  },
+  // updateNotices.js, phoneMoney.jsx TakeCash, runtime/phoneLife.js takeOutCash, character.js withThingsAlong.
+  {
+    id: "2026-12-cash-button",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Cash, and moving home",
+      items: [
+        "A new player gets no old update notices before the first screen. Press the logo on the menu to read them all.",
+        "Take cash out of the bank yourself: there is a button in the Bank, and one on the black market.",
+        "Give up a home and what you kept there comes with you, instead of staying in the old room.",
+      ],
+    }],
+  },
+  // AI/requestBudget.js noteAfterJump, runtime/firmSays.js, nativeEvents/state.js dayPast, phoneMoney.jsx (docs/integration/left-over).
+  {
+    id: "2026-12-counted",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "What it really takes",
+      items: [
+        "Under the skip buttons it says how many AI requests the last skip sent, counted as they went. It used to say 1 when three were sent.",
+        "A new business says when it will pay its way by how it's really growing: about 4 months for a café, not 8.",
+        "The reminder of a date you remember goes by itself once that day is past.",
+        "Something you do in the chat before reading the last events shows the day it was done, the same as in your records.",
+        "Your bank lists only your own bank's money, not £0 lines for what one of your other identities paid.",
+      ],
+    }],
+  },
   // runtime/taking.js, drugs.js, belongings.js, character.js (docs/integration/inventory/taking.md).
   {
     id: "2026-12-drink-and-smoke",
@@ -64,6 +209,8 @@ const NEW_UPDATES = [
         "Tell your Advisor you have a glass of your whisky and one glass goes, not the bottle. Cigarettes go one at a time too.",
         "Three drinks in a day make you tipsy, five drunk, eight very drunk. Drinks in a pub count. It wears off over a few hours, and a new day clears it.",
         "What you take from the black market works through your Advisor as it does from your phone. A second one the same day and you're very high.",
+        "Share it: tell your Advisor who has a glass with you, or offer it by text. They may say no, and nobody under 18 is ever offered any.",
+        "The day after eight drinks or more you look and sound it, and people may tease you. Switch it off in the settings of your You screen.",
         "Whoever you talk to can tell. It never changes your words, stops anything you do or costs you anything.",
         "Say what goes where: a beanie on your head, your phone in your right hand, a pistol in its holster, papers in your backpack. People see what you wear and what's in your hands.",
       ],
@@ -99,6 +246,7 @@ const NEW_UPDATES = [
         "While you are one of your other identities, he pays for gifts, money you send and streets. Streets you take as him pay him.",
         "Taking over a gang that stands with you is quick, and the screen now says why.",
         "A new Fate: Rise to Power starts with your height, build and how defined you are filled in, so training counts from the first day.",
+        "Starting Fate: Rise to Power doesn't ask for your home country any more: its story is set in London. Import the scenario again to have it.",
       ],
     }],
   },
@@ -131,6 +279,7 @@ const NEW_UPDATES = [
         "In a low window all nine tools can be reached.",
         "A name you've typed stays while you try other looks, and Ctrl+S saves while you're typing.",
         "Pick somebody new in the scene maker and they come all at once. Before, they had the last person's hair and clothes for a moment.",
+        "The small pictures under a scene are always of that scene, never left over from the one before.",
       ],
     }],
   },
@@ -241,20 +390,27 @@ const NEW_UPDATES = [
         "New hair in thick locks: eleven new styles for her and seven for him, curls and braids that hold their shape, and full beards.",
         "Hairlines are soft, with hair falling over them, beards are full, and each man has brows and eyes of his own.",
         "Long hair falls in smooth waves, and lies over her shoulders and whatever she wears.",
+        "Long hair stays where it lies on her clothes whichever way she turns her head.",
         "Seraphina, Valeria and Sophie have new faces of their own, shaped from scans of real people, and hair to go with them.",
         "Far more clothes: jackets and coats that go over a top, suits and ties, dresses, skirts, hoodies, heels and long boots, sunglasses, and patterns.",
         "Every garment is cut again: clean lines, a few soft folds, straight trouser legs, dresses that fall, and shoes with laces, soles and heels.",
         "Hats, scarves, gloves, belts and watches, and new jewellery: crosses, a crucifix, lockets and pearls. They're under Clothes.",
         "Skirts, dresses and coats lie over the lap when somebody sits, and hands rest on them.",
         "A coat, a jacket or a scarf lies properly over what is worn beneath: no patches of skirt or blouse come through.",
+        "A long coat folds softly on the lap when somebody sits and falls open there, and the dress and legs under it are whole.",
+        "Trousers go neatly into long boots, and a shirt's collar lies on a waistcoat.",
         "Turn both Weight and Muscle down and a man is slim all over, shoulders and arms too.",
         "Swimwear, nightwear and underwear to choose from: swimsuits, swim shorts, pyjamas, dressing gowns and more.",
         "Two new places for your scenes: a café and an office. The living room and the bedroom have new furniture, doors and pictures.",
         "Faces move as a whole: cheeks and eyes go with a smile, a laugh shows teeth, and lips shape words. Four new faces to pull: Warm, Amused, Worried and Cross.",
         "In scenes, hands rest on the other person where they used to sink in, elbows and hands no longer jump, and standing and hugging look more natural.",
+        "An arm round the shoulders goes over and behind the neck, not through anybody. Sitting and talking, his arm lies along the back of the sofa or the bench, whatever size the two of them are.",
+        "Held hands close round each other, and nobody dances in the other one's shoes.",
         "Whoever listens in a scene answers with their face: half a smile, a raised brow, a look away and back.",
         "Going to another room in the scene maker no longer stops in front of dark walls.",
         "Sit somebody down in Plain and a seat comes out for them. It goes when they get up.",
+        "A new scene has you in what you're wearing in the game. You can still change it there.",
+        "When new clothes or hair take a moment to arrive, the scene maker says that they're coming.",
         "Open somebody from your game and it knows who they are. It no longer asks for their name twice.",
       ],
     }],
@@ -454,7 +610,7 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // scenarios/Fate-Rise-to-Power-1.0-Scenario.zip, made by scripts/scenarios/rise-to-power.mjs.
+  // scenarios/Fate-Rise-to-Power-1.1-Scenario.zip, made by scripts/scenarios/rise-to-power.mjs.
   {
     id: "2026-12-fate-rise-to-power",
     kind: "minor",

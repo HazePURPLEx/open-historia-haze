@@ -50,7 +50,7 @@ import { MessagesApp, TextThread, byNewest, conversationsOf, unreadOf, useConver
 import { APPS, MapsApp, NewsApp, SettingsApp } from "./phoneApps.jsx";
 import { CalendarApp } from "./phoneCalendar.jsx";
 import { ContactsApp, MemoriesApp } from "./phonePeople.jsx";
-import { BankApp, BusinessApp, GiftsApp } from "./phoneMoney.jsx";
+import { BankApp, BusinessApp, GiftsApp, onHisBank } from "./phoneMoney.jsx";
 import { ShopApp } from "./phoneShop.jsx";
 import { toYou } from "./household.jsx";
 import { CallScreen } from "./phoneCall.jsx";
@@ -76,7 +76,6 @@ const selectHousehold = (world) => world?.household ?? null;
 const selectCircle = (world) => world?.circle ?? null;
 const selectVentures = (world) => world?.ventures ?? null;
 const selectHigh = (world) => world?.taken ?? world?.high ?? null;
-const selectFound = (world) => world?.foundPeople ?? null;
 // The private channel that keeps his records, if the game has one ("Fate": JAX), for the phone's dock.
 const selectPhone = (world) => world?.phone ?? null;
 const selectTextWaiting = (world) => !world?.scene && (world?.sceneNights || []).some((night) => night?.next?.length);
@@ -110,7 +109,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
   // What came since he last looked: money in and out (the ledger) and the news (the events).
   const ledgerMarks = sheet.ledger.map((line) => markOf(line.date, `${line.text} ${line.amount}`));
   // (What moved in the bank: cash on him isn't in its list, and was told of here all the same.)
-  const newMoney = sheet.ledger.slice(sheet.ledger.length - newSince(ledgerMarks, seen.ledger)).filter((line) => !line.cash);
+  const newMoney = sheet.ledger.slice(sheet.ledger.length - newSince(ledgerMarks, seen.ledger)).filter(onHisBank);
   const newsMarks = useMemo(() => [...events].sort((a, b) => String(a.date).localeCompare(String(b.date))).map((event) => markOf(event.date, event.title)), [events]);
   const seenNews = new Set(Array.isArray(seen.news) ? seen.news : []);
   const newNews = Array.isArray(seen.news) ? newsMarks.filter((mark) => !seenNews.has(mark)).length : newsMarks.length;
@@ -171,14 +170,13 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
 
   const storedVentures = useRuntimeState("world", selectVentures);
   const storedHigh = useRuntimeState("world", selectHigh);
-  const storedFound = useRuntimeState("world", selectFound);
   // His records as the apps read them (runtime/phoneLife.js).
   const world = useMemo(() => ({ character: storedSheet, circle: storedCircle, countryStats, household: storedHousehold, person: personRecord, phone, schedule: storedSchedule, ventures: storedVentures }),
     [storedSheet, storedCircle, countryStats, storedHousehold, personRecord, phone, storedSchedule, storedVentures]);
-  // (And, for the Shop, who is on something today and who truly lived.)
+  // (And, for the Shop, who is on something today.)
   // (While he is one of his identities he buys as that man, runtime/shop.js.)
   const purse = purseOf({ character: storedSheet, person: personRecord, countryStats }, country);
-  const shopWorld = useMemo(() => ({ ...world, taken: storedHigh, foundPeople: storedFound }), [world, storedHigh, storedFound]);
+  const shopWorld = useMemo(() => ({ ...world, taken: storedHigh }), [world, storedHigh]);
   useEffect(() => { latestWorld.current = world; }, [world]);
   const aboutHim = useMemo(() => storiesAboutHim(events, world, country), [events, world, country]);
   const currency = { prefix: fortuneRow?.prefix || "", suffix: fortuneRow?.suffix || "" };
@@ -351,7 +349,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
         {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} places={placesOf(world, { home, today: gameDate })} onHome={() => setScreen("home")} onShow={onClose} />}
         {screen === "business" && <BusinessApp world={world} player={country} fmt={fmt} onHome={() => setScreen("home")} onOpen={() => (onOpenSheet ? onOpenSheet("business") : openCharacterTab("corporation"))} />}
         {screen === "gifts" && <GiftsApp world={world} fmt={fmt} as={purse.name} fortune={purse.bank} start={openFor.gifts} item={openFor.gift} onGiven={(gift) => void giftSent(gift)} onHome={() => setScreen("home")} />}
-        {screen === "shop" && <ShopApp world={shopWorld} date={gameDate} fmt={fmt} as={purse.name} fortune={purse.bank} cash={purse.cash} onGift={(gift) => { setOpenFor({ gift }); setScreen("gifts"); }} onOffer={(offer) => void offered(offer)} onHome={() => setScreen("home")} />}
+        {screen === "shop" && <ShopApp world={shopWorld} date={gameDate} fmt={fmt} as={purse.name} fortune={purse.bank} cash={purse.cash} purse={purse} onGift={(gift) => { setOpenFor({ gift }); setScreen("gifts"); }} onOffer={(offer) => void offered(offer)} onHome={() => setScreen("home")} />}
         {screen === "memories" && <MemoriesApp onReading={readingMemories} key={openFor.memories || "every"} world={world} circle={circle} start={openFor.memories} onHome={() => setScreen("home")} />}
         {screen === "settings" && <SettingsApp wallpaper={wallpaper} onWallpaper={chooseWallpaper} often={normalizePhone(phone).settings.often} onOften={(often) => void mutateWorldState((world) => ({ ...world, phone: withTextOften(world.phone, often) })).catch(() => null)} onHome={() => setScreen("home")} />}
         {screen === "rostra" && rostraOn && (

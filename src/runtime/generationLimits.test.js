@@ -32,6 +32,6 @@ test("every request goes through it, and a scenario, a game and both editors kee
 test("everything about them is on the page, word for word: nothing hidden", () => { const page = read("../Game/GameUI/DesignerRulesAIWorkspace.jsx"); assert.match(page, /Exactly what is sent/); assert.match(page, /<pre[^>]*>\{generationBlock\(form\)\}<\/pre>/); });
 test("the rules for people he describes are his to change, and the writing assistant may work on all three", async () => {
   const { planPromptWriting } = await import("../Game/AI/scenarioPromptWriting.js"), form = { features: {} };
-  for (const [sectionKey, segmentId] of [["generationLimits", "can"], ["generationLimits", "cannot"], ["makerRules", "rules"]]) { const plan = planPromptWriting({ form, scenarioId: "s", sectionKey, segmentId, current: "", mode: "draft", intent: "Keep it cheerful." }); assert.equal(plan.limit, GENERATION_MOST); }
+  for (const [sectionKey, segmentId] of [["generationLimits", "can"], ["generationLimits", "cannot"], ["makerRules", "rules"], ["intimacyRules", "rules"]]) { const plan = planPromptWriting({ form, scenarioId: "s", sectionKey, segmentId, current: "", mode: "draft", intent: "Keep it cheerful." }); assert.equal(plan.limit, GENERATION_MOST); }
   assert.equal(normalizeWorldState({ makerRules: " Red hair. " }).makerRules, "Red hair."); assert.match(read("../Game/GameUI/sceneStage.jsx"), /soundRules\(world\?\.makerRules\)/);
 });

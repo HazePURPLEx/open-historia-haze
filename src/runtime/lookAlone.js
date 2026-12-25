@@ -1,7 +1,6 @@
 /*! Open Historia — one person of his game in the scene maker, by themselves © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // From somebody's page in People, and from his own on You (GameUI/editLook.jsx): the maker with nobody but them in it, to change how they look.
-// Asked before it can be pressed, by the scene's own check (sceneGate.js): a grown-up by their records, not his family, not a robot, nor
-// somebody who truly lived. The maker holds a man and a woman; the seat that isn't theirs is empty (`away`).
+// Asked before it can be pressed, by the scene's own check (sceneGate.js): a grown-up by their records, and nothing else (his word, 2026-12-25). The maker holds a man and a woman; the seat that isn't theirs is empty (`away`).
 import { ageOn } from "./ages.js";
 import { sceneGate } from "./sceneGate.js";
 
@@ -14,7 +13,7 @@ const ownAge = (born, date) => { const age = ageOn(born, date); return Number.is
 export const canEditLook = (world, name, date) => {
   const his = ownAge(world?.character?.born, date);
   // (His own missing is all the check would say: whether they may be there at all is asked as if he were grown up, and he waits for his.)
-  const gate = sceneGate(his === null ? { ...world, character: { ...world?.character, born: "1900-01-01" } } : world, [name], { date, ageOnly: true, family: true });
+  const gate = sceneGate(his === null ? { ...world, character: { ...world?.character, born: "1900-01-01" } } : world, [name], { date, ageOnly: true });
   if (his === null) return { shown: gate.ok || gate.needsAge.length > 0, ready: false, why: OWN_AGE_FIRST };
   return { shown: gate.ok || gate.needsAge.length > 0, ready: gate.ok, why: gate.ok ? "" : ADULT_ONLY };
 };

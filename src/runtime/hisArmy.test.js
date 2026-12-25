@@ -99,10 +99,10 @@ test("the odds he is told are what the war weighs", () => {
   assert.equal(marchOdds(world(), "Small", going).enoughForAll, true);
 });
 
-test("a country with nuclear weapons is never entered on an order; an Action does it", () => {
+test("a country with nuclear weapons is entered on his order, as by his Action", () => {
   const nuclear = world({ regionOwnershipOverrides: { ...Object.fromEntries(rows.map(({ properties }) => [properties.id, properties.owner === "Small" ? "Israel" : properties.owner])) } });
-  assert.match(march(nuclear, { country: "Israel" }).problem, /nuclear weapons.*Action/);
-  assert.ok(!canMarchOn(nuclear).includes("Israel"));
+  const ordered = march(nuclear, { country: "Israel" }); assert.equal(ordered.problem, undefined); assert.ok(canMarchOn(nuclear).includes("Israel"));
+  const war = own(play(ordered.world, [30])); assert.deepEqual([war.status, war.his, war.fight.aims[0].into], ["active", true, true], "and may take ground there, if it is strong enough");
   const line = "army | do: march | country: Israel | name: all | as: The Vanguard | action: a-1", events = [{ date: "2016-03-04", impacts: { actionIds: ["a-1"] } }];
   const his = splitArmyLines(nuclear, [line], { events, orders: ["a-1"], from: START, to: "2016-04-01", land });
   assert.deepEqual(his.ops.map(({ do: what, date, country, as, thousands }) => [what, date, country, as, thousands]), [["march", "2016-03-04", "Israel", ARMY, 60]]);

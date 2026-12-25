@@ -6,6 +6,7 @@
 //   item    { …, slot: where it goes when it is on, kept when it comes off (one of SLOTS, or unset),
 //             place: where it is on him now (one of PLACES, "suit", or "on": worn, and not said where), or unset,
 //             inside: the id of the bag or holster it is in, holds: things can go in it, about: what it is for, in a few words,
+//             looks: { piece, colour } of the scene maker's, for his picture (figureClothes.js),
 //             wearing, carried: worked out from place and inside, for everything that asks only that,
 //             from: who gave it, got: the day, lastWorn: the day }
 //   outfit  { id, name, items: [item ids] }, put on in one go and named by a plan (schedule.js `outfit`)
@@ -54,6 +55,7 @@ export const belongingFields = (raw, { category, wearing, carried, date }) => {
     ...(inside && !worn ? { inside } : {}),
     ...(able && (raw.holds === true || raw.holds === "yes") ? { holds: true } : {}),
     ...(about ? { about } : {}),
+    ...(raw.looks && typeof raw.looks === "object" && (line(raw.looks.piece, 20) || line(raw.looks.colour, 20)) ? { looks: { ...(line(raw.looks.piece, 20) ? { piece: line(raw.looks.piece, 20) } : {}), ...(line(raw.looks.colour, 20) ? { colour: line(raw.looks.colour, 20) } : {}) } } : {}),
     ...(from ? { from } : {}),
     ...(date(raw.got) ? { got: date(raw.got) } : {}),
     ...(date(raw.lastWorn) ? { lastWorn: date(raw.lastWorn) } : {}),
@@ -80,6 +82,9 @@ export const placesTaken = (item) => (item?.place === "suit" ? ["top", "legs"] :
 export const thingsIn = (items, bag) => items.filter((item) => item.inside && item.inside === bag?.id);
 // Clothing: in a slot, or in the wardrobe and not sorted into one yet. (What goes in a hand or a pocket is not.)
 export const isClothing = (item) => (item?.slot ? !HELD.has(item.slot) : item?.category === "Wardrobe");
+// Used, and still his (B-467): a car, a home, his clothes and what he has on, however many; and one of anything else, a phone or a photo.
+// What is drunk, smoked or taken never gets here (taking.js), one of a stack goes, and so does all of it where the line says all.
+export const staysWhenUsed = (item, { all = false } = {}) => !canBeOnHim(item) || isClothing(item) || Boolean(item?.wearing) || (!all && !((item?.quantity || 1) > 1));
 export const needsSlot = (item) => !item?.slot && (item?.category === "Wardrobe" || (Boolean(item?.wearing) && item?.category === "Other"));
 // For the screen: he has not said where on him it goes. Nothing guesses it from the name.
 export const needsPlace = (item) => needsSlot(item) || item?.slot === "accessory" || item?.place === "on";

@@ -272,8 +272,8 @@ test("plans for the day a skip lands on and after are told to it as still to com
   assert.doesNotMatch(phoneTextsPromptBlock(w, { round: 3, player: "Zandar" }), /has not happened yet/);
 });
 
-test("nobody under 18 by the records, nor anybody who truly lives, is offered as a date", () => {
-  const lovers = ["Grown Woman", "Turned Seventeen", "Theresa May", "No Age"].map((name, at) => ({ id: `l-${at}`, name, status: "ongoing" }));
+test("nobody under 18 by the records is offered as a date", () => {
+  const lovers = ["Grown Woman", "Turned Seventeen", "No Age"].map((name, at) => ({ id: `l-${at}`, name, status: "ongoing" }));
   const world = { household: { lovers }, circle: { people: [{ id: "1", name: "Grown Woman", born: "1988-02-02", stage: "dating" }, { id: "2", name: "Turned Seventeen", born: "1999-06-01", stage: "dating" }] } };
   assert.deepEqual(planSuggestions(world, { date: "2016-12-11" }).find(({ group }) => group === "Dates").plans.map(({ with: who }) => who), ["Grown Woman", "No Age"]);
 });

@@ -18,7 +18,7 @@ import {
     updateEntry,
 } from "./providerConfig.js";
 import { fallbackAvailability, formatResetTime, runWithFallback } from "./fallbackRunner.js";
-import { BACKGROUND_REQUEST, PLAYER_REQUEST, lookupRoundLimit, noRequestLimit, requestLedger, savingRequests, unlimitedRequests } from "./requestBudget.js";
+import { BACKGROUND_REQUEST, PLAYER_REQUEST, countAfterSkip, lookupRoundLimit, noRequestLimit, requestLedger, savingRequests, unlimitedRequests } from "./requestBudget.js";
 import { requestActivity } from "./requestActivity.js";
 import { isPoliticalActorTool, collectPoliticalActorToolCalls } from "./politicalWorldV2/stagedActorContract.js";
 import { TIMELINE_CONSEQUENCE_TOOL_NAME, collectTimelineConsequenceToolCalls } from "./timelineConsequenceWire.js";
@@ -69,6 +69,7 @@ import { chatLanguageDirective, languageDirective } from "../../runtime/i18n.js"
 import { PROJECT_EFFECTS_RULE } from "./projectsDirective.js";
 import { withDifficultyPriority } from "../../runtime/difficulty.js";
 import { withGenerationLimits } from "../../runtime/generationLimits.js";
+import { withSceneRules } from "../../runtime/sceneRules.js";
 import { guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
 import {
     ADVISOR_ACTION_COMPLETION_MAX_TOKENS,
@@ -185,7 +186,7 @@ import { FORMS_GRAMMAR, formsBlock } from "../../runtime/threeForms.js";
 import { SETTING_UP, unfinishedBlock } from "../../runtime/settingUp.js";
 import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, isPrivateChannelChat, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
-import { besideHimText, highText } from "../../runtime/drugs.js";
+import { besideHimText, highText, theirHighText } from "../../runtime/drugs.js";
 import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, normalizeCharacter, presenceCharacterBlock, readCharacterLines, wornIdentity } from "../../runtime/character.js";
 import { powersLastBlock } from "../../runtime/powersInPlay.js";
 import { unplacedLifeBlock } from "./lifePlaces.js";
@@ -194,6 +195,7 @@ import { withoutHisChoices } from "../../runtime/hisOwnDoing.js";
 import { recordCheckView } from "./recordCheckView.js";
 import { checkChangeId, claimSkipRecordCheck, endRecordCheck, startRecordCheck } from "./recordCheckState.js";
 import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
+import { hasYourStats } from "../../runtime/yourStats.js";
 import { phoneTextsPromptBlock } from "../../runtime/phoneTexts.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { AFFAIR_GRAMMAR, affairsBlock, shadowLedgerBlock } from "../../runtime/affairs.js";
@@ -3160,7 +3162,7 @@ export async function callAI(systemPrompt, history, opts = {}) {
     try {
         const savedGame = await readJson(JSON_URLS.game, { defaultValue: {} });
         // And what he has said can and can't be generated (runtime/generationLimits.js), after that line: nothing where he said nothing.
-        const limited = withGenerationLimits({ systemPrompt, taskKey: providerOpts.taskKey, world: await readJson(JSON_URLS.world, { defaultValue: {}, clone: false }).catch(() => null), staticPrefixEnd: providerOpts.staticPrefixEnd ?? null });
+        const world = await readJson(JSON_URLS.world, { defaultValue: {}, clone: false }).catch(() => null), limited = withGenerationLimits({ ...withSceneRules({ systemPrompt, taskKey: providerOpts.taskKey, world, staticPrefixEnd: providerOpts.staticPrefixEnd ?? null }), taskKey: providerOpts.taskKey, world });
         const led = withDifficultyPriority({
             systemPrompt: limited.systemPrompt,
             taskKey: providerOpts.taskKey,
@@ -4316,7 +4318,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const warsDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? warsForAdvisor(worldData, { date: gameData?.gameDate || "", home: homeNow(worldData), about: currentQuestion || "", player: gameData?.country || "", beats: getActiveWorldDirection()?.scriptedEvents }) : "";
     // Where history has left the one they both remember (runtime/regions/his/historyChanged.js): odds there, not a promise.
     const historyDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? advisorHistoryBlock(worldData, { date: gameData?.gameDate || "", home: homeNow(worldData), remembers: futureKnowledgeOf(worldData).known }) : "";
-    const personDirective = keepsPerson(worldData) ? advisorPersonBlock(worldData, { player: gameData?.country || "" }) : "";
+    const personDirective = keepsPerson(worldData) ? advisorPersonBlock(worldData, { player: gameData?.country || "", date: gameData?.gameDate || "" }) : "";
     // His texts with the people in his life since the last skip (runtime/phoneTexts.js), what they promised or let slip.
     // The names already in his life (runtime/takenNames.js): a new person never gets one of them.
     const namesDirective = keepsPerson(worldData) ? takenNamesBlock(worldData, { player: gameData?.country || "" }) : "";
@@ -4397,6 +4399,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     if (lifeView && keepsRecords && !recipient) standing.push(SETTING_UP);
     const unfinishedLast = lifeView && keepsRecords && !recipient ? unfinishedBlock(worldData, { date: gameData?.gameDate || "" }) : "";
     return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, changedWorld, threadsDirective, votesDirective, countryDirective, warsDirective, historyDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
+        yourBars: hasYourStats(worldData),
         askRecords: Boolean(lifeView && filingLast && !recipient) && !!actionContext?.steps.some(step => !step.order),
         filesRecords: keepsRecords, politics, autonomy,
         filingScope: keepsRecords && soloChief ? recordCheckScope(savedGame, savedWorld) : null,
@@ -4501,7 +4504,7 @@ export const checkSkipForRecords = async ({ events = [], from = "", to = "", rou
         release = claimSkipRecordCheck(JSON.stringify([campaign, basis.scope]));
         if (!release) return;
         // (Never what only he could have decided, where he ordered and planned nothing: runtime/hisOwnDoing.js.)
-        const { lines } = withoutHisChoices(await proposeRecordsFromMessage({ text, label: `The time skip's events about him, ${from} to ${to}` }), { ordered, events });
+        const { lines } = withoutHisChoices(await proposeRecordsFromMessage({ text, label: `The time skip's events about him, ${from} to ${to}`, onRequest: countAfterSkip() }), { ordered, events });
         if (campaignIdentity() !== campaign) return;
         if (!lines.length) { completed = true; return; }
         for (let waited = 0; isSimulationBusy() && waited < 20 && campaignIdentity() === campaign; waited += 1) await idleForFiling();
@@ -4953,7 +4956,8 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
     // The player's own person (runtime/character.js): how he looks and what he can do, for every scene.
     const playerInPerson = keepsCharacter(worldData) ? [presenceCharacterBlock(worldData?.character, { player: identity.playerNames[0] || "", date: gameData?.gameDate || "", to: speaker ? participantName(speaker) : "" }),
       // (Only on a day he has drunk, smoked or taken something: runtime/drugs.js.)
-      besideHimText(worldData, gameData?.gameDate || "", identity.playerNames[0] || "he")].filter(Boolean).join("\n\n") : "";
+      besideHimText(worldData, gameData?.gameDate || "", identity.playerNames[0] || "he"),
+      speaker ? theirHighText(worldData, participantName(speaker), gameData?.gameDate || "") : ""].filter(Boolean).join("\n\n") : "";
     // Someone on the Warlord's Ledger (runtime/warlordsLedger.js) is told their own side of it: their feud with him, the
     // turf they run for him or press him for (review, 2026-12-12).
     const ledgerSide = speaker && keepsCharacter(worldData) ? [
@@ -5017,8 +5021,8 @@ function compactConversationHistory(history) {
 
 // The records asked for after his message, the last thing read (recordsLast.js): in what is sent alone.
 // (A reply from before a reload is shown that its lines were there: its saved text has them taken out.)
-const withAskLast = (history, settled = "") => history.map((entry, at) => (entry.role === "model" && !/\[RECORDS\]/.test(entry.parts?.[0]?.text || "") ? { ...entry, parts: [{ ...entry.parts[0], text: withRecordsShown(entry.parts?.[0]?.text || "") }] }
-    : at === history.length - 1 && entry.role === "user" ? { ...entry, parts: [...entry.parts.slice(0, -1), { ...entry.parts.at(-1), text: [entry.parts.at(-1).text, settled || recordsAsk()].filter(Boolean).join("\n\n") }] } : entry));
+const withAskLast = (history, settled = "", yours = false) => history.map((entry, at) => (entry.role === "model" && !/\[RECORDS\]/.test(entry.parts?.[0]?.text || "") ? { ...entry, parts: [{ ...entry.parts[0], text: withRecordsShown(entry.parts?.[0]?.text || "") }] }
+    : at === history.length - 1 && entry.role === "user" ? { ...entry, parts: [...entry.parts.slice(0, -1), { ...entry.parts.at(-1), text: [entry.parts.at(-1).text, settled || recordsAsk({ yours })].filter(Boolean).join("\n\n") }] } : entry));
 
 // `catchUp` is the note the advisor panel wrote for this message when the world
 // moved on since the last exchange (conversationCatchUp.js). The model reads it
@@ -5068,7 +5072,7 @@ async function sendCurrentMessage(userMessage, options, epoch) {
     // Filter only provider-bound minister/chief history; retain the saved transcript.
     const priorHistory = character ? state.history : sanitizeAdvisorModelHistory(state.history);
     const memoryContext = advisorMemoryContextEntry(state.memory);
-    const { systemPrompt, lookups, typedContext, actionContext, askRecords, filesRecords = false, politics, autonomy, filingScope } = await buildAdvisorSystemPrompt({
+    const { systemPrompt, lookups, typedContext, actionContext, askRecords, yourBars = false, filesRecords = false, politics, autonomy, filingScope } = await buildAdvisorSystemPrompt({
         actionRequest: campaign && opts.recordChangeId ? { startup } : null, recipient: storedRecipient, currentQuestion: userMessage, requestMode, threadId });
     // The campaign an ordinary reply's records are filed into (mayFileReply), taken before the call.
     const filingCampaign = filesRecords ? campaignIdentity() : "";
@@ -5215,7 +5219,7 @@ async function sendCurrentMessage(userMessage, options, epoch) {
         // Put the scoped request last for life-sim providers. Keep it and
         // its record examples out of the persisted conversation and retries.
         const settled = askRecords ? actionDirective(steps) : "";
-        const sent = askRecords ? withAskLast(history, settled) : history;
+        const sent = askRecords ? withAskLast(history, settled, yourBars) : history;
         const prompt = !askRecords && steps.length ? systemPrompt + "\n" + actionDirective(steps, false) : systemPrompt;
         // Its record lines as the readers know them, whatever label the model put before them (householdFiling.js).
         const unlabel = Reflect.get(advisorFiling, "unlabelRecordLines") || ((said) => said);
@@ -5386,7 +5390,7 @@ export const RECORD_LINES_FROM_MESSAGE_SYSTEM = [
 // The lines a message leaves unfiled, found and not yet filed: the "Check for records" button shows them to tick
 // (GameUI/recordChanges.jsx), and fileRecordLines files those ticked. `question`: his message the reply answered, so
 // what he did is read with what the Advisor told of it, and whoever either names gets her full record.
-export async function proposeRecordsFromMessage({ text = "", question = "", label = "" } = {}) {
+export async function proposeRecordsFromMessage({ text = "", question = "", label = "", onRequest = null } = {}) {
     const message = String(text ?? "").trim();
     if (!message) return [];
     const [savedWorld, gameData] = await Promise.all([readJson(JSON_URLS.world, { force: true, defaultValue: {} }), readJson(JSON_URLS.game, { force: true })]);
@@ -5402,7 +5406,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: player }), AFFAIR_GRAMMAR].filter(Boolean).join("\n") : "",
         warlordsLedgerBlock(worldData?.character) || keepsPerson(worldData) ? [warlordsLedgerBlock(worldData?.character), streetsBlock(worldData), LEDGER_GRAMMAR, streetsGrammar(gameData?.gameDate)].filter(Boolean).join("\n") : "",
         paragonsLedgerBlock(worldData?.character, worldData) || keepsPerson(worldData) ? [paragonsLedgerBlock(worldData?.character, worldData), PARAGON_GRAMMAR, ...(keepsPerson(worldData) ? [FORMS_GRAMMAR, formsBlock(worldData), mirrorsBlock(worldData, { date: gameData?.gameDate || "" }), bookBlock(worldData), afterBlock(worldData?.household, gameData?.gameDate || "")] : [])].filter(Boolean).join("\n") : "",
-        keepsPerson(worldData) ? advisorPersonBlock(worldData, { player }) : "",
+        keepsPerson(worldData) ? advisorPersonBlock(worldData, { player, date: gameData?.gameDate || "" }) : "",
         keepsPerson(worldData) ? phoneTextsPromptBlock(worldData, { round: Number(gameData?.round) || 0, player }) : "",
         advisorScienceBlock(worldData?.science, { world: worldData, player, date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 }),
         keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorScheduleBlock(worldData, gameData?.gameDate || "") : "",
@@ -5415,9 +5419,9 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
     ].filter(Boolean);
     const answer = await callAI(`${RECORD_LINES_FROM_MESSAGE_SYSTEM}\n\n${blocks.map(recordCheckView).join("\n\n")}`, [
         { role: "user", parts: [{ text: `${asked ? `[His message]\n${asked}\n\n` : ""}[${label || "The Advisor's message"}${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
-    ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor check records", taskKey: "advisor", agentKind: "advisor" });
+    ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor check records", taskKey: "advisor", agentKind: "advisor", ...(onRequest ? { onRequest } : {}) });
     // A line however it was set off (numbered, bold, in backticks), read from its tag on (runtime/recordLine.js).
-    const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|HOME|STATS?)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
+    const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|HOME|STATS?|YOU(?=\][^\n]*\|))\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
     logDebugEvent("advisor", "Check a message for records: the lines found.", lines.join("\n") || "(none)", { verbose: true });
     return [...new Set([...lines, ...nightReportsIn(answer)])];
 }
@@ -5750,7 +5754,7 @@ export async function submitAIBatch({ customId, systemPrompt, history, taskKey, 
     // A batched task opens with the difficulty's priority line like any other (callAI).
     try {
         const savedGame = await readJson(JSON_URLS.game, { defaultValue: {} });
-        const limited = withGenerationLimits({ systemPrompt, taskKey, world: await readJson(JSON_URLS.world, { defaultValue: {}, clone: false }).catch(() => null), staticPrefixEnd });
+        const world = await readJson(JSON_URLS.world, { defaultValue: {}, clone: false }).catch(() => null), limited = withGenerationLimits({ ...withSceneRules({ systemPrompt, taskKey, world, staticPrefixEnd }), taskKey, world });
         const led = withDifficultyPriority({ systemPrompt: limited.systemPrompt, taskKey, difficulty: savedGame?.difficulty, staticPrefixEnd: limited.staticPrefixEnd });
         systemPrompt = led.systemPrompt;
         staticPrefixEnd = led.staticPrefixEnd;

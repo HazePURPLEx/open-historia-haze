@@ -240,8 +240,8 @@ const DO = {
     return { world: withSumsAt(world, country, date, [{ stat: "stability", way: "down", size, kind: "heals", what, date }, { stat: "growth", way: "down", size: LESS[size], kind: "heals", what, date }]), did: "his people are out on strike and in the streets" };
   },
   army: (world, { country, who, as }, date) => {
-    if (canMarchOn(world).includes(country)) { const sent = withWarOrder(world, { do: "march", country, ...(as ? { as: `${as}'s army` } : {}) }, { date, player: who }); return sent.problem ? { problem: sent.problem } : { world: sent.world, did: "his robots and guards are on their way in" }; }
-    // (Nobody marches on a country with nuclear weapons by a press: they come out onto its streets, where they are.)
+    if (canMarchOn(world).includes(country) && !armyOf(world, country).nuclear) { const sent = withWarOrder(world, { do: "march", country, ...(as ? { as: `${as}'s army` } : {}) }, { date, player: who }); return sent.problem ? { problem: sent.problem } : { world: sent.world, did: "his robots and guards are on their way in" }; }
+    // (Taking over a country with nuclear weapons is no war: they come out onto its streets, where they are. A war with one is his to order under Wars.)
     const soldiers = forcesOf(world, { date }).reduce((sum, one) => sum + (one.free * one.each) / 1000, 0), part = soldiers / Math.max(0.1, armyOf(world, country).size), size = part >= 0.5 ? "huge" : part >= 0.1 ? "large" : "medium", what = "Robots and guards on the streets";
     return { world: withSumsAt(world, country, date, [{ stat: "stability", way: "down", size, kind: "heals", what, date }, { stat: "safety", way: "down", size: LESS[size], kind: "heals", what, date }]), did: "his robots and guards hold the streets round the government" };
   },

@@ -1,14 +1,15 @@
-// Builds scenarios/Fate-Rise-to-Power-1.0-Scenario.zip (HazePURPLEx, 2026-12-24: "a Major focus should now be creating a brand new senario based on all
+// Builds scenarios/Fate-Rise-to-Power-1.1-Scenario.zip (HazePURPLEx, 2026-12-24: "a Major focus should now be creating a brand new senario based on all
 // these changes. 6.6 WAS BASED on stuff that has been fundametalyl changed"). The same man, women, powers and world of January 2016 as Roboticist 6.7;
 // a new story, new rules (rise-to-power/world.md, advisor.md, opening.md) and a start with three strengths to pick from. 6.6 and 6.7 are only read.
 //   node scripts/scenarios/rise-to-power.mjs [--to=<file>]
 import fs from "node:fs";
 import JSZip from "jszip";
+import { yourStatRows } from "../../src/runtime/yourStats.js";
 
 const HERE = new URL("./rise-to-power/", import.meta.url);
 const text = (name) => fs.readFileSync(new URL(name, HERE), "utf8").trim();
 const FROM = "scenarios/Fate-London-Roboticist-6.7-Scenario.zip";
-const TO = process.argv.find((one) => one.startsWith("--to="))?.slice(5) || "scenarios/Fate-Rise-to-Power-1.0-Scenario.zip";
+const TO = process.argv.find((one) => one.startsWith("--to="))?.slice(5) || "scenarios/Fate-Rise-to-Power-1.1-Scenario.zip";
 const START = "2016-01-01";
 
 const zip = await JSZip.loadAsync(fs.readFileSync(FROM));
@@ -21,7 +22,7 @@ const once = (whole, now, instead) => {
 
 // --- What it's called ---
 Object.assign(pack.scenario, {
-  id: "fate-rise-to-power", name: "Fate: Rise to Power", heroTitle: "Fate: Rise to Power", eyebrow: "Scenario version 1.0",
+  id: "fate-rise-to-power", name: "Fate: Rise to Power 1.1", heroTitle: "Fate: Rise to Power 1.1", eyebrow: "Scenario version 1.1",
   subtitle: "Eighteen, broke and furious, with a ring that remembers three lives of conquest.",
   heroSubtitle: "Britain, 1 January 2016. A drug company priced your mother's treatment out of reach and she died. Your father's heart gave out months later. The man who set the price has just been knighted. You're 18, a genius, nearly broke, and there's a ring on your finger that remembers three lives of conquest. Make them pay, then take everything else.",
   description: [
@@ -54,6 +55,8 @@ direction.rulesSummary = text("summary.md");
 // The words 6.6 gives the AI for its jobs: only that the game counts the votes.
 const tasks = pack.data.prompts.guidance.tasks;
 for (const task of ["jumpForward", "autoJumpForward"]) tasks[task].history = once(tasks[task].history, "Elections fall on their real dates with their real winners;", "Elections fall on their real dates, and the game counts the votes;");
+// (Fame is what his Public profile is called now.)
+for (const task of ["jumpForward", "autoJumpForward"]) tasks[task].orders = once(tasks[task].orders, "in proportion to his Public profile", "in proportion to his Fame");
 // The Bedroom's rules: the game works out the chance of a child itself.
 world.household.bedroom.rules = once(world.household.bedroom.rules, " Where only narrative guidance exists, the original rough likelihood per eligible encounter is 5% unprotected or 1% protected before individual factors.", "");
 
@@ -77,16 +80,35 @@ people.splice(people.indexOf(delphine), 0, { name: "Sir Julian Marchbank", group
 // (Named here and listed by the game when its market opens, marketRegistry.js: the market's own record belongs to whatever name the player picks.)
 world.scenarioFirms = [{ name: "Haverstock Pryce", sector: "pharma", price: 6.4, shares: 60000000, float: 0.45, location: "London, United Kingdom" }];
 
+// --- His bars ---
+// Ten that count, his three lives and his Power control, in place of the 21 ("design a system that impacts, we don't want anything that is
+// meaningless", HazePURPLEx, 2026-12-25; src/runtime/yourStats.js). Fortune, partners, wives and children are counted as before. Each begins where it
+// did, in all three strengths; Trust where Reputation was. Nothing drifts by itself any more.
+const was = world.person, now = new Set(yourStatRows().map((row) => row.key)), COUNTED = ["fortune", "partners", "wives", "children"];
+const gone = new Set(was.stats.map((row) => row.key).filter((key) => !now.has(key) && !COUNTED.includes(key)));
+// (What raised one of those raises the one in its place, and a lead that waited for one waits for the other.)
+const INSTEAD = { scientificReputation: "reputation", financialCredibility: "reputation" }, instead = (key) => INSTEAD[key] || key;
+world.person = { ...was, stats: [...COUNTED.map((key) => was.stats.find((row) => row.key === key)), ...yourStatRows()], values: Object.fromEntries(Object.entries(was.values).filter(([key]) => !gone.has(key))), drift: {},
+  leads: was.leads.map((lead) => (INSTEAD[lead.stat] ? { ...lead, stat: instead(lead.stat), min: 60 } : lead)), yours: { began: {}, last: {}, log: [] } };
+for (const tech of world.science.tree) for (const effect of tech.effects || []) effect.stat = instead(effect.stat);
+if (world.person.leads.some((lead) => gone.has(lead.stat)) || world.science.tree.some((tech) => (tech.effects || []).some((effect) => !now.has(effect.stat)))) throw new Error("Something still goes by a bar that has gone.");
+power("Gemini Engine").effects = once(power("Gemini Engine").effects, "stress rises ×0.5", "form rises ×2");
+him.identities[0].notes = once(him.identities[0].notes, "his own Public profile does not", "his own Fame does not");
+
 // What an eighteen-year-old in his place already has, so that nothing of his start hangs on the AI writing it.
 const own = (name, category, more = {}) => ({ name, category, value: 0, quantity: 1, wearing: false, secret: false, ...more });
 him.possessions.push(
   own("Birth certificate", "Documents", { location: "His room in Hackney" }), own("Passport", "Documents", { location: "His room in Hackney" }), own("National Insurance card", "Documents", { location: "His room in Hackney" }),
   own("Provisional driving licence", "Documents", { location: "His room in Hackney" }), own("Bank card", "Documents", { carried: true }),
   own("Mobile phone", "Gear", { value: 85, carried: true }), own("Laptop", "Gear", { value: 240, location: "His room in Hackney" }),
-  own("Dad's watch", "Accessories", { location: "His room in Hackney", notes: "Martin's. Still going." }), own("Mum's photo", "Other", { location: "His room in Hackney", notes: "Lorraine, propped against the kettle." }),
+  own("Dad's watch", "Accessories", { slot: "left-wrist", looks: { piece: "leather", colour: "brown" }, location: "His room in Hackney", notes: "Martin's. Still going." }), own("Mum's photo", "Other", { location: "His room in Hackney", notes: "Lorraine, propped against the kettle." }),
   own("Half a robot", "Gear", { location: "His room in Hackney", notes: "On the workbench: a small helper he started in the autumn and never finished." }),
-  own("Dark wool coat", "Wardrobe", { value: 60, slot: "coat" }), own("Grey jumper", "Wardrobe", { value: 15, slot: "top", wearing: true }), own("Dark jeans", "Wardrobe", { value: 25, slot: "bottoms", wearing: true }), own("Leather boots", "Wardrobe", { value: 35, slot: "shoes", wearing: true }),
+  own("Dark wool coat", "Wardrobe", { value: 60, slot: "coat", looks: { piece: "coat", colour: "charcoal" } }), own("Grey jumper", "Wardrobe", { value: 15, slot: "top", wearing: true, looks: { piece: "jumper", colour: "grey" } }), own("Dark jeans", "Wardrobe", { value: 25, slot: "bottoms", wearing: true, looks: { piece: "jeans", colour: "indigo" } }), own("Leather boots", "Wardrobe", { value: 35, slot: "shoes", wearing: true, looks: { piece: "boots", colour: "brown" } }),
 );
+
+// (The ring is on his finger and nobody's to see, as its own note says: "undetectable to everyone but the Mirrors".)
+const ring = him.possessions.find((item) => item.wearing && item.category === "Artifacts"); if (!ring) throw new Error("6.7's ring isn't there.");
+Object.assign(ring, { slot: "fingers", secret: true });
 
 // --- The start form ---
 const before = world.startForm.fields.find((field) => field.id === "start").options[0].lines;
@@ -98,6 +120,8 @@ world.startForm = {
   title: "Fate: Rise to Power",
   intro: "London, 1 January 2016. You are {player}, 18: a boy genius with two degrees, £3,000, a rented room in Hackney and a workbench under the window. Your mother, Lorraine, died in February because a drug firm charged £300,000 a year for the one treatment that would have saved her. Your father, Martin, followed her in October. Last night you swore to make them pay, and woke up with a ring on your finger.\n\nPick how strong you are, add anything else you want to be true, and send it. The story starts at home, this morning.",
   heading: "[NEW LIFE]",
+  // The whole start is written for London: no home country is asked (his yes, 2026-12-25, B-106).
+  homeSet: true,
   fields: [
     { id: "born", label: "Your date of birth", kind: "date", required: true, value: "1997-03-19", latest: "1998-01-01", hint: "The story has you at 18. Change it if you like.", lines: ["[CHARACTER] born set | {born}"], options: [] },
     { id: "strength", label: "How strong are you?", kind: "choice", required: true, hint: "The ring's powers each have a switch on your Powers page, so you can wake or rest any of them later.", lines,

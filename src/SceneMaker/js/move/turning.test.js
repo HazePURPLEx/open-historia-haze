@@ -1,0 +1,11 @@
+// Run: node --test js/move/turning.test.js
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { createMover, blankAnimation } from "./move.js"; import { otherWay } from "./play.js"; import { turn, twistOf, q4, v3 } from "./math.js";
+const sk = JSON.parse(fs.readFileSync(["../../assets/skeleton.json", "../../../../public/scene-maker/assets/skeleton.json"].map((at) => new URL(at, import.meta.url)).find((at) => fs.existsSync(at))));
+const played = (from, to, n = 40) => { const X = v3(1, 0, 0), T = [0, 1, 2, 3].map(() => new Float32Array(n)), F = T.map((_, c) => new Float32Array(n).fill(c === 3 ? 1 : 0)), q = q4(); for (let i = 0; i < n; i += 1) { const u = Math.min(1, Math.max(0, (i - 15) / 10)); turn(q, X, (from + (to - from) * u) * Math.PI / 180); for (let c = 0; c < 4; c += 1) T[c][i] = q[c]; } const was = T.map((x) => x.slice()); otherWay(n, T, F, X); return { was, tw: Array.from({ length: n }, (_, i) => twistOf([T[0][i], T[1][i], T[2][i], T[3][i]], X) * 180 / Math.PI), T }; };
+test("a hand asked to turn over past half a turn goes round the other way, and stays where it was before and after", () => {
+  const { tw } = played(-60, -250); assert.ok(Math.max(...tw.map(Math.abs)) < 125, String(Math.max(...tw.map(Math.abs)))); for (let i = 1; i < tw.length; i += 1) assert.ok(Math.abs(tw[i] - tw[i - 1]) < 40, `${i}: ${tw[i - 1]} ${tw[i]}`); assert.ok(Math.abs(tw[0] + 60) < 1); assert.ok(Math.abs(tw[39] - 110) < 1);
+});
+test("a hand that turns as far as a forearm can is left alone", () => { const { was, T } = played(-60, 100); T.forEach((x, c) => assert.deepEqual([...x], [...was[c]])); });
+test("nothing of how a hand is fitted is ever kept with a scene", () => {
+  const m = createMover({ ground: () => 0, places: () => [] }).attach("him", sk.him).attach("her", sk.her); m.pose(null); m.together({ gap: .5 }); for (const key of ["hold", "shoulder", "cheek"]) m.link(key, key === "cheek" ? "her" : "him", {}); const p = m.current(), before = JSON.stringify(p), clip = m.compile({ ...blankAnimation(), poses: [{ ...p, hold: 2, time: 1 }], loop: false, life: 0 }); clip.prepare(); clip.set(1); assert.equal(JSON.stringify(p), before); for (const l of m.current().links) for (const v of Object.values(l)) assert.ok(typeof v !== "object" || Array.isArray(v), JSON.stringify(l).slice(0, 200));
+});

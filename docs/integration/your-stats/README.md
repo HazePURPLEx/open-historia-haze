@@ -28,3 +28,87 @@ All of it is in `src/runtime/yourStats.js`, every number of the plan's tables wi
 - `movePersonStat` (press, parties, Rostra, research) moves a bar and gives no reason. Job 4a and 4b.
 
 **To the AI:** nothing sent has changed. **Tests:** `yourStats.test.js`, twelve.
+
+# Job 2: the scenario's own list
+
+25 December 2026, Claude L, on `game/stats-scenario` (with job 24 under it). Fate: Rise to Power starts with the ten bars, his three lives and Power control in place of the 21; Partners, wives, children and Fortune are counted as before.
+
+![Before, and now](new-list.jpg)
+
+- **Each begins where it did, the same in all three strengths:** the plan gives no other figures. Trust begins at 50, where Reputation was.
+- Nothing drifts any more: Fame doesn't fade by itself, and Stress and Energy have gone. The easing down is job 4b's.
+- Clinical Research and Product Manufacturing raise Trust, as they raised Scientific reputation. Two of the hint lines wait for Trust 60. The Gemini Engine puts him on form twice as fast, where it halved Stress: `onForm` counts it.
+- Where he begins is kept as soon as the start form is filed (`withYourStatsBegun`, in `advisor.jsx`).
+- **To the AI, in a new game:** the block about his stats is 2,507 characters with a message to the Advisor (9,795 before) and 2,068 with a skip (9,356). Job 5 changes it again, to the plan's wording.
+- **6.6, 6.7 and games already begun are as they were.** Tried: a new game from each copy of the scenario, the form sent, the You screen opened.
+- **No notice yet:** the bars don't count in the sums till jobs 3a to 3d are in, so it goes with the You screen (job 6). Some pages still say "Public profile" in words of their own.
+
+## They grow from what he does: business, streets and politics (job 66)
+
+`src/runtime/growing.js` reads what is new on his records between two worlds and counts it (`yourStats.js` `counted`): deals signed and kept, businesses, staff, managers, boroughs, fights, gangs, dealers, votes, seats, laws, movements and wars. It is asked by `withRecordChange` (what he does at once, taken back by its Undo) and as a time skip is finished. A skip also counts each whole month, on the 1st.
+
+![After a skip of a month](grown.jpg)
+
+Three figures the plan leaves open were chosen here, each one line of that file: a deal is small under £10,000 in its first year and large from £250,000; he leads few under 10 people and many from 100; a law the story tells of is his where he leads that country.
+
+## They count in the game's sums (jobs 62 to 65)
+
+Each sum asks `statsAtWork(world)`, and in a game without the new bars gets exactly what it had. `yourStatsCount.test.js` takes every one of them three times: such a game, a bar at 0 (the same) and at 100.
+
+- **Business** (`ventures.js` `boostOf`, `investors.js`, `press.js`, `character.js`): growth, what his staff do, running costs; what investors and buyers bring; how far they go when he asks for more; how soon a paper says yes. A mortgage's payment stays and less of it is interest, so he is done with it sooner. A CEO's pay isn't taken once Leadership is at level 5.
+- **Streets and wars** (`turf/ground.js`, `turf/trade.js`, `shop.js`, `wars.js`): what he and his men count for, prices, dealers, the black market, his own soldiers and robots.
+- **Politics and people** (`votes.js`, `movements.js`, `phoneTexts.js`, `circle.js`, `rostraNetwork.js`).
+- **Science and powers** (`science.js`, `techAtWork.js`, `powerEffects.js`): the Workshop, healing, a head start on the next technology of a field, his powers half as strong again at the most. The Shadow technologies raise his Street name and make the black market cheaper, by what they took off Suspicion.
+
+![The Underworld page with Street name at 82 and Fitness at 60](at-work.jpg)
+
+## They grow from people, learning and his lives, and ease down (job 67)
+
+`src/runtime/growingLife.js`, beside `growing.js`. A routine's sessions are counted day by day in `schedule.js`. Press, Rostra, research, space and a line of the story keep their day and their reason too (`withReason`).
+
+- **Left out, on purpose:** the rows read off his nights (somebody new; the only one, and then another), and something hidden "buried for good", which no record tells from something found out. `counted` takes them in a line if somebody adds them.
+- **Form's amounts are the builder's** (`PUTS_ON_FORM`): a paid month 30, a plan kept with family or somebody close 15, a day away 6, a better home 50. Good nights are left out.
+- **Easing:** a point a week after 35 days, never under where he began, the same however the days are cut. What he still has keeps a bar up (`standsBehind`).
+
+## What the Advisor and a skip are told (job 68)
+
+By `told.txt`, in `person.js` `youText`: each bar, its level in words, how near the next one, his form, his lives and his powers. What no record shows comes back as `[YOU] Charm | large | why` (in a skip `you | …`), a life by `chose`, a number only by `set`. A `[STATS]` line is still read.
+
+- **Sizes, a new Rise to Power on its first day** (the whole block, with his home and Fortune): Advisor 9,795 characters before, 2,992 now; a skip 9,356 before, 2,647 now.
+- **One sentence more than `told.txt`:** in a skip, "Where an Action of his says what he becomes: you | which | set number", for "His Action happens as he wrote it".
+- The scenario's Advisor rules say `[YOU]` where they said `[STATS]`, in two places.
+- Tried in the game with a pretend AI, a line each way.
+
+## The You screen, and "Your month" (job 69)
+
+As the drawing has it: `YourBars.jsx` in place of the old rows, `OnForm` beside his name, and in `YourWeek.jsx` each rise with its reason and a new level as news. A game without the new bars looks as it did.
+
+![Before; now; a bar pressed; after a time skip](you-screen.jpg)
+
+![The update notice](notice.jpg)
+
+- A pressed bar opens under its row, with what each level gives, what moved it lately and what builds it.
+- What is told after a skip is kept with the recap (`recap.js`, `yourStats.js` `barsMoved`), so an older month still reads as it did then.
+- **Form:** an empty day in his diary no longer counts as rest, only a day away. Counted as empty days it stood at its best all the time and meant nothing.
+
+## Each life and its Mirror (job 71)
+
+Built as [the plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md) has it, both ways, in `yourStats.js` (`HERS`), `growing.js`, `growingLife.js`, `mirrors.js`, `mirrorsRecords.js` (`helped`), `turf/ground.js`, `investors.js` and `movements.js`. Tests: `src/runtime/livesMirrors.test.js`, each of the three at levels 1 and 5, his and not his.
+
+- **Valeria's better terms** count in what investors offer, the only deals whose money the game itself works out. Terms the AI writes in a deal are not changed.
+- **Left out:** a night with her counts nothing here; a plan kept with her does.
+- **More to the AI:** one line under 80 characters in her own chat before she knows him, from level 3; one line to the Advisor (`helped:`) once one of them knows him.
+
+## The pace, measured (job 70, 25 December)
+
+Months from 0 to 100 at the plan's steady month (`pace.py`), through the game's own `counted`, in whole months:
+
+| Bar | By himself | With the ring he starts with | With the ring, at his best form all the time |
+|---|---|---|---|
+| Fitness | 6 | **3** | 3 |
+| Intellect | 7 | **4** | 3 |
+| Charm, Power control | 6 | 6 | 5 |
+| Connections, Trust, Business, Influence, Street name | 7 | 7 | 5 |
+| Leadership, Warlord, Architect, Paragon | 7 | 7 | 6 |
+
+So the pace is the plan's. Fitness went from 31 to 100 in two months because the ring's Kinetic Engine says "fitness rises ×2" (and its Absolute Mind the same of Intellect), which the plan keeps: "faster still, and so are Form and his powers". Neither the firm nor the paid bills count towards Fitness; they only put him on form, at most a quarter faster. Fame goes by press and is not in the table.
