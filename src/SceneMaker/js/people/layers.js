@@ -40,11 +40,13 @@ export const inside = (pair, pos, P, N, gap = .003) => {
   for (let i = 0; i < to.length; i++) { const j = to[i]; if (j < 0) continue; const o = i * 3, q = j * 3, s = (pos[o] - P[q]) * N[q] + (pos[o + 1] - P[q + 1]) * N[q + 1] + (pos[o + 2] - P[q + 2]) * N[q + 2] + gap; if (s <= 0) continue; const k = Math.min(s, .06) * sure[i]; pos[o] -= N[q] * k; pos[o + 1] -= N[q + 1] * k; pos[o + 2] -= N[q + 2] * k; any = true; }
   return any;
 };
-/** A shirt's collar lies on a waistcoat, not in it: its points (in place) that are not `gap` metres over it come most of the way there, less where the waistcoat ends. */
-export const above = ({ over, sure }, pos, P, N, gap = .0125) => {
-  if (!over) return false;
-  for (let k = 0; k < over.length; k += 2) { const i = over[k], o = i * 3, q = over[k + 1] * 3, s = gap - (pos[o] - P[q]) * N[q] - (pos[o + 1] - P[q + 1]) * N[q + 1] - (pos[o + 2] - P[q + 2]) * N[q + 2]; if (s <= 0) continue; const m = Math.min(s, .03) * .72 * sure[i];   // (not all the way: what is folded underneath stays underneath)
-    pos[o] += N[q] * m; pos[o + 1] += N[q + 1] * m; pos[o + 2] += N[q + 2] * m; }
+/** A shirt's collar lies on a waistcoat, not in it: where any of it isn't `gap` metres over it, all the layers of it there come up together, less where the waistcoat ends. */
+export const above = (pair, pos, P, N, gap = .004) => {
+  const { over, sure } = pair; if (!over) return false; const n = over.length / 2;
+  const near = pair.near ??= Array.from({ length: n }, (_, k) => { const o = over[k * 2] * 3, l = []; for (let e = 0; e < n; e++) { const q = over[e * 2] * 3; if ((pos[o] - pos[q]) ** 2 + (pos[o + 1] - pos[q + 1]) ** 2 + (pos[o + 2] - pos[q + 2]) ** 2 < .000225) l.push(e); } return l; });
+  const lift = new Float32Array(n); for (let k = 0; k < n; k++) { const o = over[k * 2] * 3, q = over[k * 2 + 1] * 3; lift[k] = Math.min(.03, Math.max(0, gap - (pos[o] - P[q]) * N[q] - (pos[o + 1] - P[q + 1]) * N[q + 1] - (pos[o + 2] - P[q + 2]) * N[q + 2])) * sure[over[k * 2]]; }
+  const most = lift.map((_, k) => near[k].reduce((m, e) => Math.max(m, lift[e]), 0));
+  for (let k = 0; k < n; k++) { let m = 0, x = 0, y = 0, z = 0; for (const e of near[k]) { const q = over[e * 2 + 1] * 3; m += most[e]; x += N[q]; y += N[q + 1]; z += N[q + 2]; } if (!m) continue; m /= near[k].length * (Math.hypot(x, y, z) || 1); const o = over[k * 2] * 3; pos[o] += x * m; pos[o + 1] += y * m; pos[o + 2] += z * m; }
   return true;
 };
 /** Trousers in a long boot end at the height `y` (`rest`: how they were cut): what reaches further down is drawn up to it along the cloth, so that no long points of it stand in front of the boot. */
