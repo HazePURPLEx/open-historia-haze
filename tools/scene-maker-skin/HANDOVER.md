@@ -48,17 +48,21 @@ Sheets: `faces` (ten faces, five tones), `four` (big), `six` (dark tones, half l
 ## Done
 Everything above is in. Seen and good at the second commit: matte skin with freckles and blood, natural lips on both, soft brows, soft stubble, ivory eyes, no black lid line, the blurred background, half length in both rooms.
 
-## Not seen yet
-One picture was taken of the last changes (the dark man, three-quarter): his skin is right, rich and readable in the shade. **But the thin bright line along his upper lid is still there**, and it isn't the lashes' shine; it shows on the ginger man before any of this work too. Look at the lid's own edge (skin caught by the key light, as that edge gets no shadow) or a gap between lid and eyeball through which light shows. The rest has not been photographed, as the machine ran out of memory: the new curve for dark tones (dark, deep, brown and tan must stay in that order and well apart), less shine on lashes, less shine on the neck, cooler patches on brown skin made fainter, irises a little less strong. Also not looked at: make-up at .6 and 1, ages 45 and 60, beard .5 and over (the shadow under the full beard), a bald head from behind, the seam of head and neck, `hide` patterns, the studio, two people close together, the lowest quality.
+## Done since, by Claude F (25 December, evening)
+- **The bright line on the upper lid** was the table lamps: they throw no shadow, so they shone through the head on to the rim of the lid. `reach` (`materials.js`) keeps any light on the far side of a head from this side of it. The blue patches on cheeks (the light from behind) went with it.
+- **Age** shows: deeper lines, sallower skin, thin dark skin under the eyes, paler lips; nothing before 32, light at 45, plain at 60.
+- **Lipstick** is deeper on deep skin (it was bright pink); checked with rose, red and nude at full make-up.
+- **No grey patches** on pale and tan foreheads. **Bald heads** no longer have a hard edge at the nape.
+- **New tones:** `sand` "Sand", `bronze` "Bronze", `ebony` "Ebony", and in the lists of `anybody.js`, each in the place of a tone said twice, so next to nobody made from their name changes. `umber` was tried and dropped: it can't be told from Deep and Dark.
+- **`close.js`:** fewer samples, and the window frames behind somebody at half length are no longer jagged.
+- Seen: all thirteen tones, both rooms and Plain, make-up 0, .6 and 1, ages 45 and 60, full beard, bald, freckles, the seam of the neck, the lowest quality. Sheets: `tones`, `edges`, `sheet` in `specs`; `QUALITY=low node .../look.mjs` for the lowest quality. Before and after: `docs/integration/better-scene-maker/skin.jpg`.
 
-## Still wrong or weak
-- Hair on dark people is nearly black in the shade. The light from behind was raised for close views; the rest is `hairMaterial`, the hair helper's.
-- Lips are still full and crisp in shape: that is geometry, the families' job. Freckles and stubble hairs stretch a little on the sides of the nose and under the chin (they are wrapped round the head like a label).
-- Age only shows in lines, more spots and redder skin; it could do with duller, thinner skin round the eyes.
+## What a frame takes
+Drawn by the processor alone (no graphics card here, which makes the blur look far dearer than it is), old against new, in ms: whole room 669 and 682; half length 654 and 786; close up 1114 and 1517. At the lowest quality 407 and 432 close up. The skin is about 5% of it, the rest is the background out of focus. **Not measured on a real graphics card.**
 
-## Next, in this order
-1. Photograph `six`, `eight`, `ages`; put right what they show, first the order of the dark tones and the white line on the lid.
-2. New tones at the end of SKINS, for instance `sand` "Sand" #cfa67c, `bronze` "Bronze" #8f6540, `umber` "Umber" #523222, `ebony` "Ebony" #2e1a12. `anybody.test.js` wants every skin to be somebody's, so Claude A must add them to the skin lists of KINDS in `anybody.js` in the same step.
-3. LIP_COLOURS: look at them at full make-up, and make them quieter if they shout.
-4. Time it: `renderer.info` and the frame time close up with and without `close.js`.
-5. The sheet, front and side, before and after, and the report.
+## Still weak
+- Hair on dark people is nearly black in the shade (`hairMaterial`, the hair helper's).
+- Lips are full and crisp in shape: geometry, the families' job.
+- Freckles and stubble hairs stretch a little beside the nose and under the chin. A brown beard on very dark skin is lighter than the skin.
+- Deep, Dark and Brown are close to one another. Not looked at: two people close together, patterns on the skin (`hide`).
+- Words he will read, for `catalog-en.json`: Sand, Bronze, Ebony. "Describe her" lists every tone to the AI, so it grows by those three.

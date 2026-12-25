@@ -12,7 +12,7 @@ const TYPES = { ".js": "text/javascript", ".html": "text/html", ".webp": "image/
 const page = `<!doctype html><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><body style="margin:0;background:#1a1714"><canvas id="c" style="width:${W}px;height:${H}px;display:block"></canvas><script type="module">
 import { createStage } from "/src/SceneMaker/js/stage/stage.js"; import { loadPeople } from "/src/SceneMaker/js/people/people.js"; import { createMover } from "/src/SceneMaker/js/move/move.js";
 import * as THREE_ from "three";
-const canvas = document.getElementById("c"), stage = await createStage(canvas, { base: "/public/scene-maker/assets/", quality: "high" }).then((s) => { s.renderer.debug.checkShaderErrors = true; return s; }), cast = await loadPeople({ base: "/public/scene-maker/assets/" });
+const canvas = document.getElementById("c"), stage = await createStage(canvas, { base: "/public/scene-maker/assets/", quality: "${process.env.QUALITY || "high"}" }).then((s) => { s.renderer.debug.checkShaderErrors = true; return s; }), cast = await loadPeople({ base: "/public/scene-maker/assets/" });
 window.shoot = async (one) => {
   const who = one.who || "her", p = cast.create(who); stage.setPlace(one.place || "living"); stage.setPerson(who, p); const m = createMover({ ground: stage.ground, places: () => stage.places }); m.attach(who, p);
   p.setShape(one.shape || {}); await Promise.resolve(p.setLook(one.look || {})); await p.settled; if (one.face) p.setFace?.(one.face); p.root.visible = true; p.root.updateMatrixWorld(true);

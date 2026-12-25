@@ -24,9 +24,11 @@ export const shapesOf = (who) => SHAPES.filter((x) => !x.who || x.who === who);
 const o = (key, label) => ({ key, label });
 /** The faces to start from (look.face); every slider works on top of any of them. The first is the one everybody has who says nothing. */
 export const FAMILIES = [white, mideast, eastasian, african];
+// `unsaid`: not in the lists that "Describe" sends the AI (page/describe.js). They go in when he says yes to a longer request.
+const unsaid = (row) => ({ ...row, unsaid: true });
 export const HEADS = {
-  her: [o("", "Classic"), o("sharp", "Sharp and high-cheeked"), o("soft", "Soft and round"), o("long", "Long and narrow"), o("strong", "Strong jaw"), o("heart", "Heart-shaped"), o("almond", "Almond eyes"), o("full", "Full lips"), o("fine", "Fine and tall"), o("broad", "Broad cheekbones"), o("deep", "Deep-set eyes"), ...FAMILIES.flatMap((f) => f.her)],
-  him: [o("", "Classic"), o("square", "Square jaw"), o("lean", "Lean and high-cheeked"), o("long", "Long and narrow"), o("round", "Round and friendly"), o("almond", "Almond eyes"), o("full", "Full lips"), o("deep", "Strong nose"), ...FAMILIES.flatMap((f) => f.him)],
+  her: [o("", "Classic"), o("sharp", "Sharp and high-cheeked"), o("soft", "Soft and round"), o("long", "Long and narrow"), o("strong", "Strong jaw"), o("heart", "Heart-shaped"), o("almond", "Almond eyes"), o("full", "Full lips"), o("fine", "Fine and tall"), o("broad", "Broad cheekbones"), o("deep", "Deep-set eyes"), ...FAMILIES.flatMap((f) => f.her).map(unsaid)],
+  him: [o("", "Classic"), o("square", "Square jaw"), o("lean", "Lean and high-cheeked"), o("long", "Long and narrow"), o("round", "Round and friendly"), o("almond", "Almond eyes"), o("full", "Full lips"), o("deep", "Strong nose"), ...FAMILIES.flatMap((f) => f.him).map(unsaid)],
 };
 export const WARDROBE = {
   him: {
@@ -65,6 +67,7 @@ export const COLOURS = [
 export const SKINS = [
   c("snow", "Snow", "#f1d8cc"),
   c("porcelain", "Porcelain", "#efd0c0"), c("fair", "Fair", "#e6bfa9"), c("light", "Light", "#d8a98e"), c("olive", "Olive", "#c1946f"), c("golden", "Golden", "#d8ab86"), c("tan", "Tan", "#aa7a58"), c("brown", "Brown", "#845539"), c("deep", "Deep", "#5f3a27"), c("dark", "Dark", "#412619"),
+  ...[c("sand", "Sand", "#cda685"), c("bronze", "Bronze", "#8f6442"), c("ebony", "Ebony", "#321b0f")].map(unsaid),
 ];
 export const HAIR_COLOURS = [
   c("raven", "Raven", "#0b0a0d"), c("black", "Black", "#16120f"), c("espresso", "Dark brown", "#2b1c14"), c("chestnut", "Chestnut", "#4a3020"), c("brown", "Brown", "#5f422b"), c("auburn", "Auburn", "#4d2c1f"), c("ginger", "Ginger", "#80502f"), c("darkblonde", "Dark blonde", "#8b6c47"), c("honey", "Honey blonde", "#a9824f"), c("blonde", "Blonde", "#b99762"), c("platinum", "Platinum", "#d8c8a8"), c("grey", "Grey", "#85817c"),
