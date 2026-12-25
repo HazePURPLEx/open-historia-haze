@@ -53,6 +53,49 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/yourStats.js, growing.js, growingLife.js, YourBars.jsx (docs/integration/your-stats/README.md).
+  {
+    id: "2026-12-ten-bars",
+    kind: "major",
+    date: "2026-12-25",
+    banners: [{
+      theme: "wallChart",
+      title: "Ten bars that count",
+      subtitle: "What you do makes you who you are",
+      lead: "In a new Rise to Power your stats are ten bars, and every point of each does something for you. You never set one by hand: they rise from what you do. A low one never stops you.",
+      sections: [
+        {
+          heading: "Each does something",
+          icon: "star",
+          items: [
+            "Fitness counts in a street fight, Trust makes loans cheaper, Connections brings bigger offers, Influence makes what you do in a vote count for more. Your screen says what each does for you now.",
+            "Each has five levels. The fifth gives something extra: a fight over in a day, a manager who costs nothing, gangs that offer to stand with you.",
+            "Your three lives and your power control count in the same way.",
+          ],
+        },
+        {
+          heading: "They rise by themselves",
+          icon: "flag",
+          items: [
+            "The gym, a course, a deal signed, a borough taken, a push in a vote, somebody met: each raises its bar on the day, and says why.",
+            "At a steady go of it a bar takes about six months from nothing to the top.",
+            "Paid bills, time with family and days away put you on form, and then everything builds you faster.",
+            "Leave one alone for five weeks, with nothing of yours behind it, and it eases down a little. Never below where you began.",
+          ],
+        },
+        {
+          heading: "Where you see it",
+          icon: "book",
+          items: [
+            "Open You: the bars, their levels and what moved each this month. Press one for its levels and what builds it.",
+            "After a time skip, Your month lists every rise with its reason, and a new level is news.",
+            "Your Advisor plays to your best ones, and says what would bring up one that's in your way. Tell it something no record shows, like a speech that landed, and that counts too.",
+            "Games you have already begun keep the stats they had.",
+          ],
+        },
+      ],
+    }],
+  },
   // wornPanel.jsx, things.css, useCarry.js, HisFigure.jsx, runtime/bodyScreen.js (docs/integration/inventory/screen.md).
   {
     id: "2026-12-on-your-body",

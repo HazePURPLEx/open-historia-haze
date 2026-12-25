@@ -67,7 +67,7 @@ Each sum asks `statsAtWork(world)`, and in a game without the new bars gets exac
 `src/runtime/growingLife.js`, beside `growing.js`. A routine's sessions are counted day by day in `schedule.js`. Press, Rostra, research, space and a line of the story keep their day and their reason too (`withReason`).
 
 - **Left out, on purpose:** the rows read off his nights (somebody new; the only one, and then another), and something hidden "buried for good", which no record tells from something found out. `counted` takes them in a line if somebody adds them.
-- **Form's amounts are the builder's** (`PUTS_ON_FORM`): a paid month 30, a plan kept with family or somebody close 15, a day with nothing in his diary 5, a better home 50. Good nights are left out.
+- **Form's amounts are the builder's** (`PUTS_ON_FORM`): a paid month 30, a plan kept with family or somebody close 15, a day away 6, a better home 50. Good nights are left out.
 - **Easing:** a point a week after 35 days, never under where he began, the same however the days are cut. What he still has keeps a bar up (`standsBehind`).
 
 ## What the Advisor and a skip are told (job 68)
@@ -78,3 +78,15 @@ By `told.txt`, in `person.js` `youText`: each bar, its level in words, how near 
 - **One sentence more than `told.txt`:** in a skip, "Where an Action of his says what he becomes: you | which | set number", for "His Action happens as he wrote it".
 - The scenario's Advisor rules say `[YOU]` where they said `[STATS]`, in two places.
 - Tried in the game with a pretend AI, a line each way.
+
+## The You screen, and "Your month" (job 69)
+
+As the drawing has it: `YourBars.jsx` in place of the old rows, `OnForm` beside his name, and in `YourWeek.jsx` each rise with its reason and a new level as news. A game without the new bars looks as it did.
+
+![Before; now; a bar pressed; after a time skip](you-screen.jpg)
+
+![The update notice](notice.jpg)
+
+- A pressed bar opens under its row, with what each level gives, what moved it lately and what builds it.
+- What is told after a skip is kept with the recap (`recap.js`, `yourStats.js` `barsMoved`), so an older month still reads as it did then.
+- **Form:** an empty day in his diary no longer counts as rest, only a day away. Counted as empty days it stood at its best all the time and meant nothing.
