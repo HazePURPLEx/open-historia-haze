@@ -14,6 +14,7 @@ import { normalizeCharacter, parseAmount } from "./character.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { areaNamed, gangNamed } from "./turf/areas.js";
+import { withStanding } from "./turf/ground.js";
 import { toldAsStreets } from "./turf/told.js";
 import { periodOf, statusOf, withStage } from "./warlordsLedgerRecords.js";
 
@@ -122,7 +123,7 @@ export const fileLedgerReply = (world, reply, { date = "" } = {}) => {
   }
   if (!entries.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
   const done = applyLedgerLines(world?.character, entries, { date });
-  return { world: done.changed ? { ...world, character: done.character } : world, changed: done.changed, notes: done.notes, reply: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim() };
+  return { world: done.changed ? withStanding(world, { ...world, character: done.character }) : world, changed: done.changed, notes: done.notes, reply: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim() };
 };
 
 // A time skip's characterUpdates lines ("rival update | …", "turf update | …") that move a record already on the
@@ -135,7 +136,7 @@ export const fileLedgerSkipLines = (world, lines, { date = "" } = {}) => {
     .filter(Boolean);
   if (!entries.length || !world?.character) return { world, notes: [] };
   const done = applyLedgerLines(world.character, entries, { date, skip: true });
-  return { world: done.changed ? { ...world, character: done.character } : world, notes: done.notes };
+  return { world: done.changed ? withStanding(world, { ...world, character: done.character }) : world, notes: done.notes };
 };
 
 // --- Turf pays ----------------------------------------------------------------------------------

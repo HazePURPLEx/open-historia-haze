@@ -21,7 +21,7 @@ export function UnderworldTab({ world, city, date, player, round, onMap }) {
       {fights.length > 0 && <><small>Fights</small><ul>{fights.map((one) => <li key={one.id}><b data-no-translate>{one.area ? areaById(one.area).name : gangById(one.gang).name}</b><span>{`yours on ${dayOf(one.due)}`}</span></li>)}</ul></>}
       <div className="oh-person-press"><button type="button" data-strong="" onClick={() => { showOnFlat({ turf: city.id }); onMap?.(); }}>Show it on the map</button></div>
     </article>
-    <p className="oh-under-how">A fight is always won. It takes twice their men divided by yours, in days, one fight after another. Streets cost a year of what they bring. Join with a gang and it keeps its streets, and its men count as yours.</p>
+    <p className="oh-under-how">A fight is always won. It takes twice their men divided by yours, in days, one fight after another. Streets cost a year of what they bring. Join with a gang and it keeps its streets, and its men count as yours. Each borough you take raises your Underworld standing by 3.</p>
     <div className="oh-gangs">{gangs.map((gang) => <article key={gang.id} className="ohc-card" style={{ borderLeft: `5px solid ${gang.colour}` }}>
       <h3 data-no-translate>{gang.name}</h3>
       <p><span data-no-translate>{`${gang.boss}. In ${gang.line}.`}</span> {gang.how === "his" ? "They work for you now." : !gang.areas.length ? "They have nothing left." : gang.how === "allied" ? "They stand with you." : gang.atWar ? "At war with you." : ""}</p>

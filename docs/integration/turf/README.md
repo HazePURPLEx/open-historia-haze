@@ -29,7 +29,8 @@
 8. One racket of each kind to a borough: protection, card rooms, loans, smuggling, stolen cars. Each brings a quarter to two fifths of what the borough does, and costs three months of that.
 9. One house to a borough, £20,000, room for six women. Each earns £12,000 a month and keeps £7,200; £4,800 is yours. They're 21 or over and asked to work there. Each has a day she means to stop, shown before you take her on, and on that day she goes.
 10. What runs in a borough pays only while you hold it. No police, no other downsides.
-11. An Action of yours that takes a borough happens as you wrote it. It doesn't wait for any of this.
+11. Each borough that becomes yours, however you took it, raises your Underworld standing by 3. One lost takes nothing off.
+12. An Action of yours that takes a borough happens as you wrote it. It doesn't wait for any of this.
 
 **Added after the first five steps, on `feature/turf-advisor`:**
 

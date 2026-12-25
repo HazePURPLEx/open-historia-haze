@@ -121,7 +121,7 @@ const NEW_UPDATES = [
           items: [
             "Open the United Kingdom on the Political map and press Turf to see whose streets are whose. Yours are gold.",
             "Press a borough to fight for it or buy it. You see the days or the price first, and a fight you start is always won.",
-            "Streets you hold pay you in cash, and their men are yours.",
+            "Streets you hold pay you in cash, and their men are yours. Each borough you take raises your Underworld standing.",
           ],
         },
         {

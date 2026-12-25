@@ -9,6 +9,7 @@
 import { addGameDays, compareGameDates, isCanonicalGameDate } from "../gameDates.js";
 import { fortuneOf, normalizeCharacter, withMoneyOut } from "../character.js";
 import { normalizeRival, normalizeTurf, withStage } from "../warlordsLedgerRecords.js";
+import { movePersonStat } from "../person.js";
 import { bornFromAge } from "../ages.js";
 import { findPerson, normalizeCircle, withPerson } from "../circle.js";
 import { areaById, areaNamed, CITIES, gangById, gangNamed } from "./areas.js";
@@ -77,6 +78,13 @@ const withBoss = (world, gang, date, role = `runs ${gang.name}, a London gang`) 
   const circle = normalizeCircle(world.circle), has = findPerson(circle, gang.boss);
   return { ...world, circle: withPerson(circle, has ? { ...has, role } : { name: gang.boss, group: "people", role, born: bornFromAge(gang.age, date) }) };
 };
+// Each borough that becomes his raises his Underworld standing, where the game keeps that number (HazePURPLEx, 2026-12-25: "Yes to all"). One
+// lost takes nothing off. `before`: the world as it was.
+export const STANDING = 3;
+export const withStanding = (before, world) => {
+  const was = new Set(everyArea(before).filter((one) => one.his).map((one) => one.id)), won = everyArea(world).filter((one) => one.his && !was.has(one.id)).length;
+  return won ? movePersonStat(world, "underworld", won * STANDING).world : world;
+};
 // The areas his, from that day.
 export const withAreas = (world, ids, { date, why = "" }) => {
   const c = normalizeCharacter(world.character);
@@ -86,7 +94,7 @@ export const withAreas = (world, ids, { date, why = "" }) => {
     const piece = withStage("turf", had ? { ...had, area: id, contestedBy: "" } : { ...normalizeTurf({ name: area.name, kind: "streets", where: areaById(id).city.name, area: id, pays: area.pays, per: "month" }), stages: [] }, "held", { date, why });
     turf = had ? turf.map((one) => (one === had ? piece : one)) : [...turf, piece];
   }
-  return { ...world, character: normalizeCharacter({ ...c, turf }) };
+  return withStanding(world, { ...world, character: normalizeCharacter({ ...c, turf }) });
 };
 const beaten = (world, gang, { date, why }) => {
   const left = everyArea(world).some((one) => one.gang?.id === gang.id);
