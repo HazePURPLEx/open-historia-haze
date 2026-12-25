@@ -82,6 +82,12 @@ export function matches(s,o) {
       id(c?.id) && c.id===d.choices[i].id && c.effect===d.choices[i].effect);
 }
 
+// A date he remembers, once its own day is behind him: there is nothing left to remind him of (BUGS.md B-178).
+export const dayPast = (s,o) => {
+  const day = only(definition(s,o?.definitionId)?.milestones, m=>m?.id===o.subjectId)?.date;
+  return date(day) && later(s.date,day);
+};
+
 // Accept a trusted planner result only after settlement. Pass the actual landing date.
 export function acceptPlan(s, plan, from=s.world.nativeEvents?.through) {
   const error = guard(s);
@@ -131,7 +137,9 @@ export function acceptPlan(s, plan, from=s.world.nativeEvents?.through) {
     n.cooldowns[offer.cooldownKey]=addGameDays(offer.date,offer.cooldownDays);
   }
   const delivered=new Set(n.followUps.filter(q=>!later(q.date,s.date)).map(q=>JSON.stringify([q.parentId,q.definitionId])));
+  const over = n.pending.filter(o=>dayPast(s,o)).map(o=>o.occurrenceId);
   return {ok:true,snapshot:updated(s,prune({...n,through:s.date,
+    pending:n.pending.filter(o=>!over.includes(o.occurrenceId)),resolvedIds:[...n.resolvedIds,...over],
     checks:rows(n.checks).filter(q=>!delivered.has(JSON.stringify([q.parentId,q.definitionId]))),
     followUps:n.followUps.filter(q=>later(q.date,s.date))}))};
 }

@@ -24,6 +24,6 @@ export const mirrorMoves = (world, names) => {
       { label: `What only ${first(mirror.name)} likes`, move: `Do the one thing to ${mirror.name} that only he ever knew she likes, and tell her in her ear that he never forgot` },
     ]),
     ...(knowing.length > 1 ? [{ label: "Compare notes", move: `Have ${knowing.map((mirror) => mirror.name).join(" and ")} tell each other, while he has them, what each of their men was like in bed` }] : []),
-    ...(knowing.length && isSovereign(mirrors) ? [{ label: "All three men", move: "Be the Sovereign: Warlord, Architect and Paragon in the one body, all three at once, and she feels every one of them" }] : []),
+    ...(knowing.length && isSovereign(mirrors) ? [{ label: "All three men", move: "Be the Emperor: Warlord, Architect and Paragon in the one body, all three at once, and she feels every one of them" }] : []),
   ];
 };

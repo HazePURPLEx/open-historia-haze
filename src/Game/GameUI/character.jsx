@@ -54,7 +54,7 @@ import { sharesHeld } from "../../runtime/enterprise.js";
 import { moneyAYear } from "../../runtime/phoneLife.js";
 import {
   BUSINESS_STATUSES, JOB_STATUSES, REGULAR_CHOICES, regularSaid, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, worthWith, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
-  withHomeFollowed, PROPERTY_USES, taxRates,
+  withHomeFollowed, withThingsAlong, PROPERTY_USES, taxRates,
 } from "../../runtime/character.js";
 import { BodyAndLooks } from "./you/BodyAndLooks.jsx";
 import { POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
@@ -438,14 +438,13 @@ export const SheetScreen = ({ which, onClose }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [person, latestTurn, home, readTick]);
 
-  const write = async (change) => {
+  const writeWorld = async (change) => {
     hush.current?.();
     setBusy(true);
     try {
       assertNoTurnRunning();
       // Entered in the history of changes as the player's own (runtime/recordChanges.js).
-      // (A new home of his moves his Schedule's home, as one the Advisor files does.)
-      await mutateWorldState((world) => { const before = normalizeCharacter(world?.character); const after = change(before); return withRecordChange(world, withNamesFollowed(world, { ...withHomeFollowed(world, before, after), character: after }), { source: which === "business" ? "You (Business)" : "You (Your page)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }); });
+      await mutateWorldState((world) => withRecordChange(world, change(world), { source: which === "business" ? "You (Business)" : "You (Your page)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }));
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));
@@ -454,6 +453,8 @@ export const SheetScreen = ({ which, onClose }) => {
       setBusy(false);
     }
   };
+  // (A new home of his moves his Schedule's home, as one the Advisor files does.)
+  const write = (change) => writeWorld((world) => { const before = normalizeCharacter(world?.character); const after = withThingsAlong(before, change(before)); return withNamesFollowed(world, { ...withHomeFollowed(world, before, after), character: after }); });
   // A record line filed as the Advisor's are (runtime/character.js fileCharacterReply), so his Fortune moves with it: a
   // company's Pay yourself and Put money in.
   const fileLine = async (line) => {
@@ -574,7 +575,7 @@ export const SheetScreen = ({ which, onClose }) => {
         {tab === "paragon" && <ParagonsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><ParagonWomen {...mine} /></ParagonsLedgerTab>}
         {tab === "ledger" && <WarlordsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><WarlordWomen {...mine} /></WarlordsLedgerTab>}
         {tab === "possessions" && (<>
-          <PossessionsTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} date={game?.gameDate || ""} schedule={schedule} />
+          <PossessionsTab figure={canEditOwnLook(sheet.born, game?.gameDate).ready ? game.country : ""} sheet={sheet} locked={locked} busy={busy} write={write} writeWorld={writeWorld} fmt={fmt} RecordForm={RecordForm} date={game?.gameDate || ""} schedule={schedule} />
           {/* His suits, a Workshop build in each slot (suits.jsx). */}
           <SuitsPanel sheet={sheet} locked={locked} busy={busy} write={write} />
         </>)}
@@ -619,6 +620,11 @@ export const SheetScreen = ({ which, onClose }) => {
           <div style={{ ...soft, marginBottom: "0.4rem" }}>Taken every time skip, at the usual rates of the country you live in. Cash is never taxed. Type a rate of your own to fix it wherever you live, 0 for no tax, or empty the box to follow the country again.</div>
           <TextSetting key={`tc${taxRates(sheet).company}`} label="Tax on your companies' profits (%)" value={String(taxRates(sheet).company)} locked={locked} busy={busy} onSave={(rate) => write((c) => withCharacterFields(c, { settings: { ...c.settings, taxCompany: Math.max(0, Math.min(90, Number(rate) || 0)) } }))} />
           <TextSetting key={`tp${taxRates(sheet).personal}`} label="Tax on what you earn: salary, wages, rent, your own businesses, paying yourself (%)" value={String(taxRates(sheet).personal)} locked={locked} busy={busy} onSave={(rate) => write((c) => withCharacterFields(c, { settings: { ...c.settings, taxPersonal: Math.max(0, Math.min(90, Number(rate) || 0)) } }))} />
+          {heading("Drinking")}
+          <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.5rem", marginBottom: "0.6rem" }}>
+            <input type="checkbox" checked={!sheet.settings.noHangover} disabled={locked || busy} onChange={(event) => { const noHangover = !event.target.checked; write((c) => withCharacterFields(c, { settings: { ...c.settings, noHangover } })); }} />
+            <span>A hangover the day after you were very drunk. People may tease you, and nothing else changes.</span>
+          </label>
           {heading("Record of changes")}
           <RecordChangesList sections={["character"]} />
         </>)}

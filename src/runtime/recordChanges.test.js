@@ -155,7 +155,7 @@ test("the Advisor only files reviewed records, a check to tick, and the new name
   assert.match(main, /void autoCheckRecords\(written, String\(userMessage \?\? ""\), filingCampaign, String\(_changeId \|\| ""\), filingScope\);/);
   assert.doesNotMatch(main, /void fileRecordLines\(\{ lines: \[wearLine/);
   // (`label`: what the text is, for a time skip's events read the same way: AI/main.jsx checkSkipForRecords)
-  assert.match(main, /export async function proposeRecordsFromMessage\(\{ text = "", question = "", label = "" \} = \{\}\)/);
+  assert.match(main, /export async function proposeRecordsFromMessage\(\{ text = "", question = "", label = "", onRequest = null \} = \{\}\)/);
   assert.match(main, /export async function fileRecordLines\(/);
   const line = readFileSync(new URL("../Game/GameUI/recordChanges.jsx", import.meta.url), "utf8");
   assert.match(line, /Check for anything missed/);
