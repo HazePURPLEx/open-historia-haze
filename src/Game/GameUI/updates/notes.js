@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/editLook.jsx, runtime/lookAlone.js.
+  {
+    id: "2026-12-edit-from-page",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Edit how they look",
+      items: [
+        "Open somebody's page and press Edit how they look: the scene maker opens with only them in it.",
+        "The same for you, at the top of the You screen.",
+        "It needs their age on their card. The first time, it may ask if they are a woman or a man.",
+      ],
+    }],
+  },
   {
     id: "2026-12-your-list",
     kind: "minor",
