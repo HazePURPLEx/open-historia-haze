@@ -143,10 +143,10 @@ export const ownWantText = (record) => {
   ].filter(Boolean).join(" ").replace(/\.\./g, ".");
 };
 // What a skip is told of them. `told`: how many of those above have a want shown; `empty`: the names of those to be given one.
-export const skipWantsText = ({ told = 0, empty = [], who = "the player", days = 30, room = 0 } = {}) => [
+export const skipWantsText = ({ told = 0, empty = [], who = "the player", days = 30, room = 0, powerful = false } = {}) => [
   told ? [
     `WHAT PEOPLE WANT: those above with "wants" are after it for themselves, by the means their own life gives them. About ${stepsIn(days, told)} take${stepsIn(days, told) === 1 ? "s" : ""} a step this period, gaining ground or losing it.`,
-    room > 0 ? `At most ${room} may ask ${who} for help with it (asks: yes).` : `None of them asks ${who} for help this period: enough is waiting for him.`,
+    room > 0 ? `At most ${room} may ask ${who} for help with it (asks: yes)${powerful ? "; one of them is somebody powerful, who owns a firm, holds an office, invests or runs a gang" : ""}.` : `None of them asks ${who} for help this period: enough is waiting for him.`,
     "It never waits for him, and leaving it does him no harm. Those who work for him or are close to him bring him anything that touches him first; only someone cold or hostile works against him. His Actions and orders come before it. It gives a reason to events you would write anyway, never more of them.",
     "When an event moves one: circle update | name: <name> | so far: <how that same want stands now>. Over for good: ended: <got it or gave up> | so far: <what changed for them>. He hears it from them: told: yes. They come to owe him: owes: <what>; he calls it in: owes: settled.",
   ].join(" ") : "",

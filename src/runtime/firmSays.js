@@ -6,7 +6,8 @@
 //   firmSays(venture, { owners, routines, held })   { key, losing, says } or null where there is nothing to explain
 //
 // `held`: what the one who pays for it has now, or null where nothing is ever taken. Pure.
-import { EARNING_STAGES, GROWING_STAGES, SITE_FULL, boostOf, businessTrade, expectedMonthly, isClientWork, isPlace, monthlyIncome, priceOver, reachOf, staffCover, unitOf, withAiStaff } from "./ventures.js";
+import { addGameDays, isGameDate } from "./gameDates.js";
+import { EARNING_STAGES, GROWING_STAGES, SITE_FULL, assignedWork, boostOf, businessTrade, expectedMonthly, growthOf, isClientWork, isPlace, monthlyIncome, priceOver, reachOf, settleVentures, staffCover, unitOf, withAiStaff } from "./ventures.js";
 
 const count = (value) => Math.round(value).toLocaleString("en-GB");
 const pounds = (value) => `£${count(value)}`;
@@ -24,6 +25,23 @@ export const paysItsWayFrom = (venture, owners = null) => {
   return brings > 0 ? ((now.wages + now.rent + now.promo + (venture.costs || 0)) * costs) / brings : Infinity;
 };
 
+// How many months until it has so many, growing as it does as it fills: a flat pace said eight months on the day a café opened, where the
+// form that opened it said five, and five it took (BUGS.md B-179). Infinity where it isn't there in five years.
+const FAR = 60;
+const monthsTo = (venture, target, { owners, routines, boost }) => {
+  if (venture.audience >= target) return 0;
+  const work = assignedWork(venture, 30, [], routines).work, day = venture.history?.at(-1)?.date || venture.started;
+  // (Its first week by the books themselves: its opening, or what came out just now, brings people and has it talked of.)
+  const next = isGameDate(day) ? settleVentures({ ventures: [venture] }, day, addGameDays(day, 8), { owners, routines }).ventures.ventures[0] : venture;
+  let { audience } = next;
+  for (let week = 1; week < FAR * 4; week += 1) {
+    if (audience >= target) return week / 4;
+    const change = growthOf({ ...next, audience }, 7.5, { work, boost }).change;
+    if (change <= 0) return Infinity;
+    audience += change;
+  }
+  return Infinity;
+};
 const STILL = 0.005; // (gaining under one in two hundred a month is standing still)
 export const firmSays = (saved, { owners = null, routines = null, held = null, money = pounds } = {}) => {
   const venture = withAiStaff(saved, routines);
@@ -36,11 +54,11 @@ export const firmSays = (saved, { owners = null, routines = null, held = null, m
     if (!Number.isFinite(from) || from > room * 1.02) return said("never", place ? "Even full it would lose money: it charges too little for its staff and its rent."
       : client ? "Its people cost more than their clients pay, even with all the clients they can look after. Charge more, or pay less."
       : `However many ${who} it has, they bring in less than it costs to run. Charge more, or spend less on it.`);
-    const months = grows > 0 ? (from - venture.audience) / grows : Infinity, lasts = Number.isFinite(held) && held !== null ? held / -makes : Infinity;
-    return said("early", [`It pays its way from ${from <= 1 ? `1 ${who.replace(/s$/, "")}` : `about ${about(from)} ${who}`}${months < 60 ? `, in about ${howLong(Math.max(0.2, months))} at this pace` : ""}.`,
-      months >= 60 ? "It isn't gaining enough of them: better quality, staff or marketing would bring more." : "",
+    const months = monthsTo(venture, from, { owners, routines, boost }), lasts = Number.isFinite(held) && held !== null ? held / -makes : Infinity;
+    return said("early", [`It pays its way from ${from <= 1 ? `1 ${who.replace(/s$/, "")}` : `about ${about(from)} ${who}`}${months < FAR ? `, in about ${howLong(Math.max(0.2, months))} as it is growing` : ""}.`,
+      months >= FAR ? "It isn't gaining enough of them: better quality, staff or marketing would bring more." : "",
       // (It gains as it goes, so it needs less than all of the loss it makes today for that long.)
-      lasts < 0.03 ? "There's no money left to pay for it until then." : lasts < Math.min(months, 60) * 0.6 ? `What pays for it has ${money(held)}, which lasts about ${howLong(lasts)}.` : ""].filter(Boolean).join(" "));
+      lasts < 0.03 ? "There's no money left to pay for it until then." : lasts < Math.min(months, FAR) * 0.6 ? `What pays for it has ${money(held)}, which lasts about ${howLong(lasts)}.` : ""].filter(Boolean).join(" "));
   }
   if (!GROWING_STAGES.includes(venture.stage) || !(venture.audience > 0) || grows > venture.audience * STILL) return null;
   // (Short of staff and dear are said by themselves, on the card.)

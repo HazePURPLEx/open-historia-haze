@@ -16,7 +16,9 @@
 // is shown every update since FIRST_LOOK_SINCE, the major ones on their own
 // pages and the minor ones as one changelog: "first time they install it shows
 // all updates from December 1, 2026" (HazePURPLEx, 2026-12-13). Where there are
-// none since then, it is shown the newest. Only the
+// none since then, it is shown the newest. A brand-new player is shown none of them (`fresh`: nothing kept, and the
+// first setup not done either; HazePURPLEx, 2026-12-25: 37 pages stood before his first screen), and the newest is
+// kept as seen, so the next update is the first one told; the menu's logo opens them all. Only the
 // updates written as notices are ever shown (notes.js NOTICE_UPDATES), never
 // the history from before them: "make sure people ONLY see the update popup
 // things for the updates that are actually being added (plus the music one),
@@ -74,6 +76,11 @@ export const rememberUpdate = (id, storage = browserStorage()) => {
   }
 };
 
+// A brand-new player's: every update there is so far counts as seen, and none was shown.
+export const skipOldUpdates = ({ updates = NOTICE_UPDATES, storage = browserStorage(), fresh = false } = {}) => {
+  if (fresh && !seenUpdate(storage)) rememberUpdate(updates[0]?.id, storage);
+};
+
 // Whether this build shows update notices at all. The website's browser version
 // does not: "make update announcements not appear on the website beta" (the
 // owner, 2026-11-09). It is a demo that reloads onto each new build of the
@@ -86,8 +93,8 @@ export const rememberUpdate = (id, storage = browserStorage()) => {
 export const buildShowsUpdateNotices = (env = {}) => !(env.VITE_OH_WEB && !env.VITE_OH_NATIVE);
 
 // The updates to show at this opening, newest first ([] for none; none where nothing can be kept).
-export const pendingUpdates = ({ updates = NOTICE_UPDATES, seen = seenUpdate(), keeps = canRememberUpdates() } = {}) => {
-  if (updates.length === 0 || !keeps) return [];
+export const pendingUpdates = ({ updates = NOTICE_UPDATES, seen = seenUpdate(), keeps = canRememberUpdates(), fresh = false } = {}) => {
+  if (updates.length === 0 || !keeps || (fresh && !seen)) return [];
   const at = seen ? updates.findIndex((update) => update.id === seen) : -1;
   if (at === 0) return [];
   // A first opening: everything since FIRST_LOOK_SINCE, a release among them included, and no more owed before it.

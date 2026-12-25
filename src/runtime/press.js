@@ -21,6 +21,7 @@ import { canJoin, takeUp, withJoined } from "./ventureReach.js";
 import { HOME_KINDS, homeKindOf } from "./homeRise.js";
 import { MOMENTS, momentDue, momentNamed, momentTitle, momentTold } from "./moments.js";
 import { cityOf } from "./countryLife.js";
+import { statsAtWork, withReason } from "./yourStats.js";
 import { fortuneOf, livingHomeOf, parseAmount, withMoneyIn, withMoneyOut, worthOf } from "./character.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -157,7 +158,9 @@ export const storyOf = (world, { build = "", venture = "" } = {}) => {
   return fameOf(world) + Math.max(built, sold) + (built && sold ? 5 : 0);
 };
 // The chance an outlet of this size says yes, 0 to 1, and in a word.
-export const pressOdds = (world, size, about = {}) => Math.max(0, Math.min(1, (storyOf(world, about) + LUCK - PRESS_SIZES[sizeOf(size)].need) / LUCK));
+// (Who he knows opens a door: Connections, yourStats.js.)
+const needOf = (world, size) => PRESS_SIZES[sizeOf(size)].need - statsAtWork(world).press;
+export const pressOdds = (world, size, about = {}) => Math.max(0, Math.min(1, (storyOf(world, about) + LUCK - needOf(world, size)) / LUCK));
 export const oddsWord = (odds) => (odds >= 0.85 ? "Very likely" : odds >= 0.5 ? "Likely" : odds >= 0.15 ? "They might" : odds > 0 ? "A long shot" : "Not yet: get better known first");
 const biggestFor = (world, about) => Object.keys(PRESS_SIZES).filter((size) => pressOdds(world, size, about) > 0).at(-1) || "";
 
@@ -233,7 +236,7 @@ export const pressComing = (world, to) => {
   const ran = press.filter((entry) => entry.status === "out");
   return due.map((entry) => {
     const weight = weightOf(entry);
-    const yes = entry.kind !== "interview" || entry.sure === true || storyOf(world, entry) + chance(`${entry.id}|answer`) * LUCK >= weight.need;
+    const yes = entry.kind !== "interview" || entry.sure === true || storyOf(world, entry) + chance(`${entry.id}|answer`) * LUCK >= needOf(world, entry.size);
     if (!yes) return { entry, yes };
     const thing = buildNamed(world, entry.build);
     const app = ventureNamed(world, entry.venture);
@@ -275,11 +278,11 @@ export const settlePress = (world, to, { before = world, player = "" } = {}) => 
     if (joined) next = { ...next, ventures: joined.ventures };
     const now = personStatValue(next, PROFILE);
     const raised = fame > 0 && now !== null ? movePersonStat(next, PROFILE, fame) : null;
-    if (raised?.stat) next = raised.world;
+    if (raised?.stat) next = withReason(next, raised.world, raised.stat.key, { date: entry.date, why: pressTitle(entry) });
     const rose = raised?.stat ? Math.round(raised.after - raised.before) : 0;
     // A party brings him people to know, where his life keeps count of them.
     const knows = connections ? personStatValue(next, "Connections") : null;
-    if (knows !== null) { const met = movePersonStat(next, "Connections", connections); if (met.stat) next = met.world; }
+    if (knows !== null) { const met = movePersonStat(next, "Connections", connections); if (met.stat) next = withReason(next, met.world, met.stat.key, { date: entry.date, why: pressTitle(entry) }); }
     next = withPress(next, pressOf(next).map((one) => (one.id === entry.id ? { ...one, status: "out", verdict, users: joined?.gained || 0, fame: rose } : one)));
     notes.push(`${pressTitle(entry)} ${wentSaid(entry, verdict)}${joined?.gained ? `, ${joined.gained > 0 ? "+" : ""}${count(joined.gained)} for ${app.name}` : ""}${rose ? `, ${PROFILE} +${rose}` : ""}`);
   }

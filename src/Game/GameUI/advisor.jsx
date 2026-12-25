@@ -29,6 +29,7 @@ import AdvisorRecovery from "./AdvisorRecovery.jsx";
 import StartFormPanel from "./startForm.jsx";
 import { onIdentityChat, onPhoneAdvisorThread, takeIdentityChat, takePhoneAdvisorThread } from "./phoneOpen.js";
 import { normalizeStartForm, presetStatsOf, startFormFiledNote, startFormSent, withoutFiledNote, withPlayerName } from "../../runtime/startForm.js";
+import { hasYourStats, withYourStatsBegun } from "../../runtime/yourStats.js";
 import { fileRecordLines } from "../AI/main.jsx";
 import { normalizeQuickCommands } from "../../runtime/quickCommands.js";
 import AdvisorRecipients from "./AdvisorRecipients.jsx";
@@ -87,6 +88,7 @@ import { storyAhead } from "../../runtime/storyDate.js";
 import { currentPartner, knownAs, newScene, playedInChat, readSceneIntent, runOfScene, sceneBuildUp, sceneEndedOn, sceneFromAdvisorReply, withHerLike, womanInStory } from "../../runtime/scene.js";
 import { sceneOpeningText } from "../../runtime/sceneRecap.js";
 import { cancelScene, endScene, playSceneBeat, takeBackSceneBeat } from "../AI/gameplayLazy.js";
+import { soberGate } from "../../runtime/mayOffer.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { withoutFamily } from "../../runtime/people.js";
 import { storySoFar } from "../AI/recordsLast.js";
@@ -999,7 +1001,7 @@ const AdvisorMessageRow = React.memo(({ msg, msgIndex, question = "", latest = f
         </div>
         {msg.time && msg.role !== "user" && (
             <span className="oh-advisor-message-time">
-            {formatAdvisorDate(msg.time)}
+            {formatAdvisorDate(msg.day || msg.time)}
             </span>
         )}
         </div>
@@ -1707,6 +1709,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             ...(localOrder.confirm ? { proposalId: heldProposalId(moment.world, playerCountry) } : {}),
         });
         const askedOn = moment.date || gameDate;
+        // Asked with the last events still to be read, a reply knows no more than he has read (`time`), and all that it does is
+        // done on the day the game is at: that day is the one shown under it, as in his records (BUGS.md B-179).
+        const doneOn = gameDate && askedOn !== gameDate ? { day: gameDate } : null;
         const catchUp = localOrder ? { text: "", label: "" } : replaceTrailingError
             ? { text: askedBefore?.catchUp || "", label: askedBefore?.catchUpLabel || "" }
             : await buildAdvisorCatchUp(messagesRef.current, moment, {
@@ -1765,7 +1770,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             if (last && last.role === "advisor" && last.streaming) {
                 next[next.length - 1] = { ...last, text: stripAdvisorMemory(storySoFar(fullText)) };
             } else {
-                next.push({ role: "advisor", text: stripAdvisorMemory(storySoFar(fullText)), time: askedOn, streaming: true });
+                next.push({ role: "advisor", text: stripAdvisorMemory(storySoFar(fullText)), time: askedOn, ...doneOn, streaming: true });
             }
             return next;
         });
@@ -1808,7 +1813,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                     catch { outcome = { ...outcome, text: outcome.text + " The changes could not be filed. Nothing was changed." }; }
                 }
                 const next = updateMessages(prev => [...prev, {
-                    id: request.id + "-reply", role: "advisor", text: outcome.text, time: askedOn, at: new Date().toISOString(),
+                    id: request.id + "-reply", role: "advisor", text: outcome.text, time: askedOn, ...doneOn, at: new Date().toISOString(),
                     ...(outcome.recordChangeId ? { recordChangeId: outcome.recordChangeId } : {}),
                 }]);
                 loadHistory(next, threadId);
@@ -1828,7 +1833,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 const speakerChunk = (speakerId, _delta, full) => updateMessages((prev) => {
                     const next = prev.slice();
                     const last = next[next.length - 1];
-                    const bubble = { role: "advisor", speakerId, text: stripAdvisorMemory(full), time: askedOn, streaming: true };
+                    const bubble = { role: "advisor", speakerId, text: stripAdvisorMemory(full), time: askedOn, ...doneOn, streaming: true };
                     if (last?.role === "advisor" && last.streaming && last.speakerId === speakerId) next[next.length - 1] = bubble;
                     else next.push(bubble);
                     return next;
@@ -1860,7 +1865,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                             })),
                         // What the reply saved to the records (runtime/recordChanges.js), shown under it with its Undo.
                         ...(record.recordChangeId ? { recordChangeId: record.recordChangeId } : {}),
-                        time: askedOn, at: new Date().toISOString(),
+                        time: askedOn, ...doneOn, at: new Date().toISOString(),
                     };
                     if (leftCampaign()) throw new Error("Another game was opened before the reply was saved.");
                     const next = updateMessages((prev) => {
@@ -1908,7 +1913,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                     // Group proposals are discussion only. Keep action cards for explicit review.
                     const at = new Date().toISOString();
                     const completed = staged.map(({ projectOps, ...record }) => {
-                        return { ...record, time: askedOn, at, ...(projectOps?.length ? { suggestionsNotApplied: true } : {}) };
+                        return { ...record, time: askedOn, ...doneOn, at, ...(projectOps?.length ? { suggestionsNotApplied: true } : {}) };
                     });
                     if (leftCampaign()) throw new Error("Another game was opened before the replies were saved.");
                     const next = updateMessages((prev) => [...prev, ...completed]);
@@ -2043,7 +2048,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 // Keep the upstream localization fix: the notice is UI metadata, not part of the
                 // reply text or the future model context. Ordinary Action proposals stay reviewable.
                 const suggestionsNotApplied = Boolean(actionSuggestionsBlocked || projectsNotApplied);
-                const finalMessage = { id: replyId, role: "advisor", text: reply, time: askedOn, at: new Date().toISOString(), recordChangeId,
+                const finalMessage = { id: replyId, role: "advisor", text: reply, time: askedOn, ...doneOn, at: new Date().toISOString(), recordChangeId,
                     ...(typedRequest ? { requestMode, typedStatus: raw.status, ...(raw.projectDraft ? { typedProjectDraft: raw.projectDraft } : {}) } : {}),
                     ...(budgetDraft ? {requestMode:"chat",typedProjectDraft:budgetDraft} : {}),
                     ...(budgetReviewProblem ? {budgetReviewProblem} : {}), ...(suggestionsNotApplied ? { suggestionsNotApplied: true } : {}), ...(memory ? { memory } : {}), ...(chartProblem ? { chartProblem } : {}), ...(actionsProblems.length ? { actionsProblems } : {}), ...(actionProposals.length ? { actionProposals } : {}), ...(draftProblems.length ? { draftProblems } : {}), ...(institutionDraftProblems.length ? { institutionDraftProblems } : {}), ...(deployProblems.length ? { deployProblems } : {}) };
@@ -2296,7 +2301,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     // Whether a scene with them may be played at all (runtime/sceneGate.js), read from the world as it stands.
     const gateFor = async (names) => {
         const [world, game] = await Promise.all([readWorldStateView({ force: true }), readJson(JSON_URLS.game, { force: true })]);
-        return sceneGate(world, names, { date: String(game?.gameDate || "") });
+        const date = String(game?.gameDate || ""), gate = sceneGate(world, names, { date });
+        // (Nor one on a day when either of them is drunk or high: runtime/mayOffer.js.)
+        return gate.ok ? soberGate(world, names, date) : gate;
     };
     const checkScene = (names) => gateFor(names.map(onRecord)).catch((error) => ({ ok: false, problem: String(error?.message || error), needsAge: [] }));
     // The scene's card in the chat: "A night with Clem", open while it lasts; the night's result in its place at the end.
@@ -3009,6 +3016,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 let filed = [];
                 if (lines.length) {
                     try { filed = (await fileRecordLines({ lines })).saved ? lines : []; } catch { filed = []; }
+                    // Where each of his bars stands as he begins: easing down never takes one under it (yourStats.js).
+                    if (filed.length) await mutateWorldState((world) => (hasYourStats(world) ? withYourStatsBegun(world) : null)).catch(() => {});
                 }
                 return runTurn(`${text}${startFormFiledNote(filed)}`, { requestMode: "chat" });
             }} />
