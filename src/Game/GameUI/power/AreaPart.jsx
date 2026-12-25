@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { purseOf } from "../../../runtime/character.js";
 import { personStatRow } from "../../../runtime/person.js";
-import { buyGround, callOff, fightPlan, gangsOf, joinWith, partWays, startFight, YEARS_TAKE } from "../../../runtime/turf/ground.js";
+import { buyGround, callOff, costOf, fightPlan, gangsOf, joinWith, partWays, startFight } from "../../../runtime/turf/ground.js";
 import { moneyWith } from "../characterScreen.jsx";
 import { dayOf } from "../window/kit.js";
 import { useSaid } from "./useSaid.js";
@@ -18,7 +18,7 @@ const days = (many) => `${many} day${many === 1 ? "" : "s"}`;
 // `area`: a row of cityGround; or `gang`: a row of cityGangs, for the whole of it.
 export function TakeIt({ world, date, player, round, area = null, gang = null }) {
   const { busy, error, write } = useSaid({ player, date, round }), fmt = useMoney(world), [asked, setAsked] = useState("");
-  const whose = gang || area?.gang || null, target = { gang: whose?.id || "", area: area?.id || "", date }, price = gang ? gang.price : (area?.pays || 0) * YEARS_TAKE;
+  const whose = gang || area?.gang || null, target = { gang: whose?.id || "", area: area?.id || "", date }, price = gang ? gang.price : costOf(world, area?.pays || 0);
   const { fights, stands } = gangsOf(world), fight = fights.find((one) => (area ? one.area === area.id : one.gang === gang.id && !one.area)), plan = fightPlan(world, target), allied = stands[whose?.id]?.how === "allied";
   const purse = purseOf(world, player), has = purse.cash + (Number(purse.bank) || 0), done = () => setAsked("");
   if (area?.his || (gang && !gang.areas.length)) return null;
