@@ -8,7 +8,7 @@ Branch `scenes/hair-spread`, from `team/scenes`.
 
 ![In between, and done](in-between.jpg)
 
-The longest the page stands still, in thousandths of a second (1280 x 720, middle of two runs):
+The longest the page stands still, in thousandths of a second (1280 x 720, the slower of two runs):
 
 | | before | now | until all of it is done, before | now |
 |---|---|---|---|---|
@@ -22,7 +22,7 @@ The longest the page stands still, in thousandths of a second (1280 x 720, middl
 
 **The same picture out.** Eighteen pictures before and after (faces, hair on a jumper, a coat, a long dress, hats, a scarf, moves, nine styles pressed quickly one after another, a slider pulled while hair is being laid): not one dot differs once it is done. A card photographed while hair is being laid is the same as one taken afterwards.
 
-**Tests:** the near ones pass.
+**Tests:** the 126 near ones pass, and the one about gradients.
 
 **Weak.** All of it takes 0.1 to 0.2 s longer until the hair is right. The first time a garment is put on there is still a stop of 0.15 to 0.26 s. For that moment a few long locks can dip into a coat just put on (third picture). Measured on a machine without a graphics card: how it feels on a real one I can't see.
 
