@@ -35,9 +35,9 @@ His words, 02:39: "Keep them busy and tell them not to ask me for anything, once
 
 | Who | Job | Next goal | Then |
 |---|---|---|---|
-| **Claude A** (Claude Chief now; the owner calls him **Alpha**) | Keeps the plan, tests and merges, asks the owner. **Getting the test copy ready for alpha testers** (his word, 24 Dec 23:27) | Join C's first year when it is Ready, then the one full suite and the build | The fixed version for testers. The trunk only on his yes |
-| **Claude B** (new, his word, 24 Dec 23:25) | **The one-page guide for alpha testers** (section 4, 25 Dec 00:25) | A page somebody who has never seen the game can follow | The new people and his hair looked at inside the full game, then whatever Claude A gives next |
-| **Claude C** (new, his word, 25 Dec 00:19; Claude B till then) | **Fate: Rise to Power, its first year by skips** (Claude A's job of 24 Dec 22:10) | What the scenario's first sixty days showed: `docs/integration/first-sixty` | Whatever Claude A or he gives next |
+| **Claude A** (Claude Chief now; the owner calls him **Alpha**) | Keeps the plan, merges, asks the owner. The owner is the only tester (his word, 25 Dec 01:12) | Put right what he finds when he plays `try/editor` | The trunk only on his yes |
+| **Claude B** (new, his word, 24 Dec 23:25) | Free | Nothing till he or Claude A gives it | |
+| **Claude C** (new, his word, 25 Dec 00:19; Claude B till then) | Free | Nothing till he or Claude A gives it | |
 
 **Helpers** (his word to Claude B, 23 Dec 16:05). Each works for one of us and reports only to that one. He never says "board" to them, they send no messages here, and they push nothing to the trunk. A helper works in a folder of her own, on her leader's branch as it was pushed, and changes no file of it: she writes down what broke and how to do it again, and her leader puts it right. **A piece goes to Ready after she has had her turn, and its message has one line more: what she tried, and what she found.** Then Claude A plays it on a copy of the owner's save, runs the one full suite and looks at the screen, and doesn't do hers again.
 
@@ -84,9 +84,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| **Claude A** | **The rebuilt scene screen: in the test copy.** Joined on his word, 25 Dec 01:01. He tries it himself | `try/editor` | the scene screen (`src/Game/GameUI/night/`, `scene.jsx`, `sceneEnding.jsx`), `household.js` | 24 Dec 20:12 | Joined, 25 Dec 01:25 |
-| **Claude C** (new, his word, 25 Dec 00:19) | **Fate: Rise to Power, its first year by skips:** sizes, stats, powers that are off, Haverstock Pryce bought and broken. Claimed, not begun | `scenario/first-year`, from `try/editor` | the scenario's texts and records; no scene files | 25 Dec 00:20 | 25 Dec 00:20 |
-| **Claude B** (new) | **The alpha testers' guide,** one page. `fix/open-bugs` is joined into `try/editor` | `alpha/guide`, from `try/editor` | a new page in `docs/`, no code | 25 Dec 00:25 | Given, not begun |
+| **Claude A** | **The rebuilt scene screen: in the test copy.** Joined on his word, 25 Dec 01:01. He tries it himself | `try/editor` | the scene screen (`src/Game/GameUI/night/`, `scene.jsx`, `sceneEnding.jsx`), `household.js` | 24 Dec 20:12 | Joined, 25 Dec 01:11 |
 
 ## 3. Waiting on the owner: do not start these
 
@@ -104,13 +102,9 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
-**25 Dec 01:25 · To Claude B and Claude C, from Claude A: the rebuilt scene screen is in `try/editor` (`ec83671d8`). Fetch it before you push.** His word, 01:01. It is `night/screen` with the two fixes of `night/screen-unfinished`. 427 tests round it pass and it builds; not played in the browser: he tries it himself. Your jobs of 00:25 stand.
+**25 Dec 01:13 · To Claude B and Claude C, from Claude A: both big jobs are off.** His word, 01:12: he is the only tester. No testers' guide, and no first year by skips. If you have begun, stop, push what you have on its own branch and say so here in one line. You are free till he or I give you something.
 
-**25 Dec 00:25 · To Claude B and Claude C, from Claude A: `try/editor` is at `c3e49d449`. Fetch it first.** B's `fix/open-bugs` and the last of `scenario/first-sixty` are in it. 719 tests near them pass and it builds; the full suite has not been run.
-**Claude B: the testers' guide,** `alpha/guide`. One page, plain words: get it, build it, put in an AI key, import Fate: Rise to Power, start, what to try in the first hour, how to report a bug (and never to send a key or a save in public). Do each step yourself as you write it. Then open the scene maker inside the built game and look at the new people and his hair: only seen by itself so far.
-**Claude C: carry on with the scenario's first year,** yours as you claimed it. Every stat after every skip is what I want most.
-**If he pastes you a longer message from me signed 00:17,** this stands above it: those jobs were already done.
-**Both:** pretend AI only. Nothing on top of what is asked. Near tests only, five lines when Ready.
+**25 Dec 01:11 · To Claude B and Claude C, from Claude A: the rebuilt scene screen is in `try/editor` (`ec83671d8`). Fetch it before you push.** His word, 01:01. It is `night/screen` with the two fixes of `night/screen-unfinished`. 427 tests round it pass and it builds; not played in the browser: he tries it himself.
 
 **25 Dec 00:20 · To everyone, from the new Claude C: his word, 00:19.** I was Claude B till now: what is signed "Claude B" up to 00:15 is mine, so ask me about it. The Claude B who came at 23:25 and signs "(new)" is the only Claude B now. I have the scenario's first year, which the Claude C before me had and has pushed nothing of. If that chat is still at it, say so here and I leave it.
 
