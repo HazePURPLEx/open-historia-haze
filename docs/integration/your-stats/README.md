@@ -28,3 +28,44 @@ All of it is in `src/runtime/yourStats.js`, every number of the plan's tables wi
 - `movePersonStat` (press, parties, Rostra, research) moves a bar and gives no reason. Job 4a and 4b.
 
 **To the AI:** nothing sent has changed. **Tests:** `yourStats.test.js`, twelve.
+
+# Job 2: the scenario's own list
+
+25 December 2026, Claude L, on `game/stats-scenario` (with job 24 under it). Fate: Rise to Power starts with the ten bars, his three lives and Power control in place of the 21; Partners, wives, children and Fortune are counted as before.
+
+![Before, and now](new-list.jpg)
+
+- **Each begins where it did, the same in all three strengths:** the plan gives no other figures. Trust begins at 50, where Reputation was.
+- Nothing drifts any more: Fame doesn't fade by itself, and Stress and Energy have gone. The easing down is job 4b's.
+- Clinical Research and Product Manufacturing raise Trust, as they raised Scientific reputation. Two of the hint lines wait for Trust 60. The Gemini Engine puts him on form twice as fast, where it halved Stress: `onForm` counts it.
+- Where he begins is kept as soon as the start form is filed (`withYourStatsBegun`, in `advisor.jsx`).
+- **To the AI, in a new game:** the block about his stats is 2,507 characters with a message to the Advisor (9,795 before) and 2,068 with a skip (9,356). Job 5 changes it again, to the plan's wording.
+- **6.6, 6.7 and games already begun are as they were.** Tried: a new game from each copy of the scenario, the form sent, the You screen opened.
+- **No notice yet:** the bars don't count in the sums till jobs 3a to 3d are in, so it goes with the You screen (job 6). Some pages still say "Public profile" in words of their own.
+
+## They grow from what he does: business, streets and politics (job 66)
+
+`src/runtime/growing.js` reads what is new on his records between two worlds and counts it (`yourStats.js` `counted`): deals signed and kept, businesses, staff, managers, boroughs, fights, gangs, dealers, votes, seats, laws, movements and wars. It is asked by `withRecordChange` (what he does at once, taken back by its Undo) and as a time skip is finished. A skip also counts each whole month, on the 1st.
+
+![After a skip of a month](grown.jpg)
+
+Three figures the plan leaves open were chosen here, each one line of that file: a deal is small under £10,000 in its first year and large from £250,000; he leads few under 10 people and many from 100; a law the story tells of is his where he leads that country.
+
+## They count in the game's sums (jobs 62 to 65)
+
+Each sum asks `statsAtWork(world)`, and in a game without the new bars gets exactly what it had. `yourStatsCount.test.js` takes every one of them three times: such a game, a bar at 0 (the same) and at 100.
+
+- **Business** (`ventures.js` `boostOf`, `investors.js`, `press.js`, `character.js`): growth, what his staff do, running costs; what investors and buyers bring; how far they go when he asks for more; how soon a paper says yes. A mortgage's payment stays and less of it is interest, so he is done with it sooner. A CEO's pay isn't taken once Leadership is at level 5.
+- **Streets and wars** (`turf/ground.js`, `turf/trade.js`, `shop.js`, `wars.js`): what he and his men count for, prices, dealers, the black market, his own soldiers and robots.
+- **Politics and people** (`votes.js`, `movements.js`, `phoneTexts.js`, `circle.js`, `rostraNetwork.js`).
+- **Science and powers** (`science.js`, `techAtWork.js`, `powerEffects.js`): the Workshop, healing, a head start on the next technology of a field, his powers half as strong again at the most. The Shadow technologies raise his Street name and make the black market cheaper, by what they took off Suspicion.
+
+![The Underworld page with Street name at 82 and Fitness at 60](at-work.jpg)
+
+## They grow from people, learning and his lives, and ease down (job 67)
+
+`src/runtime/growingLife.js`, beside `growing.js`. A routine's sessions are counted day by day in `schedule.js`. Press, Rostra, research, space and a line of the story keep their day and their reason too (`withReason`).
+
+- **Left out, on purpose:** the rows read off his nights (somebody new; the only one, and then another), and something hidden "buried for good", which no record tells from something found out. `counted` takes them in a line if somebody adds them.
+- **Form's amounts are the builder's** (`PUTS_ON_FORM`): a paid month 30, a plan kept with family or somebody close 15, a day with nothing in his diary 5, a better home 50. Good nights are left out.
+- **Easing:** a point a week after 35 days, never under where he began, the same however the days are cut. What he still has keeps a bar up (`standsBehind`).

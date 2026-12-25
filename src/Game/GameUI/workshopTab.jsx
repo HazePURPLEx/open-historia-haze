@@ -11,7 +11,7 @@ import React, { useState } from "react";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { BUILD_SIZES, COUNT_MOST, buildTakes, buildTerms, buildTitle, countOf, productOf } from "../../runtime/workshopRecords.js";
 import { withVenture } from "../../runtime/ventures.js";
-import { techAtWork } from "../../runtime/techAtWork.js";
+import { atWorkshop } from "../../runtime/yourStats.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { card, field, pill as kitPill, soft } from "./window/kit.js";
 
@@ -20,7 +20,7 @@ const main = { ...button, background: "#fbbf24", border: 0, color: "#1a1405" };
 // Words put into a record line: a bar would end the field.
 const said = (text) => String(text ?? "").replace(/[|\n]+/g, " ").trim();
 
-const selectKnown = (world) => { const { workshop, parts } = techAtWork(world); return { workshop, parts }; };
+const selectKnown = (world) => atWorkshop(world);
 export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, busy, fileLine, date, game = null }) => {
   const [showing, setShowing] = useState("");
   const [draft, setDraft] = useState({ name: "", does: "", size: "robot", quantity: "1" });
