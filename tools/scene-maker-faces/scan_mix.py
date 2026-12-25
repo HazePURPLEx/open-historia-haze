@@ -15,11 +15,11 @@ def m(V):
     return d
 BASE=dict(face=.940,nose=.402,philt=.136,chin=.374,cheek=1.055,jaw3=.93,jaw=.812,jaw5=.592,chinw=.405,wing=.220,eyew=.226,inter=.250,open=.073,tilt=.012,mouth=.420,upper=.076,lower=.094,tip=.114,bridge=.244,pog=-.008,lipz=.018,lowz=.004,sul=-.042,glab=-.002,browz=.046,tipy=.112,brow=.182,cheekz=-.50,noseline=.0,eyez=.130,corner=.003,malar=-.126,side=-.212,sock=-.070)   # a beautiful grown woman: the common base, near the average of them all. Long in the face, the nose and the chin: shorter, she looks like a girl
 W=dict(   # only what makes each herself; the rest is the base
- bestFine=dict(face=.960,nose=.414,chin=.382,jaw=.822,jaw5=.606,wing=.210,bridge=.258,noseline=.003,inter=.241,open=.067,brow=.168,tilt=.010),
- bestWarm=dict(inter=.262,open=.078,mouth=.442,wing=.230,nose=.394,tilt=.002,chin=.382,jaw=.818,chinw=.415,brow=.192,corner=.006,cheek=1.062),
+ bestFine=dict(face=.945,nose=.406,philt=.130,chin=.372,jaw=.808,jaw5=.586,chinw=.394,wing=.204,bridge=.256,noseline=.003,inter=.242,eyew=.230,open=.069,brow=.166,tilt=.012,upper=.082,lower=.094),
+ bestWarm=dict(face=.930,nose=.396,philt=.128,chin=.366,cheek=1.066,cheekz=-.49,jaw=.804,jaw5=.576,chinw=.388,wing=.208,tip=.110,tipy=.110,bridge=.250,inter=.254,eyew=.238,open=.073,mouth=.432,upper=.086,lower=.094,brow=.176,browz=.042,glab=-.006,sock=-.072,tilt=.008,eyez=.134,corner=.007),   # soft and heart-shaped, and a woman of 28: her brows low over long eyes, cheekbones, clear features
  bestDark=dict(cheek=1.070,jaw=.798,jaw5=.566,chinw=.380,tilt=.026,eyew=.238,open=.069,upper=.084,lower=.102,mouth=.424,philt=.138,wing=.214,nose=.406))
-FIRST=dict(bestFine=('face','wing','bridge','inter','brow','open'),bestWarm=('inter','mouth','nose','wing','chin','face','tilt'),bestDark=('cheek','jaw5','chinw','tilt','eyew','mouth','philt','nose'))   # what each is known by
-SEED=dict(bestFine=0,bestWarm=0,bestDark=0); OWN=.5   # who each begins from, and how much of somebody (the rest is the base: strong mixes are odd people, and beauty is near the average)
+FIRST=dict(bestFine=('face','wing','bridge','inter','brow','open','chinw','philt','upper'),bestWarm=('wing','philt','chinw','open','brow','nose','mouth','cheek','eyew'),bestDark=('cheek','jaw5','chinw','tilt','eyew','mouth','philt','nose'))   # what each is known by
+SEED=dict(bestFine=320,bestWarm=612,bestDark=522); OWN=.6   # who each begins from, and how much of somebody (the rest is the base: strong mixes are odd people, and beauty is near the average)
 USED=np.unique(np.r_[L,WG,POG,SUL,GLA,MAL,SIDE,SOCK,np.arange(*EYES[0])]); I_=I[:,USED]; SD=np.sqrt(((np.array([list(m(N+I[i]).values()) for i in range(40)])-np.array(list(m(N).values())))**2).sum(0))
 def somebody(seed,much=None): return base()+(np.random.default_rng(seed).normal(0,OWN if much is None else much,40) if seed else 0)
 _b=[]
