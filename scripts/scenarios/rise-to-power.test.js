@@ -11,7 +11,7 @@ import { rulesForTurn } from "../../src/runtime/ruleSections.js";
 import { openVotes } from "../../src/runtime/votes.js";
 
 const read = async (name) => { const zip = await JSZip.loadAsync(fs.readFileSync(`scenarios/${name}`)); return { zip, pack: JSON.parse(await zip.file("scenario.json").async("string")) }; };
-const { pack } = await read("Fate-Rise-to-Power-1.0-Scenario.zip"), old = await read("Fate-London-Roboticist-6.7-Scenario.zip"), { world } = pack.data;
+const { pack } = await read("Fate-Rise-to-Power-1.1-Scenario.zip"), old = await read("Fate-London-Roboticist-6.7-Scenario.zip"), { world } = pack.data;
 const form = withPlayerName(normalizeStartForm(world.startForm), "Zed Smith"), START = "2016-01-01";
 const begun = (strength) => fileCharacterReply(structuredClone(world), startFormLines(form, { ...startFormValues(form), strength }).join("\n"), { date: START, player: "Zed Smith" }).world;
 const awake = (w) => normalizeCharacter(w.character).powers.filter((power) => !powerIsOff(power)).map((power) => power.name);
@@ -94,7 +94,7 @@ test("the world, the women and the bedroom are 6.7's", () => {
 });
 test("his things have their places, and nobody he meets is told of the ring", async () => {
   const { presenceCharacterBlock, normalizeCharacter } = await import("../../src/runtime/character.js"), JSZip = (await import("jszip")).default, { readFileSync } = await import("node:fs");
-  const zip = await JSZip.loadAsync(readFileSync(new URL("../../scenarios/Fate-Rise-to-Power-1.0-Scenario.zip", import.meta.url))), him = normalizeCharacter(JSON.parse(await zip.file("scenario.json").async("string")).data.world.character);
+  const zip = await JSZip.loadAsync(readFileSync(new URL("../../scenarios/Fate-Rise-to-Power-1.1-Scenario.zip", import.meta.url))), him = normalizeCharacter(JSON.parse(await zip.file("scenario.json").async("string")).data.world.character);
   const ring = him.possessions.find((item) => item.category === "Artifacts"); assert.equal(ring.place, "fingers"); assert.equal(ring.secret, true);
   const told = presenceCharacterBlock(him, { player: "Tester", date: "2016-01-01" }); assert.match(told, /Wearing: Grey jumper, Dark jeans, Leather boots/); assert.ok(!told.includes(ring.name));
 });

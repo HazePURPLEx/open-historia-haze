@@ -105,7 +105,7 @@ const NEW_UPDATES = [
             "Open You: the bars, their levels and what moved each this month. Press one for its levels and what builds it.",
             "After a time skip, Your month lists every rise with its reason, and a new level is news.",
             "Your Advisor plays to your best ones, and says what would bring up one that's in your way. Tell it something no record shows, like a speech that landed, and that counts too.",
-            "To have them, import Fate: Rise to Power again and start a new game. Games you have already begun keep the stats they had.",
+            "To have them, import Rise to Power 1.1 and start a new game. Games you have already begun keep the stats they had.",
           ],
         },
       ],
@@ -598,7 +598,7 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // scenarios/Fate-Rise-to-Power-1.0-Scenario.zip, made by scripts/scenarios/rise-to-power.mjs.
+  // scenarios/Fate-Rise-to-Power-1.1-Scenario.zip, made by scripts/scenarios/rise-to-power.mjs.
   {
     id: "2026-12-fate-rise-to-power",
     kind: "minor",
