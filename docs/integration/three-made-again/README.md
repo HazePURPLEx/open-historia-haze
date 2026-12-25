@@ -25,13 +25,24 @@ Before, and now:
 
 **Looked at again** by Claude F, 25 December, 16:50, with the second round of skin, the new lips and necks, and the clothes cut again: the sheet and the three little pictures are new. The before and after above is from before that.
 
-## Made again, 25 December, evening (Alpha; the owner, 16:59: "they are meant to be 10/10"; 18:20: "still look alien"; 18:24: Seraphina intimidating, Valeria commanding, Sophie a beauty who holds a secret)
+## Faces from a scan, 25 December, late evening (the owner: "there hair is nice but there faces are horrific")
 ![The three](best.jpg)
 
-They were one head pushed three ways. Now each begins from another of MB-Lab's ready women (`tools/scene-maker-faces/family_best.py`), and looks as her card in the game says. With the same hair and no make-up:
+![Front, turned, side, without hair, smiling, eyes shut](from-the-scan.jpg)
 
-![Same hair, no make-up](same-hair.jpg)
+The faces no longer come from MB-Lab. Each is a new mix of shapes measured from real face scans (USC ICT-FaceKit, MIT), laid on our own head so that the lids, lashes, lips, expressions, pictures and hair keep working. Nobody real is copied. Grey, the scan beside ours:
 
+![Scan and ours](scan-and-ours.jpg)
+
+- **Seraphina**: long face, straight narrow nose, narrow level eyes under low brows, strong jaw.
+- **Valeria**: high cheekbones over a narrow chin, long eyes that tilt up, full lips.
+- **Sophie**: open eyes, the widest mouth, a shorter nose. Her age is set to 28 (it was 26).
+- **Any two differ by 8% in five measures or more** (`alike.mjs`).
+- **Kept**: hair, light, lens, lids that shut fully. Every other head is as it was. "Describe" sends what it sent.
+- How to build it: `tools/scene-maker-faces/HANDOVER-finish.md`.
+
+## Before that: made again, 25 December, evening (Alpha; the owner, 16:59: "they are meant to be 10/10"; 18:20: "still look alien"; 18:24: Seraphina intimidating, Valeria commanding, Sophie a beauty who holds a secret)
+They were one head pushed three ways. Now each begins from another of MB-Lab's ready women (`tools/scene-maker-faces/family_best.py`), and looks as her card in the game says. 
 - **Seraphina** (`bestFine`): long, lean and hard, low level brows, piercing green eyes, platinum hair swept back.
 - **Valeria** (`bestDark`): snow-pale, a sharp jaw, long heavy-lidded crimson eyes, arched black brows, dark red mouth, sleek black hair with a middle parting.
 - **Sophie** (`bestWarm`): the softest and roundest, big hazel eyes, sun-kissed with freckles, wild honey waves; half a smile, on one side.

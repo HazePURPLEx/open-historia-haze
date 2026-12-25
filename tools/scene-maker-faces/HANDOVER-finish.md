@@ -21,3 +21,12 @@ In `skinMaterial`: the dark inside his nostrils thins out by its distance from t
 ## Still weak
 - "Shaved": the shadow of his hair ends in a straight line at the nape (B-223).
 - On the widest noses the wing still has a corner or two right up close.
+
+## The three women's faces from a scan (Alpha's helper, 25 December, evening)
+`bestFine`, `bestWarm` and `bestDark` are no longer MB-Lab's heads: they are mixes of the identity shapes of USC ICT-FaceKit (MIT), laid on our own points.
+1. The kit's `FaceXModel` (`generic_neutral_mesh.obj`, `identity000-039.obj`; 100 MB, not in the repo) at `ICT`, a folder to work in at `ICTWORK` (paths at the top of `scan.py`).
+2. `python3 scan.py`, once: finds which place of the scan each of our points lies on (lids, crease, painted lip edge, nose and chin first, then the nearest surface) and writes `scan.npz`. Ten seconds.
+3. `python3 scan_mix.py`: how much of each shape, from proportions (`BASE`, a grown woman's; `W`, each one's own). Its lines go into `family_best.py`, which also has the small touches (`eyes`, `lips`, `lids`, `fold`).
+4. `python3 family.py best her`. Then `node alike.mjs her best --all`.
+
+Above the hairline, from the ears back and on the neck the head is ours as it was (`bands`), so every hairstyle fits; the painted brows, lashes, lids, expressions and pictures are ours too. `sculpt_best.py` is gone.
