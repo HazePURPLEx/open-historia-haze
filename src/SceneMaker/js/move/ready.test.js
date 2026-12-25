@@ -1,6 +1,6 @@
 // Run: node --test src/SceneMaker/js/move/ready.test.js
 import test from "node:test";
-import assert from "node:assert/strict";
+import assert from "node:assert/strict"; import fs from "node:fs"; import { createMover } from "./move.js";
 import { READY_DO } from "./ready.js";
 import { blankPose } from "./pose.js";
 import { PIECES } from "../stage/places.js";
@@ -23,4 +23,8 @@ test("it lies on top of the back of what he sits on; where there is none, the ha
   const bare = seat("block");
   const { to } = arm(bare, .05, 24, () => ({}));
   assert.ok(Math.abs(to[1] - .46) < .001 && to[2] < 0 && bare(to[0], to[2]) > 0, String(to));
+});
+test("in Talk a foot meant for the floor is on it, clear of the seat, and a folded leg stays on the seat", () => {
+  const seat = (x, z) => (Math.abs(x) < 1 && z > -2 && z < -1.16 ? .43 : 0), sk_ = JSON.parse(fs.readFileSync(new URL("../../../../public/scene-maker/assets/skeleton.json", import.meta.url))), spot = { id: "sofa-middle", label: "", kind: "seat", at: [0, .43, -1.52], yaw: 0 };
+  const m = createMover({ ground: seat, places: () => [{ id: "living", label: "", spots: [spot] }] }).attach("him", sk_.him).attach("her", sk_.her); for (const p of m.start("talk").poses) { m.pose(p); const B = m.pair.b[1]; ["footL", "footR"].forEach((k, i) => { const a = B.ankle[i], up = Math.abs(p.her[k].knee) > 45; assert.ok(up ? a[1] > .43 : a[1] < .2 && seat(a[0], a[2]) === 0, `${k} ${[...a]}`); }); }
 });

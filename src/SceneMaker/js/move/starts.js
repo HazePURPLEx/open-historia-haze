@@ -16,7 +16,7 @@ const face = (m, him, her, hl = "eyes", wl = "eyes") => { m.set("him", "face", "
 const LIST = [
   { key: "talk", label: "Talk", what: "Sitting on the sofa, talking and laughing", words: ["talk", "chat", "sit down with me"], place: "living", spot: "sofa-middle", build: (m, at) => {
     m.pose(null); if (at.seat) m.place("both", at.seat); else { apart(m, .95, at.floor); }
-    if (at.seat) { m.ready("sitback", "him"); m.ready("sitknee", "her"); m.together({ gap: .84 }); m.set("him", "hips", "yaw", m.get("him", "hips", "yaw") + 24); m.set("him", "chest", "turn", 14); m.set("him", "chest", "side", -4); m.ready("armback", "him"); } face(m, "smile", "smile"); m.act("talk", { who: "both", hands: .7, mood: .45 }); const a = keep(m, { hold: 8, time: 1.5 });
+    if (at.seat) { m.together({ gap: .84 }); m.ready("sitback", "him"); m.ready("sitknee", "her"); m.together({ gap: .84 }); m.ready("feetdown", "her");   /* (apart before she turns to him as well as after: too near, her far foot was sent off his leg and into the seat) */ m.set("him", "hips", "yaw", m.get("him", "hips", "yaw") + 24); m.set("him", "chest", "turn", 14); m.set("him", "chest", "side", -4); m.ready("armback", "him"); } face(m, "smile", "smile"); m.act("talk", { who: "both", hands: .7, mood: .45 }); const a = keep(m, { hold: 8, time: 1.5 });
     // She leans in, a hand on his knee; he goes on.
     m.act("talk", { who: "him", hands: .45, mood: .75 }); m.set("her", "chest", "lean", 10); m.link(at.seat ? "knee" : "arm", "her", { part: "handL", side: "L", stay: true, give: .9 }); face(m, "grin", "grin"); const b = keep(m, { hold: 5, time: 1.6 });
     // He turns in and takes it.

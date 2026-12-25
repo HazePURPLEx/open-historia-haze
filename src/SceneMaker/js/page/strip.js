@@ -12,7 +12,9 @@ export const createStrip = (app) => {
   const way = () => el("button", { class: "way", "aria-haspopup": "true" }, el("b"), el("small"));
   // Where everything is, from the times.
   const lay = () => { clock = clockOf(move()); const w = wide(); let x = 0; mid = []; const n = poses().length; poses().forEach((p, i) => { mid.push(x + w / 2); x += w; const last = i === n - 1, g = !last || clock.goes ? gap(p.time) : 0, el_ = ways[i]; if (el_) { el_.hidden = !g; el_.style.left = `${x}px`; el_.style.width = `${g}px`; } cards[i].style.left = `${mid[i] - w / 2}px`; x += g; }); total = x; row.style.width = `${x + 8}px`; ruler.setAttribute("aria-valuemax", clock.length.toFixed(1)); };
-  const show = () => {
+  // A picture stays till the next one of the same pose is drawn; one of another scene, or of another of its moves, never does (B-415).
+  let of = ""; const show = () => {
+    const now = `${app.loads}:${app.m}`; if (of !== now) { of = now; for (const c of cards) c.img.removeAttribute("src"); }
     const n = poses().length, goes = move().loop !== false && n > 1;
     while (cards.length > n) { cards.pop().remove(); ways.pop().remove(); } while (cards.length < n) { const c = card(cards.length), w = way(); cards.push(c); ways.push(w); row.append(c, w); }
     poses().forEach((p, i) => {

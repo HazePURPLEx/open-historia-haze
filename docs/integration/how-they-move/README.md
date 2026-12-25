@@ -116,6 +116,29 @@ A frame takes the same time to work out as before. What the dress costs a graphi
 - **Weak:** a very short woman's hand on a very tall man's shoulder doesn't reach, goes to the front of his armpit as before, and is about 2 cm in. A tall man's last two fingers stand off a very thin arm.
 - **Found on the way (B-312):** every arm is drawn 1 to 3 cm beside where it was reckoned. Allowed for here, for a hand on an arm; not put right for the rest, as it would move every hand in every scene a little.
 
+## Every other place a hand can lie (`scenes/feet-hands`, by Claude J, job 90)
+
+![Above before, below now: under his chin, to their own chins, fingers laced (twice), a dancer's hold, a hand kissed, a hand on a cheek](other-hands.jpg)
+
+- **One way for every hand:** the one that lays a hand on a sleeve (job 38) now lays it on a head, a neck, a trunk and legs as they are drawn. The two older ways are gone from `drawn.js`. Fingers close to touch, and open only to be clear.
+- **Hand to the chin:** fingers came out through the lips. Now they are under the chin.
+- **Hands that hold** lie on each other, with the fingers round and not through; laced ones stay laced (`inHand` in `pair.js`).
+- **A kissed hand comes to the lips:** at most 9 mm off or in, where it was up to 58 off. One that can't turn its palm up gives its back.
+- **A hand that turns right over** goes the way a forearm can (B-333, `otherWay` in `play.js`): on the tall man's neck 22 degrees in a picture, from 84. Turning over in bed is better by it too: 12 to 14, from up to 116.
+- **Measured** (`hands.mjs`, 118 hands: every place, standing and sitting, him and her, the usual couple and the tall and short one): hands with 3 % or more of them over 5 mm deep went **from 57 to 15 while it plays, and from 81 to 13 as a pose is being made.** The other two couples were measured before and not after.
+- `hidden.mjs usual,tallshort hug,dance,talk`: 0, 0, 0 and 0, 3, 0 hands, where it was 0, 0, 0 and 0, 3, 2. Six moves are ready in 8.4 s, from 8.5. As smooth as before.
+- **Weak:** his hand on her back or waist when her own arm hangs there goes through that arm (it can't make room). Laced fingers touch 6 to 8 mm deep. A fingertip still shows through her wrist in a dancer's hold. Folded arms are as they were. In a dress that lies over the lap, a hand on the knee lies on the leg and so 1 to 2 cm in the dress (the tall and short couple).
+
+## Feet (`scenes/feet`, by Claude J, job 90, B-336)
+
+![Above before, below now: only the shoes, twice in a dance, once in a hug, and walking](feet.jpg)
+
+- **Nobody dances in the other one's shoes.** A step that would come down on a shoe comes down beside it, both giving way by 7 cm at most, and a foot on its way swings as wide as it has to. Where a pose puts a foot, it stays.
+- **Soles stay on the floor, and toes where they are.** A foot rolled over a point on the floor below its joint, and not in the joint, so its toes were pushed down and forward at every step.
+- **Measured** (`feet.mjs`, walk, two dances, hug, hands and greet, four couples). In a dance the shoes were in each other for 19 to 20 % of the time, up to 5 cm; now 1 %, up to 1.2. In the usual couple's hug 39 mm, now 6. Through the floor: 18 mm and up to 36 % of the time, now 7 (12 once, in `greet`) and up to 13 %. Toes slide 13 mm at most in a walk, from 41.
+- **Weak:** when a couple changes from one way of holding hands to the next in under a second, one shoe still goes 4 cm through another for a moment. A leg through a leg (B-330) is not touched.
+- **My mistake:** I first wrote that a tall man and a short woman are in each other's shoes for 30 % of a hug. They never were: the measuring was fooled by her open heels. `feet.mjs` goes by outlines now.
+
 ## Still wrong
 
 - One foot moves a little more suddenly than before in the shortest man's longest hurried step (36 mm).
