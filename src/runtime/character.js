@@ -1962,10 +1962,13 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   // His possessions' upkeep and his regular costs for the same days, never more than his Fortune holds (it has no debt
   // to run into): his regular costs first, the upkeep from what is left.
   const has = fortuneOf({ ...world, character: c }, player);
-  const can = Number.isFinite(has) && has !== null ? Math.max(0, cents(has + income)) : Infinity;
+  const bank = Number.isFinite(has) && has !== null ? Math.max(0, cents(has + income)) : Infinity;
+  // What the bank can't pay comes out of the cash on him, this period's cash takings with it ("Yes to all 3", HazePURPLEx, 2026-12-25; B-129: his
+  // rent went unpaid with £42,099 on him). The bank pays first.
+  const can = bank === Infinity ? bank : cents(bank + Math.max(0, c.cash || 0) + (days ? (yearlyCashIncome(c) * days) / 365 : 0));
   // (What the units he made cost to keep, units.js: all of it where he can pay it, and where he can't none, so that an army he wrote himself
-  // never leaves him with nothing. Nobody of it leaves him either.)
-  const keeping = keepFor(world?.hisUnits, from, to).map((one) => ({ name: `${one.name}: keeping them`, kind: "cost", amount: -one.amount, days: one.days })), keep = cents(keeping.reduce((sum, line) => sum - line.amount, 0)), kept = keep && keep <= can - regular.out;
+  // never leaves him with nothing. Nobody of it leaves him either. Out of the bank alone, never his cash.)
+  const keeping = keepFor(world?.hisUnits, from, to).map((one) => ({ name: `${one.name}: keeping them`, kind: "cost", amount: -one.amount, days: one.days })), keep = cents(keeping.reduce((sum, line) => sum - line.amount, 0)), kept = keep && keep <= bank - regular.out;
   let left = can;
   const costs = [...regular.lines.filter((line) => line.amount < 0), ...(kept ? keeping : [])].map((line) => {
     const paid = Math.min(-line.amount, left);
@@ -2027,7 +2030,9 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   for (const line of property.lines) c = withLedger(c, { date: to, ...line });
   for (const line of costs.filter((entry) => entry.paid)) c = withLedger(c, { date: to, text: `${line.name}, ${line.days} days${line.short ? " (not all of it: the money ran out)" : ""}`, amount: -line.paid });
   if (upkeep) c = withLedger(c, { date: to, text: `Living costs and upkeep, ${days} days${upkeep < owed ? " (not all of it: the money ran out)" : ""}`, amount: -upkeep });
-  const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, cents(income - upkeep - regularPaid - property.paid), c.settings.fortuneStat);
+  const spent = cents(upkeep + regularPaid + property.paid), fromCash = spent > bank ? Math.min(c.cash, cents(spent - bank)) : 0;
+  if (fromCash) c = withLedger({ ...c, cash: cents(c.cash - fromCash) }, { date: to, text: "Cash paid in, for the bills the bank couldn't cover", amount: fromCash, cash: -fromCash });
+  const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, cents(income + fromCash - spent), c.settings.fortuneStat);
   return { world: moved.world, income, upkeep, regular: regularPaid, mortgages: property.paid, unpaid: cents(owed - upkeep + regular.out + (kept ? keep : 0) - regularPaid + property.short), healed: healed.map((injury) => injury.what), finished };
 };
 

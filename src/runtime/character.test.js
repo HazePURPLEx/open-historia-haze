@@ -194,7 +194,9 @@ test("a turn's income, research and household figures go to the country by the n
   const { readFileSync } = await import("node:fs");
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   const renamed = "normalizeString(nextGame.country) || normalizeString(baseGame.country)";
-  assert.equal(gameplay.split(`const player = ${renamed};\n    const settled = settleCharacterPeriod(`).length, 2);
+  assert.equal(gameplay.split(`const player = ${renamed};\n    // (His streets first`).length, 2);
+  // His streets pay him before his bills are settled, so that this period's cash can pay them.
+  assert.ok(gameplay.indexOf("settleTrade(worldWithImpacts, from, to)") < gameplay.indexOf("const settled = settleCharacterPeriod("));
   assert.equal(gameplay.split(`const player = ${renamed};\n    // A discovery's boost`).length, 2);
   assert.equal(gameplay.split(`withHouseholdStats(worldWithImpacts, ${renamed})`).length, 2);
   // The rename reaches the game's own country before these steps.
@@ -980,4 +982,17 @@ test("the year of his course goes up on the day he began it, once a year and nev
   assert.equal(yearAfter({ ...law, year: "Masters" }, "2017-09-01", "2017-10-01"), "Masters");
   assert.equal(yearAfter({ ...law, status: "dropped out" }, "2017-09-01", "2017-10-01"), "1");
   assert.equal(settleCharacterPeriod({ character: { studies: [law] } }, "Zandar", "2019-06-01", "2019-07-01").world.character.studies[0].status, "finished");
+});
+
+test("what the bank can't pay of his bills comes out of the cash on him; the bank pays first (B-129)", async () => {
+  const { settleCharacterPeriod } = await import("./character.js");
+  const world = (fortune, cash, more = {}) => ({ character: { cash, regular: [{ name: "Rent", kind: "cost", amount: 365 / 12 }], ...more }, person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 0 }], values: { fortune } } });
+  const month = (w) => settleCharacterPeriod(w, "Zandar", "2016-01-01", "2016-01-31"), of = (done) => [done.world.person.values.fortune, done.world.character.cash, done.unpaid];
+  assert.deepEqual(of(month(world(0, 42099))), [0, 42069, 0]);
+  const some = month(world(10, 100)); assert.deepEqual(of(some), [0, 80, 0]);
+  const paidIn = some.world.character.ledger.find((line) => line.cash); assert.deepEqual([paidIn.amount, paidIn.cash], [20, -20]);
+  assert.ok(!some.world.character.ledger.some((line) => /money ran out/.test(line.text)));
+  assert.deepEqual(of(month(world(500, 100))), [470, 100, 0], "a bank that can pay leaves his cash alone");
+  assert.deepEqual(of(month(world(10, 5))), [0, 0, 15], "with neither, the rest is unpaid as before");
+  assert.deepEqual(of(month(world(0, 0, { businesses: [{ name: "Stall", status: "active", stake: 100, income: 365, cash: true }] }))), [0, 0, 0], "this month's cash takings count");
 });

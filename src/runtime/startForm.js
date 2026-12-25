@@ -3,7 +3,8 @@
 // the player questions in the Advisor's chat (a date of birth, a city, the letter's three choices) may ship them as a
 // form instead, kept as world.startForm:
 //   { title, intro, heading, fields: [{ id, label, kind: "date" | "text" | "choice", hint, required, latest,
-//     earliest, options: [{ value, label }] }] }
+//     earliest, value, options: [{ value, label }] }] }
+// `value`: the answer it opens with, his to change (startFormValues).
 // The Advisor's panel shows it above the chief advisor's conversation until it is sent. Sending it posts one message
 // to the Advisor, opened by `heading` (default "[NEW LIFE]"), with each answer on its own line; a conversation that
 // holds a message of his opened by that heading has had it, so the form is not shown again.
@@ -57,8 +58,11 @@ const normalizeField = (raw, index) => {
     earliest: DATE.test(raw.earliest ?? "") ? raw.earliest : "",
     options,
     lines: linesOf(raw.lines),
+    value: line(raw.value, 600),
   };
 };
+// The answers a form opens with.
+export const startFormValues = (form) => Object.fromEntries((form?.fields ?? []).filter((field) => field.value).map((field) => [field.id, field.value]));
 
 // null when the scenario has no form, or none with a field in it.
 // The name's parts: its first word, its last (the whole name where it is one word).

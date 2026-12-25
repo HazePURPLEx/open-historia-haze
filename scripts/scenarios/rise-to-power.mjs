@@ -88,14 +88,16 @@ him.possessions.push(
 
 // --- The start form ---
 const before = world.startForm.fields.find((field) => field.id === "start").options[0].lines;
-const lines = before.filter((line) => !/date: 2015-12-25/.test(line));
-if (lines.length !== before.length - 1) throw new Error("6.7's start has changed.");
+// (His date of birth is a question of its own here, filled in as the story has it: "Yes to all 3", 2026-12-25, B-126.)
+const lines = before.filter((line) => !/date: 2015-12-25/.test(line) && line !== "[CHARACTER] born set | 19 March 1997");
+if (lines.length !== before.length - 2) throw new Error("6.7's start has changed.");
 const off = (names) => names.map((name) => `[CHARACTER] power update | name: ${name} | setting: Off`);
 world.startForm = {
   title: "Fate: Rise to Power",
   intro: "London, 1 January 2016. You are {player}, 18: a boy genius with two degrees, £3,000, a rented room in Hackney and a workbench under the window. Your mother, Lorraine, died in February because a drug firm charged £300,000 a year for the one treatment that would have saved her. Your father, Martin, followed her in October. Last night you swore to make them pay, and woke up with a ring on your finger.\n\nPick how strong you are, add anything else you want to be true, and send it. The story starts at home, this morning.",
   heading: "[NEW LIFE]",
   fields: [
+    { id: "born", label: "Your date of birth", kind: "date", required: true, value: "1997-03-19", latest: "1998-01-01", hint: "The story has you at 18. Change it if you like.", lines: ["[CHARACTER] born set | {born}"], options: [] },
     { id: "strength", label: "How strong are you?", kind: "choice", required: true, hint: "The ring's powers each have a switch on your Powers page, so you can wake or rest any of them later.", lines,
       options: [
         { value: "ring", label: "The ring wakes (a good first game). Shield, Lightning, X-ray Vision, the Null-Gravity Aura and Past Lives are yours now. The rest are asleep until you wake them.", lines: off(["Teleportation", "Bio-Adaptive Camouflage", "Plasma Swords", "New Face", "Mend", "Slow Time", "Rewind"]) },
