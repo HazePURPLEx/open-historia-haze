@@ -22,6 +22,8 @@ import { Expecting } from "../expecting.jsx";
 import { LOOKS_LABEL, STAGE_LABEL, STANDING_LABEL, STATUS_LABEL, looksBadge, profileOf, recordOf } from "../circleKit.jsx";
 import { RecordForm, RecordList, Together, toYou } from "../household.jsx";
 import { PersonalLife } from "../PersonalLife.jsx";
+import { canEditLook } from "../../../runtime/lookAlone.js";
+import { EditLook } from "../editLook.jsx";
 import { openPlanWith, openTextsWith } from "../personOpen.js";
 import { askForScene } from "../sceneOpen.js";
 import { card as cardLook, field, pill } from "../window/kit.js";
@@ -96,6 +98,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
   const since = togetherSince(one, record);
   const line = [one.job, toYou(one.tie || tieOf(card)), age === null ? "" : `${/^-?\d+$/.test(card.born) ? "about " : ""}${age}`].filter(Boolean).join(" · ");
   const text = () => openTextsWith({ name, role: card ? cardRoleOf(card) : "" });
+  const look = useMemo(() => canEditLook(world, name, date), [world, name, date]);
   const contact = household.contacts.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
   const notes = [card?.notes || contact?.notes, record?.notes && !String(card?.notes || "").includes(record.notes) ? record.notes : ""].filter(Boolean).join(" ");
   return <div className="oh-person-page">
@@ -108,6 +111,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
         {!locked && !unmet && <button type="button" onClick={() => openPlanWith(romance ? { what: `Date with ${name}`, kind: "date", with: name } : { what: `See ${name}`, kind: "social", with: name })}>Plan something</button>}
         {unmet && <button type="button" onClick={() => askAdvisor(lookWords(name, one.job))}>Look into them</button>}
         {unmet && !locked && texting && <FollowButton world={world} name={name} busy={busy} write={people.write} />}
+        {!locked && look.shown && <EditLook name={card?.name || name} you={player} hers={romance || Boolean(record || kept.lover || herSentence(world, name))} ready={look.ready} why={look.why} world={world} date={date} />}
         {/* A scene with them, for a grown-up he is seeing and has met (runtime/sceneGate.js checks again before it starts). */}
         {!locked && keepsBedroom(household.bedroom) && !young && !isRealPerson(world, name) && one.stage !== "enemy" && (card ? !neverMet(card) && Boolean(romance || recordOf(household, name) || kept.lover || kept.log) : Boolean(record || kept.lover || kept.log)) && <button type="button" onClick={() => askForScene({ with: [name] })}>Start a scene</button>}
         {/* (A scenario's own Message button only wrote the same text through the Advisor: Text does it.) */}
@@ -143,7 +147,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
           <Said label="Personality">{profile.personality}</Said>
           <Said label="Their life">{profile.life}</Said>
           {!works && <Said label="Where you'd find them">{card?.where}</Said>}
-          {!unmet && <Said label="Notes">{notes}</Said>}
+          {!unmet && <Said label="Notes">{ofYou(notes)}</Said>}
           {!notes && !card?.where && !profile.looks && !profile.personality && !profile.life && !record?.looks && <p>Nothing written down about them yet.</p>}
           <Row label="Also known as">{profile.aka}</Row>
           <Row label="Band">{profile.band}</Row>
