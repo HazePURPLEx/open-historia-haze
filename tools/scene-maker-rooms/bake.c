@@ -1,0 +1,33 @@
+// Light and shade for the rooms. gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC bake.c -o bake.so -lm
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+typedef float F; typedef struct { F lo[3], hi[3]; int a, n; } Node;
+typedef struct { Node *N; int *id; F *T; int nt, nn; } Tree;   // T: 9 numbers a triangle (corner, two edges)
+static int build(Tree *t, F *c, int a, int n, int me) {
+  Node *q = &t->N[me]; for (int k = 0; k < 3; k++) { q->lo[k] = 1e9; q->hi[k] = -1e9; } for (int i = a; i < a + n; i++) { F *T = t->T + 9 * t->id[i]; for (int k = 0; k < 3; k++) { F p[3] = {T[k], T[k] + T[3 + k], T[k] + T[6 + k]}; for (int j = 0; j < 3; j++) { if (p[j] < q->lo[k]) q->lo[k] = p[j]; if (p[j] > q->hi[k]) q->hi[k] = p[j]; } } }
+  if (n <= 4) { q->a = a; q->n = n; return 0; } int ax = 0; for (int k = 1; k < 3; k++) if (q->hi[k] - q->lo[k] > q->hi[ax] - q->lo[ax]) ax = k; F mid = .5f * (q->lo[ax] + q->hi[ax]); int i = a, j = a + n - 1; while (i <= j) { if (c[3 * t->id[i] + ax] < mid) i++; else { int x = t->id[i]; t->id[i] = t->id[j]; t->id[j--] = x; } } int m = i - a; if (m == 0 || m == n) m = n / 2;
+  int l = t->nn; t->nn += 2; q->a = l; q->n = 0; build(t, c, a, m, l); build(t, c, a + m, n - m, l + 1); return 0; }
+Tree *tree(const F *tri, int n) { Tree *t = malloc(sizeof *t); t->nt = n; t->T = malloc(36 * n); t->id = malloc(4 * n); t->N = malloc(sizeof(Node) * (2 * n + 2)); F *c = malloc(12 * n); for (int i = 0; i < n; i++) { const F *p = tri + 9 * i; F *T = t->T + 9 * i; for (int k = 0; k < 3; k++) { T[k] = p[k]; T[3 + k] = p[3 + k] - p[k]; T[6 + k] = p[6 + k] - p[k]; c[3 * i + k] = (p[k] + p[3 + k] + p[6 + k]) / 3; } t->id[i] = i; } t->nn = 1; if (n) build(t, c, 0, n, 0); free(c); return t; }
+void fell(Tree *t) { free(t->T); free(t->id); free(t->N); free(t); }
+static int hit(const Tree *t, const F *o, const F *d, F *best, int any) {
+  int st[64], s = 0, got = -1; F inv[3]; if (!t->nt) return -1; for (int k = 0; k < 3; k++) inv[k] = 1.f / (fabsf(d[k]) < 1e-9f ? (d[k] < 0 ? -1e-9f : 1e-9f) : d[k]); st[s++] = 0;
+  while (s) { const Node *q = &t->N[st[--s]]; F a = 0, b = *best; for (int k = 0; k < 3; k++) { F x = (q->lo[k] - o[k]) * inv[k], y = (q->hi[k] - o[k]) * inv[k]; if (x > y) { F z = x; x = y; y = z; } if (x > a) a = x; if (y < b) b = y; } if (a > b + 1e-6f) continue; if (!q->n) { const Node *l = &t->N[q->a], *r = l + 1; int k = fabsf(d[0]) > fabsf(d[1]) ? (fabsf(d[0]) > fabsf(d[2]) ? 0 : 2) : (fabsf(d[1]) > fabsf(d[2]) ? 1 : 2), near = ((l->lo[k] + l->hi[k] < r->lo[k] + r->hi[k]) == (d[k] > 0)) ? 0 : 1; st[s++] = q->a + 1 - near; st[s++] = q->a + near; continue; }
+    for (int i = q->a; i < q->a + q->n; i++) { const F *T = t->T + 9 * t->id[i], *u = T + 3, *v = T + 6; F p[3] = {d[1] * v[2] - d[2] * v[1], d[2] * v[0] - d[0] * v[2], d[0] * v[1] - d[1] * v[0]}, e = u[0] * p[0] + u[1] * p[1] + u[2] * p[2]; if (fabsf(e) < 1e-12f) continue; e = 1 / e; F w[3] = {o[0] - T[0], o[1] - T[1], o[2] - T[2]}, x = (w[0] * p[0] + w[1] * p[1] + w[2] * p[2]) * e; if (x < 0 || x > 1) continue; F r[3] = {w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]}, y = (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) * e; if (y < 0 || x + y > 1) continue; F z = (v[0] * r[0] + v[1] * r[1] + v[2] * r[2]) * e; if (z > 1e-4f && z < *best) { *best = z; got = t->id[i]; if (any) return got; } } }
+  return got; }
+static inline F rnd(unsigned *s) { *s ^= *s << 13; *s ^= *s >> 17; *s ^= *s << 5; return (*s >> 8) * (1.f / 16777216.f); }
+static void around(const F *n, F u, F v, F *d) { F r = sqrtf(u), a = 6.2831853f * v, x = r * cosf(a), y = r * sinf(a), z = sqrtf(1 - u), t[3], b[3]; if (fabsf(n[0]) > .8f) { t[0] = 0; t[1] = 1; t[2] = 0; } else { t[0] = 1; t[1] = 0; t[2] = 0; } b[0] = n[1] * t[2] - n[2] * t[1]; b[1] = n[2] * t[0] - n[0] * t[2]; b[2] = n[0] * t[1] - n[1] * t[0]; F l = 1 / sqrtf(b[0] * b[0] + b[1] * b[1] + b[2] * b[2]); for (int k = 0; k < 3; k++) b[k] *= l; t[0] = b[1] * n[2] - b[2] * n[1]; t[1] = b[2] * n[0] - b[0] * n[2]; t[2] = b[0] * n[1] - b[1] * n[0]; for (int k = 0; k < 3; k++) d[k] = t[k] * x + b[k] * y + n[k] * z; }
+// How open each point is, 0..1: what comes nearer than `far` darkens it, the nearer the more.
+void open_(Tree *t, const F *p, const F *n, int np, int rays, F far, F *out) {
+#pragma omp parallel for schedule(dynamic, 64)
+  for (int i = 0; i < np; i++) { unsigned s = 77777u + 7919u * i; F sum = 0; F o[3]; for (int k = 0; k < 3; k++) o[k] = p[3 * i + k] + n[3 * i + k] * 2e-3f; for (int j = 0; j < rays; j++) { F d[3], b = far; around(n + 3 * i, (j + rnd(&s)) / rays, fmodf(j * .61803399f + rnd(&s) * .05f, 1), d); if (hit(t, o, d, &b, 0) >= 0) sum += powf(b / far, .6f); else sum += 1; } out[i] = sum / rays; } }
+// Light at each point of the walls: `col` what each triangle gives back, `emit` what it gives off (3 numbers each); `lamp`: x y z r g b radius. Light through nothing hit: `sky`.
+void light(Tree *t, const F *col, const F *emit, const F *nor, const F *lamp, int nl, const F *sky, const F *p, const F *n, int np, int rays, int bounces, F *out) {
+#pragma omp parallel for schedule(dynamic, 16)
+  for (int i = 0; i < np; i++) { unsigned s = 12345u + 104729u * (unsigned)i; double sum[3] = {0, 0, 0};
+    for (int j = 0; j < rays; j++) { F o[3], m[3], w[3] = {1, 1, 1}; for (int k = 0; k < 3; k++) { m[k] = n[3 * i + k]; o[k] = p[3 * i + k] + m[k] * 3e-3f; }
+      for (int b = 0; b <= bounces; b++) {
+        if (nl) { int l = b == 0 ? j % nl : (int)(rnd(&s) * nl) % nl; const F *L = lamp + 7 * l; F q[3], d[3], dd = 0; do { for (int k = 0; k < 3; k++) q[k] = 2 * rnd(&s) - 1; } while (q[0] * q[0] + q[1] * q[1] + q[2] * q[2] > 1); for (int k = 0; k < 3; k++) { d[k] = L[k] + q[k] * L[6] - o[k]; dd += d[k] * d[k]; } F r = sqrtf(dd), c = 0; for (int k = 0; k < 3; k++) { d[k] /= r; c += d[k] * m[k]; } F far = r - L[6] * 1.6f; if (c > 0 && !(far > 0 && hit(t, o, d, &far, 1) >= 0)) for (int k = 0; k < 3; k++) sum[k] += w[k] * nl * L[3 + k] * c / (dd + .02f); }   // (one lamp at a time, each in turn)
+        F d[3], far = 60; if (b == 0) around(m, (j + rnd(&s)) / rays, fmodf(j * .61803399f + rnd(&s) * .1f, 1), d); else around(m, rnd(&s), rnd(&s), d); int h = hit(t, o, d, &far, 0); if (h < 0) { for (int k = 0; k < 3; k++) sum[k] += w[k] * sky[k]; break; }
+        const F *g = nor + 3 * h; F c = g[0] * d[0] + g[1] * d[1] + g[2] * d[2]; if (c < 0) for (int k = 0; k < 3; k++) sum[k] += w[k] * emit[3 * h + k]; for (int k = 0; k < 3; k++) { w[k] *= col[3 * h + k]; m[k] = c > 0 ? -g[k] : g[k]; o[k] += d[k] * far + m[k] * 3e-3f; } }
+    } for (int k = 0; k < 3; k++) out[3 * i + k] = sum[k] / rays; } }
