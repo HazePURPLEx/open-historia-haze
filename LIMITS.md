@@ -23,7 +23,7 @@ Alpha's order of 25 December, 20:50, from the owner's word at 20:45. Each team l
 | G8 | A drink, a smoke or a drug offered to somebody under 18 or whose age isn't known | everybody | Things, texts, the Advisor | us, with G1 | 18 |
 | G9 | The same to a robot, or to somebody dead | robots | the same | us | NEITHER |
 | G10 | They are told what it is, and may say no | everybody | texts | us, in the plan he approved | NEITHER |
-| G11 | A first night in a time skip: it waits for a scene she says yes to | women he has had no night with | a skip | us; he said yes to nights in skips on 21 December, not to this part | NEITHER |
+| ~~G11~~ | ~~No first night in a time skip~~: one can happen and is counted, with whoever a scene may be with | a skip | **taken out 25 December, his word at 22:23, `dbbbef9e`** | |
 | G12 | What she won't do on her card is kept to; a "no" isn't overridden by a power | everybody | scenes, texts | us, in the agents' policy | NEITHER |
 | G13 | Sex is played on the scene screen only, never in the Advisor's chat | everybody | the Advisor | us, in the agents' policy | NEITHER |
 | ~~G14~~ | ~~A drink or a drug offered to a real person; "only their public life is here" on their pages~~ | | | **taken out 25 December, his word** | |
@@ -32,7 +32,7 @@ Alpha's order of 25 December, 20:50, from the owner's word at 20:45. Each team l
 
 | # | What is stopped | Where he meets it | Who | Rule |
 |---|---|---|---|---|
-| G15 | His Fortune, wives, partners and children can't be set by a line of the Advisor's: they are counted from what he buys, sells, earns and has. (His starting money can, once.) | the Advisor: "make me rich" | us; the starting money him, 14 December | NEITHER |
+| G15 | His Fortune, wives, partners and children aren't set to a figure by a line of the Advisor's: they are counted from what he buys, sells, earns and has. **He can still have any money he likes:** told that he earned, won or was given some, the Advisor files it | the Advisor | us; **stays as it is, nothing added, his word at 22:23** | NEITHER |
 | G16 | A stat of his new bars stops at 100, and at 0 | You | us | NEITHER |
 | ~~G17~~ | ~~A power's effect counts for ×10 at most~~: it counts for as much as he writes | Powers | **taken out 25 December, `43b5e4ae`** | |
 | G18 | A power used as often as its own limits say isn't ready till the day given. Only where the power's card has a limit | Powers, a skip | us, from the limits written on the card | NEITHER |
@@ -49,7 +49,7 @@ Alpha's order of 25 December, 20:50, from the owner's word at 20:45. Each team l
 | # | What is held back | Who | Rule |
 |---|---|---|---|
 | G26 | Two things a month at most wait for his answer (requests, offers, crises); the rest is told as news | him, 22 December | NEITHER |
-| G27 | A skip adds 3 new people to his cards at most | us; that it adds any is his, 10 December | NEITHER |
+| ~~G27~~ | ~~A skip adds 3 new people to his cards at most~~: as many as its events name | **taken out 25 December, his word at 22:23, `dbbbef9e`** | |
 | G28 | About 3 people move a step towards what they want in a month | us | NEITHER |
 | G29 | A skip opens 4 new state projects at most; an AI country has 3 open at once | us | NEITHER |
 
@@ -80,8 +80,9 @@ Alpha's order of 25 December, 20:50, from the owner's word at 20:45. Each team l
 | G40 | A build of his can't be used in the story till it is ready; a giant one only where he lives in a warehouse or a tower, a colossus on his island | the Workshop, the Advisor | the homes that grow are his, 17 December; the rest us | NEITHER |
 | G41 | A kind of unit he hasn't discovered yet isn't his in any event | Science, wars | us | NEITHER |
 | G42 | The highest technologies are researched by nobody: they are there only when he grants one himself. Only where a scenario sets such a level | Science | us, by the scenario | NEITHER |
-| G43 | In a skip each person sends him one text at most, and only with a reason to | Phone | us, for the length | NEITHER |
+| G43 | In a skip each person sends him one text at most, and only with a reason to | Phone | **him, 14 December, by the note in the code. I had written "us", and asked him wrongly;** asked again 25 December | NEITHER |
 | G44 | "If the player pushes back, do not instantly cave to them": the Advisor holds to what it is sure of | the Advisor | the game as it came, before him | NEITHER |
+| G45 | A skip founds 2 new institutions of his at most (found 25 December, 22:35) | Government | us | NEITHER |
 
 **These keep the AI from deciding for him, and take nothing from him:** it never signs, refuses, accepts, launches, marries or calls a woman his girlfriend unless he said so. I'd leave them.
 
