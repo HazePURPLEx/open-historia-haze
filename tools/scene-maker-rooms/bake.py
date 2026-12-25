@@ -1,6 +1,6 @@
 """Makes the furniture and the rooms the scene maker loads.   python3 bake.py [piece or room ...]   (nothing: all of them)
 What is not made here (the bed, the rugs, the coffee table, the plant, the lamp, the walls of the living room and the bedroom) is carried over from the files as they are.
-Needs numpy, Pillow and gcc. About two minutes. Writes rooms.bin, rooms.json, art.webp, tile.webp, light-cafe.webp, light-office.webp."""
+Needs numpy, Pillow and gcc. About ten minutes on two cores, nearly all of it the light of the two new rooms (RAYS=16 for a rough look). Writes rooms.bin, rooms.json, art.webp, tile.webp, light-cafe.webp, light-office.webp."""
 import ctypes, gzip, json, os, subprocess, sys, numpy as np
 from pathlib import Path
 from PIL import Image
@@ -83,9 +83,9 @@ def kept_walls(d, raw):
         if k == "wall":
             for t in i[a:a + c].reshape(-1, 6): v = [t[0], t[1], t[2], next(x for x in t[3:] if x not in t[:3])]; out.append((p[v], l[v]))
     return out
-def smooth(a, r=1.1):
-    k = np.exp(-(np.arange(-3, 4) / r) ** 2 / 2); k /= k.sum()
-    for ax in (0, 1): a = np.apply_along_axis(lambda v: np.convolve(np.pad(v, 3, "edge"), k, "valid"), ax, a)
+def smooth(a, r=2.2):
+    k = np.exp(-(np.arange(-6, 7) / r) ** 2 / 2); k /= k.sum()
+    for ax in (0, 1): a = np.apply_along_axis(lambda v: np.convolve(np.pad(v, 6, "edge"), k, "valid"), ax, a)
     return a
 
 def tile(path):
@@ -112,6 +112,7 @@ def main(only):
     for name in list(dict.fromkeys([*was["pieces"], *pieces.MADE])):
         if name in pieces.MADE and (not only or name in only or name not in was["pieces"]): b = pieces.MADE[name]().baked(); meta["pieces"][name] = write(F, b, shaded(b), blob=None if name == "hanging" else under(b)); print(name, len(b["p"]), sum(len(i) for _, i in b["groups"]))
         else: meta["pieces"][name] = carry(was["pieces"][name])
+        b_ = meta["pieces"][name]["box"]; meta["pieces"][name]["box"] = [*sorted(b_[:2]), *sorted(b_[2:4]), *sorted(b_[4:])]   # (some were written front edge first)
     for name in ("living", "bedroom", *ROOMS):
         R = ROOMS.get(name); fresh = not only or name in only or name not in was.get("fixed", {}); b = None
         if fresh:
