@@ -44,9 +44,10 @@ def column(f,who,a,sole_t,top,bottom,back,depth=1.,part=1,taper=1.6):
         for i in range(n): j=(i+1)%n; F2+=[(r*n+i,(r+1)*n+i,r*n+j),(r*n+j,(r+1)*n+i,(r+1)*n+j)]
     for i in range(n): F2.append((7*n+i,8*n,7*n+(i+1)%n))
     F2=np.array(F2); c=V.mean(0); q=np.cross(V[F2[:,1]]-V[F2[:,0]],V[F2[:,2]]-V[F2[:,0]]); F2=F2[:,::-1] if (q*(V[F2].mean(1)-c)*[1,0,1]).sum()<0 else F2; return dict(V=V,F=F2,part=part,light=True,stiff=False)
-def build(who,key,sole_t,sole_out=.004,sole_up=.010,ease=.004,sew=None,open_=None,extra=None,fabric='leather',target=4600,lift=None,meta=None,heel=0.,column_=None,many=1,tall=0.,toe=None,arch=0.,spring=.004,bumper=0.,tuck=0.,**kw):
+def build(who,key,sole_t,sole_out=.004,sole_up=.010,ease=.004,sew=None,open_=None,extra=None,fabric='leather',target=4600,cuff=0.,margin=.006,lift=None,meta=None,heel=0.,column_=None,many=1,tall=0.,toe=None,arch=0.,spring=.004,bumper=0.,tuck=0.,**kw):
     """toe: (how far ahead of the toes, over how much it rounds off, how square, how high): the shoe's own shape. arch: how far its sole is cut up between the heel and the ball. spring: how far the tip is off the floor. bumper: how much higher the sole comes at the toe"""
-    f=Foot(who,tall); L=f.last(ease); u=np.maximum(L,-(f.Y+.001)); fp=L[:,int((.004-f.lo[1])/f.step):int((.030-f.lo[1])/f.step)].min(1); fp=ndi.gaussian_filter(fp,.004/f.step)
+    f=Foot(who,tall); L=f.last(ease)-cuff*sm(.035,.075,f.Y);   # (cuff: how much further off the ankle)
+    u=np.maximum(L,-(f.Y+.001)); fp=L[:,int((.004-f.lo[1])/f.step):int((.030-f.lo[1])/f.step)].min(1); fp=ndi.gaussian_filter(fp,.004/f.step)
     if toe:
         G,(z_,c_,w_,zb,zt)=shaped(f,L,ease,*toe); u=np.maximum(G,-(f.Y+.001)); k_=(f.Z[0,0]-zb)/(zt-zb); up_z=lambda z:sole_up+bumper*sm(.80,.97,(z-zb)/(zt-zb)); bot=-sole_t+arch*sm(.285,.315,k_)*(1-sm(.40,.60,k_))+spring*np.clip((k_-.70)/.30,0,1)**2
         x_=f.X[:,0,:]; mk=np.abs(x_-c_[None])<w_[None]+(sole_out-tuck*(1-sm(.30,.55,k_))[None])*(w_[None]>1e-4); mk&=(f.Z[0,0]>zb+tuck*1.6)[None]; pl=(ndi.distance_transform_edt(~mk)-ndi.distance_transform_edt(mk))*f.step; pl=ndi.gaussian_filter(pl,.9); S=smax(np.broadcast_to(pl[:,None],f.g.shape),np.maximum(f.Y-up_z(f.Z),bot[None,None]-f.Y),.0035)
@@ -70,7 +71,7 @@ def build(who,key,sole_t,sole_out=.004,sole_up=.010,ease=.004,sew=None,open_=Non
         for v,q,l,p in parts: V.append(v*[-1,1,1] if mir else v); F_.append((q[:,::-1] if mir else q)+b); b+=len(v); lab.append(l+10*mir); pt.append(np.full(len(v),p))
     V=np.concatenate(V);F_=np.concatenate(F_);lab=np.concatenate(lab);pt=np.concatenate(pt); w=lambda q:'top' if q[:,1].min()>.02 else 'low'; ex=[]; V0_=V.copy(); V=heeled(who,V,heel) if heel else V
     for e in ([dict(q_,V=heeled(who,q_['V'],heel) if heel else q_['V']) for q_ in (extra(f,parts[0][0],parts[0][1]) if extra else ())]+([column(f,who,heel,sole_t,*column_)] if column_ else [])): ex+=[e,dict(e,V=e['V']*[-1,1,1],F=e['F'][:,::-1])]
-    sv,sq=skin_faces(who); cen=sv[sq]; P=cen.reshape(-1,3); P=np.where(P[:,:1]<0,P*[-1,1,1],P); cv=(op(P).reshape(-1,4).min(1)>.006)&(cen[...,1].max(1)<.22+tall)
+    sv,sq=skin_faces(who); cen=sv[sq]; P=cen.reshape(-1,3); P=np.where(P[:,:1]<0,P*[-1,1,1],P); cv=(op(P).reshape(-1,4).min(1)>margin)&(cen[...,1].max(1)<.22+tall)
     return finish(who,key,V,F_,lab,target=target,light=1500,size=512,fabric=fabric,part=pt,hem=.006,thick=.0014,shade=(lambda c:sew(f,Sew(c,V,F_,w))) if sew else None,extra_parts=ex,cover=cv,flat_from=V0_,follows=dict(heeled=True) if heel else None,meta=dict(slot='shoes',lift=round((lift if lift is not None else sole_t)+(drop_of(who,heel) if heel else 0),4),**(dict(heel=heel) if heel else {}),tie=dict(reach=.02,keep=8,facing=-.2),**(meta or {})),**kw)
 def under_(V,F_,up):
     """the underside: what faces the floor, all in one piece"""
@@ -138,7 +139,7 @@ def smart(who):
 def ankleboots(who):
     def sew(f,w):
         z=(w.z-f.ank[2])/f.h; y=w.y/f.h; up=w.lab%10<4; e=ridge(z,.020-.10*(y-.09)*0,.0014)*(y>.035); w.sh-=np.where(up,e*.16,0); w.h-=np.where(up,e*.0009,0); w.sh+=np.where(up,ridge(z,.020,.0050)*(y>.035)*.05,0); w.hem('top',.006,light=-.05); return w.done()
-    build(who,'ankleboots',.010,.0018,.004,ease=.0042,toe=(.013,.066,1.95,.036),spring=.002,tuck=.003,open_=topline(.176,.170,.176),sew=sew,heel=.27,column_=(.0240,.0210,.020,1.05,1,1.),meta=dict(trim='#17110e',rough=.36),detail=.3)
+    build(who,'ankleboots',.010,.0018,.004,ease=.0042,toe=(.013,.066,1.95,.036,.0062),spring=.002,tuck=.003,margin=-.001,open_=topline(.120,.117,.122),sew=sew,heel=.27,column_=(.0240,.0210,.020,1.05,1,1.),meta=dict(trim='#17110e',rough=.36),detail=.3)
 def longboots(who):
     def sew(f,w):
         z=(w.z-f.ank[2])/f.h; y=w.y/f.h; up=w.lab%10<4; w.hem('top',.010,light=-.05); w.h-=np.where(up,ridge(w.seam,0,.0016)*.0007,0); w.sh-=np.where(up&(y<.6),ridge(w.seam,0,.0014)*.10,0); 
@@ -151,6 +152,6 @@ def sandals(who):
             z=(P[:,2]-f.ank[2])/f.h; y=P[:,1]/f.h; a=.0085-np.abs(z-.128+.25*(y-.02)); b=.0070-np.abs(z-.094-.10*(y-.03)); c=np.where(z<.075,.0062-np.abs(y-.083-.18*z),-1.); d=np.where((z<-.028),np.minimum(.0062-np.abs(P[:,0]-f.mid(P[:,2])+.0),.09-y),-1); return np.maximum.reduce([a,b,c,d])*f.h
         return g
     def sew(f,w): w.sh-=np.where(w.lab%10>3,.0,0); return w.done()
-    build(who,'sandals',.012,.0030,.002,ease=.0022,open_=bands,sew=sew,many=6,meta=dict(trim='#6b4a30',rough=.5),detail=.3,target=5200)
+    build(who,'sandals',.012,.0030,.002,ease=.0042,cuff=.0035,open_=bands,sew=sew,many=6,meta=dict(trim='#6b4a30',rough=.5),detail=.3,target=5200)
 if __name__=='__main__':
     for a in sys.argv[1:]: w,k=a.split('.'); globals()[k](w)

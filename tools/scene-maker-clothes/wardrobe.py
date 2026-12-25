@@ -188,14 +188,14 @@ def gown(who,key,wy,flare,length,neck,sleeve=None,ease=.007,arm_ease=(.007,.010,
 def dress(who):
     def sew(s,w,y0):
         w.seams(.0006,.0014); w.hem('hem',.020,light=-.04); w.hem('cuff',.010,light=-.04); w.hem('neck',.010,light=-.04); on=w.lab>5; w.h-=ridge(w.y,y0,.0016)*.0010; w.sh-=ridge(w.y,y0,.0016)*.10; g=np.arctan2(w.x,w.z-s.leg['L'][0][2]); w.h+=np.where(on&(w.y<y0-.01),np.sin(g*150+3*np.sin(g*23))*.0007*sm(.075,.012,y0-w.y),0); return w.done()
-    return gown(who,'dress',lambda s:s.waisty+.018,lambda d:.10+.24*sm(.06,.34,d),lambda s:s.leg['L'][1][1]+.035,dict(rx=.088,rf=.10,rb=.07,front=.088,back=.045,vee=.055),.52,sew=sew,pleats=13,deep=.017,ease=.0065,seed=3)
+    return gown(who,'dress',lambda s:s.waisty+.018,lambda d:.05+.13*sm(.06,.34,d),lambda s:s.leg['L'][1][1]+.035,dict(rx=.088,rf=.10,rb=.07,front=.088,back=.045,vee=.055),.52,sew=sew,pleats=13,deep=.017,ease=.0065,seed=3)
 def evening(who):
     def sew(s,w,y0): 
         w.h-=ridge(w.seam,0,.0012)*.0004*(np.abs(w.y-y0)>.03); w.hem('hem',.012,light=-.03); w.hem('cuff',.008,light=-.03); w.hem('neck',.008,light=-.03); return w.done()
     return gown(who,'evening',lambda s:s.waisty+.004,lambda d:.05+.34*sm(.22,.75,d),lambda s:.105,dict(rx=.094 if NEW else .115,rf=.12,rb=.10,front=.105 if NEW else .095,back=.10,vee=.045),None,sew=sew,pleats=11,deep=.017,start=.30,hip=.0065,ease=.0050,fabric='crepe',armhole=(.026,8),target=12500,above=lambda s,V:folds(s,V,.0016,.0010,.0018,.0020,seed=5),seed=5)
 def skirt(who):
     def sew(s,w,y0): w.seams(.0006,.0014); w.hem('hem',.022,light=-.04); d,a=w.edge('waist'); w.h+=(1-sm(.030,.0315,d))*.0011; w.sh-=ridge(d,.031,.0013)*.12; w.stitch(d,a,.004,-.04); return w.done()
-    return gown(who,'skirt',lambda s:s.waisty+.010,lambda d:.08+.22*sm(.06,.34,d),lambda s:s.leg['L'][1][1]+.02,None,None,slot='bottom',sew=sew,pleats=12,deep=.016,fabric='wool',target=7000,seed=8)
+    return gown(who,'skirt',lambda s:s.waisty+.010,lambda d:.04+.12*sm(.06,.34,d),lambda s:s.leg['L'][1][1]+.02,None,None,slot='bottom',sew=sew,pleats=12,deep=.016,fabric='wool',target=7000,seed=8)
 def on_surface(X,F_,at,side=1):
     """the point of the cloth in front of `at`, and the way out"""
     m=normals(X,F_); d=np.hypot(X[:,0]-at[0],X[:,1]-at[1])+np.where(m[:,2]*side>0,0,1); i=np.argsort(d)[:12]; w=1/(d[i]+.002); w/=w.sum(); p=(X[i]*w[:,None]).sum(0); n=(m[i]*w[:,None]).sum(0); n/=np.linalg.norm(n); p[:2]=at[:2]; return p,n
