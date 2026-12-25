@@ -30,11 +30,11 @@ export const HEADS = {
 };
 export const WARDROBE = {
   him: {
-    under: [o("trunks", "Boxer trunks"), o("boxers", "Boxer shorts")],
-    top: [o("shirt", "Shirt, sleeves rolled"), o("tee", "T-shirt"), o("jumper", "Jumper"), o("vest", "Vest"), o("shirttie", "Shirt and tie"), o("dressshirt", "Smart shirt"), o("polo", "Polo shirt"), o("turtleneck", "Roll neck"), o("hoodie", "Hoodie"), o("none", "None")],
-    bottom: [o("jeans", "Jeans"), o("trousers", "Trousers"), o("chinos", "Chinos"), o("joggers", "Joggers"), o("shorts", "Shorts"), o("none", "None")],
+    under: [o("trunks", "Boxer trunks"), o("boxers", "Boxer shorts"), { ...o("boxerbriefs", "Boxer briefs, fitted"), home: true }, { ...o("swimtrunks", "Swim trunks, fitted"), swim: true }],
+    top: [o("shirt", "Shirt, sleeves rolled"), o("tee", "T-shirt"), o("jumper", "Jumper"), o("vest", "Vest"), o("shirttie", "Shirt and tie"), o("dressshirt", "Smart shirt"), o("polo", "Polo shirt"), o("turtleneck", "Roll neck"), o("hoodie", "Hoodie"), o("none", "None"), { ...o("rashvest", "Rash vest"), swim: true }],
+    bottom: [o("jeans", "Jeans"), o("trousers", "Trousers"), o("chinos", "Chinos"), o("joggers", "Joggers"), o("shorts", "Shorts"), o("none", "None"), { ...o("swimshorts", "Swim shorts"), swim: true }, { ...o("pyjamas", "Pyjama trousers"), home: true }],
     onepiece: [o("none", "None")],
-    over: [o("jacket", "Suit jacket"), o("waistcoat", "Waistcoat"), o("leather", "Leather jacket"), o("bomber", "Bomber jacket"), o("coat", "Long coat"), o("none", "None")],
+    over: [o("jacket", "Suit jacket"), o("waistcoat", "Waistcoat"), o("leather", "Leather jacket"), o("bomber", "Bomber jacket"), o("coat", "Long coat"), o("none", "None"), { ...o("robe", "Dressing gown"), home: true }],
     shoes: [o("trainers", "Trainers"), o("boots", "Leather boots"), o("smart", "Smart shoes"), o("none", "Barefoot")],
     glasses: [o("none", "None"), o("round", "Round, thin"), o("square", "Square, dark"), o("shades", "Sunglasses"), o("aviator", "Aviators")],
     earrings: [o("none", "None"), o("studs", "Small studs")],
@@ -42,11 +42,11 @@ export const WARDROBE = {
     hair: [o("short", "Side parting"), o("swept", "Swept back"), o("crop", "Textured crop"), o("slicked", "Slicked back"), o("curly", "Curls"), o("tied", "Tied back"), o("buzz", "Buzz cut"), o("none", "Shaved"), o("tousled", "Medium, tousled"), o("shoulder", "To the shoulders"), o("undercut", "Undercut"), o("fade", "Side fade, parted"), o("afro", "Afro")],
   },
   her: {
-    under: [o("bra", "Bra and briefs"), o("croptop", "Crop top and shorts")],
-    top: [o("tee", "T-shirt"), o("jumper", "Jumper"), o("vest", "Vest top"), o("shirt", "Shirt, sleeves rolled"), o("blouse", "Blouse"), o("turtleneck", "Roll neck"), o("camisole", "Camisole"), o("offshoulder", "Off the shoulder"), o("hoodie", "Hoodie"), o("none", "None")],
-    bottom: [o("jeans", "Jeans"), o("trousers", "Trousers"), o("skirt", "Skirt"), o("pencilskirt", "Pencil skirt"), o("miniskirt", "Mini skirt"), o("leggings", "Leggings"), o("shorts", "Shorts"), o("none", "None")],
-    onepiece: [o("dress", "Summer dress"), o("evening", "Long dress"), o("cocktail", "Cocktail dress"), o("slip", "Slip dress"), o("jumpsuit", "Jumpsuit"), o("none", "None")],
-    over: [o("blazer", "Blazer"), o("leather", "Leather jacket"), o("coat", "Long coat"), o("none", "None")],
+    under: [o("bra", "Bra and briefs"), o("croptop", "Crop top and shorts"), { ...o("swimsuit", "Swimsuit"), swim: true }, { ...o("bikini", "Bikini"), swim: true }, { ...o("sporty", "Sporty two-piece"), swim: true }, { ...o("laceset", "Lace-trimmed bra and briefs"), home: true }, { ...o("bralette", "Bralette and briefs"), home: true }, { ...o("bodysuit", "Bodysuit"), home: true }],
+    top: [o("tee", "T-shirt"), o("jumper", "Jumper"), o("vest", "Vest top"), o("shirt", "Shirt, sleeves rolled"), o("blouse", "Blouse"), o("turtleneck", "Roll neck"), o("camisole", "Camisole"), o("offshoulder", "Off the shoulder"), o("hoodie", "Hoodie"), o("none", "None"), { ...o("pyjamatop", "Pyjama top"), home: true }],
+    bottom: [o("jeans", "Jeans"), o("trousers", "Trousers"), o("skirt", "Skirt"), o("pencilskirt", "Pencil skirt"), o("miniskirt", "Mini skirt"), o("leggings", "Leggings"), o("shorts", "Shorts"), o("none", "None"), { ...o("sarongskirt", "Sarong"), swim: true }, { ...o("pyjamas", "Pyjama trousers"), home: true }],
+    onepiece: [o("dress", "Summer dress"), o("evening", "Long dress"), o("cocktail", "Cocktail dress"), o("slip", "Slip dress"), o("jumpsuit", "Jumpsuit"), o("none", "None"), { ...o("chemise", "Chemise"), home: true }],
+    over: [o("blazer", "Blazer"), o("leather", "Leather jacket"), o("coat", "Long coat"), o("none", "None"), { ...o("robe", "Dressing gown"), home: true }],
     shoes: [o("flats", "Flat shoes"), o("trainers", "Trainers"), o("boots", "Leather boots"), o("heels", "Heels"), o("ankleboots", "Ankle boots"), o("longboots", "Long boots"), o("sandals", "Sandals"), o("none", "Barefoot")],
     glasses: [o("none", "None"), o("round", "Round, thin"), o("square", "Square, dark"), o("shades", "Sunglasses"), o("aviator", "Aviators")],
     earrings: [o("none", "None"), o("studs", "Small studs"), o("hoops", "Hoops"), o("drops", "Drops")],
