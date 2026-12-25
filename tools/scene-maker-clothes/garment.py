@@ -180,6 +180,13 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
             if ep.get('neck'): B_=body(who); bu=np.unique(B_.bodyT); dd,j=cKDTree(B_.V[bu]).query(vq,k=8); w_=1/(dd+.003); w_/=w_.sum(1,keepdims=True); Y_=(B_.W[bu][j]*w_[...,None]).sum(1); k_=np.clip((cKDTree(V).query(vq)[0]-.003)/.045,0,1)[:,None]; X_=X_*(1-k_)+Y_*k_
             if ep.get('body'): B_=body(who); bu=np.unique(B_.bodyT); dd,j=cKDTree(B_.V[bu]).query(vq,k=8); w_=1/(dd+.003); w_/=w_.sum(1,keepdims=True); Y_=(B_.W[bu][j]*w_[...,None]).sum(1); Y_=Y_*[0 if n_.startswith(('upperarm','lowerarm','neck')) else 1 for n_ in B_.BONES]; Y_/=np.maximum(Y_.sum(1,keepdims=True),1e-9); k_=np.clip((cKDTree(V).query(vq)[0]-.004)/.05,0,1)[:,None]; X_=X_*(1-k_)+Y_*k_
             GW[b:b+len(vq)]=X_; b+=len(vq)
+    if hem and len(extra_parts):   # what is sewn on goes wherever the cloth under it goes; a button goes as one
+        tl=cKDTree(P); b=len(P)+sum(2*len(r) for r in loops(gi[low]))
+        for ep in extra_parts:
+            n_=len(ep['V'])
+            if not (ep.get('body') or ep.get('neck')):
+                Q_=ep['V'] if not ep.get('stiff',ep.get('part',2)==2) else np.repeat(ep['V'].mean(0)[None],n_,0); dd,j=tl.query(Q_,k=3); w_=1/(dd+.003); w_=np.round(w_/w_.sum(1,keepdims=True)*254).astype(int); w_[:,0]=255-w_[:,1]-w_[:,2]; behind.append(np.c_[b+np.arange(n_),j,w_])
+            b+=n_
     K=Pack(); 
     # order the drawn corners by first use: squeezes better
     fu=np.full(len(V_),-1); fl=I.ravel(); _,fi=np.unique(fl,return_index=True); od=fl[np.sort(fi)]; rest=np.setdiff1d(np.unique(I2),od); od=np.concatenate([od,rest]).astype(int); fu[od]=np.arange(len(od)); I=fu[I]; I2=fu[I2]; V_=V_[od];U=U[od];PT=PT[od]

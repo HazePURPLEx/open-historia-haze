@@ -9,7 +9,7 @@ def cutout(s,g,cuts,n=1,step=1,lo=None):
     V,F_=surface(g,step,lo=lo)
     for c in cuts: V,F_=split(V,F_,c(V),'pos')[:2]
     V,F_=biggest(V,F_,n); return evenloop(V,F_),F_
-def on_arm(s,c): return sample(np.minimum(s.f['armL'],s.f['armR']),c)<sample(s.f['torso'],c)+.012*np.clip((c[:,1]-s.shy+.05)/.05,0,1)
+def on_arm(s,c): return (c[:,1]>s.arm['L'][2][1]-.07)&(sample(np.minimum(s.f['armL'],s.f['armR']),c)<sample(s.f['torso'],c)+.012*np.clip((c[:,1]-s.shy+.05)/.05,0,1))
 def top_charts(s,V,F_,sleeves=True,inset=0.,tilt=22):
     if not sleeves: V,F_,(fr,)=smooth_labels(V,F_,[lambda P:P[:,2]-s.zmid(P[:,1])]); return V,F_,fr*1
     V,F_,(arm,fr,le)=smooth_labels(V,F_,[lambda P:s.armhole(P,inset,tilt),s.front,lambda P:P[:,0]])
@@ -70,12 +70,11 @@ def leg_cut(s,P,end):
     t=np.where(P[:,0]>0,s.along(P,s.leg['L'])[0],s.along(P,s.leg['R'])[0]); return np.where(P[:,1]<s.crotch-.0,(end-t)*np.linalg.norm(s.leg['L'][1]-s.leg['L'][0]),9.)
 def waistline(s,y,dip=.012): return lambda P:(y-dip*sm(-.05,.10,P[:,2]))-P[:,1]
 def lower(who,key,ease,hip_ease,sig,slope,end,waist,extra,grav=.0002,stiff=.12,steps=130,skin=.004,sew=None,fabric='cotton',target=9000,meta=None,pinw=.035,blend=.025,soft=1,noise=.0015,cuffy=None,dip=.012,parts=None,hold=0,slot='bottom',tube=None,snug=False,**kw):
-    s=fit(who); g=s.legsfield(ease,sig,slope,hip_ease,blend,tube); wy=waist(s); cuts=[waistline(s,wy,dip),(lambda P:P[:,1]-cuffy(s,P)) if cuffy else (lambda P:leg_cut(s,P,end))]
+    s=fit(who); g=s.legsfield(ease,sig,slope,hip_ease,blend,tube); wy=waist(s); up_=0 if snug else .030; az=s.leg['L'][2][2]; cuts=[waistline(s,wy,dip),(lambda P:P[:,1]-cuffy(s,P)-up_*sm(az+.015,az+.075,P[:,2])+.006*sm(az,az-.05,P[:,2])*(up_>0)) if cuffy else (lambda P:leg_cut(s,P,end))]
     V,F_=cutout(s,g,cuts); lz=lambda P:P[:,2]-np.interp(P[:,1],[s.leg['L'][2][1],s.leg['L'][1][1],s.crotch,s.waisty+.1],[s.leg['L'][2][2]-.012,s.leg['L'][1][2]-.012,s.leg['L'][0][2]-.018,s.leg['L'][0][2]-.005])
     V,F_,(le,fr)=smooth_labels(V,F_,[lambda P:P[:,0],lz]); lab=le*1+fr*2; V0_=V.copy(); ex=extra(s,V) if callable(extra) else extra
     pin=V[:,1]>wy-pinw-dip
-    an=np.array([s.leg['L'][2][0],s.leg['L'][2][2]]); gl=s.f['all'].copy(); kf=np.clip((.155-s.Y)/.03,0,1); gl=gl*(1-kf)+np.maximum(gl,np.hypot(np.abs(s.X)-an[0],s.Z-an[1]-.004)-.046)*kf   # (a hem hangs round the ankle and is not held up by the foot)
-    sk=skin+(0 if snug else .006*sm(.185,.13,V[:,1])); X=drop(who,V,F_,ex,stiff=stiff,steps=steps,skin=sk,pin=pin,grav=grav,noise=noise,hold=hold,g=gl,floor=(-9. if NEW else cuffy(s,V[:1])-.004) if cuffy else -9.); X=calm(X,F_,np.clip((cuffy(s,V[:1])+.045-X[:,1])/.03,0,1),20) if cuffy else X; X=soften(evenloop(X,F_,26),F_,soft)
+    gl=None; sk=skin+(0 if snug else .011*sm(.185,.13,V[:,1])); X=drop(who,V,F_,ex,stiff=stiff,steps=steps,skin=sk,pin=pin,grav=grav,noise=noise,hold=hold,g=gl,floor=(-9. if NEW else cuffy(s,V[:1])-.004) if cuffy else -9.); X=calm(X,F_,np.clip((cuffy(s,V[:1])+.055-X[:,1])/.03,0,1),12) if cuffy else X; X=soften(evenloop(X,F_,26),F_,soft)
     return finish(who,key,X,F_,lab,flat_from=V0_,target=target,fabric=fabric,shade=(lambda c:sew(s,Sew(c,X,F_,leg_loops(s)),wy)) if sew else None,meta=dict(slot=slot,**(meta or {})),extra_parts=parts(s,X,F_,wy) if parts else (),**kw)
 def jeans(who):
     f=who=='her'
