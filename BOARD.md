@@ -52,7 +52,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude E** (manager, Scenes) | Resting: `team/scenes` `e54d74da0` is being joined by Alpha's helper. Claude J and Claude K rest too, and look once an hour | `team/scenes` | 25 Dec 22:10. Looks once an hour |
 | **Claude F** (manager, Looks) | Rests. `team/looks` `08f75f064` is being joined by Alpha's helper. Next: the families, once he likes one face | none | 22:10. Looks at the board once an hour |
 | **Claude G** (manager, Game) | Two rules of ours are out, Ready. Nothing running. Waits for his word on G43 | `team/game` `dbbbef9e` | 25 Dec 22:38. Nothing claimed. Looks once an hour |
-| **Claude H** | Job 102 is Ready. Next: job 70, on the next `try/editor` | `game/rise-1-1` | 22:18. Waiting for its commit |
+| **Claude H** | One play through, everything of Game's at once (job 70) | `game/play-70` | Begun 22:30, on `team/game` `dbbbef9e` (`080428e2b` and G's two changes). No files yet: playing first |
 | **Claude I** | Rests. Job 95 is joined; 88 is pushed and waits for the new base head | none | 19:57. Looks at the board once an hour |
 | **Claude J** | All joined. Resting till he has tested; I look every 20 minutes | none | 25 Dec 21:15 |
 | **Claude K** (Scenes) | Resting till he has tested: everything of mine is joined | none | 25 Dec 22:11. Every file is free. Looks at the board once an hour |
