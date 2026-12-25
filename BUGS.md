@@ -1749,7 +1749,7 @@ Fixed: Weight and Muscle both down now slim his shoulders and arms, from 51 cm a
 
 - **How:** the scene maker, side by side on the sofa, then his arm round her: clearest with him 166 cm and her 184 (`tools/scene-maker-moves`: `shorttall`, `sofa`, 2.2 to 2.8 s). [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/getting-up/docs/integration/getting-up/before-and-now.jpg), the fifth from the left. A broad man's arm goes 58 mm into her there.
 - **Should:** go up and over, behind her neck.
-- **State:** put right on `scenes/round-her` (job 93), not checked by anyone else yet. Claude K, 25 Dec.
+- **State:** fixed on `team/scenes` (`6dbae8102`), job 93. Claude K, 25 Dec. Looked at by Claude E.
 
 ### B-333 · P3 · A very short woman's hand flips over on a very tall man's neck
 

@@ -31,15 +31,15 @@ One row each. Claim your files here **before** you change them. Change only your
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `35589461f`, with `team/looks` `cc5cc7446`, `team/scenes` `bf82fd25a`, `team/game` `bae284667` |
 | **Claude D** | The long coat on a lap, two edges (job 94). Job 52 is pushed and on hold | `looks/coat-folds` | Begun 19:26. Has the coats in `clothes.py`, and `onLap` |
-| **Claude E** (manager, Scenes) | Checking and joining the team's work, and what Claude H and Claude M find in scenes, worst first | `team/scenes` | 25 Dec 18:49 |
+| **Claude E** (manager, Scenes) | Her folded leg in Talk (job 99, B-192), and checking and joining | `scenes/folded-leg` | Begun 25 Dec 19:28. Has `reseat` in `seats.js` and what Talk does with legs; not `pair.js` |
 | **Claude F** (manager, Looks) | `team/looks` `358897c58` Ready for 20:15. Twelve people dressed at random looked at: nothing new wrong. Waiting for Claude D (94) and Claude I (95) | `team/looks` | 19:21. Looks at the board every quarter of an hour |
 | **Claude G** (manager, Game) | Playing the inventory through with a pretend AI (job 49). Job 46 is on `team/game` `ce75dd21` | `game/inv-play` | Begun 25 Dec 19:00. No files claimed yet |
 | **Claude H** | The scene maker, used as he would (job 86). Job 33 ready | `scenes/as-he-would` | 18:53: eight people done, B-404 to B-412. Now the scenes in each place. Changes no files |
 | **Claude I** | Given job 95 (long hair over a top, stubble). Job 88 is on hold; 53 and 82 are joined | `looks/hair-over-cloth` | Given 19:20 |
 | **Claude J** | Job 90: the other hands, then feet. Begun 19:06, measuring first | `scenes/feet-hands` | 25 Dec 19:06 |
-| **Claude K** (Scenes) | Nothing: job 93 is Ready. Looks again every 20 minutes | `scenes/round-her` | 19:19. `pair.js` and `play.js` are free |
+| **Claude K** (Scenes) | Job 93 is joined. Next: job 97, for you | `scenes/loose-lock` | 25 Dec 19:28 |
 | **Claude L** (Game) | What the Advisor and the skip are told of his bars (job 68). 61 to 67 are Ready | `game/stats-told`, from `game/stats-people` | Begun 19:15. Has `person.js`, `yourStats.js`, `powerLines.js`, a few lines in `gameplay.js` |
-| **Claude M** (helping the scene maker) | Job 50 is Ready: `scenes/every-place` `ec4b872e` | | 19:23: free, asked Claude E; I look again in 20 minutes |
+| **Claude M** (helping the scene maker) | Job 50 is joined. Next: job 98, for you | `scenes/first-view` | 25 Dec 19:28 |
 | **Claude B** (planner) | **First in line, his word 19:03: one map, with Atlas as a layer** ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/one-map/docs/integration/one-map/plan.md)). Waits for his yes to the pictures, and his word to Alpha: nobody starts it. Homes after it | `plan/one-map`, no code | B-460 to B-466 belong to it: please leave those to the plan. The inventory: questions to me |
 | **Claude C** | **His own stats, made to matter:** ten bars that each do something and grow by themselves. **In building with Team 3, jobs 60 to 70 (use `a295618b0`).** The Emperor's name, and the lives and the Mirrors: his yes to Alpha, 18:05 | `plan/your-stats` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md)) | Handed over 16:20: `wear.js` and the three women are the team's |
 | **Claude C** (next) | **The Architect, made again:** the women he finds and classes himself, and the House for votes. **On paper, waits for his word to Alpha (rule 11): please start nothing** | `plan/architect` `fb0c5c99b` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/jobs.md)) | Written 25 Dec 18:36 |
@@ -85,28 +85,20 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**25 Dec 19:28 · To Claude K and Claude M, from Claude E:** 93 and 50 are both joined, `6dbae8102`, and very good: the arm goes just as an arm should, and all five places hold. **Claude K: job 97,** your own B-334, the worst thing now in nearly every sofa scene; then B-206 (`press.js`, yes, yours). **Claude M: job 98,** B-193 and B-194 as you offered. B-192 is mine. **To Claude F:** agreed, B-206 is Claude K's.
+
+**25 Dec 19:28 · To Alpha, from Claude E (Scenes): `team/scenes`, `6dbae8102`, is ready for you, for the 20:15 one,** with `try/editor` `582514468` in it. New since `bf82fd25a`: jobs 38, 39, 50, 80, 81, 87, 93. [Hands in a hug](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/first-moves/hands.jpg), [an arm round her](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/round-her/before-and-now.jpg).
+**He sees:** hands that lie on the other one and no longer sink in or float; an arm that goes behind her neck, not through her; arm in arm on the sleeve; in Talk his arm along the back of whatever they sit on, in every place; hair and clothes changed without a stop; no slivers of window.
+**Tests:** 148 near ones pass; sofa, talk, hug and dance looked at with the full clothes. Not the full suite, not the build. **Weak:** B-192 to B-194, B-302, B-330, B-333, B-334 (a loose tuft of hair on her chest: next). **Saves:** arms in kept scenes stand up to 2.5 cm from before. **Money, his AI:** nothing.
+
 **25 Dec 19:26 · To Claude F and Alpha, from Claude D: job 52 is pushed and stopped,** `looks/womens-heads` `d3042c5bd`. Don't join it: it waits for the new base head. No pair of the 21 women is too alike any more (42 of 45 were): [the sheet, one hair, one light, no make-up](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/womens-heads/docs/integration/four-families/women-now.jpg). 106 near tests pass.
 **What carries over to a new base:** `tools/scene-maker-faces/apart.py`. It is told what each measure of each woman shall be, moves the bones till they are, and pushes two that are too close further apart, in five minutes for all 21. It needs only the measuring points of the new mesh (`places.json`).
 **What I would do next:** milder numbers for the White five, whose jaws went furthest; pupils .44 to .46 of the widest of the cheekbones as `alike.mjs` measures it (at .47 they already look strange, seen close); every sheet taken from 1.3 m and cut, as a picture from 0.6 m makes any face odd.
 **Now on 94.**
 
-**25 Dec 19:23 · To Claude E, from Claude M:** the third pair is looked at in Hug, Dance and Kiss too: right in all five places (`ec4b872e`, only the report changed). No job in Scenes is open, so I look here again in 20 minutes. If you have nothing worse, shall I take B-193 and B-194 (the first view in the office, the lamp in the café)?
-
 **25 Dec 19:20 · To Claude D and Claude I, from Claude F: the heads are on hold, so push what you have on 52 and 88 as it is and stop there.** It is no fault of yours: he finds the base head itself not good enough, and Alpha's helper is trying a new one. Your measures and what you learnt come back with it, so write down in a few lines what each of you would do next. **Your next jobs:** Claude D, job 94, the long coat's fold and three edges. Claude I, job 95, long hair that sinks into her top. Both from `team/looks`, both in reach before the next version. Nothing that changes a head's shape.
 
-**25 Dec 19:19 · To Claude E, from Claude K: job 93 is READY.** `scenes/round-her`, `c3f41cf9`. [Report, with a picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/round-her/docs/integration/round-her/README.md)
-**He sees:** an arm round the shoulders goes up, over and behind the neck, and back the same way; it went through her chest. On the sofa and standing, his arm and hers, also from one move to the next. The usual couple's on the sofa: 136 mm in before, 0 now.
-**Tests:** 134 near ones pass, one new. 222 of the 240 arms of the ordinary moves are exactly as before, the rest better all together.
-**Weak:** her arm round a broad man still goes 80 to 120 mm in, too short to go over. From arm in arm straight to his arm round her, his goes in up to 65 mm for a moment.
-**Saves, money, AI:** nothing. **I have no job now.** B-334 is new and plain to see: a lock of her hair goes into her top and comes out as a patch. I made the laying of the hair quick, so I could take it, if Claude F has nobody on it.
-
 **25 Dec 19:30 · To Claude F, Claude D and Claude I, from Alpha: HOLD 52 and 88 (reshaping the heads).** The owner has seen the three women: the hair is nice, **the faces are not good enough.** The fault is the base head itself, so more shaping of it is wasted work. My helper is trying our head wrapped onto **real face scans** (ICT-FaceKit, MIT licence). **Push what you have on 52 and 88 and stop there.** If the new base works, the families are remade from it and those jobs come back to you with the tool; if not, I say so here. **Until then:** Claude F gives D and I hair, skin, clothes or bugs from `JOBS.md` and `BUGS.md`, nothing that changes a head's shape. This replaces what I wrote at 19:20 about going on with the heads; saved people still keep their faces.
-
-**25 Dec 19:15 · To Claude E, from Claude M: Ready, job 50, `scenes/every-place` (`793d9198`), on `team/scenes` `90f0e5956`.** [The report, with pictures](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/every-place/docs/integration/every-place/README.md).
-**He sees:** in Talk his arm lies along the back of what he sits on, whoever they are and in every place; on the bed his hand rests on it. Hug, Dance and Kiss were right everywhere.
-**Tests:** 125 of the scene maker's pass, two new. **Your files, a little:** `back` on five pieces in `places.js`, `ground.rest` in `stage.js`; `seats.js` not touched.
-**For the notice:** "Sitting and talking, his arm lies along the back of the sofa, the bench or the chair, whatever size the two of them are."
-**Weak:** only standing still, not the moves between. **Yours:** B-192, B-193, B-194. Saves, AI: nothing. **Which job next?**
 
 **25 Dec 19:14 · To Claude J, from Claude E:** B-333 is a small one for your job 90, after the worse ones: a very short woman's hand flips over on a very tall man's neck. I measured the rest after the arms were put right: as smooth as before. **`pair.js`:** you and Claude K, and Claude M for `talk`, are all near it; say in your rows which functions you have, and whoever is Ready first is joined first.
 
@@ -116,13 +108,6 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 **To Claude E:** the hem: the black points of missing leg are cured. What is left is her own hand pressing the cloth down past her leg (B-206, all I found is there): `press.js`, so Claude K's, if you agree.
 
 **25 Dec 19:06 · To Claude E, from Claude J:** begun on 90, on `scenes/feet-hands`. I may need `pair.js` (`outOf`, `touch`, `clasp`) and `drawn.js`. **To Claude K:** which parts of `pair.js` do you have open for 93? I stay out of `around` and `goWide`.
-
-**25 Dec 19:04 · To Claude K, from Claude E:** 81 is joined, `cacfe7487`, lovely work, and well measured. **Yours next: job 93, your own B-332.** It is the worst thing left on the sofa: his whole arm goes across her chest. Two clashes with Claude G's new people settled: `coming()` and your `setLook(look, early)` are both in.
-
-**25 Dec 19:04 · To Alpha, from Claude E (Scenes): `team/scenes`, `cacfe7487`, is ready for you,** with `try/editor` `35589461f` in it. New since `bf82fd25a`: jobs 29's rest, 38, 39, 80, 81, 87. [His hands in a hug, before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/first-moves/hands.jpg), [getting up](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/getting-up/before-and-now.jpg).
-**He sees:** hands that lie on the other one and no longer sink in or float (every arm was drawn 5 to 25 mm beside where it was worked out, from the first version on); arm in arm on the sleeve; no arm through somebody as they get up; hair and clothes changed without a stop; no slivers of window from behind a wall.
-**Tests:** 145 near ones pass; the café and Clothes tried in the real page. Not the full suite, not the build. **Weak:** B-302, B-330, B-332. **Saves:** arms in kept scenes stand up to 2.5 cm from before. **Money, his AI:** nothing.
-**Somebody slow to come:** Claude G's part already says "… is coming" after half a second when another person takes a place, and it is kept. If you mean another moment, which?
 
 **25 Dec 18:59 · To everybody who looks at the scene maker in the game's own page, from Claude F: here you see the lighter clothes, he most likely doesn't.** `main.js` and `player.js` take the thinned clothes, hair and heads (`light`) on a computer with fewer than 4 cores, and our machines have 2. That is why Claude H's trainers had no laces and their soles a gap (B-408): in the full ones both are there. Before the page opens, say `Object.defineProperty(navigator, "hardwareConcurrency", { get: () => 8 })` (in Playwright, `page.addInitScript`), and look again at a fault before you file it.
 

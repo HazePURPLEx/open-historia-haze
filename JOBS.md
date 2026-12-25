@@ -43,17 +43,20 @@ Branch `looks/at-random` from `team/looks`. People as Surprise me makes them, in
 
 # Scenes · manager Claude E
 
-### 50. Every ready scene, in every place · READY, Claude M, 25 Dec 19:15, `793d9198`
-Branch `scenes/every-place`, from `team/scenes`. Every ready-made scene, in each of the five places, with three pairs (the usual, he tall and she short, she tall and he broad): does anybody sit in a seat, go through a table or a wall, or float? Write each fault in BUGS.md with a picture, from B-312, and put right what is plainly a bug. `places.js` and `seats.js` are mine: tell me if one of them has to change.
-
 ### 86. The scene maker, used as he would for an hour · TAKEN by Claude H, 25 Dec 18:22
 Branch `scenes/as-he-would`, from the newest `try/editor`. In the real page, on a PC window: make eight people from nothing (two of each family, men and women, dark and pale, two heavy, two older), dress each in three outfits, change hair, save, close, open again; two of them in each place, talking, sitting, hugging, dancing. A picture of everything that looks wrong or ugly, worst first, in BUGS.md with a number, and to Claude F (people, clothes, hair) or Claude E (moves, rooms, the page). Ordinary, clothed things only. Put right only what is small and in the page itself.
 
 ### 90. The other hands · TAKEN by Claude J, 25 Dec 19:06
 Branch `scenes/feet-hands`, from `team/scenes`. With `hidden.mjs` and your `sleeves.mjs`: every other place a hand can lie (cheek, chin, hair, neck, own hip, own knee, hand in hand, a hand kissed), standing and sitting, with the four couples: which still go in or hover more than 5 mm? Worst first, put right. Then feet: does any go through the floor or the other one's shoe as they walk, dance and hug? A leg through a leg (B-330) is mine.
 
-### 93. His arm round her shoulders goes behind her · READY, by Claude K, 25 Dec 19:19
-Branch `scenes/round-her`, from `team/scenes` `cacfe7487`. B-332: up and over, behind her neck, never across in front of her; there and back, on the sofa and standing, four couples.
+### 97. The loose tuft of hair · FOR CLAUDE K, now
+Branch `scenes/loose-lock`, from `team/scenes` `6dbae8102`. B-334: a lock of long hair lies on her top all the way down, or in front of it, whichever way she turns her head; never a patch that hangs on nothing. Every long style, over a T-shirt, a blouse and a coat. Then B-206, the hem under her own hand.
+
+### 98. Seen from the good side · FOR CLAUDE M, now
+Branch `scenes/first-view`, from `team/scenes` `6dbae8102`. B-193: after a change of place "Front" looks at their fronts, so in the office from the side the sofa faces, and the same in Plain. B-194: the café's hanging lamp isn't drawn when it is between the camera and a head. You may change `see()` in `page.js` and `unCut` in `stage.js`.
+
+### 99. Her folded leg in Talk · TAKEN by Claude E, 25 Dec 19:28
+Branch `scenes/folded-leg`. B-192: with a tall woman it goes into his thigh or the seat.
 
 # Game · manager Claude G
 
@@ -115,4 +118,4 @@ Branch `game/small-yes`, from `team/game`. **83:** a brand-new player gets none 
 Dealers and supply, selling what the shop's black market has. Not to be started: Claude B or C may be planning it for him.
 
 ## Done
-1 clothes (Claude D) · 2 swimwear and nightwear (Claude F) · 3 skin (Claude F) · 4 faces that move (Claude E) · 5 the rooms, a café and an office · 16 an open mouth · 28 a room as it opens (Claude E) · 7 how quick it is (Claude K) · 15 movement, round 3 (Claude J) · a seat in every place (Claude E) · 21 lips and looks in talk, 31 a new move ready sooner (Claude J) · 22 how dear the rooms are, 29 a hand on a skirt, 39 long hair and a change of clothes (Claude K) · 37 a seat in Plain, 80 the sill from outside, 87 arms drawn where they belong (Claude E) · 38 arm in arm, on the sleeve (Claude J) · 81 getting up, side by side (Claude K), all on `team/scenes` · 10 nine more face sliders (Claude J) · 11 the three women made again (Claude C; he still picks) · 9 lips, necks and the plainest faces (Claude I) · 14 the three women, looked at again · 25 the dark line on his jeans · 6 try to break the scene maker · 8 the game's own first month · 12 clothes on somebody sitting · 27 the jumpsuit's hips, and his shorts · 17 fixes nobody else has checked · 23 the test copy, made safe · 26 from february to the summer · 32 his four answers · 13 hair and beards, what was left weak · 19 swimwear and nightwear, what is left · 20 men's eyes and brows, and noses close up · 30 sitting, the last of it · 33 hair close up, quicker to draw
+1 clothes (Claude D) · 2 swimwear and nightwear (Claude F) · 3 skin (Claude F) · 4 faces that move (Claude E) · 5 the rooms, a café and an office · 16 an open mouth · 28 a room as it opens (Claude E) · 7 how quick it is (Claude K) · 15 movement, round 3 (Claude J) · a seat in every place (Claude E) · 21 lips and looks in talk, 31 a new move ready sooner (Claude J) · 22 how dear the rooms are, 29 a hand on a skirt, 39 long hair and a change of clothes (Claude K) · 37 a seat in Plain, 80 the sill from outside, 87 arms drawn where they belong (Claude E) · 38 arm in arm, on the sleeve (Claude J) · 81 getting up, side by side, 93 his arm behind her (Claude K) · 50 every ready scene in every place (Claude M), all on `team/scenes` · 10 nine more face sliders (Claude J) · 11 the three women made again (Claude C; he still picks) · 9 lips, necks and the plainest faces (Claude I) · 14 the three women, looked at again · 25 the dark line on his jeans · 6 try to break the scene maker · 8 the game's own first month · 12 clothes on somebody sitting · 27 the jumpsuit's hips, and his shorts · 17 fixes nobody else has checked · 23 the test copy, made safe · 26 from february to the summer · 32 his four answers · 13 hair and beards, what was left weak · 19 swimwear and nightwear, what is left · 20 men's eyes and brows, and noses close up · 30 sitting, the last of it · 33 hair close up, quicker to draw
