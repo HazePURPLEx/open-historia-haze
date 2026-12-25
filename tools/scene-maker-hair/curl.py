@@ -11,8 +11,10 @@ def off_middle(C):
         for i in range(len(Q)): d=((Q[i][:,None]-C[i][None])**2).sum(-1); d=np.exp(-d/(.006**2)); c=(d@C[i])/(d.sum(1,keepdims=True)+1e-9); o[i]=Q[i]-c
         return nrm(o+1e-7)
     return out
-def curls(H,C,r,pitch,w,per=7,seed=0,strip=(3,),th=.75,arch=FOUR,mix=.45,most=40,shrink=.35,**k):
+def curls(H,C,r,pitch,w,per=7,seed=0,strip=(3,),th=.75,arch=FOUR,mix=.45,most=40,shrink=.35,stray=0.,**k):
     """solid curls along the paths C: r = how far they wind, pitch = how long one turn is"""
+    if stray:   # no two hang alike: each wanders off its line in its own way, so that they don't cross in rows
+        rng=np.random.default_rng(seed+77); n=len(C); s=arc(C); T=nrm(np.gradient(C,axis=1)); N=nrm(flat(H.hull(C),T)); B=np.cross(T,N); f=lambda a,b:rng.uniform(a,b,n)[:,None]; e=stray*st(.01,.06,s); C=C+B*(e*f(.4,1.5)*np.sin(2*np.pi*s/f(.055,.120)+f(0,6.28)))[...,None]+N*(e*.6*f(.2,1.)*(1+np.sin(2*np.pi*s/f(.05,.10)+f(0,6.28))))[...,None]
     P,O,C=wound(H,C,r,pitch,seed,shrink=shrink); L=arc(C)[:,-1]; turns=L/(np.asarray(pitch)*np.ones(len(C))); seg=np.clip(np.ceil(turns*per),4,most).astype(int); ms=[]; off=off_middle
     for q in np.unique((seg+3)//4*4):
         i=np.where((seg+3)//4*4==q)[0]; oo=off(C[i]); hu=lambda Q,oo=oo:oo(Q)*(1-mix)+H.hull(Q)*mix; rng=np.random.default_rng(seed+int(q)); ms.append(tresses(H,P[i],(np.asarray(w)*np.ones(len(C)))[i],rng.choice(strip,len(i)),th=th,seg=int(q),arch=arch,out=hu,seed=seed+int(q),even=.3,**{**dict(root=.7,tip=.35,taper=.62,belly=.2,gap=.42,round_=.95,v=(.02,.62)),**k}))

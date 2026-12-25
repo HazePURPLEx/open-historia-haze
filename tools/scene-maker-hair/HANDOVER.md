@@ -10,11 +10,9 @@ In this folder: `node dump.mjs; python3 heads.py; python3 strips.py` (3 minutes)
 - **Finer locks:** `LONG`, `FULL`, `gathered`: about a quarter narrower and closer, deeper dark between them (`gap`), four corners round each lock and not five.
 - **Combed back** (`COMBED` in `build.py`): the hairline has no point in front of the ear.
 - **Men's short cuts** (`shaped.py`): below the crown the locks are slimmer, flatter and lit with the head; hair grows in the hollow behind the ear, and no hair colour is painted on the ear itself.
-- **Curls:** slimmer, drawn out to a point. **Black hair** (`hairMaterial`): less than half the shine.
+- **Curls:** slimmer, drawn out to a point, and each wanders off its line in its own way (`stray` in `curl.py`). **Black hair** (`hairMaterial`): less than half the shine.
 - **Beard** (`beard.py`): finer and closer, every root frayed, a moustache combed to the sides. About a third of the old locks grew unseen inside the mouth: gone. `beard.js`: a short beard begins at .60 of its length, not .45, as it was patchy.
 
 ## Still weak
-- The fade: a patch of darker skin at the nape ends in a straight slanting line. It is in the picture of his skin (B-220).
-- Blonde curls still make a lattice from behind (B-221).
 - His textured crop: a thin bare strip in front of the ear, close up.
 - Tied-up hair has about a third more points than it had, long hair about as many. For B-303 (what hair costs to paint), nothing is done here.

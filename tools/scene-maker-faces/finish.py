@@ -58,19 +58,19 @@ LIPS=dict(her=dict(
  africanOval=dict(wide=2,low=-2.6,even=.8),africanLong=dict(wide=2,up=-1.7,low=-1.6,bow=-.2),africanHeart=dict(wide=1,up=-.5,low=-.8,bow=.5,split=.3),africanStrong=dict(wide=2,up=-1,low=-.6,even=1.),africanRound=dict(wide=1.4,up=.3,low=-1.8,bow=.3,split=.5),
  mideastLevant=dict(wide=1.8,low=-1.4,bow=.3),mideastPersian=dict(wide=2.4,up=-.8,low=-2.2),mideastArabian=dict(wide=2,up=-.9,low=-1.4,even=.6,bow=-.2),mideastMaghreb=dict(wide=-.4,low=-.2,even=.6),mideastNorthInd=dict(wide=2,up=.4,low=-.6,bow=.5,split=.4),mideastSouthInd=dict(wide=.8,up=-.2,low=-.4,even=.8)),
 him=dict(
- whiteStraight=dict(wide=1.5,low=-1.7,even=.8,up=0),whiteBroad=dict(wide=-1,low=-1.6,even=.6,up=-0.4,bow=-.3),whiteLean=dict(wide=2,low=-2.6,even=.6,up=-0.4),whiteGentle=dict(wide=1,low=-1.7,even=.8,up=0.4,bow=.2),
+ whiteStraight=dict(wide=1.5,low=-1.7,even=.8,up=0,corner=0.8),whiteBroad=dict(wide=-2.4,low=-1.6,even=.6,up=-0.4,bow=-.3,corner=0.7),whiteLean=dict(wide=1.2,low=-2.6,even=.6,up=-0.4,corner=1.8),whiteGentle=dict(wide=1,low=-1.7,even=.8,up=0.4,bow=.2),
  eastasianClean=dict(wide=-.4,low=-1.8,even=.8,up=.2),eastasianBroad=dict(low=-2.,even=1,up=.5,bow=-.2),eastasianLean=dict(wide=.6,low=-2.2,even=.9,up=.3),eastasianOpen=dict(low=-3.4,even=1.,up=.4,bow=-.2),
  africanSquare=dict(wide=2,low=-2.4,even=.8,up=-.6),africanLean=dict(wide=2,low=-2.8,even=.6,up=-1.4),africanBroad=dict(wide=2.4,low=-2.4,even=1,up=-.3),africanSharp=dict(wide=1.8,low=-2.2,even=1,up=-.9,bow=.2),
- mideastLevant=dict(wide=.8,low=-1.6,even=.8,up=0.5),mideastPersian=dict(wide=1.6,low=-2.6,even=.6,up=-0.1),mideastArabian=dict(wide=1.6,low=-2.6,even=.8,up=0.1,bow=-.2),mideastNorthInd=dict(low=-1.6,even=1,up=.6),mideastSouthInd=dict(wide=1.4,low=-2.4,even=1,up=.5,bow=.2)))
+ mideastLevant=dict(wide=.8,low=-1.6,even=.8,up=0.5),mideastPersian=dict(wide=1.6,low=-2.6,even=.6,up=-0.1,corner=0.6),mideastArabian=dict(wide=1.6,low=-2.6,even=.8,up=0.1,bow=-.2,corner=0.8),mideastNorthInd=dict(low=-1.6,even=1,up=.6),mideastSouthInd=dict(wide=1.4,low=-2.4,even=1,up=.5,bow=.2)))
 # Each man himself about the eyes. Brows (mm; the painted hairs go with the skin): brow up · arch: the peak of it up · tilt: its outer end up · near: its inner end towards the middle · thick: a share fuller
 # (minus: finer) · ridge: the bone under it forward · hood: the skin over the lid down towards the lashes. Lids, in degrees about the eyeball: up, down more open (minus: narrower), outer, inner the corners up
 EYES=dict(
- whiteStraight=dict(brow=-.6,arch=.4,tilt=.6,thick=.10,up=3,outer=1),whiteBroad=dict(brow=-1.8,arch=-1.2,tilt=-.8,thick=.32,near=1.5,ridge=1.4,hood=0.6,up=2,down=0,outer=-3),
- whiteLean=dict(brow=.4,arch=2.0,tilt=1.6,thick=-.12,near=1.,up=2,down=0,outer=4,inner=-2),whiteGentle=dict(brow=2.4,arch=1.6,tilt=-1.8,thick=-.05,near=-1.6,ridge=-.8,up=6,down=3,outer=-5),
- eastasianClean=dict(arch=.4,tilt=2.0,thick=.16,near=.6,up=2,outer=2),eastasianBroad=dict(brow=-1.2,arch=-1.6,tilt=.2,thick=.34,near=.8,hood=0.3,up=2,down=1),
- eastasianLean=dict(brow=1.4,arch=1.4,tilt=.4,thick=-.20,near=-.8,up=3,outer=-1),eastasianOpen=dict(brow=2.6,arch=-.4,tilt=-2.2,thick=.12,near=-2.,up=6,down=3,outer=-4),
+ whiteStraight=dict(brow=-.6,arch=.4,tilt=.6,thick=.10,up=3,outer=1),whiteBroad=dict(brow=-1.8,arch=-1.2,tilt=-.8,thick=.32,near=1.5,ridge=1.4,hood=0.6,up=4,down=2,outer=-3),
+ whiteLean=dict(brow=.4,arch=2.0,tilt=1.6,thick=-.12,near=1.,up=4,down=2,outer=4,inner=-2),whiteGentle=dict(brow=1.2,arch=1.6,tilt=-1.8,thick=-.05,near=-1.6,ridge=-.8,up=6,down=3,outer=-5),
+ eastasianClean=dict(arch=.4,tilt=2.0,thick=.16,near=.6,up=2,outer=2),eastasianBroad=dict(brow=-1.2,arch=-1.6,tilt=.2,thick=.34,near=.8,hood=0.3,up=4,down=2),
+ eastasianLean=dict(brow=1.4,arch=1.4,tilt=.4,thick=-.20,near=-.8,up=3,outer=-1),eastasianOpen=dict(brow=1.0,arch=-.4,tilt=-2.2,thick=.12,near=-2.,up=6,down=3,outer=-4),
  africanSquare=dict(brow=-1.6,arch=-1.,tilt=.4,thick=.28,near=1.2,ridge=1.2,up=0,down=1),africanLean=dict(brow=1.2,arch=2.4,tilt=.6,thick=-.15,up=2,down=-2,outer=4),
- africanBroad=dict(brow=2.4,arch=.6,tilt=-1.6,thick=.14,near=-1.6,ridge=-.6,up=5,down=4,outer=-4),africanSharp=dict(brow=-.2,arch=.6,tilt=2.8,thick=.02,near=.8,up=0,down=0,outer=6,inner=-2),
+ africanBroad=dict(brow=1.2,arch=.6,tilt=-1.6,thick=.14,near=-1.6,ridge=-.6,up=5,down=4,outer=-4),africanSharp=dict(brow=-.2,arch=.6,tilt=2.8,thick=.02,near=.8,up=0,down=0,outer=6,inner=-2),
  mideastLevant=dict(brow=.4,arch=1.6,tilt=.2,thick=.22,near=1.8,up=4,down=2),mideastPersian=dict(brow=1.8,arch=2.4,tilt=-1.0,thick=.05,near=.4,hood=0.4,up=1,outer=-5),
  mideastArabian=dict(brow=-1.6,arch=-.4,tilt=1.6,thick=.38,near=2.4,ridge=1.6,up=0,down=0,outer=4),mideastNorthInd=dict(brow=1.8,arch=.8,tilt=-.6,thick=.26,near=.2,up=6,down=4,outer=-1),
  mideastSouthInd=dict(brow=.2,arch=-.8,tilt=-.4,thick=.12,near=-1.6,up=2,down=1,outer=2))
