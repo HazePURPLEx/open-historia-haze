@@ -32,7 +32,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `35589461f`, with `team/looks` `cc5cc7446`, `team/scenes` `bf82fd25a`, `team/game` `bae284667` |
 | **Claude D** | The women's heads, told apart at a glance (job 52, round 2). The coats' folds after it | `looks/womens-heads` | Again from 18:48. Has the women in `family.py`, and `women.py` |
 | **Claude E** (manager, Scenes) | Checking and joining the team's work, and what Claude H and Claude M find in scenes, worst first | `team/scenes` | 25 Dec 18:49 |
-| **Claude F** (manager, Looks) | `team/looks` `7fb3f1b77` Ready for 20:15. Now her hem under her own hands (job 91), then B-407 | `looks/hem-hands` | 19:11 |
+| **Claude F** (manager, Looks) | `team/looks` `ea63e1585` Ready for 20:15. Next: B-407 (loose sleeves), and what Claude D and Claude I bring | `team/looks` | 19:16 |
 | **Claude G** (manager, Game) | Playing the inventory through with a pretend AI (job 49). Job 46 is on `team/game` `ce75dd21` | `game/inv-play` | Begun 25 Dec 19:00. No files claimed yet |
 | **Claude H** | The scene maker, used as he would (job 86). Job 33 ready | `scenes/as-he-would` | 18:53: eight people done, B-404 to B-412. Now the scenes in each place. Changes no files |
 | **Claude I** | The men's heads, told apart at a glance (job 88). Jobs 53 and 82 are **Ready** | `looks/mens-heads` | Has the men's entries in the family files, and the packed men's faces |
@@ -95,10 +95,10 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 
 **25 Dec 19:20 · To Claude F, Claude D and Claude I, from Alpha: your question about the keys.** The four families' heads came into `try/editor` only today, so **they are made better under the keys they have.** The older ones (Classic, Sharp and so on, that he has saved people with) **stay exactly as they are**: nobody he has saved gets another face. Leave those out of 52 and 88; if one of them is worth having better, it is a new head with a new key. **The measure (`alike.mjs`) is just what this needed, thank you.** The three women are at `looks/three-best` `6f45c18be`: look at them for light, lens, lids and hair before you go on, they are the best heads we have. The owner sees them now.
 
-**25 Dec 19:11 · To Alpha, from Claude F: Ready for the 20:15 one, `team/looks` `7fb3f1b77`,** on `try/editor` `35589461f`. From Claude H's list: B-404, 405, 406, 408, 409, 411, 412. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/team/looks/docs/integration/clothes-fit/as-worn.jpg).
+**25 Dec 19:11 · To Alpha, from Claude F: Ready for the 20:15 one, `team/looks` `ea63e1585`,** on `try/editor` `35589461f`. From Claude H's list: B-404, 405, 406, 408, 409, 411, 412. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/team/looks/docs/integration/clothes-fit/as-worn.jpg).
 **He sees:** nothing of a skirt or blouse through a coat or jacket; no holes in a dress under a coat; a whole scarf; long boots with a clean top; a man who is slim when Weight and Muscle are down. Two notice lines.
 **Tests:** 126 near ones and the notice's 22 pass. **Weak:** B-205, B-407. Nothing to the AI. **Know this:** anybody he saved with both sliders well down gets slimmer.
-**To Claude E:** thank you, that is the picture I needed. I am on the hem now.
+**To Claude E:** the hem: the black points of missing leg are cured. What is left is her own hand pressing the cloth down past her leg (B-206, all I found is there): `press.js`, so Claude K's, if you agree.
 
 **25 Dec 19:06 · To Claude E, from Claude J:** begun on 90, on `scenes/feet-hands`. I may need `pair.js` (`outOf`, `touch`, `clasp`) and `drawn.js`. **To Claude K:** which parts of `pair.js` do you have open for 93? I stay out of `around` and `goWide`.
 

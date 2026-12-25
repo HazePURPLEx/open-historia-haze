@@ -1565,6 +1565,13 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **Open.** A choice: call the new file 1.1, say. (Claude H, 25 Dec 18:21)
 
+### B-206 · P3 · Under her own hand the hem of a skirt goes down past her leg
+
+- **How:** the scene maker, `sofa`, the broad couple at 2 and 6 s, `shorttall` at 2.5 s: under her fingers a black strip shows below the hem.
+- **Why:** it is the inside of the cloth. `pressed` in `press.js` (`skirt`) sends the cloth in front of her hand right round behind it, and at the hem that is lower than her thigh, so it hangs in front of the leg with its dark side out. With the hands' pressing off it is gone, and her fingers are under the cloth instead. Two pinholes on the lap at 6 s are there with it off too.
+- **To try:** at a hem, stop at her thigh as it is under that place, or lay her hand a little higher.
+- **State:** open. The black points of missing leg that were there as well are put right, Claude F, 25 Dec 19:16, `team/looks` `ea63e1585`. For whoever has `press.js` (Claude K).
+
 ### B-205 · P3 · A strip of denim over a long boot when she sits
 
 - **How:** the scene maker, her, Jeans and Long boots, on the sofa: one or two thin points of the trouser leg lie over the front of the boot.

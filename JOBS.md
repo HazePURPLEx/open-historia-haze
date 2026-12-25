@@ -26,7 +26,7 @@ Branch `looks/hair-last` from `looks/last-faults`. B-224 (from Alpha's helper) a
 ### 88. The men's heads, told apart at a glance · TAKEN by Claude I
 Branch `looks/mens-heads` from `team/looks`, after job 82. Every family of men and the plain ones (Classic, Square and so on): bones, not paint. `node tools/scene-maker-faces/alike.mjs him all` says no pair is too alike (now 31 of 56 are), and the sheet with one hair, one light, front and side, shows it. Keep the good eyes and noses of jobs 20 and 53. In `family.py` you have the men's entries, Claude D the women's.
 
-### 91. The hem of her dress over her knees, with hands on it · TAKEN by Claude F, 25 Dec 18:54
+### 91. The hem of her dress over her knees, with hands on it · READY as far as it is Looks, Claude F, 25 Dec 19:16, on `team/looks`; the rest is B-206
 Branch `looks/hem-hands` from `team/looks`. From Claude E: torn into points when she sits with her hands on it, the broad couple on the sofa. With it her hem on the floor, knees up.
 
 ### 92. Clothes as he would see them · READY, Claude F, 25 Dec 19:11, on `team/looks`, but for B-407 (loose sleeves of the off-the-shoulder top)
