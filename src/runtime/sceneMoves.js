@@ -9,6 +9,7 @@
 //
 // The two of them are shown while the night is being talked, danced, kissed and held, and afterwards. When it goes further the picture goes to
 // the window and the story carries it, as it does today (`showsThem`). Pure.
+import { resolveStockCountryCode } from "./polityIdentity.js";
 import { answering } from "../SceneMaker/js/page/words.js";
 import { moveAlone, soundScene } from "../SceneMaker/js/page/scene.js";
 import { ownSmall } from "../SceneMaker/js/small/own.js";
@@ -42,7 +43,11 @@ export const madeFor = (people, name, who) => {
 // (people/anybody.js), so she is the same every time and no two in a scene are alike.
 const MOST = 5;
 // How old somebody is in his game, from their card: a function of the name, null where it isn't known.
-export const agesIn = (world, date) => (name) => { const cards = (Array.isArray(world?.circle?.people) ? world.circle.people : []).filter((one) => fold(one?.name) && fold(one.name) === fold(name)); return cards.length === 1 ? ageOn(cards[0].born, date) : null; };
+// With it, `from`: the country their family is from, as its three letters, "" where no card says.
+export const agesIn = (world, date) => { const card = (name) => { const cards = (Array.isArray(world?.circle?.people) ? world.circle.people : []).filter((one) => fold(one?.name) && fold(one.name) === fold(name)); return cards.length === 1 ? cards[0] : null; }; return Object.assign((name) => { const one = card(name); return one ? ageOn(one.born, date) : null; }, { from: (name) => countryCode(card(name)?.origin) }); };
+// (The parts of the United Kingdom, and two short names, aren't countries on the game's own list.)
+const ALSO = { england: "GBR", scotland: "GBR", wales: "GBR", "northern ireland": "GBR", uk: "GBR", britain: "GBR", us: "USA", america: "USA" };
+const countryCode = (value) => (clean(value, 60) ? resolveStockCountryCode(clean(value, 60)) || ALSO[fold(value)] || "" : "");
 const isNamed = (person, name) => Boolean(fold(name)) && fold(person?.npc || person?.name) === fold(name);
 const readyFor = (name, who) => { const one = CAST.find((c) => c.who === who && isNamed(c, name)); return one ? { shape: one.shape, look: one.look } : null; };
 const inMove = (shown, name, who) => { const one = [shown?.people, ...Object.values(shown?.more || {}).map((pair) => pair?.people)].map((pair) => pair?.[who]).find((person) => isNamed(person, name)); return one ? { shape: one.shape || {}, look: one.look || {} } : null; };
