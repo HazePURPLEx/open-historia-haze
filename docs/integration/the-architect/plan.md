@@ -152,7 +152,7 @@ There is no vote in a parliament in the game today, and no party's seats are kep
 
 *His question, 19:30: "how would this work with other countries like china / america etc?"*
 
-**Seven are worked out in full, with their seats: [countries](countries/README.md)** (his word, 19:34, and Russia an inner circle).
+**Seven are worked out in full, with their seats: [countries](countries/README.md)** (his word, 19:34, and Russia an inner circle), **and the European Union,** where each country he has won is a vote (19:42).
 
 **The web is the same everywhere.** He finds her, classes her, says how high and where: a state, a province, a city. What her class gives works in her country. Only the vote differs, by the table for the seven, and by what its own record says (`elects` in `races.js`) for the rest:
 

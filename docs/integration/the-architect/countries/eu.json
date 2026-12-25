@@ -1,0 +1,11 @@
+{
+ "about": "The European Union (README.md). Members and the 55% rule are the game's own already (world.institutions.byId.eu); people in thousands, from the game (armyOf(null, country).people).",
+ "parliament": [
+  { "from": "2016-01-01", "of": 751, "seats": { "EPP": 216, "S&D": 185, "ECR": 77, "ALDE": 69, "Left": 52, "Greens": 52, "EFDD": 42, "ENF": 36, "others": 20 }, "empty": 2, "note": "as the 2014 to 2019 parliament stood at its end" },
+  { "from": "2019-07-02", "of": 751, "seats": { "EPP": 182, "S&D": 154, "Renew": 108, "Greens": 74, "ID": 73, "ECR": 62, "Left": 41, "others": 57 } },
+  { "from": "2020-02-01", "if": "Britain has left", "of": 705, "seats": { "EPP": 187, "S&D": 148, "Renew": 97, "ID": 76, "Greens": 68, "ECR": 62, "Left": 40, "others": 27 } },
+  { "from": "2024-07-16", "of": 720, "seats": { "EPP": 188, "S&D": 136, "Patriots": 84, "ECR": 78, "Renew": 77, "Greens": 53, "Left": 46, "ESN": 25, "others": 33 } } ],
+ "table": { "countries": 0.55, "people": 0.65, "without the Commission": 0.72, "to stop it": { "countries": 4, "people": 0.35 } },
+ "leans": { "most for": 0.75, "split": 0.5, "most against": 0.25 },
+ "people": { "Austria": 8737, "Belgium": 11331, "Bulgaria": 6894, "Croatia": 4107, "Cyprus": 1237, "Czech Republic": 10566, "Denmark": 5728, "Estonia": 1316, "Finland": 5495, "France": 66724, "Germany": 82349, "Greece": 10776, "Hungary": 9760, "Ireland": 4763, "Italy": 60115, "Latvia": 1960, "Lithuania": 2877, "Luxembourg": 582, "Malta": 455, "Netherlands": 17030, "Poland": 37970, "Portugal": 10325, "Romania": 19702, "Slovakia": 5431, "Slovenia": 2065, "Spain": 46458, "Sweden": 9923, "United Kingdom": 65606 }
+}

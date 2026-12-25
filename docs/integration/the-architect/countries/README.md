@@ -39,6 +39,31 @@ The inner circle: voices of 5, 3 and 1, friends 1 each. A small thing takes 10, 
 
 The King, the President and the General Secretary truly live, and stay as they are in the rest of the game. **If the country becomes his from behind, they stay in front;** if he takes it any other way, whoever he puts there.
 
+## The European Union
+
+His words, 19:42: "can we also include the european union?" **It is where his countries come together:** a country he has won is a vote at Europe's table.
+
+![The European Union](europe.webp)
+
+**Two things have to say yes,** like America's two houses:
+
+| | What is counted | He needs |
+|---|---|---|
+| **The Parliament** | 751 seats by group, and his women who sit there, 4 friends each, as in any House | Half: 376 |
+| **The countries' table** | The 28 members, one vote each | 55% of the countries, 16 of 28, with 65% of the people |
+
+- **A country votes as he asks** when he leads it, or runs it from behind, or has half its House, or 30 in its circle. So Germany's Bundestag is worth more than Germany.
+- **The rest** go by one word the Advisor files with the vote, as with parties: *most for*, *split* or *most against*, three quarters, half or a quarter of them, and of their people. No country is guessed one by one. Where it's split, four big countries of his carry it.
+- **A woman at the Commission,** classed Politics at the world's level, can bring a law. Without one it can still be brought, but the table asks for 72%: 21 of 28.
+- **To stop a law:** four countries of his with more than 35% of the people.
+- **Some things need everybody:** tax, foreign policy, sanctions, a new member. Each country of his brings one more round, so with half of them all agree. And one country of his is enough to stop it.
+
+**What Europe gives him:** a law in every member at once · money for a country of his · sanctions on a country, or an end to them · a new member · with half the Parliament and the table, the President of the Commission is whoever he says. Holding both is Politics at the world's level, and Europe is his: no member makes trouble for him without the others.
+
+**When Britain leaves,** by the game's own record, the table is 27 and he needs 15, and the Parliament has 705 seats. A British woman who sat there is still his. If he turned the vote and Britain stays, it is 28 and 751, whatever history did.
+
+**Ready to use:** [eu.json](eu.json) and [check_eu.py](check_eu.py). The members, their people and the 55% are in the game already (`world.institutions.byId.eu`, `armyOf`); new are the Parliament's groups and the 65%.
+
 ## For whoever builds it
 
 - `seats.json` goes in as a table of the game's own (`src/runtime/theHouse.js` beside `votesLater.js`). Nothing of it is in a scenario, and nothing of it is told to the AI but the one line while a vote stands.
@@ -46,4 +71,4 @@ The King, the President and the General Secretary truly live, and stay as they a
 - America's houses also change in January 2019 and 2023, between its presidential elections, which the game doesn't hold: quietly, on the day.
 - To look at again: whether a Prime Minister who falls in a vote can go by `withOfficeGivenUp` or needs a way of its own.
 
-**Sources:** Commons Library, electionresults.parliament.uk; history.house.gov, Brookings' Vital Statistics, Ballotpedia; assemblee-nationale.fr (Bilan de la XIVe législature), the French elections of 2017 and 2022; bundestag.de, bundeswahlleiterin.de.
+**Sources:** Commons Library, electionresults.parliament.uk; history.house.gov, Brookings' Vital Statistics, Ballotpedia; assemblee-nationale.fr (Bilan de la XIVe législature), the French elections of 2017 and 2022; bundestag.de, bundeswahlleiterin.de; for Europe results.elections.europa.eu, consilium.europa.eu, europarl.europa.eu, the Jacques Delors Institute.
