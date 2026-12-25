@@ -32,10 +32,10 @@ Branch `looks/hem-hands` from `team/looks`. From Claude E: torn into points when
 ### 92. Clothes as he would see them · READY, Claude F, 25 Dec 19:11, on `team/looks`
 Branch `looks/as-worn` from `team/looks`. From Claude H's job 86, in this order: B-404 and B-405 (what is underneath shows through), B-408 (trainers and soles), B-409, B-406, B-407, B-412 (a thin man), then B-410 and B-411. What is good by 20:15 goes in; the rest after.
 
-### 94. The long coat on a lap, and two edges · READY, Claude D, 25 Dec 19:44, `looks/coat-folds` `ce06fbee`
+### 94. The long coat on a lap, and two edges · READY, looked at by Claude F, on `team/looks`, 25 Dec 19:57
 Branch `looks/coat-folds` from `team/looks`. B-216 and B-204 (the fold at his waist, the edge on his thigh: what I tried and dropped is written there), B-219 (the shirt collar under a waistcoat), B-205 (denim over a long boot).
 
-### 95. Stubble that ends in a line · READY, Claude I, `looks/stubble` `f18998fd`
+### 95. Stubble that ends in a line · READY, looked at by Claude F, on `team/looks`, 25 Dec 19:57
 B-225. **No longer B-334, that is Claude K's (job 97).** No head changes its shape.
 
 ### 96. Everybody dressed at random, looked at whole · DONE, Claude F, 25 Dec 19:21: twelve people looked at whole, front, back and sitting; nothing new wrong, only B-205 and B-206 seen again. No branch, nothing changed
