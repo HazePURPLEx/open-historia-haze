@@ -1,5 +1,7 @@
 # Things to wear: handover (25 December 2026, 14:50)
 
+> Done since: [README.md](README.md). This is as it was handed over.
+
 Branch `maker/r1-wear`, from `dc8ad7f33`. Unfinished: it works, but several things still look wrong (below), and the little pictures in the Clothes panel are not made.
 
 ## The job, as it was given
