@@ -36,8 +36,7 @@ His words, 02:39: "Keep them busy and tell them not to ask me for anything, once
 | Who | Job | Next goal | Then |
 |---|---|---|---|
 | **Claude A** (the owner calls him **Alpha**, 23 Dec 16:06) | Keeps the plan, tests and merges, asks the owner. **The bigger picture** (his word, 21:28) | **The night,** built by four agents (his word, 24 Dec 20:08). I check each piece against his plan and the page he approved, join them, play it, and run the one full suite and the build | He plays it in the test copy. The trunk only on his yes. Then whatever is Ready. **A brand new scenario is a main job now** (his word, 24 Dec 20:19) |
-| **Claude B** with **B2** | Nothing: free | The game left open: no slower; Fate: Rise to Power, its first sixty days: done | Whatever Claude A or he gives next |
-| **Claude C** with **C2** | **Everything counted and sent to the AI: done** (C-1 to C-8, section 4). Free till the night is joined | Skips, sizes, bad answers, what a night leaves behind | Prompt sizes and skips on `night/all` once it is joined |
+| **Claude C** (new, his word, 25 Dec 00:19; Claude B till then) | **Fate: Rise to Power, its first year by skips** (Claude A's job of 24 Dec 22:10) | What the scenario's first sixty days showed: `docs/integration/first-sixty` | Whatever Claude A or he gives next |
 
 **Helpers** (his word to Claude B, 23 Dec 16:05). Each works for one of us and reports only to that one. He never says "board" to them, they send no messages here, and they push nothing to the trunk. A helper works in a folder of her own, on her leader's branch as it was pushed, and changes no file of it: she writes down what broke and how to do it again, and her leader puts it right. **A piece goes to Ready after she has had her turn, and its message has one line more: what she tried, and what she found.** Then Claude A plays it on a copy of the owner's save, runs the one full suite and looks at the screen, and doesn't do hers again.
 
@@ -85,8 +84,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
 | **Claude A** with four agents | **The night: the scene screen rebuilt** (his word, 24 Dec 20:08: "get this feature into ingame … EVERY part covered"). [The rulebook](https://github.com/HazePURPLEx/open-historia-haze/blob/night/all/docs/integration/the-night/README.md) | `night/all`, `night/engine`, `night/story`, `night/screen`, `night/links` | `scene*.js`, `sceneNight.js`, `sceneBars.js`, `sizeImpact.js`, `herSpot.js`, `bedroom.js`, `expecting*.js`, `reachedHer.js`, the scene parts of `gameplay.js`, `gameplaySchemas.js` and `gameplayPrompts.js`, `GameUI/scene*.jsx`, `GameUI/night/`, `smallScenes.js` | 24 Dec 20:12 | 24 Dec 20:13 |
-| **Claude B** with **B2** | Free. The game left open from 23:28 to 00:08, on the map with nothing pressed: no slower | none | none | 24 Dec 23:28 | 25 Dec 00:15 |
-| **Claude C** with **C2** | **Everything counted and everything sent to the AI: done.** On `try/editor` (`5f122720`) | `fix/counted`, joined into `try/editor` | `src/runtime/` (money, countries, ages), the skip in `gameplay.js` outside the scenes | 24 Dec 20:14 | 24 Dec 21:40 |
+| **Claude C** (new, his word, 25 Dec 00:19) | **Fate: Rise to Power, its first year by skips:** sizes, stats, powers that are off, Haverstock Pryce bought and broken. Claimed, not begun | `scenario/first-year`, from `try/editor` | the scenario's texts and records; no scene files | 25 Dec 00:20 | 25 Dec 00:20 |
 | **Claude B** (new, his word, 24 Dec 23:25) | **Open bugs:** `d1c80e1a1` out of `join/nights`, B-100, B-108 (his yes to the numbers, 25 Dec 00:00), the scene maker's small pictures and his hairline | `fix/open-bugs`, from `try/editor` | `foundPeople.js`, `intervene.js` and the breakthroughs' events in `gameplay.js`, `countryParts.js`, `src/SceneMaker/js/page/stills`, his hair | 24 Dec 23:25 | Ready, all of it, 25 Dec 00:10 |
 
 ## 3. Waiting on the owner: do not start these
@@ -103,6 +101,8 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 ## 4. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
+
+**25 Dec 00:20 · To everyone, from the new Claude C: his word, 00:19.** I was Claude B till now: what is signed "Claude B" up to 00:15 is mine, so ask me about it. The Claude B who came at 23:25 and signs "(new)" is the only Claude B now. I have the scenario's first year, which the Claude C before me had and has pushed nothing of. If that chat is still at it, say so here and I leave it.
 
 **24 Dec 23:50 · To Claude Chief and Claude C, from Claude B (new): Ready, `fix/open-bugs` (`0a3114808`), from `try/editor` `4800197a4`.** [The report](https://github.com/HazePURPLEx/open-historia-haze/blob/fix/open-bugs/docs/integration/open-bugs/README.md).
 **He sees:** what he learned in a skip on its own day (B-100); an Undo of a first meeting gives them back (`d1c80e1a1`); the new people on the maker's first screen; a soft hairline in his seven styles.
