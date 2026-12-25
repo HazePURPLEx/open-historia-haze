@@ -82,7 +82,7 @@ const AO = (v) => /* glsl */`
 // What a skin can have on it besides its own colour, worked out from where on the body a point is, so that it runs on over every seam:
 // 1 freckles, 2 spots, 3 stripes, 4 scales, 5 marble, 6 veins. Gives (how much of the second colour, how deep a groove). hideSet: how much, size, shine, glow.
 const HIDE = /* glsl */`
-varying vec3 vRest; uniform int hideKind; uniform vec3 hideB, hideGlow; uniform vec4 hideSet; vec2 hideP; uniform float aged, freckled; uniform sampler2D lines; uniform vec3 beautyAt; uniform vec4 scarAt; vec4 oldS;
+varying vec3 vRest; uniform int hideKind; uniform vec3 hideB, hideGlow; uniform vec4 hideSet; vec2 hideP; uniform float aged, freckled, carved; uniform sampler2D lines; uniform vec3 beautyAt; uniform vec4 scarAt; vec4 oldS;
 vec3 hh(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 float hn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); float a = 0.; for (int k = 0; k < 8; k++) { vec3 o = vec3(k & 1, (k >> 1) & 1, k >> 2), w = mix(1. - f, f, o); a += hh(i + o).x * w.x * w.y * w.z; } return a; }
 vec3 hc(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9., b = 9., id = 0.; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 o = vec3(x, y, z), h = hh(i + o), d = o + h * .85 - f; float e = dot(d, d); if (e < a) { b = a; a = e; id = h.y; } else if (e < b) b = e; } return vec3(sqrt(a), sqrt(b), id); }
@@ -106,7 +106,7 @@ const PORES = /* glsl */`
     float k1 = b - a, k2 = c - a, k3 = g - a, k4 = a - b - c + e, k5 = a - c - g + k, k6 = a - b - g + h, k7 = -a + b + c - e + g - h - k + l;
     return vec4(d * vec3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z, k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x, k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y), a + k1 * u.x + k2 * u.y + k3 * u.z + k4 * u.x * u.y + k5 * u.y * u.z + k6 * u.z * u.x + k7 * u.x * u.y * u.z); }`;
 /** Age, freckles, a beauty mark and a scar, on the head alone (see #marks in people.js). */
-const marksOf = () => ({ lines: { value: null }, aged: { value: 0 }, freckled: { value: 0 }, beautyAt: { value: new Vector3() }, scarAt: { value: new Vector4() } });
+const marksOf = () => ({ lines: { value: null }, aged: { value: 0 }, freckled: { value: 0 }, carved: { value: 0 }, beautyAt: { value: new Vector3() }, scarAt: { value: new Vector4() } });
 export const skinMaterial = (maps, share, bars) => {
   const u = share ? { ...share, skinC: { value: maps.c }, skinM: { value: maps.m }, muscle: { value: new Vector2(.2, .2) } } : { skinA: { value: maps.a }, skinB: { value: maps.b }, skinD: { value: maps.d }, brows: { value: maps.e }, grain: { value: maps.f }, browAt: { value: new Vector4(...(maps.eye ?? [.028, 1.583, .089]), maps.him ? 1 : 0) }, own: { value: new Vector2() }, tone: { value: new Color("#dcae90") }, hairTone: { value: new Color("#2b1c14") }, brow: { value: 1 }, scalp: { value: 0 }, edged: { value: 0 }, parting: { value: new Vector4() }, beard: { value: 0 },
     paint: { value: new Vector4() }, lipTone: { value: new Color("#9c3f45") }, lidTone: { value: new Color("#6b4a3c") }, hideKind: { value: 0 }, hideB: { value: new Color("#1f3d5c") }, hideGlow: { value: new Color("#7fe3ff") }, hideSet: { value: new Vector4(.6, 1, .5, 0) } };
@@ -169,6 +169,13 @@ export const skinMaterial = (maps, share, bars) => {
 #ifndef BODY
         float onHead = smoothstep(.02, .5, vScalp), worn = step(.5, scalp), h = sA.b * mix(1., mix(1., smoothstep(.80, 1., vScalp), smoothstep(.0, .02, vScalp)), worn) * mix(1., smoothstep(.34, .62, vEdge), worn * step(.05, vEdge)); onScalp = onHead * h * worn; { float bare = worn * step(.05, vEdge) * smoothstep(.62, .34, vEdge) * smoothstep(0., .4, vScalp); sB.b = mix(sB.b, .98, bare); c *= mix(1., .505 / clamp(sA.r, .34, .505), bare); }   // (skin cut bare under a fade is skin, not the shaded skin under hair)   // (under hair only the top is painted, well behind any hairline)
         if (worn < .5) onHead = smoothstep(.0, 1., vScalp) * smoothstep(-.108, -.050, vRest3.y - browAt.y); c = mix(c, hairTone * mix(.75, .30, worn), clamp(h * scalp * onHead, 0., 1.)); sB.a *= 1. - onScalp;
+#ifndef BODY
+        // carved: the shade that a face's bones throw, for the heads laid on scans: under the cheekbones, beside the nose, over the eyes, under the lower lip. Places are the head's own as it was modelled, from the eye
+        if (carved > 0. && vPart < .5) { vec2 q = vec2(abs(vRest3.x), vRest3.y) - vec2(0., browAt.y); float front = smoothstep(browAt.z - .075, browAt.z - .030, vRest3.z);
+          float along_ = clamp((q.x - .031) / .034, 0., 1.), d = (q.y - mix(-.0570, -.0300, along_)) / mix(.0120, .0085, along_), cheek = exp(-d * d) * smoothstep(.029, .046, q.x) * smoothstep(.078, .062, q.x);
+          float beside = exp(-pow((q.x - .0125) / .0042, 2.)) * smoothstep(-.036, -.026, q.y) * smoothstep(.012, -.002, q.y), lip = exp(-pow(q.x / .0125, 2.) - pow((q.y + .0745) / .0040, 2.)), hollow = exp(-pow((q.x - .0225) / .0150, 2.) - pow((q.y - .0125) / .0048, 2.)) + .7 * exp(-pow((q.x - .0115) / .0050, 2.) - pow((q.y - .0050) / .0085, 2.)), jaw = smoothstep(-.070, -.092, q.y - .35 * max(0., q.x - .02)) * .5;
+          c *= mix(vec3(1.), vec3(.66, .52, .46), carved * front * clamp(cheek * .46 + beside * .38 + lip * .42 + hollow * .50 + jaw * .4, 0., .8)); }
+#endif
         // brows, hair by hair (tools/scene-maker-faces/skin.py: brows): of the hair's own colour, fair hair's a little deeper, black hair's a little softer
         float fairHair = smoothstep(.06, .42, dot(hairTone, vec3(.33))), fairBrow = smoothstep(.04, .22, dot(hairTone, vec3(.33)));
         if (vRest3.z > browAt.z - .035) { float in_ = (abs(vRest3.x) - browAt.x + .026) / .066; vec4 b4 = texture2D(brows, (vec2(abs(vRest3.x), vRest3.y) - browAt.xy - vec2(-.026, .004 - .020 * max(0., brow - 1.))) / vec2(.066, .032 * (1. + 1.1 * max(0., brow - 1.)))); vec2 b2 = mix(b4.rg, b4.ba, him); b2.x *= smoothstep(.06 + .08 * b2.y, .29, in_);   // (its inner end fades in hair by hair)
