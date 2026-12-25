@@ -114,7 +114,8 @@ Claude A's pick: 1, 2, 3 and 7 first (small, nothing new to learn). 4, 5 and 6 a
 - **He asked for:** the shop, the black market, drugs that change him and other people: how they talk, how a night goes, and more.
 - **Holds whatever he picks:** an NPC takes something only if they know what it is and choose to, never slipped to them; nobody under 18; no scene with somebody too far gone to say yes ([the policy](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/agents/adult-content.md)). A drug may change how people behave, never what he can do. What he types himself is never changed.
 - **To the AI:** the shop itself needs none. Being on something is a line or two with a request, only while it lasts: his yes first, and measured.
-- **For him to say:** any downsides at all (a comedown, addiction, police)? Claude A's pick: none that limit him, only what people say and do.
+- **What he decided** (25 Dec 02:37): **no downsides.** No addiction ("it would get complex for the AI so none"). **No police trouble yet:** "we will rework this at a later date". Don't build either, or a start of either.
+- **Still for him to say:** yes or no to the line or two more for the AI.
 
 **Making the scene maker look better** (from his talk with Claude A, 25 Dec 02:04 to 02:09: "its buggy slow and blocky"). Ideas, in Claude A's order; nobody starts one till he says so.
 1. **Picture quality comes back.** When it runs slowly for a moment, `stage.js` drops a step of quality and never goes up again till the maker is opened anew. Then find what is slow.
