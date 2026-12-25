@@ -53,7 +53,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // runtime/circle.js, runtime/skipNights.js.
+  // runtime/circle.js, runtime/skipNights.js, runtime/belongings.js staysWhenUsed.
   {
     id: "2026-12-more-by-itself",
     kind: "minor",
@@ -63,6 +63,7 @@ const NEW_UPDATES = [
       items: [
         "Everybody new your events name in a time skip gets a card. Before, it stopped at three.",
         "A first night with somebody can happen in a time skip now, and it's counted. Before, it had to wait for a scene.",
+        "Using your car, your home or your clothes no longer takes them away for good. Only what's used up goes, like a drink or one of a stack.",
       ],
     }],
   },
