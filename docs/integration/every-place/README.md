@@ -10,7 +10,7 @@ Hug, Dance and Kiss are right in all five places, whoever the two are: nobody st
 
 ## Looked at
 
-Talk, Hug, Dance and Kiss, each in the living room, the bedroom, the café, the office and Plain, with the usual two, he 2.00 m and she 1.50 m, and (Talk only) she 1.86 m and he 1.70 m and broad. Every pose from the front and the side. Drawn without a graphics card. The poses were looked at standing still, not the moves between them.
+Talk, Hug, Dance and Kiss, each in the living room, the bedroom, the café, the office and Plain, with the usual two, he 2.00 m and she 1.50 m, and she 1.86 m and he 1.70 m and broad. Every pose from the front and the side. Drawn without a graphics card. The poses were looked at standing still, not the moves between them.
 
 ## What was wrong
 
@@ -32,7 +32,6 @@ A saved scene opens as it was saved. The ready pose "An arm along the back of th
 
 - Taken from a seat with no back to one with a back, his hand stays down on the seat: right, but not along the back again.
 - With more than one couple, only the one in front has their arms laid again.
-- She 1.86 m and he broad: Hug, Dance and Kiss weren't looked at.
 
 ## Tests
 
