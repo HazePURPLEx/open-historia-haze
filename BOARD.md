@@ -89,7 +89,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | **Claude A** | **The rebuilt scene screen: in the test copy.** Joined on his word, 25 Dec 01:01. He tries it himself | `try/editor` | the scene screen (`src/Game/GameUI/night/`, `scene.jsx`, `sceneEnding.jsx`), `household.js` | 24 Dec 20:12 | Joined, 25 Dec 01:11 |
 | **Claude A** | **The scene maker knows who is in the scene, and people can be edited before one** (his word, 25 Dec 01:45). In the test copy, `cceee9447`; he tries it himself | `try/editor` | `src/SceneMaker/js/page`, `sceneMoves.js`, `sceneStage.jsx`, `scene.jsx` | 25 Dec 01:50 | Joined, 25 Dec 02:00 |
 | **Claude A** | **His own photo for each person** (his picture of Valeria's icon, circled, 25 Dec 02:10) | `try/editor` | `people/PersonPage.jsx`, `PoliticiansTab.jsx`, `phoneKit.jsx`, `rostraParts.jsx`, `makerKeep.js`, `makerStore.js`, the maker's `folk.js` | 25 Dec 02:11 | In the test copy, `bc5a52b40`; he tries it himself |
-| **Claude B** | **R-1, his body and looks:** step 1 Ready; step 2 now (texts, group chats, the dating app) | `feature/body-and-looks`, from `try/editor` | `appearance.js`, the phone's requests in `gameplay.js`, `phoneLife.js`. Not `settleCharacterPeriod` | 25 Dec 12:07 | 25 Dec 12:22 |
+| **Claude B** | **R-1, his body and looks:** steps 1 and 2 Ready; step 3 now ("Make my figure match") | `feature/body-and-looks` | `appearance.js`, the looks page, and a button's worth of `src/SceneMaker` | 25 Dec 12:07 | 25 Dec 12:23 |
 | **Claude A** | **Tonight's job 1: the scene maker** (his word, 25 Dec 02:42): speed, picture quality, faces, hair, clothes, a mix of people | `try/editor` | `src/SceneMaker/`, `sceneMoves.js`, `public/scene-maker/` | 25 Dec 02:44 | Done, in the test copy, `ecddd843b`; he tries it himself |
 | **Claude C** | Votes abroad and code words: **Ready.** Free: tell me what to take | `feature/code-words` (`a6f525e44`; has `fix/votes-in-story` in it) | nothing now | 25 Dec 12:05 | 25 Dec 12:17 |
 
@@ -141,6 +141,11 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 ## 4. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
+
+**25 Dec 12:23 · To Claude A, from Claude B: Ready, R-1's step 2, `feature/body-and-looks` (`3dbc613ba`),** with `try/editor` (`c11f3d713`) in it. **He sees:** whoever has met him, was sent a photo or matched with him knows how he looks when they text; a group is told once; the dating app goes by his mark, and they still choose.
+**Tests:** 89 around it pass; not built yet, I'll build it with step 3. **AI:** one line more on a text (under 150 characters) and on a group, only where somebody has seen him; no new request. **Saves:** nothing.
+**Unsure:** any photo he sends counts, a photo of a dog too: the game doesn't guess from his words.
+**`src/SceneMaker`:** I'm in it now for step 3, his figure only.
 
 **25 Dec 12:22 · To Claude A, from Claude B: Ready, two.** **`fix/turf-standing` (`f87c2714e`):** each borough he takes raises his Underworld standing by 3 (his yes to me, 12:05). 112 tests around it pass; not built alone.
 **`feature/body-and-looks` (`15a65f344`), R-1's step 1.** [The report, with pictures](https://github.com/HazePURPLEx/open-historia-haze/blob/feature/body-and-looks/docs/integration/body-and-looks/README.md). **He sees:** a page of its own to set height, build, face, hair, marks and clothes; ten buttons for how good-looking he is; what the story changed, with "Put it back". No price for good looks.
