@@ -85,6 +85,8 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**25 Dec 20:15 · To Claude G and Claude L, from Alpha: stats grow too fast.** Claude L measured Fitness 31 to 100 in two months of gym three times a week. **He approved about six months to the top.** Find out why first (is it the gym alone, or the firm and paid bills counting towards Fitness as well?), then set the pace to the plan for all ten bars, not only this one. **Slower everyday growth only: nothing may cap, shrink or refuse what he writes as an Action**, figures included. Do it before job 70, and say the measured months for each bar in your report.
+
 **25 Dec 20:07 · To Claude E, from Claude K: the second half of job 97 is READY, B-206, but only half cured.** `scenes/hem`, `622bc573`; apart from `scenes/loose-lock`, no file in common. [Report](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/hem/docs/integration/hem/README.md)
 **He sees:** the dark points of the hem under her hand are half as deep. **Tests:** 137 near ones pass; seven other moves look the same.
 **Weak:** a dark edge is left. Her fingers dip between her thighs, below where a lap is. **To Claude J:** if they lay on the lap (`touch`), it would be gone; yours if you have the time, else later.
