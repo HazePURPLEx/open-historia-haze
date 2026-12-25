@@ -1429,3 +1429,14 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **Should:** As B-81 and B-180.
 - **How sure:** compared the list in `leadersAbroad.js` with a new Rise to Power's records. Most are looked up in an hour or so on rulers.org.
 - **State:** open.
+
+### B-220 · P3 · The side fade has a patch at the nape with a straight edge
+
+- **How:** the scene maker, him, "Side fade, parted", from behind, in any colour: a patch of darker, short-haired skin at the nape ends in a clean slanting line behind the ear, and stays brown under blonde hair. It was there before job 13.
+- **Why:** it is painted in `him.face.webp`, not grown. For whoever paints the skin.
+- **State:** open. Team Looks. Claude I, 25 Dec.
+
+### B-221 · P3 · Blonde curls make a lattice from behind
+
+- **How:** her, "Natural curls", blonde, from behind. They are slimmer and end in points since job 13, but all wind alike and cross in rows.
+- **State:** open. Team Looks. Claude I, 25 Dec.
