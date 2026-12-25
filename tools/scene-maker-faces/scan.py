@@ -161,12 +161,17 @@ MEAN=[{0:1.7,3:-1.3,5:.8,7:.9,2:.5,4:.4,9:.5},{0:1.8,3:-1.5,1:-.8,7:.9,4:-.5,14:
 def bands(h):
     """1 where the face is the scan's, 0 where the head stays ours (above the hairline, from the ears back, the neck); between them it is worked out"""
     P=h.head0; e=(eye_of(h,P,1)+eye_of(h,P,-1))/2; y,z,x=P[:,1]-e[1],P[:,2],np.abs(P[:,0]); m=ss(.066,.040,y)*ss(.044,.058,z)*ss(-.100,-.088,y-np.interp(z,[.05,.10],[.022,.0])); return np.minimum(m,ss(.90,.985,h.fade))
+def rounder(h,much=1.):
+    """our skull is square on top: its upper corners and the temples come in to a rounder head (never out: every hairstyle lies outside it). -> the change of the points, metres"""
+    P=h.head0; e=(eye_of(h,P,1)+eye_of(h,P,-1))/2; y=P[:,1]-e[1]; hd=h.fade>.98; top=y[hd].max(); D=np.zeros_like(P); g=np.linspace(.0,top,60); x=np.abs(P[:,0]); body=hd&(x<.0745)
+    wide=np.array([x[body&(np.abs(y-v)<.004)].max(initial=1e-3) for v in g]); t=np.clip((g-.012)/(top+.004-.012),0,1); want=.0655*(1-t**2.15)**(1/2.15); k=np.clip(np.minimum(1,want/wide),.80,1); k=1-(1-k)*much; k=gaussian(k); off=x*(1-np.interp(y,g,k))*ss(.004,.030,y)*hd; D[:,0]=-np.sign(P[:,0])*np.minimum(off,.0055); return D
+def gaussian(a): from scipy.ndimage import gaussian_filter1d; return gaussian_filter1d(a,2.5,mode='nearest')
 class Laid:
     """the scan laid on our head: face(mix) -> all our points with that face"""
     def __init__(s,h,S=None):
         s.h=h; s.S=S or Scan(); r=np.load(WORK+'scan.npz'); s.r={k:r[k] for k in r.files}; P=h.head0; n=len(P); T=tri(h.F); E=edges(T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]); import scipy.sparse.csgraph as cg
         on=np.zeros(n,bool); on[r['idx'][r['on']]]=1; inn=np.zeros(n,bool); inn[r['idx']]=1; W=sp.coo_matrix((np.ones(2*len(E)),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(n,n)).tocsr(); comp=cg.connected_components(W,directed=False)[1]; main=comp==comp[h.marks['nose']]; s.main=main; g=np.where(main)[0]
-        s.Z=P.copy(); s.Z[r['idx']]=r['Z']; m=bands(h); s.m=m; q=np.where(h.skin)[0]; pv=np.zeros(len(h.pos)); np.maximum.at(pv,h.hv,h.part.astype(float)); part=np.zeros(n); part[h.allp[q]]=pv[q]; s.loose=np.where(part>=2)[0]   # (teeth and tongue: pieces of their own, they go with the lips)
+        s.Z=P.copy(); s.Z[r['idx']]=r['Z']; m=bands(h); s.m=m; s.skull=rounder(h); q=np.where(h.skin)[0]; pv=np.zeros(len(h.pos)); np.maximum.at(pv,h.hv,h.part.astype(float)); part=np.zeros(n); part[h.allp[q]]=pv[q]; s.loose=np.where(part>=2)[0]   # (teeth and tongue: pieces of their own, they go with the lips)
         low=mb.face_move(h.who,mouthOpen_max=1.)[:,1]*h.k<-.003; m_=h.marks; sees=seen(P,T,VIEWS); lin=(part==1)|(main&(part<.5)&~sees&(np.abs(P[:,1]-P[m_['cornerL'],1])<.02)&(P[:,2]>.09)&(np.abs(P[:,0])<.03)); s.gum=[]   # the inside of each lip, where it lies on the front teeth
         for lo in(False,True): t=np.where((part==2)&(low==lo)&(np.abs(P[:,0])<.016))[0]; t=t[P[t,2]>np.percentile(P[t,2],70)]; l=np.where(lin&(low==lo))[0]; s.gum.append(l[cKDTree(P[l]).query(P[t])[1]])
         s.comp=comp
@@ -181,6 +186,6 @@ class Laid:
         for k,sg in enumerate((1,-1)): v=h.ev[P[h.ev,0]*sg>0]; o=eye_of(h,P,sg); e=s.S.eye(V,k); O[v]=(P[v]-o[:3])*(e[3]/o[3])+e[:3]
         lip=[h.marks[k] for k in('lipU','lipL','cornerL','cornerR')]; bite=(O[lip]-P[lip]).mean(0)*[0,1,1]
         O=P+h.level(O-P); O=touch(O) if touch else O; D=O-P
-        keep=s.main&(s.m<=.001); D[keep]=0; a,b,f=s.band; D[a]=f(D[b]); D=h.level(D); bite[2]=min(bite[2],*(D[g,2].mean() for g in s.gum)); D[s.loose]=bite; return P+D   # (teeth and tongue last, whole, and as far back as the insides of the lips have gone)
+        keep=s.main&(s.m<=.001); D[keep]=s.skull[keep]; a,b,f=s.band; D[a]=f(D[b]); D=h.level(D); bite[2]=min(bite[2],*(D[g,2].mean() for g in s.gum)); D[s.loose]=bite; return P+D   # (teeth and tongue last, whole, and as far back as the insides of the lips have gone)
 if __name__=='__main__':
     h=Head('her'); S=Scan(); mean=S.N+sum(w/len(MEAN)*S.I[i] for m in MEAN for i,w in m.items()); r=lay(h,S,mean); np.savez(WORK+'scan.npz',**r)
