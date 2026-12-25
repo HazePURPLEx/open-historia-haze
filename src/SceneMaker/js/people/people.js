@@ -139,8 +139,13 @@ class Person {
     t.ids.forEach((i, k) => { for (let c = 0; c < 3; c++) to[i * 3 + c] += sum(t.tie, k, c) - sum(w.tie, i, c); });
   }
   #fill(m, pos, nor) { const g = m.geometry; spread(pos, m.V, 3, g.attributes.position.array); spread(nor, m.V, 3, g.attributes.normal.array); g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; }
+  /** Long hair comes down whole with her head (`always`, data.js), and is not pressed together beside her neck: how much further down than the skin near it each point goes. */
+  #fall(w) {
+    if (w.data.fall !== undefined) return w.data.fall; const f = this.figure, d = f.data, e = d.meta.ends.findIndex((x) => x.always); if (e < 0) return w.data.fall = null; const ix = d[`m${e}i`], m = d[`m${e}d`], down = new Float32Array(f.n), all = d.jointEnds[e * d.joints.length + d.meta.bones.indexOf("head") * 6 + 1]; for (let i = 0; i < ix.length; i++) down[ix[i]] = m[i * 3 + 1] * 1e-4;
+    return w.data.fall = Float32Array.from({ length: w.tie.n }, (_, i) => { let v = all; for (let j = w.tie.start[i]; j < w.tie.start[i + 1]; j++) v -= down[w.tie.ix[j]] * w.tie.we[j]; return v; });
+  }
   #fit(w, live = false) {
-    if (w.hair) { const p = w.mesh.geometry.attributes.position; w.tie.move(this.figure, w.data.pos, p.array); if (live && w.laid) for (let i = 0; i < w.laid.length; i++) p.array[i] += w.laid[i]; p.needsUpdate = true; return; }
+    if (w.hair) { const p = w.mesh.geometry.attributes.position, fall = this.#fall(w); w.tie.move(this.figure, w.data.pos, p.array); if (fall) for (let i = 0; i < fall.length; i++) p.array[i * 3 + 1] += fall[i]; if (live && w.laid) for (let i = 0; i < w.laid.length; i++) p.array[i] += w.laid[i]; p.needsUpdate = true; return; }
     w.tie.move(this.figure, w.data.pos, w.pos); if (w.out) w.tie.ease(w.data.pos, w.pos, w.out, w.tri); Tie.follow(w.data, w.pos, 3, w.data.pos); this.#patched(w, w.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor);
     if (w.lap && !live) { const a = w.mesh.geometry.attributes.lapv, over = w === this.worn.top;   /* sitting down, a top's front goes into the lap and does not fold over on itself */ const to = w.tie.lap(this.figure, w.pos, w.nor, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 1] + (over ? .07 : .02), w.tri, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 2], over ? -.06 : 0); Tie.follow(w.data, to, 4); spread(to, w.data.V, 4, a.array); a.needsUpdate = true; }
   }
