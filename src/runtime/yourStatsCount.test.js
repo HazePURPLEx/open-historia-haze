@@ -4,10 +4,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { settleCharacterPeriod } from "./character.js";
+import { fileCircleSkipLines } from "./circle.js";
+import { runDays } from "./countryDays.js";
 import { askMore, offersComing } from "./investors.js";
+import { backersOf, movementsOf, withMovementIn } from "./movements.js";
+import { datingLikesLine } from "./phoneTexts.js";
 import { pressOdds } from "./press.js";
 import { boostOf, growthOf, monthlyIncome, normalizeVentures, venturesOwners } from "./ventures.js";
+import { weighed, withPush } from "./votes.js";
 import { skipWantsText } from "./wants.js";
+import { provinceTable } from "./regions/provinces.js";
+import { settleNetwork } from "./rostraNetwork.js";
 import { BLACK_MARKET, buyFrom, SHOP } from "./shop.js";
 import { buyGround, costOf, fightPlan, hisMen, joinWith } from "./turf/ground.js";
 import { hireDealer, tradeMonth } from "./turf/trade.js";
@@ -112,4 +119,33 @@ test("his soldiers fight up to 15% better for the Warlord, and a fifth for how h
     const [was, none, top] = three(key, war(kind), go(kind));
     assert.ok(was > 0); assert.equal(none, was); near(top / was, by, `${key} ${kind}`);
   }
+});
+
+// --- In politics and with people ---------------------------------------------------------------------------------------------
+test("Influence: what he does in a vote counts up to half as much again, and a side he backs starts five points up at level 5", () => {
+  const vote = { votes: [{ id: "h", race: { kind: "council", country: "United Kingdom", date: "2016-05-05", begun: DAY, title: "Hackney", who: "Me", him: true, sides: [{ name: "Me", start: 50 }, { name: "Other", start: 50 }] }, pushes: [] }] };
+  const open = [{ ...vote.votes[0], name: "Hackney", sides: vote.votes[0].race.sides }], row = { vote: "Hackney", side: "Me", size: "medium", what: "A speech" };
+  const push = (world, said = {}) => withPush(world, { ...row, ...said }, { date: DAY, open }).world.votes[0].pushes.at(-1).points;
+  const [was, none, top] = three("politicalInfluence", vote, (world) => push(world));
+  assert.ok(was > 0); assert.equal(none, was); near(top - 5, was * 1.5);
+  const strong = at("politicalInfluence", 100, vote), once = withPush(strong, row, { date: DAY, open }).world;
+  near(withPush(once, { ...row, what: "A march" }, { date: DAY, open: [{ ...open[0], pushes: once.votes[0].pushes }] }).world.votes[0].pushes.at(-1).points, was * 1.5, "once for each vote");
+  const [told] = weighed(strong, [row]); near(push(at("politicalInfluence", 0, vote), told), was * 1.5 + 5, "a skip's own is counted by how he stood as it began");
+});
+test("his movements grow faster by his Charm and by the Paragon he is", () => {
+  const month = (values) => { const world = begunIn({ person: { ...person(values) } }), more = runDays(world, { from: DAY, to: "2016-02-02", beats: [] }).world; return backersOf(movementsOf(more)[0]) - backersOf(movementsOf(world)[0]); };
+  const begunIn = (more) => withMovementIn(withYourStatsBegun({ regionOwnershipOverrides: Object.fromEntries(provinceTable().flatMap((one) => one.areas.map((area) => [area, one.from]))), politicalActors: { byPolity: { "United Kingdom": { politicalSystem: { type: "parliamentary_republic" }, parties: [], government: { approval: 38, stability: 79 } } } }, character: { settings: { fortuneStat: "fortune" } }, ...more }), { name: "New Dawn", creed: "Work for everyone", place: "Leeds" }, { date: DAY }).world;
+  const plain = month({}); assert.ok(plain > 0);
+  near(month({ charm: 100 }) / plain, 1.5); near(month({ paragon: 100 }) / plain, 1.25);
+});
+test("Charm: up to two in three on the dating app would like him back, and everybody new starts out friendly at level 5", () => {
+  assert.match(datingLikesLine(at("charm", 0)), /about 33 in 100 would/); assert.match(datingLikesLine(at("charm", 100)), /about 67 in 100 would/);
+  assert.match(datingLikesLine(old()), /about one in three/); assert.match(datingLikesLine(at("charm", 100, { character: { looks: 9 } })), /9 out of 10: about 67 in 100/);
+  const met = (line) => (world) => fileCircleSkipLines(world, [line], { date: DAY }).world.circle.people[0].standing || "";
+  assert.deepEqual(three("charm", {}, met("circle add | name: Ann Lee | group: people | role: a baker")), ["", "", "warm"]);
+  assert.deepEqual(three("charm", {}, met("circle add | name: Bo Tate | group: people | role: a rival | standing: hostile")), ["hostile", "hostile", "hostile"]);
+});
+test("Fame at level 5: a post that was liked goes round", () => {
+  const settle = (carries, how) => settleNetwork({ feed: [{ id: "p1", kind: "player", text: "Hello", round: 1 }], accounts: [{ key: "", name: "Me", followers: 1000, fans: [], fame: 50 }], reactions: [{ post: "p1", how }], round: 2, carries }).rostra.marks.map((one) => one.kind).filter((kind) => kind !== "gain");
+  assert.deepEqual([settle(false, "liked"), settle(true, "liked"), settle(true, "quiet")], [[], ["big"], []]);
 });

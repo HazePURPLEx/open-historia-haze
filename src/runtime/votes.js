@@ -19,6 +19,7 @@ import { electionObligationOf, electionWhen } from "./electionSchedule.js";
 import { jumpTargetDate } from "./jumpDates.js";
 import { personStatValue } from "./person.js";
 import { techAtWork } from "./techAtWork.js";
+import { statsAtWork } from "./yourStats.js";
 import { getPoliticalProfile } from "./politicalActors.js";
 import { applyPoliticalActorOperation } from "./politicalActorOps.js";
 import { leaderOf, leadersInEvents, samePerson } from "./leadersChanged.js";
@@ -210,9 +211,9 @@ export const votesMoved = (before, after) => normalizeVotes(after).flatMap((vote
 const saved = (world, vote) => ({ ...world, votes: [...normalizeVotes(world?.votes).filter((one) => one.id !== vote.id), { id: vote.id, ...(vote.race ? { race: normalizeRace(vote.race) } : {}), pushes: vote.pushes.slice(-PUSHES_MOST), ...(vote.result ? { result: vote.result } : {}) }] });
 
 // --- What he did for a side ------------------------------------------------------------------------------------------------
-const pointsOf = (world, row) => Math.round((VOTE_SIZES[row.size] ?? 0) * reachOf(world, row.as) * techAtWork(world).votes * (row.scale || 1) * 100) / 100;
+const pointsOf = (world, row) => Math.round((VOTE_SIZES[row.size] ?? 0) * reachOf(world, row.as) * techAtWork(world).votes * statsAtWork(world).votes * (row.scale || 1) * 100) / 100;
 // A skip's pushes weighed by how known he was as it began, once, for its result to be told and saved by the same numbers.
-export const weighed = (world, pushes) => list(pushes).map((row) => ({ ...row, points: row.size === "wins" ? 0 : pointsOf(world, row) }));
+export const weighed = (world, pushes) => list(pushes).map((row) => ({ ...row, points: row.size === "wins" ? 0 : pointsOf(world, row), starts: statsAtWork(world).sideStarts }));
 // One done in one place alone (`in: Yorkshire`): it counts for the whole country what it would have, and all of it from there, by how
 // many of the votes are cast there; what more a place cannot hold comes from everywhere. {} for a vote nobody counts by place.
 const LOCAL_MOST = 15;
@@ -231,7 +232,9 @@ export const withPush = (world, row, { date = "", open = [], mayWin = false } = 
   if (!side) return { world, problem: `${vote.name} has no side called "${clean(row.side) || "?"}", so nothing moved.` };
   const wins = row.size === "wins" && mayWin;
   if (!wins && !Object.hasOwn(VOTE_SIZES, row.size ?? "")) return { world, problem: `How much that counted for ${sayOf(vote, side)} (${vote.name}) couldn't be read, so nothing moved.` };
-  const points = wins ? 0 : num(row.points) ?? pointsOf(world, { ...row, scale: vote.scale });
+  // (The side he backs first starts so many points up, once his Influence is among the best: yourStats.js.)
+  const starts = vote.pushes.length ? 0 : num(row.starts) ?? statsAtWork(world).sideStarts;
+  const points = wins ? 0 : (num(row.points) ?? pointsOf(world, { ...row, scale: vote.scale })) + starts;
   const push = normalizePush(vote, { date, side, size: row.size, what: row.what, as: row.as, secret: row.secret, chat: row.chat, points, ...(wins ? {} : placedIn(vote, row, points)) });
   // The same thing told twice is one.
   if (push.what && vote.pushes.some((one) => one.date === push.date && one.side === push.side && fold(one.what) === fold(push.what))) return { world };

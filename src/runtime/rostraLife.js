@@ -18,6 +18,7 @@ import { withThe } from "./hisOffice.js";
 import { companyVentures, isPlace, normalizeVentures, reachOf, unitOf } from "./ventures.js";
 import { managerRules, managersOf } from "./socialManager.js";
 import { normalizeDeals } from "./deals.js";
+import { statsAtWork } from "./yourStats.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLocaleLowerCase();
@@ -173,7 +174,7 @@ export const withRostraSettled = (world, { payload = {}, country = "", from = ""
   // (But where everybody has heard of him.)
   const strangers = new Set((accounts[0]?.fame || 0) >= HOUSEHOLD_NAME ? [] : people.filter((one) => !one.knows).map((one) => fold(one.name)));
   const names = new Map([...feed.filter((post) => post.kind !== "player").map((post) => post.author), ...people.filter((one) => one.knows).map((one) => one.name)].filter((name) => !strangers.has(fold(name))).map((name) => [fold(name), name]));
-  const done = settleNetwork({ rostra: world?.rostra, feed, accounts, reactions: payload.reactions, follows: payload.follows, trends: payload.trends, names, from, to, round });
+  const done = settleNetwork({ rostra: world?.rostra, feed, accounts, reactions: payload.reactions, follows: payload.follows, trends: payload.trends, names, from, to, round, carries: person && statsAtWork(world).alwaysTrends });
   let next = { ...world, rostra: done.rostra, socialFeed: done.feed };
   const notes = [];
   if (done.gained) notes.push(`${count(done.gained)} new followers`);
