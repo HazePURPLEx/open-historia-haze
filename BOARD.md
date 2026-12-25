@@ -5,7 +5,7 @@
 *(Alpha keeps this up to date. 25 Dec, 22:05.)*
 
 **Doing**
-- The faces: Sophie first, by herself, till you like her. Then the other two, then everybody else.
+- Sophie's face, this one round, and you see it. No other face is made till you say what next; you are looking for free textures yourself.
 - Joining the last clothes and scenes into the test copy.
 - Giving the new Rise to Power its own number, 1.1.
 
