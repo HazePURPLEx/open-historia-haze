@@ -1051,3 +1051,9 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **How:** People, David Cameron, Follow them. Phone, Rostra, Explore, search Cameron: "Nobody and nothing by that name."
 - **Should:** find whoever he follows.
 - **State:** fixed, by Claude C, and in `try/editor` (`c11f3d713`).
+
+### B-132 · P3 · A heavy man's T-shirt has a slit in it
+
+- **How:** the scene maker, him, Weight near the most and Stomach high, a T-shirt and no jacket, seen from the front: a dark slit down the middle of his chest and belly. With a belt or without.
+- **Should:** whole cloth.
+- **State:** open. Found by Claude C, 25 Dec, on `maker/r1-wear`; it isn't from the hats and belts.
