@@ -131,7 +131,7 @@ def _drop(V,X,E,L,K,B,BL,BK,g,lo,h,skin,inv,grav,steps,iters,damp,floor,hold,TA,
 def bends(F_):
     """the far corners of every two triangles that share a side"""
     o=np.concatenate([F_[:,[0,1,2]],F_[:,[1,2,0]],F_[:,[2,0,1]]]); k=np.sort(o[:,:2],1); i=np.lexsort((k[:,1],k[:,0])); k=k[i];o=o[i]; m=np.where((k[1:]==k[:-1]).all(1))[0]; return np.stack([o[m,2],o[m+1,2]],1)
-def drop(who,V,F_,extra,stiff=.12,grav=.00022,steps=120,iters=10,skin=.004,pin=None,hold=0.,noise=.0015,seed=1,stretch=.9,rest=None,g=None,far=0,push=None,tether=None,floor=-9.):
+def drop(who,V,F_,extra,stiff=.12,grav=.00022,steps=120,iters=10,skin=.004,pin=None,hold=0.,noise=.0015,seed=1,stretch=.9,rest=None,g=None,far=0,push=None,tether=None,floor=-9.,wide=25):
     """extra: how much longer the cloth is than the shape it starts on: (n,) or (n,3) by direction"""
     E=edges(F_)[0]; B=bends(F_); rng=np.random.default_rng(seed); g=fld(who)['all'] if g is None else g
     def rl(E):
@@ -146,7 +146,7 @@ def drop(who,V,F_,extra,stiff=.12,grav=.00022,steps=120,iters=10,skin=.004,pin=N
     # neighbouring constraints are shuffled so no direction wins
     i=rng.permutation(len(E)); E,L=E[i],L[i]; i=rng.permutation(len(B)); B,BL=B[i],BL[i]
     A=adj(len(V),F_); D=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1)); nz=rng.normal(size=V.shape)
-    for _ in range(25): nz=D@(A@nz)
+    for _ in range(wide): nz=D@(A@nz)
     X=V+nz/ nz.std()*noise*inv[:,None]
     if push is not None: X=X+push*inv[:,None]
     s=np.full(len(V),skin) if np.isscalar(skin) else skin; st=np.asarray(stiff,float); st=np.full(len(B),st) if st.ndim==0 else (st[B[:,0]]+st[B[:,1]])/2

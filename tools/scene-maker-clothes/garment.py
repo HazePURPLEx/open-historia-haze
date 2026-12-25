@@ -121,6 +121,7 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     # pictures: the fine cloth against the thin mesh, piece by piece
     gn=normals(P,gi[low]); hi,hh=raster(uv,tri,np.c_[N3,X],size)
     A=np.c_[gn[gi],P[gi]]; lo_,lh=raster(cuv,low,A,size); ok=(hh>=0)&(lh>=0)
+    qh,ql=hi[...,:3],lo_[...,:3]; ok&=(qh*ql).sum(2)>.35*np.maximum(np.linalg.norm(qh,axis=2)*np.linalg.norm(ql,axis=2),1e-9)   # (where the thin mesh cuts across a fold there is nothing to say: filled from round it)
     nh=hi[...,:3]; nh/=np.maximum(np.linalg.norm(nh,axis=2,keepdims=True),1e-9); nl=lo_[...,:3]; nl/=np.maximum(np.linalg.norm(nl,axis=2,keepdims=True),1e-9)
     T3=low; e1=P[gi[T3[:,1]]]-P[gi[T3[:,0]]]; e2=P[gi[T3[:,2]]]-P[gi[T3[:,0]]]; d1=cuv[T3[:,1]]-cuv[T3[:,0]]; d2=cuv[T3[:,2]]-cuv[T3[:,0]]; det=d1[:,0]*d2[:,1]-d1[:,1]*d2[:,0]; det=np.where(np.abs(det)<1e-14,1e-14,det)
     Tt=(e1*d2[:,1:2]-e2*d1[:,1:2])/det[:,None]; Bt=(e2*d1[:,0:1]-e1*d2[:,0:1])/det[:,None]; h=np.maximum(lh,0); T_=Tt[h];B_=Bt[h]
@@ -175,7 +176,7 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
         if hem and behind: bh_=np.concatenate(behind).astype(int); GW[bh_[:,0]]=(GW[bh_[:,1:4]]*(bh_[:,4:]/255.)[...,None]).sum(1)
         b=len(P)+(sum(2*len(r) for r in loops(gi[low])) if hem else 0)
         for ep in extra_parts: 
-            vq=ep['V']; dd,j=ft.query(q,k=4) ; w_=1/(dd+.002); w_/=w_.sum(1,keepdims=True); X_=(fw[j]*w_[...,None]).sum(1); X_=X_.mean(0)[None].repeat(len(vq),0) if ep.get('stiff',ep.get('part',2)==2) else X_
+            vq=ep['V']; dd,j=(ft if hem else cKDTree(V)).query(vq,k=4); w_=1/(dd+.002); w_/=w_.sum(1,keepdims=True); X_=(fw[j]*w_[...,None]).sum(1); X_=X_.mean(0)[None].repeat(len(vq),0) if ep.get('stiff',ep.get('part',2)==2) else X_
             if ep.get('body'): B_=body(who); bu=np.unique(B_.bodyT); dd,j=cKDTree(B_.V[bu]).query(vq,k=8); w_=1/(dd+.003); w_/=w_.sum(1,keepdims=True); Y_=(B_.W[bu][j]*w_[...,None]).sum(1); Y_=Y_*[0 if n_.startswith(('upperarm','lowerarm','neck')) else 1 for n_ in B_.BONES]; Y_/=np.maximum(Y_.sum(1,keepdims=True),1e-9); k_=np.clip((cKDTree(V).query(vq)[0]-.004)/.05,0,1)[:,None]; X_=X_*(1-k_)+Y_*k_
             GW[b:b+len(vq)]=X_; b+=len(vq)
     K=Pack(); 
@@ -185,6 +186,9 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     if NEW and hem and behind: bh=np.concatenate(behind).astype(int); bh=bh[g2[bh[:,0]]>=0]; assert (g2[bh[:,:4]]>=0).all(); K.add('behind',g2[bh[:,:4]],'d16'); K.add('behindW',bh[:,4:].astype(np.uint8))
     K.add('pos',pos,'q16',6e-5); K.add('V',V_[:,None],'d16'); K.add('uv',np.round(np.clip(U,0,1)*32767).astype(np.int64)[:,:],'d16'); K.add('I',I,'tri'); K.add('L',I2,'tri'); 
     if NEW: fn_=normals(V,F_); K.add('tn',np.round(fn_[cKDTree(V).query(pos)[1]]*127).astype(np.int8))   # which way is out at each point, for the hems that are turned in as well
+    fr_=np.zeros(len(g2),np.uint8); b=len(P)+(sum(2*len(r) for r in loops(gi[low])) if hem else 0)
+    for ep in extra_parts: fr_[b:b+len(ep['V'])]=1 if ep.get('free') else 0; b+=len(ep['V'])
+    if fr_.any(): K.add('free',np.packbits(fr_[go],bitorder='little'))   # (a collar is never pushed in under a jacket)
     if GW is not None: si_,sw_=four(GW); K.add('si',si_); K.add('sw',sw_)
     if PT.any(): K.add('part',np.round(PT).astype(np.uint8))
     if cover is not False: tight=dict(far=.03) if (meta or {}).get('slot')=='under' else {}; c=covered(who,V,F_,**tight) if cover is True else cover; K.add('cover',np.packbits(c,bitorder='little')); K.add('tuck',np.packbits(covered(who,V,F_,margin=.005,**tight) if (meta or {}).get('slot')!='shoes' else c,bitorder='little'))

@@ -42,7 +42,7 @@ def compute(who,far=.09):
     armin=np.zeros(len(G_),np.int8)
     for n,(c,u,D,r) in enumerate(discs): m=(G_-c.astype(np.float32))@u.astype(np.float32)>0; m&=(G_[:,0]*c[0]>0)&inn; armin[m&(own|(np.linalg.norm(G_-c.astype(np.float32),axis=1)<r))]=n+1
     for n,X,ins in(('trunk',np.r_[P,discs[0][2],discs[1][2]],inn&(armin==0)),('sleeveL',np.r_[Pa[Pa[:,0]>0],discs[0][2]],armin==1),('sleeveR',np.r_[Pa[Pa[:,0]<0],discs[1][2]],armin==2)):
-        ok,d,_,_=near(X,far); e=np.full(len(G_),far,np.float32); e[ok]=np.minimum(d[:,0],far); e=np.where(ins,-e,e); same=np.abs(np.abs(al)-e*np.where(ins,-1,1))<.0012; e=np.where(same&(ins==inn),al,e); out[n]=e.reshape(N).astype(np.float16)
+        ok,d,_,_=near(X,far); e=np.full(len(G_),far,np.float32); e[ok]=np.minimum(d[:,0],far); e=np.where(ins,-e,e); same=np.abs(np.abs(al)-e*np.where(ins,-1,1))<.0012; e=np.where(same&(ins==inn),al,e); l_,c_=ndi.label((e<0).reshape(N)); big=np.bincount(l_.ravel())[1:].argmax()+1; e=np.where((e<0)&(l_.ravel()!=big),.02,e); out[n]=e.reshape(N).astype(np.float16)
     np.savez(f,**out); return out
 _C={}
 def fld(who):

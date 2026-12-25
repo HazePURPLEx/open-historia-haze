@@ -7,7 +7,7 @@ def bust_at(who,V):
 def soften_bust(who,V):
     """cloth spans the bust in one round shape: the field it lies on is evened out there"""
     if who not in _soft:
-        a=fld(who)['all']
+        a=fld(who)['all']; a[...]=np.minimum(a,ndi.gaussian_filter(a,.012/H)+.0006); y_=axes()[1][None,:,None]; h0=bone_ht(who,'upperleg01.L')[0][1]; k_=np.clip((y_-h0+.02)/.05,0,1)*np.clip((h0+.22-y_)/.06,0,1); a[...]=a*(1-k_)+np.minimum(a,ndi.gaussian_filter(a,[.016/H,.026/H,.016/H])+.0008)*k_   # (no ridge where the underwear ends)
         if who=='her':
             g=ndi.gaussian_filter(a,(.012 if NEW else .017)/H); ax=axes(); w=np.zeros_like(a); B=body(who).allV[np.unique(body(who).allT)]
             for p in bust_at(who,V):
@@ -58,13 +58,13 @@ class Fit:
         if not hasattr(s,'_t'): G_=grid_points(); s._t=s.along(np.c_[np.abs(G_[:,0]),G_[:,1:]],s.arm['L'])[0].reshape(N).astype(np.float32)
         return s._t
     def arms(s): return np.minimum(s.f['armL'],s.f['armR'])
-    def top(s,ease=.012,arm_ease=.010,sig=.02,slope=.25,arm_sig=.012,legs=True,blend=.03,wide=None,sleeves=True,arm_hang=None,below=None,high=.008):
+    def top(s,ease=.012,arm_ease=.010,sig=.02,slope=.25,arm_sig=.012,legs=True,blend=.03,wide=None,sleeves=True,arm_hang=None,below=None,high=.008,loose=True):
         g=bridge(s.torso(legs),sig,.002)
-        if NEW and s.who=='her' and sleeves:   # loose cloth spans the bust from side to side and falls straight from it
-            by=bust_at(s.who,s.V)[0][1]; k=np.clip((s.Y-s.waisty-.02)/.05,0,1)*np.clip((by+.09-s.Y)/.05,0,1); q=ndi.gaussian_filter(g,[.034/H,.010/H,.012/H]); g=g*(1-k)+np.minimum(g,np.maximum(q,g-.030))*k; slope=None if slope is None else min(slope,.20)
+        if s.who=='her':   # cloth spans the bust from side to side; loose cloth falls straight from it
+            by=bust_at(s.who,s.V)[0][1]; k=np.clip((s.Y-s.waisty-.02)/.05,0,1)*np.clip((by+.09-s.Y)/.05,0,1); q=ndi.gaussian_filter(g,[(.034 if loose else .020)/H,.010/H,.012/H]); g=g*(1-k)+np.minimum(g,np.maximum(q,g-(.030 if loose else .016)))*k; slope=None if slope is None else min(slope,.36) if loose else slope
         if slope is not None:
             y0=int((s.shy-.02-LO[1])/H); h=hang(g[:,:y0],slope); g=np.concatenate([h,g[:,y0:]],1)
-            g=np.minimum(g,ndi.gaussian_filter(g,.008/H)+.0005)
+            g=np.minimum(g,ndi.gaussian_filter(g,.008/H)+.0005); lo=np.clip((s.shy-.12-s.Y)/.08,0,1); g=g*(1-lo)+np.minimum(g,ndi.gaussian_filter(g,[.022/H,.030/H,.022/H])+.0015)*lo   # (no hard edge where it leaves the bust)
         # cloth lies on the shoulders and hangs free lower down
         k=np.clip((s.shy+.045*s.h-s.Y)/(.17*s.h),0,1); k=k*k*(3-2*k); e=ease(s.Y) if callable(ease) else .0045+(ease-.0045)*k; g=g-e
         if sleeves:
@@ -72,9 +72,19 @@ class Fit:
             if arm_hang is not None: a=hang(a,arm_hang)
             q=arm_ease if isinstance(arm_ease,tuple) else (arm_ease,arm_ease,arm_ease); w=s.arm['L']; a=a-np.interp(s.Y,[w[2][1],w[2][1]+.05*s.h,w[1][1],w[0][1]-.10*s.h,w[0][1]+.02],[q[2],q[2]*.6+q[1]*.4,q[1],q[0],.005]).astype(np.float32); kb=high+(blend-high)*np.clip((s.shy+.02-s.Y)/(.09*s.h),0,1); kb=.004+(kb-.004)*np.clip((.52-s.tarm())/.22,0,1); g=smin(g,a,kb)   # (wide in the armpit, and none where the sleeve hangs clear of the ribs)
         return g
+    def hull(s,y0,sig=.012):
+        """round both legs at once, as a skirt goes: at every height the tightest round shape that holds them, from the height y0 down"""
+        if not hasattr(s,'_hull'):
+            g=s.torso(); o=np.full_like(g,.09); i1=int((s.waisty+.05-LO[1])/H)
+            for y in range(0,i1):
+                m=(g[:,y]<0)&(np.abs(s.X[:,0])<.30); p=np.argwhere(m).astype(np.float32)
+                if len(p)<6: continue
+                k=4; h_=cv2.convexHull((p[:,::-1]*k).astype(np.int32)); im=np.zeros((g.shape[0]*k,g.shape[2]*k),np.uint8); cv2.fillConvexPoly(im,h_,1); d=ndi.distance_transform_edt(im==0)-ndi.distance_transform_edt(im==1); o[:,y]=np.clip(d[::k,::k]*H/k,-.09,.09)
+            s._hull=ndi.gaussian_filter1d(o,2.5,axis=1)
+        return s._hull
     def skirtfield(s,wy,flare=.2,ease=.008,hip=.010,sig=.045):
         """from the waist over the hips and falling wide"""
-        g=bridge(s.torso(),[sig,.02,sig],.002); pad=30; g=np.pad(g,((0,0),(0,0),(pad,0)),constant_values=.09); k=np.clip((wy+.0-s.Y)/(.10*s.h),0,1); g=g-(ease+(hip-ease)*k); i=int((wy-LO[1])/H); d=g[:,:i].copy(); r=g[:,i]; far=ndi.distance_transform_edt(r>0)*H; p=np.where(r<.05,r,np.maximum(far,r))
+        g=bridge(s.torso(),[sig,.02,sig],.002); cut=np.clip((s.crotch+.10-s.Y)/.08,0,1); g=g*(1-cut)+np.minimum(g,s.hull(wy))*cut; pad=30; g=np.pad(g,((0,0),(0,0),(pad,0)),constant_values=.09); k=np.clip((wy+.0-s.Y)/(.10*s.h),0,1); g=g-(ease+(hip-ease)*k); i=int((wy-LO[1])/H); d=g[:,:i].copy(); r=g[:,i]; far=ndi.distance_transform_edt(r>0)*H; p=np.where(r<.05,r,np.maximum(far,r))
         for y in range(i-1,-1,-1):
             fl=flare(( i-y)*H) if callable(flare) else flare; p=np.minimum(p-fl*H,np.where(g[:,y]<.08,g[:,y],9)); p=ndi.gaussian_filter(p,.8); d[:,y]=p
         return np.concatenate([d,g[:,i:]],1)

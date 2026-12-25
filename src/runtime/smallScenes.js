@@ -35,7 +35,7 @@ export const wideView = (key, view, shape) => {
 // Two of the ready pictures are of the two of them dressed, though they stand for positions in bed: there they wear what the others in bed do. (Under the
 // covers together, nothing but what the covers hide; on the edge of the bed there are none, so only the top half of what they have on is off.)
 export const BEDWEAR = Object.freeze({
-  lap: { him: { top: "none", bottom: "none", shoes: "none" }, her: { top: "none", bottom: "none", onepiece: "none", shoes: "none", under: "bra" } },
-  edge: { him: { top: "none", shoes: "none" }, her: { top: "none", onepiece: "none", shoes: "none", under: "bra" } },
+  lap: { him: { over: "none", top: "none", bottom: "none", shoes: "none" }, her: { over: "none", top: "none", bottom: "none", onepiece: "none", shoes: "none", under: "bra" } },
+  edge: { him: { over: "none", top: "none", shoes: "none" }, her: { over: "none", top: "none", onepiece: "none", shoes: "none", under: "bra" } },
 });
 export const wearIn = (key, who, person) => { const one = person || {}; return BEDWEAR[key] ? { ...one, look: { ...one.look, wear: { ...one.look?.wear, ...BEDWEAR[key][who] } } } : one; };

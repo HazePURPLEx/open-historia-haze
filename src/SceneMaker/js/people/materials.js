@@ -148,17 +148,26 @@ export const skinMaterial = (maps, share, bars) => {
 };
 
 export const FABRICS = { cotton: [0, .90, .10, 1], jersey: [1, .92, .14, 1], knit: [2, .95, .30, 1], denim: [3, .86, .05, 1], wool: [4, .93, .25, 1], satin: [5, .52, .08, 1], crepe: [0, .66, .16, 1], leather: [6, .48, 0, 1], rubber: [7, .75, 0, 1] };
+// Patterns woven or printed in a second colour, in metres on the cloth as it was cut, so that they are the same size on everything and everybody.
+export const PATTERNS = ["plain", "pinstripe", "stripes", "hoops", "check", "tartan", "dots"];
+const PRINT = /* glsl */`uniform int print; uniform vec3 ink; uniform float side;
+  float bar(float x, float every, float wide, float aa) { float d = abs(fract(x / every) - .5) * every; return mix(1. - smoothstep(wide * .5 - aa, wide * .5 + aa, d), wide / every, smoothstep(.25, .6, aa / every)); }
+  float printed(vec2 p) { vec2 w = fwidth(p) * .75 + 1e-6;
+    if (print == 1) return bar(p.x, .016, .0011, w.x) * .7; if (print == 2) return bar(p.x, .0125, .0046, w.x); if (print == 3) return bar(p.y, .030, .011, w.y);
+    if (print == 4) return (bar(p.x, .018, .009, w.x) + bar(p.y, .018, .009, w.y)) * .5;
+    if (print == 5) return clamp((bar(p.x, .058, .022, w.x) + bar(p.y, .058, .022, w.y)) * .42 + (bar(p.x + .017, .058, .0024, w.x) + bar(p.y + .017, .058, .0024, w.y)) * .45, 0., 1.);
+    vec2 q = p / .017; q.x += step(1., mod(q.y, 2.)) * .5; float d = length(fract(q) - .5) * .017, a = max(w.x, w.y); return mix(1. - smoothstep(.0032 - a, .0032 + a, d), .11, smoothstep(.25, .6, a / .017)); }`;
 const LAP = 'attribute vec4 lapv; uniform vec2 lap;', LAID = 'transformed += lapv.xyz * mix(lap.y, lap.x, lapv.w);';
 export const clothMaterial = (map, weave, lap, bars, loose) => {
-  const u = { clothMap: { value: map }, weave: { value: weave }, tint: { value: new Color("#888") }, tint2: { value: new Color("#eee") }, tint3: { value: new Color("#ddd") }, kind: { value: new Vector2(0, 0) }, fuzz: { value: .1 }, rough: { value: .9 }, tile: { value: 12 }, fade: { value: 0 }, detail: { value: .6 }, cutY: { value: -9 }, ...(lap && { lap }) };
+  const u = { clothMap: { value: map }, weave: { value: weave }, tint: { value: new Color("#888") }, tint2: { value: new Color("#eee") }, tint3: { value: new Color("#ddd") }, kind: { value: new Vector2(0, 0) }, fuzz: { value: .1 }, rough: { value: .9 }, tile: { value: 12 }, fade: { value: 0 }, detail: { value: .6 }, cutY: { value: -9 }, print: { value: 0 }, ink: { value: new Color("#eee") }, side: { value: 1 }, ...(lap && { lap }) };
   return build({ roughness: .9, metalness: 0, side: DoubleSide }, {
     vhead: "attribute float part, inner; varying float vPart, vRest;" + (lap ? LAP : ""), behind: BEHIND("inner * .012"), vertex: "vPart = part * 255.; vRest = position.y; transformed -= normal * inner * .006;" + (lap ? LAID : ""),
-    head: "varying float vPart, vRest; uniform float cutY; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard; vec3 fuzzC;",
+    head: "varying float vPart, vRest; uniform float cutY; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard; vec3 fuzzC;" + PRINT,
     colour: /* glsl */`
       if (vRest < cutY) discard;
       cM = texture2D(clothMap, vP); isTrim = smoothstep(.5, .9, vPart) * (1. - smoothstep(1.1, 1.5, vPart)); isHard = smoothstep(1.5, 1.9, vPart);
       { wV = textureGrad(weave, fract(vP * tile) * .24 + .005 + kind, dFdx(vP * tile) * .24, dFdy(vP * tile) * .24);
-        vec3 c = mix(mix(tint, tint2, isTrim), tint3, isHard); float sh = cM.a * 2.;
+        vec3 c = mix(mix(print > 0 ? mix(tint, ink, printed(vP * side)) : tint, tint2, isTrim), tint3, isHard); float sh = cM.a * 2.;
         c = mix(c * min(sh, 1.), c + (vec3(1.) - c) * .55, max(sh - 1., 0.));
         c *= mix(1., .55 + .9 * wV.b, detail * (1. - isHard)); c *= gl_FrontFacing ? 1. : .62; fuzzC = c;
         diffuseColor.rgb = c; }`,
@@ -190,7 +199,7 @@ export const hairMaterial = (strips, bars) => {
 };
 
 export const metalMaterial = (colour, still) => build({ color: colour, roughness: .28, metalness: 1 }, {}, {}, still ? "metal-still" : "metal", { still });
-export const glassMaterial = () => new MeshStandardMaterial({ color: "#dfe8ee", roughness: .04, metalness: 0, transparent: true, opacity: .10, depthWrite: false });
+export const glassMaterial = (dark) => new MeshStandardMaterial({ color: dark ? "#0d0c0b" : "#dfe8ee", roughness: dark ? .12 : .04, metalness: 0, transparent: true, opacity: dark ? .88 : .10, depthWrite: false });
 
 export const eyeMaterial = () => {
   const u = { iris: { value: new Color("#5f3a1e") }, look: { value: new Vector2() } };

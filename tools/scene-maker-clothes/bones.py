@@ -10,8 +10,12 @@ def lap_of(V,F_):
     A=sp.coo_matrix((np.concatenate(W),(np.concatenate(I),np.concatenate(J))),shape=(n,n)).tocsr(); area=np.linalg.norm(np.cross(V[F_[:,1]]-V[F_[:,0]],V[F_[:,2]]-V[F_[:,0]]),axis=1)/2; m=np.zeros(n)
     for k in range(3): np.add.at(m,F_[:,k],area/3)
     return sp.diags(np.asarray(A.sum(1)).ravel())-A,np.maximum(m,1e-9)
-def follow(who,V,F_,slot,sleeve=None,skirt=False,collar=False,loose=.010,even=.022):
+def follow(who,V,F_,slot,sleeve=None,skirt=False,collar=False,loose=.010,even=.022,heeled=False,legs=False):
     """slot as in the file's meta; sleeve: True for points of a sleeve (None: it has none). collar: it stands up the neck and goes with it. Gives (n, bones)"""
+    if heeled:   # a shoe with a heel is one stiff thing on the foot; a boot's leg goes with the shin
+        B=body(who); O=np.zeros((len(V),len(B.BONES))); a=B.heads[B.BONES.index('foot.L')][1]; k=np.clip((V[:,1]-a+.01)/.06,0,1); k=k*k*(3-2*k)
+        for q,sg in(('L',1),('R',-1)): m=V[:,0]*sg>0; O[m,B.BONES.index('foot.'+q)]=1-k[m]; O[m,B.BONES.index('lowerleg02.'+q)]=k[m]
+        return O
     B=body(who); BN=B.BONES; at=BN.index; W=B.W.copy(); n=len(V); J=lambda b:B.heads[at(b)]; nb=len(BN)
     # feet and hands: cloth goes no further than the shin or, on an arm, the forearm
     for q in 'LR':
@@ -40,7 +44,7 @@ def follow(who,V,F_,slot,sleeve=None,skirt=False,collar=False,loose=.010,even=.0
         for q,sg in(('L',1),('R',-1)):
             A=[J('upperarm01.'+q),J('lowerarm01.'+q),J('wrist.'+q)]; m=sleeve&(V[:,0]*sg>0); e=A[1]-A[0]; u=((V-A[0])@e)/(e@e); k=np.clip((u-.18)/.30,0,1)*m; k=k*k*(3-2*k); g=trunk+[at('clavicle.'+q),at('shoulder01.'+q)]+[x for l in legs for x in l]; s_=(T[:,g]*k[:,None]).sum(1); T[:,g]*=(1-k)[:,None]; lower=u>1; T[:,at('upperarm02.'+q)]+=np.where(lower,0,s_); T[:,at('lowerarm01.'+q)]+=np.where(lower,s_,0)
     soft=lambda v:(lambda k:k*k*(3-2*k))(np.clip(v,0,1)); hip=J('upperleg01.L')[1]-.05; y=V[:,1]
-    if (skirt or slot=='onepiece') or (slot=='over' and V[:,1].min()<hip-.05):
+    if not legs and ((skirt or slot=='onepiece') or (slot=='over' and V[:,1].min()<hip-.05)):
         leg=soft((hip+.03-y)/.14)*(np.abs(V[:,0])<(.32 if sleeve is None else .9))*(1 if sleeve is None else (~sleeve)); shin=soft((J('lowerleg01.L')[1]+.03-y)/.12); gl=[x for l in legs for x in l]; rest=(T[:,trunk]*leg[:,None]).sum(1); lg=T[:,gl].sum(1); al=lg+rest; T[:,trunk]*=(1-leg)[:,None]; on=leg>0
         T[np.ix_(on,gl)]=0; T[on,legs[1][0]]=(al*(1-shin))[on]; T[on,legs[2][0]]=(al*shin)[on]
     if top or skirt:
@@ -53,7 +57,7 @@ def follow(who,V,F_,slot,sleeve=None,skirt=False,collar=False,loose=.010,even=.0
         e=np.zeros(n,bool); fs=sleeve[F_]; mix=fs.any(1)&~fs.all(1); e[F_[mix]]=True; ds=cKDTree(V[e]).query(V)[0] if e.any() else np.full(n,9.); low=np.zeros(n)
         for q,sg in(('L',1),('R',-1)): a0=J('upperarm01.'+q); low=np.maximum(low,(V[:,0]*sg>0)*np.clip((a0[1]-.01-y)/.05,0,1))
         sure=sure*(1-low*np.exp(-(ds/.055)**2)*.995)
-    if skirt or slot in('onepiece','over'): sure=np.where(y<hip+.03,np.maximum(sure,.5),sure)
+    if not legs and (skirt or slot in('onepiece','over')): sure=np.where(y<hip+.03,np.maximum(sure,.5),sure)
     L,m=lap_of(V,F_); on=np.where(T.max(0)>1e-4)[0]; k=even**2
     A_=(sp.diags(m*sure/k)+L).tocsc(); X=np.maximum(sla.splu(A_).solve((m*sure/k)[:,None]*T[:,on]),0); O=np.zeros((n,nb)); O[:,on]=X/X.sum(1,keepdims=True); return O
 def four(W):

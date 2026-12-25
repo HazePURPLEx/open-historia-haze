@@ -67,7 +67,7 @@ export const ownPicture = (kept, picture, { him = null, her = null, made = [], y
   if (!Array.isArray(kept)) return null;
   if (!READ.has(kept)) READ.set(kept, kept.map((one) => { try { return typeof one?.what === "string" ? { ...one, what: JSON.parse(one.what) } : one; } catch { return null; } }).filter(Boolean));
   const own = ownSmall(READ.get(kept), picture), scene = own ? soundScene(own.what) : null; if (!scene) return null;
-  const move = moveAlone(scene, 0), asThere = (made, there) => (!made ? null : scene.covers ? { ...made, look: { ...made.look, wear: { ...made.look?.wear, ...there?.look?.wear } } } : made);
+  const move = moveAlone(scene, 0), asThere = (made, there) => (!made ? null : scene.covers ? { ...made, look: { ...made.look, wear: { ...made.look?.wear, over: "none", ...there?.look?.wear } } } : made);
   him ||= you ? hisLook(made, you, move) : null; her ||= name ? looksOf(made, [name], move)[0] : null;
   return { id: `own-${clean(own.id, 60)}-${Number(own.at) || 0}`, name: clean(scene.name || own.name, 60), shown: shownWith({ play: () => move }, { him: asThere(him, move.people?.him), her: asThere(her, move.people?.her) }) };
 };

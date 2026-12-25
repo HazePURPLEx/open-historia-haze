@@ -29,6 +29,7 @@ def piece(V,F2,out,flat=None,part=0,sh=None,**kw):
     n=np.cross(V[F2[:,1]]-V[F2[:,0]],V[F2[:,2]]-V[F2[:,0]]); 
     if (n*out[F2[:,0]]).sum()<0: F2=F2[:,::-1]
     o=dict(V=V,F=F2,part=part,**kw)
+    assert np.isfinite(V).all() and (flat is None or np.isfinite(flat).all()); 
     if flat is not None: o['flat']=flat
     if sh is not None: o['sh']=sh
     return o
@@ -66,7 +67,7 @@ def patch(C,poly,at,out=np.array([0,0,1.]),up=np.array([0,1.,0]),lift=.0035,n=9,
     c=S.mean(0); W=F3[len(F2):]; wn=np.cross(V[W[:,1]]-V[W[:,0]],V[W[:,2]]-V[W[:,0]]); bad=(wn*(V[W].mean(1)-c)).sum(1)<0; W[bad]=W[bad][:,::-1]; o['F']=np.r_[o['F'],W]; return o
 def line(C,P,wide,part=2,thick=.0018,n=40,**kw):
     """a zip or a strap laid along points P of the cloth"""
-    P,_=even_path(P,n); P=smoothly(P,3); S,N_=C.on(P); N_=smoothly(N_,4); N_/=np.linalg.norm(N_,axis=1,keepdims=True); o=strip(S,N_,wide,thick,part=part); f=np.cross(o['V'][o['F'][:,1]]-o['V'][o['F'][:,0]],o['V'][o['F'][:,2]]-o['V'][o['F'][:,0]])
+    assert np.isfinite(P).all(); P,_=even_path(P,n); P=smoothly(P,3); S,N_=C.on(P); N_=smoothly(N_,4); N_/=np.linalg.norm(N_,axis=1,keepdims=True); o=strip(S,N_,wide,thick,part=part); f=np.cross(o['V'][o['F'][:,1]]-o['V'][o['F'][:,0]],o['V'][o['F'][:,2]]-o['V'][o['F'][:,0]])
     if (f*np.tile(N_,(4,1))[o['F'][:,0]]).sum()<0: o['F']=o['F'][:,::-1]
     o['stiff']=False; o.update(kw); return o
 def buttons(C,xy,r,side=1,part=2): return [button(C.X,C.F,np.array([x,y,.5]),r,part=part,n=10) for x,y in xy]

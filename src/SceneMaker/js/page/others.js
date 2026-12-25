@@ -81,7 +81,7 @@ export const joinedBy = (s, others, blank, free = () => true) => {
 export const recast = (s, here, blank, free = () => true, { more = true } = {}) => {
   const lent = [], women = here?.her || [], put = (at, who) => {
     if (!at || !who) return; const { p } = at, was = copy(p), wear = s.covers && p.look?.wear; for (const k of Object.keys(p)) if (k !== "away" && k !== "as") delete p[k];
-    Object.assign(p, { shape: {}, look: {} }, copy(who)); if (wear) { p.clothes = copy(p.look.wear || {}); p.look.wear = { ...p.look.wear, ...copy(wear) }; } lent.push({ id: at.id, w: at.w, was, now: JSON.stringify(p) });
+    Object.assign(p, { shape: {}, look: {} }, copy(who)); if (wear) { p.clothes = copy(p.look.wear || {}); p.look.wear = { ...p.look.wear, over: "none", ...copy(wear) }; } lent.push({ id: at.id, w: at.w, was, now: JSON.stringify(p) });
   };
   const all = everybody(s), places = all.filter((o) => o.w === "her"); put(all.find((o) => o.w === "him"), here?.him); women.forEach((who, i) => { if (places[i]) put(places[i], who); else if (more) addOne(s, "her", who, blank, free); }); return lent;
 };

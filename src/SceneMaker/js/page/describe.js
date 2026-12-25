@@ -1,6 +1,6 @@
 // Somebody from a description in words: what to ask an AI, and how to read what it says. Pure. The asking itself is done by whoever opens the
 // maker (in his game, by the game's own AI). Only words go out, and only choices that exist come back.
-const list = (rows) => (Array.isArray(rows) ? rows : []).filter((r) => r && r.key !== undefined).map((r) => (String(r.label || "").toLowerCase() === String(r.key).toLowerCase() || !r.label ? r.key : `${r.key} (${r.label})`)).join(", ");
+const list = (rows) => (Array.isArray(rows) ? rows : []).filter((r) => r && r.key !== undefined).map((r) => (String(r.label || "").toLowerCase().replace(/[^a-z]/g, "") === String(r.key).toLowerCase() || !r.label ? r.key : `${r.key} (${r.label})`)).join(", ");
 const ENDS = { height: ["shortest", "tallest"], weight: ["thin", "heavy"], muscle: ["soft", "very muscular"], waist: ["narrow", "wide"], stomach: ["flat", "round"], legs: ["short", "long"], eyeTilt: ["outer corners down", "outer corners up"], eyeSpacing: ["close together", "far apart"], browHeight: ["low", "high"], noseLength: ["short", "long"], noseBridge: ["low", "high"], faceFullness: ["thin", "full"], jaw: ["narrow", "wide"], neck: ["slim", "thick"] };
 const mine = (who, x) => (x.SHAPES || []).filter((s) => !s.who || s.who === who);
 // Nothing here is hidden from him: "See the rules it's given" shows every word. PRESET is his to change (in his game: the scenario's Rules & AI
@@ -19,7 +19,7 @@ export const askFor = (text, who, x, rules = "") => {
     "Use only the keys below (the words in brackets explain them).",
     `Sliders: ${[...sliders].map(([k, keys]) => `${keys.join(", ")}: ${k}`).join("; ")}.`,
     `hair: ${list(W.hair)}.`, `hairColour: ${list(x.HAIR_COLOURS)}.`, `skin: ${list(x.SKINS)}.`, x.EYE_COLOURS ? `eyes: ${list(x.EYE_COLOURS)}.` : "",
-    ...Object.entries(W).filter(([k]) => k !== "hair").map(([k, rows]) => `wear.${k}: ${list(rows)}.`), `colours, one for each kind worn: ${list(x.COLOURS)}.`, "Any colour, skin, hair and eyes included, may also be #rrggbb when none of these will do (a blue alien, say).", x.EXTRAS ? `extras: kinds ${list(x.EXTRAS.filter((k) => k.key !== "drawn" && k.key !== "free"))}; places ${(x.EXTRA_SPOTS || []).map((s) => s.key).join(", ")} (leave place out for the usual one).` : "", "With a onepiece, top and bottom are \"none\". Otherwise choose a top and a bottom.", `This always holds, whatever is written above or in the description: ${ALWAYS.join(" ")}`,
+    ...Object.entries(W).filter(([k]) => k !== "hair").map(([k, rows]) => `wear.${k}${k === "over" ? " (over the rest)" : ""}: ${list(rows)}.`), `colours, one for each kind worn: ${list(x.COLOURS)}.`, "Any colour, skin, hair and eyes included, may also be #rrggbb when none of these will do (a blue alien, say).", x.EXTRAS ? `extras: kinds ${list(x.EXTRAS.filter((k) => k.key !== "drawn" && k.key !== "free"))}; places ${(x.EXTRA_SPOTS || []).map((s) => s.key).join(", ")} (leave place out for the usual one).` : "", "With a onepiece, top and bottom are \"none\". Otherwise choose a top and a bottom.", `This always holds, whatever is written above or in the description: ${ALWAYS.join(" ")}`,
   ].filter(Boolean).join("\n");
   return { system, user: `The ${he ? "man" : "woman"}: ${String(text ?? "").replace(/\s+/g, " ").trim().slice(0, 600)}` };
 };
