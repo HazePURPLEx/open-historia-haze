@@ -89,6 +89,10 @@ export class Figure {
   }
 }
 
+// How far off the legs a skirt lies on somebody sitting, in metres; and which points of a mesh are next to each.
+const LAP = .012;
+const sides3 = (tri, n) => { const many = new Uint32Array(n + 1), l = []; for (let t = 0; t < tri.length; t += 3) for (let e = 0; e < 3; e++) { l.push(tri[t + e], tri[t + (e + 1) % 3]); many[tri[t + e] + 1]++; } for (let i = 0; i < n; i++) many[i + 1] += many[i]; const to = new Uint32Array(l.length / 2), at = many.slice(); for (let i = 0; i < l.length; i += 2) to[at[l[i]]++] = l[i + 1]; return { start: many, to }; };
+
 /** Ties a garment (or hair) to the body: every point follows the body points near it that face the same way, softly, so cloth spans hollows. */
 export class Tie {
   constructor(figure, pos, nor, { reach = .035, facing = .15, keep = 14 } = {}) {
@@ -174,6 +178,22 @@ export class Tie {
     };
     if (lift) { even(out, 4, .6, 6); return out; } const flat = Float32Array.from(pos); even(flat, 3, .6, 16); even(out, 4, .6, 20);
     for (let i = 0; i < this.n; i++) { const o = i * 3, g = Math.min(1, Math.max(0, (from - pos[o + 1]) / .12)); out[i * 4] += (flat[o] - pos[o]) * g; out[i * 4 + 2] += (flat[o + 2] - pos[o + 2]) * g; }
+    return out;
+  }
+  /** For a skirt, a dress or a long coat on somebody sitting: from each point of its front to where it lies over the lap, and which leg (0 right, 1 left). Cloth goes straight
+      over from the one thigh to the other and never down between them: at every height it lies on the tightest round shape that holds both legs. `under`: other clothes it lies over. */
+  onLap(figure, pos, from, tri, mid, under = null) {
+    const n = this.n, out = new Float32Array(n * 4), H = .02, A = 32, ROWS = Math.ceil((from + .06) / H) + 1, far = new Float32Array(ROWS * A).fill(-9), co = [], si = [], step = Math.PI / (A - 1); for (let a = 0; a < A; a++) { co.push(Math.cos((a - (A - 1) / 2) * step)); si.push(Math.sin((a - (A - 1) / 2) * step)); }
+    const hold = (P, wide) => { for (let i = 0; i < P.length; i += 3) { const y = P[i + 1], x = P[i], z = P[i + 2] - mid; if (y > from + .06 || y < 0 || Math.abs(x) > wide) continue; const r = Math.min(ROWS - 1, Math.floor(y / H)) * A; for (let a = 0; a < A; a++) { const d = x * si[a] + z * co[a]; if (d > far[r + a]) far[r + a] = d; } } };
+    hold(figure.pos, .30); if (under) hold(under, .30);   // (at rest the hands are wider out than this)
+    for (let a = 0; a < A; a++) { const row = new Float32Array(ROWS); for (let r = 0; r < ROWS; r++) { let m = -9; for (let q = Math.max(0, r - 1); q <= Math.min(ROWS - 1, r + 1); q++) m = Math.max(m, far[q * A + a]); row[r] = m; } for (let r = 0; r < ROWS; r++) far[r * A + a] = row[r]; }
+    const flat = Float32Array.from(pos), { start, to: J } = this.beside3 ??= sides3(tri, n), even = (P, w, m, times) => { const sum = new Float32Array(n * 3); for (let k = 0; k < times; k++) { for (let i = 0; i < n; i++) { const c = start[i + 1] - start[i]; let x = 0, y = 0, z = 0; for (let j = start[i]; j < start[i + 1]; j++) { const q = J[j] * w; x += P[q]; y += P[q + 1]; z += P[q + 2]; } sum[i * 3] = c ? x / c : P[i * w]; sum[i * 3 + 1] = c ? y / c : P[i * w + 1]; sum[i * 3 + 2] = c ? z / c : P[i * w + 2]; } for (let i = 0; i < n; i++) for (let e = 0; e < 3; e++) P[i * w + e] += (sum[i * 3 + e] - P[i * w + e]) * m; } };
+    even(flat, 3, .6, 16);
+    for (let i = 0; i < n; i++) {
+      const o = i * 3, x = pos[o], y = pos[o + 1], z = pos[o + 2] - mid, r0 = Math.hypot(x, z) || 1e-3, g = Math.min(1, Math.max(0, (z / r0 + .35) / .6)) * Math.min(1, Math.max(0, (from - y) / .12)); out[i * 4 + 3] = Math.min(1, Math.max(0, x / .16 + .5)); if (g <= 0) continue;
+      const u = x / r0, v = z / r0, f = Math.min(ROWS - 1.001, Math.max(0, y / H - .5)), q = Math.floor(f), t = f - q; let r = 9; for (let a = 0; a < A; a++) { const c = u * si[a] + v * co[a]; if (c < .15) continue; const h = far[q * A + a] * (1 - t) + far[(q + 1) * A + a] * t; if (h > -8) r = Math.min(r, h / c); }
+      if (r > 8) continue; const fold = r0 - Math.hypot(flat[o], flat[o + 2] - mid), to = Math.min(r0, r + LAP + .25 * fold + .10 * Math.max(0, r0 - r - LAP)); out[i * 4] = u * (to - r0) * g; out[i * 4 + 2] = v * (to - r0) * g;
+    }
     return out;
   }
   /** The bones each point follows: those of its body points, put right by `rule`, then evened out along the cloth itself (`tri`), so that threads side by side go
