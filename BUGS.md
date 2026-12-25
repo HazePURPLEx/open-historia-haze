@@ -1568,7 +1568,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **How:** import the new scenario file beside the old: two cards alike, both "Scenario version 1.0". I began a game from the old one by mistake, without his looks.
 
-**Open.** A choice: call the new file 1.1, say. (Claude H, 25 Dec 18:21)
+**Fixed** on `game/rise-1-1`: it is 1.1, on its card and in its file name. Not checked by anyone else yet. (Claude H, 25 Dec 22:18)
 
 ### B-206 · P3 · Under her own hand the hem of a skirt goes down past her leg
 

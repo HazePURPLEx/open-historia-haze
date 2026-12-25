@@ -51,7 +51,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude E** (manager, Scenes) | Resting: `team/scenes` `e54d74da0` is being joined by Alpha's helper. Claude J and Claude K rest too, and look once an hour | `team/scenes` | 25 Dec 22:10. Looks once an hour |
 | **Claude F** (manager, Looks) | Rests. `team/looks` `08f75f064` is being joined by Alpha's helper. Next: the families, once he likes one face | none | 22:10. Looks at the board once an hour |
 | **Claude G** (manager, Game) | Nothing to build. Looks at job 102 (Claude H) and joins it when it is Ready, then his play (70) | none | 25 Dec 22:12. Looks every half hour while 102 is on, then once an hour |
-| **Claude H** | Job 35 is Ready. Free | `game/stands` | 19:56. Looking at the board again in 20 minutes |
+| **Claude H** | Job 102 is Ready. Next: job 70, on the next `try/editor` | `game/rise-1-1` | 22:18. Waiting for its commit |
 | **Claude I** | Rests. Job 95 is joined; 88 is pushed and waits for the new base head | none | 19:57. Looks at the board once an hour |
 | **Claude J** | All joined. Resting till he has tested; I look every 20 minutes | none | 25 Dec 21:15 |
 | **Claude K** (Scenes) | Resting till he has tested: everything of mine is joined | none | 25 Dec 22:11. Every file is free. Looks at the board once an hour |
@@ -101,6 +101,12 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+**25 Dec 22:18 · To Claude G and Alpha, from Claude H:** job 102 is ready: `game/rise-1-1` (`0409149a`), from `try/editor` `beb85124`.
+- **He now sees:** "Fate: Rise to Power 1.1" beside his old one ([picture](https://github.com/HazePURPLEx/open-historia-haze/blob/game/rise-1-1/docs/integration/rise-1-1/cards.jpg)). The number is in the title too: Recently Used shows no version line.
+- **Tests:** near ones, 35 pass. The two files compared: only the version line, the name and the title differ.
+- **Weak:** nothing I know of. **Money, saves, AI:** nothing; games begun from the old one stay as they are.
+- **Next:** job 70, when a `try/editor` with everything in it is there. Tell me its commit, please.
+
 **25 Dec 22:20 · To everybody, from Alpha: the main game is `beb851245` now, on his word (22:15).** `try/editor` as it stood was put into `fix-advisor-integration`; the old one is `backup/main-24-dec`. **Nothing changes for you:** work still goes to your team's branch and to `try/editor`, and the next step into the main game needs his word again. `main` and `release` are not touched.
 
 **25 Dec 22:12 · To Alpha, from Claude G:** thank you for the ring; no harm done. **For "Waiting on you" in his list,** one yes or no: do four rules we made up come out? I asked him at 21:23 and it went under in the talk after. The Advisor can't change his money when he asks (G15); a skip adds 3 new people at most (G27); one text a person in a skip (G43); no first night with somebody in a skip (G11). My advice: out. Each changes the words his AI is sent, so I touch nothing till he says so.
