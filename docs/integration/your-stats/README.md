@@ -28,3 +28,17 @@ All of it is in `src/runtime/yourStats.js`, every number of the plan's tables wi
 - `movePersonStat` (press, parties, Rostra, research) moves a bar and gives no reason. Job 4a and 4b.
 
 **To the AI:** nothing sent has changed. **Tests:** `yourStats.test.js`, twelve.
+
+# Job 2: the scenario's own list
+
+25 December 2026, Claude L, on `game/stats-scenario` (with job 24 under it). Fate: Rise to Power starts with the ten bars, his three lives and Power control in place of the 21; Partners, wives, children and Fortune are counted as before.
+
+![Before, and now](new-list.jpg)
+
+- **Each begins where it did, the same in all three strengths:** the plan gives no other figures. Trust begins at 50, where Reputation was.
+- Nothing drifts any more: Fame doesn't fade by itself, and Stress and Energy have gone. The easing down is job 4b's.
+- Clinical Research and Product Manufacturing raise Trust, as they raised Scientific reputation. Two of the hint lines wait for Trust 60. The Gemini Engine puts him on form twice as fast, where it halved Stress: `onForm` counts it.
+- Where he begins is kept as soon as the start form is filed (`withYourStatsBegun`, in `advisor.jsx`).
+- **To the AI, in a new game:** the block about his stats is 2,507 characters with a message to the Advisor (9,795 before) and 2,068 with a skip (9,356). Job 5 changes it again, to the plan's wording.
+- **6.6, 6.7 and games already begun are as they were.** Tried: a new game from each copy of the scenario, the form sent, the You screen opened.
+- **No notice yet:** the bars don't count in the sums till jobs 3a to 3d are in, so it goes with the You screen (job 6). Some pages still say "Public profile" in words of their own.

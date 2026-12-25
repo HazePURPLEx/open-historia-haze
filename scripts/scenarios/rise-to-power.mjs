@@ -4,6 +4,7 @@
 //   node scripts/scenarios/rise-to-power.mjs [--to=<file>]
 import fs from "node:fs";
 import JSZip from "jszip";
+import { yourStatRows } from "../../src/runtime/yourStats.js";
 
 const HERE = new URL("./rise-to-power/", import.meta.url);
 const text = (name) => fs.readFileSync(new URL(name, HERE), "utf8").trim();
@@ -54,6 +55,8 @@ direction.rulesSummary = text("summary.md");
 // The words 6.6 gives the AI for its jobs: only that the game counts the votes.
 const tasks = pack.data.prompts.guidance.tasks;
 for (const task of ["jumpForward", "autoJumpForward"]) tasks[task].history = once(tasks[task].history, "Elections fall on their real dates with their real winners;", "Elections fall on their real dates, and the game counts the votes;");
+// (Fame is what his Public profile is called now.)
+for (const task of ["jumpForward", "autoJumpForward"]) tasks[task].orders = once(tasks[task].orders, "in proportion to his Public profile", "in proportion to his Fame");
 // The Bedroom's rules: the game works out the chance of a child itself.
 world.household.bedroom.rules = once(world.household.bedroom.rules, " Where only narrative guidance exists, the original rough likelihood per eligible encounter is 5% unprotected or 1% protected before individual factors.", "");
 
@@ -76,6 +79,21 @@ people.splice(people.indexOf(delphine), 0, { name: "Sir Julian Marchbank", group
   notes: "Set the price that killed Lorraine and has never thought about it since. Knighted in the 2016 New Year Honours for services to medicine. Charming on a stage, bored by patients, careful with lawyers. Wants to be Lord Marchbank, and to sell the firm at the top. Married to Delphine. Doesn't know him; not met yet." });
 // (Named here and listed by the game when its market opens, marketRegistry.js: the market's own record belongs to whatever name the player picks.)
 world.scenarioFirms = [{ name: "Haverstock Pryce", sector: "pharma", price: 6.4, shares: 60000000, float: 0.45, location: "London, United Kingdom" }];
+
+// --- His bars ---
+// Ten that count, his three lives and his Power control, in place of the 21 ("design a system that impacts, we don't want anything that is
+// meaningless", HazePURPLEx, 2026-12-25; src/runtime/yourStats.js). Fortune, partners, wives and children are counted as before. Each begins where it
+// did, in all three strengths; Trust where Reputation was. Nothing drifts by itself any more.
+const was = world.person, now = new Set(yourStatRows().map((row) => row.key)), COUNTED = ["fortune", "partners", "wives", "children"];
+const gone = new Set(was.stats.map((row) => row.key).filter((key) => !now.has(key) && !COUNTED.includes(key)));
+// (What raised one of those raises the one in its place, and a lead that waited for one waits for the other.)
+const INSTEAD = { scientificReputation: "reputation", financialCredibility: "reputation" }, instead = (key) => INSTEAD[key] || key;
+world.person = { ...was, stats: [...COUNTED.map((key) => was.stats.find((row) => row.key === key)), ...yourStatRows()], values: Object.fromEntries(Object.entries(was.values).filter(([key]) => !gone.has(key))), drift: {},
+  leads: was.leads.map((lead) => (INSTEAD[lead.stat] ? { ...lead, stat: instead(lead.stat), min: 60 } : lead)), yours: { began: {}, last: {}, log: [] } };
+for (const tech of world.science.tree) for (const effect of tech.effects || []) effect.stat = instead(effect.stat);
+if (world.person.leads.some((lead) => gone.has(lead.stat)) || world.science.tree.some((tech) => (tech.effects || []).some((effect) => !now.has(effect.stat)))) throw new Error("Something still goes by a bar that has gone.");
+power("Gemini Engine").effects = once(power("Gemini Engine").effects, "stress rises ×0.5", "form rises ×2");
+him.identities[0].notes = once(him.identities[0].notes, "his own Public profile does not", "his own Fame does not");
 
 // What an eighteen-year-old in his place already has, so that nothing of his start hangs on the AI writing it.
 const own = (name, category, more = {}) => ({ name, category, value: 0, quantity: 1, wearing: false, secret: false, ...more });

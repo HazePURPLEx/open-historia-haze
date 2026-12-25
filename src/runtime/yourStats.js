@@ -30,21 +30,21 @@ const fine = (value) => Math.round(value * 10000) / 10000;
 // --- The bars --------------------------------------------------------------------------------------------------------------------------------
 export const MOST = 100;
 export const BARS = Object.freeze([
-  { key: "fitness", label: "Fitness", group: "body", color: "#22c55e", extra: "A street fight is over within a day" },
-  { key: "intellect", label: "Intellect", group: "body", color: "#60a5fa", extra: "A technology you finish starts the next one you take up in its field a quarter done" },
-  { key: "charm", label: "Charm", group: "people", color: "#f472b6", extra: "Everybody new starts out friendly" },
-  { key: "publicProfile", label: "Fame", group: "people", color: "#38bdf8", extra: "A good post always trends on Rostra" },
-  { key: "connections", label: "Connections", group: "people", color: "#14b8a6", extra: "One of the month's two offers is always from somebody powerful" },
-  { key: "reputation", label: "Trust", group: "people", color: "#0891b2", extra: "Loans and mortgages at half the interest" },
-  { key: "business", label: "Business", group: "power", color: "#eab308", extra: "Investors open with the most they had in mind" },
-  { key: "leadership", label: "Leadership", group: "power", color: "#b45309", extra: "A manager costs you nothing" },
-  { key: "politicalInfluence", label: "Influence", group: "power", color: "#3b82f6", extra: "A side you back starts five points up" },
-  { key: "underworld", label: "Street name", group: "power", color: "#a8a29e", extra: "Gangs come and offer to stand with you" },
+  { key: "fitness", label: "Fitness", icon: "♦", group: "body", color: "#22c55e", extra: "A street fight is over within a day" },
+  { key: "intellect", label: "Intellect", icon: "◈", group: "body", color: "#60a5fa", extra: "A technology you finish starts the next one you take up in its field a quarter done" },
+  { key: "charm", label: "Charm", icon: "❖", group: "people", color: "#f472b6", extra: "Everybody new starts out friendly" },
+  { key: "publicProfile", label: "Fame", icon: "◉", group: "people", color: "#38bdf8", extra: "A good post always trends on Rostra" },
+  { key: "connections", label: "Connections", icon: "⌘", group: "people", color: "#14b8a6", extra: "One of the month's two offers is always from somebody powerful" },
+  { key: "reputation", label: "Trust", icon: "★", group: "people", color: "#0891b2", extra: "Loans and mortgages at half the interest" },
+  { key: "business", label: "Business", icon: "£", group: "power", color: "#eab308", extra: "Investors open with the most they had in mind" },
+  { key: "leadership", label: "Leadership", icon: "◆", group: "power", color: "#b45309", extra: "A manager costs you nothing" },
+  { key: "politicalInfluence", label: "Influence", icon: "⚖", group: "power", color: "#3b82f6", extra: "A side you back starts five points up" },
+  { key: "underworld", label: "Street name", icon: "☠", group: "power", color: "#a8a29e", extra: "Gangs come and offer to stand with you" },
 ].map(Object.freeze));
 export const LIVES = Object.freeze([
-  { key: "warlord", label: "Warlord", color: "#dc2626" }, { key: "architect", label: "Architect", color: "#64748b" }, { key: "paragon", label: "Paragon", color: "#22c55e" },
+  { key: "warlord", label: "Warlord", icon: "⚔", color: "#dc2626" }, { key: "architect", label: "Architect", icon: "♜", color: "#64748b" }, { key: "paragon", label: "Paragon", icon: "✦", color: "#22c55e" },
 ].map(Object.freeze));
-export const POWER_CONTROL = Object.freeze({ key: "ringControl", label: "Power control", color: "#0e7490" });
+export const POWER_CONTROL = Object.freeze({ key: "ringControl", label: "Power control", icon: "◎", color: "#0e7490" });
 const KEYS = [...BARS, ...LIVES, POWER_CONTROL].map((one) => one.key);
 export const isYourBar = (key) => KEYS.includes(key);
 const rowOf = (key) => BARS.find((one) => one.key === key) || LIVES.find((one) => one.key === key) || (key === POWER_CONTROL.key ? POWER_CONTROL : null);
@@ -163,7 +163,7 @@ export const withYourStatsBegun = (world) => {
 };
 
 // The rows a scenario ships for them, as person.js keeps its stats.
-export const yourStatRows = () => [...BARS, ...LIVES, POWER_CONTROL].map(({ key, label, color }) => ({ key, label, kind: "index", color, prefix: "", suffix: "", decimals: 0, compact: false, minimum: 0, maximum: MOST }));
+export const yourStatRows = () => [...BARS, ...LIVES, POWER_CONTROL].map(({ key, label, icon, color }) => ({ key, label, kind: "index", icon, color, prefix: "", suffix: "", decimals: 0, compact: false, minimum: 0, maximum: MOST }));
 
 const logged = (log, { on, stat, why, by }) => {
   const at = log.findIndex((row) => row.stat === stat && row.why === why && month(row.on) === month(on) && Math.sign(row.by) === Math.sign(by));
@@ -199,9 +199,10 @@ export const counted = (world, { what = "", size = "medium", stat = "", by = 0, 
   }
   return rows.length ? { world: next, moved: rows } : { world, moved: [] };
 };
-// What puts him on form: a good night, family, rest, a better home, a month with every bill paid.
+// What puts him on form: a good night, family, rest, a better home, a month with every bill paid. A power that eased Stress puts him on it faster
+// ("form rises ×2").
 export const onForm = (world, { by = 0, date = "" } = {}) => (hasYourStats(world) && isGameDate(date) && by > 0
-  ? { ...world, person: { ...world.person, yours: { ...normalizeYours(world.person.yours), form: { value: two(Math.min(MOST, formOf(world, date) + by)), on: date } } } } : world);
+  ? { ...world, person: { ...world.person, yours: { ...normalizeYours(world.person.yours), form: { value: two(Math.min(MOST, formOf(world, date) + withPowerEffects(world.character, { key: "form", label: "Form" }, by))), on: date } } } } : world);
 
 // --- For him to read ------------------------------------------------------------------------------------------------------------------------
 const up = (value) => `${Math.round((value - 1) * 100)}%`, down = (value) => `${Math.round((1 - value) * 100)}%`, part = (value) => `${Math.round(value * 100)}%`;

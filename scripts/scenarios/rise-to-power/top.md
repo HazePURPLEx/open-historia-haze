@@ -1,5 +1,5 @@
 1. What he has done comes back to him, in proportion: crimes, violence, affairs and crossing powerful people bring investigations, angry partners and husbands, rivals and press; money, however much and however fast, draws press and rivals at most, never investigations.
-2. The game counts Partners, Wives, Children, votes, money and everything on his records. His Warlord, Architect and Paragon follow his own choices, never events; Stress follows what his life puts on him; Public profile, his skills, Connections and Underworld standing follow what he does.
+2. The game counts Partners, Wives, Children, votes, money and everything on his records. His Warlord, Architect and Paragon follow his own choices, never events; his other bars follow what he does.
 3. Event text never uses rulebook terms (phase names, bands, stats); it describes what happens.
 4. He is one person, never a country of the player's own. An office, a party, a movement, an army or a country he leads is his when his records say so. His family, JAX, his secret identities and anyone investigating him are never parties; investigations into him are events.
 5. Public data (parties, posts, events, rankings) never names JAX and never links him to a secret identity unless he revealed it or evidence in play did. A claim posted under his own name is known to come from him.

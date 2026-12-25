@@ -29,6 +29,7 @@ import AdvisorRecovery from "./AdvisorRecovery.jsx";
 import StartFormPanel from "./startForm.jsx";
 import { onIdentityChat, onPhoneAdvisorThread, takeIdentityChat, takePhoneAdvisorThread } from "./phoneOpen.js";
 import { normalizeStartForm, presetStatsOf, startFormFiledNote, startFormSent, withoutFiledNote, withPlayerName } from "../../runtime/startForm.js";
+import { hasYourStats, withYourStatsBegun } from "../../runtime/yourStats.js";
 import { fileRecordLines } from "../AI/main.jsx";
 import { normalizeQuickCommands } from "../../runtime/quickCommands.js";
 import AdvisorRecipients from "./AdvisorRecipients.jsx";
@@ -3009,6 +3010,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 let filed = [];
                 if (lines.length) {
                     try { filed = (await fileRecordLines({ lines })).saved ? lines : []; } catch { filed = []; }
+                    // Where each of his bars stands as he begins: easing down never takes one under it (yourStats.js).
+                    if (filed.length) await mutateWorldState((world) => (hasYourStats(world) ? withYourStatsBegun(world) : null)).catch(() => {});
                 }
                 return runTurn(`${text}${startFormFiledNote(filed)}`, { requestMode: "chat" });
             }} />
