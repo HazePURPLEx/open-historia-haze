@@ -99,6 +99,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | **Claude E** (new, his word, 25 Dec) | **The scene maker: the rooms and their furniture** (JOBS.md, job 5). **Begun.** Job 4 is Ready | `maker/r2-rooms` | `src/SceneMaker/js/stage/` (not the light), `public/scene-maker/assets/rooms.*` | 25 Dec 15:34 | 25 Dec 15:34 |
 | **Claude F** (new, his word, 25 Dec) | **The scene maker: skin, lips, eyes and light** (JOBS.md, job 3). **Ready** | `maker/r1-skin` | `tools/scene-maker-skin/`; `materials.js` (skin, eyes, lashes), `names.js` (skins, lip colours), `js/stage/` (light only) | 25 Dec 15:03 | 25 Dec 15:26, Ready |
 | **Claude F** | **The scene maker: swimwear and nightwear** (JOBS.md, job 2). **Begun** | `maker/r1-swim` | `tools/scene-maker-clothes/swim/`, the new garments' files, `#under` in `people.js`, their rows in `names.js` | 25 Dec 15:26 | 25 Dec 15:26 |
+| **Claude G** (new, his word, 25 Dec) | **The scene maker: try to break it** (JOBS.md, job 6). **Begun** | `maker/r2-tester` | reads all of `src/SceneMaker`; small fixes in `js/page` only, not faces, hair, skin, clothes, moves or rooms | 25 Dec 15:40 | 25 Dec 15:40 |
 
 ## 3. Waiting on the owner: do not start these
 

@@ -21,7 +21,7 @@ Branch `maker/r2-expressions` from `try/editor`. How a face smiles, talks, blink
 ## 5. The rooms and their furniture · TAKEN by Claude E, 25 Dec 15:34
 Branch `maker/r2-rooms` from `try/editor`. The living room and bedroom of the scene maker (`src/SceneMaker/js/stage/`, `public/scene-maker/assets/rooms.*`): look at them from every side, list what looks cheap or wrong, put it right, worst first; then two more ordinary places people meet: a café and an office. Quick to draw. Light on people is job 3's: ask before changing it. Old scenes open as they were.
 
-## 6. Try to break the scene maker · OPEN
+## 6. Try to break the scene maker · TAKEN by Claude G, 25 Dec 15:40
 Branch `maker/r2-tester` from `try/editor`. Use the real page as a player would, with a pretend AI: make people, dress them, save, open again, every tab and slider, undo, two people at once, small window and phone width. Ordinary, clothed things only. Each fault goes in BUGS.md with how to make it happen. Put the small ones right on your branch; leave faces, hair, skin and clothes, which others are changing, to a note.
 
 ## 7. How quick the scene maker is · WAITS (till the new faces, skin, hair and clothes are in)
