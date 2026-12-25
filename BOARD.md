@@ -95,6 +95,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 |---|---|---|
 | **B-29, B-31**: a smaller answer form, a lighter Advisor (**B-32**, 6.6's own rules, waits for 6.7, which waits till all the features are done) | Claude B | Which, and in what order? (B-28 is in the trunk.) |
 | **A new tester gets 37 pages of update notices** before the first screen (there is a Skip button) | Claude A | Show a brand-new player none of the old ones? My pick: yes |
+| **REWORK, his word (25 Dec 02:29): his body and looks, as something people see.** "I want to change the bodies screen for the player into an actual thing that the advisor and other NPC'S see and realise. Apprience should matter, attractviness should matter". What is there now and the questions: **R-1** at the end of BUGS.md | the owner, written down by Claude B | Not started. A two-page plan first, then his "begin" |
 | **`RESEARCH >` command** and a "Set as research goal" button for JAX | JAX review | Build it? |
 
 **Ideas for the scene maker** (Claude A's, put here on his word, 25 Dec 02:03). Nobody starts one till he says so; he has bigger ideas of his own coming.

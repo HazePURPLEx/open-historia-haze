@@ -994,4 +994,19 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **A way to do it, for him to agree first:** one list of his life (`lifeOnMap`) for both maps, with the same icons and the same press. On Political a place with many shows one icon with how many are there, and opens as he goes nearer or presses it. On Plain and Yours only, as his robots are, so the coloured maps stay clear.
 - **Also in his picture, not said by him:** on the Atlas everybody has the same black icon, so only the name tells them apart. Claude A is putting his own photo on each person (25 Dec 02:11), which could be the icon.
 - **How sure:** read in the code, and it fits his two pictures.
-- **State:** open, waiting on his word about how it should look. Found by the owner, written down by Claude B. Not started.
+- **State:** open. He was told the way above and went on to the next one (25 Dec 02:29), so go by it. Found by the owner, written down by Claude B. Not started.
+
+## Reworks he has asked for
+
+### R-1 · His body and looks, as something people see
+- **His words** (25 Dec 02:29, with a picture of You, Body and looks): "I want to change the bodies screen for the player into an actual thing that the advisor and other NPC'S see and realise. Apprience should matter, attractviness should matter this will require a rework of this system so please add this as a feature / rework job on the board".
+- **What the screen is now:** a date of birth, one box of free text, a rating out of 10, and boxes for his condition and injuries.
+- **Who is told of it today** (read in the code):
+  - The Advisor and a time skip: his rating and how people take him (`powersInPlay.js`), and his text.
+  - A scene: his rating counts in how drawn she is to him (`sceneDrive.js` `herAttractionOf`).
+  - **Texts and group chats: neither.** Nobody who texts him is told how he looks, even one who has met him.
+  - **The dating app: his text, not his rating, and it says "about one in three would [like him], whoever he is".** So a 10 does no better there than a 1.
+- **Two things there that break his rules, to put right in the same work:** `sceneDrive.js` and `privateContinuity.js` search his free text for words ("athletic", "muscular", "attractive"), which is guessing from keywords. And `powersInPlay.js` has a cost for good looks, "about one time in four: he is treated as a face, not a person": ask him if he wants it.
+- **To settle with him in the plan:** which things he sets (height, build, face, hair, eyes, marks, how he dresses); whether his figure in the scene maker is the same one, so that he looks on screen as he is described; what changes it by itself (training, injuries, clothes, age) or only his own hand; and that people react to what they have seen: in person, in a photo, or not at all yet.
+- **To mind:** it must cost the AI little: a line or two for each request, measured, with his yes. Every person still chooses for themselves. Nobody under 18 is ever told of or reacts to his attractiveness.
+- **State:** wanted, not started. A plan first, then his "begin".
