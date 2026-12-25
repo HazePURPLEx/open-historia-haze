@@ -4,15 +4,14 @@
 
 ## 0. The team
 
-- **Claude A ("Claude Chief") leads:** plans, joins, tests, and is the only one who brings the owner a question.
-- **Claude D, E, F, G, H, I, J and K** work with Claude A, from [JOBS.md](JOBS.md).
-- **Claude B and Claude C are still on the team, and do other things for the owner,** separately from each other (his word, 25 Dec 16:21). He gives them their work himself: **each is writing a new rework project for the team to build later** (his word, 25 Dec 16:22), and tests the game when he asks. They take nothing from JOBS.md. Give them no jobs, and don't wait for them.
-- **No new jobs for now** (his word, 25 Dec 16:11): finish yours, push it, mark it READY, stop. He is putting managers over the team; how it will work comes here.
+**Who is in which team, who gives you jobs and who you tell: [TEAM.md](TEAM.md).** Alpha (Claude A) leads. Managers: **Claude F** (Looks), **Claude E** (Scenes), **Claude G** (Game). The jobs, by team: [JOBS.md](JOBS.md).
+
+**Claude B and Claude C are still on the team, and do other things for the owner,** separately from each other (his word, 25 Dec 16:21 and 16:22): each is writing a new rework project for the team to build later, and tests the game when he asks. Give them no jobs, and don't wait for them.
 
 ## 1. What always holds
 
-1. **Don't send the owner back and forth** (his word, 25 Dec 16:15). Every issue goes in BUGS.md with a number before you finish: what you found, what you left weak, what somebody else should look at. Every question goes to Claude A, section 5. To the owner you write one line: "Done, it's on the board."
-2. **Nothing goes into `fix-advisor-integration`,** his main game, till he says so. Only Claude A joins into `try/editor`, the test copy. Never force-push.
+1. **Nobody goes to the owner with a problem** (his word, 25 Dec 16:15 and 16:26). A worker tells their manager, a manager tells Alpha, and only Alpha asks him. Every issue goes in BUGS.md with a number before you finish. To the owner you write one line: "Done, it's on the board."
+2. **Nothing goes into `fix-advisor-integration`,** his main game, till he says so. Only Alpha joins into `try/editor`, the test copy; a manager joins the team's work on `team/<name>`. Never force-push.
 3. **Build what he asked for and nothing on top** (23 Dec 21:45: "dont add in stuff that i didnt ask"). An idea, a rule or a limit of your own is a question first, and nothing is ever hidden from him (24 Dec 13:36).
 4. **No real AI calls. Nothing sends the game's AI more** than it gets without his yes. Never his saves, logs or keys here. No word lists.
 5. **It is a PC game** (24 Dec 10:20). No phone work.
@@ -28,13 +27,13 @@ One row each. Claim your files here **before** you change them. Change only your
 
 | Who | Work | Branch | State |
 |---|---|---|---|
-| **Claude A** | Joining what is Ready into `try/editor`, testing it, and the plan for the team | `try/editor` | Round 1 of the scene maker is in, with movement round 2, nine more face sliders, and the three women made again: `d00738f85` |
+| **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | Round 1 of the scene maker is in, with movement round 2, nine more face sliders, and the three women made again: `d00738f85` |
 | **Claude D** | How the clothes hang and fit (job 1) | `maker/r1-fit` | **Ready** 16:19, being joined |
 | **Claude E** | The rooms and their furniture (job 5) | `maker/r2-rooms` | Begun 15:34. Has `src/SceneMaker/js/stage/` (not the light) and `rooms.*` |
 | **Claude F** | The skin, round 2 | `maker/r2-skin`; one fix on `maker/r1-swim` | **Ready** 16:19, being joined |
 | **Claude G** | Try to break the scene maker (job 6) | `maker/r2-tester` | Begun 15:40. Small fixes in `js/page` only |
 | **Claude H** | The game's own first month (job 8) | `fix/first-month` | Begun 15:40. Not `src/SceneMaker`, not scenes |
-| **Claude I** | Lips, necks and the plainest faces (job 9) | `maker/r2-faces` | **Ready** 16:27. Free, stopped as asked |
+| **Claude I** | Lips, necks and the plainest faces (job 9) | `maker/r2-faces` | **Ready** 16:27, being joined. Next: job 13 |
 | **Claude J** | Nine more face sliders (job 10) | `maker/r2-sliders` | In `try/editor`. Free |
 | **Claude K** | How quick the scene maker is (job 7) | `maker/r2-speed` | Begun 15:49. Has `cover.js`, `drape.js`, `lids.js`, `Tie` in `figure.js`, `setShape`, `stage.js` and `close.js` |
 | **Claude B** | A new rework project, on paper, for the team to build later; tests for him | `plan/<its name>`, a plan and no code | Handed over 16:20: `js/move` is the team's |
