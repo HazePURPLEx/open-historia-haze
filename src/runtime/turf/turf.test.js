@@ -83,3 +83,13 @@ test("what can't be done says why, and changes nothing", () => {
   const { changed, reply } = fileStreetsReply(world(), "[LEDGER] streets | do: buy | where: Hackney\n[LEDGER] streets | do: dealer | where: Hackney | what: weed\n[LEDGER] streets | do: fight | where: Atlantis", { player: "p", date });
   assert.equal(changed, false); assert.equal(reply, "Not done: Hackney. You don't have that much.\n\nNot done: Hackney, weed. You don't hold those streets.\n\nNot done: Atlantis. No borough or gang is called Atlantis.");
 });
+test("each borough he takes raises his Underworld standing, however he takes it, and one lost takes nothing off", () => {
+  const known = { ...world(1e9), person: { stats: [{ key: "underworld", label: "Underworld standing", kind: "index", minimum: 0, maximum: 100 }], values: { underworld: 0 } } }, of = (now) => now.person.values.underworld;
+  const bought = buyGround(known, "p", { gang: "hill-family", area: "sutton", date }).world;
+  assert.equal(of(bought), 3);
+  const won = settleFights(startFight(bought, { id: "a", gang: "elmgrove", date }).world, "2017-01-01").world;
+  assert.equal(of(won), 15);
+  const lost = fileLedgerSkipLines(won, ["turf update | name: Sutton | status: lost | contested by: The Dockmen", "turf update | name: Hackney | status: held"], { date }).world;
+  assert.equal(of(lost), 18);
+  assert.equal(buyGround(world(1e9), "p", { gang: "hill-family", area: "sutton", date }).world.person, undefined);
+});
