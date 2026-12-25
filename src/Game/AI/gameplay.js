@@ -543,7 +543,7 @@ import { impactOf, sizeText } from "../../runtime/sizeImpact.js";
 import { pactsTonight } from "../../runtime/dicksBook.js";
 import { skipNightsBlock, withSkipNights } from "../../runtime/skipNights.js";
 import { strikingSkipText } from "../../runtime/strikingPeople.js";
-import { fedTonight, herMirrorText, mirrorsBlock, settleMirrors } from "../../runtime/mirrors.js";
+import { withHerReminded, fedTonight, herMirrorText, mirrorsBlock, settleMirrors } from "../../runtime/mirrors.js";
 import { tidyLife } from "../../runtime/tidyLife.js";
 import { fileFormsSkipLines, formsBlock, herFormsBlock, settleCults } from "../../runtime/threeForms.js";
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
@@ -15203,6 +15203,11 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   if (built && !talks(built)) throw new Error(built.voice ? `${built.name} can't answer now.` : `${built.name} has no voice now. Give it one on the Robots page.`);
   if (!built && !personNamed(bundle.world, author) && (isRobotRole(role) || textThreadWith(bundle.world?.phone, author)?.robot)) throw new Error(`${author} isn't there any more, or has another name now.`);
   if (!gift) await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author, role, ...robot }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : {}), ...(fromDraft ? { fromDraft } : {}) })));
+  // One of the women from his past lives, sent the one sentence she knows him by: she knows him before she answers (runtime/mirrors.js).
+  if (!built && !gift) await mutateWorldState((latest) => {
+    const reminded = leftCampaign(campaign) ? { changed: false } : withHerReminded(latest, author, message, { date });
+    return reminded.changed ? withRecordChange(latest, reminded.world, { source: `Your text to ${author}`, date, round, player: normalizeString(bundle.game?.country) }) : null;
+  });
   bundle = await readGameStateBundle({ force: true });
   // Someone who has died never answers: his text stays unread.
   if (diedOnHisCards(normalizeWorldState(bundle.world), author)) return { replied: false, reply: "" };

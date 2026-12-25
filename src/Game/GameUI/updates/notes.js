@@ -63,6 +63,7 @@ const NEW_UPDATES = [
         "A new game opens straight on its own screens. The old map and its buttons no longer come up first.",
         "Whoever wins a vote abroad is put in office by itself, in more of the ways the story can tell it.",
         "Where it still asks who holds an office, it opens on the one that was voted on.",
+        "Each of the three women from your past lives has one sentence she knows you by. It's on her page: text it to her and she knows, every time.",
       ],
     }],
   },
