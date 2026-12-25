@@ -95,6 +95,13 @@ A frame takes the same time to work out as before. What the dress costs a graphi
 - `play.js` only. Bodies move just as they did, and nothing is saved that wasn't. `faces.mjs` measures all of it.
 - **Weak:** the lower lip is still the quickest thing in the mouth. Seen in single pictures, not as a film.
 
+## A new move ready sooner (`scenes/ready-sooner`, by Claude J, job 31)
+
+- Six moves took 11.5 s in all to be ready, now 6.6: a hug 1.4 to 0.8 s, a dance 3.8 to 1.9. Best of three, on a machine without a graphics card.
+- **The very same movements:** a million numbers from 24 runs, none different.
+- `depth` (`cover.js`) works out a part of the body only where it could be the nearest one; fitting a finger (`touch` in `pair.js`) no longer asks for answers it threw away. `ready.mjs` measures it.
+- Left: `depth` is still a third of it, asked by fingers and elbows.
+
 ## Still wrong
 
 - **Arm in arm, her hand goes through his rolled sleeve** (the usual couple; B-308).
