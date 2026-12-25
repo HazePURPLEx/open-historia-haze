@@ -27,8 +27,11 @@ const putOut = (scene, kind, x, z, yaw, edge = .36) => {
 };
 /** Ready poses that want a seat (READY in move/lists.js); "Sitting on the floor" doesn't. */
 export const SITS = new Set(["sit", "sitback", "sitturned", "sitlegs", "sitknee"]);
-/** Before somebody sits down in such a place. True where a seat came out. */
-export const sitDown = (scene, pose, w) => { if (!ofItsOwn(scene).length) return false; const h = pose[w].hips, [x, z] = worldOf(pose.both, h.x, h.z); return !under(standing(scene.place, scene.furniture), x, z) && putOut(scene, "cube", x, z, h.yaw + pose.both.yaw); };
+/** Before somebody sits down in such a place: the seat comes out behind them, and they are over it, so that where they stood stays free for getting up again. True where one came out. */
+export const sitDown = (scene, pose, w) => {
+  if (!ofItsOwn(scene).length) return false; const h = pose[w].hips, yaw = h.yaw + pose.both.yaw, [x, z] = worldOf(pose.both, h.x, h.z), [a, b] = turn(0, -.46, yaw); if (under(standing(scene.place, scene.furniture), x, z) || !putOut(scene, "cube", x + a, z + b, yaw)) return false;
+  const [cx, cz] = coupleOf(pose.both, x + a, z + b); moveBody(pose[w], cx - h.x, cz - h.z); return true;
+};
 /** Takes away every seat that came out by itself and that nobody sits on any more, in any pose. True where one went. What he has moved himself is his, and stays. */
 export const tidySeats = (scene) => {
   if (!scene.furniture?.some((f) => f.auto)) return false; const list = standing(scene.place, scene.furniture), on = new Set();
