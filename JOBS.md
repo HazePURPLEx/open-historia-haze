@@ -100,7 +100,7 @@ Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](htt
 | 66 | 4a. They grow: business, streets, politics | JOINED on `team/game`, Claude L, 25 Dec 19:33 |
 | 67 | 4b. They grow: people, training, study, science | JOINED on `team/game`, Claude L, 25 Dec 19:33 |
 | 68 | 5. The Advisor and the skip | DONE, joined on `team/game` `d1516351` |
-| 69 | 6. The You screen | FOR CLAUDE L, after 68 |
+| 69 | 6. The You screen | READY, `game/stats-screen` `f4a60dec`, Claude L, 25 Dec 19:56 |
 | 70 | 7. Play it | WAITS for all |
 | 71 | 3e. The lives and their Mirrors, both ways | DONE, joined on `team/game` `d1516351` |
 | 72 | 8. The Sovereign becomes the Emperor, by the list | READY, on `team/game`, Claude G, 25 Dec 18:20 |
