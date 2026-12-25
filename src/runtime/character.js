@@ -31,7 +31,7 @@ import { WORKER_OPS, WORKERS_GRAMMAR, WORKERS_SKIP_RULE, applyWorkerOp, canBuild
 import { suitsOf, suitsText, suitWorn } from "./suits.js";
 import { settleAppointments, payrollAgent, payrollReport } from "./advisorEmployment.js";
 import { aisOf, aisText, mindsSettled } from "./ais.js";
-import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenHeld, seenOn, settledThings, slotOf, withItemInside, withItemState, withSlot, withOutfitOn, withOutfitSaved } from "./belongings.js";
+import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenHeld, seenOn, settledThings, slotOf, staysWhenUsed, withItemInside, withItemState, withSlot, withOutfitOn, withOutfitSaved } from "./belongings.js";
 import { offeredTo } from "./mayOffer.js";
 import { amountLeft, takesOf, takingFields, usedUp, withTaken } from "./taking.js";
 import { homeFits, homeKindSaid, HOME_KINDS, NEEDS_HOME } from "./homeRise.js";
@@ -1242,6 +1242,8 @@ const scanCharacterLines = (reply) => {
       continue;
     }
     op = op || "add";
+    // (Eaten, drunk, spent: used up, where "use" alone may be a drive in his car.)
+    const eaten = kind === "item" && VERB_OF[op] === "use" && !/^use[sd]?$/.test(op);
     // A power is used, not used up: "power use | name: Heart Sight | note: read the envoy" is a use of it, kept on its
     // record, and "power reveal" a secret one become known.
     if (kind === "power" && SEEN.includes(op)) op = "seen";
@@ -1295,7 +1297,7 @@ const scanCharacterLines = (reply) => {
     // His date of birth, or his age to make one from: "born set | 1989-03-03", "born set | date: 3 March 1989",
     // "born set | age: 27", "dob set | 27".
     if (kind === "born") fields.said = fields.date || fields.dob || fields.born || (fields.age ? `age ${fields.age}` : "") || [headRest, ...bare].filter(Boolean).join(" ");
-    ops.push({ kind, op, fields });
+    ops.push({ kind, op, fields, ...(eaten ? { usedUp: true } : {}) });
   }
   return { ops, taken, lines };
 };
@@ -1347,7 +1349,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
   // What could not be read as written: told even where nothing changed.
   const warnings = [];
   const warn = (note) => { notes.push(note); warnings.push(note); };
-  for (const { kind, op, fields: said, word } of list(ops)) {
+  for (const { kind, op, fields: said, word, usedUp: gone } of list(ops)) {
     if (!KINDS.has(kind)) continue;
     // A power's effects are the player's to set (runtime/powerEffects.js), never a line's: they change the game's sums.
     const { effects: _effects, ...unset } = kind === "power" ? (said || {}) : {};
@@ -1705,6 +1707,8 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         notes.push(`${found.name}${used > 1 || told.per > 1 ? `: ${used}` : ""} ${takes === "drink" ? "drunk" : takes === "smoke" ? "smoked" : "taken"}${rest && told.per > 1 ? `, ${told.unit || "servings"} left: ${amountLeft(rest)}` : ""}`);
         continue;
       }
+      // Driven, lived in, worn or picked up, and not used up: it is his still (B-467). His robots too.
+      if (kind === "item" && fields.how === "use" && !gone && !price && (staysWhenUsed(found, { all }) || workersOf(c).some((one) => fold(one.name) === fold(found.name)))) { notes.push(`${found.name} used, and still his`); continue; }
       const quantity = all ? found.quantity : Math.max(1, Math.trunc(Number(fields.quantity)) || 1);
       const remaining = kind === "item" && !all && found.quantity > quantity ? found.quantity - quantity : 0;
       c = { ...c, [collection]: remaining ? records.map((record) => (record === found ? { ...record, quantity: remaining } : record)) : records.filter((record) => record !== found) };
