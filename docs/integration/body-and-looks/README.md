@@ -20,6 +20,16 @@
 - **A woman who knows you only as one of your other lives** isn't told your own looks.
 - **Any photo you send counts,** whatever you say is in it: the game doesn't read your words to guess.
 
+**Step 3: "Make my figure match".**
+
+- **A button on the page** sets your figure in scenes to your height, build, definition, face, hair, eyes, skin and beard. Its clothes and other sliders stay as you have them, and it never happens by itself.
+- **Yours only,** never anybody else's figure. After it you change what you like by hand, with "Edit how you look".
+- **The figure can be from 160 to 205 cm.** Taller or shorter than that, the page says so, and everybody is still told your own height. Marks don't go on the figure.
+
+![Before and after the button](figure.jpg)
+
+![](button.jpg)
+
 ![](page.jpg)
 
 ![The story changed something](story.jpg)
@@ -49,8 +59,8 @@ No new request.
 
 ## Tests
 
-The tests around it pass, five of them new. Built, and used in the game with a pretend AI at 1366 by 768 and 390 by 844: every field set, his head shaved by telling the Advisor, and put back. Not the full suite.
+The tests around it pass, eleven of them new. Built, and used in the game with a pretend AI at 1366 by 768 and 390 by 844: every field set, his head shaved by telling the Advisor, and put back; the button pressed, and the figure looked at before and after. A text, a group and the dating app were tested in code, not in the browser. Not the full suite.
 
 ## Open
 
-Steps 3 and 4: "Make my figure match"; training. When the game asks by itself whether anybody would text him first, it isn't told his looks: it doesn't yet know who is writing.
+Step 4: training. When the game asks by itself whether anybody would text him first, it isn't told his looks: it doesn't yet know who is writing.

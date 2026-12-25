@@ -581,7 +581,7 @@ export const SheetScreen = ({ which, onClose }) => {
         {tab === "properties" && <PropertiesTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} fortune={fortune} onPlace={(what) => { placeProperty(what); onClose(); }} />}
         {tab === "body" && (<>
           <BornSetting key={`born-${sheet.born}`} born={sheet.born} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />
-          <BodyAndLooks sheet={sheet} locked={locked} busy={busy} write={write} />
+          <BodyAndLooks sheet={sheet} locked={locked} busy={busy} write={write} figure={canEditOwnLook(sheet.born, game?.gameDate).ready ? game.country : ""} />
           {heading("Health")}
           <TextSetting key={sheet.health.condition} label="Condition" value={sheet.health.condition} locked={locked} busy={busy} onSave={(condition) => write((c) => withCharacterFields(c, { health: { ...c.health, condition } }))} />
           {heading("Injuries")}

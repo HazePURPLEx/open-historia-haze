@@ -67,6 +67,7 @@ const NEW_UPDATES = [
         "When the story changes your hair, beard, clothes or leaves a mark on you, the page follows. It says what changed, and you can put it back.",
         "People who have met you know how you look when they text, and in group chats. Send somebody a photo and they know from then on.",
         "On the dating app, how good-looking you are counts in who likes you back. They still choose for themselves.",
+        "\"Make my figure match\", on the same page, sets your figure in scenes to how you look. It only happens when you press it.",
         "Being good-looking has no price any more: nobody treats you as only a face.",
       ],
     }],

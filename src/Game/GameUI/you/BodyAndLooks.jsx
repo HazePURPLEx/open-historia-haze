@@ -3,6 +3,7 @@
 // What each field is and who is told of it: runtime/appearance.js. His mark is his alone to pick; the game never works it out or moves it.
 import React, { useState } from "react";
 import { appearanceOf, appearanceText, CHOICES, HEIGHT, LABELS, MARKS_MOST, putBack, withAppearance } from "../../../runtime/appearance.js";
+import { FIGURE_HEIGHT, matchMyFigure } from "../../../runtime/figureMatch.js";
 import { LOOKS_LABEL, withCharacterFields } from "../../../runtime/character.js";
 import { dayOf } from "../window/kit.js";
 import "./bodyAndLooks.css";
@@ -35,7 +36,20 @@ const Marks = ({ marks, off, onChange }) => {
   </>;
 };
 
-export function BodyAndLooks({ sheet, locked, busy, write }) {
+// His figure in the scene maker, set by what is on this page, by this button and never by itself.
+const Figure = ({ sheet, you, off }) => {
+  const [said, setSaid] = useState("");
+  const match = async () => { setSaid("Working…"); try { await matchMyFigure(sheet, you); setSaid("Done. It shows wherever your figure is seen. You can change it by hand with \"Edit how you look\", on the Overview page."); } catch { setSaid("The scene maker can't be reached, so nothing changed."); } };
+  return <section><h3>Your figure in scenes</h3>
+    <p>Sets the height, build, face, hair, eyes, skin and beard of your figure from this page. Its clothes and other sliders stay as they are. It never changes by itself.</p>
+    {sheet.appearance?.height > FIGURE_HEIGHT.max || sheet.appearance?.height < FIGURE_HEIGHT.min ? <p>The figure can be from 160 to 205 cm tall. Everybody is still told your own height.</p> : null}
+    <button type="button" disabled={off || said === "Working…"} onClick={match}>Make my figure match</button>
+    {said && <p role="status">{said}</p>}
+  </section>;
+};
+
+// `figure`: his name, where he may have a figure (lookAlone.js canEditOwnLook), else "".
+export function BodyAndLooks({ sheet, locked, busy, write, figure = "" }) {
   const a = appearanceOf(sheet), off = locked || busy, set = (fields) => write((c) => withCharacterFields(c, withAppearance(c, fields))), said = appearanceText(sheet), log = [...(a.log || [])].reverse();
   return <div className="oh-looks">
     <section className="oh-looks-mark">
@@ -55,6 +69,7 @@ export function BodyAndLooks({ sheet, locked, busy, write }) {
       <Words key={`body-${sheet.body}`} label="Anything else about your body and look" value={sheet.body} off={off} multiline most={3000} onSave={(body) => write((c) => withCharacterFields(c, { body }))} />
     </div></section>
     {(said || sheet.body) && <section><h3>What people are told</h3><p data-no-translate="">{said}</p>{sheet.body && <p>And your own words.</p>}</section>}
+    {figure && appearanceText(sheet) ? <Figure sheet={sheet} you={figure} off={off} /> : null}
     {log.length > 0 && <section><h3>What the story changed</h3><ul className="oh-looks-list">{log.map((one) => <li key={one.id}><span data-no-translate=""><b>{one.what}</b>{one.date ? `, ${dayOf(one.date)}` : ""}</span><button type="button" disabled={off} onClick={() => write((c) => withCharacterFields(c, putBack(c, one.id)))}>Put it back</button></li>)}</ul></section>}
   </div>;
 }
