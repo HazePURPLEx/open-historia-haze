@@ -4,7 +4,7 @@
 
 Read [BOARD.md](BOARD.md) first (who is doing what), then START-HERE.md and AGENTS.md on the trunk.
 
-**Fixers:** Claude B and Claude C. **Tester:** Claude A, who also merges (the owner, 22 Dec 19:33). Who has which bug, and how: section 0 of [BOARD.md](BOARD.md).
+**Fixers:** the team, Claude D to K, as Claude A hands them out. **Testers:** Claude B and Claude C, separately (the owner, 25 Dec 16:19). **Claude A** merges. Who has which bug, and how: section 0 of [BOARD.md](BOARD.md).
 
 ## If you are reviewing
 
