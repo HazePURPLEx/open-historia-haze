@@ -231,8 +231,8 @@ export const clothMaterial = (map, weave, lap, bars, loose) => {
         c = mix(c * min(sh, 1.), c + (vec3(1.) - c) * .55, max(sh - 1., 0.));
         c *= mix(1., .55 + .9 * wV.b, detail * (1. - isHard)); c *= gl_FrontFacing ? 1. : .62; fuzzC = c;
         diffuseColor.rgb = c; }`,
-    rough: "roughnessFactor = mix(rough, .4, isHard);",
-    normal: /* glsl */`{ vec2 s = (cM.rg - .5) * 3. + (wV.rg - .5) * 1.4 * detail * (1. - isHard); mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); vec3 up = viewMatrix[1].xyz; normal = normalize(normal - up * min(dot(normal, up), 0.) * vLift * .95 + 1e-5); }`,
+    rough: "roughnessFactor = mix(rough, .4, isHard); if (!gl_FrontFacing) roughnessFactor = max(roughnessFactor, .92);",   // (the inside is lining, neither shiny nor grained as the outside is: a lamp behind made bright stripes of it inside a collar)
+    normal: /* glsl */`{ vec2 s = ((cM.rg - .5) * 3. + (wV.rg - .5) * 1.4 * detail * (1. - isHard)) * (gl_FrontFacing ? 1. : 0.); mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); vec3 up = viewMatrix[1].xyz; normal = normalize(normal - up * min(dot(normal, up), 0.) * vLift * .95 + 1e-5); }`,
     ao: AO("max(mix(.30, 1., pow(mix(cM.b, 1., vLift), .8)), gl_FrontFacing ? 0. : .62)") + /* glsl */`{ float rim = pow(1. - saturate(dot(normal, geometryViewDir)), 3.); vec3 L = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; reflectedLight.indirectDiffuse += L * rim * fuzz * 2.2; }`,
     soft: ".25",
   }, u, lap ? "skirt" : "cloth", { push: pushed(loose || "cloth", bars) });
