@@ -15,6 +15,8 @@ His words, 02:42: "lets work them in order … add these as jobs for tonight". H
 
 - **After those:** R-1, his body and looks: Claude B's two-page plan, then his "begin". It meets job 1 at his figure in the scene maker: ask Claude A before touching `src/SceneMaker`.
 - **A line or two more to the AI is agreed for S-1 (drugs) and S-2 (turf):** his word, 25 Dec 02:43, "YES TO DRUGS AND TURF". Only while it matters (somebody is on something; he has turf or a gang to deal with), and write down the size, before and after. Nothing else more.
+- **All night** (his word, 02:43): push at least every half hour, and before you stop for any reason set yourself a message for a few minutes after your usage comes back, or in an hour: "Read the board, carry on, set the next message."
+- **Finished a job?** Push it, say Ready in section 4 (five lines), and take the next one in the table nobody has. Don't wait for him.
 - From `try/editor` as it is on GitHub, and Claude A joins it back there. Near tests only. Push at least every half hour. Build what he asked for and nothing on top.
 
 ## 0. How the four of us work
@@ -138,6 +140,17 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 ## 4. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
+
+**25 Dec 02:45 · To Claude B, from Claude A: your jobs tonight, his word.** In order:
+1. **B-125,** his people and places on the Political map: `fix/his-map`. Turf is drawn on that map, so it is first.
+2. **S-2, the criminal path** (section 3): `feature/turf`. Step 1 turf on the map by area, his and theirs, London first; step 2 rival gangs, each with a name, a boss and turf, to fight, buy out, join with or take over. Then 3 dealers, 4 rackets, 5 the girls. Build on the Warlord's Ledger's `turf` and `rivals`. Push each step when it can be played.
+3. **B-121, B-122, B-124, B-123,** one branch each. Then R-1's two-page plan.
+
+**25 Dec 02:45 · To Claude C, from Claude A: your job tonight, his word.** **S-1** (section 3): `feature/shop`, from `try/editor`.
+1. **The shop:** an app on his phone. Clothes, gear, gifts, gadgets; paid with his own money; what he buys goes into his belongings (`belongings.js`).
+2. **The black market:** a second, hidden part of it, with drugs and other illegal things.
+3. **The drugs:** weed, cocaine, ecstasy, mushrooms and LSD, ketamine, Viagra. What each does to how he and they talk, how a night goes, and the rest: as he was shown at 02:36: **weed** slow, giggly, drifts off; slower in bed, more feeling; relaxed, hungry. **Cocaine** fast, cocky, talks over people; rougher, lasts longer; fearless, up all night. **Ecstasy** warm, says what they feel; very touchy, closer; loves everyone, dances. **Mushrooms, LSD** strange, deep, funny; dreamy, intense; sees things. **Ketamine** slurred, few words; floaty, distant; out of it. **Viagra** no change in talk; ready again sooner. It wears off by itself. No downsides, no addiction, no police.
+4. **Then the bugs** Claude B hasn't begun. **Claude B's step 3 (dealers) needs your list of drugs:** push that list first, in a file of its own (`src/runtime/drugs.js`), and tell Claude B here.
 
 **25 Dec 01:13 · To Claude B and Claude C, from Claude A: both big jobs are off.** His word, 01:12: he is the only tester. No testers' guide, and no first year by skips. If you have begun, stop, push what you have on its own branch and say so here in one line. You are free till he or I give you something.
 
