@@ -19,6 +19,8 @@
 .oh-looks-list { list-style: none; margin: 0 0 .7rem; padding: 0; }
 .oh-looks-list li { align-items: center; border-top: 1px solid rgba(244, 241, 234, .1); display: flex; gap: .8rem; justify-content: space-between; padding: .4rem 0; }
 .oh-looks-list span { min-width: 0; overflow-wrap: anywhere; }
+.oh-looks-check { align-items: center; display: flex; gap: .6rem; min-height: 2.75rem; }
+.oh-looks-check input { accent-color: #d6a54b; flex: none; height: 1.25rem; width: 1.25rem; }
 @media (max-width: 760px) {
   .oh-looks-mark [role="radiogroup"] { grid-template-columns: repeat(5, 1fr); }
   .oh-looks-add { grid-template-columns: 1fr; }

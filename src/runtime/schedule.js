@@ -739,7 +739,21 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
       (inPeriod(plan) && (plan.source === "Household" || world.household?.routines?.length)));
   next = { ...next, schedule: { ...s, diary, clashes, plans: settledPlans } };
   const routines = settleRoutines(next, plans, { player });
-  return { world: routines.world, days: rows, clashes, notes: filed.notes, gains: routines.gains };
+  return { world: routines.world, days: rows, clashes, notes: filed.notes, gains: routines.gains, kept: routines.kept };
+};
+
+// How many sessions of training for his body he kept in a period (appearance.js withTraining), by the records and never by their words:
+// each day of a routine that builds Fitness, and each plan kept of the kind "training", but for one to train a power of his (the
+// planner's own "Train <its name>") or to do a routine that builds something else. A plan for a routine on its own day is one session.
+// `before`: the world the period began with; `days`: what settleSchedule gave.
+export const trainingKept = (before, days, from, to) => {
+  const s = normalizeSchedule(days?.world?.schedule), routines = s.entries.filter((entry) => ["routine", "work"].includes(entry.kind));
+  const body = (entry) => buildsOf(entry.builds).some((build) => build.change > 0 && [fold(build.stat), progressKey(days.world, build.stat)].includes("fitness")), names = new Set(routines.filter(body).map((entry) => fold(entry.what)));
+  const powers = new Set(list(days?.world?.character?.powers).map((power) => fold(`Train ${power?.name}`))), waiting = new Set(normalizeSchedule(before?.schedule).plans.filter((plan) => plan.status === "planned").map((plan) => plan.id));
+  const plans = s.plans.filter((plan) => plan.kind === "training" && plan.status === "done" && !powers.has(fold(plan.what)) && diffGameDays(plan.date, to) > 0 && (diffGameDays(from, plan.date) >= 0 || waiting.has(plan.id)));
+  const running = (plan) => routines.find((entry) => same(entry.what, plan.what));
+  const alone = plans.filter((plan) => { const entry = running(plan); return !entry || (body(entry) && !onDay(entry, plan.date)); });
+  return alone.length + list(days?.kept).filter((row) => names.has(fold(row.what))).reduce((sum, row) => sum + row.sessions, 0);
 };
 
 // The world after the routines of a period's days (`plans`, periodPlan): each routine (or work) that builds something
