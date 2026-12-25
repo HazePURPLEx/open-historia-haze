@@ -90,3 +90,9 @@ test("the world, the women and the bedroom are 6.7's", () => {
   assert.deepEqual(world.household.mirrors, was.household.mirrors);
   assert.deepEqual(world.household.bedroom.practices, was.household.bedroom.practices);
 });
+test("his things have their places, and nobody he meets is told of the ring", async () => {
+  const { presenceCharacterBlock, normalizeCharacter } = await import("../../src/runtime/character.js"), JSZip = (await import("jszip")).default, { readFileSync } = await import("node:fs");
+  const zip = await JSZip.loadAsync(readFileSync(new URL("../../scenarios/Fate-Rise-to-Power-1.0-Scenario.zip", import.meta.url))), him = normalizeCharacter(JSON.parse(await zip.file("scenario.json").async("string")).data.world.character);
+  const ring = him.possessions.find((item) => item.category === "Artifacts"); assert.equal(ring.place, "fingers"); assert.equal(ring.secret, true);
+  const told = presenceCharacterBlock(him, { player: "Tester", date: "2016-01-01" }); assert.match(told, /Wearing: Grey jumper, Dark jeans, Leather boots/); assert.ok(!told.includes(ring.name));
+});
