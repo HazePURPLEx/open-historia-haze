@@ -1015,3 +1015,21 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Still for the plan:** how training is recorded and how fast it shows, and that people react to what they have seen: in person, in a photo, or not at all yet.
 - **To mind:** it must cost the AI little: a line or two for each request, measured, with his yes. Every person still chooses for themselves. Nobody under 18 is ever told of or reacts to his attractiveness.
 - **State:** [the two-page plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/body-and-looks/docs/integration/body-and-looks/plan.md) is written (Claude B, 25 Dec 04:12). Next: his answers to its three questions, then his "begin".
+
+### B-126 · P2 · Rise to Power begins with no date of birth for him
+
+- **How:** begin it, open You: no age, though the story says he is 18. Start a scene, or Edit how they look, on anybody: turned away till he puts one in.
+- **Should:** his to choose: ask it on the start form, or leave it for him to fill in on You.
+- **State:** open, for Claude A to give out once he has chosen.
+
+### B-127 · P2 · The map's colours slip under the phone with the Advisor open
+
+- **How:** 1366 by 768, open the Advisor and the phone: Plain and People are under the phone.
+- **Should:** stand past the phone.
+- **State:** fixed on `feature/edit-from-page` (`0b2cf3d19`), by Claude C, 25 Dec 07:23.
+
+### B-128 · P3 · Rostra can't find somebody he follows till they post
+
+- **How:** People, David Cameron, Follow them. Phone, Rostra, Explore, search Cameron: "Nobody and nothing by that name."
+- **Should:** find whoever he follows.
+- **State:** open, for Claude A to give out.
