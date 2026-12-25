@@ -171,7 +171,8 @@ class Person {
   #paint() {
     const L = this.look, p = L.paint ?? {}, u = this.skin.userData.u, of = (k) => { const v = +(p[k] ?? L.makeup ?? 0); return Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0)); };
     u.paint.value.set(of("liner"), of("shadow"), of("cheeks"), of("lips")); u.lipTone.value.set(hexOf(LIP_COLOURS, p.lipColour, "rose")); u.lidTone.value.set(hexOf(LID_COLOURS, p.shadowColour, "taupe"));
-    this.lash.userData.u.full.value = of("lashes");
+    this.lash.userData.u.full.value = of("lashes"); this.lash.userData.u.lashTone.value.copy(u.hairTone.value).multiplyScalar(.7);
+    { let h = 7; for (const c of `${L.face ?? ""}|${L.skin}|${L.eyes}`) h = (h * 31 + c.charCodeAt(0)) % 9973; u.own.value.set(h % 97 / 97, h % 89 / 89); }   // (no two faces have their marks in the same places)
   }
   /** Changes clothes, hair and colours. The new things show when their files are in; the promise says when. */
   setLook(look) {
@@ -394,7 +395,8 @@ class People {
     [this.him, this.her] = await Promise.all([step(body("him")), step(body("her"))]);
     const eye = this.eye = new SphereGeometry(1, 28, 20); eye.rotateX(Math.PI / 2);
     const p = eye.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), r = Math.hypot(p.getX(i), p.getY(i)); if (z > 0 && r < .5) p.setZ(i, z + .055 * (1 - (r / .5) ** 2)); } eye.computeVertexNormals();
-const skin = async (who) => { const [a, b, c, m, d] = await Promise.all(["face", "face2", "skin", "muscle", "face3"].map((n) => openQuads(`${this.at}${who}.${n}.webp`, count))); return { a: this.#tex(picture(a.data, a.size)), b: this.#tex(picture(b.data, b.size)), c: this.#tex(picture(c.data, c.size)), m: this.#tex(picture(m.data, m.size)), d: this.#tex(picture(d.data, d.size)) }; };
+    const [brows, grain] = (await Promise.all(["brows", "grain"].map((n) => openQuads(`${this.at}${n}.webp`, count)))).map((q, i) => this.#tex(picture(q.data, q.size, i === 1)));   // (every brow, hair by hair; mottle, blood, short hairs and freckles, which repeat)
+    const skin = async (who) => { const [a, b, c, m, d] = await Promise.all(["face", "face2", "skin", "muscle", "face3"].map((n) => openQuads(`${this.at}${who}.${n}.webp`, count))); return { a: this.#tex(picture(a.data, a.size)), b: this.#tex(picture(b.data, b.size)), c: this.#tex(picture(c.data, c.size)), m: this.#tex(picture(m.data, m.size)), d: this.#tex(picture(d.data, d.size)), e: brows, f: grain, him: who === "him", eye: this[who].meta.eyes.left.at }; };
     const [sm, sf] = await Promise.all([skin("him"), skin("her")]); this.skin = { him: sm, her: sf };
     const [w, h, trunks] = await Promise.all([openQuads(this.at + "weave.webp", count), openQuads(this.at + "hair.webp", count), this.garment("him", "trunks").catch(() => null)]); this.him.trunks = trunks;   // (they stand in for his skin there: clay.js)
     this.weave = this.#tex(picture(w.data, w.size)); this.strips = this.#tex(picture(h.data, h.size));
