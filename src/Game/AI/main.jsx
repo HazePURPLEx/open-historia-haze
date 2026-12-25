@@ -196,6 +196,7 @@ import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
 import { phoneTextsPromptBlock } from "../../runtime/phoneTexts.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { AFFAIR_GRAMMAR, affairsBlock, shadowLedgerBlock } from "../../runtime/affairs.js";
+import { gangsBlock } from "../../runtime/turf/ground.js";
 import { LEDGER_GRAMMAR, speakerLedgerBlock, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { PARAGON_GRAMMAR, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { spendsWithoutFiling } from "../../runtime/moneyCheck.js";
@@ -4289,7 +4290,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
         : "";
     // The Warlord's Ledger (runtime/warlordsLedger.js): his enemies and his turf, and its lines, in a game where he is
     // one person or that keeps one already.
-    const warBook = warlordsLedgerBlock(worldData?.character);
+    const warBook = [warlordsLedgerBlock(worldData?.character), gangsBlock(worldData)].filter(Boolean).join("\n");
     const ledgerDirective = warBook || keepsPerson(worldData) ? [warBook, LEDGER_GRAMMAR].filter(Boolean).join("\n") : "";
     // The Paragon's Ledger (runtime/paragonsLedger.js): what he brings to the world, his movements and their parties.
     const lightBook = paragonsLedgerBlock(worldData?.character, worldData);
@@ -5393,7 +5394,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         // His affairs and the Warlord's Ledger, with their lines: an affair paused or found out, an enemy made, turf
         // taken, told of and not filed (review, 2026-12-12).
         keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: player }), AFFAIR_GRAMMAR].filter(Boolean).join("\n") : "",
-        warlordsLedgerBlock(worldData?.character) || keepsPerson(worldData) ? [warlordsLedgerBlock(worldData?.character), LEDGER_GRAMMAR].filter(Boolean).join("\n") : "",
+        warlordsLedgerBlock(worldData?.character) || keepsPerson(worldData) ? [warlordsLedgerBlock(worldData?.character), gangsBlock(worldData), LEDGER_GRAMMAR].filter(Boolean).join("\n") : "",
         paragonsLedgerBlock(worldData?.character, worldData) || keepsPerson(worldData) ? [paragonsLedgerBlock(worldData?.character, worldData), PARAGON_GRAMMAR, ...(keepsPerson(worldData) ? [FORMS_GRAMMAR, formsBlock(worldData), mirrorsBlock(worldData, { date: gameData?.gameDate || "" }), bookBlock(worldData), afterBlock(worldData?.household, gameData?.gameDate || "")] : [])].filter(Boolean).join("\n") : "",
         keepsPerson(worldData) ? advisorPersonBlock(worldData, { player }) : "",
         keepsPerson(worldData) ? phoneTextsPromptBlock(worldData, { round: Number(gameData?.round) || 0, player }) : "",
