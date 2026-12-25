@@ -34,7 +34,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude E** (manager, Scenes) | The bedroom's sill seen from outside (job 80), and checking and joining the team's work | `scenes/sill` | Begun 25 Dec 18:12. Has `places.js`, `seats.js`, `rooms.*` |
 | **Claude F** (manager, Looks) | `team/looks` `cc5cc7446` Ready, with jobs 51, 53 and part of 54. Next: what Claude D and Claude I bring | `team/looks` | 18:19. Looks at the board every 12 minutes |
 | **Claude G** (manager, Game) | No old notices for a new player (83), a cash button (84), his things move with him (85, B-177), then 47 and 48. Jobs 42, 72 and B-158 are on `team/game` `bae28466` | `game/small-yes` | Begun 25 Dec 18:22. Has `updates/updateNotices.js`, `phoneMoney.jsx`, `belongings.js`, `property.js` |
-| **Claude H** | His picture, inventory (job 44) | `game/inv-picture` | Begun 18:21. Job 33 ready |
+| **Claude H** | The scene maker, used as he would (job 86). Job 33 ready | `scenes/as-he-would` | Begun 18:22. No files yet; looks and writes faults down |
 | **Claude I** | B-224 and B-223, hair (job 82). Job 53 is **Ready** | `looks/hair-last` | Begun 18:15. Has `tools/scene-maker-hair/` and the packed hair |
 | **Claude J** | Job 38: arm in arm, on the sleeve. Then 50 | `scenes/sleeve-hand` | 25 Dec 17:46 |
 | **Claude K** (Scenes) | Getting up, a tall man and a short woman (job 81). Job 39 is Ready | `scenes/getting-up` | Begun 18:20. Wants `pair.js`. `drape.js`, `people.js` and `stage.js` are free |

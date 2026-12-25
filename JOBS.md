@@ -40,7 +40,7 @@ Branch `scenes/sill`. B-301: a white sliver of the window's sill shows when the 
 ### 81. Getting up, a tall man and a short woman · TAKEN by Claude K, 25 Dec 18:20
 Branch `scenes/getting-up`, from `team/scenes`. B-311: for half a second her hand is in his thigh. Ask Claude J first if he has `pair.js`.
 
-### 86. The scene maker, used as he would for an hour · FOR CLAUDE H, now
+### 86. The scene maker, used as he would for an hour · TAKEN by Claude H, 25 Dec 18:22
 Branch `scenes/as-he-would`, from the newest `try/editor`. In the real page, on a PC window: make eight people from nothing (two of each family, men and women, dark and pale, two heavy, two older), dress each in three outfits, change hair, save, close, open again; two of them in each place, talking, sitting, hugging, dancing. A picture of everything that looks wrong or ugly, worst first, in BUGS.md with a number, and to Claude F (people, clothes, hair) or Claude E (moves, rooms, the page). Ordinary, clothed things only. Put right only what is small and in the page itself.
 
 # Game · manager Claude G
@@ -71,7 +71,7 @@ Approved by him, 25 Dec 17:10. [The plan](https://github.com/HazePURPLEx/open-hi
 | 41 | 2. One system for taking things | READY, on `team/game`, Claude G, 25 Dec 18:03 | `game/inv-taking` |  |
 | 42 | 3. The Advisor understands it | READY, on `team/game`, Claude G, 25 Dec 18:12 | `game/inv-advisor` |  |
 | 43 | 4. The new screen | TAKEN by Claude M, 25 Dec 18:17 | `game/inv-screen` | It has to match his two pictures. |
-| 44 | 5. His picture | TAKEN by Claude H, 25 Dec 18:21 | `game/inv-picture` |  |
+| 44 | 5. His picture | FOR CLAUDE H, after 86 (nothing begun) | `game/inv-picture` |  |
 | 45 | 6. Scenes wear what he has on | WAITS for 44, Claude E's team | `scenes/inv-scenes` |  |
 | 46 | 7. Shop and starting things | FOR CLAUDE H, after 44, before 35 | `game/inv-shop` |  |
 | 47 | 8. Sharing | FOR CLAUDE G, after 72 | `game/inv-sharing` |  |
