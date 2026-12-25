@@ -67,14 +67,14 @@ export const startPage = ({ root, canvas, stage, crew, base = "assets/", xray = 
   app.dressed = (w, id) => dress(w, id); const dress = (w, id = crew.on, ready = false) => {
     const c = crew.get(id), who = peopleOf(app.scene, id)[w], him = c.people[w], shape = app.shapeOf(w, who), look = app.lookOf(w, who), a = JSON.stringify(shape), b = JSON.stringify(look), [sa, sb] = c.worn[w] || [], late = (c.late ??= {});
     // Somebody else in their place: nothing of them changes till all of it is here, or she had the last one's hair and clothes for a while (BUGS.md B-158).
-    const coming = !ready && sb && sb !== b && JSON.parse(sb).face !== look.face ? him.coming(look) : null;
+    const other = Boolean(sb) && sb !== b && JSON.parse(sb).face !== look.face, coming = !ready && other ? him.coming(look) : null;
     if (coming) {
       const key = a + b; if (late[w] === key) return; late[w] = key; dressing += 1; const slow = setTimeout(() => { if (late[w] === key && !app.closed) over.say(`${app.Called(id, w)} is coming`, { long: 20000 }); }, 500);
       coming.then(() => { clearTimeout(slow); dressing -= 1; if (app.closed || late[w] !== key) return; over.say(""); if (!idsOf(app.scene).includes(id)) return; dress(w, id, true); repose(); app.wake(500); });
       return;
     }
     late[w] = ""; if (sa !== a) him.setShape(shape); c.worn[w] = [a, b]; if (sb === b) return;
-    const wait = him.setLook(look, true); if (wait?.then) { dressing += 1; wait.catch(() => {}).then(() => { dressing -= 1; if (!app.closed) { repose(); if (fresh && !dressing) { fresh = false; if (!app.fitting && !app.playing) see(); } later(); app.wake(500); } }); }
+    const wait = him.setLook(look, true, other); if (wait?.then) { dressing += 1; wait.catch(() => {}).then(() => { dressing -= 1; if (!app.closed) { repose(); if (fresh && !dressing) { fresh = false; if (!app.fitting && !app.playing) see(); } later(); app.wake(500); } }); }
     c.extras[w].set(lists.mendExtras?.(look.extras) || []); c.extras[w].update(0, false); c.extras[w].recolour?.(); if (look.pieces || c.pieces.get(w).on.length || c.pieces.get(w).off.length) c.pieces.set(w, look.pieces);
   };
   // The whole scene's people: whoever is new to it is made, whoever has left it is let go.
