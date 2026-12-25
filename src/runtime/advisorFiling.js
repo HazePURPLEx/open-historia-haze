@@ -50,7 +50,7 @@ const findItems = (w,name) => normalizeCharacter(w.character).possessions.filter
 const reject = text => ({error:text});
 const invalid = () => reject("The proposed record does not match this instruction.");
 const itemFields = new Set(["with","name","category","slot","wearing","carried","price","value","quantity","notes","colour","color","hand","in","takes","unit","per"]);
-const tags = /^\[(?:AI|HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|STORYLINES?|PUSH|COUNTRY|STAND|LAW|ARMY|LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER|HOME|STATS?)\]\s+\S/i;
+const tags = /^\[(?:AI|HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|STORYLINES?|PUSH|COUNTRY|STAND|LAW|ARMY|LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER|HOME|STATS?|YOU(?=\][^\n]*\|))\]\s+\S/i;
 
 // Reject embedded commands, pasted transcripts, and duplicate keys before the
 // legacy forgiving parsers can reinterpret them as another operation.

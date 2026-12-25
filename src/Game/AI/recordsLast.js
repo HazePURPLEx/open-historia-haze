@@ -15,7 +15,8 @@
 const text = (value) => String(value ?? "");
 const HEAD = /^[ \t>*_#`-]*\[RECORDS\][ \t:*_`]*(?:NONE\b[ \t.*_`]*)?$/gim;
 // i18n-ignore: the model's instructions, never shown.
-export const recordsAsk = () => [
+// `yours`: a game with the new bars (yourStats.js), where a feat is said by its size.
+export const recordsAsk = ({ yours = false } = {}) => [
   "[From the game, not from him: how this reply ends]",
   "Write the reply as usual. Then, every time, finish with a line that says only [RECORDS]. Under it goes one line for each thing his message did or your reply told of that his records do not show yet, or the single word NONE. Go through them one by one: what he made or started, who he met, what he bought, earned or gave, what was agreed, where he goes, what changed between him and someone. The game saves only these lines: whatever has none never happened. File a thing whole the first time, filling in what he did not say. Keep to these forms, leaving out a field that does not apply; everything else has its form above:",
   "[VENTURE] add | name: Pump | kind: app | stage: building | owner: himself | about: <what it is> | tiers: Free 0, Premium 5 | cut: 70 | costs: <a month> | quality: 60",
@@ -41,7 +42,7 @@ export const recordsAsk = () => [
   "[SCHEDULE] routine add | what: <it> | every: <…> | where: <…>",
   "[HOUSEHOLD] cult add | name: <it> | head: <him> | ranks: <lowest first> | rules: <…> | duties: <…>",
   "[LEDGER] order, photo, tattoo, terms, training, says, piercing, mirror, pick or pact | name: <her> | what: <…> | status: <…>",
-  "[STATS] <stat> | <+N or -N> | <why>",
+  yours ? "[YOU] <which of the ten> | <small, medium, large or huge> | <why>" : "[STATS] <stat> | <+N or -N> | <why>",
 ].join("\n");
 
 export const withoutRecordsHead = (reply) => {
@@ -55,7 +56,7 @@ export const withoutRecordsHead = (reply) => {
 };
 
 // A record line, however it is set off.
-const LINE = /^[ \t>*_`•\d.)-]{0,8}\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|PUSH|COUNTRY|STAND|LAW|ARMY|HOME|STATS?)\].*\S/gim;
+const LINE = /^[ \t>*_`•\d.)-]{0,8}\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|PUSH|COUNTRY|STAND|LAW|ARMY|HOME|STATS?|YOU(?=\][^\n]*\|))\].*\S/gim;
 export const linesIn = (reply) => (text(reply).match(LINE) || []).map((line) => line.trim());
 export const onlyPowerLines = (reply) => linesIn(reply).every((line) => /\[CHARACTER\]\**\s*power\s+(?:use|seen)\b/i.test(line));
 

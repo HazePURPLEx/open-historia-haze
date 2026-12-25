@@ -49,7 +49,7 @@ test("the Advisor's record lines wait for a running turn or pre-game history bef
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
   const ordinary = main.slice(main.indexOf("const fileOrdinary = async (written) => {"), main.indexOf('return written;', main.indexOf("const fileOrdinary = async (written) => {")));
   assert.match(ordinary, /if \(records\) await idleForFiling\(\);\n\s*assertConversation\(\);[\s\S]*if \(!mayFileReply\(filingCampaign, written, "Advisor"\)\) $/);
-  assert.match(main, /\(\?:HOUSEHOLD\|CHARACTER\|LEDGER\|SCIENCE\|SCHEDULE\|CIRCLE\|VENTURES\?\|DEALS\?\|DECISIONS\?\|PRESS\|INVESTORS\?\|GOVERNMENT\|HOME\|STATS\?\)/);
+  assert.match(main, /\(\?:HOUSEHOLD\|CHARACTER\|LEDGER\|SCIENCE\|SCHEDULE\|CIRCLE\|VENTURES\?\|DEALS\?\|DECISIONS\?\|PRESS\|INVESTORS\?\|GOVERNMENT\|HOME\|STATS\?\|YOU/);
 });
 
 test("a form's own record lines are filled from the answers and filed by the game", async () => {
