@@ -302,6 +302,7 @@ const NEW_UPDATES = [
         "Two new places for your scenes: a café and an office. The living room and the bedroom have new furniture, doors and pictures.",
         "Faces move as a whole: cheeks and eyes go with a smile, a laugh shows teeth, and lips shape words. Four new faces to pull: Warm, Amused, Worried and Cross.",
         "In scenes, hands rest on the other person where they used to sink in, elbows and hands no longer jump, and standing and hugging look more natural.",
+        "An arm round the shoulders goes over and behind the neck, not through anybody. Sitting and talking, his arm lies along the back of the sofa or the bench, whatever size the two of them are.",
         "Whoever listens in a scene answers with their face: half a smile, a raised brow, a look away and back.",
         "Going to another room in the scene maker no longer stops in front of dark walls.",
         "Sit somebody down in Plain and a seat comes out for them. It goes when they get up.",
