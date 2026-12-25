@@ -78,3 +78,11 @@ By `told.txt`, in `person.js` `youText`: each bar, its level in words, how near 
 - **One sentence more than `told.txt`:** in a skip, "Where an Action of his says what he becomes: you | which | set number", for "His Action happens as he wrote it".
 - The scenario's Advisor rules say `[YOU]` where they said `[STATS]`, in two places.
 - Tried in the game with a pretend AI, a line each way.
+
+## Each life and its Mirror (job 71)
+
+Built as [the plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md) has it, both ways, in `yourStats.js` (`HERS`), `growing.js`, `growingLife.js`, `mirrors.js`, `mirrorsRecords.js` (`helped`), `turf/ground.js`, `investors.js` and `movements.js`. Tests: `src/runtime/livesMirrors.test.js`, each of the three at levels 1 and 5, his and not his.
+
+- **Valeria's better terms** count in what investors offer, the only deals whose money the game itself works out. Terms the AI writes in a deal are not changed.
+- **Left out:** a night with her counts nothing here; a plan kept with her does.
+- **More to the AI:** one line under 80 characters in her own chat before she knows him, from level 3; one line to the Advisor (`helped:`) once one of them knows him.

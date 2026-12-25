@@ -3,6 +3,7 @@
 // with in every time skip, the money one of them puts away, how long one of them has gone without, and what the AI is told
 // of it all. No score, no test and no penalty: he finds them when he likes, and each comes back to him in the story.
 // Pure.
+import { barValue, hasYourStats, levelOf, statsAtWork } from "./yourStats.js";
 import { settleHome } from "./homeLife.js";
 import { settlePersonalLife } from "./personalLife.js";
 import { withPerson, findPerson } from "./circle.js";
@@ -61,6 +62,8 @@ export const fileMirrorsReply = (world, reply, { date = "" } = {}) => {
     if (fields.back) { next.back = isYes(fields.back); if (next.back) { next.knows = "yes"; if (!mirror.back) next.since = date; } }
     if (fields["left him"] && mirror.husband) next.husband = { ...mirror.husband, left: isYes(fields["left him"]), since: isYes(fields["left him"]) && !mirror.husband.left ? date : mirror.husband.since };
     if (next.knows !== mirror.knows && next.knows === "yes") next.knownSince = date;
+    // (What she put at his disposal, used: kept only once she knows him.)
+    if (fields.helped && next.knows === "yes" && isGameDate(date) && !list(mirror.helped).some((one) => one.date === date && same(one.what, fields.helped))) next.helped = [...list(mirror.helped), { what: oneLine(fields.helped, 120), date }].slice(-40);
     if (fields.fed && mirror.craves) next.fed = isGameDate(fields.fed) ? fields.fed : date;
     const sum = fields.hidden && mirror.hidden !== undefined ? numberOf(fields.hidden) : null;
     if (sum) next.hidden = Math.max(0, sum.sign === "-" ? mirror.hidden - sum.amount : sum.sign === "+" ? mirror.hidden + sum.amount : sum.amount);
@@ -70,6 +73,7 @@ export const fileMirrorsReply = (world, reply, { date = "" } = {}) => {
     if (next.knows !== mirror.knows) notes.push(`${mirror.name} ${next.knows === "yes" ? "knows it is him" : next.knows === "suspects" ? "suspects it is him" : "does not know it is him"}`);
     if (next.back !== mirror.back) notes.push(next.back ? `${mirror.name} is his again` : `${mirror.name} is no longer his`);
     if (next.husband?.left && !mirror.husband?.left) notes.push(`${mirror.name} has left ${mirror.husband.name}`);
+    if (next.helped !== mirror.helped) notes.push(`${mirror.name} helped: ${next.helped.at(-1).what}`);
     if (next.fed !== mirror.fed) notes.push(`${mirror.name}: date updated to ${next.fed}`);
     if (next.hidden !== mirror.hidden) notes.push(`${mirror.name}'s hidden account: ${next.hidden.toLocaleString("en-GB")}`);
     if (!before && isSovereign(mirrorsOf(now))) notes.push("All three are his again: he is the Emperor in full");
@@ -216,7 +220,7 @@ export const settleMirrors = (world, from, to, { round = 0 } = {}) => {
     }
     if (mirror.monthly && mirror.husband && !mirror.husband.left && mirror.knows === "yes") {
       const since = mirror.knownSince && diffGameDays(start, mirror.knownSince) > 0 ? mirror.knownSince : start;
-      const units = mirror.monthly * Math.max(0, diffGameDays(since, to)) + (mirror.savingCarry || 0);
+      const units = Math.round(mirror.monthly * statsAtWork(now).herSavings * Math.max(0, diffGameDays(since, to))) + (mirror.savingCarry || 0);
       const put = Math.round(units / 30);
       updated.savingCarry = units - put * 30;
       updated.hidden = (mirror.hidden || 0) + put;
@@ -274,10 +278,15 @@ export const mirrorsBlock = (world, { date = "", skip = false } = {}) => {
       ? "Each of them gets on with her own life in every period, whoever she is with: for each, a characterUpdates line circle update | name: <her> | deed: <what she did at her work or after him, one concrete thing, never the last one again>, and where it would make the news an event of its own. One who has no idea he is here never finds him by chance, contacts him or is hinted at to him."
       : [
         "He knows who and where they are. One who has no idea he is here takes him for a stranger until he shows her, privately, in the story; then: [LEDGER] mirror | name: <her> | knows: <suspects or yes>. When what wins her back for good has happened between them and she says so: [LEDGER] mirror | name: <her> | back: yes.",
+        ...(hasYourStats(world) && mirrors.some((mirror) => mirror.offers && mirror.knows === "yes") ? ["When he uses what one of them puts at his disposal: [LEDGER] mirror | name: <her> | helped: <what, in a few words>."] : []),
         ...mirrors.filter((mirror) => mirror.craves && mirror.knows === "yes").map((mirror) => herAdvisorLines(mirror, date)),
       ].filter(Boolean).join("\n"),
   ].filter(Boolean).join("\n");
 };
+// The more he is the man of that life, the more he is like the one she lost: from level 3 of it (yourStats.js), in her own chat or a scene with her, and
+// never a reason for her to turn up by herself.
+const LIKE = ["", "", "", " He is very like the man she lost.", " He is so like the man she lost that it can't be chance.", " He is so like the man she lost that she all but knows."];
+const likeHim = (world, mirror) => (hasYourStats(world) ? LIKE[levelOf(barValue(world, mirror.form))] || "" : "");
 // For a scene with her, or her own chat: what she knows of him, and what wins her. "" for anyone else.
 // Their private words are hers to know him by, by text and face to face ("I'm awaiting instructions" made Valeria colder: HazePURPLEx
 // said yes to both, 2026-12-25). What they mean waits till she knows him, and the AI judges how one was said: "Is that an order?" is anybody's.
@@ -293,7 +302,7 @@ export const herMirrorText = (world, name, { date = "" } = {}) => {
     `That moment, and only that, gets the record line [LEDGER] mirror | name: ${mirror.name} | knows: yes (in a text, in "records"). Something that only makes her wonder: knows: suspects.`,
     "A riddle, something anyone could have read or guessed, or a public story about her is a stranger's, and she treats it as one.",
   ].join(" ");
-  if (mirror.knows === "no") return `She does not know who he is. She lost a man long ago, believes he is gone for good, and has never stopped wanting him; he is a new man to her, and she says nothing of it. ${recognising}`;
+  if (mirror.knows === "no") return `She does not know who he is.${likeHim(world, mirror)} She lost a man long ago, believes he is gone for good, and has never stopped wanting him; he is a new man to her, and she says nothing of it. ${recognising}`;
   const crave = cravingOf(mirror, date);
   return [
     mirror.knows === "suspects" ? `Something about him is the man she lost. She has not said it, and watches him for it. ${recognising}` : `She knows he is the man she lost, come back.${mirror.knownSince && mirror.knownSince === date ? " Today is the day she knew: relief, anger at the wait, tears, as she is, and no more proof asked." : ""}`,
