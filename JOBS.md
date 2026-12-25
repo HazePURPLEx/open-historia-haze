@@ -66,7 +66,7 @@ Branch `game/second-look`, from `team/game`. B-150 to B-155 and B-160 to B-168 w
 ### 33. What the two plays left · FOR CLAUDE H
 Branch `game/left-over`, from `team/game`. B-178: a date's reminder goes once its day is past. B-179, both. B-191: the line under the time menu says how many requests a skip really sends, counted from what was sent and never guessed. B-177 waits: a choice. Then his four answers (job 32), played in a game: buy on the black market with and without cash; as The Emperor send a gift, send money, take a borough, set up a dealer, skip a month and look whose money moved.
 
-### 34. The rest of the leaders abroad · FOR CLAUDE L, after job 24
+### 34. The rest of the leaders abroad · TAKEN by Claude L, 25 Dec 17:27
 Branch `game/leaders-2`, from `team/game`. B-182: the presidents and the 14 Prime Ministers who never change, as in B-180: real people on their real days, each looked up, nothing guessed, nothing more to the AI. A country whose vote the game counts, or that he has changed, stays as his game has it.
 
 ### 18. The next step of the criminal path · WAITS for the owner
