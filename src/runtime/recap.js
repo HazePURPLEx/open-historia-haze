@@ -86,11 +86,14 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
     .filter((line) => line.amount);
   // (`unpaid`: the bills he had nothing left to pay with.)
   const short = Math.max(0, Math.round((Number(unpaid) || 0) * 100) / 100);
+  // (The six largest, and what the others come to.)
+  const largest = [...lines].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)), shown = largest.slice(0, 6), rest = largest.slice(6);
   const money = lines.length || short
     ? {
       in: Math.round(lines.filter((line) => line.amount > 0).reduce((sum, line) => sum + line.amount, 0) * 100) / 100,
       out: Math.round(lines.filter((line) => line.amount < 0).reduce((sum, line) => sum - line.amount, 0) * 100) / 100,
-      lines: [...lines].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)).slice(0, 6),
+      lines: shown,
+      ...(rest.length ? { more: { count: rest.length, amount: Math.round(rest.reduce((sum, line) => sum + line.amount, 0) * 100) / 100 } } : {}),
       ...(short ? { unpaid: short } : {}),
     }
     : null;
@@ -130,5 +133,5 @@ export const withRecap = (schedule, recap) => {
 // The recap of the period from `from` to `to`, else null.
 export const recapFor = (schedule, from, to) => normalizeSchedule(schedule).recaps.find((row) => row.from === from && row.to === to) || null;
 
-// The card's title: "Your week", "Your fortnight", "Your month", else "Your N days".
-export const recapTitle = (days) => (days <= 8 ? "Your week" : days <= 16 ? "Your fortnight" : days <= 35 ? "Your month" : `Your ${days} days`);
+// The card's title: "Your day", "Your week", "Your fortnight", "Your month", else "Your N days".
+export const recapTitle = (days) => (days <= 1 ? "Your day" : days < 6 ? `Your ${days} days` : days <= 8 ? "Your week" : days <= 16 ? "Your fortnight" : days <= 35 ? "Your month" : `Your ${days} days`);
