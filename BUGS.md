@@ -1002,13 +1002,30 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Should:** it stands at that property. `lifeOnMap.js` looks a name up in the map's towns and pins only, never among his own properties.
 - **State:** open. Seen in the game with a pretend AI, `try/editor` `20354f71`, Claude B, 25 Dec 18:40.
 
-### B-461 · P2 · "Newcastle" is put in Northern Ireland, and some big cities are unknown by name
-- **How:** the map's list of 2,527 cities has no Birmingham, Bristol or York, and its only Newcastle is the small one in County Down. A company in Birmingham was on neither map till the Advisor is asked for its place; one in Newcastle would be drawn in the wrong country. Birmingham seen in the game, Newcastle read from the list, not run.
-- **State:** open. Claude B, 25 Dec 18:40.
+### B-461 · P2 · A company "in Birmingham" isn't found, because the map calls it "Birmingham UK"
+- **How:** the map's list has "Birmingham UK" and "Birmingham Alabama", and `placeFinder` (`lifeOnMap.js`) wants the name exactly. So a company in "Birmingham" is on neither map till the Advisor has pinned it. Search finds both. The only plain "Newcastle" is the one in County Down (read from the list, not run).
+- **Should:** where a name belongs to several towns, the one in the country he lives in.
+- **State:** open. Seen in the game, `try/editor` `20354f71`, Claude B, 25 Dec 18:40, corrected 19:05.
 
 ### B-462 · P3 · On Political, a property's name is written over his robots' badge
 - **How:** three robots in London and a warehouse in Docklands, the United Kingdom open: "Docklands warehouse" covers the badge's number.
 - **State:** open. Claude B, 25 Dec 18:40.
+
+### B-463 · P1 · The Atlas opens on Africa, wherever he was on Political
+- **How:** Political on London, press Atlas: the sea off West Africa. Neither map tells the other where he is; each goes back to its own place.
+- **State:** open. Seen at 1600 by 900 in a game that hadn't been on the Atlas before, Claude B, 25 Dec 19:00.
+
+### B-464 · P2 · The wars are on Political and not on the Atlas
+- **How:** a new Rise to Power, 7 March 2016: ten marks for war on Political, none on the Atlas.
+- **State:** open. Claude B, 25 Dec 19:00.
+
+### B-465 · P2 · On Political's whole world, his robots' badge stands in the sea off Spain
+- **How:** three robots in London, press Whole world. It is moved clear of names till it is nowhere near him.
+- **State:** open. Claude B, 25 Dec 19:00.
+
+### B-466 · P2 · The Atlas names cities in their own language
+- **How:** Áth Cliath, København, Warszawa, Praha, Wien. The game is in English, and Political and Search are too.
+- **State:** open. Claude B, 25 Dec 19:00.
 
 ## Reworks he has asked for
 
