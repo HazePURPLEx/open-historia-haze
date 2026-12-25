@@ -92,7 +92,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | **Claude A** | **His own photo for each person** (his picture of Valeria's icon, circled, 25 Dec 02:10) | `try/editor` | `people/PersonPage.jsx`, `PoliticiansTab.jsx`, `phoneKit.jsx`, `rostraParts.jsx`, `makerKeep.js`, `makerStore.js`, the maker's `folk.js` | 25 Dec 02:11 | In the test copy, `bc5a52b40`; he tries it himself |
 | **Claude B** | **The scene maker: how the people move** (his word, 25 Dec 13:49 and 14:33). To be picked up | `maker/r1-moves` | `src/SceneMaker/js/move/`; `figure.js`, `skeleton.js` in `people/` | not begun | 25 Dec 14:44 |
 | **Claude A** | **Tonight's job 1: the scene maker** (his word, 25 Dec 02:42): speed, picture quality, faces, hair, clothes, a mix of people | `try/editor` | `src/SceneMaker/`, `sceneMoves.js`, `public/scene-maker/` | 25 Dec 02:44 | Done, in the test copy, `ecddd843b`; he tries it himself |
-| **Claude C** | **The scene maker: hats, belts, gloves, scarves, watches, crosses and other jewellery** (his word, 25 Dec 13:53 and 14:33). To be picked up | `maker/r1-wear` | `people/wear.js`, `extras.js`, what is said in the handover | not begun | 25 Dec 14:44 |
+| **Claude C** | **The scene maker: hats, belts, gloves, scarves, watches, crosses and other jewellery** (his word, 25 Dec 13:53 and 14:33). **Begun** | `maker/r1-wear` | `people/wear.js`, `extras.js`, what is said in the handover | 25 Dec 14:45 | 25 Dec 14:45 |
 
 ## 3. Waiting on the owner: do not start these
 
