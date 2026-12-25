@@ -199,14 +199,16 @@ export const clothMaterial = (map, weave, lap, bars, loose) => {
 export const hairMaterial = (strips, bars) => {
   const u = { strips: { value: strips }, tint: { value: new Color("#4b2c1b") }, fall: { value: new Vector3() } };
   const m = build({ roughness: .6, metalness: 0, side: DoubleSide, alphaTest: .3, alphaToCoverage: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor }, {
-    vhead: "attribute vec3 tan; attribute vec4 ha; varying vec3 vTan; varying vec4 vHa; uniform vec3 fall;", vertex: "vHa = ha;",
+    vhead: "attribute vec3 tan; attribute vec4 ha; varying vec3 vTan, hairZ; varying vec4 vHa; uniform vec3 fall;", vertex: "vHa = ha;",
     after: "transformed += (bindMatrixInverse * vec4(fall * ha.x, 0.)).xyz;", turn: "vTan = normalize(normalMatrix * (bindMatrixInverse * vec4(qturn(dqR, tan), 0.)).xyz);",
     // every lock is taken for up to 4 mm nearer or farther than it is, each by its own number, so that where two of them cross one lies wholly over the other and no flat corner of one cuts through
-    last: "{ float z = mvPosition.z + (fract(ha.z * 37.) - .5) * .008 * (1. - ha.w); gl_Position.z = (projectionMatrix[2][2] * z + projectionMatrix[3][2]) / -z * gl_Position.w; }",
-    head: "varying vec3 vTan; varying vec4 vHa; uniform sampler2D strips; uniform vec3 tint; vec4 hs; vec3 hairT, hairS1, hairS2; float hairD, hairJ, hairThin;",
+    last: "hairZ = vec3(projectionMatrix[2][2], projectionMatrix[3][2], mvPosition.z + (fract(ha.z * 37.) - .5) * .008 * (1. - ha.w)); gl_Position.z = (hairZ.x * hairZ.z + hairZ.y) / -hairZ.z * gl_Position.w;",
+    // and every strand by itself lies a little nearer or farther again, so that where two locks go through each other they part strand by strand, never in one straight cut
+    end: "{ float z = hairZ.z + ((hs.a - .5) * .6 + own - .5) * .009 * (1. - vHa.w); gl_FragDepth = clamp((hairZ.x * z + hairZ.y) / -z * .5 + .5, 0., 1.); }",
+    head: "varying vec3 vTan, hairZ; varying vec4 vHa; uniform sampler2D strips; uniform vec3 tint; vec4 hs; vec3 hairT, hairS1, hairS2; float hairD, hairJ, hairThin, own;",
     // ha: how freely it swings, how open it lies (1 outside), the lock's own number, and how near the edge of the hair it is (1 at it, 0 from 20 mm in)
     colour: /* glsl */`
-      hs = texture2D(strips, vP); float own = fract(sin(floor(vP.x * 360.) * 12.9898) * 43758.5453), far = max(0., log2(max(length(dFdx(vP * 1024.)), length(dFdy(vP * 1024.)))));
+      hs = texture2D(strips, vP); own = fract(sin(floor(vP.x * 360.) * 12.9898) * 43758.5453); float far = max(0., log2(max(length(dFdx(vP * 1024.)), length(dFdy(vP * 1024.)))));
       { float in_ = (1. - vHa.w) * 20., up = vP.x < .75 || vP.x > .875 ? vP.y : vP.x < .8125 ? fract(vP.y * 8.) * .4 : 1.; diffuseColor.a = clamp(hs.r * (1.15 + .22 * far) - .10, 0., 1.) * smoothstep(own * .11 - .015, own * .11 + .025, up) * smoothstep(-1.5, 2.5, in_ - own * own * 9.); }   // (at the edge of the hair every strand begins at a place of its own)
       float lum = dot(tint, vec3(.30, .59, .11)), fair = smoothstep(.03, .35, lum), tone = mix(hs.g, .5, .35 * min(far * .5, 1.));
       hairD = mix(.42, 1., vHa.y) * mix(.70, 1., hs.a); hairJ = (hs.g - .5) * .22 + (vHa.z - .5) * .10; hairThin = .32 * smoothstep(.3, 1., vP.y) + .06;

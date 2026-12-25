@@ -3,6 +3,7 @@ from styles import *
 import styles as _s
 def crown(H,pl=None,flow=None,thick=.0030,dmin=0.,K=54,rows=14): return cap(H,None if pl is None else (pl[0],pl[-1]),K=K,rows=rows,thick=thick,flow=flow,dmin=dmin)
 def parted(x0,x1): return dict(part=[x0,x1])
+FINE=(2.3,.82,.74)
 LONG=dict(under=(.0235,.0060,.040,(0,1),1,.0),mid=(.0180,.0125,.033,(0,1,2),1,.12),top=(.0145,.0175,.028,(0,1,2,3),1,.16),fine=(.034,.0180,.022,(3,4,2),1,.30))
 # the short styles of before, with fewer points: the skin under them is painted now
 _short,_cap,_babies,_tufts=_s.short,_s.cap,_s.babies,_s.tufts
@@ -30,6 +31,7 @@ def to_sections(H,Ps,s0s,k,seed=0,pull=(.25,.85),span=(-.05,.20),wave=None,tips=
     return o,ls
 def drop(H,p,L,k=24,uneven=.06,seed=0,seg=17,volume=1.,rise=.040,layers=LONG,field=None,wave=None,crown_z=-.045,part_at=88.,sweep=.22,narrow=.085,pull=(.18,.55),keep=None,limit=None,tip=.70,reach=dict(under=.2,mid=.095,top=.055,fine=.075),rows=True,shoulders=True,wrap=1.1,flat_top=.55,strips=None,short_front=0.,span=(-.05,.20)):
     """hair let down from a parting p: in layers that lie as they grow, the ones from the parting outermost; L: metres below the ear"""
+    seg=round(seg*FINE[0]); layers={n:(l[0]*(FINE[1] if n in('mid','top') else 1),l[1],l[2]*(FINE[2] if n in('mid','top') else .9),*l[3:]) for n,l in layers.items()}   # (long hair is made of more and narrower locks with more bends in them)
     pl=part_line(H,*p,z1=crown_z); A,B=pl[0],pl[-1]; A2=A+(A-B)*.6; f=field or fall_field(H,A2,B,sweep=sweep,split=-9,fwd=0.); it=[]
     for li,(name,(gap,h,w,sp,cols,tw)) in enumerate(layers.items()):
         if strips: sp=strips.get(name,sp)
@@ -52,7 +54,7 @@ def drop(H,p,L,k=24,uneven=.06,seed=0,seg=17,volume=1.,rise=.040,layers=LONG,fie
     own=np.random.default_rng(seed+9).uniform(-.5,1.,200); ms=[]
     for li,(i,P,l) in enumerate(zip(it,Ps,ls)):
         name,R,_,s0,w,sp,cols,tw,n=i; rng=np.random.default_rng(seed*10+li+300); s=arc(P); less=np.maximum(0,uneven*(.5*own[l]+.75*rng.random(n)**1.2)*(1. if name!='under' else .8)); P=cut(P,s<=np.maximum(s[:,-1]-less,.03)[:,None])
-        ms.append(cards(H,P,w,sp,seg=seg if name!='under' else max(6,int(seg*.62)),cols=cols,twist=tw,even=1.8,crowd=1.5,seed=seed+li,wrap=side_wrap(H,wrap),root=.55,rnd=.30,tip=tip,twenv=lambda Q:st(.05,-.05,Q[...,1])))
+        ms.append(cards(H,P,w,sp,seg=seg if name!='under' else max(6,int(seg*.62)),cols=cols,twist=tw,even=1.8,crowd=.5,seed=seed+li,wrap=side_wrap(H,wrap),root=.55,rnd=.30,tip=tip,twenv=lambda Q:st(.05,-.05,Q[...,1])))
     return ms,pl,f
 def let_down(H,p,L,extra=(),**k):
     ms,pl,f=drop(H,p,L,**k); return [crown(H,pl,capflow(f)),baby(H,down_edge(H))]+ms+list(extra),parted(*p)
