@@ -2388,6 +2388,11 @@ const onHimText = (item, items) => {
   const bag = item.inside ? items.find((one) => one.id === item.inside) : null, at = bag ? `in ${bag.name}` : item.wearing || /hand$/.test(item.place || "") ? String(item.place === "on" ? "" : item.place || "").replace("-", " ") : "";
   return `${item.left ? `, ${item.left} ${item.unit || "servings"} left in the open one` : ""}${item.wearing ? ` (wearing${at ? `, ${at}` : ""})` : item.carried ? ` (on him${at ? `, ${at}` : ""})` : bag ? ` (${at})` : ""}`;
 };
+// The very words his Advisor is told of what is on him, for him to read on his Things page.
+export const onHimTold = (character) => {
+  const c = normalizeCharacter(character);
+  return c.possessions.filter((item) => item.wearing || item.carried).map((item) => `${item.quantity > 1 ? `${item.quantity}× ` : ""}${item.name}${onHimText(item, c.possessions)}${item.secret ? " [secret]" : ""}${holderOf(c, item) ? ` [held by ${holderOf(c, item).name}]` : ""}`);
+};
 export const characterSheetText = (character, { secrets = false, fortune = null, date = "", own = 0 } = {}) => {
   const c = normalizeCharacter(character);
   // An identity's things are its own: the Advisor sees them marked so, the world never sees them as his.

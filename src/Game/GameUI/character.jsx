@@ -438,14 +438,13 @@ export const SheetScreen = ({ which, onClose }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [person, latestTurn, home, readTick]);
 
-  const write = async (change) => {
+  const writeWorld = async (change) => {
     hush.current?.();
     setBusy(true);
     try {
       assertNoTurnRunning();
       // Entered in the history of changes as the player's own (runtime/recordChanges.js).
-      // (A new home of his moves his Schedule's home, as one the Advisor files does.)
-      await mutateWorldState((world) => { const before = normalizeCharacter(world?.character); const after = withThingsAlong(before, change(before)); return withRecordChange(world, withNamesFollowed(world, { ...withHomeFollowed(world, before, after), character: after }), { source: which === "business" ? "You (Business)" : "You (Your page)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }); });
+      await mutateWorldState((world) => withRecordChange(world, change(world), { source: which === "business" ? "You (Business)" : "You (Your page)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }));
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));
@@ -454,6 +453,8 @@ export const SheetScreen = ({ which, onClose }) => {
       setBusy(false);
     }
   };
+  // (A new home of his moves his Schedule's home, as one the Advisor files does.)
+  const write = (change) => writeWorld((world) => { const before = normalizeCharacter(world?.character); const after = withThingsAlong(before, change(before)); return withNamesFollowed(world, { ...withHomeFollowed(world, before, after), character: after }); });
   // A record line filed as the Advisor's are (runtime/character.js fileCharacterReply), so his Fortune moves with it: a
   // company's Pay yourself and Put money in.
   const fileLine = async (line) => {
@@ -574,7 +575,7 @@ export const SheetScreen = ({ which, onClose }) => {
         {tab === "paragon" && <ParagonsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><ParagonWomen {...mine} /></ParagonsLedgerTab>}
         {tab === "ledger" && <WarlordsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><WarlordWomen {...mine} /></WarlordsLedgerTab>}
         {tab === "possessions" && (<>
-          <PossessionsTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} date={game?.gameDate || ""} schedule={schedule} />
+          <PossessionsTab sheet={sheet} locked={locked} busy={busy} write={write} writeWorld={writeWorld} fmt={fmt} RecordForm={RecordForm} date={game?.gameDate || ""} schedule={schedule} />
           {/* His suits, a Workshop build in each slot (suits.jsx). */}
           <SuitsPanel sheet={sheet} locked={locked} busy={busy} write={write} />
         </>)}
