@@ -1,8 +1,8 @@
 // What he drinks, smokes and takes (HazePURPLEx, 2026-12-25; the inventory's second job).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fileCharacterReply, normalizeCharacter } from "./character.js";
-import { highText, onNow, takeOne } from "./drugs.js";
+import { characterSheetText, fileCharacterReply, normalizeCharacter, presenceCharacterBlock } from "./character.js";
+import { besideHimText, highText, onNow, startsHighText, takeOne, textedHighText } from "./drugs.js";
 import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { amountLeft, amountOf, drunkNow, drunkOn, highNow, smokedOn, takenRows, usedUp, withTaken, wornOff } from "./taking.js";
 
@@ -52,4 +52,21 @@ test("an older save's change of a drug is undone as it was", () => {
   const { world: back, blocked } = undoRecordChange(old, "one"); assert.equal(blocked, ""); assert.deepEqual(takenRows(back).map((one) => one.who), ["Mara Finch"]);
   const moved = undoRecordChange(withTaken(old, "", "drink", 1, day), "one").world; assert.deepEqual(takenRows(moved).map((one) => one.what), ["weed", "drink"]);
   const first = { ...old, recordChanges: [] }, kept = withRecordChange(first, withTaken(first, "", "smoke", 2, day), { id: "two", date: day }); assert.deepEqual(kept.recordChanges[0].notes, ["You: 2 smokes"]); assert.deepEqual(takenRows(undoRecordChange(kept, "two").world), takenRows(first));
+});
+test("the lines the Advisor writes say where a thing goes, which hand, which bag, and what a drink is", () => {
+  const w = world({ character: { ...world().character, possessions: [...world().character.possessions, { id: "beanie", name: "Black beanie", category: "Wardrobe" }, { id: "phone", name: "Phone", category: "Gear" }, { id: "bag", name: "Black backpack", category: "Wardrobe", slot: "back", wearing: true }, { id: "gin", name: "Bottle of gin", category: "Other" }] } });
+  const beanie = thing(file(w, "[CHARACTER] item wear | name: Black beanie | slot: head").world, "Black beanie"); assert.deepEqual([beanie.wearing, beanie.place, beanie.slot], [true, "head", "head"]);
+  const held = file(w, "[CHARACTER] item carry | name: Phone | hand: right"); assert.equal(thing(held.world, "Phone").place, "right-hand"); assert.match(held.notes.join(), /Phone: in his right hand/);
+  const inBag = file(held.world, "[CHARACTER] item carry | name: Phone | in: his black backpack"); assert.deepEqual([thing(inBag.world, "Phone").inside, thing(inBag.world, "Phone").carried], ["bag", true]); assert.match(inBag.notes.join(), /Phone: in Black backpack/);
+  const none = file(w, "[CHARACTER] item carry | name: Phone | in: Shoulder holster"); assert.equal(thing(none.world, "Phone").place, "pockets"); assert.match(none.notes.join(), /he has no Shoulder holster to put it in, so it is on him/);
+  const gin = file(w, "[CHARACTER] item use | name: Bottle of gin | quantity: 2 | takes: drink | per: 16").world; assert.deepEqual([thing(gin, "Bottle of gin").takes, thing(gin, "Bottle of gin").left, amountOf(gin, "", "drink", day)], ["drink", 14, 2]);
+  assert.equal(thing(file(gin, "[CHARACTER] item use | name: Bottle of gin").world, "Bottle of gin").left, 13);
+  const sheet = characterSheetText(file(inBag.world, "[CHARACTER] item use | name: Bottle of whisky").world.character, { secrets: true }); assert.match(sheet, /Black backpack \(wearing, back\)/); assert.match(sheet, /Phone \(on him, in Black backpack\)/); assert.match(sheet, /2× Bottle of whisky, 19 glasses left in the open one/);
+  assert.match(presenceCharacterBlock(held.world.character, { player: "X" }), /In his hands: Phone/); assert.doesNotMatch(presenceCharacterBlock(inBag.world.character, { player: "X" }), /Phone/);
+});
+test("who is told, and only on the day: with him, by text, the Advisor and a skip; smoking only to whoever is with him", () => {
+  const drunk = withTaken(withTaken({}, "", "drink", 5, day), "", "smoke", 1, day), fine = withTaken({}, "", "drink", 2, day);
+  assert.match(besideHimText(drunk, day, "Tom"), /^Today, till the day is over, Tom is drunk \(loud, honest, rambling\)\..*Tom has smoked today\. Most people take no notice/); assert.match(textedHighText(drunk, day, "Tom"), /Tom is drunk .*You can't see it/); assert.doesNotMatch(textedHighText(drunk, day), /smoked/);
+  assert.match(highText(drunk, day), /he is drunk/); assert.match(startsHighText(drunk, day, "Tom"), /^As the period begins Tom is drunk/); assert.match(highText(withTaken(drunk, "", "weed", 1, day), day), /he is drunk \(loud, honest, rambling\) and on weed \(/);
+  for (const tell of [besideHimText, textedHighText, highText, startsHighText]) { assert.equal(tell(fine, day), ""); assert.equal(tell(drunk, next), ""); }
 });

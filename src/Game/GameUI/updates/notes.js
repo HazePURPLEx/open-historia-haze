@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/taking.js, drugs.js, belongings.js, character.js (docs/integration/inventory/taking.md).
+  {
+    id: "2026-12-drink-and-smoke",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "A drink, a smoke, and where you keep things",
+      items: [
+        "Tell your Advisor you have a glass of your whisky and one glass goes, not the bottle. Cigarettes go one at a time too.",
+        "Three drinks in a day make you tipsy, five drunk, eight very drunk. Drinks in a pub count. It wears off over a few hours, and a new day clears it.",
+        "What you take from the black market works through your Advisor as it does from your phone. A second one the same day and you're very high.",
+        "Whoever you talk to can tell. It never changes your words, stops anything you do or costs you anything.",
+        "Say what goes where: a beanie on your head, your phone in your right hand, a pistol in its holster, papers in your backpack. People see what you wear and what's in your hands.",
+      ],
+    }],
+  },
   // runtime/businessDays.js paidOut, recap.js, turf/ground.js withBoss, people.js, recordChanges.js (docs/integration/first-summer).
   {
     id: "2026-12-first-summer",
@@ -66,7 +82,6 @@ const NEW_UPDATES = [
         "A gang's boss who joins you is somebody you know, so you can text them.",
         "Someone's card no longer says \"not met yet\" once you've met them.",
         "Small sums in Saved to your records are exact: £1,500 is £1.5k, not £2k.",
-        "Tell your Advisor you take something you got on the black market and you're on it for the rest of the day, the same as from your phone. A second one the same day and you're very high.",
       ],
     }],
   },

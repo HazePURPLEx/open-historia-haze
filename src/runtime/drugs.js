@@ -12,7 +12,7 @@ import { normalizeCharacter } from "./character.js";
 import { findPerson } from "./circle.js";
 import { isRealPerson } from "./foundPeople.js";
 import { sceneGate } from "./sceneGate.js";
-import { DRUGS, drugById, highNow, itemIdOf, takenRows, usedUp, withTaken } from "./taking.js";
+import { DRUGS, drugById, drunkNow, highNow, itemIdOf, smokedOn, takenRows, usedUp, withTaken } from "./taking.js";
 
 export { DRUGS, drugById, drugOfItem, itemIdOf } from "./taking.js";
 
@@ -49,10 +49,16 @@ export const canOffer = (world, name, date) => {
 };
 
 // --- What the AI is told, only while somebody is on something ---------------------------------------------------------
-// "on weed (…) and cocaine (…)"; with a second one of the same that day, "very high on weed (…)".
-const how = (world, who, date) => { const on = date ? highNow(world, who, date) : [], one = ({ drug }) => `${drug.name.toLowerCase()} (talks ${drug.talk}; ${drug.feel})`, plain = on.filter((entry) => !entry.very), very = on.filter((entry) => entry.very); return [plain.length ? `on ${plain.map(one).join(" and ")}` : "", very.length ? `very high on ${very.map(one).join(" and ")}` : ""].filter(Boolean).join(" and "); };
+// "drunk (…) and on weed (…) and cocaine (…)"; with a second one of the same that day, "very high on weed (…)".
+const how = (world, who, date) => { const drunk = date ? drunkNow(world, who, date) : null, on = date ? highNow(world, who, date) : [], one = ({ drug }) => `${drug.name.toLowerCase()} (talks ${drug.talk}; ${drug.feel})`, plain = on.filter((entry) => !entry.very), very = on.filter((entry) => entry.very); return [drunk ? `${drunk.id} (${drunk.talk})` : "", plain.length ? `on ${plain.map(one).join(" and ")}` : "", very.length ? `very high on ${very.map(one).join(" and ")}` : ""].filter(Boolean).join(" and "); };
 // (Him alone: for somebody on the phone with him, who can hear it.)
 export const hisHighText = (world, date, him = "he") => (how(world, "", date) ? `Today, till the day is over, ${him} is ${how(world, "", date)}. Whoever is with him may see it, and hear it. It never changes his own words or stops anything he does.` : "");
+// (For whoever is with him: that, and that he has smoked today.)
+export const besideHimText = (world, date, him = "he") => [hisHighText(world, date, him), smokedOn(world, "", date) ? `${him.replace(/^./, (c) => c.toUpperCase())} has smoked today. Most people take no notice of it; a few find it cool and a few think it a bad habit, whichever fits who they are, and they stay the same about him.` : ""].filter(Boolean).join(" ");
+// (For whoever he is texting, who can't see him.)
+export const textedHighText = (world, date, him = "he") => (how(world, "", date) ? `Today, till the day is over, ${him} is ${how(world, "", date)}. You can't see it: you know it only if he tells you or his own words show it.` : "");
+// (For a time skip: as it begins.)
+export const startsHighText = (world, date, him = "he") => (how(world, "", date) ? `As the period begins ${him} is ${how(world, "", date)}. People there may see it. It is gone by the next day, and it changes no order of his.` : "");
 // (For the Advisor: him, and whoever took something he offered today.)
 export const highText = (world, date, him = "he") => {
   const names = [...new Set(takenRows(world).filter((row) => row.who && row.date === date).map((row) => row.who))].filter((name) => how(world, name, date));

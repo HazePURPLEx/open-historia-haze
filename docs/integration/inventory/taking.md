@@ -25,6 +25,22 @@ One record for drink, tobacco and the drugs, his and anybody else's: `src/runtim
 
 **To ask it:** `drunkNow(world, who, date)`, `highNow`, `smokedOn`, `amountOf`, `takesOf(item)`, `amountLeft(item)`.
 
-**Not here yet:** the Advisor and the skip aren't told of `takes`, `drinks:` or how drunk he is (job 42), and there is no button (job 43).
+**What the Advisor writes (job 42),** each through both ways a reply is filed (`character.js`, `advisorFiling.js`):
+
+```
+[CHARACTER] item wear | name: Black beanie | slot: head
+[CHARACTER] item carry | name: Phone | hand: right
+[CHARACTER] item carry | name: Pistol | in: Shoulder holster
+[CHARACTER] item use | name: Bottle of whisky | quantity: 2 | takes: drink | per: 20
+[CHARACTER] spend | amount: 20 | on: four pints | drinks: 4
+```
+
+`takes` and `per` are for the first time, for a thing that hasn't been told what it is. A bag he hasn't got: the thing is on him, and the reply says so.
+
+**Who is told, and only on the day** (`drugs.js`): whoever is with him or on a call (`besideHimText`, and that he has smoked), whoever he texts, that they can't see it (`textedHighText`), the Advisor (`highText`), a skip as it begins (`startsHighText`). Two drinks or fewer: nobody. What is in his hands is told with what he wears. The scene screen is told none of it.
+
+**Size,** Rise to Power as it starts: the Advisor 242 characters more, a skip 17 on the sheet and 122 in the rules. The budget is 300 and 150 for all the inventory's jobs together, so there is little left. On a day he is drunk about 170 more.
+
+**Not here yet:** sharing and `with: <name>` (job 47), the hangover (job 48), a button (job 43).
 
 **Tests:** `src/runtime/taking.test.js`.
