@@ -1167,55 +1167,73 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 
 **How:** spend it all, skip a week or two: rent and bills went unpaid with no word of it, and at £0 the bank said the money "runs out within a month".
 
-**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game. (Claude H, 25 Dec 16:39)
+
+**Checked** by Claude M, 25 Dec 18:17, on `8512dd07f` and on `team/game`: a new Rise to Power with £0, one week: nothing said before; "Bills you couldn't pay £207" and "You have no money left to pay your bills" now.
 
 ### B-161 · P2 · As The Emperor, the shop spent his own bank
 
 **How:** Who you are, Become, then buy in the Shop: his own money went and the thing was his own, though the page says "What you buy, spend and earn now is his".
 
-**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game. (Claude H, 25 Dec 16:39)
+
+**Checked** by Claude M, 25 Dec 18:17, on `8512dd07f` and on `team/game`: as The Emperor with £5,000, a coat for £120: his own bank paid before; now The Emperor has £4,880, his own bank is as it was, and the coat is under The Emperor's gear.
 
 ### B-162 · P2 · The Advisor's streets didn't know "Kingston" or "Chelsea"
 
 **How:** tell the Advisor to take Kingston: "No borough or gang is called Kingston".
 
-**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game. (Claude H, 25 Dec 16:39)
+
+**Checked** by Claude M, 25 Dec 18:17, on `8512dd07f` and on `team/game`: "Not done" for Kingston and Chelsea before; two fights begun now, one after the other.
 
 ### B-163 · P3 · A borough's card stood behind the bar at the foot
 
 **How:** Turf at 1366 by 768, press Kingston, Fight for it: the last button is behind the bar.
 
-**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game. (Claude H, 25 Dec 16:39)
+
+**Checked** by Claude M, 25 Dec 18:17, on `8512dd07f` and on `team/game`: at 1366 by 768 on Lewisham, Fight for it: the last button behind the bar before, in reach now (Kingston itself was in reach here on both).
 
 ### B-164 · P3 · The Events covered the map's first two colours
 
 **How:** skip any time: Plain and People are under the Events.
 
-**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game. (Claude H, 25 Dec 16:39)
+
+**Checked** by Claude M, 25 Dec 18:17, on `8512dd07f` and on `team/game`: a week skipped in an older game: Plain and People covered before, all in reach now. It takes a game with "History changed" in the row: a new game had nothing covered.
 
 ### B-165 · P3 · "1 days" on every statement
 
 **How:** skip one day.
 
-**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game. (Claude H, 25 Dec 16:39)
+
+**Checked** by Claude M, 25 Dec 18:17, on `8512dd07f` and on `team/game`: "1 days" on six lines before, "1 day" on all of them now.
 
 ### B-166 · P3 · "hair, textured crop" in what people are told
 
 **How:** Body and looks: a hairstyle and no colour.
 
-**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game. (Claude H, 25 Dec 16:39)
+
+**Checked** by Claude M, 25 Dec 18:17, on `8512dd07f` and on `team/game`: "lean, hair, textured crop" before, "lean, hair: textured crop" now.
 
 ### B-167 · P3 · An offer said nobody on his cards is 18
 
 **How:** the black market, Offer, having met nobody: it meant nobody he has met.
 
-**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game. (Claude H, 25 Dec 16:39)
+
+**Checked** by Claude M, 25 Dec 18:17, on `8512dd07f` and on `team/game`: "Nobody on your cards" before, "Nobody you've met" now.
 
 ### B-168 · P3 · `npm run dev` could not save
 
 **How:** every write was refused as another site's (403).
 
-**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game. (Claude H, 25 Dec 16:39)
+
+**Checked** by Claude M, 25 Dec 18:17, on `8512dd07f` and on `team/game`: 403 on every write before; none now, and what was done was saved.
 
 ### B-169 · P3 · Taking over a gang that stands with him counts its own men as his
 
@@ -1285,37 +1303,49 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **How:** Together, Turn left, Undo, and Turn right within a second and a half: Undo did nothing to it. And Together, Keep moving, Dance needed Undo twice.
 
-**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI, not checked by anyone else yet. (Claude G, 25 Dec 16:52)
+**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI. (Claude G, 25 Dec 16:52)
+
+**Checked** by Claude M, 25 Dec 18:17, on `8512dd07f` and on `team/game`: Turn left, Undo, Turn right, Undo pressed at once: nothing before, taken back now. Dance on a pose of 0.9 seconds: two Undos before, one now.
 
 ### B-151 · P2 · Most presses on the furniture missed, and the sixth person stood on the coffee table
 
 **How:** Place, press the armchair or the rug: nothing. Talk, then add four people: the last one is on the table. Every piece's outline in `rooms.json` has its front edge first.
 
-**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI, not checked by anyone else yet. (Claude G, 25 Dec 16:52)
+**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI. (Claude G, 25 Dec 16:52)
+
+**Checked** by Claude M, 25 Dec 18:17, on `8512dd07f` and on `team/game`: the same places pressed by mouse from three sides: every press missed before; now the sofa, the armchair and the bookcase each time, the rug, the table and the footstool too. The sixth person stood in the coffee table before, on the floor now.
 
 ### B-152 · P2 · In a low window two tools were out of reach
 
 **How:** The scene maker in a window under about 630 high (a laptop's browser): Place and Words are behind the strip.
 
-**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI, not checked by anyone else yet. (Claude G, 25 Dec 16:52)
+**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI. (Claude G, 25 Dec 16:52)
+
+**Checked** by Claude M, 25 Dec 18:17, on `8512dd07f` and on `team/game`: 1280 by 560 and by 600: Place and Words out of reach before, all nine tools in reach now.
 
 ### B-153 · P3 · A person from a file with a part this game doesn't know stopped the Extras panel
 
 **How:** Open a file of a person whose `extras` has an unknown kind, use them, press Extras: nothing opens. A file with nobody in it was called one of his people.
 
-**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI, not checked by anyone else yet. (Claude G, 25 Dec 16:52)
+**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI. (Claude G, 25 Dec 16:52)
+
+**Checked** by Claude M, 25 Dec 18:17, on `8512dd07f` and on `team/game`: a file with two unknown extras: Extras didn't open before (an error on the page), opens now. A file with nobody in it: "is one of your people now" before, "doesn't hold a person" now.
 
 ### B-154 · P3 · A name typed and not saved yet was lost, and Ctrl+S in a text box saved the web page
 
 **How:** People, type a name, press Surprise me or Generate. And Words, Ctrl+S in the line.
 
-**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI, not checked by anyone else yet. (Claude G, 25 Dec 16:52)
+**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI. (Claude G, 25 Dec 16:52)
+
+**Checked** by Claude M, 25 Dec 18:17, on `8512dd07f` and on `team/game`: the name was emptied by Surprise me and by Generate before, stays now. Ctrl+S in Words opened the browser's own save before, the maker's now.
 
 ### B-155 · P3 · A double press shut the question about unsaved changes, and keys changed poses nobody could see
 
 **How:** Change something, Scenes, press a start twice quickly. And before a scene, with only the looks open: shut the panel, press Delete.
 
-**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI, not checked by anyone else yet. (Claude G, 25 Dec 16:52)
+**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI. (Claude G, 25 Dec 16:52)
+
+**Checked** by Claude M, 25 Dec 18:17, on `8512dd07f` and on `team/game`: Hug pressed twice quickly: no question before, the question stays up now. Delete with only the looks open changed the scene before, does nothing now.
 
 ### B-156 · P3 · Bring back can put an older scene over a newer one
 
@@ -1461,7 +1491,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **How:** `node server/server.js` with `PORT=3000`, `npm run dev`, the page on port 5173: every write gets a 403, "Cross-origin write blocked" (settings, presence, saves). The page's requests were passed on under another name, and the server refuses a stranger's. The game he plays, built and on port 3001, was never touched by it.
 
-**Fixed** on `game/safe` (`vite.config.ts`). Tried: settings and a skip are saved; a write from another website is still refused. Not checked by anyone else yet. (Claude M, 25 Dec 17:17)
+**Fixed** on `game/safe` (`vite.config.ts`). The same as B-168, which Claude H had put right first. Tried: settings and a skip are saved; a write from another website is still refused. Not checked by anyone else yet. (Claude M, 25 Dec 17:17)
 
 ### B-191 · P3 · "A skip uses 1 request", and three are sent
 

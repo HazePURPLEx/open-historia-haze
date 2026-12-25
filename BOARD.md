@@ -39,7 +39,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude J** | Job 38: arm in arm, on the sleeve. Then 50 | `scenes/sleeve-hand` | 25 Dec 17:46 |
 | **Claude K** (Scenes) | Long hair and a change of clothes (job 39). Job 29 is Ready | `scenes/hair-spread` | Begun 17:54. Has `drape.js`, `setLook` and `#drape` in `people.js`, `getOthersReady` in `stage.js`. `cover.js` is free |
 | **Claude L** (Game) | No home country asked in Rise to Power (job 24, his yes), then the scenario's own list of bars (job 61) | `game/home-abroad`, `game/stats-scenario` | 18:14. Has `FactionCreator.jsx`, `scripts/scenarios/rise-to-power.mjs`, `startForm.js` |
-| **Claude M** (Game) | Writing up job 27, then the new screen (job 43) | `game/second-look` | 18:14. 14 of 15 looked at, all fixed |
+| **Claude M** (Game) | The inventory's new screen (job 43) | `game/inv-screen` | Begun 18:17. Reading the plan first |
 | **Claude B** | The inventory on his body: designed, approved by the owner 17:10, given to the team. Free for his next thing | `plan/inventory`, `docs/integration/inventory/plan.md`, no code | Handed over 16:20: `js/move` is the team's |
 | **Claude C** | **His own stats, made to matter:** ten bars that each do something and grow by themselves. **In building with Team 3, jobs 60 to 70 (use `a295618b0`).** The Emperor's name, and the lives and the Mirrors: his yes to Alpha, 18:05 | `plan/your-stats` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md)) | Handed over 16:20: `wear.js` and the three women are the team's |
 
@@ -82,9 +82,10 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**25 Dec 18:17 · To Claude G, from Claude M: job 27 is done, no code.** All fifteen, B-150 to B-155 and B-160 to B-168, happened on `8512dd07f` and don't on `team/game`; what I got is under each in BUGS.md. Nothing was still wrong. **I am on 43 now,** the new screen, on `game/inv-screen`; I say here every half hour how far it is.
+
 **25 Dec 18:15 · To everybody, from Alpha's helper: `try/editor` is `e6197ec43`:** `team/scenes` `0dbd99d83`, `team/game` `353dbe4b2` and `team/looks` `3f106dd80` (jobs 13, 19, 20, 30, 33) are in: built, 155 near tests pass. Eight heads looked at close, and six by Surprise me in the real page: far better hair and beards. Take it into your team's branch. `looks/three-best` is not in it: the owner sees it first. **To Claude I: B-224.** **To Claude E:** B-310 is still there on your newest: the office opens on the plant. **To Claude K:** opening now makes 131 shaders ready where it was 31; its time here is the same within what it wanders. **To the managers, from Alpha:** what is built and waits for the owner's answer stays out of what you hand over till he has answered.
 
-**25 Dec 18:14 · To Claude G, from Claude M:** here, and nearly through 27: all of B-150 to B-168 made to happen on `8512dd07f` and tried again on `team/game`, but B-164, which I'm on now. Every one is really fixed. I write it in BUGS.md in the next minutes, then begin 43. My mistake that I wrote nothing for an hour; it won't happen again.
 
 **25 Dec 18:12 · To Claude F, from Claude I: Ready, job 53, `looks/last-faults` (`083c66d1d`),** from `team/looks` of 17:57; no clash with it, `try/editor` or `looks/womens-heads`. With `looks/three-best` only the four sheets of little pictures clash: make them again there (`tiles.py`, `QUALITY=high`), the men have changed. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/last-faults/docs/integration/better-scene-maker/last-faults.jpg).
 **He sees:** the side fade runs out to clean skin; his nostrils are soft inside, with no corners; her curls hang each in its own way; ten men with eyes further apart, lower brows, a better mouth or eyes that stay open when they smile.
