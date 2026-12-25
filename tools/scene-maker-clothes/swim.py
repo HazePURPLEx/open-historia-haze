@@ -174,7 +174,6 @@ def robe(who):
         w.seams(.0006,.0018); fr=np.isin(w.lab,(1,7)); e=.022+.10*np.clip((yb-w.y)/(yb-yh),0,1); ln=fr&(w.y<yb); w.h+=np.where(ln&(w.x<e),.0016*sm(-.06,.0,w.x-e),0); w.h-=np.where(ln,ridge(w.x,e,.0022)*.0016,0); w.sh-=np.where(ln,ridge(w.x,e+.0010,.0024)*.20,0); w.stitch(np.where(ln,e-w.x,9),w.y,.018,-.06)
         d,a=hem_line(w,s,yh+.05); w.h+=(1-sm(.028,.030,d))*.0006; w.sh-=ridge(d,.029,.0015)*.10; d,a=cuffs(w,s); w.h+=(1-sm(.055,.058,d))*.0014; w.sh-=ridge(d,.057,.0020)*.18
         x=np.abs(w.x); q=fr&(x>.088*h)&(x<.165*h); y1=s.hipy+.010*h; w.h+=np.where(q&(w.y<y1)&(w.y>y1-.13*h),.0010,0); w.sh-=np.where(q,ridge(w.y,y1,.0018)*.18+ridge(w.y,y1-.022,.0014)*.08,0); 
-        if not f: w.sh+=.010*w.noise(.012,5)
         return w.done()
     def parts(s,X,F_):
         C=Cloth(X,F_); P,all_=C.edge(high_edge(s,yb+.004)); P=np.roll(P,-P[:,1].argmin(),0) if all_ else P; P=smoothly(P,6); P,_=even_path(P,130); wd=(.088 if f else .092)*h; o=[turned(C,P,lambda t:grow_in(np.minimum(t,1-t)*2,[0,.06,.30,.7,1],[.012,.55*wd,wd,wd*1.02,wd]),lambda t:.022*sm(.45,.85,np.minimum(t,1-t)*2))]; return o+sash(s,X,F_,yb-.012,.036 if f else .042,(.26,.22) if f else (.30,.26))
