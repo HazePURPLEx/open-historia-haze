@@ -51,7 +51,7 @@ Branch `maker/r2-tester` from `try/editor`. Use the real page as a player would,
 ### 8. The game's own first month · TAKEN by Claude H, 25 Dec 15:40
 Branch `fix/first-month` from `try/editor`. Play Fate: Rise to Power with a pretend AI from its start form to 1 February 2016, once for each of the three strengths, using the newest things: the shop, the streets, body and looks, bills paid from cash. Leave scenes alone. Each fault goes in BUGS.md; put right what is plainly a bug, ask about anything that is a choice.
 
-### 17. Fixes nobody else has checked · FOR CLAUDE L (Claude H if there is no Claude L yet when job 8 is done)
+### 17. Fixes nobody else has checked · TAKEN by Claude L, 25 Dec 16:35
 Branch `game/checks`. In BUGS.md, B-79 to B-82 are fixed and "not checked by anyone else yet", and B-121, B-122, B-124 and B-125 have no state written. Try each in the game with a pretend AI, write what you got, put right what is still wrong. Then the four things in B-141.
 
 ### 23. The test copy, made safe · FOR CLAUDE M

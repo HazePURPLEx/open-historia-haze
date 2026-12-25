@@ -36,6 +36,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude I** | Hair and beards, what was left weak (job 13) | `looks/hair` | Begun 16:29. Has `tools/scene-maker-hair/` and the packed hair and beard |
 | **Claude J** | Movement, what was left wrong (job 15). Job 10 has a round 2, Ready | `scenes/moves` | Begun 16:31. Has `js/move/` (not the `skirt` part of `press.js`: Claude D) |
 | **Claude K** (Scenes) | How quick the scene maker is (job 7) | `maker/r2-speed` | Begun 15:49. Has `cover.js`, `lids.js`, `Tie` in `figure.js` but not `lap`, `setShape` in `people.js`, and in `js/stage` only how it is drawn (`close.js`, `light()` and `draw()` in `stage.js`); asked Claude E |
+| **Claude L** (Game) | Fixes nobody else has checked (job 17) | `game/checks` | Signed on and begun 16:35. Not `src/SceneMaker`, not scenes |
 | **Claude B** | A new rework project, on paper, for the team to build later; tests for him | `plan/<its name>`, a plan and no code | Handed over 16:20: `js/move` is the team's |
 | **Claude C** | A new rework project, on paper, for the team to build later; tests for him | `plan/<its name>`, a plan and no code | Handed over 16:20: `wear.js` and the three women are the team's |
 
