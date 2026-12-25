@@ -26,7 +26,7 @@ Before, and now:
 **Looked at again** by Claude F, 25 December, 16:50, with the second round of skin, the new lips and necks, and the clothes cut again: the sheet and the three little pictures are new. The before and after above is from before that.
 
 ## Faces from a scan, 25 December, late evening
-The owner: "there hair is nice but there faces are horrific", then "looking much better but they look very asian".
+The owner: "there hair is nice but there faces are horrific", then "looking much better but they look very asian", then "somewhat better [...] sophie looks way too manually" (manly).
 
 ![The three](best.jpg)
 
@@ -38,21 +38,21 @@ Without hair or make-up, the same skin, eyes and brows on all three:
 
 The faces no longer come from MB-Lab. Each is a new mix of shapes measured from real face scans (USC ICT-FaceKit, MIT), laid on our own head so that the lids, lashes, lips, expressions, pictures and hair keep working. Nobody real is copied. Grey, the scan beside ours: [scan and ours](scan-and-ours.jpg).
 
-- **Seraphina**: a long narrow nose with a high bridge, level hard eyes close under low brows, a firm jaw. A few loose strands at her temples.
-- **Valeria**: high cheekbones over a narrow chin, long eyes with a slight upward tilt, a slim nose.
-- **Sophie**: wide-set open eyes, a softer broader nose, full lips, a longer fuller lower face. Locks that frame it. Her age is set to 28 (it was 26).
-- **Why they looked East Asian**: both the mix and our lids. The mixes had a low bridge, flat cheeks, tilted eyes and a heavy upper lid, and our touches closed the lids further. Now each begins from somebody else in the scans, with a high bridge, deep-set level eyes and a clear crease.
-- **Any two differ by 8% in six or seven of fifteen measures** (`alike.mjs`); eight was the aim.
-- **Hairline**: lower, uneven, short fine hairs running into the skin (these three styles only). The skull is rounder on top.
-- **Light**: seen close, a face is lit more from one side and from higher up. That is for everybody. The shade under the cheekbones, beside the nose and under the lip (`carved`) is only on heads made from scans.
-- **Collars**: no bright stripes inside a jacket's collar.
+- **All three** begin from one base, a grown European woman near the average of many (`BASE` in `scan_mix.py`), as strong mixes gave odd, plain people. Each then has a few features of her own. The cheeks and jaws are smooth, the lips fuller, and left and right are the same.
+- **Sophie** is a new face: a soft heart-shaped outline, a slim small nose, a short upper lip and a wide full mouth, wide-set clear eyes, lighter brows, a slimmer neck. Her age is set to 28 (it was 26).
+- **Seraphina**: level eyes close together, low brows, a narrow straight nose, a long face.
+- **Valeria**: high cheekbones, longer eyes, the fullest lips. They tilt up only a little.
+- **How far apart they are** (`alike.mjs`, measures that differ by 8%): Seraphina and Sophie five, Sophie and Valeria three, Seraphina and Valeria two. Pushed further apart, Valeria's jaw went lumpy and she looked younger, so looks came first. Without hair, Seraphina and Valeria could be sisters.
+- **Hairline** (these three styles only): lower and uneven, the short hairs few, fine and flat, the way the hair is combed. The skull is rounder on top.
+- **Light**: as it was before; nothing is changed for anybody. Only heads made from scans have a little shade beside the nose, under the lip and under the jaw (`carved`).
+- **Collars**: no bright stripes inside a jacket's collar. The inside of every garment is matt now.
 - Every other head has the shape it had. "Describe" sends what it sent. How to build it: `tools/scene-maker-faces/HANDOVER-finish.md`.
 
-Other hairstyles on them, mouths open, and two older heads in the new light:
+Other hairstyles on them, mouths open, and two older heads:
 
 ![Others](other-hair-mouths-open.jpg)
 
-**Still wrong**: the lower teeth show as one pale piece when the mouth is open. Where the light from behind meets Seraphina's hair by the ear there is a soft patch. The ends of a few of Sophie's locks are cut square.
+**Still wrong**: the lower teeth show as one pale piece when the mouth is open. The lips stand a hair apart at rest. By Seraphina's ear, where the light from behind meets her hair, there is a soft patch. A few of Sophie's locks still pass through one another by her cheek.
 
 **Not tried**: the built game, his save, the faces while they talk or kiss, how long a frame takes.
 

@@ -26,7 +26,7 @@ In `skinMaterial`: the dark inside his nostrils thins out by its distance from t
 `bestFine`, `bestWarm` and `bestDark` are no longer MB-Lab's heads: they are mixes of the identity shapes of USC ICT-FaceKit (MIT), laid on our own points.
 1. The kit's `FaceXModel` (`generic_neutral_mesh.obj`, `identity000-039.obj`; 100 MB, not in the repo) at `ICT`, a folder to work in at `ICTWORK` (paths at the top of `scan.py`).
 2. `python3 scan.py`, once: finds which place of the scan each of our points lies on (lids, crease, painted lip edge, nose and chin first, then the nearest surface) and writes `scan.npz`. Ten seconds.
-3. `python3 scan_mix.py`: how much of each shape. `BASE` is a grown European woman's proportions, `W` each one's own, `FIRST` what she is known by, `SEED` who in the scans she begins from. Its lines go into `family_best.py`, which also has the small touches (`bones`, `puff`, `eyes`, `lips`, `lids`, `fold`).
+3. `python3 scan_mix.py`: how much of each shape. `BASE` is a grown European woman's proportions, `W` each one's own, `FIRST` what she is known by, `SEED` who in the scans she leans towards and `OWN` how much. Its lines go into `family_best.py`, which also has the small touches (`smooth`, `bones`, `puff`, `eyes`, `lips`, `lift`, `lids`, `fold`).
 4. `python3 family.py best her`. Then `node alike.mjs her best --all`.
 
 Above the hairline, from the ears back and on the neck the head is ours, only rounder on top (`rounder`: inwards only, so every hairstyle still covers it). The painted brows, lashes, lids, expressions and pictures are ours too. `sculpt_best.py` is gone.
@@ -41,6 +41,8 @@ The kit says nothing about where its people come from. This is measured: how eac
 | Broader nose, fuller lips that stand forward | -2, -4, +1, +12, +7, +3, +13 |
 | Longer face and nose, smaller eyes, stronger chin (grown) | -5, -0, +8, +21, -12, +2, +6 |
 
-- **Everybody from the same start comes out a sister.** The smallest mix that meets a set of proportions always leans on the same few shapes. Begin each from a different `SEED` and choose by eye from a grid of sixteen.
-- **Too young is easy to do by accident.** Wide-open eyes, a short turned-up nose, a small or pointed chin and a short lower face together read as a child, whatever the numbers say. Such mixes were thrown away here. Keep `face`, `nose` and `chin` long and `open` at .08 or less, and look at it without hair.
-- Pushing one face hard towards its targets (all of them `FIRST`) makes lumps along the jaw. Few and firm is better.
+- **Strong mixes are odd, plain people; beauty is near the average.** Begin everybody from `BASE` with somebody of their own at about half strength (`OWN`), then push four to eight measures (`FIRST`), not all of them. Choose by eye from a grid of 24 with the same hair, skin and light.
+- **But then they are sisters.** The nearer the base, the more alike. A family of ordinary people can be mixed more strongly than these three.
+- **Manly**: a long heavy lower face, a wide chin, a broad nose, a brow bone that stands out (`browz`, `glab`), a long upper lip (`philt`), small eyes. Look at each without hair and ask it.
+- **Too young**: wide-open eyes, high brows, a short turned-up nose, a small pointed chin and a short face. Such faces were thrown away here. Keep `face` at .93 or more and `open` at .075 or less, and give her cheekbones (`bones`).
+- `chinw` under .37 makes lumps along the jaw, which `smooth` doesn't take out.
