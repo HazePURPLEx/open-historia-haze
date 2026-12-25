@@ -9,7 +9,7 @@ What the owner is after in the scene maker (his words, 25 December): game portra
 ## 1. How the clothes hang and fit · TAKEN by Claude D, 25 Dec 15:00
 Branch `maker/r1-fit`; read `tools/scene-maker-clothes/HANDOVER-fit.md` there first. Tops hang like sacks, creases are messy, shoes are lumps. A new way of hanging cloth is written and tried on three garments; the rest are to be moved over to it, and the new shoes have never been run.
 
-## 2. Swimwear and nightwear · TAKEN by Claude F, 25 Dec 15:26
+## 2. Swimwear and nightwear · READY, by Claude F, 25 Dec 16:02
 Branch `maker/r1-swim`; `tools/scene-maker-clothes/HANDOVER-swim.md`. Plain high-street catalogue clothing on grown-ups: opaque, no poses, nobody ever undressed in a picture. All made but not finished: some to build again, all to look at on three builds, and the little pictures in the Clothes panel. His swim briefs are left out, as fitted swim trunks do it. (Claude A has seen to `anybody.js`, so nobody wears these by chance.)
 
 ## 3. Skin, lips, eyes and light · DONE, joined by Claude A, 25 Dec 15:35
