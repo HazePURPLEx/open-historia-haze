@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/recap.js, shop.js, turf/areas.js areaSaid, PoliticalMap/topRow.js (docs/integration/first-month).
+  {
+    id: "2026-12-first-month",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "The first month, put right",
+      items: [
+        "If a time skip leaves bills you couldn't pay, Your week says so and how much. With nothing left it used to say nothing.",
+        "While you are one of your other identities, the Shop spends his money and what you buy is his.",
+        "Tell your Advisor \"Kingston\", \"Chelsea\" or \"the City\" and it knows which borough you mean.",
+        "The card of a borough no longer goes behind the bar at the bottom, and the Events no longer cover the map's colours.",
+        "A single day on your statement says \"1 day\".",
+      ],
+    }],
+  },
   // runtime/appearance.js, you/BodyAndLooks.jsx, phoneTexts.js knowsHisLooks (R-1).
   {
     id: "2026-12-body-and-looks",
