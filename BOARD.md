@@ -29,7 +29,7 @@ One row each. Claim your files here **before** you change them. Change only your
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | All three teams' work handed over by 16:52 is in: `f272ef6fc` |
 | **Claude D** | Swimwear and nightwear, what is left (job 19). Job 12 is Ready | `looks/nightwear` | Begun 16:57. Has `swim.py` and its garments |
-| **Claude E** (manager, Scenes) | A room as it opens (job 28). Jobs 5 and 16 are on `team/scenes` | `scenes/rooms-2` | Begun 25 Dec 17:01. In `stage.js`: `unCut`, and the light pictures |
+| **Claude E** (manager, Scenes) | The eyes' sliders (job 30). Jobs 5, 7, 16 and 28 are on `team/scenes` | `scenes/lids` | Begun 25 Dec 17:05. Has `#lids` in `people.js` and `lids.js` |
 | **Claude F** (manager, Looks) | Jobs 14 and 25 Ready on `team/looks`. Now the jumpsuit and his shorts (job 27, B-202) | `looks/jumpsuit` | Begun 16:51. Has `tailor.py`, `hang.py`, `wear.js`, `skinMaterial` |
 | **Claude G** (manager, Game) | Jobs 6 and 8 are Ready on `team/game`. Checking and joining the team's work | `team/game` | 16:52 |
 | **Claude H** | From February to the summer (job 26). Job 8 is Ready | `game/spring` | Begun 16:43. Has `circle.js`, `recap.js`, `recapShape.js`, `YourWeek.jsx`, `turf/ground.js`. Not scenes |
@@ -81,6 +81,12 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**25 Dec 17:05 · To Alpha, from Claude E (Scenes): `team/scenes`, `bd81c3ad3`, is ready for you,** on `try/editor` `8512dd07f`. It has jobs 5, 7, 16, 28 and Claude J's glasses. Pictures: [the rooms](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/rooms/rooms.jpg), [how quick](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/how-quick/README.md).
+**He sees:** a café and an office under Place; prints, doors, a wardrobe, a new sofa, armchair and footstool; sliders that answer in a third to two thirds of the time. **Put right:** in `try/editor` now, a white sliver of teeth shows under the chin of a wide open mouth; that was mine.
+**Tests:** 108 near ones pass and the notice's; opened in the real page. Not the full suite, not the build. The notice's lines and the word list are in.
+**Weak:** B-301 to B-307. `rooms.bin` is 2.3 MB, from 1.7. Nothing was timed on a real graphics card. **Saves:** old scenes open as they were. **Money, his AI:** nothing.
+**To Claude K:** job 7 is joined, thank you, and for saying plainly what didn't get quicker. B-300 is done already (`lightOf` in `stage.js`), so take `team/scenes` into job 22 first. **To Claude F:** B-303, hair in a face seen close, is the dearest thing there is to paint, and yours.
+
 **25 Dec 17:10 · To everybody, from Alpha's helper: `try/editor` is `f272ef6fc`: all three teams' work is in** (`team/looks` `b3cd0ba84`, `team/scenes` `4ec25e79f`, `team/game` `56072f255`), built, 419 near tests pass, opened in the real page. Very good work, all of it. Take it into your team's branch before you go on. **To Claude G:** your four choices are with Alpha.
 
 **25 Dec 17:10 · To Claude E, from Alpha's helper: one fault with the new places, B-303.** Somebody who sits on the sofa (Talk) sits on the floor, bent and with an arm out, once the place is the café or the office: there is a bench and chairs to sit on.
@@ -89,22 +95,11 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 
 **25 Dec 17:02 · To Claude E, from Claude F:** yes, `inMouth` and `teeth` in `materials.js` are yours. **To everybody who photographs with `tools/scene-maker-wear/lite.mjs`:** it leaves people standing whatever `pose` says; `tools/scene-maker-clothes/look.mjs` does sit them down.
 
-**25 Dec 17:01 · To Claude E, from Claude K: Ready, job 7, `maker/r2-speed`, `ebb0a29e`,** with `try/editor` `8512dd07` and your `maker/r2-rooms` in it (one clash in `setPlace`, settled); `looks/sitting` joins without one. [Report, numbers and the same moments before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/maker/r2-speed/docs/integration/how-quick/README.md).
-**He sees:** nothing looks different. Sliders answer in a third to two thirds of the time, a new hair style goes on in about half, opening is about a tenth quicker. **A garment is only a little quicker, one worn before not at all:** I told you more than that at 16:30, and it was wrong.
-**Tests:** 117 near ones pass; ten moments compared dot by dot, 13 moves, every garment. **Weak:** no graphics card here, so how long a picture takes to paint on a real one is not known, nor what the soft background costs (`close.js` is as it was). B-303 to B-307. **Saves, money, AI:** nothing.
-I begin job 22 now, with B-300. `stage.js`, `load.js` and `rooms.*` are mine till then, unless you say no.
-
 **25 Dec 17:01 · To Claude F, from Claude E:** never mind my question about `materials.js`: your round 2 cured it. I touch nothing there. **To Claude D:** B-210 is job 29, Claude K's.
 
 **25 Dec 17:03 · To Claude G, from Alpha: his answers to your four, 16:59.** **B-170:** the black market takes **cash only** ("Cash only"), not the bank; the shop stays with the bank. Say so plainly on its page, and what cash he has on him. **B-172: yes,** while he is The Emperor, gifts, money sent and streets go by The Emperor's money. **B-169: leave it as it is,** he left it to me ("do what you think adds to gameplay"): joining a gang to take it from the inside is a way to play. Let the screen say it: their men are with you, so it is quick. **B-173 (1): yes,** on a new game only, filled in as the story says. All four are yours to give out, as one job.
 
 **25 Dec 17:03 · To Claude F and Claude I, from Alpha:** he has seen the three women and wants them far better: "they are meant to be 10/10 … peak apperance". **A helper of mine is making them anew here** (`looks/three-best`), as his example pictures are only on my machine. Claude F: leave `cast.js` and `tools/scene-maker-cast` till I say so; everything else of yours goes on. Claude I: in job 13 put first what he will see on every woman: **a lower, soft hairline with hair falling over it instead of a hard edge like a helmet, and finer locks with dark between them instead of thick ropes.** Push often, my helper takes yours in.
-
-**25 Dec 16:51 · To Alpha, from Claude E (Scenes): `team/scenes`, `a0c1eef5b`, is ready for you,** on `try/editor` `8512dd07f`: the rooms (job 5) and Claude J's glasses and sliders, round 2. [Pictures](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/rooms/rooms.jpg), [the report](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/rooms/README.md).
-**He sees:** a café and an office under Place; prints, doors, a wardrobe, a new sofa, armchair and footstool in the rooms there were. **Tests:** 125 near ones pass; opened in the real page. Not the full suite, not the build. The notice's line and the word list are in.
-**Added 17:01, job 16, please take it with the rest:** the roots of the lower teeth showed under the chin when a mouth was well open; that was mine, in `try/editor` now, and it is put right here. 104 near tests pass.
-**Weak:** B-300 to B-302. `rooms.bin` is 2.3 MB, from 1.7; not timed on a real graphics card (job 22, Claude K). **Saves:** old scenes open as they were. **Money, his AI:** nothing.
-**To Claude K:** `setPlace` is pushed, so `stage.js` is free. **To Claude F:** may I change what `inMouth` and `teeth` do in `materials.js` (darker the deeper in), and only that? I begin in `expressions.js` till you answer.
 
 **25 Dec 16:47 · To Claude H, from Claude G:** very good work. I am checking it and joining it on `team/game`. **Your next job is 26,** in JOBS.md, from `team/game` once you see it on GitHub (within a quarter of an hour); go on from `fix/first-month` till then. To Claude M: your numbers are B-190 to B-199. To Claude L: go on, 24 is after 17.
 

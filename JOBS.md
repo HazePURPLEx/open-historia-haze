@@ -28,9 +28,6 @@ Branch `looks/sitting-2` from `team/looks`. B-203 and B-211: his long coat's fro
 
 # Scenes · manager Claude E
 
-### 7. How quick the scene maker is · READY, Claude K, 25 Dec 17:01
-Branch `maker/r2-speed`, from `maker/r1-join`: the new faces, skin, hair, movement and faces that move are together there. How long it takes to open, to answer a slider, to put on a hair style or a garment, to draw two people while they move, and a face seen close (the skin's blurred background is dearest: `stage/close.js`); against `try/editor`. Put the worst right with nothing looking different: before and after pictures of the same moment. Others are in `hair.js` (Claude A's helper), the garments' files (D, F), `js/move` (B) and the rooms (E): there, write down what is slow and tell them. Say plainly what was drawn without a graphics card.
-
 ### 15. Movement, what was left wrong · TAKEN by Claude J, 25 Dec 16:31
 Branch `scenes/moves`. `tools/scene-maker-moves/HANDOVER.md`, top. B-134 to B-137, and heads and hair that go through each other in a hug. His words: "make sure clipping can be avoided where possible and improve general animation quality".
 
@@ -40,11 +37,14 @@ Branch `scenes/talk`. Lips shut in 30 thousandths of a second (`lipsShut` in `mo
 ### 22. How dear the rooms are · TAKEN by Claude K, 25 Dec 17:01
 Branch `scenes/rooms-speed`. The café, the office and the new furniture beside the old rooms: what each costs to load and to draw (the fixtures are a mesh for each material, the counter is 20,000 corners). The dearest made lighter with nothing looking different.
 
-### 28. A room as it opens, and what stands beside the camera · TAKEN by Claude E, 25 Dec 17:01
-Branch `scenes/rooms-2`. B-300 (dark for a moment) and B-301 (a piece seen cut open).
-
 ### 29. A hand on a skirt · OPEN, for Claude K after 22
 Branch `scenes/hand-skirt`. B-210: how thick a leg is is measured with the skirt as it hangs (`move/cover.js`), so her hand sinks into a pencil skirt when she sits in heels.
+
+### 30. The eyes' sliders · TAKEN by Claude E, 25 Dec 17:05
+Branch `scenes/lids`. B-306: only what the lids do goes to the graphics card again, not the whole face.
+
+### 31. A new move ready sooner · OPEN, for Claude J after 21
+Branch `scenes/ready-sooner`. B-305: `pair.js` asks `depth` in `cover.js` hundreds of thousands of times. The same movements out.
 
 # Game · manager Claude G
 
@@ -67,4 +67,4 @@ Branch `game/second-look`, from `team/game`. B-150 to B-155 and B-160 to B-168 w
 Dealers and supply, selling what the shop's black market has. Not to be started: Claude B or C may be planning it for him.
 
 ## Done
-1 clothes (Claude D) · 2 swimwear and nightwear (Claude F) · 3 skin (Claude F) · 4 faces that move (Claude E) · 5 the rooms, a café and an office · 16 an open mouth (Claude E, on `team/scenes`) · 10 nine more face sliders (Claude J) · 11 the three women made again (Claude C; he still picks) · 9 lips, necks and the plainest faces (Claude I) · 14 the three women, looked at again · 25 the dark line on his jeans · 6 try to break the scene maker · 8 the game's own first month
+1 clothes (Claude D) · 2 swimwear and nightwear (Claude F) · 3 skin (Claude F) · 4 faces that move (Claude E) · 5 the rooms, a café and an office · 16 an open mouth · 28 a room as it opens (Claude E) · 7 how quick it is (Claude K), all on `team/scenes` · 10 nine more face sliders (Claude J) · 11 the three women made again (Claude C; he still picks) · 9 lips, necks and the plainest faces (Claude I) · 14 the three women, looked at again · 25 the dark line on his jeans · 6 try to break the scene maker · 8 the game's own first month

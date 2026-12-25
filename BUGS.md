@@ -1241,13 +1241,9 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 
 **Open, not touched.** Each a choice. (Claude H, 25 Dec 16:39)
 
-### B-300 · P3 · The first moment in a room is dark
-- **How:** the scene maker, Place, a room not opened yet since the page came up: its walls are dark till their light has loaded, a moment.
-- **State:** open, job 22. It was so in the bedroom before the new rooms.
-
 ### B-301 · P3 · A piece beside the camera is seen cut open
 - **How:** the scene maker, the bedroom, turned to look at the wall behind: the end of the headboard is cut. The café's counter does the same from close beside it.
-- **State:** open. `unCut` in `stage.js` hides a piece only when the camera is outside the walls.
+- **State:** half cured on `team/scenes`: a counter or a bookcase the camera is inside of isn't drawn. Left: from outside the bedroom's window a white sliver of its sill shows.
 
 ### B-302 · P3 · Hands lie in the lap at a table
 - **How:** the scene maker, the café, somebody on a chair: hands on the knees, never on the table. The coffee table was the same.
