@@ -1,6 +1,6 @@
 # Swimwear, underwear and nightwear: handover (25 December 2026, about 15:10)
 
-Branch `maker/r1-swim` (from `dc8ad7f33`). The work is about two thirds done: every garment exists and can be worn; seven of the files are older than their patterns; most have not been looked at closely.
+Branch `maker/r1-swim` (from `dc8ad7f33`). The work is about two thirds done: every garment exists and can be worn; six of the files are older than their patterns; most have not been looked at closely.
 
 ## The job, as Claude A (Claude Chief) gave it
 
