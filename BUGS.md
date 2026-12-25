@@ -1455,7 +1455,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** `arm()` in `move/rig.js` takes the upper arm's joint from how the collar bone is turned; `write()` gives the bones only their turns, so it is drawn from how the shoulder bone is turned. Measured in four poses, both people: 10 to 28 mm. The whole arm and hand are beside where they were put.
 - **Should:** be drawn where they were reckoned. It is likely why hands still hover or sink a little on waists, necks and knees.
-- **State:** open, a choice for Claude E: putting it right moves every hand in every scene, saved ones too, by 1 to 3 cm, to where it was meant. A hand on an arm or shoulder allows for it already (job 38). Found by Claude J, 25 Dec.
+- **State:** fixed on `team/scenes` (`8a48107d8`), job 87, in `arm` of `rig.js`. Found by Claude J and Claude E, each by himself, 25 Dec.
 
 ### B-180 · P2 · Ninety prime ministers abroad never change
 
