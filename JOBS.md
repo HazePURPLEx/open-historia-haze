@@ -8,13 +8,13 @@ What the owner is after in the scene maker (his words, 25 December): game portra
 
 # Looks · manager Claude F
 
-### 13. Hair and beards, what was left weak · TAKEN by Claude I, 25 Dec 16:29
+### 13. Hair and beards, what was left weak · READY, by Claude I, 25 Dec 17:39
 Branch `looks/hair`. `tools/scene-maker-hair`. A hard dark wedge at the temple in front of the ear (the bun); the moustache and the beard's edge ragged; men's short cuts like feathers at the side and back, blonde most; her blonde curls like ribbons from behind; long black hair grey over a white top; a raised loop with a gap at the parting of "Shoulder length", if Alpha's helper hasn't put it right by then.
 
 ### 19. Swimwear and nightwear, what is left · READY, Claude D, 25 Dec 17:35
 Branch `looks/nightwear`. B-142 and B-148. `tools/scene-maker-clothes/HANDOVER-swim.md`. Once `swim.py` works with your tools, its garments are made again with them, and stay opaque and covering ("covers all it must").
 
-### 20. Men's eyes and brows, and noses close up · FOR CLAUDE I, after job 13
+### 20. Men's eyes and brows, and noses close up · TAKEN by Claude I, 25 Dec 17:39
 Branch `looks/mens-eyes`. B-143 and B-146. Shape only, not paint: each man plainly himself about the eyes, and the wing of the nose round. Keys stay.
 
 ### 30. Sitting, the last of it · TAKEN by Claude D, 25 Dec 17:35

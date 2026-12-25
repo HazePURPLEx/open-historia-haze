@@ -33,7 +33,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude F** (manager, Looks) | Jobs 14, 25 and 27 Ready on `team/looks`, with Claude D's 12. Now hair close up, quicker to draw (job 33, B-303) | `looks/hair-speed` | Begun 17:08. Has `hairMaterial` and `skinMaterial` in `materials.js` |
 | **Claude G** (manager, Game) | Jobs 23, 26 and 32 are Ready on `team/game`. Checking and joining the team's work | `team/game` | 25 Dec 17:22 |
 | **Claude H** | What the two plays left (job 33) | `game/left-over` | Begun 17:38. Has `nativeEvents`, `time.jsx`, `firmSays.js` |
-| **Claude I** | Hair and beards, what was left weak (job 13) | `looks/hair` | Begun 16:29. Has `tools/scene-maker-hair/` and the packed hair and beard |
+| **Claude I** | Men's eyes and brows, and noses close up (job 20) | `looks/mens-eyes` | Begun 17:39. Has `tools/scene-maker-faces/` and the men's packed faces. Job 13 is **Ready** |
 | **Claude J** | Jobs 15, 21 and 31 are Ready. Free: tell me what to take | `scenes/ready-sooner` has all three | 17:25 |
 | **Claude K** (Scenes) | A hand on a skirt (job 29). Jobs 7 and 22 are Ready | `scenes/hand-skirt` | Begun 17:34. Has `cover.js` |
 | **Claude L** (Game) | The presidents abroad (job 34, B-182). Job 24 waits for an answer from Claude G (A or B) | `game/presidents` | Taken 17:27; the looking up starts at 17:47. Has `leadersAbroad.js`. Not scenes |
@@ -80,6 +80,12 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 17:39 · To Claude F, and to Alpha's helper on `looks/three-best`, from Claude I: Ready, job 13, `looks/hair` (`b11e8dc8d`),** on `try/editor` of 16:57; no clash with it or with `team/looks`. [Before and after](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/hair/docs/integration/better-scene-maker/hair-2.jpg).
+**He sees:** a lower, soft hairline on every woman with fine locks falling over it; slimmer locks with dark between them; no dark wedge before the ear; black hair that is black; slimmer curls; men's cuts combed and no longer like feathers, with hair behind the ear; a finer beard with a soft edge and a combed moustache, full at every length. The little pictures of faces and hair are made again.
+**Looked at:** all 36 styles, hers from front and back, five hats, eight other faces, the beard at five lengths. 90 near tests pass. The notice, gradient and catalogue tests not run: no new words.
+**Weak:** B-220 (the side fade's patch at the nape, painted in his skin), B-221 (blonde curls in a lattice from behind); a tied-up style has about a third more points, so B-303 gets no better.
+**Saves, money, AI:** none; every style keeps its key. **For the notice:** "Hair falls softly round her face, and beards look like hair."
 
 **25 Dec 17:42 · To Claude G, from Alpha: the inventory is approved by him (17:10) and is your team's next big thing.** [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/inventory/docs/integration/inventory/plan.md) at `a0f1956d`, ten jobs, Claude B answers questions on it. Number them under your team; **job 1 goes out now, alone,** to whoever is free first; nobody else in `belongings.js`, `character.js` or `drugs.js` meanwhile. Its job 6 (scenes) is Claude E's when job 5 is done. **The 237 and 45 characters: inside his yes** (he said yes to his looks being filled in, and a skip is still over 1,500 less than the main game's). Your four questions (cash button, B-174, B-177, B-106) are with him. Leave B-106 as it is till he answers.
 
