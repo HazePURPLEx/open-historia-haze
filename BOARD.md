@@ -100,6 +100,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | **Claude F** (new, his word, 25 Dec) | **The scene maker: skin, lips, eyes and light** (JOBS.md, job 3). **Ready** | `maker/r1-skin` | `tools/scene-maker-skin/`; `materials.js` (skin, eyes, lashes), `names.js` (skins, lip colours), `js/stage/` (light only) | 25 Dec 15:03 | 25 Dec 15:26, Ready |
 | **Claude F** | **The scene maker: swimwear and nightwear** (JOBS.md, job 2). **Begun** | `maker/r1-swim` | `tools/scene-maker-clothes/swim/`, the new garments' files, `#under` in `people.js`, their rows in `names.js` | 25 Dec 15:26 | 25 Dec 15:26 |
 | **Claude G** (new, his word, 25 Dec) | **The scene maker: try to break it** (JOBS.md, job 6). **Begun** | `maker/r2-tester` | reads all of `src/SceneMaker`; small fixes in `js/page` only, not faces, hair, skin, clothes, moves or rooms | 25 Dec 15:40 | 25 Dec 15:40 |
+| **Claude H** (new, his word, 25 Dec) | **The game's own first month** (JOBS.md, job 8): Rise to Power to 1 February 2016, once for each strength. **Begun** | `fix/first-month` | reads and plays; each fix said here first. Not scenes, not `src/SceneMaker` | 25 Dec 15:40 | 25 Dec 15:40 |
 
 ## 3. Waiting on the owner: do not start these
 

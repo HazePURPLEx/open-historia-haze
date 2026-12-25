@@ -27,7 +27,7 @@ Branch `maker/r2-tester` from `try/editor`. Use the real page as a player would,
 ## 7. How quick the scene maker is · WAITS (till the new faces, skin, hair and clothes are in)
 How long it takes to open, to answer a slider, to draw two people; the worst put right with nothing looking different.
 
-## 8. The game's own first month · OPEN
+## 8. The game's own first month · TAKEN by Claude H, 25 Dec 15:40
 Branch `fix/first-month` from `try/editor`. Play Fate: Rise to Power with a pretend AI from its start form to 1 February 2016, once for each of the three strengths, using the newest things: the shop, the streets, body and looks, bills paid from cash. Leave scenes alone. Each fault goes in BUGS.md; put right what is plainly a bug, ask about anything that is a choice.
 
 ## 9. Lips, necks and the plainest faces · OPEN
