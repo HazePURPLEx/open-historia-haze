@@ -129,7 +129,7 @@ export const skinMaterial = (maps, share, bars) => {
 #endif
         onScalp = 0.;
         // the palest skin is still not white, and the darkest still has its own warm colour; the insides of the hands stay pale
-        c *= mix(vec3(1.), vec3(.88, .745, .672), smoothstep(.22, .70, lum)); c *= 1. + vec3(2.95, 2.60, 1.85) * exp(lum * -22.7); c = mix(c, mix(c, vec3(.62, .40, .29), .55) * 1.12, palm * deep); c = mix(c, c * vec3(1.05, .93, .90), palm * (1. - deep));
+        c *= mix(vec3(1.), vec3(.88, .745, .672), smoothstep(.22, .70, lum)); c *= 1. + vec3(2.95, 2.60, 1.85) * exp(lum * -30.); c = mix(c, mix(c, vec3(.62, .40, .29), .55) * 1.12, palm * deep); c = mix(c, c * vec3(1.05, .93, .90), palm * (1. - deep));
         c *= pow(2. * sA.r, mix(1., 1.30, deep));
 #ifdef BODY
         // no skin is one flat colour: soft patches a thumb wide, a little redder or yellower, and a fine grain within them
