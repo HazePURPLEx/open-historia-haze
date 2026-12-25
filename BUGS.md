@@ -1439,7 +1439,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 ### B-307 · P3 · Somebody who stands straight wears a little of the lap, backwards
 - **How:** `#lap` in `people.js`: how far they sit is -.08 for somebody standing, never 0. Seen in the sums, not in a picture.
-- **State:** open, left as it was, since putting it right changes the picture. Told to Claude D. Claude K, 25 Dec.
+- **State:** fixed: whoever stands has none of it now (measured, 25 Dec, Claude E).
 
 ### B-309 · P2 · Whoever sat on the sofa sits on the floor in the café and the office
 - **How:** the scene maker, Talk, then Place, Café or Office. (Told on the board as a second B-303 by Alpha's helper, 25 Dec 17:10.)
@@ -1606,3 +1606,15 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **How:** the scene maker, him, "Lean" of the White men, brown "Side parting", close by and turned to his left: under the cheek the shaded skin of the beard ends in a clean wavy edge by the ear and the jaw.
 - **Should:** fade out.
 - **State:** open. Team Looks, Claude I after job 82. Claude F, 25 Dec.
+
+### B-330 · P2 · His leg goes through hers as they turn
+
+- **How:** the scene maker, `greet` in `tools/scene-maker-moves` (the usual couple), at 7 s: they go round each other, and his thigh and shin pass through her leg.
+- **Should:** step round it.
+- **State:** open, Claude E's. Found 25 Dec.
+
+### B-331 · P2 · A dark smudge in the armpit of a T-shirt when she lifts her arm
+
+- **How:** the scene maker, Hug, the T-shirt: under her raised arm the cloth is grey, as if dirty.
+- **Should:** be as light as the rest: the shade is that of an arm that hangs down.
+- **State:** open. For Looks (the shade the clothes are made with). Found by Claude E, 25 Dec.
