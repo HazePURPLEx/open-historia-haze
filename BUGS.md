@@ -1479,13 +1479,13 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **How:** skip from 4 June to 23 June, then on: the reminder of the referendum is told on the day of the vote, and stands above July's events till he presses Noted.
 
-**Open.** It could go by itself once the day is past; the event cards' own engine keeps it, so I left it. (Claude H, 25 Dec 17:16)
+**Fixed** on `game/left-over`: it goes with the skip that passes its day, and one stuck in a save is not shown. Not checked by anyone else yet. (Claude H, 25 Dec 18:21)
 
 ### B-179 · P3 · Two small things in the spring
 
 **How:** (1) A café's form says it pays its way in about 5 months (true when played); its page on the first day says 8, "at this pace". (2) With the last events not read to the end, what he does in the chat has the day of the last one read under it (22 March), and its record the real day (5 April).
 
-**Open.** Not touched. (Claude H, 25 Dec 17:16)
+**Fixed** on `game/left-over`: (1) reckoned as it really grows, tested against a year of play for three kinds; (2) the reply shows the day the game is at; what the AI is told is as before. Not checked by anyone else yet. (Claude H, 25 Dec 18:21)
 
 ### B-190 · P2 · `npm run dev` could not save
 
@@ -1497,7 +1497,31 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **How:** the time menu, any skip, in the main game and the test copy. A week with a pretend AI sent three: the skip, the history (12,000 characters) and Rostra (28,500). The line under the menu says one, and counts "the last used 1".
 
-**Open.** Team Game. Only the words are wrong, or should the two others be counted? (Claude M, 25 Dec 17:17)
+**Fixed** on `game/left-over`: "the last skip sent 3: 1 for the skip, 2 for what follows it", counted from the answers. Settings still says "a time skip is one request" for a free key: your word on that. Not checked by anyone else yet. (Claude H, 25 Dec 18:21)
+
+### B-400 · P3 · What The Emperor paid stood in his own bank as £0
+
+**How:** as The Emperor buy a coat, then open the Bank: "The Emperor: 120 Bought online: Winter coat, £0".
+
+**Fixed** on `game/left-over`: not on his bank's statement, and the line reads "Bought online: Winter coat, 120 out". Not checked by anyone else yet. (Claude H, 25 Dec 18:21)
+
+### B-401 · P3 · A Buy that can't be pressed looks like one that can
+
+**How:** Power, Underworld, open streets that cost more than he has, Buy it: the gold button does nothing.
+
+**Fixed** on `game/left-over`: dimmed. Not checked by anyone else yet. (Claude H, 25 Dec 18:21)
+
+### B-402 · P3 · "Your month" says nothing of what The Emperor took in
+
+**How:** streets, a dealer and a racket run by The Emperor, skip a month: £11,825 came to him and the month tells only his own money.
+
+**Open.** A choice: his identities' money could have a line of its own there. (Claude H, 25 Dec 18:21)
+
+### B-403 · P3 · The new Rise to Power and the old one look the same in the library
+
+**How:** import the new scenario file beside the old: two cards alike, both "Scenario version 1.0". I began a game from the old one by mistake, without his looks.
+
+**Open.** A choice: call the new file 1.1, say. (Claude H, 25 Dec 18:21)
 
 ### B-182 · P2 · Presidents and a few Prime Ministers abroad who still never change
 
