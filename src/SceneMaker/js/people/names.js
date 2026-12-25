@@ -13,10 +13,19 @@ export const SHAPES = [
   s("noseLength", "Nose length", "Face"), s("noseWidth", "Nose width", "Face"), s("noseBridge", "Nose bridge", "Face"),
   s("lips", "Lip fullness", "Face"), s("mouthWidth", "Mouth width", "Face"),
   s("jaw", "Jaw width", "Face"), s("chin", "Chin", "Face"), s("cheekbones", "Cheekbones", "Face"), s("faceFullness", "Face fullness", "Face"),
+  s("eyeHood", "Eyelids", "Face"), s("eyeDepth", "Eye depth", "Face"), s("browAngle", "Brow angle", "Face"), s("noseTip", "Nose tip", "Face"), s("nostrils", "Nostrils", "Face"),
+  s("upperLip", "Upper lip", "Face"), s("lowerLip", "Lower lip", "Face"), s("mouthCorners", "Mouth corners", "Face"), s("chinLength", "Chin length", "Face"), s("chinPoint", "Chin point", "Face"),
+  s("jawAngle", "Jaw corners", "Face"), s("cheekHollow", "Cheek hollows", "Face"), s("forehead", "Forehead height", "Face"), s("ears", "Ears", "Face"),
+  { key: "age", label: "Age", group: "Face", min: 20, max: 65, default: 25, step: 1, unit: "years" },
 ];
 export const shapesOf = (who) => SHAPES.filter((x) => !x.who || x.who === who);
 
 const o = (key, label) => ({ key, label });
+/** The faces to start from (look.face); every slider works on top of any of them. The first is the one everybody has who says nothing. */
+export const HEADS = {
+  her: [o("", "Classic"), o("sharp", "Sharp and high-cheeked"), o("soft", "Soft and round"), o("long", "Long and narrow"), o("strong", "Strong jaw"), o("heart", "Heart-shaped"), o("almond", "Almond eyes"), o("full", "Full lips"), o("fine", "Fine and tall"), o("broad", "Broad cheekbones"), o("deep", "Deep-set eyes")],
+  him: [o("", "Classic"), o("square", "Square jaw"), o("lean", "Lean and high-cheeked"), o("long", "Long and narrow"), o("round", "Round and friendly"), o("almond", "Almond eyes"), o("full", "Full lips"), o("deep", "Strong nose")],
+};
 export const WARDROBE = {
   him: {
     under: [o("trunks", "Boxer trunks"), o("boxers", "Boxer shorts")],
