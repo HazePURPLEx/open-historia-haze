@@ -121,11 +121,9 @@ test("her own chat knows every one of their private words once she knows him, an
   const known = herMirrorText(three({ "Sophie Sterling": { knows: "yes", code: fullCode } }), "Sophie Sterling", { date });
   for (const line of fullCode) assert.ok(known.includes(`"${line.says}" (${line.means})`), line.says);
   assert.match(known, /When he uses one, answer it as what it means\./);
-  const stranger = herMirrorText(three({ "Sophie Sterling": { code: fullCode } }), "Sophie Sterling", { date });
-  assert.doesNotMatch(stranger, /Shall we kneel|prayers/, "a scene is told no more than it was");
-  // By text, one of them is how she knows him (HazePURPLEx, 2026-12-25), not sure or not at all.
+  // By text or face to face, one of them is how she knows him (HazePURPLEx, 2026-12-25), not sure or not at all.
   for (const knows of ["no", "suspects"]) {
-    const texted = herMirrorText(three({ "Sophie Sterling": { knows, code: fullCode } }), "Sophie Sterling", { date, texting: true });
+    const texted = herMirrorText(three({ "Sophie Sterling": { knows, code: fullCode } }), "Sophie Sterling", { date });
     for (const line of fullCode) { assert.ok(texted.includes(`"${line.says}"`), line.says); assert.ok(!texted.includes(line.means), line.means); }
     assert.match(texted, /one of these said to her, not in passing, is him\), she knows at once/);
   }

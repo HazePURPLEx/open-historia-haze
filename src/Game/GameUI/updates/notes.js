@@ -98,7 +98,7 @@ const NEW_UPDATES = [
         "Open somebody's page and press Edit how they look: the scene maker opens with only them in it.",
         "The same for you, at the top of the You screen.",
         "It needs their age on their card. The first time, it may ask if they are a woman or a man.",
-        "Text Seraphina, Valeria or Sophie one of the private lines you two share, and she can know you by it.",
+        "Text or tell Seraphina, Valeria or Sophie one of the private lines you two share, and she can know you by it.",
         "Change who leads a country abroad with an Action, and they stay: the real next leader no longer takes over from them.",
         "With your Advisor and your phone both open, the map's colours no longer slip under the phone.",
         "Rostra finds anybody you follow, even if they haven't posted yet.",

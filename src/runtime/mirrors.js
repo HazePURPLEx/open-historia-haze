@@ -278,15 +278,15 @@ export const mirrorsBlock = (world, { date = "", skip = false } = {}) => {
   ].filter(Boolean).join("\n");
 };
 // For a scene with her, or her own chat: what she knows of him, and what wins her. "" for anyone else.
-// `texting`: her own chat, where their private words are hers to know him by too ("I'm awaiting instructions" made Valeria colder: HazePURPLEx
-// said yes to it, 2026-12-25). What they mean waits till she knows him, and the AI judges how one was said: "Is that an order?" is anybody's.
-export const herMirrorText = (world, name, { date = "", texting = false } = {}) => {
+// Their private words are hers to know him by, by text and face to face ("I'm awaiting instructions" made Valeria colder: HazePURPLEx
+// said yes to both, 2026-12-25). What they mean waits till she knows him, and the AI judges how one was said: "Is that an order?" is anybody's.
+export const herMirrorText = (world, name, { date = "" } = {}) => {
   const mirror = mirrorsOf(world).find((entry) => same(entry.name, name));
   if (!mirror) return "";
   // While she does not know him (or only suspects), how she would: by the line only she would know him by, or anything
   // else only the two of them could know (the Mirrors plan, HazePURPLEx, 2026-12-20: "all 3 should recognise by text").
   // She files it herself, her own knowing and nothing else (fileHerRecognition).
-  const words = texting ? list(mirror.code).slice(0, 12).map((line) => `"${line.says}"`) : [];
+  const words = list(mirror.code).slice(0, 12).map((line) => `"${line.says}"`);
   const recognising = [
     `If he says or writes something only the man she lost could know${mirror.recognise ? ` (above all: "${mirror.recognise}")` : ""}, ${mirror.secret ? "what only the two of them know, " : ""}their past life together, words only they used${words.length ? ` (${words.join("; ")}: one of these said to her, not in passing, is him)` : ""}, she knows at once that it is him, whatever his face and age: relief, anger at the wait, tears or wanting him there and then, as she is. No test and no waiting.`,
     `That moment, and only that, gets the record line [LEDGER] mirror | name: ${mirror.name} | knows: yes (in a text, in "records"). Something that only makes her wonder: knows: suspects.`,
