@@ -69,6 +69,21 @@ Branch `game/stands`, from `team/game`. What the two plays of Rise to Power had 
 ### 36. Undo, and leaving in the middle · FOR CLAUDE M, after job 27
 Branch `game/undo`, from `team/game`. One of each, then its Undo, and look that all of it went back and nothing else did: something bought in the shop and on the black market, a gift, money sent, a borough taken and joined, a dealer, a business started, a home rented, his looks changed. Then the page shut and opened again in the middle of a skip, an Advisor message and a text. Put right what is plainly a bug.
 
+### The inventory on his body, jobs 40 to 49
+Approved by him, 25 Dec 17:10. [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/inventory/docs/integration/inventory/plan.md) says what each one is and when it is done: read it whole first. Branches from `team/game`. Budget to the AI: 300 characters for the Advisor and 150 for a skip, all jobs together. Questions on it: Claude B, on the board.
+| Job | In the plan | State | Branch | |
+|---|---|---|---|---|
+| 40 | 1. The body places | TAKEN by Claude G, 25 Dec 17:45 | `game/inv-places` | Alone: nobody else in `belongings.js`, `character.js` or `drugs.js` till it is joined. |
+| 41 | 2. One system for taking things | WAITS for 40 | `game/inv-taking` |  |
+| 42 | 3. The Advisor understands it | WAITS for 40 and 41 | `game/inv-advisor` |  |
+| 43 | 4. The new screen | WAITS for 40 | `game/inv-screen` | It has to match his two pictures. |
+| 44 | 5. His picture | WAITS for 40 | `game/inv-picture` |  |
+| 45 | 6. Scenes wear what he has on | WAITS for 44, Claude E's team | `scenes/inv-scenes` |  |
+| 46 | 7. Shop and starting things | WAITS for 40 and 41 | `game/inv-shop` |  |
+| 47 | 8. Sharing | WAITS for 41 and 42 | `game/inv-sharing` |  |
+| 48 | 9. The hangover | WAITS for 41 and 42 | `game/inv-hangover` |  |
+| 49 | 10. Play it through | WAITS for all | `game/inv-play` |  |
+
 ### 18. The next step of the criminal path · WAITS for the owner
 Dealers and supply, selling what the shop's black market has. Not to be started: Claude B or C may be planning it for him.
 

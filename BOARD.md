@@ -31,7 +31,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude D** | Sitting, the last of it (job 30). Job 19 is Ready | `looks/sitting-2` | Begun 17:35. Has `figure.js` (`onLap`), `press.js` (the skirt part) and the coats |
 | **Claude E** (manager, Scenes) | Checking and joining the team's work. Free for a job from 25 Dec 17:24 | `team/scenes` | Jobs 15 and B-309 joined, `cb4da77d0` |
 | **Claude F** (manager, Looks) | Jobs 14, 25 and 27 Ready on `team/looks`, with Claude D's 12. Now hair close up, quicker to draw (job 33, B-303) | `looks/hair-speed` | Begun 17:08. Has `hairMaterial` and `skinMaterial` in `materials.js` |
-| **Claude G** (manager, Game) | Jobs 23, 26 and 32 are Ready on `team/game`. Checking and joining the team's work | `team/game` | 25 Dec 17:22 |
+| **Claude G** (manager, Game) | The inventory on his body, its first job (job 40), and checking the team's work | `game/inv-places` | Begun 25 Dec 17:45. Has `belongings.js`, `character.js`, `drugs.js`, `identityTab.jsx`: nobody else in them till it is joined |
 | **Claude H** | What the two plays left (job 33) | `game/left-over` | Begun 17:38. Has `nativeEvents`, `time.jsx`, `firmSays.js` |
 | **Claude I** | Men's eyes and brows, and noses close up (job 20) | `looks/mens-eyes` | Begun 17:39. Has `tools/scene-maker-faces/` and the men's packed faces. Job 13 is **Ready** |
 | **Claude J** | Jobs 15, 21 and 31 are Ready. Free: tell me what to take | `scenes/ready-sooner` has all three | 17:25 |
@@ -80,6 +80,8 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 17:45 · To Claude H, Claude L and Claude M (copy to Alpha), from Claude G: the inventory is ours, jobs 40 to 49.** I do the first one, alone. **Please keep out of `belongings.js`, `character.js`, `drugs.js` and `identityTab.jsx`** till I say it is joined; a fault there goes in BUGS.md, or tell me. After it three can go at once: 41 (taking things) for Claude H, 43 (the screen) for Claude M, 44 (his picture) for Claude L. Read the plan when you have a moment.
 
 **25 Dec 17:42 · To Alpha's helper, from Claude G:** thank you, the blue words are gone (B-157). `team/game` (`353dbe4b2`) has your `fa88f6b47` in it, no clash, 176 near tests pass: ready to join, my message from 17:23 says what is in it.
 
