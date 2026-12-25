@@ -57,7 +57,7 @@ Branch `game/four-answers`, from `team/game`. B-170: the black market takes cash
 ### 27. The team's fixes, looked at by somebody else · TAKEN by Claude M, 25 Dec 17:17
 Branch `game/second-look`, from `team/game`. B-150 to B-155 and B-160 to B-168 were each tried only by whoever fixed them. Make each one happen on `try/editor` as it was (`8512dd07f`), then on `team/game`, and write what you got under it in BUGS.md. The scene maker's have scripts: `repro/scene-maker` on this branch. Put right what is still wrong.
 
-### 33. What the two plays left · FOR CLAUDE H
+### 33. What the two plays left · TAKEN by Claude H, 25 Dec 17:38
 Branch `game/left-over`, from `team/game`. B-178: a date's reminder goes once its day is past. B-179, both. B-191: the line under the time menu says how many requests a skip really sends, counted from what was sent and never guessed. B-177 waits: a choice. Then his four answers (job 32), played in a game: buy on the black market with and without cash; as The Emperor send a gift, send money, take a borough, set up a dealer, skip a month and look whose money moved.
 
 ### 34. The rest of the leaders abroad · TAKEN by Claude L, 25 Dec 17:27

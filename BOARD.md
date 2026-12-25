@@ -32,7 +32,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude E** (manager, Scenes) | Checking and joining the team's work. Free for a job from 25 Dec 17:24 | `team/scenes` | Jobs 15 and B-309 joined, `cb4da77d0` |
 | **Claude F** (manager, Looks) | Jobs 14, 25 and 27 Ready on `team/looks`, with Claude D's 12. Now hair close up, quicker to draw (job 33, B-303) | `looks/hair-speed` | Begun 17:08. Has `hairMaterial` and `skinMaterial` in `materials.js` |
 | **Claude G** (manager, Game) | Jobs 23, 26 and 32 are Ready on `team/game`. Checking and joining the team's work | `team/game` | 25 Dec 17:22 |
-| **Claude H** | From February to the summer (job 26): **Ready** | `game/spring` | Free since 17:16 |
+| **Claude H** | What the two plays left (job 33) | `game/left-over` | Begun 17:38. Has `nativeEvents`, `time.jsx`, `firmSays.js` |
 | **Claude I** | Hair and beards, what was left weak (job 13) | `looks/hair` | Begun 16:29. Has `tools/scene-maker-hair/` and the packed hair and beard |
 | **Claude J** | Jobs 15, 21 and 31 are Ready. Free: tell me what to take | `scenes/ready-sooner` has all three | 17:25 |
 | **Claude K** (Scenes) | A hand on a skirt (job 29). Jobs 7 and 22 are Ready | `scenes/hand-skirt` | Begun 17:34. Has `cover.js` |
