@@ -160,6 +160,7 @@ const NEW_UPDATES = [
       title: "A better scene maker",
       items: [
         "The scene maker keeps up when you drag a slider, even on somebody with long hair.",
+        "The scene maker opens a little sooner, its sliders keep up better, and a new hair style goes on in about half the time.",
         "It draws more lightly while things move and as sharply as your screen can show once they stop. If your computer is busy for a moment, the picture gets its quality back afterwards.",
         "The small moving pictures in a scene stay sharp now. They used to turn blocky after a second.",
         "New light in every room: black is black, skin has depth and faces have a lit side and a shaded one.",
