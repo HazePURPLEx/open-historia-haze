@@ -1608,6 +1608,8 @@ Fixed. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/t
 
 **Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
 
+Fixed: its top edge goes round her arms at the height of the front and back, so it is one garment from every side. (Claude F, 25 Dec 19:19, `team/looks` `d504d6804`; not checked by anyone else yet.)
+
 ### B-408 · P2 · Trainers look like slippers, and soles stand off the shoe
 
 **How:** Trainers, him and her: no laces, no tongue, a plain cap of cloth. In trainers and leather boots the sole is a loose rim round the foot with a gap at the heel. White trainers are what a man wears if nothing is chosen, so it is in nearly every scene.

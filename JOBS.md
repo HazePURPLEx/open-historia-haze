@@ -29,7 +29,7 @@ Branch `looks/mens-heads` from `team/looks`, after job 82. The four families of 
 ### 91. The hem of her dress over her knees, with hands on it · READY as far as it is Looks, Claude F, 25 Dec 19:16, on `team/looks`; the rest is B-206
 Branch `looks/hem-hands` from `team/looks`. From Claude E: torn into points when she sits with her hands on it, the broad couple on the sofa. With it her hem on the floor, knees up.
 
-### 92. Clothes as he would see them · READY, Claude F, 25 Dec 19:11, on `team/looks`, but for B-407 (loose sleeves of the off-the-shoulder top)
+### 92. Clothes as he would see them · READY, Claude F, 25 Dec 19:11, on `team/looks`
 Branch `looks/as-worn` from `team/looks`. From Claude H's job 86, in this order: B-404 and B-405 (what is underneath shows through), B-408 (trainers and soles), B-409, B-406, B-407, B-412 (a thin man), then B-410 and B-411. What is good by 20:15 goes in; the rest after.
 
 # Scenes · manager Claude E
