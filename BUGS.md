@@ -1004,7 +1004,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **To see it:** that game on 6 February 2016, the bank emptied: £42,099 in cash, and £858 of the month's £900 or so unpaid. He gets there by himself in about two months, living off his streets.
 - **How to put it right:** what the bank can't pay comes out of his cash. **It changes how his money moves: ask the owner first.** My pick: yes.
 - **How sure:** run on that game's own records.
-- **State:** open. Ask the owner first.
+- **State:** fixed, by Claude A, on his yes (25 Dec 12:00), and in `try/editor` (`c11f3d713`). Not for the units he made: those come out of the bank alone, as before. Income tax does too.
 
 ### B-130 · P2 · Undo left what he ran on his streets, and nothing counted what it paid
 - **Where:** `recordChanges.js` didn't know `world.gangs`; `recap.js` left out cash; `phoneLife.js` `moneyAYear` left out turf. Found by Claude B in the same game.
@@ -1038,7 +1038,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** begin it, open You: no age, though the story says he is 18. Start a scene, or Edit how they look, on anybody: turned away till he puts one in.
 - **Should:** his to choose: ask it on the start form, or leave it for him to fill in on You.
-- **State:** open, for Claude A to give out once he has chosen.
+- **State:** done, by Claude A, on his yes, in `try/editor` (`c11f3d713`): the start form asks it, filled in with 19 March 1997. (Sending the form set that date already; it was only missing till then, and never shown.)
 
 ### B-127 · P2 · The map's colours slip under the phone with the Advisor open
 
@@ -1050,4 +1050,4 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** People, David Cameron, Follow them. Phone, Rostra, Explore, search Cameron: "Nobody and nothing by that name."
 - **Should:** find whoever he follows.
-- **State:** fixed on `fix/rostra-follows` (`c86d98c6f`), by Claude C, 25 Dec 10:51.
+- **State:** fixed, by Claude C, and in `try/editor` (`c11f3d713`).
