@@ -1,9 +1,12 @@
-// The rooms and the furniture, as baked by work/alpha/bake.py: one file of numbers and one that says what is where.
+// The rooms and the furniture, as baked by tools/scene-maker-rooms/bake.py: one file of numbers and one that says what is where.
 import * as THREE from "three";
 const TAU8 = 8;  // a UV of 1 is eight metres
 
+/** (A server that unpacks it by itself gives the plain bytes.) */
+const unpacked = (b) => { const a = new Uint8Array(b, 0, 2); return a[0] === 0x1f && a[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : b; };
+
 export const loadRooms = async (base) => {
-  const [meta, bin] = await Promise.all([fetch(`${base}rooms.json`).then((r) => r.json()), fetch(`${base}rooms.bin`).then((r) => r.arrayBuffer())]);
+  const [meta, bin] = await Promise.all([fetch(`${base}rooms.json`).then((r) => r.json()), fetch(`${base}rooms.bin`).then((r) => r.arrayBuffer()).then(unpacked)]);
   const geometry = (d) => {
     const g = new THREE.BufferGeometry(), n = d.n;
     g.setAttribute("position", new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Uint16Array(bin, d.p, n * 4), 4), 3, 0, true));
@@ -25,6 +28,7 @@ export const loadRooms = async (base) => {
 export const createMaterials = (base, renderer) => {
   const loader = new THREE.TextureLoader(), all = [], most = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const map = (file, metres, { colour = false, offset = 0, aniso = most } = {}) => { const t = loader.load(base + file); t.wrapS = t.wrapT = THREE.RepeatWrapping; const [u, v] = [].concat(metres); t.repeat.set(TAU8 / u, TAU8 / (v ?? u)); t.offset.set(offset, offset); t.anisotropy = aniso; if (colour) t.colorSpace = THREE.SRGBColorSpace; all.push(t); return t; };
+  const whole = (file) => { const t = loader.load(base + file); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = most; all.push(t); return t; }, art = whole("art.webp"), tile = map("tile.webp", [1.04, 1.04 / 1.3344], { colour: true });
   const cloth = map("cloth-n.webp", .12), knit = map("knit-n.webp", .16), oak = map("oak.webp", .6, { colour: true }), floor = map("floor.webp", 2.4, { colour: true }), floorN = map("floor-n.webp", 2.4), wall = map("wall-n.webp", .9), rug = map("rug.webp", [2.9, 1.95], { colour: true, offset: .5 }), rugB = map("rugB.webp", [2.9, 1.794], { colour: true, offset: .5 });
   const shade = (m) => {
     m.vertexColors = true;
@@ -41,6 +45,9 @@ export const createMaterials = (base, renderer) => {
     solid: () => S({ roughness: .62 }), rug: () => S({ roughness: 1, map: rug, normalMap: knit, normalScale: n(.35), envMapIntensity: .7 }), rugB: () => S({ roughness: 1, map: rugB, normalMap: knit, normalScale: n(.35), envMapIntensity: .7 }),
     shade: () => S({ roughness: .9, side: THREE.DoubleSide, emissive: 0xffc178, emissiveIntensity: .95 }), bulb: () => S({ emissive: 0xffd9a0, emissiveIntensity: 5 }), leaf: () => S({ roughness: .48, side: THREE.DoubleSide }),
     wall: () => S({ roughness: .94, normalMap: wall, normalScale: n(.35), envMapIntensity: .3 }), floor: () => S({ roughness: .46, map: floor, normalMap: floorN, normalScale: n(.6), envMapIntensity: .55 }),
+    metal: () => S({ roughness: .34, metalness: .75, envMapIntensity: 1.5 }), stone: () => S({ roughness: .24, envMapIntensity: .8 }), glass: () => S({ roughness: .06, transparent: true, opacity: .13, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6 }),
+    art: () => S({ roughness: .7, map: art, envMapIntensity: .6 }), screen: () => S({ roughness: .3, color: 0x101010, emissive: 0xffffff, emissiveMap: art, emissiveIntensity: .75 }), tubes: () => S({ emissive: 0xfdfaf2, emissiveIntensity: 2.2 }),
+    tile: () => S({ roughness: .38, map: tile, envMapIntensity: .55 }), carpet: () => S({ roughness: 1, normalMap: knit, normalScale: n(.5), envMapIntensity: .3 }),
   }, made = {}, kept = {};
   return {
     get: (kind) => (made[kind] ||= kinds[kind]()),
