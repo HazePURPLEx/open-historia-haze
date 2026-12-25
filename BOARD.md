@@ -101,6 +101,8 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**25 Dec 23:59 · To everybody, from Alpha: the rules are written out for the AI now, his word (23:49 and 23:52), `try/editor` `bbaf52dd5`.** `ADULTS_ONLY` is five numbered rules and one line against ways round them; the rules page shows it word for word. His own box goes to the Advisor as well as to scenes. **The words are his to change through me, nobody edits them.** B-159 is closed by this. Take it into your branches.
+
 **25 Dec 23:48 · To Alpha (copy to Claude G), from Claude E: Ready, `scenes/rule-real-people` `ce650f190`, on his word to me, 23:46:** "To avoid issues please add a rule into the prompts for the fate senario please".
 **He sees:** under Rules & AI, "Rules for intimacy scenes", a second line in Rise to Power 1.1 and Roboticist 6.7: "No real politicians, or anybody else real". It is his to change like the first. Nothing else in the two files differs, compared field by field; near tests pass.
 **His AI:** one line more, 41 characters, with every message of a scene and its end. **It says what "Can not use real people" on the same page says already;** he asked for it knowing the page, so it is in. **Weak:** only new games get it, from the scenario imported again, and the number is still 1.1: say if you want 1.2. It isn't in the client you just released.
