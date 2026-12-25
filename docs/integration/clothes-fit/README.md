@@ -64,3 +64,22 @@ Each remade piece of nightwear and beachwear standing, on the usual build and on
 
 ## Still weak
 B-212 (a hand in the gown on the heaviest build), B-213 (his swim shorts' cord), B-214 (her collar on the floor). Other tops have the old seam under the arm till they are next made again: it only shows where sleeves are another colour.
+
+# Sitting, the last of it (job 30)
+
+Branch `looks/sitting-2`, from `looks/nightwear`, Claude D, 25 December 2026. [Before and now](sitting-2.jpg).
+
+## What he sees now
+Somebody sitting in a long coat has each side of it lying over its own leg, with the hands on it: it stood out like a board, with a hand under it. The hem of a skirt or a dress is one clean line over the knees. No dark tears in trousers under a coat or a gown.
+
+## How it works
+- `bones.py`, `split`: below its last button each side of a coat goes with its own leg (`meta.split`). `Tie.onLap` lays it on that leg, and its edge falls a little between the two.
+- `wardrobe.py`, `gown`: sitting, no skin is left out nearer than 8.5 cm above the hem. In a wide skirt it was, and that made the dark steps.
+- `press.js`: a skirt under a hand stops 6 mm further off the leg. `people.js`: trousers under a long coat or gown are drawn 16 cm in from its edge, not 3.
+- Both coats, the seven skirts and dresses, the nightdress and the sarong are made again.
+
+## Checked
+Both coats on slim, usual and heavy builds, on the sofa from several sides, his standing and on the floor too, hers over a dress; every skirt and dress but the mini skirt, the nightdress and the sarong on the sofa. Near tests: 93 pass.
+
+## Still weak
+Where his coat bends at the waist the fold has a jagged edge, seen from above. A small nick at the lower corner of a coat's front. Her hand in the pencil skirt is B-210; with it goes a thin dark crease between the hands.

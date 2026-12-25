@@ -183,7 +183,9 @@ def gown(who,key,wy,flare,length,neck,sleeve=None,ease=.007,arm_ease=(.007,.010,
     if pinedge is not None: pin=np.maximum(pin,pinedge(s,V)*1.)
     lo_,hi_=min(skin+.004,hip-.0020),min(skin,ease-.0012); X=settle(V,F_,d,s.f['all'],hi_+(lo_-hi_)*sm(y0,y0-.05,y),pin=pin); X=calm(X,F_,.8*gauss(pit(s,V),.045*s.h),8) if sleeve is not None else X; X=evenloop(X,F_,10)
     def lw(q): m=q.mean(0); return 'hem' if m[1]<y0-.1 else 'waist' if abs(m[1]-y0)<.03 else 'neck' if abs(m[0])<.05 and m[1]>s.shy-.12 else 'cuff'
-    full_=covered(who,X,F_,margin=.075 if NEW else .030); keep=covered(who,X,F_,margin=.022); sv,sq=skin_faces(who); cy=sv[sq][...,1].max(1); keep&=cy>(X[:,1].min()+.035 if NEW else max(yl+.16,s.crotch-.12)); full_=full_|(keep&(cy>y0-.05)) if NEW else full_   # (sitting, only the hem uncovers more)
+    full_=covered(who,X,F_,margin=.075 if NEW else .030); keep=covered(who,X,F_,margin=.022); sv,sq=skin_faces(who); cy=sv[sq][...,1].max(1); keep&=cy>(X[:,1].min()+.035 if NEW else max(yl+.16,s.crotch-.12)); 
+    if NEW:   # (sitting, only the hem uncovers more: nothing is left out nearer than a hand's breadth above it, as high as it hangs on that side. A wide skirt's edge is far from the leg, so how near it is says too little)
+        q=X[np.concatenate([l for l in loops(F_) if lw(X[l])=='hem'])]; ce=sv[sq].mean(1); an=lambda P:np.arctan2(P[:,0],P[:,2]-zc); o=np.argsort(an(q)); hy=np.interp(an(ce),an(q)[o],ndi.maximum_filter1d(q[o][:,1],max(3,len(o)//12),mode='wrap'),period=2*np.pi); full_&=sv[sq][...,1].min(1)>hy+.085; full_|=keep&(cy>y0-.05)
     return finish(who,key,X,F_,lab,up=UPS(V),flat_from=V0_,target=target,fabric=fabric,shade=(lambda c:sew(s,Sew(c,X,F_,lw),y0)) if sew else None,meta=dict(slot=slot,sleeveless=int(sleeve is None),**kw.pop('meta',{})),cover=keep,cover2=full_,size=size,extra_parts=parts(s,X,F_) if parts else (),sleeve=sleeve_points(F_,lab,len(X)) if sleeve is not None else None,follows=dict(skirt=slot!='onepiece'),hem=.006 if NEW else .010,**kw)
 def dress(who):
     def sew(s,w,y0):
