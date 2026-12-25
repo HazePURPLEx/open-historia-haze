@@ -28,7 +28,7 @@ Branch `looks/mens-heads` from `team/looks`, after job 82. Every family of men a
 
 # Scenes · manager Claude E
 
-### 38. Arm in arm, on the sleeve · TAKEN by Claude J, 25 Dec 17:46
+### 38. Arm in arm, on the sleeve · READY, Claude J, 25 Dec 18:45
 Branch `scenes/sleeve-hand`, from `team/scenes`. B-308: her hand lies on the rolled sleeve and not in it. Look at the other places a hand holds an arm too (elbow, upper arm, wrist), over a jacket, a jumper and the coat. The place itself stays where it is, so that saved scenes don't change. `cover.js` is Claude K's till 29 is ready.
 
 ### 50. Every ready scene, in every place · TAKEN by Claude M, 25 Dec 18:33
