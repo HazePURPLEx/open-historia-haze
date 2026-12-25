@@ -1878,3 +1878,7 @@ His words, 22:06. **He plays in Firefox 162**, Windows, RTX 3070, 32 GB; Firefox
 - **How:** the scene maker, Talk, a woman in jeans, from "Front". Her far hand lies on the seat behind her, so all one sees is an upper arm that ends. Her folded leg used to hide the elbow; since B-192's cure it lies lower. Beside it one looks into the open end of that trouser leg, with no ankle in it. From behind the arm is whole. The small picture on the scene screen (`sofa`) has the arm too, and had it before.
 - **Should:** have a forearm or a hand one can see from there.
 - **State:** open, seen in both versions, `try/editor` `080428e2b`. Alpha's helper, 25 Dec.
+
+### B-471 · P3 · A cancelled scene leaves the woman he typed in under People
+- **How:** start a scene with somebody new by name, cancel it: the game says "nothing from it was filed", and after a skip she is still under People. Seen by Alpha's helper, `beb851245`, pretend AI, 25 Dec 22:45. Not looked into why.
+- **State:** open, nobody's yet.
