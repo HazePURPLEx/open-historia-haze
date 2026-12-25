@@ -108,7 +108,8 @@ export const underHat = (s, pos, ha, own, tail = false) => {
     const [u, v, h] = s.inn(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]), a = atan2(u, v), flat = hypot(u, v); let to = null, k = 0;
     if (h > 0) { k = 1; if (h > .009) gone[i] = 1; const e = Math.asin(clamp(h / (hypot(flat, h) || 1))), r = hypot(flat, h), R = s.reach(a, e) + .0030 - .0085 * soft(h / .010); if (r > R) to = [u * R / r, v * R / r, h * R / r]; }
     else if (step && off(u, v, h) > .02) { const R = s.reach(Math.PI, 0) + .0035, out = max(0, -v - R - step), k2 = soft(.12 - h / .045); k = 1 - soft(-h / .06); to = [u * mix(.75, 1, k2), -(R + out * k2 - .006 * (1 - k2)), h]; }
-    else { const R = s.reach(a, 0) + .0035, over = flat - R; if (over > 0) { const L = .035 + over * .75; k = 1 - soft(-h / L); if (k > 0) { const r = flat - over * k + k * .008 * (1 - exp(-over / .025)); to = [u * r / flat, v * r / flat, h]; } } else k = 1 - soft(-h / .03); }
+    else { const R = s.reach(a, 0) + .0035, over = flat - R; if (over > 0) { const L = .035 + min(over, .030) * .75 + max(0, over - .030) * .12;   // (an afro is out from under it again at once)
+      k = 1 - soft(-h / L); if (k > 0) { const r = flat - over * k + k * .008 * (1 - exp(-over / .025)); to = [u * r / flat, v * r / flat, h]; } } else k = 1 - soft(-h / .03); }
     if (to) { const p = s.out(...to); pos[i * 3] = p[0]; pos[i * 3 + 1] = p[1]; pos[i * 3 + 2] = p[2]; } ha[i * 4] = round(own[i * 4] * (1 - k));
   } return gone;
 };
