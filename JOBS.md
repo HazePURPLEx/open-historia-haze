@@ -108,7 +108,7 @@ Dealers and supply, selling what the shop's black market has. Not to be started:
 ### 102. The new Rise to Power is version 1.1 · READY, Claude H, 25 Dec 22:18
 His yes, 22:00: the new one looks just like the old one, so he could test the wrong one. **Do:** 1.1 wherever the scenario says its number (the file's name, "Scenario version 1.0", its id if he could end up with two under one id), in `scripts/scenarios/rise-to-power.mjs`, its test, and whatever names the file. The 1.0 file goes out of `scenarios/`, so that there is one. **Must not change:** anything else in it: compare the two files' contents and say so. **Judged by:** importing it beside his old 1.0 shows two cards he can tell apart. The notice of the stats says "import Rise to Power 1.1". Branch `game/rise-1-1`, from `try/editor` `e15822730`.
 
-### 103. Using a car or a home must not take it away (B-467) · GIVEN to Claude L, 25 Dec 22:35
+### 103. Using a car or a home must not take it away (B-467) · TAKEN by Claude L, 25 Dec 22:32
 **The fault:** `item use | name: Jaguar` takes the Jaguar off his things for good; the same with a house. Run again on `33ec4ee7e`, still so. **Do:** what he drives, lives in, wears or carries stays when it is used; only what is used up (drink, smokes, drugs, food, a stack of things) goes down. By the record's category or fields, never by words in its name. **Must not change:** `give`, `lose` and `sell` still take it away; whatever he writes as an Action happens as written. **Judged by:** a test with a car, a house, a coat and a bottle. Nothing new to his AI. Branch `game/use-keeps`, from `try/editor`. Near tests only. One line in the notice.
 
 ## One map (his word, 25 Dec 22:27: "i want all the teams working on this and get this done")
