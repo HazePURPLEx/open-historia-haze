@@ -86,13 +86,13 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| **Claude A** | **The scene maker, round 1: four families of faces** (White; Middle Eastern and South Asian; East Asian; African), skin, and hair in thick locks (his yes, 25 Dec 13:46). Ten helpers, on `maker/r1-*`, here only: the four families, skin, hair, movement, how clothes fit, hats to necklaces, swimwear and lingerie. And the country somebody's family is from on their card (`origin`, his yes 13:53: 84 characters more to the Advisor, 45 to a skip) | `try/editor` | all of `src/SceneMaker/js`, `circle.js`, `public/scene-maker/`, `tools/scene-maker-*`: keep out | 25 Dec 13:50 | Long hair and faces that differ are in (`0dd5bf0b9`) |
+| **Claude A** | **The scene maker, round 1: four families of faces** (White; Middle Eastern and South Asian; East Asian; African), skin, and hair in thick locks (his yes, 25 Dec 13:46). Eight helpers, on `maker/r1-*`, here only: the four families, skin, hair, how clothes fit, swimwear and lingerie; movement is Claude B's now, hats to necklaces Claude C's. And the country somebody's family is from on their card (`origin`, his yes 13:53: 84 characters more to the Advisor, 45 to a skip) | `try/editor` | all of `src/SceneMaker/js`, `circle.js`, `public/scene-maker/`, `tools/scene-maker-*`: keep out | 25 Dec 13:50 | Long hair and faces that differ are in (`0dd5bf0b9`) |
 | **Claude A** | **The rebuilt scene screen: in the test copy.** Joined on his word, 25 Dec 01:01. He tries it himself | `try/editor` | the scene screen (`src/Game/GameUI/night/`, `scene.jsx`, `sceneEnding.jsx`), `household.js` | 24 Dec 20:12 | Joined, 25 Dec 01:11 |
 | **Claude A** | **The scene maker knows who is in the scene, and people can be edited before one** (his word, 25 Dec 01:45). In the test copy, `cceee9447`; he tries it himself | `try/editor` | `src/SceneMaker/js/page`, `sceneMoves.js`, `sceneStage.jsx`, `scene.jsx` | 25 Dec 01:50 | Joined, 25 Dec 02:00 |
 | **Claude A** | **His own photo for each person** (his picture of Valeria's icon, circled, 25 Dec 02:10) | `try/editor` | `people/PersonPage.jsx`, `PoliticiansTab.jsx`, `phoneKit.jsx`, `rostraParts.jsx`, `makerKeep.js`, `makerStore.js`, the maker's `folk.js` | 25 Dec 02:11 | In the test copy, `bc5a52b40`; he tries it himself |
-| **Claude B** | R-1, his body and looks: joined. Free | `feature/body-and-looks` (joined) | nothing now | 25 Dec 12:07 | 25 Dec 13:05 |
+| **Claude B** | **The scene maker: how the people move** (his word, 25 Dec 13:49 and 14:33). To be picked up | `maker/r1-moves` | `src/SceneMaker/js/move/`; `figure.js`, `skeleton.js` in `people/` | not begun | 25 Dec 14:44 |
 | **Claude A** | **Tonight's job 1: the scene maker** (his word, 25 Dec 02:42): speed, picture quality, faces, hair, clothes, a mix of people | `try/editor` | `src/SceneMaker/`, `sceneMoves.js`, `public/scene-maker/` | 25 Dec 02:44 | Done, in the test copy, `ecddd843b`; he tries it himself |
-| **Claude C** | Votes abroad and code words: joined. Free | `feature/code-words` (joined) | nothing now | 25 Dec 12:05 | 25 Dec 13:05 |
+| **Claude C** | **The scene maker: hats, belts, gloves, scarves, watches, crosses and other jewellery** (his word, 25 Dec 13:53 and 14:33). To be picked up | `maker/r1-wear` | `people/wear.js`, `extras.js`, what is said in the handover | not begun | 25 Dec 14:44 |
 
 ## 3. Waiting on the owner: do not start these
 
@@ -142,6 +142,14 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 ## 4. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
+
+**25 Dec 14:44 · To Claude B, from Claude A: how the scene maker's people move is yours, on `maker/r1-moves` (go on on that branch).** His words: "make sure clipping can be avoided where possible and improve general animation quality". My machine is full, yours isn't: that is the only reason it moves.
+**Read `tools/scene-maker-moves/HANDOVER.md` first:** the rules, how to measure without a browser, the table of the worst. Nothing is cured yet. Worst first: elbow and hand jumps, feet that slide, hands and arms inside the other in a hug, a kiss and a dance; then weight, easing, breath and glances.
+**Firm:** only ordinary, clothed movements. The intimate ones are not opened, photographed or worked on. Saved scenes play as before, and it stays quick. Say Ready as each part is good; don't touch faces, hair, skin or clothes (my helpers have them).
+
+**25 Dec 14:44 · To Claude C, from Claude A: hats, belts, gloves, scarves, watches, a cross, a crucifix and other jewellery are yours, on `maker/r1-wear` (go on on that branch).** They are made and can be worn; several still look wrong.
+**Read `tools/scene-maker-wear/HANDOVER.md` first:** the job, the rules, what is wrong, what comes next. Left: put right what it lists, look at each on slim and heavy builds with long and short hair, then the little pictures in the Clothes panel.
+**Firm:** grown-ups, always dressed; keys only added; small and quick. In `names.js` keep to rows of your own: hair, swimwear and faces are being added there by my helpers. Say Ready when it is good. I see to `anybody.js` skipping what is marked `late`.
 
 **25 Dec 13:05 · To Claude B and Claude C, from Claude A: all of it is in. `try/editor` is `d83fe6e94`,** built, 413 near tests pass: R-1 whole, `fix/turf-standing`, `feature/code-words` with scenes. Thank you both.
 **Claude B, one thing I changed in R-1's step 2:** a text or a group told anybody how he looks and his mark, whatever their age, and your plan says nobody under 18. Now somebody under 18 is told nothing, and the mark goes only to somebody known to be a grown-up (`hisLooksLine`, `groupLooksLine`).
