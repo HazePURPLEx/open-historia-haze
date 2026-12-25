@@ -60,7 +60,7 @@ Pyjamas, dressing gowns, the nightdress, the sarong, swim shorts and the rash ve
 - Made again as well: shirts, his polo and dress shirt, her blouse, and every pair of long trousers but leggings.
 
 ## Checked
-Each remade piece of nightwear and beachwear standing, on the usual build and on a slim or a heavy one, or both; pyjamas and trousers sitting; collars under five kinds of outer clothes. Near tests: see the board.
+Each remade piece of nightwear and beachwear standing, on the usual build and on a slim or a heavy one, or both; pyjamas and trousers sitting; collars under five kinds of outer clothes. Near tests (`people`, `page`, `move`): 93 pass, with `team/looks` `f44c22ba` joined in.
 
 ## Still weak
 B-212 (a hand in the gown on the heaviest build), B-213 (his swim shorts' cord), B-214 (her collar on the floor). Other tops have the old seam under the arm till they are next made again: it only shows where sleeves are another colour.
