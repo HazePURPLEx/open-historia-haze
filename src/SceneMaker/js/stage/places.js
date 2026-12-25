@@ -17,6 +17,9 @@ export const PIECES = {
   ...Object.fromEntries(["", "B"].map((k) => [`desk${k}`, { label: "Desk", top: [[-.75, -.26, -.10, .37, .738]], spots: [seat(`desk${k}-edge`, "Edge of the desk", -.50, .738, .25)]   /* (only where one sits on it: feet go under the rest) */ }])),
   ...Object.fromEntries(["", "B", "C"].map((k) => [`officechair${k}`, { label: "Office chair", as: "officechair", top: [[-.23, .23, -.20, .23, .488]], spots: [seat(`officechair${k}`, "Office chair", 0, .488, .10)] }])),
   cabinet: { label: "Cabinet", spots: [] },
+  // (`comes`: a seat of Plain's own, that comes out under whoever sits there and goes when they get up: see page/seats.js)
+  block: { label: "Seat for two", comes: true, top: [[-.95, .95, -.37, .37, .43]], spots: [seat("block-left", "Left end of the seat", -.56, .43, .01), seat("block-middle", "Middle of the seat", 0, .43, .01), seat("block-right", "Right end of the seat", .56, .43, .01)] },
+  ...Object.fromEntries(["", "B", "C", "D"].map((k) => [`cube${k}`, { label: "Seat", as: "cube", comes: true, top: [[-.26, .26, -.33, .33, .43]], spots: [seat(`cube${k}`, "Seat", 0, .43, -.03)] }])),
   bedside: { label: "Bedside table", spots: [], lamp: [.02, .78, -.03, 3.6, 3.2] }, bedsideB: { label: "Bedside table", as: "bedside", spots: [], lamp: [.02, .78, -.03, 3.6, 3.2] },
 };
 const stand = (id, label, x, z, yaw = 0) => ({ id, label, kind: "stand", at: [x, 0, z], yaw });
@@ -25,5 +28,5 @@ export const PLACES = [
   { id: "bedroom", label: "Bedroom", tint: "#a7a89a", room: "bedroom", pieces: [["rugB", 0, .55, 0], ["bed", 0, -1.34, 0], ["bedside", -1.20, -2.28, 0], ["bedsideB", 1.20, -2.28, 0], ["armchair", 2.45, -.35, -58], ["plant", -2.75, -2.05, 40], ["shelf", -3.12, .5, 90], ["pouf", 1.75, 1.25, 0]], spots: [stand("middle", "Middle of the room", 0, .75), stand("window", "At the window", 2.0, -2.1, 180)] },
   { id: "cafe", label: "Café", tint: "#ffffff", room: "cafe", pieces: [["bench", 0, -2.28, 0], ["counter", -2.25, -.05, 90], ["cafetable", 2.45, .60, 0], ["chair", 2.45, -.18, 0], ["chairB", 2.45, 1.38, 180], ["cafetableB", -.70, -1.42, 0], ["chairC", -1.40, -1.40, 90], ["cafetableC", .70, -1.42, 0], ["chairD", 1.42, -1.40, -90], ["hanging", 0, -1.45, 0], ["hangingB", 2.45, .60, 0], ["plant", 2.95, -2.12, 20]], spots: [stand("middle", "Middle of the room", 0, .35), stand("window", "At the window", 1.75, -2.15, 180)] },
   { id: "office", label: "Office", tint: "#ffffff", room: "office", fill: .55, pieces: [["desk", -1.75, -1.55, 0], ["officechair", -1.85, -.74, 172], ["deskB", 1.75, -1.55, 0], ["officechairB", 1.65, -.74, 188], ["sofa", -2.88, .80, 90], ["cabinet", 3.12, -1.88, -90], ["shelf", 3.12, 2.45, -90], ["plant", 0, -2.18, 60]], spots: [stand("middle", "Middle of the room", 0, .55), stand("window", "At the window", .75, -2.15, 180), stand("board", "At the whiteboard", 2.75, .55, 90)] },
-  { id: "plain", label: "Plain", tint: "#8a8073", room: null, pieces: [], extra: ["sofa", "armchair", "pouf", "table", "bed", "rug", "lamp", "plant"], spots: [stand("middle", "Middle", 0, .2)] },
+  { id: "plain", label: "Plain", tint: "#8a8073", room: null, pieces: [], extra: ["sofa", "armchair", "pouf", "table", "bed", "rug", "lamp", "plant", "block", "cube", "cubeB", "cubeC", "cubeD"], spots: [stand("middle", "Middle", 0, .2)] },
 ];
