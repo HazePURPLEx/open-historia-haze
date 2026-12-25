@@ -29,6 +29,16 @@ export const openPack = async (url, onBytes) => {
   return out;
 };
 
+/** The faces to start from and the later sliders (`{who}.faces.bin`) put with the body they belong to. Each is one more end: a `face` is all or nothing (look.face), a slider
+    goes from its middle (`from`) as far as `per`. They move the skin of the head, never a bone. */
+export const withFaces = (data, faces) => {
+  if (!faces?.meta?.ends) return data; const { meta } = data, at = meta.ends.length, none = meta.radii.map(() => 0), thin = Object.values(meta.girth).map((g) => g.map(() => 0));
+  faces.meta.ends.forEach(({ land, eyes, ...e }, i) => {
+    meta.ends.push(e); meta.radiiEnds.push(none); meta.girthEnds.push(thin); for (const [k, l] of Object.entries(meta.land)) l.ends.push(land[k] ?? [0, 0, 0]); for (const w of ["left", "right"]) meta.eyes[w].ends.push(eyes[w]);
+    data[`m${at + i}i`] = faces[`m${i}i`]; data[`m${at + i}d`] = faces[`m${i}d`];
+  }); for (const k of ["lidUL", "lidDL", "lidUR", "lidDR", "lashOn", "apart"]) data[k] = faces[k]; return data;   // (and where the lids' edges are: lids.js)
+};
+
 /** A picture holding four grey pictures (top left, top right, bottom left, bottom right) becomes one RGBA array. */
 export const openQuads = async (url, onBytes) => {
   const blob = await (await fetch(url)).blob();

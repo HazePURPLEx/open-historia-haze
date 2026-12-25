@@ -13,10 +13,19 @@ export const SHAPES = [
   s("noseLength", "Nose length", "Face"), s("noseWidth", "Nose width", "Face"), s("noseBridge", "Nose bridge", "Face"),
   s("lips", "Lip fullness", "Face"), s("mouthWidth", "Mouth width", "Face"),
   s("jaw", "Jaw width", "Face"), s("chin", "Chin", "Face"), s("cheekbones", "Cheekbones", "Face"), s("faceFullness", "Face fullness", "Face"),
+  s("eyeHood", "Eyelids", "Face", { ends: ["Wide open", "Heavy"] }), s("eyeDepth", "Eye depth", "Face", { ends: ["Near the front", "Deep-set"] }), s("browAngle", "Brow angle", "Face", { ends: ["Gentle", "Fierce"] }), s("noseTip", "Nose tip", "Face", { ends: ["Down", "Up"] }), s("nostrils", "Nostrils", "Face"),
+  s("upperLip", "Upper lip", "Face"), s("lowerLip", "Lower lip", "Face"), s("mouthCorners", "Mouth corners", "Face", { ends: ["Down", "Up"] }), s("chinLength", "Chin length", "Face"), s("chinPoint", "Chin tip", "Face", { ends: ["Square", "Pointed"] }),
+  s("jawAngle", "Jaw corners", "Face", { ends: ["Soft", "Square"] }), s("cheekHollow", "Cheeks under the bone", "Face", { ends: ["Full", "Hollow"] }), s("forehead", "Forehead height", "Face"), s("ears", "Ears", "Face"),
+  { key: "age", label: "Age", group: "Face", min: 20, max: 65, default: 25, step: 1, unit: "years" },
 ];
 export const shapesOf = (who) => SHAPES.filter((x) => !x.who || x.who === who);
 
 const o = (key, label) => ({ key, label });
+/** The faces to start from (look.face); every slider works on top of any of them. The first is the one everybody has who says nothing. */
+export const HEADS = {
+  her: [o("", "Classic"), o("sharp", "Sharp and high-cheeked"), o("soft", "Soft and round"), o("long", "Long and narrow"), o("strong", "Strong jaw"), o("heart", "Heart-shaped"), o("almond", "Almond eyes"), o("full", "Full lips"), o("fine", "Fine and tall"), o("broad", "Broad cheekbones"), o("deep", "Deep-set eyes")],
+  him: [o("", "Classic"), o("square", "Square jaw"), o("lean", "Lean and high-cheeked"), o("long", "Long and narrow"), o("round", "Round and friendly"), o("almond", "Almond eyes"), o("full", "Full lips"), o("deep", "Strong nose")],
+};
 export const WARDROBE = {
   him: {
     under: [o("trunks", "Boxer trunks"), o("boxers", "Boxer shorts")],
@@ -54,7 +63,7 @@ export const SKINS = [
   c("porcelain", "Porcelain", "#efd0c0"), c("fair", "Fair", "#e6bfa9"), c("light", "Light", "#d8a98e"), c("olive", "Olive", "#c1946f"), c("golden", "Golden", "#d8ab86"), c("tan", "Tan", "#aa7a58"), c("brown", "Brown", "#845539"), c("deep", "Deep", "#5f3a27"), c("dark", "Dark", "#412619"),
 ];
 export const HAIR_COLOURS = [
-  c("raven", "Raven", "#0b0a0d"), c("black", "Black", "#16120f"), c("espresso", "Dark brown", "#2b1c14"), c("chestnut", "Chestnut", "#4a3020"), c("brown", "Brown", "#5f422b"), c("auburn", "Auburn", "#6b2d1a"), c("ginger", "Ginger", "#a2532a"), c("darkblonde", "Dark blonde", "#8b6c47"), c("honey", "Honey blonde", "#a9824f"), c("blonde", "Blonde", "#b99762"), c("platinum", "Platinum", "#d8c8a8"), c("grey", "Grey", "#85817c"),
+  c("raven", "Raven", "#0b0a0d"), c("black", "Black", "#16120f"), c("espresso", "Dark brown", "#2b1c14"), c("chestnut", "Chestnut", "#4a3020"), c("brown", "Brown", "#5f422b"), c("auburn", "Auburn", "#4d2c1f"), c("ginger", "Ginger", "#80502f"), c("darkblonde", "Dark blonde", "#8b6c47"), c("honey", "Honey blonde", "#a9824f"), c("blonde", "Blonde", "#b99762"), c("platinum", "Platinum", "#d8c8a8"), c("grey", "Grey", "#85817c"),
 ];
 export const EYE_COLOURS = [
   c("darkbrown", "Dark brown", "#3a2214"), c("brown", "Brown", "#5f3a1e"), c("hazel", "Hazel", "#7a5c2e"), c("amber", "Amber", "#94652a"), c("green", "Green", "#5d7446"), c("grey", "Grey", "#76828a"), c("blue", "Blue", "#4f7ea3"), c("emerald", "Bright green", "#4f9a5e"), c("crimson", "Crimson", "#6e0f19"),
@@ -68,3 +77,8 @@ export const DEFAULT_LOOK = {
   her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", makeup: .6, beard: 0, wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "dress", shoes: "flats", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "white", bottom: "denim", onepiece: "forest", shoes: "black" } },
 };
 export const FACE_KEYS = ["open", "wide", "round", "smile", "press", "tongue", "browUp", "frown", "blinkL", "blinkR"];
+/** Marks on the face (look.marks). Where they are is told from their left eye (`e`) and the middle of their lips (`l`), in metres. */
+const mark = (key, label, at) => ({ key, label, at });
+export const BEAUTY = [mark("none", "None"), mark("lip", "Over the lip", (e, l) => [.0145, l[1] + .0115]), mark("cheek", "Cheek", (e) => [-e[0] - .010, e[1] - .027]), mark("eye", "Under the eye", (e) => [e[0] + .0165, e[1] - .0125]), mark("chin", "Chin", (e, l) => [-.0105, l[1] - .0205])];
+export const SCARS = [mark("none", "None"), mark("brow", "Through the brow", (e) => [e[0] + .012, e[1] + .032, e[0] + .006, e[1] + .013]), mark("cheek", "Cheek", (e) => [-e[0] - .013, e[1] - .021, -e[0] + .003, e[1] - .036]), mark("lip", "Over the lip", (e, l) => [-.0095, l[1] + .0045, -.0125, l[1] + .0165]), mark("chin", "Chin", (e, l) => [.004, l[1] - .019, .0125, l[1] - .026])];
+export const spotOf = (list, key, e, l) => list.find((m) => m.key === key)?.at?.(e, l) ?? null;

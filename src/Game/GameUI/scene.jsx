@@ -25,7 +25,7 @@ import { discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, positionM
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { useMade } from "../../runtime/makerKeep.js";
-import { hereNow, looksOf, madeFor, moveFor, movesFrom, ownPicture, playedBy, saidFor } from "../../runtime/sceneMoves.js";
+import { agesIn, hereNow, looksOf, madeFor, moveFor, movesFrom, ownPicture, playedBy, saidFor } from "../../runtime/sceneMoves.js";
 import { paceOf } from "../../runtime/nightSums.js";
 import { nightOf } from "../../runtime/sceneNight.js";
 import { pictureFor } from "../../runtime/smallScenes.js";
@@ -142,9 +142,9 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   };
   // One picture at a time, and none while the scene maker is open or the night is being ended: a move of his own while it is shown, then his own
   // version of the picture for where the night is, or the ready one.
-  const him = madeFor(made, player, "him"), theirs = group ? women.map((woman) => woman.name) : [herName].filter(Boolean), looks = looksOf(made, theirs), her = looks[0] || null, others = looks.slice(1), now = moves.find((move) => move.id === showing) || null;
-  const picture = pictureFor({ step: part === "edge" ? "peak" : part, position: part === "together" || part === "after" ? how.position : "", asked: busy && draft?.move ? [draft.move] : [], practices: bedroom.practices, beats: run.beats.length }), herNow = looks[Math.max(0, theirs.indexOf(herName))] || null, own = ownPicture(scenes, picture, { made, you: player, name: herName });
-  const shown = making || busy === "end" ? null : now ? <SceneStage move={{ key: now.id, name: now.name, shown: playedBy(now, { made, you: player, names: theirs }) }} him={him} her={her} others={others} /> : own ? <SceneStage move={{ key: own.id, name: own.name, shown: own.shown }} /> : <SmallPicture picture={picture} him={him} her={herNow} />;
+  const him = madeFor(made, player, "him"), theirs = group ? women.map((woman) => woman.name) : [herName].filter(Boolean), ageOf = agesIn(world, date), looks = looksOf(made, theirs, null, ageOf), her = looks[0] || null, others = looks.slice(1), now = moves.find((move) => move.id === showing) || null;
+  const picture = pictureFor({ step: part === "edge" ? "peak" : part, position: part === "together" || part === "after" ? how.position : "", asked: busy && draft?.move ? [draft.move] : [], practices: bedroom.practices, beats: run.beats.length }), herNow = looks[Math.max(0, theirs.indexOf(herName))] || null, own = ownPicture(scenes, picture, { made, you: player, name: herName, ageOf });
+  const shown = making || busy === "end" ? null : now ? <SceneStage move={{ key: now.id, name: now.name, shown: playedBy(now, { made, you: player, names: theirs, ageOf }) }} him={him} her={her} others={others} /> : own ? <SceneStage move={{ key: own.id, name: own.name, shown: own.shown }} /> : <SmallPicture picture={picture} him={him} her={herNow} />;
   // The two voices: at the peak his wants to let go and hers to wait, and pressing one does that; otherwise he follows what it says.
   const said = voicesOf(beat, bedroom), follow = (voice) => send(["Follow", `${voice.by}:`, voice.says].join(" "));
   const voices = [said.his ? { key: "his", ...said.his, does: edge ? "Let go" : `Follow ${said.his.name}`, go: () => (edge ? setAsking(true) : follow(said.his)) } : null,
@@ -207,7 +207,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
           chance={pregnancyChance(household, herName, { protection, date })} protection={protection} setProtection={setProtection} discretion={discretionOf(household, herName)} moments={herMoments(household, herName)} likes={likes} limits={limits} profile={profile}
           attraction={{ his: herNight?.his || 0, hers: herNight?.hers || 0 }} stage={stage} most={stage.most ?? null} finished={night.him.finishes} holds={holdBacksIn(run)} load={night.load} world={world} />}
       </main>
-      {making ? <SceneMakerWindow you={player} here={hereNow({ made, you: player, names: theirs })} onClose={() => setMaking(false)} /> : null}
+      {making ? <SceneMakerWindow you={player} here={hereNow({ made, you: player, names: theirs, ageOf })} onClose={() => setMaking(false)} /> : null}
     </div>
   );
 };
@@ -221,7 +221,7 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, player = ""
   const [place, setPlace] = React.useState(initial.place || "");
   const [opener, setOpener] = React.useState("");
   // How they look, changed in the scene maker before the scene begins ("a option to use the editor to edit people before a scene", HazePURPLEx, 2026-12-25).
-  const made = useMade("people"), [looking, setLooking] = React.useState(false);
+  const made = useMade("people"), [looking, setLooking] = React.useState(false), inGame = useRuntimeState("world", selectWorld), dayNow = useRuntimeState("game", (game) => String(game?.gameDate ?? ""));
   const known = [...new Set([...women, ...chosen])];
   const toggle = (name) => setChosen((now) => (now.includes(name) ? now.filter((n) => n !== name) : [...now, name]));
   const names = [...chosen, ...other.split(/\s*(?:,|&|\band\b)\s*/i).map((n) => n.trim()).filter(Boolean)];
@@ -281,7 +281,7 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, player = ""
           <button type="submit" className="oh-scene-btn her" disabled={!ready}>Start</button>
         </div>
       </form>
-      {looking ? <SceneMakerWindow you={player} only="people" here={hereNow({ made, you: player, names: everyone })} onClose={() => setLooking(false)} /> : null}
+      {looking ? <SceneMakerWindow you={player} only="people" here={hereNow({ made, you: player, names: everyone, ageOf: agesIn(inGame, dayNow) })} onClose={() => setLooking(false)} /> : null}
     </div>
   );
 };
