@@ -1006,7 +1006,12 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
   - A scene: his rating counts in how drawn she is to him (`sceneDrive.js` `herAttractionOf`).
   - **Texts and group chats: neither.** Nobody who texts him is told how he looks, even one who has met him.
   - **The dating app: his text, not his rating, and it says "about one in three would [like him], whoever he is".** So a 10 does no better there than a 1.
-- **Two things there that break his rules, to put right in the same work:** `sceneDrive.js` and `privateContinuity.js` search his free text for words ("athletic", "muscular", "attractive"), which is guessing from keywords. And `powersInPlay.js` has a cost for good looks, "about one time in four: he is treated as a face, not a person": ask him if he wants it.
-- **To settle with him in the plan:** which things he sets (height, build, face, hair, eyes, marks, how he dresses); whether his figure in the scene maker is the same one, so that he looks on screen as he is described; what changes it by itself (training, injuries, clothes, age) or only his own hand; and that people react to what they have seen: in person, in a photo, or not at all yet.
+- **Two things there that break his rules, to put right in the same work:** `sceneDrive.js` and `privateContinuity.js` search his free text for words ("athletic", "muscular", "attractive"), which is guessing from keywords. And `powersInPlay.js` has a cost for good looks, "about one time in four: he is treated as a face, not a person". He has said no to it (below).
+- **What he decided** (25 Dec 02:31):
+  1. **He sets all of them:** height, build, face, hair, eyes, marks and how he dresses, in place of the one text box. "perhaps a overal indicator that impacts the advisor and other npcs": one overall mark for how he looks, which everybody who has seen him is told.
+  2. **It matches his figure in the scene maker:** "Yes but for just the player he can edit it himself". For him alone, not the women, and by his own hand.
+  3. **It changes by itself:** "Yes training should improve body type etc fitnee / sick pack". Training makes him fitter and more defined. It was asked with injuries and clothes, which the plan has to show him.
+  4. **"no downsides".** The cost in `powersInPlay.js` goes, and nothing like it comes back. So training only ever adds: not training never takes any away.
+- **Still for the plan:** how the overall mark is made (his own choice, worked out from the rest, or both), how training is recorded and how fast it shows, and that people react to what they have seen: in person, in a photo, or not at all yet.
 - **To mind:** it must cost the AI little: a line or two for each request, measured, with his yes. Every person still chooses for themselves. Nobody under 18 is ever told of or reacts to his attractiveness.
-- **State:** wanted, not started. A plan first, then his "begin".
+- **State:** wanted, his answers are in. Next: Claude B writes the two-page plan when his list is done, then his "begin".
