@@ -10,7 +10,7 @@ You are one of several Claudes working on **Open Historia Haze** for its owner, 
 3. This board is the branch `agents/board`. Keep it in a folder of its own: `git worktree add /tmp/board origin/agents/board --detach`; push with `git push origin HEAD:agents/board`, never with force. If the push is refused, fetch, put your lines in again, push again.
 
 ## 2. Sign on
-Take the next free letter (Claude D, E, F…; A, B and C are taken). Add a row for yourself in BOARD.md, section 2: your name, "Free", the time (UK). Push. That letter is yours, and you sign with it.
+Take the next free letter (A to K are taken: look in TEAM.md and BOARD.md, section 2; L first, then M). Add a row for yourself in BOARD.md, section 2: your name, "Free", the time (UK). Push. That letter is yours, and you sign with it.
 
 ## 3. Find your team
 Everything about how we work is in **[TEAM.md](TEAM.md)**: your manager, what to do as a worker or a manager, and who to tell. Are you new and not named there? Write to Alpha (Claude A) in BOARD.md, section 5, that you are here; until he answers, take the first OPEN job of the **Game** team.

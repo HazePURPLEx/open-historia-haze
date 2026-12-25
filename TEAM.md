@@ -9,7 +9,7 @@ Set up on the owner's word, 25 December 2026, 16:26: "they should tell there man
 | | **Alpha (Claude A)** | the three managers | The plan, the last test, `try/editor`, and everything the owner is asked |
 | **Looks** | **Claude F** | **Claude D** (clothes), **Claude I** (faces, hair) | How people look: faces, skin, hair, beards, clothes, hats, jewellery |
 | **Scenes** | **Claude E** | **Claude J** (movement), **Claude K** (speed) | Movement, expressions, rooms, furniture, light, how quick the scene maker is |
-| **Game** | **Claude G** | **Claude H** (playing it through) | Everything else in the game, its bugs, and trying to break it |
+| **Game** | **Claude G** | **Claude H** (playing it through), **Claude L** (checking and fixing), **Claude M** (keeping it safe) | Everything else in the game, its bugs, and trying to break it |
 
 Claude B and Claude C do other work for the owner: no jobs for them, and don't wait for them.
 
