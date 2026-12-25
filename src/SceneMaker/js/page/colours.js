@@ -12,7 +12,7 @@ export const createColours = (app, crew) => {
   const there = () => { const worn = app.people[app.who].worn, s = strips(); return SLOTS.filter((k) => s[k] && (k === "skin" || worn[k])).flatMap((slot) => s[slot].map((r) => ({ slot, r }))); }, mine = () => there().find(({ r }) => r.id === chosen);
   const wearing = (w, slot) => { const key = app.lookOf(w).wear?.[slot], label = app.WARDROBE[w]?.[slot]?.find((g) => g.key === key)?.label.split(",")[0] || "clothes"; return /^T-/.test(label) ? label : label.toLowerCase(); };
   const whose = (id, w) => { const { name } = peopleOf(app.scene, id)[w]; return name ? `${name}'s` : wordsFor(w).his; };
-  const thing = (p, w, hit) => (hit.kind === "extra" ? app.EXTRAS.find((k) => k.key === p.look.extras?.find((r) => r.id === hit.id)?.kind)?.label.toLowerCase() || "extra" : hit.kind === "piece" ? "extra part" : hit.kind === "small" ? "jewellery" : PLAIN[hit.kind] || wearing(w, hit.slot));
+  const thing = (p, w, hit) => (hit.kind === "extra" ? app.EXTRAS.find((k) => k.key === p.look.extras?.find((r) => r.id === hit.id)?.kind)?.label.toLowerCase() || "extra" : hit.kind === "piece" ? "extra part" : hit.kind === "small" ? (hit.wear && hit.wear !== "necklace" ? wearing(w, hit.wear) : "jewellery") : PLAIN[hit.kind] || wearing(w, hit.slot));
   const named = (id, w, hit) => `${whose(id, w)} ${thing(peopleOf(app.scene, id)[w], w, hit)}`, big = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
   // Whoever is in front under this point, and what of them.
@@ -26,7 +26,7 @@ export const createColours = (app, crew) => {
   // All of what was pressed. A colour that has a name in its own list is kept by that name.
   const whole = (w, hit, hex) => {
     const l = look(w), key = (list) => app[list]?.find((q) => q.hex.toLowerCase() === hex)?.key || hex;
-    if (LISTS[hit.kind]) l[{ hair: "hairColour" }[hit.kind] || hit.kind] = key(LISTS[hit.kind]); else if (hit.kind === "cloth") l.colours = { ...l.colours, [hit.slot + { main: "", trim: "2", hard: "3" }[hit.part]]: key("COLOURS") };
+    if (LISTS[hit.kind]) l[{ hair: "hairColour" }[hit.kind] || hit.kind] = key(LISTS[hit.kind]); else if (hit.paint) l.colours = { ...l.colours, [hit.paint]: key("COLOURS") }; else if (hit.kind === "cloth") l.colours = { ...l.colours, [hit.slot + { main: "", trim: "2", hard: "3" }[hit.part]]: key("COLOURS") };
     else if (hit.kind === "extra") l.extras = app.mendExtras((l.extras || []).map((r) => (r.id === hit.id ? { ...r, colour: hex } : r))); else if (hit.kind === "piece") l.pieces = app.mendPieces({ ...l.pieces, on: l.pieces.on.map((r) => (r.id === hit.id ? { ...r, colour: hex } : r)) });
   };
   const placeOf = (person, hit) => (hit.kind === "hair" ? streakAt(person.worn.hair.data, hit.v) : bandAt(person.rest, Math.max(0, hit.limbs.findIndex((v) => v > .5) + 1), hit.q));
@@ -34,7 +34,7 @@ export const createColours = (app, crew) => {
     const at = under(x, y); if (!at) { if (moving || held) over.say("There's nothing there to press."); return; } const { id, w, hit, person } = at;
     if (moving) { const m = mine(); moving = false; if (m && id === app.front() && w === app.who && hit.slot === m.slot) change((s) => { s[m.slot].find((r) => r.id === m.r.id).at = placeOf(person, hit); }); else { over.say(`That strip belongs on ${whose(app.front(), app.who)} ${PLAIN[m?.slot] || (m ? wearing(app.who, m.slot) : "clothes")}. Press Move it, then press there.`); } app.showTool(); return; }
     const on_ = hit.slot && stripAt(at); if (!held) { held = { hex: (on_?.colour || hexOf(at)).toLowerCase(), from: on_ ? `The strip on ${named(id, w, hit)}` : big(named(id, w, hit)) }; app.showTool(); return; }
-    if (way === "whole" && hit.kind === "small") { over.say("Glasses and jewellery keep their own colour."); return; } if (way === "strip" && !hit.slot) { over.say("A strip can go on hair, clothes or skin."); return; }
+    if (way === "whole" && hit.kind === "small" && !hit.paint) { over.say("Glasses and jewellery keep their own colour."); return; } if (way === "strip" && !hit.slot) { over.say("A strip can go on hair, clothes or skin."); return; }
     if (id !== app.front()) app.turnTo(id, w); else app.who = w;
     if (way === "whole") { app.edit(() => whole(w, hit, held.hex), { people: w }); app.showTool(); return; }
     if (on_) { chosen = on_.id; app.showTool(); return; } if ((strips()[hit.slot]?.length || 0) >= MOST) { over.say(`That's ${MOST} strips on ${named(id, w, hit)}, as many as it can have.`); return; }

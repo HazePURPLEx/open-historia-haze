@@ -1,6 +1,7 @@
 // The place they are in: a room, its furniture, its light, the camera, and the picture of it all. Nothing here knows about the page.
 //   const stage = await createStage(canvas, { base: "assets/", quality: "auto" })
 import * as THREE from "three";
+import { createPortrait } from "./close.js";
 import { createGlass } from "./glass.js";
 import { createMaterials, loadRooms } from "./load.js";
 import { NAMED, STEPS, createPace } from "./pace.js";
@@ -19,24 +20,24 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
   const fill = new THREE.HemisphereLight("#d4d6da", "#6a5a50", .35), side = new THREE.DirectionalLight("#ffe0c0", .45); side.position.set(3.2, 1.5, 1.6); side.target.position.set(0, 1, 0);
   // Light for faces: large and soft, from beside whoever is looking, a little above, so that a face always has a lit side and a shaded one, and a
   // small bright point in each eye. It goes round with the camera, slowly, so it is never seen to move. (The room itself takes a sixth of it: load.js.)
-  const face = new THREE.DirectionalLight("#fff5ec", 2.5); face.target.position.set(0, 1.2, 0);
+  const face = new THREE.DirectionalLight("#ffe9d6", 1.5); face.target.position.set(0, 1.2, 0);
   lights.add(face, face.target, key, key.target, rim, rim.target, fill, side, side.target); const lamps = [];
-  const pmrem = new THREE.PMREMGenerator(renderer); let around = null;
+  const pmrem = new THREE.PMREMGenerator(renderer), portrait = createPortrait(renderer, scene, camera); let around = null;
 
   // --- The place ------------------------------------------------------------------------------------------------------------------------
-  let place = null, shell = null, glass = null, pieces = new Map(), changed = true; const baked = new Map();
+  let place = null, shell = null, glass = null, fixed = null, pieces = new Map(), changed = true; const baked = new Map();
   const dark = new THREE.PlaneGeometry(1, 1), shadowOf = (b) => { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { map: { value: b.texture } }, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }", fragmentShader: "uniform sampler2D map; varying vec2 u; void main(){ vec2 e = smoothstep(vec2(0.), vec2(.14), u) * smoothstep(vec2(0.), vec2(.14), 1. - u); gl_FragColor = vec4(.045, .028, .018, texture2D(map, u).r * .92 * e.x * e.y); }" }); const [x0, x1, z0, z1] = b.box, p = new THREE.Mesh(dark, m); p.rotation.x = -Math.PI / 2; p.scale.set(x1 - x0, z1 - z0, 1); p.position.set((x0 + x1) / 2, .004, (z0 + z1) / 2); p.renderOrder = 1; return p; };
   const made = new Map(), kept = new Map();   // (each piece and each room is made once and kept for the next time it is wanted)
-  const pieceOf = (id) => { if (made.has(id)) return made.get(id); const what = PIECES[id], name = what.as || id; let b = baked.get(name); if (!b) baked.set(name, b = { d: rooms.meta.pieces[name], blob: rooms.blob(rooms.meta.pieces[name]) }); const g = new THREE.Group(), m = rooms.mesh(b.d, materials.get); m.castShadow = !what.flat; m.receiveShadow = true; g.add(m); if (b.blob) g.add(shadowOf(b.blob)); const p = { id, what, g, box: b.d.box, away: false }; made.set(id, p); return p; };
+  const pieceOf = (id) => { if (made.has(id)) return made.get(id); const what = PIECES[id], name = what.as || id; let b = baked.get(name); if (!b) baked.set(name, b = { d: rooms.meta.pieces[name], blob: rooms.blob(rooms.meta.pieces[name]) }); const g = new THREE.Group(), m = rooms.mesh(b.d, materials.get); m.castShadow = !what.flat; m.receiveShadow = true; g.add(m); if (b.blob) g.add(shadowOf(b.blob)); const [x0, x1, za, zb, y0, y1] = b.d.box, p = { id, what, g, box: [x0, x1, Math.min(za, zb), Math.max(za, zb), y0, y1], away: false }; made.set(id, p); return p; };   // (baked with its front edge first)
   const settle = (p) => { p.g.position.set(p.x, 0, p.z); p.g.rotation.y = p.yaw * rad; p.g.visible = !p.away; p.g.updateMatrixWorld(); };
   const lampsOn = () => { for (const l of lamps.splice(0)) lights.remove(l); for (const p of pieces.values()) if (p.what.lamp && !p.away) { const [x, y, z, power, far] = p.what.lamp, l = new THREE.PointLight("#ffb877", power, far, 1.9); l.position.copy(p.g.localToWorld(V([x, y, z]))); lights.add(l); lamps.push(l); } };
   const studio = () => { const pts = [[-9, 0], [3, 0]], n = 14, prof = [[6, 0], [-2.0, 0]]; for (let i = 1; i <= n; i += 1) { const a = i / n * Math.PI / 2; prof.push([-2.0 - Math.sin(a) * 1.7, 1.7 - Math.cos(a) * 1.7]); } prof.push([-3.7, 6]); void pts; const p = [], ix = []; prof.forEach(([z, y]) => p.push(-9, y, z, 9, y, z)); for (let i = 0; i < prof.length - 1; i += 1) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: "#b9b4ac", roughness: .97, envMapIntensity: .5 })); m.receiveShadow = true; return m; };
   const setPlace = (id) => {
-    const next = PLACES.find((p) => p.id === id) || PLACES[0]; if (place === next) return; place = next; here.clear(); glass = null; pieces = new Map(); const was = kept.get(place.id); if (was) { ({ shell, glass } = was); here.add(shell); if (glass) here.add(glass.mesh); }
+    const next = PLACES.find((p) => p.id === id) || PLACES[0]; if (place === next) return; place = next; here.clear(); glass = fixed = null; pieces = new Map(); const was = kept.get(place.id); if (was) { ({ shell, glass, fixed } = was); here.add(shell); if (glass) here.add(glass.mesh, fixed); }
     if (place.room) {
       const d = rooms.meta.rooms[place.room], light = materials.light(`light-${place.room}.webp`, late); if (!was) { shell = rooms.mesh(d, (kind) => materials.lit(kind, light, d.top, place.tint)); shell.receiveShadow = true;
-      glass = createGlass(materials.texture("city.webp"), d.window); here.add(shell, glass.mesh); } key.intensity = place.id === "bedroom" ? 40 : 48; rim.intensity = 2.1; fill.intensity = .35;
-    } else { if (!was) { shell = studio(); here.add(shell); } key.intensity = 54; rim.intensity = 1.7; fill.intensity = .75; } if (!was) kept.set(place.id, { shell, glass });
+      glass = createGlass(materials.texture("city.webp"), d.window); fixed = rooms.mesh(rooms.meta.fixed[place.room], (kind) => materials.lit(kind, light, d.top)); fixed.receiveShadow = true; here.add(shell, glass.mesh, fixed); } key.intensity = place.id === "bedroom" ? 40 : 48; rim.intensity = 2.1; fill.intensity = place.fill ?? .35;
+    } else { if (!was) { shell = studio(); here.add(shell); } key.intensity = 54; rim.intensity = 1.7; fill.intensity = .75; } if (!was) kept.set(place.id, { shell, glass, fixed });
     for (const [pid, x, z, yaw] of place.pieces) add(pid, x, z, yaw, false); for (const pid of place.extra || []) add(pid, 0, 0, 0, true); lampsOn(); light(); changed = true; kick();
   };
   const late = () => { if (place) { light(); kick(); } };
@@ -51,6 +52,12 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
   const TOUCH = [["foot.L", .20, .34], ["foot.R", .20, .34], ["root", .46, .46], ["spine02", .46, .42], ["lowerleg01.L", .22, .30], ["lowerleg01.R", .22, .30]];
   const setPerson = (who, person) => { const was = people.get(who); if (was) { scene.remove(was.root, ...was.under); for (const m of was.under) m.material.dispose(); people.delete(who); } if (!person) return; const under = TOUCH.map(([bone, w, l]) => { const m = shadowOf({ texture: soft, box: [-w / 2, w / 2, -l / 2, l / 2] }); m.material.fragmentShader = "uniform sampler2D map; uniform float k; varying vec2 u; void main(){ gl_FragColor = vec4(.04, .025, .016, texture2D(map, u).r * k); }"; m.material.uniforms.k = { value: 0 }; m.userData.bone = bone; scene.add(m); return m; }); scene.add(person.root); people.set(who, { person, root: person.root, under }); person.root.traverse((o) => { if (o.isMesh) { o.castShadow = o.castShadow !== false; o.receiveShadow = true; o.frustumCulled = false; } }); changed = true; };
   const at = new THREE.Vector3(), to = new THREE.Vector3(), under = () => { for (const { person, root, under: list } of people.values()) for (const m of list) { const b = person.bones?.[m.userData.bone]; if (!b || !root.visible) { m.visible = false; continue; } b.getWorldPosition(at); const g = ground(at.x, at.z), up = at.y - g; m.visible = up < .42 && up > -.2; m.position.set(at.x, g + .006, at.z); if (/foot/.test(m.userData.bone)) { to.set(0, 0, .09).applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion())); m.position.x += to.x; m.position.z += to.z; m.rotation.z = Math.atan2(to.x, to.z); } m.material.uniforms.k.value = .72 * clamp(1 - (up - .06) / .34, 0, 1); } };
+
+  // How close a face is looked at (0 not, 1 so that it fills the picture), and where, seen from the eye, what is behind it begins. Closer by, the soft light draws a face more clearly, and the light from behind is cooler.
+  const dim = [key, rim, fill, side, face], portraitOf = () => {
+    let close = 0, deep = 0; camera.getWorldDirection(gaze); for (const { person, root } of people.values()) { const b = person.bones?.head; if (!b || !root.visible) continue; b.getWorldPosition(at); at.y += .08; const off = at.distanceTo(view.on), z = at.sub(camera.position).dot(gaze); if (z < .1 || off > .55) continue; const k = clamp((1.75 - z) / .85, 0, 1) * clamp((.55 - off) / .2, 0, 1); close = Math.max(close, k * k * (3 - 2 * k)); deep = Math.max(deep, z); }
+    return { close, from: deep + .30 }; };
+  const draw = () => { const { close, from } = portraitOf(), was = dim.map((l) => l.intensity); [.90, 1.75, 1.15, .60, 1.08].forEach((k, i) => { dim[i].intensity *= 1 + (k - 1) * close; }); portrait.draw(pace.step > 0 || resting ? close : 0, from); dim.forEach((l, i) => { l.intensity = was[i]; }); };
 
   // --- Furniture --------------------------------------------------------------------------------------------------------------------------
   const inside = (p, x, z) => { const a = -p.yaw * rad, dx = x - p.x, dz = z - p.z, c = Math.cos(a), s = Math.sin(a); return [dx * c + dz * s, -dx * s + dz * c]; };
@@ -120,21 +127,21 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
   const shadows = () => { const now = shadeNow(); since += 1; if (Math.abs(now - shade) > 1e-6 || changed || since > 12) { shade = now; since = 0; renderer.shadowMap.needsUpdate = true; } };
   // Draws one picture. True while something still moves by itself (the camera easing), so that the page knows when it may stop.
   const render = (dt = 1 / 60) => {
-    if (resting) { resting = false; size(true); lastAt = 0; } size(); if (!place) setPlace("living"); ease(dt); eye(); under(); if (lively) t += dt; glass?.set(t, pace.step > 0 ? 1 : .8); shadows(); renderer.render(scene, camera); changed = false;
+    if (resting) { resting = false; size(true); lastAt = 0; } size(); if (!place) setPlace("living"); ease(dt); eye(); under(); if (lively) t += dt; glass?.set(t, pace.step > 0 ? 1 : .8); shadows(); draw(); changed = false;
     const now = performance.now(), took = lastAt ? now - lastAt : 0; lastAt = now; if (auto && pace.took(took, every)) setLevel(pace.step);
     return easing > 0 || changed;
   };
   // All is still: one more picture, as fine as this screen can show, which then stands. (The first that moves again is drawn at the pace the machine can keep.)
-  const rest = () => { if (resting || !place) return; if (STEPS[pace.step].dpr < finest) { resting = true; size(true); } renderer.shadowMap.needsUpdate = true; under(); renderer.render(scene, camera); changed = false; lastAt = 0; };
+  const rest = () => { if (resting || !place) return; if (STEPS[pace.step].dpr < finest) { resting = true; size(true); } renderer.shadowMap.needsUpdate = true; under(); draw(); changed = false; lastAt = 0; };
   // A small still of them as they are now, without moving the camera he sees.
   const still = document.createElement("canvas");
   const picture = (w, h, { who = "", type = "image/webp", yaw = view.yaw, pitch = 5, at: from = null } = {}) => {
     if (!place) setPlace("living"); const hide = who ? [...people].filter(([k]) => k !== who).map(([, p]) => p) : [], was = hide.map((p) => p.root.visible); hide.forEach((p) => { p.root.visible = false; p.under.forEach((m) => { m.visible = false; }); }); const pts = bones(who); if (!pts.length) pts.push(V([-.8, 0, 0]), V([.8, 1.8, 0]));
     const keep = { yaw: view.yaw, pitch: view.pitch, far: view.far, on: view.on.clone() }, dpr = renderer.getPixelRatio(), { mid, far } = fitTo(pts, yaw, pitch, [w, h], 1.12); Object.assign(view, { yaw, pitch, far }); view.on.copy(mid); if (from) { Object.assign(view, { far: from[1], yaw: from[2], pitch: from[3] }); view.on.set(...from[0]); }   // (`at`: from there, as lookAt is told it)
-    camera.clearViewOffset(); camera.aspect = w / h; renderer.setPixelRatio(1); const s = Math.min(1, W / (w * 2), H / (h * 2)) < 1 ? 1 : 2; renderer.setSize(w * s, h * s, false); eye(); under(); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); still.width = w; still.height = h; const g = still.getContext("2d", { alpha: false }); g.imageSmoothingQuality = "high"; g.drawImage(canvas, 0, 0, w, h); const url = still.toDataURL(type, .82);
-    Object.assign(view, { yaw: keep.yaw, pitch: keep.pitch, far: keep.far }); view.on.copy(keep.on); renderer.setPixelRatio(dpr); hide.forEach((p, i) => { p.root.visible = was[i]; }); size(true); eye(); under(); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); return url;
+    camera.clearViewOffset(); camera.aspect = w / h; renderer.setPixelRatio(1); const s = Math.min(1, W / (w * 2), H / (h * 2)) < 1 ? 1 : 2; renderer.setSize(w * s, h * s, false); eye(); under(); renderer.shadowMap.needsUpdate = true; draw(); still.width = w; still.height = h; const g = still.getContext("2d", { alpha: false }); g.imageSmoothingQuality = "high"; g.drawImage(canvas, 0, 0, w, h); const url = still.toDataURL(type, .82);
+    Object.assign(view, { yaw: keep.yaw, pitch: keep.pitch, far: keep.far }); view.on.copy(keep.on); renderer.setPixelRatio(dpr); hide.forEach((p, i) => { p.root.visible = was[i]; }); size(true); eye(); under(); renderer.shadowMap.needsUpdate = true; draw(); return url;
   };
-  const dispose = () => { for (const who of [...people.keys()]) setPerson(who, null); for (const p of made.values()) here.add(p.g); for (const k of kept.values()) { here.add(k.shell); k.glass?.dispose(); } dark.dispose(); soft.dispose(); for (const b of baked.values()) b.blob?.texture.dispose(); around?.dispose(); pmrem.dispose(); materials.dispose(); scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) m.dispose?.(); }); key.shadow.map?.dispose(); rim.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); };
+  const dispose = () => { for (const who of [...people.keys()]) setPerson(who, null); for (const p of made.values()) here.add(p.g); for (const k of kept.values()) { here.add(k.shell); k.glass?.dispose(); } dark.dispose(); soft.dispose(); for (const b of baked.values()) b.blob?.texture.dispose(); around?.dispose(); pmrem.dispose(); portrait.dispose(); materials.dispose(); scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) m.dispose?.(); }); key.shadow.map?.dispose(); rim.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); };
 
   setLevel(pace.step); materials.texture("city.webp"); materials.light("light-living.webp"); await materials.ready(); setPlace("living");
   return {

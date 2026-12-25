@@ -62,6 +62,7 @@ export const PersonForm = ({ person, busy, gameDate = "", household = null, onSa
       <Part title="Who they are">
         <Box label="Name">{text("name", 60)}</Box>
         <Box label="Born (a date, a year, or their age now)">{text("born", 20)}</Box>
+        <Box label="Family from (a country)">{text("origin", 60)}</Box>
         <Box label="What they do" wide>{text("does", 200)}</Box>
         {!draft.works && <Box label="Where you'd find them" wide>{text("where", 240)}</Box>}
         {tick("notHuman", "Not human")}

@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // src/SceneMaker/js/page (page.js, folk.js, others.js), stage/stage.js pieceOf.
+  {
+    id: "2026-12-maker-put-right",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "The scene maker, put right",
+      items: [
+        "In the scene maker, press the armchair, the rug or any part of the coffee table to move it. Most presses on them used to miss.",
+        "Somebody you add stands on the floor, never on the coffee table.",
+        "Undo takes back one thing at a time, even straight after another Undo.",
+        "In a low window all nine tools can be reached.",
+        "A name you've typed stays while you try other looks, and Ctrl+S saves while you're typing.",
+      ],
+    }],
+  },
   // runtime/recap.js, shop.js, turf/areas.js areaSaid, PoliticalMap/topRow.js (docs/integration/first-month).
   {
     id: "2026-12-first-month",
@@ -147,13 +163,25 @@ const NEW_UPDATES = [
         "It draws more lightly while things move and as sharply as your screen can show once they stop. If your computer is busy for a moment, the picture gets its quality back afterwards.",
         "The small moving pictures in a scene stay sharp now. They used to turn blocky after a second.",
         "New light in every room: black is black, skin has depth and faces have a lit side and a shaded one.",
-        "Eleven faces to start from for her and eight for him, with fourteen more sliders for the face, an age, freckles, beauty marks and scars. They're under Body.",
+        "Thirty-eight new faces to start from, women and men: White, Middle Eastern and South Asian, East Asian, and African. The older ones are still there, with fourteen more sliders for the face, an age, freckles, beauty marks and scars. They're under Body.",
+        "Nine more sliders for a face: how far the nose sticks out, its tip, its bridge and between the eyes; cheekbone height, face width, jaw corners, a chin dimple and under the chin.",
+        "Glasses sit on the nose, whatever its shape.",
+        "Skin is matte and has colour in it on every tone, lips are soft and no two faces have the same mouth, brows look natural, and sixty looks sixty. Four new tones: Sand, Bronze, Cocoa and Ebony.",
+        "Dark skins are easier to tell apart, and shadows on a face are smooth.",
+        "Close up, the room behind a face goes softly out of focus.",
+        "Say on somebody's page which country their family is from, and the face they're given usually fits it.",
         "Everybody in your game you haven't made has a look of their own from their name: their own nose, mouth, eyes, brows and jaw, a build, hair and clothes, the same every time.",
         "Surprise me, under People, makes somebody new.",
-        "New hair: soft hairlines, real strands, nine new styles for her and five for him, and beards that grow from the skin.",
+        "New hair in thick locks: eleven new styles for her and seven for him, curls and braids that hold their shape, and full beards.",
         "Long hair falls in smooth waves, and lies over her shoulders and whatever she wears.",
-        "Seraphina, Valeria and Sophie are three different women now.",
+        "Seraphina, Valeria and Sophie are three different women now, made again with the new faces and hair.",
         "Far more clothes: jackets and coats that go over a top, suits and ties, dresses, skirts, hoodies, heels and long boots, sunglasses, and patterns.",
+        "Every garment is cut again: clean lines, a few soft folds, straight trouser legs, dresses that fall, and shoes with laces, soles and heels.",
+        "Hats, scarves, gloves, belts and watches, and new jewellery: crosses, a crucifix, lockets and pearls. They're under Clothes.",
+        "Swimwear, nightwear and underwear to choose from: swimsuits, swim shorts, pyjamas, dressing gowns and more.",
+        "Two new places for your scenes: a café and an office. The living room and the bedroom have new furniture, doors and pictures.",
+        "Faces move as a whole: cheeks and eyes go with a smile, a laugh shows teeth, and lips shape words. Four new faces to pull: Warm, Amused, Worried and Cross.",
+        "In scenes, hands rest on the other person where they used to sink in, elbows and hands no longer jump, and standing and hugging look more natural.",
         "Open somebody from your game and it knows who they are. It no longer asks for their name twice.",
       ],
     }],
