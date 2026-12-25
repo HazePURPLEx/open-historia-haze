@@ -5,11 +5,16 @@
 import { useLayoutEffect } from "react";
 
 const GAP = 12;
+// Where his phone ends when it is out, at the left (GameUI/phone.jsx).
+const PHONE = 305;
 // `need`: how wide the row is; `edge`: where the date's box ends. { left } between the two boxes, or { below: true, left } in the middle under
 // them, clear of the phone when he has it out (null where it is too wide for that, and begins at the side).
 export const topRowPlace = ({ need = 0, from = 0, to = 0, edge = 0 } = {}) => {
   if (need > 0 && to - from - 2 * GAP >= need) return { left: Math.round(from + (to - from - need) / 2) };
-  return { below: true, left: need > 0 && edge - 2 * GAP >= need ? Math.round((edge - need) / 2) : null };
+  if (!(need > 0 && edge - 2 * GAP >= need)) return { below: true, left: null };
+  // (With the Advisor open the middle is further left, and the phone covered the first two: past the phone, wherever there is the room.)
+  const middle = Math.round((edge - need) / 2), past = PHONE + GAP;
+  return { below: true, left: middle < past && past + need + GAP <= edge ? past : middle };
 };
 
 export const useTopRow = (rowRef, { phone = false, key = "" } = {}) => {
