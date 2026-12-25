@@ -235,7 +235,8 @@ export const eyeMaterial = () => {
 };
 
 // `full`: mascara. 0 their own lashes, 1 longer, thicker and black
-export const lashMaterial = () => build({ color: "#ffffff", roughness: .55, side: DoubleSide }, { vhead: "attribute vec3 grow; uniform float full;", vertex: "transformed += grow * full;", head: "uniform float full; uniform vec3 lashTone;", colour: "diffuseColor.rgb = mix(lashTone, vec3(.004, .003, .003), clamp(full * 1.4, 0., 1.));" }, { full: { value: 0 }, lashTone: { value: new Color("#1a0f0a") } }, "lash");
+// The lower lashes (`low`) are short and fine: they only take a little of the lash's colour, and mascara leaves them as they are.
+export const lashMaterial = (tone) => build({ color: "#ffffff", roughness: .55, side: DoubleSide }, { vhead: "attribute vec3 grow; attribute float low; uniform float full; varying float vLow;", vertex: "transformed += grow * full * (1. - low); vLow = low;", head: "varying float vLow; uniform float full; uniform vec3 lashTone, tone;", colour: "diffuseColor.rgb = mix(mix(lashTone, vec3(.004, .003, .003), clamp(full * 1.4, 0., 1.)), tone * vec3(.62, .52, .48), vLow * .8);" }, { full: { value: 0 }, lashTone: { value: new Color("#1a0f0a") }, tone }, "lash");
 
 // Shadows: one set for each person, so that cloth pushed aside throws its shadow from where it is.
 const pushedShadow = (sh, kind, bars) => { if (!bars) return; sh.uniforms.bars = bars; sh.uniforms.deep = { value: 0 }; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + PUSHED).replace("#include <project_vertex>", push(kind, "qturn(dqR, normal)") + "\n#include <project_vertex>"); };

@@ -28,3 +28,8 @@ export const shut = (figure, side) => {
   for (const i of r.ids) go(i, much[i] = turned(i)); for (const i of r.lash) { const d = much[data.lashOn[i - r.first]]; if (d) go(i, d + .3); }
   const a = facing(pos, r, new Float32Array(pos.length)), to = new Float32Array(pos.length); for (let i = 0; i < to.length; i += 1) to[i] = pos[i] + move[i]; const turn = facing(to, r, new Float32Array(pos.length)); for (let i = 0; i < turn.length; i += 1) turn[i] -= a[i]; return { move, turn };
 };
+/** 255 for each drawn corner of a lash that hangs on the lower lid. */
+export const lowLashes = (data) => {
+  const out = new Uint8Array(data.lashV.length); if (!data.lashOn || !data.lidUL) return out; const P = data.pos, first = P.length / 3 - data.lashOn.length, near = (ids, i) => { let best = 9; for (const j of ids) best = Math.min(best, Math.hypot(P[j * 3] - P[i * 3], P[j * 3 + 1] - P[i * 3 + 1], P[j * 3 + 2] - P[i * 3 + 2])); return best; };
+  const low = new Map(); for (let c = 0; c < out.length; c += 1) { const i = data.lashOn[data.lashV[c] - first]; if (!low.has(i)) { const [u, d] = P[i * 3] > 0 ? [data.lidUL, data.lidDL] : [data.lidUR, data.lidDR]; low.set(i, near(d, i) < near(u, i)); } if (low.get(i)) out[c] = 255; } return out;
+};

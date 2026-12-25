@@ -126,3 +126,17 @@ def lids(h,k=4):
             r.append(p[k])
         g=h.g[np.unique(r)]; q=h.pos[g]; s=1 if q[:,0].mean()>0 else -1; xi=q[:,0]*s; a,z=xi.argmin(),xi.argmax(); ln=np.interp(xi,[xi[a],xi[z]],[q[a,1],q[z,1]]); up=q[:,1]>=ln; n='L' if s>0 else 'R'; both=np.isin(np.arange(len(g)),[a,z]); out['lidU'+n]=g[up|both]; out['lidD'+n]=g[~up|both]
     return out
+def nostrils(h,shut=.65):
+    """points inside the nostrils: near the nose's wings, and closed in on nearly every side"""
+    m=h.marks; f=np.unique(h.hv); f=f[h.skin[f]]; tip=h.pos[h.g[m['nose']]]; T=h.hv[h.hi]; T=T[(np.linalg.norm(h.pos[T].mean(1)-tip,axis=1)<.035)]; A,B,C=(h.pos[T[:,i]] for i in range(3)); N=vn(h.pos,h.tri); q=f[np.linalg.norm(h.pos[f]-tip-[0,-.004,-.010],axis=1)<.024]
+    g=np.arange(160)+.5; ph=np.arccos(1-2*g/160); th=np.pi*(1+5**.5)*g; R_=np.stack([np.cos(th)*np.sin(ph),np.cos(ph),np.sin(th)*np.sin(ph)],1); out=[]
+    for i in q:
+        o=h.pos[i]+N[i]*2e-4; d=R_[(R_@N[i])>.1]; e1,e2=B-A,C-A; p=np.cross(d[:,None],e2[None]); det=(p*e1).sum(2); inv=1/np.where(abs(det)<1e-14,1e-14,det); s=o-A; u=(p*s).sum(2)*inv; qv=np.cross(s,e1); v=(d@qv.T)*inv; t=(e2*qv).sum(1)*inv; hit=((u>0)&(v>0)&(u+v<1)&(t>1e-5)&(t<.03)).any(1); out.append(hit.mean())
+    o_=np.zeros(len(h.pos)); o_[q]=out; T=h.hv[h.hi]; E=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]); a=np.zeros(len(h.pos),bool); a[q[np.array(out)>shut]]=1; import scipy.sparse as sp, scipy.sparse.csgraph as cg
+    e=E[a[E].all(1)]; n=len(h.pos); c=cg.connected_components(sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(n,n)),directed=False)[1]; big=np.bincount(c[a],minlength=n); a&=big[c]>=8   # (the inside, not a crease beside a wing)
+    for _ in range(2):   # and the floor just inside, which faces up and would catch the light
+        e=E[a[E].any(1)]; g=np.zeros(n,bool); g[e.ravel()]=1; a|=g&(o_>.36)&(N[:,1]>.25)
+    return np.where(a)[0]
+def lower(h):
+    """how much shorter the space between her collar bones and her jaw is made: metres down, by height"""
+    return lambda y:-.019*ss(1.398,1.482,y)

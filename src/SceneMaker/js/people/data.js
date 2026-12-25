@@ -30,13 +30,17 @@ export const openPack = async (url, onBytes) => {
 };
 
 /** The faces to start from and the later sliders (`{who}.faces.bin`) put with the body they belong to. Each is one more end: a `face` is all or nothing (look.face), a slider
-    goes from its middle (`from`) as far as `per`. They move the skin of the head, never a bone. */
+    goes from its middle (`from`) as far as `per`. They move the skin of the head; only what is `always` there (her neck, made a
+    little shorter) moves bones too. */
 export const withFaces = (data, faces) => {
   if (!faces?.meta?.ends) return data; const { meta } = data, at = meta.ends.length, none = meta.radii.map(() => 0), thin = Object.values(meta.girth).map((g) => g.map(() => 0));
-  faces.meta.ends.forEach(({ land, eyes, ...e }, i) => {
+  const nj = data.joints.length, joints = new Float32Array((at + faces.meta.ends.length) * nj); joints.set(data.jointEnds); data.jointEnds = joints;
+  faces.meta.ends.forEach(({ land, eyes, bones = {}, ...e }, i) => {
+    for (const [b, [head, tail]] of Object.entries(bones)) { joints[(at + i) * nj + b * 6 + 1] = head; joints[(at + i) * nj + b * 6 + 4] = tail; }
     meta.ends.push(e); meta.radiiEnds.push(none); meta.girthEnds.push(thin); for (const [k, l] of Object.entries(meta.land)) l.ends.push(land[k] ?? [0, 0, 0]); for (const w of ["left", "right"]) meta.eyes[w].ends.push(eyes[w]);
     data[`m${at + i}i`] = faces[`m${i}i`]; data[`m${at + i}d`] = faces[`m${i}d`];
-  }); for (const k of ["lidUL", "lidDL", "lidUR", "lidDR", "lashOn", "apart"]) data[k] = faces[k]; return data;   // (and where the lids' edges are: lids.js)
+  }); for (const k of ["lidUL", "lidDL", "lidUR", "lidDR", "lashOn", "apart"]) data[k] = faces[k];   // (where the lids' edges are: lids.js)
+  if (faces.nose) { data.headPart = data.headPart.slice(); for (const i of faces.nose) data.headPart[i] = 1; } return data;   // (inside the nostrils it is as dark as inside the mouth)
 };
 
 /** A picture holding four grey pictures (top left, top right, bottom left, bottom right) becomes one RGBA array. */
