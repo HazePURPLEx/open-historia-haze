@@ -53,7 +53,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // runtime/appearance.js, you/BodyAndLooks.jsx (R-1, step 1).
+  // runtime/appearance.js, you/BodyAndLooks.jsx, phoneTexts.js knowsHisLooks (R-1, steps 1 and 2).
   {
     id: "2026-12-body-and-looks",
     kind: "minor",
@@ -65,7 +65,23 @@ const NEW_UPDATES = [
         "How good-looking you are is yours to pick, 1 to 10. The game never changes it.",
         "Your Advisor, time skips, scenes and calls are told how you look, just as you set it.",
         "When the story changes your hair, beard, clothes or leaves a mark on you, the page follows. It says what changed, and you can put it back.",
+        "People who have met you know how you look when they text, and in group chats. Send somebody a photo and they know from then on.",
+        "On the dating app, how good-looking you are counts in who likes you back. They still choose for themselves.",
         "Being good-looking has no price any more: nobody treats you as only a face.",
+      ],
+    }],
+  },
+  // runtime/character.js settleCharacterPeriod, runtime/startForm.js, scripts/scenarios/rise-to-power.mjs.
+  {
+    id: "2026-12-cash-and-birthday",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Your cash and your birthday",
+      items: [
+        "When your bank can't pay your bills, the cash on you pays the rest. The bank always pays first.",
+        "Your streets pay you before your bills come out, so this month's cash can pay this month's bills.",
+        "Fate: Rise to Power now asks for your date of birth on its start form. It's filled in as the story has it, and you can change it.",
       ],
     }],
   },
@@ -81,6 +97,7 @@ const NEW_UPDATES = [
         "The same for you, at the top of the You screen.",
         "It needs their age on their card. The first time, it may ask if they are a woman or a man.",
         "With your Advisor and your phone both open, the map's colours no longer slip under the phone.",
+        "Rostra finds anybody you follow, even if they haven't posted yet.",
       ],
     }],
   },

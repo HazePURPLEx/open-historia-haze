@@ -12,6 +12,14 @@
 - **The story can change** your hair, beard, clothes and marks, never your height, build, face or mark out of ten. The page says what changed and when, with "Put it back".
 - **The price of being good-looking is gone.**
 
+**Step 2: texts, group chats and the dating app.**
+
+- **Somebody who has met you** knows how you look when they text. So does anybody you have sent a photo to, and anybody you matched with. Somebody who has never seen you isn't told.
+- **A group chat** is told once, and who in it has never seen you.
+- **The dating app** goes by your mark out of ten: the better it is, the more like you back. They still choose for themselves. With no mark set it is as it was, about one in three.
+- **A woman who knows you only as one of your other lives** isn't told your own looks.
+- **Any photo you send counts,** whatever you say is in it: the game doesn't read your words to guess.
+
 ![](page.jpg)
 
 ![The story changed something](story.jpg)
@@ -35,6 +43,8 @@ Measured on a Rise to Power game five weeks in, his mark at 10 or 9:
 | The Advisor, his part of it | 29,833 | 29,320 | 29,493 |
 | A scene or a call | 700 | 700 | 873 |
 
+A text is told one line more, under 150 characters, and only for somebody who has seen him; a group one line for all of them; the dating app one line of what he set. Nothing where he has set nothing.
+
 No new request.
 
 ## Tests
@@ -43,4 +53,4 @@ The tests around it pass, five of them new. Built, and used in the game with a p
 
 ## Open
 
-Steps 2 to 4: texts, group chats and the dating app; "Make my figure match"; training.
+Steps 3 and 4: "Make my figure match"; training. When the game asks by itself whether anybody would text him first, it isn't told his looks: it doesn't yet know who is writing.
