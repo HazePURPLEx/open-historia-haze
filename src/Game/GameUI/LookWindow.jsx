@@ -11,7 +11,7 @@ export default function LookWindow({ name, who, you, made, world, date, onClose 
   const here = React.useMemo(() => {
     const ageOf = agesIn(world, date), one = hereNow({ made, you: who === "him" ? name : "", names: who === "him" ? [] : [name], ageOf });
     // A man nobody has made yet looks as his name gives him, as a woman does (people/anybody.js), and not like the man of the ready scenes.
-    if (who === "him" && !Object.keys(one.him.look).length && !Object.keys(one.him.shape).length) Object.assign(one.him, anybody("him", name, { age: ageOf(name) }));
+    if (who === "him" && !Object.keys(one.him.look).length && !Object.keys(one.him.shape).length) Object.assign(one.him, anybody("him", name, { age: ageOf(name), from: ageOf.from(name) }));
     return aloneIn(one, who);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as it was when he pressed: a save in there must not begin it again
   }, []);
