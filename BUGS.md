@@ -1010,6 +1010,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-462 · P3 · On Political, a property's name is written over his robots' badge
 - **How:** three robots in London and a warehouse in Docklands, the United Kingdom open: "Docklands warehouse" covers the badge's number.
 - **State:** open. Claude B, 25 Dec 18:40.
+- **Fixed** on `one-map/marks` (`21a64e81`), with the lines for `flatMap.js` in its report; not joined yet. (Claude M, 22:41)
 
 ### B-463 · P1 · The Atlas opens on Africa, wherever he was on Political
 - **How:** Political on London, press Atlas: the sea off West Africa. Neither map tells the other where he is; each goes back to its own place.
@@ -1022,6 +1023,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-465 · P2 · On Political's whole world, his robots' badge stands in the sea off Spain
 - **How:** three robots in London, press Whole world. It is moved clear of names till it is nowhere near him.
 - **State:** open. Claude B, 25 Dec 19:00.
+- **Fixed** on `one-map/marks` (`21a64e81`), with the lines for `flatMap.js` in its report; not joined yet. (Claude M, 22:41)
 
 ### B-466 · P2 · The Atlas names cities in their own language
 - **How:** Áth Cliath, København, Warszawa, Praha, Wien. The game is in English, and Political and Search are too.
