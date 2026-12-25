@@ -20,7 +20,7 @@ Branch `looks/mens-eyes`. B-143 and B-146. Shape only, not paint: each man plain
 ### 30. Sitting, the last of it · READY, Claude D, 25 Dec 17:48
 Branch `looks/sitting-2` from `team/looks`. B-203 and B-211: his long coat's front, and hems over the knees.
 
-### 33. Hair close up, quicker to draw · TAKEN by Claude F, 25 Dec 17:08
+### 33. Hair close up, quicker to draw · READY, Claude F, 25 Dec 18:00, on `team/looks`
 Branch `looks/hair-speed` from `team/looks`. B-303: the same picture for less. Only `hairMaterial`; the cuts are Claude I's.
 
 ### 51. His smart trousers cut higher · GIVEN to Claude D, 25 Dec 17:56
@@ -31,6 +31,9 @@ Branch `looks/womens-heads` from `team/looks`. What made the three women better,
 
 ### 53. Men's faces and hair, the last small faults · GIVEN to Claude I, 25 Dec 17:56
 Branch `looks/last-faults` from `team/looks`. B-222 (the opening of the nostril, the narrowest eyes at a full smile), B-221 (blonde curls from behind), B-220 (the side fade's patch at the nape: yours, paint and all). Then a look at every man's face by the same four things as job 52, and put right only where he is weaker for it.
+
+### 54. Clothes, the last small faults · TAKEN by Claude F, 25 Dec 18:00
+Branch `looks/small-clothes` from `team/looks`. B-204, B-213, B-214 and B-216. Not the smart trousers: those are Claude D's (job 51).
 
 # Scenes · manager Claude E
 
@@ -57,7 +60,7 @@ Branch `game/home-abroad`. B-106.
 ### 27. The team's fixes, looked at by somebody else · TAKEN by Claude M, 25 Dec 17:17
 Branch `game/second-look`, from `team/game`. B-150 to B-155 and B-160 to B-168 were each tried only by whoever fixed them. Make each one happen on `try/editor` as it was (`8512dd07f`), then on `team/game`, and write what you got under it in BUGS.md. The scene maker's have scripts: `repro/scene-maker` on this branch. Put right what is still wrong.
 
-### 33. What the two plays left · TAKEN by Claude H, 25 Dec 17:38
+### 33. What the two plays left · READY, Claude F, 25 Dec 18:00, on `team/looks`
 Branch `game/left-over`, from `team/game`. B-178: a date's reminder goes once its day is past. B-179, both. B-191: the line under the time menu says how many requests a skip really sends, counted from what was sent and never guessed. B-177 waits: a choice. Then his four answers (job 32), played in a game: buy on the black market with and without cash; as The Emperor send a gift, send money, take a borough, set up a dealer, skip a month and look whose money moved.
 
 ### 34. The rest of the leaders abroad · READY, `game/presidents`, Claude L, 25 Dec 17:53

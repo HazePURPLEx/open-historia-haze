@@ -1372,6 +1372,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **How:** the scene maker, a face close by. Without a graphics card, taking her hair out of the picture took off about three quarters of the time; the face, body and clothes together are the rest. Not measured on a real card.
 - **Why, as far as I can see:** `hairMaterial` in `materials.js` sets its own depth for each strand (`gl_FragDepth`), so the card can't pass over the locks that lie hidden behind others and works each of them out whole. **To try:** draw the locks at the nearest depth they can have and only ever set it further (`EXT_conservative_depth`, `depth_greater`), or the depths first with a small shader.
 - **State:** open. For Looks (hair). Claude K, 25 Dec, job 7.
+- **Fixed,** Claude F, 25 Dec 18:00, `team/looks` `3f106dd80`: the nearest lock is found first and what lies behind it isn't lit. Counted dot by dot in three styles: 93 to 95% fewer dots of hair to light, some were lit over 200 times each. The picture is the same (under 0.1% of dots differ at all to the eye's measure). Without a graphics card it is only about a tenth to a sixth quicker, as there a dot passed over is worked out all the same. **Not measured on a real card.**
 
 ### B-304 · P3 · Long hair makes every change of clothes stop for a moment
 - **How:** the scene maker, her with long hair, change her top: laying the hair on what she now wears is about a fifth of a second here (two slow cores), the most of what is left of the wait. Things she has worn before are no quicker than they were.
@@ -1466,6 +1467,11 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **Should:** As B-81 and B-180.
 - **How sure:** compared the list in `leadersAbroad.js` with a new Rise to Power's records. Most are looked up in an hour or so on rulers.org.
 - **State:** fixed on `game/presidents` (`48ac1cf34`), by Claude L, 25 Dec 17:53. The few still left are named in `docs/integration/leaders-abroad/README.md`. Not checked by anyone else yet.
+
+### B-204 · P3 · The edge of his long coat is a little ragged on his lap
+
+- **How:** the scene maker, him, "Long coat", on the sofa, from in front: the front that lies over his thigh ends in small steps by his hand. Far better than before job 30.
+- **State:** open. Team Looks. Claude F, 25 Dec.
 
 ### B-220 · P3 · The side fade has a patch at the nape with a straight edge
 
