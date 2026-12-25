@@ -96,7 +96,7 @@ def leg_folds(s,V,wy,crotch=.0028,knee=.0030,ankle=.0050,side=.0020,seat=.0025,s
     return d*ease01(wy-.05,wy-.11,y)*np.where(y>cy,ease01(0,.03,np.abs(V[:,0])),1)
 def lower(who,key,ease,hip_ease,sig,slope,end,waist,extra,skin=.004,sew=None,fabric='cotton',target=9000,meta=None,pinw=.035,blend=.025,soft=1,cuffy=None,dip=.012,parts=None,slot='bottom',leg=None,snug=False,old=None,up_=.034,**kw):
     """leg: half of how wide a leg is at the knee and at the hem. old: made to fall instead (the underwear's shorts), with these numbers for cloth.drop"""
-    s=fit(who); g=s.legsfield(ease,sig,slope,hip_ease,blend,None,leg); wy=waist(s); up_=0 if snug else up_; az=s.leg['L'][2][2]; cuts=[waistline(s,wy,dip),(lambda P:P[:,1]-cuffy(s,P)-up_*sm(az+.015,az+.070,P[:,2])) if cuffy else (lambda P:leg_cut(s,P,end))]
+    s=fit(who); g=s.legsfield(ease,sig,slope,hip_ease,blend,None,leg); wy=waist(s); up_=0 if snug else up_; az=s.leg['L'][2][2]; cuts=[waistline(s,wy,dip),(lambda P:P[:,1]-cuffy(s,P)-up_*sm(az-.050,az+.078,P[:,2])) if cuffy else (lambda P:leg_cut(s,P,end))]
     V,F_=cutout(s,g,cuts); lz=lambda P:P[:,2]-np.interp(P[:,1],[s.leg['L'][2][1],s.leg['L'][1][1],s.crotch,s.waisty+.1],[s.leg['L'][2][2]-.012,s.leg['L'][1][2]-.012,s.leg['L'][0][2]-.018,s.leg['L'][0][2]-.005])
     V,F_,(le,fr)=smooth_labels(V,F_,[lambda P:P[:,0],lz]); lab=le*1+fr*2; V0_=V.copy()
     if old: X=soften(evenloop(drop(who,V,F_,extra(s,V),skin=skin,pin=V[:,1]>wy-pinw-dip,**old),F_,26),F_,soft)
