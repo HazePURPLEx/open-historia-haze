@@ -105,8 +105,8 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
   const free = (x, z, r = .3) => { if (Math.abs(x) > 3.1 - r || z < -2.5 + r || z > 3.3 - r) return false; for (const p of pieces.values()) { if (p.away || p.what.flat) continue; const [a, b] = inside(p, x, z), [x0, x1, z0, z1] = p.box; if (Math.hypot(a - clamp(a, x0, x1), b - clamp(b, z0, z1)) < r) return false; } return true; };
   const spots = () => [...place.spots, ...[...pieces.values()].filter((p) => !p.away).flatMap((p) => p.what.spots.map((s) => ({ ...s, piece: p.id, at: outOf(p, s.at), yaw: s.yaw + p.yaw })))];
   const furniture = (list) => {
-    if (list === undefined) return [...pieces.values()].map((p) => ({ id: p.id, label: p.what.label, x: +p.x.toFixed(3), z: +p.z.toFixed(3), yaw: Math.round(p.yaw), away: p.away }));
-    if (list === null) { for (const [id, x, z, yaw] of place.pieces) Object.assign(pieces.get(id), { x, z, yaw, away: false }); for (const id of place.extra || []) Object.assign(pieces.get(id), { x: 0, z: 0, yaw: 0, away: true }); } else for (const one of Array.isArray(list) ? list : []) if (pieces.has(one?.id)) move(one.id, one);
+    if (list === undefined) return [...pieces.values()].map((p) => ({ id: p.id, label: p.what.label, ...(p.what.comes ? { comes: true } : {}), x: +p.x.toFixed(3), z: +p.z.toFixed(3), yaw: Math.round(p.yaw), away: p.away }));
+    for (const [id, x, z, yaw] of place.pieces) Object.assign(pieces.get(id), { x, z, yaw, away: false }); for (const id of place.extra || []) Object.assign(pieces.get(id), { x: 0, z: 0, yaw: 0, away: true }); for (const one of Array.isArray(list) ? list : []) if (pieces.has(one?.id)) move(one.id, one);
     for (const p of pieces.values()) settle(p); lampsOn(); light(); changed = true; kick(); return furniture();
   };
   const move = (id, { x, z, yaw, away } = {}) => { const p = pieces.get(id); if (!p) return; if (Number.isFinite(x)) p.x = clamp(x, -3.1, 3.1); if (Number.isFinite(z)) p.z = clamp(z, -2.3, 3.1); if (Number.isFinite(yaw)) p.yaw = ((yaw % 360) + 360) % 360; if (typeof away === "boolean") p.away = away; settle(p); };
