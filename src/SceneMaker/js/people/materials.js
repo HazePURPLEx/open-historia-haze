@@ -120,7 +120,7 @@ export const skinMaterial = (maps, share, bars) => {
         // no skin is one flat colour: soft patches a thumb wide, a little redder or yellower, and a fine grain within them
         { float wide = pits(vRest3 * 55.).w - .5, fine = pits(vRest3 * 330. + 3.).w - .5, seen = smoothstep(.0045, .0012, length(fwidth(vRest3))); mottle = fine * seen; c *= mix(vec3(1.), vec3(1.045, .95, .925), wide * 1.05); c *= 1. + .13 * mottle; }
         c = mix(c, c * mix(vec3(1.04, .70, .73), vec3(1.20, .80, .74), deep), clamp(red, 0., 1.) * mix(1., .85, deep)); c = mix(c, c * vec3(.97, 1.0, .90), clamp(-red * 1.6, 0., 1.));
-        c = mix(c, c * mix(vec3(.80, .68, .66), vec3(.72), deep), sD.a * paint.z * .42); c = mix(c, mix(c * vec3(1.03, .60, .62), vec3(.62, .17, .15), .16 + .10 * deep), sD.b * paint.z * .34);
+        c = mix(c, c * mix(vec3(.80, .68, .66), vec3(.72), deep), sD.a * paint.z * .34); c = mix(c, mix(c * vec3(1.03, .60, .62), vec3(.62, .17, .15), .16 + .10 * deep), sD.b * paint.z * .22);
         c = mix(c, mix(lidTone, c * lidTone * 1.7, .45), sD.g * paint.y * .80); c = mix(c, vec3(.010, .007, .007), sD.r * paint.x * .96);
         hideP = vec2(0.); if (hideKind > 0) { hideP = hideAt(vRest) * (1. - max(inMouth, teeth)); c = mix(c, hideB * (.30 + 1.4 * sA.r) * (1. - .25 * hideP.y), hideP.x * hideSet.x); c *= 1. - .35 * hideP.y * hideSet.x; }
         float lip = sA.a; vec3 lc = mix(mix(vec3(.49, .150, .155), tone * vec3(.76, .43, .44), .52), tone * vec3(1.32, .84, .86) + vec3(.035, .008, .010), deep); lc = mix(lc, lipTone, paint.w * .88); c = mix(c, lc * 2. * sA.r, lip * mix(.82, .96, paint.w));

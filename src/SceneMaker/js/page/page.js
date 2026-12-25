@@ -240,11 +240,11 @@ export const startPage = ({ root, canvas, stage, crew, base = "assets/", xray = 
   const frame = (ms) => {
     raf = 0; if (app.closed || document.hidden) return;
     // Sixty pictures a second at most, thirty where the machine is slow.
-    if (ms > last && ms - last < (stage.level === "low" ? 33 : 16.6) - 4) { raf = requestAnimationFrame(frame); return; } const dt = Math.min(.1, Math.max(0, (ms - last) / 1000)) || .016; last = ms; let busy = false; if (hidden) return;
+    stage.every = stage.level === "low" ? 33 : 0; if (ms > last && ms - last < stage.every - 4) { raf = requestAnimationFrame(frame); return; } const dt = Math.min(.1, Math.max(0, (ms - last) / 1000)) || .016; last = ms; let busy = false; if (hidden) return;
     try { if (app.playing) { forward(dt); busy = true; if (now() - moved > 2200) root.classList.add("quiet-now"); } else if (hold.step()) busy = true; if (mover.update?.(dt)) busy = true; for (const c of rest_()) if (c.mover.update?.(dt)) busy = true; if (crew.loose(dt, app.playing, still_ && !app.playing)) busy = true; bedding.set(covers_()); if (bedding.tick(dt)) busy = true; for (const x of inside()) { x.update(dt); if (x.showing) busy = true; } if (bare !== (seeing === "skin" ? 1 : 0)) { bare = Math.min(1, Math.max(0, bare + (seeing === "skin" ? dt : -dt) * 3.2)); for (const p of all_()) p.peel?.(bare); busy = true; } still_ = false; if (stage.render(dt)) busy = true; hold.place(app.parts); } catch (e) { console.error(e); if (app.playing) app.play(false); }
-    if (busy || hold.held || now() < awake) raf = requestAnimationFrame(frame);
+    if (busy || hold.held || now() < awake) raf = requestAnimationFrame(frame); else stage.rest();
   };
-  app.wake = (long = 250) => { awake = Math.max(awake, now() + long); if (!raf && !app.closed) { last = now() - 34; raf = requestAnimationFrame(frame); } };
+  crew.woke = () => app.wake(); app.wake = (long = 250) => { awake = Math.max(awake, now() + long); if (!raf && !app.closed) { last = now() - 34; raf = requestAnimationFrame(frame); } };
   const watch = new ResizeObserver(() => { app.layout(); hold.place(app.parts); }); watch.observe(root); watch.observe(strip.dock);
   document.addEventListener("visibilitychange", () => { if (document.hidden) keepDraft(); else app.wake(); }, { signal }); addEventListener("pagehide", keepDraft, { signal });
   document.addEventListener("keydown", (e) => {
