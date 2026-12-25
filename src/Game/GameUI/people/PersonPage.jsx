@@ -26,7 +26,10 @@ import { openPlanWith, openTextsWith } from "../personOpen.js";
 import { askForScene } from "../sceneOpen.js";
 import { card as cardLook, field, pill } from "../window/kit.js";
 import { Link } from "../window/Link.jsx";
+import { herSentence } from "../../../runtime/mirrors.js";
+import { HerSentence } from "../herSentence.jsx";
 import { LastNight } from "./LastNight.jsx";
+import { ofYou } from "./text.js";
 import { FacePick, PhotoOr } from "./FacePhoto.jsx";
 import { leadsTo, onlyTexted, pastWith, tieOf, togetherSince } from "./model.js";
 
@@ -119,7 +122,8 @@ export function PersonPage({ one, world, date, player, people, commands, texting
           {card.wants && !card.told && <p>You've worked this out. They haven't said it.</p>}
           {card.wants ? <Row label="Owes you">{card.owes}</Row> : card.owes && <p className="oh-person-want" data-no-translate>{card.owes}</p>}
         </Card>}
-        {unmet && notes && <Card title="What you know" at={1}><p className="oh-person-want" data-no-translate>{notes}</p></Card>}
+        {alive && herSentence(world, name) && <Card title="What she knows you by" at={1}><HerSentence name={name} sentence={herSentence(world, name)} role={card ? cardRoleOf(card) : ""} button={pill(true)} /></Card>}
+        {unmet && notes && <Card title="What you know" at={1}><p className="oh-person-want" data-no-translate>{ofYou(notes)}</p></Card>}
         <LeadsTo rows={rows} />
         {/* (Nothing where there is none: people.css.) */}
         <Card title="Children with you" at={4}><Expecting mother={name} /></Card>

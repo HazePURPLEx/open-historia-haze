@@ -19,6 +19,7 @@ export const APPS = [
   { key: "news", name: "News", tone: "#b91c1c", Glyph: NewsGlyph },
   { key: "maps", name: "Maps", tone: "#2563eb", Glyph: MapsGlyph },
   { key: "business", name: "Business", tone: "#1d4ed8", Glyph: tileGlyph(<><rect x="3.5" y="7.5" width="17" height="12" rx="1.8" /><path d="M9 7.5V5.2h6v2.3M3.5 12.5h17M12 11.3v2.4" /></>) },
+  { key: "shop", name: "Shop", tone: "#b45309", Glyph: tileGlyph(<><path d="M5 8.500h14l-1 11H6z" /><path d="M8.800 8.500V7a3.200 3.200 0 0 1 6.400 0v1.500" /></>) },
   { key: "gifts", name: "Gifts", tone: "#be185d", Glyph: tileGlyph(<><rect x="4" y="9" width="16" height="11" rx="1.2" /><path d="M3.2 9h17.6M12 9v11M12 9c-2.8 0-5-1-5-2.8C7 4.9 8 4.2 9 4.2c1.700 0 3 2.300 3 4.800zM12 9c2.800 0 5-1 5-2.800 0-1.300-1-2-2-2-1.700 0-3 2.300-3 4.800z" /></>) },
   { key: "memories", name: "Memories", tone: "#0e7490", Glyph: tileGlyph(<><rect x="3.5" y="5" width="17" height="14" rx="1.8" /><circle cx="9" cy="10" r="1.600" /><path d="M4 17l4.500-4 3 2.600 3.500-3.600 5 5" /></>) },
   { key: "dating", name: "Dating", tone: "#9f1239", Glyph: tileGlyph(<path d="M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0 1 12 7.300 4.300 4.300 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z" />) },

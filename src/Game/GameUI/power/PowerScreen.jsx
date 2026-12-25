@@ -27,6 +27,8 @@ import { MovementPart } from "./MovementPart.jsx";
 import { StandPart } from "./StandPart.jsx";
 import { StandingTab } from "./StandingTab.jsx";
 import { TakePart } from "./TakePart.jsx";
+import { cityIn } from "../../../runtime/turf/areas.js";
+import { UnderworldTab } from "./UnderworldTab.jsx";
 import { VotesTab } from "./VotesTab.jsx";
 import { OwnArmy } from "./OwnArmy.jsx";
 import { UnitDesigner } from "./UnitDesigner.jsx";
@@ -60,7 +62,8 @@ export function PowerScreen({ onClose }) {
   const when = useMemo(() => ({ date, beats: getActiveWorldDirection()?.scriptedEvents || [], player }), [date, player]);
   // (Kept from one drawing to the next by the compiler: worked out again only for another world, country or day.)
   const place = `${at.place || home || FIRST}`, view = world ? powerView(world, place, when) : null;
-  const has = { standing: true, politicians: Boolean(view?.people.length), votes: true, country: true, wars: Boolean(view?.wars) };
+  const city = cityIn(place);
+  const has = { standing: true, politicians: Boolean(view?.people.length), votes: true, country: true, wars: Boolean(view?.wars), underworld: Boolean(city) };
   const tabs = POWER_TABS.filter(([key]) => has[key]), tab = tabs.some(([key]) => key === at.tab) ? at.tab : "standing";
   // (Which of the ways to the top is open: the one he pressed, or standing where he pressed "Stand here" on the map.)
   const ways = world && tab === "standing" ? waysOf(world, place, when, view?.grip) : [], way = ways.find((one) => one.key === (at.stand ? "stand" : at.way))?.key || "";
@@ -92,6 +95,7 @@ export function PowerScreen({ onClose }) {
           {view.own && (world?.government?.institutions || []).length > 0 && <article className="ohc-card oh-win-set"><small>What you've set up here</small><GovernmentPanel inPage /></article>}
           <div className="oh-win-set"><HomeHere world={world} place={place} home={home} player={player} names={polityDisplayName} /></div>
         </>}
+        {tab === "underworld" && <UnderworldTab world={world} city={city} date={date} player={player} round={round} onMap={onClose} />}
         {tab === "wars" && <WarsTab world={world} own={<OwnArmy onDesign={() => go({ design: true })} world={world} date={date} player={player} beats={when.beats} round={round} names={polityDisplayName} />} part={(war) => <WarPart world={world} war={war} date={date} player={player} beats={when.beats} round={round} home={home} names={polityDisplayName} onAsk={askAdvisor} />} />}
         </>}
   </OneWindow>;
