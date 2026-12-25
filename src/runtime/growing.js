@@ -16,8 +16,9 @@ import { backersOf, movementsOf } from "./movements.js";
 import { seatsOf } from "./races.js";
 import { cityGangs, foughtFor, menWithHim } from "./turf/ground.js";
 import { CITIES } from "./turf/areas.js";
+import { formGrown, lifeGrown, lifeReached, PUTS_ON_FORM, withEased } from "./growingLife.js";
 import { EARNING_STAGES } from "./ventures.js";
-import { counted, hasYourStats, withMost } from "./yourStats.js";
+import { counted, hasYourStats, onForm, withMost } from "./yourStats.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 80) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -103,6 +104,7 @@ const mostGrown = (after, had, date) => {
     const his = gang.how === "his" || (gang.areas.length === 0 && !gang.how), at = his ? 2 : gang.how === "allied" ? 1 : 0;
     if (at && !(most[`g:${gang.id}`] >= at)) { facts.push({ date, what: his ? "gangTaken" : "gangWithHim", why: his ? `${gang.name} is yours` : `${gang.name} stands with you` }); most[`g:${gang.id}`] = at; }
   }
+  lifeReached(after, (key, fact) => { if (!most[key]) { most[key] = 1; facts.push({ date, ...fact }); } });
   const staff = staffOf(after);
   if (staff && !most.staff) facts.push({ date, what: "manager", why: "The first people who work for you" });
   doubled("staff", staff, { what: "doubled", why: "Twice as many people work for you" });
@@ -121,7 +123,7 @@ const monthBefore = (day) => { const year = Number(day.slice(0, -6)), month = Nu
 const monthsGrown = (after, from, to, bills) => monthsIn(from, to).flatMap((date) => {
   const begun = monthBefore(date), whole = (since) => !isGameDate(since) || compareGameDates(since, begun) <= 0, led = sizeOf(staffOf(after) + menWithHim(after), LED_SIZES), { unpaid } = after.person.yours;
   return [
-    ...(bills && whole(unpaid) ? [{ what: "monthPaid", date, why: "Every bill paid, a month" }] : []),
+    ...(bills && whole(unpaid) ? [{ what: "monthPaid", date, why: "Every bill paid, a month" }, { form: PUTS_ON_FORM.monthPaid, date }] : []),
     ...(running(after).some((one) => whole(one.bought || one.started)) ? [{ what: "companyMonth", date, why: "Your companies, a month" }] : []),
     ...(led ? [{ what: "leadingMonth", size: led, date, why: "Leading your people, a month" }] : []),
   ];
@@ -129,19 +131,21 @@ const monthsGrown = (after, from, to, bills) => monthsIn(from, to).flatMap((date
 
 // `after` with what is new on his records counted, and what that did, for an Undo: { world, grew: [{ stat, by, on, why }], most: { key: what it was } }.
 // `from` and `to`: a time skip's days, whose whole months count too (`bills`: he had some and none went unpaid); at once, `to` alone.
-// `wars` off: they are gone through later in the same skip, and counted then.
+// A skip also eases what was left alone. `wars` off: they are gone through later in the same skip, and counted then.
 export const grown = (before, after, { from = "", to = "", player = "", bills = false, wars = true } = {}) => {
   if (!hasYourStats(after) || !isGameDate(to)) return { world: after, grew: [], most: {} };
   const had = after.person.yours.most || mostGrown(before, {}, to).most, { facts, most } = mostGrown(after, had, to);
-  const all = [...businessGrown(before, after), ...streetsGrown(before, after), ...politicsGrown(before, after, player, wars), ...facts, ...(isGameDate(from) ? monthsGrown(after, from, to, bills) : [])]
-    .map((fact) => ({ ...fact, date: isGameDate(fact.date) && compareGameDates(fact.date, to) <= 0 ? fact.date : to })).sort((a, b) => compareGameDates(a.date, b.date));
+  const all = [...businessGrown(before, after), ...streetsGrown(before, after), ...politicsGrown(before, after, player, wars), ...lifeGrown(before, after), ...formGrown(before, after, { from, to }), ...facts, ...(isGameDate(from) ? monthsGrown(after, from, to, bills) : [])]
+    .map((fact) => ({ ...fact, date: isGameDate(fact.date) && compareGameDates(fact.date, to) <= 0 ? fact.date : to })).sort((a, b) => compareGameDates(a.date, b.date) || Boolean(a.form) - Boolean(b.form));
   const changed = Object.keys(most).filter((key) => most[key] !== had[key]);
-  if (!all.length && !changed.length) return { world: after, grew: [], most: {} };
+  const last = (world) => (isGameDate(from) ? withEased(world, { from, to, player }) : world);
+  if (!all.length && !changed.length) return { world: last(after), grew: [], most: {} };
   const grew = [];
-  const world = all.reduce((now, { date, why, ...fact }) => {
+  const world = all.reduce((now, { date, why, form, ...fact }) => {
+    if (form) return onForm(now, { by: form, date });
     const done = counted(now, { ...fact, date, why });
     grew.push(...done.moved.filter((row) => row.after !== row.before).map((row) => ({ stat: row.stat, by: Math.round((row.after - row.before) * 100) / 100, on: date, why })));
     return done.world;
   }, withMost(after, most));
-  return { world, grew, most: Object.fromEntries(changed.map((key) => [key, had[key] || 0])) };
+  return { world: last(world), grew, most: Object.fromEntries(changed.map((key) => [key, had[key] || 0])) };
 };

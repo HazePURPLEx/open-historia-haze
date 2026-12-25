@@ -23,7 +23,7 @@ import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { withPowerEffects } from "./powerEffects.js";
 import { techFade, withTechOnStat } from "./techAtWork.js";
-import { normalizeYours, statsAtWork } from "./yourStats.js";
+import { normalizeYours, statsAtWork, withReason } from "./yourStats.js";
 
 export const PERSON_MOVES_MOST = 40;
 export const PERSON_STATS_MOST = 25;
@@ -319,7 +319,7 @@ const applyLine = (world, kind, body, { date, countries, player }) => {
   const done = amount.value === undefined ? movePersonStat(world, stat.key, withPowerEffects(world?.character, stat, amount.delta, { stronger: statsAtWork(world).powers })) : withPersonStat(world, stat.key, amount.value);
   if (done.after === null) return { world, note: `${stat.label}: not changed` };
   const why = clean(third, NOTE_MOST);
-  return { world: done.world, note: `${stat.label} ${before ?? "—"} → ${done.after}${why ? ` (${why})` : ""}` };
+  return { world: withReason(world, done.world, stat.key, { date, why: why || "The story" }), note: `${stat.label} ${before ?? "—"} → ${done.after}${why ? ` (${why})` : ""}` };
 };
 
 // The world with a reply's (or a time skip's) lines about where he lives and his stats applied, the lines taken out of

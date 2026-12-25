@@ -18,7 +18,7 @@ import { withThe } from "./hisOffice.js";
 import { companyVentures, isPlace, normalizeVentures, reachOf, unitOf } from "./ventures.js";
 import { managerRules, managersOf } from "./socialManager.js";
 import { normalizeDeals } from "./deals.js";
-import { statsAtWork } from "./yourStats.js";
+import { statsAtWork, withReason } from "./yourStats.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLocaleLowerCase();
@@ -196,7 +196,7 @@ export const withRostraSettled = (world, { payload = {}, country = "", from = ""
   const profile = person ? personStatValue(next, PUBLIC_PROFILE) : null;
   if (points && profile !== null) {
     const moved = movePersonStat(next, PUBLIC_PROFILE, points);
-    if (moved.stat && moved.after !== moved.before) { next = moved.world; notes.push(`${PUBLIC_PROFILE} +${moved.after - moved.before}`); }
+    if (moved.stat && moved.after !== moved.before) { next = withReason(next, moved.world, moved.stat.key, { date: to, why: "A post that went round" }); notes.push(`${PUBLIC_PROFILE} +${moved.after - moved.before}`); }
   }
   const known = Object.entries(done.fame).filter(([key]) => key.startsWith("as:"));
   if (person && known.length) {

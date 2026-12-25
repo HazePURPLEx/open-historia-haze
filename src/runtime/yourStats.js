@@ -74,7 +74,7 @@ export const BUILDS = Object.freeze({
   borough: { underworld: 4, warlord: 3 }, dealer: { underworld: 2 }, gangWithHim: { underworld: 10 }, gangTaken: { underworld: 10 },
   powerTraining: { ringControl: 1.3 },
   enemyBroken: { warlord: 5 }, nationTaken: { warlord: 15 }, somebodyNew: { warlord: 2 }, bastard: { warlord: 5 },
-  affair: { architect: 3 }, powerReached: { architect: 6 }, childPlaced: { architect: 6 },
+  affair: { architect: 3, paragon: 3 }, powerReached: { architect: 6 }, childPlaced: { architect: 6, paragon: 3 }, hidden: { paragon: 3 },
   gift: { paragon: 6 }, childNamed: { paragon: 6 }, wedding: { paragon: 5 },
 });
 export const SIZES = Object.freeze(["small", "medium", "large"]);
@@ -219,6 +219,18 @@ export const ungrown = (world, { grew = [], most = {} } = {}) => {
     next = withYours(less, { log: back });
   }
   return next;
+};
+// A bar as it stands on a skip's last day (growingLife.js withEased): what last built it, or kept it up, and what being left alone took off it.
+export const eased = (world, key, { last = "", by = 0, date = "", why = "" }) => {
+  const kept = world.person.yours.last[key] === last ? world : withYours(world, { last: { ...world.person.yours.last, [key]: last } });
+  return by > 0 ? moved(kept, key, -by, { date, why }).world : kept;
+};
+// A bar moved where it is moved in its own way (press, Rostra, research, a line of the story): `after` with the day and the reason kept, as with
+// whatever is counted here.
+export const withReason = (before, after, key, { date = "", why = "" } = {}) => {
+  if (!hasYourStats(after) || !isYourBar(key) || !isGameDate(date)) return after;
+  const by = two(barValue(after, key) - barValue(before, key)), yours = normalizeYours(after.person.yours);
+  return by ? withYours(after, { ...(by > 0 ? { last: { ...yours.last, [key]: date > (yours.last[key] || "") ? date : yours.last[key] } } : {}), log: logged(yours.log, { on: date, stat: key, why: clean(why), by }) }) : after;
 };
 // What puts him on form: a good night, family, rest, a better home, a month with every bill paid. A power that eased Stress puts him on it faster
 // ("form rises ×2").

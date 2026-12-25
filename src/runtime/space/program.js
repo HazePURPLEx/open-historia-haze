@@ -18,6 +18,7 @@ import { techAtWork, withTechOnStat, worksOf } from "../techAtWork.js";
 import { baseOn, clean, fold, hasSpace, normalizeSpace, ROOM_AT_FIRST, satellitesOn, storySpace } from "./atWork.js";
 import { ENGINE_KEYS, journeyOf } from "./orbits.js";
 import { JOBS, PADS, PARTS, PLACE_KEYS, PLACES, placeSaid, SPACE_TECHS, spaceTechNamed } from "./places.js";
+import { hasYourStats, withReason } from "../yourStats.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const count = (value) => Math.round(value).toLocaleString("en-GB");
@@ -264,7 +265,7 @@ const famous = (world, from, to, id = "") => {
   const all = happened(world, "", to).filter((row) => ["arrived", "founded"].includes(row.what) || (row.what === "launched" && row.kind === "satellites"));
   return all.filter((row) => (id ? row.id === id : row.date > from)).reduce((next, row) => {
     const first = all.find((one) => one.what === row.what && one.place === row.place && Boolean(one.people) === Boolean(row.people) && (one.kind === "satellites") === (row.kind === "satellites")) === row;
-    return Object.entries(NAMES_IT).reduce((state, [key, size]) => { const stat = personStatRow(state?.person, key), up = size(row, first); return stat && up ? withPersonStat(state, key, (personStatValue(state, key) ?? 0) + withTechOnStat(state, stat, up)).world : state; }, next);
+    return Object.entries(NAMES_IT).reduce((state, [key, size]) => { const stat = personStatRow(state?.person, key === "scientificReputation" && hasYourStats(state) ? "reputation" : key), up = size(row, first); return stat && up ? withReason(state, withPersonStat(state, stat.key, (personStatValue(state, stat.key) ?? 0) + withTechOnStat(state, stat, up)).world, stat.key, { date: row.date, why: row.name || "What you have up there" }) : state; }, next);
   }, world);
 };
 // (What those who go somewhere find is worth something to those who study it: paid the day it is told of.)

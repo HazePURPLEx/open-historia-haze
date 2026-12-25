@@ -46,7 +46,7 @@ import { militaryLookup } from "./militaryStats.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 import { powerEffectsOf } from "./powerEffects.js";
 import { techAtWork } from "./techAtWork.js";
-import { statsAtWork } from "./yourStats.js";
+import { statsAtWork, withReason } from "./yourStats.js";
 import { labsOpening } from "./space/atWork.js";
 import { spaceTechNamed } from "./space/places.js";
 import { FORESIGHT_SKIP, researchBoostOf } from "./ais.js";
@@ -708,12 +708,12 @@ const settlePeriod = (world, player, from, to, { round = 0, bounds = {}, only = 
     // Its field's stat rises: on his polity's sheet, or on his own record where he keeps it there.
     const ownField = Boolean(fieldStat) && !(fieldStat in stats) && Boolean(personStatRow(personal?.person, fieldStat));
     if (fieldStat && fieldStat in stats) stats[fieldStat] = clamp(round2((Number(stats[fieldStat]) || 0) + boost), ...rangeOf(bounds, fieldStat));
-    else if (ownField) personal = withPersonStat(personal, fieldStat, (personStatValue(personal, fieldStat) ?? 0) + boost).world;
+    else if (ownField) personal = withReason(personal, withPersonStat(personal, fieldStat, (personStatValue(personal, fieldStat) ?? 0) + boost).world, personStatRow(personal.person, fieldStat).key, { date, why: `${project.tech}, found` });
     // His own stats first (runtime/person.js): an effect on one of them moves his record, never a country's sheet.
     const own = list(tech?.effects).filter((effect) => personStatRow(personal?.person, effect.stat));
     for (const effect of own) {
       const now = personStatValue(personal, effect.stat) ?? 0;
-      personal = withPersonStat(personal, effect.stat, now + (Number(effect.change) || 0)).world;
+      personal = withReason(personal, withPersonStat(personal, effect.stat, now + (Number(effect.change) || 0)).world, personStatRow(personal.person, effect.stat).key, { date, why: `${project.tech}, found` });
     }
     const ownApplied = own.map((effect) => ({ stat: effect.stat, change: Number(effect.change) || 0 }));
     // Its own effects, once: on the scenario's stats and the game's own figures (withTechEffects).
