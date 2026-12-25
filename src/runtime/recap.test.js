@@ -103,3 +103,12 @@ test("bills he had nothing left to pay with are told, even where nothing was pai
   assert.equal(normalizeSchedule({ recaps: [broke] }).recaps[0].money.unpaid, 207.13);
   assert.equal("unpaid" in buildRecap({ before, after: afterSkip(), from: "2016-01-01", to: "2016-01-08" }).money, false);
 });
+
+test("the six largest sums, and what the smaller ones come to, so that they add up", () => {
+  const ledger = [100, -60, -50, -40, -30, -20, -10, -5].map((amount, at) => ({ date: "2016-01-08", text: `Line ${at}`, amount }));
+  const { money } = buildRecap({ before: { character: { ledger: [] } }, after: { character: { ledger } }, from: "2016-01-01", to: "2016-01-08" });
+  assert.deepEqual(money.more, { count: 2, amount: -15 });
+  assert.equal(money.lines.reduce((sum, line) => sum + line.amount, 0) + money.more.amount, money.in - money.out);
+  assert.deepEqual(normalizeSchedule({ recaps: [{ from: "2016-01-01", to: "2016-01-08", days: 7, money }] }).recaps[0].money.more, money.more);
+  assert.deepEqual([recapTitle(1), recapTitle(3)], ["Your day", "Your 3 days"]);
+});
