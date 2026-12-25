@@ -2,9 +2,9 @@
 from the proportions of a grown woman's face and what is this one's own; nothing of MB-Lab's heads is in the face, only its points. First python3 scan.py, once; then python3 family.py best her"""
 HER={
  # Seraphina, intimidating: a long face, a straight narrow nose, narrow level eyes under low brows, a strong jaw and chin
- 'bestFine':dict(mix=[2.49,-2.16,0.26,-1.82,0.56,-1.88,0.98,2.04,2.2,2.79,-0.72,-0.5,0.61,2.2,-0.7,-0.96,2.14,2.29,-0.29,1.09,-1.36,2.16,0.53,0.6,-1.06,1.48,0.44,-0.32,-0.4,0.75,-0.53,-1.78,2.34,1.71,-1.54,0.25,-3.56,0.6,-0.24,-1.58],bones=dict(out=.6,hollow=2.0),eyes=1.05,lips=dict(up=.2,low=.2),lids=dict(up=4,down=1),fold=dict(deep=.9,over=.2),puff=.8),
+ 'bestFine':dict(mix=[2.94,-1.61,-0.21,-2.47,0.89,-1.81,0.89,2.32,1.75,2.85,-1.18,-0.49,0.78,2.32,-0.69,-1,2.05,2.31,-0.39,1.43,-1.2,2.06,0.38,0.86,-0.59,1.44,-0.18,0.41,-0.4,0.8,-0.93,-1.5,2.61,1.59,-1.76,0.93,-4.15,0.61,-0.14,-1.37],bones=dict(out=.6,hollow=2.0),eyes=1.05,lips=dict(up=.2,low=.2),lids=dict(up=4,down=1),fold=dict(deep=.9,over=.2),puff=.8),
  # Sophie, a beauty with a secret: softer and shorter, open eyes, a wide mouth with its corners up
- 'bestWarm':dict(mix=[3.21,0.75,1.02,-0.56,-0,-0.56,2.22,0.67,-0.42,-1.88,0.16,-0.96,2.62,-1.32,-0.65,0.47,1.14,2.78,-0.99,1.1,-1.43,0.92,-1.31,1.74,-0.98,1.14,-0.24,-0.73,-2.03,0.17,-1.52,-2.69,2.15,1.72,0.18,0.78,-2.38,0.44,-0.79,0.68],bones=dict(out=1.0,hollow=2.0),eyes=1.05,lips=dict(up=.3,low=.2),lids=dict(up=2,down=0),fold=dict(deep=.9,over=.1),puff=.8),
+ 'bestWarm':dict(mix=[3.21,0.77,1,-0.52,-0.02,-0.49,2.23,0.58,-0.53,-1.86,0.21,-1.01,2.52,-1.4,-0.79,0.54,1.18,2.7,-0.93,1.07,-1.41,0.87,-1.32,1.73,-0.96,1.12,-0.17,-0.75,-2.01,0.2,-1.54,-2.73,2.12,1.68,0.19,0.83,-2.41,0.46,-0.8,0.65],bones=dict(out=1.0,hollow=2.0),eyes=1.05,lips=dict(up=.3,low=.2),lids=dict(up=2,down=0),fold=dict(deep=.9,over=.1),puff=.8),
  # Valeria, commanding: wide high cheekbones over a sharp jaw, long eyes that tilt up, full lips
  'bestDark':dict(mix=[2.08,0.59,-0.61,-3.94,0.36,1.01,2.42,0.87,-0.45,-0.67,-2.2,-1.43,0.44,1.65,-0.84,-0.18,2.42,1.02,-0.48,0.89,-2.37,0.92,-3.06,-0.11,-1.21,0.13,-1.07,2.24,0.32,-1.1,-0.46,-2.68,2.79,0.95,-1.65,0.69,-4.33,-0.41,1.07,-1.02],bones=dict(out=1.0,hollow=2.4),eyes=1.05,lips=dict(up=.4,low=.3,bow=.3),lids=dict(up=2,down=0),fold=dict(deep=1.,over=.2),puff=.8),
 }

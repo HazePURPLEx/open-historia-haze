@@ -174,7 +174,7 @@ export const skinMaterial = (maps, share, bars) => {
         if (carved > 0. && vPart < .5) { vec2 q = vec2(abs(vRest3.x), vRest3.y) - vec2(0., browAt.y); float front = smoothstep(browAt.z - .075, browAt.z - .030, vRest3.z);
           float along_ = clamp((q.x - .031) / .034, 0., 1.), d = (q.y - mix(-.0570, -.0300, along_)) / mix(.0120, .0085, along_), cheek = exp(-d * d) * smoothstep(.029, .046, q.x) * smoothstep(.078, .062, q.x);
           float beside = exp(-pow((q.x - .0125) / .0042, 2.)) * smoothstep(-.036, -.026, q.y) * smoothstep(.012, -.002, q.y), lip = exp(-pow(q.x / .0125, 2.) - pow((q.y + .0745) / .0040, 2.)), hollow = exp(-pow((q.x - .0225) / .0150, 2.) - pow((q.y - .0125) / .0048, 2.)) + .7 * exp(-pow((q.x - .0115) / .0050, 2.) - pow((q.y - .0050) / .0085, 2.)), jaw = smoothstep(-.070, -.092, q.y - .35 * max(0., q.x - .02)) * .5;
-          c *= mix(vec3(1.), vec3(.66, .52, .46), carved * front * clamp(cheek * .46 + beside * .38 + lip * .42 + hollow * .50 + jaw * .4, 0., .8)); }
+          c *= mix(vec3(1.), vec3(.64, .54, .50), carved * front * clamp(cheek * .46 + beside * .38 + lip * .42 + hollow * .50 + jaw * .4, 0., .8)); }
 #endif
         // brows, hair by hair (tools/scene-maker-faces/skin.py: brows): of the hair's own colour, fair hair's a little deeper, black hair's a little softer
         float fairHair = smoothstep(.06, .42, dot(hairTone, vec3(.33))), fairBrow = smoothstep(.04, .22, dot(hairTone, vec3(.33)));
