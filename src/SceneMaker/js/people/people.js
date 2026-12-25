@@ -83,23 +83,27 @@ class Person {
     this.root.add(m); this.meshes.push(m); return m;
   }
   #faces(mesh, V) {
-    const { data, meta, n } = this.figure, g = mesh.geometry, P = [], N = [], back = new Int32Array(n).fill(-1);
-    const full = new Float32Array(n * 3), moved = new Float32Array(n * 3), nor = new Float32Array(n * 3), base = normals(data.pos, this.figure.tri, new Float32Array(n * 3));
-    const more = expressions(data, base); for (const k of [...meta.expr, ...MORE]) {
-      full.fill(0); if (more[k]) full.set(more[k]); const ix = data[`x_${k}i`] ?? [], d = data[`x_${k}d`]; for (let i = 0; i < ix.length; i++) for (let c = 0; c < 3; c++) full[ix[i] * 3 + c] = d[i * 3 + c] * 5e-5;
-      for (let i = 0; i < full.length; i++) moved[i] = data.pos[i] + full[i];
-      normals(moved, this.figure.tri, nor); for (let i = 0; i < nor.length; i++) nor[i] -= base[i];
-      P.push(attr(spread(full, V, 3, new Float32Array(V.length * 3)), 3)); N.push(attr(spread(nor, V, 3, new Float32Array(V.length * 3)), 3));
-    }
-    g.morphAttributes.position = P; g.morphAttributes.normal = N; g.morphTargetsRelative = true; mesh.updateMorphTargets(); void back;
+    const g = mesh.geometry, P = [], N = [];
+    const all = this.#moves(), of = this.lib.faced ??= new Map(), key = `${this.who} ${mesh === this.head ? "head" : "lash"}`; if (!of.has(key)) of.set(key, all.map(([, go, turn]) => [spread(go, V, 3, new Float32Array(V.length * 3)), spread(turn, V, 3, new Float32Array(V.length * 3))]));
+    of.get(key).forEach(([go, turn], i) => { const own = /^blink/.test(all[i][0]) || OF_LIDS.includes(all[i][0]); P.push(attr(own ? go.slice() : go, 3)); N.push(attr(own ? turn.slice() : turn, 3)); });   // (the lids are each face's own, see #lids; the rest is the same for everybody with this body)
+    g.morphAttributes.position = P; g.morphAttributes.normal = N; g.morphTargetsRelative = true; mesh.updateMorphTargets();
+  }
+  /** Everything this body's face can do: [its name, how far each point goes, how each point's facing changes]. Worked out once for each body, from the triangles round what moves. */
+  #moves() {
+    const { data, meta, n, tri } = this.figure; if (data.moves) return data.moves; const base = normals(data.pos, tri, new Float32Array(n * 3)), more = expressions(data, base), far = [...meta.expr, ...MORE].map((k) => {
+      const full = more[k] ? Float32Array.from(more[k]) : new Float32Array(n * 3), ix = data[`x_${k}i`] ?? [], d = data[`x_${k}d`]; for (let i = 0; i < ix.length; i++) for (let c = 0; c < 3; c++) full[ix[i] * 3 + c] = d[i * 3 + c] * 5e-5; return [k, full]; });
+    const goes = new Uint8Array(n), turns = new Uint8Array(n), near = []; for (const [, full] of far) for (let i = 0; i < full.length; i++) if (full[i]) goes[(i / 3) | 0] = 1;
+    for (let t = 0; t < tri.length; t += 3) if (goes[tri[t]] || goes[tri[t + 1]] || goes[tri[t + 2]]) turns[tri[t]] = turns[tri[t + 1]] = turns[tri[t + 2]] = 1; for (let t = 0; t < tri.length; t += 3) if (turns[tri[t]] || turns[tri[t + 1]] || turns[tri[t + 2]]) near.push(tri[t], tri[t + 1], tri[t + 2]);
+    const round = Uint32Array.from(near), moved = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+    return data.moves = far.map(([k, full]) => { for (let i = 0; i < full.length; i++) moved[i] = data.pos[i] + full[i]; normals(moved, round, nor); const turn = new Float32Array(n * 3); for (let i = 0; i < n; i++) if (turns[i]) for (let c = i * 3; c < i * 3 + 3; c++) turn[c] = nor[c] - base[c]; return [k, full, turn]; });
   }
   setShape(shape = {}, byHand = false) {
     const f = this.figure; f.set(shape); this.shape = { ...shape }; this.skull = null;
     for (const m of [this.head, this.body, this.lashes]) this.#fill(m, f.pos, f.nor);
     for (const w of Object.values(this.worn)) if (!w.hair) this.#fit(w); else if (byHand && !this.#underHair(w)) this.#fit(w, true); else w.lies = null; this.#tuckIn(); this.#small(true); this.#shave();
-    // While a slider is being drawn along, long hair goes with the head as it was laid; it is laid anew once the slider rests, as that takes a moment.
-    const now = performance.now(), along = now - (this.shapedAt ?? -9999) < 260, hair = this.worn.hair; clearTimeout(this.laying);
-    if (along && hair?.laid && !hair.lies) { this.#fit(hair, true); this.laying = setTimeout(() => { if (!this.gone) { this.#drape(); this.version++; this.lib.woke?.(); } }, 170); } else this.#drape();
+    // While a slider is being drawn along, long hair goes with the head as it was laid, cloth keeps the way it lies on a lap, and the lids the way they shut; all are done anew once the slider rests, as that takes a moment.
+    const now = performance.now(), along = this.along = now - (this.shapedAt ?? -9999) < 260, hair = this.worn.hair, later = along && hair?.laid && !hair.lies; clearTimeout(this.laying);
+    if (later) this.#fit(hair, true); else this.#drape(); if (along) this.laying = setTimeout(() => { this.along = false; if (this.gone) return; if (later) this.#drape(); this.#lids(); this.version++; this.lib.woke?.(); }, 170);
     this.shapedAt = performance.now();
     if (this.worn.top && this.worn.bottom?.lap && !this.#tucks()) this.worn.top.mat.userData.u.cutY.value = this.#waist(this.worn.bottom);
     const w = f.want, lean = 1 - .55 * Math.max(0, w.weight) - .6 * Math.max(0, w.stomach);
@@ -117,9 +121,9 @@ class Person {
   }
   /** The eyes shut as this face's own lids do. (three.js keeps a mesh's movements on the graphics card until it is let go.) */
   #lids() {
-    const f = this.figure; let l = lids(f, 1), r = lids(f, -1); if (!l && !r) return; if (!l || !r) { f.lids = null; l = lids(f, 1); r = lids(f, -1); if (!l || !r) return; }
+    const f = this.figure; let l = lids(f, 1, undefined, this.along), r = lids(f, -1, undefined, this.along); if (!l && !r) return; if (!l || !r) { f.lids = null; l = lids(f, 1); r = lids(f, -1); if (!l || !r) return; }
     const put = (k, s) => { const at = FACE_KEYS.indexOf(k); for (const m of [this.head, this.lashes]) { const g = m.geometry; spread(s.move, m.V, 3, g.morphAttributes.position[at].array); spread(s.turn, m.V, 3, g.morphAttributes.normal[at].array); } }; put("blinkL", l.shut); put("blinkR", r.shut);
-    for (const k of OF_LIDS) put(k, { move: l[k].move.map((v, i) => v + r[k].move[i]), turn: l[k].turn.map((v, i) => v + r[k].turn[i]) }); for (const m of [this.head, this.lashes]) m.geometry.dispose();
+    for (const k of OF_LIDS) { const both = l[k], o = r[k]; for (const i of o.on) for (let c = i * 3; c < i * 3 + 3; c++) { both.move[c] += o.move[c]; both.turn[c] += o.turn[c]; } put(k, both); } for (const m of [this.head, this.lashes]) m.geometry.dispose();
   }
   #eyes() { const f = this.figure; this.eyeL.position.fromArray(f.eyes.left); this.eyeR.position.fromArray(f.eyes.right); this.eyeL.scale.setScalar(f.eyeSize.left * .985); this.eyeR.scale.setScalar(f.eyeSize.right * .985);
     const [, y, z] = f.mouth.lips, s = (f.eyes.left[1] - y) / .0625; this.throat.position.set(0, y - .005 * s, z - .038 * s); this.throat.scale.set(.028 * s, .021 * s, .020 * s); }
@@ -152,7 +156,13 @@ class Person {
   #fit(w, live = false) {
     if (w.hair) { const p = w.mesh.geometry.attributes.position, fall = this.#fall(w); w.tie.move(this.figure, w.data.pos, p.array); if (fall) for (let i = 0; i < fall.length; i++) p.array[i * 3 + 1] += fall[i]; if (live && w.laid) for (let i = 0; i < w.laid.length; i++) p.array[i] += w.laid[i]; p.needsUpdate = true; if (live) this.#underHat(w); return; }
     w.tie.move(this.figure, w.data.pos, w.pos); if (w.out) w.tie.ease(w.data.pos, w.pos, w.out, w.tri); Tie.follow(w.data, w.pos, 3, w.data.pos); this.#patched(w, w.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor);
-    if (w.lap && !live) { const a = w.mesh.geometry.attributes.lapv, over = !w.long;   /* sitting down, a top's front goes into the lap and does not fold over on itself */ const to = w.tie.lap(this.figure, w.pos, w.nor, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 1] + (over ? .07 : .02), w.tri, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 2], over ? -.04 : 0); Tie.follow(w.data, to, 4); spread(to, w.data.V, 4, a.array); a.needsUpdate = true; }
+    if (w.lap && !live) w.lays = { pos: w.pos.slice(), nor: w.nor.slice(), J: this.figure.joints.slice() };   // (how it lies on a lap: worked out when somebody sits down in it)
+  }
+
+  /** Where a skirt or a top's front goes when they sit: see Tie.lap. */
+  #lays(w) {
+    const { pos, nor, J } = w.lays, a = w.mesh.geometry.attributes.lapv, over = !w.long, o = this.figure.meta.bones.indexOf("upperleg01.L") * 6; w.lays = null;   /* sitting down, a top's front goes into the lap and does not fold over on itself */
+    const to = w.tie.lap(this.figure, pos, nor, J[o + 1] + (over ? .07 : .02), w.tri, J[o + 2], over ? -.04 : 0); Tie.follow(w.data, to, 4); spread(to, w.data.V, 4, a.array); a.needsUpdate = true;
   }
 
   /** What is on the skin of the face for good: the lines of their age, and look.marks = { freckles: 0..1, beauty: a key of BEAUTY, scar: a key of SCARS }. */
@@ -423,7 +433,7 @@ class Person {
     this.throat.visible = !this.headless && this.head.visible && get("teeth") > .02;
     const x = (f.lookX || 0) * .5, y = -(f.lookY || 0) * .38; this.eyeL.rotation.set(y, x + .02, 0); this.eyeR.rotation.set(y, x - .02, 0); this.eyeMat.userData.u.look.value.set(Math.sin(x), -Math.sin(y));
   }
-  #lap() { for (const g of [this.worn.top, this.worn.bottom, this.worn.onepiece, this.worn.over]) if (g?.lap) ["L", "R"].forEach((q, i) => g.lap.value.setComponent(i, Math.min(1, Math.max(0, 1 - this.bones["upperleg02." + q].matrixWorld.elements[5]) * 1.28 - .08))); }
+  #lap() { for (const g of [this.worn.top, this.worn.bottom, this.worn.onepiece, this.worn.over]) if (g?.lap) { ["L", "R"].forEach((q, i) => g.lap.value.setComponent(i, Math.min(1, Math.max(0, 1 - this.bones["upperleg02." + q].matrixWorld.elements[5]) * 1.28 - .08))); if (g.lays && (!this.along || Math.max(g.lap.value.x, g.lap.value.y) > 0)) this.#lays(g); } }
   /** Hair swings a little behind the head and hangs towards the floor however the head is turned. */
   update(dt = 0) {
     // a skirt lies on the legs when they are raised, seated or lying, and does not stand out from them
