@@ -44,12 +44,13 @@ def gathered(H,G,layers=GATHER,seg=9,bump=.0,seed=70,where=None,ring=.008,out=.0
     """hair combed back from its whole edge to one place G in thick locks. layers: (gap, height, width, strips, only this near the edge)"""
     ms=[]
     for li,(gap,h,w,sp,far) in enumerate(layers):
-        R=H.roots(gap,seed+li,lo=.0008,where=where); R=R[edge_dist(H,R)<far]; rng=np.random.default_rng(seed+li)
+        gap,w=(gap*.84,w*.74) if H.who=='her' else (gap,w); R=H.roots(gap,seed+li,lo=.0008,where=where); R=R[edge_dist(H,R)<far]; rng=np.random.default_rng(seed+li)
         if edge: # a close row along the whole hairline, so it is combed cleanly back
-            a=np.arange(-180,180,6.5)+li*3.2; e=H.edge(a); e[:,1]+=-.0008+.0035*li; e=H.on(e-C0); e=e if where is None else e[where(e)]; R=np.r_[R[cKDTree(e).query(R)[0]>gap*.5] if len(e) else R,e]
+            st_=4.3 if H.who=='her' else 6.5; a=np.arange(-180,180,st_)+li*st_*.5; e=H.edge(a); e[:,1]+=-.0008+.0035*li; e=H.on(e-C0); e=e if where is None else e[where(e)]; R=np.r_[R[cKDTree(e).query(R)[0]>gap*.5] if len(e) else R,e]
         if part is not None: # and one along the parting
             t=np.arange(li*1.2,len(part)-1,2.4); q=np.stack([np.interp(t,np.arange(len(part)),part[:,c]) for c in range(3)],1); q=H.on(q+np.array([np.sign(G[0])*(.0018+.0022*li),0,0])-C0); R=np.r_[R[cKDTree(q).query(R)[0]>gap*.5],q]
         ey,ez,ea,eb=EAR[H.who]; R=R[(np.linalg.norm(R-G,axis=1)>.024)&((li==0)|~((R[:,1]<ey+ea*1.0)&(R[:,2]>ez)))]; n=len(R); P,nG=comb_to(H,R,G,h*rng.uniform(.9,1.1,n),bump=bump*(.8+.1*li),ring=ring,out=out); ms.append(calmed(H,tresses(H,P,w*rng.uniform(.85,1.15,n)*(.70+.30*st(.002,.014,edge_dist(H,P[:,0]))),rng.choice(sp,n),th=thick,seg=seg,root=.75,belly=.25,tip=.40,taper=.55,seed=seed+li,loose=.10,v=(0.,.84),rise=.010),lambda X:G-X,.2))
+    if H.who=='her': ms.append(babies(H,lambda X:np.stack([np.sign(X[:,0])*.55,-.55+0*X[:,0],-.35+0*X[:,0]],1),gap=.0048,length=(.008,.014),w=.0115,lo=.0008,hi=.0050,seg=2,h=.0014,where=lambda X:(H.az(X)<100)&((where is None) or where(X))))   # (short fine hairs over the edge)
     return ms,nG
 def outs(q,o,seg): return lambda Q:np.stack([o[:,min(int(k*(o.shape[1]-1)/(Q.shape[1]-1)),o.shape[1]-1)] for k in range(Q.shape[1])],1)
 def tail(H,G,nG,L=.30,n=34,r0=.009,r1=.024,seed=5,axis=None,wave=(.007,.15),strips=(0,1),w=.024,seg=18,thick=.5,**k):
