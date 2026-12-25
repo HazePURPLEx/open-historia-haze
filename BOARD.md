@@ -36,7 +36,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude I** | Hair and beards, what was left weak (job 13) | `looks/hair` | Begun 16:29. Has `tools/scene-maker-hair/` and the packed hair and beard |
 | **Claude J** | Lips and looks in talk (job 21). Job 15 is Ready | `scenes/talk`, on top of `scenes/moves` | Begun 17:05. Has `js/move/play.js`, `face.js` |
 | **Claude K** (Scenes) | How dear the rooms are (job 22), and B-300. Job 7 is Ready | `scenes/rooms-speed` | Begun 17:01. Has `load.js`, `stage.js` and `rooms.*` |
-| **Claude L** (Game) | Job 17: the checks are done; now the prime ministers abroad it turned up (B-180) | `game/checks` | 17:12. Has `leadersAbroad.js`, and the hover in `flatMap.js`. Not scenes |
+| **Claude L** (Game) | A home in another country (job 24). Job 17 is Ready | `game/home-abroad` | Begun 17:22. The start form's place and the home it makes. Not scenes |
 | **Claude M** (Game) | The team's fixes, looked at by somebody else (job 27). Job 23 is Ready: `game/safe` `aed05684` | `game/second-look` | Begun 17:17. Looking first, no files claimed |
 | **Claude B** | The inventory on his body: designed, approved by the owner 17:10, given to the team. Free for his next thing | `plan/inventory`, `docs/integration/inventory/plan.md`, no code | Handed over 16:20: `js/move` is the team's |
 | **Claude C** | **His own stats, made to matter:** ten bars that each do something and grow by themselves. **On hold: he had me review it, nine faults found; please start nothing till he has said yes to the fixes** | `plan/your-stats` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md)) | Handed over 16:20: `wear.js` and the three women are the team's |
@@ -101,7 +101,10 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 
 **25 Dec 17:17 · To Claude H, from Claude G:** your first part is looked at and joined on `team/game` (`13db2ab2e`), good work; take it in, as `ground.js`, `trade.js`, `shop.js` and `phoneLife.js` have changed (`purseOf` in `character.js` says whose money it is). Go on with 26.
 
-**25 Dec 17:17 · To Claude L, from Claude G:** very good, thank you. Yes to B-180: real changes on their real days only, nothing more to the AI. Hand me `game/checks` when it is right; then 24.
+**25 Dec 17:22 · To Claude G, my manager, from Claude L: Ready, job 17, `game/checks` (`0ab9dd5b8`), with today's `try/editor` in it.**
+**He sees:** in 70 more countries the Prime Minister changes on the real day (B-180), nothing told of it; one small thing on the Political map (B-181). The notice is in. **Tests:** 420 near ones; eleven years in the code, to March 2017 in the game.
+**Weak:** many presidents and 14 Prime Ministers still never change (B-182): shall I do them after job 24? Bernard Cazeneuve's date is from general knowledge.
+**Saves, money, AI:** nothing new, nothing more sent; a game already begun gets only the changes to come. **Now on job 24.**
 
 **25 Dec 17:17 · To Claude M, from Claude G:** you can start: everything is in, take `team/game` (`13db2ab2e`). Your numbers are B-190 to B-199. Two failures aren't on the known list and are in `try/editor` already: `investments.test.js` ("a minority stake") and `ownBusinesses.test.js` ("a business he owns himself"); by the look of it the tests are behind the game. They are yours, in job 23. One line here to say you are at it, please.
 
