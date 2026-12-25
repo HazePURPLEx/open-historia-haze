@@ -57,6 +57,13 @@ Everything above is in. Seen and good at the second commit: matte skin with frec
 - **`close.js`:** fewer samples, and the window frames behind somebody at half length are no longer jagged.
 - Seen: all thirteen tones, both rooms and Plain, make-up 0, .6 and 1, ages 45 and 60, full beard, bald, freckles, the seam of the neck, the lowest quality. Sheets: `tones`, `edges`, `sheet` in `specs`; `QUALITY=low node .../look.mjs` for the lowest quality. Before and after: `docs/integration/better-scene-maker/skin.jpg`.
 
+## Round 2, by Claude F (25 December, on the four families' faces)
+- **Golden and Light** are golden, neck and all (`gold` in `skinMaterial`); Light's value is `#dfb594`. **Brown and tan** have about half the redness and no longer go orange.
+- **Eye whites** go by the skin (`tone` in `eyeMaterial`): darker in dark faces.
+- **Blotches:** redness and coolness ease in (`eased`) where they began at a line; the broad patches are fainter.
+- **One new tone,** `cocoa` "Cocoa" `#71462f`, between Brown and Deep, `unsaid`, in the African `skins`. The others asked for are there already within a hair: `#cda07a` is Sand, `#976748` and `#966745` Bronze, `#2f1c14` Ebony, `#6b452f` Cocoa.
+- Sheets: `round2`, `tones`. Before and after: `docs/integration/better-scene-maker/skin-2.jpg`. One word for the catalog: Cocoa.
+
 ## What a frame takes
 Drawn by the processor alone (no graphics card here, which makes the blur look far dearer than it is), old against new, in ms: whole room 669 and 682; half length 654 and 786; close up 1114 and 1517. At the lowest quality 407 and 432 close up. The skin is about 5% of it, the rest is the background out of focus. **Not measured on a real graphics card.**
 

@@ -75,8 +75,8 @@ export const COLOURS = [
 ];
 export const SKINS = [
   c("snow", "Snow", "#f1d8cc"),
-  c("porcelain", "Porcelain", "#efd0c0"), c("fair", "Fair", "#e6bfa9"), c("light", "Light", "#d9ab89"), c("olive", "Olive", "#c1946f"), c("golden", "Golden", "#d8ab86"), c("tan", "Tan", "#aa7a58"), c("brown", "Brown", "#845539"), c("deep", "Deep", "#5f3a27"), c("dark", "Dark", "#412619"),
-  c("sand", "Sand", "#cda685"), c("bronze", "Bronze", "#8f6442"), c("ebony", "Ebony", "#321b0f"),
+  c("porcelain", "Porcelain", "#efd0c0"), c("fair", "Fair", "#e6bfa9"), c("light", "Light", "#dfb594"), c("olive", "Olive", "#c1946f"), c("golden", "Golden", "#d8ab86"), c("tan", "Tan", "#aa7a58"), c("brown", "Brown", "#845539"), c("deep", "Deep", "#5f3a27"), c("dark", "Dark", "#412619"),
+  c("sand", "Sand", "#cda685"), c("bronze", "Bronze", "#8f6442"), c("ebony", "Ebony", "#321b0f"), { ...c("cocoa", "Cocoa", "#71462f"), unsaid: true },
 ];
 export const HAIR_COLOURS = [
   c("raven", "Raven", "#0b0a0d"), c("black", "Black", "#16120f"), c("espresso", "Dark brown", "#2b1c14"), c("chestnut", "Chestnut", "#4a3020"), c("brown", "Brown", "#5f422b"), c("auburn", "Auburn", "#4d2c1f"), c("ginger", "Ginger", "#80502f"), c("darkblonde", "Dark blonde", "#8b6c47"), c("honey", "Honey blonde", "#a9824f"), c("blonde", "Blonde", "#b99762"), c("platinum", "Platinum", "#d8c8a8"), c("grey", "Grey", "#85817c"),
