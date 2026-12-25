@@ -36,7 +36,7 @@ export class Body {
   constructor(who) {
     this.who = who; this.P = BONES.map(() => v3()); this.Q = BONES.map(() => q4()); this.L = BONES.map(() => q4()); this.off = BONES.map(() => v3()); this.R = BONES.map(() => v3());
     this.x = new Float64Array(SIZE); this.person = null; this.version = -1; this.bones = null; this.H = v3(); this.chestPivot = v3(); this.neckPivot = v3(); this.bellyPivot = v3();
-    this.ax = { lean: v3(), roll: v3(), tilt: v3(), ct: v3(), cl: v3(), cs: v3(), nt: v3(), nn: v3(), nk: v3() }; this.shrug = 0; this.bent = [false, false]; this.lower = who === "him" ? 1 : 0;
+    this.ax = { lean: v3(), roll: v3(), tilt: v3(), ct: v3(), cl: v3(), cs: v3(), nt: v3(), nn: v3(), nk: v3() }; this.shrug = 0; this.quick = 0; this.bent = [false, false]; this.lower = who === "him" ? 1 : 0;
     this.sh = [v3(), v3()]; this.hipJ = [v3(), v3()]; this.palmAt = [v3(), v3()]; this.palmN = [v3(), v3()]; this.palmD = [v3(), v3()]; this.elbow = [v3(), v3()]; this.wrist = [v3(), v3()]; this.knee = [v3(), v3()]; this.ankle = [v3(), v3()]; this.ball = [v3(), v3()];
     this.lips = v3(); this.brow = v3(); this.eye = v3(); this.front = v3(); this.up = v3(); this.skull = v3(); this.flat = [0, 0]; this.legReach = [0, 0]; this.lifted = [0, 0];
     this.solids = Array.from({ length: 8 }, () => ({ bone: 0, share: 0, neck: 0, at: v3(), c: v3(), a: .1, b: .1, v: .1, off: 0 }));
@@ -136,7 +136,7 @@ export class Body {
   // One leg. The foot is flat when it bears, and goes up on its toes by itself when the hips are too high for it.
   leg(k, knee = this.x[LEG[k] + KNEE]) {
     const l = this.l[k], { P, Q, x } = this, i = LEG[k], [t1, t2, s1, s2, ft, toe] = l.ids, S = this.hipJ[k], y = x[i + FY], dir = turn(qb, Y, x[i + FDIR]); let lift = x[i + LIFT];
-    set(a1, x[i + FX], y + l.high, x[i + FZ]); sub(a2, S, a1); const d0 = len(a2) || 1e-6, bears = soft((a2[1] / d0 - .12) / .35), most = l.len * .9965, over = hinge(d0 - most, .006); if (over > 0 && bears > 0) lift = mix(lift, Math.max(lift, 0), soft(over / .015)) + Math.asin(clamp(over / Math.max(.45, a2[1] / d0) / (Math.hypot(l.ball[2], l.high) || .15), 0, .92)) * bears; this.lifted[k] = lift; this.flat[k] = bears;
+    set(a1, x[i + FX], y + l.high, x[i + FZ]); sub(a2, S, a1); const d0 = len(a2) || 1e-6, bears = soft((a2[1] / d0 - .12) / .35), most = l.len * (.9965 - .034 * this.quick), over = hinge(d0 - most, .006 + .03 * this.quick); if (over > 0 && bears > 0) lift = mix(lift, Math.max(lift, 0), soft(over / .015)) + Math.asin(clamp(over / Math.max(.45, a2[1] / d0) / (Math.hypot(l.ball[2], l.high) || .15), 0, .92)) * bears; this.lifted[k] = lift; this.flat[k] = bears;
     // (Legs out along the floor lie on the backs of the heels, whatever is worn on them; on a side, on the edge of the foot.)
     let lies = .052; if (bears < 1 && this.cover) { a1[1] = y + .06; sub(a2, a1, S); norm(a2, a2); set(a4, 0, .38, 1); spin(a3, Q[0], a4); square(a3, a3, a2); lies = mix(.052, Math.max(.052, this.cover.shoe[3] * .92 + l.high * .38 + .004), soft(a3[1] * 1.3)); } a1[1] = y + mix(lies, l.high, bears);
     if (Math.abs(lift) > 1e-4) { const pivot = lift > 0 ? l.ball : l.heel; qx(qa, dir, lift); spin(a3, dir, pivot); add(a3, a3, a1); spin(a4, qa, pivot); sub(a1, a3, a4); } else qput(qa, dir);
@@ -148,7 +148,10 @@ export class Body {
     addMul(a2, S, w, L); sub(a2, a2, P[s1]); norm(a2, a2); square(a5, a5, a2); axes(qc, a2, a5); qmul(Q[s1], qc, l.bs); qput(Q[s2], Q[s1]); spin(a3, Q[s1], this.off[s2]); add(P[s2], P[s1], a3); spin(a3, Q[s2], this.off[ft]); add(P[ft], P[s2], a3); put(this.ankle[k], P[ft]);
     // Loose feet hang from the shin, toes a little down; on the knees they lie back flat.
     spin(a3, Q[s1], Z); const kneel = soft(-a3[1] * 1.4 - .3), loose = (24 + 44 * kneel) * RAD; qx(qd, Q[s1], loose); const flat = bears * soft((-a2[1] - .3) / .35); between(Q[ft], qd, qa, flat); if (lift > 0) between(Q[toe], Q[ft], dir, flat); else qput(Q[toe], Q[ft]);
-    spin(a3, Q[ft], this.off[toe]); add(P[toe], P[ft], a3); put(this.ball[k], P[toe]);
+    spin(a3, Q[ft], this.off[toe]); add(P[toe], P[ft], a3);
+    // (A loose foot that would hang through the floor is tipped up till its ball lies on it.)
+    if (flat < 1 && this.ground) { const low = this.ground(P[toe][0], P[toe][2]) + l.high + l.toe[1] - P[toe][1], r = hinge(low - .004, .004) * (1 - soft((low - .1) / .06)); if (r > 1e-5) { const far = len(a3), up = clamp(a3[1] + r, -far, far * .9), side = Math.hypot(a3[0], a3[2]) || 1e-6, f = Math.sqrt(far * far - up * up) / side; set(a4, a3[0] * f, up, a3[2] * f); swing(qd, a3, a4); qmul(Q[ft], qd, Q[ft]); qmul(Q[toe], qd, Q[toe]); add(P[toe], P[ft], a4); } }
+    put(this.ball[k], P[toe]);
   }
 
   // Into the bones: each one's turn against its parent, and where the hips are.

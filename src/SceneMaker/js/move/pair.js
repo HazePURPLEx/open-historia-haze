@@ -303,6 +303,7 @@ export class Pair {
   felt() { for (let b = 0; b < 2; b += 1) { const p = this.b[b].person; if (p?.press) pressAll(p.press, this, b); } }
 
   run(links = this.links) {
+    if (!this.track) for (const b of this.b) b.quick = 0;
     // (Somebody who isn't there holds nobody, and nobody holds them.)
     const [A, B] = this.b, alone = this.gone[0] === 1 || this.gone[1] === 1; if (alone && links.some((l) => !l.own)) links = links.filter((l) => l.own); this.links = links; for (const b of this.b) { b.kneeWas ||= [v3(), v3()]; }
     this.together = dist(this.base[0].subarray(0, 3), this.base[1].subarray(0, 3)) < 1.25 && !alone; this.floor ||= [0, 0]; for (let i = 0; i < 2; i += 1) { const x = this.base[i]; this.floor[i] = this.ground(x[HX], x[HZ]) + this.b[i].rest(x) * .985; if (this.feetGive && x[HY] < this.floor[i]) x[HY] = this.floor[i]; }
