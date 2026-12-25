@@ -114,13 +114,13 @@ Measured on a machine with **no graphics card** (software drawing), so a normal 
 | Files read from his own disk | 7.5 to 8.2 MB |
 | One saved picture | about 10 KB |
 
-- His figure is a **still picture**, never a live 3D view. It is made only while the Things page is open and only when his looks or clothes changed, The 3D is kept while the page is open and given back when it closes (given back after each picture, every change would cost the 5 to 6 s again).
+- His figure is a **still picture**, never a live 3D view. It is made only while the Things page is open and only when his looks or clothes changed. The 3D is kept while the page is open and given back when it closes (given back after each picture, every change would cost the 5 to 6 s again).
 - The last picture shows meanwhile, and everything can be pressed. Where 3D does not run: a plain drawn outline.
 - Pictures are kept in the browser's store by a key of looks and clothes, the last 20 of them. **Never in the save.**
 - **What a thing looks like is never read from its name.** A possession gets `looks` (a scene maker piece and colour): set by us for the Shop and the starting things, by him with one press for anything else. Until then the figure shows a plain one for that slot.
 - Nothing of it is loaded by the map, a skip, the Advisor or the start of the game.
 
-## The job board (none given out)
+## The job board
 
 | # | Job | Main files | After | Done when |
 |---|---|---|---|---|
