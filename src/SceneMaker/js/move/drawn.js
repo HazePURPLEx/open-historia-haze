@@ -8,10 +8,11 @@ import { Cover } from "./cover.js";
 const KINDS = 6, THUMB = .016, PALM = [[.35, 0], [.62, .02], [.62, -.02], [.92, .026], [.92, 0], [.92, -.026]], RAD = Math.PI / 180, TURN = [[[0, 34], [-45, 60]], [[-46, 64], [-34, 60], [-20, 42]]];
 const CLOSED = [.7, .7, .5], NEAR = .024, POINTS = [[.36, 0], [.78, 0], [.78, .022], [.78, -.022], [1.12, 0]];
 export class Drawn {
-  constructor(body) { this.body = body; this.key = null; this.at = null; this.n = 0; }
+  // (`hand`: one hand of theirs and nothing else, for whoever holds it.)
+  constructor(body, hand = -1) { this.body = body; this.key = null; this.at = null; this.n = 0; this.of = hand; this.H = hand < 0 ? 6250 : 30000; }
   // Which corners: one of every centimetre or so (closer together on a head: a nose is thin), without hair, shoes, hands and what hangs loose from the hips.
   gather() {
-    const B = this.body, p = B.person, key = Cover.of(p); if (this.key === key) return this.n > 0; this.key = key; this.n = 0; if (!p?.meshes || !p.worn || !p.figure) return false;
+    const B = this.body, p = B.person, key = Cover.of(p); if (this.key === key) return this.n > 0; this.key = key; this.n = 0; if (!p?.meshes || !p.worn || !p.figure) return false; if (this.of >= 0) return this.gatherHand(p);
     const names = p.figure.data.meta.bones, side = names.map((n) => (/arm|clavicle|shoulder/.test(n) ? (/R$/.test(n) ? 2 : 1) : 0)), out = names.map((n) => /wrist|finger|foot|toe|jaw|eye|tongue|special/.test(n)), low = names.map((n) => /upperleg|lowerleg/.test(n)), upper = names.map((n) => /upperarm|lowerarm/.test(n)), part = names.map((n) => (/upperarm/.test(n) ? 1 : /lowerarm/.test(n) ? 2 : n === "head" ? 3 : /(upper|lower)leg/.test(n) ? (/R$/.test(n) ? 5 : 4) : 0)), X = [], N = [], I = [], W = [], S = [], G = [];
     // Under a skirt or a dress it is her legs a hand comes to lie on, and they are there whether the skin under it is being drawn or not (it isn't while she stands, and she may have been standing when this was asked).
     const bare = Object.values(p.worn).some((w) => w.long) && !(p.worn.bottom && !p.worn.bottom.long);
@@ -19,6 +20,10 @@ export class Drawn {
       const slot = Object.keys(p.worn).find((s) => p.worn[s].mesh === m); if (m === p.lashes || m === p.beard?.mesh || m.userData?.small || /hair|necklace|shoes/.test(slot || "")) continue; const g = m.geometry, a = g.attributes, T = g.index?.array, P = a.position?.array, Q = a.normal?.array, J = a.skinIndex?.array, K = a.skinWeight?.array; if (!T?.length || !P || !Q || !J || !K) continue; const scale = Q instanceof Int8Array ? 1 / 127 : 1, used = new Uint8Array(a.position.count), seen = new Set(), loose = p.worn[slot]?.long, all = m === p.body && bare ? [...T, ...p.figure.data.bodyI.filter((i) => low[J[i * 4]])] : T;
       for (const i of all) { if (used[i]) continue; used[i] = 1; let b = 0; for (let c = 1; c < 4; c += 1) if (K[i * 4 + c] > K[i * 4 + b]) b = c; const bone = J[i * 4 + b]; if (out[bone] || (loose && low[bone])) continue; const fine = part[bone] === 3 ? 140 : 80, id = `${Math.round(P[i * 3] * fine)},${Math.round(P[i * 3 + 1] * fine)},${Math.round(P[i * 3 + 2] * fine)}`; if (seen.has(id)) continue; seen.add(id); for (let c = 0; c < 3; c += 1) { X.push(P[i * 3 + c]); N.push(Q[i * 3 + c] * scale); } for (let c = 0; c < 4; c += 1) { I.push(J[i * 4 + c]); W.push(K[i * 4 + c] / 255); } S.push(upper[bone] ? side[bone] : 0); G.push(part[bone]); } }
     this.n = S.length; this.X = Float32Array.from(X); this.N = Float32Array.from(N); this.I = Uint8Array.from(I); this.W = Float32Array.from(W); this.S = Uint8Array.from(S); this.G = Uint8Array.from(G); this.now = new Float32Array(this.n * 3); this.nor = new Float32Array(this.n * 3); return this.n > 0; }
+  gatherHand(p) {
+    const end = this.of ? "R" : "L", kind = p.figure.data.meta.bones.map((n) => (n === `wrist.${end}` ? 0 : /^finger/.test(n) && n.endsWith(end) ? +n[6] : -1)), a = p.body.geometry.attributes, P = a.position.array, Q = a.normal.array, J = a.skinIndex.array, K = a.skinWeight.array, scale = Q instanceof Int8Array ? 1 / 127 : 1, X = [], N = [], I = [], W = [], G = [], seen = new Set();
+    for (const i of p.figure.data.bodyI) { let b = 0; for (let c = 1; c < 4; c += 1) if (K[i * 4 + c] > K[i * 4 + b]) b = c; const g = kind[J[i * 4 + b]]; if (g < 0) continue; const id = `${Math.round(P[i * 3] * 240)},${Math.round(P[i * 3 + 1] * 240)},${Math.round(P[i * 3 + 2] * 240)}`; if (seen.has(id)) continue; seen.add(id); for (let c = 0; c < 3; c += 1) { X.push(P[i * 3 + c]); N.push(Q[i * 3 + c] * scale); } for (let c = 0; c < 4; c += 1) { I.push(J[i * 4 + c]); W.push(K[i * 4 + c] / 255); } G.push(g); }
+    this.n = G.length; this.X = Float32Array.from(X); this.N = Float32Array.from(N); this.I = Uint8Array.from(I); this.W = Float32Array.from(W); this.S = new Uint8Array(this.n); this.G = Uint8Array.from(G); this.now = new Float32Array(this.n * 3); this.nor = new Float32Array(this.n * 3); return this.n > 0; }
   // As they stand now: with their bones, the same mix of two ways as the graphics card's (people/skeleton.js). Only what is within reach of `c`.
   pose(c, reach = .19, P = this.body.P) {
     const { Q, R } = this.body, { X, N, I, W, now, nor } = this; this.near = this.near || []; let n = 0; for (let v = 0; v < this.n; v += 1) {
@@ -29,7 +34,7 @@ export class Drawn {
   // Of those, the ones within `reach` of `c`, close together in one row: where, which way out, and which part (0: neither half of an arm).
   only(c, reach, arm) {
     const { now, nor, near, S, G } = this, most = reach * reach; if (!this.few || this.few.length < this.n * 7) { this.few = new Float64Array(this.n * 7); this.far = new Float64Array(this.n); } const T = this.few; let n = 0;
-    for (let i = 0; i < this.count; i += 1) { const v = near[i], o = v * 3; if (arm && (arm === 3 ? S[v] : S[v] === arm)) continue; const x = now[o] - c[0], y = now[o + 1] - c[1], z = now[o + 2] - c[2]; if (x * x + y * y + z * z > most) continue; const j = n * 7; T[j] = now[o]; T[j + 1] = now[o + 1]; T[j + 2] = now[o + 2]; T[j + 3] = nor[o]; T[j + 4] = nor[o + 1]; T[j + 5] = nor[o + 2]; T[j + 6] = G[v]; n += 1; } this.fewer = n; }
+    for (let i = 0; i < this.count; i += 1) { const v = near[i], o = v * 3; if (arm && (arm === 4 ? G[v] : arm === 3 ? S[v] : S[v] === arm)) continue; const x = now[o] - c[0], y = now[o + 1] - c[1], z = now[o + 2] - c[2]; if (x * x + y * y + z * z > most) continue; const j = n * 7; T[j] = now[o]; T[j + 1] = now[o + 1]; T[j + 2] = now[o + 2]; T[j + 3] = nor[o]; T[j + 4] = nor[o + 1]; T[j + 5] = nor[o + 2]; T[j + 6] = G[v]; n += 1; } this.fewer = n; }
   // How far a place is under what is drawn, going out by `d` (less than nothing: above it); null where nothing lies there. `arm`: 1 or 2, the
   // one whose corners don't count (a hand on oneself); 3: neither's do.
   under(p, d, arm = 0) {
@@ -49,7 +54,7 @@ export class Drawn {
   // whichever way is out (`way`). The upper arm, the lower one and what is beside them count each by itself, as solid things. Less than nothing: how far
   // off it is; -1 where nothing is near.
   deep(p, way = null) {
-    const E = this.few, n = this.fewer, H = 6250, L = this.least ||= new Float64Array(KINDS), F = this.sums ||= new Float64Array(KINDS * 5), D = this.far, x0 = p[0], y0 = p[1], z0 = p[2]; L.fill(.0144); F.fill(0);
+    const E = this.few, n = this.fewer, H = this.H, L = this.least ||= new Float64Array(KINDS), F = this.sums ||= new Float64Array(KINDS * 5), D = this.far, x0 = p[0], y0 = p[1], z0 = p[2]; L.fill(.0144); F.fill(0);
     for (let i = 0, o = 0; i < n; i += 1, o += 7) { const x = x0 - E[o], y = y0 - E[o + 1], z = z0 - E[o + 2], e = D[i] = x * x + y * y + z * z, g = E[o + 6]; if (e < L[g]) L[g] = e; }
     for (let i = 0, o = 0; i < n; i += 1, o += 7) { const g = E[o + 6], q = (D[i] - L[g]) * H; if (q > 5) continue; const w = Math.exp(-q), a = E[o + 3], b = E[o + 4], c = E[o + 5], j = g * 5; F[j] += w; F[j + 1] -= w * ((x0 - E[o]) * a + (y0 - E[o + 1]) * b + (z0 - E[o + 2]) * c); F[j + 2] += w * a; F[j + 3] += w * b; F[j + 4] += w * c; }
     // (Past the end of one of them its surface says nothing any more: only where a corner of it is really over or under the place.)
@@ -59,11 +64,11 @@ export class Drawn {
   static beside(B, k, o) { const [, s1, u1] = B.a[k].ids; spin(o, B.Q[s1], B.off[u1]); for (let c = 0; c < 3; c += 1) o[c] += B.P[s1][c] - B.P[u1][c]; return o; }
   bones() { const B = this.body, L = this.moved ||= B.P.map(() => new Float64Array(3)), d = this.aside ||= new Float64Array(3); for (let i = 0; i < L.length; i += 1) L[i].set(B.P[i]); for (let k = 0; k < 2; k += 1) { Drawn.beside(B, k, d); for (const i of B.a[k].ids.slice(2)) for (let c = 0; c < 3; c += 1) L[i][c] += d[c]; } return L; }
   // Where the hand then has to go, so that its palm lies there and nothing of it is inside: into `o`. `ends`: it touches with its fingers only, so the palm
-  // may stand off.
+  // may stand off. (Two palms that hold only part straight outwards: `arm` 4, the other hand's palm and nothing else.)
   onto(B, k, o, arm, ends = false) {
     const A = B.a[k], e = Drawn.beside(B, k, this.off ||= new Float64Array(3)), wr = (this.wr ||= new Float64Array(3)), f = B.palmD[k], n = B.palmN[k], a = this.probe ||= new Float64Array(3), way = this.way ||= new Float64Array(3), r = A.thick * .6, mid = A.thick * .8; o.fill(0); for (let c = 0; c < 3; c += 1) { wr[c] = B.wrist[k][c] + e[c]; a[c] = B.palmAt[k][c] + e[c]; } this.pose(a, .19, this.bones()); if (!this.count) return false; this.only(a, .16, arm); const x = f[1] * n[2] - f[2] * n[1], y = f[2] * n[0] - f[0] * n[2], z = f[0] * n[1] - f[1] * n[0];
     for (let go = 0; go < 14; go += 1) { let most = -1, s = 0, m0 = 0, m1 = 0, m2 = 0; for (let i = 0; i <= PALM.length; i += 1) { const [along, aside] = PALM[i] || PALM[0], l = along * A.handLong; if (i < PALM.length) { a[0] = wr[0] + f[0] * l + x * aside + n[0] * mid + o[0]; a[1] = wr[1] + f[1] * l + y * aside + n[1] * mid + o[1]; a[2] = wr[2] + f[2] * l + z * aside + n[2] * mid + o[2]; } else for (let c = 0; c < 3; c += 1) a[c] = B.P[A.fingers[0]][c] * .5 + B.P[A.fingers[1]][c] * .5 + e[c] + o[c]; const d = this.deep(a, way) + (i < PALM.length ? r - .002 : THUMB); if (d > most) most = d; if (d > 0) { const w = d * d; s += w; m0 += way[0] * d * w; m1 += way[1] * d * w; m2 += way[2] * d * w; } }
-      if (most > .0008) { o[0] += m0 / s * .7; o[1] += m1 / s * .7; o[2] += m2 / s * .7; } else if (!ends && most > -.05 && most < -.0025) { const l = Math.min(.02, -most * .7); for (let c = 0; c < 3; c += 1) o[c] += n[c] * l; } else break; }
+      if (most > .0008) { if (arm === 4) { for (let c = 0; c < 3; c += 1) o[c] -= n[c] * most * .8; } else { o[0] += m0 / s * .7; o[1] += m1 / s * .7; o[2] += m2 / s * .7; } } else if (!ends && most > -.05 && most < -.0025) { const l = Math.min(.02, -most * .7); for (let c = 0; c < 3; c += 1) o[c] += n[c] * l; } else break; }
     const l = Math.hypot(o[0], o[1], o[2]); if (l > .09) for (let c = 0; c < 3; c += 1) o[c] *= .09 / l; return true; }
   // And its fingers, each joint by itself, so that every one of them goes round what is there and lies on it: into `C`, added to what `fing` says. (They
   // close to touch, and open only to be clear: a curled finger is not straightened to reach something.)
