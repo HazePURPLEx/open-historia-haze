@@ -4,7 +4,9 @@
 
 His words, 18:32: "the achtect give me a rework design but a key thing to remember, a large part of his planning was seducing women".
 
-His briefs: "He wants affairs with women who are already taken, and children raised by other men in families that matter, until there is a whole shadow government of his behind the real one" (`advisor.md` 3.1). "Architect is calculating, with a roster of women, heirs and a loyal base of followers."
+His briefs: "He wants affairs with women who are already taken, and children raised by other men in families that matter, until there is a whole shadow government of his behind the real one" (`advisor.md` 3.1). **And 18:39: "We don't want blackmail, its more seduction which is accepted and they cheat".** So there is no blackmail anywhere in this, on anybody: no threat, no secret used against her, her husband or a man in a post. She cheats because she wants to.
+
+"Architect is calculating, with a roster of women, heirs and a loyal base of followers."
 
 ![How it would look](how-it-looks.webp)
 
@@ -60,11 +62,21 @@ What he has learned says which is right for her. **The right one counts double.*
 
 **What moves it:** learning something +5 · meeting her +3 · a date or a plan kept +6 · a present or a favour that fits what she likes or wants +4. Doubled by the right way; up to half as much again by his Charm. Close is at 20, Tempted at 60, and 100 is as far as planning goes. At two meetings a week that is about a month for one who suits him, two for a hard one.
 
-**The last step is hers.** By then she wants him, and it's her own wanting. It comes in the story: a scene, or his Action as he writes it. A no isn't the end: the plan rests, everything learned stays, and another way is open. No threat and no secret of hers is ever used to get her into bed. She may never learn there was a plan; nothing she doesn't know binds her.
+**The last step is hers.** By then she wants him, and it's her own wanting. It comes in the story: a scene, or his Action as he writes it. A no isn't the end: the plan rests, everything learned stays, and another way is open. She may never learn there was a plan; nothing she doesn't know binds her.
 
 **Nothing to keep up by hand.** The Advisor files what he does and learns. A plan can be left to run in a time skip: he meets her where he has said he would, and it goes as far as Tempted. The last step waits for him, unless his Action says otherwise.
 
-As many at once as he likes.
+### 2b. Many women at once
+
+**As many as he likes.** No limit on plans, on affairs, or on women in one door.
+
+- **Each is her own:** her steps, what he has learned, his way with her, where and when they meet. He may listen to one and dare the next.
+- **None slows another.** Every plan goes at its full pace, in a time skip too: five plans take as long as one.
+- **Several in one door:** the best opens it, a second adds one, to 3. Every house still does him its own favour each month; and with three in the papers, the door stays open when one ends.
+- **In several countries:** a woman in Paris opens a door in France.
+- **What they know of each other:** nothing, unless he tells them or the story does. Then it is hers to say how she takes it: some don't mind, some like it. It's on her record, in words, and the web never breaks by itself. Two together is as today: a scene, with a yes from each.
+- **To keep them apart in his head:** the page lists them all, by door or by step, each with her next move. Fifty fit as well as five: past a dozen the web shows a number at each door, and pressing it lists them.
+- **What the AI is told:** the three plans furthest on and the twelve women last seen, in full, and whomever he names. The rest are a count, so many women never make a skip dear. The game itself keeps and moves all of them.
 
 ### 3. What an open door does
 
@@ -81,14 +93,14 @@ A house opens its door **inside** (1), **high up** (2) or **at the top** (3), by
 
 They go on top of what his own stats give.
 
-**Ask the house.** Once a month each may do him one thing at once, his to choose: a loan through · a push in a vote · a man's file · a story in the paper · a contract · a shipment. It works; it's a favour, not a gamble.
+**Ask the house.** Once a month each may do him one thing at once, his to choose: a loan through · a push in a vote · something he needs to know · a story in the paper · a contract · a shipment. It works; it's a favour, not a gamble.
 
 ### 4. The husband
 
 He knows nothing, suspects or knows, as today. While they have somewhere to meet and a cover, he never begins to suspect by himself; only the story, or a child, moves it. **If he finds out, it's a move, not a loss.** Three ways on, each an Action for him to change:
 
-- **Buy him:** he knows, and keeps quiet for what he gets. The house stays open.
-- **Bring him down:** what he hid comes out, and she keeps the place, or takes his.
+- **He lives with it:** some do. He says nothing, or says it's fine. The house stays open.
+- **Be more careful:** another place, another day, and his doubt goes.
 - **Let her leave him:** she is his openly. The door closes unless the post was hers.
 
 ### 5. Children in other men's houses
@@ -118,7 +130,7 @@ One text in place of two ([told.txt](told.txt)), with two houses and a plan runn
 | A skip | 1,747 | about 1,200 |
 | A message | 1,948 | about 1,300 |
 
-Without any house or plan, nothing. It tells of the three plans furthest on and the twelve houses last seen. No new requests but the one he presses.
+Without any house or plan, nothing. It tells of the three plans furthest on and the twelve houses last seen, however many there are. No new requests but the one he presses.
 
 ## In his stats
 
