@@ -1,8 +1,9 @@
 // What he wears, what is on him, what is at home, and his outfits (HazePURPLEx, 2026-12-16).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { stateOf, withItemState, withOutfitOn, withOutfitSaved, withSlot } from "./belongings.js";
-import { advisorCharacterBlock, applyCharacterOps, characterSheetText, normalizeCharacter, presenceCharacterBlock, readCharacterLines } from "./character.js";
+import { isWearingOutfit, needsPlace, placesTaken, seenHeld, stateOf, thingsIn, withItemInside, withItemState, withOutfitOn, withOutfitSaved, withSlot } from "./belongings.js";
+import { undoRecordChange, withRecordChange } from "./recordChanges.js";
+import { advisorCharacterBlock, applyCharacterOps, characterSheetText, normalizeCharacter, presenceCharacterBlock, readCharacterLines, withCharacterRecord } from "./character.js";
 import { advisorScheduleBlock, fileScheduleReply, normalizeSchedule, plansWithBlock, whereaboutsBlock } from "./schedule.js";
 
 const DAY = "2016-02-06";
@@ -73,4 +74,57 @@ test("a plan names what he wears to it: his Advisor is told, the person he meets
   assert.equal(world.schedule.plans[0].outfit, "Date night");
   assert.match(advisorScheduleBlock(world, DAY), /Dinner.*dressed in his "Date night" outfit/);
   assert.doesNotMatch(`${whereaboutsBlock(world, "2016-02-09")}${plansWithBlock(world, "Clemency Ashworth", DAY)}`, /dressed/);
+});
+
+// --- The places on his body (HazePURPLEx, 2026-12-25) ------------------------------------------------------------------------------
+const KIT = () => normalizeCharacter({ possessions: [
+  item("White shirt", "Wardrobe", { slot: "top", wearing: true }), item("Jeans", "Wardrobe", { slot: "bottoms", wearing: true }), item("Navy suit", "Wardrobe", { slot: "suit" }), item("Black shoes", "Wardrobe", { slot: "shoes", wearing: true }),
+  item("Wool coat", "Wardrobe", { slot: "coat" }), item("Backpack", "Gear", { slot: "back", wearing: true, holds: true }), item("Pouch", "Gear", { holds: true }), item("Shoulder holster", "Gear", { slot: "holster", wearing: true }), item("Pistol", "Weapons"),
+  item("Laptop", "Gear"), item("Gold ring", "Wardrobe", { slot: "fingers" }), item("Silver ring", "Wardrobe", { slot: "fingers" }), item("Steel watch", "Wardrobe", { slot: "accessory", wearing: true }), item("Sunglasses", "Wardrobe", { slot: "accessories" }), item("Secret vest", "Wardrobe", { slot: "under", secret: true, wearing: true }),
+] });
+const on = (c) => c.possessions.filter((entry) => entry.wearing).map((entry) => entry.name);
+
+test("an old save opens with everything still on him, each in the place its old one says and nothing guessed", () => {
+  const c = sheet(), places = Object.fromEntries(c.possessions.filter((entry) => entry.place).map((entry) => [entry.name, entry.place]));
+  assert.deepEqual(places, { "The First Ring": "on", "Mobile phone": "pockets", "Bank card": "pockets", "Oud Wood": "on", "White shirt": "on", "Black shoes": "feet", "Wool trousers": "legs" });
+  const k = KIT(); assert.equal(at(k, "Steel watch").place, "on"); assert.equal(at(k, "Steel watch").slot, "accessory"); assert.equal(needsPlace(at(k, "Steel watch")), true); assert.equal(needsPlace(at(k, "Sunglasses")), true); assert.equal(needsPlace(at(k, "Jeans")), false);
+  const sorted = withSlot(k, "steel-watch", "left-wrist"); assert.deepEqual([at(sorted, "Steel watch").place, at(sorted, "Steel watch").wearing, needsPlace(at(sorted, "Steel watch"))], ["left-wrist", true, false]);
+  assert.deepEqual(normalizeCharacter(sorted), sorted); assert.deepEqual(normalizeCharacter(JSON.parse(JSON.stringify(k))), k);
+});
+test("a suit goes over the shirt and takes the trousers off, and trousers take off the suit", () => {
+  const suited = withItemState(KIT(), "navy-suit", "worn"); assert.equal(stateOf(at(suited, "White shirt")), "worn"); assert.equal(stateOf(at(suited, "Jeans")), "away"); assert.deepEqual(placesTaken(at(suited, "Navy suit")), ["top", "legs"]);
+  assert.equal(stateOf(at(withItemState(suited, "jeans", "worn"), "Navy suit")), "away");
+});
+test("rings lie beside one another; a hand holds one thing, and the other goes home; gloves or not", () => {
+  const rings = withItemState(withItemState(KIT(), "gold-ring", "worn"), "silver-ring", "worn"); assert.ok(on(rings).includes("Gold ring") && on(rings).includes("Silver ring"));
+  const gun = withItemState(KIT(), "pistol", "carried", { place: "right hand" }), both = withItemState(gun, "laptop", "carried", { place: "left-hand" });
+  assert.deepEqual([at(both, "Pistol").place, at(both, "Laptop").place, at(both, "Pistol").wearing, at(both, "Pistol").carried], ["right-hand", "left-hand", false, true]);
+  const swapped = withItemState(both, "laptop", "carried", { place: "right-hand" }); assert.equal(stateOf(at(swapped, "Pistol")), "away"); assert.equal(at(swapped, "Laptop").place, "right-hand");
+  assert.deepEqual(seenHeld(both.possessions).map((entry) => entry.name), ["Pistol", "Laptop"]);
+});
+test("what is in a bag goes where the bag goes, and a bag is never in itself", () => {
+  let c = withItemInside(withItemInside(KIT(), "laptop", "pouch"), "pouch", "backpack"); assert.deepEqual([at(c, "Laptop").carried, at(c, "Laptop").place, at(c, "Pouch").carried], [true, undefined, true]);
+  assert.equal(withItemInside(c, "backpack", "pouch"), c); assert.equal(withItemInside(c, "pouch", "pouch"), c); assert.deepEqual(thingsIn(c.possessions, at(c, "Backpack")).map((entry) => entry.name), ["Pouch"]);
+  c = normalizeCharacter(withItemState(c, "backpack", "away", { where: "the office" })); assert.deepEqual(["Backpack", "Pouch", "Laptop"].map((name) => [stateOf(at(c, name)), at(c, name).location]), Array(3).fill(["away", "the office"]));
+  c = withItemState(c, "backpack", "worn"); assert.equal(stateOf(at(c, "Laptop")), "carried");
+  const out = withItemState(c, "laptop", "carried"); assert.deepEqual([at(out, "Laptop").inside, at(out, "Laptop").place], [undefined, "pockets"]);
+  const sold = normalizeCharacter({ ...c, possessions: c.possessions.filter((entry) => entry.name !== "Backpack") }); assert.deepEqual([at(sold, "Pouch").place, at(sold, "Pouch").inside, stateOf(at(sold, "Laptop"))], ["pockets", undefined, "carried"], "nothing in it is lost with it");
+  const loop = normalizeCharacter({ possessions: [item("A", "Gear", { holds: true, inside: "b" }), item("B", "Gear", { holds: true, inside: "a" })] }); assert.deepEqual(loop.possessions.map((entry) => entry.inside), [undefined, undefined]);
+});
+test("a change of outfit changes clothes and nothing else: the bag, the holster, what is in them and in his hands stay", () => {
+  let c = withItemInside(KIT(), "pistol", "shoulder-holster"); c = withItemState(withItemInside(c, "laptop", "backpack"), "sunglasses", "carried", { place: "left-hand" }); c = normalizeCharacter(withOutfitSaved(c, "Day"));
+  assert.deepEqual(c.outfits[0].items, ["white-shirt", "jeans", "black-shoes", "steel-watch"]);
+  c = normalizeCharacter(withOutfitSaved(withItemState(withItemState(c, "navy-suit", "worn"), "wool-coat", "worn"), "Night")); c = withOutfitOn(c, "Day");
+  assert.deepEqual(on(c), ["White shirt", "Jeans", "Black shoes", "Backpack", "Shoulder holster", "Steel watch", "Secret vest"]); assert.deepEqual(["Pistol", "Laptop", "Sunglasses"].map((name) => stateOf(at(c, name))), ["carried", "carried", "carried"]); assert.equal(isWearingOutfit(c, c.outfits[0]), true);
+});
+test("people see what shows: no holster under a coat, nothing hidden, in a pocket or in a bag", () => {
+  const c = withItemInside(KIT(), "pistol", "shoulder-holster"), bare = presenceCharacterBlock(c); assert.match(bare, /Shoulder holster/); assert.doesNotMatch(bare, /Pistol|vest/);
+  assert.doesNotMatch(presenceCharacterBlock(withItemState(c, "wool-coat", "worn")), /holster/);
+});
+test("a thing said to go somewhere else is there, and an Undo gives back its place and what it was in", () => {
+  const moved = file(KIT(), "[CHARACTER] item update | name: Steel watch | slot: right-wrist").character; assert.equal(at(moved, "Steel watch").place, "right-wrist");
+  assert.equal(at(withCharacterRecord(KIT(), "possessions", { ...at(KIT(), "Steel watch"), slot: "left-wrist" }), "Steel watch").place, "left-wrist");
+  const before = { character: withItemInside(KIT(), "laptop", "backpack"), recordChanges: [] }, after = { ...before, character: withItemState(before.character, "laptop", "carried", { place: "right-hand" }) };
+  const kept = withRecordChange(before, after, { id: "one", date: DAY, player: "p" }), { world, blocked } = undoRecordChange(kept, "one"); assert.equal(blocked, ""); assert.deepEqual([at(world.character, "Laptop").inside, at(world.character, "Laptop").place], ["backpack", undefined]);
+  const worn = withRecordChange({ character: KIT(), recordChanges: [] }, { character: withItemState(KIT(), "wool-coat", "worn"), recordChanges: [] }, { id: "two", date: DAY, player: "p" }); assert.deepEqual(worn.recordChanges[0].notes, ["Now wearing: Wool coat"]);
 });

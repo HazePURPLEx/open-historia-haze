@@ -30,7 +30,7 @@ import { WORKER_OPS, WORKERS_GRAMMAR, WORKERS_SKIP_RULE, applyWorkerOp, canBuild
 import { suitsOf, suitsText, suitWorn } from "./suits.js";
 import { settleAppointments, payrollAgent, payrollReport } from "./advisorEmployment.js";
 import { aisOf, aisText, mindsSettled } from "./ais.js";
-import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenOn, withItemState, withOutfitOn, withOutfitSaved } from "./belongings.js";
+import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenOn, settledThings, slotOf, withItemState, withOutfitOn, withOutfitSaved } from "./belongings.js";
 import { homeFits, homeKindSaid, HOME_KINDS, NEEDS_HOME } from "./homeRise.js";
 import { grownValue, isProperty, monthlyPayment, owedAfter, residentsOf } from "./property.js";
 import { companyVentures, companyWorth, hisOwnBusinesses, directorEffect, directorJob, helpsOf, ratingOf } from "./ventures.js";
@@ -617,7 +617,7 @@ export const normalizeCharacter = (raw) => {
   const source = sourceOf(raw);
   const given = list(source.settings?.categories).map((entry) => oneLine(entry, 40)).filter(Boolean);
   const categories = [...new Set(given.length ? given : DEFAULT_CATEGORIES)].slice(0, 20);
-  const possessions = withIds(list(source.possessions).map((entry) => normalizePossession(entry, categories)).filter(Boolean).slice(0, CHARACTER_MOST.possessions), "item");
+  const possessions = settledThings(withIds(list(source.possessions).map((entry) => normalizePossession(entry, categories)).filter(Boolean).slice(0, CHARACTER_MOST.possessions), "item"));
   const outfits = normalizeOutfits(source.outfits, possessions);
   return {
     businesses: businessesIn(source),
@@ -1768,9 +1768,14 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       if (found && !Object.keys(given).length) continue;
     }
     // Put on as it is got or changed: what it replaces comes off.
-    if (kind === "item" && yes(given.wearing)) {
+    if (kind === "item" && (yes(given.wearing) || given.slot)) {
       const now = normalizeCharacter(c).possessions.find((entry) => same(entry.name, fields.newname || found?.name || name));
       if (now?.wearing) c = withItemState(normalizeCharacter(c), now.id, "worn", { date });
+    }
+    // (Said to be on him: out of a bag that is somewhere else.)
+    else if (kind === "item" && yes(given.carried)) {
+      const now = normalizeCharacter(c).possessions.find((entry) => same(entry.name, fields.newname || found?.name || name));
+      if (now?.inside && !now.carried) c = withItemState(normalizeCharacter(c), now.id, "carried", { date });
     }
     // He lives in one home at a time: the one the line makes his home takes it from the rest.
     if (kind === "item" && yes(given.home)) {
@@ -2503,9 +2508,9 @@ export const presenceCharacterBlock = (character, { player = "", date = "", to =
   if (c.looks) lines.push(looksText(c));
   const powers = c.powers.filter((power) => !power.secret);
   if (powers.length) lines.push(`Powers:\n${powers.map((p) => `- ${p.name}${p.level ? ` (${p.level})` : ""}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.notes ? ` (${p.notes})` : ""}`).join("\n")}`);
-  const worn = c.possessions.filter((item) => seenOn(item) && item.slot !== "scent").map((item) => `${item.name}${to && item.from && same(item.from, to) ? " (you gave him this)" : ""}`);
+  const worn = c.possessions.filter((item) => seenOn(item, c.possessions) && item.slot !== "scent").map((item) => `${item.name}${to && item.from && same(item.from, to) ? " (you gave him this)" : ""}`);
   if (worn.length) lines.push(`Wearing: ${worn.join(", ")}`);
-  const scent = c.possessions.filter((item) => seenOn(item) && item.slot === "scent").map((item) => item.name);
+  const scent = c.possessions.filter((item) => seenOn(item, c.possessions) && item.slot === "scent").map((item) => item.name);
   if (scent.length) lines.push(`Scent, noticed only up close: ${scent.join(", ")}`);
   // In an identity, he is that man to whoever he meets.
   const as = wornIdentity(c);
@@ -2621,7 +2626,7 @@ export const withCharacterRecord = (character, collection, record) => {
   if (!CHARACTER_COLLECTIONS.includes(collection) || !record) return c;
   const current = collection === "injuries" ? c.health.injuries : c[collection];
   const at = record.id ? current.findIndex((entry) => entry.id === record.id) : -1;
-  const next = at < 0 ? [...current, { ...record, id: record.id || "" }] : current.map((entry, index) => (index === at ? { ...entry, ...record } : entry));
+  const next = at < 0 ? [...current, { ...record, id: record.id || "" }] : current.map((entry, index) => (index === at ? { ...entry, ...record, ...(collection === "possessions" && record.slot !== undefined && slotOf(record.slot) !== (entry.slot || "") ? { place: "" } : {}) } : entry));   // (said to go somewhere else, it is there)
   return normalizeCharacter(collection === "injuries" ? { ...c, health: { ...c.health, injuries: next } } : { ...c, [collection]: next });
 };
 export const withoutCharacterRecord = (character, collection, id) => {

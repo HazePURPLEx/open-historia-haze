@@ -4,11 +4,16 @@
 // clothes that have no place yet. All of it through runtime/belongings.js, one press a change.
 import React, { useState } from "react";
 import { normalizeCharacter } from "../../runtime/character.js";
-import { SLOTS, canBeOnHim, dressedIn, isWearingOutfit, needsSlot, outfitNamed, seenOn, withItemState, withOutfitOn, withOutfitSaved, withSlot, withoutOutfit } from "../../runtime/belongings.js";
+import { SLOTS, canBeOnHim, dressedIn, isWearingOutfit, needsPlace, needsSlot, outfitNamed, seenOn, withItemState, withOutfitOn, withOutfitSaved, withSlot, withoutOutfit } from "../../runtime/belongings.js";
 import { normalizeSchedule, whenInDay } from "../../runtime/schedule.js";
 import { ACCENT, ACCENT_SOFT, FAINT, INK, LINE, RED, SOFT } from "./characterColors.js";
 
-export const SLOT_LABEL = { coat: "Coat or layer", top: "Top", suit: "Suit or dress", bottoms: "Bottoms", shoes: "Shoes", accessory: "Accessories", scent: "Scent" };
+export const SLOT_LABEL = { coat: "Coat or layer", top: "Top", suit: "Suit or dress", legs: "Bottoms", feet: "Shoes", accessory: "Accessories", scent: "Scent",
+  head: "Head", eyes: "Eyes", ears: "Ears", neck: "Neck", under: "Underneath", back: "Back", "right-hand": "Right hand", "left-hand": "Left hand", "right-wrist": "Right wrist", "left-wrist": "Left wrist", fingers: "Fingers", waist: "Waist", holster: "Holster", pockets: "Pockets" };
+// The boxes of this screen, and the places each stands for.
+const BOXES = [["coat", ["coat"]], ["top", ["top"]], ["suit", ["suit"]], ["legs", ["legs"]], ["feet", ["feet"]], ["accessory", ["accessory", "head", "eyes", "ears", "neck", "under", "back", "right-wrist", "left-wrist", "fingers", "waist", "holster"]], ["scent", ["scent"]]];
+// Where a thing of his can be said to go: anywhere but the old pile.
+const CHOICES = SLOTS.filter((slot) => slot !== "accessory");
 const chip = (on = false) => ({ background: on ? ACCENT_SOFT : "transparent", border: `1px solid ${on ? "rgba(214,165,75,0.5)" : LINE}`, borderRadius: "999px", color: on ? INK : SOFT, cursor: "pointer", font: "inherit", fontSize: "0.88rem", fontWeight: 600, padding: "0.28rem 0.7rem" });
 const box = { background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, font: "inherit", fontSize: "0.9rem", minWidth: 0, padding: "0.35rem 0.5rem" };
 const Row = ({ label, children }) => (
@@ -25,11 +30,11 @@ export const WornPanel = ({ sheet, schedule, date, locked, busy, write }) => {
   const items = sheet.possessions.filter(canBeOnHim);
   const change = (make) => write((c) => normalizeCharacter(make(normalizeCharacter(c))));
   const put = (item, state) => change((c) => withItemState(c, item.id, state, { date }));
-  const inSlot = (slot) => items.filter((item) => item.slot === slot);
-  const unsorted = items.filter(needsSlot);
-  const wornUnsorted = unsorted.filter((item) => item.wearing);
+  const inSlot = (box) => { const places = BOXES.find(([key]) => key === box)[1]; return items.filter((item) => places.includes(item.slot)); };
+  const unsorted = items.filter(needsPlace);
+  const wornUnsorted = items.filter((item) => needsSlot(item) && item.wearing);
   // On him and not on show: what is in his pockets, and what he wears that nobody is told of.
-  const unseen = items.filter((item) => item.wearing && !seenOn(item) && !needsSlot(item));
+  const unseen = items.filter((item) => item.wearing && !seenOn(item, items) && !needsSlot(item));
   const carried = items.filter((item) => item.carried);
   const outfits = sheet.outfits || [];
   const today = normalizeSchedule(schedule).plans.find((plan) => plan.status === "planned" && plan.date === date && plan.outfit && outfitNamed(sheet, plan.outfit));
@@ -48,7 +53,7 @@ export const WornPanel = ({ sheet, schedule, date, locked, busy, write }) => {
         </div>
       )}
       <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "repeat(auto-fit, minmax(6rem, 1fr))" }}>
-        {SLOTS.map((slot) => {
+        {BOXES.map(([slot]) => {
           const on = inSlot(slot).filter((item) => item.wearing);
           return (
             <button key={slot} type="button" data-oh-slot={slot} disabled={locked} aria-expanded={open === slot} onClick={() => setOpen((was) => (was === slot ? "" : slot))}
@@ -119,7 +124,7 @@ export const WornPanel = ({ sheet, schedule, date, locked, busy, write }) => {
                   <span data-no-translate style={{ flex: 1, minWidth: 0 }}>{item.name}</span>
                   <select value="" disabled={busy} onChange={(event) => { const slot = event.target.value; if (slot) void change((c) => withSlot(c, item.id, slot)); }} style={box}>
                     <option value="">Worn as…</option>
-                    {SLOTS.map((slot) => <option key={slot} value={slot}>{SLOT_LABEL[slot]}</option>)}
+                    {CHOICES.map((slot) => <option key={slot} value={slot}>{SLOT_LABEL[slot]}</option>)}
                   </select>
                 </label>
               ))}

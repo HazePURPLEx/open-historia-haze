@@ -331,7 +331,9 @@ const characterNotes = (beforeRaw, afterRaw) => {
     if (was.category !== now.category) notes.push(`Possessions: ${text(now.name, 60)} moved to ${text(now.category, 30)}`);
     if (was.wearing !== now.wearing) notes.push(`${now.wearing ? "Now wearing" : "No longer wearing"}: ${text(now.name, 60)}`);
     if (Boolean(was.carried) !== Boolean(now.carried) && !now.wearing && !was.wearing) notes.push(`${now.carried ? "Now on him" : "No longer on him"}: ${text(now.name, 60)}`);
-    if (!same(without(was, ["quantity", "category", "wearing", "carried", "lastWorn"]), without(now, ["quantity", "category", "wearing", "carried", "lastWorn"]))) notes.push(`Possessions: ${text(now.name, 60)} updated`);
+    // (Where on him it is goes with being put on, taken or left; moved from one place to another it is a change of its own.)
+    const told = ["quantity", "category", "wearing", "carried", "lastWorn", ...(was.wearing !== now.wearing || Boolean(was.carried) !== Boolean(now.carried) ? ["place", "inside", "location"] : [])];
+    if (!same(without(was, told), without(now, told))) notes.push(`Possessions: ${text(now.name, 60)} updated`);
   }
   // What he built, and his robots (workers.js): one finished, renamed, sent to a job, or with something done.
   const builds = compare(b.builds, a.builds, (r) => text(r.id, 60) || fold(r.name));
