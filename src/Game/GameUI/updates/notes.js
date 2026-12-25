@@ -53,7 +53,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // AI/intervene.js, runtime/foundPeople.js, SceneMaker/js/people (his hairline).
+  // AI/intervene.js, runtime/foundPeople.js, SceneMaker/js/people (his hairline), runtime/countryParts.js.
   {
     id: "2026-12-in-its-place",
     kind: "minor",
@@ -65,6 +65,7 @@ const NEW_UPDATES = [
         "Go back to before you met somebody new, and they're waiting to be met again. Before, they were gone for good.",
         "The scene maker's first screen shows the new people.",
         "Up close his hair no longer ends in a hard line, whichever style he has.",
+        "How far a country is heard goes by its size now, not only by how calm it is. Russia is respected, and small, quiet countries no longer count for more.",
       ],
     }],
   },

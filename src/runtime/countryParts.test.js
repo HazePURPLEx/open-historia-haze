@@ -72,3 +72,15 @@ test("why a part moved names what fed it, what lasts, what heals and his compani
   assert.deepEqual(whyOf(sums, "jobs").map((one) => one.from), ["yours", "lasting"]);
   assert.equal(whyOf(run(sums, 300), "pay")[0].from, "jobs");
 });
+
+test("how far a country reaches goes by its size as well as its calm (B-108)", () => {
+  const reach = (country, support, stability) => Math.round(headOf(startOf(country, { support, stability }), "influence"));
+  // The same calm for every one of them, so that only their size and their figures tell them apart.
+  const [russia, japan, albania, nauru] = ["Russia", "Japan", "Albania", "Nauru"].map((country) => reach(country, 50, 67));
+  assert.equal(russia, 61);
+  assert.ok(japan > russia && russia > albania && albania > nauru, `${japan} ${russia} ${albania} ${nauru}`);
+  assert.ok(albania < 45 && reach("North Korea", 50, 87) === 20);
+  assert.equal(reach("Nowhere at all", 50, 60), 53, "one nobody counted goes by its calm, as before");
+  const steady = startOf("Albania", { support: 41, stability: 67 });
+  assert.ok(Math.abs(headOf(steady, "support") - 41) < 0.01 && Math.abs(headOf(steady, "stability") - 67) < 0.01);
+});

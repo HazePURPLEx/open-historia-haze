@@ -9,6 +9,9 @@
 //
 // Every weight and speed is a first guess. Pure: what a save holds of it is countrySums.js.
 
+import { armyOf } from "./warForces.js";
+import { COUNTRY_FACTS } from "./regions/countryFacts.js";
+
 // speed: the days it takes to go about two thirds of the way. feeds: [part, how much of that part's move reaches this one].
 export const PARTS = Object.freeze({
   growth: { of: "economy", speed: 120, feeds: [["order", 0.25], ["trade", 0.4], ["money", 0.2], ["prices", 0.15]] },
@@ -114,7 +117,7 @@ const REAL = Object.freeze({
     trends: [{ part: "growth", month: -0.6, until: 7 }, { part: "trust", month: -0.4, until: 8 }] },
   China: { growth: 6.9, out: 4.05, inflation: 1.4, balance: -2.8, debt: 46, income: 13345, life: 76, school: 7.6, killed: 0.62, cpi: 37, gpi: 2.288, soft: 45.04, gap: 2, trade: 88, friends: 45, workers: 774.5,
     trends: [{ part: "growth", month: -0.3, until: 8 }] },
-  Russia: { growth: -2.8, out: 5.6, inflation: 12.9, balance: -3.4, debt: 9.1, income: 23286, life: 70.3, school: 12, killed: 10.82, cpi: 29, gpi: 3.079, soft: 46.58, gap: 12, trade: 45, friends: 35, workers: 72.3,
+  Russia: { growth: -2.8, out: 5.6, inflation: 12.9, balance: -3.4, debt: 9.1, income: 23286, life: 70.3, school: 12, killed: 10.82, cpi: 29, gpi: 3.079, soft: 46.58, gap: 12, trade: 72, friends: 60, workers: 72.3,
     // (Out of its recession, while what people had to live on went on falling, and the lift the Crimea gave its leader wore off.)
     trends: [{ part: "growth", month: 1.5, until: 18 }, { part: "prices", month: 2.3, until: 28 }, { part: "pay", month: -0.8, until: 20 }, { part: "leader", month: -0.4, until: 18 }] },
   "Saudi Arabia": { growth: 4.1, out: 11.4, inflation: 2.2, balance: -15.8, debt: 14.8, income: 51320, life: 74.4, school: 9.6, killed: 1.27, cpi: 52, gpi: 2.338, soft: 40, gap: 9, trade: 62, friends: 60, workers: 11.5,
@@ -134,6 +137,18 @@ const RULES = {
   safety: (r) => 85 - 4.5 * r.killed,
   name: (r) => r.soft,
 };
+// How far a country without figures here reaches (B-108; HazePURPLEx said yes to the numbers, 2026-12-25). It was its Stability alone,
+// so quiet Albania came out over Russia. Its trade goes by how big its economy is (what each person makes, by how many they are, in
+// billions of dollars), its friends are halfway from there to how steady it is, and its good name is how steady it is. One whose economy nobody
+// counted stays by its Stability, but for North Korea, which is set by hand.
+const BY_HAND = Object.freeze({ "North Korea": { trade: 36, friends: 10, name: 10 } });
+const reachOf = (country, middle) => {
+  if (Object.hasOwn(BY_HAND, country)) return BY_HAND[country];
+  const made = Object.hasOwn(COUNTRY_FACTS, country) ? COUNTRY_FACTS[country].made : null;
+  if (!made) return { trade: middle, friends: middle, name: middle };
+  const trade = whole(10 + 18 * Math.log10(Math.max(0.05, (made * armyOf(null, country).people) / 1e6)));
+  return { trade, friends: Math.round((trade + middle) / 2), name: middle };
+};
 // Its fifteen starts, from its Support and Stability as they are on its record: by its real figures where they are known, else
 // the light way, from those two alone.
 export const startOf = (country, { support, stability }) => {
@@ -148,7 +163,7 @@ export const startOf = (country, { support, stability }) => {
   } else {
     const middle = whole(35 + 0.3 * stability);
     start = { growth: middle, jobs: middle, prices: whole(middle + 15), money: middle, pay: whole(middle - 10), services: whole(middle - 5), safety: whole(0.4 * middle + 0.5 * stability),
-      leader: support, trust: support, order: stability, unity: stability, loyalty: stability, trade: middle, friends: middle, name: middle };
+      leader: support, trust: support, order: stability, unity: stability, loyalty: stability, ...reachOf(country, middle) };
   }
   // (To the figure: what the rounding left out.)
   start.leader = bounded(start.leader + (support - headOf(start, "support")) / HEADS.support.leader);
