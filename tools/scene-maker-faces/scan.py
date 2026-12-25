@@ -108,14 +108,15 @@ def lay(h,S,mean,say=print):
                     x=to[:2]+d*mm*1e-3*(.35+.65*f); z=float(deep(*x)); put({int(q[row]):1.},np.r_[x,z],5.)
     # lips: the painted edge, and where they meet
     M=finish.Mouth(h,P); lip=finish.paint(h); near=M.near&(M.x<M.c[0]*1.03); E=edges(T); vis=seen(P,T,VIEWS); E=E[near[E].all(1)&vis[E].all(1)&(M.low[E[:,0]]==M.low[E[:,1]])]; cut=E[(lip[E[:,0]]>.5)!=(lip[E[:,1]]>.5)]; w=(.5-lip[cut[:,0]])/(lip[cut[:,1]]-lip[cut[:,0]]); X=(P[cut[:,0]]*(1-w[:,None])+P[cut[:,1]]*w[:,None])*1e3; top=M.P[m['lipTop'],2]; front=X[:,2]>top-9-(np.abs(X[:,0])/M.c[0])**2*(top-M.c[2]+2); mid=np.interp(np.abs(X[:,0]),M.g,M.M)
-    curve=lambda q:V[ring(V,SE,L[q])]; up,lo,mu,ml=curve([48,49,50,51,52,53,54]),curve([48,59,58,57,56,55,54]),curve([60,61,62,63,64]),curve([60,67,66,65,64]); cx=V[L[54],0]
+    curve=lambda q:V[ring(V,SE,L[q])]; up,lo,mu,ml=curve([48,49,50,51,52,53,54]),curve([48,59,58,57,56,55,54]),curve([60,61,62,63,64]),curve([60,67,66,65,64])
+    q=np.linspace(-1,1,41)*V[L[64],0]*.999; a,b=(np.stack([np.interp(q,C[np.argsort(C[:,0]),0],C[np.argsort(C[:,0]),c]) for c in range(3)],1) for C in(mu,ml)); m_=(a+b)/2; mu,ml=m_-[0,2e-4,0],m_+[0,1e-4,0]   # (the scan's lips stand a hair apart; ours are shut)
     def by(C,x,end): o=np.argsort(C[:,0]); f=np.clip(x,-1,1)*end; return np.array([np.interp(f,C[o,0],C[o,c]) for c in range(3)])
-    n=0
+    n=0; cx=V[L[54],0]
     for (a,b),k,x in zip(cut,w,X):
         l=M.low[a]; y=x[1]-np.interp(abs(x[0]),M.g,M.M); u=x[0]/M.c[0]
         if not front[n] or (l and y>-1.2+abs(u)) or (not l and y<1.2-abs(u)): n+=1; continue
         rival=front&(M.low[cut[:,0]]==l)&(np.abs(X[:,0]-x[0])<2.)&((X[:,1]-x[1])*(1 if l else -1)>1.3)&(np.abs(X[:,1]-np.interp(np.abs(X[:,0]),M.g,M.M))>1.2-np.abs(X[:,0])/M.c[0]); n+=1   # (paint further out than the lip's own edge)
-        if not rival.any(): put({a:1-k,b:k},by(lo if l else up,u,cx),12.)
+        if not rival.any(): put({a:1-k,b:k},by(lo if l else up,u,cx),30.)
     ours=seen(P,T,VIEWS)&on; ours[h.ev]=0
     r=h.g; part=np.zeros(len(P)); q=np.where(h.skin)[0]; pv=np.zeros(len(h.pos)); np.maximum.at(pv,h.hv,h.part.astype(float)); part[h.allp[q]]=pv[q]; ours&=part<.5
     for low,C in((0,mu),(1,ml)):
