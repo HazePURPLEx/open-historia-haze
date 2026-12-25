@@ -65,7 +65,7 @@ A possession that can be taken has `use` (`drink`, `smoke`, or a drug's id), `un
 | 5 to 7 | drunk | loud, honest, rambling |
 | 8 or more | very drunk | slurred, and everybody knows |
 
-- Drugs keep the `feel` text they have in `drugs.js`; a second one of the same that day makes it "very high". Tobacco has no step.
+- Drugs keep the `feel` text they have in `drugs.js`; a second one of the same that day makes it "very high". Tobacco has no step: see Smoking below.
 - A six-hour skip takes one step off (very drunk to 6 drinks, drunk to 3, tipsy to 0), **but only from what he had before the skip:** what he drinks in the skip itself counts in full when it lands.
 - A new date clears it. Each one taken is filed on the date of its own row, so a night out in the middle of a week's skip is over when it lands, and one on the last night gives the hangover.
 - Undo must give it back: `recordChanges.js` keeps `high` today and has to keep `taken`, `place`, `inside` and `left`.
@@ -96,6 +96,8 @@ Offering stays as `canOffer` and `TAKES > yes|no` have it: known to be 18 or ove
 
 **Sex scenes** (`docs/agents/adult-content.md`): they are not told about drink or drugs, and one is not started on a day when either of them is drunk, very drunk or high; one line says so. Fine or tipsy changes nothing. **The check goes where a scene starts, not into `sceneGate`:** that is also asked by `canOffer`, the Mirrors, lives, pregnancies and others, where being drunk must change nothing.
 
+**Smoking.** Whoever is with him when he smokes is told so in one line: most people take no notice; a few find it cool and a few think it a bad habit, whichever fits who they are, and they stay the same about it. The AI judges that from the person, as it judges what they make of his clothes: no dice, no number, no word list, and nobody likes him less on the sheet for it. Nothing is sent when he has not smoked.
+
 ### 5. One small downside, with its switch
 
 - **Hangover:** the day after "very drunk" he looks and sounds it, and people may tease him. One line, gone the next day, no stat touched. A skip that passes over that day passes over this too.
@@ -125,8 +127,8 @@ Measured on a machine with **no graphics card** (software drawing), so a normal 
 | # | Job | Main files | After | Done when |
 |---|---|---|---|---|
 | 1 | **The body places.** Fields, places, bags, old saves, `wearing`/`carried` worked out from them. Time one picture of him on a PC with a graphics card | `belongings.js`, `character.js` | first, alone | an old save opens with everything still on him; a shirt stays on under a suit; an outfit change leaves the bag and the holster; the near tests pass; the time is in the report |
-| 2 | **One system for taking things.** `world.taken`, amounts, steps, wearing off; `drugs.js` moves into it | new `taking.js`, `drugs.js`, the skip in `gameplay.js` | 1 | one glass takes one glass; six hours takes one step, never from what was drunk in that skip; a new day clears it; Undo gives it back |
-| 3 | **The Advisor understands it.** The lines above, his sheet, what others see | `character.js`, `advisorFiling.js`, `advisorSetup.js`, `person.js` | 1, 2 | the five lines work through `advisorFiling.js` too; ordinary talk is told; the size is within budget |
+| 2 | **One system for taking things.** Smoking too. `world.taken`, amounts, steps, wearing off; `drugs.js` moves into it | new `taking.js`, `drugs.js`, the skip in `gameplay.js` | 1 | one glass takes one glass; six hours takes one step, never from what was drunk in that skip; a new day clears it; Undo gives it back |
+| 3 | **The Advisor understands it.** The lines above, his sheet, what others see | `character.js`, `advisorFiling.js`, `advisorSetup.js`, `person.js` | 1, 2 | the five lines work through `advisorFiling.js` too; ordinary talk is told, smoking included; the size is within budget |
 | 4 | **The new screen.** Press or drag, PC and phone; outfits, search, hidden, "Needs a place" and the list all stay | `wornPanel.jsx`, `characterScreen.jsx` | 1 | matches the pictures; **each** bag and holster opens, not only one backpack; every one of today's buttons is still there; pictures in the pull request |
 | 5 | **His picture.** Still, saved, outline as fallback, clothes from `looks`, with a "looks like" press | `sceneStage.jsx`, `figureMatch.js`, new `figurePicture.js` | 1 | nothing 3D is loaded until the page opens, and it is gone after |
 | 6 | **Scenes wear what he has on.** New scenes only; he can still change it there | `figureMatch.js`, scene opening | 5 | saved scenes are unchanged |
@@ -144,7 +146,7 @@ Measured on a machine with **no graphics card** (software drawing), so a normal 
 3. New scenes dress his figure in what he has on: yes.
 4. Up to 300 more characters to the AI for the Advisor and 150 for a skip: yes. More than that needs him first.
 
-**Open, for him:** what smoking does. With the smell of smoke out, a cigarette only makes the pack one less. Suggested: whoever is with him sees him smoke and may say something.
+5. Smoking (17:48): "some think its cool, some bad habit but most ignore".
 
 ## What the review changed (25 December, evening)
 
