@@ -6,7 +6,7 @@ import { besideHimText, highText, onNow, startsHighText, takeOne, textedHighText
 import { offerSaid, theirHighText, tookIt } from "./drugs.js";
 import { canOffer, soberGate } from "./mayOffer.js";
 import { undoRecordChange, withRecordChange } from "./recordChanges.js";
-import { amountLeft, amountOf, drunkNow, drunkOn, highNow, smokedOn, takenRows, usedUp, withTaken, wornOff } from "./taking.js";
+import { amountLeft, amountOf, drunkNow, drunkOn, highNow, hungover, smokedOn, takenRows, usedUp, withTaken, wornOff } from "./taking.js";
 
 const day = "2016-03-04", next = "2016-03-05";
 const world = (more = {}) => ({ person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency", prefix: "£" }], values: { fortune: 1000 } }, character: { cash: 100, settings: { fortuneStat: "fortune" }, possessions: [
@@ -89,4 +89,11 @@ test("no scene starts while either of them is drunk or high; fine or tipsy chang
   assert.ok(soberGate(people, ["Mia Stone"], day).ok); assert.ok(on("", "drink", 4).ok); assert.ok(on("Mia Stone", "drink", 4).ok); assert.ok(on("", "smoke", 9).ok); assert.ok(on("Ned Frost", "drink", 9).ok);
   assert.equal(on("", "drink", 5).problem, "You're drunk today. Wait till it has worn off."); assert.equal(on("Mia Stone", "drink", 8).problem, "Mia Stone is drunk today. Wait till it has worn off."); assert.equal(on("Mia Stone", "weed", 1).problem, "Mia Stone is high today. Wait till it has worn off.");
   assert.ok(soberGate(withTaken(people, "", "drink", 9, day), ["Mia Stone"], next).ok);
+});
+test("the morning after eight drinks, though some wore off that night; that day alone, him alone, and never with the switch off", () => {
+  const night = withTaken({}, "", "drink", 9, day), slept = wornOff(wornOff(wornOff(night, day), day), day); assert.equal(amountOf(slept, "", "drink", day), 0); assert.equal(drunkNow(slept, "", day), null);
+  for (const w of [night, slept]) { assert.ok(hungover(w, next)); assert.ok(!hungover(w, day)); assert.ok(!hungover(w, "2016-03-06")); assert.match(besideHimText(w, next, "Tom"), /^Tom drank far too much yesterday/); assert.match(highText(w, next), /He drank far too much/); assert.match(startsHighText(w, next, "Tom"), /Tom drank far too much/); assert.equal(textedHighText(w, next), ""); }
+  const off = { ...night, character: normalizeCharacter({ settings: { noHangover: true } }) }; assert.equal(off.character.settings.noHangover, true); assert.equal(besideHimText(off, next) + highText(off, next) + startsHighText(off, next), "");
+  assert.ok(!hungover(withTaken({}, "", "drink", 7, day), next)); assert.ok(!hungover(withTaken({}, "Mara Finch", "drink", 12, day), next));
+  assert.equal(amountOf(withTaken(slept, "", "drink", 2, day), "", "drink", day), 2, "one more that night is counted from there");
 });

@@ -664,6 +664,8 @@ export const normalizeCharacter = (raw) => {
     ...(Number(source.taxable) > 0 ? { taxable: cents(Number(source.taxable)) } : {}),
     settings: {
       fortuneStat: fortuneStatIn(source),
+      // No hangover the day after he was very drunk (taking.js hungover).
+      ...(source.settings?.noHangover === true ? { noHangover: true } : {}),
       categories,
       // How much his properties' values grow a year, a percent (runtime/property.js): the scenario's, 0 by default.
       ...(Number.isFinite(Number(source.settings?.propertyGrowth)) && Number(source.settings?.propertyGrowth) !== 0 ? { propertyGrowth: Math.max(-50, Math.min(100, Number(source.settings.propertyGrowth))) } : {}),

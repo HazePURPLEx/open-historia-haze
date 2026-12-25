@@ -95,6 +95,7 @@ const NEW_UPDATES = [
         "Three drinks in a day make you tipsy, five drunk, eight very drunk. Drinks in a pub count. It wears off over a few hours, and a new day clears it.",
         "What you take from the black market works through your Advisor as it does from your phone. A second one the same day and you're very high.",
         "Share it: tell your Advisor who has a glass with you, or offer it by text. They may say no, and nobody under 18 is ever offered any.",
+        "The day after eight drinks or more you look and sound it, and people may tease you. Switch it off in the settings of your You screen.",
         "Whoever you talk to can tell. It never changes your words, stops anything you do or costs you anything.",
         "Say what goes where: a beanie on your head, your phone in your right hand, a pistol in its holster, papers in your backpack. People see what you wear and what's in your hands.",
       ],

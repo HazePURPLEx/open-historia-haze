@@ -619,6 +619,11 @@ export const SheetScreen = ({ which, onClose }) => {
           <div style={{ ...soft, marginBottom: "0.4rem" }}>Taken every time skip, at the usual rates of the country you live in. Cash is never taxed. Type a rate of your own to fix it wherever you live, 0 for no tax, or empty the box to follow the country again.</div>
           <TextSetting key={`tc${taxRates(sheet).company}`} label="Tax on your companies' profits (%)" value={String(taxRates(sheet).company)} locked={locked} busy={busy} onSave={(rate) => write((c) => withCharacterFields(c, { settings: { ...c.settings, taxCompany: Math.max(0, Math.min(90, Number(rate) || 0)) } }))} />
           <TextSetting key={`tp${taxRates(sheet).personal}`} label="Tax on what you earn: salary, wages, rent, your own businesses, paying yourself (%)" value={String(taxRates(sheet).personal)} locked={locked} busy={busy} onSave={(rate) => write((c) => withCharacterFields(c, { settings: { ...c.settings, taxPersonal: Math.max(0, Math.min(90, Number(rate) || 0)) } }))} />
+          {heading("Drinking")}
+          <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.5rem", marginBottom: "0.6rem" }}>
+            <input type="checkbox" checked={!sheet.settings.noHangover} disabled={locked || busy} onChange={(event) => { const noHangover = !event.target.checked; write((c) => withCharacterFields(c, { settings: { ...c.settings, noHangover } })); }} />
+            <span>A hangover the day after you were very drunk. People may tease you, and nothing else changes.</span>
+          </label>
           {heading("Record of changes")}
           <RecordChangesList sections={["character"]} />
         </>)}
