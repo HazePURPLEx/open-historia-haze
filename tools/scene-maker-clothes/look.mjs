@@ -2,7 +2,7 @@
 // spec.json: [{ who, look, shape, pose: "stand" | "sit" | "seat" (on the sofa) | "armsup" | any of READY, with + between, view: full, fullback34, fullside, up, upback, up0, hips, low, feet, feetside ..., say }]
 // PLAYWRIGHT: where playwright is. OVER: a folder of clothes to try instead of the game's own. KEEP: a file to write the pictures' names to, instead of one sheet.
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { execSync } from "node:child_process"; import { createRequire } from "node:module";
-const require = createRequire(import.meta.url), { chromium } = require(process.env.PLAYWRIGHT || "/home/claude/.npm-global/lib/node_modules/playwright");
+const require = createRequire(import.meta.url), { chromium } = require(process.env.PLAYWRIGHT || "playwright");
 const [dir, specFile, out, cw = 420, ch = 520, cols = 0] = process.argv.slice(2), spec = JSON.parse(fs.readFileSync(specFile, "utf8")), W = +cw, H = +ch;
 const LOCK = "/tmp/look.lock"; for (;;) { try { fs.mkdirSync(LOCK); break; } catch { try { const pid = +fs.readFileSync(LOCK + "/pid", "utf8"); process.kill(pid, 0); } catch (e) { if (e.code === "ESRCH") { fs.rmSync(LOCK, { recursive: true, force: true }); continue; } } await new Promise((r) => setTimeout(r, 1500)); } } fs.writeFileSync(LOCK + "/pid", String(process.pid));
 const free = () => fs.rmSync(LOCK, { recursive: true, force: true }); process.on("exit", free); for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => process.exit(1));
