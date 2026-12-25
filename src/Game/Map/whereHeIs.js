@@ -18,6 +18,22 @@ export const subscribeWhereHeIs = (watcher) => {
   return () => watchers.delete(watcher);
 };
 
+// Everybody and everything in his life that the map has found, as runtime/lifeOnMap.js gives them: for the flat Political map, which shows the same.
+const NOBODY = Object.freeze([]);
+let hisLife = NOBODY;
+const lifeWatchers = new Set();
+export const publishHisLife = (things) => {
+  const next = things?.length ? things : NOBODY;
+  if (next === hisLife) return;
+  hisLife = next;
+  for (const watcher of [...lifeWatchers]) watcher();
+};
+export const getHisLife = () => hisLife;
+export const subscribeHisLife = (watcher) => {
+  lifeWatchers.add(watcher);
+  return () => lifeWatchers.delete(watcher);
+};
+
 // What finds a place by its name on this game's map, (name) => { lng, lat } or null: worked out once by the layer that has the cities,
 // for whoever else needs it (the flat Political map: what is his in a province).
 let finder = null;
