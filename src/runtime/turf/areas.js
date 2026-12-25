@@ -68,3 +68,10 @@ export const cityOn = (city, date) => Number(String(date ?? "").slice(0, 4)) >= 
 export const cityIn = (country, date) => CITIES.find((city) => city.country === country && cityOn(city, date)) || null;
 // The area a record's own name is, whole: "Hackney" is Hackney, "Hackney Road club" is nobody's area.
 export const areaNamed = (name) => BY_NAME.get(fold(name)) || null;
+// The same as he or the Advisor says it: "Kingston", "Chelsea", "the City", "the borough of Camden". (Never for a record's own name: a club called
+// Chelsea isn't the borough.)
+const SHORT = new Map([...AREAS.values()].flatMap((one) => one.name.replace(/ upon Thames$| of London$/, "").split(" and ").map((part) => [fold(part), one])));
+export const areaSaid = (name) => {
+  const said = fold(name).replace(/^the /, "").replace(/^(london )?(borough|city) of (?!london)/, "").replace(/ borough$/, "").replace(/&/g, "and").replace(/-/g, " ");
+  return areaNamed(name) || BY_NAME.get(said) || SHORT.get(said) || null;
+};

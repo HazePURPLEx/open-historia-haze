@@ -55,3 +55,7 @@ test("training kept goes up a step at a time, waits where he hasn't said, stops 
   assert.equal(withTraining({ appearance: { ...waiting.appearance, defined: "soft" } }, 1).character.appearance.defined, "defined");
   assert.equal(withTraining(start, 0).character, start);
 });
+test("hair with no colour picked reads as a style, not as a second thing", () => {
+  assert.equal(appearanceText({ appearance: { height: 185, hair: "crop" } }), "185 cm, hair: textured crop.");
+  assert.equal(appearanceText({ appearance: { height: 185, hair: "crop", hairColour: "black" } }), "185 cm, black hair, textured crop.");
+});
