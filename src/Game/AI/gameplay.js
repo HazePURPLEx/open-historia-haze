@@ -345,7 +345,7 @@ import { applyPressOps, readPressLines, settlePress, skipPressBlock } from "../.
 import { applyDealOps, dealsWithText, dealsWorth, decisionsBlock, findDeal, keepsDeals, readDealLines, skipDealsBlock, withDealsPaid } from "../../runtime/deals.js";
 import { stoppedBetween } from "../../runtime/stateContracts.js";
 import { keepsVentures, plansOfPeriod, routinesOf, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
-import { withRecordChange } from "../../runtime/recordChanges.js";
+import { recordChangeFor, withRecordChange } from "../../runtime/recordChanges.js";
 import { forecastRecruitment, settleCommitments, skipCommitmentsBlock } from "../../runtime/commitments.js";
 import { booksDaysIn, nextBooks, settleBusiness } from "../../runtime/businessDays.js";
 import { SKIP_MARKET_RULE, enterpriseOf as marketEnterpriseOf, firmsForecastText, withMarketLines } from "../../runtime/enterprise.js";
@@ -359,7 +359,7 @@ import { COUNTRIES_WITH_A_CAST, castOf } from "../../runtime/inPower/index.js";
 import { dayPlan, whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
 import { bedroomForBeat, everydayVoicesBlock } from "../../runtime/bedroom.js";
-import { feelOfNight, focusOfBeat, nightToKeep, usedAlready, withNightKept } from "../../runtime/sceneNights.js";
+import { feelOfNight, focusOfBeat, leavesText, marksOf, nightToKeep, normalizeNights, usedAlready, withNightKept, withNightWords } from "../../runtime/sceneNights.js";
 import { SCENE_RECAP_REQUEST, unavailableSceneRecap } from "../../runtime/sceneRecap.js";
 import { powersSkipText } from "../../runtime/powersInPlay.js";
 import { closingParticipant } from "../../runtime/privateContinuity.js";
@@ -377,12 +377,15 @@ import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readRost
 import { rostraAccounts, rostraLeaderRules, rostraLifeRules, rostraSkipBlock, withRostraSettled } from "../../runtime/rostraLife.js";
 import { publicOffice, roleNow } from "../../runtime/rostraNow.js";
 import { sceneHearingText } from "../../runtime/sceneHearing.js";
-import { barsAhead, barsText, withBarsHeld, withBarsPushed } from "../../runtime/sceneBars.js";
+import { CLOSENESS_LABEL } from "../../runtime/nightSums.js";
+import { PLAY_THE_REST, withRestPlayed } from "../../runtime/restOfNight.js";
+import { nightAhead, nightEnds, nightKeeps, nightOf, refusedText, withNight } from "../../runtime/sceneNight.js";
+import { withMoreOfChange, withWordsOf } from "../../runtime/sceneWriteUp.js";
 import { aiTakings } from "../../runtime/ais.js";
 import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
-import { beatFromAnswer, discretionOf, sceneSnapshotMatches, momentOfBeat, nightByLabel, nightLimit, normalizeScene, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, tookPart, PLAY_THE_REST, withRestPlayed, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
+import { beatFromAnswer, discretionOf, sceneSnapshotMatches, momentOfBeat, nightByLabel, normalizeScene, paceAsked, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, tookPart, withActsPlayed, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
 import { driveOfScene, groupTurn, groupTurnText, lastEncounterText, nextTurn, outTonight, turnAsPlayed, turnText, withEncounterKept, withoutEncounter } from "../../runtime/sceneDrive.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
@@ -529,13 +532,13 @@ import { lifeFocusOn } from "./lifeFocus.js";
 import { bedroomForNight, detailOfBeat, keptTonight, ledgerText } from "../../runtime/sceneLedger.js";
 import { giftedOnCards } from "../../runtime/people.js";
 import { knownAsText, knownToHerAs } from "../../runtime/identityWomen.js";
-import { dirtyTextRule, heatOf, heatText, mayTextDirty, startsAt, withHeat, withHeatSpent } from "../../runtime/dirtyTexts.js";
+import { dirtyTextRule, heatText, mayTextDirty, withHeat, withHeatSpent } from "../../runtime/dirtyTexts.js";
 import { betForBeat, betText, owedText } from "../../runtime/sizeBets.js";
 import { hisDeeds, hisDoingBlock, lifeMostFor, hadHisSay, notHisChoice, withoutHisChoices } from "../../runtime/hisOwnDoing.js";
 import { openerText } from "../../runtime/sceneOpeners.js";
 import { finishesOf, withScene } from "../../runtime/sexRecords.js";
-import { herAfterText } from "../../runtime/afterHim.js";
-import { spotText } from "../../runtime/herSpot.js";
+import { herAfterText, leftWithText } from "../../runtime/afterHim.js";
+import { lovedCloseness, lovedPace, spotText } from "../../runtime/herSpot.js";
 import { impactOf, sizeText } from "../../runtime/sizeImpact.js";
 import { pactsTonight } from "../../runtime/dicksBook.js";
 import { skipNightsBlock, withSkipNights } from "../../runtime/skipNights.js";
@@ -15118,6 +15121,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     speakerParagonBlock(world.character, author, world, { leader: him }),
     herMirrorText(world, author, { date: normalizeString(bundle.game?.gameDate) }),
     herAfterText(world.household, author, normalizeString(bundle.game?.gameDate)),
+    leftWithText(world, author, normalizeString(bundle.game?.gameDate)),
     // (Only one who has had him as that man: what he wears now is not seen in a text.)
     (knownToHerAs({ ...world.character, wearing: "" }, author) ? knownAsText({ ...world.character, wearing: "" }, author) : ""),
     herFormsBlock(world, author) ? `Between the two of you, as it stands:\n${herFormsBlock(world, author)}` : "",
@@ -15364,7 +15368,7 @@ export const findSomebodyNew = async ({ words = "", signal } = {}) => {
 // (HazePURPLEx, 2026-12-14). Each beat is the scene task's answer in a fixed form (gameplaySchemas.js
 // SCENE_BEAT_SCHEMA), written by the Bedroom's rules and the women's records as the Advisor's scene is; nothing goes to
 // the Advisor's chat until the end.
-const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat", most = 12, bet = null, turn = null } = {}) => {
+const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat", most = 12, bet = null, turn = null, ahead = null, leaves = "" } = {}) => {
   const world = normalizeWorldState(bundle.world);
   const date = normalizeString(bundle.game?.gameDate);
   const country = normalizeString(bundle.game?.country);
@@ -15412,8 +15416,11 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
       scenePowersText(world.character, { date, before: scene.beats.at(-1)?.powers }),
       // Who hears the Bedroom's voices, by Open Ears as he has set it (runtime/sceneHearing.js).
       sceneHearingText(world, names),
-      // The bars, pushed by the game (runtime/sceneBars.js): what this beat reaches at least, and who comes in it.
-      ending || turn?.sexual === false ? "" : barsText(barsAhead(scene, world.household, world.character, { asked: move })),
+      // The night's own sums (runtime/sceneNight.js): what this beat reaches, who peaks in it, and what the bars say of them both.
+      ending || turn?.sexual === false ? "" : ahead?.line || "",
+      leaves,
+      // What she has said no to tonight, so that neither a beat nor the night's end brings it back by itself.
+      refusedText(scene, { asked: ending ? "" : move, how: ending ? null : ahead?.how }),
       // His ledgers' side of it (runtime/sceneLedger.js): the one thing of hers it may bring up, and what to keep.
       ending ? "" : ledgerText(scene, forms, detail),
       ending ? "" : pactsTonight(world, names),
@@ -15423,7 +15430,8 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
       ending ? "" : betText(scene, world.household, bet),
       ending || scene.beats.length >= 2 ? "" : owedText(world.household, names),
       // And the one position that is hers (runtime/herSpot.js), as they come to it.
-      ending ? "" : spotText(scene, world.household, move),
+      ending ? "" : spotText(scene, world.household, move, { closeness: ahead?.how?.closeness }),
+      ending || turn?.sexual === false ? "" : hintText(world, scene, date),
       // Her turn, decided by the game from who she is and how she is now, and what the last meeting left (runtime/sceneDrive.js).
       ending ? "" : turn?.group ? groupTurnText(world, scene, turn, { date }) : turnText(turn, drive, names[0]),
       !ending && drive && !scene.beats.length ? lastEncounterText(world, names[0], { date, except: scene.id }) : "",
@@ -15440,6 +15448,14 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
     sceneRules: rules,
     sceneLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
   };
+};
+// What he has not found out yet of what she loves (runtime/herSpot.js), for the Bedroom's voices to hint at over a beat with her alone: "" where he has it all, or
+// nobody talks. i18n-ignore: the model's instructions, never shown.
+const hintText = (world, scene, date) => {
+  const spot = scene.with.length === 1 && scene.beats.length && normalizeBedroom(world.household?.bedroom).voices.length ? nightOf(world, scene, { date })?.spot : null;
+  if (!spot) return "";
+  const [name] = scene.with, loves = [spot.pace ? "" : lovedPace(name), spot.closeness ? "" : CLOSENESS_LABEL[lovedCloseness(name)].toLowerCase()].filter(Boolean);
+  return loves.length ? `Not found yet, for a voice to hint at, never to say: she loves it ${loves.join(", ")}.` : "";
 };
 // Worked out as the settlement will work it out, on a copy (runtime/businessDays.js): the preview never writes approvals,
 // payroll, site plans or books to the live world.
@@ -15482,7 +15498,9 @@ const sceneBasis = (world, scene) => JSON.stringify([
 // His move in the scene (empty: its opening beat), with his settings; the beat is added to world.scene.
 // `again`: the last beat written over, from the same move. Nothing is written for anyone the gate turns away
 // (runtime/sceneGate.js).
-export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "intense", protection = "", again = false, signal, onText = null } = {}) => {
+// `how`: what he has set for it (runtime/nightSums.js howOf): how far, how fast, in which position, whom he is with, something of hers brought out; what is left
+// out is as the scene has it. `pace` alone, in the old three words too, from whatever sends no more than that.
+export const playSceneBeat = async ({ move = "", how: howAsked = null, bet: betAsked = null, pace = "", protection: worn = null, again = false, signal, onText = null } = {}) => {
   if (inSharedGame()) throw new Error("The scene screen is not in shared games yet.");
   if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
   sceneInFlight = true;
@@ -15500,18 +15518,22 @@ export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "i
     const scene = again && last ? withoutLastBeat(stored) : stored;
     const gate = sceneGate(bundle.world, scene.with, { date: normalizeString(bundle.game?.gameDate) });
     if (!gate.ok) throw new Error(gate.problem);
-    // At the most he can finish tonight the night is over: the screen ends it (GameUI/scene.jsx).
-    if (nightLimit(scene, bundle.world?.household).over) throw new Error("He has finished as many times as he can tonight: the night is over.");
-    const asked = (again && last ? last.asked : sceneMessage(move, { pace, protection })) || (scene.beats.length ? "" : "Begin the scene");
+    const date = normalizeString(bundle.game?.gameDate), protection = worn ?? stored.protection;
+    // What it is played with: what he has set now, and the rest as the scene has it (runtime/sceneNight.js). Written again, as it was asked for then.
+    const given = again && last ? { ...last.how, ...(["slows", "redirects", "leads"].includes(last.turn?.response) ? { pace: paceAsked(last.asked) } : {}), ...last.how?.declined } : { ...(howAsked || {}), ...(pace && !howAsked?.pace ? { pace } : {}), ...(protection ? { protection } : {}) };
+    const set = nightAhead(bundle.world, scene, { asked: again && last ? last.asked : move, how: given, date })?.how || {};
+    const asked = (again && last ? last.asked : sceneMessage(move, { pace: set.pace, protection })) || (scene.beats.length ? "" : "Begin the scene");
     const bar = normalizeBedroom(bundle.world?.household?.bedroom).bar.name;
     const powers = powersNow(bundle.world?.character);
     // (Written again, a bet she tried for goes as it went.)
-    const betNow = betForBeat(scene, normalizeHousehold(bundle.world?.household), again && last ? last.bet : betAsked, { pace });
+    const betNow = betForBeat(scene, normalizeHousehold(bundle.world?.household), again && last ? last.bet : betAsked, { pace: set.pace === "gentle" ? "slow" : set.pace });
     const bet = again && betNow?.step === "try" ? { ...betNow, won: last.bet.won } : betNow;
     // What she does with his move, decided here and kept with the beat (runtime/sceneDrive.js). With several women each
     // decides for herself in the beat.
-    const turn = scene.with.length !== 1 ? groupTurn(scene, asked) : nextTurn(bundle.world, scene, asked, { date: normalizeString(bundle.game?.gameDate), discretion: discretionOf(bundle.world?.household, scene.with[0]) });
-    const variables = await sceneVariables(bundle, scene, { move: asked, bet, turn });
+    const turn = scene.with.length !== 1 ? groupTurn(scene, asked) : nextTurn(bundle.world, scene, asked, { date, pace: set.pace, discretion: discretionOf(bundle.world?.household, scene.with[0]) });
+    // (Asked to slow down, he does.)
+    const how = turn.pace ? { ...set, pace: turn.pace } : set;
+    const variables = await sceneVariables(bundle, scene, { move: asked, bet, turn, ahead: nightAhead(bundle.world, scene, { asked, how, date, turn }) });
     if (!stillHere()) throw new Error("The scene request is no longer current.");
     assertActorStamp(scope, await readGameData({ force: true }));
     if (!stillHere()) throw new Error("The scene request is no longer current.");
@@ -15535,15 +15557,12 @@ export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "i
       if (!sceneGate(latest, now.with, { date: normalizeString(liveGame.gameDate) }).ok) return null;
       if (JSON.stringify(normalizeCharacter(bundle.world?.character).powers) !== JSON.stringify(normalizeCharacter(latest.character).powers)) return null;
       const from = again && last ? withoutLastBeat(now) : now;
-      // (The first beat's bars are no lower than their texts left her: runtime/dirtyTexts.js.)
-      const warm = from.beats.length ? null : Object.fromEntries(from.with.map((name) => [name, startsAt(heatOf(latest, name, normalizeString(bundle.game?.gameDate)))]));
       // A move in his own words, as the beat read it: it can only hold the beat back (sceneDrive.js turnAsPlayed).
       const played = turnAsPlayed(turn, payload.went, { name: from.with.length === 1 ? from.with[0] : "They" });
-      const answered = beatFromAnswer(from, payload, { asked, bar, powers, detail: variables.sceneDetail, impact: variables.sceneImpact, warm, bet, turn: played });
-      // Held to the bars the game set for it (runtime/sceneBars.js), as they stand on the scene it follows; left where they
-      // were in a beat with no sexual contact in it.
-      const pushed = played.sexual ? withBarsPushed(answered, barsAhead(from, latest.household, latest.character, { asked }), { scene: from, household: latest.household, character: latest.character, asked }) : withBarsHeld(answered, from);
-      saved = { ...withSceneBeat(from, pushed), ...(again ? {} : { pace, protection }) };
+      const answered = beatFromAnswer(from, payload, { asked, bar, powers, detail: variables.sceneDetail, impact: variables.sceneImpact, bet, turn: played, how, household: latest.household });
+      // Held to what the game worked out for it (runtime/sceneNight.js), as it stands on the scene it follows: no bar moves in a beat with no sexual contact.
+      const pushed = withNight(answered, nightAhead(latest, from, { asked, how, date, turn: played }), { world: latest, scene: from, how: answered.how, date });
+      saved = normalizeScene({ ...withSceneBeat(from, withActsPlayed(pushed, latest.household)), ...(again ? {} : { protection }) });
       // The encounter as the next meeting reads it, rewritten from the beats (runtime/sceneDrive.js).
       return withEncounterKept({ ...latest, scene: saved }, saved, { date: normalizeString(liveGame.gameDate) });
     }, hasActorControl(bundle.game) ? playerWriteOptions(bundle.game, campaign) : undefined);
@@ -15594,23 +15613,27 @@ export const cancelScene = async (expectedId = "") => {
 // The last beat taken back, with no request: the scene stands as it did before it.
 export const takeBackSceneBeat = async (expectedId = "") => editCurrentScene(expectedId,
   (latest, now) => now.beats.length > 1 ? withEncounterKept({ ...latest, scene: withoutLastBeat(now) }, withoutLastBeat(now), { date: now.started }) : null);
-// The end of the scene: native effects, filing and undo journal commit together;
-// the Advisor summary is delivered from the durable pending completion. { completion } or null.
-export const endScene = async ({ how = "End the scene", signal, onText = null } = {}) => {
+// The end of the scene: everything counted is saved the moment he ends it, its effects, its filing and its Undo together in one write, before anything is asked
+// of the AI. The write-up comes after and puts its words on the same night, the same record change and the same card (runtime/sceneWriteUp.js); where it
+// fails, or he has gone, the night stands as it was counted. The Advisor's summary is delivered from the durable pending completion. { completion } or null.
+// `onCounted`: told once it is saved.
+export const endScene = async ({ how = "End the scene", signal, onText = null, onCounted = null } = {}) => {
   if (inSharedGame()) throw new Error("The scene screen is not in shared games yet.");
   if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
   sceneInFlight = true;
+  let holds = true;
+  const letGo = () => { if (holds) sceneInFlight = false; holds = false; };
   try {
     const campaign = activeCampaignId();
     const revision = getCampaignRevision();
     const gameUrl = String(JSON_URLS.game || "");
+    const stillHere = () => revision === getCampaignRevision() && !leftCampaign(campaign) && String(JSON_URLS.game || "") === gameUrl && !signal?.aborted;
     const bundle = await readGameStateBundle({ force: true });
     const played = normalizeScene(bundle.world?.scene);
-    if (!played) return null;
-    // ("Play the rest of the night" settles what that comes to, so the counts hold it too: runtime/scene.js withRestPlayed.)
-    const settled = how === PLAY_THE_REST ? withRestPlayed(played, bundle.world?.household) : null, scene = settled?.scene || played;
-    how = settled?.how || how;
-    if (revision !== getCampaignRevision() || leftCampaign(campaign) || String(JSON_URLS.game || "") !== gameUrl) return null;
+    if (!played || !stillHere()) return null;
+    // ("Play the rest of the night" settles what that comes to, so everything counted holds it, and what the write-up is told is that: runtime/restOfNight.js.)
+    const rest = how === PLAY_THE_REST ? withRestPlayed(bundle.world, played, { date: normalizeString(bundle.game?.gameDate) }) : null, scene = rest?.scene || played;
+    how = rest?.how || how;
     if (bundle.world?.pendingSceneCompletion) throw new Error("The previous scene's saved summary is still waiting to reach the Advisor.");
     const gate = sceneGate(bundle.world, scene.with, { date: normalizeString(bundle.game?.gameDate) });
     if (!gate.ok) throw new Error(gate.problem);
@@ -15624,99 +15647,126 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
     }
     const scope = actorStamp(bundle.game);
     const journalId = `scene-end:${scene.id}`;
-    let summary = "";
-    let chronicle = "";
-    let report = "";
-    let told = [];
-    if (scene.beats.length) {
-      const variables = await sceneVariables(bundle, played, { move: sceneHappened(scene) ? how : `${how} Nothing sexual happened between them: say so plainly, and record no night, lover or pregnancy from it.`, taskKey: "sceneEnd", most: 40 });
-      // (`salvage`: as a beat's, above.) Where the write-up fails, the scene still ends, counted beat by beat, with no
-      // summary: "atm the scene doesnt end even with end scene" (HazePURPLEx, 2026-12-18). Stopped by him, it does not.
-      let payload = null;
-      if (revision !== getCampaignRevision() || leftCampaign(campaign) || signal?.aborted) return null;
-      try {
-        ({ payload } = await runJsonTask("sceneEnd", {
-          signal,
-          salvage: true,
-          ...(typeof onText === "function" ? { onToolProgress: (progress) => { const text = partialField(progress, "summary"); if (text && revision === getCampaignRevision() && !leftCampaign(campaign) && !signal?.aborted) onText(text); } } : {}),
-          userMessage: SCENE_RECAP_REQUEST,
-          variables,
-          validatePayload: (candidate) => (normalizeString(candidate?.summary) ? "" : "summary must say what happened."),
-        }));
-      } catch (error) {
-        if (signal?.aborted || error?.name === "AbortError") throw error;
-        logDebugEvent("warn", `The scene's write-up failed, so it ends without one: ${error?.message || error}`);
-      }
-      summary = normalizeString(payload?.summary);
-      chronicle = normalizeString(payload?.chronicle);
-      report = String(payload?.report ?? "").trim();
-      told = Array.isArray(payload?.women) ? payload.women : [];
-      // What the beats settled for his ledgers goes with the night's lines (runtime/sceneLedger.js keptTonight).
-      report = [report, ...keptTonight(scene), ...fedTonight(bundle.world, scene, normalizeString(bundle.game?.gameDate))].filter(Boolean).join("\n");
-    }
+    const happened = sceneHappened(scene);
+    const took = scene.with.filter((name) => tookPart(scene, name));
+    const writeOptions = hasActorControl(bundle.game) ? playerWriteOptions(bundle.game, campaign) : undefined;
     // The records as they stood before anything of the night was written, so that its Undo takes all of it back (her
     // verdict, his bests, the women of an identity), not the night's lines alone (a play-through, 2026-12-17).
-    let completion = null;
+    let completion = null, beforeNight = null, date = "", ends = null, said = "", labels = [];
     const saved = await mutateWorldState(async (latest) => {
-      if (revision !== getCampaignRevision() || leftCampaign(campaign) || String(JSON_URLS.game || "") !== gameUrl || signal?.aborted) return null;
+      if (!stillHere()) return null;
       const liveGame = await readGameData({ force: true });
       assertActorStamp(scope, liveGame);
-      if (revision !== getCampaignRevision() || leftCampaign(campaign) || String(JSON_URLS.game || "") !== gameUrl || latest.pendingSceneCompletion || signal?.aborted) return null;
+      if (!stillHere() || latest.pendingSceneCompletion) return null;
       const now = normalizeScene(latest.scene);
       if (!sceneSnapshotMatches(played, now) || sceneBasis(bundle.world, played) !== sceneBasis(latest, played)) return null;
-      if (!sceneGate(latest, now.with, { date: normalizeString(liveGame.gameDate) }).ok) return null;
+      date = normalizeString(liveGame.gameDate);
+      if (!sceneGate(latest, now.with, { date }).ok) return null;
       // (Nor can he go back past it: runtime/rewind.js.)
-      const { scene: _ended, moments: _moments, ...left } = latest;
+      const { scene: _ended, moments: _moments, ...rested } = latest;
 
       // What the next night with her is told of this one, and his powers' uses (a scene where nothing happened is
       // remembered too: they were together, and it went no further).
       const used = [...new Set(scene.beats.flatMap((beat) => beat.powers || []))];
-      const rest = scene.beats.length ? {
-        ...left,
-        sceneNights: withNightKept(left.sceneNights, nightToKeep(scene, { summary: chronicle || summary, nights: left.sceneNights, next: textsForNextDay(scene, told), encounter: (left.sceneDrive?.encounters || []).find((row) => row?.scene === scene.id) })),
-        ...(used.length && sceneHappened(scene) ? { character: withPowersUsed(left.character, used, { date: scene.started, note: `with ${scene.with.join(" and ")}` }) } : {}),
-      } : left;
+      ends = happened ? nightEnds(latest, scene, { date }) : null;
+      const remembered = scene.beats.length ? {
+        ...rested,
+        sceneNights: withNightKept(rested.sceneNights, nightToKeep(scene, { nights: rested.sceneNights, marks: marksOf(scene, ends), encounter: (rested.sceneDrive?.encounters || []).find((row) => row?.scene === scene.id) })),
+        ...(used.length && happened ? { character: withPowersUsed(rested.character, used, { date: scene.started, note: `with ${scene.with.join(" and ")}` }) } : {}),
+      } : rested;
       if (mutualParticipant && closingParticipant(latest,scene) !== mutualParticipant) return null;
-      const closing = {...scene, mutualParticipant, beforeHousehold:latest.household};
-      const ended = scene.beats.length ? withSceneLeft(rest, closing, told, { happened: sceneHappened(scene) }) : rest;
-      const kept = sceneHappened(scene) ? withHeatSpent(ended, scene.with.filter((name) => tookPart(scene, name))) : ended;
+      // (What she is used to, and what the two of them remember, goes by what he played; his bests by all of it.)
+      const closing = {...played, mutualParticipant, beforeHousehold:latest.household, counted: scene};
+      const ended = scene.beats.length ? withSceneLeft(remembered, closing, [], { happened }) : remembered;
+      const kept = happened ? withHeatSpent(ended, took) : ended;
       // The plan it was started from is done with it, in the one write, so no time skip plays the same night again.
       const plan = scene.plan && normalizeSchedule(latest.schedule).plans.find((row) => row.id === scene.plan && row.status === "planned");
-      const planned = plan ? { ...kept, schedule: withPlan(latest.schedule, { ...plan, status: "done", outcome: chronicle || firstSentence(summary) }) } : kept;
-      const date = normalizeString(liveGame.gameDate);
+      const planned = plan ? { ...kept, schedule: withPlan(latest.schedule, { ...plan, status: "done" }) } : kept;
       // Native report and ending effects use the same queued snapshot and are
-      // committed together. The stable scene ID distinguishes equal reports.
-      const night = sceneNightReport(scene, latest.household, { date, chronicle: chronicle || firstSentence(summary) });
-      const apply = await prepareHouseholdFiling([night, report].filter(Boolean).join("\n\n"), {
-        advisor: true, sceneId: scene.id, sceneParticipants: sceneHappened(scene) ? scene.with.filter((name) => tookPart(scene, name)) : []
+      // committed together. The stable scene ID distinguishes equal reports. What the beats settled for his ledgers goes with the night's lines
+      // (runtime/sceneLedger.js keptTonight).
+      const night = sceneNightReport(scene, latest.household, { date });
+      const apply = await prepareHouseholdFiling([night, ...keptTonight(scene), ...fedTonight(latest, scene, date)].filter(Boolean).join("\n\n"), {
+        advisor: true, sceneId: scene.id, sceneParticipants: happened ? took : []
       }, liveGame);
-      if (revision !== getCampaignRevision() || leftCampaign(campaign) || String(JSON_URLS.game || "") !== gameUrl || signal?.aborted) return null;
+      if (!stillHere()) return null;
       const filed = apply(planned);
-      // And whether a child could come of it (runtime/expecting.js), kept on the night for the days after.
-      filed.world = withNightCame(filed.world, scene);
+      let next = filed.world;
+      if (happened) {
+        // What the night leaves the two of them with (runtime/sceneNight.js), worked out from before any of it was filed; and on her own night in the log how
+        // full of him it left her, and whether a child could come of it (runtime/expecting.js), for the morning after.
+        next = withNightCame({ ...next, sceneKeeps: nightKeeps(latest, scene, { date }).sceneKeeps }, scene, { ends });
+      }
       // Accepted beats already project this meeting into drive. Undo must
       // restore the history before this meeting, not its in-progress copy.
-      const beforeNight = latest.sceneDrive ? withoutEncounter(latest, scene.id) : latest;
-      const next = withRecordChange(beforeNight, filed.world, { id: journalId, source: "Scene", date, round: Number(liveGame.round) || 0, player: normalizeString(liveGame.country), messageId: `scene-${scene.id}` });
+      beforeNight = latest.sceneDrive ? withoutEncounter(latest, scene.id) : latest;
+      next = withRecordChange(beforeNight, next, { id: journalId, source: "Scene", date, round: Number(liveGame.round) || 0, player: normalizeString(liveGame.country), messageId: `scene-${scene.id}` });
       const ending = runOfScene(scene);
       const tally = ending?.beats.at(-1)?.tally || [];
-      const labels = nightByLabel(scene, latest.household);
+      labels = nightByLabel(scene, latest.household);
       const participants = tally.filter(entry => String(entry.name).toLowerCase() !== "him");
       const counts = ending?.happened && labels.length ? [...labels.map(entry => `${entry.label}: ${entry.count}`), ...participants.map(entry => `${entry.name}: ${entry.count}`)].join(" · ") : "";
-      const { beaten } = sceneHappened(scene) ? withScene(normalizeHousehold(latest.household).bests, scene, { finishes: finishesOf(latest.household?.bedroom), took: scene.with.filter((name) => tookPart(scene, name)) }) : { beaten: [] };
+      const { beaten } = happened ? withScene(normalizeHousehold(latest.household).bests, scene, { finishes: finishesOf(latest.household?.bedroom), took }) : { beaten: [] };
       const bests = beaten.length ? `New personal best: ${beaten.join("; ")}.` : "";
-      const text = [summary || unavailableSceneRecap(scene), counts, bests, filed.reply.trim()].filter(Boolean).join("\n\n");
-      completion = { id: `scene-${scene.id}`, role: "advisor", text, time: date, at: new Date().toISOString(), recordChangeId: journalId,
-        scene: { id: scene.id, with: scene.with, status: "ended", nothing: !ending?.happened, tally, acts: ending?.acts || [], ...(labels.length ? { labels } : {}) } };
+      said = [counts, bests].filter(Boolean).join("\n\n");
+      completion = { id: `scene-${scene.id}`, role: "advisor", text: [unavailableSceneRecap(played), said, filed.reply.trim()].filter(Boolean).join("\n\n"), time: date, at: new Date().toISOString(), recordChangeId: journalId,
+        scene: { id: scene.id, with: scene.with, status: "ended", nothing: !ending?.happened, tally, acts: ending?.acts || [], ...(labels.length ? { labels } : {}), ...(ends ? { ends: ends.women } : {}) } };
       // Durable outbox: the private chat is a separate document. Retry its
       // idempotent upsert from the world on reopen until the save is confirmed.
       return { ...next, pendingSceneCompletion: completion };
-    }, hasActorControl(bundle.game) ? playerWriteOptions(bundle.game, campaign) : undefined);
-    if (!saved || !completion || revision !== getCampaignRevision() || leftCampaign(campaign) || String(JSON_URLS.game || "") !== gameUrl) return null;
-    logDebugEvent("action", `Scene ended after ${scene.beats.length} beats; records saved.`);
-    return { completion };
+    }, writeOptions);
+    if (!saved || !completion) return null;
+    logDebugEvent("action", `Scene ended after ${played.beats.length} beats; records saved.`);
+    letGo();
+    if (!stillHere() || !scene.beats.length) return { completion };
+    if (typeof onCounted === "function") onCounted(completion);
+
+    // Its words.
+    let payload = null;
+    try {
+      const variables = await sceneVariables(bundle, played, { move: happened ? how : `${how} Nothing sexual happened between them: say so plainly, and record no night, lover or pregnancy from it.`, taskKey: "sceneEnd", most: 40, leaves: leavesText(ends) });
+      if (!stillHere()) return { completion };
+      ({ payload } = await runJsonTask("sceneEnd", {
+        signal,
+        salvage: true,
+        ...(typeof onText === "function" ? { onToolProgress: (progress) => { const text = partialField(progress, "summary"); if (text && stillHere()) onText(text); } } : {}),
+        userMessage: SCENE_RECAP_REQUEST,
+        variables,
+        validatePayload: (candidate) => (normalizeString(candidate?.summary) ? "" : "summary must say what happened."),
+      }));
+    } catch (error) {
+      if (!signal?.aborted) logDebugEvent("warn", `The scene's write-up failed, so it stands as it was counted: ${error?.message || error}`);
+    }
+    const summary = normalizeString(payload?.summary);
+    if (!summary || !stillHere()) return { completion };
+    const told = Array.isArray(payload.women) ? payload.women : [];
+    const chronicle = normalizeString(payload.chronicle) || firstSentence(summary);
+    const report = String(payload.report ?? "").trim();
+    let written = null;
+    const added = await mutateWorldState(async (latest) => {
+      if (!stillHere()) return null;
+      const liveGame = await readGameData({ force: true });
+      assertActorStamp(scope, liveGame);
+      // (Undone or gone back past since: there is no night to put them on.)
+      const entry = recordChangeFor(latest, { id: journalId });
+      if (!stillHere() || entry?.undone || !normalizeNights(latest.sceneNights).some((night) => night.id === scene.id)) return null;
+      // The night's lines again, now with their chronicle: by the scene's own id, none of it is counted a second time (household.js applyOps).
+      const night = sceneNightReport(scene, beforeNight.household, { date, chronicle });
+      const apply = await prepareHouseholdFiling([night, report].filter(Boolean).join("\n\n"), { advisor: true, sceneId: scene.id, sceneParticipants: happened ? took : [] }, { ...liveGame, gameDate: date });
+      if (!stillHere()) return null;
+      const worded = withWordsOf(latest, played, told, { before: beforeNight.household });
+      const plan = scene.plan && normalizeSchedule(worded.schedule).plans.find((row) => row.id === scene.plan && row.status === "done" && !row.outcome);
+      const filed = apply({ ...worded, sceneNights: withNightWords(worded.sceneNights, scene.id, { summary: chronicle, next: textsForNextDay(scene, told) }), ...(plan ? { schedule: withPlan(worded.schedule, { ...plan, outcome: chronicle }) } : {}) });
+      const player = normalizeString(liveGame.country);
+      const next = entry ? withMoreOfChange(beforeNight, latest, filed.world, journalId, { player })
+        : withRecordChange(latest, filed.world, { id: journalId, source: "Scene", date, round: Number(liveGame.round) || 0, player, messageId: `scene-${scene.id}` });
+      if (!next) return null;
+      written = { ...completion, text: [summary, said, filed.reply.trim()].filter(Boolean).join("\n\n"), at: new Date().toISOString() };
+      return latest.pendingSceneCompletion && latest.pendingSceneCompletion.id !== written.id ? next : { ...next, pendingSceneCompletion: written };
+    }, writeOptions).catch((error) => { logDebugEvent("warn", `The scene's words could not be saved, so it stands as it was counted: ${error?.message || error}`); return null; });
+    return { completion: added && written ? written : completion };
   } finally {
-    sceneInFlight = false;
+    letGo();
   }
 };
 

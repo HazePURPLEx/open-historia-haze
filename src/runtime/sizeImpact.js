@@ -114,18 +114,22 @@ export function comfortChoice(scene,household,circle) {
   return {move,pace:move==="Check in about a slower pace" ? "slow" : "",line:line.filter(Boolean).join(" ")};
 }
 
+// What a beat is told of his size: her limits and wishes first, then how much of him she is used to, then the one thing
+// this beat dwells on, which impactOf has already fitted to how used to him she is. For every partner: it was only ever
+// said for one with no wish or limit on file who was used to him already (B-63, 2026-12-23).
 // i18n-ignore: model context only
 export const sizeText = (scene, household, impact, world) => {
   const cue=comfortChoice(scene,household,world?.circle);
   if (!hasSize(household)) return cue?.line || "";
+  // (One who has asked for a pause is told nothing of the sort.)
+  const paused=list(household.personal).some(row=>row?.paused && list(scene?.with).some(name=>fold(name)===fold(row.name)));
   const lines=list(scene?.with).map(name=>{
     const profile=profileOf(household,name);
     return name+" – established comfort guide only: "+takesWord(takesOf(profile))+". Respect their current response.";
   });
-  return ["Recorded build only – "+clean(household.bedroom.body).slice(0,360)+". Do not invent measurements.",
-    ...lines,cue?.line,
-    impact && (!world || cue?.move==="Let them choose the pace") &&
-      "Only if consistent with the partner's expressed wishes and comfort: "+impact.line
+  return [cue?.line,...lines,
+    impact && !paused && "His size in this beat, only as far as her wishes and comfort go: "+impact.line+".",
+    "Recorded build only – "+clean(household.bedroom.body).slice(0,200)+". Do not invent measurements.",
   ].filter(Boolean).join(" ");
 };
 // After a night that went that far: the first time she took all of him, dated. Her profile, or as it was.

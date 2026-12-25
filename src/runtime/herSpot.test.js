@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { secretSpotOf, spotPositions, spotState, spotText, withSpots } from "./herSpot.js";
+import { atSpot, lovedCloseness, lovedPace, secretSpotOf, spotPositions, spotState, spotText, withSpots } from "./herSpot.js";
 import { normalizeBedroom } from "./bedroom.js";
 import { normalizeHousehold } from "./household.js";
 
@@ -23,4 +23,20 @@ test("each woman has one position of her own, found by trying and hers from then
   assert.equal(kept.profiles[0].spot, spot);
   assert.match(spotText({ with: ["Daisy Holt"], beats: [] }, kept, spot), /is Daisy Holt's: the angle of him lands exactly right/);
   assert.equal(secretSpotOf(normalizeBedroom({}), "Daisy Holt"), "");
+});
+
+test("her spot is a position at the closeness she loves, and she has a pace she loves too, hers for good", () => {
+  const her = "Daisy Holt", spot = secretSpotOf(bedroom, her), loved = lovedCloseness(her), other = ["tease", "close", "all"].find((word) => word !== loved);
+  assert.deepEqual([lovedCloseness("daisy  holt"), lovedPace("DAISY HOLT")], [loved, lovedPace(her)]);
+  const names = "Ana Bea Cat Dee Eve Fay Gia Hana Isla Jo Kat Lea Mia Olga Pia Quin Rosa Sue Tess Una".split(" ");
+  assert.equal(new Set(names.map(lovedCloseness)).size, 3);
+  assert.equal(new Set(names.map(lovedPace)).size, 4);
+  const beat = (closeness, more = {}) => ({ how: { position: spot, closeness }, acts: [], ...more });
+  assert.deepEqual([atSpot(beat(loved), spot, her), atSpot(beat(other), spot, her), atSpot(beat(loved, { turn: { sexual: false } }), spot, her)], [true, false, false]);
+  assert.equal(withSpots({ name: her }, bedroom, { beats: [beat(other)] }, her).spot, undefined);
+  assert.deepEqual(withSpots({ name: her }, bedroom, { beats: [beat(other)] }, her).tried, [spot]);
+  assert.equal(withSpots({ name: her }, bedroom, { beats: [beat(loved)] }, her).spot, spot);
+  const home = normalizeHousehold({ bedroom, profiles: [{ name: her }] }), said = (closeness) => spotText({ with: [her], beats: [] }, home, spot, { closeness });
+  assert.match(said(loved), /Nobody knew it until now/);
+  assert.match(said(other), /very nearly right/);
 });

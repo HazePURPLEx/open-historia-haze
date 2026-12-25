@@ -15,6 +15,7 @@ import { cardRoleOf, peopleListsOf } from "../../../runtime/people.js";
 import { lifeOf } from "../../../runtime/personalLife.js";
 import { askAdvisor, commandText } from "../../../runtime/quickCommands.js";
 import { isFollowing, withFollow } from "../../../runtime/rostraPeople.js";
+import { sceneGate } from "../../../runtime/sceneGate.js";
 import { mix } from "../../PoliticalMap/paint.js";
 import { AffairsTab } from "../affairsTab.jsx";
 import { Expecting } from "../expecting.jsx";
@@ -25,6 +26,7 @@ import { openPlanWith, openTextsWith } from "../personOpen.js";
 import { askForScene } from "../sceneOpen.js";
 import { card as cardLook, field, pill } from "../window/kit.js";
 import { Link } from "../window/Link.jsx";
+import { LastNight } from "./LastNight.jsx";
 import { leadsTo, onlyTexted, pastWith, tieOf, togetherSince } from "./model.js";
 
 const FEW = 6;
@@ -188,6 +190,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
         </Card>
         {(together || agreed.length > 0) && <Card title="Your nights" at={7}>
           <Together together={together} profile={null} />
+          {together && keepsBedroom(household.bedroom) && sceneGate(world, [name], { date }).ok && <LastNight world={world} name={name} profile={kept.profile} rating={rating} date={date} />}
           {agreed.length > 0 && <><p>Agreed between you: each time skip logs the nights these cover.</p><RecordList collection="arrangements" records={agreed} household={household} locked={locked} busy={busy} write={home} empty="" adding={false} /></>}
         </Card>}
         {affair.length > 0 && <Card title="The affair" at={8}><AffairsTab household={household} only={name} date={date} locked={locked} busy={busy} write={home} /></Card>}

@@ -53,6 +53,68 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/scene.jsx and GameUI/night, runtime/sceneNight.js: the scene screen rebuilt (docs/integration/the-night/README.md).
+  {
+    id: "2026-12-the-night",
+    kind: "major",
+    date: "2026-12-24",
+    banners: [{
+      theme: "theNight",
+      title: "The night",
+      subtitle: "The scene screen, rebuilt",
+      lead: "The two of you across the whole top of the screen, the story in one place, and a night that answers how you play it. Every number on it is there to see, and says why it moved.",
+      sections: [
+        { heading: "One screen", icon: "book", items: [
+          "The picture fills the top and follows the position, the moment and what comes after.",
+          "Your voice and hers speak over it. Press either one to do what it says.",
+          "The whole night stays in one box, the newest brightest, and a long reply opens at its first line.",
+          "Everything else you can do is open underneath. Nothing is behind a tab.",
+        ] },
+        { heading: "You set how it goes", icon: "gear", items: [
+          "Pick how close, how fast and which position, then carry on. They stay as you left them.",
+          "She has a pace and a closeness she loves. Find them, and she remembers.",
+          "The same for too long builds up. A change lets it go, and she feels it.",
+          "Tension starts from what is true between you: a first time, days apart, somebody who suspects.",
+        ] },
+        { heading: "The edge", icon: "star", items: [
+          "When you get there it stops and asks: hold back or let go, and where.",
+          "After that, go again, take a shower together, or end the night. It no longer ends by itself.",
+        ] },
+        { heading: "It carries on", icon: "people", items: [
+          "The chance of a child is on the screen as it moves: the number you see is the number used.",
+          "What the night changed is there the moment you end it. The write-up comes in when it's ready.",
+          "How it left her is remembered, and starts the next one.",
+        ] },
+      ],
+      button: "Goodnight",
+    }, {
+      theme: "theNight",
+      scene: "morning",
+      title: "The morning after",
+      subtitle: "What a night leaves behind",
+      lead: "A night doesn't stop at the end of the scene. It shows on her page, in her texts and in the next one.",
+      sections: [
+        { heading: "Her page", icon: "people", items: [
+          "How your last night left her, what you each think of the other out of ten, and how used to you she is.",
+          "What you've found out about her stays there: her pace, how close she loves it, her sweet spot.",
+        ] },
+        { heading: "Her texts", icon: "phone", items: [
+          "Somebody with a partner can be left guilty, glowing or hooked, and it shows in how she texts and calls until your next night.",
+          "One you've left hooked may well text you first. One who feels guilty wants to talk before anything else.",
+        ] },
+        { heading: "Who she's with", icon: "eye", items: [
+          "An affair says whether they're dating, engaged or married. Change it on her page or in the list.",
+          "It counts: the closer they are, the higher the tension starts.",
+        ] },
+        { heading: "Yours to set", icon: "gear", items: [
+          "On the Bedroom's page, say who each position brings on fastest, and where each finish goes.",
+          "A night with an older woman counts as two towards your next stage.",
+          "Undo a night from the chat and all of it goes, everywhere.",
+        ] },
+      ],
+      button: "Good morning",
+    }],
+  },
   // AI/intervene.js, runtime/foundPeople.js, SceneMaker/js/people (his hairline), runtime/countryParts.js.
   {
     id: "2026-12-in-its-place",

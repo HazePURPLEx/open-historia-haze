@@ -34,6 +34,26 @@ export const SPOILT_NIGHTS = 4;
 export const isSpoilt = (household, name) => hasSize(household) && easeOf(profileOf(household, name)) >= 70 && (togetherWith(household, name)?.nights || 0) >= SPOILT_NIGHTS;
 export const spoiltWomen = (household) => list(household?.log?.rows).map((row) => row.name).filter((name) => isSpoilt(household, name));
 
+// --- How the last night left one who has somebody ---------------------------------------------------------
+// Guilty, glowing or hooked, as the night ended (sceneNight.js nightKeeps): { after, days since }, or null. It is of their last night: one with him since
+// that the story told and nobody played (skipNights.js) has taken its place.
+export const AFTERS = Object.freeze({
+  guilty: "you feel guilty about it, and want to talk about it before anything else happens between you",
+  glowing: "you are glowing from it, lighter than you have been in a long while, and careful who sees it",
+  hooked: "you can't stop thinking about him, want him again sooner than is wise, and may be the one who writes first",
+});
+export const leftWith = (world, name, date) => {
+  const kept = Object.entries(world?.sceneKeeps?.women || {}).find(([key]) => same(key, name))?.[1];
+  if (!kept || !Object.hasOwn(AFTERS, kept.after || "") || !isGameDate(kept.date) || !isGameDate(date)) return null;
+  const last = list(world?.household?.log?.rows).find((row) => same(row?.name, name))?.lastNight, days = diffGameDays(kept.date, date);
+  return days < 0 || (isGameDate(last) && diffGameDays(kept.date, last) > 0) ? null : { after: kept.after, days };
+};
+// For her texts and calls (a scene is told it by its own bars). i18n-ignore: the model's instructions, never shown.
+export const leftWithText = (world, name, date) => {
+  const left = leftWith(world, name, date);
+  return left ? `How your last night with him, ${left.days === 0 ? "today" : left.days === 1 ? "yesterday" : `${left.days} days ago`}, left you: ${AFTERS[left.after]}. How you say it, if you do, is yours.` : "";
+};
+
 // --- Word of him --------------------------------------------------------------------------------------
 export const WORDS_OF_HIM = Object.freeze([[0, "Nobody knows yet"], [1, "One woman's secret"], [3, "A whisper among friends"], [7, "Girls' night material"], [15, "Known for it"], [30, "A London legend"], [60, "A legend everywhere"]]);
 export const wordOfHim = (household) => {

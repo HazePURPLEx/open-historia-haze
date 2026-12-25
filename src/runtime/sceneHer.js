@@ -135,8 +135,9 @@ export const withSceneLeft = (world, scene, told, { happened = false } = {}) => 
   }
   // Any bet of theirs about his size, and what it leaves her taking.
   if (happened) household = withBetsFiled(household, scene);
-  // His personal bests, and the place.
-  if (happened) household = { ...household, bests: withScene(household.bests, scene, { finishes: finishesOf(household.bedroom), took: scene.with.filter((name) => tookPart(scene, name)) }).bests };
+  // His personal bests, and the place: by the rest of the night too, where he had it played out (restOfNight.js `counted`).
+  const whole = scene.counted || scene;
+  if (happened) household = { ...household, bests: withScene(household.bests, whole, { finishes: finishesOf(household.bedroom), took: whole.with.filter((name) => tookPart(whole, name)) }).bests };
   // What each of them had to say of him, for his voice's own book (dicksBook.js), after a night that went that far.
   if (happened && bookOwner(world)) {
     for (const name of scene.with) {

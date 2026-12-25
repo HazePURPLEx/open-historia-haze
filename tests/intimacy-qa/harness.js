@@ -17,6 +17,7 @@ function section(start, end) {
 const code = [
   section("const leftCampaign =", "\n"),
   section("const sceneVariables =", "\n};") + "\n};",
+  section("const hintText =", "\n};") + "\n};",
   section("let sceneCampaignRevision =", "let sceneInFlight =").replaceAll("import.meta.hot","false"),
   section("let sceneInFlight =", "export const endScene ="),
   section("export const endScene =", "\n};") + "\n};",
@@ -25,6 +26,7 @@ const code = [
 const modules = [
   "sceneRecap", "privateContinuity", "sceneDrive", "scene", "sexRecords", "mirrors", "schedule", "recordChanges", "sceneGate", "sceneBars", "sceneHer", "sceneNights", "sceneHearing",
   "sceneLedger", "sceneOpeners", "sizeImpact", "sizeBets", "herSpot", "dicksBook",
+  "sceneNight", "restOfNight", "nightSums", "sceneWriteUp", "expecting",
   "bedroom", "household", "character", "dirtyTexts", "campaignGuard",
 ];
 const runtime = Object.assign({}, ...await Promise.all(modules.map(name =>
@@ -44,11 +46,14 @@ export function fixture(name = "Mira Lane", before = "") {
   };
 }
 
-export function harness(world = fixture()) {
+// `beat`, `end`: what the pretend provider answers a beat and the write-up with (a payload, or a function of the request that gives one or throws);
+// `filing`: the real household filing in place of none.
+export function harness(world = fixture(), { beat = null, end = null, filing = null } = {}) {
   let active = "A";
   const worlds = { A: structuredClone(world), B: structuredClone(world) };
   const game = { round: 1, country: "Test", gameDate: date };
   const requests = [];
+  const endings = [];
   const normalReply = () => "They discuss the concert.";
   let reply = normalReply;
   const listeners = new Set();
@@ -71,20 +76,24 @@ export function harness(world = fixture()) {
     rulesOfPerson: () => "", rulesAbout: () => "", rulesForTurn: () => "",
     namesOf: name => [name], buildTemplateVariables: async () => ({}),
     firstSentence: text => String(text ?? ""),
-    prepareHouseholdFiling: async () => world => ({world,reply:""}),
+    prepareHouseholdFiling: filing || (async () => world => ({world,reply:""})),
     logDebugEvent: () => {},
     runJsonTask: async (task, options) => {
-      if (task==="sceneEnd") throw Error("mock recap unavailable");
+      if (task==="sceneEnd") {
+        endings.push(options);
+        if (!end) throw Error("mock recap unavailable");
+        return { payload: typeof end === "function" ? await end(options) : end };
+      }
       assert.equal(task, "sceneBeat");
       requests.push(options.variables);
-      const payload = { text: await reply(options) };
+      const payload = beat ? { text: "They talk.", ...(typeof beat === "function" ? await beat(options) : beat) } : { text: await reply(options) };
       assert.equal(options.validatePayload(payload), "");
       return { payload };
     },
   };
   return {
     ...new Function(...Object.keys(deps), '"use strict";\n' + code)(...Object.values(deps)),
-    worlds, requests, switchTo: id => { active = id; for(const fn of listeners) fn(); },
+    worlds, requests, endings, game, switchTo: id => { active = id; for(const fn of listeners) fn(); },
     delay() {
       const started = Promise.withResolvers();
       const pending = Promise.withResolvers();

@@ -33,6 +33,7 @@ import { ENGINE_ROOM_CHROME } from "./engineRoomChrome.js";
 import { AFTER_HOURS_CHROME } from "./afterHoursChrome.js";
 import { HOMES_CHROME } from "./homesChrome.js";
 import { HER_TURN_CHROME } from "./herTurnChrome.js";
+import { THE_NIGHT_CHROME } from "./theNightChrome.js";
 import { ROUTINES_CHROME } from "./routinesChrome.js";
 import { WEEK_PLANNER_CHROME } from "./weekPlannerChrome.js";
 import { VENTURES_CHROME } from "./venturesChrome.js";
@@ -64,6 +65,7 @@ export const THEMES = Object.freeze({
   riseToPower: { Page: lazy(() => import("./RiseToPower.jsx")), chrome: THE_MAP_CHROME },
   theMap: { Page: lazy(() => import("./TheMap.jsx")), chrome: THE_MAP_CHROME },
   livingAtlas: { Page: lazy(() => import("./LivingAtlas.jsx")), chrome: LIVING_ATLAS_CHROME },
+  theNight: { Page: lazy(() => import("./TheNight.jsx")), chrome: THE_NIGHT_CHROME },
   herTurn: { Page: lazy(() => import("./HerTurn.jsx")), chrome: HER_TURN_CHROME },
   contactSheet: { Page: lazy(() => import("./ContactSheet.jsx")), chrome: CONTACT_SHEET_CHROME },
   pathOrders: { Page: lazy(() => import("./PathOrders.jsx")), chrome: PATH_CHROME },

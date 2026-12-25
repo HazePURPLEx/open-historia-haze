@@ -11,13 +11,31 @@ export const PICTURE_OF = Object.freeze({
   "legs over shoulders": "tight", doggy: "shoulder", "prone bone": "back", "reverse cowgirl": "lean-back", blowjob: "her-kisses", "going down on her": "his-kisses",
   69: "over", "eating her ass": "nape", anal: "back-near", rough: "facing", "under orders": "fingers",
 });
-// While nothing is chosen: a few for each part of the night, changing with every exchange.
-export const PICTURES_AT = Object.freeze({ mood: ["sofa", "glasses", "dance"], close: ["first-kiss", "hug", "edge"], together: ["above-him", "facing", "above-her", "behind"], peak: ["lamp", "brow", "rain", "candle", "city"], after: ["chest", "floor", "asleep", "morning"] });
+// While nothing is chosen: a few for each part of the night, changing with every exchange. (`after`: he has finished, and the night goes on; `end`: it is over.)
+export const PICTURES_AT = Object.freeze({ mood: ["sofa", "glasses", "dance"], close: ["first-kiss", "hug", "edge"], together: ["above-him", "facing", "above-her", "behind"], peak: ["lamp", "brow", "rain", "candle", "city"], after: ["chest", "floor", "asleep"], end: ["asleep", "morning"] });
 const GENERAL = Object.freeze(["facing", "brow", "over", "fingers", "tight", "nape"]);
 const seedOf = (text) => [...text].reduce((sum, letter) => (Math.imul(sum, 31) + letter.codePointAt(0)) >>> 0, 7);
-// asked: what he has done so far, oldest first; step: how far the night has got; practices: the Bedroom's; beats: how many exchanges.
-export const pictureFor = ({ step = "mood", asked = [], practices = [], beats = 0 } = {}) => {
-  const at = PICTURES_AT[step] || PICTURES_AT.mood, usual = at[Math.max(0, beats - 1) % at.length]; if (step === "after") return usual;
-  const names = new Set(list(practices).filter((practice) => !practice?.finish).map((practice) => fold(practice?.name))), chosen = list(asked).map((move) => fold(clean(move).split(": ")[0])).filter((move) => names.has(move)).at(-1);
+// position: the one that is set now; asked: what he has just pressed, before it is answered (or done so far, oldest first); step: how far the night has
+// got; practices: the Bedroom's; beats: how many exchanges. The peak and afterwards have their own, whatever the position.
+export const pictureFor = ({ step = "mood", position = "", asked = [], practices = [], beats = 0 } = {}) => {
+  const at = PICTURES_AT[step] || PICTURES_AT.mood, usual = at[Math.max(0, beats - 1) % at.length]; if (["after", "end", "peak"].includes(step)) return usual;
+  const names = new Set(list(practices).filter((practice) => !practice?.finish).map((practice) => fold(practice?.name))), pressed = list(asked).map((move) => fold(clean(move).split(": ")[0].replace(/\s*\([^()]*$/, ""))), chosen = [fold(position), ...pressed].filter((move) => names.has(move)).at(-1);
   return chosen ? PICTURE_OF[chosen] || GENERAL[seedOf(chosen) % GENERAL.length] : usual;
 };
+// Across the whole top of the scene screen a picture is far wider than it is high, so each is seen from nearer than beside the story: how much nearer, and
+// where another place to look from is better. `view`: the scene's own, [[x, y, z], how far, turned, how high]; `shape`: width over height.
+const NEARER = 0.82, WIDE_FROM = 1.25;
+// (Behind: from any lower, or further round, one of his hands is seen lying out on the covers.)
+const WIDE = Object.freeze({ behind: [[-0.42, 0.78, -1.96], 1.12, -50, 48] });
+export const wideView = (key, view, shape) => {
+  if (!Array.isArray(view) || !(shape > WIDE_FROM)) return view;
+  const own = WIDE[key]; if (own) return own;
+  const [on, far, ...rest] = view; return [on, far * NEARER, ...rest];
+};
+// Two of the ready pictures are of the two of them dressed, though they stand for positions in bed: there they wear what the others in bed do. (Under the
+// covers together, nothing but what the covers hide; on the edge of the bed there are none, so only the top half of what they have on is off.)
+export const BEDWEAR = Object.freeze({
+  lap: { him: { top: "none", bottom: "none", shoes: "none" }, her: { top: "none", bottom: "none", onepiece: "none", shoes: "none", under: "bra" } },
+  edge: { him: { top: "none", shoes: "none" }, her: { top: "none", onepiece: "none", shoes: "none", under: "bra" } },
+});
+export const wearIn = (key, who, person) => { const one = person || {}; return BEDWEAR[key] ? { ...one, look: { ...one.look, wear: { ...one.look?.wear, ...BEDWEAR[key][who] } } } : one; };

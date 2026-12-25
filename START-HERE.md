@@ -21,6 +21,8 @@ The main campaign is **Fate: London, Roboticist 6.6** (`scenarios/Fate-London-Ro
 
 The developer documentation starts at [docs/README.md](docs/README.md). Before any gameplay work, read [docs/Astra-Learning.md](docs/Astra-Learning.md): a feature works only once it carries a player's decision from the Advisor's chat into every screen it touches.
 
+**The scene screen was rebuilt on 24 December 2026:** the rulebook is [docs/integration/the-night/README.md](docs/integration/the-night/README.md), its parts are in `src/Game/GameUI/night/`, and every number on it comes from `src/runtime/sceneNight.js`.
+
 ## Where the work is
 
 | Branch | What it is |

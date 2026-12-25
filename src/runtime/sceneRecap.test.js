@@ -22,8 +22,9 @@ test("recap instructions are restricted to non-graphic summary and preserved str
   const end = game.slice(game.indexOf("export const endScene"), game.indexOf("// A person's message the turn wrote"));
   assert.equal((end.match(/runJsonTask\("sceneEnd"/g) || []).length, 1);
   assert.match(end, /userMessage: SCENE_RECAP_REQUEST/);
-  assert.match(end, /summary \|\| unavailableSceneRecap\(scene\)/);
+  assert.match(end, /text: \[unavailableSceneRecap\(played\), said/);
   assert.match(end, /prepareHouseholdFiling\(\[night, report\]/);
+  assert.ok(end.indexOf("pendingSceneCompletion: completion") < end.indexOf('runJsonTask("sceneEnd"'), "saved before anything is asked for");
   const beat = game.slice(game.indexOf("export const playSceneBeat"), game.indexOf("const editCurrentScene"));
   assert.doesNotMatch(beat, /SCENE_RECAP_REQUEST|unavailableSceneRecap/);
   const advisor = readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");

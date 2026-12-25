@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import JSZip from "jszip";
 import { normalizeWorldState } from "./gameState.js";
 import { beatFromAnswer, discretionOf, newScene, normalizeScene, withSceneBeat, withoutLastBeat } from "./scene.js";
-import { barsAhead, withBarsPushed } from "./sceneBars.js";
+import { nightAhead, withNight } from "./sceneNight.js";
 import { sceneGate } from "./sceneGate.js";
 import { HIM, contextChoices, driveAtStart, driveOfScene, lastEncounterText, nextTurn, strengthsOf, turnText, withEncounterKept, withLibido, withoutEncounter } from "./sceneDrive.js";
 import { withPowerSetting } from "./character.js";
@@ -42,7 +42,7 @@ const play = (world, move, reply = {}, { date = DAY, again = false } = {}) => {
   const asked = again ? stored.beats.at(-1).asked : move || (scene.beats.length ? "" : "Begin the scene");
   const turn = nextTurn(world, scene, asked, { date, discretion: discretionOf(world.household, scene.with[0]) });
   const answered = beatFromAnswer(scene, { text: "…", women: [{ name: HER, bar: 40 }], ...reply }, { asked, turn });
-  const pushed = turn.sexual ? withBarsPushed(answered, barsAhead(scene, world.household, world.character, { asked }), { scene, household: world.household, character: world.character, asked }) : answered;
+  const pushed = withNight(answered, nightAhead(world, scene, { asked, date, turn }), { world, scene, date });
   const next = withSceneBeat(scene, pushed);
   return { world: withEncounterKept({ ...world, scene: next }, next, { date }), turn, beat: next.beats.at(-1) };
 };
@@ -203,19 +203,19 @@ test("the live scene uses it: playSceneBeat decides her turn first, keeps it, pu
   const game = await readFile(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   const beat = game.slice(game.indexOf("export const playSceneBeat"), game.indexOf("const editCurrentScene"));
   assert.match(beat, /const turn = scene\.with\.length !== 1 \? groupTurn\(scene, asked\) : nextTurn\(bundle\.world, scene, asked,/);
-  assert.match(beat, /sceneVariables\(bundle, scene, \{ move: asked, bet, turn \}\)/);
-  assert.match(beat, /const played = turnAsPlayed\(turn, payload\.went,[^\n]*\n\s*const answered = beatFromAnswer\(from, payload, \{[^}]*turn: played \}\)/);
-  assert.match(beat, /const pushed = played\.sexual \? withBarsPushed\(/);
+  assert.match(beat, /sceneVariables\(bundle, scene, \{ move: asked, bet, turn, ahead: nightAhead\(/);
+  assert.match(beat, /const played = turnAsPlayed\(turn, payload\.went,[^\n]*\n\s*const answered = beatFromAnswer\(from, payload, \{[^}]*turn: played, how,[^}]*\}\)/);
+  assert.match(beat, /const pushed = withNight\(answered, nightAhead\(latest, from, \{ asked, how, date, turn: played \}\)/);
   assert.match(beat, /return withEncounterKept\(\{ \.\.\.latest, scene: saved \}, saved,/);
   const cancel = game.slice(game.indexOf("export const cancelScene"), game.indexOf("export const takeBackSceneBeat"));
   assert.match(cancel, /withoutEncounter\(left, now\?\.id\)/);
   assert.match(game, /export const takeBackSceneBeat[^\n]*\n[^\n]*withEncounterKept\(/);
   const variables = game.slice(game.indexOf("const sceneVariables = async"), game.indexOf("export const playSceneBeat"));
   assert.match(variables, /ending \? "" : turn\?\.group \? groupTurnText\(world, scene, turn, \{ date \}\) : turnText\(turn, drive, names\[0\]\)/);
-  assert.match(variables, /ending \|\| turn\?\.sexual === false \? "" : barsText\(/);
+  assert.match(variables, /ending \|\| turn\?\.sexual === false \? "" : ahead\?\.line/);
   // Closing reads the existing projection and must never write it a second time.
   const end = game.slice(game.indexOf("export const endScene"), game.indexOf("return { ...next, pendingSceneCompletion"));
-  assert.match(end, /encounter: \(left.sceneDrive/);
+  assert.match(end, /encounter: \(rested.sceneDrive/);
   assert.doesNotMatch(end, /withEncounterKept/);
 });
 

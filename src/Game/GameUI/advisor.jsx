@@ -2224,7 +2224,11 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const [sceneHidden, setSceneHidden] = useState(false);
     const [ending, setEnding] = useState(null);
     const [sceneBusy, setSceneBusy] = useState("");
-    const endingShown = ending ? <SceneEnding scene={ending} writing={sceneBusy === "end"} onClose={() => setEnding(null)} /> : null;
+    // The night's write-up as it comes in: it is asked for once everything is saved (AI/gameplay.js endScene), so nothing waits on it. How many are being
+    // written (he can have ended another by then), and the words so far of the last.
+    const [writeUps, setWriteUps] = useState(0);
+    const [writeUp, setWriteUp] = useState("");
+    const endingShown = ending ? <SceneEnding scene={ending} writing={sceneBusy === "end" || writeUps > 0} text={writeUp} player={actorGame?.country || ""} onClose={() => setEnding(null)} /> : null;
     const [sceneError, setSceneError] = useState("");
     const [scenePicker, setScenePicker] = useState(null);
     // The offer to carry on, on the scene screen, what a reply played in the chat after all ({ id }); null for none.
@@ -2349,43 +2353,52 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const flushSceneCompletion = (message) => {
         if (!message?.id) return Promise.resolve();
         const campaign = actorCampaignId;
-        if (completionWrite.current?.id === message.id) return completionWrite.current.promise;
+        // (The written card has the plain one's id and a time of its own: each is sent once, in that order.)
+        const same = (other) => other?.id === message.id && other.at === message.at, before = completionWrite.current;
+        if (same(before)) return before.promise;
         const promise = (async () => {
+            await before?.promise.catch(() => {});
             if (campaignChanged(campaign, getLibraryState()?.activeGameId)) return;
             const writeOptions = actorOptions();
             await postToChief(message, { replaces: message.id, writeOptions });
             if (campaignChanged(campaign, getLibraryState()?.activeGameId)) return;
-            await mutateWorldState(world => world?.pendingSceneCompletion?.id === message.id
+            await mutateWorldState(world => same(world?.pendingSceneCompletion)
                 ? { ...world, pendingSceneCompletion: null } : null, writeOptions);
         })().finally(() => {
-            if (completionWrite.current?.id === message.id) completionWrite.current = null;
+            if (same(completionWrite.current)) completionWrite.current = null;
         });
-        completionWrite.current = { id: message.id, promise };
+        completionWrite.current = { id: message.id, at: message.at, promise };
         return promise;
     };
     useEffect(() => {
-        if (!pendingSceneCompletion || !hasBootstrapped || loadFailed) return;
+        // (Not the plain card while the written one is on its way: finishScene sends that itself.)
+        if (!pendingSceneCompletion || !hasBootstrapped || loadFailed || sceneBusy === "end" || writeUps > 0) return;
         void flushSceneCompletion(pendingSceneCompletion).catch(error => setSceneError(String(error?.message || error)));
-    }, [pendingSceneCompletion, hasBootstrapped, loadFailed, actorCampaignId]);
+    }, [pendingSceneCompletion, hasBootstrapped, loadFailed, actorCampaignId, sceneBusy, writeUps]);
 
     const finishScene = async (how) => {
         if (sceneBusy) return;
         setSceneBusy("end");
         setSceneError("");
-        // While the night is written up, the cells, where there is an egg to reach (sceneEnding.jsx).
+        // What the night changed, and the cells first where there is an egg to reach (sceneEnding.jsx).
         setEnding(sceneStored);
+        setWriteUps((count) => count + 1);
+        setWriteUp("");
+        let counted = false;
+        const letGo = () => { if (counted) return; counted = true; setSceneHidden(false); setSceneBusy(""); };
         try {
             setSceneDraft({ move: "", text: "" });
-            const ended = await endScene({ how, onText: text => setSceneDraft({ move: "", text }) });
+            // (Saved: he can go on, to another scene too, while it is written up.)
+            const ended = await endScene({ how, onText: setWriteUp, onCounted: letGo });
             if (!ended?.completion) throw new Error("The scene changed before its ending could be saved.");
+            letGo();
             await flushSceneCompletion(ended.completion);
-            setSceneHidden(false);
         } catch (error) {
-            setEnding(null);
+            if (!counted) setEnding(null);
             setSceneError(String(error?.message || error));
         } finally {
-            setSceneBusy("");
-            setSceneDraft({ move: "", text: "" });
+            setWriteUps((count) => count - 1);
+            if (!counted) setSceneBusy("");
         }
     };
     // "Cancel scene": off the world with nothing written or filed (gameplay.js cancelScene), and no reply in the chat so

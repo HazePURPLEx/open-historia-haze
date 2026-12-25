@@ -5,6 +5,7 @@
 // a scene may be played with (sceneGate.js): both known to be 18 or over. What she answers is hers. Pure.
 import { findPerson } from "./circle.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
+import { leftWith } from "./afterHim.js";
 import { normalizeHousehold, togetherWith } from "./household.js";
 import { mirrorsOf } from "./mirrors.js";
 import { textThreadWith, withThreadKept } from "./phoneTexts.js";
@@ -76,11 +77,13 @@ export const dirtyTextRule = (world, name, date, { call = false } = {}) => {
 };
 // One who has left him, or is cold to him, does not write to say she wants him.
 const cooled = (world, name) => { const card = findPerson(world?.circle, name, { loose: false }); return card?.stage === "ex" || ["hostile", "cold"].includes(card?.standing); };
+// One their last night left hooked (afterHim.js).
+const hooked = (world, name, date) => Number(leftWith(world, name, date)?.after === "hooked");
 // For a time skip, and for whoever texts him first: the ones who may write for no better reason than wanting him.
 export const mayTextDirty = (world, date, most = 6) => {
   const names = [...new Set([...normalizeHousehold(world?.household).log.rows.map((row) => row.name), ...list(world?.circle?.people).filter((person) => SEEING.includes(person?.stage)).map((person) => person.name), ...mirrorsOf(world).filter((mirror) => mirror.knows === "yes").map((mirror) => mirror.name)])]
-    .filter((name) => canTextDirty(world, name, date) && !cooled(world, name)).sort((a, b) => heatOf(world, b, date) - heatOf(world, a, date)).slice(0, most);
-  return names.length ? `Wanting him is reason enough for these to text him, and such a text may be as dirty as she is (his size and what it did to her, what she is doing about it right now), short and in her own way of texting: ${names.map((name) => { const heat = heatOf(world, name, date); return heat >= 35 ? `${name} (${heatWord(heat).replace("you", "him").toLowerCase()})` : name; }).join(", ")}.` : "";
+    .filter((name) => canTextDirty(world, name, date) && !cooled(world, name)).sort((a, b) => heatOf(world, b, date) - heatOf(world, a, date) || hooked(world, b, date) - hooked(world, a, date)).slice(0, most);
+  return names.length ? `Wanting him is reason enough for these to text him, and such a text may be as dirty as she is (his size and what it did to her, what she is doing about it right now), short and in her own way of texting: ${names.map((name) => { const heat = heatOf(world, name, date); return heat >= 35 ? `${name} (${heatWord(heat).replace("you", "him").toLowerCase()})` : hooked(world, name, date) ? `${name} (can't stop thinking about their last night)` : name; }).join(", ")}.` : "";
 };
 // For the night itself.
 export const heatText = (world, names, date) => list(names).map((name) => [name, heatOf(world, name, date)]).filter(([, heat]) => heat >= 10)

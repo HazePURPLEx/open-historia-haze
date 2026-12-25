@@ -192,8 +192,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "advisorSetup", "moments", "paths", "domesticPolitics", "domesticEligibility",
   // And a scene on his scene screen, while it is played (runtime/scene.js).
   "scene", "pendingSceneCompletion", "sceneNights",
-  // And each adult's drive between scenes (runtime/sceneDrive.js).
-  "sceneDrive",
+  // And each adult's drive between scenes (runtime/sceneDrive.js), and what the last night left (runtime/sceneNight.js).
+  "sceneDrive", "sceneKeeps",
   "storylines",
   // What a seat's person left waiting while nobody shared the game (heldSeats.js):
   // given back to the game before anything is sent, and never in a view.
