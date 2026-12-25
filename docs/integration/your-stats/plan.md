@@ -82,9 +82,11 @@ His own briefs: they "follow his own choices, never events" (`top.md`), and rise
 |---|---|---|
 | **Warlord** | takes | a borough +3 · a street fight won +2 · an enemy broken +5 · a nation taken +15 · a night with somebody new +2 · a bastard +5 |
 | **Architect** | arranges | a deal signed +2 · a favour owed him +2 · a secret affair begun +3 · another kind of power his affairs reach (money, politics, police, media, business, crime) +6 · a child of his raised in another man's house +6 |
-| **Paragon** | is loved | a push in a vote +2 · a law passed +5 · a movement doubled +3 · something given to the world +6 · a child with his own name +6 · a wedding +5 |
+| **Paragon** | is loved, and is a fraud | **The face:** a push in a vote +2 · a law passed +5 · a movement doubled +3 · something given to the world +6 · a child with his own name +6 · a wedding +5. **Behind it:** telling a woman she's the only one, then a night with somebody else +3 · each new thing hidden behind the good face (a secret affair, a secret child, a secret group, Sophie's money) +3 · one of them buried for good +4 |
 
-One thing he does may build a bar and a life both. The same six months to the top at a steady go; the amounts are the planner's. They ease down as the bars do, left alone for 35 days, unless he still holds something of that life's: ground or an enemy (Warlord), a secret affair or a child placed (Architect), a movement, a gift or a child with his name (Paragon). **The louder a life, the more often its voice speaks, as today;** what else each does is above.
+**The Paragon's other half** is his own brief: "a complete fraud … he learned to hide it" (`advisor.md` 3.1), "as bad as the other two" (`threeForms.js`). The game keeps it already: `doubleLifeOf`, and `hidden` in `lives.js`. A scene played his way is the third choice of the menu as it's written: it looks good, and it gets him what he wants. Being found out takes nothing off the bar: what follows is the story's.
+
+One thing he does may build a bar and a life both, or two lives: a secret affair is the Architect's and the Paragon's. The same six months to the top at a steady go; the amounts are the planner's. They ease down as the bars do, left alone for 35 days, unless he still holds something of that life's: ground or an enemy (Warlord), a secret affair or a child placed (Architect), a movement, a gift, a child with his name or anything still hidden (Paragon). **The louder a life, the more often its voice speaks, as today;** what else each does is above.
 
 - **What no record shows** (a speech that lands, a rescue) the AI says in one line with a word for its size: small +2, medium +4, large +8, huge +15. Never a number, and never for what the game has counted.
 - **His Action happens as he wrote it.** "I become the fittest man in London" makes him that. Telling the Advisor to set one does it too.
@@ -113,8 +115,8 @@ Counted on a draft of the real wording ([told.txt](told.txt)):
 
 | | The bars today | The new ones, with their rules |
 |---|---|---|
-| Every skip | 7,901 characters | about 1,310 |
-| Every message to the Advisor | 7,901 | about 1,310 |
+| Every skip | 7,901 characters | about 1,340 |
+| Every message to the Advisor | 7,901 | about 1,340 |
 
 **About 6,600 fewer each time.** The dating app's request changes by a few words, and still asks for four people. No new requests.
 
