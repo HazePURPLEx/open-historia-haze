@@ -4220,6 +4220,7 @@
  "Cash on you",
  "Cash opening date: {{String}}",
  "Cash outflows",
+ "Cash paid in, for the bills the bank couldn't cover",
  "Cash proceeds",
  "Cash reserve",
  "Cash takings, {{days}} days",
