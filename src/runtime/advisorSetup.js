@@ -1,5 +1,6 @@
 // The London form owns the starting kit. Never infer a grant from chat text.
 import { CHARACTER_MOST, normalizeCharacter, readCharacterLines } from "./character.js";
+import { slotOf } from "./belongings.js";
 import { withRecordChange } from "./recordChanges.js";
 import { actorStamp, assertActorStamp } from "../../server/runtimeActorTransition.js";
 
@@ -29,7 +30,7 @@ export function missingKit(world) {
   if (!londonForm(world) || world.advisorSetup?.initial ||
       (world.advisorSetup?.repair && !world.recordChanges?.some(r=>r.id===world.advisorSetup.repair && r.undone))) return [];
   const items=world.character?.possessions || [];
-  return kit.filter(k=>!items.some(i=>k.match.test(i.name) || i.slot===k.id || i.id==="london-"+k.id))
+  return kit.filter(k=>!items.some(i=>k.match.test(i.name) || i.slot && i.slot===slotOf(k.id) || i.id==="london-"+k.id))
     .map(({id,name})=>({id,name}));
 }
 
@@ -63,13 +64,13 @@ export function finishKit(world,id,lines) {
   for (const op of readCharacterLines(lines.join("\n"))) {
     const f=op.fields;
     if (op.kind!=="item" || op.op!=="add" || f?.category!=="Wardrobe" || f.price!==undefined ||
-        !/^[\p{L}][\p{L} '-]{1,48}$/u.test(f.name || "") || styles.has(f.slot)) continue;
-    const slot=kit.find(k=>k.category==="Wardrobe" && k.id===f.slot);
-    if (slot?.match.test(f.name)) styles.set(f.slot,f.name);
+        !/^[\p{L}][\p{L} '-]{1,48}$/u.test(f.name || "") || styles.has(slotOf(f.slot))) continue;
+    const slot=slotOf(f.slot) && kit.find(k=>k.category==="Wardrobe" && slotOf(k.id)===slotOf(f.slot));
+    if (slot && slot.match.test(f.name)) styles.set(slotOf(f.slot),f.name);
   }
   const possessions=world.character.possessions.map(item=>{
     const name=styles.get(item.slot);
-    return name && item.id==="london-"+item.slot && item.wearing &&
+    return name && kit.some(k=>item.id==="london-"+k.id && slotOf(k.id)===item.slot) && item.wearing &&
       !world.character.possessions.some(i=>i.name.toLowerCase()===name.toLowerCase()) ? {...item,name} : item;
   });
   return {...world,character:{...world.character,possessions},advisorSetup:{initial:id,finished:true}};
