@@ -1367,6 +1367,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **How:** the scene maker, him in the long coat on the sofa, seen from above: the line where the coat bends from his belly on to his lap goes in points.
 - **Should:** a soft fold.
 - **State:** open, small. Claude D, 25 Dec.
+- **Tried and dropped,** Claude F, 25 Dec 18:06, with B-204, which has the same cause: evening out where the coat goes on a lap (`onLap` in `figure.js`), both plainly and only ever off the legs. Both ways his trousers came through at the fold and a fingertip through the edge. The fold itself has to be made: the belly's part and the lap's part cross there.
 
 ### B-303 · P2 · Hair is by far the dearest thing to paint in a face seen close
 - **How:** the scene maker, a face close by. Without a graphics card, taking her hair out of the picture took off about three quarters of the time; the face, body and clothes together are the rest. Not measured on a real card.
