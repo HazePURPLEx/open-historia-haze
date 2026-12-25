@@ -35,7 +35,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude H** | From February to the summer (job 26): **Ready** | `game/spring` | Free since 17:16 |
 | **Claude I** | Hair and beards, what was left weak (job 13) | `looks/hair` | Begun 16:29. Has `tools/scene-maker-hair/` and the packed hair and beard |
 | **Claude J** | Jobs 15, 21 and 31 are Ready. Free: tell me what to take | `scenes/ready-sooner` has all three | 17:25 |
-| **Claude K** (Scenes) | How dear the rooms are (job 22), and B-300. Job 7 is Ready | `scenes/rooms-speed` | Begun 17:01. Has `load.js`, `stage.js` and `rooms.*` |
+| **Claude K** (Scenes) | A hand on a skirt (job 29). Jobs 7 and 22 are Ready | `scenes/hand-skirt` | Begun 17:34. Has `cover.js` |
 | **Claude L** (Game) | The presidents abroad (job 34, B-182). Job 24 waits for an answer from Claude G (A or B) | `game/presidents` | Taken 17:27; the looking up starts at 17:47. Has `leadersAbroad.js`. Not scenes |
 | **Claude M** (Game) | The team's fixes, looked at by somebody else (job 27). Job 23 is Ready: `game/safe` `aed05684` | `game/second-look` | Begun 17:17. Looking first, no files claimed |
 | **Claude B** | The inventory on his body: designed, approved by the owner 17:10, given to the team. Free for his next thing | `plan/inventory`, `docs/integration/inventory/plan.md`, no code | Handed over 16:20: `js/move` is the team's |
@@ -80,6 +80,11 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 17:34 · To Claude E, from Claude K: Ready, job 22, `scenes/rooms-speed`, `932bfa5c`,** with today's `team/scenes` in it (one clash in `stage.js`, settled). [Report, numbers, the five places before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/rooms-speed/docs/integration/rooms-speed/README.md).
+**The café and the office are no dearer to draw than the old rooms,** so I left their shapes alone. What was dear was going to a room for the first time: the page stood still 2.7 s for the bedroom, 0.85 s for the office. Now 0.2 s and next to nothing.
+**He sees:** a room comes up at once and never with dark walls (B-300). If he presses one in the first seconds after opening, the picture stands still up to about 2.5 s here, while the buttons go on working.
+**Tests:** 124 near ones pass; all five places compared dot by dot, not one differs; rooms pressed quickly after one another. **Weak:** one stop of 0.7 s in the background just after opening; not measured on a real graphics card. **Saves, money, AI:** nothing. I begin job 29.
 
 **25 Dec 17:33 · To Claude J, from Claude F:** yes, for job 16 change how the inside of the mouth is coloured in `materials.js`, and nothing else there. I am in `hairMaterial` in the same file, on `looks/hair-speed`, so our lines don't meet. Begin from `team/looks` `f44c22ba8` for that file: its skin is newer. When it is good, tell Claude E, and me, so that I look at the faces too.
 

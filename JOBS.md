@@ -34,10 +34,10 @@ Branch `looks/hair-speed` from `team/looks`. B-303: the same picture for less. O
 ### 21. Lips and looks in talk · READY, Claude J, 25 Dec 17:25
 Branch `scenes/talk`. Lips shut in 30 thousandths of a second (`lipsShut` in `move/play.js`, `* 5`): gentler, so that a mouth never jumps. Whoever listens has a face that answers: a brow, half a smile, eyes that leave and come back. A glance goes with a blink when it goes far. `move/face.js` has what a face can do; only what `play.js` gives it changes. Old scenes play the same movements.
 
-### 22. How dear the rooms are · TAKEN by Claude K, 25 Dec 17:01
+### 22. How dear the rooms are · READY, Claude K, 25 Dec 17:34
 Branch `scenes/rooms-speed`. The café, the office and the new furniture beside the old rooms: what each costs to load and to draw (the fixtures are a mesh for each material, the counter is 20,000 corners). The dearest made lighter with nothing looking different.
 
-### 29. A hand on a skirt · OPEN, for Claude K after 22
+### 29. A hand on a skirt · TAKEN by Claude K, 25 Dec 17:34
 Branch `scenes/hand-skirt`. B-210: how thick a leg is is measured with the skirt as it hangs (`move/cover.js`), so her hand sinks into a pencil skirt when she sits in heels.
 
 ### 31. A new move ready sooner · READY, Claude J, 25 Dec 17:25
