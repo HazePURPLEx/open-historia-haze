@@ -46,6 +46,7 @@ import { militaryLookup } from "./militaryStats.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 import { powerEffectsOf } from "./powerEffects.js";
 import { techAtWork } from "./techAtWork.js";
+import { statsAtWork } from "./yourStats.js";
 import { labsOpening } from "./space/atWork.js";
 import { spaceTechNamed } from "./space/places.js";
 import { FORESIGHT_SKIP, researchBoostOf } from "./ais.js";
@@ -294,7 +295,7 @@ const normalizeProject = (raw) => {
   const tech = oneLine(raw?.tech, 100);
   if (!tech) return null;
   const funding = fundingOf(raw.funding) || "standard";
-  return { id: oneLine(raw.id, 60), tech, lab: oneLine(raw.lab, 100), funding, progress: round2(clamp(Number(raw.progress) || 0, 0, 100)), started: dateOf(raw.started), stalled: raw.stalled === true, notes: oneLine(raw.notes, 300), ...(raw.foresight === true ? { foresight: true } : {}) };
+  return { id: oneLine(raw.id, 60), tech, lab: oneLine(raw.lab, 100), funding, progress: round2(clamp(Number(raw.progress) || 0, 0, 100)), started: dateOf(raw.started), stalled: raw.stalled === true, notes: oneLine(raw.notes, 300), ...(raw.foresight === true ? { foresight: true } : {}), ...(raw.ahead === true ? { ahead: true } : {}) };
 };
 const normalizeDiscovery = (raw, settings) => {
   const name = oneLine(raw?.name, 100);
@@ -534,7 +535,7 @@ export const paceOf = (science, project, { world = null, player = "" } = {}) => 
     momentum: Math.min(2, 1 + 0.05 * s.discoveries.filter((entry) => same(entry.field, field)).length),
   };
   // His own powers, where he is one person with a sheet ("learning ×2", runtime/powerEffects.js); a nation has none.
-  const learning = powerEffectsOf(world?.character).learning;
+  const learning = powerEffectsOf(world?.character, { stronger: statsAtWork(world).powers }).learning;
   if (learning !== 1) factors.powers = learning;
   // What he has found of how to learn (techAtWork.js).
   const found = techAtWork(world).learning;
@@ -550,11 +551,17 @@ export const yearlyCostOf = (science, project) => {
   const tier = s.tree.find((entry) => same(entry.name, project.tech))?.tier || 1;
   return round2(s.settings.yearlyCost[tier - 1] * s.settings.costScale * (FUNDING[project.funding]?.cost ?? 1));
 };
+// How far on he begins it, in percent: once his Intellect is among the best (yourStats.js), whatever he has finished in a field starts the next
+// one he takes up there so far along.
+const aheadOf = (s, project, world) => {
+  const { headStart } = statsAtWork(world), field = headStart && !project.ahead && !project.progress ? s.tree.find((entry) => same(entry.name, project.tech))?.field : "";
+  return field && s.discoveries.some((entry) => !entry.known && same(entry.field, field) && !(isGameDate(project.started) && isGameDate(entry.date) && diffGameDays(project.started, entry.date) > 0)) ? headStart * 100 : 0;
+};
 // (With what he already knows of it skipped, where the next time skip will skip it: settleResearch below.)
 export const daysLeft = (science, project, options) => {
   const { perDay } = paceOf(science, project, options);
   const skips = !project.foresight && researchBoostOf(options?.world?.character, options?.world).foresight;
-  const from = skips ? Math.max(project.progress, FORESIGHT_SKIP) : project.progress;
+  const from = Math.max(skips ? Math.max(project.progress, FORESIGHT_SKIP) : project.progress, aheadOf(normalizeScience(science), project, options?.world));
   return perDay > 0 ? Math.ceil((100 - from) / perDay) : null;
 };
 
@@ -683,6 +690,8 @@ const settlePeriod = (world, player, from, to, { round = 0, bounds = {}, only = 
     // research after its discovery, or stall work the player can afford.
     // What he already knows of it is skipped once, the first time it is worked on with foresight (ais.js).
     if (researchBoostOf(world?.character, world).foresight && !project.foresight && project.progress < FORESIGHT_SKIP) project = { ...project, progress: FORESIGHT_SKIP, foresight: true };
+    const ahead = aheadOf(s, project, world);
+    if (ahead) project = { ...project, progress: ahead, ahead: true };
     const { perDay } = paceOf(s, project, { world: { ...world, person: personal?.person, countryStats: { ...world?.countryStats, [player]: { ...world?.countryStats?.[player], customStats: stats } } }, player });
     const activeDays = Math.max(0, Math.min(days, Math.ceil((100 - project.progress) / Math.max(perDay, 1e-9))));
     const cost = round2((yearlyCostOf(s, project) * activeDays) / 365);

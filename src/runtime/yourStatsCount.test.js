@@ -3,24 +3,27 @@
 // Each sum in a game without the new bars, with a bar at 0 and with it at 100: at 0 nothing is less than it was.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { settleCharacterPeriod } from "./character.js";
+import { fileCharacterReply, normalizeCharacter, settleCharacterPeriod } from "./character.js";
 import { fileCircleSkipLines } from "./circle.js";
 import { runDays } from "./countryDays.js";
 import { askMore, offersComing } from "./investors.js";
 import { backersOf, movementsOf, withMovementIn } from "./movements.js";
 import { datingLikesLine } from "./phoneTexts.js";
+import { powerEffectsOf } from "./powerEffects.js";
 import { pressOdds } from "./press.js";
 import { boostOf, growthOf, monthlyIncome, normalizeVentures, venturesOwners } from "./ventures.js";
 import { weighed, withPush } from "./votes.js";
 import { skipWantsText } from "./wants.js";
 import { provinceTable } from "./regions/provinces.js";
 import { settleNetwork } from "./rostraNetwork.js";
-import { BLACK_MARKET, buyFrom, SHOP } from "./shop.js";
+import { daysLeft, settleResearch } from "./science.js";
+import { BLACK_MARKET, buyFrom, goodsPrice, SHOP } from "./shop.js";
+import { techAtWork, techDoes, techTold } from "./techAtWork.js";
 import { buyGround, costOf, fightPlan, hisMen, joinWith } from "./turf/ground.js";
 import { hireDealer, tradeMonth } from "./turf/trade.js";
 import { landOf } from "./warLand.js";
 import { strengthOf } from "./wars.js";
-import { BARS, LIVES, POWER_CONTROL, statsAtWork, withYourStatsBegun, yourStatRows } from "./yourStats.js";
+import { atWorkshop, BARS, counted, formOf, LIVES, onForm, POWER_CONTROL, statsAtWork, withYourStatsBegun, yourStatRows } from "./yourStats.js";
 
 const KEYS = [...BARS, ...LIVES, POWER_CONTROL].map((one) => one.key), DAY = "2016-01-01", player = "Me";
 const person = (values) => ({ home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", prefix: "£" }, ...yourStatRows()], values: { fortune: 100000, ...Object.fromEntries(KEYS.map((key) => [key, 0])), ...values } });
@@ -148,4 +151,39 @@ test("Charm: up to two in three on the dating app would like him back, and every
 test("Fame at level 5: a post that was liked goes round", () => {
   const settle = (carries, how) => settleNetwork({ feed: [{ id: "p1", kind: "player", text: "Hello", round: 1 }], accounts: [{ key: "", name: "Me", followers: 1000, fans: [], fame: 50 }], reactions: [{ post: "p1", how }], round: 2, carries }).rostra.marks.map((one) => one.kind).filter((kind) => kind !== "gain");
   assert.deepEqual([settle(false, "liked"), settle(true, "liked"), settle(true, "quiet")], [[], ["big"], []]);
+});
+
+// --- In science and with powers ----------------------------------------------------------------------------------------------
+const powers = (effects) => ({ character: { settings: { fortuneStat: "fortune" }, powers: [{ name: "Mend", effects }] } });
+test("Intellect: the Workshop is up to 40% faster, and a technology found starts the next in its field a quarter done", () => {
+  const [was, none, top] = three("intellect", {}, (world) => atWorkshop(world).workshop); assert.equal(none, was); near(top / was, 1.4);
+  const science = { settings: { fields: [{ name: "Body" }, { name: "Mind" }], baseDays: [100] }, tree: [{ name: "One", field: "Body", tier: 1 }, { name: "Two", field: "Body", tier: 1 }, { name: "Three", field: "Mind", tier: 1 }], discoveries: [{ name: "One", field: "Body", tier: 1, date: "2015-12-01" }],
+    research: [{ tech: "Two", progress: 0, started: DAY }, { tech: "Three", progress: 0, started: DAY }] };
+  const after = (world, to = "2016-01-02") => settleResearch(world, player, DAY, to).world.science.research.map((one) => Math.floor(one.progress / 25));
+  assert.deepEqual(three("intellect", { science }, (world) => after(world)), [[0, 0], [0, 0], [1, 0]]);
+  const strong = at("intellect", 100, { science }), one = settleResearch(strong, player, DAY, "2016-01-11").world, days = Array.from({ length: 10 }, (_, n) => `2016-01-${String(n + 1).padStart(2, "0")}`);
+  const cut = days.reduce((world, day, n) => settleResearch(world, player, day, days[n + 1] || "2016-01-11").world, strong);
+  near(cut.science.research[0].progress, one.science.research[0].progress, "once, however the days are cut");
+  assert.ok(daysLeft(science, science.research[0], { world: strong, player }) < daysLeft(science, science.research[0], { world: at("intellect", 79, { science }), player }));
+});
+test("Fitness: his injuries heal up to twice as fast", () => {
+  const heals = (world) => normalizeCharacter(fileCharacterReply(world, "[CHARACTER] injury add | what: a broken rib | heals: 2016-02-10", { player, date: DAY }).world.character).health.injuries[0].heals;
+  assert.deepEqual(three("fitness", {}, heals), ["2016-02-10", "2016-02-10", "2016-01-21"]);
+});
+test("Power control: what his powers do is up to half as strong again, and only for a man with powers", () => {
+  const does = (world) => powerEffectsOf(world.character, { stronger: statsAtWork(world).powers });
+  assert.deepEqual(three("ringControl", powers("learning ×2; stress rises ×0.5"), (world) => does(world).learning), [2, 2, 2.5]);
+  near(does(at("ringControl", 100, powers("fitness rises ×0.5"))).rises.fitness, 0.4);
+  const trained = (world) => counted(world, { what: "training", date: DAY }).moved[0].after;
+  assert.equal(trained(at("ringControl", 0, powers("fitness rises ×2"))), 2.6); assert.equal(trained(at("ringControl", 100, powers("fitness rises ×2"))), 3.25);
+  assert.equal(counted(at("fitness", 0, powers("public profile rises ×2")), { stat: "publicProfile", by: 2, date: DAY }).moved[0].after, 4, "by its old name too");
+  assert.equal(formOf(onForm(at("ringControl", 0, powers("stress rises ×0.5")), { by: 10, date: DAY }), DAY), 20, "one that eased his Stress");
+});
+test("what hid him makes his name on the streets, and the black market cheaper", () => {
+  const found = { science: { settings: { fields: [{ name: "Shadow", stat: "suspicion" }] }, tree: [{ name: "Digital Ghost", field: "Shadow", tier: 5 }], discoveries: [{ name: "Digital Ghost", field: "Shadow", tier: 5, date: "2015-01-01" }] } }, by = techAtWork(at("underworld", 0, found)).hidden;
+  assert.ok(by > 1.4); assert.equal(counted(at("underworld", 0, found), { what: "dealer", date: DAY }).moved[0].after, Math.round(200 * by) / 100);
+  const [one] = BLACK_MARKET; assert.equal(goodsPrice(old(found), one), one.price); near(goodsPrice(at("underworld", 0, found), one), one.price / by);
+  assert.match(techTold(at("underworld", 0, found)).map((row) => row.words).join("; "), /Street name rises 45% faster, and the black market costs 31% less/);
+  assert.match(techTold(old(found)).map((row) => row.words).join("; "), /Suspicion falls/);
+  assert.match(techDoes(found.science, found.science.tree[0], { yours: true }).own.join(), /Street name/); assert.match(techDoes(found.science, found.science.tree[0]).own.join(), /suspicion/);
 });

@@ -21,7 +21,7 @@
 // Pure, and the same for one skip of a month and thirty of a day. Nothing here is told to the AI.
 import { diffGameDays, isGameDate } from "./gameDates.js";
 import { withPowerEffects } from "./powerEffects.js";
-import { withTechOnStat } from "./techAtWork.js";
+import { techAtWork, withTechOnStat } from "./techAtWork.js";
 
 const isRecord = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -139,6 +139,9 @@ export const statsAtWork = (world, { date = "" } = {}) => {
   return KEYS.filter((key) => has.has(key) && (key !== POWER_CONTROL.key || hasPowers(world))).reduce((all, key) => ({ ...all, ...atWork(key, barValue(world, key)) }), { ...AS_BEFORE, on: true, building: fine(1 + (FORM_BUILDS * formOf(world, date)) / MOST) });
 };
 
+// What his Workshop is: how many times faster, and what part of the price of parts he pays, by what he has discovered and by his Intellect.
+export const atWorkshop = (world) => { const { workshop, parts } = techAtWork(world); return { workshop: two(workshop * statsAtWork(world).workshop), parts }; };
+
 // --- Kept in the save -----------------------------------------------------------------------------------------------------------------------
 const LOG_MOST = 240;
 const month = (date) => String(date).slice(0, -3);
@@ -197,7 +200,7 @@ export const counted = (world, { what = "", size = "medium", stat = "", by = 0, 
   for (const [key, amount] of Object.entries(builds)) {
     const points = Number(Array.isArray(amount) ? amount[Math.max(0, SIZES.indexOf(size))] : amount), row = list(next.person.stats).find((one) => one?.key === key);
     if (!row || !KEYS.includes(key) || !(points > 0) || (key === POWER_CONTROL.key && !hasPowers(next))) continue;
-    const done = moved(next, key, two(withTechOnStat(next, row, withPowerEffects(next.character, row, points)) * building), { date, why });
+    const done = moved(next, key, two(withTechOnStat(next, row, withPowerEffects(next.character, row, points, { stronger: statsAtWork(next).powers })) * building), { date, why });
     next = done.world;
     rows.push({ stat: key, before: done.before, after: done.after, ...(levelOf(done.after) > levelOf(done.before) ? { level: levelOf(done.after) } : {}) });
   }
@@ -220,7 +223,7 @@ export const ungrown = (world, { grew = [], most = {} } = {}) => {
 // What puts him on form: a good night, family, rest, a better home, a month with every bill paid. A power that eased Stress puts him on it faster
 // ("form rises ×2").
 export const onForm = (world, { by = 0, date = "" } = {}) => (hasYourStats(world) && isGameDate(date) && by > 0
-  ? { ...world, person: { ...world.person, yours: { ...normalizeYours(world.person.yours), form: { value: two(Math.min(MOST, formOf(world, date) + withPowerEffects(world.character, { key: "form" }, by))), on: date } } } } : world);
+  ? { ...world, person: { ...world.person, yours: { ...normalizeYours(world.person.yours), form: { value: two(Math.min(MOST, formOf(world, date) + withPowerEffects(world.character, { key: "form" }, by, { stronger: statsAtWork(world).powers }))), on: date } } } } : world);
 
 // --- For him to read ------------------------------------------------------------------------------------------------------------------------
 const up = (value) => `${Math.round((value - 1) * 100)}%`, down = (value) => `${Math.round((1 - value) * 100)}%`, part = (value) => `${Math.round(value * 100)}%`;

@@ -23,7 +23,7 @@ import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { withPowerEffects } from "./powerEffects.js";
 import { techFade, withTechOnStat } from "./techAtWork.js";
-import { normalizeYours } from "./yourStats.js";
+import { normalizeYours, statsAtWork } from "./yourStats.js";
 
 export const PERSON_MOVES_MOST = 40;
 export const PERSON_STATS_MOST = 25;
@@ -316,7 +316,7 @@ const applyLine = (world, kind, body, { date, countries, player }) => {
   if (!amount) return { world, note: `${stat.label}: no number in "${clean(second)}"` };
   const before = Object.hasOwn(person.values, stat.key) ? person.values[stat.key] : 0;
   // A change by so much is as his powers have it ("stress rises ×0.5", runtime/powerEffects.js); a value set is not.
-  const done = amount.value === undefined ? movePersonStat(world, stat.key, withPowerEffects(world?.character, stat, amount.delta)) : withPersonStat(world, stat.key, amount.value);
+  const done = amount.value === undefined ? movePersonStat(world, stat.key, withPowerEffects(world?.character, stat, amount.delta, { stronger: statsAtWork(world).powers })) : withPersonStat(world, stat.key, amount.value);
   if (done.after === null) return { world, note: `${stat.label}: not changed` };
   const why = clean(third, NOTE_MOST);
   return { world: done.world, note: `${stat.label} ${before ?? "—"} → ${done.after}${why ? ` (${why})` : ""}` };
