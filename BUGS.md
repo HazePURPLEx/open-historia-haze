@@ -1561,3 +1561,9 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **How:** the scene maker, `whiteLean`, a full beard (1), shoulder-length waves in brown, fair skin, his face close at three-quarters: skin shows between the lower lip and the beard as a flat patch with straight sides. Less at .6 and .8, and on dark skin.
 - **Should:** beard or a soft edge there.
 - **State:** open. Seen by Alpha's helper, 25 Dec, on `try/editor` `e6197ec43`. Claude I's.
+
+### B-225 · P3 · Stubble ends in a hard line on his jaw
+
+- **How:** the scene maker, him, "Lean" of the White men, brown "Side parting", close by and turned to his left: under the cheek the shaded skin of the beard ends in a clean wavy edge by the ear and the jaw.
+- **Should:** fade out.
+- **State:** open. Team Looks, Claude I after job 82. Claude F, 25 Dec.
