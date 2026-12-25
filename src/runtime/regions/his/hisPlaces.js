@@ -58,7 +58,7 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
     const his = cityGround(world, city).filter((area) => area.his);
     if (!his.length) continue;
     if (!by.has(city.province)) by.set(city.province, []);
-    by.get(city.province).push({ kind: "turf", name: his.slice(0, NAMED).map((area) => area.name).join(", "), say: his.length > NAMED ? `And ${his.length - NAMED} more boroughs of yours` : his.length > 1 ? "Boroughs of yours" : "A borough of yours", open: OPEN.turf, count: his.length });
+    by.get(city.province).push({ kind: "turf", name: his.slice(0, NAMED).map((area) => area.name).join(", "), say: his.length > NAMED ? `And ${his.length - NAMED} more boroughs of yours` : his.length > 1 ? "Boroughs of yours" : "A borough of yours", open: OPEN.turf, count: 1, held: his.length });
   }
   // A robot is where its job is; one with no place of its own is with him (robots.js).
   const robots = robotsWhere(world, { find, provinceAt, life });
@@ -95,7 +95,7 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
 const WEIGHS = Object.freeze({ army: 60, seat: 20, turf: 15, movement: 15, home: 20, business: 25, robot: 12, faith: 15, circle: 10, friend: 6, agent: 10, people: 4, job: 8, study: 5, vehicle: 3 });
 export const holdOf = (rows) => {
   const kinds = {};
-  for (const row of rows || []) kinds[row.kind] = (kinds[row.kind] || 0) + (["robot", "faith", "movement"].includes(row.kind) ? Math.log10(1 + row.count) : row.kind === "turf" ? row.count : 1);
+  for (const row of rows || []) kinds[row.kind] = (kinds[row.kind] || 0) + (["robot", "faith", "movement"].includes(row.kind) ? Math.log10(1 + row.count) : row.kind === "turf" ? row.held : 1);
   return Math.min(100, Math.round(Object.entries(kinds).reduce((sum, [kind, n]) => sum + (WEIGHS[kind] || 3) * Math.sqrt(n), 0)));
 };
 

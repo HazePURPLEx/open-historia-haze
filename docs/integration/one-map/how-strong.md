@@ -9,7 +9,7 @@ regions.get("United Kingdom|Yorkshire"); // 1 a foothold, 2 known there, 3 a str
 countries.get("United Kingdom");         // the same, by the name of whoever holds the land (provincesOf's `holder`)
 ```
 
-- **A region:** what the Yours button has (`holdOf`), and now the boroughs he holds in it: one row on the region's card, "Hackney, Camden, Islington: And 2 more boroughs of yours", which opens Power. One borough is a foothold, two are known there, all of London is a stronghold.
+- **A region:** what the Yours button has (`holdOf`), and now the boroughs he holds in it: one row on the region's card, "Hackney, Camden, Islington: And 2 more boroughs of yours". One borough is a foothold, two are known there, all of London is a stronghold.
 - **A country:** his grip on it, or his strongest region there, whichever is more.
 - **Steps:** under 20, under 50, and the rest, as the Yours button has always said it (`stepOf`).
 - **Being famous counts for nothing by itself.** It gives him a point or two of grip in every country there is, and the whole world would be gold.

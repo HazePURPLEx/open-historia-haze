@@ -35,7 +35,7 @@ test("the boroughs he holds count for their city, more the more there are; one h
   assert.deepEqual([1, 3, 33].map((n) => marked({ character: { turf: held(n) } })), [[{ [L]: 1 }, { [UK]: 1 }], [{ [L]: 2 }, { [UK]: 2 }], [{ [L]: 3 }, { [UK]: 3 }]]);
   assert.deepEqual(marked({ character: { turf: held(1).map((one) => ({ ...one, status: "lost" })) } }), [{}, {}]);
   const five = world({ character: { turf: held(5) } }), rows = hisPlaces(five, map).by.get(L);
-  assert.deepEqual(rows.map((row) => [row.kind, row.count, row.say]), [["turf", 5, "And 2 more boroughs of yours"]]);
+  assert.deepEqual(rows.map((row) => [row.kind, row.count, row.held, row.say]), [["turf", 1, 5, "And 2 more boroughs of yours"]]);
   assert.equal(provinceView(five, L, map).his.length, 1, "one row on London's card, not five");
   assert.equal(mapLayers(five, map).find((one) => one.key === "yours").value(L), holdOf(rows), "and in the Yours button's colour");
 });
