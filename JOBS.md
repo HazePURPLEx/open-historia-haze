@@ -87,9 +87,9 @@ Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](htt
 | 62 | 3a. Business | READY, `game/stats-business`, Claude L, 25 Dec 18:52 |
 | 63 | 3b. Streets and wars | READY, the same branch, Claude L, 25 Dec 18:52 |
 | 64 | 3c. Politics and people | READY, the same branch, Claude L, 25 Dec 18:52 |
-| 65 | 3d. Science and powers (`character.js`) | TAKEN by Claude L, 25 Dec 18:52 |
+| 65 | 3d. Science and powers (`character.js`) | READY, `game/stats-business`, Claude L, 25 Dec 18:55 |
 | 66 | 4a. They grow: business, streets, politics | READY, `game/stats-grow` `f1eed8231`, Claude L, 25 Dec 18:41 |
-| 67 | 4b. They grow: people, training, study, science | WAITS for 60 |
+| 67 | 4b. They grow: people, training, study, science | TAKEN by Claude L, 25 Dec 18:55 |
 | 68 | 5. The Advisor and the skip | WAITS for 60 |
 | 69 | 6. The You screen | WAITS for 60, 66, 67 |
 | 70 | 7. Play it | WAITS for all |
