@@ -113,6 +113,8 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     X=V[src]; Nf=normals(V,F_); N3=Nf[src]; pt=np.zeros(len(src)) if part is None else part[src]
     # open edges and seams stay put
     lock=np.zeros(len(src),bool)
+    if (meta or {}).get('slot') not in('shoes','under'):   # a point every few centimetres always stays: on flat cloth the thinning would leave slivers as long as a hand, and the light breaks on them
+        one=np.bincount(src)[src]==1; b_=np.floor(uvm/.045); q_=np.linalg.norm(uvm-(b_+.5)*.045,axis=1); o_=np.where(one&(q_<.008))[0]; o_=o_[np.argsort(q_[o_])]; lock[o_[np.unique(b_[o_]@[1.,1e4],return_index=True)[1]]]=True
     low,lo2=simplify(X,uv,tri,N3,lock,[target,light])
     if NEW: lo2,=simplify(X,uv,low,N3,lock,[int(light*1.5)],wuv=1.)   # the light one is thinned from the drawn one, and may not fold its pattern
     use=np.unique(np.concatenate([low.ravel(),lo2.ravel()])); mp=np.full(len(src),-1); mp[use]=np.arange(len(use)); low,lo2=mp[low],mp[lo2]; cs=src[use]; cuv=uv[use]; cpt=pt[use]

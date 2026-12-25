@@ -85,7 +85,7 @@ class Fit:
         return s._hull
     def skirtfield(s,wy,flare=.2,ease=.008,hip=.010,sig=.045):
         """from the waist over the hips and falling wide"""
-        g=bridge(s.torso(),[sig,.02,sig],.002); cut=np.clip((s.crotch+.10-s.Y)/.08,0,1); g=g*(1-cut)+np.minimum(g,s.hull(wy))*cut; pad=30; g=np.pad(g,((0,0),(0,0),(pad,0)),constant_values=.09); k=np.clip((wy+.0-s.Y)/(.10*s.h),0,1); g=g-(ease+(hip-ease)*k); i=int((wy-LO[1])/H); d=g[:,:i].copy(); r=g[:,i]; far=ndi.distance_transform_edt(r>0)*H; p=np.where(r<.05,r,np.maximum(far,r))
+        g=bridge(s.torso(),[sig,.03,sig],.0015); cut=np.clip((wy-.02-s.Y)/.05,0,1); g=g*(1-cut)+np.minimum(g,s.hull(wy))*cut; pad=30; g=np.pad(g,((0,0),(0,0),(pad,0)),constant_values=.09); k=np.clip((wy+.0-s.Y)/(.10*s.h),0,1); g=g-(ease+(hip-ease)*k); i=int((wy-LO[1])/H); d=g[:,:i].copy(); r=g[:,i]; far=ndi.distance_transform_edt(r>0)*H; p=np.where(r<.05,r,np.maximum(far,r))
         for y in range(i-1,-1,-1):
             fl=flare(( i-y)*H) if callable(flare) else flare; p=np.minimum(p-fl*H,np.where(g[:,y]<.08,g[:,y],9)); p=ndi.gaussian_filter(p,.8); d[:,y]=p
         return np.concatenate([d,g[:,i:]],1)
