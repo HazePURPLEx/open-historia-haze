@@ -1,0 +1,11 @@
+*.npz
+*.so
+*.pos
+*.rest
+*.tri
+*.head*
+her.json
+him.json
+strips.webp
+x/
+__pycache__/
