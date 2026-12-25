@@ -48,10 +48,7 @@ export const openQuads = async (url, onBytes) => {
   const cv = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(W, W) : Object.assign(document.createElement("canvas"), { width: W, height: W });
   const cx = cv.getContext("2d", { willReadFrequently: true });
   cx.drawImage(bmp, 0, 0); bmp.close();
-  const d = cx.getImageData(0, 0, W, W).data, out = new Uint8Array(S * S * 4);
-  for (let y = 0; y < S; y++) for (let x = 0, o = y * S * 4; x < S; x++, o += 4) {
-    const a = (y * W + x) * 4, b = ((y + S) * W + x) * 4;
-    out[o] = d[a]; out[o + 1] = d[a + S * 4]; out[o + 2] = d[b]; out[o + 3] = d[b + S * 4];
-  }
-  return { data: out, size: S };
+  const d = new Uint32Array(cx.getImageData(0, 0, W, W).data.buffer), n = S * S, out = new Uint32Array(n);   // (a whole corner at a time: red is the lowest byte)
+  for (let y = 0, o = 0; y < S; y++) { let a = y * W, b = (y + S) * W; for (const end = o + S; o < end; o++, a++, b++) out[o] = (d[a] & 255) | ((d[a + S] & 255) << 8) | ((d[b] & 255) << 16) | (d[b + S] << 24); }
+  return { data: new Uint8Array(out.buffer), size: S };
 };
