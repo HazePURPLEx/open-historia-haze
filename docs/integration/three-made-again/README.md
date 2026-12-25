@@ -25,7 +25,19 @@ Before, and now:
 
 **Looked at again** by Claude F, 25 December, 16:50, with the second round of skin, the new lips and necks, and the clothes cut again: the sheet and the three little pictures are new. The before and after above is from before that.
 
-## Made again, 25 December, evening (Alpha; the owner, 16:59: "they are meant to be 10/10")
-[Before and now](best.jpg). Each has a head of her own, `bestFine`, `bestWarm`, `bestDark` (`tools/scene-maker-faces/family_best.py`, at the end of the faces; anybody may be given them by hand, nobody made from a name has one, and they are not in what "Describe" sends the AI). They are now the first choice of each in `choices.json`; the older three follow.
-What lifted them most, and is shared, so every face has it: thick brows are taller and not only darker, fair hair has brows two shades deeper, liner thins out at the inner corner, lips are dark where they meet with the upper one in its own shade, the iris is a little larger, no bright crescent in her nostrils, strands with a shade of their own, a stronger light from one side on a face seen close (`stage.js` `draw`), no fine mesh in a shadow on the neck.
-Of the heads: eyes an eye's width apart, brows low over them, the nose left its length, a narrower mouth that turns up, a jaw that tapers a little.
+## Made again, 25 December, evening (Alpha; the owner, 16:59: "they are meant to be 10/10"; 18:20: "still look alien"; 18:24: Seraphina intimidating, Valeria commanding, Sophie a beauty who holds a secret)
+![The three](best.jpg)
+
+They were one head pushed three ways. Now each begins from another of MB-Lab's ready women (`tools/scene-maker-faces/family_best.py`), and looks as her card in the game says. With the same hair and no make-up:
+
+![Same hair, no make-up](same-hair.jpg)
+
+- **Seraphina** (`bestFine`): long, lean and hard, low level brows, piercing green eyes, platinum hair swept back.
+- **Valeria** (`bestDark`): snow-pale, a sharp jaw, long heavy-lidded crimson eyes, arched black brows, dark red mouth, sleek black hair with a middle parting.
+- **Sophie** (`bestWarm`): the softest and roundest, big hazel eyes, sun-kissed with freckles, wild honey waves; half a smile, on one side.
+- **How each looks when at rest** (her expression and the turn of her head) can't be kept in a person yet. It is in `tools/scene-maker-cast/cast.py` (`RESTING`) for the pictures; a little of it is in her shape (brow angle, corners of the mouth).
+- **Hair**: three styles of their own, laid lock by lock (`tools/scene-maker-hair/best.py`: `combedwaves`, `softwaves`, `glossy`). Anybody may be given them, and the heads, by hand; nobody made from a name has one, and "Describe" doesn't list them.
+- **Everybody has these**: a face seen from nearer than 1.8 m is seen from there through a longer lens, so it isn't stretched; light from one side, with the far side in shade and a darker room behind; brows that begin hair by hair, softer lashes, duller whites of the eyes, and lids that shut fully on a larger eye. Bright green is paler, Crimson a little deeper in tone, Wine lipstick a little redder.
+- **Choices**: these are the first of each in `choices.json`; the older ones follow.
+
+**Not tried**: the built game, his save, how long a frame takes. Nothing more goes to an AI.

@@ -13,6 +13,8 @@ In this folder: `node dump.mjs; python3 heads.py; python3 strips.py` (3 minutes)
 - **Curls:** slimmer, drawn out to a point. **Black hair** (`hairMaterial`): less than half the shine.
 - **Beard** (`beard.py`): finer and closer, every root frayed, a moustache combed to the sides. About a third of the old locks grew unseen inside the mouth: gone. `beard.js`: a short beard begins at .60 of its length, not .45, as it was patchy.
 
+- **`best.py`** (Alpha, 25 December, evening): three long styles laid by hand, each side one sheet of solid locks beside one another, so none crosses another (`solid` in the pack: `hairMaterial` then moves no strand forward). `python3 build.py her-combedwaves her-softwaves her-glossy`.
+
 ## Still weak
 - The fade: a patch of darker skin at the nape ends in a straight slanting line. It is in the picture of his skin (B-220).
 - Blonde curls still make a lattice from behind (B-221).
