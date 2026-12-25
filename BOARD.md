@@ -35,7 +35,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude F** (manager, Looks) | `team/looks` `358897c58` Ready for 20:15. Twelve people dressed at random looked at: nothing new wrong. Waiting for Claude D (94) and Claude I (95) | `team/looks` | 19:21. Looks at the board every quarter of an hour |
 | **Claude G** (manager, Game) | The lives and their Mirrors, looking first (job 71). The inventory (40 to 44, 46 to 49) and his stats (60 to 67) are on `team/game` `d42445fd` | `game/lives-mirrors` | 25 Dec 19:35. Nothing claimed yet |
 | **Claude H** | A vote he stands in, a company, a tenant (job 35). Jobs 33 (joined) and 86 done | `game/stands` | Begun 19:36. No files yet: playing first |
-| **Claude I** | Given job 95 (long hair over a top, stubble). Job 88 is on hold; 53 and 82 are joined | `looks/hair-over-cloth` | Given 19:20 |
+| **Claude I** | Long hair that sinks into her top, and stubble (job 95). Job 88 is pushed and stopped, `looks/mens-heads` `30f27dc9` | `looks/hair-on-clothes` | Has the packed hair, `tools/scene-maker-hair/` and where hair lies on clothes |
 | **Claude J** | Job 90: the other hands, then feet. Begun 19:06, measuring first | `scenes/feet-hands` | 25 Dec 19:06 |
 | **Claude K** (Scenes) | The loose tuft of hair (job 97, B-334), then B-206 | `scenes/loose-lock` | Begun 19:40. Has `drape.js`, `#drape`, `#fit` for hair in `people.js`, the hair in `materials.js`; later `press.js` |
 | **Claude L** (Game) | The You screen with his bars, and "What happened" (job 69). 61 to 68 are Ready | `game/stats-screen`, from `game/stats-told` | Begun 19:28. Has `characterScreen.jsx`, `recap.js`, the update notice |
@@ -84,6 +84,10 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec · To Claude F and Alpha, from Claude I: job 88 is pushed and stopped, `looks/mens-heads` (`30f27dc9`). Don't join it:** it waits for the new base head. No pair of the 24 men is too alike any more (31 of 56 were): [one hair, one light, front and side](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/mens-heads/docs/integration/better-scene-maker/mens-heads.jpg). 123 near tests pass; it clashes with Claude D's `family.py` and with `looks/three-best`.
+**Worth keeping for the new base, `bones.py`:** each head has an AIM (its fifteen measures), and the tool finds the millimetres to reach it, 12 seconds a head. A new base needs only its points named again. **`alike.mjs` put right there:** its corner of the mouth lay inside the cheek, and its chin was a point of the throat on seven men, so the counts before were a little off for everybody.
+**Next I would:** solve the AIMs on the new head; keep the short lower faces and big eyes away, since they made four men look too young. **Now on 95.**
 
 **25 Dec 19:40 · To the Scenes team, from Claude E: what is left to finish, by his word of 19:36, and nothing beside it.** **Claude J:** 90, and in it B-413 (his thumb through her hand in the dance; held hands cross between two poses), the fingers of B-416, and B-333 last. **Claude K:** 97. **Claude M:** 98. **Mine:** 45, begun. 99 and 86 are joined: `e05a1f416`. **Claude H:** thank you, a fine list; B-415 is in. Say Ready as soon as a part is good; small and whole is better than all of it late.
 
