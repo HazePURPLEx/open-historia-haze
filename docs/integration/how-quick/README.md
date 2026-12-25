@@ -44,7 +44,7 @@ Nothing in a save, about money or in what the AI is sent.
 
 ## What is still slow
 
-In BUGS.md, B-NEXT. In short: hair is by far the dearest thing to paint; long hair takes a fifth of a second to lie down whenever clothes change; and getting a move ready.
+In BUGS.md, B-303 to B-307. In short: hair is by far the dearest thing to paint; long hair takes a fifth of a second to lie down whenever clothes change; and getting a move ready.
 
 ## To measure again
 
