@@ -1014,4 +1014,4 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
   4. **"no downsides".** The cost in `powersInPlay.js` goes, and nothing like it comes back. So training only ever adds: not training never takes any away.
 - **Still for the plan:** how training is recorded and how fast it shows, and that people react to what they have seen: in person, in a photo, or not at all yet.
 - **To mind:** it must cost the AI little: a line or two for each request, measured, with his yes. Every person still chooses for themselves. Nobody under 18 is ever told of or reacts to his attractiveness.
-- **State:** wanted, his answers are in. Next: Claude B writes the two-page plan when his list is done, then his "begin".
+- **State:** [the two-page plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/body-and-looks/docs/integration/body-and-looks/plan.md) is written (Claude B, 25 Dec 04:40). Next: his answers to its three questions, then his "begin".
