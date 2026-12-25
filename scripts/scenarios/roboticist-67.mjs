@@ -4,6 +4,7 @@ import fs from "node:fs";
 import JSZip from "jszip";
 import { samePerson } from "../../src/runtime/leadersChanged.js";
 import { peopleAt, provinceAt, tableProvince } from "../../src/runtime/regions/provinces.js";
+import { PRESET } from "../../src/SceneMaker/js/page/describe.js";
 import { SYSTEMS } from "./systems-of-2016.mjs";
 import { warsForWorld } from "./wars-of-2016.mjs";
 import { withWords } from "./words-of-67.mjs";
@@ -57,6 +58,10 @@ if (process.argv.includes("--words")) {
   const direction = pack.scenario.features.worldDirection, said = withWords({ top: direction.priorityRules, world: world.simulationRules, chat: world.chatRules });
   direction.priorityRules = said.top; world.simulationRules = said.world; world.chatRules = said.chat;
 }
+
+// His rules, written where he can read, change and delete them (Rules & AI; HazePURPLEx, 2026-12-25: "add the written rules into the senario").
+world.makerRules = `${PRESET}\nCan not use real people`;
+world.intimacyRules = "Nobody drunk or high";
 
 zip.file("scenario.json", JSON.stringify(pack));
 // (Dated by the game's first day, so that the same parts make the same file.)

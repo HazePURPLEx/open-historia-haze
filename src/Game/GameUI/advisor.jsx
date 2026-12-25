@@ -88,7 +88,6 @@ import { storyAhead } from "../../runtime/storyDate.js";
 import { currentPartner, knownAs, newScene, playedInChat, readSceneIntent, runOfScene, sceneBuildUp, sceneEndedOn, sceneFromAdvisorReply, withHerLike, womanInStory } from "../../runtime/scene.js";
 import { sceneOpeningText } from "../../runtime/sceneRecap.js";
 import { cancelScene, endScene, playSceneBeat, takeBackSceneBeat } from "../AI/gameplayLazy.js";
-import { soberGate } from "../../runtime/mayOffer.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { withoutFamily } from "../../runtime/people.js";
 import { storySoFar } from "../AI/recordsLast.js";
@@ -2301,9 +2300,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     // Whether a scene with them may be played at all (runtime/sceneGate.js), read from the world as it stands.
     const gateFor = async (names) => {
         const [world, game] = await Promise.all([readWorldStateView({ force: true }), readJson(JSON_URLS.game, { force: true })]);
-        const date = String(game?.gameDate || ""), gate = sceneGate(world, names, { date });
-        // (Nor one on a day when either of them is drunk or high: runtime/mayOffer.js.)
-        return gate.ok ? soberGate(world, names, date) : gate;
+        return sceneGate(world, names, { date: String(game?.gameDate || "") });
     };
     const checkScene = (names) => gateFor(names.map(onRecord)).catch((error) => ({ ok: false, problem: String(error?.message || error), needsAge: [] }));
     // The scene's card in the chat: "A night with Clem", open while it lasts; the night's result in its place at the end.

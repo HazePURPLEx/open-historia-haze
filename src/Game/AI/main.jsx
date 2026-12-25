@@ -69,6 +69,7 @@ import { chatLanguageDirective, languageDirective } from "../../runtime/i18n.js"
 import { PROJECT_EFFECTS_RULE } from "./projectsDirective.js";
 import { withDifficultyPriority } from "../../runtime/difficulty.js";
 import { withGenerationLimits } from "../../runtime/generationLimits.js";
+import { withSceneRules } from "../../runtime/sceneRules.js";
 import { guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
 import {
     ADVISOR_ACTION_COMPLETION_MAX_TOKENS,
@@ -3161,7 +3162,7 @@ export async function callAI(systemPrompt, history, opts = {}) {
     try {
         const savedGame = await readJson(JSON_URLS.game, { defaultValue: {} });
         // And what he has said can and can't be generated (runtime/generationLimits.js), after that line: nothing where he said nothing.
-        const limited = withGenerationLimits({ systemPrompt, taskKey: providerOpts.taskKey, world: await readJson(JSON_URLS.world, { defaultValue: {}, clone: false }).catch(() => null), staticPrefixEnd: providerOpts.staticPrefixEnd ?? null });
+        const world = await readJson(JSON_URLS.world, { defaultValue: {}, clone: false }).catch(() => null), limited = withGenerationLimits({ ...withSceneRules({ systemPrompt, taskKey: providerOpts.taskKey, world, staticPrefixEnd: providerOpts.staticPrefixEnd ?? null }), taskKey: providerOpts.taskKey, world });
         const led = withDifficultyPriority({
             systemPrompt: limited.systemPrompt,
             taskKey: providerOpts.taskKey,
@@ -5753,7 +5754,7 @@ export async function submitAIBatch({ customId, systemPrompt, history, taskKey, 
     // A batched task opens with the difficulty's priority line like any other (callAI).
     try {
         const savedGame = await readJson(JSON_URLS.game, { defaultValue: {} });
-        const limited = withGenerationLimits({ systemPrompt, taskKey, world: await readJson(JSON_URLS.world, { defaultValue: {}, clone: false }).catch(() => null), staticPrefixEnd });
+        const world = await readJson(JSON_URLS.world, { defaultValue: {}, clone: false }).catch(() => null), limited = withGenerationLimits({ ...withSceneRules({ systemPrompt, taskKey, world, staticPrefixEnd }), taskKey, world });
         const led = withDifficultyPriority({ systemPrompt: limited.systemPrompt, taskKey, difficulty: savedGame?.difficulty, staticPrefixEnd: limited.staticPrefixEnd });
         systemPrompt = led.systemPrompt;
         staticPrefixEnd = led.staticPrefixEnd;

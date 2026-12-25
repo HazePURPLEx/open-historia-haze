@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // DesignerRulesAIWorkspace.jsx, runtime/sceneRules.js.
+  {
+    id: "2026-12-rules-in-the-open",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Your rules, out in the open",
+      items: [
+        "Under Rules & AI, \"Rules for the editor\" and \"Rules for intimacy scenes\" are two boxes of your own. Change or delete any line, and see exactly what your AI is sent.",
+        "What always holds in a scene is written on the same page.",
+        "Being drunk or high no longer stops a scene in the game itself. In Roboticist 6.7 and Rise to Power it's a line in your box, yours to delete.",
+        "\"Edit how they look\" works for your grown-up family too, and for real politicians on your cards.",
+      ],
+    }],
+  },
   // runtime/yourStats.js, growing.js, growingLife.js, YourBars.jsx (docs/integration/your-stats/README.md).
   {
     id: "2026-12-ten-bars",

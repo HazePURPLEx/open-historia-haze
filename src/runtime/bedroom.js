@@ -208,7 +208,7 @@ export const withoutBedroomCard = (bedroom, collection, id) => {
 
 // --- What the AI is told ---------------------------------------------------------------------------
 
-export const ADULTS_ONLY = "Everyone in any of this is an adult, 18 or over: never anyone under 18, never his children, never anyone whose age is not certain. Nothing here ever applies to them.";
+export const ADULTS_ONLY = "Everyone in any of this is an adult, 18 or over: never anyone under 18, never his children, never a real person, never anyone whose age is not certain. Nothing here ever applies to them.";
 const WHEN_TEXT = { always: "in every reply", woman: "whenever a woman is in the scene", sex: "only in sex scenes" };
 const voiceLine = (voice) => {
   const bits = [

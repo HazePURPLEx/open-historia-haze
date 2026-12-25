@@ -2,14 +2,12 @@
 // The age check of the scene screen, in code (HazePURPLEx, 2026-12-16: "i don't mind the age thing"). Everyone in a scene,
 // him included, is an adult whose age the game knows; asked again before every beat (AI/gameplay.js playSceneBeat). An
 // age nobody has written down is asked for once (GameUI/scene.jsx SceneStart). Nobody in one is his child or his family
-// (docs/agents/adult-content.md), and somebody who truly lived has only a public life here, as the real politicians always had
-// (inPower/). Nothing else is decided here: his own rules say the rest, and no other limit is added without his asking.
+// (docs/agents/adult-content.md). All of it stands in plain words on the scenario's Rules & AI page (sceneRules.js). Nothing else is decided here: his own rules say the rest, and no other limit is added without his asking.
 //
 // Pure, and runs in bare node.
 
 import { ageNumber, ageOn, normalizeBorn } from "./ages.js";
 import { findPerson, kinOf } from "./circle.js";
-import { isRealPerson } from "./foundPeople.js";
 import { adultByRecords, normalizeHousehold } from "./household.js";
 import { keepsPerson } from "./person.js";
 import { robotNamed } from "./robotPeople.js";
@@ -67,16 +65,15 @@ const isFamily = (household, card, name, same) => {
 };
 // { ok, problem, needsAge: [names] } for a scene with `names` on `date`. `problem`: why there is none, for him to read;
 // `needsAge`: those whose age is on no record, where that is all that is missing. `ageOnly`: their age and nothing else (a lunch
-// with his mother asks it too), unless `family` says that they may be nobody of his family either, nor a real person.
+// with his mother asks it too), unless `family` says that they may be nobody of his family either. Who is real is never guessed at here: a name
+// can't say it. That rule is written in words, on the Rules & AI page and to the AI (bedroom.js FIXED_RULE; HazePURPLEx, 2026-12-25).
 export const sceneGate = (world, names, { date = "", ageOnly = false, family = !ageOnly } = {}) => {
   const no = (problem) => ({ ok: false, problem, needsAge: [] });
   const wanted = [...new Set(list(names).map(clean).filter(Boolean))];
   if (!wanted.length) return no("Say who the scene is with.");
+  // (A robot is on nobody's records, so there is no age of its own to know: the check for 18 and over, and no other.)
   const robot = wanted.find((name) => robotNamed(world, name));
-  if (robot) return no(`${robot} is a robot.`);
-  // (Somebody who truly lived, a politician of the day or one he found: only their public life is here. foundPeople.js.)
-  const real = !family ? "" : wanted.find((name) => isRealPerson(world, clean(findPerson(world?.circle, name, { loose: false })?.name) || name));
-  if (real) return no(`${real} is a real person: only their public life is here.`);
+  if (robot) return no(`${robot} is a robot, so the game has no age for it.`);
   const him = bySaid(world?.character?.born, date);
   if (him === "under") return no("Scenes are for adults. Your character is under 18.");
   if (!him && keepsPerson(world)) return no("Scenes are for adults. Put your date of birth on the You screen first.");

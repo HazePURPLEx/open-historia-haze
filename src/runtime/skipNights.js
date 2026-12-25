@@ -13,7 +13,6 @@
 import { diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { applyOps, FROM_SKIP, keepsHousehold, nightWith, normalizeHousehold } from "./household.js";
 import { lineBody, wordLine } from "./recordLine.js";
-import { soberGate } from "./mayOffer.js";
 import { sceneGate } from "./sceneGate.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -65,7 +64,7 @@ export const withSkipNights = (world, lines, { from = "", to = "" } = {}) => {
       // evening, the scene takes its place: household.js.)
       if (diffGameDays(from, date) < 0 || diffGameDays(date, to) < 0) continue;
       const had = household.log.nights.some((night) => night.date === date && (fold(night.name) === fold(name) || (!others.length && list(night.with).some((who) => fold(who) === fold(name)))));
-      if (had || !sceneGate(world, [name], { date }).ok || !soberGate(world, [name, ...others], date).ok) continue;
+      if (had || !sceneGate(world, [name], { date }).ok) continue;
       const done = applyOps(household, [{ kind: "night", op: "add", resolved: true, fields: { name, date, __arrangement: FROM_SKIP, ...(others.length ? { with: others } : {}) } }], { date });
       if (!done.changed) continue;
       household = done.household;

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { characterSheetText, fileCharacterReply, normalizeCharacter, presenceCharacterBlock } from "./character.js";
 import { besideHimText, highText, onNow, startsHighText, takeOne, textedHighText } from "./drugs.js";
 import { offerSaid, theirHighText, tookIt } from "./drugs.js";
-import { canOffer, soberGate } from "./mayOffer.js";
+import { canOffer } from "./mayOffer.js";
 import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { amountLeft, amountOf, drunkNow, drunkOn, highNow, hungover, smokedOn, takenRows, usedUp, withTaken, wornOff } from "./taking.js";
 
@@ -83,12 +83,6 @@ test("offered by text: a drink or a smoke as a drug is, said plainly, and only a
   const w = grown(); assert.match(offerSaid(w, "whisky", "Tom"), /^Tom is offering you a drink \(bottle of whisky\), and you know what it is\. Say yes or no/); assert.match(offerSaid(w, "weed"), /offering you weed,/); assert.equal(offerSaid(w, "cola"), ""); assert.equal(offerSaid(w, "lsd"), "");
   const yes = tookIt(w, "Mia Stone", "whisky", day); assert.equal(thing(yes, "Bottle of whisky").left, 19); assert.equal(amountOf(yes, "Mia Stone", "drink", day), 1); assert.equal(theirHighText(yes, "Mia Stone", day), "");
   for (const who of ["Lily Stone", "Ned Frost", "Nobody"]) { assert.equal(canOffer(w, who, day), false); assert.equal(tookIt(w, who, "whisky", day), w); }
-});
-test("no scene starts while either of them is drunk or high; fine or tipsy changes nothing", () => {
-  const on = (who, what, amount) => soberGate(withTaken(people, who, what, amount, day), ["Mia Stone"], day);
-  assert.ok(soberGate(people, ["Mia Stone"], day).ok); assert.ok(on("", "drink", 4).ok); assert.ok(on("Mia Stone", "drink", 4).ok); assert.ok(on("", "smoke", 9).ok); assert.ok(on("Ned Frost", "drink", 9).ok);
-  assert.equal(on("", "drink", 5).problem, "You're drunk today. Wait till it has worn off."); assert.equal(on("Mia Stone", "drink", 8).problem, "Mia Stone is drunk today. Wait till it has worn off."); assert.equal(on("Mia Stone", "weed", 1).problem, "Mia Stone is high today. Wait till it has worn off.");
-  assert.ok(soberGate(withTaken(people, "", "drink", 9, day), ["Mia Stone"], next).ok);
 });
 test("the morning after eight drinks, though some wore off that night; that day alone, him alone, and never with the switch off", () => {
   const night = withTaken({}, "", "drink", 9, day), slept = wornOff(wornOff(wornOff(night, day), day), day); assert.equal(amountOf(slept, "", "drink", day), 0); assert.equal(drunkNow(slept, "", day), null);

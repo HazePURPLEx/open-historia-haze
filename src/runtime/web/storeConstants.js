@@ -112,6 +112,7 @@ export const TEMPLATE_WORLD_OVERRIDE_KEYS = [
   "canGenerate",
   "cannotGenerate",
   "makerRules",
+  "intimacyRules",
   "startingTimelineText",
   "startingStatBaselines",
   // The scenario's pre-history (src/runtime/scenarioPrehistory.js): applied by

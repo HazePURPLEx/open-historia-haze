@@ -6,7 +6,6 @@
 import { normalizeCharacter } from "./character.js";
 import { normalizeCircle } from "./circle.js";
 import { normalizeHousehold } from "./household.js";
-import { isRealPerson } from "./foundPeople.js";
 import { ageSaid } from "./sceneGate.js";
 import { normalizeSchedule } from "./schedule.js";
 import { ventureSuggestions } from "./ventures.js";
@@ -50,8 +49,8 @@ export const planSuggestions = (world, { date = "" } = {}) => {
     ["Dates", [...circle.people.filter((person) => DATED.has(person.stage) && person.status !== "dead"), ...[...household.girlfriends, ...household.brides, ...household.lovers, ...household.contacts]
       .filter((woman) => { const card = circle.people.find((person) => named(person.name).toLowerCase() === named(woman.name).toLowerCase()); return !card?.stage || (["met", "known"].includes(card.stage) && household.lovers.some((lover) => lover.name === woman.name)); })].map((woman) => named(woman.name)).filter(Boolean)
       .filter((name, at, all) => all.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === at)
-      // (Never one his records say is under 18, nor somebody who truly lives: sceneGate.js.)
-      .filter((name) => !isRealPerson(world, name) && ageSaid(world, name, { date }) !== "under")
+      // (Never one his records say is under 18: sceneGate.js.)
+      .filter((name) => ageSaid(world, name, { date }) !== "under")
       .map((name) => ({ what: `Date with ${name}`, kind: "date", with: name }))],
     // (Not those only for a scene: "Train The Grip" read as work in his workshop.)
     ["Powers", list(character.powers).filter((power) => !power.scene).map((power) => named(power.name)).filter(Boolean).map((name) => ({ what: `Train ${name}`, kind: "training" }))],

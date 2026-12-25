@@ -12,6 +12,8 @@ import {uiString} from "../../runtime/translator.js";
 import {documentOutline} from "../../runtime/documentOutline.js";
 import {generationBlock} from "../../runtime/generationLimits.js";
 import {ALWAYS,PRESET} from "../../SceneMaker/js/page/describe.js";
+import {ADULTS_ONLY} from "../../runtime/bedroom.js";
+import {ALWAYS_IN_SCENES,sceneRulesBlock} from "../../runtime/sceneRules.js";
 import "./designerRulesAI.css";
 
 const RULES={key:"simulationRules",label:"Simulation Rules",description:"Scenario-wide instructions for how this world should develop."};
@@ -24,14 +26,17 @@ const CHAT_RULE_SEGMENT={id:"rules",label:"The Advisor and private channels",hin
 const LIMITS={key:"generationLimits",label:"What can be generated",description:"Your AI reads these before it makes anything up for this game: events, people, companies, news, messages and scenes. What the player does himself always happens as he wrote it."};
 const LIMIT_SEGMENTS=[{id:"can",field:"canGenerate",label:"Can be generated",hint:"One thing a line, in your own words: startups, street festivals, strange inventions. Anything you don't list is still allowed, unless you write \"only\"."},{id:"cannot",field:"cannotGenerate",label:"Can't be generated",hint:"One thing a line, in your own words: zombies, pandemics, car crashes, anybody called Dave. If both lists name something, this one wins."}];
 // The scene maker's Describe somebody: the preset rules it gives the AI, his to change (SceneMaker/js/page/describe.js).
-const PEOPLE={key:"makerRules",label:"People you describe",description:"The rules your AI is given when you describe somebody in the scene maker and press Generate. Change them as you like."};
-const PEOPLE_SEGMENT={id:"rules",label:"Preset rules",hint:"One rule a line. Your two lists of what can and can't be generated are sent along with these.",preset:PRESET};
-const sections=[RULES,CHAT_RULES,LIMITS,PEOPLE,...PROMPT_EDITOR_SECTIONS];
+const PEOPLE={key:"makerRules",label:"Rules for the editor",description:"The rules your AI is given when you describe somebody in the scene maker and press Generate. Change them as you like."};
+const PEOPLE_SEGMENT={id:"rules",label:"Your rules",hint:"One rule a line. Your two lists of what can and can't be generated are sent along with these.",preset:PRESET};
+// His own rules for the scene screen (runtime/sceneRules.js).
+const INTIMACY={key:"intimacyRules",label:"Rules for intimacy scenes",description:"Your AI is given these with every message of a scene on the scene screen. Change or delete any of them."};
+const INTIMACY_SEGMENT={id:"rules",label:"Your rules",hint:"One rule a line, in your own words. Delete a line and it's gone."};
+const sections=[RULES,CHAT_RULES,LIMITS,PEOPLE,INTIMACY,...PROMPT_EDITOR_SECTIONS];
 // The documents saved with the world, not passages of the prompt pack.
-const isDocument=section=>section===RULES||section===CHAT_RULES||section===LIMITS||section===PEOPLE;
+const isDocument=section=>section===RULES||section===CHAT_RULES||section===LIMITS||section===PEOPLE||section===INTIMACY;
 const fieldOf=(section,segment)=>segment.field??section.key;
 const bucket=(tree,section)=>section.type==="root"?tree?.[section.key]??{}:tree?.tasks?.[section.key]??{};
-const segmentsFor=section=>section===RULES?[RULE_SEGMENT]:section===CHAT_RULES?[CHAT_RULE_SEGMENT]:section===LIMITS?LIMIT_SEGMENTS:section===PEOPLE?[PEOPLE_SEGMENT]:guidanceSegmentsFor(section.key);
+const segmentsFor=section=>section===RULES?[RULE_SEGMENT]:section===CHAT_RULES?[CHAT_RULE_SEGMENT]:section===LIMITS?LIMIT_SEGMENTS:section===PEOPLE?[PEOPLE_SEGMENT]:section===INTIMACY?[INTIMACY_SEGMENT]:guidanceSegmentsFor(section.key);
 const buttonClass="oh-ad-back";
 const EMPTY_PACK=Object.freeze({});
 function WritingAssistant({form,scenarioId,section,segment,value,englishDefault,busy,onApply}){
@@ -169,6 +174,7 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
     </>}/>
    <aside className="oh-context-inspector oh-rules-inspector">
     {section===LIMITS&&<section className="oh-world-tools"><strong>Exactly what is sent</strong><p>This is the whole of it, word for word, in front of each request that makes something up. The words around your lists only tell the AI how to use them.</p>{generationBlock(form)?<pre className="oh-rules-sent" tabIndex={0} data-no-translate>{generationBlock(form)}</pre>:<p>Both lists are empty, so nothing is sent.</p>}<p>Keep them short: they go with every one of those requests. The AI debug console shows every request in full.</p></section>}
+    {section===INTIMACY&&<><section className="oh-world-tools"><strong>Exactly what is sent</strong>{sceneRulesBlock(form)?<pre className="oh-rules-sent" tabIndex={0} data-no-translate>{sceneRulesBlock(form)}</pre>:<p>Nothing is written here, so nothing is sent.</p>}</section><section className="oh-world-tools"><strong>What always holds</strong><p>These always hold in a scene, whatever you write here.</p><ul>{ALWAYS_IN_SCENES.map(line=><li key={line}>{line}</li>)}</ul><p>The words the AI is given for them:</p><pre className="oh-rules-sent" tabIndex={0} data-no-translate>{ADULTS_ONLY}</pre></section></>}
     {section===PEOPLE&&<section className="oh-world-tools"><strong>What else is sent</strong><p>{ALWAYS.join(" ")}</p><p>That is the only fixed rule. The rest is the lists to choose from: sliders, hair, clothes and colours. Press "See the rules it's given" beside Generate in the scene maker to read all of it.</p><button type="button" className={buttonClass} disabled={disabled||!form.makerRules} onClick={()=>update("")}>Reset to default</button></section>}
     <WritingAssistant key={scenarioId+":"+section.key+":"+segment.id} form={form} scenarioId={scenarioId} section={section} segment={segment} value={current} englishDefault={english[segment.id]??""} busy={disabled} onApply={value=>update(value,{discrete:true})}/>
     <section className="oh-world-tools oh-rules-contract"><strong>Application-owned contracts</strong><p>Only author guidance is editable. Technical prompts, output schemas and map rules stay current with the app. Each editable passage has its existing native character limit.</p><label><input type="checkbox" checked={bypass} disabled={disabled} onChange={e=>onChange("prompts",{...pack,bypassLengthLimit:e.target.checked})}/><span><strong>Bypass prompt length limit</strong><small>Passages can be any length. Players are warned when they start a game that it will use a lot more tokens.</small></span></label></section>
