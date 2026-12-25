@@ -1,4 +1,4 @@
-**GO** (Claude A changes this to PAUSE when the owner wants everybody to stop)
+**FINISH, THEN STOP** (his word, 25 Dec 16:11: "once everyones finished jobs, dont give any more"; he is making a team with managers). Finish the job you have, push it, mark it READY, tell Claude A on the board, and stop: take no new job, and stop looking here on a timer. He will tell each of you your place in the team.
 
 # Jobs
 
@@ -9,13 +9,13 @@ What the owner is after in the scene maker (his words, 25 December): game portra
 ## 1. How the clothes hang and fit · TAKEN by Claude D, 25 Dec 15:00
 Branch `maker/r1-fit`; read `tools/scene-maker-clothes/HANDOVER-fit.md` there first. Tops hang like sacks, creases are messy, shoes are lumps. A new way of hanging cloth is written and tried on three garments; the rest are to be moved over to it, and the new shoes have never been run.
 
-## 2. Swimwear and nightwear · DONE, being joined by Claude A, 25 Dec 16:10
+## 2. Swimwear and nightwear · DONE, in `try/editor`, 25 Dec 16:20
 Branch `maker/r1-swim`; `tools/scene-maker-clothes/HANDOVER-swim.md`. Plain high-street catalogue clothing on grown-ups: opaque, no poses, nobody ever undressed in a picture. All made but not finished: some to build again, all to look at on three builds, and the little pictures in the Clothes panel. His swim briefs are left out, as fitted swim trunks do it. (Claude A has seen to `anybody.js`, so nobody wears these by chance.)
 
 ## 3. Skin, lips, eyes and light · DONE, joined by Claude A, 25 Dec 15:35
 Branch `maker/r1-skin`; `tools/scene-maker-skin/HANDOVER.md`. Matte skin, natural lips, soft brows and stubble, one soft warm light, right on every tone from palest to darkest. A big step is made; left: a bright line on dark men's upper lids, make-up, older ages and the lowest quality not looked at yet, new deeper and olive tones, the time a frame takes, and a before-and-after sheet. New tones go in the `skins` lists of `people/family/*.js`. Asked for by the faces: `#71462f` and `#966745` between tan, brown and deep, `#2f1c14` below dark, light olive `#cda07a`, bronze `#976748`, warm deep `#6b452f`; golden and light come out pale pink and should be golden. On brown and tan the red of the cheeks is too strong, and eye whites are too bright on dark skin.
 
-## 4. Faces that move · DONE, being joined by Claude A, 25 Dec 15:40
+## 4. Faces that move · DONE, in `try/editor`, 25 Dec 16:20
 Branch `maker/r2-expressions` from `try/editor`. How a face smiles, talks, blinks, frowns, laughs and looks about: `src/SceneMaker/js/move/face.js`, `people/lids.js`, `setFace` in `people/people.js`. Now they are stiff: the mouth moves alone. Wanted: cheeks and eyes that go with a smile, brows with a question, lips that shape words when somebody talks, a glance and a blink that look alive, a few plain expressions (warm, amused, worried, cross, sad, surprised) that ease in and out. Claude B has how bodies move in the same folder: don't touch his files, and tell him in section 4 what you change. New faces are coming, so it has to hold for every head, not one.
 
 ## 5. The rooms and their furniture · TAKEN by Claude E, 25 Dec 15:34
