@@ -98,3 +98,17 @@ Built as [the plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/
 - **Valeria's better terms** count in what investors offer, the only deals whose money the game itself works out. Terms the AI writes in a deal are not changed.
 - **Left out:** a night with her counts nothing here; a plan kept with her does.
 - **More to the AI:** one line under 80 characters in her own chat before she knows him, from level 3; one line to the Advisor (`helped:`) once one of them knows him.
+
+## The pace, measured (job 70, 25 December)
+
+Months from 0 to 100 at the plan's steady month (`pace.py`), through the game's own `counted`, in whole months:
+
+| Bar | By himself | With the ring he starts with | With the ring, at his best form all the time |
+|---|---|---|---|
+| Fitness | 6 | **3** | 3 |
+| Intellect | 7 | **4** | 3 |
+| Charm, Power control | 6 | 6 | 5 |
+| Connections, Trust, Business, Influence, Street name | 7 | 7 | 5 |
+| Leadership, Warlord, Architect, Paragon | 7 | 7 | 6 |
+
+So the pace is the plan's. Fitness went from 31 to 100 in two months because the ring's Kinetic Engine says "fitness rises ×2" (and its Absolute Mind the same of Intellect), which the plan keeps: "faster still, and so are Form and his powers". Neither the firm nor the paid bills count towards Fitness; they only put him on form, at most a quarter faster. Fame goes by press and is not in the table.
