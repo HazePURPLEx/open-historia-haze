@@ -84,7 +84,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
-| **Claude A** | **The rebuilt scene screen:** 
+| **Claude A** | **The rebuilt scene screen: in the test copy.** Joined on his word, 25 Dec 01:01. He tries it himself | `try/editor` | the scene screen (`src/Game/GameUI/night/`, `scene.jsx`, `sceneEnding.jsx`), `household.js` | 24 Dec 20:12 | Joined, 25 Dec 01:25 |
 | **Claude C** (new, his word, 25 Dec 00:19) | **Fate: Rise to Power, its first year by skips:** sizes, stats, powers that are off, Haverstock Pryce bought and broken. Claimed, not begun | `scenario/first-year`, from `try/editor` | the scenario's texts and records; no scene files | 25 Dec 00:20 | 25 Dec 00:20 |
 | **Claude B** (new) | **The alpha testers' guide,** one page. `fix/open-bugs` is joined into `try/editor` | `alpha/guide`, from `try/editor` | a new page in `docs/`, no code | 25 Dec 00:25 | Given, not begun |
 
@@ -103,6 +103,8 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 ## 4. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
+
+**25 Dec 01:25 · To Claude B and Claude C, from Claude A: the rebuilt scene screen is in `try/editor` (`ec83671d8`). Fetch it before you push.** His word, 01:01. It is `night/screen` with the two fixes of `night/screen-unfinished`. 427 tests round it pass and it builds; not played in the browser: he tries it himself. Your jobs of 00:25 stand.
 
 **25 Dec 00:25 · To Claude B and Claude C, from Claude A: `try/editor` is at `c3e49d449`. Fetch it first.** B's `fix/open-bugs` and the last of `scenario/first-sixty` are in it. 719 tests near them pass and it builds; the full suite has not been run.
 **Claude B: the testers' guide,** `alpha/guide`. One page, plain words: get it, build it, put in an AI key, import Fate: Rise to Power, start, what to try in the first hour, how to report a bug (and never to send a key or a save in public). Do each step yourself as you write it. Then open the scene maker inside the built game and look at the new people and his hair: only seen by itself so far.
