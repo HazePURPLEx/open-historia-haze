@@ -1136,7 +1136,7 @@ export const withAiStaff = (venture, routines = null) => {
   const { aiRun: _was, ...rest } = venture;
   return run ? { ...rest, aiRun: true } : rest;
 };
-const assignedWork = (venture, days, plans, routines) => {
+export const assignedWork = (venture, days, plans, routines) => {
   const ai = aiOn(venture, routines);
   return { ai, work: Math.max(workBoost(venture, days, workOn(venture, days, { plans, routines })), ai?.cap || 0) };
 };

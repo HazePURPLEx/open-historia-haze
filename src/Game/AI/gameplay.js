@@ -462,6 +462,7 @@ import {
   BACKGROUND_REQUEST,
   SKIP_SPENDERS,
   backgroundAiAllowance,
+  countAfterSkip,
   createJumpBudget,
   jumpRequestCap,
   keepForRefusedSkip,
@@ -14805,6 +14806,7 @@ export const historyFoldsOnItsOwn = () => {
 const HISTORY_FOLD_WRITE_TRIES = 6;
 
 export const foldHistoryAfterSkip = async ({ signal } = {}) => {
+  const onRequest = countAfterSkip();
   if (!historyFoldsOnItsOwn()) return { folded: false };
   const campaign = activeCampaignId();
   await waitForSimulationIdle({ signal });
@@ -14816,7 +14818,7 @@ export const foldHistoryAfterSkip = async ({ signal } = {}) => {
   const resume = consolidationResume(plan, bundle, { campaignId: campaign, world });
   const variables = await historyConsolidationVariables(bundle, plan.eventsToConsolidate, plan.closedChats, plan.actionsToConsolidate);
   const { payload } = await runJsonTask("eventConsolidator", {
-    signal,
+    signal, onRequest,
     userMessage: "Fold the events, conversations and orders listed into the campaign's history, as the directive says.",
     variables,
     validatePayload: (candidate) => (normalizeString(candidate?.summary) ? "" : "summary must hold this period's history."),
@@ -14867,6 +14869,7 @@ export const foldHistoryAfterSkip = async ({ signal } = {}) => {
 // player posts afterwards waits for the next skip. Not in a shared game's guest, nor without models.
 const POLL_EVENTS_SHOWN = 12;
 export const answerPollsAfterSkip = async ({ from = "", signal } = {}) => {
+  const onRequest = countAfterSkip();
   if (!isActiveFeatureEnabled("socialMedia") || inSharedGame() || typeof window === "undefined" || !isFallbackListConfigured()) return { answered: 0 };
   const campaign = activeCampaignId();
   await waitForSimulationIdle({ signal });
@@ -14891,7 +14894,7 @@ export const answerPollsAfterSkip = async ({ from = "", signal } = {}) => {
   ].join("\n");
   const user = `[The polls]\n${asked}\n\n[The latest events]\n${events || "None recorded."}\n\nThe JSON:`;
   const answer = await callAI(system, [{ role: "user", parts: [{ text: user }] }], {
-    signal, maxTokens: 1500, languageMode: "none", logLabel: "rostra polls", taskKey: "rostraFeed",
+    signal, onRequest, maxTokens: 1500, languageMode: "none", logLabel: "rostra polls", taskKey: "rostraFeed",
   });
   let payload = null;
   try { payload = extractJsonPayload(String(answer ?? "")); } catch { payload = null; }
@@ -14921,6 +14924,7 @@ export const answerPollsAfterSkip = async ({ from = "", signal } = {}) => {
 };
 
 export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRound = 0, signal } = {}) => {
+  const onRequest = countAfterSkip();
   if (!isActiveFeatureEnabled("socialMedia") || inSharedGame()) return { kept: 0 };
   if (typeof window === "undefined" || !isFallbackListConfigured()) return { kept: 0 };
   const campaign = activeCampaignId();
@@ -14966,7 +14970,7 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
       });
     };
     const { payload } = await runJsonTask("rostraFeed", {
-      signal,
+      signal, onRequest,
       ...(apart ? {} : { requestKind: BACKGROUND_REQUEST }),
       userMessage: apart ? "A time skip has just ended. Write what was posted on Rostra during it, and how his own posts went." : "A time skip has just ended. Write the rest of what was posted on Rostra during it.",
       variables: {
@@ -17346,6 +17350,8 @@ const quickRules = (world, most) => scenarioRulesExcerpt({
 export const refreshStaleStatSheets = ({ reason = "after a time skip" } = {}) => {
   const months = readStatsRefreshMonths();
   if (inSharedGame() || !hostReadsFigures()) return Promise.resolve(null);
+  const onRequest = countAfterSkip();
+  const onRequest = countAfterSkip();
   return firstReading("stats refresh", "the stale stat sheets", reason, async () => {
     const campaign = activeCampaignId();
     await waitForSimulationIdle();
@@ -17474,7 +17480,7 @@ export const refreshStaleStatSheets = ({ reason = "after a time skip" } = {}) =>
     const response = await callAIWithTaskLimit(systemPrompt, [{ role: "user", parts: [{ text: userMessage }] }], {
       reasoningEnabled: false,
       taskKey: "countryStatSheet",
-      requestKind: BACKGROUND_REQUEST,
+      requestKind: BACKGROUND_REQUEST, onRequest,
     });
     const rawText = typeof response === "string" ? response : normalizeString(response?.rawText);
     const refreshPayload=response?.toolInput ?? extractJsonPayload(rawText);

@@ -107,12 +107,22 @@ test("one that loses money says how many customers pay for it, when that is, and
   // The figure is true: a few under it loses money, and a few over makes it.
   assert.ok(from > 400 && from < 500, String(from));
   assert.ok(monthlyIncome({ ...his(w), audience: Math.floor(from) - 3 }) < 0 && monthlyIncome({ ...his(w), audience: Math.ceil(from) + 3 }) > 0);
-  assert.match(says(w, 5000).says, /^It pays its way from about 460 regulars, in about 8 months at this pace\. What pays for it has £5,000, which lasts about 2 weeks\.$/);
-  assert.match(says(w, 200000).says, /at this pace\.$/, "with money enough, nothing about the money");
+  assert.match(says(w, 5000).says, /^It pays its way from about 460 regulars, in about 4 months as it is growing\. What pays for it has £5,000, which lasts about 2 weeks\.$/);
+  assert.match(says(w, 200000).says, /as it is growing\.$/, "with money enough, nothing about the money");
   assert.match(says(w, 0).says, /no money left/);
   assert.match(says({ ventures: { ventures: [{ ...his(w), staff: 0, audience: 4 }] } }).says, /^Nobody works there/);
   assert.match(says({ ventures: { ventures: [{ ...his(w), price: 2.1 }] } }).says, /^Even full it would lose money/);
   assert.equal(firmSays({ ...his(w), stage: "building" }), null);
+});
+test("how long it says is how long it takes, on the day it opens and a month on", () => {
+  const long = (w) => { const said = says(w).says.match(/in about (\d+) (month|week)/); return said[2] === "week" ? said[1] / 4.3 : Number(said[1]); };
+  for (const kind of ["cafe", "bar", "restaurant"]) {
+    const w = started(kind, { operator: "you", fortune: 90000 }), first = long(w), later = long(months(w, 1));
+    let took = 1;
+    while (took < 24 && says(months(w, took), 90000)?.losing) took += 1;
+    assert.ok(Math.abs(first - took) <= 1.1, `${kind}: said ${first}, took ${took}`);
+    assert.ok(Math.abs(later - (took - 1)) <= 1.1, `${kind}, a month on: said ${later}, took ${took - 1}`);
+  }
 });
 test("one that has stopped growing says so, and one that pays its way and grows says nothing", () => {
   const cafe = months(started("cafe", { operator: "you" }), 14);
