@@ -6,6 +6,7 @@ low:(down,forwards)  chin and jaw, growing from under the nose down;  corner:(ou
 push:[(where,(x,y,z) from there,how far round,(outwards,up,forwards))]  one soft push; where is a mark's name, 'eye' or 'cheek'
 smooth:how many times the cheeks and jaw are evened out;  cheek:how much of the dent under the cheekbone is filled, 0..1, so that the cheek is one curve down to the jaw"""
 from lab import *; from scipy.interpolate import PchipInterpolator; import scipy.sparse as sp
+del shape   # (MB-Lab's own, which came with lab: a sculpting file with a `shape` of its own is called another way)
 MM=.001
 def along(p,t): p=np.array(sorted(p),float); return PchipInterpolator(p[:,0],p[:,1])(np.clip(t,p[0,0],p[-1,0]))
 def bell(d): return np.where(d<1,(1-np.clip(d,0,1)**2)**2,0)
@@ -66,6 +67,7 @@ def sculpt(h,D,q):
     if 'ridge' in q: b=e[1]+.017; w=bell((y-b)/.016)*ss(.056,.040,X)*front; M[:,2]+=w*q['ridge']*MM
     if 'eyes' in q:
         o=q['eyes']; w=near_eye(V,e,.0185,.036)[:,None]; c=np.c_[s*e[0],np.full(len(s),e[1]),np.full(len(s),e[2])]; M+=w*(np.c_[s*o.get('x',0),np.full(len(s),o.get('y',0)),np.full(len(s),o.get('z',0))]*MM+(V-c)*(o.get('size',1)-1))
+    b=np.zeros(len(V),bool); b[np.unique(h.F)]=1; b=np.where(~b&(y<ti[1])&(z>.04)&(y>ch[1]-.03)&(X<.032))[0]; M[b]=M[b].mean(0)*[0,1,1]-[0,0,.0006]   # teeth and tongue go together, as they are
     V=V+M
     if q.get('cheek'):
         e=middle(h,V); X=np.abs(V[:,0]); n,c=L('nose'),L('cornerL')

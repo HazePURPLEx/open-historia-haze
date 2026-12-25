@@ -8,7 +8,7 @@ def bunch(H,P,R,size,pull,seed,at=.35):
         i=np.where(l==q)[0]
         if len(i)>1: off=P[i]-P[i].mean(0,keepdims=True); N=H.hull(P[i]); O[i]=P[i]-flat(off,N)*e[i]
     return O,l
-def shaped(H,field,length,height,layers,seed=0,seg=7,lift=.35,noise=.10,lo=.0004,turn=.02,twist=.06,edge=None,cling=.55,hug=.4,gravity=0.,least=.012,ear=.003,part=None,hem=None,where=None,size=.030,pull=.45,thick=.55,tip=.26,taper=.45,root=.72,calm=.25,free=(-.05,-.03),floor=.0034,edge_a=88.,loose=.6,over=False):
+def shaped(H,field,length,height,layers,seed=0,seg=7,lift=.35,noise=.10,lo=.0004,turn=.02,twist=.06,edge=None,cling=.55,hug=.4,gravity=0.,least=.012,ear=.003,part=None,hem=None,where=None,size=.030,pull=.45,thick=.55,tip=.26,taper=.45,root=.72,calm=.38,free=(-.05,-.03),floor=.0034,edge_a=88.,loose=.6,over=False):
     """layered short hair. layers: (gap, length, width, strips, height, only this near the hairline); hem(P): above 0 where a lock may still go"""
     ms=[]
     def fe(X): r,e=ear_r(H,X,ear); f=nrm(field(X)); return f if over else f+e*(st(1.50,1.02,r)*1.2)[:,None]
@@ -24,7 +24,7 @@ def shaped(H,field,length,height,layers,seed=0,seg=7,lift=.35,noise=.10,lo=.0004
         if pull: P,_=bunch(H,P,R,size,pull,seed+li)
         if not over: P=off_ear(H,P,ear*.5)
         if hem is not None: P=cut(P,hem(P,rng.normal(0,1,(n,1))))
-        P=above(H,P,floor*st(0,.008,arc(P))+.0004); L=arc(P)[:,-1]; m=L>least*.6; P,L,wo=P[m],L[m],rng.uniform(.82,1.18,n)[m]; n=len(P); c=tresses(H,P,w*wo*np.clip(L/.036,.55,1)*(1-.18*st(.095,.055,P[:,0,1])),rng.choice(np.array(sp),n),th=thick,seg=seg,root=root,belly=.25,tip=tip,taper=taper,twist=twist,seed=seed+li,loose=np.clip(L/.06,.1,1)*loose,rise=.006,even=1.2); ms.append(calmed(H,c,field,calm))
+        P=above(H,P,floor*st(0,.008,arc(P))+.0004); L=arc(P)[:,-1]; m=L>least*.6; P,L,wo=P[m],L[m],rng.uniform(.82,1.18,n)[m]; n=len(P); c=tresses(H,P,w*wo*np.clip(L/.036,.55,1)*(1-.18*st(.095,.055,P[:,0,1])),rng.choice(np.array(sp),n),th=thick,seg=seg,root=root,belly=.25,tip=tip,taper=taper,twist=twist,seed=seed+li,loose=np.clip(L/.06,.1,1)*loose,rise=.006,even=1.2,gap=.60); ms.append(calmed(H,c,field,calm))
     return ms
 def calmed(H,c,field,k=.25):
     """a little of the light follows the head and not each lock, so that short hair does not sparkle"""
@@ -46,7 +46,7 @@ def gathered(H,G,layers=GATHER,seg=9,bump=.0,seed=70,where=None,ring=.008,out=.0
     for li,(gap,h,w,sp,far) in enumerate(layers):
         R=H.roots(gap,seed+li,lo=.0008,where=where); R=R[edge_dist(H,R)<far]; rng=np.random.default_rng(seed+li)
         if edge: # a close row along the whole hairline, so it is combed cleanly back
-            a=np.arange(-180,180,9.)+li*4.5; e=H.edge(a); e[:,1]+=-.0008+.0035*li; e=H.on(e-C0); e=e if where is None else e[where(e)]; R=np.r_[R[cKDTree(e).query(R)[0]>gap*.5] if len(e) else R,e]
+            a=np.arange(-180,180,6.5)+li*3.2; e=H.edge(a); e[:,1]+=-.0008+.0035*li; e=H.on(e-C0); e=e if where is None else e[where(e)]; R=np.r_[R[cKDTree(e).query(R)[0]>gap*.5] if len(e) else R,e]
         if part is not None: # and one along the parting
             t=np.arange(li*1.2,len(part)-1,2.4); q=np.stack([np.interp(t,np.arange(len(part)),part[:,c]) for c in range(3)],1); q=H.on(q+np.array([np.sign(G[0])*(.0018+.0022*li),0,0])-C0); R=np.r_[R[cKDTree(q).query(R)[0]>gap*.5],q]
         ey,ez,ea,eb=EAR[H.who]; R=R[(np.linalg.norm(R-G,axis=1)>.024)&((li==0)|~((R[:,1]<ey+ea*1.0)&(R[:,2]>ez)))]; n=len(R); P,nG=comb_to(H,R,G,h*rng.uniform(.9,1.1,n),bump=bump*(.8+.1*li),ring=ring,out=out); ms.append(calmed(H,tresses(H,P,w*rng.uniform(.85,1.15,n)*(.70+.30*st(.002,.014,edge_dist(H,P[:,0]))),rng.choice(sp,n),th=thick,seg=seg,root=.75,belly=.25,tip=.40,taper=.55,seed=seed+li,loose=.10,v=(0.,.84),rise=.010),lambda X:G-X,.2))
@@ -59,8 +59,8 @@ def tie(H,c,ax,r,w=.010,n=5,seed=0):
     rng=np.random.default_rng(seed); u=nrm(np.cross(ax,[1.,0,.1])); v=np.cross(ax,u); a=np.linspace(0,2*np.pi*.62,24)[None]+np.arange(n)[:,None]*2*np.pi/n; O=np.cos(a)[...,None]*u+np.sin(a)[...,None]*v; P=c+O*(r*(1+.06*np.arange(n)/n))[:,None,None]+ax*(rng.normal(0,.0012,n)[:,None]+np.linspace(-.002,.002,24)[None])[...,None]; return tresses(H,P,w,rng.choice((0,3),n),th=.6,seg=8,root=1.,tip=.8,out=lambda Q:nrm(flat(Q-c,ax)),seed=seed,loose=0.,v=(.1,.7),rise=.001)
 def wisps(H,spec,seed=0,h=.004,wave=.005,line=.007,seg=16):
     """a few loose slim locks round the face: (angle on the hairline, length, width)"""
-    rng=np.random.default_rng(seed); a=np.array([s[0] for s in spec],float); R=H.edge(a); R[:,1]+=.0025+line; R=H.on(R-C0); L=np.array([s[1] for s in spec]); sg=np.sign(a); N=H.skull_n(R-C0); D=nrm(np.stack([sg*.7,-.25+0*a,.35+0*a],1))+N*.6
-    fld=lambda X,s,d:np.stack([sg*(.45*st(.09,.05,X[:,1])*st(-.01,.03,X[:,1])-.10*st(.0,-.05,X[:,1])),-1.+0*sg,.05+0*sg-.12*st(.05,.0,X[:,1])],1); P=grow(H,R,D,L,lambda s,X:h*(1-np.exp(-s/.02))+.0006,fld,M=64,turn=.035,cling=.12,hug=.0); P=wavy(H,P,np.full(len(a),wave),rng.uniform(.095,.135,len(a)),rng.uniform(0,6.28,len(a)),start=.02,full=.10,lift=.5); return tresses(H,P,np.array([s[2] for s in spec])*.85,3,th=.6,seg=seg,arch=np.radians([190.,90.,-10.]),root=.6,tip=.15,taper=.45,seed=seed,wrap=side_wrap(H,1.4))
+    spec=spec[:2]; rng=np.random.default_rng(seed); a=np.array([s[0] for s in spec],float); R=H.edge(a); R[:,1]+=.0025+line; R=H.on(R-C0); L=np.array([s[1] for s in spec]); sg=np.sign(a); N=H.skull_n(R-C0); D=nrm(np.stack([sg*.7,-.25+0*a,.35+0*a],1))+N*.6
+    fld=lambda X,s,d:np.stack([sg*(.45*st(.09,.05,X[:,1])*st(-.01,.03,X[:,1])-.10*st(.0,-.05,X[:,1])),-1.+0*sg,.05+0*sg-.12*st(.05,.0,X[:,1])],1); P=grow(H,R,D,L,lambda s,X:h*(1-np.exp(-s/.02))+.0006,fld,M=64,turn=.035,cling=.12,hug=.0); P=wavy(H,P,np.full(len(a),wave),rng.uniform(.095,.135,len(a)),rng.uniform(0,6.28,len(a)),start=.02,full=.10,lift=.5); return tresses(H,P,np.array([s[2] for s in spec])*.80,3,gap=.62,th=.5,seg=seg,arch=np.radians([190.,90.,-10.]),root=.6,tip=.15,taper=.45,seed=seed,wrap=side_wrap(H,1.4))
 def coil_of(H,c,ax,r,n,seed=0,w=.019,messy=.0,strips=(0,3)):
     """a bun: thick locks wound round the axis ax"""
     b=bun(H,c,ax,r,n=n,seed=seed); b[0]['crest']=np.full(len(b[0]['V']),.5); ms=[b[0]]

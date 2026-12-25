@@ -21,13 +21,14 @@ export const SHAPES = [
 ];
 export const shapesOf = (who) => SHAPES.filter((x) => !x.who || x.who === who);
 
-const o = (key, label) => ({ key, label });
+const o = (key, label) => ({ key, label }), late = (key, label) => ({ key, label, late: true });   // (late: chosen by hand only; what an AI is told and whom a name makes stay as they were)
 /** The faces to start from (look.face); every slider works on top of any of them. The first is the one everybody has who says nothing. */
 export const FAMILIES = [white, mideast, eastasian, african];
 export const HEADS = {
   her: [o("", "Classic"), o("sharp", "Sharp and high-cheeked"), o("soft", "Soft and round"), o("long", "Long and narrow"), o("strong", "Strong jaw"), o("heart", "Heart-shaped"), o("almond", "Almond eyes"), o("full", "Full lips"), o("fine", "Fine and tall"), o("broad", "Broad cheekbones"), o("deep", "Deep-set eyes"), ...FAMILIES.flatMap((f) => f.her)],
   him: [o("", "Classic"), o("square", "Square jaw"), o("lean", "Lean and high-cheeked"), o("long", "Long and narrow"), o("round", "Round and friendly"), o("almond", "Almond eyes"), o("full", "Full lips"), o("deep", "Strong nose"), ...FAMILIES.flatMap((f) => f.him)],
 };
+// `unsaid`: left out of the lists that "Describe" sends the AI (page/describe.js), as what is `late` is.
 export const WARDROBE = {
   him: {
     under: [o("trunks", "Boxer trunks"), o("boxers", "Boxer shorts"), { ...o("boxerbriefs", "Boxer briefs, fitted"), home: true }, { ...o("swimtrunks", "Swim trunks, fitted"), swim: true }],
@@ -37,9 +38,14 @@ export const WARDROBE = {
     over: [o("jacket", "Suit jacket"), o("waistcoat", "Waistcoat"), o("leather", "Leather jacket"), o("bomber", "Bomber jacket"), o("coat", "Long coat"), o("none", "None"), { ...o("robe", "Dressing gown"), home: true }],
     shoes: [o("trainers", "Trainers"), o("boots", "Leather boots"), o("smart", "Smart shoes"), o("none", "Barefoot")],
     glasses: [o("none", "None"), o("round", "Round, thin"), o("square", "Square, dark"), o("shades", "Sunglasses"), o("aviator", "Aviators")],
-    earrings: [o("none", "None"), o("studs", "Small studs")],
-    necklace: [o("none", "None"), o("chain", "Fine chain"), o("pendant", "Pendant")],
-    hair: [o("short", "Side parting"), o("swept", "Swept back"), o("crop", "Textured crop"), o("slicked", "Slicked back"), o("curly", "Curls"), o("tied", "Tied back"), o("buzz", "Buzz cut"), o("none", "Shaved"), o("tousled", "Medium, tousled"), o("shoulder", "To the shoulders"), o("undercut", "Undercut"), o("fade", "Side fade, parted"), o("afro", "Afro"), o("waves", "Shoulder-length waves"), o("longback", "Long, top tied back")],
+    earrings: [o("none", "None"), o("studs", "Small studs"), late("smallhoops", "Small hoops")],
+    necklace: [o("none", "None"), o("chain", "Fine chain"), o("pendant", "Pendant"), late("cross", "Small cross"), late("crucifix", "Crucifix"), late("locket", "Locket"), late("thick", "Heavier chain")],
+    hat: [o("none", "None"), late("beanie", "Beanie"), late("cap", "Cap"), late("flatcap", "Flat cap"), late("fedora", "Fedora")],
+    scarf: [o("none", "None"), late("wound", "Scarf, wound round"), late("loose", "Scarf, hanging loose")],
+    gloves: [o("none", "None"), late("leather", "Leather gloves"), late("knitted", "Knitted gloves")],
+    belt: [o("none", "None"), late("leather", "Leather belt"), late("slim", "Slim belt")],
+    watch: [o("none", "None"), late("leather", "Watch, leather strap"), late("metal", "Watch, metal strap")],
+    hair: [o("short", "Side parting"), o("swept", "Swept back"), o("crop", "Textured crop"), o("slicked", "Slicked back"), o("curly", "Curls"), o("tied", "Tied back"), o("buzz", "Buzz cut"), o("none", "Shaved"), o("tousled", "Medium, tousled"), o("shoulder", "To the shoulders"), o("undercut", "Undercut"), o("fade", "Side fade, parted"), o("afro", "Afro"), { ...o("waves", "Shoulder-length waves"), unsaid: true }, { ...o("longback", "Long, top tied back"), unsaid: true }],
   },
   her: {
     under: [o("bra", "Bra and briefs"), o("croptop", "Crop top and shorts"), { ...o("swimsuit", "Swimsuit"), swim: true }, { ...o("bikini", "Bikini"), swim: true }, { ...o("sporty", "Sporty two-piece"), swim: true }, { ...o("laceset", "Lace-trimmed bra and briefs"), home: true }, { ...o("bralette", "Bralette and briefs"), home: true }, { ...o("bodysuit", "Bodysuit"), home: true }],
@@ -49,9 +55,14 @@ export const WARDROBE = {
     over: [o("blazer", "Blazer"), o("leather", "Leather jacket"), o("coat", "Long coat"), o("none", "None"), { ...o("robe", "Dressing gown"), home: true }],
     shoes: [o("flats", "Flat shoes"), o("trainers", "Trainers"), o("boots", "Leather boots"), o("heels", "Heels"), o("ankleboots", "Ankle boots"), o("longboots", "Long boots"), o("sandals", "Sandals"), o("none", "Barefoot")],
     glasses: [o("none", "None"), o("round", "Round, thin"), o("square", "Square, dark"), o("shades", "Sunglasses"), o("aviator", "Aviators")],
-    earrings: [o("none", "None"), o("studs", "Small studs"), o("hoops", "Hoops"), o("drops", "Drops")],
-    necklace: [o("none", "None"), o("chain", "Fine chain"), o("pendant", "Pendant")],
-    hair: [o("medium", "Shoulder length"), o("wavy", "Long loose waves"), o("straight", "Long and straight"), o("fringe", "Soft fringe"), o("bob", "Sleek bob"), o("ponytail", "High ponytail"), o("halfup", "Half up"), o("bun", "Low bun"), o("pixie", "Pixie cut"), o("curls", "Natural curls"), o("braids", "Box braids"), o("none", "Shaved"), o("loose", "Loose waves, side parting"), o("flowing", "Very long"), o("curtain", "Long, curtain fringe"), o("blunt", "Long, straight fringe"), o("lob", "Tousled bob"), o("braid", "Single braid"), o("sleek", "Sleek low ponytail"), o("topknot", "High messy bun"), o("afro", "Afro"), o("crownbraid", "Braid round the head"), o("sidebraids", "Two braids")],
+    earrings: [o("none", "None"), o("studs", "Small studs"), o("hoops", "Hoops"), o("drops", "Drops"), late("smallhoops", "Small hoops"), late("pearls", "Pearls"), late("long", "Long drops")],
+    necklace: [o("none", "None"), o("chain", "Fine chain"), o("pendant", "Pendant"), late("cross", "Small cross"), late("crucifix", "Crucifix"), late("locket", "Locket"), late("pearls", "String of pearls")],
+    hat: [o("none", "None"), late("beanie", "Beanie"), late("cap", "Cap"), late("widebrim", "Wide-brimmed hat")],
+    scarf: [o("none", "None"), late("wound", "Scarf, wound round"), late("loose", "Scarf, hanging loose")],
+    gloves: [o("none", "None"), late("leather", "Leather gloves"), late("knitted", "Knitted gloves")],
+    belt: [o("none", "None"), late("leather", "Leather belt"), late("slim", "Slim belt"), late("wide", "Wide belt")],
+    watch: [o("none", "None"), late("leather", "Watch, leather strap"), late("metal", "Watch, metal strap")],
+    hair: [o("medium", "Shoulder length"), o("wavy", "Long loose waves"), o("straight", "Long and straight"), o("fringe", "Soft fringe"), o("bob", "Sleek bob"), o("ponytail", "High ponytail"), o("halfup", "Half up"), o("bun", "Low bun"), o("pixie", "Pixie cut"), o("curls", "Natural curls"), o("braids", "Box braids"), o("none", "Shaved"), o("loose", "Loose waves, side parting"), o("flowing", "Very long"), o("curtain", "Long, curtain fringe"), o("blunt", "Long, straight fringe"), o("lob", "Tousled bob"), o("braid", "Single braid"), o("sleek", "Sleek low ponytail"), o("topknot", "High messy bun"), o("afro", "Afro"), { ...o("crownbraid", "Braid round the head"), unsaid: true }, { ...o("sidebraids", "Two braids"), unsaid: true }],
   },
 };
 
@@ -78,8 +89,8 @@ export const PAINT = [o("liner", "Eyeliner"), o("shadow", "Eye shadow"), o("lash
 export const LIP_COLOURS = [c("nude", "Nude", "#b0705f"), c("rose", "Rose", "#a84d55"), c("coral", "Coral", "#c25a48"), c("berry", "Berry", "#7e2740"), c("red", "Red", "#a8161f"), c("wine", "Wine", "#5c1422"), c("brown", "Brown", "#74402f")];
 export const LID_COLOURS = [c("taupe", "Taupe", "#80604f"), c("bronze", "Bronze", "#7c4e2c"), c("smoke", "Smoke", "#332e30"), c("plum", "Plum", "#5a3343"), c("gold", "Gold", "#a98048"), c("sage", "Sage", "#5e6a52"), c("navy", "Navy", "#2b3550")];
 export const DEFAULT_LOOK = {
-  him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", beard: .45, makeup: 0, wear: { under: "trunks", top: "shirt", bottom: "jeans", onepiece: "none", over: "none", shoes: "trainers", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", over: "charcoal", shoes: "white" } },
-  her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", makeup: .6, beard: 0, wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "dress", over: "none", shoes: "flats", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "white", bottom: "denim", onepiece: "forest", over: "black", shoes: "black" } },
+  him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", beard: .45, makeup: 0, wear: { under: "trunks", top: "shirt", bottom: "jeans", onepiece: "none", over: "none", shoes: "trainers", glasses: "none", earrings: "none", necklace: "none", hat: "none", scarf: "none", gloves: "none", belt: "none", watch: "none" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", over: "charcoal", shoes: "white", hat: "charcoal", scarf: "grey", gloves: "brown", belt: "brown", watch: "brown" } },
+  her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", makeup: .6, beard: 0, wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "dress", over: "none", shoes: "flats", glasses: "none", earrings: "none", necklace: "none", hat: "none", scarf: "none", gloves: "none", belt: "none", watch: "none" }, colours: { under: "charcoal", top: "white", bottom: "denim", onepiece: "forest", over: "black", shoes: "black", hat: "camel", scarf: "oat", gloves: "black", belt: "brown", watch: "brown" } },
 };
 /** What a face can be told to do, 0..1 each; after the first ten, what expressions.js adds. */
 export const FACE_KEYS = ["open", "wide", "round", "smile", "press", "tongue", "browUp", "frown", "blinkL", "blinkR", "cheek", "lift", "down", "browIn", "browL", "tuck", "smirk", "teeth", "narrow", "stare"];
