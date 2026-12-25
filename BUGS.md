@@ -1655,6 +1655,30 @@ The pencil skirt is fixed. The bomber jacket has no nick in the full clothes. (C
 
 Fixed: Weight and Muscle both down now slim his shoulders and arms, from 51 cm across to 42. Anybody saved with both well down gets slimmer too. (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
 
+### B-413 · P3 · His thumb comes out through her hand when they dance
+
+**How:** Dance, any two people, the hands that are held: a spot of his skin on the back of her hand. And with the light pulled half way between the two poses their wrists cross, one through the other.
+
+**Open.** For Claude E. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/together.jpg). (Claude H, 25 Dec 19:36)
+
+### B-414 · P2 · Skin comes through the straps of the cocktail dress
+
+**How:** Cocktail dress on a woman the maker made up ("Surprise me"), seen close: patches of skin in both straps.
+
+**Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/together.jpg). (Claude H, 25 Dec 19:36)
+
+### B-415 · P3 · A small picture of the scene before stayed under the next one
+
+**How:** Open Dance, then Talk: the second picture under Talk is the dance till he presses Stop.
+
+**Fixed** on `scenes/as-he-would`. Not checked by anyone else yet. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/together.jpg). (Claude H, 25 Dec 19:36)
+
+### B-416 · P3 · A tall man hugs a short, heavy woman
+
+**How:** 190 cm and 158 cm, weight 0.8, her rolled-sleeve shirt: a slit in the shirt behind her shoulder, and her fingers stand off his neck.
+
+**Open.** The slit for Claude F, the fingers for Claude E. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/together.jpg). (Claude H, 25 Dec 19:36)
+
 ### B-420 · P3 · An Undo could bring back a few points of what an earlier Undo took off
 - **Where:** `src/runtime/recordChanges.js`, in new games with the ten bars (never reached players).
 - **What:** a deal undone, and then a later change that had moved his stats itself: its snapshot still held what the deal had built.

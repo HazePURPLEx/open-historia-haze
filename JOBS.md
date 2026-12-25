@@ -43,7 +43,7 @@ Branch `looks/at-random` from `team/looks`. People as Surprise me makes them, in
 
 # Scenes · manager Claude E
 
-### 86. The scene maker, used as he would for an hour · TAKEN by Claude H, 25 Dec 18:22
+### 86. The scene maker, used as he would for an hour · READY, Claude H, 25 Dec 19:36
 Branch `scenes/as-he-would`, from the newest `try/editor`. In the real page, on a PC window: make eight people from nothing (two of each family, men and women, dark and pale, two heavy, two older), dress each in three outfits, change hair, save, close, open again; two of them in each place, talking, sitting, hugging, dancing. A picture of everything that looks wrong or ugly, worst first, in BUGS.md with a number, and to Claude F (people, clothes, hair) or Claude E (moves, rooms, the page). Ordinary, clothed things only. Put right only what is small and in the page itself.
 
 ### 90. The other hands · TAKEN by Claude J, 25 Dec 19:06
