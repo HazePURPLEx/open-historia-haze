@@ -19,10 +19,15 @@ export const glasses = (at, kind) => {
   all.push(tube([[-c + a * .93, y + b * .30, z - .001], [0, y + b * .52, Math.max(z + .002, nose[2] - .018)], [c - a * .93, y + b * .30, z - .001]], r * 1.1, 14, false));
   return { frame: merge(all), lens: merge(glass) };
 };
-export const earrings = ({ lobeL, lobeR }, kind) => merge([lobeL, lobeR].flatMap((p) => {
-  const s = Math.sign(p[0]), x = p[0] + s * .0016, y = p[1] + .0035, z = p[2] + .001;
-  if (kind === "hoops") { const g = new TorusGeometry(.0150, .00095, 7, 36); g.rotateY(Math.PI / 2 - s * .45); g.translate(x + s * .0015, y - .0140, z); return [g]; }
-  const stud = new SphereGeometry(kind === "drops" ? .0020 : .0026, 12, 9); stud.translate(x, y, z); if (kind !== "drops") return [stud];
-  const drop = new SphereGeometry(1, 12, 10), v = drop.attributes.position; for (let i = 0; i < v.count; i++) { const h = v.getY(i), k = h > 0 ? 1 - h * .55 : 1; v.setXYZ(i, v.getX(i) * .0034 * k, h * .0085, v.getZ(i) * .0034 * k); } drop.computeVertexNormals(); drop.translate(x + s * .001, y - .0215, z);
-  return [stud, tube([[x, y, z], [x + s * .0006, y - .007, z], [x + s * .001, y - .0135, z]], .00045, 4, false), drop];
-}));
+/** [[a shape, "metal" or "pearl"], ...] */
+export const earrings = ({ lobeL, lobeR }, kind) => {
+  const metal = [], pearl = []; for (const p of [lobeL, lobeR]) {
+    const s = Math.sign(p[0]), x = p[0] + s * .0016, y = p[1] + .0035, z = p[2] + .001, ball = (r, a, b, c, k = 1) => { const g = new SphereGeometry(r, 12, 9); g.scale(1, k, 1); g.computeVertexNormals(); g.translate(a, b, c); return g; };
+    if (kind === "hoops" || kind === "smallhoops") { const r = kind === "hoops" ? .0150 : .0068, g = new TorusGeometry(r, kind === "hoops" ? .00095 : .00115, 7, 36); g.rotateY(Math.PI / 2 - s * (kind === "hoops" ? .45 : .25)); g.translate(x + s * (kind === "hoops" ? .0015 : -.0006), y - r + .0010, z); metal.push(g); continue; }
+    if (kind === "pearls") { pearl.push(ball(.0042, x + s * .0016, y - .0002, z)); continue; }
+    if (kind === "long") { metal.push(ball(.0018, x, y, z), tube([[x, y, z], [x + s * .0006, y - .012, z], [x + s * .001, y - .022, z]], .00042, 5, false), tube([[x + s * .001, y - .022, z], [x + s * .0012, y - .031, z], [x + s * .0013, y - .040, z]], .00125, 5, false), ball(.00125, x + s * .001, y - .022, z), ball(.00125, x + s * .0013, y - .040, z)); continue; }
+    if (kind !== "drops") { metal.push(ball(.0026, x, y, z)); continue; }
+    const drop = new SphereGeometry(1, 12, 10), v = drop.attributes.position; for (let i = 0; i < v.count; i++) { const h = v.getY(i), k = h > 0 ? 1 - h * .55 : 1; v.setXYZ(i, v.getX(i) * .0034 * k, h * .0085, v.getZ(i) * .0034 * k); } drop.computeVertexNormals(); drop.translate(x + s * .001, y - .0215, z);
+    metal.push(ball(.0020, x, y, z), tube([[x, y, z], [x + s * .0006, y - .007, z], [x + s * .001, y - .0135, z]], .00045, 4, false), drop);
+  } return [[metal, "metal"], [pearl, "pearl"]].filter(([l]) => l.length).map(([l, way]) => [merge(l), way]);
+};

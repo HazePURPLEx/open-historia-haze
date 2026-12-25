@@ -401,7 +401,7 @@ class Inside {
   #more(k) {
     if (this.part) return; const found = []; if (k > 0) this.person.root.traverse((m) => { if (m.isMesh && !m.userData.inside && !this.twins.has(m)) found.push(m); });
     if (found.length) {
-      const p = this.person, plain = new Set([p.body, p.head]), mats = new Set(); for (const { person: o } of this.lib.all) { for (const x of [o.lash, o.lashes?.material, o.eyeL?.material, o.eyeR?.material]) if (x) mats.add(x); for (const w of Object.values(o.worn ?? {})) { if (w.mat) mats.add(w.mat); if (w.mesh) plain.add(w.mesh); } }
+      const p = this.person, plain = new Set([p.body, p.head]), mats = new Set(); for (const { person: o } of this.lib.all) { for (const x of [o.lash, o.lashes?.material, o.eyeL?.material, o.eyeR?.material, o.throat?.material]) if (x) mats.add(x); for (const w of Object.values(o.worn ?? {})) { if (w.mat) mats.add(w.mat); if (w.mesh) plain.add(w.mesh); } }
       for (const m of found) {
         if (plain.has(m) || m.userData.eye || [m.material].flat().some((x) => mats.has(x))) { this.twins.set(m, null); continue; }
         const mat = m.isSkinnedMesh ? this.lib.glass : this.lib.solid, two = [[mat.depth, 60], [mat.colour, 61]].map(([mm, order]) => { const t = m.isSkinnedMesh ? new SkinnedMesh(m.geometry, mm) : new Mesh(m.geometry, mm); if (m.isSkinnedMesh) t.bind(m.skeleton, new Matrix4()); t.frustumCulled = false; t.renderOrder = order; t.userData.inside = true; if (mm.uniforms.show) t.onBeforeRender = () => { mm.uniforms.show.value = this.k * (1 - .45 * this.depth.muscles); mm.uniforms.fork.value = -9; mm.uniformsNeedUpdate = true; }; m.add(t); return t; }); this.twins.set(m, two);

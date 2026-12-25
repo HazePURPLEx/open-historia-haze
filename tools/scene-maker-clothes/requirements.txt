@@ -1,6 +1,6 @@
 numpy
 scipy
-opencv-python-headless
-Pillow
 numba
+opencv-python-headless
 scikit-image
+Pillow

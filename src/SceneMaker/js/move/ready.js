@@ -68,6 +68,8 @@ export const prepare = (pose, link, bodies, ground) => {
   if ((link.key === "headshoulder" || link.key === "cheeks") && p.hips.up > .7 && o.hips.up > .7) { const y = o.hips.yaw * RAD, s = link.side === "R" ? -1 : 1, facing = Math.cos((p.hips.yaw - o.hips.yaw) * RAD) < -.4, now = (p.hips.x - o.hips.x) * Math.cos(y) - (p.hips.z - o.hips.z) * Math.sin(y), m = s * .105 - now; if (facing) moveBody(p, Math.cos(y) * m, -Math.sin(y) * m); }
   // Laced fingers want arms that hang down between them: a step closer.
   if (link.key === "hold" && link.style === "laced" && p.hips.up > .7 && o.hips.up > .7) { const dx = p.hips.x - o.hips.x, dz = p.hips.z - o.hips.z, g = Math.hypot(dx, dz), y = o.hips.yaw * RAD; if (g > .5 && (dx * Math.sin(y) + dz * Math.cos(y)) / g > .6) moveBody(p, dx / g * (.5 - g), dz / g * (.5 - g)); }
+  // Arm in arm: the one whose arm is taken holds it bent, so that there is something to take.
+  if (link.key === "elbow" && p.hips.up > .7 && o.hips.up > .7) { const part = link.side === "R" ? "handR" : "handL"; if (!pose.links.some((l) => l.who !== link.who && l.part === part)) Object.assign(o[part], { out: .1, up: -.6, fwd: .42, turn: 10, elbow: 6, bend: 4 }); }
   if (link.key === "kisshand") { const h = o[link.side === "R" ? "handR" : "handL"]; pose.links = pose.links.filter((l) => !(l.part === `hand${link.side === "R" ? "R" : "L"}` && l.who === other(link.who))); Object.assign(h, { out: .02, up: -.3, fwd: .72, turn: 60, elbow: 4, bend: 0, side: 0, shape: "relaxed" }); }
   return {};
 };

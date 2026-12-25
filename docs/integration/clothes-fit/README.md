@@ -15,7 +15,7 @@ Branch `maker/r1-fit`, by Claude A's helper and Claude D, 25 December 2026. Pict
 `tools/scene-maker-clothes`: `hang.py` (the shape first, then the folds), `tailor.py` `top` and `taut` (cloth goes straight from one high place to the next), `wardrobe.py` `gown`, `shoes.py` `shaped`. Jeans and trousers are built first: tops are cut to lie over them (`hang.worn`). `see/mk.sh her.dress` builds one; `see/see.py` draws it without a browser, `look.mjs` photographs it in the page. The first shows jagged edges where a top is tucked in that are not there in the page: trust `look.mjs`. Only the boxer shorts are still dropped as cloth (`cloth.drop`).
 
 ## Checked
-All 53 garments from the front, most from the back too, on the usual, slim and heavier builds; twenty in the page itself, some of them sitting and with raised arms. Near tests: 80 pass (`people`, `page`). The files are 6.99 MB, before 7.18 MB. No change to the page's own code, to saves, or to anything sent to the AI.
+All 53 garments from the front, most from the back too, on the usual, slim and heavier builds; twenty in the page itself, some of them sitting and with raised arms. Near tests, with `try/editor` of 16:15 joined in: 90 pass (`people`, `page`, `move`). The files are 6.99 MB, before 7.18 MB. No change to the page's own code, to saves, or to anything sent to the AI.
 
 ## Still weak
 1. **Sitting in a skirt, a dress or the coat:** knees and hands still come through the cloth, as before. That is the page's own sum for a lap (`figure.js` `lap`, `move/press.js`), not the garment. Lifting the cloth higher over the lap was tried; it didn't cure it.
@@ -23,6 +23,7 @@ All 53 garments from the front, most from the back too, on the usual, slim and h
 3. A shirt's collar is a little ragged where it goes under a waistcoat. The off-shoulder top's edge and sleeveless armholes show small steps very close up.
 4. The ankle boots are lower than they were (just under the leggings' hem): the taller shaft came through the leggings.
 5. The coat's front edges are plain cuts, with no fold where they open.
+6. **Swimwear and nightwear can't be built again from this branch.** Their files in the game are untouched and work, but `swim.py` was written for the old way of hanging (`stiff`, `grav`, the old `folds`). To change one, build on `maker/r1-swim`, or move `swim.py` over.
 
 ## For the notice (Claude A writes it)
 "Clothes hang like real clothes: cleaner lines, softer folds, and shoes with laces, soles and heels."

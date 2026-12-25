@@ -101,7 +101,8 @@ export class Body {
   handGoal(o, k, x = this.x) { const i = ARM[k], a = this.a[k]; this.armFrame(qb); set(a3, x[i + AO] * a.out * a.len, x[i + AU] * a.len, x[i + AF] * a.len); spin(o, qb, a3); return add(o, o, this.sh[k]); }
   handBack(x, k, at) { const i = ARM[k], a = this.a[k]; this.armFrame(qb); sub(a3, at, this.sh[k]); unspin(a3, qb, a3); x[i + AO] = a3[0] * a.out / a.len; x[i + AU] = a3[1] / a.len; x[i + AF] = a3[2] / a.len; }
 
-  // One arm: the wrist to `to`; the hand turned to `hand` as far as `hold` says, or else as its own numbers say. `elbow`: how far it swings.
+  // One arm: the wrist to `to`; the hand turned to `hand` as far as `hold` says, or else as its own numbers say. `elbow`: how far it swings, or the
+  // way it points, against the chest (what it swings from turns right over where an arm passes that way: a way it points never does).
   arm(k, to, hand = null, hold = 0, elbow = this.x[ARM[k] + ELB]) {
     const A = this.a[k], { P, Q, x } = this, i = ARM[k], [cl, s1, u1, u2, f1, f2, wr] = A.ids, chest = Q[5], out = A.out;
     // The shoulder goes down, up and forward with the arm: from the model's arms-out to hanging, a fifth of it in the collar bone, a third in
@@ -112,7 +113,7 @@ export class Body {
     for (let pass = 0; pass < 2; pass += 1) {
       sub(a1, a6, S); const d = Math.max(len(a1), 1e-5), l = clamp(ease(d, A.len * .93, A.len * .9985), Math.abs(A.a - A.b) + .02, A.len * .9985), w = norm(a1, a1);
       // Which way the elbow points by itself: down and out, back when the arm hangs, outwards when it is up.
-      unspin(a2, chest, w); const hang = soft((-a2[1] - .1) / .8), over = soft((a2[1] - .1) / .8), across = soft(-a2[0] * out * 1.3); set(a3, out * (.64 + over * .4 - across * .15), -1 * (1 - hang * .85), -hang * 1.0 + over * .55 - .12); spin(a3, chest, a3); square(a3, a3, w); cross(a4, a3, w); const o = elbow * out, ring = this.circle[k]; put(ring.u, a3); mul(ring.v, a4, -out); for (let j = 0; j < 3; j += 1) a3[j] = a3[j] * Math.cos(o) - a4[j] * Math.sin(o);
+      unspin(a2, chest, w); const hang = soft((-a2[1] - .1) / .8), over = soft((a2[1] - .1) / .8), across = soft(-a2[0] * out * 1.3); set(a3, out * (.64 + over * .4 - across * .15), -1 * (1 - hang * .85), -hang * 1.0 + over * .55 - .12); spin(a3, chest, a3); square(a3, a3, w); cross(a4, a3, w); const ring = this.circle[k]; put(ring.u, a3); mul(ring.v, a4, -out); let C = 1, D = 0; if (typeof elbow === "number") { C = Math.cos(elbow); D = Math.sin(elbow); } else { spin(a2, chest, elbow); const x = dot(a2, ring.u), y = dot(a2, ring.v), l = Math.hypot(x, y); if (l > 1e-4) { C = x / l; D = y / l; } } for (let j = 0; j < 3; j += 1) a3[j] = ring.u[j] * C + ring.v[j] * D;
       const c = clamp((A.a * A.a + l * l - A.b * A.b) / (2 * A.a * l), -1, 1), s = Math.sqrt(1 - c * c); addMul(ring.c, S, w, A.a * c); ring.r = A.a * s; addMul(ring.end, S, w, l); addMul(a4, mul(a4, w, c), a3, s); cross(a5, a3, w); // a4: along the upper arm; a5: the hinge
       axes(qa, a4, a5); qmul(qa, qa, A.bu); spin(a2, Q[cl], A.up); swing(qb, a2, a4); const far1 = 2 * Math.acos(clamp(Math.abs(qb[3]), 0, 1)) / RAD; qmul(qb, qb, Q[cl]); between(Q[s1], Q[cl], qb, .46 / Math.pow(1 + Math.pow(far1 * .46 / 20, 4), .25)); 
       between(Q[u1], qb, qa, .5); between(Q[u2], qb, qa, .9); addMul(P[u2], S, a4, len(this.off[u2])); spin(a2, Q[u1], this.off[u2]); add(P[u2], S, a2); spin(a2, Q[u2], this.off[f1]); add(P[f1], P[u2], a2);
@@ -135,7 +136,7 @@ export class Body {
   // One leg. The foot is flat when it bears, and goes up on its toes by itself when the hips are too high for it.
   leg(k, knee = this.x[LEG[k] + KNEE]) {
     const l = this.l[k], { P, Q, x } = this, i = LEG[k], [t1, t2, s1, s2, ft, toe] = l.ids, S = this.hipJ[k], y = x[i + FY], dir = turn(qb, Y, x[i + FDIR]); let lift = x[i + LIFT];
-    set(a1, x[i + FX], y + l.high, x[i + FZ]); sub(a2, S, a1); const d0 = len(a2) || 1e-6, bears = soft((a2[1] / d0 - .12) / .35), most = l.len * .9965, over = hinge(d0 - most, .006); if (over > 0 && bears > 0) lift = Math.max(lift, 0) + Math.asin(clamp(over / Math.max(.45, a2[1] / d0) / (Math.hypot(l.ball[2], l.high) || .15), 0, .92)) * bears; this.lifted[k] = lift; this.flat[k] = bears;
+    set(a1, x[i + FX], y + l.high, x[i + FZ]); sub(a2, S, a1); const d0 = len(a2) || 1e-6, bears = soft((a2[1] / d0 - .12) / .35), most = l.len * .9965, over = hinge(d0 - most, .006); if (over > 0 && bears > 0) lift = mix(lift, Math.max(lift, 0), soft(over / .015)) + Math.asin(clamp(over / Math.max(.45, a2[1] / d0) / (Math.hypot(l.ball[2], l.high) || .15), 0, .92)) * bears; this.lifted[k] = lift; this.flat[k] = bears;
     // (Legs out along the floor lie on the backs of the heels, whatever is worn on them; on a side, on the edge of the foot.)
     let lies = .052; if (bears < 1 && this.cover) { a1[1] = y + .06; sub(a2, a1, S); norm(a2, a2); set(a4, 0, .38, 1); spin(a3, Q[0], a4); square(a3, a3, a2); lies = mix(.052, Math.max(.052, this.cover.shoe[3] * .92 + l.high * .38 + .004), soft(a3[1] * 1.3)); } a1[1] = y + mix(lies, l.high, bears);
     if (Math.abs(lift) > 1e-4) { const pivot = lift > 0 ? l.ball : l.heel; qx(qa, dir, lift); spin(a3, dir, pivot); add(a3, a3, a1); spin(a4, qa, pivot); sub(a1, a3, a4); } else qput(qa, dir);
