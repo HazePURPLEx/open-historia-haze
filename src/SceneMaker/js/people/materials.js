@@ -51,7 +51,7 @@ const build = (params, put, uniforms, key, more) => {
     Object.assign(sh.uniforms, uniforms);
     if (!more?.still) skinned(sh);
     sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nvarying vec2 vP; ${press?.pars ?? ""} ${put.vhead ?? ""}`).replace("#include <begin_vertex>", `#include <begin_vertex>\nvP = uv; ${put.vertex ?? ""}`)
-      .replace("#include <project_vertex>", `${put.after ?? ""}\n${press?.line ?? ""}\n#include <project_vertex>`).replace("#include <normal_vertex>", `#include <normal_vertex>\n${put.turn ?? ""}`);
+      .replace("#include <project_vertex>", `${put.after ?? ""}\n${press?.line ?? ""}\n#include <project_vertex>\n${put.last ?? ""}`).replace("#include <normal_vertex>", `#include <normal_vertex>\n${put.turn ?? ""}`);
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>\nvarying vec2 vP; vec3 smoothN; ${FRAME}\n${put.head ?? ""}`)
       .replace("#include <map_fragment>", put.colour ?? "")
@@ -176,20 +176,22 @@ export const hairMaterial = (strips, bars) => {
   const m = build({ roughness: .6, metalness: 0, side: DoubleSide, alphaTest: .3, alphaToCoverage: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor }, {
     vhead: "attribute vec3 tan; attribute vec4 ha; varying vec3 vTan; varying vec4 vHa; uniform vec3 fall;", vertex: "vHa = ha;",
     after: "transformed += (bindMatrixInverse * vec4(fall * ha.x, 0.)).xyz;", turn: "vTan = normalize(normalMatrix * (bindMatrixInverse * vec4(qturn(dqR, tan), 0.)).xyz);",
+    // every lock is taken for up to 4 mm nearer or farther than it is, each by its own number, so that where two of them cross one lies wholly over the other and no flat corner of one cuts through
+    last: "{ float z = mvPosition.z + (fract(ha.z * 37.) - .5) * .008 * (1. - ha.w); gl_Position.z = (projectionMatrix[2][2] * z + projectionMatrix[3][2]) / -z * gl_Position.w; }",
     head: "varying vec3 vTan; varying vec4 vHa; uniform sampler2D strips; uniform vec3 tint; vec4 hs; vec3 hairT, hairS1, hairS2; float hairD, hairJ, hairThin;",
     // ha: how freely it swings, how open it lies (1 outside), the lock's own number, and how near the edge of the hair it is (1 at it, 0 from 20 mm in)
     colour: /* glsl */`
       hs = texture2D(strips, vP); float own = fract(sin(floor(vP.x * 360.) * 12.9898) * 43758.5453), far = max(0., log2(max(length(dFdx(vP * 1024.)), length(dFdy(vP * 1024.)))));
       { float in_ = (1. - vHa.w) * 20.; diffuseColor.a = clamp(hs.r * (1.15 + .22 * far) - .10, 0., 1.) * smoothstep(own * .11 - .015, own * .11 + .025, vP.y) * smoothstep(-1.5, 2.5, in_ - own * own * 9.); }   // (at the edge of the hair every strand begins at a place of its own)
       float lum = dot(tint, vec3(.30, .59, .11)), fair = smoothstep(.03, .35, lum), tone = mix(hs.g, .5, .35 * min(far * .5, 1.));
-      hairD = mix(.30, 1., vHa.y) * mix(.70, 1., hs.a); hairJ = (hs.g - .5) * .22 + (vHa.z - .5) * .10; hairThin = .32 * smoothstep(.3, 1., vP.y) + .06;
+      hairD = mix(.42, 1., vHa.y) * mix(.70, 1., hs.a); hairJ = (hs.g - .5) * .22 + (vHa.z - .5) * .10; hairThin = .32 * smoothstep(.3, 1., vP.y) + .06;
       vec3 c = tint * mix(.50, 1.50, tone) * (.86 + .28 * vHa.z) * mix(mix(.84, .72, fair), 1.06, smoothstep(0., .55, vP.y));
-      c *= mix(vec3(1.), mix(vec3(1.), vec3(1.01, .95, .85), fair), (1. - hairD) * .9);   // deep in fair hair the light is warmer
-      { float k = .35 + 1.3 * tone * tone * 1.6; hairS1 = (vec3(.011) + tint * .05) * k; hairS2 = (pow(tint, vec3(.75)) * .16 + .0025) * k; } diffuseColor.rgb = c;`,
+      c *= mix(vec3(1.), mix(vec3(1.), vec3(1.01, .95, .85), fair), (1. - hairD) * .9); c = mix(c, vec3(dot(c, vec3(.30, .59, .11))) * vec3(1.03, 1., .94), .20 * fair) * (1. - .10 * fair);   // deep in fair hair the light is warmer
+      { float k = .35 + 1.3 * tone * tone * 1.6; hairS1 = (vec3(.018) + tint * .05) * k; hairS2 = (pow(tint, vec3(.75)) * .16 + .0045) * k; } diffuseColor.rgb = c;`,
     rough: "", normal: /* glsl */`normal *= faceDirection; hairT = normalize(vTan); {   // (a lock is lit by the way the hair lies, whichever side of it is seen)
       vec3 side = normalize(cross(normal, hairT)); normal = normalize(normal + side * (hs.b - .5) * .7 * (1. - .5 * min(far * .5, 1.))); hairT = normalize(hairT + normal * (hs.g - .5) * .12); }`,
     cut: /* glsl */`{ float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); diffuseColor.a = clamp(diffuseColor.a + (n - .5) * .24 * step(diffuseColor.a, .98), 0., 1.); if (diffuseColor.a < .14) discard; }`,
-    ao: /* glsl */`reflectedLight.indirectDiffuse *= computeMultiBounceOcclusion(hairD, material.diffuseContribution); reflectedLight.indirectSpecular *= hairD * hairD * .45 * mix(vec3(1.), sqrt(tint), .6);`, hair: true,
+    ao: /* glsl */`reflectedLight.indirectDiffuse *= computeMultiBounceOcclusion(hairD, material.diffuseContribution); reflectedLight.indirectSpecular *= hairD * hairD * .6 * mix(vec3(1.), sqrt(tint), .5);`, hair: true,
   }, u, "hair", { push: pushed("hair", bars) });
   return m;
 };
