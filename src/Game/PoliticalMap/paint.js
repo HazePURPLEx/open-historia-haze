@@ -119,11 +119,12 @@ const drawTag = (g, view, text, { box }, lift = 0) => {
 //   lift                0 to 1, how far the picked one is out; names(country), its name as it is shown; phone
 //   off                 what stands over the map, [left, top, right, bottom] each, in pixels: no name is begun under it
 export const paint = (g, model, view, state) => {
-  const { land, pick, hover, coloured = null, hurt = NONE, wars = false, him = null, places = [], scene = null, taken = NONE, recolour = NONE, beside = NOBODY_ELSE, pulse = null, lift = 1, phone = false, off = [], names = (name) => name } = state;
+  const { land, pick, hover, coloured = null, hurt = NONE, wars = false, him = null, places = [], scene = null, ground = false, taken = NONE, recolour = NONE, beside = NOBODY_ELSE, pulse = null, lift = 1, phone = false, off = [], names = (name) => name } = state;
   const far = view.k < FAR_SCALE, px = 1 / view.k, k = view.k * view.ratio;
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.fillStyle = SEA;
-  g.fillRect(0, 0, view.width * view.ratio, view.height * view.ratio);
+  // (`ground`: the Atlas is under it, with a sea of its own, and the colours are a wash that is gone by the time he can see streets. Rough: job 112 settles them.)
+  if (ground) g.clearRect(0, 0, view.width * view.ratio, view.height * view.ratio); else { g.fillStyle = SEA; g.fillRect(0, 0, view.width * view.ratio, view.height * view.ratio); }
+  const wash = !ground ? 1 : Math.max(0, Math.min(1, 1 - Math.log2(view.k / 0.04) / 8)) * (coloured?.shade ? 0.85 : 0.45);
   g.setTransform(k, 0, 0, k, (view.width / 2) * view.ratio - view.x * k, (view.height / 2) * view.ratio - view.y * k);
   g.lineJoin = "round"; g.lineCap = "round";
   const open = land ? model.country.get(land) : null, picked = pick ? model.province.get(pick) : null;
@@ -132,6 +133,7 @@ export const paint = (g, model, view, state) => {
   const staged = (shade ? null : scene?.staged(view, land)) || NOBODY_ELSE;
   const hurtOnes = [...hurt.keys()].map((id) => model.province.get(id)).filter((province) => province && seen(province.shape.box, view));
 
+  g.globalAlpha = wash;
   if (shade && !open) for (const [colour, path] of worldPaths(model, coloured, far)) { g.fillStyle = colour; g.fill(path); }
   else for (const country of model.countries) {
     if (!seen(country.shape.box, view, 60)) continue;
@@ -139,12 +141,15 @@ export const paint = (g, model, view, state) => {
     g.fill(landPath(country.shape, far));
   }
   if (wars && !open) for (const province of hurtOnes) { g.fillStyle = tint(province.holder); g.fill(landPath(province.shape)); }
+  g.globalAlpha = 1;
   const lines = pathsOf(model);
   g.strokeStyle = SEA;
   g.lineWidth = (view.k > 0.12 ? 1.6 : 0.9) * px;
   g.stroke(far ? lines.edgeFar ??= linePath(model.shapes.far, model.between) : lines.edge ??= linePath(model.shapes.near, model.between));
 
+  g.globalAlpha = wash;
   if (shade && open) for (const province of open.provinces) if (seen(province.shape.box, view)) { g.fillStyle = shade(province); g.fill(landPath(province.shape)); }
+  g.globalAlpha = 1;
   if (!shade) {
     for (const [area, who] of taken) {
       const shape = areaShape(model.shapes, area);
@@ -185,8 +190,9 @@ export const paint = (g, model, view, state) => {
 
   if (picked) {
     const up = lift * (phone ? 5 : 8), path = landPath(picked.shape);
-    g.save(); g.translate(0, up * px * 0.8); g.fillStyle = g.strokeStyle = "#05080a"; g.lineWidth = 2 * px; g.fill(path); g.stroke(path); g.restore();
-    g.save(); g.translate(0, -up * px * 0.5); g.fillStyle = shade ? shade(picked) : PICKED; g.fill(path);
+    if (ground) { g.strokeStyle = "#05080a"; g.lineWidth = 5 * px; g.stroke(path); }
+    else { g.save(); g.translate(0, up * px * 0.8); g.fillStyle = g.strokeStyle = "#05080a"; g.lineWidth = 2 * px; g.fill(path); g.stroke(path); g.restore(); }
+    g.save(); if (!ground) { g.translate(0, -up * px * 0.5); g.fillStyle = shade ? shade(picked) : PICKED; g.fill(path); }
     if (hurt.has(picked.id)) wounds(picked, path, Boolean(shade));
     g.strokeStyle = "#fff"; g.lineWidth = 2.2 * px; g.stroke(path); g.restore();
   }
