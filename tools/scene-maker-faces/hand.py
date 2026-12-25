@@ -6,17 +6,17 @@ sys.path.insert(0,A1); from pack import Pack
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../public/scene-maker/assets/people/')
 # key -> (small end, large end), MB-Lab's shapes; a function: made here
 HAND={
- 'noseOut':({'Nose_PosY_min':.75,'Nose_TipPosY_min':.45},{'Nose_PosY_max':.42,'Nose_TipPosY_max':.22}),
+ 'noseOut':({'Nose_PosY_min':.68,'Nose_TipPosY_min':.42},{'Nose_PosY_max':.42,'Nose_TipPosY_max':.22}),
  'noseTipSize':({'Nose_TipSize_min':.65,'Nose_BallSizeX_min':.7},{'Nose_TipSize_max':.75,'Nose_BallSizeX_max':.8}),
- 'noseBridgeWidth':({'Nose_BridgeSizeX_min':1.,'Nose_GlabellaSizeX_min':.7},{'Nose_BridgeSizeX_max':1.1,'Nose_GlabellaSizeX_max':.7}),
+ 'noseBridgeWidth':({'Nose_BridgeSizeX_min':1.15,'Nose_GlabellaSizeX_min':.9},{'Nose_BridgeSizeX_max':1.35,'Nose_GlabellaSizeX_max':1.}),
  'noseRoot':({'Nose_GlabellaSizeY_max':.95},{'Nose_GlabellaSizeY_min':.65}),
  'faceWidth':(lambda h:width(h,-.0056),lambda h:width(h,.0066)),
  'cheekHeight':(lambda h:bone(h,-.0036),lambda h:bone(h,.0036)),
- 'jawHeight':({'Jaw_Angle2_min':1.3},{'Jaw_Angle2_max':1.6}),
+ 'jawHeight':(lambda h:even(h,h.mo({'Jaw_Angle2_min':.8}),8)+corner(h,-.0034),lambda h:even(h,h.mo({'Jaw_Angle2_max':.9}),8)+corner(h,.0042)),
  'underChin':(lambda h:under(h,-.0060),lambda h:under(h,.0120)),
  'chinCleft':({'Chin_Cleft_min':1.1},lambda h:dimple(h,.0030)+even(h,h.mo({'Chin_Cleft_max':1.5}),1)),
 }
-SOFT=dict(cheekHeight=6,jawHeight=10,noseTipSize=2,noseOut=1,underChin=4)   # how many times a change is evened out with what is beside it: no hard edge on a cheek
+SOFT=dict(noseBridgeWidth=1,cheekHeight=6,jawHeight=6,noseTipSize=2,noseOut=1,underChin=4)   # how many times a change is evened out with what is beside it: no hard edge on a cheek
 def even(h,D,n):
     import scipy.sparse as sp
     F=h.F; E=np.concatenate([F[:,[a,(a+1)%4]] for a in range(4)]); E=E[E[:,0]!=E[:,1]]; E=np.unique(np.r_[E,E[:,::-1]],axis=0); k=len(D); W=sp.coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),shape=(k,k)).tocsr(); d=np.maximum(np.asarray(W.sum(1)).ravel(),1); on=np.asarray(W.sum(1)).ravel()>0
@@ -28,6 +28,14 @@ def still(h,far=.027):
     for s in(1,-1):
         v=h.ev[P[h.ev,0]*s>0]; c=(P[v].min(0)+P[v].max(0))/2; q=P-c; x=q[:,0]*s; w*=np.where(P[:,2]>c[2]-.045,ss(.0165,far,np.hypot(x*np.where(x>0,.86,1.0),q[:,1]*1.25)),1)
     w[h.ev]=0; l=np.concatenate(list(lids(h).values())); w[h.allp[l]]=0; w[h.allp[np.unique(h.lashOn)]]=0; return w
+def outside(h):
+    """0 for what is inside the mouth and round its corners, 1 for the skin: a cheek that moves leaves the mouth as it is"""
+    P=h.head0; w=np.ones(len(P)); inner=h.hv[(h.part>0)]; inner=inner[h.skin[inner]]; w[h.allp[inner]]=0
+    c=P[h.marks['cornerL']]; near=np.linalg.norm((np.c_[np.abs(P[:,0]),P[:,1:]]-np.abs(c)*[1,1,1])*[1,1,.6],axis=1); lip=P[h.marks['lipU'],2]
+    w*=ss(.004,.036,near); w[(np.abs(P[:,0])<c[0]*1.7)&(np.abs(P[:,1]-c[1])<.022)&(P[:,2]<c[2]-.012)&(P[:,2]>c[2]-.075)]=0; return w
+def lobes(h):
+    """0 at the ears' lower ends, where the jaw begins"""
+    P=h.head0; a=P[h.marks['earLowL']]; return ss(.012,.030,np.linalg.norm(np.c_[np.abs(P[:,0]),P[:,1:]]-np.abs(a),axis=1))
 def width(h,much):
     """the whole face from the temples to the jaw wider or narrower, the ears with it; what is in the middle stays"""
     P=h.head0; v=P[h.ev]; v=v[v[:,0]>0]; e=(v.min(0)+v.max(0))/2; x=np.abs(P[:,0]); D=np.zeros_like(P); far=np.hypot(x-e[0],(P[:,1]-e[1])*1.1); D[:,0]=np.sign(P[:,0])*much*ss(.018,.066,x)*np.where((P[:,2]>e[2]-.05)&(x>e[0]-.01),ss(.012,.046,far),1)*ss(e[1]+.105,e[1]+.02,P[:,1])*ss(e[1]-.135,e[1]-.085,P[:,1]); return D
@@ -39,12 +47,16 @@ def dimple(h,deep):
     """a soft hollow in the middle of the chin, a little fuller on both sides of it"""
     P=h.head0; c=P[h.marks['chin']]; f=np.unique(h.F); mid=f[(np.abs(P[f,0])<.004)&(np.abs(P[f,1]-c[1]-.010)<.012)&(P[f,2]>c[2]-.02)]; x=np.abs(P[:,0]); y=P[:,1]-c[1]-.010
     k=(-np.exp(-(x/.0042)**2)*np.exp(-(y/.0078)**2)+.35*np.exp(-((x-.0098)/.0052)**2)*np.exp(-(y/.0095)**2))*(P[:,2]>c[2]-.022); n=nrm(even(h,vn(P,tri(h.F)),4)); assert len(mid)>2; return n*(k*deep)[:,None]
+def corner(h,much):
+    """where the jaw is widest: up by the ear, or down towards the chin. Out and in only, and nothing of the neck"""
+    P=h.head0; a=np.abs(P[h.marks['earLowL']]); c=P[h.marks['chin']]; H=a[1]-c[1]; y=(P[:,1]-c[1])/H; x=np.abs(P[:,0]); g=lambda m,s:np.exp(-((y-m)/s)**2)
+    k=(g(.80,.24)-1.0*g(.30,.26))*ss(.022,.046,x)*ss(a[2]-.004,a[2]+.018,P[:,2])*ss(c[2]-.012,c[2]-.040,P[:,2]); n=even(h,vn(P,tri(h.F)),12); down=ss(-.75,-.35,nrm(n)[:,1]); return nrm(n*[1,0,.35])*(k*down*much)[:,None]
 def under(h,much):
     """the soft part between the chin and the neck fuller or tighter; the chin's own tip and the jaw's edge stay"""
     P=h.head0; c=P[h.marks['chin']]; q=P-[0,c[1]-.010,c[2]-.040]; k=ss(1,.0,np.sqrt((q[:,0]/.050)**2+(q[:,1]/.034)**2+(q[:,2]/.042)**2))*ss(c[2]-.004,c[2]-.020,P[:,2])*ss(c[1]+.010,c[1]-.004,P[:,1]); return k[:,None]*much*nrm(np.array([0,-1.,.30]))
 def ends(h):
-    near,wide=still(h)[:,None],still(h,.034)[:,None]; out={}
-    for k,(a,b) in HAND.items(): out[k]=[h.level(even(h,d(h) if callable(d) else h.mo(d),SOFT.get(k,0))*(wide if k=='cheekHeight' else near))*h.fade[:,None] for d in(a,b)]
+    near,wide=still(h)[:,None],still(h,.034)[:,None]; out={}; mouth,ear=outside(h)[:,None],lobes(h)[:,None]; keep=dict(faceWidth=near*mouth,cheekHeight=wide*mouth,jawHeight=near*mouth*ear)
+    for k,(a,b) in HAND.items(): out[k]=[h.level(even(h,d(h) if callable(d) else h.mo(d),SOFT.get(k,0))*keep.get(k,near))*h.fade[:,None] for d in(a,b)]
     return out
 def fore(h):
     e=h.d['meta']['eyes']['left']['at']; P=h.pos[h.g[np.maximum(0,np.arange(h.N0))]]; b=[i for i in np.unique(h.F) if h.g[i]>=0 and abs(P[i,0])<.003 and P[i,2]>e[2]-.02]; return min(b,key=lambda i:abs(P[i,1]-e[1]-.045))

@@ -17,14 +17,15 @@ In the scene maker, Body, nine more sliders, among the ones that were there:
 ## Tried
 The near tests; both ends on a woman's and a man's head; mixes on six heads of the four families, with a smile and with the eyes shut; a full beard; the real page: set, undo, redo, put back, and what is saved. Drawn on a machine without a graphics card, at a normal size.
 
-## Still weak
-- The mixes picture was taken before the chin dimple was made softer: it is a sharper line there than now.
-- On a few heads 2 to 10 tiny triangles fold at the very end of Jaw corner height (his `long`), Cheekbone height (her `almond`), Face width and the nose. None could be seen in the pictures.
-- Bridge width and Jaw corner height are quiet from the front; the side shows them.
-- With several pushed right to the end at once, a face looks odd, as it should.
-- Not tried in the whole game, on his own saves, or with hats and glasses on.
+## Round 2, 25 December 16:45 (on `try/editor`)
+- The mouth, the ears and the neck stay still now: nearly all the tiny folds were there. Left: three triangles in all, on two of the 57 heads (her `long`, his `africanBroad`), not seen in any picture.
+- Bridge width and Jaw corner height show from the front.
+- **Glasses sat inside the nose** on the new faces, at 0 too: the bridge was placed from the tip of the nose. It lies on the skin now, and a broad nose holds the frame a little further off (`extras.js`, `#nose` in `people.js`). [All four kinds](glasses.webp).
+- Tried with a beanie and a cap on: they sit as they did.
 
-## For the join
-- Line for the notice: "Nine more sliders for a face: how far the nose sticks out, its tip, its bridge and between the eyes; cheekbone height, face width, jaw corners, a chin dimple and under the chin."
-- START-HERE has no line yet. The maker's words are not in the interface catalog, as before.
-- To the AI: nothing more. Asking his yes to put them in "Describe" would add nine words to it.
+## Still weak
+- With several pushed right to the end at once, a face looks odd, and square glasses still touch the side of the widest nose.
+- Not tried in the whole game or on his own saves.
+
+## To the AI
+Nothing more. Asking his yes to put them in "Describe" would add nine words to it.

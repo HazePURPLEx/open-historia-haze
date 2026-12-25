@@ -57,7 +57,7 @@ export const BankApp = ({ world, fortune, sheet, fmt, currency, onHome, onSent, 
   const { in: income, out: costs, tax } = useMemo(() => JSON.parse(yearKept), [yearKept]);
   const monthly = (income - costs) / 12;
   const lasts = fortune !== null && monthly < 0 ? (fortune + (sheet.cash || 0)) / -monthly : null; // (His cash pays what the bank can't.)
-  const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`;
+  const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts <= 0 ? "You have no money left to pay your bills." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`;
   const statement = [...sheet.ledger].filter((line) => !line.cash).reverse();
   return (
     <>

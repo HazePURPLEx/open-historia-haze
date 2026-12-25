@@ -62,3 +62,10 @@ test("an Undo of a drug gives it back and takes away what it did (B-131)", () =>
   const kept = withRecordChange(has, taken, { id: "one", date: day, player: "United Kingdom" }); assert.match(kept.recordChanges[0].notes.join("\n"), /You: Weed, till the day is over/);
   const { world: back, blocked } = undoRecordChange(kept, "one"); assert.equal(blocked, ""); assert.equal(hisDrugs(back)[0].item.quantity, 3); assert.equal(onNow(back, "", day).length, 0);
 });
+test("while he is one of his identities, what he buys is that man's: his bank, his gear", () => {
+  const as = (fortune) => { const start = world(); return { ...start, character: { ...start.character, wearing: "identity-1", identities: [{ id: "identity-1", name: "The Emperor", status: "active", fortune }] } }; };
+  assert.equal(buyFrom(as(0), "United Kingdom", { id: "boots", date: day }).problem, "You don't have that much.");
+  const done = buyFrom(as(500), "United Kingdom", { id: "boots", date: day }), after = normalizeCharacter(done.world.character);
+  assert.equal(done.problem, ""); assert.equal(after.identities[0].fortune, 370); assert.equal(fortuneOf(done.world, "United Kingdom"), 1000);
+  assert.equal(after.possessions[0].heldBy, "The Emperor");
+});
