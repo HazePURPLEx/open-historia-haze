@@ -43,7 +43,7 @@ He can press it, say it to his Advisor (`[ARMY] do: march | country | name | as`
 | **What it holds** | Written where every occupation is: held by his army, and still lawfully the country's. So the map, the film, damage and "What changed" all read it with no change, and no false country is made |
 | **A country that's his** | Nine tenths of its land, or a quarter of it where the country gave up. Then his say there is 100, and its own army does as he says |
 | **When it ends** | The country has no land left, gives up or asks for peace; or he brings his home, and what it held goes back |
-| **Nuclear weapons** | No order takes it into a country that has them, as Claude A settled for every army. An Action does |
+| **Nuclear weapons** | An order or an Action takes it into a country that has them (till 25 December only an Action did) |
 
 ## Checked
 
@@ -60,3 +60,5 @@ of order in `warOrders`.
 - **Nobody at home minds.** Britain says nothing when his army takes Kuwait: that is the story's to tell, or for "taking a country".
 - **What a country he holds gives him** is his say there and its army. He isn't its leader, so it has no "Spend money here" of its own. No money comes of it.
 - **A guard counts for 1.5 soldiers and a robot for 10 or more** (Claude A's figures). 9,000 guards beat Libya, which has no real army in 2016.
+
+**25 December, his word on rules of ours:** an order may send his army into a country with nuclear weapons now, just as an Action does. A takeover there is still no war: his robots hold the streets.

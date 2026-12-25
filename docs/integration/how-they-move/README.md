@@ -61,7 +61,68 @@ Fifteen ordinary scenes, four couples: 60 runs, before and after. "Jump" is how 
 
 A frame takes the same time to work out as before. What the dress costs a graphics card was not measured.
 
+## Round 3, the same evening (`scenes/moves`, by Claude J, job 15)
+
+![Her hand as she turns on her side: before, above; after, below](round-3.jpg)
+
+- **A hand no longer flicks as it turns right over** (B-135). The worst wasn't on the list: 114 mm in one frame, lying down and turning on her side. Smoothing a near half turn went one way before the middle and the other way after it. Now it goes one way, the way the forearm can turn (`evenTurns`, `followed` in `play.js`).
+- **Knees in hurried steps** (B-134): the hips sink into a long step beforehand and rise out of it (`foresee`), feet roll less from heel to toe, and the heel comes up sooner.
+- **No foot goes through the floor** from sitting on it to kneeling (B-137): `leg()` in `rig.js`.
+- **The hand at her waist in a dance** (B-136) was already right after round 2: 1 to 2 cm at worst. Nothing was changed for it.
+- **Heads and hair in a hug:** drawn from three sides for all four couples, one moment each. No head goes through another. Nothing was changed.
+
+| Worst, 60 runs | Before | Now | Runs over 30 mm, before | now |
+|---|---|---|---|---|
+| Hand | 31 mm | 25 mm | 1 | 0 |
+| Elbow | 36 mm | 36 mm | 2 | 1 |
+| Fingertip | 114 mm | 39 mm | 5 | 3 |
+| Knee | 63 mm | 40 mm | 8 | 2 |
+| Foot | 31 mm | 36 mm | 1 | 1 |
+| Hips | 30 mm | 13 mm | 1 | 0 |
+| Foot under the floor | 74 mm | 13 mm | | |
+
+- **Still poses are as they were:** of 4,080 places compared, 8 moved more than 1 cm. The most is 46 mm, her hand on her own neck, and it looks the same.
+- **Speed:** a frame takes about a tenth longer to work out (0.29 to 0.32 ms), a move about a twentieth longer to make ready. On a machine without a graphics card.
+- **New tools:** `jumps.sh` measures all 60 runs in a minute and a half, `trace.mjs` shows one leg or hand picture by picture, `hover.mjs` how far resting hands are from the clothes.
+
+## Talking and listening (`scenes/talk`, by Claude J, job 21)
+
+![She listens, above; he listens, below](listening.jpg)
+
+- **Whoever listens has a face that answers:** half a smile that comes and goes, a brow or both at what is said, and once in a longer turn the eyes leave for about half a second and come back. It goes on top of the face he chose for them, and never over a frown or a sad mouth.
+- **Lips shut gently:** the lower lip going under the teeth went from 0.23 of its way in one frame to 0.18, lips pressing from 0.18 to 0.14, the jaw from 0.10 to 0.07.
+- **Eyes that go far blink on the way:** 12 of 20 far glances in the talk on the sofa, from 3 of 14. The others are a new pose, where the head goes too.
+- `play.js` only. Bodies move just as they did, and nothing is saved that wasn't. `faces.mjs` measures all of it.
+- **Weak:** the lower lip is still the quickest thing in the mouth. Seen in single pictures, not as a film.
+
+## A new move ready sooner (`scenes/ready-sooner`, by Claude J, job 31)
+
+- Six moves took 11.5 s in all to be ready, now 6.6: a hug 1.4 to 0.8 s, a dance 3.8 to 1.9. Best of three, on a machine without a graphics card.
+- **The very same movements:** a million numbers from 24 runs, none different.
+- `depth` (`cover.js`) works out a part of the body only where it could be the nearest one; fitting a finger (`touch` in `pair.js`) no longer asks for answers it threw away. `ready.mjs` measures it.
+- Left: `depth` is still a third of it, asked by fingers and elbows.
+
+## A hand on somebody's arm (`scenes/sleeve-hand`, by Claude J, job 38, B-308)
+
+![Above before, below now](sleeves.jpg)
+
+- **Why it was wrong:** while a move played, her hand was put where his arm would have been before his elbow was moved out of the way: up to 15 cm off, and then pushed 9 cm out through the sleeve. In the pose itself it was nearer.
+- **Now** the hand goes to where the arm is, and palm, thumb and every finger lie on the sleeve as it is drawn (`onArm` and `round` in `drawn.js`). Fingers go round the arm.
+- **Measured** while it plays, over a rolled shirt, T-shirt, jumper, smart shirt or blouse, jacket, leather jacket and long coat, him and her both ways, two couples (28 each). How deep the hand is in the arm, middle one and worst: at the elbow 16 and 44 mm before, 4 and 10 now; on the upper arm 8 and 48 before, 1 and 11 now. Three of the 56 still say 42 to 47 mm (his hand on a very short woman: blouse, coat, T-shirt), for 1 % of the hand or less: I drew those from six sides and nothing is in the arm, so it is the measuring. Nowhere more than 3 mm off it. `sleeves.mjs` measures it; `draw.mjs` draws it.
+- **On a shoulder** the measuring can't be trusted near collars (28 and 59 mm now, 40 and 60 before), so I went by the drawings: it lies better there, up to 6 mm off.
+- **The places are the same**, and nothing saved changes. Only a hand on an arm or a shoulder lies differently (in hugs and dances up to 2 to 3 cm, once 8). Every other move is the same to the millimetre, folded arms too.
+- As smooth as before; six moves are ready in 6.9 s, from 6.8.
+- **There is no place on the wrist** to choose; "Arm in arm" lies on the forearm just under the elbow.
+- **Weak:** a very short woman's hand on a very tall man's shoulder doesn't reach, goes to the front of his armpit as before, and is about 2 cm in. A tall man's last two fingers stand off a very thin arm.
+- **Found on the way (B-312):** every arm is drawn 1 to 3 cm beside where it was reckoned. Allowed for here, for a hand on an arm; not put right for the rest, as it would move every hand in every scene a little.
+
 ## Still wrong
+
+- One foot moves a little more suddenly than before in the shortest man's longest hurried step (36 mm).
+- A hand on its way to a neck or a shoulder can stand 5 cm off for up to a second before it lies down.
+- The intimate moves were not opened, photographed or worked on. What was put right for every hand, leg and foot holds there too, unlooked at.
+
+## As it was left after round 2
 
 - A knee still jerks in very hurried steps (over a metre in about a second).
 - A few hands that turn right over still flick their fingers once.

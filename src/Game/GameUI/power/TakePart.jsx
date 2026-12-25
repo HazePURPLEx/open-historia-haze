@@ -7,6 +7,7 @@ import { normalizeCircle, worksForHim } from "../../../runtime/circle.js";
 import { withThe } from "../../../runtime/hisOffice.js";
 import { addGameDays, formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { canMarchOn } from "../../../runtime/hisPart.js";
+import { armyOf } from "../../../runtime/warForces.js";
 import { takenByArmy } from "../../../runtime/leadersChanged.js";
 import { raceFor, withStand } from "../../../runtime/races.js";
 import { behindRace, heldNow, howNow, lawyerOf, threatOpen } from "../../../runtime/standoff.js";
@@ -49,7 +50,7 @@ export function TakePart({ world, place, when, player, round, leads, front, mask
   </article> : <article className="ohc-card"><small>Take it</small><p>It&apos;s yours already.</p></article>;
   const made = openVotes(world, when).find((vote) => vote.race?.kind === "rule" && vote.country === place), row = { for: "rule", country: place, front: who, as, threat };
   const { behind, answer, problem } = made ? { behind: behindRace(world, made.race, date) } : raceFor(world, row, when);
-  const armed = Boolean(made) && behind.rows.some((one) => one.key === "guns" && one.got > 0) && canMarchOn(world).includes(place), how = made ? howNow(world, made.id, date, when.beats) : "", now = how && answerOf({ how }).now;
+  const armed = Boolean(made) && behind.rows.some((one) => one.key === "guns" && one.got > 0) && canMarchOn(world).includes(place) && !armyOf(world, place).nuclear, how = made ? howNow(world, made.id, date, when.beats) : "", now = how && answerOf({ how }).now;
   // (What he threatened, still to be done: of the one that stands, or of one they refused not long ago.)
   const held = heldNow(world, date), lawyer = <div className="oh-stand-ask oh-take"><Lawyer world={world} busy={busy} onChange={(name) => void write((then) => withStand(then, { do: "lawyer", who: name }, when))} /></div>;
   const said = threatOpen(world, place, date), act = said && <div className="oh-person-press"><button type="button" data-strong="" disabled={busy} onClick={() => void write((then) => withStand(then, { do: "act", for: "rule", country: place }, when))}>{THREATS[said.race.threat].act}</button></div>;

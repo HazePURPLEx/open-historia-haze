@@ -9,24 +9,26 @@ const key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512), c =
 const STEPS = 512, FADE = Float64Array.from({ length: STEPS * 5 + 3 }, (_, i) => Math.exp(-i / STEPS));   // (e to the minus 0 .. 5, looked up: this is asked some millions of times)
 const SIDES = [1, -1, 1024, -1024, 1048576, -1048576];
 
-export function drape(hair, surfaces, top, lies = null) {
+export function drape(...all) { const work = draping(...all); let r = work.next(); while (!r.done) r = work.next(); return r.value; }
+/** The same in small steps, each about a thousandth of a second: for long hair the whole is too much for one picture. `hair` is only right once it is done, and the surfaces have to stay as they are till then. */
+export function* draping(hair, surfaces, top, lies = null) {
   let low = Infinity; for (let i = 1; i < hair.length; i += 3) { if (hair[i] < low) low = hair[i]; if (lies) lies[(i - 1) / 3] = ease((top + .05 - hair[i]) / .12); }
   if (low > top) return 0;
-  const near = surfaces.map((s) => nearTo(s, low - DEEP, top + .035)), had = Float32Array.from(hair), go = [0, 0, 0]; let moved = 0;
+  const near = []; for (const s of surfaces) { near.push(nearTo(s, low - DEEP, top + .035)); yield; } const had = Float32Array.from(hair), go = [0, 0, 0]; let moved = 0;
   for (let round = 0; round < ROUNDS; round++) {
     // how far out the hair in each little box has to go, and which way: the most that any point of it needs
     const need = new Map(), seen = new Set(); let most = 0;
     for (let i = 0; i < hair.length; i += 3) {
       const x = hair[i], y = hair[i + 1], z = hair[i + 2]; if (y > top) continue;
       const k = key(Math.round(x / WIDE), Math.round(y / WIDE), Math.round(z / WIDE)); let v = need.get(k); if (!v) need.set(k, v = [0, 0, 0, 0]);
-      const own = (Math.round(x / FINE) + 512) * 1048576 + (Math.round(y / FINE) + 512) * 1024 + Math.round(z / FINE) + 512; if (seen.has(own)) continue; seen.add(own);   // (the locks lie close: one point in every few millimetres speaks for those beside it)
+      const own = (Math.round(x / FINE) + 512) * 1048576 + (Math.round(y / FINE) + 512) * 1024 + Math.round(z / FINE) + 512; if (seen.has(own)) continue; seen.add(own); if (!(seen.size & 127)) yield;   // (the locks lie close: one point in every few millimetres speaks for those beside it)
       let far = 0, nx = 0, ny = 0, nz = 0; for (const s of near) { const d = s(x, y, z, go), w = LIFT - d; if (w > far) { far = w; [nx, ny, nz] = go; } }
       if (far > 0) { v[0] += nx * far; v[1] += ny * far; v[2] += nz * far; if (far > v[3]) v[3] = far; if (far > most) most = far; }
     }
     if (most < 5e-4) break;
-    let g = widened(need); for (let r = 0; r < EVEN; r++) g = evened(g);
+    yield; let g = widened(need); for (let r = 0; r < EVEN; r++) { yield; g = evened(g); }
     for (let i = 0; i < hair.length; i += 3) {
-      const y = hair[i + 1]; if (y > top) continue; const X = hair[i] / WIDE, Y = y / WIDE, Z = hair[i + 2] / WIDE, a = Math.floor(X), b = Math.floor(Y), e = Math.floor(Z); let px = 0, py = 0, pz = 0, W = 0;
+      if (!(i % 9000)) yield; const y = hair[i + 1]; if (y > top) continue; const X = hair[i] / WIDE, Y = y / WIDE, Z = hair[i + 2] / WIDE, a = Math.floor(X), b = Math.floor(Y), e = Math.floor(Z); let px = 0, py = 0, pz = 0, W = 0;
       for (let q = 0; q < 8; q++) { const u = q & 1, v = q >> 1 & 1, w = q >> 2, m = g.get(key(a + u, b + v, e + w)); if (!m) continue; const s = (u ? X - a : 1 - X + a) * (v ? Y - b : 1 - Y + b) * (w ? Z - e : 1 - Z + e); px += m[0] * s; py += m[1] * s; pz += m[2] * s; W += s; }
       if (!(W > 0)) continue; const f = ease((top - y) / .05) / W; hair[i] += px * f; hair[i + 1] += py * f; hair[i + 2] += pz * f;
     }

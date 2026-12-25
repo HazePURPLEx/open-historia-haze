@@ -12,7 +12,7 @@
 //
 // Several are parted by ";" or ",". "x", "*" and "×" all read as times; a plain "half" or "twice" reads too
 // ("stress rises half as fast", "learning twice as fast"). Every power on his sheet counts, secret or not; several
-// that touch the same thing multiply.
+// that touch the same thing multiply. As much as he writes: there is no most (his word, 2026-12-25).
 // Kept apart from character.js, which imports person.js: person.js and science.js read these.
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -25,21 +25,17 @@ const factorOf = (said) => {
   const word = Object.keys(WORDS).find((key) => new RegExp(`\\b${key}\\b`).test(text));
   return word ? WORDS[word] : null;
 };
-// The most an effect may multiply by, either way: a typo of "×50" is not a game-breaker.
-const FACTOR_RANGE = [0.1, 10];
-// (Healing may run to a hundred: hours for what takes weeks.)
-const clampFactor = (value, most = FACTOR_RANGE[1]) => Math.min(most, Math.max(FACTOR_RANGE[0], value));
 
 // One power's effects: [{ kind: "rises" | "falls", stat, factor } | { kind: "learning", factor }].
 export const readPowerEffects = (text) => String(text ?? "").split(/[;,\n]/).map((part) => part.trim()).filter(Boolean).flatMap((part) => {
   const factor = factorOf(part);
   if (!(factor > 0)) return [];
-  if (/\b(healing|heals?|recovery)\b/i.test(part)) return [{ kind: "healing", factor: clampFactor(factor, 100) }];
+  if (/\b(healing|heals?|recovery)\b/i.test(part)) return [{ kind: "healing", factor }];
   const learning = /\b(learning|learns|studies|study|research)\b/i.test(part);
-  if (learning) return [{ kind: "learning", factor: clampFactor(factor) }];
+  if (learning) return [{ kind: "learning", factor }];
   const move = part.match(/^(.*?)\b(rises?|gains?|grows?|builds?|falls?|drops?|eases?)\b/i);
   if (!move || !fold(move[1])) return [];
-  return [{ kind: /^(fall|drop|ease)/i.test(move[2]) ? "falls" : "rises", stat: fold(move[1]), factor: clampFactor(factor) }];
+  return [{ kind: /^(fall|drop|ease)/i.test(move[2]) ? "falls" : "rises", stat: fold(move[1]), factor }];
 });
 
 const strongerBy = (factor, by) => (by === 1 ? factor : factor >= 1 ? 1 + (factor - 1) * by : 1 / (1 + (1 / factor - 1) * by));
@@ -64,7 +60,7 @@ export const powerEffectsOf = (character, { stronger = 1 } = {}) => {
       }
     }
   }
-  return { rises, falls, learning: clampFactor(learning), healing: clampFactor(healing, 100) };
+  return { rises, falls, learning, healing };
 };
 
 // A change of `delta` to his stat (by its key and label) as his powers have it: a rise or a fall multiplied.

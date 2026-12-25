@@ -12,8 +12,8 @@ def cutout(s,g,cuts,n=1,step=1,lo=None):
 def on_arm(s,c): return (c[:,1]>s.arm['L'][2][1]-.07)&(sample(np.minimum(s.f['armL'],s.f['armR']),c)<sample(s.f['torso'],c)+.012*np.clip((c[:,1]-s.shy+.05)/.05,0,1))
 def top_charts(s,V,F_,sleeves=True,inset=0.,tilt=22):
     if not sleeves: V,F_,(fr,)=smooth_labels(V,F_,[lambda P:P[:,2]-s.zmid(P[:,1])]); return V,F_,fr*1
-    V,F_,(arm,fr,le)=smooth_labels(V,F_,[lambda P:s.armhole(P,inset,tilt),s.front,lambda P:P[:,0]])
-    c=V[F_].mean(1); arm&=on_arm(s,c)
+    q=ndi.gaussian_filter(np.clip(s.f['torso'],-.15,.15)-np.clip(np.minimum(s.f['armL'],s.f['armR']),-.15,.15),.012/H); under=lambda P:np.minimum(sample(q,P)+.012*np.clip((P[:,1]-s.shy+.05)/.05,0,1),P[:,1]-s.arm['L'][2][1]+.07)   # (where `on_arm` ends: cut as a line, or the seam under the arm is all steps)
+    V,F_,(arm,fr,le)=smooth_labels(V,F_,[lambda P:smin(s.armhole(P,inset,tilt),under(P),.030),s.front,lambda P:P[:,0]])
     return V,F_,np.where(arm,2+fr*1+le*2,fr*1)
 UPS=lambda V:{k:-np.abs(V[:,0]) for k in(2,3,4,5)}
 def limb(s,V,poly):
@@ -96,7 +96,7 @@ def leg_folds(s,V,wy,crotch=.0028,knee=.0030,ankle=.0050,side=.0020,seat=.0025,s
     return d*ease01(wy-.05,wy-.11,y)*np.where(y>cy,ease01(0,.03,np.abs(V[:,0])),1)
 def lower(who,key,ease,hip_ease,sig,slope,end,waist,extra,skin=.004,sew=None,fabric='cotton',target=9000,meta=None,pinw=.035,blend=.025,soft=1,cuffy=None,dip=.012,parts=None,slot='bottom',leg=None,snug=False,old=None,up_=.034,**kw):
     """leg: half of how wide a leg is at the knee and at the hem. old: made to fall instead (the underwear's shorts), with these numbers for cloth.drop"""
-    s=fit(who); g=s.legsfield(ease,sig,slope,hip_ease,blend,None,leg); wy=waist(s); up_=0 if snug else up_; az=s.leg['L'][2][2]; cuts=[waistline(s,wy,dip),(lambda P:P[:,1]-cuffy(s,P)-up_*sm(az+.015,az+.070,P[:,2])) if cuffy else (lambda P:leg_cut(s,P,end))]
+    s=fit(who); g=s.legsfield(ease,sig,slope,hip_ease,blend,None,leg); wy=waist(s); up_=0 if snug else up_; az=s.leg['L'][2][2]; cuts=[waistline(s,wy,dip),(lambda P:P[:,1]-cuffy(s,P)-up_*sm(az-.050,az+.078,P[:,2])) if cuffy else (lambda P:leg_cut(s,P,end))]
     V,F_=cutout(s,g,cuts); lz=lambda P:P[:,2]-np.interp(P[:,1],[s.leg['L'][2][1],s.leg['L'][1][1],s.crotch,s.waisty+.1],[s.leg['L'][2][2]-.012,s.leg['L'][1][2]-.012,s.leg['L'][0][2]-.018,s.leg['L'][0][2]-.005])
     V,F_,(le,fr)=smooth_labels(V,F_,[lambda P:P[:,0],lz]); lab=le*1+fr*2; V0_=V.copy()
     if old: X=soften(evenloop(drop(who,V,F_,extra(s,V),skin=skin,pin=V[:,1]>wy-pinw-dip,**old),F_,26),F_,soft)
@@ -126,7 +126,7 @@ def trousers(who):
         t=np.where(x>0,s.along(w.P,s.leg['L'])[0],s.along(w.P,s.leg['R'])[0]); cx=np.interp(y,[s.leg['L'][2][1],s.leg['L'][1][1],s.leg['L'][0][1]],[s.leg['L'][2][0],s.leg['L'][1][0]-.002,s.leg['L'][0][0]-.004]); m=np.where(y<s.crotch+.05,1,sm(s.hipy+.05,s.crotch+.05,y)); w.h+=ridge(ax,cx,.006)*.0018*m*np.where(fr|bk,1,0); w.sh+=ridge(ax,cx,.002)*.03*m
         p=(ax-.118*h)-.28*(wy-.045-y)*0-((wy-.045)-y)*.24; mp=fr&(y<wy-.043)&(y>wy-.20); w.sh-=np.where(mp,ridge(p,0,.0012)*.16,0); w.h-=np.where(mp,ridge(p,0,.0016)*.0010,0); w.h-=np.where(fr&(x>0),ridge(x,.0,.0016)*.0010*(y>wy-.19),0); w.sh-=np.where(fr&(x>0)&(y>wy-.17)&(y<wy-.04),ridge(x,.032,.0009)*.05,0)
         bp=bk&(ax>.045*h)&(ax<.145*h); w.sh-=np.where(bp,ridge(y,wy-.105,.0013)*.18,0); w.h-=np.where(bp,ridge(y,wy-.105,.0018)*.0010,0); return w.done()
-    return lower(who,'trousers',(.007,.010,.010) if f else (.010,.012,.012),.005 if f else .008,.014,.26,1.955,lambda s:s.waisty-(.0 if f else .03),lambda s,V,wy:leg_folds(s,V,wy,.0020,.0018,.0042 if not f else .0030,.0,seed=5 if f else 6),sew=sew,fabric='wool',leg=(.070,.064) if f else (.086,.074),cuffy=lambda s,P:.052,parts=lambda s,X,F_,wy:loops_on_band(s,X,F_,wy)+[button(X,F_,np.array([.004,wy-.030,.5]),.0075)],target=9000,meta=dict(hard='#3a332c'),detail=.5)
+    return lower(who,'trousers',(.007,.010,.010) if f else (.010,.012,.012),.005 if f else .008,.014,.26,1.955,lambda s:s.waisty+(.0 if f else .010),lambda s,V,wy:leg_folds(s,V,wy,.0020,.0018,.0042 if not f else .0030,.0,seed=5 if f else 6),sew=sew,fabric='wool',leg=(.070,.064) if f else (.086,.074),cuffy=lambda s,P:.052,parts=lambda s,X,F_,wy:loops_on_band(s,X,F_,wy)+[button(X,F_,np.array([.004,wy-.030,.5]),.0075)],target=9000,meta=dict(hard='#3a332c'),detail=.5)
 def collar(X,F_,s,stand=.031,fall=.047,point=.026,gap=.010,part=0,n=56,lean=.35):
     """a shirt collar swept round the neck opening"""
     l=[l for l in loops(F_) if top_loops(s)(X[l])=='neck'][0]; P=X[l]; c=P.mean(0); an=np.arctan2(P[:,0]-c[0],P[:,2]-c[2]); 
@@ -156,7 +156,7 @@ def shirt(who):
         d,a=w.edge('neck'); w.sh-=ridge(d,.002,.002)*.05; p=1-sm(.0155,.0165,ax); w.h+=np.where(fr,p*.0011,0); w.sh-=np.where(fr,ridge(ax,.0165,.0012)*.09,0); w.stitch(np.where(fr,ax,9),y,.0120,-.05); w.h+=np.where(fr,np.sin(y/.016+2*np.sin(y/.05))*.0004*p,0)
         yk=s.shy+.012*s.h; w.sh-=np.where(w.lab==0,ridge(y,yk-.05*s.h,.0012)*.08,0); w.h-=np.where(w.lab==0,ridge(y,yk-.05*s.h,.0016)*.0006,0); return w.done()
     def parts(s,X,F_):
-        from clothes import shirt_collar; from pieces import Cloth; o=[shirt_collar(s,Cloth(X,F_),s.shy-.12*s.h,gap=.010,point=.026,spread_=.020)]; y0=X[[l for l in loops(F_) if top_loops(s)(X[l])=='neck'][0]]; y0=y0[y0[:,2]>s.neck[2]][:,1].min(); 
+        from clothes import shirt_collar,placket; from pieces import Cloth; o=[shirt_collar(s,Cloth(X,F_),s.shy-.12*s.h,gap=.010,point=.026,spread_=.020)]; y0=X[[l for l in loops(F_) if top_loops(s)(X[l])=='neck'][0]]; y0=y0[y0[:,2]>s.neck[2]][:,1].min(); o.append(placket(s,y0))
         for i in range(6): y=y0-.012-i*.078*s.h; o.append(button(X,F_,np.array([0,y,.5]),.0052,n=10))
         return o
     hem=lambda s,P:s.hemy-.005*s.h+.035*s.h*sm(.06*s.h,.17*s.h,np.abs(P[:,0]))
@@ -183,7 +183,9 @@ def gown(who,key,wy,flare,length,neck,sleeve=None,ease=.007,arm_ease=(.007,.010,
     if pinedge is not None: pin=np.maximum(pin,pinedge(s,V)*1.)
     lo_,hi_=min(skin+.004,hip-.0020),min(skin,ease-.0012); X=settle(V,F_,d,s.f['all'],hi_+(lo_-hi_)*sm(y0,y0-.05,y),pin=pin); X=calm(X,F_,.8*gauss(pit(s,V),.045*s.h),8) if sleeve is not None else X; X=evenloop(X,F_,10)
     def lw(q): m=q.mean(0); return 'hem' if m[1]<y0-.1 else 'waist' if abs(m[1]-y0)<.03 else 'neck' if abs(m[0])<.05 and m[1]>s.shy-.12 else 'cuff'
-    full_=covered(who,X,F_,margin=.075 if NEW else .030); keep=covered(who,X,F_,margin=.022); sv,sq=skin_faces(who); cy=sv[sq][...,1].max(1); keep&=cy>(X[:,1].min()+.035 if NEW else max(yl+.16,s.crotch-.12)); full_=full_|(keep&(cy>y0-.05)) if NEW else full_   # (sitting, only the hem uncovers more)
+    full_=covered(who,X,F_,margin=.075 if NEW else .030); keep=covered(who,X,F_,margin=.022); sv,sq=skin_faces(who); cy=sv[sq][...,1].max(1); keep&=cy>(X[:,1].min()+.035 if NEW else max(yl+.16,s.crotch-.12)); 
+    if NEW:   # (sitting, only the hem uncovers more: nothing is left out nearer than a hand's breadth above it, as high as it hangs on that side. A wide skirt's edge is far from the leg, so how near it is says too little)
+        q=X[np.concatenate([l for l in loops(F_) if lw(X[l])=='hem'])]; ce=sv[sq].mean(1); an=lambda P:np.arctan2(P[:,0],P[:,2]-zc); o=np.argsort(an(q)); hy=np.interp(an(ce),an(q)[o],ndi.maximum_filter1d(q[o][:,1],max(3,len(o)//12),mode='wrap'),period=2*np.pi); full_&=sv[sq][...,1].min(1)>hy+.085; full_|=keep&(cy>y0-.05)
     return finish(who,key,X,F_,lab,up=UPS(V),flat_from=V0_,target=target,fabric=fabric,shade=(lambda c:sew(s,Sew(c,X,F_,lw),y0)) if sew else None,meta=dict(slot=slot,sleeveless=int(sleeve is None),**kw.pop('meta',{})),cover=keep,cover2=full_,size=size,extra_parts=parts(s,X,F_) if parts else (),sleeve=sleeve_points(F_,lab,len(X)) if sleeve is not None else None,follows=dict(skirt=slot!='onepiece'),hem=.006 if NEW else .010,**kw)
 def dress(who):
     def sew(s,w,y0):

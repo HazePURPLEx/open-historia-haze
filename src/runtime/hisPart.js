@@ -141,8 +141,8 @@ const freeOnes = (forces, row, everybody) => {
 // What he has told to go in and hasn't yet: [{ war, as, country, what: [text] }].
 export const marchesOf = (world) => { const by = new Map(); for (const one of normalizeWarOrders(world?.warOrders).filter((order) => order.do === "march")) { if (!by.has(one.war)) by.set(one.war, { war: one.war, as: one.as, country: one.country, what: [] }); by.get(one.war).what.push(one.what); } return [...by.values()]; };
 export const withoutMarch = (world, war) => ({ ...world, warOrders: normalizeWarOrders(world?.warOrders).filter((one) => !(one.do === "march" && one.war === war)) });
-// The countries an order can send one into: every one on the map but those with nuclear weapons.
-export const canMarchOn = (world) => { const his = new Set(hisArmies(world)); return [...new Set(Object.values(world?.regionOwnershipOverrides || {}))].filter((country) => country && !his.has(country) && !armyOf(world, country).nuclear).sort((a, b) => (a < b ? -1 : 1)); };
+// The countries an order can send one into: every one on the map that isn't his army's.
+export const canMarchOn = (world) => { const his = new Set(hisArmies(world)); return [...new Set(Object.values(world?.regionOwnershipOverrides || {}))].filter((country) => country && !his.has(country)).sort((a, b) => (a < b ? -1 : 1)); };
 // The war it is, or would be: { id, title, as, live }.
 export const ownWar = (world, country, { date = "", player = "", as = "" } = {}) => {
   const live = liveWars(world).find((war) => war.own && same(leadsOf(war)[1], country)), waiting = normalizeWarOrders(world?.warOrders).find((one) => one.do === "march" && same(one.country, country)), name = live ? leadsOf(live)[0] : waiting?.as || armyName(world, player, as);
@@ -183,7 +183,6 @@ export const withWarOrder = (world, row, { date = "", player = "", beats = [] } 
     const target = countryOn(world, row.country), going = whoGoes(world, row, date), mine = target ? ownWar(world, target, { date, player, as: row.as }) : null;
     if (!target) return no(`"${clean(row.country) || "?"}" isn't a country on the map.`);
     if (countryOn(world, mine.as) && !hisArmies(world).some((one) => same(one, mine.as))) return no(`${mine.as} is a country's name: call your army something else.`);
-    if (armyOf(world, target).nuclear) return no(`${upper(withThe(target))} has nuclear weapons, and no army goes into it on an order. Write it as an Action, and it does.`);
     if (!going.length) return no(clean(row.name) && !forcesOf(world, { date }).some((one) => same(one.name, row.name)) ? `You have nobody called "${clean(row.name)}" to send: robots that work, the guards of a security firm, or a unit you made.` : "You have nobody free to send: robots come from your Workshop, guards from a security firm, and you can design a unit of your own.");
     const ids = newIds(orders, date, going.length), made = going.map((one, at) => ({ id: ids[at], date, war: mine.id, do: "march", as: mine.as, country: target, by: player, ...toSend(one, one.goes), ...(clean(row.place) ? { place: clean(row.place) } : {}) }));
     return { world: { ...world, warOrders: normalizeWarOrders([...orders, ...made]) }, note: `${mine.as}: ${made.map((one) => one.what).join(", ")}, off to ${withThe(target)}` };

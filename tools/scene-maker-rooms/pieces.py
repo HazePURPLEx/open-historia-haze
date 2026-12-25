@@ -36,6 +36,8 @@ def throw(x):
     return m
 def sofa(): return of(seating(2.10, 2, [(-.80, .60, .02, 24, 68, "#b8774d"), (.70, .585, .03, -20, 66, CREAM)]), throw(1.135))
 def armchair(): return seating(.60, 1, [(.0, .59, .0, 9, 70, RUST)])
+PLAIN = "#b3ada4"
+def block(wide, deep, high): return box([0, high / 2, 0], [wide, high, deep], "solid", PLAIN, .018, 3, bend=lambda p: p)   # (a seat in Plain, as plain as the place)
 def pouf():
     m = Mesh(); R, H = .245, .34; prof = [[.02, .012], [.13, .008], [.19, .016], [.228, .05], [R, .12], [R + .003, .19], [.238, .262], [.214, .306], [.17, .328], [.10, .336], [.012, .338]]; p = curve([[a, b, 0] for a, b in prof], 4)[:, :2]
     ribs = lambda v: v * np.array([1, 1, 1]) * (1 + (.030 * np.abs(np.cos(np.arctan2(v[:, 0], v[:, 2]) * 8)) ** .5 - .022)[:, None] * np.clip(np.hypot(v[:, 0], v[:, 2]) / .12 - .3, 0, 1)[:, None] * np.array([1, .25, 1])); m.join(turned(p, "knit", RUST, 96, squash=ribs, crease=80)); m.join(turned([[.034, .334], [.036, .342], [.030, .3475], [.012, .349], [0.001, .349]], "cloth", "#7c3f2e", 24, crease=60)); return m
@@ -260,4 +262,4 @@ def clock():
     m = at(turned([[.001, 0], [.150, 0], [.156, .005], [.156, .030], [.150, .035], [.146, .032], [.146, .020]], "solid", "#2c2b2a", 48), [0, 0, 0], 0, (90, 0, 0)); n = 40; a = np.linspace(0, 2 * np.pi, n, endpoint=False); u0, v0, u1, v1 = CELLS["clock"]; p = np.stack([.147 * np.sin(a), .147 * np.cos(a), np.full(n, .021)], 1); uv = np.stack([(u0 + u1) / 2 + np.sin(a) * (u1 - u0) / 2, (v0 + v1) / 2 + np.cos(a) * (v1 - v0) / 2], 1); m.add(np.concatenate([p, [[0, 0, .021]]]), [[n, (i + 1) % n, i] for i in range(n)], "art", "#ffffff", np.concatenate([uv, [[(u0 + u1) / 2, (v0 + v1) / 2]]])); return m
 PANELS = [(-1.5, -1.4), (1.5, -1.4), (-1.5, 1.0), (1.5, 1.0)]
 FIXED = {"living": fixed_living, "bedroom": fixed_bedroom, "cafe": fixed_cafe, "office": fixed_office}
-MADE = {"sofa": sofa, "armchair": armchair, "pouf": pouf, "shelf": shelf, "bedside": bedside, "cafetable": lambda: cafe_table(0), "cafetableB": lambda: cafe_table(1), "cafetableC": lambda: cafe_table(2), "chair": chair, "bench": bench, "hanging": hanging, "counter": counter, "desk": lambda: desk(0), "deskB": lambda: desk(1), "officechair": office_chair, "cabinet": cabinet}
+MADE = {"block": lambda: block(1.90, .74, .43), "cube": lambda: block(.52, .66, .43), "sofa": sofa, "armchair": armchair, "pouf": pouf, "shelf": shelf, "bedside": bedside, "cafetable": lambda: cafe_table(0), "cafetableB": lambda: cafe_table(1), "cafetableC": lambda: cafe_table(2), "chair": chair, "bench": bench, "hanging": hanging, "counter": counter, "desk": lambda: desk(0), "deskB": lambda: desk(1), "officechair": office_chair, "cabinet": cabinet}
