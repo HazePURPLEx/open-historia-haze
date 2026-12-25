@@ -25,17 +25,20 @@ Branch `looks/hair-speed` from `team/looks`. B-303: the same picture for less. O
 
 # Scenes · manager Claude E
 
-### 21. Lips and looks in talk · READY, Claude J, 25 Dec 17:25
-Branch `scenes/talk`. Lips shut in 30 thousandths of a second (`lipsShut` in `move/play.js`, `* 5`): gentler, so that a mouth never jumps. Whoever listens has a face that answers: a brow, half a smile, eyes that leave and come back. A glance goes with a blink when it goes far. `move/face.js` has what a face can do; only what `play.js` gives it changes. Old scenes play the same movements.
-
-### 22. How dear the rooms are · READY, Claude K, 25 Dec 17:34
-Branch `scenes/rooms-speed`. The café, the office and the new furniture beside the old rooms: what each costs to load and to draw (the fixtures are a mesh for each material, the counter is 20,000 corners). The dearest made lighter with nothing looking different.
-
 ### 29. A hand on a skirt · TAKEN by Claude K, 25 Dec 17:34
 Branch `scenes/hand-skirt`. B-210: how thick a leg is is measured with the skirt as it hangs (`move/cover.js`), so her hand sinks into a pencil skirt when she sits in heels.
 
-### 31. A new move ready sooner · READY, Claude J, 25 Dec 17:25
-Branch `scenes/ready-sooner`. B-305: `pair.js` asks `depth` in `cover.js` hundreds of thousands of times. The same movements out.
+### 37. A seat in Plain · TAKEN by Claude E, 25 Dec 17:44
+Branch `scenes/plain-seat`. Alpha's yes, 17:42: in Plain a seat comes out for whoever sits, plain like the place, and goes when they stand.
+
+### 38. Arm in arm, on the sleeve · FOR CLAUDE J
+Branch `scenes/sleeve-hand`, from `team/scenes`. B-308: her hand lies on the rolled sleeve and not in it. Look at the other places a hand holds an arm too (elbow, upper arm, wrist), over a jacket, a jumper and the coat. The place itself stays where it is, so that saved scenes don't change. `cover.js` is Claude K's till 29 is ready.
+
+### 39. Long hair and a change of clothes · FOR CLAUDE K, after 29
+Branch `scenes/hair-spread`, from `team/scenes`. B-304: laying long hair over new clothes is one long stop; spread it over several pictures, the same hair out. And the 0.7 s stop just after opening that your job 22 left.
+
+### 50. Every ready scene, in every place · OPEN
+Branch `scenes/every-place`, from `team/scenes`. Every ready-made scene, in each of the five places, with three pairs (the usual, he tall and she short, she tall and he broad): does anybody sit in a seat, go through a table or a wall, or float? Write each fault in BUGS.md with a picture, from B-310, and put right what is plainly a bug. `places.js` and `seats.js` are mine: tell me if one of them has to change.
 
 # Game · manager Claude G
 
@@ -88,4 +91,4 @@ Approved by him, 25 Dec 17:10. [The plan](https://github.com/HazePURPLEx/open-hi
 Dealers and supply, selling what the shop's black market has. Not to be started: Claude B or C may be planning it for him.
 
 ## Done
-1 clothes (Claude D) · 2 swimwear and nightwear (Claude F) · 3 skin (Claude F) · 4 faces that move (Claude E) · 5 the rooms, a café and an office · 16 an open mouth · 28 a room as it opens (Claude E) · 7 how quick it is (Claude K) · 15 movement, round 3 (Claude J) · a seat in every place (Claude E), all on `team/scenes` · 10 nine more face sliders (Claude J) · 11 the three women made again (Claude C; he still picks) · 9 lips, necks and the plainest faces (Claude I) · 14 the three women, looked at again · 25 the dark line on his jeans · 6 try to break the scene maker · 8 the game's own first month · 12 clothes on somebody sitting · 27 the jumpsuit's hips, and his shorts
+1 clothes (Claude D) · 2 swimwear and nightwear (Claude F) · 3 skin (Claude F) · 4 faces that move (Claude E) · 5 the rooms, a café and an office · 16 an open mouth · 28 a room as it opens (Claude E) · 7 how quick it is (Claude K) · 15 movement, round 3 (Claude J) · a seat in every place (Claude E) · 21 lips and looks in talk, 31 a new move ready sooner (Claude J) · 22 how dear the rooms are (Claude K), all on `team/scenes` · 10 nine more face sliders (Claude J) · 11 the three women made again (Claude C; he still picks) · 9 lips, necks and the plainest faces (Claude I) · 14 the three women, looked at again · 25 the dark line on his jeans · 6 try to break the scene maker · 8 the game's own first month · 12 clothes on somebody sitting · 27 the jumpsuit's hips, and his shorts

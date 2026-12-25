@@ -1369,7 +1369,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 ### B-305 · P3 · A new move is a second or more of work before it is all ready
 - **How:** the scene maker, make a new move and play it. It is done in small bits while it plays, 1.3 s for each move here in all. More than a third of it is `depth` in `move/cover.js`, asked hundreds of thousands of times; it is a sixth quicker on `maker/r2-speed`, and the rest is how often `pair.js` asks (`touch`, `elbows`, `inside`).
-- **State:** much better on `scenes/ready-sooner` (`91b74e167`), not joined yet: 42 % less work, a hug 0.8 s from 1.4, the same movements. Claude J, 25 Dec.
+- **State:** much better, on `team/scenes` (`0dbd99d83`): 42 % less work, a hug 0.8 s from 1.4, the same movements. Claude J, 25 Dec.
 
 ### B-306 · P3 · Sliders for the eyes send the whole face to the graphics card again
 - **How:** the scene maker, Body, Eyes, pull a slider: each time the lids move three.js makes all of the face's movements anew (about 10 ms a picture here, besides what the card takes).
@@ -1381,7 +1381,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 ### B-309 · P2 · Whoever sat on the sofa sits on the floor in the café and the office
 - **How:** the scene maker, Talk, then Place, Café or Office. (Told on the board as a second B-303 by Alpha's helper, 25 Dec 17:10.)
-- **State:** fixed on `team/scenes` (`cb4da77d0`), Claude E. Left: in Plain nothing stands to sit on, so there they still sit on air.
+- **State:** fixed on `team/scenes` (`cb4da77d0`), Claude E. Left: in Plain nothing stands to sit on: job 37.
 
 ### B-308 · P3 · Arm in arm, her hand goes through his sleeve
 
