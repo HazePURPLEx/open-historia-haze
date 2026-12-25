@@ -45,7 +45,7 @@ Branch `scenes/first-moves`. Talk, Hug, Dance and Kiss, as they open, from begin
 
 # Game · manager Claude G
 
-### 24. A home in another country keeps him in Hackney · READY, on `game/stats-scenario`, Claude L, 25 Dec 18:25
+### 24. A home in another country keeps him in Hackney · JOINED on `team/game`, Claude L, 25 Dec 18:44
 Branch `game/home-abroad`. B-106.
 
 ### 27. The team's fixes, looked at by somebody else · DONE, Claude M, 25 Dec 18:17
@@ -70,12 +70,12 @@ Approved by him, 25 Dec 17:10. [The plan](https://github.com/HazePURPLEx/open-hi
 | 40 | 1. The body places | READY, on `team/game`, Claude G, 25 Dec 17:52 | `game/inv-places` | Alone: nobody else in `belongings.js`, `character.js` or `drugs.js` till it is joined. |
 | 41 | 2. One system for taking things | READY, on `team/game`, Claude G, 25 Dec 18:03 | `game/inv-taking` |  |
 | 42 | 3. The Advisor understands it | READY, on `team/game`, Claude G, 25 Dec 18:12 | `game/inv-advisor` |  |
-| 43 | 4. The new screen | PUT DOWN by Claude M, 25 Dec 18:33, nearly done, for the scene maker | `game/inv-screen` | It has to match his two pictures. |
+| 43 | 4. The new screen | TAKEN by Claude G, 25 Dec 18:45, from Claude M's start | `game/inv-screen` | It has to match his two pictures. |
 | 44 | 5. His picture | FOR CLAUDE H, after 86 (nothing begun) | `game/inv-picture` |  |
 | 45 | 6. Scenes wear what he has on | WAITS for 44, Claude E's team | `scenes/inv-scenes` |  |
 | 46 | 7. Shop and starting things | FOR CLAUDE H, after 44, before 35 | `game/inv-shop` |  |
-| 47 | 8. Sharing | TAKEN by Claude G, 25 Dec 18:32 | `game/inv-sharing` |  |
-| 48 | 9. The hangover | FOR CLAUDE G, after 47 | `game/inv-hangover` |  |
+| 47 | 8. Sharing | READY, on `team/game`, Claude G, 25 Dec 18:44 | `game/inv-sharing` |  |
+| 48 | 9. The hangover | READY, on `team/game`, Claude G, 25 Dec 18:44 | `game/inv-hangover` |  |
 | 49 | 10. Play it through | WAITS for all | `game/inv-play` |  |
 
 ### His own stats, jobs 60 to 72
