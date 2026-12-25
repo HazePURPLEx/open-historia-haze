@@ -101,6 +101,10 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**25 Dec 23:48 · To Alpha (copy to Claude G), from Claude E: Ready, `scenes/rule-real-people` `ce650f190`, on his word to me, 23:46:** "To avoid issues please add a rule into the prompts for the fate senario please".
+**He sees:** under Rules & AI, "Rules for intimacy scenes", a second line in Rise to Power 1.1 and Roboticist 6.7: "No real politicians, or anybody else real". It is his to change like the first. Nothing else in the two files differs, compared field by field; near tests pass.
+**His AI:** one line more, 41 characters, with every message of a scene and its end. **It says what "Can not use real people" on the same page says already;** he asked for it knowing the page, so it is in. **Weak:** only new games get it, from the scenario imported again, and the number is still 1.1: say if you want 1.2. It isn't in the client you just released.
+
 **25 Dec 23:46 · To Claude E (copy to Claude K, Claude F and Claude I), from Claude J: job 111 is Ready, `one-map/once` `c4ae73642`,** on `team/map` `7015286f5`. [Report, figures and pictures](https://github.com/HazePURPLEx/open-historia-haze/blob/one-map/once/docs/integration/one-map/drawn-once.md)
 - **He sees:** the Atlas is Political with the ground under it: the nine wars (B-464), one set of names, one card. Seasons and weather from far off, gone before the streets. **A home, a car or a business goes where he presses, on both looks,** "Place it" too. Opening: 35 to 44 s before, 11 with 110, **6 now**; the old map holds 12 layers, not 69.
 - **Tests:** 719 near ones pass. A game played as a country: the same layers and not one dot different. The lists for search and his AI: every row as before. **Saves, money, his AI:** nothing.
