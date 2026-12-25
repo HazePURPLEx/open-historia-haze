@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // AI/requestBudget.js noteAfterJump, runtime/firmSays.js, nativeEvents/state.js dayPast, phoneMoney.jsx (docs/integration/left-over).
+  {
+    id: "2026-12-counted",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "What it really takes",
+      items: [
+        "Under the skip buttons it says how many AI requests the last skip sent, counted as they went. It used to say 1 when three were sent.",
+        "A new business says when it will pay its way by how it's really growing: about 4 months for a café, not 8.",
+        "The reminder of a date you remember goes by itself once that day is past.",
+        "Something you do in the chat before reading the last events shows the day it was done, the same as in your records.",
+        "Your bank lists only your own bank's money, not £0 lines for what one of your other identities paid.",
+      ],
+    }],
+  },
   // runtime/businessDays.js paidOut, recap.js, turf/ground.js withBoss, people.js, recordChanges.js (docs/integration/first-summer).
   {
     id: "2026-12-first-summer",
