@@ -106,6 +106,13 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
         <div className="oh-week-parts">
           {startOpen && recap.business?.waiting.length > 0 && <Waiting rows={recap.business.waiting} fmt={fmt} />}
           {recap.business && <Business business={recap.business} fmt={fmt} />}
+          {recap.streets && (
+            <Section title="Your streets">
+              {recap.streets.won.map((name) => <Row key={name} said={<Change value={1}>yours now</Change>}><span data-no-translate>{name}</span></Row>)}
+              {recap.streets.lost.map((name) => <Row key={name} said={<Change value={-1}>lost</Change>}><span data-no-translate>{name}</span></Row>)}
+              {recap.streets.left.map((name) => <Row key={name} said="has left the house"><span data-no-translate>{name}</span></Row>)}
+            </Section>
+          )}
           {recap.places.length > 0 && (
             <Section title="Where you were">
               {recap.places.map((place) => <Row key={`${place.away}-${place.where}`} said={`${plural(place.days, "day")}${place.away ? " away" : ""}`}>{place.where}</Row>)}

@@ -11,6 +11,8 @@ import { CIRCLE_MOST, STAGES, normalizeCircle, withPerson } from "./circle.js";
 import { fortuneOf, normalizeCharacter, withMoneyOut, yearlyMoney } from "./character.js";
 import { pressOfficerOf } from "./press.js";
 import { provinceOfBranch } from "./ventureAbroad.js";
+import { turfPaymentsFor } from "./warlordsLedger.js";
+import { tradeMonth } from "./turf/trade.js";
 import { firmSays } from "./firmSays.js";
 import { keepAYear } from "./units.js";
 import { familyDays } from "./expecting.js";
@@ -83,11 +85,16 @@ export const dayWord = (date, today) => {
 
 // --- Money and gifts ------------------------------------------------------------------------------------
 
+// What his turf and what he runs on it bring in a year as they stand, in cash, but for turf that one of his identities runs (turf/trade.js).
+const streetsAYear = (world, date) => {
+  const to = isGameDate(date) ? addGameDays(date, 365) : "";
+  return Math.round((to ? turfPaymentsFor(world?.character, date, to).filter((one) => !one.to).reduce((sum, one) => sum + one.amount, 0) : 0) + tradeMonth(world) * 12);
+};
 // What a year brings him and costs him, by the whole of his records: { in, out, tax, own }. The one sum for the Overview, the Wealth page and
 // the phone's Bank, which each left something else out (BUGS.md B-64).
 export const moneyAYear = (world, player = "", { date = "" } = {}) => {
-  const own = hisOwnBusinesses(world, player, { date });
-  return { ...yearlyMoney(world?.character, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date), own, space: spaceAYear(world, date) }), own };
+  const own = hisOwnBusinesses(world, player, { date }), streets = streetsAYear(world, date), sums = yearlyMoney(world?.character, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date), own, space: spaceAYear(world, date) });
+  return { ...sums, in: sums.in + streets, own, streets };
 };
 // Whom he can send something to: the living on his cards he has met or texts, by name.
 export const reachablePeople = (world) => normalizeCircle(world?.circle).people

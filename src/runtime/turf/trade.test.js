@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DRUGS } from "../drugs.js";
+import { withMoneyIn } from "../character.js";
+import { moneyAYear } from "../phoneLife.js";
+import { buildRecap } from "../recap.js";
+import { undoRecordChange, withRecordChange } from "../recordChanges.js";
 import { buyGround, settleFights, startFight } from "./ground.js";
-import { askingAt, dealerMonth, endTrade, hireDealer, HOUSE_COST, hisFromHer, openHouse, RACKETS, racketMonth, settleTrade, setUpRacket, takeOn, tradeMonth, tradeOf } from "./trade.js";
+import { askingAt, dealerMonth, endTrade, hireDealer, HOUSE_COST, hisFromHer, openHouse, RACKETS, racketMonth, settleTrade, setUpRacket, streetsRecap, takeOn, tradeMonth, tradeOf } from "./trade.js";
 import { streetsBlock } from "./told.js";
 
 const date = "2016-01-01", area = "hackney";
@@ -42,4 +46,29 @@ test("the house: grown women, by name, who keep most and leave on their own day"
   const after = settleTrade(now, date, "2019-01-01");
   assert.deepEqual(after.left, [asking[0].name]); assert.equal(tradeOf(after.world).women.length, 0);
   assert.equal(tradeOf(endTrade(now, "h").world).women.length, 0);
+});
+test("an Undo takes back what he ran and gives the money back, and the history says what it was", () => {
+  const before = { ...start(), recordChanges: [] }, hired = hireDealer(before, "p", { id: "a", area, drug: "cocaine", date }).world;
+  const kept = withRecordChange(before, hired, { id: "one", source: "You (Power)", date, player: "p" });
+  assert.match(kept.recordChanges[0].notes.join("\n"), /^Cocaine dealer in Hackney: /m);
+  const { world, blocked } = undoRecordChange(kept, "one");
+  assert.equal(blocked, ""); assert.equal(tradeOf(world).dealers.length, 0); assert.equal(world.character.cash, before.character.cash);
+  const fighting = withRecordChange(before, startFight(before, { id: "f", gang: "dockmen", area: "newham", date }).world, { id: "two", date, player: "p" });
+  assert.match(fighting.recordChanges[0].notes.join("\n"), /Fight for Newham, yours on 2016-01-03/);
+  assert.equal(undoRecordChange(fighting, "two").world.gangs.fights.length, 0);
+});
+test("the week's card says what was won, lost, and who has left", () => {
+  const before = { ...start(), schedule: {} }, fight = startFight(takeOn(openHouse(before, "p", { id: "h", area, date }).world, { id: askingAt(before, area, date)[0].id, area, date }).world, { id: "f", gang: "hill-family", area: "sutton", date }).world;
+  const after = settleTrade(settleFights(fight, "2019-01-01").world, date, "2019-01-01").world;
+  const recap = buildRecap({ before: fight, after, from: date, to: "2019-01-01" });
+  assert.deepEqual(recap.streets, { won: ["Sutton"], lost: [], left: [askingAt(before, area, date)[0].name] });
+  assert.equal(streetsRecap(before, before), null); assert.equal(streetsRecap({}, {}), null);
+});
+test("what the streets pay is on the week's card and in a year's money", () => {
+  const before = { ...start(), schedule: {} }, after = withMoneyIn(before, "p", { amount: 2958.9, text: "Turf: Hackney, 6 days", date: "2016-01-07", cash: true }).world;
+  const { money } = buildRecap({ before, after, from: date, to: "2016-01-07" });
+  assert.equal(money.in, 2958.9); assert.equal(money.lines[0].text, "Turf: Hackney, 6 days");
+  const hired = hireDealer(before, "p", { id: "a", area, drug: "cocaine", date }).world, year = moneyAYear(hired, "p", { date });
+  assert.ok(Math.abs(year.streets - (15000 + 5400) * 12) < 200); assert.ok(year.in >= year.streets);
+  assert.equal(moneyAYear({ character: {} }, "p", { date }).streets, 0);
 });

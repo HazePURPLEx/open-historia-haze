@@ -44,8 +44,10 @@ export function TakeIt({ world, date, player, round, area = null, gang = null })
   </>;
 }
 
-export function AreaPart({ area, onOpen = null, ...rest }) {
+// `unread`: he hasn't read the latest events to the end: what came of them isn't said yet, and nothing can be done on top of it.
+export function AreaPart({ area, onOpen = null, unread = false, ...rest }) {
   const fmt = useMoney(rest.world);
+  if (unread) return <div className="oh-area"><b data-no-translate>{area.name}</b><p>Finish reading the latest events first. This page has what came of them.</p></div>;
   return <div className="oh-area">
     <b data-no-translate>{area.name}</b>
     <p>{area.his ? (area.contested ? <><span>Yours, but fought over by</span> <span data-no-translate>{area.piece.contestedBy || "somebody"}</span></> : "Yours") : area.gang ? <span data-no-translate>{`${area.gang.name}, ${area.gang.boss}'s gang`}</span> : "Nobody holds it"}</p>

@@ -169,6 +169,8 @@ export const normalizeRecap = (raw) => {
     stats: rows(raw.stats, 24, (row) => (oneLine(row?.stat, 60) && num(row.change) ? { stat: oneLine(row.stat, 60), from: Number.isFinite(Number(row.from)) && row.from !== null ? Number(row.from) : null, to: num(row.to), change: num(row.change) } : null)),
     money: money && (money.in || money.out || money.lines.length) ? money : null,
     people: rows(raw.people, 12, (name) => oneLine(name, 80) || null),
+    // His streets: the boroughs won and lost, and who has left his house on her own day (turf/trade.js streetsRecap).
+    ...(raw.streets && typeof raw.streets === "object" ? { streets: { won: rows(raw.streets.won, 33, (name) => oneLine(name, 60) || null), lost: rows(raw.streets.lost, 33, (name) => oneLine(name, 60) || null), left: rows(raw.streets.left, 12, (name) => oneLine(name, 60) || null) } } : {}),
     ...(normalizeBusinessRecap(raw.business) ? { business: normalizeBusinessRecap(raw.business) } : {}),
     nights: rows(raw.nights, 8, (row) => (oneLine(row?.name, 80) ? { name: oneLine(row.name, 80), count: Math.max(1, Math.trunc(num(row.count))) } : null)),
   };

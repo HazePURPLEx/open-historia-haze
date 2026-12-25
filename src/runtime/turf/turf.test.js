@@ -81,5 +81,5 @@ test("what he decides in chat is done as the page does it, and said", () => {
 });
 test("what can't be done says why, and changes nothing", () => {
   const { changed, reply } = fileStreetsReply(world(), "[LEDGER] streets | do: buy | where: Hackney\n[LEDGER] streets | do: dealer | where: Hackney | what: weed\n[LEDGER] streets | do: fight | where: Atlantis", { player: "p", date });
-  assert.equal(changed, false); assert.equal(reply, "Not done. You don't have that much.\n\nNot done. You don't hold those streets.\n\nNot done. No borough or gang is called Atlantis.");
+  assert.equal(changed, false); assert.equal(reply, "Not done: Hackney. You don't have that much.\n\nNot done: Hackney, weed. You don't hold those streets.\n\nNot done: Atlantis. No borough or gang is called Atlantis.");
 });

@@ -93,9 +93,9 @@ export const fileStreetsReply = (world, reply, { player = "", date = "" } = {}) 
     const match = line.match(LINE);
     if (!match) { kept.push(line); continue; }
     found = true;
-    const done = doLine(now, player, fieldsOf(match[1]), { date, id: `chat-${date}-${gangsOf(now).fights.length}-${at}-${Object.values(tradeOf(now)).flat().length}` });
-    if (done.problem) failed.push(done.problem);
+    const fields = fieldsOf(match[1]), done = doLine(now, player, fields, { date, id: `chat-${date}-${gangsOf(now).fights.length}-${at}-${Object.values(tradeOf(now)).flat().length}` });
+    if (done.problem) failed.push(`${[fields.where, fields.what].filter(Boolean).join(", ")}. ${done.problem}`);
     else if (done.world !== now) { now = done.world; notes.push(`Streets: ${done.note}`); }
   }
-  return found ? { world: now, changed: now !== world, notes, reply: [kept.join("\n").replace(/\n{3,}/g, "\n\n").trim(), ...new Set(failed.map((why) => `Not done. ${why}`))].filter(Boolean).join("\n\n") } : { world, changed: false, notes: [], reply: String(reply ?? "") };
+  return found ? { world: now, changed: now !== world, notes, reply: [kept.join("\n").replace(/\n{3,}/g, "\n\n").trim(), ...new Set(failed.map((why) => `Not done: ${why}`))].filter(Boolean).join("\n\n") } : { world, changed: false, notes: [], reply: String(reply ?? "") };
 };

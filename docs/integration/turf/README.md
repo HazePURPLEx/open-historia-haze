@@ -37,6 +37,18 @@
 - **A gang's boss is one of your People** from the day you deal with the gang, with an age (31 to 61). In a chat, the boss knows which streets are theirs and how you stand.
 - **No gangs before 1965,** when London's boroughs were drawn: a game set earlier has no Turf button and no Underworld page.
 
+## Five weeks of a new Rise to Power game (25 December)
+
+Played in the browser from 1 January to 6 February 2016 with a pretend AI: the starting form, Hackney taken by telling the Advisor, five boroughs won, a dealer, research, six skips, and stepping in halfway. No error came up on the page. What was wrong, and is put right here:
+
+- **Undo gave a dealer's money back and left the dealer.** The streets are in the history now, said in plain words, and Undo takes all of it back.
+- **"Your week" left out every pound that came in cash,** so the streets seemed to pay nothing. It shows them, and says which boroughs you won or lost.
+- **You said "At this rate your money lasts about 2 months"** with £66,750 a month coming in. Your streets are in the sum there, in the phone's Bank and on Business, Money.
+- **On the map,** a borough waits till you've read the latest events, as Power does.
+- When the Advisor can't do one of two things you asked, the reply says which.
+
+Stepping in halfway puts the fights, the streets and the cash back to that day.
+
 ## What changed
 
 - `src/runtime/turf/areas.js`: the boroughs, the gangs and their figures. `ground.js`: who holds what, and what he does about it.

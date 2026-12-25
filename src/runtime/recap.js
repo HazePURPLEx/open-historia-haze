@@ -7,6 +7,7 @@
 // shown at the top of the period's events (GameUI/YourWeek.jsx).
 //
 // Pure, and runs in bare node.
+import { streetsRecap } from "./turf/trade.js";
 import { normalizeCharacter } from "./character.js";
 import { businessRecap } from "./recapBusiness.js";
 import { neverMet, normalizeCircle } from "./circle.js";
@@ -76,8 +77,12 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, from = "", 
     .filter(Boolean);
 
   // Money: the lines his ledger gained in the period.
+  // (Not what went into the wallet of one of his identities, which is that man's: the game writes his name before it.)
+  const others = normalizeCharacter(after?.character).identities.map((identity) => `${identity.name}: `);
   const lines = added(normalizeCharacter(before?.character).ledger, normalizeCharacter(after?.character).ledger)
-    .map((line) => ({ text: line.text, amount: line.amount, date: line.date }))
+    .filter((line) => !others.some((name) => line.text.startsWith(name)))
+    // (Cash too: what his streets and cash businesses pay never goes through the bank. Money drawn out or paid in moves both ways and is nothing.)
+    .map((line) => ({ text: line.text, amount: Math.round(((Number(line.amount) || 0) + (Number(line.cash) || 0)) * 100) / 100, date: line.date }))
     .filter((line) => line.amount);
   const money = lines.length
     ? {
@@ -101,8 +106,11 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, from = "", 
   // His ventures, companies, press, deals and offers (recapBusiness.js).
   const business = businessRecap(before, after, { from, to, totals: ventureTotals });
 
-  if (!places.length && !plans.length && !routines.length && !stats.length && !money && !people.length && !nights.length && !business) return null;
-  return normalizeRecap({ from, to, days, places, plans, routines, stats, money, people, nights, business });
+  // His streets (turf/trade.js).
+  const streets = streetsRecap(before, after);
+
+  if (!streets && !places.length && !plans.length && !routines.length && !stats.length && !money && !people.length && !nights.length && !business) return null;
+  return normalizeRecap({ from, to, days, places, plans, routines, stats, money, people, nights, business, ...(streets ? { streets } : {}) });
 };
 
 // His schedule with `recap` kept (one of the same period replaced), the newest RECAPS_KEPT.

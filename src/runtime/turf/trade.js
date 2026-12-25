@@ -11,7 +11,7 @@
 // No police and no downsides, as he decided. No luck: every figure is said before he pays. Pure.
 import { addGameDays, compareGameDates, diffGameDays, isCanonicalGameDate } from "../gameDates.js";
 import { drugById } from "../drugs.js";
-import { areaById, CITIES } from "./areas.js";
+import { areaById, CITIES, gangById } from "./areas.js";
 import { cityGround, gangsOf, payFor, withGangs } from "./ground.js";
 
 // How many of each a dealer sells in a day. Half of what he takes pays for him and for the drugs; the other half is his boss's.
@@ -126,4 +126,30 @@ export const settleTrade = (world, from, to) => {
     payments: Object.entries(sums).map(([kind, amount]) => ({ text: PAID_AS[kind], amount: Math.round(amount * 100) / 100 })).filter((one) => one.amount > 0),
     left: gone.map((one) => one.name),
   };
+};
+
+// What a period did to his streets, for the card at the top of its events (runtime/recap.js): { won, lost, left }, or null.
+export const streetsRecap = (before, after) => {
+  if (!after?.gangs && !after?.character?.turf?.length) return null;
+  const was = heldAreas(before), now = heldAreas(after), names = (ids) => ids.map((id) => areaById(id).name), women = tradeOf(after).women;
+  const out = { won: names([...now].filter((id) => !was.has(id))), lost: names([...was].filter((id) => !now.has(id))), left: tradeOf(before).women.filter((one) => !women.some((has) => has.id === one.id)).map((one) => one.name) };
+  return out.won.length || out.lost.length || out.left.length ? out : null;
+};
+
+// --- For the history of changes (runtime/recordChanges.js) -----------------------------------------------------------------------------
+// All that is kept of it, in one shape; and what a change to it was, in plain words, for the line with its Undo.
+export const gangsKept = (value) => { const world = { gangs: value }, { stands, fights } = gangsOf(world); return { stands, fights, ...tradeOf(world) }; };
+export const gangsMoved = (before, after) => {
+  const was = gangsKept(before), now = gangsKept(after), notes = [], place = (one) => (one.area ? areaById(one.area).name : gangById(one.gang).name);
+  const told = (key, says) => {
+    for (const one of now[key].filter((row) => !was[key].some((old) => old.id === row.id))) notes.push(`${says(one)}`);
+    for (const one of was[key].filter((row) => !now[key].some((old) => old.id === row.id))) notes.push(`Over: ${says(one)}`);
+  };
+  told("fights", (one) => `Fight for ${place(one)}, yours on ${one.due}`);
+  told("dealers", (one) => `${drugById(one.drug).name} dealer in ${place(one)}: ${one.name}`);
+  told("rackets", (one) => `${racketById(one.kind).name} in ${place(one)}`);
+  told("houses", (one) => `A house in ${place(one)}`);
+  told("women", (one) => `${one.name} at the house in ${place(one)}`);
+  for (const id of new Set([...Object.keys(was.stands), ...Object.keys(now.stands)])) if (was.stands[id]?.how !== now.stands[id]?.how) notes.push(`${gangById(id).name}: ${now.stands[id]?.how === "his" ? "work for you now" : now.stands[id]?.how === "allied" ? "stand with you" : "no longer with you"}`);
+  return notes;
 };

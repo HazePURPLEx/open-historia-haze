@@ -411,7 +411,7 @@ export const SheetScreen = ({ which, onClose }) => {
   const fortune = found === null ? undefined : found;
   // What a year brings and costs him, with the businesses he owns himself: the sum the phone's Bank shows too (phoneLife.js moneyAYear).
   const yearKept = useRuntimeState("world", (world) => JSON.stringify(moneyAYear(world, game.country, { date: game.gameDate })), `${game.country}|${game.gameDate}`);
-  const year = useMemo(() => JSON.parse(yearKept), [yearKept]), { own } = year;
+  const year = useMemo(() => JSON.parse(yearKept), [yearKept]), { own, streets } = year;
   // (And the shares he holds: Money and You had left them out, and the market's page had not. enterprise.js sharesHeld.)
   const shares = useRuntimeState("world", sharesHeld) || 0, sum = worthWith(netWorthOf(sheet, fortune === undefined ? null : fortune), own.worth);
   const worth = { ...sum, shares, total: sum.total + shares };
@@ -534,6 +534,7 @@ export const SheetScreen = ({ which, onClose }) => {
             <div><div style={soft}>Business income a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyIncome(sheet) + own.in)}</div></div>
             <div><div style={soft}>Pay a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyPay(sheet))}</div></div>
             <div><div style={soft}>Regular money in a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyRegular(sheet).in)}</div></div>
+            {streets > 0 && <div><div style={soft}>Your streets a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(streets)}</div></div>}
             <div><div style={soft}>Costs a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyUpkeep(sheet) + yearlyRegular(sheet).out + keepAYear(units, game?.gameDate || "") + own.out)}</div></div>
           </div>
           {fortune === undefined && <div style={{ ...soft, marginBottom: "0.5rem" }}>This game has no Fortune stat by the key set in Settings, so income and purchases are recorded but not paid.</div>}
