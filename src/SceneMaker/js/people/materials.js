@@ -170,11 +170,10 @@ export const skinMaterial = (maps, share, bars) => {
         float onHead = smoothstep(.02, .5, vScalp), worn = step(.5, scalp), h = sA.b * mix(1., mix(1., smoothstep(.80, 1., vScalp), smoothstep(.0, .02, vScalp)), worn) * mix(1., smoothstep(.34, .62, vEdge), worn * step(.05, vEdge)); onScalp = onHead * h * worn; { float bare = worn * step(.05, vEdge) * smoothstep(.62, .34, vEdge) * smoothstep(0., .4, vScalp); sB.b = mix(sB.b, .98, bare); c *= mix(1., .505 / clamp(sA.r, .34, .505), bare); }   // (skin cut bare under a fade is skin, not the shaded skin under hair)   // (under hair only the top is painted, well behind any hairline)
         if (worn < .5) onHead = smoothstep(.0, 1., vScalp) * smoothstep(-.108, -.050, vRest3.y - browAt.y); c = mix(c, hairTone * mix(.75, .30, worn), clamp(h * scalp * onHead, 0., 1.)); sB.a *= 1. - onScalp;
 #ifndef BODY
-        // carved: the shade that a face's bones throw, for the heads laid on scans: under the cheekbones, beside the nose, over the eyes, under the lower lip. Places are the head's own as it was modelled, from the eye
+        // carved: the shade that a face's bones throw, for the heads laid on scans: beside the nose, under the lower lip and the jaw, a little over the eyes; none under the eyes or in the cheek, where it aged them. Places are the head's own as it was modelled, from the eye
         if (carved > 0. && vPart < .5) { vec2 q = vec2(abs(vRest3.x), vRest3.y) - vec2(0., browAt.y); float front = smoothstep(browAt.z - .075, browAt.z - .030, vRest3.z);
-          float along_ = clamp((q.x - .031) / .034, 0., 1.), d = (q.y - mix(-.0570, -.0300, along_)) / mix(.0120, .0085, along_), cheek = exp(-d * d) * smoothstep(.029, .046, q.x) * smoothstep(.078, .062, q.x);
           float beside = exp(-pow((q.x - .0125) / .0042, 2.)) * smoothstep(-.036, -.026, q.y) * smoothstep(.012, -.002, q.y), lip = exp(-pow(q.x / .0125, 2.) - pow((q.y + .0745) / .0040, 2.)), hollow = exp(-pow((q.x - .0225) / .0150, 2.) - pow((q.y - .0125) / .0048, 2.)) + .7 * exp(-pow((q.x - .0115) / .0050, 2.) - pow((q.y - .0050) / .0085, 2.)), jaw = smoothstep(-.070, -.092, q.y - .35 * max(0., q.x - .02)) * .5;
-          c *= mix(vec3(1.), vec3(.64, .54, .50), carved * front * clamp(cheek * .46 + beside * .38 + lip * .42 + hollow * .50 + jaw * .4, 0., .8)); }
+          c *= mix(vec3(1.), vec3(.64, .54, .50), carved * front * clamp(beside * .34 + lip * .26 + hollow * .16 + jaw * .40, 0., .6)); }
 #endif
         // brows, hair by hair (tools/scene-maker-faces/skin.py: brows): of the hair's own colour, fair hair's a little deeper, black hair's a little softer
         float fairHair = smoothstep(.06, .42, dot(hairTone, vec3(.33))), fairBrow = smoothstep(.04, .22, dot(hairTone, vec3(.33)));
