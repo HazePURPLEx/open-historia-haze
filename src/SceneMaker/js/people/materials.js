@@ -149,7 +149,7 @@ export const skinMaterial = (maps, share, bars) => {
         vec3 lc = c * mix(mix(vec3(.88, .55, .53), vec3(.92, .68, .65), him), mix(vec3(1.10, .74, .74), vec3(1.02, .82, .80), him), deep); lc = mix(lc, c * vec3(.99, .84, .84), .45 * aged); lc = mix(lc, mix(lipTone, lipTone * vec3(.42, .34, .36) + c * .25, deep) * 2. * sA.r * (.9 + .2 * g1.r), paint.w * .80); c = mix(c, lc, lip);
 #ifndef BODY
         float onHead = smoothstep(.02, .5, vScalp), worn = step(.5, scalp), h = sA.b * mix(1., mix(1., smoothstep(.80, 1., vScalp), smoothstep(.0, .02, vScalp)), worn); onScalp = onHead * h * worn;   // (under hair only the top is painted, well behind any hairline)
-        c = mix(c, hairTone * mix(.75, .30, worn), clamp(h * scalp * onHead, 0., 1.)); sB.a *= 1. - onScalp;
+        if (worn < .5) onHead = smoothstep(.0, 1., vScalp) * smoothstep(-.108, -.050, vRest3.y - browAt.y); c = mix(c, hairTone * mix(.75, .30, worn), clamp(h * scalp * onHead, 0., 1.)); sB.a *= 1. - onScalp;
         // brows, hair by hair (tools/scene-maker-faces/skin.py: brows): of the hair's own colour, fair hair's a little deeper, black hair's a little softer
         float fairHair = smoothstep(.06, .42, dot(hairTone, vec3(.33)));
         if (vRest3.z > browAt.z - .035) { vec4 b4 = texture2D(brows, (vec2(abs(vRest3.x), vRest3.y) - browAt.xy - vec2(-.026, .004)) / vec2(.066, .032)); vec2 b2 = mix(b4.rg, b4.ba, him); vec3 bt = hairTone * mix(vec3(1.), vec3(.50, .43, .36), fairHair); c = mix(c, bt * mix(.62, 1.45, b2.y) + c * mix(.10, .16, fairHair), clamp(b2.x * brow * mix(1.18, .98, fairHair), 0., .95)); sB.a *= 1. - .6 * b2.x; }
