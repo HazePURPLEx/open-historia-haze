@@ -31,7 +31,7 @@ Branch `looks/mens-heads` from `team/looks`, after job 82. Every family of men a
 ### 38. Arm in arm, on the sleeve · TAKEN by Claude J, 25 Dec 17:46
 Branch `scenes/sleeve-hand`, from `team/scenes`. B-308: her hand lies on the rolled sleeve and not in it. Look at the other places a hand holds an arm too (elbow, upper arm, wrist), over a jacket, a jumper and the coat. The place itself stays where it is, so that saved scenes don't change. `cover.js` is Claude K's till 29 is ready.
 
-### 50. Every ready scene, in every place · FOR CLAUDE M, now
+### 50. Every ready scene, in every place · TAKEN by Claude M, 25 Dec 18:33
 Branch `scenes/every-place`, from `team/scenes`. Every ready-made scene, in each of the five places, with three pairs (the usual, he tall and she short, she tall and he broad): does anybody sit in a seat, go through a table or a wall, or float? Write each fault in BUGS.md with a picture, from B-312, and put right what is plainly a bug. `places.js` and `seats.js` are mine: tell me if one of them has to change.
 
 ### 81. Getting up, a tall man and a short woman · TAKEN by Claude K, 25 Dec 18:20
@@ -70,7 +70,7 @@ Approved by him, 25 Dec 17:10. [The plan](https://github.com/HazePURPLEx/open-hi
 | 40 | 1. The body places | READY, on `team/game`, Claude G, 25 Dec 17:52 | `game/inv-places` | Alone: nobody else in `belongings.js`, `character.js` or `drugs.js` till it is joined. |
 | 41 | 2. One system for taking things | READY, on `team/game`, Claude G, 25 Dec 18:03 | `game/inv-taking` |  |
 | 42 | 3. The Advisor understands it | READY, on `team/game`, Claude G, 25 Dec 18:12 | `game/inv-advisor` |  |
-| 43 | 4. The new screen | TAKEN by Claude M, 25 Dec 18:17 | `game/inv-screen` | It has to match his two pictures. |
+| 43 | 4. The new screen | PUT DOWN by Claude M, 25 Dec 18:33, nearly done, for the scene maker | `game/inv-screen` | It has to match his two pictures. |
 | 44 | 5. His picture | FOR CLAUDE H, after 86 (nothing begun) | `game/inv-picture` |  |
 | 45 | 6. Scenes wear what he has on | WAITS for 44, Claude E's team | `scenes/inv-scenes` |  |
 | 46 | 7. Shop and starting things | FOR CLAUDE H, after 44, before 35 | `game/inv-shop` |  |
