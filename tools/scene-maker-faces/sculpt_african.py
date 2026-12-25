@@ -47,7 +47,7 @@ def common(c,philtrum=1.,pout=None,mouth=1.,sulcus=1.,ball=1.,wing=1.,socket=1.,
     q=wing; c.push(('wingL',0,.5,1),[6,6,8],[.55*q,.1*q,.35*q]); c.push(('wingL',3.2,4.5,-1),[5,4.5,9],[-.2*q,0,-.7*q])
     q=socket; c.push(('eye',-9.5,11.5,8),[9,7,16],[0,0,-1.7*q]); c.push(('eye',4,12.5,10),[15,5.5,16],[0,0,-.9*q])
     q=brow; c.push(('eye',7,19,8),[20,8,18],[.2*q,0,1.0*q])
-    q=bone; c.puff(('eye',17,-17,2),[17,12,24],1.3*q); q=hollow; c.puff(('cornerL',17,6,-8),[16,16,24],-1.4*q)
+    q=bone; c.puff(('eye',17,-17,2),[17,12,24],.7*q); q=hollow; c.puff(('cornerL',17,6,-8),[16,16,24],-.4*q)
     him and c.smooth(('cornerL',7,17,-2),[17,17,20],5)   # (his cheek by the nose is ridged as it comes)
     q=jaw; c.puff(('earLowL',-5,-22,8),[14,14,24],2.2*q); c.puff(('earLowL',-16,-30,30),[13,10,24],1.2*q); c.puff(('earLowL',-22,-42,20),[20,12,30],-2.0*q)
 HOW={
