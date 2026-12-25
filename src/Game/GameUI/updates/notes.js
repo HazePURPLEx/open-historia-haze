@@ -96,6 +96,20 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/hisPart.js, powerEffects.js, mayOffer.js (docs/integration/his-own-army).
+  {
+    id: "2026-12-rules-out",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Rules that weren't yours are out",
+      items: [
+        "You can order your army into a country with nuclear weapons now. Before, only an Action sent it there.",
+        "A power's effect counts for as much as you write on it. Before, it stopped at ten times.",
+        "Anybody you know who is 18 or over can be offered a drink, a smoke or a drug, a real politician too. They can still say no.",
+      ],
+    }],
+  },
   // Game/GameUI/companyAccount.jsx, runtime/races.js partyText, YourWeek.jsx (docs/integration/stands).
   {
     id: "2026-12-books-agree",
@@ -121,7 +135,7 @@ const NEW_UPDATES = [
         "Your Things page shows you with a place for everything: head to feet, both hands, both wrists, pockets, a holster and every bag you have with you.",
         "In the middle is you, dressed in what you have on. Under Change you say what a thing looks like, where it goes, and whether it's hidden.",
         "Press a place to see what's in it and what could be, or drag a thing from one place to another. On a phone, hold it for a moment first.",
-        "Have a glass, smoke one or share it, straight from the page, with anybody you know who is 18 or over, a real politician too. They can say no. At the top it says how clear-headed you are.",
+        "Have a glass, smoke one or share it with a friend, straight from the page. At the top it says how clear-headed you are.",
         "The Shop sells hats, gloves, belts, a holdall, a holster, drink and tobacco. What you buy knows where it goes and how it looks on you.",
         "At the bottom you read exactly what your Advisor is told of what you have on you.",
       ],

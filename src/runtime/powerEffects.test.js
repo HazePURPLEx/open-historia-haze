@@ -12,7 +12,7 @@ test("a power's effects are read in the player's words", () => {
   assert.deepEqual(readPowerEffects("suspicion falls *2"), [{ kind: "falls", stat: "suspicion", factor: 2 }]);
   assert.deepEqual(readPowerEffects("no numbers here"), []);
   assert.equal(powerEffectsOf({ powers: [...gemini.powers, { name: "Calm", effects: "stress rises ×0.5" }] }).rises.stress, 0.25);
-  assert.equal(powerEffectsOf({ powers: [{ name: "Typo", effects: "learning ×500" }] }).learning, 10);
+  assert.equal(powerEffectsOf({ powers: [{ name: "Typo", effects: "learning ×500" }] }).learning, 500);
 });
 
 test("a rise of his stat is as his powers have it, a fall and a value set are not", () => {
