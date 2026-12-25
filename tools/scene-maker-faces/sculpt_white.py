@@ -66,6 +66,7 @@ def sculpt(h,D,q):
     if 'ridge' in q: b=e[1]+.017; w=bell((y-b)/.016)*ss(.056,.040,X)*front; M[:,2]+=w*q['ridge']*MM
     if 'eyes' in q:
         o=q['eyes']; w=near_eye(V,e,.0185,.036)[:,None]; c=np.c_[s*e[0],np.full(len(s),e[1]),np.full(len(s),e[2])]; M+=w*(np.c_[s*o.get('x',0),np.full(len(s),o.get('y',0)),np.full(len(s),o.get('z',0))]*MM+(V-c)*(o.get('size',1)-1))
+    b=np.zeros(len(V),bool); b[np.unique(h.F)]=1; b=np.where(~b&(y<ti[1])&(z>.04)&(y>ch[1]-.03)&(X<.032))[0]; M[b]=M[b].mean(0)*[0,1,1]-[0,0,.0006]   # teeth and tongue go together, as they are
     V=V+M
     if q.get('cheek'):
         e=middle(h,V); X=np.abs(V[:,0]); n,c=L('nose'),L('cornerL')
