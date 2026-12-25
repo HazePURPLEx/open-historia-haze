@@ -11,6 +11,7 @@
 
 import React, { useMemo, useState } from "react";
 import { togetherWith } from "../../runtime/household.js";
+import { HerSentence } from "./herSentence.jsx";
 import { cravingOf, mirrorsOf } from "../../runtime/mirrors.js";
 import { askAdvisor } from "../../runtime/quickCommands.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -105,6 +106,7 @@ export const MirrorTab = ({ form = "", date = "", fmt }) => {
 
       {/* Each card as tall as it needs, not as its neighbour: the secret stood half empty beside the code (2026-12-20). */}
       <div style={{ alignItems: "start", display: "grid", gap: "0.8rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 18rem), 1fr))" }}>
+        {!known && her.recognise && <section style={card} aria-label="What she knows you by"><div style={title}>What she knows you by</div><HerSentence name={her.name} sentence={her.recognise} look={soft} button={button(true)} /></section>}
         {her.secret && (
           <section style={card} aria-label="Your secret">
             <div style={title}>Your secret</div>

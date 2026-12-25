@@ -9,7 +9,7 @@ import { PIECES, PLACES } from "./places.js";
 const rad = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), V = (a) => new THREE.Vector3(...a);
 export const createStage = async (canvas, { base = "assets/", quality = "auto" } = {}) => {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: false });
-  renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .78;
+  renderer.debug.checkShaderErrors = false; renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .78;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .05, 40), back = new THREE.Color("#15110e"); scene.background = back;
   const rooms = await loadRooms(base), materials = createMaterials(base, renderer), lights = new THREE.Group(), here = new THREE.Group(); scene.add(lights, here);
 
@@ -139,7 +139,7 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
   setLevel(pace.step); materials.texture("city.webp"); materials.light("light-living.webp"); await materials.ready(); setPlace("living");
   return {
     lights: { key, rim, fill, side, face, scene, renderer },
-    scene, camera, renderer, dispose, render, rest, picture, ground, free, furniture, moveFurniture, setPlace, setPerson, setView, setInsets, orbit, pan, zoom, fit, lookAt, toScreen, toWorld, toFloor, rayAt: (x, y) => aim(x, y).clone(), pick,
+    scene, camera, renderer, dispose, render, rest, ready: (most = 6000) => Promise.race([renderer.compileAsync(scene, camera).catch(() => {}), new Promise((done) => setTimeout(done, most))]), picture, ground, free, furniture, moveFurniture, setPlace, setPerson, setView, setInsets, orbit, pan, zoom, fit, lookAt, toScreen, toWorld, toFloor, rayAt: (x, y) => aim(x, y).clone(), pick,
     pickAt: pick, setLively: (on2) => { lively = Boolean(on2); }, frame: (pts) => { const [w, h] = clear(), { mid, far } = fitTo(pts.map((p) => (p.isVector3 ? p : V(p))), want.yaw, want.pitch, [w, h]); want.on.copy(mid); want.far = clamp(far * H / Math.max(80, h), .5, 9); kick(); }, snap: () => { Object.assign(view, { yaw: want.yaw, pitch: want.pitch, far: want.far }); view.on.copy(want.on); kick(); },
     relight: light, get every() { return every; }, set every(ms) { every = Math.max(1000 / 60, ms || 0); }, get place() { return place?.id; }, get places() { return PLACES.map((p) => (p === place ? { id: p.id, label: p.label, spots: spots() } : { id: p.id, label: p.label, spots: p.spots })); }, get spots() { return spots(); }, get view() { return { yaw: view.yaw, pitch: view.pitch, far: view.far, on: view.on.toArray() }; }, get level() { return pace.step === 0 ? "low" : pace.step < 3 ? "medium" : "high"; }, set level(n) { setLevel(NAMED[n] ?? 1); }, get moving() { return easing > 0 || changed; },
   };

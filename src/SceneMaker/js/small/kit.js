@@ -25,7 +25,7 @@ export const alive = (people, move) => {
     const breath = { him: Math.sin(t * 1.35), her: Math.sin(t * 1.5 + 1.1) }, blink = (w) => { const x = (t + (w === "her" ? 1.7 : 0)) % 4.3; return x < .16 ? Math.sin(x / .16 * Math.PI) : 0; };
     for (const w of WHO) { add(w, "spine02", X, breath[w] * -.55); add(w, "spine01", X, breath[w] * -.45); }
     const face = (w, f) => { const s = Math.max(f.shut ?? .12, blink(w)); people[w].setFace({ open: 0, wide: 0, round: 0, press: 0, tongue: 0, frown: 0, browUp: .1, smile: .2, lookX: 0, lookY: 0, ...f, blinkL: s, blinkR: s }); };
-    move({ t, add, neck, face, breath, blink });
+    move({ t, add, neck, face, breath, blink, people });
   };
 };
 // Kissing, drawing apart to look, now and then her brow to his lips. `up`: who is above or in front. `by`: how far the heads draw apart, in degrees.

@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-your-list",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "From your list",
+      items: [
+        "A new game opens straight on its own screens. The old map and its buttons no longer come up first.",
+        "Whoever wins a vote abroad is put in office by itself, in more of the ways the story can tell it.",
+        "Where it still asks who holds an office, it opens on the one that was voted on.",
+        "Each of the three women from your past lives has one sentence she knows you by. It's on her page: text it to her and she knows, every time.",
+      ],
+    }],
+  },
   // SceneMaker/js/stage (pace.js, the light), people/people.js (hair laid once the slider rests).
   {
     id: "2026-12-better-scene-maker",
@@ -65,6 +79,80 @@ const NEW_UPDATES = [
         "It draws more lightly while things move and as sharply as your screen can show once they stop. If your computer is busy for a moment, the picture gets its quality back afterwards.",
         "The small moving pictures in a scene stay sharp now. They used to turn blocky after a second.",
         "New light in every room: black is black, skin has depth and faces have a lit side and a shaded one.",
+        "Eleven faces to start from for her and eight for him, with fourteen more sliders for the face, an age, freckles, beauty marks and scars. They're under Body.",
+        "Everybody in your game you haven't made has a look of their own from their name: a face, a build, hair and clothes, the same every time.",
+        "Surprise me, under People, makes somebody new.",
+        "New hair: soft hairlines, real strands, nine new styles for her and five for him, and beards that grow from the skin.",
+        "Seraphina, Valeria and Sophie are three different women now.",
+      ],
+    }],
+  },
+  // runtime/turf, PoliticalMap/turfOver.js, power/UnderworldTab.jsx (S-2).
+  {
+    id: "2026-12-turf-and-gangs",
+    kind: "major",
+    date: "2026-12-25",
+    banners: [{
+      theme: "theStreets",
+      title: "Turf and Gangs",
+      subtitle: "London is cut up, and it can be yours",
+      lead: "Seven gangs hold London's boroughs. Take their streets one by one or a whole gang at once, and run what you like on them. It's open whichever life you live, and it all counts for the Warlord.",
+      sections: [
+        {
+          heading: "Turf on the map",
+          icon: "flag",
+          items: [
+            "Open the United Kingdom on the Political map and press Turf to see whose streets are whose. Yours are gold.",
+            "Press a borough to fight for it or buy it. You see the days or the price first, and a fight you start is always won.",
+            "Streets you hold pay you in cash, and their men are yours.",
+          ],
+        },
+        {
+          heading: "The gangs",
+          icon: "swords",
+          items: [
+            "Each has a boss, men and streets of its own. They're all on a new page, Underworld, in Power.",
+            "Take one over, buy it out, or join with it and count its men as yours.",
+          ],
+        },
+        {
+          heading: "What you run there",
+          icon: "book",
+          items: [
+            "Hire dealers, set up rackets and open an escort house. Each says what it costs and brings before you pay.",
+            "The women at the house asked to work there. Each keeps most of what she earns and goes when she said she would.",
+          ],
+        },
+      ],
+    }],
+  },
+  // PoliticalMap/lifeMarks.js, LifeHere.jsx (B-125).
+  {
+    id: "2026-12-life-on-political",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Your life on the Political map",
+      items: [
+        "The people in your life, your home, your cars and your businesses are on the Political map now, with the same icons as on the Atlas. You see them on Plain and on Yours.",
+        "Where several are close together there's one icon with a number. Go nearer and it comes apart, or press it for a list of who's there.",
+        "Press anybody to open their page.",
+        "You can go much nearer on the Political map: one city can fill the screen.",
+      ],
+    }],
+  },
+  {
+    // GameUI/phoneShop.jsx, runtime/shop.js, runtime/drugs.js (docs/integration/shop/README.md).
+    id: "2026-12-shop",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "The Shop",
+      items: [
+        "Your phone has a Shop: clothes, gear, gifts and gadgets, paid from your bank and kept with your things.",
+        "Press the lock at the top and you're on the black market: drugs, fake papers and the rest.",
+        "Take something and the story knows it for the rest of the day. It wears off by tomorrow.",
+        "Offer some to somebody by text. They say yes or no themselves, and you'll notice it in how they write.",
       ],
     }],
   },

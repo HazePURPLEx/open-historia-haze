@@ -29,6 +29,20 @@ export const openPack = async (url, onBytes) => {
   return out;
 };
 
+/** The faces to start from and the later sliders (`{who}.faces.bin`) put with the body they belong to. Each is one more end: a `face` is all or nothing (look.face), a slider
+    goes from its middle (`from`) as far as `per`. They move the skin of the head; only what is `always` there (her neck, made a
+    little shorter) moves bones too. */
+export const withFaces = (data, faces) => {
+  if (!faces?.meta?.ends) return data; const { meta } = data, at = meta.ends.length, none = meta.radii.map(() => 0), thin = Object.values(meta.girth).map((g) => g.map(() => 0));
+  const nj = data.joints.length, joints = new Float32Array((at + faces.meta.ends.length) * nj); joints.set(data.jointEnds); data.jointEnds = joints;
+  faces.meta.ends.forEach(({ land, eyes, bones = {}, ...e }, i) => {
+    for (const [b, [head, tail]] of Object.entries(bones)) { joints[(at + i) * nj + b * 6 + 1] = head; joints[(at + i) * nj + b * 6 + 4] = tail; }
+    meta.ends.push(e); meta.radiiEnds.push(none); meta.girthEnds.push(thin); for (const [k, l] of Object.entries(meta.land)) l.ends.push(land[k] ?? [0, 0, 0]); for (const w of ["left", "right"]) meta.eyes[w].ends.push(eyes[w]);
+    data[`m${at + i}i`] = faces[`m${i}i`]; data[`m${at + i}d`] = faces[`m${i}d`];
+  }); for (const k of ["lidUL", "lidDL", "lidUR", "lidDR", "lashOn", "apart"]) data[k] = faces[k];   // (where the lids' edges are: lids.js)
+  if (faces.nose) { data.headPart = data.headPart.slice(); for (const i of faces.nose) data.headPart[i] = 1; } return data;   // (inside the nostrils it is as dark as inside the mouth)
+};
+
 /** A picture holding four grey pictures (top left, top right, bottom left, bottom right) becomes one RGBA array. */
 export const openQuads = async (url, onBytes) => {
   const blob = await (await fetch(url)).blob();
@@ -38,10 +52,7 @@ export const openQuads = async (url, onBytes) => {
   const cv = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(W, W) : Object.assign(document.createElement("canvas"), { width: W, height: W });
   const cx = cv.getContext("2d", { willReadFrequently: true });
   cx.drawImage(bmp, 0, 0); bmp.close();
-  const d = cx.getImageData(0, 0, W, W).data, out = new Uint8Array(S * S * 4);
-  for (let y = 0; y < S; y++) for (let x = 0, o = y * S * 4; x < S; x++, o += 4) {
-    const a = (y * W + x) * 4, b = ((y + S) * W + x) * 4;
-    out[o] = d[a]; out[o + 1] = d[a + S * 4]; out[o + 2] = d[b]; out[o + 3] = d[b + S * 4];
-  }
-  return { data: out, size: S };
+  const d = new Uint32Array(cx.getImageData(0, 0, W, W).data.buffer), n = S * S, out = new Uint32Array(n);   // (a whole corner at a time: red is the lowest byte)
+  for (let y = 0, o = 0; y < S; y++) { let a = y * W, b = (y + S) * W; for (const end = o + S; o < end; o++, a++, b++) out[o] = (d[a] & 255) | ((d[a + S] & 255) << 8) | ((d[b] & 255) << 16) | (d[b + S] << 24); }
+  return { data: new Uint8Array(out.buffer), size: S };
 };

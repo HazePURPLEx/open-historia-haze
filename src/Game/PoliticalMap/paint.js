@@ -92,7 +92,7 @@ const drawName = (g, view, text, [x, y, half], { most, least, weight, shade = 1,
     g.fillText(line, px, down);
   });
   g.globalAlpha = 1;
-  if (view.named && shade > 0.5) view.named.push({ x, y, half: Math.max(...fits.lines.map((line) => line.length)) * fits.size * 0.27, size: fits.lines.length * fits.size * 1.12 });
+  if (view.named && shade > 0.5) view.named.push({ x, y, half: Math.max(...fits.lines.map((line) => line.length)) * fits.size * 0.27, size: fits.lines.length * fits.size * 1.12, up: lift });
   return true;
 };
 // The name of something too small to carry it, on a label over it: under the pointer, or picked.
@@ -196,7 +196,7 @@ export const paint = (g, model, view, state) => {
   const X = (x) => (x - view.x) * view.k + view.width / 2, Y = (y) => (y - view.y) * view.k + view.height / 2;
   const unnamed = new Set(), spaces = [...off];
   // (Where the names and marks are, on the map: the counters of a war and his robots keep off them, warScene.js and squads.js.)
-  view.named = scene || state.robots?.size ? [] : null;
+  view.named = scene || state.robots?.size || state.life?.length ? [] : null;
   for (const country of model.countries) if (country.name && country !== open && !drawName(g, view, names(country.name), country.shape.name, { most: 26, least: 9.5, weight: 700, shade: open ? 0.35 : 0.95, edge: Boolean(shade) && !open, taken: spaces })) unnamed.add(country);
   // His own country always has its name, beside it where it is too small to carry it, and a press on that name opens it (flatMap.js).
   const his = !open && state.home ? model.country.get(state.home) : null;
