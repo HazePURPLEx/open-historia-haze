@@ -218,24 +218,26 @@ export const clothMaterial = (map, weave, lap, bars, loose) => {
 export const hairMaterial = (strips, bars) => {
   const u = { strips: { value: strips }, tint: { value: new Color("#4b2c1b") }, fall: { value: new Vector3() } };
   const m = build({ roughness: .6, metalness: 0, side: DoubleSide, alphaTest: .3, alphaToCoverage: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor }, {
-    vhead: "attribute vec3 tan; attribute vec4 ha; varying vec3 vTan; varying vec4 vHa; uniform vec3 fall;", vertex: "vHa = ha;",
+    vhead: "attribute vec3 tan; attribute vec4 ha; varying vec3 vTan, hairZ; varying vec4 vHa; uniform vec3 fall;", vertex: "vHa = ha;",
     after: "transformed += (bindMatrixInverse * vec4(fall * ha.x, 0.)).xyz;", turn: "vTan = normalize(normalMatrix * (bindMatrixInverse * vec4(qturn(dqR, tan), 0.)).xyz);",
-    // two locks may run through each other: each is taken for up to 1 mm nearer or farther than it is, so that one of them wins and they do not flicker
-    last: "{ float z = mvPosition.z + (fract(ha.z * 37.) - .5) * .002 * (1. - ha.w); gl_Position.z = (projectionMatrix[2][2] * z + projectionMatrix[3][2]) / -z * gl_Position.w; }",
-    head: "varying vec3 vTan; varying vec4 vHa; uniform sampler2D strips; uniform vec3 tint; vec4 hs; vec3 hairT, hairS1, hairS2; float hairD, hairJ, hairThin, own;",
+    // two locks may run through each other: each is taken for up to 1 mm nearer or farther than it is, by its own number, so that one of them wins and they do not flicker
+    last: "hairZ = vec3(projectionMatrix[2][2], projectionMatrix[3][2], mvPosition.z + (fract(ha.z * 37.) - .5) * .002 * (1. - ha.w)); gl_Position.z = (hairZ.x * hairZ.z + hairZ.y) / -hairZ.z * gl_Position.w;",
+    // and every strand lies as near as it is round, and a little nearer or farther by itself, so that where two locks go through each other they part strand by strand, never in one straight cut
+    end: "{ float z = hairZ.z + ((groove - .6) * .7 + (own - .5) * .16) * .0065 * (1. - vHa.w); gl_FragDepth = clamp((hairZ.x * z + hairZ.y) / -z * .5 + .5, 0., 1.); }",
+    head: "varying vec3 vTan, hairZ; varying vec4 vHa; uniform sampler2D strips; uniform vec3 tint; vec4 hs; vec3 hairT, hairS1, hairS2; float hairD, hairJ, hairThin, own, groove;",
     // ha: how freely it swings, how open it lies (1 outside), the lock's own number, and how near the edge of the hair it is (1 at it, 0 from 20 mm in)
     colour: /* glsl */`
       hs = texture2D(strips, vP); own = fract(sin(floor(vP.x * 360.) * 12.9898) * 43758.5453); float far = max(0., log2(max(length(dFdx(vP * 1024.)), length(dFdy(vP * 1024.)))));
       { float in_ = (1. - vHa.w) * 20.; diffuseColor.a = clamp(hs.r * (1.15 + .22 * far) - .10, 0., 1.) * smoothstep(-1.5, 2.5, in_ - own * own * 9.); }   // (at the edge of the hair every strand begins at a place of its own)
       // A lock is light on the round of it and dark in the gaps: fair hair goes from brown or deep gold there to its own colour on top, never one pale colour all over.
-      float lum = dot(tint, vec3(.30, .59, .11)), fair = smoothstep(.03, .35, lum), tone = mix(hs.g, .5, .30 * min(far * .5, 1.)), groove = smoothstep(.30, .92, hs.a), top = smoothstep(.12, .80, vHa.y * mix(.40, 1., groove));
-      hairD = mix(.30, 1., vHa.y) * mix(.55, 1., groove); hairJ = (hs.g - .5) * .22 + (vHa.z - .5) * .10; hairThin = .22 * smoothstep(.3, 1., vP.y) + .04;
-      vec3 deep = pow(tint, vec3(1.45, 1.60, 1.75)) * vec3(1.08, 1., .80) * mix(.30, .44, fair), c = mix(deep, tint * 1.14 + .008 * (1. - fair), top) * mix(.62, 1.38, tone) * (.90 + .20 * vHa.z);
-      { float k = (.25 + 2.2 * tone * tone) * top; hairS1 = (vec3(.030) + tint * .035) * k; hairS2 = (pow(tint, vec3(.75)) * .13 + vec3(.020, .0185, .0170) * (1. - .6 * fair)) * k; } diffuseColor.rgb = c;`,
+      float lum = dot(tint, vec3(.30, .59, .11)), fair = smoothstep(.03, .35, lum), tone = mix(hs.g, .5, .30 * min(far * .5, 1.)); groove = smoothstep(.30, .92, hs.a); float top = smoothstep(.12, .80, vHa.y * mix(.40, 1., groove));
+      hairD = mix(mix(.42, .30, fair), 1., vHa.y) * mix(mix(.70, .55, fair), 1., groove); hairJ = (hs.g - .5) * .22 + (vHa.z - .5) * .10; hairThin = .22 * smoothstep(.3, 1., vP.y) + .04;
+      vec3 deep = pow(tint, vec3(1.45, 1.60, 1.75)) * vec3(1.08, 1., .80) * mix(.30, .44, fair) + vec3(.0085, .0062, .0048) * (1. - fair), c = mix(deep, tint * 1.14 + vec3(.014, .012, .0105) * (1. - fair), top) * mix(.62, 1.38, tone) * (.90 + .20 * vHa.z);
+      { float k = (.25 + 2.2 * tone * tone) * top; hairS1 = (vec3(.030) + tint * .035) * k; hairS2 = (pow(tint, vec3(.75)) * .13 + vec3(.015, .0138, .0125) * (1. - .5 * fair)) * k; } diffuseColor.rgb = c;`,
     rough: "", normal: /* glsl */`normal *= faceDirection; hairT = normalize(vTan); {   // (a lock is lit by the way the hair lies, whichever side of it is seen)
       vec3 side = normalize(cross(normal, hairT)); normal = normalize(normal + side * (hs.b - .5) * 1.1 * (1. - .5 * min(far * .5, 1.))); hairT = normalize(hairT + normal * (hs.g - .5) * .12); }`,
     cut: /* glsl */`{ float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); diffuseColor.a = clamp(diffuseColor.a + (n - .5) * .24 * step(diffuseColor.a, .98), 0., 1.); if (diffuseColor.a < .14) discard; }`,
-    ao: /* glsl */`reflectedLight.indirectDiffuse *= computeMultiBounceOcclusion(hairD, material.diffuseContribution); reflectedLight.indirectSpecular *= hairD * hairD * .6 * mix(vec3(1.), sqrt(tint), .5);`, hair: true,
+    ao: /* glsl */`reflectedLight.indirectDiffuse *= computeMultiBounceOcclusion(hairD, material.diffuseContribution); reflectedLight.indirectSpecular *= hairD * hairD * .6 * mix(vec3(1.), sqrt(tint), .62);`, hair: true,
   }, u, "hair", { push: pushed("hair", bars) });
   return m;
 };

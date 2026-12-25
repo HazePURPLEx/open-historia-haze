@@ -39,7 +39,7 @@ export const WARDROBE = {
     glasses: [o("none", "None"), o("round", "Round, thin"), o("square", "Square, dark"), o("shades", "Sunglasses"), o("aviator", "Aviators")],
     earrings: [o("none", "None"), o("studs", "Small studs")],
     necklace: [o("none", "None"), o("chain", "Fine chain"), o("pendant", "Pendant")],
-    hair: [o("short", "Side parting"), o("swept", "Swept back"), o("crop", "Textured crop"), o("slicked", "Slicked back"), o("curly", "Curls"), o("tied", "Tied back"), o("buzz", "Buzz cut"), o("none", "Shaved"), o("tousled", "Medium, tousled"), o("shoulder", "To the shoulders"), o("undercut", "Undercut"), o("fade", "Side fade, parted"), o("afro", "Afro")],
+    hair: [o("short", "Side parting"), o("swept", "Swept back"), o("crop", "Textured crop"), o("slicked", "Slicked back"), o("curly", "Curls"), o("tied", "Tied back"), o("buzz", "Buzz cut"), o("none", "Shaved"), o("tousled", "Medium, tousled"), o("shoulder", "To the shoulders"), o("undercut", "Undercut"), o("fade", "Side fade, parted"), o("afro", "Afro"), o("waves", "Shoulder-length waves"), o("longback", "Long, top tied back")],
   },
   her: {
     under: [o("bra", "Bra and briefs"), o("croptop", "Crop top and shorts"), { ...o("swimsuit", "Swimsuit"), swim: true }, { ...o("bikini", "Bikini"), swim: true }, { ...o("sporty", "Sporty two-piece"), swim: true }, { ...o("laceset", "Lace-trimmed bra and briefs"), home: true }, { ...o("bralette", "Bralette and briefs"), home: true }, { ...o("bodysuit", "Bodysuit"), home: true }],
@@ -51,7 +51,7 @@ export const WARDROBE = {
     glasses: [o("none", "None"), o("round", "Round, thin"), o("square", "Square, dark"), o("shades", "Sunglasses"), o("aviator", "Aviators")],
     earrings: [o("none", "None"), o("studs", "Small studs"), o("hoops", "Hoops"), o("drops", "Drops")],
     necklace: [o("none", "None"), o("chain", "Fine chain"), o("pendant", "Pendant")],
-    hair: [o("medium", "Shoulder length"), o("wavy", "Long loose waves"), o("straight", "Long and straight"), o("fringe", "Soft fringe"), o("bob", "Sleek bob"), o("ponytail", "High ponytail"), o("halfup", "Half up"), o("bun", "Low bun"), o("pixie", "Pixie cut"), o("curls", "Natural curls"), o("braids", "Box braids"), o("none", "Shaved"), o("loose", "Loose waves, side parting"), o("flowing", "Very long"), o("curtain", "Long, curtain fringe"), o("blunt", "Long, straight fringe"), o("lob", "Tousled bob"), o("braid", "Single braid"), o("sleek", "Sleek low ponytail"), o("topknot", "High messy bun"), o("afro", "Afro")],
+    hair: [o("medium", "Shoulder length"), o("wavy", "Long loose waves"), o("straight", "Long and straight"), o("fringe", "Soft fringe"), o("bob", "Sleek bob"), o("ponytail", "High ponytail"), o("halfup", "Half up"), o("bun", "Low bun"), o("pixie", "Pixie cut"), o("curls", "Natural curls"), o("braids", "Box braids"), o("none", "Shaved"), o("loose", "Loose waves, side parting"), o("flowing", "Very long"), o("curtain", "Long, curtain fringe"), o("blunt", "Long, straight fringe"), o("lob", "Tousled bob"), o("braid", "Single braid"), o("sleek", "Sleek low ponytail"), o("topknot", "High messy bun"), o("afro", "Afro"), o("crownbraid", "Braid round the head"), o("sidebraids", "Two braids")],
   },
 };
 
