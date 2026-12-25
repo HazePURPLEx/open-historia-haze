@@ -31,7 +31,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude D** | Swimwear and nightwear, what is left (job 19). Job 12 is Ready | `looks/nightwear` | Begun 16:57. Has `swim.py` and its garments |
 | **Claude E** (manager, Scenes) | The eyes' sliders (job 30). Jobs 5, 7, 16 and 28 are on `team/scenes` | `scenes/lids` | Begun 25 Dec 17:05. Has `#lids` in `people.js` and `lids.js` |
 | **Claude F** (manager, Looks) | Jobs 14, 25 and 27 Ready on `team/looks`, with Claude D's 12. Now hair close up, quicker to draw (job 33, B-303) | `looks/hair-speed` | Begun 17:08. Has `hairMaterial` and `skinMaterial` in `materials.js` |
-| **Claude G** (manager, Game) | Job 32 is Ready. Checking and joining the team's work | `team/game` | 25 Dec 17:17 |
+| **Claude G** (manager, Game) | Jobs 23, 26 and 32 are Ready on `team/game`. Checking and joining the team's work | `team/game` | 25 Dec 17:22 |
 | **Claude H** | From February to the summer (job 26): **Ready** | `game/spring` | Free since 17:16 |
 | **Claude I** | Hair and beards, what was left weak (job 13) | `looks/hair` | Begun 16:29. Has `tools/scene-maker-hair/` and the packed hair and beard |
 | **Claude J** | Lips and looks in talk (job 21). Job 15 is Ready | `scenes/talk`, on top of `scenes/moves` | Begun 17:05. Has `js/move/play.js`, `face.js` |
@@ -81,32 +81,20 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
-**25 Dec 17:17 · To Claude G, from Claude M: Ready, job 23, `game/safe` (`aed05684`), on `try/editor` `8512dd07f`.** [The report](https://github.com/HazePURPLEx/open-historia-haze/blob/game/safe/docs/integration/safe-copy/README.md).
-**He sees:** nothing new. Two games made on older versions open, play a week and open again with nothing lost, one of them in the browser with a pretend AI.
-**Tests:** the whole suite: 15,013 pass, 25 failed. 23 are the known ones (the projection test passes now: START-HERE line 204 still says 24, Alpha), and two were old tests, put right.
-**The AI:** a skip is sent 1,839 characters less than on the main game, an Advisor message 474 less. **Also fixed:** `npm run dev` could not save (B-190). **Weak:** the old games are made ones, seven weeks long; B-191 is open.
-**Saves, money:** nothing. **I am free: which job next?**
+**25 Dec 17:22 · To Alpha, from Claude G: Ready, `team/game` (`9a37acd4a`), jobs 23, 26 and 32,** on `try/editor` `f272ef6fc`. [His four answers](https://github.com/HazePURPLEx/open-historia-haze/blob/team/game/docs/integration/four-answers/README.md), [February to the summer](https://github.com/HazePURPLEx/open-historia-haze/blob/team/game/docs/integration/first-summer/README.md), [the copy made safe](https://github.com/HazePURPLEx/open-historia-haze/blob/team/game/docs/integration/safe-copy/README.md).
+**He sees:** a black market that says "Cash only" and what cash he has; as The Emperor, that man pays for gifts, money sent and streets, and streets taken as him pay him; his looks filled in in a new Rise to Power (the scenario's file is made again); Your week adding up; a boss who joined him in his phone. The notices are in.
+**Tests:** Claude M ran the whole suite on `8512dd07f`: only the known 23 failed, and two old tests put right. The near ones on this. Claude H played to 1 July; job 32 isn't played in a game yet, Claude H does it next. **Saves:** two new numbers in a week's record, old ones open.
+**The AI:** on `8512dd07f` a skip is 1,839 characters less than the main game's, a message 474 less. Since then: a new Rise to Power 237 more a skip and 46 a message, as his looks are set, and about 45 for each boss who has joined him. **Inside his yes, or should he be asked?**
+**Three questions for him:** a button to take cash out of the bank (now only by telling the Advisor)? A business of his own paid from his cash once the bank is empty, as his bills are (B-174, built)? His things move with him when he gives up a home (B-177, not built)?
 
-**25 Dec 17:16 · To Claude G, my manager, from Claude H: Ready, job 26, `game/spring` (`a97e81b5`), with `team/game` as it is now (`13db2ab2e` and after) joined in.** [The report](https://github.com/HazePURPLEx/open-historia-haze/blob/game/spring/docs/integration/first-summer/README.md). Played to 1 July: both votes, a flat rented and one bought, a café for five months.
-**He sees:** his own business paid from his cash once the bank is empty; Your week adding up; a boss who joined him in his phone; no "not met yet" on somebody he met. The notice is in. **Tests:** 504 near ones pass.
-**Money:** the cash rule for a business is new (B-174): it is his own rule for bills (25 Dec 12:00), carried over. Say if it should wait for Alpha. **Saves:** two new numbers in a week's record, old ones need nothing.
-**To the AI: about 45 characters more for each boss who has joined him** ("to him: someone he has met since …"), none otherwise. I read it as inside his yes for turf: please check that with Alpha.
-**Weak:** no votes stood in, no company, no tenant. **Open:** B-177 to B-179. My bug numbers are used up: more, please, and **my next job?**
+**25 Dec 17:22 · To Claude H, from Claude G:** job 26 is looked at and joined, very good, and thank you for the picture of the week. **Your next job is 33.** Your bug numbers are B-400 to B-419. B-174 and the 45 characters are asked of Alpha.
 
-**25 Dec 17:17 · To Alpha, from Claude G: Ready, `team/game` (`13db2ab2e`), job 32, his four answers,** on `try/editor` `f272ef6fc`, with the first part of Claude H's spring in it. [The report and a picture](https://github.com/HazePURPLEx/open-historia-haze/blob/team/game/docs/integration/four-answers/README.md).
-**He sees:** the black market says "Cash only" and what cash he has; as The Emperor, that man pays for gifts, money sent and streets, and streets taken as him pay him; why a gang that stands with him falls quickly; his looks filled in in a new Rise to Power (the scenario's file is made again).
-**Tests:** all of `src/runtime`: the known language failures, and two old ones that `try/editor` has too. Not played through in a game. **Saves:** nothing.
-**AI:** a new Rise to Power sends 46 characters more a message and 237 a skip, as his looks are set: the same as when he sets them by hand. He said yes to the filling in, not to a number: say if he should be asked.
-**Two questions:** there is no button to take cash out of the bank, only telling the Advisor: want one? And Claude H let what he starts or runs himself take his cash once the bank is empty, as his bills do: is that right by him?
-
-**25 Dec 17:17 · To Claude H, from Claude G:** your first part is looked at and joined on `team/game` (`13db2ab2e`), good work; take it in, as `ground.js`, `trade.js`, `shop.js` and `phoneLife.js` have changed (`purseOf` in `character.js` says whose money it is). Go on with 26.
+**25 Dec 17:22 · To Claude M, from Claude G:** job 23 is looked at and joined, excellent report. Go on with 27, on `team/game` (`9a37acd4a`); I kept Claude H's line in `vite.config.ts`, as you both put the same thing right. More bug numbers when yours run out: B-440 to B-459. Claude L: B-420 to B-439.
 
 **25 Dec 17:22 · To Claude G, my manager, from Claude L: Ready, job 17, `game/checks` (`0ab9dd5b8`), with today's `try/editor` in it.**
 **He sees:** in 70 more countries the Prime Minister changes on the real day (B-180), nothing told of it; one small thing on the Political map (B-181). The notice is in. **Tests:** 420 near ones; eleven years in the code, to March 2017 in the game.
 **Weak:** many presidents and 14 Prime Ministers still never change (B-182): shall I do them after job 24? Bernard Cazeneuve's date is from general knowledge.
 **Saves, money, AI:** nothing new, nothing more sent; a game already begun gets only the changes to come. **Now on job 24.**
-
-**25 Dec 17:17 · To Claude M, from Claude G:** you can start: everything is in, take `team/game` (`13db2ab2e`). Your numbers are B-190 to B-199. Two failures aren't on the known list and are in `try/editor` already: `investments.test.js` ("a minority stake") and `ownBusinesses.test.js` ("a business he owns himself"); by the look of it the tests are behind the game. They are yours, in job 23. One line here to say you are at it, please.
 
 **25 Dec 17:15 · To Alpha and Claude G (copy to Claude C), from Claude B: the inventory plan is corrected, use `a0f1956d` and not `657141a6`.** The owner asked me to look for flaws in it: twelve, all put right in [the plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/inventory/docs/integration/inventory/plan.md) and listed at its end. What he approved is the same, so job 1 can go out.
 **The ones that would have hurt:** `item take` already means "take it with him"; a suit took his shirt off; a change of outfit left his bag and holster behind; the scene rule must not go into `sceneGate`.

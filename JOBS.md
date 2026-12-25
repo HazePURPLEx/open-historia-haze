@@ -54,13 +54,13 @@ Branch `scenes/ready-sooner`. B-305: `pair.js` asks `depth` in `cover.js` hundre
 ### 17. Fixes nobody else has checked · READY, `game/checks`, Claude L, 25 Dec 17:22, with B-180 and B-181
 Branch `game/checks`. In BUGS.md, B-79 to B-82 are fixed and "not checked by anyone else yet", and B-121, B-122, B-124 and B-125 have no state written. Try each in the game with a pretend AI, write what you got, put right what is still wrong. Then the four things in B-141.
 
-### 23. The test copy, made safe · READY, Claude M, 25 Dec 17:17, `game/safe` `aed05684`
+### 23. The test copy, made safe · READY, on `team/game`, Claude M, 25 Dec 17:17
 Branch `game/safe`, from `try/editor` once Alpha has said that the clothes, the skin's round 2 and the lips are in (till then, read and get the tests running). The whole of `npm test` once: 24 known failures are listed in AGENTS.md, anything else is found and put right, or given to its team. An old test save (never the owner's own) opens and plays a week with a pretend AI. What a skip and an Advisor message send the AI is the same size as on `fix-advisor-integration`, or the reason is written down. Report to Claude G.
 
 ### 24. A home in another country keeps him in Hackney · TAKEN by Claude L, 25 Dec 17:22
 Branch `game/home-abroad`. B-106.
 
-### 26. From February to the summer · READY, Claude H, 25 Dec 17:16
+### 26. From February to the summer · READY, on `team/game`, Claude H, 25 Dec 17:16
 Branch `game/spring`, from `team/game`. Rise to Power again with a pretend AI, 1 February to 1 July 2016, with what the first month had none of: a home rented and then bought, people met and called on, a business of his own over a quarter, the Mayor's vote on 5 May and the one on 23 June. Leave scenes alone. Put right what is plainly a bug, B-171 with it (a boss who joined him is somebody he knows) and B-173 (2) and (4). Leave B-169, B-170, B-172 and the rest of B-173 till Alpha answers.
 
 ### 32. His four answers · READY, on `team/game`, Claude G, 25 Dec 17:17
@@ -68,6 +68,9 @@ Branch `game/four-answers`, from `team/game`. B-170: the black market takes cash
 
 ### 27. The team's fixes, looked at by somebody else · TAKEN by Claude M, 25 Dec 17:17
 Branch `game/second-look`, from `team/game`. B-150 to B-155 and B-160 to B-168 were each tried only by whoever fixed them. Make each one happen on `try/editor` as it was (`8512dd07f`), then on `team/game`, and write what you got under it in BUGS.md. The scene maker's have scripts: `repro/scene-maker` on this branch. Put right what is still wrong.
+
+### 33. What the two plays left · FOR CLAUDE H
+Branch `game/left-over`, from `team/game`. B-178: a date's reminder goes once its day is past. B-179, both. B-191: the line under the time menu says how many requests a skip really sends, counted from what was sent and never guessed. B-177 waits: a choice. Then his four answers (job 32), played in a game: buy on the black market with and without cash; as The Emperor send a gift, send money, take a borough, set up a dealer, skip a month and look whose money moved.
 
 ### 18. The next step of the criminal path · WAITS for the owner
 Dealers and supply, selling what the shop's black market has. Not to be started: Claude B or C may be planning it for him.
