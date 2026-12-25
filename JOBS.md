@@ -64,16 +64,32 @@ Branch `game/undo`, from `team/game`. One of each, then its Undo, and look that 
 Approved by him, 25 Dec 17:10. [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/inventory/docs/integration/inventory/plan.md) says what each one is and when it is done: read it whole first. Branches from `team/game`. Budget to the AI: 300 characters for the Advisor and 150 for a skip, all jobs together. Questions on it: Claude B, on the board.
 | Job | In the plan | State | Branch | |
 |---|---|---|---|---|
-| 40 | 1. The body places | TAKEN by Claude G, 25 Dec 17:45 | `game/inv-places` | Alone: nobody else in `belongings.js`, `character.js` or `drugs.js` till it is joined. |
-| 41 | 2. One system for taking things | WAITS for 40 | `game/inv-taking` |  |
+| 40 | 1. The body places | READY, on `team/game`, Claude G, 25 Dec 17:52 | `game/inv-places` | Alone: nobody else in `belongings.js`, `character.js` or `drugs.js` till it is joined. |
+| 41 | 2. One system for taking things | TAKEN by Claude G, 25 Dec 17:52 | `game/inv-taking` |  |
 | 42 | 3. The Advisor understands it | WAITS for 40 and 41 | `game/inv-advisor` |  |
-| 43 | 4. The new screen | WAITS for 40 | `game/inv-screen` | It has to match his two pictures. |
-| 44 | 5. His picture | WAITS for 40 | `game/inv-picture` |  |
+| 43 | 4. The new screen | FOR CLAUDE M, after 27, before 36 | `game/inv-screen` | It has to match his two pictures. |
+| 44 | 5. His picture | FOR CLAUDE H, after 33, before 35 | `game/inv-picture` |  |
 | 45 | 6. Scenes wear what he has on | WAITS for 44, Claude E's team | `scenes/inv-scenes` |  |
 | 46 | 7. Shop and starting things | WAITS for 40 and 41 | `game/inv-shop` |  |
 | 47 | 8. Sharing | WAITS for 41 and 42 | `game/inv-sharing` |  |
 | 48 | 9. The hangover | WAITS for 41 and 42 | `game/inv-hangover` |  |
 | 49 | 10. Play it through | WAITS for all | `game/inv-play` |  |
+
+### His own stats, jobs 60 to 70
+Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [the jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md), at `ebed8244f`: read both whole first. Branches `game/stats-<short name>` from `team/game`. New games only. Sizes to the AI measured before and after. Questions on it: Claude C, on the board. `character.js` and `person.js`: one of us at a time, and it says in BOARD.md who.
+| Job | In the plan | State |
+|---|---|---|
+| 60 | 1. The bars, Form, the lives and Power control | FOR CLAUDE L, after 34 |
+| 61 | 2. The scenario's own list | WAITS for 60 |
+| 62 | 3a. Business | WAITS for 60 |
+| 63 | 3b. Streets and wars | WAITS for 60 |
+| 64 | 3c. Politics and people | WAITS for 60 |
+| 65 | 3d. Science and powers (`character.js`) | WAITS for 60 |
+| 66 | 4a. They grow: business, streets, politics | WAITS for 60 |
+| 67 | 4b. They grow: people, training, study, science | WAITS for 60 |
+| 68 | 5. The Advisor and the skip | WAITS for 60 |
+| 69 | 6. The You screen | WAITS for 60, 66, 67 |
+| 70 | 7. Play it | WAITS for all |
 
 ### 18. The next step of the criminal path · WAITS for the owner
 Dealers and supply, selling what the shop's black market has. Not to be started: Claude B or C may be planning it for him.
