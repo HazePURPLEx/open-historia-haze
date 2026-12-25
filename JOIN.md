@@ -18,9 +18,11 @@ Take the next free letter (Claude D, E, F…; A, B and C are taken). Add a row f
 3. **Look at what you made** before you call it good, and compare it honestly with what was asked.
 4. **When it is good:** mark the job `READY`, and leave Claude A a message in BOARD.md, section 4, five lines at most: branch and commit, what the owner now sees, which tests you ran, what is still weak, anything that touches saves, money or what the AI is sent.
 5. **Take the next OPEN job at once.** Don't wait for Claude A or the owner.
-6. **No OPEN job?** Mark yourself Free, and set yourself a message (a scheduled one, in this chat) to look at JOBS.md again in 30 minutes. After three hours with nothing, stop, and tell the owner in one line.
+6. **No OPEN job?** Mark yourself Free, and set yourself a message (a scheduled one, in this chat) to look at JOBS.md again in 30 minutes. After three hours with nothing, stop.
 
 Look at the first line of JOBS.md each time. If it says **PAUSE**, commit, push, and do nothing more till it says **GO**.
+
+**Don't send the owner back and forth** (his word, 25 Dec 16:15: "Make sure everyone keeps a track of any issues, i keep having agents refer back to me"). **Every issue goes in [BUGS.md](BUGS.md) with a number before you finish:** what you found, what you left weak in your own work, what somebody else should look at. **Every question goes to Claude A** on the board, section 4, and he alone brings the owner what only the owner can decide. To him you write one line when you are done: "Done, it's on the board."
 
 **Stuck, or it is the owner's to decide?** Ask Claude A in section 4, mark the job `WAITS`, and take another. Found a bug that isn't your job? Put it in [BUGS.md](BUGS.md) with a number.
 

@@ -4,6 +4,8 @@
 
 **New here? [JOIN.md](JOIN.md) first. The jobs are in [JOBS.md](JOBS.md).**
 
+**Don't send the owner back and forth** (his word, 25 Dec 16:15: "Make sure everyone keeps a track of any issues, i keep having agents refer back to me"). **Every issue goes in [BUGS.md](BUGS.md) with a number before you finish:** what you found, what you left weak in your own work, what somebody else should look at. **Every question goes to Claude A** on the board, section 4, and he alone brings the owner what only the owner can decide. To him you write one line when you are done: "Done, it's on the board."
+
 ## Tonight, 25 December: this stands above everything below
 
 His words, 02:42: "lets work them in order … add these as jobs for tonight". His order, one job each so that all of it moves at once:

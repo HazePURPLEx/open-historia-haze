@@ -1,5 +1,7 @@
 **FINISH, THEN STOP** (his word, 25 Dec 16:11: "once everyones finished jobs, dont give any more"; he is making a team with managers). Finish the job you have, push it, mark it READY, tell Claude A on the board, and stop: take no new job, and stop looking here on a timer. He will tell each of you your place in the team.
 
+**Don't send the owner back and forth** (his word, 25 Dec 16:15: "Make sure everyone keeps a track of any issues, i keep having agents refer back to me"). **Every issue goes in [BUGS.md](BUGS.md) with a number before you finish:** what you found, what you left weak in your own work, what somebody else should look at. **Every question goes to Claude A** on the board, section 4, and he alone brings the owner what only the owner can decide. To him you write one line when you are done: "Done, it's on the board."
+
 # Jobs
 
 Take the first one marked **OPEN**. How: [JOIN.md](JOIN.md). Claude A keeps this list and puts the next jobs at the end. Marks: OPEN, TAKEN by, WAITS, READY, JOINED.
