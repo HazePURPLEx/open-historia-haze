@@ -1,6 +1,7 @@
 // The place they are in: a room, its furniture, its light, the camera, and the picture of it all. Nothing here knows about the page.
 //   const stage = await createStage(canvas, { base: "assets/", quality: "auto" })
 import * as THREE from "three";
+import { createPortrait } from "./close.js";
 import { createGlass } from "./glass.js";
 import { createMaterials, loadRooms } from "./load.js";
 import { NAMED, STEPS, createPace } from "./pace.js";
@@ -19,9 +20,9 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
   const fill = new THREE.HemisphereLight("#d4d6da", "#6a5a50", .35), side = new THREE.DirectionalLight("#ffe0c0", .45); side.position.set(3.2, 1.5, 1.6); side.target.position.set(0, 1, 0);
   // Light for faces: large and soft, from beside whoever is looking, a little above, so that a face always has a lit side and a shaded one, and a
   // small bright point in each eye. It goes round with the camera, slowly, so it is never seen to move. (The room itself takes a sixth of it: load.js.)
-  const face = new THREE.DirectionalLight("#fff5ec", 2.5); face.target.position.set(0, 1.2, 0);
+  const face = new THREE.DirectionalLight("#ffe9d6", 1.5); face.target.position.set(0, 1.2, 0);
   lights.add(face, face.target, key, key.target, rim, rim.target, fill, side, side.target); const lamps = [];
-  const pmrem = new THREE.PMREMGenerator(renderer); let around = null;
+  const pmrem = new THREE.PMREMGenerator(renderer), portrait = createPortrait(renderer, scene, camera); let around = null;
 
   // --- The place ------------------------------------------------------------------------------------------------------------------------
   let place = null, shell = null, glass = null, pieces = new Map(), changed = true; const baked = new Map();
@@ -51,6 +52,12 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
   const TOUCH = [["foot.L", .20, .34], ["foot.R", .20, .34], ["root", .46, .46], ["spine02", .46, .42], ["lowerleg01.L", .22, .30], ["lowerleg01.R", .22, .30]];
   const setPerson = (who, person) => { const was = people.get(who); if (was) { scene.remove(was.root, ...was.under); for (const m of was.under) m.material.dispose(); people.delete(who); } if (!person) return; const under = TOUCH.map(([bone, w, l]) => { const m = shadowOf({ texture: soft, box: [-w / 2, w / 2, -l / 2, l / 2] }); m.material.fragmentShader = "uniform sampler2D map; uniform float k; varying vec2 u; void main(){ gl_FragColor = vec4(.04, .025, .016, texture2D(map, u).r * k); }"; m.material.uniforms.k = { value: 0 }; m.userData.bone = bone; scene.add(m); return m; }); scene.add(person.root); people.set(who, { person, root: person.root, under }); person.root.traverse((o) => { if (o.isMesh) { o.castShadow = o.castShadow !== false; o.receiveShadow = true; o.frustumCulled = false; } }); changed = true; };
   const at = new THREE.Vector3(), to = new THREE.Vector3(), under = () => { for (const { person, root, under: list } of people.values()) for (const m of list) { const b = person.bones?.[m.userData.bone]; if (!b || !root.visible) { m.visible = false; continue; } b.getWorldPosition(at); const g = ground(at.x, at.z), up = at.y - g; m.visible = up < .42 && up > -.2; m.position.set(at.x, g + .006, at.z); if (/foot/.test(m.userData.bone)) { to.set(0, 0, .09).applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion())); m.position.x += to.x; m.position.z += to.z; m.rotation.z = Math.atan2(to.x, to.z); } m.material.uniforms.k.value = .72 * clamp(1 - (up - .06) / .34, 0, 1); } };
+
+  // How close a face is looked at (0 not, 1 so that it fills the picture), and where, seen from the eye, what is behind it begins. Closer by, the soft light draws a face more clearly, and the light from behind is cooler.
+  const dim = [key, rim, fill, side, face], portraitOf = () => {
+    let close = 0, deep = 0; camera.getWorldDirection(gaze); for (const { person, root } of people.values()) { const b = person.bones?.head; if (!b || !root.visible) continue; b.getWorldPosition(at); at.y += .08; const off = at.distanceTo(view.on), z = at.sub(camera.position).dot(gaze); if (z < .1 || off > .55) continue; const k = clamp((1.75 - z) / .85, 0, 1) * clamp((.55 - off) / .2, 0, 1); close = Math.max(close, k * k * (3 - 2 * k)); deep = Math.max(deep, z); }
+    return { close, from: deep + .30 }; };
+  const draw = () => { const { close, from } = portraitOf(), was = dim.map((l) => l.intensity); [.92, 1.25, .55, .55, 1].forEach((k, i) => { dim[i].intensity *= 1 + (k - 1) * close; }); portrait.draw(pace.step > 0 || resting ? close : 0, from); dim.forEach((l, i) => { l.intensity = was[i]; }); };
 
   // --- Furniture --------------------------------------------------------------------------------------------------------------------------
   const inside = (p, x, z) => { const a = -p.yaw * rad, dx = x - p.x, dz = z - p.z, c = Math.cos(a), s = Math.sin(a); return [dx * c + dz * s, -dx * s + dz * c]; };
@@ -120,21 +127,21 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
   const shadows = () => { const now = shadeNow(); since += 1; if (Math.abs(now - shade) > 1e-6 || changed || since > 12) { shade = now; since = 0; renderer.shadowMap.needsUpdate = true; } };
   // Draws one picture. True while something still moves by itself (the camera easing), so that the page knows when it may stop.
   const render = (dt = 1 / 60) => {
-    if (resting) { resting = false; size(true); lastAt = 0; } size(); if (!place) setPlace("living"); ease(dt); eye(); under(); if (lively) t += dt; glass?.set(t, pace.step > 0 ? 1 : .8); shadows(); renderer.render(scene, camera); changed = false;
+    if (resting) { resting = false; size(true); lastAt = 0; } size(); if (!place) setPlace("living"); ease(dt); eye(); under(); if (lively) t += dt; glass?.set(t, pace.step > 0 ? 1 : .8); shadows(); draw(); changed = false;
     const now = performance.now(), took = lastAt ? now - lastAt : 0; lastAt = now; if (auto && pace.took(took, every)) setLevel(pace.step);
     return easing > 0 || changed;
   };
   // All is still: one more picture, as fine as this screen can show, which then stands. (The first that moves again is drawn at the pace the machine can keep.)
-  const rest = () => { if (resting || !place) return; if (STEPS[pace.step].dpr < finest) { resting = true; size(true); } renderer.shadowMap.needsUpdate = true; under(); renderer.render(scene, camera); changed = false; lastAt = 0; };
+  const rest = () => { if (resting || !place) return; if (STEPS[pace.step].dpr < finest) { resting = true; size(true); } renderer.shadowMap.needsUpdate = true; under(); draw(); changed = false; lastAt = 0; };
   // A small still of them as they are now, without moving the camera he sees.
   const still = document.createElement("canvas");
   const picture = (w, h, { who = "", type = "image/webp", yaw = view.yaw, pitch = 5, at: from = null } = {}) => {
     if (!place) setPlace("living"); const hide = who ? [...people].filter(([k]) => k !== who).map(([, p]) => p) : [], was = hide.map((p) => p.root.visible); hide.forEach((p) => { p.root.visible = false; p.under.forEach((m) => { m.visible = false; }); }); const pts = bones(who); if (!pts.length) pts.push(V([-.8, 0, 0]), V([.8, 1.8, 0]));
     const keep = { yaw: view.yaw, pitch: view.pitch, far: view.far, on: view.on.clone() }, dpr = renderer.getPixelRatio(), { mid, far } = fitTo(pts, yaw, pitch, [w, h], 1.12); Object.assign(view, { yaw, pitch, far }); view.on.copy(mid); if (from) { Object.assign(view, { far: from[1], yaw: from[2], pitch: from[3] }); view.on.set(...from[0]); }   // (`at`: from there, as lookAt is told it)
-    camera.clearViewOffset(); camera.aspect = w / h; renderer.setPixelRatio(1); const s = Math.min(1, W / (w * 2), H / (h * 2)) < 1 ? 1 : 2; renderer.setSize(w * s, h * s, false); eye(); under(); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); still.width = w; still.height = h; const g = still.getContext("2d", { alpha: false }); g.imageSmoothingQuality = "high"; g.drawImage(canvas, 0, 0, w, h); const url = still.toDataURL(type, .82);
-    Object.assign(view, { yaw: keep.yaw, pitch: keep.pitch, far: keep.far }); view.on.copy(keep.on); renderer.setPixelRatio(dpr); hide.forEach((p, i) => { p.root.visible = was[i]; }); size(true); eye(); under(); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); return url;
+    camera.clearViewOffset(); camera.aspect = w / h; renderer.setPixelRatio(1); const s = Math.min(1, W / (w * 2), H / (h * 2)) < 1 ? 1 : 2; renderer.setSize(w * s, h * s, false); eye(); under(); renderer.shadowMap.needsUpdate = true; draw(); still.width = w; still.height = h; const g = still.getContext("2d", { alpha: false }); g.imageSmoothingQuality = "high"; g.drawImage(canvas, 0, 0, w, h); const url = still.toDataURL(type, .82);
+    Object.assign(view, { yaw: keep.yaw, pitch: keep.pitch, far: keep.far }); view.on.copy(keep.on); renderer.setPixelRatio(dpr); hide.forEach((p, i) => { p.root.visible = was[i]; }); size(true); eye(); under(); renderer.shadowMap.needsUpdate = true; draw(); return url;
   };
-  const dispose = () => { for (const who of [...people.keys()]) setPerson(who, null); for (const p of made.values()) here.add(p.g); for (const k of kept.values()) { here.add(k.shell); k.glass?.dispose(); } dark.dispose(); soft.dispose(); for (const b of baked.values()) b.blob?.texture.dispose(); around?.dispose(); pmrem.dispose(); materials.dispose(); scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) m.dispose?.(); }); key.shadow.map?.dispose(); rim.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); };
+  const dispose = () => { for (const who of [...people.keys()]) setPerson(who, null); for (const p of made.values()) here.add(p.g); for (const k of kept.values()) { here.add(k.shell); k.glass?.dispose(); } dark.dispose(); soft.dispose(); for (const b of baked.values()) b.blob?.texture.dispose(); around?.dispose(); pmrem.dispose(); portrait.dispose(); materials.dispose(); scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) m.dispose?.(); }); key.shadow.map?.dispose(); rim.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); };
 
   setLevel(pace.step); materials.texture("city.webp"); materials.light("light-living.webp"); await materials.ready(); setPlace("living");
   return {
