@@ -222,17 +222,19 @@ export const clothMaterial = (map, weave, lap, bars, loose) => {
   const u = { clothMap: { value: map }, weave: { value: weave }, tint: { value: new Color("#888") }, tint2: { value: new Color("#eee") }, tint3: { value: new Color("#ddd") }, kind: { value: new Vector2(0, 0) }, fuzz: { value: .1 }, rough: { value: .9 }, tile: { value: 12 }, fade: { value: 0 }, detail: { value: .6 }, cutY: { value: -9 }, print: { value: 0 }, ink: { value: new Color("#eee") }, side: { value: 1 }, ahead: { value: 0 }, front: { value: 0 }, low: { value: new Vector2(0, 0) }, raised: { value: new Vector2() }, pit: { value: new Vector3(9, 9, 9) }, ...(lap && { lap }) };
   return build({ roughness: .9, metalness: 0, side: DoubleSide }, {
     vhead: "attribute float part, inner; varying float vPart, vRest, vLift; uniform float ahead, front; uniform vec2 low, raised; uniform vec3 pit;" + (lap ? LAP : ""), behind: BEHIND("(inner * .012 - ahead * step(.5, vPart) - front - low.x * (1. - smoothstep(low.y - .12, low.y, position.y))" + (lap ? " * (1. - max(lap.x, lap.y))" : "") + ")"), vertex: "vPart = part * 255.; vRest = position.y; vLift = (position.x > 0. ? raised.x : raised.y) * (1. - smoothstep(.07, .19, distance(vec3(abs(position.x), position.yz), pit))); transformed -= normal * inner * .006;" + (lap ? LAID : ""),
-    head: "varying float vPart, vRest, vLift; uniform float cutY; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard; vec3 fuzzC;" + PRINT,
+    head: "varying float vPart, vRest, vLift; uniform float cutY; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard, flatly; vec3 fuzzC;" + PRINT,
     colour: /* glsl */`
       if (vRest < cutY) discard;
-      cM = texture2D(clothMap, vP); isTrim = smoothstep(.5, .9, vPart) * (1. - smoothstep(1.1, 1.5, vPart)); isHard = smoothstep(1.5, 1.9, vPart);
+      // flatly: 0 where the picture is drawn out along a narrow strip (the stand inside a collar, a turned edge): its grain is stripes there, and a lamp lit them up
+      { vec3 p = dFdx(vViewPosition), q = dFdy(vViewPosition); vec2 a = dFdx(vP), b = dFdy(vP); float even = 2. * abs(a.x * b.y - a.y * b.x) * length(cross(p, q)) / max(dot(a, a) * dot(q, q) - 2. * dot(a, b) * dot(p, q) + dot(b, b) * dot(p, p), 1e-20); flatly = smoothstep(.10, .32, even); }
+      cM = texture2D(clothMap, vP); cM.a = mix(.5, cM.a, flatly); isTrim = smoothstep(.5, .9, vPart) * (1. - smoothstep(1.1, 1.5, vPart)); isHard = smoothstep(1.5, 1.9, vPart);
       { wV = textureGrad(weave, fract(vP * tile) * .24 + .005 + kind, dFdx(vP * tile) * .24, dFdy(vP * tile) * .24);
         vec3 c = mix(mix(print > 0 ? mix(tint, ink, printed(vP * side)) : tint, tint2, isTrim), tint3, isHard); float sh = cM.a * 2.;
         c = mix(c * min(sh, 1.), c + (vec3(1.) - c) * .55, max(sh - 1., 0.));
-        c *= mix(1., .55 + .9 * wV.b, detail * (1. - isHard)); c *= gl_FrontFacing ? 1. : .62; fuzzC = c;
+        c *= mix(1., .55 + .9 * wV.b, detail * (1. - isHard) * flatly); c *= gl_FrontFacing ? 1. : .62; fuzzC = c;
         diffuseColor.rgb = c; }`,
-    rough: "roughnessFactor = mix(rough, .4, isHard); if (!gl_FrontFacing) roughnessFactor = max(roughnessFactor, .92);",   // (the inside is lining, neither shiny nor grained as the outside is: a lamp behind made bright stripes of it inside a collar)
-    normal: /* glsl */`{ vec2 s = ((cM.rg - .5) * 3. + (wV.rg - .5) * 1.4 * detail * (1. - isHard)) * (gl_FrontFacing ? 1. : 0.); mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); vec3 up = viewMatrix[1].xyz; normal = normalize(normal - up * min(dot(normal, up), 0.) * vLift * .95 + 1e-5); }`,
+    rough: "roughnessFactor = mix(rough, .4, isHard); if (!gl_FrontFacing) roughnessFactor = max(roughnessFactor, .92); roughnessFactor = mix(max(roughnessFactor, .86), roughnessFactor, flatly);",   // (the inside is lining, neither shiny nor grained as the outside is)
+    normal: /* glsl */`{ vec2 s = ((cM.rg - .5) * 3. + (wV.rg - .5) * 1.4 * detail * (1. - isHard)) * (gl_FrontFacing ? flatly : 0.); mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); vec3 up = viewMatrix[1].xyz; normal = normalize(normal - up * min(dot(normal, up), 0.) * vLift * .95 + 1e-5); }`,
     ao: AO("max(mix(.30, 1., pow(mix(cM.b, 1., vLift), .8)), gl_FrontFacing ? 0. : .62)") + /* glsl */`{ float rim = pow(1. - saturate(dot(normal, geometryViewDir)), 3.); vec3 L = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; reflectedLight.indirectDiffuse += L * rim * fuzz * 2.2; }`,
     soft: ".25",
   }, u, lap ? "skirt" : "cloth", { push: pushed(loose || "cloth", bars) });
