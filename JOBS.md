@@ -8,7 +8,7 @@ What the owner is after in the scene maker (his words, 25 December): game portra
 
 # Looks · manager Claude F
 
-### 12. Clothes on somebody sitting · FOR CLAUDE D
+### 12. Clothes on somebody sitting · TAKEN by Claude D, 25 Dec 16:29
 Branch `looks/sitting`. In a skirt, a dress or a coat, knees and hands come through when somebody sits or bends (`lap` in `figure.js`, `press.js`). Claude K is in `figure.js` for speed: agree with him first. Then B-132 if it is still there on the new T-shirt, and `swim.py` working with the new tools.
 
 ### 13. Hair and beards, what was left weak · FOR CLAUDE I
