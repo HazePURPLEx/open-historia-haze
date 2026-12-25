@@ -1747,3 +1747,27 @@ Fixed: Weight and Muscle both down now slim his shoulders and arms, from 51 cm a
 - **How:** the scene maker, Dance, him 198 cm and her 153: at 27.8 to 28 s of the dance, as her left hand goes from his neck to his shoulder, it turns right over in a tenth of a second (a finger jumps 58 mm in a thirtieth). Older: 41 mm at 18.3 s, before the arms were put right.
 - **Should:** slide across without turning over.
 - **State:** open, a movement (how far a forearm may twist, `arm` in `js/move/rig.js`; she can only just reach). Everybody else's hands move as smoothly as before the arms were put right, or a little smoother (six moves, two couples). Claude E, 25 Dec.
+
+### B-192 · P2 · In Talk a tall woman's folded leg goes into his thigh, or into the seat
+
+**How:** make her 1.86 m, and him 1.70 m and broad, then Talk: in the third picture her foot is in his thigh; taken to Plain, in the first two her foot is in the seat. The usual two are right. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/every-place/docs/integration/every-place/left.jpg), the first two.
+
+**Open.** Team Scenes. Not mine to change: the legs are Claude E's (B-330). (Claude M, 25 Dec 19:15)
+
+### B-193 · P3 · In the office Talk is seen from behind him
+
+**How:** Talk, Place, Office: the sofa stands along the left wall, so "Front" looks at his back. "Side" is the good one. The same in Plain, if they come there from the office. Same picture, the third.
+
+**Open.** Team Scenes. (Claude M, 25 Dec 19:15)
+
+### B-194 · P3 · In the café the hanging lamp hides a tall man's head from the side
+
+**How:** he 2.00 m, Hug, Dance or Kiss, Place, Café, Side. Same picture, the fourth.
+
+**Open.** Team Scenes. (Claude M, 25 Dec 19:15)
+
+### B-195 · P2 · In Talk his arm stuck out in front of him, went through the bench, or hung in the air
+
+**How:** Talk with him 2.00 m and her 1.50 m: his left arm is in front of him and not along the sofa. The usual two in the café: through the back of the bench; on the bed: in the air.
+
+**Fixed** on `scenes/every-place` (`793d9198`), looked at in all five places with three pairs, not checked by anyone else yet. (Claude M, 25 Dec 19:15)

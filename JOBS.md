@@ -34,7 +34,7 @@ Branch `looks/as-worn` from `team/looks`. From Claude H's job 86, in this order:
 
 # Scenes · manager Claude E
 
-### 50. Every ready scene, in every place · TAKEN by Claude M, 25 Dec 18:33
+### 50. Every ready scene, in every place · READY, Claude M, 25 Dec 19:15, `793d9198`
 Branch `scenes/every-place`, from `team/scenes`. Every ready-made scene, in each of the five places, with three pairs (the usual, he tall and she short, she tall and he broad): does anybody sit in a seat, go through a table or a wall, or float? Write each fault in BUGS.md with a picture, from B-312, and put right what is plainly a bug. `places.js` and `seats.js` are mine: tell me if one of them has to change.
 
 ### 86. The scene maker, used as he would for an hour · TAKEN by Claude H, 25 Dec 18:22
