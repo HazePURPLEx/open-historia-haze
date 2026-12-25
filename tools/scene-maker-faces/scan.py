@@ -171,11 +171,12 @@ class Laid:
     def __init__(s,h,S=None):
         s.h=h; s.S=S or Scan(); r=np.load(WORK+'scan.npz'); s.r={k:r[k] for k in r.files}; P=h.head0; n=len(P); T=tri(h.F); E=edges(T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]); import scipy.sparse.csgraph as cg
         on=np.zeros(n,bool); on[r['idx'][r['on']]]=1; inn=np.zeros(n,bool); inn[r['idx']]=1; W=sp.coo_matrix((np.ones(2*len(E)),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(n,n)).tocsr(); comp=cg.connected_components(W,directed=False)[1]; main=comp==comp[h.marks['nose']]; s.main=main; g=np.where(main)[0]
-        s.Z=P.copy(); s.Z[r['idx']]=r['Z']; m=bands(h); s.m=m; s.skull=rounder(h); q=np.where(h.skin)[0]; pv=np.zeros(len(h.pos)); np.maximum.at(pv,h.hv,h.part.astype(float)); part=np.zeros(n); part[h.allp[q]]=pv[q]; s.loose=np.where(part>=2)[0]   # (teeth and tongue: pieces of their own, they go with the lips)
-        low=mb.face_move(h.who,mouthOpen_max=1.)[:,1]*h.k<-.003; m_=h.marks; sees=seen(P,T,VIEWS); lin=(part==1)|(main&(part<.5)&~sees&(np.abs(P[:,1]-P[m_['cornerL'],1])<.02)&(P[:,2]>.09)&(np.abs(P[:,0])<.03)); s.gum=[]   # the inside of each lip, where it lies on the front teeth
+        s.Z=P.copy(); s.Z[r['idx']]=r['Z']; m=bands(h); s.m=m; s.skull=rounder(h); q=np.where(h.skin)[0]; pv=np.zeros(len(h.pos)); np.maximum.at(pv,h.hv,h.part.astype(float)); part=np.zeros(n); part[h.allp[q]]=pv[q]; s.part=part; s.loose=np.where(part>=2)[0]   # (teeth and tongue: pieces of their own, they go with the lips)
+        low=mb.face_move(h.who,mouthOpen_max=1.)[:,1]*h.k<-.003; s.under=np.where((part==2)&low)[0];   # (the lower teeth: up a little, or the fuller lip of these heads hides all but their tips)
+        m_=h.marks; sees=seen(P,T,VIEWS); lin=(part==1)|(main&(part<.5)&~sees&(np.abs(P[:,1]-P[m_['cornerL'],1])<.02)&(P[:,2]>.09)&(np.abs(P[:,0])<.03)); s.gum=[]   # the inside of each lip, where it lies on the front teeth
         for lo in(False,True): t=np.where((part==2)&(low==lo)&(np.abs(P[:,0])<.016))[0]; t=t[P[t,2]>np.percentile(P[t,2],70)]; l=np.where(lin&(low==lo))[0]; s.gum.append(l[cKDTree(P[l]).query(P[t])[1]])
         s.comp=comp
-        W=W[g][:,g]; deg=np.asarray(W.sum(1)).ravel(); Lp=sp.identity(len(g))-sp.diags(1/np.maximum(deg,1))@W; B=(Lp.T@Lp).tocsr(); s.g=g
+        W=W[g][:,g]; deg=np.asarray(W.sum(1)).ravel(); Lp=sp.identity(len(g))-sp.diags(1/np.maximum(deg,1))@W; B=(Lp.T@Lp).tocsr(); s.g=g; s.B=B
         def fill(free,fixed): lu=sl.splu(B[free][:,free].tocsc()); C=B[free][:,fixed]; return lambda D:lu.solve(-(C@D))
         a=np.where((inn&~on)[g])[0]; b=np.where(on[g])[0]; s.inner=(g[a],g[b],fill(a,b)); a=np.where((main&(m>.001)&(m<.999))[g])[0]; b=np.where((main&~((m>.001)&(m<.999)))[g])[0]; s.band=(g[a],g[b],fill(a,b))
     def scan(s,mix):
@@ -186,6 +187,6 @@ class Laid:
         for k,sg in enumerate((1,-1)): v=h.ev[P[h.ev,0]*sg>0]; o=eye_of(h,P,sg); e=s.S.eye(V,k); O[v]=(P[v]-o[:3])*(e[3]/o[3])+e[:3]
         lip=[h.marks[k] for k in('lipU','lipL','cornerL','cornerR')]; bite=(O[lip]-P[lip]).mean(0)*[0,1,1]
         O=P+h.level(O-P); O=touch(O) if touch else O; D=O-P
-        keep=s.main&(s.m<=.001); D[keep]=s.skull[keep]; a,b,f=s.band; D[a]=f(D[b]); D=h.level(D); bite[2]=min(bite[2],*(D[g,2].mean() for g in s.gum)); D[s.loose]=bite; return P+D   # (teeth and tongue last, whole, and as far back as the insides of the lips have gone)
+        keep=s.main&(s.m<=.001); D[keep]=s.skull[keep]; a,b,f=s.band; D[a]=f(D[b]); D=h.level(D); bite[2]=min(bite[2],*(D[g,2].mean() for g in s.gum)); D[s.loose]=bite; D[s.under]=bite+[0,.0034,-.0010]; return P+D   # (teeth and tongue last, whole, and as far back as the insides of the lips have gone)
 if __name__=='__main__':
     h=Head('her'); S=Scan(); mean=S.N+sum(w/len(MEAN)*S.I[i] for m in MEAN for i,w in m.items()); r=lay(h,S,mean); np.savez(WORK+'scan.npz',**r)

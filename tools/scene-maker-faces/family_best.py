@@ -24,6 +24,22 @@ def smooth(h,O,much):
     """the cheek and the side of the jaw one full, even curve, from under the cheekbone to the chin: no hollows and no lumps. The lips, the nose, the chin's tip and the ear stay"""
     from scan import eye_of; from finish import faired; from lab import ss,np; e=eye_of(h,O,1)*1e3; m=h.marks; P=O*1e3; c=P[m['cornerL']]; ch=P[m['chin'],1]; x,y,z=np.abs(P[:,0]),P[:,1],P[:,2]
     k=ss(e[1]-17,e[1]-27,y)*ss(ch-22,ch-10,y)*ss(38,52,z)*np.clip(ss(c[0]+4,c[0]+13,x)+ss(c[1]-14,c[1]-21,y)*ss(9,17,x),0,1)*(h.fade>.9); return faired(h,O,k*much,38.)
+def meet(h,O):
+    """the lips resting on each other just behind their fronts, as on our own head: laid on the scan they met five millimetres in, and the dark inside of the lower one showed between them as a slot"""
+    from finish import Mouth; from lab import ss,np; import scipy.sparse as sp, scipy.sparse.linalg as sl
+    B=Mouth(h,h.head0); s=Mouth(h,O); P=s.P; Q=B.P; L=h._laid; part=L.part
+    base=B.near&(part<.5)&L.main&(B.u<1.02); gap=np.abs(Q[:,1]-B.mid); g=np.linspace(0,1,9)*B.c[0]
+    def front(M,R,k,v):   # how far forward a lip reaches beside x = v
+        d=np.where(k,np.abs(M.x-v),1e9); return R[d<max(2.2,d.min()+.8),2].max()
+    if not hasattr(h,'_rim'):   # found on our own head, where the lips meet: for each lip the row of points that touches the other
+        h._rim=[]
+        for lo in(False,True):
+            on=base&(B.low==lo)&(gap<1.25); f=np.interp(B.x,g,[front(B,Q,base&(gap<9)&(B.low==lo),v) for v in g]); h._rim.append(np.where(on&(Q[:,2]>f-4.4)&(Q[:,2]<f-.6)&(B.x<B.c[0]-.8))[0])
+    w=np.linspace(0,1,9)*s.c[0]; fr=[np.interp(s.x,w,[front(s,P,s.near&(s.low==lo)&(part<.5)&(s.u<1.05)&(np.abs(P[:,1]-s.c[1])<9),v) for v in w]) for lo in(False,True)]
+    y=np.r_[P[h._rim[0],1],P[h._rim[1],1]]; u=np.r_[s.u[h._rim[0]],s.u[h._rim[1]]]; m=np.polyfit(np.r_[u,-u,1,-1],np.r_[y,y,s.c[1],s.c[1]],4,w=np.r_[np.ones(2*len(u)),4,4]); D=np.zeros_like(P); fixed=np.zeros(len(P),bool)
+    for lo,r in enumerate(h._rim):
+        in_=np.interp(s.u[r],[0,.7,1],[2.5,2.0,1.4]); z=np.minimum(fr[0][r],fr[1][r])-in_; t=ss(1.0,.86,s.u[r]); D[r,1]=(np.polyval(m,np.clip(s.u[r],0,1))+(.10 if lo else -.10)-P[r,1])*t; D[r,2]=(z-P[r,2])*t; fixed[r]=1
+    red=np.where(s.low,s.tl,s.tu); near=s.near&L.main&(part<1.5)&(s.u<1.15); far=~near|((part<.5)&(red>.80)&(P[:,2]>s.c[2]-1))|(P[:,2]<np.minimum(fr[0],fr[1])-17); fixed|=far; me=L.g; f=~fixed[me]; A=L.B; a,b=np.where(f)[0],np.where(~f)[0]; lu=sl.splu(A[a][:,a].tocsc()); C=A[a][:,b]; D[me[a]]=lu.solve(-(C@D[me[b]])); return O+D*1e-3
 def bones(h,O,out=0,hollow=0):
     """the cheekbone forward and the cheek under it in, millimetres: a grown woman's face, and shade where the light needs it"""
     from scan import eye_of; from lab import vn,tri,np; N=vn(O,tri(h.F)); e=eye_of(h,O,1)*1e3; c=O[h.marks['cornerL']]*1e3; q=np.c_[np.abs(O[:,0]),O[:,1:]]*1e3; drop=e[1]-c[1]; g=lambda x,y,a,b:np.exp(-((q[:,0]-x)/a)**2-((q[:,1]-y)/b)**2)*(q[:,2]>30)*(h.fade>.9)
@@ -43,5 +59,5 @@ def face(h,k,say):
     import scan,lab,numpy as np; from finish import mouth; import sculpt_mideast as SM
     if not hasattr(h,'_laid'): h._laid=scan.Laid(h); h.face_pts=np.unique(h.F); h.lid_edges=lab.lids(h)
     L=h._laid; V=L.scan(dict(enumerate(say['mix'])))
-    def touch(O): O=mouth(h,O,**say.get('lips',{})); O=corners(h,shut(h,O,say.get('lift',0))); O=bones(h,O,**say.get('bones',{})); O=smooth(h,O,say.get('smooth',.9)); O=puff(h,O,say['puff']) if 'puff' in say else O; O=bigger(h,O,say.get('eyes',1)); O=SM.lids(h,O,**say.get('lids',{})); return SM.fold(h,O,**say['fold']) if 'fold' in say else O
+    def touch(O): O=mouth(h,O,**say.get('lips',{})); O=corners(h,shut(h,O,say.get('lift',0))); O=meet(h,O); O=bones(h,O,**say.get('bones',{})); O=smooth(h,O,say.get('smooth',.9)); O=puff(h,O,say['puff']) if 'puff' in say else O; O=bigger(h,O,say.get('eyes',1)); O=SM.lids(h,O,**say.get('lids',{})); return SM.fold(h,O,**say['fold']) if 'fold' in say else O
     X=L.face(V,touch); t=h.twin; ok=h.even&(t[t]==np.arange(len(t))); X[ok]=(X[ok]+X[t[ok]]*[-1,1,1])/2; return X-h.head0   # (the left and the right the same to the last point)

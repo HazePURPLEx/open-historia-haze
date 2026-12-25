@@ -192,6 +192,9 @@ export const skinMaterial = (maps, share, bars) => {
 #endif
         c = mix(c, vRest3.y > browAt.y - .048 ? c * vec3(.34, .20, .18) : vec3(.30, .085, .08), inMouth);   // (nostrils are dark, not pink)
         c = mix(c, vec3(.74, .70, .62), teeth);
+#ifndef BODY
+        if (carved > 0. && teeth > .5) { float y = vRest3.y - browAt.y, gum = max(smoothstep(-.0662, -.0676, y), smoothstep(-.0540, -.0526, y)); c = mix(c * mix(vec3(1.), vec3(.86, .80, .70), smoothstep(.006, .024, abs(vRest3.x))), vec3(.46, .17, .15), gum); }   // (heads laid on scans: the gum is not a tooth, and teeth are yellower further back)
+#endif
         
 #ifndef BODY
         sB.a *= 1. - .28 * aged;
