@@ -55,7 +55,7 @@ export const ShopApp = ({ world, date, fmt, fortune, cash = 0, purse = null, as 
     if (await write((now, at) => { const out = takeOne(now, drug.id, at.date); return out.problem ? out : out.world; })) setDone(`You've taken it: ${drug.name}. It wears off by tomorrow.`);
   };
   const row = (goods) => (
-    <Goods key={goods.id} name={goods.name} price={fmt(goodsPrice(world, goods))} sub={goods.unit || ""}>
+    <Goods key={goods.id} name={goods.name} price={fmt(goodsPrice(world, goods))} sub={goods.per ? `${goods.per} ${goods.unit}` : goods.unit || ""}>
       <Act label={`Buy ${goods.name}`} tone={behind ? "#7f1d1d" : "#b45309"} disabled={busy || funds === null || funds < goodsPrice(world, goods)} onClick={() => void buy(goods)}>Buy</Act>
     </Goods>
   );
@@ -63,7 +63,7 @@ export const ShopApp = ({ world, date, fmt, fortune, cash = 0, purse = null, as 
     <>
       <AppBar title={behind ? "Black market" : "Shop"} back={behind ? "Shop" : ""} onHome={behind ? () => turn(false) : onHome}
         actions={behind ? null : <button type="button" className="oh-tap" aria-label="The black market" title="The black market" onClick={() => turn(true)} style={{ background: "none", border: "none", color: INK_SOFT, cursor: "pointer", display: "inline-flex", padding: "0.3rem" }}><Lock /></button>} />
-      {!behind && <Tabs at={shelf} onPick={(key) => { setShelf(key); setDone(""); setError(""); }} tabs={[["clothes", "Clothes"], ["gear", "Gear"], ["gifts", "Gifts"], ["gadgets", "Gadgets"]]} />}
+      {!behind && <Tabs at={shelf} onPick={(key) => { setShelf(key); setDone(""); setError(""); }} tabs={[["clothes", "Clothes"], ["gear", "Gear"], ["gifts", "Gifts"], ["gadgets", "Gadgets"], ["drink", "Drink and smokes"]]} />}
       <div role="status" style={{ color: INK_SOFT, fontSize: "0.75rem", lineHeight: 1.4, padding: "0.45rem 0.95rem" }}>
         {behind && <b style={{ color: INK }}>Cash only. </b>}
         {done || (behind ? <><span data-no-translate>{as || "You"}</span>{as ? " has " : " have "}<span data-no-translate>{fmt(cash)}</span> in cash.</> : as ? <><span data-no-translate>{as}</span> has <span data-no-translate>{fmt(fortune)}</span>.</> : <>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>.</>)}

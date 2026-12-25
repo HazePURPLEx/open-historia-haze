@@ -6,13 +6,15 @@
 import React, { useMemo, useRef, useState } from "react";
 import { normalizeCharacter, onHimTold } from "../../runtime/character.js";
 import { SLOTS, canBeOnHim, dressedIn, isWearingOutfit, needsPlace, outfitNamed, seenOn, withOutfitOn, withOutfitSaved, withSlot, withoutOutfit } from "../../runtime/belongings.js";
-import { LEFT_SIDE, PLACE_LABEL, RIGHT_SIDE, bagKey, bagOf, bagsOnHim, howHeIs, inBox, isHeldPlace, leftText, listFor, putAt, takeOut, takeWord, whereText, withHidden, withTakes } from "../../runtime/bodyScreen.js";
+import { LEFT_SIDE, PLACE_LABEL, RIGHT_SIDE, bagKey, bagOf, bagsOnHim, howHeIs, inBox, isHeldPlace, leftText, listFor, putAt, takeOut, takeWord, whereText, withHidden, withLooks, withTakes } from "../../runtime/bodyScreen.js";
 import { drugOfItem, takesOf } from "../../runtime/taking.js";
 import { hisHighText, takeOne } from "../../runtime/drugs.js";
 import { normalizeSchedule, whenInDay } from "../../runtime/schedule.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { HisFigure } from "./HisFigure.jsx";
 import { useCarry } from "./useCarry.js";
+import { useHisPicture } from "./figurePicture.js";
+import { COLOURS, hasColour, looksShown, piecesFor } from "../../runtime/figureClothes.js";
 import { canOffer } from "../../runtime/mayOffer.js";
 import { reachablePeople } from "../../runtime/phoneLife.js";
 import { cardRoleOf } from "../../runtime/people.js";
@@ -38,6 +40,18 @@ const About = ({ item, busy, change }) => {
           {CHOICES.map((slot) => <option key={slot} value={slot}>{SLOT_LABEL[slot]}</option>)}
         </select>
       </label>
+      {looksShown(item.slot) && piecesFor(item.slot).length > 0 && <label>Looks like
+        <select value={item.looks?.piece || ""} disabled={busy} onChange={(event) => void change((c) => withLooks(c, item.id, { piece: event.target.value }))}>
+          <option value="">A plain one</option>
+          {piecesFor(item.slot).map((one) => <option key={`${one.at}-${one.key}`} value={one.key}>{one.label}</option>)}
+        </select>
+      </label>}
+      {looksShown(item.slot) && hasColour(item.slot, item.looks) && <label>Colour
+        <select value={item.looks?.colour || ""} disabled={busy} onChange={(event) => void change((c) => withLooks(c, item.id, { colour: event.target.value }))}>
+          <option value="">As it comes</option>
+          {COLOURS.map((one) => <option key={one.key} value={one.key}>{one.label}</option>)}
+        </select>
+      </label>}
       {!drugOfItem(item) && <label>It is something to
         <select value={takes} disabled={busy} onChange={(event) => void say(event.target.value, event.target.value === "smoke" ? 20 : event.target.value === "drink" ? 1 : 1).then(() => setPer(event.target.value === "smoke" ? "20" : "1"))}>
           <option value="">Neither drink nor smoke</option><option value="drink">Drink</option><option value="smoke">Smoke</option>
@@ -79,7 +93,8 @@ const Share = ({ item, date, busy, onDone }) => {
   );
 };
 
-export const WornPanel = ({ sheet, schedule, date, locked, busy, write, writeWorld }) => {
+export const WornPanel = ({ sheet, schedule, date, locked, busy, write, writeWorld, figure = "" }) => {
+  const picture = useHisPicture(sheet, { you: figure });
   const [at, setAt] = useState("");
   const [about, setAbout] = useState("");
   const [sharing, setSharing] = useState("");
@@ -171,7 +186,7 @@ export const WornPanel = ({ sheet, schedule, date, locked, busy, write, writeWor
       <div className="oh-things-two">
         <div className="oh-things-body">
           <div className="oh-things-side">{RIGHT_SIDE.map(place)}</div>
-          <HisFigure />
+          <HisFigure picture={picture} />
           <div className="oh-things-side">{LEFT_SIDE.map(place)}</div>
           <div className="oh-things-under">
             {box("pockets", PLACE_LABEL.pockets, inBox(items, "pockets"), inBox(items, "pockets").length > 1 ? things(inBox(items, "pockets").length) : "")}

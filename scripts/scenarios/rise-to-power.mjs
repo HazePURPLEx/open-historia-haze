@@ -101,10 +101,14 @@ him.possessions.push(
   own("Birth certificate", "Documents", { location: "His room in Hackney" }), own("Passport", "Documents", { location: "His room in Hackney" }), own("National Insurance card", "Documents", { location: "His room in Hackney" }),
   own("Provisional driving licence", "Documents", { location: "His room in Hackney" }), own("Bank card", "Documents", { carried: true }),
   own("Mobile phone", "Gear", { value: 85, carried: true }), own("Laptop", "Gear", { value: 240, location: "His room in Hackney" }),
-  own("Dad's watch", "Accessories", { location: "His room in Hackney", notes: "Martin's. Still going." }), own("Mum's photo", "Other", { location: "His room in Hackney", notes: "Lorraine, propped against the kettle." }),
+  own("Dad's watch", "Accessories", { slot: "left-wrist", looks: { piece: "leather", colour: "brown" }, location: "His room in Hackney", notes: "Martin's. Still going." }), own("Mum's photo", "Other", { location: "His room in Hackney", notes: "Lorraine, propped against the kettle." }),
   own("Half a robot", "Gear", { location: "His room in Hackney", notes: "On the workbench: a small helper he started in the autumn and never finished." }),
-  own("Dark wool coat", "Wardrobe", { value: 60, slot: "coat" }), own("Grey jumper", "Wardrobe", { value: 15, slot: "top", wearing: true }), own("Dark jeans", "Wardrobe", { value: 25, slot: "bottoms", wearing: true }), own("Leather boots", "Wardrobe", { value: 35, slot: "shoes", wearing: true }),
+  own("Dark wool coat", "Wardrobe", { value: 60, slot: "coat", looks: { piece: "coat", colour: "charcoal" } }), own("Grey jumper", "Wardrobe", { value: 15, slot: "top", wearing: true, looks: { piece: "jumper", colour: "grey" } }), own("Dark jeans", "Wardrobe", { value: 25, slot: "bottoms", wearing: true, looks: { piece: "jeans", colour: "indigo" } }), own("Leather boots", "Wardrobe", { value: 35, slot: "shoes", wearing: true, looks: { piece: "boots", colour: "brown" } }),
 );
+
+// (The ring is on his finger, and still nobody's to see.)
+const ring = him.possessions.find((item) => item.wearing && item.category === "Artifacts"); if (!ring) throw new Error("6.7's ring isn't there.");
+ring.slot = "fingers";
 
 // --- The start form ---
 const before = world.startForm.fields.find((field) => field.id === "start").options[0].lines;
