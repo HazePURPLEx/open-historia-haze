@@ -65,6 +65,9 @@ const NEW_UPDATES = [
         "It draws more lightly while things move and as sharply as your screen can show once they stop. If your computer is busy for a moment, the picture gets its quality back afterwards.",
         "The small moving pictures in a scene stay sharp now. They used to turn blocky after a second.",
         "New light in every room: black is black, skin has depth and faces have a lit side and a shaded one.",
+      ],
+    }],
+  },
   // PoliticalMap/lifeMarks.js, LifeHere.jsx (B-125).
   {
     id: "2026-12-life-on-political",
@@ -77,6 +80,9 @@ const NEW_UPDATES = [
         "Where several are close together there's one icon with a number. Go nearer and it comes apart, or press it for a list of who's there.",
         "Press anybody to open their page.",
         "You can go much nearer on the Political map: one city can fill the screen.",
+      ],
+    }],
+  },
   {
     // GameUI/phoneShop.jsx, runtime/shop.js, runtime/drugs.js (docs/integration/shop/README.md).
     id: "2026-12-shop",
