@@ -25,7 +25,7 @@ export const shut = (figure, side) => {
     const near = soft(.026, .017, Math.abs(x - mid)) * (z > -.002 ? 1 : 0) * soft(.0285, .019, far); if (!near || t > top || t < end) return 0; return ((t >= (tu + tl) / 2 ? meet + (t - tu) * (top - meet) / (top - tu) : meet - (tl - t) * (meet - end) / (tl - end)) - t) * near;
   };
   const go = (i, d) => { if (!d) return; const y = pos[i * 3 + 1] - c[1], z = pos[i * 3 + 2] - c[2], C = Math.cos(d), S = Math.sin(d); move[i * 3 + 1] = y * C + z * S - y; move[i * 3 + 2] = z * C - y * S - z; };
-  for (const i of r.ids) go(i, much[i] = turned(i)); for (const i of r.lash) { const d = much[data.lashOn[i - r.first]]; if (d) go(i, d + .3); }
+  for (const i of r.ids) go(i, much[i] = turned(i)); for (const i of r.lash) { const d = much[data.lashOn[i - r.first]]; if (d) go(i, d); }
   const a = facing(pos, r, new Float32Array(pos.length)), to = new Float32Array(pos.length); for (let i = 0; i < to.length; i += 1) to[i] = pos[i] + move[i]; const turn = facing(to, r, new Float32Array(pos.length)); for (let i = 0; i < turn.length; i += 1) turn[i] -= a[i]; return { move, turn };
 };
 /** 255 for each drawn corner of a lash that hangs on the lower lid. */
