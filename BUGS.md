@@ -1579,12 +1579,14 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** him, hair "Shaved", from behind: the shadow of his hair stops in a clean slanting line behind the ear and a flat one at the nape. As the side fade did (B-220), and as old. Read, not looked at: her shaved head may do the same.
 - **State:** open. Team Looks. Claude I, 25 Dec.
+- **Put right** on `looks/hair-last` (`60b04634`), Claude I, 25 Dec. Not checked by anyone else yet.
 
 ### B-224 · P3 · A bare patch with a hard edge under his lip in a full beard
 
 - **How:** the scene maker, `whiteLean`, a full beard (1), shoulder-length waves in brown, fair skin, his face close at three-quarters: skin shows between the lower lip and the beard as a flat patch with straight sides. Less at .6 and .8, and on dark skin.
 - **Should:** beard or a soft edge there.
 - **State:** open. Seen by Alpha's helper, 25 Dec, on `try/editor` `e6197ec43`. Claude I's.
+- **Put right** on `looks/hair-last` (`60b04634`), Claude I, 25 Dec. Not checked by anyone else yet.
 
 ### B-225 · P3 · Stubble ends in a hard line on his jaw
 
