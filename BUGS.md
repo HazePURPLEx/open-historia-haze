@@ -1689,6 +1689,24 @@ Looked at on six builds, from the front, the side and behind: whole in the full 
 
 The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, open and reaching; there in the lighter one only. Left as it is. The fingers are still open. (Claude F, 25 Dec 19:42)
 
+### B-417 · P3 · A company's page and its books gave two sums for the same month
+
+**How:** In a new game with the new bars, start a security firm under a company and open the company: -£6,240 a month, and -£6,368 beside it.
+
+**Fixed** on `game/stands`: one sum, the one the money goes by. Not checked by anyone else yet. (Claude H, 25 Dec 19:56)
+
+### B-418 · P3 · "Leader of the The Dawn Party", "+1 clients", "Salary: him"
+
+**How:** Found a party whose name begins with The; get one client in a skip; open the books of a company that pays him.
+
+**Fixed** on `game/stands`. A party founded before keeps its old title. Not checked by anyone else yet. (Claude H, 25 Dec 19:56)
+
+### B-419 · P3 · An MP and paid director is "Not studying or working"
+
+**How:** Win a seat, be a director with a salary, open You: Education & Work says so, and the seat pays nothing.
+
+**Open.** A choice: his seats and his paid posts could stand there, and an MP could be paid. (Claude H, 25 Dec 19:56)
+
 ### B-420 · P3 · An Undo could bring back a few points of what an earlier Undo took off
 - **Where:** `src/runtime/recordChanges.js`, in new games with the ten bars (never reached players).
 - **What:** a deal undone, and then a later change that had moved his stats itself: its snapshot still held what the deal had built.
