@@ -30,6 +30,8 @@ export const LIFE_ICONS = Object.freeze({
   robots: { colour: "#9fb3c8", paths: ["M5 8.5h14V19.5H5z", "M12 8.5V4.5", "M9.3 12.8v2", "M14.7 12.8v2", "M2 12.5v3.5", "M22 12.5v3.5"] },
 });
 
+// A thing's icon: by its `look` where its record has one, else by its `kind`.
+export const lifeIconOf = ({ look, kind } = {}) => LIFE_ICONS[look] || LIFE_ICONS[kind] || LIFE_ICONS.people;
 export const lifeIconId = (kind) => `life-${kind}`;
 // The layers a click on him or his things is taken by (LifeLayers.jsx); Nations.jsx leaves such a click alone.
 export const LIFE_CLICK_LAYERS = Object.freeze(["life-things", "life-around", "life-around-clusters", "life-near-ring", "life-near-things", "life-clusters", "life-him-count", "life-him"]);
