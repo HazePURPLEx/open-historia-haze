@@ -147,7 +147,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
           <Said label="Personality">{profile.personality}</Said>
           <Said label="Their life">{profile.life}</Said>
           {!works && <Said label="Where you'd find them">{card?.where}</Said>}
-          {!unmet && <Said label="Notes">{notes}</Said>}
+          {!unmet && <Said label="Notes">{ofYou(notes)}</Said>}
           {!notes && !card?.where && !profile.looks && !profile.personality && !profile.life && !record?.looks && <p>Nothing written down about them yet.</p>}
           <Row label="Also known as">{profile.aka}</Row>
           <Row label="Band">{profile.band}</Row>

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aloneIn, canEditLook, canEditOwnLook, drawnAs, isAlone } from "./lookAlone.js";
+import { OWN_AGE_FIRST, aloneIn, canEditLook, canEditOwnLook, drawnAs, isAlone } from "./lookAlone.js";
 import { hereNow } from "./sceneMoves.js";
 
 const date = "2016-03-04";
@@ -14,9 +14,14 @@ test("whose look can be changed from their page: a grown-up by their records, an
   assert.deepEqual([canEditLook(world, "Olu Bright", date).shown, canEditLook(world, "Olu Bright", date).ready], [true, false], "asked for an age first");
   assert.equal(canEditLook(world, "Teddy Finch", date).shown, false, "a child");
   assert.equal(canEditLook(world, "Joan Vale", date).shown, false, "his mother");
-  assert.equal(canEditOwnLook("1990-01-01", date), true);
-  assert.equal(canEditOwnLook("2000-01-01", date), false);
-  assert.equal(canEditOwnLook("", date), false);
+  assert.equal(canEditOwnLook("1990-01-01", date).ready, true);
+  assert.equal(canEditOwnLook("2000-01-01", date).shown, false);
+  // His own date of birth is on no record yet (Rise to Power begins so): the press is there and says what it waits for.
+  assert.deepEqual([canEditOwnLook("", date).shown, canEditOwnLook("", date).ready, canEditOwnLook("", date).why], [true, false, OWN_AGE_FIRST]);
+  const unknown = { ...world, character: {} };
+  assert.deepEqual(canEditLook(unknown, "Mara Finch", date), { shown: true, ready: false, why: OWN_AGE_FIRST });
+  assert.equal(canEditLook(unknown, "Teddy Finch", date).shown, false);
+  assert.equal(canEditLook({ ...world, character: { born: "2003-01-01" } }, "Mara Finch", date).shown, false, "he is a child himself");
 });
 test("a woman or a man: as he made them, or as his records have her; else he is asked", () => {
   const made = [{ id: "a", what: JSON.stringify({ who: "him", npc: "Olu Bright" }) }, { id: "b", what: "{broken" }];

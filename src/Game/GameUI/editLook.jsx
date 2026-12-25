@@ -16,6 +16,7 @@ export function EditLook({ name, you = "", own = false, hers = false, ready = tr
     {asking
       ? <span role="group" aria-label={`Is ${name} a woman or a man?`} style={{ alignItems: "center", display: "inline-flex", flexWrap: "wrap", gap: "inherit" }}><button type="button" onClick={() => open("her")}>A woman</button><button type="button" onClick={() => open("him")}>A man</button><button type="button" onClick={() => setAsking(false)}>Cancel</button></span>
       : <button type="button" disabled={!ready} title={why || undefined} onClick={() => (known ? open(known) : setAsking(true))}>{own ? "Edit how you look" : "Edit how they look"}</button>}
+    {!ready && why ? <small style={{ alignSelf: "center", opacity: 0.75 }}>{why}</small> : null}
     {who ? <React.Suspense fallback={null}><LookWindow name={name} who={who} you={own ? name : you} made={made} world={world} date={date} onClose={() => setWho("")} /></React.Suspense> : null}
   </>;
 }

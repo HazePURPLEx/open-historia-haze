@@ -8,12 +8,17 @@ import { sceneGate } from "./sceneGate.js";
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const list = (value) => (Array.isArray(value) ? value : []);
 export const ADULT_ONLY = "Put their age on their card first.";
-// { shown, ready, why }: whether the press is there at all, and whether it can be pressed. One whose age isn't known is asked for it.
+export const OWN_AGE_FIRST = "Put your date of birth on the You screen first.";
+const ownAge = (born, date) => { const age = ageOn(born, date); return Number.isFinite(age) && age !== null ? age : null; };
+// { shown, ready, why }: whether the press is there at all, and whether it can be pressed. An age that isn't known, theirs or his, is asked for.
 export const canEditLook = (world, name, date) => {
-  const gate = sceneGate(world, [name], { date, ageOnly: true, family: true });
+  const his = ownAge(world?.character?.born, date);
+  // (His own missing is all the check would say: whether they may be there at all is asked as if he were grown up, and he waits for his.)
+  const gate = sceneGate(his === null ? { ...world, character: { ...world?.character, born: "1900-01-01" } } : world, [name], { date, ageOnly: true, family: true });
+  if (his === null) return { shown: gate.ok || gate.needsAge.length > 0, ready: false, why: OWN_AGE_FIRST };
   return { shown: gate.ok || gate.needsAge.length > 0, ready: gate.ok, why: gate.ok ? "" : ADULT_ONLY };
 };
-export const canEditOwnLook = (born, date) => { const age = ageOn(born, date); return Number.isFinite(age) && age !== null && age >= 18; };
+export const canEditOwnLook = (born, date) => { const age = ownAge(born, date); return { shown: age === null || age >= 18, ready: age !== null && age >= 18, why: age === null ? OWN_AGE_FIRST : "" }; };
 
 const madeOf = (one) => { try { return typeof one?.what === "string" ? JSON.parse(one.what) : one?.what || null; } catch { return null; } };
 // Which of the two they are drawn as: as he made them before; "her" for a woman who is his by the records; else "" and he is asked.
