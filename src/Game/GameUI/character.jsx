@@ -575,7 +575,7 @@ export const SheetScreen = ({ which, onClose }) => {
         {tab === "paragon" && <ParagonsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><ParagonWomen {...mine} /></ParagonsLedgerTab>}
         {tab === "ledger" && <WarlordsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><WarlordWomen {...mine} /></WarlordsLedgerTab>}
         {tab === "possessions" && (<>
-          <PossessionsTab sheet={sheet} locked={locked} busy={busy} write={write} writeWorld={writeWorld} fmt={fmt} RecordForm={RecordForm} date={game?.gameDate || ""} schedule={schedule} />
+          <PossessionsTab figure={canEditOwnLook(sheet.born, game?.gameDate).ready ? game.country : ""} sheet={sheet} locked={locked} busy={busy} write={write} writeWorld={writeWorld} fmt={fmt} RecordForm={RecordForm} date={game?.gameDate || ""} schedule={schedule} />
           {/* His suits, a Workshop build in each slot (suits.jsx). */}
           <SuitsPanel sheet={sheet} locked={locked} busy={busy} write={write} />
         </>)}

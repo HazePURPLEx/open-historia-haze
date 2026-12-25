@@ -88,5 +88,7 @@ export const withTakes = (character, id, takes, per = 1) => ({ ...character, pos
   if (!word || drugById(word)) return rest;
   return { ...rest, takes: word, per, unit: item.takes === word ? unit : UNIT[word] };
 }) });
+// What it looks like in his picture (figureClothes.js).
+export const withLooks = (character, id, change) => ({ ...character, possessions: character.possessions.map((item) => (item.id === id ? { ...item, looks: { ...item.looks, ...change } } : item)) });
 export const withHidden = (character, id, secret) => ({ ...character, possessions: character.possessions.map((item) => (item.id === id ? { ...item, secret } : item)) });
 export { needsPlace };

@@ -13,3 +13,13 @@ Claude M, 25 December 2026, `game/inv-screen`. **Built by Claude M, finished by 
 ![Sharing](screen-share.png)
 
 **Tried in the page (Claude G):** a glass and its Undo; a jumper dragged home; jeans dragged into a hand; a locked game (nothing to press but the places); at a phone's width. **Not tried:** a whole game with it, and his own save.
+
+## His picture (job 44, Claude G)
+
+![Him, in what he has on](his-picture.png)
+
+- **A still picture,** made by the scene maker's own man, only while the page is open and only when his looks or clothes change. The last twenty are kept in the browser, never in the save. Shut the page and the 3D is given back whole. Where it can't run, or his age isn't known to be 18 or over, the outline stands there.
+- **How he looks:** his own figure from the scene maker if he has made one, else Body and looks. His clothes there are left out: he wears what he has on.
+- **What a thing looks like** is on the thing (`looks: { piece, colour }`), said by him under Change, never read from its name. One that says nothing is a plain one of its place. Bags, holsters and rings aren't drawn, as the maker has none.
+- **Time, without a graphics card:** the first picture 9 to 12 seconds, each change after it 1.2 to 1.8, one seen before at once. Everything can be pressed meanwhile. **Not known: his own PC.** One picture is 7 to 9 KB.
+- **Where:** `figureClothes.js`, `figurePicture.js`.
