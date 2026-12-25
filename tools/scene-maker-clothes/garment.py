@@ -114,7 +114,7 @@ def on_faces(P,T,Q,k=48):
         t=i[:,n]; a,b,c_=A[t],B[t],C[t]; u,v,q=b-a,c_-a,Q-a; uu,vv,uv=(u*u).sum(1),(v*v).sum(1),(u*v).sum(1); d=np.maximum(uu*vv-uv*uv,1e-16); x=(vv*(q*u).sum(1)-uv*(q*v).sum(1))/d; y=(uu*(q*v).sum(1)-uv*(q*u).sum(1))/d
         w=np.maximum(np.stack([1-x-y,x,y],1),0); w/=w.sum(1,keepdims=True); r=np.linalg.norm(Q-(a*w[:,:1]+b*w[:,1:2]+c_*w[:,2:]),axis=1); m=r<best-1e-7; best[m]=r[m]; at[m]=t[m]; W[m]=w[m]
     return T[at],W
-def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cotton',tiles=None,hem=.010,thick=.0012,shade=None,part=None,relief=None,meta=None,cover=True,occl=(),q=80,detail=.6,extra_parts=(),flat_from=None,save=True,cover2=None,follows=None,sleeve=None,bare=None,part_of=None,margin=.024,every=.045):
+def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cotton',tiles=None,hem=.010,thick=.0012,shade=None,part=None,relief=None,meta=None,cover=True,occl=(),q=80,detail=.6,extra_parts=(),flat_from=None,save=True,cover2=None,follows=None,sleeve=None,bare=None,part_of=None,margin=.024,every=.045,dense=None):
     """V,F_: dropped cloth, fine. lab: pattern piece of each triangle. relief(P,uv,chart..) not used yet"""
     tiles=tiles or dict(cotton=.018,jersey=.022,knit=.05,denim=.020,wool=.022,satin=.02,crepe=.012,leather=.05,rubber=.04)[fabric]; t0=time.time(); up=up or {}; flats=[e for e in extra_parts if 'flat' in e]; src,uvm,tri,S,fl_=cut_charts(V if flat_from is None else flat_from,F_,lab,up,[e['flat'] for e in flats])
     for e,fq in zip(flats,fl_): e['uv']=fq/S
@@ -125,6 +125,7 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     lock=np.zeros(len(src),bool)
     if (meta or {}).get('slot') not in('shoes','under'):   # a point every few centimetres (`every`) always stays: on flat cloth the thinning would leave slivers as long as a hand, and the light breaks on them
         one=np.bincount(src)[src]==1; b_=np.floor(uvm/every); q_=np.linalg.norm(uvm-(b_+.5)*every,axis=1); o_=np.where(one&(q_<.008))[0]; o_=o_[np.argsort(q_[o_])]; lock[o_[np.unique(b_[o_]@[1.,1e4],return_index=True)[1]]]=True
+        if dense: f_,w_=dense; b_=np.floor(uvm/w_); q_=np.linalg.norm(uvm-(b_+.5)*w_,axis=1); o_=np.where(one&f_(X)&(q_<w_*.6))[0]; o_=o_[np.argsort(q_[o_])]; lock[o_[np.unique(b_[o_]@[1.,1e4],return_index=True)[1]]]=True   # (more of them where it bends sharply: dense=(which places, how far apart))
     low,lo2=simplify(X,uv,tri,N3,lock,[target,light])
     if NEW: lo2,=simplify(X,uv,low,N3,lock,[int(light*1.5)],wuv=1.)   # the light one is thinned from the drawn one, and may not fold its pattern
     use=np.unique(np.concatenate([low.ravel(),lo2.ravel()])); mp=np.full(len(src),-1); mp[use]=np.arange(len(use)); low,lo2=mp[low],mp[lo2]; cs=src[use]; cuv=uv[use]; cpt=pt[use]

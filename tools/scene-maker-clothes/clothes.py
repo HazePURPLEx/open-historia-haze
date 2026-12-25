@@ -64,7 +64,7 @@ def coat(who):
         for q in(1,-1): o.append(flap(s,C,q*.125*h,s.hipy+.005*h,.13*h,.055*h,tilt=-.12))
         if f: o+=belt_round(s,X,F_,s.waisty,.038,thick=.0045)
         return o
-    return over(who,'coat',.024 if f else .027,(.011,.018,.018) if f else (.011,.020,.019),lambda s,P:yh,half,dict(rx=.084,rf=.09,rb=.072,front=.035,back=.02),sew,parts,fabric='wool',slope=.55 if f else .35,field=lambda s,g:fall(s,g,s.hipy+.03,.16 if f else .10),follows=dict(split=yl),meta=dict(long=1,split=1,hard='#1d1a18'),target=9000,size=1024,detail=.7,ex=lambda s,V:crease(s,V,.0016,.0018,.0008)+.010*flutes(np.arctan2(V[:,0],V[:,2]-s.zmid(np.array([s.hipy]))[0]),np.clip((s.hipy+.05-V[:,1])/(s.hipy+.05-yh),0,1),7,21)*(np.abs(V[:,0])>.03+.0*V[:,1])*(sleeve_t(s,V)<=0),rise=.60,cover2=None)
+    return over(who,'coat',.024 if f else .027,(.011,.018,.018) if f else (.011,.020,.019),lambda s,P:yh,half,dict(rx=.084,rf=.09,rb=.072,front=.035,back=.02),sew,parts,fabric='wool',slope=.55 if f else .35,field=lambda s,g:fall(s,g,s.hipy+.03,.16 if f else .10),follows=dict(split=yl),dense=(lambda P:(P[:,2]>-.02)&(((P[:,1]>yl-.13)&(P[:,1]<yl+.13)&(np.abs(P[:,0])<.24))|((P[:,1]<yh+.09)&(np.abs(P[:,0])<.17))),.013),meta=dict(long=1,split=1,hard='#1d1a18'),target=10500,size=1024,detail=.7,ex=lambda s,V:crease(s,V,.0016,.0018,.0008)+.010*flutes(np.arctan2(V[:,0],V[:,2]-s.zmid(np.array([s.hipy]))[0]),np.clip((s.hipy+.05-V[:,1])/(s.hipy+.05-yh),0,1),7,21)*(np.abs(V[:,0])>.03+.0*V[:,1])*(sleeve_t(s,V)<=0),rise=.60,cover2=None)
 def leather(who):
     f=F(who); s=fit(who); h=s.h; yh=s.hipy+(.002 if f else -.030)*h; top=s.shy+.035*h; yb=s.waisty+.17*h
     half=lambda y:np.where(y>yb,(.030+.034*sm(yb,top,y))*h,.030*h+.010*h*sm(yb,yh,y))
