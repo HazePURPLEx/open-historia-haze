@@ -37,6 +37,5 @@ export function StrangerPage({ one, world, people, onGone }) {
       </Card>
       <LeadsTo rows={rows} />
     </div></div>
-    {one.real && <p className="oh-win-note">A real person: only their public life is here.</p>}
   </div>;
 }

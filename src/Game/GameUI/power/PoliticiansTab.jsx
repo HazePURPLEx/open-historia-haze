@@ -74,7 +74,6 @@ export function PersonPage({ person, listens, famous = false, date = "", onBack 
         <p>{person.his ? "They're yours. They vote how you say and tell you things." : person.owes ? "A favour, until you call it in." : <><span>Nothing yet. Do</span> <span data-no-translate>{first}</span> <span>a favour and that changes.</span></>}</p>
       </section>
     </div>
-    {person.real && <p className="oh-win-note">A real politician: only their public life is here.</p>}
   </div>;
 }
 

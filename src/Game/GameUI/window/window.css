@@ -47,7 +47,6 @@
 .oh-win .oh-win-row:hover:not(:disabled) > span:first-child { color: var(--gold); }
 .oh-win .oh-win-row:disabled { color: rgba(244, 241, 234, .5); cursor: default; }
 .oh-win .oh-win-row > b, .oh-win .oh-win-row > em { flex: none; text-align: right; }
-.oh-win-note { margin-top: .9rem !important; text-align: center; }
 .oh-win-badge { background: rgba(214, 165, 75, .16); border-radius: 999px; color: #f0cd8b; flex: none; font-size: .78rem; font-weight: 700; margin-left: auto; padding: .15rem .65rem; }
 .oh-win-badge[data-yours] { background: rgba(74, 222, 128, .15); color: #9be3b4; }
 .oh-win textarea { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); font: inherit; margin: .6rem 0; padding: .55rem .7rem; resize: vertical; width: 100%; }

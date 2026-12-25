@@ -41,7 +41,7 @@ One record for drink, tobacco and the drugs, his and anybody else's: `src/runtim
 
 **Size,** Rise to Power as it starts: the Advisor 281 characters more, a skip 17 on the sheet and 122 in the rules. The budget is 300 and 150 for all the inventory's jobs together, so there is little left. On a day he is drunk about 170 more.
 
-**Sharing (job 47).** Through the Advisor: `with: <names>` on `item use`, each has the same as he does. By text: `answerPhoneText({ offer })` takes a drug's id or that of any drink or smoke of his; they are told plainly what it is, and only their yes takes it. Only a person on his cards known to be 18 or over, never somebody who truly lived nor a robot (`mayOffer.js` `canOffer`); anybody else is refused, and the reply says so. For the new screen's button: `takeable(world, itemId)`, then the phone's own offer.
+**Sharing (job 47).** Through the Advisor: `with: <names>` on `item use`, each has the same as he does. By text: `answerPhoneText({ offer })` takes a drug's id or that of any drink or smoke of his; they are told plainly what it is, and only their yes takes it. Only a person on his cards known to be 18 or over, never a robot (`mayOffer.js` `canOffer`); anybody else is refused, and the reply says so. For the new screen's button: `takeable(world, itemId)`, then the phone's own offer.
 
 **Scenes:** none starts, and a skip has no night, on a day when either of them is drunk or high (`mayOffer.js` `soberGate`, asked in `advisor.jsx` and `skipNights.js`).
 

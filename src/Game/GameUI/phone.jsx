@@ -76,7 +76,6 @@ const selectHousehold = (world) => world?.household ?? null;
 const selectCircle = (world) => world?.circle ?? null;
 const selectVentures = (world) => world?.ventures ?? null;
 const selectHigh = (world) => world?.taken ?? world?.high ?? null;
-const selectFound = (world) => world?.foundPeople ?? null;
 // The private channel that keeps his records, if the game has one ("Fate": JAX), for the phone's dock.
 const selectPhone = (world) => world?.phone ?? null;
 const selectTextWaiting = (world) => !world?.scene && (world?.sceneNights || []).some((night) => night?.next?.length);
@@ -171,14 +170,13 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
 
   const storedVentures = useRuntimeState("world", selectVentures);
   const storedHigh = useRuntimeState("world", selectHigh);
-  const storedFound = useRuntimeState("world", selectFound);
   // His records as the apps read them (runtime/phoneLife.js).
   const world = useMemo(() => ({ character: storedSheet, circle: storedCircle, countryStats, household: storedHousehold, person: personRecord, phone, schedule: storedSchedule, ventures: storedVentures }),
     [storedSheet, storedCircle, countryStats, storedHousehold, personRecord, phone, storedSchedule, storedVentures]);
-  // (And, for the Shop, who is on something today and who truly lived.)
+  // (And, for the Shop, who is on something today.)
   // (While he is one of his identities he buys as that man, runtime/shop.js.)
   const purse = purseOf({ character: storedSheet, person: personRecord, countryStats }, country);
-  const shopWorld = useMemo(() => ({ ...world, taken: storedHigh, foundPeople: storedFound }), [world, storedHigh, storedFound]);
+  const shopWorld = useMemo(() => ({ ...world, taken: storedHigh }), [world, storedHigh]);
   useEffect(() => { latestWorld.current = world; }, [world]);
   const aboutHim = useMemo(() => storiesAboutHim(events, world, country), [events, world, country]);
   const currency = { prefix: fortuneRow?.prefix || "", suffix: fortuneRow?.suffix || "" };

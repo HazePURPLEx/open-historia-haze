@@ -22,7 +22,7 @@ No addiction, no harm, no police, as he decided. No stat moves, and nothing he t
 | `src/Game/GameUI/phoneShop.jsx` | The screens |
 | `gameplay.js` `answerPhoneText` | `offer`, and the answer's own line, `TAKES > yes` |
 
-Only somebody whose age is known to be 18 or over can be offered any; not a robot, and not somebody who truly lived.
+Only somebody whose age is known to be 18 or over can be offered any; not a robot. Somebody who truly lived can be, like anybody else (his word, 25 December).
 
 ## What the AI is sent
 
