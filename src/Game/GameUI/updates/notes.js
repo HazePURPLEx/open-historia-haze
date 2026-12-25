@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/yourStats.js, growing.js, growingLife.js (docs/integration/your-stats/README.md). The You screen's part comes with it: extend this one.
+  {
+    id: "2026-12-your-stats",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Stats that count",
+      items: [
+        "In a new game of Fate: Rise to Power you have ten stats that each do something, three lives and Power control. Import the scenario again to have them.",
+        "They grow from what you do: a deal signed, a session at the gym, a borough taken, a vote won, a course finished. The events after a skip show what went up.",
+        "High ones pay off: your businesses grow faster, more of your men count, streets and votes come easier, and your powers do more.",
+        "Games you have already begun stay just as they are.",
+      ],
+    }],
+  },
   // wornPanel.jsx, things.css, useCarry.js, HisFigure.jsx, runtime/bodyScreen.js (docs/integration/inventory/screen.md).
   {
     id: "2026-12-on-your-body",
