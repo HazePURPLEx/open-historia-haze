@@ -1918,4 +1918,4 @@ His words, 22:06. **He plays in Firefox 162**, Windows, RTX 3070, 32 GB; Firefox
 ### B-159 · P1 · A real person can be in an intimacy scene, though his rule says they can't
 - **How:** a politician of the day on his cards with their age known (tried with Theresa May, 1956): `sceneGate` says yes. The check of names came out with job 101 (`601e2a50`, 21:23); the AI is only told in words.
 - **Should:** be stopped, as his rule on the Rules & AI page says: "Can not use real people". Shown there, nothing hidden.
-- **State:** open, asked of Alpha. Claude G, 25 Dec 23:12.
+- **State:** closed, not a bug: the owner had the list of names taken out himself, and the AI is told "never a real person" in every scene and skip. Real politicians get no body in the maker (job 104). Alpha, 25 Dec 23:30.
