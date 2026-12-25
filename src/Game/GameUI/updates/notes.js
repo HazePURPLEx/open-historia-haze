@@ -113,6 +113,7 @@ const NEW_UPDATES = [
         "Undo takes back one thing at a time, even straight after another Undo.",
         "In a low window all nine tools can be reached.",
         "A name you've typed stays while you try other looks, and Ctrl+S saves while you're typing.",
+        "The small pictures under a scene are always of that scene, never left over from the one before.",
       ],
     }],
   },
