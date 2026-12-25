@@ -86,7 +86,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 |---|---|---|---|---|---|
 | **Claude A** | **The rebuilt scene screen: in the test copy.** Joined on his word, 25 Dec 01:01. He tries it himself | `try/editor` | the scene screen (`src/Game/GameUI/night/`, `scene.jsx`, `sceneEnding.jsx`), `household.js` | 24 Dec 20:12 | Joined, 25 Dec 01:11 |
 | **Claude A** | **The scene maker knows who is in the scene, and people can be edited before one** (his word, 25 Dec 01:45). In the test copy, `cceee9447`; he tries it himself | `try/editor` | `src/SceneMaker/js/page`, `sceneMoves.js`, `sceneStage.jsx`, `scene.jsx` | 25 Dec 01:50 | Joined, 25 Dec 02:00 |
-| **Claude A** | **His own photo for each person** (his picture of Valeria's icon, circled, 25 Dec 02:10) | `try/editor` | `people/PersonPage.jsx`, `PoliticiansTab.jsx`, `phoneKit.jsx`, `rostraParts.jsx`, `makerKeep.js`, `makerStore.js`, the maker's `folk.js` | 25 Dec 02:11 | Building |
+| **Claude A** | **His own photo for each person** (his picture of Valeria's icon, circled, 25 Dec 02:10) | `try/editor` | `people/PersonPage.jsx`, `PoliticiansTab.jsx`, `phoneKit.jsx`, `rostraParts.jsx`, `makerKeep.js`, `makerStore.js`, the maker's `folk.js` | 25 Dec 02:11 | In the test copy, `bc5a52b40`; he tries it himself |
 | **Claude B** | **The owner's list of bugs** (his word, 25 Dec 02:17: about a dozen, written down first, put right after). B-121 on, in BUGS.md | none yet | none yet | 25 Dec 02:17 | Writing them down |
 
 ## 3. Waiting on the owner: do not start these
@@ -108,11 +108,6 @@ One row per piece of work. Add yours **before** you write code; take it off once
 7. A tidier People panel: opened from the game it doesn't ask for her name twice.
 
 Claude A's pick: 1, 2, 3 and 7 first (small, nothing new to learn). 4, 5 and 6 are new features, which wait till he has played Rise to Power.
-
-**His own idea: his own photo for each person** (his word, 25 Dec 02:09: "option to upload a custom photo of npcs … near there icon … player can generate there own images using outside AI"). Claude A has it, 25 Dec 02:11 (section 2).
-- A small button by a person's icon: Add a photo, Change it, Take it off. It takes the place of the coloured circle with their initials wherever that person is shown.
-- The picture is his own, made anywhere he likes. It needn't match the 3D, and he knows it won't. It is kept with his game and never sent to the AI.
-- Half of it is there: the scene maker's People panel has "Picture for the card" (`folk.js`), saved with that person, but it shows nowhere else in the game. The icons are drawn in `Face` (`people/PersonPage.jsx`), `Avatar` (`phoneKit.jsx`), Rostra's `Avatar` and the Character page. One picture a person, the same one in both places.
 
 **Making the scene maker look better** (from his talk with Claude A, 25 Dec 02:04 to 02:09: "its buggy slow and blocky"). Ideas, in Claude A's order; nobody starts one till he says so.
 1. **Picture quality comes back.** When it runs slowly for a moment, `stage.js` drops a step of quality and never goes up again till the maker is opened anew. Then find what is slow.
