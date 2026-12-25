@@ -1,0 +1,34 @@
+// Photographs people of the scene maker, from any copy of the game.
+//   node tools/scene-maker-skin/look.mjs <spec.json> <out.png> [cell width 420] [cell height 520] [columns]      (from anywhere; it needs playwright with its chromium, and python3 with Pillow)
+//   `cam` in a spec is from the head: [x, y, z, distance, yaw, pitch]; [0, .02, .05, .5, 14, 2] is a good face, yaw 0 front, 38 three-quarter, 88 side
+// spec.json: [{ who:"her"|"him", shape:{}, look:{}, face:{} , place:"living"|"studio"|"bedroom", view:"face"|"faceside"|"face34"|"back"|"bust"|"body"|"bodyside"|"bodyback", say:"words under it" }]
+// One browser at a time (a lock). Prints page errors. If playwright is found nowhere, say where it is: PLAYWRIGHT=/path/to/node_modules/playwright node ...
+import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { execSync } from "node:child_process"; import { createRequire } from "node:module";
+const HERE = import.meta.dirname, dir = path.resolve(HERE, "../.."), require = createRequire(import.meta.url), found = [process.env.PLAYWRIGHT, "playwright", `${execSync("npm root -g").toString().trim()}/playwright`].filter(Boolean).find((p) => { try { require.resolve(p); return true; } catch { return false; } }), { chromium } = require(found);
+const [specFile, out, cw = 420, ch = 520, cols = 0] = process.argv.slice(2), spec = JSON.parse(fs.readFileSync(specFile, "utf8")), W = +cw, H = +ch;
+const LOCK = "/tmp/look.lock"; for (;;) { try { fs.mkdirSync(LOCK); break; } catch { try { const pid = +fs.readFileSync(LOCK + "/pid", "utf8"); process.kill(pid, 0); } catch (e) { if (e.code === "ESRCH") { fs.rmSync(LOCK, { recursive: true, force: true }); continue; } } await new Promise((r) => setTimeout(r, 1500)); } } fs.writeFileSync(LOCK + "/pid", String(process.pid));
+const free = () => fs.rmSync(LOCK, { recursive: true, force: true }); process.on("exit", free); for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => process.exit(1));
+const TYPES = { ".js": "text/javascript", ".html": "text/html", ".webp": "image/webp", ".json": "application/json" };
+const page = `<!doctype html><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><body style="margin:0;background:#1a1714"><canvas id="c" style="width:${W}px;height:${H}px;display:block"></canvas><script type="module">
+import { createStage } from "/src/SceneMaker/js/stage/stage.js"; import { loadPeople } from "/src/SceneMaker/js/people/people.js"; import { createMover } from "/src/SceneMaker/js/move/move.js";
+import * as THREE_ from "three";
+const canvas = document.getElementById("c"), stage = await createStage(canvas, { base: "/public/scene-maker/assets/", quality: "high" }).then((s) => { s.renderer.debug.checkShaderErrors = true; return s; }), cast = await loadPeople({ base: "/public/scene-maker/assets/" });
+window.shoot = async (one) => {
+  const who = one.who || "her", p = cast.create(who); stage.setPlace(one.place || "living"); stage.setPerson(who, p); const m = createMover({ ground: stage.ground, places: () => stage.places }); m.attach(who, p);
+  p.setShape(one.shape || {}); await Promise.resolve(p.setLook(one.look || {})); await p.settled; if (one.face) p.setFace?.(one.face); p.root.visible = true; p.root.updateMatrixWorld(true);
+  if (one.do) await (new (Object.getPrototypeOf(async function(){}).constructor)("stage", "p", "THREE", one.do))(stage, p, THREE_);
+  const b = p.bones, V = b.head.position.clone(); b.head.getWorldPosition(V); const h = V.y, z = V.z, x = V.x;
+  // [on, far, yaw, pitch]
+  const at = { face: [[x, h + .085, z + .05], .95, 0, 2], face34: [[x, h + .085, z + .04], .95, 38, 2], faceside: [[x, h + .085, z + .02], .95, 88, 2], back: [[x, h + .02, z], 1.35, 180, 4], bust: [[x, h - .12, z], 1.9, 18, 3], body: [[x, h * .56, z], 4.6, 12, 4], bodyside: [[x, h * .56, z], 4.6, 88, 4], bodyback: [[x, h * .56, z], 4.6, 180, 4] }[one.view || "face"];
+  stage.lookAt(...(one.cam ? [[x + one.cam[0], h + one.cam[1], z + one.cam[2]], ...one.cam.slice(3)] : at)); stage.snap(); for (let i = 0; i < 3; i++) { p.update?.(0); stage.render(0); } await new Promise((r) => setTimeout(r, 60)); stage.snap(); stage.render(.016);
+  const url = canvas.toDataURL("image/png"); m.dispose?.(); stage.setPerson(who, null); p.dispose(); return url; };
+window.ready = true;
+</script>`;
+const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split("?")[0]); if (u === "/") { r.setHeader("content-type", "text/html"); return r.end(page); } const f = path.join(dir, u); try { const d = fs.readFileSync(f); r.setHeader("content-type", TYPES[path.extname(f)] || "application/octet-stream"); r.end(d); } catch { r.statusCode = 404; r.end(); } }).listen(0, "127.0.0.1"); await new Promise((r) => server.once("listening", r));
+const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1.5 });
+p.on("pageerror", (e) => console.log("PAGEERROR", e.message.slice(0, 600))); p.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/GPU stall|swiftshader|GL Driver/i.test(m.text())) console.log(m.type(), m.text().slice(0, 400)); }); p.on("response", (r) => { if (r.status() === 404 && !/favicon/.test(r.url())) console.log("404", r.url()); });
+await p.goto(`http://127.0.0.1:${server.address().port}/`); await p.waitForFunction("window.ready", null, { timeout: 120000 });
+const files = []; for (const [i, one] of spec.entries()) { const url = await p.evaluate((o) => window.shoot(o), one), f = `/tmp/look-${process.pid}-${i}.png`; fs.writeFileSync(f, Buffer.from(url.split(",")[1], "base64")); files.push(f); }
+await b.close(); server.close(); free();
+fs.writeFileSync(`/tmp/look-${process.pid}.json`, JSON.stringify({ files, say: spec.map((s) => s.say || ""), cols: +cols || Math.min(5, Math.ceil(Math.sqrt(files.length * 1.6))), out }));
+execSync(`python3 "${HERE}/sheet.py" /tmp/look-${process.pid}.json`, { stdio: "inherit" }); process.exit(0);
