@@ -3,24 +3,23 @@
 import * as THREE from "three";
 import { createGlass } from "./glass.js";
 import { createMaterials, loadRooms } from "./load.js";
+import { NAMED, STEPS, createPace } from "./pace.js";
 import { PIECES, PLACES } from "./places.js";
 
 const rad = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), V = (a) => new THREE.Vector3(...a);
-const LEVELS = [{ dpr: 1, shadow: 512, rim: false }, { dpr: 1.25, shadow: 1024, rim: false }, { dpr: 2, shadow: 2048, rim: true, rimSize: 1024 }];
-
 export const createStage = async (canvas, { base = "assets/", quality = "auto" } = {}) => {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: false });
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .78;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .05, 40), back = new THREE.Color("#15110e"); scene.background = back;
   const rooms = await loadRooms(base), materials = createMaterials(base, renderer), lights = new THREE.Group(), here = new THREE.Group(); scene.add(lights, here);
 
   // --- Light -------------------------------------------------------------------------------------------------------------------------
-  const key = new THREE.SpotLight("#ffd3a3", 62, 12, 44 * rad, .85, 2); key.position.set(-2.0, 3.35, 3.5); key.target.position.set(.1, .7, -.1); key.castShadow = true; key.shadow.bias = -.0009; key.shadow.normalBias = .05; key.shadow.radius = 6; key.shadow.camera.near = 1; key.shadow.camera.far = 9;
+  const key = new THREE.SpotLight("#ffefdf", 48, 12, 44 * rad, .85, 2); key.position.set(-2.0, 3.35, 3.5); key.target.position.set(.1, .7, -.1); key.castShadow = true; key.shadow.bias = -.0009; key.shadow.normalBias = .05; key.shadow.radius = 6; key.shadow.camera.near = 1; key.shadow.camera.far = 9;
   const rim = new THREE.DirectionalLight("#9fc0ff", 1.5); rim.position.set(1.2, 2.7, -4.6); rim.target.position.set(0, .6, .2); Object.assign(rim.shadow.camera, { left: -2.6, right: 2.6, top: 2.4, bottom: -1.6, near: 1, far: 9 }); rim.shadow.bias = -.0012; rim.shadow.normalBias = .06; rim.shadow.radius = 9;
-  const fill = new THREE.HemisphereLight("#cbb8a4", "#5a4030", .55), side = new THREE.DirectionalLight("#ffc48f", .45); side.position.set(3.2, 1.5, 1.6); side.target.position.set(0, 1, 0);
+  const fill = new THREE.HemisphereLight("#d4d6da", "#6a5a50", .35), side = new THREE.DirectionalLight("#ffe0c0", .45); side.position.set(3.2, 1.5, 1.6); side.target.position.set(0, 1, 0);
   // Light for faces: large and soft, from beside whoever is looking, a little above, so that a face always has a lit side and a shaded one, and a
   // small bright point in each eye. It goes round with the camera, slowly, so it is never seen to move. (The room itself takes a sixth of it: load.js.)
-  const face = new THREE.DirectionalLight("#ffe2c4", 1.15); face.target.position.set(0, 1.2, 0);
+  const face = new THREE.DirectionalLight("#fff5ec", 2.5); face.target.position.set(0, 1.2, 0);
   lights.add(face, face.target, key, key.target, rim, rim.target, fill, side, side.target); const lamps = [];
   const pmrem = new THREE.PMREMGenerator(renderer); let around = null;
 
@@ -36,14 +35,14 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
     const next = PLACES.find((p) => p.id === id) || PLACES[0]; if (place === next) return; place = next; here.clear(); glass = null; pieces = new Map(); const was = kept.get(place.id); if (was) { ({ shell, glass } = was); here.add(shell); if (glass) here.add(glass.mesh); }
     if (place.room) {
       const d = rooms.meta.rooms[place.room], light = materials.light(`light-${place.room}.webp`, late); if (!was) { shell = rooms.mesh(d, (kind) => materials.lit(kind, light, d.top, place.tint)); shell.receiveShadow = true;
-      glass = createGlass(materials.texture("city.webp"), d.window); here.add(shell, glass.mesh); } key.intensity = place.id === "bedroom" ? 50 : 60; rim.intensity = 1.35; fill.intensity = .60;
-    } else { if (!was) { shell = studio(); here.add(shell); } key.intensity = 70; rim.intensity = 1.1; fill.intensity = 1.25; } if (!was) kept.set(place.id, { shell, glass });
+      glass = createGlass(materials.texture("city.webp"), d.window); here.add(shell, glass.mesh); } key.intensity = place.id === "bedroom" ? 40 : 48; rim.intensity = 2.1; fill.intensity = .35;
+    } else { if (!was) { shell = studio(); here.add(shell); } key.intensity = 54; rim.intensity = 1.7; fill.intensity = .75; } if (!was) kept.set(place.id, { shell, glass });
     for (const [pid, x, z, yaw] of place.pieces) add(pid, x, z, yaw, false); for (const pid of place.extra || []) add(pid, 0, 0, 0, true); lampsOn(); light(); changed = true; kick();
   };
   const late = () => { if (place) { light(); kick(); } };
   const add = (id, x, z, yaw, away) => { const p = Object.assign(pieceOf(id), { x, z, yaw, away }); pieces.set(id, p); here.add(p.g); settle(p); };
   // What the room itself looks like from its middle is what shines on everybody in it.
-  const light = () => { around?.dispose(); const eyes = [key, rim].map((l) => l.castShadow); key.castShadow = rim.castShadow = false; people.forEach((p) => { p.was = p.root.visible; p.root.visible = false; }); const env = scene.environment; scene.environment = null; around = pmrem.fromScene(scene, .03, .1, 30, { position: V([0, 1.15, .3]) }); scene.environment = around.texture || env; scene.environmentIntensity = place.room ? .55 : .7; people.forEach((p) => { p.root.visible = p.was; }); [key, rim].forEach((l, i) => { l.castShadow = eyes[i]; }); };
+  const light = () => { around?.dispose(); const eyes = [key, rim].map((l) => l.castShadow); key.castShadow = rim.castShadow = false; people.forEach((p) => { p.was = p.root.visible; p.root.visible = false; }); const env = scene.environment; scene.environment = null; around = pmrem.fromScene(scene, .03, .1, 30, { position: V([0, 1.15, .3]) }); scene.environment = around.texture || env; scene.environmentIntensity = place.room ? .4 : .55; people.forEach((p) => { p.root.visible = p.was; }); [key, rim].forEach((l, i) => { l.castShadow = eyes[i]; }); };
 
   // --- The two of them ----------------------------------------------------------------------------------------------------------------
   // For what is pressed, and for the soft dark under their feet and wherever they touch the floor.
@@ -112,31 +111,37 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
   };
 
   // --- The picture ------------------------------------------------------------------------------------------------------------------------------
-  let level = quality === "auto" ? (Math.min(screen?.width || 1280, screen?.height || 800) < 500 ? 1 : 2) : { low: 0, medium: 1, high: 2 }[quality] ?? 2, lively = false, t = 0, slow = 0, quick = 0, lastAt = 0; const auto = quality === "auto";
-  const setLevel = (n) => { level = clamp(n, 0, 2); const q = LEVELS[level]; for (const l of [key, rim]) { l.shadow.mapSize.setScalar(l === rim ? q.rimSize || q.shadow : q.shadow); l.shadow.map?.dispose(); l.shadow.map = null; } rim.castShadow = q.rim; size(true); changed = true; };
-  const size = (force = false) => { const w = canvas.clientWidth || canvas.width || 1, h = canvas.clientHeight || canvas.height || 1; if (!force && w === W && h === H) return; W = w; H = h; renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, LEVELS[level].dpr)); renderer.setSize(W, H, false); camera.aspect = W / H; camera.setViewOffset(W, H, Math.round((insets.right - insets.left) / 2), Math.round((insets.bottom - insets.top) / 2), W, H); camera.updateProjectionMatrix(); changed = true; };
+  const auto = quality === "auto", screen_ = globalThis.devicePixelRatio || 1, small = Math.min(globalThis.screen?.width || 1280, globalThis.screen?.height || 800) < 500, finest = Math.max(1.5, Math.min(2, screen_)), most = STEPS.findLastIndex((s) => s.dpr <= finest + .01);
+  const pace = createPace(most, auto ? (small ? 1 : Math.min(most, 3)) : NAMED[quality] ?? 3); let drawn = -1, lively = false, t = 0, lastAt = 0, resting = false, every = 1000 / 60;
+  const setLevel = (n) => { pace.step = n; const q = STEPS[pace.step]; if (drawn >= 0 && STEPS[drawn].shadow === q.shadow && STEPS[drawn].rim === q.rim) { drawn = pace.step; size(true); return; } drawn = pace.step; for (const l of [key, rim]) { l.shadow.mapSize.setScalar(l === rim ? q.shadow / 2 : q.shadow); l.shadow.map?.dispose(); l.shadow.map = null; } rim.castShadow = q.rim; size(true); changed = true; };
+  const size = (force = false) => { const w = canvas.clientWidth || canvas.width || 1, h = canvas.clientHeight || canvas.height || 1; if (!force && w === W && h === H) return; W = w; H = h; renderer.setPixelRatio(resting ? finest : STEPS[pace.step].dpr); renderer.setSize(W, H, false); camera.aspect = W / H; camera.setViewOffset(W, H, Math.round((insets.right - insets.left) / 2), Math.round((insets.bottom - insets.top) / 2), W, H); camera.updateProjectionMatrix(); changed = true; };
+  // Shadows only change when somebody or something has moved, not when it is only looked at from elsewhere: drawn again when the bones, the clothes or the furniture say so.
+  let shade = NaN, since = 0; const shadeNow = () => { let sum = pieces.size; for (const p of pieces.values()) sum += p.away ? .5 : p.x * 3.1 + p.z * 7.7 + p.yaw; for (const { person, root } of people.values()) { if (!root.visible) continue; sum += 11 + (person.version || 0) + (person.nudged || 0) * .37; for (const m of person.meshes || []) if (m.visible) sum += m.id * .013; for (const b of Object.values(person.bones || {})) { const e = b.matrixWorld.elements; sum += e[12] * 1.7 + e[13] * 2.3 + e[14] * 3.1 + e[0] * .7 + e[5] * .9 + e[9] * .4; } } return sum; };
+  const shadows = () => { const now = shadeNow(); since += 1; if (Math.abs(now - shade) > 1e-6 || changed || since > 12) { shade = now; since = 0; renderer.shadowMap.needsUpdate = true; } };
   // Draws one picture. True while something still moves by itself (the camera easing), so that the page knows when it may stop.
   const render = (dt = 1 / 60) => {
-    size(); if (!place) setPlace("living"); ease(dt); eye(); under(); if (lively) t += dt; glass?.set(t, level > 0 ? 1 : .8); renderer.render(scene, camera); changed = false;
-    if (auto && lively) { const now = performance.now(), took = now - lastAt; lastAt = now; if (took > 5 && took < 250) { if (took > 30) slow += 1; else { slow = Math.max(0, slow - .5); quick += 1; } if (slow > 40 && level > 0) { slow = 0; quick = 0; setLevel(level - 1); } } } else lastAt = performance.now();
+    if (resting) { resting = false; size(true); lastAt = 0; } size(); if (!place) setPlace("living"); ease(dt); eye(); under(); if (lively) t += dt; glass?.set(t, pace.step > 0 ? 1 : .8); shadows(); renderer.render(scene, camera); changed = false;
+    const now = performance.now(), took = lastAt ? now - lastAt : 0; lastAt = now; if (auto && pace.took(took, every)) setLevel(pace.step);
     return easing > 0 || changed;
   };
+  // All is still: one more picture, as fine as this screen can show, which then stands. (The first that moves again is drawn at the pace the machine can keep.)
+  const rest = () => { if (resting || !place) return; if (STEPS[pace.step].dpr < finest) { resting = true; size(true); } renderer.shadowMap.needsUpdate = true; under(); renderer.render(scene, camera); changed = false; lastAt = 0; };
   // A small still of them as they are now, without moving the camera he sees.
   const still = document.createElement("canvas");
   const picture = (w, h, { who = "", type = "image/webp", yaw = view.yaw, pitch = 5, at: from = null } = {}) => {
     if (!place) setPlace("living"); const hide = who ? [...people].filter(([k]) => k !== who).map(([, p]) => p) : [], was = hide.map((p) => p.root.visible); hide.forEach((p) => { p.root.visible = false; p.under.forEach((m) => { m.visible = false; }); }); const pts = bones(who); if (!pts.length) pts.push(V([-.8, 0, 0]), V([.8, 1.8, 0]));
     const keep = { yaw: view.yaw, pitch: view.pitch, far: view.far, on: view.on.clone() }, dpr = renderer.getPixelRatio(), { mid, far } = fitTo(pts, yaw, pitch, [w, h], 1.12); Object.assign(view, { yaw, pitch, far }); view.on.copy(mid); if (from) { Object.assign(view, { far: from[1], yaw: from[2], pitch: from[3] }); view.on.set(...from[0]); }   // (`at`: from there, as lookAt is told it)
-    camera.clearViewOffset(); camera.aspect = w / h; renderer.setPixelRatio(1); const s = Math.min(1, W / (w * 2), H / (h * 2)) < 1 ? 1 : 2; renderer.setSize(w * s, h * s, false); eye(); under(); renderer.render(scene, camera); still.width = w; still.height = h; const g = still.getContext("2d", { alpha: false }); g.imageSmoothingQuality = "high"; g.drawImage(canvas, 0, 0, w, h); const url = still.toDataURL(type, .82);
-    Object.assign(view, { yaw: keep.yaw, pitch: keep.pitch, far: keep.far }); view.on.copy(keep.on); renderer.setPixelRatio(dpr); hide.forEach((p, i) => { p.root.visible = was[i]; }); size(true); eye(); under(); renderer.render(scene, camera); return url;
+    camera.clearViewOffset(); camera.aspect = w / h; renderer.setPixelRatio(1); const s = Math.min(1, W / (w * 2), H / (h * 2)) < 1 ? 1 : 2; renderer.setSize(w * s, h * s, false); eye(); under(); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); still.width = w; still.height = h; const g = still.getContext("2d", { alpha: false }); g.imageSmoothingQuality = "high"; g.drawImage(canvas, 0, 0, w, h); const url = still.toDataURL(type, .82);
+    Object.assign(view, { yaw: keep.yaw, pitch: keep.pitch, far: keep.far }); view.on.copy(keep.on); renderer.setPixelRatio(dpr); hide.forEach((p, i) => { p.root.visible = was[i]; }); size(true); eye(); under(); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); return url;
   };
   const dispose = () => { for (const who of [...people.keys()]) setPerson(who, null); for (const p of made.values()) here.add(p.g); for (const k of kept.values()) { here.add(k.shell); k.glass?.dispose(); } dark.dispose(); soft.dispose(); for (const b of baked.values()) b.blob?.texture.dispose(); around?.dispose(); pmrem.dispose(); materials.dispose(); scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) m.dispose?.(); }); key.shadow.map?.dispose(); rim.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); };
 
-  setLevel(level); materials.texture("city.webp"); materials.light("light-living.webp"); await materials.ready(); setPlace("living");
+  setLevel(pace.step); materials.texture("city.webp"); materials.light("light-living.webp"); await materials.ready(); setPlace("living");
   return {
     lights: { key, rim, fill, side, face, scene, renderer },
-    scene, camera, renderer, dispose, render, picture, ground, free, furniture, moveFurniture, setPlace, setPerson, setView, setInsets, orbit, pan, zoom, fit, lookAt, toScreen, toWorld, toFloor, rayAt: (x, y) => aim(x, y).clone(), pick,
-    pickAt: pick, setLively: (on2) => { lively = Boolean(on2); slow = 0; }, frame: (pts) => { const [w, h] = clear(), { mid, far } = fitTo(pts.map((p) => (p.isVector3 ? p : V(p))), want.yaw, want.pitch, [w, h]); want.on.copy(mid); want.far = clamp(far * H / Math.max(80, h), .5, 9); kick(); }, snap: () => { Object.assign(view, { yaw: want.yaw, pitch: want.pitch, far: want.far }); view.on.copy(want.on); kick(); },
-    relight: light, get place() { return place?.id; }, get places() { return PLACES.map((p) => (p === place ? { id: p.id, label: p.label, spots: spots() } : { id: p.id, label: p.label, spots: p.spots })); }, get spots() { return spots(); }, get view() { return { yaw: view.yaw, pitch: view.pitch, far: view.far, on: view.on.toArray() }; }, get level() { return ["low", "medium", "high"][level]; }, set level(n) { setLevel({ low: 0, medium: 1, high: 2 }[n] ?? 1); }, get moving() { return easing > 0 || changed; },
+    scene, camera, renderer, dispose, render, rest, picture, ground, free, furniture, moveFurniture, setPlace, setPerson, setView, setInsets, orbit, pan, zoom, fit, lookAt, toScreen, toWorld, toFloor, rayAt: (x, y) => aim(x, y).clone(), pick,
+    pickAt: pick, setLively: (on2) => { lively = Boolean(on2); }, frame: (pts) => { const [w, h] = clear(), { mid, far } = fitTo(pts.map((p) => (p.isVector3 ? p : V(p))), want.yaw, want.pitch, [w, h]); want.on.copy(mid); want.far = clamp(far * H / Math.max(80, h), .5, 9); kick(); }, snap: () => { Object.assign(view, { yaw: want.yaw, pitch: want.pitch, far: want.far }); view.on.copy(want.on); kick(); },
+    relight: light, get every() { return every; }, set every(ms) { every = Math.max(1000 / 60, ms || 0); }, get place() { return place?.id; }, get places() { return PLACES.map((p) => (p === place ? { id: p.id, label: p.label, spots: spots() } : { id: p.id, label: p.label, spots: p.spots })); }, get spots() { return spots(); }, get view() { return { yaw: view.yaw, pitch: view.pitch, far: view.far, on: view.on.toArray() }; }, get level() { return pace.step === 0 ? "low" : pace.step < 3 ? "medium" : "high"; }, set level(n) { setLevel(NAMED[n] ?? 1); }, get moving() { return easing > 0 || changed; },
   };
 };
 export { PLACES, PIECES };

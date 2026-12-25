@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/stage (pace.js, the light), people/people.js (hair laid once the slider rests).
+  {
+    id: "2026-12-better-scene-maker",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "A better scene maker",
+      items: [
+        "The scene maker keeps up when you drag a slider, even on somebody with long hair.",
+        "It draws more lightly while things move and as sharply as your screen can show once they stop. If your computer is busy for a moment, the picture gets its quality back afterwards.",
+        "The small moving pictures in a scene stay sharp now. They used to turn blocky after a second.",
+        "New light in every room: black is black, skin has depth and faces have a lit side and a shaded one.",
+      ],
+    }],
+  },
   // GameUI/people/FacePhoto.jsx, runtime/personPhotos.js.
   {
     id: "2026-12-your-own-photos",

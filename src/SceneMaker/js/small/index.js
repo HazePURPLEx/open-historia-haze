@@ -5,7 +5,7 @@ import { mendAll } from "../parts/parts.js"; import { ABED, WHO, alive, quiet } 
 export const SMALL = [...LYING, ...SITTING, ...MOODS];
 export const openSmall = async (canvas, { base = "assets/", people: first = {}, quality = "auto", still = false, hand = false } = {}) => {
   const stage = await createStage(canvas, { base, quality }), cast = await loadPeople({ base }), crew = createCrew({ cast, stage }); crew.turn("1"); const c = crew.get("1"), bright = stage.renderer.toneMappingExposure;
-  const map = await new Promise((y) => new THREE.TextureLoader().load(`${base}cloth-n.webp`, y, undefined, () => y(null))); if (map) { map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 8; }
+  stage.every = 1000 / 30; const map = await new Promise((y) => new THREE.TextureLoader().load(`${base}cloth-n.webp`, y, undefined, () => y(null))); if (map) { map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 8; }
   let people = first || {}, covers = null, scene = null, move = null, t = 0, last = 0, raf = 0, gone = false, turn = 0;
   const shape = () => { for (const w of WHO) c.people[w].setShape(people[w]?.shape || {}); }; shape();
   const near = () => { for (const w of WHO) c.people[w].root.updateMatrixWorld(true); }, step = (dt, drawn = true) => { if (!scene) return; t += dt; if (scene.empty) for (const w of WHO) c.people[w].root.visible = false; if (!scene.empty) { move(t); crew.loose(dt, true); near(); covers?.update(dt); } scene.tick?.({ stage, scene: stage.scene, t, dt, THREE, people: c.people }); if (drawn) { stage.setLively(true); stage.render(dt); } };
