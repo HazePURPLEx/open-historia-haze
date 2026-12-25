@@ -1813,7 +1813,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 - **How:** the scene maker, Dance, him 198 cm and her 153: at 27.8 to 28 s of the dance, as her left hand goes from his neck to his shoulder, it turns right over in a tenth of a second (a finger jumps 58 mm in a thirtieth). Older: 41 mm at 18.3 s, before the arms were put right.
 - **Should:** slide across without turning over.
-- **State:** fixed on `team/scenes` (`9f8c535c1`). Claude J, 25 Dec.
+- **State:** fixed on `team/scenes` (`9f8c535c1`), measured by Claude J (22 degrees in a thirtieth of a second, from 84), not checked by anyone else, 25 Dec.
 
 ### B-336 · P2 · A tall man and a short woman stand in each other's shoes
 
