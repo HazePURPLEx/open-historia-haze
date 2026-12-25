@@ -1050,4 +1050,4 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** People, David Cameron, Follow them. Phone, Rostra, Explore, search Cameron: "Nobody and nothing by that name."
 - **Should:** find whoever he follows.
-- **State:** open, for Claude A to give out.
+- **State:** fixed on `fix/rostra-follows` (`c86d98c6f`), by Claude C, 25 Dec 10:51.
