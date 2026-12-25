@@ -395,8 +395,9 @@ import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, sha
 import { fileHouseholdReply, prepareHouseholdFiling } from "./householdFiling.js";
 import { fileHisActionLines } from "./hisActionFiling.js";
 import { actionsLeft, hisRecordsBlock, laterPartRule, splitHisLines } from "../../runtime/hisActionLines.js";
-import { gangsBlock, settleFights } from "../../runtime/turf/ground.js";
-import { settleTrade, tradeLine } from "../../runtime/turf/trade.js";
+import { settleFights } from "../../runtime/turf/ground.js";
+import { bossBlock, streetsBlock } from "../../runtime/turf/told.js";
+import { settleTrade } from "../../runtime/turf/trade.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { cardLineOf, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
@@ -3658,7 +3659,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   }
   // The Warlord's Ledger (runtime/warlordsLedger.js): his enemies and his turf, carried on, and the lines that move them.
   if (!amendRetry) {
-    const warBook = [warlordsLedgerBlock(world.character, { skip: true }), tradeLine(world), gangsBlock(world, { skip: true })].filter(Boolean).join("\n");
+    const warBook = [warlordsLedgerBlock(world.character, { skip: true }), streetsBlock(world, { skip: true })].filter(Boolean).join("\n");
     if (warBook) blocks.push(warBook);
     // And the Paragon's Ledger (runtime/paragonsLedger.js): his gifts spreading, his movements and their parties.
     const lightBook = paragonsLedgerBlock(world.character, world, { skip: true });
@@ -15134,6 +15135,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     worksForHim(findPerson(world.circle, author, { loose: false }) || {}) ? speakerCircleBlock(world.circle, author, { date: normalizeString(bundle.game?.gameDate) }) : ownWantText(findPerson(world.circle, author, { loose: false })),
     speakerGovernmentBlock(world.government, author),
     speakerLedgerBlock(world.character, author, { leader: him }),
+    bossBlock(world, author, { leader: him }),
     speakerParagonBlock(world.character, author, world, { leader: him }),
     herMirrorText(world, author, { date: normalizeString(bundle.game?.gameDate) }),
     herAfterText(world.household, author, normalizeString(bundle.game?.gameDate)),

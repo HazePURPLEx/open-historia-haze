@@ -42,3 +42,16 @@ test("a purchase he says he makes is paid and kept whatever words he uses; one t
   // Held even where the caller does not know what he asked.
   assert.equal(fortuneOf((await said(null, `[ONLY ASKED]\n${buy}`)).world, "P1"), 1000);
 });
+
+test("streets he says he takes are taken from chat; ones he only asks about wait for do it", async () => {
+  const start = () => ({ ...world(), character: { cash: 1e6, possessions: [], settings: { fortuneStat: "fortune" } } }), buy = "[LEDGER] streets | do: buy | where: Sutton";
+  const said = async (asked, reply) => (await prepareHouseholdFiling(reply, { advisor: true, asked }, game))(start());
+  const done = await said("I buy Sutton off them.", `They take the money.\n${buy}`);
+  assert.equal(done.world.character.turf[0].name, "Sutton");
+  assert.equal(done.world.character.cash, 1e6 - 72000);
+  assert.doesNotMatch(done.reply, /\[LEDGER\]/);
+  assert.equal(done.world.circle.people[0].name, "Tobias Hill");
+  const waits = await said("What would Sutton cost me?", `A year of what it brings.\n[ONLY ASKED]\n${buy}`);
+  assert.equal(waits.world.character.cash, 1e6);
+  assert.match(waits.reply, /Say "do it" to go ahead/);
+});

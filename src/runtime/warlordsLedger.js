@@ -13,7 +13,8 @@
 import { normalizeCharacter, parseAmount } from "./character.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
-import { areaNamed } from "./turf/areas.js";
+import { areaNamed, gangNamed } from "./turf/areas.js";
+import { toldAsStreets } from "./turf/told.js";
 import { periodOf, statusOf, withStage } from "./warlordsLedgerRecords.js";
 
 const oneLine = (value, most = 300) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -220,19 +221,19 @@ export const speakerLedgerBlock = (character, speaker, { leader = "" } = {}) => 
 
 // The grammar for its lines.
 // i18n-ignore: the model's instructions, never shown.
-export const LEDGER_GRAMMAR = "The Warlord's Ledger has two halves, filed with [LEDGER] lines. The Blood Roll, his enemies: [LEDGER] rival add | name: <them> | who: <who they are> | wronged: <what they did to him> | status: crossed, warned, at war, broken, bowed or ended | why: <what happened> | taken: <what he has taken from them> | allies: <who stands with them> | voice: warlord, architect or paragon (default warlord). His turf: [LEDGER] turf add | name: <it> | kind: <streets, a club, a port, a contract…> | where: <place> | run by: <one of his identities, one of his people, or leave it out for himself> | pays: <an amount> | per: week, month or year | status: held, contested or lost | contested by: <who> | why: <what happened>. Use update with the name to change one (a status line dates the change on the ledger), remove to strike one off. The game pays turf every time skip while it is held or contested, in cash, into his wallet or the wallet of the identity that runs it: never pay it yourself.";
+export const LEDGER_GRAMMAR = "The Warlord's Ledger. The Blood Roll: [LEDGER] rival add | name: <them> | who: <who they are> | wronged: <what they did to him> | status: crossed, warned, at war, broken, bowed or ended | why: <what happened> | taken: <what he has taken from them> | allies: <who stands with them> | voice: warlord, architect or paragon (default warlord). His turf: [LEDGER] turf add | name: <it> | kind: <streets, a club, a port…> | where: <place> | run by: <an identity or person of his, if not himself> | pays: <an amount> | per: week, month or year | status: held, contested or lost | contested by: <who> | why: <what happened>. update changes one, remove strikes it off. The game pays turf, in cash: never pay it yourself.";
 
 // What the Advisor (`skip` false) and the time skip (`skip` true) are told of the ledger, or "".
 // i18n-ignore: the model's instructions, never shown.
 export const warlordsLedgerBlock = (character, { skip = false, most = 15 } = {}) => {
-  const c = normalizeCharacter(character);
+  const whole = normalizeCharacter(character);
+  // (London's boroughs and gangs are told on their own, and shorter: turf/told.js.)
+  const c = { ...whole, rivals: whole.rivals.filter((rival) => !gangNamed(rival.name)), turf: whole.turf.filter((piece) => !toldAsStreets(piece)) };
   if (!c.rivals.length && !c.turf.length) return "";
   // A time skip sees an identity's turf as that man's own, never tied to him (as character.js skipIdentitiesBlock sees
   // the identity itself): told apart, under its own heading, with no word of him.
   const masked = skip ? c.turf.filter((piece) => identityNamed(c, piece.runBy)) : [];
-  // Whole areas of a city that are simply his go on one line; each of the rest has its own.
-  const plain = c.turf.filter((piece) => !masked.includes(piece) && piece.area && piece.status === "held" && !piece.runBy && !piece.notes);
-  const own = c.turf.filter((piece) => !masked.includes(piece) && !plain.includes(piece));
+  const own = c.turf.filter((piece) => !masked.includes(piece));
   const live = c.rivals.filter((rival) => rival.status !== "ended");
   const ended = c.rivals.filter((rival) => rival.status === "ended");
   const monthly = turfMonthly(c);
@@ -242,8 +243,7 @@ export const warlordsLedgerBlock = (character, { skip = false, most = 15 } = {})
     ...live.slice(0, most).map(rivalText),
     live.length > most ? `And ${live.length - most} more (on the Warlord's Ledger tab).` : "",
     ended.length ? `Feuds ended: ${ended.map((rival) => rival.name).join(", ")}.` : "",
-    own.length || plain.length ? "His turf:" : "",
-    plain.length ? `- The streets of ${plain.map((piece) => piece.name).join(", ")}, held.` : "",
+    own.length ? "His turf:" : "",
     ...own.slice(0, most).map((piece) => turfText(piece, c)),
     own.length > most ? `And ${own.length - most} more (on the Warlord's Ledger tab).` : "",
     monthly && !skip ? `His turf brings him ${monthly} a month, paid by the game.` : "",

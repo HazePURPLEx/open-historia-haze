@@ -127,17 +127,3 @@ export const settleTrade = (world, from, to) => {
     left: gone.map((one) => one.name),
   };
 };
-
-// --- What the AI is told: one line, and only while something runs ------------------------------------------------------------------
-// i18n-ignore: the model's instructions, never shown.
-export const tradeLine = (world) => {
-  if (!world?.gangs) return "";
-  const his = heldAreas(world), { dealers, rackets, women } = tradeOf(world), on = (rows) => rows.filter((one) => his.has(one.area)), each = (values) => [...new Set(values)].join(", ");
-  const selling = on(dealers), running = on(rackets), working = on(women);
-  const parts = [
-    selling.length ? `${selling.length} dealer${selling.length === 1 ? "" : "s"} (${each(selling.map((one) => drugById(one.drug).name.toLowerCase()))})` : "",
-    running.length ? `rackets (${each(running.map((one) => racketById(one.kind).name.toLowerCase()))})` : "",
-    working.length ? `${working.length} ${working.length === 1 ? "woman" : "women"} in his escort house${new Set(working.map((one) => one.area)).size === 1 ? "" : "s"}, grown, there by choice, free to refuse or leave` : "",
-  ].filter(Boolean);
-  return parts.length ? `- On his streets, paid by the game: ${parts.join("; ")}.` : "";
-};

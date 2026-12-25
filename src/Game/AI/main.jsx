@@ -197,8 +197,7 @@ import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
 import { phoneTextsPromptBlock } from "../../runtime/phoneTexts.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { AFFAIR_GRAMMAR, affairsBlock, shadowLedgerBlock } from "../../runtime/affairs.js";
-import { gangsBlock } from "../../runtime/turf/ground.js";
-import { tradeLine } from "../../runtime/turf/trade.js";
+import { bossBlock, streetsBlock, streetsGrammar } from "../../runtime/turf/told.js";
 import { LEDGER_GRAMMAR, speakerLedgerBlock, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { PARAGON_GRAMMAR, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { spendsWithoutFiling } from "../../runtime/moneyCheck.js";
@@ -4294,8 +4293,8 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
         : "";
     // The Warlord's Ledger (runtime/warlordsLedger.js): his enemies and his turf, and its lines, in a game where he is
     // one person or that keeps one already.
-    const warBook = [warlordsLedgerBlock(worldData?.character), tradeLine(worldData), gangsBlock(worldData)].filter(Boolean).join("\n");
-    const ledgerDirective = warBook || keepsPerson(worldData) ? [warBook, LEDGER_GRAMMAR].filter(Boolean).join("\n") : "";
+    const warBook = [warlordsLedgerBlock(worldData?.character), streetsBlock(worldData)].filter(Boolean).join("\n");
+    const ledgerDirective = warBook || keepsPerson(worldData) ? [warBook, LEDGER_GRAMMAR, streetsGrammar(gameData?.gameDate)].filter(Boolean).join("\n") : "";
     // The Paragon's Ledger (runtime/paragonsLedger.js): what he brings to the world, his movements and their parties.
     const lightBook = paragonsLedgerBlock(worldData?.character, worldData);
     // And what his three forms keep of his women, with how devoted his cults' members are (runtime/threeForms.js).
@@ -4957,6 +4956,7 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
     // turf they run for him or press him for (review, 2026-12-12).
     const ledgerSide = speaker && keepsCharacter(worldData) ? [
       speakerLedgerBlock(worldData?.character, participantName(speaker), { leader: identity.playerNames[0] || "" }),
+      bossBlock(worldData, participantName(speaker), { leader: identity.playerNames[0] || "him" }),
       // And their part in the Paragon's Ledger: a gift with their name on it, a movement they front or lead.
       speakerParagonBlock(worldData?.character, participantName(speaker), worldData, { leader: identity.playerNames[0] || "" }),
     ].filter(Boolean).join("\n\n") : "";
@@ -5398,7 +5398,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         // His affairs and the Warlord's Ledger, with their lines: an affair paused or found out, an enemy made, turf
         // taken, told of and not filed (review, 2026-12-12).
         keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: player }), AFFAIR_GRAMMAR].filter(Boolean).join("\n") : "",
-        warlordsLedgerBlock(worldData?.character) || keepsPerson(worldData) ? [warlordsLedgerBlock(worldData?.character), tradeLine(worldData), gangsBlock(worldData), LEDGER_GRAMMAR].filter(Boolean).join("\n") : "",
+        warlordsLedgerBlock(worldData?.character) || keepsPerson(worldData) ? [warlordsLedgerBlock(worldData?.character), streetsBlock(worldData), LEDGER_GRAMMAR, streetsGrammar(gameData?.gameDate)].filter(Boolean).join("\n") : "",
         paragonsLedgerBlock(worldData?.character, worldData) || keepsPerson(worldData) ? [paragonsLedgerBlock(worldData?.character, worldData), PARAGON_GRAMMAR, ...(keepsPerson(worldData) ? [FORMS_GRAMMAR, formsBlock(worldData), mirrorsBlock(worldData, { date: gameData?.gameDate || "" }), bookBlock(worldData), afterBlock(worldData?.household, gameData?.gameDate || "")] : [])].filter(Boolean).join("\n") : "",
         keepsPerson(worldData) ? advisorPersonBlock(worldData, { player }) : "",
         keepsPerson(worldData) ? phoneTextsPromptBlock(worldData, { round: Number(gameData?.round) || 0, player }) : "",

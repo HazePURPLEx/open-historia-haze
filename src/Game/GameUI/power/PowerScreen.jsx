@@ -62,7 +62,7 @@ export function PowerScreen({ onClose }) {
   const when = useMemo(() => ({ date, beats: getActiveWorldDirection()?.scriptedEvents || [], player }), [date, player]);
   // (Kept from one drawing to the next by the compiler: worked out again only for another world, country or day.)
   const place = `${at.place || home || FIRST}`, view = world ? powerView(world, place, when) : null;
-  const city = cityIn(place);
+  const city = cityIn(place, date);
   const has = { standing: true, politicians: Boolean(view?.people.length), votes: true, country: true, wars: Boolean(view?.wars), underworld: Boolean(city) };
   const tabs = POWER_TABS.filter(([key]) => has[key]), tab = tabs.some(([key]) => key === at.tab) ? at.tab : "standing";
   // (Which of the ways to the top is open: the one he pressed, or standing where he pressed "Stand here" on the map.)

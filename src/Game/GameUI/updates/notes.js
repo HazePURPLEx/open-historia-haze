@@ -115,6 +115,7 @@ const NEW_UPDATES = [
           items: [
             "Each has a boss, men and streets of its own. They're all on a new page, Underworld, in Power.",
             "Take one over, buy it out, or join with it and count its men as yours.",
+            "Once you deal with a gang, its boss is one of your People. You can also just tell your Advisor what you want done.",
           ],
         },
         {

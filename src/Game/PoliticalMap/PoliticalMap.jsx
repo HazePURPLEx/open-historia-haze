@@ -99,7 +99,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   // (On a day gone by, only where there was fighting that day: how damaged it was then isn't kept.)
   const past = day && watch.at < watch.last ? day : null;
   const hurt = useMemo(() => (past ? new Map(past.wars.flatMap((war) => war.going.map(({ province }) => [province, { war: true, damage: 0 }]))) : hurtNow), [past, hurtNow]);
-  const city = land ? cityIn(land) : null;
+  const city = land ? cityIn(land, date) : null;
   // (Each layer is asked for every province: by one index of the countries, runtime/worldLookups.js.)
   const spreads = useMemo(() => {
     const within = land ? model.country.get(land).provinces : model.provinces;

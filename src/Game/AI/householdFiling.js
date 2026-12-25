@@ -42,6 +42,7 @@ import { fileRegionReply } from "../../runtime/regions/lines.js";
 import { getActiveWorldDirection } from "../../runtime/gameFeatures.js";
 import { leaderOf } from "../../runtime/socialFeed.js";
 import { keepsPerson, readPersonLines } from "../../runtime/person.js";
+import { fileStreetsReply } from "../../runtime/turf/told.js";
 import { fileLedgerReply } from "../../runtime/warlordsLedger.js";
 import { fileParagonReply } from "../../runtime/paragonsLedger.js";
 import { fileBookReply } from "../../runtime/dicksBook.js";
@@ -156,8 +157,10 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
         : fileReply(household, text, { date, reports: advisor, sceneId, sceneParticipants, robot, young, kinds: !advisor && ownCult ? ["sister", "member"] : null, cult: !advisor && ownCult ? ownCult.name : "" });
       // The character sheet is the Advisor's alone to change.
       const sheetOnly = advisor ? fileCharacterReply(world, filed.reply, { player, date }) : { world, changed: false, notes: [], reply: filed.reply };
-      // And the Warlord's Ledger on it (runtime/warlordsLedger.js): his enemies and his turf, the Advisor's too.
-      const warBook = advisor ? fileLedgerReply(sheetOnly.world, sheetOnly.reply, { date }) : { world: sheetOnly.world, changed: false, notes: [], reply: sheetOnly.reply };
+      // What he decides of London's streets, done as a press on the Underworld page would do it (runtime/turf/told.js); then the Warlord's Ledger on the
+      // sheet (runtime/warlordsLedger.js): his enemies and his turf. The Advisor's too.
+      const streets = advisor ? fileStreetsReply(sheetOnly.world, sheetOnly.reply, { player, date }) : { world: sheetOnly.world, changed: false, notes: [], reply: sheetOnly.reply };
+      const ledgers = advisor ? fileLedgerReply(streets.world, streets.reply, { date }) : streets, warBook = { ...ledgers, changed: ledgers.changed || streets.changed, notes: advisor ? [...streets.notes, ...ledgers.notes] : [] };
       // And the Paragon's Ledger (runtime/paragonsLedger.js): what he brings to the world, and his movements.
       const ledger = advisor ? fileParagonReply(warBook.world, warBook.reply, { date }) : { world: warBook.world, changed: false, notes: [], reply: warBook.reply };
       const sheet = { ...sheetOnly, world: ledger.world, reply: ledger.reply, changed: sheetOnly.changed || warBook.changed || ledger.changed, notes: [...sheetOnly.notes, ...warBook.notes, ...ledger.notes] };

@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileLedgerSkipLines, turfPaymentsFor, warlordsLedgerBlock } from "../warlordsLedger.js";
+import { ageOn } from "../ages.js";
 import { areaById, CITIES } from "./areas.js";
-import { buyGround, cityGangs, cityGround, fightPlan, gangsBlock, hisMen, joinWith, partWays, settleFights, startFight } from "./ground.js";
+import { tradeOf } from "./trade.js";
+import { buyGround, cityGangs, cityGround, fightPlan, hisMen, joinWith, partWays, settleFights, startFight } from "./ground.js";
+import { bossBlock, fileStreetsReply, streetsBlock, streetsGrammar } from "./told.js";
 
 const london = CITIES[0], date = "2016-01-01";
 const world = (cash = 0) => ({ character: { cash, turf: [], rivals: [] } });
@@ -15,7 +18,7 @@ test("every area is somebody's, each once, and every gang has some", () => {
   for (const one of london.gangs) assert.ok(gang(world(), one.id).areas.length > 0 && one.boss);
   assert.ok(cityGround(world(), london).every((one) => one.gang && !one.his));
 });
-test("nothing is told of gangs he has nothing to do with", () => { assert.equal(gangsBlock(world(), { skip: true }), ""); assert.equal(gangsBlock({}), ""); });
+test("nothing is told of gangs he has nothing to do with", () => { assert.equal(streetsBlock(world(), { skip: true }), ""); assert.equal(streetsBlock({}), ""); assert.equal(streetsGrammar("1890-01-01"), ""); });
 test("bought: a year of what it brings, in cash first, his from that day", () => {
   const price = areaById("sutton").pays * 12;
   assert.ok(buyGround(world(price - 1), "p", { gang: "hill-family", area: "sutton", date }).problem);
@@ -31,7 +34,8 @@ test("a fight is always won, in the days it said, one after another, and pays fr
   now = startFight(now, { id: "b", gang: "hill-family", area: "merton", date }).world;
   assert.equal(now.character.rivals[0].status, "at war");
   assert.equal(now.gangs.fights[1].begun, "2016-01-04");
-  assert.match(gangsBlock(now, { skip: true }), /The Hill Family.*at war.*Sutton \(his on 2016-01-04\)/);
+  assert.match(streetsBlock(now, { skip: true }), /The Hill Family \(Tobias Hill\): at war with him; he wins Sutton on 2016-01-04/);
+  assert.equal(warlordsLedgerBlock(now.character, { skip: true }), "");
   assert.equal(at(settleFights(now, "2016-01-03").world, "sutton").his, false);
   const { world: next, notes } = settleFights(now, "2016-02-01");
   assert.equal(notes.length, 2); assert.equal(at(next, "merton").his, true); assert.equal(next.gangs.fights.length, 0);
@@ -53,10 +57,29 @@ test("a borough he takes by an Action is his; nothing else is added by a skip", 
   const { world: next } = fileLedgerSkipLines(world(), ["turf update | name: Hackney | status: held | why: He walked in", "turf update | name: A club in Soho | status: held"], { date });
   assert.deepEqual(next.character.turf.map((one) => [one.name, one.area, one.pays]), [["Hackney", "hackney", 15000]]);
   assert.equal(at(next, "hackney").his, true);
-  assert.match(warlordsLedgerBlock(next.character), /The streets of Hackney, held/);
+  assert.match(streetsBlock(next, { skip: true }), /His: Hackney\./);
 });
 test("lost to a gang, it is that gang's", () => {
   const held = buyGround(world(1e9), "p", { gang: "gasworks-firm", area: "hackney", date }).world;
   const { world: next } = fileLedgerSkipLines(held, ["turf update | name: Hackney | status: lost | contested by: The Dockmen"], { date });
   assert.equal(at(next, "hackney").gang.id, "dockmen");
+});
+test("the boss has a card from the day he deals with the gang, grown up, once, and knows his own side", () => {
+  let now = startFight(world(), { id: "a", gang: "dockmen", area: "newham", date }).world;
+  now = startFight(now, { id: "b", gang: "dockmen", area: "havering", date }).world;
+  const cards = now.circle.people.filter((one) => one.name === "Frankie Pell");
+  assert.equal(cards.length, 1); assert.equal(ageOn(cards[0].born, date), 47); assert.equal(now.circle.people.length, 1);
+  assert.match(bossBlock(now, "Frankie Pell"), /You run The Dockmen.*at war with him, who is moving/); assert.equal(bossBlock(now, "Somebody Else"), "");
+});
+test("what he decides in chat is done as the page does it, and said", () => {
+  const { world: next, reply, notes, changed } = fileStreetsReply(world(1e7), "Done.\n[LEDGER] streets | do: buy | where: Hackney\n[LEDGER] streets | do: dealer | where: hackney | what: Weed\n[LEDGER] streets | do: racket | where: Hackney | what: Card rooms\n[LEDGER] streets | do: house | where: Hackney\n[LEDGER] streets | do: join | where: Dockmen\n[LEDGER] streets | do: fight | where: Camden\n[LEDGER] rival add | name: Kane", { player: "p", date });
+  assert.equal(reply, "Done.\n[LEDGER] rival add | name: Kane"); assert.ok(changed); assert.equal(notes.length, 6);
+  const trade = tradeOf(next); assert.deepEqual([trade.dealers.length, trade.rackets[0].kind, trade.houses.length], [1, "cards", 1]);
+  assert.equal(next.gangs.fights[0].area, "camden"); assert.equal(next.gangs.stands.dockmen.how, "allied");
+  const shut = fileStreetsReply(next, "[LEDGER] streets | do: close | where: Hackney | what: weed\n[LEDGER] streets | do: close | where: Camden | what: fight", { player: "p", date });
+  assert.equal(tradeOf(shut.world).dealers.length, 0); assert.equal(shut.world.gangs.fights.length, 0);
+});
+test("what can't be done says why, and changes nothing", () => {
+  const { changed, reply } = fileStreetsReply(world(), "[LEDGER] streets | do: buy | where: Hackney\n[LEDGER] streets | do: dealer | where: Hackney | what: weed\n[LEDGER] streets | do: fight | where: Atlantis", { player: "p", date });
+  assert.equal(changed, false); assert.equal(reply, "Not done. You don't have that much.\n\nNot done. You don't hold those streets.\n\nNot done. No borough or gang is called Atlantis.");
 });

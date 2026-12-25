@@ -3,20 +3,21 @@
 // its boroughs, each with where its middle is (the map draws an area as the ground nearest its middle), who holds it when a game begins,
 // how many men stand on it and what it brings whoever holds it in a month, in the game's money.
 //
+// (`from`: the year its boroughs were drawn; before it there are none to hold.)
 // The gangs and their bosses are made up: none is a real gang or person. Data only.
 const area = (id, name, lng, lat, gang, men, pays) => Object.freeze({ id, name, at: Object.freeze([lng, lat]), gang, men, pays });
 
 export const CITIES = Object.freeze([Object.freeze({
-  id: "london", name: "London", country: "United Kingdom", province: "United Kingdom|London",
+  id: "london", name: "London", from: 1965, country: "United Kingdom", province: "United Kingdom|London",
   // (The player's own colour is gold, so none of theirs is near it.)
   gangs: Object.freeze([
-    { id: "velvet-row", name: "Velvet Row", boss: "Marguerite Sable", line: "clubs and card rooms", colour: "#a4555c" },
-    { id: "dockmen", name: "The Dockmen", boss: "Frankie Pell", line: "whatever comes in by the river", colour: "#4d7ea3" },
-    { id: "gasworks-firm", name: "The Gasworks Firm", boss: "Declan Rourke", line: "doors, debts and protection", colour: "#5f9159" },
-    { id: "elmgrove", name: "The Elmgrove Crew", boss: "Naomi Achebe", line: "cars and quiet storage", colour: "#7fb0b8" },
-    { id: "southside", name: "Southside", boss: "Leon Marsh", line: "street corners and phones", colour: "#ad6448" },
-    { id: "hill-family", name: "The Hill Family", boss: "Tobias Hill", line: "loans and property", colour: "#8a8f4a" },
-    { id: "airport-road", name: "Airport Road", boss: "Colette Frayne", line: "cargo that never gets counted", colour: "#7d8b96" },
+    { id: "velvet-row", name: "Velvet Row", boss: "Marguerite Sable", age: 54, line: "clubs and card rooms", colour: "#a4555c" },
+    { id: "dockmen", name: "The Dockmen", boss: "Frankie Pell", age: 47, line: "whatever comes in by the river", colour: "#4d7ea3" },
+    { id: "gasworks-firm", name: "The Gasworks Firm", boss: "Declan Rourke", age: 43, line: "doors, debts and protection", colour: "#5f9159" },
+    { id: "elmgrove", name: "The Elmgrove Crew", boss: "Naomi Achebe", age: 38, line: "cars and quiet storage", colour: "#7fb0b8" },
+    { id: "southside", name: "Southside", boss: "Leon Marsh", age: 31, line: "street corners and phones", colour: "#ad6448" },
+    { id: "hill-family", name: "The Hill Family", boss: "Tobias Hill", age: 61, line: "loans and property", colour: "#8a8f4a" },
+    { id: "airport-road", name: "Airport Road", boss: "Colette Frayne", age: 49, line: "cargo that never gets counted", colour: "#7d8b96" },
   ].map(Object.freeze)),
   areas: Object.freeze([
     area("city-of-london", "City of London", -0.092, 51.515, "velvet-row", 8, 18000),
@@ -63,6 +64,7 @@ export const areaById = (id) => AREAS.get(id) || null;
 export const gangById = (id) => GANGS.get(id) || null;
 export const gangNamed = (name) => [...GANGS.values()].find((one) => fold(one.name) === fold(name)) || null;
 export const cityById = (id) => CITIES.find((city) => city.id === id) || null;
-export const cityIn = (country) => CITIES.find((city) => city.country === country) || null;
+export const cityOn = (city, date) => Number(String(date ?? "").slice(0, 4)) >= city.from;
+export const cityIn = (country, date) => CITIES.find((city) => city.country === country && cityOn(city, date)) || null;
 // The area a record's own name is, whole: "Hackney" is Hackney, "Hackney Road club" is nobody's area.
 export const areaNamed = (name) => BY_NAME.get(fold(name)) || null;
