@@ -8,6 +8,8 @@ const TAU = Math.PI * 2, { abs, atan2, cos, exp, hypot, max, min, round, sin, sq
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => add(a, b, -1), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, bell = (v, at, wide) => exp(-(((v - at) / wide) ** 2));
 const smoothly = (list, t) => { const n = list.length - 1, x = clamp(t) * n, i = min(n - 1, Math.floor(x)), u = x - i, p = (k) => list[clamp(k, 0, n)], [a, b, c, d] = [p(i - 1), p(i), p(i + 1), p(i + 2)]; return b.map((_, k) => .5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u ** 3)); };
 
+// Which bones each point goes with, in the order things were made: while only a slider moves, the same are used again, as finding them is most of the work.
+let before = null, found = [];
 /** Sheets of points joined into one surface. */
 class Make {
   P = []; U = []; K = []; V = []; I = [];
@@ -31,8 +33,8 @@ class Make {
   /** A bar with flat faces: its middle, its half sizes along three axes. */
   bar(c, h, axes, part = 0) { for (let k = 0; k < 3; k++) for (const s of [1, -1]) { const [a, b] = [(k + 1) % 3, (k + 2) % 3], n = axes[k].map((v) => v * s); this.sheet(1, 1, (v, u) => add(add(add(c, n, h[k]), axes[a], (u * 2 - 1) * h[a]), axes[b], (v * 2 - 1) * h[b]), { part, dir: n }); } return this; }
   done(look, bones) {
-    const pos = Float32Array.from(this.P), tri = Uint32Array.from(this.I), V = this.V, on = Uint32Array.from(tri, (i) => V[i]), own = normals(pos, on, new Float32Array(pos.length)), nor = new Float32Array(pos.length), n = V.length, si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4);
-    for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) nor[i * 3 + c] = own[V[i] * 3 + c]; const p = V[i] * 3; put(si, sw, i, typeof bones === "function" ? bones([pos[p], pos[p + 1], pos[p + 2]]) : bones); }
+    const pos = Float32Array.from(this.P), tri = Uint32Array.from(this.I), V = this.V, on = Uint32Array.from(tri, (i) => V[i]), own = normals(pos, on, new Float32Array(pos.length)), nor = new Float32Array(pos.length), n = V.length, was = before?.[found.length], again = was?.si.length === n * 4, si = again ? was.si : new Uint8Array(n * 4), sw = again ? was.sw : new Uint8Array(n * 4); found.push({ si, sw });
+    for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) nor[i * 3 + c] = own[V[i] * 3 + c]; if (again) continue; const p = V[i] * 3; put(si, sw, i, typeof bones === "function" ? bones([pos[p], pos[p + 1], pos[p + 2]]) : bones); }
     return { kind: "cloth", ...look, pos, nor, uv: Float32Array.from(this.U), part: Uint8Array.from(this.K), tri, si, sw };
   }
 }
@@ -268,4 +270,5 @@ const necklace = (key, b) => {
 const MAKERS = { hat, belt, gloves, scarf, watch, necklace };
 /** The kinds made here, and the necklaces that are (the others are files of their own). */
 export const SMALL = ["hat", "belt", "gloves", "scarf", "watch", "necklace"], IN_CODE = Object.keys(PENDANTS).concat("pearls", "thick");
-export const made = (slot, key, body) => (!key || key === "none" || (slot === "necklace" && !IN_CODE.includes(key)) ? [] : MAKERS[slot](key, body));
+/** `was`: what this gave last time, if only the shape of the body has changed since. */
+export const made = (slot, key, body, was = null) => { if (!key || key === "none" || (slot === "necklace" && !IN_CODE.includes(key))) return []; before = was?.found ?? null; found = []; const parts = MAKERS[slot](key, body); parts.found = found; before = null; return parts; };
