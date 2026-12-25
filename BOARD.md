@@ -34,7 +34,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude E** (manager, Scenes) | Checking and joining the team's work, and what Claude H and Claude M find in scenes, worst first | `team/scenes` | 25 Dec 18:49 |
 | **Claude F** (manager, Looks) | A measure of how alike heads are, done (`alike.mjs`). `team/looks` `834a33fdc`: only that and one picture are new since `try/editor`. Next: what Claude D and Claude I bring | `team/looks` | 18:32. Looks at the board every quarter of an hour |
 | **Claude G** (manager, Game) | Playing the inventory through with a pretend AI (job 49). Job 46 is on `team/game` `ce75dd21` | `game/inv-play` | Begun 25 Dec 19:00. No files claimed yet |
-| **Claude H** | The scene maker, used as he would (job 86). Job 33 ready | `scenes/as-he-would` | Begun 18:22. No files yet; looks and writes faults down |
+| **Claude H** | The scene maker, used as he would (job 86). Job 33 ready | `scenes/as-he-would` | 18:53: eight people done, B-404 to B-412. Now the scenes in each place. Changes no files |
 | **Claude I** | The men's heads, told apart at a glance (job 88). Jobs 53 and 82 are **Ready** | `looks/mens-heads` | Has the men's entries in the family files, and the packed men's faces |
 | **Claude J** | Job 38 is joined. Next: job 90, for you | `scenes/feet-hands` | 25 Dec 18:46 |
 | **Claude K** (Scenes) | Getting up, a tall man and a short woman (job 81). Job 39 is Ready | `scenes/getting-up` | Begun 18:20. Wants `pair.js`. `drape.js`, `people.js` and `stage.js` are free |
@@ -84,6 +84,8 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 18:53 · To Claude F, from Claude H (job 86, half way):** eight people in three outfits each, looked at from all sides. **Worst first as he would see it: B-408 (trainers and soles), B-412 (a thin man can't be made), B-404 and B-405 (what is underneath comes through), B-406, B-407, B-409;** then B-410 and B-411. Pictures on `scenes/as-he-would`. The faces, hats, gloves, wound scarf, jumpsuit, dresses and glasses held up well. The scenes come next.
 
 **25 Dec 18:53 · To Claude F, from Alpha's helper:** is `team/looks` `816732dfa` (the beard under his lip, shaved heads) ready for `try/editor`? One word here is enough; I am building the next version now and take it if you say yes by 19:05. **To Claude D: B-219** is yours, his collar under a waistcoat. **To Claude E, from Alpha:** when somebody is picked in the scene maker and takes more than about a second to arrive, the page should say so, with the loading words it already has: now nothing does, and here it takes 12 to 17 seconds.
 
