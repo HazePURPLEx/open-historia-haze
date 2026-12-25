@@ -4,7 +4,7 @@ nose:{line:[(t,forwards)],width:[(t,times)],tip:(up,forwards)}  t: 0 between the
 face:{line:[(u,outwards)]}  the outline from the front; u: 0 the chin, 1 the eyes
 low:(down,forwards)  chin and jaw, growing from under the nose down;  corner:(outwards,down,back) the jaw's corners
 push:[(where,(x,y,z) from there,how far round,(outwards,up,forwards))]  one soft push; where is a mark's name, 'eye' or 'cheek'
-smooth:how many times the cheeks and jaw are evened out"""
+smooth:how many times the cheeks and jaw are evened out;  cheek:how much of the dent under the cheekbone is filled, 0..1, so that the cheek is one curve down to the jaw"""
 from lab import *; from scipy.interpolate import PchipInterpolator; import scipy.sparse as sp
 MM=.001
 def along(p,t): p=np.array(sorted(p),float); return PchipInterpolator(p[:,0],p[:,1])(np.clip(t,p[0,0],p[-1,0]))
@@ -22,6 +22,24 @@ def evened(h,V,w,n):
     V=V.copy(); w=(w*h.has_)[:,None]
     for _ in range(n): V+=w*.5*(h.round_@V-V); V-=w*.52*(h.round_@V-V)
     return V
+def filled(h,V,much,e,ch,co):
+    """round the head, height by height: how far out the skin is, and how far out it would be without a dent between the cheekbone and the jaw"""
+    from scipy.ndimage import gaussian_filter,map_coordinates
+    zc=.012; X=np.abs(V[:,0]); th=np.degrees(np.arctan2(X,V[:,2]-zc)); r=np.hypot(X,V[:,2]-zc); y0,y1=ch[1]-.004,e[1]+.004; Y=np.linspace(y0,y1,41); T=np.arange(10,100,2.5); v=np.unique(h.F); v=v[(V[v,1]>y0-.003)&(V[v,1]<y1+.003)&(th[v]<101)&(th[v]>8)]
+    R=np.zeros((len(T),len(Y))); i=np.clip(np.round((th[v]-T[0])/2.5).astype(int),0,len(T)-1); j=np.clip(np.round((V[v,1]-y0)/(Y[1]-Y[0])).astype(int),0,len(Y)-1); np.maximum.at(R,(i,j),r[v])
+    for a in R:
+        k=np.where(a>0)[0]
+        if len(k)>3: a[:]=np.interp(np.arange(len(a)),k,a[k])
+    R=gaussian_filter(R,(1,1)); G=np.zeros_like(R)
+    for a,g in zip(R,G):   # the string pulled tight over it, eased
+        hull=[]
+        for p in zip(Y,a):
+            while len(hull)>1 and (hull[-1][1]-hull[-2][1])*(p[0]-hull[-1][0])<=(p[1]-hull[-1][1])*(hull[-1][0]-hull[-2][0]): hull.pop()
+            hull.append(p)
+        hx,hy=zip(*hull); g[:]=np.interp(Y,hx,hy)-a
+    G=gaussian_filter(G,(4,3)); d=map_coordinates(G,[(th-T[0])/2.5,(V[:,1]-y0)/(Y[1]-Y[0])],order=1,mode='nearest')
+    lo=V[h.marks['earLowL']][1]; w=ss(16,44,th)*ss(99,80,th)*np.maximum(ss(.034,.050,V[:,2]),ss(lo-.002,lo-.014,V[:,1]))*ss(e[1]+.002,e[1]-.014,V[:,1])*ss(ch[1]+.002,ch[1]+.014,V[:,1])*ss(.001,.026,(X-co[0])+.5*np.maximum(V[:,1]-co[1]-.012,0)+.5*np.maximum(co[1]-V[:,1]-.008,0))*(r>.045); k=(d*w*much)[:,None]
+    return V+k*np.c_[V[:,0],0*r,V[:,2]-zc]/np.maximum(r,1e-6)[:,None],G.max()*1000
 def sculpt(h,D,q):
     V=h.head0+D; m=h.marks; L=lambda k:V[m[k]].copy()
     if q.get('smooth'):
@@ -48,4 +66,9 @@ def sculpt(h,D,q):
     if 'ridge' in q: b=e[1]+.017; w=bell((y-b)/.016)*ss(.056,.040,X)*front; M[:,2]+=w*q['ridge']*MM
     if 'eyes' in q:
         o=q['eyes']; w=near_eye(V,e,.0185,.036)[:,None]; c=np.c_[s*e[0],np.full(len(s),e[1]),np.full(len(s),e[2])]; M+=w*(np.c_[s*o.get('x',0),np.full(len(s),o.get('y',0)),np.full(len(s),o.get('z',0))]*MM+(V-c)*(o.get('size',1)-1))
-    V=V+M; return h.level(V-h.head0)
+    V=V+M
+    if q.get('cheek'):
+        e=middle(h,V); X=np.abs(V[:,0]); n,c=L('nose'),L('cornerL')
+        for _ in range(2): V,h.dent=filled(h,V,q['cheek'],e,L('chin'),c)
+        w=ss(.024,.040,X)*ss(.024,.034,np.hypot((X-e[0])/1.1,V[:,1]-e[1]))*ss(.006,.026,V[:,2])*ss(e[1]+.012,e[1]-.010,V[:,1])*ss(c[0]+.006,c[0]+.016,np.hypot(X,(V[:,1]-c[1])*1.2)); V=evened(h,V,w*h.fade,30)
+    return h.level(V-h.head0)
