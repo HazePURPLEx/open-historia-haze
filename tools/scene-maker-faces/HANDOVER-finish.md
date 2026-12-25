@@ -23,8 +23,8 @@ In `skinMaterial`: the dark inside his nostrils thins out by its distance from t
 - At a full smile the narrowest eyes nearly shut.
 
 ## The women of the four families (job 52, Claude D, 25 December 2026)
-`women.py` runs last (`family.py` calls `lift`) and gives each of the 21 women what made the three women better, each by as much as she needs: eyes an eye's width apart and a little larger where they were small, brows closer over them, a nose that isn't short, a narrower mouth whose corners turn up; four of the five White heads also a jaw that tapers a little. Keys, names and numbers of heads are the same, so nobody saved becomes somebody else. Before and after: `docs/integration/better-scene-maker/womens-heads.jpg`.
-Seen at rest from in front and from the side, smiling, with the mouth open and with the eyes shut. Left: B-218, one long tooth on her left with the mouth half open. It was there before, most plainly on whiteLong, eastasianSoft and eastasianHigh.
-
-- "Shaved": the shadow of his hair ends in a straight line at the nape (B-223).
-- On the widest noses the wing still has a corner or two right up close.
+Each of the 21 has bones of her own, so that no two of a family are alike: `alike.mjs` lists no pair (42 of 45 before). The sheet, one hair and one light, no make-up: `docs/integration/four-families/women-now.jpg`.
+- `apart.py` says what each measure of each woman shall be (`WANT`), moves her bones till they are, and pushes two that are still too close further apart, inside `LOW` and `HIGH`. `python3 apart.py`, then `python3 family.py <family> her`. It takes about five minutes for all.
+- `women.json` is what it found; `women.py` does it to a head, last of all in `family.py`. `places.json`: the corners of the mesh that `alike.mjs` measures at. If the head's mesh ever changes, write it again.
+- The eyes stay .44 to .46 of the face where the cheekbones are widest: further apart looks strange.
+Seen from in front and from the side, smiling, with the mouth open and with the eyes shut.

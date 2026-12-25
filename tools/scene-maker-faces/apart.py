@@ -1,5 +1,5 @@
 """Finds the numbers of women.py: python3 apart.py [white african eastasian mideast]. WANT says what each measure of each woman shall be, in the order of alike.mjs, whose measuring this repeats; `solve` moves the bones
-till they are. Within a family any two want at least six things clearly apart. All: pupils .44 to .46 of the face where the cheekbones are widest (further apart looks strange). Then family.py makes the heads. Needs places.json, which `node alike.mjs --places` writes."""
+till they are. Within a family any two want at least six things clearly apart. All: pupils .44 to .46 of the face where the cheekbones are widest (further apart looks strange). Then family.py makes the heads. places.json: the corners of the mesh that alike.mjs measures at."""
 import sys,json,os,importlib; import women; from lab import *; import finish; from family import own,cheeks
 H_=os.path.dirname(os.path.abspath(__file__)); L=json.load(open(H_+'/places.json')); FA=np.array(L['face'])
 #        face  jaw  chin apart open tilt eyew  brow  nlen nwid nout bridge mouth lips chinh
