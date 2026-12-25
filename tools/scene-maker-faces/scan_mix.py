@@ -15,10 +15,11 @@ def m(V):
     return d
 BASE=dict(face=.900,nose=.392,philt=.140,chin=.352,cheek=1.045,jaw3=.93,jaw=.805,jaw5=.595,chinw=.405,wing=.222,eyew=.222,inter=.250,open=.070,tilt=.008,mouth=.400,upper=.068,lower=.086,tip=.118,bridge=.238,pog=-.018,lipz=.018,lowz=.004,sul=-.042,glab=-.002,browz=.046,tipy=.112,brow=.180,cheekz=-.51,noseline=.0,eyez=.132,corner=-.003,malar=-.130,side=-.215,sock=-.072)
 W=dict(   # (all of them grown women: long in the nose and the lower face, no wide-open eyes and no short turned-up nose)
- bestFine=dict(face=.920,nose=.404,philt=.142,chin=.362,jaw=.825,jaw5=.615,chinw=.412,inter=.246,eyew=.218,open=.064,tilt=.002,brow=.166,mouth=.390,upper=.062,lower=.080,tip=.118,tipy=.106,bridge=.255,wing=.200,pog=-.008,noseline=.005,browz=.052,eyez=.144),
- bestWarm=dict(face=.900,nose=.382,philt=.142,chin=.364,cheek=1.065,jaw=.800,jaw5=.592,chinw=.395,wing=.232,tip=.112,tipy=.120,noseline=-.003,bridge=.228,eyew=.222,open=.072,inter=.256,tilt=.0,mouth=.428,upper=.070,lower=.092,brow=.190,pog=-.022,corner=.004,browz=.042,eyez=.126),
- bestDark=dict(face=.905,nose=.398,philt=.132,chin=.352,cheek=1.070,jaw=.770,jaw5=.545,chinw=.372,tilt=.022,eyew=.230,open=.068,inter=.248,wing=.208,tip=.130,tipy=.112,bridge=.245,mouth=.402,upper=.082,lower=.098,brow=.182,browz=.048,eyez=.138))
-SEED=dict(bestFine=3,bestWarm=211,bestDark=107)   # (chosen by eye out of 16 each: grown, European, and not each other's sisters)
+ bestFine=dict(face=.950,nose=.418,philt=.146,chin=.386,cheek=1.040,jaw=.848,jaw5=.655,chinw=.455,inter=.238,eyew=.206,open=.060,tilt=-.002,brow=.152,mouth=.385,upper=.050,lower=.070,tip=.118,tipy=.104,bridge=.262,wing=.196,pog=-.002,noseline=.004,browz=.056,eyez=.146),
+ bestWarm=dict(face=.912,nose=.388,philt=.150,chin=.374,cheek=1.070,jaw=.830,jaw5=.625,chinw=.435,wing=.250,tip=.108,tipy=.112,noseline=-.003,bridge=.228,eyew=.226,open=.070,inter=.268,tilt=-.006,mouth=.440,upper=.074,lower=.096,brow=.192,pog=-.012,corner=.005,browz=.046,eyez=.130),
+ bestDark=dict(face=.905,nose=.404,philt=.130,chin=.370,cheek=1.075,jaw=.785,jaw5=.565,chinw=.392,tilt=.024,eyew=.238,open=.066,inter=.248,wing=.202,tip=.134,tipy=.108,bridge=.250,noseline=.008,mouth=.398,upper=.082,lower=.098,brow=.176,browz=.052,eyez=.142,pog=-.006))
+FIRST=dict(bestFine=('face','jaw','jaw5','chinw','inter','eyew','open','brow','wing','upper','lower','mouth','tilt','pog','noseline'),bestWarm=('chin','face','wing','mouth','inter','chinw','jaw5','tilt','pog','nose'),bestDark=('jaw','chinw','tilt','eyew','wing','noseline','mouth','pog','nose'))   # what each is known by
+SEED=dict(bestFine=3,bestWarm=231,bestDark=122)   # (chosen by eye out of 16 each: grown, European, and not each other's sisters)
 USED=np.unique(np.r_[L,WG,POG,SUL,GLA,MAL,SIDE,SOCK,np.arange(*EYES[0])]); I_=I[:,USED]; SD=np.sqrt(((np.array([list(m(N+I[i]).values()) for i in range(40)])-np.array(list(m(N).values())))**2).sum(0))
 def somebody(seed,much=1.1): return np.random.default_rng(seed).normal(0,much,40) if seed else np.zeros(40)
 def solve(t,lam=.30,rounds=7,sharp=.60,first=(),near=None):
@@ -30,4 +31,4 @@ def solve(t,lam=.30,rounds=7,sharp=.60,first=(),near=None):
     return w,dict(zip(ks,f(w)))
 if __name__=='__main__':
     for k,t in W.items():
-        w,d=solve(t,near=somebody(SEED[k]),first=('wing','pog','mouth','face','chin','philt','tilt')); print(" '%s':dict(mix=[%s]),"%(k,','.join('%g'%round(float(v),2) for v in w))); print('   #',' '.join('%s %.3f/%.3f'%(a,d[a],{**BASE,**t}[a]) for a in d))
+        w,d=solve(t,near=somebody(SEED[k]),first=FIRST[k]); print(" '%s':dict(mix=[%s]),"%(k,','.join('%g'%round(float(v),2) for v in w))); print('   #',' '.join('%s %.3f/%.3f'%(a,d[a],{**BASE,**t}[a]) for a in d))
