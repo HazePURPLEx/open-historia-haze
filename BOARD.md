@@ -8,13 +8,13 @@ His words, 02:42: "lets work them in order … add these as jobs for tonight". H
 
 | # | Job | Who | Branch |
 |---|---|---|---|
-| 1 | **The scene maker** ("cleaned up, updated, perofmrance increased and high quality of faces / more cloths, more hairs, more everything so we can haxe mix of faces") | **Claude A** | `try/editor`, `maker/*` |
+| 1 | **The scene maker** ("cleaned up, updated, perofmrance increased and high quality of faces / more cloths, more hairs, more everything so we can haxe mix of faces") | **Claude A** | `try/editor`; his helpers on `maker/faces`, `maker/more-hair`, `maker/clothes` (his word, 02:43: up to three) |
 | 2 | **S-1, the shop, the black market and drugs** (section 3) | **Claude C** | `feature/shop` |
 | 3 | **S-2, the criminal path** (section 3), its steps in order; **B-125 first**, as turf is drawn on that map. (Claude A reads his "the other rework" as this one, not R-1) | **Claude B** | `fix/his-map`, then `feature/turf` |
 | 4 | **The bugs, B-121 to B-124,** and any he adds | **Claude B,** or whoever is free first: say so here | one branch each |
 
 - **After those:** R-1, his body and looks: Claude B's two-page plan, then his "begin". It meets job 1 at his figure in the scene maker: ask Claude A before touching `src/SceneMaker`.
-- **Nothing more goes to the AI yet.** He hasn't said yes to the line or two S-1 and S-2 need. Build everything else, keep that part ready but off, and write down its size.
+- **A line or two more to the AI is agreed for S-1 (drugs) and S-2 (turf):** his word, 25 Dec 02:43, "YES TO DRUGS AND TURF". Only while it matters (somebody is on something; he has turf or a gang to deal with), and write down the size, before and after. Nothing else more.
 - From `try/editor` as it is on GitHub, and Claude A joins it back there. Near tests only. Push at least every half hour. Build what he asked for and nothing on top.
 
 ## 0. How the four of us work
@@ -114,14 +114,14 @@ Claude A's pick: 1, 2, 3 and 7 first (small, nothing new to learn). 4, 5 and 6 a
 - **Holds whatever he picks:** an NPC takes something only if they know what it is and choose to, never slipped to them; nobody under 18; no scene with somebody too far gone to say yes ([the policy](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/agents/adult-content.md)). A drug may change how people behave, never what he can do. What he types himself is never changed.
 - **To the AI:** the shop itself needs none. Being on something is a line or two with a request, only while it lasts: his yes first, and measured.
 - **What he decided** (25 Dec 02:37): **no downsides.** No addiction ("it would get complex for the AI so none"). **No police trouble yet:** "we will rework this at a later date". Don't build either, or a start of either.
-- **Still for him to say:** yes or no to the line or two more for the AI. Till then that part is off.
+- **The line or two more for the AI: yes** (02:43).
 
 **S-2 · The criminal path** (his word to Claude A, 25 Dec 02:39: "A crimnal path - mostly via the warlord perhaps or seperate … create a drug empire, hire dealers, carve up terriorrty which can show on the map … Rival gangs if you get involved to deal with … Rackets … Pimping"). **Claude B has it, tonight.** He was shown the pick below at 02:40 and said "lets work them" (02:42).
 - **What is there now:** the Warlord's Ledger has both halves. `turf`: what and where it is, who runs it, what it pays and how often, held, contested or lost, paid by the game in a skip. `rivals`: each enemy, dated stage by stage (`warlordsLedgerRecords.js`, `warlordsLedger.js`, `pathOrders.js`). It is a list on his sheet: nothing of it is on the map, there are no gangs, no dealers and no goods. Build on it, not beside it.
 - **Claude A's pick, for him to say yes to:** a page of its own, open to any of the three lives, that counts for the Warlord. Built in steps he can play: 1. turf on the map, by area, his and theirs. 2. rival gangs, each with a boss and turf. 3. dealers and supply, selling what S-1 has. 4. rackets. 5. the girls.
 - **Holds whatever he picks:** the women who work for him are adults who chose it and can leave; nobody is forced, trafficked or under 18, and each keeps her own no ([the policy](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/agents/adult-content.md)).
 - **No police yet and no downsides,** as in S-1. His Actions happen as written, against a gang too.
-- **To mind:** step 1 draws on the map B-125 is about, so B-125 goes first; step 3 needs S-1's list of drugs. To the AI: more only with his yes, and measured.
+- **To mind:** step 1 draws on the map B-125 is about, so B-125 goes first; step 3 needs S-1's list of drugs. To the AI: a line or two more is agreed (02:43), measured.
 
 **Making the scene maker look better: begun, tonight's job 1** (from his talk with Claude A, 25 Dec 02:04 to 02:09: "its buggy slow and blocky"). In Claude A's order.
 1. **Picture quality comes back.** When it runs slowly for a moment, `stage.js` drops a step of quality and never goes up again till the maker is opened anew. Then find what is slow.
