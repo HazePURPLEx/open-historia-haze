@@ -131,6 +131,7 @@ const NEW_UPDATES = [
         "In a low window all nine tools can be reached.",
         "A name you've typed stays while you try other looks, and Ctrl+S saves while you're typing.",
         "Pick somebody new in the scene maker and they come all at once. Before, they had the last person's hair and clothes for a moment.",
+        "The small pictures under a scene are always of that scene, never left over from the one before.",
       ],
     }],
   },
