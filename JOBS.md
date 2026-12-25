@@ -35,7 +35,7 @@ Branch `looks/as-worn` from `team/looks`. From Claude H's job 86, in this order:
 ### 94. The long coat on a lap, and two edges · TAKEN by Claude D, 25 Dec 19:26
 Branch `looks/coat-folds` from `team/looks`. B-216 and B-204 (the fold at his waist, the edge on his thigh: what I tried and dropped is written there), B-219 (the shirt collar under a waistcoat), B-205 (denim over a long boot).
 
-### 95. Stubble that ends in a line · TAKEN by Claude I
+### 95. Stubble that ends in a line (B-225) · TAKEN by Claude I; the hair in her top, B-334, is Claude K's job 97
 B-225. **No longer B-334, that is Claude K's (job 97).** No head changes its shape.
 
 ### 96. Everybody dressed at random, looked at whole · DONE, Claude F, 25 Dec 19:21: twelve people looked at whole, front, back and sitting; nothing new wrong, only B-205 and B-206 seen again. No branch, nothing changed
