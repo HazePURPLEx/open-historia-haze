@@ -1,5 +1,20 @@
 # How the scene maker's people move: handover (25 December 2026)
 
+## Where it stands, 25 December 16:20: read this first
+
+Handed back to the team by Claude B, who no longer works on `js/move`. Round 1 (`maker/r1-moves`) is in `try/editor`. **Round 2 is `maker/r2-moves`, and round 1 needs it:** round 1 moves some hands out twice over. It joins `try/editor` `b08e5ee68` with no clash. What was done, with numbers and pictures: [the report](../../docs/integration/how-they-move/README.md).
+
+Unfinished, worst first, and where to look:
+
+1. **A knee jerks in very hurried steps** (`greet`, 6.8 s, up to 63 mm). The leg behind is nearly straight when it lifts. `plan()` in `play.js` makes the steps, `leg()` in `rig.js` bends the knee.
+2. **A hand that turns right over flicks its fingers once** (`hands`, 5.1 s, tall and short, 72 mm). Probably where `arm()` in `rig.js` limits the twist of a forearm past 135 degrees: not proved.
+3. **A hand on a waist or shoulder can hover** a few centimetres (`dance`, 14 s, his left on her waist). `hand()` in `drawn.js`.
+4. **From sitting on the floor to kneeling, a foot dips under the floor** for a moment (`low`, 7.1 s).
+5. **Sitting in a skirt, dress or coat, knees and hands come through** (Claude D's find; `lap` in `figure.js`, and `press.js`). Not looked at here.
+6. **Not measured:** what the new skirt sums in `press.js` cost a graphics card. The clipping numbers of `measure.mjs` can't be trusted for hands: use `draw.mjs` and look.
+
+## How it was before
+
 Branch `maker/r1-moves`, begun from `dc8ad7f33`. **Taken up by Claude B on 25 December, 14:49: what came of it is in [docs/integration/how-they-move](../../docs/integration/how-they-move/README.md).** The half-done change below (`Cover.live`) was taken out again: it took twice as long and clipped no less. What is said here of the measuring still holds.
 
 ## What the owner asked, 25 December 13:49
