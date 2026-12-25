@@ -24,6 +24,11 @@ def cheeks(h,D,how):
     M=sp.diags(np.ones(n))+s*(Q.T@Q); M=M.tocsr()[i][:,i]; rest=np.setdiff1d(np.arange(n),i); B=(s*(Q.T@Q)).tocsr()[i][:,rest]; O=V.copy(); lu=sl.splu(M.tocsc())
     for a in range(3): O[i,a]=lu.solve(V[i,a]-B@V[rest,a])
     return D+(O-V)*(k*much)[:,None]
+def modelled(fam,h,k,say,by=None):
+    """a head as its family makes it, before finish.py"""
+    D=h.face({a.strip('_'):v for a,v in say[0].items() if v},say[1])
+    if fam=='plain': return D
+    D=(by or own(fam))(h,k,say,D); soft=getattr(importlib.import_module('family_'+fam),'SOFT',{}).get(h.who); return cheeks(h,D,soft) if soft else D
 def run(fam,who):
     L=getattr(importlib.import_module('family_'+fam),who.upper())
     if not L: return
@@ -31,7 +36,7 @@ def run(fam,who):
     LAND=dict(lips=[mk['lipU'],mk['lipL']],chin=[mk['chin']],forehead=[fore(h)],nose=[mk['nose']],crown=[crown],lobeL=[mk['earLowL']],lobeR=[mk['earLowR']],earL=[mk['earOutL']],earR=[mk['earOutR']])
     slim=finish.neck(h) if who=='her' else 0
     for k in L:
-        D=h.face({a.strip('_'):v for a,v in L[k][0].items() if v},L[k][1]); D=by(h,k,L[k],D); soft=getattr(sys.modules['family_'+fam],'SOFT',{}).get(who); D=cheeks(h,D,soft) if soft else D; D=finish.finish(h,k,D); o=h.of(D)+(slim if who=='her' else 0); D=D*h.fade[:,None]; q=np.round(o/1e-4).astype(int); nz=np.where(np.abs(q).max(1)>0)[0]; n=len(ends); P.add(f'm{n}i',nz[:,None],'d16'); P.add(f'm{n}d',q[nz],'d16'); E=h.eyes(D)
+        D=modelled(fam,h,k,L[k],by); D=finish.finish(h,k,D); o=h.of(D)+(slim if who=='her' else 0); D=D*h.fade[:,None]; q=np.round(o/1e-4).astype(int); nz=np.where(np.abs(q).max(1)>0)[0]; n=len(ends); P.add(f'm{n}i',nz[:,None],'d16'); P.add(f'm{n}d',q[nz],'d16'); E=h.eyes(D)
         r=lambda a:[round(float(x),5) for x in a]; ends.append(dict(face=k,land={a:r(D[v].mean(0)) for a,v in LAND.items()},eyes=dict(left=r(E[0]),right=r(E[1])))); print(who,k,len(nz),'most %.1f mm'%(np.linalg.norm(o,axis=1).max()*1000))
     P.meta=dict(ends=ends); print(who,P.save(OUT+f'{who}.faces-{fam}.bin')//1024,'KB')
 if __name__=='__main__':

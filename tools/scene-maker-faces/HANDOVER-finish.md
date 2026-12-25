@@ -21,3 +21,7 @@ In `skinMaterial`: the dark inside his nostrils thins out by its distance from t
 ## Still weak
 - "Shaved": the shadow of his hair ends in a straight line at the nape (B-223).
 - On the widest noses the wing still has a corner or two right up close.
+
+## The men's bones (job 88)
+`bones.py` gives every man proportions of his own: `AIM` says what each head measures (face, jaw, chin, eyes, brow, nose, mouth), `BONES` holds the millimetres found for it. After changing an `AIM`: `python3 bones.py white` (or `mideast`, `eastasian`, `african`, `plain`) prints the new lines for `BONES`; then `python3 family.py white him`, or `python3 build.py him` for the plain ones, and `node alike.mjs him all` must list no pair. Classic is left as he was. `bones_points.json` holds the places `alike.mjs` measures. Picture: `docs/integration/better-scene-maker/mens-heads.jpg`.
+`alike.mjs`: its corner of the mouth lay inside the cheek and its chin was a point of the throat on seven men; both put right.

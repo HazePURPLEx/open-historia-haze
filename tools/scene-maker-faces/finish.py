@@ -87,7 +87,13 @@ def wing_round(h,V):
     """the wing of the nose one round line: its few points spread along it evenly, and as wide as it was"""
     if not hasattr(h,'_wing'): P=h.head0*1e3; w=P[h.marks['wingL']]; q=np.c_[np.abs(P[:,0]),P[:,1:]]-w; h._wing=ss(1.25,.55,np.linalg.norm(q/[7.,9.5,10.],axis=1))*(q[:,2]>-7)
     O=faired(h,V,h._wing*.85,9.); m=h.marks['wingL'],h.marks['wingR']; T=tri(h.F); N=vn(O,T); lost=np.mean([(V[i]-O[i])@N[i] for i in m]); return O+N*(max(lost,0)*h._wing)[:,None]
-def finish(h,k,D):
-    V=mouth(h,h.head0+D,**LIPS[h.who].get(k,{}))
-    if h.who=='him': V=nostrils_round(h,wing_round(h,V)); V=eyes_own(h,V,**EYES.get(k,{}))
+def finish(h,k,D,own=None):
+    """`own`: the bones of one man, instead of those in bones.py (its solve uses this)"""
+    V=h.head0+D; b={}
+    if h.who=='him': import bones as B; b=B.BONES.get(k,{}) if own is None else own; V=B.noseway(h,B.bones(h,V,**b),b)
+    more=lambda d,**a:{**d,**{q:d.get(q,0)+v for q,v in a.items() if v}}; L,E=LIPS[h.who].get(k,{}),EYES.get(k,{})
+    V=mouth(h,V,**more(L,wide=b.get('mouth',0),up=b.get('lips',0),low=b.get('lips',0)))
+    if h.who=='him':
+        if k in EYES: V=nostrils_round(h,wing_round(h,V))
+        V=eyes_own(h,V,**more(E,brow=b.get('brow',0),up=b.get('open',0),down=b.get('open',0),outer=b.get('tilt',0)))
     return h.level(V-h.head0)

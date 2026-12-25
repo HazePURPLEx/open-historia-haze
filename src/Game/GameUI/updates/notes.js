@@ -212,6 +212,7 @@ const NEW_UPDATES = [
         "The small moving pictures in a scene stay sharp now. They used to turn blocky after a second.",
         "New light in every room: black is black, skin has depth and faces have a lit side and a shaded one.",
         "Thirty-eight new faces to start from, women and men: White, Middle Eastern and South Asian, East Asian, and African. The older ones are still there, with fourteen more sliders for the face, an age, freckles, beauty marks and scars. They're under Body.",
+        "The men to start from are easy to tell apart now, each with a face, jaw, nose and eyes of his own.",
         "Nine more sliders for a face: how far the nose sticks out, its tip, its bridge and between the eyes; cheekbone height, face width, jaw corners, a chin dimple and under the chin.",
         "Glasses sit on the nose, whatever its shape.",
         "Skin is matte and has colour in it on every tone, lips are soft and no two faces have the same mouth, brows look natural, and sixty looks sixty. Four new tones: Sand, Bronze, Cocoa and Ebony.",
