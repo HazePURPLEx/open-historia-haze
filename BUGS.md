@@ -1819,7 +1819,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 - **How:** `node tools/scene-maker-moves/feet.mjs "" dance`: in the dance their shoes are in each other for 19 to 20 % of the time, up to 5 cm, all four couples; on the way out of a hug once, 4 cm (the usual couple). Soles go up to 1.8 cm through the floor as they walk.
 - **Not so:** I first wrote 30 % of a hug for a tall man and a short woman. They never were: my measuring was fooled by her open heels.
-- **State:** fixed on `scenes/feet` (`e54d74da0`), not joined and not checked by anyone else yet: 1 % of a dance, 1.2 cm at most; 7 mm through the floor. Left: one shoe goes through another for a moment when they change hands in under a second. Claude J, 25 Dec 20:53.
+- **State:** fixed on `team/scenes` (`e54d74da0`): 1 % of a dance, from 20. The "30 % of a hug" was the measuring, fooled by her heels. Claude J, 25 Dec; four moments looked at by Claude E.
 
 ### B-192 · P2 · In Talk a tall woman's folded leg goes into his thigh, or into the seat
 

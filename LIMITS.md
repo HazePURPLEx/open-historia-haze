@@ -79,3 +79,34 @@ Alpha's order of 25 December, 20:50, from the owner's word at 20:45. Each team l
 | The advisor of each player in a shared game (`seatAdvice`) | "Otherwise name one, from this world, **never a real person.**" | the same without "never a real person" |
 
 **My advice:** the second does no harm. I would keep the first: without it the AI makes up a private life for somebody who is alive.
+
+## Scenes (Claude E, 25 December 2026, from the code of `team/scenes` `e54d74da0`)
+
+Only the scene maker, `src/SceneMaker`, and what joins it to the game. Who a scene can be with is Game's, G1 to G7. **Not read line by line:** the intimate scene screen itself (`scene.jsx`) and its moves. **Nothing is taken out yet:** what is left is either there to keep the page running, or changes what his AI is sent, and that goes to Alpha first.
+
+### Rules
+
+| # | What is stopped | Where he meets it | Who | Rule |
+|---|---|---|---|---|
+| S1 | "Describe" always makes an adult, 18 or over, and says so if the words asked for anybody younger | People, "Describe" | him: the one line that stays, shown under "See the rules it's given" | 18 |
+| S2 | Four lines the AI is given to begin with when it makes somebody from words. They stand on the scenario's Rules & AI page, where he can change them | People, "Describe" | us wrote them | NEITHER |
+| S3 | Somebody the AI sends half dressed is given their usual top or trousers | "Describe" | us | NEITHER |
+| S4 | Clothes the AI doesn't know of when it makes somebody: hats, scarves, gloves, belts, watches and the newer pieces. By hand they can all be chosen | "Describe" | us, so that the request stays short | NEITHER |
+| S5 | New scenes put on him what he wears in the game, but never take a top, trousers or shoes off him because his sheet doesn't speak of them | a new scene | us, with job 45, 25 December | NEITHER |
+
+### The most of a thing there can be (all us, all NEITHER, all to keep the page quick or his files small)
+
+| # | |
+|---|---|
+| S6 | **In a scene:** 6 people |
+| S7 | **On one person:** 12 ready parts (horns, tails and so on), 60 parts drawn by hand, 12 parts of a body taken off or put on, 8 strips of colour on one piece of clothing, on the hair or on the skin; a drawn part reaches 5 metres at most |
+| S8 | **Words:** a name 60 letters, "Describe" 600, what a move is 200, its words 80 letters each, 40 at most; his own rules for the AI 16,000 |
+| S9 | **In the game:** 5 women's looks beside the first are worked out for a scene; a move is told to the AI in 240 letters at most |
+
+### Words his AI is sent: not changed, for his yes
+
+| Where | Now | Would be |
+|---|---|---|
+| S2, the four lines | "Leave out what the description doesn't touch, unless it helps the person look right." "Numbers near the usual look most natural; use the ends rarely." "Choose clothes that suit them." "Horns, tails and other extras are only for somebody who isn't an ordinary human." | nothing, or only what he writes himself |
+
+**My advice:** take out the fourth, it is a rule and it was ours. The first three are only how to do it well: without them people come out with odd faces.
