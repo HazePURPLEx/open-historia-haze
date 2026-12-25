@@ -70,9 +70,9 @@ def clear_of_skin(who,P,T_,gap=.0022,rounds=7,pin_rim=True,over=False):
     """the thinned cloth is pushed out wherever a point of the body would stand through it"""
     B,Bf=body_low(who); N_=normals(B,Bf); vv=np.unique(skin_faces(who)[1]); Q=np.r_[B[vv],(B[Bf].mean(1))]; M=np.r_[N_[vv],N_[Bf].mean(1)]; M/=np.linalg.norm(M,axis=1,keepdims=True); 
     if over:   # and clear of the underwear that is worn beneath it
-        for u in UNDER[who]+(['jeans','trousers'] if over=='top' else []):
+        for u in [x for x in UNDER[who] if x!='boxers']+(['jeans','trousers'] if over=='top' else []):   # (boxer shorts are loose: they fold up under trousers and are not drawn there)
             uf=PEOPLE+f'{who}.{u}.bin'
-            if os.path.exists(uf): g=load(uf); tr=g['V'][:,0][g['I']]; tr=tr[g['part'][g['I']].max(1)==0] if 'part' in g else tr; un=normals(g['pos'],tr); e=np.unique(tr); d_,j_=cKDTree(B[np.unique(Bf)]).query(g['pos'][e]); k_=(un[e]*N_[np.unique(Bf)][j_]).sum(1)>.4; Q=np.r_[Q,g['pos'][e][k_]-un[e][k_]*.0006]; M=np.r_[M,un[e][k_]]
+            if os.path.exists(uf): g=load(uf); tr=g['V'][:,0][g['I']]; tr=main_piece(tr[g['part'][g['I']].max(1)==0] if 'part' in g else tr); un=normals(g['pos'],tr); e=np.unique(tr); d_,j_=cKDTree(B[np.unique(Bf)]).query(g['pos'][e]); k_=(un[e]*N_[np.unique(Bf)][j_]).sum(1)>.4; Q=np.r_[Q,g['pos'][e][k_]-un[e][k_]*.0006]; M=np.r_[M,un[e][k_]]
     m=cKDTree(P).query(Q)[0]<.05; Q,M=Q[m],M[m]; P=P.copy()
     for k in range(rounds):
         t,tf,_,_=Rays((P,T_)).run(Q-M*.014,M); ok=t>=0; fn=np.cross(P[T_[:,1]]-P[T_[:,0]],P[T_[:,2]]-P[T_[:,0]]); fn/=np.maximum(np.linalg.norm(fn,axis=1,keepdims=True),1e-15); need=.014+gap-tf; b=ok&(need>0)&(tf<.014+gap)&((fn[np.maximum(t,0)]*M).sum(1)>.2)

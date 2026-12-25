@@ -7,7 +7,7 @@ def worn(who,keys,lo=None):
     fs=[PEOPLE+f'{who}.{k}.bin' if not os.path.exists(OUT+f'{who}.{k}.bin') else OUT+f'{who}.{k}.bin' for k in keys]; f=CACHE+f"worn_{who}_{'_'.join(keys)}.npz"
     if os.path.exists(f) and os.path.getmtime(f)>max(os.path.getmtime(x) for x in fs): return np.load(f)['g'].astype(np.float32)
     P=[];Q=[]
-    for x in fs: g=load(x); tr=g['V'][:,0][g['I']]; tr=tr[g['part'][g['I']].max(1)==0] if 'part' in g else tr; hem=np.zeros(len(g['pos']),bool); hem[g['behind'][:,0]]=True; tr=tr[~hem[tr].any(1)]; p,q=dots(g['pos'].astype(float),tr,normals(g['pos'],tr)); m=p[:,1]>.55; P.append(p[m]);Q.append(q[m])
+    for x in fs: g=load(x); tr=g['V'][:,0][g['I']]; tr=tr[g['part'][g['I']].max(1)==0] if 'part' in g else tr; hem=np.zeros(len(g['pos']),bool); hem[g['behind'][:,0]]=True; tr=main_piece(tr[~hem[tr].any(1)]); p,q=dots(g['pos'].astype(float),tr,normals(g['pos'],tr)); m=p[:,1]>.55; P.append(p[m]);Q.append(q[m])
     P=np.concatenate(P);Q=np.concatenate(Q); ok,d,i,G_=near(P,.06,3); k=np.isfinite(d[:,0]); ok,d,i=ok[k],d[k],np.minimum(i[k],len(P)-1); sd=((G_[ok][:,None]-P[i])*Q[i]).sum(2); w=np.where(np.isfinite(d),1/(d+.001),0); m=(sd*w).sum(1)/w.sum(1); g=np.full(len(G_),.09,np.float32); g[ok]=np.where(m<0,-1,1)*np.maximum(np.abs(m),d[:,0]*.8); g=g.reshape(N); np.savez(f,g=g.astype(np.float16)); return g
 def both_ways(g,y0,y1,down,up):
     """between two heights cloth neither draws in under a bulge faster than `down`, nor over one faster than `up`: a waist's hollow is spanned, as far as the cut allows"""
