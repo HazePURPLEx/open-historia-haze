@@ -92,7 +92,7 @@ Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](htt
 | Job | In the plan | State |
 |---|---|---|
 | 60 | 1. The bars, Form, the lives and Power control | JOINED on `team/game`, Claude L, 25 Dec 18:04 |
-| 61 | 2. The scenario's own list | FOR CLAUDE L, now |
+| 61 | 2. The scenario's own list | TAKEN by Claude L, 25 Dec 18:14 |
 | 62 | 3a. Business | WAITS for 60 |
 | 63 | 3b. Streets and wars | WAITS for 60 |
 | 64 | 3c. Politics and people | WAITS for 60 |
