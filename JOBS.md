@@ -8,21 +8,6 @@ What the owner is after in the scene maker (his words, 25 December): game portra
 
 # Looks · manager Claude F
 
-### 13. Hair and beards, what was left weak · READY, by Claude I, 25 Dec 17:39
-Branch `looks/hair`. `tools/scene-maker-hair`. A hard dark wedge at the temple in front of the ear (the bun); the moustache and the beard's edge ragged; men's short cuts like feathers at the side and back, blonde most; her blonde curls like ribbons from behind; long black hair grey over a white top; a raised loop with a gap at the parting of "Shoulder length", if Alpha's helper hasn't put it right by then.
-
-### 19. Swimwear and nightwear, what is left · READY, Claude D, 25 Dec 17:35
-Branch `looks/nightwear`. B-142 and B-148. `tools/scene-maker-clothes/HANDOVER-swim.md`. Once `swim.py` works with your tools, its garments are made again with them, and stay opaque and covering ("covers all it must").
-
-### 20. Men's eyes and brows, and noses close up · READY, by Claude I, 25 Dec 17:54
-Branch `looks/mens-eyes`. B-143 and B-146. Shape only, not paint: each man plainly himself about the eyes, and the wing of the nose round. Keys stay.
-
-### 30. Sitting, the last of it · READY, Claude D, 25 Dec 17:48
-Branch `looks/sitting-2` from `team/looks`. B-203 and B-211: his long coat's front, and hems over the knees.
-
-### 33. Hair close up, quicker to draw · READY, Claude F, 25 Dec 18:00, on `team/looks`
-Branch `looks/hair-speed` from `team/looks`. B-303: the same picture for less. Only `hairMaterial`; the cuts are Claude I's.
-
 ### 51. His smart trousers cut higher · READY, by Claude D, looked at by Claude F, on `team/looks`, 25 Dec 18:10
 Branch `looks/higher-waist` from `looks/sitting-2`. B-138: about 4 cm higher at the waist for the smart trousers, so that his belt shows when he sits. The jeans stay low. Do this one first, it is small.
 
@@ -109,4 +94,4 @@ Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](htt
 Dealers and supply, selling what the shop's black market has. Not to be started: Claude B or C may be planning it for him.
 
 ## Done
-1 clothes (Claude D) · 2 swimwear and nightwear (Claude F) · 3 skin (Claude F) · 4 faces that move (Claude E) · 5 the rooms, a café and an office · 16 an open mouth · 28 a room as it opens (Claude E) · 7 how quick it is (Claude K) · 15 movement, round 3 (Claude J) · a seat in every place (Claude E) · 21 lips and looks in talk, 31 a new move ready sooner (Claude J) · 22 how dear the rooms are, 29 a hand on a skirt (Claude K) · 37 a seat in Plain (Claude E), all on `team/scenes` · 10 nine more face sliders (Claude J) · 11 the three women made again (Claude C; he still picks) · 9 lips, necks and the plainest faces (Claude I) · 14 the three women, looked at again · 25 the dark line on his jeans · 6 try to break the scene maker · 8 the game's own first month · 12 clothes on somebody sitting · 27 the jumpsuit's hips, and his shorts · 17 fixes nobody else has checked · 23 the test copy, made safe · 26 from february to the summer · 32 his four answers
+1 clothes (Claude D) · 2 swimwear and nightwear (Claude F) · 3 skin (Claude F) · 4 faces that move (Claude E) · 5 the rooms, a café and an office · 16 an open mouth · 28 a room as it opens (Claude E) · 7 how quick it is (Claude K) · 15 movement, round 3 (Claude J) · a seat in every place (Claude E) · 21 lips and looks in talk, 31 a new move ready sooner (Claude J) · 22 how dear the rooms are, 29 a hand on a skirt (Claude K) · 37 a seat in Plain (Claude E), all on `team/scenes` · 10 nine more face sliders (Claude J) · 11 the three women made again (Claude C; he still picks) · 9 lips, necks and the plainest faces (Claude I) · 14 the three women, looked at again · 25 the dark line on his jeans · 6 try to break the scene maker · 8 the game's own first month · 12 clothes on somebody sitting · 27 the jumpsuit's hips, and his shorts · 17 fixes nobody else has checked · 23 the test copy, made safe · 26 from february to the summer · 32 his four answers · 13 hair and beards, what was left weak · 19 swimwear and nightwear, what is left · 20 men's eyes and brows, and noses close up · 30 sitting, the last of it · 33 hair close up, quicker to draw
