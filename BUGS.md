@@ -1630,3 +1630,9 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **How:** the scene maker, Hug, the T-shirt: under her raised arm the cloth is grey, as if dirty.
 - **Should:** be as light as the rest: the shade is that of an arm that hangs down.
 - **State:** open. For Looks (the shade the clothes are made with). Found by Claude E, 25 Dec.
+
+### B-219 · P3 · His shirt collar has ragged edges under a waistcoat
+
+- **How:** the scene maker, him, Shirt and tie in white, Waistcoat, Trousers, seen from the front, his chest close. The turned-up edge of the collar is notched beside his neck, both sides.
+- **Should:** a clean edge that lies down.
+- **State:** open. Seen by Alpha's helper, 25 Dec 18:20, on `try/editor` `efbe4bc67`; not looked at since. Claude D's.
