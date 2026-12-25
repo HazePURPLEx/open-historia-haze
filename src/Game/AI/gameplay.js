@@ -400,7 +400,8 @@ import { bossBlock, streetsBlock } from "../../runtime/turf/told.js";
 import { settleTrade } from "../../runtime/turf/trade.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
-import { cardLineOf, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
+import { appearanceText } from "../../runtime/appearance.js";
+import { cardLineOf, datingLikesLine, groupLooksLine, hisLooksLine, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { groupPlanLine, readTextAnswer, settledPlan, textAskLines, withTextAnswer } from "../../runtime/phoneReplies.js";
 import { groupLines, groupOf, normalizeDating, readGroupAnswer, withDates, withGroupMessages } from "../../runtime/phoneGroups.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
@@ -15149,7 +15150,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     herFormsBlock(world, author) ? `Between the two of you, as it stands:\n${herFormsBlock(world, author)}` : "",
     kept,
   ] : [];
-  const card = author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
+  const card = author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
   // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
   // (Its markers taken off, every section whole: runtime/ruleSections.js.)
   const rules = author ? rulesOfPerson(world, author, "The game's rules for you and his people (they hold over anything else):") : "";
@@ -15290,7 +15291,7 @@ export const answerPhoneGroup = async ({ id, text, signal } = {}) => {
       ].filter(Boolean).join("\n")).join("\n\n"),
       phoneTextThread: groupLines(group, { player: him }),
       // (Not the list of everyone in his life with what each is to him, as a text is told it: the group is not to know.)
-      phoneTextLife: `${him}${homeOf(world) ? `, who lives in ${homeOf(world)}` : ""}${placesOfHisLife(world).length ? `; he ${placesOfHisLife(world).join("; ")}` : ""}.`,
+      phoneTextLife: [`${him}${homeOf(world) ? `, who lives in ${homeOf(world)}` : ""}${placesOfHisLife(world).length ? `; he ${placesOfHisLife(world).join("; ")}` : ""}.`, groupLooksLine(world, members)].filter(Boolean).join("\n"),
       phoneTextAsk: [
         `The group chat "${group.name}": ${[him, ...members].join(", ")}. The last message in [The Group So Far] is his and new. Write one to five messages back, in the order they come, from whichever of them would answer: not everyone has to, they may answer each other, and nobody speaks for him. Each writes as themselves and short, as people text in a group.`,
         "WHAT EACH KNOWS: what stands under a name is known to that person and him alone. Nobody in the group knows, hints at or reacts to what another has with him in private, a secret least of all. They know each other only as their cards and the events show.",
@@ -15340,10 +15341,10 @@ export const findDates = async ({ signal } = {}) => {
       ...variables,
       phoneTextAsk: [
         `Four people near him on a dating app, ${looking === "everyone" ? "women and men" : `all ${looking}`}, every one of them 18 or over and of an age that would truly be shown to someone of ${age}. Ordinary people of this place and time, each plainly unlike the others: different work, background, looks and reasons for being there. Not all are beautiful, clever or rich, and none is there because of who he is.`,
-        "\"likesHim\" is their own free choice, made honestly from his profile and their taste: about one in three would, whoever he is. \"bio\" is what they wrote about themselves, short and as people really write it; \"looks\" what their photos show, clothed and everyday, nothing sexual.",
+        `"likesHim" is their own free choice, ${datingLikesLine(world)}. "bio" is what they wrote about themselves, short and as people really write it; "looks" what their photos show, clothed and everyday, nothing sexual.`,
         known.length ? `None of these, whom he knows or has seen there: ${known.slice(-60).join(", ")}.` : "",
       ].filter(Boolean).join("\n\n"),
-      phoneTextLife: [`${him}, ${age}${homeOf(world) ? `, ${homeOf(world)}` : ""}${placesOfHisLife(world).length ? `; he ${placesOfHisLife(world).join("; ")}` : ""}.`, normalizeString(character.body).slice(0, 600)].filter(Boolean).join("\n"),
+      phoneTextLife: [`${him}, ${age}${homeOf(world) ? `, ${homeOf(world)}` : ""}${placesOfHisLife(world).length ? `; he ${placesOfHisLife(world).join("; ")}` : ""}.`, appearanceText(character), normalizeString(character.body).slice(0, 600)].filter(Boolean).join("\n"),
     },
     validatePayload: (candidate) => (Array.isArray(candidate?.profiles) && candidate.profiles.length ? "" : "profiles must hold at least one person."),
   });

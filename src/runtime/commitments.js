@@ -28,7 +28,7 @@ import { foundationProject } from "./personalLife.js";
 import { astronomicalYear, parseGameDate, addGameMonths, addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeSchedule, withPlan, withoutPlan, withScheduleEntry, withoutScheduleEntry } from "./schedule.js";
 import { lineBody, taggedLine } from "./recordLine.js";
-import { fortuneOf, withMoneyOut } from "./character.js";
+import { fortuneOf, isMagnetism, powerIsOff, withMoneyOut } from "./character.js";
 import { capabilitiesOf } from "./capabilities.js";
 import { policyOf, withPolicy } from "./companyDesk.js";
 
@@ -146,7 +146,6 @@ export const paceFor = (world, assignee) => capabilitiesOf(world).paceFor(assign
 // A no costs nothing between them. { answer: "accepted" | "declined" | "suggested", date, part, why }.
 const CLOSE_WORDS = /\b(partner|wife|girlfriend|lover|fianc|devoted|loyal|close friend|best friend|friend|ally|warm|trusted)\b/i;
 const COLD_WORDS = /\b(hostile|enemy|rival|hates him|estranged|feud)\b/i;
-const DRAW = /\b(magnetism|charm|charisma|attract|people notice)\b/i;
 const personRecords = (world, name) => [
   ...list(world?.household?.mirrors).filter((row) => same(row?.name, name)).map((row) => ({ ...row, kind: "mirror" })),
   ...["brides", "girlfriends", "lovers"].flatMap((key) => list(world?.household?.[key]).filter((row) => same(row?.name, name)).map((row) => ({ ...row, kind: "partner" }))),
@@ -161,7 +160,7 @@ export const inviteResponse = (world, player, invite) => {
   }
   const records = personRecords(world, invite.person);
   const said = records.map((row) => [row.standing, row.notes, row.role, row.title, row.group, row.met, row.loyalty].filter(Boolean).join(" ")).join(" ");
-  const drawn = Number(world?.character?.looks) >= 8 || list(world?.character?.powers).some((power) => DRAW.test(`${power?.name || ""} ${power?.does || ""}`));
+  const drawn = Number(world?.character?.looks) >= 8 || list(world?.character?.powers).some((power) => isMagnetism(power) && !powerIsOff(power));
   const close = records.some((row) => row.kind === "mirror" || row.kind === "partner") || CLOSE_WORDS.test(said) || records.some((row) => row.group === "secret" || row.group === "inner");
   const cold = COLD_WORDS.test(said) && !close;
   const stranger = /\bnot met\b|\bhas not met\b/i.test(said);

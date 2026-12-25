@@ -40,7 +40,7 @@ const TAG_OF = Object.freeze({
   LEDGER: ["ledger", "rival", "enemy", "feud", "turf", "movement"],
   SCIENCE: ["tech", "technology", "research", "lab", "scientist", "discovery", "steal", "share", "unshare", "manifest"],
   HOUSEHOLD: ["household", "bride", "wife", "girlfriend", "lover", "pregnancy", "child", "sister", "member", "cult", "contact", "arrangement"],
-  CHARACTER: ["character", "business", "item", "power", "identity", "injury", "health", "body", "study", "job", "regular", "build", "worker", "robot", "earn", "spend", "cash"],
+  CHARACTER: ["character", "business", "item", "power", "identity", "injury", "health", "body", "look", "study", "job", "regular", "build", "worker", "robot", "earn", "spend", "cash"],
 });
 const TAG_BY_WORD = new Map(Object.entries(TAG_OF).flatMap(([tag, words]) => words.map((word) => [word, tag])));
 // (A word that only names the tag is not part of the line under it: "circle add" is "[CIRCLE] add".)

@@ -17,6 +17,8 @@ import { robotNamed, robotTexting } from "./robotPeople.js";
 import { datingMatch, groupsThisRound, normalizeDating, normalizeGroups } from "./phoneGroups.js";
 import { beatWithoutScene, sceneRun } from "./scene.js";
 import { diffGameDays } from "./gameDates.js";
+import { appearanceText } from "./appearance.js";
+import { knownToHerAs } from "./identityWomen.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const clip = (value, most) => clean(value).slice(0, most);
@@ -193,6 +195,26 @@ export const notMetOnRecord = (world, name) => {
 // only by saying how they came by his number (withSkipTexts).
 export const strangerToHim = (world, name) => notMetOnRecord(world, name)
   && !normalizePhone(world?.phone).threads.some((thread) => fold(thread.author) === fold(name) && thread.messages.some((message) => message.from === "player"));
+// Who knows how he looks (R-1, step 2): whoever has met him by his records, was sent a photo by him, or matched with him
+// on the dating app. Never one who knows him only as another man, whose looks aren't these.
+export const knowsHisLooks = (world, name) => {
+  if (knownToHerAs({ ...world?.character, wearing: "" }, name)) return false;
+  if (datingMatch(world?.phone, name) || list(textThreadWith(world?.phone, name)?.messages).some((message) => message.from === "player" && message.photo)) return true;
+  const key = fold(name);
+  return (list(world?.circle?.people).some((person) => fold(person?.name) === key) || inHousehold(world, name)) && !notMetOnRecord(world, name);
+};
+// How he looks as they are told it, at a glance: "" where he has set nothing. i18n-ignore: the model's, never shown.
+const glance = (world) => [appearanceText(world?.character, { brief: true }), world?.character?.looks ? `Good-looking: ${world.character.looks} out of 10.` : ""].filter(Boolean).join(" ");
+export const hisLooksLine = (world, name) => (glance(world) && knowsHisLooks(world, name) ? `You know how he looks: ${glance(world)}` : "");
+// The same for a group, said once.
+export const groupLooksLine = (world, names) => {
+  const seen = glance(world) ? list(names).filter((name) => knowsHisLooks(world, name)) : [];
+  return seen.length ? `How he looks: ${glance(world)}${seen.length < names.length ? ` Only ${seen.join(", ")} ${seen.length > 1 ? "have" : "has"} seen him.` : ""}` : "";
+};
+// How the dating app weighs his looks: by the mark he gave himself. i18n-ignore: the model's, never shown.
+export const datingLikesLine = (world) => (world?.character?.looks
+  ? `made honestly from his profile, his photos and their taste. His looks are ${world.character.looks} out of 10: the better they are, the more of them would`
+  : "made honestly from his profile and their taste: about one in three would, whoever he is");
 // What anyone who texts him is told of their past with him: only what is on record.
 // i18n-ignore: the model's instructions, never shown.
 export const pastWithHimLine = (world, name) => [
