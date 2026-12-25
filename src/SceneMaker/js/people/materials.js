@@ -1,5 +1,5 @@
 // Skin, cloth, hair, eyes and lashes. All are three's own standard material with a few lines put in, so room lights, shadows and fog work as for anything else.
-import { MeshStandardMaterial, MeshDepthMaterial, MeshDistanceMaterial, RGBADepthPacking, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, Vector2, Vector3, Vector4, ShaderChunk, NoColorSpace, CustomBlending, OneFactor, ZeroFactor } from "three";
+import { MeshStandardMaterial, MeshDepthMaterial, MeshDistanceMaterial, RGBADepthPacking, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, Vector2, Vector3, Vector4, ShaderChunk, NoColorSpace, CustomBlending, OneFactor, ZeroFactor, NoBlending } from "three";
 import { skinned } from "./skeleton.js";
 import { PRESS_PARS, PRESS } from "../move/press.js";
 
@@ -223,8 +223,17 @@ export const clothMaterial = (map, weave, lap, bars, loose) => {
 
 // Each lock is cut out softly by the card's own corners-within-a-dot (alpha to coverage), so locks need no sorting and are drawn once. What is written into the picture itself is
 // always solid (the blending keeps its fourth number at 1): half-solid dots in it were lit up by the page behind and glittered.
-export const hairMaterial = (strips, bars) => {
-  const u = { strips: { value: strips }, tint: { value: new Color("#4b2c1b") }, fall: { value: new Vector3() } };
+/** Seen close, the nearest solid lock at every point is looked for first (stage/locks.js), and what lies behind it isn't lit: most of what a head of hair cost was locks nobody sees. `size` is 0 where that isn't done. */
+export const FRONT = { front: { value: null }, size: { value: 0 } };
+const HIDDEN = /* glsl */`{ float z = hairZ.z + (groove * .8 + own * .2) * .0048 * (1. - vHa.w);
+      #ifdef FIRST
+        if (diffuseColor.a < .98) discard; gl_FragDepth = clamp((hairZ.x * z + hairZ.y) / -z * .5 + .5, 0., 1.); gl_FragColor = vec4(1.); return; /*first*/
+      #endif
+      if (frontSize > 0.) { ivec2 p = ivec2(gl_FragCoord.xy); float d = max(texelFetch(front, p, 0).r, max(max(texelFetchOffset(front, p, 0, ivec2(1, 0)).r, texelFetchOffset(front, p, 0, ivec2(-1, 0)).r), max(texelFetchOffset(front, p, 0, ivec2(0, 1)).r, texelFetchOffset(front, p, 0, ivec2(0, -1)).r)));
+        if (d < 1. && z < -hairZ.y / (d * 2. - 1. + hairZ.x) - .0004) discard; } }
+      `;
+export const hairMaterial = (strips, bars, first = null) => {
+  const u = first ?? { front: FRONT.front, frontSize: FRONT.size, strips: { value: strips }, tint: { value: new Color("#4b2c1b") }, fall: { value: new Vector3() } };
   const m = build({ roughness: .6, metalness: 0, side: DoubleSide, alphaTest: .3, alphaToCoverage: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor }, {
     vhead: "attribute vec3 tan; attribute vec4 ha; varying vec3 vTan, hairZ; varying vec4 vHa; uniform vec3 fall;", vertex: "vHa = ha;",
     after: "transformed += (bindMatrixInverse * vec4(fall * ha.x, 0.)).xyz;", turn: "vTan = normalize(normalMatrix * (bindMatrixInverse * vec4(qturn(dqR, tan), 0.)).xyz);",
@@ -232,7 +241,7 @@ export const hairMaterial = (strips, bars) => {
     last: "hairZ = vec3(projectionMatrix[2][2], projectionMatrix[3][2], mvPosition.z + (fract(ha.z * 37.) - .5) * .002 * (1. - ha.w)); gl_Position.z = (hairZ.x * hairZ.z + hairZ.y) / -hairZ.z * gl_Position.w;",
     // and every strand lies nearer by as much as it is round, and a little more by itself (never farther, or skin would show through), so that where two locks go through each other they part strand by strand, never in one straight cut
     end: "{ float z = hairZ.z + (groove * .8 + own * .2) * .0048 * (1. - vHa.w); gl_FragDepth = clamp((hairZ.x * z + hairZ.y) / -z * .5 + .5, 0., 1.); }",
-    head: "varying vec3 vTan, hairZ; varying vec4 vHa; uniform sampler2D strips; uniform vec3 tint; vec4 hs; vec3 hairT, hairS1, hairS2; float hairD, hairJ, hairThin, own, groove;",
+    head: "varying vec3 vTan, hairZ; varying vec4 vHa; uniform sampler2D strips; uniform highp sampler2D front; uniform float frontSize; uniform vec3 tint; vec4 hs; vec3 hairT, hairS1, hairS2; float hairD, hairJ, hairThin, own, groove;",
     // ha: how freely it swings, how open it lies (1 outside), the lock's own number, and how near the edge of the hair it is (1 at it, 0 from 20 mm in)
     colour: /* glsl */`
       hs = texture2D(strips, vP); own = fract(sin(floor(vP.x * 360.) * 12.9898) * 43758.5453); float far = max(0., log2(max(length(dFdx(vP * 1024.)), length(dFdy(vP * 1024.)))));
@@ -244,9 +253,11 @@ export const hairMaterial = (strips, bars) => {
       { float k = (.25 + 2.2 * tone * tone) * top, dark = smoothstep(.075, .012, lum); hairS1 = (vec3(mix(.030, .011, dark)) + tint * .035) * k; hairS2 = (pow(tint, vec3(.75)) * mix(.13, .085, dark) + vec3(.015, .0138, .0125) * (1. - .5 * fair) * (1. - .62 * dark)) * k; } diffuseColor.rgb = c;`,
     rough: "", normal: /* glsl */`normal *= faceDirection; hairT = normalize(vTan); {   // (a lock is lit by the way the hair lies, whichever side of it is seen)
       vec3 side = normalize(cross(normal, hairT)); normal = normalize(normal + side * (hs.b - .5) * 1.1 * (1. - .5 * min(far * .5, 1.))); hairT = normalize(hairT + normal * (hs.g - .5) * .12); }`,
-    cut: /* glsl */`{ float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); diffuseColor.a = clamp(diffuseColor.a + (n - .5) * .24 * step(diffuseColor.a, .98), 0., 1.); if (diffuseColor.a < .14) discard; }`,
+    cut: /* glsl */`${HIDDEN}{ float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); diffuseColor.a = clamp(diffuseColor.a + (n - .5) * .24 * step(diffuseColor.a, .98), 0., 1.); if (diffuseColor.a < .14) discard; }`,
     ao: /* glsl */`reflectedLight.indirectDiffuse *= computeMultiBounceOcclusion(hairD, material.diffuseContribution); reflectedLight.indirectSpecular *= hairD * hairD * .6 * mix(vec3(1.), sqrt(tint), .62);`, hair: true,
-  }, u, "hair", { push: pushed("hair", bars) });
+  }, u, first ? "hair-first" : "hair", { push: pushed("hair", bars), defines: first ? { FIRST: 1 } : null });
+  if (first) { m.alphaToCoverage = false; m.blending = NoBlending; const whole = m.onBeforeCompile; m.onBeforeCompile = (sh) => { whole(sh); sh.fragmentShader = sh.fragmentShader.split("/*first*/")[0] + "\n#endif\n} }"; }; }   // (nothing after that is needed, so it is ready at once)
+  else { const f = m.userData.first = hairMaterial(strips, bars, u); m.addEventListener("dispose", () => f.dispose()); }
   return m;
 };
 
