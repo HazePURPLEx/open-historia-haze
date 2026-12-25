@@ -15167,7 +15167,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
         recent.length ? `Recent events (newest last):\n${recent.join("\n")}` : "Recent events: nothing of note lately.",
         scene ? `What is happening in his life right now, as the story last told it. It is true: where you are, what you are doing and who is home are as it says, and you know of the rest only what someone in your place would know:\n${scene}` : "",
       ].filter(Boolean).join("\n\n"),
-      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first, call, robot: robotTexting(world, author) }), author ? dirtyTextRule(world, author, normalizeString(bundle.game?.gameDate), { call }) : "\"heat\": 0."].join("\n\n") + (rules ? `\n\n${rules}` : ""),
+      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first, call, robot: robotTexting(world, author) }), author && !theirHighText(world, author, normalizeString(bundle.game?.gameDate)) ? dirtyTextRule(world, author, normalizeString(bundle.game?.gameDate), { call }) : "\"heat\": 0."].join("\n\n") + (rules ? `\n\n${rules}` : ""),
       phoneTextLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
     },
   };

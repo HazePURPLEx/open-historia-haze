@@ -26,7 +26,7 @@ const Offer = ({ drug, people, onSend, onDone }) => {
   return (
     <Form onSubmit={() => { if (ready) onSend({ name: draft.name, text: draft.text.trim(), drug: drug.id }); }}>
       <PickPerson people={people} value={draft.name} onChange={(name) => setDraft((was) => ({ ...was, name }))} label="Who to" />
-      {!people.length && <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>Nobody you know has an age of 18 or over on their card.</div>}
+      {!people.length && <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>Nobody on your cards is known to be 18 or over yet. An age goes on their card.</div>}
       <Labelled label="What you text them"><textarea rows={2} maxLength={300} value={draft.text} onChange={(event) => { const text = event.target.value; setDraft((was) => ({ ...was, text })); }} style={{ ...INPUT, resize: "none" }} /></Labelled>
       <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>They say yes or no themselves. It's one request to your AI.</div>
       <Buttons><Act quiet onClick={onDone}>Cancel</Act><Act type="submit" tone="#b45309" disabled={!ready}>Send</Act></Buttons>
@@ -66,7 +66,7 @@ export const ShopApp = ({ world, date, fmt, fortune, onGift, onOffer, onHome }) 
         {done || <>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>.</>}
         <Problem>{error}</Problem>
       </div>
-      <Scroll>
+      <Scroll key={behind ? "behind" : shelf}>
         {!behind && shelf !== "gifts" && SHOP.filter((goods) => goods.shelf === shelf).map(row)}
         {!behind && shelf === "gifts" && GIFTS.map((gift) => <Goods key={gift.item} name={gift.item} price={fmt(gift.price)}><Act label={`Send ${gift.item} to someone`} tone="#be185d" onClick={() => onGift(gift.item)}>Send it</Act></Goods>)}
         {behind && (

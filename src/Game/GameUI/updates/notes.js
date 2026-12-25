@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    // GameUI/phoneShop.jsx, runtime/shop.js, runtime/drugs.js (docs/integration/shop/README.md).
+    id: "2026-12-shop",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "The Shop",
+      items: [
+        "Your phone has a Shop: clothes, gear, gifts and gadgets, paid from your bank and kept with your things.",
+        "Press the lock at the top and you're on the black market: drugs, fake papers and the rest.",
+        "Take something and the story knows it for the rest of the day. It wears off by tomorrow.",
+        "Offer some to somebody by text. They say yes or no themselves, and you'll notice it in how they write.",
+      ],
+    }],
+  },
   // GameUI/people/FacePhoto.jsx, runtime/personPhotos.js.
   {
     id: "2026-12-your-own-photos",
