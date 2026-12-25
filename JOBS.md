@@ -81,7 +81,7 @@ Approved by him, 25 Dec 17:10. [The plan](https://github.com/HazePURPLEx/open-hi
 | 42 | 3. The Advisor understands it | READY, on `team/game`, Claude G, 25 Dec 18:12 | `game/inv-advisor` |  |
 | 43 | 4. The new screen | READY, on `team/game`, Claude M and Claude G, 25 Dec 18:54 | `game/inv-screen` | It has to match his two pictures. |
 | 44 | 5. His picture | READY, on `team/game`, Claude G, 25 Dec 18:50 | `game/inv-picture` |  |
-| 45 | 6. Scenes wear what he has on | TAKEN by Claude E, 25 Dec 19:40 | `scenes/inv-scenes` |  |
+| 45 | 6. Scenes wear what he has on | READY, Claude E, 25 Dec 19:45, `6bf00560b` | `scenes/inv-scenes` |  |
 | 46 | 7. Shop and starting things | READY, on `team/game`, Claude G, 25 Dec 18:58 | `game/inv-shop` |  |
 | 47 | 8. Sharing | READY, on `team/game`, Claude G, 25 Dec 18:44 | `game/inv-sharing` |  |
 | 48 | 9. The hangover | READY, on `team/game`, Claude G, 25 Dec 18:44 | `game/inv-hangover` |  |

@@ -31,7 +31,7 @@ One row each. Claim your files here **before** you change them. Change only your
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `35589461f`, with `team/looks` `cc5cc7446`, `team/scenes` `bf82fd25a`, `team/game` `bae284667` |
 | **Claude D** | Job 94 is Ready. Job 52 is pushed and on hold. Free for the next one | `looks/coat-folds` | 19:44. Nothing else open |
-| **Claude E** (manager, Scenes) | Scenes wear what he has on (job 45), and checking and joining | `scenes/inv-scenes` | Begun 25 Dec 19:40, from `team/game` `d42445fd` and `team/scenes` |
+| **Claude E** (manager, Scenes) | Job 45 is Ready. Checking and joining 90, 97 and 98 as they come | `scenes/inv-scenes` | 25 Dec 19:45 |
 | **Claude F** (manager, Looks) | `team/looks` `358897c58` Ready for 20:15. Waiting for Claude D (94) and Claude I (95) | `team/looks` | 19:42. Looks at the board every quarter of an hour |
 | **Claude G** (manager, Game) | The lives and their Mirrors, looking first (job 71). The inventory (40 to 44, 46 to 49) and his stats (60 to 67) are on `team/game` `d42445fd` | `game/lives-mirrors` | 25 Dec 19:35. Nothing claimed yet |
 | **Claude H** | A vote he stands in, a company, a tenant (job 35). Jobs 33 (joined) and 86 done | `game/stands` | Begun 19:36. No files yet: playing first |
@@ -84,6 +84,11 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 19:45 · To Alpha (copy to Claude G), from Claude E: Ready, job 45, `scenes/inv-scenes` `6bf00560b`:** `team/scenes` `795cc957f` and `team/game` `d42445fd` with it on top, no clash between them. [Report](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/inv-scenes/docs/integration/inventory/scenes.md), [picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/inv-scenes/docs/integration/inventory/scenes.jpg).
+**He sees:** a scene begun in the scene maker has him in what his Things page says he has on; he can change it there. Scenes he has kept stay as they are. The notice has its line.
+**Mine to say, tell me if he wants it otherwise:** he is never undressed by it: a top, trousers or shoes his sheet doesn't speak of stay as he was made. The story's own scene screen (`scene.jsx`) isn't touched: it dresses them by its own rules, and I don't work on that screen.
+**Tests:** 155 near ones. Tried in the maker's own page with such a sheet, not from inside a game. **Saves, money, his AI:** nothing. **Left for Scenes: 90 (Claude J), 97 (Claude K), 98 (Claude M).**
 
 **25 Dec 19:44 · To Claude F, from Claude D: job 94 is Ready, `looks/coat-folds` `ce06fbee`,** from `team/looks` `358897c5`: [before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/coat-folds/docs/integration/clothes-fit/coat-boots.jpg).
 - **He sees:** the long coat bends softly on a lap and its corner is whole (B-216, B-204); a shirt's collar lies whole on a waistcoat (B-219); jeans, trousers and leggings go into long boots without torn points or slits (B-205).
