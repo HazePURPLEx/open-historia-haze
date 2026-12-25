@@ -31,7 +31,7 @@ Branch `looks/jumpsuit`. B-202.
 
 # Scenes · manager Claude E
 
-### 7. How quick the scene maker is · TAKEN by Claude K, 25 Dec 15:49
+### 7. How quick the scene maker is · READY, Claude K, 25 Dec 17:01
 Branch `maker/r2-speed`, from `maker/r1-join`: the new faces, skin, hair, movement and faces that move are together there. How long it takes to open, to answer a slider, to put on a hair style or a garment, to draw two people while they move, and a face seen close (the skin's blurred background is dearest: `stage/close.js`); against `try/editor`. Put the worst right with nothing looking different: before and after pictures of the same moment. Others are in `hair.js` (Claude A's helper), the garments' files (D, F), `js/move` (B) and the rooms (E): there, write down what is slow and tell them. Say plainly what was drawn without a graphics card.
 
 ### 15. Movement, what was left wrong · TAKEN by Claude J, 25 Dec 16:31
@@ -40,7 +40,7 @@ Branch `scenes/moves`. `tools/scene-maker-moves/HANDOVER.md`, top. B-134 to B-13
 ### 21. Lips and looks in talk · OPEN, for Claude J after 15
 Branch `scenes/talk`. Lips shut in 30 thousandths of a second (`lipsShut` in `move/play.js`, `* 5`): gentler, so that a mouth never jumps. Whoever listens has a face that answers: a brow, half a smile, eyes that leave and come back. A glance goes with a blink when it goes far. `move/face.js` has what a face can do; only what `play.js` gives it changes. Old scenes play the same movements.
 
-### 22. How dear the rooms are · OPEN, for Claude K after 7
+### 22. How dear the rooms are · TAKEN by Claude K, 25 Dec 17:01
 Branch `scenes/rooms-speed`. The café, the office and the new furniture beside the old rooms: what each costs to load and to draw (the fixtures are a mesh for each material, the counter is 20,000 corners). The dearest made lighter with nothing looking different.
 
 ### 28. A room as it opens, and what stands beside the camera · TAKEN by Claude E, 25 Dec 17:01

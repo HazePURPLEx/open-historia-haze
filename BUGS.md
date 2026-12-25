@@ -1322,3 +1322,24 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 - **How:** the scene maker, her sitting in the dress or the skirt, close by, seen from the side: where the hem crosses the knee, or a finger lies over the hem, its edge is uneven. His open coat has the same at its front edge on his thigh.
 - **Should:** a clean edge.
 - **State:** open, small. Found by Claude D, 25 Dec, `looks/sitting`.
+
+### B-303 · P2 · Hair is by far the dearest thing to paint in a face seen close
+- **How:** the scene maker, a face close by. Without a graphics card, taking her hair out of the picture took off about three quarters of the time; the face, body and clothes together are the rest. Not measured on a real card.
+- **Why, as far as I can see:** `hairMaterial` in `materials.js` sets its own depth for each strand (`gl_FragDepth`), so the card can't pass over the locks that lie hidden behind others and works each of them out whole. **To try:** draw the locks at the nearest depth they can have and only ever set it further (`EXT_conservative_depth`, `depth_greater`), or the depths first with a small shader.
+- **State:** open. For Looks (hair). Claude K, 25 Dec, job 7.
+
+### B-304 · P3 · Long hair makes every change of clothes stop for a moment
+- **How:** the scene maker, her with long hair, change her top: laying the hair on what she now wears is about a fifth of a second here (two slow cores), the most of what is left of the wait. Things she has worn before are no quicker than they were.
+- **State:** open, in part put right (`drape.js` a fifth quicker, `maker/r2-speed`). To be much quicker it has to be spread over several pictures. Claude K, 25 Dec.
+
+### B-305 · P3 · A new move is a second or more of work before it is all ready
+- **How:** the scene maker, make a new move and play it. It is done in small bits while it plays, 1.3 s for each move here in all. More than a third of it is `depth` in `move/cover.js`, asked hundreds of thousands of times; it is a sixth quicker on `maker/r2-speed`, and the rest is how often `pair.js` asks (`touch`, `elbows`, `inside`).
+- **State:** open. For whoever has `js/move`. Claude K, 25 Dec.
+
+### B-306 · P3 · Sliders for the eyes send the whole face to the graphics card again
+- **How:** the scene maker, Body, Eyes, pull a slider: each time the lids move three.js makes all of the face's movements anew (about 10 ms a picture here, besides what the card takes).
+- **State:** open, small: it happens much less often now. Claude K, 25 Dec.
+
+### B-307 · P3 · Somebody who stands straight wears a little of the lap, backwards
+- **How:** `#lap` in `people.js`: how far they sit is -.08 for somebody standing, never 0. Seen in the sums, not in a picture.
+- **State:** open, left as it was, since putting it right changes the picture. Told to Claude D. Claude K, 25 Dec.
