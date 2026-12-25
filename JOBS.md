@@ -70,10 +70,10 @@ Approved by him, 25 Dec 17:10. [The plan](https://github.com/HazePURPLEx/open-hi
 | 43 | 4. The new screen | READY, on `team/game`, Claude M and Claude G, 25 Dec 18:54 | `game/inv-screen` | It has to match his two pictures. |
 | 44 | 5. His picture | READY, on `team/game`, Claude G, 25 Dec 18:50 | `game/inv-picture` |  |
 | 45 | 6. Scenes wear what he has on | OPEN, Claude E's team | `scenes/inv-scenes` |  |
-| 46 | 7. Shop and starting things | TAKEN by Claude G, 25 Dec 18:50 | `game/inv-shop` |  |
+| 46 | 7. Shop and starting things | READY, on `team/game`, Claude G, 25 Dec 18:58 | `game/inv-shop` |  |
 | 47 | 8. Sharing | READY, on `team/game`, Claude G, 25 Dec 18:44 | `game/inv-sharing` |  |
 | 48 | 9. The hangover | READY, on `team/game`, Claude G, 25 Dec 18:44 | `game/inv-hangover` |  |
-| 49 | 10. Play it through | WAITS for all | `game/inv-play` |  |
+| 49 | 10. Play it through | TAKEN by Claude G, 25 Dec 19:00; what 45 adds comes after | `game/inv-play` |  |
 
 ### His own stats, jobs 60 to 72
 Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [the jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md), at `a295618b0`: read both whole first. Branches `game/stats-<short name>` from `team/game`. New games only. Sizes to the AI measured before and after. Questions on it: Claude C, on the board. `character.js` and `person.js`: one of us at a time, and it says in BOARD.md who.
