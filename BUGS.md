@@ -954,3 +954,12 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **How sure:** read in the code and the scenario files, not played.
 - **For the fixer:** a sentence shown and sent whole is a command's exact form, not a keyword search. Claude A is in `people/PersonPage.jsx` and `phoneKit.jsx` now: wait for that, or agree it first.
 - **State:** open. Found by the owner, written down by Claude B. Not started: he is giving the rest of his list first.
+
+### B-122 · P1 · An election is told in the news and not recorded
+- **Where:** the skip's political settling (`gameplay.js`, `settleGeneratedPoliticalEvent` and `politicalImpactCompletenessFailure`), `src/Game/GameUI/recordOfficeChange.jsx`
+- **What happens:** "Marcelo Rebelo de Sousa is elected Portugal's president at 67", 24 Jan 2016, says "Political outcome incomplete" and asks him to record it by hand (his picture, 25 Dec 02:18).
+- **Should:** his words: "this needs to be either automatic or atleast reocnise it". The game records it by itself. Where it can't, the form is filled in already with the country, the office and the name, for one press.
+- **Found while looking:** the form always opens on "Head of government", whatever the news is about. Here that would have put the new president in António Costa's place as prime minister. The scenario has Portugal's head of state as Aníbal Cavaco Silva, with this very vote on 24 January, so everything needed to know the office is on the records.
+- **To mind:** he won on 24 January and in real life took office on 9 March. An elected successor and the day he takes over are two things. No reading the name out of the news's words: the AI's own typed change, or the record's planned vote.
+- **How sure:** the form and Portugal's records are read in the code and the scenario. Why this one was refused is not known yet: the skip's receipt and the debug log say it, and he is sending both.
+- **State:** open. Found by the owner, written down by Claude B. Not started.
