@@ -10,7 +10,7 @@ def inside(H,X):
 # her hair combed back from the face: no point of it in front of the ear, where it lay as a dark wedge. Between the temple and the ear the hairline runs straight over
 COMBED={'her-'+k for k in('ponytail','sleek','bun','topknot','braid','crownbraid','sidebraids','halfup')}; _LINE=dict(LINE)
 def combed(name):
-    a,y=_LINE['her']; LINE['her']=(a,[max(v,float(np.interp(q,[60,67,73,79,84,89,94],[0,.0545,.0485,.0452,.0440,.0462,.05],right=-1.))) for q,v in zip(a,y)]) if name in COMBED else SOFT if name[4:] in BEST else _LINE['her']; return head('her')
+    a,y=_LINE['her']; LINE['her']=(a,[max(v,float(np.interp(q,[60,67,73,79,84,89,94],[0,.0545,.0485,.0452,.0440,.0462,.05],right=-1.))) for q,v in zip(a,y)]) if name in COMBED else LINES.get(name[4:],SOFT) if name[4:] in BEST else _LINE['her']; return head('her')
 def build(name,H,s,out=GAME):
     H=combed(name) if name[:3]=='her' else H; t=time.time(); who,key=name.split('-'); parts,opt=STYLES[name](H); m=finish(H,join(parts),s,margin=opt.get('margin',.0008)); V,F=m['V'],m['F']
     F=F if 'trim' not in opt else F[opt['trim'](V)[F].all(1)]; used=np.zeros(len(V),bool); used[F]=True; new=np.cumsum(used)-1; F=new[F]; g={k:m[k][used] for k in('V','N','T','uv','loose','depth','rand','al')}; V=g['V']; y=V[:,1]; j,hd=ahead(who); k=1. if who=='him' else .955
