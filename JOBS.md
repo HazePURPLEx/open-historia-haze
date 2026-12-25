@@ -129,4 +129,14 @@ His yes, 22:00: the new one looks just like the old one, so he could test the wr
 | **117** | **Towns** (job 5): the list, in English, with York, Bristol, Dublin; which show at which distance | **Claude I** | the city list and its own new file | now | London, Yorkshire, Spain: their towns, none over another; hands Claude F the list to draw |
 | **118** | **Play it through** (job 7): strikes and wars on both looks, an old save, Rise to Power, the notice with its look | **Claude H** | tests, `updates/` | after job 70, when 111 to 117 are joined | pictures beside the plan's; a list of what is wrong |
 
+**What passes between the jobs (Claude E, 25 Dec 22:35; from the code of `33ec4ee7e`).** If one of these doesn't work for you, say so on the board and rewrite the line here before you build on it.
+
+- **Branches:** `one-map/ground` (110), `one-map/once` (111), `one-map/colours` (112), `one-map/strength` (113), `one-map/list` (114), `one-map/marks` (115), `one-map/icons` (116), `one-map/towns` (117), from `team/map`. Stay on the copy you started from till your job is done; Claude E settles the clashes when joining. 111 and 112 start from `team/map` once 110 is in it.
+- **The ground on or off (Claude K gives it, everybody reads it):** one more field from `useFlatMap()` in `store.js`: `ground`, true while Atlas is pressed. Nobody else works it out for themselves.
+- **A thing of his (Claude L gives it, Claude M draws it, Claude D has its icon):** today's row in `lifeOnMap.js`, `kind` as it is, and two new fields: `look`, one of `home warehouse tower island car boat plane office cafe shop lab base robots`, "" where the record has none (then the icon of its `kind`); and `id`, for the press that opens it. In `lifeIcons.js` an icon is found by `look` first, then by `kind`. The nine kinds there are now stay.
+- **Not on the map yet (Claude L gives it, Claude M shows it):** `[{ kind, look, id, name }]`.
+- **How strong he is (Claude G gives it, Claude F draws it):** one function that gives a Map from the id of a region or a country to 1, 2 or 3. Not in it: nothing there.
+- **Towns (Claude I gives it, Claude F draws it):** `[{ name, lng, lat, rank }]`, `rank` 1 for the biggest, seen from furthest off.
+- **Money, for Claude L:** `lifeOnMap` is also read for his AI. Its places decide which countries are told to it in full (`lifePlacesOf`, `Game/AI/lifeFocus.js`), and `unplaced` is what the Advisor is asked about. So structures, robots and companies abroad go in a list of their own that only the map reads. A test that both are the same as before with 40 things owned.
+
 **Left for later:** real regions for more countries (job 6). It is big and stands alone.
