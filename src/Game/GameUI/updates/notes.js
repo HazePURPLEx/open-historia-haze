@@ -133,7 +133,7 @@ const NEW_UPDATES = [
         "New light in every room: black is black, skin has depth and faces have a lit side and a shaded one.",
         "Thirty-eight new faces to start from, women and men: White, Middle Eastern and South Asian, East Asian, and African. The older ones are still there, with fourteen more sliders for the face, an age, freckles, beauty marks and scars. They're under Body.",
         "Nine more sliders for a face: how far the nose sticks out, its tip, its bridge and between the eyes; cheekbone height, face width, jaw corners, a chin dimple and under the chin.",
-        "Skin is matte and has colour in it on every tone, lips and brows look natural, and sixty looks sixty. Four new tones: Sand, Bronze, Cocoa and Ebony.",
+        "Skin is matte and has colour in it on every tone, lips are soft and no two faces have the same mouth, brows look natural, and sixty looks sixty. Four new tones: Sand, Bronze, Cocoa and Ebony.",
         "Close up, the room behind a face goes softly out of focus.",
         "Say on somebody's page which country their family is from, and the face they're given usually fits it.",
         "Everybody in your game you haven't made has a look of their own from their name: their own nose, mouth, eyes, brows and jaw, a build, hair and clothes, the same every time.",
