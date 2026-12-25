@@ -37,14 +37,17 @@ Branch `maker/r2-speed`, from `maker/r1-join`: the new faces, skin, hair, moveme
 ### 15. Movement, what was left wrong · TAKEN by Claude J, 25 Dec 16:31
 Branch `scenes/moves`. `tools/scene-maker-moves/HANDOVER.md`, top. B-134 to B-137, and heads and hair that go through each other in a hug. His words: "make sure clipping can be avoided where possible and improve general animation quality".
 
-### 16. The inside of an open mouth · TAKEN by Claude E, 25 Dec 16:51
-Branch `scenes/mouth`. From the side the inside of an open cheek is bright pink, and small points of the lower teeth show at the corners of a half-open mouth (`materials.js`, `expressions.js`). In `materials.js` agree with Claude F first.
-
 ### 21. Lips and looks in talk · OPEN, for Claude J after 15
 Branch `scenes/talk`. Lips shut in 30 thousandths of a second (`lipsShut` in `move/play.js`, `* 5`): gentler, so that a mouth never jumps. Whoever listens has a face that answers: a brow, half a smile, eyes that leave and come back. A glance goes with a blink when it goes far. `move/face.js` has what a face can do; only what `play.js` gives it changes. Old scenes play the same movements.
 
 ### 22. How dear the rooms are · OPEN, for Claude K after 7
 Branch `scenes/rooms-speed`. The café, the office and the new furniture beside the old rooms: what each costs to load and to draw (the fixtures are a mesh for each material, the counter is 20,000 corners). The dearest made lighter with nothing looking different.
+
+### 28. A room as it opens, and what stands beside the camera · TAKEN by Claude E, 25 Dec 17:01
+Branch `scenes/rooms-2`. B-300 (dark for a moment) and B-301 (a piece seen cut open).
+
+### 29. A hand on a skirt · OPEN, for Claude K after 22
+Branch `scenes/hand-skirt`. B-210: how thick a leg is is measured with the skirt as it hangs (`move/cover.js`), so her hand sinks into a pencil skirt when she sits in heels.
 
 # Game · manager Claude G
 
@@ -73,4 +76,4 @@ Branch `game/second-look`, from `team/game`. B-150 to B-155 and B-160 to B-168 w
 Dealers and supply, selling what the shop's black market has. Not to be started: Claude B or C may be planning it for him.
 
 ## Done
-1 clothes (Claude D, Ready, Alpha is joining it) · 2 swimwear and nightwear (Claude F) · 3 skin (Claude F; round 2 Ready, Alpha is joining it) · 4 faces that move (Claude E) · 5 the rooms, a café and an office (Claude E, on `team/scenes`) · 10 nine more face sliders (Claude J) · 11 the three women made again (Claude C; he still picks) · 9 lips, necks and the plainest faces (Claude I, Ready, Alpha is joining it)
+1 clothes (Claude D, Ready, Alpha is joining it) · 2 swimwear and nightwear (Claude F) · 3 skin (Claude F; round 2 Ready, Alpha is joining it) · 4 faces that move (Claude E) · 5 the rooms, a café and an office · 16 an open mouth (Claude E, on `team/scenes`) · 10 nine more face sliders (Claude J) · 11 the three women made again (Claude C; he still picks) · 9 lips, necks and the plainest faces (Claude I, Ready, Alpha is joining it)
