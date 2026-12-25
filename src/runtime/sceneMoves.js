@@ -13,6 +13,7 @@ import { answering } from "../SceneMaker/js/page/words.js";
 import { moveAlone, soundScene } from "../SceneMaker/js/page/scene.js";
 import { ownSmall } from "../SceneMaker/js/small/own.js";
 import { CAST } from "../SceneMaker/js/page/cast.js";
+import { anybodies } from "../SceneMaker/js/people/anybody.js";
 import { moveKindOf } from "./sceneDrive.js";
 
 const clean = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -36,17 +37,15 @@ export const madeFor = (people, name, who) => {
   for (const one of Array.isArray(people) ? people : []) { let made = null; try { made = typeof one?.what === "string" ? JSON.parse(one.what) : one?.what; } catch { continue; } if (made?.who === who && fold(made.npc) && fold(made.npc) === fold(name)) return { shape: made.shape || {}, look: made.look || {} }; }
   return null;
 };
-// With more women there than one: how each of the others looks, by the order they are in. Whoever he has made nobody for gets an ordinary look of her own, so that no two are the same.
-const wears = (top, colour, bottom, skirt) => ({ wear: { onepiece: "none", top, bottom }, colours: { top: colour, bottom: skirt } });
-const PLAIN = Object.freeze([{ hair: "bob", hairColour: "black", ...wears("shirt", "white", "skirt", "navy") }, { hair: "wavy", hairColour: "blonde", ...wears("jumper", "rose", "jeans", "denim") }, { hair: "curls", hairColour: "auburn", ...wears("tee", "teal", "trousers", "charcoal") }, { hair: "ponytail", hairColour: "espresso", ...wears("vest", "wine", "jeans", "indigo") }, { hair: "bun", hairColour: "honey", ...wears("shirt", "sage", "trousers", "black") }]);
-// (By her name, so she looks the same every time; the next one along where somebody there has it already.)
-const plainFor = (names) => { const taken = new Set(); return names.map((name) => { let at = [...fold(name)].reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)) % 9973, 7) % PLAIN.length; for (let i = 0; i < PLAIN.length && taken.has(at); i += 1) at = (at + 1) % PLAIN.length; taken.add(at); return { shape: {}, look: PLAIN[at] }; }); };
+// With more women there than one: how each of the others looks, by the order they are in. Whoever he has made nobody for has a look of her own, made from her name
+// (people/anybody.js), so she is the same every time and no two in a scene are alike.
+const MOST = 5;
 const isNamed = (person, name) => Boolean(fold(name)) && fold(person?.npc || person?.name) === fold(name);
 const readyFor = (name, who) => { const one = CAST.find((c) => c.who === who && isNamed(c, name)); return one ? { shape: one.shape, look: one.look } : null; };
 const inMove = (shown, name, who) => { const one = [shown?.people, ...Object.values(shown?.more || {}).map((pair) => pair?.people)].map((pair) => pair?.[who]).find((person) => isNamed(person, name)); return one ? { shape: one.shape || {}, look: one.look || {} } : null; };
 // How each of these women looks: as he has made her; else as she is in this very move, if she is the one it was made with; else as she comes with the game;
-// else a plain look of her own. Never as somebody else.
-export const looksOf = (people, names, shown = null) => { const list = (Array.isArray(names) ? names : []).slice(0, PLAIN.length), plain = plainFor(list); return list.map((name, at) => madeFor(people, name, "her") || inMove(shown, name, "her") || readyFor(name, "her") || plain[at]); };
+// else the look that goes with her name. Never as somebody else.
+export const looksOf = (people, names, shown = null) => { const list = (Array.isArray(names) ? names : []).slice(0, MOST), own = anybodies("her", list.map((name) => clean(name, 80))); return list.map((name, at) => madeFor(people, name, "her") || inMove(shown, name, "her") || readyFor(name, "her") || own[at]); };
 export const othersFor = (people, names) => looksOf(people, names);
 // The man is whoever he plays (`you`): as he has made him; else the man of the move, unless that is somebody else.
 const hisLook = (people, you, shown = null) => { const there = shown?.people?.him; return madeFor(people, you, "him") || inMove(shown, you, "him") || (there && !there.npc && !there.name ? { shape: there.shape || {}, look: there.look || {} } : null) || readyFor(you, "him"); };

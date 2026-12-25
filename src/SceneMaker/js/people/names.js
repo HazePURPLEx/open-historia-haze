@@ -13,9 +13,9 @@ export const SHAPES = [
   s("noseLength", "Nose length", "Face"), s("noseWidth", "Nose width", "Face"), s("noseBridge", "Nose bridge", "Face"),
   s("lips", "Lip fullness", "Face"), s("mouthWidth", "Mouth width", "Face"),
   s("jaw", "Jaw width", "Face"), s("chin", "Chin", "Face"), s("cheekbones", "Cheekbones", "Face"), s("faceFullness", "Face fullness", "Face"),
-  s("eyeHood", "Eyelids", "Face"), s("eyeDepth", "Eye depth", "Face"), s("browAngle", "Brow angle", "Face"), s("noseTip", "Nose tip", "Face"), s("nostrils", "Nostrils", "Face"),
-  s("upperLip", "Upper lip", "Face"), s("lowerLip", "Lower lip", "Face"), s("mouthCorners", "Mouth corners", "Face"), s("chinLength", "Chin length", "Face"), s("chinPoint", "Chin point", "Face"),
-  s("jawAngle", "Jaw corners", "Face"), s("cheekHollow", "Cheek hollows", "Face"), s("forehead", "Forehead height", "Face"), s("ears", "Ears", "Face"),
+  s("eyeHood", "Eyelids", "Face", { ends: ["Wide open", "Heavy"] }), s("eyeDepth", "Eye depth", "Face", { ends: ["Near the front", "Deep-set"] }), s("browAngle", "Brow angle", "Face", { ends: ["Gentle", "Fierce"] }), s("noseTip", "Nose tip", "Face", { ends: ["Down", "Up"] }), s("nostrils", "Nostrils", "Face"),
+  s("upperLip", "Upper lip", "Face"), s("lowerLip", "Lower lip", "Face"), s("mouthCorners", "Mouth corners", "Face", { ends: ["Down", "Up"] }), s("chinLength", "Chin length", "Face"), s("chinPoint", "Chin tip", "Face", { ends: ["Square", "Pointed"] }),
+  s("jawAngle", "Jaw corners", "Face", { ends: ["Soft", "Square"] }), s("cheekHollow", "Cheeks under the bone", "Face", { ends: ["Full", "Hollow"] }), s("forehead", "Forehead height", "Face"), s("ears", "Ears", "Face"),
   { key: "age", label: "Age", group: "Face", min: 20, max: 65, default: 25, step: 1, unit: "years" },
 ];
 export const shapesOf = (who) => SHAPES.filter((x) => !x.who || x.who === who);
@@ -77,3 +77,8 @@ export const DEFAULT_LOOK = {
   her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", makeup: .6, beard: 0, wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "dress", shoes: "flats", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "white", bottom: "denim", onepiece: "forest", shoes: "black" } },
 };
 export const FACE_KEYS = ["open", "wide", "round", "smile", "press", "tongue", "browUp", "frown", "blinkL", "blinkR"];
+/** Marks on the face (look.marks). Where they are is told from their left eye (`e`) and the middle of their lips (`l`), in metres. */
+const mark = (key, label, at) => ({ key, label, at });
+export const BEAUTY = [mark("none", "None"), mark("lip", "Over the lip", (e, l) => [.0145, l[1] + .0115]), mark("cheek", "Cheek", (e) => [-e[0] - .010, e[1] - .027]), mark("eye", "Under the eye", (e) => [e[0] + .0165, e[1] - .0125]), mark("chin", "Chin", (e, l) => [-.0105, l[1] - .0205])];
+export const SCARS = [mark("none", "None"), mark("brow", "Through the brow", (e) => [e[0] + .012, e[1] + .032, e[0] + .006, e[1] + .013]), mark("cheek", "Cheek", (e) => [-e[0] - .013, e[1] - .021, -e[0] + .003, e[1] - .036]), mark("lip", "Over the lip", (e, l) => [-.0095, l[1] + .0045, -.0125, l[1] + .0165]), mark("chin", "Chin", (e, l) => [.004, l[1] - .019, .0125, l[1] - .026])];
+export const spotOf = (list, key, e, l) => list.find((m) => m.key === key)?.at?.(e, l) ?? null;
