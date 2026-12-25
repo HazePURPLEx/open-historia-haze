@@ -43,6 +43,9 @@ const slotRules = (slot, f, pos, sleeveless, skirt) => {
   };
 };
 
+// Lets the page draw and answer before going on. Nothing without a page, or with one nobody looks at (a browser holds its clocks back there).
+const breath = () => (globalThis.document && !document.hidden ? new Promise((done) => setTimeout(done, 0)) : null);
+
 class Person {
   constructor(lib, who, data) {
     this.lib = lib; this.who = who; this.version = 0; this.press = createPress(); this.figure = new Figure(data);
@@ -247,13 +250,14 @@ class Person {
     this.skin.userData.u.tone.value.set(hexOf(SKINS, L.skin, d.skin)); this.skin.userData.u.hairTone.value.set(hexOf(HAIR_COLOURS, L.hairColour, d.hairColour)); this.skin.userData.u.beard.value = Math.min(1, Math.max(0, +(L.beard ?? 0))); this.#paint(); this.#marks(); this.eyeMat.userData.u.iris.value.set(hexOf(EYE_COLOURS, L.eyes, d.eyes));
     { const h = L.hide || {}, u = this.skin.userData.u, n = (v, lo, hi, or) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or); u.hideKind.value = Math.max(0, HIDES.indexOf(h.pattern)); u.hideB.value.set(hexOf(COLOURS, h.colour, "navy")); u.hideGlow.value.set(hexOf(COLOURS, h.light, "#7fe3ff")); u.hideSet.value.set(n(h.much, 0, 1, .7), n(h.size, .3, 3, 1), n(h.shine, 0, 1, .5), n(h.glow, 0, 1, 0)); }
     const want = { under: L.wear.under, top: L.wear.top, bottom: L.wear.bottom, onepiece: L.wear.onepiece, over: L.wear.over ?? "none", shoes: L.wear.shoes, necklace: { chain: "necklace", pendant: "pendant" }[L.wear.necklace] ?? "none", hair: L.hair === "none" ? "none" : `hair-${L.hair}` }; if (want.onepiece !== "none") { want.top = "none"; want.bottom = "none"; }
-    const turn = this.turn = {}, bring = (slot, key, tries = 3) => this.lib.garment(this.who, key).then(async (g) => { if (this.root.visible && globalThis.document && !g.tie) { await new Promise((done) => setTimeout(done, 0)); if (!this.gone) this.#tied(g, key); } return [slot, key, g]; }).catch((e) => tries > 1 && slot === "under" ? bring(slot, key, tries - 1) : (console.warn("people:", key, e.message), [slot, key, null]));
-    const on = Promise.all(Object.entries(want).map(([slot, key]) => key === "none" ? [slot, key, null] : bring(slot, key))).then((got) => {
-      if (this.gone) return; if (this.turn !== turn) return this.settled;
+    const turn = this.turn = {}, bring = (slot, key, tries = 3) => this.lib.garment(this.who, key).then(async (g) => { const wait = !g.tie && breath(); if (wait) { await wait; if (!this.gone) this.#tied(g, key); } return [slot, key, g]; }).catch((e) => tries > 1 && slot === "under" ? bring(slot, key, tries - 1) : (console.warn("people:", key, e.message), [slot, key, null]));
+    const on = Promise.all(Object.entries(want).map(([slot, key]) => key === "none" ? [slot, key, null] : bring(slot, key))).then(async (got) => {
+      if (this.gone) return; if (this.turn !== turn) return this.settled; const unseen = !this.root.visible;
       for (const [slot, key, g] of got) {
         if (key !== "none" && !g) continue;                  // it could not be fetched: what they had on stays on
         if (this.worn[slot]?.key === key) continue;
         this.#off(slot, slot === "hair" && Boolean(g)); if (g) this.#on(slot, key, g); else if (slot === "hair") this.#dropOld();
+        const wait = unseen && breath(); if (wait) { await wait; if (this.gone) return; if (this.turn !== turn) return this.settled; }   // (nobody sees them yet: one thing at a time)
       }
       this.skin.userData.u.scalp.value = L.hair === "none" ? .34 : .5; // soles lift the whole person; the floor stays where it is
       const lift = this.worn.shoes?.data.meta.lift ?? 0, heel = this.worn.shoes?.data.meta.heel ?? 0; if (lift !== (this.figure.lift ?? 0) || heel !== (this.figure.heel ?? 0)) { this.figure.lift = lift; this.figure.heel = heel; this.setShape(this.shape); }
@@ -299,7 +303,8 @@ class Person {
     const h = this.worn.hair, f = this.figure; if (!h) return; const scarf = this.small.scarf?.parts[0], on = [scarf, this.worn.over, this.worn.top, this.worn.onepiece, this.worn.under].filter((w) => w?.pos), now = [h.key, ...on.map((w) => w.key), this.small.scarf?.key, Boolean(this.small.hat)].join(); if (h.lies === now || (this.lay?.h === h && this.lay.now === now)) return;
     this.#stopLaying(); this.#fit(h); const hung = h.mesh.geometry.attributes.position.array.slice(), hair = hung.slice(), rests = new Float32Array(hung.length / 3), lay = this.lay = { h, now, hung, hair, rests, over: f.sculpt?.slice() ?? null, work: draping(hair, [{ pos: f.pos, nor: f.nor }, ...on], scarf ? scarf.rises : f.joints[f.meta.bones.indexOf("neck01") * 6 + 1] + .04, rests) };
     lay.ended = new Promise((done) => { lay.end = done; }); if (!this.root.visible || !globalThis.document || document.hidden) { this.finish(); return; }
-    const step = () => { if (this.lay !== lay) return; const from = performance.now(); let r; do r = lay.work.next(); while (!r.done && performance.now() - from < 6); if (r.done) this.#laid(lay); else lay.timer = setTimeout(step, 0); }; step(); if (this.lay !== lay) return;
+    const step = () => { if (this.lay !== lay) return; const from = performance.now(), long = Math.min(60, Math.max(6, (from - (lay.last ?? from)) / 3)); let r; do r = lay.work.next(); while (!r.done && (document.hidden || performance.now() - from < long)); lay.last = performance.now();   // (a third of what a picture takes, where pictures are slow: it would go on for seconds otherwise)
+      if (r.done) this.#laid(lay); else lay.timer = setTimeout(step, 0); }; step(); if (this.lay !== lay) return;
     if (h.laid) this.#fit(h, true); else h.mesh.visible = false;
   }
   #laid(lay) {
