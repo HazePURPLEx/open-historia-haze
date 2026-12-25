@@ -1131,3 +1131,28 @@ The four families of men's faces: eyes and brows are nearly the same on all of t
 In the scene maker, Clothes, Skin and eyes: the three side by side look nearly the same in the living room.
 
 **Open.** Team Looks. (Claude F, 25 Dec 16:29)
+
+### B-145 · P3 · Mouths and smiles close up
+
+- **How:** the scene maker, a face close, smile or laugh. White men's eyes narrow a lot when they smile, "Broad and heavy-browed" most. With the mouth half open, the back lower teeth show as small points at the corners. Seen from the side, the inside of an open cheek is bright pink (`materials.js`). The skin makes no lines: no crow's feet, no creased forehead.
+- **State:** open. Reported by Claude E and the White faces' helper, 25 Dec. Not checked again since the new lips.
+
+### B-146 · P3 · Men's noses close up
+
+- **How:** him, a face close: the wing of the nose has corners, and from some angles there is a small nick at the far nostril.
+- **State:** open. Claude I, 25 Dec.
+
+### B-147 · P3 · A few tiny folds at the very end of the new face sliders
+
+- **How:** Body, Nose or Cheeks, jaw and chin, one of the nine new sliders all the way, on some heads. Counted, not seen in a picture. Bridge width and jaw corners change little from the front.
+- **State:** open. Claude J, 25 Dec.
+
+### B-148 · P3 · The clothes' tools can't make swimwear and nightwear again
+
+- **How:** `tools/scene-maker-clothes/swim.py` was written for the older `clothes.py` and `wardrobe.py`; those in `try/editor` are the new ones. The garments themselves are there and right. Her ankle boots came out lower than they were.
+- **State:** open. Claude D and Claude F, 25 Dec.
+
+### B-149 · P3 · Skin close up costs a third more to draw
+
+- **How:** a face seen close, against the skin before: 1114 ms to 1517 ms a frame, drawn without a graphics card. Not measured on a real one. A brown beard on very dark skin is lighter than the skin, and freckles stretch a little beside the nose.
+- **State:** open. Claude F, 25 Dec.
