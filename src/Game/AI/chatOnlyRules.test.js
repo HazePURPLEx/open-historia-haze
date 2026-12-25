@@ -32,7 +32,7 @@ test("a game keeps the chat-only rules, a new game copies them from its scenario
     assert.match(readFileSync(new URL(file, import.meta.url), "utf8"), /"simulationRules",\n[^\n]*\n {2}"chatRules",/);
   }
   const editor = readFileSync(new URL("../GameUI/DesignerRulesAIWorkspace.jsx", import.meta.url), "utf8");
-  assert.match(editor, /const sections=\[RULES,CHAT_RULES,LIMITS,PEOPLE,\.\.\.PROMPT_EDITOR_SECTIONS\];/);
+  assert.match(editor, /const sections=\[RULES,CHAT_RULES,LIMITS,PEOPLE,INTIMACY,\.\.\.PROMPT_EDITOR_SECTIONS\];/);
   assert.match(editor, /isDocument\(section\)\?onChange\(fieldOf\(section,segment\),/);
   const library = readFileSync(new URL("../GameUI/libraryBar.jsx", import.meta.url), "utf8");
   assert.equal((library.match(/chatRules: world\.chatRules \?\? "",/g) ?? []).length, 2);
