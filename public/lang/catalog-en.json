@@ -16181,6 +16181,7 @@
  "Pick regions",
  "Pick regions on a map of the scenario and their names go into a scripted event's text, spelled exactly as the map spells them.",
  "Pick regions on a map of this scenario and insert their names, spelled as the map spells them, where the cursor is",
+ "Pick somebody new in the scene maker and they come all at once. Before, they had the last person's hair and clothes for a moment.",
  "Pick someone",
  "Pick someone to see who they are, how things stand, and what's happened between you.",
  "Pick the moment. Everything after it never happened: money, injuries, texts and what people know go back to how they were. Only you remember.",
