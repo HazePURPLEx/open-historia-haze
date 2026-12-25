@@ -1565,11 +1565,19 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **Open.** A choice: call the new file 1.1, say. (Claude H, 25 Dec 18:21)
 
+### B-205 · P3 · A strip of denim over a long boot when she sits
+
+- **How:** the scene maker, her, Jeans and Long boots, on the sofa: one or two thin points of the trouser leg lie over the front of the boot.
+- **Tried:** leaving out every piece that reaches down into the boot opens gaps at the knee instead.
+- **State:** open. Team Looks. Claude F, 25 Dec.
+
 ### B-404 · P2 · Her skirt shows through her long coat
 
 **How:** Long coat over the flared skirt, African face, a little heavy, standing: grey holes in the coat beside the opening.
 
 **Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
+
+Fixed. A dress under a coat had holes too: gone. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/team/looks/docs/integration/clothes-fit/as-worn.jpg). (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
 
 ### B-405 · P2 · A blouse shows through her blazer at both shoulders
 
@@ -1577,11 +1585,15 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
 
+Fixed. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/team/looks/docs/integration/clothes-fit/as-worn.jpg). (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
+
 ### B-406 · P2 · A loose scarf has torn bites out of its inside edges
 
 **How:** A man, jumper and "Scarf, hanging loose", weight 0.3.
 
 **Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
+
+Fixed. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/team/looks/docs/integration/clothes-fit/as-worn.jpg). (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
 
 ### B-407 · P2 · The sleeves of the off-the-shoulder top hang on their own
 
@@ -1595,11 +1607,15 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
 
+It was the lighter clothes for weak computers, which ours show and his most likely does not. Shoes are never thinned now. (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
+
 ### B-409 · P2 · The top of her long boots is ragged
 
 **How:** Long boots under a mini skirt or a coat: teeth and holes all the way round.
 
 **Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
+
+Fixed. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/team/looks/docs/integration/clothes-fit/as-worn.jpg). (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
 
 ### B-410 · P3 · The collar of a roll neck sticks out at one side of a strong man
 
@@ -1607,17 +1623,23 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
 
+Not there in the full clothes: seen at Muscle .7 with a jacket, both sides even. Open for the lighter ones only. (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
+
 ### B-411 · P3 · Nicks in hems when they only stand
 
 **How:** A bomber jacket's band at the back, a pencil skirt at the back, T-shirts and shirts on a man (small dark folds). B-211 is the same on a knee.
 
 **Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
 
+The pencil skirt is fixed. The bomber jacket has no nick in the full clothes. (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
+
 ### B-412 · P2 · Every man has the same big shoulders and arms
 
 **How:** Weight -0.9 and muscle -0.8 give a thin face and thin legs on the shoulders and upper arms of a strong man (body.jpg beside the other picture: lightest, usual, heaviest). A thin man can't be made with Weight and Muscle, and in a T-shirt the shoulders stand up like pads, with a dark gap behind the neck.
 
 **Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
+
+Fixed: Weight and Muscle both down now slim his shoulders and arms, from 51 cm across to 42. Anybody saved with both well down gets slimmer too. (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
 
 ### B-420 · P3 · An Undo could bring back a few points of what an earlier Undo took off
 - **Where:** `src/runtime/recordChanges.js`, in new games with the ten bars (never reached players).
