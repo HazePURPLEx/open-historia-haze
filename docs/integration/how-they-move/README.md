@@ -87,7 +87,7 @@ A frame takes the same time to work out as before. What the dress costs a graphi
 
 ## Still wrong
 
-- **Arm in arm, her hand goes through his rolled sleeve** (the usual couple; B-NEW).
+- **Arm in arm, her hand goes through his rolled sleeve** (the usual couple; B-308).
 - One foot moves a little more suddenly than before in the shortest man's longest hurried step (36 mm).
 - A hand on its way to a neck or a shoulder can stand 5 cm off for up to a second before it lies down.
 - The intimate moves were not opened, photographed or worked on. What was put right for every hand, leg and foot holds there too, unlooked at.
