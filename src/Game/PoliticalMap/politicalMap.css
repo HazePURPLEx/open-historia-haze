@@ -4,6 +4,10 @@
 /* While it is on show the world map behind it is out of sight, and the glass over it is plain: nothing blurs a flat map. */
 :root.oh-flat-map { --oh-hud-blur: none; --oh-hud-bg: rgba(26, 33, 40, .95); --oh-hud-bg-strong: rgba(26, 33, 40, .97); --oh-ui-glass-pill: rgba(26, 33, 40, .95); --oh-hud-border: #333d46; }
 :root.oh-flat-map .oh-world-shell { visibility: hidden; }
+/* The Atlas is the ground under it (ground.js): the world shows, and the flat map's own canvas lets it through. */
+:root.oh-flat-ground .oh-world-shell { visibility: visible; }
+:root.oh-flat-ground .oh-flat canvas { background: none; }
+:root.oh-flat-ground .oh-world-shell .maplibregl-marker { display: none; }
 
 .oh-flat { --bg: #10161b; --card: #1a2128; --ink: #f3f1ea; --soft: #b3bac0; --rule: #333d46; --you: #ffc04a; color: var(--ink); font: 16px/1.5 Figtree, system-ui, sans-serif; }
 .oh-flat canvas { background: var(--bg); cursor: grab; height: 100%; inset: 0; outline-offset: -4px; position: fixed; touch-action: none; width: 100%; z-index: 0; }
