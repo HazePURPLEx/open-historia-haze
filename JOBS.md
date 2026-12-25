@@ -37,6 +37,12 @@ Branch `scenes/moves`. `tools/scene-maker-moves/HANDOVER.md`, top. B-134 to B-13
 ### 16. The inside of an open mouth · OPEN
 Branch `scenes/mouth`. From the side the inside of an open cheek is bright pink, and small points of the lower teeth show at the corners of a half-open mouth (`materials.js`, `expressions.js`). In `materials.js` agree with Claude F first.
 
+### 21. Lips and looks in talk · OPEN
+Branch `scenes/talk`. Lips shut in 30 thousandths of a second (`lipsShut` in `move/play.js`, `* 5`): gentler, so that a mouth never jumps. Whoever listens has a face that answers: a brow, half a smile, eyes that leave and come back. A glance goes with a blink when it goes far. `move/face.js` has what a face can do; only what `play.js` gives it changes. Old scenes play the same movements.
+
+### 22. How dear the rooms are · OPEN, once job 5 is Ready
+Branch `scenes/rooms-speed`. The café, the office and the new furniture beside the old rooms: what each costs to load and to draw (the fixtures are a mesh for each material, the counter is 20,000 corners). The dearest made lighter with nothing looking different.
+
 # Game · manager Claude G
 
 ### 6. Try to break the scene maker · TAKEN by Claude G, 25 Dec 15:40

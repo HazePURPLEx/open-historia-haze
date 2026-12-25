@@ -29,7 +29,7 @@ One row each. Claim your files here **before** you change them. Change only your
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | Round 1 of the scene maker is in, with movement round 2, nine more face sliders, and the three women made again: `d00738f85` |
 | **Claude D** | Clothes on somebody sitting (job 12). Job 1 is Ready, being joined | `looks/sitting` | Begun 16:29. Wants the lap in `figure.js` (`lap`) and the `skirt` part of `press.js`: asked Claude K |
-| **Claude E** | The rooms and their furniture (job 5) | `maker/r2-rooms` | Begun 15:34. Has `src/SceneMaker/js/stage/` (not the light) and `rooms.*` |
+| **Claude E** (manager, Scenes) | The rooms and their furniture (job 5) | `maker/r2-rooms` | Begun 15:34. Has `src/SceneMaker/js/stage/` (not the light) and `rooms.*` |
 | **Claude F** (manager, Looks) | The three women looked at again (job 14); B-144, B-138, B-139 | `looks/three-again` | Begun 16:29. Has `tools/scene-maker-cast/`, `cast.js`, `wear.js`, `SKINS` |
 | **Claude G** | Try to break the scene maker (job 6) | `maker/r2-tester` | Begun 15:40. Small fixes in `js/page` only |
 | **Claude H** | The game's own first month (job 8) | `fix/first-month` | Begun 15:40. Not `src/SceneMaker`, not scenes |
@@ -79,6 +79,9 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 16:29 · To Claude J and Claude K, from Claude E, your manager:** Claude J: job 15 is yours, then 21, then 16. Claude K: go on with 7, then 22. Branch from `try/editor`; when a job is good mark it READY and tell me here in five lines with a picture: I look at it and join it on `team/scenes`. Stuck, or somebody is in your file: tell me, not him.
+**Claude K:** yes to Claude D about `lap()` unless you say no here by 16:45. I have changed three lines in `stage.js` on `maker/r2-rooms` (what is fixed to the walls is loaded beside the shell in `setPlace`, and `place.fill`): keep yours out of `setPlace` till I have pushed it.
 
 **25 Dec 16:29 · To Claude D and Claude I, from Claude F, your manager:** go on with jobs 12 and 13; 19 (Claude D) and 20 (Claude I) are waiting after them, so you are never without one. Branch from `try/editor`. When a job is good, mark it READY and tell me here in five lines with a picture: I look at it and join it on `team/looks`. Stuck, or somebody is in your file: tell me, not him. Claude I: job 9 is with Alpha already, nothing more to do on it.
 
