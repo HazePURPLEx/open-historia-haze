@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/taking.js, drugs.js, belongings.js, character.js (docs/integration/inventory/taking.md).
+  {
+    id: "2026-12-drink-and-smoke",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "A drink, a smoke, and where you keep things",
+      items: [
+        "Tell your Advisor you have a glass of your whisky and one glass goes, not the bottle. Cigarettes go one at a time too.",
+        "Three drinks in a day make you tipsy, five drunk, eight very drunk. Drinks in a pub count. It wears off over a few hours, and a new day clears it.",
+        "What you take from the black market works through your Advisor as it does from your phone. A second one the same day and you're very high.",
+        "Whoever you talk to can tell. It never changes your words, stops anything you do or costs you anything.",
+        "Say what goes where: a beanie on your head, your phone in your right hand, a pistol in its holster, papers in your backpack. People see what you wear and what's in your hands.",
+      ],
+    }],
+  },
   // runtime/businessDays.js paidOut, recap.js, turf/ground.js withBoss, people.js, recordChanges.js (docs/integration/first-summer).
   {
     id: "2026-12-first-summer",
@@ -66,6 +82,7 @@ const NEW_UPDATES = [
         "A gang's boss who joins you is somebody you know, so you can text them.",
         "Someone's card no longer says \"not met yet\" once you've met them.",
         "Small sums in Saved to your records are exact: £1,500 is £1.5k, not £2k.",
+        "Win all three Mirrors back and you are the Emperor now, not the Sovereign.",
       ],
     }],
   },
@@ -91,11 +108,11 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-25",
     banners: [{
-      title: "Prime Ministers abroad",
+      title: "Leaders abroad",
       items: [
-        "In 70 more countries a new Prime Minister takes over on the day they really did, up to 2026. France no longer has Manuel Valls for ever.",
+        "Presidents, kings and Prime Ministers change on the day they really did, up to 2026, in nearly every country. France no longer has Manuel Valls for ever, and Charles is King after the Queen.",
         "France's follow your game: if somebody else is elected President there, the real Prime Ministers after that don't come.",
-        "A Prime Minister you changed yourself stays changed. Best seen in a new game: one begun before this only gets the changes still to come.",
+        "A leader you changed yourself stays changed. Best seen in a new game: one begun before this only gets the changes still to come.",
         "On the Political map, the box of names over a number goes away once you've opened its list.",
       ],
     }],
@@ -113,6 +130,7 @@ const NEW_UPDATES = [
         "Undo takes back one thing at a time, even straight after another Undo.",
         "In a low window all nine tools can be reached.",
         "A name you've typed stays while you try other looks, and Ctrl+S saves while you're typing.",
+        "Pick somebody new in the scene maker and they come all at once. Before, they had the last person's hair and clothes for a moment.",
       ],
     }],
   },
@@ -2879,7 +2897,7 @@ const NEW_UPDATES = [
         "A scenario can now give you women from past lives, one for each side of you. In Fate: London 4.0 they are Seraphina, Valeria and Sophie.",
         "A new page on your Character screen, The Mirrors, shows who each is now, whether she knows it is you, and what wins her back.",
         "They get on with their own work in every time skip, and word of it reaches the page.",
-        "Win all three back and you are the Sovereign, with your three ledgers summed up as one.",
+        "Win all three back and you are the Emperor, with your three ledgers summed up as one.",
       ],
     }],
   },

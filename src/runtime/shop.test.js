@@ -24,7 +24,7 @@ test("bought: his bank pays exactly that, and it is a thing of his; a second goe
   assert.ok(has > 0, "the test's world gives him money");
   const one = buyFrom(start, "United Kingdom", { id: "boots", date: day });
   assert.equal(one.problem, ""); assert.equal(one.paid, 130); assert.equal(fortuneOf(one.world, "United Kingdom"), has - 130);
-  assert.equal(things(one.world)[0].slot, "shoes");
+  assert.equal(things(one.world)[0].slot, "feet");
   const two = buyFrom(one.world, "United Kingdom", { id: "boots", date: day });
   assert.equal(things(two.world).length, 1); assert.equal(things(two.world)[0].quantity, 2);
   const dear = buyFrom(two.world, "United Kingdom", { id: "laptop", many: 50, date: day });
