@@ -216,10 +216,10 @@ class Person {
   /** Which triangles of what is worn next to the skin lie under a garment whose file does not say so (`u_` and its name; tools/scene-maker-clothes/garment.py): worked out once
       for each two. Where shoulders are bare (`bare`) nothing of it shows on them. */
   #under(under, w) {
-    if (w === under || w.hair || w.metal || w === this.worn.shoes) return null; const D = under.data, known = w.data["u_" + under.key] ?? w.data.under?.[under.key]; if (known) return known;
-    const { gone } = hidden(pairUp(this.#side(under), this.#side(w)), D.V, D.I, .008), out = new Uint8Array((gone.length + 7) >> 3), body = this.figure.data, bare = w.data.bare, on = bare && new Uint8Array(this.figure.n);
+    if (w === under || w.hair || w.metal || w === this.worn.shoes) return null; const D = under.data, known = (w === this.worn.bottom && !w.lap && under.key === "boxers" ? null : w.data["u_" + under.key]) ?? w.data.under?.[under.key]; if (known) return known;   // (loose shorts hang lower than trousers are cut: of them nothing shows under trousers but what is by the waist)
+    const { gone } = hidden(pairUp(this.#side(under), this.#side(w)), D.V, D.I, .008), low = (g) => g.data.meta.low ?? 0, in_ = w === this.worn.bottom && !w.lap && low(w) < low(under) + .02 ? tuckedAway(D.pos, D.V, D.I, w.data.pos) : null, out = new Uint8Array((gone.length + 7) >> 3), body = this.figure.data, bare = w.data.bare, on = bare && new Uint8Array(this.figure.n);
     if (bare) for (let i = 0; i < body.bodyI.length; i++) { const t = (i / 6) | 0; if (bare[t >> 3] & (1 << (t & 7))) on[body.bodyV[body.bodyI[i]]] = 1; }
-    for (let t = 0; t < gone.length; t++) if (gone[t] || (bare && [0, 1, 2].some((k) => on[under.tie.ix[under.tie.start[D.V[D.I[t * 3 + k]]]]]))) out[t >> 3] |= 1 << (t & 7);
+    for (let t = 0; t < gone.length; t++) if (gone[t] || in_?.[t] || (bare && [0, 1, 2].some((k) => on[under.tie.ix[under.tie.start[D.V[D.I[t * 3 + k]]]]]))) out[t >> 3] |= 1 << (t & 7);
     return (w.data.under ??= {})[under.key] = out;
   }
   /** Make-up: `look.makeup` is one amount for all of it; `look.paint` sets any kind apart: liner, shadow, lashes, lips, cheeks (0..1), lipColour, shadowColour. */

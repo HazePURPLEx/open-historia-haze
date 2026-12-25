@@ -9,12 +9,14 @@ def worn(who,keys,lo=None):
     P=[];Q=[]
     for x in fs: g=load(x); tr=g['V'][:,0][g['I']]; tr=tr[g['part'][g['I']].max(1)==0] if 'part' in g else tr; hem=np.zeros(len(g['pos']),bool); hem[g['behind'][:,0]]=True; tr=main_piece(tr[~hem[tr].any(1)]); p,q=dots(g['pos'].astype(float),tr,normals(g['pos'],tr)); m=p[:,1]>.55; P.append(p[m]);Q.append(q[m]); top=min(top,p[:,1].max()) if len(P)>1 else p[:,1].max()
     P=np.concatenate(P);Q=np.concatenate(Q); ok,d,i,G_=near(P,.06,3); k=np.isfinite(d[:,0]); ok,d,i=ok[k],d[k],np.minimum(i[k],len(P)-1); sd=((G_[ok][:,None]-P[i])*Q[i]).sum(2); w=np.where(np.isfinite(d),1/(d+.001),0); m=(sd*w).sum(1)/w.sum(1); g=np.full(len(G_),.09,np.float32); g[ok]=np.where(m<0,-1,1)*np.maximum(np.abs(m),d[:,0]*.8); g=g.reshape(N); g[:,int((top-.008-LO[1])/H):]=.09; g=np.minimum(np.maximum(g,ndi.median_filter(g,3)),ndi.gaussian_filter(g,.006/H)+.0008); np.savez(f,g=g.astype(np.float16)); return g
-def both_ways(g,y0,y1,down,up):
+def both_ways(g,y0,y1,down,up,over=False):
     """between two heights cloth neither draws in under a bulge faster than `down`, nor over one faster than `up`: a waist's hollow is spanned, as far as the cut allows"""
     a,b=int((y0-LO[1])/H),int((y1-LO[1])/H); d=g[:,:b+1].copy(); u=d.copy()
     for y in range(b-1,-1,-1): d[:,y]=np.minimum(d[:,y],d[:,y+1]+down*H)
     for y in range(max(a,1),b+1): u[:,y]=np.minimum(u[:,y],u[:,y-1]+up*H)
-    o=np.minimum(d,u); return np.concatenate([o,g[:,b+1:]],1)
+    o=np.concatenate([np.minimum(d,u),g[:,b+1:]],1); n=int(.13/H) if over else 0   # (over the top of that it draws in little by little, or there is a ledge)
+    for i in range(n): y=b+1+i; o[:,y]=np.minimum(o[:,y],o[:,y-1]+(up+1.1*((i+1)/n)**1.5)*H)
+    return o
 def lines(U,L,jitter=0.,seed=0):
     """folds on cloth laid out flat. U: (n,2) places in metres; L: [(points of the line, how high, how wide)]. Each swells from nothing and dies away, with a soft hollow on both sides"""
     d=np.zeros(len(U)); rng=np.random.default_rng(seed)
