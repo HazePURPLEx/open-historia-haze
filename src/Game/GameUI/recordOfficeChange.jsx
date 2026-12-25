@@ -5,12 +5,13 @@
 // (runtime/officeChanges.js), through the record's own operations. Nothing is guessed from the report's words.
 import React, { useState } from "react";
 import { mutateWorldState } from "../../runtime/gameState.js";
-import { recordOfficeChange } from "../../runtime/officeChanges.js";
+import { officeVotedOn, recordOfficeChange } from "../../runtime/officeChanges.js";
+import { getRuntimeValue } from "../../runtime/runtimeStore.js";
 
 const OFFICE_LABELS = [["headOfGovernment", "Head of government"], ["headOfState", "Head of state"], ["partyLeader", "Party leader"]];
 const field = { background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.16)", borderRadius: "6px", color: "rgba(244,244,245,0.92)", font: "inherit", fontSize: "0.74rem", minWidth: 0, padding: "0.35rem 0.5rem" };
 
-export const RecordOfficeChange = ({ countries = [] }) => {
+export const RecordOfficeChange = ({ countries = [], date = "" }) => {
   const [open, setOpen] = useState(false);
   const [change, setChange] = useState(() => ({ polityKey: countries[0] || "", office: "headOfGovernment", name: "", party: "" }));
   const [said, setSaid] = useState("");
@@ -28,7 +29,7 @@ export const RecordOfficeChange = ({ countries = [] }) => {
   };
   if (!open) return (
     <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.35rem" }}>
-      <button type="button" className="oh-tap-row" onClick={() => { setSaid(""); setOpen(true); }}
+      <button type="button" className="oh-tap-row" onClick={() => { setSaid(""); setChange((now) => (now.name ? now : { ...now, office: officeVotedOn(getRuntimeValue("world"), now.polityKey, date) })); setOpen(true); }}
         style={{ background: "none", border: "1px solid rgba(147,197,253,0.4)", borderRadius: "6px", color: "#93c5fd", cursor: "pointer", fontSize: "0.72rem", fontWeight: 700, padding: "0.3rem 0.6rem" }}>
         Record who now holds an office
       </button>

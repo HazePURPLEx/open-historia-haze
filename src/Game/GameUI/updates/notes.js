@@ -61,6 +61,8 @@ const NEW_UPDATES = [
       title: "From your list",
       items: [
         "A new game opens straight on its own screens. The old map and its buttons no longer come up first.",
+        "Whoever wins a vote abroad is put in office by itself, in more of the ways the story can tell it.",
+        "Where it still asks who holds an office, it opens on the one that was voted on.",
       ],
     }],
   },

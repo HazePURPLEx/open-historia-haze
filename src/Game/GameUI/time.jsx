@@ -741,7 +741,7 @@ const EventCard = ({ event, footer = null, lookups, openMapChanges = null, onTog
         {compact && !forceOpen && !footer && <button type="button" className="oh-events-read-toggle oh-tap-row" aria-expanded={!collapsed} onClick={() => setCompactOpen(value => !value)}>{collapsed ? "Show details" : "Hide details"}</button>}
         {!collapsed && <div className="oh-events-prose">
         {event.politicalOutcomeIncomplete === true && <p>Some political changes in this report were not recorded. The current Political World records take precedence.</p>}
-        {event.politicalOutcomeIncomplete === true && <RecordOfficeChange countries={Array.isArray(event.concerns) ? event.concerns : []} />}
+        {event.politicalOutcomeIncomplete === true && <RecordOfficeChange countries={Array.isArray(event.concerns) ? event.concerns : []} date={event.date} />}
         {event.description && (
             <Markdown bare className="timeline-markdown" written={written !== undefined}>
             {event.description}

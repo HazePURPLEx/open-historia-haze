@@ -564,6 +564,19 @@ export const politicalOperationAsMeant=(packed,world,event)=>{
   return [electionCompleted(whole,getPoliticalProfile(world,packed.polityKey)?.government,event),
     Object.keys(rest).length?{patch:rest}:null].filter(Boolean).map(again);
 };
+// What a set-government says of the government beside its patch and not in it: moved in, by the fields' own names. It was applied without them
+// and called done, so Portugal's vote was spent and the man it elected was lost (HazePURPLEx, 2026-12-25; BUGS.md B-122). null: nothing to move.
+const GOVERNMENT_FIELDS=["form","ideology","rulingPartyIds","coalitionPartyIds","coalitionName"];
+export const governmentInPatch=packed=>{
+  const args=clean(packed?.op)==="set-government"?parseArgs(packed).args:null;
+  if(!args)return null;
+  const inner=plainObject(args.patch)?args.patch:{};
+  const beside=[...OFFICE_KEYS.filter(key=>holderOf(args[key])),...GOVERNMENT_FIELDS.filter(key=>args[key]!=null)].filter(key=>!Object.hasOwn(inner,key));
+  if(!beside.length)return null;
+  const rest={...args};
+  for(const key of beside)delete rest[key];
+  return {...packed,argsJson:JSON.stringify({...rest,patch:{...inner,...Object.fromEntries(beside.map(key=>[key,args[key]]))}})};
+};
 // An office voted on in these very days, or whose vote is overdue, that has somebody new in it: the vote has been held, whether or not the
 // answer said so apart from the new name. (Of days, not a year: a new face inside a year's window is no election.)
 const VOTE_WINDOW_DAYS=62;
@@ -587,6 +600,8 @@ const settleGeneratedPoliticalEventPass = (world,event,{authoredChanges=[],scrip
     // (A country by another of its names is written under the one its record is kept by, so what's claimed of it and what's done to it meet.)
     const key=asMeant&&!authored&&!isAuthored(input)&&!nativeRequirements.length?politicalKeyNamed(next,input?.polityKey):"";
     const named=key&&key!==clean(input.polityKey)?{...input,polityKey:key}:input;
+    const moved=asMeant&&!authored&&!isAuthored(input)?governmentInPatch(named):null;
+    if(moved&&[moved,...politicalOperationAsMeant(moved,next,event)].some(one=>!tryOnce(one,input,authored)))return;
     const left=tryOnce(named,input,authored);
     if(!left)return;
     if(asMeant&&!authored&&!isAuthored(input))for(const meant of politicalOperationAsMeant(named,next,event))if(!tryOnce(meant,input,authored))return;
@@ -624,7 +639,7 @@ const settleGeneratedPoliticalEventPass = (world,event,{authoredChanges=[],scrip
     if(!before.has(key))before.set(key,next.politicalActors.byPolity[oldKey]);
     next=trial;
     accepted.push({packed,key,source:input,authored:authored||isAuthored(input),partyId});
-    if(packed!==written)adjusted.push({op:packed.op,polityKey:packed.polityKey});
+    if(packed!==written||(asMeant&&input&&written.argsJson!==input.argsJson))adjusted.push({op:packed.op,polityKey:packed.polityKey});
     return null;
   };
   for(const packed of list(event?.impacts?.politicalActorOps))attempt(packed);
