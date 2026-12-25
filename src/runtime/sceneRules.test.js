@@ -17,5 +17,5 @@ test("a scenario, a game and the editor keep them, and all of it is on the page"
   const page = read("../Game/GameUI/DesignerRulesAIWorkspace.jsx"); for (const shown of [/\{sceneRulesBlock\(form\)\}<\/pre>/, /ALWAYS_IN_SCENES\.map/, /\{ADULTS_ONLY\}<\/pre>/]) assert.match(page, shown);
 });
 test("they stand written in Roboticist 6.7 and Rise to Power", async () => {
-  for (const name of ["Fate-London-Roboticist-6.7", "Fate-Rise-to-Power-1.1"]) { const zip = await JSZip.loadAsync(fs.readFileSync(new URL(`../../scenarios/${name}-Scenario.zip`, import.meta.url))), kept = JSON.parse(await zip.file("scenario.json").async("string")).data.world; assert.equal(kept.intimacyRules, "Nobody drunk or high", name); assert.match(kept.makerRules, /\nCan not use real people$/, name); assert.equal(sceneRulesBlock(kept).split("\n").length, 2); }
+  for (const name of ["Fate-London-Roboticist-6.7", "Fate-Rise-to-Power-1.1"]) { const zip = await JSZip.loadAsync(fs.readFileSync(new URL(`../../scenarios/${name}-Scenario.zip`, import.meta.url))), kept = JSON.parse(await zip.file("scenario.json").async("string")).data.world; assert.equal(kept.intimacyRules, "Nobody drunk or high\nNo real politicians, or anybody else real", name); assert.match(kept.makerRules, /\nCan not use real people$/, name); assert.equal(sceneRulesBlock(kept).split("\n").length, 3); }
 });
