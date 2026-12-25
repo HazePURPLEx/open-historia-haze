@@ -1,0 +1,2 @@
+// Three heads of their own for the women made for him (tools/scene-maker-faces/family_best.py); anybody may be given them by hand. Nobody made from a name alone has one: they have no share (anybody.js).
+export default { key: "best", label: "", her: [{ key: "bestFine", label: "Fine and cool, long eyes" }, { key: "bestWarm", label: "Sweet, big open eyes" }, { key: "bestDark", label: "Striking, high cheekbones" }].map((x) => ({ ...x, unsaid: true })), him: [], skins: [], hair: [], eyes: [] };

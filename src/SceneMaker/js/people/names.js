@@ -1,5 +1,5 @@
 // What can be chosen: body and face sliders, clothes, hair, colours. Words here are what he reads.
-import white from "./family/white.js"; import mideast from "./family/mideast.js"; import eastasian from "./family/eastasian.js"; import african from "./family/african.js";
+import white from "./family/white.js"; import mideast from "./family/mideast.js"; import eastasian from "./family/eastasian.js"; import african from "./family/african.js"; import best from "./family/best.js";
 const s = (key, label, group, more) => ({ key, label, group, min: -1, max: 1, default: 0, ...more });
 
 export const SHAPES = [
@@ -26,7 +26,7 @@ export const shapesOf = (who) => SHAPES.filter((x) => !x.who || x.who === who);
 
 const o = (key, label) => ({ key, label }), late = (key, label) => ({ key, label, late: true });   // (late: chosen by hand only; what an AI is told and whom a name makes stay as they were)
 /** The faces to start from (look.face); every slider works on top of any of them. The first is the one everybody has who says nothing. */
-export const FAMILIES = [white, mideast, eastasian, african];
+export const FAMILIES = [white, mideast, eastasian, african, best];
 export const HEADS = {
   her: [o("", "Classic"), o("sharp", "Sharp and high-cheeked"), o("soft", "Soft and round"), o("long", "Long and narrow"), o("strong", "Strong jaw"), o("heart", "Heart-shaped"), o("almond", "Almond eyes"), o("full", "Full lips"), o("fine", "Fine and tall"), o("broad", "Broad cheekbones"), o("deep", "Deep-set eyes"), ...FAMILIES.flatMap((f) => f.her)],
   him: [o("", "Classic"), o("square", "Square jaw"), o("lean", "Lean and high-cheeked"), o("long", "Long and narrow"), o("round", "Round and friendly"), o("almond", "Almond eyes"), o("full", "Full lips"), o("deep", "Strong nose"), ...FAMILIES.flatMap((f) => f.him)],
