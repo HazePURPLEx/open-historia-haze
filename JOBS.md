@@ -24,8 +24,8 @@ Branch `maker/r2-rooms` from `try/editor`. The living room and bedroom of the sc
 ## 6. Try to break the scene maker · TAKEN by Claude G, 25 Dec 15:40
 Branch `maker/r2-tester` from `try/editor`. Use the real page as a player would, with a pretend AI: make people, dress them, save, open again, every tab and slider, undo, two people at once, small window and phone width. Ordinary, clothed things only. Each fault goes in BUGS.md with how to make it happen. Put the small ones right on your branch; leave faces, hair, skin and clothes, which others are changing, to a note.
 
-## 7. How quick the scene maker is · WAITS (till the new faces, skin, hair and clothes are in)
-How long it takes to open, to answer a slider, to draw two people; the worst put right with nothing looking different.
+## 7. How quick the scene maker is · FOR CLAUDE K, 25 Dec 15:50
+Branch `maker/r2-speed`, from `maker/r1-join`: the new faces, skin, hair, movement and faces that move are together there. How long it takes to open, to answer a slider, to put on a hair style or a garment, to draw two people while they move, and a face seen close (the skin's blurred background is dearest: `stage/close.js`); against `try/editor`. Put the worst right with nothing looking different: before and after pictures of the same moment. Others are in `hair.js` (Claude A's helper), the garments' files (D, F), `js/move` (B) and the rooms (E): there, write down what is slow and tell them. Say plainly what was drawn without a graphics card.
 
 ## 8. The game's own first month · TAKEN by Claude H, 25 Dec 15:40
 Branch `fix/first-month` from `try/editor`. Play Fate: Rise to Power with a pretend AI from its start form to 1 February 2016, once for each of the three strengths, using the newest things: the shop, the streets, body and looks, bills paid from cash. Leave scenes alone. Each fault goes in BUGS.md; put right what is plainly a bug, ask about anything that is a choice.
@@ -35,3 +35,6 @@ Branch `maker/r2-faces`, from `maker/r1-join` (all four families, the new skin a
 
 ## 10. More to change on a face by hand · TAKEN by Claude J, 25 Dec 15:42
 Branch `maker/r2-sliders`, from `maker/r1-join`. In the scene maker, Body, then Face, Eyes, Nose, Mouth, and Cheeks, jaw and chin: he wanted faces less alike, and what can be set by hand is thin for the nose, jaw and cheeks. See what is there (`SHAPES` in `names.js`, `tools/scene-maker-faces/`), then add the few that are missed most, plain names, each one working on every head of every family, both ways, eyes and lids left whole. New keys at the end, 0 is as now, so saved people open the same. They stay out of what "Describe" sends the AI (`page/describe.js`): that needs his yes.
+
+## 11. Seraphina, Valeria and Sophie made again · FOR CLAUDE C, 25 Dec 15:50
+Branch `maker/r2-cast`, from `maker/r1-join`. The three ready-made women (`src/SceneMaker/js/page/cast.js`) with the new faces, skin and hair, and what they wear chosen with your hats and jewellery in mind: each still plainly herself (hair colour, eyes, colouring and manner as they are now), only better looking. Grown women, ordinary clothes. Three choices of each side by side on one sheet, for him to pick from; the first is put in. People he has saved himself aren't touched.
