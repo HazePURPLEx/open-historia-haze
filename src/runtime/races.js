@@ -101,7 +101,7 @@ const mineIn = (race) => (race.sides.some((side) => side.name === race.who) ? ra
 // --- As a vote -----------------------------------------------------------------------------------------------------------
 const TOP = { council: "council seat", parliament: "seat" };
 // i18n-ignore: a party's name in an English sentence ("the Labour Party", "New Dawn").
-export const partyText = (name) => (/\b(?:Party|Democrats|Republicans|Front|Union|Movement|Alliance|League|Left|Greens)\b/.test(name) ? `the ${name}` : name);
+export const partyText = (name) => (!/^the\b/i.test(name) && /\b(?:Party|Democrats|Republicans|Front|Union|Movement|Alliance|League|Left|Greens)\b/.test(name) ? `the ${name}` : name);
 const spokenOf = (race, country) => {
   if (race.later) { const { name, held } = laterVote(race.later); return { name, held }; }
   const { kind, town, party } = race;
