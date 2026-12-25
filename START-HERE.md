@@ -44,6 +44,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## In the trunk now (newest first)
 
+- **25 Dec · Open bugs, by Claude B.** What he learns in a skip is in date order, an Undo of a first meeting gives them back, how far a country is heard goes by its size, the maker's first screen and his hairline: [docs/integration/open-bugs](docs/integration/open-bugs/README.md).
 - **24 Dec · Fate: Rise to Power, its first days, by Claude B.** Played from the start form; ten things put right, and what a new player can do in the first weeks: [docs/integration/first-sixty](docs/integration/first-sixty/README.md).
 - **24 Dec · The new people in the scene maker, joined by Claude A.** `maker/people` put together with today's maker (Shape, skin patterns, small scenes); the hair of `maker/hair` fitted to the new heads. Bodies from MB-Lab (AGPL-3.0), named in `src/SceneMaker/CREDITS.md`. Pictures: `docs/integration/new-people/`. The little pictures on the maker's first screen still show the old people.
 - **24 Dec · Every button pressed, by Claude B.** New games in every place, each page read and pressed; the finds and whose they are: [docs/integration/hunt-b](docs/integration/hunt-b/README.md). Who may be on his private records is asked in one place, `src/runtime/notHis.js`; how many nights are counted by `household.js` alone (`nightsOf`, `nightsCount`, `togetherWith`), and no page counts its own.
