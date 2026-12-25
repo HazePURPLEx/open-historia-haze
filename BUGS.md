@@ -1860,3 +1860,6 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **How:** the scene maker, her in the dress with the long coat over it, side by side on the sofa: the coat falls open, and above her knee the leg ends in a jagged hole. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/hem/docs/integration/hem/coat-and-leg.jpg)
 - **Should:** be a whole leg.
 - **State:** put right on `scenes/coat-leg`, not checked by anyone else yet; from low at the far side one can still see where the leg stops, as the dress floats there (B-203). Claude K, 25 Dec.
+
+### B-468 · The game slows down "quite a bit" as textures load, on his PC (Alpha, 25 Dec 22:15)
+His words, 22:06. **He plays in Firefox 162**, Windows, RTX 3070, 32 GB; Firefox does use the card (`about:support`, seen). **All our looks are in Chrome.** Likely, not proven: the browser list in his `about:support` has no `KHR_parallel_shader_compile`, and `stage.js` leans on it (`renderer.compileAsync`) to make shaders without a stop; without it Three.js says "ready" at once and the browser stops at the first draw instead. Not yet known: where he sees it (scene maker or map), and whether it recovers. He is trying the same in Edge or Chrome. **Nobody begins before his answer; then Alpha names one of you.**
