@@ -19,6 +19,7 @@
 //     unpaid: date }          the last day a bill of his went unpaid
 //
 // Pure, and the same for one skip of a month and thirty of a day. Nothing here is told to the AI.
+import { normalizeMirrors } from "./mirrorsRecords.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
 import { withPowerEffects } from "./powerEffects.js";
 import { techAtWork, withTechOnStat } from "./techAtWork.js";
@@ -107,11 +108,18 @@ const LEVEL_FIVE = Object.freeze({
   reputation: { interest: 0.5 }, business: { opensWithMost: true }, leadership: { freeManager: true }, politicalInfluence: { sideStarts: 5 }, underworld: { gangsOffer: true },
 });
 const FORM_BUILDS = 0.25;
+// Each life and its Mirror (docs/integration/your-stats/plan.md, his yes, 2026-12-25). What the woman of a life brings once she is his, for each level
+// of it; with all three his and every life at level 5 he is the Emperor in full, and each life's own bonus is doubled. Once she is his, whatever
+// builds her life counts for a quarter more. Nothing about her ever takes a point off.
+const HERS = Object.freeze({ warlord: (level) => ({ herMen: 5 * level }), architect: (level) => ({ herTerms: fine(1 + 0.05 * level) }), paragon: (level) => ({ herFollowers: fine(1 + 0.05 * level), herSavings: fine(1 + 0.05 * level) }) });
+const HERS_BUILDS = 1.25;
+const hersBack = (world) => normalizeMirrors(world?.household?.mirrors).filter((mirror) => mirror.back).map((mirror) => mirror.form);
+const doubled = (value) => fine(1 + (value - 1) * 2);
 // A game without the new bars: whatever multiplies does nothing, and the rest is null, for "as it was here before".
 const AS_BEFORE = Object.freeze({
   on: false, men: null, healing: 1, quickFight: false, workshop: 1, headStart: 0, likesBack: null, movement: 1, startsFriendly: false, alwaysTrends: false, offers: 1, press: 0, onePowerful: false,
   interest: 1, asking: 1, growth: 1, investors: 1, opensWithMost: false, staff: 1, soldiers: 1, freeManager: false, votes: 1, sideStarts: 0, prices: 1, dealers: 1, blackMarket: 1, gangsOffer: false,
-  ownForces: 1, costs: 1, followers: 1, powers: 1, building: 1,
+  ownForces: 1, costs: 1, followers: 1, powers: 1, building: 1, herMen: 0, herTerms: 1, herFollowers: 1, herSavings: 1, inFull: false,
 });
 
 export const hasYourStats = (world) => isRecord(world?.person?.yours);
@@ -136,7 +144,10 @@ const atWork = (key, value) => ({
 export const statsAtWork = (world, { date = "" } = {}) => {
   if (!hasYourStats(world)) return AS_BEFORE;
   const has = new Set(list(world.person.stats).map((stat) => stat?.key));
-  return KEYS.filter((key) => has.has(key) && (key !== POWER_CONTROL.key || hasPowers(world))).reduce((all, key) => ({ ...all, ...atWork(key, barValue(world, key)) }), { ...AS_BEFORE, on: true, building: fine(1 + (FORM_BUILDS * formOf(world, date)) / MOST) });
+  const he = KEYS.filter((key) => has.has(key) && (key !== POWER_CONTROL.key || hasPowers(world))).reduce((all, key) => ({ ...all, ...atWork(key, barValue(world, key)) }), { ...AS_BEFORE, on: true, building: fine(1 + (FORM_BUILDS * formOf(world, date)) / MOST) });
+  const back = hersBack(world).filter((form) => has.has(form)); if (!back.length) return he;
+  const hers = back.reduce((all, form) => ({ ...all, ...HERS[form](levelOf(barValue(world, form))) }), he), inFull = back.length === LIVES.length && back.every((form) => levelOf(barValue(world, form)) === LEVELS.length);
+  return inFull ? { ...hers, inFull, ownForces: doubled(hers.ownForces), costs: doubled(hers.costs), followers: doubled(hers.followers) } : hers;
 };
 
 // What his Workshop is: how many times faster, and what part of the price of parts he pays, by what he has discovered and by his Intellect.
@@ -196,11 +207,11 @@ export const counted = (world, { what = "", size = "medium", stat = "", by = 0, 
   if (!hasYourStats(world) || !isGameDate(date)) return { world, moved: [] };
   const builds = stat ? { [stat]: by } : BUILDS[what] || {}, rows = [];
   let next = { ...world, person: begun({ ...world.person, yours: normalizeYours(world.person.yours) }) };
-  const { building } = statsAtWork(next, { date });
+  const { building } = statsAtWork(next, { date }), back = hersBack(world);
   for (const [key, amount] of Object.entries(builds)) {
     const points = Number(Array.isArray(amount) ? amount[Math.max(0, SIZES.indexOf(size))] : amount), row = list(next.person.stats).find((one) => one?.key === key);
     if (!row || !KEYS.includes(key) || !(points > 0) || (key === POWER_CONTROL.key && !hasPowers(next))) continue;
-    const done = moved(next, key, two(withTechOnStat(next, row, withPowerEffects(next.character, row, points, { stronger: statsAtWork(next).powers })) * building), { date, why });
+    const done = moved(next, key, two(withTechOnStat(next, row, withPowerEffects(next.character, row, points, { stronger: statsAtWork(next).powers })) * building * (back.includes(key) ? HERS_BUILDS : 1)), { date, why });
     next = done.world;
     rows.push({ stat: key, before: done.before, after: done.after, ...(levelOf(done.after) > levelOf(done.before) ? { level: levelOf(done.after) } : {}) });
   }

@@ -46,13 +46,13 @@ export const cityGround = (world, city) => {
 const everyArea = (world) => CITIES.flatMap((city) => cityGround(world, city));
 
 // The men of his streets and of the gangs that stand with him; how many he counts for himself; and what they all come to in a fight. In a game
-// with the new bars that goes by his Fitness and by how he leads them (yourStats.js).
+// with the new bars that goes by his Fitness and by how he leads them, and the Warlord's Mirror sends her own once she is his (yourStats.js).
 export const menWithHim = (world, ground = everyArea(world)) => {
   const { stands } = gangsOf(world);
   return ground.reduce((sum, one) => sum + (one.his || stands[one.gang?.id]?.how === "allied" ? one.men : 0), 0);
 };
 export const himself = (world) => statsAtWork(world).men ?? HIMSELF;
-export const hisMen = (world, ground = everyArea(world)) => Math.round((himself(world) + menWithHim(world, ground) * statsAtWork(world).soldiers) * 10) / 10;
+export const hisMen = (world, ground = everyArea(world)) => { const { soldiers, herMen } = statsAtWork(world); return Math.round((himself(world) + herMen + menWithHim(world, ground) * soldiers) * 10) / 10; };
 export const fightDays = (theirs, his) => Math.max(1, Math.ceil((2 * theirs) / his));
 // What streets that bring `pays` a month cost him: less, the better his Street name.
 export const costOf = (world, pays) => Math.round(pays * YEARS_TAKE * statsAtWork(world).prices);

@@ -9,6 +9,7 @@
 // so that it is the same however the time was cut, and never counted again when it falls and comes back.
 //
 // Records, never words: nobody and nothing is found by what it is called. Only in a game with the new bars. Pure; nothing of it is told to the AI.
+import { normalizeMirrors } from "./mirrorsRecords.js";
 import { countriesHeLeads } from "./leadersChanged.js";
 import { compareGameDates, isGameDate } from "./gameDates.js";
 import { monthlyOf, normalizeDeals } from "./deals.js";
@@ -68,6 +69,11 @@ const streetsGrown = (before, after) => {
     ...fresh(before?.gangs?.dealers, after?.gangs?.dealers).map((dealer) => ({ what: "dealer", date: dealer.since, why: `${dealer.name || "A dealer"} deals for you` })),
   ];
 };
+// What a Mirror put at his disposal and he used, by her own line (mirrors.js, `helped`): it builds her life.
+const mirrorsGrown = (before, after) => {
+  const keyOf = (form, one) => `${form}|${one.date}|${one.what}`, had = new Set(normalizeMirrors(before?.household?.mirrors).flatMap((mirror) => list(mirror.helped).map((one) => keyOf(mirror.form, one))));
+  return normalizeMirrors(after?.household?.mirrors).flatMap((mirror) => list(mirror.helped).filter((one) => !had.has(keyOf(mirror.form, one))).map((one) => ({ stat: mirror.form, by: 3, date: one.date, why: `${mirror.name}: ${one.what}` })));
+};
 const politicsGrown = (before, after, player, wars) => {
   const facts = fresh(pushesOf(before), pushesOf(after)).map((push) => ({ what: "votePush", size: PUSHES[push.size] || "small", date: push.date, why: clean(push.what) || "What you did in a vote" }));
   for (const seat of fresh(seatsOf(before), seatsOf(after)).filter((one) => one.him)) facts.push({ what: seat.kind === "party" ? "partyLed" : "seatWon", date: seat.since, why: clean(seat.title) || "A seat won" });
@@ -87,6 +93,7 @@ const politicsGrown = (before, after, player, wars) => {
 };
 
 // What has doubled, grown a stage or joined him, since the most it has ever been: { facts, most }. `most`: { "v:<business>": the stage it reached,
+// "k:<life>": its Mirror knows him, 2 she is his,
 // "b:<company>": it has had a manager, "g:<gang>": 1 it stood with him, 2 it is his, "staff", "men" and "m:<movement>": how many, doubled }.
 const mostGrown = (after, had, date) => {
   const facts = [], most = { ...had };
@@ -109,6 +116,8 @@ const mostGrown = (after, had, date) => {
   if (staff && !most.staff) facts.push({ date, what: "manager", why: "The first people who work for you" });
   doubled("staff", staff, { what: "doubled", why: "Twice as many people work for you" });
   doubled("men", menWithHim(after), { what: "doubled", why: "Twice as many men stand with you" });
+  // The women from his past lives: she knows him, and she is his again, each once (plan.md, "Each life and its Mirror").
+  for (const mirror of normalizeMirrors(after?.household?.mirrors)) reach(`k:${mirror.form}`, mirror.back ? 2 : mirror.knows === "yes" ? 1 : 0, (step) => ({ stat: mirror.form, by: step === 2 ? 15 : 5, why: step === 2 ? `${mirror.name} is yours again` : `${mirror.name} knows it is you`, ...(mirror[step === 2 ? "since" : "knownSince"] ? { date: mirror[step === 2 ? "since" : "knownSince"] } : {}) }));
   for (const movement of movementsOf(after)) doubled(`m:${lower(movement.name)}`, backersOf(movement), { what: "movementDoubled", why: `${movement.name} has twice the people` });
   return { facts, most };
 };
@@ -135,7 +144,7 @@ const monthsGrown = (after, from, to, bills) => monthsIn(from, to).flatMap((date
 export const grown = (before, after, { from = "", to = "", player = "", bills = false, wars = true } = {}) => {
   if (!hasYourStats(after) || !isGameDate(to)) return { world: after, grew: [], most: {} };
   const had = after.person.yours.most || mostGrown(before, {}, to).most, { facts, most } = mostGrown(after, had, to);
-  const all = [...businessGrown(before, after), ...streetsGrown(before, after), ...politicsGrown(before, after, player, wars), ...lifeGrown(before, after), ...formGrown(before, after, { from, to }), ...facts, ...(isGameDate(from) ? monthsGrown(after, from, to, bills) : [])]
+  const all = [...mirrorsGrown(before, after), ...businessGrown(before, after), ...streetsGrown(before, after), ...politicsGrown(before, after, player, wars), ...lifeGrown(before, after), ...formGrown(before, after, { from, to }), ...facts, ...(isGameDate(from) ? monthsGrown(after, from, to, bills) : [])]
     .map((fact) => ({ ...fact, date: isGameDate(fact.date) && compareGameDates(fact.date, to) <= 0 ? fact.date : to })).sort((a, b) => compareGameDates(a.date, b.date) || Boolean(a.form) - Boolean(b.form));
   const changed = Object.keys(most).filter((key) => most[key] !== had[key]);
   const last = (world) => (isGameDate(from) ? withEased(world, { from, to, player }) : world);

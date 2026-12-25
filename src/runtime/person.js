@@ -23,7 +23,7 @@ import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { withPowerEffects } from "./powerEffects.js";
 import { techFade, withTechOnStat } from "./techAtWork.js";
-import { normalizeYours, statsAtWork, withReason } from "./yourStats.js";
+import { BARS, barValue, CHOSE, counted as countedBar, formOf, formWords, hasYourStats, isYourBar, levelOf, levelWords, LIVES, normalizeYours, POWER_CONTROL, statsAtWork, TOLD, toNextLevel, withReason } from "./yourStats.js";
 
 export const PERSON_MOVES_MOST = 40;
 export const PERSON_STATS_MOST = 25;
@@ -270,6 +270,9 @@ export const withHomeSettled = (world, located, { date = "", player = "" } = {})
 
 const ADVISOR_HOME = taggedLine("HOME");
 const ADVISOR_STATS = taggedLine("STATS?");
+// (A bar in between, or it is somebody speaking: "[You] …".)
+const ADVISOR_YOU = taggedLine("YOU(?=\\][^\\n]*\\|)");
+const SKIP_YOU = wordLine("you(?=\\s*\\|)");
 const SKIP_HOME = wordLine("home");
 const SKIP_STAT = wordLine("stats?");
 
@@ -322,6 +325,19 @@ const applyLine = (world, kind, body, { date, countries, player }) => {
   return { world: withReason(world, done.world, stat.key, { date, why: why || "The story" }), note: `${stat.label} ${before ?? "—"} → ${done.after}${why ? ` (${why})` : ""}` };
 };
 
+// "you | Charm | large | the speech landed", "you | Warlord | chose | he took it by force" and, from his Advisor when he says so himself, "[YOU]
+// Fitness | set 80" (in a skip, where an Action of his says so): what no record of the game shows, by a word for its size, for whichever of his bars it is (yourStats.js). Never a number but
+// one he set.
+const applyYou = (world, body, { date }) => {
+  const [first = "", second = "", third = ""] = lineBody(body).replace(/^[\s|:–-]+/, "").split("|").map((part) => part.trim());
+  const stat = personStatRow(world?.person, first), said = fold(second), set = said.match(/^set\s*(?:to\s*)?:?\s*(\d+(?:\.\d+)?)$/), why = clean(third, NOTE_MOST);
+  if (!hasYourStats(world) || !stat || !isYourBar(stat.key)) return { world, note: `no bar called "${clean(first)}"` };
+  const life = LIVES.some((one) => one.key === stat.key), by = said === "chose" && life ? CHOSE : Object.hasOwn(TOLD, said) ? TOLD[said] : 0, was = barValue(world, stat.key);
+  if (!set && !by) return { world, note: `${stat.label}: "${clean(second)}" is no size` };
+  const next = set ? withReason(world, withPersonStat(world, stat.key, Number(set[1])).world, stat.key, { date, why: why || "As you said" }) : countedBar(world, { stat: stat.key, by, date, why: why || "The story" }).world;
+  return { world: next, note: `${stat.label} ${was} → ${barValue(next, stat.key)}${why ? ` (${why})` : ""}` };
+};
+
 // The world with a reply's (or a time skip's) lines about where he lives and his stats applied, the lines taken out of
 // what is shown. `tagged`: the Advisor's [HOME] and [STATS] lines; otherwise a skip's untagged home | … and stat | ….
 // { world, changed, notes, reply }.
@@ -337,11 +353,12 @@ export const readPersonLines = (world, text, { date = "", tagged = true, player 
     const own = (match) => (match && (tagged || /^[|:]/.test(String(match[1]).trim())) ? match : null);
     const home = own((tagged ? ADVISOR_HOME : SKIP_HOME).exec(line));
     const stat = home ? null : own((tagged ? ADVISOR_STATS : SKIP_STAT).exec(line));
-    if (!home && !stat) {
+    const you = home || stat ? null : (tagged ? ADVISOR_YOU : SKIP_YOU).exec(line);
+    if (!home && !stat && !you) {
       kept.push(line);
       continue;
     }
-    const done = applyLine(next, home ? "home" : "stat", (home || stat)[1], { date, countries, player });
+    const done = you ? applyYou(next, you[1], { date }) : applyLine(next, home ? "home" : "stat", (home || stat)[1], { date, countries, player });
     if (done.world !== next) changed = true;
     next = done.world;
     notes.push(done.note);
@@ -375,9 +392,10 @@ const movedByTheGame = (world, stat, brief = false) => {
   if (built.length) parts.push(`his routines build it (${built.map((entry) => entry.what).filter(Boolean).slice(0, 3).join(", ")})`);
   return parts.length ? `the game moves it as ${parts.join(" and ")}${brief ? "" : ": write a line only for anything else"}` : "";
 };
-export const personStatsText = (world, { reasons = true, brief = false } = {}) => {
+// `bars` off: without those of the new bars, which are told by themselves (youText).
+export const personStatsText = (world, { reasons = true, brief = false, bars = true } = {}) => {
   const person = normalizePerson(world?.person);
-  return person.stats.map((stat) => {
+  return person.stats.filter((stat) => bars || !isYourBar(stat.key)).map((stat) => {
     const value = Object.hasOwn(person.values, stat.key) ? person.values[stat.key] : null;
     const about = stat.key === fortuneStatOf(world) ? brief ? " (kept by the game)" : " (kept by the game: what he buys, sells and earns moves it)"
       : reasons && stat.description ? `: ${stat.description}` : "";
@@ -400,12 +418,34 @@ const MOVED_NOTES = [
   { long: "counted by the game from his Household: never write a line for it", short: "counted by the game", once: "One counted by the game comes from his Household: never write a line for it." },
   { long: ": write a line only for anything else)", short: ")", once: "One the game moves gets a line only for anything else." },
 ];
+// The ten bars, his form, his lives and his powers, in a game that has them (docs/integration/your-stats/told.txt, the wording he approved with
+// the plan): what each stands at, its level in words, and the one line for what no record shows. A level says how strong a bar is and nothing
+// else; a high one shows, and a low one never stops him.
+// i18n-ignore: the model's instructions, never shown.
+const youText = (world, { date = "", skip = false } = {}) => {
+  const has = new Set(normalizePerson(world?.person).stats.map((stat) => stat.key)), whole = (key) => Math.floor(barValue(world, key)), CLOSE = 3, form = formOf(world, date);
+  const lives = LIVES.filter((one) => has.has(one.key)), power = has.has(POWER_CONTROL.key) && Boolean(world?.character?.powers?.length);
+  const FITS = "one of his lives (Warlord takes, Architect arranges, Paragon looks good doing it and hides the rest)";
+  return [
+    "[What He Is Like, Kept by the Game]",
+    "The game moves these from what he does and uses them in its own sums. Each is out of 100 and has a level, 1 to 5. A high one shows: what he tries that way goes further, and people treat him so. A low one never stops him, and nothing he orders is made smaller by it.",
+    ...BARS.filter((one) => has.has(one.key)).map(({ key, label }) => { const next = Math.ceil(toNextLevel(barValue(world, key))); return `- ${label} ${whole(key)}, level ${levelOf(barValue(world, key))}${next && next <= CLOSE ? `, ${next} from the next` : ""}: ${levelWords(barValue(world, key))}`; }),
+    `Form: ${formWords(form)}.${lives.length ? ` Three lives: ${lives.map((one) => `${one.label} ${whole(one.key)}`).join(", ")}.` : ""}${power ? ` ${POWER_CONTROL.label} ${whole(POWER_CONTROL.key)}.` : ""}`,
+    skip
+      ? `Something an event has him do that no record of the game would show (a speech that lands, a rescue, a feat, a favour for somebody who matters): characterUpdates line you | <which of the ten> | small, medium, large or huge | <why, in a few words>. At most three. A choice of his that clearly fits ${FITS}: you | <that life> | chose | <why>, once a scene. Where an Action of his says what he becomes: you | <which> | set <number> | <why>. Never one the game has counted: training, study, fights for streets, deals, sales, staff, votes, seats, press, people met.`
+      : `Use them when you advise him: play to the high ones, and say what would bring a low one up when it is in the way of what he wants. When one is close to its next level, say what that gives him, once. When he does something in this chat that no record shows: [YOU] <which of the ten> | small, medium, large or huge | <why>. When the way he takes clearly fits ${FITS}: [YOU] <that life> | chose | <why>, once a scene. If he tells you to set one himself: [YOU] <which> | set <number>.`,
+  ].join("\n");
+};
+// Whether any stat besides those is the story's to move: his Fortune and what the Household counts are the game's.
+const movesOthers = (world, person) => { const settings = world?.household?.settings || {}, kept = [fortuneStatOf(world), settings.bridesStat ?? "brides", settings.childrenStat ?? "children", settings.partnersStat ?? ""].map(fold); return person.stats.some((stat) => !isYourBar(stat.key) && !kept.includes(fold(stat.key))); };
+
 // For the Advisor: where he lives, his stats, and the lines that change them.
-export const advisorPersonBlock = (world, { player = "" } = {}) => {
+export const advisorPersonBlock = (world, { player = "", date = "" } = {}) => {
   const person = normalizePerson(world?.person);
   if (!person.home && !person.stats.length) return "";
   const name = clean(player) || "He";
-  const stats = toldOnce(personStatsText(world).split("\n").filter(Boolean), MOVED_NOTES).join("\n");
+  const yours = hasYourStats(world), others = !yours || movesOthers(world, person);
+  const stats = toldOnce(personStatsText(world, { bars: !yours }).split("\n").filter(Boolean), MOVED_NOTES).join("\n");
   return [
     `[${name}'s Home and Personal Stats, Kept by the Game]`,
     homeLine(world, person, name),
@@ -413,22 +453,25 @@ export const advisorPersonBlock = (world, { player = "" } = {}) => {
     ...(stats ? ["His personal stats (his alone, never any country's):", stats] : []),
     "To change them, add a line at the end of the reply (the game files it and takes it out of what is shown):",
     "[HOME] <country> | in: <the city or town> | <why>: only when he really moves to live in another country (a new home, emigrating, fleeing abroad). A trip, a holiday or nights away are never a move. Where he buys or rents a home there, file that too, as his home ([CHARACTER] item add … | location: <the city> | home: yes).",
-    ...(person.stats.length ? ["[STATS] <stat> | <new value, or +N / -N> | <why>: when something in the story clearly moves one of his stats. Never write the numbers in the story itself."] : []),
+    ...(person.stats.length && others ? ["[STATS] <stat> | <new value, or +N / -N> | <why>: when something in the story clearly moves one of his stats. Never write the numbers in the story itself."] : []),
+    ...(yours ? ["", youText(world, { date })] : []),
   ].join("\n");
 };
 
 // For a time skip: the same, and the untagged lines it writes among its characterUpdates.
-export const skipPersonBlock = (world, { player = "" } = {}) => {
+export const skipPersonBlock = (world, { player = "", date = "" } = {}) => {
   const person = normalizePerson(world?.person);
   if (!person.home && !person.stats.length) return "";
   const name = clean(player) || "The player";
-  const stats = personStatsText(world, { brief: true });
+  const yours = hasYourStats(world), others = !yours || movesOthers(world, person);
+  const stats = personStatsText(world, { brief: true, bars: !yours });
   return [
     `[${name}'s Home and Personal Stats]`,
     homeLine(world, person, name),
     ...personalLeads(world, person),
     ...(stats ? [stats] : []),
-    `Among characterUpdates: "home | <country> | <why>" only when an event has ${name} really move to live in another country (never a trip); and "stat | <stat> | <new value, or +N / -N> | <why>" for each of his personal stats an event clearly moved: none for one counted by the game, and for one the game moves, only for anything else. Never put his personal stats on any country's sheet.`,
+    `Among characterUpdates: "home | <country> | <why>" only when an event has ${name} really move to live in another country (never a trip)${others ? `; and "stat | <stat> | <new value, or +N / -N> | <why>" for each of his personal stats an event clearly moved: none for one counted by the game, and for one the game moves, only for anything else.` : "."} Never put his personal stats on any country's sheet.`,
+    ...(yours ? ["", youText(world, { date, skip: true })] : []),
   ].join("\n");
 };
 

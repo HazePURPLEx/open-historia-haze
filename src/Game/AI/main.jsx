@@ -194,6 +194,7 @@ import { withoutHisChoices } from "../../runtime/hisOwnDoing.js";
 import { recordCheckView } from "./recordCheckView.js";
 import { checkChangeId, claimSkipRecordCheck, endRecordCheck, startRecordCheck } from "./recordCheckState.js";
 import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
+import { hasYourStats } from "../../runtime/yourStats.js";
 import { phoneTextsPromptBlock } from "../../runtime/phoneTexts.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { AFFAIR_GRAMMAR, affairsBlock, shadowLedgerBlock } from "../../runtime/affairs.js";
@@ -4316,7 +4317,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const warsDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? warsForAdvisor(worldData, { date: gameData?.gameDate || "", home: homeNow(worldData), about: currentQuestion || "", player: gameData?.country || "", beats: getActiveWorldDirection()?.scriptedEvents }) : "";
     // Where history has left the one they both remember (runtime/regions/his/historyChanged.js): odds there, not a promise.
     const historyDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? advisorHistoryBlock(worldData, { date: gameData?.gameDate || "", home: homeNow(worldData), remembers: futureKnowledgeOf(worldData).known }) : "";
-    const personDirective = keepsPerson(worldData) ? advisorPersonBlock(worldData, { player: gameData?.country || "" }) : "";
+    const personDirective = keepsPerson(worldData) ? advisorPersonBlock(worldData, { player: gameData?.country || "", date: gameData?.gameDate || "" }) : "";
     // His texts with the people in his life since the last skip (runtime/phoneTexts.js), what they promised or let slip.
     // The names already in his life (runtime/takenNames.js): a new person never gets one of them.
     const namesDirective = keepsPerson(worldData) ? takenNamesBlock(worldData, { player: gameData?.country || "" }) : "";
@@ -4397,6 +4398,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     if (lifeView && keepsRecords && !recipient) standing.push(SETTING_UP);
     const unfinishedLast = lifeView && keepsRecords && !recipient ? unfinishedBlock(worldData, { date: gameData?.gameDate || "" }) : "";
     return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, changedWorld, threadsDirective, votesDirective, countryDirective, warsDirective, historyDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
+        yourBars: hasYourStats(worldData),
         askRecords: Boolean(lifeView && filingLast && !recipient) && !!actionContext?.steps.some(step => !step.order),
         filesRecords: keepsRecords, politics, autonomy,
         filingScope: keepsRecords && soloChief ? recordCheckScope(savedGame, savedWorld) : null,
@@ -5018,8 +5020,8 @@ function compactConversationHistory(history) {
 
 // The records asked for after his message, the last thing read (recordsLast.js): in what is sent alone.
 // (A reply from before a reload is shown that its lines were there: its saved text has them taken out.)
-const withAskLast = (history, settled = "") => history.map((entry, at) => (entry.role === "model" && !/\[RECORDS\]/.test(entry.parts?.[0]?.text || "") ? { ...entry, parts: [{ ...entry.parts[0], text: withRecordsShown(entry.parts?.[0]?.text || "") }] }
-    : at === history.length - 1 && entry.role === "user" ? { ...entry, parts: [...entry.parts.slice(0, -1), { ...entry.parts.at(-1), text: [entry.parts.at(-1).text, settled || recordsAsk()].filter(Boolean).join("\n\n") }] } : entry));
+const withAskLast = (history, settled = "", yours = false) => history.map((entry, at) => (entry.role === "model" && !/\[RECORDS\]/.test(entry.parts?.[0]?.text || "") ? { ...entry, parts: [{ ...entry.parts[0], text: withRecordsShown(entry.parts?.[0]?.text || "") }] }
+    : at === history.length - 1 && entry.role === "user" ? { ...entry, parts: [...entry.parts.slice(0, -1), { ...entry.parts.at(-1), text: [entry.parts.at(-1).text, settled || recordsAsk({ yours })].filter(Boolean).join("\n\n") }] } : entry));
 
 // `catchUp` is the note the advisor panel wrote for this message when the world
 // moved on since the last exchange (conversationCatchUp.js). The model reads it
@@ -5069,7 +5071,7 @@ async function sendCurrentMessage(userMessage, options, epoch) {
     // Filter only provider-bound minister/chief history; retain the saved transcript.
     const priorHistory = character ? state.history : sanitizeAdvisorModelHistory(state.history);
     const memoryContext = advisorMemoryContextEntry(state.memory);
-    const { systemPrompt, lookups, typedContext, actionContext, askRecords, filesRecords = false, politics, autonomy, filingScope } = await buildAdvisorSystemPrompt({
+    const { systemPrompt, lookups, typedContext, actionContext, askRecords, yourBars = false, filesRecords = false, politics, autonomy, filingScope } = await buildAdvisorSystemPrompt({
         actionRequest: campaign && opts.recordChangeId ? { startup } : null, recipient: storedRecipient, currentQuestion: userMessage, requestMode, threadId });
     // The campaign an ordinary reply's records are filed into (mayFileReply), taken before the call.
     const filingCampaign = filesRecords ? campaignIdentity() : "";
@@ -5216,7 +5218,7 @@ async function sendCurrentMessage(userMessage, options, epoch) {
         // Put the scoped request last for life-sim providers. Keep it and
         // its record examples out of the persisted conversation and retries.
         const settled = askRecords ? actionDirective(steps) : "";
-        const sent = askRecords ? withAskLast(history, settled) : history;
+        const sent = askRecords ? withAskLast(history, settled, yourBars) : history;
         const prompt = !askRecords && steps.length ? systemPrompt + "\n" + actionDirective(steps, false) : systemPrompt;
         // Its record lines as the readers know them, whatever label the model put before them (householdFiling.js).
         const unlabel = Reflect.get(advisorFiling, "unlabelRecordLines") || ((said) => said);
@@ -5403,7 +5405,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: player }), AFFAIR_GRAMMAR].filter(Boolean).join("\n") : "",
         warlordsLedgerBlock(worldData?.character) || keepsPerson(worldData) ? [warlordsLedgerBlock(worldData?.character), streetsBlock(worldData), LEDGER_GRAMMAR, streetsGrammar(gameData?.gameDate)].filter(Boolean).join("\n") : "",
         paragonsLedgerBlock(worldData?.character, worldData) || keepsPerson(worldData) ? [paragonsLedgerBlock(worldData?.character, worldData), PARAGON_GRAMMAR, ...(keepsPerson(worldData) ? [FORMS_GRAMMAR, formsBlock(worldData), mirrorsBlock(worldData, { date: gameData?.gameDate || "" }), bookBlock(worldData), afterBlock(worldData?.household, gameData?.gameDate || "")] : [])].filter(Boolean).join("\n") : "",
-        keepsPerson(worldData) ? advisorPersonBlock(worldData, { player }) : "",
+        keepsPerson(worldData) ? advisorPersonBlock(worldData, { player, date: gameData?.gameDate || "" }) : "",
         keepsPerson(worldData) ? phoneTextsPromptBlock(worldData, { round: Number(gameData?.round) || 0, player }) : "",
         advisorScienceBlock(worldData?.science, { world: worldData, player, date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 }),
         keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorScheduleBlock(worldData, gameData?.gameDate || "") : "",
@@ -5418,7 +5420,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         { role: "user", parts: [{ text: `${asked ? `[His message]\n${asked}\n\n` : ""}[${label || "The Advisor's message"}${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
     ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor check records", taskKey: "advisor", agentKind: "advisor", ...(onRequest ? { onRequest } : {}) });
     // A line however it was set off (numbered, bold, in backticks), read from its tag on (runtime/recordLine.js).
-    const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|HOME|STATS?)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
+    const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|HOME|STATS?|YOU(?=\][^\n]*\|))\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
     logDebugEvent("advisor", "Check a message for records: the lines found.", lines.join("\n") || "(none)", { verbose: true });
     return [...new Set([...lines, ...nightReportsIn(answer)])];
 }
