@@ -38,13 +38,24 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
       const d = rooms.meta.rooms[place.room], light = lightOf(place.room); if (!was) { shell = rooms.mesh(d, (kind) => materials.lit(kind, light, d.top, place.tint)); shell.receiveShadow = true;
       glass = createGlass(materials.texture("city.webp"), d.window); fixed = rooms.mesh(rooms.meta.fixed[place.room], (kind) => materials.lit(kind, light, d.top)); fixed.receiveShadow = true; here.add(shell, glass.mesh, fixed); } key.intensity = place.id === "bedroom" ? 40 : 48; rim.intensity = 2.1; fill.intensity = place.fill ?? .35;
     } else { if (!was) { shell = studio(); here.add(shell); } key.intensity = 54; rim.intensity = 1.7; fill.intensity = .75; } if (!was) kept.set(place.id, { shell, glass, fixed });
-    for (const [pid, x, z, yaw] of place.pieces) add(pid, x, z, yaw, false); for (const pid of place.extra || []) add(pid, 0, 0, 0, true); lampsOn(); light(); changed = true; kick();
+    for (const [pid, x, z, yaw] of place.pieces) add(pid, x, z, yaw, false); for (const pid of place.extra || []) add(pid, 0, 0, 0, true); lampsOn(); if (!making) light(); changed = true; kick();
   };
   const lightOf = (room) => materials.light(`light-${room}.webp`, () => { if (place?.room === room) late(); });
-  const late = () => { if (place) { light(); kick(); } };
+  const late = () => { if (place && !making) { light(true); kick(); } };
   const add = (id, x, z, yaw, away) => { const p = Object.assign(pieceOf(id), { x, z, yaw, away }); pieces.set(id, p); here.add(p.g); settle(p); };
   // What the room itself looks like from its middle is what shines on everybody in it.
-  const light = () => { around?.dispose(); const eyes = [key, rim].map((l) => l.castShadow); key.castShadow = rim.castShadow = false; people.forEach((p) => { p.was = p.root.visible; p.root.visible = false; }); const env = scene.environment; scene.environment = null; around = pmrem.fromScene(scene, .03, .1, 30, { position: V([0, 1.15, .3]) }); scene.environment = around.texture || env; scene.environmentIntensity = place.room ? .4 : .55; people.forEach((p) => { p.root.visible = p.was; }); [key, rim].forEach((l, i) => { l.castShadow = eyes[i]; }); };
+  // Every one of these pictures is worked out again only when what it shows has changed: which place, what stands where, and its light when that comes in (`late`).
+  let shone = "", making = true; const light = (anew = false) => {
+    const now = JSON.stringify([place.id, [...pieces.values()].map((p) => [p.id, p.x, p.z, p.yaw, p.away])]); if (now === shone && !anew) return; shone = now;
+    bare(() => { const env = scene.environment; scene.environment = null; const was = around; around = pmrem.fromScene(scene, .03, .1, 30, { position: V([0, 1.15, .3]) }); was?.dispose(); scene.environment = around.texture || env; }); scene.environmentIntensity = place.room ? .4 : .55; };
+  // The room by itself: nobody in it, nor the dark under anybody's feet, and no shadows.
+  const bare = (f) => { const eyes = [key, rim].map((l) => l.castShadow), all = [...people.values()].flatMap((p) => [p.root, ...p.under]), seen = all.map((o) => o.visible); key.castShadow = rim.castShadow = false; for (const o of all) o.visible = false; try { return f(); } finally { all.forEach((o, i) => { o.visible = seen[i]; }); [key, rim].forEach((l, i) => { l.castShadow = eyes[i]; }); } };
+  // What draws the room, for that picture and for the screen, is made ready all at once before the first of them is wanted, and not one after another while everything waits.
+  const readyRoom = async () => {
+    const to = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), env = pmrem.fromScene(new THREE.Scene(), .03, .1, 30);   // (of nothing, but of the kind it will be: what draws the room depends on that)
+    try { const one = bare(() => { renderer.setRenderTarget(to); return renderer.compileAsync(scene, camera); }); renderer.setRenderTarget(null); scene.environment = env.texture; const two = renderer.compileAsync(scene, camera); await Promise.race([Promise.all([one, two]), new Promise((done) => setTimeout(done, 6000))]); } catch { /* they are made when they are wanted, then */ }
+    renderer.setRenderTarget(null); scene.environment = null; to.dispose(); env.dispose();
+  };
 
   // --- The two of them ----------------------------------------------------------------------------------------------------------------
   // For what is pressed, and for the soft dark under their feet and wherever they touch the floor.
@@ -145,12 +156,13 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
   };
   let gone = false; const dispose = () => { gone = true; for (const who of [...people.keys()]) setPerson(who, null); for (const p of made.values()) here.add(p.g); for (const k of kept.values()) { here.add(k.shell); k.glass?.dispose(); } dark.dispose(); soft.dispose(); for (const b of baked.values()) b.blob?.texture.dispose(); around?.dispose(); pmrem.dispose(); portrait.dispose(); materials.dispose(); scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) m.dispose?.(); }); key.shadow.map?.dispose(); rim.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); };
 
-  setLevel(pace.step); materials.texture("city.webp"); lightOf("living"); await materials.ready(); setPlace("living"); setTimeout(() => { if (!gone) for (const p of PLACES) if (p.room) lightOf(p.room); }, 1500);   // (the other rooms' light is fetched once all is up, so that none of them opens dark)
+  setLevel(pace.step); materials.texture("city.webp"); lightOf("living"); await materials.ready(); setPlace("living"); await readyRoom(); making = false; light();
+  setTimeout(() => { if (!gone) for (const p of PLACES) if (p.room) lightOf(p.room); }, 1500);   // (the other rooms' light is fetched once all is up, so that none of them opens dark)
   return {
     lights: { key, rim, fill, side, face, scene, renderer },
     scene, camera, renderer, dispose, render, rest, ready: (most = 6000) => Promise.race([renderer.compileAsync(scene, camera).catch(() => {}), new Promise((done) => setTimeout(done, most))]), picture, ground, free, furniture, moveFurniture, setPlace, setPerson, setView, setInsets, orbit, pan, zoom, fit, lookAt, toScreen, toWorld, toFloor, rayAt: (x, y) => aim(x, y).clone(), pick,
     pickAt: pick, setLively: (on2) => { lively = Boolean(on2); }, frame: (pts) => { const [w, h] = clear(), { mid, far } = fitTo(pts.map((p) => (p.isVector3 ? p : V(p))), want.yaw, want.pitch, [w, h]); want.on.copy(mid); want.far = clamp(far * H / Math.max(80, h), .5, 9); kick(); }, snap: () => { Object.assign(view, { yaw: want.yaw, pitch: want.pitch, far: want.far }); view.on.copy(want.on); kick(); },
-    relight: light, get every() { return every; }, set every(ms) { every = Math.max(1000 / 60, ms || 0); }, get place() { return place?.id; }, get places() { return PLACES.map((p) => (p === place ? { id: p.id, label: p.label, spots: spots() } : { id: p.id, label: p.label, spots: p.spots })); }, get spots() { return spots(); }, get view() { return { yaw: view.yaw, pitch: view.pitch, far: view.far, on: view.on.toArray() }; }, get level() { return pace.step === 0 ? "low" : pace.step < 3 ? "medium" : "high"; }, set level(n) { setLevel(NAMED[n] ?? 1); }, get moving() { return easing > 0 || changed; },
+    relight: () => light(true), get every() { return every; }, set every(ms) { every = Math.max(1000 / 60, ms || 0); }, get place() { return place?.id; }, get places() { return PLACES.map((p) => (p === place ? { id: p.id, label: p.label, spots: spots() } : { id: p.id, label: p.label, spots: p.spots })); }, get spots() { return spots(); }, get view() { return { yaw: view.yaw, pitch: view.pitch, far: view.far, on: view.on.toArray() }; }, get level() { return pace.step === 0 ? "low" : pace.step < 3 ? "medium" : "high"; }, set level(n) { setLevel(NAMED[n] ?? 1); }, get moving() { return easing > 0 || changed; },
   };
 };
 export { PLACES, PIECES };
