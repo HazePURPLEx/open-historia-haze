@@ -4,7 +4,7 @@
 // out together, so that every lock keeps its bends and its place among the others.
 // All in the resting pose: `hair` (n × 3) is changed in place; `surfaces` are [{ pos, nor }]; only what is below `top` (metres) counts.
 // `lies` (n, if given) is filled with how much each point rests on her instead of swinging, 0 .. 1.
-const CELL = .035, DEEP = .07, LIFT = .007, WIDE = .018, FINE = .006, ROUNDS = 3, EVEN = 3;
+const CELL = .035, DEEP = .07, LIFT = .007, WIDE = .018, FINE = .006, ROUNDS = 3, EVEN = 3, ASIDE = .045;
 const key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512), c = (v) => Math.floor(v / CELL), ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const STEPS = 512, FADE = Float64Array.from({ length: STEPS * 5 + 3 }, (_, i) => Math.exp(-i / STEPS));   // (e to the minus 0 .. 5, looked up: this is asked some millions of times)
 const SIDES = [1, -1, 1024, -1024, 1048576, -1048576];
@@ -35,6 +35,37 @@ export function* draping(hair, surfaces, top, lies = null) {
   }
   for (let i = 0; i < hair.length; i += 3) if (Math.abs(hair[i] - had[i]) + Math.abs(hair[i + 1] - had[i + 1]) + Math.abs(hair[i + 2] - had[i + 2]) > 1e-4) moved++;
   return moved;
+}
+
+/** Which lock each point belongs to: the points that triangles join, by the lowest number among them. */
+const known = new WeakMap(), ends = (tris, n) => { let of = known.get(tris); if (of) return of; of = Int32Array.from({ length: n }, (_, i) => i); const root = (i) => { while (of[i] !== i) i = of[i] = of[of[i]]; return i; }; for (let i = 0; i < tris.length; i += 3) { const a = root(tris[i]), b = root(tris[i + 1]), e = root(tris[i + 2]), m = Math.min(a, b, e); of[a] = of[b] = of[e] = m; } for (let i = 0; i < n; i++) of[i] = root(i); known.set(tris, of); return of; };
+
+/** Locks that were grown inside her and could only be laid by going far to the side: they come out as loops beside the hair they belong under. Which points those are (1), or null when there are none. */
+export function aside(hung, hair, tris) { const of = ends(tris, hair.length / 3), far = new Uint8Array(of.length); let any = false; for (let i = 0; i < of.length; i++) if (Math.abs(hair[i * 3] - hung[i * 3]) > ASIDE) far[of[i]] = 1, any = true; return any ? far.map((_, i) => far[of[i]]) : null; }
+
+/** Hair that rests on her goes where that goes, not where her head goes: or with her head turned it is drawn through what it lay on. So from the chin down it follows, more and more, the bones that what is
+ *  under it follows; asked at the corners of small boxes and evened out between them, so that locks stay whole. `skins`: [{ pos, I, W }], four bones to a point; `I`, `W`: the hair's own; `as`: which bone stands
+ *  for which (an arm goes up from under it). Gives back the hair's new bones, in small steps as above. */
+export function* following(hair, top, skins, I, W, as, tris, head) {
+  // (Only locks that come down to her shoulders: a lock that ends above them goes with her head, whole.)
+  const of = ends(tris, hair.length / 3), down = new Float32Array(hair.length / 3).fill(9); for (let i = 0; i < of.length; i++) down[of[i]] = Math.min(down[of[i]], hair[i * 3 + 1]);
+  const HIGH = top + .16, LONG = .26, UNDER = top - .02, rests = Float32Array.from({ length: hair.length / 3 }, (_, i) => ease((HIGH - hair[i * 3 + 1]) / LONG) * ease((top + .03 - down[of[i]]) / .07));
+  const out = { I: Uint8Array.from(I), W: Uint8Array.from(W) }, box = .035, STEP = .03, at = new Map(), corners = new Map(), NB = as.length, sum = new Float64Array(NB); let low = Infinity, high = -Infinity; for (let i = 0; i < rests.length; i++) if (rests[i] > 0) { const y = hair[i * 3 + 1]; if (y < low) low = y; if (y > high) high = y; }
+  if (!(high > low)) return out;
+  skins.forEach(({ pos }, s) => { for (let i = 0; i < pos.length; i += 3) { const y = pos[i + 1]; if (y < low - .1 || y > high + .1) continue; const k = key(Math.floor(pos[i] / box), Math.floor(y / box), Math.floor(pos[i + 2] / box)); let l = at.get(k); if (!l) at.set(k, l = []); l.push(s, i); } }); yield;
+  const corner = (a, b, c1) => {
+    const x = a * STEP, y = Math.min(b * STEP, UNDER), z = c1 * STEP, X = Math.floor(x / box), Y = Math.floor(y / box), Z = Math.floor(z / box); let best = Infinity, found = null;
+    for (let R = 1; R <= 3 && !(best <= (R - 1) * box); R++) { best = Infinity; found = []; for (let i = X - R; i <= X + R; i++) for (let j = Y - R; j <= Y + R; j++) for (let e = Z - R; e <= Z + R; e++) { const l = at.get(key(i, j, e)); if (l) for (let q = 0; q < l.length; q += 2) { const P = skins[l[q]].pos, o = l[q + 1], d = (P[o] - x) ** 2 + (P[o + 1] - y) ** 2 + (P[o + 2] - z) ** 2; if (d > (best + .06) ** 2) continue; found.push(d, l[q], o); if (d < best * best) best = Math.sqrt(d); } } }
+    if (best === Infinity) return null; const wide = 2 * (.012 + best * .35) ** 2; sum.fill(0); let all = 0; for (let q = 0; q < found.length; q += 3) { const far = best * best - found[q]; if (far < wide * -4.6) continue; const w = Math.exp(far / wide); const S = skins[found[q + 1]], o = found[q + 2] / 3 * 4; for (let e = 0; e < 4; e++) { const v = S.W[o + e]; if (v) { sum[as[S.I[o + e]]] += v * w; all += v * w; } } }
+    const r = []; for (let e = 0; e < NB; e++) if (sum[e] > all * .004) r.push(e, sum[e] / all); return r; };
+  const own = new Float64Array(NB), used = []; let n = 0; const give = (g, v) => { if (!own[g]) used.push(g); own[g] += v; };
+  for (let i = 0; i < rests.length; i++) {
+    const f = rests[i]; if (!(f > 0)) continue; const x = hair[i * 3] / STEP, y = hair[i * 3 + 1] / STEP, z = hair[i * 3 + 2] / STEP, a = Math.floor(x), b = Math.floor(y), e = Math.floor(z); let all = 0; for (const g of used) own[g] = 0; used.length = 0;
+    for (let q = 0; q < 8; q++) { const u = q & 1, v = q >> 1 & 1, w = q >> 2, k = key(a + u, b + v, e + w); let r = corners.get(k); if (r === undefined) { corners.set(k, r = corner(a + u, b + v, e + w)); if (!(++n & 15)) yield; } if (!r) continue; const s = (u ? x - a : 1 - x + a) * (v ? y - b : 1 - y + b) * (w ? z - e : 1 - z + e); all += s; for (let t = 0; t < r.length; t += 2) give(r[t], r[t + 1] * s); }
+    if (!(all > 0)) continue; for (const g of used) own[g] *= f / all; give(head, 1 - f);
+    let left = 0; for (let t = 0; t < 4; t++) { let m = used[0]; for (const g of used) if (own[g] > own[m] || (own[g] === own[m] && g < m)) m = g; out.I[i * 4 + t] = m; left += own[m]; sum[t] = own[m]; own[m] = 0; } let rest = 255; for (let t = 3; t > 0; t--) rest -= out.W[i * 4 + t] = Math.round(sum[t] / left * 255); out.W[i * 4] = rest; if (!(i & 1023)) yield;
+  }
+  return out;
 }
 
 /** Of one thing the hair can lie on: (x, y, z, way) gives how far outside it that is (below 0 inside; 9 where nothing of it is near enough to push it out) and fills in the way out. */

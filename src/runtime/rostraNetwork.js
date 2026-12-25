@@ -135,13 +135,14 @@ export const numbersFor = (post, { followers = 0, went = "quiet" } = {}) => {
 };
 export const unsettledPosts = (feed, round) => list(feed).filter((post) => post?.kind === "player" && post.views === undefined && Number(post.round) < Number(round));
 
+// (`carries`: one that was liked goes round, for somebody as famous as he is by now: yourStats.js.)
 // The period's answers, onto his accounts: `reactions` [{ post, how, likedBy }] as the request said them (a post it
 // passed over went quietly), `follows` [{ who, account }], `trends`. `accounts` accountsOf; `names` the folded names that
 // may follow or like him by name (the people he knows, and whoever has posted). Answers { rostra, feed, users: { venture id: n },
 // fame: { account key: points }, gained }.
 const FAME_OF = Object.freeze({ big: 1, viral: 2 });
 const FAME_MOST = 3;
-export const settleNetwork = ({ rostra = {}, feed = [], accounts = [], reactions = [], follows = [], trends = [], names = new Map(), from = "", to = "", round = 0 } = {}) => {
+export const settleNetwork = ({ rostra = {}, feed = [], accounts = [], reactions = [], follows = [], trends = [], names = new Map(), from = "", to = "", round = 0, carries = false } = {}) => {
   let next = rostra;
   const said = new Map(list(reactions).map((entry) => [clean(entry?.post), entry]));
   const now = new Map(accounts.map((account) => [account.key, { ...account, start: account.followers, fans: [...account.fans] }]));
@@ -159,7 +160,7 @@ export const settleNetwork = ({ rostra = {}, feed = [], accounts = [], reactions
     const account = now.get(key) || now.get("");
     if (!account) return post;
     const entry = said.get(post.id);
-    const went = WENT.includes(fold(entry?.how)) ? fold(entry.how) : "quiet";
+    const how = WENT.includes(fold(entry?.how)) ? fold(entry.how) : "quiet", went = carries && how === "liked" ? "big" : how;
     const { followed, ...numbers } = numbersFor(post, { followers: account.start, went });
     const likedBy = [...new Set(list(entry?.likedBy).map(named).filter(Boolean))].slice(0, 8);
     account.followers += followed;

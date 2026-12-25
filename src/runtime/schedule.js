@@ -25,6 +25,7 @@ import { addGameDays, compareGameDates, diffGameDays, isGameDate, normalizeGameD
 import { arrangementPeople, normalizeHousehold, occasionsOf, parseLooseDate, scheduleOf } from "./household.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 import { withTechOnStat } from "./techAtWork.js";
+import { barValue, counted as countedBar, hasYourStats, isYourBar } from "./yourStats.js";
 
 export const SCHEDULE_KINDS = Object.freeze(["place", "appearance", "work", "routine"]);
 export const SCHEDULE_MOST = Object.freeze({ entries: 120, away: 200, diary: 400, clashes: 20, plans: 300 });
@@ -780,8 +781,22 @@ export const fadingStats = (world) => {
     return stat ? { key, label: stat.label || stat.key, floor: row.floor, last: row.last } : null;
   }).filter(Boolean);
 };
-export const settleRoutines = (world, plans, { player = "" } = {}) => {
-  const s = normalizeSchedule(world?.schedule);
+// In a game with the new bars (yourStats.js) each session a routine trains one of them in counts on its own day, by the one figure for it,
+// whatever a month of it was said to build; and nothing of those fades here (growingLife.js withEased): { world, gains }.
+const A_SESSION = { fitness: "training", intellect: "study", ringControl: "powerTraining" };
+const barOf = (world, stat) => { const key = hasYourStats(world) ? personStatRow(world?.person, stat)?.key : ""; return isYourBar(key) ? key : ""; };
+const trainedByRoutines = (world, plans, building) => {
+  if (!hasYourStats(world)) return { world, gains: [] };
+  const facts = building.flatMap((entry) => { const month = sessionsAMonth(entry); return list(plans).filter((plan) => !plan.away && plan.items.some((item) => item.id === entry.id)).flatMap(({ date }) => buildsOf(entry.builds).flatMap((build) => {
+    const stat = barOf(world, build.stat);
+    return !stat || !(build.change > 0) ? [] : [{ date, why: entry.what, ...(A_SESSION[stat] ? { what: A_SESSION[stat] } : { stat, by: build.change / Math.max(1, month) }) }];
+  })); }).sort((a, b) => compareGameDates(a.date, b.date));
+  const next = facts.reduce((now, fact) => countedBar(now, fact).world, world), keys = [...new Set(building.flatMap((entry) => buildsOf(entry.builds).map((build) => barOf(world, build.stat))).filter(Boolean))];
+  return { world: next, gains: keys.map((key) => ({ stat: personStatRow(next.person, key).label || key, change: Math.round((barValue(next, key) - barValue(world, key)) * 10) / 10 })).filter((gain) => gain.change) };
+};
+export const settleRoutines = (saved, plans, { player = "" } = {}) => {
+  const s = normalizeSchedule(saved?.schedule);
+  const trained = list(plans).length ? trainedByRoutines(saved, plans, s.entries.filter((entry) => entry.builds)) : { world: saved, gains: [] }, world = trained.world;
   const building = s.entries.filter((entry) => entry.builds && buildsOf(entry.builds).length);
   if (!list(plans).length) return { world, gains: [], kept: [] };
   const fading = s.settings.fade !== "off" && Object.keys(s.built).length > 0;
@@ -813,14 +828,14 @@ export const settleRoutines = (world, plans, { player = "" } = {}) => {
     const ran = entry.active ? list(plans).filter((plan) => (!entry.from || diffGameDays(entry.from, plan.date) >= 0) && (!entry.until || diffGameDays(plan.date, entry.until) >= 0)).length : 0;
     if (ran) kept.push({ what: entry.what, sessions, of: Math.round((month * ran) / MONTH_DAYS) });
     if (!sessions || !month) continue;
-    for (const build of buildsOf(entry.builds)) {
+    for (const build of buildsOf(entry.builds).filter((one) => !barOf(world, one.stat))) {
       const key = progressKey(world, build.stat);
       // (With what he has found of training, of people and of staying hidden: techAtWork.js.)
       progress[key] = (progress[key] || 0) + withTechOnStat(world, personStatRow(world?.person, build.stat), (build.change * sessions) / month);
     }
   }
   let next = world;
-  const gains = [];
+  const gains = [...trained.gains];
   const sheet = player ? next?.countryStats?.[player]?.customStats : null;
   for (const [key, value] of Object.entries(progress)) {
     const whole = Math.trunc(value + (value > 0 ? 1e-9 : -1e-9));
