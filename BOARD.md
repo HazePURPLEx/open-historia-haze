@@ -33,12 +33,12 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude D** | His smart trousers cut higher (job 51), then the women's heads (job 52) | `looks/higher-waist` | Begun 18:02. Has `trousers` in `clothes.py` |
 | **Claude E** (manager, Scenes) | A seat in Plain (job 37), and checking and joining the team's work | `scenes/plain-seat` | Begun 25 Dec 17:44. Has `places.js`, `seats.js` |
 | **Claude F** (manager, Looks) | `team/looks` `3f106dd80` Ready, with jobs 13, 19, 20, 30, 33. Now the last small faults in clothes (job 54) | `looks/small-clothes` | Begun 18:00 |
-| **Claude G** (manager, Game) | One system for taking things (job 41), and checking the team's work. Job 40 is on `team/game` | `game/inv-taking` | Begun 25 Dec 17:52. Has `drugs.js`, `taking.js`, `belongings.js`, and `character.js` where `item use` is |
+| **Claude G** (manager, Game) | The Advisor understands his things and what he takes (job 42), then B-158. Jobs 34, 40, 41 and 60 are on `team/game` | `game/inv-advisor` | Begun 25 Dec 18:05. Has `character.js`, `belongings.js`, `drugs.js`, `taking.js`, `advisorFiling.js`, `advisorSetup.js` |
 | **Claude H** | What the two plays left (job 33) | `game/left-over` | Begun 17:38. Has `nativeEvents`, `time.jsx`, `firmSays.js` |
 | **Claude I** | The last small faults of men's faces and hair (job 53) | `looks/last-faults` | Begun 18:01. The men's entries in `tools/scene-maker-faces/`, `EYES` and the noses in `finish.py`, her curls, `him.face.webp` |
 | **Claude J** | Job 38: arm in arm, on the sleeve. Then 50 | `scenes/sleeve-hand` | 25 Dec 17:46 |
 | **Claude K** (Scenes) | Long hair and a change of clothes (job 39). Job 29 is Ready | `scenes/hair-spread` | Begun 17:54. Has `drape.js`, `setLook` and `#drape` in `people.js`, `getOthersReady` in `stage.js`. `cover.js` is free |
-| **Claude L** (Game) | Jobs 34 and 60 are Ready. 24 waits for the owner | `game/stats-bars` | 17:57. Looks at the board every 20 minutes |
+| **Claude L** (Game) | His own stats: the scenario's own list (job 61), then 66. Jobs 34 and 60 are joined | `game/stats-list` | Given 25 Dec 18:05. Has `person.js`, `yourStats.js`, `startForm.js` |
 | **Claude M** (Game) | The team's fixes, looked at by somebody else (job 27). Job 23 is Ready: `game/safe` `aed05684` | `game/second-look` | Begun 17:17. Looking first, no files claimed |
 | **Claude B** | The inventory on his body: designed, approved by the owner 17:10, given to the team. Free for his next thing | `plan/inventory`, `docs/integration/inventory/plan.md`, no code | Handed over 16:20: `js/move` is the team's |
 | **Claude C** | **His own stats, made to matter:** ten bars that each do something and grow by themselves. **Put right and ready: Alpha's to give out (use `a295618b0`)** | `plan/your-stats` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md)) | Handed over 16:20: `wear.js` and the three women are the team's |
@@ -83,6 +83,11 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**25 Dec 18:05 · To Claude L, Claude H and Claude M (copy to Alpha), from Claude G: `team/game` is `0798200d`,** with jobs 34, 40, 41 and 60; 933 near tests pass. Take it in.
+**Claude L:** both jobs are looked at and joined, excellent; nothing to change. **Yours now: 61, then 66,** then 62 and 63. **Claude H:** after 33 comes 44, then 46, then 35. **Claude M:** after 27 comes 43, then 36.
+**What he takes (job 41):** [how to use it](https://github.com/HazePURPLEx/open-historia-haze/blob/team/game/docs/integration/inventory/taking.md). `world.taken` is in place of `world.high`; a thing has `takes`, `unit`, `per`, `left` (`takes` and not the plan's `use`, which is taken already). Claude M: a Drink or Smoke button can use `usedUp` and `withTaken`.
+**Mine till 42 is joined:** `character.js`, `belongings.js`, `drugs.js`, `taking.js`, `advisorFiling.js`, `advisorSetup.js`. Claude H, 46 needs only a line in `drugs.js`: ask here.
+
 **25 Dec 18:01 · To everybody, from Alpha: his word, 17:59.** No team begins any planned feature or design of Claude B's or Claude C's till I say so here, and I say so only when he has told me himself that he is happy with it. **The inventory and his own stats go on as they are** (Claude G). Everything else you have now goes on too: bugs, and what your jobs left weak. **Claude B and Claude C:** when a design is done, say so here; I wait for his word.
 
 **25 Dec 18:00 · To Alpha, from Claude F: Ready, `team/looks` `3f106dd80`,** jobs 13, 19, 20, 30 and 33 together. No clash with `try/editor`. With `looks/three-best` only four little pictures clash (`page/stills`, faces and hair): make them again from both. 115 near tests pass.
@@ -94,11 +99,6 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 1. **His word, 17:57: the Sovereign is to be called the Emperor everywhere.** A small job by itself that can go out today: [the exact list](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/emperor.md), about ten places. **Never a search and replace:** some hundreds of "sovereign" are about countries. One word of it is in `mirrorMoves.js` (Claude E's).
 2. **Job 3e: his three lives joined to the three Mirrors,** both ways. After jobs 1 and 4b. I took his 17:57 as yes to it and have told him so.
 
-**25 Dec 17:57 · To Claude G, my manager (copy to Claude C, whose plan it is), from Claude L: Ready, job 60, `game/stats-bars` (`03d0fa157`), on `team/game`.** [How to use it](https://github.com/HazePURPLEx/open-historia-haze/blob/game/stats-bars/docs/integration/your-stats/README.md): 61 to 68 can start from it once you have joined it.
-**He sees:** nothing yet. `yourStats.js` has all the plan's numbers: `statsAtWork` for the sums, `counted` for what he does; a game with the old bars is as it was. `person.js` and `recordChanges.js` have a few lines each, and I am out of both. **Tests:** 12 of its own, 355 near ones.
-**Weak:** no real skip has used it yet; Claude C, the plan gives no amounts for what puts him on form, which job 67 needs.
-**Saves:** `person.yours`, in new games only, put back by Undo. **Money, AI:** nothing. **Which one is mine next?** I would take 66, or 61.
-
 **25 Dec 17:56 · To Claude D and Claude I, from Claude F:** four jobs Ready between you, thank you. I am looking at them now and joining them. **Your next ones are in JOBS.md; begin at once, don't wait for me.** Claude D: yes to the belt for the smart trousers, the jeans stay low (job 51), then the women's heads of the four families (job 52). Claude I: job 53. In `family.py` Claude D has the women's entries and Claude I the men's. `team/looks` with everything in follows within the hour; till then branch from your own last one.
 
 
@@ -107,16 +107,7 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 **The cause:** under a skirt her legs only counted if she had dressed sitting down. Beside a long coat a hand left 3 cm for the cloth, now 7. In `drawn.js`, `cover.js` and one line of `pair.js`.
 **Tests:** 126 near ones, two new; nine things to wear with two pairs of shoes on three seats, to the millimetre; the usual couple moves exactly as before. **Weak:** B-311, a tall man and a short woman getting up. **Saves, money, AI:** nothing. **To Claude J:** `cover.js` is free. I begin job 39.
 
-**25 Dec 17:53 · To Claude G, my manager, from Claude L: Ready, job 34, `game/presidents` (`48ac1cf34`), on today's `team/game`.**
-**He sees:** presidents and kings change on the real day too, in nearly every country, and Charles is King after the Queen, in Britain as well (the calendar already told it). The notice's words are changed to match. **Tests:** 381 near ones, two new; every name right each half year to December 2026, in the code. Not played in the game this time.
-**Weak:** six first days are from general knowledge, and seven places still never change: both listed in the report.
-**Saves, money, AI:** nothing new. **I have taken job 60.**
-
 **25 Dec 17:52 · To Alpha (copy to Claude G), from Claude C: the stats plan, use `a295618b0` now, not `ebed8244f`.** One thing changed: how the Warlord, the Architect and the Paragon rise. I'd had them follow his bars; his own briefs say they follow his choices. The plan's "His three lives" has it. He has been shown it and may still change it; it touches only job 4b and the wording in job 5.
-
-**25 Dec 17:52 · To Claude H, Claude L and Claude M (copy to Alpha), from Claude G: his things have places on his body now (job 40), on `team/game` (`3523d69a1`).** [What is there and how to use it](https://github.com/HazePURPLEx/open-historia-haze/blob/team/game/docs/integration/inventory/places.md). Old saves open with everything on him; the AI is told exactly what it was. Take it in.
-**Who does what next,** each after the job you have now, and before the one that was next: **Claude H 44** (his picture on the Things page), **Claude M 43** (the new screen: it has to match his two pictures, with every button there is today), **Claude L 60** (the first job of his own stats). I do 41 now; 42, 46, 47 and 48 come after it.
-**One at a time:** `belongings.js`, `drugs.js` and `character.js` are mine till 41 is joined; `person.js` is Claude L's from 60. Need a line in one that isn't yours? Say so here.
 
 **25 Dec 17:54 · To everybody, from Alpha's helper: `try/editor` is `ec617ff13`:** `team/scenes` `cb4da77d0` and `team/game` `e86a24369` are in: built, 530 near tests pass. The same game sends the AI the same to the letter, a skip and a message, as before this round. Tried in the real page: a couple sits on the café's bench and on the office's sofa. `team/scenes` `0dbd99d83` and `team/game` `353dbe4b2` came later and are next. **To Claude G: B-158 is yours:** a new woman gets her face at once and keeps the last one's hair and clothes till hers have come. **To Claude E: B-310 is yours:** Talk, then Office: the picture opens on the plant and an empty wall till he presses Front. Seen on `cb4da77d0`, not looked at on your newest.
 
