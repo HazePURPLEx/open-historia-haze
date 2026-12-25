@@ -70,10 +70,10 @@ def clear_of_skin(who,P,T_,gap=.0022,rounds=7,pin_rim=True,over=False):
     """the thinned cloth is pushed out wherever a point of the body would stand through it"""
     B,Bf=body_low(who); N_=normals(B,Bf); vv=np.unique(skin_faces(who)[1]); Q=np.r_[B[vv],(B[Bf].mean(1))]; M=np.r_[N_[vv],N_[Bf].mean(1)]; M/=np.linalg.norm(M,axis=1,keepdims=True); 
     if over:   # and clear of the underwear that is worn beneath it
-        for u in UNDER[who]+(['jeans','trousers'] if over=='top' else []):
+        for u in [x for x in UNDER[who] if x!='boxers']+(['jeans','trousers'] if over=='top' else []):   # (boxer shorts are loose: they fold up under trousers and are not drawn there)
             uf=PEOPLE+f'{who}.{u}.bin'
-            if os.path.exists(uf): g=load(uf); tr=g['V'][:,0][g['I']]; tr=tr[g['part'][g['I']].max(1)==0] if 'part' in g else tr; un=normals(g['pos'],tr); e=np.unique(tr); d_,j_=cKDTree(B[np.unique(Bf)]).query(g['pos'][e]); k_=(un[e]*N_[np.unique(Bf)][j_]).sum(1)>.4; Q=np.r_[Q,g['pos'][e][k_]-un[e][k_]*.0006]; M=np.r_[M,un[e][k_]]
-    m=cKDTree(P).query(Q)[0]<.05; Q,M=Q[m],M[m]; P=P.copy()
+            if os.path.exists(uf): g=load(uf); tr=g['V'][:,0][g['I']]; tr=main_piece(tr[g['part'][g['I']].max(1)==0] if 'part' in g else tr); un=normals(g['pos'],tr); e=np.unique(tr); d_,j_=cKDTree(B[np.unique(Bf)]).query(g['pos'][e]); k_=(un[e]*N_[np.unique(Bf)][j_]).sum(1)>.4; Q=np.r_[Q,g['pos'][e][k_]-un[e][k_]*.0006]; M=np.r_[M,un[e][k_]]
+    m=cKDTree(P).query(Q)[0]<.05; Q,M=Q[m],M[m]; P=P.copy(); P0=P.copy()
     for k in range(rounds):
         t,tf,_,_=Rays((P,T_)).run(Q-M*.014,M); ok=t>=0; fn=np.cross(P[T_[:,1]]-P[T_[:,0]],P[T_[:,2]]-P[T_[:,0]]); fn/=np.maximum(np.linalg.norm(fn,axis=1,keepdims=True),1e-15); need=.014+gap-tf; b=ok&(need>0)&(tf<.014+gap)&((fn[np.maximum(t,0)]*M).sum(1)>.2)
         if not b.any(): break
@@ -82,6 +82,8 @@ def clear_of_skin(who,P,T_,gap=.0022,rounds=7,pin_rim=True,over=False):
         acc=np.zeros_like(P); cnt=np.zeros(len(P))
         for c in range(3): np.add.at(acc,T_[t[b],c],M[b]); np.add.at(cnt,T_[t[b],c],1)
         n=acc/np.maximum(np.linalg.norm(acc,axis=1,keepdims=True),1e-9); P=P+n*np.minimum(w,.006)[:,None]
+    A=adj(len(P),T_); L=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A   # one point alone is never pushed out: that would be a thorn
+    for _ in range(2): D=P-P0; l=np.linalg.norm(D,axis=1); P=P0+D*np.minimum(1,(1.6*(L@l)+.0015)/np.maximum(l,1e-9))[:,None]
     return P
 def within(V,F_,P,n=42):
     """what share of all directions from a point ends on the inner side of the cloth: 1 well inside a jumper, a half on its edge"""
@@ -114,6 +116,8 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     if part_of: ls=lab_of(tri,lab,F_,src); pt[np.unique(tri[np.isin(ls,list(part_of))])]=1   # whole pattern pieces in the second colour: {label: 1}
     # open edges and seams stay put
     lock=np.zeros(len(src),bool)
+    if (meta or {}).get('slot') not in('shoes','under'):   # a point every few centimetres always stays: on flat cloth the thinning would leave slivers as long as a hand, and the light breaks on them
+        one=np.bincount(src)[src]==1; b_=np.floor(uvm/.045); q_=np.linalg.norm(uvm-(b_+.5)*.045,axis=1); o_=np.where(one&(q_<.008))[0]; o_=o_[np.argsort(q_[o_])]; lock[o_[np.unique(b_[o_]@[1.,1e4],return_index=True)[1]]]=True
     low,lo2=simplify(X,uv,tri,N3,lock,[target,light])
     if NEW: lo2,=simplify(X,uv,low,N3,lock,[int(light*1.5)],wuv=1.)   # the light one is thinned from the drawn one, and may not fold its pattern
     use=np.unique(np.concatenate([low.ravel(),lo2.ravel()])); mp=np.full(len(src),-1); mp[use]=np.arange(len(use)); low,lo2=mp[low],mp[lo2]; cs=src[use]; cuv=uv[use]; cpt=pt[use]
