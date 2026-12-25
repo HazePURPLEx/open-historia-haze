@@ -21,7 +21,7 @@ These hold for every change. Breaking one makes the change wrong, however well i
 - **The trunk is `fix-advisor-integration`.** Check it on GitHub (`git ls-remote origin fix-advisor-integration`) and branch from that commit, never from a local copy: local branches go stale.
 - **One branch per piece of work**, named `<topic>/<short-name>` (`native-events/cards`, `fix/skip-diary-travel`). Push it, and stay off branches other agents own.
 - **Only the integrator merges into the trunk,** one at a time: take the trunk line on the agent board first, fetch again, and test on top of whatever has landed since. Two agents building parts that meet agree the shape of what passes between them in writing first, in the plan, before either builds.
-- **The baseline:** the full suite (`npm test`) has 24 known failures (22 language packs, institution translations, the multiplayer projection test). Anything else failing is yours to fix or to report.
+- **The baseline:** the full suite (`npm test`) has 23 known failures (22 language packs, institution translations). Anything else failing is yours to fix or to report.
 - **Finish with a report** in the handoff format ([docs/agents/handoff.md](docs/agents/handoff.md)), in plain words, under `docs/integration/<topic>/`.
 
 ## Gameplay through the main Advisor

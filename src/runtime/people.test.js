@@ -260,3 +260,8 @@ test("a death or a parting ends what the household keeps up by itself", async ()
   assert.deepEqual(nights(kept), ["Priya Nair"]);
   assert.equal(kept.household.lovers.find((lover) => lover.name === "Priya Nair").status, "ongoing");
 });
+test("\"not met yet\" goes from her notes too, once her card says where they met", () => {
+  const card = (met) => syncPeople({ circle: { people: [{ name: "Harriet Penrose", group: "people", notes: "Rows at Putney. Seen on the Thames at dawn; not met yet.", met }] } }).circle.people[0].notes;
+  assert.equal(card("At a gallery"), "Rows at Putney. Seen on the Thames at dawn.");
+  assert.equal(card(""), "Rows at Putney. Seen on the Thames at dawn; not met yet.");
+});

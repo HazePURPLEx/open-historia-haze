@@ -148,3 +148,15 @@ test("the page after a skip says what each business gained, the most staff first
   assert.deepEqual([...first.staffDays, ...second.staffDays.slice(1)], whole.staffDays);
   assert.equal(whole.staffDays[0].date, start);
 });
+test("one in his own name is paid out of his bank and then the cash on him, and nothing is owed while he has either", () => {
+  const own = (bank, cash) => ({
+    person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", prefix: "£", decimals: 2 }], values: { fortune: bank } },
+    character: normalizeCharacter({ cash, settings: { fortuneStat: "fortune" } }), ventures: normalizeVentures({ ventures: [venture("cafe", { owner: "" })] }),
+  });
+  const has = (world) => Math.round((world.person.values.fortune + world.character.cash) * 100) / 100, run = (world) => settleBusiness(world, player, { from: start, to: "2016-03-01" }).world;
+  const rich = run(own(50100, 0)), split = run(own(100, 50000)), broke = run(own(100, 0));
+  assert.equal(has(split), has(rich)); assert.ok(split.character.cash < 50000 && split.person.values.fortune >= 0);
+  assert.ok(!split.ventures.ventures[0].owed && broke.ventures.ventures[0].owed > 0);
+  const moved = split.character.ledger.reduce((sum, line) => sum + (line.amount || 0) + (line.cash || 0), 0);
+  assert.equal(Math.round(moved * 100), Math.round((has(split) - 50100) * 100));
+});
