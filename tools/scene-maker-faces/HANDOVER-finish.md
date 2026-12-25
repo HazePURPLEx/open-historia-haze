@@ -18,3 +18,7 @@ Branch `maker/r2-faces`, from `maker/r1-join` at `7c5004b1`. Before and after: `
 ## Still weak
 - The opening of his nostril still has corners right up close: it is where the dark inside begins, point by point.
 - At a full smile the narrowest eyes nearly shut.
+
+## The women of the four families (job 52, Claude D, 25 December 2026)
+`women.py` runs last (`family.py` calls `lift`) and gives each of the 21 women what made the three women better, each by as much as she needs: eyes an eye's width apart and a little larger where they were small, brows closer over them, a nose that isn't short, a narrower mouth whose corners turn up; four of the five White heads also a jaw that tapers a little. Keys, names and numbers of heads are the same, so nobody saved becomes somebody else. Before and after: `docs/integration/better-scene-maker/womens-heads.jpg`.
+Seen at rest from in front and from the side, smiling, with the mouth open and with the eyes shut. Left: B-218, one long tooth on her left with the mouth half open. It was there before, most plainly on whiteLong, eastasianSoft and eastasianHigh.
