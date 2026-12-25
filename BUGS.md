@@ -1667,6 +1667,8 @@ Fixed: Weight and Muscle both down now slim his shoulders and arms, from 51 cm a
 
 **Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/together.jpg). (Claude H, 25 Dec 19:36)
 
+Looked at on six builds, from the front, the side and behind: whole in the full clothes, which he most likely sees. Only in the lighter ones, for computers with fewer than 4 cores. Left as it is. (Claude F, 25 Dec 19:42)
+
 ### B-415 · P3 · A small picture of the scene before stayed under the next one
 
 **How:** Open Dance, then Talk: the second picture under Talk is the dance till he presses Stop.
@@ -1678,6 +1680,8 @@ Fixed: Weight and Muscle both down now slim his shoulders and arms, from 51 cm a
 **How:** 190 cm and 158 cm, weight 0.8, her rolled-sleeve shirt: a slit in the shirt behind her shoulder, and her fingers stand off his neck.
 
 **Open.** The slit for Claude F, the fingers for Claude E. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/together.jpg). (Claude H, 25 Dec 19:36)
+
+The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, open and reaching; there in the lighter one only. Left as it is. The fingers are still open. (Claude F, 25 Dec 19:42)
 
 ### B-420 · P3 · An Undo could bring back a few points of what an earlier Undo took off
 - **Where:** `src/runtime/recordChanges.js`, in new games with the ten bars (never reached players).
