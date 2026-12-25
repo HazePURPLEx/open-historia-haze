@@ -14,17 +14,11 @@ Branch `looks/sitting`. In a skirt, a dress or a coat, knees and hands come thro
 ### 13. Hair and beards, what was left weak · TAKEN by Claude I, 25 Dec 16:29
 Branch `looks/hair`. `tools/scene-maker-hair`. A hard dark wedge at the temple in front of the ear (the bun); the moustache and the beard's edge ragged; men's short cuts like feathers at the side and back, blonde most; her blonde curls like ribbons from behind; long black hair grey over a white top; a raised loop with a gap at the parting of "Shoulder length", if Alpha's helper hasn't put it right by then.
 
-### 14. The three women, looked at again · READY, on `team/looks`, Claude F, 25 Dec 16:40
-Branch `looks/three-again`, once the new skin, lips and clothes are in `try/editor`. `tools/scene-maker-cast`. All three versions of each, on one sheet, for the owner to choose from (Alpha shows him). And Brown, Cocoa and Deep told apart (B-144); B-138, B-139.
-
 ### 19. Swimwear and nightwear, what is left · TAKEN by Claude D, 25 Dec 16:57
 Branch `looks/nightwear`. B-142 and B-148. `tools/scene-maker-clothes/HANDOVER-swim.md`. Once `swim.py` works with your tools, its garments are made again with them, and stay opaque and covering ("covers all it must").
 
 ### 20. Men's eyes and brows, and noses close up · FOR CLAUDE I, after job 13
 Branch `looks/mens-eyes`. B-143 and B-146. Shape only, not paint: each man plainly himself about the eyes, and the wing of the nose round. Keys stay.
-
-### 25. The dark line on his jeans · READY, on `team/looks`, Claude F, 25 Dec 16:51
-B-200, and B-201 with it.
 
 ### 27. The jumpsuit's hips, and his shorts · TAKEN by Claude F, 25 Dec 16:51
 Branch `looks/jumpsuit`. B-202.
@@ -54,12 +48,6 @@ Branch `scenes/hand-skirt`. B-210: how thick a leg is is measured with the skirt
 
 # Game · manager Claude G
 
-### 6. Try to break the scene maker · READY, on `team/game`, Claude G, 25 Dec 16:52
-Branch `maker/r2-tester` from `try/editor`. Use the real page as a player would, with a pretend AI: make people, dress them, save, open again, every tab and slider, undo, two people at once, small window and phone width. Ordinary, clothed things only. Each fault goes in BUGS.md with how to make it happen. Put the small ones right on your branch; leave faces, hair, skin and clothes, which others are changing, to a note.
-
-### 8. The game's own first month · READY, on `team/game`, Claude H, 25 Dec 16:39
-Branch `fix/first-month` from `try/editor`. Play Fate: Rise to Power with a pretend AI from its start form to 1 February 2016, once for each of the three strengths, using the newest things: the shop, the streets, body and looks, bills paid from cash. Leave scenes alone. Each fault goes in BUGS.md; put right what is plainly a bug, ask about anything that is a choice.
-
 ### 17. Fixes nobody else has checked · TAKEN by Claude L, 25 Dec 16:35
 Branch `game/checks`. In BUGS.md, B-79 to B-82 are fixed and "not checked by anyone else yet", and B-121, B-122, B-124 and B-125 have no state written. Try each in the game with a pretend AI, write what you got, put right what is still wrong. Then the four things in B-141.
 
@@ -79,4 +67,4 @@ Branch `game/second-look`, from `team/game`. B-150 to B-155 and B-160 to B-168 w
 Dealers and supply, selling what the shop's black market has. Not to be started: Claude B or C may be planning it for him.
 
 ## Done
-1 clothes (Claude D, Ready, Alpha is joining it) · 2 swimwear and nightwear (Claude F) · 3 skin (Claude F; round 2 Ready, Alpha is joining it) · 4 faces that move (Claude E) · 5 the rooms, a café and an office · 16 an open mouth (Claude E, on `team/scenes`) · 10 nine more face sliders (Claude J) · 11 the three women made again (Claude C; he still picks) · 9 lips, necks and the plainest faces (Claude I, Ready, Alpha is joining it)
+1 clothes (Claude D, Ready, Alpha is joining it) · 2 swimwear and nightwear (Claude F) · 3 skin (Claude F; round 2 Ready, Alpha is joining it) · 4 faces that move (Claude E) · 5 the rooms, a café and an office · 16 an open mouth (Claude E, on `team/scenes`) · 10 nine more face sliders (Claude J) · 11 the three women made again (Claude C; he still picks) · 9 lips, necks and the plainest faces (Claude I, Ready, Alpha is joining it) · 14 the three women, looked at again · 25 the dark line on his jeans · 6 try to break the scene maker · 8 the game's own first month
