@@ -37,6 +37,15 @@ Before, and now:
 
 **Still wrong**: a faint pale rim round the corners of her lower lip. Seen very close the locks have corners, and at the side a few bunch together. With the mouth wide open the gum is a blocky shape. The older sheets below show her as she was.
 
+## Joined with try/editor 11e7c524b, 25 December, night
+![Together: on the sofa, and in a hug](together.jpg)
+
+- **Two people under the longer lens**, looked at for the first time: from every side in a hug and on the sofa. One fault found and put right: when the camera went through somebody's head on the way to another face, that head was seen cut open. Now whoever it is inside of isn't drawn.
+- **"Describe"** sends 3,747 characters for her and 3,430 for him, letter for letter what try/editor sends.
+- **One picture** (640 by 360, high, no graphics card, so only good for comparing), two women close: try/editor, long waves, 1,988 ms and 1.05 million triangles; here Sophie's waves 1,761 ms and 1.42 million, Valeria's hair 1,597 ms and 1.21 million. The page's own work is the same, 2 to 3 ms.
+- **Not ours, and on try/editor too**: in the hug a hand of hers sinks into his back with some clothes.
+- **Seraphina's loose strands** lie across her cheek seen from the side, and look like scratches there.
+
 ## Faces from a scan, 25 December, late evening
 The owner: "there hair is nice but there faces are horrific", then "looking much better but they look very asian", then "somewhat better [...] sophie looks way too manually" (manly).
 

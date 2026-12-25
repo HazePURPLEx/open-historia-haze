@@ -53,7 +53,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // runtime/belongings.js staysWhenUsed.
+  // runtime/belongings.js staysWhenUsed. SceneMaker: people/family/best.js, stage.js (docs/integration/three-made-again).
   {
     id: "2026-12-use-and-keep",
     kind: "minor",
@@ -62,6 +62,12 @@ const NEW_UPDATES = [
       title: "What you use stays yours",
       items: [
         "Using your car, your home or your clothes no longer takes them away for good. Only what's used up goes, like a drink or one of a stack.",
+      ],
+    }, {
+      title: "New faces for Seraphina, Valeria and Sophie",
+      items: [
+        "Seraphina, Valeria and Sophie have new faces of their own, shaped from scans of real people, and hair to go with them.",
+        "Faces seen close look better: no longer stretched, softly lit from one side, with the room dark behind them.",
       ],
     }],
   },
@@ -391,7 +397,7 @@ const NEW_UPDATES = [
         "Hairlines are soft, with hair falling over them, beards are full, and each man has brows and eyes of his own.",
         "Long hair falls in smooth waves, and lies over her shoulders and whatever she wears.",
         "Long hair stays where it lies on her clothes whichever way she turns her head.",
-        "Seraphina, Valeria and Sophie have new faces of their own, shaped from scans of real people, and hair to go with them.",
+        "Seraphina, Valeria and Sophie are three different women now, made again with the new faces and hair.",
         "Far more clothes: jackets and coats that go over a top, suits and ties, dresses, skirts, hoodies, heels and long boots, sunglasses, and patterns.",
         "Every garment is cut again: clean lines, a few soft folds, straight trouser legs, dresses that fall, and shoes with laces, soles and heels.",
         "Hats, scarves, gloves, belts and watches, and new jewellery: crosses, a crucifix, lockets and pearls. They're under Clothes.",
