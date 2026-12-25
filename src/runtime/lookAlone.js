@@ -1,0 +1,31 @@
+/*! Open Historia — one person of his game in the scene maker, by themselves © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// From somebody's page in People, and from his own on You (GameUI/editLook.jsx): the maker with nobody but them in it, to change how they look.
+// Asked before it can be pressed, by the scene's own check (sceneGate.js): a grown-up by their records, not his family, not a robot, nor
+// somebody who truly lived. The maker holds a man and a woman; the seat that isn't theirs is empty (`away`).
+import { ageOn } from "./ages.js";
+import { sceneGate } from "./sceneGate.js";
+
+const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+const list = (value) => (Array.isArray(value) ? value : []);
+export const ADULT_ONLY = "Put their age on their card first.";
+export const OWN_AGE_FIRST = "Put your date of birth on the You screen first.";
+const ownAge = (born, date) => { const age = ageOn(born, date); return Number.isFinite(age) && age !== null ? age : null; };
+// { shown, ready, why }: whether the press is there at all, and whether it can be pressed. An age that isn't known, theirs or his, is asked for.
+export const canEditLook = (world, name, date) => {
+  const his = ownAge(world?.character?.born, date);
+  // (His own missing is all the check would say: whether they may be there at all is asked as if he were grown up, and he waits for his.)
+  const gate = sceneGate(his === null ? { ...world, character: { ...world?.character, born: "1900-01-01" } } : world, [name], { date, ageOnly: true, family: true });
+  if (his === null) return { shown: gate.ok || gate.needsAge.length > 0, ready: false, why: OWN_AGE_FIRST };
+  return { shown: gate.ok || gate.needsAge.length > 0, ready: gate.ok, why: gate.ok ? "" : ADULT_ONLY };
+};
+export const canEditOwnLook = (born, date) => { const age = ownAge(born, date); return { shown: age === null || age >= 18, ready: age !== null && age >= 18, why: age === null ? OWN_AGE_FIRST : "" }; };
+
+const madeOf = (one) => { try { return typeof one?.what === "string" ? JSON.parse(one.what) : one?.what || null; } catch { return null; } };
+// Which of the two they are drawn as: as he made them before; "her" for a woman who is his by the records; else "" and he is asked.
+export const drawnAs = (made, name, { hers = false } = {}) => {
+  const was = list(made).map(madeOf).find((what) => (what?.who === "her" || what?.who === "him") && fold(what.npc) && fold(what.npc) === fold(name));
+  return was?.who || (hers ? "her" : "");
+};
+// What the maker begins with (sceneMoves.js hereNow gives how they look): only them.
+export const aloneIn = (here, who) => (who === "him" ? { him: here.him, her: [{ away: true }] } : { him: { away: true }, her: list(here.her).slice(0, 1) });
+export const isAlone = (here) => Boolean(here?.him?.away || here?.her?.[0]?.away);

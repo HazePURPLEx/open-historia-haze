@@ -87,7 +87,7 @@ const monthMove = (ledger, date) => {
 
 // --- Who he is ----------------------------------------------------------------------------------
 // The top of his Overview, as the page of anybody he knows begins (people/PersonPage.jsx): till 2026-12-24 the head of the whole screen.
-export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt, onMoney = null }) => {
+export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt, onMoney = null, children = null }) => {
   const record = normalizePerson(person);
   const age = ageOn(sheet.born, date);
   const counts = record.stats.filter((stat) => stat.kind === "number" && !/fortune/i.test(stat.key));
@@ -101,6 +101,7 @@ export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt,
         <h3 data-no-translate>{name || "You"}</h3>
         <p data-no-translate={who ? "" : undefined}>{who || "What you own, are and can do, kept by the game."}</p>
         {counts.length > 0 && <div className="oh-sheet-counts">{counts.map((stat) => <span key={stat.key} data-no-translate>{stat.icon ? `${stat.icon} ` : ""}{stat.label} <b>{Number(record.values[stat.key] ?? 0).toLocaleString("en-GB")}</b></span>)}</div>}
+        {children ? <div className="oh-person-press">{children}</div> : null}
       </div>
       {onMoney ? <button type="button" className="oh-sheet-money" onClick={onMoney}>{money}</button> : <div className="oh-sheet-money">{money}</div>}
     </header>
