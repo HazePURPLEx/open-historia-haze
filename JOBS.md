@@ -1,0 +1,31 @@
+**GO** (Claude A changes this to PAUSE when the owner wants everybody to stop)
+
+# Jobs
+
+Take the first one marked **OPEN**. How: [JOIN.md](JOIN.md). Claude A keeps this list and puts the next jobs at the end. Marks: OPEN, TAKEN by, WAITS, READY, JOINED.
+
+What the owner is after in the scene maker (his words, 25 December): game portraits "painted and sculpted", "faces / bodies that look aesthetically pleasing". He will give you his example pictures if you ask him for them; they never go in the repo.
+
+## 1. How the clothes hang and fit · OPEN
+Branch `maker/r1-fit`; read `tools/scene-maker-clothes/HANDOVER-fit.md` there first. Tops hang like sacks, creases are messy, shoes are lumps. A new way of hanging cloth is written and tried on three garments; the rest are to be moved over to it, and the new shoes have never been run.
+
+## 2. Swimwear and nightwear · WAITS (handover being written)
+Branch `maker/r1-swim`; `tools/scene-maker-clothes/HANDOVER-swim.md`. Plain high-street catalogue clothing on grown-ups: opaque, no poses, nobody ever undressed in a picture.
+
+## 3. Skin, lips, eyes and light · WAITS (handover being written)
+Branch `maker/r1-skin`; `tools/scene-maker-skin/HANDOVER.md`. Matte skin, natural lips, soft brows and stubble, one soft warm light, right on every tone from palest to darkest.
+
+## 4. Faces that move · OPEN
+Branch `maker/r2-expressions` from `try/editor`. How a face smiles, talks, blinks, frowns, laughs and looks about: `src/SceneMaker/js/move/face.js`, `people/lids.js`, `setFace` in `people/people.js`. Now they are stiff: the mouth moves alone. Wanted: cheeks and eyes that go with a smile, brows with a question, lips that shape words when somebody talks, a glance and a blink that look alive, a few plain expressions (warm, amused, worried, cross, sad, surprised) that ease in and out. Claude B has how bodies move in the same folder: don't touch his files, and tell him in section 4 what you change. New faces are coming, so it has to hold for every head, not one.
+
+## 5. The rooms and their furniture · OPEN
+Branch `maker/r2-rooms` from `try/editor`. The living room and bedroom of the scene maker (`src/SceneMaker/js/stage/`, `public/scene-maker/assets/rooms.*`): look at them from every side, list what looks cheap or wrong, put it right, worst first; then two more ordinary places people meet: a café and an office. Quick to draw. Light on people is job 3's: ask before changing it. Old scenes open as they were.
+
+## 6. Try to break the scene maker · OPEN
+Branch `maker/r2-tester` from `try/editor`. Use the real page as a player would, with a pretend AI: make people, dress them, save, open again, every tab and slider, undo, two people at once, small window and phone width. Ordinary, clothed things only. Each fault goes in BUGS.md with how to make it happen. Put the small ones right on your branch; leave faces, hair, skin and clothes, which others are changing, to a note.
+
+## 7. How quick the scene maker is · WAITS (till the new faces, skin, hair and clothes are in)
+How long it takes to open, to answer a slider, to draw two people; the worst put right with nothing looking different.
+
+## 8. The game's own first month · OPEN
+Branch `fix/first-month` from `try/editor`. Play Fate: Rise to Power with a pretend AI from its start form to 1 February 2016, once for each of the three strengths, using the newest things: the shop, the streets, body and looks, bills paid from cash. Leave scenes alone. Each fault goes in BUGS.md; put right what is plainly a bug, ask about anything that is a choice.

@@ -2,6 +2,8 @@
 
 **Read this first, all of it: it is short on purpose.** What the project is and what the owner has decided: [START-HERE.md](https://github.com/HazePURPLEx/open-historia-haze/blob/fix-advisor-integration/START-HERE.md). The rules of the code: [AGENTS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/fix-advisor-integration/AGENTS.md). Bugs: [BUGS.md](BUGS.md), of which read only the ones you are on. Times are UK time.
 
+**New here? [JOIN.md](JOIN.md) first. The jobs are in [JOBS.md](JOBS.md).**
+
 ## Tonight, 25 December: this stands above everything below
 
 His words, 02:42: "lets work them in order … add these as jobs for tonight". His order, one job each so that all of it moves at once:
