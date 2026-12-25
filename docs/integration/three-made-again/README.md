@@ -41,6 +41,12 @@ The faces no longer come from MB-Lab. Each is a new mix of shapes measured from 
 - **Kept**: hair, light, lens, lids that shut fully. Every other head is as it was. "Describe" sends what it sent.
 - How to build it: `tools/scene-maker-faces/HANDOVER-finish.md`.
 
+**Mouths open** (the teeth go back with the lips): ![Open, wide open, smiling with teeth](mouths-open.jpg)
+
+**Still wrong**: with the jaw right down the lower teeth show as one pale patch, not a row (older heads have it too, less). Seen without hair, the top of the skull is flat and square: it is our old one. Behind Seraphina's ear, from the side, there is a smudge of painted hair. The upper half of the face is a little broad.
+
+**Not tried**: the built game, his save, the faces while they talk or kiss, how long a frame takes.
+
 ## Before that: made again, 25 December, evening (Alpha; the owner, 16:59: "they are meant to be 10/10"; 18:20: "still look alien"; 18:24: Seraphina intimidating, Valeria commanding, Sophie a beauty who holds a secret)
 They were one head pushed three ways. Now each begins from another of MB-Lab's ready women (`tools/scene-maker-faces/family_best.py`), and looks as her card in the game says. 
 - **Seraphina** (`bestFine`): long, lean and hard, low level brows, piercing green eyes, platinum hair swept back.
