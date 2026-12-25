@@ -10,8 +10,8 @@ def lap_of(V,F_):
     A=sp.coo_matrix((np.concatenate(W),(np.concatenate(I),np.concatenate(J))),shape=(n,n)).tocsr(); area=np.linalg.norm(np.cross(V[F_[:,1]]-V[F_[:,0]],V[F_[:,2]]-V[F_[:,0]]),axis=1)/2; m=np.zeros(n)
     for k in range(3): np.add.at(m,F_[:,k],area/3)
     return sp.diags(np.asarray(A.sum(1)).ravel())-A,np.maximum(m,1e-9)
-def follow(who,V,F_,slot,sleeve=None,skirt=False,collar=False,loose=.010,even=.022,heeled=False,legs=False):
-    """slot as in the file's meta; sleeve: True for points of a sleeve (None: it has none). collar: it stands up the neck and goes with it. Gives (n, bones)"""
+def follow(who,V,F_,slot,sleeve=None,split=None,skirt=False,collar=False,loose=.010,even=.022,heeled=False,legs=False):
+    """slot as in the file's meta; sleeve: True for points of a sleeve (None: it has none). collar: it stands up the neck and goes with it. split: how low down it is open in front, each side then going with its own leg. Gives (n, bones)"""
     if heeled:   # a shoe with a heel is one stiff thing on the foot; a boot's leg goes with the shin
         B=body(who); O=np.zeros((len(V),len(B.BONES))); a=B.heads[B.BONES.index('foot.L')][1]; k=np.clip((V[:,1]-a+.01)/.06,0,1); k=k*k*(3-2*k)
         for q,sg in(('L',1),('R',-1)): m=V[:,0]*sg>0; O[m,B.BONES.index('foot.'+q)]=1-k[m]; O[m,B.BONES.index('lowerleg02.'+q)]=k[m]
@@ -49,6 +49,7 @@ def follow(who,V,F_,slot,sleeve=None,skirt=False,collar=False,loose=.010,even=.0
         T[np.ix_(on,gl)]=0; T[on,legs[1][0]]=(al*(1-shin))[on]; T[on,legs[2][0]]=(al*shin)[on]
     if top or skirt:
         s=soft(V[:,0]/(.26+.5*np.maximum(0,hip-y)+1.1*np.maximum(0,hip-y-.22))+.5)   # (low down a long skirt goes over from the one leg to the other so slowly that it never folds when the knees come together)
+        if split is not None: fr=soft((V[:,2]-J('upperleg01.L')[2]+.01)/.05)*soft((split+.02-y)/.12); s=s*(1-fr)+soft(V[:,0]/.05+.5)*fr
         for l,r_ in legs: w_=T[:,l]+T[:,r_]; T[:,l]=w_*s; T[:,r_]=w_*(1-s)
     T/=np.maximum(T.sum(1,keepdims=True),1e-9)
     # how surely each point goes with the skin under it: close on it, surely; hanging free, as the cloth round it goes

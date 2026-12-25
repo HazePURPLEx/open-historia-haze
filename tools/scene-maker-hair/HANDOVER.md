@@ -1,0 +1,20 @@
+# Hair and beards (job 13, Claude I, 25 December 2026)
+
+Branch `looks/hair`. Before and after: `docs/integration/better-scene-maker/hair-2.jpg`.
+
+## To make it again
+In this folder: `node dump.mjs; python3 heads.py; python3 strips.py` (3 minutes), then `GAME=<...>/public/scene-maker/assets/people/ python3 build.py her-wavy him-crop` (none named: all, 5 minutes) and `python3 beard.py`. Built from the same recipes it gives the same points every time.
+
+## What was changed
+- **Her hairline** (`LINE` in `hair.py`): up to 6 mm lower over the forehead. `babies` root short fine hairs under its edge, on hair let down and hair combed back. `falls` (`cuts.py`) are a few fine locks each side that come from the parting over the edge and down beside the face; `let_down(front=...)` says how long, 0 for none.
+- **Finer locks:** `LONG`, `FULL`, `gathered`: about a quarter narrower and closer, deeper dark between them (`gap`), four corners round each lock and not five.
+- **Combed back** (`COMBED` in `build.py`): the hairline has no point in front of the ear.
+- **Men's short cuts** (`shaped.py`): below the crown the locks are slimmer, flatter and lit with the head; hair grows in the hollow behind the ear, and no hair colour is painted on the ear itself.
+- **Curls:** slimmer, drawn out to a point. **Black hair** (`hairMaterial`): less than half the shine.
+- **Beard** (`beard.py`): finer and closer, every root frayed, a moustache combed to the sides. About a third of the old locks grew unseen inside the mouth: gone. `beard.js`: a short beard begins at .60 of its length, not .45, as it was patchy.
+
+## Still weak
+- The fade: a patch of darker skin at the nape ends in a straight slanting line. It is in the picture of his skin (B-220).
+- Blonde curls still make a lattice from behind (B-221).
+- His textured crop: a thin bare strip in front of the ear, close up.
+- Tied-up hair has about a third more points than it had, long hair about as many. For B-303 (what hair costs to paint), nothing is done here.
