@@ -39,7 +39,7 @@ const byCount = (names) => {
 
 // The recap of the period from `from` (the day the skip started on) to `to`, from the world before it and after it;
 // null where no day passed or nothing of his own life is there to tell.
-export const buildRecap = ({ before = {}, after = {}, ventureTotals, from = "", to = "" } = {}) => {
+export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0, from = "", to = "" } = {}) => {
   if (!isGameDate(from) || !isGameDate(to)) return null;
   const days = diffGameDays(from, to);
   if (!(days > 0)) return null;
@@ -84,11 +84,14 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, from = "", 
     // (Cash too: what his streets and cash businesses pay never goes through the bank. Money drawn out or paid in moves both ways and is nothing.)
     .map((line) => ({ text: line.text, amount: Math.round(((Number(line.amount) || 0) + (Number(line.cash) || 0)) * 100) / 100, date: line.date }))
     .filter((line) => line.amount);
-  const money = lines.length
+  // (`unpaid`: the bills he had nothing left to pay with.)
+  const short = Math.max(0, Math.round((Number(unpaid) || 0) * 100) / 100);
+  const money = lines.length || short
     ? {
       in: Math.round(lines.filter((line) => line.amount > 0).reduce((sum, line) => sum + line.amount, 0) * 100) / 100,
       out: Math.round(lines.filter((line) => line.amount < 0).reduce((sum, line) => sum - line.amount, 0) * 100) / 100,
       lines: [...lines].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)).slice(0, 6),
+      ...(short ? { unpaid: short } : {}),
     }
     : null;
 

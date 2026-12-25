@@ -96,3 +96,10 @@ test("somebody he has never met, who only got on with her own life, isn't one wh
   const now = { circle: { people: [card("Valeria", deed), card("Nell", { met: "At his table", ...deed }), card("Tom", { group: "friend", ...deed }), card("Harriet", { ...deed, feels: "curious about him" }), card("New Face")] } };
   assert.deepEqual(buildRecap({ before: was, after: now, from: "2016-01-01", to: "2016-01-08" }).people.sort(), ["Harriet", "Nell", "New Face", "Tom"]);
 });
+
+test("bills he had nothing left to pay with are told, even where nothing was paid at all", () => {
+  const broke = buildRecap({ before: { person: person({}) }, after: { person: person({}) }, unpaid: 207.13, from: "2016-01-08", to: "2016-01-15" });
+  assert.deepEqual([broke.money.in, broke.money.out, broke.money.unpaid, broke.money.lines.length], [0, 0, 207.13, 0]);
+  assert.equal(normalizeSchedule({ recaps: [broke] }).recaps[0].money.unpaid, 207.13);
+  assert.equal("unpaid" in buildRecap({ before, after: afterSkip(), from: "2016-01-01", to: "2016-01-08" }).money, false);
+});

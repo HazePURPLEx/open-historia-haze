@@ -201,3 +201,5 @@ export const formatGameDateShort = (value, language = "en") => {
   }
   return formatGameDateReadable(value, "D MMM YYYY");
 };
+// "7 days", "1 day": how long a line of his statement covers.
+export const daysSaid = (days) => `${days} day${Number(days) === 1 ? "" : "s"}`;
