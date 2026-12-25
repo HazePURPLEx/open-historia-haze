@@ -1,6 +1,6 @@
 # How dear the rooms are (job 22, Claude K, 25 December 2026)
 
-Branch `scenes/rooms-speed`, on `maker/r2-speed` (job 7), which has the new rooms in it. **There is no graphics card here:** the times are of two slow processor cores that also do the painting, one run of each, with nothing kept from an earlier run. Good for comparing one with another, not for how long it takes for him.
+Branch `scenes/rooms-speed`, with `team/scenes` in it. **There is no graphics card here:** the times are of two slow processor cores that also do the painting, one run of each, with nothing kept from an earlier run. Good for comparing one with another, not for how long it takes for him.
 
 ## What each room costs
 
@@ -9,7 +9,7 @@ Branch `scenes/rooms-speed`, on `maker/r2-speed` (job 7), which has the new room
 | Living room | 241,520 | 54 | 0.42 s |
 | Bedroom | 237,371 | 60 | 0.40 s |
 | Café | 253,426 | 76 | 0.40 s |
-| Office | 225,492 | 61 | 0.35 s |
+| Office | 240,682 | 61 | 0.35 s |
 | Plain | 165,472 | 22 | 0.25 s |
 
 **The café and the office are no dearer to draw than the old rooms,** the fixtures and the counter included, so their shapes are left as they are: making them lighter would change how they look for nothing he would notice. Two people are most of any room's triangles. To load, `rooms.bin` is 2.3 MB for all of them together, read from his own disk.
@@ -26,7 +26,7 @@ Going to a room for the first time stopped the page, in front of dark walls (B-3
 | Back in the living room | 0.5 s | 0.01 s |
 
 - **Now:** a little after the scene maker has opened, the other rooms are made ready in the background, a few things at a time (`getOthersReady`, `prepare` in `stage.js`). About ten seconds here for all four; the longest the page stops for it was 0.7 s, once at the very beginning, while he is on the first page.
-- **If he goes to a room before it is ready,** he goes on seeing the room they were in till the new one is, light and all (2.5 s here when it was pressed at once; never more than about four), instead of a frozen page and dark walls. Several rooms pressed quickly: the last one counts. One line of `page.js` changed for it (`set_place`).
+- **If he goes to a room before it is ready** (in the first seconds after opening), the picture stands still till the new one can be shown, light and all: 2.4 s here when it was pressed at once, never more than about four. The buttons go on working. Before, the whole page stood still, and the walls could be dark. Several rooms pressed quickly: the last one counts. One line of `page.js` changed for it (`set_place`).
 - Opening takes as long as it did.
 
 ![The five places, before and now](before-and-now.jpg)
