@@ -58,4 +58,12 @@ BUGS.md B-180. The list had the presidents of some 70 countries and not who runs
 
 **Tried.** From a new Rise to Power, a year at a time to December 2026: everybody on the list is who the list says. In the game, to March 2017: Cazeneuve, Grindeanu, Skvernelis, Hariri and Gerdzhikov were in on their days.
 
-**Left out:** whoever neither list gave a day for (Algeria, Chad, Georgia and Haiti have such gaps), a few months of somebody acting, and the countries in BUGS.md B-182.
+**Left out:** whoever neither list gave a day for (Algeria, Chad, Georgia and Haiti have such gaps), a few months of somebody acting, and the countries below.
+
+### The presidents, and the rest (the same day, B-182)
+
+- 92 more lines for heads of state, and 9 for heads of government: some 190 changes more. A president who runs the government alone has both offices, as before.
+- Germany's President and Britain's Crown go by the same list, though the game counts those countries' votes. The calendar already told of the Queen's death; now Charles is King there, and in the other countries that had her.
+- Checked half a year at a time to December 2026: nobody on the list is wrong. A test sees that no name on a line is taken for the one before it (the rulers of Kuwait and Bahrain were).
+- **From general knowledge, not looked up:** the first days of Azali Assoumani (Comoros, 2016), Htin Kyaw, Win Myint and Min Aung Hlaing (Myanmar), Nawaf (Kuwait, 2020), and Ersin Tatar (Northern Cyprus, 2020).
+- **Still nobody after the first:** Afghanistan, Andorra's princes, Cape Verde's and Guinea-Bissau's Prime Ministers, Nagorno-Karabakh, San Marino and Somaliland. **Late or with a gap,** as neither list was open at that page: Abkhazia, South Ossetia, East Timor, Iraq and Yemen.
