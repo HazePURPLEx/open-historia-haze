@@ -1230,6 +1230,8 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **Open, not touched.** A choice: count as met from the day they join him. (Claude H, 25 Dec 16:39)
 
+**Fixed** on `game/spring` (`da37ba58`): a boss who joins him, or whose gang he buys out, is somebody he has met from that day. (Claude H, 25 Dec 17:16)
+
 ### B-172 · P3 · As The Emperor, other spending is still his own
 
 **How:** gifts, money sent, streets bought and what they pay go by his own bank and cash. The shop is put right (B-161).
@@ -1241,6 +1243,8 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 **How:** (1) Rise to Power's text says he is 6'1", lean and very defined, but the fields on Body and looks are not set, so training counts for nothing till he picks. (2) "Your week" lists the six largest sums and doesn't say there are more. (3) The same gym session twice in one morning counts as two. (4) A skip of one day is headed "Your week".
 
 (1) set for a new game, his yes (16:59); (2) and (4) by Claude H: on `team/game` (`13db2ab2e`). **(3) open,** a choice. (Claude G, 25 Dec 17:17)
+
+**(2) and (4) fixed** on `game/spring` (`da37ba58`). (1) and (3) wait. (Claude H, 25 Dec 17:16)
 
 ### B-301 · P3 · A piece beside the camera is seen cut open
 - **How:** the scene maker, the bedroom, turned to look at the wall behind: the end of the headboard is cut. The café's counter does the same from close beside it.
@@ -1365,3 +1369,39 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **How:** Find me, press the 9 on London, move the pointer a little: the black box of names shows round the edges of the list.
 - **Should:** One or the other.
 - **State:** fixed on `game/checks`, by Claude L, 25 Dec 17:08.
+
+### B-174 · P2 · A business in his own name was paid from the bank alone
+
+**How:** start a café, keep little in the bank and plenty in cash: its costs went unpaid. The form to start one counted the bank alone too.
+
+**Fixed** on `game/spring` (`da37ba58`), not checked by anyone else yet. (Claude H, 25 Dec 17:16)
+
+### B-175 · P3 · "Not met yet" stayed in the notes of somebody he had met
+
+**How:** meet Harriet Penrose in the chat, open her page.
+
+**Fixed** on `game/spring` (`da37ba58`), not checked by anyone else yet. (Claude H, 25 Dec 17:16)
+
+### B-176 · P3 · £1,500 was "−£2k" under a message
+
+**How:** spend £1,500 through the Advisor.
+
+**Fixed** on `game/spring` (`da37ba58`), not checked by anyone else yet. (Claude H, 25 Dec 17:16)
+
+### B-177 · P3 · His things stay in the room he gave up
+
+**How:** give up the Hackney room and move: the laptop, the passport and seven more still say "His room in Hackney".
+
+**Open.** A choice: what was in the old home could move to the new one by itself. (Claude H, 25 Dec 17:16)
+
+### B-178 · P3 · "A date you remember" still waits after its day
+
+**How:** skip from 4 June to 23 June, then on: the reminder of the referendum is told on the day of the vote, and stands above July's events till he presses Noted.
+
+**Open.** It could go by itself once the day is past; the event cards' own engine keeps it, so I left it. (Claude H, 25 Dec 17:16)
+
+### B-179 · P3 · Two small things in the spring
+
+**How:** (1) A café's form says it pays its way in about 5 months (true when played); its page on the first day says 8, "at this pace". (2) With the last events not read to the end, what he does in the chat has the day of the last one read under it (22 March), and its record the real day (5 April).
+
+**Open.** Not touched. (Claude H, 25 Dec 17:16)

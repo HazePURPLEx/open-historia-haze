@@ -60,7 +60,7 @@ Branch `game/safe`, from `try/editor` once Alpha has said that the clothes, the 
 ### 24. A home in another country keeps him in Hackney · FOR CLAUDE L, after job 17
 Branch `game/home-abroad`. B-106.
 
-### 26. From February to the summer · TAKEN by Claude H, 25 Dec 16:43
+### 26. From February to the summer · READY, Claude H, 25 Dec 17:16
 Branch `game/spring`, from `team/game`. Rise to Power again with a pretend AI, 1 February to 1 July 2016, with what the first month had none of: a home rented and then bought, people met and called on, a business of his own over a quarter, the Mayor's vote on 5 May and the one on 23 June. Leave scenes alone. Put right what is plainly a bug, B-171 with it (a boss who joined him is somebody he knows) and B-173 (2) and (4). Leave B-169, B-170, B-172 and the rest of B-173 till Alpha answers.
 
 ### 32. His four answers · READY, on `team/game`, Claude G, 25 Dec 17:17
