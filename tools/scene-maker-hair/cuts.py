@@ -137,7 +137,7 @@ def her_curls(H):
     p=(.018,.010); pl=part_line(H,*p); f=fall_field(H,pl[0]*1.6-pl[-1]*.6,pl[-1],sweep=.25,split=-9,fwd=0.); ms=[]
     for li,(gap,h,w,L0,rr) in enumerate(((.0240,.012,.0165,.175,.0060),(.0200,.024,.0150,.235,.0072),(.0190,.036,.0140,.220,.0070))):
         R=H.roots(gap,30+li,lo=.001); a=np.r_[np.arange(6,70,10.)+li*3,-np.arange(6,70,10.)-li*3]; e=H.edge(a); e[:,1]+=.002; R=np.r_[R,H.on(e-C0)] if li<2 else R; rng=np.random.default_rng(30+li); n=len(R); dp=np.linalg.norm(seg_away(R,pl[0],pl[-1])[0],axis=1); N=H.skull_n(R-C0); wob=rng.normal(0,.13,(n,3)); fr0=st(.030,.0,edge_dist(H,R))*st(80,50,H.az(R)); D=nrm(flat(f(R,0,None),N))+N*(1.0-.70*fr0)[:,None]+wob; low=st(.05,-.02,R[:,1]); fr=st(.045,.075,R[:,2]); L=(L0-.06*low-.045*fr)*rng.uniform(.80,1.08,n); hh=h*(1-.50*low)*rng.uniform(.85,1.12,n)*(1-.45*fr0)*(.55+.45*st(.0,.055,dp))
-        P=grow(H,R,D,L,lambda s,X:hh*(1-np.exp(-s/.030))+.004,lambda X,s,d:f(X,s,d)+wob*.8+.22*nrm((X-[0,0,-.03])*[1,0,1])*st(.0,.08,s)[:,None]*st(-.10,.02,X[:,1])[:,None],M=150,turn=.034,cling=.35,hug=.0); ms+=curls(H,P,rr*rng.uniform(.8,1.25,n),rng.uniform(.036,.058,n),w*rng.uniform(.85,1.2,n),per=7,seed=30+li,strip=(0,3),most=44,tip=.62,taper=.80,arch=THREE,shrink=.10)
+        P=grow(H,R,D,L,lambda s,X:hh*(1-np.exp(-s/.030))+.004,lambda X,s,d:f(X,s,d)+wob*.8+.22*nrm((X-[0,0,-.03])*[1,0,1])*st(.0,.08,s)[:,None]*st(-.10,.02,X[:,1])[:,None],M=150,turn=.034,cling=.35,hug=.0); ms+=curls(H,P,rr*rng.uniform(.8,1.25,n),rng.uniform(.036,.058,n),w*1.18*rng.uniform(.85,1.2,n),per=7,seed=30+li,strip=(3,7),gap=.60,most=44,tip=.62,taper=.80,arch=THREE,shrink=.10)
     u=drop(H,p,.120,k=0,uneven=.02,volume=1.2,layers=dict(under=(.0230,.0080,.042,(5,),1,.0)),part_at=1e9,shoulders=False,seg=18,seed=7)[0]; u[0]['crest']*=.8
     return [crown(H,pl,capflow(f))]+u+ms,{}
 def globe(c,r):
@@ -203,7 +203,7 @@ def him_slicked(H):
 def him_buzz(H):
     w0=np.array([.012,.13,-.075])
     def f(X): a=nrm(X-w0); t=st(.06,.10,X[:,1]); return a*(.9*t+.25)[:,None]+np.array([0,-1.,0])*(1-t)[:,None]+np.array([0,0,.6])*(t*st(-.06,.0,X[:,2]))[:,None]
-    k=[_tufts(H,f,.0050,lambda X:.0085+.003*st(.05,.10,X[:,1]),.0130,seed=1,h=.0022,seg=1,noise=.16,lift=.5,cling=.3,dmin=.95,base=.0006,tiles=(4,5,6,7)),_babies(H,f,length=(.005,.009),gap=.0062,w=.0115,seg=1)]; k[0]['rand']=.45+.1*k[0]['rand']; return k,dict(close=1)
+    k=[stubble(H,lambda X:edge_dist(H,X)>.009,f,.0058,.0140,.0095,.0018,1)]; return k,dict(close=1)
 def him_tied(H):
     G=H.on(np.array([[0,.30,-.95]]))[0]; ms,nG=gathered(H,G,bump=.004,layers=((.0175,.0036,.030,(7,0),1.),(.0165,.0068,.026,(0,3),.060))); ax=nrm(nG+np.array([0,-.25,0])); ms+=[tail(H,G,nG,.150,22,axis=ax,r0=.009,r1=.019,wave=(.006,.10),turn=.032,ends=.40,h=.012,seg=12,w=.020),tie(H,G+ax*.013,ax,.0118)]
     return [crown(H,flow=back_edge(G))]+ms,{}
@@ -224,7 +224,7 @@ def him_tousled(H):
 def him_shoulder(H): p=(.010,.006); return let_down(H,p,.135,k=24,uneven=.055,seg=24,volume=1.10,rise=.040,sweep=.50,part_at=1e9,pull=(.18,.48),span=(-.04,.10),wave=dict(amp=.0095,long=.145,start=(-.10,.02),lift=.8,lag=.3),seed=31,shoulders=False)
 def stubble(H,where,f=side_flow,gap=.0066,w=.0125,L=.0075,h=.0008,seed=19,lo=.0010):
     """hair cut close to the skin: the skin under it is painted, and short flat tufts give it a grain"""
-    c=_tufts(H,f,gap,L,w,seed=seed,lo=lo,h=h,seg=1,noise=.10,lift=.15,base=.0004,where=where,tiles=(4,5,6,7)); c['rand']=.45+.1*c['rand']; c['dmin']=.92; return c
+    c=_tufts(H,f,gap,L,w,seed=seed,lo=lo,h=h,seg=1,noise=.10,lift=.15,base=.0004,where=lambda X:where(X)&(edge_dist(H,X)>.008),tiles=(4,5,6,7)); c['rand']=.45+.1*c['rand']; c['dmin']=.92; return c
 def him_undercut(H):
     def f(X): t,fr,sd=zones(X); b=st(-.05,-.11,X[:,2]); return np.stack([-.50+X[:,0]*3.,.05-1.05*b,-.90+.15*b],1)
     top=lambda X:(X[:,1]>.079)&(X[:,2]>-.088)

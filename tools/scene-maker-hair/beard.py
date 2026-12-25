@@ -10,13 +10,13 @@ def inside_(X):
     neck=y-np.interp(a,[0,.03,.06,.08],[-.078,-.074,-.052,-.030]); ear=np.where(a>.055,X[:,2]-np.interp(y,[-.05,-.02,.05],[-.020,-.009,.003]),9.); return np.minimum(np.minimum(cheek,lips),np.minimum(neck,ear))
 rng=np.random.default_rng(4); T=hv[I]; A,B,C=P[T[:,0]],P[T[:,1]],P[T[:,2]]; ok=(P[T][:,:,1].max(1)<.056)&(P[T][:,:,2].min(1)>-.03)&(P[T][:,:,1].min(1)>-.095); ar=np.linalg.norm(np.cross(B-A,C-A),axis=1)*ok; n=90000; t=rng.choice(len(T),n,p=ar/ar.sum()); w=rng.random((n,2)); k=w.sum(1)>1; w[k]=1-w[k]; w=np.c_[1-w.sum(1),w]
 X=(P[T[t]]*w[...,None]).sum(1); Q=nrm((N[T[t]]*w[...,None]).sum(1)); d=inside_(X); m=(d>0)&(X[:,2]>-.020)&(H.skin(X+Q*.004)[0]>.002); X,Q,t,w,d=X[m],Q[m],t[m],w[m],d[m]
-sta=st(MY-.001,MY+.004,X[:,1])*st(.036,.026,np.abs(X[:,0])); gap=(.0048+.0026*st(.0,.016,d))*(1-.22*sta); o=np.argsort(d+rng.random(len(d))*.002); X,Q,t,w,d,gap=[a[o] for a in(X,Q,t,w,d,gap)]; tr=cKDTree(X); live=np.ones(len(X),bool); keep=[]
+sta=st(MY-.001,MY+.004,X[:,1])*st(.036,.026,np.abs(X[:,0])); gap=(.0046+.0024*st(.0,.016,d))*(1-.22*sta); o=np.argsort(d+rng.random(len(d))*.002); X,Q,t,w,d,gap=[a[o] for a in(X,Q,t,w,d,gap)]; tr=cKDTree(X); live=np.ones(len(X),bool); keep=[]
 for i in range(len(X)):
     if live[i]: keep.append(i); live[tr.query_ball_point(X[i],gap[i])]=False
 X,Q,t,w,d=X[keep],Q[keep],t[keep],w[keep],d[keep]; n=len(X); a=np.abs(X[:,0]); sg=np.sign(X[:,0])
 stache=st(MY-.001,MY+.004,X[:,1])*st(.036,.026,a)*(X[:,2]>.05); chin=st(LOW,LOW-.018,X[:,1])*st(.050,.015,a)*st(.02,.05,X[:,2]); side=st(.045,.062,a)*st(MY-.01,MY+.03,X[:,1])
 wob=np.stack([noise3(X,34,5+c) for c in range(3)],1)*.30+rng.normal(0,.12,(n,3)); way=np.stack([sg*(.05+1.45*stache*st(-.010,.008,a)-.10*chin),-1.+.40*stache,.20-.05*stache+.45*chin],1); D=nrm(flat(way+wob*(1-.7*stache)[:,None],Q))
-L=(.0255+.0125*chin-.0045*stache-.0045*side)*(.66+.38*st(0,.009,d))*rng.uniform(.88,1.15,n); W=(.0092+.0022*chin-.0022*stache)*(.74+.26*st(0,.009,d))*rng.uniform(.85,1.2,n); up=(.30+.20*chin+.02*stache-.10*side)*(.55+.45*st(0,.010,d))
+L=(.0255+.0125*chin-.0045*stache-.0045*side)*(.66+.38*st(0,.009,d))*rng.uniform(.88,1.15,n); W=(.0106+.0020*chin-.0022*stache)*(.74+.26*st(0,.009,d))*rng.uniform(.85,1.2,n); up=(.30+.20*chin+.02*stache-.10*side)*(.55+.45*st(0,.010,d))
 M=20; s=np.linspace(0,1,M)[None]; S=nrm(np.cross(D,Q)); curl=rng.normal(0,.0010,n)[:,None]*np.sin(s*rng.uniform(3,5.5,n)[:,None]+rng.uniform(0,6.28,n)[:,None])*s**.5
 PP=X[:,None]+D[:,None]*(L[:,None]*s*(1-.10*s))[...,None]+Q[:,None]*(L*up)[:,None,None]*(np.sin(np.clip(s*1.9,0,np.pi*.62)))[...,None]+np.array([0,-1.,0])*(L[:,None]*.22*(1-stache)[:,None]*s**2)[...,None]+S[:,None]*curl[...,None]
 for _ in range(4): q,g=H.skin(PP.reshape(-1,3)); q=q.reshape(n,M); PP=PP+g.reshape(PP.shape)*(np.maximum(.0014*st(0,.2,s)+.0002-q,0)*(q>-.02))[...,None]; PP=gaussian_filter1d(PP,.8,axis=1,mode='nearest'); PP[:,0]=X
