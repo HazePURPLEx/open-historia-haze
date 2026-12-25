@@ -985,3 +985,13 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Not the same as B-61** (a game already begun, opened again), which is fixed. The start as a country and as a faction do it in the same order.
 - **How sure:** read in the code, and it fits his two pictures. Not run.
 - **State:** open. Found by the owner, written down by Claude B. Not started.
+
+### B-125 · P2 · The people and places in his life are on the Atlas and not on Political
+- **Where:** `src/Game/PoliticalMap/PoliticalMap.jsx` and `flatMap.js`; the Atlas's are `src/runtime/lifeOnMap.js` and `src/Game/Map/LifeLayers.jsx`
+- **What happens:** the same game on the same day. The Atlas shows nine people and his home in London, each with a name. Political, opened on the United Kingdom, shows one gold dot for him and nothing else (his two pictures, 25 Dec 02:24).
+- **Should:** his words: "Maybe requires a rework of how icons work but on atlas you see icons, on poltical you see nothing".
+- **Why:** they are two maps with their own drawing. Political is given him, his robots, the wars and the cities built since the start, and never asks `lifeOnMap` for the rest. So nothing is broken: it was not built.
+- **A way to do it, for him to agree first:** one list of his life (`lifeOnMap`) for both maps, with the same icons and the same press. On Political a place with many shows one icon with how many are there, and opens as he goes nearer or presses it. On Plain and Yours only, as his robots are, so the coloured maps stay clear.
+- **Also in his picture, not said by him:** on the Atlas everybody has the same black icon, so only the name tells them apart. Claude A is putting his own photo on each person (25 Dec 02:11), which could be the icon.
+- **How sure:** read in the code, and it fits his two pictures.
+- **State:** open, waiting on his word about how it should look. Found by the owner, written down by Claude B. Not started.
