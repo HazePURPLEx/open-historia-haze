@@ -36,7 +36,7 @@ class Clay:
         N=vn(s.P,s.T); N=np.c_[N[:,0]*s.side,N[:,1:]]; c=(s.now('cornerL')[1]+(s.now('lipU')[1]+s.now('lipL')[1])/2)/2; u=s.P[:,1]>c; near=(np.abs(s.P[:,0])<.034)&(s.P[:,2]>s.now('cornerL')[2]-.012)&(np.abs(s.P[:,1]-c)<.022); L=s.lip*near; q=np.clip(L,0,1); s.add(q*ss(0,.012,.026-np.abs(s.P[:,0])),N*np.where(u,up,low)[:,None]); r=4*q*(1-q); s.add(r,N*edge)
         if bow: t=s.now('lipTop'); s.add(s.ball([.0050,t[1],t[2]],[4.5,5,9]),[0,bow,bow*.25]); s.add(s.ball([0,t[1],t[2]],[3.2,5,9]),[0,-bow*.6,-bow*.3])
     def done(s):
-        d=s.P-s.start; a=np.ones(len(d),bool); a[np.unique(s.h.F)]=0; a[s.h.ev]=0; a&=np.linalg.norm(s.start-s.m['lipL'],axis=1)<.06; d[a]=[0,0,-.0016]   # the teeth: as they were, and a little further in, so that they don't show at the set-in corners
+        d=s.P-s.start; a=np.ones(len(d),bool); a[np.unique(s.h.F)]=0; a[s.h.ev]=0; a&=np.linalg.norm(s.start-s.m['lipL'],axis=1)<.06; d[a]=0; d[a,2]=-.0014-.004*ss(.011,.021,np.abs(s.start[a,0]))   # the teeth: as they were, and a little further in, so that they don't show at the set-in corners
         return s.D+s.h.level(d)
 
 def common(c,philtrum=1.,pout=None,mouth=1.,sulcus=1.,ball=1.,wing=1.,socket=1.,bone=1.,hollow=1.,jaw=1.,brow=1.,**_):
@@ -46,7 +46,7 @@ def common(c,philtrum=1.,pout=None,mouth=1.,sulcus=1.,ball=1.,wing=1.,socket=1.,
     c.push(('lipTop',4.2,.3,0),[4,3.2,9],[0,.9*q,.35*q]); c.push(('lipTop',0,0,0),[2.6,3,9],[0,-.35*q,-.1*q]); c.push(('lipTop',12,-1.5,-4),[6,3.5,9],[0,-.5*q,-.2*q])
     y=(c.now('lipTop')[1]+c.now('lipL')[1])/2; z=c.now('lipL')[2]; c.add(c.ball([0,y,z],[4,4,11]),[0,-.55*q,.35*q]); c.add(c.ball([.009,y,z-.002],[5.5,3.5,11]),[0,.5*q,.1*q]); c.push('cornerL',[6,5,10],[0,.1*q,-1.1*q]); c.push(('cornerL',8,-1,-4),[10,12,16],[0,0,.45*q])
     c.push(('lipL',5.8,0,0),[5,4.5,9],[0,-.1*q,.65*q]); c.push(('lipL',0,0,0),[3,4.5,9],[0,0,-.25*q])
-    q=(2. if c.h.who=='him' else 1.) if pout is None else pout; c.add(c.ball([0,(c.now('lipTop')[1]*.45+c.now('lipL')[1]*.55),c.now('lipL')[2]],[15,5.5,10]),[0,0,1.1*q]); c.push(('lipTop',0,1,0),[14,4.5,10],[0,0,-.9*q]); c.smooth(('lipTop',0,-2,0),[14,9,10],2); c.smooth(('lipBot',0,1,0),[13,7,10],3); c.smooth(('cornerL',3,0,0),[7,6,10],6,.5); him=c.h.who=='him'; c.push(('lipL',0,1.5,0),[17 if not him else 12,5,9],[0,.8 if him else .5,0])   # from the side the upper lip is round, not a shelf
+    q=(2. if c.h.who=='him' else 1.) if pout is None else pout; c.add(c.ball([0,(c.now('lipTop')[1]*.45+c.now('lipL')[1]*.55),c.now('lipL')[2]],[15,5.5,10]),[0,0,1.1*q]); c.push(('lipTop',0,1,0),[14,4.5,10],[0,0,-.9*q]); c.smooth(('lipTop',0,-2,0),[14,9,10],2); c.smooth(('lipBot',0,1,0),[13,7,10],3); c.smooth(('cornerL',6.2,0,-1),[5.8,6,10],6,.5); him=c.h.who=='him'; c.push(('lipL',0,1.5,0),[17 if not him else 12,5,9],[0,.8 if him else .5,0])   # from the side the upper lip is round, not a shelf
     q=sulcus; c.push(('sulcus',0,.6,0),[13,4.5,12],[0,0,-1.3*q]); c.push(('chin',0,6,0),[13,9,16],[0,0,.7*q])
     q=ball; c.push('nose',[8,7,10],[0,.1*q,.5*q]); c.push(('nose',0,-3.6,-3),[6,4,9],[0,-.2*q,.6*q]); c.smooth(('nose',0,0,-3),[9,9,11],6,.15); c.push(('nose',7.2,1.5,-6),[3.4,6,7],[-.7*q,0,-.4*q])
     q=wing; c.push(('wingL',0,.5,1),[6,6,8],[.55*q,.1*q,.35*q]); c.push(('wingL',3.2,4.5,-1),[5,4.5,9],[-.2*q,0,-.7*q])
