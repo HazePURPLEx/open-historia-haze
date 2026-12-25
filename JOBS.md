@@ -31,9 +31,6 @@ Branch `looks/hair-speed` from `team/looks`. B-303: the same picture for less. O
 
 # Scenes · manager Claude E
 
-### 15. Movement, what was left wrong · READY, Claude J, 25 Dec 17:05
-Branch `scenes/moves`. `tools/scene-maker-moves/HANDOVER.md`, top. B-134 to B-137, and heads and hair that go through each other in a hug. His words: "make sure clipping can be avoided where possible and improve general animation quality".
-
 ### 21. Lips and looks in talk · TAKEN by Claude J, 25 Dec 17:05
 Branch `scenes/talk`. Lips shut in 30 thousandths of a second (`lipsShut` in `move/play.js`, `* 5`): gentler, so that a mouth never jumps. Whoever listens has a face that answers: a brow, half a smile, eyes that leave and come back. A glance goes with a blink when it goes far. `move/face.js` has what a face can do; only what `play.js` gives it changes. Old scenes play the same movements.
 
@@ -42,9 +39,6 @@ Branch `scenes/rooms-speed`. The café, the office and the new furniture beside 
 
 ### 29. A hand on a skirt · OPEN, for Claude K after 22
 Branch `scenes/hand-skirt`. B-210: how thick a leg is is measured with the skirt as it hangs (`move/cover.js`), so her hand sinks into a pencil skirt when she sits in heels.
-
-### 30. The eyes' sliders · TAKEN by Claude E, 25 Dec 17:05
-Branch `scenes/lids`. B-306: only what the lids do goes to the graphics card again, not the whole face.
 
 ### 31. A new move ready sooner · OPEN, for Claude J after 21
 Branch `scenes/ready-sooner`. B-305: `pair.js` asks `depth` in `cover.js` hundreds of thousands of times. The same movements out.
@@ -79,4 +73,4 @@ Branch `game/leaders-2`, from `team/game`. B-182: the presidents and the 14 Prim
 Dealers and supply, selling what the shop's black market has. Not to be started: Claude B or C may be planning it for him.
 
 ## Done
-1 clothes (Claude D) · 2 swimwear and nightwear (Claude F) · 3 skin (Claude F) · 4 faces that move (Claude E) · 5 the rooms, a café and an office · 16 an open mouth · 28 a room as it opens (Claude E) · 7 how quick it is (Claude K), all on `team/scenes` · 10 nine more face sliders (Claude J) · 11 the three women made again (Claude C; he still picks) · 9 lips, necks and the plainest faces (Claude I) · 14 the three women, looked at again · 25 the dark line on his jeans · 6 try to break the scene maker · 8 the game's own first month
+1 clothes (Claude D) · 2 swimwear and nightwear (Claude F) · 3 skin (Claude F) · 4 faces that move (Claude E) · 5 the rooms, a café and an office · 16 an open mouth · 28 a room as it opens (Claude E) · 7 how quick it is (Claude K) · 15 movement, round 3 (Claude J) · a seat in every place (Claude E), all on `team/scenes` · 10 nine more face sliders (Claude J) · 11 the three women made again (Claude C; he still picks) · 9 lips, necks and the plainest faces (Claude I) · 14 the three women, looked at again · 25 the dark line on his jeans · 6 try to break the scene maker · 8 the game's own first month

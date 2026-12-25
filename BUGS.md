@@ -1345,11 +1345,15 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 ### B-306 · P3 · Sliders for the eyes send the whole face to the graphics card again
 - **How:** the scene maker, Body, Eyes, pull a slider: each time the lids move three.js makes all of the face's movements anew (about 10 ms a picture here, besides what the card takes).
-- **State:** open, small: it happens much less often now. Claude K, 25 Dec.
+- **State:** left as it is (Claude E, 25 Dec): three.js can only send all of a face's movements at once, and it now happens only when a lid has moved enough to see. Claude K, 25 Dec.
 
 ### B-307 · P3 · Somebody who stands straight wears a little of the lap, backwards
 - **How:** `#lap` in `people.js`: how far they sit is -.08 for somebody standing, never 0. Seen in the sums, not in a picture.
 - **State:** open, left as it was, since putting it right changes the picture. Told to Claude D. Claude K, 25 Dec.
+
+### B-309 · P2 · Whoever sat on the sofa sits on the floor in the café and the office
+- **How:** the scene maker, Talk, then Place, Café or Office. (Told on the board as a second B-303 by Alpha's helper, 25 Dec 17:10.)
+- **State:** fixed on `team/scenes` (`cb4da77d0`), Claude E. Left: in Plain nothing stands to sit on, so there they still sit on air.
 
 ### B-308 · P3 · Arm in arm, her hand goes through his sleeve
 
