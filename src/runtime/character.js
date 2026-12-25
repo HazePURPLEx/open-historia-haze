@@ -908,6 +908,16 @@ export const withStay = (before, after) => {
   const stay = spotOf(was) || spotOf(pinned) || spotOf(was.stay);
   return stay ? { ...after, possessions: after.possessions.map((item) => (item.id === home.id ? { ...item, stay } : item)) } : after;
 };
+// What was in a property he no longer has goes with him: a thing that says no place is at his home, wherever that is (HazePURPLEx, 2026-12-25;
+// BUGS.md B-177). A thing is in it where its place is the property's own name, or says nothing its name and town don't ("His room in Hackney" of
+// the "Rented room in a shared house in Hackney") and more than the town, and names no other property of his.
+export const withThingsAlong = (before, after) => {
+  const kept = new Set(list(after?.possessions).map((item) => item.id)), gone = list(before?.possessions).filter((item) => isProperty(item) && !item.heldBy && !kept.has(item.id));
+  if (!gone.length) return after;
+  const words = (text) => fold(text).split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 3), left = after.possessions.filter(isProperty);
+  const inIt = (home, place) => { const name = new Set(words(home.name)), town = new Set(words(home.location)), said = words(place); return same(place, home.name) || (said.length > 0 && said.every((word) => name.has(word) || town.has(word)) && said.some((word) => name.has(word) && !town.has(word))); };
+  return { ...after, possessions: after.possessions.map((item) => (item.location && !isProperty(item) && !left.some((home) => same(item.location, home.name)) && gone.some((home) => inIt(home, item.location)) ? { ...item, location: "" } : item)) };
+};
 // And the other way: his Schedule's home set to a property of his by its name ("[SCHEDULE] home set | where: Hackney
 // flat") makes it the one he lives in on his sheet too, or the two would name different homes (BUGS.md B-27). `was`: his
 // Schedule's home before the line. A place that is no property of his, or two of one name, changes nothing here.
@@ -1892,6 +1902,7 @@ export const fileCharacterReply = (world, reply, { player = "", date = "", publi
   const changed = JSON.stringify(done.character) !== JSON.stringify(before) || done.delta !== 0 || done.took.length > 0;
   if (!changed) return { world, changed: false, notes: done.warnings, gifts: [], reply: shown };
   // A new home of his moves where his Schedule says he is on a day with nothing planned (runtime/property.js).
+  done.character = withThingsAlong(before, done.character);
   const homed = withHomeFollowed(world, before, done.character);
   const moved = withFortune({ ...homed, character: withStay(before, done.character) }, player, done.delta, done.character.settings.fortuneStat);
   // Bought past what he had: kept, as the story told it, and said (review, 2026-12-10: Fortune went below zero unsaid).

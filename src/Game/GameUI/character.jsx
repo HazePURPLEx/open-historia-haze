@@ -54,7 +54,7 @@ import { sharesHeld } from "../../runtime/enterprise.js";
 import { moneyAYear } from "../../runtime/phoneLife.js";
 import {
   BUSINESS_STATUSES, JOB_STATUSES, REGULAR_CHOICES, regularSaid, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, worthWith, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
-  withHomeFollowed, PROPERTY_USES, taxRates,
+  withHomeFollowed, withThingsAlong, PROPERTY_USES, taxRates,
 } from "../../runtime/character.js";
 import { BodyAndLooks } from "./you/BodyAndLooks.jsx";
 import { POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
@@ -445,7 +445,7 @@ export const SheetScreen = ({ which, onClose }) => {
       assertNoTurnRunning();
       // Entered in the history of changes as the player's own (runtime/recordChanges.js).
       // (A new home of his moves his Schedule's home, as one the Advisor files does.)
-      await mutateWorldState((world) => { const before = normalizeCharacter(world?.character); const after = change(before); return withRecordChange(world, withNamesFollowed(world, { ...withHomeFollowed(world, before, after), character: after }), { source: which === "business" ? "You (Business)" : "You (Your page)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }); });
+      await mutateWorldState((world) => { const before = normalizeCharacter(world?.character); const after = withThingsAlong(before, change(before)); return withRecordChange(world, withNamesFollowed(world, { ...withHomeFollowed(world, before, after), character: after }), { source: which === "business" ? "You (Business)" : "You (Your page)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }); });
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));

@@ -5,6 +5,7 @@ import React, { useMemo, useState } from "react";
 import { GIFTS, reachablePeople } from "../../runtime/phoneLife.js";
 import { canOffer, hisDrugs, onNow, takeOne } from "../../runtime/drugs.js";
 import { BLACK_MARKET, SHOP, buyFrom } from "../../runtime/shop.js";
+import { TakeCash } from "./phoneMoney.jsx";
 import { Act, AppBar, Buttons, Form, INK, INK_FAINT, INK_SOFT, INPUT, LINE, Labelled, PickPerson, Problem, Scroll, Section, Tabs, stroke } from "./phoneKit.jsx";
 import { usePhoneWrite } from "./phoneWrite.js";
 
@@ -34,16 +35,17 @@ const Offer = ({ drug, people, onSend, onDone }) => {
   );
 };
 
-export const ShopApp = ({ world, date, fmt, fortune, cash = 0, as = "", onGift, onOffer, onHome }) => {
+export const ShopApp = ({ world, date, fmt, fortune, cash = 0, purse = null, as = "", onGift, onOffer, onHome }) => {
   const [shelf, setShelf] = useState("clothes");
   const [behind, setBehind] = useState(false);
   const [done, setDone] = useState("");
   const [offering, setOffering] = useState("");
+  const [taking, setTaking] = useState(false);
   const { busy, error, setError, write } = usePhoneWrite(), funds = behind ? cash : fortune;   // (the black market takes cash and nothing else)
   const have = useMemo(() => hisDrugs(world), [world]);
   const on = useMemo(() => onNow(world, "", date).filter((drug) => drug.feel), [world, date]);
   const people = useMemo(() => (offering ? reachablePeople(world).filter((person) => canOffer(world, person.name, date)) : []), [world, date, offering]);
-  const turn = (next) => { setBehind(next); setDone(""); setError(""); setOffering(""); };
+  const turn = (next) => { setBehind(next); setDone(""); setError(""); setOffering(""); setTaking(false); };
   const buy = async (goods) => {
     setDone("");
     if (await write((now, at) => { const out = buyFrom(now, at.player, { id: goods.id, date: at.date }); return out.problem ? out : out.world; })) setDone(goods.drug ? `Bought: ${goods.name}.` : as ? `Bought: ${goods.name}. It's with ${as}'s gear, in Who you are.` : `Bought: ${goods.name}. It's with your things on the You screen.`);
@@ -64,9 +66,11 @@ export const ShopApp = ({ world, date, fmt, fortune, cash = 0, as = "", onGift, 
       {!behind && <Tabs at={shelf} onPick={(key) => { setShelf(key); setDone(""); setError(""); }} tabs={[["clothes", "Clothes"], ["gear", "Gear"], ["gifts", "Gifts"], ["gadgets", "Gadgets"]]} />}
       <div role="status" style={{ color: INK_SOFT, fontSize: "0.75rem", lineHeight: 1.4, padding: "0.45rem 0.95rem" }}>
         {behind && <b style={{ color: INK }}>Cash only. </b>}
-        {done || (behind ? <><span data-no-translate>{as || "You"}</span>{as ? " has " : " have "}<span data-no-translate>{fmt(cash)}</span> in cash. To take some out of the bank, tell your Advisor.</> : as ? <><span data-no-translate>{as}</span> has <span data-no-translate>{fmt(fortune)}</span>.</> : <>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>.</>)}
+        {done || (behind ? <><span data-no-translate>{as || "You"}</span>{as ? " has " : " have "}<span data-no-translate>{fmt(cash)}</span> in cash.</> : as ? <><span data-no-translate>{as}</span> has <span data-no-translate>{fmt(fortune)}</span>.</> : <>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>.</>)}
         <Problem>{error}</Problem>
+        {behind && purse?.bank > 0 && !taking && <div style={{ marginTop: "0.4rem" }}><Act tone="#0f766e" onClick={() => setTaking(true)}>Take out cash</Act></div>}
       </div>
+      {behind && taking && <TakeCash purse={purse} fmt={fmt} onDone={() => setTaking(false)} />}
       <Scroll key={behind ? "behind" : shelf}>
         {!behind && shelf !== "gifts" && SHOP.filter((goods) => goods.shelf === shelf).map(row)}
         {!behind && shelf === "gifts" && GIFTS.map((gift) => <Goods key={gift.item} name={gift.item} price={fmt(gift.price)}><Act label={`Send ${gift.item} to someone`} tone="#be185d" onClick={() => onGift(gift.item)}>Send it</Act></Goods>)}

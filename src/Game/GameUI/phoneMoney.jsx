@@ -7,7 +7,7 @@ import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { cardRoleOf } from "../../runtime/people.js";
 import { normalizeCircle } from "../../runtime/circle.js";
-import { GIFTS, businessesOf, companyAccounts, moneyAYear, reachablePeople, sendGift, sendMoney } from "../../runtime/phoneLife.js";
+import { GIFTS, businessesOf, companyAccounts, moneyAYear, reachablePeople, sendGift, sendMoney, takeOutCash } from "../../runtime/phoneLife.js";
 import { Act, AppBar, Buttons, Empty, Form, INK, INK_FAINT, INK_SOFT, INPUT, LINE, Labelled, PickPerson, Problem, Row, Scroll, Section, Tabs } from "./phoneKit.jsx";
 import { toYou } from "./household.jsx";
 import { usePhoneWrite } from "./phoneWrite.js";
@@ -48,10 +48,25 @@ const Balance = ({ label, value, children = null }) => (
 const Statement = ({ lines, fmt }) => lines.slice(0, 40).map((line, index) => (
   <Row key={`${line.date}${index}`} left={toYou(line.text)} sub={formatGameDateReadable(line.date, "D MMM YYYY") || line.date} right={fmt(line.amount, { signed: true })} tone={line.amount < 0 ? BAD : GOOD} />
 ));
+// Cash out of the bank into his pocket, on the Bank's page and on the black market's (phoneShop.jsx). `purse`: whose (character.js purseOf).
+export const TakeCash = ({ purse, fmt, onDone }) => {
+  const [amount, setAmount] = useState("");
+  const { busy, error, write } = usePhoneWrite();
+  const take = async () => { if (await write((now, at) => { const out = takeOutCash(now, at.player, { amount: Number(amount), date: at.date }); return out.problem ? out : out.world; })) onDone(Number(amount)); };
+  return (
+    <Form onSubmit={() => void take()}>
+      <Labelled label="How much cash"><input type="number" min="0" step="0.01" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} style={INPUT} /></Labelled>
+      <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}><span data-no-translate>{purse.name || "You"}</span>{purse.name ? " has " : " have "}<span data-no-translate>{fmt(purse.bank)}</span> in the bank.</div>
+      <Problem>{error}</Problem>
+      <Buttons><Act quiet onClick={() => onDone(0)}>Back</Act><Act type="submit" tone="#0f766e" disabled={busy || !(Number(amount) > 0)}>Take it out</Act></Buttons>
+    </Form>
+  );
+};
 export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, onHome, onSent, player = "", date = "" }) => {
   const companies = useMemo(() => companyAccounts(world), [world]);
   const [at, setAt] = useState("me");
   const [sending, setSending] = useState(false);
+  const [taking, setTaking] = useState(false);
   const firm = companies.find((entry) => entry.name === at) || null;
   // All of it, as the Character screen counts it (phoneLife.js moneyAYear): rent and bills, salaries, the businesses he owns himself, his army.
   const yearKept = useRuntimeState("world", (kept) => JSON.stringify(moneyAYear(kept, player, { date })), `${player}|${date}`);
@@ -64,8 +79,8 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
     <>
       <AppBar title="Bank" onHome={onHome} />
       {/* (More accounts than a phone's width has room for are picked from a list.) */}
-      {companies.length > 2 && <div style={{ padding: "0.55rem 0.8rem 0.2rem" }}><select value={firm ? at : "me"} aria-label="Whose account" onChange={(event) => { setAt(event.target.value); setSending(false); }} style={INPUT}><option value="me">You</option>{companies.map((entry) => <option key={entry.name} value={entry.name} data-no-translate>{entry.name}</option>)}</select></div>}
-      {companies.length > 0 && companies.length < 3 && <Tabs at={firm ? at : "me"} onPick={(key) => { setAt(key); setSending(false); }} tabs={[["me", "You"], ...companies.map((entry) => [entry.name, entry.name])]} />}
+      {companies.length > 2 && <div style={{ padding: "0.55rem 0.8rem 0.2rem" }}><select value={firm ? at : "me"} aria-label="Whose account" onChange={(event) => { setAt(event.target.value); setSending(false); setTaking(false); }} style={INPUT}><option value="me">You</option>{companies.map((entry) => <option key={entry.name} value={entry.name} data-no-translate>{entry.name}</option>)}</select></div>}
+      {companies.length > 0 && companies.length < 3 && <Tabs at={firm ? at : "me"} onPick={(key) => { setAt(key); setSending(false); setTaking(false); }} tabs={[["me", "You"], ...companies.map((entry) => [entry.name, entry.name])]} />}
       <Scroll>
         {firm ? <>
           <Balance label={<><Link to={{ kind: "company", of: "company", name: firm.name }}>{firm.name}</Link>{"'s account"}</>} value={fmt(firm.bank)} />
@@ -75,8 +90,10 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
             {runway && <div style={{ color: lasts !== null && lasts < 3 ? BAD : INK_SOFT, fontSize: "0.75rem", marginTop: "0.25rem" }}>{runway}</div>}
             {/* The cash on him, apart from the bank (runtime/character.js cash). */}
             <div style={{ color: INK_SOFT, fontSize: "0.78rem", marginTop: "0.35rem" }}>On you: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(sheet.cash || 0)}</span> in cash</div>
-            {fortune !== null && !sending && <div style={{ marginTop: "0.6rem" }}><Act tone="#0f766e" onClick={() => setSending(true)}>Send money</Act></div>}
+            {purse?.name && <div style={{ color: INK_SOFT, fontSize: "0.78rem" }}><span data-no-translate>{purse.name}</span> has <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(purse.cash || 0)}</span> in cash</div>}
+            {fortune !== null && !sending && !taking && <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.6rem" }}><Act tone="#0f766e" onClick={() => setSending(true)}>Send money</Act>{purse?.bank > 0 && <Act tone="#0f766e" onClick={() => setTaking(true)}>Take out cash</Act>}</div>}
           </Balance>
+          {taking && <TakeCash purse={purse} fmt={fmt} onDone={() => setTaking(false)} />}
           {sending && <SendMoney world={world} currency={currency} from={purse?.name ? `${purse.name} sends it, and has ${fmt(purse.bank)}.` : ""} onDone={(to) => { setSending(false); if (to) onSent(to); }} />}
           <Section title="Each year">
             <Row left="Coming in (jobs, businesses)" right={fmt(income)} tone={GOOD} />

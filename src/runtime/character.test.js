@@ -996,3 +996,15 @@ test("what the bank can't pay of his bills comes out of the cash on him; the ban
   assert.deepEqual(of(month(world(10, 5))), [0, 0, 15], "with neither, the rest is unpaid as before");
   assert.deepEqual(of(month(world(0, 0, { businesses: [{ name: "Stall", status: "active", stake: 100, income: 365, cash: true }] }))), [0, 0, 0], "this month's cash takings count");
 });
+
+test("what was in a home he gave up comes with him (B-177)", async () => {
+  const { fileCharacterReply } = await import("./character.js");
+  const at = (location, more = {}) => ({ name: more.name || location, category: "Gear", location, ...more });
+  const w = { character: { possessions: [{ name: "Rented room in a shared house in Hackney", category: "Properties", location: "London", home: true }, { name: "Flat in Camden", category: "Properties", location: "London" },
+    at("His room in Hackney", { name: "Laptop" }), at("London", { name: "Van" }), at("A lock-up in Hackney", { name: "Bike" }), at("Flat in Camden", { name: "Sofa" }), { name: "Phone", category: "Gear", carried: true }] } };
+  const where = (world) => Object.fromEntries(world.character.possessions.map((item) => [item.name, item.location]));
+  const moved = fileCharacterReply(w, "[CHARACTER] item update | name: Flat in Camden | home: yes\n[CHARACTER] item remove | name: Rented room in a shared house in Hackney", { player: "p", date: "2016-03-04" }).world;
+  assert.deepEqual([where(moved).Laptop, where(moved).Van, where(moved).Bike, where(moved).Sofa], ["", "London", "A lock-up in Hackney", "Flat in Camden"]);
+  // Kept as well as the new one: what is in it stays there.
+  const both = fileCharacterReply(w, "[CHARACTER] item update | name: Flat in Camden | home: yes", { player: "p", date: "2016-03-04" }).world; assert.equal(where(both).Laptop, "His room in Hackney");
+});

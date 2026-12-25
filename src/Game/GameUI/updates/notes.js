@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // updateNotices.js, phoneMoney.jsx TakeCash, runtime/phoneLife.js takeOutCash, character.js withThingsAlong.
+  {
+    id: "2026-12-cash-button",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Cash, and moving home",
+      items: [
+        "A new player gets no old update notices before the first screen. Press the logo on the menu to read them all.",
+        "Take cash out of the bank yourself: there is a button in the Bank, and one on the black market.",
+        "Give up a home and what you kept there comes with you, instead of staying in the old room.",
+      ],
+    }],
+  },
   // runtime/taking.js, drugs.js, belongings.js, character.js (docs/integration/inventory/taking.md).
   {
     id: "2026-12-drink-and-smoke",
