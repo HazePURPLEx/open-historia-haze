@@ -5,7 +5,7 @@ H=os.path.dirname(os.path.abspath(__file__)); R=os.path.abspath(H+'/../../src/Sc
 SWIM='swim' in sys.argv[2:]; NAME='swim' if SWIM else 'clothes'
 KEYS={w:[f'{s}.{o["key"]}' for s in (('under',) if SWIM else ())+('top','bottom','onepiece','over','shoes','glasses','earrings','necklace') for o in W[w][s] if o['key']!='none' and SWIM==bool(o.get('swim') or o.get('home'))] for w in ('her','him')}
 SEE=dict(under=(3.3,25,.90,3),top=(1.55,25,1.18,3),bottom=(2.3,25,.52,4),onepiece=(3.3,25,.86,3),over=(1.75,25,1.12,3),shoes=(.95,35,.10,14),glasses=(.62,20,None,2),earrings=(.42,72,None,2),necklace=(.52,8,1.36,3))
-TINT={'top':'cream','bottom':'denim','onepiece':'forest','over':'charcoal','shoes':'black'}; OWN={'under.swimsuit':'navy','under.bikini':'teal','under.sporty':'rust','under.laceset':'cream','under.bralette':'sage','under.bodysuit':'black','under.boxerbriefs':'charcoal','under.swimtrunks':'navy','top.rashvest':'sky','top.pyjamatop':'sky','bottom.pyjamas':'sky','bottom.swimshorts':'teal','bottom.sarongskirt':'mustard','onepiece.chemise':'rose','over.robe':'oat','over.leather':'black','over.coat':'camel','over.blazer':'navy','over.bomber':'olive','bottom.trousers':'charcoal','bottom.chinos':'oat','bottom.pencilskirt':'charcoal','bottom.leggings':'black','bottom.joggers':'grey','onepiece.cocktail':'wine','onepiece.slip':'rose','onepiece.jumpsuit':'navy','shoes.trainers':'white','top.hoodie':'grey','top.polo':'navy','top.turtleneck':'oat','shoes.heels':'red','shoes.sandals':'brown','shoes.longboots':'brown','top.blouse':'rose'}
+TINT={'top':'cream','bottom':'denim','onepiece':'forest','over':'charcoal','shoes':'black'}; OWN={'under.swimsuit':'navy','under.bikini':'teal','under.sporty':'rust','under.laceset':'wine','under.bralette':'sage','under.bodysuit':'black','under.boxerbriefs':'charcoal','under.swimtrunks':'navy','top.rashvest':'sky','top.pyjamatop':'sky','bottom.pyjamas':'sky','bottom.swimshorts':'teal','bottom.sarongskirt':'mustard','onepiece.chemise':'rose','over.robe':'oat','over.leather':'black','over.coat':'camel','over.blazer':'navy','over.bomber':'olive','bottom.trousers':'charcoal','bottom.chinos':'oat','bottom.pencilskirt':'charcoal','bottom.leggings':'black','bottom.joggers':'grey','onepiece.cocktail':'wine','onepiece.slip':'rose','onepiece.jumpsuit':'navy','shoes.trainers':'white','top.hoodie':'grey','top.polo':'navy','top.turtleneck':'oat','shoes.heels':'red','shoes.sandals':'brown','shoes.longboots':'brown','top.blouse':'rose'}
 if sys.argv[1]=='spec':
     o=[]
     for w in ('her','him'):
@@ -18,7 +18,7 @@ if sys.argv[1]=='spec':
             if not SWIM and (s in('bottom','onepiece')) or (s=='over' and g=='coat'): wear['shoes']='flats' if w=='her' else 'trainers'
             if g in('cocktail','slip','jumpsuit','pencilskirt'): wear['shoes']='heels'
             if s=='necklace': wear['top']='vest'
-            c={a:OWN.get(f'{a}.{wear[a]}',t) for a,t in TINT.items()}; c['under']=OWN.get(f'under.{wear["under"]}','charcoal')
+            c={a:OWN.get(f'{a}.{wear[a]}',t) for a,t in TINT.items()}; c['under']=OWN.get(f'under.{wear["under"]}','cream' if SWIM else 'charcoal')
             if s=='necklace': c['top']='charcoal'
             if s=='over': c['top']='white'
             if g=='sarongskirt': wear.update(under='swimsuit',top='none'); c['under']='navy'
