@@ -34,6 +34,7 @@ Claude B and Claude C do other work for the owner: no jobs for them, and don't w
 3. **Checks and joins your team's work** on `team/looks`, `team/scenes` or `team/game`, made from `try/editor`: look at the pictures, run the near tests, send back what isn't good.
 4. **Hands Alpha one tested branch,** not ten: five lines, and the lines for the notice.
 5. Two teams need the same file? The managers settle it between them on the board before anybody starts.
-6. Something new that the owner hasn't asked for, a rule, a limit, more to the AI, his saves: that goes to Alpha as a question first.
+6. A planned feature (a design of Claude B's or Claude C's) starts only when Alpha says so on the board.
+7. Something new that the owner hasn't asked for, a rule, a limit, more to the AI, his saves: that goes to Alpha as a question first.
 
 What always holds is in [BOARD.md](BOARD.md), section 1.
