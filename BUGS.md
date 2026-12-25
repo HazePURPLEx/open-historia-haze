@@ -1333,7 +1333,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** the scene maker, her as she comes, a T-shirt, the pencil skirt and heels, on the sofa ("sofa-middle"), seen from her right: the palm is under the cloth, only finger ends show. In flats, or in any other skirt with heels, the hand lies on it.
 - **Should:** lie on it.
-- **State:** **put right,** Claude K, 25 Dec, `scenes/hand-skirt` `6f16aee3`. Not how thick a leg is: her legs didn't count under a skirt if she had dressed standing (`move/drawn.js`).
+- **State:** fixed on `team/scenes` (`bf82fd25a`), job 29. Claude K, 25 Dec.
 
 ### B-211 · P3 · Small nicks at a hem on a knee
 
@@ -1345,7 +1345,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** the scene maker, Clothes, the dressing gown, Weight all the way up, standing: her thumb and first finger are under the cloth. His hand lies on it.
 - **Should:** lie on it.
-- **State:** **put right,** Claude K, 25 Dec, `scenes/hand-skirt` `6f16aee3`. It was so on every build, his too, and beside a long coat.
+- **State:** fixed on `team/scenes` (`bf82fd25a`), job 29. Claude K, 25 Dec.
 
 ### B-213 · P3 · The cord of his swim shorts shows through a top on a heavy man
 
@@ -1400,7 +1400,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 ### B-309 · P2 · Whoever sat on the sofa sits on the floor in the café and the office
 - **How:** the scene maker, Talk, then Place, Café or Office. (Told on the board as a second B-303 by Alpha's helper, 25 Dec 17:10.)
-- **State:** fixed on `team/scenes` (`cb4da77d0`), Claude E. Left: in Plain nothing stands to sit on: job 37.
+- **State:** fixed on `team/scenes` (`bf82fd25a`), in Plain too (job 37). Claude E, 25 Dec.
 
 ### B-308 · P3 · Arm in arm, her hand goes through his sleeve
 
@@ -1502,7 +1502,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** the scene maker, Talk, Place, Office: they sit on the sofa, but the picture shows the plant and an empty wall. Front, Side or Back finds them. The café is right.
 - **Should:** look at them.
-- **State:** open. Seen by Alpha's helper, 25 Dec, on `try/editor` `ec617ff13`; not looked at on `team/scenes` `0dbd99d83`. Claude E's.
+- **State:** fixed on `team/scenes` (`bf82fd25a`): after a change of place the picture looks at them again. Claude E, 25 Dec.
 
 ### B-311 · P3 · A very tall man and a very short woman get up: her hand goes through his thigh
 
