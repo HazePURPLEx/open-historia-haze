@@ -211,8 +211,8 @@ export const hairMaterial = (strips, bars) => {
       // A lock is light on the round of it and dark in the gaps: fair hair goes from brown or deep gold there to its own colour on top, never one pale colour all over.
       float lum = dot(tint, vec3(.30, .59, .11)), fair = smoothstep(.03, .35, lum), tone = mix(hs.g, .5, .30 * min(far * .5, 1.)), groove = smoothstep(.30, .92, hs.a), top = smoothstep(.12, .80, vHa.y * mix(.40, 1., groove));
       hairD = mix(.30, 1., vHa.y) * mix(.55, 1., groove); hairJ = (hs.g - .5) * .22 + (vHa.z - .5) * .10; hairThin = .22 * smoothstep(.3, 1., vP.y) + .04;
-      vec3 deep = pow(tint, vec3(1.45, 1.60, 1.75)) * vec3(1.08, 1., .80) * mix(.30, .44, fair), c = mix(deep, tint * 1.14 + .008 * (1. - fair), top) * mix(.62, 1.38, tone) * (.90 + .20 * vHa.z);
-      { float k = (.25 + 2.2 * tone * tone) * top; hairS1 = (vec3(.030) + tint * .035) * k; hairS2 = (pow(tint, vec3(.75)) * .13 + vec3(.020, .0185, .0170) * (1. - .6 * fair)) * k; } diffuseColor.rgb = c;`,
+      vec3 deep = pow(tint, vec3(1.45, 1.60, 1.75)) * vec3(1.08, 1., .80) * mix(.30, .44, fair), c = mix(deep, tint * 1.14 + vec3(.014, .012, .0105) * (1. - fair), top) * mix(.62, 1.38, tone) * (.90 + .20 * vHa.z);
+      { float k = (.25 + 2.2 * tone * tone) * top; hairS1 = (vec3(.030) + tint * .035) * k; hairS2 = (pow(tint, vec3(.75)) * .13 + vec3(.030, .0275, .025) * (1. - .75 * fair)) * k; } diffuseColor.rgb = c;`,
     rough: "", normal: /* glsl */`normal *= faceDirection; hairT = normalize(vTan); {   // (a lock is lit by the way the hair lies, whichever side of it is seen)
       vec3 side = normalize(cross(normal, hairT)); normal = normalize(normal + side * (hs.b - .5) * 1.1 * (1. - .5 * min(far * .5, 1.))); hairT = normalize(hairT + normal * (hs.g - .5) * .12); }`,
     cut: /* glsl */`{ float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); diffuseColor.a = clamp(diffuseColor.a + (n - .5) * .24 * step(diffuseColor.a, .98), 0., 1.); if (diffuseColor.a < .14) discard; }`,
