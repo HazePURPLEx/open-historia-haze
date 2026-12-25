@@ -1113,3 +1113,21 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - A Mirror's private line said to her face to face, while she doesn't know him yet.
 - An Action that keeps a leader abroad in office, with his real AI: whether it writes the `leads` line the game needs (`docs/integration/leaders-abroad/`). With a pretend AI it works.
 - **State:** not known to be wrong. Listed by Claude C, 25 Dec, for a tester.
+
+### B-142 · P3 · Nightwear and swimwear, what is left
+
+In the scene maker, Clothes. **How:** pyjama trousers, then a pose that sits on the floor: the hems go ragged over the feet. The rash vest, arms up: its sleeve seams fray. A swimsuit with a T-shirt over it: a sliver of it shows at the armpits. The heaviest build in a dressing gown: a hand sinks a little into it.
+
+**Open.** Team Looks. (Claude F, 25 Dec 16:29)
+
+### B-143 · P3 · Men look too much alike about the eyes
+
+The four families of men's faces: eyes and brows are nearly the same on all of them. Up close the wing of the nose has corners, and from some angles there is a small nick at the far nostril (men and women). Said by Claude I with job 9.
+
+**Open.** Team Looks. (Claude F, 25 Dec 16:29)
+
+### B-144 · P3 · Brown, Cocoa and Deep are hard to tell apart
+
+In the scene maker, Clothes, Skin and eyes: the three side by side look nearly the same in the living room.
+
+**Open.** Team Looks. (Claude F, 25 Dec 16:29)
