@@ -197,7 +197,8 @@ export default defineConfig(({ mode }) => ({
   // save/load (and the game's runtime endpoints) work with hot-reload too.
   server: {
     proxy: {
-      '/api': 'http://localhost:3000',
+      // The page's own Host goes with it: the server refuses a write whose Origin and Host differ (server/security.js).
+      '/api': { target: 'http://localhost:3000', changeOrigin: false },
     },
   },
   build: {
