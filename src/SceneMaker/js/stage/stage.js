@@ -69,7 +69,7 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
   const dim = [key, rim, fill, side, face], portraitOf = () => {
     let close = 0, deep = 0; camera.getWorldDirection(gaze); for (const { person, root } of people.values()) { const b = person.bones?.head; if (!b || !root.visible) continue; b.getWorldPosition(at); at.y += .08; const off = at.distanceTo(view.on), z = at.sub(camera.position).dot(gaze) - back_; if (z < .1 || off > .55) continue; const k = clamp((1.75 - z) / .85, 0, 1) * clamp((.55 - off) / .2, 0, 1); close = Math.max(close, k * k * (3 - 2 * k)); deep = Math.max(deep, z); }
     return { close, from: deep + back_ + .30 }; };
-  const draw = () => { const { close, from } = portraitOf(), was = dim.map((l) => l.intensity); [1.30, 1.35, .62, .24, 1.02].forEach((k, i) => { dim[i].intensity *= 1 + (k - 1) * close; }); portrait.draw(pace.step > 0 || resting ? close : 0, from); dim.forEach((l, i) => { l.intensity = was[i]; }); };
+  const draw = () => { const { close, from } = portraitOf(), was = dim.map((l) => l.intensity); [1.30, 1.35, .74, .28, 1.04].forEach((k, i) => { dim[i].intensity *= 1 + (k - 1) * close; }); portrait.draw(pace.step > 0 || resting ? close : 0, from); dim.forEach((l, i) => { l.intensity = was[i]; }); };
 
   // --- Furniture --------------------------------------------------------------------------------------------------------------------------
   const inside = (p, x, z) => { const a = -p.yaw * rad, dx = x - p.x, dz = z - p.z, c = Math.cos(a), s = Math.sin(a); return [dx * c + dz * s, -dx * s + dz * c]; };

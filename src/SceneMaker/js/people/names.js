@@ -89,7 +89,7 @@ export const EYE_COLOURS = [
 ];
 /** Make-up: look.paint = { liner, shadow, lashes, lips, cheeks: 0..1, lipColour, shadowColour }. What is left out follows look.makeup (0..1), one amount for all. */
 export const PAINT = [o("liner", "Eyeliner"), o("shadow", "Eye shadow"), o("lashes", "Mascara"), o("lips", "Lipstick"), o("cheeks", "Blusher")];
-export const LIP_COLOURS = [c("nude", "Nude", "#b0705f"), c("rose", "Rose", "#a84d55"), c("coral", "Coral", "#c25a48"), c("berry", "Berry", "#7e2740"), c("red", "Red", "#a8161f"), c("wine", "Wine", "#5c1422"), c("brown", "Brown", "#74402f")];
+export const LIP_COLOURS = [c("nude", "Nude", "#b0705f"), c("rose", "Rose", "#a84d55"), c("coral", "Coral", "#c25a48"), c("berry", "Berry", "#7e2740"), c("red", "Red", "#a8161f"), c("wine", "Wine", "#6e0f1c"), c("brown", "Brown", "#74402f")];
 export const LID_COLOURS = [c("taupe", "Taupe", "#80604f"), c("bronze", "Bronze", "#7c4e2c"), c("smoke", "Smoke", "#332e30"), c("plum", "Plum", "#5a3343"), c("gold", "Gold", "#a98048"), c("sage", "Sage", "#5e6a52"), c("navy", "Navy", "#2b3550")];
 export const DEFAULT_LOOK = {
   him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", beard: .45, makeup: 0, wear: { under: "trunks", top: "shirt", bottom: "jeans", onepiece: "none", over: "none", shoes: "trainers", glasses: "none", earrings: "none", necklace: "none", hat: "none", scarf: "none", gloves: "none", belt: "none", watch: "none" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", over: "charcoal", shoes: "white", hat: "charcoal", scarf: "grey", gloves: "brown", belt: "brown", watch: "brown" } },
