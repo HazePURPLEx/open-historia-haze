@@ -107,7 +107,7 @@ def covered(who,V,F_,margin=.024,far=.14,arms=.024):
     if NEW: w_=np.where((dr>margin)&~hit)[0]; m[vv[w_]]|=(within(V,F_,P[w_])>.80) if far>.1 and len(w_) else False; fr=np.zeros(len(B),bool); fr[vv]=(dr>margin)&(cKDTree(V).query(P)[0]<.05); m=fill_in(m,T3,fr)
     return m[Q4].all(1)
 
-def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cotton',tiles=None,hem=.010,thick=.0012,shade=None,part=None,relief=None,meta=None,cover=True,occl=(),q=80,detail=.6,extra_parts=(),flat_from=None,save=True,cover2=None,follows=None,sleeve=None,bare=None,part_of=None,margin=.024):
+def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cotton',tiles=None,hem=.010,thick=.0012,shade=None,part=None,relief=None,meta=None,cover=True,occl=(),q=80,detail=.6,extra_parts=(),flat_from=None,save=True,cover2=None,follows=None,sleeve=None,bare=None,part_of=None,margin=.024,every=.045):
     """V,F_: dropped cloth, fine. lab: pattern piece of each triangle. relief(P,uv,chart..) not used yet"""
     tiles=tiles or dict(cotton=.018,jersey=.022,knit=.05,denim=.020,wool=.022,satin=.02,crepe=.012,leather=.05,rubber=.04)[fabric]; t0=time.time(); up=up or {}; flats=[e for e in extra_parts if 'flat' in e]; src,uvm,tri,S,fl_=cut_charts(V if flat_from is None else flat_from,F_,lab,up,[e['flat'] for e in flats])
     for e,fq in zip(flats,fl_): e['uv']=fq/S
@@ -116,8 +116,8 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     if part_of: ls=lab_of(tri,lab,F_,src); pt[np.unique(tri[np.isin(ls,list(part_of))])]=1   # whole pattern pieces in the second colour: {label: 1}
     # open edges and seams stay put
     lock=np.zeros(len(src),bool)
-    if (meta or {}).get('slot') not in('shoes','under'):   # a point every few centimetres always stays: on flat cloth the thinning would leave slivers as long as a hand, and the light breaks on them
-        one=np.bincount(src)[src]==1; b_=np.floor(uvm/.045); q_=np.linalg.norm(uvm-(b_+.5)*.045,axis=1); o_=np.where(one&(q_<.008))[0]; o_=o_[np.argsort(q_[o_])]; lock[o_[np.unique(b_[o_]@[1.,1e4],return_index=True)[1]]]=True
+    if (meta or {}).get('slot') not in('shoes','under'):   # a point every few centimetres (`every`) always stays: on flat cloth the thinning would leave slivers as long as a hand, and the light breaks on them
+        one=np.bincount(src)[src]==1; b_=np.floor(uvm/every); q_=np.linalg.norm(uvm-(b_+.5)*every,axis=1); o_=np.where(one&(q_<.008))[0]; o_=o_[np.argsort(q_[o_])]; lock[o_[np.unique(b_[o_]@[1.,1e4],return_index=True)[1]]]=True
     low,lo2=simplify(X,uv,tri,N3,lock,[target,light])
     if NEW: lo2,=simplify(X,uv,low,N3,lock,[int(light*1.5)],wuv=1.)   # the light one is thinned from the drawn one, and may not fold its pattern
     use=np.unique(np.concatenate([low.ravel(),lo2.ravel()])); mp=np.full(len(src),-1); mp[use]=np.arange(len(use)); low,lo2=mp[low],mp[lo2]; cs=src[use]; cuv=uv[use]; cpt=pt[use]
@@ -160,6 +160,8 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
                 sl=Rays((P,gt)); X_=p+inw*hem; h_=sl.run(X_+nn*.012,-nn)[1]; g_=h_<.030; deep[g_]=(X_+nn*.012-nn*(h_[:,None]+thick*1.5+.0028))[g_]
             
             for _ in range(8): deep=deep*.5+.25*(np.roll(deep,1,0)+np.roll(deep,-1,0))
+            if NEW:   # evened out, it may have come through in a crease: back behind the cloth, wherever that is
+                h_=sl.run(deep+nn*.014,-nn)[1]; deep=deep-nn*np.where(h_<.045,np.maximum(0,h_+.0030-.014),0)[:,None]
             b=len(pos); pos=np.concatenate([pos,p-nn*thick*1.6-inw*.0002,deep]); c0=len(V_); k=np.arange(n); 
             if NEW:   # which bit of the drawn cloth each of them is behind: it goes wherever that goes
                 ot,of,ou,ov=sl.run(deep+nn*.020,-nn); h_=(ot>=0)&(of<.032); q_=np.where(h_[:,None],gt[np.maximum(ot,0)],r[:,None] if isinstance(r,np.ndarray) else np.array(r)[:,None]); w_=np.where(h_[:,None],np.stack([1-ou-ov,ou,ov],1),[1.,0,0]); one=np.repeat(np.array(r)[:,None],3,1)
