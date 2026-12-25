@@ -6,8 +6,8 @@ Claude H, 25 December 2026, `game/play-70`. A new game of Fate: Rise to Power 1.
 
 **Put right here**
 
-- **B-470** The Shop's five words ran out of their buttons.
-- **B-471** Whoever he met in a skip was under "Haven't met" and couldn't be texted: the line that adds them has no word for having met. They are met on the day the skip ends. Those from earlier skips stay as they are.
+- **B-478** The Shop's five words ran out of their buttons.
+- **B-479** Whoever he met in a skip was under "Haven't met" and couldn't be texted: the line that adds them has no word for having met. They are met on the day the skip ends. Those from earlier skips stay as they are.
 - **B-472** "This month" under a stat counted 32 days, so two of his monthly skips; and his first day said "+60 this month" for what he began with.
 - **B-473** A routine that says "Fitness" with no figure was kept and built nothing. The figure isn't used for Fitness, Intellect or Power control anyway.
 - **B-474** "Gym, 13 of 12".
