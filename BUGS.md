@@ -1026,6 +1026,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-466 · P2 · The Atlas names cities in their own language
 - **How:** Áth Cliath, København, Warszawa, Praha, Wien. The game is in English, and Political and Search are too.
 - **State:** open. Claude B, 25 Dec 19:00.
+- **The English list is made,** `map/towns` (`0fe84910`), Claude I, 25 Dec; it is put right for him once Claude F draws it and the Atlas no longer writes its own (jobs 111, 112).
 
 ### B-467 · P1 · "Use the car" takes the car off his sheet for good
 - **How:** `[CHARACTER] item use | name: Jaguar` with a Jaguar in Vehicles: "Jaguar used", and it is gone. The Advisor is told `item use` is for what he uses up, but nothing stops it for a vehicle or a property.
