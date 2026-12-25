@@ -39,7 +39,9 @@ const strands = LIT.replace("reflectedLight.directSpecular += irradiance * specu
     reflectedLight.directSpecular += directLight.color * smoothstep(-.15, .55, raw) * hairD * hairD * (hairS1 * s1 + hairS2 * s2); }`);
 // where a shadow ends on skin its edge is red, as light has gone a little way in under it. `reach`: a lamp on the far side of a head doesn't shine through it (table lamps throw no shadows, and lit the rims of the lids from behind)
 const LIGHTS = ShaderChunk.lights_fragment_begin, bled = LIGHTS.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\([^;]*\)) : 1\.0;/g, "if (directLight.visible && receiveShadow) directLight.color *= pow(vec3($1), vec3(.64, .94, 1.08));").replace(/RE_Direct\( directLight/g, "directLight.color *= reach(directLight.direction); RE_Direct( directLight");
-if (softLight === LIT || bled === LIGHTS) console.warn("people: this three.js has a different light chunk; skin will look a little harder");
+// The soft edge of a shadow is made of five looks at it, turned another way at each dot, which shows on a smooth forehead as a fine mesh: on a face there are sixteen more wherever an edge is
+const CAST = ShaderChunk.shadowmap_pars_fragment, smoother = CAST.replace(/(vogelDiskSample\( 4, 5, phi \) \* radius, shadowCoord\.z \) \)\s*\) \* 0\.2;)/, "$1\n#ifndef BODY\nif (shadow > .01 && shadow < .99) { float more = 0.; for (int i = 0; i < 16; i++) more += texture(shadowMap, vec3(shadowCoord.xy + vogelDiskSample(i, 16, phi) * radius, shadowCoord.z)); shadow = shadow * .16 + more * .0525; }\n#endif");
+if (softLight === LIT || bled === LIGHTS || smoother === CAST) console.warn("people: this three.js has a different light chunk; skin will look a little harder");
 
 /** put: { head (declarations), colour, normal, rough, ao } pieces of GLSL */
 // `press`: what pushes on this person's cloth, hair and skin (js/move/press.js); a corner outside every bar stays where it is
@@ -66,7 +68,7 @@ const build = (params, put, uniforms, key, more) => {
       .replace("#include <roughnessmap_fragment>", `float roughnessFactor = roughness;\n${put.rough ?? ""}`)
       .replace("#include <aomap_fragment>", put.ao ?? "")
       .replace("#include <lights_physical_pars_fragment>", put.hair ? strands : put.soft ? `#define SOFT ${put.soft}\n${put.tight ? "#define TIGHT\n" : ""}${softLight}` : "#include <lights_physical_pars_fragment>")
-      .replace("#include <lights_fragment_begin>", put.tight ? bled : "#include <lights_fragment_begin>")
+      .replace("#include <shadowmap_pars_fragment>", put.tight ? smoother : "#include <shadowmap_pars_fragment>").replace("#include <lights_fragment_begin>", put.tight ? bled : "#include <lights_fragment_begin>")
       .replace("#include <opaque_fragment>", `${put.end ?? ""}\n#include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => "people-" + key + (press ? "-" + press.line.length : "");
