@@ -258,6 +258,8 @@ class Person {
       this.skin.userData.u.scalp.value = L.hair === "none" ? .34 : .5; // soles lift the whole person; the floor stays where it is
       const lift = this.worn.shoes?.data.meta.lift ?? 0, heel = this.worn.shoes?.data.meta.heel ?? 0; if (lift !== (this.figure.lift ?? 0) || heel !== (this.figure.heel ?? 0)) { this.figure.lift = lift; this.figure.heel = heel; this.setShape(this.shape); }
       const grows = this.#bearded(); this.#seen(); this.#small(); this.#tuckIn(true); this.#small(true); this.#drape(); this.#colour(); this.#cover(); this.#extras();
+      // Swimwear and the like is cut high and fits close: what is worn over it is drawn a little nearer, so that it doesn't show through
+      { const u = this.worn.under, thick = u && !("u_" + u.key in (this.worn.top ?? this.worn.onepiece ?? this.worn.bottom ?? { data: {} }).data); for (const [slot, by] of [["bottom", .010], ["top", .015], ["onepiece", .015], ["over", .019]]) { const f = this.worn[slot]?.mat?.userData.u.front; if (f) f.value = thick ? by : 0; } }
       if (this.worn.under) this.root.visible = true;         // never seen before they are dressed
       return grows;
     });
@@ -461,7 +463,7 @@ class People {
   async load(onProgress) {
     let done = 0; const step = (p) => p.then((v) => { onProgress?.(++done / 2); return v; });
     const count = (n) => { this.bytes += n; };
-    const body = (who) => Promise.all([openPack(`${this.at}${who}.bin`, count), openPack(`${this.at}${who}.faces.bin`, count).catch(() => null), ...FAMILIES.map((f) => (f[who].length ? openPack(`${this.at}${who}.faces-${f.key}.bin`, count).catch(() => null) : null))]).then(([b, ...all]) => all.reduce(withFaces, b));   // (without its faces a body is as it always was)
+    const body = (who) => Promise.all([openPack(`${this.at}${who}.bin`, count), openPack(`${this.at}${who}.faces.bin`, count).catch(() => null), openPack(`${this.at}${who}.faces-hand.bin`, count).catch(() => null), ...FAMILIES.map((f) => (f[who].length ? openPack(`${this.at}${who}.faces-${f.key}.bin`, count).catch(() => null) : null))]).then(([b, ...all]) => all.reduce(withFaces, b));   // (without its faces a body is as it always was)
     [this.him, this.her] = await Promise.all([step(body("him")), step(body("her"))]);
     const eye = this.eye = new SphereGeometry(1, 28, 20); eye.rotateX(Math.PI / 2);
     const p = eye.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), r = Math.hypot(p.getX(i), p.getY(i)); if (z > 0 && r < .5) p.setZ(i, z + .055 * (1 - (r / .5) ** 2)); } eye.computeVertexNormals();
