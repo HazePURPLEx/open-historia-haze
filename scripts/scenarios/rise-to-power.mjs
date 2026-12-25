@@ -106,9 +106,9 @@ him.possessions.push(
   own("Dark wool coat", "Wardrobe", { value: 60, slot: "coat", looks: { piece: "coat", colour: "charcoal" } }), own("Grey jumper", "Wardrobe", { value: 15, slot: "top", wearing: true, looks: { piece: "jumper", colour: "grey" } }), own("Dark jeans", "Wardrobe", { value: 25, slot: "bottoms", wearing: true, looks: { piece: "jeans", colour: "indigo" } }), own("Leather boots", "Wardrobe", { value: 35, slot: "shoes", wearing: true, looks: { piece: "boots", colour: "brown" } }),
 );
 
-// (The ring is on his finger, and still nobody's to see.)
+// (The ring is on his finger and nobody's to see, as its own note says: "undetectable to everyone but the Mirrors".)
 const ring = him.possessions.find((item) => item.wearing && item.category === "Artifacts"); if (!ring) throw new Error("6.7's ring isn't there.");
-ring.slot = "fingers";
+Object.assign(ring, { slot: "fingers", secret: true });
 
 // --- The start form ---
 const before = world.startForm.fields.find((field) => field.id === "start").options[0].lines;

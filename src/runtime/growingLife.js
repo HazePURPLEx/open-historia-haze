@@ -15,7 +15,7 @@ import { childrenByLedger } from "./hisChildren.js";
 import { HOME_ORDER, homeKindOf } from "./homeRise.js";
 import { neverMet } from "./circle.js";
 import { REACHES } from "./household.js";
-import { mirrorsOf } from "./mirrors.js";
+import { mirrorNamed, mirrorsOf } from "./mirrors.js";
 import { movementsOf } from "./movements.js";
 import { pressOfficerOf } from "./press.js";
 import { seatsOf } from "./races.js";
@@ -54,7 +54,12 @@ export const lifeGrown = (before, after) => {
   }
   if (before?.schedule !== after?.schedule) {
     const plans = were(before?.schedule?.plans);
-    for (const plan of list(after?.schedule?.plans)) if (plan?.status === "done" && clean(plan.with) && plans.get(idOf(plan))?.status !== "done") facts.push({ what: "dateKept", date: plan.date, why: `${clean(plan.what) || "Time"} with ${clean(plan.with)}` });
+    for (const plan of list(after?.schedule?.plans)) if (plan?.status === "done" && clean(plan.with) && plans.get(idOf(plan))?.status !== "done") {
+      facts.push({ what: "dateKept", date: plan.date, why: `${clean(plan.what) || "Time"} with ${clean(plan.with)}` });
+      // (With one of the women from his past lives who knows him, her life grows too.)
+      const known = mirrorsOf(after).filter((one) => one.knows === "yes"), mirror = mirrorNamed(known, clean(plan.with)) || known.find((one) => clean(plan.with).toLowerCase().includes(one.name.toLowerCase()));
+      if (mirror) facts.push({ stat: mirror.form, by: 2, date: plan.date, why: `${clean(plan.what) || "Time"} with ${mirror.name}` });
+    }
   }
   const studies = were(before?.character?.studies);
   for (const study of list(after?.character?.studies)) if (study?.status === "finished" && studies.get(idOf(study))?.status !== "finished") facts.push({ what: "course", date: study.ends, why: `${study.name}, finished` });

@@ -131,7 +131,7 @@ const stoodUp = (world, movement, date) => {
 // --- Its month ---------------------------------------------------------------------------------------------------------------
 const monthOf = (world, movement, date) => {
   // (His Charm, and the Paragon he is, bring them sooner: yourStats.js.)
-  const he = statsAtWork(world), by = movement.backers.by, figures = new Map(), fame = (0.5 + famed(world) / 100) * techAtWork(world, { date }).movement * he.movement * he.followers, next = {};
+  const he = statsAtWork(world), by = movement.backers.by, figures = new Map(), fame = (0.5 + famed(world) / 100) * techAtWork(world, { date }).movement * he.movement * he.followers * he.herFollowers, next = {};
   const at = (id) => { const from = countryOf(id); if (!figures.has(from)) figures.set(from, figuresOf(world, from, date)); return figures.get(from).at.get(id); };
   const add = (id, n) => { next[id] = (next[id] || 0) + n; };
   for (const [id, n] of Object.entries(by)) {

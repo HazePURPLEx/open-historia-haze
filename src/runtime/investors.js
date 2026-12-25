@@ -117,7 +117,7 @@ export const offersComing = (world, from, to, { leader = "" } = {}) => {
   const sought = (name) => seeking.some((one) => fold(one) === fold(name));
   // (More from each with what he has found of investing: techAtWork.js.)
   // (And by what he is: Connections brings those with more money, Business makes them pay more: yourStats.js.)
-  const he = statsAtWork(world), known = 1 + fame(world) / 50, more = techAtWork(world, { date: from }).offers * he.offers * he.investors;
+  const he = statsAtWork(world), known = 1 + fame(world) / 50, more = techAtWork(world, { date: from }).offers * he.offers * he.investors * he.herTerms;
   const coming = [];
   const add = (kind, what, every, hot, build) => {
     const seed = `${from}|${kind}|${fold(what)}`;

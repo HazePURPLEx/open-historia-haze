@@ -29,4 +29,4 @@ Claude M, 25 December 2026, `game/inv-screen`. **Built by Claude M, finished by 
 - **New in the Shop:** beanie, baseball cap, flat cap, wool scarf, leather gloves, leather belt, holdall, shoulder holster; and a page for drink and smokes: whisky, vodka, red wine, beer, cigarettes, cigars. All with prices of 2016. Backpacks are worn on the back and hold things.
 - What it sells says where it goes, how it is drawn, what it holds and how many glasses are in it (`shop.js`). Things bought before this keep what they had: he says it once under Change.
 - **Fate: Rise to Power:** the ring is on his finger (still hidden), Dad's watch goes on his left wrist, and his clothes are drawn as their names say. No word of the scenario has changed. He imports it again to have that in a new game.
-- The AI: 1 character more for the Advisor and 9 for a skip, for the ring's place and the watch.
+- The ring is hidden now, as its own note says nobody can detect it: whoever he meets and a time skip are not told of it, the Advisor is.

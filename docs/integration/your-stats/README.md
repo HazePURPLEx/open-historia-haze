@@ -90,3 +90,11 @@ As the drawing has it: `YourBars.jsx` in place of the old rows, `OnForm` beside 
 - A pressed bar opens under its row, with what each level gives, what moved it lately and what builds it.
 - What is told after a skip is kept with the recap (`recap.js`, `yourStats.js` `barsMoved`), so an older month still reads as it did then.
 - **Form:** an empty day in his diary no longer counts as rest, only a day away. Counted as empty days it stood at its best all the time and meant nothing.
+
+## Each life and its Mirror (job 71)
+
+Built as [the plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md) has it, both ways, in `yourStats.js` (`HERS`), `growing.js`, `growingLife.js`, `mirrors.js`, `mirrorsRecords.js` (`helped`), `turf/ground.js`, `investors.js` and `movements.js`. Tests: `src/runtime/livesMirrors.test.js`, each of the three at levels 1 and 5, his and not his.
+
+- **Valeria's better terms** count in what investors offer, the only deals whose money the game itself works out. Terms the AI writes in a deal are not changed.
+- **Left out:** a night with her counts nothing here; a plan kept with her does.
+- **More to the AI:** one line under 80 characters in her own chat before she knows him, from level 3; one line to the Advisor (`helped:`) once one of them knows him.

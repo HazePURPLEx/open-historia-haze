@@ -3,8 +3,9 @@
 // last month; pressed, what each level gives, what moved it lately and what builds it. He never sets one here: it is all from what he does
 // (runtime/yourStats.js, growing.js). Only in a game with the new bars; any other keeps the bars it had (characterScreen.jsx StatBars).
 import React, { useState } from "react";
-import { BARS, barDoes, barExtra, barValue, formOf, formWords, lastMonth, lately, LEVELS, levelOf, LIVES, POWER_CONTROL, statsAtWork, toNextLevel, waysTo } from "../../runtime/yourStats.js";
+import { BARS, barDoes, barDoesNow, barExtra, barValue, formOf, formWords, herDoes, lastMonth, lately, LEVELS, levelOf, LIVES, POWER_CONTROL, statsAtWork, toNextLevel, waysTo } from "../../runtime/yourStats.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import "./yourBars.css";
 
 const GROUPS = [["body", "Body and mind"], ["people", "People"], ["power", "Power"], ["lives", "Your three lives"]];
@@ -30,7 +31,9 @@ const OneBar = ({ world, bar, id }) => {
   </section>;
 };
 
-export function YourBars({ world, date }) {
+const selectHousehold = (world) => world?.household;
+export function YourBars({ world: his, date }) {
+  const household = useRuntimeState("world", selectHousehold), world = { ...his, household };
   const [open, setOpen] = useState(""), has = new Set((world?.person?.stats || []).map((stat) => stat?.key));
   const all = [...BARS, ...LIVES.map((one) => ({ ...one, group: "lives" })), ...(world?.character?.powers?.length ? [{ ...POWER_CONTROL, group: "lives" }] : [])].filter((one) => has.has(one.key));
   return <section className="oh-stats" aria-label="Your stats">
@@ -39,11 +42,11 @@ export function YourBars({ world, date }) {
       return bars.length === 0 ? null : <div key={group}>
         <h3>{name}</h3>
         <div className="oh-stats-row" data-many={bars.length}>{bars.map((bar) => {
-          const value = barValue(world, bar.key), moved = lastMonth(world, bar.key, date);
+          const value = barValue(world, bar.key), moved = lastMonth(world, bar.key, date), hers = herDoes(world, bar.key);
           return <button key={bar.key} type="button" className="oh-stat" aria-expanded={open === bar.key} aria-controls={open === bar.key ? `bar-${bar.key}` : undefined} onClick={() => setOpen((now) => (now === bar.key ? "" : bar.key))}>
             <span className="oh-stat-top"><b>{bar.label}</b><Dots level={levelOf(value)} /><em data-no-translate>{Math.floor(value)}</em></span>
             <span className="oh-stat-line" aria-hidden="true"><i style={{ background: bar.color, width: `${Math.max(1, value)}%` }} /></span>
-            <span className="oh-stat-does" data-no-translate>{barDoes(bar.key, value)}</span>
+            <span className="oh-stat-does" data-no-translate>{barDoesNow(world, bar.key)}{hers ? `. ${hers}` : ""}</span>
             {moved && moved.by !== 0 && <span className="oh-stat-moved"><Moved by={moved.by} /> <span>this month:</span> <Why why={moved.why} /></span>}
           </button>;
         })}</div>

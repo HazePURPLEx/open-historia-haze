@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { advisorPersonBlock, readPersonLines, skipPersonBlock } from "./person.js";
-import { barValue, withYourStatsBegun, yourStatRows } from "./yourStats.js";
+import { barDoesNow, barValue, herDoes, withYourStatsBegun, yourStatRows } from "./yourStats.js";
 
 const DAY = "2016-01-10", player = "Nat Bryce", values = { fortune: 100, partners: 1, fitness: 31, intellect: 88, charm: 44, publicProfile: 22, connections: 12, reputation: 50, business: 38, leadership: 19, politicalInfluence: 6, underworld: 27, warlord: 30, architect: 24, paragon: 20, ringControl: 14 };
 const rows = [{ key: "fortune", label: "Fortune", kind: "currency", prefix: "£" }, { key: "partners", label: "Partners", kind: "number" }, ...yourStatRows()];
@@ -38,4 +38,10 @@ test("what it can't be, or a man speaking, moves nothing", () => {
   const spoken = "[You] Where are you?\nYou walk in | and stop."; assert.equal(say(spoken).reply, spoken); assert.equal(say("you walk in, and she smiles", false).changed, false);
   assert.equal(barValue(say("[STATS] Charm | +3 | the party").world, "charm"), 47, "a line of the old kind is still read");
   assert.equal(say("[YOU] Charm | large | x", true, plain).world, plain);
+});
+test("his screen says what the woman of a life brings, and a life doubled once he is the Emperor in full", () => {
+  const with3 = (level, back = true) => ({ ...world, person: { ...world.person, values: { ...world.person.values, warlord: level, architect: level, paragon: level } }, household: { mirrors: [["Seraphina Gaskell", "warlord"], ["Valeria Thorne", "architect"], ["Sophie Sterling", "paragon"]].map(([name, form]) => ({ name, form, back, knows: "yes" })) } });
+  assert.equal(herDoes(with3(30, false), "warlord"), ""); assert.equal(herDoes(world, "paragon"), "");
+  assert.equal(herDoes(with3(30), "warlord"), "Seraphina brings 10 men to your street fights"); assert.match(herDoes(with3(30), "architect"), /10% more for what Valeria/); assert.match(herDoes(with3(30), "paragon"), /With Sophie your movements grow 10% faster/);
+  assert.match(barDoesNow(with3(100), "warlord"), /30% better/); assert.match(barDoesNow(with3(100, false), "warlord"), /15% better/); assert.match(barDoesNow(with3(100), "charm"), /48% of those/);
 });
