@@ -173,7 +173,7 @@ class Person {
   #marks() {
     const m = this.look?.marks ?? {}, u = this.skin.userData.u, { land, eyes } = this.figure.data.meta, e = eyes.left.at, l = land.lips.at, n = +(m.freckles ?? 0), b = spotOf(BEAUTY, m.beauty, e, l), s = spotOf(SCARS, m.scar, e, l);
     if (b) u.beautyAt.value.set(b[0], b[1], .0011); else u.beautyAt.value.z = 0; if (s) u.scarAt.value.set(...s); else u.scarAt.value.set(0, 0, 0, 0);
-    const aged = Math.min(1, Math.max(0, (this.figure.want.age - 32) / 33)) ** 1.5 * .85, freckled = Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0, lined = this.lib.lined?.[this.who]; if (lined) u.lines.value = lined; u.carved.value = this.figure.meta.ends.some((e) => e.scan && e.face === this.figure.face) ? 1 : 0; u.aged.value = lined ? aged : 0; u.freckled.value = lined ? freckled : 0;
+    const aged = Math.min(1, Math.max(0, (this.figure.want.age - 32) / 33)) ** 1.5 * .85, freckled = Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0, lined = this.lib.lined?.[this.who]; if (lined) u.lines.value = lined; u.carved.value = this.figure.meta.ends.some((e) => e.scan && e.face === this.figure.face) ? 1 : 0; u.lively.value = this.eyeMat.userData.u.lively.value = this.figure.meta.ends.find((e) => e.scan && e.face === this.figure.face)?.lively ?? 0; u.aged.value = lined ? aged : 0; u.freckled.value = lined ? freckled : 0;
     if (!lined && aged + freckled > 0) this.lib.lines(this.who).then(() => { if (!this.gone) this.#marks(); }).catch(() => {});
   }
   /** Whether their top goes inside their trousers: some are made to, and with a belt on any of them does, or there would be no belt to see. (Into a skirt every top goes, by another way: cutY.) */

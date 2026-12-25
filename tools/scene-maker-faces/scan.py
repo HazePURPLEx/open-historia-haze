@@ -187,6 +187,6 @@ class Laid:
         for k,sg in enumerate((1,-1)): v=h.ev[P[h.ev,0]*sg>0]; o=eye_of(h,P,sg); e=s.S.eye(V,k); O[v]=(P[v]-o[:3])*(e[3]/o[3])+e[:3]
         lip=[h.marks[k] for k in('lipU','lipL','cornerL','cornerR')]; bite=(O[lip]-P[lip]).mean(0)*[0,1,1]
         O=P+h.level(O-P); O=touch(O) if touch else O; D=O-P
-        keep=s.main&(s.m<=.001); D[keep]=s.skull[keep]; a,b,f=s.band; D[a]=f(D[b]); D=h.level(D); bite[2]=min(bite[2],*(D[g,2].mean() for g in s.gum)); D[s.loose]=bite; D[s.under]=bite+[0,.0034,-.0010]; return P+D   # (teeth and tongue last, whole, and as far back as the insides of the lips have gone)
+        keep=s.main&(s.m<=.001); D[keep]=s.skull[keep]; a,b,f=s.band; D[a]=f(D[b]); D=h.level(D); bite[2]=min(bite[2],*(D[g,2].mean() for g in s.gum)); D[s.loose]=bite; D[s.under]=bite+[0,.0048,-.0010]; return P+D   # (teeth and tongue last, whole, and as far back as the insides of the lips have gone)
 if __name__=='__main__':
     h=Head('her'); S=Scan(); mean=S.N+sum(w/len(MEAN)*S.I[i] for m in MEAN for i,w in m.items()); r=lay(h,S,mean); np.savez(WORK+'scan.npz',**r)
