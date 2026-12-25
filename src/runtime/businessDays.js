@@ -127,11 +127,12 @@ const asOneLine = (rows, posted) => {
   const at = new Map();
   for (let index = kept.length - 1; index >= 0; index -= 1) {
     const row = kept[index];
-    const own = row && posted.find((one) => !one.found && one.date === row.date && one.text === row.text);
+    // (What his bank couldn't pay went out of his cash the same day, a line of its own: the two are never made one.)
+    const how = row?.cash ? "cash" : "bank", own = row && posted.find((one) => !one[how] && one.date === row.date && one.text === row.text);
     if (!own) continue;
-    own.found = true;
-    const line = at.get(own.key);
-    if (!line) { at.set(own.key, { index, days: own.days, amount: Number(row.amount) || 0, cash: Number(row.cash) || 0, own }); continue; }
+    own[how] = true;
+    const key = `${own.key}:${how}`, line = at.get(key);
+    if (!line) { at.set(key, { index, days: own.days, amount: Number(row.amount) || 0, cash: Number(row.cash) || 0, own }); continue; }
     line.days += own.days;
     line.amount = cents(line.amount + (Number(row.amount) || 0));
     line.cash = cents(line.cash + (Number(row.cash) || 0));
