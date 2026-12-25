@@ -8,6 +8,7 @@ import React, { useState } from "react";
 import { diffGameDays, formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { askAdvisor } from "../../../runtime/quickCommands.js";
 import { mix } from "../../PoliticalMap/paint.js";
+import { FacePick, PhotoOr } from "../people/FacePhoto.jsx";
 import { openPersonPage, openTextsWith } from "../personOpen.js";
 
 const PLAIN = "#a8a296", FEW = 6, TOP = 4, STALE = 90;
@@ -21,7 +22,7 @@ const askOf = (person, say) => (say === "Ask for a meeting" ? `I ask ${person.na
 // Before they have met: what was written of them, but for whoever is on the news every week.
 const lineOf = (person, famous) => (person.his ? "On your side. They do what you ask." : person.owes) || person.stands || (famous && (!person.opening || person.real) ? "Knows your name from the news" : person.opening) || "You haven't met";
 
-const Face = ({ person, big = false }) => <span className="oh-face" data-big={big ? "" : undefined} aria-hidden="true" style={{ background: mix(colourOf(person), "#0f1318", 0.55), borderColor: colourOf(person), color: mix(colourOf(person), "#ffffff", 0.7) }}>{initials(person.name)}</span>;
+const Face = ({ person, big = false }) => <span className="oh-face" data-big={big ? "" : undefined} aria-hidden="true" style={{ background: mix(colourOf(person), "#0f1318", 0.55), borderColor: colourOf(person), color: mix(colourOf(person), "#ffffff", 0.7) }}><PhotoOr name={person.name}>{initials(person.name)}</PhotoOr></span>;
 const Stands = ({ person }) => (person.his ? <span className="oh-win-badge" data-yours="">Yours</span> : person.owes ? <span className="oh-win-badge">Owes you</span> : null);
 
 function PersonCard({ person, famous, onOpen }) {
@@ -39,7 +40,7 @@ export function PersonPage({ person, listens, famous = false, date = "", onBack 
   return <div className="oh-person-page" style={{ "--party": colourOf(person), "--light": light }}>
     <button type="button" className="oh-win-quiet" onClick={onBack}>‹ <span>Everyone in power</span></button>
     <section className="ohc-card oh-person-hero" aria-label={person.name}>
-      <Face person={person} big />
+      <FacePick name={person.name}><Face person={person} big /></FacePick>
       <div>
         <h3 data-no-translate>{person.name}</h3>
         <p className="oh-person-line" data-no-translate>{lineOf(person, famous)}</p>

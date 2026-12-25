@@ -18,6 +18,8 @@ const store = Object.freeze({
 // (`downloads`: a file of his own, by the game's one door for them.)
 const files = Object.freeze({ save: ({ filename, data }) => saveBlobToDisk(new Blob([data], { type: "application/json" }), filename) });
 export const makerReach = async (name = "db") => { if (name === "downloads") return files; try { return (await fetch("/api/maker/scenes")).ok ? store : null; } catch { return null; } };
+// The same lists for whatever isn't a screen (personPhotos.js).
+export const madeLists = Object.freeze({ now: (list) => said.get(list) || null, load, listen, keep: (list, id, value) => send("PUT", `${list}/${id}`, value), drop: (list, id) => send("DELETE", `${list}/${id}`) });
 // [{ id, name, at, picture, what }] of "scenes" or "people"; empty until they are read, and where they can't be.
 export const useMade = (list) => {
   const [kept, setKept] = React.useState(() => said.get(list) || []);

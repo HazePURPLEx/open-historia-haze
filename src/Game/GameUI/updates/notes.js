@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/people/FacePhoto.jsx, runtime/personPhotos.js.
+  {
+    id: "2026-12-your-own-photos",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Your own photo for anybody",
+      items: [
+        "Open somebody's page and press the circle with their initials to give them a photo of your own.",
+        "It shows wherever their initials did: People, your phone, Rostra and the people in power.",
+        "Press it again to change it or take it off.",
+        "A picture you put on somebody's card in the scene maker shows in the game as well, and the other way round.",
+      ],
+    }],
+  },
   // SceneMaker/js/page (who is here), runtime/sceneMoves.js, GameUI/scene.jsx (before a scene).
   {
     id: "2026-12-who-is-there",

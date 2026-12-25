@@ -5,6 +5,7 @@ import React from "react";
 import { diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
 import { RS } from "./rostraLooks.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
+import { PhotoOr } from "./people/FacePhoto.jsx";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 
 export const { INK, INK_SOFT, INK_FAINT, LINE, WASH, SCREEN, FONT, ACCENT, ON_ACCENT, EDGE } = RS;
@@ -72,7 +73,7 @@ const AVATAR_TONES = ["#2563eb", "#059669", "#d97706", "#dc2626", "#0891b2", "#6
 const toneOf = (name) => AVATAR_TONES[[...text(name)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % AVATAR_TONES.length];
 export const Avatar = ({ name, size = 2.6 }) => (
   <span aria-hidden="true" data-no-translate style={{ alignItems: "center", background: toneOf(name), borderRadius: "999px", color: "white", display: "inline-flex", flex: "0 0 auto", fontSize: `${size * 0.36}rem`, fontWeight: 800, height: `${size}rem`, justifyContent: "center", width: `${size}rem` }}>
-    {initialsOf(name)}
+    <PhotoOr name={name}>{initialsOf(name)}</PhotoOr>
   </span>
 );
 

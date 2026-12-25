@@ -10,6 +10,7 @@ import { resolvePolityFlag } from "../../runtime/polityFlags.js";
 import { seededLuck } from "../../runtime/rostraNetwork.js";
 import { compactCount, countryShown, pollWinner, postEngagement } from "../../runtime/socialFeed.js";
 import { getWorldStateSnapshot } from "../Map/useWorldState.js";
+import { PhotoOr } from "./people/FacePhoto.jsx";
 import { RS } from "./rostraLooks.js";
 
 const { ACCENT, ACCENT_SOFT, ACCENT_EDGE, ACCENT_BAR, ON_ACCENT, INK, INK_SOFT, INK_FAINT, LINE, EDGE, WASH, WASH_FAINT, AVATAR, SCREEN, FONT } = RS;
@@ -174,7 +175,7 @@ export const Avatar = ({ name, flagUrl, mine, size = 2.4 }) => {
         width: "100%",
       }}
       >
-        {initials(name)}
+        <PhotoOr name={name}>{initials(name)}</PhotoOr>
       </span>
       {flagUrl && !failed && (
         <img

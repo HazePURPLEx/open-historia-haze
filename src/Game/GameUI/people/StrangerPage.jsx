@@ -15,7 +15,7 @@ export function StrangerPage({ one, world, people, onGone }) {
     ...(one.where ? [{ label: "Lives in", text: one.where, to: one.at ? { kind: "place", name: one.where, ...one.at } : null, rest: "" }] : []),
   ];
   return <div className="oh-person-page">
-    <Hero one={one} line={[[one.job, one.age].filter(Boolean).join(", "), "You haven't met"].filter(Boolean).join(" · ")}>
+    <Hero one={one} photo line={[[one.job, one.age].filter(Boolean).join(", "), "You haven't met"].filter(Boolean).join(" · ")}>
       <div className="oh-person-press">
         <button type="button" data-strong="" onClick={() => askAdvisor(meetWords(one.name, one.job))}>Meet them</button>
         <button type="button" onClick={() => askAdvisor(lookWords(one.name, one.job))}>Look into them</button>

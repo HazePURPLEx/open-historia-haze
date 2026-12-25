@@ -27,6 +27,7 @@ import { askForScene } from "../sceneOpen.js";
 import { card as cardLook, field, pill } from "../window/kit.js";
 import { Link } from "../window/Link.jsx";
 import { LastNight } from "./LastNight.jsx";
+import { FacePick, PhotoOr } from "./FacePhoto.jsx";
 import { leadsTo, onlyTexted, pastWith, tieOf, togetherSince } from "./model.js";
 
 const FEW = 6;
@@ -35,7 +36,7 @@ export const meetWords = (name, job = "") => `I find a way to meet ${[name, job]
 export const lookWords = (name, job = "") => `I look into ${[name, job].filter(Boolean).join(", ")}: who they are, who they know and what they're after.`;
 const day = (date) => formatGameDateReadable(date, "D MMM YYYY") || date;
 export const initials = (name) => String(name).replace(/\b(Dame|Sir|Lord|Lady|Dr|Prince|King|Queen|Sheikh)\b\.?/g, "").trim().split(/\s+/).map((word) => word[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
-export const Face = ({ name, colour, big = false }) => <span className="oh-face" data-big={big ? "" : undefined} aria-hidden="true" style={{ background: mix(colour, "#12171c", 0.74), borderColor: colour }}>{initials(name)}</span>;
+export const Face = ({ name, colour, big = false }) => <span className="oh-face" data-big={big ? "" : undefined} aria-hidden="true" style={{ background: mix(colour, "#12171c", 0.74), borderColor: colour }}><PhotoOr name={name}>{initials(name)}</PhotoOr></span>;
 
 // `at`: which it is from the top, on a phone, where the two columns are one.
 export const Card = ({ title, at = 9, children }) => <section className="ohc-card" aria-label={title} style={{ order: at }}><small>{title}</small>{children}</section>;
@@ -56,10 +57,10 @@ export const WaysIn = ({ meet = "", knows }) => <Card title="How you could meet"
 </Card>;
 // The top of anybody's page: who they are, and what he can do.
 export const LOOKS_BIG = Object.freeze({ fontSize: "0.95rem", fontWeight: 800, letterSpacing: 0, padding: "0.12rem 0.65rem", textTransform: "none" });
-// `looks`: how they look, in words, and `rating`, right under the name.
-export function Hero({ one, line, looks = "", rating = 0, children }) {
+// `looks`: how they look, in words, and `rating`, right under the name. `photo`: a person's page, where he can put a photo of his own on it.
+export function Hero({ one, line, looks = "", rating = 0, photo = false, children }) {
   return <section className="ohc-card oh-person-hero" aria-label={one.name} style={{ "--party": one.colour, "--light": mix(one.colour, "#ffffff", 0.45) }}>
-    <Face name={one.name} colour={one.colour} big />
+    {photo ? <FacePick name={one.name}><Face name={one.name} colour={one.colour} big /></FacePick> : <Face name={one.name} colour={one.colour} big />}
     <div><h3 data-no-translate>{one.name}</h3><p className="oh-person-who" data-no-translate>{line}</p>
       {(looks || rating > 0) && <p className="oh-person-look">{rating > 0 && <span style={{ ...looksBadge(rating), ...LOOKS_BIG }} aria-label={`Attractiveness ${rating} out of 10: ${LOOKS_LABEL[rating]}`}>{rating} {LOOKS_LABEL[rating]}</span>}{looks && <span data-no-translate>{looks}</span>}</p>}{children}</div>
   </section>;
@@ -95,7 +96,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
   const contact = household.contacts.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
   const notes = [card?.notes || contact?.notes, record?.notes && !String(card?.notes || "").includes(record.notes) ? record.notes : ""].filter(Boolean).join(" ");
   return <div className="oh-person-page">
-    <Hero one={one} line={line} looks={profile.looks || record?.looks || ""} rating={rating}>
+    <Hero one={one} line={line} photo looks={profile.looks || record?.looks || ""} rating={rating}>
       {alive && <div className="oh-person-press">
         {unmet && !locked && <button type="button" data-strong="" onClick={() => askAdvisor(meetWords(name, one.job))}>Meet them</button>}
         {!locked && texting && <button type="button" data-strong={unmet ? undefined : ""} onClick={text}>Text</button>}
