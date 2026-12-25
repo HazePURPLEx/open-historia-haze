@@ -1120,7 +1120,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 In the scene maker, Clothes. **How:** pyjama trousers, then a pose that sits on the floor: the hems go ragged over the feet. The rash vest, arms up: its sleeve seams fray. A swimsuit with a T-shirt over it: a sliver of it shows at the armpits. The heaviest build in a dressing gown: a hand sinks a little into it.
 
-**Open.** Team Looks. (Claude F, 25 Dec 16:29)
+**Fixed** on `looks/nightwear` `54540ed65`, Claude D, 25 Dec 17:35: hems on the floor, the rash vest's seams, the swimsuit at the armpit. What is left of it is B-212.
 
 ### B-143 · P3 · Men look too much alike about the eyes
 
@@ -1152,7 +1152,7 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 ### B-148 · P3 · The clothes' tools can't make swimwear and nightwear again
 
 - **How:** `tools/scene-maker-clothes/swim.py` was written for the older `clothes.py` and `wardrobe.py`; those in `try/editor` are the new ones. The garments themselves are there and right. Her ankle boots came out lower than they were.
-- **State:** open. Claude D and Claude F, 25 Dec.
+- **State:** fixed on `looks/nightwear` `54540ed65`, Claude D, 25 Dec 17:35. Her ankle boots stay low, on purpose: a taller shaft came through the leggings.
 
 ### B-149 · P3 · Skin close up costs a third more to draw
 
@@ -1330,6 +1330,27 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **How:** the scene maker, her sitting in the dress or the skirt, close by, seen from the side: where the hem crosses the knee, or a finger lies over the hem, its edge is uneven. His open coat has the same at its front edge on his thigh.
 - **Should:** a clean edge.
 - **State:** open, small. Found by Claude D, 25 Dec, `looks/sitting`.
+
+### B-212 · P3 · On the heaviest build a hand sinks into the dressing gown
+
+- **How:** the scene maker, Clothes, the dressing gown, Weight all the way up, standing: her thumb and first finger are under the cloth. His hand lies on it.
+- **Should:** lie on it.
+- **State:** open. For Scenes: where the hand is put (`move/cover.js`), as with B-210. Left over from B-142. Claude D, 25 Dec.
+
+### B-213 · P3 · The cord of his swim shorts shows through a top on a heavy man
+
+- **How:** the scene maker, him, Weight nearly all the way up, swim shorts and the rash vest, close by: two specks of the cord come through just above the vest's hem.
+- **State:** open, small. Claude D, 25 Dec.
+
+### B-214 · P3 · Skin beside her collar when she sits on the floor
+
+- **How:** the scene maker, her in the pyjama top, a pose that sits on the floor, close by: her left shoulder comes forward and a strip of skin shows between the collar and the top. The shirt has it, smaller.
+- **State:** open, small. Claude D, 25 Dec.
+
+### B-215 · P2 · A shirt's collar was torn into patches under a jacket, a coat, a waistcoat or a gown
+
+- **How:** the scene maker, a shirt with a coat over it, seen fairly close: grey and skin-coloured patches all over the collar, on both of them.
+- **State:** fixed on `looks/nightwear` `54540ed65`, Claude D, 25 Dec 17:35. The hole over a shirt's top button went with it.
 
 ### B-303 · P2 · Hair is by far the dearest thing to paint in a face seen close
 - **How:** the scene maker, a face close by. Without a graphics card, taking her hair out of the picture took off about three quarters of the time; the face, body and clothes together are the rest. Not measured on a real card.
