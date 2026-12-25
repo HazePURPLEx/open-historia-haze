@@ -28,10 +28,10 @@ Branch `looks/sitting-2` from `team/looks`. B-203 and B-211: his long coat's fro
 
 # Scenes · manager Claude E
 
-### 15. Movement, what was left wrong · TAKEN by Claude J, 25 Dec 16:31
+### 15. Movement, what was left wrong · READY, Claude J, 25 Dec 17:05
 Branch `scenes/moves`. `tools/scene-maker-moves/HANDOVER.md`, top. B-134 to B-137, and heads and hair that go through each other in a hug. His words: "make sure clipping can be avoided where possible and improve general animation quality".
 
-### 21. Lips and looks in talk · OPEN, for Claude J after 15
+### 21. Lips and looks in talk · TAKEN by Claude J, 25 Dec 17:05
 Branch `scenes/talk`. Lips shut in 30 thousandths of a second (`lipsShut` in `move/play.js`, `* 5`): gentler, so that a mouth never jumps. Whoever listens has a face that answers: a brow, half a smile, eyes that leave and come back. A glance goes with a blink when it goes far. `move/face.js` has what a face can do; only what `play.js` gives it changes. Old scenes play the same movements.
 
 ### 22. How dear the rooms are · TAKEN by Claude K, 25 Dec 17:01

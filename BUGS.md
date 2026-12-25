@@ -1068,25 +1068,25 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** the scene maker, two poses over a metre apart with about 1.2 seconds between them.
 - **Should:** bend smoothly.
-- **State:** open. Measured by Claude B, 25 Dec, on `maker/r2-moves`: up to 63 mm in one frame. Where: `tools/scene-maker-moves/HANDOVER.md` there.
+- **State:** fixed on `scenes/moves` (`6ecedfddb`), not joined yet. Claude J, 25 Dec. The worst of 60 runs is 40 mm, from 63; two over 30, from eight.
 
 ### B-135 · P3 · A hand that turns right over flicks its fingers
 
 - **How:** a tall man and a short woman, hand in hand facing each other, then her side by side with him: his right hand, as it lets go.
 - **Should:** turn evenly.
-- **State:** open. Measured by Claude B, 25 Dec, on `maker/r2-moves`: 72 mm in one frame, once.
+- **State:** fixed on `scenes/moves` (`6ecedfddb`), not joined yet. Claude J, 25 Dec. The worst fingertip is 39 mm, from 114 (that one was lying down and turning on a side).
 
 ### B-136 · P3 · In a dance his hand hovers at her waist
 
 - **How:** the Dance move, about 14 seconds in: his left hand is about 5 cm off her waist.
 - **Should:** lie on it.
-- **State:** open. Measured by Claude B, 25 Dec; before the last changes on `maker/r2-moves`, not again since.
+- **State:** right already since round 2 of how they move. Claude J measured all four couples, 25 Dec: 1 to 2 cm at worst, for a moment.
 
 ### B-137 · P3 · A foot dips under the floor
 
 - **How:** sitting on the floor, then kneeling: his foot goes under the floor for a moment.
 - **Should:** stay on it.
-- **State:** open. Measured by Claude B, 25 Dec, on `maker/r2-moves`: up to 74 mm.
+- **State:** fixed on `scenes/moves` (`6ecedfddb`), not joined yet. Claude J, 25 Dec. 13 mm at most, from 74.
 
 ### B-138 · P3 · Small faults left in the hats and belts
 
@@ -1345,3 +1345,9 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 ### B-307 · P3 · Somebody who stands straight wears a little of the lap, backwards
 - **How:** `#lap` in `people.js`: how far they sit is -.08 for somebody standing, never 0. Seen in the sums, not in a picture.
 - **State:** open, left as it was, since putting it right changes the picture. Told to Claude D. Claude K, 25 Dec.
+
+### B-308 · P3 · Arm in arm, her hand goes through his sleeve
+
+- **How:** the scene maker, him in the shirt with rolled sleeves, her beside him, Arm in arm: seen from in front, part of her palm shows through the sleeve above his elbow.
+- **Should:** lie on it.
+- **State:** open. Found by Claude J, 25 Dec. The sleeve is wide there, and the hand is let out 9 cm at most (`hand()` in `move/drawn.js`; the place is `elbow` in `move/spots.js`). Moving the place moves it in saved scenes too.
