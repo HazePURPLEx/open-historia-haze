@@ -12,6 +12,10 @@ Branch `maker/r2-expressions`, from `try/editor` `0dd5bf0b9`. Pictures: [before 
 
 **Still weak.**
 - The skin makes no lines: no crow's feet, no creased forehead. That is for the skin's pictures.
-- Seen well from the side, the inside of an open cheek is a bright pink. That colour is in `materials.js`, which the skin job has.
+- With the jaw further down than any face or movement here takes it (`open` 1; the most used is .6), some of her lower teeth come through the skin beneath it.
 - A glance or a nod isn't tied to what is said.
 - The lips shut in 30 thousandths of a second, which is quick. It is `lipsShut` in `play.js`, Claude B's: `* 5` as `* 2.5` would do it.
+
+## Round 2 (job 16), 25 December, 17:00
+
+[Open mouths, three women](open-mouths.jpg). In round 1 the roots of the lower teeth, let down so that they don't show, came out beneath the jaw when a mouth was well open: seen from a little below, a white sliver under the chin. Now the roots go up while the crowns go down, and whatever would still come through is lifted (`expressions.js`). The strip that joined the two rows of teeth at the back is gone, and with it the grey column that showed from the side (`apart`). The skin's round 2 made the inside of a cheek dark by itself, so `materials.js` isn't touched. It adds about 40 ms once for each body.
