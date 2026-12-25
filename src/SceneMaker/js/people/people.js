@@ -172,10 +172,11 @@ class Person {
     geo.setIndex(attr(Uint16Array.from(thin), 1)); geo.setAttribute("position", attr(new Float32Array(n * 3), 3)); geo.setAttribute("normal", attr(i8(d.nor), 3, true)); geo.setAttribute("tan", attr(i8(d.tan), 3, true));
     geo.setAttribute("uv", attr(f32(d.uv, 1 / 32767), 2)); geo.setAttribute("ha", attr(Uint8Array.from(d.ha), 4, true)); geo.setAttribute("skinIndex", attr(d.si, 4)); geo.setAttribute("skinWeight", attr(d.sw, 4, true));
     const mat = hairMaterial(this.lib.strips, this.press), mesh = this.#add(geo, mat, null); mesh.customDepthMaterial = this.hairShade;
-    const w = this.worn[slot] = { key, data: d, mat, tie, mesh, hair: true }; this.#edge(d.edge); this.#fit(w);
+    const w = this.worn[slot] = { key, data: d, mat, tie, mesh, hair: true }; this.#edge(d.edge, d.meta.part); this.#fit(w);
   }
   /** How much of the hair's colour shows on the skin at its edge: each style brings its own (tools/soft-hairline.py), and one that brings none has none. */
-  #edge(edge) { const g = this.head.geometry, n = this.head.V.length, a = g.attributes.edge ?? g.setAttribute("edge", attr(new Uint8Array(n), 1, true)).attributes.edge; a.array.fill(0); if (edge?.length === n) a.array.set(edge); a.needsUpdate = true; this.skin.userData.u.edged.value = edge ? 1 : 0; }
+  #edge(edge, part) { const g = this.head.geometry, n = this.head.V.length, a = g.attributes.edge ?? g.setAttribute("edge", attr(new Uint8Array(n), 1, true)).attributes.edge; a.array.fill(0); if (edge?.length === n) a.array.set(edge); a.needsUpdate = true; this.skin.userData.u.edged.value = edge ? 1 : 0;
+    const h = this.figure.meta.bones.indexOf("head") * 6, J = this.figure.data.joints; this.skin.userData.u.parting.value.set(...(part ? [part[0], part[1], J[h + 2] - .045, J[h + 1] + .085] : [0, 0, 0, 0])); }
   /** Whether anything long hair lies on has been shaped since it was laid there. (Laying it takes a moment, so it is only done again where it matters.) */
   #underHair(h) {
     if (!h.laid) return true; const f = this.figure, S = f.sculpt, was = h.over, J = f.joints, P = h.mesh.geometry.attributes.position.array, top = J[f.meta.bones.indexOf("neck01") * 6 + 1] + .08; let low = 9; for (let i = 1; i < P.length; i += 3) if (P[i] < low) low = P[i]; low -= .07;
