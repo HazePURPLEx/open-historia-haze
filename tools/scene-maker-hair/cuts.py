@@ -73,7 +73,7 @@ def inward(H,p,a=-.050,b=-.105,k=1.5,up=.0,sweep=.30,crown_z=-.045):
     pl=part_line(H,*p,z1=crown_z); f0=fall_field(H,pl[0]*1.6-pl[-1]*.6,pl[-1],sweep=sweep,split=-9,fwd=0.)
     def f(X,s,d): o=f0(X,s,d); q=nrm((X-np.array([0,0,-.03]))*[1,0,1]); return o-q*(k*st(a,b,X[:,1]))[:,None]+np.array([0,up,0])*st(-.085,-.125,X[:,1])[:,None]
     return f
-def her_medium(H): p=(.026,.012); return let_down(H,p,.150,layers=FULL,k=22,uneven=.030,seg=22,volume=1.55,rise=.046,field=inward(H,p,up=.6),part_at=1e9,narrow=9.,pull=(.10,.35),span=(-.02,.10),wave=dict(amp=.0055,long=.15,start=(-.05,.05),lift=.9),seed=7,shoulders=False)
+def her_medium(H): p=(.026,.012); return let_down(H,p,.150,layers=FULL,k=22,uneven=.030,seg=22,volume=1.30,rise=.024,field=inward(H,p,up=.15),part_at=1e9,narrow=9.,pull=(.10,.35),span=(-.02,.10),wave=dict(amp=.0055,long=.15,start=(-.05,.05),lift=.9),seed=7,shoulders=False)
 def her_bob(H):
     p=(-.024,-.014); lim=lambda R,P,s,s0,bl,name,rng:P[...,1]>(-.052-.020*st(-.06,.03,P[...,2])+(.006*rng.random(len(P)))[:,None])
     return let_down(H,p,.10,k=0,uneven=0.,seg=16,volume=1.0,field=inward(H,p,a=-.01,b=-.05,k=.75,sweep=.05),limit=lim,part_at=1e9,layers=dict(under=(.0190,.0034,.040,(5,),1,.0),mid=(.0185,.0080,.036,(7,5),1,.0),top=(.0170,.0150,.031,(7,5),1,.0)),reach=dict(under=.2,mid=.110,top=.085),tip=.85,taper=.7,thick=.32,apart=dict(under=-.004,mid=.0,top=.0050),flat_top=.25,seed=8,shoulders=False)
