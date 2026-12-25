@@ -12,8 +12,8 @@ def cutout(s,g,cuts,n=1,step=1,lo=None):
 def on_arm(s,c): return (c[:,1]>s.arm['L'][2][1]-.07)&(sample(np.minimum(s.f['armL'],s.f['armR']),c)<sample(s.f['torso'],c)+.012*np.clip((c[:,1]-s.shy+.05)/.05,0,1))
 def top_charts(s,V,F_,sleeves=True,inset=0.,tilt=22):
     if not sleeves: V,F_,(fr,)=smooth_labels(V,F_,[lambda P:P[:,2]-s.zmid(P[:,1])]); return V,F_,fr*1
-    V,F_,(arm,fr,le)=smooth_labels(V,F_,[lambda P:s.armhole(P,inset,tilt),s.front,lambda P:P[:,0]])
-    c=V[F_].mean(1); arm&=on_arm(s,c)
+    q=ndi.gaussian_filter(np.clip(s.f['torso'],-.15,.15)-np.clip(np.minimum(s.f['armL'],s.f['armR']),-.15,.15),.012/H); under=lambda P:np.minimum(sample(q,P)+.012*np.clip((P[:,1]-s.shy+.05)/.05,0,1),P[:,1]-s.arm['L'][2][1]+.07)   # (where `on_arm` ends: cut as a line, or the seam under the arm is all steps)
+    V,F_,(arm,fr,le)=smooth_labels(V,F_,[lambda P:smin(s.armhole(P,inset,tilt),under(P),.030),s.front,lambda P:P[:,0]])
     return V,F_,np.where(arm,2+fr*1+le*2,fr*1)
 UPS=lambda V:{k:-np.abs(V[:,0]) for k in(2,3,4,5)}
 def limb(s,V,poly):
