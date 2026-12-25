@@ -4,7 +4,7 @@ HER={
  # Seraphina, intimidating: a long face, a straight narrow nose, narrow level eyes under low brows, a strong jaw and chin
  'bestFine':dict(mix=[2.58,-0.15,0.12,-3.47,0.49,-0.53,2.05,3.15,0.72,-1.06,-1.19,-0.55,0.57,4.35,-0.67,-0.98,1.96,2.52,-0.59,-0.18,-1.04,-0.27,-0.92,1.98,-0.1,2.3,-3.89,0.18,0.81,0.78,-2.34,-2.77,2.45,-0.07,-3.47,0.71,-2.75,0.4,0.41,-0.49],lift=.8,smooth=.6,bones=dict(out=1.2,hollow=.7),eyes=1.05,lips=dict(up=.9,low=.4,bow=.6,corner=.7,full=.3),lids=dict(up=2,down=0,outer=1),fold=dict(deep=.8,over=.1),puff=1.),
  # Sophie, a beauty with a secret: softer and shorter, open eyes, a wide mouth with its corners up
- 'bestWarm':dict(mix=[4.62,0.26,0.58,-3.2,0.81,0.35,3.22,2.47,1.21,-1.26,-2.56,-0.73,2.93,3.1,-0.85,-0.9,0.76,3.6,-1.92,1.02,-1.58,1.67,-0.66,1.74,-1.09,0.62,-3.27,0.22,0.04,0.37,-3.12,-2.9,2.6,1.47,-1.97,0.67,-3.01,-0.48,1,0.69],lively=1,lash=.35,edge=1.6,lift=1.,smooth=.75,bones=dict(out=2.2,hollow=1.1),eyes=1.10,lips=dict(up=.9,low=.4,bow=.5,corner=.9,full=.3,even=.9),lids=dict(up=5,down=1,outer=1),lid=dict(wide=8.5),puff=1.),
+ 'bestWarm':dict(mix=[4.62,0.26,0.58,-3.2,0.81,0.35,3.22,2.47,1.21,-1.26,-2.56,-0.73,2.93,3.1,-0.85,-0.9,0.76,3.6,-1.92,1.02,-1.58,1.67,-0.66,1.74,-1.09,0.62,-3.27,0.22,0.04,0.37,-3.12,-2.9,2.6,1.47,-1.97,0.67,-3.01,-0.48,1,0.69],lively=1,lash=.35,edge=1.6,lift=1.,smooth=.75,bones=dict(out=1.8,hollow=1.1),eyes=1.10,lips=dict(up=.9,low=.4,bow=.5,corner=.9,full=.3,even=.9),tidy=1.,lids=dict(up=3.6,down=1,outer=1),lid=dict(wide=8.5),puff=1.),
  # Valeria, commanding: wide high cheekbones over a sharp jaw, long eyes that tilt up, full lips
  'bestDark':dict(mix=[2.87,-0.37,-0.4,-3.52,-0.17,0.3,2.07,1.58,1.1,-1.73,-1.66,-0.8,1.13,2.38,-0.18,-0.77,3.05,3.59,-1.19,0.67,-1.93,0.21,-2.16,1.86,-1.8,0.48,-3.05,0.37,0.72,-0.12,-2.02,-2.63,1.56,0.73,-3.34,0.28,-3.96,-1.48,1.14,-1.27],lift=.6,smooth=.7,bones=dict(out=1.8,hollow=.9),eyes=1.06,lips=dict(up=.9,low=.8,bow=1.,corner=.7,full=.4,pout=.3),lids=dict(up=2,down=0,outer=1),fold=dict(deep=.9,over=.1),puff=1.),
 }
@@ -75,6 +75,13 @@ def puff(h,O,much):
     from scan import eye_of; from finish import faired; from lab import ss,np; k=np.zeros(len(O))
     for sg in(1,-1): c=eye_of(h,O,sg); q=(O-c[:3])*1e3; x,y=q[:,0]*sg,q[:,1]; k=np.maximum(k,ss(-7.,-9.5,y)*ss(-27,-19,y)*ss(-19,-12,x)*ss(24,16,x)*(q[:,2]>-10))
     return faired(h,O,k*much,26.)
+def tidy(h,O,much):
+    """the small fold at the outer corner of the eye, and the ridge beside the corner of the mouth, evened out: they look tired. The lids' edges and the lips stay"""
+    from scan import eye_of; from finish import faired; from lab import ss,np; k=np.zeros(len(O)); P=O*1e3
+    for sg in(1,-1):
+        c=eye_of(h,O,sg)*np.r_[1e3,1e3,1e3,1e3]; q=P-c[:3]; x,y=q[:,0]*sg,q[:,1]; d=np.linalg.norm(q,axis=1); lid=np.zeros(len(O),bool); lid[np.concatenate([h.allp[v] for v in h.lid_edges.values()])]=1; near=np.linalg.norm(P[:,None]-P[lid][None],axis=2).min(1); k=np.maximum(k,ss(4,11,x)*ss(36,26,x)*ss(-23,-15,y)*ss(4.5,1.5,y)*ss(1.6,4.2,near)*(q[:,2]>-24))
+        m=O[h.marks['cornerL' if sg>0 else 'cornerR']]*1e3; q=P-m; x=q[:,0]*sg; k=np.maximum(k,ss(2.5,6,x)*ss(20,12,x)*ss(-17,-10,q[:,1])*ss(17,10,q[:,1])*.85)
+    return faired(h,O,k*much*(h.fade>.9),27.)
 def bigger(h,O,size):
     """the eyeball and its lids together so many times as big; the bridge of the nose stays"""
     from scan import eye_of; from lab import ss,np
@@ -85,5 +92,5 @@ def face(h,k,say):
     import scan,lab,numpy as np; from finish import mouth; import sculpt_mideast as SM
     if not hasattr(h,'_laid'): h._laid=scan.Laid(h); h.face_pts=np.unique(h.F); h.lid_edges=lab.lids(h)
     L=h._laid; V=L.scan(dict(enumerate(say['mix'])))
-    def touch(O): O=mouth(h,O,**say.get('lips',{})); O=corners(h,shut(h,O,say.get('lift',0))); O=meet(h,O); O=edge(h,O,say['edge']) if 'edge' in say else O; O=bones(h,O,**say.get('bones',{})); O=smooth(h,O,say.get('smooth',.9)); O=puff(h,O,say['puff']) if 'puff' in say else O; O=bigger(h,O,say.get('eyes',1)); O=SM.lids(h,O,**say.get('lids',{})); return upper_lid(h,O,**say['lid']) if 'lid' in say else SM.fold(h,O,**say['fold']) if 'fold' in say else O
+    def touch(O): O=mouth(h,O,**say.get('lips',{})); O=corners(h,shut(h,O,say.get('lift',0))); O=meet(h,O) if 'lively' in say else O; O=edge(h,O,say['edge']) if 'edge' in say else O; O=bones(h,O,**say.get('bones',{})); O=smooth(h,O,say.get('smooth',.9)); O=puff(h,O,say['puff']) if 'puff' in say else O; O=bigger(h,O,say.get('eyes',1)); O=SM.lids(h,O,**say.get('lids',{})); O=tidy(h,O,say['tidy']) if 'tidy' in say else O; O=upper_lid(h,O,**say['lid']) if 'lid' in say else SM.fold(h,O,**say['fold']) if 'fold' in say else O; return O if 'lively' in say else meet(h,O)   # (the lips last, so that nothing else of these faces changes)
     X=L.face(V,touch); t=h.twin; ok=h.even&(t[t]==np.arange(len(t))); X[ok]=(X[ok]+X[t[ok]]*[-1,1,1])/2; return X-h.head0   # (the left and the right the same to the last point)

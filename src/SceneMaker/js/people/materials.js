@@ -116,12 +116,16 @@ export const skinMaterial = (maps, share, bars) => {
     behind: `#ifdef BODY\n${BEHIND("beardy * .010")}\n#endif`, vhead: "varying vec3 vRest; uniform float scalp, edged; attribute float part, scalpy, beardy, edge; attribute vec3 rest; varying float vPart, vScalp, vBeard, vEdge; varying vec3 vRest3;\n#ifndef BODY\nuniform vec4 browAt; varying vec4 vOut;\n#endif\n", turn: `#ifndef BODY
  { vec3 o = rest - vec3(0., browAt.y + .02, browAt.z - .07); o.y = max(o.y, -.05); vOut = vec4(normalMatrix * qturn(dqR, normalize(o)), smoothstep(-.115, -.075, rest.y - browAt.y)); }
 #endif`, vertex: "vRest = position; vEdge = edge; vPart = part * 255.; vScalp = scalpy; vBeard = beardy; vRest3 = rest;\n#ifdef BODY\n transformed -= normal * beardy * .0065;\n#else\n transformed -= normal * smoothstep(.25, .95, scalpy) * step(.5, scalp) * mix(1., smoothstep(.58, .95, edge), min(edged, 1.)) * step(edged, 1.5) * .006;   // (the scalp draws in under hair, and not at its edge, where that would be seen, nor under hair cut close)\n#endif\n",
-    head: "varying float vPart, vScalp, vBeard, vEdge; varying vec3 vRest3; uniform sampler2D skinA, skinB, skinC, skinD, skinM, brows, grain; uniform vec4 browAt; uniform vec2 own; uniform vec2 muscle; uniform vec4 paint; vec4 cMu, sD; float kMu, tight; uniform vec3 tone, hairTone, lipTone, lidTone; uniform vec4 parting; uniform float brow, scalp, beard; vec4 sA, sB; float inMouth, teeth, onScalp, mottle, thinSkin;\n#ifdef BODY\n float reach(vec3 l) { return 1.; }\n#else\n varying vec4 vOut; float reach(vec3 l) { return mix(1., smoothstep(-.42, .10, dot(normalize(vOut.xyz), l)), vOut.w); }\n#endif\n" + HIDE + PORES,
+    head: "varying float vPart, vScalp, vBeard, vEdge; varying vec3 vRest3; uniform sampler2D skinA, skinB, skinC, skinD, skinM, brows, grain; uniform vec4 browAt; uniform vec2 own; uniform vec2 muscle; uniform vec4 paint; vec4 cMu, sD; float kMu, tight; uniform vec3 tone, hairTone, lipTone, lidTone; uniform vec4 parting; uniform float brow, scalp, beard; vec4 sA, sB; float inMouth, teeth, onScalp, mottle, thinSkin, rested;\n#ifdef BODY\n float reach(vec3 l) { return 1.; }\n#else\n varying vec4 vOut; float reach(vec3 l) { return mix(1., smoothstep(-.42, .10, dot(normalize(vOut.xyz), l)), vOut.w); }\n#endif\n" + HIDE + PORES,
     colour: /* glsl */`
       #ifdef BODY
  vec4 c4 = texture2D(skinC, vP); sA = vec4(c4.rg, 0., 0.); sB = vec4(.5, .5, c4.b, c4.a * .72); sD = vec4(0.); cMu = texture2D(skinM, vP); kMu = mix(muscle.x, muscle.y, cMu.a); sB.b *= mix(1., cMu.b, kMu * .6); sA.r *= mix(1., cMu.b * .25 + .75, kMu * .5);
 #else
  sA = texture2D(skinA, vP); sB = texture2D(skinB, vP); sD = texture2D(skinD, vP);
+ // lively: the crescent under the outer half of the eye is painted into everybody's skin and looks tired on a shape that hasn't got it
+ rested = 0.; if (lively > 0.) { vec2 q = vec2(abs(vRest3.x) - browAt.x - .0100, vRest3.y - browAt.y + .0085); rested = lively * smoothstep(1.2, .65, length(q / vec2(.0205, .0095))) * smoothstep(-.0022, -.0045, vRest3.y - browAt.y + .28 * max(0., abs(vRest3.x) - browAt.x - .006)) * smoothstep(.02, .04, vRest3.z); sA.r = mix(sA.r, .505, .75 * rested); sB.b = mix(sB.b, 1., .75 * rested);
+  // and the red of her fuller lower lip goes to its own edge at the ends, where the painted one stopped short and left it pale
+  float x = abs(vRest3.x), y = vRest3.y - browAt.y, low = mix(-.0690, -.0628, smoothstep(.0120, .0222, x)); sA.a = max(sA.a, .92 * lively * smoothstep(0., .0016, y - low) * smoothstep(-.0610, -.0618, y) * smoothstep(.0100, .0135, x) * smoothstep(.0226, .0204, x) * smoothstep(.006, .012, vRest3.z - browAt.z) * (1. - smoothstep(.4, .6, vPart))); }
 #endif
 
       teeth = smoothstep(1.5, 1.9, vPart) * (1. - smoothstep(2.1, 2.5, vPart)); inMouth = smoothstep(.5, .9, vPart) * (1. - teeth);
@@ -198,7 +202,7 @@ export const skinMaterial = (maps, share, bars) => {
         c = mix(c, vRest3.y > browAt.y - .048 ? c * vec3(.34, .20, .18) : vec3(.30, .085, .08), inMouth);   // (nostrils are dark, not pink)
         c = mix(c, vec3(.74, .70, .62), teeth);
 #ifndef BODY
-        if (carved > 0. && teeth > .5) { float y = vRest3.y - browAt.y, gum = max(smoothstep(-.0662, -.0676, y), smoothstep(-.0540, -.0526, y)); c = mix(c * mix(vec3(1.), vec3(.86, .80, .70), smoothstep(.006, .024, abs(vRest3.x))), vec3(.46, .17, .15), gum); }   // (heads laid on scans: the gum is not a tooth, and teeth are yellower further back)
+        if (carved > 0. && teeth > .5) { float y = vRest3.y - browAt.y, gum = max(smoothstep(-.0662, -.0676, y), smoothstep(-.0540, -.0526, y)); c = mix(c * mix(vec3(1.), vec3(.86, .80, .70), smoothstep(.006, .024, abs(vRest3.x))), mix(vec3(.24, .075, .07), vec3(.46, .17, .15), smoothstep(browAt.z - .004, browAt.z + .012, vRest3.z)), gum); }   // (heads laid on scans: the gum is not a tooth, and teeth are yellower further back)
 #endif
         
 #ifndef BODY
@@ -211,7 +215,7 @@ export const skinMaterial = (maps, share, bars) => {
 #ifdef BODY
  s += (cMu.rg - .5) * 1.2 * kMu;
 #else
- s += oldS.xy * 2.15;   // (faces: lines of age)
+ s *= 1. - .85 * rested; s += oldS.xy * 2.15;   // (faces: lines of age)
 #endif
  if (vPart < .5) { mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.)));
    float px = length(fwidth(vRest3)), near = smoothstep(.0011, .00025, px) * (1. - sA.a) * (1. - onScalp); if (near > .01) { vec4 p = pits(vRest3 * 1450.) + .5 * pits(vRest3 * 3100. + 7.); vec3 g = p.xyz * near * (.030 + .065 * sB.a) * (1. + .6 * oldS.w) * (1. + .55 * lively); normal = normalize(normal - (g - normal * dot(g, normal))); tight *= mix(1., .55 + .9 * smoothstep(.45, .95, p.w), near); } } }`,
