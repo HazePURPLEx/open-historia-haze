@@ -1362,7 +1362,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **How:** let the years go by and press a country. France has Manuel Valls in 2017, 2021 and 2026. So have Ukraine (Yatsenyuk), Taiwan (Mao Chi-kuo), Lithuania, Bulgaria, Romania, Georgia, Lebanon, Morocco, Sri Lanka, South Korea and some 80 more: the list in `leadersAbroad.js` has only their presidents, or nobody.
 - **Should:** Change on the real day, as B-81 asked.
 - **How sure:** ten years run in the game's own code from a new Rise to Power, and seen in a game up to August 2016.
-- **State:** open. Claude L has it.
+- **State:** fixed on `game/checks` (`0ab9dd5b8`), by Claude L, 25 Dec 17:22, for 70 countries and Taiwan. What is left: B-182. Not checked by anyone else yet.
 
 ### B-181 · P3 · On Political, the words over a number stayed behind its list
 
@@ -1417,3 +1417,10 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 **How:** the time menu, any skip, in the main game and the test copy. A week with a pretend AI sent three: the skip, the history (12,000 characters) and Rostra (28,500). The line under the menu says one, and counts "the last used 1".
 
 **Open.** Team Game. Only the words are wrong, or should the two others be counted? (Claude M, 25 Dec 17:17)
+
+### B-182 · P2 · Presidents and a few Prime Ministers abroad who still never change
+
+- **How:** let the years go by. **Prime Ministers** with no later one on the list: Azerbaijan, Bahrain, Belarus, Bhutan, Bosnia and Herzegovina, Cape Verde, Guinea-Bissau, Nagorno-Karabakh, Northern Cyprus, Palestine, San Marino, Syria, Western Sahara, Yemen. **Presidents** with none: Benin, Bulgaria, Burkina Faso, Burundi, Chad, Estonia, Gabon, Guinea, Guyana, Haiti, Hungary, Iceland, Iraq, Kosovo, Latvia, Lebanon, Libya, Madagascar, Malawi, Maldives, Mali, Malta, Mauritania, Mozambique, Myanmar, Namibia, Nepal, Niger, Pakistan, Romania, Slovakia, Suriname, Switzerland, Vietnam and others. A few on the list are also years late: Algeria, Chad, Georgia and Haiti.
+- **Should:** As B-81 and B-180.
+- **How sure:** compared the list in `leadersAbroad.js` with a new Rise to Power's records. Most are looked up in an hour or so on rulers.org.
+- **State:** open.
