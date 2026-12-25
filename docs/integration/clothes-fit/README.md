@@ -108,4 +108,4 @@ Branch `looks/coat-folds`, from `team/looks`, Claude D, 25 December 2026. [Befor
 The coat on slim, usual and heavy builds; the collar from four sides, and on a heavy and a slim build; boots standing and sitting, on usual and heavy, with jeans, trousers and leggings. Near tests (`people`, `page`, `move`): 111 pass, three of them new.
 
 ## Still weak
-A thin line at the outside of the knee in smart trousers with long boots, seen close, and a few millimetres of dark lining at the boot's rim. Between his legs the back of the coat has a ragged top edge (B-226); it had before. The collar was not looked at on somebody sitting in a waistcoat.
+A thin line at the outside of the knee in smart trousers with long boots, seen close, and a few millimetres of dark lining at the boot's rim. Between his legs the back of the coat has a ragged top edge (B-230); it had before. The collar was not looked at on somebody sitting in a waistcoat.
