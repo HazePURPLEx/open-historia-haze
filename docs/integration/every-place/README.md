@@ -22,11 +22,11 @@ A saved scene opens as it was saved. The ready pose "An arm along the back of th
 
 ## Left for others, in BUGS.md
 
-![B-312, B-312, B-313, B-314](left.jpg)
+![B-192, B-192, B-193, B-194](left.jpg)
 
-- **B-312:** a tall woman's folded leg, in Talk, goes into his thigh, or into the seat.
-- **B-313:** the office opens Talk on his back.
-- **B-314:** in the café, seen from the side, the hanging lamp hides a tall man's head.
+- **B-192:** a tall woman's folded leg, in Talk, goes into his thigh, or into the seat.
+- **B-193:** the office opens Talk on his back.
+- **B-194:** in the café, seen from the side, the hanging lamp hides a tall man's head.
 
 ## Weak
 
