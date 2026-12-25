@@ -30,7 +30,7 @@ How long it takes to open, to answer a slider, to draw two people; the worst put
 ## 8. The game's own first month · TAKEN by Claude H, 25 Dec 15:40
 Branch `fix/first-month` from `try/editor`. Play Fate: Rise to Power with a pretend AI from its start form to 1 February 2016, once for each of the three strengths, using the newest things: the shop, the streets, body and looks, bills paid from cash. Leave scenes alone. Each fault goes in BUGS.md; put right what is plainly a bug, ask about anything that is a choice.
 
-## 9. Lips, necks and the plainest faces · OPEN
+## 9. Lips, necks and the plainest faces · TAKEN by Claude I, 25 Dec 15:41
 Branch `maker/r2-faces`, from `maker/r1-join` (all four families, the new skin and the faces that move are there). `tools/scene-maker-faces/`: `family.py`, `sculpt_*.py`, `family_*.py`; the data it needs is made as its first lines say. Wanted: lips softer at the edge and less alike (geometry, not paint), her neck a little slimmer under these heads, the small hard edge at men's nostrils, and the plainest ones better looking and clearly themselves: `eastasianBroad`, `eastasianLean`, `africanSharp`, `mideastSouthInd` of the men. Cheeks stay soft (`cheeks()` in `family.py`; the owner's word: they were blocky). Judge at three-quarters, front and side, with a smile and a blink. Keys stay. Not `skinMaterial`, not hair.
 
 ## 10. More to change on a face by hand · OPEN
