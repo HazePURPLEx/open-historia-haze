@@ -85,7 +85,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | Agent | Work | Branch | Files or systems it touches | Started | Last update |
 |---|---|---|---|---|---|
 | **Claude A** | **The rebuilt scene screen: in the test copy.** Joined on his word, 25 Dec 01:01. He tries it himself | `try/editor` | the scene screen (`src/Game/GameUI/night/`, `scene.jsx`, `sceneEnding.jsx`), `household.js` | 24 Dec 20:12 | Joined, 25 Dec 01:11 |
-| **Claude A** | **The scene maker knows who is in the scene, and people can be edited before one** (his word, 25 Dec 01:45) | `try/editor` | `src/SceneMaker/js/page`, `sceneMoves.js`, `sceneStage.jsx`, `scene.jsx` | 25 Dec 01:50 | 25 Dec 01:50 |
+| **Claude A** | **The scene maker knows who is in the scene, and people can be edited before one** (his word, 25 Dec 01:45). In the test copy, `cceee9447`; he tries it himself | `try/editor` | `src/SceneMaker/js/page`, `sceneMoves.js`, `sceneStage.jsx`, `scene.jsx` | 25 Dec 01:50 | Joined, 25 Dec 02:00 |
 
 ## 3. Waiting on the owner: do not start these
 
