@@ -32,7 +32,7 @@ def to_sections(H,Ps,s0s,k,seed=0,pull=(.25,.85),span=(-.05,.20),wave=None,layer
     for p in Ps: o.append(O[b_:b_+len(p)]); ls.append(l[b_:b_+len(p)]); b_+=len(p)
     return o,ls
 FULL={**LONG,'mid':(.0172,.0110,.032,(0,1),1,.06),'top':(.0156,.0160,.028,(0,1,3),1,.08)}
-def drop(H,p,L,k=24,uneven=.06,seed=0,seg=26,volume=1.,rise=.040,layers=LONG,field=None,wave=None,crown_z=-.045,part_at=88.,sweep=.22,narrow=.085,pull=(.18,.55),keep=None,limit=None,tip=.24,reach=dict(under=.2,mid=.095,top=.055,fine=.075),rows=True,shoulders=True,wrap=1.1,flat_top=.55,strips=None,short_front=0.,span=(-.05,.20),thick=.46,taper=.50,layer=.014):
+def drop(H,p,L,k=24,uneven=.06,seed=0,seg=26,volume=1.,rise=.040,layers=LONG,field=None,wave=None,crown_z=-.045,part_at=88.,sweep=.22,narrow=.085,pull=(.18,.55),keep=None,limit=None,tip=.24,reach=dict(under=.2,mid=.095,top=.055,fine=.075),rows=True,shoulders=True,wrap=1.1,flat_top=.55,strips=None,short_front=0.,span=(-.05,.20),thick=.46,taper=.50,layer=.014,apart=None):
     """hair let down from a parting p: in layers that lie as they grow, the ones from the parting outermost; L: metres below the ear"""
     pl=part_line(H,*p,z1=crown_z); A,B=pl[0],pl[-1]; A2=A+(A-B)*.6; f=field or fall_field(H,A2,B,sweep=sweep,split=-9,fwd=0.); it=[]
     for li,(name,(gap,h,w,sp,cols,tw)) in enumerate(layers.items()):
@@ -52,7 +52,9 @@ def drop(H,p,L,k=24,uneven=.06,seed=0,seg=26,volume=1.,rise=.040,layers=LONG,fie
         P=grow(H,R,D,.30+L+.05,lying(hh,rise,n),fl if shoulders else f,M=96,turn=.030); s=arc(P); y=P[...,1]; k0=np.where((y<.0).any(1),(y<.0).argmax(1),y.shape[1]-1); s0=s[np.arange(n),k0]
         bl=L*np.ones(n)-short_front*st(.0,.05,R[:,2]); P=cut(P,s<=(s0+bl)[:,None]) if limit is None else cut(P,limit(R,P,s,s0,bl,name,rng)); it.append([name,R,P,s0,w*rng.uniform(.85,1.15,n),rng.choice(sp,n),cols,tw,n])
     if k: Ps,ls=to_sections(H,[i[2] for i in it],[i[3] for i in it],k,seed,pull=pull,wave=wave,span=span,layer=layer)
-    else: Ps,ls=[i[2] for i in it],[np.zeros(i[8],int) for i in it]
+    else:
+        Ps,ls=[i[2] for i in it],[np.zeros(i[8],int) for i in it]
+        if apart: Ps=[P+H.hull(P)*((apart[i[0]]+np.random.default_rng(i[8]).uniform(-.0012,.0012,i[8]))[:,None]*st(.075,.030,P[...,1]))[...,None] for P,i in zip(Ps,it)]   # (each layer hangs outside the one before it)
     own=np.random.default_rng(seed+9).uniform(-.5,1.,200); ms=[]
     for li,(i,P,l) in enumerate(zip(it,Ps,ls)):
         name,R,_,s0,w,sp,cols,tw,n=i; rng=np.random.default_rng(seed*10+li+300); s=arc(P); less=np.maximum(0,uneven*(.5*own[l]+.75*rng.random(n)**1.2)*(1. if name!='under' else .8)); P=cut(P,s<=np.maximum(s[:,-1]-less,.03)[:,None])
@@ -74,7 +76,7 @@ def inward(H,p,a=-.050,b=-.105,k=1.5,up=.0,sweep=.30,crown_z=-.045):
 def her_medium(H): p=(.026,.012); return let_down(H,p,.150,layers=FULL,k=22,uneven=.030,seg=22,volume=1.55,rise=.046,field=inward(H,p,up=.6),part_at=1e9,narrow=9.,pull=(.10,.35),span=(-.02,.10),wave=dict(amp=.0055,long=.15,start=(-.05,.05),lift=.9),seed=7,shoulders=False)
 def her_bob(H):
     p=(-.024,-.014); lim=lambda R,P,s,s0,bl,name,rng:P[...,1]>(-.052-.020*st(-.06,.03,P[...,2])+(.006*rng.random(len(P)))[:,None])
-    return let_down(H,p,.10,k=0,uneven=0.,seg=16,volume=1.0,field=inward(H,p,a=-.01,b=-.05,k=.75,sweep=.05),limit=lim,part_at=1e9,layers=dict(under=(.0190,.0034,.040,(5,),1,.0),mid=(.0185,.0080,.036,(7,5),1,.0),top=(.0170,.0150,.031,(7,5),1,.0)),reach=dict(under=.2,mid=.110,top=.085),tip=.85,taper=.7,thick=.32,seed=8,shoulders=False)
+    return let_down(H,p,.10,k=0,uneven=0.,seg=16,volume=1.0,field=inward(H,p,a=-.01,b=-.05,k=.75,sweep=.05),limit=lim,part_at=1e9,layers=dict(under=(.0190,.0034,.040,(5,),1,.0),mid=(.0185,.0080,.036,(7,5),1,.0),top=(.0170,.0150,.031,(7,5),1,.0)),reach=dict(under=.2,mid=.110,top=.085),tip=.85,taper=.7,thick=.32,apart=dict(under=-.004,mid=.0,top=.0050),flat_top=.25,seed=8,shoulders=False)
 def her_lob(H): p=(-.032,-.018); return let_down(H,p,.115,k=26,uneven=.045,seg=24,volume=1.35,rise=.040,field=inward(H,p,k=.35,sweep=.42),part_at=1e9,pull=(.15,.42),span=(-.06,.08),wave=dict(amp=.0090,long=.130,start=(-.12,.0),lift=.9,end=1.15,lag=.30,free=True),seed=9,shoulders=False)
 def fringe_at(H,p,long=1.,seg=11):
     """a curtain fringe: from the parting over the brow, then away along the cheekbones"""

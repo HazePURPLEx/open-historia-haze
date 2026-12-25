@@ -60,5 +60,4 @@ def game(im,path,q=80):
     for k in range(4): o[k//2*1024:k//2*1024+1024,k%2*1024:k%2*1024+1024]=np.clip(np.round(im[...,k]*255),0,255)
     Image.fromarray(o).convert('RGB').save(path,quality=q,method=6); return os.path.getsize(path)
 if __name__=='__main__':
-    im=make2(); print(game(im,'/home/claude/w/more-hair/public/scene-maker/assets/people/hair.webp')//1024,'KB'); save(np.round(np.clip(im,0,1)*255).astype(np.uint8),os.path.join(HERE,'strips.webp'))
-    v=Image.open('/home/claude/w/more-hair/public/scene-maker/assets/people/hair.webp').convert('L'); v.save('/tmp/h/strips.png')
+    im=make2(); print(game(im,GAME+'hair.webp')//1024,'KB'); save(np.round(np.clip(im,0,1)*255).astype(np.uint8),os.path.join(HERE,'strips.webp'))
