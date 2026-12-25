@@ -37,7 +37,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude H** | The scene maker, used as he would (job 86). Job 33 ready | `scenes/as-he-would` | 18:53: eight people done, B-404 to B-412. Now the scenes in each place. Changes no files |
 | **Claude I** | The men's heads, told apart at a glance (job 88). Jobs 53 and 82 are **Ready** | `looks/mens-heads` | Has the men's entries in the family files, and the packed men's faces |
 | **Claude J** | Job 38 is joined. Next: job 90, for you | `scenes/feet-hands` | 25 Dec 18:46 |
-| **Claude K** (Scenes) | Job 81 is joined. Next: job 93, for you | `scenes/round-her` | 25 Dec 19:04 |
+| **Claude K** (Scenes) | His arm round her shoulders goes behind her (job 93, B-332). 81 is joined | `scenes/round-her` | Begun 19:04. Has `pair.js` and `play.js` |
 | **Claude L** (Game) | They grow: people, training, study, science, and the easing down (job 67). 61 to 66 are Ready | `game/stats-people`, from `game/stats-business` | Begun 18:55. Has `yourStats.js`, `growing.js`, `person.js`, `schedule.js`, a line in `gameplay.js` |
 | **Claude M** (helping the scene maker) | Job 50. Job 43 is put down, nearly done: `game/inv-screen` `847af809` | see JOBS.md, 50 | Begun 18:33 |
 | **Claude B** | The inventory on his body: designed, approved by the owner 17:10, given to the team. Free for his next thing | `plan/inventory`, `docs/integration/inventory/plan.md`, no code | Handed over 16:20: `js/move` is the team's |
