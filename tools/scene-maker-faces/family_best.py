@@ -2,11 +2,11 @@
 from the proportions of a grown woman's face and what is this one's own; nothing of MB-Lab's heads is in the face, only its points. First python3 scan.py, once; then python3 family.py best her"""
 HER={
  # Seraphina, intimidating: a long face, a straight narrow nose, narrow level eyes under low brows, a strong jaw and chin
- 'bestFine':dict(mix=[2.73,0.03,0.34,-3.74,0.29,0.37,2.48,2.89,1.53,-0.85,-2.07,-0.07,1.17,4.85,-0.33,-0.84,1.63,2.1,-1.52,0.99,-0.67,-0.5,-1.25,1.69,-0.59,2.08,-3.44,0.48,0.74,0.98,-2.37,-3.45,2.62,-0.14,-2.95,1.11,-3,0.45,0.35,-0.47],lift=.5,bones=dict(out=.7),eyes=1.05,lips=dict(up=.6,low=.4,bow=.6,corner=.7,full=.3),lids=dict(up=3,down=1),fold=dict(deep=.8,over=.1),puff=1.),
+ 'bestFine':dict(mix=[2.61,-0.19,0.38,-3.74,0.3,0.22,2.36,2.88,1.55,-0.92,-2.15,-0.07,1.43,4.92,-0.38,-1.05,1.63,2.29,-1.46,0.91,-0.67,-0.43,-1.14,1.95,-0.59,2.11,-3.42,0.47,0.79,0.98,-2.43,-3.59,2.62,-0.14,-3.23,1.19,-3.01,0.44,0.42,-0.48],lift=.5,bones=dict(out=.7),eyes=1.05,lips=dict(up=.6,low=.4,bow=.6,corner=.7,full=.3),lids=dict(up=3,down=1),fold=dict(deep=.8,over=.1),puff=1.),
  # Sophie, a beauty with a secret: softer and shorter, open eyes, a wide mouth with its corners up
  'bestWarm':dict(mix=[4.05,0.53,0.55,-3.02,0.86,0.62,2.69,1.67,0.79,-1.22,-2.96,-0.58,2.17,3.01,-0.82,-0.62,1.05,2.85,-2.18,1.31,-1.65,0.5,-0.82,1.32,-1.37,0.64,-3.17,0.8,0.07,0.59,-3.14,-2.62,2.24,1.44,-1.98,0.57,-2.75,-0.45,1.28,-0.21],lift=1.,bones=dict(out=1.3,hollow=.7),eyes=1.06,lips=dict(up=.9,low=.4,bow=.5,corner=.9,full=.3),lids=dict(up=1,down=0,outer=2),fold=dict(deep=.8,over=.1),puff=1.),
  # Valeria, commanding: wide high cheekbones over a sharp jaw, long eyes that tilt up, full lips
- 'bestDark':dict(mix=[3.09,0.17,-0.49,-3.56,-0.11,0.73,2.13,1.82,1.2,-1.07,-3.58,-1.04,1.22,2.98,0.19,0.5,1.3,2.09,-1.78,2.55,-2.5,-0.06,-2.71,0.35,0.04,1.4,-3.39,0.64,0.2,0.45,-1.93,-1.9,2.28,-0.9,-0.87,0.87,-3.15,0.05,0.75,-0.8],lift=.6,bones=dict(out=1.),eyes=1.06,lips=dict(up=.5,low=.4,bow=.7,corner=.7,full=.2),lids=dict(up=3,down=1,outer=1),fold=dict(deep=.9,over=.1),puff=1.),
+ 'bestDark':dict(mix=[3.42,0.29,0.24,-3.18,1,0.53,2.2,1.88,1.16,-1.62,-2.63,-0.43,1.7,2.37,-0.42,0.4,1.36,2.99,-1.67,2.48,-2.1,0.66,-1.93,1.93,-1.02,0.29,-4.08,0.71,0.5,-0.48,-1.94,-2.03,2.04,0.65,-1.55,0.6,-4.44,-1.23,1.79,-0.41],lift=.6,bones=dict(out=1.),eyes=1.06,lips=dict(up=.5,low=.4,bow=.7,corner=.7,full=.2),lids=dict(up=3,down=1,outer=1),fold=dict(deep=.9,over=.1),puff=1.),
 }
 HIM={}
 def corners(h,O):
