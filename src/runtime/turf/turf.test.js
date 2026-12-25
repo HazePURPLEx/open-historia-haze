@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileLedgerSkipLines, turfPaymentsFor, warlordsLedgerBlock } from "../warlordsLedger.js";
 import { ageOn } from "../ages.js";
-import { areaById, CITIES } from "./areas.js";
+import { areaById, areaNamed, areaSaid, CITIES } from "./areas.js";
 import { tradeOf } from "./trade.js";
 import { buyGround, cityGangs, cityGround, fightPlan, hisMen, joinWith, partWays, settleFights, startFight } from "./ground.js";
 import { bossBlock, fileStreetsReply, streetsBlock, streetsGrammar } from "./told.js";
@@ -92,4 +92,9 @@ test("each borough he takes raises his Underworld standing, however he takes it,
   const lost = fileLedgerSkipLines(won, ["turf update | name: Sutton | status: lost | contested by: The Dockmen", "turf update | name: Hackney | status: held"], { date }).world;
   assert.equal(of(lost), 18);
   assert.equal(buyGround(world(1e9), "p", { gang: "hill-family", area: "sutton", date }).world.person, undefined);
+});
+test("a borough is known by what everybody calls it in chat, and by its whole name in a record", () => {
+  for (const [said, id] of [["Kingston", "kingston-upon-thames"], ["Richmond", "richmond-upon-thames"], ["Chelsea", "kensington-and-chelsea"], ["the City", "city-of-london"], ["Hammersmith & Fulham", "hammersmith-and-fulham"], ["London Borough of Camden", "camden"], ["City of Westminster", "westminster"]]) assert.equal(areaSaid(said)?.id, id, said);
+  assert.equal(areaSaid("Hackney Road club"), null); assert.equal(areaNamed("Chelsea"), null);
+  assert.equal(at(settleFights(fileStreetsReply(world(), "[LEDGER] streets | do: fight | where: Kingston", { player: "Him", date }).world, "2016-02-01").world, "kingston-upon-thames").his, true);
 });

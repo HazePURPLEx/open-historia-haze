@@ -109,7 +109,7 @@ const small = (field, value) => { const said = labelOf(field, value); return CHO
 // How he looks, in a line. `brief`: what anybody sees at a glance, for a text or a group chat. "" where he has set nothing.
 // i18n-ignore: the model's words for him, never shown.
 export const appearanceText = (character, { brief = false } = {}) => {
-  const a = appearanceOf(character), hair = a.hair === "none" ? "head shaved" : [a.hairColour && small("hairColour", a.hairColour), a.hair && !brief ? `hair, ${small("hair", a.hair)}` : a.hairColour || a.hair ? "hair" : "", brief && !a.hairColour && a.hair ? `(${small("hair", a.hair)})` : ""].filter(Boolean).join(" ");
+  const a = appearanceOf(character), hair = a.hair === "none" ? "head shaved" : [a.hairColour && small("hairColour", a.hairColour), a.hair && !brief ? `hair${a.hairColour ? "," : ":"} ${small("hair", a.hair)}` : a.hairColour || a.hair ? "hair" : "", brief && !a.hairColour && a.hair ? `(${small("hair", a.hair)})` : ""].filter(Boolean).join(" ");
   const bits = [
     a.height ? `${a.height} cm` : "", a.build ? small("build", a.build) : "", a.defined && !brief ? small("defined", a.defined) : "",
     hair, a.eyes ? `${small("eyes", a.eyes)} eyes` : "", a.beard ? small("beard", a.beard) : "",

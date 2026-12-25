@@ -53,6 +53,38 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // src/SceneMaker/js/page (page.js, folk.js, others.js), stage/stage.js pieceOf.
+  {
+    id: "2026-12-maker-put-right",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "The scene maker, put right",
+      items: [
+        "In the scene maker, press the armchair, the rug or any part of the coffee table to move it. Most presses on them used to miss.",
+        "Somebody you add stands on the floor, never on the coffee table.",
+        "Undo takes back one thing at a time, even straight after another Undo.",
+        "In a low window all nine tools can be reached.",
+        "A name you've typed stays while you try other looks, and Ctrl+S saves while you're typing.",
+      ],
+    }],
+  },
+  // runtime/recap.js, shop.js, turf/areas.js areaSaid, PoliticalMap/topRow.js (docs/integration/first-month).
+  {
+    id: "2026-12-first-month",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "The first month, put right",
+      items: [
+        "If a time skip leaves bills you couldn't pay, Your week says so and how much. With nothing left it used to say nothing.",
+        "While you are one of your other identities, the Shop spends his money and what you buy is his.",
+        "Tell your Advisor \"Kingston\", \"Chelsea\" or \"the City\" and it knows which borough you mean.",
+        "The card of a borough no longer goes behind the bar at the bottom, and the Events no longer cover the map's colours.",
+        "A single day on your statement says \"1 day\".",
+      ],
+    }],
+  },
   // runtime/appearance.js, you/BodyAndLooks.jsx, phoneTexts.js knowsHisLooks (R-1).
   {
     id: "2026-12-body-and-looks",
@@ -136,6 +168,7 @@ const NEW_UPDATES = [
         "Nine more sliders for a face: how far the nose sticks out, its tip, its bridge and between the eyes; cheekbone height, face width, jaw corners, a chin dimple and under the chin.",
         "Glasses sit on the nose, whatever its shape.",
         "Skin is matte and has colour in it on every tone, lips are soft and no two faces have the same mouth, brows look natural, and sixty looks sixty. Four new tones: Sand, Bronze, Cocoa and Ebony.",
+        "Dark skins are easier to tell apart, and shadows on a face are smooth.",
         "Close up, the room behind a face goes softly out of focus.",
         "Say on somebody's page which country their family is from, and the face they're given usually fits it.",
         "Everybody in your game you haven't made has a look of their own from their name: their own nose, mouth, eyes, brows and jaw, a build, hair and clothes, the same every time.",

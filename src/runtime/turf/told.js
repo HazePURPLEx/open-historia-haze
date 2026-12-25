@@ -2,7 +2,7 @@
 // "a line or two" (HazePURPLEx, 2026-12-25): what the story needs, and no figure the page has. The Warlord's Ledger leaves these out of its
 // own text (warlordsLedger.js), so each is told once. A gang's boss has a card like anybody he knows (ground.js withBoss), told with the rest.
 import { drugById, DRUGS } from "../drugs.js";
-import { areaNamed, areaById, cityOn, CITIES, gangNamed } from "./areas.js";
+import { areaSaid, areaById, cityOn, CITIES, gangNamed } from "./areas.js";
 import { areaOf, buyGround, callOff, cityGangs, gangsOf, joinWith, partWays, startFight } from "./ground.js";
 import { endTrade, hireDealer, openHouse, racketById, RACKETS, setUpRacket, tradeMonth, tradeOf } from "./trade.js";
 
@@ -60,7 +60,7 @@ const drugSaid = (name) => DRUGS.find((one) => fold(one.name) === fold(name) || 
 const racketSaid = (name) => RACKETS.find((one) => fold(one.name) === fold(name) || one.id === fold(name)) || null;
 
 const doLine = (world, player, fields, { date, id }) => {
-  const area = areaNamed(fields.where), gang = area ? null : gangSaid(fields.where), what = fields.what || "", target = { id, gang: gang?.id || "", area: area?.id || "", date }, no = (problem) => ({ world, problem });
+  const area = areaSaid(fields.where), gang = area ? null : gangSaid(fields.where), what = fields.what || "", target = { id, gang: gang?.id || "", area: area?.id || "", date }, no = (problem) => ({ world, problem });
   if (!area && !gang) return no(`No borough or gang is called ${fields.where || "that"}.`);
   const place = area?.name || gang.name, said = (out, note) => ({ ...out, note });
   switch (fold(fields.do)) {

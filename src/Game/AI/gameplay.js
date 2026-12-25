@@ -874,7 +874,7 @@ import {
 import { applyNativeCapitalOutcomes } from "./scriptedCapitalRelocation.js";
 import { cityReference } from "../../runtime/capitalSeats.js";
 import { isPrimaryCityCapital } from "../../runtime/cityFeatures.js";
-import { addGameDays, compareGameDates, diffGameDays, gameDateDayNumber, isGameDate, normalizeGameDate, parseGameDate } from "../../runtime/gameDates.js";
+import { addGameDays, compareGameDates, daysSaid, diffGameDays, gameDateDayNumber, isGameDate, normalizeGameDate, parseGameDate } from "../../runtime/gameDates.js";
 import {
   EMPTY_RESPONSE_BODY_NOTE,
   HELD_TURN,
@@ -11290,7 +11290,7 @@ const applySimulationResult = async ({
   const hisLines = [...hisUpdates, ...hisScience];
   if (heldLines.length || heldScience.length) logDebugEvent("turn", "Held until their Action is carried out: no event of the period cites it.", [...heldLines, ...heldScience]);
   // Count only accepted direct record writes, not native period settlement or proposed lines.
-  let recordEffectsApplied = false;
+  let recordEffectsApplied = false, billsUnpaid = 0;
   // The player's character sheet (runtime/character.js): his businesses pay him for the period into Fortune, the
   // injuries whose date has come heal, and what the period's events did to his holdings and health is filed.
   // By the country's name as the turn left it (nextGame, re-keyed by rekeyRenamedPolities): on the turn it was
@@ -11311,7 +11311,7 @@ const applySimulationResult = async ({
       const paid = [];
       for (const entry of turfPaymentsFor(worldWithImpacts.character, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate))) {
         // In cash, into his wallet or the identity's: a racket's take never goes through a bank.
-        const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `Turf: ${entry.name}, ${entry.days} days`, date: normalizeString(nextGame.gameDate), to: entry.to, cash: true });
+        const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `Turf: ${entry.name}, ${daysSaid(entry.days)}`, date: normalizeString(nextGame.gameDate), to: entry.to, cash: true });
         worldWithImpacts = done.world;
         if (done.paid) paid.push(`${entry.name}: ${done.paid}${done.into ? ` into ${done.into}` : ""}`);
       }
@@ -11321,11 +11321,13 @@ const applySimulationResult = async ({
     {
       const from = normalizeString(baseGame.gameDate), to = normalizeString(nextGame.gameDate), trade = settleTrade(worldWithImpacts, from, to), days = diffGameDays(from, to);
       worldWithImpacts = trade.world;
-      for (const entry of trade.payments) worldWithImpacts = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.text}, ${days} days`, date: to, cash: true }).world;
+      for (const entry of trade.payments) worldWithImpacts = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.text}, ${daysSaid(days)}`, date: to, cash: true }).world;
       if (trade.payments.length || trade.left.length) logDebugEvent("turn", `Streets: ${[...trade.payments.map((entry) => `${entry.text} ${entry.amount}`), ...trade.left.map((name) => `${name} has left the house`)].join("; ")}.`, undefined, { verbose: true });
     }
     const settled = settleCharacterPeriod(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
     worldWithImpacts = settled.world;
+    // (Told on "Your week": a skip that began with nothing left paid no bill, and nothing said so.)
+    if (fortuneOf(worldWithImpacts, player) !== null) billsUnpaid = Number(settled.unpaid) || 0;
     // His own stats the game moves by itself over the period (runtime/person.js settlePersonDrift): stress easing,
     // suspicion fading, bills unpaid weighing on him; before the period's own lines move them further.
     if (keepsPerson(worldWithImpacts)) {
@@ -11340,7 +11342,7 @@ const applySimulationResult = async ({
     if (keepsHousehold(worldWithImpacts)) {
       const given = [];
       for (const entry of allowancesFor(worldWithImpacts.household, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate))) {
-        const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `From ${entry.name}, ${entry.days} days`, date: normalizeString(nextGame.gameDate), to: entry.to });
+        const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `From ${entry.name}, ${daysSaid(entry.days)}`, date: normalizeString(nextGame.gameDate), to: entry.to });
         worldWithImpacts = done.world;
         if (done.paid) given.push(`${entry.name}: ${done.paid}${done.into ? ` into ${done.into}` : ""}`);
       }
@@ -11350,7 +11352,7 @@ const applySimulationResult = async ({
     {
       const paid = [];
       for (const entry of giftRoyaltiesFor(worldWithImpacts.character, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate))) {
-        const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `Royalties: ${entry.name}, ${entry.days} days`, date: normalizeString(nextGame.gameDate), to: entry.to });
+        const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `Royalties: ${entry.name}, ${daysSaid(entry.days)}`, date: normalizeString(nextGame.gameDate), to: entry.to });
         worldWithImpacts = done.world;
         if (done.paid) paid.push(`${entry.name}: ${done.paid}${done.into ? ` into ${done.into}` : ""}`);
       }
@@ -11555,7 +11557,7 @@ const applySimulationResult = async ({
     }
     // His trading AIs' takings (runtime/ais.js aiTakings).
     for (const entry of tradingIncome) {
-      const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}, ${entry.days} days`, date: stop, to: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash });
+      const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}, ${daysSaid(entry.days)}`, date: stop, to: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash });
       worldWithImpacts = done.world;
       if (done.paid) logDebugEvent("turn", `Ventures: ${entry.name}: +${done.paid}.`, undefined, { verbose: true });
     }
@@ -11723,7 +11725,7 @@ const applySimulationResult = async ({
   // kept with his schedule; shown at the top of the period's events (GameUI/YourWeek.jsx). After the history of
   // changes, which it is not one of. Only where days passed and something of his own life is there to tell.
   if (result.mode !== "interactive") {
-    const recap = buildRecap({ before: baseWorld, after: worldWithImpacts, ventureTotals, from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
+    const recap = buildRecap({ before: baseWorld, after: worldWithImpacts, ventureTotals, unpaid: billsUnpaid, from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
     if (recap) worldWithImpacts = { ...worldWithImpacts, schedule: withRecap(worldWithImpacts.schedule, recap) };
   }
   // The routine of months ago put into totals (runtime/tidyLife.js), so a long life's save and its rollback points stay

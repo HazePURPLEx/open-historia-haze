@@ -9,7 +9,7 @@
 //
 // settleBusiness is the one way a period of his businesses is worked out: the skip runs it, and so does the forecast its story
 // is told the figures by (on a copy), so the two agree. Pure: a world in, a world out.
-import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
+import { addGameDays, compareGameDates, daysSaid, diffGameDays, isGameDate } from "./gameDates.js";
 import { companyAccountOf, fortuneOf, normalizeCharacter, withMoneyIn, withMoneyOut } from "./character.js";
 import { settleCompanyPolicies } from "./companyDesk.js";
 import { addWindowResults, withVentureArrears } from "./businessPeriod.js";
@@ -192,16 +192,16 @@ export const settleBusiness = (world, player, { from = "", to = "", lines = [], 
       turns.set(id, { updates: all.updates + turn.updates, hired: all.hired + turn.hired, let: all.let + turn.let, marketing: turn.marketing });
     }
     for (const entry of settled.payments) {
-      const text = `${entry.name}, ${entry.days} days`;
+      const text = `${entry.name}, ${daysSaid(entry.days)}`;
       const done = withMoneyIn(next, player, { amount: entry.amount, text, date: end, to: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash });
       next = done.world;
-      if (done.paid) { paid.push(`${entry.name}: +${done.paid}`); posted.push({ key: `in:${entry.ventureId}`, date: end, days: entry.days, text, said: (days) => `${entry.name}, ${days} days` }); }
+      if (done.paid) { paid.push(`${entry.name}: +${done.paid}`); posted.push({ key: `in:${entry.ventureId}`, date: end, days: entry.days, text, said: (days) => `${entry.name}, ${daysSaid(days)}` }); }
     }
     for (const entry of settled.costs) {
-      const text = `${entry.name}: running costs, ${entry.days} days`;
+      const text = `${entry.name}: running costs, ${daysSaid(entry.days)}`;
       const done = withMoneyOut(next, player, { amount: entry.amount, text, date: end, from: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash });
       next = done.world;
-      if (done.paid) { paid.push(`${entry.name}: -${done.paid}`); posted.push({ key: `out:${entry.ventureId}`, date: end, days: entry.days, text, said: (days) => `${entry.name}: running costs, ${days} days` }); }
+      if (done.paid) { paid.push(`${entry.name}: -${done.paid}`); posted.push({ key: `out:${entry.ventureId}`, date: end, days: entry.days, text, said: (days) => `${entry.name}: running costs, ${daysSaid(days)}` }); }
       // What his Fortune could not cover (it stops at nothing): kept on a business, so the story and the next books
       // know its riders or suppliers went unpaid.
       const short = Math.round((entry.amount - (done.paid || 0)) * 100) / 100;

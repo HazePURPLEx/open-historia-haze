@@ -197,7 +197,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
           <Line left="Going out" right={fmt(-costs)} tone={RED} />
           {tax > 0 && <Line left="of which income tax" right={fmt(-tax)} tone={RED} />}
           <Line left="Each month, all told" right={fmt(Math.round(monthly), { signed: true })} tone={monthly < 0 ? RED : GREEN} />
-          {lasts !== null && <div style={{ color: lasts < 3 ? RED : SOFT, fontSize: "0.86rem", marginTop: "0.3rem" }}>{lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`}</div>}
+          {lasts !== null && <div style={{ color: lasts < 3 ? RED : SOFT, fontSize: "0.86rem", marginTop: "0.3rem" }}>{lasts <= 0 ? "You have no money left to pay your bills." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`}</div>}
         </Card>
         <Card title="Education & Work">
           {!studying.length && !working.length && <Line left="Not studying or working." />}
