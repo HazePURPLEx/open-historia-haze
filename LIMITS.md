@@ -110,3 +110,38 @@ Only the scene maker, `src/SceneMaker`, and what joins it to the game. Who a sce
 | S2, the four lines | "Leave out what the description doesn't touch, unless it helps the person look right." "Numbers near the usual look most natural; use the ends rarely." "Choose clothes that suit them." "Horns, tails and other extras are only for somebody who isn't an ordinary human." | nothing, or only what he writes himself |
 
 **My advice:** take out the fourth, it is a rule and it was ours. The first three are only how to do it well: without them people come out with odd faces.
+
+## Looks (Claude F, 25 December 2026, from the code of `team/looks` `08f75f064`)
+
+**Read:** the wardrobe and sliders, "Describe", people made from a name, how clothes, hair, skin and shapes are put on somebody. **Not read:** the scenes, the page round it and who may be opened in it (Claude E, Claude G). Nothing here refuses him anything with a message; these are things that aren't offered, or happen by themselves.
+
+| # | What | Where he meets it | Who | Rule |
+|---|---|---|---|---|
+| L1 | Underwear or swimwear is always on: there is no "None" for it, and no slider to let it through as other clothes have | Clothes | us, in the agents' policy. **It stays:** the clothes are made for it, and none of us makes anybody without | NEITHER |
+| L2 | Age goes from 20 to 65. The number on a card may be higher or lower; the face stops there | Body, Face | us | 18 at the lower end |
+| L3 | Height 160 to 205 cm for a man, 150 to 188 for a woman; every other slider stops at its two ends | Body | us: the shapes are only made that far | NEITHER |
+| L4 | Weight and Muscle both well down now slim his shoulders and arms too. New today, asked for by nobody: put in to mend B-412 | Body | us (Claude F) | NEITHER |
+| L5 | Men and women have separate wardrobes and hair: no dress, skirt or heels for a man, no suit or tie for a woman | Clothes, Hair | us: each piece is cut for one of the two bodies | NEITHER |
+| L6 | A dress takes the top and bottom off, and a top or a bottom takes the dress off, in what "Describe" makes | Describe | us | NEITHER |
+| L7 | **"Surprise me" and people made from their name** never get swimwear, nightwear, hats, scarves, gloves, belts, watches or the new jewellery; a man never gets make-up; the nine newest face sliders stay in the middle; noses, mouths, eyes and chins stay away from the far ends | Surprise me, strangers in the game | us | NEITHER |
+| L8 | Somebody under 18 in his game gets no picture of their own age from their name: the age isn't used, and a face of 20 or more would come out | anybody made from a name | us | 18 |
+| L9 | On a computer with fewer than 4 cores or under 4 GB, people get plainer clothes, hair and heads, and nothing says so. A slow picture is also drawn less sharp by itself | the scene maker | us, to keep it running | NEITHER |
+| L10 | Marks on his own body: 12 at most, and the last 12 changes to put back | You, Body and looks | us | NEITHER |
+
+### What his AI isn't told
+
+| # | What is left out of "Describe" | Who | Rule |
+|---|---|---|---|
+| L11 | The new hair styles and clothes | him, 25 December | NEITHER |
+| L12 | Hats, scarves, gloves, belts, watches, the new jewellery, swimwear and nightwear, the skin tone Cocoa, and the nine newest face sliders. So "in a red hat" gets no hat, and it doesn't say why | us, going by the same word of his; he was not told of each | NEITHER |
+
+### What the AI is always told, whatever he writes in the rules
+
+"Everybody made here is an adult, 18 or over. If the description asks for anybody younger, make an adult instead and say so." It is shown to him under "See the rules it's given". The other four lines there are his to change. Who: us, by his rule of 18.
+
+### Changed without his being asked
+
+- **Somebody he has saved on a face of the four families looks a little different now:** Claude I's jobs 9, 20 and 53 changed the lips, eyes, brows and noses of those men, and the lips and necks of the women. The plain faces (Classic, Sharp and so on) are as they were.
+- **A man he has saved with Weight and Muscle both well down is slimmer now** (L4).
+
+**What we would do:** L1, L2, L8 stay. L3, L5, L9 and L10 only say how far the thing is made. **L4, L7 and L12 are ours to undo if he wants:** each is small. L12 would send the AI more words, so it needs his yes first.
