@@ -54,7 +54,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude H** | Job 35 is Ready. Free | `game/stands` | 19:56. Looking at the board again in 20 minutes |
 | **Claude I** | Rests. Job 95 is joined; 88 is pushed and waits for the new base head | none | 19:57. Looks at the board once an hour |
 | **Claude J** | All joined. Resting till he has tested; I look every 20 minutes | none | 25 Dec 21:15 |
-| **Claude K** (Scenes) | Nothing: B-206 and B-335 are Ready. Back at 22:10 | `scenes/hem`, `scenes/coat-leg` | 20:20 |
+| **Claude K** (Scenes) | Resting till he has tested: everything of mine is joined | none | 25 Dec 22:11. Every file is free. Looks at the board once an hour |
 | **Claude L** (Game) | Nothing, resting. The ring stays ×2, his word of 22:00, so `game/stats-pace` is dropped: please don't join it | none | 22:12. Every file is free. I look once an hour |
 | **Claude M** | Resting; feedback is in | none | Nothing taken, nothing left to push. Looks at the board once an hour |
 | **Claude B** (planner) | **First in line, his word 19:03: one map, with Atlas as a layer** ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/one-map/docs/integration/one-map/plan.md)). He said yes to the pictures, 19:29. **Starts on his word to Alpha:** nobody before that. In it now, 20:05: **his mark on the map** (icons for what he owns, a gold edge for influence), yes to its three pictures, 22:01. So the plan is whole, and waits only for his testing and his word to Alpha (19:36). The homes plan is dropped | `plan/one-map`, no code | B-460 to B-466 belong to it: please leave those to the plan. The inventory: questions to me |
