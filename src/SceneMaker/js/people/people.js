@@ -8,7 +8,7 @@ import { beardGeometry, beardLength, faceBeard, fitBeard } from "./beard.js";
 import { skinMaterial, HIDES, clothMaterial, eyeMaterial, lashMaterial, hairMaterial, metalMaterial, glassMaterial, hairShadow, clothShadow, shadowMaterials, picture, flat, FABRICS, PATTERNS } from "./materials.js";
 import { glasses, earrings } from "./extras.js"; import { tuckedAway, gathered, IN_CODE, METALS, SMALL, made, skullOf, underHat } from "./wear.js";
 import { createPress, pressOn } from "../move/press.js";
-import { draping } from "./drape.js"; import { hidden, inside, pairUp, rims } from "./layers.js";
+import { aside, draping, following } from "./drape.js"; import { hidden, inside, pairUp, rims } from "./layers.js";
 import { unpackSculpt } from "./sculpt.js"; import { Clay, patchOf } from "./clay.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
 import { FAMILIES, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOURS, LID_COLOURS, WARDROBE, DEFAULT_LOOK, FACE_KEYS, BEAUTY, SCARS, spotOf } from "./names.js";
@@ -291,7 +291,7 @@ class Person {
     const tie = this.#tied(g, key);
     const thin = this.lib.light ? d.I.filter((_, i) => d.ha[d.I[i - i % 3] * 4 + 2] < 130) : d.I;
     geo.setIndex(attr(Uint16Array.from(thin), 1)); geo.setAttribute("position", attr(new Float32Array(n * 3), 3)); geo.setAttribute("normal", attr(i8(d.nor), 3, true)); geo.setAttribute("tan", attr(i8(d.tan), 3, true));
-    geo.setAttribute("uv", attr(f32(d.uv, 1 / 32767), 2)); geo.setAttribute("ha", attr(Uint8Array.from(d.ha), 4, true)); geo.setAttribute("skinIndex", attr(d.si, 4)); geo.setAttribute("skinWeight", attr(d.sw, 4, true));
+    geo.setAttribute("uv", attr(f32(d.uv, 1 / 32767), 2)); geo.setAttribute("ha", attr(Uint8Array.from(d.ha), 4, true)); geo.setAttribute("skinIndex", attr(Uint8Array.from(d.si), 4)); geo.setAttribute("skinWeight", attr(Uint8Array.from(d.sw), 4, true));
     const mat = hairMaterial(this.lib.strips, this.press), mesh = this.#add(geo, mat, null); mesh.customDepthMaterial = this.hairShade;
     const w = this.worn[slot] = { key, data: d, mat, tie, mesh, hair: true }; this.#edge(d.edge, d.meta); this.#fit(w);
   }
@@ -314,15 +314,20 @@ class Person {
       lies as it did (a style just chosen is not seen yet, and the one before it still is). `finish` does what is left at once, for a picture that is wanted now. */
   #drape(whole = false) {
     const h = this.worn.hair, f = this.figure; if (!h) return; const scarf = this.small.scarf?.parts[0], on = [scarf, this.worn.over, this.worn.top, this.worn.onepiece, this.worn.under].filter((w) => w?.pos), now = [h.key, ...on.map((w) => w.key), this.small.scarf?.key, Boolean(this.small.hat)].join(); if (h.lies === now || (!whole && this.lay?.h === h && this.lay.now === now)) return;
-    this.#stopLaying(); this.#fit(h); const hung = h.mesh.geometry.attributes.position.array.slice(), hair = hung.slice(), rests = new Float32Array(hung.length / 3), lay = this.lay = { h, now, hung, hair, rests, over: f.sculpt?.slice() ?? null, work: draping(hair, [{ pos: f.pos, nor: f.nor }, ...on], scarf ? scarf.rises : f.joints[f.meta.bones.indexOf("neck01") * 6 + 1] + .04, rests) };
+    this.#stopLaying(); this.#fit(h); const hung = h.mesh.geometry.attributes.position.array.slice(), hair = hung.slice(), rests = new Float32Array(hung.length / 3), lay = this.lay = { h, now, hung, hair, rests, over: f.sculpt?.slice() ?? null, work: this.#laying(h, on, hair, rests, scarf ? scarf.rises : f.joints[f.meta.bones.indexOf("neck01") * 6 + 1] + .04) };
     lay.ended = new Promise((done) => { lay.end = done; }); if (!this.root.visible || !globalThis.document || document.hidden) { this.finish(); return; }
     const step = () => { if (this.lay !== lay) return; const from = performance.now(), long = Math.min(60, Math.max(6, (from - (lay.last ?? from)) / 3)); let r; do r = lay.work.next(); while (!r.done && (whole || document.hidden || performance.now() - from < long)); lay.last = performance.now();   // (a third of what a picture takes, where pictures are slow: it would go on for seconds otherwise)
       if (r.done) this.#laid(lay); else lay.timer = setTimeout(step, 0); }; step(); if (this.lay !== lay) return;
     if (h.laid) this.#fit(h, true); else h.mesh.visible = false;
   }
+  *#laying(h, on, hair, rests, top) {
+    const f = this.figure; yield* draping(hair, [{ pos: f.pos, nor: f.nor }, ...on], top, rests); const d = f.data, names = f.meta.bones, as = names.map((n, i) => (/^(upper|lower)arm|^wrist|^finger/.test(n) ? names.indexOf(`shoulder01.${n.slice(-1)}`) : i));
+    h.bones = yield* following(hair, top, [{ pos: f.pos, I: d.si, W: d.sw }, ...on.filter((w) => w.sk).map((w) => ({ pos: w.pos, I: w.sk.I, W: w.sk.W }))], h.data.si, h.data.sw, as, h.data.I, names.indexOf("head"));
+  }
   #laid(lay) {
-    const { h, hung, hair, rests } = lay, g = h.mesh.geometry.attributes; this.lay = null; clearTimeout(lay.timer); g.position.array.set(hair); g.position.needsUpdate = true; h.rests = rests; h.lies = lay.now; h.over = lay.over; h.laid = hair.map((v, i) => v - hung[i]);
+    const { h, hung, hair, rests } = lay, g = h.mesh.geometry.attributes; this.lay = null; clearTimeout(lay.timer); g.position.array.set(hair); g.position.needsUpdate = true; h.rests = rests; h.lies = lay.now; h.over = lay.over; h.laid = hair.map((v, i) => v - hung[i]); g.skinIndex.array.set(h.bones.I); g.skinWeight.array.set(h.bones.W); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true;
     const a = g.ha; for (let i = 0; i < rests.length; i++) a.array[i * 4] = Math.round(h.data.ha[i * 4] * (1 - .92 * rests[i])); a.needsUpdate = true;   // (what rests on her does not swing into her)
+    { const g2 = h.mesh.geometry, off = aside(hung, hair, h.data.I), was = h.off; h.off = off; if (off || was) { h.all ??= g2.index.array; h.whole = off ? h.all.filter((_, i) => !off[h.all[i - i % 3]]) : h.all; g2.setIndex(attr(h.whole, 1)); } }
     h.sway = a.array.slice(); this.#underHat(h); h.mesh.visible = !this.headless; this.#dropOld(); this.nudged = (this.nudged || 0) + 1; lay.end(); this.lib.woke?.();
   }
   /** Whatever is still being done over several pictures, done now. */

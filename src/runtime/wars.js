@@ -35,6 +35,7 @@
 //
 // Pure.
 import { techArms, techAtWork, techInWar } from "./techAtWork.js";
+import { statsAtWork } from "./yourStats.js";
 import { compareGameDates, diffGameDays, addGameDays, isGameDate } from "./gameDates.js";
 import { defendersOf } from "./alliances.js";
 import { crisesOf, sumsOf, withSumsAt, withSumsBegun } from "./countrySums.js";
@@ -187,7 +188,9 @@ export const strengthOf = (world, land, war, date, { lost = landLost(world, land
   const fight = normalizeFight(war.fight), leads = leadsOf(war);
   return [0, 1].map((side) => {
     // (What he has discovered makes his own soldiers and robots count for more, whichever side they stand beside: techAtWork.js.)
-    const tech = list(fight.help).some((one) => one.side === side && one.force) ? techAtWork(world, { date }) : null, armed = (countsFor, row) => countsFor(row) * (row.force ? techInWar(tech, row.force, countsFor === staysOf) : 1);
+    const tech = list(fight.help).some((one) => one.side === side && one.force) ? techAtWork(world, { date }) : null, he = tech ? statsAtWork(world) : null;
+    // (And so does he: all of them for the Warlord he is, and the men for how he leads them: yourStats.js.)
+    const armed = (countsFor, row) => countsFor(row) * (row.force ? techInWar(tech, row.force, countsFor === staysOf) * he.ownForces * (row.force.kind === "robots" ? 1 : he.soldiers) : 1);
     const against = list(fight.help).some((one) => one.side !== side && one.force), his = isOwn(war, side), holding = fight.aims[side].do !== "attack", lead = his ? ownArmy(fight, date, holding ? staysOf : goesOf) : armedOf(world, leads[side], date, against);
     // A country attacked at home puts in half of what it has at least, and everything once a tenth of its land is gone.
     const share = his ? 1 : Math.max(EFFORT[fight.aims[side].size], lost[side].lost > lost[side].of / 10 ? EFFORT.huge : fight.aims[1 - side].do === "attack" ? EFFORT.large : 0);

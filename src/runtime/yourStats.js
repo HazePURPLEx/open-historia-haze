@@ -14,12 +14,14 @@
 //   { began: { key: value },  where each stood as the game began: easing down never takes one under it
 //     last: { key: date },    the day something last built it
 //     log: [{ on, stat, why, by, times }],  what moved each, one row for each reason a month, so that it is the same however the time was cut
-//     form: { value, on } }   how good a form he is in, 0 to 100, as it stood that day: it eases off by itself (formOf)
+//     form: { value, on },    how good a form he is in, 0 to 100, as it stood that day: it eases off by itself (formOf)
+//     most: { key: number },  the most each thing with no day of its own has ever been, so that it counts once (growing.js)
+//     unpaid: date }          the last day a bill of his went unpaid
 //
 // Pure, and the same for one skip of a month and thirty of a day. Nothing here is told to the AI.
 import { diffGameDays, isGameDate } from "./gameDates.js";
 import { withPowerEffects } from "./powerEffects.js";
-import { withTechOnStat } from "./techAtWork.js";
+import { techAtWork, withTechOnStat } from "./techAtWork.js";
 
 const isRecord = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -30,21 +32,21 @@ const fine = (value) => Math.round(value * 10000) / 10000;
 // --- The bars --------------------------------------------------------------------------------------------------------------------------------
 export const MOST = 100;
 export const BARS = Object.freeze([
-  { key: "fitness", label: "Fitness", group: "body", color: "#22c55e", extra: "A street fight is over within a day" },
-  { key: "intellect", label: "Intellect", group: "body", color: "#60a5fa", extra: "A technology you finish starts the next one you take up in its field a quarter done" },
-  { key: "charm", label: "Charm", group: "people", color: "#f472b6", extra: "Everybody new starts out friendly" },
-  { key: "publicProfile", label: "Fame", group: "people", color: "#38bdf8", extra: "A good post always trends on Rostra" },
-  { key: "connections", label: "Connections", group: "people", color: "#14b8a6", extra: "One of the month's two offers is always from somebody powerful" },
-  { key: "reputation", label: "Trust", group: "people", color: "#0891b2", extra: "Loans and mortgages at half the interest" },
-  { key: "business", label: "Business", group: "power", color: "#eab308", extra: "Investors open with the most they had in mind" },
-  { key: "leadership", label: "Leadership", group: "power", color: "#b45309", extra: "A manager costs you nothing" },
-  { key: "politicalInfluence", label: "Influence", group: "power", color: "#3b82f6", extra: "A side you back starts five points up" },
-  { key: "underworld", label: "Street name", group: "power", color: "#a8a29e", extra: "Gangs come and offer to stand with you" },
+  { key: "fitness", label: "Fitness", icon: "♦", group: "body", color: "#22c55e", extra: "A street fight is over within a day" },
+  { key: "intellect", label: "Intellect", icon: "◈", group: "body", color: "#60a5fa", extra: "A technology you finish starts the next one you take up in its field a quarter done" },
+  { key: "charm", label: "Charm", icon: "❖", group: "people", color: "#f472b6", extra: "Everybody new starts out friendly" },
+  { key: "publicProfile", label: "Fame", icon: "◉", group: "people", color: "#38bdf8", extra: "A good post always trends on Rostra" },
+  { key: "connections", label: "Connections", icon: "⌘", group: "people", color: "#14b8a6", extra: "One of the month's two offers is always from somebody powerful" },
+  { key: "reputation", label: "Trust", icon: "★", group: "people", color: "#0891b2", extra: "Loans and mortgages at half the interest" },
+  { key: "business", label: "Business", icon: "£", group: "power", color: "#eab308", extra: "Investors open with the most they had in mind" },
+  { key: "leadership", label: "Leadership", icon: "◆", group: "power", color: "#b45309", extra: "A manager costs you nothing" },
+  { key: "politicalInfluence", label: "Influence", icon: "⚖", group: "power", color: "#3b82f6", extra: "A side you back starts five points up" },
+  { key: "underworld", label: "Street name", icon: "☠", group: "power", color: "#a8a29e", extra: "Gangs come and offer to stand with you" },
 ].map(Object.freeze));
 export const LIVES = Object.freeze([
-  { key: "warlord", label: "Warlord", color: "#dc2626" }, { key: "architect", label: "Architect", color: "#64748b" }, { key: "paragon", label: "Paragon", color: "#22c55e" },
+  { key: "warlord", label: "Warlord", icon: "⚔", color: "#dc2626" }, { key: "architect", label: "Architect", icon: "♜", color: "#64748b" }, { key: "paragon", label: "Paragon", icon: "✦", color: "#22c55e" },
 ].map(Object.freeze));
-export const POWER_CONTROL = Object.freeze({ key: "ringControl", label: "Power control", color: "#0e7490" });
+export const POWER_CONTROL = Object.freeze({ key: "ringControl", label: "Power control", icon: "◎", color: "#0e7490" });
 const KEYS = [...BARS, ...LIVES, POWER_CONTROL].map((one) => one.key);
 export const isYourBar = (key) => KEYS.includes(key);
 const rowOf = (key) => BARS.find((one) => one.key === key) || LIVES.find((one) => one.key === key) || (key === POWER_CONTROL.key ? POWER_CONTROL : null);
@@ -72,7 +74,7 @@ export const BUILDS = Object.freeze({
   borough: { underworld: 4, warlord: 3 }, dealer: { underworld: 2 }, gangWithHim: { underworld: 10 }, gangTaken: { underworld: 10 },
   powerTraining: { ringControl: 1.3 },
   enemyBroken: { warlord: 5 }, nationTaken: { warlord: 15 }, somebodyNew: { warlord: 2 }, bastard: { warlord: 5 },
-  affair: { architect: 3 }, powerReached: { architect: 6 }, childPlaced: { architect: 6 },
+  affair: { architect: 3, paragon: 3 }, powerReached: { architect: 6 }, childPlaced: { architect: 6, paragon: 3 }, hidden: { paragon: 3 },
   gift: { paragon: 6 }, childNamed: { paragon: 6 }, wedding: { paragon: 5 },
 });
 export const SIZES = Object.freeze(["small", "medium", "large"]);
@@ -137,6 +139,9 @@ export const statsAtWork = (world, { date = "" } = {}) => {
   return KEYS.filter((key) => has.has(key) && (key !== POWER_CONTROL.key || hasPowers(world))).reduce((all, key) => ({ ...all, ...atWork(key, barValue(world, key)) }), { ...AS_BEFORE, on: true, building: fine(1 + (FORM_BUILDS * formOf(world, date)) / MOST) });
 };
 
+// What his Workshop is: how many times faster, and what part of the price of parts he pays, by what he has discovered and by his Intellect.
+export const atWorkshop = (world) => { const { workshop, parts } = techAtWork(world); return { workshop: two(workshop * statsAtWork(world).workshop), parts }; };
+
 // --- Kept in the save -----------------------------------------------------------------------------------------------------------------------
 const LOG_MOST = 240;
 const month = (date) => String(date).slice(0, -3);
@@ -150,6 +155,8 @@ export const normalizeYours = (raw) => {
     log: list(raw.log).filter((row) => isRecord(row) && KEYS.includes(row.stat) && Number.isFinite(row.by) && isGameDate(row.on))
       .map((row) => ({ on: row.on, stat: row.stat, why: clean(row.why), by: two(row.by), times: Math.max(1, Math.round(Number(row.times) || 1)) })).slice(-LOG_MOST),
     ...(value > 0 && isGameDate(raw.form.on) ? { form: { value: two(Math.min(MOST, value)), on: raw.form.on } } : {}),
+    ...(isRecord(raw.most) ? { most: Object.fromEntries(Object.entries(raw.most).filter(([, many]) => Number(many) > 0).map(([key, many]) => [key, Number(many)])) } : {}),
+    ...(isGameDate(raw.unpaid) ? { unpaid: raw.unpaid } : {}),
   };
 };
 // Where each bar stood as he began, for whatever has none yet: once the start form is filed, or with the first thing counted.
@@ -163,7 +170,7 @@ export const withYourStatsBegun = (world) => {
 };
 
 // The rows a scenario ships for them, as person.js keeps its stats.
-export const yourStatRows = () => [...BARS, ...LIVES, POWER_CONTROL].map(({ key, label, color }) => ({ key, label, kind: "index", color, prefix: "", suffix: "", decimals: 0, compact: false, minimum: 0, maximum: MOST }));
+export const yourStatRows = () => [...BARS, ...LIVES, POWER_CONTROL].map(({ key, label, icon, color }) => ({ key, label, kind: "index", icon, color, prefix: "", suffix: "", decimals: 0, compact: false, minimum: 0, maximum: MOST }));
 
 const logged = (log, { on, stat, why, by }) => {
   const at = log.findIndex((row) => row.stat === stat && row.why === why && month(row.on) === month(on) && Math.sign(row.by) === Math.sign(by));
@@ -193,15 +200,42 @@ export const counted = (world, { what = "", size = "medium", stat = "", by = 0, 
   for (const [key, amount] of Object.entries(builds)) {
     const points = Number(Array.isArray(amount) ? amount[Math.max(0, SIZES.indexOf(size))] : amount), row = list(next.person.stats).find((one) => one?.key === key);
     if (!row || !KEYS.includes(key) || !(points > 0) || (key === POWER_CONTROL.key && !hasPowers(next))) continue;
-    const done = moved(next, key, two(withTechOnStat(next, row, withPowerEffects(next.character, row, points)) * building), { date, why });
+    const done = moved(next, key, two(withTechOnStat(next, row, withPowerEffects(next.character, row, points, { stronger: statsAtWork(next).powers })) * building), { date, why });
     next = done.world;
     rows.push({ stat: key, before: done.before, after: done.after, ...(levelOf(done.after) > levelOf(done.before) ? { level: levelOf(done.after) } : {}) });
   }
   return rows.length ? { world: next, moved: rows } : { world, moved: [] };
 };
-// What puts him on form: a good night, family, rest, a better home, a month with every bill paid.
+// What growing.js keeps; the day a bill went unpaid; and what an Undo takes back of something counted (`grew` and `most`, as growing.js gave them).
+const withYours = (world, change) => (hasYourStats(world) ? { ...world, person: { ...world.person, yours: { ...normalizeYours(world.person.yours), ...change } } } : world);
+export const withMost = (world, most) => withYours(world, { most });
+export const withUnpaid = (world, date) => (isGameDate(date) ? withYours(world, { unpaid: date }) : world);
+export const ungrown = (world, { grew = [], most = {} } = {}) => {
+  if (!hasYourStats(world)) return world;
+  let next = withMost(world, Object.fromEntries(Object.entries({ ...world.person.yours.most, ...most }).filter(([, many]) => many > 0)));
+  for (const { stat, by, on, why } of list(grew).filter((row) => KEYS.includes(row?.stat) && row.by > 0)) {
+    const { log } = next.person.yours, less = moved(next, stat, -by, { date: on, why }).world;
+    const back = log.map((row) => (row.stat === stat && row.why === clean(why) && month(row.on) === month(on) && row.by > 0 ? { ...row, by: two(row.by - by), times: row.times - 1 } : row)).filter((row) => row.times > 0 && row.by !== 0);
+    next = withYours(less, { log: back });
+  }
+  return next;
+};
+// A bar as it stands on a skip's last day (growingLife.js withEased): what last built it, or kept it up, and what being left alone took off it.
+export const eased = (world, key, { last = "", by = 0, date = "", why = "" }) => {
+  const kept = world.person.yours.last[key] === last ? world : withYours(world, { last: { ...world.person.yours.last, [key]: last } });
+  return by > 0 ? moved(kept, key, -by, { date, why }).world : kept;
+};
+// A bar moved where it is moved in its own way (press, Rostra, research, a line of the story): `after` with the day and the reason kept, as with
+// whatever is counted here.
+export const withReason = (before, after, key, { date = "", why = "" } = {}) => {
+  if (!hasYourStats(after) || !isYourBar(key) || !isGameDate(date)) return after;
+  const by = two(barValue(after, key) - barValue(before, key)), yours = normalizeYours(after.person.yours);
+  return by ? withYours(after, { ...(by > 0 ? { last: { ...yours.last, [key]: date > (yours.last[key] || "") ? date : yours.last[key] } } : {}), log: logged(yours.log, { on: date, stat: key, why: clean(why), by }) }) : after;
+};
+// What puts him on form: a good night, family, rest, a better home, a month with every bill paid. A power that eased Stress puts him on it faster
+// ("form rises ×2").
 export const onForm = (world, { by = 0, date = "" } = {}) => (hasYourStats(world) && isGameDate(date) && by > 0
-  ? { ...world, person: { ...world.person, yours: { ...normalizeYours(world.person.yours), form: { value: two(Math.min(MOST, formOf(world, date) + by)), on: date } } } } : world);
+  ? { ...world, person: { ...world.person, yours: { ...normalizeYours(world.person.yours), form: { value: two(Math.min(MOST, formOf(world, date) + withPowerEffects(world.character, { key: "form" }, by, { stronger: statsAtWork(world).powers }))), on: date } } } } : world);
 
 // --- For him to read ------------------------------------------------------------------------------------------------------------------------
 const up = (value) => `${Math.round((value - 1) * 100)}%`, down = (value) => `${Math.round((1 - value) * 100)}%`, part = (value) => `${Math.round(value * 100)}%`;
