@@ -24,12 +24,14 @@ export const pairUp = (inner, outer) => {
     }
     if (at < 0) continue; const q = at * 3, dx = x - P[q], dy = y - P[q + 1], dz = z - P[q + 2], along = dx * N[q] + dy * N[q + 1] + dz * N[q + 2], side = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - along * along));
     to[i] = at; const past = side - Math.max(.010, R[at]); sure[i] = 1 - soft(past / .02); deep[i] = sure[i] > .99 ? Math.max(0, R[at] - side) : 0; if (apart) { to[i] = -1; deep[i] = 0; }   // (a sleeve beside a waistcoat, or a collar under a lapel, keeps its place)
-    draw[i] = sure[i] * (free && free[i >> 3] & (1 << (i & 7)) ? .12 : 1 - .75 * soft((-along - .004) / .008));   // (a collar drawn in as far as the shirt is would sink into the shirt; what already lies well inside needs little, or a cuff sinks into the wrist)
+    draw[i] = sure[i] * (free && free[i >> 3] & (1 << (i & 7)) ? (inner.tie?.[i] ? 1 : .12) : 1 - .75 * soft((-along - .004) / .008));   // (a collar drawn in as far as the shirt is would sink into the shirt, but a tie goes in under a waistcoat; what already lies well inside needs little, or a cuff sinks into the wrist)
   }
   // in an armpit cloth folds every way: a point with nearly all its neighbours well under is under too
   if (tri && !outer.sleeveless) { const many = new Uint16Array(n), under = new Uint16Array(n), sum = new Float32Array(n); for (let k = 0; k < 6; k++) { many.fill(0); under.fill(0); sum.fill(0); for (let t = 0; t < tri.length; t += 3) for (let e = 0; e < 3; e++) { const a = tri[t + e]; for (const b of [tri[t + (e + 1) % 3], tri[t + (e + 2) % 3]]) { many[a]++; if (deep[b] > .02) { under[a]++; sum[a] += deep[b]; } } } let any = false; for (let i = 0; i < n; i++) if (deep[i] <= .02 && many[i] && under[i] >= many[i] * .55 && !(free && free[i >> 3] & (1 << (i & 7)))) { deep[i] = sum[i] / under[i]; sure[i] = draw[i] = 1; any = true; } if (!any) break; } }
   // a cuff or a hem that looks out from under the outer one keeps its edge: drawn in there, it would pass the strip folded under it, and that would show
   if (inner.rims) for (let i = 0; i < n; i++) if (deep[i] < .02 && inner.rims[i] >= 0) draw[i] *= soft((inner.rims[i] - .016) / .014);
+  // the shirt under a tie goes in as far as the tie does, or it would show through it where the two go in under a waistcoat
+  const B = inner.behind; if (B && inner.tie) for (let k = 0; k < B.length; k += 4) if (inner.tie[B[k]]) for (let e = 1; e < 4; e++) draw[B[k + e]] = Math.max(draw[B[k + e]], draw[B[k]]);
   return { to, sure, draw, deep };
 };
 /** Moves the inner garment's points (in place) inside the outer one, as both are now, at least `gap` metres under it. */

@@ -222,7 +222,8 @@ class Person {
     const { top, bottom, onepiece } = this.worn, J = (n) => { const k = this.figure.meta.bones.indexOf(n) * 6; return this.figure.joints.subarray(k, k + 3); }, draw = (w, into, skirt) => { if (!w || w.through || !(w.waist = gathered(w.pos, into, J, this.small.belt.key, side(w).arm, w.tri, skirt))) return; w.pressed = true; Tie.follow(w.data, w.pos, 3, w.data.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor); };
     if (this.small.belt) if (onepiece) draw(onepiece, null); else if (bottom && !bottom.through) { if (bottom.lap) draw(bottom, null, true); draw(top, bottom.pos); }
   }
-  #side(w) { return { pos: w.data.pos, free: w.data.free, sleeveless: w.data.meta.sleeveless, tri: w.tri, nor: w.out ?? normals(w.data.pos, w.tri, new Float32Array(w.data.pos.length), w.few), rims: rims(w.data.pos, w.tri, w.data.behind?.filter((_, i) => i % 4 === 0)) }; }
+  #side(w) { let tie = null; if (w.data.free && w.data.part) { tie = new Uint8Array(w.data.pos.length / 3); for (let v = 0; v < w.data.V.length; v++) if (w.data.part[v] === 1) tie[w.data.V[v]] = 1; }   // (of what is sewn on and keeps its place, the tie is in the second colour, collars are not)
+    return { pos: w.data.pos, free: w.data.free, tie, behind: w.data.behind, sleeveless: w.data.meta.sleeveless, tri: w.tri, nor: w.out ?? normals(w.data.pos, w.tri, new Float32Array(w.data.pos.length), w.few), rims: rims(w.data.pos, w.tri, w.data.behind?.filter((_, i) => i % 4 === 0)) }; }
   /** Which triangles of what is worn next to the skin lie under a garment whose file does not say so (`u_` and its name; tools/scene-maker-clothes/garment.py): worked out once
       for each two. Where shoulders are bare (`bare`) nothing of it shows on them. */
   #under(under, w) {
