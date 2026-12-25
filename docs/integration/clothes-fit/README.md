@@ -89,3 +89,23 @@ Where his coat bends at the waist the fold has a jagged edge, seen from above. A
 Branch `looks/higher-waist`, from `looks/sitting-2`, Claude D, 25 December 2026. [Before and now](belt.jpg).
 
 His smart trousers are cut 4 cm higher at the waist (`trousers` in `wardrobe.py`), so the belt shows when he sits. Jeans, chinos and joggers are as they were. The tie is 6 cm shorter, so its tip still ends over the belt. **Also put right, a fault of job 19:** the tie came through a waistcoat, a jacket or a coat (`layers.js`). Near tests: 94 pass. Weak: with jeans the tie ends about 5 cm above the belt.
+
+# The long coat on a lap, a collar on a waistcoat, trousers in long boots (job 94)
+
+Branch `looks/coat-folds`, from `team/looks`, Claude D, 25 December 2026. [Before (top) and now](coat-boots.jpg).
+
+## What he sees now
+- His and her long coat bend softly at the waist on a lap, and its corner is whole (B-216, B-204).
+- A shirt's collar lies whole on a waistcoat; the waistcoat cut a piece out of it (B-219).
+- Jeans, trousers and leggings go into long boots with no torn points in front of the boot and no slits above it (B-205).
+
+## How it works
+- `garment.py`, `finish(dense=)`: more points are kept in places that are named, here where a coat bends. Both coats are made again, 11 to 15 KB more each.
+- `layers.js`, `above`: all the layers of the collar come up together, so they keep their order.
+- `layers.js`, `endAt` and `intoBoot`: the cloth ends just inside the boot, and closes in evenly round the boot's own top from 13 cm above it. It was pushed in point by point, which creased it.
+
+## Checked
+The coat on slim, usual and heavy builds; the collar from four sides, and on a heavy and a slim build; boots standing and sitting, on usual and heavy, with jeans, trousers and leggings. Near tests (`people`, `page`, `move`): 111 pass, three of them new.
+
+## Still weak
+A thin line at the outside of the knee in smart trousers with long boots, seen close, and a few millimetres of dark lining at the boot's rim. Between his legs the back of the coat has a ragged top edge (B-230); it had before. The collar was not looked at on somebody sitting in a waistcoat.
