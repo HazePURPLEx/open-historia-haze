@@ -1,9 +1,9 @@
 /*! Open Historia — the Character screen's Mirrors tab © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The women from his past lives (runtime/mirrors.js), where the scenario has them: who each is now, what she has been
-// doing, whether she knows he is here, and what wins her back. With all three his again he is the Sovereign, and this
+// doing, whether she knows he is here, and what wins her back. With all three his again he is the Emperor, and this
 // page sums his three ledgers as one (HazePURPLEx, 2026-12-17). It reads the records; the story changes them.
 //
-// Flat colours: each form's own, and gold for the Sovereign. No gradient, nothing purple.
+// Flat colours: each form's own, and gold for the Emperor. No gradient, nothing purple.
 
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import React, { useMemo } from "react";
@@ -51,8 +51,8 @@ export const MirrorsTab = ({ sheet, fmt }) => {
       <div style={{ ...card, alignItems: "center", background: sovereign ? "rgba(234,179,8,0.09)" : card.background, border: `1px solid ${sovereign ? GOLD : "rgba(244,241,234,0.12)"}`, display: "flex", flexWrap: "wrap", gap: "0.6rem 1.2rem", marginBottom: "0.9rem" }}>
         <Ring mirrors={mirrors} sovereign={sovereign} />
         <div style={{ flex: "1 1 15rem" }}>
-          <div style={{ color: sovereign ? GOLD : INK, fontSize: "1.1rem", fontWeight: 800 }}>{sovereign ? "Sovereign" : "The three Mirrors"}</div>
-          <div style={soft}>{sovereign ? "All three are yours again. Warlord, Architect and Paragon are one man, and their ledgers are one book." : "One for each life you have lived. They woke long before you, they think you are gone, and they want you back. Win all three and you are the Sovereign again."}</div>
+          <div style={{ color: sovereign ? GOLD : INK, fontSize: "1.1rem", fontWeight: 800 }}>{sovereign ? "Emperor" : "The three Mirrors"}</div>
+          <div style={soft}>{sovereign ? "All three are yours again. Warlord, Architect and Paragon are one man, and their ledgers are one book." : "One for each life you have lived. They woke long before you, they think you are gone, and they want you back. Win all three and you are the Emperor again."}</div>
           {sovereign && <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem 1.1rem", marginTop: "0.6rem" }}>{all.map(([label, value]) => <div key={label}><div style={soft}>{label}</div><div data-no-translate style={{ color: INK, fontSize: "1.05rem", fontWeight: 800 }}>{value}</div></div>)}</div>}
         </div>
       </div>

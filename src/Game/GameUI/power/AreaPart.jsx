@@ -1,7 +1,7 @@
 /*! Open Historia — one area's streets, or a whole gang: whose, and taking them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The same on the map (PoliticalMap/PoliticalMap.jsx) and on the Underworld page: everything a press would do is said before it is pressed.
 import React, { useMemo, useState } from "react";
-import { fortuneOf } from "../../../runtime/character.js";
+import { purseOf } from "../../../runtime/character.js";
 import { personStatRow } from "../../../runtime/person.js";
 import { buyGround, callOff, fightPlan, gangsOf, joinWith, partWays, startFight, YEARS_TAKE } from "../../../runtime/turf/ground.js";
 import { moneyWith } from "../characterScreen.jsx";
@@ -20,7 +20,7 @@ export function TakeIt({ world, date, player, round, area = null, gang = null })
   const { busy, error, write } = useSaid({ player, date, round }), fmt = useMoney(world), [asked, setAsked] = useState("");
   const whose = gang || area?.gang || null, target = { gang: whose?.id || "", area: area?.id || "", date }, price = gang ? gang.price : (area?.pays || 0) * YEARS_TAKE;
   const { fights, stands } = gangsOf(world), fight = fights.find((one) => (area ? one.area === area.id : one.gang === gang.id && !one.area)), plan = fightPlan(world, target), allied = stands[whose?.id]?.how === "allied";
-  const has = (Number(world?.character?.cash) || 0) + (Number(fortuneOf(world, player)) || 0), done = () => setAsked("");
+  const purse = purseOf(world, player), has = purse.cash + (Number(purse.bank) || 0), done = () => setAsked("");
   if (area?.his || (gang && !gang.areas.length)) return null;
   if (fight) return <>
     <p>{`You're fighting for it. It's yours on ${dayOf(fight.due)}.`}</p>
@@ -30,10 +30,10 @@ export function TakeIt({ world, date, player, round, area = null, gang = null })
   if (!whose) return <div className="oh-person-press"><button type="button" data-strong="" disabled={busy} onClick={() => write((now) => startFight(now, { ...target, id: newId() }))}>Take it: nobody holds it</button></div>;
   return <>
     {asked === "fight" ? <>
-      <p>{`You win in ${days(plan.days)}, on ${dayOf(plan.due)}${plan.begun !== date ? ", after the fight you're in" : ""}. ${whose.name} will be at war with you.${allied ? " You'll no longer stand together." : ""}`}</p>
+      <p>{`You win in ${days(plan.days)}, on ${dayOf(plan.due)}${plan.begun !== date ? ", after the fight you're in" : ""}. ${whose.name} will be at war with you.${allied ? " Their men are with you now, so it's quick. You'll no longer stand together." : ""}`}</p>
       <div className="oh-person-press"><button type="button" data-strong="" disabled={busy} onClick={() => write((now) => startFight(now, { ...target, id: newId() }), done)}>Fight</button><button type="button" onClick={done}>Cancel</button></div>
     </> : asked === "buy" ? <>
-      <p>{has >= price ? `${fmt(price)}, out of your cash first and then your bank. It's yours at once.` : `It costs ${fmt(price)}. You have ${fmt(has)}.`}</p>
+      <p>{has >= price ? purse.name ? `${fmt(price)}, out of ${purse.name}'s cash first and then his bank. It's yours at once.` : `${fmt(price)}, out of your cash first and then your bank. It's yours at once.` : purse.name ? `It costs ${fmt(price)}. ${purse.name} has ${fmt(has)}.` : `It costs ${fmt(price)}. You have ${fmt(has)}.`}</p>
       <div className="oh-person-press"><button type="button" data-strong="" disabled={busy || has < price} onClick={() => write((now) => buyGround(now, player, target), done)}>Buy</button><button type="button" onClick={done}>Cancel</button></div>
     </> : <div className="oh-person-press">
       <button type="button" disabled={busy} onClick={() => setAsked("fight")}>{gang ? `Take them over: ${days(plan.days)}` : `Fight for it: ${days(plan.days)}`}</button>

@@ -1,6 +1,8 @@
 // The router supplies actionable player clauses. Provider lines are proposals,
 // never a capability. Only an independent application callback can widen scope.
 import { fortuneOf, livingHomeOf, normalizeCharacter, readCharacterLines, wornIdentity, companyAccountOf, holderOf } from "./character.js";
+import { slotOf } from "./belongings.js";
+import { takesOf, takesWord } from "./taking.js";
 import { homeOfLine } from "./advisorProposals.js";
 import { isProperty } from "./property.js";
 import { householdPeople } from "./household.js";
@@ -47,7 +49,7 @@ const named = (text,name) => key(name) && (" "+key(text)+" ").includes(" "+key(n
 const findItems = (w,name) => normalizeCharacter(w.character).possessions.filter(i=>key(i.name)===key(name));
 const reject = text => ({error:text});
 const invalid = () => reject("The proposed record does not match this instruction.");
-const itemFields = new Set(["with","name","category","slot","wearing","carried","price","value","quantity","notes","colour","color"]);
+const itemFields = new Set(["with","name","category","slot","wearing","carried","price","value","quantity","notes","colour","color","hand","in","takes","unit","per"]);
 const tags = /^\[(?:AI|HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|STORYLINES?|PUSH|COUNTRY|STAND|LAW|ARMY|LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER|HOME|STATS?)\]\s+\S/i;
 
 // Reject embedded commands, pasted transcripts, and duplicate keys before the
@@ -120,13 +122,13 @@ function ordinaryRecord(text,lines,hasRouterPolicy,terms) {
   if (op.toLowerCase()==="[character] spend") {
     const price=amount(fields.get("amount")), on=fields.get("on"), cash=cashPayment(text);
     if (!terms && !purchaseVerb.test(direct) || !on || !named(text,on) ||
-        price!==singlePrice(text) || !(price>0) || [...fields.keys()].some(k=>!["on","amount","with"].includes(k)) ||
+        price!==singlePrice(text) || !(price>0) || [...fields.keys()].some(k=>!["on","amount","with","drinks"].includes(k)) || fields.has("drinks") && !/^[1-9]\d?$/.test(fields.get("drinks")) ||
         fields.has("with") && key(fields.get("with"))!==(cash?"cash":"card")) return invalid();
     if (reserved.test(text) || wear.test(text) || carry.test(text) ||
         (terms ? terms.kind!=="expense" || terms.totalMinor!==price || key(terms.name)!==key(on) :
          !expense.test(key(on)) || !expenseObject(text,on) || /\b(?:buy|purchase|order|collect|acquire|keep|own)\b/i.test(text) && !/\b(?:meal|lunch|dinner|breakfast|coffee|drinks|fare|ride|service)\b/i.test(on)))
       return pending("Payment held. The required delivery or obligation has not been verified.");
-    return {lines:["[CHARACTER] spend | amount: "+price/100+" | on: "+on+(cash?" | with: cash":"")],price,cash};
+    return {lines:["[CHARACTER] spend | amount: "+price/100+" | on: "+on+(fields.has("drinks")?" | drinks: "+fields.get("drinks"):"")+(cash?" | with: cash":"")],price,cash};
   }
   // With the router installed, its contextual checks for existing contacts,
   // jobs, courses and ventures must not be bypassed by a looser fallback.
@@ -211,6 +213,15 @@ function disposal(world,text,item,fields) {
   return invalid();
 }
 
+// A glass, a cigarette or a pill of what he has (taking.js), said in his own words: the thing is named by a word of its name ("two glasses of the
+// whisky" for his Bottle of whisky), and what he does with it is the Advisor's reading, as where he moves is. Nothing is paid by it.
+function takingOf(text,item,fields) {
+  const words=(" "+key(text)+" ");
+  if (!item || item.heldBy || !key(item.name).split(" ").some(word=>word.length>2 && words.includes(" "+word+" ")) || /£|\bGBP\b/i.test(text) ||
+      !(takesOf(item) || takesWord(fields.takes)) || Object.keys(fields).some(k=>!["name","how","quantity","takes","unit","per"].includes(k)) ||
+      fields.quantity && !/^(?:[1-9]\d?|all)$/i.test(fields.quantity)) return null;
+  return {lines:["[CHARACTER] item use | name: "+item.name+["quantity","takes","unit","per"].filter(k=>fields[k]).map(k=>" | "+k+": "+fields[k]).join("")]};
+}
 // Validate both accounts. The legacy writers can settle a smaller transfer
 // when funds run out, which is inappropriate for a fixed Advisor instruction.
 function accountEffect(world,text,record,reviewed,lines) {
@@ -288,7 +299,7 @@ function proposedEffect(world,turn,step,lines) {
   }
   if (items.length===1 && lines.length===1 && items[0].op==="remove" && originalClause(turn.asked,text)) {
     const matches=findItems(world,items[0].fields.name);
-    return matches.length===1 ? disposal(world,text,matches[0],items[0].fields) : invalid();
+    return matches.length===1 ? items[0].fields.how==="use" && takingOf(text,matches[0],items[0].fields) || disposal(world,text,matches[0],items[0].fields) : invalid();
   }
   // The router reconstructs indirect payments and deferred wear. Execute
   // its exact reviewed effects without reinterpreting "tomorrow" as now.
@@ -334,7 +345,9 @@ function proposedEffect(world,turn,step,lines) {
         f.with && key(f.with)!==(cash?"cash":"card") ||
         f.quantity && Number(f.quantity)!==(order?.quantity ?? 1) ||
         !["add","carry","wear","update"].includes(op) ||
-        op!=="add" && Object.keys(f).some(k=>!["name","wearing","carried"].includes(k))) return invalid();
+        op!=="add" && Object.keys(f).some(k=>!["name","wearing","carried"].includes(k) && !(op==="wear" && k==="slot") && !(op==="carry" && ["hand","in"].includes(k)))) return invalid();
+    // (Where: a place on him, or a bag of his own; how he put it is the Advisor's reading, and it moves nothing else.)
+    if (f.slot && op==="wear" && !slotOf(f.slot) || f.hand && !/^(?:right|left)(?: hand)?$/i.test(f.hand)) return invalid();
   }
   const effects=[];
   let price;
@@ -358,8 +371,9 @@ function proposedEffect(world,turn,step,lines) {
   } else if (matches.length!==1 || items.some(i=>i.op==="add") || /\b(?:buy|purchase|pay)\b/i.test(text)) {
     return reject("No matching owned item or verified purchase price.");
   }
-  if (wantsWear) effects.push("[CHARACTER] item wear | name: "+name);
-  if (wantsCarry && !wantsWear) effects.push("[CHARACTER] item carry | name: "+name);
+  const at=(op,...fields)=>fields.map(k=>{const v=items.find(i=>i.op===op && i.fields[k])?.fields[k]; return v ? " | "+k+": "+v : "";}).join("");
+  if (wantsWear) effects.push("[CHARACTER] item wear | name: "+name+at("wear","slot"));
+  if (wantsCarry && !wantsWear) effects.push("[CHARACTER] item carry | name: "+name+at("carry","hand","in"));
   return effects.length ? {lines:effects,name,price,cash,wantsWear,wantsCarry,quantity:order?.quantity,recipient:order?.recipient,given:order?.given,delta:order ? order.quantity-order.given : undefined} : invalid();
 }
 

@@ -2,8 +2,8 @@
 import { button, el } from "./ui.js";
 export const createThings = (app) => {
   const { stage, over } = app; let held = null; const pin = el("i", { class: "pin" });
-  const all = () => { try { return (stage.furniture?.() || []).map((t) => ({ ...t, label: t.label || t.id })); } catch { return []; } }, find = (id) => all().find((t) => t.id === id);
-  const set = (id, change, how) => app.edit(() => { app.scene.furniture = all().map(({ id: i, x, z, yaw, away }) => ({ id: i, x, z, yaw, away: Boolean(away), ...(i === id ? change : {}) })); }, { place: true, ...how });
+  const all = () => { try { const mine = new Set((app.scene?.furniture || []).filter((f) => f.auto).map((f) => f.id)); return (stage.furniture?.() || []).filter((t) => !(t.comes && t.away)).map((t) => ({ ...t, label: t.label || t.id, ...(mine.has(t.id) ? { auto: true } : {}) })); } catch { return []; } }, find = (id) => all().find((t) => t.id === id);
+  const set = (id, change, how) => app.edit(() => { app.scene.furniture = all().map(({ id: i, x, z, yaw, away, auto }) => ({ id: i, x, z, yaw, away: Boolean(away), ...(i === id ? change : auto ? { auto } : {}) })); }, { place: true, ...how });
   return {
     all, set,
     at(x, y) { let hit = null; try { hit = stage.pick(x, y, { only: "furniture" }); } catch { return null; } return hit?.furniture !== undefined ? find(hit.furniture) || null : null; },

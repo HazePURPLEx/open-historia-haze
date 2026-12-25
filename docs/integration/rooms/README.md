@@ -23,3 +23,18 @@ Branch `maker/r2-rooms`, on `try/editor` `14cfdf14`. [Now](rooms.jpg), [before](
 **New words:** Café, Office, Counter, Bench, Café table, Chair, Hanging lamp, Desk, Office chair, Cabinet, At the counter, Behind the counter, Left end of the bench, Middle of the bench, Right end of the bench, Edge of the desk, At the whiteboard.
 
 **For the notice:** *Two new places for your scenes: a café and an office. The living room and the bedroom have new furniture, doors and pictures.*
+
+## Round 2, 25 December, 17:30
+
+Whoever sat on the sofa was left sitting on the floor when the place was changed to the café or the office. Now they keep a seat (`page/seats.js`): two go to the sofa, the bench or the end of the bed, one to a chair, turned to each other as they were. It is one change, so one press of Undo takes it back. In **Plain** nothing stands to sit on, so there they are left as they were.
+The café's bench is under the window now, facing him, with a table on either side; the office has a sofa in place of a third office chair. Feet go under a desk and a café table, and no longer up on them.
+
+## A seat in Plain (job 37, Claude E, 25 December 2026)
+
+Plain has nothing to sit on. Now a seat, as plain as the place, comes out for whoever sits down there or was sitting when the place was changed: a block for one, a long one for two side by side. It comes out behind them, so the floor in front stays free for getting up, and it goes when nobody sits on it in any pose of the scene. One he has moved himself is his and stays. In the Place list only while it is out.
+
+- `page/seats.js`: `sitDown`, `tidySeats`, and Plain in `reseat`; `block` and `cube` in `stage/places.js` and `tools/scene-maker-rooms/pieces.py`.
+- After a change of place the picture looks at the people again (B-310). A ready scene's own picture is dropped then, as it is of the place it was made in.
+- Not changed: scenes already kept in Plain open as they were, on the floor. Between poses the seat stays where it is while one of them sits on it in another pose.
+
+![Sitting down in Plain, and getting up to hug](seat-in-plain.jpg)

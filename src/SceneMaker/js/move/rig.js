@@ -24,7 +24,7 @@ const STEP = SHARE.map((v, i) => v - (SHARE[i - 1] || 0)), NSTEP = NSHARE.map((v
 // hand held quite flat (the third 0..1; the thumb from how it hangs by itself).
 export const HANDS = { relaxed: [23, 30, .25, .6, 6], flat: [7, 9, .1, 5, -8], curled: [48, 56, 0, 0, 20], hold: [36, 44, 0, -1, 20], point: [76, 88, .96, 0, 34], fist: [84, 96, 0, -2, 42], open: [-6, 2, 0, 9, -14], thumb: [84, 96, 0, 0, -24], wrap: [13, 15, .15, 5, 0], clasp: [54, 58, 0, -1, 20], laced: [56, 46, 0, 4, 12], cup: [12, 14, 0, 2, -54] };
 
-const a1 = v3(), a2 = v3(), a3 = v3(), a4 = v3(), a5 = v3(), a6 = v3(), qa = q4(), qb = q4(), qc = q4(), qd = q4(), qe = q4(), Y = v3(0, 1, 0), X = v3(1, 0, 0), Z = v3(0, 0, 1), DOWN = v3(0, -1, 0);
+const a1 = v3(), a2 = v3(), a3 = v3(), a4 = v3(), a5 = v3(), a6 = v3(), moved = v3(), qa = q4(), qb = q4(), qc = q4(), qd = q4(), qe = q4(), Y = v3(0, 1, 0), X = v3(1, 0, 0), Z = v3(0, 0, 1), DOWN = v3(0, -1, 0);
 
 // How far each finger joint is already bent in the model, so that a shape means the same on every hand.
 const bendsOf = (p, s, hand, palm) => { const out = new Float64Array(15), v = v3(); for (let f = 1; f <= 5; f += 1) { let was = 0; for (let j = 1; j <= 3; j += 1) { const r = p.rest[`finger${f}-${j}.${s}`], to = j < 3 ? p.rest[`finger${f}-${j + 1}.${s}`].head : r.tail; if (!to) continue; sub(v, to, r.head); const a = Math.atan2(dot(v, palm), dot(v, hand)); out[(f - 1) * 3 + j - 1] = f === 1 ? 0 : clamp(a - was, -.6, 1.2); was = a; } } return out; };
@@ -36,7 +36,7 @@ export class Body {
   constructor(who) {
     this.who = who; this.P = BONES.map(() => v3()); this.Q = BONES.map(() => q4()); this.L = BONES.map(() => q4()); this.off = BONES.map(() => v3()); this.R = BONES.map(() => v3());
     this.x = new Float64Array(SIZE); this.person = null; this.version = -1; this.bones = null; this.H = v3(); this.chestPivot = v3(); this.neckPivot = v3(); this.bellyPivot = v3();
-    this.ax = { lean: v3(), roll: v3(), tilt: v3(), ct: v3(), cl: v3(), cs: v3(), nt: v3(), nn: v3(), nk: v3() }; this.shrug = 0; this.bent = [false, false]; this.lower = who === "him" ? 1 : 0;
+    this.ax = { lean: v3(), roll: v3(), tilt: v3(), ct: v3(), cl: v3(), cs: v3(), nt: v3(), nn: v3(), nk: v3() }; this.shrug = 0; this.quick = 0; this.bent = [false, false]; this.lower = who === "him" ? 1 : 0;
     this.sh = [v3(), v3()]; this.hipJ = [v3(), v3()]; this.palmAt = [v3(), v3()]; this.palmN = [v3(), v3()]; this.palmD = [v3(), v3()]; this.elbow = [v3(), v3()]; this.wrist = [v3(), v3()]; this.knee = [v3(), v3()]; this.ankle = [v3(), v3()]; this.ball = [v3(), v3()];
     this.lips = v3(); this.brow = v3(); this.eye = v3(); this.front = v3(); this.up = v3(); this.skull = v3(); this.flat = [0, 0]; this.legReach = [0, 0]; this.lifted = [0, 0];
     this.solids = Array.from({ length: 8 }, () => ({ bone: 0, share: 0, neck: 0, at: v3(), c: v3(), a: .1, b: .1, v: .1, off: 0 }));
@@ -110,12 +110,13 @@ export class Body {
     sub(a1, to, this.sh[k]); const far = len(a1) / A.len; unspin(a1, chest, norm(a1, a1)); const high = Math.acos(clamp(-a1[1], -1, 1)) * DEG, lift = soft((high - 46) / 100) * 8 * RAD + this.shrug - (7 + (k === this.lower ? 2.4 : 0)) * RAD * (1 - soft((high - 6) / 36)), fwd = (6 * (1 - soft((high - 70) / 60)) + clamp(a1[2], -.5, 1) * 11 * soft(far * 1.3) + soft((far - .8) / .25) * a1[2] * 7) * RAD, inward = soft(-a1[0] * out * 1.2) * 9 * RAD;
     qset(qa, 0, 0, 0, 1); qy(qa, qa, -(fwd + inward) * out); qz(qa, qa, lift * out); qmul(Q[cl], chest, qa); spin(a2, chest, this.off[cl]); add(P[cl], P[5], a2); spin(a2, Q[cl], this.off[s1]); add(P[s1], P[cl], a2); spin(a2, Q[cl], this.off[u1]); add(P[u1], P[s1], a2);
     const S = P[u1]; put(a6, to);
-    for (let pass = 0; pass < 2; pass += 1) {
+    for (let pass = 0; pass < 3; pass += 1) {
       sub(a1, a6, S); const d = Math.max(len(a1), 1e-5), l = clamp(ease(d, A.len * .93, A.len * .9985), Math.abs(A.a - A.b) + .02, A.len * .9985), w = norm(a1, a1);
       // Which way the elbow points by itself: down and out, back when the arm hangs, outwards when it is up.
       unspin(a2, chest, w); const hang = soft((-a2[1] - .1) / .8), over = soft((a2[1] - .1) / .8), across = soft(-a2[0] * out * 1.3); set(a3, out * (.64 + over * .4 - across * .15), -1 * (1 - hang * .85), -hang * 1.0 + over * .55 - .12); spin(a3, chest, a3); square(a3, a3, w); cross(a4, a3, w); const ring = this.circle[k]; put(ring.u, a3); mul(ring.v, a4, -out); let C = 1, D = 0; if (typeof elbow === "number") { C = Math.cos(elbow); D = Math.sin(elbow); } else { spin(a2, chest, elbow); const x = dot(a2, ring.u), y = dot(a2, ring.v), l = Math.hypot(x, y); if (l > 1e-4) { C = x / l; D = y / l; } } for (let j = 0; j < 3; j += 1) a3[j] = ring.u[j] * C + ring.v[j] * D;
       const c = clamp((A.a * A.a + l * l - A.b * A.b) / (2 * A.a * l), -1, 1), s = Math.sqrt(1 - c * c); addMul(ring.c, S, w, A.a * c); ring.r = A.a * s; addMul(ring.end, S, w, l); addMul(a4, mul(a4, w, c), a3, s); cross(a5, a3, w); // a4: along the upper arm; a5: the hinge
-      axes(qa, a4, a5); qmul(qa, qa, A.bu); spin(a2, Q[cl], A.up); swing(qb, a2, a4); const far1 = 2 * Math.acos(clamp(Math.abs(qb[3]), 0, 1)) / RAD; qmul(qb, qb, Q[cl]); between(Q[s1], Q[cl], qb, .46 / Math.pow(1 + Math.pow(far1 * .46 / 20, 4), .25)); 
+      axes(qa, a4, a5); qmul(qa, qa, A.bu); spin(a2, Q[cl], A.up); swing(qb, a2, a4); const far1 = 2 * Math.acos(clamp(Math.abs(qb[3]), 0, 1)) / RAD; qmul(qb, qb, Q[cl]); between(Q[s1], Q[cl], qb, .46 / Math.pow(1 + Math.pow(far1 * .46 / 20, 4), .25));
+      spin(a2, Q[s1], this.off[u1]); add(a2, a2, P[s1]); sub(moved, a2, S); put(S, a2);   // (the upper arm hangs from the shoulder as it has turned by now: that is how it is drawn)
       between(Q[u1], qb, qa, .5); between(Q[u2], qb, qa, .9); addMul(P[u2], S, a4, len(this.off[u2])); spin(a2, Q[u1], this.off[u2]); add(P[u2], S, a2); spin(a2, Q[u2], this.off[f1]); add(P[f1], P[u2], a2);
       addMul(a2, S, w, l); sub(a2, a2, P[f1]); norm(a2, a2); axes(qc, a2, a5); if (Math.abs(dot(a2, a5)) > .002) { square(a5, a5, a2); axes(qc, a2, a5); } qmul(Q[f1], qc, A.bf); put(this.palmD[k], a2);
       // The hand: a turn along the forearm, shared out down it, and a bend at the wrist.
@@ -123,7 +124,7 @@ export class Body {
       if (hand && hold > 0) between(qd, qd, hand, hold);
       qback(qe, Q[f1]); qmul(qe, qd, qe); if (qe[3] < 0) qset(qe, -qe[0], -qe[1], -qe[2], -qe[3]); tw = twistOf(qe, fore); const ok = limit(tw, 118 * RAD) * (1 - soft((Math.abs(tw) - 135 * RAD) / (42 * RAD))); turn(qa, fore, -tw); qmul(qe, qe, qa); if (qe[3] < 0) qset(qe, -qe[0], -qe[1], -qe[2], -qe[3]);
       const ang = 2 * Math.acos(clamp(qe[3], 0, 1)), most = 72 * RAD; if (ang > most * .7) { const g = Math.sqrt(1 - qe[3] * qe[3]) || 1; set(a3, qe[0] / g, qe[1] / g, qe[2] / g); turn(qe, a3, limit(ang, most)); }
-      turn(qa, fore, ok); qmul(qa, qa, Q[f1]); qmul(Q[wr], qe, qa); turn(qa, fore, ok * .62); qmul(Q[f2], qa, Q[f1]); if (pass === 0) { spin(a2, Q[f1], this.off[f2]); add(P[f2], P[f1], a2); spin(a2, Q[f2], this.off[wr]); add(P[wr], P[f2], a2); if (d < A.len * .995) { sub(a2, to, P[wr]); if (len(a2) < .03) add(a6, a6, a2); } }
+      turn(qa, fore, ok); qmul(qa, qa, Q[f1]); qmul(Q[wr], qe, qa); turn(qa, fore, ok * .62); qmul(Q[f2], qa, Q[f1]); if (pass < 2) { spin(a2, Q[f1], this.off[f2]); add(P[f2], P[f1], a2); spin(a2, Q[f2], this.off[wr]); add(P[wr], P[f2], a2); if (d < A.len * .995) { sub(a2, to, P[wr]); add(a2, a2, moved); if (len(a2) < .03) add(a6, a6, a2); } }
     }
     spin(a2, Q[f1], this.off[f2]); add(P[f2], P[f1], a2); spin(a2, Q[f2], this.off[wr]); add(P[wr], P[f2], a2); put(this.elbow[k], P[f1]); put(this.wrist[k], P[wr]); spin(this.palmN[k], Q[wr], A.palm); spin(this.palmD[k], Q[wr], A.hand); addMul(this.palmAt[k], P[wr], this.palmD[k], A.handLong * .78);
     // (`shape`: five numbers in the row, in degrees. Bent well back, the thumb also comes in to lie along the hand.)
@@ -136,7 +137,7 @@ export class Body {
   // One leg. The foot is flat when it bears, and goes up on its toes by itself when the hips are too high for it.
   leg(k, knee = this.x[LEG[k] + KNEE]) {
     const l = this.l[k], { P, Q, x } = this, i = LEG[k], [t1, t2, s1, s2, ft, toe] = l.ids, S = this.hipJ[k], y = x[i + FY], dir = turn(qb, Y, x[i + FDIR]); let lift = x[i + LIFT];
-    set(a1, x[i + FX], y + l.high, x[i + FZ]); sub(a2, S, a1); const d0 = len(a2) || 1e-6, bears = soft((a2[1] / d0 - .12) / .35), most = l.len * .9965, over = hinge(d0 - most, .006); if (over > 0 && bears > 0) lift = mix(lift, Math.max(lift, 0), soft(over / .015)) + Math.asin(clamp(over / Math.max(.45, a2[1] / d0) / (Math.hypot(l.ball[2], l.high) || .15), 0, .92)) * bears; this.lifted[k] = lift; this.flat[k] = bears;
+    set(a1, x[i + FX], y + l.high, x[i + FZ]); sub(a2, S, a1); const d0 = len(a2) || 1e-6, bears = soft((a2[1] / d0 - .12) / .35), most = l.len * (.9965 - .034 * this.quick), over = hinge(d0 - most, .006 + .03 * this.quick); if (over > 0 && bears > 0) lift = mix(lift, Math.max(lift, 0), soft(over / .015)) + Math.asin(clamp(over / Math.max(.45, a2[1] / d0) / (Math.hypot(l.ball[2], l.high) || .15), 0, .92)) * bears; this.lifted[k] = lift; this.flat[k] = bears;
     // (Legs out along the floor lie on the backs of the heels, whatever is worn on them; on a side, on the edge of the foot.)
     let lies = .052; if (bears < 1 && this.cover) { a1[1] = y + .06; sub(a2, a1, S); norm(a2, a2); set(a4, 0, .38, 1); spin(a3, Q[0], a4); square(a3, a3, a2); lies = mix(.052, Math.max(.052, this.cover.shoe[3] * .92 + l.high * .38 + .004), soft(a3[1] * 1.3)); } a1[1] = y + mix(lies, l.high, bears);
     if (Math.abs(lift) > 1e-4) { const pivot = lift > 0 ? l.ball : l.heel; qx(qa, dir, lift); spin(a3, dir, pivot); add(a3, a3, a1); spin(a4, qa, pivot); sub(a1, a3, a4); } else qput(qa, dir);
@@ -148,7 +149,10 @@ export class Body {
     addMul(a2, S, w, L); sub(a2, a2, P[s1]); norm(a2, a2); square(a5, a5, a2); axes(qc, a2, a5); qmul(Q[s1], qc, l.bs); qput(Q[s2], Q[s1]); spin(a3, Q[s1], this.off[s2]); add(P[s2], P[s1], a3); spin(a3, Q[s2], this.off[ft]); add(P[ft], P[s2], a3); put(this.ankle[k], P[ft]);
     // Loose feet hang from the shin, toes a little down; on the knees they lie back flat.
     spin(a3, Q[s1], Z); const kneel = soft(-a3[1] * 1.4 - .3), loose = (24 + 44 * kneel) * RAD; qx(qd, Q[s1], loose); const flat = bears * soft((-a2[1] - .3) / .35); between(Q[ft], qd, qa, flat); if (lift > 0) between(Q[toe], Q[ft], dir, flat); else qput(Q[toe], Q[ft]);
-    spin(a3, Q[ft], this.off[toe]); add(P[toe], P[ft], a3); put(this.ball[k], P[toe]);
+    spin(a3, Q[ft], this.off[toe]); add(P[toe], P[ft], a3);
+    // (A loose foot that would hang through the floor is tipped up till its ball lies on it.)
+    if (flat < 1 && this.ground) { const low = this.ground(P[toe][0], P[toe][2]) + l.high + l.toe[1] - P[toe][1], r = hinge(low - .004, .004) * (1 - soft((low - .1) / .06)); if (r > 1e-5) { const far = len(a3), up = clamp(a3[1] + r, -far, far * .9), side = Math.hypot(a3[0], a3[2]) || 1e-6, f = Math.sqrt(far * far - up * up) / side; set(a4, a3[0] * f, up, a3[2] * f); swing(qd, a3, a4); qmul(Q[ft], qd, Q[ft]); qmul(Q[toe], qd, Q[toe]); add(P[toe], P[ft], a4); } }
+    put(this.ball[k], P[toe]);
   }
 
   // Into the bones: each one's turn against its parent, and where the hips are.

@@ -10,6 +10,7 @@
 // keeps most of what she earns, says no to whom she likes, and leaves on the day she said she would: nothing of his can hold her longer.
 // No police and no downsides, as he decided. No luck: every figure is said before he pays. Pure.
 import { addGameDays, compareGameDates, diffGameDays, isCanonicalGameDate } from "../gameDates.js";
+import { normalizeCharacter } from "../character.js";
 import { drugById } from "../drugs.js";
 import { areaById, CITIES, gangById } from "./areas.js";
 import { cityGround, gangsOf, payFor, withGangs } from "./ground.js";
@@ -101,6 +102,8 @@ export const endTrade = (world, id) => {
 };
 
 // --- What it brings -------------------------------------------------------------------------------------------------------------
+// Whose money it is that a borough brings: "" for his own, or the identity's who runs it.
+const runnerIn = (world) => { const c = normalizeCharacter(world.character); return (area) => c.identities.find((one) => one.name === c.turf.find((piece) => piece.area === area && piece.status !== "lost")?.runBy)?.name || ""; };
 // What each brings in a month, on streets that are his now: [{ kind: "dealer" | "racket" | "house", area, month, since, until }].
 const earning = (world) => {
   const his = heldAreas(world), { dealers, rackets, houses, women } = tradeOf(world);
@@ -110,20 +113,22 @@ const earning = (world) => {
     ...women.filter((one) => houses.some((house) => house.area === one.area)).map((one) => ({ kind: "house", area: one.area, month: hisFromHer, since: one.since, until: one.until })),
   ].filter((one) => his.has(one.area));
 };
-export const tradeMonth = (world, area = "") => earning(world).reduce((sum, one) => sum + (!area || one.area === area ? one.month : 0), 0);
+// (`his`: only what comes to himself, and not to an identity of his.)
+export const tradeMonth = (world, area = "", { his = false } = {}) => { const runner = his ? runnerIn(world) : null; return earning(world).reduce((sum, one) => sum + ((!area || one.area === area) && !runner?.(one.area) ? one.month : 0), 0); };
 const PAID_AS = { dealer: "Dealers", racket: "Rackets", house: "The house" };
-// From `from` to `to`, by the day, one sum for each of the three; and the women whose day to stop has come are gone. { world, payments: [{ text, amount }], left: [names] }
+// From `from` to `to`, by the day, one sum for each of the three and for each whose streets they are (`to`); and the women whose day to stop has come are gone. { world, payments: [{ text, amount, to }], left: [names] }
 export const settleTrade = (world, from, to) => {
   if (!world?.gangs || !isCanonicalGameDate(from) || !isCanonicalGameDate(to) || compareGameDates(to, from) <= 0) return { world, payments: [], left: [] };
-  const sums = {};
+  const sums = new Map(), runner = runnerIn(world);
   for (const one of earning(world)) {
     const start = one.since && compareGameDates(one.since, from) > 0 ? one.since : from, end = one.until && compareGameDates(one.until, to) < 0 ? one.until : to;
-    sums[one.kind] = (sums[one.kind] || 0) + (one.month / MONTH) * Math.max(0, diffGameDays(start, end) || 0);
+    const to_ = runner(one.area), key = `${one.kind}|${to_}`;
+    sums.set(key, { text: PAID_AS[one.kind], to: to_, amount: (sums.get(key)?.amount || 0) + (one.month / MONTH) * Math.max(0, diffGameDays(start, end) || 0) });
   }
   const { women } = tradeOf(world), gone = women.filter((one) => one.until && compareGameDates(one.until, to) <= 0);
   return {
     world: gone.length ? withTrade(world, { women: women.filter((one) => !gone.includes(one)) }) : world,
-    payments: Object.entries(sums).map(([kind, amount]) => ({ text: PAID_AS[kind], amount: Math.round(amount * 100) / 100 })).filter((one) => one.amount > 0),
+    payments: [...sums.values()].map((one) => ({ ...one, amount: Math.round(one.amount * 100) / 100 })).filter((one) => one.amount > 0),
     left: gone.map((one) => one.name),
   };
 };

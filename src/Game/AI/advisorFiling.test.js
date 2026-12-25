@@ -291,3 +291,26 @@ test("a stricter router decision on an existing contact cannot be bypassed by lo
   assert.equal((await file({...req,authorize:()=>false})).saved,false);
   assert.equal(state.writes,0);
 });
+
+test("the inventory's five lines: worn where, in a hand, in a bag, a glass of it, and drinks in a pub",async t=>{
+  const initial={...seed(),character:{possessions:[{id:"hat",name:"Black beanie",category:"Wardrobe"},{id:"phone",name:"Phone",category:"Gear"},{id:"bag",name:"Black backpack",category:"Wardrobe",slot:"back",wearing:true},
+    {id:"w",name:"Bottle of whisky",category:"Other",takes:"drink",unit:"glasses",per:20},{id:"drug-weed",name:"Weed",category:"Other"}]}};
+  const {file,read}=await store(t,initial);
+  const thing=async name=>(await read()).character.possessions.find(i=>i.name===name);
+  const say=async(id,text,line)=>{const r=await file(turn(id,[step(id,text,[line])]));assert.equal(r.results[0].status,"saved",JSON.stringify(r.results));};
+  await say("a","I put my black beanie on my head.","[CHARACTER] item wear | name: Black beanie | slot: head");
+  assert.equal((await thing("Black beanie")).place,"head");
+  await say("b","I grab my phone in my right hand.","[CHARACTER] item carry | name: Phone | hand: right");
+  assert.equal((await thing("Phone")).place,"right-hand");
+  await say("c","I tuck my phone into my black backpack.","[CHARACTER] item carry | name: Phone | in: Black backpack");
+  assert.equal((await thing("Phone")).inside,"bag");
+  await say("d","I pour two glasses of the whisky and drink them.","[CHARACTER] item use | name: Bottle of whisky | quantity: 2");
+  assert.equal((await thing("Bottle of whisky")).left,18);
+  await say("e","I smoke some weed.","[CHARACTER] item use | name: Weed | quantity: 1");
+  assert.equal(await thing("Weed"),undefined);
+  await say("f","I pay £20 for drinks.","[CHARACTER] spend | amount: 20 | on: drinks | drinks: 4");
+  const w=await read();
+  assert.deepEqual(w.taken.map(r=>[r.what,r.amount]),[["drink",6],["weed",1]]);
+  assert.equal(balance(w),2980);
+  assert.equal((await file(turn("g",[step("g","I look at the wall.",["[CHARACTER] item use | name: Bottle of whisky | quantity: 2"])]))).saved,false);
+});

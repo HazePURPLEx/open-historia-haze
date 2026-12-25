@@ -174,7 +174,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
   const { in: income, out: costs, tax } = year;
   const monthly = (income - costs) / 12;
   const lasts = fortune !== undefined && monthly < 0 ? fortune / -monthly : null;
-  const worn = sheet.possessions.filter(seenOn);
+  const worn = sheet.possessions.filter((item) => seenOn(item, sheet.possessions));
   const carried = sheet.possessions.filter((item) => item.carried);
   const next = nextBirthday(sheet.born, date);
   const studying = sheet.studies.filter((st) => st.status === "attending");

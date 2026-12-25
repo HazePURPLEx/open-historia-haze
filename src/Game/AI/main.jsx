@@ -185,7 +185,7 @@ import { FORMS_GRAMMAR, formsBlock } from "../../runtime/threeForms.js";
 import { SETTING_UP, unfinishedBlock } from "../../runtime/settingUp.js";
 import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, isPrivateChannelChat, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
-import { highText } from "../../runtime/drugs.js";
+import { besideHimText, highText } from "../../runtime/drugs.js";
 import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, normalizeCharacter, presenceCharacterBlock, readCharacterLines, wornIdentity } from "../../runtime/character.js";
 import { powersLastBlock } from "../../runtime/powersInPlay.js";
 import { unplacedLifeBlock } from "./lifePlaces.js";
@@ -4951,7 +4951,9 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
       ? herRecordBlock(worldData?.household, participantName(speaker), { date: gameData?.gameDate || "", leader: identity.playerNames[0] || "", loose: isPersonContact(worldData, participantName(speaker)) })
       : "";
     // The player's own person (runtime/character.js): how he looks and what he can do, for every scene.
-    const playerInPerson = keepsCharacter(worldData) ? presenceCharacterBlock(worldData?.character, { player: identity.playerNames[0] || "", date: gameData?.gameDate || "", to: speaker ? participantName(speaker) : "" }) : "";
+    const playerInPerson = keepsCharacter(worldData) ? [presenceCharacterBlock(worldData?.character, { player: identity.playerNames[0] || "", date: gameData?.gameDate || "", to: speaker ? participantName(speaker) : "" }),
+      // (Only on a day he has drunk, smoked or taken something: runtime/drugs.js.)
+      besideHimText(worldData, gameData?.gameDate || "", identity.playerNames[0] || "he")].filter(Boolean).join("\n\n") : "";
     // Someone on the Warlord's Ledger (runtime/warlordsLedger.js) is told their own side of it: their feud with him, the
     // turf they run for him or press him for (review, 2026-12-12).
     const ledgerSide = speaker && keepsCharacter(worldData) ? [

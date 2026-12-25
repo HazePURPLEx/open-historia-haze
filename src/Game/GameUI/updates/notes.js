@@ -53,6 +53,70 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/taking.js, drugs.js, belongings.js, character.js (docs/integration/inventory/taking.md).
+  {
+    id: "2026-12-drink-and-smoke",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "A drink, a smoke, and where you keep things",
+      items: [
+        "Tell your Advisor you have a glass of your whisky and one glass goes, not the bottle. Cigarettes go one at a time too.",
+        "Three drinks in a day make you tipsy, five drunk, eight very drunk. Drinks in a pub count. It wears off over a few hours, and a new day clears it.",
+        "What you take from the black market works through your Advisor as it does from your phone. A second one the same day and you're very high.",
+        "Whoever you talk to can tell. It never changes your words, stops anything you do or costs you anything.",
+        "Say what goes where: a beanie on your head, your phone in your right hand, a pistol in its holster, papers in your backpack. People see what you wear and what's in your hands.",
+      ],
+    }],
+  },
+  // runtime/businessDays.js paidOut, recap.js, turf/ground.js withBoss, people.js, recordChanges.js (docs/integration/first-summer).
+  {
+    id: "2026-12-first-summer",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "From February to the summer",
+      items: [
+        "A business in your own name is paid out of your bank and then the cash on you, so it no longer goes short while you're carrying plenty. The form to start one counts your cash too.",
+        "The money on Your week adds up: under the six largest sums it says what the smaller ones come to.",
+        "A gang's boss who joins you is somebody you know, so you can text them.",
+        "Someone's card no longer says \"not met yet\" once you've met them.",
+        "Small sums in Saved to your records are exact: £1,500 is £1.5k, not £2k.",
+        "Win all three Mirrors back and you are the Emperor now, not the Sovereign.",
+      ],
+    }],
+  },
+  // runtime/shop.js, character.js purseOf, turf/ground.js, turf/trade.js (docs/integration/four-answers).
+  {
+    id: "2026-12-whose-money",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Cash, and whose money it is",
+      items: [
+        "The black market takes cash only. Its page says how much you have on you. The Shop still takes your bank.",
+        "To get cash out of the bank, tell your Advisor. Your streets pay in cash too.",
+        "While you are one of your other identities, he pays for gifts, money you send and streets. Streets you take as him pay him.",
+        "Taking over a gang that stands with you is quick, and the screen now says why.",
+        "A new Fate: Rise to Power starts with your height, build and how defined you are filled in, so training counts from the first day.",
+      ],
+    }],
+  },
+  // runtime/leadersAbroad.js, PoliticalMap/flatMap.js (docs/integration/leaders-abroad, BUGS.md B-180 and B-181).
+  {
+    id: "2026-12-prime-ministers-abroad",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Leaders abroad",
+      items: [
+        "Presidents, kings and Prime Ministers change on the day they really did, up to 2026, in nearly every country. France no longer has Manuel Valls for ever, and Charles is King after the Queen.",
+        "France's follow your game: if somebody else is elected President there, the real Prime Ministers after that don't come.",
+        "A leader you changed yourself stays changed. Best seen in a new game: one begun before this only gets the changes still to come.",
+        "On the Political map, the box of names over a number goes away once you've opened its list.",
+      ],
+    }],
+  },
   // src/SceneMaker/js/page (page.js, folk.js, others.js), stage/stage.js pieceOf.
   {
     id: "2026-12-maker-put-right",
@@ -66,6 +130,7 @@ const NEW_UPDATES = [
         "Undo takes back one thing at a time, even straight after another Undo.",
         "In a low window all nine tools can be reached.",
         "A name you've typed stays while you try other looks, and Ctrl+S saves while you're typing.",
+        "Pick somebody new in the scene maker and they come all at once. Before, they had the last person's hair and clothes for a moment.",
       ],
     }],
   },
@@ -174,6 +239,7 @@ const NEW_UPDATES = [
         "Everybody in your game you haven't made has a look of their own from their name: their own nose, mouth, eyes, brows and jaw, a build, hair and clothes, the same every time.",
         "Surprise me, under People, makes somebody new.",
         "New hair in thick locks: eleven new styles for her and seven for him, curls and braids that hold their shape, and full beards.",
+        "Hairlines are soft, with hair falling over them, beards are full, and each man has brows and eyes of his own.",
         "Long hair falls in smooth waves, and lies over her shoulders and whatever she wears.",
         "Seraphina, Valeria and Sophie are three different women now, made again with the new faces and hair.",
         "Far more clothes: jackets and coats that go over a top, suits and ties, dresses, skirts, hoodies, heels and long boots, sunglasses, and patterns.",
@@ -184,6 +250,9 @@ const NEW_UPDATES = [
         "Two new places for your scenes: a café and an office. The living room and the bedroom have new furniture, doors and pictures.",
         "Faces move as a whole: cheeks and eyes go with a smile, a laugh shows teeth, and lips shape words. Four new faces to pull: Warm, Amused, Worried and Cross.",
         "In scenes, hands rest on the other person where they used to sink in, elbows and hands no longer jump, and standing and hugging look more natural.",
+        "Whoever listens in a scene answers with their face: half a smile, a raised brow, a look away and back.",
+        "Going to another room in the scene maker no longer stops in front of dark walls.",
+        "Sit somebody down in Plain and a seat comes out for them. It goes when they get up.",
         "Open somebody from your game and it knows who they are. It no longer asks for their name twice.",
       ],
     }],
@@ -2828,7 +2897,7 @@ const NEW_UPDATES = [
         "A scenario can now give you women from past lives, one for each side of you. In Fate: London 4.0 they are Seraphina, Valeria and Sophie.",
         "A new page on your Character screen, The Mirrors, shows who each is now, whether she knows it is you, and what wins her back.",
         "They get on with their own work in every time skip, and word of it reaches the page.",
-        "Win all three back and you are the Sovereign, with your three ledgers summed up as one.",
+        "Win all three back and you are the Emperor, with your three ledgers summed up as one.",
       ],
     }],
   },

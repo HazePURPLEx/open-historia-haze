@@ -14,7 +14,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { BarButton } from "./window/BarButton.jsx";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
-import { fortuneOf, wornIdentity, normalizeCharacter } from "../../runtime/character.js";
+import { fortuneOf, normalizeCharacter, purseOf } from "../../runtime/character.js";
 import { homeOf, normalizePerson, personStatRow } from "../../runtime/person.js";
 import { toCountryName } from "../../runtime/ownerNames.js";
 import { withChatsOnPhone } from "../../runtime/phoneChats.js";
@@ -75,7 +75,7 @@ const selectSchedule = (world) => world?.schedule ?? null;
 const selectHousehold = (world) => world?.household ?? null;
 const selectCircle = (world) => world?.circle ?? null;
 const selectVentures = (world) => world?.ventures ?? null;
-const selectHigh = (world) => world?.high ?? null;
+const selectHigh = (world) => world?.taken ?? world?.high ?? null;
 const selectFound = (world) => world?.foundPeople ?? null;
 // The private channel that keeps his records, if the game has one ("Fate": JAX), for the phone's dock.
 const selectPhone = (world) => world?.phone ?? null;
@@ -177,8 +177,8 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
     [storedSheet, storedCircle, countryStats, storedHousehold, personRecord, phone, storedSchedule, storedVentures]);
   // (And, for the Shop, who is on something today and who truly lived.)
   // (While he is one of his identities he buys as that man, runtime/shop.js.)
-  const wornNow = wornIdentity(sheet);
-  const shopWorld = useMemo(() => ({ ...world, high: storedHigh, foundPeople: storedFound }), [world, storedHigh, storedFound]);
+  const purse = purseOf({ character: storedSheet, person: personRecord, countryStats }, country);
+  const shopWorld = useMemo(() => ({ ...world, taken: storedHigh, foundPeople: storedFound }), [world, storedHigh, storedFound]);
   useEffect(() => { latestWorld.current = world; }, [world]);
   const aboutHim = useMemo(() => storiesAboutHim(events, world, country), [events, world, country]);
   const currency = { prefix: fortuneRow?.prefix || "", suffix: fortuneRow?.suffix || "" };
@@ -338,7 +338,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
           <MessagesApp conversations={conversations} seen={seen} onOpen={openConversation} onNew={() => openApp("contacts")} onNewGroup={reachablePeople(world).length > 1 ? () => setScreen("newgroup") : null} onHome={() => setScreen("home")} />
         )}
 
-        {screen === "bank" && <BankApp world={world} date={gameDate} fortune={fortune} sheet={sheet} fmt={fmt} currency={currency} player={country} onSent={(name) => openText({ author: name, role: "" })} onHome={() => setScreen("home")} />}
+        {screen === "bank" && <BankApp purse={purse} world={world} date={gameDate} fortune={fortune} sheet={sheet} fmt={fmt} currency={currency} player={country} onSent={(name) => openText({ author: name, role: "" })} onHome={() => setScreen("home")} />}
         {screen === "calendar" && <CalendarApp world={world} today={gameDate} onHome={() => setScreen("home")} />}
         {screen === "contacts" && <ContactsApp onReading={readingContact} key={openFor.contacts || "all"} world={world} household={household} circle={circle} today={gameDate} start={openFor.contacts} fullPage onMessage={(person) => openText({ author: person.name, role: cardRoleOf(person) })} onCall={(person) => callPerson({ author: person.name, role: cardRoleOf(person) })} onGift={(person) => openAppFor("gifts", person.name)} onMemories={(person) => openAppFor("memories", person.name)} onHome={() => setScreen("home")} />}
         {screen === "text" && textPerson && <TextThread key={`${textPerson.author}${textPerson.at || ""}`} person={textPerson} start={textPerson.draft} waiting={thanking === textPerson.author} phone={phone} world={world} date={gameDate} schedule={storedSchedule} gone={diedOnHisCards({ circle: storedCircle }, textPerson.author)} isOpen={isOpen} onBack={() => setScreen("messages")} onCall={() => callPerson({ author: textPerson.author, role: textPerson.role })} />}
@@ -350,8 +350,8 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
         {screen === "share" && sharing && <SharePicker people={reachablePeople(world)} title={sharing.title} onPick={(person) => openText({ author: person.name, role: cardRoleOf(person), draft: `Did you see this? "${sharing.title}"` })} onBack={() => setScreen("news")} />}
         {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} places={placesOf(world, { home, today: gameDate })} onHome={() => setScreen("home")} onShow={onClose} />}
         {screen === "business" && <BusinessApp world={world} player={country} fmt={fmt} onHome={() => setScreen("home")} onOpen={() => (onOpenSheet ? onOpenSheet("business") : openCharacterTab("corporation"))} />}
-        {screen === "gifts" && <GiftsApp world={world} fmt={fmt} fortune={fortune} start={openFor.gifts} item={openFor.gift} onGiven={(gift) => void giftSent(gift)} onHome={() => setScreen("home")} />}
-        {screen === "shop" && <ShopApp world={shopWorld} date={gameDate} fmt={fmt} as={wornNow?.name || ""} fortune={wornNow ? wornNow.fortune : fortune} onGift={(gift) => { setOpenFor({ gift }); setScreen("gifts"); }} onOffer={(offer) => void offered(offer)} onHome={() => setScreen("home")} />}
+        {screen === "gifts" && <GiftsApp world={world} fmt={fmt} as={purse.name} fortune={purse.bank} start={openFor.gifts} item={openFor.gift} onGiven={(gift) => void giftSent(gift)} onHome={() => setScreen("home")} />}
+        {screen === "shop" && <ShopApp world={shopWorld} date={gameDate} fmt={fmt} as={purse.name} fortune={purse.bank} cash={purse.cash} onGift={(gift) => { setOpenFor({ gift }); setScreen("gifts"); }} onOffer={(offer) => void offered(offer)} onHome={() => setScreen("home")} />}
         {screen === "memories" && <MemoriesApp onReading={readingMemories} key={openFor.memories || "every"} world={world} circle={circle} start={openFor.memories} onHome={() => setScreen("home")} />}
         {screen === "settings" && <SettingsApp wallpaper={wallpaper} onWallpaper={chooseWallpaper} often={normalizePhone(phone).settings.often} onOften={(often) => void mutateWorldState((world) => ({ ...world, phone: withTextOften(world.phone, often) })).catch(() => null)} onHome={() => setScreen("home")} />}
         {screen === "rostra" && rostraOn && (
