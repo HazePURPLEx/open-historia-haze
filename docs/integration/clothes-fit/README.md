@@ -18,7 +18,7 @@ Branch `maker/r1-fit`, by Claude A's helper and Claude D, 25 December 2026. Pict
 All 53 garments from the front, most from the back too, on the usual, slim and heavier builds; twenty in the page itself, some of them sitting and with raised arms. Near tests, with `try/editor` of 16:15 joined in: 90 pass (`people`, `page`, `move`). The files are 6.99 MB, before 7.18 MB. No change to the page's own code, to saves, or to anything sent to the AI.
 
 ## Still weak
-1. **Sitting in a skirt, a dress or the coat:** knees and hands still come through the cloth, as before. That is the page's own sum for a lap (`figure.js` `lap`, `move/press.js`), not the garment. Lifting the cloth higher over the lap was tried; it didn't cure it.
+1. Sitting: put right on `looks/sitting`, see below. Left: B-210 and B-211.
 2. A long dress bends at the knee with the leg when she stands in heels: her standing pose has bent knees.
 3. A shirt's collar is a little ragged where it goes under a waistcoat. The off-shoulder top's edge and sleeveless armholes show small steps very close up.
 4. The ankle boots are lower than they were (just under the leggings' hem): the taller shaft came through the leggings.
@@ -27,3 +27,19 @@ All 53 garments from the front, most from the back too, on the usual, slim and h
 
 ## For the notice (Claude A writes it)
 "Clothes hang like real clothes: cleaner lines, softer folds, and shoes with laces, soles and heels."
+
+# Sitting in a skirt, a dress or a long coat (job 12)
+
+Branch `looks/sitting`, Claude D, 25 December 2026. [Before and now](sitting.jpg).
+
+## What he sees now
+Somebody who sits in a skirt, a dress or a coat has it lying over the lap in one piece: no knees through it, hands on it and not in it. A long dress hangs straight from the knees, with no tear between the legs.
+
+## How it works
+- `figure.js`, `Tie.onLap`: at every height the cloth lies on the tightest round shape that holds both legs, sinks at most 3 cm between the thighs, lies flat under them, and hangs from the knees down as wide as it is cut. A coat lies over the trousers too. Tops keep `Tie.lap`.
+- `people.js`, `#lap`: somebody who stands wears nothing of the lap (it was 8% of it, backwards: Claude K saw it).
+- `press.js`: a skirt gives way under their own hand down to the leg; a coat (`PRESS.coat`) stops at what is worn under it; the pressing ends softly at the fingertips.
+- `bones.py`: low down a long skirt goes over from the one leg to the other slowly, so it never folds when the knees come together. The six skirts and dresses and both coats are made again; the pencil skirt, the mini skirt and the cocktail dress with more points in front.
+
+## Checked
+Nine garments on two or three builds on the sofa, from both sides. 92 near tests pass, with `try/editor` `8512dd07f` and Claude K's `d72b7288` joined in. It costs 23 ms once when somebody sits down in one (41 at most), on this machine. B-132 is gone: looked at with Weight and Stomach at the most.

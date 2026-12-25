@@ -234,7 +234,7 @@ def tight_skirt(who,key,end,flare,fabric,ease=.0060,sew_=None,**kw):
         for q in(.07*h,): m=(w.y>y0-.14)&(w.y<y0-.034); w.h-=np.where(m,ridge(np.abs(w.x),q,.0014)*.0008*sm(y0-.14,y0-.10,w.y),0); w.sh-=np.where(m,ridge(np.abs(w.x),q,.0013)*.08*sm(y0-.14,y0-.10,w.y),0)
         if sew_: sew_(s,w,y0)
         return w.done()
-    return gown(who,key,lambda s:s.waisty+.012,flare,end,None,None,slot='bottom',sew=sew,deep=0,every=.024,fabric=fabric,target=7500,hip=ease,**kw)
+    return gown(who,key,lambda s:s.waisty+.012,flare,end,None,None,slot='bottom',sew=sew,deep=0,every=.018,fabric=fabric,target=10000,hip=ease,**kw)
 def pencil(who): return tight_skirt(who,'pencilskirt',lambda s:s.leg['L'][1][1]-.005,lambda d:-.24*sm(.14,.30,d),'wool',size=512,detail=.5)
 def mini(who):
     def more(s,w,y0): d,a=w.edge('hem'); w.stitch(d,a,.0195,.20); d,a=w.edge('waist'); w.stitch(d,a,.0335,.20); w.stitch(d,a,.004,.20); fr=w.lab==1; w.h-=np.where(fr,ridge(w.x,.002,.0016)*.0010,0); w.stitch(np.where(fr,np.abs(w.x-.002),9),w.y,.006,.20); q=np.hypot(np.abs(w.x)-.165*s.h,y0-.036-w.y); m=fr&(w.y<y0-.035)&(np.abs(w.x)<.166*s.h); w.sh+=np.where(m,ridge(np.abs(q-.078*s.h),.003,.0012)*.18,0); w.sh-=.010*np.abs(w.noise(.03,2))
