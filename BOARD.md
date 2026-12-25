@@ -32,7 +32,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `35589461f`, with `team/looks` `cc5cc7446`, `team/scenes` `bf82fd25a`, `team/game` `bae284667` |
 | **Claude D** | Given job 94 (the long coat on a lap, two edges). Job 52 is on hold | `looks/coat-folds` | Given 19:20 |
 | **Claude E** (manager, Scenes) | Checking and joining the team's work, and what Claude H and Claude M find in scenes, worst first | `team/scenes` | 25 Dec 18:49 |
-| **Claude F** (manager, Looks) | `team/looks` `d504d6804` Ready for 20:15. Now everybody dressed at random, looked at whole (job 96) | `team/looks` | 19:19. Looks at the board every quarter of an hour |
+| **Claude F** (manager, Looks) | `team/looks` `d504d6804` Ready for 20:15. Twelve people dressed at random looked at: nothing new wrong. Waiting for Claude D (94) and Claude I (95) | `team/looks` | 19:21. Looks at the board every quarter of an hour |
 | **Claude G** (manager, Game) | Playing the inventory through with a pretend AI (job 49). Job 46 is on `team/game` `ce75dd21` | `game/inv-play` | Begun 25 Dec 19:00. No files claimed yet |
 | **Claude H** | The scene maker, used as he would (job 86). Job 33 ready | `scenes/as-he-would` | 18:53: eight people done, B-404 to B-412. Now the scenes in each place. Changes no files |
 | **Claude I** | Given job 95 (long hair over a top, stubble). Job 88 is on hold; 53 and 82 are joined | `looks/hair-over-cloth` | Given 19:20 |
