@@ -201,7 +201,7 @@ export const hairMaterial = (strips, bars) => {
       hairD = mix(.42, 1., vHa.y) * mix(.70, 1., hs.a); hairJ = (hs.g - .5) * .22 + (vHa.z - .5) * .10; hairThin = .32 * smoothstep(.3, 1., vP.y) + .06;
       vec3 c = tint * mix(.50, 1.50, tone) * (.86 + .28 * vHa.z) * mix(mix(.84, .72, fair), 1.06, smoothstep(0., .55, vP.y));
       c *= mix(vec3(1.), mix(vec3(1.), vec3(1.01, .95, .85), fair), (1. - hairD) * .9); c = mix(c, vec3(dot(c, vec3(.30, .59, .11))) * vec3(1.03, 1., .94), .10 + .12 * fair) * (1. - .10 * fair);   // deep in fair hair the light is warmer
-      { float k = .35 + 1.3 * tone * tone * 1.6; hairS1 = (vec3(.018) + tint * .05) * k; hairS2 = (pow(tint, vec3(.75)) * .16 + .0045) * k; } diffuseColor.rgb = c;`,
+      { float k = .35 + 1.3 * tone * tone * 1.6; hairS1 = (vec3(.018) + tint * .05) * k; hairS2 = (pow(tint, vec3(.75)) * .16 + .0030) * k; } diffuseColor.rgb = c;`,
     rough: "", normal: /* glsl */`normal *= faceDirection; hairT = normalize(vTan); {   // (a lock is lit by the way the hair lies, whichever side of it is seen)
       vec3 side = normalize(cross(normal, hairT)); normal = normalize(normal + side * (hs.b - .5) * .7 * (1. - .5 * min(far * .5, 1.))); hairT = normalize(hairT + normal * (hs.g - .5) * .12); }`,
     cut: /* glsl */`{ float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); diffuseColor.a = clamp(diffuseColor.a + (n - .5) * .24 * step(diffuseColor.a, .98), 0., 1.); if (diffuseColor.a < .14) discard; }`,
