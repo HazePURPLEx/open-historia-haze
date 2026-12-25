@@ -1156,3 +1156,87 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 
 - **How:** a face seen close, against the skin before: 1114 ms to 1517 ms a frame, drawn without a graphics card. Not measured on a real one. A brown beard on very dark skin is lighter than the skin, and freckles stretch a little beside the nose.
 - **State:** open. Claude F, 25 Dec.
+
+### B-160 · P2 · A skip with nothing left paid no bill and said nothing
+
+**How:** spend it all, skip a week or two: rent and bills went unpaid with no word of it, and at £0 the bank said the money "runs out within a month".
+
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+
+### B-161 · P2 · As The Emperor, the shop spent his own bank
+
+**How:** Who you are, Become, then buy in the Shop: his own money went and the thing was his own, though the page says "What you buy, spend and earn now is his".
+
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+
+### B-162 · P2 · The Advisor's streets didn't know "Kingston" or "Chelsea"
+
+**How:** tell the Advisor to take Kingston: "No borough or gang is called Kingston".
+
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+
+### B-163 · P3 · A borough's card stood behind the bar at the foot
+
+**How:** Turf at 1366 by 768, press Kingston, Fight for it: the last button is behind the bar.
+
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+
+### B-164 · P3 · The Events covered the map's first two colours
+
+**How:** skip any time: Plain and People are under the Events.
+
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+
+### B-165 · P3 · "1 days" on every statement
+
+**How:** skip one day.
+
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+
+### B-166 · P3 · "hair, textured crop" in what people are told
+
+**How:** Body and looks: a hairstyle and no colour.
+
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+
+### B-167 · P3 · An offer said nobody on his cards is 18
+
+**How:** the black market, Offer, having met nobody: it meant nobody he has met.
+
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+
+### B-168 · P3 · `npm run dev` could not save
+
+**How:** every write was refused as another site's (403).
+
+**Fixed** on `fix/first-month` (`14799ec0`), seen in the game, not checked by anyone else yet. (Claude H, 25 Dec 16:39)
+
+### B-169 · P3 · Taking over a gang that stands with him counts its own men as his
+
+**How:** Underworld, join Airport Road, then Take them over: 2 days. Alone it is 16. Join all seven first and every fight takes a day or so.
+
+**Open, not touched.** A choice: their men could be left out of a fight against themselves. (Claude H, 25 Dec 16:39)
+
+### B-170 · P2 · The shop and the black market take the bank only, and streets pay in cash
+
+**How:** hold some streets a few weeks: £10,257 on him, £1,730 in the bank, and the shop says "You have £1,730".
+
+**Open, not touched.** A choice: cash too for the black market, or for both, as streets and dealers are paid now. (Claude H, 25 Dec 16:39)
+
+### B-171 · P3 · A gang's boss he has joined with counts as somebody he never met
+
+**How:** join with a gang, then try to text the boss, send a gift or offer something: the boss isn't in the list.
+
+**Open, not touched.** A choice: count as met from the day they join him. (Claude H, 25 Dec 16:39)
+
+### B-172 · P3 · As The Emperor, other spending is still his own
+
+**How:** gifts, money sent, streets bought and what they pay go by his own bank and cash. The shop is put right (B-161).
+
+**Open, not touched.** A choice, as a gift or a street may be meant as himself. (Claude H, 25 Dec 16:39)
+
+### B-173 · P3 · Small things from the first month
+
+**How:** (1) Rise to Power's text says he is 6'1", lean and very defined, but the fields on Body and looks are not set, so training counts for nothing till he picks. (2) "Your week" lists the six largest sums and doesn't say there are more. (3) The same gym session twice in one morning counts as two. (4) A skip of one day is headed "Your week".
+
+**Open, not touched.** Each a choice. (Claude H, 25 Dec 16:39)

@@ -48,7 +48,7 @@ Branch `scenes/rooms-speed`. The café, the office and the new furniture beside 
 ### 6. Try to break the scene maker · TAKEN by Claude G, 25 Dec 15:40
 Branch `maker/r2-tester` from `try/editor`. Use the real page as a player would, with a pretend AI: make people, dress them, save, open again, every tab and slider, undo, two people at once, small window and phone width. Ordinary, clothed things only. Each fault goes in BUGS.md with how to make it happen. Put the small ones right on your branch; leave faces, hair, skin and clothes, which others are changing, to a note.
 
-### 8. The game's own first month · TAKEN by Claude H, 25 Dec 15:40
+### 8. The game's own first month · READY, Claude H, 25 Dec 16:39
 Branch `fix/first-month` from `try/editor`. Play Fate: Rise to Power with a pretend AI from its start form to 1 February 2016, once for each of the three strengths, using the newest things: the shop, the streets, body and looks, bills paid from cash. Leave scenes alone. Each fault goes in BUGS.md; put right what is plainly a bug, ask about anything that is a choice.
 
 ### 17. Fixes nobody else has checked · TAKEN by Claude L, 25 Dec 16:35
