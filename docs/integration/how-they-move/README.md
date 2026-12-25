@@ -108,12 +108,12 @@ A frame takes the same time to work out as before. What the dress costs a graphi
 
 - **Why it was wrong:** while a move played, her hand was put where his arm would have been before his elbow was moved out of the way: up to 15 cm off, and then pushed 9 cm out through the sleeve. In the pose itself it was nearer.
 - **Now** the hand goes to where the arm is, and palm, thumb and every finger lie on the sleeve as it is drawn (`onArm` and `round` in `drawn.js`). Fingers go round the arm.
-- **Measured** while it plays, over a rolled shirt, T-shirt, jumper, smart shirt or blouse, jacket, leather jacket and long coat, him and her both ways, two couples (28 each). How deep the hand is in the arm, middle one and worst: **at the elbow 16 and 44 mm before, 4 and 10 now; on the upper arm 8 and 48 before, 2 and 13 now**, but for one (47 mm, his hand on a very short woman in a T-shirt, 1 % of the hand: not found in a drawing). Nowhere more than 3 mm off it. `sleeves.mjs` measures it; `draw.mjs` draws it.
+- **Measured** while it plays, over a rolled shirt, T-shirt, jumper, smart shirt or blouse, jacket, leather jacket and long coat, him and her both ways, two couples (28 each). How deep the hand is in the arm, middle one and worst: at the elbow 16 and 44 mm before, 4 and 10 now; on the upper arm 8 and 48 before, 1 and 11 now. Three of the 56 still say 42 to 47 mm (his hand on a very short woman: blouse, coat, T-shirt), for 1 % of the hand or less: I drew those from six sides and nothing is in the arm, so it is the measuring. Nowhere more than 3 mm off it. `sleeves.mjs` measures it; `draw.mjs` draws it.
 - **On a shoulder** the measuring can't be trusted near collars (28 and 59 mm now, 40 and 60 before), so I went by the drawings: it lies better there, up to 6 mm off.
 - **The places are the same**, and nothing saved changes. Only a hand on an arm or a shoulder lies differently (in hugs and dances up to 2 to 3 cm, once 8). Every other move is the same to the millimetre, folded arms too.
 - As smooth as before; six moves are ready in 6.9 s, from 6.8.
 - **There is no place on the wrist** to choose; "Arm in arm" lies on the forearm just under the elbow.
-- **Weak:** a very short woman's hand on a very tall man's shoulder doesn't reach, goes to the front of his armpit as before, and is about 2 cm in.
+- **Weak:** a very short woman's hand on a very tall man's shoulder doesn't reach, goes to the front of his armpit as before, and is about 2 cm in. A tall man's last two fingers stand off a very thin arm.
 - **Found on the way (B-312):** every arm is drawn 1 to 3 cm beside where it was reckoned. Allowed for here, for a hand on an arm; not put right for the rest, as it would move every hand in every scene a little.
 
 ## Still wrong
