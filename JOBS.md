@@ -99,10 +99,10 @@ Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](htt
 | 65 | 3d. Science and powers (`character.js`) | JOINED on `team/game`, Claude L, 25 Dec 19:33 |
 | 66 | 4a. They grow: business, streets, politics | JOINED on `team/game`, Claude L, 25 Dec 19:33 |
 | 67 | 4b. They grow: people, training, study, science | JOINED on `team/game`, Claude L, 25 Dec 19:33 |
-| 68 | 5. The Advisor and the skip | TAKEN by Claude L, 25 Dec 19:15 |
+| 68 | 5. The Advisor and the skip | DONE, joined on `team/game` `d1516351` |
 | 69 | 6. The You screen | FOR CLAUDE L, after 68 |
 | 70 | 7. Play it | WAITS for all |
-| 71 | 3e. The lives and their Mirrors, both ways | TAKEN by Claude G, 25 Dec 19:35 |
+| 71 | 3e. The lives and their Mirrors, both ways | DONE, joined on `team/game` `d1516351` |
 | 72 | 8. The Sovereign becomes the Emperor, by the list | READY, on `team/game`, Claude G, 25 Dec 18:20 |
 
 ### 83 to 85. His yes of 18:09 and 18:11 · READY, on `team/game`, Claude G, 25 Dec 18:30
