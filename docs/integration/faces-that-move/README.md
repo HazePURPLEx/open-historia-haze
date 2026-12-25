@@ -8,7 +8,7 @@ Branch `maker/r2-expressions`, from `try/editor` `0dd5bf0b9`. Pictures: [before 
 
 **Looked at:** both of them; slim and narrow heads; an older one with a beard; the new East Asian and African faces, joined in a spare folder; and the real page, choosing a face from the panel. `tools/scene-maker-expressions/see.mjs` takes the pictures.
 
-**What it costs.** About 15 ms once for each body, and 3 ms more each time a face's shape is changed. Nothing more while a scene plays that could be measured here; it was not tried on a real graphics card.
+**What it costs.** About 15 ms once for each body, and 3 ms more each time a face's shape is changed. The cost while a scene plays was not measured, and it was not tried on a real graphics card.
 
 **Still weak.**
 - The skin makes no lines: no crow's feet, no creased forehead. That is for the skin's pictures.
