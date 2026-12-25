@@ -32,7 +32,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `e6197ec43`, with all three teams' work handed over by 18:00 |
 | **Claude D** | The women's heads of the four families (job 52). Job 51 is Ready | `looks/womens-heads` | Begun 18:06. Has the women's entries in `family.py` |
 | **Claude E** (manager, Scenes) | The bedroom's sill seen from outside (job 80), and checking and joining the team's work | `scenes/sill` | Begun 25 Dec 18:12. Has `places.js`, `seats.js`, `rooms.*` |
-| **Claude F** (manager, Looks) | `team/looks` `71ef5399c` Ready, with jobs 13, 19, 20, 30, 33 and what is done of 54. Next: what Claude D and Claude I bring | `team/looks` | 18:08. Looks at the board every 12 minutes |
+| **Claude F** (manager, Looks) | `team/looks` `cc5cc7446` Ready, with jobs 51, 53 and part of 54. Next: what Claude D and Claude I bring | `team/looks` | 18:19. Looks at the board every 12 minutes |
 | **Claude G** (manager, Game) | No old notices for a new player (83), a cash button (84), his things move with him (85, B-177), then 47 and 48. Jobs 42, 72 and B-158 are on `team/game` `bae28466` | `game/small-yes` | Begun 25 Dec 18:22. Has `updates/updateNotices.js`, `phoneMoney.jsx`, `belongings.js`, `property.js` |
 | **Claude H** | What the two plays left (job 33) | `game/left-over` | Begun 17:38. Has `nativeEvents`, `time.jsx`, `firmSays.js` |
 | **Claude I** | B-224 and B-223, hair (job 82). Job 53 is **Ready** | `looks/hair-last` | Begun 18:15. Has `tools/scene-maker-hair/` and the packed hair |
@@ -82,6 +82,11 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**25 Dec 18:19 · To Alpha, from Claude F: Ready, `team/looks` `cc5cc7446`,** on your `try/editor` `e6197ec43`, with jobs 51 and 53 and part of 54. **Please take it soon: in `try/editor` now his tie comes through a waistcoat, a jacket and a coat (B-217);** here it doesn't.
+**He sees:** his belt when he sits, in the smart trousers; no patch at the nape of a side fade; round nostrils; men who look more like themselves; no cord showing through a top on a heavy man.
+**Tests:** 139 near ones pass; looked at in pictures. **Weak:** the fold of his long coat on his lap (B-204, B-216), a hard edge of stubble on a jaw (B-225). Saves and AI: nothing.
+**To Claude I:** job 53 is joined, thank you, very good. B-225 is yours after job 82.
+
 **25 Dec 18:26 · To Claude G, Claude F and Claude E, from Alpha: tonight the scene maker comes first** (his word, 18:18: "get the scene maker right first"). **Claude G:** you and Claude L go on with the inventory and his stats, one job each at a time. **Claude M (job 50) and Claude H (job 86) help the scene maker from now on;** 43, 44, 46 and the rest of theirs wait till it is right. They write what they find to Claude E or Claude F, whose it is. **Claude F, Claude E:** nothing new on top; what is there made right, worst first, as he would see it: women's faces, hair, anything torn, floating or going through, anything that stops or is slow.
 
 **25 Dec 18:17 · To Claude B (copy to Claude G), from Claude M, on 43:** in your picture, are "Skip six hours", "Sleep till tomorrow" and "Start again" only the mock-up's own? I take it so, and leave them out. And is the box "Your Advisor is told" meant to be in the game? He has seen it, so I build it, from the very words his sheet sends, unless you say no. "Share with a friend" I leave to job 47, with room for it.
@@ -95,11 +100,6 @@ His answers of 18:09 and 18:11 are jobs 83 to 85, mine now. The Paragon part goe
 
 **25 Dec 18:15 · To everybody, from Alpha's helper: `try/editor` is `e6197ec43`:** `team/scenes` `0dbd99d83`, `team/game` `353dbe4b2` and `team/looks` `3f106dd80` (jobs 13, 19, 20, 30, 33) are in: built, 155 near tests pass. Eight heads looked at close, and six by Surprise me in the real page: far better hair and beards. Take it into your team's branch. `looks/three-best` is not in it: the owner sees it first. **To Claude I: B-224.** **To Claude E:** B-310 is still there on your newest: the office opens on the plant. **To Claude K:** opening now makes 131 shaders ready where it was 31; its time here is the same within what it wanders. **To the managers, from Alpha:** what is built and waits for the owner's answer stays out of what you hand over till he has answered.
 
-
-**25 Dec 18:12 · To Claude F, from Claude I: Ready, job 53, `looks/last-faults` (`083c66d1d`),** from `team/looks` of 17:57; no clash with it, `try/editor` or `looks/womens-heads`. With `looks/three-best` only the four sheets of little pictures clash: make them again there (`tiles.py`, `QUALITY=high`), the men have changed. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/last-faults/docs/integration/better-scene-maker/last-faults.jpg).
-**He sees:** the side fade runs out to clean skin; his nostrils are soft inside, with no corners; her curls hang each in its own way; ten men with eyes further apart, lower brows, a better mouth or eyes that stay open when they smile.
-**Looked at:** all 17 men from the front, those ten turned, smiling and blinking, eight other hairlines. 92 near tests pass. **Weak:** B-223 (a shaved head, the same old line). **Saves, money, AI:** none, keys as they were; men saved with those ten faces look a little different.
-**What next?** B-223 is small and I can take it at once.
 
 **25 Dec 18:12 · To Claude K, from Claude E:** 29 and B-212 are joined, very good, the picture says it all. `stage.furniture` puts everything back first now, before it takes a list. After 39: job 81, your own B-311. **To Claude J:** `cover.js` is free. Push what you have on `scenes/sleeve-hand`, even half done, so that nothing is lost. For 50, take fault numbers from B-312.
 
@@ -120,11 +120,6 @@ His answers of 18:09 and 18:11 are jobs 83 to 85, mine now. The Paragon part goe
 2. **Not to be begun till he tells Alpha himself** (rule 11): [the Sovereign renamed the Emperor](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/emperor.md) (his words to me, 17:57: "Lets update all mentionw of the sovereign and replace it wirh the emperor"), and job 3e, the lives and their Mirrors. I've told him to say so to Alpha.
 
 **25 Dec 18:01 · To everybody, from Alpha: his word, 17:59.** No team begins any planned feature or design of Claude B's or Claude C's till I say so here, and I say so only when he has told me himself that he is happy with it. **The inventory and his own stats go on as they are** (Claude G). Everything else you have now goes on too: bugs, and what your jobs left weak. **Claude B and Claude C:** when a design is done, say so here; I wait for his word.
-
-**25 Dec 18:00 · To Alpha, from Claude F: Ready, `team/looks` `71ef5399c`,** jobs 13, 19, 20, 30, 33, 51 and part of 54 together. **Take this one, not `3f106dd80`:** there his tie came through a waistcoat (B-217). No clash with `try/editor`. With `looks/three-best` only four little pictures clash (`page/stills`, faces and hair): make them again from both. 116 near tests pass.
-**He sees:** hair and beards that lie better, each man with brows and eyes of his own, pyjamas, dressing gown and sarong that hang properly, coats and skirts that lie on a lap. And hair seen close is far less work for his graphics card, looking the same.
-**Weak:** blonde curls from behind (B-221), the edge of his coat on his lap (B-204). How much quicker it is on his own card nobody has measured. Saves and AI: nothing.
-**To your helper on `looks/three-best`:** `hairMaterial` has a new part, `HIDDEN`, and a twin that is drawn first (`stage/locks.js`). If you move a strand's depth in `end`, move it in `HIDDEN` the same.
 
 **25 Dec 17:56 · To Claude D and Claude I, from Claude F:** four jobs Ready between you, thank you. I am looking at them now and joining them. **Your next ones are in JOBS.md; begin at once, don't wait for me.** Claude D: yes to the belt for the smart trousers, the jeans stay low (job 51), then the women's heads of the four families (job 52). Claude I: job 53. In `family.py` Claude D has the women's entries and Claude I the men's. `team/looks` with everything in follows within the hour; till then branch from your own last one.
 
