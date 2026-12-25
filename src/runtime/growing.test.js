@@ -53,9 +53,12 @@ test("his people: the first hire, a manager, twice as many, and none of an AI's"
   const start = world(firms(venture())), staffed = (staff, more) => firms(venture({ staff, ...more }));
   const first = between(start, staffed(4));
   assert.deepEqual(built(first), { leadership: 4 });
-  assert.deepEqual(built(between(first, staffed(7))), { leadership: 4 });
-  assert.deepEqual(built(between(first, staffed(8))), { leadership: 10 });
-  assert.deepEqual(built(between(between(between(first, staffed(8)), staffed(2)), staffed(8))), { leadership: 10 }, "let go and taken on again");
+  assert.deepEqual(built(between(first, staffed(19))), { leadership: 4 }, "from ten up");
+  const twice = between(first, staffed(20));
+  assert.deepEqual(built(twice), { leadership: 10 });
+  assert.deepEqual(built(between(between(twice, staffed(2)), staffed(20))), { leadership: 10 }, "let go and taken on again");
+  assert.deepEqual(built(between(twice, staffed(500))), { leadership: 16 }, "one leap is one");
+  assert.deepEqual(built(between(between(twice, staffed(500)), staffed(900))), { leadership: 16 });
   assert.deepEqual(built(between(start, staffed(40, { aiRun: true }))), {});
   const ceo = { advisorOrders: { companyPolicies: [{ player, company: "Pocket", manager: { kind: "ceo", name: "Ann Lee" } }] } };
   const run = between(start, ceo);
@@ -116,6 +119,11 @@ test("at once, with an Undo that takes back what it built and nothing else", () 
   assert.deepEqual(back.undone, ["a"]);
   assert.deepEqual([barValue(back.world, "business"), barValue(back.world, "architect"), barValue(back.world, "underworld")], [10, 0, 2]);
   assert.deepEqual(back.world.person.yours.log.map((row) => row.why), ["Ray deals for you"]);
+  // One that moved his stats itself, undone after what built him was: nothing of it comes back with it (BUGS.md B-420).
+  const known = withRecordChange(one, { ...one, person: { ...one.person, values: { ...one.person.values, business: one.person.values.business + 5 } } }, { ...ask, id: "e" });
+  assert.equal(barValue(known, "business"), 17);
+  const less = undoRecordChange(known, "a").world; assert.equal(barValue(less, "business"), 15);
+  assert.equal(barValue(undoRecordChange(less, "e").world, "business"), 10);
   // A stage undone counts again when it is reached again.
   const small = world(firms(venture())), grew = withRecordChange(small, { ...small, ...firms(venture({ stage: "launched" })) }, { ...ask, id: "c" }), undone = undoRecordChange(grew, "c").world;
   assert.equal(barValue(undone, "business"), 0);
@@ -130,7 +138,7 @@ test("a movement with twice the people, counted from the first it had", () => {
   const two = between(start, behind(1300));
   assert.deepEqual(built(two), { politicalInfluence: 4, paragon: 3 });
   assert.deepEqual(built(between(between(two, behind(500)), behind(1300))), { politicalInfluence: 4, paragon: 3 });
-  assert.deepEqual(built(between(two, behind(2500))), { politicalInfluence: 8, paragon: 6 });
+  assert.deepEqual(built(between(two, behind(2600))), { politicalInfluence: 8, paragon: 6 });
 });
 test("a steady month of each comes to what the plan counts (pace.py)", () => {
   const start = world(firms(venture({ stage: "launched", staff: 12 }), venture({ id: "v2", name: "Mill", stage: "launched" })));

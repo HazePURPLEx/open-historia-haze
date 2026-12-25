@@ -27,6 +27,7 @@ const fresh = (before, after, idOf = (one) => one.id) => { const had = new Set(l
 // How big a deal is, by what it is worth in its first year; and how many he leads.
 const DEAL_SIZES = [[250000, "large"], [10000, "medium"], [0, "small"]], LED_SIZES = [[100, "large"], [10, "medium"], [1, "small"]];
 const sizeOf = (value, sizes) => sizes.find(([least]) => value >= least)?.[1] || "";
+const TEN = 10;
 const PUSHES = { small: "small", medium: "medium", large: "large", huge: "large", wins: "large" };
 const STAGE = { launched: 1, growing: 2, big: 3 };
 
@@ -89,7 +90,8 @@ const politicsGrown = (before, after, player, wars) => {
 const mostGrown = (after, had, date) => {
   const facts = [], most = { ...had };
   const reach = (key, at, fact, from = 0) => { for (let step = (most[key] ?? from) + 1; step <= at; step += 1) facts.push({ date, ...fact(step) }); if (at > (most[key] || 0)) most[key] = at; };
-  const doubled = (key, now, fact) => { if (!(now > 0)) return; if (!most[key]) { most[key] = now; return; } for (; now >= most[key] * 2; most[key] *= 2) facts.push({ date, ...fact }); };
+  // (From ten up, and a leap of several doublings is one: a few hires in a week, or a big firm bought, is no month of building.)
+  const doubled = (key, now, fact) => { if (!(now > 0)) return; if (!most[key]) { most[key] = now; return; } if (now >= Math.max(TEN, most[key]) * 2) { facts.push({ date, ...fact }); most[key] = now; } };
   for (const venture of venturesOf(after)) {
     const at = STAGE[venture.stage] || 0;
     // (One bought, or opened abroad, is counted as that, as it stands.)

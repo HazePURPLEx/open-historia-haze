@@ -785,15 +785,25 @@ export const undoPlanFor = (world, id) => {
   return { entries: plan, blocked: "" };
 };
 
+// A snapshot of him with what something built taken out of it: the same parts of him.
+const keptLess = (person, parts, grew) => {
+  const was = ungrown({ person: { ...person, ...Object.fromEntries(Object.entries(parts).filter(([, value]) => value !== null)) } }, grew).person;
+  return Object.fromEntries(Object.keys(parts).map((key) => [key, was[key] ?? null]));
+};
 // The world with `id` and every later change to the same records taken back: each section put back as it was before
 // the earliest of them, and the player's stats they moved put back. { world, undone: [ids], blocked }.
 export const undoRecordChange = (world, id, { at = "" } = {}) => {
   const plan = undoPlanFor(world, id);
   if (plan.blocked) return { world, undone: [], blocked: plan.blocked };
-  let next = { ...world };
+  let next = { ...world }, all = normalizeRecordChanges(world?.recordChanges);
   for (const entry of plan.entries.slice().reverse()) {
     for (const key of entry.sections) if (entry.snapshot?.[key]) next = key === "offices" ? withOfficesKept(next, entry.snapshot.offices) : { ...next, [key]: putBack(key, sectionOf(next, key), entry.snapshot[key], next) };
-    if (entry.grew) next = ungrown(next, entry.grew);
+    if (entry.grew) {
+      next = ungrown(next, entry.grew);
+      // And out of what later changes to his stats kept of him, or undoing one of those would bring it back (BUGS.md B-420).
+      const at = all.findIndex((one) => one.id === entry.id);
+      all = all.map((one, index) => (index > at && one.snapshot?.person?.__parts ? { ...one, snapshot: { ...one.snapshot, person: { __parts: keptLess(next.person, one.snapshot.person.__parts, entry.grew) } } } : one));
+    }
     const player = entry.player;
     if (player && next.countryStats?.[player]) {
       const stats = JSON.parse(JSON.stringify(next.countryStats[player]));
@@ -831,7 +841,7 @@ export const undoRecordChange = (world, id, { at = "" } = {}) => {
   // not replay an undelivered summary after the user has undone that entry.
   if (undone.has(next.pendingSceneCompletion?.recordChangeId)) next.pendingSceneCompletion = null;
   const when = at || new Date().toISOString();
-  next.recordChanges = trimSnapshots(normalizeRecordChanges(world?.recordChanges).map((entry) => (undone.has(entry.id) ? { ...entry, undone: true, undoneAt: when } : entry)));
+  next.recordChanges = trimSnapshots(all.map((entry) => (undone.has(entry.id) ? { ...entry, undone: true, undoneAt: when } : entry)));
   return { world: next, undone: [...undone], blocked: "" };
 };
 
