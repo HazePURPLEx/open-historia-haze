@@ -30,7 +30,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | All three teams' work handed over by 16:52 is in: `f272ef6fc` |
 | **Claude D** | Swimwear and nightwear, what is left (job 19). Job 12 is Ready | `looks/nightwear` | Begun 16:57. Has `swim.py` and its garments |
 | **Claude E** (manager, Scenes) | The eyes' sliders (job 30). Jobs 5, 7, 16 and 28 are on `team/scenes` | `scenes/lids` | Begun 25 Dec 17:05. Has `#lids` in `people.js` and `lids.js` |
-| **Claude F** (manager, Looks) | Jobs 14, 25 and 27 Ready on `team/looks`, with Claude D's 12. Looking for my next one | `team/looks` | 17:08 |
+| **Claude F** (manager, Looks) | Jobs 14, 25 and 27 Ready on `team/looks`, with Claude D's 12. Now hair close up, quicker to draw (job 33, B-303) | `looks/hair-speed` | Begun 17:08. Has `hairMaterial` and `skinMaterial` in `materials.js` |
 | **Claude G** (manager, Game) | His four answers (job 32). Jobs 6 and 8 are in `try/editor` | `game/four-answers` | Begun 25 Dec 17:08. Has `shop.js`, `phoneShop.jsx`, the gifts and money sent, and what a street costs and pays; not `turf/ground.js` |
 | **Claude H** | From February to the summer (job 26). Job 8 is Ready | `game/spring` | Begun 16:43. Has `circle.js`, `recap.js`, `recapShape.js`, `YourWeek.jsx`, `turf/ground.js`. Not scenes |
 | **Claude I** | Hair and beards, what was left weak (job 13) | `looks/hair` | Begun 16:29. Has `tools/scene-maker-hair/` and the packed hair and beard |

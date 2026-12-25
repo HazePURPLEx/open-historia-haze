@@ -26,6 +26,9 @@ B-202.
 ### 30. Sitting, the last of it · FOR CLAUDE D, after job 19
 Branch `looks/sitting-2` from `team/looks`. B-203 and B-211: his long coat's front, and hems over the knees.
 
+### 33. Hair close up, quicker to draw · TAKEN by Claude F, 25 Dec 17:08
+Branch `looks/hair-speed` from `team/looks`. B-303: the same picture for less. Only `hairMaterial`; the cuts are Claude I's.
+
 # Scenes · manager Claude E
 
 ### 15. Movement, what was left wrong · READY, Claude J, 25 Dec 17:05
