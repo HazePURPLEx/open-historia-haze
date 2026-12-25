@@ -78,7 +78,8 @@ export const DEFAULT_LOOK = {
   him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", beard: .45, makeup: 0, wear: { under: "trunks", top: "shirt", bottom: "jeans", onepiece: "none", over: "none", shoes: "trainers", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", over: "charcoal", shoes: "white" } },
   her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", makeup: .6, beard: 0, wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "dress", over: "none", shoes: "flats", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "white", bottom: "denim", onepiece: "forest", over: "black", shoes: "black" } },
 };
-export const FACE_KEYS = ["open", "wide", "round", "smile", "press", "tongue", "browUp", "frown", "blinkL", "blinkR"];
+/** What a face can be told to do, 0..1 each; after the first ten, what expressions.js adds. */
+export const FACE_KEYS = ["open", "wide", "round", "smile", "press", "tongue", "browUp", "frown", "blinkL", "blinkR", "cheek", "lift", "down", "browIn", "browL", "tuck", "smirk", "teeth", "narrow", "stare"];
 /** Marks on the face (look.marks). Where they are is told from their left eye (`e`) and the middle of their lips (`l`), in metres. */
 const mark = (key, label, at) => ({ key, label, at });
 export const BEAUTY = [mark("none", "None"), mark("lip", "Over the lip", (e, l) => [.0145, l[1] + .0115]), mark("cheek", "Cheek", (e) => [-e[0] - .010, e[1] - .027]), mark("eye", "Under the eye", (e) => [e[0] + .0165, e[1] - .0125]), mark("chin", "Chin", (e, l) => [-.0105, l[1] - .0205])];

@@ -2,7 +2,7 @@
 import { Group, Bone, SkinnedMesh, Mesh, MeshStandardMaterial, BufferGeometry, BufferAttribute, SphereGeometry, Matrix4, Vector2, Vector3, Quaternion } from "three";
 import { openPack, openQuads, withFaces } from "./data.js";
 import { Figure, Tie, normals, onPoints, spread } from "./figure.js";
-import { lowLashes, shut } from "./lids.js";
+import { lids, lowLashes } from "./lids.js"; import { MORE, OF_LIDS, expressions, whole } from "./expressions.js";
 import { PeopleSkeleton } from "./skeleton.js";
 import { beardGeometry, beardLength, faceBeard, fitBeard } from "./beard.js";
 import { skinMaterial, HIDES, clothMaterial, eyeMaterial, lashMaterial, hairMaterial, metalMaterial, glassMaterial, hairShadow, clothShadow, shadowMaterials, picture, flat, FABRICS, PATTERNS } from "./materials.js";
@@ -84,8 +84,8 @@ class Person {
   #faces(mesh, V) {
     const { data, meta, n } = this.figure, g = mesh.geometry, P = [], N = [], back = new Int32Array(n).fill(-1);
     const full = new Float32Array(n * 3), moved = new Float32Array(n * 3), nor = new Float32Array(n * 3), base = normals(data.pos, this.figure.tri, new Float32Array(n * 3));
-    for (const k of meta.expr) {
-      full.fill(0); const ix = data[`x_${k}i`], d = data[`x_${k}d`]; for (let i = 0; i < ix.length; i++) for (let c = 0; c < 3; c++) full[ix[i] * 3 + c] = d[i * 3 + c] * 5e-5;
+    const more = expressions(data, base); for (const k of [...meta.expr, ...MORE]) {
+      full.fill(0); if (more[k]) full.set(more[k]); const ix = data[`x_${k}i`] ?? [], d = data[`x_${k}d`]; for (let i = 0; i < ix.length; i++) for (let c = 0; c < 3; c++) full[ix[i] * 3 + c] = d[i * 3 + c] * 5e-5;
       for (let i = 0; i < full.length; i++) moved[i] = data.pos[i] + full[i];
       normals(moved, this.figure.tri, nor); for (let i = 0; i < nor.length; i++) nor[i] -= base[i];
       P.push(attr(spread(full, V, 3, new Float32Array(V.length * 3)), 3)); N.push(attr(spread(nor, V, 3, new Float32Array(V.length * 3)), 3));
@@ -116,7 +116,9 @@ class Person {
   }
   /** The eyes shut as this face's own lids do. (three.js keeps a mesh's movements on the graphics card until it is let go.) */
   #lids() {
-    for (const [k, side] of [["blinkL", 1], ["blinkR", -1]]) { const s = shut(this.figure, side), at = this.figure.meta.expr.indexOf(k); if (!s || at < 0) continue; for (const m of [this.head, this.lashes]) { const g = m.geometry; spread(s.move, m.V, 3, g.morphAttributes.position[at].array); spread(s.turn, m.V, 3, g.morphAttributes.normal[at].array); g.dispose(); } }
+    const f = this.figure; let l = lids(f, 1), r = lids(f, -1); if (!l && !r) return; if (!l || !r) { f.lids = null; l = lids(f, 1); r = lids(f, -1); if (!l || !r) return; }
+    const put = (k, s) => { const at = FACE_KEYS.indexOf(k); for (const m of [this.head, this.lashes]) { const g = m.geometry; spread(s.move, m.V, 3, g.morphAttributes.position[at].array); spread(s.turn, m.V, 3, g.morphAttributes.normal[at].array); } }; put("blinkL", l.shut); put("blinkR", r.shut);
+    for (const k of OF_LIDS) put(k, { move: l[k].move.map((v, i) => v + r[k].move[i]), turn: l[k].turn.map((v, i) => v + r[k].turn[i]) }); for (const m of [this.head, this.lashes]) m.geometry.dispose();
   }
   #eyes() { const f = this.figure; this.eyeL.position.fromArray(f.eyes.left); this.eyeR.position.fromArray(f.eyes.right); this.eyeL.scale.setScalar(f.eyeSize.left * .985); this.eyeR.scale.setScalar(f.eyeSize.right * .985); }
   /** What is got hold of to shape them by hand; and what stands in for his skin where his underwear always is. */
@@ -357,9 +359,9 @@ class Person {
   get hairHex() { return "#" + this.skin.userData.u.hairTone.value.getHexString(); }
   anchor(bone) { return this.bones[bone]; }
   setFace(face) {
-    const f = this.face; Object.assign(f, face); const get = (k) => Math.min(1, Math.max(0, f[k] || 0));
+    const f = this.face; Object.assign(f, face); const all = whole(f, this.shown ??= {}), get = (k) => all[k] || 0;
     const lid = this.who === "her" ? .15 : .05; // at ease the upper lid lies over the top of the iris
-    FACE_KEYS.forEach((k, i) => { let v = get(k); if (k.startsWith("blink")) v = lid + (1 - lid) * v; this.head.morphTargetInfluences[i] = v; this.lashes.morphTargetInfluences[i] = v; }); if (this.beard) faceBeard(this.beard.mesh, get);
+    FACE_KEYS.forEach((k, i) => { let v = get(k); if (k.startsWith("blink")) v = lid * (1 - get("stare")) + (1 - lid) * v; this.head.morphTargetInfluences[i] = v; this.lashes.morphTargetInfluences[i] = v; }); if (this.beard) faceBeard(this.beard.mesh, get);
     const x = (f.lookX || 0) * .5, y = -(f.lookY || 0) * .38; this.eyeL.rotation.set(y, x + .02, 0); this.eyeR.rotation.set(y, x - .02, 0); this.eyeMat.userData.u.look.value.set(Math.sin(x), -Math.sin(y));
   }
   #lap() { for (const g of [this.worn.top, this.worn.bottom, this.worn.onepiece, this.worn.over]) if (g?.lap) ["L", "R"].forEach((q, i) => g.lap.value.setComponent(i, Math.min(1, Math.max(0, 1 - this.bones["upperleg02." + q].matrixWorld.elements[5]) * 1.28 - .08))); }
