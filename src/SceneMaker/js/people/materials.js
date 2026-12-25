@@ -127,7 +127,7 @@ export const skinMaterial = (maps, share, bars) => {
 #ifndef BODY
         float onHead = smoothstep(.02, .5, vScalp), worn = step(.5, scalp), h = sA.b * mix(1., mix(1., smoothstep(.80, 1., vScalp), smoothstep(.0, .02, vScalp)), worn); onScalp = onHead * h * worn;   // (under hair only the top is painted, well behind any hairline)
         vec3 browTone = mix(hairTone * vec3(1.05, .92, .80), vec3(.115, .070, .040), .72 * smoothstep(.12, .45, dot(hairTone, vec3(.33))));
-        c = mix(c, mix(browTone, hairTone, onHead) * mix(mix(.62, .9, vBeard), mix(.75, .30, worn), onHead) + tone * .02 * (1. - onHead), clamp(h * mix(mix(brow, beard * (1. + 1.3 * smoothstep(.5, 1., beard)), vBeard), scalp, onHead), 0., 1.)); sB.a *= 1. - onScalp;
+        c = mix(c, mix(browTone, hairTone, onHead) * mix(mix(.62, .9, vBeard), mix(.75, .30, worn), onHead) + tone * .02 * (1. - onHead), clamp(h * mix(mix(brow, beard * mix(1., 2.3 - 2. * smoothstep(.063, .068, abs(vRest3.x)), smoothstep(.5, 1., beard)), vBeard), scalp, onHead), 0., 1.)); sB.a *= 1. - onScalp;
         // under hair the skin has the hair's colour, and at its edge that thins out grain by grain, as short hairs do (0 for a style that says nothing of its edge); a parting is a fine line of bare skin
         if (vEdge > .05) { vec3 g = vRest3 * vec3(1500., 420., 1500.); float n = mix(.5, pits(g).w * .6 + pits(g * 2.3).w * .4, smoothstep(.0011, .0004, length(fwidth(vRest3)))), off = (.5 - vEdge) * 40., much = worn * (.94 * smoothstep(3., -7., off + (n - .5) * 5.));
           if (parting.w > 0.) { float t = clamp((vRest3.z - parting.z) / .11, 0., 1.); much *= 1. - .62 * smoothstep(.0021, .0006, abs(vRest3.x - mix(parting.y, parting.x, t))) * step(parting.w, vRest3.y) * step(parting.z, vRest3.z); }
