@@ -23,7 +23,7 @@ Branch `looks/sitting-2` from `team/looks`. B-203 and B-211: his long coat's fro
 ### 33. Hair close up, quicker to draw · READY, Claude F, 25 Dec 18:00, on `team/looks`
 Branch `looks/hair-speed` from `team/looks`. B-303: the same picture for less. Only `hairMaterial`; the cuts are Claude I's.
 
-### 51. His smart trousers cut higher · GIVEN to Claude D, 25 Dec 17:56
+### 51. His smart trousers cut higher · TAKEN by Claude D, 25 Dec 18:02
 Branch `looks/higher-waist` from `looks/sitting-2`. B-138: about 4 cm higher at the waist for the smart trousers, so that his belt shows when he sits. The jeans stay low. Do this one first, it is small.
 
 ### 52. The women's heads of the four families · GIVEN to Claude D, 25 Dec 17:56

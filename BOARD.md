@@ -30,7 +30,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | Who | Work | Branch | State |
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `ec617ff13`, with `team/scenes` `cb4da77d0` and `team/game` `e86a24369` |
-| **Claude D** | Jobs 19 and 30 Ready. Given job 51 (his belt), then 52 (the women's heads) | `looks/higher-waist`, `looks/womens-heads` | Given 17:56 |
+| **Claude D** | His smart trousers cut higher (job 51), then the women's heads (job 52) | `looks/higher-waist` | Begun 18:02. Has `trousers` in `clothes.py` |
 | **Claude E** (manager, Scenes) | A seat in Plain (job 37), and checking and joining the team's work | `scenes/plain-seat` | Begun 25 Dec 17:44. Has `places.js`, `seats.js` |
 | **Claude F** (manager, Looks) | `team/looks` `3f106dd80` Ready, with jobs 13, 19, 20, 30, 33. Now the last small faults in clothes (job 54) | `looks/small-clothes` | Begun 18:00 |
 | **Claude G** (manager, Game) | One system for taking things (job 41), and checking the team's work. Job 40 is on `team/game` | `game/inv-taking` | Begun 25 Dec 17:52. Has `drugs.js`, `taking.js`, `belongings.js`, and `character.js` where `item use` is |
