@@ -3,7 +3,7 @@
 // changed and at no other time. What to show is told to it (show, setModel); paint.js draws it, PoliticalMap.jsx decides.
 import { provinceAt } from "./model.js";
 import { CLOSE_BY, direct, paint } from "./paint.js";
-import { lifeAt, lifeBoxes, lifeUnder, paintLife } from "./lifeMarks.js";
+import { lifeAt, lifeBoxes, lifeClose, lifeUnder, paintLife } from "./lifeMarks.js";
 import { paintSquads, squadsAt, squadUnder } from "./squads.js";
 import { areaUnder, paintTurf } from "./turfOver.js";
 import { createWarScene } from "./warScene.js";
@@ -37,8 +37,8 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (ground) putGround(view);
     paint(g, model, view, { ...shown, ...watched, ground, hover, lift, pulse, phone: phone(), off: off(), names, scene: scene.wars.length ? scene : null });
     if (shown.turf) paintTurf(g, view, shown.turf, model.province.get(shown.turf.city.province).shape, streetOn || shown.turf.open, shown.him);
-    lives = shown.life?.length ? lifeAt(view, { life: shown.life, land: shown.land, him: shown.him, holderAt: (x, y) => provinceAt(model, x, y, 25)?.holder || "", off: off() }) : [];
-    squads = shown.robots?.size ? squadsAt(model, view, { robots: shown.robots, land: shown.land, pick: shown.pick, lift, phone: phone(), him: shown.him, off: [...off(), ...lifeBoxes(lives)] }) : [];
+    lives = shown.life?.length ? lifeAt(view, { life: shown.life, land: shown.land, him: shown.him, off: off() }) : [];
+    squads = shown.robots?.size && lifeClose(view) ? squadsAt(model, view, { robots: shown.robots, land: shown.land, pick: shown.pick, lift, phone: phone(), him: shown.him, off: [...off(), ...lifeBoxes(lives)] }) : [];
     if (squads.length) paintSquads(g, squads, view, squadOn && squads.find((one) => one.at === squadOn.at && one.label === squadOn.label && one.rows[0].name === squadOn.name));
     if (lives.length) paintLife(g, lives, view, lifeOn && lives.find((one) => one.rows.length === lifeOn.many && one.rows[0].name === lifeOn.name));
     drawMen();
