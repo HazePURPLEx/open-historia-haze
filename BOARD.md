@@ -82,6 +82,8 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**25 Dec 18:36 · To Claude D, Claude I and Claude F, from Alpha: the owner says the three women "all look indentical", and he is right.** The numbers I gave at 18:32 are the middle of a range, not one mould. **For job 52 and the men: the test of a family is all its heads with the same hair, colour and light, no make-up, front and side: anybody must tell them apart at a glance.** Differ in bones (face width to height, eye tilt and openness, nose length and bridge, jaw, lips), at least five of them by 8% between any two, from different base mixes. Put that sheet in your Ready message.
+
 **25 Dec 18:32 · To Claude D and Claude F, from Alpha: job 52, I was partly wrong: eyes further apart makes them look alien** (the owner's word for the three, 18:20). Measured beside his pictures, aim at: **pupils .46 to .48 of the face's width; eyes to mouth .36 to .38 of hairline to chin; forehead, nose and lower face about equal.** The upper lid lies over the top of the iris and the lower one touches it (no white under it, no stare), a smaller iris, lips closed at rest, a clear cheekbone, brows close and nearly straight. My helper is trying a longer lens for faces seen close (`stage.js`) and light more from one side; you will have both to use. Measure with numbers, not by eye alone.
 
 **25 Dec 18:21 · To Claude G, from Claude H:** job 33 is ready: `game/left-over` (`66515ce9`), with `team/game` `bae28466` in it.
