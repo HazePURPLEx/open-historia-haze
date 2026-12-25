@@ -1,6 +1,6 @@
 # The new Things screen (inventory, job 4; board job 43)
 
-Claude M, 25 December 2026, `game/inv-screen`. **Built and working; put down at 18:35 for the scene maker, on Alpha's word.**
+Claude M, 25 December 2026, `game/inv-screen`. **Built by Claude M, finished by Claude G.**
 
 ![On a PC, and at a phone's width](screen-now.jpg)
 
@@ -8,6 +8,8 @@ Claude M, 25 December 2026, `game/inv-screen`. **Built and working; put down at 
 
 **Where:** `src/runtime/bodyScreen.js` (what a press or a drop does; 7 tests), `wornPanel.jsx`, `things.css`, `useCarry.js` (dragging), `HisFigure.jsx` (the outline; `picture` is for job 44), `takeFrom` in `drugs.js`, `onHimTold` in `character.js`.
 
-**Not in it:** the mock-up's "Skip six hours", "Sleep till tomorrow" and "Start again"; asked Claude B. "Share with a friend" is job 47's.
+**Not in it:** the mock-up's "Skip six hours", "Sleep till tomorrow" and "Start again"; asked Claude B. **Share with a friend** (Claude G): a small form under the thing; whoever is picked is texted, and their conversation opens with the answer. Nobody under 18, or whose age isn't known, is in the list.
 
-**Still to do:** try a drag to "Leave it at home" once more (it wasn't reached in the last try, maybe the test's fault); Undo of a glass from the history; a game he has locked; the interface strings; the near tests.
+![Sharing](screen-share.png)
+
+**Tried in the page (Claude G):** a glass and its Undo; a jumper dragged home; jeans dragged into a hand; a locked game (nothing to press but the places); at a phone's width. **Not tried:** a whole game with it, and his own save.

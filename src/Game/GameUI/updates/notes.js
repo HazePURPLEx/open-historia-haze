@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // wornPanel.jsx, things.css, useCarry.js, HisFigure.jsx, runtime/bodyScreen.js (docs/integration/inventory/screen.md).
+  {
+    id: "2026-12-on-your-body",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Everything on your body",
+      items: [
+        "Your Things page shows you with a place for everything: head to feet, both hands, both wrists, pockets, a holster and every bag you have with you.",
+        "Press a place to see what's in it and what could be, or drag a thing from one place to another. On a phone, hold it for a moment first.",
+        "Have a glass, smoke one or share it with a friend, straight from the page. At the top it says how clear-headed you are.",
+        "Say where a thing goes, whether it's hidden, and whether it's something to drink or smoke, under Change.",
+        "At the bottom you read exactly what your Advisor is told of what you have on you.",
+      ],
+    }],
+  },
   // updateNotices.js, phoneMoney.jsx TakeCash, runtime/phoneLife.js takeOutCash, character.js withThingsAlong.
   {
     id: "2026-12-cash-button",

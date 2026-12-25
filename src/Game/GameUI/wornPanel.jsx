@@ -13,6 +13,11 @@ import { normalizeSchedule, whenInDay } from "../../runtime/schedule.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { HisFigure } from "./HisFigure.jsx";
 import { useCarry } from "./useCarry.js";
+import { canOffer } from "../../runtime/mayOffer.js";
+import { reachablePeople } from "../../runtime/phoneLife.js";
+import { cardRoleOf } from "../../runtime/people.js";
+import { answerPhoneText } from "./phoneText.js";
+import { openPhoneAt } from "./personOpen.js";
 import "./things.css";
 
 export const SLOT_LABEL = { ...PLACE_LABEL, accessory: "Accessories" };
@@ -46,9 +51,38 @@ const About = ({ item, busy, change }) => {
   );
 };
 
+// A glass, a cigarette or a pill of his offered to somebody by text: they say yes or no themselves (runtime/drugs.js tookIt), and their conversation
+// opens with the answer. Only whoever may be offered any is in the list (runtime/mayOffer.js).
+const Share = ({ item, date, busy, onDone }) => {
+  const world = useRuntimeState("world"), people = useMemo(() => reachablePeople(world).filter((person) => canOffer(world, person.name, date)), [world, date]);
+  const [who, setWho] = useState(""), [text, setText] = useState(`${item.name} here. Want some?`);
+  const send = (event) => {
+    event.preventDefault();
+    if (!who || !text.trim()) return;
+    const role = cardRoleOf((world?.circle?.people || []).find((person) => person.name === who));
+    answerPhoneText({ person: { author: who, role }, text: text.trim(), offer: item.id }).catch((failure) => console.warn("[things] no answer to the offer yet:", failure?.message || failure));
+    openPhoneAt({ app: "text", who }); onDone();
+  };
+  return (
+    <form className="oh-things-about" onSubmit={send}>
+      <label>Who to
+        <select value={who} onChange={(event) => setWho(event.target.value)}>
+          <option value="">Pick someone</option>
+          {people.map((person) => <option key={person.name} value={person.name} data-no-translate>{person.name}</option>)}
+        </select>
+      </label>
+      {!people.length && <p>Nobody you've met is known to be 18 or over yet. An age goes on their card.</p>}
+      <label>What you text them<input value={text} maxLength={300} onChange={(event) => setText(event.target.value)} style={{ flex: "1 1 12rem" }} /></label>
+      <p>They say yes or no themselves. It's one request to your AI.</p>
+      <div className="oh-things-press"><button type="button" onClick={onDone}>Cancel</button><button type="submit" data-in="" disabled={busy || !who || !text.trim()}>Send</button></div>
+    </form>
+  );
+};
+
 export const WornPanel = ({ sheet, schedule, date, locked, busy, write, writeWorld }) => {
   const [at, setAt] = useState("");
   const [about, setAbout] = useState("");
+  const [sharing, setSharing] = useState("");
   const [naming, setNaming] = useState(null);
   const list = useRef(null);
   const taken = useRuntimeState("world", selectTaken);
@@ -71,7 +105,7 @@ export const WornPanel = ({ sheet, schedule, date, locked, busy, write, writeWor
   const bag = bagOf(items, at), open = bag || PLACE_LABEL[at] ? at : "", inHolster = open === "holster" ? inBox(items, "holster")[0] : null;
 
   const show = (key) => {
-    setAt((was) => (was === key ? "" : key)); setAbout("");
+    setAt((was) => (was === key ? "" : key)); setAbout(""); setSharing("");
     // (Where the two are under each other, what he pressed for is off the page.)
     requestAnimationFrame(() => { const it = list.current, him = it?.previousElementSibling; if (him && it.offsetTop >= him.offsetTop + him.offsetHeight - 4) it.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
   };
@@ -100,9 +134,11 @@ export const WornPanel = ({ sheet, schedule, date, locked, busy, write, writeWor
         {!locked && <div className="oh-things-press">
           <button type="button" disabled={busy} data-in={inIt ? "" : undefined} onClick={press}>{words[inIt ? 0 : 1]}</button>
           {take && (item.carried || item.wearing) && <button type="button" disabled={busy} onClick={() => void writeWorld((w) => { const out = takeOne(w, item.id, date); if (out.problem) throw new Error(out.problem); return out.world; })}>{take}</button>}
+          {take && (item.carried || item.wearing) && <button type="button" aria-expanded={sharing === item.id} onClick={() => { setAbout(""); setSharing((was) => (was === item.id ? "" : item.id)); }}>Share with a friend</button>}
           {opens && <button type="button" onClick={() => { setAt(bagKey(item)); setAbout(""); }}>Open it</button>}
-          <button type="button" data-quiet="" aria-expanded={about === item.id} onClick={() => setAbout((was) => (was === item.id ? "" : item.id))}>{about === item.id ? "Close" : "Change"}</button>
+          <button type="button" data-quiet="" aria-expanded={about === item.id} onClick={() => { setSharing(""); setAbout((was) => (was === item.id ? "" : item.id)); }}>{about === item.id ? "Close" : "Change"}</button>
         </div>}
+        {!locked && sharing === item.id && <Share key={`share-${item.id}`} item={item} date={date} busy={busy} onDone={() => setSharing("")} />}
         {!locked && about === item.id && <About key={item.id} item={item} busy={busy} change={change} />}
       </div>
     );

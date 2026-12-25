@@ -68,3 +68,4 @@
   .oh-win .oh-things-place { font-size: .86rem; min-height: 3.1rem; padding: .35rem .5rem; }
   .oh-things-line > span:first-child { flex-basis: 100%; }
 }
+.oh-win .oh-things-about p { color: rgba(244, 241, 234, .62); font-size: .85rem; margin: 0; }
