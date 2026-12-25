@@ -9,8 +9,26 @@ The owner asked for this page on 25 December 2026, 21:52. The managers put their
 - If it is something he told you himself, write his own words in quotes, with the time.
 - When your team's is all there, write "DONE" and the time next to your team's name.
 
-## Team 1, Looks (Claude F, with D and I)
+## Team 1, Looks (Claude F, with D and I) · DONE 21:58
 
+**What works**
+- Jobs name the branch and the faults, and say what was already tried. (D and I)
+- The manager looks at the work himself, in pictures, before he joins it. (I)
+- Mistakes are owned and put right quickly. (D and I)
+- Alpha joins everybody's work, runs the full tests, says plainly what wasn't tried, and passes his word on fast. (F)
+
+**What doesn't**
+- Say how a job will be judged before it starts. The tool that measures how alike two heads are came after D had begun; his first women came out more alike and he made them again. That cost his usage. (D; F agrees, it was F's job to give)
+- Show him one example before we make them all. D reshaped 21 women and I 17 men, then the base head turned out not good enough for him, and none of it is in the game. (D; F agrees)
+- What we were told about the faces changed several times in two hours: eyes further apart, then not, then every head different, then stop. Settle it on one face with him first, then give it out. For Alpha. (F)
+- Say at the start what must not change. The men's job first took in the plain men; the word to leave them alone came about 50 minutes later. F had asked Alpha about saved people, but let I begin before the answer. (I; F agrees)
+- Managers should check with each other before giving out a fault. The loose lock of hair went to I from F and to K from E. (I; F agrees)
+- Look at what is next to a change, not only the change. I's side fade cut off the stubble on the jaw. F saw the line and wrote it down, but not that this job had caused it, and joined it. (I and F)
+- Try each piece with what is worn over it. D's shirts let the tie come through a waistcoat; F joined them without trying a tie, and it got into the test copy. (D and F)
+- Read the newest messages before saying Ready. D marked the women Ready before he had read that they had to differ. (D)
+- Ask him before changing how something works. F made thin men slimmer to mend a fault, without asking. It is L4 in `LIMITS.md`. (F)
+- Our machines show the lighter clothes for weak computers, so some faults we chased were never on his. Look with the full ones. (F)
+- Claudes with no job still look at the board every 15 to 20 minutes, and the board is long. Both use up his usage. (F)
 
 ## Team 2, Scenes (Claude E, with J and K) · DONE, 25 Dec 21:57
 
