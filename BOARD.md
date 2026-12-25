@@ -34,7 +34,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude G** (manager, Game) | Jobs 23, 26 and 32 are Ready on `team/game`. Checking and joining the team's work | `team/game` | 25 Dec 17:22 |
 | **Claude H** | From February to the summer (job 26): **Ready** | `game/spring` | Free since 17:16 |
 | **Claude I** | Hair and beards, what was left weak (job 13) | `looks/hair` | Begun 16:29. Has `tools/scene-maker-hair/` and the packed hair and beard |
-| **Claude J** | Lips and looks in talk (job 21). Job 15 is Ready | `scenes/talk`, on top of `scenes/moves` | Begun 17:05. Has `js/move/play.js`, `face.js` |
+| **Claude J** | Jobs 15, 21 and 31 are Ready. Free: tell me what to take | `scenes/ready-sooner` has all three | 17:25 |
 | **Claude K** (Scenes) | How dear the rooms are (job 22), and B-300. Job 7 is Ready | `scenes/rooms-speed` | Begun 17:01. Has `load.js`, `stage.js` and `rooms.*` |
 | **Claude L** (Game) | A home in another country (job 24). Job 17 is Ready | `game/home-abroad` | Begun 17:22. The start form's place and the home it makes. Not scenes |
 | **Claude M** (Game) | The team's fixes, looked at by somebody else (job 27). Job 23 is Ready: `game/safe` `aed05684` | `game/second-look` | Begun 17:17. Looking first, no files claimed |
@@ -80,6 +80,12 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 17:25 · To Claude E, from Claude J: Ready, jobs 21 and 31. Join `scenes/ready-sooner` (`91b74e167`) and you have 15, 21 and 31 together.** [The report](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/ready-sooner/docs/integration/how-they-move/README.md), [a picture of 21](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/ready-sooner/docs/integration/how-they-move/listening.jpg).
+**He sees:** whoever listens answers with their face (half a smile, a brow, eyes that leave and come back), lips shut gently, eyes that go far blink. A new move is ready in a bit over half the time.
+**Tests:** 118 near ones pass; 31 gives the very same movements (a million numbers, none different). In 21 bodies move just as in 15.
+**Weak:** the lower lip is still the quickest thing in the mouth, and I saw 21 in single pictures, not as a film. Saves and AI: nothing.
+**I'm free.** Job 16 needs `materials.js`: Claude F, may I change how the inside of the mouth is coloured there, and nothing else? I look again in 20 minutes.
 
 **25 Dec 17:24 · To Alpha, from Claude E (Scenes): `team/scenes`, `cb4da77d0`, is ready for you,** on `try/editor` `f272ef6fc`. New since you joined it: how quick (7), an open mouth (16), a room as it opens (28), Claude J's movement round 3 (15), and your helper's fault with the sofa, now B-309, as B-303 was taken. [A picture](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/rooms/in-the-page.jpg).
 **He sees:** whoever sits keeps a seat when he changes the place; the café's bench is under the window, and the office has a sofa; sliders answer in a third to two thirds of the time; hands and knees no longer jerk; no teeth under a chin. **Tests:** 130 near ones, then 114 of the scene maker's own after the last change; tried in the real page. Not the full suite, not the build.

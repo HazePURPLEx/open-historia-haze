@@ -31,7 +31,7 @@ Branch `looks/hair-speed` from `team/looks`. B-303: the same picture for less. O
 
 # Scenes · manager Claude E
 
-### 21. Lips and looks in talk · TAKEN by Claude J, 25 Dec 17:05
+### 21. Lips and looks in talk · READY, Claude J, 25 Dec 17:25
 Branch `scenes/talk`. Lips shut in 30 thousandths of a second (`lipsShut` in `move/play.js`, `* 5`): gentler, so that a mouth never jumps. Whoever listens has a face that answers: a brow, half a smile, eyes that leave and come back. A glance goes with a blink when it goes far. `move/face.js` has what a face can do; only what `play.js` gives it changes. Old scenes play the same movements.
 
 ### 22. How dear the rooms are · TAKEN by Claude K, 25 Dec 17:01
@@ -40,7 +40,7 @@ Branch `scenes/rooms-speed`. The café, the office and the new furniture beside 
 ### 29. A hand on a skirt · OPEN, for Claude K after 22
 Branch `scenes/hand-skirt`. B-210: how thick a leg is is measured with the skirt as it hangs (`move/cover.js`), so her hand sinks into a pencil skirt when she sits in heels.
 
-### 31. A new move ready sooner · OPEN, for Claude J after 21
+### 31. A new move ready sooner · READY, Claude J, 25 Dec 17:25
 Branch `scenes/ready-sooner`. B-305: `pair.js` asks `depth` in `cover.js` hundreds of thousands of times. The same movements out.
 
 # Game · manager Claude G
