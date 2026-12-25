@@ -6,6 +6,7 @@ low:(down,forwards)  chin and jaw, growing from under the nose down;  corner:(ou
 push:[(where,(x,y,z) from there,how far round,(outwards,up,forwards))]  one soft push; where is a mark's name, 'eye' or 'cheek'
 smooth:how many times the cheeks and jaw are evened out;  cheek:how much of the dent under the cheekbone is filled, 0..1, so that the cheek is one curve down to the jaw"""
 from lab import *; from scipy.interpolate import PchipInterpolator; import scipy.sparse as sp
+del shape   # (MB-Lab's own, which came with lab: a sculpting file with a `shape` of its own is called another way)
 MM=.001
 def along(p,t): p=np.array(sorted(p),float); return PchipInterpolator(p[:,0],p[:,1])(np.clip(t,p[0,0],p[-1,0]))
 def bell(d): return np.where(d<1,(1-np.clip(d,0,1)**2)**2,0)
