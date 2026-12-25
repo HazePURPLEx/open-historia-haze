@@ -1530,7 +1530,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** the scene maker, People, Seraphina, then Sophie, then Valeria, each for the first time. Her face and colouring change first; hair and clothes when all of hers have been fetched (`setLook` in `people/people.js`: the face at once, the garments after `Promise.all`). Here, without a graphics card, 11 to 12 seconds apart the first time; picked again, everything changes together.
 - **Should:** change all at once, or show plainly that she is coming.
-- **State:** open. Measured by Alpha's helper, 25 Dec, on `try/editor` `ec617ff13`. How long it is on his PC isn't known. Claude G's.
+- **State:** fixed, Claude G, 25 Dec 18:15, `maker/one-go`, on `team/game` `bae28466`: nothing of her changes till all of it is here, and after half a second the page says she is coming. Seraphina, Sophie and Valeria tried in the real page, each for the first time.
 
 ### B-310 · P3 · The office opens with nobody in the picture
 
