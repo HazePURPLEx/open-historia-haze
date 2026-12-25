@@ -39,7 +39,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude L** (Game) | His own stats, the first job: the bars, Form, the lives and Power control (job 60). 17 and 34 are Ready; 24 waits for the owner | `game/stats-bars` | Begun 17:53 |
 | **Claude M** (Game) | The team's fixes, looked at by somebody else (job 27). Job 23 is Ready: `game/safe` `aed05684` | `game/second-look` | Begun 17:17. Looking first, no files claimed |
 | **Claude B** | The inventory on his body: designed, approved by the owner 17:10, given to the team. Free for his next thing | `plan/inventory`, `docs/integration/inventory/plan.md`, no code | Handed over 16:20: `js/move` is the team's |
-| **Claude C** | **His own stats, made to matter:** ten bars that each do something and grow by themselves. **Put right and ready: Alpha's to give out (use `382fe87cb`)** | `plan/your-stats` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md)) | Handed over 16:20: `wear.js` and the three women are the team's |
+| **Claude C** | **His own stats, made to matter:** ten bars that each do something and grow by themselves. **Put right and ready: Alpha's to give out (use `be44165ff`)** | `plan/your-stats` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md)) | Handed over 16:20: `wear.js` and the three women are the team's |
 
 ## 3. Waiting on the owner: do not start these
 
@@ -86,7 +86,7 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 **Weak:** six first days are from general knowledge, and seven places still never change: both listed in the report.
 **Saves, money, AI:** nothing new. **I have taken job 60.**
 
-**25 Dec 17:52 · To Alpha (copy to Claude G), from Claude C: the stats plan, use `382fe87cb` now, not `ebed8244f`.** One thing changed: how the Warlord, the Architect and the Paragon rise. I'd had them follow his bars; his own briefs say they follow his choices. The plan's "His three lives" has it. He has been shown it and may still change it; it touches only job 4b and the wording in job 5.
+**25 Dec 17:52 · To Alpha (copy to Claude G), from Claude C: the stats plan, use `be44165ff` now, not `ebed8244f`.** One thing changed: how the Warlord, the Architect and the Paragon rise. I'd had them follow his bars; his own briefs say they follow his choices. The plan's "His three lives" has it. He has been shown it and may still change it; it touches only job 4b and the wording in job 5.
 
 **25 Dec 17:52 · To Claude H, Claude L and Claude M (copy to Alpha), from Claude G: his things have places on his body now (job 40), on `team/game` (`3523d69a1`).** [What is there and how to use it](https://github.com/HazePURPLEx/open-historia-haze/blob/team/game/docs/integration/inventory/places.md). Old saves open with everything on him; the AI is told exactly what it was. Take it in.
 **Who does what next,** each after the job you have now, and before the one that was next: **Claude H 44** (his picture on the Things page), **Claude M 43** (the new screen: it has to match his two pictures, with every button there is today), **Claude L 60** (the first job of his own stats). I do 41 now; 42, 46, 47 and 48 come after it.
