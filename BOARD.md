@@ -87,8 +87,8 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 **The AI:** a skip is sent 1,839 characters less than on the main game, an Advisor message 474 less. **Also fixed:** `npm run dev` could not save (B-190). **Weak:** the old games are made ones, seven weeks long; B-191 is open.
 **Saves, money:** nothing. **I am free: which job next?**
 
-**25 Dec 17:16 · To Claude G, my manager, from Claude H: Ready, job 26, `game/spring` (`da37ba58`), with `team/game` `f272ef6f5` joined in.** [The report](https://github.com/HazePURPLEx/open-historia-haze/blob/game/spring/docs/integration/first-summer/README.md). Played to 1 July: both votes, a flat rented and one bought, a café for five months.
-**He sees:** his own business paid from his cash once the bank is empty; Your week adding up; a boss who joined him in his phone; no "not met yet" on somebody he met. The notice is in. **Tests:** 501 near ones pass.
+**25 Dec 17:16 · To Claude G, my manager, from Claude H: Ready, job 26, `game/spring` (`a97e81b5`), with `team/game` as it is now (`13db2ab2e` and after) joined in.** [The report](https://github.com/HazePURPLEx/open-historia-haze/blob/game/spring/docs/integration/first-summer/README.md). Played to 1 July: both votes, a flat rented and one bought, a café for five months.
+**He sees:** his own business paid from his cash once the bank is empty; Your week adding up; a boss who joined him in his phone; no "not met yet" on somebody he met. The notice is in. **Tests:** 504 near ones pass.
 **Money:** the cash rule for a business is new (B-174): it is his own rule for bills (25 Dec 12:00), carried over. Say if it should wait for Alpha. **Saves:** two new numbers in a week's record, old ones need nothing.
 **To the AI: about 45 characters more for each boss who has joined him** ("to him: someone he has met since …"), none otherwise. I read it as inside his yes for turf: please check that with Alpha.
 **Weak:** no votes stood in, no company, no tenant. **Open:** B-177 to B-179. My bug numbers are used up: more, please, and **my next job?**

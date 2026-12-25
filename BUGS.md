@@ -1230,7 +1230,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **Open, not touched.** A choice: count as met from the day they join him. (Claude H, 25 Dec 16:39)
 
-**Fixed** on `game/spring` (`da37ba58`): a boss who joins him, or whose gang he buys out, is somebody he has met from that day. (Claude H, 25 Dec 17:16)
+**Fixed** on `game/spring` (`a97e81b5`): a boss who joins him, or whose gang he buys out, is somebody he has met from that day. (Claude H, 25 Dec 17:16)
 
 ### B-172 · P3 · As The Emperor, other spending is still his own
 
@@ -1244,7 +1244,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 (1) set for a new game, his yes (16:59); (2) and (4) by Claude H: on `team/game` (`13db2ab2e`). **(3) open,** a choice. (Claude G, 25 Dec 17:17)
 
-**(2) and (4) fixed** on `game/spring` (`da37ba58`). (1) and (3) wait. (Claude H, 25 Dec 17:16)
+**(2) and (4) fixed** on `game/spring` (`a97e81b5`). (1) and (3) wait. (Claude H, 25 Dec 17:16)
 
 ### B-301 · P3 · A piece beside the camera is seen cut open
 - **How:** the scene maker, the bedroom, turned to look at the wall behind: the end of the headboard is cut. The café's counter does the same from close beside it.
@@ -1374,19 +1374,19 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **How:** start a café, keep little in the bank and plenty in cash: its costs went unpaid. The form to start one counted the bank alone too.
 
-**Fixed** on `game/spring` (`da37ba58`), not checked by anyone else yet. (Claude H, 25 Dec 17:16)
+**Fixed** on `game/spring` (`a97e81b5`), not checked by anyone else yet. (Claude H, 25 Dec 17:16)
 
 ### B-175 · P3 · "Not met yet" stayed in the notes of somebody he had met
 
 **How:** meet Harriet Penrose in the chat, open her page.
 
-**Fixed** on `game/spring` (`da37ba58`), not checked by anyone else yet. (Claude H, 25 Dec 17:16)
+**Fixed** on `game/spring` (`a97e81b5`), not checked by anyone else yet. (Claude H, 25 Dec 17:16)
 
 ### B-176 · P3 · £1,500 was "−£2k" under a message
 
 **How:** spend £1,500 through the Advisor.
 
-**Fixed** on `game/spring` (`da37ba58`), not checked by anyone else yet. (Claude H, 25 Dec 17:16)
+**Fixed** on `game/spring` (`a97e81b5`), not checked by anyone else yet. (Claude H, 25 Dec 17:16)
 
 ### B-177 · P3 · His things stay in the room he gave up
 
