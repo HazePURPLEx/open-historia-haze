@@ -2247,6 +2247,8 @@ export const withMoneyOut = (world, player, { amount: sum = 0, text: what = "", 
       ? { ...c, identities: c.identities.map((entry) => (entry === identity ? { ...entry, cash: cents(entry.cash - paid) } : entry)) }
       : { ...c, cash: cents(c.cash - paid) };
     c = withLedger(c, { date, text: identity ? `${identity.name}: ${what}` : what, amount: 0, cash: -paid });
+    // (His own business's costs that his bank couldn't pay come off what he is taxed on all the same.)
+    if (taxable && !identity) c = { ...c, taxable: Math.max(0, cents((Number(c.taxable) || 0) - paid)) };
     return { world: { ...world, character: normalizeCharacter(c) }, paid, from: identity ? identity.name : "", cash: true };
   }
   if (identity) {

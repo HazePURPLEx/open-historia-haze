@@ -83,7 +83,9 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
     .filter((line) => !others.some((name) => line.text.startsWith(name)))
     // (Cash too: what his streets and cash businesses pay never goes through the bank. Money drawn out or paid in moves both ways and is nothing.)
     .map((line) => ({ text: line.text, amount: Math.round(((Number(line.amount) || 0) + (Number(line.cash) || 0)) * 100) / 100, date: line.date }))
-    .filter((line) => line.amount);
+    .filter((line) => line.amount)
+    // (One thing paid partly from his bank and partly in cash is one line here.)
+    .reduce((rows, line) => { const same = rows.find((row) => row.text === line.text && row.date === line.date); if (same) same.amount = Math.round((same.amount + line.amount) * 100) / 100; else rows.push(line); return rows; }, []);
   // (`unpaid`: the bills he had nothing left to pay with.)
   const short = Math.max(0, Math.round((Number(unpaid) || 0) * 100) / 100);
   // (The six largest, and what the others come to.)
