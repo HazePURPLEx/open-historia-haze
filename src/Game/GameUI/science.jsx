@@ -6,6 +6,8 @@ import React, { useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { SCIENTIST_STATUSES, TIERS, effectsText, withScienceRecord, withScienceSettings, withoutScienceRecord } from "../../runtime/science.js";
 import { techDoes } from "../../runtime/techAtWork.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { hasYourStats } from "../../runtime/yourStats.js";
 import { action, card, field, pill, soft } from "./window/kit.js";
 
 export const STATUS_COLOUR = { known: "#a7f3d0", discovered: "#86efac", researching: "#d6a54b", available: "#f4f1ea", locked: "rgba(244,241,234,0.5)" };
@@ -63,7 +65,7 @@ const RecordForm = ({ collection, initial, begin = null, science, busy, onSave, 
 
 // What a technology does in play for the one person whose life it is (runtime/techAtWork.js).
 export const TechDoes = ({ science, tech }) => {
-  const { label, does, own, opens } = techDoes(science, tech);
+  const yours = useRuntimeState("world", hasYourStats), { label, does, own, opens } = techDoes(science, tech, { yours });
   return <span style={{ ...soft, flexBasis: "100%" }}><b data-no-translate>{label}:</b> <span data-no-translate>{does}{own.length ? ` Also: ${own.join(", ")}.` : ""}{opens ? ` ${opens}` : ""}</span></span>;
 };
 

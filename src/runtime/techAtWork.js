@@ -20,6 +20,7 @@
 import { powerEffectsOf } from "./powerEffects.js";
 import { spaceAtWork } from "./space/atWork.js";
 import { spaceTechNamed } from "./space/places.js";
+import { hasYourStats, statsAtWork } from "./yourStats.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const fold = (value) => String(value ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^the /, "");
@@ -117,8 +118,10 @@ export const techCounts = (world) => Object.values(techAtWork(world).points).som
 export const withTechOnStat = (world, stat, delta) => {
   if (!Number.isFinite(delta) || !delta) return delta;
   const key = fold(stat?.key).replace(/ /g, "");
-  if (!STAT_OWN[key] && !Object.values(TECH_FIELDS_STAT).some((keys) => keys.has(key))) return delta;
+  if (key !== "underworld" && !STAT_OWN[key] && !Object.values(TECH_FIELDS_STAT).some((keys) => keys.has(key))) return delta;
   const work = techAtWork(world);
+  // (What kept him hidden makes his name on the streets, now that there is no Suspicion: the owner's yes, 2026-12-25.)
+  if (key === "underworld") return delta > 0 && hasYourStats(world) ? delta * work.hidden : delta;
   const by = delta > 0 && (STAT_OWN[key] || TECH_FIELDS_STAT.social.has(key)) ? work.stats[key] || work.social : delta > 0 && TECH_FIELDS_STAT.body.has(key) ? work.training : TECH_FIELDS_STAT.shadow.has(key) ? (delta > 0 ? 1 / work.hidden : work.hidden) : 1;
   return by === 1 ? delta : delta * by;
 };
@@ -158,27 +161,30 @@ export const armsIt = (science, tech) => { const { works } = techDoes(science, t
 const more = (value) => Math.round((value - 1) * 100), less = (value) => Math.round((1 - value) * 100);
 // Everything it all comes to, a line each, only what is there.
 export const techTold = (world) => {
-  const w = techAtWork(world), line = (key, words) => ({ key, words }), power = powerEffectsOf(world?.character).healing;
+  const w = techAtWork(world), line = (key, words) => ({ key, words }), power = Math.round(powerEffectsOf(world?.character, { stronger: statsAtWork(world).powers }).healing * 10) / 10, yours = hasYourStats(world);
   const own = (key, base, words) => more(w.stats[key]) > more(base) && line("social", `Your ${words} ${more(w.stats[key])}% faster`);
   return [
     more(w.healing) > 0 && line("body", power > 1 ? `You heal ${more(w.healing)}% faster, on top of your power, which already heals you ${power} times faster` : `You heal ${more(w.healing)}% faster`), more(w.training) > 0 && line("body", `Training does ${more(w.training)}% more for you`),
     more(w.learning) > 0 && line("mind", `Your research goes ${more(w.learning)}% faster`),
     more(w.social) > 0 && line("social", `Your name, charm, influence and connections rise ${more(w.social)}% faster`),
-    own("charm", w.social, "charm rises"), own("publicprofile", w.social, "Public profile rises"), own("connections", w.social, "connections rise"), own("reputation", w.social, "reputation rises"), own("leadership", w.social, "leadership rises"), own("ringcontrol", 1, "control of the ring rises"),
+    own("charm", w.social, "charm rises"), own("publicprofile", w.social, yours ? "Fame rises" : "Public profile rises"), own("connections", w.social, "connections rise"), own("reputation", w.social, yours ? "Trust rises" : "reputation rises"), own("leadership", w.social, "leadership rises"), own("ringcontrol", 1, yours ? "Power control rises" : "control of the ring rises"),
     more(w.votes) > 0 && line("social", `What you do for a side of a vote counts ${more(w.votes)}% more`), more(w.movement) > 0 && line("social", `Your movements grow ${more(w.movement)}% faster`),
     less(w.companies.costs) > 0 && line("money", `Your companies cost ${less(w.companies.costs)}% less to run`), more(w.companies.growth) > 0 && line("money", `Your companies grow ${more(w.companies.growth)}% faster`),
     more(w.abroad) > 0 && line("money", `Your companies abroad grow ${more(w.abroad)}% faster still`), more(w.online) > 0 && line("money", `Your businesses online grow ${more(w.online)}% faster still`),
     more(w.kinds.clients) > 0 && line("money", `Your firms that work for clients grow ${more(w.kinds.clients)}% faster still`), more(w.kinds.music) > 0 && line("money", `Your music finds listeners ${more(w.kinds.music)}% faster still`), more(w.kinds.books) > 0 && line("money", `Your books find readers ${more(w.kinds.books)}% faster still`),
     more(w.offers) > 0 && line("money", `Investors offer ${more(w.offers)}% more for your companies`),
     more(w.making.capacity) > 0 && line("craft", `Your factories make ${more(w.making.capacity)}% more`), less(w.making.cost) > 0 && line("craft", `What they make costs ${less(w.making.cost)}% less`), more(w.workshop) > 0 && line("craft", `The Workshop builds ${more(w.workshop)}% faster`), less(w.parts) > 0 && line("craft", `Parts in the Workshop cost ${less(w.parts)}% less`), more(w.robots) > 0 && line("craft", `Your robots fight ${more(w.robots)}% better`),
-    more(w.hidden) > 0 && line("shadow", `Suspicion falls ${more(w.hidden)}% faster and rises more slowly`),
+    more(w.hidden) > 0 && line("shadow", yours ? `Your Street name rises ${more(w.hidden)}% faster, and the black market costs ${less(1 / w.hidden)}% less` : `Suspicion falls ${more(w.hidden)}% faster and rises more slowly`),
     more(w.soldiers) > 0 && line("vault", `All your soldiers fight ${more(w.soldiers)}% better`), more(w.holding) > 0 && line("vault", `They hold ground ${more(w.holding)}% better`),
     more(w.guards) > 0 && line("vault", `Your guards fight ${more(w.guards)}% better still`), more(w.guardsHold) > 0 && line("vault", `Your guards hold ${more(w.guardsHold)}% better still`),
     more(w.pace) > 0 && line("vault", `Your soldiers advance ${more(w.pace)}% faster`), less(w.lasting) > 0 && line("vault", `They wear down ${less(w.lasting)}% more slowly`), more(w.recovery) > 0 && line("vault", `They recover ${more(w.recovery)}% faster in a war`),
   ].filter(Boolean);
 };
 // What one technology would add, or has: its field's own work, and anything it does besides.
-export const techDoes = (science, tech) => {
-  const field = list(science?.settings?.fields).find((entry) => fold(entry?.name) === fold(tech?.field)) || { name: tech?.field }, own = Object.entries(OWN[fold(tech?.name)] || {}).map(([key, value]) => OWN_WORDS[key](value));
-  return { works: worksOf(field), label: WORKS[worksOf(field)].label, does: WORKS[worksOf(field)].does, own, ...(spaceTechNamed(tech?.name) ? { opens: spaceTechNamed(tech.name).opens } : {}) };
+// `yours`: in a game with the new bars (yourStats.js), whose names some of them have.
+const NEW_WORDS = { hidden: (v) => `your Street name rises ${pct(v)} faster`, fame: (v) => `your Fame rises ${pct(v)} faster`, reputation: (v) => `your Trust rises ${pct(v)} faster`, ring: (v) => `your Power control rises ${pct(v)} faster` };
+const NEW_DOES = { shadow: "Your Street name rises faster, and the black market costs you less." };
+export const techDoes = (science, tech, { yours = false } = {}) => {
+  const field = list(science?.settings?.fields).find((entry) => fold(entry?.name) === fold(tech?.field)) || { name: tech?.field }, own = Object.entries(OWN[fold(tech?.name)] || {}).map(([key, value]) => ((yours && NEW_WORDS[key]) || OWN_WORDS[key])(value));
+  return { works: worksOf(field), label: WORKS[worksOf(field)].label, does: (yours && NEW_DOES[worksOf(field)]) || WORKS[worksOf(field)].does, own, ...(spaceTechNamed(tech?.name) ? { opens: spaceTechNamed(tech.name).opens } : {}) };
 };

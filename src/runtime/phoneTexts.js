@@ -20,6 +20,7 @@ import { diffGameDays } from "./gameDates.js";
 import { appearanceText } from "./appearance.js";
 import { knownToHerAs } from "./identityWomen.js";
 import { ageSaid } from "./sceneGate.js";
+import { statsAtWork } from "./yourStats.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const clip = (value, most) => clean(value).slice(0, most);
@@ -219,10 +220,11 @@ export const groupLooksLine = (world, names, { date = "" } = {}) => {
   const seen = told ? list(names).filter((name) => knowsHisLooks(world, name)) : [];
   return seen.length ? `How he looks: ${told}${seen.length < names.length ? ` Only ${seen.join(", ")} ${seen.length > 1 ? "have" : "has"} seen him.` : ""}` : "";
 };
-// How the dating app weighs his looks: by the mark he gave himself. i18n-ignore: the model's, never shown.
+// How the dating app weighs his looks: by the mark he gave himself, and by his Charm in a game with the new bars (yourStats.js). i18n-ignore: the model's, never shown.
+const likersOf = (world) => { const { likesBack } = statsAtWork(world); return likesBack === null ? "" : `about ${Math.round(likesBack * 100)} in 100 would`; };
 export const datingLikesLine = (world) => (world?.character?.looks
-  ? `made honestly from his profile, his photos and their taste. His looks are ${world.character.looks} out of 10: the better they are, the more of them would`
-  : "made honestly from his profile and their taste: about one in three would, whoever he is");
+  ? `made honestly from his profile, his photos and their taste. His looks are ${world.character.looks} out of 10: ${likersOf(world) || "the better they are, the more of them would"}`
+  : `made honestly from his profile and their taste: ${likersOf(world) || "about one in three would, whoever he is"}`);
 // What anyone who texts him is told of their past with him: only what is on record.
 // i18n-ignore: the model's instructions, never shown.
 export const pastWithHimLine = (world, name) => [

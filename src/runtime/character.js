@@ -24,6 +24,7 @@ import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 import { taxOfCountry } from "./countryLife.js";
 import { powerEffectsOf } from "./powerEffects.js";
 import { techAtWork } from "./techAtWork.js";
+import { atWorkshop, statsAtWork } from "./yourStats.js";
 import { withScheduleHome } from "./schedule.js";
 import { asDone, beginBuild, buildTitle, buildsText, countOf, isDone, itemOfBuild, keepBuilds, normalizeBuild, sizeOf as buildSizeOf } from "./workshopRecords.js";
 import { WORKER_OPS, WORKERS_GRAMMAR, WORKERS_SKIP_RULE, applyWorkerOp, canBuild, isWorker, withWorkerItem, workersOf, workersText } from "./workers.js";
@@ -970,7 +971,8 @@ export const withProjectOnProperty = (character, project) => {
 // taken off, months short kept as arrears; a company's or an identity's letting rent paid into its account, and a
 // company's upkeep out of it; and every property's value grown by its rate (runtime/property.js).
 // { character, paid (his, for the mortgages), short (his, unpaid), left, lines (his ledger lines), changed }.
-const settleProperties = (character, { days, to, left }) => {
+// `interest`: what part of it he is charged, the more he is trusted (yourStats.js): the payment stays, and he is done with it sooner.
+const settleProperties = (character, { days, to, left, interest = 1 }) => {
   let c = character;
   let room = left;
   let paid = 0;
@@ -1010,7 +1012,7 @@ const settleProperties = (character, { days, to, left }) => {
         short = cents(short + due - made);
         if (made) lines.push({ text: `Mortgage on ${item.name}, ${daysSaid(days)}${made < due ? " (not all of it: the money ran out)" : ""}`, amount: -made });
       }
-      const owed = owedAfter(item.owed, item.rate, days, made);
+      const owed = owedAfter(item.owed, item.rate * interest, days, made);
       // (Years and months behind to a day's worth: to the hundredth and the tenth, a single day's skip rounded both away, and he was never behind.)
       if (owed <= 1) Object.assign(next, { owed: 0, rate: undefined, years: undefined, payment: undefined, arrears: undefined });
       else Object.assign(next, { owed, years: Math.max(0, Math.round((item.years - days / 365) * 1e5) / 1e5), arrears: due > made ? Math.round(((due - made) / item.payment) * 1000) / 1000 : undefined });
@@ -1487,7 +1489,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       // Something too big for where he lives (homeRise.js).
       const big = buildSizeOf(list(c.builds).find((build) => same(build.name, name))?.size || fields.size);
       if (!finished && !homeFits(c, big)) { warn(`${name}: too big to build where he lives. It needs ${HOME_KINDS[NEEDS_HOME[big]].label.toLowerCase().replace("your own", "his own")}`); continue; }
-      const known = techAtWork(engineWorld), begun = beginBuild(list(c.builds), { name, does: oneLine(fields.does || fields.notes, 400), size: fields.size || (kind === "worker" ? "robot" : ""), quantity: op === "add" ? fields.quantity : 0, workshop: known.workshop, parts: known.parts }, date);
+      const known = atWorkshop(engineWorld), begun = beginBuild(list(c.builds), { name, does: oneLine(fields.does || fields.notes, 400), size: fields.size || (kind === "worker" ? "robot" : ""), quantity: op === "add" ? fields.quantity : 0, workshop: known.workshop, parts: known.parts }, date);
       if (!begun) { if (name) warn(`${name} is still being built`); continue; }
       if (finished) begun.build = begun.more ? { ...begun.build, coming: { ...begun.build.coming, ready: date } } : { ...begun.build, ready: date };
       const holder = holderOfLine(), many = begun.more || countOf(begun.build);
@@ -1515,7 +1517,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const record = { what, since: parseLooseDate(fields.since, date) || date, heals: "", notes: oneLine(fields.notes, 300) };
       // (The day the game gave for it, written back to it, is that day: worked out again each time, it healed twice over.)
       const heals = dateFrom(fields.heals, date);
-      record.heals = target?.heals && heals === target.heals ? heals : healedBy(c, heals, record.since, techAtWork(engineWorld).healing);
+      record.heals = target?.heals && heals === target.heals ? heals : healedBy(c, heals, record.since, techAtWork(engineWorld).healing * statsAtWork(engineWorld).healing, statsAtWork(engineWorld).powers);
       const at = target ? c.health.injuries.indexOf(target) : -1;
       const injuries = at < 0 ? [...c.health.injuries, record] : c.health.injuries.map((injury, index) => (index === at ? { ...injury, ...Object.fromEntries(Object.entries(record).filter(([key, value]) => value && key !== "since" && key !== "what")) } : injury));
       c = { ...c, health: { ...c.health, injuries } };
@@ -1994,6 +1996,8 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   // Salaries: each company keeping its own account pays its directors for the days, out of that account and never more
   // than it holds; his own into his Fortune (or the account of the identity holding the company), an identity's into
   // its account, anyone else's to them.
+  // (Whoever runs one for him takes nothing for it, once his Leadership is among the best: yourStats.js.)
+  const self = statsAtWork(world), forNothing = (director) => { const job = directorJob(director); return self.freeManager && !isHim(director, player) && job?.role === "ceo" && job.part === 1; };
   let salaryIn = 0;
   let paidSalaries = false;
   const salaryLines = [];
@@ -2003,7 +2007,7 @@ export const settleCharacterPeriod = (world, player, from, to) => {
       let payrollDue = 0, payrollPaid = 0;
       const periods = service.get(index) || list(company.directors).filter(d => d.salary > 0).map(director => ({ director, days }));
       for (const { director, days: paidDays } of periods) {
-        if (!paidDays) continue;
+        if (!paidDays || forNothing(director)) continue;
         const handler = payrollAgent(world, c, player, company, to);
         const due = cents((director.salary * paidDays) / 365);
         const him = isHim(director, player);
@@ -2047,7 +2051,7 @@ export const settleCharacterPeriod = (world, player, from, to) => {
     return { ...line, paid: cents(paid), short: paid < -line.amount };
   });
   // His mortgages next, before his things' upkeep; values grow; a company's and an identity's property paid its way.
-  const property = settleProperties(c, { days, to, left });
+  const property = settleProperties(c, { days, to, left, interest: self.interest });
   c = property.character;
   left = property.left;
   const owed = days ? cents((yearlyUpkeep(c) * days) / 365) : 0;
@@ -2698,8 +2702,8 @@ export const withoutCharacterRecord = (character, collection, id) => {
 };
 // A healing power of his ("healing ×20", powerEffects.js): an injury gone that many times sooner, at least a day; one
 // with no date given, in two days.
-const healedBy = (c, heals, since, found = 1) => {
-  const power = powerEffectsOf(c).healing, faster = power * found;
+const healedBy = (c, heals, since, found = 1, stronger = 1) => {
+  const power = powerEffectsOf(c, { stronger }).healing, faster = power * found;
   if (!(faster > 1) || !isGameDate(since) || (!isGameDate(heals) && !(power > 1))) return heals;
   const days = isGameDate(heals) ? Math.max(1, Math.ceil(diffGameDays(since, heals) / faster)) : 2;
   return addDays(since, days) || heals;
