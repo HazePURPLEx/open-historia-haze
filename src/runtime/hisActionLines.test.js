@@ -73,7 +73,7 @@ test("girlfriend and wife by his Action, any number hired and a new role; never 
   // The story's own still does none of it.
   const told = fileCircleSkipLines(world, split(["circle update | name: Clemency Ashworth | stage: wife", ...["Ann", "Bea", "Cat", "Dee", "Eve"].map((name) => `circle add | name: ${name} Hale`)]).rest, { date: "2016-01-08" }).world.circle;
   assert.ok(!told.people.find((person) => person.name === "Clemency Ashworth").stage);
-  assert.equal(told.people.length, 5);
+  assert.equal(told.people.length, 7, "everybody new has a card, as many as there are");
 });
 
 test("a deal his Action signs is signed (B-12)", () => {
