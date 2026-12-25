@@ -1667,7 +1667,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** the scene maker, him 198 cm in trousers and a jacket, her 153 cm in the long dress and heels, side by side on the sofa, then a pose where they stand: for half a second as they get up her right hand is in his thigh. (`tools/scene-maker-moves`: `tallshort`, `sit`, 8.6 to 8.9 s.)
 - **Should:** pass beside it. Until job 29 the same arm went behind him; which way it goes is a close thing.
-- **State:** put right on `scenes/getting-up` (job 81), not checked by anyone else yet. Claude K, 25 Dec.
+- **State:** fixed on `team/scenes` (`cacfe7487`), job 81. Claude K, 25 Dec.
 
 ### B-222 · P3 · The opening of his nostril has corners right up close
 
