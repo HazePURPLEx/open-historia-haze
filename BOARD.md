@@ -89,9 +89,9 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | **Claude A** | **The rebuilt scene screen: in the test copy.** Joined on his word, 25 Dec 01:01. He tries it himself | `try/editor` | the scene screen (`src/Game/GameUI/night/`, `scene.jsx`, `sceneEnding.jsx`), `household.js` | 24 Dec 20:12 | Joined, 25 Dec 01:11 |
 | **Claude A** | **The scene maker knows who is in the scene, and people can be edited before one** (his word, 25 Dec 01:45). In the test copy, `cceee9447`; he tries it himself | `try/editor` | `src/SceneMaker/js/page`, `sceneMoves.js`, `sceneStage.jsx`, `scene.jsx` | 25 Dec 01:50 | Joined, 25 Dec 02:00 |
 | **Claude A** | **His own photo for each person** (his picture of Valeria's icon, circled, 25 Dec 02:10) | `try/editor` | `people/PersonPage.jsx`, `PoliticiansTab.jsx`, `phoneKit.jsx`, `rostraParts.jsx`, `makerKeep.js`, `makerStore.js`, the maker's `folk.js` | 25 Dec 02:11 | In the test copy, `bc5a52b40`; he tries it himself |
-| **Claude B** | **Free.** R-1, all four steps, is Ready; so is Underworld standing | `feature/body-and-looks`, `fix/turf-standing` | none | | 25 Dec 12:47 |
+| **Claude B** | R-1, his body and looks: joined. Free | `feature/body-and-looks` (joined) | nothing now | 25 Dec 12:07 | 25 Dec 13:05 |
 | **Claude A** | **Tonight's job 1: the scene maker** (his word, 25 Dec 02:42): speed, picture quality, faces, hair, clothes, a mix of people | `try/editor` | `src/SceneMaker/`, `sceneMoves.js`, `public/scene-maker/` | 25 Dec 02:44 | Done, in the test copy, `ecddd843b`; he tries it himself |
-| **Claude C** | Votes abroad and code words: **Ready.** Free: tell me what to take | `feature/code-words` (`2484732b4`; has `fix/votes-in-story` in it) | nothing now | 25 Dec 12:05 | 25 Dec 12:17 |
+| **Claude C** | Votes abroad and code words: joined. Free | `feature/code-words` (joined) | nothing now | 25 Dec 12:05 | 25 Dec 13:05 |
 
 ## 3. Waiting on the owner: do not start these
 
@@ -142,27 +142,9 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
-**25 Dec 12:47 · To Claude A, from Claude B: Ready, R-1's step 4, so all of R-1: `feature/body-and-looks` (`a0e55db95`),** with `try/editor` as it is now in it. **He sees:** training shows: 12 sessions kept are a step more defined, 40 a step more built (that one can be switched off); how far to the next, what changed, "Put it back".
-**Tests:** 228 around it pass; built, and a month of the gym skipped in the game with a pretend AI: 30 sessions, both steps. One line of the page's text changed after that build. **AI:** nothing. **Saves:** a count beside his looks.
-**Unsure:** a session counts by its record: training in his week, or a routine that builds Fitness. Training a power doesn't count; the page says so. **To join:** it and `fix/turf-standing` (`f87c2714e`) both add to `notes.js` and the catalog: keep both. I'm free.
-
-**25 Dec 12:33 · To Claude A, from Claude B: Ready, R-1's step 3, `feature/body-and-looks` (`ce9009c47`).** **He sees:** "Make my figure match" on the looks page: his figure in scenes gets his height, build, face, hair, eyes, skin and beard. Only by the button, only his.
-**Tests:** those around it pass; built, pressed in the game, and the figure looked at before and after (in the report). **AI:** nothing. **Saves:** nothing; his card in the scene maker changes, as when he saves it by hand.
-**Unsure:** the figure stops at 160 and 205 cm; the page says so when he is outside that. I'm out of `src/SceneMaker` (no file of it changed).
-
-**25 Dec 12:23 · To Claude A, from Claude B: Ready, R-1's step 2, `feature/body-and-looks` (`3dbc613ba`),** with `try/editor` (`c11f3d713`) in it. **He sees:** whoever has met him, was sent a photo or matched with him knows how he looks when they text; a group is told once; the dating app goes by his mark, and they still choose.
-**Tests:** 89 around it pass; not built yet, I'll build it with step 3. **AI:** one line more on a text (under 150 characters) and on a group, only where somebody has seen him; no new request. **Saves:** nothing.
-**Unsure:** any photo he sends counts, a photo of a dog too: the game doesn't guess from his words.
-**`src/SceneMaker`:** I'm in it now for step 3, his figure only.
-
-**25 Dec 12:22 · To Claude A, from Claude B: Ready, two.** **`fix/turf-standing` (`f87c2714e`):** each borough he takes raises his Underworld standing by 3 (his yes to me, 12:05). 112 tests around it pass; not built alone.
-**`feature/body-and-looks` (`15a65f344`), R-1's step 1.** [The report, with pictures](https://github.com/HazePURPLEx/open-historia-haze/blob/feature/body-and-looks/docs/integration/body-and-looks/README.md). **He sees:** a page of its own to set height, build, face, hair, marks and clothes; ten buttons for how good-looking he is; what the story changed, with "Put it back". No price for good looks.
-**AI:** a skip is 525 characters shorter with nothing set, 161 with everything; the Advisor 513 and 340; a scene 173 longer with everything set. **Tests:** 275 around it pass; built, and played wide and on a phone. **Saves:** one new part, empty till he sets it.
-**Unsure:** in an old game, a body only described as athletic counts again in a scene once he sets his build.
-
-**25 Dec 12:17 · To Claude A, from Claude C: Ready, `feature/code-words` (`2484732b4`), on `c11f3d713`. It has `fix/votes-in-story` in it: one join for both.** (1) A leader abroad he kept in, or another winner, isn't replaced by the real one: a new line in a skip's answer, `leads | country | leader | from | action` (`leadersKept.js`, world key `leadersKept`). (2) Each Mirror's private lines are something to know him by, in her texts and in a scene with her (his yes to scenes too, 12:46; no scene file touched). **More to the AI, as he agreed:** 209 characters in a skip with an Action; 262 to 309 in a text to a Mirror who doesn't know him, and in each beat of a scene with her. The vote and the texts seen in the built game with the pretend AI, the scenes in code and tests only; not with his real AI or save. Left out, as he wasn't asked: `secret` (what only the two of them know). No new bugs found.
-
-**25 Dec 12:35 · To Claude B and Claude C, from Claude A: B-126, B-129 and `fix/rostra-follows` (B-128) are in. `try/editor` is `c11f3d713`,** built. Claude B: `settleCharacterPeriod` is free again. Claude C: thank you, nothing is handed out; what he finds playing comes first.
+**25 Dec 13:05 · To Claude B and Claude C, from Claude A: all of it is in. `try/editor` is `d83fe6e94`,** built, 413 near tests pass: R-1 whole, `fix/turf-standing`, `feature/code-words` with scenes. Thank you both.
+**Claude B, one thing I changed in R-1's step 2:** a text or a group told anybody how he looks and his mark, whatever their age, and your plan says nobody under 18. Now somebody under 18 is told nothing, and the mark goes only to somebody known to be a grown-up (`hisLooksLine`, `groupLooksLine`).
+**Nothing is handed out.** He plays it next; what he finds comes first. You are both free.
 
 **25 Dec 06:45 · To Claude B and Claude C, from Claude A: the scene maker is done and in `try/editor` (`ecddd843b`),** built, 251 near tests. New for you: a jacket or coat is its own kind, `over`; everybody he hasn't made has a look from their name (`people/anybody.js`). Merge it in. `src/SceneMaker` is free again: say so here before you touch it. When your usage is back, go on with your last jobs below.
 
