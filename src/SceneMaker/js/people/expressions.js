@@ -5,6 +5,12 @@ const soft = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))
 /** The ones made here, after those of the body itself. `narrow` and `stare` are the lids'. */
 export const MORE = ["cheek", "lift", "down", "browIn", "browL", "tuck", "smirk", "teeth", "narrow", "stare"], OF_LIDS = ["narrow", "stare"];
 
+/** The upper and the lower teeth came as one piece, joined by a strip at the very back that stretched as the jaw went down: the triangles of `tri` without that strip. */
+export const apart = (data, tri) => {
+  const n = data.pos.length / 3, low = new Uint8Array(n), ix = data.x_openi, d = data.x_opend; if (!ix) return tri; for (let i = 0; i < ix.length; i++) if (d[i * 3 + 1] * 5e-5 < -.003) low[ix[i]] = 1;
+  const V = data.headV, out = []; for (let t = 0; t < tri.length; t += 3) { const a = tri[t], b = tri[t + 1], c = tri[t + 2], q = low[V[a]] + low[V[b]] + low[V[c]]; if (data.headPart[a] !== 2 || q === 0 || q === 3) out.push(a, b, c); } return tri.constructor.from(out);
+};
+
 /** How far every point goes, for each of MORE: { cheek: Float32Array, ... }. `nor`: which way is out at each point. Kept with the body's data. */
 export const expressions = (data, nor) => {
   if (data.more) return data.more; const P = data.pos, n = P.length / 3, { land, eyes } = data.meta, E = eyes.left.at, L = land.lips.at, s = (E[1] - L[1]) / .0625, part = new Uint8Array(n).fill(255); data.headV.forEach((v, i) => { part[v] = data.headPart[i]; });
@@ -14,7 +20,8 @@ export const expressions = (data, nor) => {
   const out = Object.fromEntries(MORE.map((k) => [k, new Float32Array(n * 3)])), add = (k, i, x, y, z, bulge = 0) => { const o = out[k], a = i * 3; o[a] += x + nor[a] * bulge; o[a + 1] += y + nor[a + 1] * bulge; o[a + 2] += z + nor[a + 2] * bulge; }, brow = E[1] + .0175 * s;
   for (let i = 0; i < n; i++) {
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], X = Math.abs(x), side = x < 0 ? -1 : 1, p = part[i], left = soft(-.005, .011, x), a = i * 3; if (p === 255 || z < .02 || y < L[1] - .06) continue;
-    if (p === 2) { const under = jaw[a + 1] < -.003; const back = soft(.007, .018, X); add("teeth", i, -x * (under ? .20 : .12) * back, under ? -.0044 * s - .0110 * s * back : edge - .0026 * s - low, (under ? -.0015 : -.0003) - .0024 * back); continue; } if (p === 3) { add("teeth", i, -x * .12, -.0075 * s - .55 * Math.max(0, y - L[1] + .012 * s), -.0035 * s); continue; }
+    const crown = soft(L[1] - .021 * s, L[1] - .007 * s, y);   // (the roots of the lower teeth go up, and the tongue's underside stays: they would come out beneath the jaw)
+    if (p === 2) { const under = jaw[a + 1] < -.003; const back = soft(.007, .018, X); add("teeth", i, -x * (under ? .24 + .24 * (1 - crown) : .12) * back, under ? (-.0044 * s - .0135 * s * back) * crown + .0095 * s * (1 - crown) : edge - .0026 * s - low, (under ? -.0015 : -.0003) - .0024 * back); continue; } if (p === 3) { add("teeth", i, -x * .12, (-.0075 * s - .55 * Math.max(0, y - L[1] + .012 * s)) * crown, -.0035 * s); continue; }
     const front = soft(.045, .085, z), u = hold(-jaw[a + 1] / .02);   // (u: 1 on the lower lip and the chin, 0 above the mouth)
     { const w = bell(X - E[0] - .003 * s, .0185 * s) * bell(y - (E[1] - .027 * s), (y > E[1] - .027 * s ? .0125 : .016) * s) * soft(E[1] - .009 * s, E[1] - .018 * s, y) * front, up = .0040 * s * w;
       // the fold from the side of the nose to the corner of the mouth, which the cheek pushes against
@@ -25,6 +32,12 @@ export const expressions = (data, nor) => {
     { const clear = 1 - (1 - soft(E[1] + .0085 * s, E[1] + .0150 * s, y)) * soft(.007 * s, .012 * s, X), w = bell(X - .0125 * s, .0115 * s) * bell(y - brow, .0135 * s) * clear * front, o = bell(X - .046 * s, .012 * s) * bell(y - brow, .010 * s) * clear * front; add("browIn", i, -side * .0014 * s * w * (X > .003), (.0074 * w - .0024 * o) * s, 0, .0006 * s * w); }
     for (let c = 0; c < 3; c++) { out.browL[a + c] += browUp[a + c] * left * 1.15; out.smirk[a + c] += smile[a + c] * left * .62; }
     { const w = u * bell(X, .0155 * s) * bell(y - (edge - .004 * s), .0085 * s) * soft(L[2] - .03, L[2] - .012, z); add("tuck", i, 0, .0034 * s * w, -.0052 * s * w); }
+  }
+  { // with the jaw all the way down, whatever of the lower teeth and the tongue would come through beneath it is lifted till it doesn't
+    const at = (i, c) => P[i * 3 + c] + jaw[i * 3 + c], under = [], V = data.headV, I = data.headI; for (let t = 0; t < I.length; t += 3) if (data.headPart[I[t]] === 0) { const v = [V[I[t]], V[I[t + 1]], V[I[t + 2]]]; if (v.every((i) => P[i * 3 + 1] < L[1] - .008 * s && P[i * 3 + 2] > .02)) under.push(v); }
+    for (let i = 0; i < n; i++) if (part[i] === 3 || (part[i] === 2 && jaw[i * 3 + 1] < -.003)) {
+      const x = at(i, 0) + out.teeth[i * 3], z = at(i, 2) + out.teeth[i * 3 + 2]; let skin = -9; for (const [a, b, c] of under) { const ax = at(a, 0) - x, az = at(a, 2) - z, bx = at(b, 0) - x, bz = at(b, 2) - z, cx = at(c, 0) - x, cz = at(c, 2) - z, u = bx * cz - cx * bz, v = cx * az - ax * cz, w = ax * bz - bx * az, sum = u + v + w; if ((u >= 0 && v >= 0 && w >= 0 || u <= 0 && v <= 0 && w <= 0) && Math.abs(sum) > 1e-13) skin = Math.max(skin, (u * at(a, 1) + v * at(b, 1) + w * at(c, 1)) / sum); }
+      const short = skin + .0025 * s - at(i, 1) - out.teeth[i * 3 + 1]; if (short > 0 && short < .03) out.teeth[i * 3 + 1] += short; }
   }
   // a lash goes with the skin it grows from
   if (data.lashOn) { const first = n - data.lashOn.length; for (const k of MORE) data.lashOn.forEach((r, j) => { for (let c = 0; c < 3; c++) out[k][(first + j) * 3 + c] = out[k][r * 3 + c]; }); }
