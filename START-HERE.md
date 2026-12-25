@@ -46,6 +46,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## In the trunk now (newest first)
 
+- **25 Dec · The Mirrors' private lines work by text, by Claude C (his yes, 12:04):** [docs/integration/your-list](docs/integration/your-list/README.md).
 - **25 Dec · What he changes abroad stays, by Claude C (his yes, 12:04).** A leader he kept in, or another winner, isn't replaced by the real one: [docs/integration/leaders-abroad](docs/integration/leaders-abroad/README.md).
 - **25 Dec · Edit how they look, from somebody's page and from You, by Claude C:** [docs/integration/edit-from-page](docs/integration/edit-from-page/README.md).
 - **25 Dec · A better scene maker, by Claude A and three helpers (his word, 02:42).** Quality that goes both ways (`stage/pace.js`) and one sharp picture once all is still; sliders that keep up; a richer light; faces to start from (`look.face`, `her.faces.bin`), 14 more face sliders, age and marks; everybody he hasn't made from their name alone (`people/anybody.js`); new hair and beards. The scripts are in `tools/scene-maker-*`. Pictures: [before](docs/integration/better-scene-maker/before.jpg), [the faces](docs/integration/better-scene-maker/faces.jpg), [the panel](docs/integration/better-scene-maker/face-panel.jpg), [hair](docs/integration/better-scene-maker/hair.jpg), [clothes](docs/integration/better-scene-maker/clothes.jpg). A coat or jacket is its own kind, `over`.

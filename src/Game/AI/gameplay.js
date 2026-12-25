@@ -15137,7 +15137,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     speakerLedgerBlock(world.character, author, { leader: him }),
     bossBlock(world, author, { leader: him }),
     speakerParagonBlock(world.character, author, world, { leader: him }),
-    herMirrorText(world, author, { date: normalizeString(bundle.game?.gameDate) }),
+    herMirrorText(world, author, { date: normalizeString(bundle.game?.gameDate), texting: true }),
     herAfterText(world.household, author, normalizeString(bundle.game?.gameDate)),
     // (Only on the day they took something: runtime/drugs.js.)
     theirHighText(world, author, normalizeString(bundle.game?.gameDate)),

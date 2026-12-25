@@ -20,6 +20,16 @@ Each of the three has one sentence she knows him by. It is on her page in People
 
 Not built, as it would send more to the AI: her private code words working before she knows him. He is asked.
 
+### Their private lines, by text (his yes, 25 December 12:04)
+
+"I'm awaiting instructions" is one of Valeria's own, and she had never been told it while she didn't know him. Now each of the three, in her texts, has the lines the two of them share as something to know him by. What each line means still waits till she knows him.
+
+- It is hers to judge: "Is that an order?" is anybody's. The one sentence on her page stays the sure way, settled by the game.
+- **What the AI is sent**: Seraphina 262 characters more, Valeria 267, Sophie 309. Only in a text to that woman, and only until she knows him.
+- A scene with her is told no more than it was: he said yes to her chats.
+
+Tried in the built game with the pretend AI: the lines are in what is sent when he texts Valeria. Whether his real AI makes her know him by them isn't known.
+
 ## Not tried
 
 His own AI and his own save. The votes were tried in the game's own code, with answers in the shape his log has.

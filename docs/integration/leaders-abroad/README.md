@@ -43,4 +43,4 @@ His yes, 25 December 12:04: "if the AI only mentions a changed vote in the story
 
 **In the save**: `leadersKept`, only once there is one.
 
-**Tried**: its own tests (`leadersKept.test.js`, skips cut both ways) and 559 around votes, leaders and wars. **Not tried**: his real AI, so not known how often it writes the line; his save.
+**Tried**: the built game with a pretend AI: an Action on 15 January keeps Zoran Milanović in Zagreb, and after a week, past 22 January when he really went, he is still there. Also its own tests (`leadersKept.test.js`, skips cut both ways) and 559 around votes, leaders and wars. **Not tried**: his real AI, so not known how often it writes the line; his save.

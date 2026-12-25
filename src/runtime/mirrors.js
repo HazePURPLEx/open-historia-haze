@@ -278,14 +278,17 @@ export const mirrorsBlock = (world, { date = "", skip = false } = {}) => {
   ].filter(Boolean).join("\n");
 };
 // For a scene with her, or her own chat: what she knows of him, and what wins her. "" for anyone else.
-export const herMirrorText = (world, name, { date = "" } = {}) => {
+// `texting`: her own chat, where their private words are hers to know him by too ("I'm awaiting instructions" made Valeria colder: HazePURPLEx
+// said yes to it, 2026-12-25). What they mean waits till she knows him, and the AI judges how one was said: "Is that an order?" is anybody's.
+export const herMirrorText = (world, name, { date = "", texting = false } = {}) => {
   const mirror = mirrorsOf(world).find((entry) => same(entry.name, name));
   if (!mirror) return "";
   // While she does not know him (or only suspects), how she would: by the line only she would know him by, or anything
   // else only the two of them could know (the Mirrors plan, HazePURPLEx, 2026-12-20: "all 3 should recognise by text").
   // She files it herself, her own knowing and nothing else (fileHerRecognition).
+  const words = texting ? list(mirror.code).slice(0, 12).map((line) => `"${line.says}"`) : [];
   const recognising = [
-    `If he says or writes something only the man she lost could know${mirror.recognise ? ` (above all: "${mirror.recognise}")` : ""}, ${mirror.secret ? "what only the two of them know, " : ""}their past life together, words only they used, she knows at once that it is him, whatever his face and age: relief, anger at the wait, tears or wanting him there and then, as she is. No test and no waiting.`,
+    `If he says or writes something only the man she lost could know${mirror.recognise ? ` (above all: "${mirror.recognise}")` : ""}, ${mirror.secret ? "what only the two of them know, " : ""}their past life together, words only they used${words.length ? ` (${words.join("; ")}: one of these said to her, not in passing, is him)` : ""}, she knows at once that it is him, whatever his face and age: relief, anger at the wait, tears or wanting him there and then, as she is. No test and no waiting.`,
     `That moment, and only that, gets the record line [LEDGER] mirror | name: ${mirror.name} | knows: yes (in a text, in "records"). Something that only makes her wonder: knows: suspects.`,
     "A riddle, something anyone could have read or guessed, or a public story about her is a stranger's, and she treats it as one.",
   ].join(" ");
@@ -296,7 +299,7 @@ export const herMirrorText = (world, name, { date = "" } = {}) => {
     mirror.key ? `What wins her for good: ${mirror.key}.${mirror.back ? " He has given her that, and she is his." : mirror.knows === "yes" ? " When he gives her that she is his again, and says so in her own way: the night's report then has the line [LEDGER] mirror | name: " + mirror.name + " | back: yes." : ""}` : "",
     mirror.craves && mirror.knows === "yes" ? `Only the two of them know: ${mirror.craves}.${crave ? ` She is ${crave.word}.` : ""} Where the night gave it to her, its report has the line [LEDGER] mirror | name: ${mirror.name} | fed: ${date || "<date>"}.` : "",
     // Every one of their private words, once she knows him: her own chat had only the few her rules happened to quote,
-    // and the rest meant nothing to her (the Mirrors plan, 2026-12-20). Never before: they are his to show her.
+    // and the rest meant nothing to her (the Mirrors plan, 2026-12-20). What they mean, never before.
     mirror.knows === "yes" && mirror.code?.length ? `In front of others the two of you talk in your own words, and only you two know what they mean: ${mirror.code.slice(0, 12).map((line) => `"${line.says}" (${line.means})`).join("; ")}. When he uses one, answer it as what it means.` : "",
     mirror.knows === "yes" && mirror.offers ? `What she puts at his disposal: ${mirror.offers}.` : "",
   ].filter(Boolean).join(" ");

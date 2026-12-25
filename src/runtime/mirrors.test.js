@@ -117,12 +117,18 @@ test("the Advisor is told every pick of hers, what each said, and never to ask o
   assert.match(block, /So far: Ana Reed \(agreed; a doctor at the gala; said: "Yes, once"\), Bea Holt \(refused; her assistant; said: "Not my thing"\)\. One who refused is never asked again\./);
 });
 
-test("her own chat knows every one of their private words once she knows him, and none before", () => {
+test("her own chat knows every one of their private words once she knows him, and what they mean not before", () => {
   const known = herMirrorText(three({ "Sophie Sterling": { knows: "yes", code: fullCode } }), "Sophie Sterling", { date });
   for (const line of fullCode) assert.ok(known.includes(`"${line.says}" (${line.means})`), line.says);
   assert.match(known, /When he uses one, answer it as what it means\./);
   const stranger = herMirrorText(three({ "Sophie Sterling": { code: fullCode } }), "Sophie Sterling", { date });
-  assert.doesNotMatch(stranger, /Shall we kneel|prayers/);
+  assert.doesNotMatch(stranger, /Shall we kneel|prayers/, "a scene is told no more than it was");
+  // By text, one of them is how she knows him (HazePURPLEx, 2026-12-25), not sure or not at all.
+  for (const knows of ["no", "suspects"]) {
+    const texted = herMirrorText(three({ "Sophie Sterling": { knows, code: fullCode } }), "Sophie Sterling", { date, texting: true });
+    for (const line of fullCode) { assert.ok(texted.includes(`"${line.says}"`), line.says); assert.ok(!texted.includes(line.means), line.means); }
+    assert.match(texted, /one of these said to her, not in passing, is him\), she knows at once/);
+  }
 });
 
 test("any of the three with a craving of her own gets her own lines; only the one who picks is told of picks", () => {
