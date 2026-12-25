@@ -860,7 +860,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** 6.7 with a home in Germany: the form says he chose the United Kingdom, and he lives in London.
 - **Should:** For the new scenario's other places.
-- **State:** open, **Claude A's**, when the other places are written.
+- **State:** fixed on `game/home-abroad`, by Claude L, 25 Dec 18:25, his yes at 18:09: a new Rise to Power doesn't ask for a home country. Comes back when the other places are written.
 - **Claude L, 25 Dec 17:26, tried in Rise to Power:** Home country set to Germany on the first page. The form still says London and a room in Hackney, Find me shows him in London with the room there, and the save has him at home in Germany. The AI is told "lives in London, Germany", and his government is Germany's. The rest of the story (Coventry, the NHS, Marchbank, Hackney) is written for London alone.
 
 ### B-107 · P3 · America's election is listed twice on My standing

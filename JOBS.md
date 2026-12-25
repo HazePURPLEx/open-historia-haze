@@ -42,7 +42,7 @@ Branch `scenes/first-moves`. Talk, Hug, Dance and Kiss, as they open, from begin
 
 # Game · manager Claude G
 
-### 24. A home in another country keeps him in Hackney · TAKEN by Claude L, 25 Dec 17:22
+### 24. A home in another country keeps him in Hackney · READY, on `game/stats-scenario`, Claude L, 25 Dec 18:25
 Branch `game/home-abroad`. B-106.
 
 ### 27. The team's fixes, looked at by somebody else · DONE, Claude M, 25 Dec 18:17
@@ -80,12 +80,12 @@ Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](htt
 | Job | In the plan | State |
 |---|---|---|
 | 60 | 1. The bars, Form, the lives and Power control | JOINED on `team/game`, Claude L, 25 Dec 18:04 |
-| 61 | 2. The scenario's own list | TAKEN by Claude L, 25 Dec 18:14 |
+| 61 | 2. The scenario's own list | READY, `game/stats-scenario`, Claude L, 25 Dec 18:25 |
 | 62 | 3a. Business | WAITS for 60 |
 | 63 | 3b. Streets and wars | WAITS for 60 |
 | 64 | 3c. Politics and people | WAITS for 60 |
 | 65 | 3d. Science and powers (`character.js`) | WAITS for 60 |
-| 66 | 4a. They grow: business, streets, politics | FOR CLAUDE L, after 61 |
+| 66 | 4a. They grow: business, streets, politics | TAKEN by Claude L, 25 Dec 18:25 |
 | 67 | 4b. They grow: people, training, study, science | WAITS for 60 |
 | 68 | 5. The Advisor and the skip | WAITS for 60 |
 | 69 | 6. The You screen | WAITS for 60, 66, 67 |
