@@ -48,7 +48,7 @@ def follow(who,V,F_,slot,sleeve=None,skirt=False,collar=False,loose=.010,even=.0
         leg=soft((hip+.03-y)/.14)*(np.abs(V[:,0])<(.32 if sleeve is None else .9))*(1 if sleeve is None else (~sleeve)); shin=soft((J('lowerleg01.L')[1]+.03-y)/.12); gl=[x for l in legs for x in l]; rest=(T[:,trunk]*leg[:,None]).sum(1); lg=T[:,gl].sum(1); al=lg+rest; T[:,trunk]*=(1-leg)[:,None]; on=leg>0
         T[np.ix_(on,gl)]=0; T[on,legs[1][0]]=(al*(1-shin))[on]; T[on,legs[2][0]]=(al*shin)[on]
     if top or skirt:
-        s=soft(V[:,0]/(.26+.5*np.maximum(0,hip-y))+.5)
+        s=soft(V[:,0]/(.26+.5*np.maximum(0,hip-y)+1.1*np.maximum(0,hip-y-.22))+.5)   # (low down a long skirt goes over from the one leg to the other so slowly that it never folds when the knees come together)
         for l,r_ in legs: w_=T[:,l]+T[:,r_]; T[:,l]=w_*s; T[:,r_]=w_*(1-s)
     T/=np.maximum(T.sum(1,keepdims=True),1e-9)
     # how surely each point goes with the skin under it: close on it, surely; hanging free, as the cloth round it goes
