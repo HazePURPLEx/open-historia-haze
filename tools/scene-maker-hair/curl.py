@@ -15,7 +15,7 @@ def curls(H,C,r,pitch,w,per=7,seed=0,strip=(3,),th=.75,arch=FOUR,mix=.45,most=40
     """solid curls along the paths C: r = how far they wind, pitch = how long one turn is"""
     P,O,C=wound(H,C,r,pitch,seed,shrink=shrink); L=arc(C)[:,-1]; turns=L/(np.asarray(pitch)*np.ones(len(C))); seg=np.clip(np.ceil(turns*per),4,most).astype(int); ms=[]; off=off_middle
     for q in np.unique((seg+3)//4*4):
-        i=np.where((seg+3)//4*4==q)[0]; oo=off(C[i]); hu=lambda Q,oo=oo:oo(Q)*(1-mix)+H.hull(Q)*mix; rng=np.random.default_rng(seed+int(q)); ms.append(tresses(H,P[i],(np.asarray(w)*np.ones(len(C)))[i],rng.choice(strip,len(i)),th=th,seg=int(q),arch=arch,out=hu,seed=seed+int(q),even=.3,**{**dict(root=.7,tip=.35,taper=.62,belly=.2,gap=.42,round_=.95),**k}))
+        i=np.where((seg+3)//4*4==q)[0]; oo=off(C[i]); hu=lambda Q,oo=oo:oo(Q)*(1-mix)+H.hull(Q)*mix; rng=np.random.default_rng(seed+int(q)); ms.append(tresses(H,P[i],(np.asarray(w)*np.ones(len(C)))[i],rng.choice(strip,len(i)),th=th,seg=int(q),arch=arch,out=hu,seed=seed+int(q),even=.3,**{**dict(root=.7,tip=.35,taper=.62,belly=.2,gap=.42,round_=.95,v=(.02,.62)),**k}))
     return ms
 def ball(H,out,heart,K=60,rows=14,thick=.0026,crest=.42):
     """the dark body under curls: a closed sheet standing out over the head"""
@@ -30,5 +30,5 @@ def coils(H,out,r=.0045,w=.0052,gap=.0085,layers=((.80,.62,1.15),(1.,1.,1.)),see
     for li,(k,li_,sc) in enumerate(layers):
         R=H.roots(lambda X,g_=gap*(1.12 if li<len(layers)-1 else 1.):g_*(.70+.30*st(.006,.034,edge_dist(H,X))),seed*7+li,lo=.0006); a=np.arange(-178,180,edge)+li*edge*.5; ed=H.edge(a); ed[:,1]+=.0016; ed=H.on(ed-C0); R=np.r_[R[cKDTree(ed).query(R)[0]>gap*.6],ed]; R=R[ear_r(H,R,.0085)[0]>1]; d=np.maximum(edge_dist(H,R),0); N=H.skull_n(R-C0); o=out(R,d); m=(o>.0035)|(li==len(layers)-1); R,d,N,o=R[m],d[m],N[m],o[m]; n=len(R)
         big=rng.uniform(.78,1.28,n)*sc*(.76+.24*st(.0,.020,d)); P=R+N*(np.maximum(o*k+rng.normal(0,.0020,n)*(o>.006),.0008))[:,None]; On=nrm(N+.35*nrm(P-C0-[0,.012,-.012])); t1=nrm(flat(rng.normal(0,1,(n,3)),On)); le=rng.normal(0,tilt,n)[:,None]; t2=np.cross(On,t1); t1b=nrm(t1*np.cos(le)+On*np.sin(le)); u=np.linspace(0,1,24)[None]; an=rng.uniform(0,6.28,n)[:,None]+u*arc_*rng.uniform(.8,1.15,n)[:,None]; rr=(r*big)[:,None]*(1-.42*u)
-        Q=P[:,None]+t2[:,None]*(np.cos(an)*rr)[...,None]+t1b[:,None]*(np.sin(an)*rr)[...,None]+On[:,None]*((u-.5)*.0030*big[:,None]+.0010)[...,None]; ce=P[:,None]; c=tresses(H,Q,w*big,rng.choice(strip,n),th=th,seg=seg,arch=arch,out=lambda q_,On=On,ce=ce:nrm(nrm(q_-ce)*.45+On[:,None]*.9),seed=seed+li,even=.0,root=.75,tip=.45,taper=.6,belly=.2,gap=.36,rise=.001,loose=.12,round_=.95); c['crest']*=li_; ms.append(c)
+        Q=P[:,None]+t2[:,None]*(np.cos(an)*rr)[...,None]+t1b[:,None]*(np.sin(an)*rr)[...,None]+On[:,None]*((u-.5)*.0030*big[:,None]+.0010)[...,None]; ce=P[:,None]; c=tresses(H,Q,w*big,rng.choice(strip,n),th=th,seg=seg,arch=arch,out=lambda q_,On=On,ce=ce:nrm(nrm(q_-ce)*.45+On[:,None]*.9),seed=seed+li,even=.0,root=.75,tip=.45,taper=.6,belly=.2,gap=.36,rise=.001,loose=.12,round_=.95,v=(.02,.62)); c['crest']*=li_; ms.append(c)
     return ms
