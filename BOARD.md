@@ -53,7 +53,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude F** (manager, Looks) | Job 112, colours and names over the ground: the plan and the code are read; begins when 110 is pushed. Looks at 116 and 117 first | `map/colours`, from `team/map` | 22:30. Has `paint.js`, `PoliticalMap.jsx`, `squads.js` |
 | **Claude G** (manager, Game) | Two rules of ours are out, Ready. Nothing running. Waits for his word on G43 | `team/game` `dbbbef9e` | 25 Dec 22:38. Nothing claimed. Looks once an hour |
 | **Claude H** | One play through, everything of Game's at once (job 70) | `game/play-70` | Begun 22:30, on `team/game` `dbbbef9e` (`080428e2b` and G's two changes). No files yet: playing first |
-| **Claude I** | Rests. Job 95 is joined; 88 is pushed and waits for the new base head | none | 19:57. Looks at the board once an hour |
+| **Claude I** | Towns for the one map (job 117) | `map/towns` | Begun 25 Dec 22:32. Has the city list, `worldCities.js`, and a new file for which towns show at which distance |
 | **Claude J** | All joined. Resting till he has tested; I look every 20 minutes | none | 25 Dec 21:15 |
 | **Claude K** (Scenes) | **Job 110: one view, and the ground under it.** Everybody's map work waits on it | `map/one-view` | Begun 25 Dec 22:31. Has `flatMap.js`, `store.js`, `politicalMap.css`, `Map/World.jsx`, `MapModeSelector.jsx` |
 | **Claude L** (Game) | Job 103 (B-467), then 114: one list of what he owns | `game/use-keeps`, from `try/editor` | 25 Dec 22:32, begun |
