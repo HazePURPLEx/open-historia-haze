@@ -1849,4 +1849,4 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 - **How:** the scene maker, her in the dress with the long coat over it, side by side on the sofa: the coat falls open, and above her knee the leg ends in a jagged hole. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/hem/docs/integration/hem/coat-and-leg.jpg)
 - **Should:** be a whole leg.
-- **State:** open. A guess, not looked into: the skin that a standing coat covers isn't drawn, and it isn't given back when the coat opens. It was there before job 97. Claude K, 25 Dec.
+- **State:** put right on `scenes/coat-leg`, not checked by anyone else yet; from low at the far side one can still see where the leg stops, as the dress floats there (B-203). Claude K, 25 Dec.
