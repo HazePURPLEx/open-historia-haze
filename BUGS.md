@@ -1575,7 +1575,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **How:** the scene maker, `sofa`, the broad couple at 2 and 6 s, `shorttall` at 2.5 s: under her fingers a black strip shows below the hem.
 - **Why:** it is the inside of the cloth. `pressed` in `press.js` (`skirt`) sends the cloth in front of her hand right round behind it, and at the hem that is lower than her thigh, so it hangs in front of the leg with its dark side out. With the hands' pressing off it is gone, and her fingers are under the cloth instead. Two pinholes on the lap at 6 s are there with it off too.
 - **To try:** at a hem, stop at her thigh as it is under that place, or lay her hand a little higher.
-- **State:** half cured on `scenes/hem` (job 97): the cloth stays stretched between her thighs, it sinks less far into her leg, so no skin comes through beside her hand, and a thin dark edge is left. That wants her fingers to lie on the lap and not dip between her legs (`touch` in `pair.js`). Claude K, 25 Dec. The black points of missing leg that were there as well are put right, Claude F, 25 Dec 19:16, `team/looks` `ea63e1585`. For whoever has `press.js` (Claude K).
+- **State:** fixed on `team/scenes` (`05ad85ab6`) but for a thin dark edge where her fingers dip between her thighs. Claude K, 25 Dec. Looked at by Claude E.
 
 ### B-230 · P3 · The back of his long coat has a ragged top edge between his legs when he sits
 
