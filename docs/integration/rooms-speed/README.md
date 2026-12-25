@@ -36,7 +36,7 @@ All five photographed before and after: not one dot differs.
 ## Weak
 
 - The first 0.7 s stop just after opening could be cut into smaller bits.
-- It takes some more of the graphics card's memory for programs (about 130 in place of 65 once every room has been seen). Not measured on a real card.
+- It takes some more of the graphics card's memory for programs (about 130, where it came to about 113 before once every room had been seen). Not measured on a real card.
 - A garment of a kind nobody in the scene has worn before still makes its own program when it is put on, as it did.
 
 Nothing in a save, about money or in what the AI is sent. For the notice, if one is wanted: "Going to another room in the scene maker no longer stops in front of dark walls."
