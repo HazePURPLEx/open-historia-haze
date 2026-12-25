@@ -87,11 +87,8 @@ His words (25 December, 19:41): "icons for things you bought / own / places wher
 
 2, 3, 4 and 4b can go side by side once 1 is in; 2 and 4b meet in `paint.js`: agree it first.
 
-## For him to say
-
-His mark on the map: are the three pictures right?
-
 ## What he decided (25 December, 19:29)
 
 1. The pictures: fine as they are.
 2. No turning or tilting on the Atlas any more: fine.
+3. His mark on the map: all three pictures are right (22:01).
