@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { addGameDays } from "./gameDates.js";
 import { normalizePerson, withPersonStat } from "./person.js";
 import { describeRecordChanges, undoRecordChange, withRecordChange } from "./recordChanges.js";
-import { BARS, barDoes, barExtra, barValue, BUILDS, CHOSE, counted, FORM_DAYS, formOf, formWords, hasYourStats, levelOf, levelWords, LIVES, onForm, POWER_CONTROL, SIZES, statsAtWork, TOLD, toNextLevel, withYourStatsBegun, yourStatRows } from "./yourStats.js";
+import { BARS, barDoes, barExtra, barValue, BUILDS, CHOSE, counted, FORM_DAYS, formOf, formWords, hasYourStats, lastMonth, levelOf, levelWords, LIVES, onForm, POWER_CONTROL, SIZES, statsAtWork, TOLD, toNextLevel, withYourStatsBegun, yourStatRows } from "./yourStats.js";
 
 const ALL = [...BARS, ...LIVES, POWER_CONTROL].map((one) => one.key), DAY = "2016-01-04";
 const world = (values = {}, more = {}) => withYourStatsBegun({ person: { home: "United Kingdom", stats: yourStatRows(), values: { ...Object.fromEntries(ALL.map((key) => [key, 0])), ...values } }, character: { powers: [{ name: "Shield" }] }, ...more });
@@ -119,4 +119,11 @@ test("his own word still sets one, and an Undo puts back the bar with what built
   const kept = withRecordChange(one, two, { source: "Advisor", date: DAY, round: 1 }), back = undoRecordChange(kept, kept.recordChanges.at(-1).id);
   assert.equal(back.undone.length, 1);
   assert.deepEqual(normalizePerson(back.world.person), normalizePerson(one.person));
+});
+
+test("this month is one month, whatever he skips by, and how he began moved nothing (B-472)", () => {
+  const first = counted(world({ fitness: 30 }), { what: "training", date: "2016-01-31", why: "Gym" }).world, two = counted(first, { what: "training", date: "2016-03-01", why: "Gym" }).world;
+  assert.equal(lastMonth(two, "fitness", "2016-03-01").by, 1.3);
+  assert.equal(lastMonth(withYourStatsBegun(first), "fitness", "2016-01-31"), null);
+  assert.equal(barValue(withYourStatsBegun(first), "fitness"), 31.3);
 });

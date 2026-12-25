@@ -749,7 +749,7 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
 // `before`: the world the period began with; `days`: what settleSchedule gave.
 export const trainingKept = (before, days, from, to) => {
   const s = normalizeSchedule(days?.world?.schedule), routines = s.entries.filter((entry) => ["routine", "work"].includes(entry.kind));
-  const body = (entry) => buildsOf(entry.builds).some((build) => build.change > 0 && [fold(build.stat), progressKey(days.world, build.stat)].includes("fitness")), names = new Set(routines.filter(body).map((entry) => fold(entry.what)));
+  const body = (entry) => buildsIn(days.world, entry).some((build) => build.change > 0 && [fold(build.stat), progressKey(days.world, build.stat)].includes("fitness")), names = new Set(routines.filter(body).map((entry) => fold(entry.what)));
   const powers = new Set(list(days?.world?.character?.powers).map((power) => fold(`Train ${power?.name}`))), waiting = new Set(normalizeSchedule(before?.schedule).plans.filter((plan) => plan.status === "planned").map((plan) => plan.id));
   const plans = s.plans.filter((plan) => plan.kind === "training" && plan.status === "done" && !powers.has(fold(plan.what)) && diffGameDays(plan.date, to) > 0 && (diffGameDays(from, plan.date) >= 0 || waiting.has(plan.id)));
   const running = (plan) => routines.find((entry) => same(entry.what, plan.what));
@@ -785,19 +785,22 @@ export const fadingStats = (world) => {
 // whatever a month of it was said to build; and nothing of those fades here (growingLife.js withEased): { world, gains }.
 const A_SESSION = { fitness: "training", intellect: "study", ringControl: "powerTraining" };
 const barOf = (world, stat) => { const key = hasYourStats(world) ? personStatRow(world?.person, stat)?.key : ""; return isYourBar(key) ? key : ""; };
+// What a routine builds; and one that only names a bar its sessions train ("Fitness", with no figure) trains it, as the figure counts for
+// nothing there (BUGS.md B-473: such a routine was kept and built nothing).
+const buildsIn = (world, entry) => [...buildsOf(entry.builds), ...String(entry.builds ?? "").split(/[,;\n]/).map((part) => part.trim()).filter((part) => A_SESSION[barOf(world, part)]).map((stat) => ({ stat, change: 1 }))];
 const trainedByRoutines = (world, plans, building) => {
   if (!hasYourStats(world)) return { world, gains: [] };
-  const facts = building.flatMap((entry) => { const month = sessionsAMonth(entry); return list(plans).filter((plan) => !plan.away && plan.items.some((item) => item.id === entry.id)).flatMap(({ date }) => buildsOf(entry.builds).flatMap((build) => {
+  const facts = building.flatMap((entry) => { const month = sessionsAMonth(entry); return list(plans).filter((plan) => !plan.away && plan.items.some((item) => item.id === entry.id)).flatMap(({ date }) => buildsIn(world, entry).flatMap((build) => {
     const stat = barOf(world, build.stat);
     return !stat || !(build.change > 0) ? [] : [{ date, why: entry.what, ...(A_SESSION[stat] ? { what: A_SESSION[stat] } : { stat, by: build.change / Math.max(1, month) }) }];
   })); }).sort((a, b) => compareGameDates(a.date, b.date));
-  const next = facts.reduce((now, fact) => countedBar(now, fact).world, world), keys = [...new Set(building.flatMap((entry) => buildsOf(entry.builds).map((build) => barOf(world, build.stat))).filter(Boolean))];
+  const next = facts.reduce((now, fact) => countedBar(now, fact).world, world), keys = [...new Set(building.flatMap((entry) => buildsIn(world, entry).map((build) => barOf(world, build.stat))).filter(Boolean))];
   return { world: next, gains: keys.map((key) => ({ stat: personStatRow(next.person, key).label || key, change: Math.round((barValue(next, key) - barValue(world, key)) * 10) / 10 })).filter((gain) => gain.change) };
 };
 export const settleRoutines = (saved, plans, { player = "" } = {}) => {
   const s = normalizeSchedule(saved?.schedule);
   const trained = list(plans).length ? trainedByRoutines(saved, plans, s.entries.filter((entry) => entry.builds)) : { world: saved, gains: [] }, world = trained.world;
-  const building = s.entries.filter((entry) => entry.builds && buildsOf(entry.builds).length);
+  const building = s.entries.filter((entry) => entry.builds && buildsIn(world, entry).length);
   if (!list(plans).length) return { world, gains: [], kept: [] };
   const fading = s.settings.fade !== "off" && Object.keys(s.built).length > 0;
   // No routine builds anything now and nothing fades: what an earlier skip's did is no longer this skip's (review,
@@ -826,9 +829,9 @@ export const settleRoutines = (saved, plans, { player = "" } = {}) => {
     // switched off was counted over the whole period ("Final-year lectures: 0 of 21" in October, for lectures that
     // ended in March: HazePURPLEx's save, 2026-12-13), and is now left out of the count.
     const ran = entry.active ? list(plans).filter((plan) => (!entry.from || diffGameDays(entry.from, plan.date) >= 0) && (!entry.until || diffGameDays(plan.date, entry.until) >= 0)).length : 0;
-    if (ran) kept.push({ what: entry.what, sessions, of: Math.round((month * ran) / MONTH_DAYS) });
+    if (ran) kept.push({ what: entry.what, sessions, of: Math.max(sessions, Math.round((month * ran) / MONTH_DAYS)) });
     if (!sessions || !month) continue;
-    for (const build of buildsOf(entry.builds).filter((one) => !barOf(world, one.stat))) {
+    for (const build of buildsIn(world, entry).filter((one) => !barOf(world, one.stat))) {
       const key = progressKey(world, build.stat);
       // (With what he has found of training, of people and of staying hidden: techAtWork.js.)
       progress[key] = (progress[key] || 0) + withTechOnStat(world, personStatRow(world?.person, build.stat), (build.change * sessions) / month);
@@ -840,7 +843,7 @@ export const settleRoutines = (saved, plans, { player = "" } = {}) => {
   for (const [key, value] of Object.entries(progress)) {
     const whole = Math.trunc(value + (value > 0 ? 1e-9 : -1e-9));
     if (!whole) continue;
-    const said = building.flatMap((entry) => buildsOf(entry.builds)).find((build) => progressKey(world, build.stat) === key)?.stat || key;
+    const said = building.flatMap((entry) => buildsIn(world, entry)).find((build) => progressKey(world, build.stat) === key)?.stat || key;
     const row = personStatRow(next?.person, said);
     if (row) {
       const now = personStatValue(next, row.key) ?? 0;

@@ -46,6 +46,14 @@ test("each session of a routine counts by the one figure for it, on its day, and
   for (const key of ["fitness", "charm", "ringControl"]) assert.equal(barValue(cut, key), barValue(whole.world, key), key);
   assert.deepEqual(whole.world.schedule.built, {}, "nothing of it fades by the old way");
 });
+test("a routine that only names a bar its sessions train builds it, and what it was kept is never more than it was due (B-473, B-474)", () => {
+  const start = world({ schedule: { entries: [{ id: "g", kind: "routine", what: "Gym", every: "mon, wed, fri", builds: "Fitness", active: true }, { id: "p", kind: "routine", what: "Papers", every: "tue", builds: "his mood", active: true }] } }, { fitness: 10 });
+  const done = settleRoutines(start, periodPlan(start, "2016-01-31", "2016-02-29"), { player });
+  assert.equal(barValue(done.world, "fitness"), Math.round((10 + 13 * 1.3) * 10) / 10);
+  assert.deepEqual(done.kept, [{ what: "Gym", sessions: 13, of: 13 }]);
+  const old = { ...start, person: { ...start.person, yours: undefined } };
+  assert.deepEqual(settleRoutines(old, periodPlan(old, "2016-01-31", "2016-02-29"), { player }).kept, []);
+});
 test("the Warlord takes, the Architect arranges, the Paragon is loved and hides the rest", () => {
   const start = world({ household: {} }), home = (household) => between(start, { household }), sheet = (more) => between(start, { character: { ...start.character, ...more } });
   assert.deepEqual(built(sheet({ rivals: [{ name: "Kelvin", status: "broken" }] })), { warlord: 5 });

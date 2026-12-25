@@ -982,10 +982,13 @@ const PanelChrome = ({
     );
 };
 
+const hasSkipped = (game) => Number(game?.round) > 1;
 // What today has cost and what the last skip really sent, under the skip buttons
 // (AI/requestBudget.js). A player on a free key has a few hundred requests a
 // day and, until this line, no way to see them going.
 const RequestsTodayCaption = () => {
+    // (A game with no skip of its own yet says nothing of one: the count was another game's, BUGS.md B-475.)
+    const skipped = useRuntimeState("game", hasSkipped);
     const [day, setDay] = useState(() => requestDay());
     useEffect(() => {
         const refresh = () => setDay(requestDay());
@@ -1009,7 +1012,7 @@ const RequestsTodayCaption = () => {
             {day.noLimit
                 ? <><span data-no-translate>{day.used}</span> AI requests used today</>
                 : <><span data-no-translate>{day.used}</span> of <span data-no-translate>{day.limit}</span> AI requests used today</>}
-            {sent > 0 && <>
+            {skipped && sent > 0 && <>
                 <br />
                 {/* Whole lines, one string each, so a language pack translates the sentence and not its pieces (docs/i18n.md). */}
                 <span>{sent === 1 ? "the last skip sent 1" : `the last skip sent ${sent}`}</span>

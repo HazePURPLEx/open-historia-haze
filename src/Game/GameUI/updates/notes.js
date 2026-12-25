@@ -53,7 +53,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // runtime/circle.js, runtime/skipNights.js.
+  // runtime/circle.js, runtime/skipNights.js; runtime/yourStats.js, runtime/schedule.js, phoneKit.jsx (docs/integration/play-70).
   {
     id: "2026-12-more-by-itself",
     kind: "minor",
@@ -63,6 +63,10 @@ const NEW_UPDATES = [
       items: [
         "Everybody new your events name in a time skip gets a card. Before, it stopped at three.",
         "A first night with somebody can happen in a time skip now, and it's counted. Before, it had to wait for a scene.",
+        "Whoever you meet in a time skip is with the people you know, and you can text them. They stood under Haven't met.",
+        "The line under each of your stats counts one month. It counted two, and on your first day it counted how you began.",
+        "A routine that only says Fitness, with no number, builds it now. It was kept and did nothing.",
+        "The Shop's buttons have room for their words.",
       ],
     }],
   },
