@@ -62,10 +62,10 @@ const NEW_UPDATES = [
       title: "Everything on your body",
       items: [
         "Your Things page shows you with a place for everything: head to feet, both hands, both wrists, pockets, a holster and every bag you have with you.",
-        "In the middle is you, dressed in what you have on. Under Change you say what a thing looks like and its colour.",
+        "In the middle is you, dressed in what you have on. Under Change you say what a thing looks like, where it goes, and whether it's hidden.",
         "Press a place to see what's in it and what could be, or drag a thing from one place to another. On a phone, hold it for a moment first.",
         "Have a glass, smoke one or share it with a friend, straight from the page. At the top it says how clear-headed you are.",
-        "Say where a thing goes, whether it's hidden, and whether it's something to drink or smoke, under Change.",
+        "The Shop sells hats, gloves, belts, a holdall, a holster, drink and tobacco. What you buy knows where it goes and how it looks on you.",
         "At the bottom you read exactly what your Advisor is told of what you have on you.",
       ],
     }],
