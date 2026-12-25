@@ -156,11 +156,11 @@ export const startPage = ({ root, canvas, stage, crew, base = "assets/", xray = 
   const PIC = [192, 172], keyOf = (pose) => { const { time, hold: h, ease, auto: a_, chosen: c_, ...rest } = poseKept(app.scene, pose), folk_ = idsOf(app.scene).map((id) => { const p = peopleOf(app.scene, id); return WHO.map((w) => [id, p[w].shape, p[w].look, p[w].away]); }); void a_; void c_; void time; void h; void ease; return hash(JSON.stringify([rest, folk_, app.scene.place, app.scene.furniture, app.scene.covers])); };
   const keepPicture = (key, pic) => { if (pictures.size > 500) pictures.delete(pictures.keys().next().value); pictures.set(key, pic); };
   app.picture = (i) => { const p = app.move.poses[i], key = keyOf(p); if (!pictures.has(key)) later(); return pictures.get(key) || ""; };
-  const free = () => !dressing && !app.playing && !app.at && !app.fitting && !hold.held && before === null && !home.on && !hidden && !app.closed;
+  const free = () => !stage.waiting && !dressing && !app.playing && !app.at && !app.fitting && !hold.held && before === null && !home.on && !hidden && !app.closed;
   const later = () => { if (!queue) queue = setTimeout(draw, 60); };
   const drawOne = () => { const i = [app.p, ...app.move.poses.keys()].find((k) => !pictures.has(keyOf(app.move.poses[k]))); if (i === undefined) return false; const key = keyOf(app.move.poses[i]); let pic = ""; try { mover.pose(poseAlone(app.move.poses[i], crew.on, app.scene)); beside(app.move.poses[i]); calmly_(); pic = snapshot(...PIC) || ""; } catch (e) { console.error(e); } keepPicture(key, pic); return true; };
   // Before a scene plays, as many as can be had at once.
-  const drawSome = (long) => { if (dressing) return; const from = now(); while (now() - from < long && drawOne()); repose(); strip.show(); };
+  const drawSome = (long) => { if (dressing || stage.waiting) return; const from = now(); while (now() - from < long && drawOne()); repose(); strip.show(); };
   const draw = () => { queue = 0; if (!free()) { if (!app.closed) queue = setTimeout(draw, 500); return; } if (!drawOne()) return; repose(); strip.show(); later(); };
   app.cover = () => { const k = keyOf(app.move.poses[0]); return pictures.get(k) || ""; };
   app.portrait = (w) => { const was = app.fitting, who = app.who; try { app.who = w; app.fitting = true; stand(); calmly_(); return snapshot(200, 260, { who: app.key(w) }) || ""; } catch (e) { console.error(e); return ""; } finally { app.who = who; app.fitting = was; if (was) stand(); else repose(); } };

@@ -23,7 +23,7 @@ class Tube {
   // Cells nothing fell in are filled from beside them.
   close() {
     const { r, rows } = this; for (let pass = 0; pass < 40; pass += 1) { let left = 0; const was = r.slice(); for (let i = 0; i < rows; i += 1) for (let j = 0; j < ROUND; j += 1) { const k = i * ROUND + j; if (was[k] > 0) continue; let s = 0, w = 0; const add = (q, g) => { if (was[q] > 0) { s += was[q] * g; w += g; } }; add(i * ROUND + (j + 1) % ROUND, 2); add(i * ROUND + (j + ROUND - 1) % ROUND, 2); if (i) add(k - ROUND, 1); if (i < rows - 1) add(k + ROUND, 1); if (w) r[k] = s / w; else left += 1; } if (!left) break; }
-for (let i = 0; i < rows; i += 1) { let m = 0; for (let j = 0; j < ROUND; j += 1) m += r[i * ROUND + j] / ROUND; this.mean[i] = m; } return this; }
+for (let i = 0; i < rows; i += 1) { let m = 0; for (let j = 0; j < ROUND; j += 1) m += r[i * ROUND + j] / ROUND; this.mean[i] = m; } let most = 0; for (const x of r) if (x > most) most = x; this.most = most; return this; }
   at(t, th) { const { r, rows } = this, f = clamp(t, 0, 1) * (rows - 1), i = Math.min(rows - 2, Math.floor(f)), u = f - i, g = ((th / TAU + 1) % 1) * ROUND, j = Math.floor(g) % ROUND, v = g - Math.floor(g), k = (j + 1) % ROUND, o = i * ROUND, q = o + ROUND; return mix(mix(r[o + j], r[o + k], v), mix(r[q + j], r[q + k], v), u); }
   thick(t) { const f = clamp(t, 0, 1) * (this.rows - 1), i = Math.min(this.rows - 2, Math.floor(f)); return mix(this.mean[i], this.mean[i + 1], f - i); }
 }
@@ -71,7 +71,7 @@ export class Cover {
     const { P, Q } = this.body, L = this.list, px = p[0], py = p[1], pz = p[2], more = near * near + .5 * near; let best = -1, won = null, end = 0, along = 0, round = 0;
     // (Asked hundreds of thousands of times for one move: so every part is first asked only whether it could be the one, and which way out is worked out once, at the end.)
     for (let i = 0; i < L.length; i += 1) {
-      const e = L[i]; if (skip & e.bit) continue; const w = P[e.bone], x = px - w[0], y = py - w[1], z = pz - w[2], off = x * x + y * y + z * z, room = e.most - best + 1e-6; if (off > e.far + more || off >= room * room) continue;   // (nothing of a part is further from its bone's end than `most`)
+      const e = L[i]; if (skip & e.bit) continue; const w = P[e.bone], x = px - w[0], y = py - w[1], z = pz - w[2]; const off = x * x + y * y + z * z; if (off > e.far + more) continue; const m = e.most - best; if (off >= m * m) continue;   /* (nothing of a part is further from its bone's end than `most`: it can't be deeper here) */
       const q = Q[e.bone], qx = -q[0], qy = -q[1], qz = -q[2], qw = q[3], tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x), r = e.R, t = e.t, O = t.o, W = t.w, U = t.u, V = t.v, bx = x + qw * tx + qy * tz - qz * ty + r[0] - O[0], by = y + qw * ty + qz * tx - qx * tz + r[1] - O[1], bz = z + qw * tz + qx * ty - qy * tx + r[2] - O[2], a0 = (bx * W[0] + by * W[1] + bz * W[2]) / t.long;
       // (Past its own stretch a part fades out, so that nothing jumps where one bone's hands over to the next one's.)
       const past = e.cap ? 0 : Math.max(0, e.lo - a0, a0 - e.hi) * t.long; if (past > .05) continue; const ue = bx * U[0] + by * U[1] + bz * U[2], vf = bx * V[0] + by * V[1] + bz * V[2], last = t.rows - 1, row = Math.min(t.rows - 2, Math.floor(clamp(a0, 0, 1) * last)); if (t.tops[row] - Math.sqrt(ue * ue + vf * vf) - past * 1.6 < best - 1e-6) continue;
