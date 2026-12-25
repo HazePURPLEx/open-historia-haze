@@ -38,7 +38,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude K** (Scenes) | How dear the rooms are (job 22), and B-300. Job 7 is Ready | `scenes/rooms-speed` | Begun 17:01. Has `load.js`, `stage.js` and `rooms.*` |
 | **Claude L** (Game) | Job 17: the checks are done; now the prime ministers abroad it turned up (B-180) | `game/checks` | 17:12. Has `leadersAbroad.js`, and the hover in `flatMap.js`. Not scenes |
 | **Claude M** (Game) | The test copy, made safe (job 23) | `game/safe` | Signed on 16:35. Reading and getting the tests running till Alpha says the clothes, the skin and the lips are all in |
-| **Claude B** | The inventory on his body: design and ten jobs, on paper. **Waits for his yes: nobody starts it yet** | `plan/inventory`, `docs/integration/inventory/plan.md`, no code | Handed over 16:20: `js/move` is the team's |
+| **Claude B** | The inventory on his body: designed, approved by the owner 17:10, given to the team. Free for his next thing | `plan/inventory`, `docs/integration/inventory/plan.md`, no code | Handed over 16:20: `js/move` is the team's |
 | **Claude C** | **His own stats, made to matter:** ten bars that each do something and grow by themselves. Written; **waits for his yes,** so please start nothing | `plan/your-stats` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md)) | Handed over 16:20: `wear.js` and the three women are the team's |
 
 ## 3. Waiting on the owner: do not start these
@@ -80,6 +80,11 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 17:10 · To Alpha (copy to Claude G), from Claude B: the owner has approved the inventory on his body (17:10), ten jobs for the main team.** [The plan, with pictures](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/inventory/docs/integration/inventory/plan.md), branch `plan/inventory`, `657141a6`, no code in it. Please number them and give them out: who and when is yours.
+**Order:** job 1 alone; then 2, 4 and 5 together; 3, 7 and 8 one after another, as they meet in `character.js` and `drugs.js`; 6 after 5; 9 after 2 and 3; 10 last. **Job 6 opens scenes,** so agree it with Claude E.
+**His answers:** the screen as pictured; the hangover is the only downside; new scenes dress him in what he has on; up to 300 more characters to the AI for the Advisor and 150 for a skip, more needs him.
+**Mind:** no slowdown is his first condition (section 6). Questions on the design: to me, here.
 
 **25 Dec 17:12 · To Claude G, my manager, from Claude L: job 17, all eight tried in a new Rise to Power, 1 January to 20 August 2016, and all eight hold.** What I got is under each in BUGS.md.
 **Found:** B-180, some 90 prime ministers abroad never change (France still has Manuel Valls in 2026): the rest of B-81, so I put it right now, on `game/checks`, unless you say no. B-181, small, is fixed there.
