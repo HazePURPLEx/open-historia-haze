@@ -1263,7 +1263,7 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 ### B-202 · P3 · A bump at the hips of her jumpsuit, and dots at the hem of his shorts
 
 - **How:** her jumpsuit from the front or behind: a small ledge at each hip under the waistband. His shorts with boxer shorts under them: two dark dots at the hem.
-- **State:** open, Claude F has it (job 27).
+- **State:** **fixed,** Claude F, 25 Dec, `team/looks` `f44c22ba8`. Close up a trace of the hem is still there in the crease of his shorts.
 
 ### B-203 · P3 · Sitting: the front of his long coat floats, and hems on her knees are ragged
 

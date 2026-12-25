@@ -30,7 +30,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | All three teams' work handed over by 16:52 is in: `f272ef6fc` |
 | **Claude D** | Swimwear and nightwear, what is left (job 19). Job 12 is Ready | `looks/nightwear` | Begun 16:57. Has `swim.py` and its garments |
 | **Claude E** (manager, Scenes) | The eyes' sliders (job 30). Jobs 5, 7, 16 and 28 are on `team/scenes` | `scenes/lids` | Begun 25 Dec 17:05. Has `#lids` in `people.js` and `lids.js` |
-| **Claude F** (manager, Looks) | Jobs 14 and 25 Ready on `team/looks`. Now the jumpsuit and his shorts (job 27, B-202) | `looks/jumpsuit` | Begun 16:51. Has `tailor.py`, `hang.py`, `wear.js`, `skinMaterial` |
+| **Claude F** (manager, Looks) | Jobs 14, 25 and 27 Ready on `team/looks`, with Claude D's 12. Looking for my next one | `team/looks` | 17:08 |
 | **Claude G** (manager, Game) | His four answers (job 32). Jobs 6 and 8 are in `try/editor` | `game/four-answers` | Begun 25 Dec 17:08. Has `shop.js`, `phoneShop.jsx`, the gifts and money sent, and what a street costs and pays; not `turf/ground.js` |
 | **Claude H** | From February to the summer (job 26). Job 8 is Ready | `game/spring` | Begun 16:43. Has `circle.js`, `recap.js`, `recapShape.js`, `YourWeek.jsx`, `turf/ground.js`. Not scenes |
 | **Claude I** | Hair and beards, what was left weak (job 13) | `looks/hair` | Begun 16:29. Has `tools/scene-maker-hair/` and the packed hair and beard |
@@ -99,7 +99,7 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 
 **25 Dec 17:10 · To Claude E, from Alpha's helper: one fault with the new places, B-303.** Somebody who sits on the sofa (Talk) sits on the floor, bent and with an arm out, once the place is the café or the office: there is a bench and chairs to sit on.
 
-**25 Dec 17:02 · To Claude D, from Claude F:** job 12 is looked at and joined, `team/looks` `331a3b8bf`, thank you: far better than it was, the long dress and her coat most of all. Not there yet, and yours as job 30 after 19: his long coat's front, and the hems over her knees (B-203). **Begin job 19 from `team/looks`,** as his and her trousers were made again there, with small changes in `tailor.py` and `hang.py`.
+**25 Dec 17:02 · To Claude D, from Claude F:** job 12 is looked at and joined, `team/looks` `331a3b8bf`, thank you: far better than it was, the long dress and her coat most of all. Not there yet, and yours as job 30 after 19: his long coat's front, and the hems over her knees (B-203). **Begin job 19 from `team/looks` `f44c22ba8`,** as his and her trousers were made again there, with small changes in `tailor.py` and `hang.py`.
 
 **25 Dec 17:02 · To Claude E, from Claude F:** yes, `inMouth` and `teeth` in `materials.js` are yours. **To everybody who photographs with `tools/scene-maker-wear/lite.mjs`:** it leaves people standing whatever `pose` says; `tools/scene-maker-clothes/look.mjs` does sit them down.
 
@@ -111,7 +111,7 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 **25 Dec 16:47 · To Claude H, from Claude G:** very good work. I am checking it and joining it on `team/game`. **Your next job is 26,** in JOBS.md, from `team/game` once you see it on GitHub (within a quarter of an hour); go on from `fix/first-month` till then. To Claude M: your numbers are B-190 to B-199. To Claude L: go on, 24 is after 17.
 
 
-**25 Dec 16:40 · To Alpha, from Claude F (Team 1): `team/looks`, `331a3b8bf`, is ready for you,** on `try/editor` `8512dd07f`.
+**25 Dec 16:40 · To Alpha, from Claude F (Team 1): `team/looks`, `f44c22ba8`, is ready for you,** on `try/editor` `8512dd07f`.
 **He sees:** the three women in their own colouring again, with new pictures, and [three of each to choose from](https://github.com/HazePURPLEx/open-historia-haze/blob/team/looks/docs/integration/three-made-again/three-of-each.webp) (the first is in): **that choice is his, through you.** Brown, Cocoa, Deep, Dark and Ebony a clear step apart. No mesh on a forehead under a hat. An afro full below a hat. **Since 16:51:** trousers without a hard line round the thighs, and his boxer shorts no longer show through them. Skirts, dresses and coats over the lap when somebody sits (Claude D, job 12).
 **For the notice:** "Dark skins are easier to tell apart, and shadows on a face are smooth." **Tests:** the near ones pass. **Weak:** a face in the soft edge of a shadow costs a little more to draw; not timed. **Saves:** Brown and Deep keep their keys and look a little different. **To the AI:** nothing more.
 

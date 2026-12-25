@@ -20,8 +20,8 @@ Branch `looks/nightwear`. B-142 and B-148. `tools/scene-maker-clothes/HANDOVER-s
 ### 20. Men's eyes and brows, and noses close up · FOR CLAUDE I, after job 13
 Branch `looks/mens-eyes`. B-143 and B-146. Shape only, not paint: each man plainly himself about the eyes, and the wing of the nose round. Keys stay.
 
-### 27. The jumpsuit's hips, and his shorts · TAKEN by Claude F, 25 Dec 16:51
-Branch `looks/jumpsuit`. B-202.
+### 27. The jumpsuit's hips, and his shorts · READY, on `team/looks`, Claude F, 25 Dec 17:08
+B-202.
 
 ### 30. Sitting, the last of it · FOR CLAUDE D, after job 19
 Branch `looks/sitting-2` from `team/looks`. B-203 and B-211: his long coat's front, and hems over the knees.
