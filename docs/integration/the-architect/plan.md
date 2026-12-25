@@ -144,7 +144,36 @@ What a wife, a girlfriend or a Mirror knows of the web is one of four, on her re
 - **The day:** a vote takes two weeks, time stops on it as on any other, and whoever has more has won. No dice. A law passed is law (`laws.js`).
 - **Half the seats his, and the House is his:** nothing passes there unless he says.
 
-There is no vote in a parliament in the game today, and no party's seats are kept in a new game. Only the number of seats by party is needed, for the seven whole countries, from public results: a table in the game, not in the scenario, and no names. Elsewhere he is asked for the numbers, or the House isn't shown.
+There is no vote in a parliament in the game today, and no party's seats are kept in a new game. For the seven countries kept whole the seats by party come from public results: a table in the game, not in the scenario, and no names. Anywhere else each party's share of support, which the game has, stands for its seats out of 100. So it works in every country, and he is never asked for figures.
+
+## 6c. Other countries
+
+![America and China](abroad.webp)
+
+*His question, 19:30: "how would this work with other countries like china / america etc?"*
+
+**The web is the same everywhere.** He finds her, classes her, says how high and where: a state, a province, a city. What her class gives works in her country. Only the vote differs, by what the country's own record says (`elects` in `races.js`):
+
+| | Which | How a thing is won |
+|---|---|---|
+| **One house** | Britain, Germany, and most | Half the seats. An upper house that can only delay isn't counted |
+| **Two houses and a president** | America, and others with a president who can refuse | Half of each house: 218 of 435, and 51 of 100. If the president refuses, two thirds of each: 290 and 67. If the president is a woman of his, or his front, never refused |
+| **No vote** | China, Saudi Arabia, and any other whose record says nobody votes | **The inner circle,** below |
+
+**The inner circle.** A parliament there passes what has been decided already, so its seats aren't counted. What counts is who is listened to. Each woman of his in Politics stands in one of three rings, his to say:
+
+| Ring | | Her voice |
+|---|---|---|
+| **Close to the top** | whoever is in the room when it's decided | 5 |
+| **Runs something** | a ministry, a province, a state company | 3 |
+| **On the inside** | the party, the court, the staff | 1 |
+
+- Friends add 1 each, up to four, as in the House.
+- **They speak as he asks. Always.** A small thing takes 10 voices, a big one 20. One word from the Advisor says which. A week, and it's decided.
+- **At 30 the circle is his,** which is Politics at the national level there; with five more classes the country is his from behind, as anywhere.
+- The leader is somebody who truly lives, and stays as in the rest of the game. He needn't be touched: he hears what the room tells him.
+
+If a country begins to vote, or stops, its page changes with its record, and his women stay.
 
 ## 7. Children, and Valeria
 
