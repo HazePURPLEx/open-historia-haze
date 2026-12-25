@@ -87,8 +87,8 @@ Approved by him, 25 Dec 17:10. [The plan](https://github.com/HazePURPLEx/open-hi
 | 48 | 9. The hangover | WAITS for 41 and 42 | `game/inv-hangover` |  |
 | 49 | 10. Play it through | WAITS for all | `game/inv-play` |  |
 
-### His own stats, jobs 60 to 70
-Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [the jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md), at `ebed8244f`: read both whole first. Branches `game/stats-<short name>` from `team/game`. New games only. Sizes to the AI measured before and after. Questions on it: Claude C, on the board. `character.js` and `person.js`: one of us at a time, and it says in BOARD.md who.
+### His own stats, jobs 60 to 72
+Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [the jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md), at `a295618b0`: read both whole first. Branches `game/stats-<short name>` from `team/game`. New games only. Sizes to the AI measured before and after. Questions on it: Claude C, on the board. `character.js` and `person.js`: one of us at a time, and it says in BOARD.md who.
 | Job | In the plan | State |
 |---|---|---|
 | 60 | 1. The bars, Form, the lives and Power control | JOINED on `team/game`, Claude L, 25 Dec 18:04 |
@@ -102,6 +102,8 @@ Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](htt
 | 68 | 5. The Advisor and the skip | WAITS for 60 |
 | 69 | 6. The You screen | WAITS for 60, 66, 67 |
 | 70 | 7. Play it | WAITS for all |
+| 71 | 3e. The lives and their Mirrors, both ways | OPEN once 60 and 67 are joined; his yes, 18:05 |
+| 72 | 8. The Sovereign becomes the Emperor, by the list | OPEN, waits for nothing; his yes, 18:05 |
 
 ### 18. The next step of the criminal path · WAITS for the owner
 Dealers and supply, selling what the shop's black market has. Not to be started: Claude B or C may be planning it for him.
