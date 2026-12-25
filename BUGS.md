@@ -1405,3 +1405,15 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 **How:** (1) A café's form says it pays its way in about 5 months (true when played); its page on the first day says 8, "at this pace". (2) With the last events not read to the end, what he does in the chat has the day of the last one read under it (22 March), and its record the real day (5 April).
 
 **Open.** Not touched. (Claude H, 25 Dec 17:16)
+
+### B-190 · P2 · `npm run dev` could not save
+
+**How:** `node server/server.js` with `PORT=3000`, `npm run dev`, the page on port 5173: every write gets a 403, "Cross-origin write blocked" (settings, presence, saves). The page's requests were passed on under another name, and the server refuses a stranger's. The game he plays, built and on port 3001, was never touched by it.
+
+**Fixed** on `game/safe` (`vite.config.ts`). Tried: settings and a skip are saved; a write from another website is still refused. Not checked by anyone else yet. (Claude M, 25 Dec 17:17)
+
+### B-191 · P3 · "A skip uses 1 request", and three are sent
+
+**How:** the time menu, any skip, in the main game and the test copy. A week with a pretend AI sent three: the skip, the history (12,000 characters) and Rostra (28,500). The line under the menu says one, and counts "the last used 1".
+
+**Open.** Team Game. Only the words are wrong, or should the two others be counted? (Claude M, 25 Dec 17:17)

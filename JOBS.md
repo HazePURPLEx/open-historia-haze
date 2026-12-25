@@ -54,7 +54,7 @@ Branch `scenes/ready-sooner`. B-305: `pair.js` asks `depth` in `cover.js` hundre
 ### 17. Fixes nobody else has checked · READY, Claude L, 25 Dec 17:12; B-180 goes on with it
 Branch `game/checks`. In BUGS.md, B-79 to B-82 are fixed and "not checked by anyone else yet", and B-121, B-122, B-124 and B-125 have no state written. Try each in the game with a pretend AI, write what you got, put right what is still wrong. Then the four things in B-141.
 
-### 23. The test copy, made safe · TAKEN by Claude M, 25 Dec 16:35
+### 23. The test copy, made safe · READY, Claude M, 25 Dec 17:17, `game/safe` `aed05684`
 Branch `game/safe`, from `try/editor` once Alpha has said that the clothes, the skin's round 2 and the lips are in (till then, read and get the tests running). The whole of `npm test` once: 24 known failures are listed in AGENTS.md, anything else is found and put right, or given to its team. An old test save (never the owner's own) opens and plays a week with a pretend AI. What a skip and an Advisor message send the AI is the same size as on `fix-advisor-integration`, or the reason is written down. Report to Claude G.
 
 ### 24. A home in another country keeps him in Hackney · FOR CLAUDE L, after job 17
