@@ -11297,28 +11297,7 @@ const applySimulationResult = async ({
   // 2026-12-07). The same for the science and the household below.
   {
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
-    const settled = settleCharacterPeriod(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
-    worldWithImpacts = settled.world;
-    // His own stats the game moves by itself over the period (runtime/person.js settlePersonDrift): stress easing,
-    // suspicion fading, bills unpaid weighing on him; before the period's own lines move them further.
-    if (keepsPerson(worldWithImpacts)) {
-      const drifted = settlePersonDrift(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), unpaid: Number(settled.unpaid) > 0 ? settled.unpaid / (settled.unpaid + settled.upkeep + (settled.regular || 0) + (settled.mortgages || 0)) : 0 });
-      worldWithImpacts = drifted.world;
-      if (drifted.notes.length) logDebugEvent("turn", `His stats drifted: ${drifted.notes.join("; ")}.`, undefined, { verbose: true });
-    }
-    // Everyone's age a period older, as their cards keep it (runtime/people.js settleAges).
-    worldWithImpacts = settleAges(worldWithImpacts, normalizeString(nextGame.gameDate));
-    // What the women of his affairs give him over the period, paid by the game into his Fortune or the identity each
-    // names (runtime/affairs.js allowancesFor), as wages are: the AI never works out the numbers.
-    if (keepsHousehold(worldWithImpacts)) {
-      const given = [];
-      for (const entry of allowancesFor(worldWithImpacts.household, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate))) {
-        const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `From ${entry.name}, ${entry.days} days`, date: normalizeString(nextGame.gameDate), to: entry.to });
-        worldWithImpacts = done.world;
-        if (done.paid) given.push(`${entry.name}: ${done.paid}${done.into ? ` into ${done.into}` : ""}`);
-      }
-      if (given.length) logDebugEvent("turn", `Affairs: given him ${given.join("; ")}.`, undefined, { verbose: true });
-    }
+    // (His streets first, before his bills: the cash they pay can pay what his bank can't, settleCharacterPeriod.)
     // The streets he was fighting for and has won by now (runtime/turf/ground.js): his from the day each was won.
     {
       const won = settleFights(worldWithImpacts, normalizeString(nextGame.gameDate));
@@ -11343,6 +11322,28 @@ const applySimulationResult = async ({
       worldWithImpacts = trade.world;
       for (const entry of trade.payments) worldWithImpacts = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.text}, ${days} days`, date: to, cash: true }).world;
       if (trade.payments.length || trade.left.length) logDebugEvent("turn", `Streets: ${[...trade.payments.map((entry) => `${entry.text} ${entry.amount}`), ...trade.left.map((name) => `${name} has left the house`)].join("; ")}.`, undefined, { verbose: true });
+    }
+    const settled = settleCharacterPeriod(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
+    worldWithImpacts = settled.world;
+    // His own stats the game moves by itself over the period (runtime/person.js settlePersonDrift): stress easing,
+    // suspicion fading, bills unpaid weighing on him; before the period's own lines move them further.
+    if (keepsPerson(worldWithImpacts)) {
+      const drifted = settlePersonDrift(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), unpaid: Number(settled.unpaid) > 0 ? settled.unpaid / (settled.unpaid + settled.upkeep + (settled.regular || 0) + (settled.mortgages || 0)) : 0 });
+      worldWithImpacts = drifted.world;
+      if (drifted.notes.length) logDebugEvent("turn", `His stats drifted: ${drifted.notes.join("; ")}.`, undefined, { verbose: true });
+    }
+    // Everyone's age a period older, as their cards keep it (runtime/people.js settleAges).
+    worldWithImpacts = settleAges(worldWithImpacts, normalizeString(nextGame.gameDate));
+    // What the women of his affairs give him over the period, paid by the game into his Fortune or the identity each
+    // names (runtime/affairs.js allowancesFor), as wages are: the AI never works out the numbers.
+    if (keepsHousehold(worldWithImpacts)) {
+      const given = [];
+      for (const entry of allowancesFor(worldWithImpacts.household, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate))) {
+        const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `From ${entry.name}, ${entry.days} days`, date: normalizeString(nextGame.gameDate), to: entry.to });
+        worldWithImpacts = done.world;
+        if (done.paid) given.push(`${entry.name}: ${done.paid}${done.into ? ` into ${done.into}` : ""}`);
+      }
+      if (given.length) logDebugEvent("turn", `Affairs: given him ${given.join("; ")}.`, undefined, { verbose: true });
     }
     // What his patented and licensed gifts pay him over the period (runtime/paragonsLedger.js giftRoyaltiesFor).
     {

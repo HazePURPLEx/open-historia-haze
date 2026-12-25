@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/character.js settleCharacterPeriod, runtime/startForm.js, scripts/scenarios/rise-to-power.mjs.
+  {
+    id: "2026-12-cash-and-birthday",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Your cash and your birthday",
+      items: [
+        "When your bank can't pay your bills, the cash on you pays the rest. The bank always pays first.",
+        "Your streets pay you before your bills come out, so this month's cash can pay this month's bills.",
+        "Fate: Rise to Power now asks for your date of birth on its start form. It's filled in as the story has it, and you can change it.",
+      ],
+    }],
+  },
   // GameUI/editLook.jsx, runtime/lookAlone.js.
   {
     id: "2026-12-edit-from-page",
@@ -67,6 +81,7 @@ const NEW_UPDATES = [
         "Text Seraphina, Valeria or Sophie one of the private lines you two share, and she can know you by it.",
         "Change who leads a country abroad with an Action, and they stay: the real next leader no longer takes over from them.",
         "With your Advisor and your phone both open, the map's colours no longer slip under the phone.",
+        "Rostra finds anybody you follow, even if they haven't posted yet.",
       ],
     }],
   },

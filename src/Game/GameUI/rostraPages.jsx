@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 import { BIO_MOST, mainPosts, matchingPosts, ownKey, repliesTo } from "../../runtime/rostraNetwork.js";
-import { isFollowing, profileOf } from "../../runtime/rostraPeople.js";
+import { everyoneOn, isFollowing, profileOf } from "../../runtime/rostraPeople.js";
 import { compactCount } from "../../runtime/socialFeed.js";
 import { RS } from "./rostraLooks.js";
 import { Link } from "./window/Link.jsx";
@@ -265,12 +265,7 @@ export const ExplorePage = ({ posts, rostra, people, flags, canAct, onPerson, on
   const [words, setWords] = useState("");
   const found = useMemo(() => matchingPosts([...posts].reverse(), words), [posts, words]);
   const wanted = words.trim().toLowerCase();
-  const everyone = useMemo(() => {
-    const all = new Map();
-    for (const post of [...posts].reverse()) if (post.kind !== "player" && !all.has(post.author)) all.set(post.author, now({ author: post.author, role: post.role, country: post.country, reach: post.reach }));
-    for (const person of people) if (!all.has(person.name)) all.set(person.name, { author: person.name, role: person.role, country: "" });
-    return [...all.values()];
-  }, [posts, people, now]);
+  const everyone = useMemo(() => everyoneOn({ posts, rostra, people, now }), [posts, rostra, people, now]);
   const named = wanted ? everyone.filter((person) => person.author.toLowerCase().includes(wanted)).slice(0, 6) : [];
   const suggested = people.filter((person) => person.knows && !isFollowing(rostra, person.name)).slice(0, 5);
   const trends = rostra?.trends?.list ?? [];

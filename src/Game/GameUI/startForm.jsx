@@ -5,7 +5,7 @@
 // stats preset (startFormBuilder.jsx); the scenario's own form is never touched.
 import { useState } from "react";
 import { DateInput } from "./dateInput.jsx";
-import { formIssues, startFormLines, startFormMessage, startFormProblems } from "../../runtime/startForm.js";
+import { formIssues, startFormLines, startFormMessage, startFormProblems, startFormValues } from "../../runtime/startForm.js";
 import StartFormBuilder, { finishedForm } from "./startFormBuilder.jsx";
 
 const box = { background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 10, margin: "0.5rem 0.75rem", padding: "0.75rem 0.85rem" };
@@ -14,7 +14,7 @@ const small = { color: "rgba(255,255,255,0.6)", fontSize: "0.8rem", lineHeight: 
 const button = { background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.22)", borderRadius: 7, color: "#fff", cursor: "pointer", font: "inherit", fontSize: "0.82rem", fontWeight: 700, padding: "0.4rem 0.8rem" };
 
 export default function StartFormPanel({ form, raw = null, stats = [], disabled = false, onSend, onSaveForm = null }) {
-  const [values, setValues] = useState({});
+  const [given, setValues] = useState({});
   const [tried, setTried] = useState(false);
   const [folded, setFolded] = useState(false);
   const [sending, setSending] = useState(false);
@@ -54,6 +54,7 @@ export default function StartFormPanel({ form, raw = null, stats = [], disabled 
       </div>
     );
   }
+  const values = { ...startFormValues(form), ...given };
   const problems = startFormProblems(form, values);
   const set = (id, value) => setValues((current) => ({ ...current, [id]: value }));
   const send = async () => {

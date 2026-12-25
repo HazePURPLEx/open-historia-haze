@@ -4,7 +4,7 @@ import fs from "node:fs";
 import test from "node:test";
 import JSZip from "jszip";
 import { fileCharacterReply, normalizeCharacter, powerIsOff } from "../../src/runtime/character.js";
-import { formIssues, normalizeStartForm, startFormLines, startFormMessage, withPlayerName } from "../../src/runtime/startForm.js";
+import { formIssues, normalizeStartForm, startFormLines, startFormMessage, startFormProblems, startFormValues, withPlayerName } from "../../src/runtime/startForm.js";
 import { findIssuer, isListedOn, withRegistry } from "../../src/runtime/marketRegistry.js";
 import { ensureMarket, enterpriseOf, quoteOf } from "../../src/runtime/enterprise.js";
 import { rulesForTurn } from "../../src/runtime/ruleSections.js";
@@ -13,7 +13,7 @@ import { openVotes } from "../../src/runtime/votes.js";
 const read = async (name) => { const zip = await JSZip.loadAsync(fs.readFileSync(`scenarios/${name}`)); return { zip, pack: JSON.parse(await zip.file("scenario.json").async("string")) }; };
 const { pack } = await read("Fate-Rise-to-Power-1.0-Scenario.zip"), old = await read("Fate-London-Roboticist-6.7-Scenario.zip"), { world } = pack.data;
 const form = withPlayerName(normalizeStartForm(world.startForm), "Zed Smith"), START = "2016-01-01";
-const begun = (strength) => fileCharacterReply(structuredClone(world), startFormLines(form, { strength }).join("\n"), { date: START, player: "Zed Smith" }).world;
+const begun = (strength) => fileCharacterReply(structuredClone(world), startFormLines(form, { ...startFormValues(form), strength }).join("\n"), { date: START, player: "Zed Smith" }).world;
 const awake = (w) => normalizeCharacter(w.character).powers.filter((power) => !powerIsOff(power)).map((power) => power.name);
 
 test("nothing of it is left from the bridge, the storm or 6.6", () => {
@@ -44,8 +44,14 @@ test("three strengths, and each wakes what it says", () => {
   for (const name of ["Shield", "Teleportation", "Lightning"]) assert.ok(!genius.includes(name), name);
 });
 test("the start's own lines: his age, home, money, parents and what they went through", () => {
-  const lines = startFormLines(form, { strength: "full" });
-  assert.ok(lines.some((line) => line === "[CHARACTER] born set | 19 March 1997"));
+  const lines = startFormLines(form, { ...startFormValues(form), strength: "full" });
+  // His date of birth is asked, filled in as the story has it, for him to change; never under 18 (B-126).
+  assert.deepEqual(startFormValues(form), { born: "1997-03-19" });
+  assert.equal(lines.filter((line) => /born set/.test(line)).length, 1);
+  assert.equal(normalizeCharacter(begun("ring").character).born, "1997-03-19");
+  const older = fileCharacterReply(structuredClone(world), startFormLines(form, { strength: "ring", born: "1990-06-02" }).join("\n"), { date: START, player: "Zed Smith" }).world;
+  assert.equal(normalizeCharacter(older.character).born, "1990-06-02");
+  assert.ok(startFormProblems(form, { strength: "ring", born: "1998-01-02" }).born && !startFormProblems(form, { strength: "ring", born: "1998-01-01" }).born);
   assert.ok(lines.some((line) => /Lorraine Smith/.test(line)) && lines.some((line) => /Martin Smith/.test(line)));
   assert.match(startFormMessage(form, { strength: "ring" }), /^\[NEW LIFE\]/);
 });
