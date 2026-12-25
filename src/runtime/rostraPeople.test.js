@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import {
-  DM_MAX_CHARS, ROSTRA_MESSAGES_MOST, followingPosts, isFollowing, normalizeRostra, profileOf, rostraPrivatePromptBlock,
+  DM_MAX_CHARS, ROSTRA_MESSAGES_MOST, everyoneOn, followingPosts, isFollowing, normalizeRostra, profileOf, rostraPrivatePromptBlock,
   threadPromptLines, threadWith, threadsByNewest, unreadThreads, withDirectMessage, withFollow, withThreadRead,
 } from "./rostraPeople.js";
 import { rostraPeriodRules, socialFeedView } from "./socialFeed.js";
@@ -124,4 +124,14 @@ test("a direct message is answered straight away by one request, or left on read
   assert.match(panel, /await answerRostraMessage\(\{ person:/);
   assert.match(panel, /\[\["all", "For you"\], \["following", "Following"\]\]/);
   assert.match(panel, /onProfile=\{openProfile\}/);
+});
+
+test("the search knows whoever he follows, posted or not, and each person once (B-128)", () => {
+  const rostra = withFollow(withFollow(null, { author: "David Cameron", country: "United Kingdom" }), { author: "xi jinping", country: "Celestial Republic" });
+  const all = everyoneOn({ posts: [{ author: "Rory Vale", kind: "player" }, ...POSTS], rostra, people: [{ name: "Mara Finch", role: "Bar manager" }], now: (person) => (person.author === "David Cameron" ? { ...person, role: "Prime Minister" } : person) });
+  assert.deepEqual(all.find((one) => one.author === "David Cameron"), { author: "David Cameron", role: "Prime Minister", country: "United Kingdom" });
+  assert.equal(all.filter((one) => /^xi +jinping$/i.test(one.author)).length, 1);
+  assert.ok(all.some((one) => one.author === "Mara Finch"));
+  assert.equal(all.some((one) => one.author === "Rory Vale"), false, "not himself");
+  assert.deepEqual(everyoneOn(), []);
 });
