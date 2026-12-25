@@ -31,6 +31,7 @@ def head(who,old,S=1536):
     # how light: the shade there was, a little more of it in the folds and where the lips meet; a violet dark under the eye; small marks
     sh=a[:,0]; line=np.clip((.485-sh)/.4,0,1)*np.exp(-(np.minimum(np.abs(sd),9)/.006)**2)*near*(y<co[1]+.012)*(y>co[1]-.012); mel=sh-.10*line; mel+=(.010*wide+.013*mid+.010*fine)*face; mel-=.030*G([e[0]-.003,e[1]-.0125,0],.0125,.0042)+.022*G([e[0]-.0135,e[1]-.006,0],.006,.007)
     mel+=.018*G([0,e[1]+.045,0],.040,.018)-.008*ss(.046,.070,ax)*(1-ear)*front; mel=np.where((ed<.012)&(mel<.47),.47-(.47-mel)*(.50 if f else .72),mel); mel=mel+lip*(-.030*ss(.35,1.,ax/abs(co[0]))+.020*G([0,m['lipL'][1]-.003,0],.009,.0035))
+    if not f: w=m['wingL']; q=(P-w)*1e3; k=ss(17.5,14.5,ax*1e3)*ss(-19,-14,q[:,1])*ss(-1.6,-3.4,q[:,1])*ss(-7,-4,q[:,2])*ss(13,9,q[:,2]); mel=np.where(mel<.485,mel+(.485-mel)*k,mel)   # (no black painted in the crease under his nostrils: finish.py has smoothed it out)
     # hair: what grows on the scalp stays; brows have a picture of their own; a beard is a soft shadow, and its hairs are drawn by the shader
     bd=np.zeros(S*S,np.float32); vb=h.d['headBeard']; Tb=h.hi; hb=a[:,2].copy(); brow=(y>e[1]+.006)&(y<e[1]+.036)&(ax<e[0]+.042)&(z>e[2]-.035)&(N[:,2]>.0); hb[brow]=0
     if not f:
