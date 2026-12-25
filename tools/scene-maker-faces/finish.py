@@ -58,10 +58,10 @@ LIPS=dict(her=dict(
  africanOval=dict(wide=2,low=-2.6,even=.8),africanLong=dict(wide=2,up=-1.7,low=-1.6,bow=-.2),africanHeart=dict(wide=1,up=-.5,low=-.8,bow=.5,split=.3),africanStrong=dict(wide=2,up=-1,low=-.6,even=1.),africanRound=dict(wide=1.4,up=.3,low=-1.8,bow=.3,split=.5),
  mideastLevant=dict(wide=1.8,low=-1.4,bow=.3),mideastPersian=dict(wide=2.4,up=-.8,low=-2.2),mideastArabian=dict(wide=2,up=-.9,low=-1.4,even=.6,bow=-.2),mideastMaghreb=dict(wide=-.4,low=-.2,even=.6),mideastNorthInd=dict(wide=2,up=.4,low=-.6,bow=.5,split=.4),mideastSouthInd=dict(wide=.8,up=-.2,low=-.4,even=.8)),
 him=dict(
- whiteStraight=dict(wide=1.5,low=-2.8,even=.8,up=-.4),whiteBroad=dict(wide=-1,low=-3.4,even=.6,up=-1.2,bow=-.3),whiteLean=dict(wide=2,low=-4.2,even=.6,up=-1.),whiteGentle=dict(wide=1,low=-2.8,even=.8,up=.2,bow=.2),
+ whiteStraight=dict(wide=1.5,low=-1.7,even=.8,up=0),whiteBroad=dict(wide=-1,low=-1.6,even=.6,up=-0.4,bow=-.3),whiteLean=dict(wide=2,low=-2.6,even=.6,up=-0.4),whiteGentle=dict(wide=1,low=-1.7,even=.8,up=0.4,bow=.2),
  eastasianClean=dict(wide=-.4,low=-1.8,even=.8,up=.2),eastasianBroad=dict(low=-2.,even=1,up=.5,bow=-.2),eastasianLean=dict(wide=.6,low=-2.2,even=.9,up=.3),eastasianOpen=dict(low=-3.4,even=1.,up=.4,bow=-.2),
  africanSquare=dict(wide=2,low=-2.4,even=.8,up=-.6),africanLean=dict(wide=2,low=-2.8,even=.6,up=-1.4),africanBroad=dict(wide=2.4,low=-2.4,even=1,up=-.3),africanSharp=dict(wide=1.8,low=-2.2,even=1,up=-.9,bow=.2),
- mideastLevant=dict(wide=.8,low=-2.6,even=.8,up=.2),mideastPersian=dict(wide=1.6,low=-3.8,even=.6,up=-.6),mideastArabian=dict(wide=1.6,low=-4,even=.8,up=-.4,bow=-.2),mideastNorthInd=dict(low=-2.4,even=1,up=.6),mideastSouthInd=dict(wide=1.4,low=-2.4,even=1,up=.5,bow=.2)))
+ mideastLevant=dict(wide=.8,low=-1.6,even=.8,up=0.5),mideastPersian=dict(wide=1.6,low=-2.6,even=.6,up=-0.1),mideastArabian=dict(wide=1.6,low=-2.6,even=.8,up=0.1,bow=-.2),mideastNorthInd=dict(low=-1.6,even=1,up=.6),mideastSouthInd=dict(wide=1.4,low=-2.4,even=1,up=.5,bow=.2)))
 def finish(h,k,D):
     V=mouth(h,h.head0+D,**LIPS[h.who].get(k,{}))
     if h.who=='him': V=nostrils_round(h,V)
