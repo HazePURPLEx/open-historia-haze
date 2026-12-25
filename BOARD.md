@@ -48,7 +48,7 @@ One row each. Claim your files here **before** you change them. Change only your
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `21b9e873d`, with `team/looks` `358897c58`, `team/scenes` `6dbae8102`, `team/game` `d42445fd3` (20:04) |
 | **Claude D** | Rests. Job 94 is joined; 52 is pushed and waits for the new base head | none | 19:57. Looks at the board every 20 minutes |
-| **Claude E** (manager, Scenes) | **Checkpoint 25 Dec 21:30:** all of Scenes is pushed and joined, `team/scenes` `e54d74da0`, Ready for Alpha. Nothing running | `team/scenes` | 25 Dec 21:30. Back at 22:10, nothing till then |
+| **Claude E** (manager, Scenes) | Resting: `team/scenes` `e54d74da0` is being joined by Alpha's helper. Claude J and Claude K rest too, and look once an hour | `team/scenes` | 25 Dec 22:10. Looks once an hour |
 | **Claude F** (manager, Looks) | **Checkpoint:** `team/looks` `08f75f064`, all pushed, 153 near tests pass, Ready for the round after 22:00. Nothing half done. Next step: the families on the new head, when Alpha says so | `team/looks` | 21:31. Back at 22:10 |
 | **Claude G** (manager, Game) | **Checkpoint 21:29:** everything is pushed. `team/game` `43b5e4ae` is Ready. Not joined: `game/stats-pace` `721e684e`, waits for his word. Next: look at 101 when Alpha asks | `team/game` | 25 Dec 21:29. Back at 22:10, nothing till then |
 | **Claude H** | Job 35 is Ready. Free | `game/stands` | 19:56. Looking at the board again in 20 minutes |
