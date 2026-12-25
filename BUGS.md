@@ -1057,3 +1057,33 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **How:** the scene maker, him, Weight near the most and Stomach high, a T-shirt and no jacket, seen from the front: a dark slit down the middle of his chest and belly. With a belt or without.
 - **Should:** whole cloth.
 - **State:** open. Found by Claude C, 25 Dec, on `maker/r1-wear`; it isn't from the hats and belts.
+
+### B-133 · P2 · In a hug some hands stand off the body
+
+- **How:** the scene maker on `try/editor` `b08e5ee68`: Hug, him and her as they come, about 4 seconds in, seen from behind him: her right hand is a few centimetres off his back. Up to 6 cm in other moments.
+- **Should:** lie on it.
+- **State:** fixed on `maker/r2-moves` (`367697c73`), not joined yet. Found and made by Claude B, 25 Dec, in round 1 of how they move.
+
+### B-134 · P3 · A knee jerks when somebody has to hurry
+
+- **How:** the scene maker, two poses over a metre apart with about 1.2 seconds between them.
+- **Should:** bend smoothly.
+- **State:** open. Measured by Claude B, 25 Dec, on `maker/r2-moves`: up to 63 mm in one frame. Where: `tools/scene-maker-moves/HANDOVER.md` there.
+
+### B-135 · P3 · A hand that turns right over flicks its fingers
+
+- **How:** a tall man and a short woman, hand in hand facing each other, then her side by side with him: his right hand, as it lets go.
+- **Should:** turn evenly.
+- **State:** open. Measured by Claude B, 25 Dec, on `maker/r2-moves`: 72 mm in one frame, once.
+
+### B-136 · P3 · In a dance his hand hovers at her waist
+
+- **How:** the Dance move, about 14 seconds in: his left hand is about 5 cm off her waist.
+- **Should:** lie on it.
+- **State:** open. Measured by Claude B, 25 Dec; before the last changes on `maker/r2-moves`, not again since.
+
+### B-137 · P3 · A foot dips under the floor
+
+- **How:** sitting on the floor, then kneeling: his foot goes under the floor for a moment.
+- **Should:** stay on it.
+- **State:** open. Measured by Claude B, 25 Dec, on `maker/r2-moves`: up to 74 mm.
