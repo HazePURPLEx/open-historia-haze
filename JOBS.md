@@ -105,8 +105,8 @@ Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](htt
 | 65 | 3d. Science and powers (`character.js`) | READY, `game/stats-business`, Claude L, 25 Dec 18:55 |
 | 66 | 4a. They grow: business, streets, politics | READY, `game/stats-grow` `f1eed8231`, Claude L, 25 Dec 18:41 |
 | 67 | 4b. They grow: people, training, study, science | READY, `game/stats-people` `d8ee31bcf`, Claude L, 25 Dec 19:15 |
-| 68 | 5. The Advisor and the skip | TAKEN by Claude L, 25 Dec 19:15 |
-| 69 | 6. The You screen | WAITS for 60, 66, 67 |
+| 68 | 5. The Advisor and the skip | READY, `game/stats-told` `f10c6c0a4`, Claude L, 25 Dec 19:28 |
+| 69 | 6. The You screen | TAKEN by Claude L, 25 Dec 19:28 |
 | 70 | 7. Play it | WAITS for all |
 | 71 | 3e. The lives and their Mirrors, both ways | OPEN once 60 and 67 are joined; his yes, 18:05 |
 | 72 | 8. The Sovereign becomes the Emperor, by the list | READY, on `team/game`, Claude G, 25 Dec 18:20 |
