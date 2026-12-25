@@ -53,7 +53,7 @@ import { holdMusicBehindDoor } from "./runtime/ambientMusic.js";
 import { vaultDoorAlways } from "./runtime/mapSettings.js";
 import { decideVaultDoor, rememberVaultDoorBuild } from "./runtime/vaultDoorDue.js";
 import { isWebsiteBuild } from "./runtime/websiteBuild.js";
-import { buildShowsUpdateNotices, pendingUpdates, previewedUpdates, rememberUpdate } from "./Game/GameUI/updates/updateNotices.js";
+import { buildShowsUpdateNotices, pendingUpdates, previewedUpdates, rememberUpdate, skipOldUpdates } from "./Game/GameUI/updates/updateNotices.js";
 import { firstSetupDue } from "./runtime/firstSetupDue.js";
 import { appBuildId } from "./runtime/buildId.js";
 import { announceMapRerender } from "./runtime/mapReadiness.js";
@@ -152,8 +152,10 @@ function GameApp() {
   const [notice, setNotice] = useState(() => {
     const asked = typeof window === "undefined" ? null : previewedUpdates(window.location.search);
     if (asked) return { updates: asked, preview: true };
-    return { updates: buildShowsUpdateNotices(import.meta.env) ? pendingUpdates() : [], preview: false };
+    return { updates: buildShowsUpdateNotices(import.meta.env) ? pendingUpdates({ fresh: setupDue }) : [], preview: false };
   });
+  // (A brand-new player is told of no update from before he came.)
+  useEffect(() => skipOldUpdates({ fresh: setupDue }), []); // eslint-disable-line react-hooks/exhaustive-deps -- as the page opened
   const [parting, setParting] = useState(false);
   const closeNotice = useCallback(() => setNotice((now) => ({ updates: [], preview: now.preview })), []);
   const letMusicIn = useCallback(() => {

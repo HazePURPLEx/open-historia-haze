@@ -218,9 +218,9 @@ function disposal(world,text,item,fields) {
 function takingOf(text,item,fields) {
   const words=(" "+key(text)+" ");
   if (!item || item.heldBy || !key(item.name).split(" ").some(word=>word.length>2 && words.includes(" "+word+" ")) || /£|\bGBP\b/i.test(text) ||
-      !(takesOf(item) || takesWord(fields.takes)) || Object.keys(fields).some(k=>!["name","how","quantity","takes","unit","per"].includes(k)) ||
+      !(takesOf(item) || takesWord(fields.takes)) || Object.keys(fields).some(k=>!["name","how","quantity","takes","unit","per","with"].includes(k)) ||
       fields.quantity && !/^(?:[1-9]\d?|all)$/i.test(fields.quantity)) return null;
-  return {lines:["[CHARACTER] item use | name: "+item.name+["quantity","takes","unit","per"].filter(k=>fields[k]).map(k=>" | "+k+": "+fields[k]).join("")]};
+  return {lines:["[CHARACTER] item use | name: "+item.name+["quantity","takes","unit","per","with"].filter(k=>fields[k]).map(k=>" | "+k+": "+fields[k]).join("")]};
 }
 // Validate both accounts. The legacy writers can settle a smaller transfer
 // when funds run out, which is inappropriate for a fixed Advisor instruction.

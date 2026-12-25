@@ -32,7 +32,7 @@ import { AI_REQUEST_CONTROL_EVENT } from "../AI/aiRequestControl.js";
 import { acceptStructuredModeSuggestion, checkSkipForRecords, declineStructuredModeSuggestion, getStructuredModeSuggestion } from "../AI/main.jsx";
 import { agentHasEntryBelow, fallbackStateStore, getResolvedFallbackList } from "../AI/providerConfig.js";
 import { describeUnavailable, fallbackAvailability } from "../AI/fallbackRunner.js";
-import { describeJumpCost, requestDay, savingRequests, unlimitedRequests } from "../AI/requestBudget.js";
+import { requestDay } from "../AI/requestBudget.js";
 import { REQUEST_AGENT, describeRequestActivity, formatElapsedClock, requestActivity } from "../AI/requestActivity.js";
 import { agentClient, openAgentFolder } from "../AI/agentConnection.js";
 import { AGENT_BUTTON_STYLE } from "./agentWaitingNotice.jsx";
@@ -93,7 +93,7 @@ import { nextMeeting, nextPlan, timeLabel, withPlanDone } from "../../runtime/sc
 import { catchUpDays, catchUpNote, catchUpTold } from "../../runtime/storyDate.js";
 import { readPlayerAdvisorMessages } from "../../runtime/gameState.js";
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "../../runtime/advisorThreads.js";
-import { MAP_SETTING_KEYS, getMapSettingDefaultOn, useMapSetting, useMapSettingValue, useMotionSetting } from "../../runtime/mapSettings.js";
+import { MAP_SETTING_KEYS, getMapSettingDefaultOn, useMotionSetting } from "../../runtime/mapSettings.js";
 import { formatGameDateReadable, isGameDate, normalizeGameDate } from "../../runtime/gameDates.js";
 import { jumpDayStep, jumpTargetDate } from "../../runtime/jumpDates.js";
 import {
@@ -982,23 +982,13 @@ const PanelChrome = ({
     );
 };
 
-// What today has cost and what the next skip will, under the skip buttons
+// What today has cost and what the last skip really sent, under the skip buttons
 // (AI/requestBudget.js). A player on a free key has a few hundred requests a
 // day and, until this line, no way to see them going.
 const RequestsTodayCaption = () => {
     const [day, setDay] = useState(() => requestDay());
-    // Held as state, like the day: a value read from storage while rendering is
-    // one the compiler keeps from the first render, so this line went on saying
-    // what a skip cost under the setting it was first drawn with.
-    const [saving, setSaving] = useState(() => savingRequests());
-    // My key has no request limit on: more rounds of lookups, so a higher most.
-    const [unlimited, setUnlimited] = useState(() => unlimitedRequests());
     useEffect(() => {
-        const refresh = () => {
-            setDay(requestDay());
-            setSaving(savingRequests());
-            setUnlimited(unlimitedRequests());
-        };
+        const refresh = () => setDay(requestDay());
         window.addEventListener("ai:request-budget", refresh);
         const timer = setInterval(refresh, 60000);
         return () => {
@@ -1006,13 +996,9 @@ const RequestsTodayCaption = () => {
             clearInterval(timer);
         };
     }, []);
-    // A skip is one request; function calling is what can add to it (Settings →
-    // AI: My key has no request limit on, with the lookup functions on), up to
-    // `cost.max`. The lookup functions are on unless turned off.
-    const lookupsOn = useMapSettingValue(MAP_SETTING_KEYS.lookupFunctions, "1") !== "0";
-    const cost = describeJumpCost({ lookups: !saving && lookupsOn, unlimited });
-    // A long skip split into segments (Settings → AI) pays one request a segment.
-    const segmented = useMapSetting(MAP_SETTING_KEYS.chunkLongJumps);
+    // Counted as the answers come in, never worked out beforehand: the skip itself, and what it asks for once it is written
+    // (posts, records, the history). "A skip uses 1 request" stood here, and three were sent (BUGS.md B-191).
+    const { used = 0, after = 0 } = day.lastJump ?? {}, sent = used + after;
     // With no request limit there is no allowance to run short of.
     const nearlyOut = !day.noLimit && day.left <= Math.max(3, Math.ceil(day.limit * 0.1));
     return (
@@ -1023,17 +1009,12 @@ const RequestsTodayCaption = () => {
             {day.noLimit
                 ? <><span data-no-translate>{day.used}</span> AI requests used today</>
                 : <><span data-no-translate>{day.used}</span> of <span data-no-translate>{day.limit}</span> AI requests used today</>}
-            <br />
-            {/* A whole line, one string, in an element of its own, so a language
-                pack translates the sentence and not its pieces (docs/i18n.md). */}
-            <span>
-                {cost.lookups
-                    ? (segmented
-                        ? `a skip uses 1 request, at most ${cost.max} when the model looks things up, plus one for each extra part`
-                        : `a skip uses 1 request, at most ${cost.max} when the model looks things up`)
-                    : (segmented ? "a skip uses 1 request, plus one for each extra part" : "a skip uses 1 request")}
-            </span>
-            {day.lastJump ? <> · the last used <span data-no-translate>{day.lastJump.used}</span></> : null}
+            {sent > 0 && <>
+                <br />
+                {/* Whole lines, one string each, so a language pack translates the sentence and not its pieces (docs/i18n.md). */}
+                <span>{sent === 1 ? "the last skip sent 1" : `the last skip sent ${sent}`}</span>
+                {after > 0 && <><br /><span>{`${used} for the skip, ${after} for what follows it`}</span></>}
+            </>}
         </div>
     );
 };

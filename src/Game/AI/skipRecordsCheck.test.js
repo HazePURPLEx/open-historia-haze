@@ -26,7 +26,7 @@ test("the check reads only the events marked about him, behind the records-check
   const body = main.slice(main.indexOf("export const checkSkipForRecords"), main.indexOf("const fileGroupReplies"));
   assert.match(body, /filter\(\(event\) => event\?\.playerRelated === true\)/);
   assert.match(body, /if \(!about\.length \|\| !autoRecordCheckOn\(\)\) return;/);
-  assert.match(body, /proposeRecordsFromMessage\(\{ text, label: `The time skip's events about him, \$\{from\} to \$\{to\}` \}\)/);
+  assert.match(body, /proposeRecordsFromMessage\(\{ text, label: `The time skip's events about him, \$\{from\} to \$\{to\}`, onRequest: countAfterSkip\(\) \}\)/);
   assert.match(body, /fileRecordLines\(\{ lines, journalId, source: "Time skip \(checked\)", mayLaunch: false, fromSkip: true, guard: recordCheckGuard\(campaign, basis\.scope\) \}\)/);
   // It waits out a running turn, as the Advisor's check does.
   assert.match(body, /isSimulationBusy\(\)/);
