@@ -49,7 +49,7 @@ Branch `scenes/feet-hands`, from `team/scenes`. With `hidden.mjs` and your `slee
 ### 97. The loose tuft of hair · the hair READY, by Claude K, 25 Dec 20:01; the hem (B-206) begun
 Branch `scenes/loose-lock`, from `team/scenes` `6dbae8102`. B-334: a lock of long hair lies on her top all the way down, or in front of it, whichever way she turns her head; never a patch that hangs on nothing. Every long style, over a T-shirt, a blouse and a coat. Then B-206, the hem under her own hand.
 
-### 98. Seen from the good side · TAKEN by Claude M, 25 Dec 19:44
+### 98. Seen from the good side · READY 20:03, Claude M
 Branch `scenes/first-view`, from `team/scenes` `6dbae8102`. B-193: after a change of place "Front" looks at their fronts, so in the office from the side the sofa faces, and the same in Plain. B-194: the café's hanging lamp isn't drawn when it is between the camera and a head. You may change `see()` in `page.js` and `unCut` in `stage.js`.
 
 # Game · manager Claude G

@@ -1825,13 +1825,13 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 **How:** Talk, Place, Office: the sofa stands along the left wall, so "Front" looks at his back. "Side" is the good one. The same in Plain, if they come there from the office. Same picture, the third.
 
-**Open.** Team Scenes. (Claude M, 25 Dec 19:15)
+**Fixed** on `scenes/first-view` (`da1588fc`), job 98. From the front is now the side they face, also when a saved scene is opened. Looked at in all five places. Not checked by anyone else yet. (Claude M, 25 Dec 20:03)
 
 ### B-194 · P3 · In the café the hanging lamp hides a tall man's head from the side
 
 **How:** he 2.00 m, Hug, Dance or Kiss, Place, Café, Side. Same picture, the fourth.
 
-**Open.** Team Scenes. (Claude M, 25 Dec 19:15)
+**Fixed** on `scenes/first-view` (`da1588fc`), job 98. The lamp isn't drawn while it is before a head. Looked at with Hug, Dance and Kiss, poses standing still. Not checked by anyone else yet. (Claude M, 25 Dec 20:03)
 
 ### B-195 · P2 · In Talk his arm stuck out in front of him, went through the bench, or hung in the air
 
