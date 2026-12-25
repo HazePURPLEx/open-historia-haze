@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { OWN_AGE_FIRST, aloneIn, canEditLook, canEditOwnLook, drawnAs, isAlone } from "./lookAlone.js";
 import { hereNow } from "./sceneMoves.js";
 
@@ -36,4 +37,9 @@ test("only them: the other seat is empty", () => {
   assert.equal(her.him.away, true); assert.equal(her.her.length, 1); assert.equal(her.her[0].npc, "Mara Finch"); assert.ok(isAlone(her));
   assert.equal(him.him.npc, "Rory Vale"); assert.equal(him.her[0].away, true); assert.ok(isAlone(him));
   assert.equal(isAlone(hereNow({ you: "Rory Vale", names: ["Mara Finch"] })), false);
+});
+// ("the males cloths dont seem to change in the editor", HazePURPLEx, 2026-12-25: it opened on the woman who wasn't there, and dressed her.)
+test("opened for a man alone, the page begins with him", () => {
+  const page = readFileSync(new URL("../SceneMaker/js/page/page.js", import.meta.url), "utf8"), begins = page.match(/if \(only\) \{ begin_\(\); app\.openTool\("people", \{ who: (.+?) \}\);/)[1], who = (here) => new Function("here", `return ${begins};`)(here);
+  assert.deepEqual([who(aloneIn(hereNow({ you: "Rory Vale" }), "him")), who(aloneIn(hereNow({ names: ["Mara Finch"] }), "her")), who(hereNow({ you: "Rory Vale", names: ["Mara Finch"] })), who(null)], ["him", "her", "her", "him"]);
 });

@@ -68,6 +68,7 @@ const NEW_UPDATES = [
         "Whoever you meet in a time skip is with the people you know, and you can text them. They stood under Haven't met.",
         "The line under each of your stats counts one month. It counted two, and on your first day it counted how you began.",
         "A routine that only says Fitness, with no number, builds it now. It was kept and did nothing.",
+        "Opened for a man, or for yourself, \"Edit how they look\" starts with him. His clothes, hair and body didn't change before, as it was dressing a woman who wasn't there.",
       ],
     }, {
       title: "New faces for Seraphina, Valeria and Sophie",
