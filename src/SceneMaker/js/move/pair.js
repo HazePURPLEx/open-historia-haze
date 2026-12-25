@@ -132,6 +132,9 @@ export class Pair {
     const [A, B] = this.b; for (let i = 4; i < 8; i += 1) for (let j = 4; j < 8; j += 1) { if (i === 5 && j === 5) continue; const a = A.solids[i], b = B.solids[j]; sub(t2, a.c, b.c); const d = len(t2) || 1e-4; if (d > .3) continue; mul(t2, t2, 1 / d); const up = (B1, m, n) => (m === 5 && n >= 6 ? 1 + .4 * (this.armUp?.[B1][n - 6] || 0) : 1), need = (radius(A, a, t2) * up(0, j, i) + radius(B, b, t2) * up(1, i, j)) * .97, p = need - d, r = hinge(p, .008); if (r <= 0) continue; const s = hingeSlope(p, .008); J.fill(0); this.place(0, a.c, a.share, a.neck, t2, -s); this.place(1, b.c, b.share, b.neck, t2, s); this.row(r, free * (this.known ? 1 / .08 : 1 / .006)); }
   }
 
+  // The surface of each of them: as at rest, or as their arms and backs have it now (cover.js).
+  still() { for (const b of this.b) b.cover?.still(); }
+  live() { for (const b of this.b) b.cover?.live(); }
   // ── hands ──
   // Where two hands meet: between where each would be by itself.
   meeting(l, o) {
@@ -161,11 +164,11 @@ export class Pair {
     for (const l of links) { if (l.w <= 0) continue; const k = kindOf(l.key); if (k === 20) { kinds[l.who][l.k].push(l); kinds[1 - l.who][l.other].push(l); late = true; } else if (k === 21) { kinds[l.who][l.k].push(l); if (SPOTS[l.key]?.late) late = true; } else if (k === 22) kinds[l.who][l.k].push(l); else if (k === 4) { kinds[1 - l.who][l.side > 0 ? 0 : 1].push(l); } }
     for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) { const B = this.b[b], to = this.wrists[b][k]; B.bent[k] = false; let flat = 0; if (this.free[b][k]) { put(to, this.free[b][k]); this.push2(b, k, to); flat = this.press(b, k, to); } else { B.handGoal(to, k); this.clearOf(b, k, to); } put(this.loose[b][k], to); if (this.track && !this.track.look && !kinds[b][k].length) add(to, to, this.track.detour[b][k]); if (!kinds[b][k].length) this.offShoulder(b, k, to, 1); this.swung[b][k] = B.x[ARM[k] + ELB]; this.elbowNow[b][k] = this.track && !this.track.look ? this.track.arm[b][k] : this.swung[b][k]; this.holds[b][k] = flat; B.arm(k, to, flat ? this.turns[b][k] : null, wholly(flat)); }
     this.late = late; for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) { const T = this.track && !this.track.look ? this.track : null; this.slip[b][k] = T ? T.slip[b][k] : 0; if (T) put(this.detour[b][k], T.detour[b][k]); else set(this.detour[b][k], 0, 0, 0); }
-    for (let pass = 0; pass < (late ? 4 : 2); pass += 1) for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) if (kinds[b][k].length) this.aim(b, k, pass);
+    this.live(); for (let pass = 0; pass < (late ? 4 : 2); pass += 1) { if (pass === 1) this.live(); for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) if (kinds[b][k].length) this.aim(b, k, pass); }
     // An arm round the shoulders goes behind the neck: its elbow points up and to the other's back, not across their chest.
     for (const l of links) if (l.key === "around" && l.w > 0) { const B = this.b[l.who], ring = B.circle[l.k], Q = this.b[1 - l.who]; spin(t4, Q.Q[5], Z); mul(t4, t4, -1); spin(t5, Q.Q[5], Y); addMul(t4, t4, t5, .75); const u = dot(t4, ring.u), v = dot(t4, ring.v); if (Math.hypot(u, v) > .05) { let o = Math.atan2(v, u); if (o < -1.4) o += 2 * Math.PI; this.swung[l.who][l.k] = mix(this.swung[l.who][l.k], o, soft(l.w)); if (!this.track || this.track.look) this.bendTo(l.who, l.k, this.swung[l.who][l.k]); } }
     for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) if (this.track && !this.track.look) this.bendTo(b, k, this.track.arm[b][k]); else if (this.track && !this.goWide(b, k)) { if (this.before?.on) this.elbowNow[b][k] = this.swung[b][k] + this.before.elbow[b][k]; if (this.handLinks[b][k].length) { this.aim(b, k, 1); this.elbows(b, k); this.elbowNow[b][k] = this.chosen[b][k]; this.aim(b, k, 1); } this.elbows(b, k); }
-    if (!this.track) this.settle();
+    if (!this.track) this.settle(); if (!this.track || this.track.look) this.live();
     for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) { if (this.track?.fing) this.fing[b][k].set(this.track.fing[b][k]); else this.touch(b, k); for (let f = 0; f < 5; f += 1) { this.bow(this.b[b], this.b[b].a[k], f, this.fing[b][k]); this.b[b].digit(k, f, this.ends ||= [v3(), v3(), v3()]); } }
   }
   // One hand, to all that it holds.
@@ -181,7 +184,7 @@ export class Pair {
   // where nothing is inside anything and the hand is nearest to where it was wanted. Twice, as each is in the others' way. The places are kept with
   // the links, so that playing never has to look for them again.
   settle() {
-    for (let n = 0; n < 2; n += 1) for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) {
+    for (let n = 0; n < 2; n += 1) for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) { if (!k) this.live();
       const list = this.handLinks[b][k]; if ((this.fixed && this.fixed[0] === b && this.fixed[1] === k) || !list.length) { if (!list.length && this.asLaid > .5) this.chosen[b][k] = this.swung[b][k]; else if (n || this.together) this.elbows(b, k); if (list.length) for (let i = 0; i < 2; i += 1) { this.elbowNow[b][k] = this.chosen[b][k]; this.aim(b, k, 1); this.elbows(b, k); } continue; } const l = list.find((o) => o.w > .5 && o.who === b && o.k === k && !o.own && TRIES[o.key]);
       if (l && !n && SIDED.test(l.key)) { if (!l.round) { l.round = null; this.hint(l); l.round = sideOf(this.b[1 - b], this.b[b].sh[k]) < 0 ? -1 : 1; } l.side_ = l.round; } if (!n) { this.b[b].bent[k] = false; this.elbowNow[b][k] = this.swung[b][k]; } this.again(b, k); if (!l) continue;
       const far = () => ((l.slip || 0) / 78) ** 2 * .02 + ((l.du || 0) ** 2 + (l.dv || 0) ** 2) * .012 + (l.side_ && l.round !== l.side_ ? .5 : 0); let best = this.cost + far(); if (this.cost < .02) { this.again(b, k); continue; } let has = [l.slip || 0, l.du || 0, l.dv || 0, l.round, this.chosen[b][k]]; const put_ = (t) => { l.slip = t[0]; l.du = t[1]; l.dv = t[2]; l.round = t[3]; };
@@ -292,7 +295,7 @@ export class Pair {
 
   run(links = this.links) {
     // (Somebody who isn't there holds nobody, and nobody holds them.)
-    const [A, B] = this.b, alone = this.gone[0] === 1 || this.gone[1] === 1; if (alone && links.some((l) => !l.own)) links = links.filter((l) => l.own); this.links = links; for (const b of this.b) { b.kneeWas ||= [v3(), v3()]; }
+    const [A, B] = this.b, alone = this.gone[0] === 1 || this.gone[1] === 1; if (alone && links.some((l) => !l.own)) links = links.filter((l) => l.own); this.links = links; this.still(); for (const b of this.b) { b.kneeWas ||= [v3(), v3()]; }
     this.together = dist(this.base[0].subarray(0, 3), this.base[1].subarray(0, 3)) < 1.25 && !alone; this.floor ||= [0, 0]; for (let i = 0; i < 2; i += 1) { const x = this.base[i]; this.floor[i] = this.ground(x[HX], x[HZ]) + this.b[i].rest(x) * .985; if (this.feetGive && x[HY] < this.floor[i]) x[HY] = this.floor[i]; }
     // Links that lean on an arm or a knee need to know where those are before anything has moved: from this pose, never from the last one shown.
     if (links.some(onLimb)) for (let i = 0; i < 2; i += 1) { const b = this.b[i]; b.x.set(this.base[i]); b.trunk(); for (let k = 0; k < 2; k += 1) { b.leg(k); put(b.kneeWas[k], b.knee[k]); b.handGoal(t8, k); put(this.wrists[i][k], t8); b.arm(k, this.wrists[i][k]); } }
