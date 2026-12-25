@@ -20,7 +20,7 @@ def soften_bust(who,V):
     return _soft[who]
 class Fit:
     def __init__(s,who):
-        s.who=who; s.V=body(who).allV; s.f={'all':soften_bust(who,s.V)}; s.j={b:bone_ht(who,b) for b in body(who).BONES}; j=lambda b:s.j[b][0]
+        s.who=who; s.V=body(who).allV; s.f={'all':soften_bust(who,s.V),**{k:fld(who)[k] for k in('trunk','sleeveL','sleeveR')}}; s.j={b:bone_ht(who,b) for b in body(who).BONES}; j=lambda b:s.j[b][0]
         s.arm={k:np.array([j('upperarm01.'+k),j('lowerarm01.'+k),j('wrist.'+k)]) for k in 'LR'}
         s.leg={k:np.array([j('upperleg01.'+k),j('lowerleg01.'+k),j('foot.'+k)]) for k in 'LR'}
         s.hipy=j('upperleg01.L')[1]; s.shy=j('upperarm01.L')[1]; s.neck=j('neck01'); s.waisty=j('spine04')[1]+.02; s.h=body(who).height/1.75
@@ -31,15 +31,11 @@ class Fit:
         """the body cut into trunk, arms and legs, each a solid of its own that overlaps its neighbours"""
         f=CACHE+f'parts_{s.who}.npz'
         if os.path.exists(f): d=np.load(f); s.f.update({k:d[k].astype(np.float32) for k in d.files}); return
-        S=s.f['all']; G_=grid_points().astype(np.float32); o={}; r=(.078 if NEW else .082)*s.h if s.who=='him' else (.060 if NEW else .070)*s.h
-        for k,sg in(('L',1),('R',-1)):
-            m=np.where((G_[:,0]*sg>.05)&(G_[:,1]>s.hipy-.25)&(G_[:,1]<s.shy+.2))[0]; a=s.arm[k].copy(); hand=s.j['finger3-3.'+k][1]; a[0]=a[0]+np.array([sg*((.026 if s.who=='him' else .022) if NEW else .012),0,0]); d=np.full(len(m),9.,np.float32)
-            for p,q in((a[0],a[1]),(a[1],a[2]),(a[2],hand)):
-                ab=q-p; u=np.clip(((G_[m]-p)@ab)/(ab@ab),0,1); d=np.minimum(d,np.linalg.norm(G_[m]-p-u[:,None]*ab,axis=1))
-            D=np.full(len(G_),9.,np.float32); D[m]=d; D=D.reshape(N); o['arm'+k]=np.maximum(S,D-r-.025); o['far'+k]=D
-            o['leg'+k]=np.maximum(np.maximum(S,-s.X*sg),s.Y-(s.hipy+.02))
-        o['torso']=np.maximum(np.maximum(S,r-np.minimum(o['farL'],o['farR'])),(s.hipy-.2)-s.Y); 
-        o={k:v.astype(np.float16) for k,v in o.items() if not k.startswith('far')}; np.savez(f,**o); s.f.update({k:v.astype(np.float32) for k,v in o.items()})
+        S=s.f['all']; o={}
+        for k,sg in(('L',1),('R',-1)): o['arm'+k]=np.maximum(s.f['sleeve'+k],.02-s.X*sg); o['leg'+k]=np.maximum(np.maximum(S,-s.X*sg),s.Y-(s.hipy+.02))
+        # the trunk without its arms: closed over with an even curve where they were
+        t=s.f['trunk']; k=np.clip((s.Y-s.shy+.22)/.05,0,1); t=t*(1-k)+np.minimum(ndi.gaussian_filter(t,.012/H),t+.004)*k; o['torso']=np.maximum(t,(s.hipy-.2)-s.Y)
+        o={k:v.astype(np.float16) for k,v in o.items()}; np.savez(f,**o); s.f.update({k:v.astype(np.float32) for k,v in o.items()})
     def along(s,P,poly):
         """how far along a limb (0 first joint, 1 second, 2 third) and the distance from it"""
         best=np.full(len(P),9.); t=np.zeros(len(P)); 
@@ -57,6 +53,10 @@ class Fit:
         f=s.f; g=f['torso']
         if legs: g=np.minimum(g,np.minimum(f['legL'],f['legR']))
         return np.where((np.abs(s.X)>.245*s.h)&(s.Y<s.waisty+.08),np.maximum(g,.09),g)  # no hands
+    def tarm(s):
+        """how far down the nearer arm each place is"""
+        if not hasattr(s,'_t'): G_=grid_points(); s._t=s.along(np.c_[np.abs(G_[:,0]),G_[:,1:]],s.arm['L'])[0].reshape(N).astype(np.float32)
+        return s._t
     def arms(s): return np.minimum(s.f['armL'],s.f['armR'])
     def top(s,ease=.012,arm_ease=.010,sig=.02,slope=.25,arm_sig=.012,legs=True,blend=.03,wide=None,sleeves=True,arm_hang=None,below=None,high=.008):
         g=bridge(s.torso(legs),sig,.002)
@@ -70,7 +70,7 @@ class Fit:
         if sleeves:
             a=bridge(s.arms(),arm_sig,.001); 
             if arm_hang is not None: a=hang(a,arm_hang)
-            q=arm_ease if isinstance(arm_ease,tuple) else (arm_ease,arm_ease,arm_ease); w=s.arm['L']; a=a-np.interp(s.Y,[w[2][1],w[2][1]+.05*s.h,w[1][1],w[0][1]-.10*s.h,w[0][1]+.02],[q[2],q[2]*.6+q[1]*.4,q[1],q[0],.005]).astype(np.float32); kb=high+(blend-high)*np.clip((s.shy+.02-s.Y)/(.09*s.h),0,1)**1.; g=smin(g,a,kb)
+            q=arm_ease if isinstance(arm_ease,tuple) else (arm_ease,arm_ease,arm_ease); w=s.arm['L']; a=a-np.interp(s.Y,[w[2][1],w[2][1]+.05*s.h,w[1][1],w[0][1]-.10*s.h,w[0][1]+.02],[q[2],q[2]*.6+q[1]*.4,q[1],q[0],.005]).astype(np.float32); kb=high+(blend-high)*np.clip((s.shy+.02-s.Y)/(.09*s.h),0,1); kb=.004+(kb-.004)*np.clip((.52-s.tarm())/.22,0,1); g=smin(g,a,kb)   # (wide in the armpit, and none where the sleeve hangs clear of the ribs)
         return g
     def skirtfield(s,wy,flare=.2,ease=.008,hip=.010,sig=.045):
         """from the waist over the hips and falling wide"""

@@ -17,6 +17,11 @@ class Sew:
         d=np.full(len(s.P),9.,np.float32); a=np.zeros(len(s.P),np.float32)
         if name not in s.lp: return d,a
         Q=np.concatenate(s.lp[name][0]); L=np.concatenate(s.lp[name][1]); i=np.where(s.ok)[0]; dd,j=cKDTree(Q).query(s.P[i],distance_upper_bound=far,workers=2); k=np.isfinite(dd); d[i[k]]=dd[k]; a[i[k]]=L[j[k]]; return d,a
+    def where(s,f,far=.12):
+        """the same, to whatever points of the open edges f says"""
+        d=np.full(len(s.P),9.,np.float32); a=np.zeros(len(s.P),np.float32); q=[(np.concatenate(v[0]),np.concatenate(v[1])) for v in s.lp.values()]; Q=np.concatenate([x[0] for x in q]); L=np.concatenate([x[1] for x in q]); m=f(Q)
+        if not m.any(): return d,a
+        i=np.where(s.ok)[0]; dd,j=cKDTree(Q[m]).query(s.P[i],distance_upper_bound=far,workers=2); k=np.isfinite(dd); d[i[k]]=dd[k]; a[i[k]]=L[m][j[k]]; return d,a
     def noise(s,size,seed=0):
         rng=np.random.default_rng(seed); n=max(2,int(s.c['S']/size)); g=rng.normal(size=(n+3,n+3)).astype(np.float32); return cv2.resize(g,(s.S,s.S),interpolation=cv2.INTER_CUBIC).reshape(-1)
     def stitch(s,d,a,at,light=.12,gap=.0045,w=.0011,m=1.):

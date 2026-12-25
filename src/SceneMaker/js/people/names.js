@@ -23,6 +23,7 @@ export const WARDROBE = {
     top: [o("shirt", "Shirt, sleeves rolled"), o("tee", "T-shirt"), o("jumper", "Jumper"), o("vest", "Vest"), o("none", "None")],
     bottom: [o("jeans", "Jeans"), o("trousers", "Trousers"), o("none", "None")],
     onepiece: [o("none", "None")],
+    over: [o("none", "None")],
     shoes: [o("trainers", "Trainers"), o("boots", "Leather boots"), o("none", "Barefoot")],
     glasses: [o("none", "None"), o("round", "Round, thin"), o("square", "Square, dark")],
     earrings: [o("none", "None"), o("studs", "Small studs")],
@@ -34,6 +35,7 @@ export const WARDROBE = {
     top: [o("tee", "T-shirt"), o("jumper", "Jumper"), o("vest", "Vest top"), o("shirt", "Shirt, sleeves rolled"), o("none", "None")],
     bottom: [o("jeans", "Jeans"), o("trousers", "Trousers"), o("skirt", "Skirt"), o("none", "None")],
     onepiece: [o("dress", "Summer dress"), o("evening", "Long dress"), o("none", "None")],
+    over: [o("none", "None")],
     shoes: [o("flats", "Flat shoes"), o("trainers", "Trainers"), o("boots", "Leather boots"), o("none", "Barefoot")],
     glasses: [o("none", "None"), o("round", "Round, thin"), o("square", "Square, dark")],
     earrings: [o("none", "None"), o("studs", "Small studs")],
@@ -64,7 +66,7 @@ export const PAINT = [o("liner", "Eyeliner"), o("shadow", "Eye shadow"), o("lash
 export const LIP_COLOURS = [c("nude", "Nude", "#b0705f"), c("rose", "Rose", "#a84d55"), c("coral", "Coral", "#c25a48"), c("berry", "Berry", "#7e2740"), c("red", "Red", "#a8161f"), c("wine", "Wine", "#5c1422"), c("brown", "Brown", "#74402f")];
 export const LID_COLOURS = [c("taupe", "Taupe", "#80604f"), c("bronze", "Bronze", "#7c4e2c"), c("smoke", "Smoke", "#332e30"), c("plum", "Plum", "#5a3343"), c("gold", "Gold", "#a98048"), c("sage", "Sage", "#5e6a52"), c("navy", "Navy", "#2b3550")];
 export const DEFAULT_LOOK = {
-  him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", beard: .45, makeup: 0, wear: { under: "trunks", top: "shirt", bottom: "jeans", onepiece: "none", shoes: "trainers", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", shoes: "white" } },
-  her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", makeup: .6, beard: 0, wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "dress", shoes: "flats", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "white", bottom: "denim", onepiece: "forest", shoes: "black" } },
+  him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", beard: .45, makeup: 0, wear: { under: "trunks", top: "shirt", bottom: "jeans", onepiece: "none", over: "none", shoes: "trainers", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", over: "charcoal", shoes: "white" } },
+  her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", makeup: .6, beard: 0, wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "dress", over: "none", shoes: "flats", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "white", bottom: "denim", onepiece: "forest", over: "black", shoes: "black" } },
 };
 export const FACE_KEYS = ["open", "wide", "round", "smile", "press", "tongue", "browUp", "frown", "blinkL", "blinkR"];

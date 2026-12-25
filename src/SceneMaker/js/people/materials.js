@@ -43,6 +43,8 @@ if (softLight === LIT) console.warn("people: this three.js has a different light
 // worn over it a garment stays when something presses on both.
 const PUSHED = PRESS_PARS + "\nattribute float arm; uniform float deep;", push = (kind, n = "objectNormal") => kind === "hair" ? PRESS.hair : `{ vec3 was = transformed; ${PRESS[kind].replace("objectNormal", n)} transformed = mix(transformed, was, arm); transformed -= normalize(${n}) * deep * smoothstep(0., .010, distance(transformed, was)); }`;
 const pushed = (kind, bars, deep = 0) => bars ? { bars, deep: { value: deep }, pars: PUSHED, line: push(kind) } : null;
+// What lies under a garment is drawn a little further off than it is, so that the garment always wins, in any pose.
+const BEHIND = (v) => `{ vec4 far = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - ${v}, 1.); gl_Position.z = far.z / far.w * gl_Position.w; }`;
 const build = (params, put, uniforms, key, more) => {
   const press = more?.push; if (press) { uniforms.bars = press.bars; uniforms.deep = press.deep; }
   const mat = new MeshStandardMaterial(params);
@@ -51,7 +53,7 @@ const build = (params, put, uniforms, key, more) => {
     Object.assign(sh.uniforms, uniforms);
     if (!more?.still) skinned(sh);
     sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nvarying vec2 vP; ${press?.pars ?? ""} ${put.vhead ?? ""}`).replace("#include <begin_vertex>", `#include <begin_vertex>\nvP = uv; ${put.vertex ?? ""}`)
-      .replace("#include <project_vertex>", `${put.after ?? ""}\n${press?.line ?? ""}\n#include <project_vertex>`).replace("#include <normal_vertex>", `#include <normal_vertex>\n${put.turn ?? ""}`);
+      .replace("#include <project_vertex>", `${put.after ?? ""}\n${press?.line ?? ""}\n#include <project_vertex>\n${put.behind ?? ""}`).replace("#include <normal_vertex>", `#include <normal_vertex>\n${put.turn ?? ""}`);
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>\nvarying vec2 vP; vec3 smoothN; ${FRAME}\n${put.head ?? ""}`)
       .replace("#include <map_fragment>", put.colour ?? "")
@@ -99,7 +101,7 @@ export const skinMaterial = (maps, share, bars) => {
     paint: { value: new Vector4() }, lipTone: { value: new Color("#9c3f45") }, lidTone: { value: new Color("#6b4a3c") }, hideKind: { value: 0 }, hideB: { value: new Color("#1f3d5c") }, hideGlow: { value: new Color("#7fe3ff") }, hideSet: { value: new Vector4(.6, 1, .5, 0) } };
   return build({ roughness: .5, metalness: 0 }, {
     // vRest3: where this bit of skin is on the body as it was made (metres, before sliders and bones), for patterns that must stay put
-    vhead: "varying vec3 vRest; uniform float scalp, edged; attribute float part, scalpy, beardy, edge; attribute vec3 rest; varying float vPart, vScalp, vBeard, vEdge; varying vec3 vRest3;", vertex: "vRest = position; vEdge = edge; vPart = part * 255.; vScalp = scalpy; vBeard = beardy; vRest3 = rest;\n#ifdef BODY\n transformed -= normal * beardy * .0065;\n#else\n transformed -= normal * smoothstep(.25, .95, scalpy) * step(.5, scalp) * mix(1., smoothstep(.58, .95, edge), edged) * .007;   // (the scalp draws in under hair, and not at its edge, where that would be seen)\n#endif\n",
+    behind: `#ifdef BODY\n${BEHIND("beardy * .010")}\n#endif`, vhead: "varying vec3 vRest; uniform float scalp, edged; attribute float part, scalpy, beardy, edge; attribute vec3 rest; varying float vPart, vScalp, vBeard, vEdge; varying vec3 vRest3;", vertex: "vRest = position; vEdge = edge; vPart = part * 255.; vScalp = scalpy; vBeard = beardy; vRest3 = rest;\n#ifdef BODY\n transformed -= normal * beardy * .0065;\n#else\n transformed -= normal * smoothstep(.25, .95, scalpy) * step(.5, scalp) * mix(1., smoothstep(.58, .95, edge), edged) * .007;   // (the scalp draws in under hair, and not at its edge, where that would be seen)\n#endif\n",
     head: "varying float vPart, vScalp, vBeard, vEdge; varying vec3 vRest3; uniform sampler2D skinA, skinB, skinC, skinD, skinM; uniform vec2 muscle; uniform vec4 paint; vec4 cMu, sD; float kMu, tight; uniform vec3 tone, hairTone, lipTone, lidTone; uniform float brow, scalp, beard; vec4 sA, sB; float inMouth, teeth, onScalp, mottle;" + HIDE + PORES,
     colour: /* glsl */`
       #ifdef BODY
@@ -150,7 +152,7 @@ const LAP = 'attribute vec4 lapv; uniform vec2 lap;', LAID = 'transformed += lap
 export const clothMaterial = (map, weave, lap, bars, loose) => {
   const u = { clothMap: { value: map }, weave: { value: weave }, tint: { value: new Color("#888") }, tint2: { value: new Color("#eee") }, tint3: { value: new Color("#ddd") }, kind: { value: new Vector2(0, 0) }, fuzz: { value: .1 }, rough: { value: .9 }, tile: { value: 12 }, fade: { value: 0 }, detail: { value: .6 }, cutY: { value: -9 }, ...(lap && { lap }) };
   return build({ roughness: .9, metalness: 0, side: DoubleSide }, {
-    vhead: "attribute float part, inner; varying float vPart, vRest;" + (lap ? LAP : ""), vertex: "vPart = part * 255.; vRest = position.y; transformed -= normal * inner * .007;" + (lap ? LAID : ""),
+    vhead: "attribute float part, inner; varying float vPart, vRest;" + (lap ? LAP : ""), behind: BEHIND("inner * .012"), vertex: "vPart = part * 255.; vRest = position.y; transformed -= normal * inner * .006;" + (lap ? LAID : ""),
     head: "varying float vPart, vRest; uniform float cutY; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard; vec3 fuzzC;",
     colour: /* glsl */`
       if (vRest < cutY) discard;

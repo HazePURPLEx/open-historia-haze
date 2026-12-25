@@ -8,7 +8,7 @@ nrm_=lambda a:a/np.linalg.norm(a)
 class Foot:
     def __init__(s,who):
         s.who=who; V=body(who).V; s.h=1. if who=='him' else .9; s.V=V; s.ank=bone_ht(who,'foot.L')[0]; s.toe=bone_ht(who,'toe.L')[0]; s.tip=bone_ht(who,'toe.L')[1]
-        P,Q,R=cloud(V,who); m=(P[:,0]>0)&(P[:,1]<.26); P,Q=P[m],Q[m]
+        P,Q=dots(body(who).allV,body(who).allT,normals(body(who).allV,body(who).allT)); m=(P[:,0]>0)&(P[:,1]<.26); P,Q=P[m],Q[m]
         s.lo=np.array([s.ank[0]-.085,-.060,s.ank[2]-.105]); s.step=.003; hi=np.array([s.ank[0]+.095,.215,s.ank[2]+.245]); s.n=np.ceil((hi-s.lo)/s.step).astype(int)+1
         for mod in(fields,cloth): mod.LO=s.lo; mod.H=s.step
         g=np.stack(np.meshgrid(*[s.lo[i]+s.step*np.arange(s.n[i]) for i in range(3)],indexing='ij'),-1); s.X,s.Y,s.Z=g[...,0],g[...,1],g[...,2]; t=cKDTree(P); d,i=t.query(g.reshape(-1,3),workers=2,k=3); q=g.reshape(-1,3)[:,None]-P[i]; sd=(q*Q[i]).sum(2); sg=np.where(sd.mean(1)<0,-1,1); s.g=(sg*d[:,0]).reshape(s.n)
