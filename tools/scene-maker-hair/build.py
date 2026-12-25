@@ -7,8 +7,12 @@ def ahead(who): j=json.load(open(f'{who}.json')); P=np.fromfile(f'{who}.pos','<f
 def inside(H,X):
     """metres in from the edge of the hair, below 0 outside it"""
     return edge_dist(H,X)*np.where(H.line(X)>0,1,-1)
+# her hair combed back from the face: no point of it in front of the ear, where it lay as a dark wedge. Between the temple and the ear the hairline runs straight over
+COMBED={'her-'+k for k in('ponytail','sleek','bun','topknot','braid','crownbraid','sidebraids','halfup')}; _LINE=dict(LINE)
+def combed(name):
+    a,y=_LINE['her']; LINE['her']=(a,[max(v,float(np.interp(q,[60,67,73,79,84,89,94],[0,.0545,.0485,.0452,.0440,.0462,.05]))) for q,v in zip(a,y)]) if name in COMBED else _LINE['her']; return head('her')
 def build(name,H,s,out=GAME):
-    t=time.time(); who,key=name.split('-'); parts,opt=STYLES[name](H); m=finish(H,join(parts),s,margin=opt.get('margin',.0008)); V,F=m['V'],m['F']
+    H=combed(name) if name[:3]=='her' else H; t=time.time(); who,key=name.split('-'); parts,opt=STYLES[name](H); m=finish(H,join(parts),s,margin=opt.get('margin',.0008)); V,F=m['V'],m['F']
     F=F if 'trim' not in opt else F[opt['trim'](V)[F].all(1)]; used=np.zeros(len(V),bool); used[F]=True; new=np.cumsum(used)-1; F=new[F]; g={k:m[k][used] for k in('V','N','T','uv','loose','depth','rand','al')}; V=g['V']; y=V[:,1]; j,hd=ahead(who); k=1. if who=='him' else .955
     away=opt.get('edge'); e=inside(H,V) if away is None else away(V); near=np.clip(1-e/.020,0,1)*st(.048,.018,g['al']); near[y<H.line(V)*0-.06]=0; free=(H.skull(V)[0]>.018); near[free]=0; near=near*0 if 'thin' not in opt else np.maximum(near,opt['thin'](V))
     X=np.stack([st(.0,.30,np.maximum(0,.02-y))*np.clip(g['loose'],0,1),g['depth'],g['rand'],near],1); q3=lambda a:(np.round(nrm(a)*127/3)*3).astype(int)
