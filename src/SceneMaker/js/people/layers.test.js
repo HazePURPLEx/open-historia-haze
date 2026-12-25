@@ -9,3 +9,6 @@ test("what is well under is left out, what shows never is", () => {
   const inner = sheet(-.01, .16), outer = sheet(0), V = Uint32Array.from({ length: inner.pos.length / 3 }, (_, i) => i), { gone } = hidden(pairUp(inner, outer), V, inner.tri); assert.ok(gone.some(Boolean));
   for (let t = 0; t < gone.length; t++) if (gone[t]) for (let e = 0; e < 3; e++) { const i = inner.tri[t * 3 + e] * 3; assert.ok(Math.max(Math.abs(inner.pos[i]), Math.abs(inner.pos[i + 1])) <= .0801); }
 });
+test("a collar under a lapel is hardly drawn in, so it never sinks into its own shirt", () => {
+  const inner = sheet(-.003, .16), outer = sheet(0), n = inner.pos.length / 3, mid = (inner.n * inner.n - 1) / 2, plain = pairUp(inner, outer).draw[mid], free = new Uint8Array((n + 7) >> 3).fill(255); assert.ok(plain > .9); assert.ok(pairUp({ ...inner, free }, outer).draw[mid] < plain * .2);
+});
