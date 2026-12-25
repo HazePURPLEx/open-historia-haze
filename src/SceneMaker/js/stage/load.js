@@ -45,7 +45,7 @@ export const createMaterials = (base, renderer) => {
   return {
     get: (kind) => (made[kind] ||= kinds[kind]()),
     // The same for a room's own walls and floor, with the light baked on them.
-    lit: (kind, light, top, tint) => { const m = kinds[kind](); m.lightMap = light; m.lightMapIntensity = top * Math.PI; if (tint && kind === "wall") m.color.set(tint); m.envMapIntensity *= .5; return m; },
+    lit: (kind, light, top, tint) => { const m = kinds[kind](); m.lightMap = light; m.lightMapIntensity = top * Math.PI * .8; if (tint && kind === "wall") m.color.set(tint); m.envMapIntensity *= .5; return m; },
     texture: (file, then) => (kept[file] ||= (() => { const t = loader.load(base + file, then); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.MirroredRepeatWrapping; all.push(t); return t; })()),
     light: (file, then) => (kept[file] ||= (() => { const t = loader.load(base + file, then); t.channel = 1; t.colorSpace = THREE.SRGBColorSpace; all.push(t); return t; })()),
     ready: () => new Promise((done) => { const look = () => (all.every((t) => !t.isTexture || t.image) ? done() : setTimeout(look, 30)); look(); }),

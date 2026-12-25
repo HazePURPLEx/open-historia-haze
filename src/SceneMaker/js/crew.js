@@ -18,7 +18,7 @@ export const createCrew = ({ cast, stage, insides = null }) => {
   const end = (p) => { p.mover.dispose?.(); p.pieces.dispose(); for (const w of WHO) { p.extras[w].dispose(); p.seen?.[w]?.dispose(); stage.setPerson(key(p.id, w), null); p.people[w].dispose(); } };
   get("1");
   return {
-    key, get, get on() { return on; }, has: (id) => pairs.has(id), all: () => [...pairs.values()], turn(id) { get(id); on = id; },
+    key, get, set woke(f) { cast.woke = f; }, get on() { return on; }, has: (id) => pairs.has(id), all: () => [...pairs.values()], turn(id) { get(id); on = id; },
     drop(id) { const p = pairs.get(id); if (!p || id === "1") return; if (on === id) on = "1"; pairs.delete(id); end(p); },
     get people() { return now().people; }, mover: live("mover"), pieces: live("pieces"), extras: { get him() { return now().extras.him; }, get her() { return now().extras.her; } },
     // Every frame, after the bones are set: what is loose on anybody. True while something still moves.
