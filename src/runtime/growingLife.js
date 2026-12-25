@@ -99,14 +99,15 @@ export const lifeReached = (after, once) => {
 };
 
 // What puts him on form, in points of a hundred, of which it eases off three or four a day (yourStats.js FORM_DAYS). The figures are the
-// builder's: the plan names what does it, and no amounts.
-export const PUTS_ON_FORM = Object.freeze({ monthPaid: 30, family: 15, restDay: 5, betterHome: 50 });
+// builder's: the plan names what does it, and no amounts. (Rest is days away: an empty day in his diary is most days, and would keep him at
+// his best for nothing.)
+export const PUTS_ON_FORM = Object.freeze({ monthPaid: 30, family: 15, dayAway: 6, betterHome: 50 });
 // (Good nights are named by the plan too, and are left to whoever keeps those.)
 export const formGrown = (before, after, { from = "", to = "" } = {}) => {
   const facts = [], plans = new Map(list(before?.schedule?.plans).map((plan) => [idOf(plan), plan]));
   const family = new Set(peopleOf(after).filter((person) => alive(person) && (["family", "wife"].includes(person.stage) || person.standing === "close")).map((person) => fold(person.name)));
   if (before?.schedule !== after?.schedule) for (const plan of list(after?.schedule?.plans)) if (plan?.status === "done" && plans.get(idOf(plan))?.status !== "done" && String(plan.with || "").split(/\s*(?:,|&|\band\b)\s*/i).some((name) => family.has(fold(name)))) facts.push({ form: PUTS_ON_FORM.family, date: plan.date });
-  if (isGameDate(from) && isGameDate(to) && keepsSchedule(after)) for (const day of list(after.schedule?.diary)) if (!day.month && isGameDate(day.date) && compareGameDates(day.date, from) > 0 && compareGameDates(day.date, to) <= 0 && (day.status === "away" || (day.status === "done" && !list(day.items).length))) facts.push({ form: PUTS_ON_FORM.restDay, date: day.date });
+  if (isGameDate(from) && isGameDate(to) && keepsSchedule(after)) for (const day of list(after.schedule?.diary)) if (!day.month && isGameDate(day.date) && compareGameDates(day.date, from) > 0 && compareGameDates(day.date, to) <= 0 && day.status === "away") facts.push({ form: PUTS_ON_FORM.dayAway, date: day.date });
   const home = (world) => HOME_ORDER.indexOf(homeKindOf(world?.character));
   if (home(after) > home(before)) facts.push({ form: PUTS_ON_FORM.betterHome });
   return facts;

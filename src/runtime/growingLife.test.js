@@ -83,9 +83,9 @@ test("what he still has keeps each bar up", () => {
   assert.deepEqual(after({ character: { ...sheet, turf: [], businesses: [{ name: "Pocket Ltd", directors: [{ name: "Ann", posts: ["him"] }] }] } }), ["publicProfile", "reputation"]);
   const behind = withUnpaid(high({}), "2016-05-20"); assert.ok(barValue(grown(behind, behind, { from: "2016-01-01", to: "2016-06-01", player }).world, "reputation") < 50);
 });
-test("a paid month, time with his family and a day of rest put him on form", () => {
+test("a paid month, time with his family and days away put him on form", () => {
   const start = world({ ...circle({ name: "Nan", stage: "family" }), schedule: { plans: [{ id: "p", date: "2016-01-30", what: "Tea", with: "Nan", status: "planned" }], entries: [{ id: "w", kind: "work", what: "Work", every: "weekdays", active: true }], diary: [] } });
-  const done = { ...start, schedule: { ...start.schedule, plans: [{ ...start.schedule.plans[0], status: "done" }], diary: [{ date: "2016-01-31", items: [], nights: [], status: "done" }, { date: "2016-02-01", items: ["Work"], nights: [], status: "done" }] } };
+  const done = { ...start, schedule: { ...start.schedule, plans: [{ ...start.schedule.plans[0], status: "done" }], diary: [{ date: "2016-01-31", items: [], nights: [], status: "away" }, { date: "2016-01-29", items: [], nights: [], status: "done" }, { date: "2016-02-01", items: ["Work"], nights: [], status: "done" }] } };
   const at = (bills, change) => formOf(grown(start, change, { from: "2016-01-02", to: "2016-02-01", player, bills }).world, "2016-02-01");
   assert.equal(at(false, start), 0); assert.equal(at(true, start), 30); assert.ok(at(true, done) > 40);
 });

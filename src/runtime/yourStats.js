@@ -269,3 +269,38 @@ const SAYS = {
 // What a bar does for him at `value`, in a line; and what level 5 gives besides.
 export const barDoes = (key, value) => (SAYS[key] ? SAYS[key](atWork(key, value)) : "");
 export const barExtra = (key) => rowOf(key)?.extra || "";
+// The same as it stands today, with a life's bonus doubled where he is the Emperor in full; and what the woman of that life brings now, or "".
+export const barDoesNow = (world, key) => { const now = statsAtWork(world); return now.inFull && LIVES.some((one) => one.key === key) ? SAYS[key](now) : barDoes(key, barValue(world, key)); };
+export const herDoes = (world, key) => {
+  const now = statsAtWork(world), her = normalizeMirrors(world?.household?.mirrors).find((mirror) => mirror.form === key && mirror.back)?.name, name = String(her || "").split(" ")[0];
+  if (!name) return "";
+  if (key === "warlord") return now.herMen > 0 ? `${name} brings ${now.herMen} men to your street fights` : "";
+  if (key === "architect") return now.herTerms > 1 ? `Investors pay ${up(now.herTerms)} more for what ${name} finds out` : "";
+  return now.herFollowers > 1 ? `With ${name} your movements grow ${up(now.herFollowers)} faster, and she puts away ${up(now.herSavings)} more` : "";
+};
+// What builds it, in his words, the most first: [{ say, by }], `by` as text ("+1.3", "+2 to +8").
+const SAID = {
+  training: "A session at the gym", fightWon: "A street fight won", study: "A study session", course: "A course finished", research: "A technology found", built: "Something you built, by its size",
+  met: "Somebody met", dateKept: "A date or a plan kept with somebody", grownClose: "Somebody grown close", metPowerful: "Somebody powerful met", favourOwed: "A favour owed to you", dealKept: "A deal kept to its end", monthPaid: "A month with every bill paid",
+  dealSigned: "A deal signed, by its size", businessUp: "A business up a stage, bought or opened abroad", businessSold: "A business sold, or on the stock market", companyMonth: "A month your companies run", leadingMonth: "A month leading people, by how many", manager: "A first hire, or a manager",
+  doubled: "Twice as many people", partyLed: "A party led", warWon: "A war won", votePush: "Something you did in a vote, by its size", seatWon: "A seat won", lawPassed: "A law passed", movementDoubled: "A movement with twice the people", borough: "A borough", dealer: "A dealer",
+  gangWithHim: "A gang that stands with you", gangTaken: "A gang taken over", powerTraining: "A session training your powers", enemyBroken: "An enemy broken", nationTaken: "A country taken", bastard: "A child outside marriage", affair: "An affair nobody knows of", powerReached: "Another kind of power your affairs reach",
+  childPlaced: "A child brought up as another man's", hidden: "Something new to hide", gift: "Something given to the world", childNamed: "A child with your name", wedding: "A wedding",
+};
+export const waysTo = (key) => Object.entries(BUILDS).filter(([what, builds]) => SAID[what] && builds[key]).map(([what, builds]) => ({ say: SAID[what], most: [].concat(builds[key]).at(-1), by: [].concat(builds[key]).length > 1 ? `+${builds[key][0]} to +${builds[key].at(-1)}` : `+${builds[key]}` })).sort((a, b) => b.most - a.most).map(({ say, by }) => ({ say, by }));
+// What moved a bar lately, the newest first; and what the last month came to, with its two biggest reasons: { by, why: [{ why, times }] }, or null.
+export const lately = (world, key) => list(world?.person?.yours?.log).filter((row) => row.stat === key).sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0));
+// (The same reason in two months is one.)
+const together = (rows) => [...rows.reduce((all, row) => { const had = all.get(row.why); return all.set(row.why, had ? { ...had, by: had.by + row.by, times: had.times + row.times } : row); }, new Map()).values()];
+const reasons = (rows) => ({ by: two(rows.reduce((sum, row) => sum + row.by, 0)), why: together(rows).sort((a, b) => Math.abs(b.by) - Math.abs(a.by)).slice(0, 2).map(({ why, times }) => ({ why, times })) });
+export const lastMonth = (world, key, date) => { const rows = isGameDate(date) ? lately(world, key).filter((row) => diffGameDays(row.on, date) >= 0 && diffGameDays(row.on, date) <= 31) : []; return rows.length ? reasons(rows) : null; };
+// What a period did to each: [{ key, label, from, to, by, why, level }], the biggest first; `level` where it is a new one.
+export const barsMoved = (before, after) => {
+  if (!hasYourStats(before) || !hasYourStats(after)) return [];
+  const had = new Map(list(before.person.yours.log).map((row) => [`${row.stat}|${row.why}|${month(row.on)}|${row.by > 0}`, row]));
+  return [...BARS, ...LIVES, POWER_CONTROL].filter(({ key }) => list(after.person.stats).some((stat) => stat?.key === key)).map(({ key, label }) => {
+    const from = barValue(before, key), to = barValue(after, key), was = levelOf(from), now = levelOf(to);
+    const rows = lately(after, key).map((row) => { const old = had.get(`${row.stat}|${row.why}|${month(row.on)}|${row.by > 0}`); return old ? { ...row, by: two(row.by - old.by), times: row.times - old.times } : row; }).filter((row) => row.times > 0 && row.by);
+    return { key, label, from, to, by: two(to - from), why: reasons(rows).why, ...(now > was ? { level: now } : {}) };
+  }).filter((row) => row.by).sort((a, b) => Math.abs(b.by) - Math.abs(a.by));
+};

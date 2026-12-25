@@ -9,6 +9,8 @@ import { personStatRow } from "../../runtime/person.js";
 import { recapFor, recapTitle } from "../../runtime/recap.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { moneyWith } from "./characterScreen.jsx";
+import { barDoes, barExtra } from "../../runtime/yourStats.js";
+import { Moved, Why } from "./YourBars.jsx";
 import { Link } from "./window/Link.jsx";
 import { spotOfTab } from "./characterTabs.js";
 import { goTo } from "./window/trail.js";
@@ -130,8 +132,10 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
           )}
           {recap.stats.length > 0 && (
             <Section title="You">
+              {recap.stats.filter((stat) => stat.level).map((stat) => <div key={`level-${stat.bar}`} className="oh-week-level"><b><span>{stat.stat}</span><span>{`: level ${stat.level}`}</span></b><span data-no-translate>{barDoes(stat.bar, stat.to)}.</span>{stat.level === 5 && barExtra(stat.bar) ? <> <b>And an extra:</b> <span>{barExtra(stat.bar)}</span></> : null}</div>)}
+              {recap.stats.filter((stat) => stat.bar).map((stat) => <Row key={stat.bar}><Moved by={stat.change} /> <b>{stat.stat}</b> {stat.why?.length ? <em><Why why={stat.why} /></em> : null}</Row>)}
               {/* One colour up or down: a stat does not say which way is good (less stress is). */}
-              {recap.stats.map((stat) => { const money = stat.stat === row?.label; return <Row key={stat.stat} said={money ? fmt(stat.change, { signed: true }) : `${stat.change > 0 ? "+" : "−"}${Math.abs(stat.change).toLocaleString("en-GB", { maximumFractionDigits: 2 })}`}><span title={stat.from === null ? "" : money ? `${fmt(stat.from)} → ${fmt(stat.to)}` : `${stat.from} → ${stat.to}`}>{stat.stat}</span></Row>; })}
+              {recap.stats.filter((stat) => !stat.bar).map((stat) => { const money = stat.stat === row?.label; return <Row key={stat.stat} said={money ? fmt(stat.change, { signed: true }) : `${stat.change > 0 ? "+" : "−"}${Math.abs(stat.change).toLocaleString("en-GB", { maximumFractionDigits: 2 })}`}><span title={stat.from === null ? "" : money ? `${fmt(stat.from)} → ${fmt(stat.to)}` : `${stat.from} → ${stat.to}`}>{stat.stat}</span></Row>; })}
             </Section>
           )}
           {recap.routines.length > 0 && (
