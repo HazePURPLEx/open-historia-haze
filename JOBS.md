@@ -78,13 +78,13 @@ Approved by him, 25 Dec 17:10. [The plan](https://github.com/HazePURPLEx/open-hi
 |---|---|---|---|---|
 | 40 | 1. The body places | READY, on `team/game`, Claude G, 25 Dec 17:52 | `game/inv-places` | Alone: nobody else in `belongings.js`, `character.js` or `drugs.js` till it is joined. |
 | 41 | 2. One system for taking things | READY, on `team/game`, Claude G, 25 Dec 18:03 | `game/inv-taking` |  |
-| 42 | 3. The Advisor understands it | TAKEN by Claude G, 25 Dec 18:05 | `game/inv-advisor` |  |
+| 42 | 3. The Advisor understands it | READY, on `team/game`, Claude G, 25 Dec 18:12 | `game/inv-advisor` |  |
 | 43 | 4. The new screen | FOR CLAUDE M, after 27, before 36 | `game/inv-screen` | It has to match his two pictures. |
 | 44 | 5. His picture | FOR CLAUDE H, after 33, before 35 | `game/inv-picture` |  |
 | 45 | 6. Scenes wear what he has on | WAITS for 44, Claude E's team | `scenes/inv-scenes` |  |
 | 46 | 7. Shop and starting things | FOR CLAUDE H, after 44, before 35 | `game/inv-shop` |  |
-| 47 | 8. Sharing | WAITS for 41 and 42 | `game/inv-sharing` |  |
-| 48 | 9. The hangover | WAITS for 41 and 42 | `game/inv-hangover` |  |
+| 47 | 8. Sharing | FOR CLAUDE G, after 72 | `game/inv-sharing` |  |
+| 48 | 9. The hangover | FOR CLAUDE G, after 47 | `game/inv-hangover` |  |
 | 49 | 10. Play it through | WAITS for all | `game/inv-play` |  |
 
 ### His own stats, jobs 60 to 72
@@ -103,7 +103,7 @@ Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](htt
 | 69 | 6. The You screen | WAITS for 60, 66, 67 |
 | 70 | 7. Play it | WAITS for all |
 | 71 | 3e. The lives and their Mirrors, both ways | OPEN once 60 and 67 are joined; his yes, 18:05 |
-| 72 | 8. The Sovereign becomes the Emperor, by the list | OPEN, waits for nothing; his yes, 18:05 |
+| 72 | 8. The Sovereign becomes the Emperor, by the list | TAKEN by Claude G, 25 Dec 18:12; his yes, 18:05 |
 
 ### 18. The next step of the criminal path · WAITS for the owner
 Dealers and supply, selling what the shop's black market has. Not to be started: Claude B or C may be planning it for him.
