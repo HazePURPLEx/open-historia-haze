@@ -177,7 +177,7 @@ const LAP = 'attribute vec4 lapv; uniform vec2 lap;', LAID = 'transformed += lap
 export const clothMaterial = (map, weave, lap, bars, loose) => {
   const u = { clothMap: { value: map }, weave: { value: weave }, tint: { value: new Color("#888") }, tint2: { value: new Color("#eee") }, tint3: { value: new Color("#ddd") }, kind: { value: new Vector2(0, 0) }, fuzz: { value: .1 }, rough: { value: .9 }, tile: { value: 12 }, fade: { value: 0 }, detail: { value: .6 }, cutY: { value: -9 }, print: { value: 0 }, ink: { value: new Color("#eee") }, side: { value: 1 }, ahead: { value: 0 }, ...(lap && { lap }) };
   return build({ roughness: .9, metalness: 0, side: DoubleSide }, {
-    vhead: "attribute float part, inner; varying float vPart, vRest; uniform float ahead;" + (lap ? LAP : ""), behind: BEHIND("(inner * .012 - ahead * step(.5, vPart) * step(vPart, 1.5))"), vertex: "vPart = part * 255.; vRest = position.y; transformed -= normal * inner * .006;" + (lap ? LAID : ""),
+    vhead: "attribute float part, inner; varying float vPart, vRest; uniform float ahead;" + (lap ? LAP : ""), behind: BEHIND("(inner * .012 - ahead * step(.5, vPart))"), vertex: "vPart = part * 255.; vRest = position.y; transformed -= normal * inner * .006;" + (lap ? LAID : ""),
     head: "varying float vPart, vRest; uniform float cutY; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard; vec3 fuzzC;" + PRINT,
     colour: /* glsl */`
       if (vRest < cutY) discard;

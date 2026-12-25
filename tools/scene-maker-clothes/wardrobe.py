@@ -34,7 +34,7 @@ def upper(who,key,ease,arm_ease,sig,slope,sleeve,hem,neck,extra,grav=.00022,stif
     nk=[l for l in loops(F_) if top_loops(s)(V[l])=='neck']; pin=np.zeros(len(V),bool)
     if nk: pin[np.concatenate(nk)]=True
     if pinf is not None: pin|=pinf(s,V)
-    hold=armhold(V,F_,s) if sleeves=='cut' else hold; sk=skin+under*sm(s.waisty+.09,s.waisty-.07,V[:,1])*(sm(.27,.23,np.abs(V[:,0])/s.h) if NEW else 1); X=drop(who,V,F_,ex,stiff=stiff,steps=steps,skin=sk,pin=pin,grav=grav,hold=hold,noise=noise,stretch=stretch,wide=wide); X=calm(X,F_,calm_*gauss(pit(s,V),.050*s.h),12); X=round_bust(s,X,F_); X=soften(evenloop(X,F_,26),F_,soft)
+    hold=armhold(V,F_,s) if sleeves=='cut' else hold; sk=skin+under*sm(s.waisty+.09,s.waisty-.07,V[:,1])*(sm(.27,.23,np.abs(V[:,0])/s.h) if NEW else 1); X=drop(who,V,F_,ex,stiff=stiff,steps=steps,skin=sk,pin=pin,grav=grav,hold=hold,noise=noise,stretch=stretch,wide=wide); X=calm(X,F_,calm_*gauss(pit(s,V),.050*s.h),12); X=round_bust(s,X,F_); X=calm(X,F_,.9*sm(s.waisty-.02,s.waisty+.03,X[:,1])*sm(bust(s)[1]-.02,bust(s)[1]-.06,X[:,1]),30) if who=='her' and not loose and (meta or {}).get('slot')!='over' else X; X=soften(evenloop(X,F_,26),F_,soft)
     return finish(who,key,X,F_,lab,up=UPS(V),flat_from=V0_,target=target,fabric=fabric,shade=(lambda c:sew(s,Sew(c,X,F_,top_loops(s)))) if sew else None,meta={'slot':'top','sleeveless':int(sleeves!=True),**(meta or {})},extra_parts=parts(s,X,F_) if parts else (),part=part(s,X) if part else None,sleeve=sleeve_points(F_,lab,len(X)) if sleeves is True else None,**kw)
 
 def sleeve_t(s,V):
@@ -83,7 +83,7 @@ def jeans(who):
     def sew(s,w,wy):
         gold=.20; x,y,z=w.x,w.y,w.z; ax=np.abs(x); fr=(w.lab>=2); bk=(w.lab<2)&(w.lab>=0); h=s.h
         t=np.where(x>0,s.along(w.P,s.leg['L'])[0],s.along(w.P,s.leg['R'])[0]); cx=np.interp(y,[s.leg['L'][2][1],s.leg['L'][1][1],s.leg['L'][0][1]],[s.leg['L'][2][0],s.leg['L'][1][0],s.leg['L'][0][0]]); mid=np.exp(-((ax-cx)/.045)**2)
-        w.sh+=np.where(fr,.07*mid*(gauss(t-.55,.45)+.3*gauss(t-1.05,.2)),.045*mid*gauss(t-.02,.2)+.02*mid*gauss(t-.9,.3)); w.sh+=.006*w.noise(.05,1)+.008*w.noise(.004,2)
+        w.sh+=np.where(fr,.07*mid*(gauss(t-.55,.45)+.3*gauss(t-1.05,.2)),.045*mid*gauss(t-.02,.2)+.02*mid*gauss(t-.9,.3)); w.sh-=.006*np.abs(w.noise(.05,1))+.008*np.abs(w.noise(.004,2))
         w.sh+=np.clip(w.ao-.85,-.4,.07)*.35
         w.seams(.0008,.0016); w.stitch(w.seam,y,.0035,gold*.8,m=((ax>.10*h)|(y<s.crotch))*(y<wy-.04))
         d,a=w.edge('waist'); band=1-sm(.0385,.0405,d); w.h+=band*.0012; w.sh-=band*.05; w.stitch(d,a,.0365,gold); w.stitch(d,a,.0035,gold)

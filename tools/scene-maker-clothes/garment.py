@@ -201,12 +201,13 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     if PT.any(): K.add('part',np.round(PT).astype(np.uint8))
     if cover is not False: tight=dict(far=.03) if (meta or {}).get('slot')=='under' else {}; c=covered(who,V,F_,**tight) if cover is True else cover; K.add('cover',np.packbits(c,bitorder='little')); K.add('tuck',np.packbits(covered(who,V,F_,margin=.005,**tight) if (meta or {}).get('slot')!='shoes' else c,bitorder='little'))
     if cover2 is not None: K.add('cover2',np.packbits(cover2,bitorder='little'))
+    if bare is not None: bv,bq=skin_faces(who); K.add('bare',np.packbits(bare(bv)[bq].any(1)&(bv[bq][...,1].mean(1)>1.),bitorder='little'))   # (skin that is drawn though the underwear would lie on it)
     # which triangles of each kind of underwear lie under this cloth: only what shows is drawn, and what shows is always drawn
     if (meta or {}).get('slot')!='under':
         for u in UNDER[who]:
             uf=PEOPLE+f'{who}.{u}.bin'
             if not os.path.exists(uf): continue
-            g=load(uf); tr=g['V'][:,0][g['I']]; GP=g['pos']; Bv,Bf=body_low(who); bv=np.unique(Bf); _,jb=cKDTree(Bv[bv]).query(GP); gn_=normals(Bv,Bf)[bv][jb]; rim=np.concatenate(loops(F_)); hid=inside_of(V,F_,GP,gn_,.014,.17)&(cKDTree(V[rim]).query(GP)[0]>.004); hid=(hid|((within(V,F_,GP)>.72)&(cKDTree(V[rim]).query(GP)[0]>.012))) if NEW else hid; hid=fill_in(hid,tr,(cKDTree(V[rim]).query(GP)[0]>.006)&(cKDTree(V).query(GP)[0]<.03),8) if NEW else hid; hid=hid|bare(GP) if bare is not None and u in('bra','croptop') else hid; K.add('u_'+u,np.packbits(hid[tr].all(1),bitorder='little'))
+            g=load(uf); tr=g['V'][:,0][g['I']]; GP=g['pos']; Bv,Bf=body_low(who); bv=np.unique(Bf); _,jb=cKDTree(Bv[bv]).query(GP); gn_=normals(Bv,Bf)[bv][jb]; rim=np.concatenate(loops(F_)); hid=inside_of(V,F_,GP,gn_,.014,.17)&(cKDTree(V[rim]).query(GP)[0]>.004); hid=(hid|((within(V,F_,GP)>.72)&(cKDTree(V[rim]).query(GP)[0]>.012))) if NEW else hid; hid=fill_in(hid,tr,(cKDTree(V[rim]).query(GP)[0]>.006)&(cKDTree(V).query(GP)[0]<.03),8) if NEW else hid; ab=bare(GP)[tr].any(1) if bare is not None and u in('bra','croptop') else False; K.add('u_'+u,np.packbits(hid[tr].all(1)|ab,bitorder='little'))
     K.meta=dict(low=round(float(V[:,1].min()),4),fabric=fabric,tile=round(S/tiles,3),detail=detail,map=mn,side=S,**(meta or {})); nb2=K.save(OUT+f'{who}.{key}.bin') if save else 0
     print(f'{who}.{key}: {len(I)} triangles, light {len(I2)}, {len(pos)} points, side {S:.2f} m, {nb2//1024}+{nb_//1024} KB, {time.time()-t0:.0f}s',flush=True)
     return dict(V=V,F=F_,ctx=ctx,maps=M)
