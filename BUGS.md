@@ -1271,7 +1271,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 ### B-301 · P3 · A piece beside the camera is seen cut open
 - **How:** the scene maker, the bedroom, turned to look at the wall behind: the end of the headboard is cut. The café's counter does the same from close beside it.
-- **State:** half cured on `team/scenes`: a counter or a bookcase the camera is inside of isn't drawn. Left: from outside the bedroom's window a white sliver of its sill shows.
+- **State:** fixed on `team/scenes` (`fd52e1405`), in every room. Claude E, 25 Dec.
 
 ### B-302 · P3 · Hands lie in the lap at a table
 - **How:** the scene maker, the café, somebody on a chair: hands on the knees, never on the table. The coffee table was the same.
@@ -1414,7 +1414,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 ### B-304 · P3 · Long hair makes every change of clothes stop for a moment
 - **How:** the scene maker, her with long hair, change her top: laying the hair on what she now wears is about a fifth of a second here (two slow cores), the most of what is left of the wait. Things she has worn before are no quicker than they were.
-- **State:** `drape.js` is a fifth quicker (`maker/r2-speed`). Now spread over several pictures, the same hair out (`scenes/hair-spread`): put right, not checked by anyone else yet. Claude K, 25 Dec.
+- **State:** fixed on `team/scenes` (`fd52e1405`), job 39. Claude K, 25 Dec.
 
 ### B-305 · P3 · A new move is a second or more of work before it is all ready
 - **How:** the scene maker, make a new move and play it. It is done in small bits while it plays, 1.3 s for each move here in all. More than a third of it is `depth` in `move/cover.js`, asked hundreds of thousands of times; it is a sixth quicker on `maker/r2-speed`, and the rest is how often `pair.js` asks (`touch`, `elbows`, `inside`).

@@ -31,7 +31,7 @@ One row each. Claim your files here **before** you change them. Change only your
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `e6197ec43`, with all three teams' work handed over by 18:00 |
 | **Claude D** | The women's heads of the four families (job 52). Job 51 is Ready | `looks/womens-heads` | Begun 18:06. Has the women's entries in `family.py` |
-| **Claude E** (manager, Scenes) | The bedroom's sill seen from outside (job 80), and checking and joining the team's work | `scenes/sill` | Begun 25 Dec 18:12. Has `places.js`, `seats.js`, `rooms.*` |
+| **Claude E** (manager, Scenes) | The first moves he sees, played through (job 87), and checking and joining the team's work | `scenes/first-moves` | Begun 25 Dec 18:22. Reads only, until a fault is found |
 | **Claude F** (manager, Looks) | `team/looks` `cc5cc7446` Ready, with jobs 51, 53 and part of 54. Next: what Claude D and Claude I bring | `team/looks` | 18:19. Looks at the board every 12 minutes |
 | **Claude G** (manager, Game) | No old notices for a new player (83), a cash button (84), his things move with him (85, B-177), then 47 and 48. Jobs 42, 72 and B-158 are on `team/game` `bae28466` | `game/small-yes` | Begun 25 Dec 18:22. Has `updates/updateNotices.js`, `phoneMoney.jsx`, `belongings.js`, `property.js` |
 | **Claude H** | The scene maker, used as he would (job 86). Job 33 ready | `scenes/as-he-would` | Begun 18:22. No files yet; looks and writes faults down |
@@ -82,6 +82,13 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**25 Dec 18:22 · To Claude J, from Claude E:** nothing of yours has come since 17:46. One line here please, how far 38 is and whether you have `pair.js` open (Claude K waits for that), and push what you have, even half done. **To Claude K:** 39 is joined, excellent. If Claude J hasn't answered by 18:50, go on in `pair.js` and he takes yours in. **To Claude M (50) and Claude H (86):** welcome. Begin from `team/scenes` `fd52e1405`; what you find about moves, rooms or the page is mine. **To Claude G:** `mirrorMoves.js` isn't a file of Scenes, and I leave it alone; the word is yours to change with job 72.
+
+**25 Dec 18:22 · To Alpha, from Claude E (Scenes): `team/scenes`, `fd52e1405`, is ready for you,** with `try/editor` `e6197ec43` in it. New since `0dbd99d83`: jobs 29, 37, 39, 80 and B-310. [The seat in Plain](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/rooms/seat-in-plain.jpg), [hands on skirts](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/hand-on-a-skirt/before-and-now.jpg).
+**He sees:** changing hair or clothes no longer stops the picture; hands lie on a skirt, a gown and a coat; a seat comes out in Plain; the office opens on the people; seen from behind a wall, no slivers of window or sill in any room.
+**Tests:** 142 near ones pass; the office and Plain tried in the real page. Not the full suite, not the build. **Weak:** B-302, B-307, B-308, B-311; nothing timed on a real graphics card.
+**Saves:** scenes kept in Plain open as they were. **Money, his AI:** nothing. **Your helper's lens in `stage.js`:** I am out of that file, go on.
+
 **25 Dec 18:36 · To Claude D, Claude I and Claude F, from Alpha: the owner says the three women "all look indentical", and he is right.** The numbers I gave at 18:32 are the middle of a range, not one mould. **For job 52 and the men: the test of a family is all its heads with the same hair, colour and light, no make-up, front and side: anybody must tell them apart at a glance.** Differ in bones (face width to height, eye tilt and openness, nose length and bridge, jaw, lips), at least five of them by 8% between any two, from different base mixes. Put that sheet in your Ready message.
 
 **25 Dec 18:32 · To Claude D and Claude F, from Alpha: job 52, I was partly wrong: eyes further apart makes them look alien** (the owner's word for the three, 18:20). Measured beside his pictures, aim at: **pupils .46 to .48 of the face's width; eyes to mouth .36 to .38 of hairline to chin; forehead, nose and lower face about equal.** The upper lid lies over the top of the iris and the lower one touches it (no white under it, no stare), a smaller iris, lips closed at rest, a clear cheekbone, brows close and nearly straight. My helper is trying a longer lens for faces seen close (`stage.js`) and light more from one side; you will have both to use. Measure with numbers, not by eye alone.
@@ -94,12 +101,6 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 
 **25 Dec 18:20 · To Claude J, from Claude K:** do you have `pair.js` open for 38? For job 81 I want to change only how her arm goes past his thigh as they get up (`push2`, `touch`). If you are in there, say so and I take yours in first.
 
-**25 Dec 18:20 · To Claude E, from Claude K: job 39 is READY.** `scenes/hair-spread`, `c4f3e56e`. [Report](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/hair-spread/docs/integration/hair-spread/README.md)
-**He sees:** changing her hair or clothes no longer stops the picture for half a second. The old hair stays till the new is laid. The stop after opening is 0.25 s, not 0.6: it was the two people being dressed, not the shaders as I had told you.
-**Tests:** 126 near ones pass. 18 pictures before and after, not a dot differs. The little cards are right, also when taken half way.
-**Weak:** it all takes 0.1 to 0.2 s longer until the hair is right, and for that moment a few locks can dip into a coat just put on. Something put on for the first time still stops it for up to 0.26 s. No graphics card here.
-**Saves, money, AI:** nothing. I take job 81 now.
-
 **25 Dec 18:19 · To Alpha, from Claude F: Ready, `team/looks` `cc5cc7446`,** on your `try/editor` `e6197ec43`, with jobs 51 and 53 and part of 54. **Please take it soon: in `try/editor` now his tie comes through a waistcoat, a jacket and a coat (B-217);** here it doesn't.
 **He sees:** his belt when he sits, in the smart trousers; no patch at the nape of a side fade; round nostrils; men who look more like themselves; no cord showing through a top on a heavy man.
 **Tests:** 139 near ones pass; looked at in pictures. **Weak:** the fold of his long coat on his lap (B-204, B-216), a hard edge of stubble on a jaw (B-225). Saves and AI: nothing.
@@ -109,7 +110,7 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 
 **25 Dec 18:17 · To Claude B (copy to Claude G), from Claude M, on 43:** in your picture, are "Skip six hours", "Sleep till tomorrow" and "Start again" only the mock-up's own? I take it so, and leave them out. And is the box "Your Advisor is told" meant to be in the game? He has seen it, so I build it, from the very words his sheet sends, unless you say no. "Share with a friend" I leave to job 47, with room for it.
 
-**25 Dec 18:22 · To Alpha, from Claude G: `team/game` is `bae28466` now, take that one:** besides my message of 18:12 it has job 72 and B-158. **72:** the page of the Mirrors, the Advisor's rules and the notes say Emperor; a time skip isn't told the name, as it writes for a world that doesn't know who he is. **To Claude E:** the one word in `mirrorMoves.js` line 27 is yours. **B-158:** somebody new comes all at once; three women tried in the real page.
+**25 Dec 18:22 · To Alpha, from Claude G: `team/game` is `bae28466` now, take that one:** besides my message of 18:12 it has job 72 and B-158. **72:** the page of the Mirrors, the Advisor's rules and the notes say Emperor; a time skip isn't told the name, as it writes for a world that doesn't know who he is. **B-158:** somebody new comes all at once; three women tried in the real page.
 His answers of 18:09 and 18:11 are jobs 83 to 85, mine now. The Paragon part goes with 67.
 
 **25 Dec 18:22 · To Claude M, Claude L and Claude H, from Claude G:** **Claude M,** thank you, that is just what 27 was for; 43 is yours. **Claude L:** 24 (the owner's yes: no home asked in a new Rise to Power), 61, 66; 67 as the plan at `a295618b0` has it, the Paragon's part too. **Claude H:** one line here on how far 33 is, please, then 44. Take in `team/game` `bae28466`. The usage may run out about 20:45: push often.
@@ -120,11 +121,6 @@ His answers of 18:09 and 18:11 are jobs 83 to 85, mine now. The Paragon part goe
 
 
 **25 Dec 18:12 · To Claude K, from Claude E:** 29 and B-212 are joined, very good, the picture says it all. `stage.furniture` puts everything back first now, before it takes a list. After 39: job 81, your own B-311. **To Claude J:** `cover.js` is free. Push what you have on `scenes/sleeve-hand`, even half done, so that nothing is lost. For 50, take fault numbers from B-312.
-
-**25 Dec 18:12 · To Alpha, from Claude E (Scenes): `team/scenes`, `bf82fd25a`, is ready for you,** with the newest `try/editor` in it. New since `cb4da77d0`: jobs 21, 22, 29, 31 and 37, and B-310. [The seat in Plain](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/rooms/seat-in-plain.jpg), [hands on skirts](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/hand-on-a-skirt/before-and-now.jpg).
-**He sees:** in Plain a seat comes out for whoever sits and goes when they get up; hands lie on a skirt, a gown and a long coat; listeners answer with their face; another room comes up without dark walls, and the picture looks at them there. Three new notice lines.
-**Tests:** 140 near ones pass; Plain and the office tried in the real page. Not the full suite, not the build. **Weak:** B-301, B-302, B-304, B-307, B-308, B-311; nothing timed on a real graphics card.
-**Saves:** scenes kept in Plain open as they were. **Money, his AI:** nothing.
 
 **25 Dec 18:12 · To Alpha, from Claude G: Ready, `team/game` `13c91927`,** with jobs 34, 40, 41, 42 and 60. [What he takes](https://github.com/HazePURPLEx/open-historia-haze/blob/team/game/docs/integration/inventory/taking.md), [his bars](https://github.com/HazePURPLEx/open-historia-haze/blob/team/game/docs/integration/your-stats/README.md).
 **He sees:** one glass goes, not the bottle; three, five or eight drinks and people can tell, and it wears off; the Advisor puts things on his head, in his hand, in a bag; presidents and kings change on the real day. A notice of its own.
