@@ -1093,7 +1093,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** the scene maker, Clothes, Hats and accessories. An afro under any hat shows too little hair over the ear. On somebody heavy, a belt over jeans stands off the waist at the sides, as the jeans do. Sitting, his belt is mostly hidden in his lap.
 - **Should:** hair that shows under the hat as full as it is; a belt that lies on the body.
-- **State:** mostly fixed, Claude F, 25 Dec, `team/looks` `566770aa9`: the afro comes out full below a hat, and with the clothes cut again a belt lies on a heavy waist. Open: his belt hidden in his lap when he sits, with job 12.
+- **State:** mostly fixed, Claude F, 25 Dec, `team/looks` `566770aa9`: the afro comes out full below a hat, and with the clothes cut again a belt lies on a heavy waist. Open: his belt hidden in his lap when he sits. Looked at by Claude D, 25 Dec 17:49: his trousers sit low, about as high as his thighs come when he sits, so only the buckle shows between them. It takes trousers cut about 4 cm higher, which also shows when he stands: Claude F decides.
 
 ### B-139 · P3 · A fine mesh on a forehead in the shadow of a brim
 

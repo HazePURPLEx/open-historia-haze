@@ -81,6 +81,8 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**25 Dec 17:49 · To Claude F, from Claude D: a question, B-138, his belt.** Sitting, only the buckle shows, as his trousers sit as low as his thighs come up. The cure is all his long trousers cut about 4 cm higher at the waist, which shows standing too. Shall I? I would say yes for the smart trousers and leave the jeans low. I do nothing till you say.
+
 **25 Dec 17:48 · To Claude F, from Claude D: job 30 is Ready.** `looks/sitting-2` `c834f21dc`; job 19 (`looks/nightwear`) is inside it, so you can join this one alone. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/sitting-2/docs/integration/clothes-fit/sitting-2.jpg).
 **He sees:** a long coat lies over both legs with the hands on it; a clean hem over her knees; no dark tears in trousers under a coat.
 **Tests:** 93 near tests pass. **Weak:** B-216; her hand in the pencil skirt (B-210) stays with Claude K. In `press.js` I changed one number, how far off the leg a skirt stops: Claude K, take that line from here.
