@@ -14,6 +14,8 @@
 // Pure: no IO.
 
 import { getPoliticalProfile, politicalKeyNamed, politicalPartyMatches } from "./politicalActors.js";
+import { electionObligationOf } from "./electionSchedule.js";
+import { diffGameDays, isCanonicalGameDate } from "./gameDates.js";
 import { samePerson } from "./leadersChanged.js";
 import { applyPoliticalActorOperation } from "./politicalActorOps.js";
 
@@ -94,4 +96,13 @@ export const recordOfficeChange = (world, change) => {
     if (!outcome.applied) return { world, error: outcome.error || "The record refused it." };
   }
   return { world: next, error: "" };
+};
+
+// The office the form by hand opens on: the one the country's record has a vote for about `date` (Portugal's president, not its prime minister:
+// BUGS.md B-122), else its head of government.
+const VOTE_NEAR_DAYS = 62;
+export const officeVotedOn = (world, polityKey, date = "") => {
+  const due = electionObligationOf(getPoliticalProfile(world, clean(polityKey))?.government);
+  const near = due && isCanonicalGameDate(date) && diffGameDays(date, due.earliestDate) <= VOTE_NEAR_DAYS;
+  return near && due.kind === "head-of-state" ? "headOfState" : "headOfGovernment";
 };

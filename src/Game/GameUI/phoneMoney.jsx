@@ -93,9 +93,10 @@ export const BankApp = ({ world, fortune, sheet, fmt, currency, onHome, onSent, 
 
 // --- Gifts ---------------------------------------------------------------------------------------------
 
-export const GiftsApp = ({ world, fmt, fortune, start = "", onHome, onGiven }) => {
+// `item`: a gift picked in the Shop.
+export const GiftsApp = ({ world, fmt, fortune, start = "", item = "", onHome, onGiven }) => {
   const people = useMemo(() => reachablePeople(world), [world]);
-  const [draft, setDraft] = useState({ to: start, item: "", price: "", note: "", own: false });
+  const [draft, setDraft] = useState(() => ({ to: start, item: "", price: "", ...(GIFTS.find((gift) => gift.item === item) || {}), note: "", own: false }));
   const { busy, error, write } = usePhoneWrite();
   const send = async () => {
     const gift = { ...draft, price: Number(draft.price) };

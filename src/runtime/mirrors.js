@@ -108,6 +108,19 @@ export const fileHerRecognition = (world, lines, speaker, { date = "" } = {}) =>
   return { world: withMirror(world, next), changed: true, notes: [`${her.name} ${knows === "yes" ? "knows it is him" : "suspects it is him"}`] };
 };
 
+// Her one sentence (mirrorsRecords.js `recognise`), while she does not know him yet: shown to him, for him to send her. "they need to all have
+// 1 key sentance i can see that will "remind them" who i am even if there not sure" (HazePURPLEx, 2026-12-25; BUGS.md B-121). "" else.
+export const herSentence = (world, name) => { const her = mirrorsOf(world).find((mirror) => same(mirror.name, name)); return her && her.knows !== "yes" ? her.recognise || "" : ""; };
+// A text of his with that sentence whole in it, its capitals and stops apart: she knows him from that moment, every time, before anything is
+// asked of the AI. Till then it was the AI's to say, which asked him for proof and turned him away. { world, changed, notes }.
+const spoken = (value) => ` ${String(value ?? "").toLowerCase().replace(/[\u2018\u2019']/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+export const withHerReminded = (world, name, text, { date = "" } = {}) => {
+  const sentence = herSentence(world, name);
+  if (!sentence || !spoken(text).includes(spoken(sentence))) return { world, changed: false, notes: [] };
+  const her = mirrorsOf(world).find((mirror) => same(mirror.name, name));
+  return { world: withMirror(world, { ...her, knows: "yes", ...(date ? { knownSince: date } : {}) }), changed: true, notes: [`${her.name} knows it is him`] };
+};
+
 // --- A time skip ------------------------------------------------------------------------------------
 const seedOf = (text) => [...String(text ?? "")].reduce((sum, letter) => (Math.imul(sum, 31) + letter.codePointAt(0)) >>> 0, 7);
 // What each did over the period where the story did not say: one of her own doings, never the one she was last at; and
@@ -279,7 +292,7 @@ export const herMirrorText = (world, name, { date = "" } = {}) => {
   if (mirror.knows === "no") return `She does not know who he is. She lost a man long ago, believes he is gone for good, and has never stopped wanting him; he is a new man to her, and she says nothing of it. ${recognising}`;
   const crave = cravingOf(mirror, date);
   return [
-    mirror.knows === "suspects" ? `Something about him is the man she lost. She has not said it, and watches him for it. ${recognising}` : "She knows he is the man she lost, come back.",
+    mirror.knows === "suspects" ? `Something about him is the man she lost. She has not said it, and watches him for it. ${recognising}` : `She knows he is the man she lost, come back.${mirror.knownSince && mirror.knownSince === date ? " Today is the day she knew: relief, anger at the wait, tears, as she is, and no more proof asked." : ""}`,
     mirror.key ? `What wins her for good: ${mirror.key}.${mirror.back ? " He has given her that, and she is his." : mirror.knows === "yes" ? " When he gives her that she is his again, and says so in her own way: the night's report then has the line [LEDGER] mirror | name: " + mirror.name + " | back: yes." : ""}` : "",
     mirror.craves && mirror.knows === "yes" ? `Only the two of them know: ${mirror.craves}.${crave ? ` She is ${crave.word}.` : ""} Where the night gave it to her, its report has the line [LEDGER] mirror | name: ${mirror.name} | fed: ${date || "<date>"}.` : "",
     // Every one of their private words, once she knows him: her own chat had only the few her rules happened to quote,

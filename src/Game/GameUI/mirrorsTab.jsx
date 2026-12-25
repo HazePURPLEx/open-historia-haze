@@ -13,6 +13,7 @@ import { isSovereign } from "../../runtime/mirrorsRecords.js";
 import { askAdvisor } from "../../runtime/quickCommands.js";
 import { conquestsOf, rosterOf } from "../../runtime/threeForms.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { HerSentence } from "./herSentence.jsx";
 import { card as kitCard, soft } from "./window/kit.js";
 const dayWords = (date) => formatGameDateReadable(date, "D MMM YYYY") || date;
 
@@ -68,6 +69,7 @@ export const MirrorsTab = ({ sheet, fmt }) => {
               <div style={{ color: mirror.back ? "#86efac" : mirror.knows === "no" ? "rgba(244,241,234,0.62)" : "#fde68a", fontSize: "0.92rem", fontWeight: 700 }}>{mirror.back ? <>Yours again{mirror.since ? <> since <span data-no-translate>{dayWords(mirror.since)}</span></> : null}</> : KNOWS[mirror.knows]}</div>
               {mirror.husband && <div style={soft}>{mirror.husband.left ? "Has left " : "Married to "}<span data-no-translate style={{ color: INK }}>{mirror.husband.name}</span>{!mirror.husband.left && mirror.husband.about ? <span data-no-translate>{`, ${mirror.husband.about}`}</span> : null}</div>}
               {mirror.key && <div style={soft}><span style={{ color: tone, fontWeight: 700 }}>What wins her: </span><span data-no-translate>{mirror.key}</span></div>}
+              {mirror.knows !== "yes" && <HerSentence name={mirror.name} sentence={mirror.recognise} look={{ ...soft, color: INK }} button={pill(tone)} />}
               {mirror.hidden > 0 && <div style={soft}>Put away for the two of you: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(mirror.hidden)}</span></div>}
               <div style={{ borderTop: "1px solid rgba(244,241,234,0.09)", marginTop: "0.2rem", paddingTop: "0.45rem" }}>
                 <div style={{ ...soft, color: INK, fontWeight: 700 }}>What she has been doing</div>

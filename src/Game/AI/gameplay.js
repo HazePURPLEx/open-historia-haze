@@ -355,6 +355,7 @@ import { registryOf } from "../../runtime/marketRegistry.js";
 import { activateNativeEvents, landNativeEvents } from "../../runtime/nativeEvents/host/session.js";
 import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
 import { ASKED_MOST, TAKEN_MOST, answerProblem, foundOf, withSomebodyNew } from "../../runtime/foundPeople.js";
+import { drugById, hisHighText, offerText, saidYes, theirHighText, tookIt, withoutTakes } from "../../runtime/drugs.js";
 import { COUNTRIES_WITH_A_CAST, castOf } from "../../runtime/inPower/index.js";
 import { dayPlan, whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
@@ -394,6 +395,7 @@ import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, sha
 import { fileHouseholdReply, prepareHouseholdFiling } from "./householdFiling.js";
 import { fileHisActionLines } from "./hisActionFiling.js";
 import { actionsLeft, hisRecordsBlock, laterPartRule, splitHisLines } from "../../runtime/hisActionLines.js";
+import { gangsBlock, settleFights } from "../../runtime/turf/ground.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { cardLineOf, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
@@ -543,7 +545,7 @@ import { impactOf, sizeText } from "../../runtime/sizeImpact.js";
 import { pactsTonight } from "../../runtime/dicksBook.js";
 import { skipNightsBlock, withSkipNights } from "../../runtime/skipNights.js";
 import { strikingSkipText } from "../../runtime/strikingPeople.js";
-import { fedTonight, herMirrorText, mirrorsBlock, settleMirrors } from "../../runtime/mirrors.js";
+import { withHerReminded, fedTonight, herMirrorText, mirrorsBlock, settleMirrors } from "../../runtime/mirrors.js";
 import { tidyLife } from "../../runtime/tidyLife.js";
 import { fileFormsSkipLines, formsBlock, herFormsBlock, settleCults } from "../../runtime/threeForms.js";
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
@@ -3655,7 +3657,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   }
   // The Warlord's Ledger (runtime/warlordsLedger.js): his enemies and his turf, carried on, and the lines that move them.
   if (!amendRetry) {
-    const warBook = warlordsLedgerBlock(world.character, { skip: true });
+    const warBook = [warlordsLedgerBlock(world.character, { skip: true }), gangsBlock(world, { skip: true })].filter(Boolean).join("\n");
     if (warBook) blocks.push(warBook);
     // And the Paragon's Ledger (runtime/paragonsLedger.js): his gifts spreading, his movements and their parties.
     const lightBook = paragonsLedgerBlock(world.character, world, { skip: true });
@@ -11315,6 +11317,12 @@ const applySimulationResult = async ({
       }
       if (given.length) logDebugEvent("turn", `Affairs: given him ${given.join("; ")}.`, undefined, { verbose: true });
     }
+    // The streets he was fighting for and has won by now (runtime/turf/ground.js): his from the day each was won.
+    {
+      const won = settleFights(worldWithImpacts, normalizeString(nextGame.gameDate));
+      worldWithImpacts = won.world;
+      if (won.notes.length) logDebugEvent("turn", `Turf: ${won.notes.join("; ")}.`, undefined, { verbose: true });
+    }
     // What his turf pays him over the period, while held or contested (runtime/warlordsLedger.js turfPaymentsFor),
     // in cash, into his wallet or the identity's that runs it, paid by the game as wages are.
     {
@@ -15121,6 +15129,9 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     speakerParagonBlock(world.character, author, world, { leader: him }),
     herMirrorText(world, author, { date: normalizeString(bundle.game?.gameDate) }),
     herAfterText(world.household, author, normalizeString(bundle.game?.gameDate)),
+    // (Only on the day they took something: runtime/drugs.js.)
+    theirHighText(world, author, normalizeString(bundle.game?.gameDate)),
+    call ? hisHighText(world, normalizeString(bundle.game?.gameDate), him) : "",
     leftWithText(world, author, normalizeString(bundle.game?.gameDate)),
     // (Only one who has had him as that man: what he wears now is not seen in a text.)
     (knownToHerAs({ ...world.character, wearing: "" }, author) ? knownAsText({ ...world.character, wearing: "" }, author) : ""),
@@ -15163,7 +15174,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
         recent.length ? `Recent events (newest last):\n${recent.join("\n")}` : "Recent events: nothing of note lately.",
         scene ? `What is happening in his life right now, as the story last told it. It is true: where you are, what you are doing and who is home are as it says, and you know of the rest only what someone in your place would know:\n${scene}` : "",
       ].filter(Boolean).join("\n\n"),
-      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first, call, robot: robotTexting(world, author) }), author ? dirtyTextRule(world, author, normalizeString(bundle.game?.gameDate), { call }) : "\"heat\": 0."].join("\n\n") + (rules ? `\n\n${rules}` : ""),
+      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first, call, robot: robotTexting(world, author) }), author && !theirHighText(world, author, normalizeString(bundle.game?.gameDate)) ? dirtyTextRule(world, author, normalizeString(bundle.game?.gameDate), { call }) : "\"heat\": 0."].join("\n\n") + (rules ? `\n\n${rules}` : ""),
       phoneTextLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
     },
   };
@@ -15189,7 +15200,8 @@ export const answerPhoneGift = async ({ person, gift, signal } = {}) => answerPh
 export const speakOnPhone = async ({ person, text = "", call, ringing = false, signal } = {}) => answerPhoneText({ person, text: ringing ? "(rang them)" : text, signal, call, ringing });
 // What a robot's answer never has, whatever comes back: a plan to meet, a photo, a change of heart, heat.
 const ROBOT_ANSWER = Object.freeze({ planAction: "none", photo: "", feeling: "same", feelingWhy: "", heat: 0 });
-export const answerPhoneText = async ({ person, text, signal, gift = false, photo = false, call = "", ringing = false, fromDraft = "" } = {}) => {
+// `offer`: the id of a drug he is offering them in it (GameUI/phoneShop.jsx): whether they take it is theirs to say.
+export const answerPhoneText = async ({ person, text, signal, gift = false, photo = false, call = "", ringing = false, fromDraft = "", offer = "" } = {}) => {
   if (inSharedGame()) throw new Error("Texts are not in shared games yet.");
   const author = normalizeString(person?.author);
   const message = normalizeString(text);
@@ -15203,11 +15215,16 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   if (built && !talks(built)) throw new Error(built.voice ? `${built.name} can't answer now.` : `${built.name} has no voice now. Give it one on the Robots page.`);
   if (!built && !personNamed(bundle.world, author) && (isRobotRole(role) || textThreadWith(bundle.world?.phone, author)?.robot)) throw new Error(`${author} isn't there any more, or has another name now.`);
   if (!gift) await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author, role, ...robot }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : {}), ...(fromDraft ? { fromDraft } : {}) })));
+  // One of the women from his past lives, sent the one sentence she knows him by: she knows him before she answers (runtime/mirrors.js).
+  if (!built && !gift) await mutateWorldState((latest) => {
+    const reminded = leftCampaign(campaign) ? { changed: false } : withHerReminded(latest, author, message, { date });
+    return reminded.changed ? withRecordChange(latest, reminded.world, { source: `Your text to ${author}`, date, round, player: normalizeString(bundle.game?.country) }) : null;
+  });
   bundle = await readGameStateBundle({ force: true });
   // Someone who has died never answers: his text stays unread.
   if (diedOnHisCards(normalizeWorldState(bundle.world), author)) return { replied: false, reply: "" };
   const thread = textThreadWith(bundle.world?.phone, author);
-  const { him, variables } = await phoneVariables(bundle, { author, role: role || thread?.role || (thread?.country ? `whoever wrote to him from ${thread.country} about this, as the messages show` : ""), thread, call: Boolean(call), ask: ringing ? `He is ringing you now. Pick up and say what you say as you answer, or do not (an empty text) where you would not or could not take a call from him at this moment. "from" is your own name.` : call ? `You are on the phone with him. His last line above is what he has just said. Say what you say back, as ${author}. "from" is your own name.` : gift ? `A gift from him has just been delivered to you: ${message}. Its note, if any, is his last message. Text him about it as ${author}, as you truly feel about getting that from him, or leave it on read (an empty text). "from" is your own name.` : `He has just texted you. Answer his text as ${author}, or leave it on read (an empty text) if you would not answer now. "from" is your own name.` });
+  const { him, variables } = await phoneVariables(bundle, { author, role: role || thread?.role || (thread?.country ? `whoever wrote to him from ${thread.country} about this, as the messages show` : ""), thread, call: Boolean(call), ask: ringing ? `He is ringing you now. Pick up and say what you say as you answer, or do not (an empty text) where you would not or could not take a call from him at this moment. "from" is your own name.` : call ? `You are on the phone with him. His last line above is what he has just said. Say what you say back, as ${author}. "from" is your own name.` : gift ? `A gift from him has just been delivered to you: ${message}. Its note, if any, is his last message. Text him about it as ${author}, as you truly feel about getting that from him, or leave it on read (an empty text). "from" is your own name.` : `He has just texted you. Answer his text as ${author}, or leave it on read (an empty text) if you would not answer now. "from" is your own name.${drugById(offer) && !built ? ` ${offerText(drugById(offer))}` : ""}` });
   const { payload: said } = await runJsonTask("phoneText", {
     signal,
     userMessage: `${him} has texted you. Answer.`,
@@ -15218,7 +15235,11 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   if (!reply) return { replied: false, reply: "" };
   const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role), ...robot }, payload, { campaign, date, round, call, player: normalizeString(bundle.game?.country) });
   // What a keeper of his records changed in them (only theirs to change: householdFiling.js checks who it is).
-  const lines = normalizeArray(payload?.records).map(normalizeString).filter(Boolean).join("\n");
+  const lines = normalizeArray(offer ? withoutTakes(payload?.records) : payload?.records).map(normalizeString).filter(Boolean).join("\n");
+  if (offer && !built && saidYes(payload?.records)) await mutateWorldState((latest) => {
+    const next = leftCampaign(campaign) ? latest : tookIt(latest, author, offer, date);
+    return next === latest ? null : withRecordChange(latest, next, { source: `Text from ${author}`, date, round, player: normalizeString(bundle.game?.country) });
+  });
   // A robot of his files its own job and nothing else.
   if (built) {
     if (lines) await mutateWorldState((latest) => {

@@ -48,6 +48,21 @@
 .oh-flat-zoom { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; left: calc(.75rem + env(safe-area-inset-left, 0px)); position: fixed; z-index: 9990; }
 .oh-flat-zoom button { min-width: 44px; padding: 8px 14px; }
 
+.oh-flat .oh-flat-key[data-many] { border-radius: 14px; flex-wrap: wrap; row-gap: 4px; }
+.oh-flat-key[data-many] li { white-space: nowrap; }
+.oh-flat-here { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; display: grid; max-height: min(22rem, 60vh); max-width: min(19rem, calc(100vw - 16px)); overflow: auto; overscroll-behavior: contain; padding: 6px; position: fixed; z-index: 3; }
+.oh-flat-here .oh-area { font-size: 15px; padding: 8px 10px 10px; }
+.oh-area > b { font-size: 18px; }
+.oh-area p { margin: 4px 0 0; }
+.oh-area .oh-person-press { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.oh-flat .oh-area button { background: none; border: 1px solid rgba(244, 241, 234, .3); border-radius: 999px; min-height: 44px; padding: 6px 14px; }
+.oh-flat .oh-area button[data-strong] { background: var(--you); border-color: var(--you); color: #14181c; }
+.oh-flat .oh-area button:disabled { cursor: default; opacity: .5; }
+.oh-flat .oh-flat-life button { align-items: center; background: none; border: 0; border-radius: 8px; display: grid; gap: 10px; grid-template-columns: 30px minmax(0, 1fr); min-height: 44px; padding: 5px 10px 5px 6px; text-align: left; }
+.oh-flat .oh-flat-life button:is(:hover, :focus-visible) { background: rgba(255, 255, 255, 0.09); }
+.oh-flat-life i { align-items: center; background: #14181f; border: 2px solid; border-radius: 50%; color: #fff; display: flex; height: 30px; justify-content: center; overflow: hidden; width: 30px; }
+.oh-flat-life b, .oh-flat-life small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oh-flat-life small { color: var(--soft); font-size: 13px; font-weight: 500; }
 .oh-flat-card { background: var(--card); border-radius: 16px; bottom: auto; max-height: calc(100vh - 4.6rem - 3.4rem); overflow: auto; overscroll-behavior: contain; padding: 20px 22px; position: fixed; right: calc(5.25rem + var(--oh-right-drawer-safe-offset, 0px) + env(safe-area-inset-right, 0px)); top: calc(4.6rem + env(safe-area-inset-top, 0px)); width: min(370px, calc(100vw - 40px)); z-index: 9991; }
 .oh-flat-card h2 { font-size: 27px; font-weight: 800; line-height: 1.1; margin: 0 44px 4px 0; text-wrap: balance; }
 .oh-flat-card p { color: var(--soft); margin: 0 0 6px; }

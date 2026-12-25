@@ -1,0 +1,12 @@
+/*! Open Historia — the Underworld page's own look. AGPL-3.0-or-later. */
+.oh-gangs { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); }
+.oh-gangs > article { align-content: start; margin: 0; }
+.oh-streets { border-top: 1px solid var(--line); }
+.oh-streets > summary { align-items: center; cursor: pointer; display: flex; flex-wrap: wrap; gap: .2rem .8rem; justify-content: space-between; list-style: none; min-height: 2.75rem; }
+.oh-streets > summary::-webkit-details-marker { display: none; }
+.oh-streets > summary > span { color: var(--soft); font-size: .86rem; }
+.oh-streets > summary:hover b { text-decoration: underline; }
+.oh-streets[open] { padding-bottom: .7rem; }
+.oh-under-you ul { list-style: none; margin: .5rem 0; padding: 0; }
+.oh-under-you li { display: flex; gap: .8rem; justify-content: space-between; }
+.oh-win .oh-under-how, .oh-under-how { margin: .9rem .2rem; }
