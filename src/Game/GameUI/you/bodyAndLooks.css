@@ -1,0 +1,25 @@
+/*! Open Historia — You, Body and looks. AGPL-3.0-or-later. Flat colours, never purple. */
+.oh-looks { display: grid; gap: .8rem; margin: .8rem 0; }
+.oh-looks > section { background: rgba(244, 241, 234, .035); border: 1px solid rgba(244, 241, 234, .12); border-radius: 13px; padding: .85rem 1rem; }
+.oh-looks h3 { font-size: 1.05rem; margin: 0 0 .5rem; }
+.oh-looks p { line-height: 1.5; margin: .2rem 0; }
+.oh-looks-mark [role="radiogroup"] { display: grid; gap: .4rem; grid-template-columns: repeat(10, minmax(2.75rem, 3.4rem)); margin: .6rem 0 .3rem; }
+.oh-looks button { background: transparent; border: 1px solid rgba(244, 241, 234, .3); border-radius: 999px; color: #f4f1ea; cursor: pointer; flex: none; font: inherit; font-size: .9rem; font-weight: 700; min-height: 2.75rem; padding: .3rem .95rem; }
+.oh-looks button:disabled { cursor: default; opacity: .5; }
+.oh-looks-mark [role="radio"] { border-radius: 10px; font-size: 1.05rem; padding: 0; }
+.oh-looks-mark [aria-checked="true"], .oh-looks-mark [aria-checked="true"]:disabled { background: #d6a54b; border-color: #d6a54b; color: #14181c; }
+.oh-looks .oh-looks-said { color: #d6a54b; font-weight: 700; }
+.oh-looks-fields { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); }
+.oh-looks-field { display: grid; gap: .25rem; min-width: 0; }
+.oh-looks-field[data-wide] { grid-column: 1 / -1; }
+.oh-looks-field > span { color: #bfc5cb; font-size: .88rem; }
+.oh-looks-field :is(input, select, textarea) { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: #f4f1ea; font: inherit; font-size: 1rem; min-height: 2.75rem; padding: .45rem .7rem; width: 100%; }
+.oh-looks-field option { background: #14181c; }
+.oh-looks-add { align-items: end; display: grid; gap: .7rem; grid-template-columns: 1fr 1fr auto; }
+.oh-looks-list { list-style: none; margin: 0 0 .7rem; padding: 0; }
+.oh-looks-list li { align-items: center; border-top: 1px solid rgba(244, 241, 234, .1); display: flex; gap: .8rem; justify-content: space-between; padding: .4rem 0; }
+.oh-looks-list span { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .oh-looks-mark [role="radiogroup"] { grid-template-columns: repeat(5, 1fr); }
+  .oh-looks-add { grid-template-columns: 1fr; }
+}

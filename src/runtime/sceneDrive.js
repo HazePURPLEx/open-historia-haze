@@ -28,7 +28,7 @@
 // Pure, and runs in bare node. Text here is the game's instructions to the scene's model, and never explicit.
 import { diffGameDays, isGameDate } from "./gameDates.js";
 import { stageOf } from "./household.js";
-import { normalizeCharacter } from "./character.js";
+import { isMagnetism, normalizeCharacter } from "./character.js";
 import { leftWith } from "./afterHim.js";
 import { ageOn } from "./ages.js";
 import { NIGHT_PACES, paceOf } from "./nightSums.js";
@@ -94,7 +94,6 @@ export const withoutLibido = (world, person) => {
 const POWER_SAYS = {
   recovery: /\b(regenerat\w*|fast recovery|quick(?:er)? recovery|lost sleep|tireless|never tires|endless stamina)\b/i,
   skill: /\b(lover|seduc\w*|technique|what (?:she|they|a woman) (?:wants|likes)|reads (?:her|people)|forgets nothing|treats her|all his attention|keep a partner on the edge)\b/i,
-  appeal: /\b(magnetism|people notice|heads turn|attractive|charisma|charm)\b/i,
   afterglow: /\b(comes back through her|aftershock|afterglow|echo)\b/i,
 };
 export const strengthsOf = (world) => {
@@ -109,9 +108,11 @@ export const strengthsOf = (world) => {
   const at = tiers.findIndex((tier) => fold(tier.name) === fold(stage.tier));
   // His experience with women by his stamina stage: 0 at the first, 1 at the last.
   const mastery = tiers.length > 1 && at >= 0 ? at / (tiers.length - 1) : 0;
+  // (How he draws people: his mark, and Magnetism as it is set. Never a word found in a power's text.)
+  const draw = on.filter(isMagnetism).reduce((top, power) => Math.max(top, level(power)), 0);
   const looks = Number(character.looks) || Number(world?.character?.looks) || 0;
   const drive = HIGH_DRIVE.test(clean(world?.household?.bedroom?.body)) && /\bfast recovery\b/i.test(clean(world?.household?.bedroom?.body));
-  const out = { recovery: Math.max(pick("recovery"), drive ? 1 : 0), skill, appeal: Math.max(pick("appeal"), looks >= 8 ? 0.5 : 0), afterglow: pick("afterglow"), mastery, looks };
+  const out = { recovery: Math.max(pick("recovery"), drive ? 1 : 0), skill, appeal: Math.max(draw, looks >= 8 ? 0.5 : 0), afterglow: pick("afterglow"), mastery, looks };
   out.notes = [out.recovery ? "recovers fast" : "", out.skill ? "reads her well" : "", out.mastery >= 0.5 ? "experienced" : "", out.afterglow ? "the night stays with her" : ""].filter(Boolean);
   return out;
 };

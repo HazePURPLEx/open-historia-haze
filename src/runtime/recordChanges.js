@@ -23,6 +23,7 @@ import { normalizeCircle } from "./circle.js";
 import { WANT_KEYS, wantNote } from "./wants.js";
 import { normalizeLaws } from "./laws.js";
 import { normalizeGovernment } from "./government.js";
+import { appearanceText } from "./appearance.js";
 import { normalizePerson, personStatRow } from "./person.js";
 import { normalizeVentures } from "./ventures.js";
 import { normalizeDeals } from "./deals.js";
@@ -378,6 +379,8 @@ const characterNotes = (beforeRaw, afterRaw) => {
   if (b.wearing !== a.wearing) notes.push(a.wearing ? `Now as ${a.identities.find((identity) => identity.id === a.wearing)?.name || "someone else"}` : "Back to himself");
   if (b.health.condition !== a.health.condition) notes.push(`Health: ${clip(a.health.condition, 80) || "well"}`);
   if (b.body !== a.body) notes.push("Body description changed");
+  if (!same(b.appearance, a.appearance)) notes.push(`How you look: ${appearanceText(a) || "nothing set"}`);
+  if (b.looks !== a.looks) notes.push(a.looks ? `How good-looking you are: ${a.looks} out of 10` : "How good-looking you are: not set");
   if (!same(b.settings, a.settings)) notes.push("Your settings changed");
   return notes;
 };

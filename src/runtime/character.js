@@ -10,6 +10,7 @@
 // skip is shown what the world could know (secret items left out) and writes the same lines as characterUpdates. An
 // injury heals when a skip passes its date. Pure, and runs in bare node.
 
+import { appearanceText, applyLookLine, normalizeAppearance } from "./appearance.js";
 import { keepLive } from "./keepLive.js";
 import { normalizeIdentityWomen } from "./identityWomen.js";
 import { withNamesFollowed } from "./companyNames.js";
@@ -401,6 +402,8 @@ const powerSetting = (raw) => {
   const words = settingsOf(raw);
   return words.length > 1 || (words.length === 1 && same(words[0], "off")) ? { settings: words.join(", "), setting: words.find((word) => same(word, raw.setting)) || words[0] } : {};
 };
+// The one power that is about how he draws people, by its own name.
+export const isMagnetism = (power) => same(power?.name, "Magnetism");
 export const powerIsOff = (power) => Boolean(power?.settings) && same(power.setting, "off");
 export const withPowerSetting = (character, id, setting) => {
   const c = normalizeCharacter(character);
@@ -623,6 +626,8 @@ export const normalizeCharacter = (raw) => {
     ...(outfits.length ? { outfits } : {}),
     body: text(source.body, CHARACTER_MOST.body),
     ...(looksRating(source.looks) ? { looks: looksRating(source.looks) } : {}),
+    // How he looks, field by field (appearance.js).
+    ...(normalizeAppearance(source.appearance) ? { appearance: normalizeAppearance(source.appearance) } : {}),
     born: bornDate(source.born),
     // What he has built in his workshop (workshopRecords.js), in a game where he builds.
     ...buildsKept(source),
@@ -1108,7 +1113,7 @@ const keyOf = (raw) => {
 };
 // "spend" and "earn": money out of or into his Fortune with nothing bought or sold ("the pints i bought didnt spend
 // money", HazePURPLEx, 2026-12-14: a pint, a taxi, a meal, a bet won), a ledger line each.
-const KINDS = new Set(["business", "item", "power", "injury", "health", "body", "identity", "born", "study", "job", "place", "regular", "spend", "earn", "cash", "outfit", "build", "worker"]);
+const KINDS = new Set(["business", "item", "power", "injury", "health", "body", "identity", "born", "study", "job", "place", "regular", "spend", "earn", "cash", "outfit", "build", "worker", "look"]);
 const COLLECTION = { business: "businesses", item: "possessions", power: "powers", identity: "identities", study: "studies", job: "jobs", place: "places", regular: "regular" };
 const NORMALIZE = { business: normalizeBusiness, power: normalizePower, identity: normalizeIdentity, study: normalizeStudy, job: normalizeJob, place: normalizePlace, regular: normalizeRegular };
 
@@ -1120,7 +1125,7 @@ const ANY_TAG = taggedLine("[A-Z][A-Z ]*");
 const LEAD = wordLine("");
 // The kinds as the Advisor also writes them: "items", "possession", "businesses".
 const KIND_OF = { possession: "item", possessions: "item", items: "item", businesses: "business", powers: "power", injuries: "injury", identities: "identity", alias: "identity", aliases: "identity", dob: "born", birth: "born", birthday: "born", birthdate: "born", dateofbirth: "born", age: "born",
-  places: "place", spot: "place", outfits: "outfit",
+  places: "place", spot: "place", outfits: "outfit", looks: "look", appearance: "look",
   regularmoney: "regular", money: "regular", budget: "regular",
   workers: "worker", robot: "worker", robots: "worker", squad: "worker",
   wallet: "cash", cashinhand: "cash", spent: "spend", spends: "spend", spending: "spend", expense: "spend", earned: "earn", earns: "earn", won: "earn", win: "earn", winnings: "earn", received: "earn",
@@ -1243,7 +1248,7 @@ const scanCharacterLines = (reply) => {
       if (VERB_OF[op] && !fields.how) fields.how = VERB_OF[op];
       op = verbOf(op);
     }
-    if (!["body", "health"].includes(kind) && !fields[nameKey] && !(kind === "injury" && fields.name)) {
+    if (!["body", "health", "look"].includes(kind) && !fields[nameKey] && !(kind === "injury" && fields.name)) {
       const named = headRest || bare[0] || "";
       if (named) fields[nameKey] = named;
     }
@@ -1382,6 +1387,12 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const made = bornFrom(said, date);
       if (!made) { warn(`date of birth not understood: "${said}" (a date such as 1989-03-03, or an age)`); continue; }
       if ((/\d{4}/.test(said) || !c.born) && made !== c.born) { c = { ...c, born: made }; notes.push(`date of birth ${made}`); }
+      continue;
+    }
+    // His hair, beard, clothes and marks as the story has them, and from the Advisor anything of how he looks (appearance.js); never his mark out of ten.
+    if (kind === "look") {
+      const done = applyLookLine(c, fields, { date, story: fromWorld });
+      if (done.notes.length) { c = normalizeCharacter(done.character); notes.push(`how he looks: ${done.notes.join("; ")}`); }
       continue;
     }
     if (kind === "body") {
@@ -2349,6 +2360,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   for (const item of items.filter((entry) => entry.arrears && monthsBehind(entry) >= 3)) lines.push(`Behind on the mortgage of ${item.name}: ${monthsBehind(item)} months unpaid. The lender is chasing it, and at this point can move to take the property back.`);
   // (The time skip's too: it was never told what he looks like, so no event of his days ever showed it. HazePURPLEx,
   // 2026-12-16.)
+  if (appearanceText(c)) lines.push(`How he looks: ${appearanceText(c)}`);
   if (c.body) lines.push(`Body: ${c.body.replace(/\s*\n\s*/g, " ")}`);
   if (c.looks) lines.push(looksText(c, { separateReactions: powersToldLast(c) }));
   if (powers.length) lines.push(powersText(powers, { date, mark }));
@@ -2372,8 +2384,8 @@ const GRAMMAR = [
   "To change it, add one line per change at the end of the reply, each on its own line (the game files them, takes them out of what is shown, and does all the money sums itself):",
   "[CHARACTER] <business|item|power|injury|health|body|identity> <add|update|remove|sell|give|use|lose|reveal|set> | field: value | field: value",
   "A secret identity he takes on (a false name, a cover) is identity add | name: <the name> | cover: <the story> | look: <how he looks as this man> | voice: <how he sounds> | known by: <who knows it is him, or nobody> | status: <active, dormant or burned>; update it as its story goes (fame: 0-100 as the identity becomes known, people: who has met this man and what they make of him). JAX makes its papers: write them as items with held by: <the name> (a passport, a licence, a bank card in that name, category Documents). When he puts one on, identity become | name: <it>; when he takes it off, identity drop. Its money is its own: identity money | name: <it> | amount: <n> | from: him moves his money into it, | to: him moves it out to his Fortune, and | from: <who paid> is money the identity earned. A thing bought or run in its name takes held by: <the name> and is paid from and into its account. Only you and he know it is him.",
-  "Fields: business (name, kind, location: the town or city it is based in, stake as a percent, value, income a year, part of: <another company of his it sits under, where he says so>, status: setting up (bought or founded but not open or trading yet: it earns nothing until it is running), running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, slot: where it is worn, one of coat, top, suit (a dress too), bottoms, shoes, accessory or scent, carried: yes where he has it on him and not on show, from: <who gave it to him, by full name>, notes, secret: yes; a property also home: yes, residents, let, tenant, owed, rate, years, features, held by); power (name, level, does, limits, notes, secret: yes; never effects, which only he sets); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good); study (name: the school, college or university, kind: school, college, university, course or apprenticeship, subject, year, started, ends, status: attending, finished, dropped out or paused, notes); job (name: the employer, role, pay a year, hours, started, status: working, left, fired or on leave, notes: a job he is working is paid into his Fortune by the game every time skip, so never pay wages yourself; when he leaves or is fired, update its status rather than removing it); born set (date: YYYY-MM-DD, or age: <years> when only his age is known: the game works out his age from it as time passes); regular (name, kind: income or cost, amount: each time, every: week, month, term or year, from, until, notes: money that comes in or goes out on its own, like a student loan, an allowance, rent, bills, living costs or a subscription; the game pays and charges it every time skip, so never move his Fortune for it yourself; when it stops, set until or remove it).",
-  "Whenever he calls on one of his powers in the story (one that is always at work needs no line), write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
+  "Fields: business (name, kind, location: the town or city it is based in, stake as a percent, value, income a year, part of: <another company of his it sits under, where he says so>, status: setting up (bought or founded but not open or trading yet: it earns nothing until it is running), running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, slot: where it is worn, one of coat, top, suit (a dress too), bottoms, shoes, accessory or scent, carried: yes where he has it on him and not on show, from: <who gave it to him, by full name>, notes, secret: yes; a property also home: yes, residents, let, tenant, owed, rate, years, features, held by); power (name, level, does, limits, notes, secret: yes; never effects, which only he sets); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good); look set (only what changed of hair, hair colour, beard, dress, or mark: <what>, <where>, unmark: <what>); study (name: the school, college or university, kind: school, college, university, course or apprenticeship, subject, year, started, ends, status: attending, finished, dropped out or paused, notes); job (name: the employer, role, pay a year, hours, started, status: working, left, fired or on leave, notes: a job he is working is paid into his Fortune by the game every time skip, so never pay wages yourself; when he leaves or is fired, update its status rather than removing it); born set (date: YYYY-MM-DD, or age: <years> when only his age is known: the game works out his age); regular (name, kind: income or cost, amount: each time, every: week, month, term or year, from, until, notes: money that comes in or goes out on its own, like an allowance, rent, bills or a subscription; the game pays and charges it every time skip, so never move his Fortune for it yourself; when it stops, set until or remove it).",
+  "Whenever he calls on one of his powers in the story (one that is always at work needs no line), write power use | name: <it> | note: <what it did>: the game counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
   "Something he builds himself (a robot, a drone, a device; only where his powers let him build) is build add | name: <what he calls it> | does: <what it can do> | quantity: <how many, where more than one> | size: <gadget, robot, machine, giant (as big as a house: only where he lives in a warehouse, a tower or on his island) or colossus (only on his island)>: the game charges the parts (no price, no item line) and says when it is ready (a gadget the same evening, a robot in two days, a big machine in a week, a giant in three, a colossus in two months). Making one he has better is build improve | name: <it> | does: <what it can do now>. Until it is ready he cannot use it.",
   "Property (a home, a flat, a building, land): the one he lives in is home: yes, with residents: <who lives there with him> and, where it is one, kind of place: <warehouse, tower or island>; moving in elsewhere is home: yes on that one. Bought with a mortgage, price is the deposit he pays, value the full price, owed what he borrows, with rate (a percent a year) and years: the game charges the monthly payment every time skip and pays it off. Let to a tenant: let: <rent a year> | tenant: <name>, which the game pays in every time skip (let: 0 when it ends). Held by one of his companies: held by: <the company>, paid for and paid through its account. A business of his based there (its head office, its café, its shop): used by: <the company or business> | used as: <Head office, Office, Café, Shop, Restaurant, Warehouse, Workshop, Studio…>; that business's company then pays its upkeep, and its rent to him where he lets it to the business (let: <rent a year>). Set it when the story moves a business in, and tell the story there. Sold, the game pays off what is owed first. Its value grows with the market by itself: never write a new value for that, only for real work done on it. Work done on it (a new kitchen, a gym, an extension, a security fit-out) is an update with value: <what it is worth now> | features: <what the work added>, which the game adds to the list of what work has added (never repeat earlier work).",
   "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. The game takes off what it replaces (one coat, top, pair of shoes or scent at a time). A whole saved outfit goes on with outfit wear | name: <it>: write it when he dresses for a plan that names one. Something he picks up to have with him is item carry | name: <it>; something he puts down or leaves is item leave | name: <it> | at: <where, or home>. Dress him only in what is on this sheet.",
@@ -2470,6 +2482,7 @@ export const presenceCharacterBlock = (character, { player = "", date = "", to =
   const who = player || "The Player's Leader";
   const lines = [];
   if (c.born && ageOn(c.born, date) !== null) lines.push(`Age: ${ageOn(c.born, date)}`);
+  if (appearanceText(c)) lines.push(`How he looks: ${appearanceText(c)}`);
   if (c.body) lines.push(`Body:\n${c.body.trim()}`);
   if (c.looks) lines.push(looksText(c));
   const powers = c.powers.filter((power) => !power.secret);
@@ -2563,8 +2576,9 @@ export const skipCharacterBlock = (character, { fortune = null, player = "", dat
   const powers = secret.length
     ? `\n${powersText(secret, { date })}\nThose powers are secret: known to him alone. They work in full this period and shape what he does and how it goes for him (his studies, his work, a fight, an injury, his luck), as each says. They never appear in the news, in what anyone else sees or knows, or in any event's public account, unless he uses one openly before witnesses.`
     : "";
+  const looksChange = c.appearance ? "\nWhere an event changes his hair, beard, how he dresses or leaves a lasting mark: look set | hair: <style> | mark: <what>, <where> (only what changed; also hair colour, beard, dress, unmark)." : "";
   const robots = workersOf(c).length ? `\n${WORKERS_SKIP_RULE}` : "";
-  return `[${player}'s Holdings and Health]\nWhat ${player} owns and how he is, as the game keeps it. His businesses earn on their own; events that touch them change their value, income or status.\n${[sheet, `${owed}${opens}${life}${ending}${regular}${robots}${powers}`.trim()].filter(Boolean).join("\n")}`;
+  return `[${player}'s Holdings and Health]\nWhat ${player} owns and how he is, as the game keeps it. His businesses earn on their own; events that touch them change their value, income or status.\n${[sheet, `${owed}${opens}${life}${ending}${regular}${looksChange}${robots}${powers}`.trim()].filter(Boolean).join("\n")}`;
 };
 export const characterUpdatesRule = (player = "the player") => [
   // Retitled (review, 2026-12-10): the inner circle's, government's and schedule's lines go in the same field, and

@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/appearance.js, you/BodyAndLooks.jsx (R-1, step 1).
+  {
+    id: "2026-12-body-and-looks",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "How you look",
+      items: [
+        "You, Body and looks is a page of its own now. Set your height, build, face, hair, eyes, skin, beard, marks and how you dress. Your own words are still there.",
+        "How good-looking you are is yours to pick, 1 to 10. The game never changes it.",
+        "Your Advisor, time skips, scenes and calls are told how you look, just as you set it.",
+        "When the story changes your hair, beard, clothes or leaves a mark on you, the page follows. It says what changed, and you can put it back.",
+        "Being good-looking has no price any more: nobody treats you as only a face.",
+      ],
+    }],
+  },
   // GameUI/editLook.jsx, runtime/lookAlone.js.
   {
     id: "2026-12-edit-from-page",

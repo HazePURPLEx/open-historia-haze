@@ -56,7 +56,8 @@ import {
   BUSINESS_STATUSES, JOB_STATUSES, REGULAR_CHOICES, regularSaid, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, worthWith, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
   withHomeFollowed, PROPERTY_USES, taxRates,
 } from "../../runtime/character.js";
-import { LOOKS_LABEL, POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
+import { BodyAndLooks } from "./you/BodyAndLooks.jsx";
+import { POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
 import { canUse, seenText } from "../../runtime/powersInPlay.js";
 import { getLibraryState } from "../../runtime/library.js";
 import { hostingSharedGame } from "../../runtime/humanPolities.js";
@@ -580,15 +581,7 @@ export const SheetScreen = ({ which, onClose }) => {
         {tab === "properties" && <PropertiesTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} fortune={fortune} onPlace={(what) => { placeProperty(what); onClose(); }} />}
         {tab === "body" && (<>
           <BornSetting key={`born-${sheet.born}`} born={sheet.born} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />
-          <TextSetting key={sheet.body} label="Your body and look, as the Advisor should describe you" value={sheet.body} multiline locked={locked} busy={busy} onSave={(body) => write((c) => withCharacterFields(c, { body }))} />
-          {/* How good-looking he is, out of 10, in the words he rates others in (character.js looksText). */}
-          <label style={{ ...soft, display: "grid", gap: "0.3rem", marginBottom: "0.6rem" }}>
-            <span>How good-looking you are. Strangers, time skips and scenes all go by it.</span>
-            <select aria-label="How good-looking you are" value={sheet.looks || ""} disabled={locked || busy} onChange={(event) => { const looks = event.target.value; void write((c) => withCharacterFields(c, { looks })); }} style={{ ...field, width: "auto" }}>
-              <option value="">Not set</option>
-              {Object.keys(LOOKS_LABEL).map((number) => <option key={number} value={number}>{number} {LOOKS_LABEL[number]}</option>)}
-            </select>
-          </label>
+          <BodyAndLooks sheet={sheet} locked={locked} busy={busy} write={write} />
           {heading("Health")}
           <TextSetting key={sheet.health.condition} label="Condition" value={sheet.health.condition} locked={locked} busy={busy} onSave={(condition) => write((c) => withCharacterFields(c, { health: { ...c.health, condition } }))} />
           {heading("Injuries")}

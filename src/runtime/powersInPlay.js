@@ -116,7 +116,7 @@ const filingRule = (character, line) => {
   return `When he calls on one, file it: ${line} | name: <it, exactly as above> | note: <what it did>.${timed.length ? ` When one of these plainly makes a difference, the same with no note: ${timed.join(", ")}.` : ""} The others always at work need no line.`;
 };
 // How people take him: his looks and the always-on powers that show in his company, and what beauty like that does to
-// people, both sides of it ("he should be super natrually attractive ... atm NO npcs even mention it or mention his
+// people, as he has it, with no price to pay for it ("he should be super natrually attractive ... atm NO npcs even mention it or mention his
 // genious"; "the whole point of people notising his attractiness is meant to be so they are intrested in him"; "think of
 // the dilemia real people face espeically really beutiful women or men, where people that are attractive sometimes get
 // treated like objects ... and it sways there decsions", HazePURPLEx, 2026-12-21). Not a guess at where he is: the AI
@@ -125,7 +125,6 @@ const filingRule = (character, line) => {
 const looksWords = (looks) => (looks >= 10 ? "beyond anyone people have met, the most beautiful man most of them will ever see"
   : looks >= 9 ? "breathtaking" : looks >= 8 ? "gorgeous" : looks >= 7 ? "hot" : "");
 const PULL = "The pull, most of the time: it sways people's decisions without their knowing it (doors open, a rule bends, a bouncer waves him in, an investor listens longer, a stranger helps unasked, someone agrees before he has finished asking). Many want him and show it, each by who they are and their situation: a shy one blushes and lingers, a bold one flirts, asks for his number or asks him out, one who is taken is tempted and torn, a professional stays professional and is plainly affected. Some want him, some want to be seen with him, some are too dazzled to come near.";
-const COST = "The cost, about one time in four: he is treated as a face, not a person. He is looked at instead of listened to, his success is put down to his looks, an expert takes him for decoration until he speaks (and is then floored), strangers stare, photograph him, comment on his body or touch his arm as if he owed them something; a man turns hostile, a partner jealous, a colleague resentful; and he can never be sure whether someone wants him or his face. It changes how people behave, never what he can do.";
 const THEIRS = "Their interest is their own: they truly want him, and what they do about it is their own choice. Only adults are drawn to him this way, and anything sexual still waits for a scene she says yes to.";
 export const presenceText = (character, { skip = false } = {}) => {
   const c = normalizeCharacter(character);
@@ -135,9 +134,8 @@ export const presenceText = (character, { skip = false } = {}) => {
   const lines = [
     look ? `To look at he is ${look} (${c.looks} out of 10).` : "",
     always.length ? `Of his powers always at work, those that show in his company (how he looks, how he draws people in, how he thinks and works) act on everyone near him, whether he wants it or not: ${always.map((power) => `${power.name}${power.settings ? ` (now ${power.setting})` : ""}`).join(", ")}.` : "",
-    "This is what beauty like his does to people, the good and the bad, as it does to the most beautiful people in real life.",
+    "This is what beauty like his does to people, as it does for the most beautiful people in real life.",
     PULL,
-    COST,
   ];
   if (skip) return ["How people take him:", ...lines, "Each event this period that has people meeting him shows some of this.", "That they are powers is his secret; what they do, everyone sees.", THEIRS, "Someone who becomes drawn to him has it on their card: feels, in the circle's updates."].filter(Boolean).join(" ");
   return [

@@ -59,7 +59,7 @@ test("refusal, unknown age, underage and recorded limits block progress",()=>{
 });
 test("established abilities improve rapport only after confirmation",()=>{
   const strong=make();
-  Object.assign(strong.character,{body:"athletic",looks:10,powers:[{name:"Intimate mastery",always:true}]});
+  Object.assign(strong.character,{appearance:{build:"athletic"},looks:10,powers:[{name:"Intimate mastery",always:true}]});
   const score=w=>read(act(end(w,"x"),{type:"confirm",source:"x",mutual:true})).rapport;
   assert.equal(score(strong)-score(make()),3);
 });

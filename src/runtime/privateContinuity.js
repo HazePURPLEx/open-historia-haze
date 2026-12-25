@@ -7,6 +7,8 @@ import { normalizeHousehold } from "./household.js";
 import { lifeOf, savePersonal } from "./personalLife.js";
 import { words, noticeMark, visibleForScene } from "./personalRecords.js";
 import { sceneGate } from "./sceneGate.js";
+import { isBuilt } from "./appearance.js";
+import { isMagnetism } from "./character.js";
 import { easeOf } from "./sceneEase.js";
 
 const fold = v => words(v).toLowerCase();
@@ -20,8 +22,8 @@ const matches = (list,text) => list.split(/[,;\n]/).map(fold).some(term => term 
 const capabilities = character => {
   const powers = (character?.powers || []).filter(p => (p.always || /always on|active/i.test(p.level)) &&
     !/inactive|disabled|locked/i.test(p.level) && fold(p.setting) !== "off");
-  const presence = Number(character?.looks) >= 9 || powers.some(p => fold(p.name) === "magnetism");
-  const physique = /\b(?:athletic|muscular|powerful build)\b/i.test(character?.body);
+  const presence = Number(character?.looks) >= 9 || powers.some(isMagnetism);
+  const physique = isBuilt(character);
   const skill = powers.filter(p => /^(the grip|the creamer|intimate mastery)$/i.test(p.name)).length;
   return Number(presence) + Number(physique) + skill;
 };

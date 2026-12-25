@@ -1,0 +1,60 @@
+/*! Open Historia — You, Body and looks: how he looks, set by him © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "an actual thing that the advisor and other NPC'S see and realise … just let the player decide for himself" (HazePURPLEx, 2026-12-25).
+// What each field is and who is told of it: runtime/appearance.js. His mark is his alone to pick; the game never works it out or moves it.
+import React, { useState } from "react";
+import { appearanceOf, appearanceText, CHOICES, HEIGHT, LABELS, MARKS_MOST, putBack, withAppearance } from "../../../runtime/appearance.js";
+import { LOOKS_LABEL, withCharacterFields } from "../../../runtime/character.js";
+import { dayOf } from "../window/kit.js";
+import "./bodyAndLooks.css";
+
+// Words of his own, kept when he leaves the box or presses Enter.
+const Words = ({ label, value, off, onSave, multiline = false, most = 200 }) => {
+  const [draft, setDraft] = useState(value), Box = multiline ? "textarea" : "input", save = () => { if (draft.trim() !== value.trim()) onSave(draft); };
+  return <label className="oh-looks-field" data-wide=""><span>{label}</span><Box value={draft} maxLength={most} disabled={off} {...(multiline ? { rows: 5 } : {})} onChange={(event) => setDraft(event.target.value)} onBlur={save} onKeyDown={(event) => { if (event.key === "Enter" && !multiline) event.currentTarget.blur(); }} /></label>;
+};
+const Choice = ({ field, value, off, onPick }) => (
+  <label className="oh-looks-field"><span>{LABELS[field]}</span>
+    <select value={value || ""} disabled={off} onChange={(event) => onPick({ [field]: event.target.value })}>
+      <option value="">Not set</option>
+      {CHOICES[field].map((one) => <option key={one.key} value={one.key}>{one.label}</option>)}
+      {/* (The story's own word for it, where that is none of these.) */}
+      {value && !CHOICES[field].some((one) => one.key === value) && <option value={value} data-no-translate="">{value}</option>}
+    </select>
+  </label>
+);
+const Marks = ({ marks, off, onChange }) => {
+  const [what, setWhat] = useState(""), [where, setWhere] = useState("");
+  const add = () => { if (!what.trim()) return; onChange([...marks, { id: `mark-${marks.reduce((most, one) => Math.max(most, Number(one.id.replace(/^mark-/, "")) || 0), 0) + 1}`, what, where }]); setWhat(""); setWhere(""); };
+  return <>
+    {marks.length > 0 && <ul className="oh-looks-list">{marks.map((one) => <li key={one.id}><span data-no-translate=""><b>{one.what}</b>{one.where ? `, ${one.where}` : ""}</span><button type="button" disabled={off} onClick={() => onChange(marks.filter((other) => other !== one))}>Remove</button></li>)}</ul>}
+    {marks.length < MARKS_MOST && <div className="oh-looks-add">
+      <label className="oh-looks-field"><span>What it is</span><input value={what} maxLength={80} placeholder="A scar, a tattoo, a piercing" disabled={off} onChange={(event) => setWhat(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") add(); }} /></label>
+      <label className="oh-looks-field"><span>Where it is</span><input value={where} maxLength={80} placeholder="Left brow" disabled={off} onChange={(event) => setWhere(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") add(); }} /></label>
+      <button type="button" disabled={off || !what.trim()} onClick={add}>Add it</button>
+    </div>}
+  </>;
+};
+
+export function BodyAndLooks({ sheet, locked, busy, write }) {
+  const a = appearanceOf(sheet), off = locked || busy, set = (fields) => write((c) => withCharacterFields(c, withAppearance(c, fields))), said = appearanceText(sheet), log = [...(a.log || [])].reverse();
+  return <div className="oh-looks">
+    <section className="oh-looks-mark">
+      <h3>How good-looking you are</h3>
+      <p>You pick it, and it's yours: the game never changes it. Everybody who sees you goes by it.</p>
+      <div role="radiogroup" aria-label="How good-looking you are">{Object.keys(LOOKS_LABEL).map((number) => <button key={number} type="button" role="radio" aria-checked={Number(number) === sheet.looks} aria-label={`${number}, ${LOOKS_LABEL[number]}`} title={LOOKS_LABEL[number]} disabled={off} data-no-translate="" onClick={() => write((c) => withCharacterFields(c, { looks: Number(number) === c.looks ? "" : number }))}>{number}</button>)}</div>
+      <p className="oh-looks-said">{sheet.looks ? LOOKS_LABEL[sheet.looks] : "Not set"}</p>
+    </section>
+    <section><h3>Body</h3><div className="oh-looks-fields">
+      <label className="oh-looks-field"><span>Height, in cm</span><input key={a.height || ""} type="number" inputMode="numeric" min={HEIGHT.min} max={HEIGHT.max} defaultValue={a.height || ""} disabled={off} onBlur={(event) => { const value = event.target.value; if (String(a.height || "") !== value) void set({ height: value }); }} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} /></label>
+      {["build", "defined", "skin"].map((field) => <Choice key={field} field={field} value={a[field]} off={off} onPick={set} />)}
+    </div></section>
+    <section><h3>Face and hair</h3><div className="oh-looks-fields">{["face", "eyes", "hair", "hairColour", "beard"].map((field) => <Choice key={field} field={field} value={a[field]} off={off} onPick={set} />)}</div></section>
+    <section><h3>Marks</h3><Marks marks={a.marks || []} off={off} onChange={(marks) => set({ marks })} /></section>
+    <section><h3>In your words</h3><div className="oh-looks-fields">
+      <Words key={`dress-${a.dress || ""}`} label={LABELS.dress} value={a.dress || ""} off={off} onSave={(dress) => set({ dress })} />
+      <Words key={`body-${sheet.body}`} label="Anything else about your body and look" value={sheet.body} off={off} multiline most={3000} onSave={(body) => write((c) => withCharacterFields(c, { body }))} />
+    </div></section>
+    {(said || sheet.body) && <section><h3>What people are told</h3><p data-no-translate="">{said}</p>{sheet.body && <p>And your own words.</p>}</section>}
+    {log.length > 0 && <section><h3>What the story changed</h3><ul className="oh-looks-list">{log.map((one) => <li key={one.id}><span data-no-translate=""><b>{one.what}</b>{one.date ? `, ${dayOf(one.date)}` : ""}</span><button type="button" disabled={off} onClick={() => write((c) => withCharacterFields(c, putBack(c, one.id)))}>Put it back</button></li>)}</ul></section>}
+  </div>;
+}
