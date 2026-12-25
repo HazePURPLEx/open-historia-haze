@@ -295,8 +295,8 @@ class Person {
   }
   /** Skin under cloth is not drawn, so it can never come through. */
   #cover() {
-    const whole = Object.values(this.worn).filter((w) => !w.through), d = this.figure.data, all = d.bodyI, hide = new Uint8Array(all.length / 6 + 1);
-    for (const w of whole) { const c = this.lapped && w.data.cover2 || w.data.cover; if (c) for (let i = 0; i < hide.length; i++) if (c[i >> 3] & (1 << (i & 7))) hide[i] = 1; }
+    const whole = Object.values(this.worn).filter((w) => !w.through), d = this.figure.data, all = d.bodyI, hide = new Uint8Array(all.length / 6 + 1), bare = whole.find((w) => w.data.bare)?.data.bare;   // (bare shoulders: no straps of what is worn beneath, so there is skin)
+    for (const w of whole) { const c = this.lapped && w.data.cover2 || w.data.cover; const b = w === this.worn.under && bare; if (c) for (let i = 0; i < hide.length; i++) if (c[i >> 3] & (1 << (i & 7)) && !(b && b[i >> 3] & (1 << (i & 7)))) hide[i] = 1; }
     // nor in the armpit of anything with sleeves: cloth folds there when an arm moves, and what is behind the fold is more cloth, never skin
     if (whole.some((w) => /top|onepiece|over/.test(w.data.meta.slot) && !w.data.meta.sleeveless)) {
       const at = (n) => d.meta.bones.indexOf(n) * 6, J = d.joints, a = at("upperarm01.L"), b = at("lowerarm01.L"), e = [0, 1, 2].map((c) => J[b + c] - J[a + c]), l = e[0] ** 2 + e[1] ** 2 + e[2] ** 2;
@@ -305,7 +305,7 @@ class Person {
     // skin just under an edge of cloth is still drawn, but drawn in a little, so that no bend brings it through
     const tuck = this.body.geometry.attributes.beardy; tuck.array.fill(0);
     for (const w of Object.values(this.worn)) if (w.through) { const c = this.lapped && w.data.cover2 || w.data.cover; if (c) for (let t = 0; t < hide.length - 1; t++) if (c[t >> 3] & (1 << (t & 7))) for (let i = t * 6; i < t * 6 + 6; i++) tuck.array[all[i]] = 255; }   // and all of it under what is seen through
-    for (const w of whole) { const c = w.data.tuck; if (c) for (let t = 0; t < hide.length - 1; t++) if (c[t >> 3] & (1 << (t & 7))) for (let i = t * 6; i < t * 6 + 6; i++) tuck.array[all[i]] = 255; }
+    for (const w of whole) { const c = w.data.tuck, b = w === this.worn.under && bare; if (c) for (let t = 0; t < hide.length - 1; t++) if (c[t >> 3] & (1 << (t & 7)) && !(b && b[t >> 3] & (1 << (t & 7)))) for (let i = t * 6; i < t * 6 + 6; i++) tuck.array[all[i]] = 255; }
     const out = [];
     if (this.lib.light && d.bodyL) {
       const shows = new Uint8Array(d.bodyV.length); for (let i = 0; i < all.length; i++) if (!hide[(i / 6) | 0]) shows[all[i]] = 1;
