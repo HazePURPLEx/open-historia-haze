@@ -1,5 +1,6 @@
 """Shapes of clothes on each body, and where they are cut."""
 from garment import *
+from hang import *
 _soft={}
 def bust_at(who,V):
     """the middle of the bust on each side, on the body as it is"""
@@ -58,18 +59,18 @@ class Fit:
         if not hasattr(s,'_t'): G_=grid_points(); s._t=s.along(np.c_[np.abs(G_[:,0]),G_[:,1:]],s.arm['L'])[0].reshape(N).astype(np.float32)
         return s._t
     def arms(s): return np.minimum(s.f['armL'],s.f['armR'])
-    def top(s,ease=.012,arm_ease=.010,sig=.02,slope=.25,arm_sig=.012,legs=True,blend=.03,wide=None,sleeves=True,arm_hang=None,below=None,high=.008,loose=True):
+    def top(s,ease=.012,arm_ease=.010,sig=.02,slope=.25,rise=None,arm_sig=.012,legs=True,blend=.03,sleeves=True,high=.008,loose=True,over=None):
+        """slope, rise: how fast cloth may draw in under the chest going down, and over the hips going up. over: what is worn beneath it (hang.worn)"""
         g=bridge(s.torso(legs),sig,.002)
-        if s.who=='her':   # cloth spans the bust from side to side; loose cloth falls straight from it
-            by=bust_at(s.who,s.V)[0][1]; k=np.clip((s.Y-s.waisty-.02)/.05,0,1)*np.clip((by+.09-s.Y)/.05,0,1); q=ndi.gaussian_filter(g,[(.034 if loose else .026)/H,.010/H,.012/H]); g=g*(1-k)+np.minimum(g,np.maximum(q,g-(.030 if loose else .022)))*k; slope=None if slope is None else min(slope,.36) if loose else slope
+        if over is not None: g=smin(g,np.where(s.Y<s.waisty+.05,over,.09),.010)
+        if s.who=='her':   # cloth spans the bust from side to side
+            by=bust_at(s.who,s.V)[0][1]; k=np.clip((s.Y-s.waisty-.02)/.05,0,1)*np.clip((by+.09-s.Y)/.05,0,1); q=ndi.gaussian_filter(g,[(.034 if loose else .024)/H,.010/H,.012/H]); g=g*(1-k)+np.minimum(g,q)*k
         if slope is not None:
-            y0=int((s.shy-.02-LO[1])/H); h=hang(g[:,:y0],slope); g=np.concatenate([h,g[:,y0:]],1)
-            g=np.minimum(g,ndi.gaussian_filter(g,.008/H)+.0005); lo=np.clip((s.shy-.12-s.Y)/.08,0,1); g=g*(1-lo)+np.minimum(g,ndi.gaussian_filter(g,[.022/H,.030/H,.022/H])+.0015)*lo   # (no hard edge where it leaves the bust)
+            g=both_ways(g,s.hipy-.14*s.h,s.shy-.05*s.h,slope,slope if rise is None else rise); lo=np.clip((s.shy-.06-s.Y)/.10,0,1); w=ndi.gaussian_filter(g,[.016/H,.030/H,.016/H]); g=g*(1-lo)+smin(g,w,.006)*lo   # (one even curve from the chest to the hem)
         # cloth lies on the shoulders and hangs free lower down
         k=np.clip((s.shy+.045*s.h-s.Y)/(.17*s.h),0,1); k=k*k*(3-2*k); e=ease(s.Y) if callable(ease) else .0045+(ease-.0045)*k; g=g-e
         if sleeves:
             a=bridge(s.arms(),arm_sig,.001); 
-            if arm_hang is not None: a=hang(a,arm_hang)
             q=arm_ease if isinstance(arm_ease,tuple) else (arm_ease,arm_ease,arm_ease); w=s.arm['L']; a=a-np.interp(s.Y,[w[2][1],w[2][1]+.05*s.h,w[1][1],w[0][1]-.10*s.h,w[0][1]+.02],[q[2],q[2]*.6+q[1]*.4,q[1],q[0],.005]).astype(np.float32); kb=high+(blend-high)*np.clip((s.shy+.02-s.Y)/(.09*s.h),0,1); kb=.004+(kb-.004)*np.clip((.52-s.tarm())/.22,0,1); g=smin(g,a,kb)   # (wide in the armpit, and none where the sleeve hangs clear of the ribs)
         return g
     def hull(s,y0,sig=.012):
@@ -88,15 +89,19 @@ class Fit:
         for y in range(i-1,-1,-1):
             fl=flare(( i-y)*H) if callable(flare) else flare; p=np.minimum(p-fl*H,np.where(g[:,y]<.08,g[:,y],9)); p=ndi.gaussian_filter(p,.8); d[:,y]=p
         return np.concatenate([d,g[:,i:]],1)
-    def legsfield(s,ease=.01,sig=.012,slope=None,hip_ease=.006,blend=.025,tube=None):
-        """hips and two legs: trousers"""
+    def legsfield(s,ease=.01,sig=.012,slope=None,hip_ease=.006,blend=.025,tube=None,leg=None,rise=.10):
+        """hips and two legs: trousers. leg: how wide a leg is cut (half of it across) at the knee and at the hem: a plain straight tube from the one to the other, whatever the calf in it does"""
         f=s.f; t=np.maximum(f['torso'],s.Y-s.waisty-.1); L=[]
         for k in 'LR':
-            q=bridge(f['leg'+k],sig,.001); 
+            q=bridge(f['leg'+k],sig,.001); a=s.leg[k]; ay=a[2][1]; e=(np.interp(s.Y,[s.leg['L'][2][1],s.leg['L'][1][1],s.crotch-.06],[ease[2],ease[1],ease[0]]).astype(np.float32) if isinstance(ease,tuple) else ease)
+            if leg:
+                ky=a[1][1]; cx=np.interp(s.Y,[ay,ky,a[0][1]],[a[2][0],a[1][0],a[0][0]]); cz=np.interp(s.Y,[ay-.05,ky,a[0][1]],[a[2][2]+.012,a[1][2]-.002,a[0][2]]); r=np.interp(s.Y,[.10,ky,s.crotch],[leg[1],leg[0],leg[0]*1.10]); d=np.hypot(s.X-cx,(s.Z-cz)*.94)
+                q=np.where(s.Y<.16,np.maximum(q,.02-(.16-s.Y)*0),q)*np.clip((s.Y-.10)/.10,0,1)+.05*np.clip((.20-s.Y)/.10,0,1)   # (the foot is no part of a leg of cloth)
+                q=smin(q-e,(d-r)+.06*np.clip((s.Y-ky-.06)/.14,0,1),.022); q=both_ways(q,.02,s.crotch-.02,slope,rise); q=smin(q,ndi.gaussian_filter(q,[.010/H,.035/H,.010/H]),.004); L.append(q); continue
             if tube is not None:  # below the calf the cloth is a plain tube round the ankle, not the shape of a foot
-                a=s.leg[k]; ay=a[2][1]; cx=np.interp(s.Y,[ay,a[1][1]],[a[2][0],a[1][0]]); cz=np.interp(s.Y,[ay,a[1][1]],[a[2][2]-.004,a[1][2]]); d=np.hypot(s.X-cx,s.Z-cz)-np.interp(s.Y,[.10*s.h,.24*s.h],[tube-.012,.16]); q=np.maximum(q,d)
+                cx=np.interp(s.Y,[ay,a[1][1]],[a[2][0],a[1][0]]); cz=np.interp(s.Y,[ay,a[1][1]],[a[2][2]-.004,a[1][2]]); d=np.hypot(s.X-cx,s.Z-cz)-np.interp(s.Y,[.10*s.h,.24*s.h],[tube-.012,.16]); q=np.maximum(q,d)
             if slope is not None: q=hang(q,slope)
-            L.append(q-(np.interp(s.Y,[s.leg['L'][2][1],s.leg['L'][1][1],s.crotch-.06],[ease[2],ease[1],ease[0]]).astype(np.float32) if isinstance(ease,tuple) else ease))
+            L.append(q-e)
         hp=bridge(np.minimum(t,np.minimum(f['legL'],f['legR'])),[.022,.012,.022],.001)-hip_ease
         # the seat keeps its own shape only above the crotch
         w=np.clip((s.Y-(s.crotch+.0))/.05,0,1); hp=hp+(1-w)*.2
