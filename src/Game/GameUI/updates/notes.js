@@ -92,11 +92,11 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-25",
     banners: [{
-      title: "Prime Ministers abroad",
+      title: "Leaders abroad",
       items: [
-        "In 70 more countries a new Prime Minister takes over on the day they really did, up to 2026. France no longer has Manuel Valls for ever.",
+        "Presidents, kings and Prime Ministers change on the day they really did, up to 2026, in nearly every country. France no longer has Manuel Valls for ever, and Charles is King after the Queen.",
         "France's follow your game: if somebody else is elected President there, the real Prime Ministers after that don't come.",
-        "A Prime Minister you changed yourself stays changed. Best seen in a new game: one begun before this only gets the changes still to come.",
+        "A leader you changed yourself stays changed. Best seen in a new game: one begun before this only gets the changes still to come.",
         "On the Political map, the box of names over a number goes away once you've opened its list.",
       ],
     }],
