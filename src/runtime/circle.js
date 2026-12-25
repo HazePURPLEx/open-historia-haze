@@ -330,9 +330,8 @@ export const withoutCircleLines = (reply) => String(reply ?? "").replace(/\r/g, 
 
 // `skip`: the ops come from a time skip, which changes those already on the cards (their assignment, status and
 // deeds) and removes nobody; it adds someone new only with an add line (one an event of the period had him appoint,
-// recruit, create or befriend by name), at most SKIP_ADDS_MOST a skip ("i don't want to manaulyl have to add",
-// HazePURPLEx, 2026-12-10). An update for someone not on the cards adds nobody. { circle, changed, notes }
-export const SKIP_ADDS_MOST = 3;
+// recruit, create or befriend by name), as many as there were ("i don't want to manaulyl have to add", HazePURPLEx, 2026-12-10; three a
+// skip at most was a rule of ours, out at his word on 2026-12-25). An update for someone not on the cards adds nobody. { circle, changed, notes }
 // The stages a skip may write: never the two that are his own word, nor any to change a girlfriend or wife but an end.
 const skipMayStage = (person, stage) => (HIS_WORD_STAGES.includes(person?.stage) ? stage === "ex" : !HIS_WORD_STAGES.includes(stage));
 const SKIP_FIELDS = Object.freeze(["where", "status", "standing", "feels", "partner"]);
@@ -344,7 +343,6 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
   // (Those dead before it began: "feels happy" was filed on Tom Ashby after his funeral, BUGS.md B-79. A skip that has one die may still say how.)
   const dead = new Set(skip ? c.people.filter((person) => person.status === "dead").map((person) => person.id) : []);
   const notes = [];
-  let added = 0;
   let places = room;
   for (const { op, fields } of list(ops)) {
     // An add finds only the same person (exactly, or but for a title): "Storm Junior" is no Storm.
@@ -362,7 +360,6 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
       if (!skip) notes.push(`${oneLine(fields.name, 60)}: not on the cards (an add line makes a new card)`);
       continue;
     }
-    if (!found && skip && added >= SKIP_ADDS_MOST) continue;
     if (found && dead.has(found.id) && ["", "dead"].includes(statusOf(fields.status) || "")) {
       notes.push(`${found.name} is dead: a line about them was left out`);
       continue;
@@ -417,7 +414,6 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
     if (JSON.stringify(after) === JSON.stringify(c)) continue;
     c = after;
     if (wanted.asked) places -= 1;
-    if (!found) added += 1;
     notes.push(found ? `${found.name}${deed ? `: ${deed}` : " updated"}` : `${next.name} added`);
   }
   return { circle: c, changed: JSON.stringify(c) !== JSON.stringify(normalizeCircle(circle)), notes };
@@ -705,7 +701,7 @@ export const skipCircleBlock = (whole, { player = "", date = "", from = date, to
     ...(normalizeCircle(circle).people.some((p) => p.group === "secret") ? [`Secret agents: nobody in the world knows they work for ${who}. Their work shows in this period's events only as its results (a leak, a sudden change of heart, an accident, a vote that turns), never credited to him or named as his, unless an event of this period exposes one: then write it, with status: exposed.`] : []),
     ...(normalizeCircle(circle).people.some((p) => p.group === "people") ? [`The people in ${who}'s life carry on with their own lives this period; one who meets him or hears of what he did may think better or worse of him. When an event changes how one of them gets on with him, write: circle update | name: <name> | standing: <hostile, cold, neutral, warm or close> | feels: <why, a few words> | deed: <what happened between them>, and where it is their first meeting, met: <where and how, and the day>. Where an event changes what one of them is to him, add stage: <met, known, talking, dating, friend, or ex where it plainly ended>; never girlfriend or wife, which only ${who} decides. One with a relationship of their own is with that person until an event changes it: then write circle update | name: <name> | partner: <who, and how it stands; none when it ends>.`] : []),
     "When an event has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line, their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, exposed, retired or dead> | deed: <what they did, a few words> | orders: done (only when their orders were carried out or failed for good). Give only the fields that changed.",
-    `When one has ${who} appoint, recruit, summon or create someone by name to serve him, befriend someone, make a secret deal with someone to work for him, or meet someone who will plainly matter in his life (a new boss, a teacher, a neighbour, a rival), add them: circle add | name: <name> | group: <circle, friend, secret or people> | title: <title> | role: <role> | species: <species, if not human> | deal: <for a secret agent, the deal> | where: <where they are, or for people where he knows them from> | standing: <for people, how they get on with him> | origin: <the country their family is from>. At most ${SKIP_ADDS_MOST} a period, only people the events name, and never someone already listed. Never remove anyone.`,
+    `When one has ${who} appoint, recruit, summon or create someone by name to serve him, befriend someone, make a secret deal with someone to work for him, or meet someone who will plainly matter in his life (a new boss, a teacher, a neighbour, a rival), add them: circle add | name: <name> | group: <circle, friend, secret or people> | title: <title> | role: <role> | species: <species, if not human> | deal: <for a secret agent, the deal> | where: <where they are, or for people where he knows them from> | standing: <for people, how they get on with him> | origin: <the country their family is from>. Only people the events name, and never someone already listed. Never remove anyone.`,
   ].join("\n");
 };
 

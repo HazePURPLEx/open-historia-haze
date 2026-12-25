@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/circle.js, runtime/skipNights.js.
+  {
+    id: "2026-12-more-by-itself",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Your story moves more by itself",
+      items: [
+        "Everybody new your events name in a time skip gets a card. Before, it stopped at three.",
+        "A first night with somebody can happen in a time skip now, and it's counted. Before, it had to wait for a scene.",
+      ],
+    }],
+  },
   // DesignerRulesAIWorkspace.jsx, runtime/sceneRules.js.
   {
     id: "2026-12-rules-in-the-open",

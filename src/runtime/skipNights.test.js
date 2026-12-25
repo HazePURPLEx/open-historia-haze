@@ -34,12 +34,14 @@ test("a girlfriend's nights in a skip count, each day once, and his mood and his
   assert.equal(withSkipNights(after, ["night | with: Ada Example | dates: 2016-01-09"], period).nights.length, 0, "the same night again is no second one");
 });
 
-test("only one he has had a night with: a first night waits for its own scene, a girlfriend's too, and an age nobody knows never counts", () => {
-  assert.deepEqual(nightsMayBeWith(world(), { date: "2016-02-01" }), ["Ada Example", "Cat Example"]);
+test("a first night counts like any other; an age nobody knows, under 18, his family or somebody dead never does", () => {
+  assert.deepEqual(nightsMayBeWith(world(), { date: "2016-02-01" }), ["Ada Example", "Cat Example", "Bea Example", "Gia Example"]);
   const more = world({ log: { rows: ["Dee Example", "Eve Example", "Fay Example"].map((name) => ({ name, times: 1, counts: {}, lastNight: "2015-12-20" })) } }, [
     { id: "p5", name: "Eve Example", group: "people", stage: "girlfriend", status: "active", born: "2000-01-01" }, { id: "p6", name: "Fay Example", group: "people", stage: "wife", status: "dead", born: "1990-01-01" }]);
-  assert.deepEqual(nightsMayBeWith(more, { date: "2016-02-01" }), [], "no age known, under 18, or dead");
-  for (const name of ["Bea Example", "Dee Example", "Gia Example", "Nobody Example"]) assert.equal(withSkipNights(world(), [`night | with: ${name} | dates: 2016-01-09`], period).nights.length, 0, name);
+  for (const name of ["Dee Example", "Eve Example", "Fay Example"]) assert.ok(!nightsMayBeWith(more, { date: "2016-02-01" }).includes(name), "no age known, under 18, or dead");
+  assert.ok(!nightsMayBeWith(world({}, [{ id: "p8", name: "Ivy Example", group: "people", stage: "family", status: "active", born: "1990-01-01" }]), { date: "2016-02-01" }).includes("Ivy Example"), "family");
+  const first = withSkipNights(world(), ["night | with: Gia Example | dates: 2016-01-09"], period); assert.equal(first.nights.length, 1); assert.deepEqual([rowOf(first.world, "Gia Example").times, rowOf(first.world, "Gia Example").lastNight], [1, "2016-01-09"]);
+  for (const name of ["Dee Example", "Nobody Example"]) assert.equal(withSkipNights(world(), [`night | with: ${name} | dates: 2016-01-09`], period).nights.length, 0, name);
 });
 
 test("only days of the period, the one it lands on too; a line with no date logs nothing", () => {
@@ -56,7 +58,7 @@ test("a night a scene or an arrangement already logged is not counted twice", ()
 });
 
 test("the skip is told the line only where there is someone it could be for", () => {
-  assert.match(skipNightsBlock(world(), { player: "Test Player", date: "2016-01-01" }), /with Ada Example, Cat Example, add one characterUpdates line for her: night \| with:/);
+  assert.match(skipNightsBlock(world(), { player: "Test Player", date: "2016-01-01" }), /with somebody known to be 18 or over, a first night too, add one characterUpdates line for her: night \| with:.*never his family and never a real person/);
   assert.match(skipNightsBlock(world(), { date: "2016-01-01" }), /Her name and the days only, no detail/);
   assert.equal(skipNightsBlock({ character: { born: "1990-01-01" }, circle: { people: [] }, household: { contacts: [{ name: "Bea Example" }] } }, { date: "2016-01-01" }), "", "nobody: not a character more is sent");
 });
