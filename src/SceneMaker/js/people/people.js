@@ -243,6 +243,13 @@ class Person {
     this.lash.userData.u.full.value = of("lashes"); this.lash.userData.u.lashTone.value.copy(u.hairTone.value).multiplyScalar(.7);
     { let h = 7; for (const c of `${L.face ?? ""}|${L.skin}|${L.eyes}`) h = (h * 31 + c.charCodeAt(0)) % 9973; u.own.value.set(h % 97 / 97, h % 89 / 89); }   // (no two faces have their marks in the same places)
   }
+  /** What a look needs, slot by slot. */
+  #wants(L) { const want = { under: L.wear.under, top: L.wear.top, bottom: L.wear.bottom, onepiece: L.wear.onepiece, over: L.wear.over ?? "none", shoes: L.wear.shoes, necklace: { chain: "necklace", pendant: "pendant" }[L.wear.necklace] ?? "none", hair: L.hair === "none" ? "none" : `hair-${L.hair}` }; if (want.onepiece !== "none") { want.top = "none"; want.bottom = "none"; } return want; }
+  /** The files of a look that aren't here yet, as a promise of all of them (one that can't be had counts as here); null when there is nothing to wait for. */
+  coming(look) {
+    const d = DEFAULT_LOOK[this.who], late = Object.values(this.#wants({ hair: look?.hair === "long" ? "wavy" : look?.hair ?? d.hair, wear: { ...d.wear, ...look?.wear } })).filter((key) => key && key !== "none" && !this.lib.here.has(`${this.who}.${key}`));
+    return late.length ? Promise.all(late.map((key) => this.lib.garment(this.who, key).catch(() => null))) : null;
+  }
   /** Changes clothes, hair and colours. The new things show when their files are in; the promise says when all of it is, long hair laid and all, or with `early` when they have the new things on. */
   setLook(look, early = false) {
     if (look?.hair === "long") look = { ...look, hair: "wavy" };   // (a style from before)
@@ -250,7 +257,7 @@ class Person {
     { const s = typeof L.sculpt === "string" ? L.sculpt : ""; const face = typeof L.face === "string" ? L.face : ""; if (s !== (this.sculpted ?? "") || face !== (this.figure.face ?? "")) { this.sculpted = s; const f = this.figure; f.face = face; f.sculpt = s ? unpackSculpt(s, f.n, f.n + (this.patch?.pts.length || 0)) : null; this.setShape(this.shape, true); } }   // (the face they start from, and what was shaped by hand)
     this.skin.userData.u.tone.value.set(hexOf(SKINS, L.skin, d.skin)); this.skin.userData.u.hairTone.value.set(hexOf(HAIR_COLOURS, L.hairColour, d.hairColour)); this.skin.userData.u.beard.value = Math.min(1, Math.max(0, +(L.beard ?? 0))); this.#paint(); this.#marks(); this.eyeMat.userData.u.iris.value.set(hexOf(EYE_COLOURS, L.eyes, d.eyes));
     { const h = L.hide || {}, u = this.skin.userData.u, n = (v, lo, hi, or) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or); u.hideKind.value = Math.max(0, HIDES.indexOf(h.pattern)); u.hideB.value.set(hexOf(COLOURS, h.colour, "navy")); u.hideGlow.value.set(hexOf(COLOURS, h.light, "#7fe3ff")); u.hideSet.value.set(n(h.much, 0, 1, .7), n(h.size, .3, 3, 1), n(h.shine, 0, 1, .5), n(h.glow, 0, 1, 0)); }
-    const want = { under: L.wear.under, top: L.wear.top, bottom: L.wear.bottom, onepiece: L.wear.onepiece, over: L.wear.over ?? "none", shoes: L.wear.shoes, necklace: { chain: "necklace", pendant: "pendant" }[L.wear.necklace] ?? "none", hair: L.hair === "none" ? "none" : `hair-${L.hair}` }; if (want.onepiece !== "none") { want.top = "none"; want.bottom = "none"; }
+    const want = this.#wants(L);
     const turn = this.turn = {}, bring = (slot, key, tries = 3) => this.lib.garment(this.who, key).then(async (g) => { const wait = !g.tie && breath(); if (wait) { await wait; if (!this.gone) this.#tied(g, key); } return [slot, key, g]; }).catch((e) => tries > 1 && slot === "under" ? bring(slot, key, tries - 1) : (console.warn("people:", key, e.message), [slot, key, null]));
     const on = Promise.all(Object.entries(want).map(([slot, key]) => key === "none" ? [slot, key, null] : bring(slot, key))).then(async (got) => {
       if (this.gone) return; if (this.turn !== turn) return this.settled; const unseen = !this.root.visible;
@@ -488,7 +495,7 @@ class Person {
 }
 
 class People {
-  constructor(light, base) { this.light = light; this.at = base ? base.replace(/\/?$/, "/") + "people/" : OWN; this.packs = new Map(); this.made = new Set(); this.textures = []; this.shadow = shadowMaterials(); this.bytes = 0; }
+  constructor(light, base) { this.light = light; this.at = base ? base.replace(/\/?$/, "/") + "people/" : OWN; this.packs = new Map(); this.here = new Set(); this.made = new Set(); this.textures = []; this.shadow = shadowMaterials(); this.bytes = 0; }
   async load(onProgress) {
     let done = 0; const step = (p) => p.then((v) => { onProgress?.(++done / 2); return v; });
     const count = (n) => { this.bytes += n; };
@@ -512,7 +519,7 @@ class People {
       const data = await openPack(`${this.at}${n}.bin`, (b) => { this.bytes += b; });
       let map = this.plain ??= this.#tex(flat(128, 128, 255, 128));
       if (data.meta.map) { const q = await openQuads(this.at + data.meta.map, (b) => { this.bytes += b; }); map = this.#tex(picture(q.data, q.size)); }
-      return { data, map };
+      this.here.add(n); return { data, map };
     })().catch((e) => { this.packs.delete(n); throw e; }));
     return this.packs.get(n);
   }
