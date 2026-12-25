@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>try</title><style>html,body{margin:0;height:100%;background:#14110f}#m{position:fixed;inset:0}</style></head><body><div id="m" class="maker"></div><script type="module">
+import "/src/SceneMaker/style.css"; import { openMaker, lists } from "/src/SceneMaker/js/main.js"; import { makerReach } from "/src/runtime/makerKeep.js"; import { photosForMaker } from "/src/runtime/personPhotos.js"; import { askFor, readPerson } from "/src/SceneMaker/js/page/describe.js";
+const q = new URLSearchParams(location.search), json = (k) => (q.get(k) ? JSON.parse(q.get(k)) : undefined);
+window.asked = []; window.reply = '{"shape":{"height":0.2,"jaw":0.3},"hair":"bob","hairColour":"black","skin":"tan","wear":{"top":"tee","bottom":"jeans"},"colours":{"top":"navy"},"note":"A plain look."}'; window.files = [];
+window.lists = lists;
+window.claude = { use: async (what) => (what === "downloads" ? { save: async (f) => { window.files.push(f); } } : null) };
+const t0 = performance.now(), maker = await openMaker(document.getElementById("m"), { base: "/scene-maker/assets/", quality: q.get("quality") || "low", you: q.get("you") || "", known: json("known") || [], here: json("here") || null, only: q.get("only") || "", ...(q.get("reach") ? { reach: makerReach, photos: photosForMaker } : {}), back: q.get("back") ? { label: "Back to the game", go: () => { window.wentBack = (window.wentBack || 0) + 1; } } : null,
+  ask: { send: async (o) => { window.asked.push(o); if (window.reply instanceof Error) throw window.reply; await new Promise((r) => setTimeout(r, window.replyWait || 200)); return window.reply; }, askFor, readPerson, rules: () => "" } });
+window.maker = maker; window.app = maker?.page?.app; window.opened = Math.round(performance.now() - t0);
+</script></body></html>

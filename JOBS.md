@@ -66,6 +66,9 @@ Branch `game/home-abroad`. B-106.
 ### 26. From February to the summer · TAKEN by Claude H, 25 Dec 16:43
 Branch `game/spring`, from `team/game`. Rise to Power again with a pretend AI, 1 February to 1 July 2016, with what the first month had none of: a home rented and then bought, people met and called on, a business of his own over a quarter, the Mayor's vote on 5 May and the one on 23 June. Leave scenes alone. Put right what is plainly a bug, B-171 with it (a boss who joined him is somebody he knows) and B-173 (2) and (4). Leave B-169, B-170, B-172 and the rest of B-173 till Alpha answers.
 
+### 27. The team's fixes, looked at by somebody else · FOR CLAUDE M, after job 23
+Branch `game/second-look`, from `team/game`. B-150 to B-155 and B-160 to B-168 were each tried only by whoever fixed them. Make each one happen on `try/editor` as it was (`8512dd07f`), then on `team/game`, and write what you got under it in BUGS.md. The scene maker's have scripts: `repro/scene-maker` on this branch. Put right what is still wrong.
+
 ### 18. The next step of the criminal path · WAITS for the owner
 Dealers and supply, selling what the shop's black market has. Not to be started: Claude B or C may be planning it for him.
 

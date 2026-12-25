@@ -1,0 +1,22 @@
+// Presses every button and pulls every slider of every panel once, taking each back with Undo, and says where Undo, Redo, numbers or the page go wrong.
+import { open, errs } from "./lib.mjs"; const [start = "talk", tools = "pose,together,people,body,shape,clothes,extras,place,words"] = process.argv.slice(2);
+const p = await open({ w: 1366, h: 768 }); await p.evaluate(async (k) => { const s = app.starts.find((x) => x.key === k); await app.begin_(s); app.play(false); }, start); await p.waitForTimeout(800);
+await p.evaluate(() => {
+  app.stage.render = () => {}; app.stage.picture = () => ''; const nap = (ms) => new Promise((r) => setTimeout(r, ms)), S = () => JSON.stringify(app.scene), nan = () => { let bad = ""; const go = (o, k) => { if (bad) return; if (typeof o === "number") { if (!Number.isFinite(o)) bad = k; } else if (o && typeof o === "object") for (const [q, v] of Object.entries(o)) go(v, k + "." + q); }; go(app.scene, "scene"); go(app.parts, "parts"); return bad; };
+  const SKIP = /^(Close|Done|Picture for the card|Generate|None$|Not there|See the rules|Open a file|Underwear|Nightwear|Watch it|No top|No bottoms)|How much shows|show 0/i;
+  window.walk = async (tool, tab, who) => {
+    const out = [], say = (...a) => out.push(a.join(" ")); const go = () => { app.openTool(null); app.openTool(tool, { tab, who }); }; go(); await nap(30);
+    const all = () => [...document.querySelectorAll(".panel .inside button, .panel .inside input[type=range]")].filter((e) => e.offsetParent !== null && !e.disabled), lab = (e) => `${e.closest(".group")?.querySelector("h3")?.textContent || ""}/${(e.getAttribute("aria-label") || e.textContent || e.title).trim()}`;
+    const n = all().length; say(`-- ${tool} ${tab || ""} ${who} : ${n}`);
+    for (let i = 0; i < n; i += 1) {
+      go(); await nap(5); const e = all()[i]; if (!e) { say("gone", i); continue; } const l = lab(e); if (SKIP.test(l.split("/")[1]) || SKIP.test(l) || e.classList.contains("put")) continue; if (e.closest(".clothes") ) continue; if (tool === "clothes" && /\/(None|No top|Nothing|No .*)$/i.test(l)) continue;
+      const before = S(), errsBefore = window.__e || 0; try {
+        if (e.type === "range") { const lo = +e.min, hi = +e.max; for (const v of [hi, lo, (lo + hi * 2) / 3]) { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); await nap(8); if (nan()) { say("NAN", l, v); } } e.dispatchEvent(new Event("change", { bubbles: true })); } else e.click();
+      } catch (x) { say("THROWS", l, x.message); } await nap(30); if (nan()) say("NAN after", l, nan()); const after = S(); document.querySelectorAll("dialog").forEach((d) => d.close()); app.over.shut(false); if (app.playing) app.play(false);
+      if (after !== before) { app.undo(); await nap(15); if (S() !== before) { const a = JSON.parse(before), b = JSON.parse(S()), d = []; const cmp = (x, y, path) => { if (JSON.stringify(x) === JSON.stringify(y)) return; if (x && y && typeof x === "object" && typeof y === "object") { for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) cmp(x[k], y[k], `${path}.${k}`); } else d.push(`${path}: ${JSON.stringify(x)?.slice(0, 60)} -> ${JSON.stringify(y)?.slice(0, 60)}`); }; cmp(a, b, ""); if (d.length) say("UNDO differs", l, d.slice(0, 5).join("; ")); }
+        else { app.redo(); await nap(10); if (S() !== after) say("REDO differs", l); app.undo(); } } else if (!["people"].includes(tool) && !e.closest(".chips.tabs-in, .seg.who, .seg") && e.getAttribute("aria-pressed") !== "true" && !e.className.includes("quiet")) say("no change:", l, "|", document.querySelector(".said")?.textContent || "");
+    } return out; };
+});
+const tabs = { pose: ["ready", "face"], together: ["stand", "join", "act"], people: [""], body: ["Whole body", "Face", "Eyes", "Nose", "Mouth", "Cheeks, jaw and chin", "Chest and shoulders", "Arms", "Middle", "Legs"], shape: ["brush"], clothes: ["top", "bottom", "onepiece", "over", "shoes", "hair", "small", "skin"], extras: ["extras", "parts"], place: [""], words: [""] };
+for (const t of tools.split(",")) for (const tab of tabs[t]) for (const who of ["him", "her"]) { if (tab === "onepiece" && who === "him") continue; if (["place", "words"].includes(t) && who === "him") continue; p.step(`${t} ${tab} ${who}`); const t0 = Date.now(), r = await p.evaluate(([a, b, c]) => walk(a, b, c), [t, tab, who]); console.log(r.join("\n"), `(${((Date.now() - t0) / 1000).toFixed(0)}s)`); }
+await p.b.close();
