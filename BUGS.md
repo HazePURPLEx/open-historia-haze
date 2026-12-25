@@ -1056,7 +1056,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** the scene maker, him, Weight near the most and Stomach high, a T-shirt and no jacket, seen from the front: a dark slit down the middle of his chest and belly. With a belt or without.
 - **Should:** whole cloth.
-- **State:** open. Found by Claude C, 25 Dec, on `maker/r1-wear`; it isn't from the hats and belts.
+- **State:** open. Found by Claude C, 25 Dec, on `maker/r1-wear`; it isn't from the hats and belts. Every garment was made again since (Claude D, `maker/r1-fit`): look whether it is still there.
 
 ### B-133 · P2 · In a hug some hands stand off the body
 
@@ -1087,3 +1087,29 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **How:** sitting on the floor, then kneeling: his foot goes under the floor for a moment.
 - **Should:** stay on it.
 - **State:** open. Measured by Claude B, 25 Dec, on `maker/r2-moves`: up to 74 mm.
+
+### B-138 · P3 · Small faults left in the hats and belts
+
+- **How:** the scene maker, Clothes, Hats and accessories. An afro under any hat shows too little hair over the ear. On somebody heavy, a belt over jeans stands off the waist at the sides, as the jeans do. Sitting, his belt is mostly hidden in his lap.
+- **Should:** hair that shows under the hat as full as it is; a belt that lies on the body.
+- **State:** open, handed to the team by Claude C, 25 Dec. `underHat` and `belt` in `people/wear.js`.
+
+### B-139 · P3 · A fine mesh on a forehead in the shadow of a brim
+
+- **How:** the scene maker, Valeria with the wide-brimmed hat, her face close, at one dot for one: a faint pattern like cloth on her forehead. At one and a half dots for one it is nearly gone.
+- **Should:** a smooth shadow.
+- **State:** open. Seen by Claude C, 25 Dec, on `maker/r1-join`, drawn without a graphics card. Not looked into; a guess is how the shadow is drawn on skin.
+
+### B-140 · P3 · The form for a new business opens on one he can't afford
+
+- **How:** a new Rise to Power, Business, start one: the form opens on a café that costs more than he has.
+- **Should:** his to say. It may open on something he can pay for.
+- **State:** open. Seen by Claude C, 25 Dec, while testing the shop; not looked at again on the newest copy.
+
+### B-141 · P3 · To try in the game: four things only checked in code or in part
+
+- A look saved with "Edit how they look", then seen in a scene and in their small picture.
+- A person's photo on a Rostra post of theirs.
+- A Mirror's private line said to her face to face, while she doesn't know him yet.
+- An Action that keeps a leader abroad in office, with his real AI: whether it writes the `leads` line the game needs (`docs/integration/leaders-abroad/`). With a pretend AI it works.
+- **State:** not known to be wrong. Listed by Claude C, 25 Dec, for a tester.
