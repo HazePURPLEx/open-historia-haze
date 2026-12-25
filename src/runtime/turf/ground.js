@@ -13,7 +13,7 @@ import { movePersonStat } from "../person.js";
 import { bornFromAge } from "../ages.js";
 import { findPerson, normalizeCircle, withPerson, withStage as withMet } from "../circle.js";
 import { areaById, areaNamed, CITIES, gangById, gangNamed } from "./areas.js";
-import { hasYourStats } from "../yourStats.js";
+import { hasYourStats, statsAtWork } from "../yourStats.js";
 
 export const HIMSELF = 5, YEARS_TAKE = 12;
 const fold = (value) => String(value ?? "").trim().toLowerCase();
@@ -45,25 +45,30 @@ export const cityGround = (world, city) => {
 };
 const everyArea = (world) => CITIES.flatMap((city) => cityGround(world, city));
 
-// His men, all told.
-export const hisMen = (world, ground = everyArea(world)) => {
+// The men of his streets and of the gangs that stand with him; how many he counts for himself; and what they all come to in a fight. In a game
+// with the new bars that goes by his Fitness and by how he leads them (yourStats.js).
+export const menWithHim = (world, ground = everyArea(world)) => {
   const { stands } = gangsOf(world);
-  return HIMSELF + ground.reduce((sum, one) => sum + (one.his || stands[one.gang?.id]?.how === "allied" ? one.men : 0), 0);
+  return ground.reduce((sum, one) => sum + (one.his || stands[one.gang?.id]?.how === "allied" ? one.men : 0), 0);
 };
+export const himself = (world) => statsAtWork(world).men ?? HIMSELF;
+export const hisMen = (world, ground = everyArea(world)) => Math.round((himself(world) + menWithHim(world, ground) * statsAtWork(world).soldiers) * 10) / 10;
 export const fightDays = (theirs, his) => Math.max(1, Math.ceil((2 * theirs) / his));
+// What streets that bring `pays` a month cost him: less, the better his Street name.
+export const costOf = (world, pays) => Math.round(pays * YEARS_TAKE * statsAtWork(world).prices);
 
 // The gangs of a city: { ...gang, how ("" their own, "allied" or "his"), areas, men, price (for the whole of it), atWar }.
 export const cityGangs = (world, city) => {
   const ground = cityGround(world, city), { stands, fights } = gangsOf(world), rivals = list(world?.character?.rivals);
   return city.gangs.map((gang) => {
     const areas = ground.filter((one) => one.gang?.id === gang.id);
-    return { ...gang, how: stands[gang.id]?.how || "", areas, men: areas.reduce((sum, one) => sum + one.men, 0), price: areas.reduce((sum, one) => sum + one.pays * YEARS_TAKE, 0),
+    return { ...gang, how: stands[gang.id]?.how || "", areas, men: areas.reduce((sum, one) => sum + one.men, 0), price: costOf(world, areas.reduce((sum, one) => sum + one.pays, 0)),
       atWar: fights.some((one) => one.gang === gang.id) || rivals.some((one) => fold(one.name) === fold(gang.name) && one.status === "at war") };
   });
 };
 const targetOf = (world, gangId, areaId) => {
   const ground = everyArea(world), areas = ground.filter((one) => (areaId ? one.id === areaId && !one.his : one.gang?.id === gangId));
-  return { ground, areas, men: areas.reduce((sum, one) => sum + one.men, 0), price: areas.reduce((sum, one) => sum + one.pays * YEARS_TAKE, 0) };
+  return { ground, areas, men: areas.reduce((sum, one) => sum + one.men, 0), price: costOf(world, areas.reduce((sum, one) => sum + one.pays, 0)) };
 };
 
 // --- What he does ----------------------------------------------------------------------------------------------------------
@@ -128,7 +133,7 @@ export const buyGround = (world, player, { gang: gangId = "", area = "", date })
 };
 // How long a fight would take, and the day it would be won: after the one before it.
 export const fightPlan = (world, { gang = "", area = "", date }) => {
-  const { ground, men } = targetOf(world, gang, area), days = fightDays(men, hisMen(world, ground)), begun = gangsOf(world).fights.reduce((day, one) => later(one.due, day), date);
+  const { ground, men } = targetOf(world, gang, area), days = statsAtWork(world).quickFight ? 1 : fightDays(men, hisMen(world, ground)), begun = gangsOf(world).fights.reduce((day, one) => later(one.due, day), date);
   return { men, days, begun, due: addGameDays(begun, days) };
 };
 export const startFight = (world, { id, gang: gangId = "", area = "", date }) => {

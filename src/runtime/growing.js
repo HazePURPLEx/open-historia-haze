@@ -14,7 +14,7 @@ import { compareGameDates, isGameDate } from "./gameDates.js";
 import { monthlyOf, normalizeDeals } from "./deals.js";
 import { backersOf, movementsOf } from "./movements.js";
 import { seatsOf } from "./races.js";
-import { cityGangs, foughtFor, hisMen } from "./turf/ground.js";
+import { cityGangs, foughtFor, menWithHim } from "./turf/ground.js";
 import { CITIES } from "./turf/areas.js";
 import { EARNING_STAGES } from "./ventures.js";
 import { counted, hasYourStats, withMost } from "./yourStats.js";
@@ -34,8 +34,6 @@ const venturesOf = (world) => list(world?.ventures?.ventures);
 const running = (world) => venturesOf(world).filter((one) => EARNING_STAGES.includes(one?.stage));
 const boroughsOf = (world) => list(world?.character?.turf).filter((one) => one?.area && one.status !== "lost");
 const staffOf = (world) => venturesOf(world).reduce((sum, one) => sum + (one.stage === "closed" || one.aiRun ? 0 : Math.max(0, Number(one.staff) || 0)), 0);
-// (Himself is no man he leads.)
-const menOf = (world) => hisMen(world) - hisMen({});
 const gangsOfAll = (world) => CITIES.flatMap((city) => cityGangs(world, city));
 const managersOf = (world) => list(world?.advisorOrders?.companyPolicies).filter((row) => row?.manager?.kind === "ceo");
 const lower = (value) => clean(value).toLowerCase();
@@ -106,7 +104,7 @@ const mostGrown = (after, had, date) => {
   const staff = staffOf(after);
   if (staff && !most.staff) facts.push({ date, what: "manager", why: "The first people who work for you" });
   doubled("staff", staff, { what: "doubled", why: "Twice as many people work for you" });
-  doubled("men", menOf(after), { what: "doubled", why: "Twice as many men stand with you" });
+  doubled("men", menWithHim(after), { what: "doubled", why: "Twice as many men stand with you" });
   for (const movement of movementsOf(after)) doubled(`m:${lower(movement.name)}`, backersOf(movement), { what: "movementDoubled", why: `${movement.name} has twice the people` });
   return { facts, most };
 };
@@ -119,7 +117,7 @@ const monthsIn = (from, to) => {
 };
 const monthBefore = (day) => { const year = Number(day.slice(0, -6)), month = Number(day.slice(-5, -3)); return month === 1 ? `${year - 1}-12-01` : `${year}-${String(month - 1).padStart(2, "0")}-01`; };
 const monthsGrown = (after, from, to, bills) => monthsIn(from, to).flatMap((date) => {
-  const begun = monthBefore(date), whole = (since) => !isGameDate(since) || compareGameDates(since, begun) <= 0, led = sizeOf(staffOf(after) + menOf(after), LED_SIZES), { unpaid } = after.person.yours;
+  const begun = monthBefore(date), whole = (since) => !isGameDate(since) || compareGameDates(since, begun) <= 0, led = sizeOf(staffOf(after) + menWithHim(after), LED_SIZES), { unpaid } = after.person.yours;
   return [
     ...(bills && whole(unpaid) ? [{ what: "monthPaid", date, why: "Every bill paid, a month" }] : []),
     ...(running(after).some((one) => whole(one.bought || one.started)) ? [{ what: "companyMonth", date, why: "Your companies, a month" }] : []),

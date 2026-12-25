@@ -8,7 +8,12 @@ import { askMore, offersComing } from "./investors.js";
 import { pressOdds } from "./press.js";
 import { boostOf, growthOf, monthlyIncome, normalizeVentures, venturesOwners } from "./ventures.js";
 import { skipWantsText } from "./wants.js";
-import { BARS, LIVES, POWER_CONTROL, withYourStatsBegun, yourStatRows } from "./yourStats.js";
+import { BLACK_MARKET, buyFrom, SHOP } from "./shop.js";
+import { buyGround, costOf, fightPlan, hisMen, joinWith } from "./turf/ground.js";
+import { hireDealer, tradeMonth } from "./turf/trade.js";
+import { landOf } from "./warLand.js";
+import { strengthOf } from "./wars.js";
+import { BARS, LIVES, POWER_CONTROL, statsAtWork, withYourStatsBegun, yourStatRows } from "./yourStats.js";
 
 const KEYS = [...BARS, ...LIVES, POWER_CONTROL].map((one) => one.key), DAY = "2016-01-01", player = "Me";
 const person = (values) => ({ home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", prefix: "£" }, ...yourStatRows()], values: { fortune: 100000, ...Object.fromEntries(KEYS.map((key) => [key, 0])), ...values } });
@@ -72,4 +77,39 @@ test("the papers say yes sooner to one who knows people, and one of those who as
   const [was, none, top] = three("connections", {}, (world) => pressOdds(world, "online"));
   assert.equal(none, was); assert.ok(top > was, `${top} for ${was}`);
   assert.doesNotMatch(skipWantsText({ told: 2, room: 2 }).join(" "), /powerful/); assert.match(skipWantsText({ told: 2, room: 2, powerful: true }).join(" "), /At most 2 may ask .*one of them is somebody powerful/);
+});
+
+// --- On the streets and in wars ----------------------------------------------------------------------------------------------
+const streets = { character: { cash: 1e9, turf: [], rivals: [], settings: { fortuneStat: "fortune" } } };
+test("Fitness: he counts for 5 men up to 15, and a fight is over within a day at level 5", () => {
+  assert.deepEqual(three("fitness", streets, (world) => hisMen(world)), [5, 5, 15]);
+  assert.deepEqual(three("fitness", streets, (world) => fightPlan(world, { gang: "elmgrove", date: DAY }).days).map((days, at) => (at === 2 ? days : days > 1)), [true, true, 1]);
+  assert.ok(fightPlan(at("fitness", 79, streets), { gang: "elmgrove", date: DAY }).days < fightPlan(at("fitness", 0, streets), { gang: "elmgrove", date: DAY }).days);
+});
+test("Leadership: the men with him count for up to a fifth more", () => {
+  const [was, none, top] = three("leadership", streets, (world) => hisMen(joinWith(world, "elmgrove", DAY).world) - 5);
+  assert.equal(none, was); near(top / was, 1.2);
+});
+test("Street name: boroughs, gangs and the black market cost less, dealers sell more, and gangs offer", () => {
+  const paid = (target) => (world) => 1e9 - buyGround(world, player, { ...target, date: DAY }).world.character.cash;
+  for (const target of [{ gang: "hill-family", area: "sutton" }, { gang: "elmgrove" }]) { const [was, none, top] = three("underworld", streets, paid(target)); assert.equal(none, was); near(top / was, 0.7); }
+  assert.deepEqual(three("underworld", streets, (world) => costOf(world, 1000)), [12000, 12000, 8400]);
+  const dealer = (world) => { const held = buyGround(world, player, { gang: "hill-family", area: "sutton", date: DAY }).world; return tradeMonth(hireDealer(held, player, { id: "d", area: "sutton", drug: "weed", date: DAY }).world, "sutton"); };
+  const [was, none, top] = three("underworld", streets, dealer); assert.equal(none, was); near(top / was, 1.5);
+  const [one] = BLACK_MARKET, bought = (goods) => (world) => buyFrom({ ...world, person: { ...world.person, values: { ...world.person.values, fortune: 1e6 } } }, player, { id: goods.id, date: DAY }).paid;
+  const [a, b, c] = three("underworld", streets, bought(one)); assert.equal(b, a); near(c / a, 0.75);
+  assert.equal(new Set(three("underworld", streets, bought(SHOP[0]))).size, 1, "the shop's prices are the shop's");
+  assert.deepEqual(three("underworld", {}, (world) => statsAtWork(world).gangsOffer), [false, false, true]);
+});
+const square = (x, y, owner) => ({ properties: { id: `${x}-${y}`, name: `${owner} ${x}-${y}`, owner }, geometry: { type: "Polygon", coordinates: [[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y]]] } });
+const squares = [0, 1, 2, 3].flatMap((x) => [0, 1].map((y) => square(x, y, x < 2 ? "Big" : "Small"))), land = landOf({ features: squares }, [{ name: "Smallton", lng: 2.5, lat: 0.5, population: 1000, capital: true }, { name: "Bigton", lng: 0.5, lat: 0.5, population: 1000, capital: true }]);
+const army = (size) => ({ size, quality: 50, reach: 50, condition: 100, called: 0 });
+test("his soldiers fight up to 15% better for the Warlord, and a fifth for how he leads; robots for the first alone", () => {
+  const war = (kind) => ({ regionOwnershipOverrides: Object.fromEntries(squares.map(({ properties }) => [properties.id, properties.owner])), forces: { Big: army(100), Small: army(40) },
+    wars: [{ id: "w", own: true, title: "The War", sideA: ["My army"], sideB: ["Small"], status: "active", startedDate: DAY, fight: { on: DAY, aims: [{ do: "attack", size: "large" }, { do: "hold", size: "large" }], help: [{ side: 0, by: player, what: "My men", from: "2015-12-01", thousands: 10, condition: 100, his: true, force: { kind, id: "f", name: "My men", count: 10000 } }] } }] });
+  const go = (kind) => (world) => strengthOf(world, land, world.wars[0], DAY)[0].go;
+  for (const [key, kind, by] of [["warlord", "units", 1.15], ["warlord", "robots", 1.15], ["leadership", "units", 1.2], ["leadership", "robots", 1]]) {
+    const [was, none, top] = three(key, war(kind), go(kind));
+    assert.ok(was > 0); assert.equal(none, was); near(top / was, by, `${key} ${kind}`);
+  }
 });
