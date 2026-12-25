@@ -50,7 +50,7 @@ import { MessagesApp, TextThread, byNewest, conversationsOf, unreadOf, useConver
 import { APPS, MapsApp, NewsApp, SettingsApp } from "./phoneApps.jsx";
 import { CalendarApp } from "./phoneCalendar.jsx";
 import { ContactsApp, MemoriesApp } from "./phonePeople.jsx";
-import { BankApp, BusinessApp, GiftsApp } from "./phoneMoney.jsx";
+import { BankApp, BusinessApp, GiftsApp, onHisBank } from "./phoneMoney.jsx";
 import { ShopApp } from "./phoneShop.jsx";
 import { toYou } from "./household.jsx";
 import { CallScreen } from "./phoneCall.jsx";
@@ -110,7 +110,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
   // What came since he last looked: money in and out (the ledger) and the news (the events).
   const ledgerMarks = sheet.ledger.map((line) => markOf(line.date, `${line.text} ${line.amount}`));
   // (What moved in the bank: cash on him isn't in its list, and was told of here all the same.)
-  const newMoney = sheet.ledger.slice(sheet.ledger.length - newSince(ledgerMarks, seen.ledger)).filter((line) => !line.cash);
+  const newMoney = sheet.ledger.slice(sheet.ledger.length - newSince(ledgerMarks, seen.ledger)).filter(onHisBank);
   const newsMarks = useMemo(() => [...events].sort((a, b) => String(a.date).localeCompare(String(b.date))).map((event) => markOf(event.date, event.title)), [events]);
   const seenNews = new Set(Array.isArray(seen.news) ? seen.news : []);
   const newNews = Array.isArray(seen.news) ? newsMarks.filter((mark) => !seenNews.has(mark)).length : newsMarks.length;
