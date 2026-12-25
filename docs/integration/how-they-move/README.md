@@ -61,7 +61,38 @@ Fifteen ordinary scenes, four couples: 60 runs, before and after. "Jump" is how 
 
 A frame takes the same time to work out as before. What the dress costs a graphics card was not measured.
 
+## Round 3, the same evening (`scenes/moves`, by Claude J, job 15)
+
+![Her hand as she turns on her side: before, above; after, below](round-3.jpg)
+
+- **A hand no longer flicks as it turns right over** (B-135). The worst wasn't on the list: 114 mm in one frame, lying down and turning on her side. Smoothing a near half turn went one way before the middle and the other way after it. Now it goes one way, the way the forearm can turn (`evenTurns`, `followed` in `play.js`).
+- **Knees in hurried steps** (B-134): the hips sink into a long step beforehand and rise out of it (`foresee`), feet roll less from heel to toe, and the heel comes up sooner.
+- **No foot goes through the floor** from sitting on it to kneeling (B-137): `leg()` in `rig.js`.
+- **The hand at her waist in a dance** (B-136) was already right after round 2: 1 to 2 cm at worst. Nothing was changed for it.
+- **Heads and hair in a hug:** drawn from three sides for all four couples, one moment each. No head goes through another. Nothing was changed.
+
+| Worst, 60 runs | Before | Now | Runs over 30 mm, before | now |
+|---|---|---|---|---|
+| Hand | 31 mm | 25 mm | 1 | 0 |
+| Elbow | 36 mm | 36 mm | 2 | 1 |
+| Fingertip | 114 mm | 39 mm | 5 | 3 |
+| Knee | 63 mm | 40 mm | 8 | 2 |
+| Foot | 31 mm | 36 mm | 1 | 1 |
+| Hips | 30 mm | 13 mm | 1 | 0 |
+| Foot under the floor | 74 mm | 13 mm | | |
+
+- **Still poses are as they were:** of 4,080 places compared, 8 moved more than 1 cm. The most is 46 mm, her hand on her own neck, and it looks the same.
+- **Speed:** a frame takes about a tenth longer to work out (0.29 to 0.32 ms), a move about a twentieth longer to make ready. On a machine without a graphics card.
+- **New tools:** `jumps.sh` measures all 60 runs in a minute and a half, `trace.mjs` shows one leg or hand picture by picture, `hover.mjs` how far resting hands are from the clothes.
+
 ## Still wrong
+
+- **Arm in arm, her hand goes through his rolled sleeve** (the usual couple; B-NEW).
+- One foot moves a little more suddenly than before in the shortest man's longest hurried step (36 mm).
+- A hand on its way to a neck or a shoulder can stand 5 cm off for up to a second before it lies down.
+- The intimate moves were not opened, photographed or worked on. What was put right for every hand, leg and foot holds there too, unlooked at.
+
+## As it was left after round 2
 
 - A knee still jerks in very hurried steps (over a metre in about a second).
 - A few hands that turn right over still flick their fingers once.
