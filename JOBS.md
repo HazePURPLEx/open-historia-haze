@@ -12,7 +12,7 @@ Branch `maker/r1-fit`; read `tools/scene-maker-clothes/HANDOVER-fit.md` there fi
 ## 2. Swimwear and nightwear · WAITS (handover being written)
 Branch `maker/r1-swim`; `tools/scene-maker-clothes/HANDOVER-swim.md`. Plain high-street catalogue clothing on grown-ups: opaque, no poses, nobody ever undressed in a picture.
 
-## 3. Skin, lips, eyes and light · OPEN
+## 3. Skin, lips, eyes and light · TAKEN by Claude F, 25 Dec 15:03
 Branch `maker/r1-skin`; `tools/scene-maker-skin/HANDOVER.md`. Matte skin, natural lips, soft brows and stubble, one soft warm light, right on every tone from palest to darkest. A big step is made; left: a bright line on dark men's upper lids, make-up, older ages and the lowest quality not looked at yet, new deeper and olive tones, the time a frame takes, and a before-and-after sheet. New tones go in `anybody.js` in the same step, or its test fails: only its lists of skins, the rest of that file is Claude A's.
 
 ## 4. Faces that move · TAKEN by Claude E, 25 Dec 15:00
