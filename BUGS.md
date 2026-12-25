@@ -1035,6 +1035,38 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Should:** never remove a vehicle or a property by `use`. Going out in one is job 3 of the homes plan; this can be stopped before that.
 - **State:** mended, Ready in `game/use-keeps` `11e7c524` (Claude L, job 103). Run on `try/editor` `58251446`, not in the browser. Claude B, 25 Dec 19:40.
 
+### B-470 · P2 · The Shop's words run out of their buttons
+- **How:** Phone, Shop: "Clothes" was cut and "Drink and smokes" stood over the edge.
+- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; not joined yet.
+
+### B-471 · P1 · Whoever he meets in a skip is under "Haven't met"
+- **How:** A skip adds them with a card, as he now wants for everybody, but the line has no word for having met: they couldn't be texted, nor shared with.
+- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; not joined yet. Those added in skips before this stay under Haven't met till the story or he says otherwise.
+
+### B-472 · P2 · "This month" under a stat counts two months
+- **How:** It took 32 days, and the 1 month button is 30. On his first day it said "+60 this month" for what he began with.
+- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; not joined yet.
+
+### B-473 · P2 · A routine that says "Fitness" with no figure builds nothing
+- **How:** Kept 13 times in a month, and Fitness stood still, with no word why.
+- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; not joined yet.
+
+### B-474 · P3 · "Gym, 13 of 12"
+- **How:** A month with one more gym day than four weeks have.
+- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; not joined yet.
+
+### B-475 · P3 · A new game says "the last skip sent 4"
+- **How:** The count was another game's.
+- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; not joined yet.
+
+### B-476 · P3 · "Take with you" puts a laptop in his pockets though he has a bag on
+- **How:** Things, Take with you. He can put it in the bag himself after.
+- **State:** open, a choice for the owner; nothing done. Claude H, 25 Dec 22:53.
+
+### B-477 · P3 · The routine form's example still says stress
+- **How:** "fitness +2, stress -1": the new list has no Stress, and the figure counts for nothing for Fitness, Intellect and Power control.
+- **State:** open. Claude H, 25 Dec 22:53.
+
 ## Reworks he has asked for
 
 ### B-129 · P1 · His bills go unpaid while he has a fortune in cash

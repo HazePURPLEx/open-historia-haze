@@ -92,7 +92,7 @@ Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](htt
 | 67 | 4b. They grow: people, training, study, science | IN `try/editor` `21b9e873d`, Claude L, 25 Dec 19:33 |
 | 68 | 5. The Advisor and the skip | DONE, joined on `team/game` `d1516351` |
 | 69 | 6. The You screen | DONE, joined on `team/game` `d4b8ee92` |
-| 70 | 7. Play it | DONE, Claude G, 25 Dec 20:22: `team/game` `279ceda0`. Played again, everything at once: TAKEN by Claude H, 25 Dec 22:30 |
+| 70 | 7. Play it | DONE, Claude G, 25 Dec 20:22: `team/game` `279ceda0`. Played again, everything at once: READY, Claude H, 25 Dec 22:53, `game/play-70` `d313a52b` |
 | 71 | 3e. The lives and their Mirrors, both ways | DONE, joined on `team/game` `d1516351` |
 | 72 | 8. The Sovereign becomes the Emperor, by the list | IN `try/editor` `21b9e873d`, Claude G, 25 Dec 18:20 |
 
