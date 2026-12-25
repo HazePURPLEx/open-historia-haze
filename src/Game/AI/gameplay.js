@@ -357,7 +357,7 @@ import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js"
 import { ASKED_MOST, TAKEN_MOST, answerProblem, foundOf, withSomebodyNew } from "../../runtime/foundPeople.js";
 import { drugById, hisHighText, offerText, saidYes, theirHighText, tookIt, withoutTakes } from "../../runtime/drugs.js";
 import { COUNTRIES_WITH_A_CAST, castOf } from "../../runtime/inPower/index.js";
-import { dayPlan, whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
+import { dayPlan, whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, trainingKept, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
 import { bedroomForBeat, everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { feelOfNight, focusOfBeat, leavesText, marksOf, nightToKeep, normalizeNights, usedAlready, withNightKept, withNightWords } from "../../runtime/sceneNights.js";
@@ -400,7 +400,7 @@ import { bossBlock, streetsBlock } from "../../runtime/turf/told.js";
 import { settleTrade } from "../../runtime/turf/trade.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
-import { appearanceText } from "../../runtime/appearance.js";
+import { appearanceText, withTraining } from "../../runtime/appearance.js";
 import { cardLineOf, datingLikesLine, groupLooksLine, hisLooksLine, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { groupPlanLine, readTextAnswer, settledPlan, textAskLines, withTextAnswer } from "../../runtime/phoneReplies.js";
 import { groupLines, groupOf, normalizeDating, readGroupAnswer, withDates, withGroupMessages } from "../../runtime/phoneGroups.js";
@@ -11515,7 +11515,10 @@ const applySimulationResult = async ({
       events: recordEvents, leader: leaderOf(worldWithImpacts, player), lines: skipLines, player,
     });
     recordEffectsApplied ||= Boolean(days.notes.length);
-    worldWithImpacts = days.world;
+    // The training he kept shows on him (appearance.js withTraining).
+    const trained = days.world.character ? withTraining(days.world.character, trainingKept(worldWithImpacts, days, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)), { date: normalizeString(nextGame.gameDate) }) : { notes: [] };
+    if (trained.notes.length) logDebugEvent("turn", `${trained.notes.join("; ")}.`, undefined, { verbose: true });
+    worldWithImpacts = trained.character && trained.character !== days.world.character ? { ...days.world, character: trained.character } : days.world;
     // His routines (schedule.js settleRoutines): what a period of keeping them built, moved by the game.
     if (days.gains?.length) logDebugEvent("turn", `Routines: ${days.gains.map((gain) => `${gain.stat} ${gain.change > 0 ? "+" : ""}${gain.change}`).join(", ")}.`, undefined, { verbose: true });
     if (days.days.length) {

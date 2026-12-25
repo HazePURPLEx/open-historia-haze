@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { appearanceOf, appearanceText, applyLookLine, isBuilt, normalizeAppearance, putBack, withAppearance } from "./appearance.js";
+import test from "node:test";
+import { appearanceOf, appearanceText, applyLookLine, isBuilt, normalizeAppearance, putBack, withAppearance, withTraining } from "./appearance.js";
 import { advisorCharacterBlock, fileCharacterReply, normalizeCharacter, skipCharacterBlock } from "./character.js";
 import { presenceText } from "./powersInPlay.js";
 import { strengthsOf } from "./sceneDrive.js";
@@ -38,4 +38,20 @@ test("no price for being good-looking, and nothing found out by a word in his te
   assert.equal(isBuilt({ body: "athletic and muscular" }), false); assert.equal(isBuilt(man()), true);
   assert.equal(strengthsOf({ character: { powers: [{ name: "Small Talk", does: "Endless charm." }] } }).appeal, 0);
   assert.equal(strengthsOf({ character: { powers: [{ name: "Magnetism", does: "x" }] } }).appeal, 1);
+});
+
+test("training kept goes up a step at a time, waits where he hasn't said, stops at the top and can be put back", () => {
+  const start = { appearance: { build: "lean", defined: "some" } }, one = withTraining(start, 11).character;
+  assert.deepEqual([one.appearance.defined, one.appearance.training], ["some", { defined: 11, build: 11 }]);
+  const two = withTraining(one, 1, { date: "2016-05-01" });
+  assert.deepEqual([two.character.appearance.defined, two.character.appearance.build, two.character.appearance.training, two.notes.length], ["defined", "lean", { build: 12 }, 1]);
+  assert.equal(putBack(two.character, two.character.appearance.log[0].id).appearance.defined, "some");
+  const far = withTraining(start, 400).character.appearance;
+  assert.deepEqual([far.defined, far.build, far.training], ["very", "big", undefined]);
+  const off = withTraining({ appearance: { build: "lean", defined: "soft", training: { noBuild: true } } }, 80).character.appearance;
+  assert.deepEqual([off.defined, off.build, off.training], ["very", "lean", { noBuild: true }]);
+  const waiting = withTraining({}, 30).character;
+  assert.equal(appearanceText(waiting), "");
+  assert.equal(withTraining({ appearance: { ...waiting.appearance, defined: "soft" } }, 1).character.appearance.defined, "defined");
+  assert.equal(withTraining(start, 0).character, start);
 });

@@ -2581,7 +2581,7 @@ export const skipCharacterBlock = (character, { fortune = null, player = "", dat
   const powers = secret.length
     ? `\n${powersText(secret, { date })}\nThose powers are secret: known to him alone. They work in full this period and shape what he does and how it goes for him (his studies, his work, a fight, an injury, his luck), as each says. They never appear in the news, in what anyone else sees or knows, or in any event's public account, unless he uses one openly before witnesses.`
     : "";
-  const looksChange = c.appearance ? "\nWhere an event changes his hair, beard, how he dresses or leaves a lasting mark: look set | hair: <style> | mark: <what>, <where> (only what changed; also hair colour, beard, dress, unmark)." : "";
+  const looksChange = appearanceText(c) ? "\nWhere an event changes his hair, beard, how he dresses or leaves a lasting mark: look set | hair: <style> | mark: <what>, <where> (only what changed; also hair colour, beard, dress, unmark)." : "";
   const robots = workersOf(c).length ? `\n${WORKERS_SKIP_RULE}` : "";
   return `[${player}'s Holdings and Health]\nWhat ${player} owns and how he is, as the game keeps it. His businesses earn on their own; events that touch them change their value, income or status.\n${[sheet, `${owed}${opens}${life}${ending}${regular}${looksChange}${robots}${powers}`.trim()].filter(Boolean).join("\n")}`;
 };

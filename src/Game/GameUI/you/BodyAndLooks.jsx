@@ -2,7 +2,7 @@
 // "an actual thing that the advisor and other NPC'S see and realise … just let the player decide for himself" (HazePURPLEx, 2026-12-25).
 // What each field is and who is told of it: runtime/appearance.js. His mark is his alone to pick; the game never works it out or moves it.
 import React, { useState } from "react";
-import { appearanceOf, appearanceText, CHOICES, HEIGHT, LABELS, MARKS_MOST, putBack, withAppearance } from "../../../runtime/appearance.js";
+import { appearanceOf, appearanceText, BUILDS, CHOICES, DEFINED, HEIGHT, LABELS, MARKS_MOST, putBack, SESSIONS, withAppearance } from "../../../runtime/appearance.js";
 import { FIGURE_HEIGHT, matchMyFigure } from "../../../runtime/figureMatch.js";
 import { LOOKS_LABEL, withCharacterFields } from "../../../runtime/character.js";
 import { dayOf } from "../window/kit.js";
@@ -48,6 +48,25 @@ const Figure = ({ sheet, you, off }) => {
   </section>;
 };
 
+// What the training he keeps does (appearance.js withTraining): how far to the next step of each, and the one he can switch off.
+const Training = ({ a, off, set }) => {
+  const t = a.training || {}, row = (field, steps) => {
+    const at = steps.findIndex((one) => one.key === a[field]);
+    if (field === "build" && t.noBuild) return "Switched off";
+    if (at < 0) return "Pick one above first";
+    if (at === steps.length - 1) return "At the top";
+    return <>{steps[at + 1].label}, <span data-no-translate="">{Math.min(t[field] || 0, SESSIONS[field])}/{SESSIONS[field]}</span></>;
+  };
+  return <section><h3>What training does</h3>
+    <p>{"Every session you keep counts when time skips: training you put in your week, and routines that build Fitness. Training a power doesn't count. 12 sessions make you a step more defined, 40 a step more built. Missing one takes nothing away."}</p>
+    <ul className="oh-looks-list">
+      <li><span>Next, more defined</span><b>{row("defined", DEFINED)}</b></li>
+      <li><span>Next, more built</span><b>{row("build", BUILDS)}</b></li>
+    </ul>
+    <label className="oh-looks-check"><input type="checkbox" checked={!t.noBuild} disabled={off} onChange={(event) => set({ training: { ...t, noBuild: !event.target.checked } })} /><span>Training builds me up. Switch it off to get more defined and no bigger.</span></label>
+  </section>;
+};
+
 // `figure`: his name, where he may have a figure (lookAlone.js canEditOwnLook), else "".
 export function BodyAndLooks({ sheet, locked, busy, write, figure = "" }) {
   const a = appearanceOf(sheet), off = locked || busy, set = (fields) => write((c) => withCharacterFields(c, withAppearance(c, fields))), said = appearanceText(sheet), log = [...(a.log || [])].reverse();
@@ -62,6 +81,7 @@ export function BodyAndLooks({ sheet, locked, busy, write, figure = "" }) {
       <label className="oh-looks-field"><span>Height, in cm</span><input key={a.height || ""} type="number" inputMode="numeric" min={HEIGHT.min} max={HEIGHT.max} defaultValue={a.height || ""} disabled={off} onBlur={(event) => { const value = event.target.value; if (String(a.height || "") !== value) void set({ height: value }); }} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} /></label>
       {["build", "defined", "skin"].map((field) => <Choice key={field} field={field} value={a[field]} off={off} onPick={set} />)}
     </div></section>
+    <Training a={a} off={off} set={set} />
     <section><h3>Face and hair</h3><div className="oh-looks-fields">{["face", "eyes", "hair", "hairColour", "beard"].map((field) => <Choice key={field} field={field} value={a[field]} off={off} onPick={set} />)}</div></section>
     <section><h3>Marks</h3><Marks marks={a.marks || []} off={off} onChange={(marks) => set({ marks })} /></section>
     <section><h3>In your words</h3><div className="oh-looks-fields">
@@ -70,6 +90,6 @@ export function BodyAndLooks({ sheet, locked, busy, write, figure = "" }) {
     </div></section>
     {(said || sheet.body) && <section><h3>What people are told</h3><p data-no-translate="">{said}</p>{sheet.body && <p>And your own words.</p>}</section>}
     {figure && appearanceText(sheet) ? <Figure sheet={sheet} you={figure} off={off} /> : null}
-    {log.length > 0 && <section><h3>What the story changed</h3><ul className="oh-looks-list">{log.map((one) => <li key={one.id}><span data-no-translate=""><b>{one.what}</b>{one.date ? `, ${dayOf(one.date)}` : ""}</span><button type="button" disabled={off} onClick={() => write((c) => withCharacterFields(c, putBack(c, one.id)))}>Put it back</button></li>)}</ul></section>}
+    {log.length > 0 && <section><h3>What has changed</h3><ul className="oh-looks-list">{log.map((one) => <li key={one.id}><span data-no-translate=""><b>{one.what}</b>{one.date ? `, ${dayOf(one.date)}` : ""}</span><button type="button" disabled={off} onClick={() => write((c) => withCharacterFields(c, putBack(c, one.id)))}>Put it back</button></li>)}</ul></section>}
   </div>;
 }

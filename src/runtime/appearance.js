@@ -3,9 +3,10 @@
 // set by him on You, Body and looks, beside the text he had (character.js `body`, never touched) and his mark out of ten (`looks`, which
 // only he picks). Kept on his sheet:
 //   character.appearance  { height, build, defined, face, eyes, hair, hairColour, beard, skin, dress, marks: [{ id, what, where }],
-//                           log: [{ id, date, what, was }] }
+//                           log: [{ id, date, what, was }], training: { defined, build, noBuild } }
 // A field holds one of the choices' keys, or words of his own or the story's. What the story changes (his hair, beard, clothes and marks, and
-// nothing else) is kept in `log` with what it was, and can be put back. Pure.
+// nothing else) is kept in `log` with what it was, and can be put back. So is what training does (`training`: the sessions since the last
+// step of each). Pure.
 import { EYE_COLOURS, HAIR_COLOURS, HEADS, SKINS, WARDROBE } from "../SceneMaker/js/people/names.js";
 
 const pairs = (rows) => Object.freeze(rows.map(([key, label]) => Object.freeze({ key, label })));
@@ -22,6 +23,8 @@ export const CHOICES = Object.freeze({
 export const LABELS = Object.freeze({ height: "Height", build: "Build", defined: "How defined you are", face: "Face", eyes: "Eyes", hair: "Hair", hairColour: "Hair colour", beard: "Beard", skin: "Skin", dress: "How you dress" });
 const FIELDS = Object.keys(LABELS), STORY = new Set(["hair", "hairColour", "beard", "dress"]);
 export const MARKS_MOST = 12, LOG_MOST = 12;
+// Training he has kept: this many sessions for each step up (his yes, 2026-12-25).
+export const SESSIONS = Object.freeze({ defined: 12, build: 40 });
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const line = (value, most = 80) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -44,6 +47,8 @@ export const normalizeAppearance = (raw) => {
   const log = list(raw.log).filter((one) => one && line(one.what, 200) && one.was && typeof one.was === "object").slice(-LOG_MOST).map((one, n) => ({ id: line(one.id, 40) || `look-${n + 1}`, date: line(one.date, 12), what: line(one.what, 200), was: one.was }));
   if (marks.length) out.marks = marks;
   if (log.length) out.log = log;
+  const count = (value) => Math.max(0, Math.trunc(Number(value)) || 0), t = raw.training || {}, training = { ...(count(t.defined) ? { defined: count(t.defined) } : {}), ...(count(t.build) ? { build: count(t.build) } : {}), ...(t.noBuild === true ? { noBuild: true } : {}) };
+  if (Object.keys(training).length) out.training = training;
   return Object.keys(out).length ? out : null;
 };
 export const appearanceOf = (character) => normalizeAppearance(character?.appearance) || {};
@@ -64,6 +69,23 @@ export const putBack = (character, id) => {
   const had = appearanceOf(character), one = list(had.log).find((entry) => entry.id === id);
   if (!one) return character;
   return { ...character, appearance: normalizeAppearance({ ...had, ...one.was, log: had.log.slice(0, had.log.indexOf(one)).concat(had.log.slice(had.log.indexOf(one) + 1).filter((entry) => !Object.keys(entry.was).some((field) => field in one.was))) }) || undefined };
+};
+
+// `sessions` of training kept: a step more defined for every 12 and more built for every 40, each up to its top step and never down.
+// Where he hasn't said how built or defined he is, or has it in words of his own, they wait till he picks a step. { character, notes }
+export const withTraining = (character, sessions, { date = "" } = {}) => {
+  if (!(sessions > 0)) return { character, notes: [] };
+  const had = appearanceOf(character), training = { ...had.training }, notes = [];
+  let next = character;
+  for (const [field, steps] of [["defined", DEFINED], ["build", BUILDS]]) {
+    if (field === "build" && training.noBuild) continue;
+    const at = steps.findIndex((one) => one.key === had[field]), total = (training[field] || 0) + sessions, up = at < 0 ? 0 : Math.min(steps.length - 1 - at, Math.floor(total / SESSIONS[field]));
+    training[field] = at === steps.length - 1 || (up && at + up === steps.length - 1) ? 0 : total - up * SESSIONS[field];
+    if (!up) continue;
+    const to = steps[at + up], what = `${field === "build" ? "More built" : "More defined"}, from training: ${to.label.toLowerCase()}`;
+    next = withLogged(next, { [field]: to.key }, { date, what }); notes.push(what);
+  }
+  return { character: withAppearance(next, { training }), notes };
 };
 
 // A record line's fields ("look set | hair: shaved | mark: a scar, left cheek"): { character, notes }. `story`: from a time skip, which may change
