@@ -34,12 +34,12 @@ const Offer = ({ drug, people, onSend, onDone }) => {
   );
 };
 
-export const ShopApp = ({ world, date, fmt, fortune, as = "", onGift, onOffer, onHome }) => {
+export const ShopApp = ({ world, date, fmt, fortune, cash = 0, as = "", onGift, onOffer, onHome }) => {
   const [shelf, setShelf] = useState("clothes");
   const [behind, setBehind] = useState(false);
   const [done, setDone] = useState("");
   const [offering, setOffering] = useState("");
-  const { busy, error, setError, write } = usePhoneWrite();
+  const { busy, error, setError, write } = usePhoneWrite(), funds = behind ? cash : fortune;   // (the black market takes cash and nothing else)
   const have = useMemo(() => hisDrugs(world), [world]);
   const on = useMemo(() => onNow(world, "", date).filter((drug) => drug.feel), [world, date]);
   const people = useMemo(() => (offering ? reachablePeople(world).filter((person) => canOffer(world, person.name, date)) : []), [world, date, offering]);
@@ -54,7 +54,7 @@ export const ShopApp = ({ world, date, fmt, fortune, as = "", onGift, onOffer, o
   };
   const row = (goods) => (
     <Goods key={goods.id} name={goods.name} price={fmt(goods.price)} sub={goods.unit || ""}>
-      <Act label={`Buy ${goods.name}`} tone={behind ? "#7f1d1d" : "#b45309"} disabled={busy || fortune === null || fortune < goods.price} onClick={() => void buy(goods)}>Buy</Act>
+      <Act label={`Buy ${goods.name}`} tone={behind ? "#7f1d1d" : "#b45309"} disabled={busy || funds === null || funds < goods.price} onClick={() => void buy(goods)}>Buy</Act>
     </Goods>
   );
   return (
@@ -63,7 +63,8 @@ export const ShopApp = ({ world, date, fmt, fortune, as = "", onGift, onOffer, o
         actions={behind ? null : <button type="button" className="oh-tap" aria-label="The black market" title="The black market" onClick={() => turn(true)} style={{ background: "none", border: "none", color: INK_SOFT, cursor: "pointer", display: "inline-flex", padding: "0.3rem" }}><Lock /></button>} />
       {!behind && <Tabs at={shelf} onPick={(key) => { setShelf(key); setDone(""); setError(""); }} tabs={[["clothes", "Clothes"], ["gear", "Gear"], ["gifts", "Gifts"], ["gadgets", "Gadgets"]]} />}
       <div role="status" style={{ color: INK_SOFT, fontSize: "0.75rem", lineHeight: 1.4, padding: "0.45rem 0.95rem" }}>
-        {done || (as ? <><span data-no-translate>{as}</span> has <span data-no-translate>{fmt(fortune)}</span>.</> : <>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>.</>)}
+        {behind && <b style={{ color: INK }}>Cash only. </b>}
+        {done || (behind ? <><span data-no-translate>{as || "You"}</span>{as ? " has " : " have "}<span data-no-translate>{fmt(cash)}</span> in cash. To take some out of the bank, tell your Advisor.</> : as ? <><span data-no-translate>{as}</span> has <span data-no-translate>{fmt(fortune)}</span>.</> : <>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>.</>)}
         <Problem>{error}</Problem>
       </div>
       <Scroll key={behind ? "behind" : shelf}>
