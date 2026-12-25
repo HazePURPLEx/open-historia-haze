@@ -39,8 +39,14 @@ One record for drink, tobacco and the drugs, his and anybody else's: `src/runtim
 
 **Who is told, and only on the day** (`drugs.js`): whoever is with him or on a call (`besideHimText`, and that he has smoked), whoever he texts, that they can't see it (`textedHighText`), the Advisor (`highText`), a skip as it begins (`startsHighText`). Two drinks or fewer: nobody. What is in his hands is told with what he wears. The scene screen is told none of it.
 
-**Size,** Rise to Power as it starts: the Advisor 242 characters more, a skip 17 on the sheet and 122 in the rules. The budget is 300 and 150 for all the inventory's jobs together, so there is little left. On a day he is drunk about 170 more.
+**Size,** Rise to Power as it starts: the Advisor 281 characters more, a skip 17 on the sheet and 122 in the rules. The budget is 300 and 150 for all the inventory's jobs together, so there is little left. On a day he is drunk about 170 more.
 
-**Not here yet:** sharing and `with: <name>` (job 47), the hangover (job 48), a button (job 43).
+**Sharing (job 47).** Through the Advisor: `with: <names>` on `item use`, each has the same as he does. By text: `answerPhoneText({ offer })` takes a drug's id or that of any drink or smoke of his; they are told plainly what it is, and only their yes takes it. Only a person on his cards known to be 18 or over, never somebody who truly lived nor a robot (`mayOffer.js` `canOffer`); anybody else is refused, and the reply says so. For the new screen's button: `takeable(world, itemId)`, then the phone's own offer.
+
+**Scenes:** none starts, and a skip has no night, on a day when either of them is drunk or high (`mayOffer.js` `soberGate`, asked in `advisor.jsx` and `skipNights.js`).
+
+**The hangover (job 48).** The day after eight drinks or more, that day alone: whoever is with him, the Advisor and a skip are told in one line. The switch is on his sheet's settings (`settings.noHangover`); off, nothing is sent. `had` on a row keeps the most he had drunk, as some of it wears off the same night.
+
+**Not here yet:** the buttons (job 43).
 
 **Tests:** `src/runtime/taking.test.js`.

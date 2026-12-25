@@ -23,7 +23,7 @@ import { plan } from "../engine.js";
 import { effectIds } from "../effects.js";
 import { ukCheckpoints } from "../history/uk.js";
 import { encounters } from "./encounters.js";
-import { acceptPlan, initialize, recordMemories, date as validDay } from "../state.js";
+import { acceptPlan, dayPast, initialize, recordMemories, date as validDay } from "../state.js";
 import { prepareChains } from "../chains.js";
 import { resolve, commit } from "../choices.js";
 import { cardView, reasonTextKey } from "../adapters/view.js";
@@ -215,9 +215,11 @@ export function nativeEventCards(world, game, options = {}) {
       return homeless && answer && !answer.ok && answer.reason === "noFreeSlot" ? { ...answer, reason: "noWorkshop" } : answer;
     };
     // An answered card stays only on the day it was answered: the next time skip clears it ("how do i make this go
-    // away", HazePURPLEx, 2026-12-21). One still waiting for a choice always stays. Its outcome is kept in the records.
+    // away", HazePURPLEx, 2026-12-21). One still waiting for a choice stays, except the reminder of a date that has been and
+    // gone (state.js dayPast): the next skip puts it away. Its outcome is kept in the records.
     const all = cardsFor(view.snapshot, { id: live.player, campaignId: live.campaignId }, live.date, { packs, check });
-    return { cards: all.filter((card) => card.status === "pending" || card.date === live.date), reminders: view.reminders };
+    const gone = new Set(world.nativeEvents.pending?.filter((offer) => dayPast(view.snapshot, offer)).map((offer) => offer.occurrenceId));
+    return { cards: all.filter((card) => (card.status === "pending" && !gone.has(card.occurrenceId)) || card.date === live.date), reminders: view.reminders };
   } catch (error) {
     console.error("Native events: the cards could not be built.", error);
     return none;

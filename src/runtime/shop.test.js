@@ -86,3 +86,16 @@ test("while he is one of his identities, the black market, a gift and money sent
   assert.equal(sendMoney(as, "United Kingdom", { to: "Mara Finch", amount: 900, date: day }).problem, "You don't have that much.");
   assert.equal(emperor(sendMoney(start, "United Kingdom", { to: "Mara Finch", amount: 900, date: day }).world), undefined);
 });
+test("what he buys goes somewhere on him, looks like something, holds things or is drunk by the glass", async () => {
+  const { piecesFor, figureDressed, COLOURS } = await import("./figureClothes.js"), { SLOTS, slotOf, withItemInside, withItemState } = await import("./belongings.js"), { takesOf } = await import("./taking.js");
+  for (const one of SHOP) {
+    if (one.slot) assert.ok(SLOTS.includes(slotOf(one.slot)), one.name);
+    if (one.looks?.piece) assert.ok(piecesFor(slotOf(one.slot)).some((piece) => piece.key === one.looks.piece), one.name);
+    if (one.looks?.colour) assert.ok(COLOURS.some((colour) => colour.key === one.looks.colour), one.name);
+  }
+  const rich = () => { const start = world(); return { ...start, character: { ...start.character, wearing: "i", identities: [{ id: "i", name: "Tester", status: "active", fortune: 5000, cash: 0 }] } }; };
+  let w = rich(); for (const id of ["flat-cap", "backpack", "bottle-of-whisky", "shoulder-holster"]) { const out = buyFrom(w, "United Kingdom", { id, date: day }); assert.equal(out.problem, ""); w = out.world; }
+  const had = (name) => things(w).find((one) => one.name === name), whisky = had("Bottle of whisky"); assert.deepEqual([takesOf(whisky), whisky.per, whisky.unit], ["drink", 16, "glasses"]); assert.ok(had("Backpack").holds && had("Shoulder holster").holds);
+  let him = withItemState(normalizeCharacter(w.character), had("Flat cap").id, "worn"); assert.equal(figureDressed(him).look.wear.hat, "flatcap");
+  him = withItemInside(withItemState(him, had("Backpack").id, "worn"), whisky.id, had("Backpack").id); assert.ok(normalizeCharacter(him).possessions.find((one) => one.id === whisky.id).carried);
+});

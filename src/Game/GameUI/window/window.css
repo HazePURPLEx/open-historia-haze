@@ -83,6 +83,7 @@
 .oh-person-press { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 .oh-person-press button { border-color: var(--light, rgba(244, 241, 234, .3)); }
 .oh-person-press button[data-strong] { background: var(--light, var(--gold)); color: #14181c; }
+.oh-person-press button:disabled { cursor: default; opacity: .45; }
 .oh-win .oh-person-want { color: var(--ink); font-size: 1.02rem; font-weight: 600; }
 .oh-person-lately { border-top: 1px solid var(--line); color: var(--soft); display: grid; gap: .8rem; grid-template-columns: 4rem 1fr; padding: .5rem 0; }
 .oh-person-lately:first-of-type { border-top: none; }

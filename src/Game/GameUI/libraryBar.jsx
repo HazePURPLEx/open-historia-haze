@@ -2554,6 +2554,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     setPickerTab(startOptionsOf(normalizeFeatureSettings(scenario?.features))[0]);
     setPickerGroups([]);
     setPickerPersonHome("");
+    setPickerHomeSet(false);
     setBypassWarning(null);
     setCountryPicker(scenario);
     setPickerEconomicCurrency("USD");
@@ -2582,6 +2583,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
         setPickerGroups(scenarioGroupsFor(details?.data?.world));
         // Where a person starts out living, as the scenario sets it (runtime/person.js).
         setPickerPersonHome(String(details?.data?.world?.person?.home || ""));
+        setPickerHomeSet(details?.data?.world?.startForm?.homeSet === true);
         // Load custom region geometry so the map renders the scenario's actual
         // boundaries instead of the stock world seed.
         if (details?.data?.world?.customRegions) {
@@ -3675,6 +3677,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   const [pickerGroups, setPickerGroups] = useState([]);
   // The home a person starts with, where the scenario names one (the "Play as a person" form's default).
   const [pickerPersonHome, setPickerPersonHome] = useState("");
+  const [pickerHomeSet, setPickerHomeSet] = useState(false);
   // "Play as a group" only for a scenario with groups switched on
   // (server/gameFeatures.js): a game made from one with them off has none.
   const pickerOffersGroups = isFeatureEnabled(normalizeFeatureSettings(countryPicker?.features), "groups");
@@ -4634,6 +4637,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                       mode="person"
                       homeOptions={countryOptions.map((option) => option.name).filter(Boolean)}
                       defaultHome={pickerPersonHome}
+                      homeSet={pickerHomeSet}
                       busy={isBusy}
                       onCreate={(created) => pickGroup({ ...created, kind: "person", regionIds: [], existing: false })}
                       onCancel={() => { closeCountryPicker(); setPickerTab("country"); }}

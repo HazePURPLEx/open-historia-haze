@@ -1,21 +1,21 @@
 // The places, and what stands in them. A piece's own spots are in its own space: +Z is its front, y is how high.
 const seat = (id, label, x, y, z, yaw = 0) => ({ id, label, kind: "seat", at: [x, y, z], yaw }), lie = (id, label, x, y, z, yaw) => ({ id, label, kind: "lie", at: [x, y, z], yaw });
-// `top`: where somebody can sit or lie on it, [x0, x1, z0, z1, how high]; `solid`: where nobody can stand.
+// `back`: how high an arm lies along the top of its back, and how far behind its middle. `top`: where somebody can sit or lie on it, [x0, x1, z0, z1, how high]; `solid`: where nobody can stand.
 export const PIECES = {
-  sofa: { label: "Sofa", top: [[-1.05, 1.05, -.26, .46, .43]], spots: [seat("sofa-left", "Left end of the sofa", -.56, .43, .10), seat("sofa-middle", "Middle of the sofa", 0, .43, .10), seat("sofa-right", "Right end of the sofa", .56, .43, .10), lie("sofa-lie", "Lying on the sofa", 0, .43, .10, 90)] },
-  armchair: { label: "Armchair", top: [[-.31, .31, -.26, .46, .42]], spots: [seat("armchair", "Armchair", 0, .42, .10)] },
+  sofa: { label: "Sofa", back: [.92, -.35], top: [[-1.05, 1.05, -.26, .46, .43]], spots: [seat("sofa-left", "Left end of the sofa", -.56, .43, .10), seat("sofa-middle", "Middle of the sofa", 0, .43, .10), seat("sofa-right", "Right end of the sofa", .56, .43, .10), lie("sofa-lie", "Lying on the sofa", 0, .43, .10, 90)] },
+  armchair: { label: "Armchair", back: [.92, -.35], top: [[-.31, .31, -.26, .46, .42]], spots: [seat("armchair", "Armchair", 0, .42, .10)] },
   table: { label: "Coffee table", top: [[-.30, .30, -.30, .30, .397]], spots: [] },
   pouf: { label: "Footstool", top: [[-.22, .22, -.22, .22, .34]], spots: [seat("pouf", "Footstool", 0, .34, 0)] },
   rug: { label: "Rug", flat: true, spots: [] }, rugB: { label: "Rug", flat: true, spots: [] },
   lamp: { label: "Standing lamp", spots: [], lamp: [0, 1.50, 0, 10, 5.5] }, plant: { label: "Plant", spots: [] }, shelf: { label: "Bookcase", spots: [] },
   bed: { label: "Bed", top: [[-.80, .80, -1.0, 1.02, .55]], spots: [lie("bed-left", "Left side of the bed", -.38, .55, .05, 0), lie("bed-right", "Right side of the bed", .38, .55, .05, 0), seat("bed-end", "End of the bed", 0, .55, .82), seat("bed-side-left", "Side of the bed, left", -.62, .55, .1, -90), seat("bed-side-right", "Side of the bed, right", .62, .55, .1, 90)] },
   counter: { label: "Counter", spots: [{ id: "counter-front", label: "At the counter", kind: "stand", at: [.0, 0, .62], yaw: 180 }, { id: "counter-behind", label: "Behind the counter", kind: "stand", at: [.0, 0, -.56], yaw: 0 }] },
-  bench: { label: "Bench", top: [[-.95, .95, -.18, .27, .437]], spots: [seat("bench-left", "Left end of the bench", -.62, .437, .02), seat("bench-middle", "Middle of the bench", 0, .437, .02), seat("bench-right", "Right end of the bench", .62, .437, .02)] },
+  bench: { label: "Bench", back: [1.09, -.22], top: [[-.95, .95, -.18, .27, .437]], spots: [seat("bench-left", "Left end of the bench", -.62, .437, .02), seat("bench-middle", "Middle of the bench", 0, .437, .02), seat("bench-right", "Right end of the bench", .62, .437, .02)] },
   ...Object.fromEntries(["", "B", "C"].map((k) => [`cafetable${k}`, { label: "Café table", spots: [] }])),
-  ...Object.fromEntries(["", "B", "C", "D"].map((k) => [`chair${k}`, { label: "Chair", as: "chair", top: [[-.19, .19, -.17, .19, .47]], spots: [seat(`chair${k}`, "Chair", 0, .47, .0)] }])),
+  ...Object.fromEntries(["", "B", "C", "D"].map((k) => [`chair${k}`, { label: "Chair", as: "chair", back: [.85, -.25], top: [[-.19, .19, -.17, .19, .47]], spots: [seat(`chair${k}`, "Chair", 0, .47, .0)] }])),
   ...Object.fromEntries(["", "B"].map((k) => [`hanging${k}`, { label: "Hanging lamp", as: "hanging", flat: true, spots: [], lamp: [0, 1.80, 0, 5, 4.2] }])),
   ...Object.fromEntries(["", "B"].map((k) => [`desk${k}`, { label: "Desk", top: [[-.75, -.26, -.10, .37, .738]], spots: [seat(`desk${k}-edge`, "Edge of the desk", -.50, .738, .25)]   /* (only where one sits on it: feet go under the rest) */ }])),
-  ...Object.fromEntries(["", "B", "C"].map((k) => [`officechair${k}`, { label: "Office chair", as: "officechair", top: [[-.23, .23, -.20, .23, .488]], spots: [seat(`officechair${k}`, "Office chair", 0, .488, .10)] }])),
+  ...Object.fromEntries(["", "B", "C"].map((k) => [`officechair${k}`, { label: "Office chair", as: "officechair", back: [1.06, -.32], top: [[-.23, .23, -.20, .23, .488]], spots: [seat(`officechair${k}`, "Office chair", 0, .488, .10)] }])),
   cabinet: { label: "Cabinet", spots: [] },
   // (`comes`: a seat of Plain's own, that comes out under whoever sits there and goes when they get up: see page/seats.js)
   block: { label: "Seat for two", comes: true, top: [[-.95, .95, -.37, .37, .43]], spots: [seat("block-left", "Left end of the seat", -.56, .43, .01), seat("block-middle", "Middle of the seat", 0, .43, .01), seat("block-right", "Right end of the seat", .56, .43, .01)] },

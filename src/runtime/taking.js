@@ -1,14 +1,15 @@
 /*! Open Historia — what he drinks, smokes and takes, how much, and how it wears off © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "a option where your taking items like drugs, smoking, drinking etc." (HazePURPLEx, 2026-12-25; the inventory's plan, "Taking things"). One
 // record for all of it, his and anybody else's:
-//   world.taken  [{ who, what, amount, date }]: `who` "" for him, else a name; `what` "drink", "smoke" or a drug's id; true for its own day alone
+//   world.taken  [{ who, what, amount, date, had }]: `who` "" for him, else a name; `what` "drink", "smoke" or a drug's id; true for its own day
+//                alone; `had`: the most it was, where some has worn off
 //   an item      { …, takes: "drink", "smoke" or a drug's id, unit: "glasses", per: how many in a full one, left: how many in the open one }
 // `quantity` stays the number of bottles: two bottles are quantity 2, and when the open one is empty one goes and the next is full. What a thing
 // is for is said on it (the six drugs by their id), never read from its name. How far gone somebody is comes from the amount, so it is not kept.
 //
 // It changes how somebody comes across and nothing else: no number of his, nothing he types, nothing he does. The world.high of older saves
 // (drugs only) is read as this. Pure, and imports nothing of the character: character.js and drugs.js both use it.
-import { compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
+import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 
 //   unit   what one is; price  what one costs, in the game's money; talk  how they talk on it; feel  how they are on it
 export const DRUGS = Object.freeze([
@@ -50,9 +51,9 @@ export const usedUp = (item, many = 1) => {
 
 // --- Who has had what ------------------------------------------------------------------------------------------------------------------
 const AMOUNT_MOST = 99;
-const row = (raw) => ({ who: clean(raw?.who), what: takesWord(raw?.what ?? raw?.drug), amount: whole(raw?.amount ?? 1, AMOUNT_MOST), date: clean(raw?.date, 12) });
+const row = (raw) => ({ who: clean(raw?.who), what: takesWord(raw?.what ?? raw?.drug), amount: whole(raw?.amount ?? 1, AMOUNT_MOST), date: clean(raw?.date, 12), ...(whole(raw?.had, AMOUNT_MOST) ? { had: whole(raw.had, AMOUNT_MOST) } : {}) });
 // As it is kept, and for the history of changes.
-export const takenKept = (value) => (Array.isArray(value) ? value : []).map(row).filter((one) => one.what && one.amount && isGameDate(one.date));
+export const takenKept = (value) => (Array.isArray(value) ? value : []).map(row).filter((one) => one.what && (one.amount || one.had) && isGameDate(one.date));
 export const takenRows = (world) => takenKept(world?.taken ?? world?.high);
 const isOf = (one, who, what, date) => fold(one.who) === fold(who) && one.date === date && (!what || one.what === what);
 // How much of it somebody ("" for him) has had on a day.
@@ -87,7 +88,13 @@ const STEP_DOWN = { "very drunk": 6, drunk: 3, tipsy: 0 };
 export const wornOff = (world, date) => {
   const rows = takenRows(world), drinks = (one) => one.what === "drink" && one.date === date && drunkOn(one.amount);
   if (!rows.some(drinks)) return world;
-  return withRows(world, rows.map((one) => (drinks(one) ? { ...one, amount: STEP_DOWN[drunkOn(one.amount).id] } : one)).filter((one) => one.amount));
+  return withRows(world, rows.map((one) => (drinks(one) ? { ...one, amount: STEP_DOWN[drunkOn(one.amount).id], had: Math.max(one.had || 0, one.amount) } : one)));
+};
+// The day after he was very drunk (`had`: before some of it wore off), unless he has switched that off on his sheet. That day alone.
+export const hungover = (world, date) => {
+  if (!isGameDate(date) || world?.character?.settings?.noHangover === true) return false;
+  const last = addGameDays(date, -1);
+  return takenRows(world).some((one) => !one.who && one.what === "drink" && one.date === last && Math.max(one.amount, one.had || 0) >= DRUNK[0].from);
 };
 
 // A change to it in plain words, for the line with its Undo.
