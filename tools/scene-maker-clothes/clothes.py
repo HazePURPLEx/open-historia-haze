@@ -201,7 +201,7 @@ def camisole(who):
     return upper(who,'camisole',.0060,.006,.014,.70,.5,lambda s,P:s.hipy+.02*h,dict(rx=.05,rf=.06,rb=.05,front=.01,back=.01),lambda s,V:folds(s,V,.012,.018,.030,.0),stiff=.05,sew=sew,fabric='satin',sleeves=None,pinf=lambda s,V:strapped(s)(V)<.012,extra_cuts=[strapped(s)],parts=lambda s,X,F_:straps(s,X,F_),noise=.0022,meta=dict(rough=.58),detail=.3,target=6500,size=512,loose=False,bare=no_straps(s))
 # ---------- legs ----------
 def tailored(who,key,ease,hip_ease,tube,cuff,waist,fabric,sew,ex,parts=None,**kw):
-    return lower(who,key,ease,hip_ease,kw.pop('sig',.013),kw.pop('slope',.9),kw.pop('end',1.95),waist,ex,stiff=kw.pop('stiff',.30),sew=sew,fabric=fabric,grav=.00025,tube=tube,cuffy=cuff,parts=parts,**kw)
+    return lower(who,key,ease,hip_ease,kw.pop('sig',.013),kw.pop('slope',.9),kw.pop('end',1.95),waist,ex,stiff=kw.pop('stiff',.30),sew=sew,fabric=fabric,grav=kw.pop('grav',.00025),tube=tube,cuffy=cuff,parts=parts,**kw)
 def leg_folds(s,V,base=.004,knee=.035,ankle=.01,crotch=.035,round_=.010):
     t=limb(s,V,s.leg); y=V[:,1]; return (base+knee*gauss(t-1,.18)+ankle*gauss(t-1.86,.12)+crotch*gauss(np.hypot(y-s.crotch-.01,np.abs(V[:,0])-.05),.08),round_+.01*gauss(t-1,.2),s.grain(V,False))
 def fly(w,s,wy,band=.0385,deep=.17):

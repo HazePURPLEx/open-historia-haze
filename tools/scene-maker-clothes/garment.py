@@ -105,7 +105,7 @@ def covered(who,V,F_,margin=.024,far=.14,arms=.024):
     if NEW: w_=np.where((dr>margin)&~hit)[0]; m[vv[w_]]|=(within(V,F_,P[w_])>.80) if far>.1 and len(w_) else False; fr=np.zeros(len(B),bool); fr[vv]=(dr>margin)&(cKDTree(V).query(P)[0]<.05); m=fill_in(m,T3,fr)
     return m[Q4].all(1)
 
-def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cotton',tiles=None,hem=.010,thick=.0012,shade=None,part=None,relief=None,meta=None,cover=True,occl=(),q=80,detail=.6,extra_parts=(),flat_from=None,save=True,cover2=None,follows=None,sleeve=None,bare=None,part_of=None):
+def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cotton',tiles=None,hem=.010,thick=.0012,shade=None,part=None,relief=None,meta=None,cover=True,occl=(),q=80,detail=.6,extra_parts=(),flat_from=None,save=True,cover2=None,follows=None,sleeve=None,bare=None,part_of=None,margin=.024):
     """V,F_: dropped cloth, fine. lab: pattern piece of each triangle. relief(P,uv,chart..) not used yet"""
     tiles=tiles or dict(cotton=.018,jersey=.022,knit=.05,denim=.020,wool=.022,satin=.02,crepe=.012,leather=.05,rubber=.04)[fabric]; t0=time.time(); up=up or {}; flats=[e for e in extra_parts if 'flat' in e]; src,uvm,tri,S,fl_=cut_charts(V if flat_from is None else flat_from,F_,lab,up,[e['flat'] for e in flats])
     for e,fq in zip(flats,fl_): e['uv']=fq/S
@@ -200,7 +200,7 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     if fr_.any(): K.add('free',np.packbits(fr_[go],bitorder='little'))   # (a collar is never pushed in under a jacket)
     if GW is not None: si_,sw_=four(GW); K.add('si',si_); K.add('sw',sw_)
     if PT.any(): K.add('part',np.round(PT).astype(np.uint8))
-    if cover is not False: tight=dict(far=.03) if (meta or {}).get('slot')=='under' else {}; c=covered(who,V,F_,**tight) if cover is True else cover; K.add('cover',np.packbits(c,bitorder='little')); K.add('tuck',np.packbits(covered(who,V,F_,margin=.005,**tight) if (meta or {}).get('slot')!='shoes' else c,bitorder='little'))
+    if cover is not False: tight=dict(far=.03) if (meta or {}).get('slot')=='under' else {}; c=covered(who,V,F_,margin=margin,**tight) if cover is True else cover; K.add('cover',np.packbits(c,bitorder='little')); K.add('tuck',np.packbits(covered(who,V,F_,margin=.005,**tight) if (meta or {}).get('slot')!='shoes' else c,bitorder='little'))
     if cover2 is not None: K.add('cover2',np.packbits(cover2,bitorder='little'))
     if bare is not None: bv,bq=skin_faces(who); K.add('bare',np.packbits(bare(bv)[bq].any(1)&(bv[bq][...,1].mean(1)>1.),bitorder='little'))   # (skin that is drawn though the underwear would lie on it)
     # which triangles of each kind of underwear lie under this cloth: only what shows is drawn, and what shows is always drawn
