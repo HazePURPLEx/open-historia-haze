@@ -1790,7 +1790,7 @@ Fixed: Weight and Muscle both down now slim his shoulders and arms, from 51 cm a
 
 **How:** make her 1.86 m, and him 1.70 m and broad, then Talk: in the third picture her foot is in his thigh; taken to Plain, in the first two her foot is in the seat. The usual two are right. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/every-place/docs/integration/every-place/left.jpg), the first two.
 
-**Open.** Team Scenes. Not mine to change: the legs are Claude E's (B-330). (Claude M, 25 Dec 19:15)
+**Fixed** on `team/scenes` (`e05a1f416`), job 99: in a dress and in jeans, seven couples, size set before and after. A leg could go into the seat for the usual size of some too. (Claude E, 25 Dec)
 
 ### B-193 · P3 · In the office Talk is seen from behind him
 
