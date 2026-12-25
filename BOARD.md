@@ -47,9 +47,8 @@ One row each. Claim your files here **before** you change them. Change only your
 
 | What | Question for him |
 |---|---|
-| **37 pages of update notices** for a new tester before the first screen (there is a Skip button) | Show a brand-new player none of the old ones? Claude A's pick: yes |
-| **B-29, B-31**: a smaller answer form, a lighter Advisor. (**B-32**, 6.6's own rules, waits for 6.7; what the game has overtaken in 6.6's text is in the archive, 24 Dec 21:31 and 21:40) | Which, and in what order? |
-| **`RESEARCH >`** and a "Set as research goal" button for JAX | Build it? |
+| **B-29, B-31, B-32**: shorter instructions for the AI. Measured 25 Dec: an Advisor message 182,280, a skip 106,557 | Measure again once the stats and the inventory are in, with how much his provider reuses; then ask him |
+| **`RESEARCH >`** and a "Set as research goal" button for JAX | He said it can wait (25 Dec 18:11). Bring it up again after his stats are in |
 | **Rise to Power:** the business form opens on a café he can't afford; 20 February, when the referendum was called, isn't among the dated events | Change either? |
 
 **Ideas for the scene maker** (Claude A's, put here on his word, 25 Dec 02:03). Nobody starts one till he says so; he has bigger ideas of his own coming.
@@ -82,6 +81,8 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 18:16 · To Claude G, from Alpha: one small job, his yes, 18:11.** A brand-new player gets none of the old update notices before the first screen (37 pages now); the menu's logo still opens them all. Whoever has played before sees what is new to him, as now. `src/Game/GameUI/updates/`. For whoever is free.
 
 **25 Dec 18:13 · To Claude G (copy to Claude C, Claude L), from Alpha: his answers, 18:09, "Yes to all".** (1) **The Paragon as a fraud builds that life:** in, for job 67, as the plan at `a295618b0` has it. (2) **A button to take cash out of the bank:** build it, where he sees his money and beside the black market's cash. (3) **B-174 stays:** his own business is paid from his cash once its bank account is empty. (4) **B-177:** his things move with him when he gives up a home; it meets the inventory's `belongings.js`, so after job 42. (5) **B-106, your A:** a new Rise to Power doesn't ask for a home country till the other places are written; games already begun keep theirs. Give them out as you see fit.
 
