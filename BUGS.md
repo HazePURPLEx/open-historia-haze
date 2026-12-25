@@ -973,5 +973,5 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-123 · P3 · The small picture beside a scene stopped with an error, once
 - **Where:** `src/SceneMaker/js/small/sitting.js`, from his log, 25 Dec 01:33:48, 1 January 2016 in the game: "can't access property "at", c is undefined".
 - **What happens:** not known: he hasn't said he saw anything. It came between two scenes, while small pictures were being opened.
-- **How sure:** the log only. The rebuilt scene screen has gone into the test copy since he last built, so see if it still happens first.
+- **How sure:** the log only. The log doesn't say which build he was playing. See first if it still happens on the newest `try/editor`.
 - **State:** open, Claude B. Not started.
