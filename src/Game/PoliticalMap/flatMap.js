@@ -5,11 +5,12 @@ import { provinceAt } from "./model.js";
 import { CLOSE_BY, direct, paint } from "./paint.js";
 import { lifeAt, lifeBoxes, lifeUnder, paintLife } from "./lifeMarks.js";
 import { paintSquads, squadsAt, squadUnder } from "./squads.js";
+import { areaUnder, paintTurf } from "./turfOver.js";
 import { createWarScene } from "./warScene.js";
 
 const FLY_MS = 520, LIFT_MS = 170, PULSE_MS = 1500, CLICK_PX = 8;
 // As near as he can go, pixels to a kilometre: near enough for one city to fill the screen, so that who is where in it can be told apart.
-const NEAREST = 14;
+const NEAREST = 24;
 // A country that would fill the screen from less than this much nearer is big enough as it is; and how clear of a card's edge a place is kept.
 const NEAR_ENOUGH = 2, EDGE = 48;
 // The world as he first sees it, in kilometres; on a phone, Europe with Africa and Asia beside it.
@@ -17,14 +18,14 @@ const WORLD = [-19000, -11800, 19900, 7200], WORLD_PHONE = [-2600, -11000, 6200,
 const between = (low, value, high) => Math.max(low, Math.min(high, value));
 
 // `room()`: [top, right, bottom, left], how much of each side something else covers. `off()`: the buttons names keep out from under. `onClick(province or null, view)`. `onLife(mark, [x, y])`: he pressed
-// somebody or something of his (lifeMarks.js), where that is on the screen. `still()`:
+// somebody or something of his (lifeMarks.js), where that is on the screen. `onTurf(area id, [x, y])`: he pressed a city's area while its streets are shown. `still()`:
 // whether things should jump and not glide (Reduce motion). `start`: where he left it, { x, y, k }, or null for the whole world. `onDraw(ms)`: how long a picture took, for whoever measures it.
-export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], off = () => [], onClick = () => {}, onLife = () => {}, still = () => false, names, onView = () => {}, onDraw = null, start: left = null } = {}) => {
+export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], off = () => [], onClick = () => {}, onLife = () => {}, onTurf = () => {}, still = () => false, names, onView = () => {}, onDraw = null, start: left = null } = {}) => {
   const g = canvas.getContext("2d", { alpha: false }), over = men?.getContext("2d") || null;
   const view = { x: 0, y: 0, k: 0.04, width: 1, height: 1, ratio: 1 };
   const scene = createWarScene({ still });
   let looping = 0, last = 0, watched = {}, dressed = false;
-  let squads = [], squadOn = null, lives = [], lifeOn = null;
+  let squads = [], squadOn = null, streetOn = "", lives = [], lifeOn = null;
   let model = null, shown = { land: null, pick: null }, hover = null, lift = 1, pulse = null, lighting = 0, waiting = 0, flight = 0, goal = null, raise = 0, glide = 0, gone = false;
   const phone = () => view.width <= 760;
 
@@ -33,6 +34,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (!model || gone) return;
     const from = onDraw ? performance.now() : 0;
     paint(g, model, view, { ...shown, ...watched, hover, lift, pulse, phone: phone(), off: off(), names, scene: scene.wars.length ? scene : null });
+    if (shown.turf) paintTurf(g, view, shown.turf, model.province.get(shown.turf.city.province).shape, streetOn || shown.turf.open, shown.him);
     lives = shown.life?.length ? lifeAt(view, { life: shown.life, land: shown.land, him: shown.him, holderAt: (x, y) => provinceAt(model, x, y, 25)?.holder || "", off: off() }) : [];
     squads = shown.robots?.size ? squadsAt(model, view, { robots: shown.robots, land: shown.land, pick: shown.pick, lift, phone: phone(), him: shown.him, off: [...off(), ...lifeBoxes(lives)] }) : [];
     if (squads.length) paintSquads(g, squads, view, squadOn && squads.find((one) => one.at === squadOn.at && one.label === squadOn.label && one.rows[0].name === squadOn.name));
@@ -128,8 +130,12 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     // (A press alone leaves the map on its way, or the second of two quick ones left it half way there; a drag or a second finger stops it.)
     if (fingers.size === 1) { moved = 0; trail = []; cancelAnimationFrame(glide); glide = 0; } else { moved = 99; halt(); }
   };
+  // The area of a city he has open whose streets are shown (turfOver.js), or "".
+  const street = (px, py) => (shown.turf && exact(px, py)?.id === shown.turf.city.province ? areaUnder(shown.turf.city, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y) : "");
   const readHover = () => {
     hoverWait = 0;
+    const area = hoverAt ? street(...hoverAt) : "";
+    if (area !== streetOn) { streetOn = area; draw(); }
     if (scene.point(hoverAt, view, { land: shown.land, phone: phone() })) drawMen();
     const next = hoverAt ? under(...hoverAt) : null, on = hoverAt && squads.length ? squadUnder(squads, hoverAt) : null, was = squadOn;
     squadOn = on ? { at: on.at, label: on.label, name: on.rows[0].name } : null;
@@ -164,7 +170,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (!fingers.delete(event.pointerId) || fingers.size) return;
     // (A finger has no pointer to hold over a counter: a press opens it, and the next one anywhere closes it.)
     if (moved < CLICK_PX && event.pointerType !== "mouse" && scene.point(at(event), view, { land: shown.land, phone: phone(), slack: 12 })) { drawMen(); if (scene.pointed) return; }
-    if (moved < CLICK_PX) { const [x, y] = at(event), mark = lifeUnder(lives, [x, y], event.pointerType === "mouse" ? 2 : 11); if (mark) { lifeOn = null; draw(); onLife(mark, [mark.x, mark.y]); return; } onClick(under(x, y), { direct: (province) => direct(province, view), at: [(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y] }); return; }
+    if (moved < CLICK_PX) { const [x, y] = at(event), mark = lifeUnder(lives, [x, y], event.pointerType === "mouse" ? 2 : 11); if (mark) { lifeOn = null; draw(); onLife(mark, [mark.x, mark.y]); return; } const area = street(x, y); if (area) { onTurf(area, [x, y]); return; } onClick(under(x, y), { direct: (province) => direct(province, view), at: [(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y] }); return; }
     // (Let go while moving, it runs on a little.)
     const now = performance.now(), last = trail.filter(([, , when]) => now - when < 90);
     if (still() || last.length < 2) return;
@@ -173,7 +179,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (Math.hypot(vx, vy) > 2) glide = requestAnimationFrame(run);
   };
   const onCancel = (event) => { fingers.delete(event.pointerId); };
-  const onLeave = (event) => { hoverAt = null; if (event.pointerType === "mouse" && scene.point(null, view)) drawMen(); if (hover || squadOn || lifeOn) { hover = squadOn = lifeOn = null; draw(); } };
+  const onLeave = (event) => { hoverAt = null; if (event.pointerType === "mouse" && scene.point(null, view)) drawMen(); if (hover || squadOn || lifeOn || streetOn) { streetOn = ""; hover = squadOn = lifeOn = null; draw(); } };
   const onWheel = (event) => { event.preventDefault(); zoomBy(Math.exp(-event.deltaY * (event.deltaMode ? 0.05 : event.ctrlKey ? 0.01 : 0.0016)), ...at(event)); };
   const onKey = (event) => {
     const step = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[event.key];

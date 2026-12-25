@@ -80,6 +80,8 @@ export const normalizeTurf = (raw) => {
     // What it is (streets, a club, a port, a contract) and where.
     kind: oneLine(raw.kind, 80),
     where: oneLine(raw.where, 120),
+    // The whole area of a city it is (turf/areas.js), which the map shows.
+    ...(oneLine(raw.area, 60) ? { area: oneLine(raw.area, 60) } : {}),
     // Who runs it for him: "" for himself, one of his identities, or one of his people.
     runBy: oneLine(raw.runBy, 100),
     pays: Number.isFinite(pays) && pays > 0 ? Math.round(pays * 100) / 100 : 0,

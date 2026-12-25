@@ -82,6 +82,22 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/turf, PoliticalMap/turfOver.js, power/UnderworldTab.jsx (S-2, steps 1 and 2).
+  {
+    id: "2026-12-turf-and-gangs",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Turf and gangs",
+      items: [
+        "London is cut up between seven gangs, each with a boss, men and streets of its own. Open the United Kingdom on the Political map and press Turf to see whose is whose.",
+        "Press an area to fight for it or buy it. You see the days or the price first, and a fight you start is always won.",
+        "Streets you hold are gold on the map. They pay you in cash, and their men are yours.",
+        "You can join with a whole gang, buy it out or take it over. It's all on a new page, Underworld, in Power.",
+        "Whatever you take counts for the Warlord: it's on his ledger with your enemies.",
+      ],
+    }],
+  },
   // PoliticalMap/lifeMarks.js, LifeHere.jsx (B-125).
   {
     id: "2026-12-life-on-political",

@@ -13,6 +13,7 @@
 import { normalizeCharacter, parseAmount } from "./character.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
+import { areaNamed } from "./turf/areas.js";
 import { periodOf, statusOf, withStage } from "./warlordsLedgerRecords.js";
 
 const oneLine = (value, most = 300) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -76,8 +77,10 @@ const applyLedgerLines = (character, entries, { date = "", skip = false } = {}) 
       notes.push(`${LABEL[kind]}: ${found.name} removed`);
       continue;
     }
-    if (skip && !found) continue;
-    const given = {};
+    // (A skip adds nothing but a whole area of a city he took: turf/areas.js.)
+    const area = kind === "turf" ? areaNamed(fields.name) : null;
+    if (skip && !found && !(area && statusOf(kind, fields.status) === "held")) continue;
+    const given = area && !found ? { area: area.id, kind: "streets", where: area.city.name, pays: area.pays, per: "month" } : {};
     for (const key of skip ? SKIP_KEYS[kind] : KEYS[kind]) if (fields[key] !== undefined) given[key] = fields[key];
     if (kind === "turf" && !skip && fields.pays !== undefined) {
       // "4000 a month" says the period with the amount.
@@ -147,7 +150,9 @@ export const turfPaymentsFor = (character, from, to) => {
   if (!days) return [];
   const c = normalizeCharacter(character);
   return c.turf.filter((piece) => PAYING.has(piece.status) && piece.pays > 0)
-    .map((piece) => ({ name: piece.name, amount: cents((piece.pays * days) / DAYS_PER[piece.per]), days, to: identityNamed(c, piece.runBy)?.name || "" }))
+    // (A piece that became his in the period pays from that day.)
+    .map((piece) => { const { stages } = piece, at = stages.length - 1, fresh = at >= 0 && stages[at].status === "held" && (at === 0 || stages[at - 1].status === "lost") && isGameDate(stages[at].date); return { piece, days: fresh ? Math.min(days, Math.max(0, diffGameDays(stages[at].date, to) ?? days)) : days }; })
+    .map(({ piece, days }) => ({ name: piece.name, amount: cents((piece.pays * days) / DAYS_PER[piece.per]), days, to: identityNamed(c, piece.runBy)?.name || "" }))
     .filter((entry) => entry.amount > 0);
 };
 
@@ -225,7 +230,9 @@ export const warlordsLedgerBlock = (character, { skip = false, most = 15 } = {})
   // A time skip sees an identity's turf as that man's own, never tied to him (as character.js skipIdentitiesBlock sees
   // the identity itself): told apart, under its own heading, with no word of him.
   const masked = skip ? c.turf.filter((piece) => identityNamed(c, piece.runBy)) : [];
-  const own = c.turf.filter((piece) => !masked.includes(piece));
+  // Whole areas of a city that are simply his go on one line; each of the rest has its own.
+  const plain = c.turf.filter((piece) => !masked.includes(piece) && piece.area && piece.status === "held" && !piece.runBy && !piece.notes);
+  const own = c.turf.filter((piece) => !masked.includes(piece) && !plain.includes(piece));
   const live = c.rivals.filter((rival) => rival.status !== "ended");
   const ended = c.rivals.filter((rival) => rival.status === "ended");
   const monthly = turfMonthly(c);
@@ -235,7 +242,8 @@ export const warlordsLedgerBlock = (character, { skip = false, most = 15 } = {})
     ...live.slice(0, most).map(rivalText),
     live.length > most ? `And ${live.length - most} more (on the Warlord's Ledger tab).` : "",
     ended.length ? `Feuds ended: ${ended.map((rival) => rival.name).join(", ")}.` : "",
-    own.length ? "His turf:" : "",
+    own.length || plain.length ? "His turf:" : "",
+    plain.length ? `- The streets of ${plain.map((piece) => piece.name).join(", ")}, held.` : "",
     ...own.slice(0, most).map((piece) => turfText(piece, c)),
     own.length > most ? `And ${own.length - most} more (on the Warlord's Ledger tab).` : "",
     monthly && !skip ? `His turf brings him ${monthly} a month, paid by the game.` : "",

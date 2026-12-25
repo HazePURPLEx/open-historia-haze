@@ -395,6 +395,7 @@ import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, sha
 import { fileHouseholdReply, prepareHouseholdFiling } from "./householdFiling.js";
 import { fileHisActionLines } from "./hisActionFiling.js";
 import { actionsLeft, hisRecordsBlock, laterPartRule, splitHisLines } from "../../runtime/hisActionLines.js";
+import { gangsBlock, settleFights } from "../../runtime/turf/ground.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { cardLineOf, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
@@ -3656,7 +3657,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   }
   // The Warlord's Ledger (runtime/warlordsLedger.js): his enemies and his turf, carried on, and the lines that move them.
   if (!amendRetry) {
-    const warBook = warlordsLedgerBlock(world.character, { skip: true });
+    const warBook = [warlordsLedgerBlock(world.character, { skip: true }), gangsBlock(world, { skip: true })].filter(Boolean).join("\n");
     if (warBook) blocks.push(warBook);
     // And the Paragon's Ledger (runtime/paragonsLedger.js): his gifts spreading, his movements and their parties.
     const lightBook = paragonsLedgerBlock(world.character, world, { skip: true });
@@ -11315,6 +11316,12 @@ const applySimulationResult = async ({
         if (done.paid) given.push(`${entry.name}: ${done.paid}${done.into ? ` into ${done.into}` : ""}`);
       }
       if (given.length) logDebugEvent("turn", `Affairs: given him ${given.join("; ")}.`, undefined, { verbose: true });
+    }
+    // The streets he was fighting for and has won by now (runtime/turf/ground.js): his from the day each was won.
+    {
+      const won = settleFights(worldWithImpacts, normalizeString(nextGame.gameDate));
+      worldWithImpacts = won.world;
+      if (won.notes.length) logDebugEvent("turn", `Turf: ${won.notes.join("; ")}.`, undefined, { verbose: true });
     }
     // What his turf pays him over the period, while held or contested (runtime/warlordsLedger.js turfPaymentsFor),
     // in cash, into his wallet or the identity's that runs it, paid by the game as wages are.

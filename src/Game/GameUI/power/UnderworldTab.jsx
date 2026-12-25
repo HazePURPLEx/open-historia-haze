@@ -1,0 +1,29 @@
+/*! Open Historia — the Underworld page: his streets, the gangs and what they hold © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Open to him whichever life he lives (docs/integration/turf/README.md). What it draws and does is runtime/turf's; it asks the AI for nothing.
+import React from "react";
+import { cityGangs, cityGround, gangsOf, HIMSELF, hisMen } from "../../../runtime/turf/ground.js";
+import { areaById, gangById } from "../../../runtime/turf/areas.js";
+import { showOnFlat } from "../../PoliticalMap/store.js";
+import { dayOf } from "../window/kit.js";
+import { TakeIt, useMoney } from "./AreaPart.jsx";
+import "./underworld.css";
+
+export function UnderworldTab({ world, city, date, player, round, onMap }) {
+  const fmt = useMoney(world), ground = cityGround(world, city), gangs = cityGangs(world, city), mine = ground.filter((one) => one.his), { fights } = gangsOf(world), common = { world, date, player, round };
+  const row = (area) => <details key={area.id} className="oh-streets"><summary><b data-no-translate>{area.name}</b><span data-no-translate>{`${area.men} men · ${fmt(area.pays)} a month`}</span></summary><TakeIt area={area} {...common} /></details>;
+  return <>
+    <article className="ohc-card oh-under-you"><small>Your streets</small>
+      <h3 data-no-translate>{`${mine.length} of ${ground.length} in ${city.name}`}</h3>
+      <p>{`You fight as ${hisMen(world)} men: ${HIMSELF} for yourself, and those of your streets and of the gangs that stand with you. Your streets bring ${fmt(mine.reduce((sum, one) => sum + one.pays, 0))} a month, in cash.`}</p>
+      {mine.length > 0 && <ul>{mine.map((one) => <li key={one.id}><b data-no-translate>{one.name}</b><span data-no-translate>{one.contested ? `fought over by ${one.piece.contestedBy || "somebody"}` : `${fmt(one.pays)} a month`}</span></li>)}</ul>}
+      {fights.length > 0 && <><small>Fights</small><ul>{fights.map((one) => <li key={one.id}><b data-no-translate>{one.area ? areaById(one.area).name : gangById(one.gang).name}</b><span>{`yours on ${dayOf(one.due)}`}</span></li>)}</ul></>}
+      <div className="oh-person-press"><button type="button" data-strong="" onClick={() => { showOnFlat({ turf: city.id }); onMap?.(); }}>Show it on the map</button></div>
+    </article>
+    <p className="oh-under-how">A fight is always won. It takes twice their men divided by yours, in days, one fight after another. Streets cost a year of what they bring. Join with a gang and it keeps its streets, and its men count as yours.</p>
+    <div className="oh-gangs">{gangs.map((gang) => <article key={gang.id} className="ohc-card" style={{ borderLeft: `5px solid ${gang.colour}` }}>
+      <h3 data-no-translate>{gang.name}</h3>
+      <p><span data-no-translate>{`${gang.boss}. In ${gang.line}.`}</span> {gang.how === "his" ? "They work for you now." : !gang.areas.length ? "They have nothing left." : gang.how === "allied" ? "They stand with you." : gang.atWar ? "At war with you." : ""}</p>
+      {gang.areas.length > 0 && <><p data-no-translate>{`${gang.men} men · ${gang.areas.length} area${gang.areas.length === 1 ? "" : "s"}`}</p><TakeIt gang={gang} {...common} />{gang.areas.map((area) => row(ground.find((one) => one.id === area.id)))}</>}
+    </article>)}</div>
+  </>;
+}

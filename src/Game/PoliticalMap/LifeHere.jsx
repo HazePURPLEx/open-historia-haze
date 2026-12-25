@@ -12,24 +12,32 @@ export const openLife = ({ kind, name }) => {
 };
 const Icon = ({ kind }) => <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{(LIFE_ICONS[kind] || LIFE_ICONS.people).paths.map((path) => <path key={path} d={path} />)}</svg>;
 
-// `at`: where the mark is on the screen. It stands under it, or over it where there is no room, and never off the edge.
-export function LifeHere({ rows, at: [x, y], onClose }) {
+// A small box by a place on the map, `at` on the screen: under it, or over it where there is no room, and never off the edge.
+export function HereBox({ at: [x, y], label, className = "", onClose, children }) {
   const box = useRef(null), [spot, setSpot] = useState({ left: x, top: y, visibility: "hidden" });
   useLayoutEffect(() => {
-    const { offsetWidth: wide, offsetHeight: high } = box.current, under = y + 18;
-    setSpot({ left: Math.max(8, Math.min(window.innerWidth - wide - 8, x - wide / 2)), top: under + high + 8 < window.innerHeight ? under : Math.max(8, y - 18 - high) });
-    box.current.querySelector("button")?.focus({ preventScroll: true });
-  }, [rows, x, y]);
+    const own = box.current, settle = () => { const { offsetWidth: wide, offsetHeight: high } = own, under = y + 18; setSpot({ left: Math.max(8, Math.min(window.innerWidth - wide - 8, x - wide / 2)), top: under + high + 8 < window.innerHeight ? under : Math.max(8, y - 18 - high) }); };
+    settle();
+    own.querySelector("button")?.focus({ preventScroll: true });
+    // (What is in it can grow: a price asked about before it is paid.)
+    const watch = new ResizeObserver(settle);
+    watch.observe(own);
+    return () => watch.disconnect();
+  }, [x, y]);
   // (Escape closes this alone, and not the country behind it.)
   useEffect(() => {
     const onKey = (event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose]);
-  return <div className="oh-flat-life" ref={box} style={spot} role="group" aria-label="Who and what is here">
+  return <div className={`oh-flat-here ${className}`} ref={box} style={spot} role="group" aria-label={label}>{children}</div>;
+}
+
+export function LifeHere({ rows, at, onClose }) {
+  return <HereBox at={at} label="Who and what is here" className="oh-flat-life" onClose={onClose}>
     {rows.map((row, n) => <button type="button" key={`${row.kind}:${row.name}:${n}`} onClick={() => { onClose(); openLife(row); }}>
       <i style={{ borderColor: (LIFE_ICONS[row.kind] || LIFE_ICONS.people).colour }}>{PEOPLE.has(row.kind) ? <PhotoOr name={row.name}><Icon kind={row.kind} /></PhotoOr> : <Icon kind={row.kind} />}</i>
       <span data-no-translate><b>{row.name}</b>{(row.detail || row.where) && <small>{row.detail || row.where}</small>}</span>
     </button>)}
-  </div>;
+  </HereBox>;
 }
