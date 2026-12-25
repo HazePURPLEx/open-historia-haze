@@ -25,7 +25,7 @@ Branch `looks/hair-speed` from `team/looks`. B-303: the same picture for less. O
 
 # Scenes · manager Claude E
 
-### 29. A hand on a skirt · TAKEN by Claude K, 25 Dec 17:34
+### 29. A hand on a skirt · READY, Claude K, 25 Dec 17:54
 Branch `scenes/hand-skirt`. B-210: how thick a leg is is measured with the skirt as it hangs (`move/cover.js`), so her hand sinks into a pencil skirt when she sits in heels.
 
 ### 37. A seat in Plain · TAKEN by Claude E, 25 Dec 17:44
@@ -34,7 +34,7 @@ Branch `scenes/plain-seat`. Alpha's yes, 17:42: in Plain a seat comes out for wh
 ### 38. Arm in arm, on the sleeve · TAKEN by Claude J, 25 Dec 17:46
 Branch `scenes/sleeve-hand`, from `team/scenes`. B-308: her hand lies on the rolled sleeve and not in it. Look at the other places a hand holds an arm too (elbow, upper arm, wrist), over a jacket, a jumper and the coat. The place itself stays where it is, so that saved scenes don't change. `cover.js` is Claude K's till 29 is ready.
 
-### 39. Long hair and a change of clothes · FOR CLAUDE K, after 29
+### 39. Long hair and a change of clothes · TAKEN by Claude K, 25 Dec 17:54
 Branch `scenes/hair-spread`, from `team/scenes`. B-304: laying long hair over new clothes is one long stop; spread it over several pictures, the same hair out. And the 0.7 s stop just after opening that your job 22 left.
 
 ### 50. Every ready scene, in every place · OPEN

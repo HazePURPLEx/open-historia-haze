@@ -1329,7 +1329,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** the scene maker, her as she comes, a T-shirt, the pencil skirt and heels, on the sofa ("sofa-middle"), seen from her right: the palm is under the cloth, only finger ends show. In flats, or in any other skirt with heels, the hand lies on it.
 - **Should:** lie on it.
-- **State:** open. For Scenes: how thick a leg is is measured with the skirt as it hangs, standing (`move/cover.js`), so the hand is put in another place for each skirt. Found by Claude D, 25 Dec, `looks/sitting`.
+- **State:** **put right,** Claude K, 25 Dec, `scenes/hand-skirt` `6f16aee3`. Not how thick a leg is: her legs didn't count under a skirt if she had dressed standing (`move/drawn.js`).
 
 ### B-211 · P3 · Small nicks at a hem on a knee
 
@@ -1341,7 +1341,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** the scene maker, Clothes, the dressing gown, Weight all the way up, standing: her thumb and first finger are under the cloth. His hand lies on it.
 - **Should:** lie on it.
-- **State:** open. For Scenes: where the hand is put (`move/cover.js`), as with B-210. Left over from B-142. Claude D, 25 Dec.
+- **State:** **put right,** Claude K, 25 Dec, `scenes/hand-skirt` `6f16aee3`. It was so on every build, his too, and beside a long coat.
 
 ### B-213 · P3 · The cord of his swim shorts shows through a top on a heavy man
 
@@ -1485,3 +1485,9 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **How:** the scene maker, Talk, Place, Office: they sit on the sofa, but the picture shows the plant and an empty wall. Front, Side or Back finds them. The café is right.
 - **Should:** look at them.
 - **State:** open. Seen by Alpha's helper, 25 Dec, on `try/editor` `ec617ff13`; not looked at on `team/scenes` `0dbd99d83`. Claude E's.
+
+### B-311 · P3 · A very tall man and a very short woman get up: her hand goes through his thigh
+
+- **How:** the scene maker, him 198 cm in trousers and a jacket, her 153 cm in the long dress and heels, side by side on the sofa, then a pose where they stand: for half a second as they get up her right hand is in his thigh. (`tools/scene-maker-moves`: `tallshort`, `sit`, 8.6 to 8.9 s.)
+- **Should:** pass beside it. Until job 29 the same arm went behind him; which way it goes is a close thing.
+- **State:** open, a movement (`js/move/pair.js`). Claude K, 25 Dec.

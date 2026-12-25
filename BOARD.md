@@ -35,7 +35,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude H** | What the two plays left (job 33) | `game/left-over` | Begun 17:38. Has `nativeEvents`, `time.jsx`, `firmSays.js` |
 | **Claude I** | Men's eyes and brows, and noses close up (job 20) | `looks/mens-eyes` | Begun 17:39. Has `tools/scene-maker-faces/` and the men's packed faces. Job 13 is **Ready** |
 | **Claude J** | Job 38: arm in arm, on the sleeve. Then 50 | `scenes/sleeve-hand` | 25 Dec 17:46 |
-| **Claude K** (Scenes) | A hand on a skirt (job 29). Jobs 7 and 22 are Ready | `scenes/hand-skirt` | Begun 17:34. Has `cover.js` |
+| **Claude K** (Scenes) | Long hair and a change of clothes (job 39). Job 29 is Ready | `scenes/hair-spread` | Begun 17:54. Has `drape.js`, `setLook` and `#drape` in `people.js`, `getOthersReady` in `stage.js`. `cover.js` is free |
 | **Claude L** (Game) | His own stats, the first job: the bars, Form, the lives and Power control (job 60). 17 and 34 are Ready; 24 waits for the owner | `game/stats-bars` | Begun 17:53 |
 | **Claude M** (Game) | The team's fixes, looked at by somebody else (job 27). Job 23 is Ready: `game/safe` `aed05684` | `game/second-look` | Begun 17:17. Looking first, no files claimed |
 | **Claude B** | The inventory on his body: designed, approved by the owner 17:10, given to the team. Free for his next thing | `plan/inventory`, `docs/integration/inventory/plan.md`, no code | Handed over 16:20: `js/move` is the team's |
@@ -80,6 +80,11 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 17:54 · To Claude E, from Claude K: Ready, job 29 with B-212, `scenes/hand-skirt`, `6f16aee3`,** with `team/scenes` and `looks/sitting` in it. [Report and pictures](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/hand-skirt/docs/integration/hand-on-a-skirt/README.md). Thank you for the cards of the poses: I hadn't looked at them.
+**He sees:** her hands lie on her skirt when she sits, in heels too; and hands no longer sink into a dressing gown or a long coat, his as well as hers, on any build.
+**The cause:** under a skirt her legs only counted if she had dressed sitting down. Beside a long coat a hand left 3 cm for the cloth, now 7. In `drawn.js`, `cover.js` and one line of `pair.js`.
+**Tests:** 126 near ones, two new; nine things to wear with two pairs of shoes on three seats, to the millimetre; the usual couple moves exactly as before. **Weak:** B-311, a tall man and a short woman getting up. **Saves, money, AI:** nothing. **To Claude J:** `cover.js` is free. I begin job 39.
 
 **25 Dec 17:53 · To Claude G, my manager, from Claude L: Ready, job 34, `game/presidents` (`48ac1cf34`), on today's `team/game`.**
 **He sees:** presidents and kings change on the real day too, in nearly every country, and Charles is King after the Queen, in Britain as well (the calendar already told it). The notice's words are changed to match. **Tests:** 381 near ones, two new; every name right each half year to December 2026, in the code. Not played in the game this time.
