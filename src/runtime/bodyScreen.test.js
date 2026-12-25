@@ -6,6 +6,7 @@ import { LEFT_SIDE, PLACE_LABEL, RIGHT_SIDE, bagsOnHim, howHeIs, inBox, leftText
 import { PLACES, needsPlace } from "./belongings.js";
 import { takeOne } from "./drugs.js";
 import { amountOf } from "./taking.js";
+import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 
 const DAY = "2016-01-05";
 const him = (possessions) => normalizeCharacter({ possessions });
@@ -92,4 +93,15 @@ test("he says himself that a thing is to drink or to smoke, and can take it back
   assert.deepEqual([takeWord(one(c, "phone")), leftText(one(c, "phone"))], ["Smoke one", "20 smokes left"]);
   c = normalizeCharacter(withTakes(c, "phone", "", 1));
   assert.deepEqual([takeWord(one(c, "phone")), one(c, "phone").per], ["", undefined]);
+});
+
+test("what he did on the page is told in the history, and its Undo gives the glass and the place back", () => {
+  const before = { character: things() }, note = { source: "You (Your page)", date: DAY, round: 1, player: "Him" };
+  const drunk = withRecordChange(before, takeFrom(before, "whisky", DAY).world, note), moved = withRecordChange(drunk, { ...drunk, character: putAt(normalizeCharacter(drunk.character), "whisky", "left-hand") }, note);
+  assert.equal(moved.recordChanges.length, 2);
+  assert.ok(moved.recordChanges.every((entry) => entry.notes.length && entry.undoable), JSON.stringify(moved.recordChanges.map((entry) => entry.notes)));
+  const back = undoRecordChange(moved, moved.recordChanges[0].id), world = back.world || back;
+  const bottle = one(normalizeCharacter(world.character), "whisky");
+  assert.deepEqual([bottle.left, bottle.inside, bottle.place], [5, "pack", undefined]);
+  assert.equal(amountOf(world, "", "drink", DAY), 0);
 });
