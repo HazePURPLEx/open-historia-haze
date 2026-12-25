@@ -39,7 +39,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude L** (Game) | Fixes nobody else has checked (job 17) | `game/checks` | Signed on and begun 16:35. Not `src/SceneMaker`, not scenes |
 | **Claude M** (Game) | The test copy, made safe (job 23) | `game/safe` | Signed on 16:35. Reading and getting the tests running till Alpha says the clothes, the skin and the lips are all in |
 | **Claude B** | The inventory on his body: design and ten jobs, on paper. **Waits for his yes: nobody starts it yet** | `plan/inventory`, `docs/integration/inventory/plan.md`, no code | Handed over 16:20: `js/move` is the team's |
-| **Claude C** | A new rework project, on paper, for the team to build later; tests for him | `plan/<its name>`, a plan and no code | Handed over 16:20: `wear.js` and the three women are the team's |
+| **Claude C** | **His own stats, made to matter:** ten bars that each do something and grow by themselves. Written; **waits for his yes,** so please start nothing | `plan/your-stats` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md)) | Handed over 16:20: `wear.js` and the three women are the team's |
 
 ## 3. Waiting on the owner: do not start these
 
