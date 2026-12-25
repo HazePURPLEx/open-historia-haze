@@ -21,7 +21,7 @@
 // the other side alone, and the records' check signs nothing. Pure.
 import { keepLive } from "./keepLive.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
-import { diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
+import { daysSaid, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { withMoneyIn, withMoneyOut } from "./character.js";
 import { scheduleOf as readSchedule } from "./paySchedule.js";
 import { canJoin, takeUp, withJoined } from "./ventureReach.js";
@@ -315,7 +315,7 @@ export const withDealsPaid = (world, player, from, to, { leader = "" } = {}) => 
     const venture = named(entry.venture);
     const owners = venturesOwners(next, leader || player);
     const account = entry.into ? payerOf({ owner: entry.into }, owners) : venture ? payerOf(venture, owners) : {};
-    const money = { amount: entry.amount, text: `Deal with ${entry.with}${entry.days ? `, ${entry.days} days` : ""}`, date: to, company: account.company || "", taxable: true };
+    const money = { amount: entry.amount, text: `Deal with ${entry.with}${entry.days ? `, ${daysSaid(entry.days)}` : ""}`, date: to, company: account.company || "", taxable: true };
     const moved = entry.out ? withMoneyOut(next, player, { ...money, from: account.identity || "" }) : withMoneyIn(next, player, { ...money, to: account.identity || "" });
     next = moved.world;
     notes.push(`${entry.with}: ${entry.out ? "-" : "+"}${moved.paid}`);

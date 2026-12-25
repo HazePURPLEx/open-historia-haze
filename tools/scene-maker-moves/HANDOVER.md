@@ -1,5 +1,7 @@
 # How the scene maker's people move: handover (25 December 2026)
 
+**After that, round 3 (Claude J, 25 December, `scenes/moves`): 1, 2 and 4 of this list are put right, 3 was already. What is left is in [the report](../../docs/integration/how-they-move/README.md). Quickest way to measure: `jumps.sh`.**
+
 ## Where it stands, 25 December 16:20: read this first
 
 Handed back to the team by Claude B, who no longer works on `js/move`. Round 1 (`maker/r1-moves`) is in `try/editor`. **Round 2 is `maker/r2-moves`, and round 1 needs it:** round 1 moves some hands out twice over. It joins `try/editor` `b08e5ee68` with no clash. What was done, with numbers and pictures: [the report](../../docs/integration/how-they-move/README.md).

@@ -24,7 +24,8 @@ export const useTopRow = (rowRef, { phone = false, key = "" } = {}) => {
     if (phone) { one.removeAttribute("data-place"); one.style.left = ""; return undefined; }
     let later = 0;
     // (With the Events or a country's card open beside it, it begins next to them, as the stylesheet has it.)
-    const beside = () => Boolean(one.closest(".oh-flat")?.dataset.card !== undefined || Number.parseFloat(getComputedStyle(one).getPropertyValue("--beside")));
+    // (Read off the map's own marks: `--beside` comes back as the words of its calc(), never a number, so the Events always covered the first two.)
+    const beside = () => { const map = one.closest(".oh-flat"); return Boolean(map && (map.dataset.card !== undefined || map.dataset.events !== undefined)); };
     const place = () => {
       const [before, after] = ["left", "right"].map((side) => document.querySelector(`[data-oh-top="${side}"]`)?.getBoundingClientRect());
       const { left, below } = topRowPlace({ need: Math.ceil(one.scrollWidth) + 2, from: before?.right || 0, to: after?.left ?? window.innerWidth, edge: beside() ? 0 : after?.right || window.innerWidth });
