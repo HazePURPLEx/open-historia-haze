@@ -152,13 +152,15 @@ There is no vote in a parliament in the game today, and no party's seats are kep
 
 *His question, 19:30: "how would this work with other countries like china / america etc?"*
 
-**The web is the same everywhere.** He finds her, classes her, says how high and where: a state, a province, a city. What her class gives works in her country. Only the vote differs, by what the country's own record says (`elects` in `races.js`):
+**Seven are worked out in full, with their seats: [countries](countries/README.md)** (his word, 19:34, and Russia an inner circle).
+
+**The web is the same everywhere.** He finds her, classes her, says how high and where: a state, a province, a city. What her class gives works in her country. Only the vote differs, by the table for the seven, and by what its own record says (`elects` in `races.js`) for the rest:
 
 | | Which | How a thing is won |
 |---|---|---|
 | **One house** | Britain, Germany, and most | Half the seats. An upper house that can only delay isn't counted |
 | **Two houses and a president** | America, and others with a president who can refuse | Half of each house: 218 of 435, and 51 of 100. If the president refuses, two thirds of each: 290 and 67. If the president is a woman of his, or his front, never refused |
-| **No vote** | China, Saudi Arabia, and any other whose record says nobody votes | **The inner circle,** below |
+| **No vote** | China, Saudi Arabia, Russia by his word, and any other whose record says nobody votes | **The inner circle,** below |
 
 **The inner circle.** A parliament there passes what has been decided already, so its seats aren't counted. What counts is who is listened to. Each woman of his in Politics stands in one of three rings, his to say:
 
