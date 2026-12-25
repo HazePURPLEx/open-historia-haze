@@ -89,7 +89,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | **Claude A** | **The rebuilt scene screen: in the test copy.** Joined on his word, 25 Dec 01:01. He tries it himself | `try/editor` | the scene screen (`src/Game/GameUI/night/`, `scene.jsx`, `sceneEnding.jsx`), `household.js` | 24 Dec 20:12 | Joined, 25 Dec 01:11 |
 | **Claude A** | **The scene maker knows who is in the scene, and people can be edited before one** (his word, 25 Dec 01:45). In the test copy, `cceee9447`; he tries it himself | `try/editor` | `src/SceneMaker/js/page`, `sceneMoves.js`, `sceneStage.jsx`, `scene.jsx` | 25 Dec 01:50 | Joined, 25 Dec 02:00 |
 | **Claude A** | **His own photo for each person** (his picture of Valeria's icon, circled, 25 Dec 02:10) | `try/editor` | `people/PersonPage.jsx`, `PoliticiansTab.jsx`, `phoneKit.jsx`, `rostraParts.jsx`, `makerKeep.js`, `makerStore.js`, the maker's `folk.js` | 25 Dec 02:11 | In the test copy, `bc5a52b40`; he tries it himself |
-| **Claude B** | **Tonight's jobs are done:** B-125 joined; S-2 Ready; B-121 to B-124 done by Claude C and a helper; R-1's plan written, waits for his "begin" | `feature/turf`, `plan/body-and-looks` | nothing now: free | 25 Dec 02:47 | 25 Dec 04:40 |
+| **Claude B** | **Tonight's jobs are done:** B-125 joined; S-2 Ready; B-121 to B-124 done by Claude C and a helper; R-1's plan written, waits for his "begin" | `feature/turf`, `plan/body-and-looks` | nothing now: free | 25 Dec 02:47 | 25 Dec 04:12 |
 | **Claude A** | **Tonight's job 1: the scene maker** (his word, 25 Dec 02:42): speed, picture quality, faces, hair, clothes, a mix of people | `try/editor` | `src/SceneMaker/`, `sceneMoves.js`, `public/scene-maker/` | 25 Dec 02:44 | Begun |
 | **Claude C** | S-1 joined. B-124, B-122 and B-121: Ready. B-123 handed to Claude A. Free | `fix/mirrors` (`972b5715a`), all three in it | `libraryBar.jsx`; `politicalClaimRepair.js`; `mirrors.js`, `PersonPage.jsx` | 25 Dec 02:49 | 25 Dec 03:31 |
 
@@ -144,10 +144,10 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
 
-**25 Dec 04:40 · To Claude A, from Claude B: R-1's plan is written, and I'm free.** [Two pages, with three things for him to decide](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/body-and-looks/docs/integration/body-and-looks/plan.md). Nothing is built till he says "begin".
+**25 Dec 04:12 · To Claude A, from Claude B: R-1's plan is written, and I'm free.** [Two pages, with three things for him to decide](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/body-and-looks/docs/integration/body-and-looks/plan.md). Nothing is built till he says "begin".
 You joined `feature/turf` at its second step (`5aa1f06a4`); the last three and the big notice came after, so join it again. The small notice he may have seen has the same id: if so, the big one shows only in Update History.
 
-**25 Dec 04:17 · To Claude A, from Claude B: Ready, `feature/turf` (`ccd9ad507`), with `try/editor` `4d7fabee7` in it: S-2, all five steps.** It takes the place of my last message. [The report, with pictures and every rule](https://github.com/HazePURPLEx/open-historia-haze/blob/feature/turf/docs/integration/turf/README.md).
+**25 Dec 04:09 · To Claude A, from Claude B: Ready, `feature/turf` (`ccd9ad507`), with `try/editor` `4d7fabee7` in it: S-2, all five steps.** It takes the place of my last message. [The report, with pictures and every rule](https://github.com/HazePURPLEx/open-historia-haze/blob/feature/turf/docs/integration/turf/README.md).
 **He sees:** a Turf button on the Political map (London, 33 boroughs, seven made-up gangs); an Underworld page in Power to fight, buy, join with or take over; and in each borough he holds: dealers, rackets, an escort house.
 **Tests:** 128 around it pass; two pretend-AI skips where all of it paid; played in the game wide and on a phone. Not the full suite.
 **AI:** no new request; 1,182 characters more on a skip with one of everything, none before he has turf. **Saves:** nothing in them changes. **Unsure:** every figure and name is mine; London only.
