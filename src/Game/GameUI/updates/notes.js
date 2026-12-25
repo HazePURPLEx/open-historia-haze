@@ -84,6 +84,8 @@ const NEW_UPDATES = [
         "Surprise me, under People, makes somebody new.",
         "New hair: soft hairlines, real strands, nine new styles for her and five for him, and beards that grow from the skin.",
         "Seraphina, Valeria and Sophie are three different women now.",
+        "Far more clothes: jackets and coats that go over a top, suits and ties, dresses, skirts, hoodies, heels and long boots, sunglasses, and patterns.",
+        "Open somebody from your game and it knows who they are. It no longer asks for their name twice.",
       ],
     }],
   },
