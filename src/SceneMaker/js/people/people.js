@@ -222,7 +222,8 @@ class Person {
     const { top, bottom, onepiece } = this.worn, J = (n) => { const k = this.figure.meta.bones.indexOf(n) * 6; return this.figure.joints.subarray(k, k + 3); }, draw = (w, into, skirt) => { if (!w || w.through || !(w.waist = gathered(w.pos, into, J, this.small.belt.key, side(w).arm, w.tri, skirt))) return; w.pressed = true; Tie.follow(w.data, w.pos, 3, w.data.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor); };
     if (this.small.belt) if (onepiece) draw(onepiece, null); else if (bottom && !bottom.through) { if (bottom.lap) draw(bottom, null, true); draw(top, bottom.pos); }
   }
-  #side(w) { return { pos: w.data.pos, free: w.data.free, sleeveless: w.data.meta.sleeveless, tri: w.tri, nor: w.out ?? normals(w.data.pos, w.tri, new Float32Array(w.data.pos.length), w.few), rims: rims(w.data.pos, w.tri, w.data.behind?.filter((_, i) => i % 4 === 0)) }; }
+  #side(w) { let tie = null; if (w.data.free && w.data.part) { tie = new Uint8Array(w.data.pos.length / 3); for (let v = 0; v < w.data.V.length; v++) if (w.data.part[v] === 1) tie[w.data.V[v]] = 1; }   // (of what is sewn on and keeps its place, the tie is in the second colour, collars are not)
+    return { pos: w.data.pos, free: w.data.free, tie, behind: w.data.behind, sleeveless: w.data.meta.sleeveless, tri: w.tri, nor: w.out ?? normals(w.data.pos, w.tri, new Float32Array(w.data.pos.length), w.few), rims: rims(w.data.pos, w.tri, w.data.behind?.filter((_, i) => i % 4 === 0)) }; }
   /** Which triangles of what is worn next to the skin lie under a garment whose file does not say so (`u_` and its name; tools/scene-maker-clothes/garment.py): worked out once
       for each two. Where shoulders are bare (`bare`) nothing of it shows on them. */
   #under(under, w) {
@@ -259,7 +260,7 @@ class Person {
       const lift = this.worn.shoes?.data.meta.lift ?? 0, heel = this.worn.shoes?.data.meta.heel ?? 0; if (lift !== (this.figure.lift ?? 0) || heel !== (this.figure.heel ?? 0)) { this.figure.lift = lift; this.figure.heel = heel; this.setShape(this.shape); }
       const grows = this.#bearded(); this.#seen(); this.#small(); this.#tuckIn(true); this.#small(true); this.#drape(); this.#colour(); this.#cover(); this.#extras();
       // Swimwear and the like is cut high and fits close: what is worn over it is drawn a little nearer, so that it doesn't show through
-      { const u = this.worn.under, thick = u && !("u_" + u.key in (this.worn.top ?? this.worn.onepiece ?? this.worn.bottom ?? { data: {} }).data); for (const [slot, by] of [["bottom", .010], ["top", .015], ["onepiece", .015], ["over", .019]]) { const f = this.worn[slot]?.mat?.userData.u.front; if (f) f.value = thick ? by : 0; } }
+      { const u = this.worn.under, thick = u && !("u_" + u.key in (this.worn.top ?? this.worn.onepiece ?? this.worn.bottom ?? { data: {} }).data); const bow = this.worn.top && this.worn.bottom && !this.worn.bottom.lap && !this.#tucks(); /* (the cord or the button of trousers stays under a top that hangs over them) */ for (const [slot, by] of [["bottom", .010], ["top", .015], ["onepiece", .015], ["over", .019]]) { const f = this.worn[slot]?.mat?.userData.u.front; if (f) f.value = thick ? by : bow && (slot === "top" || slot === "over") ? this.worn.over ? .008 : .012 : 0; } }
       if (this.worn.under) this.root.visible = true;         // never seen before they are dressed
       return grows;
     });
