@@ -16,9 +16,9 @@ const dark = ["raven", "black", "black", "espresso", "espresso"], KINDS = [
   [5, ["", "sharp", "soft", "long", "strong", "heart", "deep", "square", "lean", "round"], ["snow", "porcelain", "porcelain", "fair", "fair", "light"], ["black", "espresso", "chestnut", "chestnut", "brown", "brown", "auburn", "ginger", "darkblonde", "darkblonde", "honey", "blonde", "platinum"], ["brown", "hazel", "green", "green", "grey", "blue", "blue", "blue"]],
   [3, ["", "deep", "deep", "strong", "long", "sharp", "soft", "square", "lean"], ["fair", "light", "olive", "golden", "tan"], ["raven", "black", "espresso", "espresso", "chestnut", "brown", "auburn"], ["darkbrown", "brown", "brown", "hazel", "amber", "green"]],
   [3, ["almond", "almond", "almond", "heart"], ["porcelain", "fair", "fair", "light", "golden"], ["raven", "raven", "black", "black", "espresso"], ["darkbrown", "darkbrown", "brown"]],
-  [3, ["broad", "broad", "strong", "soft", "", "square", "round"], ["light", "golden", "golden", "olive", "tan"], ["raven", "black", "espresso", "espresso", "chestnut", "honey"], ["darkbrown", "brown", "brown", "hazel", "amber"]],
-  [3, ["full", "full", "fine", "fine"], ["tan", "brown", "brown", "deep", "deep", "dark"], dark, ["darkbrown", "darkbrown", "brown", "brown", "amber"]],
-  [3, ["deep", "deep", "fine", "soft", "lean", "round"], ["olive", "tan", "tan", "brown", "brown", "deep"], dark, ["darkbrown", "darkbrown", "brown", "hazel"]],
+  [3, ["broad", "broad", "strong", "soft", "", "square", "round"], ["light", "golden", "sand", "olive", "tan"], ["raven", "black", "espresso", "espresso", "chestnut", "honey"], ["darkbrown", "brown", "brown", "hazel", "amber"]],
+  [3, ["full", "full", "fine", "fine"], ["tan", "brown", "brown", "deep", "ebony", "dark"], dark, ["darkbrown", "darkbrown", "brown", "brown", "amber"]],
+  [3, ["deep", "deep", "fine", "soft", "lean", "round"], ["olive", "tan", "bronze", "brown", "brown", "deep"], dark, ["darkbrown", "darkbrown", "brown", "hazel"]],
 ];
 // The kinds of each part of a face, as far from each other as real ones are. An empty one is the face's own.
 const PARTS = [
