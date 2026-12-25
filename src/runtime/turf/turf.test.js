@@ -98,3 +98,9 @@ test("a borough is known by what everybody calls it in chat, and by its whole na
   assert.equal(areaSaid("Hackney Road club"), null); assert.equal(areaNamed("Chelsea"), null);
   assert.equal(at(settleFights(fileStreetsReply(world(), "[LEDGER] streets | do: fight | where: Kingston", { player: "Him", date }).world, "2016-02-01").world, "kingston-upon-thames").his, true);
 });
+test("a boss who joined him is somebody he knows, one he fights isn't", () => {
+  const bossOf = (now) => now.circle.people.find((one) => one.name === "Colette Frayne");
+  assert.equal(bossOf(joinWith(world(), "airport-road", date).world).stage, "met");
+  assert.equal(bossOf(buyGround(world(1e6), "Him", { gang: "airport-road", date }).world).stage, "met");
+  assert.equal(bossOf(startFight(world(), { id: "f", gang: "airport-road", date }).world).stage, "");
+});

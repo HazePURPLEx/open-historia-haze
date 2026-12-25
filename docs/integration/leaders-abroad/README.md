@@ -44,3 +44,18 @@ His yes, 25 December 12:04: "if the AI only mentions a changed vote in the story
 **In the save**: `leadersKept`, only once there is one.
 
 **Tried**: the built game with a pretend AI: an Action on 15 January keeps Zoran Milanović in Zagreb, and after a week, past 22 January when he really went, he is still there. Also its own tests (`leadersKept.test.js`, skips cut both ways) and 559 around votes, leaders and wars. **Not tried**: his real AI, so not known how often it writes the line; his save.
+
+## The Prime Ministers (25 December, Claude L)
+
+BUGS.md B-180. The list had the presidents of some 70 countries and not who runs the government under them: Manuel Valls led France in 2026.
+
+- 70 more lines, about 240 changes, January 2016 to October 2026, and Taiwan's premiers between the first and the last. The same rule as before: an office passes on only while somebody who really held it still does.
+- **France** goes by the game's own votes, so its Prime Ministers come only under Hollande and Macron. Somebody else as President keeps the one he has till the story says otherwise.
+- The party that governs goes with them only where the record has it.
+- **Nothing is told of it,** and not a letter more to the AI. Nothing new in the save. A game already begun is not gone through again: it gets the changes still to come.
+
+**Where the dates are from.** Wikipedia's list of state leaders in the 2020s, and rulers.org, looked up on 25 December 2026. Where they differ by a few days it is one of the two. Bernard Cazeneuve's is from general knowledge.
+
+**Tried.** From a new Rise to Power, a year at a time to December 2026: everybody on the list is who the list says. In the game, to March 2017: Cazeneuve, Grindeanu, Skvernelis, Hariri and Gerdzhikov were in on their days.
+
+**Left out:** whoever neither list gave a day for (Algeria, Chad, Georgia and Haiti have such gaps), a few months of somebody acting, and the countries in BUGS.md B-182.

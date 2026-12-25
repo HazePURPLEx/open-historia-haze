@@ -280,7 +280,9 @@ export const syncPeople = (given, { date = "" } = {}) => {
     const lastSeen = spoke && latest(spoke, togetherOn.get(key));
 
     const metHim = Boolean(contact || lastSeen || list(household?.lovers).some((lover) => foldName(lover?.name) === key));
-    const where = metHim && NOT_MET.test(String(card.where ?? "")) ? withoutNotMet(card.where) : card.where;
+    // (Or his chat or a skip wrote where they met. Said in her notes as often as in where she is: Rise to Power's own six had it there.)
+    const knowsHer = metHim || Boolean(card.met), where = knowsHer && NOT_MET.test(String(card.where ?? "")) ? withoutNotMet(card.where) : card.where;
+    if (knowsHer && NOT_MET.test(String(settled.notes ?? ""))) settled.notes = String(settled.notes).replace(NOT_MET, ".");
     // Where they met, from her lover's record when no list says (Clemency's, the Oxford game, 2026-12-14).
     if (!settled.met) settled.met = fit(list(household?.lovers).find((lover) => foldName(lover?.name) === key)?.met, PEOPLE_FIELD_MOST.met);
     // What they are to him, the household's list and the card one answer.

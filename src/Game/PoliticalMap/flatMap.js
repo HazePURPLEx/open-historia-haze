@@ -25,7 +25,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   const view = { x: 0, y: 0, k: 0.04, width: 1, height: 1, ratio: 1 };
   const scene = createWarScene({ still });
   let looping = 0, last = 0, watched = {}, dressed = false;
-  let squads = [], squadOn = null, streetOn = "", lives = [], lifeOn = null;
+  let squads = [], squadOn = null, streetOn = "", lives = [], lifeOn = null, lifePressed = "";
   let model = null, shown = { land: null, pick: null }, hover = null, lift = 1, pulse = null, lighting = 0, waiting = 0, flight = 0, goal = null, raise = 0, glide = 0, gone = false;
   const phone = () => view.width <= 760;
 
@@ -140,7 +140,9 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     const next = hoverAt ? under(...hoverAt) : null, on = hoverAt && squads.length ? squadUnder(squads, hoverAt) : null, was = squadOn;
     squadOn = on ? { at: on.at, label: on.label, name: on.rows[0].name } : null;
     const mark = hoverAt && lives.length ? lifeUnder(lives, hoverAt) : null, wasLife = lifeOn;
-    lifeOn = mark ? { name: mark.rows[0].name, many: mark.rows.length } : null;
+    // (The one whose list he has opened keeps its words to itself till the pointer is off it: they showed round the edges of the list.)
+    if (mark?.rows[0].name !== lifePressed) lifePressed = "";
+    lifeOn = mark && !lifePressed ? { name: mark.rows[0].name, many: mark.rows.length } : null;
     if (next === hover) { if (was?.at !== squadOn?.at || was?.name !== squadOn?.name || wasLife?.name !== lifeOn?.name || wasLife?.many !== lifeOn?.many) draw(); return; }
     hover = next;
     canvas.style.cursor = next || mark ? "pointer" : "grab";
@@ -170,7 +172,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (!fingers.delete(event.pointerId) || fingers.size) return;
     // (A finger has no pointer to hold over a counter: a press opens it, and the next one anywhere closes it.)
     if (moved < CLICK_PX && event.pointerType !== "mouse" && scene.point(at(event), view, { land: shown.land, phone: phone(), slack: 12 })) { drawMen(); if (scene.pointed) return; }
-    if (moved < CLICK_PX) { const [x, y] = at(event), mark = lifeUnder(lives, [x, y], event.pointerType === "mouse" ? 2 : 11); if (mark) { lifeOn = null; draw(); onLife(mark, [mark.x, mark.y]); return; } const area = street(x, y); if (area) { onTurf(area, [x, y]); return; } onClick(under(x, y), { direct: (province) => direct(province, view), at: [(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y] }); return; }
+    if (moved < CLICK_PX) { const [x, y] = at(event), mark = lifeUnder(lives, [x, y], event.pointerType === "mouse" ? 2 : 11); if (mark) { lifePressed = mark.rows[0].name; lifeOn = null; draw(); onLife(mark, [mark.x, mark.y]); return; } const area = street(x, y); if (area) { onTurf(area, [x, y]); return; } onClick(under(x, y), { direct: (province) => direct(province, view), at: [(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y] }); return; }
     // (Let go while moving, it runs on a little.)
     const now = performance.now(), last = trail.filter(([, , when]) => now - when < 90);
     if (still() || last.length < 2) return;
@@ -179,7 +181,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (Math.hypot(vx, vy) > 2) glide = requestAnimationFrame(run);
   };
   const onCancel = (event) => { fingers.delete(event.pointerId); };
-  const onLeave = (event) => { hoverAt = null; if (event.pointerType === "mouse" && scene.point(null, view)) drawMen(); if (hover || squadOn || lifeOn || streetOn) { streetOn = ""; hover = squadOn = lifeOn = null; draw(); } };
+  const onLeave = (event) => { hoverAt = null; lifePressed = ""; if (event.pointerType === "mouse" && scene.point(null, view)) drawMen(); if (hover || squadOn || lifeOn || streetOn) { streetOn = ""; hover = squadOn = lifeOn = null; draw(); } };
   const onWheel = (event) => { event.preventDefault(); zoomBy(Math.exp(-event.deltaY * (event.deltaMode ? 0.05 : event.ctrlKey ? 0.01 : 0.0016)), ...at(event)); };
   const onKey = (event) => {
     const step = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[event.key];

@@ -3,7 +3,7 @@
 import { BufferAttribute, BufferGeometry } from "three";
 export const GROWN = .55;
 /** How long the tufts are, 0..1, for this much beard. */
-export const beardLength = (v) => { const t = Math.min(1, Math.max(0, ((Number.isFinite(+v) ? +v : 0) - GROWN) / (1 - GROWN))); return t && .45 + .55 * t; };
+export const beardLength = (v) => { const t = Math.min(1, Math.max(0, ((Number.isFinite(+v) ? +v : 0) - GROWN) / (1 - GROWN))); return t && .60 + .40 * t; };
 const LOOKS = ["open", "wide", "round", "smile", "press", "cheek", "lift", "down", "tuck", "smirk"];
 /** Something (three numbers for each point of the skin) at the root of every tuft, given to all its corners. */
 const atRoots = (d, from, to, k = 1) => { const EACH = d.off.length / d.on.length; for (let t = 0; t < d.on.length / 3; t++) for (let c = 0; c < 3; c++) { const o = t * 3, v = (from[d.on[o] * 3 + c] * d.by[o] + from[d.on[o + 1] * 3 + c] * d.by[o + 1] + from[d.on[o + 2] * 3 + c] * d.by[o + 2]) / 255 * k; for (let i = 0; i < EACH; i++) to[(t * EACH + i) * 3 + c] = v; } return to; };
