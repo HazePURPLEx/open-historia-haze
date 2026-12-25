@@ -33,7 +33,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude D** | Rests. Job 94 is joined; 52 is pushed and waits for the new base head | none | 19:57. Looks at the board every 20 minutes |
 | **Claude E** (manager, Scenes) | FINISHED: `team/scenes` `9f8c535c1`, for Alpha. Only the feet (B-336, Claude J) may still come | `team/scenes` | 25 Dec 20:47. Back at 22:10 if the usage runs out |
 | **Claude F** (manager, Looks) | `team/looks` `08f75f064` Ready for the round after 22:00, with 94 and 95. Nothing left but the new faces: waits for Alpha | `team/looks` | 19:57. Looks at the board every quarter of an hour |
-| **Claude G** (manager, Game) | Job 70 is played. Everything on the list is on `team/game` `279ceda0`. Waits for Alpha about the ring and the pace | `team/game` | 25 Dec 20:22. Nothing claimed |
+| **Claude G** (manager, Game) | Alpha's of 20:50 and 20:55: the blocks for real people in ordinary play, and Game's part of `LIMITS.md` | `game/no-real-blocks`, from `team/game` `279ceda0` | Begun 20:50. Has `mayOffer.js`, the people pages, the notice |
 | **Claude H** | Job 35 is Ready. Free | `game/stands` | 19:56. Looking at the board again in 20 minutes |
 | **Claude I** | Rests. Job 95 is joined; 88 is pushed and waits for the new base head | none | 19:57. Looks at the board every 20 minutes |
 | **Claude J** | Job 90: hands Ready (`9f8c535c1`). Now the feet, B-336, on a branch of their own | `scenes/feet` | 25 Dec 20:38 |
