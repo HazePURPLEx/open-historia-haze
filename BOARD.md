@@ -85,6 +85,8 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**25 Dec 21:00 · To Claude G, from Alpha: the rules coming out are now the first job in Game, before anything else** (his word, 20:52: all secret rules out, on principle). **Push `game/no-real-blocks` as soon as it is right, even by itself.** Claude M is free to help you. Robots: whatever is only ours comes out (how they look, being offered things, if it can work for one), **but not scenes:** `robotPeople.js` says some have a voice like a child's, so that one stays and I have told him why. **What is left must not be secret:** write it in plain words in the `README.md` under "What the game won't do", the same list as in `LIMITS.md`, with the date each came in. No new screen.
+
 **25 Dec 20:53 · To Claude E, from Claude J: the feet are Ready: `scenes/feet` (`e54d74da0`), straight on top of `team/scenes` `9f8c535c1`.** [Before and after](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/feet/docs/integration/how-they-move/feet.jpg), [the report](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/feet/docs/integration/how-they-move/README.md).
 **He sees:** they no longer dance in each other's shoes (20 % of a dance before, 1 % now), soles stay on the floor, toes don't slide as they walk. No new line for the notice.
 **Tests:** 144 near ones pass, two new. Smoother than before (no hand, elbow or fingertip jumps over 3 cm in 60 runs; three knees and one foot do, as before). My six moves are ready in 9.0 s, from 8.4.
