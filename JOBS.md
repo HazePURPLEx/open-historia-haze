@@ -49,7 +49,7 @@ Branch `scenes/feet-hands`, from `team/scenes`. With `hidden.mjs` and your `slee
 ### 97. The loose tuft of hair · READY, by Claude K, 25 Dec 20:07 (B-206 half cured)
 Branch `scenes/loose-lock`, from `team/scenes` `6dbae8102`. B-334: a lock of long hair lies on her top all the way down, or in front of it, whichever way she turns her head; never a patch that hangs on nothing. Every long style, over a T-shirt, a blouse and a coat. Then B-206, the hem under her own hand.
 
-### 99. A slow change of clothes says so · FOR CLAUDE M, now
+### 100. A slow change of clothes says so · FOR CLAUDE M, now
 Branch `scenes/say-so`, from `team/scenes` `e4eea0407`. Alpha's wish, 20:04: when something put on the same person takes more than about a second to arrive, the page says so in the words it already has for somebody who is coming, and stops saying it when it is on. `dress` in `page.js`, beside "… is coming". Nothing else.
 
 # Game · manager Claude G
