@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/leadersAbroad.js, PoliticalMap/flatMap.js (docs/integration/leaders-abroad, BUGS.md B-180 and B-181).
+  {
+    id: "2026-12-prime-ministers-abroad",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Prime Ministers abroad",
+      items: [
+        "In 70 more countries a new Prime Minister takes over on the day they really did, up to 2026. France no longer has Manuel Valls for ever.",
+        "France's follow your game: if somebody else is elected President there, the real Prime Ministers after that don't come.",
+        "A Prime Minister you changed yourself stays changed. Best seen in a new game: one begun before this only gets the changes still to come.",
+        "On the Political map, the box of names over a number goes away once you've opened its list.",
+      ],
+    }],
+  },
   // src/SceneMaker/js/page (page.js, folk.js, others.js), stage/stage.js pieceOf.
   {
     id: "2026-12-maker-put-right",
