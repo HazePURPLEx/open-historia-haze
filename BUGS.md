@@ -1419,6 +1419,12 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **How:** the scene maker, him, shirt and tie with the waistcoat: a wide red strip of tie over its buttons. It came with job 19 (`looks/nightwear`), so it is on `team/looks` `3f106dd8`.
 - **State:** fixed on `looks/higher-waist` `b569d6ebd`, Claude D, 25 Dec 18:06, with a test.
 
+### B-218 · P3 · One long tooth on her left when her mouth is half open
+
+- **How:** the scene maker, a woman's face close, mouth half open and smiling, seen from her left: one upper tooth is pulled down into a point. Most plainly on whiteLong, eastasianSoft and eastasianHigh, a little on whiteOval.
+- **Should:** a whole row of teeth.
+- **State:** open. For whoever has the mouth (Scenes, with B-145): it is in the movement that opens it, and was there before the women's heads were changed. Claude D, 25 Dec 18:47.
+
 ### B-303 · P2 · Hair is by far the dearest thing to paint in a face seen close
 - **How:** the scene maker, a face close by. Without a graphics card, taking her hair out of the picture took off about three quarters of the time; the face, body and clothes together are the rest. Not measured on a real card.
 - **Why, as far as I can see:** `hairMaterial` in `materials.js` sets its own depth for each strand (`gl_FragDepth`), so the card can't pass over the locks that lie hidden behind others and works each of them out whole. **To try:** draw the locks at the nearest depth they can have and only ever set it further (`EXT_conservative_depth`, `depth_greater`), or the depths first with a small shader.

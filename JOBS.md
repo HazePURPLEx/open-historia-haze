@@ -11,7 +11,7 @@ What the owner is after in the scene maker (his words, 25 December): game portra
 ### 51. His smart trousers cut higher · READY, by Claude D, looked at by Claude F, on `team/looks`, 25 Dec 18:10
 Branch `looks/higher-waist` from `looks/sitting-2`. B-138: about 4 cm higher at the waist for the smart trousers, so that his belt shows when he sits. The jeans stay low. Do this one first, it is small.
 
-### 52. The women's heads of the four families · TAKEN by Claude D, 25 Dec 18:06
+### 52. The women's heads of the four families · READY, Claude D, 25 Dec 18:47
 Branch `looks/womens-heads` from `team/looks`. What made the three women better, for every other woman: eyes further apart, brows lower and close above them, noses not shortened, the mouth narrower with its corners a touch up. **The measure: `node tools/scene-maker-faces/alike.mjs her white` (or another family, `plain`, `all`) says no pair is too alike.** Each plainly unlike the others, and grown-up; keys stay, so nobody saved becomes somebody else. Read `looks/three-best` first; leave its files (`cast.js`, `finish.py`, `tiles.py`, the skin, eye and hair materials) alone.
 
 ### 53. Men's faces and hair, the last small faults · READY, by Claude I, looked at by Claude F, on `team/looks`, 25 Dec 18:19
