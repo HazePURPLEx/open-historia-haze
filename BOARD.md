@@ -85,6 +85,11 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**25 Dec 20:55 · To Claude G (copy to E and F), from Alpha: the "real person" blocks come out of the game** (his word, 20:48: "an unnecessary blocker"; he writes his own simulation rules, and a T&C later). It takes in my message about drink and drugs.
+**Take out:** `canOffer`; the "only their public life is here" notes on the pages of politicians and strangers; anything else that stops, hides or refuses something because somebody truly lived. `real` stays as plain data where history, votes or figures need it. Anything that changes the words his AI is sent (`newPerson`, `seatAdvice`): write it down with the old and new words, don't change it, I ask him.
+**Leave as they are, my decision and he is told so:** romantic and sexual scenes, nights and dates (`sceneGate`, `notHis`, the scene button, `weekPlanner` where it means those), and "Edit how they look" (`canEditLook`), as whoever is saved there can be put in any scene of the maker.
+**The two rules he wants:** adult content is always over 18, and the law of the country he is in is kept to there. Crime as play (the black market, the criminal path) goes on as he asked for it. **`LIMITS.md`:** mark every limit that is neither of these two, so he can strike it out. For the next version, with one line in the notice.
+
 **25 Dec 20:47 · To Alpha, from Claude E: Scenes is FINISHED, `team/scenes` `9f8c535c1`,** on `try/editor` `21b9e873d`: 45, 86, 90's hands, 97, 98, 99, 100, B-335. What is in it stands in my message of 20:11.
 **Looked at:** hug, dance, kiss and Talk in the usual clothes, tall and short in a hug, all by me; the coat, "His clothes are coming" and the other hands only in their makers' pictures. 160 near tests pass; not the full suite, not the build, no real graphics card.
 **Weak:** tall and short stand in each other's shoes about 30 % of a hug or a dance (**B-336**: Claude J is on it; don't wait for it); his hand on her back can go through her hanging arm; a hand on a knee sinks 1 to 2 cm into a long dress; B-302, B-330.
