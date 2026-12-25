@@ -48,7 +48,7 @@ export class Figure {
       else for (let i = 0; i < move.length; i++) move[i] += d[i] * q;
     };
     const height = this.shapes.find((s) => s.key === "height");
-    meta.ends.forEach((e, i) => { k[i] = 0; if (e.k === "height") return; const c = e.face ? Number(e.face === this.face) : Math.max(0, (want[e.k] - (e.from || 0)) * e.s / (e.per || 1)); if (c) add(i, k[i] = c); });
+    meta.ends.forEach((e, i) => { k[i] = 0; if (e.k === "height") return; const c = e.always ? 1 : e.face ? Number(e.face === this.face) : Math.max(0, (want[e.k] - (e.from || 0)) * e.s / (e.per || 1)); if (c) add(i, k[i] = c); });
     const tall = (a) => a[meta.crown * 3 + 1] - a[meta.sole * 3 + 1];
     const miss = want.height / 100 - (tall(data.pos) + tall(move)), e = meta.ends.findIndex((x) => x.k === "height" && x.s === (miss < 0 ? -1 : 1));
     const d = data[`m${e}d`], per = (d[meta.crown * 3 + 1] - d[meta.sole * 3 + 1]) * 1e-4;
@@ -60,7 +60,7 @@ export class Figure {
     this.drop = drop; this.height = want.height / 100;
     // bones
     const J = this.joints, je = data.jointEnds, nj = J.length; J.set(data.joints);
-    for (let i = 0; i < k.length; i++) if (k[i] && i * nj < je.length) for (let j = 0, o = i * nj; j < nj; j++) J[j] += je[o + j] * k[i];
+    for (let i = 0; i < k.length; i++) if (k[i]) for (let j = 0, o = i * nj; j < nj; j++) J[j] += je[o + j] * k[i];
     for (let j = 1; j < nj; j += 3) J[j] += drop;
     const mix = (base, ends) => { let v = base; for (let i = 0; i < k.length; i++) if (k[i]) v += ends(i) * k[i]; return v; };
     const hs = this.height / meta.height, dense = (i) => meta.ends[i].k === "height";
