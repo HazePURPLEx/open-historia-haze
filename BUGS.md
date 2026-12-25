@@ -1000,12 +1000,12 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-460 · P2 · A car kept at one of his own properties is on neither map
 - **How:** a car with `location: Brighton house`, his own house that stands on the map. It isn't drawn, and the Advisor is asked where "Brighton house" is. The same with the home he lives in.
 - **Should:** it stands at that property. `lifeOnMap.js` looks a name up in the map's towns and pins only, never among his own properties.
-- **State:** open. Seen in the game with a pretend AI, `try/editor` `20354f71`, Claude B, 25 Dec 18:40.
+- **State:** mended, Ready in `one-map/list` `bd8c7813` (Claude L, job 114). Seen in the game with a pretend AI, `try/editor` `20354f71`, Claude B, 25 Dec 18:40.
 
 ### B-461 · P2 · A company "in Birmingham" isn't found, because the map calls it "Birmingham UK"
 - **How:** the map's list has "Birmingham UK" and "Birmingham Alabama", and `placeFinder` (`lifeOnMap.js`) wants the name exactly. So a company in "Birmingham" is on neither map till the Advisor has pinned it. Search finds both. The only plain "Newcastle" is the one in County Down (read from the list, not run).
 - **Should:** where a name belongs to several towns, the one in the country he lives in.
-- **State:** open. Seen in the game, `try/editor` `20354f71`, Claude B, 25 Dec 18:40, corrected 19:05.
+- **State:** mended, Ready in `one-map/list` `bd8c7813` (Claude L, job 114). Seen in the game, `try/editor` `20354f71`, Claude B, 25 Dec 18:40, corrected 19:05.
 
 ### B-462 · P3 · On Political, a property's name is written over his robots' badge
 - **How:** three robots in London and a warehouse in Docklands, the United Kingdom open: "Docklands warehouse" covers the badge's number.
