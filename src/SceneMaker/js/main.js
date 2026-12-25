@@ -12,7 +12,7 @@ import { createStage } from "./stage/stage.js";
 export const lists = { ACTS, FACES, FINGERS, LINKS, LOOKS, PARTS, READY, STARTS, COLOURS, DEFAULT_LOOK, EYE_COLOURS, HAIR_COLOURS, SHAPES, SKINS, WARDROBE, HEADS, BEAUTY, SCARS, blankPose, blankAnimation, copyPose, mend, mendAnimation, EXTRAS, EXTRAS_MOST, FREE_MOST, EXTRA_SLIDERS, EXTRA_SPOTS, mendExtras, placeFrom, staysApart, PIECES, PIECES_MOST, PIECE_SLIDERS, mendPieces };
 const weak = () => (globalThis.navigator?.deviceMemory || 8) < 4 || (globalThis.navigator?.hardwareConcurrency || 8) < 4;
 
-export const openMaker = async (root, { base = "assets/", ask = null, you = "", known = [], here = null, only = "", reach, back = null, photos = null, light = weak(), quality = "auto" } = {}) => {
+export const openMaker = async (root, { base = "assets/", ask = null, you = "", known = [], here = null, only = "", wearing = null, reach, back = null, photos = null, light = weak(), quality = "auto" } = {}) => {
   let canvas = root.querySelector("canvas"); if (!canvas) { canvas = document.createElement("canvas"); root.prepend(canvas); }
   const loading = createLoading(root); let stage = null, cast = null, crew = null, page = null;
   const dispose = () => { page?.dispose(); crew?.dispose(); cast?.dispose(); stage?.dispose(); page = crew = cast = stage = null; };
@@ -21,7 +21,7 @@ export const openMaker = async (root, { base = "assets/", ask = null, you = "", 
     loading.at(.02, "Getting the room ready");
     [stage, cast] = await Promise.all([createStage(canvas, { base, quality }).then((s) => { part.room = 1; tell(); return s; }), loadPeople({ light, base, onProgress: (k) => { part.people = k; tell(); } })]);
     crew = createCrew({ cast, stage, insides: () => loadInside({ base }) }); await stage.ready();   // (what draws them is made ready while the bar still shows, not in one long stop after it)
-    page = startPage({ root, canvas, stage, crew, base, lists, ask, you, known, here, only, back, photos, xray: true, ...(reach ? { reach } : {}) }); loading.done(); setTimeout(() => stage?.getOthersReady(cast.textures), 600);
+    page = startPage({ root, canvas, stage, crew, base, lists, ask, you, known, here, only, wearing, back, photos, xray: true, ...(reach ? { reach } : {}) }); loading.done(); setTimeout(() => stage?.getOthersReady(cast.textures), 600);
   } catch (e) { console.error(e); dispose(); loading.failed(/webgl/i.test(String(e?.message)) ? "This browser can't show 3D. Try Chrome, Edge or Safari." : "Something didn't load. Check your connection and try again.", () => location.reload()); return null; }
   return { dispose, stage, get mover() { return crew?.mover; }, crew, get people() { return cast; }, page };
 };

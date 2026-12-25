@@ -40,4 +40,10 @@ export const figureDressed = (character, { kept = null } = {}) => {
   const { extras: _extras, pieces: _pieces, show: _show, ...rest } = look || {};
   return { shape: shape || {}, look: { ...rest, ...(look?.extras ? { extras: look.extras } : {}), wear, colours: { ...(look?.colours || {}), ...colours } } };
 };
+// The same for a new scene in the scene maker: { wear, colours }, laid over the clothes he was made in there, or null where his sheet says he has nothing
+// on. A top, trousers or shoes it doesn't speak of stay as he was made: he is never undressed by it.
+export const wornInScenes = (character) => {
+  if (!(character?.possessions || []).some((item) => item.wearing)) return null; const { wear, colours } = figureDressed(character, { kept: { shape: {}, look: {} } }).look, on = { ...wear };
+  for (const at of ["under", "top", "bottom", "shoes"]) if (on[at] === "none" || at === "under") delete on[at]; return { wear: on, colours };
+};
 export const pictureKey = (figure) => { let h = 5381; for (const c of JSON.stringify(figure)) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return `1.${h.toString(36)}.${JSON.stringify(figure).length}`; };

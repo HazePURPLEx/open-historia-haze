@@ -6,6 +6,8 @@ import React from "react";
 import { createPortal } from "react-dom";
 import { describeSomebody } from "../AI/gameplayLazy.js";
 import { generationBlock } from "../../runtime/generationLimits.js";
+import { normalizeCharacter } from "../../runtime/character.js";
+import { wornInScenes } from "../../runtime/figureClothes.js";
 import { readWorldState } from "../../runtime/gameState.js";
 import { peopleOfHisLife } from "../../runtime/phoneTexts.js";
 import { makerReach } from "../../runtime/makerKeep.js";
@@ -75,7 +77,7 @@ export const SceneMakerWindow = ({ you = "", here = null, only = "", onClose }) 
   const box = React.useRef(null), close = React.useRef(onClose), begins = React.useRef({ here, only }), [failed, setFailed] = React.useState(false); close.current = onClose;
   React.useEffect(() => {
     let made = null, gone = false; const root = box.current;
-    (async () => { const [{ openMaker }, { askFor, readPerson, soundRules }, , world] = await Promise.all([import("../../SceneMaker/js/main.js"), import("../../SceneMaker/js/page/describe.js"), import("../../SceneMaker/style.css"), readWorldState().catch(() => null)]); if (gone) return; made = await openMaker(root, { base: BASE, reach: makerReach, photos: photosForMaker, you, ...begins.current, known: peopleOfHisLife(world).map((person) => person.name), ask: { send: describeSomebody, askFor, readPerson, rules: () => [soundRules(world?.makerRules), generationBlock(world)].filter(Boolean).join("\n\n") }, back: { label: "Back to the game", go: () => close.current() } }); if (gone) made?.dispose(); else if (begins.current.here?.her?.[0]?.away) made?.page?.app.openTool("people", { who: "him" }); })().catch((error) => { console.warn("The scene maker can't open here.", error); if (!gone) setFailed(true); });
+    (async () => { const [{ openMaker }, { askFor, readPerson, soundRules }, , world] = await Promise.all([import("../../SceneMaker/js/main.js"), import("../../SceneMaker/js/page/describe.js"), import("../../SceneMaker/style.css"), readWorldState().catch(() => null)]); if (gone) return; made = await openMaker(root, { base: BASE, reach: makerReach, photos: photosForMaker, you, ...begins.current, wearing: only ? null : wornInScenes(normalizeCharacter(world?.character)), known: peopleOfHisLife(world).map((person) => person.name), ask: { send: describeSomebody, askFor, readPerson, rules: () => [soundRules(world?.makerRules), generationBlock(world)].filter(Boolean).join("\n\n") }, back: { label: "Back to the game", go: () => close.current() } }); if (gone) made?.dispose(); else if (begins.current.here?.her?.[0]?.away) made?.page?.app.openTool("people", { who: "him" }); })().catch((error) => { console.warn("The scene maker can't open here.", error); if (!gone) setFailed(true); });
     return () => { gone = true; made?.dispose(); };
   }, []);
   return createPortal(<div className="oh-maker" role="dialog" aria-modal="true" aria-label="Scene maker"><style>{".oh-maker{position:fixed;inset:0;z-index:10060;background:#1a1714}.oh-maker>.maker{position:absolute;inset:0}.oh-maker-none{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px;text-align:center;background:#1a1714;color:#f4f1ea;font:16px/1.5 Inter,system-ui,sans-serif}.oh-maker-none p{margin:0;max-width:34ch}"}</style>
