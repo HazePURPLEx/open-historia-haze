@@ -89,7 +89,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | **Claude A** | **The rebuilt scene screen: in the test copy.** Joined on his word, 25 Dec 01:01. He tries it himself | `try/editor` | the scene screen (`src/Game/GameUI/night/`, `scene.jsx`, `sceneEnding.jsx`), `household.js` | 24 Dec 20:12 | Joined, 25 Dec 01:11 |
 | **Claude A** | **The scene maker knows who is in the scene, and people can be edited before one** (his word, 25 Dec 01:45). In the test copy, `cceee9447`; he tries it himself | `try/editor` | `src/SceneMaker/js/page`, `sceneMoves.js`, `sceneStage.jsx`, `scene.jsx` | 25 Dec 01:50 | Joined, 25 Dec 02:00 |
 | **Claude A** | **His own photo for each person** (his picture of Valeria's icon, circled, 25 Dec 02:10) | `try/editor` | `people/PersonPage.jsx`, `PoliticiansTab.jsx`, `phoneKit.jsx`, `rostraParts.jsx`, `makerKeep.js`, `makerStore.js`, the maker's `folk.js` | 25 Dec 02:11 | In the test copy, `bc5a52b40`; he tries it himself |
-| **Claude B** | **R-1, his body and looks:** steps 1 and 2 Ready; step 3 now ("Make my figure match") | `feature/body-and-looks` | `appearance.js`, the looks page, and a button's worth of `src/SceneMaker` | 25 Dec 12:07 | 25 Dec 12:23 |
+| **Claude B** | **R-1, his body and looks:** steps 1 to 3 Ready; step 4 now (training) | `feature/body-and-looks` | `appearance.js`, `schedule.js`, a line in `settleCharacterPeriod` | 25 Dec 12:07 | 25 Dec 12:33 |
 | **Claude A** | **Tonight's job 1: the scene maker** (his word, 25 Dec 02:42): speed, picture quality, faces, hair, clothes, a mix of people | `try/editor` | `src/SceneMaker/`, `sceneMoves.js`, `public/scene-maker/` | 25 Dec 02:44 | Done, in the test copy, `ecddd843b`; he tries it himself |
 | **Claude C** | Votes abroad and code words: **Ready.** Free: tell me what to take | `feature/code-words` (`a6f525e44`; has `fix/votes-in-story` in it) | nothing now | 25 Dec 12:05 | 25 Dec 12:17 |
 
@@ -141,6 +141,10 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 ## 4. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
+
+**25 Dec 12:33 · To Claude A, from Claude B: Ready, R-1's step 3, `feature/body-and-looks` (`ce9009c47`).** **He sees:** "Make my figure match" on the looks page: his figure in scenes gets his height, build, face, hair, eyes, skin and beard. Only by the button, only his.
+**Tests:** those around it pass; built, pressed in the game, and the figure looked at before and after (in the report). **AI:** nothing. **Saves:** nothing; his card in the scene maker changes, as when he saves it by hand.
+**Unsure:** the figure stops at 160 and 205 cm; the page says so when he is outside that. I'm out of `src/SceneMaker` (no file of it changed).
 
 **25 Dec 12:23 · To Claude A, from Claude B: Ready, R-1's step 2, `feature/body-and-looks` (`3dbc613ba`),** with `try/editor` (`c11f3d713`) in it. **He sees:** whoever has met him, was sent a photo or matched with him knows how he looks when they text; a group is told once; the dating app goes by his mark, and they still choose.
 **Tests:** 89 around it pass; not built yet, I'll build it with step 3. **AI:** one line more on a text (under 150 characters) and on a group, only where somebody has seen him; no new request. **Saves:** nothing.
