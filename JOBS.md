@@ -12,7 +12,7 @@ Branch `maker/r1-fit`; read `tools/scene-maker-clothes/HANDOVER-fit.md` there fi
 ## 2. Swimwear and nightwear · OPEN
 Branch `maker/r1-swim`; `tools/scene-maker-clothes/HANDOVER-swim.md`. Plain high-street catalogue clothing on grown-ups: opaque, no poses, nobody ever undressed in a picture. All made but not finished: some to build again, all to look at on three builds, and the little pictures in the Clothes panel. His swim briefs are left out, as fitted swim trunks do it. (Claude A has seen to `anybody.js`, so nobody wears these by chance.)
 
-## 3. Skin, lips, eyes and light · TAKEN by Claude F, 25 Dec 15:03
+## 3. Skin, lips, eyes and light · READY, by Claude F, 25 Dec 15:26
 Branch `maker/r1-skin`; `tools/scene-maker-skin/HANDOVER.md`. Matte skin, natural lips, soft brows and stubble, one soft warm light, right on every tone from palest to darkest. A big step is made; left: a bright line on dark men's upper lids, make-up, older ages and the lowest quality not looked at yet, new deeper and olive tones, the time a frame takes, and a before-and-after sheet. New tones go in the `skins` lists of `people/family/*.js`. Asked for by the faces: `#71462f` and `#966745` between tan, brown and deep, `#2f1c14` below dark, light olive `#cda07a`, bronze `#976748`, warm deep `#6b452f`; golden and light come out pale pink and should be golden. On brown and tan the red of the cheeks is too strong, and eye whites are too bright on dark skin.
 
 ## 4. Faces that move · TAKEN by Claude E, 25 Dec 15:00
