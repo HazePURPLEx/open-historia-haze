@@ -346,6 +346,8 @@ import { applyDealOps, dealsWithText, dealsWorth, decisionsBlock, findDeal, keep
 import { stoppedBetween } from "../../runtime/stateContracts.js";
 import { keepsVentures, plansOfPeriod, routinesOf, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { recordChangeFor, withRecordChange } from "../../runtime/recordChanges.js";
+import { grown } from "../../runtime/growing.js";
+import { withUnpaid } from "../../runtime/yourStats.js";
 import { forecastRecruitment, settleCommitments, skipCommitmentsBlock } from "../../runtime/commitments.js";
 import { booksDaysIn, nextBooks, settleBusiness } from "../../runtime/businessDays.js";
 import { SKIP_MARKET_RULE, enterpriseOf as marketEnterpriseOf, firmsForecastText, withMarketLines } from "../../runtime/enterprise.js";
@@ -11294,7 +11296,7 @@ const applySimulationResult = async ({
   const hisLines = [...hisUpdates, ...hisScience];
   if (heldLines.length || heldScience.length) logDebugEvent("turn", "Held until their Action is carried out: no event of the period cites it.", [...heldLines, ...heldScience]);
   // Count only accepted direct record writes, not native period settlement or proposed lines.
-  let recordEffectsApplied = false, billsUnpaid = 0;
+  let recordEffectsApplied = false, billsUnpaid = 0, billsPaid = false;
   // The player's character sheet (runtime/character.js): his businesses pay him for the period into Fortune, the
   // injuries whose date has come heal, and what the period's events did to his holdings and health is filed.
   // By the country's name as the turn left it (nextGame, re-keyed by rekeyRenamedPolities): on the turn it was
@@ -11334,6 +11336,8 @@ const applySimulationResult = async ({
     worldWithImpacts = settled.world;
     // (Told on "Your week": a skip that began with nothing left paid no bill, and nothing said so.)
     if (fortuneOf(worldWithImpacts, player) !== null) billsUnpaid = Number(settled.unpaid) || 0;
+    billsPaid = !(Number(settled.unpaid) > 0) && (settled.upkeep || 0) + (settled.regular || 0) + (settled.mortgages || 0) > 0;
+    if (Number(settled.unpaid) > 0) worldWithImpacts = withUnpaid(worldWithImpacts, normalizeString(nextGame.gameDate));
     // His own stats the game moves by itself over the period (runtime/person.js settlePersonDrift): stress easing,
     // suspicion fading, bills unpaid weighing on him; before the period's own lines move them further.
     if (keepsPerson(worldWithImpacts)) {
@@ -11721,6 +11725,10 @@ const applySimulationResult = async ({
     const [latestTurn, ...earlierTurns] = worldWithImpacts.simulationHistory;
     worldWithImpacts = { ...worldWithImpacts, simulationHistory: [{ ...latestTurn, recordEffectsApplied }, ...earlierTurns] };
   }
+  // What he did in it builds him, each on its own day (runtime/growing.js); its wars once they are gone through, below.
+  const growing = { to: normalizeString(nextGame.gameDate), player: normalizeString(nextGame.country) || normalizeString(baseGame.country) };
+  worldWithImpacts = grown(baseWorld, worldWithImpacts, { ...growing, from: normalizeString(baseGame.gameDate), bills: billsPaid, wars: !result.loop }).world;
+  const grownThrough = worldWithImpacts;
   const recordSource = result.mode === "interactive" ? "Scene" : reveal === "shown" ? "Intervene" : "Time skip";
   worldWithImpacts = withRecordChange(baseWorld, worldWithImpacts, {
     source: recordSource, undoable: false, date: normalizeString(nextGame.gameDate), round: Number(baseGame?.round) || 0,
@@ -12097,6 +12105,8 @@ const applySimulationResult = async ({
     if (nextWorld.countrySums === undefined) delete nextWorld.countrySums;
     // Fighters of his own an Action of his made (runtime/unitsMade.js).
     if (normalizeArray(result.loop.given.units).length) nextWorld = settleUnits(nextWorld, normalizeString(baseGame.country), result.loop.given.units).world;
+    // What its days came to besides: a war won, a seat.
+    nextWorld = grown({ ...grownThrough, wars: baseWorld.wars }, nextWorld, growing).world;
   }
 
   // Permanent compact Stats history: snapshots only the numeric sheets that

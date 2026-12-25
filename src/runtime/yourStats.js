@@ -14,7 +14,9 @@
 //   { began: { key: value },  where each stood as the game began: easing down never takes one under it
 //     last: { key: date },    the day something last built it
 //     log: [{ on, stat, why, by, times }],  what moved each, one row for each reason a month, so that it is the same however the time was cut
-//     form: { value, on } }   how good a form he is in, 0 to 100, as it stood that day: it eases off by itself (formOf)
+//     form: { value, on },    how good a form he is in, 0 to 100, as it stood that day: it eases off by itself (formOf)
+//     most: { key: number },  the most each thing with no day of its own has ever been, so that it counts once (growing.js)
+//     unpaid: date }          the last day a bill of his went unpaid
 //
 // Pure, and the same for one skip of a month and thirty of a day. Nothing here is told to the AI.
 import { diffGameDays, isGameDate } from "./gameDates.js";
@@ -150,6 +152,8 @@ export const normalizeYours = (raw) => {
     log: list(raw.log).filter((row) => isRecord(row) && KEYS.includes(row.stat) && Number.isFinite(row.by) && isGameDate(row.on))
       .map((row) => ({ on: row.on, stat: row.stat, why: clean(row.why), by: two(row.by), times: Math.max(1, Math.round(Number(row.times) || 1)) })).slice(-LOG_MOST),
     ...(value > 0 && isGameDate(raw.form.on) ? { form: { value: two(Math.min(MOST, value)), on: raw.form.on } } : {}),
+    ...(isRecord(raw.most) ? { most: Object.fromEntries(Object.entries(raw.most).filter(([, many]) => Number(many) > 0).map(([key, many]) => [key, Number(many)])) } : {}),
+    ...(isGameDate(raw.unpaid) ? { unpaid: raw.unpaid } : {}),
   };
 };
 // Where each bar stood as he began, for whatever has none yet: once the start form is filed, or with the first thing counted.
@@ -198,6 +202,20 @@ export const counted = (world, { what = "", size = "medium", stat = "", by = 0, 
     rows.push({ stat: key, before: done.before, after: done.after, ...(levelOf(done.after) > levelOf(done.before) ? { level: levelOf(done.after) } : {}) });
   }
   return rows.length ? { world: next, moved: rows } : { world, moved: [] };
+};
+// What growing.js keeps; the day a bill went unpaid; and what an Undo takes back of something counted (`grew` and `most`, as growing.js gave them).
+const withYours = (world, change) => (hasYourStats(world) ? { ...world, person: { ...world.person, yours: { ...normalizeYours(world.person.yours), ...change } } } : world);
+export const withMost = (world, most) => withYours(world, { most });
+export const withUnpaid = (world, date) => (isGameDate(date) ? withYours(world, { unpaid: date }) : world);
+export const ungrown = (world, { grew = [], most = {} } = {}) => {
+  if (!hasYourStats(world)) return world;
+  let next = withMost(world, Object.fromEntries(Object.entries({ ...world.person.yours.most, ...most }).filter(([, many]) => many > 0)));
+  for (const { stat, by, on, why } of list(grew).filter((row) => KEYS.includes(row?.stat) && row.by > 0)) {
+    const { log } = next.person.yours, less = moved(next, stat, -by, { date: on, why }).world;
+    const back = log.map((row) => (row.stat === stat && row.why === clean(why) && month(row.on) === month(on) && row.by > 0 ? { ...row, by: two(row.by - by), times: row.times - 1 } : row)).filter((row) => row.times > 0 && row.by !== 0);
+    next = withYours(less, { log: back });
+  }
+  return next;
 };
 // What puts him on form: a good night, family, rest, a better home, a month with every bill paid. A power that eased Stress puts him on it faster
 // ("form rises ×2").

@@ -42,3 +42,11 @@ All of it is in `src/runtime/yourStats.js`, every number of the plan's tables wi
 - **To the AI, in a new game:** the block about his stats is 2,507 characters with a message to the Advisor (9,795 before) and 2,068 with a skip (9,356). Job 5 changes it again, to the plan's wording.
 - **6.6, 6.7 and games already begun are as they were.** Tried: a new game from each copy of the scenario, the form sent, the You screen opened.
 - **No notice yet:** the bars don't count in the sums till jobs 3a to 3d are in, so it goes with the You screen (job 6). Some pages still say "Public profile" in words of their own.
+
+## They grow from what he does: business, streets and politics (job 66)
+
+`src/runtime/growing.js` reads what is new on his records between two worlds and counts it (`yourStats.js` `counted`): deals signed and kept, businesses, staff, managers, boroughs, fights, gangs, dealers, votes, seats, laws, movements and wars. It is asked by `withRecordChange` (what he does at once, taken back by its Undo) and as a time skip is finished. A skip also counts each whole month, on the 1st.
+
+![After a skip of a month](grown.jpg)
+
+Three figures the plan leaves open were chosen here, each one line of that file: a deal is small under £10,000 in its first year and large from £250,000; he leads few under 10 people and many from 100; a law the story tells of is his where he leads that country.

@@ -13,6 +13,7 @@ import { movePersonStat } from "../person.js";
 import { bornFromAge } from "../ages.js";
 import { findPerson, normalizeCircle, withPerson, withStage as withMet } from "../circle.js";
 import { areaById, areaNamed, CITIES, gangById, gangNamed } from "./areas.js";
+import { hasYourStats } from "../yourStats.js";
 
 export const HIMSELF = 5, YEARS_TAKE = 12;
 const fold = (value) => String(value ?? "").trim().toLowerCase();
@@ -80,9 +81,10 @@ const withBoss = (world, gang, date, { role = `runs ${gang.name}, a London gang`
   return { ...world, circle: withPerson(circle, known(has ? { ...has, role } : { name: gang.boss, group: "people", role, born: bornFromAge(gang.age, date) })) };
 };
 // Each borough that becomes his raises his Underworld standing, where the game keeps that number (HazePURPLEx, 2026-12-25: "Yes to all"). One
-// lost takes nothing off. `before`: the world as it was.
+// lost takes nothing off. `before`: the world as it was. (With the new bars that is growing.js's to count, for Street name and his Warlord both.)
 export const STANDING = 3;
 export const withStanding = (before, world) => {
+  if (hasYourStats(world)) return world;
   const was = new Set(everyArea(before).filter((one) => one.his).map((one) => one.id)), won = everyArea(world).filter((one) => one.his && !was.has(one.id)).length;
   return won ? movePersonStat(world, "underworld", won * STANDING).world : world;
 };
@@ -153,6 +155,9 @@ const settled = (world) => {
   const { fights } = gangsOf(world), left = fights.filter((one) => targetOf(world, one.gang, one.area).areas.length);
   return left.length === fights.length ? world : withGangs(world, { fights: left });
 };
+// A borough's own record of how it became his, where that was a fight.
+const BY_FIGHT = " in a fight";
+export const foughtFor = (why) => String(why || "").endsWith(BY_FIGHT);
 // The fights won by `date`: each area his from the day it was won. { world, notes }
 export const settleFights = (world, date) => {
   if (!world?.gangs || !isCanonicalGameDate(date)) return { world, notes: [] };
@@ -164,7 +169,7 @@ export const settleFights = (world, date) => {
     const gang = gangById(fight.gang), { areas } = targetOf(next, fight.gang, fight.area);
     next = callOff(next, fight.id).world;
     if (!areas.length) continue;
-    const why = `Taken from ${gang.name} in a fight`;
+    const why = `Taken from ${gang.name}${BY_FIGHT}`;
     next = withAreas(next, areas.map((one) => one.id), { date: fight.due, why });
     next = beaten(next, gang, { date: fight.due, why: "He has all their streets" });
     notes.push(`${areas.map((one) => one.name).join(", ")} taken from ${gang.name}`);

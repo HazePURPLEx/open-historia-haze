@@ -25,7 +25,8 @@ import { normalizeLaws } from "./laws.js";
 import { normalizeGovernment } from "./government.js";
 import { appearanceText } from "./appearance.js";
 import { normalizePerson, personStatRow } from "./person.js";
-import { barValue, isYourBar } from "./yourStats.js";
+import { barValue, isYourBar, ungrown } from "./yourStats.js";
+import { grown } from "./growing.js";
 import { normalizeVentures } from "./ventures.js";
 import { normalizeDeals } from "./deals.js";
 import { normalizeNights } from "./sceneNights.js";
@@ -693,6 +694,7 @@ export const normalizeRecordChanges = (value) => list(value)
     sections: list(entry.sections).map(sectionNow).filter((key) => RECORD_SECTIONS.includes(key)),
     stats: entry.stats && typeof entry.stats === "object" && !Array.isArray(entry.stats) ? entry.stats : {},
     ...(entry.snapshot && typeof entry.snapshot === "object" && !Array.isArray(entry.snapshot) ? { snapshot: entry.snapshot.high ? { ...entry.snapshot, taken: entry.snapshot.high } : entry.snapshot } : {}),
+    ...(entry.grew && typeof entry.grew === "object" && !Array.isArray(entry.grew) ? { grew: entry.grew } : {}),
     undoable: entry.undoable !== false,
     ...(entry.undone === true ? { undone: true, undoneAt: text(entry.undoneAt, 40) } : {}),
   }))
@@ -713,9 +715,13 @@ const trimSnapshots = (entries) => {
 };
 
 // `after` with an entry for what changed since `before`, in its records; `after` as it is where nothing did.
-export const withRecordChange = (before, after, { id = "", source = "", date = "", round = 0, player = "", messageId = "", undoable = true, at = "", filing = null } = {}) => {
-  if (!after || typeof after !== "object") return after;
-  const { notes, sections, stats } = describeRecordChanges(before, after, { player });
+export const withRecordChange = (before, changed, { id = "", source = "", date = "", round = 0, player = "", messageId = "", undoable = true, at = "", filing = null } = {}) => {
+  if (!changed || typeof changed !== "object") return changed;
+  // What he did builds him (growing.js); a time skip has counted its own by now. Kept apart from the records it changed, as his money is, so that
+  // undoing a deal doesn't take back all else that has built him since. (Where his own stats changed as well, the snapshot of them holds it all.)
+  const count = undoable === false ? { world: changed, grew: [] } : grown(before, changed, { to: text(date, 20), player: text(player, 120) }), after = count.world;
+  const plain = describeRecordChanges(before, changed, { player }), apart = after !== changed && !plain.sections.includes("person");
+  const { notes, sections, stats } = after === changed ? plain : apart ? { ...plain, notes: [...plain.notes, ...NOTES_OF.person(sectionOf(before, "person"), sectionOf(after, "person"))].slice(0, NOTES_MOST) } : describeRecordChanges(before, after, { player });
   if (!sections.length) return after;
   const entry = {
     id: text(id, 120) || newId(),
@@ -729,6 +735,7 @@ export const withRecordChange = (before, after, { id = "", source = "", date = "
     notes: notes.length ? notes : ["Records changed"],
     sections,
     stats,
+    ...(apart ? { grew: { grew: count.grew, most: count.most } } : {}),
     undoable: undoable !== false,
     ...(undoable !== false ? { snapshot: Object.fromEntries(sections.map((key) => [key, keptOf(key, sectionOf(before, key), sectionOf(after, key))])) } : {}),
   };
@@ -786,6 +793,7 @@ export const undoRecordChange = (world, id, { at = "" } = {}) => {
   let next = { ...world };
   for (const entry of plan.entries.slice().reverse()) {
     for (const key of entry.sections) if (entry.snapshot?.[key]) next = key === "offices" ? withOfficesKept(next, entry.snapshot.offices) : { ...next, [key]: putBack(key, sectionOf(next, key), entry.snapshot[key], next) };
+    if (entry.grew) next = ungrown(next, entry.grew);
     const player = entry.player;
     if (player && next.countryStats?.[player]) {
       const stats = JSON.parse(JSON.stringify(next.countryStats[player]));
