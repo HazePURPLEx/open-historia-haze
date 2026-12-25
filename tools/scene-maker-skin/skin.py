@@ -36,11 +36,13 @@ def head(who,old,S=1536):
     bd=np.zeros(S*S,np.float32); vb=h.d['headBeard']; Tb=h.hi; hb=a[:,2].copy(); brow=(y>e[1]+.006)&(y<e[1]+.036)&(ax<e[0]+.042)&(z>e[2]-.035)&(N[:,2]>.0); hb[brow]=0
     if not f:
         zone=(y<m['sub'][1]+.030)&(z>m['earOutL'][2]+.002)&(ear<.4); bd[ok]=a[:,2]*zone; q=cv2.GaussianBlur(bd.reshape(S,S),(0,0),7)/np.maximum(cv2.GaussianBlur(ok.reshape(S,S).astype(np.float32),(0,0),7),.2); hb=np.where(zone,np.clip(q.ravel()[ok]*1.45,0,1)*(1-ss(-.0006,.0008,np.where(near,sd,-9)))*(1-inm),hb)
+    # behind the ear and at the nape the shadow of short hair runs out into skin over two centimetres, and with it the shade under it: it ended in one straight line
+    back=ss(.012,-.004,z-m['earOutL'][2])*ss(m['earOutL'][1]+.050,m['earOutL'][1]+.020,y); bare_=a[:,2]<.12; i_=np.where((a[:,2]>.05)&(back>0))[0]; run=np.ones(len(P)); run[i_]=ss(.0,.021,cKDTree(P[bare_&(z<m['earOutL'][2]+.03)][::4]).query(P[i_])[0]+.0012*fbm(P[i_],.004,93,2)); n_=np.where((a[:,2]<=.05)&(back>0))[0]; run[n_]=ss(.006,.013,cKDTree(P[i_][::4]).query(P[n_])[0]); k_=1-(1-run)*back; hb=hb*k_; mel=mel+(np.maximum(mel,.505)-mel)*(1-k_); ao_=1-k_   # (and the skin just past it, which was shaded too)
     # shine: the nose, the brow, the lids and the lower lip; nearly none on the cheeks and jaw. Broken up by the skin's own grain
     gl=.10+.44*G([0,nose[1]+.002,0],.0085,.0085)+.30*G([0,nose[1]+.020,0],.0050,.018)+.20*G([0,e[1]+.040,0],.030,.016)+.15*G(ck+[.006,.013,0],.017,.0075)+.10*G(m['chin'],.010,.008)+.16*np.exp(-(ed/.0045)**2)*front+.06*ear+lip*(.22+.20*G([0,m['lipL'][1]-.003,0],.014,.005))+.10*(sd>-.0025)*(sd<0)*(y>co[1])*near
     gl+=.035*fbm(P,.0045,51,2)+.035*mid; gl=np.where(inm>.5,.9,np.clip(gl,.03,1)); gl=b[:,3]*(1-face)*(1-lip)+gl*np.maximum(face,lip); gl*=1-.7*ss(.2,.6,np.where(h.pos[:1,0]*0+y>e[1]+.036,hb,0))
     # the skin's relief stays, without the hard pleats round the mouth; upright lines on the lips
-    k=np.clip(1-.75*G([0,co[1],0],.036,.024)*(1-lip),0,1) if f else np.clip(1-.65*G([0,co[1],0],.040,.024)*(1-lip),0,1); sx=.5+(b[:,0]-.5)*k; sy=.5+(b[:,1]-.5)*k; ao=b[:,2]
+    k=np.clip(1-.75*G([0,co[1],0],.036,.024)*(1-lip),0,1) if f else np.clip(1-.65*G([0,co[1],0],.040,.024)*(1-lip),0,1); sx=.5+(b[:,0]-.5)*k; sy=.5+(b[:,1]-.5)*k; ao=b[:,2]+(1-b[:,2])*ao_
     Q=[spread(np.clip(mel,.02,.98),ok,S,.5),spread(blood,ok,S,.5),spread(hb,ok,S,0),spread(lip,ok,S,0)]; im=save(Q,OUT+f'{who}.face.webp',86); im2=save([spread(sx,ok,S,.5),spread(sy,ok,S,.5),spread(ao,ok,S,1),spread(gl,ok,S,.2)],OUT+f'{who}.face2.webp',84,1024); cv2.imwrite(f'{PEEK}/new-{who}.png',np.concatenate([cv2.resize(i,(1000,1000),interpolation=cv2.INTER_AREA) for i in(im,im2)],1))
 def brows(S=768,U=6):
     """[-.026,.040] along from the middle of the eye, [.004,.036] above it. How much hair, and how light each hair is; hers, then his"""
