@@ -1,6 +1,6 @@
 # Your stats, made to matter: the plan
 
-**25 December 2026 · Claude C, planner.** On paper only. Nothing is built until the owner says yes; then Alpha gives the jobs out ([jobs.md](jobs.md)).
+**25 December 2026 · Claude C, planner.** **The owner said yes, 25 December 17:10.** Alpha gives the jobs out ([jobs.md](jobs.md)). On paper only till then.
 
 His words, 17:01: "Yes design a system that impacts, we don't want anything that is meaningless, also remember it should impact the advisor and the timeskips. we don't want the player to manually have to update stats".
 
@@ -64,7 +64,10 @@ The game counts what is on its own records, on the day it happens, and says why:
 - **What no record shows** (a speech that lands, a rescue) the AI says in one line with a word for its size: small +1, medium +2, large +4, huge +8. Never a number, and never for what the game has counted.
 - **His Action happens as he wrote it.** "I become the fittest man in London" makes him that. Telling the Advisor to set one does it too.
 - **Research** goes on raising its fields, and technologies go on making some of them rise faster.
-- **Nothing falls by itself.** Today a missed gym month and a quiet month take points off. That goes. Only his own Action, or something the story really takes from him, brings one down.
+- **A bar left alone for a month eases down** (his word, 17:10). When nothing has built it for 30 days it loses a point a week, till something builds it again. It never goes under where he began the game. A routine he keeps up counts as building it, so a long skip with the gym on his schedule takes nothing off Fitness.
+  - It is told where the rises are, "Fitness −2: no training for six weeks", so he sees why.
+  - The month and the point a week are the planner's figures for his "like a month": two numbers in the one file, easy to change.
+  - The old ways of falling go: Fame's 1.5 a month from the first day, and a routine's fade after 14 days.
 
 ## In a time skip
 
@@ -95,8 +98,10 @@ Partners, wives, children and Fortune, counted as today. Scenes. His looks. Old 
 
 **Beside Claude B's inventory:** what he wears, drinks or takes may lift a bar for a while. This plan gives that one door, a list of lifts with an end date; how much each thing gives is his plan's to say. The two are agreed before either is built.
 
-## For the owner to say
+## What the owner has said
 
-1. **Do the ten bars and what each does look right?**
-2. **Nothing ever falls by itself:** right? *(Meant yes.)*
-3. **Suspicion goes:** right? *(Meant yes.)*
+25 December, 17:10:
+
+1. The ten bars and what each does: **"Look good".**
+2. Whether they may fall: **"Lets say they can drop but if you skip like a month".** Taken as: left alone for a month. The rule is under "He never sets one by hand".
+3. Suspicion goes: **"YES".**
