@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/businessDays.js paidOut, recap.js, turf/ground.js withBoss, people.js, recordChanges.js (docs/integration/first-summer).
+  {
+    id: "2026-12-first-summer",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "From February to the summer",
+      items: [
+        "A business in your own name is paid out of your bank and then the cash on you, so it no longer goes short while you're carrying plenty. The form to start one counts your cash too.",
+        "The money on Your week adds up: under the six largest sums it says what the smaller ones come to.",
+        "A gang's boss who joins you is somebody you know, so you can text them.",
+        "Someone's card no longer says \"not met yet\" once you've met them.",
+        "Small sums in Saved to your records are exact: £1,500 is £1.5k, not £2k.",
+      ],
+    }],
+  },
   // src/SceneMaker/js/page (page.js, folk.js, others.js), stage/stage.js pieceOf.
   {
     id: "2026-12-maker-put-right",
