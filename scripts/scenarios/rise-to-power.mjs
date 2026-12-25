@@ -22,7 +22,7 @@ const once = (whole, now, instead) => {
 
 // --- What it's called ---
 Object.assign(pack.scenario, {
-  id: "fate-rise-to-power", name: "Fate: Rise to Power", heroTitle: "Fate: Rise to Power", eyebrow: "Scenario version 1.1",
+  id: "fate-rise-to-power", name: "Fate: Rise to Power 1.1", heroTitle: "Fate: Rise to Power 1.1", eyebrow: "Scenario version 1.1",
   subtitle: "Eighteen, broke and furious, with a ring that remembers three lives of conquest.",
   heroSubtitle: "Britain, 1 January 2016. A drug company priced your mother's treatment out of reach and she died. Your father's heart gave out months later. The man who set the price has just been knighted. You're 18, a genius, nearly broke, and there's a ring on your finger that remembers three lives of conquest. Make them pay, then take everything else.",
   description: [
