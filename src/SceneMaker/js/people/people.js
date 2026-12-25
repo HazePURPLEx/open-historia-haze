@@ -53,6 +53,7 @@ class Person {
     this.bones = {}; const list = meta.bones.map((n) => { const b = new Bone(); b.name = n; return this.bones[n] = b; });
     meta.parents.forEach((p, i) => (p < 0 ? root : list[p]).add(list[i]));
     this.skeleton = new PeopleSkeleton(list, list.map(() => new Matrix4()));
+    this.raised = { value: new Vector2() }; this.pit = { value: new Vector3() };
     this.skeleton.before = () => this.#lap();   // also right before each picture, whoever moved the bones
     this.meshes = []; this.worn = {}; this.small = {}; this.settled = Promise.resolve();
     // Cloth, hair and skin give way to whatever presses on them; the movement says where that is.
@@ -193,7 +194,7 @@ class Person {
       this.small[slot] = { key, found: parts.found, hides: parts[0]?.hides, parts: parts.map((p, i) => {
         const n = p.pos.length / 3, g = new BufferGeometry(); g.setIndex(attr(n < 65536 ? Uint16Array.from(p.tri) : p.tri, 1)); for (const [k, v, w, norm] of [["position", p.pos, 3], ["normal", p.nor, 3], ["uv", p.uv, 2], ["part", p.part, 1, true], ["skinIndex", p.si, 4], ["skinWeight", p.sw, 4, true]]) g.setAttribute(k, attr(v, w, norm)); g.setAttribute("arm", attr(this.#arm(g), 1, true));
         if (old) { const o = old[i]; o.mesh.geometry.dispose(); o.mesh.geometry = g; return Object.assign(o, { pos: p.pos, nor: p.nor, whole: null }); }
-        let mat; if (p.kind === "metal") mat = metalMaterial("#ffffff"); else { mat = clothMaterial(this.lib.plain ?? flat(128, 128, 255, 128), this.lib.weave, null, this.press, false); const u = mat.userData.u, [k, rough, fuzz] = FABRICS[p.fabric]; u.kind.value.set((k % 4) * .25, Math.floor(k / 4) * .25); u.rough.value = p.rough ?? rough; u.fuzz.value = fuzz; u.tile.value = p.tile; u.detail.value = p.detail; }
+        let mat; if (p.kind === "metal") mat = metalMaterial("#ffffff"); else { mat = clothMaterial(this.lib.plain ?? flat(128, 128, 255, 128), this.lib.weave, null, this.press, false); const u = mat.userData.u, [k, rough, fuzz] = FABRICS[p.fabric]; u.kind.value.set((k % 4) * .25, Math.floor(k / 4) * .25); u.rough.value = p.rough ?? rough; u.fuzz.value = fuzz; u.tile.value = p.tile; u.detail.value = p.detail; if (slot === "scarf") u.front.value = .014; }
         const mesh = this.#add(g, mat, null); mesh.userData.small = slot; mesh.userData.paint = p.kind === "metal" ? (p.own ? (slot === "watch" ? "watch2" : slot) : null) : p.plain ? null : slot; return { ...p, mesh, mat };
       }) };
     }
@@ -248,30 +249,34 @@ class Person {
   /** The files of a look that aren't here yet, as a promise of all of them (one that can't be had counts as here); null when there is nothing to wait for. */
   coming(look) {
     const d = DEFAULT_LOOK[this.who], late = Object.values(this.#wants({ hair: look?.hair === "long" ? "wavy" : look?.hair ?? d.hair, wear: { ...d.wear, ...look?.wear } })).filter((key) => key && key !== "none" && !this.lib.here.has(`${this.who}.${key}`));
-    return late.length ? Promise.all(late.map((key) => this.lib.garment(this.who, key).catch(() => null))) : null;
+    return late.length ? Promise.all(late.map((key) => this.lib.garment(this.who, key).then(async (g) => { const wait = !g.tie && breath(); if (wait) { await wait; if (!this.gone) this.#tied(g, key); } }).catch(() => null))) : null;   // (and fitted, or the face would be there before the clothes)
   }
-  /** Changes clothes, hair and colours. The new things show when their files are in; the promise says when all of it is, long hair laid and all, or with `early` when they have the new things on. */
-  setLook(look, early = false) {
+  /** Changes clothes, hair and colours. The new things show when their files are in; the promise says when all of it is, long hair laid and all, or with `early` when they have the new things on. `whole`: it is somebody else, so nothing of the last one stays, not even their hair till the new is laid. */
+  setLook(look, early = false, whole = false) {
     if (look?.hair === "long") look = { ...look, hair: "wavy" };   // (a style from before)
     const d = DEFAULT_LOOK[this.who], L = this.look = { ...d, ...look, wear: { ...d.wear, ...look?.wear }, colours: { ...d.colours, ...look?.colours }, show: { ...look?.show } };
     { const s = typeof L.sculpt === "string" ? L.sculpt : ""; const face = typeof L.face === "string" ? L.face : ""; if (s !== (this.sculpted ?? "") || face !== (this.figure.face ?? "")) { this.sculpted = s; const f = this.figure; f.face = face; f.sculpt = s ? unpackSculpt(s, f.n, f.n + (this.patch?.pts.length || 0)) : null; this.setShape(this.shape, true); } }   // (the face they start from, and what was shaped by hand)
     this.skin.userData.u.tone.value.set(hexOf(SKINS, L.skin, d.skin)); this.skin.userData.u.hairTone.value.set(hexOf(HAIR_COLOURS, L.hairColour, d.hairColour)); this.skin.userData.u.beard.value = Math.min(1, Math.max(0, +(L.beard ?? 0))); this.#paint(); this.#marks(); this.eyeMat.userData.u.iris.value.set(hexOf(EYE_COLOURS, L.eyes, d.eyes));
     { const h = L.hide || {}, u = this.skin.userData.u, n = (v, lo, hi, or) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or); u.hideKind.value = Math.max(0, HIDES.indexOf(h.pattern)); u.hideB.value.set(hexOf(COLOURS, h.colour, "navy")); u.hideGlow.value.set(hexOf(COLOURS, h.light, "#7fe3ff")); u.hideSet.value.set(n(h.much, 0, 1, .7), n(h.size, .3, 3, 1), n(h.shine, 0, 1, .5), n(h.glow, 0, 1, 0)); }
     const want = this.#wants(L);
-    const turn = this.turn = {}, bring = (slot, key, tries = 3) => this.lib.garment(this.who, key).then(async (g) => { const wait = !g.tie && breath(); if (wait) { await wait; if (!this.gone) this.#tied(g, key); } return [slot, key, g]; }).catch((e) => tries > 1 && slot === "under" ? bring(slot, key, tries - 1) : (console.warn("people:", key, e.message), [slot, key, null]));
+    const turn = this.turn = {}, bring = (slot, key, tries = 3) => this.lib.garment(this.who, key).then(async (g) => { const wait = !whole && !g.tie && breath(); if (wait) { await wait; if (!this.gone) this.#tied(g, key); } return [slot, key, g]; }).catch((e) => tries > 1 && slot === "under" ? bring(slot, key, tries - 1) : (console.warn("people:", key, e.message), [slot, key, null]));
     const on = Promise.all(Object.entries(want).map(([slot, key]) => key === "none" ? [slot, key, null] : bring(slot, key))).then(async (got) => {
       if (this.gone) return; if (this.turn !== turn) return this.settled; const unseen = !this.root.visible;
       for (const [slot, key, g] of got) {
         if (key !== "none" && !g) continue;                  // it could not be fetched: what they had on stays on
         if (this.worn[slot]?.key === key) continue;
-        this.#off(slot, slot === "hair" && Boolean(g)); if (g) this.#on(slot, key, g); else if (slot === "hair") this.#dropOld();
+        this.#off(slot, slot === "hair" && Boolean(g) && !whole); if (g) this.#on(slot, key, g); else if (slot === "hair") this.#dropOld();
         const wait = unseen && breath(); if (wait) { await wait; if (this.gone) return; if (this.turn !== turn) return this.settled; }   // (nobody sees them yet: one thing at a time)
       }
       this.skin.userData.u.scalp.value = L.hair === "none" ? .34 : .5; // soles lift the whole person; the floor stays where it is
       const lift = this.worn.shoes?.data.meta.lift ?? 0, heel = this.worn.shoes?.data.meta.heel ?? 0; if (lift !== (this.figure.lift ?? 0) || heel !== (this.figure.heel ?? 0)) { this.figure.lift = lift; this.figure.heel = heel; this.setShape(this.shape); }
-      const grows = this.#bearded(); this.#seen(); this.#small(); this.#tuckIn(true); this.#small(true); this.#drape(); this.#colour(); this.#cover(); this.#extras();
+      const grows = this.#bearded(); this.#seen(); this.#small(); this.#tuckIn(true); this.#small(true); this.#drape(whole); this.#colour(); this.#cover(); this.#extras();
       // Swimwear and the like is cut high and fits close: what is worn over it is drawn a little nearer, so that it doesn't show through
-      { const u = this.worn.under, thick = u && !("u_" + u.key in (this.worn.top ?? this.worn.onepiece ?? this.worn.bottom ?? { data: {} }).data); const bow = this.worn.top && this.worn.bottom && !this.worn.bottom.lap && !this.#tucks(); /* (the cord or the button of trousers stays under a top that hangs over them) */ for (const [slot, by] of [["bottom", .010], ["top", .015], ["onepiece", .015], ["over", .019]]) { const f = this.worn[slot]?.mat?.userData.u.front; if (f) f.value = thick ? by : bow && (slot === "top" || slot === "over") ? this.worn.over ? .008 : .012 : 0; } }
+      { const u = this.worn.under, thick = u && !("u_" + u.key in (this.worn.top ?? this.worn.onepiece ?? this.worn.bottom ?? { data: {} }).data); const bow = this.worn.top && this.worn.bottom && !this.worn.bottom.lap && !this.#tucks(); /* (the cord or the button of trousers stays under a top that hangs over them) */ const { over, bottom: b } = this.worn;
+        for (const [slot, by] of [["bottom", .010], ["top", .015], ["onepiece", .015], ["over", .019]]) { const f = this.worn[slot]?.mat?.userData.u.front; if (f) f.value = thick ? by : bow && (slot === "top" || slot === "over") ? over ? .008 : .012 : 0; if (f && over && !over.through && (slot === "top" || slot === "onepiece")) f.value -= .006; }   // (and what is under a jacket a little farther off: it came through beside the lapels)
+        for (const w of [b, this.worn.onepiece]) if (w?.lap) { let hem = 9; for (let i = 1; i < w.pos.length; i += 3) if (w.pos[i] < hem) hem = w.pos[i]; w.mat.userData.u.low.value.set(...(!over?.data.meta.long ? [.016, hem + .14] : [0, 0])); }   // (no calf comes through a narrow hem)
+        if (this.worn.shoes) this.worn.shoes.mat.userData.u.front.value = this.worn.shoes.data.meta.tall && b ? .014 : 0;   // (trousers stay in a long boot)
+        if (over) over.mat.userData.u.low.value.set(over.data.meta.long && (b?.lap || this.worn.onepiece) ? .020 : 0, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 1] + .04); }
       if (this.worn.under) this.root.visible = true;         // never seen before they are dressed
       return grows;
     });
@@ -307,11 +312,11 @@ class Person {
   }
   /** Hair is laid on the head and then, below the neck, on the body and on what is worn. For long hair that is too much for one picture, so once they are seen it is done over several: till then it
       lies as it did (a style just chosen is not seen yet, and the one before it still is). `finish` does what is left at once, for a picture that is wanted now. */
-  #drape() {
-    const h = this.worn.hair, f = this.figure; if (!h) return; const scarf = this.small.scarf?.parts[0], on = [scarf, this.worn.over, this.worn.top, this.worn.onepiece, this.worn.under].filter((w) => w?.pos), now = [h.key, ...on.map((w) => w.key), this.small.scarf?.key, Boolean(this.small.hat)].join(); if (h.lies === now || (this.lay?.h === h && this.lay.now === now)) return;
+  #drape(whole = false) {
+    const h = this.worn.hair, f = this.figure; if (!h) return; const scarf = this.small.scarf?.parts[0], on = [scarf, this.worn.over, this.worn.top, this.worn.onepiece, this.worn.under].filter((w) => w?.pos), now = [h.key, ...on.map((w) => w.key), this.small.scarf?.key, Boolean(this.small.hat)].join(); if (h.lies === now || (!whole && this.lay?.h === h && this.lay.now === now)) return;
     this.#stopLaying(); this.#fit(h); const hung = h.mesh.geometry.attributes.position.array.slice(), hair = hung.slice(), rests = new Float32Array(hung.length / 3), lay = this.lay = { h, now, hung, hair, rests, over: f.sculpt?.slice() ?? null, work: draping(hair, [{ pos: f.pos, nor: f.nor }, ...on], scarf ? scarf.rises : f.joints[f.meta.bones.indexOf("neck01") * 6 + 1] + .04, rests) };
     lay.ended = new Promise((done) => { lay.end = done; }); if (!this.root.visible || !globalThis.document || document.hidden) { this.finish(); return; }
-    const step = () => { if (this.lay !== lay) return; const from = performance.now(), long = Math.min(60, Math.max(6, (from - (lay.last ?? from)) / 3)); let r; do r = lay.work.next(); while (!r.done && (document.hidden || performance.now() - from < long)); lay.last = performance.now();   // (a third of what a picture takes, where pictures are slow: it would go on for seconds otherwise)
+    const step = () => { if (this.lay !== lay) return; const from = performance.now(), long = Math.min(60, Math.max(6, (from - (lay.last ?? from)) / 3)); let r; do r = lay.work.next(); while (!r.done && (whole || document.hidden || performance.now() - from < long)); lay.last = performance.now();   // (a third of what a picture takes, where pictures are slow: it would go on for seconds otherwise)
       if (r.done) this.#laid(lay); else lay.timer = setTimeout(step, 0); }; step(); if (this.lay !== lay) return;
     if (h.laid) this.#fit(h, true); else h.mesh.visible = false;
   }
@@ -345,10 +350,10 @@ class Person {
     if (g.data.meta.kind === "hair") return this.#hair(slot, key, g);
     if (g.data.meta.kind === "metal") return this.#metal(slot, key, g);
     const d = g.data, geo = new BufferGeometry(), n = d.V.length, { tri, few, nor, tie, sk } = this.#ties(g, key);
-    geo.setIndex(attr(Uint16Array.from(this.lib.light ? d.L : d.I), 1)); geo.setAttribute("position", attr(new Float32Array(n * 3), 3)); geo.setAttribute("normal", attr(new Float32Array(n * 3), 3));
+    geo.setIndex(attr(Uint16Array.from(this.lib.light && d.meta.slot !== "shoes" ? d.L : d.I), 1));   /* (shoes are never thinned: they lose their laces, and the sole its shoe) */ geo.setAttribute("position", attr(new Float32Array(n * 3), 3)); geo.setAttribute("normal", attr(new Float32Array(n * 3), 3));
     geo.setAttribute("uv", attr(Float32Array.from(d.uv, (v) => v / 32767), 2)); geo.setAttribute("part", attr(d.part ?? new Uint8Array(n), 1, true));
     geo.setAttribute("skinIndex", attr(spread(sk.I, d.V, 4, new Uint8Array(n * 4)), 4)); geo.setAttribute("skinWeight", attr(spread(sk.W, d.V, 4, new Uint8Array(n * 4)), 4, true));
-    geo.setAttribute("arm", attr(this.#arm(geo), 1, true)); if (/top|bottom|onepiece|shoes/.test(slot)) geo.setAttribute("inner", attr(new Uint8Array(n), 1, true)); const long = d.meta.slot === "onepiece" && !d.meta.legs || d.meta.long || /skirt/.test(key), lap = long || /top|over|onepiece/.test(d.meta.slot) ? { value: new Vector2() } : null, loose = long && (d.meta.slot === "over" ? "coat" : "skirt"), mat = clothMaterial(g.map, this.lib.weave, lap, this.press, loose), u = mat.userData.u, [k, rough, fuzz] = FABRICS[d.meta.fabric] ?? FABRICS.cotton;
+    geo.setAttribute("arm", attr(this.#arm(geo), 1, true)); if (/top|bottom|onepiece|shoes/.test(slot)) geo.setAttribute("inner", attr(new Uint8Array(n), 1, true)); const long = d.meta.slot === "onepiece" && !d.meta.legs || d.meta.long || /skirt/.test(key), lap = long || /top|over|onepiece/.test(d.meta.slot) ? { value: new Vector2() } : null, loose = long && (d.meta.slot === "over" ? "coat" : "skirt"), mat = clothMaterial(g.map, this.lib.weave, lap, this.press, loose), u = Object.assign(mat.userData.u, { raised: this.raised, pit: this.pit }), [k, rough, fuzz] = FABRICS[d.meta.fabric] ?? FABRICS.cotton;
     u.kind.value.set((k % 4) * .25, Math.floor(k / 4) * .25); u.rough.value = d.meta.rough ?? rough; u.fuzz.value = fuzz; u.tile.value = d.meta.tile ?? 12; u.side.value = d.meta.side ?? 1; u.ahead.value = { top: .009, over: .006 }[slot] ?? 0;   /* (a tie always lies on its shirt) */ u.detail.value = d.meta.detail ?? .6;
     if (u.deep) u.deep.value = { under: .006, bottom: .0035 }[slot] ?? 0;
     const w = this.worn[slot] = { key, data: d, mat, tie, sk, tri, few, long, out: g.out ??= /top|onepiece|bottom|over/.test(slot) && d.tn ? Float32Array.from(d.tn, (v) => v / 127) : null, pos: new Float32Array(d.pos.length), nor, lap, mesh: this.#add(geo, mat, d.V) };
@@ -400,8 +405,9 @@ class Person {
   }
   /** Skin under cloth is not drawn, so it can never come through. */
   #cover() {
+    const high = (P) => { let h = -9; for (let i = 1; i < P.length; i += 3) if (P[i] > h) h = P[i]; return h; };
     const whole = Object.values(this.worn).filter((w) => !w.through), d = this.figure.data, all = d.bodyI, hide = new Uint8Array(all.length / 6 + 1), bare = whole.find((w) => w.data.bare)?.data.bare;   // (bare shoulders: no straps of what is worn beneath, so there is skin)
-    for (const w of whole) { const c = this.lapped && w.data.cover2 || w.data.cover; const b = w === this.worn.under && bare; if (c) for (let i = 0; i < hide.length; i++) if (c[i >> 3] & (1 << (i & 7)) && !(b && b[i >> 3] & (1 << (i & 7)))) hide[i] = 1; }
+    for (const w of whole) { const c = this.lapped && w.data.cover2 || w.data.cover; const b = w === this.worn.under && bare, rim = w.data.meta.tall ? high(w.data.pos) - .05 : 9, leg = (i) => rim > 8 || d.pos[d.bodyV[all[i * 6]] * 3 + 1] < rim; /* (the leg goes on down into a long boot, or its opening is ragged with what isn't there) */ if (c) for (let i = 0; i < hide.length; i++) if (c[i >> 3] & (1 << (i & 7)) && leg(i) && !(b && b[i >> 3] & (1 << (i & 7)))) hide[i] = 1; }
     const gloved = this.small.gloves?.hides; if (gloved) for (let i = 0; i < hide.length; i++) if (gloved[i]) hide[i] = 1;
     // nor in the armpit of anything with sleeves: cloth folds there when an arm moves, and what is behind the fold is more cloth, never skin
     let pit = null; if (whole.some((w) => /top|onepiece|over/.test(w.data.meta.slot) && !w.data.meta.sleeveless)) {
@@ -432,8 +438,8 @@ class Person {
       bottom.mesh.geometry.setIndex(attr(Uint16Array.from(keep), 1));
     }
     for (const w of [top, bottom, this.worn.onepiece, this.worn.shoes]) if (w) {   // under a jacket, or tucked in: drawn in, and left out where it is well under
-      const V = w.data.V, on = w.mesh.geometry.attributes.inner; let I = w === bottom ? w.mesh.geometry.index.array : this.lib.light ? w.data.L : w.data.I; if (w !== bottom) on.array.fill(0);
-      for (const [a, by] of this.#pairs()) if (a === w && w.beneath?.[by.key]) { const { inner, gone: g0 } = hidden(w.beneath[by.key], V, I, by === top ? .045 : by.data.meta.sleeveless && w === top ? .05 : w === bottom && by.data.meta.long ? .16 : .03); for (let v = 0; v < V.length; v++) on.array[v] = Math.max(on.array[v], 255 * inner[v]); const gone = w === top && by === bottom && this.small.belt ? tuckedAway(w.data.pos, V, I, by.data.pos) : g0; if (by === this.worn.shoes || (w === top && by === bottom && !this.small.belt)) { let high = -9; const Q = by.data.pos, P = w.data.pos; for (let i = 1; i < Q.length; i += 3) high = Math.max(high, Q[i]); high -= w === top ? .055 : .035; for (let t = 0; t < I.length; t += 3) if (P[V[I[t]] * 3 + 1] < high && P[V[I[t + 1]] * 3 + 1] < high && P[V[I[t + 2]] * 3 + 1] < high) gone[t / 3] = 1; }   /* (in a long boot there is no trouser leg to see, nor a shirt's tail in trousers) */ if (gone.some(Boolean)) I = I.filter((_, i) => !gone[(i / 3) | 0]); }
+      const V = w.data.V, on = w.mesh.geometry.attributes.inner; let I = w === bottom ? w.mesh.geometry.index.array : this.lib.light && w !== this.worn.shoes ? w.data.L : w.data.I; if (w !== bottom) on.array.fill(0);
+      for (const [a, by] of this.#pairs()) if (a === w && w.beneath?.[by.key]) { const { inner, gone: g0 } = hidden(w.beneath[by.key], V, I, by === top ? .045 : by.data.meta.sleeveless && w === top ? .05 : (w === bottom || w === this.worn.onepiece) && by.data.meta.long ? .16 : .03); for (let v = 0; v < V.length; v++) on.array[v] = Math.max(on.array[v], 255 * inner[v]); const gone = w === top && by === bottom && this.small.belt ? tuckedAway(w.data.pos, V, I, by.data.pos) : g0; if (by === this.worn.shoes || (w === top && by === bottom && !this.small.belt)) { let high = -9; const Q = by.data.pos, P = w.data.pos; for (let i = 1; i < Q.length; i += 3) high = Math.max(high, Q[i]); high -= w === top ? .055 : .035; for (let t = 0; t < I.length; t += 3) if (P[V[I[t]] * 3 + 1] < high && P[V[I[t + 1]] * 3 + 1] < high && P[V[I[t + 2]] * 3 + 1] < high) gone[t / 3] = 1; }   /* (in a long boot there is no trouser leg to see, nor a shirt's tail in trousers) */ if (gone.some(Boolean)) I = I.filter((_, i) => !gone[(i / 3) | 0]); }
       on.needsUpdate = true; if (w !== bottom || I !== w.mesh.geometry.index.array) w.mesh.geometry.setIndex(attr(Uint16Array.from(I), 1));
     }
     const under = this.worn.under;
@@ -471,7 +477,14 @@ class Person {
     this.throat.visible = !this.headless && this.head.visible && get("teeth") > .02;
     const x = (f.lookX || 0) * .5, y = -(f.lookY || 0) * .38; this.eyeL.rotation.set(y, x + .02, 0); this.eyeR.rotation.set(y, x - .02, 0); this.eyeMat.userData.u.look.value.set(Math.sin(x), -Math.sin(y));
   }
-  #lap() { for (const g of [this.worn.top, this.worn.bottom, this.worn.onepiece, this.worn.over]) if (g?.lap) { ["L", "R"].forEach((q, i) => g.lap.value.setComponent(i, Math.min(1, Math.max(0, (1 - this.bones["upperleg02." + q].matrixWorld.elements[5]) * 1.28 - .08)))); if (g.lays && (!this.along || Math.max(g.lap.value.x, g.lap.value.y) > 0)) this.#lays(g); } }
+  /** How far each arm is lifted from how it hung when the clothes were made: the shade in the armpit goes with it (clothMaterial). */
+  #lifted() {
+    const J = this.figure.joints, up = this.bones.spine01.matrixWorld.elements; ["L", "R"].forEach((q, i) => {
+      const a = this.bones["upperarm01." + q].matrixWorld.elements, b = this.bones["lowerarm01." + q].matrixWorld.elements, m = this.figure.meta.bones.indexOf("upperarm01." + q) * 6, n = this.figure.meta.bones.indexOf("lowerarm01." + q) * 6, down = (x, y, z, u, v, w) => Math.acos(Math.max(-1, Math.min(1, -(x * u + y * v + z * w) / (Math.hypot(x, y, z) * Math.hypot(u, v, w) || 1))));
+      const t = Math.min(1, Math.max(0, (down(b[12] - a[12], b[13] - a[13], b[14] - a[14], up[4], up[5], up[6]) - down(J[n] - J[m], J[n + 1] - J[m + 1], J[n + 2] - J[m + 2], 0, 1, 0) - .1) / .8)); this.raised.value.setComponent(i, t * t * (3 - 2 * t)); if (!i) this.pit.value.set(J[m] - .015, J[m + 1] - .07, J[m + 2]);
+    });
+  }
+  #lap() { this.#lifted(); for (const g of [this.worn.top, this.worn.bottom, this.worn.onepiece, this.worn.over]) if (g?.lap) { ["L", "R"].forEach((q, i) => g.lap.value.setComponent(i, Math.min(1, Math.max(0, (1 - this.bones["upperleg02." + q].matrixWorld.elements[5]) * 1.28 - .08)))); if (g.lays && (!this.along || Math.max(g.lap.value.x, g.lap.value.y) > 0)) this.#lays(g); } }
   /** Hair swings a little behind the head and hangs towards the floor however the head is turned. */
   update(dt = 0) {
     // a skirt lies on the legs when they are raised, seated or lying, and does not stand out from them
