@@ -179,6 +179,7 @@ const NEW_UPDATES = [
         "Far more clothes: jackets and coats that go over a top, suits and ties, dresses, skirts, hoodies, heels and long boots, sunglasses, and patterns.",
         "Every garment is cut again: clean lines, a few soft folds, straight trouser legs, dresses that fall, and shoes with laces, soles and heels.",
         "Hats, scarves, gloves, belts and watches, and new jewellery: crosses, a crucifix, lockets and pearls. They're under Clothes.",
+        "Skirts, dresses and coats lie over the lap when somebody sits, and hands rest on them.",
         "Swimwear, nightwear and underwear to choose from: swimsuits, swim shorts, pyjamas, dressing gowns and more.",
         "Two new places for your scenes: a café and an office. The living room and the bedroom have new furniture, doors and pictures.",
         "Faces move as a whole: cheeks and eyes go with a smile, a laugh shows teeth, and lips shape words. Four new faces to pull: Warm, Amused, Worried and Cross.",
