@@ -35,6 +35,7 @@ import { normalizeFormations } from "./formations.js";
 import { normalizeUnits } from "./units.js";
 import { normalizeSpace } from "./space/atWork.js";
 import { spaceMoved } from "./space/program.js";
+import { highKept, highMoved } from "./drugs.js";
 import { gangsKept, gangsMoved } from "./turf/trade.js";
 import { normalizeWarOrders } from "./warOrders.js";
 import { regionsMoved, withRegionsBack } from "./regions/days.js";
@@ -42,7 +43,7 @@ import { normalizeRegions } from "./regions/kept.js";
 import { officesMoved, withOfficesKept } from "./leadersChanged.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "offices", "gangs"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "offices", "gangs", "high"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -57,6 +58,8 @@ const NORMALIZE = {
   laws: normalizeLaws,
   // How the gangs stand with him, his fights and what he runs on his streets (turf/ground.js, turf/trade.js).
   gangs: gangsKept,
+  // Who is on something today (drugs.js).
+  high: highKept,
   lifeThreads: value => ({ dropped: droppedThreads(value) }),
   votes: normalizeVotes, countrySums: normalizeSums, regions: (value) => normalizeRegions(value) || {}, warOrders: normalizeWarOrders, hisUnits: normalizeUnits, hisFormations: normalizeFormations, hisSpace: normalizeSpace,
   domesticEligibility: value => list(value),
@@ -565,6 +568,7 @@ const NOTES_OF = {
   laws: () => ["Legislation updated"],
   // What he did for a side of a vote (votes.js), and how his country feels about its government (countrySums.js).
   gangs: gangsMoved,
+  high: highMoved,
   votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"], warOrders: () => ["Your part in a war changed"], hisUnits: unitsMoved, hisSpace: spaceMoved, hisFormations: () => ["Your formations changed"],
   offices: (before, after) => Object.entries(officesMoved(before, after)).slice(0, 4).map(([country, was]) => {
     const now = after?.politicalActors?.byPolity?.[country], name = (holder) => (typeof holder === "string" ? holder : holder?.name) || "nobody";

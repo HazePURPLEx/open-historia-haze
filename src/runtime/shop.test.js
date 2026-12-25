@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { DRUGS, canOffer, drugById, hisDrugs, highText, offerText, onNow, saidYes, takeOne, theirHighText, tookIt, withoutTakes } from "./drugs.js";
 import { BLACK_MARKET, SHOP, buyFrom, goodsById } from "./shop.js";
 import { fortuneOf, normalizeCharacter } from "./character.js";
+import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 
 const day = "2016-03-04";
 const world = (more = {}) => ({
@@ -54,4 +55,10 @@ test("somebody else takes it only by saying yes, grown up and known to be", () =
   assert.equal(saidYes(["TAKES > yes"]), true); assert.equal(saidYes(["TAKES > no"]), false); assert.equal(saidYes(["She takes it, yes"]), false); assert.equal(saidYes(undefined), false);
   assert.deepEqual(withoutTakes(["TAKES > yes", "[HOUSEHOLD] x"]), ["[HOUSEHOLD] x"]);
   assert.match(offerText(drugById("ecstasy")), /you know what it is/);
+});
+test("an Undo of a drug gives it back and takes away what it did (B-131)", () => {
+  const has = { ...buyFrom(world(), "United Kingdom", { id: "drug-weed", many: 3, date: day }).world, recordChanges: [] }, taken = takeOne(has, "weed", day).world;
+  assert.equal(hisDrugs(taken)[0].item.quantity, 2); assert.equal(onNow(taken, "", day).length, 1);
+  const kept = withRecordChange(has, taken, { id: "one", date: day, player: "United Kingdom" }); assert.match(kept.recordChanges[0].notes.join("\n"), /You: Weed, till the day is over/);
+  const { world: back, blocked } = undoRecordChange(kept, "one"); assert.equal(blocked, ""); assert.equal(hisDrugs(back)[0].item.quantity, 3); assert.equal(onNow(back, "", day).length, 0);
 });

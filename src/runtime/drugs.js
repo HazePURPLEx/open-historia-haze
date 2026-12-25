@@ -31,6 +31,9 @@ export const itemIdOf = (drug) => `drug-${drug.id}`;
 export const drugOfItem = (item) => DRUGS.find((drug) => itemIdOf(drug) === item?.id) || null;
 
 const rows = (world) => (Array.isArray(world?.high) ? world.high : []).map((row) => ({ who: clean(row?.who), drug: clean(row?.drug, 20), date: clean(row?.date, 12) })).filter((row) => drugById(row.drug) && row.date);
+// For the history of changes (runtime/recordChanges.js): who is on what, so that an Undo gives back the drug and takes away what it did; and a change to it in plain words.
+export const highKept = (value) => rows({ high: value });
+export const highMoved = (before, after) => { const was = highKept(before), now = highKept(after), same = (a, b) => fold(a.who) === fold(b.who) && a.drug === b.drug && a.date === b.date; return now.filter((row) => !was.some((old) => same(old, row))).map((row) => `${row.who || "You"}: ${drugById(row.drug).name}, till the day is over`); };
 // What somebody ("" for him) is on today: the drugs, each once.
 export const onNow = (world, who, date) => (date ? rows(world).filter((row) => fold(row.who) === fold(who) && row.date === date).map((row) => drugById(row.drug)) : []);
 // Only today's are kept: yesterday's have worn off.
