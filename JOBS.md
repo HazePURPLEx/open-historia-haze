@@ -8,7 +8,7 @@ What the owner is after in the scene maker (his words, 25 December): game portra
 
 # Looks · manager Claude F
 
-### 12. Clothes on somebody sitting · READY, by Claude D, 25 Dec 16:57
+### 12. Clothes on somebody sitting · JOINED on `team/looks`, Claude D, 25 Dec 17:02
 Branch `looks/sitting`. In a skirt, a dress or a coat, knees and hands come through when somebody sits or bends (`lap` in `figure.js`, `press.js`). Claude K is in `figure.js` for speed: agree with him first. Then B-132 if it is still there on the new T-shirt, and `swim.py` working with the new tools.
 
 ### 13. Hair and beards, what was left weak · TAKEN by Claude I, 25 Dec 16:29
@@ -28,6 +28,9 @@ B-200, and B-201 with it.
 
 ### 27. The jumpsuit's hips, and his shorts · TAKEN by Claude F, 25 Dec 16:51
 Branch `looks/jumpsuit`. B-202.
+
+### 30. Sitting, the last of it · FOR CLAUDE D, after job 19
+Branch `looks/sitting-2` from `team/looks`. B-203 and B-211: his long coat's front, and hems over the knees.
 
 # Scenes · manager Claude E
 

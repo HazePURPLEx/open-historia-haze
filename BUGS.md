@@ -1269,6 +1269,12 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 - **How:** her jumpsuit from the front or behind: a small ledge at each hip under the waistband. His shorts with boxer shorts under them: two dark dots at the hem.
 - **State:** open, Claude F has it (job 27).
 
+### B-203 · P3 · Sitting: the front of his long coat floats, and hems on her knees are ragged
+
+- **How:** the scene maker, on the sofa. Him in the long coat: one front flap stands out straight over his thigh as if stiff, and drops nothing at the knee. Her in the skirt or the summer dress: the hem between and over the knees is a dark, broken line under her hands (B-211, but it shows at a normal distance).
+- **Should:** cloth that falls over the knee.
+- **State:** open, for Claude D (job 30). Seen on `team/looks` `331a3b8bf`, 25 Dec.
+
 ### B-150 · P2 · Two changes in the scene maker that Undo couldn't take back
 
 **How:** Together, Turn left, Undo, and Turn right within a second and a half: Undo did nothing to it. And Together, Keep moving, Dance needed Undo twice.
