@@ -3,7 +3,7 @@ import json,os,re,subprocess,sys
 from PIL import Image
 H=os.path.dirname(os.path.abspath(__file__)); R=os.path.abspath(H+'/../../src/SceneMaker/js')+'/'
 N=json.loads(subprocess.run(['node','-e',f"import('{R}people/names.js').then(m=>console.log(JSON.stringify({{h:m.HEADS,w:m.WARDROBE,f:m.FAMILIES}})))"],capture_output=True,text=True,check=True).stdout)
-SKIN=dict(white='fair',mideast='olive',eastasian='light',african='brown'); EYES=dict(white='green',mideast='brown',eastasian='darkbrown',african='darkbrown'); FAM={r['key']:f['key'] for f in N['f'] for w in ('her','him') for r in f[w]}; DARK=dict(her=('afro','braids','curls'),him=('afro',))
+SKIN=dict(white='fair',mideast='olive',eastasian='light',african='brown',best='fair'); EYES=dict(best='green',white='green',mideast='brown',eastasian='darkbrown',african='darkbrown'); FAM={r['key']:f['key'] for f in N['f'] for w in ('her','him') for r in f[w]}; DARK=dict(her=('afro','braids','curls'),him=('afro',))
 heads={w:[r['key'] for r in N['h'][w]] for w in ('her','him')}; hair={w:[r['key'] for r in N['w'][w]['hair'] if r['key']!='none'] for w in ('her','him')}
 if sys.argv[1]=='spec':
     o=[]

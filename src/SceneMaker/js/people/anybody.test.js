@@ -13,6 +13,6 @@ test("most are in their twenties and thirties; a known age is theirs, and change
   for (const age of [17, 5, NaN, "9", null]) assert.deepEqual(anybody("her", "Ana", { age }), a); assert.equal(anybodies("her", ["Ana"], () => 46)[0].shape.age, 46);
 });
 test("they differ: every face, every hairstyle and every skin is somebody's, and next to nobody shares both face and hair", () => {
-  for (const w of ["her", "him"]) { const all = names.map((n) => anybody(w, n).look), of = (f) => new Set(all.map(f)).size; assert.equal(of((l) => l.face ?? ""), N.HEADS[w].length); assert.ok(of((l) => l.hair) >= N.WARDROBE[w].hair.length - 1); assert.equal(of((l) => l.skin), N.SKINS.length); assert.equal(new Set(names.map((n) => JSON.stringify(anybody(w, n)))).size, names.length); }
+  for (const w of ["her", "him"]) { const all = names.map((n) => anybody(w, n).look), of = (f) => new Set(all.map(f)).size; assert.equal(of((l) => l.face ?? ""), N.HEADS[w].filter((h) => !h.unsaid).length); assert.ok(of((l) => l.hair) >= N.WARDROBE[w].hair.length - 1); assert.equal(of((l) => l.skin), N.SKINS.length); assert.equal(new Set(names.map((n) => JSON.stringify(anybody(w, n)))).size, names.length); }
 });
 test("people seen together never have the same look", () => { for (let i = 0; i < 390; i += 5) { const l = anybodies("her", names.slice(i, i + 5)).map(({ look }) => `${look.face ?? ""}|${look.hair}`); assert.equal(new Set(l).size, 5); } const twice = anybodies("her", ["Ana", "Ana"]); assert.notDeepEqual(twice[0], twice[1]); assert.deepEqual(twice[0], anybody("her", "Ana")); });
