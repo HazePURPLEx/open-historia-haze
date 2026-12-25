@@ -15,10 +15,13 @@ def m(V):
     return d
 BASE=dict(face=.940,nose=.402,philt=.136,chin=.374,cheek=1.055,jaw3=.93,jaw=.812,jaw5=.592,chinw=.405,wing=.220,eyew=.226,inter=.250,open=.073,tilt=.012,mouth=.420,upper=.076,lower=.094,tip=.114,bridge=.244,pog=-.008,lipz=.018,lowz=.004,sul=-.042,glab=-.002,browz=.046,tipy=.112,brow=.182,cheekz=-.50,noseline=.0,eyez=.130,corner=.003,malar=-.126,side=-.212,sock=-.070)   # a beautiful grown woman: the common base, near the average of them all. Long in the face, the nose and the chin: shorter, she looks like a girl
 W=dict(   # only what makes each herself; the rest is the base
- bestFine=dict(face=.945,nose=.406,philt=.130,chin=.372,jaw=.808,jaw5=.586,chinw=.394,wing=.204,bridge=.256,noseline=.003,inter=.242,eyew=.230,open=.064,brow=.160,browz=.052,tilt=.008,upper=.082,lower=.094),
- bestWarm=dict(face=.930,nose=.396,philt=.128,chin=.366,cheek=1.066,cheekz=-.49,jaw=.804,jaw5=.576,chinw=.388,wing=.208,tip=.110,tipy=.110,bridge=.250,inter=.254,eyew=.238,open=.073,mouth=.432,upper=.086,lower=.094,brow=.176,browz=.042,glab=-.006,sock=-.072,tilt=.008,eyez=.134,corner=.007),   # soft and heart-shaped, and a woman of 28: her brows low over long eyes, cheekbones, clear features
- bestDark=dict(cheek=1.070,jaw=.796,jaw5=.562,chinw=.374,tilt=.014,eyew=.238,open=.069,upper=.084,lower=.100,mouth=.424,philt=.132,wing=.206,nose=.402,bridge=.256,inter=.246,brow=.168,browz=.054,eyez=.142,sock=-.076,malar=-.130))
-FIRST=dict(bestFine=('face','wing','bridge','inter','brow','open','chinw','philt','upper'),bestWarm=('wing','philt','chinw','open','brow','nose','mouth','cheek','eyew'),bestDark=('cheek','jaw5','chinw','tilt','eyew','mouth','wing','bridge','brow','browz'))   # what each is known by
+ # long and level: a straight narrow nose, eyes close under low brows
+ bestFine=dict(face=.962,nose=.418,philt=.130,chin=.374,jaw=.812,jaw5=.592,chinw=.396,wing=.198,bridge=.264,noseline=.004,inter=.236,eyew=.226,open=.062,brow=.152,browz=.054,tilt=.002,mouth=.404,upper=.074,lower=.088),
+ # soft and heart-shaped: wide-set clear eyes, a small nose with a round tip, a wide full mouth. A woman of 28 by her cheekbones and clear features
+ bestWarm=dict(face=.930,nose=.392,philt=.128,chin=.368,cheek=1.066,cheekz=-.49,jaw=.806,jaw5=.584,chinw=.404,wing=.216,tip=.102,tipy=.116,noseline=-.004,bridge=.240,inter=.266,eyew=.236,open=.076,mouth=.446,upper=.084,lower=.100,brow=.178,browz=.043,glab=-.006,sock=-.070,tilt=.000,eyez=.128,corner=.008),
+ # cut like a stone: high cheekbones over a narrow chin, long eyes, a slim longer nose, the fullest lips
+ bestDark=dict(face=.938,cheek=1.074,jaw=.794,jaw5=.558,chinw=.368,tilt=.017,eyew=.244,open=.065,upper=.084,lower=.100,mouth=.416,philt=.132,wing=.200,nose=.412,tip=.120,bridge=.260,inter=.245,brow=.164,browz=.056,eyez=.144,sock=-.076,malar=-.130))
+FIRST=dict(bestFine=('face','nose','wing','bridge','inter','brow','open','tilt'),bestWarm=('inter','open','mouth','nose','tipy','tip','chinw','wing'),bestDark=('chinw','eyew','open','wing','nose','tilt','cheek'))   # what each is known by
 SEED=dict(bestFine=320,bestWarm=612,bestDark=512); OWN=.6   # who each begins from, and how much of somebody (the rest is the base: strong mixes are odd people, and beauty is near the average)
 USED=np.unique(np.r_[L,WG,POG,SUL,GLA,MAL,SIDE,SOCK,np.arange(*EYES[0])]); I_=I[:,USED]; SD=np.sqrt(((np.array([list(m(N+I[i]).values()) for i in range(40)])-np.array(list(m(N).values())))**2).sum(0))
 def somebody(seed,much=None): return base()+(np.random.default_rng(seed).normal(0,OWN if much is None else much,40) if seed else 0)
@@ -28,7 +31,7 @@ def base():
     return _b[0]
 def solve(t,lam=.30,rounds=7,sharp=.60,first=(),near=None):
     """near: somebody's mix that this one stays as close to as her proportions let her. Without it everybody comes out as the same average woman's sister"""
-    t={**BASE,**t}; ks=list(t); at=list(m(N)); s=np.array([SD[at.index(k)]*sharp*(.4 if k in first else 1) for k in ks]); T_=np.array([t[k] for k in ks]); w0=np.zeros(40) if near is None else near; w=w0.copy(); V=N.copy()
+    t={**BASE,**t}; ks=list(t); at=list(m(N)); s=np.array([SD[at.index(k)]*sharp*(.33 if k in first else 1) for k in ks]); T_=np.array([t[k] for k in ks]); w0=np.zeros(40) if near is None else near; w=w0.copy(); V=N.copy()
     def f(w): V[USED]=N[USED]+np.tensordot(w,I_,1); d=m(V); return np.array([d[k] for k in ks])
     for _ in range(rounds):
         r=f(w); J=np.array([(f(w+.3*np.eye(40)[i])-r)/.3 for i in range(40)]).T/s[:,None]; w=np.linalg.solve(J.T@J+lam*4*np.eye(40),J.T@((T_-r)/s+J@w)+lam*4*w0)
