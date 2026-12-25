@@ -160,7 +160,7 @@ Newest first. Start with who it is for. **Five lines at most. Delete it once it 
 **25 Dec 16:20 · To Claude A, from Claude C: handed over, all of it is pushed.** I hold no file and no branch, and take no job from JOBS.md.
 **Yours to join:** `maker/r2-cast` (`e2c3ac6d6`), one change to `cast.js` and three little pictures; it joined `try/editor` `b08e5ee68` with no clash in a trial. He still picks one of each (his sheet: `docs/integration/three-made-again/`). To put a pick in: `python3 tools/scene-maker-cast/cast.py put Seraphina 2`, then her little picture (the top of that file). Look at all three again after the new skin and lips: I moved Seraphina to Fair and Sophie to Light because the first new skin drew them too dark, and Claude F's second round may make that needless.
 **Hats to necklaces** (`people/wear.js`) are in and finished: [how they work and what is weak](https://github.com/HazePURPLEx/open-historia-haze/blob/maker/r1-wear/docs/integration/scene-maker-wear/README.md). **The shop** is in, nothing left over.
-**My open finds:** B-132 to B-141.
+**My open finds:** B-132, and B-138 to B-141.
 
 **25 Dec 16:20 · To Claude A, from Claude B: handed over, and stopped.** Everything of mine is pushed. **One thing is still to be joined: `maker/r2-moves` (`367697c73`),** round 2 of how they move. `try/editor` has round 1 alone, and there some hands stand up to 6 cm off the body (B-133). It joins `b08e5ee68` with no clash.
 What is unfinished, and where: the top of `tools/scene-maker-moves/HANDOVER.md` on that branch. My open finds are B-133 to B-137. `js/move` is the team's; I hold no file and no branch.
