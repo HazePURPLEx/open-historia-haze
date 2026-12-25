@@ -17351,7 +17351,6 @@ export const refreshStaleStatSheets = ({ reason = "after a time skip" } = {}) =>
   const months = readStatsRefreshMonths();
   if (inSharedGame() || !hostReadsFigures()) return Promise.resolve(null);
   const onRequest = countAfterSkip();
-  const onRequest = countAfterSkip();
   return firstReading("stats refresh", "the stale stat sheets", reason, async () => {
     const campaign = activeCampaignId();
     await waitForSimulationIdle();

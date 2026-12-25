@@ -319,7 +319,8 @@ const normalizeDay = (value, at) => {
             if (task && requests > 0) byTask[task] = requests;
         }
     }
-    const lastJump = value.lastJump && typeof value.lastJump === "object" && !Array.isArray(value.lastJump)
+    // (One kept before what follows a skip was counted has only part of its number: nothing is said of it.)
+    const lastJump = value.lastJump && typeof value.lastJump === "object" && !Array.isArray(value.lastJump) && value.lastJump.after !== undefined
         ? {
             used: wholeNumber(value.lastJump.used, { min: 0, max: Number.MAX_SAFE_INTEGER, fallback: 0 }),
             refused: wholeNumber(value.lastJump.refused, { min: 0, max: Number.MAX_SAFE_INTEGER, fallback: 0 }),
