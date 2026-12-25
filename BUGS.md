@@ -951,7 +951,9 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What happens:** he texted Valeria Thorne that he was back, called her "my mirror", named Sophie and said he was her husband. She asked for proof, then blocked him (his picture, 25 Dec 02:17, game date 7 Feb 2016). Each Mirror already has one sentence she knows him by, in 6.2 to 6.7 and in Rise to Power, but no screen shows it to him. Whether she then knows him is left to the AI, which is told "No test and no waiting" and tested him all the same.
 - **Should:** his words: "they need to all have 1 key sentance i can see that will \"remind them\" who i am even if there not sure". Shown to him for each of the three, and when he sends it she knows him, every time.
 - **The sentences there now:** Seraphina: "You ended the world because I went soft. I didn't." Valeria: "Our child still calls you Mother." Sophie: "The saint can come down from the balcony now."
-- **How sure:** read in the code and the scenario files, not played.
+- **Found in his save and log (25 Dec 02:20):** he did use her own words. "I'm awaiting instructions" is one of the private code phrases on Valeria's record, and it made her colder. Her chat is told the code phrases only once she knows him (`mirror.knows === "yes"`), and what only the two of them know is mentioned but never given (`herMirrorText`). So before that the one sentence is all she can go by, and he is never shown it. The same goes for Seraphina and Sophie.
+- **So also:** while she does not know him, give her chat her code phrases and what only the two of them know, as things that tell her it is him. That sends more to the AI in those chats: measure it and ask him first.
+- **How sure:** the code, the scenario and his save agree. Not played.
 - **For the fixer:** a sentence shown and sent whole is a command's exact form, not a keyword search. Claude A is in `people/PersonPage.jsx` and `phoneKit.jsx` now: wait for that, or agree it first.
 - **State:** open. Found by the owner, written down by Claude B. Not started: he is giving the rest of his list first.
 
@@ -961,5 +963,15 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Should:** his words: "this needs to be either automatic or atleast reocnise it". The game records it by itself. Where it can't, the form is filled in already with the country, the office and the name, for one press.
 - **Found while looking:** the form always opens on "Head of government", whatever the news is about. Here that would have put the new president in António Costa's place as prime minister. The scenario has Portugal's head of state as Aníbal Cavaco Silva, with this very vote on 24 January, so everything needed to know the office is on the records.
 - **To mind:** he won on 24 January and in real life took office on 9 March. An elected successor and the day he takes over are two things. No reading the name out of the news's words: the AI's own typed change, or the record's planned vote.
-- **How sure:** the form and Portugal's records are read in the code and the scenario. Why this one was refused is not known yet: the skip's receipt and the debug log say it, and he is sending both.
+- **Why, found in his save (25 Dec 02:20):** the AI did answer rightly, with the winner and the office typed: `set-government`, `headOfState: "Marcelo Rebelo de Sousa"`. It wrote the name beside `patch` and not inside it. `applyPoliticalActorOperation` takes `patch` alone and says "applied": the next vote moved to 2021 and the name was lost without a word. Then the completeness check said "requires a named headOfState result, not a vacancy".
+- **Proved:** the game's own code, run on a copy of his save's scenario. As the AI sent it: Cavaco Silva, next vote 2021. With the name moved inside `patch`: Rebelo de Sousa, next vote 2021.
+- **Taiwan too:** Tsai Ing-wen, 16 January, the same mistake. The record still has Ma Ying-jeou, and the next vote in 2020. His earlier 6.7 games in the same log refused Taiwan and Portugal as well, for other faults in how it was written (no name; no reason or id on the vote).
+- **The fix:** government fields written beside `patch` are moved into it before the operation is applied (a place, not a guess), as is done for other misplaced fields. A vote on the record whose winner is typed needs no id or reason from the AI. Nothing more is sent to it.
+- **His game now:** both countries keep the old president and their votes are spent, so it will not right itself. The form can: "Head of state" for both.
 - **State:** open. Found by the owner, written down by Claude B. Not started.
+
+### B-123 · P3 · The small picture beside a scene stopped with an error, once
+- **Where:** `src/SceneMaker/js/small/sitting.js`, from his log, 25 Dec 01:33:48, 1 January 2016 in the game: "can't access property "at", c is undefined".
+- **What happens:** not known: he hasn't said he saw anything. It came between two scenes, while small pictures were being opened.
+- **How sure:** the log only. The rebuilt scene screen has gone into the test copy since he last built, so see if it still happens first.
+- **State:** open, Claude B. Not started.
