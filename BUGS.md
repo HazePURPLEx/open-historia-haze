@@ -1216,13 +1216,13 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 
 **How:** Underworld, join Airport Road, then Take them over: 2 days. Alone it is 16. Join all seven first and every fight takes a day or so.
 
-**Open, not touched.** A choice: their men could be left out of a fight against themselves. (Claude H, 25 Dec 16:39)
+Left as it is, his word (16:59). The screen says why it is quick: on `team/game` (`13db2ab2e`), tested, not played through in a game. (Claude G, 25 Dec 17:17)
 
 ### B-170 · P2 · The shop and the black market take the bank only, and streets pay in cash
 
 **How:** hold some streets a few weeks: £10,257 on him, £1,730 in the bank, and the shop says "You have £1,730".
 
-**Open, not touched.** A choice: cash too for the black market, or for both, as streets and dealers are paid now. (Claude H, 25 Dec 16:39)
+Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played through in a game. (Claude G, 25 Dec 17:17)
 
 ### B-171 · P3 · A gang's boss he has joined with counts as somebody he never met
 
@@ -1234,13 +1234,13 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 
 **How:** gifts, money sent, streets bought and what they pay go by his own bank and cash. The shop is put right (B-161).
 
-**Open, not touched.** A choice, as a gift or a street may be meant as himself. (Claude H, 25 Dec 16:39)
+**Fixed**, his yes (16:59): on `team/game` (`13db2ab2e`), tested, not played through in a game. (Claude G, 25 Dec 17:17)
 
 ### B-173 · P3 · Small things from the first month
 
 **How:** (1) Rise to Power's text says he is 6'1", lean and very defined, but the fields on Body and looks are not set, so training counts for nothing till he picks. (2) "Your week" lists the six largest sums and doesn't say there are more. (3) The same gym session twice in one morning counts as two. (4) A skip of one day is headed "Your week".
 
-**Open, not touched.** Each a choice. (Claude H, 25 Dec 16:39)
+(1) set for a new game, his yes (16:59); (2) and (4) by Claude H: on `team/game` (`13db2ab2e`). **(3) open,** a choice. (Claude G, 25 Dec 17:17)
 
 ### B-301 · P3 · A piece beside the camera is seen cut open
 - **How:** the scene maker, the bedroom, turned to look at the wall behind: the end of the headboard is cut. The café's counter does the same from close beside it.

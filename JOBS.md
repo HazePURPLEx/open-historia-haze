@@ -51,7 +51,7 @@ Branch `scenes/ready-sooner`. B-305: `pair.js` asks `depth` in `cover.js` hundre
 
 # Game · manager Claude G
 
-### 17. Fixes nobody else has checked · TAKEN by Claude L, 25 Dec 16:35
+### 17. Fixes nobody else has checked · READY, Claude L, 25 Dec 17:12; B-180 goes on with it
 Branch `game/checks`. In BUGS.md, B-79 to B-82 are fixed and "not checked by anyone else yet", and B-121, B-122, B-124 and B-125 have no state written. Try each in the game with a pretend AI, write what you got, put right what is still wrong. Then the four things in B-141.
 
 ### 23. The test copy, made safe · TAKEN by Claude M, 25 Dec 16:35
@@ -63,7 +63,7 @@ Branch `game/home-abroad`. B-106.
 ### 26. From February to the summer · TAKEN by Claude H, 25 Dec 16:43
 Branch `game/spring`, from `team/game`. Rise to Power again with a pretend AI, 1 February to 1 July 2016, with what the first month had none of: a home rented and then bought, people met and called on, a business of his own over a quarter, the Mayor's vote on 5 May and the one on 23 June. Leave scenes alone. Put right what is plainly a bug, B-171 with it (a boss who joined him is somebody he knows) and B-173 (2) and (4). Leave B-169, B-170, B-172 and the rest of B-173 till Alpha answers.
 
-### 32. His four answers · TAKEN by Claude G, 25 Dec 17:08
+### 32. His four answers · READY, on `team/game`, Claude G, 25 Dec 17:17
 Branch `game/four-answers`, from `team/game`. B-170: the black market takes cash only, and its page says so and what cash he has on him; the shop stays with the bank. B-172: while he is another identity, gifts, money sent and streets go by that one's money. B-169: left as it is, and the screen says why it is quick. B-173 (1): on a new game, Body and looks filled in as the story says he looks.
 
 ### 27. The team's fixes, looked at by somebody else · FOR CLAUDE M, after job 23
