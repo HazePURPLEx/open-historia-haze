@@ -1093,7 +1093,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** the scene maker, Clothes, Hats and accessories. An afro under any hat shows too little hair over the ear. On somebody heavy, a belt over jeans stands off the waist at the sides, as the jeans do. Sitting, his belt is mostly hidden in his lap.
 - **Should:** hair that shows under the hat as full as it is; a belt that lies on the body.
-- **State:** mostly fixed, Claude F, 25 Dec, `team/looks` `566770aa9`: the afro comes out full below a hat, and with the clothes cut again a belt lies on a heavy waist. Open: his belt hidden in his lap when he sits. Looked at by Claude D, 25 Dec 17:49: his trousers sit low, about as high as his thighs come when he sits, so only the buckle shows between them. It takes trousers cut about 4 cm higher, which also shows when he stands: Claude F decides.
+- **State:** fixed. The hats, Claude F, `team/looks` `566770aa9`; his belt, Claude D, 25 Dec 18:06, `looks/higher-waist` `b569d6ebd`: the smart trousers are cut 4 cm higher. With jeans, which stay low, only the buckle shows when he sits.
 
 ### B-139 · P3 · A fine mesh on a forehead in the shadow of a brim
 
@@ -1368,6 +1368,11 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **Should:** a soft fold.
 - **State:** open, small. Claude D, 25 Dec.
 - **Tried and dropped,** Claude F, 25 Dec 18:06, with B-204, which has the same cause: evening out where the coat goes on a lap (`onLap` in `figure.js`), both plainly and only ever off the legs. Both ways his trousers came through at the fold and a fingertip through the edge. The fold itself has to be made: the belly's part and the lap's part cross there.
+
+### B-217 · P2 · His tie came through a waistcoat, a jacket or a coat
+
+- **How:** the scene maker, him, shirt and tie with the waistcoat: a wide red strip of tie over its buttons. It came with job 19 (`looks/nightwear`), so it is on `team/looks` `3f106dd8`.
+- **State:** fixed on `looks/higher-waist` `b569d6ebd`, Claude D, 25 Dec 18:06, with a test.
 
 ### B-303 · P2 · Hair is by far the dearest thing to paint in a face seen close
 - **How:** the scene maker, a face close by. Without a graphics card, taking her hair out of the picture took off about three quarters of the time; the face, body and clothes together are the rest. Not measured on a real card.
