@@ -64,5 +64,11 @@ export const peopleInPower = (world, country, { date = "", beats = [] } = {}) =>
     }];
   }).sort((a, b) => b.weight - a.weight);
 };
+// Whether anybody of a country's could be his or owe him, told by names alone: (country) => yes or no. (Only somebody with a card can be either.)
+export const mayHoldPeople = (world, { date = "" } = {}) => {
+  const cards = normalizeCircle(world?.circle).people.filter((card) => !GONE.has(card.status) && (worksForHim(card) || wantOf(card).owes));
+  if (!cards.length) return () => false;
+  return (country) => { const names = [leaderOf(world, country).name, nameOf(getPoliticalProfile(world, country)?.government?.headOfState), ...castOf(country, date).map((one) => one.name)].filter(Boolean); return cards.some((card) => names.some((name) => samePerson(card.name, name))); };
+};
 // How the ones who count lean on a vote: { "<side>": how much they weigh in all }. For who would win a fight inside a party or a cabinet.
 export const leaningsOf = (people, vote) => people.reduce((all, one) => { const side = one.leans.find((lean) => lean.vote === vote)?.side; return side ? { ...all, [side]: (all[side] || 0) + one.weight } : all; }, {});

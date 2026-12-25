@@ -31,6 +31,7 @@ import { coloursOf, nextElectionOf } from "../votes.js";
 import { ownText, warCards } from "../warsTold.js";
 import { countryNowOf, dayOf, figuresOf } from "./figures.js";
 import { friendWord, friendsOf, sameCountry, tiesOf } from "./friends.js";
+import { hisMark } from "./his/hisPlaces.js";
 import { hisSide } from "./his/layers.js";
 import { keptOf, regionsOf } from "./kept.js";
 import { citiesIn, mapKnown, peopleAt, provinceAt, provincesOf, tableProvince } from "./provinces.js";
@@ -66,6 +67,17 @@ const hisOf = (world, date, { find, locate }) => {
 };
 // His robots and where each is (his/robots.js): [{ name, count, say, little, big, id, lost }].
 export const hisRobots = (world, { date = "", find = null, locate = null } = {}) => (mapKnown(world) ? hisOf(world, dayOf(world, date), { find, locate }).robots : []);
+// How strong he is, for the gold edges (his/hisPlaces.js hisMark): { regions: Map(region id -> 1..3), countries: Map(country -> 1..3) }, only where he has
+// something. Worked out once for a world and a day, however often it is drawn. The same `find` and `locate` as mapLayers is given.
+const NO_MARK = Object.freeze({ regions: new Map(), countries: new Map() }), NO_BEATS = Object.freeze([]), marks = new WeakMap();
+export const hisMarks = (world, { date = "", beats = NO_BEATS, player = "", find = null, locate = null } = {}) => {
+  if (!mapKnown(world)) return NO_MARK;
+  const on = dayOf(world, date), { by } = hisOf(world, on, { find, locate }), kept = marks.get(by);
+  if (kept?.player === player && kept.beats === beats) return kept.mark;
+  const mark = readingWorld(world, () => hisMark(world, { by, provinces: provincesOf(world), date: on, beats, player }));
+  marks.set(by, { player, beats, mark });
+  return mark;
+};
 // --- Wars and damage ----------------------------------------------------------------------------------------------------------
 // The province a war is being fought in now: { id, title, by, against, share }, `share` how much of the province the attacker has or is across.
 const warsNow = (world) => {

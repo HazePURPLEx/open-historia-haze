@@ -8,7 +8,7 @@
 // Pure.
 import { jobsFrom } from "./countryParts.js";
 import { normalizeCharacter } from "./character.js";
-import { peopleInPower } from "./inPower/known.js";
+import { mayHoldPeople, peopleInPower } from "./inPower/known.js";
 import { frontedFor, hisOffices } from "./leadersChanged.js";
 import { personStatValue } from "./person.js";
 import { hisSeats } from "./races.js";
@@ -72,6 +72,14 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
   // (An MP on the bottom step was told that nobody there had heard of him.)
   return { country, value, step, title: face ? "A known face" : chosen ? "On the ladder" : STEPS[step].title, says: chosen ? "The people you stand for know your name. The rest of the country doesn't, yet." : face ? "People know who you are. Nobody in power does what you say yet." : unseen ? "Hardly anybody there has heard of you. The people running it have." : !step && sum > 0 ? "Hardly anybody there has heard of you." : STEPS[step].says, famous: rows[0].got >= FACE,
     foothold: Boolean(office || seat) || rows.slice(1).some((row) => row.got > 0), next: STEPS[step + 1]?.title || "", rows, office: office ? office.title : "", seat: seat ? seat.title : "", front, masked: frontedFor(world).some((one) => one.himself && same(one.country, country)), leads: Boolean(office?.leads || front || taken) };
+};
+// The countries where he may have more than a name: a foothold, by gripOf, is never in any other. Asked first by whoever goes through all of them
+// (the map's gold edges), since to add up two hundred countries where he has nothing takes a good half second.
+export const gripsWorth = (world, countries, { date = "", player = "" } = {}) => {
+  const home = clean(world?.person?.home), character = normalizeCharacter(world?.character), offices = hisOffices(world, player), fronted = frontedFor(world), people = mayHoldPeople(world, { date });
+  const turf = new Set(character.turf.filter((one) => TURF[one.status]).map((one) => { const at = placeNamed(one.where); return clean(at ? at.id.split("|")[0] : home).toLowerCase(); }));
+  return countries.filter((country) => [...offices, ...fronted].some((one) => same(one.country, country)) || turf.has(clean(country).toLowerCase()) || staffOf(world, country) > 0 || heldByHim(world, country) > 0
+    || neededFor(world?.deals, country, date).length > 0 || techNeeds(world, country, date).length > 0 || industryHold(world?.ventures, country, home).length > 0 || hisSeats(world, country).length > 0 || people(country));
 };
 // Would they do what he asks? One answer for a vote, a law or a war: yes if they're his, if he is that far up, or if they owe him.
 export const LISTENS_AT = 60;
