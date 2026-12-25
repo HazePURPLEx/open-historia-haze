@@ -27,7 +27,7 @@ test("a minority stake: what he holds of the company, a board seat at 10%, a say
   assert.throws(() => cmd(w, { type: "stake", issuer: issuer.id, percent: 60 }, "s3"), /takeover/);
   // Too little money: nothing moves.
   const poor = world(100);
-  assert.throws(() => cmd(poor, { type: "stake", issuer: first(poor).id, percent: 10 }, "p1"), /funds/);
+  assert.throws(() => cmd(poor, { type: "stake", issuer: first(poor).id, percent: 10 }, "p1"), /^Error: That costs [\d,]+, and you have 100\.$/);
   assert.equal(fortuneOf(poor, "P1"), 100);
 });
 

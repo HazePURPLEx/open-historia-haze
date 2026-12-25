@@ -1070,6 +1070,12 @@ export const fortuneOf = (world, player) => {
   const value = world?.countryStats?.[player]?.customStats?.[key];
   return Number.isFinite(Number(value)) ? Number(value) : null;
 };
+// Whose money he spends now: his own, or while he is one of his identities that man's (identityTab.jsx: "What you buy, spend and earn now is his").
+// { name: "" for himself, bank (null where the game keeps none), cash }. `name` is what withMoneyOut and withMoneyIn take as `from` and `to`.
+export const purseOf = (world, player) => {
+  const worn = wornIdentity(world?.character);
+  return worn ? { name: worn.name, bank: worn.fortune, cash: worn.cash || 0 } : { name: "", bank: fortuneOf(world, player), cash: normalizeCharacter(world?.character).cash };
+};
 const withLedger = (character, line) => ({ ...character, ledger: [...character.ledger, line].slice(-CHARACTER_MOST.ledger) });
 
 // --- Changes ------------------------------------------------------------------------------------
@@ -2220,6 +2226,9 @@ export const withMoneyIn = (world, player, { amount: sum = 0, text: what = "", d
   return { world: moved.world, paid, into: "" };
 };
 
+// What he has to pay his own way with: his bank and the cash on him, or null where the game keeps no Fortune of his.
+export const ownFunds = (world, player) => { const has = fortuneOf(world, player); return Number.isFinite(has) && has !== null ? cents(Math.max(0, has) + (Number(world?.character?.cash) || 0)) : null; };
+
 // The world with money he pays out (a venture's running costs: runtime/ventures.js) taken from his Fortune, a ledger
 // line for it; never more than his Fortune holds. `from`: one of his identities, whose own account pays instead (never
 // below nothing either). `cash`: out of his wallet or the identity's instead. `company`: out of that company's own
@@ -2244,6 +2253,8 @@ export const withMoneyOut = (world, player, { amount: sum = 0, text: what = "", 
       ? { ...c, identities: c.identities.map((entry) => (entry === identity ? { ...entry, cash: cents(entry.cash - paid) } : entry)) }
       : { ...c, cash: cents(c.cash - paid) };
     c = withLedger(c, { date, text: identity ? `${identity.name}: ${what}` : what, amount: 0, cash: -paid });
+    // (His own business's costs that his bank couldn't pay come off what he is taxed on all the same.)
+    if (taxable && !identity) c = { ...c, taxable: Math.max(0, cents((Number(c.taxable) || 0) - paid)) };
     return { world: { ...world, character: normalizeCharacter(c) }, paid, from: identity ? identity.name : "", cash: true };
   }
   if (identity) {

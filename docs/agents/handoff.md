@@ -19,7 +19,7 @@ Two to five plain sentences: what a player can now do or see, and anything waiti
 
 ## Tests
 - The commands run, and their results.
-- Against the baseline: the full suite's 24 known failures, and any other failure named and explained.
+- Against the baseline: the full suite's 23 known failures, and any other failure named and explained.
 - AI requests: unchanged (how it was shown), or what grew and why the owner agreed.
 
 ## Players see

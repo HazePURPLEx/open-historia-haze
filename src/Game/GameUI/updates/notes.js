@@ -53,6 +53,53 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/businessDays.js paidOut, recap.js, turf/ground.js withBoss, people.js, recordChanges.js (docs/integration/first-summer).
+  {
+    id: "2026-12-first-summer",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "From February to the summer",
+      items: [
+        "A business in your own name is paid out of your bank and then the cash on you, so it no longer goes short while you're carrying plenty. The form to start one counts your cash too.",
+        "The money on Your week adds up: under the six largest sums it says what the smaller ones come to.",
+        "A gang's boss who joins you is somebody you know, so you can text them.",
+        "Someone's card no longer says \"not met yet\" once you've met them.",
+        "Small sums in Saved to your records are exact: £1,500 is £1.5k, not £2k.",
+      ],
+    }],
+  },
+  // runtime/shop.js, character.js purseOf, turf/ground.js, turf/trade.js (docs/integration/four-answers).
+  {
+    id: "2026-12-whose-money",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Cash, and whose money it is",
+      items: [
+        "The black market takes cash only. Its page says how much you have on you. The Shop still takes your bank.",
+        "To get cash out of the bank, tell your Advisor. Your streets pay in cash too.",
+        "While you are one of your other identities, he pays for gifts, money you send and streets. Streets you take as him pay him.",
+        "Taking over a gang that stands with you is quick, and the screen now says why.",
+        "A new Fate: Rise to Power starts with your height, build and how defined you are filled in, so training counts from the first day.",
+      ],
+    }],
+  },
+  // runtime/leadersAbroad.js, PoliticalMap/flatMap.js (docs/integration/leaders-abroad, BUGS.md B-180 and B-181).
+  {
+    id: "2026-12-prime-ministers-abroad",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Prime Ministers abroad",
+      items: [
+        "In 70 more countries a new Prime Minister takes over on the day they really did, up to 2026. France no longer has Manuel Valls for ever.",
+        "France's follow your game: if somebody else is elected President there, the real Prime Ministers after that don't come.",
+        "A Prime Minister you changed yourself stays changed. Best seen in a new game: one begun before this only gets the changes still to come.",
+        "On the Political map, the box of names over a number goes away once you've opened its list.",
+      ],
+    }],
+  },
   // src/SceneMaker/js/page (page.js, folk.js, others.js), stage/stage.js pieceOf.
   {
     id: "2026-12-maker-put-right",
@@ -174,6 +221,7 @@ const NEW_UPDATES = [
         "Everybody in your game you haven't made has a look of their own from their name: their own nose, mouth, eyes, brows and jaw, a build, hair and clothes, the same every time.",
         "Surprise me, under People, makes somebody new.",
         "New hair in thick locks: eleven new styles for her and seven for him, curls and braids that hold their shape, and full beards.",
+        "Hairlines are soft, with hair falling over them, beards are full, and each man has brows and eyes of his own.",
         "Long hair falls in smooth waves, and lies over her shoulders and whatever she wears.",
         "Seraphina, Valeria and Sophie are three different women now, made again with the new faces and hair.",
         "Far more clothes: jackets and coats that go over a top, suits and ties, dresses, skirts, hoodies, heels and long boots, sunglasses, and patterns.",
@@ -184,6 +232,8 @@ const NEW_UPDATES = [
         "Two new places for your scenes: a café and an office. The living room and the bedroom have new furniture, doors and pictures.",
         "Faces move as a whole: cheeks and eyes go with a smile, a laugh shows teeth, and lips shape words. Four new faces to pull: Warm, Amused, Worried and Cross.",
         "In scenes, hands rest on the other person where they used to sink in, elbows and hands no longer jump, and standing and hugging look more natural.",
+        "Whoever listens in a scene answers with their face: half a smile, a raised brow, a look away and back.",
+        "Going to another room in the scene maker no longer stops in front of dark walls.",
         "Open somebody from your game and it knows who they are. It no longer asks for their name twice.",
       ],
     }],

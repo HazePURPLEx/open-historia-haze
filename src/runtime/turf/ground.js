@@ -7,11 +7,11 @@
 // takes twice their men there divided by his, in days, one fight after another. His men are himself, who counts as five, those of the
 // areas he holds, and those of the gangs that stand with him. Pure.
 import { addGameDays, compareGameDates, isCanonicalGameDate } from "../gameDates.js";
-import { fortuneOf, normalizeCharacter, withMoneyOut } from "../character.js";
+import { normalizeCharacter, purseOf, withMoneyOut, wornIdentity } from "../character.js";
 import { normalizeRival, normalizeTurf, withStage } from "../warlordsLedgerRecords.js";
 import { movePersonStat } from "../person.js";
 import { bornFromAge } from "../ages.js";
-import { findPerson, normalizeCircle, withPerson } from "../circle.js";
+import { findPerson, normalizeCircle, withPerson, withStage as withMet } from "../circle.js";
 import { areaById, areaNamed, CITIES, gangById, gangNamed } from "./areas.js";
 
 export const HIMSELF = 5, YEARS_TAKE = 12;
@@ -74,9 +74,10 @@ const withRival = (world, gang, status, { date, why, add = false }) => {
   return { ...world, character: normalizeCharacter({ ...c, rivals: found ? c.rivals.map((one) => (one === found ? next : one)) : [...c.rivals, next] }) };
 };
 // A gang's boss among the people he knows of, from the day he has to do with the gang: never one he has a card of already.
-const withBoss = (world, gang, date, role = `runs ${gang.name}, a London gang`) => {
-  const circle = normalizeCircle(world.circle), has = findPerson(circle, gang.boss);
-  return { ...world, circle: withPerson(circle, has ? { ...has, role } : { name: gang.boss, group: "people", role, born: bornFromAge(gang.age, date) }) };
+// `met`: the boss joined him or works for him now, so he knows them, and can text them.
+const withBoss = (world, gang, date, { role = `runs ${gang.name}, a London gang`, met = false } = {}) => {
+  const circle = normalizeCircle(world.circle), has = findPerson(circle, gang.boss), known = (card) => (met && ["", "talking", undefined].includes(card.stage) ? withMet(card, "met", date) : card);
+  return { ...world, circle: withPerson(circle, known(has ? { ...has, role } : { name: gang.boss, group: "people", role, born: bornFromAge(gang.age, date) })) };
 };
 // Each borough that becomes his raises his Underworld standing, where the game keeps that number (HazePURPLEx, 2026-12-25: "Yes to all"). One
 // lost takes nothing off. `before`: the world as it was.
@@ -85,13 +86,14 @@ export const withStanding = (before, world) => {
   const was = new Set(everyArea(before).filter((one) => one.his).map((one) => one.id)), won = everyArea(world).filter((one) => one.his && !was.has(one.id)).length;
   return won ? movePersonStat(world, "underworld", won * STANDING).world : world;
 };
-// The areas his, from that day.
+// The areas his, from that day. Taken or bought while he is one of his identities, that man runs them, and what they pay is his (warlordsLedger.js
+// turfPaymentsFor): "yes", HazePURPLEx, 2026-12-25.
 export const withAreas = (world, ids, { date, why = "" }) => {
-  const c = normalizeCharacter(world.character);
+  const c = normalizeCharacter(world.character), runBy = wornIdentity(c)?.name || "";
   let turf = c.turf;
   for (const id of ids) {
     const area = areaById(id), had = turf.find((one) => areaOf(one)?.id === id);
-    const piece = withStage("turf", had ? { ...had, area: id, contestedBy: "" } : { ...normalizeTurf({ name: area.name, kind: "streets", where: areaById(id).city.name, area: id, pays: area.pays, per: "month" }), stages: [] }, "held", { date, why });
+    const piece = withStage("turf", had ? { ...had, area: id, contestedBy: "", ...(had.status === "lost" ? { runBy } : {}) } : { ...normalizeTurf({ name: area.name, kind: "streets", where: areaById(id).city.name, area: id, pays: area.pays, per: "month", runBy }), stages: [] }, "held", { date, why });
     turf = had ? turf.map((one) => (one === had ? piece : one)) : [...turf, piece];
   }
   return withStanding(world, { ...world, character: normalizeCharacter({ ...c, turf }) });
@@ -103,10 +105,10 @@ const beaten = (world, gang, { date, why }) => {
 
 // Paid out of his cash first and then his bank, or not at all. { world, problem }
 export const payFor = (world, player, { amount, text, date }) => {
-  const cash = Number(world.character?.cash) || 0, bank = fortuneOf(world, player);
+  const { name: from, cash, bank } = purseOf(world, player);
   if (cash + (bank === null ? 0 : Number(bank)) < amount) return { world, problem: "You don't have that much." };
-  const first = withMoneyOut(world, player, { amount: Math.min(cash, amount), text, date, cash: true });
-  const rest = withMoneyOut(first.world, player, { amount: amount - first.paid, text, date });
+  const first = withMoneyOut(world, player, { amount: Math.min(cash, amount), text, date, from, cash: true });
+  const rest = withMoneyOut(first.world, player, { amount: amount - first.paid, text, date, from });
   return first.paid + rest.paid < amount ? { world, problem: "Your bank couldn't pay for it." } : { world: rest.world, problem: "" };
 };
 // Bought: an area, or with `area` "" all a gang has, its men and its boss with it. Out of his cash first and then his bank. { world, problem }
@@ -119,7 +121,7 @@ export const buyGround = (world, player, { gang: gangId = "", area = "", date })
   let next = withAreas(paid.world, areas.map((one) => one.id), { date, why: gang ? `Bought from ${gang.name}` : "Bought" });
   if (!area) next = withGangs(next, { stands: { ...gangsOf(next).stands, [gang.id]: { how: "his", since: date } } });
   if (gang && !everyArea(next).some((one) => one.gang?.id === gang.id)) next = withRival(next, gang, "ended", { date, why: "Bought out" });
-  if (gang) next = withBoss(next, gang, date, area ? undefined : `runs ${gang.name} for him`);
+  if (gang) next = withBoss(next, gang, date, area ? {} : { role: `runs ${gang.name} for him`, met: true });
   return { world: settled(next), problem: "" };
 };
 // How long a fight would take, and the day it would be won: after the one before it.
@@ -142,7 +144,7 @@ export const callOff = (world, id) => ({ world: withGangs(world, { fights: gangs
 export const joinWith = (world, gangId, date) => {
   const { stands, fights } = gangsOf(world), gang = gangById(gangId);
   if (!gang) return { world, problem: "" };
-  return { world: withRival(withGangs(withBoss(world, gang, date), { stands: { ...stands, [gangId]: { how: "allied", since: date } }, fights: fights.filter((one) => one.gang !== gangId) }), gang, "ended", { date, why: "They stand together" }), problem: "" };
+  return { world: withRival(withGangs(withBoss(world, gang, date, { met: true }), { stands: { ...stands, [gangId]: { how: "allied", since: date } }, fights: fights.filter((one) => one.gang !== gangId) }), gang, "ended", { date, why: "They stand together" }), problem: "" };
 };
 export const partWays = (world, gangId) => { const { [gangId]: _was, ...stands } = gangsOf(world).stands; return { world: withGangs(world, { stands }), problem: "" }; };
 

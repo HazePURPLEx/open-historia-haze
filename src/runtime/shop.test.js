@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { DRUGS, canOffer, drugById, hisDrugs, highText, offerText, onNow, saidYes, takeOne, theirHighText, tookIt, withoutTakes } from "./drugs.js";
 import { BLACK_MARKET, SHOP, buyFrom, goodsById } from "./shop.js";
 import { fortuneOf, normalizeCharacter } from "./character.js";
+import { sendGift, sendMoney } from "./phoneLife.js";
 import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 
 const day = "2016-03-04";
 const world = (more = {}) => ({
-  person: { home: "London", stats: [{ key: "fortune", label: "Fortune", kind: "currency", prefix: "£" }], values: { fortune: 1000 } }, character: { born: "1990-01-01", settings: { fortuneStat: "fortune" }, possessions: [] },
+  person: { home: "London", stats: [{ key: "fortune", label: "Fortune", kind: "currency", prefix: "£" }], values: { fortune: 1000 } }, character: { born: "1990-01-01", cash: 400, settings: { fortuneStat: "fortune" }, possessions: [] },
   circle: { people: [{ name: "Mara Finch", group: "friends", born: "1991-02-03" }, { name: "Teddy Finch", group: "friends", born: "2003-02-03" }, { name: "Olu Bright", group: "friends" }] }, ...more,
 });
 const things = (w) => normalizeCharacter(w.character).possessions;
@@ -68,4 +69,20 @@ test("while he is one of his identities, what he buys is that man's: his bank, h
   const done = buyFrom(as(500), "United Kingdom", { id: "boots", date: day }), after = normalizeCharacter(done.world.character);
   assert.equal(done.problem, ""); assert.equal(after.identities[0].fortune, 370); assert.equal(fortuneOf(done.world, "United Kingdom"), 1000);
   assert.equal(after.possessions[0].heldBy, "The Emperor");
+});
+test("the black market takes cash and nothing else, and the shop never touches it (his word, 2026-12-25)", () => {
+  const start = world(), weed = goodsById("drug-weed").price, done = buyFrom(start, "United Kingdom", { id: "drug-weed", many: 2, date: day });
+  assert.equal(done.paid, weed * 2); assert.equal(normalizeCharacter(done.world.character).cash, 400 - weed * 2); assert.equal(fortuneOf(done.world, "United Kingdom"), 1000);
+  const none = world(); none.character.cash = 0;
+  const no = buyFrom(none, "United Kingdom", { id: "drug-weed", date: day }); assert.equal(no.problem, "You don't have that much in cash."); assert.equal(no.world, none);
+  const boots = buyFrom(start, "United Kingdom", { id: "boots", date: day }); assert.equal(normalizeCharacter(boots.world.character).cash, 400);
+});
+test("while he is one of his identities, the black market, a gift and money sent are paid by that man", () => {
+  const start = world(), as = { ...start, character: { ...start.character, wearing: "identity-1", identities: [{ id: "identity-1", name: "The Emperor", status: "active", fortune: 500, cash: 100 }] } };
+  const emperor = (w) => normalizeCharacter(w.character).identities[0];
+  const weed = buyFrom(as, "United Kingdom", { id: "drug-weed", date: day }).world; assert.equal(emperor(weed).cash, 100 - goodsById("drug-weed").price); assert.equal(normalizeCharacter(weed.character).cash, 400);
+  const gift = sendGift(as, "United Kingdom", { to: "Mara Finch", item: "Book", price: 15, date: day }).world; assert.equal(emperor(gift).fortune, 485); assert.equal(fortuneOf(gift, "United Kingdom"), 1000);
+  const sent = sendMoney(as, "United Kingdom", { to: "Mara Finch", amount: 200, date: day }).world; assert.equal(emperor(sent).fortune, 300); assert.equal(fortuneOf(sent, "United Kingdom"), 1000);
+  assert.equal(sendMoney(as, "United Kingdom", { to: "Mara Finch", amount: 900, date: day }).problem, "You don't have that much.");
+  assert.equal(emperor(sendMoney(start, "United Kingdom", { to: "Mara Finch", amount: 900, date: day }).world), undefined);
 });

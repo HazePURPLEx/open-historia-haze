@@ -8,7 +8,7 @@
 import { spaceAYear } from "./space/program.js";
 import { ageOn, bornFromAge, normalizeBorn } from "./ages.js";
 import { CIRCLE_MOST, STAGES, normalizeCircle, withPerson } from "./circle.js";
-import { fortuneOf, normalizeCharacter, withMoneyOut, yearlyMoney } from "./character.js";
+import { fortuneOf, normalizeCharacter, purseOf, withMoneyOut, yearlyMoney } from "./character.js";
 import { pressOfficerOf } from "./press.js";
 import { provinceOfBranch } from "./ventureAbroad.js";
 import { turfPaymentsFor } from "./warlordsLedger.js";
@@ -88,7 +88,7 @@ export const dayWord = (date, today) => {
 // What his turf and what he runs on it bring in a year as they stand, in cash, but for turf that one of his identities runs (turf/trade.js).
 const streetsAYear = (world, date) => {
   const to = isGameDate(date) ? addGameDays(date, 365) : "";
-  return Math.round((to ? turfPaymentsFor(world?.character, date, to).filter((one) => !one.to).reduce((sum, one) => sum + one.amount, 0) : 0) + tradeMonth(world) * 12);
+  return Math.round((to ? turfPaymentsFor(world?.character, date, to).filter((one) => !one.to).reduce((sum, one) => sum + one.amount, 0) : 0) + tradeMonth(world, "", { his: true }) * 12);
 };
 // What a year brings him and costs him, by the whole of his records: { in, out, tax, own }. The one sum for the Overview, the Wealth page and
 // the phone's Bank, which each left something else out (BUGS.md B-64).
@@ -111,10 +111,10 @@ export const sendMoney = (world, player, { to = "", amount = 0, note = "", date 
   const name = clean(to, 60);
   const sum = cents(amount);
   if (!name || !(sum > 0)) return { world, paid: 0, problem: "Say who it's for and how much." };
-  const has = fortuneOf(world, player);
+  const { name: payer, bank: has } = purseOf(world, player);
   if (has === null || !(Number(has) >= sum)) return { world, paid: 0, problem: "You don't have that much." };
   const why = clean(note, 120);
-  const out = withMoneyOut(world, player, { amount: sum, text: `Sent to ${name}${why ? `: ${why}` : ""}`, date });
+  const out = withMoneyOut(world, player, { amount: sum, text: `Sent to ${name}${why ? `: ${why}` : ""}`, date, from: payer });
   if (!(out.paid > 0)) return { world, paid: 0, problem: "Your bank couldn't send it." };
   const said = `${prefix}${out.paid.toLocaleString("en-GB", { maximumFractionDigits: 2 })}${suffix}`;
   const phone = withText(out.world.phone, { author: name, role }, { from: "player", text: why || `Sent ${said}`, date, round, sent: said });
@@ -132,9 +132,9 @@ export const sendGift = (world, player, { to = "", item = "", price = 0, note = 
   const what = clean(item, 120);
   const sum = cents(price);
   if (!name || !what || !(sum > 0)) return { world, paid: 0, problem: "Pick who it's for, what it is and what it costs." };
-  const has = fortuneOf(world, player);
+  const { name: payer, bank: has } = purseOf(world, player);
   if (has === null || !(Number(has) >= sum)) return { world, paid: 0, problem: "You don't have that much." };
-  const out = withMoneyOut(world, player, { amount: sum, text: `Gift for ${name}: ${what}`, date });
+  const out = withMoneyOut(world, player, { amount: sum, text: `Gift for ${name}: ${what}`, date, from: payer });
   if (!(out.paid > 0)) return { world, paid: 0, problem: "Your bank couldn't pay for it." };
   const kept = out.world.household ? withGifts(out.world.household, [{ item: what, to: name, date }], { date }) : null;
   const next = withDeed(kept?.given.length ? { ...out.world, household: kept.household } : out.world, name, `was sent a gift: ${what}`, date);
