@@ -69,3 +69,12 @@ Each sum asks `statsAtWork(world)`, and in a game without the new bars gets exac
 - **Left out, on purpose:** the rows read off his nights (somebody new; the only one, and then another), and something hidden "buried for good", which no record tells from something found out. `counted` takes them in a line if somebody adds them.
 - **Form's amounts are the builder's** (`PUTS_ON_FORM`): a paid month 30, a plan kept with family or somebody close 15, a day with nothing in his diary 5, a better home 50. Good nights are left out.
 - **Easing:** a point a week after 35 days, never under where he began, the same however the days are cut. What he still has keeps a bar up (`standsBehind`).
+
+## What the Advisor and a skip are told (job 68)
+
+By `told.txt`, in `person.js` `youText`: each bar, its level in words, how near the next one, his form, his lives and his powers. What no record shows comes back as `[YOU] Charm | large | why` (in a skip `you | …`), a life by `chose`, a number only by `set`. A `[STATS]` line is still read.
+
+- **Sizes, a new Rise to Power on its first day** (the whole block, with his home and Fortune): Advisor 9,795 characters before, 2,992 now; a skip 9,356 before, 2,647 now.
+- **One sentence more than `told.txt`:** in a skip, "Where an Action of his says what he becomes: you | which | set number", for "His Action happens as he wrote it".
+- The scenario's Advisor rules say `[YOU]` where they said `[STATS]`, in two places.
+- Tried in the game with a pretend AI, a line each way.
