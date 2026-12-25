@@ -10,6 +10,7 @@
 //   [ARMY] do: make | name: … | what: … | type: clone | count: 4000 | good: attack 5, speed 3 | can: heal      fighters he designs (unitsMade.js)
 //   [ARMY] do: form | name: … | as: spearhead | who: Titans front, Echo Legion sides | by: Kane              a formation (formations.js)
 //   [STAND] for: parliament | in: Leeds | party: Labour | who: …        standing for something (races.js)
+//   leads | country: Italy | leader: Matteo Renzi | from: 2016-12-12 | action: …                    who leads abroad by his doing (leadersKept.js), in a skip
 //   [LAW] op: pass | title: … | area: … | text: …                                                  a law of his own (hisOffice.js)
 //
 // From the chief Advisor with the tag; in a skip's characterUpdates by the word ("push | side: …"), where `action: <id>` names
@@ -28,6 +29,7 @@ const FORMS = {
   country: { parts: ["place", "part", "in", "way", "size", "to", "lasts", "on", "why", "action"], about: "why" },
   army: { parts: ["do", "war", "country", "size", "place", "by", "against", "on", "what", "why", "name", "count", "beside", "as", "type", "good", "can", "how", "who", "action"], about: "why", most: 400 },
   stand: { parts: ["do", "for", "in", "party", "who", "country", "front", "as", "threat", "size", "action"], about: "for" },
+  leads: { parts: ["country", "leader", "from", "action"], about: "leader" },
   law: { parts: ["op", "place", "title", "area", "summary", "text"], about: "text", most: 1500 },
 };
 const KINDS = Object.keys(FORMS);

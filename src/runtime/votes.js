@@ -29,6 +29,7 @@ import { mapKnown, placeNamed } from "./regions/provinces.js";
 import { withThe } from "./hisOffice.js";
 import { castIn } from "./regions/real.js";
 import { electorsOf } from "./regions/votesHere.js";
+import { keptOf } from "./leadersKept.js";
 import { heldText, nextStop, soonIfAhead, standoffText, wantedOn } from "./standoff.js";
 import { afterRace, governed, ledBy, normalizeRace, partyText, raceDay, racesOf, raceVote, seatsText, withLaterIn, withStand } from "./races.js";
 import { britishAhead, britishText } from "./laterBritain.js";
@@ -241,7 +242,7 @@ export const withPush = (world, row, { date = "", open = [], mayWin = false } = 
 // The countries whose numbers are kept for a vote of theirs: not for one of the big ones after 2016, which nothing of theirs moves.
 const countedIn = (world, beats, home) => votesOf(world, beats).filter((vote) => vote.country && (!vote.race?.later || vote.country === home)).map((vote) => vote.country);
 // (A law's line is hisOffice.js's, and an army's hisPart.js's.)
-const isMine = (line) => isPowerLine(line) && !["law", "army"].includes(readPowerLine(line).kind);
+const isMine = (line) => isPowerLine(line) && !["law", "army", "leads"].includes(readPowerLine(line).kind);
 // The chief Advisor's reply: its [PUSH], [COUNTRY] and [STAND] lines counted and taken out. One that counts for nothing says so in the
 // reply. { world, changed, notes, reply, stats: [a country's pushes, for the caller to count] }.
 export const fileVoteReply = (world, reply, { date = "", beats = [], player = "" } = {}) => {
@@ -272,7 +273,7 @@ export const splitVoteLines = (world, lines, { events = [], orders = [], from = 
   const dates = new Map(list(events).flatMap((event) => list(event?.impacts?.actionIds).map((id) => [clean(id, 80), clean(event.date, 12)])));
   const ordered = new Set(list(orders).map((id) => clean(id, 80)));
   const home = homeNow(world), stands = [];
-  const pushes = [], stats = [], rest = [], refused = [];
+  const pushes = [], stats = [], rest = [], refused = [], kept = [];
   // What he stands for by an Action comes first, so that what another did for it counts in the same answer. (`race`: the one it opened.)
   let entered = world;
   for (const line of list(lines).map(String)) {
@@ -294,13 +295,19 @@ export const splitVoteLines = (world, lines, { events = [], orders = [], from = 
       if (why) refused.push({ line, why, his: done }); else pushes.push({ ...row, date, vote: vote.name, ...(vote.scale ? { scale: vote.scale } : {}) });
       continue;
     }
+    // Who leads a country abroad by an Action of his (leadersKept.js).
+    if (row.kind === "leads") {
+      const { row: one, problem } = done ? keptOf(entered, row, { date, home }) : { problem: "It names no Action of his that was carried out." };
+      if (problem) refused.push({ line, why: problem, his: done }); else kept.push({ ...one, date });
+      continue;
+    }
     // (The news a skip tells of is his home's: the one country it was told the numbers of.)
     const { push, problem } = statPushOf(row, { date, home, places: home ? [home] : [], his: done });
     if (push) stats.push({ ...push, line, ...(done ? { his: true } : {}) }); else refused.push({ line, why: problem, his: done });
   }
   const news = withNewsCapped(stats);
   for (const { line } of news.dropped) refused.push({ line, why: "Two larger ones moved the same number.", his: false });
-  return { pushes, stands, stats: news.stats.map(({ line: _line, ...push }) => push), rest, refused };
+  return { pushes, stands, kept, stats: news.stats.map(({ line: _line, ...push }) => push), rest, refused };
 };
 
 // What an event of the answer sets a country's numbers to outright, by the record's own operation: in his game only one that
@@ -551,6 +558,8 @@ export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders =
   lines.push(...abroadText(abroad));
   if (orders && all.length) lines.push(`An Action of his that moved a side: characterUpdates line push | ${all.length > 1 ? "vote: <its name> | " : ""}side: ${sidesText(all)} | size: small, medium, large or huge (wins, if the Action says so) | what: … | action: <id>, and in: <region> if it was done in one alone`);
   if (orders && governed(world, home)) lines.push(`An Action to stand for office: stand | ${STAND_PARTS} | size: wins, only if it says so | action: <id>. The game counts. To step down, resign or call the election early: stand | do: withdraw, resign or call (or act: he does what he threatened; out: he is out of custody; lawyer, with who:) | for: … | action: <id>`);
+  // (Only where history abroad runs by itself: leadersAbroad.js.)
+  if (orders && goesOn(beats)) lines.push("An Action of his that leaves another country led by somebody history didn't have there (one kept in, another winner): leads | country: … | leader: … | from: <YYYY-MM-DD, if they take over later> | action: <id>");
   if (orders && mapKnown(world)) lines.push("An Action that founds a movement of his: movement add | name: … | creed: … | place: <the town it begins in> | action: <id>");
   return lines.length ? ["[Votes]", ...lines].join("\n") : "";
 };

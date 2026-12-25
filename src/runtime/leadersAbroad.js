@@ -16,6 +16,7 @@
 // follows the one before.
 import { compareGameDates, isGameDate } from "./gameDates.js";
 import { electionObligationOf } from "./electionSchedule.js";
+import { isKept } from "./leadersKept.js";
 import { frontedFor, samePerson } from "./leadersChanged.js";
 import { applyPoliticalActorOperation } from "./politicalActorOps.js";
 import { getPoliticalProfile } from "./politicalActors.js";
@@ -173,7 +174,8 @@ const really = (line, holder, before) => Boolean(holder) && [line.was, ...line.r
 
 const withRow = (world, line, at) => {
   const row = line.rows[at], country = countryNow(world, line.country);
-  if (left(world, country)) return world;
+  // (Nor to anybody while one he kept in, or put up, has it: leadersKept.js.)
+  if (left(world, country) || isKept(world, country, line.office)) return world;
   const holder = holderIn(world, country, line.office);
   if (samePerson(holder, row.name) || !really(line, holder, at) || !isAbout(world, country, row.name)) return world;
   const actor = getPoliticalProfile(world, country), government = actor.government || {}, next = { ...world, politicalActors: structuredClone(world.politicalActors) };

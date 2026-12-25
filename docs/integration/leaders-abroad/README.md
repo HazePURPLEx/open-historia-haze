@@ -20,4 +20,27 @@ From the time skips report's four questions, split between Claude B and Claude C
 
 **Tried.** Ten years over the 6.7 scenario: everybody ends as they really are, and only the four countries' own elections are left. The built game, stand-in AI, an old save at 23 June 2016 skipped a week: Taiwan, Portugal, Austria, Turkey, Croatia and the Philippines put right. (The parties of the last forty countries were filled in after that, and run over the scenario only.) **Not tried:** his real AI, his save.
 
-**A limit.** The game can't know that something he did would have changed a vote abroad, unless the AI writes that somebody else leads there. Say he saves Renzi's referendum and the story tells it, but nothing is recorded: Gentiloni still comes on 12 December. Telling the AI would cost letters, so that is his to decide.
+**A limit.** The game can't know by itself that something he did changed a vote abroad: the AI has to say it. Since 25 December it does, below.
+
+## What he changes abroad stays (25 December, Claude C)
+
+His yes, 25 December 12:04: "if the AI only mentions a changed vote in the story, the game records it too".
+
+**Before.** He saves Renzi's referendum, the story tells it, and Gentiloni takes over on 12 December anyway.
+
+**Now** (`src/runtime/leadersKept.js`). A skip's answer has one line for it, which names his Action:
+
+    leads | country: Italy | leader: Matteo Renzi | action: <id>
+    leads | country: Peru | leader: Keiko Fujimori | from: 2016-07-28 | action: <id>
+
+- Somebody kept in stays: history puts nobody in that office while they have it. If the story later puts somebody else there, history goes on from them.
+- Another winner takes over on the day given, and the real one doesn't.
+- Only by an Action of his that the skip carried out. A line that can't be used is told to him ("One of your Actions: …").
+- Never by reading the story's words: if the AI leaves the line out, nothing is recorded, and Record in the news does it by hand as before.
+- France, Germany, America, Britain and his own country are left out: the game counts those votes, and he moves them with a push.
+
+**What the AI is sent**: one line, 209 characters, in a skip with an Action of his in it. None in a skip with no Action, a chat or anything else.
+
+**In the save**: `leadersKept`, only once there is one.
+
+**Tried**: its own tests (`leadersKept.test.js`, skips cut both ways) and 559 around votes, leaders and wars. **Not tried**: his real AI, so not known how often it writes the line; his save.
