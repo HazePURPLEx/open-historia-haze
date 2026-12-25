@@ -66,7 +66,7 @@ Branch `game/left-over`, from `team/game`. B-178: a date's reminder goes once it
 ### 34. The rest of the leaders abroad · IN `try/editor` `21b9e873d`, Claude L, 25 Dec 18:04
 Branch `game/leaders-2`, from `team/game`. B-182: the presidents and the 14 Prime Ministers who never change, as in B-180: real people on their real days, each looked up, nothing guessed, nothing more to the AI. A country whose vote the game counts, or that he has changed, stays as his game has it.
 
-### 35. A vote he stands in, a company, a tenant · READY, Claude H, 25 Dec 19:56
+### 35. A vote he stands in, a company, a tenant · DONE, joined on `team/game`, 25 Dec 20:14
 Branch `game/stands`, from `team/game`. What the two plays of Rise to Power had none of, with a pretend AI: he stands for something himself and the day is counted; a company of his that holds a business, pays him and is taxed; a home he lets to somebody. Leave scenes alone. Put right what is plainly a bug, ask me about a choice.
 
 ### 36. Undo, and leaving in the middle · FOR CLAUDE M, after job 27
@@ -101,7 +101,7 @@ Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](htt
 | 67 | 4b. They grow: people, training, study, science | IN `try/editor` `21b9e873d`, Claude L, 25 Dec 19:33 |
 | 68 | 5. The Advisor and the skip | DONE, joined on `team/game` `d1516351` |
 | 69 | 6. The You screen | DONE, joined on `team/game` `d4b8ee92` |
-| 70 | 7. Play it | TAKEN by Claude G, 25 Dec 20:15 |
+| 70 | 7. Play it | DONE, Claude G, 25 Dec 20:22: `team/game` `279ceda0` |
 | 71 | 3e. The lives and their Mirrors, both ways | DONE, joined on `team/game` `d1516351` |
 | 72 | 8. The Sovereign becomes the Emperor, by the list | IN `try/editor` `21b9e873d`, Claude G, 25 Dec 18:20 |
 
