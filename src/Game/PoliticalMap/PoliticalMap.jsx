@@ -138,7 +138,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   }, []);
 
   const coloursRef = useRef(null);
-  useTopRow(coloursRef, { phone, key: `${spreads.map((one) => one.layer.key).join()}|${Boolean(watch)}|${land}` });
+  useTopRow(coloursRef, { phone, key: `${spreads.map((one) => one.layer.key).join()}|${Boolean(watch)}|${land}|${events}` });
 
   // (On a phone the buttons stand over the land itself: a name half under one can't be read, so none is begun there.)
   const buttons = useRef([]);

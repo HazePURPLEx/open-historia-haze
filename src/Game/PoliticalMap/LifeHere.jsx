@@ -17,7 +17,7 @@ const Icon = ({ kind }) => <svg aria-hidden="true" viewBox="0 0 24 24" width="17
 export function HereBox({ at: [x, y], label, className = "", onClose, children }) {
   const box = useRef(null), [spot, setSpot] = useState({ left: x, top: y, visibility: "hidden" });
   useLayoutEffect(() => {
-    const own = box.current, settle = () => { const { offsetWidth: wide, offsetHeight: high } = own, under = y + 18, low = window.innerHeight - (window.innerWidth <= 760 ? 72 : 8); setSpot({ left: Math.max(8, Math.min(window.innerWidth - wide - 8, x - wide / 2)), top: under + high < low ? under : Math.max(8, Math.min(y - 18 - high, low - high)) }); };
+    const own = box.current, settle = () => { const { offsetWidth: wide, offsetHeight: high } = own, under = y + 18, bar = document.querySelector(".oh-bar")?.getBoundingClientRect().top || window.innerHeight, low = Math.min(bar, window.innerHeight - (window.innerWidth <= 760 ? 64 : 0)) - 8; setSpot({ left: Math.max(8, Math.min(window.innerWidth - wide - 8, x - wide / 2)), top: under + high < low ? under : Math.max(8, Math.min(y - 18 - high, low - high)) }); };
     settle();
     own.querySelector("button")?.focus({ preventScroll: true });
     // (What is in it can grow: a price asked about before it is paid.)
