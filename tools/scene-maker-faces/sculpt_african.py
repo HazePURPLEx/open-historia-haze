@@ -1,4 +1,4 @@
-"""What MB-Lab's shapes can't do for the African faces, done by moving the head's own points: the line of the nose from the side, its ball and wings, the edge of the lips, cheekbone, jaw line.
+"""What MB-Lab's shapes can't do for the African faces, done by moving the head's own points: the line of the nose from the side, its ball and wings, the lips' line, cheekbone, jaw line.
 family.py calls sculpt(head, key, change) -> change. Everything is said in millimetres and from the marks of the face as it already is; left and right are always done alike; the eyeballs' lids stay on them."""
 import numpy as np
 from lab import ss,vn
@@ -7,7 +7,6 @@ class Clay:
     def __init__(s,h,D):
         s.h=h; s.D=D.copy(); P=s.P=h.head0+D; s.m={k:P[v].copy() for k,v in h.marks.items()}; v=h.ev[P[h.ev,0]>0]; s.e=(P[v].min(0)+P[v].max(0))/2; s.T=tri(h.F)
         A=np.c_[np.abs(P[:,0]),P[:,1:]]; q=(A-s.e)*[1/1.22,1,1]; s.free=ss(.0125,.0215,np.hypot(q[:,0],q[:,1]*np.where(q[:,1]>0,.88,1.))); s.free=np.where(P[:,2]<s.e[2]-.03,1,s.free)   # how far from the lids
-        g=h.g[:]; lip=np.zeros(len(P)); a=h.A[...,3]; uv=h.uv; part=h.part.ravel(); n=np.zeros(len(P)); w=h.allp[h.hv]; ok=(part==0)&h.skin[h.hv]; px=a[np.clip((uv[ok,1]*a.shape[0]).astype(int),0,a.shape[0]-1),np.clip((uv[ok,0]*a.shape[1]).astype(int),0,a.shape[1]-1)]; np.maximum.at(lip,w[ok],px); s.lip=lip
         s.side=np.sign(P[:,0]); s.start=P.copy()
     def add(s,w,v,eyes=False):
         """w: how much of each point, v: where to in mm (out to the side, up, to the front), one for all or one each"""
@@ -31,10 +30,6 @@ class Clay:
         a,b=s.now('nasion').copy(),s.now('nose').copy(); f=np.unique(s.h.F); P=s.P; mid=f[(np.abs(P[f,0])<.0012)&(P[f,1]<a[1]+.012)&(P[f,1]>b[1]-.002)&(P[f,2]>a[2]-.012)]; mid=mid[np.argsort(P[mid,1])]; y,z=P[mid,1],P[mid,2]
         t=np.clip((a[1]-P[:,1])/(a[1]-b[1]),-1,1.5); x,d=zip(*line); want=a[2]+root*.001+(b[2]-a[2]-root*.001)*np.clip(t,0,1)+np.interp(t,x,d)*.001; have=np.interp(P[:,1],y,z)
         w=ss(-.42,.05,t)*ss(1.02,.80,t)*np.exp(-(P[:,0]/(wide*.001*(1+.5*np.clip(t,0,1))))**2)*(P[:,2]>a[2]-.022); s.add(w,np.c_[t*0,t*0,(want-have)*1000],True)
-    def lips(s,up=0.,low=0.,edge=0.,bow=0.):
-        """fuller lips (mm), a clear edge round them, a deeper bow"""
-        N=vn(s.P,s.T); N=np.c_[N[:,0]*s.side,N[:,1:]]; c=(s.now('cornerL')[1]+(s.now('lipU')[1]+s.now('lipL')[1])/2)/2; u=s.P[:,1]>c; near=(np.abs(s.P[:,0])<.034)&(s.P[:,2]>s.now('cornerL')[2]-.012)&(np.abs(s.P[:,1]-c)<.022); L=s.lip*near; q=np.clip(L,0,1); s.add(q*ss(0,.012,.026-np.abs(s.P[:,0])),N*np.where(u,up,low)[:,None]); r=4*q*(1-q); s.add(r,N*edge)
-        if bow: t=s.now('lipTop'); s.add(s.ball([.0050,t[1],t[2]],[4.5,5,9]),[0,bow,bow*.25]); s.add(s.ball([0,t[1],t[2]],[3.2,5,9]),[0,-bow*.6,-bow*.3])
     def done(s):
         d=s.P-s.start; a=np.ones(len(d),bool); a[np.unique(s.h.F)]=0; a[s.h.ev]=0; a&=np.linalg.norm(s.start-s.m['lipL'],axis=1)<.06; d[a]=0; d[a,2]=-.0014-.004*ss(.011,.021,np.abs(s.start[a,0]))   # the teeth: as they were, and a little further in, so that they don't show at the set-in corners
         return s.D+s.h.level(d)
@@ -69,6 +64,6 @@ HOW={
 def sculpt(h,k,D):
     f=HOW.get((h.who,k))
     if f is None: return D
-    c=Clay(h,D); common(c,**f); L=f.get('lips'); L and c.lips(**L); L=f.get('nose'); L and c.nose(**L)
+    c=Clay(h,D); common(c,**f); L=f.get('nose'); L and c.nose(**L)
     for op,*a in f.get('more',[]): getattr(c,op)(*a)
     return c.done()
