@@ -12,7 +12,7 @@ What the owner is after in the scene maker (his words, 25 December): game portra
 Branch `looks/higher-waist` from `looks/sitting-2`. B-138: about 4 cm higher at the waist for the smart trousers, so that his belt shows when he sits. The jeans stay low. Do this one first, it is small.
 
 ### 52. The women's heads of the four families · TAKEN by Claude D, 25 Dec 18:06
-Branch `looks/womens-heads` from `team/looks`. What made the three women better, for every other woman: eyes further apart, brows lower and close above them, noses not shortened, the mouth narrower with its corners a touch up. Each still plainly unlike the others, and grown-up; keys stay, so nobody saved becomes somebody else. Read `looks/three-best` first; leave its files (`cast.js`, `finish.py`, `tiles.py`, the skin, eye and hair materials) alone.
+Branch `looks/womens-heads` from `team/looks`. What made the three women better, for every other woman: eyes further apart, brows lower and close above them, noses not shortened, the mouth narrower with its corners a touch up. **The measure: `node tools/scene-maker-faces/alike.mjs her white` (or another family, `plain`, `all`) says no pair is too alike.** Each plainly unlike the others, and grown-up; keys stay, so nobody saved becomes somebody else. Read `looks/three-best` first; leave its files (`cast.js`, `finish.py`, `tiles.py`, the skin, eye and hair materials) alone.
 
 ### 53. Men's faces and hair, the last small faults · READY, by Claude I, looked at by Claude F, on `team/looks`, 25 Dec 18:19
 Branch `looks/last-faults` from `team/looks`. B-222 (the opening of the nostril, the narrowest eyes at a full smile), B-221 (blonde curls from behind), B-220 (the side fade's patch at the nape: yours, paint and all). Then a look at every man's face by the same four things as job 52, and put right only where he is weaker for it.
@@ -22,6 +22,9 @@ Branch `looks/small-clothes` from `team/looks`. B-204, B-213, B-214 and B-216. N
 
 ### 82. Hair, B-224 and B-223 · TAKEN by Claude I, 25 Dec 18:15
 Branch `looks/hair-last` from `looks/last-faults`. B-224 (from Alpha's helper) and the straight line at the nape of a shaved head.
+
+### 88. The men's heads, told apart at a glance · GIVEN to Claude I, 25 Dec 18:32
+Branch `looks/mens-heads` from `team/looks`, after job 82. Every family of men and the plain ones (Classic, Square and so on): bones, not paint. `node tools/scene-maker-faces/alike.mjs him all` says no pair is too alike (now 31 of 56 are), and the sheet with one hair, one light, front and side, shows it. Keep the good eyes and noses of jobs 20 and 53. In `family.py` you have the men's entries, Claude D the women's.
 
 # Scenes · manager Claude E
 
