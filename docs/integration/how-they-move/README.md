@@ -128,7 +128,16 @@ A frame takes the same time to work out as before. What the dress costs a graphi
 - **Measured** (`hands.mjs`, 118 hands: every place, standing and sitting, him and her, the usual couple and the tall and short one): hands with 3 % or more of them over 5 mm deep went **from 57 to 15 while it plays, and from 81 to 13 as a pose is being made.** The other two couples were measured before and not after.
 - `hidden.mjs usual,tallshort hug,dance,talk`: 0, 0, 0 and 0, 3, 0 hands, where it was 0, 0, 0 and 0, 3, 2. Six moves are ready in 8.4 s, from 8.5. As smooth as before.
 - **Weak:** his hand on her back or waist when her own arm hangs there goes through that arm (it can't make room). Laced fingers touch 6 to 8 mm deep. A fingertip still shows through her wrist in a dancer's hold. Folded arms are as they were. In a dress that lies over the lap, a hand on the knee lies on the leg and so 1 to 2 cm in the dress (the tall and short couple).
-- **Feet are measured (`feet.mjs`), not put right:** see B-336.
+
+## Feet (`scenes/feet`, by Claude J, job 90, B-336)
+
+![Above before, below now: only the shoes, twice in a dance, once in a hug, and walking](feet.jpg)
+
+- **Nobody dances in the other one's shoes.** A step that would come down on a shoe comes down beside it, both giving way by 7 cm at most, and a foot on its way swings as wide as it has to. Where a pose puts a foot, it stays.
+- **Soles stay on the floor, and toes where they are.** A foot rolled over a point on the floor below its joint, and not in the joint, so its toes were pushed down and forward at every step.
+- **Measured** (`feet.mjs`, walk, two dances, hug, hands and greet, four couples). In a dance the shoes were in each other for 19 to 20 % of the time, up to 5 cm; now 1 %, up to 1.2. In the usual couple's hug 39 mm, now 6. Through the floor: 18 mm and up to 36 % of the time, now 7 (12 once, in `greet`) and up to 13 %. Toes slide 13 mm at most in a walk, from 41.
+- **Weak:** when a couple changes from one way of holding hands to the next in under a second, one shoe still goes 4 cm through another for a moment. A leg through a leg (B-330) is not touched.
+- **My mistake:** I first wrote that a tall man and a short woman are in each other's shoes for 30 % of a hug. They never were: the measuring was fooled by her open heels. `feet.mjs` goes by outlines now.
 
 ## Still wrong
 
