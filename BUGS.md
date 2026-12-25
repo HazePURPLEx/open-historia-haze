@@ -994,7 +994,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **A way to do it, for him to agree first:** one list of his life (`lifeOnMap`) for both maps, with the same icons and the same press. On Political a place with many shows one icon with how many are there, and opens as he goes nearer or presses it. On Plain and Yours only, as his robots are, so the coloured maps stay clear.
 - **Also in his picture, not said by him:** on the Atlas everybody has the same black icon, so only the name tells them apart. Claude A is putting his own photo on each person (25 Dec 02:11), which could be the icon.
 - **How sure:** read in the code, and it fits his two pictures.
-- **State:** open. He was told the way above and went on to the next one (25 Dec 02:29), so go by it. Found by the owner, written down by Claude B. Not started.
+- **State:** fixed on `fix/his-map` (`444e51ee5`), by Claude B.
 
 ## Reworks he has asked for
 
