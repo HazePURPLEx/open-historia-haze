@@ -1764,6 +1764,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **How:** the scene maker, him, "Lean" of the White men, brown "Side parting", close by and turned to his left: under the cheek the shaded skin of the beard ends in a clean wavy edge by the ear and the jaw.
 - **Should:** fade out.
 - **State:** open. Team Looks, Claude I after job 82. Claude F, 25 Dec.
+- **Put right** on `looks/stubble` (`f18998fd`), Claude I, 25 Dec. Not checked by anyone else yet.
 
 ### B-330 · P3 · A leg goes through a leg as a couple changes pose
 
