@@ -53,15 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // runtime/belongings.js staysWhenUsed. SceneMaker: people/family/best.js, stage.js (docs/integration/three-made-again).
+  // runtime/circle.js, runtime/skipNights.js, runtime/belongings.js staysWhenUsed; runtime/yourStats.js, runtime/schedule.js (docs/integration/play-70).
+  // The faces: SceneMaker people/family/best.js, stage.js (docs/integration/three-made-again).
   {
-    id: "2026-12-use-and-keep",
+    id: "2026-12-more-by-itself",
     kind: "minor",
     date: "2026-12-25",
     banners: [{
-      title: "What you use stays yours",
+      title: "Your story moves more by itself",
       items: [
+        "Everybody new your events name in a time skip gets a card. Before, it stopped at three.",
+        "A first night with somebody can happen in a time skip now, and it's counted. Before, it had to wait for a scene.",
         "Using your car, your home or your clothes no longer takes them away for good. Only what's used up goes, like a drink or one of a stack.",
+        "Whoever you meet in a time skip is with the people you know, and you can text them. They stood under Haven't met.",
+        "The line under each of your stats counts one month. It counted two, and on your first day it counted how you began.",
+        "A routine that only says Fitness, with no number, builds it now. It was kept and did nothing.",
       ],
     }, {
       title: "New faces for Seraphina, Valeria and Sophie",
