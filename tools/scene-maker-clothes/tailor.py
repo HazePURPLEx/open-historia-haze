@@ -104,7 +104,7 @@ class Fit:
             if leg:
                 ky=a[1][1]; cx=np.interp(s.Y,[ay,ky,a[0][1]],[a[2][0],a[1][0],a[0][0]]); cz=np.interp(s.Y,[ay-.05,ky,a[0][1]],[a[2][2]+.012,a[1][2]-.002,a[0][2]]); r=np.interp(s.Y,[.10,ky,s.crotch],[leg[1],leg[0],leg[0]*1.10]); d=np.hypot(s.X-cx,(s.Z-cz)*.94)
                 q=np.where(s.Y<.16,np.maximum(q,.02-(.16-s.Y)*0),q)*np.clip((s.Y-.10)/.10,0,1)+.05*np.clip((.20-s.Y)/.10,0,1)   # (the foot is no part of a leg of cloth)
-                q=smin(q-e,(d-r)+.05*np.clip((s.Y-ky-.04)/.30,0,1)**2,.022); q=both_ways(q,.02,s.crotch-.02,slope,rise,True); q=smin(q,ndi.gaussian_filter(q,[.010/H,.035/H,.010/H]),.004); L.append(q); continue
+                q=smin(q-e,(d-r)+.05*np.clip((s.Y-ky-.04)/.30,0,1)**2,.022); q=both_ways(q,.02,s.crotch-.02,slope,rise,True); q=smin(q,ndi.gaussian_filter(q,[.010/H,.035/H,.010/H]),.004); L.append(q+1.6*np.maximum(0,s.Y-s.crotch)**2); continue   # (above the crotch the leg goes in under the seat little by little)
             if tube is not None:  # below the calf the cloth is a plain tube round the ankle, not the shape of a foot
                 cx=np.interp(s.Y,[ay,a[1][1]],[a[2][0],a[1][0]]); cz=np.interp(s.Y,[ay,a[1][1]],[a[2][2]-.004,a[1][2]]); d=np.hypot(s.X-cx,s.Z-cz)-np.interp(s.Y,[.10*s.h,.24*s.h],[tube-.012,.16]); q=np.maximum(q,d)
             if slope is not None: q=hang(q,slope)

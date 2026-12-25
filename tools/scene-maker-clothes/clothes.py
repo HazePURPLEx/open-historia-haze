@@ -259,7 +259,7 @@ def belt_round(s,X,F_,y,wide,part=0,thick=.0036,buckle=True):
     o['stiff']=False; L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; o['flat']=np.concatenate([np.c_[L,np.full(len(L),k*wide)] for k in(0,.05,.95,1)]); return [o]
 def jumpsuit(who):
     s=fit(who); h=s.h; y0=s.waisty+.004; cuff=.062
-    t=s.top(ease=.0055,sig=.016,slope=.7,rise=1.1,legs=False,sleeves=False); L=s.legsfield((.010,.014,.016),.013,.30,.0075,.025,None,(.074,.082)); g=smin(np.where(s.Y>s.hipy-.09,t+.35*np.maximum(0,s.hipy+.05-s.Y),.09),np.where(s.Y<y0+.05,L+.35*np.maximum(0,s.Y-y0+.02),.09),.016); neck=dict(rx=.086,rf=.10,rb=.075,front=.090,back=.05,vee=.075)
+    t=s.top(ease=.0055,sig=.016,slope=.7,rise=1.1,legs=False,sleeves=False); L=s.legsfield((.010,.014,.016),.013,.30,.0075,.025,None,(.074,.082)); g=smin(np.where(s.Y>s.hipy-.12,t+1.3*np.maximum(0,y0-.015-s.Y)**2,.09),np.where(s.Y<y0+.05,L+5.*np.maximum(0,s.Y-y0+.05)**2,.09),.028); neck=dict(rx=.086,rf=.10,rb=.075,front=.090,back=.05,vee=.075)
     # (the top and the legs each fade out inside the other: no ledge at the hip)
     V,F_=cutout(s,g,[lambda P:s.ring(P,**neck),lambda P:sleeveless(s,P,.024,8),lambda P:P[:,1]-cuff-.034*sm(s.leg['L'][2][2]-.050,s.leg['L'][2][2]+.078,P[:,2])]); lz=lambda P:P[:,2]-np.where(P[:,1]>y0,s.zmid(P[:,1]),np.interp(P[:,1],[s.leg['L'][2][1],s.leg['L'][1][1],s.crotch,s.waisty+.1],[s.leg['L'][2][2]-.012,s.leg['L'][1][2]-.012,s.leg['L'][0][2]-.018,s.leg['L'][0][2]-.005]))
     V,F_,(fr,up,le)=smooth_labels(V,F_,[lz,lambda P:P[:,1]-y0,lambda P:P[:,0]]); lab=np.where(up,fr*1,6+fr*1+le*2); V0_=V.copy(); y=V[:,1]; d=folds(s,V,.0022,.0,.0024,.0024,seed=9)*ease01(y0-.005,y0+.040,y)+leg_folds(s,V,y0+.02,.0020,.0016,.0030,.0022,seed=10)*ease01(y0-.03,y0-.10,y)

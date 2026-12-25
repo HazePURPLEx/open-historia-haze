@@ -167,6 +167,8 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
                 sl=Rays((P,gt)); X_=p+inw*hem; h_=sl.run(X_+nn*.012,-nn)[1]; g_=h_<.030; deep[g_]=(X_+nn*.012-nn*(h_[:,None]+thick*1.5+.0028))[g_]
             
             for _ in range(8): deep=deep*.5+.25*(np.roll(deep,1,0)+np.roll(deep,-1,0))
+            if NEW:   # evened out, it may have come through in a crease: back behind the cloth, wherever that is
+                h_=sl.run(deep+nn*.014,-nn)[1]; deep=deep-nn*np.where(h_<.045,np.maximum(0,h_+.0030-.014),0)[:,None]
             b=len(pos); pos=np.concatenate([pos,p-nn*thick*1.6-inw*.0002,deep]); c0=len(V_); k=np.arange(n); 
             if NEW:   # which bit of the drawn cloth each of them is behind: it goes wherever that goes
                 ot,of,ou,ov=sl.run(deep+nn*.020,-nn); h_=(ot>=0)&(of<.032); q_=np.where(h_[:,None],gt[np.maximum(ot,0)],r[:,None] if isinstance(r,np.ndarray) else np.array(r)[:,None]); w_=np.where(h_[:,None],np.stack([1-ou-ov,ou,ov],1),[1.,0,0]); one=np.repeat(np.array(r)[:,None],3,1)
