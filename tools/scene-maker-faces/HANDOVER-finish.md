@@ -12,7 +12,9 @@ Branch `maker/r2-faces`, from `maker/r1-join` at `7c5004b1`. Before and after: `
 2. `gcc -O3 -march=native -shared -fPIC ras.c -o /home/claude/w/facework/ras.so -lm`
 3. `python3 family.py eastasian him` (seconds).
 
+## The men's eyes and noses (job 20)
+`EYES` in `finish.py` gives each of the 17 men brows and lids of his own (`eyes_own`; the painted hairs of the brow go with the skin), and `wing_round` makes the wing of the nose one round line. Shape only: no picture is changed. Before and after: `docs/integration/better-scene-maker/mens-eyes.jpg`.
+
 ## Still weak
-- The rim of his wing and nostril is made of few points: right up close it has corners.
-- From some angles a small nick is left where the far nostril meets the lip.
-- The men's eyes and brows are still much alike.
+- The opening of his nostril still has corners right up close: it is where the dark inside begins, point by point.
+- At a full smile the narrowest eyes nearly shut.

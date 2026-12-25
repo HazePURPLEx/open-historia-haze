@@ -221,6 +221,7 @@ const NEW_UPDATES = [
         "Everybody in your game you haven't made has a look of their own from their name: their own nose, mouth, eyes, brows and jaw, a build, hair and clothes, the same every time.",
         "Surprise me, under People, makes somebody new.",
         "New hair in thick locks: eleven new styles for her and seven for him, curls and braids that hold their shape, and full beards.",
+        "Hairlines are soft, with hair falling over them, beards are full, and each man has brows and eyes of his own.",
         "Long hair falls in smooth waves, and lies over her shoulders and whatever she wears.",
         "Seraphina, Valeria and Sophie are three different women now, made again with the new faces and hair.",
         "Far more clothes: jackets and coats that go over a top, suits and ties, dresses, skirts, hoodies, heels and long boots, sunglasses, and patterns.",
