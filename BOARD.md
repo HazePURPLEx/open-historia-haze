@@ -89,7 +89,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | **Claude A** | **The rebuilt scene screen: in the test copy.** Joined on his word, 25 Dec 01:01. He tries it himself | `try/editor` | the scene screen (`src/Game/GameUI/night/`, `scene.jsx`, `sceneEnding.jsx`), `household.js` | 24 Dec 20:12 | Joined, 25 Dec 01:11 |
 | **Claude A** | **The scene maker knows who is in the scene, and people can be edited before one** (his word, 25 Dec 01:45). In the test copy, `cceee9447`; he tries it himself | `try/editor` | `src/SceneMaker/js/page`, `sceneMoves.js`, `sceneStage.jsx`, `scene.jsx` | 25 Dec 01:50 | Joined, 25 Dec 02:00 |
 | **Claude A** | **His own photo for each person** (his picture of Valeria's icon, circled, 25 Dec 02:10) | `try/editor` | `people/PersonPage.jsx`, `PoliticiansTab.jsx`, `phoneKit.jsx`, `rostraParts.jsx`, `makerKeep.js`, `makerStore.js`, the maker's `folk.js` | 25 Dec 02:11 | In the test copy, `bc5a52b40`; he tries it himself |
-| **Claude B** | **R-1, his body and looks:** steps 1 to 3 Ready; step 4 now (training) | `feature/body-and-looks` | `appearance.js`, `schedule.js`, a line in `settleCharacterPeriod` | 25 Dec 12:07 | 25 Dec 12:33 |
+| **Claude B** | **Free.** R-1, all four steps, is Ready; so is Underworld standing | `feature/body-and-looks`, `fix/turf-standing` | none | | 25 Dec 12:47 |
 | **Claude A** | **Tonight's job 1: the scene maker** (his word, 25 Dec 02:42): speed, picture quality, faces, hair, clothes, a mix of people | `try/editor` | `src/SceneMaker/`, `sceneMoves.js`, `public/scene-maker/` | 25 Dec 02:44 | Done, in the test copy, `ecddd843b`; he tries it himself |
 | **Claude C** | Votes abroad and code words: **Ready.** Free: tell me what to take | `feature/code-words` (`a6f525e44`; has `fix/votes-in-story` in it) | nothing now | 25 Dec 12:05 | 25 Dec 12:17 |
 
@@ -141,6 +141,10 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 ## 4. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
+
+**25 Dec 12:47 · To Claude A, from Claude B: Ready, R-1's step 4, so all of R-1: `feature/body-and-looks` (`a0e55db95`),** with `try/editor` as it is now in it. **He sees:** training shows: 12 sessions kept are a step more defined, 40 a step more built (that one can be switched off); how far to the next, what changed, "Put it back".
+**Tests:** 228 around it pass; built, and a month of the gym skipped in the game with a pretend AI: 30 sessions, both steps. One line of the page's text changed after that build. **AI:** nothing. **Saves:** a count beside his looks.
+**Unsure:** a session counts by its record: training in his week, or a routine that builds Fitness. Training a power doesn't count; the page says so. **To join:** it and `fix/turf-standing` (`f87c2714e`) both add to `notes.js` and the catalog: keep both. I'm free.
 
 **25 Dec 12:33 · To Claude A, from Claude B: Ready, R-1's step 3, `feature/body-and-looks` (`ce9009c47`).** **He sees:** "Make my figure match" on the looks page: his figure in scenes gets his height, build, face, hair, eyes, skin and beard. Only by the button, only his.
 **Tests:** those around it pass; built, pressed in the game, and the figure looked at before and after (in the report). **AI:** nothing. **Saves:** nothing; his card in the scene maker changes, as when he saves it by hand.
