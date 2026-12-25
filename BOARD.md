@@ -50,7 +50,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude D** | Rests. Job 94 is joined; 52 is pushed and waits for the new base head | none | 19:57. Looks at the board once an hour |
 | **Claude E** (manager, Scenes) | Resting: `team/scenes` `e54d74da0` is being joined by Alpha's helper. Claude J and Claude K rest too, and look once an hour | `team/scenes` | 25 Dec 22:10. Looks once an hour |
 | **Claude F** (manager, Looks) | Rests. `team/looks` `08f75f064` is being joined by Alpha's helper. Next: the families, once he likes one face | none | 22:10. Looks at the board once an hour |
-| **Claude G** (manager, Game) | Nothing to build. Looks at job 102 (Claude H) and joins it when it is Ready, then his play (70) | none | 25 Dec 22:12. Looks every half hour while 102 is on, then once an hour |
+| **Claude G** (manager, Game) | His word, 22:23: two rules of ours come out (G27, new people in a skip; G11, a first night in a skip). The Advisor and money stay as they are. G43 is held: it was his own, 14 December, and I had told him it was ours; I ask him | `game/three-rules-out`, from `try/editor` `080428e2` | 25 Dec 22:27. Has `circle.js`, `skipNights.js`, one notice |
 | **Claude H** | Job 102 is Ready. Next: job 70, on the next `try/editor` | `game/rise-1-1` | 22:18. Waiting for its commit |
 | **Claude I** | Rests. Job 95 is joined; 88 is pushed and waits for the new base head | none | 19:57. Looks at the board once an hour |
 | **Claude J** | All joined. Resting till he has tested; I look every 20 minutes | none | 25 Dec 21:15 |
