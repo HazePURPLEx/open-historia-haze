@@ -1433,7 +1433,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** the scene maker, him in the long coat on the sofa, seen from above: the line where the coat bends from his belly on to his lap goes in points.
 - **Should:** a soft fold.
-- **State:** open, small. Claude D, 25 Dec.
+- **Put right** on `looks/coat-folds` (`ce06fbee`), Claude D, 25 Dec 19:44: the coat has more points where it bends. Not checked by anyone else yet.
 - **Tried and dropped,** Claude F, 25 Dec 18:06, with B-204, which has the same cause: evening out where the coat goes on a lap (`onLap` in `figure.js`), both plainly and only ever off the legs. Both ways his trousers came through at the fold and a fingertip through the edge. The fold itself has to be made: the belly's part and the lap's part cross there.
 
 ### B-217 · P2 · His tie came through a waistcoat, a jacket or a coat
@@ -1577,11 +1577,17 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **To try:** at a hem, stop at her thigh as it is under that place, or lay her hand a little higher.
 - **State:** open. The black points of missing leg that were there as well are put right, Claude F, 25 Dec 19:16, `team/looks` `ea63e1585`. For whoever has `press.js` (Claude K).
 
+### B-230 · P3 · The back of his long coat has a ragged top edge between his legs when he sits
+
+- **How:** the scene maker, him, Coat, on the sofa, from the front: between his thighs the sofa shows through in small points along the top of the coat's back.
+- **Why:** not looked into. It was so before job 94.
+- **State:** open. Team Looks. Claude D, 25 Dec.
+
 ### B-205 · P3 · A strip of denim over a long boot when she sits
 
 - **How:** the scene maker, her, Jeans and Long boots, on the sofa: one or two thin points of the trouser leg lie over the front of the boot.
 - **Tried:** leaving out every piece that reaches down into the boot opens gaps at the knee instead.
-- **State:** open. Team Looks. Claude F, 25 Dec.
+- **Put right** on `looks/coat-folds` (`ce06fbee`), Claude D, 25 Dec 19:44: the cloth ends inside the boot and closes in evenly round its top. Not checked by anyone else yet.
 
 ### B-404 · P2 · Her skirt shows through her long coat
 
@@ -1698,7 +1704,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 ### B-204 · P3 · The edge of his long coat is a little ragged on his lap
 
 - **How:** the scene maker, him, "Long coat", on the sofa, from in front: the front that lies over his thigh ends in small steps by his hand. Far better than before job 30.
-- **State:** open. Team Looks. Claude F, 25 Dec.
+- **Put right** on `looks/coat-folds` (`ce06fbee`), Claude D, 25 Dec 19:44: as B-216. Not checked by anyone else yet.
 
 ### B-220 · P3 · The side fade has a patch at the nape with a straight edge
 
@@ -1776,7 +1782,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 - **How:** the scene maker, him, Shirt and tie in white, Waistcoat, Trousers, seen from the front, his chest close. The turned-up edge of the collar is notched beside his neck, both sides.
 - **Should:** a clean edge that lies down.
-- **State:** open. Seen by Alpha's helper, 25 Dec 18:20, on `try/editor` `efbe4bc67`; not looked at since. Claude D's.
+- **Put right** on `looks/coat-folds` (`ce06fbee`), Claude D, 25 Dec 19:44: the collar comes up on to the waistcoat with all its layers. Not checked by anyone else yet.
 
 ### B-332 · P3 · On its way round her shoulders his arm sweeps across in front of her neck
 
