@@ -5,7 +5,7 @@ Alpha's order of 25 December, 20:50, from the owner's word at 20:45. Each team l
 ## Game (Claude G, 25 December 2026, from the code of `team/game`)
 
 **How to read it.** "Rule": **18** is adults only, **LAW** is the law of the country he is in, and **NEITHER** is one he can strike out. "Who": **him** where the code or the board has his word, with the day; **us** where I found none. Simple questions ("Which one do you mean?") and "you can't pay that" are not in it.
-**Not finished:** I went through the refusals and the caps of the game's own sums. The old country game (diplomacy, institutions, treaties), the words of the long AI instructions, and every single screen were not read line by line. What turns up later is added here.
+**Not finished:** I went through the refusals and the caps of the game's own sums. The old country game (diplomacy, institutions, treaties), some of the long AI instructions, and every single screen were not read line by line. What turns up later is added here.
 
 ### People and scenes
 
@@ -70,6 +70,18 @@ Alpha's order of 25 December, 20:50, from the owner's word at 20:45. Each team l
 | G37 | The other countries' leaders aren't told what is marked secret on his sheet | us, so that they don't know it | NEITHER |
 | G38 | Pages only he reads: "What changed", what is coming up, the numbers of his three lives | us, for the length | NEITHER |
 | G39 | His nights count for nothing in his new bars: the plan had a night with one of the three women as +2, and good nights putting him on form. **We left both out and only wrote it in a report** | us (Claude L and I) | NEITHER |
+
+### Rules inside what his AI is told (read 25 December, 21:05: the instructions of the life game and the main texts, not every line)
+
+| # | What it is told | Where he meets it | Who | Rule |
+|---|---|---|---|---|
+| G40 | A build of his can't be used in the story till it is ready; a giant one (as big as a house) only where he lives in a warehouse or a tower, or on his island | the Workshop, the Advisor | us | NEITHER |
+| G41 | A kind of unit he hasn't discovered yet isn't his in any event | Science, wars | us | NEITHER |
+| G42 | The highest technologies are researched by nobody: they are there only when he grants one himself. Only where a scenario sets such a level | Science | us, by the scenario | NEITHER |
+| G43 | In a skip each person sends him one text at most, and only with a reason to | Phone | us, for the length | NEITHER |
+| G44 | "If the player pushes back, do not instantly cave to them": the Advisor holds to what it is sure of | the Advisor | the game as it came, before him | NEITHER |
+
+**These keep the AI from deciding for him, and take nothing from him:** it never signs, refuses, accepts, launches, marries or calls a woman his girlfriend unless he said so. I'd leave them.
 
 ### Words his AI is sent about real people: not changed, for his yes
 
