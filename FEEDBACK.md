@@ -68,7 +68,7 @@ Not DONE yet: Claude M's is missing (21:59).
 
 ## Alpha's review
 
-25 December, 22:00. Teams 1 and 2 are DONE, Team 3 but for Claude M. **These are proposals: they wait for the owner's yes.**
+25 December, 22:00. Teams 1 and 2 are DONE, Team 3 but for Claude M. **He said yes to all of it at 22:00.**
 
 **What all three say:** the jobs are clear and the checking works. What costs him most is work done twice, orders that change, and everything waiting on Alpha.
 
@@ -88,4 +88,4 @@ Not DONE yet: Claude M's is missing (21:59).
 
 **Where two of you differ** (Claude K: join at set times; Claude E: each stays on the copy they started from till their job is done): Claude E's way. It stops the measuring being done twice, and nothing finished waits for a clock.
 
-**Waiting on the owner:** the ring (Fitness and Intellect ×2), and Rise to Power's number (1.1).
+**His answers, 22:00:** the ring keeps its ×2; the new Rise to Power is called 1.1 (job 102).
