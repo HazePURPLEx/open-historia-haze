@@ -27,6 +27,7 @@ export const makeDance = (act, t0, t1, rows, ends) => {
   const moves = feet.map((f) => f.map((l) => (ends ? [...l, ...l.filter((s) => s.t0 < t0).map((s) => ({ ...s, t0: s.t0 + long, t1: s.t1 + long }))] : l)));
   return { act, moves, t0, t1, beat, bar, feet, weight, phi, cx, cz, rows, late, ends, long };
 };
-// How much of the weight is on the left foot, moving over smoothly, and a little ahead of the foot (`lead`).
-export const weightAt = (d, who, t, lead, over) => { const list = d.weight[who]; if (!list.length) return .5; let i = 0; while (i < list.length && list[i][0] - lead <= t) i += 1; const at = (j) => (j < 0 ? (d.ends ? list[(j + list.length) % list.length][1] : -1) : list[j][1]), side = (v) => (v === 0 ? 1 : v === 1 ? 0 : .5), now = side(at(i - 1)), was = side(at(i - 2)), since = t - ((i ? list[i - 1][0] : list[list.length - 1][0] - d.long) - lead); return mix(was, now, softer(since / over)); };
+// How much of the weight is on the left foot, moving over smoothly, and a little ahead of the foot (`lead`). One change may begin before the last is
+// through: it goes on from there.
+export const weightAt = (d, who, t, lead, over) => { const list = d.weight[who], n = list.length; if (!n) return .5; let i = 0; while (i < n && list[i][0] - lead <= t) i += 1; const side = (j) => (j < 0 && !d.ends ? .5 : 1 - list[(j + n * 4) % n][1]), when = (j) => (j < 0 ? (d.ends ? list[(j + n * 4) % n][0] - d.long * Math.ceil(-j / n) : -99) : list[j][0]); let v = side(i - 4); for (let j = i - 3; j < i; j += 1) v = mix(v, side(j), softer((t - when(j) + lead) / over)); return v; };
 export const patterns = Object.keys(P); void soft;
