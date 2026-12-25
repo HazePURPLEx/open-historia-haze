@@ -229,7 +229,7 @@ export const clothMaterial = (map, weave, lap, bars, loose) => {
     normal: /* glsl */`{ vec2 s = (cM.rg - .5) * 3. + (wV.rg - .5) * 1.4 * detail * (1. - isHard); mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); }`,
     ao: AO("max(mix(.30, 1., pow(cM.b, .8)), gl_FrontFacing ? 0. : .62)") + /* glsl */`{ float rim = pow(1. - saturate(dot(normal, geometryViewDir)), 3.); vec3 L = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; reflectedLight.indirectDiffuse += L * rim * fuzz * 2.2; }`,
     soft: ".25",
-  }, u, lap ? "skirt" : "cloth", { push: pushed(loose ? "skirt" : "cloth", bars) });
+  }, u, lap ? "skirt" : "cloth", { push: pushed(loose || "cloth", bars) });
 };
 
 // Each lock is cut out softly by the card's own corners-within-a-dot (alpha to coverage), so locks need no sorting and are drawn once. What is written into the picture itself is
@@ -302,8 +302,8 @@ export const hairShadow = (strips, bars) => {
 };
 export const clothShadow = (lap, bars, loose) => {
   const m = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide });
-  m.onBeforeCompile = (sh) => { skinned(sh); pushedShadow(sh, loose ? "skirt" : "cloth", bars); if (lap) { sh.uniforms.lap = lap; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + LAP).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + LAID); } };
-  m.customProgramCacheKey = () => `people-cloth-shadow-${!!lap}-${!!loose}`; return m;
+  m.onBeforeCompile = (sh) => { skinned(sh); pushedShadow(sh, loose || "cloth", bars); if (lap) { sh.uniforms.lap = lap; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + LAP).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + LAID); } };
+  m.customProgramCacheKey = () => `people-cloth-shadow-${!!lap}-${loose || ""}`; return m;
 };
 export const shadowMaterials = () => {
   const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking }), dist = new MeshDistanceMaterial();
