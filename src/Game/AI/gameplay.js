@@ -396,6 +396,7 @@ import { fileHouseholdReply, prepareHouseholdFiling } from "./householdFiling.js
 import { fileHisActionLines } from "./hisActionFiling.js";
 import { actionsLeft, hisRecordsBlock, laterPartRule, splitHisLines } from "../../runtime/hisActionLines.js";
 import { gangsBlock, settleFights } from "../../runtime/turf/ground.js";
+import { settleTrade, tradeLine } from "../../runtime/turf/trade.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { cardLineOf, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
@@ -3657,7 +3658,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   }
   // The Warlord's Ledger (runtime/warlordsLedger.js): his enemies and his turf, carried on, and the lines that move them.
   if (!amendRetry) {
-    const warBook = [warlordsLedgerBlock(world.character, { skip: true }), gangsBlock(world, { skip: true })].filter(Boolean).join("\n");
+    const warBook = [warlordsLedgerBlock(world.character, { skip: true }), tradeLine(world), gangsBlock(world, { skip: true })].filter(Boolean).join("\n");
     if (warBook) blocks.push(warBook);
     // And the Paragon's Ledger (runtime/paragonsLedger.js): his gifts spreading, his movements and their parties.
     const lightBook = paragonsLedgerBlock(world.character, world, { skip: true });
@@ -11334,6 +11335,13 @@ const applySimulationResult = async ({
         if (done.paid) paid.push(`${entry.name}: ${done.paid}${done.into ? ` into ${done.into}` : ""}`);
       }
       if (paid.length) logDebugEvent("turn", `Turf: paid him ${paid.join("; ")}.`, undefined, { verbose: true });
+    }
+    // What he runs on his streets brings, in cash as well: dealers, rackets and the house (runtime/turf/trade.js).
+    {
+      const from = normalizeString(baseGame.gameDate), to = normalizeString(nextGame.gameDate), trade = settleTrade(worldWithImpacts, from, to), days = diffGameDays(from, to);
+      worldWithImpacts = trade.world;
+      for (const entry of trade.payments) worldWithImpacts = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.text}, ${days} days`, date: to, cash: true }).world;
+      if (trade.payments.length || trade.left.length) logDebugEvent("turn", `Streets: ${[...trade.payments.map((entry) => `${entry.text} ${entry.amount}`), ...trade.left.map((name) => `${name} has left the house`)].join("; ")}.`, undefined, { verbose: true });
     }
     // What his patented and licensed gifts pay him over the period (runtime/paragonsLedger.js giftRoyaltiesFor).
     {
