@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // src/SceneMaker/js/page (page.js, folk.js, others.js), stage/stage.js pieceOf.
+  {
+    id: "2026-12-maker-put-right",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "The scene maker, put right",
+      items: [
+        "In the scene maker, press the armchair, the rug or any part of the coffee table to move it. Most presses on them used to miss.",
+        "Somebody you add stands on the floor, never on the coffee table.",
+        "Undo takes back one thing at a time, even straight after another Undo.",
+        "In a low window all nine tools can be reached.",
+        "A name you've typed stays while you try other looks, and Ctrl+S saves while you're typing.",
+      ],
+    }],
+  },
   // runtime/recap.js, shop.js, turf/areas.js areaSaid, PoliticalMap/topRow.js (docs/integration/first-month).
   {
     id: "2026-12-first-month",
