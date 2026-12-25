@@ -121,7 +121,7 @@ const normalizeDeal = (raw) => {
     turn: raw.turn === "them" ? "them" : "him", ...(raw.ready === true && status === "talking" ? { ready: true } : {}),
     terms: normalizeTerms(raw.terms), offers: { ...(his ? { his } : {}), ...(theirs ? { theirs } : {}) },
     ...(next.date || next.what ? { next } : {}), into: oneLine(raw.into, 100), started: dateOf(raw.started), starts: dateOf(raw.starts), ends: dateOf(raw.ends), ...(dateOf(raw.moved) ? { moved: dateOf(raw.moved) } : {}),
-    ...(dateOf(raw.signed) ? { signed: dateOf(raw.signed) } : {}), ...(pay ? { pay } : {}), ...(raw.once === true ? { once: true } : {}), earned: cents(raw.earned),
+    ...(dateOf(raw.signed) ? { signed: dateOf(raw.signed) } : {}), ...(pay ? { pay } : {}), ...(raw.once === true ? { once: true } : {}), ...(raw.kept === true && status === "ended" ? { kept: true } : {}), earned: cents(raw.earned),
     ...(showsOf(raw.shows) ? { shows: showsOf(raw.shows) } : {}), ...(Number(raw.brought) ? { brought: Math.round(Number(raw.brought)) } : {}), ...(Number(raw.part) ? { part: Math.round(Number(raw.part) * 1000) / 1000 } : {}),
     // A government's: which country, what for and how big (stateContracts.js).
     ...(contractSaid(raw.state) ? { state: contractSaid(raw.state) } : {}),
@@ -277,7 +277,7 @@ export const settleDeals = (record, from, to, { isOut = () => true, joins = () =
       next.earned = cents(next.earned + (out ? -amount : amount));
     }
     if (isGameDate(deal.ends) && diffGameDays(deal.ends, to) >= 0) {
-      next = { ...next, status: "ended", history: told(next, deal.ends, "It ran its course") };
+      next = { ...next, status: "ended", kept: true, history: told(next, deal.ends, "It ran its course") };
       notes.push(`The deal with ${deal.with} has run out`);
     }
     return next;

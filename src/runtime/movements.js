@@ -23,6 +23,7 @@ import { figuresOf } from "./regions/figures.js";
 import { mapKnown, placeNamed, provincesOf, tableProvince } from "./regions/provinces.js";
 import { realCountry } from "./regions/real.js";
 import { techAtWork } from "./techAtWork.js";
+import { statsAtWork } from "./yourStats.js";
 
 const BEGINS = 500, FAME_BRINGS = 100;    // how many come on the first day, and how many more for each point he is known by
 const FASTEST = 0.12, UNHAPPY = 60;       // a month's growth, and how happy a place must be to add nothing to it
@@ -129,7 +130,8 @@ const stoodUp = (world, movement, date) => {
 
 // --- Its month ---------------------------------------------------------------------------------------------------------------
 const monthOf = (world, movement, date) => {
-  const by = movement.backers.by, figures = new Map(), fame = (0.5 + famed(world) / 100) * techAtWork(world, { date }).movement, next = {};
+  // (His Charm, and the Paragon he is, bring them sooner: yourStats.js.)
+  const he = statsAtWork(world), by = movement.backers.by, figures = new Map(), fame = (0.5 + famed(world) / 100) * techAtWork(world, { date }).movement * he.movement * he.followers, next = {};
   const at = (id) => { const from = countryOf(id); if (!figures.has(from)) figures.set(from, figuresOf(world, from, date)); return figures.get(from).at.get(id); };
   const add = (id, n) => { next[id] = (next[id] || 0) + n; };
   for (const [id, n] of Object.entries(by)) {
