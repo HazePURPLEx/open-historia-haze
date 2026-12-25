@@ -29,7 +29,7 @@ export const openPlayer = async (root, { base = "assets/", light = weak(), quali
   // At most sixty pictures a second, thirty where the machine is slow: two in a row later than that halve it.
   const tick = (ms) => {
     raf = 0; if (gone || !seen || document.hidden) return; const dt = last ? Math.min(.05, (ms - last) / 1000) : 1 / 60; if (gap && last && ms - last < gap - 4) { raf = requestAnimationFrame(tick); return; } last = ms;
-    let moved = false; if (!away) for (const c of pairs()) moved = c.mover.update(dt) || moved; const swung = !away && loose(dt); bedding.set(away ? null : scene?.covers || null); const cloth = !away && bedding.tick(dt); stage.setLively(moved || away); const eased = stage.render(dt); if (stage.level === "low") gap = 33; if (moved || swung || cloth || eased || (away && !still)) raf = requestAnimationFrame(tick);
+    let moved = false; if (!away) for (const c of pairs()) moved = c.mover.update(dt) || moved; const swung = !away && loose(dt); bedding.set(away ? null : scene?.covers || null); const cloth = !away && bedding.tick(dt); stage.setLively(moved || away); const eased = stage.render(dt); stage.every = gap = stage.level === "low" ? 33 : 0; if (moved || swung || cloth || eased || (away && !still)) raf = requestAnimationFrame(tick); else stage.rest();
   };
   try {
     [stage, cast] = await Promise.all([createStage(canvas, { base, quality }), loadPeople({ light, base, onProgress })]); if (gone) { stage.dispose(); cast.dispose(); return null; }

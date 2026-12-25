@@ -163,6 +163,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "foundPeople",
   // And how the gangs stand with him, and whom he is fighting (runtime/turf/ground.js).
   "gangs",
+  // And who is on something today (runtime/drugs.js).
+  "high",
   // And his ventures (runtime/ventures.js).
   "ventures",
   // And his deals, and what he has settled (runtime/deals.js).
