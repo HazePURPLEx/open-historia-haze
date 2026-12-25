@@ -7,11 +7,9 @@
 **Doing**
 - **One map, with Atlas as a layer: all three teams** (your word, 22:27). The first piece comes to you to try before the rest goes on top.
 - Sophie's face, this one round, and you see it. No other face is made till you say what next; you are looking for free textures yourself.
-- Joining the last clothes and scenes into the test copy.
-- Giving the new Rise to Power its own number, 1.1.
 
-**Ready to test** (test copy, `try/editor`)
-- The inventory, your stats, the two rules pages. Better to wait for the next version: I tell you when.
+**Ready to test**
+- **The client, built 25 Dec 22:29,** with Rise to Power 1.1: inventory, your stats, the rules pages, the clothes and scene fixes.
 
 **Waiting on you**
 - Nothing.
