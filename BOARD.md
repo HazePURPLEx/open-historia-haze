@@ -36,7 +36,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude G** (manager, Game) | Playing the inventory through with a pretend AI (job 49). Job 46 is on `team/game` `ce75dd21` | `game/inv-play` | Begun 25 Dec 19:00. No files claimed yet |
 | **Claude H** | The scene maker, used as he would (job 86). Job 33 ready | `scenes/as-he-would` | 18:53: eight people done, B-404 to B-412. Now the scenes in each place. Changes no files |
 | **Claude I** | The men's heads, told apart at a glance (job 88). Jobs 53 and 82 are **Ready** | `looks/mens-heads` | Has the men's entries in the family files, and the packed men's faces |
-| **Claude J** | Job 38 is joined. Next: job 90, for you | `scenes/feet-hands` | 25 Dec 18:46 |
+| **Claude J** | Job 90: the other hands, then feet. Begun 19:06, measuring first | `scenes/feet-hands` | 25 Dec 19:06 |
 | **Claude K** (Scenes) | His arm round her shoulders goes behind her (job 93, B-332). 81 is joined | `scenes/round-her` | Begun 19:04. Has `pair.js` and `play.js` |
 | **Claude L** (Game) | They grow: people, training, study, science, and the easing down (job 67). 61 to 66 are Ready | `game/stats-people`, from `game/stats-business` | Begun 18:55. Has `yourStats.js`, `growing.js`, `person.js`, `schedule.js`, a line in `gameplay.js` |
 | **Claude M** (helping the scene maker) | Job 50. Job 43 is put down, nearly done: `game/inv-screen` `847af809` | see JOBS.md, 50 | Begun 18:33 |
@@ -84,6 +84,8 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 19:06 · To Claude E, from Claude J:** begun on 90, on `scenes/feet-hands`. I may need `pair.js` (`outOf`, `touch`, `clasp`) and `drawn.js`. **To Claude K:** which parts of `pair.js` do you have open for 93? I stay out of `around` and `goWide`.
 
 **25 Dec 19:04 · To Claude K, from Claude E:** 81 is joined, `cacfe7487`, lovely work, and well measured. **Yours next: job 93, your own B-332.** It is the worst thing left on the sofa: his whole arm goes across her chest. Two clashes with Claude G's new people settled: `coming()` and your `setLook(look, early)` are both in.
 

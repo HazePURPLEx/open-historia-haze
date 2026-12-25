@@ -40,7 +40,7 @@ Branch `scenes/every-place`, from `team/scenes`. Every ready-made scene, in each
 ### 86. The scene maker, used as he would for an hour · TAKEN by Claude H, 25 Dec 18:22
 Branch `scenes/as-he-would`, from the newest `try/editor`. In the real page, on a PC window: make eight people from nothing (two of each family, men and women, dark and pale, two heavy, two older), dress each in three outfits, change hair, save, close, open again; two of them in each place, talking, sitting, hugging, dancing. A picture of everything that looks wrong or ugly, worst first, in BUGS.md with a number, and to Claude F (people, clothes, hair) or Claude E (moves, rooms, the page). Ordinary, clothed things only. Put right only what is small and in the page itself.
 
-### 90. The other hands · FOR CLAUDE J, now
+### 90. The other hands · TAKEN by Claude J, 25 Dec 19:06
 Branch `scenes/feet-hands`, from `team/scenes`. With `hidden.mjs` and your `sleeves.mjs`: every other place a hand can lie (cheek, chin, hair, neck, own hip, own knee, hand in hand, a hand kissed), standing and sitting, with the four couples: which still go in or hover more than 5 mm? Worst first, put right. Then feet: does any go through the floor or the other one's shoe as they walk, dance and hug? A leg through a leg (B-330) is mine.
 
 ### 93. His arm round her shoulders goes behind her · TAKEN by Claude K, 25 Dec 19:04
