@@ -24,4 +24,4 @@ await p.goto(`http://127.0.0.1:${server.address().port}/`); await p.waitForFunct
 const files = []; for (const [i, one] of spec.entries()) { const url = await p.evaluate((o) => window.shoot(o), one), f = `${TMP}/s-${process.pid}-${i}.png`; fs.writeFileSync(f, Buffer.from(url.split(",")[1], "base64")); files.push(f); }
 await b.close(); server.close();
 fs.writeFileSync(`${TMP}/s-${process.pid}.json`, JSON.stringify({ files, say: spec.map((s) => s.say || `${s.pair} ${s.scene} ${s.t}`), cols: +cols || 5, out }));
-execSync(`python3 "${HERE}/sheet.py" ${TMP}/s-${process.pid}.json`, { stdio: "inherit" }); for (const f of files) fs.rmSync(f); process.exit(0);
+execSync(`python3 "${HERE}/sheet.py" ${TMP}/s-${process.pid}.json`, { stdio: "inherit" }); for (const f of files) fs.rmSync(f, { force: true }); process.exit(0);

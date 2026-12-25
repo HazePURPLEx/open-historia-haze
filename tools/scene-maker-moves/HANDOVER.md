@@ -1,6 +1,6 @@
 # How the scene maker's people move: handover (25 December 2026)
 
-Branch `maker/r1-moves`, begun from `dc8ad7f33`. The work is **not finished**: tools and numbers are here, one change is half done, and nothing else has been put right yet.
+Branch `maker/r1-moves`, begun from `dc8ad7f33`. **Taken up by Claude B on 25 December, 14:49: what came of it is in [docs/integration/how-they-move](../../docs/integration/how-they-move/README.md).** The half-done change below (`Cover.live`) was taken out again: it took twice as long and clipped no less. What is said here of the measuring still holds.
 
 ## What the owner asked, 25 December 13:49
 
@@ -25,7 +25,7 @@ Real people with their drawn clothes, in node, no browser. From anywhere, with `
 
 - `node $T/measure.mjs out.json [scenes] [couples] [seconds between looks]`: all scenes and couples if left out. `$T/runall.sh <game folder> /tmp/moves/after .5` does one couple at a time, so that memory is let go of.
 - `node $T/draw.mjs spec.json out.png [w] [h] [columns]`: plain shaded drawings, good enough to see what cuts what. `numbers/look.json` is an example. This is the quick way.
-- `node $T/shot.mjs <game folder> spec.json out.png [w] [h] [columns]`: real photographs, same spec (needs playwright, or `PLAYWRIGHT=<its folder>`, and python3 with Pillow). **It has never finished a run**: the one time I tried, the browser ran out of memory. `page.mjs` drives the real page.
+- `node $T/shot.mjs <game folder> spec.json out.png [w] [h] [columns]`: real photographs, same spec (needs playwright, or `PLAYWRIGHT=<its folder>`, and python3 with Pillow). `page.mjs` drives the real page.
 - `LAB_DIR=<another copy>` compares an older version: `git archive dc8ad7f33 src/SceneMaker package.json`, unpacked, with `public` and `node_modules` linked in.
 - `scenes.mjs` has the 15 scenes, `lab.mjs` the four couples (usual, tall and short, short and tall, broad).
 - Tests: `node --test src/SceneMaker/js/move/*.test.js src/SceneMaker/js/people/*.test.js src/runtime/sceneMoves.test.js`.
