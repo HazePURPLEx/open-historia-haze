@@ -3,6 +3,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PhotoOr } from "../GameUI/people/FacePhoto.jsx";
 import { LIFE_ICONS } from "../Map/lifeIcons.js";
+import { placeBusiness } from "../Map/placingProperty.js";
 import { PEOPLE, lookOf } from "./lifeMarks.js";
 import { openLife } from "./openHis.js";
 
@@ -31,17 +32,18 @@ export function HereBox({ at: [x, y], label, className = "", onClose, children }
   return <div className={`oh-flat-here ${className}`} ref={box} style={spot} role="group" aria-label={label}>{children}</div>;
 }
 
-const Rows = ({ rows, onClose }) => rows.map((row, n) => { const look = lookOf(row); return <button type="button" key={`${row.kind}:${row.name}:${n}`} onClick={() => { onClose(); openLife(row); }}>
+// (`waits`: it has no place on the map yet. A home's card and a car's have where to give it one; a business's page hasn't, so a press on it here is followed by one on the map.)
+const Rows = ({ rows, waits = false, onClose }) => rows.map((row, n) => { const look = lookOf(row), place = waits && row.kind === "business"; return <button type="button" key={`${row.kind}:${row.name}:${n}`} onClick={() => { onClose(); if (place) placeBusiness({ id: row.id }); else openLife(row); }}>
   <i style={{ borderColor: LIFE_ICONS[look].colour }}>{PEOPLE.has(row.kind) ? <PhotoOr name={row.name}><Icon look={look} /></PhotoOr> : <Icon look={look} />}</i>
-  <span data-no-translate><b>{row.name}{row.count > 1 && ` ×${row.count.toLocaleString("en-GB")}`}</b>{(row.detail || row.where) && <small>{row.detail || row.where}</small>}</span>
+  <span data-no-translate={place ? undefined : ""}><b data-no-translate>{row.name}{row.count > 1 && ` ×${row.count.toLocaleString("en-GB")}`}</b>{place ? <small>Place it</small> : (row.detail || row.where) && <small>{row.detail || row.where}</small>}</span>
 </button>; });
 
-export function LifeHere({ rows, at, label = "Who and what is here", onClose }) {
-  return <HereBox at={at} label={label} className="oh-flat-life" onClose={onClose}><Rows rows={rows} onClose={onClose} /></HereBox>;
+export function LifeHere({ rows, at, label = "Who and what is here", waits = false, onClose }) {
+  return <HereBox at={at} label={label} className="oh-flat-life" onClose={onClose}><Rows rows={rows} waits={waits} onClose={onClose} /></HereBox>;
 }
 
-// What he owns that has no place on the map yet, while Yours is pressed: how many, and a press lists them (`onOpen` is given what LifeHere takes). Each opens on its own page, where it is given a place.
+// What he owns that has no place on the map yet, while Yours is pressed: how many, and a press lists them (`onOpen` is given what LifeHere takes). A press on one gives it a place, or opens it where that is done.
 export function NotPlaced({ rows, onOpen }) {
   if (!rows.length) return null;
-  return <button type="button" className="oh-flat-watch" onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); onOpen({ rows, at: [box.left + box.width / 2, box.bottom - 10], label: "Not on the map yet" }); }}><span>Not on the map yet</span>: {rows.length}</button>;
+  return <button type="button" className="oh-flat-watch" onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); onOpen({ rows, at: [box.left + box.width / 2, box.bottom - 10], label: "Not on the map yet", waits: true }); }}><span>Not on the map yet</span>: {rows.length}</button>;
 }
