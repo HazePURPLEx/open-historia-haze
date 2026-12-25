@@ -405,9 +405,9 @@ class Person {
   }
   /** Skin under cloth is not drawn, so it can never come through. */
   #cover() {
-    const high = (P) => { let h = -9; for (let i = 1; i < P.length; i += 3) if (P[i] > h) h = P[i]; return h; };
+    const high = (P) => { let h = -9; for (let i = 1; i < P.length; i += 3) if (P[i] > h) h = P[i]; return h; }, low = (P) => { let h = 9; for (let i = 1; i < P.length; i += 3) if (P[i] < h) h = P[i]; return h; };
     const whole = Object.values(this.worn).filter((w) => !w.through), d = this.figure.data, all = d.bodyI, hide = new Uint8Array(all.length / 6 + 1), bare = whole.find((w) => w.data.bare)?.data.bare;   // (bare shoulders: no straps of what is worn beneath, so there is skin)
-    for (const w of whole) { const c = this.lapped && w.data.cover2 || w.data.cover; const b = w === this.worn.under && bare, rim = w.data.meta.tall ? high(w.data.pos) - .05 : 9, leg = (i) => rim > 8 || d.pos[d.bodyV[all[i * 6]] * 3 + 1] < rim; /* (the leg goes on down into a long boot, or its opening is ragged with what isn't there) */ if (c) for (let i = 0; i < hide.length; i++) if (c[i >> 3] & (1 << (i & 7)) && leg(i) && !(b && b[i >> 3] & (1 << (i & 7)))) hide[i] = 1; }
+    for (const w of whole) { const c = this.lapped && w.data.cover2 || w.data.cover; const b = w === this.worn.under && bare, rim = w.data.meta.tall ? high(w.data.pos) - .05 : 9, hem = this.lapped && w.lap && !w.data.meta.legs && w.data.meta.slot !== "top" ? low(w.data.pos) + .16 : -9, leg = (i) => { if (rim > 8 && hem < 0) return true; const y = d.pos[d.bodyV[all[i * 6]] * 3 + 1]; return y < rim && y > hem; }; /* (the leg goes on down into a long boot, and up under a hem that slides back on a lap, or there are ragged holes where it isn't drawn) */ if (c) for (let i = 0; i < hide.length; i++) if (c[i >> 3] & (1 << (i & 7)) && leg(i) && !(b && b[i >> 3] & (1 << (i & 7)))) hide[i] = 1; }
     const gloved = this.small.gloves?.hides; if (gloved) for (let i = 0; i < hide.length; i++) if (gloved[i]) hide[i] = 1;
     // nor in the armpit of anything with sleeves: cloth folds there when an arm moves, and what is behind the fold is more cloth, never skin
     let pit = null; if (whole.some((w) => /top|onepiece|over/.test(w.data.meta.slot) && !w.data.meta.sleeveless)) {

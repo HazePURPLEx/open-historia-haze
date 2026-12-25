@@ -370,6 +370,26 @@ test("an answered card shows on the day it was answered and is gone after the ne
   assert.ok(p.world.nativeEvents.receipts.some((r) => r.occurrenceId === waiting.occurrenceId), "the outcome is still on record");
 });
 
+test("the reminder of a date goes by itself once that day is past, seen at each step or skipped over", () => {
+  const of = (p) => p.world.nativeEvents.pending.filter((offer) => offer.subjectId === "ukEuReferendum");
+  const seen = play();
+  seen.land("2016-06-17");
+  assert.equal(of(seen).length, 1);
+  seen.land("2016-06-23");
+  assert.equal(of(seen).length, 1, "still there on the day itself");
+  assert.ok(seen.cards().some((card) => card.occurrenceId === of(seen)[0].occurrenceId));
+  // A game saved with one that has already passed doesn't show it, before any skip.
+  const kept = structuredClone(seen.world);
+  assert.ok(!nativeEventCards({ ...kept, nativeEvents: { ...kept.nativeEvents, through: "2016-07-01" } }, { ...seen.game, gameDate: "2016-07-01" }, opts).cards.some((card) => card.occurrenceId === of(seen)[0].occurrenceId));
+  seen.land("2016-06-30");
+  assert.equal(of(seen).length, 0);
+  seen.land("2016-07-07");
+  assert.equal(of(seen).length, 0, "and it doesn't come back");
+  const over = play();
+  over.land("2016-06-30");
+  assert.equal(of(over).length, 0);
+});
+
 test("with a press officer, a journalist never calls him: no card of it in any of the worlds that offered one",()=>{
   let offered=0;
   for(let i=0;i<25;i++) {

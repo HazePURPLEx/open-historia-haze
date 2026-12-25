@@ -66,14 +66,15 @@ const PERSON_CREATOR_TEXTS = {
   descriptionPlaceholder: "Who are you? Your age, your life, where you live and what you want. The AI reads this.",
 };
 
-const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackground = null, colors = null, onCreate, onCancel, busy, mode = "faction", homeOptions = [], defaultHome = "" }) => {
+const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackground = null, colors = null, onCreate, onCancel, busy, mode = "faction", homeOptions = [], defaultHome = "", homeSet = false }) => {
   const person = mode === "person";
   const group = mode === "group";
   const [name, setName] = useState("");
   const [color, setColor] = useState("#a1a1aa");
   const [flag, setFlag] = useState(null); // string (URL / data URL) or null
   const [lore, setLore] = useState("");
-  // A person's home country (runtime/person.js): the scenario's own unless he picks another; "" for none chosen.
+  // A person's home country (runtime/person.js): the scenario's own unless he picks another; "" for none chosen. `homeSet`: its story says where
+  // he lives, so it isn't asked (startForm.js).
   const [home, setHome] = useState(null);
   const homes = [...new Set(homeOptions)].sort((a, b) => a.localeCompare(b));
   const chosenHome = home ?? (homes.includes(defaultHome) ? defaultHome : "");
@@ -164,7 +165,7 @@ const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackgroun
         />
       </div>
 
-      {person && (
+      {person && !homeSet && (
         <div>
           <div style={label}>Home country</div>
           <select value={chosenHome} onChange={(e) => setHome(e.target.value)} style={field} aria-label="Home country">

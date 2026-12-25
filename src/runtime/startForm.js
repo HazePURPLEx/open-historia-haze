@@ -24,6 +24,10 @@
 // choses pregame", HazePURPLEx, 2026-12-13: Fate: Oxford had its hero's name, and his parents' surname, written in).
 // withPlayerName fills them; the form as kept, and as the builder edits it, keeps them.
 //
+// `homeSet: true`: the story says where he lives (Rise to Power's is written for London), so the page before the game doesn't ask for a home country
+// ("Yes to all", HazePURPLEx, 2026-12-25; BUGS.md B-106: with Germany picked he sat in a room in Hackney, "London, Germany"). It comes off when
+// other places are written.
+//
 // Pure, and runs in bare node.
 
 const line = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -102,6 +106,7 @@ export const normalizeStartForm = (raw) => {
     title: line(raw.title, 120) || "Start",
     intro: block(raw.intro, 1200),
     heading: line(raw.heading, 60) || "[NEW LIFE]",
+    ...(raw.homeSet === true ? { homeSet: true } : {}),
     fields,
     presets: (Array.isArray(raw.presets) ? raw.presets : []).map((preset) => ({ stat: line(preset?.stat, 60), value: line(preset?.value, 60).replace(/\|/g, "/") }))
       .filter((preset) => preset.stat && preset.value).slice(0, 40),

@@ -8,7 +8,7 @@
 import { spaceAYear } from "./space/program.js";
 import { ageOn, bornFromAge, normalizeBorn } from "./ages.js";
 import { CIRCLE_MOST, STAGES, normalizeCircle, withPerson } from "./circle.js";
-import { fortuneOf, normalizeCharacter, purseOf, withMoneyOut, yearlyMoney } from "./character.js";
+import { fileCharacterReply, fortuneOf, normalizeCharacter, purseOf, withMoneyOut, yearlyMoney } from "./character.js";
 import { pressOfficerOf } from "./press.js";
 import { provinceOfBranch } from "./ventureAbroad.js";
 import { turfPaymentsFor } from "./warlordsLedger.js";
@@ -119,6 +119,15 @@ export const sendMoney = (world, player, { to = "", amount = 0, note = "", date 
   const said = `${prefix}${out.paid.toLocaleString("en-GB", { maximumFractionDigits: 2 })}${suffix}`;
   const phone = withText(out.world.phone, { author: name, role }, { from: "player", text: why || `Sent ${said}`, date, round, sent: said });
   return { world: { ...out.world, phone }, paid: out.paid, problem: "" };
+};
+// Cash out of the bank into his pocket, his own or that of the identity he wears (HazePURPLEx, 2026-12-25), as the Advisor's own line files it.
+// Never more than the bank holds. { world, taken, problem }
+export const takeOutCash = (world, player, { amount = 0, date = "" } = {}) => {
+  const sum = cents(amount), { bank, cash } = purseOf(world, player);
+  if (!(sum > 0)) return { world, taken: 0, problem: "Say how much." };
+  if (bank === null || !(Number(bank) >= sum)) return { world, taken: 0, problem: "You don't have that much in the bank." };
+  const next = fileCharacterReply(world, `[CHARACTER] cash withdraw | amount: ${sum}`, { player, date }).world;
+  return { world: next, taken: cents(purseOf(next, player).cash - cash), problem: "" };
 };
 // What the Gifts app offers, with what each costs; anything else he names himself at his own price.
 export const GIFTS = Object.freeze([

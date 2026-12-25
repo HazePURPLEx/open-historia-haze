@@ -195,7 +195,13 @@ test("what the last skip cost is kept for the time panel", () => {
     const { ledger } = setup();
     assert.equal(describeDay({ settings: createRequestSettings({ storage: createMemoryStorage() }), ledger }).lastJump, null);
     ledger.noteJump({ used: 2, refused: 1 });
-    assert.deepEqual(ledger.today().lastJump, { used: 2, refused: 1, at: NOON_PACIFIC });
+    assert.deepEqual(ledger.today().lastJump, { used: 2, refused: 1, after: 0, at: NOON_PACIFIC });
+    // What it asked for once it was written is counted with it, as answered; another skip's, and a refusal, are not.
+    ledger.noteAfterJump({ status: 200, at: NOON_PACIFIC });
+    ledger.noteAfterJump({ status: 200, at: NOON_PACIFIC });
+    ledger.noteAfterJump({ status: 429, at: NOON_PACIFIC });
+    ledger.noteAfterJump({ status: 200, at: NOON_PACIFIC - 60000 });
+    assert.equal(ledger.today().lastJump.after, 2);
 });
 
 test("what runs in the background runs from the start, within its cap", () => {
@@ -487,7 +493,7 @@ test("Settings lists today's requests by task, most first, under their names", (
     test("no request limit: the game's getters and the time panel read the same value", async () => {
         const fs = await import("node:fs");
         const time = fs.readFileSync(new URL("../GameUI/time.jsx", import.meta.url), "utf8");
-        assert.match(time, /import \{[^}]*savingRequests[^}]*\} from "\.\.\/AI\/requestBudget\.js"/);
+        assert.match(time, /import \{[^}]*requestDay[^}]*\} from "\.\.\/AI\/requestBudget\.js"/);
         const gameplay = fs.readFileSync(new URL("./gameplay.js", import.meta.url), "utf8");
         assert.match(gameplay, /const lookupFunctionsEnabled = \(\) => !savingRequests\(\)/);
         const settingsUi = fs.readFileSync(new URL("../GameUI/settings.jsx", import.meta.url), "utf8");
