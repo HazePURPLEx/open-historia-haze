@@ -5,7 +5,7 @@ const F = (o) => ({ ...Object.fromEntries(KEYS.map((k) => [k, 0])), blink: 0, ..
 export const LOOKS_LIKE = {
   calm: F({ smile: .1 }), smile: F({ smile: .6 }), grin: F({ smile: .92, open: .13, wide: .2, lift: .35 }), laugh: F({ smile: 1, open: .42, wide: .3, lift: .5, narrow: .5, browUp: .15 }), tender: F({ smile: .32, blink: .14, browUp: .1, browIn: .18 }), shy: F({ smile: .4, blink: .2, press: .15, browIn: .2 }), closed: F({ smile: .14, blink: 1 }), asleep: F({ blink: 1, open: .05 }),
   surprised: F({ open: .3, browUp: .9, round: .3, stare: .5 }), serious: F({ frown: .45, press: .1, narrow: .2 }), sad: F({ browIn: .85, down: .6, blink: .16, frown: .1 }), wink: F({ smile: .5, smirk: .45, browIn: .1, blinkL: 1 }), open: F({ open: .55 }),
-  warm: F({ smile: .52, cheek: .6, narrow: .34, browUp: .12, browIn: .14 }), amused: F({ smile: .26, smirk: .62, browL: .5, narrow: .24 }), worried: F({ browIn: .8, frown: .35, press: .2, down: .28, stare: .14 }), cross: F({ frown: 1, narrow: .5, press: .35, down: .3 }),
+  warm: F({ smile: .62, cheek: .72, narrow: .42, browUp: .12, browIn: .14 }), amused: F({ smile: .26, smirk: .62, browL: .5, narrow: .24 }), worried: F({ browIn: .8, frown: .35, press: .2, down: .28, stare: .14 }), cross: F({ frown: 1, narrow: .5, press: .35, down: .3 }),
 };
 const between = (a, b, v) => soft((v - a) / (b - a));
 // `p`, `q`: two looks and how far from one to the other (brows and lids go first, the mouth comes after); `live`: { talk, laugh, blink, kiss: { w, style, str, beat, turn }, glance: [x, y] }, all of them already worked out.
@@ -16,8 +16,8 @@ export const faceInto = (out, p, q, u, pMuch, qMuch, pair, i, live) => {
     x += live.glance[0]; y += live.glance[1]; const l = live.laugh; if (l > 0) { out.smile = Math.max(out.smile, l * .95); out.open = Math.max(out.open, l * (.24 + .16 * live.ha)); out.wide = Math.max(out.wide, l * .25); out.lift = Math.max(out.lift, l * .45); out.narrow = Math.max(out.narrow, l * .55); out.browUp = Math.max(out.browUp, l * .15 * live.ha); for (const k of ["down", "browIn", "frown"]) out[k] *= 1 - l; }
     // Talking: how far the jaw is down and which vowel it is make the shape of the lips; between them they shut (m, b, p) or the lower one goes under the teeth (f, v).
     const t = live.talk; if (t > 0) {
-      const v = live.vowel, m = live.lipsShut, j = live.jaw * 1.9 * (1 - m), oh = between(.44, .1, v), ee = between(.56, .92, v), f = between(.40, .47, v) * between(.60, .53, v) * between(.42, .15, j) * (1 - m), lay = (k, to) => { out[k] = mix(out[k], to, t); };
-      lay("open", Math.max(j * (.34 - .10 * ee - .06 * oh), f * .07)); lay("wide", ee * (.18 + .3 * j)); lay("round", oh * (.22 + .5 * j)); lay("press", m * .6); lay("tuck", f * .8); lay("lift", (1 - m) * (1 - oh) * (.12 + .28 * j)); out.smile *= 1 - t * (.3 + .3 * oh + .2 * m); out.down *= 1 - t * .4; out.browUp = Math.max(out.browUp, t * live.brow * 1.3 * (1 - out.frown)); out.browL = Math.max(out.browL, t * live.brow * .5 * oh); }
+      const v = live.vowel, shutting = live.lipsShut, f = shutting * between(.35, .75, v), m = shutting - f, j = live.jaw * 1.9 * (1 - .9 * m - .6 * f), oh = between(.56, .02, v), ee = between(.46, .98, v), lay = (k, to) => { out[k] = mix(out[k], to, t); };
+      lay("open", Math.max(j * (.42 - .12 * ee - .08 * oh), f * .06)); lay("wide", ee * (.18 + .3 * j)); lay("round", oh * (.20 + .5 * j)); lay("press", m * .5); lay("tuck", f * .7); lay("lift", (1 - m) * (1 - oh) * (.12 + .28 * j)); out.smile *= 1 - t * (.3 + .3 * oh + .2 * m); out.down *= 1 - t * .4; out.browUp = Math.max(out.browUp, t * live.brow * 1.3 * (1 - out.frown)); out.browL = Math.max(out.browL, t * live.brow * .5 * oh); }
     out.cheek = Math.max(out.cheek, live.blink * .16); shut = Math.max(shut, live.blink);
   }
   // Kissing: eyes fall to the lips and close as they come near; lips part to meet, press, and move against each other.
