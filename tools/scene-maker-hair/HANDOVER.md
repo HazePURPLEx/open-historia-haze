@@ -14,6 +14,7 @@ In this folder: `node dump.mjs; python3 heads.py; python3 strips.py` (3 minutes)
 - **Beard** (`beard.py`): finer and closer, every root frayed, a moustache combed to the sides. About a third of the old locks grew unseen inside the mouth: gone. `beard.js`: a short beard begins at .60 of its length, not .45, as it was patchy.
 
 - **`best.py`** (Alpha, 25 December, evening): three long styles laid by hand, each side one sheet of solid locks beside one another, so none crosses another (`solid` in the pack: `hairMaterial` then moves no strand forward). `python3 build.py her-combedwaves her-softwaves her-glossy`.
+- **Hairline of those three** (later the same evening): `SOFT` is lower and uneven; `down` has more and finer short hairs, fewer the further into the skin (`short` says how many and how far); `wisps` are locks that have come loose beside the face.
 
 ## Still weak
 - His textured crop: a thin bare strip in front of the ear, close up.

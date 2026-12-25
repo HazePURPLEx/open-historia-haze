@@ -25,25 +25,34 @@ Before, and now:
 
 **Looked at again** by Claude F, 25 December, 16:50, with the second round of skin, the new lips and necks, and the clothes cut again: the sheet and the three little pictures are new. The before and after above is from before that.
 
-## Faces from a scan, 25 December, late evening (the owner: "there hair is nice but there faces are horrific")
+## Faces from a scan, 25 December, late evening
+The owner: "there hair is nice but there faces are horrific", then "looking much better but they look very asian".
+
 ![The three](best.jpg)
+
+Without hair or make-up, the same skin, eyes and brows on all three:
+
+![No hair, no make-up](no-hair-no-make-up.jpg)
 
 ![Front, turned, side, without hair, smiling, eyes shut](from-the-scan.jpg)
 
-The faces no longer come from MB-Lab. Each is a new mix of shapes measured from real face scans (USC ICT-FaceKit, MIT), laid on our own head so that the lids, lashes, lips, expressions, pictures and hair keep working. Nobody real is copied. Grey, the scan beside ours:
+The faces no longer come from MB-Lab. Each is a new mix of shapes measured from real face scans (USC ICT-FaceKit, MIT), laid on our own head so that the lids, lashes, lips, expressions, pictures and hair keep working. Nobody real is copied. Grey, the scan beside ours: [scan and ours](scan-and-ours.jpg).
 
-![Scan and ours](scan-and-ours.jpg)
+- **Seraphina**: a long narrow nose with a high bridge, level hard eyes close under low brows, a firm jaw. A few loose strands at her temples.
+- **Valeria**: high cheekbones over a narrow chin, long eyes with a slight upward tilt, a slim nose.
+- **Sophie**: wide-set open eyes, a softer broader nose, full lips, a longer fuller lower face. Locks that frame it. Her age is set to 28 (it was 26).
+- **Why they looked East Asian**: both the mix and our lids. The mixes had a low bridge, flat cheeks, tilted eyes and a heavy upper lid, and our touches closed the lids further. Now each begins from somebody else in the scans, with a high bridge, deep-set level eyes and a clear crease.
+- **Any two differ by 8% in six or seven of fifteen measures** (`alike.mjs`); eight was the aim.
+- **Hairline**: lower, uneven, short fine hairs running into the skin (these three styles only). The skull is rounder on top.
+- **Light**: seen close, a face is lit more from one side and from higher up. That is for everybody. The shade under the cheekbones, beside the nose and under the lip (`carved`) is only on heads made from scans.
+- **Collars**: no bright stripes inside a jacket's collar.
+- Every other head has the shape it had. "Describe" sends what it sent. How to build it: `tools/scene-maker-faces/HANDOVER-finish.md`.
 
-- **Seraphina**: long face, straight narrow nose, narrow level eyes under low brows, strong jaw.
-- **Valeria**: high cheekbones over a narrow chin, long eyes that tilt up, full lips.
-- **Sophie**: open eyes, the widest mouth, a shorter nose. Her age is set to 28 (it was 26).
-- **Any two differ by 8% in five measures or more** (`alike.mjs`).
-- **Kept**: hair, light, lens, lids that shut fully. Every other head is as it was. "Describe" sends what it sent.
-- How to build it: `tools/scene-maker-faces/HANDOVER-finish.md`.
+Other hairstyles on them, mouths open, and two older heads in the new light:
 
-**Mouths open** (the teeth go back with the lips): ![Open, wide open, smiling with teeth](mouths-open.jpg)
+![Others](other-hair-mouths-open.jpg)
 
-**Still wrong**: with the jaw right down the lower teeth show as one pale patch, not a row (older heads have it too, less). Seen without hair, the top of the skull is flat and square: it is our old one. Behind Seraphina's ear, from the side, there is a smudge of painted hair. The upper half of the face is a little broad.
+**Still wrong**: the lower teeth show as one pale piece when the mouth is open. Where the light from behind meets Seraphina's hair by the ear there is a soft patch. The ends of a few of Sophie's locks are cut square.
 
 **Not tried**: the built game, his save, the faces while they talk or kiss, how long a frame takes.
 

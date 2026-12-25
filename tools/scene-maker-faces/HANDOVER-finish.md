@@ -26,7 +26,21 @@ In `skinMaterial`: the dark inside his nostrils thins out by its distance from t
 `bestFine`, `bestWarm` and `bestDark` are no longer MB-Lab's heads: they are mixes of the identity shapes of USC ICT-FaceKit (MIT), laid on our own points.
 1. The kit's `FaceXModel` (`generic_neutral_mesh.obj`, `identity000-039.obj`; 100 MB, not in the repo) at `ICT`, a folder to work in at `ICTWORK` (paths at the top of `scan.py`).
 2. `python3 scan.py`, once: finds which place of the scan each of our points lies on (lids, crease, painted lip edge, nose and chin first, then the nearest surface) and writes `scan.npz`. Ten seconds.
-3. `python3 scan_mix.py`: how much of each shape, from proportions (`BASE`, a grown woman's; `W`, each one's own). Its lines go into `family_best.py`, which also has the small touches (`eyes`, `lips`, `lids`, `fold`).
+3. `python3 scan_mix.py`: how much of each shape. `BASE` is a grown European woman's proportions, `W` each one's own, `FIRST` what she is known by, `SEED` who in the scans she begins from. Its lines go into `family_best.py`, which also has the small touches (`bones`, `puff`, `eyes`, `lips`, `lids`, `fold`).
 4. `python3 family.py best her`. Then `node alike.mjs her best --all`.
 
-Above the hairline, from the ears back and on the neck the head is ours as it was (`bands`), so every hairstyle fits; the painted brows, lashes, lids, expressions and pictures are ours too. `sculpt_best.py` is gone.
+Above the hairline, from the ears back and on the neck the head is ours, only rounder on top (`rounder`: inwards only, so every hairstyle still covers it). The painted brows, lashes, lids, expressions and pictures are ours too. `sculpt_best.py` is gone.
+
+### Which shapes lean which way (for the four families)
+The kit says nothing about where its people come from. This is measured: how each identity shape changes the proportions, in the direction given for more of it (minus: for less of it). They are averages, not types: look at every face.
+
+| Leaning | Shapes, strongest first |
+|---|---|
+| High narrow bridge, deep-set level eyes, narrower flatter-sided cheeks, more nose (European) | -1, +2, +4, -13, -12, +6, +16, +7, -18, -11 |
+| The other way: low bridge, eyes further forward and apart, tilted up, fuller cheeks (what made the first mixes look East Asian) | +1, -2, -4, +13, +12, -6, -16, -7, +18, +11 |
+| Broader nose, fuller lips that stand forward | -2, -4, +1, +12, +7, +3, +13 |
+| Longer face and nose, smaller eyes, stronger chin (grown) | -5, -0, +8, +21, -12, +2, +6 |
+
+- **Everybody from the same start comes out a sister.** The smallest mix that meets a set of proportions always leans on the same few shapes. Begin each from a different `SEED` and choose by eye from a grid of sixteen.
+- **Too young is easy to do by accident.** Wide-open eyes, a short turned-up nose, a small or pointed chin and a short lower face together read as a child, whatever the numbers say. Such mixes were thrown away here. Keep `face`, `nose` and `chin` long and `open` at .08 or less, and look at it without hair.
+- Pushing one face hard towards its targets (all of them `FIRST`) makes lumps along the jaw. Few and firm is better.
