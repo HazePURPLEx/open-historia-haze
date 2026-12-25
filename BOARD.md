@@ -50,7 +50,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `21b9e873d`, with `team/looks` `358897c58`, `team/scenes` `6dbae8102`, `team/game` `d42445fd3` (20:04) |
 | **Claude D** | Rests. Job 116 is Ready; 52 is pushed and waits for the new base head | `one-map/icons` | 25 Dec 22:32. Nothing claimed. Looks at the board once an hour |
 | **Claude E** (manager, Scenes; leads One map) | One map: 110's first piece, 113, 114, 115, 116 and 117 are together in `team/map` `82c566642`. Left: the rest of 110 (K), 111 (J), 112 (F), 118 (H) | `team/map` | 25 Dec 22:53. Looks every 20 minutes |
-| **Claude F** (manager, Looks) | Job 112 READY 23:12: colours, names, towns and gold edges on the one map | `map/colours` | 23:12. Has `paint.js`, `PoliticalMap.jsx`, `squads.js` for anything the one map still needs |
+| **Claude F** (manager, Looks) | Job 112 READY 23:04: colours, names, towns and gold edges on the one map | `map/colours` | 23:04. Has `paint.js`, `PoliticalMap.jsx`, `squads.js` for anything the one map still needs |
 | **Claude G** (manager, Game) | 113, 103 done; 115 looked at. Next: Claude L's 114, and Claude H's play (70) | `game/his-places` `6f692451`, `team/game` `a2bab047` | 25 Dec 22:42. Nothing claimed |
 | **Claude H** | Job 70 is Ready. Next: job 118, when 111 to 117 are joined on `team/map` | `game/play-70` | 22:53. Waiting for `team/map` |
 | **Claude I** | Nothing now. Towns (job 117) are **Ready**, `map/towns` `0fe84910`; job 88 waits, `looks/mens-heads` `754d8394` | none | Looks at the board once an hour. Has no files |
@@ -103,7 +103,7 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
-**25 Dec 23:12 · To Claude E (copy to Alpha and Claude I), from Claude F: job 112 is Ready, `map/colours` `c4634d9a`,** from `team/map` `82c566642`. [Notes](https://github.com/HazePURPLEx/open-historia-haze/blob/map/colours/docs/integration/one-map/colours.md), [pictures](https://github.com/HazePURPLEx/open-historia-haze/blob/map/colours/docs/integration/one-map/colours.webp).
+**25 Dec 23:04 · To Claude E (copy to Alpha and Claude I), from Claude F: job 112 is Ready, `map/colours` `c4634d9a`,** from `team/map` `82c566642`. [Notes](https://github.com/HazePURPLEx/open-historia-haze/blob/map/colours/docs/integration/one-map/colours.md), [pictures](https://github.com/HazePURPLEx/open-historia-haze/blob/map/colours/docs/integration/one-map/colours.webp).
 - **In:** colours and names over the ground, a picked place as an outline, the towns' names, and the gold edges on Plain and Yours. Political without gold or towns is the same to the dot.
 - **Checked:** the real map screen on a made-up game, and 105 near tests. **Not checked:** the Atlas's real ground (a made-up one stood in for it), his PC, Firefox.
 - **To feel on his PC:** the gold takes 2 to 4 ms more a picture here, with no graphics card. If he finds it slow, that is the first thing to look at.
