@@ -21,4 +21,6 @@ For Alpha to give out **once the owner has told him himself that he is happy wit
 
 **Order:** 1 alone. Then 2, 3, 4a and 6 side by side; 4b, 4c and 5; 7 and 8; 9; 10.
 
+**The room there is:** the game keeps 600 lovers and 400 people in all (`HOUSEHOLD_MOST.lovers`, `CIRCLE_MOST.people`). Women of the web must not use up everybody else's room: job 1 makes the second big enough, with the size of a save measured.
+
 **Not checked yet, for whoever builds:** whether the scene screen can end at its first step as an evening out, with no more to it; what a cult's chapter does without the network's endorsement (`pathChapters.js` 36 and 80); whether sanctions have a sum to halve; whether an army's cost can take a tenth off by country; and which places outside the seven countries kept whole the map can name.
