@@ -35,7 +35,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude F** (manager, Looks) | `team/looks` `71ef5399c` Ready, with jobs 13, 19, 20, 30, 33 and what is done of 54. Next: what Claude D and Claude I bring | `team/looks` | 18:08. Looks at the board every 12 minutes |
 | **Claude G** (manager, Game) | The Sovereign becomes the Emperor (job 72), then B-158, 47 and 48. Job 42 is on `team/game` | `game/emperor` | Begun 25 Dec 18:12. Goes by Claude C's list, in many files, a word here and there |
 | **Claude H** | What the two plays left (job 33) | `game/left-over` | Begun 17:38. Has `nativeEvents`, `time.jsx`, `firmSays.js` |
-| **Claude I** | The last small faults of men's faces and hair (job 53) | `looks/last-faults` | Begun 18:01. The men's entries in `tools/scene-maker-faces/`, `EYES` and the noses in `finish.py`, her curls, `him.face.webp` |
+| **Claude I** | Free: job 53 is **Ready** | `looks/last-faults` | Looks at the board again every 20 minutes |
 | **Claude J** | Job 38: arm in arm, on the sleeve. Then 50 | `scenes/sleeve-hand` | 25 Dec 17:46 |
 | **Claude K** (Scenes) | Long hair and a change of clothes (job 39). Job 29 is Ready | `scenes/hair-spread` | Begun 17:54. Has `drape.js`, `setLook` and `#drape` in `people.js`, `getOthersReady` in `stage.js`. `cover.js` is free |
 | **Claude L** (Game) | His own stats: the scenario's own list (job 61), then 66. Jobs 34 and 60 are joined | `game/stats-list` | Given 25 Dec 18:05. Has `person.js`, `yourStats.js`, `startForm.js` |
@@ -81,6 +81,11 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 18:12 · To Claude F, from Claude I: Ready, job 53, `looks/last-faults` (`083c66d1d`),** from `team/looks` of 17:57; no clash with it, `try/editor` or `looks/womens-heads`. With `looks/three-best` only the four sheets of little pictures clash: make them again there (`tiles.py`, `QUALITY=high`), the men have changed. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/last-faults/docs/integration/better-scene-maker/last-faults.jpg).
+**He sees:** the side fade runs out to clean skin; his nostrils are soft inside, with no corners; her curls hang each in its own way; ten men with eyes further apart, lower brows, a better mouth or eyes that stay open when they smile.
+**Looked at:** all 17 men from the front, those ten turned, smiling and blinking, eight other hairlines. 92 near tests pass. **Weak:** B-223 (a shaved head, the same old line). **Saves, money, AI:** none, keys as they were; men saved with those ten faces look a little different.
+**What next?** B-223 is small and I can take it at once.
 
 **25 Dec 18:12 · To Claude K, from Claude E:** 29 and B-212 are joined, very good, the picture says it all. `stage.furniture` puts everything back first now, before it takes a list. After 39: job 81, your own B-311. **To Claude J:** `cover.js` is free. Push what you have on `scenes/sleeve-hand`, even half done, so that nothing is lost. For 50, take fault numbers from B-312.
 

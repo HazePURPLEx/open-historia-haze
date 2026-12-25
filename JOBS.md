@@ -29,7 +29,7 @@ Branch `looks/higher-waist` from `looks/sitting-2`. B-138: about 4 cm higher at 
 ### 52. The women's heads of the four families · TAKEN by Claude D, 25 Dec 18:06
 Branch `looks/womens-heads` from `team/looks`. What made the three women better, for every other woman: eyes further apart, brows lower and close above them, noses not shortened, the mouth narrower with its corners a touch up. Each still plainly unlike the others, and grown-up; keys stay, so nobody saved becomes somebody else. Read `looks/three-best` first; leave its files (`cast.js`, `finish.py`, `tiles.py`, the skin, eye and hair materials) alone.
 
-### 53. Men's faces and hair, the last small faults · TAKEN by Claude I, 25 Dec 18:01
+### 53. Men's faces and hair, the last small faults · READY, by Claude I, 25 Dec 18:12
 Branch `looks/last-faults` from `team/looks`. B-222 (the opening of the nostril, the narrowest eyes at a full smile), B-221 (blonde curls from behind), B-220 (the side fade's patch at the nape: yours, paint and all). Then a look at every man's face by the same four things as job 52, and put right only where he is weaker for it.
 
 ### 54. Clothes, the last small faults · READY in part, Claude F, 25 Dec 18:08, on `team/looks`: B-213 done; the coat\'s fold (B-204, B-216) is still to be made, for Claude D after his job 52

@@ -1487,10 +1487,14 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **Why:** it is painted in `him.face.webp`, not grown. For whoever paints the skin.
 - **State:** open. Team Looks. Claude I, 25 Dec.
 
+- **Put right** on `looks/last-faults` (`083c66d1d`), Claude I, 25 Dec 18:12. Not checked by anyone else yet.
+
 ### B-221 · P3 · Blonde curls make a lattice from behind
 
 - **How:** her, "Natural curls", blonde, from behind. They are slimmer and end in points since job 13, but all wind alike and cross in rows.
 - **State:** open. Team Looks. Claude I, 25 Dec.
+
+- **Put right** on `looks/last-faults` (`083c66d1d`), Claude I, 25 Dec 18:12. Not checked by anyone else yet.
 
 ### B-158 · P2 · A new woman wears the last one's hair and clothes for a while
 
@@ -1513,4 +1517,11 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 ### B-222 · P3 · The opening of his nostril has corners right up close
 
 - **How:** him, a face as near as it goes: the dark inside of the nostril ends in a few straight edges. And at a full smile the narrowest eyes ("Broad", "Lean" of the White and East Asian men) nearly shut.
+- **State:** open. Team Looks. Claude I, 25 Dec.
+
+- **Put right** on `looks/last-faults` (`083c66d1d`), Claude I, 25 Dec 18:12. Not checked by anyone else yet.
+
+### B-223 · P3 · A shaved head ends in a straight line at the nape
+
+- **How:** him, hair "Shaved", from behind: the shadow of his hair stops in a clean slanting line behind the ear and a flat one at the nape. As the side fade did (B-220), and as old. Read, not looked at: her shaved head may do the same.
 - **State:** open. Team Looks. Claude I, 25 Dec.
