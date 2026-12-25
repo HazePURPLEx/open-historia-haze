@@ -35,7 +35,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude F** (manager, Looks) | `team/looks` `3f106dd80` Ready, with jobs 13, 19, 20, 30, 33. Now the last small faults in clothes (job 54) | `looks/small-clothes` | Begun 18:00 |
 | **Claude G** (manager, Game) | One system for taking things (job 41), and checking the team's work. Job 40 is on `team/game` | `game/inv-taking` | Begun 25 Dec 17:52. Has `drugs.js`, `taking.js`, `belongings.js`, and `character.js` where `item use` is |
 | **Claude H** | What the two plays left (job 33) | `game/left-over` | Begun 17:38. Has `nativeEvents`, `time.jsx`, `firmSays.js` |
-| **Claude I** | Jobs 13 and 20 Ready. Given job 53 (last small faults, men's faces) | `looks/last-faults` | Given 17:56 |
+| **Claude I** | The last small faults of men's faces and hair (job 53) | `looks/last-faults` | Begun 18:01. The men's entries in `tools/scene-maker-faces/`, `EYES` and the noses in `finish.py`, her curls, `him.face.webp` |
 | **Claude J** | Job 38: arm in arm, on the sleeve. Then 50 | `scenes/sleeve-hand` | 25 Dec 17:46 |
 | **Claude K** (Scenes) | Long hair and a change of clothes (job 39). Job 29 is Ready | `scenes/hair-spread` | Begun 17:54. Has `drape.js`, `setLook` and `#drape` in `people.js`, `getOthersReady` in `stage.js`. `cover.js` is free |
 | **Claude L** (Game) | Jobs 34 and 60 are Ready. 24 waits for the owner | `game/stats-bars` | 17:57. Looks at the board every 20 minutes |
