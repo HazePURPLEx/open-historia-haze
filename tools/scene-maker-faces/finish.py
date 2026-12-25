@@ -44,9 +44,10 @@ def mouth(h,V,wide=0,up=0,low=0,bow=0,apart=0,corner=0,full=0,pout=0,even=0,spli
         s=Mouth(h,V); e=np.where(s.low,bell((s.tl-1.05)*s.hl/3.4)*(s.tl>.45),bell((s.tu-1.05)*s.hu/2.8)*(s.tu>.45))*ss(1.16,.86,s.u)*s.near*s.deep; k=np.clip(e*1.15,0,1)*soft; V=faired(h,V,k,7.5 if h.who=='her' else 6.5)
     return V
 def nostrils_round(h,V,much=1.):
-    """the rim of his nostrils: a thick soft edge, the wing running into the lip without a cut"""
-    if not hasattr(h,'_holes'): h._holes=h.allp[nostrils(h)]
-    from scipy.spatial import cKDTree; P=V*1e3; d=cKDTree(P[h._holes]).query(P)[0]; w=P[h.marks['wingL']]; q=np.c_[np.abs(P[:,0]),P[:,1:]]; k=ss(5.2,1.2,d)*ss(16,9,np.linalg.norm((q-[w[0]*.62,w[1]-3.5,w[2]+3])/[1,1,1.2],axis=1)); return faired(h,V,k*much,5.)
+    """the sill under each of his nostrils: it stood out over the lip as a shelf with a cut under it, and caught the light as a ring. Now the lip runs up into the nostril in one soft curve"""
+    if not hasattr(h,'_sill'):   # (found on the head as it was modelled, in mm: the same points on every face)
+        P=h.head0*1e3; w=P[h.marks['wingL']]; x,y,z=np.abs(P[:,0]),P[:,1]-w[1],P[:,2]-w[2]; h._sill=ss(1.8,5,x)*ss(17.,13.,x)*ss(-16,-11,y)*ss(-3.4,-5.6,y)*ss(-2,1,z)*ss(11,8,z); h._rim=ss(16.5,13,x)*ss(-13,-9,y)*ss(3,-1,y)*ss(-4,0,z)*ss(17,12,z)*.6
+    V=faired(h,V,h._sill*much,16.); return faired(h,V,h._rim*much,4.)
 def neck(h,by=.07):
     """her neck slimmer (a share of its width, less from front to back): how far each packed point goes. Most in the middle, nothing at the collar bones, and it dies away under the jaw"""
     B=[i for i,n in enumerate(h.bones) if n.startswith('neck')]; p=h.pos; w=np.zeros(len(p)); w[h.skin]=h.W[h.allp[h.skin]][:,B].sum(1); J=h.d['joints'].reshape(-1,6); a,c=J[h.bones.index('neck01')],J[h.bones.index('neck03')]; y=p[:,1]
@@ -58,7 +59,7 @@ LIPS=dict(her=dict(
  mideastLevant=dict(wide=1.8,low=-1.4,bow=.3),mideastPersian=dict(wide=2.4,up=-.8,low=-2.2),mideastArabian=dict(wide=2,up=-.9,low=-1.4,even=.6,bow=-.2),mideastMaghreb=dict(wide=-.4,low=-.2,even=.6),mideastNorthInd=dict(wide=2,up=.4,low=-.6,bow=.5,split=.4),mideastSouthInd=dict(wide=.8,up=-.2,low=-.4,even=.8)),
 him=dict(
  whiteStraight=dict(wide=1.5,low=-2.8,even=.8,up=-.4),whiteBroad=dict(wide=-1,low=-3.4,even=.6,up=-1.2,bow=-.3),whiteLean=dict(wide=2,low=-4.2,even=.6,up=-1.),whiteGentle=dict(wide=1,low=-2.8,even=.8,up=.2,bow=.2),
- eastasianClean=dict(wide=-.4,low=-1.8,even=.8,up=.2),eastasianBroad=dict(low=-3,even=1,up=.2,bow=-.2),eastasianLean=dict(wide=1.2,low=-3.6,even=.8,up=-.2),eastasianOpen=dict(low=-3.4,even=1.,up=.4,bow=-.2),
+ eastasianClean=dict(wide=-.4,low=-1.8,even=.8,up=.2),eastasianBroad=dict(low=-2.,even=1,up=.5,bow=-.2),eastasianLean=dict(wide=.6,low=-2.2,even=.9,up=.3),eastasianOpen=dict(low=-3.4,even=1.,up=.4,bow=-.2),
  africanSquare=dict(wide=2,low=-2.4,even=.8,up=-.6),africanLean=dict(wide=2,low=-2.8,even=.6,up=-1.4),africanBroad=dict(wide=2.4,low=-2.4,even=1,up=-.3),africanSharp=dict(wide=1.8,low=-2.2,even=1,up=-.9,bow=.2),
  mideastLevant=dict(wide=.8,low=-2.6,even=.8,up=.2),mideastPersian=dict(wide=1.6,low=-3.8,even=.6,up=-.6),mideastArabian=dict(wide=1.6,low=-4,even=.8,up=-.4,bow=-.2),mideastNorthInd=dict(low=-2.4,even=1,up=.6),mideastSouthInd=dict(wide=1.4,low=-2.4,even=1,up=.5,bow=.2)))
 def finish(h,k,D):
