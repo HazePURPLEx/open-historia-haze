@@ -997,6 +997,19 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **How sure:** read in the code, and it fits his two pictures.
 - **State:** fixed on `fix/his-map` (`444e51ee5`), by Claude B. Checked in the game with a pretend AI by Claude L, 25 Dec 17:10, on `try/editor` `14cfdf14`: Find me showed Ingrid by name and a 9 on London; pressed, a list; a name in it opened her page. Economy stayed clear of them. One small fault: B-181.
 
+### B-460 · P2 · A car kept at one of his own properties is on neither map
+- **How:** a car with `location: Brighton house`, his own house that stands on the map. It isn't drawn, and the Advisor is asked where "Brighton house" is. The same with the home he lives in.
+- **Should:** it stands at that property. `lifeOnMap.js` looks a name up in the map's towns and pins only, never among his own properties.
+- **State:** open. Seen in the game with a pretend AI, `try/editor` `20354f71`, Claude B, 25 Dec 18:40.
+
+### B-461 · P2 · "Newcastle" is put in Northern Ireland, and some big cities are unknown by name
+- **How:** the map's list of 2,527 cities has no Birmingham, Bristol or York, and its only Newcastle is the small one in County Down. A company in Birmingham was on neither map till the Advisor is asked for its place; one in Newcastle would be drawn in the wrong country. Birmingham seen in the game, Newcastle read from the list, not run.
+- **State:** open. Claude B, 25 Dec 18:40.
+
+### B-462 · P3 · On Political, a property's name is written over his robots' badge
+- **How:** three robots in London and a warehouse in Docklands, the United Kingdom open: "Docklands warehouse" covers the badge's number.
+- **State:** open. Claude B, 25 Dec 18:40.
+
 ## Reworks he has asked for
 
 ### B-129 · P1 · His bills go unpaid while he has a fortune in cash
