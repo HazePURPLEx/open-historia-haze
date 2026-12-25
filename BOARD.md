@@ -2,22 +2,20 @@
 
 **Read this first, all of it: it is short on purpose.** What the project is and what the owner has decided: [START-HERE.md](https://github.com/HazePURPLEx/open-historia-haze/blob/fix-advisor-integration/START-HERE.md). The rules of the code: [AGENTS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/fix-advisor-integration/AGENTS.md). Bugs: [BUGS.md](BUGS.md), of which read only the ones you are on. Times are UK time.
 
-## Tonight, 24 December, till he is back about noon: this stands above everything below
+## Tonight, 25 December: this stands above everything below
 
-His words, 02:39: "Keep them busy and tell them not to ask me for anything, once they finish a job to check board and shedule for more work each rift".
+His words, 02:42: "lets work them in order … add these as jobs for tonight". His order, one job each so that all of it moves at once:
 
-1. **Ask him nothing, and put up nothing he must press.** What only he can answer goes in section 3, with your own pick beside it, and you go on with something else.
-2. **When a job is done:** push it, say Ready in section 4 (five lines), read this board again, and take your next job from "Next goals". If yours are all done, take the top one nobody has from **the pool** and claim it in section 2.
-3. **Before you stop for any reason,** set yourself a message: a few minutes after your usage next comes back, and otherwise in an hour. It says: "Read the board, carry on, and set the next message." Always have one set, till 12:00.
-4. Push at least every half hour, working or not.
+| # | Job | Who | Branch |
+|---|---|---|---|
+| 1 | **The scene maker** ("cleaned up, updated, perofmrance increased and high quality of faces / more cloths, more hairs, more everything so we can haxe mix of faces") | **Claude A** | `try/editor`, `maker/*` |
+| 2 | **S-1, the shop, the black market and drugs** (section 3) | **Claude C** | `feature/shop` |
+| 3 | **S-2, the criminal path** (section 3), its steps in order; **B-125 first**, as turf is drawn on that map. (Claude A reads his "the other rework" as this one, not R-1) | **Claude B** | `fix/his-map`, then `feature/turf` |
+| 4 | **The bugs, B-121 to B-124,** and any he adds | **Claude B,** or whoever is free first: say so here | one branch each |
 
-**The pool,** the first first. Look, put right what is wrong, make better what is dull, each on its own branch with tests, a notice if he'd notice it, and pictures if it can be seen:
-- **On a phone held upright** (Claude B, Ready)**:** every screen, every button, nothing under anything, nothing he can't reach.
-- **The phone's apps** (Claude B, Ready)**:** Messages, Calls, Dating, News, Calendar, Maps, Bank: do they know what the game now knows, and does each do what its buttons say?
-- **The Advisor's window** (Claude C has it, 24 Dec 08:15)**:** its look and ease only, not a character more to the AI.
-- **A long life** (Claude B, Ready)**:** a test game skipped month by month through 2016 to 2020 with the stand-in AI: what goes wrong, stands still, repeats or contradicts itself?
-- **Speed** (Ready, 24 Dec 09:40)**:** opening a game, a skip, the map and the biggest screens on a slow computer: what takes longest, and make it quicker.
-- **Words** (Claude B, Ready)**:** every label, tip and message he sees: plain British English, no jargon, no names of things in the code.
+- **After those:** R-1, his body and looks: Claude B's two-page plan, then his "begin". It meets job 1 at his figure in the scene maker: ask Claude A before touching `src/SceneMaker`.
+- **Nothing more goes to the AI yet.** He hasn't said yes to the line or two S-1 and S-2 need. Build everything else, keep that part ready but off, and write down its size.
+- From `try/editor` as it is on GitHub, and Claude A joins it back there. Near tests only. Push at least every half hour. Build what he asked for and nothing on top.
 
 ## 0. How the four of us work
 
@@ -35,9 +33,9 @@ His words, 02:39: "Keep them busy and tell them not to ask me for anything, once
 
 | Who | Job | Next goal | Then |
 |---|---|---|---|
-| **Claude A** (Claude Chief now; the owner calls him **Alpha**) | Keeps the plan, merges, asks the owner. The owner is the only tester (his word, 25 Dec 01:12) | Put right what he finds when he plays `try/editor` | The trunk only on his yes |
-| **Claude B** (new, his word, 24 Dec 23:25) | Free | Nothing till he or Claude A gives it | |
-| **Claude C** (new, his word, 25 Dec 00:19; Claude B till then) | Free | Nothing till he or Claude A gives it | |
+| **Claude A** (Claude Chief now; the owner calls him **Alpha**) | Keeps the plan, merges, asks the owner. The owner is the only tester (his word, 25 Dec 01:12) | Tonight's job 1 | The trunk only on his yes |
+| **Claude B** (new, his word, 24 Dec 23:25) | The criminal path, and the bugs | Tonight's jobs 3 and 4 | |
+| **Claude C** (new, his word, 25 Dec 00:19; Claude B till then) | The shop and drugs | Tonight's job 2 | |
 
 **Helpers** (his word to Claude B, 23 Dec 16:05). Each works for one of us and reports only to that one. He never says "board" to them, they send no messages here, and they push nothing to the trunk. A helper works in a folder of her own, on her leader's branch as it was pushed, and changes no file of it: she writes down what broke and how to do it again, and her leader puts it right. **A piece goes to Ready after she has had her turn, and its message has one line more: what she tried, and what she found.** Then Claude A plays it on a copy of the owner's save, runs the one full suite and looks at the screen, and doesn't do hers again.
 
@@ -88,6 +86,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | **Claude A** | **The scene maker knows who is in the scene, and people can be edited before one** (his word, 25 Dec 01:45). In the test copy, `cceee9447`; he tries it himself | `try/editor` | `src/SceneMaker/js/page`, `sceneMoves.js`, `sceneStage.jsx`, `scene.jsx` | 25 Dec 01:50 | Joined, 25 Dec 02:00 |
 | **Claude A** | **His own photo for each person** (his picture of Valeria's icon, circled, 25 Dec 02:10) | `try/editor` | `people/PersonPage.jsx`, `PoliticiansTab.jsx`, `phoneKit.jsx`, `rostraParts.jsx`, `makerKeep.js`, `makerStore.js`, the maker's `folk.js` | 25 Dec 02:11 | In the test copy, `bc5a52b40`; he tries it himself |
 | **Claude B** | **The owner's list of bugs** (his word, 25 Dec 02:17: about a dozen, written down first, put right after). B-121 on, in BUGS.md | none yet | none yet | 25 Dec 02:17 | Writing them down |
+| **Claude A** | **Tonight's job 1: the scene maker** (his word, 25 Dec 02:42): speed, picture quality, faces, hair, clothes, a mix of people | `try/editor` | `src/SceneMaker/`, `sceneMoves.js`, `public/scene-maker/` | 25 Dec 02:44 | Begun |
 
 ## 3. Waiting on the owner: do not start these
 
@@ -109,22 +108,22 @@ One row per piece of work. Add yours **before** you write code; take it off once
 
 Claude A's pick: 1, 2, 3 and 7 first (small, nothing new to learn). 4, 5 and 6 are new features, which wait till he has played Rise to Power.
 
-**S-1 · A shop on the internet, a black market, and drugs** (his word to Claude A, 25 Dec 02:35: "a ingame internet type shop / amazon where you can buy gear / items / illegal stuff even like drugs from black market. that should impact you and NPC's … maybe on your speach and how you do during inmantacy and other stuff … weed cocaine extachsy and other known common drugs"). **Wanted, not started: he is still adding things, and the work is split after.**
+**S-1 · A shop on the internet, a black market, and drugs** (his word to Claude A, 25 Dec 02:35: "a ingame internet type shop / amazon where you can buy gear / items / illegal stuff even like drugs from black market. that should impact you and NPC's … maybe on your speach and how you do during inmantacy and other stuff … weed cocaine extachsy and other known common drugs"). **Claude C has it, tonight.**
 - **What is there now:** nothing sells things, and no drug is in the game. What he owns is: `belongings.js` (worn, on him or put away; no numbers), shown on You. Whatever he buys belongs there, paid from his own money.
 - **He asked for:** the shop, the black market, drugs that change him and other people: how they talk, how a night goes, and more.
 - **Holds whatever he picks:** an NPC takes something only if they know what it is and choose to, never slipped to them; nobody under 18; no scene with somebody too far gone to say yes ([the policy](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/agents/adult-content.md)). A drug may change how people behave, never what he can do. What he types himself is never changed.
 - **To the AI:** the shop itself needs none. Being on something is a line or two with a request, only while it lasts: his yes first, and measured.
 - **What he decided** (25 Dec 02:37): **no downsides.** No addiction ("it would get complex for the AI so none"). **No police trouble yet:** "we will rework this at a later date". Don't build either, or a start of either.
-- **Still for him to say:** yes or no to the line or two more for the AI.
+- **Still for him to say:** yes or no to the line or two more for the AI. Till then that part is off.
 
-**S-2 · The criminal path** (his word to Claude A, 25 Dec 02:39: "A crimnal path - mostly via the warlord perhaps or seperate … create a drug empire, hire dealers, carve up terriorrty which can show on the map … Rival gangs if you get involved to deal with … Rackets … Pimping"). **Wanted, not started. The questions are with him.**
+**S-2 · The criminal path** (his word to Claude A, 25 Dec 02:39: "A crimnal path - mostly via the warlord perhaps or seperate … create a drug empire, hire dealers, carve up terriorrty which can show on the map … Rival gangs if you get involved to deal with … Rackets … Pimping"). **Claude B has it, tonight.** He was shown the pick below at 02:40 and said "lets work them" (02:42).
 - **What is there now:** the Warlord's Ledger has both halves. `turf`: what and where it is, who runs it, what it pays and how often, held, contested or lost, paid by the game in a skip. `rivals`: each enemy, dated stage by stage (`warlordsLedgerRecords.js`, `warlordsLedger.js`, `pathOrders.js`). It is a list on his sheet: nothing of it is on the map, there are no gangs, no dealers and no goods. Build on it, not beside it.
 - **Claude A's pick, for him to say yes to:** a page of its own, open to any of the three lives, that counts for the Warlord. Built in steps he can play: 1. turf on the map, by area, his and theirs. 2. rival gangs, each with a boss and turf. 3. dealers and supply, selling what S-1 has. 4. rackets. 5. the girls.
 - **Holds whatever he picks:** the women who work for him are adults who chose it and can leave; nobody is forced, trafficked or under 18, and each keeps her own no ([the policy](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/agents/adult-content.md)).
 - **No police yet and no downsides,** as in S-1. His Actions happen as written, against a gang too.
 - **To mind:** step 1 draws on the map B-125 is about, so B-125 goes first; step 3 needs S-1's list of drugs. To the AI: more only with his yes, and measured.
 
-**Making the scene maker look better** (from his talk with Claude A, 25 Dec 02:04 to 02:09: "its buggy slow and blocky"). Ideas, in Claude A's order; nobody starts one till he says so.
+**Making the scene maker look better: begun, tonight's job 1** (from his talk with Claude A, 25 Dec 02:04 to 02:09: "its buggy slow and blocky"). In Claude A's order.
 1. **Picture quality comes back.** When it runs slowly for a moment, `stage.js` drops a step of quality and never goes up again till the maker is opened anew. Then find what is slow.
 2. **Hair, skin and clothes:** soft hair edges, a clean hairline, long loose hair, skin that isn't flat, clean necklines.
 3. **A soft light on the face.**
