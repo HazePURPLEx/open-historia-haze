@@ -167,6 +167,7 @@ const NEW_UPDATES = [
         "Nine more sliders for a face: how far the nose sticks out, its tip, its bridge and between the eyes; cheekbone height, face width, jaw corners, a chin dimple and under the chin.",
         "Glasses sit on the nose, whatever its shape.",
         "Skin is matte and has colour in it on every tone, lips are soft and no two faces have the same mouth, brows look natural, and sixty looks sixty. Four new tones: Sand, Bronze, Cocoa and Ebony.",
+        "Dark skins are easier to tell apart, and shadows on a face are smooth.",
         "Close up, the room behind a face goes softly out of focus.",
         "Say on somebody's page which country their family is from, and the face they're given usually fits it.",
         "Everybody in your game you haven't made has a look of their own from their name: their own nose, mouth, eyes, brows and jaw, a build, hair and clothes, the same every time.",
