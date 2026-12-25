@@ -16,7 +16,7 @@ export const PARTS = [
 
 const list = (rows) => rows.map(([key, label]) => ({ key, label }));
 export const LOOKS = list([["ahead", "Straight ahead"], ["eyes", "At the other's eyes"], ["lips", "At the other's lips"], ["hands", "At their hands"], ["down", "Down"], ["away", "Away"], ["camera", "At the camera"]]);
-export const FACES = list([["calm", "Calm"], ["smile", "Smile"], ["grin", "Big smile"], ["laugh", "Laughing"], ["tender", "Tender"], ["shy", "Shy"], ["closed", "Eyes closed"], ["asleep", "Asleep"], ["surprised", "Surprised"], ["serious", "Serious"], ["sad", "Sad"], ["wink", "Wink"], ["open", "Mouth open"]]);
+export const FACES = list([["calm", "Calm"], ["smile", "Smile"], ["warm", "Warm"], ["amused", "Amused"], ["grin", "Big smile"], ["laugh", "Laughing"], ["tender", "Tender"], ["shy", "Shy"], ["closed", "Eyes closed"], ["asleep", "Asleep"], ["surprised", "Surprised"], ["serious", "Serious"], ["cross", "Cross"], ["worried", "Worried"], ["sad", "Sad"], ["wink", "Wink"], ["open", "Mouth open"]]);
 export const FINGERS = list([["relaxed", "Relaxed"], ["flat", "Flat"], ["curled", "Curled"], ["hold", "Holding"], ["point", "Pointing"], ["fist", "Fist"], ["open", "Spread"], ["thumb", "Thumb up"]]);
 
 // Ways of being joined. hands: done with a hand (part "handL" or "handR"). sides: there is a left and a right one to choose. own: on themselves.

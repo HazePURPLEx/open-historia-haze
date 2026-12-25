@@ -1,7 +1,9 @@
 """The picture of locks (hair.webp): 1024 x 1024 of how much hair, light and dark, lean, depth. Eight columns, root at the top, as in strips.py; here the locks are made of wisps that wander over
 one another, so that hair shows its strands from as far as a whole head is looked at."""
 from strips import *
+from tress import tress
 import sys
+GAME=os.environ.get('GAME') or os.path.join(HERE,'../../public/scene-maker/assets/people/')
 def lock2(sh,col,seed,parts,width,conv,l0,l1,wisps,per,stray=26,wander=9.,root=.02,rad=(1.1,2.0),thin=0.,end=.45):
     rng=np.random.default_rng(seed); k=90; H=S-6; hw=width/2; t=np.linspace(0,1,k)[None]; A=[[] for _ in range(6)]
     pc=(np.arange(parts)+.5)/parts*2-1+rng.normal(0,.10,parts); pl=np.r_[l1,rng.uniform(l0,l1,max(0,parts-1))][rng.permutation(parts)]
@@ -41,8 +43,9 @@ def ringlet2(sh,col=7):
         X=ce+wind*np.sin(p)*amp*q+u*2.5+smooth_noise(rng,m,k,10)*2.; Y=y+o*th*(1-.4*st(.7,1.,t))+u*2; Zz=np.cos(p)*amp*q+order[b]*5.+np.sqrt(np.clip(1-(o*.72)**2,0,1))*7
         T=.44+rng.normal(0,.06)+rng.normal(0,.05,(m,1))+.17*np.cos(p)+.10*np.sqrt(np.clip(1-(o*.72)**2,0,1)); rr=rng.uniform(1.,1.7,(m,1))*(1-.75*st(.70,1.,t/ln))*(.4+.6*st(0,.02,t))*e; sh.draw(np.clip(X,6,250),Y,Zz*np.ones((m,k)),rr,np.clip(T,.08,.95)*np.ones((m,k)),wind*np.sin(p)*.26*np.ones((m,k))+o*.12,(col*256,0,col*256+256,S))
 def make2():
-    sh=Sheet(); lock2(sh,0,1,1,214,.80,1.,1.,11,120,root=.05,end=.5); lock2(sh,1,2,3,224,.85,.74,1.,13,85,root=.08); lock2(sh,2,3,5,232,.88,.60,1.,14,52,stray=40,wander=12,root=.12); lock2(sh,3,4,2,150,.85,.80,1.,8,70,root=.10,wander=8)
-    lock(sh,4,5,9,200,.35,.45,1.,34,stray=.5,wob=11,root=.10,rad=(1.0,1.6)); sheet2(sh,5,6); tufts(sh); coils(sh); plait(sh); ringlet2(sh); return sh.done()
+    """0 a thick lock with one point, 1 one in two or three points, 2 a loose one in four, 3 a slim one of three ridges, 4 a few fine hairs, 5 a closed sheet with a straight end, 6 tufts, coils and a plait, 7 a smooth lock of many fine ridges"""
+    sh=Sheet(); tress(sh,0,1,ridges=6,split=1,conv=.50,end=.60); tress(sh,1,2,ridges=7,split=3,conv=.80,end=.50,l0=.80,basel=.70); tress(sh,2,3,ridges=8,per=70,split=4,conv=.88,end=.35,l0=.62,base=150,basel=.45,wander=11,open_=.35,stray=22); tress(sh,3,4,ridges=4,per=150,split=1,conv=.45,end=.65,wander=9,rad=(1.6,3.0))
+    lock(sh,4,5,9,200,.35,.45,1.,34,stray=.5,wob=11,root=.10,rad=(1.0,1.6)); tress(sh,5,6,ridges=9,per=95,conv=.05,end=.95,l0=.97,wander=5,basel=.97,base=520,stray=4,root=.02); tufts(sh); coils(sh); plait(sh); tress(sh,7,8,ridges=10,per=85,split=2,conv=.40,end=.70,wander=5,cross=12,rad=(1.2,2.2),deep=.7,l0=.92); return sh.done()
 def game(im,path,q=80):
     """as the game wants it: every lock about as light as the next, no wrong colour where there is no hair, four grey pictures in one"""
     im=cv2.resize(im.astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA); n=128
@@ -57,5 +60,4 @@ def game(im,path,q=80):
     for k in range(4): o[k//2*1024:k//2*1024+1024,k%2*1024:k%2*1024+1024]=np.clip(np.round(im[...,k]*255),0,255)
     Image.fromarray(o).convert('RGB').save(path,quality=q,method=6); return os.path.getsize(path)
 if __name__=='__main__':
-    im=make2(); print(game(im,os.path.join(HERE,'../../public/scene-maker/assets/people/hair.webp'))//1024,'KB'); save(np.round(np.clip(im,0,1)*255).astype(np.uint8),os.path.join(HERE,'strips.webp'))
-    v=Image.open(os.path.join(HERE,'../../public/scene-maker/assets/people/hair.webp')).convert('L')
+    im=make2(); print(game(im,GAME+'hair.webp')//1024,'KB'); save(np.round(np.clip(im,0,1)*255).astype(np.uint8),os.path.join(HERE,'strips.webp'))

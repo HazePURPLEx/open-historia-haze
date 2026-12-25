@@ -1,0 +1,14 @@
+// Drives the real scene maker page: node page.mjs <game folder> <spec.json> <out> [w] [h].  spec.json: { "js": "…" }, run here with p (playwright's page) and fs_ (node:fs).
+// PLAYWRIGHT: where playwright is, if node doesn't find it by itself.
+import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { execSync } from "node:child_process"; import { createRequire } from "node:module";
+const require = createRequire(import.meta.url), { chromium } = require(process.env.PLAYWRIGHT || "playwright");
+const [dir, specFile, out, cw = 420, ch = 520, cols = 0] = process.argv.slice(2), spec = JSON.parse(fs.readFileSync(specFile, "utf8")), W = +cw, H = +ch;
+const TYPES = { ".css": "text/css", ".woff2": "font/woff2", ".js": "text/javascript", ".html": "text/html", ".webp": "image/webp", ".json": "application/json" };
+const page = `<!doctype html><link rel="stylesheet" href="/src/SceneMaker/style.css"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><body style="margin:0;background:#1a1714"><div class="maker" id="m" style="position:fixed;inset:0"></div><canvas id="s" style="display:none;width:480px;height:300px"></canvas><script type="module">
+import { openMaker } from "/src/SceneMaker/js/main.js"; import { openSmall } from "/src/SceneMaker/js/small/index.js"; window.openMaker = openMaker; window.openSmall = openSmall; window.ready = true;</script>`;
+const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split("?")[0]); if (u === "/") { r.setHeader("content-type", "text/html"); return r.end(page); } const f = path.join(dir, u); try { const d = fs.readFileSync(f); r.setHeader("content-type", TYPES[path.extname(f)] || "application/octet-stream"); r.end(d); } catch { r.statusCode = 404; r.end(); } }).listen(0, "127.0.0.1"); await new Promise((r) => server.once("listening", r));
+const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+p.on("pageerror", (e) => console.log("PAGEERROR", e.message.slice(0, 600))); p.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/GPU stall|swiftshader|GL Driver/i.test(m.text())) console.log(m.type(), m.text().slice(0, 400)); }); p.on("response", (r) => { if (r.status() === 404 && !/favicon/.test(r.url())) console.log("404", r.url()); });
+await p.goto(`http://127.0.0.1:${server.address().port}/`); await p.waitForFunction("window.ready", null, { timeout: 120000 });
+await (new (Object.getPrototypeOf(async () => {}).constructor)('p', 'fs_', spec.js))(p, fs);await b.close(); server.close();
+process.exit(0);

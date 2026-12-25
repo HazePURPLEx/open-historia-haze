@@ -39,7 +39,8 @@ class Head:
         up=st(-.045,-.015,g[:,1]).reshape(n); K=np.where(up>0,K,.05); B=np.minimum(G,K+.03*(1-up)); s.B=gaussian_filter(B,2.2).astype(np.float32); s.H=gaussian_filter(B,7.).astype(np.float32); s.gB=[np.gradient(s.B,s.h,axis=i) for i in range(3)]; s.gH=[np.gradient(s.H,s.h,axis=i) for i in range(3)]
     def skin(s,X,workers=2):
         """exact enough distance to the skin (above 0 outside) and its normal"""
-        d,i=s.tree.query(X,k=1,workers=workers); q=X-s.P[i]; a=(q*s.Q[i]).sum(1); a2=a.copy(); k=(a<0)&(d>.003)   # (past a sharp edge the nearest skin can face away though the point is well outside: the grid knows)
+        d,i=s.tree.query(X,k=1,workers=workers,distance_upper_bound=.045); no=~np.isfinite(d); i=np.where(no,0,i); d=np.where(no,.045,d); q=X-s.P[i];   # (far off it is enough to know that)
+        a=np.where(no,-.045,(q*s.Q[i]).sum(1)); a2=a.copy(); k=(a<0)&(d>.003)   # (past a sharp edge the nearest skin can face away though the point is well outside: the grid knows)
         if s.G is not None and k.any(): j=np.where(k)[0]; out=s.grid(s.G,X[j])>.0015; a2[j[out]]=d[j[out]]
         return np.where((d<.004)&(a2==a),a,np.where(a2>0,d,-d)),s.Q[i]
     def radius(s,d):
@@ -65,7 +66,7 @@ class Head:
         return X
     def roots(s,gap,seed=0,lo=.0,hi=1.,where=None):
         """points of the scalp evenly apart"""
-        rng=np.random.default_rng(seed); n=26000 if not np.isscalar(gap) or gap>.0045 else 90000; y=rng.uniform(-.75,1,n); a=rng.uniform(-np.pi,np.pi,n); r=np.sqrt(1-y*y); X=s.on(np.stack([r*np.sin(a),y,r*np.cos(a)],1)); l=s.line(X); m=(l>lo)&(l<hi); X=X[m]
+        rng=np.random.default_rng(seed); n=60000 if not np.isscalar(gap) else 26000 if gap>.0045 else 90000; y=rng.uniform(-.75,1,n); a=rng.uniform(-np.pi,np.pi,n); r=np.sqrt(1-y*y); X=s.on(np.stack([r*np.sin(a),y,r*np.cos(a)],1)); l=s.line(X); m=(l>lo)&(l<hi); X=X[m]
         if where is not None: X=X[where(X)]
         g=gap(X) if callable(gap) else np.full(len(X),gap); t=cKDTree(X); live=np.ones(len(X),bool); keep=[]
         for i in range(len(X)):
@@ -154,16 +155,43 @@ def cards(H,P,w,strip,seg=10,cols=1,root=.6,tip=1.,bow=.10,rnd=.30,wrap=None,twi
     for c in range(cols): a,b,d,e=I[:,:-1,c],I[:,:-1,c+1],I[:,1:,c],I[:,1:,c+1]; q+=[np.stack([a,d,b],2),np.stack([b,d,e],2)]
     lo=(np.asarray(loose)*np.ones(n))[:,None]*st(0,1,tv if lspan is None else lspan[0][:,None]+(lspan[1]-lspan[0])[:,None]*tv)
     return dict(V=f(Vv),N=f(Nn),T=np.repeat(T[:,:,None],k,2).reshape(-1,3),uv=f(Uv),F=np.stack(q,3-1).reshape(-1,3),loose=np.repeat(lo[:,:,None],k,2).ravel(),rand=np.repeat(rng.random(n),m),al=np.repeat((tv*L)[:,:,None],k,2).ravel())
+def along(P,seg,even=1.8,crowd=0.):
+    """each path at seg+1 places, closer together where it bends; and how far along each is, 0..1"""
+    n=len(P); s=arc(P); tt=np.linspace(0,1,seg+1); L=s[:,-1:]; Q=np.empty((n,seg+1,3)); G=nrm(np.gradient(gaussian_filter1d(P,1.2,axis=1,mode='nearest'),axis=1)); be=np.linalg.norm(np.diff(G,axis=1),axis=2); be=gaussian_filter1d(be,2.,axis=1,mode='nearest'); le=np.diff(s,axis=1); we=le/np.maximum(L,1e-6)*(1+crowd*st(.19,.10,(s[:,1:]+s[:,:-1])/2))+even*be/np.maximum(be.sum(1,keepdims=True),.25); we=np.c_[np.zeros(n),np.cumsum(we,1)]; we/=we[:,-1:]; tv=np.empty((n,seg+1))
+    for i in range(n):
+        tv[i]=np.interp(tt,we[i],s[i])
+        for c in range(3): Q[i,:,c]=np.interp(tv[i],s[i],P[i,:,c])
+    return Q,tv/np.maximum(L,1e-9),L
+ARCH=np.radians([196.,150.,90.,30.,-16.]); FLAT=np.radians([180.,90.,0.]); FIVE=ARCH; SEVEN=np.radians([198.,162.,126.,90.,54.,18.,-18.])
+def tresses(H,P,w,strip,th=.42,seg=10,arch=ARCH,root=.62,belly=.30,tip=.22,taper=.55,point=1.5,wrap=None,out=None,twist=0.,twenv=None,tilt=0.,seed=0,loose=1.,lspan=None,v=(0.,1.),even=1.8,crowd=0.,rise=.012,gap=.46,sink=.0,bias=0.,round_=.85):
+    """thick shaped locks along the paths: each is a long rounded body, thin where it grows, full in the middle and drawn out to a point, with its sides in the dark. w: how wide (metres), th: how thick of half that"""
+    rng=np.random.default_rng(seed); n=len(P); Q,tv,L=along(P,seg,even,crowd); T=nrm(np.gradient(Q,axis=1)); nn=(level(H,Q) if out is None else out(Q)); nn=nn+(0 if wrap is None else wrap(Q)); nn=nrm(flat(nn,T))
+    for _ in range(2): nn[:,1:-1]=nrm(nn[:,1:-1]*2+nn[:,2:]+nn[:,:-2])
+    nn=nrm(flat(nn,T)); si=np.cross(T,nn); tw=(rng.normal(0,1,n)*twist)[:,None,None]*(st(0,.3,tv) if twenv is None else twenv(Q))[...,None]+tilt; a,b=np.cos(tw),np.sin(tw); si,face=si*a+nn*b,nn*a-si*b
+    sm=(tv*L); W=(np.asarray(w)*np.ones(n))[:,None]*(root+(1-root)*st(0,belly,tv))*(1-(1-tip)*np.clip((tv-taper)/(1-taper),0,1)**point); D=W*.5*np.asarray(th)*(.25+.75*st(0,rise,sm)); strip=np.asarray(strip)*np.ones(n,int); k=len(arch); Vv=[];Nn=[];Uv=[];Cr=[]; v0,v1=v
+    for c in range(k):
+        q=arch[c]; x,z=np.cos(q),np.sin(q); Vv.append(Q-si*(W*.5*x)[...,None]+face*(D*z-sink*W)[...,None]); m=nrm(-si*(x*round_)+face*(max(z,-.1)+.30)); Nn.append(m); u=c/(k-1)*2-1; Uv.append(np.stack([(strip[:,None]+.5+u*.485)/8*np.ones((n,seg+1)),v0+(v1-v0)*tv],2)); Cr.append((gap+(1-gap)*max(0.,z)**.7)*np.ones((n,seg+1)))
+    m=(seg+1)*k; f=lambda a:np.stack(a,2).reshape(n*m,-1); I=np.arange(n*m).reshape(n,seg+1,k); q=[]
+    for c in range(k-1): a,b,d,e=I[:,:-1,c],I[:,:-1,c+1],I[:,1:,c],I[:,1:,c+1]; q+=[np.stack([a,d,b],2),np.stack([b,d,e],2)]
+    lo=(np.asarray(loose)*np.ones(n))[:,None]*st(0,1,tv if lspan is None else lspan[0][:,None]+(lspan[1]-lspan[0])[:,None]*tv)
+    return dict(V=f(Vv),N=f(Nn),T=np.repeat(T[:,:,None],k,2).reshape(-1,3),uv=f(Uv),F=np.stack(q,3-1).reshape(-1,3),loose=np.repeat(lo[:,:,None],k,2).ravel(),rand=np.repeat(rng.random(n),m),al=np.repeat(sm[:,:,None],k,2).ravel(),crest=np.stack(Cr,2).ravel())
+def plaits(H,P,r,seed=0,per=.150,step=.0150,ring=7,tip=.55,out=None):
+    """round braids along the paths, one closed body each with the picture of a plait round it (the plait meets itself every `per` metres)"""
+    rng=np.random.default_rng(seed); s=arc(P); L=s[:,-1]; r=np.asarray(r)*np.ones(len(P)); V=[];N=[];T=[];uv=[];F=[];lo=[];al=[];rd=[];cr=[]; b=0; th=np.linspace(0,2*np.pi,ring)
+    for i in range(len(P)):
+        g=np.arange(0,L[i],step); g=np.r_[g[:-1] if L[i]-g[-1]<step*.4 and len(g)>2 else g,L[i]]; m=len(g); X=np.stack([np.interp(g,s[i],P[i,:,c]) for c in range(3)],1); t=nrm(np.gradient(X,axis=0)); n=nrm(flat(level(H,X[None])[0],t)); n=nrm(flat(gaussian_filter1d(n,1.5,axis=0,mode='nearest'),t)); B=np.cross(t,n); R=r[i]*(.80+.20*st(0,.02,g))*(1-(1-tip)*st(.55,1.,g/L[i])); O=np.cos(th)[None,:,None]*B[:,None]+np.sin(th)[None,:,None]*n[:,None]; V.append((X[:,None]+O*(R[:,None]*np.where(np.sin(th)<0,.85,1.)[None])[...,None]).reshape(-1,3)); N.append(O.reshape(-1,3)); T.append(np.repeat(t,ring,0)); u=np.abs(((th/np.pi)%2)-1); u=np.where(th>2*np.pi-1e-6,1.,u); v=g/per; v=np.abs(((v+1)%2)-1)
+        uv.append(np.stack([np.broadcast_to((6.5+.5*(.07+.86*u))/8,(m,ring)),np.broadcast_to(np.clip(v,.001,.999)[:,None],(m,ring))],2).reshape(-1,2)); I=np.arange(m*ring).reshape(m,ring)+b; A,B_,C,D=I[:-1,:-1].ravel(),I[1:,:-1].ravel(),I[:-1,1:].ravel(),I[1:,1:].ravel(); F.append(np.r_[np.stack([A,C,B_],1),np.stack([B_,C,D],1)]); b+=m*ring; lo.append(np.repeat(st(0,1,g/L[i]),ring)); al.append(np.repeat(g,ring)); rd.append(np.full(m*ring,rng.random())); cr.append(np.broadcast_to((.36+.64*np.clip(np.sin(th)*.8+.45,0,1))[None],(m,ring)).ravel())
+    c=np.concatenate; return dict(V=c(V),N=c(N),T=c(T),uv=c(uv),F=c(F),loose=c(lo),al=c(al),rand=c(rd),crest=c(cr))
 def cap(H,pole=None,K=108,rows=9,thick=.0032,flow=None,edge_h=.0009,vlen=.24,low=0.,dmin=0.):
     """the smooth base: a closed sheet on the skull from the hairline (soft edge) up to the crown or the parting"""
-    a=np.linspace(-180,180,K+1); E=H.edge(a); E[-1]=E[0]; E[:,1]-=.0035; D=nrm(E-C0); a0,a1=(np.array([0,.085,-.040]),np.array([0,.085,-.045])) if pole is None else [np.asarray(x)-C0 for x in pole]
+    a=np.linspace(-180,180,K+1); E=H.edge(a); E[-1]=E[0]; E[:,1]-=.0012; D=nrm(E-C0); a0,a1=(np.array([0,.085,-.040]),np.array([0,.085,-.045])) if pole is None else [np.asarray(x)-C0 for x in pole]
     ab=a1-a0; t=np.clip(((E-C0-a0)*ab).sum(1)/(ab@ab),0,1); po=nrm(a0+t[:,None]*ab); r=np.linspace(0,1,rows+1)**1.0; X=[]
     r=np.r_[0,.035,.09,np.linspace(.2,1,rows-2)]
     for q in r: X.append(H.on(D*(1-q)+po*q))
     X=np.stack(X,1); s=arc(X); n=H.skull_n(X-C0); h=edge_h+(thick-edge_h)*st(0,.03,s); X=X+n*h[...,None]
     q,g=H.skin(X.reshape(-1,3)); q=q.reshape(h.shape); X=X+g.reshape(X.shape)*np.maximum(h-q,0)[...,None]*(q>-.02)[...,None]
     tri=np.abs((np.arange(K+1)/3)%2-1)[:,None]*np.ones((1,len(r))); u=(5.5+(tri-.5)*.94)/8; v=np.clip(s/vlen,0,.93); T=(np.gradient(X,axis=1) if flow is None else flow(X)); T=nrm(flat(T,n)); m=len(r); I=np.arange((K+1)*m).reshape(K+1,m); A,B,C,D_=I[:-1,:-1].ravel(),I[1:,:-1].ravel(),I[:-1,1:].ravel(),I[1:,1:].ravel(); F=np.r_[np.stack([A,B,C],1),np.stack([B,D_,C],1)]
-    N=(K+1)*m; return dict(V=X.reshape(-1,3),N=n.reshape(-1,3),T=T.reshape(-1,3),uv=np.stack([u,v],2).reshape(-1,2),F=F,loose=np.zeros(N),rand=np.full(N,.42),dmin=dmin,al=s.ravel())
+    N=(K+1)*m; return dict(V=X.reshape(-1,3),N=n.reshape(-1,3),T=T.reshape(-1,3),uv=np.stack([u,v],2).reshape(-1,2),F=F,loose=np.zeros(N),rand=np.full(N,.42),dmin=dmin,al=s.ravel(),crest=np.full(N,.62))
 def above(H,P,want):
     """lifts every point to at least want above the skull and the skin, so that nothing sinks into the smooth base"""
     P=P.copy()
@@ -210,12 +238,12 @@ def bun(H,c,ax,r,n=46,seed=0,flatten=.78,w=.017,seg=12):
 def join(L):
     o={k:np.concatenate([l[k] for l in L]) for k in('V','N','T','uv','loose','rand')}; b=0; f=[]
     for l in L: f.append(l['F']+b); b+=len(l['V'])
-    o['al']=np.concatenate([l.get('al',np.full(len(l['V']),9.)) for l in L]); o['F']=np.concatenate(f); o['dmin']=np.concatenate([np.full(len(l['V']),l.get('dmin',0.)) for l in L]); return o
+    o['al']=np.concatenate([l.get('al',np.full(len(l['V']),9.)) for l in L]); o['crest']=np.concatenate([l.get('crest',np.ones(len(l['V']))) for l in L]); o['F']=np.concatenate(f); o['dmin']=np.concatenate([np.full(len(l['V']),l.get('dmin',0.)) for l in L]); return o
 def light(m,d): m['dmin']=d; return m
 def finish(H,m,sit,margin=.0008):
     """nothing in the skin; how deep every point lies"""
     from studio import hairmesh, openness
-    V=m['V']
+    V=m['V']; fast=bool(os.environ.get('FAST')); n1,n2=(40,8) if fast else (160,110)
     for _ in range(3): q,g=H.skin(V); V=V+g*np.maximum(margin-q,0)[:,None]*(q>-.03)[:,None]
     V=m['V']=clear(H,V,m['F'],margin); a=m['F']; ar=np.linalg.norm(np.cross(V[a[:,1]]-V[a[:,0]],V[a[:,2]]-V[a[:,0]]),axis=1); m['F']=a[ar>1e-10]; m['N']=nrm(m['N']); m['T']=nrm(m['T'])
-    m['depth']=np.ones(len(V)); o=openness(sit.skin()+[hairmesh(m)],V+m['N']*.0025,m['N'],160,110.); lo,hi=np.quantile(o,[.03,.93]); m['depth']=np.maximum(.3+.7*np.clip((o-lo)/(hi-lo),0,1)**.85,m.pop('dmin')); sao=openness(sit.skin()+[hairmesh(m)],sit.V+sit.N*.002,sit.N,120,200.); base=openness(sit.skin(),sit.V+sit.N*.002,sit.N,120,200.); m['_skin']=np.clip(sao/np.maximum(base,.05),0,1); return m
+    m['depth']=np.ones(len(V)); o=openness(sit.skin()+[hairmesh(m)],V+m['N']*.0025,m['N'],n1,110.); lo,hi=np.quantile(o,[.03,.93]); m['depth']=np.maximum(.3+.7*np.clip((o-lo)/(hi-lo),0,1)**.85,m.pop('dmin'))*m.pop('crest',1.); sao=openness(sit.skin()+[hairmesh(m)],sit.V+sit.N*.002,sit.N,n2,200.); base=openness(sit.skin(),sit.V+sit.N*.002,sit.N,n2,200.); m['_skin']=np.clip(sao/np.maximum(base,.05),0,1); return m

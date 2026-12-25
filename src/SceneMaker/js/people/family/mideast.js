@@ -1,0 +1,6 @@
+// The Middle Eastern and South Asian faces to start from (tools/scene-maker-faces/family_mideast.py makes them): keys and the names he reads, the first the best-looking of them.
+// `skins`, `hair`, `eyes`: the colours of names.js that go with them, said more than once where they are commoner.
+export default { key: "mideast", label: "Middle Eastern and South Asian",
+  her: [{ key: "mideastLevant", label: "Levantine, soft oval" }, { key: "mideastPersian", label: "Persian, arched nose" }, { key: "mideastArabian", label: "Arabian, strong brow and nose" }, { key: "mideastMaghreb", label: "North African, high cheeks" }, { key: "mideastNorthInd", label: "North Indian, large eyes" }, { key: "mideastSouthInd", label: "South Indian, round and full-lipped" }],
+  him: [{ key: "mideastLevant", label: "Levantine, square jaw" }, { key: "mideastPersian", label: "Persian, long, arched nose" }, { key: "mideastArabian", label: "Arabian, lean, high-bridged nose" }, { key: "mideastNorthInd", label: "North Indian, broad jaw" }, { key: "mideastSouthInd", label: "South Indian, round and full-lipped" }],
+  skins: ["olive", "olive", "sand", "golden", "light", "tan", "tan", "bronze", "brown", "brown", "deep"], hair: ["raven", "black", "black", "black", "espresso", "espresso", "chestnut"], eyes: ["darkbrown", "darkbrown", "darkbrown", "brown", "brown", "hazel", "amber", "green"] };
