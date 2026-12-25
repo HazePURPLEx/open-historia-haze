@@ -26,7 +26,7 @@ const Offer = ({ drug, people, onSend, onDone }) => {
   return (
     <Form onSubmit={() => { if (ready) onSend({ name: draft.name, text: draft.text.trim(), drug: drug.id }); }}>
       <PickPerson people={people} value={draft.name} onChange={(name) => setDraft((was) => ({ ...was, name }))} label="Who to" />
-      {!people.length && <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>Nobody on your cards is known to be 18 or over yet. An age goes on their card.</div>}
+      {!people.length && <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>Nobody you've met is known to be 18 or over yet. An age goes on their card.</div>}
       <Labelled label="What you text them"><textarea rows={2} maxLength={300} value={draft.text} onChange={(event) => { const text = event.target.value; setDraft((was) => ({ ...was, text })); }} style={{ ...INPUT, resize: "none" }} /></Labelled>
       <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>They say yes or no themselves. It's one request to your AI.</div>
       <Buttons><Act quiet onClick={onDone}>Cancel</Act><Act type="submit" tone="#b45309" disabled={!ready}>Send</Act></Buttons>
@@ -34,7 +34,7 @@ const Offer = ({ drug, people, onSend, onDone }) => {
   );
 };
 
-export const ShopApp = ({ world, date, fmt, fortune, onGift, onOffer, onHome }) => {
+export const ShopApp = ({ world, date, fmt, fortune, as = "", onGift, onOffer, onHome }) => {
   const [shelf, setShelf] = useState("clothes");
   const [behind, setBehind] = useState(false);
   const [done, setDone] = useState("");
@@ -46,7 +46,7 @@ export const ShopApp = ({ world, date, fmt, fortune, onGift, onOffer, onHome }) 
   const turn = (next) => { setBehind(next); setDone(""); setError(""); setOffering(""); };
   const buy = async (goods) => {
     setDone("");
-    if (await write((now, at) => { const out = buyFrom(now, at.player, { id: goods.id, date: at.date }); return out.problem ? out : out.world; })) setDone(goods.drug ? `Bought: ${goods.name}.` : `Bought: ${goods.name}. It's with your things on the You screen.`);
+    if (await write((now, at) => { const out = buyFrom(now, at.player, { id: goods.id, date: at.date }); return out.problem ? out : out.world; })) setDone(goods.drug ? `Bought: ${goods.name}.` : as ? `Bought: ${goods.name}. It's with ${as}'s gear, in Who you are.` : `Bought: ${goods.name}. It's with your things on the You screen.`);
   };
   const take = async (drug) => {
     setDone("");
@@ -63,7 +63,7 @@ export const ShopApp = ({ world, date, fmt, fortune, onGift, onOffer, onHome }) 
         actions={behind ? null : <button type="button" className="oh-tap" aria-label="The black market" title="The black market" onClick={() => turn(true)} style={{ background: "none", border: "none", color: INK_SOFT, cursor: "pointer", display: "inline-flex", padding: "0.3rem" }}><Lock /></button>} />
       {!behind && <Tabs at={shelf} onPick={(key) => { setShelf(key); setDone(""); setError(""); }} tabs={[["clothes", "Clothes"], ["gear", "Gear"], ["gifts", "Gifts"], ["gadgets", "Gadgets"]]} />}
       <div role="status" style={{ color: INK_SOFT, fontSize: "0.75rem", lineHeight: 1.4, padding: "0.45rem 0.95rem" }}>
-        {done || <>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>.</>}
+        {done || (as ? <><span data-no-translate>{as}</span> has <span data-no-translate>{fmt(fortune)}</span>.</> : <>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>.</>)}
         <Problem>{error}</Problem>
       </div>
       <Scroll key={behind ? "behind" : shelf}>

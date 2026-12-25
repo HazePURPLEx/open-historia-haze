@@ -17,10 +17,10 @@ Before, and now:
 | **Valeria** | long black hair, black evening dress, long silver earrings | straight fringe, blazer, roll neck, pencil skirt | black hat and coat, wine blouse, crucifix |
 
 - **Kept**: hair colour, eyes, height, build, age and how each comes across. Their heads and what they wear are new.
-- **Their skin is another name in the list, so that it looks as it did.** The new skin draws "Light" and "Golden" darker than before: Seraphina is Fair now, Sophie Light. Valeria is Snow as before.
+- **Their skin is another name in the list, so that it looks as it did:** the skins themselves were made again. Seraphina is Porcelain now, Sophie Fair. Valeria is Snow as before.
 - **People he saved himself aren't touched.** Someone who has never been edited and is named after one of the three looks new, as they are read from here.
 - **To put another in**: `python3 tools/scene-maker-cast/cast.py put Seraphina 2`, then take her little picture again (how is at the top of that file).
 
 **Tried**: the near tests; pictures of all nine, close and whole. **Not tried**: the built game, his save. Nothing goes to an AI.
 
-**Wait for**: Claude F's second round of skin and Claude I's lips and necks change how these three look. Once both are joined, look at them again and take the little pictures anew.
+**Looked at again** by Claude F, 25 December, 16:50, with the second round of skin, the new lips and necks, and the clothes cut again: the sheet and the three little pictures are new. The before and after above is from before that.

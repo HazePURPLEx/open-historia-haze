@@ -216,10 +216,10 @@ class Person {
   /** Which triangles of what is worn next to the skin lie under a garment whose file does not say so (`u_` and its name; tools/scene-maker-clothes/garment.py): worked out once
       for each two. Where shoulders are bare (`bare`) nothing of it shows on them. */
   #under(under, w) {
-    if (w === under || w.hair || w.metal || w === this.worn.shoes) return null; const D = under.data, known = w.data["u_" + under.key] ?? w.data.under?.[under.key]; if (known) return known;
-    const { gone } = hidden(pairUp(this.#side(under), this.#side(w)), D.V, D.I, .008), out = new Uint8Array((gone.length + 7) >> 3), body = this.figure.data, bare = w.data.bare, on = bare && new Uint8Array(this.figure.n);
+    if (w === under || w.hair || w.metal || w === this.worn.shoes) return null; const D = under.data, known = (w === this.worn.bottom && !w.lap && under.key === "boxers" ? null : w.data["u_" + under.key]) ?? w.data.under?.[under.key]; if (known) return known;   // (loose shorts hang lower than trousers are cut: of them nothing shows under trousers but what is by the waist)
+    const { gone } = hidden(pairUp(this.#side(under), this.#side(w)), D.V, D.I, .008), low = (g) => g.data.meta.low ?? 0, in_ = w === this.worn.bottom && !w.lap && low(w) < low(under) + .02 ? tuckedAway(D.pos, D.V, D.I, w.data.pos) : null, out = new Uint8Array((gone.length + 7) >> 3), body = this.figure.data, bare = w.data.bare, on = bare && new Uint8Array(this.figure.n);
     if (bare) for (let i = 0; i < body.bodyI.length; i++) { const t = (i / 6) | 0; if (bare[t >> 3] & (1 << (t & 7))) on[body.bodyV[body.bodyI[i]]] = 1; }
-    for (let t = 0; t < gone.length; t++) if (gone[t] || (bare && [0, 1, 2].some((k) => on[under.tie.ix[under.tie.start[D.V[D.I[t * 3 + k]]]]]))) out[t >> 3] |= 1 << (t & 7);
+    for (let t = 0; t < gone.length; t++) if (gone[t] || in_?.[t] || (bare && [0, 1, 2].some((k) => on[under.tie.ix[under.tie.start[D.V[D.I[t * 3 + k]]]]]))) out[t >> 3] |= 1 << (t & 7);
     return (w.data.under ??= {})[under.key] = out;
   }
   /** Make-up: `look.makeup` is one amount for all of it; `look.paint` sets any kind apart: liner, shadow, lashes, lips, cheeks (0..1), lipColour, shadowColour. */
@@ -285,10 +285,12 @@ class Person {
     const a = h.mesh.geometry.attributes.ha; for (let i = 0; i < h.rests.length; i++) a.array[i * 4] = Math.round(h.data.ha[i * 4] * (1 - .92 * h.rests[i])); a.needsUpdate = true;   // (what rests on her does not swing into her)
     h.sway = a.array.slice(); this.#underHat(h);
   }
+  /** How far forward the skin about the nose is at a place, in the head's own space: (x, y, how near) -> z. */
+  #nose() { const { pos, n, own: { head: h } } = this.figure, e = this.eyes.left, l = []; for (let i = 0; i < n * 3; i += 3) { const x = pos[i] - h[0], y = pos[i + 1] - h[1], z = pos[i + 2] - h[2]; if (Math.abs(x) < .03 && Math.abs(y - e[1]) < .035 && z > e[2] - .02) l.push([x, y, z]); } return (x, y, near = .0045) => l.reduce((far, p) => (p[2] > far && Math.abs(p[0] - x) < near && Math.abs(p[1] - y) < near ? p[2] : far), -9); }
   /** Glasses and earrings sit on the head and are cut to the face it has now. */
   #extras() {
     for (const m of this.extras ?? []) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); }
-    this.extras = []; const { glasses: g, earrings: e } = this.look.wear, at = { ...this.mouth, ...this.eyes }, put = (geo, mat) => { const m = new Mesh(geo, mat); m.castShadow = !mat.transparent; this.bones.head.add(m); this.extras.push(m); };
+    this.extras = []; const { glasses: g, earrings: e } = this.look.wear, at = { ...this.mouth, ...this.eyes, front: g && g !== "none" ? this.#nose() : null }, put = (geo, mat) => { const m = new Mesh(geo, mat); m.castShadow = !mat.transparent; this.bones.head.add(m); this.extras.push(m); };
     if (g && g !== "none") { const s = glasses(at, g); put(s.frame, g === "round" || g === "aviator" ? metalMaterial("#b89a62", true) : new MeshStandardMaterial({ color: "#1b1512", roughness: .35 })); put(s.lens, glassMaterial(g === "aviator" || g === "shades")); }
     if (e && e !== "none") for (const [geo, way] of earrings(at, e)) put(geo, way === "pearl" ? new MeshStandardMaterial({ color: "#e9e1d3", roughness: .24 }) : metalMaterial(this.#metalOf("earrings"), true));
   }
