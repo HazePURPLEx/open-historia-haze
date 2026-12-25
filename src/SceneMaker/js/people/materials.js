@@ -1,5 +1,5 @@
 // Skin, cloth, hair, eyes and lashes. All are three's own standard material with a few lines put in, so room lights, shadows and fog work as for anything else.
-import { MeshStandardMaterial, MeshDepthMaterial, MeshDistanceMaterial, RGBADepthPacking, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, Vector2, Vector3, Vector4, ShaderChunk, NoColorSpace, CustomBlending, OneFactor, ZeroFactor } from "three";
+import { MeshStandardMaterial, MeshDepthMaterial, MeshDistanceMaterial, RGBADepthPacking, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, Vector2, Vector3, Vector4, ShaderChunk, NoColorSpace, CustomBlending, OneFactor, ZeroFactor, NoBlending } from "three";
 import { skinned } from "./skeleton.js";
 import { PRESS_PARS, PRESS } from "../move/press.js";
 
@@ -125,6 +125,9 @@ export const skinMaterial = (maps, share, bars) => {
 #endif
 
       teeth = smoothstep(1.5, 1.9, vPart) * (1. - smoothstep(2.1, 2.5, vPart)); inMouth = smoothstep(.5, .9, vPart) * (1. - teeth);
+#ifndef BODY
+      { vec3 q = (vec3(abs(vRest3.x), vRest3.yz) - browAt.xyz - vec3(-.0226, -.0388, .0315)) / vec3(.0054, .0044, .0092); if (browAt.w > .5 && vRest3.y > browAt.y - .048 && vRest3.y < browAt.y - .030) inMouth = max(inMouth * .68, smoothstep(1.12, .56, length(q))) * step(.02, inMouth + smoothstep(1.12, .56, length(q))); }   // (the dark in his nostrils thins out by its distance from the middle, not from point to point, which gave it corners)
+#endif
       { vec3 c = tone; float lum = dot(tone, vec3(.33)), red = (sA.g - .5) * 2., cool = red, deep = smoothstep(.50, .05, lum), him = browAt.w, palm = 0.; vec4 g1 = vec4(.5, .5, 0., 0.); float spots = 0.; thinSkin = 0.;
 #ifdef BODY
         palm = vScalp;
@@ -156,7 +159,7 @@ export const skinMaterial = (maps, share, bars) => {
         float lip = sA.a; // lips are the skin's own colour with more blood in it, his a good deal less than hers; lipstick covers that, deeper on deep skin; they pale with age
         vec3 lc = c * mix(mix(vec3(.88, .55, .53), vec3(.92, .68, .65), him), mix(vec3(1.10, .74, .74), vec3(1.02, .82, .80), him), deep); lc = mix(lc, c * vec3(.99, .84, .84), .45 * aged); lc = mix(lc, mix(lipTone, lipTone * vec3(.42, .34, .36) + c * .25, deep) * 2. * sA.r * (.9 + .2 * g1.r), paint.w * .80); c = mix(c, lc, lip);
 #ifndef BODY
-        float onHead = smoothstep(.02, .5, vScalp), worn = step(.5, scalp), h = sA.b * mix(1., mix(1., smoothstep(.80, 1., vScalp), smoothstep(.0, .02, vScalp)), worn); onScalp = onHead * h * worn;   // (under hair only the top is painted, well behind any hairline)
+        float onHead = smoothstep(.02, .5, vScalp), worn = step(.5, scalp), h = sA.b * mix(1., mix(1., smoothstep(.80, 1., vScalp), smoothstep(.0, .02, vScalp)), worn) * mix(1., smoothstep(.34, .62, vEdge), worn * step(.05, vEdge)); onScalp = onHead * h * worn; { float bare = worn * step(.05, vEdge) * smoothstep(.62, .34, vEdge) * smoothstep(0., .4, vScalp); sB.b = mix(sB.b, .98, bare); c *= mix(1., .505 / clamp(sA.r, .34, .505), bare); }   // (skin cut bare under a fade is skin, not the shaded skin under hair)   // (under hair only the top is painted, well behind any hairline)
         if (worn < .5) onHead = smoothstep(.0, 1., vScalp) * smoothstep(-.108, -.050, vRest3.y - browAt.y); c = mix(c, hairTone * mix(.75, .30, worn), clamp(h * scalp * onHead, 0., 1.)); sB.a *= 1. - onScalp;
         // brows, hair by hair (tools/scene-maker-faces/skin.py: brows): of the hair's own colour, fair hair's a little deeper, black hair's a little softer
         float fairHair = smoothstep(.06, .42, dot(hairTone, vec3(.33)));
@@ -201,11 +204,13 @@ const PRINT = /* glsl */`uniform int print; uniform vec3 ink; uniform float side
     if (print == 5) return clamp((bar(p.x, .058, .022, w.x) + bar(p.y, .058, .022, w.y)) * .42 + (bar(p.x + .017, .058, .0024, w.x) + bar(p.y + .017, .058, .0024, w.y)) * .45, 0., 1.);
     vec2 q = p / .017; q.x += step(1., mod(q.y, 2.)) * .5; float d = length(fract(q) - .5) * .017, a = max(w.x, w.y); return mix(1. - smoothstep(.0032 - a, .0032 + a, d), .11, smoothstep(.25, .6, a / .017)); }`;
 const LAP = 'attribute vec4 lapv; uniform vec2 lap;', LAID = 'transformed += lapv.xyz * mix(lap.y, lap.x, lapv.w);';
+// `front`: it is drawn as if it lay that much nearer (or, below nought, farther) than it does, so that what is worn beneath stays beneath; `low`: the same, but only below a height (a coat over a skirt; higher up, hair lies on it), and not when they sit: hands lie there then.
+// `raised`: how far each arm is lifted (left, right), 0 as it hangs. The shade under an arm was made with the arm down, and goes as it is lifted, and the cloth there, which then faces the floor, is lit as from the side (no light comes up from a floor here, and it looked like a stain); `pit` is where that is
 export const clothMaterial = (map, weave, lap, bars, loose) => {
-  const u = { clothMap: { value: map }, weave: { value: weave }, tint: { value: new Color("#888") }, tint2: { value: new Color("#eee") }, tint3: { value: new Color("#ddd") }, kind: { value: new Vector2(0, 0) }, fuzz: { value: .1 }, rough: { value: .9 }, tile: { value: 12 }, fade: { value: 0 }, detail: { value: .6 }, cutY: { value: -9 }, print: { value: 0 }, ink: { value: new Color("#eee") }, side: { value: 1 }, ahead: { value: 0 }, front: { value: 0 }, ...(lap && { lap }) };
+  const u = { clothMap: { value: map }, weave: { value: weave }, tint: { value: new Color("#888") }, tint2: { value: new Color("#eee") }, tint3: { value: new Color("#ddd") }, kind: { value: new Vector2(0, 0) }, fuzz: { value: .1 }, rough: { value: .9 }, tile: { value: 12 }, fade: { value: 0 }, detail: { value: .6 }, cutY: { value: -9 }, print: { value: 0 }, ink: { value: new Color("#eee") }, side: { value: 1 }, ahead: { value: 0 }, front: { value: 0 }, low: { value: new Vector2(0, 0) }, raised: { value: new Vector2() }, pit: { value: new Vector3(9, 9, 9) }, ...(lap && { lap }) };
   return build({ roughness: .9, metalness: 0, side: DoubleSide }, {
-    vhead: "attribute float part, inner; varying float vPart, vRest; uniform float ahead, front;" + (lap ? LAP : ""), behind: BEHIND("(inner * .012 - ahead * step(.5, vPart) - front)"), vertex: "vPart = part * 255.; vRest = position.y; transformed -= normal * inner * .006;" + (lap ? LAID : ""),
-    head: "varying float vPart, vRest; uniform float cutY; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard; vec3 fuzzC;" + PRINT,
+    vhead: "attribute float part, inner; varying float vPart, vRest, vLift; uniform float ahead, front; uniform vec2 low, raised; uniform vec3 pit;" + (lap ? LAP : ""), behind: BEHIND("(inner * .012 - ahead * step(.5, vPart) - front - low.x * (1. - smoothstep(low.y - .12, low.y, position.y))" + (lap ? " * (1. - max(lap.x, lap.y))" : "") + ")"), vertex: "vPart = part * 255.; vRest = position.y; vLift = (position.x > 0. ? raised.x : raised.y) * (1. - smoothstep(.07, .19, distance(vec3(abs(position.x), position.yz), pit))); transformed -= normal * inner * .006;" + (lap ? LAID : ""),
+    head: "varying float vPart, vRest, vLift; uniform float cutY; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard; vec3 fuzzC;" + PRINT,
     colour: /* glsl */`
       if (vRest < cutY) discard;
       cM = texture2D(clothMap, vP); isTrim = smoothstep(.5, .9, vPart) * (1. - smoothstep(1.1, 1.5, vPart)); isHard = smoothstep(1.5, 1.9, vPart);
@@ -215,16 +220,25 @@ export const clothMaterial = (map, weave, lap, bars, loose) => {
         c *= mix(1., .55 + .9 * wV.b, detail * (1. - isHard)); c *= gl_FrontFacing ? 1. : .62; fuzzC = c;
         diffuseColor.rgb = c; }`,
     rough: "roughnessFactor = mix(rough, .4, isHard);",
-    normal: /* glsl */`{ vec2 s = (cM.rg - .5) * 3. + (wV.rg - .5) * 1.4 * detail * (1. - isHard); mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); }`,
-    ao: AO("max(mix(.30, 1., pow(cM.b, .8)), gl_FrontFacing ? 0. : .62)") + /* glsl */`{ float rim = pow(1. - saturate(dot(normal, geometryViewDir)), 3.); vec3 L = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; reflectedLight.indirectDiffuse += L * rim * fuzz * 2.2; }`,
+    normal: /* glsl */`{ vec2 s = (cM.rg - .5) * 3. + (wV.rg - .5) * 1.4 * detail * (1. - isHard); mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); vec3 up = viewMatrix[1].xyz; normal = normalize(normal - up * min(dot(normal, up), 0.) * vLift * .95 + 1e-5); }`,
+    ao: AO("max(mix(.30, 1., pow(mix(cM.b, 1., vLift), .8)), gl_FrontFacing ? 0. : .62)") + /* glsl */`{ float rim = pow(1. - saturate(dot(normal, geometryViewDir)), 3.); vec3 L = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; reflectedLight.indirectDiffuse += L * rim * fuzz * 2.2; }`,
     soft: ".25",
   }, u, lap ? "skirt" : "cloth", { push: pushed(loose || "cloth", bars) });
 };
 
 // Each lock is cut out softly by the card's own corners-within-a-dot (alpha to coverage), so locks need no sorting and are drawn once. What is written into the picture itself is
 // always solid (the blending keeps its fourth number at 1): half-solid dots in it were lit up by the page behind and glittered.
-export const hairMaterial = (strips, bars) => {
-  const u = { strips: { value: strips }, tint: { value: new Color("#4b2c1b") }, fall: { value: new Vector3() } };
+/** Seen close, the nearest solid lock at every point is looked for first (stage/locks.js), and what lies behind it isn't lit: most of what a head of hair cost was locks nobody sees. `size` is 0 where that isn't done. */
+export const FRONT = { front: { value: null }, size: { value: 0 } };
+const HIDDEN = /* glsl */`{ float z = hairZ.z + (groove * .8 + own * .2) * .0048 * (1. - vHa.w);
+      #ifdef FIRST
+        if (diffuseColor.a < .98) discard; gl_FragDepth = clamp((hairZ.x * z + hairZ.y) / -z * .5 + .5, 0., 1.); gl_FragColor = vec4(1.); return; /*first*/
+      #endif
+      if (frontSize > 0.) { ivec2 p = ivec2(gl_FragCoord.xy); float d = max(texelFetch(front, p, 0).r, max(max(texelFetchOffset(front, p, 0, ivec2(1, 0)).r, texelFetchOffset(front, p, 0, ivec2(-1, 0)).r), max(texelFetchOffset(front, p, 0, ivec2(0, 1)).r, texelFetchOffset(front, p, 0, ivec2(0, -1)).r)));
+        if (d < 1. && z < -hairZ.y / (d * 2. - 1. + hairZ.x) - .0004) discard; } }
+      `;
+export const hairMaterial = (strips, bars, first = null) => {
+  const u = first ?? { front: FRONT.front, frontSize: FRONT.size, strips: { value: strips }, tint: { value: new Color("#4b2c1b") }, fall: { value: new Vector3() } };
   const m = build({ roughness: .6, metalness: 0, side: DoubleSide, alphaTest: .3, alphaToCoverage: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor }, {
     vhead: "attribute vec3 tan; attribute vec4 ha; varying vec3 vTan, hairZ; varying vec4 vHa; uniform vec3 fall;", vertex: "vHa = ha;",
     after: "transformed += (bindMatrixInverse * vec4(fall * ha.x, 0.)).xyz;", turn: "vTan = normalize(normalMatrix * (bindMatrixInverse * vec4(qturn(dqR, tan), 0.)).xyz);",
@@ -232,7 +246,7 @@ export const hairMaterial = (strips, bars) => {
     last: "hairZ = vec3(projectionMatrix[2][2], projectionMatrix[3][2], mvPosition.z + (fract(ha.z * 37.) - .5) * .002 * (1. - ha.w)); gl_Position.z = (hairZ.x * hairZ.z + hairZ.y) / -hairZ.z * gl_Position.w;",
     // and every strand lies nearer by as much as it is round, and a little more by itself (never farther, or skin would show through), so that where two locks go through each other they part strand by strand, never in one straight cut
     end: "{ float z = hairZ.z + (groove * .8 + own * .2) * .0048 * (1. - vHa.w); gl_FragDepth = clamp((hairZ.x * z + hairZ.y) / -z * .5 + .5, 0., 1.); }",
-    head: "varying vec3 vTan, hairZ; varying vec4 vHa; uniform sampler2D strips; uniform vec3 tint; vec4 hs; vec3 hairT, hairS1, hairS2; float hairD, hairJ, hairThin, own, groove;",
+    head: "varying vec3 vTan, hairZ; varying vec4 vHa; uniform sampler2D strips; uniform highp sampler2D front; uniform float frontSize; uniform vec3 tint; vec4 hs; vec3 hairT, hairS1, hairS2; float hairD, hairJ, hairThin, own, groove;",
     // ha: how freely it swings, how open it lies (1 outside), the lock's own number, and how near the edge of the hair it is (1 at it, 0 from 20 mm in)
     colour: /* glsl */`
       hs = texture2D(strips, vP); own = fract(sin(floor(vP.x * 360.) * 12.9898) * 43758.5453); float far = max(0., log2(max(length(dFdx(vP * 1024.)), length(dFdy(vP * 1024.)))));
@@ -241,12 +255,14 @@ export const hairMaterial = (strips, bars) => {
       float lum = dot(tint, vec3(.30, .59, .11)), fair = smoothstep(.03, .35, lum), tone = mix(hs.g, .5, .30 * min(far * .5, 1.)); groove = smoothstep(.30, .92, hs.a); float top = smoothstep(.12, .80, vHa.y * mix(.40, 1., groove));
       hairD = mix(mix(.42, .30, fair), 1., vHa.y) * mix(mix(.70, .55, fair), 1., groove); hairJ = (hs.g - .5) * .22 + (vHa.z - .5) * .10; hairThin = .22 * smoothstep(.3, 1., vP.y) + .04;
       vec3 deep = pow(tint, vec3(1.45, 1.60, 1.75)) * vec3(1.08, 1., .80) * mix(.30, .44, fair) + vec3(.0085, .0062, .0048) * (1. - fair), c = mix(deep, tint * 1.14 + vec3(.014, .012, .0105) * (1. - fair), top) * mix(.62, 1.38, tone) * (.90 + .20 * vHa.z);
-      { float k = (.25 + 2.2 * tone * tone) * top; hairS1 = (vec3(.030) + tint * .035) * k; hairS2 = (pow(tint, vec3(.75)) * .13 + vec3(.015, .0138, .0125) * (1. - .5 * fair)) * k; } diffuseColor.rgb = c;`,
+      { float k = (.25 + 2.2 * tone * tone) * top, dark = smoothstep(.075, .012, lum); hairS1 = (vec3(mix(.030, .011, dark)) + tint * .035) * k; hairS2 = (pow(tint, vec3(.75)) * mix(.13, .085, dark) + vec3(.015, .0138, .0125) * (1. - .5 * fair) * (1. - .62 * dark)) * k; } diffuseColor.rgb = c;`,
     rough: "", normal: /* glsl */`normal *= faceDirection; hairT = normalize(vTan); {   // (a lock is lit by the way the hair lies, whichever side of it is seen)
       vec3 side = normalize(cross(normal, hairT)); normal = normalize(normal + side * (hs.b - .5) * 1.1 * (1. - .5 * min(far * .5, 1.))); hairT = normalize(hairT + normal * (hs.g - .5) * .12); }`,
-    cut: /* glsl */`{ float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); diffuseColor.a = clamp(diffuseColor.a + (n - .5) * .24 * step(diffuseColor.a, .98), 0., 1.); if (diffuseColor.a < .14) discard; }`,
+    cut: /* glsl */`${HIDDEN}{ float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); diffuseColor.a = clamp(diffuseColor.a + (n - .5) * .24 * step(diffuseColor.a, .98), 0., 1.); if (diffuseColor.a < .14) discard; }`,
     ao: /* glsl */`reflectedLight.indirectDiffuse *= computeMultiBounceOcclusion(hairD, material.diffuseContribution); reflectedLight.indirectSpecular *= hairD * hairD * .6 * mix(vec3(1.), sqrt(tint), .62);`, hair: true,
-  }, u, "hair", { push: pushed("hair", bars) });
+  }, u, first ? "hair-first" : "hair", { push: pushed("hair", bars), defines: first ? { FIRST: 1 } : null });
+  if (first) { m.alphaToCoverage = false; m.blending = NoBlending; const whole = m.onBeforeCompile; m.onBeforeCompile = (sh) => { whole(sh); sh.fragmentShader = sh.fragmentShader.split("/*first*/")[0] + "\n#endif\n} }"; }; }   // (nothing after that is needed, so it is ready at once)
+  else { const f = m.userData.first = hairMaterial(strips, bars, u); m.addEventListener("dispose", () => f.dispose()); }
   return m;
 };
 

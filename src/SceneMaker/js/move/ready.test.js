@@ -1,0 +1,26 @@
+// Run: node --test src/SceneMaker/js/move/ready.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { READY_DO } from "./ready.js";
+import { blankPose } from "./pose.js";
+import { PIECES } from "../stage/places.js";
+
+// A seat in the middle of the floor, facing us: only where it can be sat on is higher than nothing.
+const seat = (piece) => { const ground = (x, z) => Math.max(0, ...PIECES[piece].top.map(([x0, x1, z0, z1, y]) => (x > x0 && x < x1 && z > z0 && z < z1 ? y : 0))); return ground; };
+const arm = (ground, z, turned, rest) => { const pose = blankPose(); Object.assign(pose.both, { x: 0, z: 0, yaw: 0 }); Object.assign(pose.him.hips, { x: -.42, z, yaw: turned, up: 0 }); Object.assign(pose.her.hips, { x: .42, z, yaw: 0, up: 0 }); const c = { pose, who: "him", ground, rest }; READY_DO.armback(c); return c.then; };
+
+test("an arm goes along the back of the sofa, towards the other one, however far back he sits on it", () => {
+  for (const z of [.10, .05, 0, -.05]) for (const turned of [0, 24, 48, -20]) {
+    const { part, to } = arm(seat("sofa"), z, turned);
+    assert.equal(part, "handL");
+    assert.ok(to[0] > 0 && to[2] < z - .3, `hips at ${z}, turned ${turned}: ${to}`);
+  }
+});
+
+test("it lies on top of the back of what he sits on; where there is none, the hand is on the seat", () => {
+  const rest = () => ({ yaw: 0, high: PIECES.bench.back[0], behind: .05 - PIECES.bench.back[1] });
+  assert.deepEqual(arm(seat("bench"), .05, 24, rest).to.map((v) => +v.toFixed(2)), [.08, 1.09, -.22]);
+  const bare = seat("block");
+  const { to } = arm(bare, .05, 24, () => ({}));
+  assert.ok(Math.abs(to[1] - .46) < .001 && to[2] < 0 && bare(to[0], to[2]) > 0, String(to));
+});
