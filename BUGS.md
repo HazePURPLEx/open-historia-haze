@@ -1461,7 +1461,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **How:** let the years go by. **Prime Ministers** with no later one on the list: Azerbaijan, Bahrain, Belarus, Bhutan, Bosnia and Herzegovina, Cape Verde, Guinea-Bissau, Nagorno-Karabakh, Northern Cyprus, Palestine, San Marino, Syria, Western Sahara, Yemen. **Presidents** with none: Benin, Bulgaria, Burkina Faso, Burundi, Chad, Estonia, Gabon, Guinea, Guyana, Haiti, Hungary, Iceland, Iraq, Kosovo, Latvia, Lebanon, Libya, Madagascar, Malawi, Maldives, Mali, Malta, Mauritania, Mozambique, Myanmar, Namibia, Nepal, Niger, Pakistan, Romania, Slovakia, Suriname, Switzerland, Vietnam and others. A few on the list are also years late: Algeria, Chad, Georgia and Haiti.
 - **Should:** As B-81 and B-180.
 - **How sure:** compared the list in `leadersAbroad.js` with a new Rise to Power's records. Most are looked up in an hour or so on rulers.org.
-- **State:** open.
+- **State:** fixed on `game/presidents` (`48ac1cf34`), by Claude L, 25 Dec 17:53. The few still left are named in `docs/integration/leaders-abroad/README.md`. Not checked by anyone else yet.
 
 ### B-220 · P3 · The side fade has a patch at the nape with a straight edge
 
