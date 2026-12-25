@@ -7,6 +7,8 @@ His words:
 - 18:39: "We don't want blackmail, its more seduction which is accepted and they cheat". **So no blackmail anywhere, on anybody.** She cheats because she wants to.
 - 18:43: "I'd rather the player does the seudctin manually" · "layers to it, there are national regional pilice" · "a ever expqnding web of women hes got workijg dor him" · "if you are with lolice commiser you couls get out of criminal stuff" · "Same for other nationw" · "if you have a wife she coule be aware and be on baord" · "this system works with ithrr systems too, as plqyer can go down each route".
 - 18:56: "Can we add more catagrophs like fame and one flaw is this assumes every women is a powrrful position, what about politcans?"
+- 18:58: "For politicans, crate a seperate web type sysyem where you can seduce loads and they vote as you ask them".
+- 19:00: "the player shoule find npc and then class them hiselr i donr esnt to add more to senario" · "it should be freeeim fir olayee to find the top business women or top athelete etc".
 
 ![How it would look](how-it-looks.webp)
 
@@ -22,52 +24,29 @@ Read in `try/editor` (`ec617ff13`):
 - **The AI is told of each of his women twice:** with three of them, 1,747 characters a skip and 1,948 a message.
 - **Trouble with the police is there to be got out of** (`standoff.js`): they break up his marches, seize robots, arrest him, put out a warrant. Only while he demands a country. More is for a later day, by his own word, and isn't begun here.
 
-## 1. Ten doors, four levels, every country
+## 1. He finds her, and he classes her
 
-A **door** is a kind of power. Each has four **levels**. A woman stands at one, by her own post or her husband's.
+**Nothing is made for him.** No woman is written, listed or made up ahead. No post waits to be filled. **Nothing is added to the scenario.** The web is empty until he puts somebody on it.
 
-| | Local (a borough, a town) | Regional | National | The world |
-|---|---|---|---|---|
-| **Police** | a station | the region's force | the national agency | Interpol |
-| **Politics** | a council | a mayor, a governor | ministers | the EU, the UN |
-| **Media** | a local paper | the region's news | national papers, TV | the world's networks |
-| **Money** | a branch | a regional bank | the big banks | the world's funds |
-| **Business** | one firm | the region's firms | the big companies | multinationals |
-| **Crime** | a street crew | a city's gang | the national families | the cartels |
-| **Fame** | a face people know round here | a local star | an actress, a singer, a presenter | known all over the world |
-| **Law** | a solicitor | a judge | the highest court, the attorney general | the world's courts |
-| **Army** | a base | a command | the general staff | an alliance |
-| **Science** | a lab | a university | the national institute | the world's great labs |
+**He finds her as he finds anybody:** he meets her in the story, asks who is the top businesswoman in London or the fastest woman in France, is introduced, or uses what is there already ("Somebody new, who fits this", the dating app, the Politicians page). His AI makes her up then, to fit.
 
-- **The level says where it works:** hers alone, the whole region, the whole country, everywhere.
-- **Every country has a web of its own.** London and Paris are different women. The places are the map's own (`regions/provinces.js`), so his web is a colour on the Political map beside "Yours".
-- Her level and place are words on her record, never guessed from a job's name.
+**On anybody's page: "Put her on the web".** Then he says three things, and can change them any day:
 
-### 1b. Most women hold no post, and don't need one
+1. **What she is to him:** a class. Ten are ready, and **he can make his own** (Sport, Royalty, Hackney).
+2. **How high:** nobody special · local · regional · national · the world.
+3. **Where:** her town, region or country.
 
-A barmaid, a nurse, a teacher, somebody's secretary. Under Local there is a fifth row, **No post**. He goes after her for herself, with no door in mind, and nothing asks him for a reason. Once she's his, she has these:
+The Advisor may be asked what it thinks. It never classes anybody by itself, and the game never guesses from her job.
 
-| | |
+| Ready classes | What she gives |
 |---|---|
-| **Who she knows** | She introduces him, as any other does: her boss, her sister, a client, the woman whose house she cleans |
-| **What she hears** | A secretary, a nurse or a driver is in the room and nobody notices. She watches, as well as anybody with a post |
-| **Make her somebody** | He chooses a door and helps her into it: a job in his company, a stage, a course, a seat. A season, a month less for each door he has open there. Then she is Local, and can rise like the rest |
-| **Beside him** | She runs a company of his, his house, his campaign |
-| **Nothing at all** | She is his because he likes her. That is enough, and she counts as much on his page |
+| Police · Politics · Media · Money · Business · Crime · Fame · Law · Army · Science | part 4 |
 
-The one he made from nothing owes nobody else. She starts Inside, and a second step up takes her two months, not three.
+**A class of his own:** he names it and picks what it helps with, from the same ten things the game counts. "Sport" may help as Fame does; "Royalty" as Politics. So no class does nothing.
 
-### 1c. Politicians
+**Nobody special** is a class like the rest. A barmaid can introduce him, tell him what she hears, run something of his, be helped up into any class, or just be his.
 
-Three ways, and the first two need no husband:
-
-- **One who is in office now.** The game has 77 invented politicians in its seven whole countries, on Power's Politicians page: each grown woman among them has **Go after her**. Her level is her office, from the record: a councillor is Local, a mayor or an MP Regional, a minister or a party's leader National.
-- **One he makes.** Any woman of his can be put up for a council seat (six weeks) or a seat in parliament (eight), as he can put up anybody today (`races.js`, `who`). His pushes win it for her. From there she rises: minister, party leader.
-- **A politician's wife,** daughter-in-law, secretary: as any other house.
-
-**In office she works for him:** her side moves his way in each vote he cares about, she brings a law he wants, and when he rules from behind **she is who fronts it.** A Prime Minister nobody knows is his.
-
-**The real ones** (Prime Ministers and ministers who truly lived) have only their public life here, as in the rest of the game. An invented woman can hold any office of theirs.
+Who may be put there: grown women, nobody of his family, and nobody who truly lives, as in the rest of the game (`sceneGate`). The top athlete he asks for is an invented one.
 
 ## 2. He seduces her himself
 
@@ -75,7 +54,7 @@ Three ways, and the first two need no husband:
 
 | Step | | 
 |---|---|
-| 1 **Picked** | He chooses her: somebody he knows, somebody he is introduced to, or "Find me one", which is the game's own "Somebody new, who fits this" (`foundPeople.js`): one request, when he presses it, for any kind of woman he says |
+| 1 **Picked** | He puts her on the web |
 | 2 **Studied** | He learns what she wants, what is missing at home, what she likes, when she's alone |
 | 3 **Close** | She likes his company |
 | 4 **Tempted** | She thinks about him when he isn't there |
@@ -98,10 +77,10 @@ Inside, each woman does one of four things for him, his to ask and hers to agree
 |---|---|
 | **Open** | Her door works for him, at her level (next part) |
 | **Introduce** | She brings him to another woman: beside her, one level up, or in another door. One a month. **He still does the seducing** |
-| **Rise** | She goes for the post above. It takes a season; each other door he has open there makes it a month sooner |
+| **Rise** | She goes for the level above the one he gave her. It takes a season; each other door he has open there makes it a month sooner |
 | **Watch** | She learns one thing a month about a woman he has picked, or tells him what is coming his way |
 
-**That is how it never ends:** every woman leads to two more, up a level or over a border. A constable's wife introduces the commander; the commander rises to run the region; she knows somebody at Interpol, who is married in Lyon.
+**That is how it never ends:** every woman leads to two more, up a level or over a border. Whom she introduces is made up by his AI when it happens, to fit her and the story; he meets her, and he classes her.
 
 **A place that runs itself.** With three women in a region he may name one its **head**. She keeps the others in step there: they go on doing what they do, and he hears from one instead of ten. It moves no seduction.
 
@@ -151,7 +130,21 @@ What a wife, a girlfriend or a Mirror knows of the web is one of four, on her re
 | **His own army** | The army door: cheaper units, and nobody seizes them |
 | **A quiet life** | None of it need ever be used |
 
-**From behind** (his "in essence yes", 18:43): **politics and any five other doors at the national level in one country, and it is his,** somebody in front, a woman of his if she holds the office, nobody knowing, by "Take it" on Power. Then the next country. With a web in several, a world-level woman ties them together.
+**From behind** (his "in essence yes", 18:43): **politics and any five other classes at the national level in one country, and it is his,** somebody in front, a woman of his if she holds the office, nobody knowing, by "Take it" on Power. Then the next country.
+
+## 6b. The House: a web of its own, for votes
+
+*His word, 18:58.* Its own page beside the web: **the women he has who sit in a parliament, and what they vote.**
+
+- **Who:** any woman he has classed Politics and given a seat: one who has one in the story, one of the invented politicians already in the game, or one he puts up and gets elected (`races.js` lets him put anybody up for a council or a parliament). As many as he can win.
+- **She votes as he asks. Always.** For, against, or stay away: one press for all of them, or one by one.
+- **Each brings friends.** She asks around her own benches: 1 vote more at first, up to 4 when she has been his a year. They have no names and he needn't know them. So forty women may be two hundred votes.
+- **What is voted on:** a law he wants, which any of his women can bring, so he needs no office · a government's fall · whatever the story brings to a vote.
+- **The count** is on the page as it stands: the seats by party, which way each party goes, his women and their friends taken off one side and put on the other, and how many more he needs. Which way a party goes is one word from the Advisor when he files the vote, in the reply he gets anyway; he can change it.
+- **The day:** a vote takes two weeks, time stops on it as on any other, and whoever has more has won. No dice. A law passed is law (`laws.js`).
+- **Half the seats his, and the House is his:** nothing passes there unless he says.
+
+There is no vote in a parliament in the game today, and no party's seats are kept in a new game. Only the number of seats by party is needed, for the seven whole countries, from public results: a table in the game, not in the scenario, and no names. Elsewhere he is asked for the numbers, or the House isn't shown.
 
 ## 7. Children, and Valeria
 
@@ -161,7 +154,7 @@ What a wife, a girlfriend or a Mirror knows of the web is one of four, on her re
 
 ## His page
 
-**The web, a country at a time:** ten doors across, four levels up and No post beneath, a woman in each place she holds, and a line from each to whoever she introduced. An empty place says who might fill it. Beside it, whoever he pressed: her steps and what he can do now; or, inside, her four jobs. A list of all of them, by door, place or step. Countries along the top.
+**The web, a country at a time:** the classes he uses across, the levels up, his women where he has put them, and a line from each to whoever she introduced. No empty places are shown. Beside it, whoever he pressed: her steps and what he can do now; or, inside, her four jobs. A list of all of them, by door, place or step. Countries along the top.
 
 **Gone, because they are in it:** the Confidential network's forms, the three deeds, setting a voice by hand. An affair begun without a plan joins with one press.
 
@@ -171,11 +164,11 @@ One text in place of two ([told.txt](told.txt)):
 
 | | Today, three women | The new one, three women |
 |---|---|---|
-| A skip | 1,747 | about 1,150 |
-| A message | 1,948 | about 1,290 |
+| A skip | 1,747 | about 1,100 |
+| A message | 1,948 | about 1,130 |
 | Her own chat, call or scene, while he is after her | nothing of it | about 320 more |
 
-The twelve women last seen in full, and whom he names; the rest are a count. Without any, nothing. No new requests but "Find me one".
+The twelve women last seen in full, and whom he names; the rest are a count. Without any, nothing. No new requests.
 
 ## In his stats
 
