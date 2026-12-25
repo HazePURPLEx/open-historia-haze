@@ -1,0 +1,226 @@
+/*! Open Historia — his own bars: what each stands at, what it comes to, and what built it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "design a system that impacts, we don't want anything that is meaningless … we don't want the player to manually have to update stats"
+// (HazePURPLEx, 2026-12-25; docs/integration/your-stats/plan.md on plan/your-stats). Sixteen of his 21 bars were in no sum of the game. Now there
+// are ten, 0 to 100, with his three lives and his Power control, and every point of each counts from the first one:
+//
+//   statsAtWork(world)     what they come to in the game's own sums, as techAtWork.js is for what he has discovered: each a multiplier or an
+//                          amount, and in a game without the new bars exactly what it was before (AS_BEFORE), so whoever asks need not check
+//   counted(world, …)      something he did: the bars it builds go up, with the day and the reason kept
+//
+// Every number of the plan is in this one file, so that a change is one line. The values stand where they always have (world.person.values, by the
+// keys the bars had before: Fame is still `publicProfile`, Trust `reputation`, Influence `politicalInfluence`, Street name `underworld`, Power
+// control `ringControl`), so what read them goes on reading them. What is new is person.yours, and a game has the new bars only where that is there:
+//
+//   { began: { key: value },  where each stood as the game began: easing down never takes one under it
+//     last: { key: date },    the day something last built it
+//     log: [{ on, stat, why, by, times }],  what moved each, one row for each reason a month, so that it is the same however the time was cut
+//     form: { value, on } }   how good a form he is in, 0 to 100, as it stood that day: it eases off by itself (formOf)
+//
+// Pure, and the same for one skip of a month and thirty of a day. Nothing here is told to the AI.
+import { diffGameDays, isGameDate } from "./gameDates.js";
+import { withPowerEffects } from "./powerEffects.js";
+import { withTechOnStat } from "./techAtWork.js";
+
+const isRecord = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const list = (value) => (Array.isArray(value) ? value : []);
+const clean = (value, most = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+const two = (value) => Math.round(value * 100) / 100;
+const fine = (value) => Math.round(value * 10000) / 10000;
+
+// --- The bars --------------------------------------------------------------------------------------------------------------------------------
+export const MOST = 100;
+export const BARS = Object.freeze([
+  { key: "fitness", label: "Fitness", group: "body", color: "#22c55e", extra: "A street fight is over within a day" },
+  { key: "intellect", label: "Intellect", group: "body", color: "#60a5fa", extra: "A technology you finish starts the next one you take up in its field a quarter done" },
+  { key: "charm", label: "Charm", group: "people", color: "#f472b6", extra: "Everybody new starts out friendly" },
+  { key: "publicProfile", label: "Fame", group: "people", color: "#38bdf8", extra: "A good post always trends on Rostra" },
+  { key: "connections", label: "Connections", group: "people", color: "#14b8a6", extra: "One of the month's two offers is always from somebody powerful" },
+  { key: "reputation", label: "Trust", group: "people", color: "#0891b2", extra: "Loans and mortgages at half the interest" },
+  { key: "business", label: "Business", group: "power", color: "#eab308", extra: "Investors open with the most they had in mind" },
+  { key: "leadership", label: "Leadership", group: "power", color: "#b45309", extra: "A manager costs you nothing" },
+  { key: "politicalInfluence", label: "Influence", group: "power", color: "#3b82f6", extra: "A side you back starts five points up" },
+  { key: "underworld", label: "Street name", group: "power", color: "#a8a29e", extra: "Gangs come and offer to stand with you" },
+].map(Object.freeze));
+export const LIVES = Object.freeze([
+  { key: "warlord", label: "Warlord", color: "#dc2626" }, { key: "architect", label: "Architect", color: "#64748b" }, { key: "paragon", label: "Paragon", color: "#22c55e" },
+].map(Object.freeze));
+export const POWER_CONTROL = Object.freeze({ key: "ringControl", label: "Power control", color: "#0e7490" });
+const KEYS = [...BARS, ...LIVES, POWER_CONTROL].map((one) => one.key);
+export const isYourBar = (key) => KEYS.includes(key);
+const rowOf = (key) => BARS.find((one) => one.key === key) || LIVES.find((one) => one.key === key) || (key === POWER_CONTROL.key ? POWER_CONTROL : null);
+
+// Level 1 from 0, 2 from 20, 3 from 40, 4 from 60, 5 from 80. The words say how strong a bar is and nothing else: never a fact about his life
+// ("knows nobody yet"), which might not be true.
+export const LEVELS = Object.freeze([{ from: 0, words: "just starting" }, { from: 20, words: "fair" }, { from: 40, words: "good" }, { from: 60, words: "very good" }, { from: 80, words: "one of the best" }].map(Object.freeze));
+export const levelOf = (value) => Math.max(1, LEVELS.filter((level) => Number(value) >= level.from).length);
+export const levelWords = (value) => LEVELS[levelOf(value) - 1].words;
+// How many points to the next level; 0 at the last.
+export const toNextLevel = (value) => { const next = LEVELS[levelOf(value)]; return next ? two(next.from - Number(value || 0)) : 0; };
+
+// --- What moves them ------------------------------------------------------------------------------------------------------------------------
+// One thing he does may build a bar and a life both. From nothing to the top in six months at a steady go of it (his word, 2026-12-25: "Lets say it
+// takes 6 month ti max"; pace.py of the plan counts it). Three figures are for a small, a middling and a large one.
+export const BUILDS = Object.freeze({
+  training: { fitness: 1.3 }, fightWon: { fitness: 4, warlord: 2 },
+  study: { intellect: 1.3 }, course: { intellect: 5 }, research: { intellect: 5 }, built: { intellect: [2, 4, 8] },
+  met: { charm: 1 }, dateKept: { charm: 1.5 }, grownClose: { charm: 4 },
+  metPowerful: { connections: 4 }, favourOwed: { connections: 2, architect: 2 },
+  dealKept: { reputation: 5 }, monthPaid: { reputation: 6 },
+  dealSigned: { business: [2, 4, 8], architect: 2 }, businessUp: { business: 4 }, businessSold: { business: 8 }, companyMonth: { business: 4 },
+  leadingMonth: { leadership: [4, 8, 12] }, manager: { leadership: 4 }, doubled: { leadership: 6 }, partyLed: { leadership: 10 }, warWon: { leadership: 8 },
+  votePush: { politicalInfluence: [2, 4, 8], paragon: 2 }, seatWon: { politicalInfluence: 10 }, lawPassed: { politicalInfluence: 6, paragon: 5 }, movementDoubled: { politicalInfluence: 4, paragon: 3 },
+  borough: { underworld: 4, warlord: 3 }, dealer: { underworld: 2 }, gangWithHim: { underworld: 10 }, gangTaken: { underworld: 10 },
+  powerTraining: { ringControl: 1.3 },
+  enemyBroken: { warlord: 5 }, nationTaken: { warlord: 15 }, somebodyNew: { warlord: 2 }, bastard: { warlord: 5 },
+  affair: { architect: 3 }, powerReached: { architect: 6 }, childPlaced: { architect: 6 },
+  gift: { paragon: 6 }, childNamed: { paragon: 6 }, wedding: { paragon: 5 },
+});
+export const SIZES = Object.freeze(["small", "medium", "large"]);
+// What no record shows, as the AI says it in a word; and a choice of his that fits one of his lives, once for each scene.
+export const TOLD = Object.freeze({ small: 2, medium: 4, large: 8, huge: 15 });
+export const CHOSE = 1;
+// Left alone this many days, with nothing of his behind it, a bar loses a point a week, and never goes under where he began.
+export const LEFT_ALONE_DAYS = 35;
+export const EASES_A_WEEK = 1;
+// His form eases off by itself: from the very best to nothing in four weeks. At its worst it does nothing at all.
+export const FORM_DAYS = 28;
+
+// --- What they come to ----------------------------------------------------------------------------------------------------------------------
+// At 0 and at 100, in a straight line between.
+const FROM_TO = Object.freeze({
+  fitness: { men: [5, 15], healing: [1, 2] },
+  intellect: { workshop: [1, 1.4] },
+  charm: { likesBack: [1 / 3, 2 / 3], movement: [1, 1.5] },
+  connections: { offers: [1, 2], press: [0, 15] },
+  reputation: { interest: [1, 0.75], asking: [1, 2] },
+  business: { growth: [1, 1.2], investors: [1, 1.25] },
+  leadership: { staff: [1, 1.25], soldiers: [1, 1.2] },
+  politicalInfluence: { votes: [1, 1.5] },
+  underworld: { prices: [1, 0.7], dealers: [1, 1.5], blackMarket: [1, 0.75] },
+  warlord: { ownForces: [1, 1.15] }, architect: { costs: [1, 0.9] }, paragon: { followers: [1, 1.25] },
+  ringControl: { powers: [1, 1.5] },
+});
+const LEVEL_FIVE = Object.freeze({
+  fitness: { quickFight: true }, intellect: { headStart: 0.25 }, charm: { startsFriendly: true }, publicProfile: { alwaysTrends: true }, connections: { onePowerful: true },
+  reputation: { interest: 0.5 }, business: { opensWithMost: true }, leadership: { freeManager: true }, politicalInfluence: { sideStarts: 5 }, underworld: { gangsOffer: true },
+});
+const FORM_BUILDS = 0.25;
+// A game without the new bars: whatever multiplies does nothing, and the rest is null, for "as it was here before".
+const AS_BEFORE = Object.freeze({
+  on: false, men: null, healing: 1, quickFight: false, workshop: 1, headStart: 0, likesBack: null, movement: 1, startsFriendly: false, alwaysTrends: false, offers: 1, press: 0, onePowerful: false,
+  interest: 1, asking: 1, growth: 1, investors: 1, opensWithMost: false, staff: 1, soldiers: 1, freeManager: false, votes: 1, sideStarts: 0, prices: 1, dealers: 1, blackMarket: 1, gangsOffer: false,
+  ownForces: 1, costs: 1, followers: 1, powers: 1, building: 1,
+});
+
+export const hasYourStats = (world) => isRecord(world?.person?.yours);
+// What a bar stands at to the last hundredth: its value, and what is over that is less than a step of it (`owed`, person.js).
+const exactly = (person, key) => Math.min(MOST, two((Number(person?.values?.[key]) || 0) + (Number(person?.owed?.[key]) || 0)));
+export const barValue = (world, key) => exactly(world?.person, key);
+const hasPowers = (world) => list(world?.character?.powers).length > 0;
+
+export const formOf = (world, date = "") => {
+  const form = world?.person?.yours?.form;
+  if (!form) return 0;
+  const days = isGameDate(date) && isGameDate(form.on) ? Math.max(0, diffGameDays(form.on, date)) : 0;
+  return two(Math.max(0, form.value - (days * MOST) / FORM_DAYS));
+};
+export const formWords = (value) => (value >= 67 ? "great" : value >= 34 ? "good" : "ordinary");
+
+const atWork = (key, value) => ({
+  ...Object.fromEntries(Object.entries(FROM_TO[key] || {}).map(([what, [low, high]]) => [what, fine(low + ((high - low) * Math.min(MOST, Math.max(0, value))) / MOST)])),
+  ...(levelOf(value) === LEVELS.length ? LEVEL_FIVE[key] : {}),
+});
+// Everything his bars come to today. `date`: for his form, which eases by the day.
+export const statsAtWork = (world, { date = "" } = {}) => {
+  if (!hasYourStats(world)) return AS_BEFORE;
+  const has = new Set(list(world.person.stats).map((stat) => stat?.key));
+  return KEYS.filter((key) => has.has(key) && (key !== POWER_CONTROL.key || hasPowers(world))).reduce((all, key) => ({ ...all, ...atWork(key, barValue(world, key)) }), { ...AS_BEFORE, on: true, building: fine(1 + (FORM_BUILDS * formOf(world, date)) / MOST) });
+};
+
+// --- Kept in the save -----------------------------------------------------------------------------------------------------------------------
+const LOG_MOST = 240;
+const month = (date) => String(date).slice(0, -3);
+// person.yours as it is read, by person.js normalizePerson; null in a game without the new bars.
+export const normalizeYours = (raw) => {
+  if (!isRecord(raw)) return null;
+  const only = (from, fits) => Object.fromEntries(Object.entries(isRecord(from) ? from : {}).filter(([key, value]) => KEYS.includes(key) && fits(value)));
+  const value = Number(raw.form?.value);
+  return {
+    began: only(raw.began, Number.isFinite), last: only(raw.last, isGameDate),
+    log: list(raw.log).filter((row) => isRecord(row) && KEYS.includes(row.stat) && Number.isFinite(row.by) && isGameDate(row.on))
+      .map((row) => ({ on: row.on, stat: row.stat, why: clean(row.why), by: two(row.by), times: Math.max(1, Math.round(Number(row.times) || 1)) })).slice(-LOG_MOST),
+    ...(value > 0 && isGameDate(raw.form.on) ? { form: { value: two(Math.min(MOST, value)), on: raw.form.on } } : {}),
+  };
+};
+// Where each bar stood as he began, for whatever has none yet: once the start form is filed, or with the first thing counted.
+const begun = (person) => {
+  const missing = list(person.stats).map((stat) => stat?.key).filter((key) => KEYS.includes(key) && !Object.hasOwn(person.yours.began, key));
+  return missing.length ? { ...person, yours: { ...person.yours, began: { ...person.yours.began, ...Object.fromEntries(missing.map((key) => [key, exactly(person, key)])) } } } : person;
+};
+export const withYourStatsBegun = (world) => {
+  const person = { ...world?.person, yours: normalizeYours(world?.person?.yours) || normalizeYours({}) };
+  return { ...world, person: begun(person) };
+};
+
+// The rows a scenario ships for them, as person.js keeps its stats.
+export const yourStatRows = () => [...BARS, ...LIVES, POWER_CONTROL].map(({ key, label, color }) => ({ key, label, kind: "index", color, prefix: "", suffix: "", decimals: 0, compact: false, minimum: 0, maximum: MOST }));
+
+const logged = (log, { on, stat, why, by }) => {
+  const at = log.findIndex((row) => row.stat === stat && row.why === why && month(row.on) === month(on) && Math.sign(row.by) === Math.sign(by));
+  if (at < 0) return [...log, { on, stat, why, by, times: 1 }].slice(-LOG_MOST);
+  const row = log[at];
+  return [...log.slice(0, at), ...log.slice(at + 1), { on: on > row.on ? on : row.on, stat, why, by: two(row.by + by), times: row.times + 1 }];
+};
+// One bar moved by `delta`, whole hundredths, with its day and reason: { world, before, after }. Up, it counts as built that day.
+const moved = (world, key, delta, { date, why }) => {
+  const person = world.person, before = exactly(person, key), after = two(Math.min(MOST, Math.max(0, before + delta)));
+  const whole = Math.floor(after + 1e-9), { [key]: _had, ...others } = person.owed || {}, over = two(after - whole), owed = { ...others, ...(over ? { [key]: over } : {}) };
+  const { owed: _owed, ...rest } = person, yours = person.yours;
+  return { before, after, world: { ...world, person: { ...rest, values: { ...person.values, [key]: whole }, ...(Object.keys(owed).length ? { owed } : {}),
+    yours: { ...yours, ...(delta > 0 ? { last: { ...yours.last, [key]: date > (yours.last[key] || "") ? date : yours.last[key] } } : {}), ...(after === before ? {} : { log: logged(yours.log, { on: date, stat: key, why: clean(why), by: two(after - before) }) }) } } } };
+};
+
+// Something he did, on `date`, for the reason `why` (a few words, his to read: "the gym", "Sutton is yours"):
+//   what   one of BUILDS, with `size` ("small", "medium", "large") where it has three figures
+//   stat   or one bar and `by`, for what no record shows (TOLD, CHOSE)
+// { world, moved: [{ stat, before, after, level }] }: `level` only where it is a new one. What he does builds him faster on form, by what he has
+// discovered and by his powers, and there is no limit on a week. In a game without the new bars nothing happens.
+export const counted = (world, { what = "", size = "medium", stat = "", by = 0, date = "", why = "" } = {}) => {
+  if (!hasYourStats(world) || !isGameDate(date)) return { world, moved: [] };
+  const builds = stat ? { [stat]: by } : BUILDS[what] || {}, rows = [];
+  let next = { ...world, person: begun({ ...world.person, yours: normalizeYours(world.person.yours) }) };
+  const { building } = statsAtWork(next, { date });
+  for (const [key, amount] of Object.entries(builds)) {
+    const points = Number(Array.isArray(amount) ? amount[Math.max(0, SIZES.indexOf(size))] : amount), row = list(next.person.stats).find((one) => one?.key === key);
+    if (!row || !KEYS.includes(key) || !(points > 0) || (key === POWER_CONTROL.key && !hasPowers(next))) continue;
+    const done = moved(next, key, two(withTechOnStat(next, row, withPowerEffects(next.character, row, points)) * building), { date, why });
+    next = done.world;
+    rows.push({ stat: key, before: done.before, after: done.after, ...(levelOf(done.after) > levelOf(done.before) ? { level: levelOf(done.after) } : {}) });
+  }
+  return rows.length ? { world: next, moved: rows } : { world, moved: [] };
+};
+// What puts him on form: a good night, family, rest, a better home, a month with every bill paid.
+export const onForm = (world, { by = 0, date = "" } = {}) => (hasYourStats(world) && isGameDate(date) && by > 0
+  ? { ...world, person: { ...world.person, yours: { ...normalizeYours(world.person.yours), form: { value: two(Math.min(MOST, formOf(world, date) + by)), on: date } } } } : world);
+
+// --- For him to read ------------------------------------------------------------------------------------------------------------------------
+const up = (value) => `${Math.round((value - 1) * 100)}%`, down = (value) => `${Math.round((1 - value) * 100)}%`, part = (value) => `${Math.round(value * 100)}%`;
+const SAYS = {
+  fitness: (w) => `You count for ${Math.round(w.men)} men in a street fight, and you heal ${up(w.healing)} faster`,
+  intellect: (w) => `The Workshop is ${up(w.workshop)} faster, and so is research in its field`,
+  charm: (w) => `${part(w.likesBack)} of those you like on the dating app like you back, and your movements grow ${up(w.movement)} faster`,
+  publicProfile: () => "Votes, Rostra, the press, investors and movements all go by it",
+  connections: (w) => `The offers that come to you are ${up(w.offers)} bigger, and the big papers say yes sooner`,
+  reputation: (w) => `Loans and mortgages cost ${down(w.interest)} less, and people go ${up(w.asking)} further when you ask for more`,
+  business: (w) => `Your companies grow ${up(w.growth)} faster, and investors and buyers pay ${up(w.investors)} more`,
+  leadership: (w) => `Your staff get ${up(w.staff)} more done, and your men count for ${up(w.soldiers)} more`,
+  politicalInfluence: (w) => `What you do in a vote counts ${up(w.votes)} more`,
+  underworld: (w) => `Boroughs and gangs cost ${down(w.prices)} less, dealers sell ${up(w.dealers)} more, and the black market is ${down(w.blackMarket)} cheaper`,
+  warlord: (w) => `Your soldiers and robots fight ${up(w.ownForces)} better`,
+  architect: (w) => `Your companies cost ${down(w.costs)} less to run`,
+  paragon: (w) => `People come to stand behind you ${up(w.followers)} faster`,
+  ringControl: (w) => `What your powers do counts for ${up(w.powers)} more`,
+};
+// What a bar does for him at `value`, in a line; and what level 5 gives besides.
+export const barDoes = (key, value) => (SAYS[key] ? SAYS[key](atWork(key, value)) : "");
+export const barExtra = (key) => rowOf(key)?.extra || "";

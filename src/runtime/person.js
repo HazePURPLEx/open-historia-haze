@@ -23,6 +23,7 @@ import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { withPowerEffects } from "./powerEffects.js";
 import { techFade, withTechOnStat } from "./techAtWork.js";
+import { normalizeYours } from "./yourStats.js";
 
 export const PERSON_MOVES_MOST = 40;
 export const PERSON_STATS_MOST = 25;
@@ -118,8 +119,10 @@ export const normalizePerson = (raw) => {
     .filter(([key, part]) => Object.hasOwn(drift, key) && Number.isFinite(part) && part > 0 && part < 1));
   // What his discoveries added that is less than a step of the stat (movePersonStat).
   const owed = Object.fromEntries(Object.entries(isRecord(source.owed) ? source.owed : {}).filter(([key, part]) => stats.some((stat) => stat.key === key) && Number.isFinite(part) && part && Math.abs(part) <= 1));
+  // A game with the new bars keeps what built each of them (yourStats.js).
+  const yours = normalizeYours(source.yours);
   // `at`: where his schedule had him living when his country was last set, so a move knows whether he has a place there.
-  return { home: clean(source.home), ...(clean(source.at, 120) ? { at: clean(source.at, 120) } : {}), moves, stats, values, drift, ...(leads.length ? { leads } : {}), ...(Object.keys(driftFrom).length ? { driftFrom } : {}), ...(Object.keys(driftFraction).length ? { driftFraction } : {}), ...(Object.keys(owed).length ? { owed } : {}) };
+  return { home: clean(source.home), ...(clean(source.at, 120) ? { at: clean(source.at, 120) } : {}), moves, stats, values, drift, ...(leads.length ? { leads } : {}), ...(Object.keys(driftFrom).length ? { driftFrom } : {}), ...(Object.keys(driftFraction).length ? { driftFraction } : {}), ...(Object.keys(owed).length ? { owed } : {}), ...(yours ? { yours } : {}) };
 };
 
 // Whether a world keeps a record of the person at all (a home or stats of his).
