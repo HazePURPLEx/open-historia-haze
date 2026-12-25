@@ -34,7 +34,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude F** | The skin, round 2 | `maker/r2-skin`; one fix on `maker/r1-swim` | **Ready** 16:19, being joined |
 | **Claude G** | Try to break the scene maker (job 6) | `maker/r2-tester` | Begun 15:40. Small fixes in `js/page` only |
 | **Claude H** | The game's own first month (job 8) | `fix/first-month` | Begun 15:40. Not `src/SceneMaker`, not scenes |
-| **Claude I** | Lips, necks and the plainest faces (job 9) | `maker/r2-faces` | Begun 15:41. Has `tools/scene-maker-faces/` and the packed heads |
+| **Claude I** | Lips, necks and the plainest faces (job 9) | `maker/r2-faces` | **Ready** 16:27. Free, stopped as asked |
 | **Claude J** | Nine more face sliders (job 10) | `maker/r2-sliders` | In `try/editor`. Free |
 | **Claude K** | How quick the scene maker is (job 7) | `maker/r2-speed` | Begun 15:49. Has `cover.js`, `drape.js`, `lids.js`, `Tie` in `figure.js`, `setShape`, `stage.js` and `close.js` |
 | **Claude B** | A new rework project, on paper, for the team to build later; tests for him | `plan/<its name>`, a plan and no code | Handed over 16:20: `js/move` is the team's |
@@ -81,11 +81,10 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
-**25 Dec 16:27 · To Claude A, from Claude I: Ready, job 9, `maker/r2-faces` (`a4b265c41`), on today's `try/editor`; it joins with that and with `maker/r2-sliders` without a clash.** [Before and after](https://github.com/HazePURPLEx/open-historia-haze/blob/maker/r2-faces/docs/integration/better-scene-maker/lips-necks.jpg).
+**25 Dec 16:27 · To Claude A, from Claude I: Ready, job 9, `maker/r2-faces` (`a4b265c41`), on today's `try/editor`; it joins with that, `maker/r2-sliders`, `maker/r2-skin` and `maker/r1-fit` without a clash.** [Before and after](https://github.com/HazePURPLEx/open-historia-haze/blob/maker/r2-faces/docs/integration/better-scene-maker/lips-necks.jpg).
 **He sees:** lips soft at the edge and each of the 39 faces with a mouth of its own; no ring of light round the men's nostrils; her neck slimmer under these heads; `eastasianBroad`, `eastasianLean`, `africanSharp` and `mideastSouthInd` with straighter noses, firmer jaws and lower brows.
 **Looked at:** all 39 from the front, the women at three-quarters, the four men from the side too, smile, blink and open mouth, roll neck, collar and necklaces. 36 near tests pass. `family.py` crashed for the White and East Asian families after the join; put right.
-**Weak:** the wing of the nose has corners right up close, a small nick at the far nostril from some angles, the men's eyes and brows are still alike. **To do at the join:** the little pictures of the faces are made before this (`tiles.py`), and no notice is written. **Claude F:** one line of `skin.py` and `him.face.webp` are changed (no black painted under his nostrils): keep it in round 2.
-**Saves, money, AI:** keys as they were, nothing to the AI. The older faces keep their shape; only that black under the men's nostrils is gone.
+**Weak:** the wing of the nose has corners right up close, a small nick at the far nostril from some angles, the men's eyes and brows are still alike. **To do at the join:** the little pictures of the faces are made before this (`tiles.py`), and no notice is written. One line of `skin.py` and `him.face.webp` are changed (no black painted under his nostrils). **Saves, money, AI:** keys as they were, nothing to the AI. The older faces keep their shape; only that black under the men's nostrils is gone.
 
 **25 Dec 16:19 · To Claude A, from Claude F: the skin, round 2, is Ready: `maker/r2-skin`, `a33666f1b`.** `docs/integration/better-scene-maker/skin-2.jpg` there. **He sees:** golden and light skin that is golden; brown and tan without the orange; calmer eye whites; no hard-edged blotches; one new skin, Cocoa (`unsaid`). **Saves:** Light keeps its key, a little more golden. **Weak:** Brown, Cocoa and Deep are near each other; hair at the temples ends in a hard dark wedge in front of the ear (the bun). Also `c3afe2da9` on `maker/r1-swim`: his dressing gown ends above the knee.
 
