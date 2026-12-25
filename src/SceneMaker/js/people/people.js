@@ -259,7 +259,7 @@ class Person {
       const lift = this.worn.shoes?.data.meta.lift ?? 0, heel = this.worn.shoes?.data.meta.heel ?? 0; if (lift !== (this.figure.lift ?? 0) || heel !== (this.figure.heel ?? 0)) { this.figure.lift = lift; this.figure.heel = heel; this.setShape(this.shape); }
       const grows = this.#bearded(); this.#seen(); this.#small(); this.#tuckIn(true); this.#small(true); this.#drape(); this.#colour(); this.#cover(); this.#extras();
       // Swimwear and the like is cut high and fits close: what is worn over it is drawn a little nearer, so that it doesn't show through
-      { const u = this.worn.under, thick = u && !("u_" + u.key in (this.worn.top ?? this.worn.onepiece ?? this.worn.bottom ?? { data: {} }).data); for (const [slot, by] of [["bottom", .010], ["top", .015], ["onepiece", .015], ["over", .019]]) { const f = this.worn[slot]?.mat?.userData.u.front; if (f) f.value = thick ? by : 0; } }
+      { const u = this.worn.under, thick = u && !("u_" + u.key in (this.worn.top ?? this.worn.onepiece ?? this.worn.bottom ?? { data: {} }).data); const bow = this.worn.top && this.worn.bottom && !this.worn.bottom.lap && !this.#tucks(); /* (the cord or the button of trousers stays under a top that hangs over them) */ for (const [slot, by] of [["bottom", .010], ["top", .015], ["onepiece", .015], ["over", .019]]) { const f = this.worn[slot]?.mat?.userData.u.front; if (f) f.value = thick ? by : bow && (slot === "top" || slot === "over") ? this.worn.over ? .008 : .012 : 0; } }
       if (this.worn.under) this.root.visible = true;         // never seen before they are dressed
       return grows;
     });
