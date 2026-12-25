@@ -183,6 +183,8 @@ const NEW_UPDATES = [
         "Two new places for your scenes: a café and an office. The living room and the bedroom have new furniture, doors and pictures.",
         "Faces move as a whole: cheeks and eyes go with a smile, a laugh shows teeth, and lips shape words. Four new faces to pull: Warm, Amused, Worried and Cross.",
         "In scenes, hands rest on the other person where they used to sink in, elbows and hands no longer jump, and standing and hugging look more natural.",
+        "Whoever listens in a scene answers with their face: half a smile, a raised brow, a look away and back.",
+        "Going to another room in the scene maker no longer stops in front of dark walls.",
         "Open somebody from your game and it knows who they are. It no longer asks for their name twice.",
       ],
     }],
