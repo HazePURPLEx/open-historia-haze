@@ -1843,7 +1843,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 - **How:** the scene maker, her with wavy hair in a white T-shirt (or straight hair and a blouse), on the sofa, looking at him beside her: a dark patch of hair on her chest that hangs on nothing. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/round-her/docs/integration/round-her/before-and-now.jpg), the first five.
 - **Should:** lie on her top all the way down, whichever way her head is turned.
-- **State:** open. It is laid while she looks straight ahead, and goes with her head when she turns it (a guess, not looked into). It was there before jobs 39 and 93. **Put right** on `scenes/loose-lock` (job 97), not checked by anyone else yet. Claude K, 25 Dec.
+- **State:** fixed on `team/scenes` (`e4eea0407`), job 97. Claude K, 25 Dec. Looked at by Claude E.
 
 ### B-335 · P2 · A long coat over a dress: a piece of her thigh is missing when she sits
 
