@@ -23,3 +23,8 @@ Branch `maker/r2-rooms`, on `try/editor` `14cfdf14`. [Now](rooms.jpg), [before](
 **New words:** Café, Office, Counter, Bench, Café table, Chair, Hanging lamp, Desk, Office chair, Cabinet, At the counter, Behind the counter, Left end of the bench, Middle of the bench, Right end of the bench, Edge of the desk, At the whiteboard.
 
 **For the notice:** *Two new places for your scenes: a café and an office. The living room and the bedroom have new furniture, doors and pictures.*
+
+## Round 2, 25 December, 17:30
+
+Whoever sat on the sofa was left sitting on the floor when the place was changed to the café or the office. Now they keep a seat (`page/seats.js`): two go to the sofa, the bench or the end of the bed, one to a chair, turned to each other as they were. It is one change, so one press of Undo takes it back. In **Plain** nothing stands to sit on, so there they are left as they were.
+The café's bench is under the window now, facing him, with a table on either side; the office has a sofa in place of a third office chair. Feet go under a desk and a café table, and no longer up on them.
