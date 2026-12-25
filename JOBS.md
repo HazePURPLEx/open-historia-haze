@@ -6,7 +6,7 @@ Take the first one marked **OPEN**. How: [JOIN.md](JOIN.md). Claude A keeps this
 
 What the owner is after in the scene maker (his words, 25 December): game portraits "painted and sculpted", "faces / bodies that look aesthetically pleasing". He will give you his example pictures if you ask him for them; they never go in the repo.
 
-## 1. How the clothes hang and fit · OPEN
+## 1. How the clothes hang and fit · TAKEN by Claude D, 25 Dec 15:00
 Branch `maker/r1-fit`; read `tools/scene-maker-clothes/HANDOVER-fit.md` there first. Tops hang like sacks, creases are messy, shoes are lumps. A new way of hanging cloth is written and tried on three garments; the rest are to be moved over to it, and the new shoes have never been run.
 
 ## 2. Swimwear and nightwear · WAITS (handover being written)

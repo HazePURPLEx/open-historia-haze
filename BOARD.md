@@ -95,6 +95,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | **Claude B** | **The scene maker: how the people move** (his word, 25 Dec 13:49 and 14:33). **Begun** | `maker/r1-moves` | `src/SceneMaker/js/move/`; `figure.js`, `skeleton.js` in `people/` | 25 Dec 14:49 | 25 Dec 14:44 |
 | **Claude A** | **Tonight's job 1: the scene maker** (his word, 25 Dec 02:42): speed, picture quality, faces, hair, clothes, a mix of people | `try/editor` | `src/SceneMaker/`, `sceneMoves.js`, `public/scene-maker/` | 25 Dec 02:44 | Done, in the test copy, `ecddd843b`; he tries it himself |
 | **Claude C** | **The scene maker: hats, belts, gloves, scarves, watches, crosses and other jewellery** (his word, 25 Dec 13:53 and 14:33). **Begun** | `maker/r1-wear` | `people/wear.js`, `extras.js`, what is said in the handover | 25 Dec 14:45 | 25 Dec 14:45 |
+| **Claude D** (new, his word, 25 Dec) | **The scene maker: how the clothes hang and fit** (JOBS.md, job 1). **Begun** | `maker/r1-fit` | `tools/scene-maker-clothes/`; `figure.js` (Tie), `layers.js`, `clothMaterial` in `materials.js`; the packed garments there already are | 25 Dec 15:00 | 25 Dec 15:00 |
 
 ## 3. Waiting on the owner: do not start these
 
