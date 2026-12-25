@@ -99,7 +99,7 @@ export const skinMaterial = (maps, share, bars) => {
     paint: { value: new Vector4() }, lipTone: { value: new Color("#9c3f45") }, lidTone: { value: new Color("#6b4a3c") }, hideKind: { value: 0 }, hideB: { value: new Color("#1f3d5c") }, hideGlow: { value: new Color("#7fe3ff") }, hideSet: { value: new Vector4(.6, 1, .5, 0) } };
   return build({ roughness: .5, metalness: 0 }, {
     // vRest3: where this bit of skin is on the body as it was made (metres, before sliders and bones), for patterns that must stay put
-    vhead: "varying vec3 vRest; uniform float scalp, edged; attribute float part, scalpy, beardy, edge; attribute vec3 rest; varying float vPart, vScalp, vBeard, vEdge; varying vec3 vRest3;", vertex: "vRest = position; vEdge = edge; vPart = part * 255.; vScalp = scalpy; vBeard = beardy; vRest3 = rest;\n#ifdef BODY\n transformed -= normal * beardy * .0065;\n#else\n transformed -= normal * smoothstep(.25, .95, scalpy) * step(.5, scalp) * mix(1., smoothstep(.58, .95, edge), edged) * .007;   // (the scalp draws in under hair, and not at its edge, where that would be seen)\n#endif\n",
+    vhead: "varying vec3 vRest; uniform float scalp, edged; attribute float part, scalpy, beardy, edge; attribute vec3 rest; varying float vPart, vScalp, vBeard, vEdge; varying vec3 vRest3;", vertex: "vRest = position; vEdge = edge; vPart = part * 255.; vScalp = scalpy; vBeard = beardy; vRest3 = rest;\n#ifdef BODY\n transformed -= normal * beardy * .0065;\n#else\n transformed -= normal * smoothstep(.25, .95, scalpy) * step(.5, scalp) * mix(1., smoothstep(.58, .95, edge), min(edged, 1.)) * step(edged, 1.5) * .006;   // (the scalp draws in under hair, and not at its edge, where that would be seen, nor under hair cut close)\n#endif\n",
     head: "varying float vPart, vScalp, vBeard, vEdge; varying vec3 vRest3; uniform sampler2D skinA, skinB, skinC, skinD, skinM; uniform vec2 muscle; uniform vec4 paint; vec4 cMu, sD; float kMu, tight; uniform vec3 tone, hairTone, lipTone, lidTone; uniform vec4 parting; uniform float brow, scalp, beard; vec4 sA, sB; float inMouth, teeth, onScalp, mottle;" + HIDE + PORES,
     colour: /* glsl */`
       #ifdef BODY
@@ -127,11 +127,11 @@ export const skinMaterial = (maps, share, bars) => {
 #ifndef BODY
         float onHead = smoothstep(.02, .5, vScalp), worn = step(.5, scalp), h = sA.b * mix(1., mix(1., smoothstep(.80, 1., vScalp), smoothstep(.0, .02, vScalp)), worn); onScalp = onHead * h * worn;   // (under hair only the top is painted, well behind any hairline)
         vec3 browTone = mix(hairTone * vec3(1.05, .92, .80), vec3(.115, .070, .040), .72 * smoothstep(.12, .45, dot(hairTone, vec3(.33))));
-        c = mix(c, mix(browTone, hairTone, onHead) * mix(mix(.62, .9, vBeard), mix(.75, .30, worn), onHead) + tone * .02 * (1. - onHead), clamp(h * mix(mix(brow, beard, vBeard), scalp, onHead), 0., 1.)); sB.a *= 1. - onScalp;
+        c = mix(c, mix(browTone, hairTone, onHead) * mix(mix(.62, .9, vBeard), mix(.75, .30, worn), onHead) + tone * .02 * (1. - onHead), clamp(h * mix(mix(brow, beard * (1. + 1.3 * smoothstep(.5, 1., beard)), vBeard), scalp, onHead), 0., 1.)); sB.a *= 1. - onScalp;
         // under hair the skin has the hair's colour, and at its edge that thins out grain by grain, as short hairs do (0 for a style that says nothing of its edge); a parting is a fine line of bare skin
         if (vEdge > .05) { vec3 g = vRest3 * vec3(1500., 420., 1500.); float n = mix(.5, pits(g).w * .6 + pits(g * 2.3).w * .4, smoothstep(.0011, .0004, length(fwidth(vRest3)))), off = (.5 - vEdge) * 40., much = worn * (.94 * smoothstep(3., -7., off + (n - .5) * 5.));
           if (parting.w > 0.) { float t = clamp((vRest3.z - parting.z) / .11, 0., 1.); much *= 1. - .62 * smoothstep(.0021, .0006, abs(vRest3.x - mix(parting.y, parting.x, t))) * step(parting.w, vRest3.y) * step(parting.z, vRest3.z); }
-          c = mix(c, hairTone * mix(.62, .80, smoothstep(.05, .5, dot(hairTone, vec3(.33)))) + tone * .03, much); onScalp = max(onScalp, much * .9); }
+          c = mix(c, hairTone * mix(.70, .88, smoothstep(.05, .5, dot(hairTone, vec3(.33)))) + tone * .03, much); onScalp = max(onScalp, much * .9); }
 #endif
         c = mix(c, vec3(.36, .10, .095) , inMouth); c = mix(c, vec3(.74, .70, .62), teeth);
         sB.a = min(1., sB.a + lip * .12 * paint.w + sD.g * paint.y * .10); tight = (.10 + .62 * smoothstep(.38, .85, sB.a)) * (1. - onScalp) * (1. - inMouth); diffuseColor.rgb = c; }`,
@@ -182,11 +182,11 @@ export const hairMaterial = (strips, bars) => {
     // ha: how freely it swings, how open it lies (1 outside), the lock's own number, and how near the edge of the hair it is (1 at it, 0 from 20 mm in)
     colour: /* glsl */`
       hs = texture2D(strips, vP); float own = fract(sin(floor(vP.x * 360.) * 12.9898) * 43758.5453), far = max(0., log2(max(length(dFdx(vP * 1024.)), length(dFdy(vP * 1024.)))));
-      { float in_ = (1. - vHa.w) * 20.; diffuseColor.a = clamp(hs.r * (1.15 + .22 * far) - .10, 0., 1.) * smoothstep(own * .11 - .015, own * .11 + .025, vP.y) * smoothstep(-1.5, 2.5, in_ - own * own * 9.); }   // (at the edge of the hair every strand begins at a place of its own)
+      { float in_ = (1. - vHa.w) * 20., up = vP.x < .75 || vP.x > .875 ? vP.y : vP.x < .8125 ? fract(vP.y * 8.) * .4 : 1.; diffuseColor.a = clamp(hs.r * (1.15 + .22 * far) - .10, 0., 1.) * smoothstep(own * .11 - .015, own * .11 + .025, up) * smoothstep(-1.5, 2.5, in_ - own * own * 9.); }   // (at the edge of the hair every strand begins at a place of its own)
       float lum = dot(tint, vec3(.30, .59, .11)), fair = smoothstep(.03, .35, lum), tone = mix(hs.g, .5, .35 * min(far * .5, 1.));
       hairD = mix(.42, 1., vHa.y) * mix(.70, 1., hs.a); hairJ = (hs.g - .5) * .22 + (vHa.z - .5) * .10; hairThin = .32 * smoothstep(.3, 1., vP.y) + .06;
       vec3 c = tint * mix(.50, 1.50, tone) * (.86 + .28 * vHa.z) * mix(mix(.84, .72, fair), 1.06, smoothstep(0., .55, vP.y));
-      c *= mix(vec3(1.), mix(vec3(1.), vec3(1.01, .95, .85), fair), (1. - hairD) * .9); c = mix(c, vec3(dot(c, vec3(.30, .59, .11))) * vec3(1.03, 1., .94), .20 * fair) * (1. - .10 * fair);   // deep in fair hair the light is warmer
+      c *= mix(vec3(1.), mix(vec3(1.), vec3(1.01, .95, .85), fair), (1. - hairD) * .9); c = mix(c, vec3(dot(c, vec3(.30, .59, .11))) * vec3(1.03, 1., .94), .10 + .12 * fair) * (1. - .10 * fair);   // deep in fair hair the light is warmer
       { float k = .35 + 1.3 * tone * tone * 1.6; hairS1 = (vec3(.018) + tint * .05) * k; hairS2 = (pow(tint, vec3(.75)) * .16 + .0045) * k; } diffuseColor.rgb = c;`,
     rough: "", normal: /* glsl */`normal *= faceDirection; hairT = normalize(vTan); {   // (a lock is lit by the way the hair lies, whichever side of it is seen)
       vec3 side = normalize(cross(normal, hairT)); normal = normalize(normal + side * (hs.b - .5) * .7 * (1. - .5 * min(far * .5, 1.))); hairT = normalize(hairT + normal * (hs.g - .5) * .12); }`,
