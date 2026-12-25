@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cravingOf, fedTonight, fileMirrorsReply, herMirrorText, mirrorsBlock, settleMirrors } from "./mirrors.js";
+import { cravingOf, fedTonight, fileMirrorsReply, herMirrorText, herSentence, mirrorsBlock, settleMirrors, withHerReminded } from "./mirrors.js";
 import { isSovereign } from "./mirrorsRecords.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizeCircle } from "./circle.js";
@@ -195,4 +195,20 @@ test("she never sends the text she sent lately, and mentions her husband only wh
   for (let at = 1; at < married.length; at++) assert.notEqual(married[at], married[at - 1], "never the same twice running");
   assert.ok(married.includes("Edmund is away"));
   assert.ok(!texting(true).includes("Edmund is away"), "nothing of him once she has left");
+});
+
+test("her one sentence, shown to him, and sent whole she knows him every time (B-121)", () => {
+  const w = world(), said = "Our child still calls you Mother.";
+  w.household = normalizeHousehold({ ...w.household, mirrors: w.household.mirrors.map((mirror) => (mirror.name === "Valeria Thorne" ? { ...mirror, recognise: said } : mirror)) });
+  assert.equal(herSentence(w, "Valeria Thorne"), said);
+  assert.equal(herSentence(w, "Seraphina Gaskell"), "", "none written for her here");
+  for (const text of [said, "our child still calls you mother", "It's me. Our child still calls you Mother. Come home."]) {
+    const out = withHerReminded(w, "Valeria Thorne", text, { date });
+    assert.deepEqual([out.changed, out.notes], [true, ["Valeria Thorne knows it is him"]], text);
+    assert.match(herMirrorText(out.world, "Valeria Thorne", { date }), /She knows he is the man she lost.*Today is the day she knew/);
+    assert.doesNotMatch(herMirrorText(out.world, "Valeria Thorne", { date: "2016-03-02" }), /Today is the day/);
+    assert.ok(herMirrorText(out.world, "Valeria Thorne", { date }).length < herMirrorText(w, "Valeria Thorne", { date }).length, "no more is sent than before");
+    assert.equal(herSentence(out.world, "Valeria Thorne"), "", "nothing to send her any more");
+  }
+  for (const [name, text] of [["Valeria Thorne", "Our child is well."], ["Valeria Thorne", ""], ["Sophie Sterling", said], ["Nobody", said]]) assert.equal(withHerReminded(w, name, text, { date }).changed, false, `${name}: ${text}`);
 });

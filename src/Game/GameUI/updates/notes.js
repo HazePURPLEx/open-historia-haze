@@ -53,6 +53,35 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-your-list",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "From your list",
+      items: [
+        "A new game opens straight on its own screens. The old map and its buttons no longer come up first.",
+        "Whoever wins a vote abroad is put in office by itself, in more of the ways the story can tell it.",
+        "Where it still asks who holds an office, it opens on the one that was voted on.",
+        "Each of the three women from your past lives has one sentence she knows you by. It's on her page: text it to her and she knows, every time.",
+      ],
+    }],
+  },
+  // SceneMaker/js/stage (pace.js, the light), people/people.js (hair laid once the slider rests).
+  {
+    id: "2026-12-better-scene-maker",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "A better scene maker",
+      items: [
+        "The scene maker keeps up when you drag a slider, even on somebody with long hair.",
+        "It draws more lightly while things move and as sharply as your screen can show once they stop. If your computer is busy for a moment, the picture gets its quality back afterwards.",
+        "The small moving pictures in a scene stay sharp now. They used to turn blocky after a second.",
+        "New light in every room: black is black, skin has depth and faces have a lit side and a shaded one.",
+      ],
+    }],
+  },
   // runtime/turf, PoliticalMap/turfOver.js, power/UnderworldTab.jsx (S-2).
   {
     id: "2026-12-turf-and-gangs",
@@ -89,21 +118,6 @@ const NEW_UPDATES = [
             "The women at the house asked to work there. Each keeps most of what she earns and goes when she said she would.",
           ],
         },
-      ],
-    }],
-  },
-  // SceneMaker/js/stage (pace.js, the light), people/people.js (hair laid once the slider rests).
-  {
-    id: "2026-12-better-scene-maker",
-    kind: "minor",
-    date: "2026-12-25",
-    banners: [{
-      title: "A better scene maker",
-      items: [
-        "The scene maker keeps up when you drag a slider, even on somebody with long hair.",
-        "It draws more lightly while things move and as sharply as your screen can show once they stop. If your computer is busy for a moment, the picture gets its quality back afterwards.",
-        "The small moving pictures in a scene stay sharp now. They used to turn blocky after a second.",
-        "New light in every room: black is black, skin has depth and faces have a lit side and a shaded one.",
       ],
     }],
   },

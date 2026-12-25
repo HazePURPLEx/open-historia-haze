@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getPoliticalProfile, politicalKeyNamed } from "../../runtime/politicalActors.js";
-import { withOfficeChanges } from "../../runtime/officeChanges.js";
+import { officeVotedOn, withOfficeChanges } from "../../runtime/officeChanges.js";
 import { electionObligationOf, outstandingElectionObligations } from "../../runtime/electionObligations.js";
 import { normalizeWorldState } from "../../runtime/gameState.js";
 import { settleGeneratedPoliticalEvent } from "./politicalClaimRepair.js";
@@ -88,4 +88,29 @@ test("what the AI is asked to put right is held to the letter as before", () => 
   const event = () => told({ politicalActorOps: [op("replace-leader", "Taiwan", { office: "headOfState", name: "Tsai Ing-wen" })] });
   assert.equal(taken(event(), false).refused.length, 1);
   assert.equal(taken(event()).refused.length, 0);
+});
+
+// As his own answers had it (B-122): the vote written rightly, the winner beside the patch. It was called done, and the man it elected was lost.
+test("a winner written beside the patch is in office, with the next vote as the answer gave it", () => {
+  const event = () => told({ politicalActorOps: [op("set-government", "Portugal", { patch: { nextElection: { status: "scheduled", kind: "head-of-state", earliestDate: "2021-01-24", latestDate: "2021-01-24" } }, headOfState: "Marcelo Rebelo de Sousa",
+    electionResolution: { id: "election:head-of-state:2016-01-24..2016-01-24", kind: "head-of-state", outcome: "held", reason: "Elected in the first round." } })] }, "2016-01-24");
+  const out = taken(event());
+  assert.deepEqual(out.refused, []);
+  assert.equal(nameOf(out.of("Portugal").headOfState), "Marcelo Rebelo de Sousa");
+  assert.equal(nameOf(out.of("Portugal").headOfGovernment), "António Costa");
+  assert.equal(electionObligationOf(out.of("Portugal")).earliestDate, "2021-01-24");
+  const candidate = { events: [{ ...event(), impacts: { politicalActorOps: out.operations } }], politicalClaims: "1~Portugal~election,head-of-state" };
+  // (The bare Portugal of this test is asked for its parties and the rest; not for who won.)
+  assert.equal(politicalImpactCompletenessIssues(candidate, { world: world(), claimContext: preparePoliticalClaimContext(candidate, { partial: true }) }).some((issue) => issue.kind === "leadership-result"), false);
+  // What was moved in and can't be read never costs what was right.
+  const wrong = taken(told({ politicalActorOps: [op("set-government", "Portugal", { patch: { headOfState: "Marcelo Rebelo de Sousa" }, rulingPartyIds: ["nobody"] })] }, "2016-01-24"));
+  assert.deepEqual(wrong.refused, []);
+  assert.equal(nameOf(wrong.of("Portugal").headOfState), "Marcelo Rebelo de Sousa");
+});
+
+test("the form by hand opens on the office that was voted on", () => {
+  assert.equal(officeVotedOn(world(), "Portugal", "2016-01-24"), "headOfState");
+  assert.equal(officeVotedOn(world(), "Portugal", "2015-03-01"), "headOfGovernment");
+  assert.equal(officeVotedOn(world("legislative"), "Portugal", "2016-01-24"), "headOfGovernment");
+  assert.equal(officeVotedOn(world(), "Atlantis", "2016-01-24"), "headOfGovernment");
 });

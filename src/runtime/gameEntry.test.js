@@ -233,15 +233,17 @@ const flow = (name) => {
 
 test("every way out of the menu opens a game: each flow closes it and then has the library open one", () => {
   const opens = {
-    startGameForCountry: /await createGame\(\{[\s\S]*?setActive: true,/,
-    startGameForFaction: /await createGame\(\{[\s\S]*?setActive: true,/,
-    startGameForGroup: /await createGame\(\{[\s\S]*?setActive: true,/,
+    // Whoever he plays is written into the game first, and it is opened after (B-124: it came up on another kind of game's screens).
+    startGameForCountry: /await createGame\(\{[\s\S]*?await saveGame\([\s\S]*?await activateGame\(createdId\);/,
+    startGameForFaction: /await createGame\(\{[\s\S]*?await saveGame\([\s\S]*?await activateGame\(gameId, \{ enter: false \}\);[\s\S]*?await activateGame\(gameId\);/,
+    startGameForGroup: /await createGame\(\{[\s\S]*?await saveGame\([\s\S]*?await activateGame\(gameId, \{ enter: false \}\);[\s\S]*?await activateGame\(gameId\);/,
     handleGameClone: /await createGame\(\{[\s\S]*?setActive: true,/,
     playAppliedMap: /await createGame\(\{[\s\S]*?setActive: true,/,
     handleGameActivate: /await activateGame\(gameId\);/,
     handleMissingScenarioImport: /await activateGame\(game\.id\);/,
     choosePlayCountry: /await activateGame\(gid\);/,
   };
+  for (const name of ["startGameForCountry", "startGameForFaction", "startGameForGroup"]) assert.doesNotMatch(flow(name), /setActive: true/, `${name} opens the game before he is in it`);
   let closes = 0;
   for (const [name, opening] of Object.entries(opens)) {
     const body = flow(name);

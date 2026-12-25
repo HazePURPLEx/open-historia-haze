@@ -15,7 +15,7 @@ test("everything sold has its own id, a price, and is known by it", () => {
   const all = [...SHOP, ...BLACK_MARKET];
   assert.equal(new Set(all.map((one) => one.id)).size, all.length);
   for (const one of all) { assert.ok(one.price > 0, one.name); assert.equal(goodsById(one.id), one); }
-  assert.deepEqual(DRUGS.map((drug) => drug.id), ["weed", "cocaine", "ecstasy", "mushrooms", "lsd", "ketamine", "viagra"]);
+  assert.deepEqual(DRUGS.map((drug) => drug.id), ["weed", "cocaine", "ecstasy", "mushrooms", "lsd", "ketamine"]);
 });
 test("bought: his bank pays exactly that, and it is a thing of his; a second goes on its stack", () => {
   const start = world(), has = fortuneOf(start, "United Kingdom");

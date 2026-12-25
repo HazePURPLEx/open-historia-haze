@@ -88,7 +88,7 @@ test("2. what a report told and the record missed can be recorded by hand, nothi
   assert.match(JSON.stringify(uk(world).government.headOfGovernment), /Cameron/, "the world given is untouched");
   assert.match(recordOfficeChange(world, { polityKey: "United Kingdom", office: "partyLeader", name: "X", party: "Nobody's Party" }).error, /no party "Nobody's Party"/);
   const time = readFileSync(new URL("../Game/GameUI/time.jsx", import.meta.url), "utf8");
-  assert.match(time, /event\.politicalOutcomeIncomplete === true && <RecordOfficeChange countries=\{Array\.isArray\(event\.concerns\) \? event\.concerns : \[\]\} \/>/);
+  assert.match(time, /event\.politicalOutcomeIncomplete === true && <RecordOfficeChange countries=\{Array\.isArray\(event\.concerns\) \? event\.concerns : \[\]\} date=\{event\.date\} \/>/);
 });
 
 test("a change of office can say that whoever held it before has died, and the record keeps it", () => {

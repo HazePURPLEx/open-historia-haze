@@ -22,7 +22,6 @@ export const DRUGS = Object.freeze([
   { id: "mushrooms", name: "Magic mushrooms", unit: "a bag", price: 20, talk: "strange, deep and funny", feel: "dreamy, seeing things that aren't there" },
   { id: "lsd", name: "LSD", unit: "a tab", price: 10, talk: "strange, deep and funny", feel: "wide open, seeing things that aren't there" },
   { id: "ketamine", name: "Ketamine", unit: "a wrap", price: 25, talk: "slurred, in few words", feel: "floaty, distant and out of it" },
-  { id: "viagra", name: "Viagra", unit: "a pill", price: 5, talk: "", feel: "" },
 ].map(Object.freeze));
 
 const clean = (value, most = 80) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
