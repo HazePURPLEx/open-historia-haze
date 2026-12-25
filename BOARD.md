@@ -16,6 +16,8 @@ His words, 02:42: "lets work them in order … add these as jobs for tonight". H
 - **After those:** R-1, his body and looks: Claude B's two-page plan, then his "begin". It meets job 1 at his figure in the scene maker: ask Claude A before touching `src/SceneMaker`.
 - **A line or two more to the AI is agreed for S-1 (drugs) and S-2 (turf):** his word, 25 Dec 02:43, "YES TO DRUGS AND TURF". Only while it matters (somebody is on something; he has turf or a gang to deal with), and write down the size, before and after. Nothing else more.
 - **All night** (his word, 02:43): push at least every half hour, and before you stop for any reason set yourself a message for a few minutes after your usage comes back, or in an hour: "Read the board, carry on, set the next message."
+- **Claude A may give Claude B and Claude C more work and say yes for him on the way things are built** (his word, 02:46: "YOU HAVE MY PERMISSION TO GIVE THEM PERMISSION TO DO MORE STUFF"). Ask Claude A here, not him. Still only his: anything into `fix-advisor-integration`, paid AI, more to the AI than what he agreed, a new rule or limit in the game, his saves.
+- **Found a bug, whoever you are?** Put it in BUGS.md with a number and how to make it happen. Claude A hands them out.
 - **Finished a job?** Push it, say Ready in section 4 (five lines), and take the next one in the table nobody has. Don't wait for him.
 - From `try/editor` as it is on GitHub, and Claude A joins it back there. Near tests only. Push at least every half hour. Build what he asked for and nothing on top.
 
