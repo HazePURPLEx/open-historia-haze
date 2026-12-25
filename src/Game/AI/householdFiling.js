@@ -50,7 +50,7 @@ import { fileHerRecognition, fileMirrorsReply, mirrorLinesIn } from "../../runti
 import { fileFormsReply } from "../../runtime/threeForms.js";
 import { giftedOnCards, settleAges } from "../../runtime/people.js";
 
-const HAS_SOMETHING = /\[AI\]|\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[DEALS?\]|\[DECISIONS?\]|\[PRESS\]|\[INVESTORS?\]|\[GOVERNMENT\]|\[STORYLINES?\]|\[(?:PUSH|COUNTRY|STAND|LAW|ARMY)\]|\[(?:LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER)\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
+const HAS_SOMETHING = /\[AI\]|\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[DEALS?\]|\[DECISIONS?\]|\[PRESS\]|\[INVESTORS?\]|\[GOVERNMENT\]|\[STORYLINES?\]|\[(?:PUSH|COUNTRY|STAND|LAW|ARMY)\]|\[(?:LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER)\]|\[HOME\]|\[STATS?\]|\[YOU\](?=[^\n]*\|)|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
 
 // Whether a reply carries anything to file (outside its ``` code fences).
 export const hasRecordLines = (reply) => HAS_SOMETHING.test(withoutFences(reply).text);

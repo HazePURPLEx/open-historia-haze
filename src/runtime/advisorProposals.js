@@ -82,7 +82,7 @@ export const ASKED_MARK = "[ONLY ASKED]";
 const ASKED = taggedLine("ONLY ASKED");
 // A record line, by its own tag: after the mark another line in square brackets ("[RECORDS]", "[JAX] Good luck.") is no
 // change of anything, and is left where it is.
-const RECORD = taggedLine("(?:AI|HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|STORYLINES?|PUSH|COUNTRY|STAND|LAW|ARMY|LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER|HOME|STATS?|ORDER)");
+const RECORD = taggedLine("(?:AI|HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|STORYLINES?|PUSH|COUNTRY|STAND|LAW|ARMY|LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER|HOME|STATS?|YOU(?=\\][^\\n]*\\|)|ORDER)");
 // A message that is nothing but questions orders nothing, whatever the Advisor wrote for it: by its question marks alone.
 // A word or two before one ("Hey JAX. Should I…?") is only how he starts.
 const onlyQuestions = (text) => {

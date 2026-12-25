@@ -40,6 +40,7 @@ test("the check reads a reply that left its records out, or wrote a power's line
 });
 
 test("every form it is shown is one the game files", () => {
+  assert.match(recordsAsk({ yours: true }), /\[YOU\] <which of the ten>/); assert.doesNotMatch(recordsAsk({ yours: true }), /\[STATS\]/);
   const ask = recordsAsk();
   const line = (start) => linesIn(ask).find((entry) => entry.startsWith(start)).replace(/\s{2,}\(.*$/, "");
   const world = { character: normalizeCharacter({ possessions: [{ name: "Ring box" }] }), circle: { people: [] }, schedule: {}, ventures: {} };
@@ -59,7 +60,7 @@ test("every form it is shown is one the game files", () => {
 test("it is in the Advisor's request alone, never in the saved conversation, and only in a life sim's own chat", () => {
   const main = fs.readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
   assert.match(main, /askRecords: Boolean\(lifeView && filingLast && !recipient\)/);
-  assert.match(main, /const sent = askRecords \? withAskLast\(history, settled\) : history;/);
+  assert.match(main, /const sent = askRecords \? withAskLast\(history, settled, yourBars\) : history;/);
   assert.match(main, /state\.history = history;/);
 });
 

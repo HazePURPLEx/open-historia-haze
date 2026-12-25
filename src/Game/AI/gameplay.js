@@ -3591,7 +3591,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   }
   // Where the person the player plays lives and his own stats (runtime/person.js), and the lines that move them.
   if (keepsPerson(world) && !amendRetry) {
-    const own = skipPersonBlock(world, { player: playerName });
+    const own = skipPersonBlock(world, { player: playerName, date: normalizeString(game?.gameDate) });
     if (own) blocks.push(own);
   }
   // His inner circle and friends (runtime/circle.js): where each is and what they do, so the period carries them on;

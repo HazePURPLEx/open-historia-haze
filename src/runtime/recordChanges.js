@@ -507,7 +507,7 @@ const personNotes = (before, after) => {
   if (was.home !== now.home) notes.push(now.home ? (was.home ? `Moved from ${text(was.home, 60)} to ${text(now.home, 60)}` : `Lives in ${text(now.home, 60)}`) : "Home cleared");
   for (const stat of now.stats) {
     // (The new bars count in tenths, and a session at the gym is 1.3: yourStats.js.)
-    const standing = (person) => (!Object.hasOwn(person.values, stat.key) ? null : person.yours && isYourBar(stat.key) ? barValue({ person }, stat.key) : person.values[stat.key]);
+    const standing = (person) => (!Object.hasOwn(person.values, stat.key) ? null : person.yours && isYourBar(stat.key) ? Math.round(barValue({ person }, stat.key) * 10) / 10 : person.values[stat.key]);
     const a = standing(was), b = standing(now);
     if (a === b) continue;
     notes.push(stat.kind === "currency" && Number.isFinite(a) && Number.isFinite(b) ? `${text(stat.label, 60)}: ${money(b - a, stat.prefix || stat.suffix ? { prefix: stat.prefix || "", suffix: stat.suffix || "" } : undefined)}` : `${text(stat.label, 60)}: ${number(a)} → ${number(b)}`);
