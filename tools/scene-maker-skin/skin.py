@@ -1,8 +1,8 @@
 """How skin is coloured, on the pictures that are there: blood and coolness, where it shines, soft lips, the shadow of a beard -> {who}.face.webp and {who}.face2.webp;
 hair by hair, the brows of both -> brows.webp; and one small picture that repeats: mottle, blood, short hairs, freckles -> grain.webp.
-python3 skin.py <folder with the pictures as they were before> her him small      (small: only the two that belong to nobody)"""
-import lab; from lab import *; from scipy.ndimage import map_coordinates; from scipy.spatial import cKDTree; import os
-OUT=os.path.abspath(os.path.join(os.path.dirname(__file__),'../../public/scene-maker/assets/people'))+'/'; lab.GAME=OUT
+python3 skin.py <folder with the pictures as they were before> her him small      (small: only the two that belong to nobody; what it painted is shown in /tmp/scene-maker-skin)"""
+from head import *; from scipy.ndimage import map_coordinates; from scipy.spatial import cKDTree; import os
+OUT=GAME
 def save(q,path,ql,size=None):
     if size: q=[cv2.resize(np.asarray(x,np.float32),(size,size),interpolation=cv2.INTER_AREA) for x in q]
     im=(np.clip(np.block([[q[0],q[1]],[q[2],q[3]]]),0,1)*255+.5).astype(np.uint8); cv2.imwrite(path,cv2.merge([im]*3),[cv2.IMWRITE_WEBP_QUALITY,ql]); print(os.path.basename(path),im.shape[0]//2,os.path.getsize(path)//1024,'KB'); return im
@@ -13,13 +13,13 @@ def fbm(P,size,seed,octs=3,g=.55):
 def where(h,S):
     """what bit of the head each dot of its picture is: place, facing, inside the mouth or not"""
     T=h.hv[h.hi]; n=len(T)*3; F=np.arange(n,dtype=np.int32).reshape(-1,3); N=vn(h.pos,T); X=np.c_[h.pos[T].reshape(-1,3),N[T].reshape(-1,3),h.part[h.hi].reshape(-1,1)]; Q=np.ascontiguousarray(np.c_[h.uv[h.hi].reshape(-1,2)*S,np.zeros(n)]); zb=np.full(S*S,1e9);ids=np.full(S*S,-1,np.int32);bw=np.zeros((S*S,3),np.float32); P_=ctypes.c_void_p
-    ctypes.CDLL('/home/claude/w/facework/ras.so').ras(Q.ctypes.data_as(P_),F.ctypes.data_as(P_),len(F),S,S,zb.ctypes.data_as(P_),ids.ctypes.data_as(P_),bw.ctypes.data_as(P_)); ok=ids>=0; a=(X[F[ids[ok]]]*bw[ok][...,None]).sum(1); return ok,a[:,:3],nrm(a[:,3:6]),a[:,6]
+    rasteriser().ras(Q.ctypes.data_as(P_),F.ctypes.data_as(P_),len(F),S,S,zb.ctypes.data_as(P_),ids.ctypes.data_as(P_),bw.ctypes.data_as(P_)); ok=ids>=0; a=(X[F[ids[ok]]]*bw[ok][...,None]).sum(1); return ok,a[:,:3],nrm(a[:,3:6]),a[:,6]
 def spread(v,ok,S,d,n=10):
     """painted a little past its edge, so that nothing shows where the picture was cut"""
     a=np.full(S*S,d,np.float32); a[ok]=v; a=a.reshape(S,S); k=ok.reshape(S,S).astype(np.float32); f=cv2.blur(a*k,(2*n+1,)*2)/np.maximum(cv2.blur(k,(2*n+1,)*2),1e-6); return np.where(k>0,a,np.where(cv2.blur(k,(2*n+1,)*2)>1e-4,f,d))
 def head(who,old,S=1536):
-    h=Head(who); f=who=='her'; A=quads4(old+f'{who}.face.webp'); B=quads4(old+f'{who}.face2.webp'); B=np.stack([cv2.resize(B[...,i],(S,S),interpolation=cv2.INTER_LINEAR) for i in range(4)],-1); ok,P,N,part=where(h,S); a=A.reshape(-1,4)[ok]; b=B.reshape(-1,4)[ok]; m={k:h.pos[h.g[v]] for k,v in h.marks.items()}; e=np.array(h.d['meta']['eyes']['left']['at']); x,y,z=P.T; ax=np.abs(x); front=ss(-.25,.15,N[:,2])*ss(e[2]-.062,e[2]-.040,z)
-    G=lambda p,r,ry=None,rz=None:np.exp(-((ax-abs(p[0]))/r)**2-((y-p[1])/(ry or r))**2-((z-p[2])/(rz or 9))**2)*front; lo=lids(h); dn=lambda ids:cKDTree(h.pos[ids]).query(P)[0]; ed=np.minimum(dn(np.concatenate(list(lo.values()))),.05); face=ss(m['chin'][1]-.016,m['chin'][1]+.004,y)*ss(m['earOutL'][2]-.030,m['earOutL'][2]+.004,z)
+    h=Head(who); f=who=='her'; A=quads4(old+f'{who}.face.webp'); B=quads4(old+f'{who}.face2.webp'); B=np.stack([cv2.resize(B[...,i],(S,S),interpolation=cv2.INTER_LINEAR) for i in range(4)],-1); ok,P,N,part=where(h,S); a=A.reshape(-1,4)[ok]; b=B.reshape(-1,4)[ok]; m=h.at; e=np.array(h.d['meta']['eyes']['left']['at']); x,y,z=P.T; ax=np.abs(x); front=ss(-.25,.15,N[:,2])*ss(e[2]-.062,e[2]-.040,z)
+    G=lambda p,r,ry=None,rz=None:np.exp(-((ax-abs(p[0]))/r)**2-((y-p[1])/(ry or r))**2-((z-p[2])/(rz or 9))**2)*front; lo=h.lids; dn=lambda ids:cKDTree(h.pos[ids]).query(P)[0]; ed=np.minimum(dn(np.concatenate(list(lo.values()))),.05); face=ss(m['chin'][1]-.016,m['chin'][1]+.004,y)*ss(m['earOutL'][2]-.030,m['earOutL'][2]+.004,z)
     ear=(ax>abs(m['earLowL'][0])-.004)*ss(-.030,-.010,z)*ss(.046,.030,np.hypot(y-m['earOutL'][1]+.012,z-m['earOutL'][2])); nose=m['nose']; co=m['cornerL']; ck=np.array([e[0]+.011,nose[1]+.008,0]); inm=ss(.3,.7,part)
     # the lips' edge fades out over two or three millimetres
     on=a[:,3]>.5; near=(np.abs(ax)<abs(co[0])+.02)&(np.abs(y-co[1])<.03)&(front>.1); q=np.where(near)[0]; open_=np.ones(S*S,np.uint8); open_[np.where(ok)[0][on]]=0; c_=cv2.connectedComponents(open_.reshape(S,S),connectivity=4)[1].ravel(); outside=(c_==c_[0])[ok]; ins,out=q[on[q]],q[outside[q]]; hole=np.zeros(len(P),bool); hole[q]=~on[q]&~outside[q]; sd=np.full(len(P),-9.); sd[ins]=cKDTree(P[out]).query(P[ins])[0]; sd[out]=-cKDTree(P[ins]).query(P[out])[0]; sd[hole]=.01; wob=.0005*fbm(P,.0022,71,2); lip=ss(-.0011 if f else -.0010,.0021 if f else .0030,sd+wob)*(1-inm); lip=np.where(near,lip,0)
@@ -40,7 +40,7 @@ def head(who,old,S=1536):
     gl+=.035*fbm(P,.0045,51,2)+.035*mid; gl=np.where(inm>.5,.9,np.clip(gl,.03,1)); gl=b[:,3]*(1-face)*(1-lip)+gl*np.maximum(face,lip); gl*=1-.7*ss(.2,.6,np.where(h.pos[:1,0]*0+y>e[1]+.036,hb,0))
     # the skin's relief stays, without the hard pleats round the mouth; upright lines on the lips
     k=np.clip(1-.75*G([0,co[1],0],.036,.024)*(1-lip),0,1) if f else np.clip(1-.65*G([0,co[1],0],.040,.024)*(1-lip),0,1); sx=.5+(b[:,0]-.5)*k; sy=.5+(b[:,1]-.5)*k; ao=b[:,2]
-    Q=[spread(np.clip(mel,.02,.98),ok,S,.5),spread(blood,ok,S,.5),spread(hb,ok,S,0),spread(lip,ok,S,0)]; im=save(Q,OUT+f'{who}.face.webp',86); im2=save([spread(sx,ok,S,.5),spread(sy,ok,S,.5),spread(ao,ok,S,1),spread(gl,ok,S,.2)],OUT+f'{who}.face2.webp',84,1024); cv2.imwrite(f'/tmp/r1-skin/new-{who}.png',np.concatenate([cv2.resize(i,(1000,1000),interpolation=cv2.INTER_AREA) for i in(im,im2)],1))
+    Q=[spread(np.clip(mel,.02,.98),ok,S,.5),spread(blood,ok,S,.5),spread(hb,ok,S,0),spread(lip,ok,S,0)]; im=save(Q,OUT+f'{who}.face.webp',86); im2=save([spread(sx,ok,S,.5),spread(sy,ok,S,.5),spread(ao,ok,S,1),spread(gl,ok,S,.2)],OUT+f'{who}.face2.webp',84,1024); cv2.imwrite(f'{PEEK}/new-{who}.png',np.concatenate([cv2.resize(i,(1000,1000),interpolation=cv2.INTER_AREA) for i in(im,im2)],1))
 def brows(S=768,U=6):
     """[-.026,.040] along from the middle of the eye, [.004,.036] above it. How much hair, and how light each hair is; hers, then his"""
     from scipy.interpolate import PchipInterpolator as PI; R=S*U; Wx,Wy=.066,.032; out=[]
@@ -77,5 +77,5 @@ def grain(S=512):
 if __name__=='__main__':
     old=sys.argv[1].rstrip('/')+'/'
     for w in sys.argv[2:]:
-        if w=='small': cv2.imwrite('/tmp/r1-skin/brows.png',save(brows(),OUT+'brows.webp',84)); cv2.imwrite('/tmp/r1-skin/grain.png',save(grain(),OUT+'grain.webp',88))
+        if w=='small': cv2.imwrite(PEEK+'/brows.png',save(brows(),OUT+'brows.webp',84)); cv2.imwrite(PEEK+'/grain.png',save(grain(),OUT+'grain.webp',88))
         else: head(w,old)
