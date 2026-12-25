@@ -1009,12 +1009,12 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-130 · P2 · Undo left what he ran on his streets, and nothing counted what it paid
 - **Where:** `recordChanges.js` didn't know `world.gangs`; `recap.js` left out cash; `phoneLife.js` `moneyAYear` left out turf. Found by Claude B in the same game.
 - **What happened:** Undo of a dealer gave the money back and kept the dealer; "Your week" showed no cash coming in; You said his money lasts two months with £66,750 a month coming in.
-- **State:** fixed on `feature/turf-advisor` (`0472f3e6e`), by Claude B.
+- **State:** fixed, by Claude B, and in `try/editor` (`b2d0792e4`).
 
 ### B-131 · P3 · Undo of a drug gives it back and leaves him high
 - **Where:** `recordChanges.js` doesn't know `world.high` (`drugs.js`). Found by Claude B, 25 Dec, run on a game's own records: three, then two, then three again, and still on it till tomorrow.
 - **How to put it right:** a section of its own there, as `gangs` has now.
-- **State:** open, ready to fix. Claude C's, or whoever is free.
+- **State:** fixed, by Claude A, and in `try/editor` (`b2d0792e4`).
 
 ### R-1 · His body and looks, as something people see
 - **His words** (25 Dec 02:29, with a picture of You, Body and looks): "I want to change the bodies screen for the player into an actual thing that the advisor and other NPC'S see and realise. Apprience should matter, attractviness should matter this will require a rework of this system so please add this as a feature / rework job on the board".
