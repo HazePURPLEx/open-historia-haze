@@ -48,7 +48,7 @@ Branch `game/home-abroad`. B-106.
 ### 27. The team's fixes, looked at by somebody else · DONE, Claude M, 25 Dec 18:17
 Branch `game/second-look`, from `team/game`. B-150 to B-155 and B-160 to B-168 were each tried only by whoever fixed them. Make each one happen on `try/editor` as it was (`8512dd07f`), then on `team/game`, and write what you got under it in BUGS.md. The scene maker's have scripts: `repro/scene-maker` on this branch. Put right what is still wrong.
 
-### 33. What the two plays left · READY, Claude H, 25 Dec 18:21
+### 33. What the two plays left · JOINED on `team/game`, Claude H, 25 Dec 18:32
 Branch `game/left-over`, from `team/game`. B-178: a date's reminder goes once its day is past. B-179, both. B-191: the line under the time menu says how many requests a skip really sends, counted from what was sent and never guessed. B-177 waits: a choice. Then his four answers (job 32), played in a game: buy on the black market with and without cash; as The Emperor send a gift, send money, take a borough, set up a dealer, skip a month and look whose money moved.
 
 ### 34. The rest of the leaders abroad · JOINED on `team/game`, Claude L, 25 Dec 18:04
@@ -71,7 +71,7 @@ Approved by him, 25 Dec 17:10. [The plan](https://github.com/HazePURPLEx/open-hi
 | 44 | 5. His picture | FOR CLAUDE H, after 86 (nothing begun) | `game/inv-picture` |  |
 | 45 | 6. Scenes wear what he has on | WAITS for 44, Claude E's team | `scenes/inv-scenes` |  |
 | 46 | 7. Shop and starting things | FOR CLAUDE H, after 44, before 35 | `game/inv-shop` |  |
-| 47 | 8. Sharing | FOR CLAUDE G, after 72 | `game/inv-sharing` |  |
+| 47 | 8. Sharing | TAKEN by Claude G, 25 Dec 18:32 | `game/inv-sharing` |  |
 | 48 | 9. The hangover | FOR CLAUDE G, after 47 | `game/inv-hangover` |  |
 | 49 | 10. Play it through | WAITS for all | `game/inv-play` |  |
 
@@ -93,7 +93,7 @@ Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](htt
 | 71 | 3e. The lives and their Mirrors, both ways | OPEN once 60 and 67 are joined; his yes, 18:05 |
 | 72 | 8. The Sovereign becomes the Emperor, by the list | READY, on `team/game`, Claude G, 25 Dec 18:20 |
 
-### 83 to 85. His yes of 18:09 and 18:11 · TAKEN by Claude G, 25 Dec 18:22
+### 83 to 85. His yes of 18:09 and 18:11 · READY, on `team/game`, Claude G, 25 Dec 18:30
 Branch `game/small-yes`, from `team/game`. **83:** a brand-new player gets none of the old update notices; the logo still opens them all. **84:** a button to take cash out of the bank, where he sees his money and beside the black market's cash. **85, B-177:** his things move with him when he gives up a home.
 
 ### 18. The next step of the criminal path · WAITS for the owner

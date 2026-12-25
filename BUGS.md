@@ -1473,7 +1473,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **How:** give up the Hackney room and move: the laptop, the passport and seven more still say "His room in Hackney".
 
-**Open.** A choice: what was in the old home could move to the new one by itself. (Claude H, 25 Dec 17:16)
+**Fixed,** Claude G, 25 Dec 18:30, on `team/game`: his word was yes. What was in a home he no longer has is at his home, wherever that is; a home given up before stays as it is written.
 
 ### B-178 · P3 · "A date you remember" still waits after its day
 
