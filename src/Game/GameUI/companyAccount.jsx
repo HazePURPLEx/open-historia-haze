@@ -7,7 +7,8 @@
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { MANAGER_TITLE, OFTEN, TONES, isSocialManager } from "../../runtime/socialManager.js";
-import { DIRECTOR_ROLES, HELPS_WITH, RATING_USUAL, companyBoost, companyMonthly, companyProven, companyVentures, directorEffect, directorRoleOf, ratingOf } from "../../runtime/ventures.js";
+import { DIRECTOR_ROLES, HELPS_WITH, RATING_USUAL, boostOf, companyMonthly, companyProven, companyVentures, directorEffect, directorRoleOf, ratingOf, venturesOwners } from "../../runtime/ventures.js";
+import { toYou } from "./household.jsx";
 import { dayOf, field as kitField, pill as kitPill, soft } from "./window/kit.js";
 
 const field = { ...kitField, width: "7rem" };
@@ -132,6 +133,8 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
   const people = useMemo(() => JSON.parse(peopleSaid || "[]"), [peopleSaid]);
   const [adding, setAdding] = useState(null);
   const premisesSaid = useRuntimeState("world", selectPremises);
+  // What it owns makes, by the sums its money is worked out with, his own part in it too: it said £128 a month other than the page round it.
+  const month = useRuntimeState("world", (world) => { const owners = venturesOwners(world, ""); return companyVentures(world?.ventures ?? null, company.name).reduce((sum, venture) => sum + companyMonthly([venture], boostOf(venture, owners)), 0); }, company.name);
   // A director's salary being changed ("let the wage for the directors be editable", HazePURPLEx, 2026-12-16):
   // { name, value }, filed as their director line with the new salary.
   const [paying, setPaying] = useState(null);
@@ -150,9 +153,6 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
     const line = `[CHARACTER] business update | name: ${company.name} | director: ${who} | role: ${role || "Director"} | salary: ${Number(draft.salary) || 0}${rated(role) || draft.helps ? ` | rating: ${ratingOf(draft.rating)}` : ""}${!directorRoleOf(role) && draft.helps ? ` | helps: ${draft.helps}` : ""}`;
     if (await fileLine(line)) setAdding(null);
   };
-  // What its paid directors do for what it owns (only one with its own account pays them).
-  const boost = companyBoost(directors, { account: Boolean(company.account) });
-  const month = companyMonthly(owned, boost);
   const savePay = async (draft) => {
     const salary = Math.max(0, Number(draft?.value) || 0);
     if (await fileLine(`[CHARACTER] business update | name: ${company.name} | director: ${draft.name} | salary: ${salary}`)) setPaying(null);
@@ -240,7 +240,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
           {company.books.slice(-5).reverse().map((line, index) => (
             <div key={`${line.date}-${index}`} style={{ ...soft, display: "flex", gap: "0.5rem" }}>
               <span style={{ minWidth: "5.5rem" }}>{dayOf(line.date)}</span>
-              <span data-no-translate style={{ flex: 1 }}>{line.text}</span>
+              <span data-no-translate style={{ flex: 1 }}>{toYou(line.text)}</span>
               <span style={{ color: line.amount < 0 ? "#f28b82" : "#86efac" }}>{fmt(line.amount, { signed: true })}</span>
             </div>
           ))}

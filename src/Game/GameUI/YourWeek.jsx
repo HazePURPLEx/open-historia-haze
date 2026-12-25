@@ -57,7 +57,7 @@ const Business = ({ business, fmt }) => (<>
     <Section title="Your businesses">
       {business.ventures.map((row) => (
         <Row key={row.name} said={row.earned !== 0 ? <Change value={row.earned}>{fmt(row.earned, { signed: true })}</Change> : null}>
-          <Company name={row.name} />{row.launched ? <b> launched</b> : null}{row.change !== 0 && <> <Up value={row.change}>{count(row.change)}</Up> <span>{row.unit}</span></>}
+          <Company name={row.name} />{row.launched ? <b> launched</b> : null}{row.change !== 0 && <> <Up value={row.change}>{count(row.change)}</Up> <span>{Math.abs(row.change) === 1 ? row.unit.replace(/s( a month)?$/, "$1") : row.unit}</span></>}
         </Row>
       ))}
     </Section>
