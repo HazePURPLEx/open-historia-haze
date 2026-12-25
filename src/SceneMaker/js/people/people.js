@@ -50,6 +50,7 @@ class Person {
     this.bones = {}; const list = meta.bones.map((n) => { const b = new Bone(); b.name = n; return this.bones[n] = b; });
     meta.parents.forEach((p, i) => (p < 0 ? root : list[p]).add(list[i]));
     this.skeleton = new PeopleSkeleton(list, list.map(() => new Matrix4()));
+    this.raised = { value: new Vector2() }; this.pit = { value: new Vector3() };
     this.skeleton.before = () => this.#lap();   // also right before each picture, whoever moved the bones
     this.meshes = []; this.worn = {}; this.small = {}; this.settled = Promise.resolve();
     // Cloth, hair and skin give way to whatever presses on them; the movement says where that is.
@@ -320,7 +321,7 @@ class Person {
     geo.setIndex(attr(Uint16Array.from(this.lib.light ? d.L : d.I), 1)); geo.setAttribute("position", attr(new Float32Array(n * 3), 3)); geo.setAttribute("normal", attr(new Float32Array(n * 3), 3));
     geo.setAttribute("uv", attr(Float32Array.from(d.uv, (v) => v / 32767), 2)); geo.setAttribute("part", attr(d.part ?? new Uint8Array(n), 1, true));
     geo.setAttribute("skinIndex", attr(spread(sk.I, d.V, 4, new Uint8Array(n * 4)), 4)); geo.setAttribute("skinWeight", attr(spread(sk.W, d.V, 4, new Uint8Array(n * 4)), 4, true));
-    geo.setAttribute("arm", attr(this.#arm(geo), 1, true)); if (/top|bottom|onepiece|shoes/.test(slot)) geo.setAttribute("inner", attr(new Uint8Array(n), 1, true)); const long = d.meta.slot === "onepiece" && !d.meta.legs || d.meta.long || /skirt/.test(key), lap = long || /top|over|onepiece/.test(d.meta.slot) ? { value: new Vector2() } : null, loose = long && (d.meta.slot === "over" ? "coat" : "skirt"), mat = clothMaterial(g.map, this.lib.weave, lap, this.press, loose), u = mat.userData.u, [k, rough, fuzz] = FABRICS[d.meta.fabric] ?? FABRICS.cotton;
+    geo.setAttribute("arm", attr(this.#arm(geo), 1, true)); if (/top|bottom|onepiece|shoes/.test(slot)) geo.setAttribute("inner", attr(new Uint8Array(n), 1, true)); const long = d.meta.slot === "onepiece" && !d.meta.legs || d.meta.long || /skirt/.test(key), lap = long || /top|over|onepiece/.test(d.meta.slot) ? { value: new Vector2() } : null, loose = long && (d.meta.slot === "over" ? "coat" : "skirt"), mat = clothMaterial(g.map, this.lib.weave, lap, this.press, loose), u = Object.assign(mat.userData.u, { raised: this.raised, pit: this.pit }), [k, rough, fuzz] = FABRICS[d.meta.fabric] ?? FABRICS.cotton;
     u.kind.value.set((k % 4) * .25, Math.floor(k / 4) * .25); u.rough.value = d.meta.rough ?? rough; u.fuzz.value = fuzz; u.tile.value = d.meta.tile ?? 12; u.side.value = d.meta.side ?? 1; u.ahead.value = { top: .009, over: .006 }[slot] ?? 0;   /* (a tie always lies on its shirt) */ u.detail.value = d.meta.detail ?? .6;
     if (u.deep) u.deep.value = { under: .006, bottom: .0035 }[slot] ?? 0;
     const w = this.worn[slot] = { key, data: d, mat, tie, sk, tri, few, long, out: g.out ??= /top|onepiece|bottom|over/.test(slot) && d.tn ? Float32Array.from(d.tn, (v) => v / 127) : null, pos: new Float32Array(d.pos.length), nor, lap, mesh: this.#add(geo, mat, d.V) };
@@ -439,7 +440,14 @@ class Person {
     this.throat.visible = !this.headless && this.head.visible && get("teeth") > .02;
     const x = (f.lookX || 0) * .5, y = -(f.lookY || 0) * .38; this.eyeL.rotation.set(y, x + .02, 0); this.eyeR.rotation.set(y, x - .02, 0); this.eyeMat.userData.u.look.value.set(Math.sin(x), -Math.sin(y));
   }
-  #lap() { for (const g of [this.worn.top, this.worn.bottom, this.worn.onepiece, this.worn.over]) if (g?.lap) { ["L", "R"].forEach((q, i) => g.lap.value.setComponent(i, Math.min(1, Math.max(0, (1 - this.bones["upperleg02." + q].matrixWorld.elements[5]) * 1.28 - .08)))); if (g.lays && (!this.along || Math.max(g.lap.value.x, g.lap.value.y) > 0)) this.#lays(g); } }
+  /** How far each arm is lifted from how it hung when the clothes were made: the shade in the armpit goes with it (clothMaterial). */
+  #lifted() {
+    const J = this.figure.joints, up = this.bones.spine01.matrixWorld.elements; ["L", "R"].forEach((q, i) => {
+      const a = this.bones["upperarm01." + q].matrixWorld.elements, b = this.bones["lowerarm01." + q].matrixWorld.elements, m = this.figure.meta.bones.indexOf("upperarm01." + q) * 6, n = this.figure.meta.bones.indexOf("lowerarm01." + q) * 6, down = (x, y, z, u, v, w) => Math.acos(Math.max(-1, Math.min(1, -(x * u + y * v + z * w) / (Math.hypot(x, y, z) * Math.hypot(u, v, w) || 1))));
+      const t = Math.min(1, Math.max(0, (down(b[12] - a[12], b[13] - a[13], b[14] - a[14], up[4], up[5], up[6]) - down(J[n] - J[m], J[n + 1] - J[m + 1], J[n + 2] - J[m + 2], 0, 1, 0) - .1) / .8)); this.raised.value.setComponent(i, t * t * (3 - 2 * t)); if (!i) this.pit.value.set(J[m] - .015, J[m + 1] - .07, J[m + 2]);
+    });
+  }
+  #lap() { this.#lifted(); for (const g of [this.worn.top, this.worn.bottom, this.worn.onepiece, this.worn.over]) if (g?.lap) { ["L", "R"].forEach((q, i) => g.lap.value.setComponent(i, Math.min(1, Math.max(0, (1 - this.bones["upperleg02." + q].matrixWorld.elements[5]) * 1.28 - .08)))); if (g.lays && (!this.along || Math.max(g.lap.value.x, g.lap.value.y) > 0)) this.#lays(g); } }
   /** Hair swings a little behind the head and hangs towards the floor however the head is turned. */
   update(dt = 0) {
     // a skirt lies on the legs when they are raised, seated or lying, and does not stand out from them
