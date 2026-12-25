@@ -6,7 +6,6 @@ import { answerProblem, foundOf, settleFound, withSomebodyNew, withoutSomebody }
 import { syncPeople } from "./people.js";
 import { ADULTS_ONLY } from "./bedroom.js";
 import { canOffer } from "./mayOffer.js";
-import { ALWAYS_IN_SCENES } from "./sceneRules.js";
 import { sceneGate } from "./sceneGate.js";
 
 const DATE = "2016-05-05", ines = { name: "Inès Garnier", age: 31, job: "Pastry chef", place: "Paris", known: "A queue by eight.", meet: "Be there before eight.", wants: "Her own name over the door", real: false };
@@ -42,7 +41,7 @@ test("once he has met them their card is given what it says nothing of, their wa
 test("whether somebody is real is never guessed from a name: the AI is told the rule in words instead", () => {
   const born = { character: { born: "1990-01-01" } }, real = withSomebodyNew(born, { ...ines, real: true }, { date: DATE }).world;
   const met = settleFound({ ...real, circle: { people: [card({ stage: "dating", born: "1985" })] } });
-  assert.match(ADULTS_ONLY, /never a real person/); assert.ok(ALWAYS_IN_SCENES.some((line) => line.startsWith("Can not use real people")), "and it stands on his page");
+  for (const rule of [/Only adults, 18 or over/, /Never his family/, /Never a real person, under their own name or another/, /Never a robot/, /A no is kept to/]) assert.match(ADULTS_ONLY, rule);
   assert.equal(canOffer(met, "Inès Garnier", DATE), true, "a drink, like anybody else who is 18 or over");
   assert.equal(canOffer({ ...born, circle: { people: [card({ name: "Theresa May", born: "" })] } }, "Theresa May", DATE), false, "her age isn't on her card");
   const made = settleFound({ ...withSomebodyNew(born, ines, { date: DATE }).world, circle: { people: [card({ stage: "dating", born: "1985" })] } });

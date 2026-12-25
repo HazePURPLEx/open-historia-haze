@@ -62,6 +62,7 @@ const NEW_UPDATES = [
       title: "Your Advisor reads your rules",
       items: [
         "Your \"Rules for intimacy scenes\" go to your Advisor too, with every message. Only the scene screen was given them.",
+        "What always holds in a scene is written out for the AI one rule at a time, so that smaller ones keep to it as well: adults only, no family, no real people, no robots, and a no is kept to.",
       ],
     }],
   },
