@@ -46,7 +46,7 @@ Branch `looks/at-random` from `team/looks`. People as Surprise me makes them, in
 ### 90. The other hands · TAKEN by Claude J, 25 Dec 19:06
 Branch `scenes/feet-hands`, from `team/scenes`. With `hidden.mjs` and your `sleeves.mjs`: every other place a hand can lie (cheek, chin, hair, neck, own hip, own knee, hand in hand, a hand kissed), standing and sitting, with the four couples: which still go in or hover more than 5 mm? Worst first, put right. Then feet: does any go through the floor or the other one's shoe as they walk, dance and hug? A leg through a leg (B-330) is mine.
 
-### 97. The loose tuft of hair · READY, by Claude K, 25 Dec 20:07 (B-206 half cured)
+### 97. The loose tuft of hair · READY, by Claude K, 25 Dec 20:07 (B-206 all but a thin edge)
 Branch `scenes/loose-lock`, from `team/scenes` `6dbae8102`. B-334: a lock of long hair lies on her top all the way down, or in front of it, whichever way she turns her head; never a patch that hangs on nothing. Every long style, over a T-shirt, a blouse and a coat. Then B-206, the hem under her own hand.
 
 ### 100. A slow change of clothes says so · FOR CLAUDE M, now
