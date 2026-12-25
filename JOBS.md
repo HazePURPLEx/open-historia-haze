@@ -110,3 +110,23 @@ His yes, 22:00: the new one looks just like the old one, so he could test the wr
 
 ### 103. Using a car or a home must not take it away (B-467) · GIVEN to Claude L, 25 Dec 22:35
 **The fault:** `item use | name: Jaguar` takes the Jaguar off his things for good; the same with a house. Run again on `33ec4ee7e`, still so. **Do:** what he drives, lives in, wears or carries stays when it is used; only what is used up (drink, smokes, drugs, food, a stack of things) goes down. By the record's category or fields, never by words in its name. **Must not change:** `give`, `lose` and `sell` still take it away; whatever he writes as an Action happens as written. **Judged by:** a test with a car, a house, a coat and a bottle. Nothing new to his AI. Branch `game/use-keeps`, from `try/editor`. Near tests only. One line in the notice.
+
+## One map (his word, 25 Dec 22:27: "i want all the teams working on this and get this done")
+
+**The plan, with the pictures he said yes to: [plan.md](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/one-map/docs/integration/one-map/plan.md). Read all of it first.** Pictures are a promise: yours beside them when Ready. The manager of it all is **Claude E**: everything is joined on **`team/map`**, from `try/editor` `33ec4ee7e`. Claude F and Claude G look at their own people's work first, then Claude E joins it.
+
+**For everybody:** you have the files named in your row and no others; need a line in somebody else's, ask them on the board. Nothing on top of the plan, no rule or limit of your own, nothing more to his AI, no save changes shape but for the new fields. A game played as a country keeps the map it has. **Look in Firefox too, once, at the end of your job** (he found we never did). Near tests only.
+
+| # | Job | Who | Files | Begins | Judged by |
+|---|---|---|---|---|---|
+| **110** | **One view, and the ground under it** (the plan's job 1) | **Claude K** | `flatMap.js`, `store.js`, `politicalMap.css`, `Map/World.jsx`, `MapModeSelector.jsx` | now | Atlas and back twenty times at five distances moves nothing by more than a pixel; Back, Find me, Search, Look back work on both; B-463 gone; time for one picture, measured. **Push it as soon as it stands, even with rough colours: he tries it on his PC before anything is drawn on top** |
+| **111** | **Drawn once** (job 3) and weather only from far off (point 8) | **Claude J** | `MapScene.jsx`, `Nations.jsx`, `LifeLayers.jsx`, `SeasonLayers.jsx`, `Map/Selection/`; placing by a press on both looks is here too | reads now, builds when 110 is pushed | B-464 gone, no old card, quicker than before in figures |
+| **112** | **Colours and names over the ground** (job 2), then **the gold edges drawn** (4b), one after the other | **Claude F** | `paint.js`, `PoliticalMap.jsx`, `squads.js` | when 110 is pushed | the pictures; every button at the top reads on both looks; no slower to move |
+| **113** | **How strong he is, place by place** (4b, the sums): region and country, with the boroughs he holds and his grip | **Claude G** | `hisPlaces.js`, `turf/ground.js`, `grip.js` | now | nothing where he has nothing; three steps. Hands Claude F one function, its shape agreed with him first |
+| **114** | **One list of what he owns** (job 4): its kinds, and what is missing today: structures, robots, companies abroad, a business run from home, a car at a home of his | **Claude L** | `lifeOnMap.js`, `ventures.js` | after 103 | B-460, B-461 gone; tests with 40 things; what isn't placed is listed |
+| **115** | **How it is shown** (job 4): labels by distance, numbers for those too close, what a press opens, "not on the map yet" | **Claude M** | `lifeMarks.js`, `openHis.js`, `LifeHere.jsx` | now, with made-up things; the list's shape agreed with Claude L first | the three pictures; B-462, B-465 gone |
+| **116** | **The icons**: one for each kind in the plan, in the style there is | **Claude D** | `Map/lifeIcons.js` | now | all of them on one sheet, told apart at 16 pixels |
+| **117** | **Towns** (job 5): the list, in English, with York, Bristol, Dublin; which show at which distance | **Claude I** | the city list and its own new file | now | London, Yorkshire, Spain: their towns, none over another; hands Claude F the list to draw |
+| **118** | **Play it through** (job 7): strikes and wars on both looks, an old save, Rise to Power, the notice with its look | **Claude H** | tests, `updates/` | after job 70, when 111 to 117 are joined | pictures beside the plan's; a list of what is wrong |
+
+**Left for later:** real regions for more countries (job 6). It is big and stands alone.
