@@ -698,25 +698,25 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What it should do:** Say it with the country's numbers.
 
 ### B-79 · P3 · A line about somebody dead is filed on them
-- **State:** fixed on `try/editor` (`2e1e58362`), 24 Dec. Not checked by anyone else yet.
+- **State:** fixed on `try/editor` (`2e1e58362`), 24 Dec. Checked in the game with a pretend AI by Claude L, 25 Dec 17:10, on `try/editor` `14cfdf14`: "feels: happy" on Martin Marsh, dead, wasn't filed; the same line on Imogen was. That it was left out is said in the detailed log only, as for every such line, not to him.
 - **Found by:** C2, 24 Dec, playing real skips with a stand-in AI on made-up saves.
 - **What happens:** "feels happy" on Tom Ashby after his death.
 - **What it should do:** Leave it out, and say so.
 
 ### B-80 · P2 · Real history can come back after he has stopped it
-- **State:** fixed on `try/editor` (`3833f560`), 24 Dec. Not checked by anyone else yet.
+- **State:** fixed on `try/editor` (`3833f560`), 24 Dec. Checked in the game with a pretend AI by Claude L, 25 Dec 17:10, on `try/editor` `14cfdf14`: the bombings in Brussels, stopped by the answer's line, never came, not in the news, the notes or what later skips were told. The note under the skip says why. It isn't known whether his real AI writes the line.
 - **Found by:** C2, 24 Dec, playing real skips with a stand-in AI on made-up saves.
 - **What happens:** What the AI leaves out, the game writes in as it really was.
 - **What it should do:** Let the answer say by its id that it didn't happen here.
 
 ### B-81 · P2 · Leaders and elections abroad wait for the AI for ever
-- **State:** fixed on `try/editor` (`2e1e58362`), 24 Dec. Not checked by anyone else yet.
+- **State:** fixed on `try/editor` (`2e1e58362`), 24 Dec. Checked in the game with a pretend AI by Claude L, 25 Dec 17:10, on `try/editor` `14cfdf14`: with nothing said by the AI, Croatia, Austria, Turkey and Taiwan's president changed on their days and no vote was left owing. **But 90 heads of government have no later one on the list, Manuel Valls and Taiwan's premier among them: B-180.**
 - **Found by:** Claude C and C2, 24 Dec, playing real skips with a stand-in AI on made-up saves.
 - **What happens:** Left alone, Renzi, Rajoy and Davutoğlu lead in 2021, and 22 elections are overdue by June 2019, Taiwan's of January 2016 among them.
 - **What it should do:** Change on the real day by themselves where he has changed nothing. Waits for his yes: section 3 of the board.
 
 ### B-82 · P1 · The world's public history was given his private talks and Actions
-- **State:** fixed on `try/editor` (`35ad239c`), 24 Dec. Not checked by anyone else yet.
+- **State:** fixed on `try/editor` (`35ad239c`), 24 Dec. Checked in the game with a pretend AI by Claude L, 25 Dec 17:10, on `try/editor` `14cfdf14`: in round 10 the history was asked for on its own after the skip, and was told to keep his private life out of it.
 - **Found by:** Claude C, 24 Dec, reading the history job.
 - **What happens:** Everyone in the world reads the history. The AI was told to keep his private life out of it only when a skip carried that job. Asked on its own after a skip, as in his game, it got his closed chats and Actions without that rule. No leak was seen; his save wasn't looked at.
 - **What it should do:** Always be told. What is private has a paragraph of its own.
@@ -955,7 +955,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **So also:** while she does not know him, give her chat her code phrases and what only the two of them know, as things that tell her it is him. That sends more to the AI in those chats: measure it and ask him first.
 - **How sure:** the code, the scenario and his save agree. Not played.
 - **For the fixer:** a sentence shown and sent whole is a command's exact form, not a keyword search. Claude A is in `people/PersonPage.jsx` and `phoneKit.jsx` now: wait for that, or agree it first.
-- **State:** fixed on `fix/mirrors` (`972b5715a`), by Claude C, 25 Dec 03:31. Her private lines by text: on `feature/code-words`, 25 Dec 12:17.
+- **State:** fixed on `fix/mirrors` (`972b5715a`), by Claude C, 25 Dec 03:31. Her private lines by text: on `feature/code-words`, 25 Dec 12:17. Checked in the game with a pretend AI by Claude L, 25 Dec 17:10, on `try/editor` `14cfdf14`: her page showed Valeria's sentence, one press put it in a text, and once it was sent she knew him, though the pretend AI's answer said nothing of it. Face to face: not tried, see B-141.
 
 ### B-122 · P1 · An election is told in the news and not recorded
 - **Where:** the skip's political settling (`gameplay.js`, `settleGeneratedPoliticalEvent` and `politicalImpactCompletenessFailure`), `src/Game/GameUI/recordOfficeChange.jsx`
@@ -968,7 +968,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Taiwan too:** Tsai Ing-wen, 16 January, the same mistake. The record still has Ma Ying-jeou, and the next vote in 2020. His earlier 6.7 games in the same log refused Taiwan and Portugal as well, for other faults in how it was written (no name; no reason or id on the vote).
 - **The fix:** government fields written beside `patch` are moved into it before the operation is applied (a place, not a guess), as is done for other misplaced fields. A vote on the record whose winner is typed needs no id or reason from the AI. Nothing more is sent to it.
 - **His game now:** both countries keep the old president and their votes are spent, so it will not right itself. The form can: "Head of state" for both.
-- **State:** fixed on `fix/mirrors` (`972b5715a`), by Claude C, 25 Dec 03:31.
+- **State:** fixed on `fix/mirrors` (`972b5715a`), by Claude C, 25 Dec 03:31. Checked in the game with a pretend AI by Claude L, 25 Dec 17:10, on `try/editor` `14cfdf14`: Marcelo Rebelo de Sousa, written beside the patch, was president after the skip, his vote closed, nothing asked. He is in office from the day he was elected, where the AI says so; left alone, on the real day, 9 March.
 
 ### B-123 · P3 · The small picture beside a scene stopped with an error, once
 - **Where:** `src/SceneMaker/js/small/sitting.js`, from his log, 25 Dec 01:33:48, 1 January 2016 in the game: "can't access property "at", c is undefined".
@@ -984,7 +984,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **The fix:** he is in the world before the game is opened: make it, write him in, then open it, with the loading cover up till then. A smaller one: tell the open game as soon as the save lands, which still leaves a flash of the old map.
 - **Not the same as B-61** (a game already begun, opened again), which is fixed. The start as a country and as a faction do it in the same order.
 - **How sure:** read in the code, and it fits his two pictures. Not run.
-- **State:** fixed on `fix/mirrors` (`972b5715a`), by Claude C, 25 Dec 03:31.
+- **State:** fixed on `fix/mirrors` (`972b5715a`), by Claude C, 25 Dec 03:31. Checked in the game with a pretend AI by Claude L, 25 Dec 17:10, on `try/editor` `14cfdf14`: from the press to the open game the loading cover, then the new Political map with Political, Atlas, Space and Find me. The old buttons could not be seen or pressed at any time. Once, on a slow machine.
 
 ### B-125 · P2 · The people and places in his life are on the Atlas and not on Political
 - **Where:** `src/Game/PoliticalMap/PoliticalMap.jsx` and `flatMap.js`; the Atlas's are `src/runtime/lifeOnMap.js` and `src/Game/Map/LifeLayers.jsx`
@@ -994,7 +994,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **A way to do it, for him to agree first:** one list of his life (`lifeOnMap`) for both maps, with the same icons and the same press. On Political a place with many shows one icon with how many are there, and opens as he goes nearer or presses it. On Plain and Yours only, as his robots are, so the coloured maps stay clear.
 - **Also in his picture, not said by him:** on the Atlas everybody has the same black icon, so only the name tells them apart. Claude A is putting his own photo on each person (25 Dec 02:11), which could be the icon.
 - **How sure:** read in the code, and it fits his two pictures.
-- **State:** fixed on `fix/his-map` (`444e51ee5`), by Claude B.
+- **State:** fixed on `fix/his-map` (`444e51ee5`), by Claude B. Checked in the game with a pretend AI by Claude L, 25 Dec 17:10, on `try/editor` `14cfdf14`: Find me showed Ingrid by name and a 9 on London; pressed, a list; a name in it opened her page. Economy stayed clear of them. One small fault: B-181.
 
 ## Reworks he has asked for
 
@@ -1113,6 +1113,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - A Mirror's private line said to her face to face, while she doesn't know him yet.
 - An Action that keeps a leader abroad in office, with his real AI: whether it writes the `leads` line the game needs (`docs/integration/leaders-abroad/`). With a pretend AI it works.
 - **State:** not known to be wrong. Listed by Claude C, 25 Dec, for a tester.
+- **Claude L, 25 Dec 17:10.** A photo on Rostra: **yes**, a picture put on Imogen's page showed on her post, and in the list on the map. The Action with his real AI: **can't be tried by us**, no real AI calls. The look in a scene and the private line face to face are on the scene screen, which I leave alone: **not tried**, for him when he plays.
 
 ### B-142 · P3 · Nightwear and swimwear, what is left
 
@@ -1351,3 +1352,16 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 - **How:** the scene maker, him in the shirt with rolled sleeves, her beside him, Arm in arm: seen from in front, part of her palm shows through the sleeve above his elbow.
 - **Should:** lie on it.
 - **State:** open. Found by Claude J, 25 Dec. The sleeve is wide there, and the hand is let out 9 cm at most (`hand()` in `move/drawn.js`; the place is `elbow` in `move/spots.js`). Moving the place moves it in saved scenes too.
+
+### B-180 · P2 · Ninety prime ministers abroad never change
+
+- **How:** let the years go by and press a country. France has Manuel Valls in 2017, 2021 and 2026. So have Ukraine (Yatsenyuk), Taiwan (Mao Chi-kuo), Lithuania, Bulgaria, Romania, Georgia, Lebanon, Morocco, Sri Lanka, South Korea and some 80 more: the list in `leadersAbroad.js` has only their presidents, or nobody.
+- **Should:** Change on the real day, as B-81 asked.
+- **How sure:** ten years run in the game's own code from a new Rise to Power, and seen in a game up to August 2016.
+- **State:** open. Claude L has it.
+
+### B-181 · P3 · On Political, the words over a number stayed behind its list
+
+- **How:** Find me, press the 9 on London, move the pointer a little: the black box of names shows round the edges of the list.
+- **Should:** One or the other.
+- **State:** fixed on `game/checks`, by Claude L, 25 Dec 17:08.
