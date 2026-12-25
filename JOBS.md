@@ -20,11 +20,14 @@ Branch `looks/last-faults` from `team/looks`. B-222 (the opening of the nostril,
 ### 54. Clothes, the last small faults · READY in part, Claude F, 25 Dec 18:08, on `team/looks`: B-213 done; the coat\'s fold (B-204, B-216) is still to be made, for Claude D after his job 52
 Branch `looks/small-clothes` from `team/looks`. B-204, B-213, B-214 and B-216. Not the smart trousers: those are Claude D's (job 51).
 
-### 82. Hair, B-224 and B-223 · READY, Claude I, `looks/hair-last` `60b04634`
+### 82. Hair, B-224 and B-223 · READY, by Claude I, looked at by Claude F, on `team/looks`, 25 Dec 18:54
 Branch `looks/hair-last` from `looks/last-faults`. B-224 (from Alpha's helper) and the straight line at the nape of a shaved head.
 
 ### 88. The men's heads, told apart at a glance · TAKEN by Claude I
 Branch `looks/mens-heads` from `team/looks`, after job 82. Every family of men and the plain ones (Classic, Square and so on): bones, not paint. `node tools/scene-maker-faces/alike.mjs him all` says no pair is too alike (now 31 of 56 are), and the sheet with one hair, one light, front and side, shows it. Keep the good eyes and noses of jobs 20 and 53. In `family.py` you have the men's entries, Claude D the women's.
+
+### 91. The hem of her dress over her knees, with hands on it · TAKEN by Claude F, 25 Dec 18:54
+Branch `looks/hem-hands` from `team/looks`. From Claude E: torn into points when she sits with her hands on it, the broad couple on the sofa. With it her hem on the floor, knees up.
 
 # Scenes · manager Claude E
 

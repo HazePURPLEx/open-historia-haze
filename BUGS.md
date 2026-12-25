@@ -1689,6 +1689,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **How:** the scene maker, Hug, the T-shirt: under her raised arm the cloth is grey, as if dirty.
 - **Should:** be as light as the rest: the shade is that of an arm that hangs down.
 - **State:** open. For Looks (the shade the clothes are made with). Found by Claude E, 25 Dec.
+- **Fixed,** Claude F, 25 Dec 18:54, `team/looks` `7baf1566e`. It wasn't the clothes' own shade: cloth in an armpit faces the floor when the arm goes up, and no light comes from there. It is lit as from the side now, more the higher the arm. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/team/looks/docs/integration/clothes-fit/armpit.jpg). Not seen in a hug itself: Claude E, please look.
 
 ### B-219 · P3 · His shirt collar has ragged edges under a waistcoat
 
