@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DRUGS, canOffer, drugById, hisDrugs, highText, offerText, onNow, saidYes, takeOne, theirHighText, tookIt, withoutTakes } from "./drugs.js";
+import { BLACK_MARKET, SHOP, buyFrom, goodsById } from "./shop.js";
+import { fortuneOf, normalizeCharacter } from "./character.js";
+
+const day = "2016-03-04";
+const world = (more = {}) => ({
+  person: { home: "London", stats: [{ key: "fortune", label: "Fortune", kind: "currency", prefix: "£" }], values: { fortune: 1000 } }, character: { born: "1990-01-01", settings: { fortuneStat: "fortune" }, possessions: [] },
+  circle: { people: [{ name: "Mara Finch", group: "friends", born: "1991-02-03" }, { name: "Teddy Finch", group: "friends", born: "2003-02-03" }, { name: "Olu Bright", group: "friends" }] }, ...more,
+});
+const things = (w) => normalizeCharacter(w.character).possessions;
+
+test("everything sold has its own id, a price, and is known by it", () => {
+  const all = [...SHOP, ...BLACK_MARKET];
+  assert.equal(new Set(all.map((one) => one.id)).size, all.length);
+  for (const one of all) { assert.ok(one.price > 0, one.name); assert.equal(goodsById(one.id), one); }
+  assert.deepEqual(DRUGS.map((drug) => drug.id), ["weed", "cocaine", "ecstasy", "mushrooms", "lsd", "ketamine", "viagra"]);
+});
+test("bought: his bank pays exactly that, and it is a thing of his; a second goes on its stack", () => {
+  const start = world(), has = fortuneOf(start, "United Kingdom");
+  assert.ok(has > 0, "the test's world gives him money");
+  const one = buyFrom(start, "United Kingdom", { id: "boots", date: day });
+  assert.equal(one.problem, ""); assert.equal(one.paid, 130); assert.equal(fortuneOf(one.world, "United Kingdom"), has - 130);
+  assert.equal(things(one.world)[0].slot, "shoes");
+  const two = buyFrom(one.world, "United Kingdom", { id: "boots", date: day });
+  assert.equal(things(two.world).length, 1); assert.equal(things(two.world)[0].quantity, 2);
+  const dear = buyFrom(two.world, "United Kingdom", { id: "laptop", many: 50, date: day });
+  assert.equal(dear.problem, "You don't have that much."); assert.equal(dear.world, two.world);
+});
+test("what the black market sells is hidden, and his statement doesn't name it", () => {
+  const done = buyFrom(world(), "United Kingdom", { id: "drug-weed", many: 2, date: day });
+  assert.equal(things(done.world)[0].secret, true);
+  assert.equal(JSON.stringify(normalizeCharacter(done.world.character).ledger).includes("Weed"), false);
+});
+test("he takes one: it is gone from what he has, he is on it today and not tomorrow", () => {
+  assert.equal(takeOne(world(), "weed", day).problem, "You haven't got any.");
+  const bought = buyFrom(world(), "United Kingdom", { id: "drug-weed", date: day }).world;
+  const on = takeOne(bought, "weed", day).world;
+  assert.equal(hisDrugs(on).length, 0);
+  assert.equal(onNow(on, "", day)[0].id, "weed"); assert.deepEqual(onNow(on, "", "2016-03-05"), []);
+  assert.match(highText(on, day), /giggly/); assert.equal(highText(on, "2016-03-05"), ""); assert.equal(highText(bought, day), "");
+});
+test("somebody else takes it only by saying yes, grown up and known to be", () => {
+  const bought = buyFrom(world(), "United Kingdom", { id: "drug-ecstasy", date: day }).world;
+  assert.equal(canOffer(bought, "Mara Finch", day), true);
+  assert.equal(canOffer(bought, "Teddy Finch", day), false, "twelve");
+  assert.equal(canOffer(bought, "Olu Bright", day), false, "no age on record");
+  assert.equal(canOffer(bought, "Nobody Known", day), false);
+  assert.equal(tookIt(bought, "Teddy Finch", "ecstasy", day), bought);
+  const on = tookIt(bought, "Mara Finch", "ecstasy", day);
+  assert.match(theirHighText(on, "Mara Finch", day), /You chose/); assert.equal(theirHighText(on, "Olu Bright", day), "");
+  assert.equal(hisDrugs(on).length, 0);
+  assert.equal(saidYes(["TAKES > yes"]), true); assert.equal(saidYes(["TAKES > no"]), false); assert.equal(saidYes(["She takes it, yes"]), false); assert.equal(saidYes(undefined), false);
+  assert.deepEqual(withoutTakes(["TAKES > yes", "[HOUSEHOLD] x"]), ["[HOUSEHOLD] x"]);
+  assert.match(offerText(drugById("ecstasy")), /you know what it is/);
+});
