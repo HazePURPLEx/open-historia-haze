@@ -20,9 +20,10 @@ export const gangsOf = (world) => {
   const raw = world?.gangs && typeof world.gangs === "object" ? world.gangs : {};
   const stands = Object.fromEntries(Object.entries(raw.stands || {}).filter(([id, one]) => gangById(id) && ["allied", "his"].includes(one?.how)).map(([id, one]) => [id, { how: one.how, since: String(one.since || "") }]));
   const fights = list(raw.fights).filter((one) => one && gangById(one.gang) && (!one.area || areaById(one.area)) && isCanonicalGameDate(one.due));
-  return { stands, fights };
+  // (What he runs on his streets is trade.js's, kept beside them.)
+  return { ...raw, stands, fights };
 };
-const withGangs = (world, next) => ({ ...world, gangs: { ...gangsOf(world), ...next } });
+export const withGangs = (world, next) => ({ ...world, gangs: { ...gangsOf(world), ...next } });
 
 // The area a piece of his turf is, or null: a club or a corner is a place in one, not the whole of it.
 export const areaOf = (piece) => areaById(piece?.area) || areaNamed(piece?.name);
@@ -85,17 +86,22 @@ const beaten = (world, gang, { date, why }) => {
   return left ? world : withRival(world, gang, "broken", { date, why });
 };
 
+// Paid out of his cash first and then his bank, or not at all. { world, problem }
+export const payFor = (world, player, { amount, text, date }) => {
+  const cash = Number(world.character?.cash) || 0, bank = fortuneOf(world, player);
+  if (cash + (bank === null ? 0 : Number(bank)) < amount) return { world, problem: "You don't have that much." };
+  const first = withMoneyOut(world, player, { amount: Math.min(cash, amount), text, date, cash: true });
+  const rest = withMoneyOut(first.world, player, { amount: amount - first.paid, text, date });
+  return first.paid + rest.paid < amount ? { world, problem: "Your bank couldn't pay for it." } : { world: rest.world, problem: "" };
+};
 // Bought: an area, or with `area` "" all a gang has, its men and its boss with it. Out of his cash first and then his bank. { world, problem }
 export const buyGround = (world, player, { gang: gangId = "", area = "", date }) => {
   const { areas, price } = targetOf(world, gangId, area);
   if (!areas.length) return { world, problem: "There is nothing of theirs left to buy." };
-  const gang = areas[0].gang, cash = Number(world.character?.cash) || 0, bank = fortuneOf(world, player);
-  if (cash + (bank === null ? 0 : Number(bank)) < price) return { world, problem: "You don't have that much." };
-  const text = area ? `Bought ${areas[0].name}${gang ? ` from ${gang.name}` : ""}` : `Bought out ${gang.name}`;
-  const first = withMoneyOut(world, player, { amount: Math.min(cash, price), text, date, cash: true });
-  const rest = withMoneyOut(first.world, player, { amount: price - first.paid, text, date });
-  if (first.paid + rest.paid < price) return { world, problem: "Your bank couldn't pay for it." };
-  let next = withAreas(rest.world, areas.map((one) => one.id), { date, why: gang ? `Bought from ${gang.name}` : "Bought" });
+  const gang = areas[0].gang, text = area ? `Bought ${areas[0].name}${gang ? ` from ${gang.name}` : ""}` : `Bought out ${gang.name}`;
+  const paid = payFor(world, player, { amount: price, text, date });
+  if (paid.problem) return paid;
+  let next = withAreas(paid.world, areas.map((one) => one.id), { date, why: gang ? `Bought from ${gang.name}` : "Bought" });
   if (!area) next = withGangs(next, { stands: { ...gangsOf(next).stands, [gang.id]: { how: "his", since: date } } });
   if (gang && !everyArea(next).some((one) => one.gang?.id === gang.id)) next = withRival(next, gang, "ended", { date, why: "Bought out" });
   return { world: settled(next), problem: "" };

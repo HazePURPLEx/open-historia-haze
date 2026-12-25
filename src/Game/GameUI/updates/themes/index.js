@@ -52,6 +52,7 @@ import { SWARMS_CHROME } from "./swarmsChrome.js";
 import { THEMES_CHROME } from "./themesChrome.js";
 import { PATH_CHROME } from "./pathOrdersChrome.js";
 import { ONE_LOOK_CHROME } from "./oneLookChrome.js";
+import { THE_STREETS_CHROME } from "./theStreetsChrome.js";
 import { THREE_SIDES_CHROME } from "./threeSidesChrome.js";
 import { WARS_AND_FRONTS_2_CHROME } from "./warsAndFronts2Chrome.js";
 
@@ -70,6 +71,7 @@ export const THEMES = Object.freeze({
   contactSheet: { Page: lazy(() => import("./ContactSheet.jsx")), chrome: CONTACT_SHEET_CHROME },
   pathOrders: { Page: lazy(() => import("./PathOrders.jsx")), chrome: PATH_CHROME },
   oneLook: { Page: lazy(() => import("./OneLook.jsx")), chrome: ONE_LOOK_CHROME },
+  theStreets: { Page: lazy(() => import("./TheStreets.jsx")), chrome: THE_STREETS_CHROME },
   threeSides: { Page: lazy(() => import("./ThreeSides.jsx")), chrome: THREE_SIDES_CHROME },
   engineRoom: { Page: lazy(() => import("./EngineRoom.jsx")), chrome: ENGINE_ROOM_CHROME },
   afterHours: { Page: lazy(() => import("./AfterHours.jsx")), chrome: AFTER_HOURS_CHROME },
