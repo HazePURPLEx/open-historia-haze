@@ -20,6 +20,7 @@ export const NIGHT_CSS = `
 .oh-night-top{position:absolute;right:0;top:0;max-width:62%;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:16px 24px}
 .oh-night-top button,.oh-night-top span{min-height:38px;font-size:14px;background:rgba(26,11,17,.86);border-color:transparent}
 .oh-night-top span{display:flex;align-items:center;padding:0 12px;border-radius:12px}.oh-night-top [role=group]{display:flex;gap:8px;flex-wrap:wrap;padding:0;background:none}
+.oh-night-top p{text-align:right;font-size:14px;line-height:1.4}.oh-night .oh-night-top p{flex:0 1 auto;margin-left:auto;padding:6px 12px;border-radius:12px;background:rgba(26,11,17,.86);color:var(--mu)}
 .oh-night-voices{position:absolute;left:24px;right:24px;bottom:22px;display:flex;justify-content:space-between;gap:16px;align-items:flex-end;pointer-events:none}
 .oh-night button.oh-night-voice{pointer-events:auto;text-align:left;border:0;border-radius:20px;padding:12px 18px;max-width:44%;font-size:18px;line-height:1.35;color:#fff;background:#1d5e9e;border-bottom-left-radius:4px}
 .oh-night-voice small{display:block;font-size:13px;font-weight:600;color:#cfe6fb}
@@ -72,7 +73,7 @@ export const NIGHT_CSS = `
 .oh-night-page{grid-template-columns:minmax(0,1fr);gap:20px;padding:0 14px 20px}.oh-night-hero{margin:0 -14px;height:auto;background:none}.oh-night-pic{position:relative;inset:auto;aspect-ratio:1000/620}
 .oh-night-voices{position:static;margin:12px 14px 0;gap:10px;align-items:stretch}.oh-night button.oh-night-voice{max-width:none;flex:1;font-size:16px;padding:10px 14px}.oh-night button.oh-night-voice.hers{margin-left:0}
 .oh-night-top{position:static;max-width:none;padding:10px 14px;justify-content:flex-start;gap:6px}.oh-night-top button,.oh-night-top span{font-size:14px;min-height:44px;padding:0 11px;background:var(--btn)}
-.oh-night-name,.oh-night-name.long{left:14px;top:12px;font-size:32px;max-width:calc(100% - 28px)}
+.oh-night .oh-night-top p{margin:0;padding:2px 0;background:none;text-align:left}.oh-night-name,.oh-night-name.long{left:14px;top:12px;font-size:32px;max-width:calc(100% - 28px)}
 .oh-night-chat{height:440px;padding:16px}.oh-night-chat .new{font-size:20px}.oh-night-chat .new.long{font-size:18px}.oh-night-steps{gap:6px 12px}
 .oh-night-board{margin:0 -14px -20px;padding:22px 14px}.oh-night-row button{padding:0 4px;font-size:15px}.oh-night-chips button,.oh-night-quiet button,.oh-night-seg button,.oh-night-hers button,.oh-night-note button{min-height:44px}.oh-night-big.three{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.oh-night *{animation:none!important;transition:none!important}}

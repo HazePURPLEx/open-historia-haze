@@ -10,3 +10,8 @@ export const askForScene = (request = {}) => {
   window.dispatchEvent(new CustomEvent(SCENE_ASKED));
 };
 export const takeSceneRequest = () => { const request = waiting; waiting = null; return request; };
+// Which night he has had played out to its end (runtime/restOfNight.js), by the scene's id, "" for none: told by the scene screen as he presses it, so that the
+// ending (sceneEnding.jsx) counts what the game counts.
+let playedOut = "";
+export const endedBy = (id, rest) => { playedOut = rest ? String(id || "") : ""; };
+export const wasPlayedOut = (id) => Boolean(id) && playedOut === String(id);
