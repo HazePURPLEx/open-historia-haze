@@ -62,10 +62,22 @@ def soft(h,V,at,size,move):
 def places(h,V):
     """where a push is laid from: the face's own landmarks, mm"""
     m=h.marks; P=V*1e3; q=P[h.ev[h.head0[h.ev,0]>0]]; e=(q.min(0)+q.max(0))/2; T=P[m['nose']]; return dict(eye=e,nose=T,wing=P[m['wingL']],chin=P[m['chin']],lipU=P[m['lipU']],lipL=P[m['lipL']],lipTop=P[m['lipTop']],corner=P[m['cornerL']])
+def cheek_full(h,V,fill,low=0.):
+    """the hollow under the cheekbone filled, `fill` mm at its deepest, thinning out softly towards the bone, the mouth, the ear and the jaw; low: how much further down it lies, mm"""
+    p=places(h,V); X=V*1e3; a=np.abs(X[:,0]); m,e=p['corner'],p['eye']; c=np.array([m[0]+24,m[1]+9-low,m[2]-22]); q=np.stack([a-c[0],X[:,1]-c[1],X[:,2]-c[2]],1)/np.array([30,27,36]); skin=np.zeros(len(V),bool); skin[np.unique(h.F)]=1; w=np.clip(1-(q**2).sum(1),0,1)**2*ss(m[0]-1,m[0]+13,a)*skin; return (fill*1e-3*w)[:,None]*vn(V,tri(h.F))
+def outline(h,V,yaw):
+    """how far the far cheek's outline falls in between its bone and the jaw, mm, seen from `yaw`: 0 is one soft curve"""
+    p=places(h,V); X=V*1e3; a=np.radians(yaw); s=np.sign(yaw); q=-s*(X[:,0]*np.cos(a)-X[:,2]*np.sin(a)); T=tri(h.F); E=np.unique(np.sort(np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]),1),axis=0); E=E[(X[E].mean(1)[:,2]>p['eye'][2]-75)]; ys=np.arange(p['chin'][1]+8,p['eye'][1]-10,1.); o=[]
+    for y in ys: a_,b_=X[E[:,0],1],X[E[:,1],1]; k=(a_-y)*(b_-y)<0; t=(y-a_[k])/(b_[k]-a_[k]); o.append((q[E[k,0]]*(1-t)+q[E[k,1]]*t).max())
+    o=np.array(o); hull=o.copy()
+    for i in range(len(o)):
+        for j in range(i+2,len(o)): r=np.arange(i,j+1); hull[i:j+1]=np.maximum(hull[i:j+1],o[i]+(o[j]-o[i])*(r-i)/(j-i))
+    i=(hull-o).argmax(); return (hull-o)[i],ys[i]-p['corner'][1],o
 def sculpt(h,D,how):
-    """how: {'eye':{...}, 'push':[(landmark, (x,y,z) from it, (size), (move)), ...]}"""
+    """how: {'eye':{...}, 'push':[(landmark, (x,y,z) from it, (size), (move)), ...], 'cheek':(mm, mm lower)}"""
     D=D.copy(); skin=np.zeros(len(D),bool); skin[np.unique(h.F)]=1
     for name,off,size,move in how.get('push',[]):
         V=h.head0+D; p=places(h,V)[name].copy(); p[0]=p[0] if name in('eye','wing','corner') else 0; o=soft(h,V,p+off,size,move); D+=o*skin[:,None]
+    if 'cheek' in how: D+=cheek_full(h,h.head0+D,*how['cheek'])
     if 'eye' in how: D+=eyes_drawn(h,h.head0+D,**how['eye'])
     return h.level(D)

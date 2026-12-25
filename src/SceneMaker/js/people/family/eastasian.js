@@ -3,7 +3,7 @@
 const o = (key, label) => ({ key, label });
 export default {
   key: "eastasian", label: "East Asian",
-  her: [o("eastasianOval", "Oval and fine"), o("eastasianSoft", "Soft, smooth eyelids"), o("eastasianHigh", "High, wide cheekbones"), o("eastasianHeart", "Heart-shaped, slim nose"), o("eastasianWarm", "Broad nose, full lips")],
-  him: [o("eastasianClean", "Clean jaw, straight nose"), o("eastasianBroad", "Wide cheekbones, smooth eyelids"), o("eastasianLean", "Long and lean"), o("eastasianOpen", "Open and friendly, broad nose")],
+  her: [o("eastasianOval", "Oval and fine"), o("eastasianSoft", "Soft, smooth eyelids"), o("eastasianHigh", "Wide face, full cheeks"), o("eastasianHeart", "Heart-shaped, slim nose"), o("eastasianWarm", "Broad nose, full lips")],
+  him: [o("eastasianClean", "Clean jaw, straight nose"), o("eastasianBroad", "Wide face, smooth eyelids"), o("eastasianLean", "Long and lean"), o("eastasianOpen", "Open and friendly, broad nose")],
   skins: ["fair", "light", "light", "golden", "golden", "olive", "tan"], hair: ["raven", "black", "black", "black", "espresso"], eyes: ["darkbrown", "darkbrown", "darkbrown", "brown"],
 };
