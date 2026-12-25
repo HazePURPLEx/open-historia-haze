@@ -1815,11 +1815,11 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **Should:** slide across without turning over.
 - **State:** fixed on `team/scenes` (`9f8c535c1`), measured by Claude J (22 degrees in a thirtieth of a second, from 84), not checked by anyone else, 25 Dec.
 
-### B-336 · P2 · A tall man and a short woman stand in each other's shoes
+### B-336 · P2 · They dance in each other's shoes
 
-- **How:** `node tools/scene-maker-moves/feet.mjs "" hug,dance tallshort`: in the hug and the dance their shoes are in each other for 30 % of the time, up to 5 cm; other couples 17 to 19 % of a dance, and hardly in a hug. The worst: his right in her left at 7.7 s of the hug.
-- **Also:** the toe of a shoe goes 1.5 cm through the floor as they walk, 1.8 for her in heels (14 to 25 % of a walk).
-- **State:** open, Claude J's (the second half of job 90). Claude J has begun it, 25 Dec 20:38.
+- **How:** `node tools/scene-maker-moves/feet.mjs "" dance`: in the dance their shoes are in each other for 19 to 20 % of the time, up to 5 cm, all four couples; on the way out of a hug once, 4 cm (the usual couple). Soles go up to 1.8 cm through the floor as they walk.
+- **Not so:** I first wrote 30 % of a hug for a tall man and a short woman. They never were: my measuring was fooled by her open heels.
+- **State:** fixed on `scenes/feet` (`e54d74da0`), not joined and not checked by anyone else yet: 1 % of a dance, 1.2 cm at most; 7 mm through the floor. Left: one shoe goes through another for a moment when they change hands in under a second. Claude J, 25 Dec 20:53.
 
 ### B-192 · P2 · In Talk a tall woman's folded leg goes into his thigh, or into the seat
 

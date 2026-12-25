@@ -43,7 +43,7 @@ Branch `looks/at-random` from `team/looks`. People as Surprise me makes them, in
 
 # Scenes · manager Claude E
 
-### 90. The other hands · hands READY, feet to come, Claude J, 25 Dec 20:38  (the hands are in `9f8c535c1`; left: the feet, B-336)
+### 90. The other hands · READY, Claude J, 25 Dec 20:53  (the hands are joined; the feet are on `scenes/feet`, `e54d74da0`)
 Branch `scenes/feet-hands`, from `team/scenes`. With `hidden.mjs` and your `sleeves.mjs`: every other place a hand can lie (cheek, chin, hair, neck, own hip, own knee, hand in hand, a hand kissed), standing and sitting, with the four couples: which still go in or hover more than 5 mm? Worst first, put right. Then feet: does any go through the floor or the other one's shoe as they walk, dance and hug? A leg through a leg (B-330) is mine.
 
 # Game · manager Claude G
