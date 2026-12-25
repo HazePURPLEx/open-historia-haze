@@ -29,24 +29,26 @@ export const HEADS = {
 export const WARDROBE = {
   him: {
     under: [o("trunks", "Boxer trunks"), o("boxers", "Boxer shorts")],
-    top: [o("shirt", "Shirt, sleeves rolled"), o("tee", "T-shirt"), o("jumper", "Jumper"), o("vest", "Vest"), o("none", "None")],
-    bottom: [o("jeans", "Jeans"), o("trousers", "Trousers"), o("none", "None")],
+    top: [o("shirt", "Shirt, sleeves rolled"), o("tee", "T-shirt"), o("jumper", "Jumper"), o("vest", "Vest"), o("shirttie", "Shirt and tie"), o("dressshirt", "Smart shirt"), o("polo", "Polo shirt"), o("turtleneck", "Roll neck"), o("hoodie", "Hoodie"), o("none", "None")],
+    bottom: [o("jeans", "Jeans"), o("trousers", "Trousers"), o("chinos", "Chinos"), o("joggers", "Joggers"), o("shorts", "Shorts"), o("none", "None")],
     onepiece: [o("none", "None")],
-    shoes: [o("trainers", "Trainers"), o("boots", "Leather boots"), o("none", "Barefoot")],
-    glasses: [o("none", "None"), o("round", "Round, thin"), o("square", "Square, dark")],
+    over: [o("jacket", "Suit jacket"), o("waistcoat", "Waistcoat"), o("leather", "Leather jacket"), o("bomber", "Bomber jacket"), o("coat", "Long coat"), o("none", "None")],
+    shoes: [o("trainers", "Trainers"), o("boots", "Leather boots"), o("smart", "Smart shoes"), o("none", "Barefoot")],
+    glasses: [o("none", "None"), o("round", "Round, thin"), o("square", "Square, dark"), o("shades", "Sunglasses"), o("aviator", "Aviators")],
     earrings: [o("none", "None"), o("studs", "Small studs")],
-    necklace: [o("none", "None"), o("chain", "Fine chain")],
+    necklace: [o("none", "None"), o("chain", "Fine chain"), o("pendant", "Pendant")],
     hair: [o("short", "Side parting"), o("swept", "Swept back"), o("crop", "Textured crop"), o("slicked", "Slicked back"), o("curly", "Curls"), o("tied", "Tied back"), o("buzz", "Buzz cut"), o("none", "Shaved"), o("tousled", "Medium, tousled"), o("shoulder", "To the shoulders"), o("undercut", "Undercut"), o("fade", "Side fade, parted"), o("afro", "Afro")],
   },
   her: {
     under: [o("bra", "Bra and briefs"), o("croptop", "Crop top and shorts")],
-    top: [o("tee", "T-shirt"), o("jumper", "Jumper"), o("vest", "Vest top"), o("shirt", "Shirt, sleeves rolled"), o("none", "None")],
-    bottom: [o("jeans", "Jeans"), o("trousers", "Trousers"), o("skirt", "Skirt"), o("none", "None")],
-    onepiece: [o("dress", "Summer dress"), o("evening", "Long dress"), o("none", "None")],
-    shoes: [o("flats", "Flat shoes"), o("trainers", "Trainers"), o("boots", "Leather boots"), o("none", "Barefoot")],
-    glasses: [o("none", "None"), o("round", "Round, thin"), o("square", "Square, dark")],
-    earrings: [o("none", "None"), o("studs", "Small studs")],
-    necklace: [o("none", "None"), o("chain", "Fine chain")],
+    top: [o("tee", "T-shirt"), o("jumper", "Jumper"), o("vest", "Vest top"), o("shirt", "Shirt, sleeves rolled"), o("blouse", "Blouse"), o("turtleneck", "Roll neck"), o("camisole", "Camisole"), o("offshoulder", "Off the shoulder"), o("hoodie", "Hoodie"), o("none", "None")],
+    bottom: [o("jeans", "Jeans"), o("trousers", "Trousers"), o("skirt", "Skirt"), o("pencilskirt", "Pencil skirt"), o("miniskirt", "Mini skirt"), o("leggings", "Leggings"), o("shorts", "Shorts"), o("none", "None")],
+    onepiece: [o("dress", "Summer dress"), o("evening", "Long dress"), o("cocktail", "Cocktail dress"), o("slip", "Slip dress"), o("jumpsuit", "Jumpsuit"), o("none", "None")],
+    over: [o("blazer", "Blazer"), o("leather", "Leather jacket"), o("coat", "Long coat"), o("none", "None")],
+    shoes: [o("flats", "Flat shoes"), o("trainers", "Trainers"), o("boots", "Leather boots"), o("heels", "Heels"), o("ankleboots", "Ankle boots"), o("longboots", "Long boots"), o("sandals", "Sandals"), o("none", "Barefoot")],
+    glasses: [o("none", "None"), o("round", "Round, thin"), o("square", "Square, dark"), o("shades", "Sunglasses"), o("aviator", "Aviators")],
+    earrings: [o("none", "None"), o("studs", "Small studs"), o("hoops", "Hoops"), o("drops", "Drops")],
+    necklace: [o("none", "None"), o("chain", "Fine chain"), o("pendant", "Pendant")],
     hair: [o("medium", "Shoulder length"), o("wavy", "Long loose waves"), o("straight", "Long and straight"), o("fringe", "Soft fringe"), o("bob", "Sleek bob"), o("ponytail", "High ponytail"), o("halfup", "Half up"), o("bun", "Low bun"), o("pixie", "Pixie cut"), o("curls", "Natural curls"), o("braids", "Box braids"), o("none", "Shaved"), o("loose", "Loose waves, side parting"), o("flowing", "Very long"), o("curtain", "Long, curtain fringe"), o("blunt", "Long, straight fringe"), o("lob", "Tousled bob"), o("braid", "Single braid"), o("sleek", "Sleek low ponytail"), o("topknot", "High messy bun"), o("afro", "Afro")],
   },
 };
@@ -73,8 +75,8 @@ export const PAINT = [o("liner", "Eyeliner"), o("shadow", "Eye shadow"), o("lash
 export const LIP_COLOURS = [c("nude", "Nude", "#b0705f"), c("rose", "Rose", "#a84d55"), c("coral", "Coral", "#c25a48"), c("berry", "Berry", "#7e2740"), c("red", "Red", "#a8161f"), c("wine", "Wine", "#5c1422"), c("brown", "Brown", "#74402f")];
 export const LID_COLOURS = [c("taupe", "Taupe", "#80604f"), c("bronze", "Bronze", "#7c4e2c"), c("smoke", "Smoke", "#332e30"), c("plum", "Plum", "#5a3343"), c("gold", "Gold", "#a98048"), c("sage", "Sage", "#5e6a52"), c("navy", "Navy", "#2b3550")];
 export const DEFAULT_LOOK = {
-  him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", beard: .45, makeup: 0, wear: { under: "trunks", top: "shirt", bottom: "jeans", onepiece: "none", shoes: "trainers", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", shoes: "white" } },
-  her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", makeup: .6, beard: 0, wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "dress", shoes: "flats", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "white", bottom: "denim", onepiece: "forest", shoes: "black" } },
+  him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", beard: .45, makeup: 0, wear: { under: "trunks", top: "shirt", bottom: "jeans", onepiece: "none", over: "none", shoes: "trainers", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", over: "charcoal", shoes: "white" } },
+  her: { hair: "medium", hairColour: "chestnut", skin: "fair", eyes: "hazel", makeup: .6, beard: 0, wear: { under: "bra", top: "tee", bottom: "jeans", onepiece: "dress", over: "none", shoes: "flats", glasses: "none", earrings: "none", necklace: "none" }, colours: { under: "charcoal", top: "white", bottom: "denim", onepiece: "forest", over: "black", shoes: "black" } },
 };
 export const FACE_KEYS = ["open", "wide", "round", "smile", "press", "tongue", "browUp", "frown", "blinkL", "blinkR"];
 /** Marks on the face (look.marks). Where they are is told from their left eye (`e`) and the middle of their lips (`l`), in metres. */

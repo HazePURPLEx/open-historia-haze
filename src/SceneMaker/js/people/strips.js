@@ -6,7 +6,7 @@
 //     at: { root: [x, y, z], mid: [x, y, z] }   where the lock he pressed begins, and its middle, as the hair is drawn at rest.
 //   width in metres; angle in degrees (0: round the body; 90: along it); soft 0..1; colour "#rrggbb".
 // No three.js in here: the page and the tests read it as it is.
-export const SLOTS = ["hair", "skin", "top", "bottom", "onepiece", "shoes", "under"], MOST = 8;
+export const SLOTS = ["hair", "skin", "top", "bottom", "onepiece", "shoes", "under", "over"], MOST = 8;
 export const SLIDERS = [["width", "Width", .01, .8, .05], ["angle", "Direction", -90, 90, 0], ["soft", "Softness", 0, 1, .1]].map(([key, label, min, max, start]) => ({ key, label, min, max, default: start }));
 // name: [whose cloth and skin it may colour (0 the trunk and head, 1 left arm, 2 right arm, 3 left leg, 4 right leg), from this bone, to that one]
 const PARTS = { low: [0, "foot", "upperleg01"], trunk: [0, "upperleg01", "neck01"], head: [0, "neck01", "head", true] };

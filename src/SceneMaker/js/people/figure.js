@@ -37,6 +37,12 @@ export class Figure {
   }
   /** Points that are never drawn (under the underwear) have no triangles; which way is out there comes with the file. */
   guided(nor) { const { guide, guideN } = this.data; if (guide) for (let i = 0; i < guide.length; i++) for (let c = 0; c < 3; c++) nor[guide[i] * 3 + c] = guideN[i * 3 + c] / 127; return nor; }
+  /** The feet in shoes with a heel: turned by `angle` about the ankle, the toes left flat (tools/scene-maker-clothes/shoes.py does the very same sum). [points, how far each goes] */
+  heeled(angle) {
+    if (!angle) return null; if (this.heels?.angle === angle) return this.heels; const P = this.data.pos, B = this.meta.bones, J = this.data.joints, at = (n) => B.indexOf(n) * 6, a = at("foot.L"), b = at("toe.L"), ay = J[a + 1], az = J[a + 2], by = J[b + 1] - ay, bz = J[b + 2] - az, c = Math.cos(angle), s = Math.sin(angle), dy = c * by - s * bz - by, dz = s * by + c * bz - bz, soft = (v) => { const k = Math.min(1, Math.max(0, v)); return k * k * (3 - 2 * k); }, ids = [], go = [];
+    for (let i = 0; i < this.n; i++) { const y = P[i * 3 + 1] - ay, z = P[i * 3 + 2] - az, w = 1 - soft((y + .005) / .05); if (w <= 0) continue; const t = soft((z - bz + .022) / .044); ids.push(i); go.push(w * ((1 - t) * (c * y - s * z - y) + t * dy), w * ((1 - t) * (s * y + c * z - z) + t * dz)); }
+    return this.heels = { angle, ids, go };
+  }
   /** k: how far each end of each slider is pulled. Height is last: found so that the crown is just as high as asked. */
   set(shape) {
     const { data, meta, k, move, n } = this, want = {};
@@ -57,6 +63,7 @@ export class Figure {
     for (let i = 0; i < n; i++) move[i * 3 + 1] += drop;
     if (this.sculpt) for (let i = 0; i < move.length; i++) move[i] += this.sculpt[i];   // (shaped by hand: sculpt.js. How tall they are, and their bones, are the body's own)
     for (let i = 0; i < move.length; i++) this.pos[i] = data.pos[i] + move[i];
+    const up = this.heeled(this.heel); if (up) up.ids.forEach((i, k) => { this.pos[i * 3 + 1] += up.go[k * 2]; this.pos[i * 3 + 2] += up.go[k * 2 + 1]; });
     this.drop = drop; this.height = want.height / 100;
     // bones
     const J = this.joints, je = data.jointEnds, nj = J.length; J.set(data.joints);

@@ -1,0 +1,217 @@
+"""From a dropped cloth to the files the page loads: seams, thinning, hems, pictures of folds."""
+from cloth import *
+from bones import follow, four
+from pack import Pack
+import struct, io
+from PIL import Image
+from rays import Rays
+UNDER={'her':['bra','croptop'],'him':['trunks','boxers']}
+
+def cut_charts(V,F_,lab,up,more=()):
+    """lab: which pattern piece each triangle is. Gives drawn corners: src point, uv (metres, packed), triangles"""
+    src=[];uv=[];tri=[];off=0;ch=[]
+    for k in np.unique(lab):
+        f=F_[lab==k]; u,i=np.unique(f,return_inverse=True); i=i.reshape(-1,3); q=flatten(V[u],i); 
+        # keep the picture the right way round
+        a=q[i[:,1]]-q[i[:,0]]; b=q[i[:,2]]-q[i[:,0]]
+        if (a[:,0]*b[:,1]-a[:,1]*b[:,0]).sum()<0: q[:,0]*=-1
+        q=upright(q,V[u],up[k][u] if isinstance(up,dict) and k in up else V[u,1]); ch.append(q); src.append(u); tri.append(i+off); off+=len(u)
+    k=len(ch); ch,S=pack_charts(ch+list(more)); return np.concatenate(src),np.concatenate(ch[:k]),np.concatenate(tri),S,ch[k:]
+
+@fj
+def _raster(uv,tri,A,S,out,hit):
+    for t in range(len(tri)):
+        a,b,c=tri[t,0],tri[t,1],tri[t,2]; x0,y0,x1,y1,x2,y2=uv[a,0],uv[a,1],uv[b,0],uv[b,1],uv[c,0],uv[c,1]; d=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0)
+        if abs(d)<1e-14: continue
+        for y in range(max(int(np.floor(min(y0,y1,y2)-.5)),0),min(int(np.ceil(max(y0,y1,y2)+.5)),S-1)+1):
+            for x in range(max(int(np.floor(min(x0,x1,x2)-.5)),0),min(int(np.ceil(max(x0,x1,x2)+.5)),S-1)+1):
+                px,py=x+.5,y+.5; u=((px-x0)*(y2-y0)-(x2-x0)*(py-y0))/d; v=((x1-x0)*(py-y0)-(px-x0)*(y1-y0))/d; e=-.02
+                if u>=e and v>=e and u+v<=1-e:
+                    w=1-u-v; hit[y,x]=t
+                    for k in range(A.shape[1]): out[y,x,k]=A[a,k]*w+A[b,k]*u+A[c,k]*v
+def raster(uv,tri,A,S):
+    out=np.zeros((S,S,A.shape[1]),np.float32); hit=np.full((S,S),-1,np.int32); _raster((uv*S).astype(np.float64),tri.astype(np.int64),A.astype(np.float64),S,out,hit); return out,hit
+def grow(im,ok,n=10):
+    """spreads colours past the edges of the pieces so seams never show"""
+    im=im.copy(); ok=ok.copy(); K=np.ones((3,3),np.float32)
+    for _ in range(n):
+        w=cv2.filter2D(ok.astype(np.float32),-1,K,borderType=cv2.BORDER_CONSTANT); s=cv2.filter2D(im*ok[...,None],-1,K,borderType=cv2.BORDER_CONSTANT); s=s.reshape(im.shape); m=(~ok)&(w>0); im[m]=s[m]/w[m][:,None]; ok|=m
+    return im
+def occlusion(P,Nn,meshes,rays=48,reach=.12,seed=0):
+    """how open to the light each point is"""
+    sc=Rays(*meshes)
+    rng=np.random.default_rng(seed); a=np.zeros(len(P)); t=np.where(np.abs(Nn[:,:1])>.8,np.array([[0,1.,0]]),np.array([[1.,0,0]])); T=np.cross(Nn,t); T/=np.linalg.norm(T,axis=1,keepdims=True); B=np.cross(Nn,T)
+    for k in range(rays):
+        r=np.sqrt((k+rng.random(len(P)))/rays); ph=2*np.pi*(k*.618+rng.random(len(P))); d=T*(r*np.cos(ph))[:,None]+B*(r*np.sin(ph))[:,None]+Nn*np.sqrt(1-r*r)[:,None]
+        h=sc.run(P+Nn*.0012,d)[1]; a+=np.clip(h/reach,0,1)**.5
+    return a/rays
+def quads(maps,path,q=82):
+    S=maps[0].shape[0]; im=np.zeros((2*S,2*S),np.uint8)
+    for k,m in enumerate(maps): im[(k//2)*S:(k//2+1)*S,(k%2)*S:(k%2+1)*S]=np.clip(np.round(m*255),0,255)
+    Image.fromarray(im).convert('RGB').save(path,quality=q,method=6); return os.path.getsize(path)
+def simplify(V,uv,tri,extra,lock,targets,wn=.012,wuv=.25):
+    Nn=extra; A=np.c_[Nn*1.,uv*1.].astype(np.float32); W=np.array([wn]*3+[wuv]*2,np.float32)
+    lk=lock.astype(np.uint8).tobytes(); lk+=b'\0'*((4-len(lk)%4)%4)
+    open(CACHE+f's{os.getpid()}.in','wb').write(struct.pack('<4I',len(V),tri.size,5,len(targets))+np.array([t*3 for t in targets],'<u4').tobytes()+W.tobytes()+V.astype('<f4').tobytes()+A.tobytes()+lk+tri.astype('<u4').tobytes())
+    print(subprocess.run(['node',HERE+'/simp.mjs',CACHE+f's{os.getpid()}.in',CACHE+f's{os.getpid()}.out'],capture_output=True,text=True,check=True).stdout.strip())
+    b=np.frombuffer(open(CACHE+f's{os.getpid()}.out','rb').read(),'<u4'); n=b[:len(targets)]; o=len(targets); r=[]
+    for k in n: r.append(b[o:o+k].reshape(-1,3).astype(int)); o+=k
+    return r
+def skin_faces(who):
+    """the drawn body: its points, and the four corners of every face that is in the files"""
+    B=body(who); return B.V,B.Q
+def body_low(who):
+    """the skin, with the underwear where there is none"""
+    B=body(who); return B.allV,B.allT
+def inside_of(V,F_,P,N_,back,far):
+    """does a line outwards from each point leave through the inner side of this cloth? (An arm beside a shirt is not inside it.)"""
+    t,d,_,_=Rays((V,F_)).run(P-N_*back,N_); ok=t>=0; fn=np.cross(V[F_[:,1]]-V[F_[:,0]],V[F_[:,2]]-V[F_[:,0]]); fn/=np.maximum(np.linalg.norm(fn,axis=1,keepdims=True),1e-15); return ok&(d<far)&((fn[np.maximum(t,0)]*N_).sum(1)>.05)
+def clear_of_skin(who,P,T_,gap=.0022,rounds=7,pin_rim=True,over=False):
+    """the thinned cloth is pushed out wherever a point of the body would stand through it"""
+    B,Bf=body_low(who); N_=normals(B,Bf); vv=np.unique(skin_faces(who)[1]); Q=np.r_[B[vv],(B[Bf].mean(1))]; M=np.r_[N_[vv],N_[Bf].mean(1)]; M/=np.linalg.norm(M,axis=1,keepdims=True); 
+    if over:   # and clear of the underwear that is worn beneath it
+        for u in UNDER[who]+(['jeans','trousers'] if over=='top' else []):
+            uf=PEOPLE+f'{who}.{u}.bin'
+            if os.path.exists(uf): g=load(uf); tr=g['V'][:,0][g['I']]; tr=tr[g['part'][g['I']].max(1)==0] if 'part' in g else tr; un=normals(g['pos'],tr); e=np.unique(tr); d_,j_=cKDTree(B[np.unique(Bf)]).query(g['pos'][e]); k_=(un[e]*N_[np.unique(Bf)][j_]).sum(1)>.4; Q=np.r_[Q,g['pos'][e][k_]-un[e][k_]*.0006]; M=np.r_[M,un[e][k_]]
+    m=cKDTree(P).query(Q)[0]<.05; Q,M=Q[m],M[m]; P=P.copy()
+    for k in range(rounds):
+        t,tf,_,_=Rays((P,T_)).run(Q-M*.014,M); ok=t>=0; fn=np.cross(P[T_[:,1]]-P[T_[:,0]],P[T_[:,2]]-P[T_[:,0]]); fn/=np.maximum(np.linalg.norm(fn,axis=1,keepdims=True),1e-15); need=.014+gap-tf; b=ok&(need>0)&(tf<.014+gap)&((fn[np.maximum(t,0)]*M).sum(1)>.2)
+        if not b.any(): break
+        mv=np.zeros_like(P); w=np.zeros(len(P))
+        for c in range(3): i=T_[t[b],c]; d=need[b]+.0004; big=d>w[i]; np.maximum.at(w,i,d)
+        acc=np.zeros_like(P); cnt=np.zeros(len(P))
+        for c in range(3): np.add.at(acc,T_[t[b],c],M[b]); np.add.at(cnt,T_[t[b],c],1)
+        n=acc/np.maximum(np.linalg.norm(acc,axis=1,keepdims=True),1e-9); P=P+n*np.minimum(w,.006)[:,None]
+    return P
+def within(V,F_,P,n=42):
+    """what share of all directions from a point ends on the inner side of the cloth: 1 well inside a jumper, a half on its edge"""
+    i=np.arange(n)+.5; ph=np.arccos(1-2*i/n); th=np.pi*(1+5**.5)*i; D=np.stack([np.cos(th)*np.sin(ph),np.cos(ph),np.sin(th)*np.sin(ph)],1); s=np.zeros(len(P))
+    sc=Rays((V,F_)); fn=np.cross(V[F_[:,1]]-V[F_[:,0]],V[F_[:,2]]-V[F_[:,0]])
+    for d in D: t=sc.run(P,np.tile(d,(len(P),1)))[0]; s+=(t>=0)&((fn[np.maximum(t,0)]@d)>0)
+    return s/n
+def fill_in(hit,T_,free,rounds=4):
+    """a point missed by its own line but with nearly all its neighbours under the cloth is under it too (not near an edge: `free`)"""
+    e=np.concatenate([T_[:,[0,1]],T_[:,[1,2]],T_[:,[2,0]]]); e=np.r_[e,e[:,::-1]]; h=hit.copy(); n=np.bincount(e[:,0],minlength=len(h))
+    for _ in range(rounds): c=np.bincount(e[:,0],weights=h[e[:,1]],minlength=len(h)); h|=free&(n>0)&(c>=.6*n)
+    return h
+def covered(who,V,F_,margin=.024,far=.14,arms=.024):
+    """for every face of the body: is it well under this cloth?"""
+    B,T3=body_low(who); Q4=skin_faces(who)[1]; Nn=normals(B,T3)
+    vv=np.unique(Q4); P=B[vv]; hit=np.ones(len(vv),bool)
+    dr=np.full(len(P),9.)   # (an arm comes a long way out of its hole or its sleeve when it is raised: more of it stays drawn)
+    for l in loops(F_): e=arms if margin>.01 and abs(V[l,0].mean())>.09 and V[l,1].mean()>.95 else 0; dr=np.minimum(dr,cKDTree(V[l]).query(P)[0]-e)
+    hit=inside_of(V,F_,P,Nn[vv],.004,far)&(dr>margin)
+    m=np.zeros(len(B),bool); m[vv]=hit; 
+    if NEW: w_=np.where((dr>margin)&~hit)[0]; m[vv[w_]]|=(within(V,F_,P[w_])>.80) if far>.1 and len(w_) else False; fr=np.zeros(len(B),bool); fr[vv]=(dr>margin)&(cKDTree(V).query(P)[0]<.05); m=fill_in(m,T3,fr)
+    return m[Q4].all(1)
+
+def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cotton',tiles=None,hem=.010,thick=.0012,shade=None,part=None,relief=None,meta=None,cover=True,occl=(),q=80,detail=.6,extra_parts=(),flat_from=None,save=True,cover2=None,follows=None,sleeve=None,bare=None):
+    """V,F_: dropped cloth, fine. lab: pattern piece of each triangle. relief(P,uv,chart..) not used yet"""
+    tiles=tiles or dict(cotton=.018,jersey=.022,knit=.05,denim=.020,wool=.022,satin=.02,crepe=.012,leather=.05,rubber=.04)[fabric]; t0=time.time(); up=up or {}; flats=[e for e in extra_parts if 'flat' in e]; src,uvm,tri,S,fl_=cut_charts(V if flat_from is None else flat_from,F_,lab,up,[e['flat'] for e in flats])
+    for e,fq in zip(flats,fl_): e['uv']=fq/S
+    uv=uvm/S
+    X=V[src]; Nf=normals(V,F_); N3=Nf[src]; pt=np.zeros(len(src)) if part is None else part[src]
+    # open edges and seams stay put
+    lock=np.zeros(len(src),bool)
+    low,lo2=simplify(X,uv,tri,N3,lock,[target,light])
+    if NEW: lo2,=simplify(X,uv,low,N3,lock,[int(light*1.5)],wuv=1.)   # the light one is thinned from the drawn one, and may not fold its pattern
+    use=np.unique(np.concatenate([low.ravel(),lo2.ravel()])); mp=np.full(len(src),-1); mp[use]=np.arange(len(use)); low,lo2=mp[low],mp[lo2]; cs=src[use]; cuv=uv[use]; cpt=pt[use]
+    gsrc,gi=np.unique(cs,return_inverse=True); P=V[gsrc]
+    if cover is not False and not (NEW and (meta or {}).get('slot')=='shoes'): P=clear_of_skin(who,P,gi[low],pin_rim=True,over=NEW and (meta or {}).get('slot')!='under' and ((meta or {}).get('slot') or True),rounds=14 if NEW else 7)
+    # pictures: the fine cloth against the thin mesh, piece by piece
+    gn=normals(P,gi[low]); hi,hh=raster(uv,tri,np.c_[N3,X],size)
+    A=np.c_[gn[gi],P[gi]]; lo_,lh=raster(cuv,low,A,size); ok=(hh>=0)&(lh>=0)
+    qh,ql=hi[...,:3],lo_[...,:3]; ok&=(qh*ql).sum(2)>.35*np.maximum(np.linalg.norm(qh,axis=2)*np.linalg.norm(ql,axis=2),1e-9)   # (where the thin mesh cuts across a fold there is nothing to say: filled from round it)
+    nh=hi[...,:3]; nh/=np.maximum(np.linalg.norm(nh,axis=2,keepdims=True),1e-9); nl=lo_[...,:3]; nl/=np.maximum(np.linalg.norm(nl,axis=2,keepdims=True),1e-9)
+    T3=low; e1=P[gi[T3[:,1]]]-P[gi[T3[:,0]]]; e2=P[gi[T3[:,2]]]-P[gi[T3[:,0]]]; d1=cuv[T3[:,1]]-cuv[T3[:,0]]; d2=cuv[T3[:,2]]-cuv[T3[:,0]]; det=d1[:,0]*d2[:,1]-d1[:,1]*d2[:,0]; det=np.where(np.abs(det)<1e-14,1e-14,det)
+    Tt=(e1*d2[:,1:2]-e2*d1[:,1:2])/det[:,None]; Bt=(e2*d1[:,0:1]-e1*d2[:,0:1])/det[:,None]; h=np.maximum(lh,0); T_=Tt[h];B_=Bt[h]
+    T_-=nl*(T_*nl).sum(2,keepdims=True); B_-=nl*(B_*nl).sum(2,keepdims=True); m=np.maximum(np.linalg.norm(T_,axis=2),np.linalg.norm(B_,axis=2))[...,None]+1e-12; T_/=m; B_/=m
+    z=np.maximum((nh*nl).sum(2),.25); sx=(nh*T_).sum(2)/z; sy=(nh*B_).sum(2)/z
+    # openness
+    pix=np.where(ok); Pp=hi[pix][:,3:6].astype(float); Np=nh[pix].astype(float); step=2 if size>=1024 else 1
+    sel=((pix[0]%step==0)&(pix[1]%step==0)); Bv,Bf=body_low(who); ao=np.ones((size,size),np.float32); a=occlusion(Pp[sel],Np[sel],[(V,F_),(Bv,Bf)]+list(occl)); g=np.zeros((size//step,size//step,1),np.float32); gk=np.zeros((size//step,size//step),bool); g[pix[0][sel]//step,pix[1][sel]//step,0]=a; gk[pix[0][sel]//step,pix[1][sel]//step]=True
+    g=grow(g,gk,8); g=cv2.GaussianBlur(g[...,0],(0,0),1.1); ao=cv2.resize(g,(size,size),interpolation=cv2.INTER_LINEAR); ao=np.clip(ao/np.quantile(a,.93),0,1)
+    ctx=dict(uv=uv,uvm=uvm,S=S,size=size,pos=hi[...,3:6],nor=nh,ok=ok,ao=ao,sx=sx,sy=sy,lab=np.where(hh>=0,lab_of(tri,lab,F_,src)[np.maximum(hh,0)],-1),px=S/size)
+    sh=np.full((size,size),.5,np.float32)
+    if shade is not None: r=shade(ctx); sh=r[0] if isinstance(r,tuple) else r; 
+    if shade is not None and isinstance(r,tuple): sx=sx+r[1]; sy=sy+r[2]
+    M=np.stack([np.clip(sx/3+.5,0,1),np.clip(sy/3+.5,0,1),ao,sh],2); M[~ok]=(.5,.5,1,.5)
+    for e in flats:   # their own light and dark: how open they are, and what was painted on them (sh, one number a point)
+        Ne=normals(e['V'],e['F']); ae=np.clip(occlusion(e['V'],Ne,[(V,F_),body_low(who)]+[(q['V'],q['F']) for q in extra_parts])/np.quantile(a,.93),0,1); r_,h_=raster(e['uv'],e['F'],np.c_[ae,e.get('sh',np.zeros(len(ae)))+.5],size); k_=(h_>=0)&~ok; M[k_,0]=M[k_,1]=.5; M[k_,2]=r_[k_,0]; M[k_,3]=r_[k_,1]; ok=ok|k_
+    M=grow(M,ok,12)
+    M=M[::1]; mn=f'{who}.{key}.webp'; nb_=quads([M[...,i] for i in range(4)],OUT+mn,q) if save else 0
+    # hems: the edge is turned in, so cloth has a thickness
+    I=low.copy(); pos=P.copy(); V_=gi.copy(); U=cuv.copy(); PT=cpt.copy(); I2=lo2.copy()
+    if hem:
+        gt=gi[low]; ad=[]; behind=[]
+        cor={}  # an edge's two corners, for its uv
+        for t in low:
+            for k in range(3): cor[(gi[t[k]],gi[t[(k+1)%3]])]=(t[k],t[(k+1)%3])
+        full=normals(P,gt); hr=[]; ft=cKDTree(V); fn=normals(V,F_)
+        for r in loops(gt):
+            n=len(r); p=P[r]; nn=full[r]; tg=np.roll(p,-1,0)-np.roll(p,1,0); tg/=np.maximum(np.linalg.norm(tg,axis=1,keepdims=True),1e-9); inw=np.cross(nn,tg); inw/=np.maximum(np.linalg.norm(inw,axis=1,keepdims=True),1e-9)
+            _,j0=ft.query(p+inw*hem); deep=V[j0]-fn[j0]*(thick*1.5+(.0028 if NEW else .0012))
+            if NEW:   # behind the thin mesh that is drawn, not only behind the fine cloth it was made from
+                sl=Rays((P,gt)); X_=p+inw*hem; h_=sl.run(X_+nn*.012,-nn)[1]; g_=h_<.030; deep[g_]=(X_+nn*.012-nn*(h_[:,None]+thick*1.5+.0028))[g_]
+            
+            for _ in range(8): deep=deep*.5+.25*(np.roll(deep,1,0)+np.roll(deep,-1,0))
+            b=len(pos); pos=np.concatenate([pos,p-nn*thick*1.6-inw*.0002,deep]); c0=len(V_); k=np.arange(n); 
+            if NEW:   # which bit of the drawn cloth each of them is behind: it goes wherever that goes
+                ot,of,ou,ov=sl.run(deep+nn*.020,-nn); h_=(ot>=0)&(of<.032); q_=np.where(h_[:,None],gt[np.maximum(ot,0)],r[:,None] if isinstance(r,np.ndarray) else np.array(r)[:,None]); w_=np.where(h_[:,None],np.stack([1-ou-ov,ou,ov],1),[1.,0,0]); one=np.repeat(np.array(r)[:,None],3,1)
+                behind.append(np.c_[b+k,one,np.tile([255,0,0],(n,1))]); behind.append(np.c_[b+n+k,q_,np.round(np.clip(w_,0,1)*255)])
+            cu=np.array([cor[(r[j],r[(j+1)%n])][0] for j in range(n)]); uu=cuv[cu]
+            # the first ring again, so the edge is crisp
+            V_=np.concatenate([V_,b+k,b+n+k]); U=np.concatenate([U,uu,uu]); PT=np.concatenate([PT,cpt[cu],cpt[cu]])
+            j=(k+1)%n; q0=cu; 
+            # corners of the outer edge as drawn on it (may differ from cu at a seam)
+            o0=np.array([cor[(r[a],r[(a+1)%n])][0] for a in range(n)]); o1=np.array([cor[(r[a],r[(a+1)%n])][1] for a in range(n)])
+            A0=c0+k;A1=c0+j;C0=c0+n+k;C1=c0+n+j
+            hr.append(np.concatenate([np.stack([o1,o0,A0],1),np.stack([o1,A0,A1],1),np.stack([A1,A0,C0],1),np.stack([A1,C0,C1],1)]))
+        if hr: I=np.concatenate([I]+hr); 
+    for ep in extra_parts:  # ready-made pieces: buttons and the like: dict(V,F,uv,part)
+        b=len(pos); c=len(V_); pos=np.concatenate([pos,ep['V']]); V_=np.concatenate([V_,b+np.arange(len(ep['V']))]); U=np.concatenate([U,ep.get('uv',np.full((len(ep['V']),2),.0005))]); PT=np.concatenate([PT,np.full(len(ep['V']),ep.get('part',2))]); I=np.concatenate([I,ep['F']+c]); I2=np.concatenate([I2,ep['F']+c]) if ep.get('light') else I2
+    slot_=(meta or {}).get('slot'); GW=None
+    if slot_ not in('shoes','under') or follows is not None:   # which bones every point follows; what was added goes with the cloth beside it, a hem with the cloth before it
+        fw=follow(who,V,F_,slot_,sleeve,**(follows or {})); GW=np.zeros((len(pos),fw.shape[1])); GW[:len(gsrc)]=fw[gsrc]
+        if hem and behind: bh_=np.concatenate(behind).astype(int); GW[bh_[:,0]]=(GW[bh_[:,1:4]]*(bh_[:,4:]/255.)[...,None]).sum(1)
+        b=len(P)+(sum(2*len(r) for r in loops(gi[low])) if hem else 0)
+        for ep in extra_parts: 
+            vq=ep['V']; dd,j=(ft if hem else cKDTree(V)).query(vq,k=4); w_=1/(dd+.002); w_/=w_.sum(1,keepdims=True); X_=(fw[j]*w_[...,None]).sum(1); X_=X_.mean(0)[None].repeat(len(vq),0) if ep.get('stiff',ep.get('part',2)==2) else X_
+            if ep.get('neck'): B_=body(who); bu=np.unique(B_.bodyT); dd,j=cKDTree(B_.V[bu]).query(vq,k=8); w_=1/(dd+.003); w_/=w_.sum(1,keepdims=True); Y_=(B_.W[bu][j]*w_[...,None]).sum(1); k_=np.clip((cKDTree(V).query(vq)[0]-.003)/.045,0,1)[:,None]; X_=X_*(1-k_)+Y_*k_
+            if ep.get('body'): B_=body(who); bu=np.unique(B_.bodyT); dd,j=cKDTree(B_.V[bu]).query(vq,k=8); w_=1/(dd+.003); w_/=w_.sum(1,keepdims=True); Y_=(B_.W[bu][j]*w_[...,None]).sum(1); Y_=Y_*[0 if n_.startswith(('upperarm','lowerarm','neck')) else 1 for n_ in B_.BONES]; Y_/=np.maximum(Y_.sum(1,keepdims=True),1e-9); k_=np.clip((cKDTree(V).query(vq)[0]-.004)/.05,0,1)[:,None]; X_=X_*(1-k_)+Y_*k_
+            GW[b:b+len(vq)]=X_; b+=len(vq)
+    if hem and len(extra_parts):   # what is sewn on goes wherever the cloth under it goes; a button goes as one
+        tl=cKDTree(P); b=len(P)+sum(2*len(r) for r in loops(gi[low]))
+        for ep in extra_parts:
+            n_=len(ep['V'])
+            if not (ep.get('body') or ep.get('neck')):
+                Q_=ep['V'] if not ep.get('stiff',ep.get('part',2)==2) else np.repeat(ep['V'].mean(0)[None],n_,0); dd,j=tl.query(Q_,k=3); w_=1/(dd+.003); w_=np.round(w_/w_.sum(1,keepdims=True)*254).astype(int); w_[:,0]=255-w_[:,1]-w_[:,2]; behind.append(np.c_[b+np.arange(n_),j,w_])
+            b+=n_
+    K=Pack(); 
+    # order the drawn corners by first use: squeezes better
+    fu=np.full(len(V_),-1); fl=I.ravel(); _,fi=np.unique(fl,return_index=True); od=fl[np.sort(fi)]; rest=np.setdiff1d(np.unique(I2),od); od=np.concatenate([od,rest]).astype(int); fu[od]=np.arange(len(od)); I=fu[I]; I2=fu[I2]; V_=V_[od];U=U[od];PT=PT[od]
+    g2=np.full(len(pos),-1); _,fi=np.unique(V_,return_index=True); go=V_[np.sort(fi)]; g2[go]=np.arange(len(go)); pos=pos[go]; V_=g2[V_]; GW=None if GW is None else GW[go]
+    if NEW and hem and behind: bh=np.concatenate(behind).astype(int); bh=bh[g2[bh[:,0]]>=0]; assert (g2[bh[:,:4]]>=0).all(); K.add('behind',g2[bh[:,:4]],'d16'); K.add('behindW',bh[:,4:].astype(np.uint8))
+    K.add('pos',pos,'q16',6e-5); K.add('V',V_[:,None],'d16'); K.add('uv',np.round(np.clip(U,0,1)*32767).astype(np.int64)[:,:],'d16'); K.add('I',I,'tri'); K.add('L',I2,'tri'); 
+    if NEW: fn_=normals(V,F_); K.add('tn',np.round(fn_[cKDTree(V).query(pos)[1]]*127).astype(np.int8))   # which way is out at each point, for the hems that are turned in as well
+    fr_=np.zeros(len(g2),np.uint8); b=len(P)+(sum(2*len(r) for r in loops(gi[low])) if hem else 0)
+    for ep in extra_parts: fr_[b:b+len(ep['V'])]=1 if ep.get('free') else 0; b+=len(ep['V'])
+    if fr_.any(): K.add('free',np.packbits(fr_[go],bitorder='little'))   # (a collar is never pushed in under a jacket)
+    if GW is not None: si_,sw_=four(GW); K.add('si',si_); K.add('sw',sw_)
+    if PT.any(): K.add('part',np.round(PT).astype(np.uint8))
+    if cover is not False: tight=dict(far=.03) if (meta or {}).get('slot')=='under' else {}; c=covered(who,V,F_,**tight) if cover is True else cover; K.add('cover',np.packbits(c,bitorder='little')); K.add('tuck',np.packbits(covered(who,V,F_,margin=.005,**tight) if (meta or {}).get('slot')!='shoes' else c,bitorder='little'))
+    if cover2 is not None: K.add('cover2',np.packbits(cover2,bitorder='little'))
+    # which triangles of each kind of underwear lie under this cloth: only what shows is drawn, and what shows is always drawn
+    if (meta or {}).get('slot')!='under':
+        for u in UNDER[who]:
+            uf=PEOPLE+f'{who}.{u}.bin'
+            if not os.path.exists(uf): continue
+            g=load(uf); tr=g['V'][:,0][g['I']]; GP=g['pos']; Bv,Bf=body_low(who); bv=np.unique(Bf); _,jb=cKDTree(Bv[bv]).query(GP); gn_=normals(Bv,Bf)[bv][jb]; rim=np.concatenate(loops(F_)); hid=inside_of(V,F_,GP,gn_,.014,.17)&(cKDTree(V[rim]).query(GP)[0]>.004); hid=(hid|((within(V,F_,GP)>.72)&(cKDTree(V[rim]).query(GP)[0]>.012))) if NEW else hid; hid=fill_in(hid,tr,(cKDTree(V[rim]).query(GP)[0]>.006)&(cKDTree(V).query(GP)[0]<.03),8) if NEW else hid; hid=hid|bare(GP) if bare is not None and u in('bra','croptop') else hid; K.add('u_'+u,np.packbits(hid[tr].all(1),bitorder='little'))
+    K.meta=dict(low=round(float(V[:,1].min()),4),fabric=fabric,tile=round(S/tiles,3),detail=detail,map=mn,side=S,**(meta or {})); nb2=K.save(OUT+f'{who}.{key}.bin') if save else 0
+    print(f'{who}.{key}: {len(I)} triangles, light {len(I2)}, {len(pos)} points, side {S:.2f} m, {nb2//1024}+{nb_//1024} KB, {time.time()-t0:.0f}s',flush=True)
+    return dict(V=V,F=F_,ctx=ctx,maps=M)
+def lab_of(tri,lab,F_,src):
+    o=[]
+    for k in np.unique(lab): o.append(np.full((lab==k).sum(),k))
+    return np.concatenate(o)
+import time
