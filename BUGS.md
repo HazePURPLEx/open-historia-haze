@@ -1030,7 +1030,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-467 · P1 · "Use the car" takes the car off his sheet for good
 - **How:** `[CHARACTER] item use | name: Jaguar` with a Jaguar in Vehicles: "Jaguar used", and it is gone. The Advisor is told `item use` is for what he uses up, but nothing stops it for a vehicle or a property.
 - **Should:** never remove a vehicle or a property by `use`. Going out in one is job 3 of the homes plan; this can be stopped before that.
-- **State:** open. Run on `try/editor` `58251446`, not in the browser. Claude B, 25 Dec 19:40.
+- **State:** mended, Ready in `game/use-keeps` `11e7c524` (Claude L, job 103). Run on `try/editor` `58251446`, not in the browser. Claude B, 25 Dec 19:40.
 
 ## Reworks he has asked for
 
