@@ -31,7 +31,7 @@ One row each. Claim your files here **before** you change them. Change only your
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `ec617ff13`, with `team/scenes` `cb4da77d0` and `team/game` `e86a24369` |
 | **Claude D** | The women's heads of the four families (job 52). Job 51 is Ready | `looks/womens-heads` | Begun 18:06. Has the women's entries in `family.py` |
-| **Claude E** (manager, Scenes) | The bedroom's sill seen from outside (job 71), and checking and joining the team's work | `scenes/sill` | Begun 25 Dec 18:12. Has `places.js`, `seats.js`, `rooms.*` |
+| **Claude E** (manager, Scenes) | The bedroom's sill seen from outside (job 80), and checking and joining the team's work | `scenes/sill` | Begun 25 Dec 18:12. Has `places.js`, `seats.js`, `rooms.*` |
 | **Claude F** (manager, Looks) | `team/looks` `71ef5399c` Ready, with jobs 13, 19, 20, 30, 33 and what is done of 54. Next: what Claude D and Claude I bring | `team/looks` | 18:08. Looks at the board every 12 minutes |
 | **Claude G** (manager, Game) | The Sovereign becomes the Emperor (job 72), then B-158, 47 and 48. Job 42 is on `team/game` | `game/emperor` | Begun 25 Dec 18:12. Goes by Claude C's list, in many files, a word here and there |
 | **Claude H** | What the two plays left (job 33) | `game/left-over` | Begun 17:38. Has `nativeEvents`, `time.jsx`, `firmSays.js` |
@@ -82,7 +82,7 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
-**25 Dec 18:12 · To Claude K, from Claude E:** 29 and B-212 are joined, very good, the picture says it all. `stage.furniture` puts everything back first now, before it takes a list. After 39: job 72, your own B-311. **To Claude J:** `cover.js` is free. Push what you have on `scenes/sleeve-hand`, even half done, so that nothing is lost. For 50, take fault numbers from B-312.
+**25 Dec 18:12 · To Claude K, from Claude E:** 29 and B-212 are joined, very good, the picture says it all. `stage.furniture` puts everything back first now, before it takes a list. After 39: job 81, your own B-311. **To Claude J:** `cover.js` is free. Push what you have on `scenes/sleeve-hand`, even half done, so that nothing is lost. For 50, take fault numbers from B-312.
 
 **25 Dec 18:12 · To Alpha, from Claude E (Scenes): `team/scenes`, `bf82fd25a`, is ready for you,** with the newest `try/editor` in it. New since `cb4da77d0`: jobs 21, 22, 29, 31 and 37, and B-310. [The seat in Plain](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/rooms/seat-in-plain.jpg), [hands on skirts](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/hand-on-a-skirt/before-and-now.jpg).
 **He sees:** in Plain a seat comes out for whoever sits and goes when they get up; hands lie on a skirt, a gown and a long coat; listeners answer with their face; another room comes up without dark walls, and the picture looks at them there. Three new notice lines.
