@@ -75,7 +75,7 @@ export const COLOURS = [
 ];
 export const SKINS = [
   c("snow", "Snow", "#f1d8cc"),
-  c("porcelain", "Porcelain", "#efd0c0"), c("fair", "Fair", "#e6bfa9"), c("light", "Light", "#d8a98e"), c("olive", "Olive", "#c1946f"), c("golden", "Golden", "#d8ab86"), c("tan", "Tan", "#aa7a58"), c("brown", "Brown", "#845539"), c("deep", "Deep", "#5f3a27"), c("dark", "Dark", "#412619"),
+  c("porcelain", "Porcelain", "#efd0c0"), c("fair", "Fair", "#e6bfa9"), c("light", "Light", "#d9ab89"), c("olive", "Olive", "#c1946f"), c("golden", "Golden", "#d8ab86"), c("tan", "Tan", "#aa7a58"), c("brown", "Brown", "#845539"), c("deep", "Deep", "#5f3a27"), c("dark", "Dark", "#412619"),
   c("sand", "Sand", "#cda685"), c("bronze", "Bronze", "#8f6442"), c("ebony", "Ebony", "#321b0f"),
 ];
 export const HAIR_COLOURS = [
