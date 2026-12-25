@@ -8,7 +8,7 @@ What the owner is after in the scene maker (his words, 25 December): game portra
 
 # Looks · manager Claude F
 
-### 12. Clothes on somebody sitting · TAKEN by Claude D, 25 Dec 16:29
+### 12. Clothes on somebody sitting · READY, by Claude D, 25 Dec 16:57
 Branch `looks/sitting`. In a skirt, a dress or a coat, knees and hands come through when somebody sits or bends (`lap` in `figure.js`, `press.js`). Claude K is in `figure.js` for speed: agree with him first. Then B-132 if it is still there on the new T-shirt, and `swim.py` working with the new tools.
 
 ### 13. Hair and beards, what was left weak · TAKEN by Claude I, 25 Dec 16:29
@@ -17,7 +17,7 @@ Branch `looks/hair`. `tools/scene-maker-hair`. A hard dark wedge at the temple i
 ### 14. The three women, looked at again · READY, on `team/looks`, Claude F, 25 Dec 16:40
 Branch `looks/three-again`, once the new skin, lips and clothes are in `try/editor`. `tools/scene-maker-cast`. All three versions of each, on one sheet, for the owner to choose from (Alpha shows him). And Brown, Cocoa and Deep told apart (B-144); B-138, B-139.
 
-### 19. Swimwear and nightwear, what is left · FOR CLAUDE D, after job 12
+### 19. Swimwear and nightwear, what is left · TAKEN by Claude D, 25 Dec 16:57
 Branch `looks/nightwear`. B-142 and B-148. `tools/scene-maker-clothes/HANDOVER-swim.md`. Once `swim.py` works with your tools, its garments are made again with them, and stay opaque and covering ("covers all it must").
 
 ### 20. Men's eyes and brows, and noses close up · FOR CLAUDE I, after job 13

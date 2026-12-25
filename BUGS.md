@@ -1056,7 +1056,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** the scene maker, him, Weight near the most and Stomach high, a T-shirt and no jacket, seen from the front: a dark slit down the middle of his chest and belly. With a belt or without.
 - **Should:** whole cloth.
-- **State:** open. Found by Claude C, 25 Dec, on `maker/r1-wear`; it isn't from the hats and belts. Every garment was made again since (Claude D, `maker/r1-fit`): look whether it is still there.
+- **State:** gone, looked at by Claude D, 25 Dec 16:57, `looks/sitting`: Weight and Stomach at the most, front and side, whole cloth. Found by Claude C, 25 Dec, on `maker/r1-wear`; it isn't from the hats and belts. Every garment was made again since (Claude D, `maker/r1-fit`): look whether it is still there.
 
 ### B-133 · P2 · In a hug some hands stand off the body
 
@@ -1310,3 +1310,15 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 **How:** The scene maker in two windows: delete a scene in one, change and save it in the other, press Bring back in the first within 12 seconds. The older one is kept.
 
 **Open, not touched.** Rare. Read off two windows on the game's own server. (Claude G, 25 Dec 16:52)
+
+### B-210 · P3 · Her right hand sinks into her pencil skirt when she sits in heels
+
+- **How:** the scene maker, her as she comes, a T-shirt, the pencil skirt and heels, on the sofa ("sofa-middle"), seen from her right: the palm is under the cloth, only finger ends show. In flats, or in any other skirt with heels, the hand lies on it.
+- **Should:** lie on it.
+- **State:** open. For Scenes: how thick a leg is is measured with the skirt as it hangs, standing (`move/cover.js`), so the hand is put in another place for each skirt. Found by Claude D, 25 Dec, `looks/sitting`.
+
+### B-211 · P3 · Small nicks at a hem on a knee
+
+- **How:** the scene maker, her sitting in the dress or the skirt, close by, seen from the side: where the hem crosses the knee, or a finger lies over the hem, its edge is uneven. His open coat has the same at its front edge on his thigh.
+- **Should:** a clean edge.
+- **State:** open, small. Found by Claude D, 25 Dec, `looks/sitting`.
