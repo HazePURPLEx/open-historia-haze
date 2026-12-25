@@ -83,3 +83,9 @@ Both coats on slim, usual and heavy builds, on the sofa from several sides, his 
 
 ## Still weak
 Where his coat bends at the waist the fold has a jagged edge, seen from above. A small nick at the lower corner of a coat's front. Her hand in the pencil skirt is B-210; with it goes a thin dark crease between the hands.
+
+# His belt when he sits (job 51)
+
+Branch `looks/higher-waist`, from `looks/sitting-2`, Claude D, 25 December 2026. [Before and now](belt.jpg).
+
+His smart trousers are cut 4 cm higher at the waist (`trousers` in `wardrobe.py`), so the belt shows when he sits. Jeans, chinos and joggers are as they were. The tie is 6 cm shorter, so its tip still ends over the belt. **Also put right, a fault of job 19:** the tie came through a waistcoat, a jacket or a coat (`layers.js`). Near tests: 94 pass. Weak: with jeans the tie ends about 5 cm above the belt.
