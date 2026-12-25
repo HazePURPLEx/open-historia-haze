@@ -25,6 +25,18 @@ Before, and now:
 
 **Looked at again** by Claude F, 25 December, 16:50, with the second round of skin, the new lips and necks, and the clothes cut again: the sheet and the three little pictures are new. The before and after above is from before that.
 
+## Sophie alone, 25 December, night (the owner sees one before many are made)
+![Sophie](sophie.jpg)
+
+- **A grown woman**: more cheekbone and brow bone, a longer bridge to the nose, a longer face. Her nose, mouth, outline and half smile are kept.
+- **Eyes**: a lid that can be seen, with a crease and lashes at its edge (`upper_lid`; the scan's skin hung over it), a little larger, clear hazel with a narrow dark rim.
+- **Hair**: grown from the parting instead of the hairline, so that it falls over the edge and frames her. All of it follows one sheet: no lock crosses another. Fine single strands in front.
+- **Skin**: faint patches and pores, no lines (`lively`, on her head alone).
+- **All three heads made from scans**: lips that meet at rest (`meet`), lower teeth higher so that they show as teeth, gums the colour of gums.
+- **Nobody else is changed**: an older woman and a man come out the same to the pixel; Seraphina and Valeria differ at the lips only. The light, the movements and what "Describe" sends are as they were, but for one thing: a blink takes less of the skin under the brow with it on Sophie's head, as it creased her brows.
+
+**Still wrong**: a faint pale rim round the corners of her lower lip. Seen very close the locks have corners, and at the side a few bunch together. With the mouth wide open the gum is a blocky shape. The older sheets below show her as she was.
+
 ## Faces from a scan, 25 December, late evening
 The owner: "there hair is nice but there faces are horrific", then "looking much better but they look very asian", then "somewhat better [...] sophie looks way too manually" (manly).
 

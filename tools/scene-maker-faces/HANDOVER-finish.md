@@ -46,3 +46,10 @@ The kit says nothing about where its people come from. This is measured: how eac
 - **Manly**: a long heavy lower face, a wide chin, a broad nose, a brow bone that stands out (`browz`, `glab`), a long upper lip (`philt`), small eyes. Look at each without hair and ask it.
 - **Too young**: wide-open eyes, high brows, a short turned-up nose, a small pointed chin and a short face. Such faces were thrown away here. Keep `face` at .93 or more and `open` at .075 or less, and give her cheekbones (`bones`).
 - `chinw` under .37 makes lumps along the jaw, which `smooth` doesn't take out.
+
+### What a head of `family_best.py` may be given (Sophie has them all)
+- `lively` (0 to 1): livelier skin and clearer eyes (`materials.js`), and a shorter reach of the blink (`lids.js`). It goes into the pack with the head.
+- `lid=dict(wide=8.5)`: a visible plate over the lashes, so many degrees high, then a crease. In place of `fold`. The rows of points come from `scan.rounds`.
+- `lash`: how far the lashes lean out. `edge`: the skin under the ends of the lower lip further back. `tidy`: the folds at the outer corner of the eye and beside the mouth evened out.
+- `meet` is done to every head: with `lively` early, otherwise last, so that nothing but the lips changes.
+- Of these three only `bestWarm` is to be worked on until the owner likes her. `scan_mix.py` prints all three lines: put in only the one you mean.
