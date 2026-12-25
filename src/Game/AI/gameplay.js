@@ -15150,7 +15150,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     herFormsBlock(world, author) ? `Between the two of you, as it stands:\n${herFormsBlock(world, author)}` : "",
     kept,
   ] : [];
-  const card = author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
+  const card = author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
   // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
   // (Its markers taken off, every section whole: runtime/ruleSections.js.)
   const rules = author ? rulesOfPerson(world, author, "The game's rules for you and his people (they hold over anything else):") : "";
@@ -15291,7 +15291,7 @@ export const answerPhoneGroup = async ({ id, text, signal } = {}) => {
       ].filter(Boolean).join("\n")).join("\n\n"),
       phoneTextThread: groupLines(group, { player: him }),
       // (Not the list of everyone in his life with what each is to him, as a text is told it: the group is not to know.)
-      phoneTextLife: [`${him}${homeOf(world) ? `, who lives in ${homeOf(world)}` : ""}${placesOfHisLife(world).length ? `; he ${placesOfHisLife(world).join("; ")}` : ""}.`, groupLooksLine(world, members)].filter(Boolean).join("\n"),
+      phoneTextLife: [`${him}${homeOf(world) ? `, who lives in ${homeOf(world)}` : ""}${placesOfHisLife(world).length ? `; he ${placesOfHisLife(world).join("; ")}` : ""}.`, groupLooksLine(world, members, { date })].filter(Boolean).join("\n"),
       phoneTextAsk: [
         `The group chat "${group.name}": ${[him, ...members].join(", ")}. The last message in [The Group So Far] is his and new. Write one to five messages back, in the order they come, from whichever of them would answer: not everyone has to, they may answer each other, and nobody speaks for him. Each writes as themselves and short, as people text in a group.`,
         "WHAT EACH KNOWS: what stands under a name is known to that person and him alone. Nobody in the group knows, hints at or reacts to what another has with him in private, a secret least of all. They know each other only as their cards and the events show.",

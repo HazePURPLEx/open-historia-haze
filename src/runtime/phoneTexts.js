@@ -19,6 +19,7 @@ import { beatWithoutScene, sceneRun } from "./scene.js";
 import { diffGameDays } from "./gameDates.js";
 import { appearanceText } from "./appearance.js";
 import { knownToHerAs } from "./identityWomen.js";
+import { ageSaid } from "./sceneGate.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const clip = (value, most) => clean(value).slice(0, most);
@@ -204,12 +205,19 @@ export const knowsHisLooks = (world, name) => {
   return (list(world?.circle?.people).some((person) => fold(person?.name) === key) || inHousehold(world, name)) && !notMetOnRecord(world, name);
 };
 // How he looks as they are told it, at a glance: "" where he has set nothing. i18n-ignore: the model's, never shown.
-const glance = (world) => [appearanceText(world?.character, { brief: true }), world?.character?.looks ? `Good-looking: ${world.character.looks} out of 10.` : ""].filter(Boolean).join(" ");
-export const hisLooksLine = (world, name) => (glance(world) && knowsHisLooks(world, name) ? `You know how he looks: ${glance(world)}` : "");
-// The same for a group, said once.
-export const groupLooksLine = (world, names) => {
-  const seen = glance(world) ? list(names).filter((name) => knowsHisLooks(world, name)) : [];
-  return seen.length ? `How he looks: ${glance(world)}${seen.length < names.length ? ` Only ${seen.join(", ")} ${seen.length > 1 ? "have" : "has"} seen him.` : ""}` : "";
+// `mark`: with his mark out of ten, which only somebody known to be a grown-up is told (sceneGate.js ageSaid); one under 18 is told nothing of it.
+const glance = (world, mark) => [appearanceText(world?.character, { brief: true }), mark && world?.character?.looks ? `Good-looking: ${world.character.looks} out of 10.` : ""].filter(Boolean).join(" ");
+// (A match's age is on their profile till they have a card.)
+const agedOf = (world, name, date) => ageSaid(world, name, { date }) || (Number(datingMatch(world?.phone, name)?.age) >= 18 ? "adult" : "");
+export const hisLooksLine = (world, name, { date = "" } = {}) => {
+  const age = agedOf(world, name, date), told = age === "under" ? "" : glance(world, age === "adult");
+  return told && knowsHisLooks(world, name) ? `You know how he looks: ${told}` : "";
+};
+// The same for a group, said once: nothing of it with anybody under 18 there, and his mark only where all are known to be grown up.
+export const groupLooksLine = (world, names, { date = "" } = {}) => {
+  const ages = list(names).map((name) => agedOf(world, name, date)), told = ages.includes("under") ? "" : glance(world, ages.every((age) => age === "adult"));
+  const seen = told ? list(names).filter((name) => knowsHisLooks(world, name)) : [];
+  return seen.length ? `How he looks: ${told}${seen.length < names.length ? ` Only ${seen.join(", ")} ${seen.length > 1 ? "have" : "has"} seen him.` : ""}` : "";
 };
 // How the dating app weighs his looks: by the mark he gave himself. i18n-ignore: the model's, never shown.
 export const datingLikesLine = (world) => (world?.character?.looks
