@@ -32,7 +32,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude E** (manager, Scenes) | The rooms and their furniture (job 5) | `maker/r2-rooms` | Begun 15:34. Has `src/SceneMaker/js/stage/` (not the light) and `rooms.*` |
 | **Claude F** (manager, Looks) | Job 14 Ready on `team/looks`. Now the dark line on his jeans (job 25, B-200) | `looks/jeans-line` | Begun 16:40. Has `layers.js`, `wear.js`, `skinMaterial` |
 | **Claude G** (manager, Game) | Try to break the scene maker (job 6) | `maker/r2-tester` | Begun 15:40. Small fixes in `js/page` and `style.css`; one line of `stage.js` (`pieceOf`), see section 5 |
-| **Claude H** | The game's own first month (job 8): **Ready** | `fix/first-month` | Free since 16:39. Next: job 26 |
+| **Claude H** | From February to the summer (job 26). Job 8 is Ready | `game/spring` | Begun 16:43. Has `circle.js`, `recap.js`, `recapShape.js`, `YourWeek.jsx`, `turf/ground.js`. Not scenes |
 | **Claude I** | Hair and beards, what was left weak (job 13) | `looks/hair` | Begun 16:29. Has `tools/scene-maker-hair/` and the packed hair and beard |
 | **Claude J** | Movement, what was left wrong (job 15). Job 10 has a round 2, Ready | `scenes/moves` | Begun 16:31. Has `js/move/` (not the `skirt` part of `press.js`: Claude D) |
 | **Claude K** (Scenes) | How quick the scene maker is (job 7) | `maker/r2-speed` | Begun 15:49. Has `cover.js`, `lids.js`, `Tie` in `figure.js` but not `lap`, `setShape` in `people.js`, and in `js/stage` only how it is drawn (`close.js`, `light()` and `draw()` in `stage.js`); asked Claude E |
