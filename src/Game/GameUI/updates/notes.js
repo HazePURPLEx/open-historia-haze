@@ -53,6 +53,52 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // wornPanel.jsx, things.css, useCarry.js, HisFigure.jsx, runtime/bodyScreen.js (docs/integration/inventory/screen.md).
+  {
+    id: "2026-12-on-your-body",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Everything on your body",
+      items: [
+        "Your Things page shows you with a place for everything: head to feet, both hands, both wrists, pockets, a holster and every bag you have with you.",
+        "Press a place to see what's in it and what could be, or drag a thing from one place to another. On a phone, hold it for a moment first.",
+        "Have a glass, smoke one or share it with a friend, straight from the page. At the top it says how clear-headed you are.",
+        "Say where a thing goes, whether it's hidden, and whether it's something to drink or smoke, under Change.",
+        "At the bottom you read exactly what your Advisor is told of what you have on you.",
+      ],
+    }],
+  },
+  // updateNotices.js, phoneMoney.jsx TakeCash, runtime/phoneLife.js takeOutCash, character.js withThingsAlong.
+  {
+    id: "2026-12-cash-button",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Cash, and moving home",
+      items: [
+        "A new player gets no old update notices before the first screen. Press the logo on the menu to read them all.",
+        "Take cash out of the bank yourself: there is a button in the Bank, and one on the black market.",
+        "Give up a home and what you kept there comes with you, instead of staying in the old room.",
+      ],
+    }],
+  },
+  // AI/requestBudget.js noteAfterJump, runtime/firmSays.js, nativeEvents/state.js dayPast, phoneMoney.jsx (docs/integration/left-over).
+  {
+    id: "2026-12-counted",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "What it really takes",
+      items: [
+        "Under the skip buttons it says how many AI requests the last skip sent, counted as they went. It used to say 1 when three were sent.",
+        "A new business says when it will pay its way by how it's really growing: about 4 months for a café, not 8.",
+        "The reminder of a date you remember goes by itself once that day is past.",
+        "Something you do in the chat before reading the last events shows the day it was done, the same as in your records.",
+        "Your bank lists only your own bank's money, not £0 lines for what one of your other identities paid.",
+      ],
+    }],
+  },
   // runtime/taking.js, drugs.js, belongings.js, character.js (docs/integration/inventory/taking.md).
   {
     id: "2026-12-drink-and-smoke",
@@ -64,6 +110,8 @@ const NEW_UPDATES = [
         "Tell your Advisor you have a glass of your whisky and one glass goes, not the bottle. Cigarettes go one at a time too.",
         "Three drinks in a day make you tipsy, five drunk, eight very drunk. Drinks in a pub count. It wears off over a few hours, and a new day clears it.",
         "What you take from the black market works through your Advisor as it does from your phone. A second one the same day and you're very high.",
+        "Share it: tell your Advisor who has a glass with you, or offer it by text. They may say no, and nobody under 18 is ever offered any.",
+        "The day after eight drinks or more you look and sound it, and people may tease you. Switch it off in the settings of your You screen.",
         "Whoever you talk to can tell. It never changes your words, stops anything you do or costs you anything.",
         "Say what goes where: a beanie on your head, your phone in your right hand, a pistol in its holster, papers in your backpack. People see what you wear and what's in your hands.",
       ],
@@ -131,6 +179,7 @@ const NEW_UPDATES = [
         "Undo takes back one thing at a time, even straight after another Undo.",
         "In a low window all nine tools can be reached.",
         "A name you've typed stays while you try other looks, and Ctrl+S saves while you're typing.",
+        "Pick somebody new in the scene maker and they come all at once. Before, they had the last person's hair and clothes for a moment.",
       ],
     }],
   },
