@@ -50,7 +50,7 @@
 
 .oh-flat .oh-flat-key[data-many] { border-radius: 14px; flex-wrap: wrap; row-gap: 4px; }
 .oh-flat-key[data-many] li { white-space: nowrap; }
-.oh-flat-here { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; display: grid; max-height: min(22rem, 60vh); max-width: min(19rem, calc(100vw - 16px)); overflow: auto; overscroll-behavior: contain; padding: 6px; position: fixed; z-index: 3; }
+.oh-flat-here { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; display: grid; max-height: min(22rem, 60vh); max-width: min(19rem, calc(100vw - 16px)); overflow: auto; overscroll-behavior: contain; padding: 6px; position: fixed; z-index: 9999; }
 .oh-flat-here .oh-area { font-size: 15px; padding: 8px 10px 10px; }
 .oh-area > b { font-size: 18px; }
 .oh-area p { margin: 4px 0 0; }

@@ -12,11 +12,12 @@ export const openLife = ({ kind, name }) => {
 };
 const Icon = ({ kind }) => <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{(LIFE_ICONS[kind] || LIFE_ICONS.people).paths.map((path) => <path key={path} d={path} />)}</svg>;
 
-// A small box by a place on the map, `at` on the screen: under it, or over it where there is no room, and never off the edge.
+// A small box by a place on the map, `at` on the screen: under it, or over it where there is no room, and never off the edge
+// (nor, on a phone, on the bar at the bottom).
 export function HereBox({ at: [x, y], label, className = "", onClose, children }) {
   const box = useRef(null), [spot, setSpot] = useState({ left: x, top: y, visibility: "hidden" });
   useLayoutEffect(() => {
-    const own = box.current, settle = () => { const { offsetWidth: wide, offsetHeight: high } = own, under = y + 18; setSpot({ left: Math.max(8, Math.min(window.innerWidth - wide - 8, x - wide / 2)), top: under + high + 8 < window.innerHeight ? under : Math.max(8, y - 18 - high) }); };
+    const own = box.current, settle = () => { const { offsetWidth: wide, offsetHeight: high } = own, under = y + 18, low = window.innerHeight - (window.innerWidth <= 760 ? 72 : 8); setSpot({ left: Math.max(8, Math.min(window.innerWidth - wide - 8, x - wide / 2)), top: under + high < low ? under : Math.max(8, Math.min(y - 18 - high, low - high)) }); };
     settle();
     own.querySelector("button")?.focus({ preventScroll: true });
     // (What is in it can grow: a price asked about before it is paid.)

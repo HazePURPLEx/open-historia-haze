@@ -10,3 +10,12 @@
 .oh-under-you ul { list-style: none; margin: .5rem 0; padding: 0; }
 .oh-under-you li { display: flex; gap: .8rem; justify-content: space-between; }
 .oh-win .oh-under-how, .oh-under-how { margin: .9rem .2rem; }
+.oh-street-his > h4 { font-size: .95rem; margin: .8rem 0 .1rem; }
+.oh-win .oh-street-his ul { margin: 0; }
+.oh-win .oh-street-his li { align-items: center; flex-wrap: nowrap; border: none; border-top: 1px solid var(--line); margin: 0; padding: .4rem 0; }
+.oh-street-his li > div { flex: 1; min-width: 0; }
+.oh-street-his li b, .oh-street-his li span { display: block; overflow-wrap: anywhere; }
+.oh-street-his li span { color: var(--soft); font-size: .86rem; }
+.oh-street-his li > button { background: transparent; border: 1px solid rgba(244, 241, 234, .3); border-radius: 999px; color: var(--ink); cursor: pointer; flex: none; font: inherit; font-size: .88rem; font-weight: 700; min-height: 2.75rem; padding: .3rem .95rem; }
+.oh-street-his li > button[data-strong] { border-color: var(--gold); color: var(--gold); }
+.oh-street-his li > button:disabled { cursor: default; opacity: .5; }

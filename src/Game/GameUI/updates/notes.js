@@ -79,22 +79,50 @@ const NEW_UPDATES = [
         "It draws more lightly while things move and as sharply as your screen can show once they stop. If your computer is busy for a moment, the picture gets its quality back afterwards.",
         "The small moving pictures in a scene stay sharp now. They used to turn blocky after a second.",
         "New light in every room: black is black, skin has depth and faces have a lit side and a shaded one.",
+        "Eleven faces to start from for her and eight for him, with fourteen more sliders for the face, an age, freckles, beauty marks and scars. They're under Body.",
+        "Everybody in your game you haven't made has a look of their own from their name: a face, a build, hair and clothes, the same every time.",
+        "Surprise me, under People, makes somebody new.",
+        "New hair: soft hairlines, real strands, nine new styles for her and five for him, and beards that grow from the skin.",
+        "Seraphina, Valeria and Sophie are three different women now.",
       ],
     }],
   },
-  // runtime/turf, PoliticalMap/turfOver.js, power/UnderworldTab.jsx (S-2, steps 1 and 2).
+  // runtime/turf, PoliticalMap/turfOver.js, power/UnderworldTab.jsx (S-2).
   {
     id: "2026-12-turf-and-gangs",
-    kind: "minor",
+    kind: "major",
     date: "2026-12-25",
     banners: [{
-      title: "Turf and gangs",
-      items: [
-        "London is cut up between seven gangs, each with a boss, men and streets of its own. Open the United Kingdom on the Political map and press Turf to see whose is whose.",
-        "Press an area to fight for it or buy it. You see the days or the price first, and a fight you start is always won.",
-        "Streets you hold are gold on the map. They pay you in cash, and their men are yours.",
-        "You can join with a whole gang, buy it out or take it over. It's all on a new page, Underworld, in Power.",
-        "Whatever you take counts for the Warlord: it's on his ledger with your enemies.",
+      theme: "theStreets",
+      title: "Turf and Gangs",
+      subtitle: "London is cut up, and it can be yours",
+      lead: "Seven gangs hold London's boroughs. Take their streets one by one or a whole gang at once, and run what you like on them. It's open whichever life you live, and it all counts for the Warlord.",
+      sections: [
+        {
+          heading: "Turf on the map",
+          icon: "flag",
+          items: [
+            "Open the United Kingdom on the Political map and press Turf to see whose streets are whose. Yours are gold.",
+            "Press a borough to fight for it or buy it. You see the days or the price first, and a fight you start is always won.",
+            "Streets you hold pay you in cash, and their men are yours.",
+          ],
+        },
+        {
+          heading: "The gangs",
+          icon: "swords",
+          items: [
+            "Each has a boss, men and streets of its own. They're all on a new page, Underworld, in Power.",
+            "Take one over, buy it out, or join with it and count its men as yours.",
+          ],
+        },
+        {
+          heading: "What you run there",
+          icon: "book",
+          items: [
+            "Hire dealers, set up rackets and open an escort house. Each says what it costs and brings before you pay.",
+            "The women at the house asked to work there. Each keeps most of what she earns and goes when she said she would.",
+          ],
+        },
       ],
     }],
   },
