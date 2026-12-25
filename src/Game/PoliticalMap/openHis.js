@@ -24,6 +24,9 @@ const bringToCard = (id) => {
     card.tabIndex = -1;
     card.scrollIntoView({ block: "center" });
     card.focus({ preventScroll: true });
+    // (Marked while it is the one he came for: a browser shows no ring round what a press of the mouse led to, and there can be dozens of cards.)
+    card.style.outline = "3px solid #ffc04a";
+    card.addEventListener("blur", () => { card.style.outline = ""; }, { once: true });
   };
   requestAnimationFrame(look);
 };

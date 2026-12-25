@@ -14,6 +14,7 @@ import { useBackToClose } from "../../runtime/backToClose.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { changedSince, countryView2, hisRobots, mapLayers, provincesOf, provinceView } from "../../runtime/regions/index.js";
+import { hisMarks } from "../../runtime/regions/view.js";
 import { useTopRow } from "./topRow.js";
 import { keptOf, regionsOf } from "../../runtime/regions/kept.js";
 import { tableProvince } from "../../runtime/regions/provinces.js";
@@ -186,6 +187,8 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   // And the people and places in his life, on the same two.
   const owned = useMemo(() => (world ? ownedOnMap(world, { date, find, player, provinceAt: (lng, lat) => provinceAt(today, ...placeOf(lng, lat), NEAR_KM)?.id || "", centreOf: (id) => { const at = today.province.get(id)?.shape.name; return at ? { lng: lngOf(at[0]), lat: latOf(at[1]) } : null; } }) : NOTHING_OWNED), [world, date, find, player, today]);
   const things = owned.things, unplaced = owned.waiting, life = useMemo(() => (showRobots ? lifeOn(things, model) : NO_LIFE), [things, showRobots, model]);
+  // How strong he is, the gold edges: on the map as it is and on Yours, clear of the other buttons, and not while he watches days gone by.
+  const edges = !watched && (!layer || layer.key === "yours"), strong = useMemo(() => (world && edges ? hisMarks(world, { ...when, player }) : null), [world, when, player, edges]);
   // Whose streets are whose in the city he looks at (the Turf button).
   const ground = useMemo(() => (on?.turf ? cityGround(world, on.turf) : null), [world, on]), around = ground && street ? ground.find((one) => one.id === street.id) : null;
   const turf = useMemo(() => (ground ? { city: on.turf, ground, open: street?.id || "", fights: new Set(gangsOf(world).fights.flatMap((one) => (one.area ? [one.area] : ground.filter((area) => area.gang?.id === one.gang).map(({ id }) => id)))) } : null), [world, on, ground, street]);
@@ -194,7 +197,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   const cityOn = turf?.city.province || "", been = useRef(0);
   useEffect(() => { if (cityOn && been.current !== toTurf) { been.current = toTurf; map.current?.flyTo(model.province.get(cityOn).shape.box, phone ? 1 : 0.88, 14); } }, [cityOn, toTurf, model, phone]);
   useLayoutEffect(() => { map.current?.show({ turf }); }, [turf]);
-  useLayoutEffect(() => { map.current?.show({ land, pick, home, coloured: on?.spread ? on : null, wars: Boolean(on?.wars), hurt, him, places, robots, life }); }, [land, pick, home, on, hurt, him, places, robots, life]);
+  useLayoutEffect(() => { map.current?.show({ land, pick, home, coloured: on?.spread ? on : null, wars: Boolean(on?.wars), hurt, him, places, robots, life, strong, redraw: () => map.current?.draw() }); }, [land, pick, home, on, hurt, him, places, robots, life, strong]);
   useEffect(() => setHere(null), [land, pick, life]);
   // The wars on the day he is looking at: those of the country he has open lit on both sides, each side in a colour of its own.
   const wars = watching.wars, playing = Boolean(watch?.playing && watch.at < watch.last);
