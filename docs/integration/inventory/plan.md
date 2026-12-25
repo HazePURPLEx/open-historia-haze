@@ -1,6 +1,6 @@
 # The inventory on his body: design and job board
 
-**Status, 25 December: waits for the owner's yes. Nobody builds any of it before that.** Designed by Claude B at the owner's request; the main team builds it once he approves.
+**Status, 25 December 17:10: approved by the owner. For the main team to build.** Designed by Claude B at his request.
 
 What he asked for: "a proper body type inventory system that works with the advisor and has body parts where items can be allocated", and "a option where your taking items like drugs, smoking, drinking etc."
 
@@ -9,7 +9,7 @@ What he has already decided:
 - no limits on carrying;
 - no numbers on items, unless they help the Advisor (they do not: a few words do it better);
 - the amount he takes matters;
-- small downsides are fine if they do not make the game less fun;
+- one small downside: the hangover;
 - other people can join in;
 - no major slowdowns.
 
@@ -87,13 +87,11 @@ Offering stays as `canOffer` and `TAKES > yes|no` have it: known to be 18 or ove
 
 **Sex scenes** (`docs/agents/adult-content.md`): they are not told about drink or drugs, and `sceneGate` does not start one on a day when either of them is drunk, very drunk or high, and says so in one line. Fine or tipsy changes nothing.
 
-### 5. Three small downsides, each with its own switch (to be approved)
+### 5. One small downside, with its switch
 
-- **Rough morning:** the day after "very drunk" he looks and sounds it, and people may tease him. One line, gone the next day, no stat touched. A skip that passes over that day passes over this too.
-- **What did I do?** the Advisor can tell him about last night, only from what is on record.
-- **Smell of smoke:** people close by may notice, as they do a scent. That day only.
+- **Hangover:** the day after "very drunk" he looks and sounds it, and people may tease him. One line, gone the next day, no stat touched. A skip that passes over that day passes over this too.
 
-No addiction, no police, no numbers.
+That is the only one. No addiction, no police, no numbers.
 
 ### 6. No slowdown
 
@@ -123,14 +121,14 @@ Measured on a machine with **no graphics card** (software drawing), so a normal 
 | 6 | **Scenes wear what he has on.** New scenes only; he can still change it there | `figureMatch.js`, scene opening | 5 | saved scenes are unchanged |
 | 7 | **Shop and starting things.** Hats, gloves, bags, holsters, drink, tobacco; Rise to Power's things get places | `shop.js`, `phoneShop.jsx`, `scripts/scenarios/rise-to-power/` (then run its script, never edit the zip) | 1, 2 | his words in the scenario are unchanged |
 | 8 | **Sharing.** In person, by text, through the Advisor; the scene gate | `drugs.js` offers, `phone.jsx`, `sceneGate.js` | 2, 3 | under 18 or age unknown is refused; no is kept to |
-| 9 | **The three downsides** and their switches | `taking.js`, settings | 2, 3 | off means nothing is sent |
+| 9 | **The hangover** and its switch | `taking.js`, settings | 2, 3 | off means nothing is sent |
 | 10 | **Play it through** with the pretend AI: twenty things said, an old save, phone width, opening time. Then the update notice | tests, `updates/notes.js` | all | no paid AI call was made |
 
 2, 4 and 5 can go at the same time once 1 is joined. 3, 7 and 8 meet in `character.js` and `drugs.js`: one after another.
 
-## For the owner to decide
+## What the owner decided (25 December, 17:10)
 
-1. The screen and the places.
-2. The three small downsides: keep all, or drop any.
-3. New scenes dress his figure in what he has on (suggested: yes).
-4. Up to 300 more characters to the AI for the Advisor and 150 for a skip (suggested: yes).
+1. The screen and the places: fine as they are.
+2. Downsides: the hangover only. "What did I do?" and the smell of smoke are out.
+3. New scenes dress his figure in what he has on: yes.
+4. Up to 300 more characters to the AI for the Advisor and 150 for a skip: yes. More than that needs him first.
