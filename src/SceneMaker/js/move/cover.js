@@ -3,7 +3,7 @@
 //
 // A place is taken back to where it would be if they stood at rest, bone by bone, and asked there: the trunk is one tube round an upright line, the
 // head another, and every arm and leg one along its bones. What hangs loose (a skirt, hair) is not counted: that gives way (press.js).
-import { clamp, mix, put, set, spin, sub, unspin, v3 } from "./math.js";
+import { clamp, mix, put, set, spin, sub, v3 } from "./math.js";
 import { N, SIDES } from "./rig.js";
 
 const ROUND = 24, TAU = Math.PI * 2, a = v3(), b = v3(), c = v3(), n1 = v3();
@@ -57,7 +57,7 @@ export class Cover {
     [["upperarm01", "lowerarm01"], ["lowerarm01", "lowerarm02"], ["upperleg01", "lowerleg01"], ["lowerleg01", "lowerleg02"]].forEach(([x, y], q) => SIDES.forEach((s, k) => { const t = T[3 + q * 2 + k], r0 = B.radius[N[`${x}.${s}`]] * .92, r1 = B.radius[N[`${y}.${s}`]] * .92; for (let i = 0; i < 9; i += 1) for (let j = 0; j < ROUND; j += 1) t.r[i * ROUND + j] = mix(r0, r1, i / 8); })); for (let k = 0; k < 2; k += 1) { const t = T[11 + k], r = B.radius[N[`upperarm01.${SIDES[k]}`]] * .9; for (let i = 0; i < t.rows; i += 1) for (let j = 0; j < ROUND; j += 1) t.r[i * ROUND + j] = mix(.05, r, i / (t.rows - 1)); } T.forEach((t) => { t.n = 1; }); }
   // Which stretch of which tube each bone carries, and how far from the bone's end anything of it can be.
   asks() {
-    const { body: B, tubes: T } = this, L = this.list = [], put_ = (k, bone, lo, hi) => { const t = T[k]; let far = 0; for (let i = 0; i < t.rows; i += 1) { const u = i / (t.rows - 1); if (u < lo - .15 || u > hi + .15) continue; for (let j = 0; j < ROUND; j += 1) { const d = Math.hypot(t.r[i * ROUND + j], (clamp(u, lo, hi) - this.of(t, B.R[bone])) * t.long, this.off(t, B.R[bone])); if (d > far) far = d; } } L.push({ k, bit: 1 << k, bone, lo, hi, far: (far + .012) ** 2, t, R: B.R[bone], cap: k === 2 }); }, h = T[0].long;
+    const { body: B, tubes: T } = this; for (const t of T) { const m = Array.from({ length: t.rows }, (_, i) => { let v = 0; for (let j = 0; j < ROUND; j += 1) v = Math.max(v, t.r[i * ROUND + j]); return v; }); t.tops = Float64Array.from({ length: t.rows - 1 }, (_, i) => Math.max(m[i], m[i + 1])); } const L = this.list = [], put_ = (k, bone, lo, hi) => { const t = T[k]; let far = 0; for (let i = 0; i < t.rows; i += 1) { const u = i / (t.rows - 1); if (u < lo - .15 || u > hi + .15) continue; for (let j = 0; j < ROUND; j += 1) { const d = Math.hypot(t.r[i * ROUND + j], (clamp(u, lo, hi) - this.of(t, B.R[bone])) * t.long, this.off(t, B.R[bone])); if (d > far) far = d; } } L.push({ k, bit: 1 << k, bone, lo, hi, far: (far + .012) ** 2, t, R: B.R[bone], cap: k === 2 }); }, h = T[0].long;
     for (let i = 0; i < 6; i += 1) put_(0, i, (i ? (B.R[i][1] - this.low) / h : 0) - .025, (i < 5 ? (B.R[i + 1][1] - this.low) / h : 1) + .025); put_(1, 7, 0, 1); put_(2, 9, 0, 1);
     for (let k = 0; k < 2; k += 1) { const A = B.a[k].ids, E = B.l[k].ids; put_(3 + k, A[2], 0, .5); put_(3 + k, A[3], .5, 1.03); put_(5 + k, A[4], -.02, .55); put_(5 + k, A[5], .55, 1); put_(7 + k, E[0], .06, .5); put_(7 + k, E[1], .5, 1.03); put_(9 + k, E[2], -.03, 1); put_(11 + k, A[0], .1, .5); put_(11 + k, A[1], .5, 1); } }
   of(t, p) { t.where(p, a); return a[0]; }
@@ -65,9 +65,15 @@ export class Cover {
   // How far under the surface a place is, whichever part it is in (`this.part`), and which way out (`o`). `skip`: parts that don't count, as bits.
   // Less than nothing: how far off it is; -1 where there is nothing near. `near`: how far off still counts as near.
   depth(p, o = null, skip = 0, near = .04) {
-    const { P, Q } = this.body; let best = -1; const more = near * near + .5 * near; for (const e of this.list) { if (skip & e.bit) continue; const w = P[e.bone], x = p[0] - w[0], y = p[1] - w[1], z = p[2] - w[2]; if (x * x + y * y + z * z > e.far + more) continue; set(b, x, y, z); unspin(b, Q[e.bone], b); const r = e.R; b[0] += r[0]; b[1] += r[1]; b[2] += r[2]; const t = e.t; t.where(b, a); // (Past its own stretch a part fades out, so that nothing jumps where one bone's hands over to the next one's.)
-      const past = e.cap ? 0 : Math.max(0, e.lo - a[0], a[0] - e.hi) * t.long; if (past > .05) continue; let d = t.at(a[0], a[1]) - a[2] - past * 1.6, end = 0; if (e.cap) { const under = a[0] * t.long, over = (1 - a[0]) * t.long; if (under < d) { d = under; end = -1; } if (over < d) { d = over; end = 1; } } if (d <= best) continue; best = d; this.part = e.k; this.t = a[0]; if (o && end) { set(c, t.w[0] * end, t.w[1] * end, t.w[2] * end); spin(o, Q[e.bone], c); } else if (o) { const C = Math.cos(a[1]), S = Math.sin(a[1]), u = t.u, v = t.v; set(c, u[0] * C + v[0] * S, u[1] * C + v[1] * S, u[2] * C + v[2] * S); spin(o, Q[e.bone], c); } }
-    return best; }
+    const { P, Q } = this.body, L = this.list, px = p[0], py = p[1], pz = p[2], more = near * near + .5 * near; let best = -1, won = null, end = 0, along = 0, round = 0;
+    // (Asked hundreds of thousands of times for one move: so every part is first asked only whether it could be the one, and which way out is worked out once, at the end.)
+    for (let i = 0; i < L.length; i += 1) {
+      const e = L[i]; if (skip & e.bit) continue; const w = P[e.bone], x = px - w[0], y = py - w[1], z = pz - w[2]; if (x * x + y * y + z * z > e.far + more) continue;
+      const q = Q[e.bone], qx = -q[0], qy = -q[1], qz = -q[2], qw = q[3], tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x), r = e.R, t = e.t, O = t.o, W = t.w, U = t.u, V = t.v, bx = x + qw * tx + qy * tz - qz * ty + r[0] - O[0], by = y + qw * ty + qz * tx - qx * tz + r[1] - O[1], bz = z + qw * tz + qx * ty - qy * tx + r[2] - O[2], a0 = (bx * W[0] + by * W[1] + bz * W[2]) / t.long;
+      // (Past its own stretch a part fades out, so that nothing jumps where one bone's hands over to the next one's.)
+      const past = e.cap ? 0 : Math.max(0, e.lo - a0, a0 - e.hi) * t.long; if (past > .05) continue; const ue = bx * U[0] + by * U[1] + bz * U[2], vf = bx * V[0] + by * V[1] + bz * V[2], last = t.rows - 1, row = Math.min(t.rows - 2, Math.floor(clamp(a0, 0, 1) * last)); if (t.tops[row] - Math.sqrt(ue * ue + vf * vf) - past * 1.6 < best - 1e-6) continue;
+      const a1 = Math.atan2(vf, ue); let d = t.at(a0, a1) - Math.hypot(ue, vf) - past * 1.6, to = 0; if (e.cap) { const under = a0 * t.long, over = (1 - a0) * t.long; if (under < d) { d = under; to = -1; } if (over < d) { d = over; to = 1; } } if (d <= best) continue; best = d; won = e; end = to; along = a0; round = a1; }
+    if (!won) return best; this.part = won.k; this.t = along; if (o) { const t = won.t; if (end) set(c, t.w[0] * end, t.w[1] * end, t.w[2] * end); else { const C = Math.cos(round), S = Math.sin(round), u = t.u, v = t.v; set(c, u[0] * C + v[0] * S, u[1] * C + v[1] * S, u[2] * C + v[2] * S); } spin(o, Q[won.bone], c); } return best; }
   // A place on the trunk's surface, at height `y` as they stand at rest and `th` round it (0 in front, 90 degrees on their left), carried by `bone`; and
   // which way is out there, over a patch as big as a hand.
   surface(bone, y, th, o, n) {
