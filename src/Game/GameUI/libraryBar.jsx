@@ -2343,15 +2343,14 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     setCustomRegionData(null); setPickerOwnerOverrides(null); setPickerColors(null); setPickerBackground(null);
     setEditorError(null);
     setIsBusy(true);
-    // Before the await: createGame({setActive}) remounts the UI mid-flight and
+    // Before the await: activateGame remounts the UI mid-flight and
     // the remounted menu must come up closed, over the new game.
     setMenuOpen(false);
     try {
       // gamePatch merges — a full `game` write would REPLACE game.json and wipe
       // startDate/gameDate/round (the "Undated" bug). It rides on the create
-      // itself: patched in a second request, after `setActive` had switched to
-      // the game, the opening cover and the HUD named the scenario's default
-      // country until it landed.
+      // itself: patched in a second
+      // request, the opening cover and the HUD named the scenario's default country until it landed.
       const treasuryReview = await reviewTreasuryForFreshGame(scenario);
       if (treasuryReview === null) { setMenuOpen(true); return; }
       const canonicalCountry = toCountryName(countryCode);
@@ -2361,7 +2360,6 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
         scenarioId: scenario.id,
         ...(treasuryReview ? { treasuryReview } : null),
         ...(Object.keys(gamePatch).length ? { gamePatch } : null),
-        setActive: true,
       });
       // A scenario that also offers "Play as a person" seeds every game with that person's record: a country's game
       // drops it, so its Fortune, research and skills are the country's (newGameWorld.js withoutPersonRecord).
@@ -2370,6 +2368,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
         const seeded = await loadGameDetails(createdId).catch(() => null);
         const world = seeded?.data?.world;
         if (world && Object.hasOwn(world, "person")) await saveGame(createdId, { world: withoutPersonRecord(world) });
+        // Opened once it is written, never before (BUGS.md B-124).
+        await activateGame(createdId);
       }
       // The UI remounts around the new game, menu closed, and play begins. Its
       // editor is not opened: the call that did so ran in the instance being
@@ -2396,7 +2396,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     setEditorError(null);
     setIsBusy(true);
     setMenuOpen(false);
-    let gameId = null;
+    let gameId = null, opened = false;
     try {
       const treasuryReview = await reviewTreasuryForFreshGame(scenario);
       if (treasuryReview === null) { setMenuOpen(true); return; }
@@ -2408,7 +2408,6 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
         // opening cover reads it); the save below writes it again once the
         // faction is in the world it resolves against.
         gamePatch: { country: faction.name, ...(difficulty ? { difficulty } : null), economicDisplayCurrency: normalizeEconomicDisplayCurrency(displayCurrency) },
-        setActive: true,
       });
       gameId = details.game.id;
 
@@ -2420,9 +2419,12 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       const { world, name, color: hexColor } = worldWithFaction(await readNewGameWorld(gameId, faction.name), faction);
 
       await saveGame(gameId, { world, gamePatch: { country: name, ...(difficulty ? { difficulty } : null) } });
+      // Opened only now that he is in it: opened first, the game came up on the screens of a game without him till it was read again (B-124).
+      await activateGame(gameId, { enter: false });
+      opened = true;
 
-      // Colour and flag live in their own runtime assets. createGame set this game
-      // active, so JSON_URLS.colors/flags now resolve to it — and reading them gives
+      // Colour and flag live in their own runtime assets. This game is the
+      // active one now, so JSON_URLS.colors/flags now resolve to it — and reading them gives
       // the EFFECTIVE asset (the scenario's, since a fresh game has none of its own).
       // Read-merge-write materialises that whole palette into the game with the
       // faction added; writing only the faction would shadow the scenario file and
@@ -2438,8 +2440,9 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
           await writeJson(JSON_URLS.flags, { ...flags, [name]: faction.flag }, { pretty: true });
         } catch { /* flag is cosmetic */ }
       }
+      await activateGame(gameId);
     } catch (nextError) {
-      if (gameId) {
+      if (opened) {
         // Activated already: the remounted UI opens the game and says why.
         handOffAfterActivation({ gameId, editor: true, error: nextError.message });
       } else {
@@ -2471,7 +2474,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     setEditorError(null);
     setIsBusy(true);
     setMenuOpen(false);
-    let gameId = null;
+    let gameId = null, opened = false;
     try {
       const treasuryReview = await reviewTreasuryForFreshGame(scenario);
       if (treasuryReview === null) { setMenuOpen(true); return; }
@@ -2481,7 +2484,6 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
         name: `${name} — ${scenario.name}`,
         scenarioId: scenario.id,
         gamePatch: { country: name, ...(difficulty ? { difficulty } : null), economicDisplayCurrency: normalizeEconomicDisplayCurrency(displayCurrency) },
-        setActive: true,
       });
       gameId = details.game.id;
       // The same read-merge-write as a faction (see startGameForFaction): saveGame
@@ -2489,6 +2491,9 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       const { world, key, color: hexColor } = worldWithPlayerGroup(await readNewGameWorld(gameId, name), group);
 
       await saveGame(gameId, { world, gamePatch: { country: key, ...(difficulty ? { difficulty } : null) } });
+      // Opened only now that he is in it (as for a faction; BUGS.md B-124).
+      await activateGame(gameId, { enter: false });
+      opened = true;
 
       try {
         const colors = await readJson(JSON_URLS.colors, { defaultValue: {}, force: true });
@@ -2500,8 +2505,9 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
           await writeJson(JSON_URLS.flags, { ...flags, [key]: group.flag }, { pretty: true });
         } catch { /* flag is cosmetic */ }
       }
+      await activateGame(gameId);
     } catch (nextError) {
-      if (gameId) {
+      if (opened) {
         handOffAfterActivation({ gameId, editor: true, error: nextError.message });
       } else {
         setMenuOpen(true);
