@@ -13,15 +13,16 @@ def m(V):
     return d
 BASE=dict(face=.875,nose=.380,philt=.142,chin=.338,cheek=1.055,jaw3=.93,jaw=.81,jaw5=.60,chinw=.41,wing=.238,eyew=.225,inter=.262,open=.070,tilt=.025,mouth=.405,upper=.070,lower=.088,tip=.110,bridge=.205,pog=-.032,lipz=.022,lowz=.003,sul=-.046,glab=-.004,browz=.030,tipy=.120,brow=.195,cheekz=-.50,noseline=.0,eyez=.10,corner=-.003)
 W=dict(
- bestFine=dict(face=.900,nose=.398,philt=.142,chin=.350,jaw=.828,jaw5=.622,chinw=.43,inter=.256,eyew=.214,open=.061,tilt=.030,brow=.180,mouth=.388,upper=.060,lower=.078,tip=.112,bridge=.215,wing=.230,pog=-.020),
+ bestFine=dict(face=.900,nose=.402,philt=.142,chin=.350,jaw=.828,jaw5=.622,chinw=.43,inter=.256,eyew=.212,open=.060,tilt=.017,brow=.176,mouth=.390,upper=.060,lower=.078,tip=.112,bridge=.215,wing=.230,pog=-.020),
  bestWarm=dict(face=.858,nose=.362,philt=.144,chin=.338,jaw=.815,jaw5=.605,chinw=.42,wing=.246,tip=.104,tipy=.127,eyew=.236,open=.081,inter=.272,tilt=.018,mouth=.432,upper=.070,lower=.092,brow=.206,pog=-.036,corner=.004),
- bestDark=dict(face=.882,nose=.385,philt=.138,chin=.342,cheek=1.07,jaw=.788,jaw5=.572,chinw=.392,tilt=.036,eyew=.232,open=.067,inter=.258,wing=.232,tip=.115,mouth=.408,upper=.078,lower=.095,brow=.205,browz=.034,cheekz=-.485))
-def solve(t,lam=.14,rounds=6,start=None,sharp=.35):
-    t={**BASE,**t}; ks=list(t); sd=dict(zip(m(N),np.sqrt(((np.array([list(m(N+I[i]).values()) for i in range(40)])-np.array(list(m(N).values())))**2).sum(0)))); s=np.array([sd[k]*sharp for k in ks]); T_=np.array([t[k] for k in ks]); w=np.zeros(40)
+ bestDark=dict(face=.882,nose=.385,philt=.138,chin=.342,cheek=1.07,jaw=.788,jaw5=.572,chinw=.392,tilt=.040,eyew=.232,open=.067,inter=.258,wing=.220,tip=.124,mouth=.408,upper=.078,lower=.095,brow=.205,browz=.034,cheekz=-.485))
+def solve(t,lam=.14,rounds=6,sharp=.35,first=()):
+    # first: the measures that matter most for this one
+    t={**BASE,**t}; ks=list(t); sd=dict(zip(m(N),np.sqrt(((np.array([list(m(N+I[i]).values()) for i in range(40)])-np.array(list(m(N).values())))**2).sum(0)))); s=np.array([sd[k]*sharp*(.4 if k in first else 1) for k in ks]); T_=np.array([t[k] for k in ks]); w=np.zeros(40)
     f=lambda w:(lambda d:np.array([d[k] for k in ks]))(m(N+np.tensordot(w,I,1)))
     for _ in range(rounds):
         r=f(w); J=np.array([(f(w+.3*np.eye(40)[i])-r)/.3 for i in range(40)]).T/s[:,None]; w=np.linalg.solve(J.T@J+lam*4*np.eye(40),J.T@((T_-r)/s+J@w))
     return w,dict(zip(ks,f(w)))
 if __name__=='__main__':
     for k,t in W.items():
-        w,d=solve(t,lam=.26 if k=='bestDark' else .14); print(" '%s':dict(mix=[%s]),"%(k,','.join('%g'%round(float(v),2) for v in w))); print('   #',' '.join('%s %.3f/%.3f'%(a,d[a],{**BASE,**t}[a]) for a in d))
+        w,d=solve(t,lam=.26 if k=='bestDark' else .14,first=('wing','tip','open') if k=='bestDark' else ()); print(" '%s':dict(mix=[%s]),"%(k,','.join('%g'%round(float(v),2) for v in w))); print('   #',' '.join('%s %.3f/%.3f'%(a,d[a],{**BASE,**t}[a]) for a in d))
