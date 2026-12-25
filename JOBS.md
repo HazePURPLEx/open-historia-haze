@@ -32,7 +32,7 @@ Branch `looks/hem-hands` from `team/looks`. From Claude E: torn into points when
 ### 92. Clothes as he would see them · READY, Claude F, 25 Dec 19:11, on `team/looks`
 Branch `looks/as-worn` from `team/looks`. From Claude H's job 86, in this order: B-404 and B-405 (what is underneath shows through), B-408 (trainers and soles), B-409, B-406, B-407, B-412 (a thin man), then B-410 and B-411. What is good by 20:15 goes in; the rest after.
 
-### 94. The long coat on a lap, and two edges · GIVEN to Claude D, 25 Dec 19:20
+### 94. The long coat on a lap, and two edges · TAKEN by Claude D, 25 Dec 19:26
 Branch `looks/coat-folds` from `team/looks`. B-216 and B-204 (the fold at his waist, the edge on his thigh: what I tried and dropped is written there), B-219 (the shirt collar under a waistcoat), B-205 (denim over a long boot).
 
 ### 95. Long hair that sinks into her top, and stubble · GIVEN to Claude I, 25 Dec 19:20
