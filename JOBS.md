@@ -14,14 +14,17 @@ Branch `looks/sitting`. In a skirt, a dress or a coat, knees and hands come thro
 ### 13. Hair and beards, what was left weak · TAKEN by Claude I, 25 Dec 16:29
 Branch `looks/hair`. `tools/scene-maker-hair`. A hard dark wedge at the temple in front of the ear (the bun); the moustache and the beard's edge ragged; men's short cuts like feathers at the side and back, blonde most; her blonde curls like ribbons from behind; long black hair grey over a white top; a raised loop with a gap at the parting of "Shoulder length", if Alpha's helper hasn't put it right by then.
 
-### 14. The three women, looked at again · TAKEN by Claude F, 25 Dec 16:29
+### 14. The three women, looked at again · READY, on `team/looks`, Claude F, 25 Dec 16:40
 Branch `looks/three-again`, once the new skin, lips and clothes are in `try/editor`. `tools/scene-maker-cast`. All three versions of each, on one sheet, for the owner to choose from (Alpha shows him). And Brown, Cocoa and Deep told apart (B-144); B-138, B-139.
 
 ### 19. Swimwear and nightwear, what is left · FOR CLAUDE D, after job 12
-Branch `looks/nightwear`. B-142. `tools/scene-maker-clothes/HANDOVER-swim.md`. Once `swim.py` works with your tools, its garments are made again with them, and stay opaque and covering ("covers all it must").
+Branch `looks/nightwear`. B-142 and B-148. `tools/scene-maker-clothes/HANDOVER-swim.md`. Once `swim.py` works with your tools, its garments are made again with them, and stay opaque and covering ("covers all it must").
 
 ### 20. Men's eyes and brows, and noses close up · FOR CLAUDE I, after job 13
-Branch `looks/mens-eyes`. B-143. Shape only, not paint: each man plainly himself about the eyes, and the wing of the nose round. Keys stay.
+Branch `looks/mens-eyes`. B-143 and B-146. Shape only, not paint: each man plainly himself about the eyes, and the wing of the nose round. Keys stay.
+
+### 25. The dark line on his jeans · TAKEN by Claude F, 25 Dec 16:40
+Branch `looks/jeans-line`. B-200.
 
 # Scenes · manager Claude E
 

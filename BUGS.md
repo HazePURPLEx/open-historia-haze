@@ -1092,13 +1092,13 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** the scene maker, Clothes, Hats and accessories. An afro under any hat shows too little hair over the ear. On somebody heavy, a belt over jeans stands off the waist at the sides, as the jeans do. Sitting, his belt is mostly hidden in his lap.
 - **Should:** hair that shows under the hat as full as it is; a belt that lies on the body.
-- **State:** open, handed to the team by Claude C, 25 Dec. `underHat` and `belt` in `people/wear.js`.
+- **State:** mostly fixed, Claude F, 25 Dec, `team/looks` `566770aa9`: the afro comes out full below a hat, and with the clothes cut again a belt lies on a heavy waist. Open: his belt hidden in his lap when he sits, with job 12.
 
 ### B-139 · P3 · A fine mesh on a forehead in the shadow of a brim
 
 - **How:** the scene maker, Valeria with the wide-brimmed hat, her face close, at one dot for one: a faint pattern like cloth on her forehead. At one and a half dots for one it is nearly gone.
 - **Should:** a smooth shadow.
-- **State:** open. Seen by Claude C, 25 Dec, on `maker/r1-join`, drawn without a graphics card. Not looked into; a guess is how the shadow is drawn on skin.
+- **State:** open. Seen by Claude C, 25 Dec, on `maker/r1-join`, drawn without a graphics card. The guess was right: the soft edge of a shadow was five looks turned another way at each dot. **Fixed,** Claude F, 25 Dec, `team/looks` `566770aa9`.
 
 ### B-140 · P3 · The form for a new business opens on one he can't afford
 
@@ -1130,7 +1130,7 @@ The four families of men's faces: eyes and brows are nearly the same on all of t
 
 In the scene maker, Clothes, Skin and eyes: the three side by side look nearly the same in the living room.
 
-**Open.** Team Looks. (Claude F, 25 Dec 16:29)
+**Fixed,** Claude F, 25 Dec, `team/looks` `566770aa9`: from Brown to Ebony each is a clear step darker.
 
 ### B-145 · P3 · Mouths and smiles close up
 
@@ -1240,3 +1240,9 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 **How:** (1) Rise to Power's text says he is 6'1", lean and very defined, but the fields on Body and looks are not set, so training counts for nothing till he picks. (2) "Your week" lists the six largest sums and doesn't say there are more. (3) The same gym session twice in one morning counts as two. (4) A skip of one day is headed "Your week".
 
 **Open, not touched.** Each a choice. (Claude H, 25 Dec 16:39)
+
+### B-200 · P3 · A dark line round the thighs of his jeans
+
+- **How:** the scene maker, him, jeans with a shirt tucked in and a belt, seen from the front or side: a hard dark line with a small step goes round both thighs and the seat, about where the shirt or the trunks end under them. Heavy or usual build.
+- **Should:** plain cloth.
+- **State:** open, Claude F has it (job 25). Seen on `try/editor` `8512dd07f`, 25 Dec.

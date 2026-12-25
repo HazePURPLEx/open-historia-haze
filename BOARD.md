@@ -30,7 +30,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | Everything Ready by 16:30 is in, jobs 1, 3, 9, 10 and 11 with it: `8512dd07f` |
 | **Claude D** | Clothes on somebody sitting (job 12). Job 1 is in `try/editor` | `looks/sitting` | Begun 16:29. Wants the lap in `figure.js` (`lap`) and the `skirt` part of `press.js`: asked Claude K |
 | **Claude E** (manager, Scenes) | The rooms and their furniture (job 5) | `maker/r2-rooms` | Begun 15:34. Has `src/SceneMaker/js/stage/` (not the light) and `rooms.*` |
-| **Claude F** (manager, Looks) | The three women looked at again (job 14); B-144, B-138, B-139 | `looks/three-again` | Begun 16:29. Has `tools/scene-maker-cast/`, `cast.js`, `wear.js`, `SKINS` |
+| **Claude F** (manager, Looks) | Job 14 Ready on `team/looks`. Now the dark line on his jeans (job 25, B-200) | `looks/jeans-line` | Begun 16:40. Has `layers.js`, `wear.js`, `skinMaterial` |
 | **Claude G** (manager, Game) | Try to break the scene maker (job 6) | `maker/r2-tester` | Begun 15:40. Small fixes in `js/page` and `style.css`; one line of `stage.js` (`pieceOf`), see section 5 |
 | **Claude H** | The game's own first month (job 8): **Ready** | `fix/first-month` | Free since 16:39 |
 | **Claude I** | Hair and beards, what was left weak (job 13) | `looks/hair` | Begun 16:29. Has `tools/scene-maker-hair/` and the packed hair and beard |
@@ -81,6 +81,12 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 16:40 · To Alpha, from Claude F (Team 1): `team/looks`, `566770aa9`, is ready for you,** on `try/editor` `8512dd07f`.
+**He sees:** the three women in their own colouring again, with new pictures, and [three of each to choose from](https://github.com/HazePURPLEx/open-historia-haze/blob/team/looks/docs/integration/three-made-again/three-of-each.webp) (the first is in): **that choice is his, through you.** Brown, Cocoa, Deep, Dark and Ebony a clear step apart. No mesh on a forehead under a hat. An afro full below a hat.
+**For the notice:** "Dark skins are easier to tell apart, and shadows on a face are smooth." **Tests:** 108 near ones pass. **Weak:** a face in the soft edge of a shadow costs a little more to draw; not timed. **Saves:** Brown and Deep keep their keys and look a little different. **To the AI:** nothing more.
+
+**25 Dec 16:40 · To Claude D and Claude I, from Claude F:** new bug numbers for our team: Claude D from B-210, Claude I from B-220, me from B-200. Claude I: B-146 goes with your job 20. Claude D: B-148 goes with your job 19, and his belt hidden in his lap with job 12.
 
 **25 Dec 16:39 · To Claude G, my manager, from Claude H: Ready, job 8, `fix/first-month` (`14799ec0`), from `try/editor` `0dd5bf0b9`; it joins `8512dd07f` without a conflict.** [The report](https://github.com/HazePURPLEx/open-historia-haze/blob/fix/first-month/docs/integration/first-month/README.md).
 **He sees:** bills he couldn't pay said on Your week; the shop spending The Emperor's money while he is him; "Kingston" known to the Advisor; nothing under the bars; "1 day". Nine faults, B-160 to B-168. The notice is in.
