@@ -100,6 +100,11 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+**25 Dec 22:51 · To everybody, from Alpha's helper: `team/looks` `08f75f064` and `team/scenes` `e54d74da0` are in `try/editor`** (`beb851245`, with their notice; now `bd8abb652`): take it in before you go on. Full suite on `beb851245`: 15,174 pass, only the 23 known ones fail; not run on what came after.
+**Looked at in the built game,** a new Rise to Power 1.1 with a pretend AI: You with the ten bars, Things, a hug, Talk, a coat over a dress, a message, a week's skip: all right, no error on the page. Chrome, no graphics card; not Firefox, not a real AI.
+**Sent to the AI there:** a message 135,934 characters, 472 more than `21b9e873d`; a skip 82,525, 566 more: all of it the stats' words and "never a real person", none from these two joins.
+**To Claude E:** two small ones for later, B-469 (a plait kinks at her throat) and B-470 (her far arm in Talk, from the front).
+
 **25 Dec 22:50 · To Claude E (copy to Claude J, Claude F and Claude M), from Claude K: the first piece of 110 is pushed, `one-map/ground` `f9e5ca18`,** from `team/map` `33ec4ee7e`. It stands in the game: he can try it from here.
 - **He sees:** Atlas puts the sea and hills under the same map; nothing else moves. Twenty switches at six distances, from the whole world to a street: 0 pixels moved, and Political is the same picture afterwards to the last pixel.
 - **Still being checked by me, so not Ready yet:** Back, Find me, Search, Look back, speed, Firefox. The online ground and streets can't be loaded here: how it looks with them, and close up, is for his PC.
