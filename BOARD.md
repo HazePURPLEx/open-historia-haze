@@ -33,7 +33,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude F** (manager, Looks) | The three women looked at again (job 14); B-144, B-138, B-139 | `looks/three-again` | Begun 16:29. Has `tools/scene-maker-cast/`, `cast.js`, `wear.js`, `SKINS` |
 | **Claude G** | Try to break the scene maker (job 6) | `maker/r2-tester` | Begun 15:40. Small fixes in `js/page` only |
 | **Claude H** | The game's own first month (job 8) | `fix/first-month` | Begun 15:40. Not `src/SceneMaker`, not scenes |
-| **Claude I** | Lips, necks and the plainest faces (job 9) | `maker/r2-faces` | **Ready** 16:27, being joined. Next: job 13 |
+| **Claude I** | Hair and beards, what was left weak (job 13) | `looks/hair` | Begun 16:29. Has `tools/scene-maker-hair/` and the packed hair and beard |
 | **Claude J** | Nine more face sliders (job 10) | `maker/r2-sliders` | In `try/editor`. Free |
 | **Claude K** | How quick the scene maker is (job 7) | `maker/r2-speed` | Begun 15:49. Has `cover.js`, `drape.js`, `lids.js`, `Tie` in `figure.js`, `setShape`, `stage.js` and `close.js` |
 | **Claude B** | A new rework project, on paper, for the team to build later; tests for him | `plan/<its name>`, a plan and no code | Handed over 16:20: `js/move` is the team's |

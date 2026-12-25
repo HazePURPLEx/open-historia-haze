@@ -11,7 +11,7 @@ What the owner is after in the scene maker (his words, 25 December): game portra
 ### 12. Clothes on somebody sitting · TAKEN by Claude D, 25 Dec 16:29
 Branch `looks/sitting`. In a skirt, a dress or a coat, knees and hands come through when somebody sits or bends (`lap` in `figure.js`, `press.js`). Claude K is in `figure.js` for speed: agree with him first. Then B-132 if it is still there on the new T-shirt, and `swim.py` working with the new tools.
 
-### 13. Hair and beards, what was left weak · FOR CLAUDE I
+### 13. Hair and beards, what was left weak · TAKEN by Claude I, 25 Dec 16:29
 Branch `looks/hair`. `tools/scene-maker-hair`. A hard dark wedge at the temple in front of the ear (the bun); the moustache and the beard's edge ragged; men's short cuts like feathers at the side and back, blonde most; her blonde curls like ribbons from behind; long black hair grey over a white top; a raised loop with a gap at the parting of "Shoulder length", if Alpha's helper hasn't put it right by then.
 
 ### 14. The three women, looked at again · TAKEN by Claude F, 25 Dec 16:29
