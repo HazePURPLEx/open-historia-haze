@@ -258,7 +258,7 @@ export const startPage = ({ root, canvas, stage, crew, base = "assets/", xray = 
   const begin_ = () => { const s = app.starts.find((x) => (only ? /talk/i : /hug|dance/i).test(x.key)) || app.starts[0], a = s.make(), next = soundScene({ name: "", place: s.place || a.place || "living", moves: [a] }, app.places.map((p) => p.id)); if (here) { stage.setPlace(next.place); recast(next, here, lists.blankPose(), (x, z) => stage.free(x, z)); } load(next); app.layout(); };
   // (Opened from a scene of his game, it begins with who is there. What he was in the middle of is on the first page, and stays where it was if there is no room for that.)
   if (only) { begin_(); app.openTool("people", { who: here?.her.length ? "her" : "him" }); dressed(); }
-  else if (here && (!again || !was.dirty || setAside(was))) { begin_(); home.open(); }
+  else if (here && (!again || !was.dirty || setAside(was))) { begin_(); home.open(); for (const k of ["talk", "hug", "dance", "kiss"]) missing.add(k); setTimeout(drawStarts, 700); }   // (their pictures are of whoever is there, drawn one by one over the ready ones)
   else if (again) { load(again, { id: typeof was.id === "string" && keep.get(was.id) ? was.id : null, m: Math.max(0, was.m | 0), p: Math.max(0, was.p | 0), dirty: Boolean(was.dirty) }); app.layout(); dressed(); }
   else { begin_(); home.open(); }
   return { app, dispose() { if (app.closed) return; keepDraft(); app.closed = true; gone.abort(); cancelAnimationFrame(raf); clearTimeout(drafting); clearTimeout(queue); watch.disconnect(); over.dispose(); keep.dispose(); app.shelf.dispose(); folk.dispose(); bedding.dispose(); root.replaceChildren(); root.className = "maker"; } };
