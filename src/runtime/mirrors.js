@@ -72,7 +72,7 @@ export const fileMirrorsReply = (world, reply, { date = "" } = {}) => {
     if (next.husband?.left && !mirror.husband?.left) notes.push(`${mirror.name} has left ${mirror.husband.name}`);
     if (next.fed !== mirror.fed) notes.push(`${mirror.name}: date updated to ${next.fed}`);
     if (next.hidden !== mirror.hidden) notes.push(`${mirror.name}'s hidden account: ${next.hidden.toLocaleString("en-GB")}`);
-    if (!before && isSovereign(mirrorsOf(now))) notes.push("All three are his again: he is the Sovereign");
+    if (!before && isSovereign(mirrorsOf(now))) notes.push("All three are his again: he is the Emperor in full");
   }
   return now !== world || kept.length !== String(reply ?? "").split("\n").length ? { world: now, changed: now !== world, notes, reply: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim() } : { world, changed: false, notes: [], reply: String(reply ?? "") };
 };
@@ -268,7 +268,8 @@ export const mirrorsBlock = (world, { date = "", skip = false } = {}) => {
       const lately = list(card?.deeds).slice(-2).map((deed) => `${deed.date ? `${deed.date}: ` : ""}${deed.text}`).join("; ");
       return `- ${stateOf(mirror, date)}${lately ? `. Lately: ${lately}` : ""}.`;
     }),
-    isSovereign(mirrors) ? "All three are his again: he is the Sovereign, Warlord, Architect and Paragon at once, and the three voices speak as one when it matters." : "",
+    // (A skip writes for the world, which doesn't know who the Emperor is: it is never told, skipIdentitiesBlock.)
+    isSovereign(mirrors) ? `All three are his again: he is ${skip ? "" : "the Emperor in full, "}Warlord, Architect and Paragon at once, and the three voices speak as one when it matters.` : "",
     skip
       ? "Each of them gets on with her own life in every period, whoever she is with: for each, a characterUpdates line circle update | name: <her> | deed: <what she did at her work or after him, one concrete thing, never the last one again>, and where it would make the news an event of its own. One who has no idea he is here never finds him by chance, contacts him or is hinted at to him."
       : [
