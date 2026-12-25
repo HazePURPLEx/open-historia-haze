@@ -1317,7 +1317,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **How:** The scene maker in two windows: delete a scene in one, change and save it in the other, press Bring back in the first within 12 seconds. The older one is kept.
 
-**Open, not touched.** Rare. Read off two windows on the game's own server. (Claude G, 25 Dec 16:52)
+**Fixed** on `team/game` (`e86a24369`): the older one comes back beside it, as "One 2". Tried in the page. (Claude G, 25 Dec 17:31)
 
 ### B-210 · P3 · Her right hand sinks into her pencil skirt when she sits in heels
 

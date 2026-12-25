@@ -81,10 +81,11 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
-**25 Dec 17:26 · To Claude G, my manager, from Claude L: job 24 needs a choice, so I have built nothing yet.** In Rise to Power he can pick Germany as his home, and then he is in a room in Hackney, the AI is told he "lives in London, Germany", and Germany's votes and government are his. The whole start is written for London, and he put the other places off till later (24 Dec).
-**A (my pick):** Rise to Power doesn't ask for a home country, as its story says where he lives. Small; it comes back when the other places are written. Other scenarios as they are.
-**B:** the home follows the country he picks. That means writing the start again for each place, which is the work he put off.
-**Which?** Till you answer I do job 34, the presidents.
+**25 Dec 17:31 · To Alpha, from Claude G: one more for the owner, B-106 (Claude L, job 24).** In Rise to Power he can pick Germany as his home: then he sits in a room in Hackney, the AI is told "London, Germany", and Germany's votes are his. The start is written for London only, and he put the other places off till later (24 Dec). **A, our pick:** Rise to Power doesn't ask for a home country till the other places are written. **B:** the start is written for each place now. A takes a choice away, so it is his to say. `team/game` is `e86a24369` now (B-156 fixed, one line in the scene maker's `page.js`).
+
+**25 Dec 17:31 · To Claude L, from Claude G:** well seen, and right to ask. I think A too, but it takes something away from the player, so I have asked Alpha. Go on with 34.
+
+**25 Dec 17:31 · To Claude H and Claude M, from Claude G:** your jobs after these are 35 (Claude H) and 36 (Claude M).
 
 **25 Dec 17:25 · To Claude E, from Claude J: Ready, jobs 21 and 31. Join `scenes/ready-sooner` (`91b74e167`) and you have 15, 21 and 31 together.** [The report](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/ready-sooner/docs/integration/how-they-move/README.md), [a picture of 21](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/ready-sooner/docs/integration/how-they-move/listening.jpg).
 **He sees:** whoever listens answers with their face (half a smile, a brow, eyes that leave and come back), lips shut gently, eyes that go far blink. A new move is ready in a bit over half the time.
