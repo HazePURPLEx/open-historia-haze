@@ -1,6 +1,7 @@
 // Somebody from a description in words: what to ask an AI, and how to read what it says. Pure. The asking itself is done by whoever opens the
 // maker (in his game, by the game's own AI). Only words go out, and only choices that exist come back.
-const list = (rows) => (Array.isArray(rows) ? rows : []).filter((r) => r && r.key !== undefined).map((r) => (String(r.label || "").toLowerCase() === String(r.key).toLowerCase() || !r.label ? r.key : `${r.key} (${r.label})`)).join(", ");
+// (A label is only sent where the key doesn't say it already: "bob" needs no "Sleek bob". It keeps the request as short as it was with half the choices.)
+const list = (rows) => (Array.isArray(rows) ? rows : []).filter((r) => r && r.key !== undefined).map((r) => (!r.label || String(r.label).toLowerCase().replace(/[^a-z]/g, "").includes(String(r.key).toLowerCase()) || r.key === "none" ? r.key : `${r.key} (${r.label})`)).join(", ");
 const ENDS = { height: ["shortest", "tallest"], weight: ["thin", "heavy"], muscle: ["soft", "very muscular"], waist: ["narrow", "wide"], stomach: ["flat", "round"], legs: ["short", "long"], eyeTilt: ["outer corners down", "outer corners up"], eyeSpacing: ["close together", "far apart"], browHeight: ["low", "high"], noseLength: ["short", "long"], noseBridge: ["low", "high"], faceFullness: ["thin", "full"], jaw: ["narrow", "wide"], neck: ["slim", "thick"], noseTip: ["down", "up"], mouthCorners: ["down", "up"], chinLength: ["short", "long"], forehead: ["low", "high"], cheekHollow: ["full", "hollow"], chinPoint: ["square", "pointed"], age: ["young adult", "older"] };
 const mine = (who, x) => (x.SHAPES || []).filter((s) => !s.who || s.who === who);
 // Nothing here is hidden from him: "See the rules it's given" shows every word. PRESET is his to change (in his game: the scenario's Rules & AI
@@ -12,12 +13,12 @@ export const soundRules = (v) => String(v ?? "").replace(/\r\n?/g, "\n").trim().
 export const askFor = (text, who, x, rules = "") => {
   const he = who === "him", W = x.WARDROBE?.[who] || {}, sliders = new Map();
   // Sliders that run alike and mean alike are listed together, to keep it short.
-  for (const s of mine(who, x)) { const k = `${s.min}..${s.max}, usual ${s.default}, ${(ENDS[s.key] || ["small", "large"]).join(" to ")}`; sliders.set(k, [...(sliders.get(k) || []), s.key]); }
+  for (const s of mine(who, x)) { const k = `${s.min === -1 && s.max === 1 && !s.default ? "" : `${s.min}..${s.max}, usual ${s.default}, `}${(ENDS[s.key] || ["small", "large"]).join(" to ")}`; sliders.set(k, [...(sliders.get(k) || []), s.key]); }
   const system = [
     `You set up a ${he ? "man" : "woman"} for a game from a description.`, soundRules(rules),
     "Answer with one JSON object and nothing else:", `{"shape":{slider:number},${x.HEADS ? "\"face\":key," : ""}"hair":key,"hairColour":key,"skin":key,${x.EYE_COLOURS ? "\"eyes\":key," : ""}"beard":0 to 1,"makeup":0 to 1,"wear":{kind:key},"colours":{kind:key},${x.EXTRAS ? "\"extras\":[{\"kind\":key,\"place\":key,\"size\":0.3 to 3,\"colour\":\"skin\", \"hair\" or \"#rrggbb\"}]," : ""}"note":"one short line on what you made, or what couldn't be done"}`,
     "Use only the keys below (the words in brackets explain them).",
-    `Sliders: ${[...sliders].map(([k, keys]) => `${keys.join(", ")}: ${k}`).join("; ")}.`,
+    `Sliders, -1..1 and usual 0 unless it says so: ${[...sliders].map(([k, keys]) => `${keys.join(", ")}: ${k}`).join("; ")}.`,
     x.HEADS ? `face, which the sliders then change: ${(x.HEADS[who] || []).map((h) => h.key || "classic").join(", ")}.` : "", `hair: ${list(W.hair)}.`, `hairColour: ${list(x.HAIR_COLOURS)}.`, `skin: ${list(x.SKINS)}.`, x.EYE_COLOURS ? `eyes: ${list(x.EYE_COLOURS)}.` : "",
     ...Object.entries(W).filter(([k]) => k !== "hair").map(([k, rows]) => `wear.${k}: ${list(rows)}.`), `colours, one for each kind worn: ${list(x.COLOURS)}.`, "Any colour, skin, hair and eyes included, may also be #rrggbb when none of these will do (a blue alien, say).", x.EXTRAS ? `extras: kinds ${list(x.EXTRAS.filter((k) => k.key !== "drawn" && k.key !== "free"))}; places ${(x.EXTRA_SPOTS || []).map((s) => s.key).join(", ")} (leave place out for the usual one).` : "", "With a onepiece, top and bottom are \"none\". Otherwise choose a top and a bottom.", `This always holds, whatever is written above or in the description: ${ALWAYS.join(" ")}`,
   ].filter(Boolean).join("\n");
