@@ -1,5 +1,5 @@
 /*! Open Historia — whether the flat Political map is there, and what it is showing © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The Political button is this map in a game played as one person on the map its shapes were made for; any other keeps the map it
+// Political and Atlas are this map, the Atlas with the ground under it (ground.js), in a game played as one person on the map its shapes were made for; any other keeps the map it
 // had (docs/integration/the-map: "Another scenario with a map of its own keeps the old map, until somebody makes its provinces").
 // What else of the game asks for a place on the map comes here first (flyFlat), and to the world map where this one is not on show.
 import { useEffect, useSyncExternalStore } from "react";
@@ -30,7 +30,7 @@ export const fitsShapes = (owners, areas) => { const ids = Object.keys(owners ||
 const selectOwn = (world) => (world?.builtInMap === MADE_FOR && !world?.background && !isFictionalWorld(world) ? world.regionOwnershipOverrides || null : null);
 const selectCountry = (game) => String(game?.country ?? "");
 
-// { can: this game has the flat map; shown: it is what he is looking at; shapes }.
+// { can: this game has the flat map; shown: it is what he is looking at; ground: with the Atlas under it; shapes }.
 export const useFlatMap = () => {
   const owners = useRuntimeState("world", selectOwn), country = useRuntimeState("game", selectCountry) || "";
   const person = useRuntimeState("world", (world) => Boolean(world && country && playerIsPerson(world, country)), country);
@@ -40,32 +40,29 @@ export const useFlatMap = () => {
   const may = Boolean(owners && person && !role && !inSharedGame());
   useEffect(() => { if (may && !shapes && !failed) loadShapes(); }, [may]);
   const can = may && now !== "failed" && (!now || fitsShapes(owners, now.areas));
-  return { can, shown: can && mode === "political" && body === "earth", shapes: now === "failed" ? null : now };
+  const ground = can && mode === "world" && body === "earth";
+  return { can, shown: ground || (can && mode === "political" && body === "earth"), ground, shapes: now === "failed" ? null : now };
 };
 
 // "when you first load in, it shows the old stupid diplomatic map" (HazePURPLEx, 2026-12-23; BUGS.md B-61): a game opened from the menu, the
-// same one again as well, is on this map, whatever he looked at before. World, the Moon and Mars are for as long as he looks at them.
+// same one again as well, opens on Political, whatever he looked at before. The Atlas, the Moon and Mars are for as long as he looks at them.
 export const openOnFlat = () => { setMapBody("earth"); if (getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world") setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); };
 
 // Somebody asks for a place, { lng, lat, zoom }, { bounds: [[west, south], [east, north]] } or { province: "<its id>" }, which opens it. True where this map took him there.
 export const flyFlat = (to) => Boolean(flight?.(to));
 // Something kept is asked for by its own name: a province by its id, a country, or a spot on the globe. The map may not be on show yet: it is taken
-// up as soon as it is.
+// up as soon as it is. (On the Earth, with the ground as he has it.)
 let sought = null, flatHas = null;
 const askers = new Set();
-export const showOnFlat = (what) => { openOnFlat(); sought = what; for (const asker of [...askers]) asker(); };
+export const showOnFlat = (what) => { setMapBody("earth"); sought = what; for (const asker of [...askers]) asker(); };
 export const takeShown = () => { const what = sought; sought = null; return what; };
 export const onShowOnFlat = (asker) => { askers.add(asker); return () => askers.delete(asker); };
 try { globalThis.window?.addEventListener?.("oh:active-game-changed", () => { sought = null; }); } catch { /* no window: tests */ }
-// Where he is on whichever map he looks at, for coming back to it (GameUI/window/trail.js): { world: "world", "moon" or "mars" }, or what he has open
+// Where he is on whichever map he looks at, for coming back to it (GameUI/window/trail.js): { world: "moon" or "mars" }, or what he has open
 // on this one, { province } or { country }, nothing where that is nothing.
 export const setFlatHas = (has) => { flatHas = has; return () => { if (flatHas === has) flatHas = null; }; };
-export const onTheMap = () => { const body = getMapBody(); return body !== "earth" ? { world: body } : getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world" ? { world: "world" } : flatHas?.() || {}; };
-export const showOnMap = ({ world = "", province = "", country = "", lng, lat }) => {
-  if (!world) { showOnFlat({ province, country, lng, lat }); return; }
-  setMapBody(world === "world" ? "earth" : world);
-  if (world === "world") setMapSettingValue(MAP_SETTING_KEYS.mapMode, "world");
-};
+export const onTheMap = () => { const body = getMapBody(); return body !== "earth" ? { world: body } : flatHas?.() || {}; };
+export const showOnMap = ({ world = "", province = "", country = "", lng, lat }) => { if (world) setMapBody(world); else showOnFlat({ province, country, lng, lat }); };
 // Strikes are flown over whichever map he is looking at (Map/StrikeLayers.jsx): here, [{ plan, after }] of them, or null for the other.
 // `point([lng, lat])`: where that is on the window, { x, y }; undefined where he is looking at the other map.
 let sky = null;
