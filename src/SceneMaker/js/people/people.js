@@ -270,7 +270,7 @@ class Person {
     const thin = this.lib.light ? d.I.filter((_, i) => d.ha[d.I[i - i % 3] * 4 + 2] < 130) : d.I;
     geo.setIndex(attr(Uint16Array.from(thin), 1)); geo.setAttribute("position", attr(new Float32Array(n * 3), 3)); geo.setAttribute("normal", attr(i8(d.nor), 3, true)); geo.setAttribute("tan", attr(i8(d.tan), 3, true));
     geo.setAttribute("uv", attr(f32(d.uv, 1 / 32767), 2)); geo.setAttribute("ha", attr(Uint8Array.from(d.ha), 4, true)); geo.setAttribute("skinIndex", attr(d.si, 4)); geo.setAttribute("skinWeight", attr(d.sw, 4, true));
-    const mat = hairMaterial(this.lib.strips, this.press), mesh = this.#add(geo, mat, null); mesh.customDepthMaterial = this.hairShade;
+    const mat = hairMaterial(this.lib.strips, this.press), mesh = this.#add(geo, mat, null); mesh.customDepthMaterial = this.hairShade; mat.userData.u.solid.value = d.meta.solid || 0;
     const w = this.worn[slot] = { key, data: d, mat, tie, mesh, hair: true }; this.#edge(d.edge, d.meta); this.#fit(w);
   }
   /** A full beard (look.beard past its middle): fetched when he first has one. */

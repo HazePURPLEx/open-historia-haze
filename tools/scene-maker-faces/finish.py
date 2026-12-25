@@ -53,7 +53,7 @@ def neck(h,by=.07):
     B=[i for i,n in enumerate(h.bones) if n.startswith('neck')]; p=h.pos; w=np.zeros(len(p)); w[h.skin]=h.W[h.allp[h.skin]][:,B].sum(1); J=h.d['joints'].reshape(-1,6); a,c=J[h.bones.index('neck01')],J[h.bones.index('neck03')]; y=p[:,1]
     k=by*ss(a[1]-.004,a[1]+.045,y)*np.clip(w*1.15,0,1); k[h.lash]=0; mid=np.interp(y,[a[1],c[1],c[4]],[a[2]+.012,c[2]-.008,c[5]-.008]); return np.c_[-p[:,0]*k,k*0,-(p[:,2]-mid)*k*.45]
 LIPS=dict(her=dict(
- bestFine=dict(wide=-.8,up=-1.0,low=.4,bow=.5,corner=.4,even=-.3),bestWarm=dict(wide=-.4,up=-.6,low=.6,bow=.4,corner=.7,even=-.4,split=.2),bestDark=dict(wide=-.3,up=-.4,low=.8,bow=.7,corner=.3,split=.3),
+ bestFine=dict(wide=-.9,up=-1.2,low=-.2,bow=.5,corner=.3,even=-.2),bestWarm=dict(wide=.5,up=-.6,low=.4,bow=.3,corner=1.3,even=-.3,split=.2),bestDark=dict(wide=.2,up=.4,low=1.5,bow=.8,corner=.2,split=.4),
  whiteOval=dict(wide=1.2,up=-1,low=-1.8,bow=-.2,even=.5),whiteNorth=dict(wide=.4,up=-2.1,low=-1.8,bow=-.4,even=.3,corner=.3),whiteLong=dict(wide=2.2,up=-2.3,low=-2.8,bow=.3),whiteSquare=dict(up=-1.7,low=-1.4,even=.9,bow=-.2),whiteRound=dict(wide=.8,up=-.6,low=-.6,bow=.5,even=-.5,split=.4),
  eastasianOval=dict(wide=.3,up=-.8,low=.2,even=-.4),eastasianSoft=dict(up=-1.2,bow=.5,low=.2),eastasianHigh=dict(wide=-1,up=-1.9,low=.4,even=.6,bow=.2),eastasianHeart=dict(wide=.6,up=-.4,low=.2,bow=.6,even=-.6),eastasianWarm=dict(wide=.4,low=-1.2,even=.6,bow=-.2),
  africanOval=dict(wide=2,low=-2.6,even=.8),africanLong=dict(wide=2,up=-1.7,low=-1.6,bow=-.2),africanHeart=dict(wide=1,up=-.5,low=-.8,bow=.5,split=.3),africanStrong=dict(wide=2,up=-1,low=-.6,even=1.),africanRound=dict(wide=1.4,up=.3,low=-1.8,bow=.3,split=.5),

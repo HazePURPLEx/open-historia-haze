@@ -1,0 +1,87 @@
+"""The hair of the three made ready for him (names.js: `unsaid`), laid by hand: one sheet a side, every lock beside the next from the temple round to the parting and back to the crown,
+so that none crosses another. Each lock is solid and tapers to a point; between them it is dark; a few fine ones lie loose on top."""
+from styles import *
+import hair as _h
+from scipy.ndimage import distance_transform_edt as _edt
+SOFT=([0,8,16,24,32,40,47,54,60,66,72,78,84,89,94,107,113,119,128,142,160,180],[.0884,.0880,.0866,.0841,.0804,.0757,.0702,.0640,.0578,.0508,.0428,.0335,.0255,.0330,.0530,.0540,.0350,.0100,-.010,-.026,-.034,-.035])   # a round hairline, a little lower, that runs softly into the temple
+def solid_of(H):
+    """how far outside her head, neck and shoulders a point is, with nothing hollow in it"""
+    if hasattr(H,'_so'): return H._so
+    P=H.P; h=.003; o=np.array([-.33,-.42,-.17]); n=(221,190,110); i=np.round((P-o)/h).astype(int); ok=((i>=0)&(i<n)).all(1); i=i[ok]; lo=np.full(n[:2],999); hi=np.full(n[:2],-1); np.minimum.at(lo,(i[:,0],i[:,1]),i[:,2]); np.maximum.at(hi,(i[:,0],i[:,1]),i[:,2]); z=np.arange(n[2])[None,None]; S=(z>=lo[...,None])&(z<=hi[...,None]); D=(_edt(~S)-_edt(S))*h; D=gaussian_filter(D.astype(np.float32),1.6); H._so=(o,h,D,[np.gradient(D,h,axis=k) for k in range(3)]); return H._so
+def outside(H,X):
+    o,h,D,g=solid_of(H); c=((X-o)/h).reshape(-1,3).T; f=lambda A:map_coordinates(A,c,order=1,mode='nearest').reshape(X.shape[:-1]); return f(D),nrm(np.stack([f(a) for a in g],-1))
+def faces(H):
+    """how far forward and how far back her body reaches, seen from the front"""
+    if hasattr(H,'_fb'): return H._fb
+    o,h,D,_=solid_of(H); S=D<0; z=o[2]+h*np.arange(S.shape[2]); a=np.where(S,z,-9).max(2); b=np.where(S,z,9).min(2); a=np.where(a<-1,-.03,a); b=np.where(b>1,-.03,b); H._fb=(o,h,gaussian_filter(a,2.5),gaussian_filter(b,2.5)); return H._fb
+def reach(H,X,front=True):
+    o,h,a,b=faces(H); c=((X[...,:2]-o[:2])/h).reshape(-1,2).T; return map_coordinates(a if front else b,c,order=1,mode='nearest').reshape(X.shape[:-1])
+def even(P,M):
+    s=arc(P); t=np.linspace(0,1,M); return np.stack([np.stack([np.interp(t*s[i,-1],s[i],P[i,:,c]) for c in range(3)],1) for i in range(len(P))])
+def lay(H,P,want,rounds=14,sm=1.6):
+    """whatever is in her is moved out, and the lock evened out again"""
+    for r in range(rounds):
+        q,g=outside(H,P); P=P+g*np.maximum(want-q,0)[...,None]
+        if r<rounds-3: Q=gaussian_filter1d(P,sm,axis=1,mode='nearest'); Q[:,:3]=P[:,:3]; Q[:,-2:]=P[:,-2:]; P=Q
+    return P
+def root_line(H,sg,part,z1,a_low,back=.030):
+    """where one side grows from: up the hairline from the temple to the parting, along it to the crown, and on a little down the back"""
+    pl=part_line(H,*part,z1=z1); a1=np.degrees(np.arctan2(pl[0,0],pl[0,2]+.012)); a=np.linspace(sg*a_low,a1+sg*.6,60); e=H.edge(a); e[:,1]+=.0012; e=H.on(e-C0); q=pl+np.array([sg*.0012,0,0]); q=H.on(q-C0); t=np.linspace(0,1,16)[1:,None]; d0,d1=nrm(q[-1]-C0),nrm(np.array([0,.055,-.12])); b=H.on(nrm(d0*(1-t*back/.06)+d1*(t*back/.06))); X=np.concatenate([e[:-1],q[np.linalg.norm(q-e[-1],axis=1)>.004],b]); return X
+def side(H,sg,c,u,seed):
+    """the paths of one side for the numbers u (0 at the temple, 1 at the back)"""
+    R=c['roots'][sg]; s=arc(R[None])[0]; s=s/s[-1]; f=lambda t:np.stack([np.interp(t,s,R[:,k]) for k in range(3)],-1); n=len(u); r=f(u); d0=nrm(r-C0)
+    az=np.radians(np.interp(u,*c['round'])); ye=c.get('ear',.012); d1=np.stack([sg*np.sin(az)*.078,np.full(n,ye-C0[1]),np.cos(az)*.085-.012-C0[2]],1); d1=nrm(d1)
+    w=np.arccos(np.clip((d0*d1).sum(1),-1,.9999)); t=np.linspace(0,1,40); D=np.stack([(np.sin((1-k)*w)[:,None]*d0+np.sin(k*w)[:,None]*d1)/np.sin(w)[:,None] for k in t],1)
+    D=nrm(D+np.array([0,1.,0])*(c['arch']*np.interp(u,[0,.15,.45,.9,1],[.0,.5,1,.6,.3]))[:,None,None]*(np.sin(np.pi*t)**1.0)[None,:,None]+np.array([0,.42,-1.])*(c['back']*np.interp(u,[0,.10,.34,.50,.85],[.15,.6,1.,.55,0]))[:,None,None]*(np.sin(np.pi*t)*(1-t)**1.3*2.2)[None,:,None])   # (what grows over the forehead goes back first and then falls aside)
+    X=H.on(D); sX=arc(X); vol=np.interp(u,*c['volume']); X=X+H.skull_n(X-C0)*(vol[:,None]*(1-np.exp(-sX/(c['rise']*np.interp(u,[0,.40,.55,1],[1.8,1.6,1.,1.])[:,None])))+.0008)[...,None]
+    # and from the ear down it hangs: how wide and how far forward at each height
+    y=np.linspace(ye,c['low']-.02,60)[1:]; E=X[:,-1]; k=(ye-y); fw=np.interp(u,*c['before']); ex=np.abs(E[:,0:1])   # (1 before the shoulder, 0 behind it)
+    wide=np.interp(-y,*c['wide'])[None]-.085; f0=np.clip(u/c['before'][0][1],0,1)[:,None]; xf=ex+wide*st(-.05,.40,f0)+(np.interp(f0,*c['lies'])-ex)*st(c['turns'][0],c['turns'][1],k)[None]   # (before the shoulder it turns to lie flat: the first of it near the neck, the last at the shoulder)
+    xb=(ex+wide*st(.0,.05,ex)); zf=E[:,2:3]+c['fwd']*st(.02,.12,k)[None]*(1-.55*f0); zb=E[:,2:3]*(1-st(.02,.15,k))[None]+np.minimum(E[:,2:3],-.078)*st(.02,.15,k)[None]-.010*st(.05,.2,k)[None]; xf=xf*fw[:,None]+xb*(1-fw[:,None])
+    Y=np.broadcast_to(y,xf.shape); Q=np.stack([xf,Y,xf],-1); on=st(-.100,-.150,Y); zf=zf*(1-on)+np.maximum(zf,reach(H,Q)+.006)*on; zb=zb*(1-on)+np.minimum(zb,reach(H,Q,False)-.006)*on
+    x=sg*xf; z=zf*fw[:,None]+zb*(1-fw[:,None]); P=np.concatenate([X,np.stack([x,np.broadcast_to(y,x.shape),z],-1)],1); P=gaussian_filter1d(P,3.0,axis=1,mode='nearest'); P[:,0]=X[:,0]; P=even(P,120); return P
+def solid(P,N,W,th,strip,rng,seg,v,gap=.30,arch=None,tilt=0.,loose=1.,crest=1.,tip=.05,even_=1.0,v_len=.30,root=None):
+    """solid locks along P (n, M, 3), facing N, as wide as W (n, M): round on top, thin where they begin, drawn out to a point"""
+    A=np.radians([196.,140.,90.,40.,-16.]) if arch is None else arch; n,M=P.shape[:2]; t=np.linspace(0,1,seg+1)**even_; i=t*(M-1); a=np.minimum(i.astype(int),M-2); b=(i-a)[None,:,None]; g=lambda X:X[:,a]*(1-b)+X[:,a+1]*b; Q=g(P); nn=g(N); w=g(W[...,None])[...,0]; T=nrm(np.gradient(Q,axis=1)); nn=nrm(flat(nn,T)); si=np.cross(T,nn); q=np.asarray(tilt)*np.ones(n); c,s=np.cos(q)[:,None,None],np.sin(q)[:,None,None]; si,face=si*c+nn*s,nn*c-si*s
+    end=1-(1-tip)*np.clip((t-.55)/.45,0,1)**1.7; w=w*end[None]*(1 if root is None else np.asarray(root)[:,None]+(1-np.asarray(root)[:,None])*st(0,.028,arc(Q))); D=w*.5*th*(.12+.88*st(0,.10,t))[None]; k=len(A); L=arc(Q); Vv,Nn,Uv,Cr=[],[],[],[]; strip=np.asarray(strip)*np.ones(n); half=rng.random(n)<.5; v0=v+rng.uniform(0,.12,n); vv=v0[:,None]+L*(.60-v0[:,None])/np.maximum(L[:,-1:],v_len)
+    for j in range(k):
+        x,z=np.cos(A[j]),np.sin(A[j]); Vv.append(Q-si*(w*.5*x)[...,None]+face*(D*z)[...,None]); m=nrm(-si*(x*.62)+face*(max(z,0)+.42)); Nn.append(m); e=(j/(k-1)*2-1); e=np.where(half,e,-e); Uv.append(np.stack([(strip[:,None]+.5+e[:,None]*.40)/8*np.ones_like(w),vv],2)); Cr.append(crest*(lambda g_:g_+(np.maximum(g_,.80)-g_)*st(.014,.002,L))(gap+(1-gap)*max(0.,z)**.8*np.ones_like(w)))
+    m=seg+1; f=lambda a:np.stack(a,2).reshape(n*m*k,-1); I=np.arange(n*m*k).reshape(n,m,k); F=[]
+    for j in range(k-1): a,b,d,e=I[:,:-1,j],I[:,:-1,j+1],I[:,1:,j],I[:,1:,j+1]; F+=[np.stack([a,d,b],2),np.stack([b,d,e],2)]
+    lo=np.ones((n,1))*loose*st(.2,1,t)[None]; return dict(V=f(Vv),N=f(Nn),T=np.repeat(T[:,:,None],k,2).reshape(-1,3),uv=f(Uv),F=np.stack(F,2).reshape(-1,3),loose=np.repeat(lo[:,:,None],k,2).ravel(),rand=np.repeat(rng.random(n),m*k),al=np.repeat(L[:,:,None],k,2).ravel(),crest=np.stack(Cr,2).ravel())
+def sheet(H,sg,c,seed):
+    rng=np.random.default_rng(seed); ms=[]; n=c['n']; fine=np.linspace(0,1,81); G=side(H,sg,c,fine,seed); M=G.shape[1]; ear=.0
+    # what swings together: handfuls of a few locks, each with a turn and a length of its own
+    g=[0]; 
+    while g[-1]<n: g.append(g[-1]+int(rng.integers(c['hand'][0],c['hand'][1]+1)))
+    grp=np.searchsorted(np.array(g),np.arange(n),side='right')-1; k=grp.max()+1; gp=rng.normal(0,c['wave'].get('jit',.35),k); ga=rng.uniform(.80,1.18,k); gl=rng.uniform(0,1,k); u=(np.arange(n)+.5)/n+rng.normal(0,.12/n,n); u=np.sort(np.clip(u,0,1)); gu=np.array([u[grp==i].mean() if (grp==i).any() else 0 for i in range(k)])
+    at=lambda q:(lambda i,b:G[i]*(1-b)+G[i+1]*b)(np.minimum((q*80).astype(int),79),(q*80-np.minimum((q*80).astype(int),79))[...,None])   # q (n, M): the number at every point of the lock
+    def paths(u,grp,sink,layer,wk=1.):
+        m=len(u); layer=(layer*np.ones(m))[:,None]; t=np.arange(M); base=np.stack([np.interp(u,fine,G[:,j,1]) for j in t],1); below=np.maximum(ear-base,0); pull=c['pull']*st(-.02,.20,below); q=np.clip(u[:,None]*(1-pull)+gu[grp][:,None]*pull,0,1); i=np.minimum((q*80).astype(int),79); b=(q*80-i)[...,None]; tt=np.broadcast_to(t,q.shape); P=G[i,tt]*(1-b)+G[i+1,tt]*b; T=nrm(np.gradient(P,axis=1)); du=G[np.minimum(i+4,80),tt]-G[np.maximum(i-4,0),tt]; du=gaussian_filter1d(du,3,axis=1,mode='nearest'); N=np.cross(du,T)*1.; o=P-np.array([0,.04,-.025]); o[...,1]*=.4; N=nrm(N*np.sign(dot(N,o))); N=nrm(gaussian_filter1d(N,3,axis=1,mode='nearest')); sp=np.linalg.norm(flat(du,T),axis=-1)/(np.minimum(i+4,80)-np.maximum(i-4,0))*80/n
+        s=arc(P); w=c['wave']; y=P[...,1]; e=st(w['from'],w['from']-.09,y)*w['amp']*ga[grp][:,None]*wk*(.55+.45*st(0,.15,u))[:,None]; b=nrm(np.cross(T,N)); j0=(y>w['from']).sum(1).clip(0,M-1); s0=s[np.arange(m),j0]; ph=2*np.pi*(s-s0[:,None])/(w['long']*(1+.05*gp[grp]))[:,None]+gp[grp][:,None]+w.get('lean',1.6)*u[:,None]+w.get('ph',0.)+(sg>0)*1.1
+        P=P+b*(sg*e*np.sin(ph))[...,None]+N*(e*w.get('lift',.7)*(np.cos(ph)*.8+.5))[...,None]+N*((layer-sink)*st(.0,.030,s))[...,None]
+        P=lay(H,P,np.maximum(.0012+.0030*st(.0,.05,s)+layer*st(.0,.03,s)-sink*.5,.0010)+.0030*st(.20,.0,u)[:,None]*st(.06,.03,P[...,1])); return P,N,sp
+    def end(P,N,sp,low): ok=P[...,1]>low[:,None]; return cut(P,ok),nrm(cut(N,ok)),cut(sp[...,None],ok)[...,0]
+    def later(P,N,sp,by): f=lambda A:cut(A[:,::-1],arc(P)[:,::-1]>by[:,None])[:,::-1]; return f(P),nrm(f(N)),f(sp[...,None])[...,0]
+    inn=lambda uu,d:d*st(.44,.38,uu)
+    # the dark body under it
+    nb=max(8,n//3); ub=np.linspace(.015,.985,nb); gb=grp[np.clip((ub*n).astype(int),0,n-1)]; P,N,sp=paths(ub,gb,.0050,np.zeros(nb),.85); lw=c['low']+.055+.03*rng.random(nb); P,N,sp=later(*end(P,N,sp,lw),np.maximum(inn(ub,.022),.014)); ms.append(solid(P,N,np.clip(sp*(n/nb)*1.55,.008,.040),.22,5,rng,c['seg']*2//3,.02,arch=np.radians([190.,90.,-10.]),crest=.50,tip=.30,loose=.8))
+    # the second row lies in the gaps of the first
+    for li,(sink,wk,wd,cr) in enumerate(((.0028,1.,1.45,.80),(0.,1.,1.38,1.))):
+        uu=np.clip(u+(.5/n if li==0 else 0),0,1); lay_=rng.uniform(-.0008,.0016,n)*(1 if li else .5); P,N,sp=paths(uu,grp,sink,lay_,wk); lw=c['low']+.030*gl[grp]+.045*rng.random(n)**1.6+(.02 if li==0 else 0)+c.get('front',0.)*st(.22,.0,uu); P,N,sp=end(P,N,sp,lw); P,N,sp=later(P,N,sp,np.maximum(inn(uu,.007),.004)) if li==0 else (P,N,sp); ms.append(solid(P,N,np.clip(sp*wd,c['w'][0],c['w'][1])*rng.uniform(.70,1.32,n)[:,None],c['th'],rng.choice(c['strips'],n),rng,c['seg'],.03,tilt=sg*c.get('shingle',.16)+rng.normal(0,.06,n),crest=cr,gap=c['gap'],root=.45+.55*st(.36,.46,uu)))
+    # and fine ones, loose on top
+    m=c['loose']; uf=np.sort(rng.uniform(.03,.97,m)); gf=grp[np.clip((uf*n).astype(int),0,n-1)]; P,N,sp=paths(uf,gf,0.,rng.uniform(.0022,.0050,m),1.12); P,N,sp=end(P,N,sp,c['low']+.09*rng.random(m)); ms.append(solid(P,N,np.full(P.shape[:2],.0038)*rng.uniform(.6,1.25,m)[:,None],.7,3,rng,c['seg'],.05,arch=np.radians([190.,90.,-10.]),gap=.55,tip=.05)); c.setdefault('flow',[]).append((G[::4,0],nrm(G[::4,8]-G[::4,0]))); return ms
+def down(H,fl,seed,n=520):
+    """the fine short hairs along the edge: single hairs, thickest in the edge and fewer below it, each its own way"""
+    rng=np.random.default_rng(seed+50); a=rng.uniform(-63,63,n); R=H.edge(a); e=rng.normal(.0016,.0021,n).clip(-.0032,.006); R[:,1]+=e; R=H.on(R-C0); N=H.skull_n(R-C0); T=fl(R); up=np.array([0,.55,-.8]); q=st(70,25,np.abs(a))[:,None]; D=nrm(flat(T*(1-.45*q)+up*.45*q+rng.normal(0,.20,(n,3)),N)); L=rng.uniform(.007,.017,n)*(1-.45*st(.0005,-.0030,e)); t=np.linspace(0,1,12)[None,:,None]
+    P=R[:,None]+D[:,None]*(L[:,None,None]*t)+nrm(T)[:,None]*(L[:,None,None]*.35*t*t); sk=H.skull(P)[0]; P=P+H.skull_n(P-C0)*(np.maximum(.0007+.0022*t[...,0]*st(-.002,.003,e)[:,None]-sk,-9))[...,None]; m=solid(P,H.skull_n(P-C0),np.full(P.shape[:2],.00075)*rng.uniform(.6,1.2,n)[:,None],.5,3,rng,3,.1,arch=np.radians([180.,0.]),gap=.9,tip=.15,loose=.0); m['al']=np.full(len(m['al']),9.); m['crest'][:]=.95; return m
+def best(H,part,z1=-.050,a_low=70.,seed=3,**k):
+    c=dict(dict(n=34,seg=38,hand=(3,5),th=.80,gap=.32,w=(.0055,.0135),strips=(3,3,0),loose=14,pull=.42,rise=.030,arch=.10,back=.23,shingle=.16,fwd=.030,low=-.27,round=([0,.38,.85,1],[60,99,166,184]),volume=([0,.2,.5,1],[.007,.010,.014,.012]),before=([0,.50,.56,1],[1,1,0,0]),lies=([0,1],[.060,.122]),turns=(.04,.17),wide=([0,.05,.10,.16,.30],[.092,.098,.100,.098,.092]),wave=dict(amp=.010,long=.14,**{'from':.03})),**k); c['roots']={sg:root_line(H,sg,part,z1,a_low) for sg in(1,-1)}; pl=part_line(H,*part,z1=z1); ms=[cap(H,(pl[0],pl[-1]),K=54,rows=14,thick=.0013)]
+    for sg in(1,-1): ms+=sheet(H,sg,c,seed*10+(sg>0))
+    X=np.concatenate([f[0] for f in c['flow']]); T=np.concatenate([f[1] for f in c['flow']]); tr=cKDTree(X)
+    def fl(Q): d,i=tr.query(Q,k=3); w=np.exp(-(d/.012)**2)+1e-6; return nrm((T[i]*w[...,None]).sum(1))
+    ms.append(down(H,fl,seed)); return ms,dict(part=list(part),solid=1)
+def her_combedwaves(H): return best(H,(-.024,-.012),seed=3,low=-.290,volume=([0,.2,.5,.8,1],[.006,.011,.018,.018,.013]),wave=dict(amp=.0150,long=.135,lift=.8,**{'from':.045}),wide=([0,.04,.10,.16,.30],[.094,.104,.105,.100,.095]))
+def her_softwaves(H): return best(H,(.0,.0),seed=5,low=-.255,arch=.16,volume=([0,.2,.5,1],[.007,.013,.019,.015]),wave=dict(amp=.0165,long=.112,lift=.85,**{'from':.045}),wide=([0,.04,.10,.16,.30],[.096,.107,.108,.102,.095]))
+def her_glossy(H): return best(H,(.018,.010),seed=8,n=38,low=-.330,arch=.06,hand=(4,7),pull=.30,volume=([0,.2,.5,.8,1],[.005,.009,.015,.016,.012]),wave=dict(amp=.0085,long=.200,lift=.7,**{'from':.02}),wide=([0,.04,.10,.16,.30],[.093,.099,.097,.092,.086]))
+BEST=dict(combedwaves=her_combedwaves,softwaves=her_softwaves,glossy=her_glossy)
