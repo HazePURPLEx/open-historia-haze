@@ -14,7 +14,7 @@ export const expressions = (data, nor) => {
   const out = Object.fromEntries(MORE.map((k) => [k, new Float32Array(n * 3)])), add = (k, i, x, y, z, bulge = 0) => { const o = out[k], a = i * 3; o[a] += x + nor[a] * bulge; o[a + 1] += y + nor[a + 1] * bulge; o[a + 2] += z + nor[a + 2] * bulge; }, brow = E[1] + .0175 * s;
   for (let i = 0; i < n; i++) {
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], X = Math.abs(x), side = x < 0 ? -1 : 1, p = part[i], left = soft(-.005, .011, x), a = i * 3; if (p === 255 || z < .02 || y < L[1] - .06) continue;
-    if (p === 2) { const under = jaw[a + 1] < -.003; const back = soft(.007, .018, X); add("teeth", i, -x * (under ? .20 : .12) * back, under ? -.0044 * s - .0038 * s * back : edge - .0026 * s - low, (under ? -.0015 : -.0003) - .0024 * back); continue; } if (p === 3) { add("teeth", i, -x * .1, -.0080 * s, -.0055 * s); continue; }
+    if (p === 2) { const under = jaw[a + 1] < -.003; const back = soft(.007, .018, X); add("teeth", i, -x * (under ? .20 : .12) * back, under ? -.0044 * s - .0072 * s * back : edge - .0026 * s - low, (under ? -.0015 : -.0003) - .0024 * back); continue; } if (p === 3) { add("teeth", i, -x * .12, -.0075 * s - .55 * Math.max(0, y - L[1] + .012 * s), -.0035 * s); continue; }
     const front = soft(.045, .085, z), u = hold(-jaw[a + 1] / .02);   // (u: 1 on the lower lip and the chin, 0 above the mouth)
     { const w = bell(X - E[0] - .003 * s, .0185 * s) * bell(y - (E[1] - .027 * s), (y > E[1] - .027 * s ? .0125 : .016) * s) * soft(E[1] - .009 * s, E[1] - .018 * s, y) * front, up = .0040 * s * w;
       // the fold from the side of the nose to the corner of the mouth, which the cheek pushes against
