@@ -6,6 +6,8 @@ def bust_at(who,V):
     """the middle of the bust on each side, on the body as it is"""
     return list(body(who).bust)
 def soften_bust(who,V):
+    c_=CACHE+f'soft_{who}.npz'
+    if who not in _soft and os.path.exists(c_): _soft[who]=np.load(c_)['a'].astype(np.float32)
     """cloth spans the bust in one round shape: the field it lies on is evened out there"""
     if who not in _soft:
         a=fld(who)['all']; m_=ndi.median_filter(a,5); a[...]=np.where((a<m_-.0022)&(np.abs(m_)<.03),m_,a); a[...]=np.minimum(a,ndi.gaussian_filter(a,.012/H)+.0006); y_=axes()[1][None,:,None]; h0=bone_ht(who,'upperleg01.L')[0][1]; k_=np.clip((y_-h0+.17)/.05,0,1)*np.clip((h0+.22-y_)/.06,0,1); a[...]=a*(1-k_)+np.minimum(a,ndi.gaussian_filter(a,[.016/H,.026/H,.016/H])+.0008)*k_   # (no ridge where the underwear ends)
@@ -17,7 +19,7 @@ def soften_bust(who,V):
             # evened out, but always outside the body itself
             g=np.minimum(a,g-off-.0008); print('bust eased by %.1f mm'%(off*1000))
             w=w*w*(3-2*w); a[...]=a*(1-w)+g*w
-        _soft[who]=a
+        _soft[who]=a; np.savez(c_,a=a.astype(np.float16))
     return _soft[who]
 class Fit:
     def __init__(s,who):

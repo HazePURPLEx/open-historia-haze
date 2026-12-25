@@ -91,14 +91,15 @@ def waistcoat(who):
     def sew(s,w):
         w.seams(.0006,.0016); d,a=w.where(lambda Q:np.ones(len(Q),bool)); w.h+=(1-sm(.0035,.006,d))*.0010; w.stitch(d,a,.0075,-.04); fr=w.lab==1; ln=fr&(w.y<yb); w.h-=np.where(ln,ridge(w.x,.012,.0016)*.0012,0); w.sh-=np.where(ln,ridge(w.x,.012,.0018)*.16,0); pocket_line(w,.055*h,.125*h,s.waisty+.0*h,-.12,.010,fr); w.sh-=np.where(w.lab==0,.05,0); return w.done()
     def parts(s,X,F_): return buttons(Cloth(X,F_),[(.0,yb-.010-i*.052*h) for i in range(5)],.0065)
-    return over(who,'waistcoat',.0145,.006,yh,half,dict(rx=.074,rf=.09,rb=.070,front=.035,back=.02),sew,parts,sleeves='cut',sleeve=None,slope=.60,rise=.90,target=6500,meta=dict(hard='#2a2624'),extra_cuts=[lambda P:sleeveless(s,P,.040,8,.112*s.h)],skin=.0085)
+    return over(who,'waistcoat',.0185,.006,yh,half,dict(rx=.074,rf=.09,rb=.070,front=.035,back=.02),sew,parts,sleeves='cut',sleeve=None,slope=.60,rise=.90,target=6500,meta=dict(hard='#2a2624'),extra_cuts=[lambda P:sleeveless(s,P,.040,8,.112*s.h)],skin=.0085)
 # ---------- tops ----------
 def neck_rows(s,P,rows):
     """rows of points round the neck. rows: (how high above the edge P, how far off the neck there), lists as long as P or single numbers"""
     g=s.f['all']; c=np.array([0,s.neck[2]+.004]); R=[];O=[]
     for y,o_ in rows:
-        y=np.broadcast_to(y,len(P)); q=P+np.array([0,1.,.16])*y[:,None]; mid=np.stack([np.zeros(len(P)),q[:,1],c[1]+.16*y],1); e=q-mid; e[:,1]=0; own=np.linalg.norm(e,axis=1); E=e/own[:,None]; far=np.zeros(len(P))
-        for r in np.linspace(.006,.13,96): far=np.where(sample(g,mid+E*r)<0,r,far)
+        y=np.broadcast_to(y,len(P)); q=P+np.array([0,1.,.16])*y[:,None]; mid=np.stack([np.zeros(len(P)),q[:,1],c[1]+.16*y],1); e=q-mid; e[:,1]=0; own=np.linalg.norm(e,axis=1); E=e/own[:,None]; far=np.zeros(len(P)); in_=np.ones(len(P),bool)
+        for r in np.linspace(.006,.13,96): in_&=sample(g,mid+E*r)<0; far=np.where(in_,r,far)   # (to where the neck ends, not to a shoulder further out)
+        far=np.minimum(far,ndi.median_filter(far,21,mode='nearest')*1.12)
         far=ndi.gaussian_filter1d(far,2.5,mode='nearest'); R.append(mid+E*(far+o_)[:,None]); O.append(E)
     return R,O
 def neck_edge(s,C,low,n,gap=0.):
@@ -149,19 +150,19 @@ def shirttie(who,key='shirttie',tied=True):
         return o
     return upper(who,key,.0085 if not f else .0075,(.009,.0105,.008) if not f else (.0065,.009,.007),.016,.75,1.955,lambda s,P:s.hipy-.05*h,dict(rx=.064,rf=.078,rb=.060,front=.036,back=.022,vee=.012),lambda s,V:folds(s,V,.0036,.0028,.0036,.0040,.0050,.0040,.0030,16),rise=.80,skin=.0045,sew=sew,parts=parts,fabric='cotton',meta=dict(hard='#e4dfd3',trim='#5e1f2b',tucks=1),detail=.4,target=9000)
 def tie(s,C,y0,part=1):
-    h=s.h; zf=lambda x,y:C.on(np.array([[x,y,.0]]))[0]; r=Rays((C.X,C.F)); yt=y0+.012; yb=s.waisty-.045*h; n=26; y=np.linspace(yt-.026,yb,n); half=np.interp(np.linspace(0,1,n),[0,.10,.85,.93,1.],[.0125,.015,.034,.036,.001])*h**.5; cols=np.linspace(-1,1,7); P=np.stack([np.stack([c*half,y],1) for c in cols],1).reshape(-1,2); q=np.c_[P,np.full(len(P),.6)]; t,d,_,_=r.run(q,np.tile([0,0,-1.],(len(q),1))); z=np.where(t>=0,.6-d,np.nan).reshape(n,7); zc=np.nanmax(z,1); zc=ndi.gaussian_filter1d(np.where(np.isfinite(zc),zc,np.nanmax(zc)),2.5); Z=zc[:,None]+.0090-.0050*np.abs(cols)[None]**2; V=np.c_[P,Z.ravel()]; back=V.copy(); V=V.reshape(n,7,3); rim=np.r_['0,2',V[:,:1].reshape(-1,3)] if False else None
-    fl=np.stack([V[...,0]+V[...,1]*.0,V[...,1]],2).reshape(-1,2); o=[piece(V.reshape(-1,3),grid_faces(n,7),np.tile([0,0,1.],(n*7,1)),fl,part,light=True,stiff=False)]
+    h=s.h; zf=lambda x,y:C.on(np.array([[x,y,.0]]))[0]; r=Rays((C.X,C.F)); yt=y0+.012; yb=s.waisty-.045*h; n=26; y=np.linspace(yt-.026,yb,n); half=np.interp(np.linspace(0,1,n),[0,.10,.85,.93,1.],[.0125,.015,.034,.036,.001])*h**.5; cols=np.linspace(-1,1,7); P=np.stack([np.stack([c*half,y],1) for c in cols],1).reshape(-1,2); q=np.c_[P,np.full(len(P),.6)]; t,d,_,_=r.run(q,np.tile([0,0,-1.],(len(q),1))); z=np.where(t>=0,.6-d,np.nan).reshape(n,7); zc=np.nanmax(z,1); zc=ndi.gaussian_filter1d(np.where(np.isfinite(zc),zc,np.nanmax(zc)),2.5); Z=zc[:,None]+.0070-.0036*np.abs(cols)[None]**2; V=np.c_[P,Z.ravel()]; back=V.copy(); V=V.reshape(n,7,3); rim=np.r_['0,2',V[:,:1].reshape(-1,3)] if False else None
+    fl=np.stack([V[...,0]+V[...,1]*.0,V[...,1]],2).reshape(-1,2); o=[piece(V.reshape(-1,3),grid_faces(n,7),np.tile([0,0,1.],(n*7,1)),fl,part,light=True,stiff=False,free=True)]   # (it keeps its place over the shirt when a jacket presses the shirt in)
     # the knot
-    k=5; ys=np.linspace(yt+.004,yt-.030,k); hw=np.array([.0155,.0165,.0150,.0125,.0105])*h**.5; cc=np.linspace(-1,1,7); z0=zc[0]+.004; K=np.stack([np.stack([cc*hw[i],np.full(7,ys[i])-.0012*np.abs(cc),z0+.0125*np.sqrt(np.maximum(1-cc**2,0))*np.interp(i,[0,2,4],[.7,1,.7])-.004*(np.abs(cc)>.99)],1) for i in range(k)]); o.append(piece(K.reshape(-1,3),grid_faces(k,7),np.tile([0,0,1.],(k*7,1)),K.reshape(-1,3)[:,:2]*1.,part,np.tile(np.linspace(.05,-.05,k)[:,None],(1,7)).ravel(),light=True)); return o
+    k=5; ys=np.linspace(yt+.004,yt-.030,k); hw=np.array([.0155,.0165,.0150,.0125,.0105])*h**.5; cc=np.linspace(-1,1,7); z0=zc[0]+.004; K=np.stack([np.stack([cc*hw[i],np.full(7,ys[i])-.0012*np.abs(cc),z0+.0125*np.sqrt(np.maximum(1-cc**2,0))*np.interp(i,[0,2,4],[.7,1,.7])-.004*(np.abs(cc)>.99)],1) for i in range(k)]); o.append(piece(K.reshape(-1,3),grid_faces(k,7),np.tile([0,0,1.],(k*7,1)),K.reshape(-1,3)[:,:2]*1.,part,np.tile(np.linspace(.05,-.05,k)[:,None],(1,7)).ravel(),light=True,free=True)); return o
 def turtleneck(who):
     f=F(who); s=fit(who); h=s.h
     def sew(s,w): w.seams(.0006,.0018); w.rib('hem',.035,.0050,.0007,.0006); w.rib('cuff',.040,.0050,.0007,.0006); w.sh+=.010*np.sin(2*np.pi*w.x/.0045)*0; return w.done()
     def parts(s,X,F_):
-        C=Cloth(X,F_); P,_=C.edge(high_edge(s,s.shy-.05*h)); P=smoothly(P,8,True); i=np.argmin(P[:,2]); P=np.roll(P,-i,0); P,_=even_path(np.r_[P,P[:1]],71); P=P[:-1]; g=s.f['all']; hi=(.050 if f else .050)*h; R=[]; Nn=[]; us=[0,.12,.35,.6,.82,.95,1.,.97,.80,.55,.28,.04]; of=[.0035,.0045,.0048,.0048,.0050,.0058,.0078,.0098,.0104,.0106,.0108,.0100]; c=np.array([0,s.neck[2]+.004]); 
+        C=Cloth(X,F_); P,_=C.edge(high_edge(s,s.shy-.05*h)); P=smoothly(P,8,True); i=np.argmin(P[:,2]); P=np.roll(P,-i,0); P,_=even_path(np.r_[P,P[:1]],71); P=P[:-1]; g=s.f['all']; hi=(.050 if f else .050)*h; R=[]; Nn=[]; us=[0,.12,.35,.6,.82,.95,1.,.97,.80,.55,.28,-.07]; of=[.0035,.0045,.0048,.0048,.0050,.0058,.0078,.0098,.0104,.0106,.0108,.0100]; c=np.array([0,s.neck[2]+.004]); 
         for u,o_ in zip(us,of):
             q=P+np.array([0,1.,.16])*(hi*u); e=q[:,[0,2]]-c-np.array([0,.16*hi*u]); e/=np.linalg.norm(e,axis=1,keepdims=True); E=np.c_[e[:,0],0*e[:,0],e[:,1]]; base=np.c_[np.zeros(len(P)),q[:,1],np.full(len(P),c[1]+.16*hi*u)]; far=np.zeros(len(P)); 
             for r in np.linspace(.006,.12,90): inn=sample(g,base+E*r)<0; far=np.where(inn,r,far)
-            far=ndi.gaussian_filter1d(far,3,mode='wrap'); own=((q-base)*E).sum(1); rr=far+o_; k=sm(0,.30,u) if o_<.0060 else 1.; rr=own*(1-k)+rr*k if u<.3 and o_<.006 else rr; R.append(base+E*rr[:,None]); Nn.append(E if o_>.0078 or u<1 and o_>.0065 else -E)
+            far=ndi.gaussian_filter1d(far,3,mode='wrap'); own=((q-base)*E).sum(1); rr=far+o_; k=sm(0,.30,u) if o_<.0060 else 1.; rr=own*(1-k)+rr*k if u<.3 and o_<.006 else rr; k2=1-sm(.0,.42,u); rr=rr*(1-k2)+np.maximum(rr,own+.0032)*k2 if o_>.0078 else rr; R.append(base+E*rr[:,None]); Nn.append(E if o_>.0078 or u<1 and o_>.0065 else -E)
         V=np.stack(R); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; fl=np.stack([np.tile(L,(len(us),1)),np.linspace(0,2.0*hi,len(us))[:,None]*np.ones((1,len(P)))],2).reshape(-1,2); th=np.arange(len(P)); sh=np.tile(.03*np.sin(2*np.pi*th/2.),(len(us),1)); return [piece(V.reshape(-1,3),grid_faces(len(us),len(P),True),np.stack(Nn).reshape(-1,3),fl,0,sh.ravel(),light=True,free=True,neck=True)]
     return upper(who,'turtleneck',.0055 if f else .0095,(.0045,.0060,.0035) if f else (.007,.009,.005),.013 if f else .020,.75 if f else .45,1.95,lambda s,P:s.hemy+(.018 if f else .0),dict(rx=.058,rf=.072,rb=.056,front=.012,back=.004),lambda s,V:folds(s,V,.0022,.0018,.0028,.0024,.0036,.0034,.0018,17,.06),rise=.90 if f else .55,skin=.0042,sew=sew,parts=parts,fabric='jersey',detail=.8,loose=not f)
 def blouse(who):
