@@ -88,6 +88,24 @@ His own briefs: they "follow his own choices, never events" (`top.md`), and rise
 
 One thing he does may build a bar and a life both, or two lives: a secret affair is the Architect's and the Paragon's. The same six months to the top at a steady go; the amounts are the planner's. They ease down as the bars do, left alone for 35 days, unless he still holds something of that life's: ground or an enemy (Warlord), a secret affair or a child placed (Architect), a movement, a gift, a child with his name or anything still hidden (Paragon). **The louder a life, the more often its voice speaks, as today;** what else each does is above.
 
+### Each life and its Mirror
+
+Seraphina is the Warlord's, Valeria the Architect's, Sophie the Paragon's (`form` on `household.mirrors`). It works both ways.
+
+**She builds the life:** she knows it's him +5, once · she is his again +15, once · a night, or a plan or a scene kept with her once she knows him, +2 · something she put at his disposal, used, +3 (a word on her own line: `[LEDGER] mirror | name: <her> | helped: <what>`). Once she is his, whatever builds that life counts for a quarter more.
+
+**The life changes her:**
+
+- **Before she knows,** from level 3 her own chat and scenes are told one short line: he is very like the man she lost (level 4: she can't put it down to chance; level 5: she all but knows). Only where he is with her or texting her already. **She never turns up by herself,** and her one sentence still works at any level.
+- **Once she is his,** for each level of the life:
+  - **Seraphina:** 5 of her men stand in his street fights, 25 at level 5.
+  - **Valeria:** what MI5 finds out gets him terms 5% better in a deal, 25% at level 5.
+  - **Sophie:** his movements grow 5% faster, 25% at level 5, and she puts away as much more of her husband's money.
+
+**The Emperor** (the Sovereign till now: [emperor.md](emperor.md)) is all three women his again, as today. **In full** he is that with all three lives at level 5: then each life's own bonus is doubled, so soldiers and robots 30% better, companies 20% cheaper to run, supporters 50% faster.
+
+What she feels and answers is hers, in the story. Nothing about her ever takes a point off. A life rises without her too, only slower. The amounts are the planner's.
+
 - **What no record shows** (a speech that lands, a rescue) the AI says in one line with a word for its size: small +2, medium +4, large +8, huge +15. Never a number, and never for what the game has counted.
 - **His Action happens as he wrote it.** "I become the fittest man in London" makes him that. Telling the Advisor to set one does it too.
 - **Research** goes on raising its fields, and technologies go on making some of them rise faster.
@@ -118,7 +136,7 @@ Counted on a draft of the real wording ([told.txt](told.txt)):
 | Every skip | 7,901 characters | about 1,340 |
 | Every message to the Advisor | 7,901 | about 1,340 |
 
-**About 6,600 fewer each time.** The dating app's request changes by a few words, and still asks for four people. No new requests.
+**About 6,600 fewer each time.** The dating app's request changes by a few words, and still asks for four people. No new requests. Each Mirror's own chat gets one short line more from level 3, under 80 characters.
 
 ## What stays as it is
 
@@ -134,3 +152,4 @@ Partners, wives, children and Fortune, counted as today. Scenes. His looks. Old 
 2. Whether they may fall: **"Lets say they can drop but if you skip like a month".** Taken as: left alone for a month. The rule is under "He never sets one by hand".
 3. Suspicion goes: **"YES".**
 4. Shown the nine faults and asked whether to put the fixes in: **"Lets say it takes 6 month ti max".** Taken as yes to the fixes, with that added. He has been told it was taken so.
+5. Shown how the lives could be joined to the Mirrors, and asked whether to put it in: **"Lets update all mentionw of the sovereign and replace it wirh the emperor"** (17:57). Taken as yes, under the new name. He has been told that too.
