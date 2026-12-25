@@ -46,6 +46,7 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## In the trunk now (newest first)
 
+- **25 Dec · His body and looks, as something people see (R-1), by Claude B (his word, 12:00).** Set field by field on You (`appearance.js`), told to the Advisor, skips, scenes and whoever has seen him; training shows; his figure can be made to match. Nobody under 18 is told how he looks, and his mark goes only to somebody known to be a grown-up (`phoneTexts.js`): [docs/integration/body-and-looks](docs/integration/body-and-looks/README.md).
 - **25 Dec · The Mirrors' private lines work by text and face to face, by Claude C (his yes, 12:04 and 12:46):** [docs/integration/your-list](docs/integration/your-list/README.md).
 - **25 Dec · What he changes abroad stays, by Claude C (his yes, 12:04).** A leader he kept in, or another winner, isn't replaced by the real one: [docs/integration/leaders-abroad](docs/integration/leaders-abroad/README.md).
 - **25 Dec · His cash pays what the bank can't, and his birthday on Rise to Power's start form, by Claude A (his word, 12:00).** `settleCharacterPeriod` draws on the cash on him once the bank is empty (never for the units he made), and a skip pays his streets before his bills. A start form's question can open with an answer in it (`value`, `startFormValues`). The scenario's zip is made again: a copy already in his library keeps the old form till he imports the new one. [The form](docs/integration/cash-and-birthday/form.png).
