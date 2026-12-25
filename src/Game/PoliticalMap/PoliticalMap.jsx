@@ -23,11 +23,12 @@ import { elects } from "../../runtime/races.js";
 import { usesPhoneForChats } from "../GameUI/hudDock.js";
 import { openPower } from "../GameUI/power/openPower.js";
 import { useMapBack } from "../GameUI/window/trail.js";
-import { getPlaceFinder, getWhereHeIs, subscribePlaceFinder, subscribeWhereHeIs } from "../Map/whereHeIs.js";
+import { getHisLife, getPlaceFinder, getWhereHeIs, subscribeHisLife, subscribePlaceFinder, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 import COLOURS_FIRST from "./colours.json";
 import { createFlatMap } from "./flatMap.js";
 import { latOf, lngOf, placeOf, scaleOfZoom } from "./geometry.js";
 import { holesOf } from "./marks.js";
+import { LifeHere, openLife } from "./LifeHere.jsx";
 import { MapKey } from "./MapKey.jsx";
 import { buildModel, provinceAt, spreadOf } from "./model.js";
 import { openHis } from "./openHis.js";
@@ -53,7 +54,7 @@ const memory = { outlines: new Map(), colours: new Map() };
 // The last skip whose changes have been lit up, so that each is lit once; and what stood beside the map when he last looked at it.
 let lit = "", stood = "";
 const EMPTY = Object.freeze({ note: "", rows: [], war: null, damage: null, log: [], cities: [], his: [] });
-const NO_WARS = Object.freeze([]);
+const NO_WARS = Object.freeze([]), NO_LIFE = Object.freeze([]);
 const peopleIn = (id) => tableProvince(id)?.people || 0;
 const BUILT = { memory, colours: COLOURS_FIRST, people: peopleIn };
 const startOf = (game) => String(game?.startDate ?? "");
@@ -144,11 +145,13 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     map.current?.draw();
   });
 
+  // Those who stand together where he pressed: { rows, at }, or null.
+  const [here, setHere] = useState(null);
   const click = useRef(null), bring = useRef(null), viewNow = useCallback(() => map.current?.view, []);
   useLayoutEffect(() => {
     let waiting = 0;
     const left = () => { waiting = 0; if (map.current) writeLeft(game, { view: map.current.place() }); };
-    const own = createFlatMap(canvas.current, { men: men.current, room, off: () => buttons.current, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onView: () => { waiting ||= window.setTimeout(left, LEFT_MS); }, start: readLeft(game).view, onDraw: window.__OH_FLAT_DRAWN__ || null });
+    const own = createFlatMap(canvas.current, { men: men.current, room, off: () => buttons.current, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onLife: (mark, at) => { if (mark.rows.length === 1) openLife(mark.rows[0]); else setHere({ rows: mark.rows, at }); }, onView: () => { setHere(null); waiting ||= window.setTimeout(left, LEFT_MS); }, start: readLeft(game).view, onDraw: window.__OH_FLAT_DRAWN__ || null });
     map.current = own;
     over.current = createStrikesOver(sky.current, own.view, { still: reduceMotionEnabled });
     const fit = () => { own.resize(window.innerWidth, window.innerHeight, Math.min(2, window.devicePixelRatio || 1)); bring.current?.(); };
@@ -168,7 +171,10 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     if (world && showRobots) for (const one of hisRobots(world, when)) if (one.id) by.set(one.id, [...(by.get(one.id) || []), one]);
     return by;
   }, [world, when, showRobots]);
-  useLayoutEffect(() => { map.current?.show({ land, pick, home, coloured: on?.spread ? on : null, wars: Boolean(on?.wars), hurt, him, places, robots }); }, [land, pick, home, on, hurt, him, places, robots]);
+  // And the people and places in his life, on the same two.
+  const things = useSyncExternalStore(subscribeHisLife, getHisLife, getHisLife), life = useMemo(() => (showRobots ? things.map((one) => { const [x, y] = placeOf(one.lng, one.lat); return { x, y, kind: one.kind, name: one.name, where: one.where, detail: one.detail }; }) : NO_LIFE), [things, showRobots]);
+  useLayoutEffect(() => { map.current?.show({ land, pick, home, coloured: on?.spread ? on : null, wars: Boolean(on?.wars), hurt, him, places, robots, life }); }, [land, pick, home, on, hurt, him, places, robots, life]);
+  useEffect(() => setHere(null), [land, pick, life]);
   // The wars on the day he is looking at: those of the country he has open lit on both sides, each side in a colour of its own.
   const wars = watching.wars, playing = Boolean(watch?.playing && watch.at < watch.last);
   const fought = useMemo(() => (land ? wars.filter((war) => war.about === land || war.leads.includes(land)) : NO_WARS), [wars, land]);
@@ -243,6 +249,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   }, []);
   useLayoutEffect(() => {
     click.current = (province, how) => {
+      setHere(null);
       if (!province) { if (pick) choose({ pick: null }); return; }
       const { id, holder } = province;
       if (!holder) return;
@@ -330,6 +337,7 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
       {phone && !onBar && !watch && <button type="button" onClick={() => openPower()}>Power</button>}
       {watching.back && !watch && <button type="button" onClick={watching.lookBack}>Look back</button>}
     </div>
+    {here && <LifeHere rows={here.rows} at={here.at} onClose={() => setHere(null)} />}
     {watch && watching.said && <p className="oh-flat-said" aria-live="polite" data-no-translate>{watching.said}</p>}
     {showCard && <aside className="oh-flat-card" ref={card} aria-live="polite" key={pick || land}>
       <PlaceCard view={past ? { ...view, warzones: [], damage: null } : view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openHis} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back}

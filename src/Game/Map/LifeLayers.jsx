@@ -18,7 +18,7 @@ import { LIFE_CLICK_LAYERS, LIFE_ICON_IDS, provideLifeIcon } from "./lifeIcons.j
 import { resolveMissingImages } from "./missingImages.js";
 import { useLayerOrder } from "./useLayerOrder.js";
 import { useWorldState } from "./useWorldState.js";
-import { onFlyToHim, publishPlaceFinder, publishWhereHeIs } from "./whereHeIs.js";
+import { onFlyToHim, publishHisLife, publishPlaceFinder, publishWhereHeIs } from "./whereHeIs.js";
 import { flyFlat } from "../PoliticalMap/store.js";
 
 // The panel a click on each kind opens (GameUI/main.jsx's "oh:open-panel").
@@ -106,6 +106,9 @@ const LifeLayers = () => {
     publishWhereHeIs(him ? { lng: him.lng, lat: him.lat, label: him.where } : null);
   }, [him]);
   useEffect(() => () => publishWhereHeIs(null), []);
+  // And everybody and everything of his, for the Political map (PoliticalMap/lifeMarks.js).
+  useEffect(() => { publishHisLife(shown.things); }, [shown]);
+  useEffect(() => () => publishHisLife(null), []);
 
   // Flying to him: on Find me, and once a game when it opens with him out of sight.
   const himRef = useRef(him);

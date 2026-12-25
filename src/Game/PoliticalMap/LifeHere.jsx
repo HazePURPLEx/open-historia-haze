@@ -1,0 +1,35 @@
+/*! Open Historia — who and what stands together on the flat Political map © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The list a mark with a number opens (lifeMarks.js): each a press from its page, as its icon by itself is, on this map and on the Atlas.
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { PhotoOr } from "../GameUI/people/FacePhoto.jsx";
+import { openPersonPage } from "../GameUI/personOpen.js";
+import { LIFE_ICONS } from "../Map/lifeIcons.js";
+
+const PEOPLE = new Set(["circle", "friend", "agent", "people"]);
+export const openLife = ({ kind, name }) => {
+  if (PEOPLE.has(kind)) openPersonPage(name);
+  else window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel: "you" } }));
+};
+const Icon = ({ kind }) => <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{(LIFE_ICONS[kind] || LIFE_ICONS.people).paths.map((path) => <path key={path} d={path} />)}</svg>;
+
+// `at`: where the mark is on the screen. It stands under it, or over it where there is no room, and never off the edge.
+export function LifeHere({ rows, at: [x, y], onClose }) {
+  const box = useRef(null), [spot, setSpot] = useState({ left: x, top: y, visibility: "hidden" });
+  useLayoutEffect(() => {
+    const { offsetWidth: wide, offsetHeight: high } = box.current, under = y + 18;
+    setSpot({ left: Math.max(8, Math.min(window.innerWidth - wide - 8, x - wide / 2)), top: under + high + 8 < window.innerHeight ? under : Math.max(8, y - 18 - high) });
+    box.current.querySelector("button")?.focus({ preventScroll: true });
+  }, [rows, x, y]);
+  // (Escape closes this alone, and not the country behind it.)
+  useEffect(() => {
+    const onKey = (event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+  return <div className="oh-flat-life" ref={box} style={spot} role="group" aria-label="Who and what is here">
+    {rows.map((row, n) => <button type="button" key={`${row.kind}:${row.name}:${n}`} onClick={() => { onClose(); openLife(row); }}>
+      <i style={{ borderColor: (LIFE_ICONS[row.kind] || LIFE_ICONS.people).colour }}>{PEOPLE.has(row.kind) ? <PhotoOr name={row.name}><Icon kind={row.kind} /></PhotoOr> : <Icon kind={row.kind} />}</i>
+      <span data-no-translate><b>{row.name}</b>{(row.detail || row.where) && <small>{row.detail || row.where}</small>}</span>
+    </button>)}
+  </div>;
+}
