@@ -51,7 +51,7 @@ def office_chair():
     for i in range(5):
         a = np.radians(i * 72 + 90); c, s = np.cos(a), np.sin(a); m.join(tube([[0, .088, 0], [c * .16, .084, s * .16], [c * .285, .066, s * .285]], [.024, .020, .013], "solid", "#2c2b2a", 10)); m.join(at(turned([[.005, -.012], [.026, -.012], [.029, -.008], [.029, .008], [.026, .012], [.005, .012]], "solid", "#1b1b1b", 18), [c * .285, .029, s * .285], i * 50, (0, 0, 90)))
     m.join(tube([[0, .07, 0], [0, .25, 0]], .026, "solid", "#2c2b2a", 14)); m.join(tube([[0, .25, 0], [0, .40, 0]], .015, "metal", STEEL, 12)); m.join(box([0, .405, 0], [.20, .035, .24], "solid", "#2c2b2a", .012, 3)); m.join(cushion([.49, .075, .47], "cloth", "#3f4a55", .5, None, 20, .03, .006, .09), [0, .452, .01])
-    m.join(tube(curve([[0, .41, -.16], [0, .42, -.27], [0, .52, -.295], [0, .66, -.270]], 6), .016, "solid", "#2c2b2a", 10)); back = lambda p: p + np.stack([0 * p[:, 0], 0 * p[:, 0], .30 * p[:, 0] ** 2 * 1.6 - .10 * p[:, 1] + .10 * np.exp(-((p[:, 1] + .12) / .10) ** 2) * .35], 1); m.join(box([0, .775, -.262], [.45, .52, .042], "cloth", "#3f4a55", .020, 4, back))
+    m.join(tube(curve([[0, .41, -.16], [0, .42, -.31], [0, .52, -.352], [0, .66, -.326]], 6), .016, "solid", "#2c2b2a", 10)); back = lambda p: p + np.stack([0 * p[:, 0], 0 * p[:, 0], .30 * p[:, 0] ** 2 * 1.6 - .10 * p[:, 1] + .10 * np.exp(-((p[:, 1] + .12) / .10) ** 2) * .35], 1); m.join(box([0, .775, -.318], [.45, .52, .042], "cloth", "#3f4a55", .020, 4, back))
     for s in (-1, 1): m.join(tube(curve([[s * .10, .405, 0], [s * .265, .415, -.02], [s * .285, .50, -.03], [s * .28, .655, -.02]], 6), .012, "solid", "#2c2b2a", 10)); m.join(box([s * .275, .668, .02], [.062, .026, .25], "solid", "#1f1f1f", .012, 3))
     return m
 def bench():
@@ -207,13 +207,7 @@ OLD = [(-3.3635, 1.25, 1.85, -.775, .075), (-3.3635, 1.295, 1.945, 1.025, 1.475)
 def fixed_living():
     m = door(-2.25)
     for n, o in zip(("hills", "leaf", "circles"), OLD): m.join(print_(n, *o))
-    m.join(picture("harbour", .90, .60, [.55, 1.55, 3.6], 180)); m.join(sideboard(), [.55, 0, 3.435], 180); return m
-def sideboard():
-    m = Mesh(); m.join(box([0, .44, 0], [1.5, .46, .30], "wood", OAK, .006, 2, None, 0))
-    for i in range(3): m.join(box([(i - 1) * .492, .44, .1515], [.482, .435, .014], "wood", "#c0946a", .004, 2, None, 0)); m.join(at(turned([[.004, 0], [.0055, .010], [.012, .016], [.010, .024], [.001, .025]], "metal", BRASS, 16), [(i - 1) * .492 + .19, .47, .158], 0, (90, 0, 0)))
-    for s in (-1, 1):
-        for z in (-1, 1): m.join(leg(s * .67, z * .115, s * .64, z * .10, .212, .011, .018))
-    m.join(at(book(.28, .028, .21, NAVY), [-.42, .67, 0], 6)); m.join(at(book(.25, .022, .19, "#a8653f"), [-.42, .698, 0], -5)); m.join(at(turned(curve([[.03, 0, 0], [.05, .004, 0], [.062, .06, 0], [.050, .14, 0], [.026, .19, 0], [.030, .21, 0]], 5)[:, :2], "solid", CREAM, 32, crease=60), [.48, .67, 0])); m.join(at(turned(curve([[.02, 0, 0], [.032, .003, 0], [.040, .045, 0], [.030, .095, 0], [.017, .125, 0], [.020, .135, 0]], 5)[:, :2], "solid", RUST, 28, crease=60), [.60, .67, .04])); return m
+    m.join(picture("harbour", 1.20, .80, [.75, 1.55, 3.6], 180)); m.join(picture("moon", .43, .62, [-.55, 1.55, 3.6], 180)); return m   # (nothing here stands out from the wall: the camera stands just there)
 def fixed_bedroom():
     m = door(2.25)
     for n, o in zip(("dunes", "moon", "stones"), OLD): m.join(print_(n, *o))

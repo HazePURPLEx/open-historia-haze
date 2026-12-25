@@ -36,7 +36,7 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
     const next = PLACES.find((p) => p.id === id) || PLACES[0]; if (place === next) return; place = next; here.clear(); glass = fixed = null; pieces = new Map(); const was = kept.get(place.id); if (was) { ({ shell, glass, fixed } = was); here.add(shell); if (glass) here.add(glass.mesh, fixed); }
     if (place.room) {
       const d = rooms.meta.rooms[place.room], light = materials.light(`light-${place.room}.webp`, late); if (!was) { shell = rooms.mesh(d, (kind) => materials.lit(kind, light, d.top, place.tint)); shell.receiveShadow = true;
-      glass = createGlass(materials.texture("city.webp"), d.window); fixed = rooms.mesh(rooms.meta.fixed[place.room], (kind) => materials.lit(kind, light, d.top)); fixed.castShadow = fixed.receiveShadow = true; here.add(shell, glass.mesh, fixed); } key.intensity = place.id === "bedroom" ? 40 : 48; rim.intensity = 2.1; fill.intensity = place.fill ?? .35;
+      glass = createGlass(materials.texture("city.webp"), d.window); fixed = rooms.mesh(rooms.meta.fixed[place.room], (kind) => materials.lit(kind, light, d.top)); fixed.receiveShadow = true; here.add(shell, glass.mesh, fixed); } key.intensity = place.id === "bedroom" ? 40 : 48; rim.intensity = 2.1; fill.intensity = place.fill ?? .35;
     } else { if (!was) { shell = studio(); here.add(shell); } key.intensity = 54; rim.intensity = 1.7; fill.intensity = .75; } if (!was) kept.set(place.id, { shell, glass, fixed });
     for (const [pid, x, z, yaw] of place.pieces) add(pid, x, z, yaw, false); for (const pid of place.extra || []) add(pid, 0, 0, 0, true); lampsOn(); light(); changed = true; kick();
   };
