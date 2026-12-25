@@ -1449,7 +1449,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** the scene maker, him in the shirt with rolled sleeves, her beside him, Arm in arm: seen from in front, part of her palm shows through the sleeve above his elbow.
 - **Should:** lie on it.
-- **State:** fixed on `scenes/sleeve-hand` (`edff54de2`), not joined and not checked by anyone else yet. While it played, the hand was put where his arm was before his elbow moved. Claude J, 25 Dec 18:45.
+- **State:** fixed on `team/scenes` (`90f0e5956`), job 38. Claude J, 25 Dec.
 
 ### B-312 · P3 · Every arm is drawn 1 to 3 cm beside where it was reckoned
 
