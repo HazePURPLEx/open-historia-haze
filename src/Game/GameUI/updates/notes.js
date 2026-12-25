@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/belongings.js staysWhenUsed.
+  {
+    id: "2026-12-use-and-keep",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "What you use stays yours",
+      items: [
+        "Using your car, your home or your clothes no longer takes them away for good. Only what's used up goes, like a drink or one of a stack.",
+      ],
+    }],
+  },
   // DesignerRulesAIWorkspace.jsx, runtime/sceneRules.js.
   {
     id: "2026-12-rules-in-the-open",

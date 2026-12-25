@@ -3,7 +3,7 @@
 // next (Nations.jsx), land or sea (runtime/placeProperty.js). Nothing is bought until he clicks.
 import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
 import { setMapBody } from "../../runtime/mapBody.js";
-import { nearestTown, withPropertyAt, withPropertyBought } from "../../runtime/placeProperty.js";
+import { nearestTown, withBusinessAt, withPropertyAt, withPropertyBought } from "../../runtime/placeProperty.js";
 import { getWorldPlaceIndex } from "../../runtime/placeSearch.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -15,6 +15,12 @@ export const placeProperty = ({ id = "", buy = null }) => {
   setInteractionMode(buy ? { kind: "property-buy", buy } : { kind: "property-place", id });
 };
 
+// A business of his moved there with a click (`id`, on his sheet or among his ventures).
+export const placeBusiness = ({ id }) => {
+  setMapBody("earth");
+  setInteractionMode({ kind: "property-place", id, business: true });
+};
+
 // `spot`: { lng, lat, atSea } where he clicked.
 export const savePropertyAt = async (mode, { lng, lat, atSea }) => {
   assertNoTurnRunning();
@@ -22,6 +28,6 @@ export const savePropertyAt = async (mode, { lng, lat, atSea }) => {
   const [player, date] = [game?.country || "", game?.gameDate || ""];
   const spot = { lng, lat, atSea, town: nearestTown(getWorldPlaceIndex().cities, { lng, lat }) };
   await mutateWorldState((world) => withRecordChange(world,
-    mode.kind === "property-buy" ? withPropertyBought(world, mode.buy, spot, { player, date }) : withPropertyAt(world, mode.id, spot),
+    mode.kind === "property-buy" ? withPropertyBought(world, mode.buy, spot, { player, date }) : (mode.business ? withBusinessAt : withPropertyAt)(world, mode.id, spot),
     { source: "You (Your page)", date, round: Number(game?.round) || 0, player }));
 };

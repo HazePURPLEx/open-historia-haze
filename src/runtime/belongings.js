@@ -82,6 +82,9 @@ export const placesTaken = (item) => (item?.place === "suit" ? ["top", "legs"] :
 export const thingsIn = (items, bag) => items.filter((item) => item.inside && item.inside === bag?.id);
 // Clothing: in a slot, or in the wardrobe and not sorted into one yet. (What goes in a hand or a pocket is not.)
 export const isClothing = (item) => (item?.slot ? !HELD.has(item.slot) : item?.category === "Wardrobe");
+// Used, and still his (B-467): a car, a home, his clothes and what he has on, however many; and one of anything else, a phone or a photo.
+// What is drunk, smoked or taken never gets here (taking.js), one of a stack goes, and so does all of it where the line says all.
+export const staysWhenUsed = (item, { all = false } = {}) => !canBeOnHim(item) || isClothing(item) || Boolean(item?.wearing) || (!all && !((item?.quantity || 1) > 1));
 export const needsSlot = (item) => !item?.slot && (item?.category === "Wardrobe" || (Boolean(item?.wearing) && item?.category === "Other"));
 // For the screen: he has not said where on him it goes. Nothing guesses it from the name.
 export const needsPlace = (item) => needsSlot(item) || item?.slot === "accessory" || item?.place === "on";

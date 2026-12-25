@@ -8,6 +8,7 @@
 import { fileCharacterReply, normalizeCharacter, withHomeFollowed } from "./character.js";
 import { normalizePlaceText } from "./placeSearch.js";
 import { isProperty } from "./property.js";
+import { normalizeVentures } from "./ventures.js";
 
 const finite = (value) => typeof value === "number" && Number.isFinite(value);
 const kmBetween = (a, b) => {
@@ -46,6 +47,15 @@ export const withPropertyAt = (world, id, spot) => {
   if (!item || !finite(spot?.lng) || !finite(spot?.lat)) return world;
   const after = normalizeCharacter({ ...before, possessions: before.possessions.map((entry) => (entry === item ? { ...entry, lng: spot.lng, lat: spot.lat, location: placeSaid(entry, spot), near: spot.atSea ? spot.town : "" } : entry)) });
   return { ...withHomeFollowed(world, before, after), character: after };
+};
+
+// The world with a business of his (`id`, on his sheet or among his ventures) at `spot`, moved from wherever it was shown.
+export const withBusinessAt = (world, id, spot) => {
+  if (!finite(spot?.lng) || !finite(spot?.lat)) return world;
+  const at = { lng: spot.lng, lat: spot.lat }, c = normalizeCharacter(world?.character), v = normalizeVentures(world?.ventures);
+  if (c.businesses.some((one) => one.id === id)) return { ...world, character: normalizeCharacter({ ...c, businesses: c.businesses.map((one) => (one.id === id ? { ...one, ...at, location: placeSaid(one, spot) } : one)) }) };
+  if (v.ventures.some((one) => one.id === id)) return { ...world, ventures: normalizeVentures({ ...v, ventures: v.ventures.map((one) => (one.id === id ? { ...one, ...at } : one)) }) };
+  return world;
 };
 
 // The world with a property bought for `buy` and put at `spot` in one go: { name, category, price, upkeep, homeKind, home }
