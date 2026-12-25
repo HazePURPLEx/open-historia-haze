@@ -49,27 +49,21 @@ Also asked for: they follow slim, usual and heavier builds, and bend with the hi
 - `describe.js`: rows marked `home` or `swim` are left out of the list sent to the AI, so that it is sent no more than before (the owner's rule) and doesn't put them on anybody unasked. If the AI names one anyway, it is put on. That is a choice of mine: say so in the report.
 - `stills.py spec swim` and `stills.py pack swim`: the little pictures, on sheets of their own.
 
-## Where each one is
+## Where it stands: done, by Claude F (25 December, 16:05)
 
 Keys and labels. Her: `under` swimsuit "Swimsuit", bikini "Bikini", sporty "Sporty two-piece", laceset "Lace-trimmed bra and briefs", bralette "Bralette and briefs", bodysuit "Bodysuit"; `top` pyjamatop "Pyjama top"; `bottom` sarongskirt "Sarong" (the page looks for "skirt" in the key), pyjamas "Pyjama trousers"; `onepiece` chemise "Chemise"; `over` robe "Dressing gown". Him: `under` boxerbriefs "Boxer briefs, fitted", swimtrunks "Swim trunks, fitted"; `top` rashvest "Rash vest"; `bottom` swimshorts "Swim shorts", pyjamas "Pyjama trousers"; `over` robe "Dressing gown".
 
-**The file is older than the pattern: build these again first**
-- her.sarongskirt (sat too low on the bikini, and the hem's notch in front was harsh), her.laceset and her.bralette (firmer over the bust), her.pyjamas and him.pyjamas (the cuffs were ragged on bare feet, now shorter), him.robe (its picture is 200 KB because of noise painted on it, now taken off; its cloth also had ripples like wood grain).
+**Put right since the handover**
+- Everything next to the skin is lined now: one smooth curve of its own over whatever is under it (`next_to`, `cupped`), matte, nothing of the body showing through. `swim_check.py` says "covers all it must" for all eight.
+- Robes: no ripples (`fallen`), their belts' ends lie on the cloth with the right side out, no stepped edge at his chest (`margin`). Pyjamas and her robe are matte cotton, not satin, which looked like leather.
+- **Trousers sagged 16 cm while they were hung** (`grav` too strong for soft cloth, so it stretched): `grav=.00005` for the pyjamas. Worth trying wherever else a garment hangs like a sack.
+- Worn under other clothes: what is over a close-fitting thing is drawn a little nearer (`front` in `clothMaterial`, set in `setLook`).
+- The little pictures are made (`page/stills/swim-her.webp`, `swim-him.webp`), and picked by hand on the real page.
+- Looked at: front, side and back; slim, usual and heavy; under jeans, trousers, a T-shirt, a camisole, a vest.
 
-**Up to date, but not seen since it was changed**
-- her.swimsuit (its side panels in another cloth were ragged; now a painted deeper shade), her.bikini (dark blotches from painted gathers, now gone), her.robe (ripples like wood grain, narrow lapels), her.sporty, her.bodysuit, him.swimtrunks (never seen at all).
-
-**Seen, and good enough apart from what is said**
-- her.pyjamatop (only seen under the robe), her.chemise (clings more than a chemise should; a straight line across the hips behind, where the shade changes: find out why), him.swimshorts (a dark line across the hips), him.boxerbriefs, him.rashvest (the seams at the armholes a little ragged).
-
-The coverage check passed for every `under` garment as last built.
-
-## What I was about to do
-
-1. Build the six above again, then photograph everything front, side and back, and put right what shows.
-2. Slim and heavier builds; then `sit` and `armsup`, fully dressed or in swimwear standing as in a catalogue, only to see whether anything comes through.
-3. The new underwear under older clothes, for `#under`: `her.swimtee`, `her.swimjeans`, `her.bodytrousers`, `her.lacecami`, `her.braleslip`, `him.bbjeans`, `him.bbshirt` in `spec.py`.
-4. The little pictures: `python3 stills.py spec swim`, `KEEP=/tmp/stills-files.json node look.mjs ../.. /tmp/stills.json x 256 256`, `python3 stills.py pack swim`. Until then the Clothes panel shows a plain icon for each.
-5. The near tests (37 passed at this commit), the final sheet, the report, and delete this file and the scripts in `swim/` that are no longer needed if Claude A wants them gone.
-
-New words he will read: the labels above, and "Underwear and swimwear".
+**Still weak**
+- A thin sliver of a swimsuit shows at the armpits of a T-shirt worn over it. On the heaviest build a hand can sink a little into the robe.
+- Lace is only a fine edge at a distance. The robes are thick at the shoulders and sleeves.
+- No swim briefs for him (see above); fitted trunks are there instead. Arms up is good. Sitting on the floor: trouser hems go ragged over the foot, and the rash vest's sleeve seams fray with arms up.
+- New words he will read, for `catalog-en.json`: the labels above, and "Underwear and swimwear".
+- To the AI: nothing more. Rows marked `home` or `swim` are left out of "Describe her".

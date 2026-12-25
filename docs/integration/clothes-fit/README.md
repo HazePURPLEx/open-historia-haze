@@ -1,0 +1,29 @@
+# How the clothes hang and fit
+
+Branch `maker/r1-fit`, by Claude A's helper and Claude D, 25 December 2026. Pictures, from the scene maker's own page: [clothes](clothes.jpg), [shoes](shoes.jpg).
+
+## What he sees now
+- Every top, jacket, coat, dress, skirt, pair of trousers and shoe there already was is made again. The keys are the same, so saved people open as they were, in the new cut.
+- Tops hang in one line from the chest to the hem, with a few long folds where cloth folds, instead of many small creases. No ledge at the hip.
+- Dresses and skirts fall straight from the hips, with even folds to the hem. The jumpsuit's legs end at the shoe, not under it.
+- Trousers have straight legs and a clean hem that rests on the shoe.
+- Shoes have a shape of their own: a toe, a sole, a heel; laces with a bow on the trainers and the smart shoes.
+- The bomber reaches the hip. The tie lies whole under a jacket. The waistcoat has proper armholes. Collars and the roll neck close.
+- The little pictures of the Clothes panel are made again.
+
+## How it works
+`tools/scene-maker-clothes`: `hang.py` (the shape first, then the folds), `tailor.py` `top` and `taut` (cloth goes straight from one high place to the next), `wardrobe.py` `gown`, `shoes.py` `shaped`. Jeans and trousers are built first: tops are cut to lie over them (`hang.worn`). `see/mk.sh her.dress` builds one; `see/see.py` draws it without a browser, `look.mjs` photographs it in the page. The first shows jagged edges where a top is tucked in that are not there in the page: trust `look.mjs`. Only the boxer shorts are still dropped as cloth (`cloth.drop`).
+
+## Checked
+All 53 garments from the front, most from the back too, on the usual, slim and heavier builds; twenty in the page itself, some of them sitting and with raised arms. Near tests, with `try/editor` of 16:15 joined in: 90 pass (`people`, `page`, `move`). The files are 6.99 MB, before 7.18 MB. No change to the page's own code, to saves, or to anything sent to the AI.
+
+## Still weak
+1. **Sitting in a skirt, a dress or the coat:** knees and hands still come through the cloth, as before. That is the page's own sum for a lap (`figure.js` `lap`, `move/press.js`), not the garment. Lifting the cloth higher over the lap was tried; it didn't cure it.
+2. A long dress bends at the knee with the leg when she stands in heels: her standing pose has bent knees.
+3. A shirt's collar is a little ragged where it goes under a waistcoat. The off-shoulder top's edge and sleeveless armholes show small steps very close up.
+4. The ankle boots are lower than they were (just under the leggings' hem): the taller shaft came through the leggings.
+5. The coat's front edges are plain cuts, with no fold where they open.
+6. **Swimwear and nightwear can't be built again from this branch.** Their files in the game are untouched and work, but `swim.py` was written for the old way of hanging (`stiff`, `grav`, the old `folds`). To change one, build on `maker/r1-swim`, or move `swim.py` over.
+
+## For the notice (Claude A writes it)
+"Clothes hang like real clothes: cleaner lines, softer folds, and shoes with laces, soles and heels."

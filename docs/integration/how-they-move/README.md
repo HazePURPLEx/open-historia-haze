@@ -40,19 +40,39 @@ Fifteen ordinary scenes, four couples: 60 runs, before and after. "Jump" is how 
 
 **Saved scenes** keep every number they have. They do look a little different: hands lie further out, and folded hands and an arm round the shoulders are drawn the new way.
 
+## Round 2, the same afternoon (`maker/r2-moves`, from `maker/r1-join`)
+
+![Before, above; after, below](round-2.jpg)
+
+- **A long dress goes round his legs whole.** It used to tear, half of it on each side of his leg. All the cloth his leg meets now goes one way, away from him, and her own legs stop it (`press.js`, in the shader and in plain numbers).
+- **Hands neither sink nor hover, and fingers close on the cloth.** Round 1 moved some hands out twice over, up to 6 cm off. That was my mistake, and it is put right (`drawn.js`, `play.js`).
+- **Hurried steps** are fewer and longer, one foot off before the other is down. The worst foot jump went from 54 to 31 mm.
+- **A hand that holds** can no longer flicker for one picture, and one that turns right over goes more evenly.
+- **Lips** shut at half the speed when they talk, as Claude E asked.
+- **Heads and hair in a hug:** looked at close up from three sides in six moments. A head rests in the other's hair, and I saw no face go through another. Nothing was changed for it.
+
+| Worst jump, 60 runs | Before it all | After round 1 | Now | Runs over 30 mm now |
+|---|---|---|---|---|
+| Hand | 144 mm | 33 mm | 31 mm | 2 |
+| Elbow | 425 mm | 35 mm | 35 mm | 2 |
+| Fingertip | 144 mm | 74 mm | 72 mm | 7 |
+| Knee | 58 mm | 61 mm | 63 mm | 8 |
+| Foot | 56 mm | 54 mm | 31 mm | 1 |
+
+A frame takes the same time to work out as before. What the dress costs a graphics card was not measured.
+
 ## Still wrong
 
-- A long dress and his legs still go through each other in a close hug or dance, most with a tall man and a short woman.
-- Heads and hair still go a little into the other in a hug, and a trunk into a trunk.
-- Very hurried steps (over a metre in about a second) still jerk at the knee.
-- A hand that has to turn right over can flick its fingers once.
+- A knee still jerks in very hurried steps (over a metre in about a second).
+- A few hands that turn right over still flick their fingers once.
+- Now and then a hand on a waist or a shoulder still hovers, a few centimetres at worst.
 - Getting up from sitting on the floor to kneeling, a foot dips under the floor for a moment.
-- The intimate moves were not opened, photographed or worked on. What was put right for every arm and foot holds there too, unlooked at.
+- The intimate moves were not opened, photographed or worked on. What was put right for every arm, foot and skirt holds there too, unlooked at.
 
 ## Tests
 
-44 near tests pass, none of them new. The game builds. Five moments were photographed in a real browser with no error; the scene maker's own page was not opened and clicked through.
+50 near tests pass, none of them new. The game was built after round 1, not after round 2. Ten moments were photographed in a real browser, five of them after round 2; the scene maker's own page was not opened and clicked through.
 
 ## Words for the notice
 
-"In scenes, hands now rest on the other person where they used to sink in, elbows and hands no longer jump, and standing, hugging and walking look more natural."
+"In scenes, hands now rest on the other person where they used to sink in, elbows and hands no longer jump, a long dress goes round his legs, and standing, hugging and walking look more natural."
