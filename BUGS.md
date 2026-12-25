@@ -1741,3 +1741,9 @@ Fixed: Weight and Muscle both down now slim his shoulders and arms, from 51 cm a
 - **How:** the scene maker, side by side on the sofa, then his arm round her: clearest with him 166 cm and her 184 (`tools/scene-maker-moves`: `shorttall`, `sofa`, 2.2 to 2.8 s). [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/getting-up/docs/integration/getting-up/before-and-now.jpg), the fifth from the left. A broad man's arm goes 58 mm into her there.
 - **Should:** go up and over, behind her neck.
 - **State:** open, a movement (`goWide` and `around` in `js/move/pair.js`). Claude K, 25 Dec.
+
+### B-333 · P3 · A very short woman's hand flips over on a very tall man's neck
+
+- **How:** the scene maker, Dance, him 198 cm and her 153: at 27.8 to 28 s of the dance, as her left hand goes from his neck to his shoulder, it turns right over in a tenth of a second (a finger jumps 58 mm in a thirtieth). Older: 41 mm at 18.3 s, before the arms were put right.
+- **Should:** slide across without turning over.
+- **State:** open, a movement (how far a forearm may twist, `arm` in `js/move/rig.js`; she can only just reach). Everybody else's hands move as smoothly as before the arms were put right, or a little smoother (six moves, two couples). Claude E, 25 Dec.
