@@ -6,6 +6,7 @@
 // `lies` (n, if given) is filled with how much each point rests on her instead of swinging, 0 .. 1.
 const CELL = .035, DEEP = .07, LIFT = .007, WIDE = .018, FINE = .006, ROUNDS = 3, EVEN = 3;
 const key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512), c = (v) => Math.floor(v / CELL), ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+const STEPS = 512, FADE = Float64Array.from({ length: STEPS * 5 + 3 }, (_, i) => Math.exp(-i / STEPS));   // (e to the minus 0 .. 5, looked up: this is asked some millions of times)
 const SIDES = [1, -1, 1024, -1024, 1048576, -1048576];
 
 export function drape(hair, surfaces, top, lies = null) {
@@ -34,20 +35,31 @@ export function drape(hair, surfaces, top, lies = null) {
   return moved;
 }
 
-/** Of one thing the hair can lie on: (x, y, z, way) gives how far outside it that is (below 0 inside; 9 with none of it near) and fills in the way out. */
+/** Of one thing the hair can lie on: (x, y, z, way) gives how far outside it that is (below 0 inside; 9 where nothing of it is near enough to push it out) and fills in the way out. */
 function nearTo({ pos, nor }, from, to) {
   const at = new Map(), P = [], N = [];
   for (let i = 0; i < pos.length; i += 3) { const y = pos[i + 1]; if (y > to || y < from) continue; const k = key(c(pos[i]), c(y), c(pos[i + 2])); let l = at.get(k); if (!l) at.set(k, l = []); l.push(P.length); P.push(pos[i], y, pos[i + 2]); N.push(nor[i], nor[i + 1], nor[i + 2]); }
-  // for each little box: whatever of it is near enough to any point of that box, found once (locks lie close, so there are few boxes)
+  // for each box: whatever of it is near enough to any point of that box, found once (locks lie close, so there are few boxes)
   const boxes = new Map(), R = Math.ceil(DEEP / CELL), HALF = CELL / 2, FAR = (DEEP + CELL * .8661) ** 2;
-  const about = (X, Y, Z) => { const k = key(X, Y, Z); let l = boxes.get(k); if (l) return l; const x = X * CELL + HALF, y = Y * CELL + HALF, z = Z * CELL + HALF; l = []; for (let i = X - R; i <= X + R; i++) for (let j = Y - R; j <= Y + R; j++) for (let e = Z - R; e <= Z + R; e++) for (const q of at.get(key(i, j, e)) ?? []) if ((P[q] - x) ** 2 + (P[q + 1] - y) ** 2 + (P[q + 2] - z) ** 2 < FAR) l.push(q); boxes.set(k, l); return l; };
+  const about = (X, Y, Z) => { const k = key(X, Y, Z); let l = boxes.get(k); if (l) return l; const x = X * CELL + HALF, y = Y * CELL + HALF, z = Z * CELL + HALF, o = []; for (let i = X - R; i <= X + R; i++) for (let j = Y - R; j <= Y + R; j++) for (let e = Z - R; e <= Z + R; e++) for (const q of at.get(key(i, j, e)) ?? []) if ((P[q] - x) ** 2 + (P[q + 1] - y) ** 2 + (P[q + 2] - z) ** 2 < FAR) o.push(P[q], P[q + 1], P[q + 2], N[q], N[q + 1], N[q + 2]); boxes.set(k, l = Float32Array.from(o)); return l; };
+  // And for each eighth of it, only what can matter there: no point of that is further than `most` from the nearest of the surface, and what lies further off than `reach` then weighs nothing (five times `wide`,
+  // below). Where the whole eighth is clear of every bit of it there is nothing to ask.
+  const PART = CELL / 2, CORNER = PART * .8661, NONE = new Float32Array(0), small = new Map(); let D = new Float64Array(4096), S = new Float64Array(1024), last = null, lastK = NaN;
+  const close = (x, y, z) => {
+    const X = c(x), Y = c(y), Z = c(z), i = x - X * CELL < PART ? 0 : 1, j = y - Y * CELL < PART ? 0 : 1, e = z - Z * CELL < PART ? 0 : 1, k = key(X, Y, Z) * 8 + i * 4 + j * 2 + e; if (k === lastK) return last; lastK = k; last = small.get(k); if (last) return last;
+    const l = about(X, Y, Z), mx = X * CELL + (i + .5) * PART, my = Y * CELL + (j + .5) * PART, mz = Z * CELL + (e + .5) * PART, m = l.length; if (m > D.length * 6) D = new Float64Array(m); let best = 1; for (let o = 0, q = 0; o < m; o += 6, q++) { const dx = l[o] - mx, dy = l[o + 1] - my, dz = l[o + 2] - mz, d = D[q] = dx * dx + dy * dy + dz * dz; if (d < best) best = d; }
+    const most = Math.min(DEEP, Math.sqrt(best) + CORNER), reach = Math.sqrt(best) - CORNER > DEEP ? -1 : (Math.sqrt(most * most + 10 * (.010 + most * .35) ** 2) + CORNER + 1e-5) ** 2; let n = 0, out = 9;
+    for (let o = 0, q = 0; o < m; o += 6, q++) if (D[q] <= reach) { n++; const d = (mx - l[o]) * l[o + 3] + (my - l[o + 1]) * l[o + 4] + (mz - l[o + 2]) * l[o + 5]; if (d < out) out = d; }
+    if (out > LIFT + CORNER + 1e-5) { small.set(k, last = NONE); return last; }
+    last = new Float32Array(n * 6); for (let o = 0, q = 0, t = 0; o < m; o += 6, q++) if (D[q] <= reach) for (let d = 0; d < 6; d++) last[t++] = l[o + d]; small.set(k, last); return last;
+  };
   return (x, y, z, way) => {
-    const l = about(c(x), c(y), c(z)); let best = DEEP * DEEP, n = -1; for (const q of l) { const d = (x - P[q]) ** 2 + (y - P[q + 1]) ** 2 + (z - P[q + 2]) ** 2; if (d < best) { best = d; n = q; } }
+    const l = close(x, y, z), m = l.length; if (m > S.length * 6) S = new Float64Array(m); let best = DEEP * DEEP, n = -1; for (let o = 0, q = 0; o < m; o += 6, q++) { const ux = x - l[o], uy = y - l[o + 1], uz = z - l[o + 2], d = S[q] = ux * ux + uy * uy + uz * uz; if (d < best) { best = d; n = o; } }
     if (n < 0) return 9;
     // what faces the point round about there, weighed by how near it is: smoother than the nearest alone
-    const r = Math.sqrt(best), wide = 2 * (.010 + r * .35) ** 2, s = 1 / wide, most = best + wide * 5; let W = 0, d = 0, nx = 0, ny = 0, nz = 0;
-    for (const q of l) { const ux = x - P[q], uy = y - P[q + 1], uz = z - P[q + 2], e = ux * ux + uy * uy + uz * uz; if (e > most || N[q] * N[n] + N[q + 1] * N[n + 1] + N[q + 2] * N[n + 2] < .2) continue; const w = Math.exp((best - e) * s); W += w; d += w * (ux * N[q] + uy * N[q + 1] + uz * N[q + 2]); nx += w * N[q]; ny += w * N[q + 1]; nz += w * N[q + 2]; }
-    const m = Math.hypot(nx, ny, nz) || 1; way[0] = nx / m * .6; way[1] = ny / m * .8; way[2] = nz / m; return d / W;   // (more forward and back than to the side, or it slides off her chest)
+    const r = Math.sqrt(best), wide = 2 * (.010 + r * .35) ** 2, k = STEPS / wide, most = best + wide * 5, ax = l[n + 3], ay = l[n + 4], az = l[n + 5]; let W = 0, d = 0, nx = 0, ny = 0, nz = 0;
+    for (let o = 0, q = 0; o < m; o += 6, q++) { const e = S[q]; if (e > most) continue; const bx = l[o + 3], by = l[o + 4], bz = l[o + 5]; if (bx * ax + by * ay + bz * az < .2) continue; const t = (e - best) * k, i = t | 0, w = FADE[i] + (FADE[i + 1] - FADE[i]) * (t - i); W += w; d += w * ((x - l[o]) * bx + (y - l[o + 1]) * by + (z - l[o + 2]) * bz); nx += w * bx; ny += w * by; nz += w * bz; }
+    const h = Math.hypot(nx, ny, nz) || 1; way[0] = nx / h * .6; way[1] = ny / h * .8; way[2] = nz / h; return d / W;   // (more forward and back than to the side, or it slides off her chest)
   };
 }
 /** Each box as far out as the furthest of those beside it, its own way: so that evening them out afterwards leaves none short. */
