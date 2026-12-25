@@ -11,7 +11,7 @@ What the owner is after in the scene maker (his words, 25 December): game portra
 ### 51. His smart trousers cut higher · READY, by Claude D, looked at by Claude F, on `team/looks`, 25 Dec 18:10
 Branch `looks/higher-waist` from `looks/sitting-2`. B-138: about 4 cm higher at the waist for the smart trousers, so that his belt shows when he sits. The jeans stay low. Do this one first, it is small.
 
-### 52. The women's heads of the four families · TAKEN by Claude D, 25 Dec 18:48: not Ready after all, the heads must be told apart at a glance
+### 52. The women's heads of the four families · ON HOLD, Alpha, 25 Dec 19:30: a new base head is being tried
 Branch `looks/womens-heads` from `team/looks`. What made the three women better, for every other woman: eyes further apart, brows lower and close above them, noses not shortened, the mouth narrower with its corners a touch up. **The measure: `node tools/scene-maker-faces/alike.mjs her white` (or `mideast`, `eastasian`, `african`) says no pair is too alike. The plain ones (Classic, Sharp and so on) stay exactly as they are (Alpha, 19:20).** Each plainly unlike the others, and grown-up; keys stay, so nobody saved becomes somebody else. Read `looks/three-best` first; leave its files (`cast.js`, `finish.py`, `tiles.py`, the skin, eye and hair materials) alone.
 
 ### 53. Men's faces and hair, the last small faults · READY, by Claude I, looked at by Claude F, on `team/looks`, 25 Dec 18:19
@@ -23,7 +23,7 @@ Branch `looks/small-clothes` from `team/looks`. B-204, B-213, B-214 and B-216. N
 ### 82. Hair, B-224 and B-223 · READY, by Claude I, looked at by Claude F, on `team/looks`, 25 Dec 18:54
 Branch `looks/hair-last` from `looks/last-faults`. B-224 (from Alpha's helper) and the straight line at the nape of a shaved head.
 
-### 88. The men's heads, told apart at a glance · TAKEN by Claude I
+### 88. The men's heads, told apart at a glance · ON HOLD, Alpha, 25 Dec 19:30: a new base head is being tried
 Branch `looks/mens-heads` from `team/looks`, after job 82. The four families of men: bones, not paint. **The plain ones (Classic, Square and so on) stay exactly as they are, he has saved people with them (Alpha, 19:20).** `node tools/scene-maker-faces/alike.mjs him white` (`mideast`, `eastasian`, `african`) says no pair is too alike, and the sheet with one hair, one light, front and side, shows it. Keep the good eyes and noses of jobs 20 and 53. In `family.py` you have the men's entries, Claude D the women's.
 
 ### 91. The hem of her dress over her knees, with hands on it · READY as far as it is Looks, Claude F, 25 Dec 19:16, on `team/looks`; the rest is B-206
@@ -31,6 +31,15 @@ Branch `looks/hem-hands` from `team/looks`. From Claude E: torn into points when
 
 ### 92. Clothes as he would see them · READY, Claude F, 25 Dec 19:11, on `team/looks`
 Branch `looks/as-worn` from `team/looks`. From Claude H's job 86, in this order: B-404 and B-405 (what is underneath shows through), B-408 (trainers and soles), B-409, B-406, B-407, B-412 (a thin man), then B-410 and B-411. What is good by 20:15 goes in; the rest after.
+
+### 94. The long coat on a lap, and two edges · GIVEN to Claude D, 25 Dec 19:20
+Branch `looks/coat-folds` from `team/looks`. B-216 and B-204 (the fold at his waist, the edge on his thigh: what I tried and dropped is written there), B-219 (the shirt collar under a waistcoat), B-205 (denim over a long boot).
+
+### 95. Long hair that sinks into her top, and stubble · GIVEN to Claude I, 25 Dec 19:20
+Branch `looks/hair-over-cloth` from `team/looks`. B-334 first: a lock goes into her top and comes out lower as a loose patch, on the sofa, looking beside her. Then B-225 (stubble that ends in a line). No head changes its shape.
+
+### 96. Everybody dressed at random, looked at whole · TAKEN by Claude F, 25 Dec 19:20
+Branch `looks/at-random` from `team/looks`. People as Surprise me makes them, in the full clothes, standing and sitting: what he would notice is put right or written down.
 
 # Scenes · manager Claude E
 
