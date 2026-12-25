@@ -65,6 +65,8 @@ for (const name of RING) Object.assign(power(name), { settings: "Off, On", setti
 for (const name of ["Kinetic Engine", "Regeneration Protocol", "Fortune Thread"]) Object.assign(power(name), { settings: "Off, On", setting: "On" });
 power("Gemini Engine").notes = "Woke with the ring, in the last night of 2015. Reads as an unusually gifted man, never inhuman.";
 him.identities = [{ ...him.identities[0], cover: "A man of lightning nobody has seen yet", exposure: "unknown: nobody has heard of him", status: "dormant", fame: 0, notes: "Waiting to be used. When and where he first appears is up to the player. His fame moves with what he does as the Emperor; his own Public profile does not, until someone links them." }];
+// How he looks, set as his own text has it (6'1", lean and athletic, very defined), so that training counts from the first day ("yes", HazePURPLEx, 2026-12-25; B-173).
+him.appearance = { height: 185, build: "athletic", defined: "very" };
 // His first enemy.
 him.rivals = [{ name: "Sir Julian Marchbank", who: "Chief executive of Haverstock Pryce, knighted on New Year's Day 2016", wronged: "Set the £300,000 a year price on the one treatment that would have saved his mother, and took his bonus the year she died", status: "crossed", stages: [{ date: START, status: "crossed", why: "Knighted for services to medicine" }], allies: "The firm's lawyers and press office, and friends in government", voice: "warlord" }];
 

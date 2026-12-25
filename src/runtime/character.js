@@ -1070,6 +1070,12 @@ export const fortuneOf = (world, player) => {
   const value = world?.countryStats?.[player]?.customStats?.[key];
   return Number.isFinite(Number(value)) ? Number(value) : null;
 };
+// Whose money he spends now: his own, or while he is one of his identities that man's (identityTab.jsx: "What you buy, spend and earn now is his").
+// { name: "" for himself, bank (null where the game keeps none), cash }. `name` is what withMoneyOut and withMoneyIn take as `from` and `to`.
+export const purseOf = (world, player) => {
+  const worn = wornIdentity(world?.character);
+  return worn ? { name: worn.name, bank: worn.fortune, cash: worn.cash || 0 } : { name: "", bank: fortuneOf(world, player), cash: normalizeCharacter(world?.character).cash };
+};
 const withLedger = (character, line) => ({ ...character, ledger: [...character.ledger, line].slice(-CHARACTER_MOST.ledger) });
 
 // --- Changes ------------------------------------------------------------------------------------

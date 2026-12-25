@@ -69,6 +69,22 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/shop.js, character.js purseOf, turf/ground.js, turf/trade.js (docs/integration/four-answers).
+  {
+    id: "2026-12-whose-money",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Cash, and whose money it is",
+      items: [
+        "The black market takes cash only. Its page says how much you have on you. The Shop still takes your bank.",
+        "To get cash out of the bank, tell your Advisor. Your streets pay in cash too.",
+        "While you are one of your other identities, he pays for gifts, money you send and streets. Streets you take as him pay him.",
+        "Taking over a gang that stands with you is quick, and the screen now says why.",
+        "A new Fate: Rise to Power starts with your height, build and how defined you are filled in, so training counts from the first day.",
+      ],
+    }],
+  },
   // src/SceneMaker/js/page (page.js, folk.js, others.js), stage/stage.js pieceOf.
   {
     id: "2026-12-maker-put-right",
