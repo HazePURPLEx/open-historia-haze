@@ -75,7 +75,7 @@ const selectSchedule = (world) => world?.schedule ?? null;
 const selectHousehold = (world) => world?.household ?? null;
 const selectCircle = (world) => world?.circle ?? null;
 const selectVentures = (world) => world?.ventures ?? null;
-const selectHigh = (world) => world?.high ?? null;
+const selectHigh = (world) => world?.taken ?? world?.high ?? null;
 const selectFound = (world) => world?.foundPeople ?? null;
 // The private channel that keeps his records, if the game has one ("Fate": JAX), for the phone's dock.
 const selectPhone = (world) => world?.phone ?? null;
@@ -178,7 +178,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
   // (And, for the Shop, who is on something today and who truly lived.)
   // (While he is one of his identities he buys as that man, runtime/shop.js.)
   const purse = purseOf({ character: storedSheet, person: personRecord, countryStats }, country);
-  const shopWorld = useMemo(() => ({ ...world, high: storedHigh, foundPeople: storedFound }), [world, storedHigh, storedFound]);
+  const shopWorld = useMemo(() => ({ ...world, taken: storedHigh, foundPeople: storedFound }), [world, storedHigh, storedFound]);
   useEffect(() => { latestWorld.current = world; }, [world]);
   const aboutHim = useMemo(() => storiesAboutHim(events, world, country), [events, world, country]);
   const currency = { prefix: fortuneRow?.prefix || "", suffix: fortuneRow?.suffix || "" };

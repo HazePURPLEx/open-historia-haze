@@ -7,6 +7,7 @@ import { isGameDate } from "./gameDates.js";
 import { normalizeWorldState } from "./gameState.js";
 import { ABROAD, VOTES_ABROAD, abroadDay } from "./leadersAbroad.js";
 import { getPoliticalProfile } from "./politicalActors.js";
+import { samePerson } from "./leadersChanged.js";
 import { LATER_COUNTRIES } from "./votesLater.js";
 
 const BEATS = [{ id: "cal-2017-02-22", date: "2017-02-22", title: "Seven worlds" }];
@@ -84,9 +85,19 @@ test("France's Prime Ministers come under the President who named them, and unde
   assert.equal(who(run(france("Marine Le Pen", "Bernard Cazeneuve"), "2017-05-14", "2020-07-04"), "France"), "Bernard Cazeneuve");
 });
 
+test("the Crown and Germany's President pass on, where the votes for who governs are the game's own", () => {
+  const start = world({ "United Kingdom": actor("United Kingdom", "Queen Elizabeth II", "Ann Other"), Germany: actor("Germany", "Joachim Gauck", "Angela Merkel"), Canada: actor("Canada", "Queen Elizabeth II", "Justin Trudeau") });
+  const now = run(start, "2016-12-01", "2022-09-08");
+  for (const [country, crown, governs] of [["United Kingdom", "King Charles III", "Ann Other"], ["Canada", "King Charles III", "Justin Trudeau"], ["Germany", "Frank-Walter Steinmeier", "Angela Merkel"]]) assert.deepEqual([who(now, country, "headOfState"), who(now, country)], [crown, governs]);
+});
+
+test("nobody on a line is taken for the one before them, or would never take over", () => {
+  for (const { country, office, was, rows } of ABROAD) [was, ...rows.map((row) => row.name)].reduce((before, name) => { assert.ok(!samePerson(before, name), `${country} ${office}: ${before}, ${name}`); return name; });
+});
+
 test("the table is in order, and has none of the countries whose votes the game counts", () => {
   for (const { country, office, was, rows } of ABROAD) {
-    assert.ok((!LATER_COUNTRIES.includes(country) || (country === "France" && office === "headOfGovernment")) && ["headOfState", "headOfGovernment"].includes(office) && was && rows.length, country);
+    assert.ok((!LATER_COUNTRIES.includes(country) || { France: "headOfGovernment", Germany: "headOfState", "United Kingdom": "headOfState" }[country] === office) && ["headOfState", "headOfGovernment"].includes(office) && was && rows.length, country);
     rows.forEach((row, at) => { assert.ok(isGameDate(row.date) && row.name, `${country} ${row.date}`); if (at) assert.ok(row.date > rows[at - 1].date, `${country} ${row.date}`); });
   }
   assert.equal(new Set(ABROAD.map(({ country, office }) => `${country}|${office}`)).size, ABROAD.length);

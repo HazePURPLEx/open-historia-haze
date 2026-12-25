@@ -355,7 +355,8 @@ import { registryOf } from "../../runtime/marketRegistry.js";
 import { activateNativeEvents, landNativeEvents } from "../../runtime/nativeEvents/host/session.js";
 import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
 import { ASKED_MOST, TAKEN_MOST, answerProblem, foundOf, withSomebodyNew } from "../../runtime/foundPeople.js";
-import { drugById, hisHighText, offerText, saidYes, theirHighText, tookIt, withoutTakes } from "../../runtime/drugs.js";
+import { besideHimText, drugById, startsHighText, textedHighText, offerText, saidYes, theirHighText, tookIt, withoutTakes } from "../../runtime/drugs.js";
+import { wornOff } from "../../runtime/taking.js";
 import { COUNTRIES_WITH_A_CAST, castOf } from "../../runtime/inPower/index.js";
 import { dayPlan, whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, trainingKept, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
@@ -3579,6 +3580,9 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (keepsCharacter(world) && !amendRetry) {
     const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate), to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(normalizeString(game?.gameDate), 30), engineRun: engineRunOf(world) });
     if (holdings) blocks.push(holdings);
+    // (Only on a day he has drunk or taken something: runtime/drugs.js.)
+    const high = startsHighText(world, normalizeString(game?.gameDate), leaderName);
+    if (high) blocks.push(high);
     const powers = [powersSkipText(world.character, { player: leaderName, date: normalizeString(game?.gameDate) }),
       strikingSkipText(world, { date: normalizeString(game?.gameDate) })].filter(Boolean).join("\n");
     if (powers) blocks.push(powers);
@@ -11298,6 +11302,8 @@ const applySimulationResult = async ({
   // renamed, its sheet is under the new name, and the old one paid the period's income into nothing (the review of
   // 2026-12-07). The same for the science and the household below.
   {
+    // A few hours on the same day: what anybody drank before them wears off a step (runtime/taking.js), before what these hours say is filed.
+    if (result.mode !== "interactive" && normalizeString(baseGame.gameDate) === normalizeString(nextGame.gameDate)) worldWithImpacts = wornOff(worldWithImpacts, normalizeString(nextGame.gameDate));
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     // (His streets first, before his bills: the cash they pay can pay what his bank can't, settleCharacterPeriod.)
     // The streets he was fighting for and has won by now (runtime/turf/ground.js): his from the day each was won.
@@ -15152,7 +15158,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     herAfterText(world.household, author, normalizeString(bundle.game?.gameDate)),
     // (Only on the day they took something: runtime/drugs.js.)
     theirHighText(world, author, normalizeString(bundle.game?.gameDate)),
-    call ? hisHighText(world, normalizeString(bundle.game?.gameDate), him) : "",
+    (call ? besideHimText : textedHighText)(world, normalizeString(bundle.game?.gameDate), him),
     leftWithText(world, author, normalizeString(bundle.game?.gameDate)),
     // (Only one who has had him as that man: what he wears now is not seen in a text.)
     (knownToHerAs({ ...world.character, wearing: "" }, author) ? knownAsText({ ...world.character, wearing: "" }, author) : ""),
@@ -19367,6 +19373,7 @@ export const runChatActionBatch = async ({
       // The player's leader in person (runtime/character.js), as a one-to-one channel is shown him: his body, powers
       // and health, which a scenario may keep on the Character sheet instead of in its rules.
       keepsCharacter(bundle.world) ? presenceCharacterBlock(bundle.world.character, { player: leaderOf(bundle.world, player), date: normalizeString(bundle.game?.gameDate) }) : "",
+      keepsCharacter(bundle.world) ? besideHimText(bundle.world, normalizeString(bundle.game?.gameDate), leaderOf(bundle.world, player)) : "",
       // Where he is today and tomorrow (runtime/schedule.js), nothing private.
       whereaboutsBlock(bundle.world, normalizeString(bundle.game?.gameDate), { leader: leaderOf(bundle.world, player) }),
       // His voices heard in every reply (the Bedroom tab, runtime/bedroom.js).

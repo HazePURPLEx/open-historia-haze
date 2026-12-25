@@ -29,7 +29,7 @@ test("each gets on with her own life in a skip, and only where the story did not
   assert.equal(w.household.mirrors.find((mirror) => mirror.husband).hidden, 0, "she puts nothing away before she knows him");
 });
 
-test("winning them back: she knows, she is his, and all three make him the Sovereign", () => {
+test("winning them back: she knows, she is his, and all three make him the Emperor", () => {
   const one = fileMirrorsReply(world(), "She sits down.\n[LEDGER] mirror | name: Sophie | knows: convinced\n[LEDGER] mirror | name: Valeria Thorne | back: yes", { date });
   assert.equal(one.reply, "She sits down.");
   assert.deepEqual(one.notes, ["Sophie Sterling knows it is him", "Valeria Thorne knows it is him", "Valeria Thorne is his again"]);
@@ -38,11 +38,11 @@ test("winning them back: she knows, she is his, and all three make him the Sover
   assert.equal(sophie(month).hidden, 30000);
   const all = fileMirrorsReply(month, "[LEDGER] mirror | name: Sophie Sterling | back: yes | left him: yes | hidden: -10k | fed: 2016-03-31\n[LEDGER] mirror | name: Seraphina Gaskell | back: yes", { date: "2016-03-31" });
   assert.ok(isSovereign(all.world.household.mirrors));
-  assert.ok(all.notes.includes("All three are his again: he is the Sovereign") && all.notes.includes("Sophie Sterling has left Edmund Harcastle"));
+  assert.ok(all.notes.includes("All three are his again: he is the Emperor in full") && all.notes.includes("Sophie Sterling has left Edmund Harcastle"));
   assert.equal(sophie(all.world).hidden, 20000);
   assert.equal(sophie(settleMirrors(all.world, "2016-03-31", "2016-04-30").world).hidden, 20000, "nothing more once she has left him");
   assert.equal(cravingOf(sophie(all.world), "2016-04-08").word, "restless");
-  assert.match(mirrorsBlock(all.world, { date: "2016-04-08" }), /he is the Sovereign/);
+  assert.match(mirrorsBlock(all.world, { date: "2016-04-08" }), /he is the Emperor in full, Warlord/); assert.match(mirrorsBlock(all.world, { date: "2016-04-08", skip: true }), /he is Warlord, Architect and Paragon at once/); assert.doesNotMatch(mirrorsBlock(all.world, { date: "2016-04-08", skip: true }), /Emperor/);
 });
 
 test("one who does not know him is told nothing, and gives nothing away", () => {

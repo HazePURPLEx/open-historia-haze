@@ -383,7 +383,7 @@ test("his worth in all, and what the story dresses him in is what he is seen wea
   c = normalizeCharacter({ possessions: [{ name: "Mask", secret: true }, { name: "Cloak" }] });
   assert.deepEqual(run("[CHARACTER] item wear | name: Mask", { public: true }), []);
   assert.deepEqual(run("[CHARACTER] item wear | name: Cloak", { public: true }), ["wearing Cloak"]);
-  assert.match(advisorCharacterBlock(c), /item wear \| name: <it>; when he takes it off, item unwear/);
+  assert.match(advisorCharacterBlock(c), /item wear \| name: <it> and comes off with item unwear/);
   assert.match(characterUpdatesRule("Zandar"), /item wear \| name: <it>, and item unwear/);
 });
 
