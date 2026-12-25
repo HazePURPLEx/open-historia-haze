@@ -18,7 +18,7 @@ const mix2 = (p, q, t) => p + (q - p) * t, WHO = ["him", "her"], a = v3(), b = v
 const TURNS = { body: { yaw: YAW }, hips: { yaw: YAW, lean: LEAN, tilt: TILT, roll: ROLL }, chest: { turn: CT, lean: CL, side: CS }, head: { turn: NT, nod: NN, tilt: NK }, face: { turn: NT, nod: NN } };
 
 export const createMover = ({ ground = () => 0, places = [] } = {}) => {
-  const pair = new Pair(); pair.ground = (x, z) => { const y = ground(x, z); return typeof y === "number" && Number.isFinite(y) ? y : 0; }; const G = pair.ground, people = [null, null];
+  const pair = new Pair(); pair.ground = (x, z) => { const y = ground(x, z); return typeof y === "number" && Number.isFinite(y) ? y : 0; }; const G = pair.ground, people = [null, null]; for (const b of pair.b) b.ground = G;
   let now = mend(blankPose()), links = [], held = null, clip = null, time = 0, speed = 1, onEnd = null, dirty = true, warned = false, warmth = null; const face = [{}, {}];
   const load = (pose) => { for (let i = 0; i < 2; i += 1) toRow(pose, i, pair.b[i], G, pair.base[i]); links = pose.links.map((l) => newLink(l, pose)); look(pose); };
   const look = (pose) => { for (let i = 0; i < 2; i += 1) { const L = pair.look[i]; for (const k in L) L[k] = 0; const l = pose[WHO[i]].head.look; if (l in L) L[l] = 1; } };
