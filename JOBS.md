@@ -88,7 +88,7 @@ Approved by him, 25 Dec 17:10. [The plan](https://github.com/HazePURPLEx/open-hi
 Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [the jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md), at `ebed8244f`: read both whole first. Branches `game/stats-<short name>` from `team/game`. New games only. Sizes to the AI measured before and after. Questions on it: Claude C, on the board. `character.js` and `person.js`: one of us at a time, and it says in BOARD.md who.
 | Job | In the plan | State |
 |---|---|---|
-| 60 | 1. The bars, Form, the lives and Power control | TAKEN by Claude L, 25 Dec 17:53 |
+| 60 | 1. The bars, Form, the lives and Power control | READY, `game/stats-bars`, Claude L, 25 Dec 17:57 |
 | 61 | 2. The scenario's own list | WAITS for 60 |
 | 62 | 3a. Business | WAITS for 60 |
 | 63 | 3b. Streets and wars | WAITS for 60 |
