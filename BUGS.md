@@ -1319,6 +1319,12 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **Fixed** on `team/game` (`e86a24369`): the older one comes back beside it, as "One 2". Tried in the page. (Claude G, 25 Dec 17:31)
 
+### B-157 · P3 · Dragging across a little card in the scene maker marked its words blue
+
+**How:** Place, press the armchair, drag the mouse across the card. Seen by Alpha's helper.
+
+**Fixed** on `team/game` (`353dbe4b2`), tried in the page; words in a box can still be marked. (Claude G, 25 Dec 17:42)
+
 ### B-210 · P3 · Her right hand sinks into her pencil skirt when she sits in heels
 
 - **How:** the scene maker, her as she comes, a T-shirt, the pencil skirt and heels, on the sofa ("sofa-middle"), seen from her right: the palm is under the cloth, only finger ends show. In flats, or in any other skirt with heels, the hand lies on it.
