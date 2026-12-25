@@ -7,7 +7,7 @@
 // takes twice their men there divided by his, in days, one fight after another. His men are himself, who counts as five, those of the
 // areas he holds, and those of the gangs that stand with him. Pure.
 import { addGameDays, compareGameDates, isCanonicalGameDate } from "../gameDates.js";
-import { fortuneOf, normalizeCharacter, withMoneyOut } from "../character.js";
+import { normalizeCharacter, purseOf, withMoneyOut, wornIdentity } from "../character.js";
 import { normalizeRival, normalizeTurf, withStage } from "../warlordsLedgerRecords.js";
 import { movePersonStat } from "../person.js";
 import { bornFromAge } from "../ages.js";
@@ -86,13 +86,14 @@ export const withStanding = (before, world) => {
   const was = new Set(everyArea(before).filter((one) => one.his).map((one) => one.id)), won = everyArea(world).filter((one) => one.his && !was.has(one.id)).length;
   return won ? movePersonStat(world, "underworld", won * STANDING).world : world;
 };
-// The areas his, from that day.
+// The areas his, from that day. Taken or bought while he is one of his identities, that man runs them, and what they pay is his (warlordsLedger.js
+// turfPaymentsFor): "yes", HazePURPLEx, 2026-12-25.
 export const withAreas = (world, ids, { date, why = "" }) => {
-  const c = normalizeCharacter(world.character);
+  const c = normalizeCharacter(world.character), runBy = wornIdentity(c)?.name || "";
   let turf = c.turf;
   for (const id of ids) {
     const area = areaById(id), had = turf.find((one) => areaOf(one)?.id === id);
-    const piece = withStage("turf", had ? { ...had, area: id, contestedBy: "" } : { ...normalizeTurf({ name: area.name, kind: "streets", where: areaById(id).city.name, area: id, pays: area.pays, per: "month" }), stages: [] }, "held", { date, why });
+    const piece = withStage("turf", had ? { ...had, area: id, contestedBy: "", ...(had.status === "lost" ? { runBy } : {}) } : { ...normalizeTurf({ name: area.name, kind: "streets", where: areaById(id).city.name, area: id, pays: area.pays, per: "month", runBy }), stages: [] }, "held", { date, why });
     turf = had ? turf.map((one) => (one === had ? piece : one)) : [...turf, piece];
   }
   return withStanding(world, { ...world, character: normalizeCharacter({ ...c, turf }) });
@@ -104,10 +105,10 @@ const beaten = (world, gang, { date, why }) => {
 
 // Paid out of his cash first and then his bank, or not at all. { world, problem }
 export const payFor = (world, player, { amount, text, date }) => {
-  const cash = Number(world.character?.cash) || 0, bank = fortuneOf(world, player);
+  const { name: from, cash, bank } = purseOf(world, player);
   if (cash + (bank === null ? 0 : Number(bank)) < amount) return { world, problem: "You don't have that much." };
-  const first = withMoneyOut(world, player, { amount: Math.min(cash, amount), text, date, cash: true });
-  const rest = withMoneyOut(first.world, player, { amount: amount - first.paid, text, date });
+  const first = withMoneyOut(world, player, { amount: Math.min(cash, amount), text, date, from, cash: true });
+  const rest = withMoneyOut(first.world, player, { amount: amount - first.paid, text, date, from });
   return first.paid + rest.paid < amount ? { world, problem: "Your bank couldn't pay for it." } : { world: rest.world, problem: "" };
 };
 // Bought: an area, or with `area` "" all a gang has, its men and its boss with it. Out of his cash first and then his bank. { world, problem }

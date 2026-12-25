@@ -4,6 +4,7 @@ import { DRUGS } from "../drugs.js";
 import { withMoneyIn } from "../character.js";
 import { moneyAYear } from "../phoneLife.js";
 import { buildRecap } from "../recap.js";
+import { turfPaymentsFor } from "../warlordsLedger.js";
 import { undoRecordChange, withRecordChange } from "../recordChanges.js";
 import { buyGround, settleFights, startFight } from "./ground.js";
 import { askingAt, dealerMonth, endTrade, hireDealer, HOUSE_COST, hisFromHer, openHouse, RACKETS, racketMonth, settleTrade, setUpRacket, streetsRecap, takeOn, tradeMonth, tradeOf } from "./trade.js";
@@ -71,4 +72,15 @@ test("what the streets pay is on the week's card and in a year's money", () => {
   const hired = hireDealer(before, "p", { id: "a", area, drug: "cocaine", date }).world, year = moneyAYear(hired, "p", { date });
   assert.ok(Math.abs(year.streets - (15000 + 5400) * 12) < 200); assert.ok(year.in >= year.streets);
   assert.equal(moneyAYear({ character: {} }, "p", { date }).streets, 0);
+});
+test("streets he buys as one of his identities are paid by that man and pay him, with what stands on them; his own stay his", () => {
+  const own = start(), as = { ...own, character: { ...own.character, wearing: "e", identities: [{ id: "e", name: "The Emperor", status: "active", fortune: 1e6, cash: 5e5 }] } };
+  const sutton = buyGround(as, "p", { gang: "hill-family", area: "sutton", date }), spent = (w) => { const e = w.character.identities[0]; return 1.5e6 - e.fortune - e.cash; };
+  assert.equal(sutton.problem, ""); assert.ok(spent(sutton.world) > 0); assert.equal(sutton.world.character.cash, own.character.cash);
+  const world = hireDealer(hireDealer(sutton.world, "p", { id: "a", area: "sutton", drug: "weed", date }).world, "p", { id: "b", area, drug: "weed", date }).world, to = "2016-03-01";
+  assert.equal(world.character.cash, own.character.cash, "that man pays for both, as he is him now");
+  const turf = turfPaymentsFor(world.character, date, to); assert.equal(turf.find((one) => one.name === "Sutton").to, "The Emperor"); assert.equal(turf.find((one) => one.name === "Hackney").to, "");
+  const { payments } = settleTrade(world, date, to); assert.deepEqual(payments.map((one) => one.to).sort(), ["", "The Emperor"]);
+  assert.equal(tradeMonth(world), dealerMonth("weed") * 2); assert.equal(tradeMonth(world, "", { his: true }), dealerMonth("weed"));
+  const himself = { ...world, character: { ...world.character, wearing: "" } }; assert.equal(turfPaymentsFor(himself.character, date, to).find((one) => one.name === "Sutton").to, "The Emperor", "it stays that man's");
 });

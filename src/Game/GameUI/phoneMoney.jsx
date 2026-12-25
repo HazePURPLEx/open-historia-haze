@@ -20,7 +20,7 @@ const BAD = "#f87171";
 
 // --- Bank ----------------------------------------------------------------------------------------------
 
-const SendMoney = ({ world, currency, start = "", onDone }) => {
+const SendMoney = ({ world, currency, start = "", from = "", onDone }) => {
   const people = useMemo(() => reachablePeople(world), [world]);
   const [draft, setDraft] = useState({ to: start, amount: "", note: "" });
   const { busy, error, write } = usePhoneWrite();
@@ -32,6 +32,7 @@ const SendMoney = ({ world, currency, start = "", onDone }) => {
       <PickPerson people={people} value={draft.to} onChange={(to) => setDraft((was) => ({ ...was, to }))} label="Send to" />
       <Labelled label="How much"><input type="number" min="0" step="0.01" inputMode="decimal" value={draft.amount} onChange={(event) => { const amount = event.target.value; setDraft((was) => ({ ...was, amount })); }} style={INPUT} /></Labelled>
       <Labelled label="What for (optional)"><input value={draft.note} maxLength={120} onChange={(event) => { const note = event.target.value; setDraft((was) => ({ ...was, note })); }} style={INPUT} /></Labelled>
+      {from && <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{from}</div>}
       <Problem>{error}</Problem>
       <Buttons><Act quiet onClick={() => onDone("")}>Back</Act><Act type="submit" tone="#0f766e" disabled={busy || !draft.to || !(Number(draft.amount) > 0)}>Send</Act></Buttons>
     </Form>
@@ -47,7 +48,7 @@ const Balance = ({ label, value, children = null }) => (
 const Statement = ({ lines, fmt }) => lines.slice(0, 40).map((line, index) => (
   <Row key={`${line.date}${index}`} left={toYou(line.text)} sub={formatGameDateReadable(line.date, "D MMM YYYY") || line.date} right={fmt(line.amount, { signed: true })} tone={line.amount < 0 ? BAD : GOOD} />
 ));
-export const BankApp = ({ world, fortune, sheet, fmt, currency, onHome, onSent, player = "", date = "" }) => {
+export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, onHome, onSent, player = "", date = "" }) => {
   const companies = useMemo(() => companyAccounts(world), [world]);
   const [at, setAt] = useState("me");
   const [sending, setSending] = useState(false);
@@ -76,7 +77,7 @@ export const BankApp = ({ world, fortune, sheet, fmt, currency, onHome, onSent, 
             <div style={{ color: INK_SOFT, fontSize: "0.78rem", marginTop: "0.35rem" }}>On you: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(sheet.cash || 0)}</span> in cash</div>
             {fortune !== null && !sending && <div style={{ marginTop: "0.6rem" }}><Act tone="#0f766e" onClick={() => setSending(true)}>Send money</Act></div>}
           </Balance>
-          {sending && <SendMoney world={world} currency={currency} onDone={(to) => { setSending(false); if (to) onSent(to); }} />}
+          {sending && <SendMoney world={world} currency={currency} from={purse?.name ? `${purse.name} sends it, and has ${fmt(purse.bank)}.` : ""} onDone={(to) => { setSending(false); if (to) onSent(to); }} />}
           <Section title="Each year">
             <Row left="Coming in (jobs, businesses)" right={fmt(income)} tone={GOOD} />
             <Row left="Going out (living costs, upkeep, tax)" right={fmt(-costs)} tone={BAD} />
@@ -94,7 +95,7 @@ export const BankApp = ({ world, fortune, sheet, fmt, currency, onHome, onSent, 
 // --- Gifts ---------------------------------------------------------------------------------------------
 
 // `item`: a gift picked in the Shop.
-export const GiftsApp = ({ world, fmt, fortune, start = "", item = "", onHome, onGiven }) => {
+export const GiftsApp = ({ world, fmt, fortune, as = "", start = "", item = "", onHome, onGiven }) => {
   const people = useMemo(() => reachablePeople(world), [world]);
   const [draft, setDraft] = useState(() => ({ to: start, item: "", price: "", ...(GIFTS.find((gift) => gift.item === item) || {}), note: "", own: false }));
   const { busy, error, write } = usePhoneWrite();
@@ -127,7 +128,7 @@ export const GiftsApp = ({ world, fmt, fortune, start = "", item = "", onHome, o
           </div>}
           <Labelled label="Note with it (optional)"><textarea rows={2} maxLength={300} value={draft.note} onChange={(event) => { const note = event.target.value; setDraft((was) => ({ ...was, note })); }} style={{ ...INPUT, resize: "none" }} /></Labelled>
           <Problem>{error}</Problem>
-          <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>. They text you about it, which is one request to your AI.</div>
+          <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{as ? <><span data-no-translate>{as}</span> pays, and has </> : "You have "}<span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>. They text you about it, which is one request to your AI.</div>
           <Buttons><Act type="submit" tone="#db2777" disabled={busy || !ready}>{busy ? "Sending…" : "Send it"}</Act></Buttons>
         </Form>
       </Scroll>
