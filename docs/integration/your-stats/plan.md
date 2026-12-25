@@ -1,6 +1,6 @@
 # Your stats, made to matter: the plan
 
-**25 December 2026 · Claude C, planner.** **The owner said yes, 25 December 17:10.** Alpha gives the jobs out ([jobs.md](jobs.md)). On paper only till then.
+**25 December 2026 · Claude C, planner.** **The owner said yes, 25 December 17:10;** put right since from [the review](review.md), with his six months to the top (17:47). Alpha gives the jobs out ([jobs.md](jobs.md)). On paper only till then.
 
 His words, 17:01: "Yes design a system that impacts, we don't want anything that is meaningless, also remember it should impact the advisor and the timeskips. we don't want the player to manually have to update stats".
 
@@ -24,17 +24,21 @@ Read in the code of `try/editor` (`8512dd07f`):
 | | What it does, at 0 and at 100 | At level 5, an extra |
 |---|---|---|
 | **Fitness** | He counts for 5 men in a street fight, up to 15. His injuries heal up to twice as fast | A street fight is over within a day |
-| **Intellect** | Research and the Workshop, up to 40% faster | One more thing researched at a time |
-| **Charm** | New people a day on the dating app, 4 up to 8, and how many like him back, a third up to two thirds. His movements grow up to 50% faster | Everybody new starts out friendly |
+| **Intellect** | The Workshop, up to 40% faster, and research as below | A technology finished starts the next one he takes up in its field a quarter done |
+| **Charm** | How many on the dating app like him back, a third up to two thirds. His movements grow up to 50% faster | Everybody new starts out friendly |
 | **Fame** *(Public profile)* | As it works today, in all five places | A good post always trends on Rostra |
-| **Connections** | Offers, buyers and journalists come up to twice as often | Once a month somebody powerful comes with an offer |
-| **Trust** *(Reputation, Financial and Scientific)* | Loans and mortgages up to 25% cheaper. Whoever he asks for more in a deal goes up to twice as far | A loan or a mortgage needs no deposit |
+| **Connections** | Those who come to him with an offer are bigger: up to twice the money. Bigger papers say yes to him sooner, by up to 15 of what a story needs | One of the month's two is always somebody powerful |
+| **Trust** *(Reputation, Financial and Scientific)* | Loans and mortgages up to 25% cheaper. Whoever he asks for more in a deal goes up to twice as far | Loans and mortgages at half the interest |
 | **Business** | His companies grow up to 20% faster. Investors and buyers pay up to 25% more | Investors open with the most they had in mind |
 | **Leadership** | His staff get up to 25% more done. His soldiers and allied men count for up to 20% more | A manager costs him nothing |
 | **Influence** *(Political influence)* | What he does in a vote counts up to 50% more | A side he backs starts five points up |
 | **Street name** *(Underworld standing)* | Boroughs and gangs up to 30% cheaper, dealers sell up to 50% more, the black market up to 25% cheaper | Gangs come and offer to stand with him |
 
-**Levels.** 1 from 0, 2 from 20, 3 from 40, 4 from 60, 5 from 80. The level is what people and the story go by, in words the game has ready ("known to a few", "people warm to him").
+**Levels.** 1 from 0, 2 from 20, 3 from 40, 4 from 60, 5 from 80. The level is what people and the story go by, in words that say how strong the bar is and nothing else: just starting, fair, good, very good, one of the best. Never a fact about his life ("knows nobody yet"), which might not be true.
+
+**Research** goes by the bars it goes by today, each for its own field: Fitness for Body, Intellect for Mind, Charm for Social, Business for Money. They go on setting what he knows already too. Nothing of it changes.
+
+**Never more than two things a month wait for his answer** (his yes of 22 December, `waiting.js`). No bar raises that.
 
 **Form**, in place of Stress, Health, Energy and Happiness. Good nights, family, rest, a better home and a month with every bill paid put him on form, and then everything he does builds him up to 25% faster. It eases off over a few weeks. **At its worst it does nothing at all.** Real injuries and illness stay on his medical record, as now.
 
@@ -42,31 +46,38 @@ Read in the code of `try/editor` (`8512dd07f`):
 
 **Power control** *(Ring mastery)*, only for a man with powers: what his powers do to the game's own sums is up to half as strong again.
 
-**Gone:** Suspicion. It is in no sum, and all it could do is take something from him. What somebody knows or saw stays on the records.
+**Gone:** Suspicion (his yes, 17:10). It is in no sum, and all it could do is take something from him. What somebody knows or saw stays on the records.
+
+**What worked on a bar that goes, works on another:** the six Shadow technologies make his Street name rise faster and the black market cheaper, by the same amounts they took off Suspicion. A power that eases Stress puts him on form faster. A technology that raised Reputation or Scientific reputation raises Trust.
 
 ## He never sets one by hand
 
-The game counts what is on its own records, on the day it happens, and says why:
+The game counts what is on its own records, on the day it happens, and says why.
+
+**From nothing to 100 in six months** (his word, 17:47: "Lets say it takes 6 month ti max"). Taken as: six months in the game, at a steady go of it, such as the gym three times a week or a piece of press a week. The amounts below are set by that ([pace.py](pace.py) counts it: 5.9 to 6.4 months for each). He begins above nothing, so the first are sooner. More of it is faster still, and so are Form and his powers: there is no limit on a week.
 
 | | What builds it |
 |---|---|
-| **Fitness** | a training session +0.4 · a street fight won +2 |
-| **Intellect** | a study session +0.4 · a course finished +3 · research finished +2 · something new built +1 to +4 by its size |
-| **Charm** | somebody met +0.5 · a date or a plan kept with somebody +0.5 · a match +0.5 · somebody grown close +2 |
-| **Fame** | as today: press, parties, Rostra, space, its technologies |
-| **Connections** | somebody who owns a firm, holds an office, invests or runs a gang, met +2 · a favour owed him +1 · a party, as today |
-| **Trust** | a deal kept to its end +3 · a month with every bill and loan paid +1 |
-| **Business** | a deal signed +1 to +4 by its size · a business up a stage, bought or opened abroad +2 · one sold or floated +4 |
-| **Leadership** | a first hire, a manager +1 · his staff or his men doubled +2 · a party led +5 · a war won +4 |
-| **Influence** | each push in a vote +1 to +4 by its size · a seat won +5 · a law passed +3 · a movement doubled +2 |
-| **Street name** | a borough +3, as today · a dealer +1 · a gang that stands with him +5, taken over +5 |
+| **Fitness** | a training session +1.3 · a street fight won +4 |
+| **Intellect** | a study session +1.3 · a course finished +5 · research finished +5 · something new built +2 to +8 by its size |
+| **Charm** | somebody met +1 · a date or a plan kept with somebody +1.5 · somebody grown close +4. A match on the app counts for nothing: he can press for as many as he likes |
+| **Fame** | as today: press, parties, Rostra, space, its technologies. At a piece of press a week that is about six months already |
+| **Connections** | somebody who owns a firm, holds an office, invests or runs a gang, met +4 · a favour owed him +2 · a party, as today |
+| **Trust** | a deal kept to its end +5 · a month with every bill and loan paid +6 |
+| **Business** | a deal signed +2 to +8 by its size · a business up a stage, bought or opened abroad +4 · one sold or floated +8 · a month his companies run +4 |
+| **Leadership** | a month leading staff or men +4 to +12 by how many · a first hire, a manager +4 · his staff or his men doubled +6 · a party led +10 · a war won +8 |
+| **Influence** | each push in a vote +2 to +8 by its size · a seat won +10 · a law passed +6 · a movement doubled +4 |
+| **Street name** | a borough +4 · a dealer +2 · a gang that stands with him +10, taken over +10 |
+| **His three lives** | half of whatever builds their bars. Warlord: Fitness, Leadership, Street name. Architect: Intellect, Business, Connections. Paragon: Charm, Fame, Trust, Influence |
+| **Power control** | a session training a power +1.3 |
 
-- **What no record shows** (a speech that lands, a rescue) the AI says in one line with a word for its size: small +1, medium +2, large +4, huge +8. Never a number, and never for what the game has counted.
+- **What no record shows** (a speech that lands, a rescue) the AI says in one line with a word for its size: small +2, medium +4, large +8, huge +15. Never a number, and never for what the game has counted.
 - **His Action happens as he wrote it.** "I become the fittest man in London" makes him that. Telling the Advisor to set one does it too.
 - **Research** goes on raising its fields, and technologies go on making some of them rise faster.
-- **A bar left alone for a month eases down** (his word, 17:10). When nothing has built it for 30 days it loses a point a week, till something builds it again. It never goes under where he began the game. A routine he keeps up counts as building it, so a long skip with the gym on his schedule takes nothing off Fitness.
+- **A bar left alone for a month eases down** (his word, 17:10). When nothing has built it for 35 days, and nothing of his stands behind it, it loses a point a week till something builds it again. It never goes under where he began the game.
+  - **What he still has keeps its bar up,** however long the skip: a routine (Fitness, Intellect, Power control) · people he is close to (Charm) · a favour owed him, or a powerful friend (Connections) · bills paid (Trust) · a company running (Business) · staff or men (Leadership) · a seat, a party or a movement (Influence) · a borough, a dealer or a gang with him (Street name) · a social media manager or a press officer at work (Fame). One is enough. The three lives never drop by themselves.
   - It is told where the rises are, "Fitness −2: no training for six weeks", so he sees why.
-  - The month and the point a week are the planner's figures for his "like a month": two numbers in the one file, easy to change.
+  - The 35 days and the point a week are the planner's figures for his "like a month": two numbers in the one file, easy to change.
   - The old ways of falling go: Fame's 1.5 a month from the first day, and a routine's fade after 14 days.
 
 ## In a time skip
@@ -90,18 +101,19 @@ Counted on a draft of the real wording ([told.txt](told.txt)):
 | Every skip | 7,901 characters | about 1,220 |
 | Every message to the Advisor | 7,901 | about 1,220 |
 
-**About 6,700 fewer each time.** The dating app's request changes by a few words. No new requests.
+**About 6,700 fewer each time.** The dating app's request changes by a few words, and still asks for four people. No new requests.
 
 ## What stays as it is
 
 Partners, wives, children and Fortune, counted as today. Scenes. His looks. Old saves keep the old bars: this is for new games.
 
-**Beside Claude B's inventory:** what he wears, drinks or takes may lift a bar for a while. This plan gives that one door, a list of lifts with an end date; how much each thing gives is his plan's to say. The two are agreed before either is built.
+**Beside Claude B's inventory:** the two don't meet. His plan has nothing he wears, drinks or takes touch a stat, so the door for lifts this plan first had is left out.
 
 ## What the owner has said
 
-25 December, 17:10:
+25 December, 17:10, and 17:47 for the last:
 
 1. The ten bars and what each does: **"Look good".**
 2. Whether they may fall: **"Lets say they can drop but if you skip like a month".** Taken as: left alone for a month. The rule is under "He never sets one by hand".
 3. Suspicion goes: **"YES".**
+4. Shown the nine faults and asked whether to put the fixes in: **"Lets say it takes 6 month ti max".** Taken as yes to the fixes, with that added. He has been told it was taken so.

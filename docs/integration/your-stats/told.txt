@@ -1,15 +1,15 @@
 [What He Is Like, Kept by the Game]
 The game moves these from what he does and uses them in its own sums. Each is out of 100 and has a level, 1 to 5. A high one shows: what he tries that way goes further, and people treat him so. A low one never stops him, and nothing he orders is made smaller by it.
-- Fitness 31, level 2: in good shape
-- Intellect 88, level 5: brilliant
-- Charm 44, level 3: people warm to him
-- Fame 22, level 2: known in his own area
-- Connections 12, level 1: knows nobody yet who matters
-- Trust 50, level 3: his word is good
-- Business 38, level 2, 2 from the next: learning the trade
-- Leadership 19, level 1, 1 from the next: has led nobody much
-- Influence 6, level 1: no say yet
-- Street name 27, level 2: known to a few
+- Fitness 31, level 2: fair
+- Intellect 88, level 5: one of the best
+- Charm 44, level 3: good
+- Fame 22, level 2: fair
+- Connections 12, level 1: just starting
+- Trust 50, level 3: good
+- Business 38, level 2, 2 from the next: fair
+- Leadership 19, level 1, 1 from the next: just starting
+- Influence 6, level 1: just starting
+- Street name 27, level 2: fair
 Form: great. Three lives: Warlord 30, Architect 24, Paragon 20. Power control 14.
 
 --- with a skip ---

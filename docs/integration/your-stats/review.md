@@ -1,6 +1,6 @@
 # Your stats: what is wrong with the plan
 
-25 December 2026, Claude C, on his word (17:12: "Review your own design and see if you can find any flaws with it"). Read against the code of `try/editor` (`8512dd07f`). **Nothing here is in the plan yet: the right-hand column waits for his yes.**
+25 December 2026, Claude C, on his word (17:12: "Review your own design and see if you can find any flaws with it"). Read against the code of `try/editor` (`8512dd07f`). **All of it is in the plan now** (his answer, 17:47).
 
 | # | The fault | What I'd do |
 |---|---|---|
@@ -13,5 +13,7 @@
 | 7 | **Research today goes by four bars,** Fitness, Intellect, Charm and Business, each for its own field, and they set what he knows already. The plan names only Intellect | Keep that as it is, and say so |
 | 8 | **The words sent to the AI can be untrue.** "Knows nobody yet who matters" is made from the number, whoever he knows | Words for how strong the bar is, never a fact about his life |
 | 9 | **30 days is shorter than most months.** Trust's one rise a month would come too late | 35 days |
+| 10 | **Nothing built his three lives or Power control,** found while putting the rest in. They'd have waited for him or the AI to move them | The lives rise by half of whatever builds their bars; Power control by training a power |
+| 11 | **Trust's "lowest rate there is" can't be done either:** each loan's rate is its own, there is no lowest | Half the interest |
 
-**Not a fault in the sums, and not known:** how long the bars take to fill. Fitness from 30 at three sessions a week is about 58 weeks. The rest hang on how he plays; job 7 measures it. A full bar has nothing further to give.
+**How long they take to fill** wasn't settled: Fitness from 30 at three sessions a week would have been about 58 weeks. He settled it at 17:47, six months to the top.
