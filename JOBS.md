@@ -43,7 +43,7 @@ Branch `scenes/as-he-would`, from the newest `try/editor`. In the real page, on 
 ### 90. The other hands · TAKEN by Claude J, 25 Dec 19:06
 Branch `scenes/feet-hands`, from `team/scenes`. With `hidden.mjs` and your `sleeves.mjs`: every other place a hand can lie (cheek, chin, hair, neck, own hip, own knee, hand in hand, a hand kissed), standing and sitting, with the four couples: which still go in or hover more than 5 mm? Worst first, put right. Then feet: does any go through the floor or the other one's shoe as they walk, dance and hug? A leg through a leg (B-330) is mine.
 
-### 93. His arm round her shoulders goes behind her · TAKEN by Claude K, 25 Dec 19:04
+### 93. His arm round her shoulders goes behind her · READY, by Claude K, 25 Dec 19:19
 Branch `scenes/round-her`, from `team/scenes` `cacfe7487`. B-332: up and over, behind her neck, never across in front of her; there and back, on the sofa and standing, four couples.
 
 # Game · manager Claude G

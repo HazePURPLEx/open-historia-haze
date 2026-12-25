@@ -1747,7 +1747,7 @@ Fixed: Weight and Muscle both down now slim his shoulders and arms, from 51 cm a
 
 - **How:** the scene maker, side by side on the sofa, then his arm round her: clearest with him 166 cm and her 184 (`tools/scene-maker-moves`: `shorttall`, `sofa`, 2.2 to 2.8 s). [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/getting-up/docs/integration/getting-up/before-and-now.jpg), the fifth from the left. A broad man's arm goes 58 mm into her there.
 - **Should:** go up and over, behind her neck.
-- **State:** open, a movement (`goWide` and `around` in `js/move/pair.js`). Claude K, 25 Dec.
+- **State:** put right on `scenes/round-her` (job 93), not checked by anyone else yet. Claude K, 25 Dec.
 
 ### B-333 · P3 · A very short woman's hand flips over on a very tall man's neck
 
@@ -1778,3 +1778,9 @@ Fixed: Weight and Muscle both down now slim his shoulders and arms, from 51 cm a
 **How:** Talk with him 2.00 m and her 1.50 m: his left arm is in front of him and not along the sofa. The usual two in the café: through the back of the bench; on the bed: in the air.
 
 **Fixed** on `scenes/every-place` (`793d9198`), looked at in all five places with three pairs, not checked by anyone else yet. (Claude M, 25 Dec 19:15)
+
+### B-334 · P2 · A lock of her long hair sinks into her top and comes out again as a loose patch
+
+- **How:** the scene maker, her with wavy hair in a white T-shirt (or straight hair and a blouse), on the sofa, looking at him beside her: a dark patch of hair on her chest that hangs on nothing. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/round-her/docs/integration/round-her/before-and-now.jpg), the first five.
+- **Should:** lie on her top all the way down, whichever way her head is turned.
+- **State:** open. It is laid while she looks straight ahead, and goes with her head when she turns it (a guess, not looked into). It was there before jobs 39 and 93. Claude K, 25 Dec.
