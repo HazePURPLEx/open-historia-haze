@@ -162,7 +162,7 @@ class Person {
   /** Where a skirt or a top's front goes when they sit: see Tie.onLap and Tie.lap. */
   #lays(w) {
     const { pos, nor, J } = w.lays, a = w.mesh.geometry.attributes.lapv, over = !w.long, o = this.figure.meta.bones.indexOf("upperleg01.L") * 6; w.lays = null;   /* sitting down, a top's front goes into the lap and does not fold over on itself */
-    const to = over ? w.tie.lap(this.figure, pos, nor, J[o + 1] + .07, w.tri, J[o + 2], -.04) : w.tie.onLap(this.figure, pos, J[o + 1] + .02, w.tri, J[o + 2], J[this.figure.meta.bones.indexOf("lowerleg01.L") * 6 + 1], w === this.worn.over ? (this.worn.onepiece ?? this.worn.bottom)?.pos : null); Tie.follow(w.data, to, 4); spread(to, w.data.V, 4, a.array); a.needsUpdate = true;
+    const to = over ? w.tie.lap(this.figure, pos, nor, J[o + 1] + .07, w.tri, J[o + 2], -.04) : w.tie.onLap(this.figure, pos, J[o + 1] + .02, w.tri, J[o + 2], J[this.figure.meta.bones.indexOf("lowerleg01.L") * 6 + 1], w === this.worn.over ? (this.worn.onepiece ?? this.worn.bottom)?.pos : null, !!w.data.meta.split); Tie.follow(w.data, to, 4); spread(to, w.data.V, 4, a.array); a.needsUpdate = true;
   }
 
   /** What is on the skin of the face for good: the lines of their age, and look.marks = { freckles: 0..1, beauty: a key of BEAUTY, scar: a key of SCARS }. */
@@ -371,9 +371,10 @@ class Person {
     for (const w of whole) { const c = this.lapped && w.data.cover2 || w.data.cover; const b = w === this.worn.under && bare; if (c) for (let i = 0; i < hide.length; i++) if (c[i >> 3] & (1 << (i & 7)) && !(b && b[i >> 3] & (1 << (i & 7)))) hide[i] = 1; }
     const gloved = this.small.gloves?.hides; if (gloved) for (let i = 0; i < hide.length; i++) if (gloved[i]) hide[i] = 1;
     // nor in the armpit of anything with sleeves: cloth folds there when an arm moves, and what is behind the fold is more cloth, never skin
-    if (whole.some((w) => /top|onepiece|over/.test(w.data.meta.slot) && !w.data.meta.sleeveless)) {
+    let pit = null; if (whole.some((w) => /top|onepiece|over/.test(w.data.meta.slot) && !w.data.meta.sleeveless)) {
       const at = (n) => d.meta.bones.indexOf(n) * 6, J = d.joints, a = at("upperarm01.L"), b = at("lowerarm01.L"), e = [0, 1, 2].map((c) => J[b + c] - J[a + c]), l = e[0] ** 2 + e[1] ** 2 + e[2] ** 2;
-      for (let i = 0; i < hide.length - 1; i++) { let x = 0, y = 0, z = 0; for (let k = 0; k < 6; k++) { const v = d.bodyV[all[i * 6 + k]] * 3; x += Math.abs(d.pos[v]) / 6; y += d.pos[v + 1] / 6; z += d.pos[v + 2] / 6; } const t = ((x - J[a]) * e[0] + (y - J[a + 1]) * e[1] + (z - J[a + 2]) * e[2]) / l; if (t > -.05 && t < .42 && x > J[a] - .08 && y < J[a + 1] + t * e[1] + .01 && y > J[a + 1] - .20) hide[i] = 1; }
+      pit = (x, y, z) => { const t = ((x - J[a]) * e[0] + (y - J[a + 1]) * e[1] + (z - J[a + 2]) * e[2]) / l; return t > -.05 && t < .42 && x > J[a] - .08 && y < J[a + 1] + t * e[1] + .01 && y > J[a + 1] - .20; };
+      for (let i = 0; i < hide.length - 1; i++) { let x = 0, y = 0, z = 0; for (let k = 0; k < 6; k++) { const v = d.bodyV[all[i * 6 + k]] * 3; x += Math.abs(d.pos[v]) / 6; y += d.pos[v + 1] / 6; z += d.pos[v + 2] / 6; } if (pit(x, y, z)) hide[i] = 1; }
     }
     // skin just under an edge of cloth is still drawn, but drawn in a little, so that no bend brings it through
     const tuck = this.body.geometry.attributes.beardy; tuck.array.fill(0);
@@ -399,13 +400,13 @@ class Person {
     }
     for (const w of [top, bottom, this.worn.onepiece, this.worn.shoes]) if (w) {   // under a jacket, or tucked in: drawn in, and left out where it is well under
       const V = w.data.V, on = w.mesh.geometry.attributes.inner; let I = w === bottom ? w.mesh.geometry.index.array : this.lib.light ? w.data.L : w.data.I; if (w !== bottom) on.array.fill(0);
-      for (const [a, by] of this.#pairs()) if (a === w && w.beneath?.[by.key]) { const { inner, gone: g0 } = hidden(w.beneath[by.key], V, I, by === top ? .045 : by.data.meta.sleeveless && w === top ? .05 : .03); for (let v = 0; v < V.length; v++) on.array[v] = Math.max(on.array[v], 255 * inner[v]); const gone = w === top && by === bottom && this.small.belt ? tuckedAway(w.data.pos, V, I, by.data.pos) : g0; if (by === this.worn.shoes || (w === top && by === bottom && !this.small.belt)) { let high = -9; const Q = by.data.pos, P = w.data.pos; for (let i = 1; i < Q.length; i += 3) high = Math.max(high, Q[i]); high -= w === top ? .055 : .035; for (let t = 0; t < I.length; t += 3) if (P[V[I[t]] * 3 + 1] < high && P[V[I[t + 1]] * 3 + 1] < high && P[V[I[t + 2]] * 3 + 1] < high) gone[t / 3] = 1; }   /* (in a long boot there is no trouser leg to see, nor a shirt's tail in trousers) */ if (gone.some(Boolean)) I = I.filter((_, i) => !gone[(i / 3) | 0]); }
+      for (const [a, by] of this.#pairs()) if (a === w && w.beneath?.[by.key]) { const { inner, gone: g0 } = hidden(w.beneath[by.key], V, I, by === top ? .045 : by.data.meta.sleeveless && w === top ? .05 : w === bottom && by.data.meta.long ? .16 : .03); for (let v = 0; v < V.length; v++) on.array[v] = Math.max(on.array[v], 255 * inner[v]); const gone = w === top && by === bottom && this.small.belt ? tuckedAway(w.data.pos, V, I, by.data.pos) : g0; if (by === this.worn.shoes || (w === top && by === bottom && !this.small.belt)) { let high = -9; const Q = by.data.pos, P = w.data.pos; for (let i = 1; i < Q.length; i += 3) high = Math.max(high, Q[i]); high -= w === top ? .055 : .035; for (let t = 0; t < I.length; t += 3) if (P[V[I[t]] * 3 + 1] < high && P[V[I[t + 1]] * 3 + 1] < high && P[V[I[t + 2]] * 3 + 1] < high) gone[t / 3] = 1; }   /* (in a long boot there is no trouser leg to see, nor a shirt's tail in trousers) */ if (gone.some(Boolean)) I = I.filter((_, i) => !gone[(i / 3) | 0]); }
       on.needsUpdate = true; if (w !== bottom || I !== w.mesh.geometry.index.array) w.mesh.geometry.setIndex(attr(Uint16Array.from(I), 1));
     }
     const under = this.worn.under;
     if (under) { // whatever clothes do not cover, the underwear does: it is only left out where cloth lies over it
-      const D = under.data, full = D.I, over = whole.map((w) => this.#under(under, w)).filter(Boolean), keep = [], shows = new Uint8Array(D.V.length);
-      for (let i = 0, t = 0; i < full.length; i += 3, t++) if (!over.some((c) => c[t >> 3] & (1 << (t & 7)))) { shows[full[i]] = shows[full[i + 1]] = shows[full[i + 2]] = 1; if (!this.lib.light) keep.push(full[i], full[i + 1], full[i + 2]); }
+      const D = under.data, full = D.I, over = whole.map((w) => this.#under(under, w)).filter(Boolean), keep = [], in_ = (t) => { if (!pit) return false; let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { const v = D.V[full[t * 3 + k]] * 3; x += Math.abs(D.pos[v]) / 3; y += D.pos[v + 1] / 3; z += D.pos[v + 2] / 3; } return pit(x, y, z); }, shows = new Uint8Array(D.V.length);
+      for (let i = 0, t = 0; i < full.length; i += 3, t++) if (!over.some((c) => c[t >> 3] & (1 << (t & 7))) && !in_(t)) { shows[full[i]] = shows[full[i + 1]] = shows[full[i + 2]] = 1; if (!this.lib.light) keep.push(full[i], full[i + 1], full[i + 2]); }
       if (this.lib.light) for (let i = 0; i < D.L.length; i += 3) if (shows[D.L[i]] || shows[D.L[i + 1]] || shows[D.L[i + 2]]) keep.push(D.L[i], D.L[i + 1], D.L[i + 2]);
       under.mesh.geometry.setIndex(attr(Uint16Array.from(keep), 1)); under.mesh.visible = keep.length > 0;
     }

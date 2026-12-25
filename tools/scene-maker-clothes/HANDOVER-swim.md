@@ -67,3 +67,5 @@ Keys and labels. Her: `under` swimsuit "Swimsuit", bikini "Bikini", sporty "Spor
 - No swim briefs for him (see above); fitted trunks are there instead. Arms up is good. Sitting on the floor: trouser hems go ragged over the foot, and the rash vest's sleeve seams fray with arms up.
 - New words he will read, for `catalog-en.json`: the labels above, and "Underwear and swimwear".
 - To the AI: nothing more. Rows marked `home` or `swim` are left out of "Describe her".
+
+**25 December, job 19:** `swim.py` now works with the new `tailor.py`, `hang.py` and `wardrobe.py` (shape first, folds drawn, no cloth drop). Its loose clothes were made again with them.

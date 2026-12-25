@@ -13,7 +13,7 @@ export const rims = (pos, tri, hems) => {
 };
 /** For each point of the inner garment, the point of the outer one it lies under, how surely (0..1), and how far in from that one's edge (metres). */
 export const pairUp = (inner, outer) => {
-  const { pos, nor, free, tri } = inner, P = outer.pos, N = outer.nor, R = outer.rims, n = pos.length / 3, grid = new Map(), to = new Int32Array(n).fill(-1), sure = new Float32Array(n), deep = new Float32Array(n);
+  const { pos, nor, free, tri } = inner, P = outer.pos, N = outer.nor, R = outer.rims, n = pos.length / 3, grid = new Map(), to = new Int32Array(n).fill(-1), sure = new Float32Array(n), draw = new Float32Array(n), deep = new Float32Array(n);
   for (let j = 0; j < P.length / 3; j++) { if (R[j] < 0) continue; const k = key(c(P[j * 3]), c(P[j * 3 + 1]), c(P[j * 3 + 2])), l = grid.get(k); if (l) l.push(j); else grid.set(k, [j]); }
   const reach = Math.ceil(FAR / CELL);
   for (let i = 0; i < n; i++) {
@@ -23,11 +23,14 @@ export const pairUp = (inner, outer) => {
       const along = dx * N[q] + dy * N[q + 1] + dz * N[q + 2], side = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - along * along)); if (Math.abs(along) > FAR || side > .035) continue; const d = side * 1.6 + Math.abs(along) * .5 + (1 - face) * .01; if (d < best) { best = d; at = j; }
     }
     if (at < 0) continue; const q = at * 3, dx = x - P[q], dy = y - P[q + 1], dz = z - P[q + 2], along = dx * N[q] + dy * N[q + 1] + dz * N[q + 2], side = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - along * along));
-    to[i] = at; const past = side - Math.max(.010, R[at]); sure[i] = 1 - soft(past / .02); deep[i] = sure[i] > .99 ? Math.max(0, R[at] - side) : 0; if (apart) { to[i] = -1; deep[i] = 0; }   // (a sleeve beside a waistcoat, or a collar under a lapel, keeps its place and only gives way)
+    to[i] = at; const past = side - Math.max(.010, R[at]); sure[i] = 1 - soft(past / .02); deep[i] = sure[i] > .99 ? Math.max(0, R[at] - side) : 0; if (apart) { to[i] = -1; deep[i] = 0; }   // (a sleeve beside a waistcoat, or a collar under a lapel, keeps its place)
+    draw[i] = sure[i] * (free && free[i >> 3] & (1 << (i & 7)) ? .12 : 1 - .75 * soft((-along - .004) / .008));   // (a collar drawn in as far as the shirt is would sink into the shirt; what already lies well inside needs little, or a cuff sinks into the wrist)
   }
   // in an armpit cloth folds every way: a point with nearly all its neighbours well under is under too
-  if (tri && !outer.sleeveless) { const many = new Uint16Array(n), under = new Uint16Array(n), sum = new Float32Array(n); for (let k = 0; k < 6; k++) { many.fill(0); under.fill(0); sum.fill(0); for (let t = 0; t < tri.length; t += 3) for (let e = 0; e < 3; e++) { const a = tri[t + e]; for (const b of [tri[t + (e + 1) % 3], tri[t + (e + 2) % 3]]) { many[a]++; if (deep[b] > .02) { under[a]++; sum[a] += deep[b]; } } } let any = false; for (let i = 0; i < n; i++) if (deep[i] <= .02 && many[i] && under[i] >= many[i] * .55 && !(free && free[i >> 3] & (1 << (i & 7)))) { deep[i] = sum[i] / under[i]; sure[i] = 1; any = true; } if (!any) break; } }
-  return { to, sure, deep };
+  if (tri && !outer.sleeveless) { const many = new Uint16Array(n), under = new Uint16Array(n), sum = new Float32Array(n); for (let k = 0; k < 6; k++) { many.fill(0); under.fill(0); sum.fill(0); for (let t = 0; t < tri.length; t += 3) for (let e = 0; e < 3; e++) { const a = tri[t + e]; for (const b of [tri[t + (e + 1) % 3], tri[t + (e + 2) % 3]]) { many[a]++; if (deep[b] > .02) { under[a]++; sum[a] += deep[b]; } } } let any = false; for (let i = 0; i < n; i++) if (deep[i] <= .02 && many[i] && under[i] >= many[i] * .55 && !(free && free[i >> 3] & (1 << (i & 7)))) { deep[i] = sum[i] / under[i]; sure[i] = draw[i] = 1; any = true; } if (!any) break; } }
+  // a cuff or a hem that looks out from under the outer one keeps its edge: drawn in there, it would pass the strip folded under it, and that would show
+  if (inner.rims) for (let i = 0; i < n; i++) if (deep[i] < .02 && inner.rims[i] >= 0) draw[i] *= soft((inner.rims[i] - .016) / .014);
+  return { to, sure, draw, deep };
 };
 /** Moves the inner garment's points (in place) inside the outer one, as both are now, at least `gap` metres under it. */
 export const inside = (pair, pos, P, N, gap = .003) => {
@@ -37,6 +40,6 @@ export const inside = (pair, pos, P, N, gap = .003) => {
 };
 /** How much each corner is drawn in (0..1), and which triangles are left out. */
 export const hidden = (pair, V, I, well = .030) => {
-  const inner = new Float32Array(V.length), gone = new Uint8Array(I.length / 3), { sure, deep } = pair; for (let v = 0; v < V.length; v++) inner[v] = sure[V[v]];
+  const inner = new Float32Array(V.length), gone = new Uint8Array(I.length / 3), { draw, deep } = pair; for (let v = 0; v < V.length; v++) inner[v] = draw[V[v]];
   for (let t = 0; t < I.length; t += 3) gone[t / 3] = Math.min(deep[V[I[t]]], deep[V[I[t + 1]]], deep[V[I[t + 2]]]) > well ? 1 : 0; return { inner, gone };
 };
