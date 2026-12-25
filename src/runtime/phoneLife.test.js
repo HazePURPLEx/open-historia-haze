@@ -68,3 +68,10 @@ test("his businesses, with what wants his attention", () => {
   assert.deepEqual(companyAccounts(world()).map((firm) => [firm.name, firm.bank, firm.books.length]), [["Z-Corpo", 3647, 1]]);
   assert.deepEqual(storiesAboutHim([{ title: "Z-Tally wins an award" }, { title: "Iowa votes" }, { title: "A speech", playerRelated: true }], world({ ventures }), "Zandar").map((event) => event.title), ["Z-Tally wins an award", "A speech"]);
 });
+test("cash out of the bank: his own, an identity's while he is that man, and never more than there is", async () => {
+  const { takeOutCash } = await import("./phoneLife.js"), { purseOf } = await import("./character.js");
+  const w = { countryStats: { Zandar: { customStats: { fortune: 500 } } }, character: { cash: 20, settings: { fortuneStat: "fortune" }, identities: [{ id: "i1", name: "The Emperor", status: "active", fortune: 900, cash: 5 }] } };
+  const out = takeOutCash(w, "Zandar", { amount: 120.5, date: DAY }); assert.equal(out.problem, ""); assert.equal(out.taken, 120.5); assert.deepEqual(purseOf(out.world, "Zandar"), { name: "", bank: 379.5, cash: 140.5 });
+  for (const amount of [501, 0, -5, NaN]) { const no = takeOutCash(w, "Zandar", { amount, date: DAY }); assert.ok(no.problem); assert.equal(no.world, w); }
+  const as = { ...w, character: { ...w.character, wearing: "i1" } }, his = takeOutCash(as, "Zandar", { amount: 900, date: DAY }).world; assert.deepEqual(purseOf(his, "Zandar"), { name: "The Emperor", bank: 0, cash: 905 }); assert.equal(his.character.cash, 20);
+});

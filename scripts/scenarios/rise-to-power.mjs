@@ -83,10 +83,14 @@ him.possessions.push(
   own("Birth certificate", "Documents", { location: "His room in Hackney" }), own("Passport", "Documents", { location: "His room in Hackney" }), own("National Insurance card", "Documents", { location: "His room in Hackney" }),
   own("Provisional driving licence", "Documents", { location: "His room in Hackney" }), own("Bank card", "Documents", { carried: true }),
   own("Mobile phone", "Gear", { value: 85, carried: true }), own("Laptop", "Gear", { value: 240, location: "His room in Hackney" }),
-  own("Dad's watch", "Accessories", { location: "His room in Hackney", notes: "Martin's. Still going." }), own("Mum's photo", "Other", { location: "His room in Hackney", notes: "Lorraine, propped against the kettle." }),
+  own("Dad's watch", "Accessories", { slot: "left-wrist", looks: { piece: "leather", colour: "brown" }, location: "His room in Hackney", notes: "Martin's. Still going." }), own("Mum's photo", "Other", { location: "His room in Hackney", notes: "Lorraine, propped against the kettle." }),
   own("Half a robot", "Gear", { location: "His room in Hackney", notes: "On the workbench: a small helper he started in the autumn and never finished." }),
-  own("Dark wool coat", "Wardrobe", { value: 60, slot: "coat" }), own("Grey jumper", "Wardrobe", { value: 15, slot: "top", wearing: true }), own("Dark jeans", "Wardrobe", { value: 25, slot: "bottoms", wearing: true }), own("Leather boots", "Wardrobe", { value: 35, slot: "shoes", wearing: true }),
+  own("Dark wool coat", "Wardrobe", { value: 60, slot: "coat", looks: { piece: "coat", colour: "charcoal" } }), own("Grey jumper", "Wardrobe", { value: 15, slot: "top", wearing: true, looks: { piece: "jumper", colour: "grey" } }), own("Dark jeans", "Wardrobe", { value: 25, slot: "bottoms", wearing: true, looks: { piece: "jeans", colour: "indigo" } }), own("Leather boots", "Wardrobe", { value: 35, slot: "shoes", wearing: true, looks: { piece: "boots", colour: "brown" } }),
 );
+
+// (The ring is on his finger and nobody's to see, as its own note says: "undetectable to everyone but the Mirrors".)
+const ring = him.possessions.find((item) => item.wearing && item.category === "Artifacts"); if (!ring) throw new Error("6.7's ring isn't there.");
+Object.assign(ring, { slot: "fingers", secret: true });
 
 // --- The start form ---
 const before = world.startForm.fields.find((field) => field.id === "start").options[0].lines;
@@ -98,6 +102,8 @@ world.startForm = {
   title: "Fate: Rise to Power",
   intro: "London, 1 January 2016. You are {player}, 18: a boy genius with two degrees, £3,000, a rented room in Hackney and a workbench under the window. Your mother, Lorraine, died in February because a drug firm charged £300,000 a year for the one treatment that would have saved her. Your father, Martin, followed her in October. Last night you swore to make them pay, and woke up with a ring on your finger.\n\nPick how strong you are, add anything else you want to be true, and send it. The story starts at home, this morning.",
   heading: "[NEW LIFE]",
+  // The whole start is written for London: no home country is asked (his yes, 2026-12-25, B-106).
+  homeSet: true,
   fields: [
     { id: "born", label: "Your date of birth", kind: "date", required: true, value: "1997-03-19", latest: "1998-01-01", hint: "The story has you at 18. Change it if you like.", lines: ["[CHARACTER] born set | {born}"], options: [] },
     { id: "strength", label: "How strong are you?", kind: "choice", required: true, hint: "The ring's powers each have a switch on your Powers page, so you can wake or rest any of them later.", lines,

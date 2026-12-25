@@ -605,26 +605,22 @@ test("the folded rules reach the prompt only for a folded skip", () => {
   assert.match(foldJumpTool(getGameplayTool("jumpForward"), { history: true }).schema.properties[HISTORY_FIELD].description, /else leave it out/);
 });
 
-// What the player is told a skip costs, under the skip buttons and in Settings.
-test("the time panel says one request, and three only while function calling can add to it", () => {
+// What the player is told a skip cost, under the skip buttons, and may use, in Settings.
+test("the time panel says what the last skip sent, counted, and never what one ought to", () => {
   const time = readFileSync(new URL("../GameUI/time.jsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const caption = time.slice(time.indexOf("const RequestsTodayCaption = () => {"), time.indexOf("const JumpNode ="));
-  // Both switches are held as state. A value read from storage while rendering
-  // is one the compiler keeps from the first render: seen in the app, where the
-  // line went on saying "1 request" after Save AI requests was switched off.
-  assert.match(caption, /const \[saving, setSaving\] = useState\(\(\) => savingRequests\(\)\);/);
-  assert.match(caption, /setSaving\(savingRequests\(\)\);/);
-  assert.match(caption, /const lookupsOn = useMapSettingValue\(MAP_SETTING_KEYS\.lookupFunctions, "1"\) !== "0";/);
-  assert.match(caption, /const \[unlimited, setUnlimited\] = useState\(\(\) => unlimitedRequests\(\)\);/);
-  assert.match(caption, /setUnlimited\(unlimitedRequests\(\)\);/);
-  assert.match(caption, /const cost = describeJumpCost\(\{ lookups: !saving && lookupsOn, unlimited \}\);/);
-  for (const line of [
-    "\"a skip uses 1 request\"",
-    "\"a skip uses 1 request, plus one for each extra part\"",
-    "`a skip uses 1 request, at most ${cost.max} when the model looks things up`",
-    "`a skip uses 1 request, at most ${cost.max} when the model looks things up, plus one for each extra part`",
-  ]) assert.ok(caption.includes(line), line);
-  assert.equal(/twenty/.test(caption), false, "no mode in which a skip is twenty requests is left to describe");
+  assert.match(caption, /const refresh = \(\) => setDay\(requestDay\(\)\);/);
+  assert.match(caption, /const \{ used = 0, after = 0 \} = day\.lastJump \?\? \{\}, sent = used \+ after;/);
+  assert.match(caption, /`the last skip sent \$\{sent\}`/);
+  assert.equal(/a skip uses|describeJumpCost/.test(caption), false, "three were sent where it said one (BUGS.md B-191)");
+  // Everything a skip asks for once it is written is counted with it (requestBudget.js countAfterSkip).
+  const gameplay = readFileSync(new URL("./gameplay.js", import.meta.url), "utf8"), main = readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
+  for (const name of ["foldHistoryAfterSkip", "answerPollsAfterSkip", "refreshRostraAfterSkip", "refreshStaleStatSheets"]) {
+    const from = gameplay.indexOf(`export const ${name} = `), body = gameplay.slice(from, gameplay.indexOf("\nexport const ", from + 10));
+    assert.match(body, /const onRequest = countAfterSkip\(\);/, name);
+    assert.ok(body.split("onRequest").length > 2, `${name} hands it to its request`);
+  }
+  assert.match(main, /label: `The time skip's events about him, [^`]*`, onRequest: countAfterSkip\(\) \}/);
 
   const settings = readFileSync(new URL("../GameUI/settings.jsx", import.meta.url), "utf8");
   // One switch, My key has no request limit: off, a skip is one request; on,

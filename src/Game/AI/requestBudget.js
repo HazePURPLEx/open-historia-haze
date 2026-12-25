@@ -319,10 +319,12 @@ const normalizeDay = (value, at) => {
             if (task && requests > 0) byTask[task] = requests;
         }
     }
-    const lastJump = value.lastJump && typeof value.lastJump === "object" && !Array.isArray(value.lastJump)
+    // (One kept before what follows a skip was counted has only part of its number: nothing is said of it.)
+    const lastJump = value.lastJump && typeof value.lastJump === "object" && !Array.isArray(value.lastJump) && value.lastJump.after !== undefined
         ? {
             used: wholeNumber(value.lastJump.used, { min: 0, max: Number.MAX_SAFE_INTEGER, fallback: 0 }),
             refused: wholeNumber(value.lastJump.refused, { min: 0, max: Number.MAX_SAFE_INTEGER, fallback: 0 }),
+            after: wholeNumber(value.lastJump.after, { min: 0, max: Number.MAX_SAFE_INTEGER, fallback: 0 }),
             at: Number.isFinite(Number(value.lastJump.at)) ? Number(value.lastJump.at) : at,
         }
         : null;
@@ -401,8 +403,17 @@ export const createRequestLedger = ({ storage = defaultStorage(), now = Date.now
             day.lastJump = {
                 used: wholeNumber(used, { min: 0, max: Number.MAX_SAFE_INTEGER, fallback: 0 }),
                 refused: wholeNumber(refused, { min: 0, max: Number.MAX_SAFE_INTEGER, fallback: 0 }),
+                after: 0,
                 at: now(),
             };
+            return write(day);
+        },
+        // One response to what a skip sends once it is written (countAfterSkip): Rostra, his records, the history. `at`: which
+        // skip, as its count was noted; one of an older skip that answers late is not counted for the newest.
+        noteAfterJump: ({ status, at = 0 } = {}) => {
+            const day = read(), code = Number(status);
+            if (!day.lastJump || day.lastJump.at !== at || !(code >= 200 && code < 300)) return day;
+            day.lastJump.after += 1;
             return write(day);
         },
         reset: () => write(emptyDay(now())),
@@ -639,3 +650,9 @@ export const setNoRequestLimit = (on) => {
 export const backgroundAiAllowance = () => backgroundAllowance({ settings: requestSettings, ledger: requestLedger });
 export const requestDay = () => describeDay({ settings: requestSettings, ledger: requestLedger });
 export const announceRequestBudgetChange = announce;
+// What hears the responses of a request sent because a skip has just ended, for the line under the time menu: "a skip uses 1
+// request" and three were sent (BUGS.md B-191). Taken when the request is made, so it knows its own skip.
+export const countAfterSkip = () => {
+    const at = requestLedger.today().lastJump?.at ?? 0;
+    return (status) => { try { requestLedger.noteAfterJump({ status, at }); } catch { /* a count is never worth an answer */ } };
+};

@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { NOTICE_UPDATES, UPDATES } from "./businessNotice.js";
 import { PAST_UPDATES } from "./notesPast.js";
 import { RELEASES } from "./notesReleases.js";
-import { CHANGELOG_BANNER, FIRST_LOOK_SINCE, UPDATES_SHOWN_MOST, UPDATE_NOTE_KEY, buildShowsUpdateNotices, canRememberUpdates, noticePages, pendingUpdates, previewedUpdates, releaseChapterEntries, rememberUpdate, seenUpdate } from "./updateNotices.js";
+import { CHANGELOG_BANNER, FIRST_LOOK_SINCE, UPDATES_SHOWN_MOST, UPDATE_NOTE_KEY, buildShowsUpdateNotices, canRememberUpdates, noticePages, pendingUpdates, skipOldUpdates, previewedUpdates, releaseChapterEntries, rememberUpdate, seenUpdate } from "./updateNotices.js";
 
 const memory = () => {
   const kept = new Map();
@@ -154,9 +154,20 @@ test("the website's browser version shows no update notices; the apps do", () =>
   assert.equal(buildShowsUpdateNotices({ DEV: true }), true, "a dev server");
   assert.equal(buildShowsUpdateNotices(), true);
   const app = readFileSync(new URL("../../../App.jsx", import.meta.url), "utf8");
-  assert.match(app, /updates: buildShowsUpdateNotices\(import\.meta\.env\) \? pendingUpdates\(\) : \[\]/);
+  assert.match(app, /updates: buildShowsUpdateNotices\(import\.meta\.env\) \? pendingUpdates\(\{ fresh: setupDue \}\) : \[\]/);
   // Nothing else asks for the pending notices.
   assert.equal(app.match(/pendingUpdates\(/g)?.length, 1);
+});
+
+test("a brand-new player is shown none of the old ones, and the next one as anybody is", () => {
+  const kept = new Map(), storage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) };
+  assert.deepEqual(pendingUpdates({ updates: list, seen: null, keeps: true, fresh: true }), []);
+  skipOldUpdates({ updates: list, storage, fresh: false }); assert.equal(kept.size, 0);
+  skipOldUpdates({ updates: list, storage, fresh: true }); assert.equal(kept.get(UPDATE_NOTE_KEY), list[0].id);
+  assert.deepEqual(pendingUpdates({ updates: [{ id: "next", date: "2027-01-01" }, ...list], seen: kept.get(UPDATE_NOTE_KEY), keeps: true }).map((update) => update.id), ["next"]);
+  // Somebody who has played before is told what is new to him, whether or not he has done the first setup.
+  assert.deepEqual(pendingUpdates({ updates: list, seen: list[1].id, keeps: true, fresh: true }).map((update) => update.id), [list[0].id]);
+  skipOldUpdates({ updates: [{ id: "next" }, ...list], storage, fresh: true }); assert.equal(kept.get(UPDATE_NOTE_KEY), list[0].id);
 });
 
 test("each update is shown once a device; one that missed several is shown all of them, newest first", () => {
