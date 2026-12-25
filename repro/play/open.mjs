@@ -1,0 +1,7 @@
+import { createRequire } from "node:module"; const require = createRequire("/opt/npm-tools/node_modules/"); const { chromium } = require("playwright"); import fs from "node:fs";
+export const start = async ({ w = 1366, h = 768 } = {}) => {
+  const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-angle=vulkan", "--ignore-gpu-blocklist", "--no-sandbox"] }), ctx = await b.newContext({ viewport: { width: w, height: h } });
+  await ctx.addInitScript(() => { if (localStorage.getItem("ai_connections")) return; localStorage.setItem("ai_connections", JSON.stringify([{ id: "c1", provider: "openai-compatible", name: "Pretend", endpoint: "http://127.0.0.1:5300/v1", apiKey: "" }])); localStorage.setItem("ai_fallback_list", JSON.stringify([{ id: "e1", connectionId: "c1", model: "pretend" }])); localStorage.setItem("api_provider", "openai-compatible"); localStorage.setItem("oh-first-setup", "1"); localStorage.setItem("oh-vault-door-build", "unknown"); localStorage.setItem("oh-update-note-seen", "2026-12-on-your-body"); });
+  const p = await ctx.newPage(); p.b = b; p.errs = []; p.on("pageerror", (e) => { p.errs.push(e.message.slice(0, 200)); console.log("PAGEERROR", e.message.slice(0, 300)); }); p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|WebGL|GL_/.test(m.text())) console.log("console", m.text().slice(0, 200)); });
+  p.shot = (n) => p.screenshot({ path: `/home/claude/t/play/${n}.png`, timeout: 120000 }); await p.goto("http://localhost:5200/", { waitUntil: "commit" }); return p;
+};

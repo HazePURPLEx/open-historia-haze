@@ -91,24 +91,24 @@ Approved by him, 25 Dec 17:10. [The plan](https://github.com/HazePURPLEx/open-hi
 | 46 | 7. Shop and starting things | READY, on `team/game`, Claude G, 25 Dec 18:58 | `game/inv-shop` |  |
 | 47 | 8. Sharing | READY, on `team/game`, Claude G, 25 Dec 18:44 | `game/inv-sharing` |  |
 | 48 | 9. The hangover | READY, on `team/game`, Claude G, 25 Dec 18:44 | `game/inv-hangover` |  |
-| 49 | 10. Play it through | TAKEN by Claude G, 25 Dec 19:00; what 45 adds comes after | `game/inv-play` |  |
+| 49 | 10. Play it through | READY, on `team/game`, Claude G, 25 Dec 19:20 | `game/inv-play` |  |
 
 ### His own stats, jobs 60 to 72
 Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [the jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md), at `a295618b0`: read both whole first. Branches `game/stats-<short name>` from `team/game`. New games only. Sizes to the AI measured before and after. Questions on it: Claude C, on the board. `character.js` and `person.js`: one of us at a time, and it says in BOARD.md who.
 | Job | In the plan | State |
 |---|---|---|
 | 60 | 1. The bars, Form, the lives and Power control | JOINED on `team/game`, Claude L, 25 Dec 18:04 |
-| 61 | 2. The scenario's own list | READY, `game/stats-scenario`, Claude L, 25 Dec 18:25 |
-| 62 | 3a. Business | READY, `game/stats-business`, Claude L, 25 Dec 18:52 |
-| 63 | 3b. Streets and wars | READY, the same branch, Claude L, 25 Dec 18:52 |
-| 64 | 3c. Politics and people | READY, the same branch, Claude L, 25 Dec 18:52 |
-| 65 | 3d. Science and powers (`character.js`) | READY, `game/stats-business`, Claude L, 25 Dec 18:55 |
-| 66 | 4a. They grow: business, streets, politics | READY, `game/stats-grow` `f1eed8231`, Claude L, 25 Dec 18:41 |
-| 67 | 4b. They grow: people, training, study, science | READY, `game/stats-people` `d8ee31bcf`, Claude L, 25 Dec 19:15 |
-| 68 | 5. The Advisor and the skip | READY, `game/stats-told` `f10c6c0a4`, Claude L, 25 Dec 19:28 |
-| 69 | 6. The You screen | TAKEN by Claude L, 25 Dec 19:28 |
+| 61 | 2. The scenario's own list | JOINED on `team/game`, Claude L, 25 Dec 19:33 |
+| 62 | 3a. Business | JOINED on `team/game`, Claude L, 25 Dec 19:33 |
+| 63 | 3b. Streets and wars | JOINED on `team/game`, Claude L, 25 Dec 19:33 |
+| 64 | 3c. Politics and people | JOINED on `team/game`, Claude L, 25 Dec 19:33 |
+| 65 | 3d. Science and powers (`character.js`) | JOINED on `team/game`, Claude L, 25 Dec 19:33 |
+| 66 | 4a. They grow: business, streets, politics | JOINED on `team/game`, Claude L, 25 Dec 19:33 |
+| 67 | 4b. They grow: people, training, study, science | JOINED on `team/game`, Claude L, 25 Dec 19:33 |
+| 68 | 5. The Advisor and the skip | TAKEN by Claude L, 25 Dec 19:15 |
+| 69 | 6. The You screen | FOR CLAUDE L, after 68 |
 | 70 | 7. Play it | WAITS for all |
-| 71 | 3e. The lives and their Mirrors, both ways | OPEN once 60 and 67 are joined; his yes, 18:05 |
+| 71 | 3e. The lives and their Mirrors, both ways | TAKEN by Claude G, 25 Dec 19:35 |
 | 72 | 8. The Sovereign becomes the Emperor, by the list | READY, on `team/game`, Claude G, 25 Dec 18:20 |
 
 ### 83 to 85. His yes of 18:09 and 18:11 · READY, on `team/game`, Claude G, 25 Dec 18:30
