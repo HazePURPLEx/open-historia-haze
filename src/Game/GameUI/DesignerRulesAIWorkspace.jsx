@@ -29,7 +29,7 @@ const LIMIT_SEGMENTS=[{id:"can",field:"canGenerate",label:"Can be generated",hin
 const PEOPLE={key:"makerRules",label:"Rules for the editor",description:"The rules your AI is given when you describe somebody in the scene maker and press Generate. Change them as you like."};
 const PEOPLE_SEGMENT={id:"rules",label:"Your rules",hint:"One rule a line. Your two lists of what can and can't be generated are sent along with these.",preset:PRESET};
 // His own rules for the scene screen (runtime/sceneRules.js).
-const INTIMACY={key:"intimacyRules",label:"Rules for intimacy scenes",description:"Your AI is given these with every message of a scene on the scene screen. Change or delete any of them."};
+const INTIMACY={key:"intimacyRules",label:"Rules for intimacy scenes",description:"Your Advisor is given these with every message, and so is every message of a scene on the scene screen. Change or delete any of them."};
 const INTIMACY_SEGMENT={id:"rules",label:"Your rules",hint:"One rule a line, in your own words. Delete a line and it's gone."};
 const sections=[RULES,CHAT_RULES,LIMITS,PEOPLE,INTIMACY,...PROMPT_EDITOR_SECTIONS];
 // The documents saved with the world, not passages of the prompt pack.

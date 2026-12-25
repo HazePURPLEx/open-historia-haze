@@ -6,9 +6,9 @@ import { SCENE_RULES_HEADING, sceneRulesBlock, withSceneRules } from "./sceneRul
 import { normalizeWorldState } from "./gameState.js";
 
 const read = (path) => fs.readFileSync(new URL(path, import.meta.url), "utf8"), world = { intimacyRules: "Nobody drunk or high\nCandles, always" };
-test("his rules for intimacy scenes go with a scene and with nothing else, word for word; none, and nothing goes", () => {
-  for (const taskKey of ["sceneBeat", "sceneEnd"]) { const one = withSceneRules({ systemPrompt: "Go. Now.", taskKey, world, staticPrefixEnd: 3 }); assert.equal(one.systemPrompt, `${SCENE_RULES_HEADING}\n${world.intimacyRules}\n\nGo. Now.`); assert.equal(one.systemPrompt.slice(0, one.staticPrefixEnd).endsWith("Go."), true); assert.equal(withSceneRules({ ...one, taskKey, world }).systemPrompt, one.systemPrompt, "once"); }
-  for (const [taskKey, his] of [["advisor", world], ["jumpForward", world], ["", world], ["sceneBeat", {}], ["sceneBeat", { intimacyRules: " \n" }], ["sceneBeat", null]]) assert.deepEqual(withSceneRules({ systemPrompt: "Go.", taskKey, world: his, staticPrefixEnd: 2 }), { systemPrompt: "Go.", staticPrefixEnd: 2 });
+test("his rules for intimacy scenes go to the Advisor and with a scene, and with nothing else, word for word; none, and nothing goes", () => {
+  for (const taskKey of ["advisor", "sceneBeat", "sceneEnd"]) { const one = withSceneRules({ systemPrompt: "Go. Now.", taskKey, world, staticPrefixEnd: 3 }); assert.equal(one.systemPrompt, `${SCENE_RULES_HEADING}\n${world.intimacyRules}\n\nGo. Now.`); assert.equal(one.systemPrompt.slice(0, one.staticPrefixEnd).endsWith("Go."), true); assert.equal(withSceneRules({ ...one, taskKey, world }).systemPrompt, one.systemPrompt, "once"); }
+  for (const [taskKey, his] of [["jumpForward", world], ["", world], ["sceneBeat", {}], ["sceneBeat", { intimacyRules: " \n" }], ["sceneBeat", null]]) assert.deepEqual(withSceneRules({ systemPrompt: "Go.", taskKey, world: his, staticPrefixEnd: 2 }), { systemPrompt: "Go.", staticPrefixEnd: 2 });
   assert.equal((read("../Game/AI/main.jsx").match(/withSceneRules\(\{/g) || []).length, 2, "both ways out");
 });
 test("a scenario, a game and the editor keep them, and all of it is on the page", () => {
