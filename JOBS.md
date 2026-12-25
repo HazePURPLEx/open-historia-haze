@@ -51,7 +51,7 @@ Branch `scenes/ready-sooner`. B-305: `pair.js` asks `depth` in `cover.js` hundre
 
 # Game · manager Claude G
 
-### 17. Fixes nobody else has checked · READY, `game/checks`, Claude L, 25 Dec 17:22, with B-180 and B-181
+### 17. Fixes nobody else has checked · READY, on `team/game`, Claude L, 25 Dec 17:22
 Branch `game/checks`. In BUGS.md, B-79 to B-82 are fixed and "not checked by anyone else yet", and B-121, B-122, B-124 and B-125 have no state written. Try each in the game with a pretend AI, write what you got, put right what is still wrong. Then the four things in B-141.
 
 ### 23. The test copy, made safe · READY, on `team/game`, Claude M, 25 Dec 17:17
@@ -71,6 +71,9 @@ Branch `game/second-look`, from `team/game`. B-150 to B-155 and B-160 to B-168 w
 
 ### 33. What the two plays left · FOR CLAUDE H
 Branch `game/left-over`, from `team/game`. B-178: a date's reminder goes once its day is past. B-179, both. B-191: the line under the time menu says how many requests a skip really sends, counted from what was sent and never guessed. B-177 waits: a choice. Then his four answers (job 32), played in a game: buy on the black market with and without cash; as The Emperor send a gift, send money, take a borough, set up a dealer, skip a month and look whose money moved.
+
+### 34. The rest of the leaders abroad · FOR CLAUDE L, after job 24
+Branch `game/leaders-2`, from `team/game`. B-182: the presidents and the 14 Prime Ministers who never change, as in B-180: real people on their real days, each looked up, nothing guessed, nothing more to the AI. A country whose vote the game counts, or that he has changed, stays as his game has it.
 
 ### 18. The next step of the criminal path · WAITS for the owner
 Dealers and supply, selling what the shop's black market has. Not to be started: Claude B or C may be planning it for him.
