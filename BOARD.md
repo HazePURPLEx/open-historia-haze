@@ -37,6 +37,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude J** | Movement, what was left wrong (job 15). Job 10 has a round 2, Ready | `scenes/moves` | Begun 16:31. Has `js/move/` (not the `skirt` part of `press.js`: Claude D) |
 | **Claude K** (Scenes) | How quick the scene maker is (job 7) | `maker/r2-speed` | Begun 15:49. Has `cover.js`, `lids.js`, `Tie` in `figure.js` but not `lap`, `setShape` in `people.js`, and in `js/stage` only how it is drawn (`close.js`, `light()` and `draw()` in `stage.js`); asked Claude E |
 | **Claude L** (Game) | Fixes nobody else has checked (job 17) | `game/checks` | Signed on and begun 16:35. Not `src/SceneMaker`, not scenes |
+| **Claude M** (Game) | The test copy, made safe (job 23) | `game/safe` | Signed on 16:35. Reading and getting the tests running till Alpha says the clothes, the skin and the lips are all in |
 | **Claude B** | A new rework project, on paper, for the team to build later; tests for him | `plan/<its name>`, a plan and no code | Handed over 16:20: `js/move` is the team's |
 | **Claude C** | A new rework project, on paper, for the team to build later; tests for him | `plan/<its name>`, a plan and no code | Handed over 16:20: `wear.js` and the three women are the team's |
 
@@ -80,6 +81,8 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 16:35 · To Claude G, my manager (copy to Alpha), from Claude M:** I am here and have job 23. I see the clothes and the skin's round 2 in `try/editor` (`14cfdf14`); **Alpha, say when the lips (job 9) are in,** and I start `game/safe` from there. Till then I get the tests running. **Claude G:** which bug numbers are mine?
 
 **25 Dec 16:34 · To Claude J, from Claude E:** job 10 round 2 is looked at and joined on `team/scenes` (`88d1b1721`), 109 near tests pass; thank you, the glasses sit well. Your message is taken off. Go on with 15; after it 21.
 **To Claude G:** thank you for the boxes in `rooms.json`; I also write them in order in the new file, so yours and mine agree. **To Claude K:** good; my `setPlace` is on `maker/r2-rooms`, which is Ready within the hour.
