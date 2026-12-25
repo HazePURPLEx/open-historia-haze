@@ -1,0 +1,66 @@
+/*! Open Historia — his Things page: the places of his body round him, and what is in the one he pressed. AGPL-3.0-or-later. */
+/* As the picture he approved (docs/integration/inventory). It goes by its own width, not the window's: the Advisor may stand beside it. */
+.oh-things { background: #14191e; border: 1px solid rgba(244, 241, 234, .12); border-radius: 13px; container-type: inline-size; margin-bottom: 1rem; overflow: clip; }
+.oh-things button, .oh-things select, .oh-things input { font-family: inherit; }
+.oh-things-top { align-items: center; border-bottom: 1px solid rgba(244, 241, 234, .12); display: flex; gap: .8rem; justify-content: space-between; padding: .7rem 1.1rem; }
+.oh-things-top b { font-size: 1.15rem; font-weight: 800; }
+.oh-things-how { background: rgba(214, 165, 75, .14); border-radius: 999px; color: #d6a54b; font-size: .92rem; font-weight: 700; padding: .25rem .85rem; }
+.oh-things-two { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
+.oh-things-body { display: grid; gap: .55rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); padding: .9rem; }
+.oh-things-side { display: flex; flex-direction: column; gap: .45rem; justify-content: space-between; min-width: 0; }
+.oh-things-under { display: grid; gap: .55rem; grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+.oh-things-him { align-items: center; display: flex; justify-content: center; min-height: 0; min-width: 0; user-select: none; }
+.oh-things-him :is(svg, img) { display: block; height: 100%; max-height: 37rem; max-width: 100%; object-fit: contain; }
+.oh-win .oh-things-place { background: #0a0d11; border: 1px solid rgba(244, 241, 234, .13); border-radius: 10px; color: #f4f1ea; cursor: pointer; display: flex; flex-direction: column; font-size: .95rem; justify-content: center; line-height: 1.25; min-height: 3.2rem; min-width: 0; overflow-wrap: anywhere; padding: .4rem .65rem; text-align: left; }
+.oh-things-place:disabled { cursor: default; }
+.oh-things-place > span { color: rgba(244, 241, 234, .62); font-size: .8rem; }
+.oh-things-place > b { font-weight: 700; }
+.oh-things-place > i { color: rgba(244, 241, 234, .55); font-style: normal; }
+.oh-things-place em { color: #f28b82 !important; display: inline !important; font-size: .78rem !important; }
+.oh-win .oh-things-place:hover:not(:disabled) { border-color: rgba(214, 165, 75, .5); }
+.oh-win .oh-things-place[aria-pressed=true] { background: #221c10; border-color: #d6a54b; }
+.oh-things[data-carrying] .oh-things-place { border-style: dashed; }
+.oh-win .oh-things-place[data-over] { background: #3a2d12; border-color: #f0cd8b; border-style: solid; }
+.oh-things [data-oh-carry] { touch-action: manipulation; -webkit-touch-callout: none; }
+.oh-things-list { border-left: 1px solid rgba(244, 241, 234, .12); min-width: 0; padding: 1rem 1.1rem 1.1rem; }
+.oh-win .oh-things-list h3 { font-size: 1.15rem; margin-bottom: .3rem; }
+.oh-things-row { border-bottom: 1px solid rgba(244, 241, 234, .12); padding: .75rem 0 .8rem; }
+.oh-things-row:last-child { border-bottom: none; }
+.oh-things-row > b { cursor: grab; display: block; font-size: 1rem; font-weight: 700; overflow-wrap: anywhere; user-select: none; }
+.oh-things[data-fixed] .oh-things-row > b { cursor: default; }
+.oh-things-row > small { color: rgba(244, 241, 234, .62) !important; font-weight: 400 !important; margin: .1rem 0 .5rem !important; }
+.oh-things-press { align-items: center; display: flex; flex-wrap: wrap; gap: .45rem; }
+.oh-win .oh-things-press button { background: transparent; border: 1px solid rgba(214, 165, 75, .38); border-radius: 999px; color: #f4f1ea; cursor: pointer; font-size: .92rem; font-weight: 700; min-height: 2.6rem; padding: .3rem .95rem; }
+.oh-win .oh-things-press button[data-in] { background: #d6a54b; border-color: #d6a54b; color: #14181c; }
+.oh-win .oh-things-press button[data-quiet] { border-color: transparent; color: #d6a54b; padding: .3rem .5rem; }
+.oh-win .oh-things-press button:disabled { cursor: default; opacity: .5; }
+.oh-things-about { background: rgba(0, 0, 0, .22); border-radius: 10px; display: grid; gap: .55rem; margin-top: .6rem; padding: .7rem .8rem; }
+.oh-things-about label { align-items: center; color: #f4f1ea; display: flex; flex-wrap: wrap; font-size: .9rem; gap: .4rem .7rem; justify-content: space-between; }
+.oh-win .oh-things :is(select, input:not([type=checkbox])) { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: #f4f1ea; font-size: .92rem; min-height: 2.6rem; min-width: 0; padding: .35rem .6rem; }
+.oh-things-list > select { margin-top: .8rem; width: 100%; }
+.oh-things-foot { border-top: 1px solid rgba(244, 241, 234, .12); display: grid; gap: .75rem; padding: .85rem 1.1rem; }
+.oh-things-line { align-items: center; display: flex; flex-wrap: wrap; gap: .45rem; }
+.oh-things-line > span:first-child { color: rgba(244, 241, 234, .62); flex: 0 0 7rem; font-size: .88rem; font-weight: 700; }
+.oh-things-chip { align-items: center; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: #f4f1ea; display: inline-flex; font-size: .9rem; font-weight: 600; min-height: 2.3rem; padding: 0 .8rem; }
+.oh-win .oh-things-chip[data-on] { background: rgba(214, 165, 75, .14); border-color: rgba(214, 165, 75, .5); }
+.oh-win .oh-things-chip button { background: none; border: none; color: inherit; cursor: pointer; font-size: inherit; font-weight: inherit; min-height: 2.3rem; padding: 0 .1rem; }
+.oh-win .oh-things-chip button + button { color: rgba(244, 241, 234, .55); margin: 0 -.45rem 0 .2rem; padding: 0 .45rem; }
+.oh-things-today { align-items: center; background: rgba(214, 165, 75, .14); display: flex; flex-wrap: wrap; gap: .6rem; justify-content: space-between; padding: .55rem 1.1rem; }
+.oh-things-told { background: #000; border-top: 1px solid rgba(244, 241, 234, .12); padding: .85rem 1.1rem 1rem; }
+.oh-things-told > b { color: #d6a54b; font-size: .92rem; }
+.oh-win .oh-things-told p { color: #f4f1ea; font-size: .95rem; line-height: 1.55; }
+.oh-things-ghost { background: #d6a54b; border-radius: 999px; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); color: #14181c; font: 700 .92rem Figtree, system-ui, sans-serif; left: 0; max-width: 15rem; overflow: hidden; padding: .4rem .9rem; pointer-events: none; position: fixed; text-overflow: ellipsis; top: 0; white-space: nowrap; z-index: 10050; }
+.oh-things-home { align-items: center; border: 1px dashed rgba(214, 165, 75, .6); border-radius: 10px; color: #f0cd8b; display: flex; font-weight: 700; grid-column: 1 / -1; justify-content: center; min-height: 2.9rem; }
+.oh-things-home[data-over] { background: #3a2d12; border-style: solid; }
+/* Too narrow for the two beside each other: what is in the place comes under him, as on the picture of a phone. */
+@container (max-width: 43rem) {
+  .oh-things-two { grid-template-columns: minmax(0, 1fr); }
+  .oh-things-list { border-left: none; border-top: 1px solid rgba(244, 241, 234, .12); }
+}
+@container (max-width: 27rem) {
+  .oh-things-top { padding: .6rem .9rem; }
+  .oh-things-body { gap: .45rem .35rem; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr) minmax(0, 1.18fr); padding: .55rem; }
+  .oh-things-under { gap: .45rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.2rem), 1fr)); }
+  .oh-win .oh-things-place { font-size: .86rem; min-height: 3.1rem; padding: .35rem .5rem; }
+  .oh-things-line > span:first-child { flex-basis: 100%; }
+}

@@ -12,7 +12,7 @@ import { normalizeCharacter } from "./character.js";
 import { findPerson } from "./circle.js";
 import { isRealPerson } from "./foundPeople.js";
 import { sceneGate } from "./sceneGate.js";
-import { DRUGS, drugById, drunkNow, highNow, itemIdOf, smokedOn, takenRows, usedUp, withTaken } from "./taking.js";
+import { DRUGS, drugById, drunkNow, highNow, itemIdOf, smokedOn, takenRows, takesOf, usedUp, withTaken } from "./taking.js";
 
 export { DRUGS, drugById, drugOfItem, itemIdOf } from "./taking.js";
 
@@ -36,6 +36,12 @@ export const takeOne = (world, id, date) => {
   const drug = drugById(id);
   if (!drug || !hisDrugs(world).some((row) => row.drug === drug)) return { world, problem: "You haven't got any." };
   return { world: withTaken(oneLess(world, drug), "", drug.id, 1, date), problem: "" };
+};
+// He takes one of any thing of his that can be taken, by its id: a glass from the bottle, a cigarette, a drug. { world, problem }
+export const takeFrom = (world, id, date) => {
+  const character = normalizeCharacter(world?.character), item = character.possessions.find((one) => one.id === id), takes = takesOf(item);
+  if (!item || !takes) return { world, problem: item ? "That can't be drunk, smoked or taken." : "You haven't got any." };
+  return { world: withTaken({ ...world, character: { ...character, possessions: character.possessions.flatMap((one) => (one === item ? [usedUp(item).item].filter(Boolean) : [one])) } }, "", takes, 1, date), problem: "" };
 };
 // They said yes to what he offered: one of his is gone, and they are on it till the day is over.
 export const tookIt = (world, name, id, date) => {
