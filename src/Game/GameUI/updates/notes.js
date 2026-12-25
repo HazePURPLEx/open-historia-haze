@@ -130,6 +130,7 @@ const NEW_UPDATES = [
         "While you are one of your other identities, he pays for gifts, money you send and streets. Streets you take as him pay him.",
         "Taking over a gang that stands with you is quick, and the screen now says why.",
         "A new Fate: Rise to Power starts with your height, build and how defined you are filled in, so training counts from the first day.",
+        "Starting Fate: Rise to Power doesn't ask for your home country any more: its story is set in London. Import the scenario again to have it.",
       ],
     }],
   },

@@ -43,6 +43,10 @@ test("three strengths, and each wakes what it says", () => {
   for (const name of ["Absolute Mind", "Gemini Engine", "Master Roboticist", "The Talent Eye", "Magnetism"]) assert.ok(genius.includes(name), name);
   for (const name of ["Shield", "Teleportation", "Lightning"]) assert.ok(!genius.includes(name), name);
 });
+test("no home country is asked: its story is written for London, and the others ask as they did", () => {
+  assert.equal(form.homeSet, true); assert.equal(world.person.home, "United Kingdom");
+  assert.equal(normalizeStartForm(old.pack.data.world.startForm).homeSet, undefined);
+});
 test("the start's own lines: his age, home, money, parents and what they went through", () => {
   const lines = startFormLines(form, { ...startFormValues(form), strength: "full" });
   // His date of birth is asked, filled in as the story has it, for him to change; never under 18 (B-126).
