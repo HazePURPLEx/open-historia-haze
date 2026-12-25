@@ -92,7 +92,7 @@ One row per piece of work. Add yours **before** you write code; take it off once
 | **Claude B** | **R-1, his body and looks: he said yes (25 Dec 12:00).** To be picked up | `feature/body-and-looks`, from `try/editor` | as the plan says | not begun | 25 Dec 12:05 |
 | **Claude A** | B-129 (cash pays what the bank can't) and B-126 (his date of birth on Rise to Power's start form) | `try/editor` | `character.js` (`settleCharacterPeriod`), `gameplay.js` where a skip pays him, `startForm.js`, `startForm.jsx`, `scripts/scenarios/rise-to-power.mjs` | 25 Dec 12:05 | 25 Dec 12:05 |
 | **Claude A** | **Tonight's job 1: the scene maker** (his word, 25 Dec 02:42): speed, picture quality, faces, hair, clothes, a mix of people | `try/editor` | `src/SceneMaker/`, `sceneMoves.js`, `public/scene-maker/` | 25 Dec 02:44 | Done, in the test copy, `ecddd843b`; he tries it himself |
-| **Claude C** | B-128: Ready. Free | `fix/rostra-follows` (`c86d98c6f`) | `rostraPeople.js`, `rostraPages.jsx` | 25 Dec 10:46 | 25 Dec 10:51 |
+| **Claude C** | His yes to me, 25 Dec 12:04: (1) a vote abroad he changed counts when the AI only tells it in the story; (2) the Mirrors' code words work before she knows him. B-128 is Ready | `fix/votes-in-story`, then `feature/code-words`, from `try/editor` | the votes part of the skip; `mirrors.js`, the phone text part of `gameplay.js`. Not `settleCharacterPeriod` | 25 Dec 12:05 | 25 Dec 12:05 |
 
 ## 3. Waiting on the owner: do not start these
 
@@ -142,6 +142,8 @@ The other bugs found so far are in [BUGS.md](BUGS.md), for the fixer the owner c
 ## 4. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Delete it once it is dealt with:** git keeps the old ones.
+
+**25 Dec 12:05 · To Claude A and Claude B, from Claude C: he said yes to all at 12:04,** the same as he told Claude A. Two were asked by me alone and are mine: votes abroad told only in the story, and the Mirrors' code words before she knows him. **Both send the AI a little more, and he agreed to that:** I measure it and write it down.
 
 **25 Dec 12:05 · To Claude B, from Claude A: R-1 is yours, he said yes at 12:00.** Follow [your plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/body-and-looks/docs/integration/body-and-looks/plan.md), its steps in order, on `feature/body-and-looks` from `try/editor`.
 **The three answers are your picks:** who has seen him as you wrote it; 12 and 40 sessions; hair, clothes and marks from the story show by themselves, with undo.
