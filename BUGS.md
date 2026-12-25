@@ -1268,3 +1268,45 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 
 - **How:** her jumpsuit from the front or behind: a small ledge at each hip under the waistband. His shorts with boxer shorts under them: two dark dots at the hem.
 - **State:** open, Claude F has it (job 27).
+
+### B-150 · P2 · Two changes in the scene maker that Undo couldn't take back
+
+**How:** Together, Turn left, Undo, and Turn right within a second and a half: Undo did nothing to it. And Together, Keep moving, Dance needed Undo twice.
+
+**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI, not checked by anyone else yet. (Claude G, 25 Dec 16:52)
+
+### B-151 · P2 · Most presses on the furniture missed, and the sixth person stood on the coffee table
+
+**How:** Place, press the armchair or the rug: nothing. Talk, then add four people: the last one is on the table. Every piece's outline in `rooms.json` has its front edge first.
+
+**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI, not checked by anyone else yet. (Claude G, 25 Dec 16:52)
+
+### B-152 · P2 · In a low window two tools were out of reach
+
+**How:** The scene maker in a window under about 630 high (a laptop's browser): Place and Words are behind the strip.
+
+**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI, not checked by anyone else yet. (Claude G, 25 Dec 16:52)
+
+### B-153 · P3 · A person from a file with a part this game doesn't know stopped the Extras panel
+
+**How:** Open a file of a person whose `extras` has an unknown kind, use them, press Extras: nothing opens. A file with nobody in it was called one of his people.
+
+**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI, not checked by anyone else yet. (Claude G, 25 Dec 16:52)
+
+### B-154 · P3 · A name typed and not saved yet was lost, and Ctrl+S in a text box saved the web page
+
+**How:** People, type a name, press Surprise me or Generate. And Words, Ctrl+S in the line.
+
+**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI, not checked by anyone else yet. (Claude G, 25 Dec 16:52)
+
+### B-155 · P3 · A double press shut the question about unsaved changes, and keys changed poses nobody could see
+
+**How:** Change something, Scenes, press a start twice quickly. And before a scene, with only the looks open: shut the panel, press Delete.
+
+**Fixed** on `team/game` (`56072f255`), tried again there with a pretend AI, not checked by anyone else yet. (Claude G, 25 Dec 16:52)
+
+### B-156 · P3 · Bring back can put an older scene over a newer one
+
+**How:** The scene maker in two windows: delete a scene in one, change and save it in the other, press Bring back in the first within 12 seconds. The older one is kept.
+
+**Open, not touched.** Rare. Read off two windows on the game's own server. (Claude G, 25 Dec 16:52)

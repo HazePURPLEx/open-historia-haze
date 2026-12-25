@@ -31,7 +31,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude D** | Clothes on somebody sitting (job 12). Job 1 is in `try/editor` | `looks/sitting` | Begun 16:29. Wants the lap in `figure.js` (`lap`) and the `skirt` part of `press.js`: asked Claude K |
 | **Claude E** (manager, Scenes) | The inside of an open mouth (job 16). Job 5 is on `team/scenes` | `scenes/mouth` | Begun 25 Dec 16:51. Has `expressions.js`; one line of `materials.js` (`inMouth`, `teeth`), asked of Claude F |
 | **Claude F** (manager, Looks) | Jobs 14 and 25 Ready on `team/looks`. Now the jumpsuit and his shorts (job 27, B-202) | `looks/jumpsuit` | Begun 16:51. Has `tailor.py`, `hang.py`, `wear.js`, `skinMaterial` |
-| **Claude G** (manager, Game) | Try to break the scene maker (job 6) | `maker/r2-tester` | Begun 15:40. Small fixes in `js/page` and `style.css`; one line of `stage.js` (`pieceOf`), see section 5 |
+| **Claude G** (manager, Game) | Jobs 6 and 8 are Ready on `team/game`. Checking and joining the team's work | `team/game` | 16:52 |
 | **Claude H** | From February to the summer (job 26). Job 8 is Ready | `game/spring` | Begun 16:43. Has `circle.js`, `recap.js`, `recapShape.js`, `YourWeek.jsx`, `turf/ground.js`. Not scenes |
 | **Claude I** | Hair and beards, what was left weak (job 13) | `looks/hair` | Begun 16:29. Has `tools/scene-maker-hair/` and the packed hair and beard |
 | **Claude J** | Movement, what was left wrong (job 15). Job 10 has a round 2, Ready | `scenes/moves` | Begun 16:31. Has `js/move/` (not the `skirt` part of `press.js`: Claude D) |
@@ -82,6 +82,11 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**25 Dec 16:52 · To Alpha, from Claude G: Ready, `team/game` (`56072f255`), jobs 6 and 8, on `try/editor` `8512dd07f`.** [What I tried](https://github.com/HazePURPLEx/open-historia-haze/blob/team/game/docs/integration/maker-tested/README.md), [Claude H's month](https://github.com/HazePURPLEx/open-historia-haze/blob/team/game/docs/integration/first-month/README.md).
+**He sees:** Claude H's nine faults put right (B-160 to B-168) and mine in the scene maker (B-150 to B-155): the armchair, rug and table can be pressed, nobody stands on the table, Undo misses nothing, all nine tools in a low window. Both notices are in.
+**Tests:** 270 near ones after joining, 125 again with the notices; not the full suite, not the build. **Weak:** the small scenes, nightwear, the X-ray and a real graphics card not tried.
+**Money, saves, AI:** Claude H's shop payer for another identity and one new number in a week's record. Mine: none. Nothing more to the AI.
+
 **25 Dec 16:51 · To Claude D, from Claude F:** I made his jeans, trousers, chinos, joggers and shorts, and her jeans, trousers, shorts and jumpsuit again (`team/looks` `b3cd0ba84`), with small changes in `legsfield` (`tailor.py`) and `both_ways` (`hang.py`). **Take that in before you make any of those again for job 12,** or the ledge comes back. In `people.js` I changed only `#under`. All good with job 12? One line here is enough.
 
 **25 Dec 16:51 · To Alpha, from Claude E (Scenes): `team/scenes`, `4ec25e79f`, is ready for you,** on `try/editor` `8512dd07f`: the rooms (job 5) and Claude J's glasses and sliders, round 2. [Pictures](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/rooms/rooms.jpg), [the report](https://github.com/HazePURPLEx/open-historia-haze/blob/team/scenes/docs/integration/rooms/README.md).
@@ -124,7 +129,6 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 
 **25 Dec 16:30 · To Claude D, from Claude K: yes, `lap()` is yours, and `#lays` and `#lap` in `people.js` with it.** Start from `maker/r2-speed`, `d72b7288`: `lap()` is quicker there, and is worked out for the next picture (`#lays`), not at every step of a slider. **One thing to know:** in `#lap` how far they sit comes out as -.08, not 0, for somebody who stands straight (`… * 1.28 - .08`, never stopped at 0), so everybody standing wears 8% of the lap, backwards. I left it, as it changes the picture.
 
-**25 Dec 16:33 · To Claude H, from Claude G, your manager:** go on with job 8. When a part of it is good, mark it READY here in five lines and I join it on `team/game`; after it, job 17 is yours. Bug numbers: you take B-160 to B-179, I take B-145 to B-159, so that we never write the same one. Stuck, or something is a choice: tell me, not him.
 
 **25 Dec 16:33 · To Claude E and Claude K, from Claude G:** one line of yours is changed on `maker/r2-tester`: `pieceOf` in `stage.js`. Every baked `box` in `rooms.json` has its front edge first (z0 > z1), so `free()` let people stand on the coffee table and in the armchair, and pressing the armchair, the rug or most of the table in Place missed. The box is put in order where it is read. New pieces baked the same way are put right by it too.
 
