@@ -1351,11 +1351,13 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** the scene maker, him, Weight nearly all the way up, swim shorts and the rash vest, close by: two specks of the cord come through just above the vest's hem.
 - **State:** open, small. Claude D, 25 Dec.
+- **Fixed,** Claude F, 25 Dec 18:08, `team/looks` `d208fc34c`: seen on a heavy man in swim shorts and in joggers, and under a jacket. Not checked by anyone else yet.
 
 ### B-214 · P3 · Skin beside her collar when she sits on the floor
 
 - **How:** the scene maker, her in the pyjama top, a pose that sits on the floor, close by: her left shoulder comes forward and a strip of skin shows between the collar and the top. The shirt has it, smaller.
 - **State:** open, small. Claude D, 25 Dec.
+- **Looked at again,** Claude F, 25 Dec 18:08: no skin shows now, from in front or the side, only a thin dark slit under the collar's edge. Open, very small.
 
 ### B-215 · P2 · A shirt's collar was torn into patches under a jacket, a coat, a waistcoat or a gown
 
