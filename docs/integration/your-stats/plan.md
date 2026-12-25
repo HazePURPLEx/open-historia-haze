@@ -14,7 +14,7 @@ Read in the code of `try/editor` (`8512dd07f`):
 
 - The You screen has 21 bars. **Public profile** counts, in votes, Rostra, the press, investors and movements. **Fitness, Intellect, Charm and Business** set how fast he researches, and what he knows already.
 - **The other 16 are in no sum of the game.** Six of them can bring up one hint line each for the AI. A borough won raises Underworld standing, a party raises Connections, and nothing uses either.
-- In 19 test games with a pretend AI, only Public profile and Stress had moved from where they started. A real AI writes more lines, so it will be better than that in his own games; how much isn't known.
+- In 18 test games with a pretend AI, 16 of the 21 bars stood at the very same number in every one. Public profile, Stress and Energy move by the game's own drift. A real AI writes more lines, so it will be better than that in his own games; how much isn't known.
 - **They are dear.** The 21 descriptions are 7,901 characters, sent with every skip and again with every message to the Advisor.
 
 ## The new set
