@@ -169,7 +169,7 @@ def fallen(s,g,y0,flare,wide=.013):
     """as `fall`, without its steps: they showed on the cloth like the grain of wood"""
     q=fall(s,g,y0,flare); k=np.clip((y0+.02-s.Y)/.06,0,1); return q*(1-k)+ndi.gaussian_filter(q,wide/H,mode='nearest')*k
 def robe(who):
-    f=F(who); s=fit(who); h=s.h; yb=s.waisty+(.020 if f else .010)*h; yh=s.leg['L'][1][1]+(.075 if f else -.010)*h; top=s.shy+.035*h; half=lambda y:np.where(y>yb,(y-yb)/(top-yb)*(.052 if f else .060)*h,-.02)
+    f=F(who); s=fit(who); h=s.h; yb=s.waisty+(.020 if f else .010)*h; yh=s.leg['L'][1][1]+(.075 if f else .070)*h; top=s.shy+.035*h; half=lambda y:np.where(y>yb,(y-yb)/(top-yb)*(.052 if f else .060)*h,-.02)
     def sew(s,w):
         w.seams(.0006,.0018); fr=np.isin(w.lab,(1,7)); e=.022+.10*np.clip((yb-w.y)/(yb-yh),0,1); ln=fr&(w.y<yb); w.h+=np.where(ln&(w.x<e),.0016*sm(-.06,.0,w.x-e),0); w.h-=np.where(ln,ridge(w.x,e,.0022)*.0016,0); w.sh-=np.where(ln,ridge(w.x,e+.0010,.0024)*.20,0); w.stitch(np.where(ln,e-w.x,9),w.y,.018,-.06)
         d,a=hem_line(w,s,yh+.05); w.h+=(1-sm(.028,.030,d))*.0006; w.sh-=ridge(d,.029,.0015)*.10; d,a=cuffs(w,s); w.h+=(1-sm(.055,.058,d))*.0014; w.sh-=ridge(d,.057,.0020)*.18
