@@ -20,6 +20,15 @@ const dark = ["raven", "black", "black", "espresso", "espresso"], KINDS = [
   [3, ["full", "full", "fine", "fine"], ["tan", "brown", "brown", "deep", "deep", "dark"], dark, ["darkbrown", "darkbrown", "brown", "brown", "amber"]],
   [3, ["deep", "deep", "fine", "soft", "lean", "round"], ["olive", "tan", "tan", "brown", "brown", "deep"], dark, ["darkbrown", "darkbrown", "brown", "hazel"]],
 ];
+// The kinds of each part of a face, as far from each other as real ones are. An empty one is the face's own.
+const PARTS = [
+  [{}, { noseLength: -.45, noseTip: .7, noseWidth: -.3 }, { noseLength: .5, noseBridge: .5, noseWidth: -.35 }, { noseWidth: .75, noseBridge: -.5, nostrils: .4 }, { noseLength: -.4, noseWidth: .4, noseTip: .3, noseBridge: -.5 }, { noseBridge: .9, noseLength: .35, noseTip: -.6 }, { noseWidth: -.6, nostrils: -.3, noseTip: .2 }],
+  [{}, { upperLip: -.75, lowerLip: -.65, lips: -.5, mouthWidth: .4 }, { lips: .35, upperLip: .4, lowerLip: .5 }, { mouthWidth: -.6, upperLip: .2, lips: -.2 }, { upperLip: -.7, lowerLip: .35 }, { mouthWidth: .55, mouthCorners: .45, lips: -.3 }, { mouthCorners: -.5, upperLip: -.4, lips: -.3 }],
+  [{}, { eyeSize: .8, eyeHood: -.5 }, { eyeSize: -.8, eyeHood: .5, eyeTilt: .3 }, { eyeSpacing: .7 }, { eyeSpacing: -.6, eyeDepth: .6 }, { eyeTilt: -.7, eyeHood: .5 }, { eyeTilt: .75, eyeSize: .2 }],
+  [{}, { browThickness: .8, browHeight: -.45 }, { browThickness: -.7, browHeight: .5 }, { browAngle: .7, browHeight: .2 }, { browAngle: -.6, browThickness: .3 }],
+  [{}, { jaw: .8, jawAngle: .7, chin: .3, chinPoint: -.5 }, { jaw: -.7, chinPoint: .7, jawAngle: -.5 }, { faceFullness: .9, cheekHollow: -.7, jaw: .2, chinLength: -.4 }, { chinLength: .7, faceFullness: -.4, forehead: .4 }, { cheekHollow: .8, cheekbones: .7, faceFullness: -.6 }, { chin: -.6, chinLength: -.6, cheekbones: .3 }],
+  [{}, { forehead: .7 }, { forehead: -.7 }, { ears: .6 }],
+], MOST = { nostrils: [-.25, .45], noseLength: [-.4, .55], noseWidth: [-.5, .75], mouthWidth: [-.2, .55], mouthCorners: [-.35, .5], lips: [-.5, .05], upperLip: [-.7, .2], lowerLip: [-.6, .2], chin: [-.4, .5], chinLength: [-.35, .6], chinPoint: [-.5, .5], eyeSpacing: [-.5, .6] };   // (past these a face stops being anybody's)
 const TIGHT = ["braids", "afro", "locs", "cornrows", "twists", "coils"], NEUTRAL = ["white", "cream", "oat", "grey", "charcoal", "black", "navy", "brown", "camel"], LEGS = ["denim", "indigo", "black", "charcoal", "navy", "grey", "oat", "olive", "brown"];
 
 export const anybody = (who, name, { age: known = null } = {}) => {
@@ -27,7 +36,9 @@ export const anybody = (who, name, { age: known = null } = {}) => {
   const bell = (wide, most) => Math.min(most, Math.max(-most, (go() + go() + go() + go() - 2) * 1.73 * wide)), all = KINDS.flatMap((k) => Array(k[0]).fill(k)), kind = one(all), heads = there(HEADS[who], kind[1]);
   // How they are made: a face, moved a little everywhere, and a body nobody would turn round for.
   const shape = {}, put = (k, v) => { const s = SHAPES.find((x) => x.key === k && (!x.who || x.who === who)); if (s) shape[k] = Math.round(Math.min(s.max, Math.max(s.min, v)) * (s.unit ? 1 : 100)) / (s.unit ? 1 : 100); };
-  for (const s of SHAPES) if (s.group === "Face" && s.min === -1) { const v = bell(.22, .46); if (go() < .7) put(s.key, v + (s.key === "eyeHood" ? .16 : 0)); }
+  // (Every part of a face is of a kind of its own, picked apart from the others: so two people with the same face to start from still have their own nose, mouth, eyes, brows and jaw.)
+  const parts = {}; for (const kinds of PARTS) { const strong = .55 + .35 * go(); for (const [k, v] of Object.entries(one(kinds))) parts[k] = v * strong; }
+  for (const s of SHAPES) if (s.group === "Face" && s.min === -1) { const [least, most] = MOST[s.key] ?? [-.8, .8]; put(s.key, Math.min(most, Math.max(least, (parts[s.key] ?? 0) + bell(.17, .35) + (s.key === "eyeHood" ? .12 : 0)))); }
   const height = him ? 180 : 167, years = go(), age = Number.isFinite(known) && known !== null && known >= 18 ? Math.min(65, Math.max(20, Math.round(known))) : Math.round(years < .85 ? 21 + 17 * (years / .85) : 38 + 22 * ((years - .85) / .15) ** 1.5), weight = bell(.34, .7); put("height", height + bell(him ? 6.5 : 6, 14)); put("age", age); put("weight", weight); put("muscle", bell(.28, .6)); put("stomach", weight * .3 + bell(.15, .3) + (age > 45 ? .1 : 0)); put("abs", Math.max(0, bell(.2, .4) - weight * .3));
   for (const k of ["neck", "shoulders", "bust", "chest", "arms", "waist", "hips", "bum", "thighs", "calves", "legs"]) put(k, bell(.24, .55));
   // Hair: tight curls and braids on those whose hair does that; grey comes with the years.
