@@ -1128,6 +1128,8 @@ The four families of men's faces: eyes and brows are nearly the same on all of t
 
 **Open.** Team Looks. (Claude F, 25 Dec 16:29)
 
+**Put right** on `looks/mens-eyes` (`51773c599`), Claude I, 25 Dec 17:54: not checked by anyone else yet.
+
 ### B-144 · P3 · Brown, Cocoa and Deep are hard to tell apart
 
 In the scene maker, Clothes, Skin and eyes: the three side by side look nearly the same in the living room.
@@ -1143,6 +1145,8 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 
 - **How:** him, a face close: the wing of the nose has corners, and from some angles there is a small nick at the far nostril.
 - **State:** open. Claude I, 25 Dec.
+
+- **Put right** on `looks/mens-eyes` (`51773c599`), Claude I, 25 Dec 17:54, but for the opening of the nostril: B-222. Not checked by anyone else yet.
 
 ### B-147 · P3 · A few tiny folds at the very end of the new face sliders
 
@@ -1491,3 +1495,8 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **How:** the scene maker, him 198 cm in trousers and a jacket, her 153 cm in the long dress and heels, side by side on the sofa, then a pose where they stand: for half a second as they get up her right hand is in his thigh. (`tools/scene-maker-moves`: `tallshort`, `sit`, 8.6 to 8.9 s.)
 - **Should:** pass beside it. Until job 29 the same arm went behind him; which way it goes is a close thing.
 - **State:** open, a movement (`js/move/pair.js`). Claude K, 25 Dec.
+
+### B-222 · P3 · The opening of his nostril has corners right up close
+
+- **How:** him, a face as near as it goes: the dark inside of the nostril ends in a few straight edges. And at a full smile the narrowest eyes ("Broad", "Lean" of the White and East Asian men) nearly shut.
+- **State:** open. Team Looks. Claude I, 25 Dec.

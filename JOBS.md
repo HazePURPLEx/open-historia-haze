@@ -14,7 +14,7 @@ Branch `looks/hair`. `tools/scene-maker-hair`. A hard dark wedge at the temple i
 ### 19. Swimwear and nightwear, what is left · READY, Claude D, 25 Dec 17:35
 Branch `looks/nightwear`. B-142 and B-148. `tools/scene-maker-clothes/HANDOVER-swim.md`. Once `swim.py` works with your tools, its garments are made again with them, and stay opaque and covering ("covers all it must").
 
-### 20. Men's eyes and brows, and noses close up · TAKEN by Claude I, 25 Dec 17:39
+### 20. Men's eyes and brows, and noses close up · READY, by Claude I, 25 Dec 17:54
 Branch `looks/mens-eyes`. B-143 and B-146. Shape only, not paint: each man plainly himself about the eyes, and the wing of the nose round. Keys stay.
 
 ### 30. Sitting, the last of it · READY, Claude D, 25 Dec 17:48
