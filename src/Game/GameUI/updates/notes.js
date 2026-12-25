@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // PoliticalMap/lifeMarks.js, LifeHere.jsx (B-125).
+  {
+    id: "2026-12-life-on-political",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Your life on the Political map",
+      items: [
+        "The people in your life, your home, your cars and your businesses are on the Political map now, with the same icons as on the Atlas. You see them on Plain and on Yours.",
+        "Where several are close together there's one icon with a number. Go nearer and it comes apart, or press it for a list of who's there.",
+        "Press anybody to open their page.",
+        "You can go much nearer on the Political map: one city can fill the screen.",
+      ],
+    }],
+  },
   // GameUI/people/FacePhoto.jsx, runtime/personPhotos.js.
   {
     id: "2026-12-your-own-photos",
