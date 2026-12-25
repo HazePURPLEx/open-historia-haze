@@ -7,7 +7,7 @@ def heights(h,V,q):
     m=h.marks; y=V[:,1]; e=V[h.ev]; e=e[e[:,0]>0]; ey=(e[:,1].min()+e[:,1].max())/2; s,c,ch=V[m['sub'],1],V[m['cornerL'],1],V[m['chin'],1]; f=PchipInterpolator([ch-.055,ch-.030,ch,c,s,ey-.012,ey+.05],[0,q[2]*.45,q[2],q[1],q[0],0,0]); w=ss(-.005,.030,V[:,2]); V=V.copy(); V[:,1]+=f(np.clip(y,ch-.055,ey+.05))*w*1e-3; return V
 def bigger(h,V,x=0,y=0,z=0,size=1):
     """the eyeball and its lids together: outwards, up, forwards, times as big; the bridge of the nose between them stays as it is"""
-    e=sculpt_white.middle(h,V); s=np.sign(V[:,0]); w=(sculpt_white.near_eye(V,e,.0185,.036)*ss(.002,.0125,np.abs(V[:,0])))[:,None]; c=np.c_[s*e[0],np.full(len(s),e[1]),np.full(len(s),e[2])]; return V+w*(np.c_[s*x,np.full(len(s),y),np.full(len(s),z)]*1e-3+(V-c)*(size-1))
+    e=sculpt_white.middle(h,V); s=np.sign(V[:,0]); w=(sculpt_white.near_eye(V,e,.0175,.045)*ss(.002,.0125,np.abs(V[:,0])))[:,None]; c=np.c_[s*e[0],np.full(len(s),e[1]),np.full(len(s),e[2])]; return V+w*(np.c_[s*x,np.full(len(s),y),np.full(len(s),z)]*1e-3+(V-c)*(size-1))
 def sculpt(h,D,q):
     q=dict(q); after=dict(q.pop('after',{})); hi=q.pop('heights',None); hollow=q.pop('hollow',0); dim=q.pop('dimple',0); eyes=q.pop('eyes',None); D=sculpt_white.sculpt(h,D,q) if q else D; V=h.head0+D
     if eyes: V=bigger(h,V,**eyes)
