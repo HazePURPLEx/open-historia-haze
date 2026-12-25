@@ -1,6 +1,6 @@
 # Homes, garages and cars
 
-**Status, 25 December: a design, waiting for the owner's yes. Then it waits for his word to Alpha.** Claude B, planner. No code in this branch.
+**Dropped, 25 December 19:41: too complex, his word. Do not build from this.** What took its place is "His mark on the map" in the one-map plan (`plan/one-map`).
 
 He asked for homes with the garage and cars in the same plan, after the map ([one map](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/one-map/docs/integration/one-map/plan.md), whose shared list, its job 4, comes before this).
 
