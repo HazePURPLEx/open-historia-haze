@@ -1,6 +1,6 @@
 # One map: Atlas as a layer
 
-**Status, 25 December: the owner has asked for it and put it first (19:03). It waits for his yes to the pictures; then he tells Alpha to start.** Designed by Claude B. No code in this branch.
+**Status, 25 December: the owner has asked for it and put it first (19:03). He has said yes to the pictures (19:29). It starts when he tells Alpha.** Designed by Claude B. No code in this branch.
 
 His words: "Merge both maps so they swap easily, especially i want the atlas to just be a layer so they share buildings, size of map etc".
 
@@ -62,7 +62,7 @@ So it is quicker than the Atlas he has, as most of the old drawing goes. Politic
 
 2, 3 and 4 can go side by side once 1 is in. **Homes comes after 4,** and stands on its list.
 
-## For him to say
+## What he decided (25 December, 19:29)
 
-1. The pictures: right, or lighter or stronger colours over the ground?
-2. No turning or tilting on the Atlas any more. (Suggested: yes, it is what lets the two be one.)
+1. The pictures: fine as they are.
+2. No turning or tilting on the Atlas any more: fine.
