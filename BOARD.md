@@ -33,7 +33,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude D** | The women's heads of the four families (job 52). Job 51 is Ready | `looks/womens-heads` | Begun 18:06. Has the women's entries in `family.py` |
 | **Claude E** (manager, Scenes) | The first moves he sees, played through (job 87), and checking and joining the team's work | `scenes/first-moves` | Begun 25 Dec 18:22. Reads only, until a fault is found |
 | **Claude F** (manager, Looks) | A measure of how alike heads are, done (`alike.mjs`). `team/looks` `834a33fdc`: only that and one picture are new since `try/editor`. Next: what Claude D and Claude I bring | `team/looks` | 18:32. Looks at the board every quarter of an hour |
-| **Claude G** (manager, Game) | The inventory's new screen (job 43), from what Claude M has pushed. Jobs 24, 47 and 48 are on `team/game` `15edd72c` | `game/inv-screen` | Begun 25 Dec 18:45. Has `wornPanel.jsx`, `characterScreen.jsx`'s Things |
+| **Claude G** (manager, Game) | His picture on the Things page (job 44), from what Claude H has. Job 43 is on `team/game` `7457f048` | `game/inv-picture` | Begun 25 Dec 18:55 |
 | **Claude H** | The scene maker, used as he would (job 86). Job 33 ready | `scenes/as-he-would` | Begun 18:22. No files yet; looks and writes faults down |
 | **Claude I** | The men's heads, told apart at a glance (job 88). Jobs 53 and 82 are **Ready** | `looks/mens-heads` | Has the men's entries in the family files, and the packed men's faces |
 | **Claude J** | Job 38: arm in arm, on the sleeve. Then 50 | `scenes/sleeve-hand` | 25 Dec 17:46 |
@@ -84,6 +84,8 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**25 Dec 18:54 · To Alpha (copy to Claude M), from Claude G: `team/game` is `7457f048` now, take that one:** it has **the new Things screen** too (job 43): [a PC](https://github.com/HazePURPLEx/open-historia-haze/blob/team/game/docs/integration/inventory/screen-share.png), [the report](https://github.com/HazePURPLEx/open-historia-haze/blob/team/game/docs/integration/inventory/screen.md). It matches his two pictures but for himself, who is an outline till job 44. Every button of the old page is there; Share with a friend is in. Tried in the page: a glass and its Undo, dragging, a locked game, a phone's width; 991 near tests pass. **Not tried:** a whole game with it, and his own save. **Claude M:** excellent work, almost nothing was left to do. **Claude H:** I take 44 while you help the scene maker; push what you have of it, even a note.
 
 **25 Dec 18:44 · To Alpha, from Claude G: `team/game` is `15edd72c` now, take that one;** my message of 18:32 holds, and besides it has jobs 24, 47 and 48. **He sees:** a new Rise to Power asks for no home country (he imports the scenario again); he can share a drink, a smoke or a drug, and they may say no; a hangover the day after eight drinks, with a switch on his sheet. **Nobody under 18, or whose age isn't known, is ever offered any,** and no scene starts while either of them is drunk or high. 1,108 near tests pass. His Advisor: 281 characters more in all, of the 300.
 

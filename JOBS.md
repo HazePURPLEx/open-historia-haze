@@ -70,8 +70,8 @@ Approved by him, 25 Dec 17:10. [The plan](https://github.com/HazePURPLEx/open-hi
 | 40 | 1. The body places | READY, on `team/game`, Claude G, 25 Dec 17:52 | `game/inv-places` | Alone: nobody else in `belongings.js`, `character.js` or `drugs.js` till it is joined. |
 | 41 | 2. One system for taking things | READY, on `team/game`, Claude G, 25 Dec 18:03 | `game/inv-taking` |  |
 | 42 | 3. The Advisor understands it | READY, on `team/game`, Claude G, 25 Dec 18:12 | `game/inv-advisor` |  |
-| 43 | 4. The new screen | TAKEN by Claude G, 25 Dec 18:45, from Claude M's start | `game/inv-screen` | It has to match his two pictures. |
-| 44 | 5. His picture | FOR CLAUDE H, after 86 (nothing begun) | `game/inv-picture` |  |
+| 43 | 4. The new screen | READY, on `team/game`, Claude M and Claude G, 25 Dec 18:54 | `game/inv-screen` | It has to match his two pictures. |
+| 44 | 5. His picture | TAKEN by Claude G, 25 Dec 18:55 | `game/inv-picture` |  |
 | 45 | 6. Scenes wear what he has on | WAITS for 44, Claude E's team | `scenes/inv-scenes` |  |
 | 46 | 7. Shop and starting things | FOR CLAUDE H, after 44, before 35 | `game/inv-shop` |  |
 | 47 | 8. Sharing | READY, on `team/game`, Claude G, 25 Dec 18:44 | `game/inv-sharing` |  |
