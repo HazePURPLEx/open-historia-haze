@@ -24,4 +24,4 @@ def solve(t,lam=.14,rounds=6,start=None,sharp=.35):
     return w,dict(zip(ks,f(w)))
 if __name__=='__main__':
     for k,t in W.items():
-        w,d=solve(t); print(" '%s':dict(mix=[%s]),"%(k,','.join('%g'%round(float(v),2) for v in w))); print('   #',' '.join('%s %.3f/%.3f'%(a,d[a],{**BASE,**t}[a]) for a in d))
+        w,d=solve(t,lam=.26 if k=='bestDark' else .14); print(" '%s':dict(mix=[%s]),"%(k,','.join('%g'%round(float(v),2) for v in w))); print('   #',' '.join('%s %.3f/%.3f'%(a,d[a],{**BASE,**t}[a]) for a in d))
