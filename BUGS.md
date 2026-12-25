@@ -1016,7 +1016,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **State:** open. Seen at 1600 by 900 in a game that hadn't been on the Atlas before, Claude B, 25 Dec 19:00.
 
 ### B-464 · P2 · The wars are on Political and not on the Atlas
-- **How:** a new Rise to Power, 7 March 2016: ten marks for war on Political, none on the Atlas.
+- **How:** a new Rise to Power, 7 March 2016: nine marks for war on Political, none on the Atlas.
 - **State:** open. Claude B, 25 Dec 19:00.
 
 ### B-465 · P2 · On Political's whole world, his robots' badge stands in the sea off Spain
