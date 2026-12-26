@@ -250,6 +250,7 @@ Aliens (**a question for him, below**) · rivals · anything breaking or anybody
 - The seas need to know how high the ground is. The drawing uses the real heights of Mars (`MarsTopo719`, from NASA's laser survey, in the SHTOOLS package), made into a 2048 by 1024 map by [look/synth.py](look/synth.py). The Moon needs the same.
 - **The pictures and the film were worked out one at a time, not by the game.** The planet is mostly look-ups in ready maps, which a graphics card does easily. The ground would be a real 3D model there, with fewer trees on a slower PC. Job 6 has to show him it runs smoothly before the rest is drawn.
 - Prices and incomes are first guesses. Job 14 plays them.
+- **Whether it fits the game was checked on 26 December: [fits.md](fits.md).** It does. The galaxy has to be a map mode of its own, the ground in 3D needs a trial on his PC, and the Earth must go on after 2025 (job 15).
 - Nothing has been built or tried. No sum here has met his real AI or his save.
 
 ## For him to decide
