@@ -97,7 +97,7 @@ Branch `game/leaders-2`, from `team/game`. B-182: the presidents and the 14 Prim
 ### 35. A vote he stands in, a company, a tenant · DONE, joined on `team/game`, 25 Dec 20:14
 Branch `game/stands`, from `team/game`. What the two plays of Rise to Power had none of, with a pretend AI: he stands for something himself and the day is counted; a company of his that holds a business, pays him and is taxed; a home he lets to somebody. Leave scenes alone. Put right what is plainly a bug, ask me about a choice.
 
-### 36. Undo, and leaving in the middle · DONE on `game/undo`, to be checked by Claude G, then Alpha (26 Dec); his word to start came 20:41
+### 36. Undo, and leaving in the middle · DONE and checked by Claude G, on `game/next` `423e14e64` with Alpha to join (26 Dec 21:53); his word to start came 20:41
 Branch `game/undo`, from `team/game`. One of each, then its Undo, and look that all of it went back and nothing else did: something bought in the shop and on the black market, a gift, money sent, a borough taken and joined, a dealer, a business started, a home rented, his looks changed. Then the page shut and opened again in the middle of a skip, an Advisor message and a text. Put right what is plainly a bug.
 
 ### The inventory on his body, jobs 40 to 49
@@ -153,7 +153,7 @@ The install counter out · what each woman of the Architect did this month · a 
 | **135** | N5, cameras, phones and news; the buttons for every use | Thread "Build the Net's map" | `claude/project-thread-gd8lma` | CHECKED, Claude G, 26 Dec 20:52, with his answers of 20:08 and 20:18, all on `net/step-3` `c3ef24313`: JOINED 21:01, `8a09bda75` |
 | **136** | N6, banks, power and military; where uses take effect in a skip | Thread "Build the Net's records and sums" | `net/banks-power-military` | CHECKED, Claude G, 26 Dec 20:52, with his answers of 20:08 and 20:18, all on `net/step-3` `c3ef24313`: JOINED 21:01, `8a09bda75` |
 | **138** | N8, the Advisor and Actions, and what the AI is told | Claude G | `net/by-chat` | BUILT, tested and played, 26 Dec 21:16 (`22f3f1e95`, newest `try/editor` merged in; 15,606 tests, only the known failures). He said yes to the size of the AI text at 21:16. JOINED 21:26, `2e7ac6363` |
-| **139** | N9, the gold marks and the update notice | Thread "Build the Net's map" | `net/last-step` `246f106e1` | BUILT, and the whole Net checked in the game, 26 Dec 21:45. With Alpha to join. The same branch holds the suppliers' jobs 1 and 2 (`0dd64ab85`): no notice yet, so not to the client before their job 3 |
+| **139** | N9, the gold marks and the update notice | Thread "Build the Net's map" | `net/last-step` `246f106e1` | BUILT, and the whole Net checked in the game, 26 Dec 21:45. With Alpha to join. The suppliers' notice is on `game/next` (job 18): the two go out together |
 
 **Kept for the later briefs.** N3: its six nodes stand on `netPlaces(...).sites`, or they miss the gold land. N7: a long skip STOPS on the day a country catches him (his word, 17:06). N8: a way past "you need more servers". N9: the update notice. Chaos in all six at once is softer than being caught at once (his word, 17:06): 60 Notice for all six; with a weak network, or in a well-guarded country, he can still be caught.
 
@@ -182,8 +182,8 @@ The install counter out · what each woman of the Architect did this month · a 
 | **155** | 16, The Vault on the Moon, opened by the Vault Ring | 141, 148 | WAITS |
 | **156** | 17, Nova Prime, a lush paradise and empty | 149, 155 | WAITS |
 
-### 18. The next step of the criminal path · WAITS for the owner: what is "supply"?
-Alpha, 26 Dec: dealers, rackets and the girls ARE built (`turf/trade.js`, 25 Dec) and in the client; this entry was out of date. Not built: where the drugs come from. He has been asked. Not to be started.
+### 18. The next step of the criminal path: suppliers · BUILT, all three parts, on `game/next` `423e14e64` with Alpha to join (26 Dec 21:53)
+Alpha, 26 Dec: dealers, rackets and the girls ARE built (`turf/trade.js`, 25 Dec) and in the client; this entry was out of date. Where the drugs come from is the suppliers (`docs/integration/suppliers/README.md`): his yes to building them 20:42, to the size of the AI text 21:39.
 
 ### 125. The Architect · BUILT, all ten parts, IN `try/editor` `7b314311e`. Three small points wait for Claude C ([HANDOVER.md](HANDOVER.md), Game's part)
 [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/plan.md) and [its jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/jobs.md), `359f701af`: read both whole. **Part 1 alone first (Claude L), branch `architect/web` from `try/editor`.** Then as the jobs say: 2, 3, 4a and 6 side by side; 4b, 4c, 4d, 5, 5b, 5c; 7 and 8; 9; 10. Claude G writes a name on each from 14:05, for Claude H, L and M, and asks me if he needs more hands. Joined on `team/game`.

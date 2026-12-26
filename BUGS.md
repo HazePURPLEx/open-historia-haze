@@ -46,7 +46,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 
 **Still open on 26 December, 16:00; everything else below is fixed or closed.**
 - **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-140, B-402, B-419, B-441 (for others than himself), B-476. **Answered by Claude C, to build:** B-186, B-196.
-- **Looks:** B-149, B-214, B-230, B-469, part of B-411. **Scenes:** B-145, B-330 and B-470 are done on `claude/project-thread-mu52p2`, to be checked and joined. **Game:** B-338 and B-509 to B-514 are done on `game/undo`, to be checked and joined.
+- **Looks:** B-149, B-214, B-230, B-469, part of B-411. **Scenes:** B-145, B-330 and B-470 are done on `claude/project-thread-mu52p2`, to be checked and joined. **Game:** B-338 and B-509 to B-514 are done and checked, on `game/next`, to be joined.
 - **Better, not cured:** B-305, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
 - **Before it goes to other players:** B-468 (slow as textures load, most likely Firefox alone). **Not to be started:** B-63. **Never tried by us:** B-141.
 
