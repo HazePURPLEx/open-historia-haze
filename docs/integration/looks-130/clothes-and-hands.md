@@ -27,7 +27,7 @@ Found beside it: **folded arms are not folded** (B-231, [picture](arms-folded.we
 
 # Her hands (he said yes, 26 December 2026, 16:05)
 
-Branch `looks/finer-hands`, from `try/editor`. The hands alone. His hands are not in it: they wait for his yes.
+Branch `looks/finer-hands`, from `try/editor`. The hands alone. His are below.
 
 ![Before and now](hands.webp)
 
@@ -40,13 +40,16 @@ Branch `looks/finer-hands`, from `try/editor`. The hands alone. His hands are no
 - **Looked at,** beside the old ones: ten holds and poses of four couples, a blouse's and a jumper's cuff, gloves, four skins, a heavy short and a thin tall woman, Hazel, Sophie and our own head.
 - **Tests:** 5 in `hands.test.js`.
 
-# His hands, a trial (waits for his yes)
+# His hands (he said yes, 26 December 2026, 16:49)
 
-Branch `looks/trial-his-hands`, on top of `looks/hairline-and-neck`. **Not to be joined before he says yes.**
+Branch `looks/mens-hands`, on top of `looks/hairline-and-neck`.
 
 ![Before and now](his-hands.webp)
 
-- **He sees:** round fingertips, real nails and no corners at the thumb and the wrist. His hands keep their breadth: they are not made slimmer as hers are. The nails are broader and squarer than hers, less pink and less shiny.
+- **He sees:** round fingertips, real nails and no corners at the thumb and the wrist, on every man. His hands keep their breadth: they are not made slimmer as hers are. The nails are broader and squarer than hers, less pink and less shiny.
 - **How:** the same tool as hers, told whose hands they are (`handsOf(data, who)`). Hers are the same, point for point.
 - **Costs:** as hers: 41,000 triangles, 0.2 s once for all men, 2 to 3 ms a step of a body slider.
-- **If he says yes:** look at him holding, folded arms, cuffs and a heavy man, and a line in the notice.
+- **Under gloves** and on the lighter setting he has the old hands, as she has.
+- **Looked at,** beside the old ones: holding hands, two embraces, hands behind the back, on the knee, on the sofa: every hold as before. A jumper's and a jacket's cuff, gloves, a heavy, a thin and a strong tall man, five skins.
+- **Weak:** not seen on a real graphics card.
+- **Tests:** 1 more in `hands.test.js`.
