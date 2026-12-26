@@ -47,7 +47,7 @@ def ring(pos,uv,I,C,low):
 def add(key):
     """Into a finished head."""
     path=OUT+key+'.head.bin'; h,a,B=unpack(path); C=cv2.imread(OUT+key+'.head-c.webp'); uv=a['uv']/65535; h['meta'].pop('lid',None); L=[e for e in h['arrays'] if e['n'] not in('shut','ring','lie')]; B=B[:max(e['o']+e['len'] for e in L)]
-    for n,s in (*((('lie',lids_lie(a['pos'],uv,a['I'],C)),) if h['meta'].get('lashes') else ()),('shut',shut_eyes(a['pos'],uv,a['I'],C)),('ring',ring(a['pos'],uv,a['I'],C,h['meta']['low']))): B+=b'\0'*(-len(B)%4); L.append(dict(n=n,m='raw',t='u8',shape=list(s.shape),o=len(B),len=s.size)); B+=s.tobytes()
+    for n,s in (*((('lie',lids_lie(a['pos'],uv,a['I'],C)),) if h['meta'].get('lashes') else ()),('shut',shut_eyes(a['pos'],uv,a['I'],C)),('ring',ring(a['pos'],uv,a['I'],C,h['meta']['low']-(.4 if h['meta']['who']=='him' else 0)))): B+=b'\0'*(-len(B)%4); L.append(dict(n=n,m='raw',t='u8',shape=list(s.shape),o=len(B),len=s.size)); B+=s.tobytes()
     h['arrays']=L; j=json.dumps(h,separators=(',',':')).encode(); j+=b' '*((4-(len(j)+4)%4)%4); d=gzip.compress(struct.pack('<I',len(j))+j+B,9); open(path,'wb').write(d); print(key,'eyes shut, neck; bytes',len(d))
 if __name__=='__main__':
     for key in sys.argv[1:]: add(key)
