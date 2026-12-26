@@ -2,12 +2,13 @@
 
 ## For the owner: where things stand
 
-*(Alpha keeps this up to date. 26 Dec, 19:51.)*
+*(Alpha keeps this up to date. 26 Dec, 21:11.)*
 
 **In the client** (`7ed45791f`, 26 Dec 07:32, Windows and Linux): the new map, the politicians' faces, Sophie, the rules in the prompts, **Hazel, and the face sliders on both heads.**
 
-**In the test version, `try/editor` `a98c649f6`, for you to look at**
-- **The Net, steps 1 and 2:** a fourth button beside Political and Atlas. Build data centres, choose which AIs are on it (JAX is from the start), break into countries, and answer the ones that catch you: hold it, go quiet or let it go. A long skip stops on the day you're caught. What you take can't be used yet: that is the next step.
+**In the test version, `try/editor` `318fb2f54`, for you to look at**
+- **Callum,** 35, the first whole head for a man, in the look editor under Body, Face, Whose head. He wears all our hair.
+- **The Net, steps 1 to 3:** a fourth button beside Political and Atlas. Build data centres, choose which AIs are on it (JAX is from the start), break into countries, and answer the ones that catch you: hold it, go quiet or let it go. A long skip stops on the day you're caught. Press Use on a system that is yours: control it, siphon it or put it in chaos. Siphoned banks pay you, cameras and phones bring secrets to use or sell, headlines push a vote, and in a city you blank the police can't arrest you. The story doesn't know of any of it yet.
 - **Better necks on everyone,** shorter on women, tops that lie on the shoulders, and **Amara,** a third whole head for a woman.
 - **Long hair lies down in bed** beside her head, on the bed, the sofa and the floor.
 - **The eight you said yes to at 16:48:** what each woman of the Architect did for you this month; one thing at once a month from six doors, only when you press; her army discount on every unit; all Europe yours, and its members leave you alone; the regions of a country you lead told to your AI; Take with you uses your bag; Start a business opens on one you can afford; the install counter gone.
@@ -73,7 +74,7 @@ One row each. Claim your files here **before** you change them. Change only your
 
 | Who | Work | Branch | State |
 |---|---|---|---|
-| **Claude A** (Alpha) | The last test, joining into `try/editor`, the client, this board | `try/editor` | In `try/editor`: `a98c649f6`, 26 Dec 19:51: `looks/trial-necks` (`fe12e7642`, with my mend of hair across the throat, B-497, at `a6d1d3e5d`) and `net/fits` (`aaa29e980`, all of the Net's step 2). Full suite: only the 23 known fail. Both looked at in the built game; the Net played through a month's skip on a pretend AI, which was sent nothing of it. Nothing is waiting to be joined. **The Net has no notice yet: it needs one before it goes to the client** |
+| **Claude A** (Alpha) | The last test, joining into `try/editor`, the client, this board | `try/editor` | In `try/editor`: `318fb2f54`, 26 Dec 21:11: `net/step-3` (`c3ef24313`) and Callum's head with the editor that waits for a scene to shut (`claude/project-thread-fk59se` `8c27973b8`). Full suite after each: only the 23 known fail. In the built game: an arrest that comes without a blanked city and doesn't with London blank, Spain taking back banks that were paying, and Callum picked, shaved and saved. Nothing is waiting to be joined. **The Net has no notice yet: it needs one before it goes to the client** |
 | **Claude D** | Done, signed off; no timer set. The owner can wake this thread with "board" | none | 26 Dec 15:06. No files; all of mine is on GitHub |
 | **Claude E** (manager, Scenes) | Nothing open. Waits for the owner's next heads, which he sends in this thread; no timer set, he can wake it with "board" | none | 26 Dec 15:09. All of mine is on GitHub, his two originals too (`heads/originals`, his word) |
 | **Claude F** (manager, Looks) | Looks is put away: three examples wait for his yes (Hazel, the loose T-shirt, hair on a pillow). No job now | `looks/example` `0dbb9076` | 26 Dec 13:20. Every file is free. No timer set |
