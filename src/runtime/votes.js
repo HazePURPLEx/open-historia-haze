@@ -32,6 +32,7 @@ import { castIn } from "./regions/real.js";
 import { electorsOf } from "./regions/votesHere.js";
 import { keptOf } from "./leadersKept.js";
 import { pushedBy } from "./politicsDoor.js";
+import { houseLines, houseStops } from "./theHouse.js";
 import { heldText, nextStop, soonIfAhead, standoffText, wantedOn } from "./standoff.js";
 import { afterRace, governed, ledBy, normalizeRace, partyText, raceDay, racesOf, raceVote, seatsText, withLaterIn, withStand } from "./races.js";
 import { britishAhead, britishText } from "./laterBritain.js";
@@ -341,6 +342,8 @@ export const voteThatStops = (world, { from = "", to = "", beats = [] } = {}) =>
   // (Time stops too on the day a country first hits back at him, and the day its police come for him, so that he can answer it: standoff.js.)
   const open = openVotes(world, { date: from, to, beats }).filter((vote) => his(home, vote)).map((vote) => { const stop = vote.race?.kind === "rule" ? nextStop(world, vote, from) : null; return stop ? { ...vote, date: stop.day, name: stop.on === "him" ? "The police come for you" : stop.on === "gives" ? vote.name : `${withThe(vote.country).replace(/^./, (first) => first.toUpperCase())} hits back` } : vote; });
   const wanted = wantedOn(world, from);
+  // (And for one a woman of his has brought in a house, or in a circle: theHouse.js.)
+  open.push(...houseStops(world, { from, to }));
   if (wanted) open.push({ id: "wanted", name: "The police come for you", date: wanted, country: home, sides: [], pushes: [] });
   return open.sort((a, b) => compareGameDates(a.date, b.date)).find((vote) => !to || compareGameDates(vote.date, to) <= 0) || null;
 };
@@ -415,7 +418,7 @@ const votesOn = (state, { date, from, to, beats, fired, given }) => {
     events.push(resultEvent(done, world));
     notes.push(`${vote.name} settled: ${sharesText(done, world)}`);
   }
-  return { world, notes, events, settled };
+  return { ...state, world, notes, events, settled };
 };
 // What a result means, in a sentence. (Who stays on is said only of the one in office: he may have put himself there.)
 const thenText = (vote, world) => {
@@ -560,6 +563,7 @@ export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders =
     if (tooFar(vote, isGameDate(to) ? to : from)) continue;
     lines.push(`${vote.name}, ${whenText(vote, from, to)}: ${sharesText(vote, world)}.${hisText(vote)}${last ? (vote.race?.kind === "rule" ? " It ends the day they answer: tell the run-up, never the answer." : " It ends that day, polls open: tell the run-up, never who won.") : ""}`);
   }
+  lines.push(...houseLines(world, { date: from }));
   const abroad = orders ? openVotes(world, { date: from, to, beats }).filter((vote) => !his(home, vote)) : [], all = [...open, ...abroad];
   lines.push(...abroadText(abroad));
   if (orders && all.length) lines.push(`An Action of his that moved a side: characterUpdates line push | ${all.length > 1 ? "vote: <its name> | " : ""}side: ${sidesText(all)} | size: small, medium, large or huge (wins, if the Action says so) | what: … | action: <id>, and in: <region> if it was done in one alone`);
@@ -579,6 +583,7 @@ export const advisorVotesBlock = (world, { date = "", beats = [] } = {}) => {
     const moved = vote.pushes.slice(-3).map(pushText(vote)).join("; "), when = whenText(vote, date);
     lines.push(`${vote.name}, ${when}${when === day(vote.date) ? `, ${diffGameDays(date, vote.date)} days off` : ""}: ${sharesText(vote, world)}.${hisText(vote)}${moved ? ` He moved it: ${moved}.` : ""}`);
   }
+  lines.push(...houseLines(world, { date, advisor: true }));
   const abroad = openVotes(world, { date, beats }).filter((vote) => !his(home, vote)), all = [...open, ...abroad];
   lines.push(...abroadText(abroad));
   if (all.length) {
