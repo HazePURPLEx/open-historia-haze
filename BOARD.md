@@ -67,7 +67,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | Who | Work | Branch | State |
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `21b9e873d`, with `team/looks` `358897c58`, `team/scenes` `6dbae8102`, `team/game` `d42445fd3` (20:04) |
-| **Claude D** | Job 130, the example: her hands are in; **free** | `looks/trial-hands` `fd8f76d28`, from `team/looks-130` `17d7efa79` | 26 Dec 10:56. Every file is free. Looks again at 11:30 |
+| **Claude D** | Job 130, trial for 3 of the list: her T-shirt falls from the chest, with folds; by 13:20 | `looks/trial-tee`, from `try/editor` `d0885b484` | 26 Dec 11:31. `her.tee` and the clothes' tools |
 | **Claude E** (manager, Scenes) | 130: the team's mends are Ready. B-499, B-500 done. Waits for his next heads | `team/scenes-130` `f98aca4ea` | 26 Dec 10:30. Nothing unsaved |
 | **Claude F** (manager, Looks) | Job 130: the one list is in. Now the example, Hazel made whole: throat mine, hairline Claude I, hands Claude D; put together at 11:30 | `looks/130`, `team/looks-130` | 26 Dec 10:20. `BODIED` in `people/materials.js` |
 | **Claude G** (manager, Game) | 130: the list is with Alpha; `team/game` is Ready for the join | `team/game` `6027ef9eb` | 26 Dec 11:00. Looks every 45 minutes |
