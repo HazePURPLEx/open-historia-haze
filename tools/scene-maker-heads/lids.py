@@ -1,4 +1,4 @@
-"""How one of his heads looks with its eyes shut: python3 lids.py key …  (head.py does it by itself for a new one.) From the finished head alone, never his file.
+"""How one of his heads looks with its eyes shut, and what colour its neck is: python3 lids.py key …  (head.py does it by itself for a new one.) From the finished head alone, never his file.
 Paints what is there when they are shut: the skin round each eye drawn across it, without lashes, crease or eyeball. In the .bin: `shut`, that skin (64 by 44, red, green, blue and how much of it is there; the eye at +x, then the one at -x, both from the nose outwards and from below up)."""
 import sys,os,gzip,json,struct; import numpy as np, cv2
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[HERE,HERE+'/../scene-maker-clothes']; from find import front; OUT=HERE+'/../../public/scene-maker/assets/people/'
@@ -24,9 +24,17 @@ def shut_eyes(pos,uv,I,C):
         for _ in range(3000): b=cv2.blur(q,(3,3),borderType=cv2.BORDER_REPLICATE); q[~known]=b[~known]
         soft=cv2.GaussianBlur(hid.astype(np.float32),(0,0),1.1); soft[[0,-1]]=0; soft[:,[0,-1]]=0; out.append(np.dstack([q[...,::-1],soft*255]).clip(0,255).round().astype(np.uint8))
     return np.stack(out)
+def ring(pos,uv,I,C,low):
+    """`ring`: the colour of the lowest part of the head's own neck, all the way round (24 places, from behind over her right): from it the neck goes over into the body's (people/heads.js)."""
+    c=pos[I]; m=c.mean(1); on=(m[:,1]>low+.10)&(m[:,1]<low+.95); W=C.shape[0]; T=I[on]; col=[]; at=[]
+    for a in ((1/3,1/3,1/3),(.6,.2,.2),(.2,.6,.2),(.2,.2,.6)): q=(uv[T]*np.array(a)[None,:,None]).sum(1)*W; q=q.astype(int).clip(0,W-1); g=(pos[T]*np.array(a)[None,:,None]).sum(1); col.append(C[q[:,1],q[:,0]][:,::-1]); at.append(np.arctan2(g[:,0],g[:,2]))
+    col=np.concatenate(col).astype(float); at=np.concatenate(at); out=np.zeros((24,3))
+    for i in range(24): d=abs((at-((i+.5)/24*2*np.pi-np.pi)+np.pi)%(2*np.pi)-np.pi); near=col[d<.30]; out[i]=np.median(near,0) if len(near)>5 else np.median(col,0)
+    k=np.array([1,2,3,2,1])/9; out=sum(np.roll(out,j-2,0)*k[j] for j in range(5)); return np.c_[out,np.full(24,255)].round().astype(np.uint8)
 def add(key):
     """Into a finished head."""
-    path=OUT+key+'.head.bin'; h,a,B=unpack(path); s=shut_eyes(a['pos'],a['uv']/65535,a['I'],cv2.imread(OUT+key+'.head-c.webp')); h['meta'].pop('lid',None); L=[e for e in h['arrays'] if e['n']!='shut']; end=max(e['o']+e['len'] for e in L); B=B[:end]+b'\0'*(-end%4)
-    L.append(dict(n='shut',m='raw',t='u8',shape=list(s.shape),o=len(B),len=s.size)); h['arrays']=L; j=json.dumps(h,separators=(',',':')).encode(); j+=b' '*((4-(len(j)+4)%4)%4); d=gzip.compress(struct.pack('<I',len(j))+j+B+s.tobytes(),9); open(path,'wb').write(d); print(key,'eyes shut; bytes',len(d))
+    path=OUT+key+'.head.bin'; h,a,B=unpack(path); C=cv2.imread(OUT+key+'.head-c.webp'); uv=a['uv']/65535; h['meta'].pop('lid',None); L=[e for e in h['arrays'] if e['n'] not in('shut','ring')]; B=B[:max(e['o']+e['len'] for e in L)]
+    for n,s in (('shut',shut_eyes(a['pos'],uv,a['I'],C)),('ring',ring(a['pos'],uv,a['I'],C,h['meta']['low']))): B+=b'\0'*(-len(B)%4); L.append(dict(n=n,m='raw',t='u8',shape=list(s.shape),o=len(B),len=s.size)); B+=s.tobytes()
+    h['arrays']=L; j=json.dumps(h,separators=(',',':')).encode(); j+=b' '*((4-(len(j)+4)%4)%4); d=gzip.compress(struct.pack('<I',len(j))+j+B,9); open(path,'wb').write(d); print(key,'eyes shut, neck; bytes',len(d))
 if __name__=='__main__':
     for key in sys.argv[1:]: add(key)
