@@ -27,7 +27,7 @@ test("a structure's card shows why Accept was refused, and the map's banner why 
   const card = read("./Features.jsx");
   assert.match(card, /saveSettledStructure\(feature\.id\)[\s\S]{0,300}setSettleError\(/);
   assert.match(card, /role="alert"[^>]*>\s*\{settleError\}/);
-  const map = read("../Map/Nations.jsx");
+  const map = read("../Map/pressToPlace.js");
   const move = map.slice(map.indexOf('mode.kind === "structure-place"'), map.indexOf('mode.kind === "admin-place"'));
   assert.match(move, /setInteractionMode\(\{ \.\.\.mode, error: /, "a refused Move stays armed and says why, as a deploy does");
 });

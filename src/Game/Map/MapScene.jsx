@@ -1,6 +1,6 @@
 /*! Open Historia — map scene composition © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React from "react";
-import { useMap } from "react-map-gl/maplibre";
+import { Source, useMap } from "react-map-gl/maplibre";
 import { useAtlasLayers } from "./atlas/host/useAtlas.js";
 import Nations from "./Nations";
 import Cities from "./Cities";
@@ -27,6 +27,12 @@ import RegionPopup from "../Selection/Regions";
 import CountryInfoPanel from "../Selection/CountryPanel.jsx";
 import UnitPopup from "../Selection/Units";
 import FeaturePopup from "../Selection/Features.jsx";
+import MapRecords from "./MapRecords.jsx";
+import { useWorkerFetchableUrl } from "./useWorkerFetchableUrl.js";
+import { JSON_URLS } from "../../runtime/assets.js";
+import { useFlatMap } from "../PoliticalMap/store.js";
+import { useLibraryState } from "../../runtime/library.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 
 // Opt-in only (?mapFillProbe=1, or localStorage oh:mapFillProbe = "1"): a
 // diagnostic, not something every player's console and window should carry.
@@ -153,6 +159,16 @@ const MapFillProbe = () => {
   return null;
 };
 
+const isFrozen = (world) => Boolean(world?.frozenRegions?.length);
+
+// Ice lies on the regions' own shapes (IceLayers.jsx), which nothing else on the ground needs: they are read only while some water is frozen.
+const GroundIce = () => {
+  const frozen = useRuntimeState("world", isFrozen), shapes = useWorkerFetchableUrl(JSON_URLS.regionsGeojson);
+  return frozen && shapes ? <><Source id="custom-regions-source" type="geojson" data={shapes} promoteId="id" tolerance={0.001} /><IceLayers /></> : null;
+};
+
+const isThere = (document) => Boolean(document && Object.keys(document).length);
+
 // The camera/basemap shell lives in World.jsx. Everything that is projected
 // into that world lives here, in deliberate paint/placement order. Keeping the
 // scene graph behind one boundary keeps layer changes decoupled from
@@ -160,6 +176,8 @@ const MapFillProbe = () => {
 const MapScene = ({ isGlobe = false, body = "earth", atlasOwner = null }) => {
   const atlasFill = useAtlasLayers(atlasOwner);
   const fillProbeEnabled = React.useMemo(() => isMapFillProbeEnabled(), []);
+  const flat = useFlatMap().can, opened = Boolean(useLibraryState().activeGame?.id);
+  const world = useRuntimeState("world", isThere), game = useRuntimeState("game", isThere);
   // The Moon or Mars view (runtime/mapBody.js): only what is on it, its bases
   // and their claims, under the stars; nothing of the Earth's, and no Earth day and night on it.
   if (body === "moon" || body === "mars") {
@@ -169,6 +187,29 @@ const MapScene = ({ isGlobe = false, body = "earth", atlasOwner = null }) => {
         <GlobeEffects active={isGlobe} lit={false} />
         <SpaceLayer active={isGlobe} body={body} />
         <FeaturePopup />
+      </>
+    );
+  }
+  // (Until a game's own words are here nobody knows which map it has: neither is begun, or the wrong one would read all it needs for nothing.)
+  if (opened && !(world && game)) return null;
+  // The flat map draws the countries, their names, the towns, the wars and what is his (PoliticalMap/): this is the ground under it, with the season
+  // and the weather on it from far off, and what that map has not: ice, ships, aircraft, transports, the war room's arrows. Strikes are only handed to
+  // it from here. A unit's own card is still opened from Search.
+  if (flat) {
+    return (
+      <>
+        {fillProbeEnabled && <MapFillProbe />}
+        <MapRecords />
+        <SeasonLayers afar />
+        <GroundIce />
+        <WarRoomLayers />
+        <WarRoomMarks />
+        <TransportLayers />
+        <StrikeLayers />
+        <SeaBattleLayers />
+        <FrontWeatherLayers afar />
+        <AirLayers />
+        <UnitPopup />
       </>
     );
   }

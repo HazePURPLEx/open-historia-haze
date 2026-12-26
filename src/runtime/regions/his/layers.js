@@ -7,7 +7,7 @@
 import { futureKnowledgeOf } from "../../foresight.js";
 import { movementsOf } from "../../movements.js";
 import { faithWord, followersBy } from "./faith.js";
-import { hisPlaces, holdOf } from "./hisPlaces.js";
+import { hisPlaces, holdOf, stepOf } from "./hisPlaces.js";
 import { historyOfProvince, historyWord } from "./historyChanged.js";
 
 const MOVEMENTS = 2; // buttons on the map
@@ -26,7 +26,7 @@ export const hisSide = (world, map = {}, { date = "" } = {}) => {
     }
     return history.get(id);
   };
-  const layers = [{ key: "yours", name: "Yours", only: "him", kind: "ramp", most: 100, value: (id) => (by.has(id) ? holdOf(by.get(id)) : null), say: (value) => (value === null ? "Nothing yet" : value < 20 ? "A foothold" : value < 50 ? "Known here" : "A stronghold") }];
+  const layers = [{ key: "yours", name: "Yours", only: "him", kind: "ramp", most: 100, value: (id) => (by.has(id) ? holdOf(by.get(id)) : null), say: (value) => (value === null ? "Nothing yet" : ["Nothing yet", "A foothold", "Known here", "A stronghold"][stepOf(value)]) }];
   if (Object.keys(followers).length) layers.push({ key: "faith", name: "Faith", only: "him", kind: "ramp", value: (id) => followers[id] ?? null, say: (value) => (value === null ? "Nobody" : value.toLocaleString("en-GB")) });
   // A movement of his: how many of a place's people are behind it.
   for (const one of movementsOf(world).filter((each) => Object.keys(each.backers?.by || {}).length).slice(0, MOVEMENTS)) {
@@ -43,5 +43,5 @@ export const hisSide = (world, map = {}, { date = "" } = {}) => {
       ...(moved?.value ? { history: { value: moved.value, word: historyWord(moved.value), why: moved.why } } : {}),
     };
   };
-  return { layers, view, home: at, robots };
+  return { layers, view, home: at, robots, by };
 };

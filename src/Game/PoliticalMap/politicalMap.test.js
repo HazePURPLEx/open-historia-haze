@@ -1,6 +1,7 @@
 /*! Open Historia — the flat Political map: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Run: node --test src/Game/PoliticalMap/politicalMap.test.js
 // (docs/integration/the-map/README.md; HazePURPLEx, 2026-12-23.) On the shapes the game ships and the provinces it plays with.
+import { goldOf, strongEdge, washOf } from "./paint.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -270,4 +271,21 @@ test("what is his in a place stands on its card, and opens the page that has it"
   assert.ok(!cardOf({ view: view() }).includes("Nothing yet"), "a country's card doesn't say it");
   const html = cardOf({ back: UK, onOpen() {}, view: view({ his: [{ kind: "home", name: "A flat in Leeds", say: "Rented", open: "properties", count: 1 }, { kind: "robot", name: "Porters", say: "Night shift", open: "robots", count: 12 }] }) });
   for (const said of ["Yours here", "A flat in Leeds", "Porters ×12", "oh-flat-row"]) assert.ok(html.includes(said), said);
+});
+
+test("over the Atlas's ground the countries are a light wash that goes as he comes closer, and a stat stays strong", () => {
+  const far = washOf(0.03), nearer = washOf(0.3), streets = washOf(9);
+  assert.ok(far > nearer && nearer > streets && far < 0.5); assert.equal(streets, 0);
+  assert.equal(washOf(0.3, { land: "France" }), 0, "one he has open is its own ground");
+  assert.ok(washOf(0.75, { land: "France", stat: true }) > 0.75); assert.ok(washOf(30, { stat: true }) < 0.5 && washOf(30, { stat: true }) > 0.2, "and the streets show through it");
+});
+
+test("the gold edge has three steps, and is thinner on a place that is small on the screen", () => {
+  for (const near of [false, true]) assert.ok(strongEdge(1, { near }) < strongEdge(2, { near }) && strongEdge(2, { near }) < strongEdge(3, { near }));
+  assert.ok(strongEdge(3, { small: 30 }) < strongEdge(3)); assert.ok(strongEdge(3, { small: 2 }) >= 0.8, "and never gone");
+});
+
+test("a picked place is gold till it is bigger than the window, and its own colour when it is twice that", () => {
+  const box = [0, 0, 100, 200], at = (k) => goldOf(box, { k, width: 1100, height: 600 });
+  assert.deepEqual([at(0.5), at(6), at(12), at(90)], [1, 1, 0, 0]); assert.ok(at(8) < 1 && at(8) > at(10));
 });

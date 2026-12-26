@@ -53,6 +53,69 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/people/heads.js, SceneMaker/js/page/heads.js (docs/integration/heads).
+  {
+    id: "2026-12-hazel",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Another whole head: Hazel, with any hair you like",
+      items: [
+        "In the look editor, under Body, Face, Whose head, there is a second whole head for a woman: Hazel.",
+        "She wears any of the game's hairstyles, in any colour, with streaks if you like. You'll find them under Clothes, Hair, as always.",
+        "Sophie still has her own hair. Nobody changes unless you pick it.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/heads.js, SceneMaker/js/page/heads.js (docs/integration/heads).
+  {
+    id: "2026-12-whole-heads",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "A whole head for her: Sophie",
+      items: [
+        "When you edit how a woman looks, open Body, then Face. Under Whose head you can choose Our own or Sophie.",
+        "Press Sophie and that head goes on the body you've made, hair and all. Save her, and she has it in every scene.",
+        "The head blinks and smiles. Its mouth stays closed when she talks.",
+        "Hair, skin colour, eyes, make-up and hats can't be changed with this head on, so they're hidden. Press Our own and all you had set is back.",
+        "Nobody changes unless you pick it.",
+      ],
+    }],
+  },
+  // PoliticalMap/, Map/MapScene.jsx, runtime/ownedOnMap.js, runtime/regions/his/hisPlaces.js (docs/integration/one-map).
+  {
+    id: "2026-12-one-map",
+    kind: "major",
+    date: "2026-12-26",
+    banners: [{
+      theme: "oneMap",
+      title: "One map",
+      subtitle: "Political on top, the Atlas underneath",
+      lead: "The Atlas isn't a map of its own any more. It's the ground under the Political one, and one press turns it on or off.",
+      sections: [
+        { heading: "The same map, two looks", icon: "map", items: [
+          "Press Atlas and the sea, the hills and the streets come in under your map. Press Political and they go. You stay exactly where you are.",
+          "Countries, names, towns and wars are the same on both, in English.",
+          "Both go from the whole world down to a single street.",
+        ] },
+        { heading: "Where you are strong", icon: "flag", items: [
+          "A gold edge runs round every place you have a hold on: thin for a foothold, thicker where you're known, thick for a stronghold.",
+          "Where you have nothing, nothing is drawn.",
+        ] },
+        { heading: "What you own", icon: "star", items: [
+          "Look at a country and each region has one small label with what you have there. Go nearer and each thing stands on its own spot, with its own icon.",
+          "Press a home, a car or a business and it opens.",
+          "Press Yours for a list of what isn't on the map yet, and put it there with a press, on either look.",
+        ] },
+        { heading: "Quicker, and flat", icon: "gear", items: [
+          "Games open much sooner, and the Atlas moves more easily.",
+          "The Atlas lies flat with north at the top, so it no longer turns or tilts. The round Earth is still in Space.",
+        ] },
+      ],
+      button: "To the map",
+    }],
+  },
   // power/PoliticiansTab.jsx, runtime/inPower/born.js (docs/integration/look-in-power); GameUI/editLook.jsx, SceneMaker/js/page/portrait.js (docs/integration/portraits).
   {
     id: "2026-12-portraits",

@@ -38,6 +38,8 @@ import { imageQuad } from "../../../server/mapProjection.js";
 import { cameraMaxBounds } from "./cameraBounds.js";
 import { useWorldBackground } from "./useWorldState.js";
 import { useMapBody } from "../../runtime/mapBody.js";
+import { useFlatMap } from "../PoliticalMap/store.js";
+import GroundUnder from "./GroundUnder.jsx";
 
 // MapLibre's worker pool is made with the first map, so this goes first.
 configureMapRuntime();
@@ -574,7 +576,12 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
   // not be wrapped round the 3D globe, whatever the player's setting says, and
   // may not repeat sideways.
   const { noGlobe, noWrap } = useWorldBackground();
-  const projection = noGlobe ? "mercator" : requestedProjection;
+  // Where the game has the flat map, the Earth here is the ground under it, flat, and goes where that map goes (GroundUnder.jsx).
+  const body = useMapBody();
+  const under = useFlatMap().can && body === "earth";
+  const underRef = useRef(under);
+  underRef.current = under;
+  const projection = noGlobe || under ? "mercator" : requestedProjection;
   const hasReportedInitialIdleRef = useRef(false);
   const [loading, setLoading] = useState(false);
   const loadTimerRef = useRef(null);
@@ -828,7 +835,6 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
   ]);
 
   // The Moon view shows the Moon's surface in place of the Earth's (MapScene.jsx draws only what is on it).
-  const body = useMapBody();
   const onMoon = body !== "earth";
   // Going to the Moon opens over its southern half, where its bases stand
   // (runtime/spaceSurface.js), and to Mars over its middle; coming back finds
@@ -939,8 +945,15 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
       detail: { active: moving },
     }));
   }, []);
+  const underRestRef = useRef(0);
   const handleMoveStart = useCallback(() => {
     emitMapMotion(true);
+    // (As the ground it is put somewhere for every picture: one move, over once no more come.)
+    if (underRef.current) {
+      clearTimeout(underRestRef.current);
+      underRestRef.current = setTimeout(() => emitMapMotion(false), 160);
+      return;
+    }
     // The frame sampler (and the freeze detector inside it) is a debugging
     // aid: it costs a callback on every frame of every pan.
     if (!isMapPerfVerbose()) return;
@@ -996,6 +1009,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
     viewStateRef.current = viewState;
   }, []);
   const handleMoveEnd = useCallback(() => {
+    if (underRef.current) return;
     emitMapMotion(false);
     const perf = dragPerfRef.current;
     if (!perf.active) return;
@@ -1139,6 +1153,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
 
   React.useEffect(() => () => {
     emitMapMotion(false);
+    clearTimeout(underRestRef.current);
     clearTimeout(loadTimerRef.current);
     clearTimeout(basemapTransitionHideTimerRef.current);
     clearTimeout(basemapTransitionWatchdogRef.current);
@@ -1292,7 +1307,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
         // the centre between the two edges by itself. (Bounds of -180..180 given
         // by hand do the same until the map has no size, a hidden tab, a first
         // layout, when they throw in its transform.)
-        renderWorldCopies={!noWrap}
+        renderWorldCopies={!noWrap && !under}
         // Cap MapLibre's per-source out-of-view tile-retention cache. Left unset it
         // sizes dynamically to ~(ceil(w/tileSize)+1)*(ceil(h/tileSize)+1)*5 tiles PER
         // source — ~270 at 1080p but ~800 at a 3840x2160 desktop viewport, and
@@ -1317,7 +1332,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
         // after the first mount's idle was lost with that instance.
         pixelRatio={1}
         projection={mapProjection}
-        terrain={atlasOwner ? null : terrain}
+        terrain={atlasOwner || under ? null : terrain}
         mapStyle={worldStyle}
         onLoad={handleMapLoad}
         onIdle={handleIdle}
@@ -1326,6 +1341,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
         onMoveEnd={handleMoveEnd}
       >
         <MapScene isGlobe={isGlobe} body={body} atlasOwner={atlasOwner} />
+        {under && <GroundUnder />}
       </Map>
       {isGlobe && (
         <canvas

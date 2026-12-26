@@ -35,12 +35,14 @@ const selectDate = (game) => String(game?.gameDate || game?.startDate || "");
 // A tint, not a colour: a little stronger from far off, where it is the season
 // that is being looked at, than close in, where the ground is.
 const TINT_OPACITY = ["interpolate", ["linear"], ["zoom"], 2, 0.18, 6, 0.14, 10, 0.1];
+// Under the flat map it is there from far off and gone before the first streets (zoom 9, atlas/style/streets.js).
+const TINT_AFAR = ["interpolate", ["linear"], ["zoom"], 2, 0.18, 5, 0.15, 8, 0];
 // The picture is only a few hundred pixels round the world, so past z2 the map enlarges its tiles.
 const TINT_MAX_ZOOM = 2;
 
 ensureSeasonTintProtocol();
 
-const SeasonLayers = ({ isGlobe = false }) => {
+const SeasonLayers = ({ isGlobe = false, afar = false }) => {
   const { current: mapRef } = useMap();
   const map = mapRef?.getMap?.() ?? mapRef ?? null;
   const switchedOn = useMapSettingDefaultOn(MAP_SETTING_KEYS.seasonsWeather);
@@ -89,8 +91,9 @@ const SeasonLayers = ({ isGlobe = false }) => {
       <Layer
         id="seasons-tint"
         type="raster"
+        {...(afar ? { maxzoom: 8 } : {})}
         paint={{
-          "raster-opacity": TINT_OPACITY,
+          "raster-opacity": afar ? TINT_AFAR : TINT_OPACITY,
           "raster-resampling": "linear",
           "raster-fade-duration": 0,
         }}

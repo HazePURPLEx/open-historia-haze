@@ -1180,7 +1180,26 @@ self.onmessage = async ({ data: message }) => {
         metadata: cachedMetadata,
         stats: loadStats ?? {},
       });
-    } else if (!["update-ownership", "update-claims", "update-labels"].includes(type)) {
+    } else if (!["update-ownership", "update-claims", "update-labels", "places"].includes(type)) {
+      return;
+    }
+
+    // Where the map draws no countries (Map/useRegionRecords.js): the regions'
+    // list above, and when asked where each country lies, by the same labels.
+    // No borders, no topology and no repair of shapes nobody sees.
+    if (message.listOnly) return;
+    if (type === "places") {
+      const startedAt = performance.now();
+      currentLabelNames = { ...(labelNames ?? {}) };
+      setInitialLabelGeometry(aggregatePolityGeometry(cachedRegions, ownershipOverrides));
+      const { ptrLabelData, labelData } = combinedLabels();
+      self.postMessage({
+        messageType: "places-result",
+        requestId,
+        geometryEpoch,
+        features: ptrLabelData?.features?.length ? ptrLabelData.features : labelData?.features ?? [],
+        stats: { elapsedMs: performance.now() - startedAt },
+      });
       return;
     }
 

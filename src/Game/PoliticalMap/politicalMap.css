@@ -4,6 +4,10 @@
 /* While it is on show the world map behind it is out of sight, and the glass over it is plain: nothing blurs a flat map. */
 :root.oh-flat-map { --oh-hud-blur: none; --oh-hud-bg: rgba(26, 33, 40, .95); --oh-hud-bg-strong: rgba(26, 33, 40, .97); --oh-ui-glass-pill: rgba(26, 33, 40, .95); --oh-hud-border: #333d46; }
 :root.oh-flat-map .oh-world-shell { visibility: hidden; }
+/* The Atlas is the ground under it (ground.js): the world shows, and the flat map's own canvas lets it through. */
+:root.oh-flat-ground .oh-world-shell { visibility: visible; }
+:root.oh-flat-ground .oh-flat canvas { background: none; }
+:root.oh-flat-ground .oh-world-shell .maplibregl-marker { display: none; }
 
 .oh-flat { --bg: #10161b; --card: #1a2128; --ink: #f3f1ea; --soft: #b3bac0; --rule: #333d46; --you: #ffc04a; color: var(--ink); font: 16px/1.5 Figtree, system-ui, sans-serif; }
 .oh-flat canvas { background: var(--bg); cursor: grab; height: 100%; inset: 0; outline-offset: -4px; position: fixed; touch-action: none; width: 100%; z-index: 0; }
@@ -64,6 +68,8 @@
 .oh-flat-life b, .oh-flat-life small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oh-flat-life small { color: var(--soft); font-size: 13px; font-weight: 500; }
 .oh-flat-card { background: var(--card); border-radius: 16px; bottom: auto; max-height: calc(100vh - 4.6rem - 3.4rem); overflow: auto; overscroll-behavior: contain; padding: 20px 22px; position: fixed; right: calc(5.25rem + var(--oh-right-drawer-safe-offset, 0px) + env(safe-area-inset-right, 0px)); top: calc(4.6rem + env(safe-area-inset-top, 0px)); width: min(370px, calc(100vw - 40px)); z-index: 9991; }
+/* (While the Atlas says whose maps it is drawn from, or that its streets can't load, over the map's buttons, a long card ends above that: B-484.) */
+@media (min-width: 761px) { :root:has([data-atlas-credit]) .oh-flat-card { max-height: calc(100vh - 4.6rem - 5.6rem); } }
 .oh-flat-card h2 { font-size: 27px; font-weight: 800; line-height: 1.1; margin: 0 44px 4px 0; text-wrap: balance; }
 .oh-flat-card p { color: var(--soft); margin: 0 0 6px; }
 .oh-flat-card .oh-flat-close { border-color: transparent; font-size: 20px; padding: 0; position: absolute; right: 12px; top: 12px; width: 44px; }

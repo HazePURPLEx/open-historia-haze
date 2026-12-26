@@ -256,7 +256,7 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date =
     item.lastWorn && !item.wearing ? `Last worn ${formatGameDateReadable(item.lastWorn)}` : "",
   ].filter(Boolean).join(" · ");
   return (
-  <div className="ohc-card" style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+  <div className="ohc-card" data-thing={item.id} style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
     <div style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
       <span data-no-translate style={{ flex: 1, fontSize: "1.02rem", fontWeight: 700, minWidth: 0 }}>{item.quantity > 1 ? `${item.quantity}× ` : ""}{item.name}</span>
       {item.wearing && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.76rem", fontWeight: 800, padding: "0.08rem 0.45rem" }}>Wearing</span>}
