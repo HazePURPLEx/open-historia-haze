@@ -6,7 +6,7 @@ import { netView } from "../../runtime/net/view.js";
 import { intelligenceBand } from "../AI/standingContext.js";
 
 const DEFENCES = { weak: "Weak defences", ordinary: "Ordinary defences", capable: "Strong defences", formidable: "Formidable defences" };
-const NONE = Object.freeze({ held: {}, coming: [], notice: 0, caught: null });
+const NONE = Object.freeze({ held: {}, at: {}, coming: [], notice: 0, caught: null });
 // (Something small is never said to be nothing.)
 const whole = (value) => (value > 0 ? Math.max(1, Math.round(value)) : 0);
 
@@ -23,10 +23,10 @@ export const caughtSaid = (world, date) => {
   return [...netView(world, date).countries].map(([country, there]) => caughtIn(now, country, there)).filter(Boolean).sort((a, b) => Boolean(a.how) - Boolean(b.how) || (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
 };
 
-// { caught, defences, notice, allHis, days, rows: [{ system, his, use, coming: null or { done, share }, adds }], one, rest, whole }
+// { caught, defences, notice, allHis, days, rows: [{ system, his, use, coming: null or { done, share }, at, adds }], one, rest, whole }
 //   days   to break into one of its systems, or into several at once; null with none of his AIs on the Net
 //   one    what the next system alone takes, and `rest` all he hasn't got there: { systems, servers, notice, missing }, `missing` the servers he is short of
-//   use    what one that is his is put to, "" for nothing; and `adds`, the Notice each other use of it would add: { control, siphon, chaos }, a siphon's by the month
+//   use    what one that is his is put to, "" for nothing; `at`, the names it is pointed at, and `adds`, the Notice each other use of it would add: { control, siphon, chaos }, a siphon's by the month
 //   whole  the same for all six at once, null for a use all of them are put to already; and null altogether till all six are his
 export const countrySaid = (world, date, { country, neighbours = [] }) => {
   const now = { ...world, net: netOn(world, date).net }, there = netView(world, date).countries.get(country) || NONE, { free } = serversOf(now);
@@ -36,5 +36,5 @@ export const countrySaid = (world, date, { country, neighbours = [] }) => {
   const allHis = rows.every((row) => row.his);
   const left = rows.filter((row) => !row.his && !row.coming).map((row) => row.system);
   const into = (systems) => { const servers = systems.length * BUSY.coming; return { systems, servers, notice: whole(noticeFor(now, country, "breakIn", systems.length)), missing: Math.max(0, servers - free) }; };
-  return { caught: caughtIn(now, country, there), defences: DEFENCES[intelligenceBand(defenceOf(now, country))], notice: Math.floor(there.notice), allHis, days: daysFor(now, country, neighbours), rows: rows.map((row) => (row.his ? { ...row, adds: adds([row.system]) } : row)), whole: allHis ? adds(SYSTEMS) : null, one: into(left.slice(0, 1)), rest: into(left) };
+  return { caught: caughtIn(now, country, there), defences: DEFENCES[intelligenceBand(defenceOf(now, country))], notice: Math.floor(there.notice), allHis, days: daysFor(now, country, neighbours), rows: rows.map((row) => (row.his ? { ...row, at: there.at[row.system] || [], adds: adds([row.system]) } : row)), whole: allHis ? adds(SYSTEMS) : null, one: into(left.slice(0, 1)), rest: into(left) };
 };

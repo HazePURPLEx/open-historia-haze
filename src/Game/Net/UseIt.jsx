@@ -15,7 +15,7 @@ export function UseIt({ row, net, country, names }) {
   const { system, use, adds } = row, put = presses({ net, country }), { says, Part = null } = PARTS[system];
   return <div className="oh-net-uses">
     {USES.map((one) => <button type="button" key={one} data-use={one} aria-pressed={use === one} disabled={net.busy || use === one} onClick={() => put([system], one)}>
-      <span><b>{NAMES[one]}</b><small>{says[one]}</small></span>{use !== one && <Adds use={one} notice={adds[one]} />}
+      <span><b>{NAMES[one]}</b><small>{typeof says[one] === "function" ? says[one](net.world, country) : says[one]}</small></span>{use !== one && <Adds use={one} notice={adds[one]} />}
     </button>)}
     {use && Part && <Part row={row} net={net} country={country} names={names} />}
     {use && <button type="button" className="oh-net-stop" disabled={net.busy} onClick={() => put([system], "")}>Stop</button>}
