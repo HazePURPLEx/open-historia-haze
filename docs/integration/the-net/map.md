@@ -5,9 +5,10 @@
 ## For the owner
 There is a fourth button beside Political and Atlas: The Net. It shows the world in points of light, with a ring of six at each country, lines between cities, and gold for what is yours. You stay at the same place and size as you go between the three maps. Nothing can be broken into yet: pressing a country and the card at the right come with the next step.
 
-![The design, and the same in the game](map-design-and-game.webp)
-![The other view, Risk](map-risk.webp)
-![Nearer](map-nearer.webp)
+The owner saw the first picture and said the icons are a bit big for countries like the UK, and that it should be cleaner and slicker (17:50). They now go by how wide the country is on the screen. **He hasn't said yes to the map yet.**
+
+![Before and now: the UK, Europe, the whole world](map-before-and-now.webp)
+![The first version, which he saw beside the design](map-design-and-game.webp)
 
 What is held in the pictures was made with N1's own presses in a test game.
 
@@ -20,18 +21,19 @@ What is held in the pictures was made with N1's own presses in a test game.
 
 ## Chosen where the plan is silent
 - **Risk** colours each country he is in by its Notice, in five flat steps. A red border is "caught" in both views. Claude G agreed; Claude B is asked.
+- **Sizes** (`netLayer.js`, the numbers at the top): from far off a small country is a point of light, gold when it is his; its cities, name and ring come as he goes nearer. A ring is at most 17 pixels across, and never more than a fifth of its country.
 - **Look back** goes to Political and starts there. So does a link to a place.
 - The search box and Find me take him to the place, and open nothing.
 - A ring stands at the first town of the game's own list: nearly always the capital, but São Paulo for Brazil and Johannesburg for South Africa.
 
 ## Tests
-- New: `netMap.test.js`, 9. All of `src/Game/PoliticalMap`, `src/Game/Map`, the updates, the themes' tests, `noGradients` and `i18nCatalog` pass. The full suite was not run.
+- New: `netMap.test.js`, 10. All of `src/Game/PoliticalMap`, `src/Game/Map`, the updates, the themes' tests, `noGradients` and `i18nCatalog` pass. The full suite was not run.
 - In the running game: going to the Net and the Atlas and back gives the same view and the same picture of Political, to the pixel. With Reduce motion on, no point moves.
 - Moving the map, milliseconds a picture, middle of 25, on a machine with no graphics card:
 
 | | Political | Atlas | The Net |
 |---|---|---|---|
-| Whole world | 17 | 205 | 28 |
+| Whole world | 17 | 205 | 24 |
 | Europe | 57 | 334 | 29 |
 | One country | 24 | 222 | 17 |
 

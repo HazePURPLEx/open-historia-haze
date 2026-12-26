@@ -9,7 +9,7 @@ import { netView } from "../../runtime/net/view.js";
 import { provinceTable } from "../../runtime/regions/provinces.js";
 import { readShapes } from "./geometry.js";
 import { buildModel, provinceAt } from "./model.js";
-import { standsIn } from "./netLayer.js";
+import { ringSize, standsIn } from "./netLayer.js";
 import { netPlaces } from "./netPlaces.js";
 import { NET_CAUGHT, NET_CHAOS, NET_GOLD, NET_SYSTEMS, noticeColour } from "./netSystems.js";
 import { readTowns } from "./towns.js";
@@ -64,6 +64,14 @@ test("the six have a name, a colour and a mark each, none of them purple; Notice
   assert.deepEqual([noticeColour(24), noticeColour(99), noticeColour(100)], [steps[0], steps[3], NET_CAUGHT]);
   for (const colour of [...NET_SYSTEMS.map((one) => one.colour), ...steps, NET_GOLD, NET_CHAOS]) { const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(colour.slice(at, at + 2), 16)); assert.ok(!(b > g * 1.1 && r > g * 1.1), colour); }
   for (const { name, mark } of NET_SYSTEMS) assert.ok(name && mark);
+});
+
+test("what stands on a country is small beside it: a point of light alone from far off, and its ring only once there is room", () => {
+  const wide = (name, k) => places.countries.get(name).size * k, WORLD = 0.041;
+  for (const name of ["United Kingdom", "Ireland", "Spain", "Germany", "Denmark", "Belgium"]) assert.equal(ringSize(wide(name, WORLD)), 0, name);
+  for (const name of ["Russia", "Brazil", "United States"]) assert.ok(ringSize(wide(name, WORLD)) > 0, name);
+  assert.ok(ringSize(wide("United Kingdom", 0.12)) > 0, "nearer, it has its ring");
+  for (let pixels = 0; pixels < 5000; pixels += 10) { const across = 2 * ringSize(pixels); assert.ok(across <= 17 && across <= pixels * 0.2, `${pixels}`); }
 });
 
 // The flat map run by hand, 1366 by 850, on canvases that write down what is drawn on them.
