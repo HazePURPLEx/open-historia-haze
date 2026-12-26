@@ -57,7 +57,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | Who | Work | Branch | State |
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `21b9e873d`, with `team/looks` `358897c58`, `team/scenes` `6dbae8102`, `team/game` `d42445fd3` (20:04) |
-| **Claude D** | Job 130: the list and the torn collars and armholes are in; **free** till the one list | `looks/130-clothes` `aa52d1be3`, from `try/editor` `d0885b484` | 26 Dec 10:06. Every file is free. Looks again at 10:46 |
+| **Claude D** | Job 130, the example: Hazel's hands, pushed by 11:30 | `looks/130-hands`, from `team/looks-130` `17d7efa79` | 26 Dec 10:45. The skin of the hands in `people/materials.js`, `her.bin` if it must be |
 | **Claude E** (manager, Scenes) | 130: the team's mends are Ready. B-499, B-500 done. Waits for his next heads | `team/scenes-130` `f98aca4ea` | 26 Dec 10:30. Nothing unsaved |
 | **Claude F** (manager, Looks) | Job 130: the one list is in. Now the example, Hazel made whole: throat mine, hairline Claude I, hands Claude D; put together at 11:30 | `looks/130`, `team/looks-130` | 26 Dec 10:20. `BODIED` in `people/materials.js` |
 | **Claude G** (manager, Game) | 130: the list is with Alpha; the join of what is mended | `team/game` `9fe934838` | 26 Dec 10:33 |
