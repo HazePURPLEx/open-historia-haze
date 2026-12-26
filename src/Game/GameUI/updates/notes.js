@@ -67,6 +67,7 @@ const NEW_UPDATES = [
         "On a phone, scrolling past a slider no longer moves it.",
         "Side shows their side and Back their back, the panel has all the room there is, and closing it leaves them standing.",
         "A scene that never got its first line can be begun again after you close the game.",
+        "Cancel a scene with somebody you'd only just typed in, and she isn't left behind under People.",
       ],
     }],
   },

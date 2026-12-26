@@ -8,6 +8,7 @@
 import { NativeReminders } from "./nativeEvents/NativeEventsHost.jsx";
 import { monthSaid } from "../../runtime/tidyLife.js";
 import React, { useEffect, useMemo, useState } from "react";
+import { hasYourStats } from "../../runtime/yourStats.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
@@ -27,6 +28,8 @@ const selectPerson = (world) => world?.person ?? null;
 const heading = (label) => <div style={{ ...soft, fontWeight: 700, margin: "0.7rem 0 0.4rem" }}>{label}</div>;
 
 
+// What a routine or his work builds, with bars of the game he is in for examples: the ten new ones have no Stress (runtime/yourStats.js).
+const BUILDS = { routine: "What a month of it builds (Fitness +1, Charm +1)", work: "What a month of it does (Business +1, Leadership +1)" };
 // Each kind's form: [key, label, type].
 const FIELDS = {
   place: [["what", "Place"], ["every", "When (weekends, Tuesday, daily…)"], ["near", "Also called (the city it is in…)"], ["from", "From", "date"], ["until", "Until", "date"], ["notes", "Notes"]],
@@ -39,13 +42,14 @@ const KINDS = [["place", "Places", "Where you are on the days each comes round (
   ["routine", "Routines", "What you do regularly to get better: the gym, a course, practice. Say what a month of it builds, and each time skip moves those stats by itself, as far as you kept it. A day away is a day missed."]];
 
 const Form = ({ kind, initial, busy, onSave, onCancel }) => {
+  const yours = useRuntimeState("world", hasYourStats);
   const [values, setValues] = useState(() => ({ ...(initial || {}) }));
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   const first = FIELDS[kind][0][0];
   const ready = String(values[first] ?? "").trim().length > 0 && !busy;
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
-      {FIELDS[kind].map(([key, label, type]) => (
+      {FIELDS[kind].map(([key, said, type]) => [key, key === "builds" && yours ? BUILDS[kind] : said, type]).map(([key, label, type]) => (
         <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "why", "builds"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
           <input type={type === "date" ? "date" : "text"} value={values[key] ?? ""} onChange={(event) => set(key, event.target.value)} style={field} />
