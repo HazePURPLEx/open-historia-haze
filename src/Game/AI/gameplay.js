@@ -11352,9 +11352,9 @@ const applySimulationResult = async ({
   {
     // A few hours on the same day: what anybody drank before them wears off a step (runtime/taking.js), before what these hours say is filed.
     if (result.mode !== "interactive" && normalizeString(baseGame.gameDate) === normalizeString(nextGame.gameDate)) worldWithImpacts = wornOff(worldWithImpacts, normalizeString(nextGame.gameDate));
-    const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     // (What his Actions do on the Net, each on its day, for all that goes by the Net's days till they are settled below: runtime/net/kept.js.)
     worldWithImpacts = withNetOrders(worldWithImpacts, result.loop?.given?.net, normalizeString(baseGame.gameDate));
+    const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     // (His streets first, before his bills: the cash they pay can pay what his bank can't, settleCharacterPeriod.)
     // The streets he was fighting for and has won by now (runtime/turf/ground.js): his from the day each was won.
     {
