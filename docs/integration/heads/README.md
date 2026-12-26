@@ -35,6 +35,10 @@ His word, 26 Dec 03:22, when he had seen her: "Yeah its fine ok build it".
 
 ![Sienna and Vivian in the game](sienna-vivian.webp)
 
+**Elena (`woman-28-latina-1`)** on his yes of 26 Dec, 23:24, a Latina woman of 28. Meshy had painted heavy eye make-up, brows and blusher on her: softened (`makeup`). Dark brown wavy hair suits her best. Weak: a thin dark line round her eyes stays.
+
+![Elena in the game](elena.webp)
+
 ## What it does
 
 - `look.head` is the key of a head (`sophie`); missing, unknown, or its file not there: our own face, and the choice stays in the look.

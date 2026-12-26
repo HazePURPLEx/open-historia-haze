@@ -2,7 +2,7 @@
   python3 head.py sophie his-file.glb   ->  public/scene-maker/assets/people/sophie.head.bin, sophie.head-c.webp (colour), sophie.head-n.webp (slopes, and how rough)
 What has to be placed by hand for each head stands in heads.json, in the file's own measures: the middle of her left eye [x, y]; `neck`: how low it is cut and the middle of the neck [y, z];
 the corner of the mouth; the chin; an ear lobe; `iris` [x, y, how wide, how light (linear)], in halves of the distance between the eyes, and `eyes`, its colour; `middle`: how far to the side the middle of the face is, where it isn't at 0; `strands`: where thin locks that hang free are taken off; `lines`: boxes on the skin where what they left is wiped away.
-And where one needs it: `size` (1: the eyes as far apart as Sophie's); `bald` (it wears our hair); `tone` (its skin's colour, and what it should be); `slopes` (how much of Meshy's fine relief stays); `freckles`: where they stand in his picture (freckled); `ears`: how many times torn folds inside the ears are evened (10 or so); `smooth`: boxes (in halves of the distance between the eyes, both sides alike) where what Meshy modelled too deep is softened; `flat`: boxes like those, where thin ridges that Meshy modelled (stray lashes, the hairs of a brow) are laid flat; `lashes` (0: Meshy modelled none, and her lids keep their own shape when they shut); `shadow` (how much lighter the dark round her eyes gets, 0 to 1); `tint` {"iris": [red, green, blue], "lips": [...]}, how many times as light, where Meshy made them duller than the picture; `nostrils` [x, y, how far round], where Meshy left them the colour of skin; `shaved`: how much of the warmth of the face the shadow of a shaved skull gets (0 on dark skin, which has it already); `sides` (with `nostrils`: how dark the sides of the nose are kept, 1 unless said; less for a broad nose, whose sides would get a dark line round them).
+And where one needs it: `size` (1: the eyes as far apart as Sophie's); `bald` (it wears our hair); `tone` (its skin's colour, and what it should be); `slopes` (how much of Meshy's fine relief stays); `freckles`: where they stand in his picture (freckled); `ears`: how many times torn folds inside the ears are evened (10 or so); `smooth`: boxes (in halves of the distance between the eyes, both sides alike) where what Meshy modelled too deep is softened; `flat`: boxes like those, where thin ridges that Meshy modelled (stray lashes, the hairs of a brow) are laid flat; `lashes` (0: Meshy modelled none, and her lids keep their own shape when they shut); `shadow` (how much lighter the dark round her eyes gets, 0 to 1); `tint` {"iris": [red, green, blue], "lips": [...]}, how many times as light, where Meshy made them duller than the picture; `makeup` {"eyes": .., "brows": .., "cheeks": ..}, 0 to 1, how much of the make-up that Meshy painted on goes; `nostrils` [x, y, how far round], where Meshy left them the colour of skin; `shaved`: how much of the warmth of the face the shadow of a shaved skull gets (0 on dark skin, which has it already); `sides` (with `nostrils`: how dark the sides of the nose are kept, 1 unless said; less for a broad nose, whose sides would get a dark line round them).
 Ask Meshy for a plain top and 300k: a ribbed one takes the triangles that the face needs.
 In the .bin everything is measured in half the distance between the eyes, from the middle between them, and from the middle of the neck (z). HIS OWN MESHY FILES NEVER GO ON GITHUB; a finished head goes there when he has said yes to it."""
 import sys,os,io,json,struct; import numpy as np, cv2
@@ -31,6 +31,7 @@ def main(key,path,*_):
     if own: P,N=straight(P,N,I,R['chin'],low,nz,ex); C,S,Q=bare(P,U,I,C,S,Q,R['chin'],low,nz,ex,R['tex']); C=specks(P,U,I,C,R['chin'],low,ex); C=shaved(P,U,I,C,R,nz,R.get('shaved',.85))
     if R.get('shadow'): C=eased(P,U,I,C,R)
     if R.get('tint'): C=tinted(P,U,I,C,R)
+    if R.get('makeup'): C=cleaned(P,U,I,C,R)
     if R.get('freckles') and R.get('picture'): C=freckled(P,N,U,I,C,R,nz)   # (what is set by hand has been looked at as it is)
     w=np.unique(np.round(P,5),axis=0,return_inverse=True)[1].ravel(); n=w.max()+1; V=np.zeros((n,3)); V[w]=P; NN=np.zeros((n,3)); np.add.at(NN,w,N); NN/=np.linalg.norm(NN,axis=1,keepdims=True)+1e-9; J=w[I]
     thin=np.zeros(n,bool); s=R.get('strands')
@@ -189,6 +190,18 @@ def tinted(P,U,I,C,R):
         for t,v in zip(np.round((U[T]%1.0000001*W-.5)*16).astype(np.int32),soft(1.1,.95,d)[T].mean(1)): cv2.fillConvexPoly(m,t,float(v),shift=4)
         has=(soft(.20,.40,(r-b)/np.maximum(r,1))*soft(22,34,r)*soft(120,95,r) if brown else soft(150,115,(r+g+b)/3) if grey else soft(.12,.28,(b-r)/np.maximum(b,1))) if what=='iris' else np.maximum(soft(.36,.44,(r-g)/np.maximum(r,1)),soft(-.05,.02,(b-g)/np.maximum(r,1))); m=cv2.GaussianBlur(m*cv2.GaussianBlur(has,(0,0),1.5),(0,0),1.)[...,None]; on=m[...,0]>.7; print(what,'was',np.median(C[on],0)[::-1] if on.any() else None,'on',int(on.sum()),'points'); out=out*(1+(np.array(by[::-1],np.float32)-1)*m)
     return out.clip(0,255).astype(np.uint8)
+def cleaned(P,U,I,C,R):
+    """Make-up that Meshy painted on, softened: `makeup` {"eyes": .., "brows": .., "cheeks": ..}, each 0 (as it is) to 1 (bare skin). The line close along the lids stays, and so do the white of the eye and the iris; the cheeks lose their red, not their light."""
+    ex,ey=R['eye']; W=C.shape[0]; q=P/ex-[0,ey/ex,0]; x,y=abs(q[:,0]),q[:,1]; soft=lambda a,b,v: np.clip((v-a)/(b-a),0,1); near=q[:,2]>q[abs(y)<.3][:,2].max()-2.8; skin=np.array(R['tex'][::-1],np.float32); f=C.astype(np.float32); ball=np.hypot((x-1)/.47,(y-.035)/.175)
+    where={'eyes':soft(.85,1.2,ball)*soft(2.35,1.8,ball),'brows':soft(.36,.44,y)*soft(1.,.85,y)*soft(.15,.3,x)*soft(2.,1.8,x),'cheeks':soft(1.,.35,np.hypot((x-1.45)/1.15,(y+1.)/.95))}
+    for what,much in R['makeup'].items():
+        v=where[what]*near; T=I[(v[I].max(1)>0)&near[I].all(1)]; m=np.zeros((W,W),np.float32)
+        for t,z in zip(np.round((U[T]%1.0000001*W-.5)*16).astype(np.int32),v[T].mean(1)): cv2.fillConvexPoly(m,t,float(z),shift=4)
+        m=cv2.GaussianBlur(m,(0,0),2.5)[...,None]*much
+        if what=='cheeks': s=cv2.GaussianBlur(f,(0,0),7); red=np.clip(s[...,2:]/np.maximum(s,1)/(skin[2]/skin),1,1.5); red[...,2]=1; f=f*red**m
+        else: f=f*np.clip(skin/np.maximum(f,6),1,20)**m
+        print('make-up softened:',what,'on',int((m>.1).sum()),'points')
+    return f.clip(0,255).astype(np.uint8)
 def bodyTone(rgb):
     """The colour our own body has to have beside a picture whose skin has this one (as it is with Sophie's)."""
     from find import lin,srgb,hexa; return hexa(srgb(lin(np.array([0xe3,0xb9,0xa6])/255)*lin(np.array(rgb)/255)/lin(np.array([221,173,150])/255))*255)
