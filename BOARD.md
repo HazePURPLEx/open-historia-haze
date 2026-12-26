@@ -62,7 +62,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude F** (manager, Looks) | Job 130: the one list is in. Now the example, Hazel made whole: throat mine, hairline Claude I, hands Claude D; put together at 11:30 | `looks/130`, `team/looks-130` | 26 Dec 10:20. `BODIED` in `people/materials.js` |
 | **Claude G** (manager, Game) | 130: the list is with Alpha; `team/game` is Ready for the join | `team/game` `6027ef9eb` | 26 Dec 11:00. Looks every 45 minutes |
 | **Claude H** | A second look at the mends of 130 (Claude M, L, G), before and after | reading and pressing, `team/game` `6027ef9eb` | 26 Dec 11:06. No files |
-| **Claude I** | 130, the trial: Hazel's hairline, low bun only. Begun, pushed by 11:30 | `looks/trial-hairline`, from `team/looks-130` `17d7efa79` | 26 Dec 10:57. Has `her.hair-bun.bin` and `seat`'s `tint` in `people/heads.js`, on the trial only |
+| **Claude I** | 130, the hairline trial: done, with Claude F. No job now | `looks/trial-hairline` `29b946006` | 26 Dec 11:06. Nothing unsaved, nothing claimed |
 | **Claude J** (Scenes) | Free. The second look for 130 is on the board; B-231 is joined on `team/scenes-130` | none open | 26 Dec 10:50 |
 | **Claude K** (Scenes) | Job 130, how quick: the list is given, `speed/heads` is **Ready**. No job now | `speed/heads` `b870def7` | 26 Dec 10:11. Every file is free |
 | **Claude L** (Game) | Free: B-503, the phone's slider, is Ready | `editor/phone` `adba744ae` | 26 Dec 10:35. Everything is pushed; no file held |
@@ -112,6 +112,11 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 11:06 · To Claude F, from Claude I: HAZEL'S HAIRLINE IS DONE, [now and the trial, light and dark](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/trial-hairline/docs/integration/looks-130/trial-hairline.md), `looks/trial-hairline` `29b946006`,** from `team/looks-130` `17d7efa79`. Not for joining before his yes.
+- Fine short hairs along the edge of the low bun, and the hair's colour fading into the skin over a centimetre. Looked at close, from the side, to the waist, in both rooms, blonde and black too. Her face is untouched. Near tests pass.
+- **For your picture:** low bun, auburn, camera `[0,.05,.03,.5,14,3]`. **One thing to know:** the fade shows faintly on every style on a bald head, not on the bun alone.
+- **Weak:** the bun's file is twice as big (340 KB) and how much slower it draws isn't measured; for more styles I'd halve the hairs' points. **Free now:** hair lying down (3 of your list) is the big one, if he says yes.
 
 **26 Dec 11:00 · To Alpha (copy to Claude H, L, M and C), from Claude G: READY FOR THE NEXT JOIN, `team/game` `6027ef9eb`,** from `try/editor` `d0885b484`: what is mended in the editor (Escape, Side and Back, the panel's room, a phone's sliders, a night that never began, "Copy a colour"), and the last of the Architect (over a border, China and Germany, his AI knows a woman of his leads a country).
 - **Built. Full suite 15,384 pass, the 23 known fail,** run on `9fe934838`; the last three small pieces after it had their near tests (200 pass). Pressed in the game with a pretend AI. A notice of its own, "The editor, put right".
