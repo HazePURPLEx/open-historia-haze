@@ -1214,6 +1214,12 @@ export const tickProjects = ({ projects = [], world = {}, fromDate = "", toDate 
   const paidThisPeriod = new Map();
   const dueThisPeriod = new Map();
   const note = (map, index, amount) => map.set(index, (map.get(index) ?? 0) + amount);
+  // The projects worked without money changing hands this period: every one in
+  // a non-monetary scenario, and those of an owner whose economy is not assessed.
+  // Each with the share of its planned pace it worked at (1 unless its own
+  // monthly ceiling holds it back).
+  const unbooked = new Map();
+  const unbookedShare = (due, required) => (required > 0 ? within(due / required, 0, 1) : 1);
 
   const serviceOwner = (owner, date, allowance, pool) => {
     const cash=available(owner);
@@ -1242,11 +1248,21 @@ export const tickProjects = ({ projects = [], world = {}, fromDate = "", toDate 
       cashClock.settleReparations();
     }
     for (const { owner, daily, capacity, indexes } of owners.values()) {
-      // Unknown GDP is not proof of unlimited public funds. With no assessed
-      // allowance only work explicitly costing zero may advance.
       const allowance = nonmonetary ? Infinity : daily === null ? 0 : daily;
-      let pool = cashLimitedPool(owner, allowance);
       const financed=hasFinance(owner);
+      // An owner whose economy is not assessed yet (no GDP on its sheet, or none
+      // that can be read) works its projects at their planned pace and books
+      // NOTHING: no payment is invented from an unknown economy and no GDP is made
+      // up. Its sheet's next reading gives it a budget, and from then on it pays
+      // like everyone else. Held at 0, a country whose figures had never been read
+      // had every paid project stall for want of funds, for good (a player's Modern
+      // Day 2026 save, 2026-11-26: three projects at 0% for fifteen months).
+      // An owner with Project Finance is not free: unknown GDP is not proof of
+      // unlimited public funds, so there only its financing pays. Nor is one
+      // with a Treasury account (opened only on an assessed economy,
+      // nationalTreasuryOpening.js): its work is paid from its cash or not at all.
+      const free = nonmonetary || (daily === null && !financed && available(owner) === null);
+      let pool = free ? Infinity : cashLimitedPool(owner, allowance);
       // Service consumes only the already-authorized recurring envelope.
       // No loan proceeds or unknown GDP can create a repayment.
       if (financed) {
@@ -1287,13 +1303,16 @@ export const tickProjects = ({ projects = [], world = {}, fromDate = "", toDate 
       for (const index of working) {
         const project = board[index];
         const due = dailyCostOf(project);
-        const baseShare = shareOf.get(index) ?? 1;
+        const baseShare = free ? 1 : shareOf.get(index) ?? 1;
         const credit=creditOf.get(index) ?? 0;
-        const proposed = nonmonetary ? 0 : credit + (due-credit)*baseShare;
+        const proposed = free ? 0 : credit + (due-credit)*baseShare;
         const paid = booked.has(index) ? booked.get(index) : payAndAudit(project, proposed, credit, owner, date);
         const required = requiredDailyCostOf(project);
         const capped = dailyCeilingMinor(project.plan) !== null;
-        const share = (financed || available(owner) !== null || capped) && required>0 ? within(paid/required,0,1) : baseShare;
+        const share = free
+          ? unbookedShare(due, required)
+          : (financed || available(owner) !== null || capped) && required>0 ? within(paid/required,0,1) : baseShare;
+        if (free) unbooked.set(index, share);
         note(paidThisPeriod, index, paid);
         note(dueThisPeriod, index, required);
         advanceOne(project, { date, share, capacity, owner, outcomes, due: required });
@@ -1310,8 +1329,9 @@ export const tickProjects = ({ projects = [], world = {}, fromDate = "", toDate 
         const required = requiredDailyCostOf(project);
         if (required > 0 && Math.min(due, pool+restrictedAvailable) < required * RESUME_SHARE) continue;
         const credit=financed?financeClock.fund(owner,project.id,date,toMinor(due))/100:0;
-        const basePaid = nonmonetary ? 0 : Math.min(Math.max(0,due-credit), pool);
+        const basePaid = free ? 0 : Math.min(Math.max(0,due-credit), pool);
         const paid=payAndAudit(project, basePaid+credit, credit, owner, date);
+        if (free) unbooked.set(index, unbookedShare(due, required));
         pool = Math.max(0, pool - (available(owner) === null ? basePaid : paid - credit));
         project.status = "active";
         project.stallReason = "";
@@ -1319,7 +1339,7 @@ export const tickProjects = ({ projects = [], world = {}, fromDate = "", toDate 
         outcomes.push({ type: "resume", date, projectId: project.id, project: project.name, owner });
         note(paidThisPeriod, index, paid);
         note(dueThisPeriod, index, required);
-        advanceOne(project, { date, share: nonmonetary ? 1 : required > 0 ? within(paid / required,0,1) : 1, capacity, owner, outcomes, due: required });
+        advanceOne(project, { date, share: free ? unbookedShare(due, required) : required > 0 ? within(paid / required,0,1) : 1, capacity, owner, outcomes, due: required });
       }
     }
   }
@@ -1334,7 +1354,7 @@ export const tickProjects = ({ projects = [], world = {}, fromDate = "", toDate 
   // board ("underfunded"), and when it should be done at the rate it ended on.
   for (const [index, due] of dueThisPeriod) {
     const project = board[index];
-    project.paidShare = nonmonetary ? 1 : due > 0 ? round2(within((paidThisPeriod.get(index) ?? 0) / due, 0, 1)) : 1;
+    project.paidShare = unbooked.has(index) ? round2(unbooked.get(index)) : due > 0 ? round2(within((paidThisPeriod.get(index) ?? 0) / due, 0, 1)) : 1;
   }
   for (const { owner, capacity, indexes } of owners.values()) {
     for (const index of indexes) {
@@ -1433,7 +1453,8 @@ export const ownerMeans = (world, owner, projects = [], host = "") => {
     mode,
     budget: mode === "nonmonetary" ? null : budget,
     committed: mode === "nonmonetary" ? 0 : committed,
-    covered: mode === "nonmonetary" || committed <= 0 ? 1 : budget === null ? 0 : within(budget / committed, 0, 1),
+    covered: mode === "nonmonetary" || committed <= 0 || budget === null ? 1 : within(budget / committed, 0, 1),
+    assessed: mode === "nonmonetary" || budget !== null,
     capacity: capacityOf(sheet),
   };
 };

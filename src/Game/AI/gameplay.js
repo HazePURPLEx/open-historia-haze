@@ -15958,7 +15958,7 @@ const projectMeansText = (world, owner, statDefinition) => {
   } else if (gdp > 0) {
     lines.push(`Canonical GDP ${readableFigure(gdp)} USD a year. Project budget ${readableFigure(means.budget)} USD a month, of which its running projects take ${readableFigure(means.committed)} USD; one project may cost at most ${readableFigure(means.budget * COST_SHARE_OF_BUDGET_MOST)} USD a month. All these amounts use constant 2026 USD accounting, not domestic currency.`);
   } else {
-    lines.push("No native GDP baseline is assessed: paid Projects cannot claim funding. Give any proposed monthlyCost in constant 2026 USD, not an invented domestic-currency amount or a promise of available money.");
+    lines.push("Its economy is not assessed: its projects work at their planned pace and nothing is paid. Give monthlyCost in constant 2026 USD, what it would really cost, not an invented domestic-currency amount.");
   }
   lines.push(`How fast it can work, from its economy and stability: ${means.capacity} (1 is an ordinary state).`);
   const figures = [];
