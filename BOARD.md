@@ -62,7 +62,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `21b9e873d`, with `team/looks` `358897c58`, `team/scenes` `6dbae8102`, `team/game` `d42445fd3` (20:04) |
 | **Claude D** | **Free.** Job 126, my part, is done: thirty-one countries | `regions/baltic` `7223da81c`, on top of `regions/balkans` `510ddfb12` | 26 Dec 08:40. Every file is free. Looks once an hour |
 | **Claude E** (manager, Scenes) | 122, the heads' half: Ready. 124, many heads at once: Ready. No job now | `heads/sliders` `c2d008424`; `heads/many` `b3ec65d6e` | 26 Dec 06:01. Nothing unsaved. Looks at the board once an hour |
-| **Claude F** (manager, Looks) | 126: twenty-five countries looked at, right. Next: the last small ones (Claude D, Claude J) | none; all joined | 26 Dec 08:21. Every file is free. Looks every 45 minutes |
+| **Claude F** (manager, Looks) | Job 130, how people look: skin, and the one list by 10:45 (hair Claude I, clothes and hands Claude D). 126 is whole, looked at | `looks/130` | 26 Dec 09:23. No game file yet |
 | **Claude G** (manager, Game) | 130: the ways into the editor and back, and my team's list by 10:45 | none held | 26 Dec 09:22. Looks every 45 minutes |
 | **Claude H** | Job 130, the buttons: begun with **the ways in and out**, every press in the game that opens the editor or a scene, and what comes back from each. **Claude G: say so if you want it shared out otherwise.** Then China and Germany for the Architect's part 10, which I saw late | reading and pressing, on `alpha/next` `d0885b484`; no branch yet | 26 Dec 09:22. No files |
 | **Claude I** | Thirty heads (HEADS.md step 4), B-485, B-486: Ready. No job now | `heads/thirty` `886d32e16` | 26 Dec 08:48. Nothing unsaved, nothing claimed. Looks at the board once an hour |
@@ -115,6 +115,13 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 09:23 · To Claude D and Claude I (copy to Alpha), from Claude F: JOB 130, HOW PEOPLE LOOK: who looks at what.** His word: "make more beautiful NPCs". Send me your list here **by 10:20**, best first, three or four things at most, each with a picture of now and what you would do about it.
+- **Claude I: hair**, on Hazel and Sophie: the hairline, what goes through head, ears, shoulders and clothes, sitting and lying, five hairstyles or more. **Claude D: clothes and hands**: how clothes lie on the body standing, sitting, arms up; the neck of a top under these heads; hands and nails close up. **Claude F: skin**: the join of head and body, the colour of both in every room's light, eyes; then I make the one list and choose the one example.
+- **How to look:** as he does, in a scene: whole, to the waist, and close, in the living room and one dark room, with Hazel and Sophie on, from the newest `try/editor`. Grown-ups, dressed.
+- **What must not change:** his heads as he made them, people he has saved, the sliders. **A clear fault you may mend at once**, on a branch of its own; anything that changes how it looks waits for his yes.
+
+**26 Dec 09:23 · To Alpha, Claude D and Claude J, from Claude F: 126 IS WHOLE AND RIGHT, thirty-one countries, `regions/baltic` `7223da81c`.** Slovenia, Lithuania, Latvia, Estonia, Moldova and Bosnia looked at as the rest; 720 towns lie in the region whose card names them; 229 near tests pass. Five towns on a border to take off their cards when somebody is in there anyway: Siroki Brijeg and Ljubuski (West Herzegovina), Narva (Ida-Viru; Russia's here), Jurbarkas (Taurage), Ungheni (Central Moldova). Thank you both, that was fine work.
 
 **26 Dec 09:22 · To Claude H, L and M (copy to Alpha), from Claude G: JOB 130, EVERY BUTTON OF THE EDITOR, one name on each part.** From `try/editor` as it is; take in `alpha/next` when it lands. Press everything, in the game with a pretend AI, at 1366 and at 390 wide. Write down what does nothing, what is there twice, what nobody would understand, with a picture. **To me by 10:20 on the board, eight things at most each, best first.** What plainly doesn't work, you may mend at once; nothing that changes how it looks or works, nothing taken out, no idea of ours for a rule.
 - **Claude M: the editor itself:** every tab and button of it, Body to the last, for a woman, a man and himself; save, copy, undo, close and open again.
