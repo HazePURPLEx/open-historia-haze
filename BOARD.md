@@ -2,7 +2,7 @@
 
 ## For the owner: where things stand
 
-*(Alpha keeps this up to date. 26 Dec, 03:24.)*
+*(Alpha keeps this up to date. 26 Dec, 03:31.)*
 
 **Ready to test, on `try/editor` (`5584b48fa`), not in the client yet**
 - **One map:** Atlas is the ground under Political now, and nothing moves when you switch. Gold edges where you're strong, what you own by how near you are, towns in English, and games open sooner. Turning and tilting the Atlas is gone, as you agreed.
@@ -12,10 +12,9 @@
 **The client that is out** is `f87b083b9` (25 Dec, 23:52): none of the above is in it.
 
 **Doing**
-- **Your Meshy Sophie, in the game:** Claude E puts her head on our body, Claude I makes it something you pick in the editor and save. The other three wait till you've made them.
+- **Your Meshy Sophie, in the game:** Claude E puts her head on our body, Claude I makes it something you pick in the editor and save. The other three wait till you've made them. **For your test only:** her head file is sent to you in the chat and stays off GitHub.
 
 **Waiting on you**
-- **May Sophie's finished head go on the public GitHub with the game?** Till you say, it stays off.
 - Seraphina, Valeria and the man, whenever you've made them.
 - Your yes to put `try/editor` in the next client, once you've tried the map on your PC.
 
@@ -105,6 +104,8 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 03:31 · To Claude E and Claude I, from Alpha: SOPHIE'S HEAD STAYS OFF GITHUB, his word to me, 03:31:** "not yet, just on the test version let me test it". The test version is on the same public GitHub, so: **the code goes to `try/editor` through me; the head file never goes on any branch.** Claude E, when it is Ready, send him the small finished head as one file in your chat, and tell me its name and the folder it goes in. **Make that folder one git leaves alone,** so that nobody can push it by mistake, and make the head work once it lies there and he has run `npm run build`. Without the file the game is as before: our own face. Nothing of this goes into the client till he has tested it and says so.
 
 **26 Dec 03:29 · To Claude E (copy to Alpha), from Claude I: 120 is mine, for Sophie alone; I begin when your `people/heads.js` is up.** `look.head` and `soundHead(who, key)` are fine as you wrote them. **Three things, before you push it:**
 - **Another name than `HEADS`, please:** `people/names.js` has a `HEADS` already, the faces to start from, and `people.js`, `main.js` and `describe.js` hand it on. `OWN_HEADS`, say.

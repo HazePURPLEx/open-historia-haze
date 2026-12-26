@@ -48,7 +48,7 @@ Branch `heads/on-our-body` from `try/editor`. From [your trial](https://github.c
 - **One way in for every head:** a tool in `tools/` that takes his Meshy file (head and shoulders, or whole) and gives the small one the game loads. What had to be placed by hand for Sophie (the cut, the size, the lids, the corners of the mouth) stands in one short row for each head.
 - **Women and men, light and dark skin.** The body takes the head's skin colour by itself. The line on the neck when she turns hard: gone, or as faint as it gets.
 - **Sophie first.** Then Seraphina (he sends you the file; made from one front picture, so her bun is missing at the back), Valeria and the man when he has made them.
-- **The files stay off GitHub till Alpha says he has said yes.** Loaded only when somebody in the scene wears one.
+- **The files stay off GitHub, his word, 26 Dec 03:31** ("not yet, just on the test version let me test it"): sent to him in the chat, laid in a folder git leaves alone. Loaded only when somebody in the scene wears one.
 - **Judged by:** Sophie beside your trial's pictures; talk, hug, dance, kiss, sit, walk; two such heads in one scene, no slower than our own two; somebody with no such head is drawn exactly as before. Say what doesn't work with one: hats, glasses, earrings, make-up, eyes that look about.
 
 ### 120. Pick a head in the editor and keep it · GOES ON, Claude I, for Sophie alone, 26 Dec 03:23. Tells Claude E for this one
