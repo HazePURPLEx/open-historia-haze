@@ -10,7 +10,7 @@ import { glasses, earrings } from "./extras.js"; import { tuckedAway, gathered, 
 import { createPress, pressOn } from "../move/press.js";
 import { aside, draping, following } from "./drape.js"; import { above, endAt, hidden, inside, intoBoot, pairUp, rims } from "./layers.js";
 import { unpackSculpt } from "./sculpt.js"; import { Clay, patchOf } from "./clay.js";
-import { WHOLE_HEADS, soundHead, openHead, fitHead, underHead, headGeometry, headMaterial, paintHead, seat } from "./heads.js";
+import { layMix, onPillow } from "./pillow.js"; import { WHOLE_HEADS, soundHead, openHead, fitHead, underHead, headGeometry, headMaterial, paintHead, seat } from "./heads.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
 import { FAMILIES, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOURS, LID_COLOURS, WARDROBE, DEFAULT_LOOK, FACE_KEYS, BEAUTY, SCARS, spotOf } from "./names.js";
 export { WHOLE_HEADS } from "./heads.js";
@@ -359,6 +359,13 @@ class Person {
     { const g2 = h.mesh.geometry, off = aside(hung, hair, h.data.I), was = h.off; h.off = off; if (off || was) { h.all ??= g2.index.array; h.whole = off ? h.all.filter((_, i) => !off[h.all[i - i % 3]]) : h.all; g2.setIndex(attr(h.whole, 1)); } }
     h.sway = a.array.slice(); this.#underHat(h); h.mesh.visible = !this.headless; this.#dropOld(); this.nudged = (this.nudged || 0) + 1; lay.end(); this.lib.woke?.();
   }
+  /** On her back, long hair lies beside her head and not up in the air (pillow.js). `k`: 0 upright .. 1 on her back. */
+  #onPillow(h, k) {
+    const g = h.mesh.geometry.attributes, old = h.pillow; if (!k && !old) return; const f = this.figure;
+    if (!old || old.seen !== g.position.version) {   // (it was laid or fitted anew, standing up)
+      const o = f.meta.bones.indexOf("head") * 6, hy = f.joints[o + 1], z0 = f.joints[o + 2] + .010, skull = this.whole ? this.whole.fit.pos : f.pos; let low = 9; for (let i = 0; i < skull.length; i += 3) if (skull[i + 1] > hy + .02 && Math.abs(skull[i]) < .05) low = Math.min(low, skull[i + 2]); const up = { pos: g.position.array.slice(), nor: Float32Array.from(h.data.nor), tan: Float32Array.from(h.data.tan), open: Uint8Array.from({ length: g.ha.count }, (_, i) => h.data.ha[i * 4 + 1]) }; h.pillow = { up, k: 0, lies: onPillow({ ...up, uv: g.uv.array, I: h.all ?? h.mesh.geometry.index.array }, { hy, z0, low: low - .012 }) }; }
+    const w = h.pillow; if (Math.abs(w.k - k) < .004 && !(k === 0 && w.k) && w.seen) return; w.k = k; for (const [a, b] of [["position", "pos"], ["normal", "nor"], ["tan", "tan"]]) { layMix(g[a].array, w.up[b], w.lies[b], k); g[a].needsUpdate = true; } { const A = g.ha.array, O = w.up.open, L = w.lies.open; for (let i = 0; i < O.length; i++) A[i * 4 + 1] = O[i] + Math.max(0, 215 - O[i]) * L[i] / 255 * k; g.ha.needsUpdate = true; } w.seen = g.position.version; if (!k) h.pillow = null;
+  }
   /** Whatever is still being done over several pictures, done now. */
   finish() { const { lay } = this; if (!lay) return; let r = lay.work.next(); while (!r.done) r = lay.work.next(); this.#laid(lay); }
   #stopLaying() { const { lay } = this; if (!lay) return; this.lay = null; clearTimeout(lay.timer); lay.end(); }
@@ -546,7 +553,9 @@ class Person {
       for (let i = 0; i < n; i++) { s.v.x += ((s.d.x - s.at.x) * 70 - s.v.x * 9) * t; s.v.y += ((s.d.y - s.at.y) * 70 - s.v.y * 9) * t; s.v.z += ((s.d.z - s.at.z) * 70 - s.v.z * 9) * t; s.at.addScaledVector(s.v, t); }
       if (s.at.length() > .11) s.at.setLength(.11);
     }
-    w.mat.userData.u.fall.value.copy(s.at); this.oldHair?.mat.userData.u.fall.value.copy(s.at);
+    const faces = ({ matrixWorld: { elements: e } }) => e[9] / Math.hypot(e[8], e[9], e[10]), part = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a))), lying = Math.min(part(faces(h), .30, .70), part(faces(this.bones.spine03), .72, .93));   // (her body lies too: a head that leans back on a sofa isn't on a pillow)
+    if (w.laid) this.#onPillow(w, lying * lying * (3 - 2 * lying));
+    w.mat.userData.u.fall.value.copy(s.at).multiplyScalar(1 - lying); this.oldHair?.mat.userData.u.fall.value.copy(s.at);
   }
   dispose() { this.gone = true; clearTimeout(this.laying); clearTimeout(this.facing); this.#stopLaying(); this.#dropOld(); for (const m of this.extras ?? []) { m.geometry.dispose(); m.material.dispose(); } for (const s of Object.keys(this.worn)) this.#off(s); for (const s of Object.keys(this.small)) this.#drop(s); for (const m of this.meshes) m.geometry.dispose(); if (this.whole) { this.head.geometry.dispose(); this.whole.mesh.material.dispose(); } for (const m of [this.skin, this.bodySkin, this.lash, this.eyeMat, this.throat.material, this.hairShade, ...(this.beard ? [this.beard.mat] : []), ...Object.values(this.shadow).flatMap((s) => [s.depth, s.dist])]) m.dispose(); this.skeleton.dispose(); this.root.removeFromParent(); this.lib.made.delete(this); }
 }
