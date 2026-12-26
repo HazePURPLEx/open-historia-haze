@@ -11,6 +11,14 @@ export const apart = (data, tri) => {
   const V = data.headV, out = []; for (let t = 0; t < tri.length; t += 3) { const a = tri[t], b = tri[t + 1], c = tri[t + 2], q = low[V[a]] + low[V[b]] + low[V[c]]; if (data.headPart[a] !== 2 || q === 0 || q === 3) out.push(a, b, c); } return tri.constructor.from(out);
 };
 
+/** What each drawn corner of the head is, for its colour: the first ring of skin that turns in over the lips, and the corners of the mouth from inside, are the mouth's lining. As skin they showed as a bright cheek in an open mouth. */
+export const lining = (data) => {
+  if (data.lined) return data.lined; const { headV: V, headPart: part, headI: I, pos: P } = data, L = data.meta.land.lips.at, touch = new Set(), in_ = new Float32Array(P.length / 3), size = new Float32Array(P.length / 3), out = Uint8Array.from(part);
+  for (let t = 0; t < I.length; t += 3) { const c = [I[t], I[t + 1], I[t + 2]], [a, b, d] = c.map((q) => V[q] * 3); if (c.some((q) => part[q] === 1)) for (const q of c) if (part[q] === 0) touch.add(V[q]); const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[a], vy = P[d + 1] - P[a + 1], vz = P[d + 2] - P[a + 2], x = uy * vz - uz * vy, l = Math.hypot(x, uz * vx - ux * vz, ux * vy - uy * vx); for (const q of [a, b, d]) { in_[q / 3] -= x * Math.sign(P[q]); size[q / 3] += l; } }
+  // (by the corners it is known by facing the middle of the mouth)
+  V.forEach((v, c) => { if (part[c] === 0 && Math.abs(P[v * 3 + 1] - L[1]) < .012 && (touch.has(v) || (in_[v] > .4 * size[v] && Math.abs(P[v * 3]) > .015 && P[v * 3 + 2] > L[2] - .06))) out[c] = 1; }); return data.lined = out;
+};
+
 /** How far every point goes, for each of MORE: { cheek: Float32Array, ... }. `nor`: which way is out at each point. Kept with the body's data. */
 export const expressions = (data, nor) => {
   if (data.more) return data.more; const P = data.pos, n = P.length / 3, { land, eyes } = data.meta, E = eyes.left.at, L = land.lips.at, s = (E[1] - L[1]) / .0625, part = new Uint8Array(n).fill(255); data.headV.forEach((v, i) => { part[v] = data.headPart[i]; });
