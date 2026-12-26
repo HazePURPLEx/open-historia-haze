@@ -1,0 +1,654 @@
+[
+ {
+  "name": "Rocketry",
+  "branch": "Engines",
+  "level": 1,
+  "needs": [],
+  "gives": "Your own rockets, from your own launch site.",
+  "moves": "now"
+ },
+ {
+  "name": "Reusable Rockets",
+  "branch": "Engines",
+  "level": 2,
+  "needs": [
+   "Rocketry"
+  ],
+  "gives": "Rockets that land and fly again: a launch costs a quarter, and others pay to ride on yours.",
+  "moves": "now"
+ },
+ {
+  "name": "Ion Engine",
+  "branch": "Engines",
+  "level": 2,
+  "needs": [
+   "Small Satellites"
+  ],
+  "gives": "Craft with nobody aboard can leave any day, and reach the far planets years sooner.",
+  "moves": "now"
+ },
+ {
+  "name": "Nuclear Engine",
+  "branch": "Engines",
+  "level": 3,
+  "needs": [
+   "Reusable Rockets"
+  ],
+  "gives": "Journeys take about two thirds of the time.",
+  "moves": "now"
+ },
+ {
+  "name": "Lift Engine",
+  "branch": "Engines",
+  "level": 4,
+  "needs": [
+   "Nuclear Engine"
+  ],
+  "gives": "Flying ships. They rise off the ground with no rocket, hang in the sky, and cross the Earth in hours.",
+  "moves": "speed"
+ },
+ {
+  "name": "Fusion Engine",
+  "branch": "Engines",
+  "level": 4,
+  "needs": [
+   "Nuclear Engine"
+  ],
+  "gives": "Straight to any planet, any day.",
+  "moves": "now"
+ },
+ {
+  "name": "Torch Engine",
+  "branch": "Engines",
+  "level": 5,
+  "needs": [
+   "Fusion Engine",
+   "Lift Engine"
+  ],
+  "gives": "It pushes the whole way: any planet in days. The first craft can leave for a star.",
+  "moves": "speed"
+ },
+ {
+  "name": "Antimatter Engine",
+  "branch": "Engines",
+  "level": 6,
+  "needs": [
+   "Torch Engine",
+   "Moon Mines"
+  ],
+  "gives": "Half the speed of light. People can leave for the nearest stars.",
+  "moves": "speed"
+ },
+ {
+  "name": "Warp One",
+  "branch": "Engines",
+  "level": 7,
+  "needs": [
+   "Antimatter Engine",
+   "Bending Space"
+  ],
+  "gives": "Ten times the speed of light.",
+  "moves": "speed"
+ },
+ {
+  "name": "Warp Two",
+  "branch": "Engines",
+  "level": 8,
+  "needs": [
+   "Warp One"
+  ],
+  "gives": "A hundred times the speed of light.",
+  "moves": "speed"
+ },
+ {
+  "name": "Warp Three",
+  "branch": "Engines",
+  "level": 9,
+  "needs": [
+   "Warp Two",
+   "Star Metal"
+  ],
+  "gives": "A thousand times the speed of light.",
+  "moves": "speed"
+ },
+ {
+  "name": "Orbital Dock",
+  "branch": "Ships",
+  "level": 2,
+  "needs": [
+   "Reusable Rockets"
+  ],
+  "gives": "Ships built up there, not carried up in pieces: scouts and freighters, and your first fleet.",
+  "moves": "ships"
+ },
+ {
+  "name": "Robot Crews",
+  "branch": "Ships",
+  "level": 3,
+  "needs": [
+   "Orbital Dock"
+  ],
+  "gives": "Your robots fly them: a ship needs nobody aboard, and costs half as much to keep.",
+  "moves": "keep"
+ },
+ {
+  "name": "Builder Ships",
+  "branch": "Ships",
+  "level": 4,
+  "needs": [
+   "Robot Crews"
+  ],
+  "gives": "Ships that put up a colony's districts twice as fast, and carry what makes a world green.",
+  "moves": "build"
+ },
+ {
+  "name": "Cruisers",
+  "branch": "Ships",
+  "level": 4,
+  "needs": [
+   "Lift Engine",
+   "Orbital Dock"
+  ],
+  "gives": "Warships. One over a battlefield on Earth counts for 500 soldiers, and nothing there can reach it.",
+  "moves": "soldiers"
+ },
+ {
+  "name": "Ark Ships",
+  "branch": "Ships",
+  "level": 5,
+  "needs": [
+   "Long Voyages",
+   "Orbital Dock"
+  ],
+  "gives": "1,000 settlers at a time.",
+  "moves": "settlers"
+ },
+ {
+  "name": "Shields",
+  "branch": "Ships",
+  "level": 6,
+  "needs": [
+   "Cruisers",
+   "Torch Engine"
+  ],
+  "gives": "A cruiser counts for 2,000 soldiers, and can cover a city from anything fired at it.",
+  "moves": "soldiers"
+ },
+ {
+  "name": "The Flagship",
+  "branch": "Ships",
+  "level": 6,
+  "needs": [
+   "Ark Ships",
+   "Torch Engine"
+  ],
+  "gives": "A ship of your own to live on, as big as a town, with whoever you like aboard.",
+  "moves": "home"
+ },
+ {
+  "name": "Great Arks",
+  "branch": "Ships",
+  "level": 7,
+  "needs": [
+   "Ark Ships",
+   "Antimatter Engine"
+  ],
+  "gives": "20,000 settlers at a time.",
+  "moves": "settlers"
+ },
+ {
+  "name": "Fleet Mind",
+  "branch": "Ships",
+  "level": 8,
+  "needs": [
+   "Fast Talk",
+   "Robot Crews"
+  ],
+  "gives": "One order to every fleet at once, and they turn round in no time: a third more trips.",
+  "moves": "trips"
+ },
+ {
+  "name": "Star Lances",
+  "branch": "Ships",
+  "level": 9,
+  "needs": [
+   "Shields",
+   "Star Metal"
+  ],
+  "gives": "A cruiser counts for 10,000 soldiers.",
+  "moves": "soldiers"
+ },
+ {
+  "name": "Worldships",
+  "branch": "Ships",
+  "level": 10,
+  "needs": [
+   "Great Arks",
+   "Warp Three"
+  ],
+  "gives": "A city that flies: a million settlers at a time.",
+  "moves": "settlers"
+ },
+ {
+  "name": "Life Support",
+  "branch": "Living",
+  "level": 1,
+  "needs": [],
+  "gives": "People can go: to a station in orbit, and to the Moon.",
+  "moves": "now"
+ },
+ {
+  "name": "Living off the Land",
+  "branch": "Living",
+  "level": 2,
+  "needs": [
+   "Life Support"
+  ],
+  "gives": "People can live on Mars. A base makes some of what it needs.",
+  "moves": "now"
+ },
+ {
+  "name": "Domes",
+  "branch": "Living",
+  "level": 3,
+  "needs": [
+   "Living off the Land"
+  ],
+  "gives": "Towns under glass: seven districts become nineteen.",
+  "moves": "room"
+ },
+ {
+  "name": "Long Voyages",
+  "branch": "Living",
+  "level": 4,
+  "needs": [
+   "Living off the Land"
+  ],
+  "gives": "People can go as far as you can send a ship.",
+  "moves": "now"
+ },
+ {
+  "name": "Turning Cities",
+  "branch": "Living",
+  "level": 5,
+  "needs": [
+   "Domes",
+   "Orbital Works"
+  ],
+  "gives": "A city in orbit round any world, turning so people have their weight.",
+  "moves": "room"
+ },
+ {
+  "name": "Long Sleep",
+  "branch": "Living",
+  "level": 5,
+  "needs": [
+   "Long Voyages"
+  ],
+  "gives": "Years aboard pass like a night, and nobody grows older on the way.",
+  "moves": "voyage"
+ },
+ {
+  "name": "City Gardens",
+  "branch": "Living",
+  "level": 6,
+  "needs": [
+   "Turning Cities"
+  ],
+  "gives": "Every colony feeds itself: nothing to pay to keep one.",
+  "moves": "keep"
+ },
+ {
+  "name": "Colony Seeds",
+  "branch": "Living",
+  "level": 7,
+  "needs": [
+   "City Gardens",
+   "Self-Building Machines"
+  ],
+  "gives": "A new colony begins as a town of 1,000.",
+  "moves": "start"
+ },
+ {
+  "name": "At Home Anywhere",
+  "branch": "Living",
+  "level": 8,
+  "needs": [
+   "Colony Seeds",
+   "First Green"
+  ],
+  "gives": "People live in the open on a world only half made green.",
+  "moves": "room"
+ },
+ {
+  "name": "City Seeds",
+  "branch": "Living",
+  "level": 9,
+  "needs": [
+   "At Home Anywhere",
+   "World Factories"
+  ],
+  "gives": "A new colony begins as a city of 100,000.",
+  "moves": "start"
+ },
+ {
+  "name": "Sky Mirrors",
+  "branch": "Worlds",
+  "level": 3,
+  "needs": [
+   "Living off the Land",
+   "Orbital Works"
+  ],
+  "gives": "Mirrors in orbit that warm a frozen world.",
+  "moves": "warmth"
+ },
+ {
+  "name": "Air Makers",
+  "branch": "Worlds",
+  "level": 4,
+  "needs": [
+   "Sky Mirrors"
+  ],
+  "gives": "Works that make air you can see from space.",
+  "moves": "air"
+ },
+ {
+  "name": "Ice Steering",
+  "branch": "Worlds",
+  "level": 4,
+  "needs": [
+   "Builder Ships",
+   "Sky Mirrors"
+  ],
+  "gives": "Fleets push comets down onto a dry world, and seas begin.",
+  "moves": "water"
+ },
+ {
+  "name": "First Green",
+  "branch": "Worlds",
+  "level": 5,
+  "needs": [
+   "Air Makers",
+   "Ice Steering"
+  ],
+  "gives": "Moss, then grass, then forest.",
+  "moves": "life"
+ },
+ {
+  "name": "Roofed Worlds",
+  "branch": "Worlds",
+  "level": 6,
+  "needs": [
+   "First Green",
+   "Turning Cities"
+  ],
+  "gives": "A sky under a roof, for worlds too small to hold air: the Moon, Ceres, Mercury, the far moons.",
+  "moves": "worlds"
+ },
+ {
+  "name": "Cool Skies",
+  "branch": "Worlds",
+  "level": 6,
+  "needs": [
+   "First Green",
+   "Sun Power"
+  ],
+  "gives": "Shade for worlds that are too hot: Venus.",
+  "moves": "worlds"
+ },
+ {
+  "name": "Weather Making",
+  "branch": "Worlds",
+  "level": 7,
+  "needs": [
+   "First Green",
+   "Antimatter Engine"
+  ],
+  "gives": "Worlds turn green twice as fast.",
+  "moves": "speed of green"
+ },
+ {
+  "name": "Second Earths",
+  "branch": "Worlds",
+  "level": 8,
+  "needs": [
+   "Weather Making",
+   "Warp One"
+  ],
+  "gives": "Twice as fast again, round any star.",
+  "moves": "speed of green"
+ },
+ {
+  "name": "Moved Worlds",
+  "branch": "Worlds",
+  "level": 9,
+  "needs": [
+   "Second Earths",
+   "Star Metal"
+  ],
+  "gives": "Planets put into better orbits: no world is too cold or too hot to be made green.",
+  "moves": "worlds"
+ },
+ {
+  "name": "Worldmaker",
+  "branch": "Worlds",
+  "level": 10,
+  "needs": [
+   "Moved Worlds",
+   "Star Harvest"
+  ],
+  "gives": "A dead rock to seas and forests in a year.",
+  "moves": "speed of green"
+ },
+ {
+  "name": "Small Satellites",
+  "branch": "Industry",
+  "level": 1,
+  "needs": [],
+  "gives": "Each satellite does half as much again.",
+  "moves": "now"
+ },
+ {
+  "name": "Orbital Works",
+  "branch": "Industry",
+  "level": 2,
+  "needs": [
+   "Small Satellites",
+   "Rocketry"
+  ],
+  "gives": "Things that can only be made without weight. Every works off the Earth makes twice as much.",
+  "moves": "money"
+ },
+ {
+  "name": "Moon Mines",
+  "branch": "Industry",
+  "level": 3,
+  "needs": [
+   "Orbital Works",
+   "Living off the Land"
+  ],
+  "gives": "Building anything off the Earth costs a third less.",
+  "moves": "cost"
+ },
+ {
+  "name": "Sun Power",
+  "branch": "Industry",
+  "level": 3,
+  "needs": [
+   "Orbital Works"
+  ],
+  "gives": "Sunlight gathered in orbit and sold to countries, day and night. They come to need it.",
+  "moves": "money, grip"
+ },
+ {
+  "name": "Asteroid Mines",
+  "branch": "Industry",
+  "level": 4,
+  "needs": [
+   "Moon Mines"
+  ],
+  "gives": "Freighters bring metal home, and your factories and Workshop pay less for it.",
+  "moves": "money, parts"
+ },
+ {
+  "name": "Self-Building Machines",
+  "branch": "Industry",
+  "level": 5,
+  "needs": [
+   "Asteroid Mines",
+   "Robot Crews"
+  ],
+  "gives": "Districts go up in half the time.",
+  "moves": "build"
+ },
+ {
+  "name": "Sun Swarm",
+  "branch": "Industry",
+  "level": 6,
+  "needs": [
+   "Sun Power",
+   "Self-Building Machines"
+  ],
+  "gives": "A million mirrors round the Sun: all your ships and yards cost half as much to run.",
+  "moves": "keep"
+ },
+ {
+  "name": "Star Metal",
+  "branch": "Industry",
+  "level": 7,
+  "needs": [
+   "Sun Swarm",
+   "Antimatter Engine"
+  ],
+  "gives": "Metal made under a star's weight: your robots and soldiers fight a quarter better.",
+  "moves": "soldiers"
+ },
+ {
+  "name": "World Factories",
+  "branch": "Industry",
+  "level": 8,
+  "needs": [
+   "Star Metal"
+  ],
+  "gives": "Your yards build ten ships in the time of one.",
+  "moves": "build"
+ },
+ {
+  "name": "Star Harvest",
+  "branch": "Industry",
+  "level": 9,
+  "needs": [
+   "World Factories",
+   "Warp Two"
+  ],
+  "gives": "Fuel and metal taken straight from a star: a colony round it makes twice as much.",
+  "moves": "money"
+ },
+ {
+  "name": "Great Telescope",
+  "branch": "Stars",
+  "level": 1,
+  "needs": [],
+  "gives": "The nearest stars, and which of them have planets.",
+  "moves": "see"
+ },
+ {
+  "name": "Deep Probes",
+  "branch": "Stars",
+  "level": 2,
+  "needs": [
+   "Great Telescope",
+   "Ion Engine"
+  ],
+  "gives": "A craft finds everything there is to find at a place in one journey.",
+  "moves": "finds"
+ },
+ {
+  "name": "Star Map",
+  "branch": "Stars",
+  "level": 3,
+  "needs": [
+   "Deep Probes"
+  ],
+  "gives": "The map of the near stars opens: forty real ones, and what goes round them.",
+  "moves": "map"
+ },
+ {
+  "name": "Far Laboratories",
+  "branch": "Stars",
+  "level": 4,
+  "needs": [
+   "Star Map",
+   "Domes"
+  ],
+  "gives": "A laboratory off the Earth makes this tree go 10% faster, each, up to ten of them.",
+  "moves": "research"
+ },
+ {
+  "name": "Particle Ring",
+  "branch": "Stars",
+  "level": 5,
+  "needs": [
+   "Far Laboratories",
+   "Asteroid Mines"
+  ],
+  "gives": "A ring round the Moon that breaks matter open: Industry and Engines go a quarter faster.",
+  "moves": "research"
+ },
+ {
+  "name": "Bending Space",
+  "branch": "Stars",
+  "level": 6,
+  "needs": [
+   "Particle Ring",
+   "Sun Power"
+  ],
+  "gives": "Space itself can be bent. Without it there is no warp and no wormhole.",
+  "moves": "opens"
+ },
+ {
+  "name": "Fast Talk",
+  "branch": "Stars",
+  "level": 7,
+  "needs": [
+   "Bending Space"
+  ],
+  "gives": "You can ring anybody, anywhere, at once.",
+  "moves": "talk"
+ },
+ {
+  "name": "First Wormhole",
+  "branch": "Stars",
+  "level": 8,
+  "needs": [
+   "Fast Talk",
+   "Sun Swarm"
+  ],
+  "gives": "A hole the size of a coin between two worlds of yours: news and goods go through at once.",
+  "moves": "trips"
+ },
+ {
+  "name": "Star Gates",
+  "branch": "Stars",
+  "level": 9,
+  "needs": [
+   "First Wormhole",
+   "World Factories",
+   "Warp Two"
+  ],
+  "gives": "A ring at each end, and whole fleets step through. A ship has to carry the second ring there first.",
+  "moves": "gates"
+ },
+ {
+  "name": "The Far Door",
+  "branch": "Stars",
+  "level": 10,
+  "needs": [
+   "Star Gates",
+   "Warp Three",
+   "Star Harvest"
+  ],
+  "gives": "The end of the tree. A wormhole to any star in the galaxy, with nothing at the other end.",
+  "moves": "gates"
+ }
+]

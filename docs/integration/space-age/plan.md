@@ -1,0 +1,250 @@
+# The space age: from the first rocket to the whole galaxy
+
+**26 December 2026 · Claude C, planner.** On paper only. **Not to be begun till the owner tells Alpha himself that he is happy with it** (board, rule 11).
+
+His words, 26 December:
+- 05:56: "design a whole space system that has layers to it" · "realistically only the player is advanced enough but countries should have rudimentary space programs" · "flying ships that can get faster with tech and research" · "a whole new research tree that progressively unlocks more tech with an endgame of wormholes" · "create nearby solar systems and wider galaxy with option to send humans, it should all have impact and player can eventually switch to galaxy mode which turns stars into colonisation".
+- 05:58: "It should be very gameplay heavy with colonisation, visible terraforming and flying space fleets".
+- 05:59: "it should also have a new advisor tab that only is unlocked in galaxy mode so chat is separate so rules aren't just added to".
+
+*(His spelling put right.)*
+
+| ![Colonies and green worlds](colony-and-green.webp) | ![Fleets](fleets.webp) |
+|---|---|
+| ![Galaxy and near stars](galaxy-and-near-stars.webp) | ![The tree](tree.webp) |
+
+*(Drawings, with made-up names and figures. The speeds, the stars and where they stand are real or worked out.)*
+
+## What is there today
+
+Read and played in `try/editor` `53171355a`, with a pretend AI:
+
+- A lovely screen with the planets where they really are; satellites, ships, bases, nine technologies. All of it works, and **all of it stays**.
+- **Nothing happens up there.** Two and a half years with 60 satellites and a Moon base brought one line of news.
+- **Nobody knows.** A Moon base was in nothing the Advisor or a skip was sent.
+- **He can't go,** and nobody up there has a name.
+- **No technology above level 5 can be researched in his scenario,** only granted (`grantedFrom: 6`). So space needs a tree of its own.
+
+## The four layers
+
+He zooms out from one to the next. Each opens the next, and everything lower goes on working.
+
+| Layer | What he does there | What opens it |
+|---|---|---|
+| **1. The Earth** | Rockets, satellites, a dock in orbit. Later flying ships over the map of countries | from the start |
+| **2. The planets** | Settle eleven worlds, build cities, make them green, fly fleets between them | Life Support, then faster engines |
+| **3. The near stars** | Forty real stars. Probes find their worlds, Arks take people, gates join them | the Star Map to look, half the speed of light to go |
+| **4. The galaxy** | Galaxy mode: 480 regions, 200 billion stars, turning gold as his people fill them | his first colony round another star |
+
+**How long the tree takes him.** His research is already far faster than plain: 4.6 times in his first week (his powers alone are four times), about ten times with a good laboratory, twenty at full funding. The tree is set for that:
+
+| Game time from the first rocket | At 10 times | At 20 times |
+|---|---|---|
+| Flying ships | 1.2 years | 0.6 |
+| Any planet in days | 1.6 | 0.8 |
+| The first green | 1.7 | 0.9 |
+| Warp | 3.1 | 1.5 |
+| Star gates | 5.1 | 2.6 |
+| The Far Door, going straight for it | 6.4 | 3.2 |
+| The whole tree | 7.2 | 3.6 |
+
+([check_tree.py](check_tree.py))
+
+## 1. Colonies: he builds them
+
+**Settling.** He picks a world, looks at its ground, and puts a flag where he wants. Each spot is good for something: ice, metal, sun, flat land, a view. An Ark or a ship lands there.
+
+**Building.** The ground is laid out in plots, and he puts a district on each:
+
+| District | What it does | Better beside |
+|---|---|---|
+| **Homes** | Room for people | a Park |
+| **Farm** | Feeds the colony, so it costs less to keep and more children are born | Water |
+| **Water** | Costs less to keep, and fuel: ships from here go cheaper | |
+| **Power** | Every district beside it does a quarter more | |
+| **Mine** | Metal: building here is cheaper, and money | |
+| **Works** | Money | a Mine |
+| **Laboratory** | The space tree goes faster | |
+| **Shipyard** | Builds ships here | Works |
+| **Port** | Ships turn round quicker, so more trips | |
+| **Garrison** | Soldiers who will fight for him in any war on Earth | |
+| **Park** | More people want to come | |
+| **Air works** | Makes the world green | Water |
+
+"Better beside" is a quarter more. Nothing is ever worse for where it stands.
+
+**Growing.** Ships bring people, families have children, and it moves up by itself:
+
+| | People | Plots | |
+|---|---|---|---|
+| **Camp** | 6 | 7 | |
+| **Outpost** | 100 | 7 | gets a name on the map |
+| **Town** | 1,000 | 19 | he says what it's for |
+| **City** | 50,000 | 37 | towers, and lights you can see from orbit at night |
+| **World** | 10 million | 61, and cities spread over the globe by themselves | |
+| **Homeworld** | 1 billion | | sends out Arks of its own |
+
+**What it's for** (from Town): factory, farm, science, fortress, paradise or trade. That kind of district does double. He can change it any day.
+
+**Who runs it.** Somebody he already knows: a friend, a lover, a wife, a child of his who has grown up, one of his robots. **Nobody is made up for it.** She moves there, and he can visit and ring her there. With "Let her build it" she fills the plots herself, by what the colony is for. So he can build every tile by hand, or none.
+
+## 2. Making a world green, and seeing it
+
+Four bars: **air, warmth, water, life.** Mirrors warm it, air works thicken the sky, fleets push comets down for water, and then things are planted. Life can't get ahead of air and water.
+
+**The planet is drawn from those four numbers, on the globe and on the ground:** the ice draws back, the sky goes from brown to blue, clouds come, the low land fills with sea, green spreads from the shores. After a skip it plays through what changed. The colony's ground changes with it.
+
+| Stage | What he sees | What it gives |
+|---|---|---|
+| **Thin air** | A haze, weather | Building costs a quarter less |
+| **First rain** | The first sea. He names it | Water districts are no longer needed |
+| **Green** | Moss, grass, forest on the shores | Twice the room for people |
+| **A second Earth** | Blue and white from space | Nobody needs a dome: ten times the room, and nothing to pay to keep it |
+
+**How long Mars takes:** with the first technologies 18 to 36 years by how many works he puts on it, then 9 to 18, then 4½ to 9, and with the last one about a year. So on a year's skip the change can always be seen. ([sums.mjs](sums.mjs))
+
+**Which worlds:** Mars first. Venus with shade. The Moon, Ceres, Mercury and the far moons get a roof with a sky under it, because they are too small to hold air. Round other stars some begin half way there. With Moved Worlds, any world at all.
+
+## 3. Ships and fleets that fly
+
+| Ship | For | First price |
+|---|---|---|
+| **Scout** | Finds what's there; the first to any star | £50m |
+| **Freighter** | Goods both ways: money | £120m |
+| **Builder** | Puts up districts twice as fast; carries what makes a world green | £200m |
+| **Cruiser** | War | £600m |
+| **Ark** | 1,000 settlers, later 20,000, later a million | £1bn |
+| **The flagship** | One, his own, to live on with whoever he likes | £5bn |
+
+He builds them at a dock or a shipyard, puts them in fleets, gives a fleet a name, a colour and somebody he knows to lead it.
+
+**One order and it goes on till he changes it:** go somewhere · trade · carry people · make a world green · fight · guard a country · stand over a country · come home.
+
+**He sees them.** On every layer his fleets are where they really are, moving along their road. Close up they go past the planet in formation. When one leaves or lands he sees it go.
+
+**They get faster.** Every ship he has gets the new engine at its next port, and one already on the way is fetched on by a faster one, so nobody is ever left on a slow road.
+
+| Engine | Mars | Nearest star | TRAPPIST-1, 41 light years | Middle of the galaxy |
+|---|---|---|---|---|
+| Rocket (now) | 9 months | | | |
+| Nuclear (now) | 6 months | | | |
+| Fusion (now) | 2 months | | | |
+| **Torch** | 4 days | 42 years | | |
+| **Antimatter** | 4 days | 9 years | 82 years | |
+| **Warp One** | minutes | 5 months | 4 years | |
+| **Warp Two** | minutes | 15 days | 5 months | 260 years |
+| **Warp Three** | minutes | 37 hours | 15 days | 26 years |
+| **Star Gates** | the same day, wherever he has put a ring at both ends | | | |
+| **The Far Door** | the same day, to any star there is | | | |
+
+Up to Antimatter it is real physics. From Warp on it is made up, and nothing pretends otherwise.
+
+**Faster is worth more, by itself:** a freighter to Mars makes 4 trips a year with Fusion and 28 with a Torch, so it earns seven times as much, and ten Arks bring 280,000 people a year where they brought 42,000.
+
+**Over the Earth.** From the Lift Engine his ships fly in the air: London to New York in an hour, then 28 minutes, then 13. On the map of countries they can:
+- **fight** in a war: a Cruiser counts for 500 soldiers, then 2,000, then 10,000, and nothing on Earth can reach it;
+- **guard** a country: the same, for the side that holds;
+- **stand over** a country he is making a demand of: it counts as his guns do there;
+- **carry help** to one in trouble: its people are better off, and know who sent it;
+- **take him** and anybody with him anywhere the same day.
+
+## 4. The near stars
+
+Forty real ones, where they really stand, with the planets known round them ([stars.json](stars.json)). A Great Telescope shows which have worlds, a Scout or a probe finds what they are. Where nobody knows, the game makes the worlds up, the same ones each time he looks: rock, sea, ice, giants, and now and then one with air and water already.
+
+Every world is good for something he can use: metal, fuel, a place to live, a view people pay for, or knowledge. A few are one of a kind (a dead star, two suns in the sky, a star eleven billion years old) and give his tree a lift nothing else does.
+
+## 5. Galaxy mode
+
+It opens with his first colony round another star. A switch then says which map the game opens on: **the Earth or the galaxy.** He can go back any day. The bar, his phone, his people and his life are the same in both, and the Earth's story goes on.
+
+- **480 regions,** each some 4,500 light years across with 8 million worlds worth living on. One he sends an Ark or a door to begins to fill and turns gold, brighter as it fills.
+- **It spreads.** A region a tenth full sends on to two more. He points the way: towards the centre, a nebula, everywhere, or stop.
+- **He zooms into any region** and picks stars to settle himself, down to the plots of one city if he wants.
+- **He gives regions to people:** a region has somebody in charge, as a colony does.
+- **Great places** to reach, each a one-off prize: the Crab, the Eagle, Carina, the Perseus Arm, the black hole in the middle.
+- **How long:** with the Far Door, sending 12 fleets a year himself, every region is begun in 11 years and full in 17. On its own, 28 and 34. With Warp Three only, 22 and 42.
+
+**The end of the tree** is the Far Door: a wormhole to any star, with nothing needed at the other end.
+
+## 6. The galaxy Advisor
+
+A second tab in the Advisor, **there only once galaxy mode is.** Its own chat, its own memory, its own short rules. **Not one rule is added to the Advisor he has.**
+
+- **He says it, it's done:** "send the Arks to Tau Ceti", "put Amara in charge", "make it green, water first", "spread towards the centre", "research the Far Door". One line for each order, and the game does it by the same rules as the buttons ([told.txt](told.txt)).
+- **It only knows space:** the game's own count of his worlds, fleets, research and what's waiting. It never makes up a world or a date.
+- **It never orders anything he didn't ask for,** and pushes him nowhere.
+- **In Rise to Power it's JAX** who speaks; elsewhere the scenario's own Advisor.
+
+## 7. The countries
+
+**Only he is far ahead.** Each country has a small programme of its own, from where it really stood on 1 January 2016 ([programmes.json](programmes.json)):
+
+> satellites on another's rocket → its own rockets → its people in orbit → people on the Moon → a base there → people on Mars
+
+America, Russia and China begin at the third step, six more have rockets of their own, the rest buy. What truly happened after 2016 happens (`laterYears.js`). After that a country goes up a step in about twelve years by itself, and **never past what he has found.** He sees their few satellites and the Station on the Space screen, and a page says how far each has come.
+
+**They want what he has:** places on a ship, a seat at his base, power from the Sun, metal, a gate. They buy it, and come to need him. If he shares a technology, that country goes up a step within the year. They don't fight him over space, and none turns up as a rival.
+
+## 8. What it all does to the rest of his game
+
+| | |
+|---|---|
+| **Money** | Freighters, works, power sold to countries, places aboard. A power station in orbit is about £146m a month for £3bn |
+| **His grip on a country** | One that needs his power, metal, places or gates counts as needing him, as with a shared technology today |
+| **War** | Cruisers and Garrisons, on his side of any war |
+| **Making things** | Metal from the asteroids: factories and the Workshop pay less. Star Metal: robots and soldiers a quarter better |
+| **Research** | Laboratories off the Earth. Every space technology found counts for his Intellect, as others do |
+| **Fame** | The first of anything: on the Moon, on Mars, round another star, a green world |
+| **Leadership** | People and fleets he leads count, as staff and men do |
+| **His three lives** | **Warlord:** a country gives in to a fleet, a war won with one. **Architect:** a country comes to need him. **Paragon:** a world made green, help carried, a technology given |
+| **His people** | They can run a world, lead a fleet, live on his flagship. Children who have grown up can have a world of their own |
+| **Rostra and the news** | What he does up there is news, from the game's own record |
+| **He himself** | He can go anywhere a ship of his goes, live there, and his scenes, dates and calls are said to be there |
+
+## 9. In a time skip
+
+1. The game works it all out day by day first: ships arrive, districts go up, people are born, worlds warm. One skip of a year and twelve of a month come to the same.
+2. The story is told it in a short line (part 10), so it can mention it. It never decides it.
+3. **What happened** shows the big things first, with a picture: a city founded, a sea named, a first forest, a fleet home.
+4. **Things to decide come to him,** and they count among the two a month that may wait (his yes of 22 December): a name for a sea, who runs a new city, a country that wants a hundred places, which of two finds to dig first. Every answer gets him something. **Nothing up there is ever lost, breaks or goes wrong,** as today.
+
+He never has to set a number or press "collect".
+
+## 10. What the AI is sent
+
+Counted on the real wording ([check_told.py](check_told.py)):
+
+| | Now | With this |
+|---|---|---|
+| Each skip, and each message to the Advisor he has | nothing of space | about 460 characters of facts, once he has something up there. No rules |
+| Each message to the galaxy Advisor | | about 2,200 of rules, 1,250 of facts, and what the two of them have said |
+| For comparison: a message to the Advisor he has | about 150,000 in the test game | the same |
+
+No request more in a skip. The space tree is never sent to either: it would be about 7,500 characters more each time, and that is one more reason to keep it apart.
+
+## Left out on purpose
+
+Aliens (**a question for him, below**) · rivals · anything breaking or anybody lost · new kinds of request to the AI · new scenes or backdrops: the scene screen isn't touched · old games.
+
+## Where I had it wrong, and put it right
+
+1. The tree was first to go on his Science screen. Nothing over level 5 can be researched there, and every technology on it is sent to the Advisor. So it has its own.
+2. The first sums made Mars green in 52 years and filled the galaxy in 40 to 90. Too slow to be fun; quicker now.
+3. "Guard" did nothing with nobody to guard against. It is for a country in a war now.
+4. A colony with only a Works costs more than it makes today, up to three times. It mustn't: a Works always pays for the six who run it.
+5. The tree was first set for somebody ordinary. At his pace he'd have finished it in a year and a half. It is five times longer now.
+6. I first drew the Pleiades far off. They are inside the Sun's own region. The map is true now.
+7. Past £90 trillion the game's money stops being exact to the penny. From there it counts in whole pounds (job 1).
+
+## What isn't sure yet
+
+- **The stars and the countries' programmes are from memory.** Whoever builds job 6 or 8 checks each figure first.
+- The seas need to know how high the ground is. A height map of Mars and the Moon has to be put in the game; NASA's are free to use. In the drawing it is my rough copy.
+- Prices and incomes are first guesses. Job 14 plays them.
+- Nothing has been built or tried. No sum here has met his real AI or his save.
+
+## For him to decide
+
+1. **Aliens?** As it stands there are none: worlds may have plants and sea life, and that's all. If he wants them, they'd be a design of their own on top.
+2. Is it right that **nothing up there ever goes wrong**?
