@@ -133,4 +133,4 @@
 /* The name of somebody alone, beside what the panel is; and what there is to wear in fewer rows, so that the clothes themselves are in sight. */
 .maker .title h2 small{color:var(--soft);font-size:13px;font-weight:500;margin-left:10px}
 .maker:not(.narrow) .panel .chips[aria-label=Kind]{gap:5px}.maker:not(.narrow) .panel .chips[aria-label=Kind] button{min-height:36px;padding:4px 9px;font-size:13px}
-.maker .tools button span{line-height:1.05;text-wrap:balance}.maker:not(.narrow) .tools [data-tool=skin]{gap:1px;padding-block:1px}
+.maker .tools button span{line-height:1.05;text-wrap:balance}
