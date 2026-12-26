@@ -25,7 +25,7 @@ export const getReady = ({ base = "assets/", breathe = () => new Promise((done) 
   one.canvas.addEventListener("webglcontextlost", () => { if (kept === one) lost(one); }, { once: true });   // (the browser took its memory back while it waited)
   one.done = (async () => {
     one.stage = await createStage(one.canvas, { base, quality }); tell(.4); await next(); one.cast = await loadPeople({ base, onProgress: (k) => tell(.4 + k * .4) }); await next();
-    one.crew = createCrew({ cast: one.cast, stage: one.stage, insides: () => loadInside({ base }) }); tell(.9); await next(); await one.stage.ready(); for (const t of one.cast.textures) { await next(); one.stage.renderer.initTexture(t); } if (one.gone) throw new Error("not wanted any more"); one.there = true; return true;
+    one.crew = createCrew({ cast: one.cast, stage: one.stage, insides: () => loadInside({ base }) }); tell(.9); await next(); await one.stage.ready(); if (one.gone) throw new Error("not wanted any more"); one.there = true; return true;
   })().catch((e) => { if (!one.gone) console.warn("The scene maker couldn't be got ready beforehand.", e); lost(one); return false; });
   return one.done;
 };
