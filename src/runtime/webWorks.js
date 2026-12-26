@@ -12,18 +12,25 @@
 //
 // With three of them at work in a region one may be its head: what the others there do he hears from her, once a month.
 //
+// Two more, part 9. The one of the three from his past lives whose life is the Architect's: once she is his again she is on the web by herself, does all
+// four at once in Britain, and speaks for any region he gives her. NOTHING OF IT BEFORE SHE IS HIS. And a child of his brought up in its mother's house
+// keeps that house's door open for good, whatever becomes of him and her; grown, the child has a place of their own in that door, and rises.
+//
 // IT MOVES NO SEDUCTION: nobody's warmth, and nobody who isn't his. What a skip's story was told of it is the skip's own (`given.web`): the turn that
 // saves it does those very things and works nothing out again. Pure, and no chance in it.
+import { ageOn } from "./ages.js";
 import { findPerson, withPerson } from "./circle.js";
+import { GROWN, livesWith } from "./expecting.js";
 import { foundOf } from "./foundPeople.js";
 import { compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
-import { AWAY, DOORS, INSIDE, LEARNED, LEVELS, WORLD, classOf, doorsAtWork, normalizeWeb, putOnWeb, withJob, withWeb, withWoman, womanOf, womenOf } from "./theWeb.js";
+import { AWAY, DOORS, HIS, INSIDE, LEARNED, LEVELS, LOCAL, WORLD, classOf, doesJob, doorsAtWork, herArchitect, normalizeWeb, placeMissing, putOnWeb, withJob, withWeb, withWoman, womanOf, womenOf } from "./theWeb.js";
 import { openVotes, sharesOf } from "./votes.js";
 import { roomToAsk } from "./waiting.js";
 
 // --- Every figure of it (the planner's own) ---
 export const EVERY = 30, RISES_IN = 90, DOOR_SAVES = 30, HEAD_FROM = 3;
+export const GROWN_RISES = 4; // years a grown child of his is at each level, from 18: local, at 22 regional, at 26 national, at 30 known anywhere
 const AHEAD = 60;
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -36,10 +43,14 @@ const since = (from, date) => (isGameDate(from) ? diffGameDays(from, date) ?? 0 
 // --- A head of a place -------------------------------------------------------------------------------------------------------------------------
 const inRegion = (world, province) => atWork(world).filter((one) => one.place.province === province);
 // Who speaks for a region today, or null: she is at work there, and so are two more.
-export const headOf = (world, province) => { const row = list(normalizeWeb(world?.web).heads).find((one) => one.province === province), there = row ? inRegion(world, province) : []; return there.length >= HEAD_FROM ? there.find((one) => one.id === row.id) || null : null; };
+export const headOf = (world, province) => { const row = list(normalizeWeb(world?.web).heads).find((one) => one.province === province), there = row ? inRegion(world, province) : [], hers = row && there.length ? architectOf(world) : null; if (hers?.id === row?.id && hers) return hers; return there.length >= HEAD_FROM ? there.find((one) => one.id === row.id) || null : null; };
 export const mayHead = (world, who) => { const her = womanOf(world, who); return Boolean(her?.place.province) && her.step === INSIDE && inRegion(world, her.place.province).length >= HEAD_FROM; };
-export const withHead = (world, who) => {
+const architectOf = (world) => atWork(world).find((one) => one.architect) || null;
+// The regions she of the Architect's life may speak for, wherever she is herself: where anybody else is at work for him.
+export const regionsFor = (world, who) => { const her = womanOf(world, who); return her?.architect && her.step === INSIDE ? [...new Set(atWork(world).filter((one) => one.id !== her.id && one.place.province).map((one) => one.place.province))].sort() : []; };
+export const withHead = (world, who, province = "") => {
   const her = womanOf(world, who), heads = list(normalizeWeb(world?.web).heads);
+  if (province && regionsFor(world, who).includes(province)) return { world: withWeb(world, { heads: [...heads.filter((one) => one.province !== province), { province, id: her.id, kept: heads.find((one) => one.province === province)?.kept || [] }] }), problem: "" };
   if (!mayHead(world, who)) return { world, problem: her ? `It takes ${HEAD_FROM} women at work for you in her region.` : "She isn't on your web." };
   const had = heads.find((one) => one.province === her.place.province);
   return { world: withWeb(world, { heads: [...heads.filter((one) => one !== had), { province: her.place.province, id: her.id, kept: had?.kept || [] }] }), problem: "" };
@@ -110,14 +121,14 @@ const decided = (world, date, beats) => {
   let room = null;
   // (Whoever has waited longest first, so that with room for one it is hers.)
   const lastOf = (her) => lastBrought(world, her);
-  for (const her of women.filter((one) => one.job === "introduce").sort((a, b) => since(lastOf(b), date) - since(lastOf(a), date) || (a.id < b.id ? -1 : 1))) {
+  for (const her of women.filter((one) => doesJob(one, "introduce")).sort((a, b) => since(lastOf(b), date) - since(lastOf(a), date) || (a.id < b.id ? -1 : 1))) {
     if (since(lastOf(her), date) < EVERY || introductionsOf(world).some((one) => one.by === her.id)) continue;
     room ??= roomToAsk(world, { date });
     if (room <= 0) break;
     room -= 1; ops.push({ do: "bring", id: her.id, way: her.brings || "beside" });
   }
-  for (const her of women.filter((one) => one.job === "rise")) if (her.class && her.level < WORLD && since(her.jobSince, date) >= risesIn(world, her.id)) ops.push({ do: "rise", id: her.id, level: her.level + 1 });
-  for (const her of women.filter((one) => one.job === "watch")) {
+  for (const her of women.filter((one) => doesJob(one, "rise"))) if (her.class && her.level < WORLD && (!her.four || (her.level && !placeMissing(her.level + 1, her.place))) && since(her.risen || her.jobSince, date) >= risesIn(world, her.id)) ops.push({ do: "rise", id: her.id, level: her.level + 1 });
+  for (const her of women.filter((one) => doesJob(one, "watch"))) {
     const last = list(web.finds).filter((one) => one.by === her.id).reduce((day, one) => later(day, one.date), her.told || her.jobSince), of = her.watches && womanOf(world, her.watches);
     if (since(later(last, her.jobSince), date) < EVERY) continue;
     const key = of ? unknown(web, of) : "", coming = of ? null : comingUp(world, her, date, beats);
@@ -127,21 +138,62 @@ const decided = (world, date, beats) => {
 };
 // How many of them will have somebody for him in a skip, so that what else would wait for him leaves them room (waiting.js roomIn).
 const lastBrought = (world, her) => list(normalizeWeb(world.web).brought).filter((one) => one.by === her.id).reduce((last, one) => later(last, one.date), her.jobSince);
-export const introductionsDue = (world, { from = "", to = "" } = {}) => (womenOf(world).length && isGameDate(from) && isGameDate(to) ? atWork(world).filter((one) => one.job === "introduce" && since(lastBrought(world, one), to) >= EVERY && !introductionsOf(world).some((each) => each.by === one.id)).length : 0);
+export const introductionsDue = (world, { from = "", to = "" } = {}) => (womenOf(world).length && isGameDate(from) && isGameDate(to) ? atWork(world).filter((one) => doesJob(one, "introduce") && since(lastBrought(world, one), to) >= EVERY && !introductionsOf(world).some((each) => each.by === one.id)).length : 0);
 const IN = (world, one) => { const as = introducedAs(world, one), door = classOf(world, as.class)?.name.toLowerCase(); return [door ? `in ${door}` : "a friend of hers", one.way === "up" ? "a step above her" : "", placeText(as.place)].filter(Boolean).join(", "); };
 // One of them done: { world, title, says }, or null where it can't be any more (she has been given something else to do since).
 const did = (world, op, date) => {
   const her = womanOf(world, op.id), web = normalizeWeb(world.web), job = { bring: "introduce", rise: "rise", find: "watch", hear: "watch" }[op.do];
   if (!her) return null;
   if (op.do === "bring") { const one = { id: `brought-${her.id}-${date}`, by: her.id, date, way: op.way }; return { world: withWeb(world, { brought: [...list(web.brought).filter((each) => each.id !== one.id && ((!each.met && !each.over) || since(each.date, date) < 2 * EVERY)), one] }), title: `${her.name} knows somebody`, says: `There is a woman he should meet, ${IN(world, one)}. She'll bring them together when he says so.` }; }
-  if (op.do === "rise") return op.level <= her.level ? null : { world: withWoman(world, her.id, { level: op.level, ...(her.job === job ? { jobSince: date, ...(op.level >= WORLD ? { job: "open" } : {}) } : {}) }), title: `${her.name} has risen`, says: `In ${classOf(world, her.class).name.toLowerCase()}, ${op.level >= WORLD ? "her word counts anywhere in the world" : `she is ${LEVELS[op.level].toLowerCase()} now`}.` };
+  if (op.do === "rise") return op.level <= her.level ? null : { world: withWoman(world, her.id, { level: op.level, ...(her.four ? { risen: date } : her.job === job ? { jobSince: date, ...(op.level >= WORLD ? { job: "open" } : {}) } : {}) }), title: `${her.name} has risen`, says: `In ${classOf(world, her.class).name.toLowerCase()}, ${op.level >= WORLD ? "her word counts anywhere in the world" : `she is ${LEVELS[op.level].toLowerCase()} now`}.` };
   if (op.do === "find") { const of = womanOf(world, op.of); return of && { world: withWeb(world, { finds: [...list(web.finds).filter((one) => since(one.date, date) < 2 * EVERY || !womanOf(world, one.of)?.learned[one.key]), { by: her.id, of: of.id, key: op.key, date }] }), title: `${her.name} has found something out`, says: `She knows ${FOUND_OUT[op.key].replace("she", of.name)} now.` }; }
   return { world: withWeb(withWoman(world, her.id, { told: date }), { heard: [...list(web.heard), op.key] }), title: `${her.name} has heard something`, says: op.says };
 };
 const word = (date, title, description, who) => ({ date, title, description, importance: "minor", kind: "world", tags: [], playerRelated: true, knownBy: [who], life: "life", concerns: [], impacts: {}, web: true });
 const wordFrom = (world, row, kept, date) => word(date, `${womanOf(world, row.id).name}'s word from ${row.province.split("|")[1]}`, kept.join(" "), womanOf(world, row.id).name);
+const CAME = "came by herself";
+const read = new WeakMap(), householdOf = (world) => { if (!read.has(world.household)) read.set(world.household, normalizeHousehold(world.household)); return read.get(world.household); };
+// She of the Architect's life, his again: on the web by herself from the next day, in Britain, and all four at once. What she is, he says.
+const withArchitect = (world, date) => {
+  const name = herArchitect(world);
+  if (!name) return null;
+  const had = womanOf(world, name), on = had ? { world, problem: "" } : putOnWeb(world, name, { place: "United Kingdom" }, { date }), her = on.problem ? null : womanOf(on.world, name);
+  // (Put there by him already, or taken off again: that is his word, and stands.)
+  const heard = list(normalizeWeb(world.web).heard);
+  if (!her || had || heard.includes(CAME)) return null;
+  return { world: withWeb(withWoman(on.world, her.id, { all: true, job: "open", jobSince: date }), { heard: [...heard, CAME] }), title: `${her.name} is on your web`, says: "She opens doors, introduces him, rises and watches, all at once, in Britain. What she is there he says himself.", who: her.name };
+};
+// The houses his children are brought up in, as they stand on a day: { houses, grown: [{ title, says, who }] }.
+const housesOn = (world, date) => {
+  const had = list(normalizeWeb(world.web).houses), h = householdOf(world), born = h.children.filter((one) => one.id && one.mother && isGameDate(one.born) && compareGameDates(one.born, date) <= 0), mothers = new Map(), grown = [];
+  for (const child of born) {
+    const key = fold(child.mother), kept = had.find((one) => fold(one.mother) === key), her = womanOf(world, child.mother), door = her && her.step >= HIS && her.level >= LOCAL ? classOf(world, her.class)?.helps : "";
+    // (Of a house of hers, not of his own home; one that was there stays, wherever the child lives since.)
+    if (!mothers.has(key)) { if (!kept && (!door || livesWith(world, h, child) === "you")) continue; mothers.set(key, { mother: child.mother, ...(door ? { door, level: her.level, place: her.place } : { door: kept.door, level: kept.level, place: kept.place }), since: kept?.since || date, children: [] }); }
+    const house = mothers.get(key), age = ageOn(child.born, date) ?? 0, level = age >= GROWN ? Math.min(WORLD, LOCAL + Math.floor((age - GROWN) / GROWN_RISES)) : 0, was = kept?.children.find((one) => one.id === child.id)?.grown || 0, name = child.name || `${child.mother}'s child`;
+    house.children.push({ id: child.id, name: child.name, grown: level });
+    if (level > was) grown.push(was ? { title: `${name} has risen`, says: `In ${DOORS[house.door].toLowerCase()}, ${level >= WORLD ? "and known anywhere in the world" : `${LEVELS[level].toLowerCase()} now`}.`, who: name } : { title: `${name} has a place in the world`, says: `Grown up, and in ${DOORS[house.door].toLowerCase()}, as ${child.mother}'s house has always been.`, who: name });
+  }
+  return { houses: [...mothers.values()], grown };
+};
+const byFamily = (world, date) => {
+  const events = [], joined = list(world.household?.mirrors).length ? withArchitect(world, date) : null;
+  if (joined) { world = joined.world; events.push(word(date, joined.title, joined.says, joined.who)); }
+  const web = normalizeWeb(world.web);
+  if (list(world.household?.children).length && (web.women.length || web.houses)) {
+    const { houses, grown } = housesOn(world, date);
+    if (JSON.stringify(houses) !== JSON.stringify(list(web.houses))) world = withWeb(world, { houses });
+    events.push(...grown.map((one) => word(date, one.title, one.says, one.who)));
+  }
+  return { world, events };
+};
 export const webDay = (state, { date, from, beats, given }) => {
-  if (!womenOf(state.world).length || compareGameDates(date, from) <= 0) return state;
+  if (compareGameDates(date, from) <= 0) return state;
+  const family = byFamily(state.world, date), done = womenOf(family.world).length ? worksDay({ ...state, world: family.world }, { date, beats, given }) : { ...state, world: family.world };
+  // (A day with nothing in it leaves everything as it was.)
+  return family.world === state.world && !family.events.length && done.world === state.world && done.events === state.events ? state : { ...done, events: family.events.length ? [...state.events, ...family.events, ...done.events.slice(state.events.length)] : done.events };
+};
+const worksDay = (state, { date, beats, given }) => {
   let { world } = state;
   // (`given.web`: what the story was told those of his web did, by the day; null where nothing has been told yet.)
   const settled = Array.isArray(given?.web), ops = settled ? given.web.filter((one) => one.date === date) : decided(world, date, beats), events = [], done = [];

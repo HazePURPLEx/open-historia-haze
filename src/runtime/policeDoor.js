@@ -9,7 +9,7 @@
 //
 // Nobody knows of it: the word she sends is his own, and no news says why the police found nobody. With no woman of his at that door it is
 // all as it was. Pure.
-import { doorAt, LOCAL, NATIONAL, REGIONAL, womanOf } from "./theWeb.js";
+import { doorAt, LOCAL, NATIONAL, openerOf, REGIONAL } from "./theWeb.js";
 import { atDoor, homeSpot, placeSaid, spotOf, townPart, townsOf } from "./webPlaces.js";
 
 const fold = (value) => String(value ?? "").trim().toLowerCase();
@@ -39,4 +39,4 @@ export const leftAlone = (world, country) => hasPolice(world) && doorAt(world, "
 // Whoever of them sends him word: the highest of those who reach the country, or one of these provinces. Her name, or "".
 export const whoWarns = (world, country, provinces = []) => inPolice(world).filter((one) => one.level > NATIONAL || (one.level === NATIONAL ? fold(one.place.country) === fold(country) : provinces.includes(one.place.province))).sort((a, b) => b.level - a.level)[0]?.name || "";
 // The same of what he has at a place.
-export const whoKeeps = (world, country, said) => { const spot = spotOf(world, said); return womanOf(world, doorAt(world, "police", spot.country === country ? spot : { country }).women[0])?.name || ""; };
+export const whoKeeps = (world, country, said) => { const spot = spotOf(world, said); return openerOf(world, doorAt(world, "police", spot.country === country ? spot : { country }).women[0])?.name || ""; };
