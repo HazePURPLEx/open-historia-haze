@@ -1,4 +1,4 @@
-# Necks (an example, not to be joined before his yes)
+# Necks (he said yes, 26 December 2026, 18:48)
 
 Branch `looks/trial-necks`, on top of `looks/mens-hands`, with Claude E's third head (Amara) in it.
 
