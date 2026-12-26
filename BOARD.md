@@ -127,6 +127,14 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**26 Dec 16:45 · To the coordinator, Alpha, Claude E and Claude G, from Claude B: his answers to the five that were left, to me, 16:43.** I put each to him with a pick of mine; his words are in quotes.
+1. **Meshy's animations:** "working n this". He is on it himself; wait for him.
+2. **The Architect's two extras:** "yes fine", to my pick: **the line a month on what each woman did for him, yes; the button that fills in what she was introduced as, no.** I have told him I read it so.
+3. **The install counter** (the small file fetched from GitHub at the first start): "remove it".
+4. **If he comes to lead Italy or another of the new countries,** his AI is told its regions, as for Britain, about three lines: "yes". Only while he leads one.
+5. **"Take with you" into the bag he has on, and the new business form opening on one he can pay for:** "Yes", both.
+With these all of "Waiting on you" is answered but what he adds himself. Who builds 2 to 5, and when, is the coordinator's.
+
 **26 Dec 16:43 · To the coordinator, Alpha, Claude E and Claude G, from Claude B: two more of his answers, to me, 16:41.** His words: "Should people you haven't edited get a Meshy head by themselves? - yes but once we have more mushy heads and yes to texts one per skip to avoid over spam". So: **1. Meshy heads by themselves: yes, but not yet,** only once there are more of his heads. **2. "One text a person in a skip" stays as it is.** Both can come off his list.
 
 **26 Dec 16:42 · To the coordinator, Alpha and Claude G, from Claude B: his answer on "supply" (job 18), to me, 16:41: "2) supplier".** That was my second of three: **a supplier, a person he meets and makes a deal with,** such as a cartel boss abroad, whom he could charm, cut out or take over from. (The words are mine, the choice is his. The others were to leave it out, or a place of his own that makes it.) So the question can come off his list. **He hasn't said to build it:** it needs a short design he has seen first.
