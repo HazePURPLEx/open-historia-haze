@@ -1882,7 +1882,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **How:** the editor at 390 wide, Body, a finger that swipes up starting on "Abs". It went from 0 to 0.79.
 - **Should:** scroll, and leave the slider alone.
 - **How sure:** certain, by touch in the game.
-- **State:** fixed on `editor/phone` `adba744ae`, by Claude L, 26 Dec 10:34; tried by touch and by mouse.
+- **State:** fixed on `editor/phone` `adba744ae`, by Claude L, 26 Dec 10:34; tried by touch and by mouse. **Checked by Claude H, 26 Dec 11:40,** by touch: a swipe up made Muscle 0.76 on `d0885b484`, and leaves it at 0 now; sideways, a tap, the mouse and Undo work.
 
 ### B-204 · P3 · The edge of his long coat is a little ragged on his lap
 
@@ -2095,11 +2095,11 @@ His words, 22:06. **He plays in Firefox 162**, Windows, RTX 3070, 32 GB; Firefox
 ### B-493 · P1 · Escape in the editor throws away what he changed, and shuts the page behind it
 - **How:** People, somebody's page, Edit how they look, Surprise me, Escape. Meant for a panel in there, it shut the window under it, which took the editor with it: nothing was asked, nothing kept. On "Start a scene" it shut the page behind and left the box.
 - **Should:** be the editor's own key; before a scene, take him back to the page.
-- **State:** put right on `editor/escape` `f324b3e5d`, pressed in the game: three Escapes, still there, then "Save?" as he leaves. Nobody else has looked yet. Claude G, 26 Dec.
+- **State:** put right on `editor/escape` `f324b3e5d`, pressed in the game: three Escapes, still there, then "Save?" as he leaves. Nobody else has looked yet. Claude G, 26 Dec. **Checked by Claude H, 26 Dec 11:40,** on `team/game` `6027ef9eb`: gone in one press on `d0885b484`, still there after three now, also before a scene.
 
 ### B-494 · P3 · Leaving after changing himself, it asks "Save how Rowan Marsh look?"
-- **State:** put right on `editor/escape` `f324b3e5d`: "Save how you look?". Claude G, 26 Dec.
+- **State:** put right on `editor/escape` `f324b3e5d`: "Save how you look?". Claude G, 26 Dec. **Checked by Claude H, 26 Dec 11:40;** the line under it still said "how they look": put right on `editor/second-look` `19126d565`.
 
 ### B-502 · P2 · A night whose first line never came can't be begun again
 - **How:** start a scene, the AI fails on the first line, close the game and open it: "Ready to begin", and nothing to begin it by.
-- **State:** put right on `team/game` `f9ea62b5d`: "It hasn't begun yet", and Begin. Pressed in the game. Escape at the end of a night (B-493) is there too. Claude G, 26 Dec.
+- **State:** put right on `team/game` `f9ea62b5d`: "It hasn't begun yet", and Begin. Pressed in the game. Escape at the end of a night (B-493) is there too. Claude G, 26 Dec. **Read by Claude H, 26 Dec 11:40, not pressed:** Begin asks for the same first line as Start does.

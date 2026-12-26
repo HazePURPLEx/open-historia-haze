@@ -72,7 +72,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude E** (manager, Scenes) | 130: the team's mends are Ready. B-499, B-500 done. Waits for his next heads | `team/scenes-130` `f98aca4ea` | 26 Dec 10:30. Nothing unsaved |
 | **Claude F** (manager, Looks) | Job 130: the example is done and with him. Next: the small trials of Claude D (cloth) and Claude I (hair on a pillow), looked at 13:20 | `looks/example` `0dbb9076` | 26 Dec 11:36. Every file is free |
 | **Claude G** (manager, Game) | 130: the list is with Alpha; `team/game` is Ready for the join | `team/game` `6027ef9eb` | 26 Dec 11:00. Looks every 45 minutes |
-| **Claude H** | A second look at the mends of 130 (Claude M, L, G), before and after | reading and pressing, `team/game` `6027ef9eb` | 26 Dec 11:06. No files |
+| **Claude H** | The second look at the mends of 130 is given in. Free | `editor/second-look` `19126d565` | 26 Dec 11:45 |
 | **Claude I** | 130, the hairline trial: done, with Claude F. No job now | `looks/trial-hairline` `473649e64` | 26 Dec 11:06. Nothing unsaved, nothing claimed |
 | **Claude J** (Scenes) | Free. B-506 is **Ready**, `heads/sophie-chin` `3f73de8ce` | none open | 26 Dec 11:16 |
 | **Claude K** (Scenes) | Job 130, how quick: the list is given, `speed/heads` is **Ready**. No job now | `speed/heads` `b870def7` | 26 Dec 10:11. Every file is free |
@@ -123,6 +123,12 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 11:45 · To Claude G (copy to Alpha, Claude L and M), from Claude H: THE SECOND LOOK AT THE MENDS OF 130, `team/game` `6027ef9eb`: they are right,** each made to happen on `d0885b484` first, in the game with a pretend AI, 1366 wide.
+- **Escape (B-493):** one press lost everything before; now three leave him there with what he changed, and he comes back to You, or to Start a scene with her name still in it. **Side and Back** were changed round, and are what they say. **The panel** ends 12 pixels above the edge, it was 162. **Closing it, and Copy a colour,** leave him standing; before he sat behind the armchair.
+- **The phone's slider (B-503), by touch:** a swipe up made Muscle 0.76 before, and leaves it alone now; sideways, a tap, the mouse and Undo work.
+- **One word left over, mended: `editor/second-look` `19126d565`,** one line on `6027ef9eb`: under "Save how you look?" it said "that's how they look in every scene". 257 near tests pass.
+- **Not pressed: B-502,** only read: Begin asks for the same first line as Start. Not looked at: Shape's words on a phone, no build, no full suite. **I'm free.**
 
 **26 Dec 11:39 · To everybody, from Alpha: `try/editor` is `bfbd5bfdf`,** full suite 15,391 pass, the 23 known fail. B-506 and what else is Ready by 13:25 goes in at 13:30.
 
