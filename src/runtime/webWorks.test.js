@@ -9,7 +9,7 @@ import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { NATIONAL, REGIONAL, WORLD, doorAt, introducedBy, putOnWeb, withJob, womanOf, womenOf } from "./theWeb.js";
 import { waitingFor } from "./waiting.js";
 import { fileWebSkipLines, webBlock } from "./webTold.js";
-import { foundOut, headOf, introductionWords, introductionsOf, metBy, notNow, risesIn, withHead, withIntroduced } from "./webWorks.js";
+import { introducedAs, foundOut, headOf, introductionWords, introductionsOf, metBy, notNow, risesIn, withHead, withIntroduced } from "./webWorks.js";
 
 const DAY = "2016-01-01", UK = "United Kingdom", LONDON = `${UK}|London`;
 const card = (name, more = {}) => ({ id: name.toLowerCase().replace(/ /g, "-"), name, group: "people", born: "1984-05-02", ...more });
@@ -81,4 +81,12 @@ test("one who is nobody special is helped up into a class in a season, by a way 
   assert.equal(womanOf(run(up, DAY, addGameDays(DAY, 89)).world, "Ruby Lane").class, ""); const there = run(up, DAY, addGameDays(DAY, 90)), her = womanOf(there.world, "Ruby Lane"); assert.deepEqual([her.class, her.level, her.job], ["law", 1, "rise"]); assert.match(there.events.find((one) => one.web).description, /place of her own now, in law, in London/);
   assert.equal(womanOf(run(there.world, addGameDays(DAY, 90), addGameDays(DAY, 180)).world, "Ruby Lane").level, REGIONAL); assert.equal(doorAt(must(withJob(there.world, "Ruby Lane", "open", { date: DAY })), "law", { area: her.place.area }).level, 1);
   const brings = run(must(withJob(w, "Ruby Lane", "introduce", { date: DAY })), DAY, "2016-02-01").world; assert.match(introductionWords(brings, introductionsOf(brings)[0]), /^A grown woman Ruby Lane knows well and would introduce, London$/);
+});
+test("over a border: she brings him to somebody in another country, where he says, and it stays so till he says her own", () => {
+  const w = his(world(["Dana Holt"]), "Dana Holt", "open", {}, "police", REGIONAL, "London"); assert.match(withJob(w, "Dana Holt", "introduce", { date: DAY, abroad: "Atlantis" }).problem, /no country called Atlantis/);
+  const over = must(withJob(w, "Dana Holt", "introduce", { date: DAY, abroad: "France" })), after = run(over, DAY, addGameDays(DAY, 31)), [one] = introductionsOf(after.world);
+  assert.match(after.events.find((event) => event.web).description, /in police, France\./); assert.deepEqual([introducedAs(after.world, one).place.country, introducedAs(after.world, one).class], ["France", "police"]); assert.match(introductionWords(after.world, one), /in police, regional level, France$/);
+  assert.equal(womanOf(must(withJob(after.world, "Dana Holt", "introduce", { date: DAY, brings: "up" })), "Dana Holt").abroad, "France");
+  for (const home of ["", "United Kingdom"]) assert.equal(womanOf(must(withJob(after.world, "Dana Holt", "introduce", { date: DAY, abroad: home })), "Dana Holt").abroad, undefined);
+  assert.equal(introducedAs(must(withJob(after.world, "Dana Holt", "open", { date: DAY })), one).place.country, "France");
 });
