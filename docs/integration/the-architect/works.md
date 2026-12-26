@@ -6,7 +6,7 @@
 |---|---|
 | **Opens her door** | It works for him where she is (`doorAt`). Nothing else happens |
 | **Introduces** | Once a month: "Dana Holt knows somebody." A woman beside her, a level up, or behind another door, as he asked. She waits till he says yes or not now, and brings no other meanwhile |
-| **Rises** | A season for the level above, a month less for each other door he has open where she is. Then the next; at the top she opens her door |
+| **Rises** | A season for the level above, a month less for each other door he has open where she is, and never under a month (`RISES_LEAST`; his word, 26 December 2026). Then the next; at the top she opens her door |
 | **Watches** a woman of the web | Once a month she has found out what the woman is missing, wants, likes, or when she is alone. His AI gives the words with its next answer, a skip or the Advisor |
 | **Watches** nobody in particular | A husband who has begun to wonder, or a vote within two months and how it stands. A month with neither brings nothing |
 
