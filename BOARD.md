@@ -72,7 +72,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude E** (manager, Scenes) | 130: the team's mends are Ready. B-499, B-500 done. Waits for his next heads | `team/scenes-130` `f98aca4ea` | 26 Dec 10:30. Nothing unsaved |
 | **Claude F** (manager, Looks) | Job 130: the example is done and with him. Next: the small trials of Claude D (cloth) and Claude I (hair on a pillow), looked at 13:20 | `looks/example` `0dbb9076` | 26 Dec 11:36. Every file is free |
 | **Claude G** (manager, Game) | Small open faults: B-471, B-476, B-477, B-140 | `game/small-four` | 26 Dec 12:02 |
-| **Claude H** | The second look at the mends of 130 is given in. Free | `editor/second-look` `19126d565` | 26 Dec 11:45 |
+| **Claude H** | Claude M's trial in a scene: as her page says, and who is made stays as made; then B-502 pressed. **Seen only now** | playing `editor/as-described` `4a1e8cb74` | 26 Dec 12:04. No files |
 | **Claude I** | 130, the hairline trial: done, with Claude F. No job now | `looks/trial-hairline` `473649e64` | 26 Dec 11:06. Nothing unsaved, nothing claimed |
 | **Claude J** (Scenes) | B-507, his nose at the end of a kiss; pushed by 13:20 | `scenes/nose`, from `team/scenes-130` `3f73de8ce`; `move/pair.js`, `move/play.js` | 26 Dec 11:47 |
 | **Claude K** (Scenes) | Job 130: the hair laid on her shoulders beside the page, not in it (a worker), the same picture. Begun; Ready or not, pushed by 13:20 | `speed/laying`, from `try/editor` `bfbd5bfdf` | 26 Dec 11:43. `people/drape.js`, `people.js` (`#drape` to `#stopLaying`), a new `people/laying*.js`, a line in `page.js` |
