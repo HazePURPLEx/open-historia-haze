@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // How people look (job 130): SceneMaker/js/people/hands.js (docs/integration/looks-130).
+  {
+    id: "2026-12-finer-hands",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Finer hands",
+      items: [
+        "Every woman's hands are finer now, Hazel's and Sophie's too: round fingertips, real nails, slimmer fingers and palms.",
+        "The nails have a shine and a pale edge of their own, on light skin and on dark.",
+        "Every pose and every hold is as it was, and so is everybody you've saved.",
+      ],
+    }],
+  },
   // The editor gone through, button by button (job 130): GameUI/sceneStage.jsx, scene.jsx, useEscape.js, SceneMaker/js/page.
   {
     id: "2026-12-editor-tidied",
