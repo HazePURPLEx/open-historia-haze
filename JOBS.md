@@ -146,10 +146,10 @@ The install counter out · what each woman of the Architect did this month · a 
 |---|---|---|---|---|
 | **131** | N1, the record and the sums | Thread "Build the Net's records and sums" | `net/records` `3207fefad` | CHECKED, Claude G, 26 Dec 17:12. With 132 on `net/step-1` |
 | **132** | N2, the map and the switch | Thread "Build the Net's map" | `claude/project-thread-gd8lma` `4ff7add86` | CHECKED, Claude G, 26 Dec 17:57. Both together: `net/step-1` `2353049b7`, JOINED 18:21 |
-| **133** | N3, a country up close, and breaking in | Thread "Build the Net's map" | `claude/project-thread-gd8lma` `648dd513c` | CHECKED, Claude G, 26 Dec 19:12. All of step 2 is on `net/step-2` `c7e2b6a24`, with Alpha |
-| **134** | N4, servers and the AI network | Thread "Build the Net's records and sums" | `net/servers` `765b75889` | CHECKED, Claude G, 26 Dec 19:12. JAX is on the Net from the start, at 1,000 (his word, 19:01). He can be unticked |
-| **137** | N7, being caught (moved up into step 2) | Thread "Build the Net's map" | `claude/project-thread-gd8lma` `a5435d11e` | CHECKED, Claude G, 26 Dec 19:12 |
-| next | The Net with the rest of the game: checked in the built game, then the leftovers cleaned up (his word, 19:02). Again when all of the Net is done | Claude G | `net/fits` | CHECKED, Claude G, 26 Dec 19:36, with Alpha. [What connects and what does not yet](https://github.com/HazePURPLEx/open-historia-haze/blob/net/fits/docs/integration/the-net/fits.md) |
+| **133** | N3, a country up close, and breaking in | Thread "Build the Net's map" | `claude/project-thread-gd8lma` `648dd513c` | CHECKED, Claude G, 26 Dec 19:12. All of step 2 is on `net/step-2` `c7e2b6a24`, JOINED 19:51 |
+| **134** | N4, servers and the AI network | Thread "Build the Net's records and sums" | `net/servers` `765b75889` | CHECKED, Claude G, 26 Dec 19:12. JAX is on the Net from the start, at 1,000 (his word, 19:01). He can be unticked. JOINED 19:51 |
+| **137** | N7, being caught (moved up into step 2) | Thread "Build the Net's map" | `claude/project-thread-gd8lma` `a5435d11e` | CHECKED, Claude G, 26 Dec 19:12, JOINED 19:51 |
+| next | The Net with the rest of the game: checked in the built game, then the leftovers cleaned up (his word, 19:02). Again when all of the Net is done | Claude G | `net/fits` | CHECKED, Claude G, 26 Dec 19:36, JOINED 19:51. [What connects and what does not yet](https://github.com/HazePURPLEx/open-historia-haze/blob/net/fits/docs/integration/the-net/fits.md) |
 | **135** | N5, cameras, phones and news; the buttons for every use | Thread "Build the Net's map" | `claude/project-thread-gd8lma` | TAKEN, 26 Dec 19:40, from `net/fits` |
 | **136** | N6, banks, power and military; where uses take effect in a skip | Thread "Build the Net's records and sums" | `net/banks-power-military` | TAKEN, 26 Dec 19:40, from `net/fits` |
 | 138, 139 | N8, N9 | nobody yet | | After step 3. N8 stops before joining: he sees the size of the AI text first |

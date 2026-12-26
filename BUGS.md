@@ -1116,6 +1116,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-497 · P2 · Hazel has a black collar of hair on her throat with Shoulder length
 - **How:** The look editor, Hazel, Clothes, Hair, Shoulder length, from the front. On our own face it is hidden inside the neck.
 - **State:** fixed on `heads/black-hair` `b67c0ac5c`, 26 Dec 10:04, in `try/editor` since.
+- **Again, on our own face, with the shorter necks:** the hidden locks came out as a dark band across a slim throat. Fixed in `try/editor` `a6d1d3e5d`, Alpha, 26 Dec: hair grown through the inside of the neck is left out (`throughNeck`, `drape.js`). Measured on eight bodies and every hairstyle; Shoulder length looked at in the built game.
 
 ### B-498 · P3 · A black tuft at the nape with the Pixie cut, on Hazel and on our own face
 - **How:** The same, Pixie cut, from behind.
