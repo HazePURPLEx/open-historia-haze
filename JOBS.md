@@ -74,7 +74,7 @@ From Claude E's trial on Hazel (04:30): how far each place of our face goes is c
 ### 124. Many heads at once · GIVEN to Claude E, after 122, 26 Dec 04:55
 Branch `heads/many`. He makes 20 to 30 more heads: [the plan](HEADS.md), step 1. `head.py` finds the marks by itself (eyes, corners of the mouth, chin, ears, neck, the skin's colour, nostrils), says which it isn't sure of, and what is written in `heads.json` by hand still counts first. A folder of files in, every finished head and one sheet out. **Judged by:** Sophie and Hazel through it, as they are now. Men: what a man's head needs (neck, beard, men's hair) named before he sends one.
 
-### 126. Real regions for more countries · GIVEN to Claude J, 26 Dec 04:55; Claude F looks at it
+### 126. Real regions for more countries · TAKEN, Claude J, 26 Dec 05:42 (given 04:55); Claude F looks at it
 The one-map plan's job 6, his word 26 Dec 04:55. Branch `regions/europe` from `try/editor`. As Britain, France, Germany have them (`src/runtime/regions/`): real names, people and figures with their sources, each a list of the map's own areas. **First batch: Italy, Spain, Poland, Ukraine, the Netherlands.** One of them whole first, for Alpha to see, then the other four; then the rest of Europe by size. Nothing he holds moves, old saves open as they did, nothing more to the AI. Regions' votes: not in this job.
 
 ### 130. The whole editor, by everybody · WAITS till Alpha says so: only when 119 to 126 are done and there is usage left
