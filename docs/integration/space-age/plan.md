@@ -44,9 +44,10 @@ He zooms out from one to the next. Each opens the next, and everything lower goe
 | Any planet in days | 1.6 | 0.8 |
 | The first green | 1.7 | 0.9 |
 | Warp | 3.1 | 1.5 |
-| Star gates | 5.1 | 2.6 |
-| The Far Door, going straight for it | 6.4 | 3.2 |
-| The whole tree | 7.2 | 3.6 |
+| Star gates | 4.4 | 2.2 |
+| The Far Door, going straight for it | 4.8 | 2.4 |
+| A Thousand Doors | 5.3 | 2.6 |
+| The whole tree | 5.3 | 2.7 |
 
 ([check_tree.py](check_tree.py))
 
@@ -170,9 +171,23 @@ It opens with his first colony round another star. A switch then says which map 
 - **He zooms into any region** and picks stars to settle himself, down to the plots of one city if he wants.
 - **He gives regions to people:** a region has somebody in charge, as a colony does.
 - **Great places** to reach, each a one-off prize: the Crab, the Eagle, Carina, the Perseus Arm, the black hole in the middle.
-- **How long:** with the Far Door, sending 12 fleets a year himself, every region is begun in 11 years and full in 17. On its own, 28 and 34. With Warp Three only, 22 and 42.
+- **How long,** from the day he has it:
 
-**The end of the tree** is the Far Door: a wormhole to any star, with nothing needed at the other end.
+| With | Every region begun | All of it full |
+|---|---|---|
+| Warp Three, and 12 fleets a year of his own | 20 years | 40 |
+| The Far Door, and 12 a year | 10 | 16 |
+| The Far Door and Seed Ships, and 12 a year | 3 | 5 |
+| **A Thousand Doors, all by itself** | **1¼** | **3** |
+
+**Three technologies that speed it up drastically** (he asked for them, 26 December 17:30):
+- **Thinking Star** (level 7): machines round the Sun that do nothing but think. The rest of the tree goes three times faster.
+- **Seed Ships** (level 9): they land, build more of themselves and fly on. A region fills three times faster, and sends on to four more, not two.
+- **A Thousand Doors** (level 10, the end of the tree): doors that open doors. A region passes it on to six at once, the moment it is begun.
+
+So from the first rocket to a full galaxy is some 8½ years of game time where it was some 22, at ten times plain research; under 6 at twenty times.
+
+**The end of the tree** is wormholes: the Far Door, to any star with nothing needed at the other end, and then a Thousand Doors.
 
 ## 6. The galaxy Advisor
 
@@ -228,7 +243,7 @@ Counted on the real wording ([check_told.py](check_told.py)):
 | Each message to the galaxy Advisor | | about 2,200 of rules, 1,250 of facts, and what the two of them have said |
 | For comparison: a message to the Advisor he has | about 150,000 in the test game | the same |
 
-No request more in a skip. The space tree is never sent to either: it would be about 7,500 characters more each time, and that is one more reason to keep it apart.
+No request more in a skip. The space tree is never sent to either: it would be about 7,800 characters more each time, and that is one more reason to keep it apart.
 
 ## Left out on purpose
 
@@ -250,7 +265,7 @@ Aliens (**a question for him, below**) · rivals · anything breaking or anybody
 - The seas need to know how high the ground is. The drawing uses the real heights of Mars (`MarsTopo719`, from NASA's laser survey, in the SHTOOLS package), made into a 2048 by 1024 map by [look/synth.py](look/synth.py). The Moon needs the same.
 - **The pictures and the film were worked out one at a time, not by the game.** The planet is mostly look-ups in ready maps, which a graphics card does easily. The ground would be a real 3D model there, with fewer trees on a slower PC. Job 6 has to show him it runs smoothly before the rest is drawn.
 - Prices and incomes are first guesses. Job 14 plays them.
-- **Whether it fits the game was checked on 26 December: [fits.md](fits.md).** It does. The galaxy has to be a map mode of its own, the ground in 3D needs a trial on his PC, and the Earth must go on after 2025 (job 15).
+- **Whether it fits the game was checked on 26 December: [fits.md](fits.md).** It does. The galaxy has to be a map mode of its own, the ground in 3D needs a trial on his PC, and after 2025 the Earth simply goes on (job 15).
 - Nothing has been built or tried. No sum here has met his real AI or his save.
 
 ## For him to decide

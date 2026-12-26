@@ -219,6 +219,18 @@
   "moves": "soldiers"
  },
  {
+  "name": "Seed Ships",
+  "branch": "Ships",
+  "level": 9,
+  "needs": [
+   "Fleet Mind",
+   "World Factories",
+   "Thinking Star"
+  ],
+  "gives": "Ships that land, build more of themselves and fly on. Every region fills three times faster, and sends on to four more, not two.",
+  "moves": "galaxy"
+ },
+ {
   "name": "Worldships",
   "branch": "Ships",
   "level": 10,
@@ -617,6 +629,17 @@
   "moves": "talk"
  },
  {
+  "name": "Thinking Star",
+  "branch": "Stars",
+  "level": 7,
+  "needs": [
+   "Bending Space",
+   "Sun Swarm"
+  ],
+  "gives": "Machines round the Sun that do nothing but think. Everything on this tree goes three times faster.",
+  "moves": "research"
+ },
+ {
   "name": "First Wormhole",
   "branch": "Stars",
   "level": 8,
@@ -650,5 +673,16 @@
   ],
   "gives": "The end of the tree. A wormhole to any star in the galaxy, with nothing at the other end.",
   "moves": "gates"
+ },
+ {
+  "name": "A Thousand Doors",
+  "branch": "Stars",
+  "level": 10,
+  "needs": [
+   "The Far Door",
+   "Seed Ships"
+  ],
+  "gives": "Doors that open doors. A region passes it on the moment it is begun, to six at once.",
+  "moves": "galaxy"
  }
 ]

@@ -1,6 +1,6 @@
 # The research tree
 
-62 technologies in six lines. Made from [tree.json](tree.json), which the game would read; [check_tree.py](check_tree.py) checks that it holds together. **Now** = in the game today.
+65 technologies in six lines. Made from [tree.json](tree.json), which the game would read; [check_tree.py](check_tree.py) checks that it holds together. **Now** = in the game today.
 
 ![The tree](tree.webp)
 
@@ -34,6 +34,7 @@
 | 7 | **Great Arks** | 20,000 settlers at a time. | Ark Ships, Antimatter Engine |
 | 8 | **Fleet Mind** | One order to every fleet at once, and they turn round in no time: a third more trips. | Fast Talk, Robot Crews |
 | 9 | **Star Lances** | A cruiser counts for 10,000 soldiers. | Shields, Star Metal |
+| 9 | **Seed Ships** | Ships that land, build more of themselves and fly on. Every region fills three times faster, and sends on to four more, not two. | Fleet Mind, World Factories, Thinking Star |
 | 10 | **Worldships** | A city that flies: a million settlers at a time. | Great Arks, Warp Three |
 
 ## Living
@@ -92,6 +93,8 @@
 | 5 | **Particle Ring** | A ring round the Moon that breaks matter open: Industry and Engines go a quarter faster. | Far Laboratories, Asteroid Mines |
 | 6 | **Bending Space** | Space itself can be bent. Without it there is no warp and no wormhole. | Particle Ring, Sun Power |
 | 7 | **Fast Talk** | You can ring anybody, anywhere, at once. | Bending Space |
+| 7 | **Thinking Star** | Machines round the Sun that do nothing but think. Everything on this tree goes three times faster. | Bending Space, Sun Swarm |
 | 8 | **First Wormhole** | A hole the size of a coin between two worlds of yours: news and goods go through at once. | Fast Talk, Sun Swarm |
 | 9 | **Star Gates** | A ring at each end, and whole fleets step through. A ship has to carry the second ring there first. | First Wormhole, World Factories, Warp Two |
 | 10 | **The Far Door** | The end of the tree. A wormhole to any star in the galaxy, with nothing at the other end. | Star Gates, Warp Three, Star Harvest |
+| 10 | **A Thousand Doors** | Doors that open doors. A region passes it on the moment it is begun, to six at once. | The Far Door, Seed Ships |

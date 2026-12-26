@@ -17,13 +17,13 @@ Claude C, on `try/editor` `ffbb3370e`. He asked for it at 16:48, "especially the
 
 ## The Earth stands still after 2025
 
-The dated events end on 19 October 2025, and so do the changes of leader. In a run to 2046 with no AI, America, France, Germany, Italy and Japan had the same leader for twenty years. In a real game his AI can change them, but nothing asks it to, and nobody has played past January 2021. The tree takes 3 to 7 years, so space itself comes before that. **Filling the galaxy takes 11 to 17 years more, which is the 2030s.** So job 15: leaders and elections go on.
+The dated events end on 19 October 2025, and so do the changes of leader. In a run to 2046 with no AI, America, France, Germany, Italy and Japan had the same leader for twenty years. In a real game his AI can change them, but nothing asks it to, and nobody has played past January 2021. The tree takes 3 to 7 years, so space itself comes before that. **His word, 17:31: "the game should just wing it and carry on".** So nothing is written ahead: the story makes it up as it goes (job 15). And with the faster technologies of 17:30 the galaxy can be full in some 8½ years from the first rocket, so much of it may be over before the calendar ends.
 
 ## What has changed in the jobs
 
 - **11** is a map mode, not a bigger Space window, and comes with one trial first: the empty galaxy, dragged and zoomed, with the Advisor open beside it.
 - **5** begins with a trial of the ground on his PC.
-- **15** is new: the Earth after 2025.
+- **15** is new: after 2025 the Earth carries on.
 - Claude B's Net wants to be a map mode too. Whoever is first makes room for both.
 
 ## Not checked
