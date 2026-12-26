@@ -37,6 +37,7 @@ import { NetCard } from "../Net/NetCard.jsx";
 import { townPressed } from "./netPlaces.js";
 import { townList } from "./towns.js";
 import { bordersAre } from "../../runtime/net/borders.js";
+import { standsIn } from "./netLayer.js";
 import { peopleSeen } from "../../runtime/net/cameras.js";
 import { netView } from "../../runtime/net/view.js";
 import { buildModel, provinceAt, spreadOf } from "./model.js";
@@ -108,6 +109,8 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   const stopWatching = watching.stop;
   useEffect(() => { if (net) stopWatching(); }, [net, stopWatching]);
   const [risk, setRisk] = useState(false), wired = useMemo(() => (net && world ? netView(world, date) : null), [net, world, date]);
+  // What he holds of each country, for the gold marks on Political and the Atlas (netMarks.js).
+  const holds = useMemo(() => (net || !world?.net ? null : new Map([...netView(world, date).countries].map(([name, one]) => [name, standsIn(one)]).filter(([, one]) => one.held))), [net, world, date]);
   // Whom the cameras he controls see, on the map and on its card.
   const onCamera = useMemo(() => (net && world ? peopleSeen(world, { ...when, landAt: (lng, lat) => provinceAt(model, ...placeOf(lng, lat), NEAR_KM)?.holder || "" }) : []), [net, world, when, model]);
   // The country he has open on the Net, and what waits for a town he presses there (YourNetwork.jsx, `onPlace`): `then(town)`, or `then(null)` where he gives up.
@@ -222,7 +225,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   useEffect(() => { if (cityOn && been.current !== toTurf) { been.current = toTurf; map.current?.flyTo(model.province.get(cityOn).shape.box, phone ? 1 : 0.88, 14); } }, [cityOn, toTurf, model, phone]);
   useLayoutEffect(() => { map.current?.show({ turf }); }, [turf]);
   useLayoutEffect(() => { map.current?.show({ net: wired, seen: onCamera, risk, into, towns: Boolean(wanted) }); if (wired) { setHere(null); setStreet(null); } }, [wired, onCamera, risk, into, wanted]);
-  useLayoutEffect(() => { map.current?.show({ land, pick, home, coloured: on?.spread ? on : null, wars: Boolean(on?.wars), hurt, him, places, robots, life, strong, redraw: () => map.current?.draw() }); }, [land, pick, home, on, hurt, him, places, robots, life, strong]);
+  useLayoutEffect(() => { map.current?.show({ land, pick, home, coloured: on?.spread ? on : null, wars: Boolean(on?.wars), hurt, him, places, robots, life, strong, wired: holds, redraw: () => map.current?.draw() }); }, [land, pick, home, on, hurt, him, places, robots, life, strong, holds]);
   useEffect(() => setHere(null), [land, pick, life]);
   // The wars on the day he is looking at: those of the country he has open lit on both sides, each side in a colour of its own.
   const wars = watching.wars, playing = Boolean(watch?.playing && watch.at < watch.last);

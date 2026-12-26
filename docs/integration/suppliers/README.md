@@ -1,6 +1,6 @@
 # Suppliers: where his drugs come from
 
-**26 December 2026 · the suppliers' thread, for Claude G · branch `claude/project-thread-dikidj`.** Jobs 1 and 2 end at `0dd64ab85`, on `try/editor` `318fb2f54`; job 3 and Viagra are after it, with `2e7ac6363` merged in. He saw the size of the AI text and said yes to it, told from when he holds streets (26 December, 21:39). The design he said yes to is [plan.md](plan.md).
+**26 December 2026 · the suppliers' thread, for Claude G · branch `claude/project-thread-dikidj`.** Jobs 1 and 2 end at `0dd64ab85`, on `try/editor` `318fb2f54`; job 3 and Viagra are after it, with the Net's last step, `246f106e1`, merged in. He saw the size of the AI text and said yes to it, told from when he holds streets (26 December, 21:39). The design he said yes to is [plan.md](plan.md).
 
 ## For the owner
 The Underworld page has a new part, Suppliers: six people in six countries. He can meet them, make a deal, get a better one, cut them out, buy their business or fight for it, with every price and day shown first. A deal raises what he keeps of each £100 his dealers take from £50 to £60, a better one to £70, and £80 once the business is his. Somebody he has met is among his people with a face, and has a small crate on the map in their town. Nothing changes for him if he never meets one.
@@ -29,6 +29,7 @@ He can do all of it by telling his Advisor, and as an Action, which happens as h
 - The built game (jobs 1 and 2): the page, meeting somebody and their mark on the map. It was built just before `318fb2f54` was merged in.
 - **AI requests.** With nobody met, nothing is added. Somebody he has met is told of as anybody he knows is: with five met, a week's skip grew by 1,653 characters of 83,334 (about 150 for each one's own line, the rest the name lists and the usual ask for what somebody new wants). That is the People card he asked for, not a new block.
 
+- After that merge: 312 near tests and 473 of the skip, turn and Advisor tests, no failures.
 - **Job 3's text,** counted from the text itself and seen in the requests: 
 
 | | Characters added | Out of about |
@@ -45,4 +46,4 @@ The plan said nothing would be told till he has met one. On his choice of 26 Dec
 The update notice `2026-12-suppliers`, seen at desktop and phone width, and the pictures above.
 
 ## Open
-- Not checked: a real AI, the whole suite, a chat with a supplier in the browser (its text is tested in code), the Atlas map, a real graphics card, the phone app, a build with job 3 in it.
+- Not checked: a real AI, the whole suite, the Atlas map, a real graphics card, the phone app. The game was built with job 3 in it, and a text to Ilir there was sent with his own lines; that build was made before the Net's last step was merged in.

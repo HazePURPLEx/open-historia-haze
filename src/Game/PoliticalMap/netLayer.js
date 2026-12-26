@@ -236,8 +236,14 @@ export const createNetLayer = () => {
       // (On his way in: a thin ring of gold round it.)
       if (own.coming) { g.strokeStyle = NET_GOLD; g.lineWidth = 1; g.beginPath(); g.arc(x, y, round + 5, 0, TAU); g.stroke(); }
     }
-    const stands = (net?.servers || []).filter(({ at: spot }) => Array.isArray(spot)).map(({ at: spot }) => { const [x, y] = placeOf(...spot); return at({ x, y }); });
-    const rack = 3.2 + nearer * 2.3;
+    // (In a city one of the six is in, beside its picture and not over it.)
+    const rack = 3.2 + nearer * 2.3, clear = (x, y) => room6.every(([ox, oy, half]) => Math.hypot(ox - x, oy - y) >= half + rack), beside = ([x, y]) => {
+      const on = room6.find(([ox, oy, half]) => Math.hypot(ox - x, oy - y) < half + rack);
+      if (!on) return [x, y];
+      const away = on[2] + rack * 1.5;
+      return [[away, 0], [-away, 0], [away * 0.75, -away * 0.75], [-away * 0.75, -away * 0.75]].map(([right, down]) => [on[0] + right, on[1] + down]).find((spot) => clear(...spot)) || [x, y];
+    };
+    const stands = (net?.servers || []).filter(({ at: spot }) => Array.isArray(spot)).map(({ at: spot }) => { const [x, y] = placeOf(...spot); return beside(at({ x, y })); });
     for (const [x, y] of stands) servers(g, x, y, rack);
 
     // The names, under the rings, where there is room for them.
