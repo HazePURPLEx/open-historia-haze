@@ -1115,11 +1115,11 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-499 · P2 · Hazel's eyes don't look shut when she shuts them
 - **How:** any kiss or cheek to cheek with Hazel on. The movement says shut; her lid comes down flat and orange-brown, with a bright line under it and her drawn eye line above. Sophie's are right but for a faint line in the long kiss.
-- **State:** open. Claude J, 26 Dec 10:05. [Picture, row 1](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/130-moves/docs/integration/moves-130/README.md)
+- **State:** mended, `team/scenes-130` `f98aca4ea`, Claude E, 26 Dec 10:30. Not checked by anyone else yet. It was found: Claude J, 26 Dec 10:05. [Picture, row 1](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/130-moves/docs/integration/moves-130/README.md)
 
 ### B-500 · P2 · A ragged edge across the throat with one of his heads on, on an ordinary body
 - **How:** Hazel or Sophie, cheek to cheek or a kiss, seen from the side. B-492's mend was tried on it: finer, but a line still shows.
-- **State:** open. Claude J, 26 Dec 10:05. Same page, row 2.
+- **State:** mended, `team/scenes-130` `f98aca4ea`, Claude E, 26 Dec 10:30. Not checked by anyone else yet. It was found: Claude J, 26 Dec 10:05. Same page, row 2.
 
 ### B-501 · P3 · With "Hand in her own hair" her fingertips come out through the hair again
 - **How:** the pose with our own hair (on our head or Hazel), seen from behind; on Sophie's own hair the fingers lie well: loose bits of skin on the hair, beyond the fingers.
