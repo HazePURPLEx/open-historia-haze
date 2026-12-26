@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/makerReady.js, SceneMaker/js/page/seats.js, SceneMaker/js/move/face.js (docs/integration/three-scene-fixes).
+  {
+    id: "2026-12-scenes-sit-and-kiss",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Scenes: a seat, a kiss, and less waiting",
+      items: [
+        "Sitting takes the nearest free seat in the room, not the floor beside it, and getting up puts them in front of it.",
+        "In a kiss with Sophie or Hazel, both mouths stay shut, however long it is.",
+        "The editor opens sooner once you've used it: it gets ready while you play, whenever you leave the mouse and keys alone for a moment.",
+      ],
+    }],
+  },
   // SceneMaker/js/people/figure.js (rests), tools/scene-maker-clothes (docs/integration/looks-130/loose-tee.md).
   {
     id: "2026-12-loose-tshirt",

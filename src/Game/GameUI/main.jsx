@@ -67,6 +67,7 @@ import { MAP_SETTING_KEYS, useMapSettingDefaultOn } from "../../runtime/mapSetti
 import { inSharedGame, sharedGameRole, sharedGameSeats, sharedGameSettings, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import GameMenuDropdown from "./GameMenuDropdown.jsx";
 import { gameMenuItems } from "./gameMenuItems.js";
+import { keepMakerReady } from "./makerReady.js";
 import { OWN_AGENT_LINE, ownAiUsesOf } from "../../multiplayer/costRules.js";
 
 // Whether anything in the Fallback list has what its provider needs, and the
@@ -937,6 +938,9 @@ const Main = ({
     window.addEventListener("oh:open-panel", openPanel);
     return () => window.removeEventListener("oh:open-panel", openPanel);
   }, [isMobile]);
+  // The scene maker is got ready while he plays, so that it opens sooner (makerReady.js).
+  const makerWanted = gameEntered && !mainMenuOpen && !hasNoGames;
+  useEffect(() => (makerWanted ? keepMakerReady() : undefined), [makerWanted]);
   const toggleAdvisor = useCallback(() => { setIsWarRoomOpen(false); setIsCountryOpen(false); setIsAdvisorOpen((open) => !open); }, []);
   // What he opens or shuts himself begins his way back afresh (window/trail.js).
   useEffect(() => { panelIs(activeBottomPanel); if (activeBottomPanel) shutSpace(); }, [activeBottomPanel]);
