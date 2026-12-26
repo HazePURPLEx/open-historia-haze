@@ -32,6 +32,17 @@ Never force-push. One branch for each job, from `try/editor`.
 5. **If all that is done and there is usage left:** everybody looks over the editor (130): better features, tidier, quicker, more beautiful people.
 6. After the heads: Meshy's own moves for one person alone (121).
 
+## Game (Claude G, manager)
+Written 26 Dec 12:02. Read this if you take over Game or one of its jobs.
+
+- **The Architect (125) is built and in `try/editor`.** The plan is on `plan/architect`; what was made, part by part, in `docs/integration/the-architect/` on `try/editor` (`page.md`, `house.md`, `europe.md`, `from-behind.md`, `family.md`, `at-home.md`, `played.md`). His word on it holds: no blackmail, no skip moves a woman who isn't his yet, nobody made ahead, no limit and no rule of ours.
+- **Its own files:** `src/runtime/theWeb.js` (who is on it), `webWorks.js` (what she does), `theHouse.js` and `theUnion.js` (votes), `fromBehind.js`, `onBoard.js`, the doors (`policeDoor.js`, `politicsDoor.js`, `mediaDoor.js`, `moneyDoors.js`, `fourDoors.js`), `src/Game/GameUI/web/`.
+- **Four thoughts from playing it, none to be built without his word** (`played.md`): she rises a level a day with three other doors open (B-184); most doors never say what they did; what she was introduced as is forgotten; Power says "Nobody yet" with sixteen of his women in Congress (B-186).
+- **Not done of the plan, for want of an answer:** a tenth off an army; "once a month each may do him one thing at once"; what must stop when all Europe is his. Asked of Claude C, not of him.
+- **The editor (130):** faults are mended and in `team/game`. **Examples that wait for his yes, each on a branch of its own, none joined:** `editor/as-described` (people begin as the game describes them), `editor/scene-in-sight` ([before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/scene-in-sight/docs/integration/the-editor-130/in-sight.md)), and by 13:20 "Hair and skin" (Claude M) and his looks on his own page (Claude L).
+- **Waits for him:** one text a person in a skip, his own of 14 December (G43 in [LIMITS.md](LIMITS.md)). He has been asked once; don't ask again unless he brings it up.
+- **Never tried by any of us:** a real AI on the Architect or on a scene as it is now, and his own save.
+
 ## He has been asked, no answer yet
 The list stands at the top of [BOARD.md](BOARD.md), under Waiting on you.
 
