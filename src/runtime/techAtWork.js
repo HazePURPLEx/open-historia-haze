@@ -21,6 +21,7 @@ import { powerEffectsOf } from "./powerEffects.js";
 import { spaceAtWork } from "./space/atWork.js";
 import { spaceTechNamed } from "./space/places.js";
 import { hasYourStats, statsAtWork } from "./yourStats.js";
+import { doorSays } from "./doorsSay.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const fold = (value) => String(value ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^the /, "");
@@ -118,6 +119,8 @@ export const techCounts = (world) => Object.values(techAtWork(world).points).som
 export const withTechOnStat = (world, stat, delta) => {
   if (!Number.isFinite(delta) || !delta) return delta;
   const key = fold(stat?.key).replace(/ /g, "");
+  // (What makes him known counts for more with a woman of his behind it: fourDoors.js.)
+  if (key === "publicprofile" && delta > 0) delta *= doorSays("knownFaster", world);
   if (key !== "underworld" && !STAT_OWN[key] && !Object.values(TECH_FIELDS_STAT).some((keys) => keys.has(key))) return delta;
   const work = techAtWork(world);
   // (What kept him hidden makes his name on the streets, now that there is no Suspicion: the owner's yes, 2026-12-25.)

@@ -20,10 +20,12 @@
 import { readingWorld } from "./worldLookups.js";
 import { addGameDays, compareGameDates, diffGameDays, formatGameDateReadable, isGameDate } from "./gameDates.js";
 import { electionObligationOf } from "./electionSchedule.js";
+import { doorsBehind, withBehind, withoutBehind } from "./fromBehind.js";
 import { gripOf } from "./grip.js";
+import { holdOf } from "./theHouse.js";
 import { castOf } from "./inPower/index.js";
 import { withThe } from "./hisOffice.js";
-import { countriesHeLeads, hisOffices, leaderOf, samePerson, withOfficeGivenUp } from "./leadersChanged.js";
+import { countriesHeLeads, frontedFor, hisOffices, leaderOf, samePerson, withOfficeGivenUp } from "./leadersChanged.js";
 import { movementsNow } from "./movements.js";
 import { personStatValue } from "./person.js";
 import { getPoliticalProfile, getPoliticalProfileKey, isParliamentarySystem } from "./politicalActors.js";
@@ -71,11 +73,11 @@ export const governed = (world, country) => Boolean(country) && Boolean(getPolit
 const ruling = (world, country) => { const government = getPoliticalProfile(world, country)?.government || {}; return partiesOf(world, country).filter((party) => party.ruling || list(government.rulingPartyIds).includes(party.id)); };
 
 // --- Saved ---------------------------------------------------------------------------------------------------------------
-// What they took of his: robots and units by number, with what they were, or a contract by its id.
+// What they took of his: robots and units by number, with what they were, where, and the day a court had them handed back; or a contract by its id.
 const tookOf = (rows) => list(rows).flatMap((row) => {
   if (clean(row?.deal, 60)) return [{ deal: clean(row.deal, 60), ...(isGameDate(row.ends) ? { ends: row.ends } : {}), ...(row.loan === true ? { loan: true } : {}) }];
   const n = Math.max(0, Math.trunc(Number(row?.n) || 0)), name = clean(row?.name, 100);
-  return name && n ? [{ name, ...(clean(row.id, 80) ? { id: clean(row.id, 80) } : {}), n, ...(row.unit === true ? { unit: true } : {}), ...(row.was && typeof row.was === "object" ? { was: row.was } : {}) }] : [];
+  return name && n ? [{ name, ...(clean(row.id, 80) ? { id: clean(row.id, 80) } : {}), n, ...(row.unit === true ? { unit: true } : {}), ...(clean(row.at, 120) ? { at: clean(row.at, 120) } : {}), ...(isGameDate(row.back) ? { back: row.back } : {}), ...(row.was && typeof row.was === "object" ? { was: row.was } : {}) }] : [];
 });
 // Of a demand: what he says follows, whether he did it, whether he called it off, and what they did to him for it (standoff.js).
 const standoffOf = (raw) => {
@@ -340,6 +342,19 @@ export const raceFor = (world, row, { date = "", beats = [], player = "" } = {})
   const rows = next.race.sides.filter((side) => side !== its && side.name !== party?.name).map((side) => ({ name: side.name, share: side.start, ...(side.short ? { short: side.short } : {}) }));
   return { id: next.id, race: { ...next.race, begun: date, title: next.race.title || "President", who, ...(him ? { him } : {}), ...(its || party || clean(row.party) ? { party: its?.name || party?.name || clean(row.party) } : { party: undefined }), sides: sidesWith(who, start, rows) } };
 };
+// A country he has already, as a demand that was met.
+const taken = (world, country, player, date) => ({ id: newId(world, date), race: normalizeRace({ kind: "rule", country, date, begun: date, title: headTitle(world, country), who: clean(player), him: true, sides: [{ name: clean(player), start: 100 }, { name: THEM, start: 0 }] }), pushes: [], result: { date, side: clean(player), shares: { [clean(player)]: 100, [THEM]: 0 } } });
+// His from behind, today and without a word to anybody: politics and five more doors are open to him all over it (fromBehind.js). `front`: who
+// is to lead it in name, or "" for whoever does now. { world, note } or { world, problem }.
+export const takeFromBehind = (world, { country: said = "", front = "" } = {}, { date = "", player = "" } = {}) => {
+  const country = aboutCountry(world, said), leader = country ? leaderOf(world, country).name : "", name = samePerson(front, player) ? "" : clean(front) || leader;
+  if (!country) return { world, problem: "There's no country of that name." };
+  if (countriesHeLeads(world, player).includes(country)) return { world, problem: `${upper(withThe(country))} is yours already.` };
+  const house = holdOf(world, country, { date }).his;
+  if (!doorsBehind(world, country, { house }).ready) return { world, problem: "It takes politics and five more doors, open all over the country." };
+  if (!name) return { world, problem: "Say who fronts it for you." };
+  return { world: withBehind(samePerson(name, leader) ? world : withInFront(world, country, name, ""), country, name, date, { house }), note: `${upper(withThe(country))} is yours, with ${name} in front` };
+};
 // He stands, or puts somebody up, or steps down, or gives a seat up, or, leading the country, calls its election: { world, note } or { world, problem }. `row`: a [STAND] line's
 // (powerLines.js) or the screen's. `mayWin`: from an Action of his, which may say that it is won.
 export const withStand = (world, row, { date = "", beats = [], player = "", mayWin = false, after = "" } = {}) => {
@@ -373,11 +388,16 @@ export const withStand = (world, row, { date = "", beats = [], player = "", mayW
     return { world: { ...world, votes: votes.map((entry) => (entry?.id === held[0].id ? { ...entry, race: { ...entry.race, left: date } } : entry)) }, note: `${who} resigned as ${held[0].title}` };
   }
   // (A country he took already, by a demand or with an army of his own: somebody else in front of it, or himself.)
-  const country = kind === "rule" && clean(row.front) ? aboutCountry(world, row.country) : "", byArmy = () => (takenByHim(world, country) ? { id: newId(world, date), race: normalizeRace({ kind, country, date, begun: date, title: headTitle(world, country), who: clean(player), him: true, sides: [{ name: clean(player), start: 100 }, { name: THEM, start: 0 }] }), pushes: [], result: { date, side: clean(player), shares: { [clean(player)]: 100, [THEM]: 0 } } } : null);
+  const country = kind === "rule" && clean(row.front) ? aboutCountry(world, row.country) : "", byArmy = () => (takenByHim(world, country) ? taken(world, country, player, date) : null);
   const took = country && countriesHeLeads(world, player).includes(country) ? votes.findLast((entry) => entry?.race?.kind === "rule" && entry.result?.side === entry.race.who && fold(entry.race.country) === fold(country)) || byArmy() : null;
   if (took) {
     const { front: _, ...race } = took.race, name = samePerson(row.front, player) ? clean(player) : clean(row.front), next = withInFront(world, country, name, "");
     return { world: { ...next, votes: [...votes.filter((entry) => entry !== took), { ...took, race: { ...race, ...(name === clean(player) ? {} : { front: name }) } }] }, note: `${name} leads ${withThe(country)} now` };
+  }
+  // (One that is his from behind: somebody else in front, and still nobody knows; or he steps out in front of it himself.)
+  if (country && frontedFor(world).some((one) => one.behind && one.country === country)) {
+    const name = samePerson(row.front, player) ? clean(player) : clean(row.front), next = withInFront(world, country, name, ""), note = `${name} leads ${withThe(country)} now`;
+    return name === clean(player) ? { world: { ...withoutBehind(next, country), votes: [...votes, taken(world, country, player, date)] }, note } : { world: withBehind(next, country, name, date), note };
   }
   const { race, id, problem } = raceFor(world, row, { date, beats, player });
   if (!race) return { world, problem };

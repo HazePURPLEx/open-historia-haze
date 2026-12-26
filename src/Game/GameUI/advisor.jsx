@@ -92,9 +92,7 @@ import { sceneGate } from "../../runtime/sceneGate.js";
 import { withoutFamily } from "../../runtime/people.js";
 import { storySoFar } from "../AI/recordsLast.js";
 import { mirrorsOf } from "../../runtime/mirrors.js";
-import { bornFromAge } from "../../runtime/ages.js";
-import { findPerson, withPerson } from "../../runtime/circle.js";
-import { withRecord } from "../../runtime/household.js";
+import { withSaidAge } from "../../runtime/saidAge.js";
 import { SCENE_ASKED, takeSceneRequest } from "./sceneOpen.js";
 import { fileHouseholdReply } from "../AI/householdFiling.js";
 import { keepsBedroom } from "../../runtime/bedroom.js";
@@ -2314,12 +2312,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         const names = women.map(onRecord);
         const given = Object.entries(ages).filter(([, age]) => Number(age) > 0);
         if (given.length) {
-            await mutateWorldState((latest) => given.reduce((world, [name, age]) => {
-                const card = findPerson(world.circle, name, { loose: false });
-                return { ...world,
-                    ...(card && !card.born ? { circle: withPerson(world.circle, { ...card, born: bornFromAge(age, actorGame?.gameDate || "") }) } : {}),
-                    household: withRecord(world.household, "profiles", { ...(world.household?.profiles || []).find((record) => record?.name === name), name, age: String(Math.trunc(Number(age))) }) };
-            }, latest));
+            await mutateWorldState((latest) => given.reduce((world, [name, age]) => withSaidAge(world, name, age, actorGame?.gameDate || ""), latest));
         }
         const gate = await gateFor(names);
         if (!gate.ok) { setScenePicker({ with: names, place, plan }); return; }

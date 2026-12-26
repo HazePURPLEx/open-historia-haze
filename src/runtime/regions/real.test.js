@@ -9,11 +9,12 @@ test("each real country's provinces are the table's, one for one, with figures f
   for (const country of realCountries()) {
     const { provinces, capital } = realCountry(country), names = provinceTable().filter((one) => one.from === country).map((one) => one.name);
     // (Luhansk's product is only what was made in the part the government held, by everybody there: £371.)
-    // (The far islands of Britain, France and the Netherlands go by the rule.)
+    // (Hiiu County, Hiiumaa, has 9,335 people.)
+    // (The far islands of Britain, France, the Netherlands and Norway go by the rule.)
     assert.deepEqual(Object.keys(provinces).filter((name) => !names.includes(name)), [], country);
-    if (!["United Kingdom", "France", "Netherlands"].includes(country)) assert.equal(names.length, Object.keys(provinces).length, country);
+    if (!["United Kingdom", "France", "Netherlands", "Norway"].includes(country)) assert.equal(names.length, Object.keys(provinces).length, country);
     assert.ok(provinces[capital], `${country}: ${capital}`);
-    for (const [name, one] of Object.entries(provinces)) assert.ok(one.people > 4e4 && one.out > 0 && one.out < 40 && one.made > 300 && one.towns, `${country}, ${name}`);
+    for (const [name, one] of Object.entries(provinces)) assert.ok(one.people > 9e3 && one.out > 0 && one.out < 40 && one.made > 300 && one.towns, `${country}, ${name}`);
   }
 });
 
@@ -44,6 +45,12 @@ test("a story's names for places find their province", () => {
   assert.deepEqual(["Amsterdam", "Rotterdam", "The Hague", "Eindhoven", "Utrecht", "Groningen", "Maastricht"].map((name) => found(name)), ["North Holland", "South Holland", "South Holland", "North Brabant", "Utrecht Province", "Groningen Province", "Limburg"].map((name) => `Netherlands|${name}`));
   assert.deepEqual(["Madrid", "Barcelona", "Valencia", "Bilbao", "San Sebastian", "Mallorca", "Las Palmas", "Teruel", "Valladolid", "Marbella", "Gibraltar"].map((name) => found(name)),
     ["Community of Madrid", "Catalonia", "Valencian Community", "Basque Country", "Basque Country", "Balearic Islands", "Canary Islands", "Aragon", "Castile and Leon", "Andalusia", "Andalusia"].map((name) => `Spain|${name}`));
+  assert.deepEqual(["Oslo", "Bergen", "Tromsø", "Lofoten", "Lillehammer", "Svalbard"].map((name) => found(name)), ["Oslo City", "Hordaland", "Troms", "Nordland", "Oppland", "Svalbard"].map((name) => `Norway|${name}`));
+  assert.deepEqual(["Dublin", "Cork", "Donegal", "Connemara", "Killarney", "Drogheda"].map((name) => found(name)), ["Dublin", "Cork", "Donegal", "Galway", "Kerry", "Louth"].map((name) => `Ireland|County ${name}`));
+  assert.deepEqual(["Zurich", "Geneva", "Basel", "Lugano", "Davos", "Zermatt", "Zug"].map((name) => found(name)), ["Zurich", "Geneva", "Basel and Aargau", "Ticino", "Grisons", "Valais", "Lucerne and Zug"].map((name) => `Switzerland|${name}`));
+  assert.deepEqual(["Ljubljana", "Maribor", "Bled", "Piran", "Celje"].map((name) => found(name)), ["Central Slovenia", "Drava Region", "Upper Carniola", "Coastal-Karst", "Savinja Region"].map((name) => `Slovenia|${name}`));
+  assert.deepEqual(["Vilnius", "Memel", "Druskininkai", "Riga", "Courland", "Daugavpils", "Tallinn", "Narva", "Kuressaare"].map((name) => found(name)),
+    ["Lithuania|Vilnius County", "Lithuania|Klaipeda County", "Lithuania|Alytus County", "Latvia|Riga Region", "Latvia|Kurzeme", "Latvia|Latgale", "Estonia|Harju County", "Estonia|Ida-Viru County", "Estonia|Saare County"]);
   // (Britain's North West is still Britain's.)
   assert.equal(found("North West", "United Kingdom"), "United Kingdom|North West");
 });

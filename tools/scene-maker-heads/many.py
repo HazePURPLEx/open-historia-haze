@@ -13,8 +13,9 @@ def write_list():
         if not os.path.exists(head.OUT+k+'.head.bin'): continue
         e=dict(key=k,name=r['name'],who=r['who'],picture=k+'.head.webp'); bald=r.get('bald',True)
         if bald: e['bald']=True
+        elif r.get('hair'): e['hair']=r['hair']
         e['does']=['face','skin','eyes'] if bald else ['face','eyes']; e['not']=['age','browThickness']; out.append('  { '+', '.join(f'{a}: {json.dumps(b)}' for a,b in e.items())+' },')
-    open(LIST,'w').write('// Written by tools/scene-maker-heads/many.py from heads.json: every whole head there is. `who`: whose body it goes on; `bald`: it wears our hairstyles; `does` and `not`: what can be set on it (page/heads.js).\nexport const WHOLE_HEADS = [\n'+'\n'.join(out)+'\n];\n')
+    open(LIST,'w').write('// Written by tools/scene-maker-heads/many.py from heads.json: every whole head there is. `who`: whose body it goes on; `bald`: it wears our hairstyles; `hair`: the colour of its own, for what is to be like it; `does` and `not`: what can be set on it (page/heads.js).\nexport const WHOLE_HEADS = [\n'+'\n'.join(out)+'\n];\n')
 def main(folder):
     R=rows(); done=[]; bad=[]
     for f in sorted(glob.glob(os.path.join(folder,'*.glb'))):

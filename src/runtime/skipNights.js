@@ -13,6 +13,7 @@
 import { diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { applyOps, FROM_SKIP, keepsHousehold, nightWith, normalizeHousehold } from "./household.js";
 import { lineBody, wordLine } from "./recordLine.js";
+import { partnerOnCard } from "./onBoard.js";
 import { sceneGate } from "./sceneGate.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -65,7 +66,7 @@ export const withSkipNights = (world, lines, { from = "", to = "" } = {}) => {
       if (diffGameDays(from, date) < 0 || diffGameDays(date, to) < 0) continue;
       const had = household.log.nights.some((night) => night.date === date && (fold(night.name) === fold(name) || (!others.length && list(night.with).some((who) => fold(who) === fold(name)))));
       if (had || !sceneGate(world, [name], { date }).ok) continue;
-      const done = applyOps(household, [{ kind: "night", op: "add", resolved: true, fields: { name, date, __arrangement: FROM_SKIP, ...(others.length ? { with: others } : {}) } }], { date });
+      const done = applyOps(household, [{ kind: "night", op: "add", resolved: true, fields: { name, date, __arrangement: FROM_SKIP, ...(household.lovers.some((one) => fold(one.name) === fold(name)) ? {} : { cheatingOn: partnerOnCard(world, name)?.cheatingOn || "" }), ...(others.length ? { with: others } : {}) } }], { date });
       if (!done.changed) continue;
       household = done.household;
       nights.push({ name, date });

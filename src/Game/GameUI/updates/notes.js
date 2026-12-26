@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/parts/pieces.js, SceneMaker/js/page/tools.js (docs/integration/heads).
+  {
+    id: "2026-12-heads-mended",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Whole heads, put right",
+      items: [
+        "With Hazel or Sophie on, Head under Extras, Body parts takes off or copies that very head. Before, it was a different one.",
+        "Anything coloured Like the hair, such as cat ears, matches Sophie's own hair now.",
+        "Whose head is ready for many more heads: they get a box of their own to scroll through, with the face sliders right below.",
+      ],
+    }],
+  },
   // runtime/theWeb.js, webWorks.js, webTold.js, policeDoor.js, GameUI/web/ (docs/integration/the-architect).
   {
     id: "2026-12-architects-web",
@@ -79,9 +93,24 @@ const NEW_UPDATES = [
           "With three of them in a region, one can speak for the others.",
           "On the map, press Your web to see how many doors are open to you, and where.",
         ] },
-        { heading: "Police is the first door", icon: "eye", items: [
-          "A woman in the police warns you before a march is broken up. Higher up, you're out the same day, or never arrested at all.",
-          "The other doors are being built. Her page says which don't work yet.",
+        { heading: "What each door does", icon: "eye", items: [
+          "Police: you're warned before a march is broken up. Higher up, you're out the same day, or never arrested at all.",
+          "Politics, media, fame and the law: more votes, a fairer press, bigger parties, and seized things handed back.",
+          "Money, business, crime, an army and science: better loans, more sales, cheaper boroughs, faster research.",
+        ] },
+        { heading: "At home, and from behind", icon: "moon", items: [
+          "Tell your wife or a girlfriend about your web. How she takes it is hers, and once she's on board she covers for you, brings friends or comes along.",
+          "Help up somebody who is nobody special, into any class, or let her run something of yours.",
+          "With politics and five more doors open all over a country, take it from behind. Somebody else leads it in name, and nobody knows.",
+        ] },
+        { heading: "The House", icon: "flag", items: [
+          "Give a woman of yours in politics a seat. She votes as you ask, always, and brings friends.",
+          "Any of them can bring a law, or a government's fall. It's voted on two weeks later, and what passes is law.",
+          "Where nobody votes, it's who is listened to that counts. Win enough of either, and it's yours.",
+        ] },
+        { heading: "The European Union", icon: "map", items: [
+          "A woman of yours can sit in its Parliament, and a country you've won votes as you ask at Europe's table.",
+          "Bring a law for every member, money for a country of yours, sanctions, a new member, or who leads the Commission.",
         ] },
       ],
       button: "Begin the web",
@@ -124,9 +153,9 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-26",
     banners: [{
-      title: "Real regions in fifteen countries of Europe",
+      title: "Real regions in thirty-one countries of Europe",
       items: [
-        "Italy, Poland, Ukraine, Romania, the Netherlands, Belgium, the Czech Republic, Greece, Spain, Portugal, Hungary, Austria, Bulgaria, Denmark and Slovakia are cut into their real regions now, with their own borders: Tuscany, Catalonia, Silesia, Lviv Oblast, Crete, the Algarve, Tyrol.",
+        "Italy, Spain, Poland, Ukraine, Romania, the Netherlands, Belgium, the Czech Republic, Greece, Portugal, Sweden, Norway, Hungary, Belarus, Austria, Switzerland, Serbia, Bulgaria, Denmark, Finland, Slovakia, Ireland, Croatia, Lithuania, Latvia, Estonia, Slovenia, Macedonia, Albania, Moldova and Bosnia and Herzegovina are cut into their real regions now, with their own borders: Tuscany, Catalonia, Silesia, Lviv Oblast, Crete, Lapland, County Cork, Tyrol.",
         "Press a region to see how many people live there, how many are out of work and what is made there per person. The figures are the real ones from around the start of 2016.",
         "No land changes hands. A game you've already begun keeps what happened in the old regions, shared out over the new ones.",
       ],

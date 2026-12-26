@@ -10,7 +10,7 @@ import { glasses, earrings } from "./extras.js"; import { tuckedAway, gathered, 
 import { createPress, pressOn } from "../move/press.js";
 import { aside, draping, following } from "./drape.js"; import { above, endAt, hidden, inside, intoBoot, pairUp, rims } from "./layers.js";
 import { unpackSculpt } from "./sculpt.js"; import { Clay, patchOf } from "./clay.js";
-import { soundHead, openHead, fitHead, underHead, headGeometry, headMaterial, paintHead, seat } from "./heads.js";
+import { WHOLE_HEADS, soundHead, openHead, fitHead, underHead, headGeometry, headMaterial, paintHead, seat } from "./heads.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
 import { FAMILIES, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOURS, LID_COLOURS, WARDROBE, DEFAULT_LOOK, FACE_KEYS, BEAUTY, SCARS, spotOf } from "./names.js";
 export { WHOLE_HEADS } from "./heads.js";
@@ -147,7 +147,7 @@ class Person {
   #fitHead(live = false) {
     const w = this.whole, f = this.figure, fit = fitHead(f, w.got, live ? w.fit : null, this.look?.heads?.[w.key]?.shape), g = w.mesh.geometry.attributes, u = w.mesh.material.userData.u; w.fit = fit; w.seat = null; w.under = underHead(f, fit);
     g.position.array.set(fit.pos); g.position.needsUpdate = true; if (fit.turn || w.turned) { g.normal.array.set(fit.turn ?? w.got.data.nor); g.normal.needsUpdate = true; w.turned = Boolean(fit.turn); } g.skinIndex.array.set(fit.si); g.skinWeight.array.set(fit.sw); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true; u.cut.value.set(fit.cut, fit.fade); u.unit.value = fit.unit;
-    const p = this.body.geometry.attributes.position; w.under.sink(p.array); p.needsUpdate = true;
+    const p = this.body.geometry.attributes.position; if (!this.off?.bones.has("head")) w.under.sink(p.array); p.needsUpdate = true;
     const { lobe: [x, y, z], eye, ...at } = fit.lies; this.mouth = { ...f.mouth, ...at, lobeL: [x, y, z], lobeR: [-x, y, z], earL: [x, y + .030, z], earR: [-x, y + .030, z] }; this.eyes = { left: eye, right: [-eye[0], eye[1], eye[2]] }; this.eyeL.position.fromArray(this.eyes.left); this.eyeR.position.fromArray(this.eyes.right);
   }
   /** What is got hold of to shape them by hand; and what stands in for his skin where his underwear always is. */
@@ -452,7 +452,7 @@ class Person {
       const shows = new Uint8Array(d.bodyV.length); for (let i = 0; i < all.length; i++) if (!hide[(i / 6) | 0]) shows[all[i]] = 1;
       for (let i = 0, L = d.bodyL; i < L.length; i += 3) if (shows[L[i]] || shows[L[i + 1]] || shows[L[i + 2]]) { out.push(L[i], L[i + 1], L[i + 2]); for (let k = i; k < i + 3; k++) if (!shows[L[k]]) tuck.array[L[k]] = 255; }   // (its corners under cloth are drawn in)
     } else for (let i = 0; i < all.length; i++) if (!hide[(i / 6) | 0]) out.push(all[i]);
-    tuck.needsUpdate = true; if (this.whole) { const { gone } = this.whole.under; let n = 0; for (let i = 0; i < out.length; i += 3) if (!gone(out[i], out[i + 1], out[i + 2])) { out[n++] = out[i]; out[n++] = out[i + 1]; out[n++] = out[i + 2]; } out.length = n; }   // (our neck ends inside his)
+    tuck.needsUpdate = true; if (this.whole && !this.off?.bones.has("head")) { const { gone } = this.whole.under; let n = 0; for (let i = 0; i < out.length; i += 3) if (!gone(out[i], out[i + 1], out[i + 2])) { out[n++] = out[i]; out[n++] = out[i + 1]; out[n++] = out[i + 2]; } out.length = n; }   // (our neck ends inside his)
     this.body.geometry.setIndex(attr(Uint16Array.from(out), 1));
     // what is well under a jumper's hem is not drawn either, so trousers never come through a top
     const { top, bottom } = this.worn, tucks = this.#tucks() && !bottom.through, tucked = top && !tucks && bottom?.lap && !bottom.through;
@@ -480,7 +480,7 @@ class Person {
     this.#cut();
   }
   /** Parts of the body taken off (parts/pieces.js): null, or { bones: a Set of the bones gone, body, head: which points of each mesh are gone }. */
-  takeOff(off = null) { this.off = off; this.#cover(); }
+  takeOff(off = null) { const had = Boolean(this.off?.bones.has("head")), gone = Boolean(off?.bones.has("head")); this.off = off; if (this.whole && had !== gone) this.setShape(this.shape); this.#cover(); }   // (our neck, which ends inside a whole head, is there again without it)
   #cut() {
     const { off } = this, cut = (mesh, gone, whole) => { const from = whole ?? mesh.geometry.index.array, keep = []; for (let i = 0; i < from.length; i += 3) if (!gone || !(gone(from[i]) || gone(from[i + 1]) || gone(from[i + 2]))) keep.push(from[i], from[i + 1], from[i + 2]); mesh.geometry.setIndex(attr(from.constructor.from(keep), 1)); };
     if (off || this.wasOff) { this.wholeHead ??= this.head.geometry.index.array; cut(this.head, off?.head && ((v) => off.head[v]), this.wholeHead); if (off?.body) cut(this.body, (v) => off.body[v]); }
@@ -496,7 +496,7 @@ class Person {
   /** The skin's own material, so that added parts can match it; and a bone to hang them on. */
   get skinMaterial() { return this.skin; }
   get skinHex() { return "#" + this.skin.userData.u.tone.value.getHexString(); }
-  get hairHex() { return "#" + this.skin.userData.u.hairTone.value.getHexString(); }
+  get hairHex() { const own = this.whole && WHOLE_HEADS.find((h) => h.key === this.whole.key); if (own?.hair && !own.bald) return own.hair; return "#" + this.skin.userData.u.hairTone.value.getHexString(); }
   anchor(bone) { return this.bones[bone]; }
   setFace(face) {
     const f = this.face; Object.assign(f, face); const all = whole(f, this.shown ??= {}), get = (k) => all[k] || 0;

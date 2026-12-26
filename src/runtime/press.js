@@ -19,10 +19,12 @@ import { beforeLaunch, normalizeVentures } from "./ventures.js";
 import { buildTitle, productOf } from "./workshopRecords.js";
 import { canJoin, takeUp, withJoined } from "./ventureReach.js";
 import { HOME_KINDS, homeKindOf } from "./homeRise.js";
+import { mediaFor } from "./mediaDoor.js";
 import { MOMENTS, momentDue, momentNamed, momentTitle, momentTold } from "./moments.js";
 import { cityOf } from "./countryLife.js";
 import { statsAtWork, withReason } from "./yourStats.js";
 import { fortuneOf, livingHomeOf, parseAmount, withMoneyIn, withMoneyOut, worthOf } from "./character.js";
+import { doorSays } from "./doorsSay.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -159,8 +161,9 @@ export const storyOf = (world, { build = "", venture = "" } = {}) => {
 };
 // The chance an outlet of this size says yes, 0 to 1, and in a word.
 // (Who he knows opens a door: Connections, yourStats.js.)
-const needOf = (world, size) => PRESS_SIZES[sizeOf(size)].need - statsAtWork(world).press;
-export const pressOdds = (world, size, about = {}) => Math.max(0, Math.min(1, (storyOf(world, about) + LUCK - needOf(world, size)) / LUCK));
+// (And a woman of his in the media, where she is: mediaDoor.js.)
+const needOf = (world, size, outlet = "") => { const { less, always } = mediaFor(world, sizeOf(size), outlet); return always ? -Infinity : PRESS_SIZES[sizeOf(size)].need - statsAtWork(world).press - less; };
+export const pressOdds = (world, size, about = {}) => Math.max(0, Math.min(1, (storyOf(world, about) + LUCK - needOf(world, size, about.outlet)) / LUCK));
 export const oddsWord = (odds) => (odds >= 0.85 ? "Very likely" : odds >= 0.5 ? "Likely" : odds >= 0.15 ? "They might" : odds > 0 ? "A long shot" : "Not yet: get better known first");
 const biggestFor = (world, about) => Object.keys(PRESS_SIZES).filter((size) => pressOdds(world, size, about) > 0).at(-1) || "";
 
@@ -233,17 +236,19 @@ export const pressComing = (world, to) => {
   const due = press.filter((entry) => entry.status === "waiting" && entry.date && isGameDate(to) && diffGameDays(entry.date, to) >= 0).sort((a, b) => diffGameDays(b.date, a.date));
   // As known as each before it leaves him: one runs after another.
   let fame = fameOf(world);
+  // (A woman of his in fame, where he lives: fourDoors.js.)
+  const draws = doorSays("partyDraws", world);
   const ran = press.filter((entry) => entry.status === "out");
   return due.map((entry) => {
     const weight = weightOf(entry);
-    const yes = entry.kind !== "interview" || entry.sure === true || storyOf(world, entry) + chance(`${entry.id}|answer`) * LUCK >= needOf(world, entry.size);
+    const yes = entry.kind !== "interview" || entry.sure === true || storyOf(world, entry) + chance(`${entry.id}|answer`) * LUCK >= needOf(world, entry.size, entry.outlet);
     if (!yes) return { entry, yes };
     const thing = buildNamed(world, entry.build);
     const app = ventureNamed(world, entry.venture);
     const quality = entry.kind === "party" ? 70 : thing ? productOf(thing).quality : app ? app.quality : 60;
     const roll = chance(`${entry.id}|went`);
     const listed = MOMENTS[entry.size]?.sort === "list";
-    const verdict = !listed && roll < 0.25 - quality * 0.0018 ? "bad" : roll < 0.45 ? "fine" : roll < 0.85 ? "good" : "great";
+    const verdict = !listed && roll < 0.25 - quality * 0.0018 ? (entry.kind === "interview" && mediaFor(world, entry.size, entry.outlet).fair ? "fine" : "bad") : roll < 0.45 ? "fine" : roll < 0.85 ? "good" : "great";
     // The same thing again is old news: the second time half, the third a third; a new Mark or a new release is fresh, and a
     // bigger name after a smaller one, or a piece after a showing, is no repeat.
     const released = app ? app.releases.filter((rel) => rel.status === "out" && rel.date && !rel.test).map((rel) => rel.date).sort((a, b) => diffGameDays(b, a)).at(0) || "" : "";
@@ -256,7 +261,7 @@ export const pressComing = (world, to) => {
     const after = Math.max(fame, Math.min(weight.to, fame + Math.max(verdict === "bad" ? 0 : share >= 0.5 ? 1 : 0, points)));
     const joins = app && canJoin(app);
     const users = !joins ? 0 : verdict === "bad" ? -Math.round(app.audience * 0.02 * share * (weight.buzz + 0.5)) : Math.round(weight.users * takeUp(app) * LIFT[verdict] * share * size * (entry.build && entry.kind !== "moment" ? 0.5 : 1));
-    const done = { entry, yes, verdict, users, fame: Math.round(after - fame), buzz: joins ? Math.round(weight.buzz * LIFT[verdict] * share * (entry.build && entry.kind !== "moment" ? 0.7 : 1) * 100) / 100 : 0, guests: entry.kind === "party" ? weight.guests : 0, connections: entry.kind === "party" ? Math.max(0, Math.round(weight.connections * share * (verdict === "bad" ? 0 : LIFT[verdict]))) : 0 };
+    const done = { entry, yes, verdict, users, fame: Math.round(after - fame), buzz: joins ? Math.round(weight.buzz * LIFT[verdict] * share * (entry.build && entry.kind !== "moment" ? 0.7 : 1) * 100) / 100 : 0, guests: entry.kind === "party" ? Math.round(weight.guests * draws) : 0, connections: entry.kind === "party" ? Math.max(0, Math.round(weight.connections * draws * share * (verdict === "bad" ? 0 : LIFT[verdict]))) : 0 };
     fame = after;
     ran.push({ ...entry, status: "out" });
     return done;

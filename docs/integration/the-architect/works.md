@@ -17,6 +17,16 @@
 - **What the story was told stands:** the turn does it again as it was told (`given.web`) and works nothing out twice.
 - **Nobody is made by the game.** `introductionWords` gives the words for "Somebody new, who fits this", so his AI makes her up when he presses it, as it does today.
 
+## Nobody special (part 5b)
+
+![Ruby Lane on her way into law, and what of his she runs](nobody-special.webp)
+
+One who is nobody special does the same four things, and nowhere is she told as lacking anything: her line says who she is and what she does.
+
+- **You help her up:** he picks any class, his own among them, and says how she gets there in his own words ("I pay for her course"). In a season (90 days) she has a place of her own in it, Local, and goes on from there like anybody. She needs a town or a borough. `withJob(world, her, "rise", { date, into, how })`; `into` and `how` are on her row until she is there. Another class picked starts the season again.
+- **She runs something of his:** a company of his and her pay a year, from her own panel. It is the company's own director line (CEO), so its card, its salaries and what a CEO does are as they were. A company with no account of its own pays nobody, and the panel says so.
+- **His AI:** "She is on her way into law: I pay for her course." in place of "She is on her way up": no line more, his own words 120 characters at most.
+
 ## For the page (part 7)
 
 | To | Call |
@@ -37,4 +47,3 @@
 
 - **The first introduction comes a month after he asks for it.** The plan says one a month and not when the first is.
 - **A wife on board brings two a month:** part 5's, where `EVERY` is asked for by who she is.
-- **Whoever is nobody special rises only once he has given her a class:** the rest is part 5b.

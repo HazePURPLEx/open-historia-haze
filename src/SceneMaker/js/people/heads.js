@@ -74,9 +74,9 @@ export const paintHead = (material, { data: { meta } }, { skin, eyes } = {}) => 
 };
 
 /** Its skin and hair. The lids are painted over the open eyes as they shut (`blink`, his left and right); a smile lifts the corners of the mouth and the cheeks. The edge at the neck fades into the skin of the body. */
-export const headMaterial = ({ data: { meta, dark }, map, slopes }) => {
+export const headMaterial = ({ data: { meta, dark }, map, slopes }, like = null) => {
   const m = new MeshStandardMaterial({ map, normalMap: slopes, roughnessMap: slopes, metalness: 0, roughness: 1, transparent: true }); m.normalScale.setScalar(meta.slopes ?? 1);
-  const u = m.userData.u = { cut: { value: new Vector2(-9, .01) }, blink: { value: new Vector2() }, smile: { value: 0 }, unit: { value: .0286 }, lid: { value: new Vector3(...meta.lid) }, corner: { value: new Vector2(...meta.corner) }, hairTone: { value: new Vector3() }, nose: { value: dark ? 1 : 0 }, skinBy: { value: new Vector3(1, 1, 1) }, skinOf: { value: new Color(meta.skin) }, iris: { value: new Vector3(...(meta.iris ?? [1, 0, 0])) }, irisBy: { value: new Vector4() } };
+  const u = m.userData.u = { cut: { value: new Vector2(-9, .01) }, blink: { value: new Vector2() }, smile: { value: 0 }, unit: { value: .0286 }, lid: { value: new Vector3(...meta.lid) }, corner: { value: new Vector2(...meta.corner) }, hairTone: { value: new Vector3() }, nose: { value: dark ? 1 : 0 }, skinBy: { value: new Vector3(1, 1, 1) }, skinOf: { value: new Color(meta.skin) }, iris: { value: new Vector3(...(meta.iris ?? [1, 0, 0])) }, irisBy: { value: new Vector4() }, ...like };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vHead;varying float vUp;attribute vec3 hp;attribute float under,dark;varying float vUnder,vDark,vSide;uniform float smile,unit,nose;uniform vec2 corner;")

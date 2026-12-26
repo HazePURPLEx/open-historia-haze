@@ -174,7 +174,8 @@ export const lawsBlock = (laws, { round: current = 0 } = {}) => {
     lines.push("[Laws in force] Laws changed in play: what a country's government has passed beyond the law it had (which you know). Each is binding in its own country and shapes what happens there: officials enforce it, institutions are built or changed to carry it out, people obey it, evade it, profit from it or protest it, and its effects on the economy, society, politics and the military show in the events, as real laws do. Other countries know of it and react as their interests say. Where a law and the events of a period meet, the events show the law at work; a law is never silently ignored.");
     const countries = [...new Set(inForce.map((law) => law.country))];
     for (const country of countries) {
-      lines.push(`${country}:`);
+      // (The Union's are law in each of its members: theUnion.js.)
+      lines.push(`${country}${country === "European Union" ? " (law in every member)" : ""}:`);
       const own = inForce.filter((entry) => entry.country === country);
       for (const area of LAW_AREAS) {
         const here = own.filter((law) => law.area === area);
