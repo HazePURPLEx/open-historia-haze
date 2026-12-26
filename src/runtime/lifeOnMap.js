@@ -17,6 +17,7 @@ import { findPerson, normalizeCircle } from "./circle.js";
 import { residentsOf } from "./property.js";
 import { normalizePlaceText } from "./placeSearch.js";
 import { dayPlan, normalizeSchedule } from "./schedule.js";
+import { supplierNamed, SUPPLIERS } from "./turf/supplierList.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 
 const oneLine = (value, most = 160) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -50,6 +51,9 @@ const kilometres = (a, b) => {
   return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
 };
 
+// Where each supplier's town is (runtime/turf/supplierList.js), by its name with its country: not the bigger town of that name elsewhere, and nobody is asked.
+const SUPPLIER_TOWNS = new Map(SUPPLIERS.map(({ town, country, lng, lat }) => [normalizePlaceText(`${town}, ${country}`), { lng, lat, name: town, spot: false }]));
+
 // A finder of places by name: `entries` the map's places as the search bar builds them (runtime/placeSearch.js
 // buildLocalPlaceEntries: cities, structures, countries), `regions` the scenario's region catalog ({ name, lng, lat }),
 // `remembered` his pinned places (character.places). Returns (name) => { lng, lat, name, spot } or null: `spot` true
@@ -71,7 +75,7 @@ export const placeFinder = ({ entries = [], regions = [], remembered = [] } = {}
     const found = byName.get(normalizePlaceText(said));
     return found ? { lng: found.lng, lat: found.lat, name: found.name, spot: found.spot } : null;
   };
-  const exactOrParts = (said) => exact(said) || partsOf(said).map(exact).find(Boolean) || null;
+  const exactOrParts = (said) => exact(said) || SUPPLIER_TOWNS.get(normalizePlaceText(said)) || partsOf(said).map(exact).find(Boolean) || null;
   const pins = new Map();
   for (const place of remembered ?? []) {
     const key = normalizePlaceText(place?.name);
@@ -363,7 +367,8 @@ export const lifePlacesOf = (world, from, to, find) => {
     if (where && where !== "away") add(locate(where) || (plan?.near ? locate(plan.near) : null), `where he is on ${addGameDays(from, day)}`);
   }
   const { things, towns } = lifeOnMap(world, isGameDate(from) ? from : "", locate);
-  for (const thing of things) add(thing, `${thing.kind}: ${thing.name}`);
+  // (Not a supplier's: he buys from somebody in Colombia, and Colombia is no more a part of his life for the AI than it was.)
+  for (const thing of things) if (thing.kind !== "people" || !supplierNamed(thing.name)) add(thing, `${thing.kind}: ${thing.name}`);
   for (const town of towns) add(town, `home: ${town.name}`);
   return points;
 };

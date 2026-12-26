@@ -24,6 +24,7 @@ import { countryNamed } from "./regions/whereSaid.js";
 import { provinceOfBranch } from "./ventureAbroad.js";
 import { VENTURE_KINDS, isPlace, normalizeVentures, ownerOf, venturesOwners } from "./ventures.js";
 import { hisArmies } from "./wars.js";
+import { suppliersOf } from "./turf/suppliers.js";
 import { workersOf } from "./workers.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -79,7 +80,9 @@ export const ownedOnMap = (world, { date = "", find = null, provinceAt: regionAt
   };
   // Who and where, as they were: the people in his life, where he studies and works.
   const idOf = { study: (name) => c.studies.find((one) => one.name === name)?.id, job: (name) => c.jobs.find((one) => one.name === name)?.id };
-  for (const one of life.things) if (!HIS.has(one.kind)) put(one, { ...one, id: (idOf[one.kind] ? idOf[one.kind](one.name) : findPerson(circle, one.name)?.id) || "" });
+  // (A supplier he has met has an icon of their own.)
+  const sellers = new Set(suppliersOf(world).filter((one) => one.met).map((one) => fold(one.name)));
+  for (const one of life.things) if (!HIS.has(one.kind)) put(one, { ...one, look: sellers.has(fold(one.name)) ? "supplier" : one.look, id: (idOf[one.kind] ? idOf[one.kind](one.name) : findPerson(circle, one.name)?.id) || "" });
 
   // Where he lives, on the map: its own spot, else its town. What he runs from home is there.
   const lived = c.possessions.find((item) => item.home && isProperty(item) && !item.heldBy), home = (lived && propertyAt(lived, locate)) || locate(world?.schedule?.settings?.home) || null;
