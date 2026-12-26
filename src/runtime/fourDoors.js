@@ -6,8 +6,8 @@
 //   fame     his parties draw more         he gets known 10% faster      30%, and what he launches starts bigger  known abroad as he is at home
 //   law      held, he's out in half        what was seized comes back    a contract torn up is honoured           another country's case against
 //            the time                                                                                             him falls
-//   army                                                                 soldiers never seize what is his there   the friends of whoever he
-//                                                                                                                 attacks come later
+//   army     his army costs 10% less to    20%                           30%, and soldiers never seize what is    the friends of whoever he
+//            keep, wherever it is                                        his there                                attacks come later
 //   science  her lab works for him         research 10% faster           15%                                      20%, and going up on others'
 //                                                                                                                 rockets costs him nothing
 //
@@ -15,13 +15,15 @@
 // standoff.js asks here, and wars.js, science.js, press.js, ventures.js, techAtWork.js, grip.js and space/program.js by way of doorsSay.js. Pure.
 import { doorsSay } from "./doorsSay.js";
 import { homeSpot, placeSaid, spotOf } from "./webPlaces.js";
-import { doorAt, LOCAL, NATIONAL, openDoors, REGIONAL, WORLD } from "./theWeb.js";
+import { quietIn } from "./theUnion.js";
+import { doorAt, LOCAL, NATIONAL, openDoors, REGIONAL, SECOND_ADDS, WORLD } from "./theWeb.js";
 
 // EVERY FIGURE OF THESE FOUR. (The planner's, but for those marked: the plan gives those no figure.)
 const KNOWN = Object.freeze([0, 0, 0.1, 0.3, 0.3]), FASTER = Object.freeze([0, 0, 0.1, 0.15, 0.2]);
 const GUESTS = 0.5;             // mine: how many more come to a party
 const LAUNCH = 0.3;             // mine: how much bigger what he launches starts, as with what makes him known
 const LAB = 25;                 // mine: how good her lab is, of 50: the middle of what one of his own can be
+const ARMY_LESS = Object.freeze([0, 0.1, 0.2, 0.3, 0.3]); // of what his units cost to keep, by the highest of them, wherever she is and wherever they are
 const LATER = 30;               // mine: days more before the friends of whoever he attacks are there
 export const COMES_BACK = 7;    // mine: days till a court has what was seized handed back
 
@@ -55,6 +57,9 @@ export const caseFalls = (world, country) => { if (!world?.web || homeSpot(world
 export const neverSeized = (world, country) => at(world, "army", { country }).level >= NATIONAL;
 export const friendsLater = (world, country) => { const there = at(world, "army", { country }); return there.level >= WORLD ? Math.round(LATER * there.strength) : 0; };
 
+// What part of its keep his army is spared, over all of it: Claude C's answer of 26 December 2026. A second woman makes it half as much again.
+export const armyCheaper = (world) => { const women = openDoors(world).filter((one) => one.door === "army"); return women.length ? ARMY_LESS[Math.max(...women.map((one) => one.level))] * (women.length > 1 ? 1 + SECOND_ADDS : 1) : 0; };
+
 // --- Science ------------------------------------------------------------------------------------------------------------------------------------
 // A lab of hers works for him on what he researches with no lab of his own: one for each of them, the first begun first. Its place, or null.
 export const labOfHers = (world, projects, project) => {
@@ -66,4 +71,4 @@ export const labOfHers = (world, projects, project) => {
 export const researchFaster = (world, { location = "", spot = null } = {}) => { if (!world?.web) return 1; const here = at(world, "science", spot || spotOf(world, location)); return more(FASTER[here.level], here); };
 export const ridesFree = (world) => at(world, "science", world?.web ? homeSpot(world) : null).level >= WORLD;
 
-doorsSay({ partyDraws, knownFaster, startsBigger, knownAbroad, friendsLater, labOfHers, researchFaster, ridesFree });
+doorsSay({ partyDraws, knownFaster, startsBigger, knownAbroad, friendsLater, quietIn, armyCheaper, labOfHers, researchFaster, ridesFree });

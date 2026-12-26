@@ -38,7 +38,7 @@ import { lineBody, taggedLine } from "./recordLine.js";
 import { voteNight } from "./regions/votesHere.js";
 import { PARTY_CALLED, SEATS } from "./seats.js";
 import { HIS, NATIONAL, WORLD, classOf, womanOf, womenOf } from "./theWeb.js";
-import { COMMISSION, EU_KINDS, EUROPE, GROUPS, LEANS, PARLIAMENT, TABLE, aboutProblem, hisInEurope, inEurope, isEurope, leanSaid, membersNow, needsAll, parliamentOn, tableHis, tableOn, titleFor, unionDone } from "./theUnion.js";
+import { COMMISSION, EU_KINDS, EUROPE, GROUPS, LEANS, PARLIAMENT, TABLE, aboutProblem, europeIsHis, hisInEurope, inEurope, isEurope, leanSaid, membersNow, needsAll, parliamentOn, tableHis, tableOn, titleFor, unionDone } from "./theUnion.js";
 import { countryNow } from "./votes.js";
 import { laterVote } from "./votesLater.js";
 
@@ -347,12 +347,13 @@ const votedOn = (state, { date, from, given }) => {
 export const houseStops = (world, { from = "", to = "" } = {}) => openHouseVotes(world).filter((vote) => compareGameDates(vote.date, from) > 0 && (!to || compareGameDates(vote.date, to) <= 0)).map((vote) => ({ id: vote.id, name: vote.title, date: vote.date, country: vote.country, sides: [], pushes: [] }));
 
 // --- What the AI is told, and what it files ----------------------------------------------------------------------------------------------------------------
-// i18n-ignore-start: told to the AI. One line for each vote that stands, and nothing while none does.
-export const houseLines = (world, { date = "", advisor = false } = {}) => openHouseVotes(world).filter((vote) => compareGameDates(vote.date, date) > 0).map((vote) => {
+// i18n-ignore-start: told to the AI. One line for each vote that stands, and nothing while none does. And while all Europe is his, what no member does.
+const QUIET_EUROPE = "The European Union is his: no member arrests him, brings sanctions on him or comes to another's help against him.";
+export const houseLines = (world, { date = "", advisor = false } = {}) => [...(europeIsHis(world) ? [QUIET_EUROPE] : []), ...openHouseVotes(world).filter((vote) => compareGameDates(vote.date, date) > 0).map((vote) => {
   const her = womanOf(world, vote.by)?.name || (isEurope(vote.country) && vote.by ? withThe(vote.by) : "somebody"), where = kindOf(world, vote.country) === "circle" ? `decided by whoever is listened to in ${withThe(vote.country)}` : `voted on in ${withThe(vote.country)}`, parties = seatsNow(world, vote.country, { date }).flatMap((one) => one.parties.map((party) => party.name)).filter((name, at, all) => all.indexOf(name) === at);
   const ask = !advisor || countOf(world, vote, { date }).said ? "" : kindOf(world, vote.country) === "circle" ? ` Is it a small thing to them or a big one? [HOUSE] ${vote.title} | size: small or big.` : ` Which way would each party go? [HOUSE] ${vote.title} | for: <parties> | against: <parties> | split: <parties>${kindOf(world, vote.country) === "two" ? " | president: signs or refuses" : isEurope(vote.country) && !needsAll(vote) ? " | countries: most for, split or most against" : ""}, of ${parties.join(", ")}.`;
   return `${vote.title}, ${vote.kind === "government" ? `to bring the government down for ${vote.next}, ` : ""}brought by ${her}, is ${where} on ${formatGameDateReadable(vote.date, "D MMMM YYYY")}. The game counts it: never tell how it went before that day.${ask}`;
-});
+})];
 // i18n-ignore-end
 const HOUSE = taggedLine("HOUSE");
 // "[HOUSE] <title> | for: … | against: … | split: … | president: …" (or "| size: …", in a circle) of the Advisor's: { world, changed, notes, reply }. It says which way parties go and nothing else, and

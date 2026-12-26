@@ -8,7 +8,7 @@ import { armyName, awayOf, canMarchOn, forcesOf, marchOdds, marchesOf, whoGoes, 
 import { withThe } from "../../../runtime/hisOffice.js";
 import { withRecordChange } from "../../../runtime/recordChanges.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
-import { comingOf, normalizeUnits, readyOf, soldiers, unitTerms } from "../../../runtime/units.js";
+import { comingOf, keepPart, normalizeUnits, readyOf, soldiers, unitTerms } from "../../../runtime/units.js";
 import { pounds, withUnitsGone, withUnitsMade } from "../../../runtime/unitsMade.js";
 import { conditionWord } from "../../../runtime/warForces.js";
 import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
@@ -29,7 +29,7 @@ function Unit({ unit, world, date, force, busy, write, player }) {
     </div>
     {more !== null && <form className="oh-war-form" onSubmit={(event) => { event.preventDefault(); void write((now) => withUnitsMade(now, player, unit, many, { date })).then((made) => made && setMore(null)); }}>
       <input aria-label="How many" inputMode="numeric" value={more} onChange={(event) => { const digits = event.target.value.replace(/\D/g, "").slice(0, 8); setMore(digits ? count(Number(digits)) : ""); }} />
-      <p><span data-no-translate>{pounds(unitTerms(unit, many).price)}</span> <span>to make, and</span> <span data-no-translate>{pounds(unitTerms(unit, many).keep)}</span> <span>a month to keep.</span></p>
+      <p><span data-no-translate>{pounds(unitTerms(unit, many).price)}</span> <span>to make, and</span> <span data-no-translate>{pounds(unitTerms(unit, many).keep * keepPart(world))}</span> <span>a month to keep.</span></p>
       <div className="oh-person-press"><button type="submit" disabled={busy || !many}>Make them</button>{ready > away && <button type="button" className="oh-win-quiet" disabled={busy} onClick={() => void write((now) => withUnitsGone(now, unit.name, "", { away: awayOf(now, unit.name) }))}><span>Let all</span> <span data-no-translate>{count(ready - away)}</span> <span>go</span></button>}</div>
     </form>}
   </div>;

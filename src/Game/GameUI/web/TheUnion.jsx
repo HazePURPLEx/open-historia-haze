@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { askAdvisor } from "../../../runtime/quickCommands.js";
 import { countryNow } from "../../../runtime/countryNow.js";
 import { hisCountries, membersOf, nextOf, normalizeHouse, withHouseVote, withLean } from "../../../runtime/theHouse.js";
-import { EUROPE, TABLE_NEEDS, inEurope, membersNow } from "../../../runtime/theUnion.js";
+import { EUROPE, TABLE_NEEDS, europeIsHis, inEurope, membersNow } from "../../../runtime/theUnion.js";
 
 export const UNION_SAID = { law: "A law", money: "Money for a country", sanctions: "Sanctions on a country", lift: "An end to sanctions", member: "A new member", president: "Who leads the Commission", other: "Something else" };
 const LEAN_SAID = { most: "Most for", split: "Split", few: "Most against" }, WHICH = { money: "For which country of yours", sanctions: "On which country", lift: "On which country", member: "Which country joins" };
@@ -18,6 +18,7 @@ export function TheTable({ web, his, held }) {
     <p><b data-no-translate>{his.length}</b> <span>yours, of</span> <span data-no-translate>{all.length}</span>{". "}<span>A law takes</span> <b data-no-translate>{Math.ceil(all.length * TABLE_NEEDS.countries - 1e-9)}</b> <span>with 65 in 100 of the people.</span></p>
     <div>{[...his, ...rest].map((one) => <span key={one} data-his={his.includes(one) ? "" : undefined} data-no-translate>{one}</span>)}</div>
     {held && <p className="oh-house-his">The table is yours: your own countries are enough.</p>}
+    {europeIsHis(world) && <p className="oh-house-his">All of Europe is yours: no member arrests you, puts sanctions on you, or comes to another's help against you.</p>}
     {!his.length && <p>{"A country votes as you ask when you lead it, or somebody you put in front does, or half its House or its circle is yours."}</p>}
     {leads && <p><span>The Commission is led by</span> <b data-no-translate>{leads}</b></p>}
   </section>;

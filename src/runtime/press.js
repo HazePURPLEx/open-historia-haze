@@ -231,7 +231,8 @@ export const withoutPress = (world, id) => withPress(world, pressOf(world).filte
 // --- What comes of it ------------------------------------------------------------------------------------
 // Each whose day falls by `to`, as it turns out in `world`, the game before the period: [{ entry, yes, verdict, users,
 // fame, buzz }]. The story is told these, and the same ones are then settled.
-export const pressComing = (world, to) => {
+// (`kindly`: the id of one that a woman of his has had printed for him, onceAMonth.js: it goes well.)
+export const pressComing = (world, to, { kindly = "" } = {}) => {
   const press = pressOf(world);
   const due = press.filter((entry) => entry.status === "waiting" && entry.date && isGameDate(to) && diffGameDays(entry.date, to) >= 0).sort((a, b) => diffGameDays(b.date, a.date));
   // As known as each before it leaves him: one runs after another.
@@ -248,7 +249,7 @@ export const pressComing = (world, to) => {
     const quality = entry.kind === "party" ? 70 : thing ? productOf(thing).quality : app ? app.quality : 60;
     const roll = chance(`${entry.id}|went`);
     const listed = MOMENTS[entry.size]?.sort === "list";
-    const verdict = !listed && roll < 0.25 - quality * 0.0018 ? (entry.kind === "interview" && mediaFor(world, entry.size, entry.outlet).fair ? "fine" : "bad") : roll < 0.45 ? "fine" : roll < 0.85 ? "good" : "great";
+    const verdict = kindly && entry.id === kindly ? (roll < 0.85 ? "good" : "great") : !listed && roll < 0.25 - quality * 0.0018 ? (entry.kind === "interview" && mediaFor(world, entry.size, entry.outlet).fair ? "fine" : "bad") : roll < 0.45 ? "fine" : roll < 0.85 ? "good" : "great";
     // The same thing again is old news: the second time half, the third a third; a new Mark or a new release is fresh, and a
     // bigger name after a smaller one, or a piece after a showing, is no repeat.
     const released = app ? app.releases.filter((rel) => rel.status === "out" && rel.date && !rel.test).map((rel) => rel.date).sort((a, b) => diffGameDays(b, a)).at(0) || "" : "";
@@ -267,9 +268,8 @@ export const pressComing = (world, to) => {
     return done;
   });
 };
-// Onto the world after the period. `before`: the world the story was told from. { world, notes }
-export const settlePress = (world, to, { before = world, player = "" } = {}) => {
-  const coming = pressComing({ ...before, deals: { ...(before?.deals || {}), press: pressOf(world) } }, to);
+// What each of them that is due brings: { world, notes }.
+const settled = (world, coming, to) => {
   const notes = [];
   let next = world;
   for (const { entry, yes, verdict, users, fame, buzz, connections } of coming) {
@@ -291,6 +291,18 @@ export const settlePress = (world, to, { before = world, player = "" } = {}) => 
     next = withPress(next, pressOf(next).map((one) => (one.id === entry.id ? { ...one, status: "out", verdict, users: joined?.gained || 0, fame: rose } : one)));
     notes.push(`${pressTitle(entry)} ${wentSaid(entry, verdict)}${joined?.gained ? `, ${joined.gained > 0 ? "+" : ""}${count(joined.gained)} for ${app.name}` : ""}${rose ? `, ${PROFILE} +${rose}` : ""}`);
   }
+  return { world: next, notes };
+};
+// A piece about him that a woman of his has had printed today, and what it brings him: { world, note }. Nothing else that is due is touched.
+export const printedToday = (world, { id, outlet, size, about = "", mention = "" }, { date = "" } = {}) => {
+  const others = pressOf(world), waiting = others.filter((entry) => entry.status === "waiting"), piece = { id, kind: "interview", outlet, size: sizeOf(size), ...subject(world, about, mention), status: "waiting", sure: true, made: date, date };
+  const alone = withPress(world, [...others.filter((entry) => entry.status !== "waiting"), piece]), { world: next, notes } = settled(alone, pressComing(alone, date, { kindly: id }), date);
+  return { world: waiting.length ? withPress(next, [...pressOf(next), ...waiting]) : next, note: notes[0] || "" };
+};
+// Onto the world after the period. `before`: the world the story was told from. { world, notes }
+export const settlePress = (world, to, { before = world, player = "" } = {}) => {
+  const { world: after, notes } = settled(world, pressComing({ ...before, deals: { ...(before?.deals || {}), press: pressOf(world) } }, to), to);
+  let next = after;
   // A big moment he is asked to, by how he stood when its story was told.
   const asked = momentComing(before, { player, date: to });
   if (asked && !hadMoments(next).includes(asked.size)) {
