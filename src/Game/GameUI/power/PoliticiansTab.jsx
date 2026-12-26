@@ -6,8 +6,11 @@
 // A real politician has only what is public.
 import React, { useState } from "react";
 import { diffGameDays, formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { bornInPower } from "../../../runtime/inPower/born.js";
+import { canEditLook } from "../../../runtime/lookAlone.js";
 import { askAdvisor } from "../../../runtime/quickCommands.js";
 import { mix } from "../../PoliticalMap/paint.js";
+import { EditLook } from "../editLook.jsx";
 import { FacePick, PhotoOr } from "../people/FacePhoto.jsx";
 import { openPersonPage, openTextsWith } from "../personOpen.js";
 
@@ -33,7 +36,9 @@ function PersonCard({ person, famous, onOpen }) {
   </button>;
 }
 
-export function PersonPage({ person, listens, famous = false, date = "", onBack }) {
+// (`world`, `player`, `place`: the game, his own name and the country, for "Edit how they look": the invented ones', met or not. A year of birth is kept of each, inPower/born.js.)
+export function PersonPage({ person, listens, famous = false, date = "", world = null, player = "", place = "", onBack }) {
+  const born = person.real ? "" : bornInPower(person.id), look = born && world ? canEditLook(world, person.name, date, { born }) : null;
   // (What they did in the spring is not news in July.)
   const lately = person.lately.filter((one) => !date || (diffGameDays(one.date, date) ?? 0) <= STALE);
   const light = mix(colourOf(person), "#ffffff", 0.45), first = person.name.split(" ").at(-1);
@@ -49,6 +54,7 @@ export function PersonPage({ person, listens, famous = false, date = "", onBack 
           {person.met
             ? <><button type="button" data-strong="" onClick={() => openTextsWith({ name: person.name, role: person.role })}>Message them</button><button type="button" onClick={() => openPersonPage(person.name)}>Their page in your circle</button></>
             : <button type="button" data-strong="" onClick={() => askAdvisor(`I find a way to meet ${person.name}, ${person.role}.`)}>Get to meet them</button>}
+          {look?.shown && <EditLook name={person.name} you={player} ready={look.ready} why={look.why} world={world} date={date} born={born} origin={place} />}
         </div>
       </div>
       <Stands person={person} />
@@ -88,9 +94,9 @@ function Group({ name, people, famous, onPerson }) {
     {people.length > FEW && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show fewer" : <><span>Show all</span> <span data-no-translate>{people.length}</span></>}</button>}
   </section>;
 }
-export function PoliticiansTab({ people, person, listensTo, grip, date, onPerson }) {
+export function PoliticiansTab({ people, person, listensTo, grip, date, world = null, player = "", place = "", onPerson }) {
   const one = people.find(({ id }) => id === person), famous = grip.famous;
-  if (one) return <PersonPage person={one} listens={listensTo(one)} famous={famous} date={date} onBack={() => onPerson("")} />;
+  if (one) return <PersonPage person={one} listens={listensTo(one)} famous={famous} date={date} world={world} player={player} place={place} onBack={() => onPerson("")} />;
   const height = grip.step + 1, order = (a, b) => near(a) - near(b) || Math.abs(a.weight - height) - Math.abs(b.weight - height) || b.weight - a.weight;
   const yours = people.filter((each) => each.met), rest = people.filter((each) => !each.met);
   return <div className="oh-people-page">

@@ -88,7 +88,7 @@ export function PowerScreen({ onClose }) {
             : way === "take" ? <TakePart key={`take:${place}`} world={world} place={place} when={when} player={player} round={round} leads={view.grip.leads} front={view.grip.front} masked={view.grip.masked} mine={view.mine} names={polityDisplayName} />
             : way === "army" ? <OwnArmy onDesign={() => go({ tab: "wars", design: true })} world={world} date={date} player={player} beats={when.beats} round={round} names={polityDisplayName} /> : null}
         </StandingTab>}
-        {tab === "politicians" && <PoliticiansTab people={view.people} person={at.person} listensTo={view.listensTo} grip={view.grip} date={date} onPerson={(id) => go({ person: id })} />}
+        {tab === "politicians" && <PoliticiansTab people={view.people} person={at.person} listensTo={view.listensTo} grip={view.grip} date={date} world={world} player={player} place={place} onPerson={(id) => go({ person: id })} />}
         {tab === "votes" && <VotesTab world={world} place={place} names={polityDisplayName} cards={view.cards} later={view.later} leaning={view.leaning} carriers={view.carriers} grip={view.grip} own={view.own} />}
         {tab === "country" && <>
           {counted ? <CountryTab world={world} place={place} date={date} beats={when.beats} onAsk={askAdvisor} /> : <PlainCountry world={world} place={place} when={when} />}

@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { OWN_AGE_FIRST, aloneIn, canEditLook, canEditOwnLook, drawnAs, isAlone } from "./lookAlone.js";
 import { hereNow } from "./sceneMoves.js";
+import { bornInPower } from "./inPower/born.js";
+import { castOf, COUNTRIES_WITH_A_CAST } from "./inPower/index.js";
 
 const date = "2016-03-04";
 const world = { person: { home: "London" }, character: { born: "1990-01-01" }, foundPeople: [], circle: { people: [
@@ -23,6 +25,22 @@ test("whose look can be changed from their page: a grown-up by their records, hi
   assert.deepEqual(canEditLook(unknown, "Mara Finch", date), { shown: true, ready: false, why: OWN_AGE_FIRST });
   assert.equal(canEditLook(unknown, "Teddy Finch", date).shown, false);
   assert.equal(canEditLook({ ...world, character: { born: "2003-01-01" } }, "Mara Finch", date).shown, false, "he is a child himself");
+});
+test("an invented politician he hasn't met: by the year kept of them, and by their card once they have one", () => {
+  const born = bornInPower("gb-okafor");
+  assert.deepEqual(canEditLook(world, "Denise Okafor", date, { born }), { shown: true, ready: true, why: "" });
+  assert.equal(canEditLook(world, "Denise Okafor", date).ready, false, "nothing is known of her without it");
+  assert.equal(canEditLook({ ...world, character: {} }, "Denise Okafor", date, { born }).why, OWN_AGE_FIRST);
+  assert.equal(canEditLook(world, "Teddy Finch", date, { born }).shown, false, "his own card says he is a child");
+  assert.equal(canEditLook(world, "Somebody", date, { born: "2010" }).shown, false);
+  assert.equal(canEditLook(world, "Somebody", date, { born: "1998" }).ready, false, "18 this year, and perhaps not yet");
+});
+test("every invented politician has a year, grown up for long, and no real one has", () => {
+  for (const one of COUNTRIES_WITH_A_CAST.flatMap((country) => castOf(country))) {
+    const born = bornInPower(one.id);
+    if (one.real) assert.equal(born, "", one.name); else assert.ok(Number(born) >= 1940 && Number(born) <= 1990, `${one.name}: ${born}`);
+  }
+  assert.equal(bornInPower("record:somebody"), ""); assert.equal(bornInPower("toString"), "");
 });
 test("a woman or a man: as he made them, or as his records have her; else he is asked", () => {
   const made = [{ id: "a", what: JSON.stringify({ who: "him", npc: "Olu Bright" }) }, { id: "b", what: "{broken" }];

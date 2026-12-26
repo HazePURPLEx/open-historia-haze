@@ -7,9 +7,11 @@ import { anybody } from "../../SceneMaker/js/people/anybody.js";
 import { SceneMakerWindow } from "./sceneStage.jsx";
 
 // `you`: his own name; `name`: whose look; `who`: "him" or "her", which of the maker's two they are; `made`: his people as he has made them.
-export default function LookWindow({ name, who, you, made, world, date, onClose }) {
+// `born`, `origin`: of somebody with no card yet, so that they begin as old as they are and as somebody of that country.
+export default function LookWindow({ name, who, you, made, world, date, born = "", origin = "", onClose }) {
   const here = React.useMemo(() => {
-    const ageOf = agesIn(world, date), one = hereNow({ made, you: who === "him" ? name : "", names: who === "him" ? [] : [name], ageOf });
+    const cards = world?.circle?.people || [], carded = !born || cards.some((card) => String(card?.name || "").trim().toLowerCase() === name.trim().toLowerCase());
+    const ageOf = agesIn(carded ? world : { ...world, circle: { ...world.circle, people: [...cards, { name, born, origin }] } }, date), one = hereNow({ made, you: who === "him" ? name : "", names: who === "him" ? [] : [name], ageOf });
     // A man nobody has made yet looks as his name gives him, as a woman does (people/anybody.js), and not like the man of the ready scenes.
     if (who === "him" && !Object.keys(one.him.look).length && !Object.keys(one.him.shape).length) Object.assign(one.him, anybody("him", name, { age: ageOf(name), from: ageOf.from(name) }));
     return aloneIn(one, who);

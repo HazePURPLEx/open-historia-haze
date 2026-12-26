@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // power/PoliticiansTab.jsx, runtime/inPower/born.js (docs/integration/look-in-power).
+  {
+    id: "2026-12-look-in-power",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Change how a politician looks",
+      items: [
+        "Edit how they look is on the page of every made-up politician in Power, whether you've met them or not. What you save is kept.",
+      ],
+    }],
+  },
   // runtime/sceneRules.js.
   {
     id: "2026-12-advisor-reads-your-rules",
