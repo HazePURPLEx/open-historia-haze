@@ -2,7 +2,7 @@
 // "Group chats with two or more people … a dating app, 18+ only" (the phone plan, HazePURPLEx, 2026-12-16), kept in
 // world.phone beside his conversations (phoneTexts.js normalizePhone):
 //   groups: [{ id, name, members: [names on his cards], messages: [{ from: "player" or a member, text, date, round }],
-//              readTo }]
+//              readTo }]   (`waits` on his last message while nobody has answered it yet: phoneMessages.jsx says what for)
 //   dating: { looking: "women" | "men" | "everyone", profiles: [{ id, name, age, job, bio, looks, personality, likes,
 //              opener, seen: "" | "liked" | "passed", date }] }
 // `likes`: whether they would like him back, settled when they are written and never told before he answers: a match is
@@ -29,10 +29,10 @@ const normalizeGroup = (raw) => {
   const members = [...new Map(list(raw?.members).map((name) => clean(name, 60)).filter(Boolean).map((name) => [fold(name), name])).values()].slice(0, GROUP_MEMBERS_MOST);
   const id = clean(raw?.id, 40);
   if (!id || members.length < 2) return null;
-  const messages = list(raw?.messages).map((message) => {
+  const messages = list(raw?.messages).map((message, index, all) => {
     const text = String(message?.text ?? "").trim().slice(0, 1200);
     const from = message?.from === "player" ? "player" : members.find((name) => fold(name) === fold(message?.from)) || "";
-    return text && from ? { from, text, date: isGameDate(message.date) ? message.date : "", round: whole(message.round), ...(clean(message.plan, 60) ? { plan: clean(message.plan, 60) } : {}) } : null;
+    return text && from ? { from, text, date: isGameDate(message.date) ? message.date : "", round: whole(message.round), ...(clean(message.plan, 60) ? { plan: clean(message.plan, 60) } : {}), ...(message.waits === true && from === "player" && index === all.length - 1 ? { waits: true } : {}) } : null;
   }).filter(Boolean).slice(-GROUP_MESSAGES_MOST);
   return { id, name: clean(raw?.name, 60) || members.map((name) => name.split(" ")[0]).join(", "), members, messages, readTo: Math.min(messages.length, whole(raw?.readTo)) };
 };
@@ -51,6 +51,8 @@ export const withGroupMessages = (phone, id, messages) => {
   const next = [...group.messages, ...messages];
   return put(phone, { ...group, messages: next, readTo: messages.at(-1)?.from === "player" ? next.length : group.readTo });
 };
+// His last message there, read by all of them and left at that.
+export const withGroupLeft = (phone, id) => { const group = groupOf(phone, id); return group ? put(phone, { ...group, messages: group.messages.map(({ waits: _over, ...message }) => message) }) : phone; };
 export const groupLines = (group, { player = "him", most = GROUP_SHOWN } = {}) => list(group?.messages).slice(-most)
   .map((message) => `${message.from === "player" ? player : message.from}${message.date ? ` (${message.date})` : ""}: ${message.text}`).join("\n");
 // What the group says back, each by a member, at most GROUP_REPLIES_MOST: whoever is not in it says nothing.

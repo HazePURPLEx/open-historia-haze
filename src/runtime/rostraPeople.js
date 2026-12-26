@@ -73,7 +73,7 @@ const normalizeMessage = (raw) => {
     ...(clip(raw?.call, 40) ? { call: clip(raw.call, 40) } : {}),
     // The Advisor's draft it was sent from (GameUI/advisorDrafts.js), so the draft says it went.
     ...(clip(raw?.fromDraft, 120) ? { fromDraft: clip(raw.fromDraft, 120) } : {}),
-    // A text of his whose answer has not come yet (true, or the id of what he offered them in it), so one cut off can be asked for again.
+    // A message of his (a gift too) whose answer has not come yet (true, or the id of what he offered them in it), so one cut off can be asked for again.
     ...(raw?.from === "player" && raw?.waits ? { waits: raw.waits === true || clip(raw.waits, 60) } : {}),
   };
 };
@@ -192,6 +192,11 @@ export const threadsByNewest = (rostra) => [...normalizeRostra(rostra).threads].
 // Whether a conversation ends with these words of his: they went, no answer came, and sent again they are not to stand there twice (BUGS.md B-513).
 export const endsWithHis = (thread, text) => { const last = thread?.messages?.at(-1); return last?.from === "player" && last.text === normalizeMessage({ from: "player", text })?.text; };
 export const withNoneWaiting = (messages) => list(messages).map((message) => { if (!message.waits) return message; const { waits: _answered, ...rest } = message; return rest; });
+// One of his that was read and left at that: nothing is waiting there any more.
+export const withLeftOnRead = (rostra, author, options = {}) => {
+  const r = normalizeRostra(rostra, options);
+  return { ...r, threads: r.threads.map((thread) => (same(thread.author, author) ? { ...thread, messages: withNoneWaiting(thread.messages) } : thread)) };
+};
 export const withDirectMessage = (rostra, person = {}, message = {}, options = {}) => {
   const r = normalizeRostra(rostra, options);
   const author = clip(person.author, 60);

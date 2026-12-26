@@ -8,8 +8,8 @@ import { normalizeWorldState } from "./gameState.js";
 import { withNewLeaders } from "./leadersChanged.js";
 import { withAnswer } from "./net/program.js";
 import { sendGift, sendMoney } from "./phoneLife.js";
-import { withText } from "./phoneTexts.js";
-import { recordChangeFor, undoRecordChange, withRecordChange } from "./recordChanges.js";
+import { withText, withTextLeft } from "./phoneTexts.js";
+import { describeRecordChanges, recordChangeFor, undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { withSatellites } from "./space/program.js";
 import { counted, withYourStatsBegun, yourStatRows } from "./yourStats.js";
 
@@ -77,4 +77,15 @@ test("each answer on the Net is taken back whole", () => {
   const net = { sites: [{ id: "site-1", town: "London", country: UK, lng: -0.12, lat: 51.5, since: "2016-01-01" }], ais: ["c"], on: DAY, countries: [{ name: "France", held: { cameras: "", banks: "chaos", news: "control" }, coming: [], notice: 100, caught: { system: "banks", since: DAY, on: "2016-02-20", how: "" } }] };
   const before = start({ net, character: { born: "1990-01-01", settings: { fortuneStat: "fortune" }, ais: [{ id: "c", name: "Atlas", tier: "core", count: 1 }] } }); assert.ok(before.net.countries[0].caught);
   for (const answer of ["hold", "quiet", "let go"]) { const done = does(before, answer, (now) => withAnswer(now, { country: "France", answer }, { date: DAY })); assert.notDeepEqual(done.net, before.net); asItWas(back(done, answer), before); }
+});
+
+test("a gift waits for its thanks, and waiting or read and left it is undone alike", () => {
+  const before = start(), sent = does(before, "gift", (now) => sendGift(now, HIM, { to: HER, item: "Perfume", price: 85, ...when }));
+  assert.equal(sent.phone.threads[0].messages.at(-1).waits, true);
+  asItWas(back(sent, "gift"), before);
+  const left = { ...sent, phone: withTextLeft(sent.phone, HER) };
+  assert.equal(left.phone.threads[0].messages.at(-1).waits, undefined);
+  asItWas(back(left, "gift"), before);
+  // And a later change says nothing of a gift being sent again, only because it waits no more.
+  assert.deepEqual(describeRecordChanges(sent, left, {}).sections, []);
 });

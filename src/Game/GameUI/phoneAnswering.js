@@ -1,4 +1,5 @@
 /*! Open Historia — who is answering a text of his just now © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// By a person's name for a text or a gift, `group:` and its id for a group chat, `rostra:` and a name for a private message there.
 // Only while the page is open: a text still marked as waiting for its answer (runtime/rostraPeople.js `waits`) with nobody here is one whose answer was
 // cut off, and is offered again (phoneMessages.jsx).
 import { useSyncExternalStore } from "react";

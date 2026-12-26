@@ -161,7 +161,7 @@ const NEW_UPDATES = [
         "Undo a satellite, and its rocket is off the map.",
         "Undo a new leader, and their country's numbers go back to what they were.",
         "A new game as France, the United States or Denmark opens on the country itself, not on one of its far islands.",
-        "Close the game while somebody is answering your text, and a Retry button under it asks them again.",
+        "Close the game while somebody is answering your text, your group chat or your private message on Rostra, or thanking you for a gift, and a Retry button asks them again.",
       ],
     }],
   },

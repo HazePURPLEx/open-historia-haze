@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import {
+  withLeftOnRead,
   DM_MAX_CHARS, ROSTRA_MESSAGES_MOST, everyoneOn, followingPosts, isFollowing, normalizeRostra, profileOf, rostraPrivatePromptBlock,
   endsWithHis, threadPromptLines, threadWith, threadsByNewest, unreadThreads, withDirectMessage, withFollow, withThreadRead,
 } from "./rostraPeople.js";
@@ -110,8 +111,8 @@ test("a direct message is answered straight away by one request, or left on read
   const gameplay = read("../Game/AI/gameplay.js");
   assert.match(gameplay, /export const answerRostraMessage = async/);
   assert.match(gameplay, /runJsonTask\("rostraMessage", \{/);
-  assert.match(gameplay, /rostra: withDirectMessage\(latest\.rostra, person, \{ from: "player", text: message, date, round \}\)/);
-  assert.match(gameplay, /if \(!reply\) return \{ replied: false, reply: "" \};/);
+  assert.match(gameplay, /rostra: withDirectMessage\(latest\.rostra, person, \{ from: "player", text: message, date, round, waits: true \}\)/);
+  assert.match(gameplay, /if \(!reply\) \{\n    await mutateWorldState\(\(latest\) => \(leftCampaign\(campaign\) \? null : \{ \.\.\.latest, rostra: withLeftOnRead\(latest\.rostra, author\) \}\)\);\n    return \{ replied: false, reply: "" \};/);
   const schemas = await import("../Game/AI/gameplaySchemas.js").catch(() => null);
   if (schemas) {
     assert.deepEqual(schemas.normalizeGameplayPayload("rostraMessage", "Fine."), { reply: "Fine." });
@@ -140,4 +141,14 @@ test("words no answer came to, sent again, stand in the conversation once", () =
   const say = (r, from, text) => withDirectMessage(r, { author: "Dana Holt" }, { from, text, date: "2016-02-10", round: 9 }), sent = say({}, "player", "  Are you up? ");
   assert.equal(endsWithHis(threadWith(sent, "Dana Holt"), "Are you up?"), true); assert.equal(endsWithHis(threadWith(sent, "Dana Holt"), "Hello?"), false);
   assert.equal(endsWithHis(threadWith(say(sent, "them", "Always"), "Dana Holt"), "Are you up?"), false); assert.equal(endsWithHis(null, "Are you up?"), false);
+});
+
+test("a private message waits for its answer until one comes, or it is read and left; the AI is told nothing of it", () => {
+  const his = (more) => withDirectMessage(null, { author: "Dana Holt" }, { from: "player", text: "Are you up?", date: "2016-02-10", round: 9, ...more }), last = (r) => threadWith(r, "Dana Holt").messages.at(-1);
+  const asked = his({ waits: true });
+  assert.equal(last(JSON.parse(JSON.stringify(asked))).waits, true);
+  assert.equal(last(withLeftOnRead(asked, "dana holt")).waits, undefined);
+  assert.equal(threadWith(withDirectMessage(asked, { author: "Dana Holt" }, { from: "them", text: "Always" }), "Dana Holt").messages.some((one) => one.waits), false);
+  assert.equal(threadPromptLines(threadWith(asked, "Dana Holt")), threadPromptLines(threadWith(his(), "Dana Holt")));
+  assert.equal(rostraPrivatePromptBlock(asked, { round: 9 }), rostraPrivatePromptBlock(his(), { round: 9 }));
 });

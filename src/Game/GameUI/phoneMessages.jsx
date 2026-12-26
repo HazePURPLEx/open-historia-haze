@@ -8,7 +8,7 @@ import { useTouchPrimary } from "../../runtime/mobileUi.js";
 import { CHIEF_ADVISOR_THREAD, advisorContacts, advisorGroups, advisorMessagesFor, chiefAdvisorProfile } from "../../runtime/advisorThreads.js";
 import { normalizeRostra } from "../../runtime/rostraPeople.js";
 import { markOf, newSince } from "./phoneSeen.js";
-import { answerPhoneText } from "./phoneText.js";
+import { answerPhoneGift, answerPhoneText } from "./phoneText.js";
 import { useAnswering } from "./phoneAnswering.js";
 import { RetryButton } from "./RetryButton.jsx";
 import { askForScene } from "./sceneOpen.js";
@@ -215,9 +215,11 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
     setSending(true);
     setNote("");
     try {
-      const answer = await answerPhoneText({ person: { author: person.author, role: person.role || thread?.role || "" }, text: said, photo: cutOff.photo === true, offer: cutOff.waits === true ? "" : cutOff.waits, again: true });
+      // (A gift is bought and sent already: only the word about it is asked for.)
+      const them = { author: person.author, role: person.role || thread?.role || "" };
+      const answer = cutOff.gift ? await answerPhoneGift({ person: them, gift: cutOff.gift }) : await answerPhoneText({ person: them, text: said, photo: cutOff.photo === true, offer: cutOff.waits === true ? "" : cutOff.waits, again: true });
       // (His words are in the box still where it failed while he was here.)
-      if (draft.trim() === said) { unsent.current = ""; setDraft(""); setPhoto(false); }
+      if (!cutOff.gift && draft.trim() === said) { unsent.current = ""; setDraft(""); setPhoto(false); }
       if (!answer.replied) setNote("Read.");
     } catch (failure) {
       console.error("[phone] the text could not be answered:", failure);
@@ -232,7 +234,7 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
     setSending(true);
     setNote("");
     try {
-      const answer = await answerPhoneText({ person: { author: person.author, role: person.role || thread?.role || "" }, text: said, photo, fromDraft: unsent.current, again: Boolean(cutOff) });   // (The same words sent again don't stand there twice.)
+      const answer = await answerPhoneText({ person: { author: person.author, role: person.role || thread?.role || "" }, text: said, photo, fromDraft: unsent.current, again: Boolean(cutOff && !cutOff.gift) });   // (The same words sent again don't stand there twice.)
       unsent.current = "";
       setDraft("");
       setPhoto(false);

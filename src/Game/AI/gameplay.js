@@ -392,7 +392,7 @@ import { nightAhead, nightEnds, nightKeeps, nightOf, refusedText, withNight } fr
 import { withMoreOfChange, withWordsOf } from "../../runtime/sceneWriteUp.js";
 import { aiTakings } from "../../runtime/ais.js";
 import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
-import { endsWithHis, normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
+import { endsWithHis, normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage, withLeftOnRead } from "../../runtime/rostraPeople.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
 import { beatFromAnswer, discretionOf, sceneSnapshotMatches, momentOfBeat, nightByLabel, normalizeScene, paceAsked, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, tookPart, withActsPlayed, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
 import { driveOfScene, groupTurn, groupTurnText, lastEncounterText, nextTurn, outTonight, turnAsPlayed, turnText, withEncounterKept, withoutEncounter, withoutTypedIn } from "../../runtime/sceneDrive.js";
@@ -417,7 +417,7 @@ import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerPar
 import { appearanceText, withTraining } from "../../runtime/appearance.js";
 import { cardLineOf, datingLikesLine, groupLooksLine, hisLooksLine, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withTextLeft, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { groupPlanLine, readTextAnswer, settledPlan, textAskLines, withTextAnswer } from "../../runtime/phoneReplies.js";
-import { groupLines, groupOf, normalizeDating, readGroupAnswer, withDates, withGroupMessages } from "../../runtime/phoneGroups.js";
+import { groupLines, groupOf, normalizeDating, readGroupAnswer, withDates, withGroupLeft, withGroupMessages } from "../../runtime/phoneGroups.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
@@ -15147,7 +15147,7 @@ export const answerRostraMessage = async ({ person, text, signal, again = false 
   const round = Number(bundle.game?.round) || 0;
   const country = normalizeString(bundle.game?.country);
   const countryName = toCountryName(country) || country;
-  await mutateWorldState((latest) => (again && endsWithHis(threadWith(latest.rostra, author), message) ? null : { ...latest, rostra: withDirectMessage(latest.rostra, person, { from: "player", text: message, date, round }) }));
+  await mutateWorldState((latest) => (again && endsWithHis(threadWith(latest.rostra, author), message) ? null : { ...latest, rostra: withDirectMessage(latest.rostra, person, { from: "player", text: message, date, round, waits: true }) }));
   bundle = await readGameStateBundle({ force: true });
   const world = normalizeWorldState(bundle.world);
   const thread = threadWith(world.rostra, author);
@@ -15178,7 +15178,11 @@ export const answerRostraMessage = async ({ person, text, signal, again = false 
     validatePayload: (candidate) => (typeof candidate?.reply === "string" ? "" : "reply must be a string (empty to leave the message on read)."),
   });
   const reply = normalizeString(payload?.reply);
-  if (!reply) return { replied: false, reply: "" };
+  // (Read, and left at that: it is waiting for nothing.)
+  if (!reply) {
+    await mutateWorldState((latest) => (leftCampaign(campaign) ? null : { ...latest, rostra: withLeftOnRead(latest.rostra, author) }));
+    return { replied: false, reply: "" };
+  }
   await mutateWorldState((latest) => {
     if (leftCampaign(campaign)) return null;
     return { ...latest, rostra: withDirectMessage(latest.rostra, person, { from: "them", text: reply, date, round }) };
@@ -15327,7 +15331,7 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   if (!gift) await mutateWorldState((latest) => again && endsWithHis(textThreadWith(latest.phone, author), message) ? null : withPhoneText(latest, withText(latest.phone, { author, role, ...robot }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : { waits: offer || true }), ...(fromDraft ? { fromDraft } : {}) })));
   // (Read, and left at that: it is waiting for nothing.)
   const leftOnRead = async () => {
-    if (!gift && !call) await mutateWorldState((latest) => (leftCampaign(campaign) ? null : { ...latest, phone: withTextLeft(latest.phone, author) }));
+    if (!call) await mutateWorldState((latest) => (leftCampaign(campaign) ? null : { ...latest, phone: withTextLeft(latest.phone, author) }));
     return { replied: false, reply: "" };
   };
   // One of the women from his past lives, sent the one sentence she knows him by: she knows him before she answers (runtime/mirrors.js).
@@ -15367,7 +15371,8 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
 };
 // A group chat (runtime/phoneGroups.js): he writes, and whoever in it would answer does, all in ONE request of the
 // phoneGroup task. Each is told of their own past with him alone, and that the rest of it is not theirs to know.
-export const answerPhoneGroup = async ({ id, text, signal } = {}) => {
+// `again`: his last message there got no answer, all of theirs coming at once or none: it is asked about once more and stands there once.
+export const answerPhoneGroup = async ({ id, text, signal, again = false } = {}) => {
   if (inSharedGame()) throw new Error("Texts are not in shared games yet.");
   const message = normalizeString(text);
   const campaign = activeCampaignId();
@@ -15375,12 +15380,16 @@ export const answerPhoneGroup = async ({ id, text, signal } = {}) => {
   const date = normalizeString(bundle.game?.gameDate);
   const round = Number(bundle.game?.round) || 0;
   if (!message || !groupOf(bundle.world?.phone, id)) throw new Error("There is nothing to send, or no such group.");
-  await mutateWorldState((latest) => ({ ...latest, phone: withGroupMessages(normalizePhone(latest.phone), id, [{ from: "player", text: message, date, round }]) }));
+  await mutateWorldState((latest) => (again && endsWithHis(groupOf(latest.phone, id), message) ? null : { ...latest, phone: withGroupMessages(normalizePhone(latest.phone), id, [{ from: "player", text: message, date, round, waits: true }]) }));
+  const leftOnRead = async () => {
+    await mutateWorldState((latest) => (leftCampaign(campaign) ? null : { ...latest, phone: withGroupLeft(normalizePhone(latest.phone), id) }));
+    return { replied: false };
+  };
   bundle = await readGameStateBundle({ force: true });
   const world = normalizeWorldState(bundle.world);
   const group = groupOf(world.phone, id);
   const members = group.members.filter((name) => !diedOnHisCards(world, name));
-  if (!members.length) return { replied: false };
+  if (!members.length) return leftOnRead();
   const { him, variables } = await phoneVariables(bundle);
   const { payload } = await runJsonTask("phoneGroup", {
     signal,
@@ -15404,7 +15413,7 @@ export const answerPhoneGroup = async ({ id, text, signal } = {}) => {
     validatePayload: (candidate) => (Array.isArray(candidate?.messages) ? "" : "messages must be a list (empty where nobody answers)."),
   });
   const said = readGroupAnswer({ ...group, members }, payload);
-  if (!said.length) return { replied: false };
+  if (!said.length) return leftOnRead();
   await mutateWorldState((latest) => {
     if (leftCampaign(campaign)) return null;
     const coming = members.filter((name) => normalizeString(payload?.planWith).toLocaleLowerCase().includes(name.toLocaleLowerCase()));

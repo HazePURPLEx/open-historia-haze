@@ -48,7 +48,20 @@ On `game/text-retry`, from `game/next` `423e14e64`.
 - **Tried in the game:** closed mid-answer, then Retry; the conversation left and opened again while they were still answering (no button, "is typing…" shows); read and left (no button); the AI failing, then Retry (the words stand once, the box is cleared); a photo cut off, then Retry.
 - **AI requests:** the same request as the text itself, only when the button is pressed. The mark is in none of them, and a test says so.
 - **Not tried in the game:** an offer cut off. A text cut off before this update has no mark, so it gets no button.
-- **The same gap, not built:** private messages on Rostra, group chats, and the thanks for a gift. The owner was asked about texts only.
+- **The same gap elsewhere:** private messages on Rostra, group chats, and the thanks for a gift. Built since: see below.
 - **Tests:** the full suite in three parts, 15,647 tests: 23 fail, exactly the known ones. New: one test in `phoneTexts.test.js`, one in `phoneAnswering.test.js`. A line is added to the notice `2026-12-undo-everything`.
 
 ![The Retry button under a text](retry.webp)
+
+## And on Rostra, in group chats and for a gift's thanks (the owner's yes, 26 December, 22:25)
+On `game/retry-everywhere`, from `game/next` `9b63ace9c`. The same mark, the same button.
+
+- **A gift:** Retry asks for the word about it alone. The gift is bought and sent once: in the game £85 went once, one Perfume is on record, and after Retry nothing in the save moved but the conversation and how they feel about it. Undoing it afterwards leaves 0 differences, waiting or answered.
+- **A group:** everybody's answers come in one request and are saved together, so "some have answered and the rest were cut off" can't happen: it is all of them or none. One answer is the group's answer, and whoever said nothing chose to. If nobody answers, it says "Seen by everyone." and there is no button.
+- **Rostra:** as a text.
+- **Tried in the game:** for the group and Rostra, closed mid-answer then Retry, left and opened again while they were answering (no button), a failed answer then Retry, and read and left (no button). For the gift, closed mid-answer then Retry, and its Undo. The words stand once every time.
+- **Not tried in the game:** a gift read and left, or one whose thanks failed (the first has a test; the second takes the same path as a text).
+- **AI requests:** the same request again, only on a press. The mark is in none of them; there is a test for each.
+- **Tests:** the full suite in three parts, 15,679 tests: 23 fail, exactly the known ones. New: a test each for Rostra, a group and a gift with its Undo. Three older tests that read the source line by line were brought up to date with it.
+
+![Retry on Rostra, in a group chat and under a gift](retry-three.webp)
