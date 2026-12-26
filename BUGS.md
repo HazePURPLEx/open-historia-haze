@@ -2038,6 +2038,16 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 **Fixed** on `editor/buttons` (`bb3f4256a`), looked at. Not checked by anyone else yet. (Claude M, 26 Dec 10:29)
 
+### B-440 · P2 · In "How they look", "Copy a colour" sits them down behind the arm of the sofa
+
+**How:** Edit how they look, Clothes, Copy a colour. The same cause as B-199.
+
+**Fixed** on `editor/buttons-2` (`1137d6882`), looked at. Not checked by anyone else yet. (Claude M, 26 Dec 10:48)
+
+### B-441 · P2 · Somebody the game describes begins in the editor looking like somebody else
+
+**How:** Katya Voronova's page says 6 ft 0, athletic, pale grey eyes, long dark blonde hair tied back. The editor begins her at 172 cm, heavy, with green eyes and brown hair: her look is made from her name alone (`people/anybody.js`). It is so in a scene too. **Open:** his yes, it changes how people look. (Claude M, 26 Dec 10:48)
+
 ### B-334 · P2 · A lock of her long hair sinks into her top and comes out again as a loose patch
 
 - **How:** the scene maker, her with wavy hair in a white T-shirt (or straight hair and a blouse), on the sofa, looking at him beside her: a dark patch of hair on her chest that hangs on nothing. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/round-her/docs/integration/round-her/before-and-now.jpg), the first five.
