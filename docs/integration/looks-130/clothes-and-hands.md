@@ -1,0 +1,26 @@
+# How people look: clothes and hands (job 130, Claude D, 26 December 2026)
+
+Looked at on `try/editor` `d0885b484`, with Hazel, Sophie and our own heads: 14 of her tops and dresses and 6 of his, standing, arms up and on the sofa, and both their hands close up. 65 pictures. Nothing is changed by this list.
+
+![Clothes and hands](clothes-and-hands.webp)
+
+1. **Hands.** The fingertips are pointed and have corners, there is hardly a nail, the palm is broad and flat. A whole hand has 2,350 triangles. *What I would do:* round fingertips, a nail with an edge and a shine, a slimmer palm for her, knuckles; the bones stay, so every pose and hold stays.
+2. **Cloth like rubber.** Her tops go in under the chest and again at the waist, with next to no folds, and small squares of the weave show from across the room. *What I would do:* loose tops fall from the chest, folds at the elbow, armpit and waist, a weave that shows only close up. What is cut to be tight stays tight.
+3. **Collars and hoods** stand off the neck by two fingers, on our own heads as on his. *What I would do:* the collar lies on the neck, the hood on the back.
+4. **Torn places:** a shirt's collar with arms up, the edge of a sleeveless dress, a sleeve at a tight elbow, a skirt's hem on her lap under her hands. Clear faults.
+
+Found beside it: **folded arms are not folded** (B-231, [picture](arms-folded.webp)).
+
+## Put right on this branch: collars and armholes with arms up
+
+![Before and now](arms-up.webp)
+
+- **He sees:** a shirt's or blouse's collar and the edge of a sleeveless top or dress stay whole when somebody lifts an arm. Before, skin came over them in ragged bits; a little of it at the armhole even with the arms down.
+- **How:** the skin of the shoulder goes further with a lifted arm than the cloth does. The neck under a collar (`#collared` in `people.js`) and the skin beside an armhole or a neckline are now marked as well, and what is marked lies up to 3 cm further behind the cloth as the arm goes up (`up` in `materials.js`). Nothing of a garment, a look or a save is changed.
+- **Looked at:** 22 pictures, twelve of her tops and dresses and six of his, Hazel, Sophie and our own heads, a heavier woman, a strong tall man. 149 near tests pass.
+
+## Left, and why
+
+- **The hem of a wide skirt under her own fingers** is still ragged (B-206). It isn't the leg coming over it, nor the strip turned in under it: I tried both, neither changed it, and both are out again. The pressing itself folds the hem over.
+- **The torn elbow** comes with folded arms (B-231): right once the pose is.
+- **A dark corner behind the armhole** with the arm up is a look inside the dress, which stands off her back there: it goes with 3.

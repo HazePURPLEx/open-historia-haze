@@ -40,6 +40,12 @@ Played in the game with a pretend AI: Hazel's nose, mouth and chin moved, her sk
 - A head taken off or copied (Extras, Body parts) is the whole head that is on. Its ears, eyes, nose and mouth are one with it, so those aren't offered. A copy of it can't be shaped by hand.
 - "Like the hair" on a head with hair of its own takes `hair` from its line in `heads-list.js` (written by `many.py` from `heads.json`).
 
+## B-497 and B-498: black hair at the throat and the nape
+
+![Shoulder length and the pixie, on Hazel and on our own face](black-hair.webp)
+
+Hair that runs inside our neck, unseen, went along with another skull and came out at the throat (`seat` in `people/heads.js`): it stays in the neck now. The pixie had thirteen loose locks below its edge at the nape; they are out of `her.hair-pixie.bin`, all else in it as it was.
+
 ## Checked, and not
 
 - The near tests pass.
