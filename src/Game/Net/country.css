@@ -26,7 +26,7 @@
 .oh-net-caught > b, .oh-net-caught > span { display: block; }
 .oh-flat-card .oh-net-caught p { font-size: 14.5px; margin: 3px 0 0; }
 .oh-flat-card .oh-net-caught p[data-day] { color: var(--ink); font-size: 16px; }
-.oh-net-caught > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.oh-flat .oh-net-caught > div button { flex: 1 1 auto; font-size: 14.5px; min-height: 40px; padding: 5px 12px; white-space: nowrap; }
+.oh-net-caught > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.oh-flat .oh-net-caught > div button { flex: 1 1 auto; font-size: 13.5px; min-height: 40px; padding: 5px 9px; white-space: nowrap; }
 .oh-flat button.oh-net-caught { background: #2c1718; border-color: #ff5148; border-radius: 12px; font-weight: 500; margin: 8px 0; text-align: left; width: 100%; }
 .oh-flat button.oh-net-caught:hover { background: #3a1e1f; }
