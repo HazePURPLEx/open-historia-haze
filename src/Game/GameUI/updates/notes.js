@@ -63,6 +63,7 @@ const NEW_UPDATES = [
       items: [
         "With Hazel or Sophie on, Head under Extras, Body parts takes off or copies that very head. Before, it was a different one.",
         "Anything coloured Like the hair, such as cat ears, matches Sophie's own hair now.",
+        "No more black hair on Hazel's throat with Shoulder length, or at the back of the neck with the Pixie cut.",
         "Whose head is ready for many more heads: they get a box of their own to scroll through, with the face sliders right below.",
       ],
     }],
