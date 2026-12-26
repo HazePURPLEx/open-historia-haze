@@ -20,6 +20,7 @@
 //     way              which way each party goes: the Advisor's word, filed with a message he gets anyway, or his own; "half" till somebody says
 //     ask, asks        what he asks of all of them, or of one: "for", "against" or "away"
 //     of, everybody, lean   at the Union's: the country it is about, whether every country has to agree, and which way the rest of them go
+//     him              his name on the day he had it brought: what the game is run by hasn't got it to hand (a save's `person` often has none)
 //     leads            { name, since }: who leads the Commission by his doing
 //     result           { date, passed, houses: [{ house, for, against }], voices, refused }
 //
@@ -66,6 +67,7 @@ const voteRow = (raw) => {
   return {
     id, kind: (isEurope(country) ? Object.keys(EU_KINDS) : ["law", "government"]).includes(raw.kind) ? raw.kind : "other", country, title, text: String(raw.text ?? "").trim().slice(0, 1500), by: clean(raw.by, 60), date: raw.date, begun: day(raw.begun), round: Number(raw.round) || 0,
     ...(clean(raw.province) ? { province: clean(raw.province) } : {}), ...(clean(raw.next, 60) ? { next: clean(raw.next, 60) } : {}), ...(["small", "big"].includes(raw.size) ? { size: raw.size } : {}), ...(["signs", "refuses"].includes(raw.president) ? { president: raw.president } : {}),
+    ...(clean(raw.him, 60) ? { him: clean(raw.him, 60) } : {}),
     ...(isEurope(country) ? { ...(clean(raw.of) ? { of: clean(raw.of) } : {}), ...(raw.everybody === true ? { everybody: true } : {}), ...(Object.hasOwn(LEANS, raw.lean ?? "") ? { lean: raw.lean } : {}) } : {}),
     way: pick(raw.way, WAYS), ask: ASKS.includes(raw.ask) ? raw.ask : "for", asks: pick(raw.asks, ASKS), ...(result ? { result } : {}),
   };
@@ -189,10 +191,10 @@ export const withSeat = (world, who, { house = "", party = "", ring = "" } = {},
 
 // --- Whose it is --------------------------------------------------------------------------------------------------------------------------------------
 // Half the seats of a house his, women and friends together, and it is his; 30 voices, and a circle is. { his, houses: [house], voices }.
-export const holdOf = (world, country, { date = "" } = {}) => {
+export const holdOf = (world, country, { date = "", player = "" } = {}) => {
   const mine = membersOf(world, country, { date });
   if (isEurope(country)) {
-    const [parliament] = seatsNow(world, EUROPE, { date }), seats = mine.reduce((sum, one) => sum + one.votes, 0) >= parliament.need, table = tableHis(world, hisCountries(world, { date }));
+    const [parliament] = seatsNow(world, EUROPE, { date }), seats = mine.reduce((sum, one) => sum + one.votes, 0) >= parliament.need, table = tableHis(world, hisCountries(world, { date, player }));
     return { his: seats && table, houses: seats ? [PARLIAMENT] : [], voices: 0, table };
   }
   if (kindOf(world, country) === "circle") { const voices = mine.reduce((sum, one) => sum + one.voices, 0); return { his: voices >= CIRCLE_HIS, houses: [], voices }; }
@@ -226,7 +228,7 @@ export const withHouseVote = (world, { country, kind = "law", title = "", text =
   if (openHouseVotes(world, country).some((vote) => fold(vote.title) === fold(said) || (kind === "government" && vote.kind === kind))) return no("That is to be voted on already.");
   const all = normalizeHouse(world?.house).votes;
   let n = 1; while (all.some((vote) => vote.id === `house:${date}:${n}`)) n += 1;
-  const vote = { id: `house:${date}:${n}`, kind, country, title: said, text, by: her.her.id, next: kind === "government" ? next : "", province: circle ? province : "", size: circle ? size : "", date: addGameDays(date, circle ? CIRCLE_IN : VOTE_IN), begun: date, round, ask: "for" };
+  const vote = { id: `house:${date}:${n}`, kind, country, title: said, text, by: her.her.id, next: kind === "government" ? next : "", province: circle ? province : "", size: circle ? size : "", date: addGameDays(date, circle ? CIRCLE_IN : VOTE_IN), begun: date, round, ask: "for", him: player };
   return { world: withHouse(world, { votes: [...all, vote] }), problem: "", id: vote.id };
 };
 // The same at the Union's: brought by a woman of his there, or by a country of his.
@@ -243,7 +245,7 @@ const withEuropeVote = (world, { kind, title, text, by, next, of, everybody }, {
   if (openHouseVotes(world, EUROPE).some((vote) => fold(vote.title) === fold(said))) return no("That is to be voted on already.");
   const all = normalizeHouse(world?.house).votes;
   let n = 1; while (all.some((vote) => vote.id === `house:${date}:${n}`)) n += 1;
-  const vote = { id: `house:${date}:${n}`, kind, country: EUROPE, title: said, text, by: brings, next: kind === "president" ? next : "", date: addGameDays(date, VOTE_IN), begun: date, round, ask: "for", ...(about ? { of: about } : {}), ...(everybody ? { everybody: true } : {}) };
+  const vote = { id: `house:${date}:${n}`, kind, country: EUROPE, title: said, text, by: brings, next: kind === "president" ? next : "", date: addGameDays(date, VOTE_IN), begun: date, round, ask: "for", him: player, ...(about ? { of: about } : {}), ...(everybody ? { everybody: true } : {}) };
   return { world: withHouse(world, { votes: [...all, vote] }), problem: "", id: vote.id };
 };
 const changed = (world, id, change) => { const vote = houseVote(world, id); return !vote || vote.result ? world : withHouse(world, { votes: normalizeHouse(world.house).votes.map((one) => (one.id === id ? { ...one, ...change(one) } : one)) }); };
@@ -266,7 +268,7 @@ const refuses = (world, vote, player) => {
 export const sizeOf = (vote) => vote.size || (vote.kind === "law" ? "big" : "small");
 // As it stands: { passes, houses: [{ house, of, need, for, against, away, passes, without: { for, against }, women, friends }], refused, his (the president is his) }, or in a circle
 // { passes, voices, need, women, friends }. `said`: whether every party's way has been said.
-export const countOf = (world, vote, { date = "", player = "" } = {}) => {
+export const countOf = (world, vote, { date = "", player = vote.him || "" } = {}) => {
   const on = date || vote.date, mine = membersOf(world, vote.country, { date: on }), askOf = (her) => vote.asks[her.id] || vote.ask;
   if (kindOf(world, vote.country) === "circle") {
     const there = mine.filter((one) => !vote.province || one.her.place.province === vote.province), speak = (ask) => there.filter((one) => askOf(one.her) === ask), sum = (rows) => rows.reduce((all, one) => all + one.voices, 0), need = vote.province ? PROVINCE_HIS : sizeOf(vote) === "small" ? SMALL : BIG, voices = Math.max(0, sum(speak("for")) - sum(speak("against")));

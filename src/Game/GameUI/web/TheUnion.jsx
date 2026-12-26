@@ -35,7 +35,7 @@ export function TableSays({ vote, count, web }) {
 }
 
 export function BringToEurope({ web }) {
-  const { world, date, busy, write } = web, his = hisCountries(world, { date }), women = membersOf(world, EUROPE, { date }), nexts = nextOf(world), names = [...new Set(Object.keys(world?.politicalActors?.byPolity || {}).map((one) => countryNow(world, one)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const { world, date, player, busy, write } = web, his = hisCountries(world, { date, player }), women = membersOf(world, EUROPE, { date }), nexts = nextOf(world, player), names = [...new Set(Object.keys(world?.politicalActors?.byPolity || {}).map((one) => countryNow(world, one)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const [kind, setKind] = useState("law"), [title, setTitle] = useState(""), [text, setText] = useState(""), [by, setBy] = useState(""), [next, setNext] = useState(""), [of, setOf] = useState(""), [everybody, setEverybody] = useState(false);
   const own = kind === "law" || kind === "other", places = kind === "money" ? his : names.filter((one) => !inEurope(world, one)), kinds = Object.fromEntries(Object.entries(UNION_SAID).filter(([key]) => key !== "money" || his.length)), brings = [...women.map((one) => [one.her.id, one.her.name]), ...his.map((one) => [one, one])];
   if (!brings.length) return null;

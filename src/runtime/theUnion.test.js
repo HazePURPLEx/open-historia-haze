@@ -75,6 +75,11 @@ test("when Britain is out it is 27, and he needs 15; a British woman who sat the
   assert.deepEqual([table(withLean(done.world, done.id, "split"), done.id).of, table(withLean(done.world, done.id, "split"), done.id).need, table(withLean(done.world, done.id, "split"), done.id).passes], [27, 15, true]);
 });
 
+test("his name comes with what he brings, where the save has none of its own", () => {
+  const done = bring({ ...leads(base(), "Germany", "France"), }, {}), bare = { ...done.world, person: { ...done.world.person, name: undefined } };
+  assert.equal(countOf(bare, houseVote(bare, done.id), { date: D }).houses[1].his.length, 2); assert.equal(day(bare).world.house.votes[0].result.houses[1].for, countOf(done.world, houseVote(done.world, done.id), DAY).houses[1].for);
+});
+
 test("where half a country's House is his, that country is his at the table", () => {
   let world = base(); for (let i = 0; i < 70; i += 1) { const name = `Ida ${"abcdefghij"[Math.floor(i / 10)]}${"abcdefghij"[i % 10]}`; world = must(withSeat(woman(world, name, "Germany"), name, { house: "Bundestag", party: i % 2 ? "social-democratic-party" : "" }, { date: D })); }
   const before = hisCountries(world, DAY).length, held = holdOf(world, "Germany", DAY); assert.equal(before, held.his ? 1 : 0); assert.equal(held.his, true, JSON.stringify(membersOf(world, "Germany", DAY).length));
