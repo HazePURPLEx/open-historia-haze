@@ -28,7 +28,7 @@ def main(key,path,*_):
     if R.get('middle'): P=P-[R['middle'],0,0]   # (a face that doesn't stand in the middle of its file)
     low,nz=R['neck']; ex,ey=R['eye']; W=C.shape[0]; big_=ex/.0308; own='tex' in R
     if own: P,N,U,I=closed(P,N,U,I,low-.5*ex,R['chin'])
-    if own: P,N=straight(P,N,I,R['chin'],low,nz,ex); C,S,Q=bare(P,U,I,C,S,Q,R['chin'],low,ex); C=specks(P,U,I,C,R['chin'],low,ex)   # (what is set by hand has been looked at as it is)
+    if own: P,N=straight(P,N,I,R['chin'],low,nz,ex); C,S,Q=bare(P,U,I,C,S,Q,R['chin'],low,ex); C=specks(P,U,I,C,R['chin'],low,ex); C=shaved(P,U,I,C,R,nz)   # (what is set by hand has been looked at as it is)
     w=np.unique(np.round(P,5),axis=0,return_inverse=True)[1].ravel(); n=w.max()+1; V=np.zeros((n,3)); V[w]=P; NN=np.zeros((n,3)); np.add.at(NN,w,N); NN/=np.linalg.norm(NN,axis=1,keepdims=True)+1e-9; J=w[I]
     thin=np.zeros(n,bool); s=R.get('strands')
     if s:   # a lock is skin close behind skin that faces the other way
@@ -61,12 +61,12 @@ def main(key,path,*_):
     if R.get('nostrils'): k.add('dark',dark)
     o=np.arange(len(q)); k.add('pos',q[o],'q16',4e-4); k.add('nor',np.round(nn*127).astype(np.int8)); k.add('uv',np.round(uv*65535).astype(np.uint16)); k.add('I',T,'tri'); size=k.save(OUT+f'{key}.head.bin'); print(key,len(q),'points',len(T),'triangles; bytes',size,*(os.path.getsize(OUT+f'{key}.head-{x}.webp') for x in 'cn')); print(json.dumps(k.meta)); from lids import add; add(key)
 def straight(P,N,I,chin,low,nz,u):
-    """A neck that goes over into the shoulders (or the top) before it is long enough for ours: what stands out from it at the sides, front and back is laid down along it, so that it goes straight on to the cut."""
+    """A neck that goes over into the shoulders (or the top) before it is long enough for ours: what stands out from it at the sides, front and back is laid down along it, so that it goes straight on to the cut. Nor does it face up any more where it was about to spread out, or a line of light lies across the neck."""
     x,z=P[:,0],P[:,2]-nz; r=np.hypot(x,z); n=72; a=np.arctan2(x,z)/(2*np.pi)*n; B=np.round(a).astype(int)%n; ys=np.arange(chin+.55*u,low-.3*u,-.06*u); far=np.full((len(ys),n),np.nan); near=(P[:,1]<chin+.6*u)&(P[:,1]>low-.5*u)&(r<4*u)
     for i,y in enumerate(ys):
         k=np.where(near&(abs(P[:,1]-y)<.05*u))[0]; o=np.full(n,-1.); np.maximum.at(o,B[k],r[k]); o[(y>chin-.25*u)&(abs((np.arange(n)+n//2)%n-n//2)<n*.27)]=-1; far[i]=np.where(o>0,o,np.nan)   # (at the back from as high as the ears, in front from under the chin)
     far=np.where(np.isnan(far),9e9,far); at=far.argmin(0); r0=far[at,np.arange(n)]; y0=ys[at]; bad=r0>8e9; r0[bad]=np.median(r0[~bad]); y0[bad]=np.median(y0[~bad]); blur=lambda v: sum(np.roll(v,j)*w for j,w in zip(range(-3,4),(1,3,6,7,6,3,1)))/27; r0,y0=blur(blur(r0)),blur(blur(y0)); f=np.floor(a).astype(int); g=a-f; look=lambda v: v[f%n]*(1-g)+v[(f+1)%n]*g; R0,Y0=look(r0)*1.03,look(y0)
-    e=np.where(P[:,1]<Y0,np.maximum(0,r-R0),0); q=np.where(e>0,R0/np.maximum(r,1e-9),1); P=P.copy(); P[:,1]-=e; P[:,0]*=q; P[:,2]=nz+z*q; w=np.clip(e/(.25*u),0,1)[:,None]*.9; N=N*(1-w)+np.c_[x/np.maximum(r,1e-9),np.zeros(len(x)),z/np.maximum(r,1e-9)]*w; N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9; print('neck: laid down along it,',int((e>0).sum()),'corners; it is narrowest',round(float((chin-np.median(y0))/u),2),'below the chin'); return P,N
+    e=np.where(P[:,1]<Y0,np.maximum(0,r-R0),0); q=np.where(e>0,R0/np.maximum(r,1e-9),1); P=P.copy(); P[:,1]-=e; P[:,0]*=q; P[:,2]=nz+z*q; w=np.clip(e/(.25*u),0,1)[:,None]*.9; N=N*(1-w)+np.c_[x/np.maximum(r,1e-9),np.zeros(len(x)),z/np.maximum(r,1e-9)]*w; N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9; k=np.clip((Y0+.9*u-P[:,1])/(.7*u),0,1)*(r>.8*R0)*(r<1.6*R0)*.9; N[:,1]-=np.maximum(N[:,1],0)*k; N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9; print('neck: laid down along it,',int((e>0).sum()),'corners; it is narrowest',round(float((chin-np.median(y0))/u),2),'below the chin'); return P,N
 def bare(P,U,I,C,S,Q,chin,low,u):
     """Where the top still lies on the neck above the cut, skin like that beside it is painted over it. Cloth: with far less colour in it than the skin of the neck."""
     W=C.shape[0]; px=(U%1.0000001*W).astype(int).clip(0,W-1); small=cv2.blur(C,(5,5))[px[:,1],px[:,0]].astype(float); sat=(small[:,2]-small[:,0])/np.maximum(small[:,2],1); zone=(P[:,1]<chin-.1*u)&(P[:,1]>low-.35*u)&(abs(P[:,0])<3*u); top=zone&(P[:,1]>chin-.8*u); usual=np.median(sat[top]); c=zone&((sat<.6*usual)|(small.sum(1)<.45*np.median(small[top].sum(1)))); print('cloth on the neck:',int(c.sum()),'corners')
@@ -108,6 +108,15 @@ def specks(P,U,I,C,chin,low,u):
     for t in np.round((U[I]%1.0000001*W-.5)*16).astype(np.int32): cv2.fillConvexPoly(all_,t,255,shift=4)
     d,j=far(cv2.erode(all_,np.ones((3,3),np.uint8))==0,return_indices=True); C=np.where(((d>0)&(d<12)&(all_==0))[...,None],C[j[0],j[1]],C)
     f=cv2.medianBlur(C,31); d=f.astype(int).sum(2)-C.astype(int).sum(2); e=((d>75)&(m>0)).astype(np.uint8); e=cv2.dilate(e,np.ones((7,7),np.uint8)); print('specks on the neck:',cv2.connectedComponents(e)[0]-1); w=cv2.GaussianBlur((e*255*(m>0)).astype(np.float32),(0,0),1.5)[...,None]/255; w=np.minimum(1,w*1.6); return (C*(1-w)+f*w).astype(np.uint8)
+def shaved(P,U,I,C,R,nz,much=.85):
+    """The shadow of a shaved skull is grey, and cool light makes it blue: it gets the warmth of the skin of the face, and a little of its light. Not the face, nor a beard."""
+    ex,ey=R['eye']; W=C.shape[0]; q=(P-[0,ey,nz])/ex; soft=lambda a,b,x: np.clip((x-a)/(b-a),0,1); front=(R['lobe'][2]-nz)/ex; w=np.maximum(soft(1.1,1.8,q[:,1]),soft(front+.9,front+.2,q[:,2]))*soft(-4.8,-3.8,q[:,1]); on=(w>0)[I].any(1)
+    px=(U%1.0000001*W).astype(int).clip(0,W-1); own=cv2.GaussianBlur(C,(0,0),14)[px[:,1],px[:,0]][:,::-1].astype(float)+1; to=np.array(R['tex']); warm=to/to.sum()*own.sum(1)[:,None]; sat=lambda c: (c[:,0]-c[:,2])/c[:,0]; grey=np.clip((sat(warm)-sat(own))/.10,0,1)*(own.sum(1)>.35*to.sum())
+    lift=np.clip(to.sum()*.93/own.sum(1),1,1.35)**.8; g=1+(warm/own*lift[:,None]-1)*(w*grey*much)[:,None]; G=np.ones((W//2,W//2,3),np.float32); m=np.zeros((W//2,W//2),np.uint8)
+    for t,c in zip(np.round((U[I[on]]%1.0000001*(W//2)-.5)*16).astype(np.int32),g[I[on]].mean(1)): cv2.fillConvexPoly(G,t,tuple(c[::-1]),shift=4); cv2.fillConvexPoly(m,t,255,shift=4)
+    from scipy.ndimage import distance_transform_edt as far; j=far(m==0,return_indices=True)[1]; G=cv2.GaussianBlur(G[j[0],j[1]],(0,0),5); G=cv2.resize(G,(W,W)); every=np.zeros((W,W),np.uint8)
+    for t in np.round((U[I[on]]%1.0000001*W-.5)*16).astype(np.int32): cv2.fillConvexPoly(every,t,255,shift=4)
+    every=cv2.dilate(every,np.ones((5,5),np.uint8))[...,None]>0; print('shaved shadow warmed on',int((w*grey>.3).sum()),'corners'); return np.where(every,(C*G).clip(0,255),C).astype(np.uint8)
 def bodyTone(rgb):
     """The colour our own body has to have beside a picture whose skin has this one (as it is with Sophie's)."""
     from find import lin,srgb,hexa; return hexa(srgb(lin(np.array([0xe3,0xb9,0xa6])/255)*lin(np.array(rgb)/255)/lin(np.array([221,173,150])/255))*255)

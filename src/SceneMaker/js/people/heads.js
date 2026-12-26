@@ -78,9 +78,11 @@ const neckTone = ({ r, g, b }) => {
   return [r, g, b].map((v, i) => v * pale[i] * (1 + dark[i] * Math.exp(-30 * lum)) * dim[i] * warm[i]);
 };
 
+// a man's throat is a little darker than a woman's in the same skin (his body's own picture): without it a line of light lay across the neck where the two meet
+const THROAT = { him: .87 };
 /** The colours set on this head: its skin (the body's goes with it) and its eyes; missing, its own. Gives the colour of the skin. */
 export const paintHead = (material, { data: { meta } }, { skin, eyes } = {}) => {
-  const u = material.userData.u, hex = (list, k) => (k?.[0] === "#" ? k : list.find((c) => c.key === k)?.hex), own = new Color(meta.skin), to = new Color(hex(SKINS, skin) ?? meta.skin), eye = meta.iris && hex(EYE_COLOURS, eyes); const now = neckTone(to), was = neckTone(own); u.skinBy.value.set(...now.map((v, i) => v / was[i])); u.neck.value.set(...now);
+  const u = material.userData.u, hex = (list, k) => (k?.[0] === "#" ? k : list.find((c) => c.key === k)?.hex), own = new Color(meta.skin), to = new Color(hex(SKINS, skin) ?? meta.skin), eye = meta.iris && hex(EYE_COLOURS, eyes); const now = neckTone(to), was = neckTone(own); u.skinBy.value.set(...now.map((v, i) => v / was[i])); u.neck.value.set(...now.map((v) => v * (THROAT[meta.who] ?? 1)));
   if (eye) { const c = new Color(eye); u.irisBy.value.set(c.r, c.g, c.b, meta.iris[3]); } else u.irisBy.value.w = 0; return to;
 };
 
