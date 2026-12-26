@@ -1,7 +1,7 @@
 // His own heads, made in Meshy, on our bodies (look.head). tools/scene-maker-heads/head.py makes the files.
 // The whole head is one piece: it blinks and smiles, its mouth stays shut and its eyes look ahead.
-import { BufferGeometry, BufferAttribute, DataTexture, RepeatWrapping, MeshStandardMaterial, SRGBColorSpace, Texture, Vector2, Vector3, Vector4, Color, LinearFilter, RGFormat, LinearMipmapLinearFilter } from "three";
-import { openPack } from "./data.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { reshape } from "./head-shape.js"; import { EYE_COLOURS, SKINS } from "./names.js";
+import { ShaderChunk, BufferGeometry, BufferAttribute, DataTexture, RepeatWrapping, MeshStandardMaterial, SRGBColorSpace, Texture, Vector2, Vector3, Vector4, Color, LinearFilter, RGFormat, LinearMipmapLinearFilter } from "three";
+import { openPack } from "./data.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { reshape } from "./head-shape.js"; import { EYE_COLOURS, SKINS } from "./names.js"; import { THROAT_AT, THROAT_BY } from "./materials.js";
 export { WHOLE_HEADS };
 
 /** The key of a head that this body can wear, or "". */
@@ -44,7 +44,10 @@ export const fitHead = (figure, head, hung = null, shape = null) => {
     const own = sum.map((v, q) => { let r = 0, m = 0; for (let e = 0; e < N / 2 && m < 3; e++) for (const j of e ? [q - e, q + e] : [q]) { const i = (j + N) % N; r += sum[i]; m += many[i]; } return m ? r / m : neck(q / N * 2 * Math.PI, from); }), even = own.map((v, q) => (own[(q + N - 1) % N] + 2 * v + own[(q + 1) % N]) / 4); return (a) => { const q = at(a), i = q | 0, f = q - i; return even[i % N] * (1 - f) + even[(i + 1) % N] * f; }; })();
   for (let i = 0; i < n; i++) {
     const o = i * 3; let x = H.pos[o] * unit, y = H.pos[o + 1] * unit + eye, z = H.pos[o + 2] * unit; const face = jaw(y, z + .012), r = Math.hypot(x, z);
-    if (y < top + fade && y > cut - .03 && r < .09 * k) { const a = Math.atan2(x, z), up = 1 - (1 - hold((y - from) / (top - from))) ** 2, ours = y < from ? neck(a, y) : neck(a, from), to = ours + (ringed(a) - ours) * up, w = (1 - face * soft(-.020, .004, z)) * (1 - soft(from + (top - from) * .5, top + fade, y)), q = 1 + w * ((to + .0007 * (1 - up)) / r - 1); x *= q; z *= q; }
+    if (y < top + fade && y > cut - .03 && r < .09 * k) {
+      // (it leaves our skin the way that was going, and comes round into hers: a corner there shows in the outline, beside the shoulders most)
+      const a = Math.atan2(x, z), t = hold((y - from) / (top - from)), base = y < from ? neck(a, y) : neck(a, from), go = y < from ? 0 : ringed(a) - base, goes = (neck(a, from) - neck(a, from - fade * .4)) / (fade * .4) * (top - from), way = go < 0 ? Math.min(0, Math.max(3 * go, goes)) : Math.max(0, Math.min(3 * go, goes));
+      const to = base + go * t * t * (3 - 2 * t) + way * t * (1 - t) ** 2, w = (1 - face * soft(-.020, .004, z)) * (1 - soft(from + (top - from) * .5, top + fade, y)), q = 1 + w * ((to + (.0002 + .0005 * soft(cut, from, y)) * (1 - t)) / r - 1); x *= q; z *= q; }
     pos[o] = x; pos[o + 1] = y; pos[o + 2] = z + z0; low[i] = 255 * (1 - face) * (1 - soft(cut + fade * .8, cut + fade * 6, y)); if (hung) continue;
     // it bends with the neck: by height, all that is face with the head alone, and near the cut as the skin of the body there does
     let t = y < n2[1] ? 1 + (y - n2[1]) / (n2[1] - n1[1]) : y < n3[1] ? 1 + (y - n2[1]) / (n3[1] - n2[1]) : 2 + (y - n3[1]) / .030; t += (3 - Math.min(3, t)) * face; t = Math.min(3, Math.max(0, t));
@@ -56,15 +59,23 @@ export const fitHead = (figure, head, hung = null, shape = null) => {
   let turn = shape && reshape(D, H, shape, pos, lies, hd, k);   // (the sliders set on this head)
   // near the cut it is turned as the skin of the body there is, or the light would stop at the edge
   if (H.nor) { turn ??= Int8Array.from(H.nor); for (const [i, w, on] of ties) { const o = i * 3, v = [0, 0, 0]; for (const [b, e] of on) for (let c = 0; c < 3; c++) v[c] += f.nor[b * 3 + c] * e; const l = Math.hypot(...v); if (l < .1) continue; for (let c = 0; c < 3; c++) v[c] = v[c] / l * w + turn[o + c] / 127 * (1 - w); const m = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) turn[o + c] = Math.round(v[c] / m * 127); } }
-  return { pos, si, sw, ties, low, lies, cut, fade, band, unit, z0, turn, round: neckOf(pos, H.I, cut, cut + fade, 0, z0) };   // (`round`: how far out this neck is, where the two go over into each other)
+  return { pos, si, sw, ties, low, lies, cut, fade, band, unit, z0, turn, round: neckOf(pos, H.I, cut, cut + fade * 3, 0, z0) };   // (`round`: how far out this neck is, where the two go over into each other, and just above)
 };
 
-/** Which of the body's own neck is under the head: `gone(v)`, not drawn; `sink(positions)`: what is just under the edge is drawn in a little, so that no turn of the head brings it through, and nowhere does it stand out over a thinner neck than ours. */
+/** Which of the body's own neck is under the head: `gone(v)`, not drawn; `sink(positions)`: what is under it is drawn in, so that no turn of the head brings it through. Only skin that is wholly under where
+ *  the head can no longer be seen through: a triangle that reaches down out of it would lean in below the head's edge, and the edge would stand out as a step. Such skin only goes in as far as to lie under a thinner neck than ours. */
 export const underHead = (figure, fit) => {
-  const { pos, data: { bodyV: V } } = figure, { cut, fade, z0, round } = fit, mine = (p) => Math.abs(pos[p]) < .09;
-  return { gone: (a, b, c) => { const p = V[a] * 3, q = V[b] * 3, r = V[c] * 3; return mine(p) && Math.min(pos[p + 1], pos[q + 1], pos[r + 1]) > cut + fade + .003; },
-    sink: (to) => { for (let v = 0; v < V.length; v++) { const p = V[v] * 3, y = pos[p + 1]; if (y < cut || y > cut + .16 || !mine(p)) continue; const x = pos[p], z = pos[p + 2] - z0, over = Math.min(0, round(Math.atan2(x, z), Math.min(y, cut + fade)) / Math.hypot(x, z) - 1), k = over * soft(cut, cut + fade * .5, y) - .16 * soft(cut + fade * .85, cut + fade * 1.4, y) - .16 * soft(cut + fade * 1.3, cut + fade * 2.4, y); to[v * 3] = pos[p] * (1 + k); to[v * 3 + 2] = pos[p + 2] + (pos[p + 2] - z0) * k; } } };
+  const { pos, data: { bodyV: V, neckTri: T } } = figure, { cut, fade, z0, round } = fit, whole = cut + fade, mine = (p) => Math.abs(pos[p]) < .09;
+  return { gone: (a, b, c) => { const p = V[a] * 3, q = V[b] * 3, r = V[c] * 3; return mine(p) && Math.min(pos[p + 1], pos[q + 1], pos[r + 1]) > whole + .003; },
+    sink: (to) => {
+      const least = new Map(); for (let t = 0; t < T.length; t += 3) { const y = Math.min(pos[T[t] * 3 + 1], pos[T[t + 1] * 3 + 1], pos[T[t + 2] * 3 + 1]); for (let c = 0; c < 3; c++) if (!(least.get(T[t + c]) <= y)) least.set(T[t + c], y); }
+      for (let v = 0; v < V.length; v++) {
+        const p = V[v] * 3, y = pos[p + 1]; if (y < cut || y > cut + .16 || !mine(p)) continue; const x = pos[p], z = pos[p + 2] - z0, far = Math.hypot(x, z), low = least.get(V[v]) ?? y;
+        const over = Math.min(0, (round(Math.atan2(x, z), y) - UNDER * soft(cut + fade * .7, whole + fade * .4, y)) / far - 1), k = over * soft(cut, cut + fade * .5, y) - .16 * soft(whole - fade * .1, whole + fade * .5, low) - .16 * soft(whole + fade * .5, whole + fade * 1.4, low);
+        to[v * 3] = pos[p] * (1 + k); to[v * 3 + 2] = pos[p + 2] + z * k;
+      } } };
 };
+const UNDER = .0012;   // (metres our neck lies under the head's, where both are there)
 
 /** Everything of a head but where it stands: its shape for the graphics card. */
 export const headGeometry = ({ data: H }) => {
@@ -92,17 +103,17 @@ export const headMaterial = ({ data: { meta, dark, shut, lie, ring }, map, slope
   const lay = new DataTexture(lie ?? new Uint8Array([128, 128]), lie ? 64 : 1, lie ? 88 : 1, RGFormat); lay.minFilter = lay.magFilter = LinearFilter; lay.needsUpdate = true;   // (and how that skin is turned)
   const m = new MeshStandardMaterial({ map, normalMap: slopes, roughnessMap: slopes, metalness: 0, roughness: 1, transparent: true }); m.normalScale.set(1, -1).multiplyScalar(meta.slopes ?? 1);   // (Meshy's pictures lie the other way up from three's, flipY: read as they are, up and down change places, and a line shows wherever two pieces of the picture meet)
   const round = new DataTexture(ring, 24, 1); round.colorSpace = SRGBColorSpace; round.minFilter = round.magFilter = LinearFilter; round.wrapS = RepeatWrapping; round.needsUpdate = true;
-  const u = m.userData.u = { ring: { value: round }, neck: { value: new Vector3() }, cut: { value: new Vector2(-9, .01) }, blink: { value: new Vector2() }, smile: { value: 0 }, unit: { value: .0286 }, lids: { value: lids }, corner: { value: new Vector2(...meta.corner) }, hairTone: { value: new Vector3() }, nose: { value: dark ? meta.sides ?? 1 : 0 }, lashes: { value: meta.lashes ? 1 : 0 }, lay: { value: lay }, laid: { value: lie ? 1 : 0 }, skinBy: { value: new Vector3(1, 1, 1) }, skinOf: { value: new Color(meta.skin) }, iris: { value: new Vector3(...(meta.iris ?? [1, 0, 0])) }, irisBy: { value: new Vector4() }, ...like };
+  const u = m.userData.u = { ring: { value: round }, neck: { value: new Vector3() }, cut: { value: new Vector2(-9, .01) }, throat: { value: new Vector2(9, 9) }, blink: { value: new Vector2() }, smile: { value: 0 }, unit: { value: .0286 }, lids: { value: lids }, corner: { value: new Vector2(...meta.corner) }, hairTone: { value: new Vector3() }, nose: { value: dark ? meta.sides ?? 1 : 0 }, lashes: { value: meta.lashes ? 1 : 0 }, lay: { value: lay }, laid: { value: lie ? 1 : 0 }, skinBy: { value: new Vector3(1, 1, 1) }, skinOf: { value: new Color(meta.skin) }, iris: { value: new Vector3(...(meta.iris ?? [1, 0, 0])) }, irisBy: { value: new Vector4() }, ...like };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vHead;varying float vUp;attribute vec3 hp;varying vec3 vLid;attribute float under,dark,low;varying float vUnder,vDark,vSide,vLow;uniform float smile,unit,nose,laid;uniform sampler2D lay;uniform vec2 corner;")
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n" + THROAT_AT + "varying vec3 vHead;varying float vUp;attribute vec3 hp;varying vec3 vLid;attribute float under,dark,low;uniform vec2 throat;varying float vUnder,vDark,vSide,vLow;uniform float smile,unit,nose,laid;uniform sampler2D lay;uniform vec2 corner;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
-vHead=hp;vLow=low;vUnder=under;vDark=dark;vSide=nose*(1.-smoothstep(0.,.62,normal.z));vSide*=smoothstep(.85,.6,abs(hp.x))*smoothstep(-1.75,-1.5,hp.y)*smoothstep(-.2,-.6,hp.y)*smoothstep(2.9,3.3,hp.z);vUp=position.y;if(smile>0.&&hp.z>2.){float side=sign(hp.x);vec2 q=vec2(abs(hp.x),hp.y)-corner;transformed+=smile*unit*exp(-dot(q,q)/.095)*vec3(side*.0768,.1257,-.0559);q-=vec2(.373,.990);transformed+=smile*unit*exp(-dot(q,q)/.178)*vec3(side*.014,.0489,.0384);}`);
+vHead=hp;vLow=low;vThroat=low*atThroat(vec3(position.x,position.yz-throat));vUnder=under;vDark=dark;vSide=nose*(1.-smoothstep(0.,.62,normal.z));vSide*=smoothstep(.85,.6,abs(hp.x))*smoothstep(-1.75,-1.5,hp.y)*smoothstep(-.2,-.6,hp.y)*smoothstep(2.9,3.3,hp.z);vUp=position.y;if(smile>0.&&hp.z>2.){float side=sign(hp.x);vec2 q=vec2(abs(hp.x),hp.y)-corner;transformed+=smile*unit*exp(-dot(q,q)/.095)*vec3(side*.0768,.1257,-.0559);q-=vec2(.373,.990);transformed+=smile*unit*exp(-dot(q,q)/.178)*vec3(side*.014,.0489,.0384);}`);
     // a shut lid is round and smooth, whatever lashes Meshy modelled on the open one (`lashes`): how it is turned comes from the skin round the eye and the round of the eyeball (`lay`; without it, from the round alone), and not from them
-    s.vertexShader = s.vertexShader.replace("#include <skinnormal_vertex>", "#include <skinnormal_vertex>\n{vec3 l=normalize(vec3(sign(hp.x)*(.16+(abs(hp.x)-1.)*.62),(hp.y-.02)*.75+.04,1.));\nif(laid>.5&&hp.z>2.){vec2 at=(vec2(abs(hp.x),hp.y)-vec2(.30,-.52))/vec2(1.56,1.08);if(at==clamp(at,0.,1.)){vec2 q=(texture2D(lay,vec2(at.x,(clamp(at.y*44.,.5,43.5)+(hp.x>0.?0.:44.))/88.)).rg*255.-128.)/80.;l=normalize(vec3(sign(hp.x)*q.x,q.y,1.));}}\n#ifdef USE_SKINNING\nl=(skinMatrix*vec4(l,0.)).xyz;\n#endif\nvLid=normalMatrix*l;}");
+    s.vertexShader = s.vertexShader.replace("#include <skinnormal_vertex>", "#include <skinnormal_vertex>\nvAhead=vec3(0.,0.,1.);\n#ifdef USE_SKINNING\nvAhead=(skinMatrix*vec4(vAhead,0.)).xyz;\n#endif\nvAhead=normalMatrix*vAhead;\n{vec3 l=normalize(vec3(sign(hp.x)*(.16+(abs(hp.x)-1.)*.62),(hp.y-.02)*.75+.04,1.));\nif(laid>.5&&hp.z>2.){vec2 at=(vec2(abs(hp.x),hp.y)-vec2(.30,-.52))/vec2(1.56,1.08);if(at==clamp(at,0.,1.)){vec2 q=(texture2D(lay,vec2(at.x,(clamp(at.y*44.,.5,43.5)+(hp.x>0.?0.:44.))/88.)).rg*255.-128.)/80.;l=normalize(vec3(sign(hp.x)*q.x,q.y,1.));}}\n#ifdef USE_SKINNING\nl=(skinMatrix*vec4(l,0.)).xyz;\n#endif\nvLid=normalMatrix*l;}");
     // the neck is drawn as if it stood 4 mm nearer, so that ours below it never comes through where the two are laid on each other
     s.vertexShader = s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n{float k=min(1.,low*2.);vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.-.004*k/length(mvPosition.xyz)),1.);gl_Position.z=q.z/q.w*gl_Position.w;}");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vHead,vLid;varying float vUp;varying float vUnder,vDark,vSide,vLow;uniform vec2 cut,blink;uniform sampler2D lids,ring;uniform vec3 neck,hairTone,skinBy,skinOf,iris;uniform vec4 irisBy;uniform float lashes;\nvec3 dyed(vec3 c){if(skinBy==vec3(1.))return c;vec3 w=vec3(.30,.59,.11);return mix(c,skinOf*dot(c,w)/dot(skinOf,w),.68*(1.-min(1.,dot(skinBy,w))))*skinBy;}")
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + THROAT_BY + "varying vec3 vHead,vLid;varying float vUp;varying float vUnder,vDark,vSide,vLow;uniform vec2 cut,blink;uniform sampler2D lids,ring;uniform vec3 neck,hairTone,skinBy,skinOf,iris;uniform vec4 irisBy;uniform float lashes;\nvec3 dyed(vec3 c){if(skinBy==vec3(1.))return c;vec3 w=vec3(.30,.59,.11);return mix(c,skinOf*dot(c,w)/dot(skinOf,w),.68*(1.-min(1.,dot(skinBy,w))))*skinBy;}")
       .replace("#include <map_fragment>", `#include <map_fragment>
 float lidOn=0.,lash=0.,rim=0.,even=0.;{float e=(abs(vHead.x)-1.)/.526,r=max(0.,1.-e*e),mid=.0195*e,shut=vHead.x>0.?blink.x:blink.y;vec2 at=(vec2(abs(vHead.x),vHead.y)-vec2(.30,-.52))/vec2(1.56,1.08);
 float open=vHead.z>2.1&&abs(e)<1.?smoothstep(-.012,.012,mid+.182*pow(r,.75)-vHead.y)*smoothstep(-.012,.012,vHead.y-mid+.149*pow(r,.7)):0.,l=dot(diffuseColor.rgb,vec3(.30,.59,.11));
@@ -114,6 +125,7 @@ diffuseColor.rgb=mix(dyed(diffuseColor.rgb),diffuseColor.rgb,open*(1.-lidOn));
 if(vLow>0.){vec3 was=dyed(texture2D(ring,vec2(atan(vHead.x,vHead.z)/6.28319+.5,.5)).rgb);diffuseColor.rgb*=mix(vec3(1.),clamp(neck/was,.5,2.),vLow);}
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.014,.011),lash);
 diffuseColor.rgb=mix(diffuseColor.rgb,hairTone*.45,vUnder*.72);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.006,.004),smoothstep(.40,.68,vDark)*.97);diffuseColor.a*=smoothstep(cut.x,cut.x+cut.y,vUp);if(diffuseColor.a<.004)discard;}`)
+      .replace("#include <lights_fragment_begin>", ShaderChunk.lights_fragment_begin.replace(/RE_Direct\( directLight/g, "directLight.color*=pastNeck(directLight.direction);RE_Direct( directLight"))
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n{float k=(1.-.92*smoothstep(.10,.42,vDark))*(1.-.85*vSide);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k*(1.-rim);reflectedLight.indirectSpecular*=1.-rim;}")   // (in the nostrils and behind the sides of the nose, where no shadow is fine enough)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness*texture2D(roughnessMap,vRoughnessMapUv).b,.66,max(lidOn,lash));roughnessFactor=mix(roughnessFactor,.72,vLow*.85);")
       .replace("#include <normal_fragment_maps>", "{vec2 q=(texture2D(normalMap,vNormalMapUv).xy*2.-1.)*(1.-lidOn);normal=normalize(tbn*vec3(q*normalScale,sqrt(max(.04,1.-dot(q,q)))));normal=normalize(mix(normal,normalize(vLid),even));}");

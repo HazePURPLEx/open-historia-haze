@@ -219,6 +219,7 @@ const NEW_UPDATES = [
         "Women's necks are a little shorter and fuller, and everybody is as tall as before. That goes for the people you've saved too.",
         "Dark skin no longer has pale smears on the throat.",
         "Tops and dresses lie on the shoulders beside the neck, with no dark gap under the edge.",
+        "The skin beside the neck and over the shoulder stays smooth when somebody lifts an arm or hugs, necklines lie close, and a lamp no longer draws a bright line down the side of the throat.",
         "A third whole head for a woman: Amara. She is in the look editor, under Body, Face, Whose head.",
       ],
     }],
