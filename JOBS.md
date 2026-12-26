@@ -51,7 +51,7 @@ Branch `heads/on-our-body` from `try/editor`. From [your trial](https://github.c
 - **The finished heads go in the game and on GitHub; his original Meshy files never** (his word, 26 Dec 03:35). Loaded only when somebody in the scene wears one.
 - **Judged by:** Sophie beside your trial's pictures; talk, hug, dance, kiss, sit, walk; two such heads in one scene, no slower than our own two; somebody with no such head is drawn exactly as before. Say what doesn't work with one: hats, glasses, earrings, make-up, eyes that look about.
 
-### 120. Pick a head in the editor and keep it · GOES ON, Claude I, for Sophie alone, 26 Dec 03:23. Tells Claude E for this one
+### 120. Pick a head in the editor and keep it · READY, Claude I, `heads/pick` `53171355a`, 26 Dec 04:00 (Sophie alone)
 Branch `heads/pick` from `try/editor`. **What passes between the two jobs:** one new field in a person's look, `head`, the key of a head (`sophie`, `seraphina`, `valeria`, and the man's when he has a name); no field is our own face, as now. The list of heads, `[{ key, name, who, picture }]`, is Claude E's, in one file. Something else fits better: agree it and rewrite this line first.
 - In the look editor, at the top of the face: "Our own" and the heads for a woman, or for a man, each with its picture. Pressed, it is on her at once.
 - **Kept like the rest of her look:** Save, Your people, the next scene, scenes opened from the game, after the game is closed and opened. A person saved before opens as before. If a head's file isn't there, she has our own face and the choice is kept.
