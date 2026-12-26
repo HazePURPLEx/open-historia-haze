@@ -1,10 +1,13 @@
-# The second trial for job 130: long waves on the pillow
+# The second trial for job 130: long hair lying down in bed, second try
 
-Claude I, 26 Dec, `looks/trial-pillow`, from `try/editor` `bfbd5bfdf`. **Not to be joined before his yes.**
+Begun by Claude I (`looks/trial-pillow`), tried again by Claude F on 26 December 2026 (branch `claude/project-thread-n5ytme`, from `try/editor` with the first trial in it). The owner said yes to another try. **Not to be joined before his yes to this one.**
 
-![Now, and the trial, on the bed](hair/trial-pillow.webp)
+![As it is, the first try and this one](hair/trial-pillow.webp)
 
-- **On her back, her hair comes down beside her head and spreads on the pillow.** Now it stands up in the air in front of her. It moves over as she lies down, and back as she gets up. Sitting and leaning back stay as they were: her body has to lie, not only her head.
-- Each lock is as long as it was and keeps its waves (`people/pillow.js`; `#onPillow` in `people.js`). It works for all long loose hair: long straight and half up looked at as well.
-- **What it costs:** worked out once when she first lies down, 57 to 97 ms here, then nothing while she lies still. No file is bigger.
-- **Weak, and first if he says yes:** two braids still stand up; lying on her side is as it was; what lies past the edge of the pillow hangs level with it, and doesn't come down to the sheet; straight hair looks a little like straw at its ends; the first time could be spread over several pictures. A hand or his face beside her head goes through the hair. Not looked at: two people in bed, moving, a graphics card.
+- **He sees:** when she lies on her back, her long hair comes down beside her head and lies there in a few thick locks that curve round towards her shoulders, their ends drawn together. As it is now, it stands up over her chest. Sitting, leaning back and lying on her side are as they were.
+- **Since the first try:** it no longer spreads in wings, and its ends don't look like straw. The plait, the two braids and the box braids come down too, each in one piece. It stays down when she turns her head to whoever lies beside her (it went back up on her chest then). Blonde hair behind her neck is no longer dark brown.
+- **How:** `people/pillow.js`; `#onPillow` and the end of `update` in `people.js`. The locks in front and at the sides are put in seven groups a side, and each group follows one line on the pillow. What hangs behind her head stays under her. Every lock is as long as it was. It is one or the other, with only a short way between: halfway there, hair would go through her shoulders.
+- **What it costs:** worked out once when she first lies down in a style, 50 to 130 ms here, then nothing while she lies still. No file is bigger, no save is changed, and nothing more goes to the AI.
+- **Looked at:** 24 styles on Hazel; Sophie; on the bed, the sofa and the floor; beside him; her head turned both ways; on her side; leaning back on the sofa. 165 near tests pass, 9 of them in `pillow.test.js`. Not the full suite, nor the build.
+- **Weak:** a bob, a long bob and shoulder-length hair fall back with a thick end beside the ear, seen from straight above. What lies past the edge of the pillow hangs level with it and doesn't come down to the sheet. His hand or face beside her head goes through the hair. On her side it is as it was. A backrest leaned back to about 60 degrees can catch it halfway. Not seen on a real graphics card, nor as a film.
+- **Left to do, if he says yes:** the update notice.
