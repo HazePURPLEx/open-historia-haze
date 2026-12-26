@@ -64,6 +64,7 @@ import { buildCatchUpNote } from "../AI/conversationCatchUp.js";
 import { publicCharacterEvents } from "../AI/characterConversations.js";
 import { splitAdvisorMemory, stripAdvisorMemory } from "../AI/advisorMemory.js";
 import { commitWithVotingRuleBackfill } from "../AI/institutionGovernanceRetry.js";
+import { RetryButton, RetryIcon } from "./RetryButton.jsx";
 import { gmChangesSince } from "../../runtime/gmChanges.js";
 import { compareGameDates, formatGameDateReadable } from "../../runtime/gameDates.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -143,14 +144,6 @@ const ReportButton = ({ buildIncident, tone = "rgba(255,255,255,0.2)", color = "
 const BinIcon = () => (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.9 12.500h9.200L17.500 7M10.300 10.800v5.400M13.700 10.800v5.400" /></svg>
 );
-const RetryIcon = () => (
-    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-         strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-    <path d="M21 3v6h-6" />
-    </svg>
-);
-
 // What the transport learned about a failure, as report fields — shown under
 // "Show details" and attached to the saved log.
 //
@@ -181,10 +174,7 @@ const AdvisorErrorDetails = ({ message, diagnostics, onRetry, retrying }) => {
         <div style={{ marginTop: "0.5rem" }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
         {onRetry && (
-            <button type="button" onClick={onRetry} disabled={retrying}
-            style={{ alignItems: "center", background: "rgba(239,68,68,0.14)", border: "1px solid rgba(239,68,68,0.4)", borderRadius: "6px", color: "rgba(254,202,202,0.95)", cursor: retrying ? "default" : "pointer", display: "flex", fontSize: "0.78rem", fontWeight: 700, gap: "0.3rem", opacity: retrying ? 0.6 : 1, padding: "0.2rem 0.55rem" }}>
-            <RetryIcon /> {retrying ? "Retrying…" : "Retry"}
-            </button>
+            <RetryButton onRetry={onRetry} retrying={retrying} />
         )}
         <ReportButton
         buildIncident={() => ({ kind: "advisor-error", title: "Advisor reply failed", fields })}

@@ -9,6 +9,8 @@ import { CHIEF_ADVISOR_THREAD, advisorContacts, advisorGroups, advisorMessagesFo
 import { normalizeRostra } from "../../runtime/rostraPeople.js";
 import { markOf, newSince } from "./phoneSeen.js";
 import { answerPhoneText } from "./phoneText.js";
+import { useAnswering } from "./phoneAnswering.js";
+import { RetryButton } from "./RetryButton.jsx";
 import { askForScene } from "./sceneOpen.js";
 import { toYou } from "./household.jsx";
 import { keepUnsent, unsentTo } from "./phoneUnsent.js";
@@ -177,9 +179,9 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
   const [draft, setWords] = useState(() => unsentTo(person.author).text || start);
   const setDraft = (text) => { setWords(text); keepUnsent(person.author, text, unsent.current); };
   const [sending, setSending] = useState(false);
+  // (Asked from here before he left this screen, or from another: an offer, wornPanel.jsx.)
+  const answering = useAnswering(person.author);
   const [note, setNote] = useState("");
-  // (The words no answer came to: pressed again, they are not sent twice.)
-  const failed = useRef("");
   // Sending a photo: what it shows, in his words.
   const [photo, setPhoto] = useState(false);
   const endRef = useRef(null);
@@ -193,7 +195,7 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
   // (Only the newest one of a plan shows it.)
   const shownPlans = new Set();
   for (const [index, plan] of [...planAt].reverse()) { if (shownPlans.has(plan.id)) planAt.delete(index); else shownPlans.add(plan.id); }
-  useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [messages.length, sending, waiting]);
+  useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [messages.length, sending, waiting, answering]);
   // Read once it is open.
   useEffect(() => {
     if (thread && thread.readTo < thread.messages.length) {
@@ -205,21 +207,38 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
   const heat = dirty ? heatNow(thread, date) : 0;
   const [winding, setWinding] = useState(false);
   const ready = canAct && !sending && Boolean(draft.trim()) && Array.from(draft.trim()).length <= DM_MAX_CHARS;
+  // His last text, where its answer was cut off (the page was closed, the AI failed): it can be asked for again. One read and left is not waiting.
+  const cutOff = !gone && !sending && !waiting && !answering && messages.at(-1)?.waits ? messages.at(-1) : null;
+  const retry = async () => {
+    if (!cutOff || !canAct) return;
+    const said = cutOff.text;
+    setSending(true);
+    setNote("");
+    try {
+      const answer = await answerPhoneText({ person: { author: person.author, role: person.role || thread?.role || "" }, text: said, photo: cutOff.photo === true, offer: cutOff.waits === true ? "" : cutOff.waits, again: true });
+      // (His words are in the box still where it failed while he was here.)
+      if (draft.trim() === said) { unsent.current = ""; setDraft(""); setPhoto(false); }
+      if (!answer.replied) setNote("Read.");
+    } catch (failure) {
+      console.error("[phone] the text could not be answered:", failure);
+      setNote(String(failure?.message || failure) || "The text could not be sent. Try again.");
+    } finally {
+      setSending(false);
+    }
+  };
   const send = async () => {
     if (!ready) return;
     const said = draft.trim();
     setSending(true);
     setNote("");
     try {
-      const answer = await answerPhoneText({ person: { author: person.author, role: person.role || thread?.role || "" }, text: said, photo, fromDraft: unsent.current, again: failed.current === said });
-      failed.current = "";
+      const answer = await answerPhoneText({ person: { author: person.author, role: person.role || thread?.role || "" }, text: said, photo, fromDraft: unsent.current, again: Boolean(cutOff) });   // (The same words sent again don't stand there twice.)
       unsent.current = "";
       setDraft("");
       setPhoto(false);
       if (!answer.replied) setNote("Read.");
     } catch (failure) {
       console.error("[phone] the text could not be answered:", failure);
-      failed.current = said;
       setNote(String(failure?.message || failure) || "The text could not be sent. Try again.");
     } finally {
       setSending(false);
@@ -270,7 +289,8 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
             </div>
           );
         })}
-        {(sending || waiting) && (
+        {cutOff && <div data-oh-phone-retry="" style={{ alignSelf: "flex-end" }}><RetryButton onRetry={() => void retry()} disabled={!canAct} font={FONT} /></div>}
+        {(sending || waiting || answering) && (
           <div aria-live="polite" style={{ alignSelf: "flex-start", background: WASH, border: `1px solid ${EDGE}`, borderRadius: "16px 16px 16px 4px", color: INK_FAINT, fontSize: "0.76rem", padding: "0.45rem 0.75rem" }}>
             <span data-no-translate>{person.author}</span> <span>is typing…</span>
           </div>

@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  textThreadLines,
+  withTextLeft,
   cardLineOf, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, readTextLines, textChancePerMinute,
   textThreadWith, unreadTexts, withSkipTexts, withText, withTextOften, withTextsRead,
 } from "./phoneTexts.js";
@@ -92,7 +94,8 @@ test("the phone text task is wired: its schema, tool, prompt and requests", () =
   assert.doesNotMatch(gameplay, /Most of the time nobody needs to/);
   assert.match(gameplay, /Texted him last, newest first/);
   assert.match(read("../Game/AI/providerConfig.js"), /key: "phoneText", label: "Phone Texts"/);
-  assert.match(read("../Game/GameUI/phoneText.js"), /export \{ answerPhoneGift, answerPhoneGroup, answerPhoneText, findDates, sendPhoneTextFirst, speakOnPhone \} from "\.\.\/AI\/gameplayLazy\.js";/);
+  assert.match(read("../Game/GameUI/phoneText.js"), /export \{ answerPhoneGift, answerPhoneGroup, findDates, sendPhoneTextFirst, speakOnPhone \} from "\.\.\/AI\/gameplayLazy\.js";/);
+  assert.match(read("../Game/GameUI/phoneText.js"), /import \{ answerPhoneText as ask \} from "\.\.\/AI\/gameplayLazy\.js";/);
 });
 
 test("a text is filed under the person on his cards, by a first name or by who they are to him", async () => {
@@ -222,4 +225,18 @@ test("a skip that tells her last text over again doesn't send it twice", () => {
   assert.equal(textThreadWith(now.phone, "Ana Ruiz").messages.length, 1);
   now = withSkipTexts(now, line("He believed me."), { date: "2016-01-24", round: 4 }).world;
   assert.equal(textThreadWith(now.phone, "Ana Ruiz").messages.length, 2);
+});
+
+test("a text of his waits for its answer until one comes, or it is read and left; what it waits for is told to nobody", () => {
+  const his = (phone, more = {}) => withText(phone, { author: "Ana Ruiz" }, { from: "player", text: "Are you up?", date: "2016-01-10", round: 2, ...more });
+  const last = (phone) => normalizePhone(JSON.parse(JSON.stringify(phone))).threads[0].messages.at(-1);
+  const asked = his(null, { waits: true });
+  assert.equal(last(asked).waits, true, "closed there, it still waits when the game is opened again");
+  assert.equal(last(his(null, { waits: "wine-1" })).waits, "wine-1", "with what he offered them in it");
+  assert.equal(last(withTextLeft(asked, "ana ruiz")).waits, undefined, "read, and left at that");
+  const answered = withText(asked, { author: "Ana Ruiz" }, { from: "them", text: "Yes.", date: "2016-01-10", round: 2 });
+  assert.deepEqual(textThreadWith(answered, "Ana Ruiz").messages.map((m) => Boolean(m.waits)), [false, false]);
+  assert.equal(last(withText(null, { author: "Ana Ruiz" }, { from: "them", text: "Hey", waits: true })).waits, undefined);
+  const told = (phone) => [textThreadLines(textThreadWith(phone, "Ana Ruiz")), phoneTextsPromptBlock({ phone }, { round: 2 })];
+  assert.deepEqual(told(asked), told(his(null)), "the AI reads the same words either way");
 });
