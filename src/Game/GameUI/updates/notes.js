@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/people/expressions.js, move/play.js, move/ready.js (docs/integration/small-scene-faults/report.md).
+  {
+    id: "2026-12-tidier-scenes",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Tidier scenes",
+      items: [
+        "Open mouths and smiles look right close up: the inside of the mouth is dark, the back teeth keep their shape, and nothing pokes through under the chin.",
+        "When two people walk close together to somewhere new, they draw apart a little on the way, so their legs hardly touch.",
+        "On the sofa in Talk, her far arm is whole. It used to sink into the cushions at the elbow.",
+      ],
+    }],
+  },
   // docs/integration/heads/add-a-head.md: every new head of his gets its line here until this one has reached players.
   {
     id: "2026-12-more-heads",
