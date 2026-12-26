@@ -2,7 +2,7 @@
   python3 head.py sophie his-file.glb   ->  public/scene-maker/assets/people/sophie.head.bin, sophie.head-c.webp (colour), sophie.head-n.webp (slopes, and how rough)
 What has to be placed by hand for each head stands in heads.json, in the file's own measures: the middle of her left eye [x, y]; `neck`: how low it is cut and the middle of the neck [y, z];
 the corner of the mouth; the chin; an ear lobe; `iris` [x, y, how wide, how light (linear)], in halves of the distance between the eyes, and `eyes`, its colour; `middle`: how far to the side the middle of the face is, where it isn't at 0; `strands`: where thin locks that hang free are taken off; `lines`: boxes on the skin where what they left is wiped away.
-And where one needs it: `size` (1: the eyes as far apart as Sophie's); `bald` (it wears our hair); `tone` (its skin's colour, and what it should be); `slopes` (how much of Meshy's fine relief stays); `smooth`: boxes (in halves of the distance between the eyes, both sides alike) where what Meshy modelled too deep is softened; `lashes` (0: Meshy modelled none, and her lids keep their own shape when they shut); `nostrils` [x, y, how far round], where Meshy left them the colour of skin.
+And where one needs it: `size` (1: the eyes as far apart as Sophie's); `bald` (it wears our hair); `tone` (its skin's colour, and what it should be); `slopes` (how much of Meshy's fine relief stays); `freckles`: where they stand in his picture (freckled); `smooth`: boxes (in halves of the distance between the eyes, both sides alike) where what Meshy modelled too deep is softened; `lashes` (0: Meshy modelled none, and her lids keep their own shape when they shut); `nostrils` [x, y, how far round], where Meshy left them the colour of skin.
 Ask Meshy for a plain top and 300k: a ribbed one takes the triangles that the face needs.
 In the .bin everything is measured in half the distance between the eyes, from the middle between them, and from the middle of the neck (z). HIS OWN MESHY FILES NEVER GO ON GITHUB; a finished head goes there when he has said yes to it."""
 import sys,os,io,json,struct; import numpy as np, cv2
@@ -27,8 +27,9 @@ def main(key,path,*_):
         if 'tone' in R: R['skin']=bodyTone(R['tone'][1])
     if R.get('middle'): P=P-[R['middle'],0,0]   # (a face that doesn't stand in the middle of its file)
     low,nz=R['neck']; ex,ey=R['eye']; W=C.shape[0]; big_=ex/.0308; own='tex' in R
-    if own: P,N,U,I=closed(P,N,U,I,low-.5*ex,R['chin'])
-    if own: P,N=straight(P,N,I,R['chin'],low,nz,ex); C,S,Q=bare(P,U,I,C,S,Q,R['chin'],low,ex); C=specks(P,U,I,C,R['chin'],low,ex); C=shaved(P,U,I,C,R,nz)   # (what is set by hand has been looked at as it is)
+    if own: P,N,U,I=closed(P,N,U,I,low-.5*ex)
+    if own: P,N=straight(P,N,I,R['chin'],low,nz,ex); C,S,Q=bare(P,U,I,C,S,Q,R['chin'],low,ex); C=specks(P,U,I,C,R['chin'],low,ex); C=shaved(P,U,I,C,R,nz)
+    if R.get('freckles') and R.get('picture'): C=freckled(P,N,U,I,C,R,nz)   # (what is set by hand has been looked at as it is)
     w=np.unique(np.round(P,5),axis=0,return_inverse=True)[1].ravel(); n=w.max()+1; V=np.zeros((n,3)); V[w]=P; NN=np.zeros((n,3)); np.add.at(NN,w,N); NN/=np.linalg.norm(NN,axis=1,keepdims=True)+1e-9; J=w[I]
     thin=np.zeros(n,bool); s=R.get('strands')
     if s:   # a lock is skin close behind skin that faces the other way
@@ -81,9 +82,9 @@ def bare(P,U,I,C,S,Q,chin,low,u):
         if not ok.any(): continue
         L=L[ok]; w=(L@m[v]).clip(0,1)[:,None]; own=col[v].copy(); has=on[v]; own[~has]=own[has].mean(0); paint=L@own+grain[y0:y1,x0:x1][ok][:,None]; A=C[y0:y1,x0:x1]; A[ok]=(A[ok]*(1-w)+paint*w).clip(0,255); A=S[y0:y1,x0:x1]; A[ok]=A[ok]*(1-w)+np.array([255,128,128])*w; A=Q[y0:y1,x0:x1]; A[ok]=A[ok]*(1-w)+rough*w
     return C,S,Q
-def closed(P,N,U,I,low,high):
-    """Pinholes that Meshy left where the top meets the neck, shut: each open edge gets a triangle to the middle of its hole, in the colour of that edge."""
-    w=np.unique(np.round(P,5),axis=0,return_inverse=True)[1].ravel(); E=np.r_[I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]; k=np.sort(w[E],1); _,inv,c=np.unique(k,axis=0,return_inverse=True,return_counts=True); e=E[(c[inv.ravel()]==1)&(P[E][:,:,1].min(1)>low)&(P[E][:,:,1].max(1)<high)]
+def closed(P,N,U,I,low):
+    """Pinholes that Meshy left (where the top meets the neck, between the lips), shut: each open edge gets a triangle to the middle of its hole, in the colour of that edge."""
+    w=np.unique(np.round(P,5),axis=0,return_inverse=True)[1].ravel(); E=np.r_[I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]; k=np.sort(w[E],1); _,inv,c=np.unique(k,axis=0,return_inverse=True,return_counts=True); e=E[(c[inv.ravel()]==1)&(P[E][:,:,1].min(1)>low)]
     if not len(e): return P,N,U,I
     n=w.max()+1; l=connected_components(coo_matrix((np.ones(len(e)),(w[e[:,0]],w[e[:,1]])),shape=(n,n)),directed=False)[1][w[e[:,0]]]; at=len(P); T=[]; X=[]; M=[]; t=[]; holes=0
     for i in np.unique(l):
@@ -117,6 +118,21 @@ def shaved(P,U,I,C,R,nz,much=.85):
     from scipy.ndimage import distance_transform_edt as far; j=far(m==0,return_indices=True)[1]; G=cv2.GaussianBlur(G[j[0],j[1]],(0,0),5); G=cv2.resize(G,(W,W)); every=np.zeros((W,W),np.uint8)
     for t in np.round((U[I[on]]%1.0000001*W-.5)*16).astype(np.int32): cv2.fillConvexPoly(every,t,255,shift=4)
     every=cv2.dilate(every,np.ones((5,5),np.uint8))[...,None]>0; print('shaved shadow warmed on',int((w*grey>.3).sum()),'corners'); return np.where(every,(C*G).clip(0,255),C).astype(np.uint8)
+def freckled(P,N,U,I,C,R,nz):
+    """Meshy smooths freckles away: the small dark spots of his picture, laid on the skin of the face where they are in it (not on eyes, brows and lips). `freckles`: [how strong, and in the picture's own points: the middle between the eyes (x, y), half the distance between them]."""
+    much,cx,cy,d=R['freckles']; ex,ey=R['eye']; W=C.shape[0]; q=(P-[0,ey,nz])/ex; mx,my=R['mouth'][0]/ex,(R['mouth'][1]-ey)/ex; z=300/d; F=cv2.imread(R['picture']); F=cv2.warpAffine(F,np.float32([[z,0,960-cx*z],[0,z,900-cy*z]]),(1920,2400),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).astype(np.float32); fine=cv2.GaussianBlur(F,(0,0),2.6)/cv2.GaussianBlur(F,(0,0),16)   # (three hundred points to half the distance between the eyes)
+    spot=1-np.clip(1-fine-.012,0,.30)*much; Y,X=np.mgrid[0:2400,0:1920]; x=(X-960)/300; y=(900-Y)/300; ax=abs(x); soft=lambda a,b,v: np.clip((v-a)/(b-a),0,1)
+    no=np.maximum.reduce([1-soft(1,1.35,np.hypot((ax-1.05)/.85,(y-.02)/.46)),1-soft(1,1.3,np.hypot((ax-1.05)/1.05,(y-.62-.12*(ax-.5))/.34)),1-soft(1,1.25,np.hypot(x/(mx*1.12),(y-my)/.62)),1-soft(1,1.4,np.hypot((ax-.25)/.38,(y+1.42)/.20))]); w=(1-no)*(1-soft(1.2,1.55,ax+.6*np.maximum(0,-1.6-y)))*(1-soft(1.3,2.2,y))*soft(-3.0,-2.3,y); spot=(1-(1-spot)*w[...,None]).astype(np.float32); out=C.astype(np.float32); n=0
+    c=q[I]; f=np.cross(c[:,1]-c[:,0],c[:,2]-c[:,0]); on=(f[:,2]>.25*np.linalg.norm(f,axis=1))&(abs(c[:,:,0]).max(1)<2)&(c[:,:,1].max(1)<2.3)&(c[:,:,1].min(1)>-3.1)&(c[:,:,2].min(1)>1.5)
+    for t in np.where(on)[0]:
+        a=(U[I[t]]%1.0000001*W-.5).astype(np.float32); b=np.c_[q[I[t],0]*300+960,900-q[I[t],1]*300].astype(np.float32); x0,y0=np.maximum(np.floor(a.min(0)).astype(int),0); x1,y1=np.minimum(np.ceil(a.max(0)).astype(int)+1,W)
+        if x1<=x0 or y1<=y0: continue
+        D=(a[1,1]-a[2,1])*(a[0,0]-a[2,0])+(a[2,0]-a[1,0])*(a[0,1]-a[2,1])
+        if abs(D)<1e-6: continue
+        yy,xx=np.mgrid[y0:y1,x0:x1]; l0=((a[1,1]-a[2,1])*(xx-a[2,0])+(a[2,0]-a[1,0])*(yy-a[2,1]))/D; l1=((a[2,1]-a[0,1])*(xx-a[2,0])+(a[0,0]-a[2,0])*(yy-a[2,1]))/D; l2=1-l0-l1; m=(l0>-.02)&(l1>-.02)&(l2>-.02)
+        if not m.any(): continue
+        g=np.stack([l0[m],l1[m],l2[m]],1)@b; g=np.round(g).astype(int); k=spot[g[:,1].clip(0,2399),g[:,0].clip(0,1919)]; A=out[y0:y1,x0:x1]; A[m]=C[y0:y1,x0:x1][m]*k; n+=1
+    print('freckles from the picture on',n,'triangles'); return out.clip(0,255).astype(np.uint8)
 def bodyTone(rgb):
     """The colour our own body has to have beside a picture whose skin has this one (as it is with Sophie's)."""
     from find import lin,srgb,hexa; return hexa(srgb(lin(np.array([0xe3,0xb9,0xa6])/255)*lin(np.array(rgb)/255)/lin(np.array([221,173,150])/255))*255)
