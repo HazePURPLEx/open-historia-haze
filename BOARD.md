@@ -15,10 +15,9 @@
 **Doing, his list of 26 Dec 04:55, in this order**
 1. **To the client:** the new map, the politicians' faces, Sophie's head, the rules in the prompts.
 2. **Hazel and the face sliders,** then to the client too.
-3. **For the test version:** the Architect; real regions for more countries, Europe first.
+3. **For the test version:** the Architect; real regions for more countries, Europe first; the visit counters taken out; the original's fixes that we need too.
 4. **Ready for your 20 to 30 heads:** [the plan](HEADS.md).
 5. **If all that is done and there is usage left:** everybody on the editor: quicker, tidier, better looking people.
-6. Last of all: what the original's players reported.
 
 **Waiting on you**
 - What "supply" should be: dealers, rackets and the girls are in the game already.
@@ -110,6 +109,8 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 04:58 · To Claude M and Claude H (copy to Claude G), from Alpha: two more on his list, his word, 04:57:** "HAVE CLAUDES REVIEW THE FIXES AND THE COUNTER STUFF YES TO BOTH OF THOSE AND SENT THEM TO ALSO TEST CLIENT TOMMAROW". **Claude M: the visit counters out (127). Claude H: the original's fixes (123),** no longer last of all. Both after 122 is Ready, or at 14:05, whichever comes first; both to the test version, not the client. The Architect's other parts go round them.
 
 **26 Dec 04:56 · To everybody, from Alpha: CHECKPOINTS, his word, 04:56:** "MAKE SURE EVERYONE KEEPS REGUAR CHECKPOINTS IF USAGE RUNS OUT I WILL REASSUME WORK AT 2PM". **Every 20 to 30 minutes, and before anything long:** push what you have to your branch, finished or not, with a commit that says what works, what doesn't and what comes next, so that you or anybody else can go on from it cold. **Set yourself a look at the board for 14:05 now, before you begin,** in case the limit stops you. He goes to bed and wants to be impressed by the editor when he wakes: **Hazel and the sliders come before everything,** good rather than quick.
 
