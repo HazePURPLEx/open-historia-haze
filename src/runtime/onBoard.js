@@ -36,14 +36,14 @@ export const atHome = (world) => {
   });
 };
 export const homeOne = (world, who) => { const all = atHome(world); return all.find((one) => one.id === who) || all.find((one) => same(one.name, who)) || null; };
-const withHome = (world, her, change) => { const home = list(normalizeWeb(world?.web).home), had = home.find((one) => one.id === her.id) || { id: her.id, knows: her.knows, parts: {} }; return withWeb(world, { home: [...home.filter((one) => one.id !== her.id), { ...had, ...change }] }); };
+const withHome = (world, her, change) => { const home = list(normalizeWeb(world?.web).home), had = home.find((one) => one.id === her.id) || { id: her.id, knows: her.knows, parts: {} }; return withWeb(world, { home: [...home.filter((one) => one.id !== her.id), { ...had, name: her.name, ...change }] }); };
 
 // He means to tell her, or to ask her again: her next answer to him, in her own chat or alone with him in a scene, says how she takes it.
 export const toTell = (world, who, { date = "" } = {}) => { const her = homeOne(world, who); return her ? { world: withHome(world, her, { telling: isGameDate(date) ? date : "yes" }), problem: "" } : { world, problem: "She isn't your wife or your girlfriend." }; };
 export const notYet = (world, who) => { const her = homeOne(world, who); return her?.telling ? withHome(world, her, { telling: "" }) : world; };
 // How she took it, by her own word ("knows", "fine with it", "on board"). Only while he is telling her: no reply says it by itself.
 export const TAKES_IT = Object.freeze({ knows: "knows", "fine with it": "fine", fine: "fine", "on board": "board" });
-export const tookIt = (world, who, word, { date = "" } = {}) => {
+export const heardIt = (world, who, word, { date = "" } = {}) => {
   const her = homeOne(world, who), knows = Object.hasOwn(TAKES_IT, fold(word)) ? TAKES_IT[fold(word)] : "";
   return her?.telling && knows ? withHome(world, her, { knows, telling: "", on: isGameDate(date) ? date : "", ...(knows === "board" ? {} : { parts: {} }) }) : world;
 };

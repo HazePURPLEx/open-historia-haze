@@ -395,7 +395,7 @@ import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
-import { partnerOnCard, tookIt } from "../../runtime/onBoard.js";
+import { heardIt, partnerOnCard } from "../../runtime/onBoard.js";
 import { warmed, womenOf } from "../../runtime/theWeb.js";
 import { fileWebSkipLines, herWebText, warmerIn, webBlock } from "../../runtime/webTold.js";
 import { introductionsDue } from "../../runtime/webWorks.js";
@@ -15273,7 +15273,7 @@ const fileTextAnswer = async (person, payload, { campaign, date, round, player, 
     if (leftCampaign(campaign)) return null;
     const answered = withTextAnswer(latest, person, payload, { date, round, call });
     did = answered.did;
-    const heated = withHeat(withPhoneText(answered.world, answered.world.phone), person.author, payload?.heat, date), next = tookIt(went ? warmed(heated, person.author, went, { date }).world : heated, person.author, told, { date });
+    const heated = withHeat(withPhoneText(answered.world, answered.world.phone), person.author, payload?.heat, date), next = heardIt(went ? warmed(heated, person.author, went, { date }).world : heated, person.author, told, { date });
     return did.length || next !== heated ? withRecordChange(latest, next, { source: `Text from ${person.author}`, date, round, player }) : next;
   });
   return did;
@@ -15676,7 +15676,7 @@ export const playSceneBeat = async ({ move = "", how: howAsked = null, bet: betA
       saved = normalizeScene({ ...withSceneBeat(from, withActsPlayed(pushed, latest.household)), ...(again ? {} : { protection }) });
       // The encounter as the next meeting reads it, rewritten from the beats (runtime/sceneDrive.js).
       const kept = withEncounterKept({ ...latest, scene: saved }, saved, { date: normalizeString(liveGame.gameDate) });
-      return now.with.length !== 1 ? kept : tookIt(heard.word ? warmed(kept, now.with[0], heard.word, { date: normalizeString(liveGame.gameDate) }).world : kept, now.with[0], heard.told, { date: normalizeString(liveGame.gameDate) });
+      return now.with.length !== 1 ? kept : heardIt(heard.word ? warmed(kept, now.with[0], heard.word, { date: normalizeString(liveGame.gameDate) }).world : kept, now.with[0], heard.told, { date: normalizeString(liveGame.gameDate) });
     }, hasActorControl(bundle.game) ? playerWriteOptions(bundle.game, campaign) : undefined);
     if (!committed || !saved) throw new Error("The scene changed before this response could be saved. No changes from the response were kept.");
     return saved;

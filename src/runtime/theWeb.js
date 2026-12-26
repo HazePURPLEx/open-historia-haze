@@ -17,7 +17,7 @@
 //     finds     [{ by, of, key, date }] what one who watches has found out of another, whose words are still to come
 //     heads     [{ province, id, kept }] who speaks for a region, and what she has kept to tell him on the 1st
 //     heard     [key] what one who watches has told him already
-//     home      [{ id, knows, on, telling, parts }] what his wife, a girlfriend or a Mirror knows of it (onBoard.js)
+//     home      [{ id, name, knows, on, telling, parts }] what his wife, a girlfriend or a Mirror knows of it (onBoard.js)
 //   and on a woman of it `husband`: "lives", once hers knows and lives with it
 //
 // Her step is worked out and never kept, so it can't say something else than the rest: his when the household has them together, else by her
@@ -82,7 +82,7 @@ const findRow = (raw, has) => (has(raw?.by) && has(raw?.of) && LEARNED.includes(
 const headRow = (raw, has) => (has(raw?.id) && clean(raw?.province) ? { province: clean(raw.province), id: raw.id, kept: list(raw.kept).map((one) => clean(one, 300)).filter(Boolean) } : null);
 const homeRow = (raw) => {
   const id = clean(raw?.id, 60), knows = Object.hasOwn(KNOWS, raw?.knows) ? raw.knows : "", telling = day(raw?.telling) || (raw?.telling ? "yes" : ""), parts = knows === "board" ? Object.fromEntries(Object.keys(PARTS).filter((part) => raw.parts?.[part]).map((part) => [part, day(raw.parts[part]) || "yes"])) : {};
-  return id && (knows || telling) ? { id, knows, ...(day(raw.on) ? { on: raw.on } : {}), ...(telling ? { telling } : {}), parts } : null;
+  return id && (knows || telling) ? { id, ...(clean(raw.name, 60) ? { name: clean(raw.name, 60) } : {}), knows, ...(day(raw.on) ? { on: raw.on } : {}), ...(telling ? { telling } : {}), parts } : null;
 };
 const kept = new WeakMap(), EMPTY = Object.freeze({ women: Object.freeze([]), classes: Object.freeze([]) });
 export const normalizeWeb = (raw) => {
@@ -264,9 +264,9 @@ export const webMoved = (before, after) => {
     if (JSON.stringify(one.learned) !== JSON.stringify(had.learned)) notes.push(`What you know of ${one.name} changed`);
     if ((one.job || "") !== (had.job || "") || (one.watches || "") !== (had.watches || "")) notes.push(one.job ? `${one.name}: ${JOBS[one.job].toLowerCase()}` : `${one.name} does nothing for you now`);
   }
-  const called = (id) => now.women.find((one) => one.id === id)?.name || "Somebody at home", had = new Map(list(was.brought).map((one) => [one.id, one]));
+  const called = (id) => now.women.find((one) => one.id === id)?.name || list(now.home).find((one) => one.id === id)?.name || "Somebody at home", had = new Map(list(was.brought).map((one) => [one.id, one]));
   for (const one of list(now.brought)) if (!had.has(one.id)) notes.push(`${called(one.by)} has somebody for you to meet`); else if (one.met && !had.get(one.id).met) notes.push(`${called(one.by)} introduced you to ${called(one.met)}`);
-  for (const one of list(now.home)) { const had = list(was.home).find((each) => each.id === one.id); if (one.knows && one.knows !== had?.knows) notes.push(`Somebody at home ${KNOWS[one.knows].toLowerCase()}`); for (const part of Object.keys(PARTS)) if (Boolean(one.parts[part]) !== Boolean(had?.parts[part])) notes.push(`Somebody at home: ${PARTS[part].toLowerCase()}${one.parts[part] ? "" : ", no more"}`); }
+  for (const one of list(now.home)) { const had = list(was.home).find((each) => each.id === one.id); if (one.knows && one.knows !== had?.knows) notes.push(`${one.name || "Somebody at home"} ${KNOWS[one.knows].toLowerCase()}`); for (const part of Object.keys(PARTS)) if (Boolean(one.parts[part]) !== Boolean(had?.parts[part])) notes.push(`${one.name || "Somebody at home"}: ${PARTS[part].toLowerCase()}${one.parts[part] ? "" : ", no more"}`); }
   for (const one of list(now.heads)) if (!list(was.heads).some((each) => each.province === one.province && each.id === one.id)) notes.push(`${called(one.id)} speaks for ${one.province.split("|")[1]} now`);
   for (const one of list(was.heads)) if (!list(now.heads).some((each) => each.province === one.province)) notes.push(`Nobody speaks for ${one.province.split("|")[1]} now`);
   for (const one of was.women) if (!now.women.some((each) => each.id === one.id)) notes.push(`${one.name} is off your web`);

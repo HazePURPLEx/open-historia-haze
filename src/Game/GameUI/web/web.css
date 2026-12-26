@@ -81,3 +81,10 @@
   .oh-win .oh-web-list > button { gap: .1rem .8rem; grid-template-columns: minmax(0, 1fr) auto; }
   .oh-web-list > button > span { grid-column: 1 / -1; grid-row: 2; }
 }
+/* At home (AtHome.jsx): his wife, a girlfriend, a Mirror, and what each knows of it. */
+.oh-web-home { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .4rem; }
+.oh-web-home-one { margin: .5rem 0 .9rem; }
+.oh-web-home-one > p { margin: 0 0 .35rem; }
+.oh-web-home-one em { color: var(--web); display: inline; font-style: normal; font-weight: 700; margin-left: .5rem; }
+.oh-web-home-one:not([data-knows]) em { color: var(--soft); }
+.oh-web-home-one ul { color: var(--soft); font-size: .9rem; margin: .35rem 0 0; padding-left: 1.1rem; }

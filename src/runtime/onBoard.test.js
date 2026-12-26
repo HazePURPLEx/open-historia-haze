@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runDays } from "./countryDays.js";
 import { withRecord } from "./household.js";
-import { atHome, comeAlong, coveredBy, foundOutBy, homeOne, husbandTold, partnerOnCard, toTell, tookIt, withPart } from "./onBoard.js";
+import { atHome, comeAlong, coveredBy, foundOutBy, homeOne, husbandTold, partnerOnCard, toTell, heardIt, withPart } from "./onBoard.js";
 import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { sceneNightReport } from "./scene.js";
 import { withSkipNights } from "./skipNights.js";
@@ -22,14 +22,14 @@ const start = () => {
   w = { ...w, household: withRecord(withRecord({}, "brides", { name: "Mia Stone", since: DAY }), "girlfriends", { name: "Ava Reed", since: DAY }) };
   return must(withJob(lover(must(putOnWeb(w, "Dana Holt", { class: "police", level: 2, place: "London" }, { date: DAY })), "Dana Holt", { cheatingOn: "Victor Holt" }), "Dana Holt", "open", { date: DAY }));
 };
-const says = (w, name, word) => tookIt(must(toTell(w, name, { date: DAY })), name, word, { date: DAY });
+const says = (w, name, word) => heardIt(must(toTell(w, name, { date: DAY })), name, word, { date: DAY });
 
 test("four states, told by him, and how she takes it is her own word", () => {
-  const w = start(); assert.deepEqual(atHome(w).map((one) => [one.name, one.how, one.knows]), [["Mia Stone", "wife", ""], ["Ava Reed", "girlfriend", ""]]); assert.equal(herWebText(w, "Mia Stone", { date: DAY }), ""); assert.equal(tookIt(w, "Mia Stone", "on board"), w, "no reply says it while he hasn't told her");
+  const w = start(); assert.deepEqual(atHome(w).map((one) => [one.name, one.how, one.knows]), [["Mia Stone", "wife", ""], ["Ava Reed", "girlfriend", ""]]); assert.equal(herWebText(w, "Mia Stone", { date: DAY }), ""); assert.equal(heardIt(w, "Mia Stone", "on board"), w, "no reply says it while he hasn't told her");
   const telling = must(toTell(w, "Mia Stone", { date: DAY })); assert.match(herWebText(telling, "Mia Stone", { date: DAY, list: "records" }), /in "records": \[HER\] told: <knows, fine with it or on board>/); assert.equal(herWebText(telling, "Ava Reed", { date: DAY }), "");
   const heard = warmerIn(["plan | dinner", "[HER] told: fine with it"]); assert.deepEqual(heard, { word: "", told: "fine with it", lines: ["plan | dinner"] });
   for (const [word, knows, said] of [["knows", "knows", /^She knows of his other women\.$/], ["fine with it", "fine", /fine with it/], ["on board", "board", /on board/]]) { const now = says(w, "Mia Stone", word); assert.equal(homeOne(now, "Mia Stone").knows, knows); assert.match(herWebText(now, "Mia Stone", { date: DAY }), said); assert.equal(homeOne(now, "Mia Stone").telling, ""); }
-  const again = says(says(w, "Mia Stone", "knows"), "Mia Stone", "on board"); assert.equal(homeOne(again, "Mia Stone").knows, "board", "he may ask her again"); assert.equal(tookIt(telling, "Mia Stone", "adores it"), telling); assert.match(toTell(w, "Dana Holt").problem, /isn't your wife/);
+  const again = says(says(w, "Mia Stone", "knows"), "Mia Stone", "on board"); assert.equal(homeOne(again, "Mia Stone").knows, "board", "he may ask her again"); assert.equal(heardIt(telling, "Mia Stone", "adores it"), telling); assert.match(toTell(w, "Dana Holt").problem, /isn't your wife/);
   assert.match(webBlock(says(w, "Mia Stone", "fine with it"), { date: DAY, skip: true }), /His wife Mia Stone knows of them and is fine with it\./); assert.doesNotMatch(webBlock(w, { date: DAY, skip: true }), /Mia Stone/);
 });
 test("only one who is on board takes a part, and stops the day she isn't", () => {
@@ -56,5 +56,5 @@ test("a first night is filed with the husband her card has, never as single", ()
   assert.equal(sceneNightReport(null, w.household, { date: DAY, partnerOf: () => null }), "");
 });
 test("an Undo takes back what she said", () => {
-  const before = { ...must(toTell(start(), "Mia Stone", { date: DAY })), recordChanges: [] }, after = tookIt(before, "Mia Stone", "on board", { date: DAY }), kept = withRecordChange(before, after, { id: "one", date: DAY, player: "Nat Bryce" }); assert.equal(kept.recordChanges.length, 1); assert.equal(homeOne(undoRecordChange(kept, "one").world, "Mia Stone").knows, "");
+  const before = { ...must(toTell(start(), "Mia Stone", { date: DAY })), recordChanges: [] }, after = heardIt(before, "Mia Stone", "on board", { date: DAY }), kept = withRecordChange(before, after, { id: "one", date: DAY, player: "Nat Bryce" }); assert.deepEqual(kept.recordChanges[0].notes, ["Mia Stone is on board"]); assert.equal(homeOne(undoRecordChange(kept, "one").world, "Mia Stone").knows, "");
 });
