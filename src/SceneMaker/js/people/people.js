@@ -1,6 +1,6 @@
 // The people: him and her. See CONTRACT.md for what each call does.
 import { BackSide, Color, Group, Bone, SkinnedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, BufferGeometry, BufferAttribute, SphereGeometry, Matrix4, Vector2, Vector3, Quaternion } from "three";
-import { openPack, openQuads, withFaces } from "./data.js"; import { shorter, layDown } from "./nape.js";
+import { openPack, openQuads, withFaces } from "./data.js"; import { collarDown, shorter, layDown, without } from "./nape.js";
 import { Figure, Tie, normals, onPoints, spread, seatOf } from "./figure.js";
 import { lids, lowLashes } from "./lids.js"; import { MORE, OF_LIDS, apart, expressions, whole } from "./expressions.js";
 import { PeopleSkeleton } from "./skeleton.js";
@@ -49,6 +49,7 @@ const slotRules = (slot, f, pos, sleeveless, skirt) => {
 // Lets the page draw and answer before going on. Nothing without a page, or with one nobody looks at (a browser holds its clocks back there).
 const breath = () => (globalThis.document && !document.hidden ? new Promise((done) => setTimeout(done, 0)) : null);
 
+const PLAITED = /hair-(braid|sidebraids)$/;   // (one plait, or two)
 class Person {
   constructor(lib, who, data) {
     this.lib = lib; this.who = who; this.version = 0; this.press = createPress(); this.figure = new Figure(data);
@@ -368,7 +369,7 @@ class Person {
   }
   #toLay(h, on, hair, rests, top) {
     const f = this.figure, d = f.data, names = f.meta.bones, as = names.map((n, i) => (/^(upper|lower)arm|^wrist|^finger/.test(n) ? names.indexOf(`shoulder01.${n.slice(-1)}`) : i));
-    return { hair, rests, on: [{ pos: f.pos, nor: f.nor }, ...on.map((w) => ({ pos: w.pos, nor: w.nor }))], top, skins: [{ pos: f.pos, I: d.si, W: d.sw }, ...on.filter((w) => w.sk).map((w) => ({ pos: w.pos, I: w.sk.I, W: w.sk.W }))], I: h.data.si, W: h.data.sw, as, tris: h.data.I, head: names.indexOf("head") };
+    return { hair, rests, on: [{ pos: f.pos, nor: f.nor }, ...on.map((w) => ({ pos: without(w.pos, w.data.lip), nor: w.nor }))], top, skins: [{ pos: f.pos, I: d.si, W: d.sw }, ...on.filter((w) => w.sk).map((w) => ({ pos: w.pos, I: w.sk.I, W: w.sk.W }))], I: h.data.si, W: h.data.sw, as, tris: h.data.I, head: names.indexOf("head"), plaited: PLAITED.test(h.key) };
   }
   #laid(lay) {
     const { h, hung, hair, rests } = lay, g = h.mesh.geometry.attributes; this.lay = null; this.held = false; clearTimeout(lay.timer); g.position.array.set(hair); g.position.needsUpdate = true; h.rests = rests; h.lies = lay.now; h.over = lay.over; h.laid = hair.map((v, i) => v - hung[i]); g.skinIndex.array.set(h.bones.I); g.skinWeight.array.set(h.bones.W); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true;
@@ -380,7 +381,7 @@ class Person {
   #onPillow(h, k) {
     const g = h.mesh.geometry.attributes, old = h.pillow; if (!k && !old) return; const f = this.figure;
     if (!old || old.seen !== g.position.version) {   // (it was laid or fitted anew, standing up)
-      const o = f.meta.bones.indexOf("head") * 6, hy = f.joints[o + 1], z0 = f.joints[o + 2] + .010, skull = this.whole ? this.whole.fit.pos : f.pos; let low = 9; for (let i = 0; i < skull.length; i += 3) if (skull[i + 1] > hy + .02 && Math.abs(skull[i]) < .05) low = Math.min(low, skull[i + 2]); const up = { pos: g.position.array.slice(), nor: Float32Array.from(h.data.nor), tan: Float32Array.from(h.data.tan), open: Uint8Array.from({ length: g.ha.count }, (_, i) => h.data.ha[i * 4 + 1]) }; h.pillow = { up, k: 0, lies: onPillow({ ...up, uv: g.uv.array, I: h.all ?? h.mesh.geometry.index.array }, { hy, z0, low: low - .012, braided: /hair-(braid|sidebraids)$/.test(h.key) }) }; }
+      const o = f.meta.bones.indexOf("head") * 6, hy = f.joints[o + 1], z0 = f.joints[o + 2] + .010, skull = this.whole ? this.whole.fit.pos : f.pos; let low = 9; for (let i = 0; i < skull.length; i += 3) if (skull[i + 1] > hy + .02 && Math.abs(skull[i]) < .05) low = Math.min(low, skull[i + 2]); const up = { pos: g.position.array.slice(), nor: Float32Array.from(h.data.nor), tan: Float32Array.from(h.data.tan), open: Uint8Array.from({ length: g.ha.count }, (_, i) => h.data.ha[i * 4 + 1]) }; h.pillow = { up, k: 0, lies: onPillow({ ...up, uv: g.uv.array, I: h.all ?? h.mesh.geometry.index.array }, { hy, z0, low: low - .012, braided: PLAITED.test(h.key) }) }; }
     const w = h.pillow; if (Math.abs(w.k - k) < .004 && !(k === 0 && w.k) && w.seen) return; w.k = k; for (const [a, b] of [["position", "pos"], ["normal", "nor"], ["tan", "tan"]]) { layMix(g[a].array, w.up[b], w.lies[b], k); g[a].needsUpdate = true; } { const A = g.ha.array, O = w.up.open, L = w.lies.open; for (let i = 0; i < O.length; i++) A[i * 4 + 1] = O[i] + Math.max(0, 215 - O[i]) * L[i] / 255 * k; g.ha.needsUpdate = true; } w.seen = g.position.version; if (!k) h.pillow = null;
   }
   /** Whatever is still being done over several pictures, done now. */
@@ -403,7 +404,7 @@ class Person {
   }
   /** The skin as it stands on heels, for a shoe to be tied to. */
   #onHeels(angle) { const f = this.figure, up = f.heeled(angle), pos = Float32Array.from(f.data.pos); up.ids.forEach((i, k) => { pos[i * 3 + 1] += up.go[k * 2]; pos[i * 3 + 2] += up.go[k * 2 + 1]; }); return { data: { pos, guide: f.data.guide }, tri: f.tri, restNor: f.guided(normals(pos, f.tri, new Float32Array(pos.length))) }; }
-  #ties(g, key) { const f = this.figure, d = g.data, tri = onPoints(d.I, d.V), few = onPoints(d.L, d.V), nor = normals(d.pos, tri, new Float32Array(d.pos.length), few), tie = g.tie ??= new Tie(f, d.pos, d.tn ? Float32Array.from(d.tn, (v) => v / 127) : nor, d.meta.tie), sk = g.bones ??= d.si ? { I: d.si, W: d.sw } : Tie.behind(d, tie.bones(f, slotRules(d.meta.slot, f, d.pos, d.meta.sleeveless, /skirt/.test(key)), tri, d.meta.slot === "shoes" ? 2 : 14)); return { tri, few, nor, tie, sk }; }
+  #ties(g, key) { const f = this.figure, d = g.data, tri = onPoints(d.I, d.V), few = onPoints(d.L, d.V); collarDown(d, tri); const nor = normals(d.pos, tri, new Float32Array(d.pos.length), few), tie = g.tie ??= new Tie(f, d.pos, d.tn ? Float32Array.from(d.tn, (v) => v / 127) : nor, d.meta.tie), sk = g.bones ??= d.si ? { I: d.si, W: d.sw } : Tie.behind(d, tie.bones(f, slotRules(d.meta.slot, f, d.pos, d.meta.sleeveless, /skirt/.test(key)), tri, d.meta.slot === "shoes" ? 2 : 14)); return { tri, few, nor, tie, sk }; }
   #on(slot, key, g) {
     if (g.data.meta.kind === "hair") return this.#hair(slot, key, g);
     if (g.data.meta.kind === "metal") return this.#metal(slot, key, g);
@@ -412,6 +413,7 @@ class Person {
     geo.setAttribute("uv", attr(Float32Array.from(d.uv, (v) => v / 32767), 2)); geo.setAttribute("part", attr(d.part ?? new Uint8Array(n), 1, true));
     geo.setAttribute("skinIndex", attr(spread(sk.I, d.V, 4, new Uint8Array(n * 4)), 4)); geo.setAttribute("skinWeight", attr(spread(sk.W, d.V, 4, new Uint8Array(n * 4)), 4, true));
     geo.setAttribute("arm", attr(this.#arm(geo), 1, true)); if (/top|bottom|onepiece|shoes/.test(slot)) geo.setAttribute("inner", attr(new Uint8Array(n), 1, true)); const long = d.meta.slot === "onepiece" && !d.meta.legs || d.meta.long || /skirt/.test(key), lap = long || /top|over|onepiece/.test(d.meta.slot) ? { value: new Vector2() } : null, loose = long && (d.meta.slot === "over" ? "coat" : "skirt"), mat = clothMaterial(g.map, this.lib.weave, lap, this.press, loose), u = Object.assign(mat.userData.u, { raised: this.raised, pit: this.pit }), [k, rough, fuzz] = FABRICS[d.meta.fabric] ?? FABRICS.cotton;
+    if (loose && d.meta.slot !== "bottom") { const hip = this.figure.data.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 1]; geo.setAttribute("high", attr(Uint8Array.from(d.V, (v) => 255 * Math.min(1, Math.max(0, (d.pos[v * 3 + 1] - hip - .10) / .10))), 1, true)); }   // (from the waist up it gives way as a top does: materials.js)
     u.kind.value.set((k % 4) * .25, Math.floor(k / 4) * .25); u.rough.value = d.meta.rough ?? rough; u.fuzz.value = fuzz; u.tile.value = d.meta.tile ?? 12; u.side.value = d.meta.side ?? 1; u.ahead.value = { top: .009, over: .006 }[slot] ?? 0;   /* (a tie always lies on its shirt) */ u.detail.value = d.meta.detail ?? .6; u.falls.value = d.meta.falls ? 1 : 0;
     if (u.deep) u.deep.value = { under: .006, bottom: .0035 }[slot] ?? 0;
     const w = this.worn[slot] = { key, data: d, mat, tie, sk, tri, few, long, out: g.out ??= /top|onepiece|bottom|over/.test(slot) && d.tn ? Float32Array.from(d.tn, (v) => v / 127) : null, pos: new Float32Array(d.pos.length), nor, lap, mesh: this.#add(geo, mat, d.V) };

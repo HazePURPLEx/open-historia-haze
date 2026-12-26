@@ -47,7 +47,8 @@ if (softLight === LIT || bled === LIGHTS || smoother === CAST) console.warn("peo
 // `press`: what pushes on this person's cloth, hair and skin (js/move/press.js); a corner outside every bar stays where it is
 // `arm`: how much a corner belongs to an arm or a hand: their own arm is one of the bars, and must not burst its own sleeve. `deep`: how far inside whatever is
 // worn over it a garment stays when something presses on both.
-const PUSHED = PRESS_PARS + "\nattribute float arm; uniform float deep;", push = (kind, n = "objectNormal") => kind === "hair" ? PRESS.hair : `{ vec3 was = transformed; ${PRESS[kind].replace("objectNormal", n)} transformed = mix(transformed, was, arm); transformed -= normalize(${n}) * deep * smoothstep(0., .010, distance(transformed, was)); }`;
+// `high`: how much of what is cut long is above the waist, where it lies on them as a top does and gives way like one, and not as a skirt.
+const PUSHED = PRESS_PARS + "\nattribute float arm, high; uniform float deep;", long = (kind) => kind === "skirt" || kind === "coat", push = (kind, n = "objectNormal") => kind === "hair" ? PRESS.hair : `{ vec3 was = transformed; ${long(kind) ? `if (high < 1.) { ${PRESS[kind].replace("objectNormal", n)} } if (high > 0.) { vec3 low = transformed; transformed = was; ${PRESS.cloth.replace("objectNormal", n)} transformed = mix(low, transformed, high); }` : PRESS[kind].replace("objectNormal", n)} transformed = mix(transformed, was, arm); transformed -= normalize(${n}) * deep * smoothstep(0., .010, distance(transformed, was)); }`;
 const pushed = (kind, bars, deep = 0) => bars ? { bars, deep: { value: deep }, pars: PUSHED, line: push(kind) } : null;
 // What lies under a garment is drawn a little further off than it is, so that the garment always wins, in any pose.
 const BEHIND = (v) => `{ vec4 far = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - ${v}, 1.); gl_Position.z = far.z / far.w * gl_Position.w; }`;

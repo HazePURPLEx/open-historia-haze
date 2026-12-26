@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/people/nape.js `collarDown`, drape.js `middles` (docs/integration/looks-130/faults.md).
+  {
+    id: "2026-12-collars-and-plaits",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Collars, coats and plaits that sit right",
+      items: [
+        "Plaits stay thick and whole when she looks to the side, instead of folding in at the throat.",
+        "The collars of shirts, polos and pyjama tops lie on the shoulders, with no gap under the edge.",
+        "In a hug, tops and dresses stay whole at the back under the hand that holds her.",
+        "The back of a man's long coat no longer shows a ragged edge when he sits down.",
+      ],
+    }],
+  },
   // docs/integration/heads/add-a-head.md: every new head of his gets its line here until this one has reached players.
   {
     id: "2026-12-more-heads",
