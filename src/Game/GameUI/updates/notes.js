@@ -203,7 +203,7 @@ const NEW_UPDATES = [
       title: "More whole heads",
       items: [
         "The first whole heads for a man: Callum, 35, Marcus, 30, and Arjun, 40. They are in the look editor, under Body, Face, Whose head.",
-        "Nine more for a woman: Freya, tanned and freckled, Mina, East Asian, Anika and Leila, South Asian, Elena, Latina, Clara, with pale blue eyes, Astrid, with bright blue ones, Sienna, tanned with blue eyes, and Vivian, in her fifties.",
+        "Ten more for a woman: Freya, tanned and freckled, Mina, East Asian, Anika and Leila, South Asian, Elena, Latina, Imani, Black with a round face, Clara, with pale blue eyes, Astrid, with bright blue ones, Sienna, tanned with blue eyes, and Vivian, in her fifties.",
         "All of them have a shaved head and wear every hairstyle.",
       ],
     }],

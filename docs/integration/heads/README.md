@@ -39,6 +39,10 @@ His word, 26 Dec 03:22, when he had seen her: "Yeah its fine ok build it".
 
 ![Elena in the game](elena.webp)
 
+**Imani (`woman-25-black-1`)** on his yes of 26 Dec, 23:32, a Black woman of 25 with a round, full face. Her neck came much broader than ours and stepped in below the chin: narrowed (`slim`). Weak: the neck is slimmer than in his picture, and she looks a little darker in the evening room.
+
+![Imani in the game](imani.webp)
+
 ## What it does
 
 - `look.head` is the key of a head (`sophie`); missing, unknown, or its file not there: our own face, and the choice stays in the look.
