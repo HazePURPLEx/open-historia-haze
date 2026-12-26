@@ -228,7 +228,8 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     // from the rest of it (Greenland, the Falklands), it is that land he meant: he isn't taken across an ocean to the rest.
     open: (box, at) => {
       const { k } = goal || view, to = fit(box), away = at && k > CLOSE_BY && !(at[0] >= box[0] && at[0] <= box[2] && at[1] >= box[1] && at[1] <= box[3]);
-      if (away) clear(null, at); else if (to.k > k * NEAR_ENOUGH) go(to); else clear(box, at);
+      // (Opened by a link, with no place pressed, one too big for the screen comes in by its middle: it stayed where it was, B-490.)
+      if (away) clear(null, at); else if (to.k > k * NEAR_ENOUGH) go(to); else clear(box, at || [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]);
     },
     goHome: () => go(home()),
     // Where it is, or is on its way to.

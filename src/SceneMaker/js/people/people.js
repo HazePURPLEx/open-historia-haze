@@ -1,5 +1,5 @@
 // The people: him and her. See CONTRACT.md for what each call does.
-import { BackSide, Group, Bone, SkinnedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, BufferGeometry, BufferAttribute, SphereGeometry, Matrix4, Vector2, Vector3, Quaternion } from "three";
+import { BackSide, Color, Group, Bone, SkinnedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, BufferGeometry, BufferAttribute, SphereGeometry, Matrix4, Vector2, Vector3, Quaternion } from "three";
 import { openPack, openQuads, withFaces } from "./data.js";
 import { Figure, Tie, normals, onPoints, spread } from "./figure.js";
 import { lids, lowLashes } from "./lids.js"; import { MORE, OF_LIDS, apart, expressions, whole } from "./expressions.js";
@@ -10,7 +10,7 @@ import { glasses, earrings } from "./extras.js"; import { tuckedAway, gathered, 
 import { createPress, pressOn } from "../move/press.js";
 import { aside, draping, following } from "./drape.js"; import { above, endAt, hidden, inside, intoBoot, pairUp, rims } from "./layers.js";
 import { unpackSculpt } from "./sculpt.js"; import { Clay, patchOf } from "./clay.js";
-import { soundHead, openHead, fitHead, underHead, headGeometry, headMaterial, seat } from "./heads.js";
+import { soundHead, openHead, fitHead, underHead, headGeometry, headMaterial, paintHead, seat } from "./heads.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
 import { FAMILIES, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOURS, LID_COLOURS, WARDROBE, DEFAULT_LOOK, FACE_KEYS, BEAUTY, SCARS, spotOf } from "./names.js";
 export { WHOLE_HEADS } from "./heads.js";
@@ -139,9 +139,14 @@ class Person {
     if (got) { const mesh = this.#add(headGeometry(got), headMaterial(got), null); mesh.customDepthMaterial = this.lib.shadow.depth; mesh.customDistanceMaterial = this.lib.shadow.dist; mesh.renderOrder = 5; this.whole = { key, got, mesh }; for (const h of [this.worn.hair]) if (h) h.lies = null; if (!was) this.meshes.splice(this.meshes.indexOf(this.head), 1); }   // (what is not drawn is nothing a hand could come to lie on either)
     const own = !got; this.head.visible = own; this.lashes.visible = own; this.eyeL.visible = this.eyeR.visible = own; this.setShape(this.shape); this.setFace({}); return true;
   }
+  /** Only this head's own sliders have moved: the body and the clothes are as they were. The hair is set on the new face once the slider rests, as that takes a moment. */
+  #reface() {
+    const w = this.whole, seat = w.seat, now = performance.now(), along = now - (this.facedAt ?? -9999) < 260; this.facedAt = now; this.#fitHead(true); clearTimeout(this.facing); if (this.extras?.length) this.#extras();
+    const rest = () => { if (this.gone || !this.whole) return; const h = this.worn.hair; this.whole.seat = null; if (h) { h.lies = null; this.#fit(h, Boolean(h.laid)); this.#drape(); this.#tintHead(); } this.version++; this.lib.woke?.(); }; if (!along) rest(); else { w.seat = seat; this.facing = setTimeout(rest, 170); }
+  }
   #fitHead(live = false) {
-    const w = this.whole, f = this.figure, fit = fitHead(f, w.got, live ? w.fit : null), g = w.mesh.geometry.attributes, u = w.mesh.material.userData.u; w.fit = fit; w.seat = null; w.under = underHead(f, fit);
-    g.position.array.set(fit.pos); g.position.needsUpdate = true; g.skinIndex.array.set(fit.si); g.skinWeight.array.set(fit.sw); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true; u.cut.value.set(fit.cut, fit.fade); u.unit.value = fit.unit;
+    const w = this.whole, f = this.figure, fit = fitHead(f, w.got, live ? w.fit : null, this.look?.heads?.[w.key]?.shape), g = w.mesh.geometry.attributes, u = w.mesh.material.userData.u; w.fit = fit; w.seat = null; w.under = underHead(f, fit);
+    g.position.array.set(fit.pos); g.position.needsUpdate = true; if (fit.turn || w.turned) { g.normal.array.set(fit.turn ?? w.got.data.nor); g.normal.needsUpdate = true; w.turned = Boolean(fit.turn); } g.skinIndex.array.set(fit.si); g.skinWeight.array.set(fit.sw); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true; u.cut.value.set(fit.cut, fit.fade); u.unit.value = fit.unit;
     const p = this.body.geometry.attributes.position; w.under.sink(p.array); p.needsUpdate = true;
     const { lobe: [x, y, z], eye, ...at } = fit.lies; this.mouth = { ...f.mouth, ...at, lobeL: [x, y, z], lobeR: [-x, y, z], earL: [x, y + .030, z], earR: [-x, y + .030, z] }; this.eyes = { left: eye, right: [-eye[0], eye[1], eye[2]] }; this.eyeL.position.fromArray(this.eyes.left); this.eyeR.position.fromArray(this.eyes.right);
   }
@@ -278,7 +283,7 @@ class Person {
     const turn = this.turn = {}, bring = (slot, key, tries = 3) => this.lib.garment(this.who, key).then(async (g) => { const wait = !whole && !g.tie && breath(); if (wait) { await wait; if (!this.gone) this.#tied(g, key); } return [slot, key, g]; }).catch((e) => tries > 1 && slot === "under" ? bring(slot, key, tries - 1) : (console.warn("people:", key, e.message), [slot, key, null]));
     const on = Promise.all(Object.entries(want).map(([slot, key]) => key === "none" ? [slot, key, null] : bring(slot, key))).then(async (got) => {
       const head = whole_ && await whole_; if (this.gone) return; if (this.turn !== turn) return this.settled; const unseen = !this.root.visible;
-      if (head && !head.data.meta.bald) got = got.map((g) => (g[0] === "hair" ? ["hair", "none", null] : g)); this.#ownHead(own, head); this.skin.userData.u.tone.value.set(head ? head.data.meta.skin : hexOf(SKINS, L.skin, d.skin));   // (a head that can't be had: our own face, and the choice is kept)
+      if (head && !head.data.meta.bald) got = got.map((g) => (g[0] === "hair" ? ["hair", "none", null] : g)); { const on = head && L.heads?.[own], now = JSON.stringify(on?.shape ?? null); if (!this.#ownHead(own, head) && head && now !== this.whole.shaped) this.#reface(); if (head) this.whole.shaped = now; this.skin.userData.u.tone.value.copy(head ? paintHead(this.whole.mesh.material, head, on ?? {}) : new Color(hexOf(SKINS, L.skin, d.skin))); }   // (a head that can't be had: our own face, and the choice is kept)
       for (const [slot, key, g] of got) {
         if (key !== "none" && !g) continue;                  // it could not be fetched: what they had on stays on
         if (this.worn[slot]?.key === key) continue;
@@ -528,7 +533,7 @@ class Person {
     }
     w.mat.userData.u.fall.value.copy(s.at); this.oldHair?.mat.userData.u.fall.value.copy(s.at);
   }
-  dispose() { this.gone = true; clearTimeout(this.laying); this.#stopLaying(); this.#dropOld(); for (const m of this.extras ?? []) { m.geometry.dispose(); m.material.dispose(); } for (const s of Object.keys(this.worn)) this.#off(s); for (const s of Object.keys(this.small)) this.#drop(s); for (const m of this.meshes) m.geometry.dispose(); if (this.whole) { this.head.geometry.dispose(); this.whole.mesh.material.dispose(); } for (const m of [this.skin, this.bodySkin, this.lash, this.eyeMat, this.throat.material, this.hairShade, ...(this.beard ? [this.beard.mat] : []), ...Object.values(this.shadow).flatMap((s) => [s.depth, s.dist])]) m.dispose(); this.skeleton.dispose(); this.root.removeFromParent(); this.lib.made.delete(this); }
+  dispose() { this.gone = true; clearTimeout(this.laying); clearTimeout(this.facing); this.#stopLaying(); this.#dropOld(); for (const m of this.extras ?? []) { m.geometry.dispose(); m.material.dispose(); } for (const s of Object.keys(this.worn)) this.#off(s); for (const s of Object.keys(this.small)) this.#drop(s); for (const m of this.meshes) m.geometry.dispose(); if (this.whole) { this.head.geometry.dispose(); this.whole.mesh.material.dispose(); } for (const m of [this.skin, this.bodySkin, this.lash, this.eyeMat, this.throat.material, this.hairShade, ...(this.beard ? [this.beard.mat] : []), ...Object.values(this.shadow).flatMap((s) => [s.depth, s.dist])]) m.dispose(); this.skeleton.dispose(); this.root.removeFromParent(); this.lib.made.delete(this); }
 }
 
 class People {

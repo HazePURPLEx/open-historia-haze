@@ -19,7 +19,17 @@ Top left: picked. Top right: the clothes with it on. Bottom left: saved, the gam
 
 Hazel wears our hair, so Hair stays under Clothes. What the editor shows for a head comes from its own line in `WHOLE_HEADS`: `bald` gives hair; `does: [...]` gives any of `face` (the face's sliders), `start`, `shape`, `skin`, `eyes`, `makeup`, `marks`, `hat`; `not: [...]` takes single sliders of the face away again, by key. The line of words is made from what is left out.
 
+What he sets on a head is kept by itself, for each head: `look.heads = { hazel: { shape: { noseLength: .4 }, skin, eyes } }` (job 122). Nothing there: the head as it was made. Our own face's `shape`, `look.skin` and the rest are never touched by it.
+
 `src/SceneMaker/js/page/heads.js` holds what is hidden and the words. Another head needs only its line in `WHOLE_HEADS`.
+
+## The sliders in the editor (job 122)
+
+![Four women from Hazel's one head](sliders-room.webp)
+
+![Hazel's sliders and colours, saved and opened again, and our own face as it was](sliders-editor.webp)
+
+Played in the game with a pretend AI: Hazel's nose, mouth and chin moved, her skin and eyes changed, saved, the game closed and opened: all as it was set. Sophie untouched by it, and our own face's nose just as it was before. No page errors. Not done: the scene screen itself, a build, a graphics card.
 
 ## Checked, and not
 

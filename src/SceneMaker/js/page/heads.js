@@ -9,6 +9,18 @@ export const putHead = (look, who, key) => { const head = soundHead(who, key); i
     `hair` on a bald one; else what its line says it `does`: face (the face's sliders, but for those in `not`), start (the face to start from), shape (by hand), skin, eyes, makeup, marks, hat. */
 export const can = (head, what) => !head || (what === "hair" ? Boolean(head.bald) : (head.does || []).includes(what));
 export const moves = (head, slider) => !head || slider.group !== "Face" || (can(head, "face") && !(head.not || []).includes(slider.key));
+// What is set on a head is kept by itself, for each of them: look.heads = { hazel: { shape: { noseLength: .4 }, skin, eyes, … } }. What isn't there is as the head was made, and what was
+// set for our own face (shape, look.skin …) is never touched by it.
+export const onHead = (look, head) => (head && look?.heads?.[head.key]) || {};
+/** Writes there with `f(record)`; what is left empty is taken out again. */
+export const setOnHead = (look, head, f) => {
+  const was = onHead(look, head), rec = { ...was, shape: { ...was.shape } }; f(rec); for (const k of Object.keys(rec)) if (rec[k] === undefined || rec[k] === "" || (rec[k] && typeof rec[k] === "object" && !Object.keys(rec[k]).length)) delete rec[k];
+  const all = { ...look.heads, [head.key]: rec }; if (!Object.keys(rec).length) delete all[head.key]; if (Object.keys(all).length) look.heads = all; else delete look.heads; return look;
+};
+/** Somebody described anew ({ shape, look }) with this head on: what it can do of that, on the head. */
+export const describedOn = (look, head, got, shapes) => setOnHead(look, head, (rec) => {
+  if (can(head, "face")) rec.shape = Object.fromEntries(shapes.filter((s) => s.group === "Face" && moves(head, s) && typeof got.shape?.[s.key] === "number" && got.shape[s.key] !== s.default).map((s) => [s.key, got.shape[s.key]])); for (const k of ["skin", "eyes", "makeup"]) if (can(head, k) && got.look?.[k] !== undefined) rec[k] = got.look[k];
+});
 const said = (list) => (list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0] || ""), big = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 /** A face that such a head can make: it smiles and shuts its eyes, and nothing else. */
 export const canMake = (key) => { const f = LOOKS_LIKE[key] || {}; return key === "calm" || ["smile", "smirk", "blink", "blinkL", "blinkR"].some((k) => f[k] > .1); };

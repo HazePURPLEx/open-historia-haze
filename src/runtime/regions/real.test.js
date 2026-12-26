@@ -3,16 +3,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { COUNTRY_FACTS } from "./countryFacts.js";
 import { placeNamed, provinceTable } from "./provinces.js";
-import { realCountries, realCountry } from "./real.js";
+import { realCountries, realCountry, toldOf } from "./real.js";
 
 test("each real country's provinces are the table's, one for one, with figures for every one", () => {
   for (const country of realCountries()) {
     const { provinces, capital } = realCountry(country), names = provinceTable().filter((one) => one.from === country).map((one) => one.name);
-    // (The far islands of Britain and France go by the rule.)
+    // (Luhansk's product is only what was made in the part the government held, by everybody there: £371.)
+    // (The far islands of Britain, France and the Netherlands go by the rule.)
     assert.deepEqual(Object.keys(provinces).filter((name) => !names.includes(name)), [], country);
-    if (!["United Kingdom", "France"].includes(country)) assert.equal(names.length, Object.keys(provinces).length, country);
+    if (!["United Kingdom", "France", "Netherlands"].includes(country)) assert.equal(names.length, Object.keys(provinces).length, country);
     assert.ok(provinces[capital], `${country}: ${capital}`);
-    for (const [name, one] of Object.entries(provinces)) assert.ok(one.people > 1e5 && one.out > 0 && one.out < 40 && one.made > 500 && one.towns, `${country}, ${name}`);
+    for (const [name, one] of Object.entries(provinces)) assert.ok(one.people > 4e4 && one.out > 0 && one.out < 40 && one.made > 300 && one.towns, `${country}, ${name}`);
   }
 });
 
@@ -35,6 +36,18 @@ test("a story's names for places find their province", () => {
     ["Washington DC", "Washington DC", "New York", "California", "Nevada", "Michigan", "Texas", "Hawaii", "Puerto Rico"].map((name) => `United States|${name}`));
   assert.deepEqual(["Paris", "Nice", "Calais", "Alsace", "Île-de-France", "Strasbourg"].map((name) => found(name)), ["Paris Region", "Provence", "Hauts-de-France", "Grand Est", "Paris Region", "Grand Est"].map((name) => `France|${name}`));
   assert.deepEqual(["Cologne", "Munich", "Bavaria", "Bremerhaven", "Dresden", "Berlin"].map((name) => found(name)), ["North Rhine-Westphalia", "Bavaria", "Bavaria", "Bremen", "Saxony", "Berlin"].map((name) => `Germany|${name}`));
+  assert.deepEqual(["Rome", "Milan", "Naples", "Venice", "Tuscany", "Toscana", "Puglia", "South Tyrol", "Genoa", "Lampedusa", "Vatican City"].map((name) => found(name)),
+    ["Lazio", "Lombardy", "Campania", "Veneto", "Tuscany", "Tuscany", "Apulia", "Trentino-South Tyrol", "Liguria", "Sicily", "Lazio"].map((name) => `Italy|${name}`));
+  assert.deepEqual(["Kyiv", "Odessa", "Transylvania", "Flanders", "Mykonos", "Porto", "Debrecen", "Innsbruck", "Plovdiv"].map((name) => found(name)),
+    ["Ukraine|Kyiv City", "Ukraine|Odesa Oblast", "Romania|Central Romania", "Belgium|Antwerp", "Greece|South Aegean", "Portugal|Northern Portugal", "Hungary|Northern Great Plain", "Austria|Tyrol", "Bulgaria|South-Central Bulgaria"]);
+  assert.deepEqual(["Warsaw", "Krakow", "Gdansk", "Lodz", "Lublin", "Opole", "Masuria", "Auschwitz"].map((name) => found(name)), ["Mazovia", "Lesser Poland", "Pomerania", "Lodz Region", "Lublin Region", "Opole Region", "Warmia-Masuria", "Lesser Poland"].map((name) => `Poland|${name}`));
+  assert.deepEqual(["Amsterdam", "Rotterdam", "The Hague", "Eindhoven", "Utrecht", "Groningen", "Maastricht"].map((name) => found(name)), ["North Holland", "South Holland", "South Holland", "North Brabant", "Utrecht Province", "Groningen Province", "Limburg"].map((name) => `Netherlands|${name}`));
+  assert.deepEqual(["Madrid", "Barcelona", "Valencia", "Bilbao", "San Sebastian", "Mallorca", "Las Palmas", "Teruel", "Valladolid", "Marbella", "Gibraltar"].map((name) => found(name)),
+    ["Community of Madrid", "Catalonia", "Valencian Community", "Basque Country", "Basque Country", "Balearic Islands", "Canary Islands", "Aragon", "Castile and Leon", "Andalusia", "Andalusia"].map((name) => `Spain|${name}`));
   // (Britain's North West is still Britain's.)
   assert.equal(found("North West", "United Kingdom"), "United Kingdom|North West");
+});
+
+test("his AI is told of the places of the seven it was told of, and of no more", () => {
+  assert.deepEqual(realCountries().filter(toldOf).sort(), ["China", "France", "Germany", "Russia", "Saudi Arabia", "United Kingdom", "United States"]);
 });

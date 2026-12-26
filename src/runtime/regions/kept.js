@@ -19,6 +19,7 @@
 //
 // Pure.
 import { isGameDate } from "../gameDates.js";
+import { regionsNow } from "./moved.js";
 import { tableProvince } from "./provinces.js";
 
 export const LOG_MOST = 12, LINE_MOST = 36, HELD_MOST = 1500;
@@ -44,15 +45,17 @@ const keptFrom = (raw) => ({
 const EMPTY = Object.freeze({ on: "", countries: Object.freeze({}), kept: Object.freeze({}), was: Object.freeze({}), votes: Object.freeze({}), held: Object.freeze([]) });
 const read = new WeakMap();
 export const regionsOf = (world) => {
-  const raw = world?.regions;
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return EMPTY;
-  if (!read.has(raw)) read.set(raw, {
+  const saved = world?.regions;
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) return EMPTY;
+  // (One from before a country had its real regions: what it has of the old ones is where that land is now.)
+  const raw = read.has(saved) ? null : regionsNow(saved);
+  if (raw) read.set(saved, {
     on: isGameDate(raw.on) ? raw.on : "",
     countries: Object.fromEntries(Object.entries(record(raw.countries)).filter(([, one]) => num(one?.made, 0) > 0).map(([from, one]) => [from, { made: num(one.made, 0.0001, 1e4) }])),
     kept: Object.fromEntries(Object.entries(record(raw.kept)).filter(([id]) => tableProvince(id)).map(([id, one]) => [id, keptFrom(one)])),
     was: record(raw.was), votes: record(raw.votes), held: list(raw.held).filter((row) => Array.isArray(row) && isGameDate(row[0]) && clean(row[1])).slice(-HELD_MOST),
   });
-  return read.get(raw);
+  return read.get(saved);
 };
 const at = (n, places) => { const by = 10 ** places; return Math.round(n * by) / by; };
 const each = (row, places) => Object.fromEntries(Object.entries(row).map(([key, n]) => [key, at(n, places)]).filter(([, n]) => n));

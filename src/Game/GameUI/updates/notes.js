@@ -129,17 +129,34 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/regions/real.js (LIST) and each country's file, moved.js (docs/integration/real-regions).
+  {
+    id: "2026-12-real-regions-europe",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Real regions in fifteen countries of Europe",
+      items: [
+        "Italy, Poland, Ukraine, Romania, the Netherlands, Belgium, the Czech Republic, Greece, Spain, Portugal, Hungary, Austria, Bulgaria, Denmark and Slovakia are cut into their real regions now, with their own borders: Tuscany, Catalonia, Silesia, Lviv Oblast, Crete, the Algarve, Tyrol.",
+        "Press a region to see how many people live there, how many are out of work and what is made there per person. The figures are the real ones from around the start of 2016.",
+        "No land changes hands. A game you've already begun keeps what happened in the old regions, shared out over the new ones.",
+      ],
+    }],
+  },
   // SceneMaker/js/people/heads.js, SceneMaker/js/page/heads.js (docs/integration/heads).
   {
     id: "2026-12-hazel",
     kind: "minor",
     date: "2026-12-26",
     banners: [{
-      title: "Another whole head: Hazel, with any hair you like",
+      title: "Hazel, and sliders for the whole heads",
       items: [
         "In the look editor, under Body, Face, Whose head, there is a second whole head for a woman: Hazel.",
         "She wears any of the game's hairstyles, in any colour, with streaks if you like. You'll find them under Clothes, Hair, as always.",
-        "Sophie still has her own hair. Nobody changes unless you pick it.",
+        "The face sliders work on whole heads now: eyes, nose, mouth, cheeks, jaw and chin. So one head can be many different women.",
+        "Eye colour can be changed on Hazel and Sophie, and skin colour on Hazel. Her own is always there to go back to.",
+        "What you set on a head stays with that head. Press Our own and that face is just as you left it.",
+        "Sophie still has her own hair and skin colour. Nobody changes unless you change them.",
       ],
     }],
   },

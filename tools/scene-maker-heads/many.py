@@ -1,0 +1,30 @@
+"""Many of his heads at once: python3 many.py a-folder-of-glb-files
+Each file is named by who it is: woman-30-east-asian-1.glb, man-45-black-1.glb. A picture of the same name beside it (.png or .jpg: the one Meshy was given) tells how light the skin should be.
+Makes every head (head.py; its marks are found by find.py, and what heads.json says by hand counts first), writes the list the game reads (people/heads-list.js), and then:
+  node sheet.mjs key key …   a small picture of each for the editor, and one sheet to look at: front, side, eyes shut.
+HIS FILES STAY OUT OF THE REPO, and each new head goes on GitHub only when he has said yes to it."""
+import sys,os,re,json,glob,traceback; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE); import head
+LIST=HERE+'/../../src/SceneMaker/js/people/heads-list.js'; J=HERE+'/heads.json'
+def rows(): return json.load(open(J))
+def save(R): open(J,'w').write('{\n'+',\n'.join(f'  {json.dumps(k)}: {json.dumps(v)}' for k,v in R.items())+'\n}\n')
+def write_list():
+    out=[]
+    for k,r in rows().items():
+        if not os.path.exists(head.OUT+k+'.head.bin'): continue
+        e=dict(key=k,name=r['name'],who=r['who'],picture=k+'.head.webp'); bald=r.get('bald',True)
+        if bald: e['bald']=True
+        e['does']=['face','skin','eyes'] if bald else ['face','eyes']; e['not']=['age','browThickness']; out.append('  { '+', '.join(f'{a}: {json.dumps(b)}' for a,b in e.items())+' },')
+    open(LIST,'w').write('// Written by tools/scene-maker-heads/many.py from heads.json: every whole head there is. `who`: whose body it goes on; `bald`: it wears our hairstyles; `does` and `not`: what can be set on it (page/heads.js).\nexport const WHOLE_HEADS = [\n'+'\n'.join(out)+'\n];\n')
+def main(folder):
+    R=rows(); done=[]; bad=[]
+    for f in sorted(glob.glob(os.path.join(folder,'*.glb'))):
+        n=re.sub(r'\.glb$','',os.path.basename(f),flags=re.I); key=re.sub(r'[^a-z0-9]+','-',n.lower()).strip('-'); w=key.split('-'); who='her' if {'woman','female','girl','her'}&set(w) else 'him' if {'man','male','him'}&set(w) else None
+        if key not in R:
+            if not who: bad.append((n,'say man or woman in its name')); continue
+            R[key]=dict(name=' '.join(w).capitalize(),who=who)
+        pic=next((p for x in('.png','.jpg','.jpeg','.webp') if os.path.exists(p:=os.path.join(folder,n+x))),None); save({**R,key:{**R[key],**({'picture':pic} if pic else {})}})
+        try: head.main(key,f); done.append(key)
+        except (SystemExit,Exception) as e: bad.append((n,str(e) or type(e).__name__)); traceback.print_exc() if not isinstance(e,SystemExit) else None; R={k:v for k,v in R.items() if k!=key or len(v)>2}
+        save(R)
+    write_list(); print('\nmade:',' '.join(done) or 'none'); [print('NOT MADE:',n,'-',why) for n,why in bad]
+if __name__=='__main__': write_list() if len(sys.argv)<2 else main(sys.argv[1])

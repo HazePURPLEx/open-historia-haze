@@ -1,10 +1,9 @@
 // His own heads, made in Meshy, on our bodies (look.head). tools/scene-maker-heads/head.py makes the files.
 // The whole head is one piece: it blinks and smiles, its mouth stays shut and its eyes look ahead.
-import { BufferGeometry, BufferAttribute, MeshStandardMaterial, SRGBColorSpace, Texture, Vector2, Vector3, LinearFilter, LinearMipmapLinearFilter } from "three";
-import { openPack } from "./data.js";
+import { BufferGeometry, BufferAttribute, MeshStandardMaterial, SRGBColorSpace, Texture, Vector2, Vector3, Vector4, Color, LinearFilter, LinearMipmapLinearFilter } from "three";
+import { openPack } from "./data.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { reshape } from "./head-shape.js"; import { EYE_COLOURS, SKINS } from "./names.js";
+export { WHOLE_HEADS };
 
-/** Every head there is. (`who`: whose body it goes on. A head without a key is our own face. `bald`: it wears our hairstyles, in any colour; the others have their own hair, for good.) */
-export const WHOLE_HEADS = [{ key: "sophie", name: "Sophie", who: "her", picture: "sophie.head.webp" }, { key: "hazel", name: "Hazel", who: "her", picture: "hazel.head.webp", bald: true }];
 /** The key of a head that this body can wear, or "". */
 export const soundHead = (who, key) => (typeof key === "string" && WHOLE_HEADS.some((h) => h.key === key && h.who === who) ? key : "");
 
@@ -33,8 +32,8 @@ const neckOf = (pos, tri, low, high, x0, z0) => {
 };
 
 /** The head on this body as it is now: { pos, si, sw (every corner, on the body's own bones), lies (the places of the face, in the head's own space), sunk(y, x) } and what was cut where.
-    Nothing of the face changes: only the neck, below the jaw, is led onto the skin of ours. `hung`: the bones of the last time, where only the shape has changed a little. */
-export const fitHead = (figure, head, hung = null) => {
+    Nothing of the face changes: only the neck, below the jaw, is led onto the skin of ours. `hung`: the bones of the last time, where only the shape has changed a little. `shape`: our face's sliders as they are set on this head (head-shape.js); `turn` then is how each corner faces. */
+export const fitHead = (figure, head, hung = null, shape = null) => {
   const { data: H } = head, { meta } = H, f = figure, B = f.data.meta.bones, J = (n) => { const o = B.indexOf(n) * 6; return [f.joints[o], f.joints[o + 1], f.joints[o + 2]]; }, k = 1 + .35 * (f.height - TALL[meta.who]), unit = UNIT[meta.who] * k * (meta.size ?? 1), down = (.25 - meta.at.chin[1]) * unit / k, own = ["neck01", "neck02", "neck03", "head"], [n1, n2, n3, hd] = own.map(J), tall = (hd[1] - n1[1]) / .108;
   const cut = n1[1] + CUT * tall, band = BAND * tall, fade = FADE * tall, eye = hd[1] + (down - CHIN) * k, D = f.data, near = []; for (const v of D.bodyV) { const p = v * 3; if (f.pos[p + 1] > cut - .03 && f.pos[p + 1] < cut + band + .02 && Math.abs(f.pos[p]) < .08) near.push(v); }
   let front = -9, back = 9; for (const v of near) if (Math.abs(f.pos[v * 3 + 1] - cut) < .012) { front = Math.max(front, f.pos[v * 3 + 2]); back = Math.min(back, f.pos[v * 3 + 2]); } const z0 = (front + back) / 2;
@@ -51,7 +50,8 @@ export const fitHead = (figure, head, hung = null) => {
     const l = [...sum].sort((p, q) => q[1] - p[1]).slice(0, 4), all = l.reduce((s, e) => s + e[1], 0); let left = 255; l.forEach(([b, w], j) => { const v = j === l.length - 1 ? left : Math.min(left, Math.round(w / all * 255)); si[i * 4 + j] = b; sw[i * 4 + j] = v; left -= v; }); if (left) sw[i * 4] += left;
   }
   const lies = Object.fromEntries(Object.entries(meta.at).map(([name, [x, y, z]]) => [name, [x * unit, y * unit + eye - hd[1], z * unit + z0 - hd[2]]]));
-  return { pos, si, sw, lies, cut, fade, band, unit, z0 };
+  const turn = shape && reshape(D, H, shape, pos, lies, hd, k);   // (the sliders set on this head)
+  return { pos, si, sw, lies, cut, fade, band, unit, z0, turn };
 };
 
 /** Which of the body's own neck is under the head: `gone(v)`, not drawn; `sink(positions)`: what is just under the edge is drawn in a little, so that no turn of the head brings it through. */
@@ -67,19 +67,28 @@ export const headGeometry = ({ data: H }) => {
   g.setAttribute("skinIndex", new BufferAttribute(new Uint8Array(n * 4), 4)); g.setAttribute("skinWeight", new BufferAttribute(new Uint8Array(n * 4), 4, true)); g.setAttribute("dark", new BufferAttribute(H.dark ? Uint8Array.from(H.dark) : new Uint8Array(n), 1, true)); g.setAttribute("under", new BufferAttribute(new Uint8Array(n), 1, true)); return g;
 };
 
+/** The colours set on this head: its skin (the body's goes with it) and its eyes; missing, its own. Gives the colour of the skin. */
+export const paintHead = (material, { data: { meta } }, { skin, eyes } = {}) => {
+  const u = material.userData.u, hex = (list, k) => (k?.[0] === "#" ? k : list.find((c) => c.key === k)?.hex), own = new Color(meta.skin), to = new Color(hex(SKINS, skin) ?? meta.skin), eye = meta.iris && hex(EYE_COLOURS, eyes); u.skinBy.value.set(to.r / own.r, to.g / own.g, to.b / own.b);
+  if (eye) { const c = new Color(eye); u.irisBy.value.set(c.r, c.g, c.b, meta.iris[3]); } else u.irisBy.value.w = 0; return to;
+};
+
 /** Its skin and hair. The lids are painted over the open eyes as they shut (`blink`, his left and right); a smile lifts the corners of the mouth and the cheeks. The edge at the neck fades into the skin of the body. */
 export const headMaterial = ({ data: { meta, dark }, map, slopes }) => {
   const m = new MeshStandardMaterial({ map, normalMap: slopes, roughnessMap: slopes, metalness: 0, roughness: 1, transparent: true }); m.normalScale.setScalar(meta.slopes ?? 1);
-  const u = m.userData.u = { cut: { value: new Vector2(-9, .01) }, blink: { value: new Vector2() }, smile: { value: 0 }, unit: { value: .0286 }, lid: { value: new Vector3(...meta.lid) }, corner: { value: new Vector2(...meta.corner) }, hairTone: { value: new Vector3() }, nose: { value: dark ? 1 : 0 } };
+  const u = m.userData.u = { cut: { value: new Vector2(-9, .01) }, blink: { value: new Vector2() }, smile: { value: 0 }, unit: { value: .0286 }, lid: { value: new Vector3(...meta.lid) }, corner: { value: new Vector2(...meta.corner) }, hairTone: { value: new Vector3() }, nose: { value: dark ? 1 : 0 }, skinBy: { value: new Vector3(1, 1, 1) }, skinOf: { value: new Color(meta.skin) }, iris: { value: new Vector3(...(meta.iris ?? [1, 0, 0])) }, irisBy: { value: new Vector4() } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vHead;varying float vUp;attribute vec3 hp;attribute float under,dark;varying float vUnder,vDark,vSide;uniform float smile,unit,nose;uniform vec2 corner;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
 vHead=hp;vUnder=under;vDark=dark;vSide=nose*(1.-smoothstep(0.,.62,normal.z));vSide*=smoothstep(.85,.6,abs(hp.x))*smoothstep(-1.75,-1.5,hp.y)*smoothstep(-.2,-.6,hp.y)*smoothstep(2.9,3.3,hp.z);vUp=position.y;if(smile>0.&&hp.z>2.){float side=sign(hp.x);vec2 q=vec2(abs(hp.x),hp.y)-corner;transformed+=smile*unit*exp(-dot(q,q)/.095)*vec3(side*.0768,.1257,-.0559);q-=vec2(.373,.990);transformed+=smile*unit*exp(-dot(q,q)/.178)*vec3(side*.014,.0489,.0384);}`);
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vHead;varying float vUp;varying float vUnder,vDark,vSide;uniform vec2 cut,blink;uniform vec3 lid,hairTone;")
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vHead;varying float vUp;varying float vUnder,vDark,vSide;uniform vec2 cut,blink;uniform vec3 lid,hairTone,skinBy,skinOf,iris;uniform vec4 irisBy;")
       .replace("#include <map_fragment>", `#include <map_fragment>
+{float e=(abs(vHead.x)-1.)/.526,r=max(0.,1.-e*e),open=vHead.z>2.1&&abs(e)<1.?smoothstep(-.012,.012,.0195*e+.182*pow(r,.75)-vHead.y)*smoothstep(-.012,.012,vHead.y-.0195*e+.149*pow(r,.7)):0.,l=dot(diffuseColor.rgb,vec3(.30,.59,.11));
+if(irisBy.w>0.){float d=distance(vec2(abs(vHead.x),vHead.y),iris.xy)/iris.z,on=open*smoothstep(1.10,.94,d)*(1.-smoothstep(3.2,5.,l/irisBy.w));diffuseColor.rgb=mix(diffuseColor.rgb,irisBy.rgb*.58*min(2.4,pow(l/irisBy.w,1.25)),on*.94);}
+if(skinBy.x!=1.||skinBy.y!=1.||skinBy.z!=1.){float dark=1.-min(1.,dot(skinBy,vec3(.30,.59,.11)));vec3 even=skinOf*l/dot(skinOf,vec3(.30,.59,.11));diffuseColor.rgb=mix(mix(diffuseColor.rgb,even,.68*dark)*skinBy,diffuseColor.rgb,open);}}
 {float shut=vHead.x>0.?blink.x:blink.y,e=(abs(vHead.x)-1.)/.526;if(vHead.z>2.1&&abs(e)<1.&&shut>.01){float r=1.-e*e,mid=.0195*e,top=mid+.195*pow(r,.75),low=mid-.149*pow(r,.7),edge=mix(top+.013,low,shut),high=top+.117*r;
-float in_=smoothstep(high,high-.0455,vHead.y)*smoothstep(1.,.90,abs(e)),on=smoothstep(edge-.0097,edge+.0097,vHead.y)*in_*smoothstep(0.,.25,shut);diffuseColor.rgb=mix(diffuseColor.rgb,lid*(.86+.22*smoothstep(low,top,vHead.y))*(1.-.18*smoothstep(.2,1.,e)),on);
+float in_=smoothstep(high,high-.0455,vHead.y)*smoothstep(1.,.90,abs(e)),on=smoothstep(edge-.0097,edge+.0097,vHead.y)*in_*smoothstep(0.,.25,shut);diffuseColor.rgb=mix(diffuseColor.rgb,lid*skinBy*(.86+.22*smoothstep(low,top,vHead.y))*(1.-.18*smoothstep(.2,1.,e)),on);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.014,.011),smoothstep(.0357,.0097,abs(vHead.y-edge+.0065))*smoothstep(1.02,.86,abs(e))*.88*smoothstep(.05,.3,shut));}
 diffuseColor.rgb=mix(diffuseColor.rgb,hairTone*.45,vUnder*.72);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.006,.004),smoothstep(.40,.68,vDark)*.97);diffuseColor.a*=smoothstep(cut.x,cut.x+cut.y,vUp);if(diffuseColor.a<.004)discard;}`)
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n{float k=(1.-.92*smoothstep(.10,.42,vDark))*(1.-.85*vSide);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k;}")   // (in the nostrils and behind the sides of the nose, where no shadow is fine enough)
