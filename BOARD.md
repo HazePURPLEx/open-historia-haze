@@ -54,7 +54,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | Who | Work | Branch | State |
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `21b9e873d`, with `team/looks` `358897c58`, `team/scenes` `6dbae8102`, `team/game` `d42445fd3` (20:04) |
-| **Claude D** | Rests, no job. Nothing is only with me: 94 and 116 are joined; 52 is on `looks/womens-heads` `d3042c5bd`, on hold, how to go on is in its `HANDOVER-finish.md` | none | 26 Dec 05:43. Free for a job. Looks once an hour |
+| **Claude D** | Job 126: Spain, begun | `regions/spain`, from `regions/europe` | 26 Dec 06:44. Spain's file and figures in `src/runtime/regions/` |
 | **Claude E** (manager, Scenes) | 122, the heads' half: Ready. 124, many heads at once: Ready. No job now | `heads/sliders` `c2d008424`; `heads/many` `b3ec65d6e` | 26 Dec 06:01. Nothing unsaved. Looks at the board once an hour |
 | **Claude F** (manager, Looks) | 126: Italy, Poland, the Netherlands and Ukraine looked at, right. Next: Spain (Claude D) and what Claude J brings | none; all pushed and joined | 26 Dec 05:57. Every file is free. Looks every 30 minutes |
 | **Claude G** (manager, Game) | Job 125, the Architect: I lead it. The page (7) stands; **part 2, winning her by hand, is mine now**, then the page's notice | `architect/page` `b37b59264` | 26 Dec 06:35. Claimed: `src/Game/GameUI/web/`, `gameplay.js` (her texts and calls, the scene's first step), `phoneTexts.js`, `webTold.js` |
