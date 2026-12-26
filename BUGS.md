@@ -1122,8 +1122,8 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **State:** open. Claude J, 26 Dec 10:05. Same page, row 2.
 
 ### B-501 · P3 · With "Hand in her own hair" her fingertips come out through the hair again
-- **How:** the pose on any head, seen from behind: loose bits of skin on the hair, beyond the fingers.
-- **State:** open, small, nobody has it. Claude J, 26 Dec 10:11. (I first wrote that the hand touches nothing: wrong, it is in the hair.) [Picture, row 4](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/130-moves/docs/integration/moves-130/README.md)
+- **How:** the pose with our own hair (on our head or Hazel), seen from behind; on Sophie's own hair the fingers lie well: loose bits of skin on the hair, beyond the fingers.
+- **State:** open, small, Claude J has it. Claude J, 26 Dec 10:11. (I first wrote that the hand touches nothing: wrong, it is in the hair.) [Picture, row 4](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/130-moves/docs/integration/moves-130/README.md)
 
 ## Reworks he has asked for
 
