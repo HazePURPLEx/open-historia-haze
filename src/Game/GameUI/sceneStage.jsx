@@ -15,6 +15,7 @@ import { realPolitician } from "../../runtime/inPower/index.js";
 import { keepPortrait, photosForMaker } from "../../runtime/personPhotos.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { wearIn, wideView } from "../../runtime/smallScenes.js";
+import { useEscape } from "./useEscape.js";
 
 const BASE = "/scene-maker/assets/", VEIL = 320;
 export const SceneStage = ({ move = null, shown = true, him = null, her = null, others = [], place = "living" }) => {
@@ -76,6 +77,8 @@ export const SmallPicture = ({ picture, him = null, her = null }) => {
 // look and nothing else, before a scene; "portrait" for a real politician of Power, who is in no scene.
 export const SceneMakerWindow = ({ you = "", here = null, only = "", onClose }) => {
   const box = React.useRef(null), close = React.useRef(onClose), begins = React.useRef({ here, only }), [failed, setFailed] = React.useState(false); close.current = onClose;
+  // (Escape is the maker's own while it is open: it shuts what is open in there, and never the game's window under it with all he hasn't saved.)
+  useEscape(() => { if (failed) close.current(); });
   React.useEffect(() => {
     let made = null, gone = false; const root = box.current;
     (async () => { const [{ openMaker }, { askFor, readPerson, soundRules }, , world] = await Promise.all([import("../../SceneMaker/js/main.js"), import("../../SceneMaker/js/page/describe.js"), import("../../SceneMaker/style.css"), readWorldState().catch(() => null)]); if (gone) return; made = await openMaker(root, { base: BASE, reach: makerReach, photos: photosForMaker, real: realPolitician, portrait: only === "portrait" ? { keep: keepPortrait } : null, you, ...begins.current, wearing: only ? null : wornInScenes(normalizeCharacter(world?.character)), known: peopleOfHisLife(world).map((person) => person.name).filter((name) => !realPolitician(name)), ask: { send: describeSomebody, askFor, readPerson, rules: () => [soundRules(world?.makerRules), generationBlock(world)].filter(Boolean).join("\n\n") }, back: { label: "Back to the game", go: () => close.current() } }); if (gone) made?.dispose(); else if (begins.current.here?.her?.[0]?.away) made?.page?.app.openTool("people", { who: "him" }); })().catch((error) => { console.warn("The scene maker can't open here.", error); if (!gone) setFailed(true); });
