@@ -106,3 +106,7 @@ test("it can be taken back, and an Undo takes what was brought", () => {
   const kept = withRecordChange({ ...w, recordChanges: [] }, world, { id: "one", date: D }); assert.match(kept.recordChanges[0].notes.join(), /Homes for Londoners is to be voted on, 19 Jan 2016/); assert.deepEqual(openHouseVotes(undoRecordChange(kept, "one").world), []);
   assert.deepEqual(housesOf(base(), "United States"), ["House of Representatives", "Senate"]);
 });
+test("who may come next: he, then his women of that country, then the others", () => {
+  const w = women(women(base(), 2, "China"), 2, "Germany"), next = nextOf(w, "Rowan Marsh", "Germany"), there = names(w, "Germany");
+  assert.equal(next[0], "Rowan Marsh"); assert.deepEqual(next.slice(1, 1 + there.length), there); assert.deepEqual([...next].sort(), [...nextOf(w, "Rowan Marsh")].sort());
+});
