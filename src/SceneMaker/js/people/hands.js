@@ -1,6 +1,6 @@
 // Her hands, finer than the body's own: the same bones and the same place, with round fingertips, a nail that is a nail, and a slimmer palm. The body keeps the hands it has for
 // everything that asks where a hand is (move/drawn.js, move/cover.js): these are only what is drawn. Pure sums, no three.js. Metres throughout.
-//   handsOf(data) -> { I, V, n, uv, nail, palm, from, gone, si, sw }, once for each body;   placed(hands, pos, out) -> where its points are now
+//   handsOf(data) -> { I, V, n, uv, nail, palm, from, gone, uses, si, sw }, once for each body;   placed(hands, pos, out) -> where its points are now
 // Every point of theirs is a mix of points of the body's hand, so whatever moves that (height, weight, bones) moves them.
 
 const soft = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)), key = (a, b) => (a < b ? a * 4194304 + b : b * 4194304 + a);
@@ -43,7 +43,7 @@ export const handsOf = (data) => {
       let bone = "", best = 0; const many = {}; for (const i of list) { const n = info[i].n; if ((many[n] = (many[n] || 0) + 1) > best) { best = many[n]; bone = n; } } const [a, b] = joint(bone), L = unit(sub(b, a)); let N = [0, 0, 0]; const inside = new Set(list); for (const t of T) if (t.nail && inside.has(C[t.c[0]].p)) { const q = t.c.map((c) => base[C[c].p]), x = cross(sub(q[1], q[0]), sub(q[2], q[0])); N = N.map((v, c) => v + x[c]); }
       N = unit(N); const D = unit(sub(L, N.map((x) => x * dot(L, N)))), W = cross(N, D), mid = list.reduce((m, i) => m.map((x, c) => x + base[i][c] / list.length), [0, 0, 0]); let lo = 9, hi = -9, wide = 0; for (const i of list) { const q = sub(base[i], mid); lo = Math.min(lo, dot(q, D)); hi = Math.max(hi, dot(q, D)); wide = Math.max(wide, Math.abs(dot(q, W))); }
       frames.push({ list, inside, bone, D, N, W, mid, lo, hi, wide }); } }
-  for (const f of frames) for (const i of f.list) { const q = sub(base[i], f.mid), v = (dot(q, f.D) - f.lo) / (f.hi - f.lo), u = dot(q, f.W) / f.wide, end = soft((v - .45) / .55), back = (f.hi - f.lo) * (v - (1 - .36 * u * u)) * soft((v - .62) / .16), narrow = f.wide * u * (.10 + .10 * end); for (let c = 0; c < 3; c++) go[i][c] -= f.D[c] * back + f.W[c] * narrow; }
+  for (const f of frames) { const short = /^finger1/.test(f.bone) ? .17 : 0; for (const i of f.list) { const q = sub(base[i], f.mid), v = (dot(q, f.D) - f.lo) / (f.hi - f.lo), u = dot(q, f.W) / f.wide, end = soft((v - .45) / .55), back = (f.hi - f.lo) * ((v - (1 - .36 * u * u)) * soft((v - .62) / .16) + short * end), narrow = f.wide * u * (.10 + .10 * end); for (let c = 0; c < 3; c++) go[i][c] -= f.D[c] * back + f.W[c] * narrow; } f.hi -= (f.hi - f.lo) * short; }   // (the thumb's stood out in a point: shorter)
   // finer: once all over, and once more at the fingertips
   let r = finer({ T, C, P }, () => true, crease); const last = (i) => { let s = 0; for (const [q, w] of r.mesh.P[i]) if (/-3\.[LR]$/.test(info[q].n)) s += w; return s > .5; }; r = finer(r.mesh, (a, b) => last(a) && last(b), r.creased); const { mesh } = r, n = mesh.P.length;
   const start = new Uint32Array(n + 1), to = [], much = [], add = new Float32Array(n * 3), SI = new Uint8Array(n * 4), SW = new Uint8Array(n * 4);
@@ -51,6 +51,7 @@ export const handsOf = (data) => {
     const four = [...w].sort((a, b) => b[1] - a[1]).slice(0, 4), all = four.reduce((s, x) => s + x[1], 0); let rest = 255; for (let j = 3; j >= 0; j--) { const x = j ? Math.round((four[j]?.[1] ?? 0) / all * 255) : rest; SI[i * 4 + j] = four[j]?.[0] ?? 0; SW[i * 4 + j] = x; rest -= x; } });
   const ends = Uint32Array.from([...outer].flatMap((i) => [i, coarse[i]]));   // (where it meets the body: there it faces as the body does)
   const hands = data.hands = { n, ends, start, to: Uint32Array.from(to), much: Float32Array.from(much), add, si: SI, sw: SW, V: Uint32Array.from(mesh.C, (c) => c.p), I: Uint32Array.from(mesh.T.flatMap((t) => t.c)), from: Uint32Array.from(mesh.T, (t) => t.from), gone: Uint32Array.from(gone), uv: Float32Array.from(mesh.C.flatMap((c) => [c.u, c.v])), palm: Uint8Array.from(mesh.C, (c) => c.palm) };
+  hands.uses = new Uint8Array(pos.length / 3); for (const i of to) hands.uses[i] = 1;
   // how far along its nail and across it each corner is (nail.x: on one at all)
   const out = placed(hands, pos, new Float32Array(n * 3)), nail = hands.nail = new Float32Array(mesh.C.length * 3), own = hands.own = new Uint8Array(mesh.T.length), whose = new Map(); for (const f of frames) for (const i of f.list) whose.set(i, f);
   mesh.T.forEach((t, k) => { if (!t.nail) return; own[k] = 1; for (const c of t.c) { const p = mesh.C[c].p; let f = null; for (const q of mesh.P[p].keys()) if (whose.has(q)) { f = whose.get(q); if (t.near?.inside.has(q)) break; } if (!f) continue; const q = sub([out[p * 3], out[p * 3 + 1], out[p * 3 + 2]], f.mid); nail[c * 3] = 1; nail[c * 3 + 1] = (dot(q, f.D) - f.lo) / (f.hi - f.lo); nail[c * 3 + 2] = dot(q, f.W) / f.wide; } });
@@ -58,10 +59,16 @@ export const handsOf = (data) => {
 };
 /** Where their points are, for the body as it is shaped now. */
 export const placed = ({ n, start, to, much, add }, pos, out) => { for (let i = 0; i < n; i++) { let x = add[i * 3], y = add[i * 3 + 1], z = add[i * 3 + 2]; for (let k = start[i]; k < start[i + 1]; k++) { const o = to[k] * 3, w = much[k]; x += pos[o] * w; y += pos[o + 1] * w; z += pos[o + 2] * w; } out[i * 3] = x; out[i * 3 + 1] = y; out[i * 3 + 2] = z; } return out; };
+/** How far each corner is drawn in under the edge of a sleeve, from what the body's own corners are (`tuck`): the arm goes on without a step. */
+export const drawnIn = ({ n, V, uses, start, to, much }, bodyV, tuck, out) => {
+  const most = new Uint8Array(uses.length), at = new Float32Array(n); for (let c = 0; c < tuck.length; c++) if (tuck[c] > most[bodyV[c]]) most[bodyV[c]] = tuck[c];
+  for (let i = 0; i < n; i++) { let s = 0; for (let k = start[i]; k < start[i + 1]; k++) s += most[to[k]] * much[k]; at[i] = Math.round(Math.max(0, Math.min(255, s))); } for (let c = 0; c < V.length; c++) out[c] = at[V[c]]; return out;
+};
 /** Which way each corner faces: a nail by itself, the skin round it by itself, so that the edge between them is one. */
-export const facing = ({ I, V, own, n, ends }, P, out, nor = null) => {
-  const N = [new Float32Array(n * 3), new Float32Array(n * 3)];
-  for (let t = 0; t < I.length; t += 3) { const a = V[I[t]] * 3, b = V[I[t + 1]] * 3, c = V[I[t + 2]] * 3, o = N[own[t / 3]], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const q of [a, b, c]) { o[q] += x; o[q + 1] += y; o[q + 2] += z; } }
-  if (nor) for (let k = 0; k < ends.length; k += 2) for (let c = 0; c < 3; c++) N[0][ends[k] * 3 + c] = nor[ends[k + 1] * 3 + c];
-  for (let t = 0; t < I.length; t++) { const c = I[t], o = N[own[(t / 3) | 0]], p = V[c] * 3, l = Math.hypot(o[p], o[p + 1], o[p + 2]) || 1; out[c * 3] = o[p] / l; out[c * 3 + 1] = o[p + 1] / l; out[c * 3 + 2] = o[p + 2] / l; } return out;
+export const facing = (hands, P, out, nor = null) => {
+  const { I, V, own, n, ends } = hands, T = hands.flat ??= Uint32Array.from(I, (c, t) => (V[c] + (own[(t / 3) | 0] ? n : 0)) * 3), C = hands.turns ??= (() => { const at = new Uint32Array(V.length); I.forEach((c, t) => { at[c] = T[t]; }); return at; })(), N = hands.sum ??= new Float32Array(n * 6), k = n * 3;   // (first the skin's sums, then the nails')
+  N.fill(0); for (let t = 0; t < T.length; t += 3) { const a = T[t], b = T[t + 1], c = T[t + 2], p = a < k ? a : a - k, q = b < k ? b : b - k, r = c < k ? c : c - k, ax = P[p], ay = P[p + 1], az = P[p + 2], ux = P[q] - ax, uy = P[q + 1] - ay, uz = P[q + 2] - az, vx = P[r] - ax, vy = P[r + 1] - ay, vz = P[r + 2] - az, x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    N[a] += x; N[a + 1] += y; N[a + 2] += z; N[b] += x; N[b + 1] += y; N[b + 2] += z; N[c] += x; N[c + 1] += y; N[c + 2] += z; }
+  if (nor) for (let e = 0; e < ends.length; e += 2) for (let c = 0; c < 3; c++) N[ends[e] * 3 + c] = nor[ends[e + 1] * 3 + c];
+  for (let i = 0, o = 0; i < C.length; i++, o += 3) { const p = C[i], x = N[p], y = N[p + 1], z = N[p + 2], l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); out[o] = x * l; out[o + 1] = y * l; out[o + 2] = z * l; } return out;
 };

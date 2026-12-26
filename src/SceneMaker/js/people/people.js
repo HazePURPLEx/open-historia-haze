@@ -13,7 +13,7 @@ import { unpackSculpt } from "./sculpt.js"; import { Clay, patchOf } from "./cla
 import { WHOLE_HEADS, soundHead, openHead, fitHead, underHead, headGeometry, headMaterial, paintHead, seat } from "./heads.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
 import { FAMILIES, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOURS, LID_COLOURS, WARDROBE, DEFAULT_LOOK, FACE_KEYS, BEAUTY, SCARS, spotOf } from "./names.js";
-import { facing, handsOf, placed } from "./hands.js";
+import { drawnIn, facing, handsOf, placed } from "./hands.js";
 export { WHOLE_HEADS } from "./heads.js";
 export { SHAPES, WARDROBE, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOURS, LID_COLOURS, PAINT, DEFAULT_LOOK, HEADS, BEAUTY, SCARS } from "./names.js";
 
@@ -175,6 +175,7 @@ class Person {
     const f = this.figure, on = new Uint8Array(f.n); let head = false, patch = false; for (const i of moved) if (i < f.n) on[i] = 1; else patch = true;
     for (const [m, { start, of }] of [[this.head, corners.head], [this.body, corners.body], [this.lashes, corners.lashes]]) { const g = m.geometry.attributes, P = g.position.array, N = g.normal.array; let any = false; for (const i of ring) if (i < f.n) for (let j = start[i]; j < start[i + 1]; j++) { const c = of[j] * 3, p = i * 3; any = true; P[c] = f.pos[p]; P[c + 1] = f.pos[p + 1]; P[c + 2] = f.pos[p + 2]; N[c] = f.nor[p]; N[c + 1] = f.nor[p + 1]; N[c + 2] = f.nor[p + 2]; } if (any) { g.position.needsUpdate = g.normal.needsUpdate = true; head ||= m === this.head; } }
     for (const w of Object.values(this.worn)) { const uses = w.tie.uses ??= (() => { const u = new Uint8Array(f.n); for (const i of w.tie.ix) u[i] = 1; return u; })(); if ((patch && !w.hair) || moved.some((i) => i < f.n && uses[i])) this.#fit(w, true); }
+    if (this.hands && moved.some((i) => this.hands.h.uses[i])) this.#placeHands();
     if (this.whole) this.#fitHead(true); else if (head) { this.#shave(); f.ride(); this.mouth = f.mouth; this.eyes = f.eyes; this.#eyes(); } this.nudged = (this.nudged || 0) + 1;
   }
   /** Cloth over his hips goes with the trunks there (`patch`), as there is no skin under it to go with. */
@@ -480,8 +481,13 @@ class Person {
       const shows = new Uint8Array(d.bodyV.length); for (let i = 0; i < all.length; i++) if (!hide[(i / 6) | 0]) shows[all[i]] = 1;
       for (let i = 0, L = d.bodyL; i < L.length; i += 3) if (shows[L[i]] || shows[L[i + 1]] || shows[L[i + 2]]) { out.push(L[i], L[i + 1], L[i + 2]); for (let k = i; k < i + 3; k++) if (!shows[L[k]]) tuck.array[L[k]] = 255; }   // (its corners under cloth are drawn in)
     } else for (let i = 0; i < all.length; i++) if (!hide[(i / 6) | 0]) out.push(all[i]);
-    if (this.hands) { // the finer hands in place of the body's, but where gloves, a sleeve or a part taken off hides them
-      const { h, mesh } = this.hands, bare = !gloved && !this.off, own = new Uint8Array(hide.length * 2), keep = []; mesh.visible = bare; if (bare) { for (const k of h.gone) own[k] = 1; let n = 0; for (let i = 0, k = 0; i < all.length; i++) { if (hide[(i / 6) | 0]) continue; if (!own[(i / 3) | 0]) out[n++] = out[k]; k++; } out.length = n; for (let k = 0; k < h.from.length; k++) if (!hide[h.from[k] >> 1]) keep.push(h.I[k * 3], h.I[k * 3 + 1], h.I[k * 3 + 2]); mesh.geometry.setIndex(attr(Uint16Array.from(keep), 1)); }
+    if (this.hands) { // the finer hands in place of the body's, but where gloves or a sleeve hide them; an arm that something was taken off keeps the body's own
+      const { h, mesh } = this.hands, own = new Uint8Array(all.length / 3), keep = [], gone = this.off?.body, fine = [!gloved, !gloved], side = (k) => (d.pos[d.bodyV[all[k * 3]] * 3] > 0 ? 0 : 1);
+      if (gone) for (const k of h.gone) if (gone[all[k * 3]] || gone[all[k * 3 + 1]] || gone[all[k * 3 + 2]]) fine[side(k)] = false;
+      if (mesh.visible = fine[0] || fine[1]) {
+        for (const k of h.gone) if (fine[side(k)]) own[k] = 1; let n = 0; for (let i = 0, k = 0; i < all.length; i++) { if (hide[(i / 6) | 0]) continue; if (!own[(i / 3) | 0]) out[n++] = out[k]; k++; } out.length = n;
+        for (let k = 0; k < h.from.length; k++) if (own[h.from[k]] && !hide[h.from[k] >> 1]) keep.push(h.I[k * 3], h.I[k * 3 + 1], h.I[k * 3 + 2]); mesh.geometry.setIndex(attr(Uint16Array.from(keep), 1)); const a = mesh.geometry.attributes.beardy; drawnIn(h, d.bodyV, tuck.array, a.array); a.needsUpdate = true;
+      }
     }
     tuck.needsUpdate = true; if (this.whole && !this.off?.bones.has("head")) { const { gone } = this.whole.under; let n = 0; for (let i = 0; i < out.length; i += 3) if (!gone(out[i], out[i + 1], out[i + 2])) { out[n++] = out[i]; out[n++] = out[i + 1]; out[n++] = out[i + 2]; } out.length = n; }   // (our neck ends inside his)
     this.body.geometry.setIndex(attr(Uint16Array.from(out), 1));
