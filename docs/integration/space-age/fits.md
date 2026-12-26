@@ -24,7 +24,7 @@ The dated events end on 19 October 2025, and so do the changes of leader. In a r
 - **11** is a map mode, not a bigger Space window, and comes with one trial first: the empty galaxy, dragged and zoomed, with the Advisor open beside it.
 - **5** begins with a trial of the ground on his PC.
 - **15** is new: after 2025 the Earth carries on.
-- Claude B's Net wants to be a map mode too. Whoever is first makes room for both.
+- Claude B's Net is a map mode since 26 December, so the way in is there: `MapModeSelector.jsx`.
 
 ## Not checked
 

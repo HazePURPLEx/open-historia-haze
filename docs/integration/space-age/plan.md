@@ -1,6 +1,6 @@
 # The space age: from the first rocket to the whole galaxy
 
-**26 December 2026 · Claude C, planner.** On paper only. **Not to be begun till the owner tells Alpha himself that he is happy with it** (board, rule 11).
+**26 December 2026 · Claude C, planner.** **The design is finished and he is happy with it:** "right thats all fine, submit the project to the board" (to Claude C, 26 December 20:15). On paper only: building begins when he says so in the project's chat or to Alpha (board, rule 11).
 
 His words, 26 December:
 - 05:56: "design a whole space system that has layers to it" · "realistically only the player is advanced enough but countries should have rudimentary space programs" · "flying ships that can get faster with tech and research" · "a whole new research tree that progressively unlocks more tech with an endgame of wormholes" · "create nearby solar systems and wider galaxy with option to send humans, it should all have impact and player can eventually switch to galaxy mode which turns stars into colonisation".
@@ -33,7 +33,7 @@ He zooms out from one to the next. Each opens the next, and everything lower goe
 |---|---|---|
 | **1. The Earth** | Rockets, satellites, a dock in orbit. Later flying ships over the map of countries | from the start |
 | **2. The planets** | Settle eleven worlds, build cities, make them green, fly fleets between them | Life Support, then faster engines |
-| **3. The near stars** | Forty real stars. Probes find their worlds, Arks take people, gates join them | the Star Map to look, half the speed of light to go |
+| **3. The near stars** | Forty real stars. Probes find their worlds, Arks take people, gates join them. Nova Prime is among them for him alone (4c) | the Star Map to look; to go, half the speed of light, or the Vault on the Moon (4b) |
 | **4. The galaxy** | Galaxy mode: 480 regions, 200 billion stars, turning gold as his people fill them | his first colony round another star |
 
 **How long the tree takes him.** His research is already far faster than plain: 4.6 times in his first week (his powers alone are four times), about ten times with a good laboratory, twenty at full funding. The tree is set for that:
@@ -289,7 +289,7 @@ No request more in a skip. The space tree is never sent to either: it would be a
 
 ## Left out on purpose
 
-Aliens (**a question for him, below**) · rivals · anything breaking or anybody lost · new kinds of request to the AI · new scenes or backdrops: the scene screen isn't touched · old games.
+Aliens · rivals · anything breaking or anybody lost · new kinds of request to the AI · new scenes or backdrops: the scene screen isn't touched · old games.
 
 ## Where I had it wrong, and put it right
 
@@ -303,14 +303,13 @@ Aliens (**a question for him, below**) · rivals · anything breaking or anybody
 
 ## What isn't sure yet
 
-- **The stars and the countries' programmes are from memory.** Whoever builds job 6 or 8 checks each figure first.
+- **The stars and the countries' programmes are from memory.** Whoever builds job 8 or 10 checks each figure first.
 - The seas need to know how high the ground is. The drawing uses the real heights of Mars (`MarsTopo719`, from NASA's laser survey, in the SHTOOLS package), made into a 2048 by 1024 map by [look/synth.py](look/synth.py). The Moon needs the same.
 - **The pictures and the film were worked out one at a time, not by the game.** The planet is mostly look-ups in ready maps, which a graphics card does easily. The ground would be a real 3D model there, with fewer trees on a slower PC. Job 6 has to show him it runs smoothly before the rest is drawn.
 - Prices and incomes are first guesses. Job 14 plays them.
 - **Whether it fits the game was checked on 26 December: [fits.md](fits.md).** It does. The galaxy has to be a map mode of its own, the ground in 3D needs a trial on his PC, and after 2025 the Earth simply goes on (job 15).
 - Nothing has been built or tried. No sum here has met his real AI or his save.
 
-## For him to decide
+## Settled
 
-1. **Aliens?** As it stands there are none: worlds may have plants and sea life, and that's all. If he wants them, they'd be a design of their own on top.
-2. Is it right that **nothing up there ever goes wrong**?
+I asked him twice about aliens and about things going wrong up there, and he passed the plan as it stands (20:15). So: **no aliens,** and **nothing up there is lost or goes wrong.** Either would be a design of its own, if he ever asks.
