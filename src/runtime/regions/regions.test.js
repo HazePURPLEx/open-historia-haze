@@ -59,7 +59,7 @@ test("a place is found by its whole name, a province before a city", () => {
 });
 
 test("a province has its English name, and a place of the news is found though the map spells it another way", () => {
-  for (const [said, id] of [["Dublin", "Ireland|Dublin"], ["Áth Cliath", "Ireland|Dublin"], ["Kyiv", "Ukraine|Kyiv"], ["Kiev", "Ukraine|Kyiv"], ["Rome", "Italy|Rome"], ["Vancouver", "Canada|Vancouver"],
+  for (const [said, id] of [["Dublin", "Ireland|Dublin"], ["Áth Cliath", "Ireland|Dublin"], ["Kyiv", "Ukraine|Kyiv"], ["Kiev", "Ukraine|Kyiv"], ["Rome", "Italy|Lazio"], ["Vancouver", "Canada|Vancouver"],
     ["Raqqa", "Syria|Ar-Raqqa"], ["Palmyra", "Syria|Homs"], ["Catalonia", "Spain|Barcelona"], ["Kashmir", "India|Srinagar"], ["Java", "Indonesia|Jakarta"], ["Sinai", "Egypt|El Arish"]]) assert.equal(placeNamed(said)?.id, id, said);
   // (No mark of the map's own left in a name.)
   assert.deepEqual(provinceTable().filter((one) => /\(| (CA|AR|AU|UK)$|[^\u0000-\u024f]/.test(one.name)).map((one) => one.id), []);

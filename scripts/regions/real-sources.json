@@ -1,0 +1,14 @@
+{
+ "Italy": {
+  "people": "1 January 2016, Istat (Annuario statistico italiano 2016, table 1.1)",
+  "out": "15 to 74 years, %, 2016, Eurostat (28 April 2017)",
+  "made": "product by its people, euros, 2015, Eurostat (30 March 2017)",
+  "regions": {
+   "Lombardy": [10008349, 7.4, 35700], "Lazio": [5888472, 11.2, 31000], "Campania": [5850850, 20.4, 17200], "Sicily": [5074261, 22.1, 17200],
+   "Veneto": [4915123, 6.8, 30800], "Emilia-Romagna": [4448146, 7.0, 33600], "Piedmont": [4404246, 9.4, 28900], "Apulia": [4077166, 19.4, 17700],
+   "Tuscany": [3744398, 9.5, 29400], "Calabria": [1970521, 23.2, 16600], "Sardinia": [1658138, 17.3, 19600], "Liguria": [1571053, 9.8, 30200],
+   "Marche": [1543752, 10.6, 26200], "Abruzzo": [1326513, 12.1, 24500], "Friuli-Venezia Giulia": [1221218, 7.6, 29100],
+   "Trentino-South Tyrol": [1059114, 5.3, 37858], "Umbria": [891181, 9.6, 24000], "Basilicata": [573694, 13.3, 19900], "Molise": [312027, 12.8, 19300], "Aosta Valley": [127329, 8.7, 34200]
+  }
+ }
+}

@@ -7,7 +7,7 @@ import { dayOf, figuresOf } from "./figures.js";
 import { fromOf, staffBy } from "./days.js";
 import { keptOf, regionsOf } from "./kept.js";
 import { mapKnown, tableProvince } from "./provinces.js";
-import { realCountry } from "./real.js";
+import { toldOf } from "./real.js";
 import { REGION_STATS } from "./stats.js";
 import { list } from "./words.js";
 
@@ -15,7 +15,7 @@ const MOST = 3, LATELY = 120;
 // i18n-ignore: the model's own data.
 const placesText = (world, country, date) => {
   const from = mapKnown(world) ? fromOf(world, country) : "";
-  if (!from || !realCountry(from)) return [];
+  if (!from || !toldOf(from)) return [];
   const on = dayOf(world, date), staff = staffBy(world, country), since = addGameDays(on, -LATELY), figures = figuresOf(world, from, on);
   const moved = (id) => list(keptOf(world, id).log).filter((row) => row.what && compareGameDates(row.date, since) >= 0).length;
   const ids = Object.keys(regionsOf(world).kept).concat(Object.keys(staff)).filter((id, at, all) => all.indexOf(id) === at && tableProvince(id)?.from === from && figures.at.get(id)?.out !== null);

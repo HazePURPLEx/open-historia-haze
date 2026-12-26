@@ -21,6 +21,7 @@ import { getPoliticalProfile, getPoliticalProfileKey } from "./politicalActors.j
 import { reachOf, withPush } from "./votes.js";
 import { figuresOf } from "./regions/figures.js";
 import { mapKnown, placeNamed, provincesOf, tableProvince } from "./regions/provinces.js";
+import { countsNow } from "./regions/moved.js";
 import { realCountry } from "./regions/real.js";
 import { techAtWork } from "./techAtWork.js";
 import { statsAtWork } from "./yourStats.js";
@@ -46,7 +47,15 @@ const same = (a, b) => Boolean(fold(a)) && fold(a) === fold(b);
 const total = (by, ids = Object.keys(by || {})) => ids.reduce((sum, id) => sum + (by[id] || 0), 0);
 const countryOf = (id) => id.slice(0, id.indexOf("|"));
 
-export const movementsOf = (world) => list(world?.character?.movements).filter((one) => clean(one?.name));
+// (A save from before a country had its real regions: those behind it are where they live now, regions/moved.js.)
+const moved = new WeakMap();
+const whereNow = (one) => {
+  const by = one.backers?.by, now = countsNow(by);
+  if (now === by) return one;
+  if (!moved.has(one)) moved.set(one, { ...one, backers: { ...one.backers, by: Object.fromEntries(Object.entries(now).map(([id, n]) => [id, Math.round(n)])) } });
+  return moved.get(one);
+};
+export const movementsOf = (world) => list(world?.character?.movements).filter((one) => clean(one?.name)).map(whereNow);
 const movementNamed = (world, name) => movementsOf(world).find((one) => same(one.name, name)) || null;
 // The provinces of a country as it is now, and how many live in each.
 const landOf = (world, country, date) => {

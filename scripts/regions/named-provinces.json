@@ -174,5 +174,27 @@
   "Saxony-Anhalt": "Klotze,Lutherstadt,Mockern,Bismark,Magdeburg,Eilsleben,Halle,Sangerhausen,Dessau,Ilsenburg",
   "Schleswig-Holstein": "Kiel,Kappeln,Rendsburg,Wahlstedt,Marne,Lubeck,Gromitz,Wilster,Pinneberg,Bredstedt",
   "Thuringia": "Gera,Weimar,Erfurt,Suhl"
+ },
+ "Italy": {
+  "Lombardy": "Milan,Bergamo,Brescia,Varese,Cantu,Lecco,Lodi,Cremona,Mantua,Pavia,Bormio,Morbegno",
+  "Lazio": "Rome,Vatican,Latina,Frosinone,Rieti,Tarquinia",
+  "Campania": "Naples,Salerno,Caserta,Avellino,Benevento",
+  "Sicily": "Palermo,Catania,Messina,Syracuse,Trapani,Agrigento,Gela,Leonforte,Pozzallo,Pantelleria",
+  "Veneto": "Venice,Verona,Padua,Vicenza,Treviso,Belluno,Porto Viro",
+  "Emilia-Romagna": "Bologna,Modena,Parma,Reggio nell'Emilia,Piacenza,Ferrara,Ravenna,Forli,Rimini",
+  "Piedmont": "Turin,Biella,Fossano",
+  "Apulia": "Bari,Foggia,Barletta,Taranto,Brindisi,Lecce",
+  "Tuscany": "Florence,Pisa,Livorno,Siena,Arezzo,Prato,Pistoia,Grosseto,Camaiore,Pontremoli",
+  "Calabria": "Reggio Calabria,Catanzaro,Crotone,Acri,Tropea",
+  "Sardinia": "Cagliari,Sassari,Terranoa,Nuoro,Aristanis,Tortoli,Guspini,Iglesias",
+  "Liguria": "Geona,Savona,Sanremo,Lerici",
+  "Marche": "Ancona,Urbino,Tolentino,Fermo,Ascoli Piceno",
+  "Abruzzo": "Pescara,Teramo,Avezzano,Atessa",
+  "Friuli-Venezia Giulia": "Trieste,Udine/Udin,Maniago/Mania",
+  "Trentino-South Tyrol": "Trento,Bolzano-Bozen",
+  "Umbria": "Perugia,Orvieto",
+  "Basilicata": "Potenza,Pisticci",
+  "Molise": "Termoli,Isernia",
+  "Aosta Valley": "Aosta"
  }
 }

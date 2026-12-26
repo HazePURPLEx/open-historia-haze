@@ -7,7 +7,7 @@ import { sumsOf } from "./countrySums.js";
 import { compareGameDates, diffGameDays } from "./gameDates.js";
 import { leaderOf } from "./leadersChanged.js";
 import { mapKnown } from "./regions/provinces.js";
-import { realCountry } from "./regions/real.js";
+import { toldOf } from "./regions/real.js";
 
 export const HEAD_NAMES = Object.freeze({ economy: "Economy", living: "Living", support: "Support", stability: "Stability", influence: "Influence" });
 export const PART_NAMES = Object.freeze({
@@ -119,7 +119,7 @@ const stateText = (world, country, date) => {
 const LIST = "growth, jobs, prices, money (public), pay, services, safety, leader, trust, order, unity, loyalty (army), trade, friends (abroad), name (its good name)";
 const LINE = "part: … | way: up or down | size: small, medium, large or huge | lasts: fades (news), heals (a shock) or lasts (a law)";
 // Whether its regions have figures of their own (regions/).
-const places = (world, country) => mapKnown(world) && Boolean(realCountry(country));
+const places = (world, country) => mapKnown(world) && toldOf(country);
 // i18n-ignore: model instructions, for a skip. `orders`: whether he has Actions in it.
 // (Who leads it is said here: the leaders of the other countries are told with the map, and his own country's nowhere, so once the
 // event that brought a Prime Minister in was old news, nothing told the AI who it was. C2, 2026-12-24.)

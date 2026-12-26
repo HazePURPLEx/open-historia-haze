@@ -5,13 +5,16 @@ import { BRITAIN } from "./britain.js";
 import { CHINA } from "./china.js";
 import { FRANCE } from "./france.js";
 import { GERMANY } from "./germany.js";
+import { ITALY } from "./italy.js";
 import { RUSSIA } from "./russia.js";
 import { SAUDI_ARABIA } from "./saudi.js";
 
-const LIST = [BRITAIN, AMERICA, CHINA, FRANCE, GERMANY, RUSSIA, SAUDI_ARABIA];
+const LIST = [BRITAIN, AMERICA, CHINA, FRANCE, GERMANY, ITALY, RUSSIA, SAUDI_ARABIA];
 const byCountry = new Map(LIST.map((one) => [one.country, one]));
 // The figures of the country a province began in, and the province's own; null for one that goes by the rule.
 export const realCountry = (from) => byCountry.get(from) || null;
+// Whether his AI is told of its places (told.js, countryTold.js): not where a country says it isn't (italy.js).
+export const toldOf = (from) => Boolean(byCountry.get(from)) && byCountry.get(from).told !== false;
 export const realCountries = () => [...byCountry.keys()];
 export const realProvince = (id) => { const [from, name] = String(id).split("|"); return byCountry.get(from)?.provinces[name] || null; };
 export const realVote = (from, vote) => byCountry.get(from)?.votes[vote] || null;
