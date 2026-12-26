@@ -58,7 +58,7 @@ export const fitHead = (figure, head, hung = null, shape = null) => {
 export const underHead = (figure, fit) => {
   const { pos, data: { bodyV: V } } = figure, { cut, fade, z0 } = fit, mine = (p) => Math.abs(pos[p]) < .09;
   return { gone: (a, b, c) => { const p = V[a] * 3, q = V[b] * 3, r = V[c] * 3; return mine(p) && Math.min(pos[p + 1], pos[q + 1], pos[r + 1]) > cut + fade + .003; },
-    sink: (to) => { for (let v = 0; v < V.length; v++) { const p = V[v] * 3, y = pos[p + 1]; if (y < cut + fade * .8 || y > cut + .16 || !mine(p)) continue; const k = -.16 * soft(cut + fade * .8, cut + fade * 2.2, y); to[v * 3] = pos[p] * (1 + k); to[v * 3 + 2] = pos[p + 2] + (pos[p + 2] - z0) * k; } } };
+    sink: (to) => { for (let v = 0; v < V.length; v++) { const p = V[v] * 3, y = pos[p + 1]; if (y < cut + fade * .8 || y > cut + .16 || !mine(p)) continue; const k = -.16 * soft(cut + fade * .85, cut + fade * 1.4, y) - .16 * soft(cut + fade * 1.3, cut + fade * 2.4, y); to[v * 3] = pos[p] * (1 + k); to[v * 3 + 2] = pos[p + 2] + (pos[p + 2] - z0) * k; } } };
 };
 
 /** Everything of a head but where it stands: its shape for the graphics card. */
