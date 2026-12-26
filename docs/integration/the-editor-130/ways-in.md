@@ -14,7 +14,7 @@ Claude M's, a phone's width Claude L's.
    never saved a look, the editor opens on the man his page describes. After that it changes only when he says so, as
    he asked.*
 2. **What he makes isn't seen in the game.** After "Save", You still shows "RM", and people their initials. The face is
-   seen only in a scene, unless he also presses "Picture for the card". *Example: "Save" puts the face on the card when
+   seen only in a scene, unless he also presses "Picture for the card" (read in the code, not pressed). *Example: "Save" puts the face on the card when
    there is no picture of his own on it; a picture he chose stays.*
 3. **Buttons about a scene where there is none.** "In this scene", "Add a woman", "Add a man", "Bring her back" and
    "Take ... out of the scene" are there while he changes how one person looks. Before a scene it misleads: taking
@@ -39,6 +39,7 @@ Claude M's, a phone's width Claude L's.
 | Start a scene, "Edit in the scene maker" | him and everybody named | the same page, the names still in it |
 
 It opened in 8 to 12 seconds on this slow machine, which has no graphics card. "Save", "Don't save" and "Cancel" on
-leaving do what they say, and Escape no longer loses his work from any of the five (B-493).
+leaving do what they say. Escape no longer loses his work (B-493): tried from You, the portrait and Start a scene; all five
+open the same window.
 
 Nothing in the game's code is changed here.
