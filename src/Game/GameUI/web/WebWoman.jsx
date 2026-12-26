@@ -8,6 +8,7 @@ import { placeSaid } from "../../../runtime/webShape.js";
 import { DOORS, HIS, LEVELS, classOf, classed, normalizeWeb, offWeb, withClass, withJob, withLearned, womanOf, womenOf } from "../../../runtime/theWeb.js";
 import { headOf, mayHead, risesIn, withHead, withoutHead } from "../../../runtime/webWorks.js";
 import { Link } from "../window/Link.jsx";
+import { SeatOf, mayTakeSeat } from "./TheHouse.jsx";
 
 const Chip = ({ on, own, children, ...rest }) => <button type="button" className="oh-web-chip" aria-pressed={on} data-own={own ? "" : undefined} {...rest}>{children}</button>;
 // The steps and what she does, as he reads them.
@@ -92,6 +93,7 @@ export function WebWoman({ id, web, win = null, onGone = () => {}, named = true 
     {making && <OwnClass busy={busy} write={write} onMade={(made) => { setMaking(false); if (made) void set({ class: made }); }} />}
     <h4>Where?</h4><Where key={`${her.id}:${placeSaid(her.place)}`} her={her} busy={busy || locked} write={write} />
     {her.class && <><h4>How high?</h4><div className="oh-web-chips">{LEVELS.map((said, level) => <Chip key={said} on={her.level === level} disabled={busy || locked} onClick={() => set({ level })}>{said}</Chip>)}</div></>}
+    {mayTakeSeat(world, her) && <><h4>Her seat</h4><SeatOf her={her} web={web} /></>}
     {kind && !Object.hasOwn(DOORS, kind.id) && <p>{"This class is one you made. It helps as this does:"} <b>{DOORS[kind.helps]}</b></p>}
     {kind && her.level > 0 && <><h4>What it gives you, once she opens her door</h4>{!gives ? <p>Nothing yet: this one isn't built.</p> : gives.slice(1, her.level + 1).some(Boolean) ? <ul>{gives.slice(1, her.level + 1).filter(Boolean).map((said) => <li key={said}>{said}</li>)}</ul> : <p>Nothing at this level yet.</p>}</>}
     {(by || brought.length > 0) && <><h4>Who brought whom</h4>{by && <p>{"She came through"} <Link to={{ kind: "person", id: by.card.id, name: by.name }}>{by.name}</Link></p>}{brought.map((one) => <p key={one.id}>{"She brought you"} <Link to={{ kind: "person", id: one.card.id, name: one.name }}>{one.name}</Link></p>)}</>}

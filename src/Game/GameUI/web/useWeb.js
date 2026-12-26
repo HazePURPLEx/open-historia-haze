@@ -8,7 +8,7 @@ import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
 
 const selectGame = (game) => ({ date: String(game?.gameDate ?? ""), player: String(game?.country ?? ""), round: Number(game?.round) || 0 });
-// { world, date, busy, error, locked, write }. `write(change)`: `change` is the world as it is to { world, problem } (theWeb.js); a problem is said and nothing is kept.
+// { world, date, round, busy, error, locked, write }. `write(change)`: `change` is the world as it is to { world, problem } (theWeb.js); a problem is said and nothing is kept.
 export const useWeb = () => {
   const world = useRuntimeState("world", (value) => value), { date = "", player = "", round = 0 } = useRuntimeState("game", selectGame) || {}, [busy, setBusy] = useState(false), [error, setError] = useState("");
   const write = async (change) => {
@@ -21,5 +21,5 @@ export const useWeb = () => {
     setBusy(false); setError(refused);
     return !refused;
   };
-  return { world, date, busy, error, setError, locked: inSharedGame(), write };
+  return { world, date, round, busy, error, setError, locked: inSharedGame(), write };
 };
