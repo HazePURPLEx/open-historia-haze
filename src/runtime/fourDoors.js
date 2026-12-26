@@ -15,7 +15,8 @@
 // standoff.js asks here, and wars.js, science.js, press.js, ventures.js, techAtWork.js, grip.js and space/program.js by way of doorsSay.js. Pure.
 import { doorsSay } from "./doorsSay.js";
 import { homeSpot, spotOf } from "./policeDoor.js";
-import { doorAt, LOCAL, NATIONAL, openDoors, REGIONAL, WORLD } from "./theWeb.js";
+import { doorAt, LOCAL, NATIONAL, openDoors, placeFrom, REGIONAL, WORLD } from "./theWeb.js";
+import { homeNow } from "./votes.js";
 
 // EVERY FIGURE OF THESE FOUR. (The planner's, but for those marked: the plan gives those no figure.)
 const KNOWN = Object.freeze([0, 0, 0.1, 0.3, 0.3]), FASTER = Object.freeze([0, 0, 0.1, 0.15, 0.2]);
@@ -40,7 +41,11 @@ export const knownAbroad = (world) => fame(world).level >= WORLD;
 
 // --- The law --------------------------------------------------------------------------------------------------------------------------------------
 // `said`: where he is, as his record has it.
-export const outInHalf = (world, country, said) => at(world, "law", world?.web ? inCountry(world, clean(said) || world?.schedule?.settings?.home, country) : null).level >= LOCAL;
+export const outInHalf = (world, country, said) => {
+  if (!world?.web) return false;
+  const spot = [clean(said) && placeFrom(clean(said), homeNow(world)), homeSpot(world)].find((one) => one?.province && one.country === country);
+  return doorAt(world, "law", spot || { country }).level >= LOCAL;
+};
 // Who has what was seized at a place handed back: her name, or "".
 export const handsBack = (world, country, said) => { if (!world?.web) return ""; const there = at(world, "law", inCountry(world, said, country)); return there.level >= REGIONAL ? first(world, there) : ""; };
 export const contractStands = (world, country) => at(world, "law", { country }).level >= NATIONAL;

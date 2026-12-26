@@ -17,6 +17,10 @@ const LEARNED_SAID = { missing: "What is missing at home", wants: "What she want
 // What each class gives him today. A class that isn't here does nothing yet, and the page says so.
 export const GIVES = Object.freeze({
   police: ["", "You're warned a day before a march is broken up or a thing is seized, and nothing is lost there.", "Arrested there, you're out the same day.", "Nobody arrests you in that country, and a warrant there is lost.", "Nobody arrests you anywhere, and no warrant holds."],
+  fame: ["", "Your parties draw half as many people again.", "What makes you known counts 10% more.", "What makes you known counts 30% more in place of 10%, and what you launch starts 30% bigger.", "You're as well known abroad as at home."],
+  law: ["", "Held there, you're out in half the time.", "What's seized there comes back a week later.", "A contract torn up there is honoured all the same.", "Another country's case against you falls, and its warrant with it."],
+  army: ["", "", "", "Soldiers never seize what's yours in that country.", "The friends of a country you attack come a month later."],
+  science: ["", "Her lab works for you on what you research with no lab of your own.", "Research there goes 10% faster.", "Research there goes 15% faster in place of 10%.", "Research goes 20% faster everywhere in place of that, and going up on others' rockets costs you nothing."],
 });
 
 function OwnClass({ busy, write, onMade }) {
@@ -84,7 +88,7 @@ export function WebWoman({ id, web, win = null, more = null, onGone = () => {}, 
     <h4>Where?</h4><Where key={`${her.id}:${placeSaid(her.place)}`} her={her} busy={busy || locked} write={write} />
     {her.class && <><h4>How high?</h4><div className="oh-web-chips">{LEVELS.map((said, level) => <Chip key={said} on={her.level === level} disabled={busy || locked} onClick={() => set({ level })}>{said}</Chip>)}</div></>}
     {kind && !Object.hasOwn(DOORS, kind.id) && <p>{"This class is one you made. It helps as this does:"} <b>{DOORS[kind.helps]}</b></p>}
-    {kind && her.level > 0 && <><h4>What it gives you, once she opens her door</h4>{gives ? <ul>{gives.slice(1, her.level + 1).map((said) => <li key={said}>{said}</li>)}</ul> : <p>Nothing yet: this one isn't built.</p>}</>}
+    {kind && her.level > 0 && <><h4>What it gives you, once she opens her door</h4>{!gives ? <p>Nothing yet: this one isn't built.</p> : gives.slice(1, her.level + 1).some(Boolean) ? <ul>{gives.slice(1, her.level + 1).filter(Boolean).map((said) => <li key={said}>{said}</li>)}</ul> : <p>Nothing at this level yet.</p>}</>}
     {(by || brought.length > 0) && <><h4>Who brought whom</h4>{by && <p>{"She came through"} <Link to={{ kind: "person", id: by.card.id, name: by.name }}>{by.name}</Link></p>}{brought.map((one) => <p key={one.id}>{"She brought you"} <Link to={{ kind: "person", id: one.card.id, name: one.name }}>{one.name}</Link></p>)}</>}
     <p className="oh-web-foot">{her.on && <span>{"On your web since"} <span data-no-translate>{formatGameDateReadable(her.on, "D MMM YYYY")}</span></span>}{!locked && <button type="button" className="oh-win-quiet" disabled={busy} onClick={async () => { if (await write((now) => ({ world: offWeb(now, her.id) }))) onGone(); }}>Take her off it</button>}</p>
   </section>;
