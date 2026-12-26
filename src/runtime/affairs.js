@@ -159,8 +159,10 @@ export const SKIP_AFFAIR_RULE = "Carry forward actual decisions and who knows. N
 // The Architect's affairs: the families his children are raised in, where each family stands, what it reaches (money,
 // politics, police, media, business, crime), and the children seeded there with the path each is on. The Architect
 // voice keeps it ("part of the Architect system of creating a shadow of women", HazePURPLEx, 2026-12-12).
-export const shadowLedgerOf = (household, { date = "", onWeb = [] } = {}) => {
-  const affairs = affairsOf(household).filter(({ lover }) => lover.voice === "architect" && !onWeb.some((name) => same(name, lover.name)));
+// `onWeb`: the names on his web, left out where they are told already (webTold.js). `web`: the same names, for his own page: with a family or a
+// child of his in one, they are in it whatever voice the affair has.
+export const shadowLedgerOf = (household, { date = "", onWeb = [], web = [] } = {}) => {
+  const affairs = affairsOf(household).filter(({ lover, children, pregnancies }) => (lover.voice === "architect" || ((lover.cheatingOn || children.length || pregnancies.length) && web.some((name) => same(name, lover.name)))) && !onWeb.some((name) => same(name, lover.name)));
   const families = affairs.map((affair) => ({
     ...affair,
     family: affair.lover.cheatingOn || "",

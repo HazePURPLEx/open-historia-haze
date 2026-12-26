@@ -35,7 +35,7 @@ function Drawing({ world, country, picked, onPick }) {
     <Lines box={box} lines={shape.lines} stamp={shape} />
     {shape.classes.length > 0 && <div className="oh-web-row" data-head=""><span />{shape.classes.map((one) => <b key={one.id} data-own={one.own ? "" : undefined}>{one.own ? <span data-no-translate>{one.name}</span> : one.name}</b>)}</div>}
     {shape.rows.map((row) => <div className="oh-web-row" key={row.level} data-plain={row.cells ? undefined : ""}><span className="oh-web-level">{row.name}</span>
-      {row.cells ? shape.classes.map((one) => <div key={one.id} data-empty={row.cells[one.id].length ? undefined : ""} data-class={one.name}>{row.cells[one.id].map((her) => <Her key={her.id} her={her} on={picked === her.id} onPick={onPick} />)}</div>)
+      {row.cells ? shape.classes.map((one) => <div key={one.id} data-empty={row.cells[one.id].length ? undefined : ""}><small>{one.own ? <span data-no-translate>{one.name}</span> : one.name}</small>{row.cells[one.id].map((her) => <Her key={her.id} her={her} on={picked === her.id} onPick={onPick} />)}</div>)
         : <div>{row.all.map((her) => <Her key={her.id} her={her} on={picked === her.id} onPick={onPick} />)}</div>}
     </div>)}
   </div>;

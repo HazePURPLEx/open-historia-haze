@@ -8,7 +8,7 @@ import { mutateWorldState } from "../../runtime/gameState.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { card, field, pill, soft } from "./window/kit.js";
-import { commanders, commandOf, activeRivals, agentsOf, pathsOf, issuePath, revisePath } from "../../runtime/pathOrders.js";
+import { commanders, commandOf, activeRivals, pathsOf, issuePath, revisePath } from "../../runtime/pathOrders.js";
 
 const row = { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" };
 const control = { ...field, maxWidth: "100%", minWidth: 0, width: "auto" };
@@ -74,17 +74,6 @@ export function Orders({ kind, title, agents, tasks, children, details, scope, h
         {o.informed.includes(p.id) ? "Informed" : "Brief"} · {p.name}</button>)}
     </div>)}
   </section>;
-}
-
-export function Network() {
-  return <Orders kind="network" title="Confidential network" agents={(w,d) => agentsOf(w,d,"architect")}
-    hint="Choose a returned Architect, a secret agent with a deal or a close, loyal adult ally. Only your delegate and those you brief know the order."
-    tasks={[["access","Open a channel"],["audience","Arrange a private audience"],["backing","Secure backing"]]}
-    details={w => pathsOf(w).access.map(a => <p key={JSON.stringify([a.agent,a.target])}>
-      {pathsOf(w).orders.find(o => o.agent === a.agent)?.name} · {a.target} · Trust {a.trust} · Audiences {a.audiences} · Endorsements {a.backing}
-    </p>)}>
-    {(_w,_d,style) => <input style={style} name="target" placeholder="Office or organisation" aria-label="Office or organisation" maxLength={100} required />}
-  </Orders>;
 }
 
 export function Command() {

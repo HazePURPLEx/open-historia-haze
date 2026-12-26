@@ -79,6 +79,13 @@ const withWoman = (world, id, change) => withWeb(world, { women: normalizeWeb(wo
 const AWAY = new Set(["dead", "missing", "captured"]);
 // Whether they are together, by his own records of it: his wife or his girlfriend, or an affair that is on.
 const togetherIn = (household) => new Set([...household.brides, ...household.girlfriends, ...household.lovers.filter((one) => ["ongoing", "paused"].includes(one.status))].map((one) => fold(one.name)));
+// An affair with somebody on his web is the Architect's, unless it has a voice already: nobody sets that by hand any more.
+export const withWebVoices = (world) => {
+  const women = normalizeWeb(world?.web).women, lovers = world?.household?.lovers;
+  if (!women.length || !Array.isArray(lovers)) return world;
+  const on = new Set(womenOf(world).map((her) => fold(her.name))), mute = (one) => one && !one.voice && on.has(fold(one.name));
+  return lovers.some(mute) ? { ...world, household: { ...world.household, lovers: lovers.map((one) => (mute(one) ? { ...one, voice: "architect" } : one)) } } : world;
+};
 const NEVER = Object.freeze([]);
 const read = new WeakMap();
 // Everybody on his web, by their cards: [{ …her row, name, card, step }]. (Read once for one and the same records: it is asked at every sum of a skip.)
@@ -153,7 +160,7 @@ export const putOnWeb = (world, name, { class: kind, level, place, by = "" } = {
   if (problem) return { world, problem, needsAge: [] };
   const known = card ? world : { ...world, circle: withPerson(world?.circle, { name, group: "people" }) }, her = card || findPerson(known.circle, name, { loose: false });
   if (!her) return { world, problem: `There is no room for a card for ${name}.`, needsAge: [] };
-  return { world: withWeb(known, { women: [...web.women, { id: her.id, name: her.name, ...next, by: womanOf(world, by)?.id || "", on: day(date), warmth: 0, learned: {} }] }), problem: "", needsAge: [] };
+  return { world: withWebVoices(withWeb(known, { women: [...web.women, { id: her.id, name: her.name, ...next, by: womanOf(world, by)?.id || "", on: day(date), warmth: 0, learned: {} }] })), problem: "", needsAge: [] };
 };
 export const offWeb = (world, who) => { const her = womanOf(world, who); return her ? withWeb(world, { women: normalizeWeb(world.web).women.filter((one) => one.id !== her.id) }) : world; };
 // Her class, how high and where, any day: { world, problem }.

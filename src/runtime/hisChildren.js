@@ -29,9 +29,9 @@ const isOpenlyHis = (h, row) => {
 };
 
 // { shadow, legitimate, bastards }: each { children, coming }, the oldest child first and the soonest due first. shadow.elsewhere: those in none of the Architect's families.
-export const childrenByLedger = (household, { date = "" } = {}) => {
+export const childrenByLedger = (household, { date = "", web = [] } = {}) => {
   const h = household && typeof household === "object" ? household : {};
-  const families = shadowLedgerOf(h, { date }).families;
+  const families = shadowLedgerOf(h, { date, web }).families;
   const placed = new Set(families.flatMap((family) => family.seeded.map(keyOf)));
   const seeded = new Set(families.flatMap((family) => family.pregnancies.map(keyOf)));
   const out = { shadow: { children: [], coming: [] }, legitimate: { children: [], coming: [] }, bastards: { children: [], coming: [] } };

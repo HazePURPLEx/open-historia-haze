@@ -9,7 +9,7 @@ import { affairStateOf, affairsOf } from "./affairs.js";
 import { mentionOf, normalizeHousehold, withRecord } from "./household.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { areaById } from "./turf/areas.js";
-import { HIS, JOBS, LEARNED, LEVELS, STEPS, WARMER, classOf, webGate, withJob, withLearned, womanOf, womenOf } from "./theWeb.js";
+import { HIS, JOBS, LEARNED, LEVELS, STEPS, WARMER, classOf, webGate, withJob, withLearned, withWebVoices, womanOf, womenOf } from "./theWeb.js";
 
 export const TOLD_MOST = 12;
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -81,7 +81,8 @@ export const readWarmer = (reply) => {
 // { world, changed, notes, reply }. Nobody is put there by one, and none sets a class, a level or how close she is.
 export const fileWebReply = (world, reply, { date = "" } = {}) => {
   const notes = [], kept = [];
-  let next = world;
+  // (An affair that has just begun with one of them: the Architect's.)
+  let next = withWebVoices(world);
   for (const line of String(reply ?? "").split("\n")) {
     const [head, ...parts] = lineBody(line.match(LEDGER)?.[1] ?? "").split("|");
     if (!/^web\b/i.test(clean(head))) { kept.push(line); continue; }
@@ -98,7 +99,7 @@ export const fileWebReply = (world, reply, { date = "" } = {}) => {
 // A partner never knows less by one than he did, and with a place to meet and a cover none begins to suspect by himself.
 export const fileWebSkipLines = (world, lines, { date = "" } = {}) => {
   const notes = [];
-  let next = world;
+  let next = withWebVoices(world);
   for (const raw of list(lines)) {
     const match = String(raw).match(AFFAIR);
     if (!match) continue;

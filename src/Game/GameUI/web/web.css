@@ -44,6 +44,7 @@
 .oh-win .oh-web-row[data-plain] .oh-web-one:not([data-stands=after]) { border-color: var(--gold); }
 .oh-win .oh-web-row[data-plain] .oh-web-one[data-stands=works] { background: #2c2618; }
 .oh-win .oh-web-one:hover, .oh-win .oh-web-one[aria-pressed=true] { box-shadow: 0 0 0 3px rgba(244, 241, 234, .8); }
+.oh-web-row small { display: none; }
 /* The list. */
 .oh-web-list { display: grid; margin-top: .8rem; }
 .oh-web-list > label { color: var(--soft); font-size: .9rem; margin-bottom: .4rem; }
@@ -68,7 +69,7 @@
   .oh-web-row[data-plain] > div { grid-column: 1; }
   .oh-web-row > div { justify-content: start; }
   .oh-web-row > div[data-empty] { display: none; }
-  .oh-web-row > div[data-class]::before { color: var(--soft); content: attr(data-class); flex: 1 0 100%; font-size: .82rem; }
+  .oh-web-row small { color: var(--soft); display: block; flex: 1 0 100%; font-size: .82rem; }
   .oh-win .oh-web-list > button { gap: .1rem .8rem; grid-template-columns: minmax(0, 1fr) auto; }
   .oh-web-list > button > span { grid-column: 1 / -1; grid-row: 2; }
 }

@@ -57,11 +57,11 @@ export function WebWoman({ id, web, win = null, more = null, onGone = () => {}, 
     <h4>What is she to you?</h4>
     <div className="oh-web-chips">
       <Chip on={!her.class} disabled={busy || locked} onClick={() => set({ class: "" })}>Nobody special</Chip>
-      {Object.entries(DOORS).map(([key, said]) => <Chip key={key} on={her.class === key} disabled={busy || locked} onClick={() => set({ class: key, level: 0 })}>{said}</Chip>)}
-      {own.map((one) => <Chip key={one.id} own on={her.class === one.id} disabled={busy || locked} onClick={() => set({ class: one.id, level: 0 })}><span data-no-translate>{one.name}</span></Chip>)}
+      {Object.entries(DOORS).map(([key, said]) => <Chip key={key} on={her.class === key} disabled={busy || locked} onClick={() => set({ class: key })}>{said}</Chip>)}
+      {own.map((one) => <Chip key={one.id} own on={her.class === one.id} disabled={busy || locked} onClick={() => set({ class: one.id })}><span data-no-translate>{one.name}</span></Chip>)}
       {!locked && <Chip own on={making} onClick={() => setMaking(!making)}>+ Your own</Chip>}
     </div>
-    {making && <OwnClass busy={busy} write={write} onMade={(made) => { setMaking(false); if (made) void set({ class: made, level: 0 }); }} />}
+    {making && <OwnClass busy={busy} write={write} onMade={(made) => { setMaking(false); if (made) void set({ class: made }); }} />}
     <h4>Where?</h4><Where key={`${her.id}:${placeSaid(her.place)}`} her={her} busy={busy || locked} write={write} />
     {her.class && <><h4>How high?</h4><div className="oh-web-chips">{LEVELS.map((said, level) => <Chip key={said} on={her.level === level} disabled={busy || locked} onClick={() => set({ level })}>{said}</Chip>)}</div></>}
     {kind && !Object.hasOwn(DOORS, kind.id) && <p>{"This class is one you made. It helps as this does:"} <b>{DOORS[kind.helps]}</b></p>}
