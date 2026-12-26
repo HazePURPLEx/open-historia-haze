@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/regions/italy.js, poland.js, netherlands.js, ukraine.js, moved.js (docs/integration/real-regions).
+  {
+    id: "2026-12-real-regions-europe",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Real regions: Italy, Poland, Ukraine and the Netherlands",
+      items: [
+        "Open one of them on the map and you see its real regions with their own borders: Tuscany and Sicily, Mazovia and Silesia, Lviv Oblast and Kyiv City, Friesland and South Holland.",
+        "Press a region to see how many people live there, how many are out of work and what is made there per person. The figures are the real ones from around the start of 2016.",
+        "No land changes hands. A game you've already begun keeps what happened in the old regions, shared out over the new ones.",
+      ],
+    }],
+  },
   // SceneMaker/js/people/heads.js, SceneMaker/js/page/heads.js (docs/integration/heads).
   {
     id: "2026-12-whole-heads",

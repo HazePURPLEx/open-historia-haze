@@ -4,6 +4,8 @@ Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12),
 
 ![Italy](italy.webp)
 
+![Ukraine, Poland and the Netherlands](first-batch.webp)
+
 ## What he sees
 
 The regions people really speak of, with their borders, instead of land round the biggest towns; each with how many live there, how many are out of work and what is made there a head. A story's names for places find them ("Puglia", "The Hague", "Auschwitz").
