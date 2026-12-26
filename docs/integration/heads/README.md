@@ -4,7 +4,7 @@
 
 His word, 26 Dec 03:22, when he had seen her: "Yeah its fine ok build it".
 
-**Sophie's finished head is in the repo,** on his yes (26 Dec 03:39): `public/scene-maker/assets/people/sophie.head*`, four files, 1 MB. His original Meshy files never go in it. Each new head needs his yes too.
+**Sophie's finished head is in the repo,** on his yes (26 Dec 03:39): `public/scene-maker/assets/people/sophie.head*`, four files, 1 MB. His original Meshy files never go in the game; since his word of 26 December, 15:43, Sophie's and Hazel's stand on GitHub on a branch of their own, `heads/originals`, which is never merged. Each new head needs his yes too.
 **Hazel's are too** (`hazel.head*`, 1 MB), on his yes of 26 Dec 04:13.
 
 ## What it does
@@ -56,9 +56,9 @@ His word, 26 Dec 04:47: "yes to build face sliders if they look good yes the haz
 | Works | Doesn't, so hide it in the editor |
 | --- | --- |
 | Glasses, earrings, scarves, necklaces | Hats (not drawn) |
-| Every body slider | Hairstyle, hair colour, streaks (Sophie; on Hazel they work) |
-| Talk, kiss, hug, dance, sofa, sit, walk | Face to start from, face sliders, shaping the face by hand |
-| | Make-up, freckles and marks, beard |
+| Every body slider, every face slider but two, and eye colour (job 122) | Hairstyle, hair colour, streaks, skin colour (Sophie; on Hazel they work) |
+| Talk, kiss, hug, dance, sofa, sit, walk | Face to start from, shaping the face by hand |
+| | Make-up, freckles and marks, beard; the sliders for Age and Brow thickness |
 
 Her eyes look straight ahead and don't follow anybody.
 
