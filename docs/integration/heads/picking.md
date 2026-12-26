@@ -8,7 +8,7 @@ Top left: picked. Top right: the clothes with it on. Bottom left: saved, the gam
 
 - In the look editor: Body, Face, "Whose head": Our own, and the heads made for that body, each with its picture. For a man there is nothing to choose yet, so nothing shows.
 - It is kept in the look (`look.head`) with everything else: Save, Your people, scenes, Undo. What was set for our own face stays there and is back with Our own.
-- Hidden while it is on, with one line saying why: the face to start from, the face's sliders, hair, skin colour, eyes, make-up, marks, beard, hats, and the faces in Pose that it can't make. The brush under Shape passes the head by.
+- Hidden while it is on, with one line saying why: whatever that head can't do. For Sophie that is the face to start from, hair, skin colour, make-up, marks, beard, hats, and the faces in Pose that it can't make; the face's sliders and eye colour work since job 122 (below). The brush under Shape passes the head by.
 - If a head's file can't be had: our own face, one line saying so, and the choice is kept.
 - Nobody has one until he picks it. The portraits of real politicians never do. Nothing more is sent to the AI.
 - "Generate" leaves the head on, and says so. "Surprise me" makes somebody new, so she has our own face; Undo brings the head back.

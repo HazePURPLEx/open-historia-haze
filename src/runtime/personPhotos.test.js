@@ -14,3 +14,9 @@ test("a picture on somebody's card in the scene maker is theirs too, till there 
   assert.equal(photosFrom([{ name: "Valeria Thorne", picture: A }], [card]).all.get("valeria thorne"), A); assert.equal(photosFrom([{ name: "Valeria Thorne", picture: "" }], [card]).all.get("valeria thorne"), "");
   assert.equal(photosFrom([{ name: "Valeria Thorne", picture: "https://x/y.png" }], []).all.get("valeria thorne"), "");
 });
+
+test("his own face, as he saved himself in the scene maker: the newest, only his, and never anybody else's", () => {
+  const one = (name, at, what) => ({ name, at, what: JSON.stringify({ npc: name, ...what }) });
+  const { faces, all } = photosFrom([], [one("Nat Bryce", 2, { who: "him", face: B }), one("Nat Bryce", 1, { who: "him", face: A }), one("Mia Stone", 3, { who: "her", face: A }), one("Rowan Marsh", 4, { who: "him" }), one("Ewan Holt", 5, { who: "him", face: "javascript:1" })]);
+  assert.deepEqual([...faces], [["nat bryce", B]]); assert.equal(all.has("nat bryce"), false, "nowhere but on his own page");
+});

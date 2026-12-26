@@ -25,12 +25,12 @@ export const figureOf = (character, { shape = {}, look = {} } = {}) => {
   if (a.beard in BEARD) nextLook.beard = BEARD[a.beard];
   return { shape: nextShape, look: nextLook };
 };
-// What the maker is asked to keep: { id, value }. His card there, by his name in this game, or a new one. The small picture on it is of the old
-// figure, so it goes, unless it is a photo of his own.
+// What the maker is asked to keep: { id, value }. His card there, by his name in this game, or a new one. The small picture on it and his
+// face (page/folk.js) are of the old figure, so they go, unless the picture is a photo of his own.
 export const matchedFigure = (character, { made = [], you = "", at = 0 } = {}) => {
   const now = hereNow({ made, you }).him; if (!now) return null;
   const card = made.find((one) => one.id === now.id); let was = {}; try { was = typeof card?.what === "string" ? JSON.parse(card.what) : card?.what || {}; } catch { /* a new one */ }
-  const what = { ...was, who: "him", name: now.name, npc: now.npc, ...figureOf(character, now) };
+  const what = { ...was, who: "him", name: now.name, npc: now.npc, ...figureOf(character, now), face: undefined };
   return { id: now.id || `p${at.toString(36)}`, value: { name: now.name, at, picture: was.own ? card.picture || "" : "", what: JSON.stringify(what) } };
 };
 // Pressed. Throws where the maker can't be reached: nothing is changed then.
