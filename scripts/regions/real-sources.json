@@ -357,5 +357,86 @@
    "Sumadija and Western Serbia": [411],
    "Southern and Eastern Serbia": [374]
   }
+ },
+ "Norway": {
+  "people": "1 January 2016, Statistics Norway (https://www.ssb.no/287474): 5,213,985",
+  "out": "registered with the labour office, % of those who work or look for it, January 2016, NAV (201602-hl060); brought to the country's own figure by the labour force survey (outTo), 4.7 where NAV has 3.4",
+  "outTo": true,
+  "made": "the county's share of the country's product in 2015, Statistics Norway's table 09391 (https://www.ssb.no/325275), over its share of the people, 100 the mean; the 15.5% made at sea is in no county",
+  "regions": {
+   "Oslo City": [658390, 3.6, 142.5],
+   "Akershus": [594533, 2.7, 77.2],
+   "Hordaland": [516497, 3.5, 87.8],
+   "Rogaland": [470175, 4.9, 98.7],
+   "Trondelag": [449769, 3.0, 76.5],
+   "Agder": [298486, 4.4, 69.9],
+   "Ostfold": [289867, 3.6, 57.6],
+   "Buskerud": [277684, 3.1, 71.4],
+   "More and Romsdal": [265290, 3.4, 82.5],
+   "Vestfold": [244967, 3.3, 63.9],
+   "Nordland": [241906, 3.0, 71.1],
+   "Hedmark": [195356, 2.6, 64.1],
+   "Oppland": [188953, 2.4, 63.5],
+   "Telemark": [172494, 4.0, 66.5],
+   "Troms": [164330, 2.4, 73.0],
+   "Sogn og Fjordane": [109530, 2.5, 76.2],
+   "Finnmark": [75758, 3.9, 75.7]
+  }
+ },
+ "Ireland": {
+  "people": "24 April 2016, the census: 4,761,865",
+  "out": "%, first quarter of 2016, CSO's household survey, of the region a county is in (eight in all; https://enterprise.gov.ie/en/publications/publication-files/county-employment-overview.pdf); Tipperary, in two of them, by its people",
+  "made": "euros a head at basic prices, 2015, CSO (County Incomes and Regional GDP 2015, table 9c), of the region a county is in. CSO keeps Dublin's and the South-West's (Cork, Kerry) back, as single firms could be known by them: the two together, from the 63,179 of all the south and east",
+  "regions": {
+   "County Dublin": [1347359, 6.9, 82907],
+   "County Cork": [542868, 7.7, 82907],
+   "County Galway": [258058, 10.2, 29677],
+   "County Kildare": [222504, 5.9, 36091],
+   "County Meath": [195044, 5.9, 36091],
+   "County Limerick": [194899, 7.9, 38109],
+   "County Tipperary": [159553, 10.5, 35285],
+   "County Donegal": [159192, 8.6, 19060],
+   "County Wexford": [149722, 12.5, 33039],
+   "County Kerry": [147707, 7.7, 82907],
+   "County Wicklow": [142425, 5.9, 36091],
+   "County Mayo": [130507, 10.2, 29677],
+   "County Louth": [128884, 8.6, 19060],
+   "County Clare": [118817, 7.9, 38109],
+   "County Waterford": [116176, 12.5, 33039],
+   "County Kilkenny": [99232, 12.5, 33039],
+   "County Westmeath": [88770, 11.6, 22320],
+   "County Laois": [84697, 11.6, 22320],
+   "County Offaly": [77961, 11.6, 22320],
+   "County Cavan": [76176, 8.6, 19060],
+   "County Sligo": [65535, 8.6, 19060],
+   "County Roscommon": [64544, 10.2, 29677],
+   "County Monaghan": [61386, 8.6, 19060],
+   "County Carlow": [56932, 12.5, 33039],
+   "County Longford": [40873, 11.6, 22320],
+   "County Leitrim": [32044, 8.6, 19060]
+  }
+ },
+ "Switzerland": {
+  "people": "31 December 2015, Federal Statistical Office (Die Bevolkerung der Schweiz 2015, T2): 8,327,126",
+  "out": "registered, %, mean of 2016, SECO (Die Lage auf dem Arbeitsmarkt, December 2016, T2b); brought to the country's own figure by the labour force survey (outTo), 4.9 where SECO has 3.3",
+  "outTo": true,
+  "made": "francs a head, 2015, Federal Statistical Office (https://atlas.bfs.admin.ch/core/projects/190.355/xshared/pdf/23896_41.pdf); cantons together by their people",
+  "regions": {
+   "Zurich": [1546260, 3.7, 99889],
+   "Basel and Aargau": [1395141, 3.2, 81929],
+   "Bern": [1017483, 2.7, 78674],
+   "Vaud": [773407, 4.7, 70941],
+   "Lucerne and Zug": [600392, 2.0, 85663],
+   "St. Gallen and Appenzell": [569582, 2.4, 72361],
+   "Fribourg and Neuchatel": [485568, 3.9, 71101],
+   "Geneva": [484736, 5.5, 104037],
+   "Ticino": [351946, 3.5, 86146],
+   "Valais": [335696, 3.9, 54598],
+   "Thurgau": [267429, 2.5, 61581],
+   "Grisons": [196610, 1.7, 72803],
+   "Schwyz and Glarus": [194121, 1.9, 62083],
+   "Jura": [72782, 4.6, 64979],
+   "Uri": [35973, 1.0, 53756]
+  }
  }
 }
