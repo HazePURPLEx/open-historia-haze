@@ -2,6 +2,7 @@
 // Run: node --test src/Game/PoliticalMap/politicalMap.test.js
 // (docs/integration/the-map/README.md; HazePURPLEx, 2026-12-23.) On the shapes the game ships and the provinces it plays with.
 import { goldOf, strongEdge, washOf } from "./paint.js";
+import { closeGaps } from "../../../scripts/maps/close-gaps.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -288,4 +289,12 @@ test("the gold edge has three steps, and is thinner on a place that is small on 
 test("a picked place is gold till it is bigger than the window, and its own colour when it is twice that", () => {
   const box = [0, 0, 100, 200], at = (k) => goldOf(box, { k, width: 1100, height: 600 });
   assert.deepEqual([at(0.5), at(6), at(12), at(90)], [1, 1, 0, 0]); assert.ok(at(8) < 1 && at(8) > at(10));
+});
+
+test("no border is on the map twice, once for each neighbour, so every one between two regions is drawn (B-491)", () => {
+  assert.deepEqual(closeGaps(JSON.parse(readFileSync(new URL("../../../public/maps/fate-provinces.json", import.meta.url), "utf8"))), []);
+  // Two squares side by side, whose shared border is there twice: the longer side, or the first, takes the other's.
+  const file = { scale: [1, 1], arcs: [[0, 0, 0, 10], [0, 10, -10, 0, 0, -10, 10, 0], [0, 10, 0, -5, 0, -5], [0, 0, 10, 0, 0, 10, -10, 0]], areas: { a: [[[0, 1]]], b: [[[2, 3]]] } };
+  assert.deepEqual(closeGaps(file).map(({ took, from, wide, left }) => [took, from, wide, left]), [["a", ["b"], 0, undefined]]);
+  assert.deepEqual(file.areas.b, [[[2, 3]]]); assert.deepEqual([...file.areas.a[0][0]].sort((a, b) => a - b), [~2, 1]);
 });
