@@ -48,7 +48,7 @@ import { InvestorsTab } from "./investors.jsx";
 import { PressTab } from "./press.jsx";
 import { DealsTab } from "./deals.jsx";
 import { CompanyAccount } from "./companyAccount.jsx";
-import { keepAYear } from "../../runtime/units.js";
+import { keepAYear, keepPart } from "../../runtime/units.js";
 import { nameTaken, withNamesFollowed } from "../../runtime/companyNames.js";
 import { companyBoost, companyMonthly, companyVentures } from "../../runtime/ventures.js";
 import { sharesHeld } from "../../runtime/enterprise.js";
@@ -374,7 +374,7 @@ export const SheetScreen = ({ which, onClose }) => {
   const person = useRuntimeState("world", selectPerson);
   const schedule = useRuntimeState("world", selectSchedule);
   const ventures = useRuntimeState("world", selectVentures);
-  const units = useRuntimeState("world", selectUnits);
+  const units = useRuntimeState("world", selectUnits), unitsPart = useRuntimeState("world", keepPart) ?? 1;
   const science = useRuntimeState("world", selectScience);
   // Whether he has lived the years to come (foresight.js), for their page (lives/YearsTab.jsx).
   const remembers = useRuntimeState("world", selectRemembers);
@@ -548,7 +548,7 @@ export const SheetScreen = ({ which, onClose }) => {
             <div><div style={soft}>Pay a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyPay(sheet))}</div></div>
             <div><div style={soft}>Regular money in a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyRegular(sheet).in)}</div></div>
             {streets > 0 && <div><div style={soft}>Your streets a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(streets)}</div></div>}
-            <div><div style={soft}>Costs a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyUpkeep(sheet) + yearlyRegular(sheet).out + keepAYear(units, game?.gameDate || "") + own.out)}</div></div>
+            <div><div style={soft}>Costs a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyUpkeep(sheet) + yearlyRegular(sheet).out + keepAYear(units, game?.gameDate || "", unitsPart) + own.out)}</div></div>
           </div>
           {fortune === undefined && <div style={{ ...soft, marginBottom: "0.5rem" }}>This game has no Fortune stat by the key set in Settings, so income and purchases are recorded but not paid.</div>}
           {heading("Regular money")}

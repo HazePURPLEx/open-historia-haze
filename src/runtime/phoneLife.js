@@ -14,7 +14,7 @@ import { provinceOfBranch } from "./ventureAbroad.js";
 import { turfPaymentsFor } from "./warlordsLedger.js";
 import { tradeMonth } from "./turf/trade.js";
 import { firmSays } from "./firmSays.js";
-import { keepAYear } from "./units.js";
+import { keepAYear, keepPart } from "./units.js";
 import { familyDays } from "./expecting.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold, withGifts, withRecord } from "./household.js";
@@ -93,7 +93,7 @@ const streetsAYear = (world, date) => {
 // What a year brings him and costs him, by the whole of his records: { in, out, tax, own }. The one sum for the Overview, the Wealth page and
 // the phone's Bank, which each left something else out (BUGS.md B-64).
 export const moneyAYear = (world, player = "", { date = "" } = {}) => {
-  const own = hisOwnBusinesses(world, player, { date }), streets = streetsAYear(world, date), sums = yearlyMoney(world?.character, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date), own, space: spaceAYear(world, date) });
+  const own = hisOwnBusinesses(world, player, { date }), streets = streetsAYear(world, date), sums = yearlyMoney(world?.character, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date, keepPart(world)), own, space: spaceAYear(world, date) });
   return { ...sums, in: sums.in + streets, own, streets };
 };
 // Whom he can send something to: the living on his cards he has met or texts, by name.

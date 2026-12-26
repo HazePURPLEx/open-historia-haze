@@ -8,7 +8,7 @@ import { fortuneOf } from "../../../runtime/character.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { mutateWorldState } from "../../../runtime/gameState.js";
 import { withRecordChange } from "../../../runtime/recordChanges.js";
-import { CAN, GOOD, readyOn, soldiers, UNIT_KINDS, unitNamed, unitSays, unitTerms, WAYS } from "../../../runtime/units.js";
+import { CAN, GOOD, keepPart, readyOn, soldiers, UNIT_KINDS, unitNamed, unitSays, unitTerms, WAYS } from "../../../runtime/units.js";
 import { pounds, withUnitsMade } from "../../../runtime/unitsMade.js";
 import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
 import { OneWindow } from "../window/OneWindow.jsx";
@@ -72,7 +72,7 @@ export function UnitDesigner({ world, date, player, round, onDone }) {
           <div><span>Each is worth</span><b data-no-translate>{soldiers(terms.each)}</b></div>
           <div><span>All together</span><b data-no-translate>{`${count(Math.round(terms.each * many))} soldiers`}</b></div>
           <div><span>To make them</span><b data-no-translate>{pounds(terms.price)}</b></div>
-          <div><span>To keep them</span><b data-no-translate>{`${pounds(terms.keep)} a month`}</b></div>
+          <div><span>To keep them</span><b data-no-translate>{`${pounds(terms.keep * keepPart(world))} a month`}</b></div>
           <div><span>Ready on</span><b data-no-translate>{formatGameDateReadable(ready, "D MMMM YYYY") || ready}</b></div>
           {says.length > 0 && <p data-no-translate>{says.join(" ")}</p>}
         </div>

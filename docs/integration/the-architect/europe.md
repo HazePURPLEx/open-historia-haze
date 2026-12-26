@@ -30,7 +30,7 @@ Where his countries come together: `src/runtime/theUnion.js` for the sums, with 
 
 ## Not done, not settled
 
-- **"Europe is his: no member makes trouble for him without the others":** the page says when the table is his; nothing more comes of it till Claude C says what must stop.
+- **"Europe is his: no member makes trouble for him without the others":** decided by the owner, 26 December 2026. While the Parliament and the table are both his, no member arrests him or keeps a warrant for him, none brings sanctions on him, and none comes to another's side when he goes for one; the one he goes for still fights. It ends the day either is his no more. `europeIsHis`, `quietIn` (`theUnion.js`), and [once-a-month.md](once-a-month.md).
 - **The Parliament votes on what needs everybody too.** That is how I read "two things have to say yes".
 - **My figures:** what money does (public money up "large", growth "medium", and it wears off) and what sanctions do (as the calendar has Iran's lifted, the other way round).
 - **Nothing in the game takes Britain out on a day.** It leaves when the story's own record says so (B-196).

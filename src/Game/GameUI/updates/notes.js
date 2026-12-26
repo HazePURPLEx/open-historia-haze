@@ -67,6 +67,20 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // regions/told.js, bodyScreen.js `takeWithHim`, companyDesk.js `startsOn`.
+  {
+    id: "2026-12-three-small-things",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Three small things",
+      items: [
+        "While you lead a country, your Advisor and the story know what is happening in its regions, wherever you live.",
+        "Take with you now puts a thing in the bag you have on, if you're wearing one.",
+        "Start a business opens on something you can afford.",
+      ],
+    }],
+  },
   // GameUI/makerReady.js, SceneMaker/js/page/seats.js, SceneMaker/js/move/face.js (docs/integration/three-scene-fixes).
   {
     id: "2026-12-scenes-sit-and-kiss",
@@ -197,6 +211,9 @@ const NEW_UPDATES = [
           "Police: you're warned before a march is broken up. Higher up, you're out the same day, or never arrested at all.",
           "Politics, media, fame and the law: more votes, a fairer press, bigger parties, and seized things handed back.",
           "Money, business, crime, an army and science: better loans, more sales, cheaper boroughs, faster research.",
+          "A woman of yours in an army makes all of yours cheaper to keep: 10%, 20% or 30% less, by how high she is.",
+          "Her page says what she did for you this month.",
+          "Once a month you can ask one for something at once: a warrant gone, a story printed, a contract, a loan, a push in a vote, or a shipment.",
         ] },
         { heading: "At home, and from behind", icon: "moon", items: [
           "Tell your wife or a girlfriend about your web. How she takes it is hers, and once she's on board she covers for you, brings friends or comes along.",
@@ -211,6 +228,7 @@ const NEW_UPDATES = [
         { heading: "The European Union", icon: "map", items: [
           "A woman of yours can sit in its Parliament, and a country you've won votes as you ask at Europe's table.",
           "Bring a law for every member, money for a country of yours, sanctions, a new member, or who leads the Commission.",
+          "Win the table and the Parliament, and all of Europe is yours: no member arrests you, puts sanctions on you, or helps another against you.",
         ] },
       ],
       button: "Begin the web",
@@ -243,6 +261,7 @@ const NEW_UPDATES = [
       items: [
         "The game no longer counts visits. Google Analytics and Umami are gone from it and from its guide pages.",
         "It doesn't ask you about it any more, and the switch for it is gone from Settings, General, Privacy.",
+        "The desktop and Android apps no longer download a file to count installs, and the Windows installer doesn't ask about it.",
         "The privacy policy says so too.",
       ],
     }],

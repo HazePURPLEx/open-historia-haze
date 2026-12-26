@@ -169,6 +169,23 @@ test("the story is told of three places at the most, and only where there is som
   assert.equal(regionPushOf(world(), { in: "Leeds", part: "nonsense", way: "up", size: "large" }, { country: UK }).push, undefined);
 });
 
+test("a country he leads is told of too, wherever he lives, three lines between all he leads; nothing changes for somebody who leads none", () => {
+  const ME = "Rowan Marsh", led = (name) => ({ politicalSystem: { type: "parliamentary_republic", representation: "electoral" }, government: { approval: 42, stability: 80, headOfGovernment: name }, leader: { name }, parties: [] });
+  const flood = (from, ...names) => names.map((name) => ({ region: `${from}|${name}`, stat: "happy", way: "down", size: "large", kind: "heals", what: "A flood", date: "2016-02-01" }));
+  const regions = [...flood("Italy", "Lombardy", "Lazio", "Sicily", "Veneto"), ...flood("Spain", "Catalonia", "Andalusia"), ...flood(UK, "Wales")];
+  const told = (home, his, player = ME) => skipRegionsBlock(play(world({ person: { name: ME, home }, politicalActors: { byPolity: Object.fromEntries([UK, "Italy", "Spain"].map((country) => [country, led(his.includes(country) ? ME : "Somebody Else")])) } }), [45], { given: { regions } }), home, { player });
+  const none = told(UK, []);
+  assert.match(none, /^\[Regions\] Wales: [^\n]+ Lately: A flood\.$/);
+  assert.equal(none, told(UK, [], undefined)); assert.equal(told("Italy", []), "", "a country his AI isn't told of, while he doesn't lead it");
+  assert.equal(told(UK, [UK]), none, "told already");
+  const count = (text) => text.split("Lately").length - 1;
+  const own = told("Italy", ["Italy"]);
+  assert.match(own, /^\[Regions\] Lazio: 5\.\d+ million people, \d+\.\d% out of work, £[\d,]+ made a head, \d+% happy with the government\. Lately: A flood\. Lombardy: /); assert.equal(count(own), 3);
+  assert.equal(told(UK, ["Italy"]), `${none}\n${own.replace("[Regions]", "[Regions: Italy]")}`);
+  const both = told(UK, ["Italy", "Spain"]);
+  assert.equal(count(both), 4); assert.match(both, /\n\[Regions: Italy\] Lazio: .* Lombardy: .*\n\[Regions: Spain\] Andalusia: /);
+});
+
 test("the film of a war begins as it began and ends exactly where the save is", () => {
   const [first, second] = [tableProvince("Estonia|Polva County").areas[0], tableProvince("Estonia|Tartu County").areas[0]];
   const fight = { on: "2016-02-20", aims: [{ do: "attack", size: "large" }, { do: "hold", size: "medium" }], came: [{ who: "Latvia", side: 1, from: "2016-01-08", size: "large" }], going: { [second]: { by: 0, km: 20 } }, gained: ["2016-01-20", ""], held: [{ lost: 0, of: 5 }, { lost: 1, of: 15 }],

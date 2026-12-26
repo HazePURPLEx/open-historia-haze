@@ -45,9 +45,6 @@ android {
     defaultConfig {
         applicationId((ohLegacyAppId ?: ohAppId) + ohSuffix)
         buildConfigField "String", "OH_MOVE_TO", "\"" + ohMoveTo + "\""
-        // The file each app downloads once to be counted (AppFile.java); none
-        // for a handover build, whose player is counted by the app it installs.
-        buildConfigField "String", "OH_APP_FILE", "\"" + (ohLegacyAppId ? "" : ohBeta ? "android.beta.app.txt" : "android.app.txt") + "\""
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // From the workflow's run number (OH_ANDROID_BUILD), so every published
