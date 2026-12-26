@@ -82,6 +82,7 @@ test("Notice: 5, 10 and 40 the day he does it, by defence and by the network; a 
   const adds = (ais, more) => ["breakIn", "control", "siphon", "chaos"].map((what) => noticeFor(ready(ais, more), "France", what));
   assert.deepEqual(adds([AI.core]), [5, 10, 10, 40]); assert.deepEqual(adds([AI.advanced]), [7.5, 15, 15, 60]); assert.deepEqual(adds([AI.core], { intelligence: { France: 80 } }), [10, 20, 20, 80]);
   assert.deepEqual(adds([AI.medium, { ...AI.advanced, paused: true }]), [10, 20, 20, 80]); assert.deepEqual(adds([]), [15, 30, 30, 120]);
+  assert.equal(noticeFor(ready(), "France", "breakIn", 6), 30); assert.equal(france(ok(withBreakIn(ready(), { country: "France", systems: SYSTEMS }, when))).notice, 30);
   let world = ok(withBreakIn(ready(), { country: "France", systems: ["banks"] }, when)); assert.equal(france(world).notice, 5);
   world = skip(world, DAY, 3); near(france(world).notice, 5 - (3 * 30) / (365 / 12));
   const on = { date: addGameDays(DAY, 3) }, chaos = ok(withUse(world, { country: "France", systems: ["banks"], use: "chaos" }, on));

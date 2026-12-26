@@ -42,8 +42,9 @@ export const daysFor = (world, country, neighbours = []) => {
   const beside = list(neighbours).some((name) => fold(countryNow(world, name)) !== fold(countryNow(world, country)) && allHis(rowOf(world, net, name)));
   return Math.max(1, Math.ceil(step.days * harder(world, country) * (beside ? BESIDE : 1)));
 };
-// The Notice one system adds: `what` is "breakIn", "control" or "chaos", the day he does it; or "siphon", a month while it runs.
-export const noticeFor = (world, country, what) => ({ breakIn: NOTICE.breakIn, control: NOTICE.control, siphon: NOTICE.siphonAMonth, chaos: NOTICE.chaos }[what] || 0) * harder(world, country) * (stepOf(world) || STRENGTH.at(-1)).notice;
+// The Notice he adds: `what` is "breakIn", "control" or "chaos", the day he does it, to as many `systems` in that one press; or "siphon", a
+// month while one runs.
+export const noticeFor = (world, country, what, systems = 1) => (systems > 0 ? 1 + (systems - 1) * NOTICE.eachMore : 0) * ({ breakIn: NOTICE.breakIn, control: NOTICE.control, siphon: NOTICE.siphonAMonth, chaos: NOTICE.chaos }[what] || 0) * harder(world, country) * (stepOf(world) || STRENGTH.at(-1)).notice;
 
 // --- The days ----------------------------------------------------------------------------------------------------------------------------
 // What they go for in a country: one of his by what it is put to (CAUGHT.takes); where he holds none, the break-in that is done first.
@@ -138,7 +139,7 @@ export const withBreakIn = (world, { country = "", systems = [], neighbours = []
   if (days === null) return { world, problem: "Put one of your AIs on the Net first." };
   if (free < into.length * BUSY.coming) return { world, problem: "You need more servers." };
   const done = addGameDays(date, days);
-  return { ...stirred(next, net, was, { ...one, coming: [...one.coming, ...into.map((system) => ({ system, from: date, done }))] }, date, into.length * noticeFor(next, name, "breakIn")), days, done };
+  return { ...stirred(next, net, was, { ...one, coming: [...one.coming, ...into.map((system) => ({ system, from: date, done }))] }, date, noticeFor(next, name, "breakIn", into.length)), days, done };
 };
 // What he holds put to a use, or to none (""): one system, or several at once. One that is put to it already adds nothing.
 export const withUse = (world, { country = "", systems = [], use = "" } = {}, { date }) => {
@@ -148,7 +149,7 @@ export const withUse = (world, { country = "", systems = [], use = "" } = {}, { 
   if (!moved.length) return { world };
   const changed = { ...one, held: { ...one.held, ...Object.fromEntries(moved.map((system) => [system, use])) } };
   // (Ending a use stirs nobody. A siphon's Notice comes by the day.)
-  return use ? stirred(next, net, one, changed, date, use === "siphon" ? 0 : moved.length * noticeFor(next, one.name, use)) : put(world, { ...net, countries: net.countries.map((each) => (each === one ? changed : each)) });
+  return use ? stirred(next, net, one, changed, date, use === "siphon" ? 0 : noticeFor(next, one.name, use, moved.length)) : put(world, { ...net, countries: net.countries.map((each) => (each === one ? changed : each)) });
 };
 // His answer to a country that has caught him: "hold", "quiet" or "let go".
 export const withAnswer = (world, { country = "", answer = "" } = {}, { date }) => {
