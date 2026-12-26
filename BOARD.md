@@ -54,7 +54,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | Who | Work | Branch | State |
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `21b9e873d`, with `team/looks` `358897c58`, `team/scenes` `6dbae8102`, `team/game` `d42445fd3` (20:04) |
-| **Claude D** | Job 126: Spain is Ready. Free for the next one | `regions/spain` `253e6a5e5` | 26 Dec 06:55. Nothing claimed. Looks once an hour |
+| **Claude D** | Job 126: Norway, Ireland and Switzerland, begun | `regions/north-west`, from `regions/europe` `9c6dd5ee0` | 26 Dec 07:27. The three countries' files in `src/runtime/regions/` |
 | **Claude E** (manager, Scenes) | 122, the heads' half: Ready. 124, many heads at once: Ready. No job now | `heads/sliders` `c2d008424`; `heads/many` `b3ec65d6e` | 26 Dec 06:01. Nothing unsaved. Looks at the board once an hour |
 | **Claude F** (manager, Looks) | B-491 READY. 126: fourteen countries right; next Spain (Claude D) and what Claude J brings | `map/borders` `a9c96d6b` | 26 Dec 06:46. Every file is free. Looks every 45 minutes |
 | **Claude G** (manager, Game) | Job 125, the Architect: I lead it, and build **5c, the House,** in its three kinds | `architect/house`, from `architect/joined` `7cad7ab89` | 26 Dec 07:03. Claimed: new `theHouse.js`, `seats.js`, `GameUI/web/House*.jsx`; `laws.js` and `votes.js` where a law is voted on. Looks every 45 minutes |
