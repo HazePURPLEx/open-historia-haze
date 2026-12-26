@@ -1656,6 +1656,12 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **Why:** not looked into. It was so before job 94.
 - **State:** open. Team Looks. Claude D, 25 Dec.
 
+### B-231 · P2 · Folded arms are not folded
+- **Where:** the scene maker, Pose, Ready poses, "Arms folded" (`move/ready.js`, `armsfolded`: each hand is laid on the other arm, so each waits for the other). Claude D, 26 Dec, on `try/editor` `d0885b484`.
+- **What happens:** standing, both her hands go to one side, one of them behind her; his stand up before his chest. On the sofa hers are right, his aren't. Sizes change it: on the broad and the tall pair both her hands are behind her chest at first. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/130-clothes/docs/integration/looks-130/arms-folded.webp), by the page's own mover in a test page; not pressed in the game itself.
+- **What it should do:** both forearms lie over each other in front of the chest, on every build.
+- **State:** open.
+
 ### B-205 · P3 · A strip of denim over a long boot when she sits
 
 - **How:** the scene maker, her, Jeans and Long boots, on the sofa: one or two thin points of the trouser leg lie over the front of the boot.
