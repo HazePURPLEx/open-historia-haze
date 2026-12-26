@@ -8,5 +8,6 @@
   "man-30-black-1": {"name": "Marcus", "who": "him", "mouth": [0.0915, 0.198], "shaved": 0},
   "woman-28-east-asian-1": {"name": "Mina", "who": "her", "nostrils": [0.028, 0.3193, 0.2], "sides": 0.15},
   "woman-27-south-asian-1": {"name": "Anika", "who": "her", "mouth": [0.109, 0.1873], "chin": -0.004, "shadow": 0.5},
-  "woman-27-white-1": {"name": "Clara", "who": "her", "nostrils": [0.0296, 0.3366, 0.2], "sides": 0.15}
+  "woman-27-white-1": {"name": "Clara", "who": "her", "nostrils": [0.0296, 0.3366, 0.2], "sides": 0.15},
+  "woman-28-white-1": {"name": "Astrid", "who": "her", "mouth": [0.1157, 0.2085], "nostrils": [0.0302, 0.2975, 0.2], "sides": 0.05, "shadow": 0.4, "tint": {"iris": [1.25, 1.2, 1.32], "lips": [1.12, 1.18, 1.16]}}
 }
