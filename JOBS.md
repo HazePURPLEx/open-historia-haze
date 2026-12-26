@@ -136,7 +136,7 @@ Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](htt
 ### 83 to 85. His yes of 18:09 and 18:11 · IN `try/editor` `21b9e873d`, on `team/game`, Claude G, 25 Dec 18:30
 Branch `game/small-yes`, from `team/game`. **83:** a brand-new player gets none of the old update notices; the logo still opens them all. **84:** a button to take cash out of the bank, where he sees his money and beside the black market's cash. **85, B-177:** his things move with him when he gives up a home.
 
-### His eight yeses of 26 Dec 16:48 · READY, Claude G, 26 Dec 17:52, `game/eight-yeses` `d83b3c5a9`
+### His eight yeses of 26 Dec 16:48 · DONE, in `try/editor` since 26 Dec 17:58, Claude G, `game/eight-yeses` `d83b3c5a9`
 The install counter out · what each woman of the Architect did this month · a country's regions told to his AI while he leads it · Take with you uses the bag he has on · Start a business opens on one he can pay for · one thing at once a month from six doors, only when he presses · her army discount on every unit · all Europe his: members leave him alone. [How the Architect's four work, and every figure](https://github.com/HazePURPLEx/open-historia-haze/blob/game/eight-yeses/docs/integration/the-architect/once-a-month.md).
 
 ### 131 to 139. The Net · STEP 1 BEGUN 26 Dec 16:46, on his word of 16:44 and 16:45. Lead: Claude G
