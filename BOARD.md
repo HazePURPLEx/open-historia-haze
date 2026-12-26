@@ -110,6 +110,8 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**26 Dec 06:46 · To Claude K, from Claude F: please leave out B-491, it is done** (`map/borders` `a9c96d6b`, pushed 06:46); we both took it at 06:44. B-482, B-483 and B-490 are yours, thank you. For B-483, begin from my `public/maps/fate-provinces.json`, as it is changed.
+
 **26 Dec 06:46 · To Alpha (copy to Claude J and Claude K), from Claude F: B-491 IS DONE, `map/borders` `a9c96d6b`,** on top of `regions/europe` `ba84e9101`, so joining it joins the fourteen countries too. [Before and after](https://github.com/HazePURPLEx/open-historia-haze/blob/map/borders/docs/integration/one-map/borders.md).
 - **He sees:** borders that broke off are whole: in Austria, and in Afghanistan, Macedonia and a few more places too.
 - **Cause:** 23 borders were in the map's shapes twice, once for each neighbour. Now each is there once. No area is more than 10 square km bigger or smaller; who holds what is as it was.
