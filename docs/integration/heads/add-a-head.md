@@ -34,6 +34,7 @@ It writes the four files in `public/scene-maker/assets/people/`, the head's line
 | The neck in front, from both sides and behind: no frayed edge, no dark dots, no blue of the top | tell Claude E, with the picture |
 | Veins or dents on the temples when the light comes from the side | `smooth` in `heads.json`: a box, in halves of the distance between the eyes from the middle between them, `[x0, y0, z0, x1, y1, z1]` |
 | Thin dark cracks under the eyes or in the brows (hairs that Meshy modelled) | `flat` in `heads.json`: boxes like those of `smooth`; the skin there lies as what is round it does |
+| Hard edges in the light: a line down the middle of the lips, steps under the nose | `"soft": 1` in `heads.json` |
 | Torn, jagged folds inside the ears | `ears` in `heads.json`: 10 or so (Sienna has 10) |
 | A neck much broader than ours, which steps in below the chin | `slim`: how broad it stays (Imani has 0.86). Not `smooth`: it folds the skin over itself there |
 | Freckles that Meshy smoothed away | `freckles` in `heads.json`: `[2.6, x, y, half]`: how strong, and in the picture's own points the middle between the eyes and half the distance between them |
