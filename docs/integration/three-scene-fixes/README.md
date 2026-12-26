@@ -17,6 +17,8 @@
 - `move/face.js`, `move/play.js`: with one of his heads in the pair, `lipsStayShut`. Without one, 1,052 moments are the same to the last figure.
 - `SceneMaker/js/main.js` `getReady`, `letGo`; `GameUI/makerReady.js`: the room, the people and most of what draws them are made on a canvas nobody sees, a piece at a time. Opening the editor takes them over, even half done. Given back when he leaves his game. After the editor shuts, it begins again 15 seconds later.
 
+- `GameUI/makerReady.js` `sceneOpened` (Alpha's find): it isn't begun, nor gone on with, while a scene is on the screen, so that two rooms aren't being made at once. What was ready before the scene opened stays, as the editor is often opened from there.
+
 ## How much quicker
 On four slow cores with no graphics card, so only good for comparing: until both are there and dressed, 4.8 s before, 2.1 s got ready. Of the 44 graphics programs that opening makes, 31 are made beforehand. The page looks the same either way, dot by dot.
 
