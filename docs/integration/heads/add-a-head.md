@@ -41,4 +41,4 @@ It writes the four files in `public/scene-maker/assets/people/`, the head's line
 
 1. One picture for the owner: his own picture on the left, the head in the game beside it (front, turned, side, with hair, in a scene). Say what is weak. Ask for a yes.
 2. On his yes: push the branch and tell Claude E's thread the branch, the commit and what is weak. In it only your head's own files, its line in `heads.json` and in `heads-list.js`. **A change the tool needs goes to Claude E as words or a patch, not on your branch.**
-3. The notice is one line for the whole group; Claude E writes it.
+3. The notice: one entry for the whole group, `2026-12-more-heads`; Claude E adds the line.
