@@ -158,6 +158,29 @@ The install counter out · what each woman of the Architect did this month · a 
 
 **What passes between 131 and 132:** `netView(world, date)` in `src/runtime/net/view.js`, written by 131: `{ servers: [{ id, at, town, country, holds }], home, countries: Map(name now → { held: { system: use }, coming: [{ system, from, done, share }], notice, caught }) }`. 132 draws from that alone.
 
+### 140 to 156. The space age · WAITS for his word that it may begin (rule 11). The design is finished and he is happy with it, 26 Dec 20:15
+[The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/space/docs/integration/space-age/plan.md) and [its seventeen jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/space/docs/integration/space-age/jobs.md), by Claude C: 140 is job 1, 156 is job 17. What each has to do, and when it is done, stands there. **The two trials may come first (144 and 150).**
+
+| | Job | After | State |
+|---|---|---|---|
+| **140** | 1, The records and the sums |  | WAITS |
+| **141** | 2, The tree of 65 technologies | 140 | WAITS |
+| **142** | 3, Ships, fleets and their orders | 140, 141 | WAITS |
+| **143** | 4, Seeing them fly | 142 | WAITS |
+| **144** | 5, Colonies: the ground and the districts (first a trial in 3D on his PC) | 140, 142 | WAITS |
+| **145** | 6, Making a world green | 144 | WAITS |
+| **146** | 7, War, grip and help on Earth | 142 | WAITS |
+| **147** | 8, The countries' own programmes | 140 | WAITS |
+| **148** | 9, He goes himself, and his people live there | 144 | WAITS |
+| **149** | 10, The near stars | 142, 144, 145 | WAITS |
+| **150** | 11, Galaxy mode, a map mode (first a trial: the empty galaxy) | 149 | WAITS |
+| **151** | 12, The galaxy Advisor, its own tab and chat | 149 | WAITS |
+| **152** | 13, What happens up there, and the story | 144, 145, 147 | WAITS |
+| **153** | 14, Playing it, after every stage | each stage | WAITS |
+| **154** | 15, After 2025 the Earth carries on | before 150 | WAITS |
+| **155** | 16, The Vault on the Moon, opened by the Vault Ring | 141, 148 | WAITS |
+| **156** | 17, Nova Prime, a lush paradise and empty | 149, 155 | WAITS |
+
 ### 18. The next step of the criminal path · WAITS for the owner: what is "supply"?
 Alpha, 26 Dec: dealers, rackets and the girls ARE built (`turf/trade.js`, 25 Dec) and in the client; this entry was out of date. Not built: where the drugs come from. He has been asked. Not to be started.
 
