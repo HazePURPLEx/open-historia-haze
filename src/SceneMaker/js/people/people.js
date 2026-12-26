@@ -60,7 +60,7 @@ class Person {
     this.meshes = []; this.worn = {}; this.small = {}; this.settled = Promise.resolve();
     // Cloth, hair and skin give way to whatever presses on them; the movement says where that is.
     this.shadow = {}; for (const kind of ["cloth", "skin"]) { const s = shadowMaterials(); this.shadow[kind] = { depth: pressOn(s.depth, this.press, kind), dist: pressOn(s.dist, this.press, kind) }; } this.hairShade = hairShadow(lib.strips, this.press);
-    this.skin = skinMaterial(lib.skin[who]); this.bodySkin = skinMaterial(lib.skin[who], this.skin.userData.u, this.press); this.lash = lashMaterial(this.skin.userData.u.tone); this.eyeMat = eyeMaterial(this.skin.userData.u.tone);
+    this.skin = skinMaterial(lib.skin[who]); this.bodySkin = skinMaterial(lib.skin[who], this.skin.userData.u, this.press); Object.assign(this.bodySkin.userData.u, { raised: this.raised, pit: this.pit }); this.lash = lashMaterial(this.skin.userData.u.tone); this.eyeMat = eyeMaterial(this.skin.userData.u.tone);
     // head, with the face's movements
     const head = this.head = this.#mesh(apart(data, lib.light && data.headL || data.headI), data.headV, this.skin);
     const uv = Float32Array.from(data.headUv, (v) => v / 65535); head.geometry.setAttribute("uv", attr(uv, 2)); head.geometry.setAttribute("part", attr(data.headPart, 1, true)); head.geometry.setAttribute("scalpy", attr(data.headScalp, 1, true)); head.geometry.setAttribute("beardy", attr(data.headBeard, 1, true));
@@ -431,6 +431,12 @@ class Person {
     for (let k = 0; k < 48; k++) if (h[k] > 5) h[k] = Math.min(h[(k + 47) % 48], h[(k + 1) % 48]);
     return h;
   }
+  /** The body's corners that lie under a garment's collar, as both were made: found once for each. */
+  #collared(g) {
+    if (g.collared) return g.collared; const { pos, bodyV } = this.figure.data, P = g.pos, C = []; let low = 9; for (let i = 0; i < P.length / 3; i++) if (g.free[i >> 3] & (1 << (i & 7))) { C.push(i * 3); low = Math.min(low, P[i * 3 + 1]); } const under = new Map(), axis = this.figure.data.joints, n = this.figure.data.meta.bones.indexOf("neck01") * 6;
+    const is = (v) => { const x = pos[v], y = pos[v + 1], z = pos[v + 2]; if (y < low - .03 || Math.abs(x) > .2) return 0; const r = Math.hypot(x, z - axis[n + 2]); for (const o of C) if ((x - P[o]) ** 2 + (y - P[o + 1]) ** 2 + (z - P[o + 2]) ** 2 < .0012 && r < Math.hypot(P[o], P[o + 2] - axis[n + 2]) + .004) return 1; return 0; };
+    const list = []; for (let i = 0; i < bodyV.length; i++) { const v = bodyV[i] * 3; let k = under.get(v); if (k === undefined) under.set(v, k = is(v)); if (k) list.push(i); } return g.collared = Uint32Array.from(list);
+  }
   /** Skin under cloth is not drawn, so it can never come through. */
   #cover() {
     const high = (P) => { let h = -9; for (let i = 1; i < P.length; i += 3) if (P[i] > h) h = P[i]; return h; }, low = (P) => { let h = 9; for (let i = 1; i < P.length; i += 3) if (P[i] < h) h = P[i]; return h; };
@@ -447,6 +453,8 @@ class Person {
     const tuck = this.body.geometry.attributes.beardy; tuck.array.fill(0);
     for (const w of Object.values(this.worn)) if (w.through) { const c = this.lapped && w.data.cover2 || w.data.cover; if (c) for (let t = 0; t < hide.length - 1; t++) if (c[t >> 3] & (1 << (t & 7))) for (let i = t * 6; i < t * 6 + 6; i++) tuck.array[all[i]] = 255; }   // and all of it under what is seen through
     for (const w of whole) { const c = w.data.tuck, b = w === this.worn.under && bare; if (c) for (let t = 0; t < hide.length - 1; t++) if (c[t >> 3] & (1 << (t & 7)) && !(b && b[t >> 3] & (1 << (t & 7)))) for (let i = t * 6; i < t * 6 + 6; i++) tuck.array[all[i]] = 255; }
+    for (const w of whole) if (w.data.free) for (const i of this.#collared(w.data)) if (tuck.array[i] < 116) tuck.array[i] = 116;   // (the neck under a collar, less: it is seen there from above)
+    if (whole.some((w) => /top|onepiece|over/.test(w.data.meta.slot))) { const low = d.joints[d.meta.bones.indexOf("upperarm01.L") * 6 + 1] - .16, next = []; for (let i = 0; i < all.length; i += 3) if (d.pos[d.bodyV[all[i]] * 3 + 1] > low && (tuck.array[all[i]] === 255 || tuck.array[all[i + 1]] === 255 || tuck.array[all[i + 2]] === 255)) next.push(all[i], all[i + 1], all[i + 2]); for (const i of next) if (tuck.array[i] < 116) tuck.array[i] = 116; }   // (and the skin beside an armhole or a neckline)
     const out = [];
     if (this.lib.light && d.bodyL) {
       const shows = new Uint8Array(d.bodyV.length); for (let i = 0; i < all.length; i++) if (!hide[(i / 6) | 0]) shows[all[i]] = 1;
