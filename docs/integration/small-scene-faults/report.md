@@ -3,7 +3,7 @@
 **26 December 2026 · a helper of Claude E · `claude/project-thread-mu52p2`.** Built on `try/editor` `318fb2f54` (check it with `git ls-remote origin try/editor`).
 
 ## For the owner
-Open mouths look right close up, legs no longer go through legs as two people walk somewhere together, and her far arm in Talk is whole. Three of the seven faults were already gone or can't be seen. One is a question: should people at a café table rest their hands on it? [Now, and an example](table-question.jpg).
+Open mouths look right close up, legs no longer go through legs as two people walk somewhere together, and her far arm in Talk is whole. Three of the seven faults were already gone or can't be seen. The last stays as it is: hands stay in the lap at a café table, on the owner's word.
 
 ## What changed
 - **B-145, mouths** ([pictures](mouths.jpg)), `people/expressions.js`, `people/people.js`: the lower teeth go down as one row instead of being pulled into spikes, and stay inside the jaw. The first ring of skin that turns in over the lips is coloured as the inside of the mouth (`lining`), so there is no bright cheek or ragged edge in it.
@@ -12,7 +12,7 @@ Open mouths look right close up, legs no longer go through legs as two people wa
 - **B-218, one long tooth:** already gone. It was the strip between the two rows of teeth, taken out on 25 December (`apart`).
 - **B-413, wrists in the dance:** already gone. 0 mm in three couples, 4 mm in one.
 - **B-147, tiny folds:** a few triangles in all on 60 heads, the largest 5 mm². Eight of those looked at close up: nothing to see. Nothing changed.
-- **B-302, hands at a table:** nothing changed, a question for the owner.
+- **B-302, hands at a table:** nothing changed. The owner was shown [an example with hands on the table](table-question.jpg) and said no, 26 December.
 - The drawing tool (`tools/scene-maker-moves`) draws the finer hands and knows which seats have a back. It does not draw the cushions, so look at anything on a sofa with `shot.mjs`.
 
 ## Tests
@@ -28,4 +28,3 @@ The notice `2026-12-tidier-scenes`. Saved scenes open as before: no move, pose o
 - Knees still brush for about a tenth of a second (second pair of pictures). A short man with a tall woman is the worst: 10 cm for that moment.
 - As a pose changes in a hug or a kiss, a forearm brushes the other one by up to 5 cm for a tenth of a second.
 - `made.js` still holds Talk as it was. It is only used if Talk can't be made on the spot, and `js/small` starts from it, so it was left alone.
-- Whether hands should rest on a café table (B-302).
