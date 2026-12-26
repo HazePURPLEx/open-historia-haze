@@ -146,7 +146,7 @@ class Person {
   }
   #fitHead(live = false) {
     const w = this.whole, f = this.figure, fit = fitHead(f, w.got, live ? w.fit : null, this.look?.heads?.[w.key]?.shape), g = w.mesh.geometry.attributes, u = w.mesh.material.userData.u; w.fit = fit; w.was = w.seat ?? w.was; w.seat = null; w.under = underHead(f, fit);
-    g.position.array.set(fit.pos); g.position.needsUpdate = true; if (fit.turn || w.turned) { g.normal.array.set(fit.turn ?? w.got.data.nor); g.normal.needsUpdate = true; w.turned = Boolean(fit.turn); } g.skinIndex.array.set(fit.si); g.skinWeight.array.set(fit.sw); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true; u.cut.value.set(fit.cut, fit.fade); u.unit.value = fit.unit;
+    g.position.array.set(fit.pos); g.position.needsUpdate = true; g.normal.array.set(fit.turn); g.normal.needsUpdate = true; g.low.array.set(fit.low); g.low.needsUpdate = true; g.skinIndex.array.set(fit.si); g.skinWeight.array.set(fit.sw); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true; u.cut.value.set(fit.cut, fit.fade); u.unit.value = fit.unit;
     const p = this.body.geometry.attributes.position; if (!this.off?.bones.has("head")) w.under.sink(p.array); p.needsUpdate = true;
     this.#lieOn();
   }

@@ -78,6 +78,8 @@ const NEW_UPDATES = [
         "With Hazel or Sophie on, Head under Extras, Body parts takes off or copies that very head. Before, it was a different one.",
         "Anything coloured Like the hair, such as cat ears, matches Sophie's own hair now.",
         "Whose head is ready for many more heads: they get a box of their own to scroll through, with the face sliders right below.",
+        "Hazel and Sophie really shut their eyes in a kiss or an embrace.",
+        "No more line across the throat where a whole head meets the body, and a dark skin is the same on face and body.",
       ],
     }],
   },
