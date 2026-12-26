@@ -14,9 +14,8 @@
 // A second woman at a door makes its figures half as strong again (theWeb.js). With nobody at a door all is as it was. The sums are where they were:
 // standoff.js asks here, and wars.js, science.js, press.js, ventures.js, techAtWork.js, grip.js and space/program.js by way of doorsSay.js. Pure.
 import { doorsSay } from "./doorsSay.js";
-import { homeSpot, spotOf } from "./policeDoor.js";
-import { doorAt, LOCAL, NATIONAL, openDoors, placeFrom, REGIONAL, WORLD } from "./theWeb.js";
-import { homeNow } from "./votes.js";
+import { homeSpot, placeSaid, spotOf } from "./webPlaces.js";
+import { doorAt, LOCAL, NATIONAL, openDoors, REGIONAL, WORLD } from "./theWeb.js";
 
 // EVERY FIGURE OF THESE FOUR. (The planner's, but for those marked: the plan gives those no figure.)
 const KNOWN = Object.freeze([0, 0, 0.1, 0.3, 0.3]), FASTER = Object.freeze([0, 0, 0.1, 0.15, 0.2]);
@@ -43,7 +42,7 @@ export const knownAbroad = (world) => fame(world).level >= WORLD;
 // `said`: where he is, as his record has it.
 export const outInHalf = (world, country, said) => {
   if (!world?.web) return false;
-  const spot = [clean(said) && placeFrom(clean(said), homeNow(world)), homeSpot(world)].find((one) => one?.province && one.country === country);
+  const spot = [placeSaid(world, said), homeSpot(world)].find((one) => one?.province && one.country === country);
   return doorAt(world, "law", spot || { country }).level >= LOCAL;
 };
 // Who has what was seized at a place handed back: her name, or "".

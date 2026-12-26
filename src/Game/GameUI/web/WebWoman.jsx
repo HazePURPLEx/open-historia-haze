@@ -21,6 +21,8 @@ export const GIVES = Object.freeze({
   law: ["", "Held there, you're out in half the time.", "What's seized there comes back a week later.", "A contract torn up there is honoured all the same.", "Another country's case against you falls, and its warrant with it."],
   army: ["", "", "", "Soldiers never seize what's yours in that country.", "The friends of a country you attack come a month later."],
   science: ["", "Her lab works for you on what you research with no lab of your own.", "Research there goes 10% faster.", "Research there goes 15% faster in place of 10%.", "Research goes 20% faster everywhere in place of that, and going up on others' rockets costs you nothing."],
+  politics: ["", "What you do for a side in a vote counts 10% more there.", "20% more in her whole region.", "30% more in her whole country, and a law you want there is put forward.", "The same in every country."],
+  media: ["", "The local press there always says yes to you.", "Papers in her whole region need 5 less of a story to say yes.", "Papers in her whole country need 15 less, and a piece that would have gone badly comes out fair.", "The world's press too."],
 });
 
 function OwnClass({ busy, write, onMade }) {
