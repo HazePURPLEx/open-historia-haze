@@ -1,9 +1,47 @@
 /*! Open Historia — a country on the Net, and breaking into it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import React from "react";
+// (docs/integration/the-net/jobs.md, N3.) How well it is guarded, how much it has noticed, and its six systems: each with the days it takes, what it adds to
+// Notice and a way in, or how far along he is, or that it is his. What he does with one that is his, and being caught, come with N5 to N7.
+import React, { useMemo } from "react";
+import { withBreakIn } from "../../runtime/net/program.js";
+import { NetMark } from "../PoliticalMap/NetTop.jsx";
+import { NET_GOLD, NET_SYSTEMS } from "../PoliticalMap/netSystems.js";
+import { countrySaid, daySaid } from "./countrySaid.js";
+import { LastPress } from "./LastPress.jsx";
+import { useNet } from "./useNet.js";
+import "./net.css";
 
-export function CountryPart({ country, names, onClose }) {
-  return <>
+const LOOKS = Object.fromEntries(NET_SYSTEMS.map((one) => [one.key, one]));
+const REST = { 2: "Take the other two", 3: "Take the other three", 4: "Take the other four", 5: "Take the other five", 6: "Take all six" };
+const daysSaid = (days) => (days === 1 ? "1 day" : `${days} days`), serversSaid = (servers) => (servers === 1 ? "1 server" : `${servers} servers`);
+const Bar = ({ share }) => <span className="oh-flat-bar" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }} /></span>;
+
+export function CountryPart({ country, neighbours, names, onClose }) {
+  const net = useNet(), { world, date, busy, error, write } = net;
+  const said = useMemo(() => (world ? countrySaid(world, date, { country, neighbours }) : null), [world, date, country, neighbours]);
+  if (!said) return null;
+  const { days, one, rest } = said, able = days !== null, short = able && rest.systems.length > 0 && rest.missing > 0;
+  const breakIn = (systems) => void write((was, when) => withBreakIn(was, { country, systems, neighbours }, when));
+  return <div className="oh-net">
     <button type="button" className="oh-flat-close" onClick={onClose} aria-label="Back to your network">✕</button>
     <h2 data-no-translate>{names(country)}</h2>
-  </>;
+    <p data-his={said.allHis ? "" : undefined}>{said.allHis ? "All yours" : said.defences}</p>
+    <dl className="oh-net-notice"><div><dt>Notice</dt><dd>{said.notice} of 100</dd><Bar share={said.notice / 100} /></div></dl>
+    {rest.systems.length > 1 && <div className="oh-net-all">
+      <button type="button" className="oh-net-go" disabled={busy || !able || rest.missing > 0} onClick={() => breakIn(rest.systems)}>{REST[rest.systems.length]}</button>
+      {able && <p><span>{serversSaid(rest.servers)}</span>, <span>{daysSaid(days)}</span><br /><span>Notice +{rest.notice}</span></p>}
+    </div>}
+    {!able && rest.systems.length > 0 && <p className="warn">Put one of your AIs on the Net first.</p>}
+    {short && <p className="warn">{rest.missing === 1 ? "You need 1 more server for that." : `You need ${rest.missing} more servers for that.`}</p>}
+    <ul className="oh-net-six">{said.rows.map(({ system, his, coming }) => {
+      const { name, colour, mark } = LOOKS[system];
+      return <li key={system} data-his={his ? "" : undefined}>
+        <NetMark mark={mark} colour={his ? NET_GOLD : colour} size={22} />
+        <div><b>{name}</b><small>{his ? "Yours" : coming ? `Done ${daySaid(coming.done, date)}` : able ? <><span>{daysSaid(days)}</span>, <span>Notice +{one.notice}</span></> : "Not yours"}</small></div>
+        {!his && !coming && <button type="button" disabled={busy || !able || one.missing > 0} aria-label={`Break in: ${name}`} onClick={() => breakIn([system])}>Break in</button>}
+        {coming && <Bar share={coming.share} />}
+      </li>;
+    })}</ul>
+    {error && <p className="warn" role="alert">{error}</p>}
+    <LastPress net={net} />
+  </div>;
 }

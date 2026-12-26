@@ -5,3 +5,16 @@
 /* A town is wanted: what to do, and the way out of it, at the foot of the map. */
 .oh-net-place { align-items: center; background: rgba(26, 33, 40, .97); border: 1px solid var(--rule); border-radius: 999px; bottom: calc(8.6rem + env(safe-area-inset-bottom, 0px)); display: flex; gap: 14px; left: calc((100vw - 30rem - var(--oh-right-drawer-safe-offset, 0px)) / 2); margin: 0; padding: 6px 6px 6px 20px; position: fixed; transform: translateX(-50%); white-space: nowrap; z-index: 9991; }
 @media (max-width: 760px) { .oh-net-place { bottom: calc(46vh + 4rem); left: 50%; } }
+
+/* A country he has open: Notice, taking the lot, and its six systems. */
+.oh-net-card [data-his] small, .oh-net-card p[data-his] { color: var(--you); font-weight: 600; }
+.oh-net .oh-net-notice .oh-flat-bar i { background: #ff9a2e; }
+.oh-net-all { align-items: center; border-top: 1px solid var(--rule); display: flex; gap: 14px; padding: 12px 0; }
+.oh-net-all button { flex: none; }
+.oh-flat-card .oh-net-all p { font-size: 14.5px; line-height: 1.35; margin: 0; }
+.oh-net .oh-net-six { margin-top: 0; }
+.oh-net-six li { align-items: center; border-top: 1px solid var(--rule); display: grid; gap: 0 13px; grid-template-columns: 22px minmax(0, 1fr) auto; min-height: 44px; padding: 7px 0; }
+.oh-flat-card .oh-net-six svg { height: 22px; width: 22px; }
+.oh-net-six b, .oh-net-six small { display: block; line-height: 1.35; }
+.oh-net-six small { color: var(--soft); font-size: 14px; }
+.oh-flat .oh-net-six button { min-height: 38px; padding: 5px 14px; }

@@ -21,9 +21,9 @@ const LEAST_APART = 3.4, DOT_SHARE = 0.23, TILE = 4;
 const CITIES_FROM = 40, NAME_FROM = 48, HIS_NAME_FROM = 34, RING_FROM = 52, GRID_KM = 2226;
 export const ringSize = (wide) => (wide < RING_FROM ? 0 : Math.round(between(4.5, 2.6 + wide * 0.036, 8.5) * 2) / 2);
 // The country he has open: its six systems, each a mark of its own at its city, from this wide on the screen, or this near where it is smaller than that
-// however near he comes. Half as wide as a mark is, how far they keep apart, and how big its picture is.
+// however near he comes. (By the box round its land: a string of islands has little land and is long.) Half as wide as a mark is, how far they keep apart, and how big its picture is.
 const OPEN_FROM = 110, OPEN_NEAR = 5, NODE = 12.5, NODES_APART = 36, NODE_ICON = 13;
-export const opensAt = (wide, k) => wide >= OPEN_FROM || k >= OPEN_NEAR;
+export const opensAt = ([x0, y0, x1, y1], k) => Math.max(x1 - x0, y1 - y0) * k >= OPEN_FROM || k >= OPEN_NEAR;
 const TAU = Math.PI * 2;
 const between = (low, value, high) => Math.max(low, Math.min(high, value));
 const dim = (hex, share) => { const part = (at) => Math.round(Number.parseInt(hex.slice(at, at + 2), 16) * share + 8 * (1 - share)).toString(16).padStart(2, "0"); return `#${part(1)}${part(3)}${part(5)}`; };
@@ -162,7 +162,7 @@ export const createNetLayer = () => {
     onScreen();
     ways = []; stood = [];
     if (!places) return;
-    const inside = places.countries.get(into), split = inside && opensAt(inside.size * view.k, view.k) ? inside : null;
+    const inside = places.countries.get(into), split = inside && opensAt(opened.main, view.k) ? inside : null;
     const stroke = (pairs, colour, alpha, wide) => { g.strokeStyle = colour; g.globalAlpha = alpha; g.lineWidth = wide; g.beginPath(); for (const [from, to] of pairs) { const [x0, y0] = at(from), [x1, y1] = at(to); if (Math.max(x0, x1) < 0 || Math.min(x0, x1) > width || Math.max(y0, y1) < 0 || Math.min(y0, y1) > height) continue; g.moveTo(x0, y0); g.lineTo(x1, y1); } g.stroke(); g.globalAlpha = 1; };
     const shown = [...places.countries.values()].filter(({ name }) => seen(model.country.get(name).shape.box, view));
     // (How big the small things are, by how near he is.)
@@ -204,9 +204,10 @@ export const createNetLayer = () => {
     if (six) {
       const [hub, ...ends] = six;
       ends.forEach((end, n) => { const wire = wireOf(hub, end), use = own6.systems[n]; g.strokeStyle = use ? colourFor(use) : NET_SYSTEMS[n].colour; g.globalAlpha = use ? 0.9 : 0.5; g.lineWidth = 1.1; trace(g, wire); g.globalAlpha = 1; });
-      ends.forEach((end, n) => { const share = own6.shares[n]; if (share === null) return; const come = partOf(wireOf(hub, end), Math.max(0.04, share)); g.strokeStyle = NET_GOLD; g.lineWidth = 2.2; trace(g, come); const [x, y] = come.at(-1); box(g, x, y, NET_GOLD, 5); ways.push({ line: come, many: 1, colour: "#fff1c4", size: 3, every: 2600 }); });
+      ends.forEach((end, n) => { const share = own6.shares[n]; if (share === null) return; const come = partOf(wireOf(hub, end), share); if (come.length < 2) return; g.strokeStyle = NET_GOLD; g.lineWidth = 2.2; trace(g, come); const [x, y] = come.at(-1); box(g, x, y, NET_GOLD, 5); ways.push({ line: come, many: 1, colour: "#fff1c4", size: 3, every: 2600 }); });
       g.fillStyle = SEA; g.beginPath(); g.arc(hub[0], hub[1], 6.5, 0, TAU); g.fill();
       g.fillStyle = own6.held || own6.coming ? NET_GOLD : WHITE; g.beginPath(); g.moveTo(hub[0], hub[1] - 4); g.lineTo(hub[0] + 4, hub[1]); g.lineTo(hub[0], hub[1] + 4); g.lineTo(hub[0] - 4, hub[1]); g.fill();
+      if (own6.coming) { g.strokeStyle = NET_GOLD; g.lineWidth = 1.2; g.beginPath(); g.arc(hub[0], hub[1], 9.5, 0, TAU); g.stroke(); }
       ends.forEach((end, n) => node(g, end, n, own6.systems[n]));
       room6.push([hub[0], hub[1], 7], ...ends.map(([x, y]) => [x, y, NODE + 2]));
     }
