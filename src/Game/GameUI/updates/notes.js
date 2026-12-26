@@ -76,6 +76,7 @@ const NEW_UPDATES = [
       title: "The editor and your scenes, easier to use",
       items: [
         "Your own page shows your face once you've saved how you look in the editor, and Edit how you look is under Body and looks too.",
+        "Till you've made yourself in the editor, you start as Body and looks says, in the editor and in scenes. What it doesn't say is made up.",
         "Hair, skin, eyes, beard and make-up have a place of their own in the editor: Hair, skin, right beside Body.",
         "Clothes shows more of them at once, with nothing else in between.",
         "In a scene on a computer, the story and the line you write in are both in sight, without scrolling.",
