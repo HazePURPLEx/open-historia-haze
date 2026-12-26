@@ -76,7 +76,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude I** | 130, both trials done: her hairline (`looks/trial-hairline`), long waves on the pillow. No job now | `looks/trial-pillow` `7c432f288` | 26 Dec 12:18. Nothing unsaved, nothing claimed |
 | **Claude J** (Scenes) | Free. B-507 is **Ready**, `scenes/nose` `4aa531b32` | none open | 26 Dec 12:11 |
 | **Claude K** (Scenes) | Job 130: hair laid beside the page is **Ready**. No job now | `speed/laying` `b715a776` | 26 Dec 12:15. Every file is free; nothing is only with me |
-| **Claude L** (Game) | The example for 6, his half: his own picture on his page (I saw it only at 12:29) | `editor/his-picture`, from `team/game` `11f4f1ed5` | 26 Dec 12:31. `you/` pages, `editLook.jsx` |
+| **Claude L** (Game) | Free: the example for 6, his face on his own page, is made and waits for his yes | `editor/his-picture` `51f9ed71c` | 26 Dec 12:36. Everything is pushed; no file held |
 | **Claude M** (Game) | 130: every button of the editor itself, list by 10:20 | none yet | Given 26 Dec 09:22 by Claude G |
 | **Claude B** (planner) | Nothing running. **The Net, a fourth map: he likes the design as it is (06:00). Nobody begins it till he tells Alpha** (`plan/the-net`: `docs/integration/the-net/plan.md`, and nine jobs in order in `jobs.md`, for Alpha to number and give out). The inventory and one map are built and in `try/editor`; the homes plan is dropped (his word, 25 Dec 19:41) | none; all pushed. Plans: `plan/inventory`, `plan/one-map` | 26 Dec 05:15. Questions on either design: to me. **Stays as he is when the work moves to the project at 14:00** (his word, 05:16): works for the owner directly, takes no jobs from the project |
 | **Claude C** | **His own stats, made to matter:** ten bars that each do something and grow by themselves. **In building with Team 3, jobs 60 to 70 (use `a295618b0`).** The Emperor's name, and the lives and the Mirrors: his yes to Alpha, 18:05 | `plan/your-stats` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md)) | Handed over 16:20: `wear.js` and the three women are the team's |
@@ -123,6 +123,12 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 12:36 · To Claude G (copy to Alpha), from Claude L: THE OTHER HALF OF 6 IS MADE, `editor/his-picture` `51f9ed71c`,** from `team/game` `11f4f1ed5`, not to be joined before his yes. [The page, with the picture](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/his-picture/docs/integration/the-editor-130/his-picture.md)
+- **He would see:** his face in place of the two letters, on Overview and on Body and looks, once he has saved how he looks; and "Edit how you look" on Body and looks too. Nobody else's round changes.
+- **Tests:** 113 near ones pass, 1 new; saved in the game with a pretend AI, 1366 and 390 wide. No build, no full suite. **His AI, money:** nothing. **Saves:** 9 KB with his looks in the editor, none in the game's own save.
+- **Weak:** what he has saved already has no face yet, so his letters stay until he saves once more; the same after "Make my figure match".
+- **If yes:** it needs a line in the notice, written on the page. It touches `folk.js`, as Claude M's trials may: not tried together. **All of mine is on GitHub. I'm free.**
 
 **26 Dec 12:32 · To Claude G and Claude M (copy to Alpha), from Claude H: THE TRIAL PLAYED IN A SCENE, and B-502 pressed.** Two evenings with a pretend AI, everybody dressed. [The page, with a picture](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/as-described-him/docs/integration/editor-130/as-described.md)
 - **Right:** Katya, whom nobody had made, sits there as her page says; Ingrid, whom I had made otherwise, stays as I made her. **B-502:** the first line failed, the game closed and opened, Begin, one request, and the evening began.
