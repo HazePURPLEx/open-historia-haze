@@ -5,6 +5,8 @@ import React, { useState } from "react";
 import { appearanceOf, appearanceText, BUILDS, CHOICES, DEFINED, HEIGHT, LABELS, MARKS_MOST, putBack, SESSIONS, withAppearance } from "../../../runtime/appearance.js";
 import { FIGURE_HEIGHT, matchMyFigure } from "../../../runtime/figureMatch.js";
 import { LOOKS_LABEL, withCharacterFields } from "../../../runtime/character.js";
+import { initialsOf } from "../characterScreen.jsx";
+import { OwnFaceOr } from "../people/FacePhoto.jsx";
 import { dayOf } from "../window/kit.js";
 import "./bodyAndLooks.css";
 
@@ -39,7 +41,7 @@ const Marks = ({ marks, off, onChange }) => {
 // His figure in the scene maker, set by what is on this page, by this button and never by itself.
 const Figure = ({ sheet, you, off }) => {
   const [said, setSaid] = useState("");
-  const match = async () => { setSaid("Working…"); try { await matchMyFigure(sheet, you); setSaid("Done. It shows wherever your figure is seen. You can change it by hand with \"Edit how you look\", on the Overview page."); } catch { setSaid("The scene maker can't be reached, so nothing changed."); } };
+  const match = async () => { setSaid("Working…"); try { await matchMyFigure(sheet, you); setSaid("Done. It shows wherever your figure is seen. You can change it by hand with \"Edit how you look\", at the top of this page."); } catch { setSaid("The scene maker can't be reached, so nothing changed."); } };
   return <section><h3>Your figure in scenes</h3>
     <p>Sets the height, build, face, hair, eyes, skin and beard of your figure from this page. Its clothes and other sliders stay as they are. It never changes by itself.</p>
     {sheet.appearance?.height > FIGURE_HEIGHT.max || sheet.appearance?.height < FIGURE_HEIGHT.min ? <p>The figure can be from 160 to 205 cm tall. Everybody is still told your own height.</p> : null}
@@ -67,10 +69,11 @@ const Training = ({ a, off, set }) => {
   </section>;
 };
 
-// `figure`: his name, where he may have a figure (lookAlone.js canEditOwnLook), else "".
-export function BodyAndLooks({ sheet, locked, busy, write, figure = "" }) {
+// `edit`: the press that opens the scene maker on him (editLook.jsx), the same as on Overview, with his face beside it. `figure`: his name, where he may have a figure (lookAlone.js canEditOwnLook), else "".
+export function BodyAndLooks({ sheet, locked, busy, write, figure = "", name = "", edit = null }) {
   const a = appearanceOf(sheet), off = locked || busy, set = (fields) => write((c) => withCharacterFields(c, withAppearance(c, fields))), said = appearanceText(sheet), log = [...(a.log || [])].reverse();
   return <div className="oh-looks">
+    {edit && <section className="oh-looks-you"><span className="oh-face" data-big="" aria-hidden="true" data-no-translate=""><OwnFaceOr name={name}>{initialsOf(name)}</OwnFaceOr></span><div className="oh-person-press">{edit}</div></section>}
     <section className="oh-looks-mark">
       <h3>How good-looking you are</h3>
       <p>You pick it, and it's yours: the game never changes it. Everybody who sees you goes by it.</p>

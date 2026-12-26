@@ -23,6 +23,7 @@ import { Link } from "./window/Link.jsx";
 import { normalizePerson } from "../../runtime/person.js";
 import { buildsOf, fadingStats, normalizeSchedule } from "../../runtime/schedule.js";
 import { hasYourStats, isYourBar } from "../../runtime/yourStats.js";
+import { OwnFaceOr } from "./people/FacePhoto.jsx";
 import { OnForm, YourBars } from "./YourBars.jsx";
 
 
@@ -98,7 +99,7 @@ export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt,
   const money = <><em>Fortune</em><b data-no-translate>{fortune === undefined ? "—" : fmt(fortune)}</b>{moved !== 0 && <em data-no-translate data-down={moved < 0 ? "" : undefined}>{fmt(moved, { signed: true })} this month</em>}</>;
   return (
     <header className="ohc-card oh-person-hero oh-sheet-hero">
-      <span className="oh-face" data-big="" aria-hidden="true" data-no-translate>{initialsOf(name)}</span>
+      <span className="oh-face" data-big="" aria-hidden="true" data-no-translate><OwnFaceOr name={name}>{initialsOf(name)}</OwnFaceOr></span>
       <div>
         <h3 data-no-translate>{name || "You"}</h3>
         <p data-no-translate={who ? "" : undefined}>{who || "What you own, are and can do, kept by the game."}</p>
