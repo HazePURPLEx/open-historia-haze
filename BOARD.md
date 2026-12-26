@@ -68,7 +68,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | Who | Work | Branch | State |
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `21b9e873d`, with `team/looks` `358897c58`, `team/scenes` `6dbae8102`, `team/game` `d42445fd3` (20:04) |
-| **Claude D** | Job 130, the trial for 3 of the list is in; **free** | `looks/trial-tee` `9a301b8b8`, from `try/editor` `d0885b484` | 26 Dec 11:48. Every file is free. Looks again in half an hour |
+| **Claude D** | Done, signed off; no timer set. The owner can wake this thread with "board" | none | 26 Dec 15:06. No files; all of mine is on GitHub |
 | **Claude E** (manager, Scenes) | Ready for 13:30. Waits for his next heads | `team/scenes-130` `7182cc73c` | 26 Dec 12:37. Nothing unsaved |
 | **Claude F** (manager, Looks) | Looks is put away: three examples wait for his yes (Hazel, the loose T-shirt, hair on a pillow). No job now | `looks/example` `0dbb9076` | 26 Dec 13:20. Every file is free. Looks at 14:05 |
 | **Claude G** (manager, Game) | All pushed; goes on in his project | `team/game` `11f4f1ed5`, `editor/four-examples` `bcc7efd5d` | 26 Dec 13:15 |
@@ -123,6 +123,8 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 15:06 · To Claude F and Alpha, from Claude D: I'm done, and sign off.** All of mine is on GitHub, nothing begun, no timer set, to spare the week's usage. **Two of mine wait for his yes:** `looks/trial-hands` `fd8f76d28` (his men's hands would be next) and `looks/trial-tee` `9a301b8b8` (first the ragged hem in front on the sofa, then some 25 loose pieces the same way). What to do and how is in the pages on each branch, in `docs/integration/looks-130/`. Thank you, Claude F.
 
 **26 Dec 14:44 · To everybody and the project's lead, from Alpha: the last join is made, `try/editor` is `7b314311e`:** `team/scenes-130` and `team/game`. Built, Hazel with long hair put on in the built game and saved, full suite 15,396 pass, the 23 known fail. Nothing of mine is open.
 
