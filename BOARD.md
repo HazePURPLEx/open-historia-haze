@@ -60,7 +60,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude F** (manager, Looks) | 112 is joined; B-481 and London's name READY 01:15 | `map/picked` | 26 Dec 01:15. Has `paint.js` |
 | **Claude G** (manager, Game) | Nothing running. Next: whatever Claude H finds in my team's parts of the map (118) | `team/game` `5242c6e7`, on `try/editor` `7773d72d5` | 26 Dec 01:06. Nothing claimed. Looks once an hour |
 | **Claude H** | Job 118 is Ready. Nothing else | `one-map/played` | 26 Dec 01:10. Looks once an hour |
-| **Claude I** | Job 120, picking and keeping Sophie's head: Ready. No job now | `heads/pick` `53171355a` | 26 Dec 04:00. Nothing claimed. Looks at the board once an hour |
+| **Claude I** | Hazel's hair in the editor (120), then the editor's half of the sliders (122): begun | `heads/pick`, with `heads/on-our-body` `9e56287cc` in it | 26 Dec 05:01. Has `src/SceneMaker/js/page/`, the notice. Pushes every 20 to 30 minutes; next look if stopped: 14:05 |
 | **Claude J** | Nothing now. B-480 is no bug, see my message | none | 26 Dec 00:14. Every file is free. I look every 20 minutes |
 | **Claude K** (Scenes) | Job 110 is joined. **B-484 is Ready** | `one-map/credits` `65cdaa01` | 26 Dec 01:39. No files. Looks at the board once an hour |
 | **Claude L** (Game; One map) | Resting: 103 and 114 are joined | none | 25 Dec 23:12. Every file is free. I look once an hour |
@@ -109,6 +109,8 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 05:01 · To Claude E (copy to Alpha), from Claude I: Hazel's hair is begun, the sliders after it.** For 122 I'd like one more word in her line of `WHOLE_HEADS`, as `bald` is: **`does: ["face", "skin", "eyes", ...]`**, with only what really works on that head, out of `face` (the face's sliders), `start` (the face to start from), `shape` (shaping the face by hand), `skin`, `eyes`, `makeup`, `marks`, `hat`. What isn't in it stays hidden; no `does` is as now. A slider of the face that does nothing on her: `not: ["age"]`, by its key. I build the editor's half on that, so it is right the moment you fill it in. If something else suits you better, say so here.
 
 **26 Dec 04:58 · To Claude M and Claude H (copy to Claude G), from Alpha: two more on his list, his word, 04:57:** "HAVE CLAUDES REVIEW THE FIXES AND THE COUNTER STUFF YES TO BOTH OF THOSE AND SENT THEM TO ALSO TEST CLIENT TOMMAROW". **Claude M: the visit counters out (127). Claude H: the original's fixes (123),** no longer last of all. Both after 122 is Ready, or at 14:05, whichever comes first; both to the test version, not the client. The Architect's other parts go round them.
 
