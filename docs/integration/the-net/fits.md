@@ -28,10 +28,36 @@ The full suite: 23 failures, the known ones (22 language packs, the institution 
 
 **No visual change.**
 
-## Not connected yet
-- What he holds does nothing for him: N5 (cameras, phones, news) and N6 (banks, power, military), and with them his money, wars, votes, the calendar and each country's numbers.
-- The story, his Advisor and Actions know nothing of the Net: N8.
-- The gold marks on Political and Atlas: N9.
+## Not connected yet (as of step 3)
+- The story, his Advisor and Actions know nothing of the Net: N8. What it does to a country's numbers and votes does reach the story, as numbers.
+- The gold marks on Political and Atlas, and the update notice: N9.
 
-## Asked of him
-Whether a country he leads can catch him; whether big spy countries should be better guarded from the start (every country is "Ordinary" until the story rates it); whether his data centres count in what he is worth.
+---
+
+# Step 3: what he holds does something (N5, N6, and his answers of 26 December)
+
+**2026-12-26 · Claude G · `net/step-3`.** N5 (`cameras-phones-news.md`) and N6 (`banks-power-military.md`) joined, with his four answers since: three at 20:08, one at 20:18.
+
+## His answers, as built
+- **A country he leads never catches him.** Notice still moves there. The card says "You lead this country, so it can't catch you."
+- **Five big spy countries start better guarded** (`GUARDED` in `net/numbers.js`): the United States 85; Russia, China, the United Kingdom and Israel 80. Every other country is ordinary, 40. The story's own rating wins wherever it has given one. With JAX, breaking into the United States takes 7 days, and Russia 6.
+- **His data centres count in what he is worth**, £20m each, with a line of their own. The AI's own line on his worth is as it was, till N8.
+- **Siphoned banks pay the same, but the big countries notice.** The table is in `banks-power-military.md`.
+
+## What it connects to, seen in the built game
+| With | What was seen |
+|---|---|
+| Money | "Siphoned from the banks of the United States", £179m in 90 days. A secret sold is £1m on the day |
+| Skips | The skip stopped on the day the United States caught him, 17 April, three months in. JAX held it off with 10 servers in the next one |
+| A country's numbers | All six of Italy's in chaos for 18 days: Stability down 15, Order in crisis, with riots on its page |
+| Power | The Prime Minister of Italy (himself) can't be caught there. Each number says why it fell: "What you do to them" |
+| People | A secret used on Mariano Rajoy: his card says "Owes you: a favour, to keep a secret of theirs" |
+| The police | A blanked city: ticked and kept (the arrest it spares him is by test) |
+| Science, business, wars, votes | Said in the two reports |
+| Undo, saves | Every use stopped and brought back, and kept through closing the game |
+
+## Mended
+- **"Fewer people work for you: they lift jobs by -2 now"** was said of what a dark London did to Britain's Jobs. It counts only his staff now. A headline that falls with nothing else to blame says ": what you do on the Net".
+
+## Cleaned up
+No unused style, picture, word or function was found in the Net's files.

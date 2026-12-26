@@ -195,6 +195,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
           {worth.cash > 0 && <Line left="Cash on you" right={fmt(worth.cash)} />}
           {worth.accounts > 0 && <Line left="Your companies' accounts" right={fmt(worth.accounts)} />}
           <Line left="Businesses (your share)" right={fmt(worth.businesses)} />
+          {worth.centres > 0 && <Line left="Data centres" right={fmt(worth.centres)} />}
           {worth.shares > 0 && <Line left="Shares" right={fmt(worth.shares)} />}
           <Line left="Possessions" right={fmt(worth.possessions)} />
         </Card>

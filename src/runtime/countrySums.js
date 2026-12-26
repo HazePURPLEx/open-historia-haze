@@ -9,7 +9,7 @@
 // the same. The country's own record (politicalActors, government.approval and .stability) stays the one place Support and
 // Stability are read from: it is written from here.
 //
-//   countrySums  [{ country, on, start, now: { growth, jobs, … }, lasting, scar, yours: { <part>: n }, firms: { <part>: n }, trends, log: [{ date, stat, by, what, chat }], led: { date, support }, healed }]
+//   countrySums  [{ country, on, start, now: { growth, jobs, … }, lasting, scar, yours: { <part>: n }, work, firms: { <part>: n }, trends, log: [{ date, stat, by, what, chat }], led: { date, support }, healed }]
 //
 // `led`: when whoever leads it now took over in the game, and what Support began again at. `healed`: what was only told in the chat
 // has been taken off what lasts (withChatHealed). `real`: { now, lasting, scar }, what the calendar's own events alone have done,
@@ -23,6 +23,7 @@ import { contractCountries, contractParts } from "./stateContracts.js";
 import { techCountries, techParts } from "./techAtWork.js";
 import { companyParts } from "./industry.js";
 import { staffIn } from "./ventureAbroad.js";
+import { netCountries, netParts } from "./net/works.js";
 
 export const STATS = Object.freeze(["support", "stability"]);
 const LOG_MOST = 24;
@@ -75,7 +76,7 @@ const normalizeEntry = (entry) => {
   return {
     country, on: entry.on, ...sums, ...(isGameDate(entry.led?.date) && num(entry.led.support) !== null ? { led: { date: entry.led.date, support: bounded(entry.led.support) } } : {}), ...(entry.healed === true ? { healed: true } : {}),
     ...(whole15(entry.real?.now) ? { real: { now: whole15(entry.real.now), lasting: some(entry.real.lasting), scar: some(entry.real.scar) } } : {}),
-    ...(Object.keys(some(entry.firms)).length ? { firms: some(entry.firms) } : {}),
+    ...(Object.keys(some(entry.firms)).length ? { firms: some(entry.firms) } : {}), ...(num(entry.work) !== null ? { work: num(entry.work) } : {}),
     log: list(entry.log).map((row) => ({ date: clean(row?.date, 12), stat: clean(row?.stat, 12), by: num(row?.by), what: clean(row?.what), ...(row?.chat === true ? { chat: true } : {}) })).filter((row) => known(row.stat) && row.by !== null).slice(-LOG_MOST),
   };
 };
@@ -130,9 +131,13 @@ const keep = (world, entry) => ({ ...world, countrySums: [...normalizeSums(world
 // And what his companies do there beside giving work (industry.js), kept as `firms` from one count to the next.
 const firmsIn = (world, country) => some(companyParts(world?.ventures, country, world?.person?.home));
 const yoursOf = (jobs, firms, contracts) => some(Object.fromEntries(PART_KEYS.map((part) => [part, (part === "jobs" ? jobs || 0 : 0) + (firms?.[part] || 0) + (contracts?.[part] || 0)])));
-// (With what he does for its government, and the discoveries he shares with it: stateContracts.js, techAtWork.js.)
-const doneFor = (world, country, date) => { const parts = { ...contractParts(world?.deals, country, date) }; for (const [part, by] of Object.entries(techParts(world, country, date))) parts[part] = (parts[part] || 0) + by; return parts; };
-const yoursIn = (world, country, counted = null, date = "", firms = firmsIn(world, country)) => yoursOf(jobsFrom(country, counted ?? staffIn(world?.ventures, country, world?.person?.home)), firms, doneFor(world, country, date));
+// (With what he does for its government, and the discoveries he shares with it: stateContracts.js, techAtWork.js. And what he does to it on the Net: net/works.js.)
+const doneFor = (world, country, date) => { const parts = { ...contractParts(world?.deals, country, date) }; for (const [part, by] of [...Object.entries(techParts(world, country, date)), ...Object.entries(netParts(world, country))]) parts[part] = (parts[part] || 0) + by; return parts; };
+const staffJobs = (world, country, counted = null) => jobsFrom(country, counted ?? staffIn(world?.ventures, country, world?.person?.home));
+// (`work`: how much of what is his in its jobs is his staff's, kept where something else of his moves them too. The days read it, and counted all
+// of `yours.jobs` as staff, so that the other was added again each day.)
+const withYours = ({ work: _was, ...entry }, yours, jobs) => ({ ...entry, yours, ...((yours.jobs || 0) !== (jobs || 0) ? { work: jobs || 0 } : {}) });
+export const workIn = (entry) => entry.work ?? entry.yours.jobs ?? 0;
 const withFirms = ({ firms: _was, ...entry }, firms) => (Object.keys(firms).length ? { ...entry, firms } : entry);
 // A country's sums begun from its record on `date`, where it has none yet.
 export const withSumsBegun = (world, country, date) => {
@@ -140,7 +145,8 @@ export const withSumsBegun = (world, country, date) => {
   const now = feelingOf(world, country);
   if (!now) return world;
   const start = startOf(country, now);
-  return keep(world, withFirms({ country, on: date, start, now: { ...start }, lasting: {}, scar: {}, yours: yoursIn(world, country, null, date), trends: trendsOf(country), log: [], healed: true }, firmsIn(world, country)));
+  const jobs = staffJobs(world, country), firms = firmsIn(world, country);
+  return keep(world, withFirms(withYours({ country, on: date, start, now: { ...start }, lasting: {}, scar: {}, trends: trendsOf(country), log: [], healed: true }, yoursOf(jobs, firms, doneFor(world, country, date)), jobs), firms));
 };
 
 const noted = (entry, rows) => ({ ...entry, log: [...entry.log, ...rows.map((row) => ({ ...row, by: Math.round(row.by * 10) / 10, what: clean(row.what) }))].slice(-LOG_MOST) });
@@ -185,8 +191,8 @@ export const withSumsSaid = (world, country, said, date) => {
 };
 // How many work for him, as they stand in `at`, or `staff` of them: what they give his country from here on.
 export const withSumsYours = (world, country, at = world, staff = null, date = "", does = null) => {
-  const entry = sumsOf(world, country), firms = entry && (does ? some(does) : firmsIn(at, country)), yours = entry && yoursIn(at, country, staff, date || entry.on, firms);
-  return !entry || JSON.stringify([entry.yours, entry.firms || {}]) === JSON.stringify([yours, firms]) ? world : keep(world, withFirms({ ...entry, yours }, firms));
+  const entry = sumsOf(world, country), firms = entry && (does ? some(does) : firmsIn(at, country)), jobs = entry && staffJobs(at, country, staff), yours = entry && yoursOf(jobs, firms, doneFor(at, country, date || entry.on));
+  return !entry || JSON.stringify([entry.yours, entry.firms || {}, workIn(entry)]) === JSON.stringify([yours, firms, jobs || 0]) ? world : keep(world, withFirms(withYours(entry, yours, jobs), firms));
 };
 // The country's own record written from its sums, whatever else wrote on it meanwhile.
 export const withSumsOnRecord = (world, country) => {
@@ -266,10 +272,10 @@ export const statsDay = (state, { date, given }) => {
   if (counted) for (const [country, staff] of Object.entries(counted.abroad || {})) if (hasFigures(country) && jobsFrom(country, staff) >= 1) next = withSumsBegun(next, country, date);
   if (counted) for (const { country } of normalizeSums(next?.countrySums)) next = withSumsYours(next, country, next, fold(country) === fold(next?.person?.home) ? Math.max(0, Number(counted.staff) || 0) : Math.max(0, Number(counted.abroad?.[country]) || 0), date, counted.does?.[country] || {});
   // What he does for a government begins and ends on its own day, whether or not his companies did their books on it (stateContracts.js).
-  for (const country of new Set([...contractCountries(next?.deals, date), ...techCountries(next, date)])) next = withSumsBegun(next, country, date);
+  for (const country of new Set([...contractCountries(next?.deals, date), ...techCountries(next, date), ...netCountries(next)])) next = withSumsBegun(next, country, date);
   for (const entry of normalizeSums(next?.countrySums)) {
-    const yours = yoursOf(entry.yours.jobs, entry.firms, doneFor(next, entry.country, date));
-    if (Object.keys(yours).length !== Object.keys(entry.yours).length || Object.entries(yours).some(([part, by]) => entry.yours[part] !== by)) next = keep(next, { ...entry, yours });
+    const jobs = workIn(entry), yours = yoursOf(jobs, entry.firms, doneFor(next, entry.country, date));
+    if (Object.keys(yours).length !== Object.keys(entry.yours).length || Object.entries(yours).some(([part, by]) => entry.yours[part] !== by)) next = keep(next, withYours(entry, yours, jobs));
   }
   return next === state.world ? state : { ...state, world: next };
 };

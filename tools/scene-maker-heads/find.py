@@ -15,7 +15,7 @@ def front(P,U,I,C,y0,y1,wide,px):
         if not m.any(): continue
         uv=(l0[m,None]*U[I[t,0]]+l1[m,None]*U[I[t,1]]+l2[m,None]*U[I[t,2]])%1*n; q=uv.astype(int).clip(0,n-1); img[v0:v1,x0:x1][m]=C[q[:,1],q[:,0]]; Z[v0:v1,x0:x1][m]=z[m]
     return img,Z
-def find(P,N,U,I,C,look=None):
+def find(P,N,U,I,C,look=None,mid=None):
     sure=[]; c=P[I]; p=np.concatenate([P[np.unique(I)]]+[c[:,0]*a+c[:,1]*b+c[:,2]*(1-a-b) for a in np.arange(0,1.01,.2) for b in np.arange(0,1.01-a,.2)]) if len(I)<150000 else P[np.unique(I)]; top=p[:,1].max(); H=top-p[:,1].min(); ys=np.linspace(top,p[:,1].min(),260); half=np.array([abs(p[abs(p[:,1]-y)<H/200][:,0]).max(initial=0) for y in ys])
     # the neck: down from the crown the head is widest at the ears, then narrow, then come the shoulders
     M=0; neck=None; low_=9
@@ -27,12 +27,15 @@ def find(P,N,U,I,C,look=None):
     if ys[neck]-p[:,1].min()>3*(top-ys[neck]): raise SystemExit('this is a whole person, not a head and shoulders: its marks have to be set by hand in heads.json')
     S=top-ys[neck]; u0=S/7.3; px=760/S; y0,y1,wide=ys[neck]-.10*S,top,.42*S; img,Z=front(P,U,I,C,y0,y1,wide,px); h,w=Z.shape; X=lambda x: (x+wide)*px; Y=lambda y: (y1-y)*px
     f=img.astype(np.float32)/255; L=(f**2.2)@np.array([.11,.59,.30],np.float32); Lg=cv2.GaussianBlur(np.sqrt(L),(0,0),1.2); mx,mn=f.max(2),f.min(2); sat=cv2.GaussianBlur((mx-mn)/(mx+.02),(0,0),1.5)
-    best=(-9,)   # the eyes: two dark rounds, white on both sides, alike left and right
+    best=(-9,)   # the eyes: two dark rounds, white on both sides, alike left and right (of the middle of the face, which isn't always the middle of the file)
     for r in np.arange(.150,.225,.0125)*u0*px:
         R=int(np.ceil(r*2.2)); yy,xx=np.mgrid[-R:R+1,-R:R+1]; d=np.hypot(xx,yy); disc=lambda m: (m/m.sum()).astype(np.float32); pup=disc((d<r*.30)*1.); iris=disc(((d<r*.9)&(d>r*.5)&(abs(yy)<r*.6))*1.); wl=disc(((np.hypot(xx-1.38*r,yy)<r*.24))*1.); wr=disc(((np.hypot(xx+1.38*r,yy)<r*.24))*1.); F=lambda A,K: cv2.filter2D(A,-1,K,borderType=cv2.BORDER_REPLICATE)
-        a,b,c1,c2=F(Lg,pup),F(Lg,iris),F(Lg,wl),F(Lg,wr); s=np.minimum(c1,c2)-b*.8-a*.6-.35*(F(sat,wl)+F(sat,wr)); s[Z<-1e8]=-9; both=s+s[:,::-1]; both-=.6*abs(s-s[:,::-1]); lo,hi=int(X(.62*u0)),int(X(1.45*u0)); a0,a1=int(h*.22),int(h*.74); z=both[a0:a1,lo:hi]; j=np.unravel_index(np.argmax(z),z.shape)
-        if z[j]>best[0]: best=(float(z[j]),(j[1]+lo)/px-wide,y1-(j[0]+a0)/px,r/px)
-    score,ix,iy,ir=best
+        a,b,c1,c2=F(Lg,pup),F(Lg,iris),F(Lg,wl),F(Lg,wr); s=np.minimum(c1,c2)-b*.8-a*.6-.35*(F(sat,wl)+F(sat,wr)); s[Z<-1e8]=-9; lo,hi=int(X(.62*u0)),int(X(1.45*u0)); a0,a1=int(h*.22),int(h*.74); s=s[a0:a1]
+        for k in (range(-int(.12*u0*px),int(.12*u0*px)+1) if mid is None else (0,)):
+            l_=s[:,lo+k:hi+k]; r_=s[:,w-1-hi+k+1:w-1-lo+k+1][:,::-1]; z=l_+r_-.6*abs(l_-r_); j=np.unravel_index(np.argmax(z),z.shape)
+            if z[j]>best[0]+(.02 if k else 0): best=(float(z[j]),(j[1]+lo)/px-wide,y1-(j[0]+a0)/px,r/px,k/px)
+    score,ix,iy,ir,off=best
+    if mid is None and abs(off)>.02*u0: R,sure=find(P-[off,0,0],N,U,I,C,look,off); return {**R,'middle':round(off,4)},sure
     if score<.35: sure.append(f'the eyes ({score:.2f})')
     ex=ix/.99; ey=iy-.035*ex; u=ex
     at=lambda x,y: (int(np.clip(X(x),0,w-1)),int(np.clip(Y(y),0,h-1))); band=lambda A,x0,x1,y: np.median(A[int(Y(y)),int(X(x0)):int(X(x1))+1])

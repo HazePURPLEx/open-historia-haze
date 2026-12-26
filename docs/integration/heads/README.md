@@ -1,11 +1,17 @@
 # His Meshy heads on our bodies (job 119): Sophie and Hazel
 
+**To add another one: [add-a-head.md](add-a-head.md).**
+
 ![Sophie, drawn by the scene maker](sophie.webp)
 
 His word, 26 Dec 03:22, when he had seen her: "Yeah its fine ok build it".
 
 **Sophie's finished head is in the repo,** on his yes (26 Dec 03:39): `public/scene-maker/assets/people/sophie.head*`, four files, 1 MB. His original Meshy files never go in the game; since his word of 26 December, 15:43, Sophie's and Hazel's stand on GitHub on a branch of their own, `heads/originals`, which is never merged. Each new head needs his yes too.
 **Hazel's are too** (`hazel.head*`, 1 MB), on his yes of 26 Dec 04:13.
+
+**Amara (`woman-30-black-1`) and Callum (`man-35-white-1`, the first for a man) are too,** on his yes of 26 Dec, 18:48 and 20:49.
+
+![Callum: his picture, and in the game](callum.webp)
 
 ## What it does
 
