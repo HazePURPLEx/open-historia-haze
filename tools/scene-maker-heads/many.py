@@ -14,8 +14,10 @@ def write_list():
         e=dict(key=k,name=r['name'],who=r['who'],picture=k+'.head.webp'); bald=r.get('bald',True)
         if bald: e['bald']=True
         elif r.get('hair'): e['hair']=r['hair']
+        for w in('family','skins','age'):
+            if r.get(w): e[w]=r[w]
         e['does']=['face','skin','eyes'] if bald else ['face','eyes']; e['not']=['age','browThickness']; out.append('  { '+', '.join(f'{a}: {json.dumps(b)}' for a,b in e.items())+' },')
-    open(LIST,'w').write('// Written by tools/scene-maker-heads/many.py from heads.json: every whole head there is. `who`: whose body it goes on; `bald`: it wears our hairstyles; `hair`: the colour of its own, for what is to be like it; `does` and `not`: what can be set on it (page/heads.js).\nexport const WHOLE_HEADS = [\n'+'\n'.join(out)+'\n];\n')
+    open(LIST,'w').write('// Written by tools/scene-maker-heads/many.py from heads.json: every whole head there is. `who`: whose body it goes on; `bald`: it wears our hairstyles; `hair`: the colour of its own, for what is to be like it; `does` and `not`: what can be set on it (page/heads.js); `family`: the family of faces it is of, so that "Surprise me" may pick it (people/anyhead.js), `skins`: the skins that look right on it besides its own, and `age`, where that is not about 29.\nexport const WHOLE_HEADS = [\n'+'\n'.join(out)+'\n];\n')
 def main(folder):
     R=rows(); done=[]; bad=[]
     for f in sorted(glob.glob(os.path.join(folder,'*.glb'))):

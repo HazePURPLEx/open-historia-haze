@@ -1,8 +1,9 @@
 // Somebody who has no look of their own yet: one is made from their name alone. The same name is the same person in every game, and everybody is somebody else.
 // `from`: the country their family is from, three letters, where a card says it: it makes one family of faces likelier, never certain.
 // Nothing is read from the name, neither what it means nor where it is from: it is only a number to begin from. No AI, no three.js.
-//   anybody("her" | "him", name, { age, from }) -> { shape, look }       anybodies(who, names, ageOf) -> the same for people seen together, no two of them alike
+//   anybody("her" | "him", name, { age, from, family }) -> { shape, look }       anybodies(who, names, ageOf) -> the same for people seen together, no two of them alike
 // `age`: how old they are in his game, where that is known (`ageOf(name)`); anything under 18 is left out, and they are the age their name gives.
+// `family`: the one family of faces they are from, by its key, where that is settled already (anyhead.js).
 // Hair, clothes and colours are read from names.js as they are now, so whatever is added there is worn here by itself.
 import { BEAUTY, COLOURS, EYE_COLOURS, FAMILIES, HAIR_COLOURS, HEADS, SCARS, SHAPES, SKINS, WARDROBE } from "./names.js"; import { chancesIn } from "./family/where.js";
 
@@ -16,7 +17,7 @@ export const chance = (words) => {
 // How many of each, where the country somebody's family is from isn't known; where it is, by its own shares (family/where.js), never certain.
 const USUAL = { white: 40, mideast: 22, eastasian: 18, african: 20 }, BEFORE = { white: ["", "sharp", "soft", "long", "strong", "heart", "deep", "square", "lean", "round"], mideast: ["deep", "broad"], eastasian: ["almond"], african: ["full", "fine"] };
 // The kinds of each part of a face, as far from each other as real ones are. An empty one is the face's own.
-const PARTS = [
+export const PARTS = [
   [{}, { noseLength: -.45, noseTip: .7, noseWidth: -.3 }, { noseLength: .5, noseBridge: .5, noseWidth: -.35 }, { noseWidth: .75, noseBridge: -.5, nostrils: .4 }, { noseLength: -.4, noseWidth: .4, noseTip: .3, noseBridge: -.5 }, { noseBridge: .9, noseLength: .35, noseTip: -.6 }, { noseWidth: -.6, nostrils: -.3, noseTip: .2 }],
   [{}, { upperLip: -.75, lowerLip: -.65, lips: -.5, mouthWidth: .4 }, { lips: .35, upperLip: .4, lowerLip: .5 }, { mouthWidth: -.6, upperLip: .2, lips: -.2 }, { upperLip: -.7, lowerLip: .35 }, { mouthWidth: .55, mouthCorners: .45, lips: -.3 }, { mouthCorners: -.5, upperLip: -.4, lips: -.3 }],
   [{}, { eyeSize: .8, eyeHood: -.5 }, { eyeSize: -.8, eyeHood: .5, eyeTilt: .3 }, { eyeSpacing: .7 }, { eyeSpacing: -.6, eyeDepth: .6 }, { eyeTilt: -.7, eyeHood: .5 }, { eyeTilt: .75, eyeSize: .2 }],
@@ -26,14 +27,19 @@ const PARTS = [
 ], MOST = { nostrils: [-.25, .45], noseLength: [-.4, .55], noseWidth: [-.5, .75], mouthWidth: [-.2, .55], mouthCorners: [-.35, .5], lips: [-.5, .05], upperLip: [-.7, .2], lowerLip: [-.6, .2], chin: [-.4, .5], chinLength: [-.35, .6], chinPoint: [-.5, .5], eyeSpacing: [-.5, .6] };   // (past these a face stops being anybody's)
 const TIGHT = ["braids", "afro", "locs", "cornrows", "twists", "coils"], NEUTRAL = ["white", "cream", "oat", "grey", "charcoal", "black", "navy", "brown", "camel"], LEGS = ["denim", "indigo", "black", "charcoal", "navy", "grey", "oat", "olive", "brown"];
 
-export const anybody = (who, name, { age: known = null, from = "" } = {}) => {
+const belled = (go) => (wide, most) => Math.min(most, Math.max(-most, (go() + go() + go() + go() - 2) * 1.73 * wide));
+/** The sliders of a face, by key. Every part of it is of a kind of its own, picked apart from the others: so two people with the same face to start from still have their own nose, mouth, eyes, brows and jaw. `full`: how much of each kind. */
+export const features = (go, full = 1, kinds = PARTS) => {
+  const parts = {}, bell = belled(go); for (const all of kinds) { const strong = (.55 + .35 * go()) * full; for (const [k, v] of Object.entries(all[Math.floor(go() * all.length)])) parts[k] = v * strong; }
+  return Object.fromEntries(SHAPES.filter((s) => s.group === "Face" && s.min === -1 && (!s.hand || parts[s.key])).map((s) => { const [least, most] = MOST[s.key] ?? [-.8, .8]; return [s.key, Math.min(most, Math.max(least, (parts[s.key] ?? 0) + bell(.17, .35) + (s.key === "eyeHood" ? .12 : 0)))]; }));
+};
+
+export const anybody = (who, name, { age: known = null, from = "", family = "" } = {}) => {
   const go = chance(`${who} ${String(name ?? "").normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase()}`), him = who === "him", W = WARDROBE[who], one = (l) => l[Math.floor(go() * l.length)], there = (rows, l) => l.filter((k) => rows.some((r) => r.key === k)), some = (k) => (W[k] || []).filter((r) => !r.late && !r.home && !r.swim).map((r) => r.key).filter((x) => x !== "none");
-  const bell = (wide, most) => Math.min(most, Math.max(-most, (go() + go() + go() + go() - 2) * 1.73 * wide)), shares = chancesIn(from) ?? USUAL, kind = (() => { let at = go() * FAMILIES.reduce((sum, f) => sum + (shares[f.key] || 0), 0); return FAMILIES.find((f) => (at -= shares[f.key] || 0) < 0) ?? FAMILIES[0]; })(), theirs = kind[who].map((r) => r.key), heads = there(HEADS[who], [...theirs, ...theirs, ...theirs, ...BEFORE[kind.key]]), head = one(heads), shaped = theirs.includes(head);
+  const bell = belled(go), shares = family ? { [family]: 1 } : chancesIn(from) ?? USUAL, kind = (() => { let at = go() * FAMILIES.reduce((sum, f) => sum + (shares[f.key] || 0), 0); return FAMILIES.find((f) => (at -= shares[f.key] || 0) < 0) ?? FAMILIES[0]; })(), theirs = kind[who].map((r) => r.key), heads = there(HEADS[who], [...theirs, ...theirs, ...theirs, ...BEFORE[kind.key]]), head = one(heads), shaped = theirs.includes(head);
   // How they are made: a face, moved a little everywhere, and a body nobody would turn round for.
   const shape = {}, put = (k, v) => { const s = SHAPES.find((x) => x.key === k && (!x.who || x.who === who)); if (s) shape[k] = Math.round(Math.min(s.max, Math.max(s.min, v)) * (s.unit ? 1 : 100)) / (s.unit ? 1 : 100); };
-  // (Every part of a face is of a kind of its own, picked apart from the others: so two people with the same face to start from still have their own nose, mouth, eyes, brows and jaw.)
-  const parts = {}; for (const kinds of PARTS) { const strong = (.55 + .35 * go()) * (shaped ? .5 : 1); for (const [k, v] of Object.entries(one(kinds))) parts[k] = v * strong; }
-  for (const s of SHAPES) if (s.group === "Face" && s.min === -1 && !s.hand) { const [least, most] = MOST[s.key] ?? [-.8, .8]; put(s.key, Math.min(most, Math.max(least, (parts[s.key] ?? 0) + bell(.17, .35) + (s.key === "eyeHood" ? .12 : 0)))); }
+  for (const [k, v] of Object.entries(features(go, shaped ? .5 : 1))) put(k, v);
   const height = him ? 180 : 167, years = go(), age = Number.isFinite(known) && known !== null && known >= 18 ? Math.min(65, Math.max(20, Math.round(known))) : Math.round(years < .85 ? 21 + 17 * (years / .85) : 38 + 22 * ((years - .85) / .15) ** 1.5), weight = bell(.34, .7); put("height", height + bell(him ? 6.5 : 6, 14)); put("age", age); put("weight", weight); put("muscle", bell(.28, .6)); put("stomach", weight * .3 + bell(.15, .3) + (age > 45 ? .1 : 0)); put("abs", Math.max(0, bell(.2, .4) - weight * .3));
   for (const k of ["neck", "shoulders", "bust", "chest", "arms", "waist", "hips", "bum", "thighs", "calves", "legs"]) put(k, bell(.24, .55));
   // Hair: tight curls and braids on those whose hair does that; grey comes with the years.
