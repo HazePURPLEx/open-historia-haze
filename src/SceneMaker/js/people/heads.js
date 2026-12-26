@@ -9,7 +9,7 @@ export const soundHead = (who, key) => (typeof key === "string" && WHOLE_HEADS.s
 
 const hold = (v) => Math.min(1, Math.max(0, v)), soft = (a, b, x) => { const k = hold((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 // Files measure in half the distance between the eyes (u). UNIT: how much that is on somebody 168 cm tall (a woman) or 180 (a man); CHIN: how far below the neck's last joint the chin is.
-const TALL = { her: 1.68, him: 1.8 }, UNIT = { her: .02864, him: .0312 }, CHIN = .06767, OWN = .08807, CUT = .012, BAND = .040, FADE = .010, BACK = 7;   // (BACK: by how many degrees our hair sits further back on another skull, so that the forehead is as high as it should be)
+const TALL = { her: 1.68, him: 1.8 }, UNIT = { her: .02864, him: .0312 }, CHIN = .06767, OWN = .08807, CUT = .012, BAND = .040, FADE = .010, LEAD = .042, BACK = 7;   // (BACK: by how many degrees our hair sits further back on another skull, so that the forehead is as high as it should be)
 
 /** The file and its two pictures. */
 export const openHead = async (at, key, onBytes) => {
@@ -39,9 +39,12 @@ export const fitHead = (figure, head, hung = null, shape = null) => {
   let front = -9, back = 9; for (const v of near) if (Math.abs(f.pos[v * 3 + 1] - cut) < .012) { front = Math.max(front, f.pos[v * 3 + 2]); back = Math.min(back, f.pos[v * 3 + 2]); } const z0 = (front + back) / 2;
   const skin = D.neckTri ??= (() => { const T = [], Y = D.joints[B.indexOf("neck01") * 6 + 1]; for (let t = 0; t < D.bodyI.length; t += 3) { const p = D.bodyV[D.bodyI[t]] * 3; if (D.pos[p + 1] > Y - .06 && D.pos[p + 1] < Y + .13 && Math.abs(D.pos[p]) < .11) T.push(D.bodyV[D.bodyI[t]], D.bodyV[D.bodyI[t + 1]], D.bodyV[D.bodyI[t + 2]]); } return T; })(), neck = neckOf(f.pos, skin, cut - .005, cut + band * .6, 0, z0);
   const n = H.pos.length / 3, pos = new Float32Array(n * 3), si = hung?.si ?? new Uint8Array(n * 4), sw = hung?.sw ?? new Uint8Array(n * 4), ties = hung?.ties ?? [], low = new Uint8Array(n), jaw = (y, z) => soft(-.022, .004, (y - eye) / k + down - OWN + .0384 + Math.max(0, .007 + .75 * z / k));   // (the jaw and all above it: a slope from under the chin up to the ear)
+  // from where the two meet up to the jaw our neck goes over into hers, evenly: whatever hers does on the way (some spread out into the shoulders there, some are straight), there is no step in it
+  const from = cut + fade, top = from + LEAD * tall, ringed = (() => { const N = 48, sum = new Float32Array(N), many = new Float32Array(N), at = (a) => (a / (2 * Math.PI) * N + N * 2) % N; for (let i = 0; i < n; i++) { const o = i * 3, y = H.pos[o + 1] * unit + eye, x = H.pos[o] * unit, z = H.pos[o + 2] * unit, r = Math.hypot(x, z); if (Math.abs(y - top) > .006 * k || r > .07 * k || jaw(y, z + .012) > .6) continue; const q = Math.round(at(Math.atan2(x, z))) % N; sum[q] += r; many[q]++; }
+    const own = sum.map((v, q) => { let r = 0, m = 0; for (let e = 0; e < N / 2 && m < 3; e++) for (const j of e ? [q - e, q + e] : [q]) { const i = (j + N) % N; r += sum[i]; m += many[i]; } return m ? r / m : neck(q / N * 2 * Math.PI, from); }), even = own.map((v, q) => (own[(q + N - 1) % N] + 2 * v + own[(q + 1) % N]) / 4); return (a) => { const q = at(a), i = q | 0, f = q - i; return even[i % N] * (1 - f) + even[(i + 1) % N] * f; }; })();
   for (let i = 0; i < n; i++) {
-    const o = i * 3; let x = H.pos[o] * unit, y = H.pos[o + 1] * unit + eye, z = H.pos[o + 2] * unit; const face = jaw(y, z + .012), w0 = 1 - soft(cut + fade, cut + band, y), r = Math.hypot(x, z);
-    if (w0 > 0 && y > cut - .03 && r < .09 * k) { const w = w0 * (1 - face), to = w > 0 ? neck(Math.atan2(x, z), y) : 0; if (to) { const q = 1 + w * ((to + .0007) / r - 1); x *= q; z *= q; } }
+    const o = i * 3; let x = H.pos[o] * unit, y = H.pos[o + 1] * unit + eye, z = H.pos[o + 2] * unit; const face = jaw(y, z + .012), r = Math.hypot(x, z);
+    if (y < top + fade && y > cut - .03 && r < .09 * k) { const a = Math.atan2(x, z), up = soft(from, top, y), ours = y < from ? neck(a, y) : neck(a, from), to = ours + (ringed(a) - ours) * up, w = (1 - face * soft(-.020, .004, z)) * (1 - soft(from + (top - from) * .5, top + fade, y)), q = 1 + w * ((to + .0007 * (1 - up)) / r - 1); x *= q; z *= q; }
     pos[o] = x; pos[o + 1] = y; pos[o + 2] = z + z0; low[i] = 255 * (1 - face) * (1 - soft(cut + fade * .8, cut + fade * 6, y)); if (hung) continue;
     // it bends with the neck: by height, all that is face with the head alone, and near the cut as the skin of the body there does
     let t = y < n2[1] ? 1 + (y - n2[1]) / (n2[1] - n1[1]) : y < n3[1] ? 1 + (y - n2[1]) / (n3[1] - n2[1]) : 2 + (y - n3[1]) / .030; t += (3 - Math.min(3, t)) * face; t = Math.min(3, Math.max(0, t));
@@ -109,7 +112,7 @@ if(vLow>0.){vec3 was=dyed(texture2D(ring,vec2(atan(vHead.x,vHead.z)/6.28319+.5,.
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.014,.011),lash);
 diffuseColor.rgb=mix(diffuseColor.rgb,hairTone*.45,vUnder*.72);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.006,.004),smoothstep(.40,.68,vDark)*.97);diffuseColor.a*=smoothstep(cut.x,cut.x+cut.y,vUp);if(diffuseColor.a<.004)discard;}`)
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n{float k=(1.-.92*smoothstep(.10,.42,vDark))*(1.-.85*vSide);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k*(1.-rim);reflectedLight.indirectSpecular*=1.-rim;}")   // (in the nostrils and behind the sides of the nose, where no shadow is fine enough)
-      .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness*texture2D(roughnessMap,vRoughnessMapUv).b,.66,max(lidOn,lash));")
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness*texture2D(roughnessMap,vRoughnessMapUv).b,.66,max(lidOn,lash));roughnessFactor=mix(roughnessFactor,.72,vLow*.85);")
       .replace("#include <normal_fragment_maps>", "{vec2 q=(texture2D(normalMap,vNormalMapUv).xy*2.-1.)*(1.-lidOn);normal=normalize(tbn*vec3(q*normalScale,sqrt(max(.04,1.-dot(q,q)))));normal=normalize(mix(normal,normalize(vLid),even));}");
   }; m.customProgramCacheKey = () => "whole-head"; return m;
 };
