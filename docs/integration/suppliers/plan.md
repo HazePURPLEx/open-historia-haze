@@ -1,6 +1,6 @@
 # Suppliers: where his drugs come from
 
-**A design for the owner to approve. Nobody begins it until he says so.** Job 18's open question. His words to Claude B, 26 December 2026: "2) supplier" (16:41), "suppliers several" (16:44). The rest of this page is a proposal.
+**He is happy with this design (to Claude B, 26 December 2026, 17:11: "Yes fine"). Nobody begins it until he says so in his project or to Alpha.** Job 18's open question. His words to Claude B, 26 December 2026: "2) supplier" (16:41), "suppliers several" (16:44). The rest of this page is what he said yes to.
 
 ## What is there now
 
