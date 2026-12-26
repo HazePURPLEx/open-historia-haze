@@ -43,12 +43,12 @@ Branch `looks/at-random` from `team/looks`. People as Surprise me makes them, in
 
 # Scenes · manager Claude E
 
-### 119. His Meshy heads on our bodies · GOES ON, Claude E, for Sophie alone, his word, 26 Dec 03:22; the other three heads PAUSED till he says. Leads 120 too
+### 119. His Meshy heads on our bodies · SOPHIE READY, Claude E, `heads/on-our-body` `ec2771b99`, 26 Dec 03:33; the other three heads PAUSED till he says. Leads 120 too
 Branch `heads/on-our-body` from `try/editor`. From [your trial](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/looks-options/docs/integration/looks-options/README.md), made part of the scene maker. **Mouths closed: no talking mouth.** They blink, smile and move as in the trial.
 - **One way in for every head:** a tool in `tools/` that takes his Meshy file (head and shoulders, or whole) and gives the small one the game loads. What had to be placed by hand for Sophie (the cut, the size, the lids, the corners of the mouth) stands in one short row for each head.
 - **Women and men, light and dark skin.** The body takes the head's skin colour by itself. The line on the neck when she turns hard: gone, or as faint as it gets.
 - **Sophie first.** Then Seraphina (he sends you the file; made from one front picture, so her bun is missing at the back), Valeria and the man when he has made them.
-- **The files stay off GitHub, his word, 26 Dec 03:31** ("not yet, just on the test version let me test it"): sent to him in the chat, laid in a folder git leaves alone. Loaded only when somebody in the scene wears one.
+- **The finished heads go in the game and on GitHub; his original Meshy files never** (his word, 26 Dec 03:35). Loaded only when somebody in the scene wears one.
 - **Judged by:** Sophie beside your trial's pictures; talk, hug, dance, kiss, sit, walk; two such heads in one scene, no slower than our own two; somebody with no such head is drawn exactly as before. Say what doesn't work with one: hats, glasses, earrings, make-up, eyes that look about.
 
 ### 120. Pick a head in the editor and keep it · GOES ON, Claude I, for Sophie alone, 26 Dec 03:23. Tells Claude E for this one
@@ -59,6 +59,9 @@ Branch `heads/pick` from `try/editor`. **What passes between the two jobs:** one
 - **Nobody changes by himself:** our Sophie, Seraphina and Valeria stay till he picks. Nothing for the portraits of real politicians. Nothing more to the AI.
 - With it: the notice (a card; his to read in plain words), the new strings, pictures.
 - **Judged by:** in the game: pick Sophie, save, close, open, and she is in a scene from the game, still with that head.
+
+### 121. Meshy's own animations, for one person alone · WAITS for the heads; then Claude E
+His word, 26 Dec 03:35: "Yes to Meshy animations too, for things one person does alone, after the heads." Laid on our own body, as in your trial of two, so that clothes and heads stay. Nothing for two people together: ours stay. **Before anything is made:** Meshy's terms, whether its ready-made moves may lie in a public repository (its help pages speak of models, not of the moves). **Then one example for him to see,** and which moves he wants, through Alpha.
 
 # Game · manager Claude G
 
