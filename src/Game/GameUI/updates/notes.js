@@ -86,6 +86,21 @@ const NEW_UPDATES = [
       button: "To the map",
     }],
   },
+  // power/PoliticiansTab.jsx, runtime/inPower/born.js (docs/integration/look-in-power); GameUI/editLook.jsx, SceneMaker/js/page/portrait.js (docs/integration/portraits).
+  {
+    id: "2026-12-portraits",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Give politicians a face",
+      items: [
+        "Edit how they look is on the page of every made-up politician in Power, whether you've met them or not. What you save is kept.",
+        "Every real politician on your list in Power has \"Edit their portrait\" on their page, whether or not you've met them. Give them a face, hair, skin and everyday clothes.",
+        "The portrait is their face everywhere in your game. Add a photo instead and that's shown.",
+        "They can't be put in a scene in the scene maker, or saved as one of your people there. That's written on the Rules & AI page too.",
+      ],
+    }],
+  },
   // runtime/sceneRules.js.
   {
     id: "2026-12-advisor-reads-your-rules",

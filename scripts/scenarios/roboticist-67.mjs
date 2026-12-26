@@ -61,7 +61,7 @@ if (process.argv.includes("--words")) {
 
 // His rules, written where he can read, change and delete them (Rules & AI; HazePURPLEx, 2026-12-25: "add the written rules into the senario").
 world.makerRules = `${PRESET}\nCan not use real people`;
-world.intimacyRules = "Nobody drunk or high";
+world.intimacyRules = "Nobody drunk or high\nNo real politicians, or anybody else real";
 
 zip.file("scenario.json", JSON.stringify(pack));
 // (Dated by the game's first day, so that the same parts make the same file.)
