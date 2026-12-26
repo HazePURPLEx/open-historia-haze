@@ -23076,7 +23076,7 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   // It ends on the day of a vote he has a part in, where it would pass it: "a skip should stop on election days so it plays
   // out" (HazePURPLEx, 2026-12-22; runtime/votes.js). A skip that picks its own stop goes no further than that day.
   const { vote: voteDay, days: safeDays } = votesHere(bundle)
-    ? daysToVote(bundle.world, { from: normalizeString(bundle.game.gameDate), days: Math.max(0, Number(days) || 0), beats: calendarBeats() })
+    ? daysToVote(bundle.world, { from: normalizeString(bundle.game.gameDate), days: Math.max(0, Number(days) || 0), beats: calendarBeats(), player: normalizeString(bundle.game.country) })
     : { vote: null, days: Math.max(0, Number(days) || 0) };
   if (safeDays <= 0) {
     throw new Error("Choose a time-skip amount greater than zero.");

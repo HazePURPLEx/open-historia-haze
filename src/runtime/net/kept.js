@@ -15,7 +15,7 @@
 // Everything after `on` is worked out from it (program.js netOn), so one long skip and many short ones come to the same, and a record an
 // undo has put back, which stands at an earlier day, catches up by itself. Nothing of it is told to the AI. Pure.
 import { diffGameDays, formatGameDateReadable, isGameDate } from "../gameDates.js";
-import { NOTICE, SYSTEMS, USES } from "./numbers.js";
+import { DATA_CENTRE, NOTICE, SYSTEMS, USES } from "./numbers.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const record = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
@@ -49,6 +49,8 @@ export const normalizeNet = (raw) => {
   return seen.get(raw);
 };
 export const hasNet = (world) => { const { sites, ais, keeperOff, countries } = normalizeNet(world?.net); return Boolean(sites.length || ais.length || keeperOff || countries.length); };
+// What his data centres are worth, which is what they cost: a part of what he is worth in all ("yes", HazePURPLEx, 2026-12-26 20:08).
+export const centresWorth = (world) => normalizeNet(world?.net).sites.length * DATA_CENTRE.price;
 // An undo's: as it was, and no record at all where there was none before.
 export const netBack = (was) => { const net = normalizeNet(was); return hasNet({ net }) ? net : undefined; };
 // What a change to the records is told by: all but the day it stands at, which every skip moves.

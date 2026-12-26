@@ -220,3 +220,22 @@ test("the skip runs it once, no chance is in it, and nothing of it asks an AI", 
   assert.equal(read("../../Game/AI/gameplay.js").match(/settleNet\(/g).length, 1);
   for (const file of ["numbers.js", "kept.js", "program.js", "view.js"]) assert.doesNotMatch(read(file), /Math\.random|\bdraw\(|fetch\(|Game\/AI/);
 });
+
+test("the big spy countries are better guarded from the start, by whatever name, until the story rates their service", () => {
+  const world = ready(), all = (country) => noticeFor(world, country, "breakIn", 6);
+  assert.deepEqual(["United States", "Russia", "China", "United Kingdom", "Israel", "France", "Peru"].map((name) => defenceOf(world, name)), [85, 80, 80, 80, 80, 40, 40]);
+  assert.deepEqual([daysFor(world, "France"), daysFor(world, "Russia"), daysFor(world, "United States")], [3, 6, 7]);
+  assert.ok(all("United States") < NOTICE.most, "all six at once doesn't have him caught by itself, on a strong network");
+  assert.equal(defenceOf({ ...world, intelligence: { Russia: 30 } }, "Russia"), 30);
+});
+
+test("a country he leads never catches him, and one that had stops looking; once somebody else leads it, it can again", () => {
+  const led = (name) => ({ politicalActors: { byPolity: { France: { government: { headOfGovernment: { name } }, leader: { name, office: "headOfGovernment" } } } } });
+  const held = Object.fromEntries(SYSTEMS.map((system) => [system, ""])), his = { ...ready([AI.core], led(HIM)) }, as = { date: DAY, player: HIM };
+  const start = { ...his, net: { ...his.net, countries: [{ name: "France", held, coming: [], notice: 90, caught: null }] } }, chaos = ok(withUse(start, { country: "France", systems: SYSTEMS, use: "chaos" }, as));
+  assert.equal(france(chaos).caught, null); assert.equal(france(chaos).notice, 100);
+  assert.equal(france(settleNet(chaos, HIM, DAY, addGameDays(DAY, 5)).world).caught, null);
+  const other = { ...start, ...led("Ann Other") }, caught = ok(withUse(other, { country: "France", systems: SYSTEMS, use: "chaos" }, as));
+  assert.equal(france(caught).caught.how, "");
+  assert.equal(france(settleNet({ ...caught, ...led(HIM) }, HIM, DAY, addGameDays(DAY, 1)).world).caught, null, "he leads it now");
+});

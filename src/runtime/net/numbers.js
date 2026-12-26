@@ -15,6 +15,10 @@ export const BUSY = Object.freeze({ held: 1, coming: 1, holding: 10 });
 
 // How good a country's defence is, 0 to 100, against an ordinary one's: everything it makes harder is times defence ÷ ORDINARY.
 export const ORDINARY = 40;
+// The big spy countries are better guarded from the start ("yes", HazePURPLEx, 2026-12-26 20:08), until the story rates their service itself
+// (spycraft.js). The game's own figures say nothing of anybody's spies, so these are ours, set by how good each one's army is in it
+// (data/, warForces.js): the United States' is the best at 85. 55 and up is "Strong defences", 75 and up "Formidable" (standingContext.js).
+export const GUARDED = Object.freeze({ "United States": 85, Russia: 80, China: 80, "United Kingdom": 80, Israel: 80 });
 // What his AIs on the Net add up to (`AI_POWER`, ais.js), and with that much at least: the days to break into one system of an ordinary
 // country, and how many times the Notice what he does there adds. The highest step he has reached is the one that counts.
 export const STRENGTH = Object.freeze([

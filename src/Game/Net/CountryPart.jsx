@@ -19,8 +19,8 @@ const REST = { 2: "Take the other two", 3: "Take the other three", 4: "Take the 
 const daysSaid = (days) => (days === 1 ? "1 day" : `${days} days`), serversSaid = (servers) => (servers === 1 ? "1 server" : `${servers} servers`);
 
 export function CountryPart({ country, neighbours, names, onClose }) {
-  const net = useNet(), { world, date, busy, error, write } = net;
-  const said = useMemo(() => (world ? countrySaid(world, date, { country, neighbours }) : null), [world, date, country, neighbours]);
+  const net = useNet(), { world, date, player, busy, error, write } = net;
+  const said = useMemo(() => (world ? countrySaid(world, date, { country, neighbours, player }) : null), [world, date, country, neighbours, player]);
   if (!said) return null;
   const { days, one, rest } = said, able = days !== null, short = able && rest.systems.length > 0 && rest.missing > 0;
   const breakIn = (systems) => void write((was, when) => withBreakIn(was, { country, systems, neighbours }, when));
@@ -29,6 +29,7 @@ export function CountryPart({ country, neighbours, names, onClose }) {
     <h2 data-no-translate>{names(country)}</h2>
     <p data-his={said.allHis ? "" : undefined}>{said.allHis ? "All yours" : said.defences}</p>
     <dl className="oh-net-notice" data-caught={said.caught ? "" : undefined}><div><dt>Notice</dt><dd>{said.notice} of 100</dd><Bar share={said.notice / 100} /></div></dl>
+    {said.leads && <p>You lead this country, so it can&apos;t catch you.</p>}
     {said.caught && <CaughtBox caught={said.caught} net={net} names={names} />}
     <LastPress net={net} />
     {rest.systems.length > 1 && <div className="oh-net-all">
