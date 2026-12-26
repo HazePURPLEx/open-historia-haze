@@ -7,3 +7,4 @@ Sophie and Hazel as the owner made them in Meshy, before they were fitted to the
 - `woman-30-black-1.glb`: bald, 300,000 triangles, as it came (26 December 2026); no moves in it. The front picture it was made from is beside it, `woman-30-black-1.png`. "im happy to move the files to my guthub these are my own persnal created stuff"
 - `man-35-white-1.glb`: bald, 300,000 triangles, as it came (26 December 2026); no moves in it. The front picture it was made from is beside it, `man-35-white-1.png`.
 - `man-30-black-1.glb`: bald, 300,000 triangles, as it came (26 December 2026); no moves in it. The front picture it was made from is beside it, `man-30-black-1.png`.
+- `woman-30-white-1.glb`: bald, 300,000 triangles, as it came (26 December 2026); no moves in it. The front picture it was made from is beside it, `woman-30-white-1.png`.
