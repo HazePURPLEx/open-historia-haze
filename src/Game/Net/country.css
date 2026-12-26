@@ -7,7 +7,7 @@
 @media (max-width: 760px) { .oh-net-place { bottom: calc(46vh + 4rem); left: 50%; } }
 
 /* A country he has open: Notice, taking the lot, and its six systems. */
-.oh-net-card [data-his] small, .oh-net-card p[data-his] { color: var(--you); font-weight: 600; }
+.oh-net-card [data-his] > div:not(.oh-net-uses) small, .oh-net-card p[data-his] { color: var(--you); font-weight: 600; }
 .oh-net .oh-net-notice .oh-flat-bar i { background: #ff9a2e; }
 .oh-net-all { align-items: center; border-top: 1px solid var(--rule); display: flex; gap: 14px; padding: 12px 0; }
 .oh-net-all button { flex: none; }
@@ -30,3 +30,21 @@
 .oh-flat .oh-net-caught > div button { flex: 1 1 auto; font-size: 13.5px; min-height: 40px; padding: 5px 9px; white-space: nowrap; }
 .oh-flat button.oh-net-caught { background: #2c1718; border-color: #ff5148; border-radius: 12px; font-weight: 500; margin: 8px 0; text-align: left; width: 100%; }
 .oh-flat button.oh-net-caught:hover { background: #3a1e1f; }
+
+/* What he puts one that is his to, and the whole country in one press. */
+.oh-flat-card .oh-net-six li[data-use="chaos"] > div:not(.oh-net-uses) small { color: #ff7a2e; }
+.oh-net-uses { display: grid; gap: 7px; grid-column: 2 / -1; padding: 8px 0 4px; }
+.oh-flat .oh-net-uses > button { align-items: center; border-radius: 10px; display: flex; gap: 10px; justify-content: space-between; min-height: 46px; padding: 6px 12px; text-align: left; }
+.oh-flat-card .oh-net-uses button small { color: var(--soft); font-size: 13.5px; font-weight: 500; }
+.oh-net-uses em, .oh-net-whole em { color: var(--you); flex: none; font-size: 13.5px; font-style: normal; }
+.oh-flat .oh-net-uses > button[aria-pressed="true"] { background: #4a3d1e; border-color: var(--you); color: var(--ink); opacity: 1; }
+.oh-flat .oh-net-uses > .oh-net-stop { justify-content: center; min-height: 38px; }
+.oh-net-whole { display: grid; gap: 7px; grid-template-columns: repeat(3, 1fr); padding: 4px 0 14px; }
+.oh-flat .oh-net-whole > button { border-radius: 12px; min-height: 48px; padding: 5px 6px; }
+.oh-net-whole b, .oh-net-whole em { display: block; }
+.oh-net-whole b { font-size: 14.5px; }
+.oh-flat .oh-net-whole > button[data-use="control"] { border-color: #2de2ff; }
+.oh-flat .oh-net-whole > button[data-use="siphon"] { border-color: var(--you); }
+.oh-flat .oh-net-whole > button[data-use="chaos"] { border-color: #ff7a2e; }
+.oh-flat .oh-net-whole > button[aria-pressed="true"] { background: #4a3d1e; color: var(--ink); opacity: 1; }
+.oh-flat .oh-net-whole > .oh-net-stop { grid-column: 1 / -1; min-height: 38px; }

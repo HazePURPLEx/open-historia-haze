@@ -4,9 +4,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { addGameDays } from "../../runtime/gameDates.js";
-import { SYSTEMS } from "../../runtime/net/numbers.js";
+import { SYSTEMS, USES } from "../../runtime/net/numbers.js";
 import { daySaid } from "../../runtime/net/kept.js";
-import { settleNet, withAisOnNet, withBreakIn, withSite } from "../../runtime/net/program.js";
+import { settleNet, withAisOnNet, withBreakIn, withSite, withUse } from "../../runtime/net/program.js";
 import { undoRecordChange, withRecordChange } from "../../runtime/recordChanges.js";
 import { countrySaid } from "./countrySaid.js";
 
@@ -59,6 +59,22 @@ test("on its way, then his: a skip turns it, and Undo takes a press back", () =>
   assert.ok(Math.abs(said(did(settleNet(all, "", DAY, one)), "Spain", one).rows[0].coming.share - 1 / 3) < 1e-9);
   const his = said(did(settleNet(all, "", DAY, three)), "Spain", three);
   assert.deepEqual([his.allHis, his.rest.systems, his.rows.every((row) => row.his && !row.coming)], [true, [], true]);
+});
+
+test("what he puts one of his to: each button's Notice is what its press adds, all six in one press once they are all his, and back to nothing", () => {
+  const three = addGameDays(DAY, 120), later = { date: three };
+  for (const country of ["Spain", "China"]) {
+    const his = did(settleNet(did(withBreakIn(ready, { country, systems: SYSTEMS }, when)), "", DAY, three)), before = said(his, country, three);
+    assert.deepEqual([before.notice, before.rows[0].use], [0, ""]);
+    for (const use of USES) for (const all of [false, true]) {
+      const systems = all ? SYSTEMS : ["phones"], press = did(withUse(his, { country, systems, use }, later)), now = said(press, country, three), adds = all ? before.whole : before.rows[1].adds;
+      if (use === "siphon") assert.ok(adds.siphon > 0 && now.notice === 0, "a siphon's comes by the day"); else assert.ok(Math.abs(Math.min(100, adds[use]) - now.notice) <= 1, `${country}, ${use}: ${now.notice} for ${adds[use]}`);
+      assert.deepEqual(now.rows.map((row) => row.use), SYSTEMS.map((system) => (systems.includes(system) ? use : "")));
+      assert.equal((all ? now.whole : now.rows[1].adds)[use], null, "it is put to that already");
+      assert.ok(said(did(withUse(press, { country, systems, use: "" }, later)), country, three).rows.every((row) => row.his && !row.use));
+    }
+  }
+  assert.equal(said(ready).whole, null); assert.equal(said(ready).rows[0].adds, undefined);
 });
 
 test("a day is said with its year only where that is another one", () => assert.deepEqual([daySaid("2017-07-04", DAY), daySaid("2018-01-02", DAY)], ["4 July", "2 January 2018"]));
