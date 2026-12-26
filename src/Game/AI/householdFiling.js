@@ -48,6 +48,7 @@ import { fileParagonReply } from "../../runtime/paragonsLedger.js";
 import { fileBookReply } from "../../runtime/dicksBook.js";
 import { fileHerRecognition, fileMirrorsReply, mirrorLinesIn } from "../../runtime/mirrors.js";
 import { fileFormsReply } from "../../runtime/threeForms.js";
+import { fileWebReply } from "../../runtime/webTold.js";
 import { giftedOnCards, settleAges } from "../../runtime/people.js";
 
 const HAS_SOMETHING = /\[AI\]|\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[DEALS?\]|\[DECISIONS?\]|\[PRESS\]|\[INVESTORS?\]|\[GOVERNMENT\]|\[STORYLINES?\]|\[(?:PUSH|COUNTRY|STAND|LAW|ARMY)\]|\[(?:LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER)\]|\[HOME\]|\[STATS?\]|\[YOU\](?=[^\n]*\|)|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
@@ -230,7 +231,9 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       const mirrored = asked ? fileMirrorsReply(asked.world, asked.reply, { date }) : null;
       // And the little black book his talking voice keeps (runtime/dicksBook.js).
       const booked = mirrored ? fileBookReply(mirrored.world, mirrored.reply, { date }) : null;
-      const forms = asked ? { world: booked.world, reply: booked.reply, changed: asked.changed || mirrored.changed || booked.changed, notes: [...asked.notes, ...mirrored.notes, ...booked.notes] } : null;
+      // And what he has learned of a woman on his web (runtime/webTold.js).
+      const webbed = booked ? fileWebReply(booked.world, booked.reply, { date }) : null;
+      const forms = asked ? { world: webbed.world, reply: webbed.reply, changed: asked.changed || mirrored.changed || booked.changed || webbed.changed, notes: [...asked.notes, ...mirrored.notes, ...booked.notes, ...webbed.notes] } : null;
       if (forms) {
         shown = forms.reply;
         notes.push(...forms.notes);
