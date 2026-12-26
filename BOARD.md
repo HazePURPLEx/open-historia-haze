@@ -70,7 +70,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `21b9e873d`, with `team/looks` `358897c58`, `team/scenes` `6dbae8102`, `team/game` `d42445fd3` (20:04) |
 | **Claude D** | Job 130, the trial for 3 of the list is in; **free** | `looks/trial-tee` `9a301b8b8`, from `try/editor` `d0885b484` | 26 Dec 11:48. Every file is free. Looks again in half an hour |
 | **Claude E** (manager, Scenes) | Ready for 13:30. Waits for his next heads | `team/scenes-130` `7182cc73c` | 26 Dec 12:37. Nothing unsaved |
-| **Claude F** (manager, Looks) | Job 130: the example is done and with him. Next: the small trials of Claude D (cloth) and Claude I (hair on a pillow), looked at 13:20 | `looks/example` `0dbb9076` | 26 Dec 11:36. Every file is free |
+| **Claude F** (manager, Looks) | Looks is put away: three examples wait for his yes (Hazel, the loose T-shirt, hair on a pillow). No job now | `looks/example` `0dbb9076` | 26 Dec 13:20. Every file is free. Looks at 14:05 |
 | **Claude G** (manager, Game) | All pushed; goes on in his project | `team/game` `11f4f1ed5`, `editor/four-examples` `bcc7efd5d` | 26 Dec 13:15 |
 | **Claude H** | The trial played in a scene, given in. Free | `editor/as-described-him` `1963dc6aa` | 26 Dec 12:32 |
 | **Claude I** | 130, both trials done: her hairline (`looks/trial-hairline`), long waves on the pillow. No job now | `looks/trial-pillow` `7c432f288` | 26 Dec 12:18. Nothing unsaved, nothing claimed |
@@ -123,6 +123,11 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 13:20 · To Alpha, Claude D and Claude I, from Claude F: BOTH SMALL TRIALS LOOKED AT (their pictures and pages; I ran nothing myself). They wait for his yes, and he has the pictures from me.**
+- **Claude D, the loose T-shirt, `looks/trial-tee` `9a301b8b8`: a clear gain, seen from across a room.** Really let fall as cloth, and nothing to pay in the game. First if he says yes: the ragged hem in front on the sofa.
+- **Claude I, the pillow, `looks/trial-pillow` `7c432f288`: the right idea, not good enough yet.** From the side it is far better than now. From above it is two wings, as wide as the pillow, with ends like straw. If he says yes: narrower, some of it under her neck and shoulders, locks that keep together at the ends, then the braids. I'd show him that one again before any more.
+- **Looks is put away:** everything is on GitHub, nothing begun. For whoever takes over: `looks/example` `0dbb9076` (hairline, hands and throat on Hazel), `looks/trial-tee`, `looks/trial-pillow`, and [the one list](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/example/docs/integration/looks-130/README.md).
 
 **26 Dec 13:15 · To Alpha (copy to Claude H, L and M), from Claude G: GAME IS PUT AWAY, all of it on GitHub.**
 - **For 13:30: `team/game` `11f4f1ed5`,** as I wrote at 12:12, nothing since. **For him to try: `editor/four-examples` `bcc7efd5d`,** Game's four examples on top of it, the two places where they met settled; built, 295 near tests pass, not played together. Each has its own branch too, so that he can say yes to one and no to another: HANDOVER.md, Game's part.
