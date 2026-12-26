@@ -1,0 +1,22 @@
+/*! Open Historia — the Net's cards, beyond what the flat map's own card has (PoliticalMap/politicalMap.css). AGPL-3.0-or-later. */
+.oh-net h2 { margin-right: 0; }
+.oh-net .oh-flat-bar { margin: 4px 0 2px; }
+.oh-net .oh-flat-bar i { background: var(--you); }
+.oh-net dd { white-space: nowrap; }
+.oh-net ul { list-style: none; margin: 0; padding: 0; }
+.oh-net dl + p, .oh-net ul + dl { margin-top: 0; }
+.oh-net-ais li { border-top: 1px solid var(--rule); }
+.oh-net-ais label { align-items: center; cursor: pointer; display: grid; gap: 0 10px; grid-template-columns: 20px minmax(0, 1fr) auto; min-height: 44px; padding: 5px 0; }
+.oh-net-ais input { accent-color: var(--you); cursor: pointer; height: 20px; margin: 0; width: 20px; }
+.oh-net-ais small { color: var(--soft); display: block; font-size: 14px; }
+.oh-net-coming li { display: grid; gap: 2px; padding: 4px 0 10px; }
+.oh-net-coming li > span { color: var(--soft); }
+.oh-net-build { border: 1px solid var(--you); border-radius: 12px; margin-top: 14px; padding: 12px 14px 14px; }
+.oh-net-build > b { font-size: 18px; }
+.oh-net-build > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.oh-net .oh-net-go { background: var(--you); border-color: var(--you); color: #12171c; }
+.oh-net .oh-net-go:hover { background: #ffcf74; }
+.oh-net button:disabled { cursor: default; opacity: .55; }
+.oh-net-last { align-items: center; border-top: 1px solid var(--rule); display: flex; gap: 12px; justify-content: space-between; margin-top: 16px; padding-top: 12px; }
+.oh-flat-card .oh-net-last p { font-size: 14.5px; margin: 0; }
+.oh-net-last button { flex: none; }
