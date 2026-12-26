@@ -69,6 +69,11 @@ export const NIGHT_CSS = `
 .oh-night table{width:100%;border-collapse:collapse;font-size:18px}.oh-night td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}.oh-night td:last-child{text-align:right;font-weight:600;padding-left:16px}.oh-night td[colspan]{text-align:left;font-weight:400;font-size:15px;color:var(--mu);padding-left:0}
 .oh-night .hide{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .oh-night.still *{animation:none!important;transition:none!important}
+.oh-night .oh-night-top button span{display:block;min-height:0;padding:0;background:none}
+.oh-night-top button{display:grid;align-content:center;justify-items:center;line-height:1.25}.oh-night-top button small{font-size:12px;color:var(--mu)}
+.oh-night-note details{flex:1;min-width:150px}.oh-night-note summary{cursor:pointer}.oh-night-note details small{overflow-wrap:anywhere}
+/* The story and the line he writes in stand under the picture without scrolling: the picture has two fifths of the window, and the story what is left. */
+@media(min-width:861px){.oh-night{--pic:clamp(230px,40vh,480px)}.oh-night-hero{height:var(--pic)}.oh-night-page{row-gap:16px}.oh-night-line{margin-top:-4px}.oh-night-chat{height:max(190px,calc(100vh - var(--pic) - 156px))}.oh-night form.oh-night-own{margin-top:10px}}
 @media(max-width:860px){
 .oh-night-page{grid-template-columns:minmax(0,1fr);gap:20px;padding:0 14px 20px}.oh-night-hero{margin:0 -14px;height:auto;background:none}.oh-night-pic{position:relative;inset:auto;aspect-ratio:1000/620}
 .oh-night-voices{position:static;margin:12px 14px 0;gap:10px;align-items:stretch}.oh-night button.oh-night-voice{max-width:none;flex:1;font-size:16px;padding:10px 14px}.oh-night button.oh-night-voice.hers{margin-left:0}
