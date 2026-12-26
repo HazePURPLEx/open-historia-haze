@@ -61,7 +61,7 @@ class Fit:
         if not hasattr(s,'_t'): G_=grid_points(); s._t=s.along(np.c_[np.abs(G_[:,0]),G_[:,1:]],s.arm['L'])[0].reshape(N).astype(np.float32)
         return s._t
     def arms(s): return np.minimum(s.f['armL'],s.f['armR'])
-    def top(s,ease=.012,arm_ease=.010,sig=.02,slope=.25,rise=None,arm_sig=.012,legs=True,blend=.03,sleeves=True,high=.008,loose=True,over=None):
+    def top(s,ease=.012,arm_ease=.010,sig=.02,slope=.25,rise=None,arm_sig=.012,legs=True,blend=.03,sleeves=True,high=.008,loose=True,over=None,drop=0.):
         """slope, rise: how fast cloth may draw in under the chest going down, and over the hips going up. over: what is worn beneath it (hang.worn)"""
         t0_=s.torso(legs); g=bridge(t0_,sig,.002)
         if over is not None: t0_=np.minimum(t0_,np.where(s.Y<s.waisty+.05,over,.09)); g=smin(g,both_ways(np.where(s.Y<s.waisty+.05,over,.09),s.hipy-.2,s.waisty+.12,9.,.26),.010)   # (and no ledge where a waistband ends)
@@ -74,6 +74,9 @@ class Fit:
         for wd in(.045,.030):   # and where that went into the body the whole curve round it moves out, not that place alone
             p=np.where(np.abs(t0_)<.010,np.maximum(0,g-t0_),0)*(lo>0); n=int(wd/H)|1; p=ndi.maximum_filter(p,n); g=g-ndi.gaussian_filter(p,wd*.5/H)
         g=g*(1-w)+np.minimum(g,taut(g,s.hipy-.16*s.h,top_+.09,s.X))*w; g=g*(1-lo)+np.minimum(ndi.gaussian_filter(g,[.014/H,.020/H,.018/H]),g+.0035)*lo
+        if drop:   # loosely cut it goes over the edge under the chest in one long curve, further out than the body
+            p=ndi.gaussian_filter(g,[.012/H,drop/H,.016/H]); lw=lo*np.clip((s.Y-s.hipy)/.08,0,1); g=g*(1-lw)+np.minimum(p,g+.001)*lw
+            if s.who=='her': b=bust_at(s.who,s.V)[0]; dip=np.exp(-(s.X/(abs(b[0])*.55))**2)*np.exp(-((s.Y-b[1]+.01)/.050)**2)*np.clip((s.Z-.03)/.04,0,1); g=np.minimum(g+.011*dip,np.maximum(g,t0_-.002))   # (between the two high places it sinks a little, instead of lying there like a board)
         # cloth lies on the shoulders and hangs free lower down
         k=np.clip((s.shy+.045*s.h-s.Y)/(.17*s.h),0,1); k=k*k*(3-2*k); e=ease(s.Y) if callable(ease) else .0045+(ease-.0045)*k; g=g-e
         if sleeves:
@@ -116,7 +119,7 @@ class Fit:
     def sleeve_cut(s,P,end):
         f=np.full(len(P),9.)
         for k in 'LR':
-            t,d=s.along(P,s.arm[k]); a=sample(s.f['arm'+k],P); q=sample(s.f['torso'],P); m=(d<.17)&((a<q)|(t>.55))&((np.abs(P[:,0])>.33)|(P[:,1]>s.waisty+.10)); f=np.where(m&(np.sign(P[:,0])==(1 if k=='L' else -1)),np.minimum(f,(end-t)*np.linalg.norm(s.arm[k][1]-s.arm[k][0])),f)
+            t,d=s.along(P,s.arm[k]); a=sample(s.f['arm'+k],P); q=sample(s.f['torso'],P); m=(d<.17)&((a<q)|((t>.55)&(a<q+.03)))&((np.abs(P[:,0])>.33)|(P[:,1]>s.waisty+.10)); f=np.where(m&(np.sign(P[:,0])==(1 if k=='L' else -1)),np.minimum(f,(end-t)*np.linalg.norm(s.arm[k][1]-s.arm[k][0])),f)
         return f
     def armhole(s,P,inset=.0,tilt=22,lean=0):
         """above 0 on the sleeve's side"""

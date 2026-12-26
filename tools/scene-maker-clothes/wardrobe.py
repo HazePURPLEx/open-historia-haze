@@ -27,12 +27,12 @@ def top_loops(s):
         if c[1]>s.shy-.03 and abs(c[0])<.05: return 'neck'
         return 'hem' if abs(c[0])<.08 else 'cuff'
     return w
-def upper(who,key,ease,arm_ease,sig,slope,sleeve,hem,neck,extra,skin=.005,sew=None,fabric='cotton',target=9000,meta=None,tilt=22,inset=0.,sleeves=True,extra_cuts=(),blend=.03,arm_sig=.012,parts=None,part=None,loose=True,field=None,high=.008,rise=None,**kw):
+def upper(who,key,ease,arm_ease,sig,slope,sleeve,hem,neck,extra,skin=.005,sew=None,fabric='cotton',target=9000,meta=None,tilt=22,inset=0.,sleeves=True,extra_cuts=(),blend=.03,arm_sig=.012,parts=None,part=None,loose=True,field=None,high=.008,rise=None,drop=0.,drape=None,**kw):
     """extra(s,V): its folds, how far out of the plain shape each point is"""
-    s=fit(who); meta=meta or {}; tucked=meta.get('tucks'); over_=None if tucked else worn(who,['jeans','trousers']); g=s.top(ease=ease,arm_ease=arm_ease,sig=sig,slope=slope,rise=rise,sleeves=sleeves is True,blend=blend,arm_sig=arm_sig,high=high,loose=loose,over=over_); g=field(s,g) if field else g
+    s=fit(who); meta=meta or {}; tucked=meta.get('tucks'); over_=None if tucked else worn(who,['jeans','trousers']); g=s.top(ease=ease,arm_ease=arm_ease,sig=sig,slope=slope,rise=rise,sleeves=sleeves is True,blend=blend,arm_sig=arm_sig,high=high,loose=loose,over=over_,drop=drop); g=field(s,g) if field else g
     cuts=[lambda P:s.ring(P,**neck)]+([lambda P:s.sleeve_cut(P,sleeve)] if sleeves is True else [])+[lambda P:P[:,1]-hem(s,P)]+list(extra_cuts)
     V,F_=cutout(s,g,cuts); V,F_,lab=top_charts(s,V,F_,sleeves is True,inset,tilt); V0_=V.copy(); edge=cKDTree(V[np.concatenate([l for l in loops(F_) if V[l,1].mean()>s.waisty])]).query(V)[0]
-    b=s.f['all'] if over_ is None else np.minimum(s.f['all'],over_+.0005); X=settle(V,F_,extra(s,V),b,skin if callable(ease) else min(skin,ease-.0012),pin=1-ease01(.0,.035,edge)); X=calm(X,F_,.8*gauss(pit(s,V),.045*s.h),8); X=evenloop(X,F_,10)
+    b=s.f['all'] if over_ is None else np.minimum(s.f['all'],over_+.0005); X=settle(V,F_,extra(s,V),b,skin if callable(ease) else min(skin,ease-.0012),pin=1-ease01(.0,.035,edge)); X=drape(s,X,F_,b) if drape else X; X=calm(X,F_,.8*gauss(pit(s,V),.045*s.h),8); X=evenloop(X,F_,10)
     return finish(who,key,X,F_,lab,up=UPS(V),flat_from=V0_,target=target,fabric=fabric,shade=(lambda c:sew(s,Sew(c,X,F_,top_loops(s)))) if sew else None,meta={'slot':'top','sleeveless':int(sleeves!=True),**meta},extra_parts=parts(s,X,F_) if parts else (),part=part(s,X) if part else None,sleeve=sleeve_points(F_,lab,len(X)) if sleeves is True else None,**kw)
 
 def sleeve_t(s,V):
@@ -61,6 +61,13 @@ def folds(s,V,side=.0045,pull=.0030,waist=.0030,bust_=.0045,elbow=.0040,wrist=.0
 def tee(who):
     f=who=='her'
     def sew(s,w): w.seams(); w.hem('hem',.022,rows=2,light=-.05); w.hem('cuff',.02,rows=2,light=-.05); w.rib('neck',.018 if f else .02); return w.done()
+    if f:   # a loose one: it falls from the chest and the shoulder blades, and what is too much of it lies in folds
+        def fall(s,X,F_,b):   # really let fall, as cloth: a little more of it round her than the shape has, held at the shoulders
+            # (over the chest it lies on one even, rounded shape, as over what is worn beneath it, and not in between)
+            c=bust(s)[1]; r=ndi.gaussian_filter(taut(s.torso(),c-.10,c+.13,s.X),[.016/H,.022/H,.012/H]); k=ease01(c-.095,c-.05,s.Y)*ease01(c+.12,c+.06,s.Y); b=np.minimum(b,np.where(k>0,r+.004+(1-k)*.03,.09)).astype(np.float32)
+            y=X[:,1]; ax=np.tile([0.,1.,0.],(len(X),1)); on=ease01(s.shy+.01,s.shy-.10,y); arm=ease01(0,.10,sleeve_t(s,X)); w=np.maximum(on,arm*.8); Y=drop(who,X,F_,(w*0,w*.10,ax),stiff=.35,grav=.00010,steps=300,iters=40,skin=.006,pin=(y>s.shy+.012)|(cKDTree(X[np.concatenate([l for l in loops(F_) if X[l,1].mean()>s.shy-.05 and abs(X[l,0].mean())<.05])]).query(X)[0]<.022),noise=.004,seed=4,wide=60,g=b)
+            p=bust(s); m=np.maximum(gauss(np.linalg.norm(Y-p,axis=1),.050),gauss(np.linalg.norm(Y-p*[-1,1,1],axis=1),.050)); return calm(soften(Y,F_,3),F_,np.clip(1.6*m,0,1),40)
+        return upper(who,'tee',.011,(.011,.015,.016),.020,.21,.62,lambda s,P:s.hemy+.004,dict(rx=.088,rf=.11,rb=.07,front=.10),lambda s,V:folds(s,V,.0020,.0030,.0010,.0,upper_=.0045,seed=1),rise=.22,sew=sew,fabric='jersey',skin=.006,drop=.045,detail=.35,drape=fall)
     return upper(who,'tee',.0085 if f else .017,(.007,.008,.008) if f else (.009,.012,.013),.020,.24 if f else .09,.60 if f else .68,lambda s,P:s.hemy+(.010 if f else .0),dict(rx=.082,rf=.105,rb=.07) if not f else dict(rx=.088,rf=.11,rb=.07,front=.10),lambda s,V:folds(s,V,.0045,.0030,.0032,.0050,seed=1 if f else 2),rise=.42 if f else .24,sew=sew,fabric='jersey')
 def jumper(who):
     f=who=='her'
