@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/parts/pieces.js, SceneMaker/js/page/tools.js (docs/integration/heads).
+  {
+    id: "2026-12-heads-mended",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Whole heads, put right",
+      items: [
+        "With Hazel or Sophie on, Head under Extras, Body parts takes off or copies that very head. Before, it was a different one.",
+        "Anything coloured Like the hair, such as cat ears, matches Sophie's own hair now.",
+        "Whose head is ready for many more heads: they get a box of their own to scroll through, with the face sliders right below.",
+      ],
+    }],
+  },
   // runtime/theWeb.js, webWorks.js, webTold.js, policeDoor.js, GameUI/web/ (docs/integration/the-architect).
   {
     id: "2026-12-architects-web",
