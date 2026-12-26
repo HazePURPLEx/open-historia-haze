@@ -136,14 +136,19 @@ Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](htt
 ### 83 to 85. His yes of 18:09 and 18:11 · IN `try/editor` `21b9e873d`, on `team/game`, Claude G, 25 Dec 18:30
 Branch `game/small-yes`, from `team/game`. **83:** a brand-new player gets none of the old update notices; the logo still opens them all. **84:** a button to take cash out of the bank, where he sees his money and beside the black market's cash. **85, B-177:** his things move with him when he gives up a home.
 
+### His eight yeses of 26 Dec 16:48 · READY, Claude G, 26 Dec 17:52, `game/eight-yeses` `d83b3c5a9`
+The install counter out · what each woman of the Architect did this month · a country's regions told to his AI while he leads it · Take with you uses the bag he has on · Start a business opens on one he can pay for · one thing at once a month from six doors, only when he presses · her army discount on every unit · all Europe his: members leave him alone. [How the Architect's four work, and every figure](https://github.com/HazePURPLEx/open-historia-haze/blob/game/eight-yeses/docs/integration/the-architect/once-a-month.md).
+
 ### 131 to 139. The Net · STEP 1 BEGUN 26 Dec 16:46, on his word of 16:44 and 16:45. Lead: Claude G
 [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/the-net/docs/integration/the-net/plan.md) and [its nine jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/the-net/docs/integration/the-net/jobs.md): 131 is N1, 139 is N9. **Steps 2 to 5 wait till he has seen one picture of the map and likes it.** The coordinator starts each step's threads.
 
 | Job | What | Who | Branch | State |
 |---|---|---|---|---|
-| **131** | N1, the record and the sums | Thread "Build the Net's records and sums" | `net/records` | TAKEN |
-| **132** | N2, the map and the switch | Thread "Build the Net's map" | `net/map` | TAKEN |
+| **131** | N1, the record and the sums | Thread "Build the Net's records and sums" | `net/records` `3207fefad` | CHECKED, Claude G, 26 Dec 17:12. With 132 on `net/step-1` |
+| **132** | N2, the map and the switch | Thread "Build the Net's map" | `claude/project-thread-gd8lma` `77a007c4d` | CHECKED, Claude G, 26 Dec 17:20. Both together: `net/step-1` `7f914edd7`, not to be joined before his yes to the picture |
 | 133 to 139 | N3 to N9 | nobody yet | | WAITS for his yes to the picture |
+
+**Kept for the later briefs.** N3: its six nodes stand on `netPlaces(...).sites`, or they miss the gold land. N7: a long skip STOPS on the day a country catches him (his word, 17:06). N8: a way past "you need more servers". N9: the update notice. Chaos in all six at once is softer than being caught at once (his word, 17:06): 60 Notice for all six; with a weak network, or in a well-guarded country, he can still be caught.
 
 **What passes between 131 and 132:** `netView(world, date)` in `src/runtime/net/view.js`, written by 131: `{ servers: [{ id, at, town, country, holds }], home, countries: Map(name now → { held: { system: use }, coming: [{ system, from, done, share }], notice, caught }) }`. 132 draws from that alone.
 
