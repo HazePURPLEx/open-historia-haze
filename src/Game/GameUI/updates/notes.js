@@ -69,6 +69,7 @@ const NEW_UPDATES = [
         "A scene that never got its first line can be begun again after you close the game.",
         "Cancel a scene with somebody you'd only just typed in, and she isn't left behind under People.",
         "Your own page shows your face once you've saved how you look in the editor, and Edit how you look is under Body and looks too.",
+        "Till you've made yourself in the editor, you start as Body and looks says, in the editor and in scenes. What it doesn't say is made up.",
       ],
     }],
   },

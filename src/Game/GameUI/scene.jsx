@@ -25,7 +25,8 @@ import { discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, positionM
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { useMade } from "../../runtime/makerKeep.js";
-import { agesIn, drawable, hereNow, looksOf, madeFor, moveFor, movesFrom, ownPicture, playedBy, saidFor } from "../../runtime/sceneMoves.js";
+import { drawable, hereNow, looksOf, madeFor, moveFor, movesFrom, ownPicture, playedBy, saidFor } from "../../runtime/sceneMoves.js";
+import { looksHere } from "../../runtime/figureMatch.js";
 import { paceOf } from "../../runtime/nightSums.js";
 import { nightOf } from "../../runtime/sceneNight.js";
 import { pictureFor } from "../../runtime/smallScenes.js";
@@ -145,7 +146,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   };
   // One picture at a time, and none while the scene maker is open or the night is being ended: a move of his own while it is shown, then his own
   // version of the picture for where the night is, or the ready one.
-  const him = madeFor(made, player, "him"), seen = group ? women.map((woman) => woman.name) : [herName].filter(Boolean), theirs = drawable(seen), ageOf = agesIn(world, date), looks = looksOf(made, theirs, null, ageOf), her = looks[0] || null, others = looks.slice(1), now = moves.find((move) => move.id === showing) || null;
+  const seen = group ? women.map((woman) => woman.name) : [herName].filter(Boolean), theirs = drawable(seen), ageOf = looksHere(world, player, date), him = madeFor(made, player, "him") || ageOf.him(), looks = looksOf(made, theirs, null, ageOf), her = looks[0] || null, others = looks.slice(1), now = moves.find((move) => move.id === showing) || null;
   const picture = pictureFor({ step: part === "edge" ? "peak" : part, position: part === "together" || part === "after" ? how.position : "", asked: busy && draft?.move ? [draft.move] : [], practices: bedroom.practices, beats: run.beats.length }), herNow = looks[Math.max(0, theirs.indexOf(herName))] || null, own = ownPicture(scenes, picture, { made, you: player, name: drawable([herName])[0] || theirs[0] || "", ageOf });
   const shown = making || busy === "end" || (seen.length && !theirs.length) ? null : now ? <SceneStage move={{ key: now.id, name: now.name, shown: playedBy(now, { made, you: player, names: theirs, ageOf }) }} him={him} her={her} others={others} /> : own ? <SceneStage move={{ key: own.id, name: own.name, shown: own.shown }} /> : <SmallPicture picture={picture} him={him} her={herNow} />;
   // The two voices: at the peak his wants to let go and hers to wait, and pressing one does that; otherwise he follows what it says.
@@ -287,7 +288,7 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, player = ""
           <button type="submit" className="oh-scene-btn her" disabled={!ready}>Start</button>
         </div>
       </form>
-      {looking ? <SceneMakerWindow you={player} only="people" here={hereNow({ made, you: player, names: everyone, ageOf: agesIn(inGame, dayNow) })} onClose={() => setLooking(false)} /> : null}
+      {looking ? <SceneMakerWindow you={player} only="people" here={hereNow({ made, you: player, names: everyone, ageOf: looksHere(inGame, player, dayNow) })} onClose={() => setLooking(false)} /> : null}
     </div>
   );
 };
