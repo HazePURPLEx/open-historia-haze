@@ -1,0 +1,1 @@
+cd /home/claude/w/toonlab && python3 sculpt.py 2>&1 | grep -E "Error|error|Trace" ; python3 mesh.py 2>&1 | tail -1; python3 lash.py; python3 top.py; [ -n "$HAIR" ] && python3 hair.py; [ -n "$AO" ] && python3 ao.py $AO; python3 pack.py && node shoot.mjs "${1:-[[0]]}" a.png ${W:-560} ${H:-700} view.js 2>&1 | grep -v PCF; true
