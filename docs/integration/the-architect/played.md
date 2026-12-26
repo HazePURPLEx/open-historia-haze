@@ -49,7 +49,7 @@ Sixteen women of his in Congress, both houses, five doors at the national level,
 - **It is a good climb from nothing** (run in code, everybody he is brought put up for Congress): from one woman in London, a law with one party for it and the other against passes after **11 months, with 18 in Congress**. Against a president who refuses it takes **two years and 44**.
 - **Taken from behind** by its button on Power, the last door open since a woman from Albany was helped up into law. No errors. With Obama in front on his last day; whoever comes after does as he says too.
 - **Power doesn't know them (B-186).** That same day the top of the page said "Nobody yet in the United States", "Your people in power 0/30", "What you hold over them 0/20": sixteen in Congress and two laws count for nothing there.
-- **"Berlin" isn't a town (B-187).** A local woman put in Berlin, Moscow, New York, Hamburg, Beijing or Tokyo is asked "Say which town or borough", as the region has the same name. "Mitte, Berlin" and "Brooklyn" work.
+- **"Berlin" wasn't a town (B-187), mended since:** a local woman put in Berlin, Moscow, New York, Hamburg, Beijing or Tokyo was asked "Say which town or borough", as the region has the same name.
 - **His AI:** 1,608 characters in a skip with 22 there, twelve of them told in full. Nothing beside it but the line while a law stands.
 
 ## Not played
