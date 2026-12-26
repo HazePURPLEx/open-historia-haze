@@ -5,10 +5,10 @@
 ## For the owner
 There is a fourth button beside Political and Atlas: The Net. It shows the world in points of light, with a ring of six at each country, lines between cities, and gold for what is yours. You stay at the same place and size as you go between the three maps. Nothing can be broken into yet: pressing a country and the card at the right come with the next step.
 
-The owner saw the first picture and said the icons are a bit big for countries like the UK, and that it should be cleaner and slicker (17:50). They now go by how wide the country is on the screen. He said yes to the map at 18:08, 26 December.
+The owner saw the first picture and said the icons are a bit big for countries like the UK, and that it should be cleaner and slicker (17:50). They now go by how wide the country is on the screen. The owner said yes to the map at 18:08, 26 December.
 
 ![Before and now: the UK, Europe, the whole world](map-before-and-now.webp)
-![The first version, which he saw beside the design](map-design-and-game.webp)
+![The first version, which the owner saw beside the design](map-design-and-game.webp)
 
 What is held in the pictures was made with N1's own presses in a test game.
 
