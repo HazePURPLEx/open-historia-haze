@@ -145,7 +145,7 @@ test("a war on it, and land that is held by others", () => {
   const now = world({ wars: [war], regionOwnershipOverrides: holding({ [other]: "Russia" }), regionSovereigntyOverrides: { [other]: "Estonia" } });
   assert.deepEqual(provinceView(now, "Estonia|Tartu County", at("2016-01-10")).war, { id: "w", title: "The War", by: "Russia", against: "Estonia", held: 0 });
   const estonia = countryView2(now, "Estonia", at("2016-01-10"));
-  assert.deepEqual([estonia.warzones, row(estonia, "lost"), row(countryView2(now, "Russia", at("2016-01-10")), "holds")], [["Tartu"], "Polva (Russia)", "Polva"]);
+  assert.deepEqual([estonia.warzones, row(estonia, "lost"), row(countryView2(now, "Russia", at("2016-01-10")), "holds")], [["Tartu County"], "Polva County (Russia)", "Polva County"]);
   const layer = mapLayers(now, at("2016-01-10")).find((one) => one.key === "wars");
   assert.deepEqual([layer.say(layer.value("Estonia|Tartu County")), layer.value(YORKSHIRE)], ["Warzone", null]);
 });

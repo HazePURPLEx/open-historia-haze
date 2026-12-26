@@ -178,7 +178,7 @@ test("the film of a war begins as it began and ends exactly where the save is", 
   assert.equal(owners[first], "Estonia");
   for (const frame of film) Object.assign(owners, frame.holders);
   assert.deepEqual(owners, now.regionOwnershipOverrides);
-  assert.deepEqual([film.length, film[0].said, film.find((frame) => frame.date === "2016-01-20").said, film.at(-1).date], [51, "Russia goes into Estonia", "Russia takes Polva County", "2016-02-20"]);
+  assert.deepEqual([film.length, film[0].said, film.find((frame) => frame.date === "2016-01-20").said, film.at(-1).date], [51, "Russia goes into Estonia", "Russia takes Polva", "2016-02-20"]);
   const last = film.at(-1).going[0];
   assert.equal(last.area, second); assert.ok(film.at(-2).going[0].share < last.share && last.share < 1, "the line moves on a little every day");
   assert.deepEqual(film[10].armies.map(({ who, side, lead }) => [who, side, lead]), [["Russia", 0, true], ["Estonia", 1, true], ["Latvia", 1, false]]);
