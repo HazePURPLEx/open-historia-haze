@@ -1,7 +1,7 @@
 // The people: him and her. See CONTRACT.md for what each call does.
 import { BackSide, Color, Group, Bone, SkinnedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, BufferGeometry, BufferAttribute, SphereGeometry, Matrix4, Vector2, Vector3, Quaternion } from "three";
 import { openPack, openQuads, withFaces } from "./data.js"; import { shorter, layDown } from "./nape.js";
-import { Figure, Tie, normals, onPoints, spread } from "./figure.js";
+import { Figure, Tie, normals, onPoints, spread, seatOf } from "./figure.js";
 import { lids, lowLashes } from "./lids.js"; import { MORE, OF_LIDS, apart, expressions, whole } from "./expressions.js";
 import { PeopleSkeleton } from "./skeleton.js";
 import { beardGeometry, beardLength, faceBeard, fitBeard } from "./beard.js";
@@ -206,7 +206,7 @@ class Person {
   #lays(w) {
     const { pos, nor, J } = w.lays, a = w.mesh.geometry.attributes.lapv, over = !w.long, o = this.figure.meta.bones.indexOf("upperleg01.L") * 6; w.lays = null;   /* sitting down, a top's front goes into the lap and does not fold over on itself */
     const b = this.worn.bottom, falls = this.#lying(w), names = this.figure.meta.bones, on = falls && (b && !b.through ? { pos: b.pos, nor: b.nor, ...b.sk } : { pos: this.figure.pos, nor: this.figure.nor, I: this.figure.data.si, W: this.figure.data.sw });
-    const to = falls ? w.tie.rests(on, pos, nor, w.sk, names.map((k) => /^(upper|lower)leg/.test(k)), J[o + 1] + .07, w.tri, J.subarray(o, o + 3), w.data.behind, on.pos === this.figure.pos ? .008 : undefined) : over ? w.tie.lap(this.figure, pos, nor, J[o + 1] + .07, w.tri, J[o + 2], -.04) : w.tie.onLap(this.figure, pos, J[o + 1] + .02, w.tri, J[o + 2], J[this.figure.meta.bones.indexOf("lowerleg01.L") * 6 + 1], w === this.worn.over ? (this.worn.onepiece ?? this.worn.bottom)?.pos : null, !!w.data.meta.split); Tie.follow(w.data, to, 4); if (falls) w.tie.under(w.data, to, nor); spread(to, w.data.V, 4, a.array); a.needsUpdate = true;
+    const to = falls ? w.tie.rests(on, pos, nor, w.sk, names.map((k) => /^(upper|lower)leg/.test(k)), J[o + 1] + .07, w.tri, J.subarray(o, o + 3), w.data.behind, on.pos === this.figure.pos ? .008 : undefined, undefined, seatOf(J.subarray(o, o + 3), J.subarray(this.figure.meta.bones.indexOf("lowerleg01.L") * 6))) : over ? w.tie.lap(this.figure, pos, nor, J[o + 1] + .07, w.tri, J[o + 2], -.04) : w.tie.onLap(this.figure, pos, J[o + 1] + .02, w.tri, J[o + 2], J[this.figure.meta.bones.indexOf("lowerleg01.L") * 6 + 1], w === this.worn.over ? (this.worn.onepiece ?? this.worn.bottom)?.pos : null, !!w.data.meta.split); Tie.follow(w.data, to, 4); if (falls) w.tie.under(w.data, to, nor); spread(to, w.data.V, 4, a.array); a.needsUpdate = true;
   }
 
   /** What is on the skin of the face for good: the lines of their age, and look.marks = { freckles: 0..1, beauty: a key of BEAUTY, scar: a key of SCARS }. */

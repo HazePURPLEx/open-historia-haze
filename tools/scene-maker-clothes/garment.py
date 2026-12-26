@@ -187,7 +187,7 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
         b=len(pos); c=len(V_); pos=np.concatenate([pos,ep['V']]); V_=np.concatenate([V_,b+np.arange(len(ep['V']))]); U=np.concatenate([U,ep.get('uv',np.full((len(ep['V']),2),.0005))]); PT=np.concatenate([PT,np.full(len(ep['V']),ep.get('part',2))]); I=np.concatenate([I,ep['F']+c]); I2=np.concatenate([I2,ep['F']+c]) if ep.get('light') else I2
     slot_=(meta or {}).get('slot'); GW=None
     if slot_ not in('shoes','under') or follows is not None:   # which bones every point follows; what was added goes with the cloth beside it, a hem with the cloth before it
-        fw=follow(who,V,F_,slot_,sleeve,**(follows or {})); GW=np.zeros((len(pos),fw.shape[1])); GW[:len(gsrc)]=fw[gsrc]
+        fw=follow(who,V,F_,slot_,sleeve,**(follows or (dict(hangs=True) if (meta or {}).get('falls') else {}))); GW=np.zeros((len(pos),fw.shape[1])); GW[:len(gsrc)]=fw[gsrc]
         if hem and behind: bh_=np.concatenate(behind).astype(int); GW[bh_[:,0]]=(GW[bh_[:,1:4]]*(bh_[:,4:]/255.)[...,None]).sum(1)
         b=len(P)+(sum(2*len(r) for r in loops(gi[low])) if hem else 0)
         for ep in extra_parts: 
