@@ -22827,6 +22827,8 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       merged.loop.given.standoffs = passed.events.filter(isStandoff);
       // (And what those of his web did for him, which the turn does again as it was told: runtime/webWorks.js.)
       merged.loop.given.web = normalizeArray(passed.web);
+      // (And how a house voted: runtime/theHouse.js.)
+      if (passed.house?.length) merged.loop.given.house = passed.house;
       merged.events = [...merged.events, ...passed.events];
       if (passed.notes.length) logDebugEvent("turn", `Votes: ${passed.notes.join("; ")}.`);
     }
