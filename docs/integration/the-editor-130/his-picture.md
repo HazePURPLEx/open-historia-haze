@@ -2,7 +2,9 @@
 
 An example for him to see, on `editor/his-picture`. **Not to be joined before his yes.**
 
-![On the left as it is, on the right the trial, and the trial at a phone's width](his-picture.webp)
+![His own page](his-picture.webp)
+
+*Above: Overview as it is, and in the trial. Below: Body and looks in the trial, before he has saved and after; today that row isn't there at all. Right: the same at a phone's width.*
 
 - **His face in place of the two letters,** on Overview and on Body and looks, once he has saved how he looks in the editor. It is taken as he saves, close, and it changes each time he saves.
 - **"Edit how you look" is on Body and looks too,** beside his face. It stays on Overview.
