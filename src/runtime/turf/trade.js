@@ -5,6 +5,7 @@
 //   rackets  [{ id, area, kind, since }]           one of each kind to a borough
 //   houses   [{ id, area, since }]                 one to a borough
 //   women    [{ id, name, age, why, area, since, until }]
+// Who his dealers' drugs come from is suppliers.js's, kept there too.
 //
 // The women are grown (21 and over) and asked to work there themselves: whom each is, how old and why is said before he takes her on. She
 // keeps most of what she earns, says no to whom she likes, and leaves on the day she said she would: nothing of his can hold her longer.
@@ -16,8 +17,11 @@ import { areaById, CITIES, gangById } from "./areas.js";
 import { cityGround, gangsOf, payFor, withGangs } from "./ground.js";
 import { dealersBy } from "../moneyDoors.js";
 import { statsAtWork } from "../yourStats.js";
+import { SHARES } from "./supplierList.js";
+import { supplyDays, supplyOf, suppliersKept, suppliersMoved, takenOver } from "./suppliers.js";
 
-// How many of each a dealer sells in a day. Half of what he takes pays for him and for the drugs; the other half is his boss's.
+// How many of each a dealer sells in a day. Half of what he takes pays for him and for the drugs; the other half is his boss's, and more of it
+// where he has a supplier (suppliers.js).
 const SOLD = Object.freeze({ weed: 10, cocaine: 6, ecstasy: 15, mushrooms: 4, lsd: 5, ketamine: 6, viagra: 8 });
 // `share`: what it brings in a month, of what the borough's streets bring. It costs three months of that to set up.
 export const RACKETS = Object.freeze([
@@ -30,7 +34,7 @@ export const RACKETS = Object.freeze([
 export const HOUSE_COST = 20000, HER_MONTH = 12000, HER_SHARE = 0.6, HOUSE_MOST = 6;
 const MONTH = 365.25 / 12;
 const round = (value) => Math.round(value / 50) * 50;
-export const dealerMonth = (drugId) => { const drug = drugById(drugId); return drug ? round((drug.price * (SOLD[drugId] || 5) * 30) / 2) : 0; };
+export const dealerMonth = (drugId) => { const drug = drugById(drugId); return drug ? round((drug.price * (SOLD[drugId] || 5) * 30) * SHARES.none) : 0; };
 export const racketById = (id) => RACKETS.find((one) => one.id === id) || null;
 export const racketMonth = (kind, area) => round((racketById(kind)?.share || 0) * (areaById(area)?.pays || 0));
 export const hisFromHer = HER_MONTH * (1 - HER_SHARE);
@@ -107,12 +111,13 @@ export const endTrade = (world, id) => {
 // Whose money it is that a borough brings: "" for his own, or the identity's who runs it.
 const runnerIn = (world) => { const c = normalizeCharacter(world.character); return (area) => c.identities.find((one) => one.name === c.turf.find((piece) => piece.area === area && piece.status !== "lost")?.runBy)?.name || ""; };
 // (A dealer sells more for a name people know: his Street name, yourStats.js. More again where a woman of his in crime is: moneyDoors.js.)
-export const dealerBrings = (world, drug, area = "") => round(dealerMonth(drug) * statsAtWork(world).dealers * dealersBy(world, area));
+// (`on`: with the suppliers as they stood on a day; "" as they stand.)
+export const dealerBrings = (world, drug, area = "", on = "") => round(dealerMonth(drug) * statsAtWork(world).dealers * dealersBy(world, area) * (supplyOf(world, drug, on).share / SHARES.none));
 // What each brings in a month, on streets that are his now: [{ kind: "dealer" | "racket" | "house", area, month, since, until }].
 const earning = (world) => {
   const his = heldAreas(world), { dealers, rackets, houses, women } = tradeOf(world);
   return [
-    ...dealers.map((one) => ({ kind: "dealer", area: one.area, month: dealerBrings(world, one.drug, one.area), since: one.since })),
+    ...dealers.map((one) => ({ kind: "dealer", area: one.area, drug: one.drug, month: dealerBrings(world, one.drug, one.area), since: one.since })),
     ...rackets.map((one) => ({ kind: "racket", area: one.area, month: racketMonth(one.kind, one.area), since: one.since })),
     ...women.filter((one) => houses.some((house) => house.area === one.area)).map((one) => ({ kind: "house", area: one.area, month: hisFromHer, since: one.since, until: one.until })),
   ].filter((one) => his.has(one.area));
@@ -123,8 +128,10 @@ const PAID_AS = { dealer: "Dealers", racket: "Rackets", house: "The house" };
 // From `from` to `to`, by the day, one sum for each of the three and for each whose streets they are (`to`); and the women whose day to stop has come are gone. { world, payments: [{ text, amount, to }], left: [names] }
 export const settleTrade = (world, from, to) => {
   if (!world?.gangs || !isCanonicalGameDate(from) || !isCanonicalGameDate(to) || compareGameDates(to, from) <= 0) return { world, payments: [], left: [] };
-  const sums = new Map(), runner = runnerIn(world);
-  for (const one of earning(world)) {
+  const sums = new Map(), runner = runnerIn(world), changed = supplyDays(world, from, to);
+  // (A dealer's month is cut at each day on which who supplies him changed.)
+  const parts = earning(world).flatMap((one) => (one.drug ? [from, ...changed].map((day, n) => ({ ...one, month: dealerBrings(world, one.drug, one.area, day), since: one.since && compareGameDates(one.since, day) > 0 ? one.since : day, until: changed[n] })) : [one]));
+  for (const one of parts) {
     const start = one.since && compareGameDates(one.since, from) > 0 ? one.since : from, end = one.until && compareGameDates(one.until, to) < 0 ? one.until : to;
     const to_ = runner(one.area), key = `${one.kind}|${to_}`;
     sums.set(key, { text: PAID_AS[one.kind], to: to_, amount: (sums.get(key)?.amount || 0) + (one.month / MONTH) * Math.max(0, diffGameDays(start, end) || 0) });
@@ -141,13 +148,13 @@ export const settleTrade = (world, from, to) => {
 export const streetsRecap = (before, after) => {
   if (!after?.gangs && !after?.character?.turf?.length) return null;
   const was = heldAreas(before), now = heldAreas(after), names = (ids) => ids.map((id) => areaById(id).name), women = tradeOf(after).women;
-  const out = { won: names([...now].filter((id) => !was.has(id))), lost: names([...was].filter((id) => !now.has(id))), left: tradeOf(before).women.filter((one) => !women.some((has) => has.id === one.id)).map((one) => one.name) };
+  const out = { won: [...names([...now].filter((id) => !was.has(id))), ...takenOver(before, after)], lost: names([...was].filter((id) => !now.has(id))), left: tradeOf(before).women.filter((one) => !women.some((has) => has.id === one.id)).map((one) => one.name) };
   return out.won.length || out.lost.length || out.left.length ? out : null;
 };
 
 // --- For the history of changes (runtime/recordChanges.js) -----------------------------------------------------------------------------
 // All that is kept of it, in one shape; and what a change to it was, in plain words, for the line with its Undo.
-export const gangsKept = (value) => { const world = { gangs: value }, { stands, fights } = gangsOf(world); return { stands, fights, ...tradeOf(world) }; };
+export const gangsKept = (value) => { const world = { gangs: value }, { stands, fights } = gangsOf(world); return { stands, fights, ...tradeOf(world), suppliers: suppliersKept(value?.suppliers) }; };
 export const gangsMoved = (before, after) => {
   const was = gangsKept(before), now = gangsKept(after), notes = [], place = (one) => (one.area ? areaById(one.area).name : gangById(one.gang).name);
   const told = (key, says) => {
@@ -160,5 +167,5 @@ export const gangsMoved = (before, after) => {
   told("houses", (one) => `A house in ${place(one)}`);
   told("women", (one) => `${one.name} at the house in ${place(one)}`);
   for (const id of new Set([...Object.keys(was.stands), ...Object.keys(now.stands)])) if (was.stands[id]?.how !== now.stands[id]?.how) notes.push(`${gangById(id).name}: ${now.stands[id]?.how === "his" ? "work for you now" : now.stands[id]?.how === "allied" ? "stand with you" : "no longer with you"}`);
-  return notes;
+  return [...notes, ...suppliersMoved({ gangs: before }, { gangs: after })];
 };
