@@ -230,7 +230,7 @@ test("a press leaves the map on its way, and a drag stops it", () => quietly(({ 
 
 test("a phone's Back has a step for the country he has open, and one for the province in it", () => {
   const source = readFileSync(new URL("./PoliticalMap.jsx", import.meta.url), "utf8");
-  for (const what of ["land", "pick"]) assert.ok(source.includes(`useBackToClose(Boolean(${what}) && !covered, back)`), what);
+  for (const what of ["land", "pick"]) assert.ok(source.includes(`useBackToClose(Boolean(${what}) && !covered && !net, back)`), what);
 });
 
 test("each game keeps its own place, on his device; one never opened, or a broken record, is the whole world", () => {
