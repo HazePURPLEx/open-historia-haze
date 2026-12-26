@@ -1081,7 +1081,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-484 · P3 · The map's credits stand over the foot of an open card
 - **How:** For a few seconds after the Atlas opens, with a card open.
-- **State:** open, for Claude K. Claude H, 26 Dec 01:10. Picture in `docs/integration/one-map/played.md` on `one-map/played`.
+- **State:** fixed on `one-map/credits` (`65cdaa01`), not joined yet. Claude K, 26 Dec 01:39. Claude H, 26 Dec 01:10. Picture in `docs/integration/one-map/played.md` on `one-map/played`.
 
 ## Reworks he has asked for
 
