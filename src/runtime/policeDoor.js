@@ -21,9 +21,9 @@ const inPolice = (world) => openDoors(world).filter((one) => one.door === "polic
 export const hasPolice = (world) => Boolean(world?.web) && inPolice(world).length > 0;
 
 // Where he lives, as the game has it: his town, or no more than his country.
-const homeSpot = (world) => placeFrom(clean(world?.schedule?.settings?.home), homeNow(world)) || { country: homeNow(world) };
+export const homeSpot = (world) => placeFrom(clean(world?.schedule?.settings?.home), homeNow(world)) || { country: homeNow(world) };
 // A place as his records say it. One with none, or that no map knows, is with him at home.
-const spotOf = (world, said) => (clean(said) && placeFrom(clean(said), homeNow(world))) || homeSpot(world);
+export const spotOf = (world, said) => (clean(said) && placeFrom(clean(said), homeNow(world))) || homeSpot(world);
 // How much of a province's people a town or a borough of it has.
 const townPart = ({ country, province, area, town }) => {
   const all = tableProvince(province)?.people || 0;

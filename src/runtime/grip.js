@@ -18,6 +18,7 @@ import { techNeeds } from "./techAtWork.js";
 import { heldByHim, helpGiven, takenByHim } from "./wars.js";
 import { industryHold, lovedIn } from "./industry.js";
 import { staffIn } from "./ventureAbroad.js";
+import { doorSays } from "./doorsSay.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -54,7 +55,7 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
   // --- Known there, under his own name or one that everybody has found out is him. Another he goes by is somebody else to them all, however
   // well known ("each is a man of its own": character.js), and only he is told so.
   const isKnown = (one) => one.status === "burned", behind = character.identities.filter((one) => !isKnown(one) && one.fame >= FAMOUS);
-  const fame = Math.max(Number(personStatValue(world, "Public profile")) || 0, ...character.identities.filter(isKnown).map((one) => one.fame)), known = bounded((fame / 100) * GRIP_MOST.known * (here ? 1 : AWAY), GRIP_MOST.known);
+  const fame = Math.max(Number(personStatValue(world, "Public profile")) || 0, ...character.identities.filter(isKnown).map((one) => one.fame)), known = bounded((fame / 100) * GRIP_MOST.known * (here || doorSays("knownAbroad", world) ? 1 : AWAY), GRIP_MOST.known);
   const gifts = character.gifts.filter((gift) => list(gift.adoptedBy).some((name) => same(name, country))), moves = character.movements.flatMap((move) => list(move.countries).filter((at) => same(at.name, country)).map((at) => ({ name: move.name, worth: MOVEMENT[at.strength] || 0 })));
   const given = bounded(gifts.length * GIFT, GIFT_MOST), sent = helpGiven(world, country, player || clean(world?.person?.name)), stood = sent > 0 ? HELPED.find(([from]) => sent >= from)[1] : 0, moved = moves.reduce((sum, one) => sum + one.worth, 0);
   // --- Business: by how much of the country works for him.

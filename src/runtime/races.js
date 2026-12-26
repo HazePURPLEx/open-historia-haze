@@ -71,11 +71,11 @@ export const governed = (world, country) => Boolean(country) && Boolean(getPolit
 const ruling = (world, country) => { const government = getPoliticalProfile(world, country)?.government || {}; return partiesOf(world, country).filter((party) => party.ruling || list(government.rulingPartyIds).includes(party.id)); };
 
 // --- Saved ---------------------------------------------------------------------------------------------------------------
-// What they took of his: robots and units by number, with what they were, or a contract by its id.
+// What they took of his: robots and units by number, with what they were, where, and the day a court had them handed back; or a contract by its id.
 const tookOf = (rows) => list(rows).flatMap((row) => {
   if (clean(row?.deal, 60)) return [{ deal: clean(row.deal, 60), ...(isGameDate(row.ends) ? { ends: row.ends } : {}), ...(row.loan === true ? { loan: true } : {}) }];
   const n = Math.max(0, Math.trunc(Number(row?.n) || 0)), name = clean(row?.name, 100);
-  return name && n ? [{ name, ...(clean(row.id, 80) ? { id: clean(row.id, 80) } : {}), n, ...(row.unit === true ? { unit: true } : {}), ...(row.was && typeof row.was === "object" ? { was: row.was } : {}) }] : [];
+  return name && n ? [{ name, ...(clean(row.id, 80) ? { id: clean(row.id, 80) } : {}), n, ...(row.unit === true ? { unit: true } : {}), ...(clean(row.at, 120) ? { at: clean(row.at, 120) } : {}), ...(isGameDate(row.back) ? { back: row.back } : {}), ...(row.was && typeof row.was === "object" ? { was: row.was } : {}) }] : [];
 });
 // Of a demand: what he says follows, whether he did it, whether he called it off, and what they did to him for it (standoff.js).
 const standoffOf = (raw) => {
