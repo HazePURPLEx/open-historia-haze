@@ -4,6 +4,7 @@
 // possessions, belongings.js): told, worn, carried, sold and given as any other. Nothing here asks the AI. Pure.
 import { CHARACTER_MOST, normalizeCharacter, purseOf, withMoneyOut } from "./character.js";
 import { DRUGS, itemIdOf } from "./drugs.js";
+import { blackMarketBy } from "./moneyDoors.js";
 import { techAtWork } from "./techAtWork.js";
 import { hasYourStats, statsAtWork } from "./yourStats.js";
 
@@ -34,9 +35,10 @@ export const BLACK_MARKET = Object.freeze([
     ["Stab vest", 160, "Gear"], ["Stolen gold watch", 900, "Other"], ["Pistol with no papers", 1500, "Weapons"]]
     .map(([name, price, category]) => ({ ...item("rest", category)([name, price]), secret: true })),
 ].map(Object.freeze));
-// What it costs him: the black market takes less from a name it knows (his Street name, yourStats.js), and from one who knows how to stay hidden
+// What it costs him: the black market takes less from a name it knows (his Street name, yourStats.js), from one with a woman of his in crime where he is
+// (moneyDoors.js), and from one who knows how to stay hidden
 // (techAtWork.js: what those discoveries did for his Suspicion, which has gone).
-export const goodsPrice = (world, goods) => (goods?.secret ? cents((goods.price * statsAtWork(world).blackMarket) / (hasYourStats(world) ? techAtWork(world).hidden : 1)) : goods?.price);
+export const goodsPrice = (world, goods) => (goods?.secret ? cents((goods.price * statsAtWork(world).blackMarket * blackMarketBy(world)) / (hasYourStats(world) ? techAtWork(world).hidden : 1)) : goods?.price);
 export const goodsById = (id) => [...SHOP, ...BLACK_MARKET].find((one) => one.id === id) || null;
 
 // Bought: { world, paid, problem }. A second of the same goes on the first's stack. As one of his identities it is that man's.
