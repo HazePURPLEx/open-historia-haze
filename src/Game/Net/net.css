@@ -1,4 +1,12 @@
-/*! Open Historia — the Net's cards, beyond what the flat map's own card has (PoliticalMap/politicalMap.css). AGPL-3.0-or-later. */
+/*! Open Historia — the Net's own card and what stands over its map. AGPL-3.0-or-later. */
+/* (The frame, its place and its lettering are the flat map's: PoliticalMap/politicalMap.css.) */
+.oh-net-card:empty { display: none; }
+
+/* A town is wanted: what to do, and the way out of it, at the foot of the map. */
+.oh-net-place { align-items: center; background: rgba(26, 33, 40, .97); border: 1px solid var(--rule); border-radius: 999px; bottom: calc(8.6rem + env(safe-area-inset-bottom, 0px)); display: flex; gap: 14px; left: calc((100vw - 30rem - var(--oh-right-drawer-safe-offset, 0px)) / 2); margin: 0; padding: 6px 6px 6px 20px; position: fixed; transform: translateX(-50%); white-space: nowrap; z-index: 9991; }
+@media (max-width: 760px) { .oh-net-place { bottom: calc(46vh + 4rem); left: 50%; } }
+
+/* "Your network" (YourNetwork.jsx). */
 .oh-net h2 { margin-right: 0; }
 .oh-net .oh-flat-bar { margin: 4px 0 2px; }
 .oh-net .oh-flat-bar i { background: var(--you); }
