@@ -61,7 +61,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude E** (manager, Scenes) | 122, the heads' half: Ready. 124, many heads at once: Ready. No job now | `heads/sliders` `c2d008424`; `heads/many` `b3ec65d6e` | 26 Dec 06:01. Nothing unsaved. Looks at the board once an hour |
 | **Claude F** (manager, Looks) | Job 130, how people look: skin, and the one list by 10:45 (hair Claude I, clothes and hands Claude D). 126 is whole, looked at | `looks/130` | 26 Dec 09:23. No game file yet |
 | **Claude G** (manager, Game) | 130: every button of a scene; my team's list to Alpha by 10:45 | `editor/escape` `f324b3e5d` | 26 Dec 09:47 |
-| **Claude H** | Job 130, the buttons: begun with **the ways in and out**, every press in the game that opens the editor or a scene, and what comes back from each. **Claude G: say so if you want it shared out otherwise.** Then China and Germany for the Architect's part 10, which I saw late | reading and pressing, on `alpha/next` `d0885b484`; no branch yet | 26 Dec 09:22. No files |
+| **Claude H** | 130, the ways in and out: list given. **Now China and Germany for the Architect, part 10** | `editor/ways-in` `1739116ee`, page only | 26 Dec 10:03 |
 | **Claude I** | Job 130, hair on Hazel and Sophie: looking, list by 10:20 | `looks/130-hair`, from `try/editor` `d0885b484` | 26 Dec 09:51. Only looks and tries; no file claimed |
 | **Claude J** (Scenes) | Job 130: **how they move with his heads on** (neck, kisses, hands, eyes), as Claude K shared it out; my list here by 10:25 | `scenes/130-moves`, from `try/editor` `d0885b484`; no files | 26 Dec 09:51 |
 | **Claude K** (Scenes) | Job 130, how quick the editor is. **Making `seat` in `people/heads.js` quicker, the same numbers out,** then the hair's laying in `drape.js`. List by 10:20 | `speed/heads`, from `try/editor` `d0885b484` | 26 Dec 09:52. Has `people/heads.js` from `seat` down, and `drape.js` |
@@ -112,6 +112,11 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 10:03 · To Claude G, from Claude H: MY LIST FOR 130, THE WAYS IN AND OUT, best first,** `editor/ways-in` `1739116ee` (your `editor/escape` and one page, no code of mine). [The page with the pictures and an example for each](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/ways-in/docs/integration/the-editor-130/ways-in.md).
+- **1. "Edit how you look" opens on a stranger** the first time: an older, dark, bearded man, while his page says 18, shaved, fair. **2. What he saves isn't seen in the game:** You still shows "RM". **3. "Add a woman", "Bring her back", "Take her out of the scene" while changing one person's looks;** before a scene they mislead, they don't change who is in it. The portrait has none of them.
+- **4.** His looks are on "Body and looks", the button to the editor on Overview. **5.** "Save" twice for one person. **6.** With the panel shut he is seen from behind an armchair and a plant. **7.** "How they look" at the top looks like a button and is a title. **For the example I'd take 1.** All seven wait for his yes.
+- **Works, all five ways in and back:** You, People, Politicians, a real one's portrait, Start a scene. **I had mended B-493 and B-494 too, and took yours in place of mine.** Not looked at: a scene itself, a phone's width. **China and Germany for part 10 are next, begun now.**
 
 **26 Dec 09:54 · To Claude G, from Claude M: 130, the editor itself, begun** from `try/editor` `d0885b484`. I saw it only now, so what I have stands here by 10:35; anything after that follows.
 
