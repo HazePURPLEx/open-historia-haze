@@ -170,7 +170,7 @@ test("the story is told of three places at the most, and only where there is som
 });
 
 test("the film of a war begins as it began and ends exactly where the save is", () => {
-  const [first, second] = [tableProvince("Estonia|Polva").areas[0], tableProvince("Estonia|Tartu").areas[0]];
+  const [first, second] = [tableProvince("Estonia|Polva County").areas[0], tableProvince("Estonia|Tartu County").areas[0]];
   const fight = { on: "2016-02-20", aims: [{ do: "attack", size: "large" }, { do: "hold", size: "medium" }], came: [{ who: "Latvia", side: 1, from: "2016-01-08", size: "large" }], going: { [second]: { by: 0, km: 20 } }, gained: ["2016-01-20", ""], held: [{ lost: 0, of: 5 }, { lost: 1, of: 15 }],
     news: [{ date: START, side: 0, did: "began", who: "Russia" }, { date: "2016-01-08", side: 1, did: "joined", who: "Latvia" }, { date: "2016-01-20", side: 0, did: "took", who: "Russia", place: "Polva", id: first }] };
   const now = world({ wars: [{ id: "w", title: "The War", status: "active", sideA: ["Russia"], sideB: ["Estonia", "Latvia"], startedDate: START, fight }], regionOwnershipOverrides: { ...OWNERS, [first]: "Russia" }, regionSovereigntyOverrides: { [first]: "Estonia" }, regions: { on: "2016-02-20", held: [["2016-01-20", first, "Estonia"]] } });
@@ -178,7 +178,7 @@ test("the film of a war begins as it began and ends exactly where the save is", 
   assert.equal(owners[first], "Estonia");
   for (const frame of film) Object.assign(owners, frame.holders);
   assert.deepEqual(owners, now.regionOwnershipOverrides);
-  assert.deepEqual([film.length, film[0].said, film.find((frame) => frame.date === "2016-01-20").said, film.at(-1).date], [51, "Russia goes into Estonia", "Russia takes Polva", "2016-02-20"]);
+  assert.deepEqual([film.length, film[0].said, film.find((frame) => frame.date === "2016-01-20").said, film.at(-1).date], [51, "Russia goes into Estonia", "Russia takes Polva County", "2016-02-20"]);
   const last = film.at(-1).going[0];
   assert.equal(last.area, second); assert.ok(film.at(-2).going[0].share < last.share && last.share < 1, "the line moves on a little every day");
   assert.deepEqual(film[10].armies.map(({ who, side, lead }) => [who, side, lead]), [["Russia", 0, true], ["Estonia", 1, true], ["Latvia", 1, false]]);

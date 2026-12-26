@@ -551,6 +551,25 @@
   "South-East Macedonia": "Strumica,Radovis,Gevgelija",
   "Vardar": "Veles,Sveti Nikole,Kavadarci"
  },
+ "Bosnia and Herzegovina": {
+  "Republika Srpska": "Banja Luka,Bijeljina,Srebrenice,Zvornik,Cajnice,Rudo,Kopaci,Derventa,Doboj,Ugljevik,Modrica,Srbac,Sokolac,Visegrad,Sekovici,Kalinovik,Nevesinje,Gacko,Foca,Trnovo,Ljubinje,Trebinje,Knezevo,Laktasi,Prijedor,Gradiska",
+  "Tuzla Canton": "Tuzla,Srebrenik",
+  "Sarajevo Canton": "Sarajevo",
+  "Zenica-Doboj Canton": "Zenica,Maglaj,Visoko,Kakanj,Zavidovici",
+  "Una-Sana Canton": "Cazin,Sanski Most",
+  "Central Bosnia Canton": "Novi Travnik",
+  "Herzegovina-Neretva Canton": "Mostar,Konjic,Prozor,Stolac,Neum",
+  "West Herzegovina Canton": "Grude",
+  "Canton 10": "Livno,Tomislavgrad,Bosansko Grahovo",
+  "Gorazde Canton": "Gorazde"
+ },
+ "Moldova": {
+  "Central Moldova": "Orhei,Anenii Noi,Straseni,Cosnita,Criuleni,Laloveni,Telenesti,Hincesti,Calarasi,Nisporeni,Moldova",
+  "Northern Moldova": "Balti,Drochia,Edinet,Soroca,Ocnita,Lipcani,Floresti,Singerei,Falesti,Soldanesti",
+  "Chisinau City": "Chisinau",
+  "Southern Moldova": "Cahul,Causeni,Stefan Voda,Cimislia,Cantemir,Leova",
+  "Gagauzia": "Comrat,Vulcanesti"
+ },
  "Slovenia": {
   "Central Slovenia": "Ljubljana,Kamnik",
   "Drava Region": "Maribor,Ptuj,Slovenska Bistrica",
@@ -563,5 +582,41 @@
   "Lower Sava": "Brezice",
   "Slovene Carinthia": "Dravograd",
   "Inner Carniola": "Postojna,Ilirska Bistrica,Cerknica,Pivka"
+ },
+ "Lithuania": {
+  "Vilnius County": "Vilnius",
+  "Kaunas County": "Kaunas",
+  "Klaipeda County": "Klaipeda,Kartena",
+  "Siauliai County": "Siauliai",
+  "Panevezys County": "Panevezys",
+  "Alytus County": "Merkine",
+  "Marijampole County": "Vilkaviskis",
+  "Telsiai County": "Rietavas",
+  "Taurage County": "Taurage",
+  "Utena County": "Utena"
+ },
+ "Latvia": {
+  "Riga Region": "Riga,Tukums,Salacgriva",
+  "Vidzeme": "Aluksne,Valga,Rujiena,Cesvaine,Cesis,Gulbene,Smiltene",
+  "Zemgale": "Viesite,Bauska,Koknese,Jelgava,Dobele",
+  "Latgale": "Vilaka,Kraslava,Preili,Rezekne,Karsava,Daugavpils",
+  "Kurzeme": "Ventspils,Stende,Kuldiga,Broceni,Liepaja"
+ },
+ "Estonia": {
+  "Harju County": "Tallinn",
+  "Ida-Viru County": "Sillamae",
+  "Laane-Viru County": "Rakvere",
+  "Voru County": "Antsla",
+  "Polva County": "Polva",
+  "Valga County": "Torva",
+  "Viljandi County": "Viljandi",
+  "Tartu County": "Tartu",
+  "Jogeva County": "Jogeva",
+  "Jarva County": "Paide",
+  "Rapla County": "Rapla",
+  "Laane County": "Haapsalu",
+  "Hiiu County": "Hiiumaa",
+  "Saare County": "Saaremaa",
+  "Parnu County": "Parnu"
  }
 }

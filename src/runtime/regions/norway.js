@@ -14,7 +14,7 @@ export const NORWAY = Object.freeze({
   told: false,
   provinces: {
     "Oslo City": { people: 0.66e6, out: 5, made: 91555, towns: "The capital" },
-    Akershus: { people: 0.59e6, out: 3.7, made: 49600, towns: "Lillestrom, Asker, the airport" },
+    Akershus: { people: 0.59e6, out: 3.7, made: 49600, towns: "Lillestrom, the airport" },
     Hordaland: { people: 0.52e6, out: 4.8, made: 56411, towns: "Bergen, Voss" },
     Rogaland: { people: 0.47e6, out: 6.8, made: 63414, towns: "Stavanger, Haugesund, the oil" },
     Trondelag: { people: 0.45e6, out: 4.2, made: 49151, towns: "Trondheim, Steinkjer, Roros" },

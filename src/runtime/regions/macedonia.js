@@ -11,7 +11,7 @@ export const MACEDONIA = Object.freeze({
   told: false,
   provinces: {
     "Skopje Region": { people: 0.62e6, out: 23.5, made: 5939, towns: "The capital" },
-    Polog: { people: 0.32e6, out: 27, made: 1870, towns: "Tetovo, Gostivar" },
+    Polog: { people: 0.32e6, out: 27, made: 1870, towns: "Tetovo" },
     Pelagonia: { people: 0.23e6, out: 19.3, made: 4004, towns: "Bitola, Prilep" },
     "South-West Macedonia": { people: 0.22e6, out: 31, made: 3268, towns: "Ohrid, Struga, Kicevo" },
     "East Macedonia": { people: 0.18e6, out: 16, made: 3894, towns: "Stip, Kocani" },
@@ -21,7 +21,7 @@ export const MACEDONIA = Object.freeze({
   },
   // Other names a place in it goes by: its own, and parts of it.
   names: {
-    Polog: ["Tetovo", "Gostivar"],
+    Polog: ["Tetovo"],
     "South-West Macedonia": ["Struga"],
     "East Macedonia": ["Stip"],
     "South-East Macedonia": ["Gevgelija"],

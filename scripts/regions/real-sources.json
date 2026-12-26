@@ -505,6 +505,37 @@
    "Vardar": [152917, 24.5, 291516]
   }
  },
+ "Bosnia and Herzegovina": {
+  "people": "2015: the cantons, the Federation's planning institute (https://www.fzzpr.gov.ba, Makroekonomski pokazatelji po kantonima 2015, table 8); Republika Srpska, its product by its product a head (https://istinomjer.ba/app/uploads/2018/03/bdp-2016-proizvodni.pdf, https://www.rzs.rs.ba, BDP 2016)",
+  "out": "%: Republika Srpska by the labour force survey of 2016 (https://bhas.gov.ba/data/Publikacije/Bilteni/2017/NUM_00_2016_TB_1_EN.pdf); the cantons, those registered in 2015 (the same as people, table 2: 46.4 in all of the Federation) times 25.6 / 46.4, the survey's figure for the Federation",
+  "made": "convertible marks a head, 2015: Republika Srpska's and the Federation's product, Agency for Statistics (the same as out); in the Federation shared out over the cantons as it was in 2008, the last year found by canton (https://hrcak.srce.hr/file/95190)",
+  "left out": "the Posavina Canton (38,375 people) and the Brcko District: the map has no area of theirs",
+  "regions": {
+   "Republika Srpska": [1162092, 24.8, 7874],
+   "Tuzla Canton": [498766, 29.6, 5915],
+   "Sarajevo Canton": [446853, 20.1, 16014],
+   "Zenica-Doboj Canton": [396732, 27.3, 6602],
+   "Una-Sana Canton": [287030, 32.8, 4789],
+   "Central Bosnia Canton": [251714, 27.3, 5541],
+   "Herzegovina-Neretva Canton": [223471, 22.9, 9045],
+   "West Herzegovina Canton": [81309, 22.1, 6605],
+   "Canton 10": [77757, 27.4, 5630],
+   "Gorazde Canton": [32341, 19.5, 6731]
+  }
+ },
+ "Moldova": {
+  "people": "1 January 2016 (without Transnistria, a country of its own on this map), National Bureau of Statistics, Statistica teritoriala 2017, table 3.1 (https://old.statistica.md/public/files/publicatii_electronice/Statistica_teritoriala/Statistica_teritoriala_2017.pdf)",
+  "out": "%, 2016, its labour force survey, the same, table 4.6 (Gagauzia is counted in the South there); brought to the country's own figure",
+  "outTo": true,
+  "made": "lei a head: the region's product in 2015, the same office (https://statbank.statistica.md/PxWeb/sq/95cabc4a-d275-48ec-910c-dfb210678439), by its people",
+  "regions": {
+   "Central Moldova": [1057096, 4.2, 21172],
+   "Northern Moldova": [987475, 4.0, 25415],
+   "Chisinau City": [814147, 5.7, 102066],
+   "Southern Moldova": [532462, 1.8, 21682],
+   "Gagauzia": [161876, 1.8, 22459]
+  }
+ },
  "Slovenia": {
   "people": "2015, Statistical Office of Slovenia (Regions in Figures, the 2015 data: https://dlib.si/stream/URN:NBN:SI:DOC-856BITK4/f34d6e38-46c9-4460-9d39-503d8687f1a8/TEXT)",
   "out": "%, 2015, the same book (9.0 in all); brought to the country's own figure of 2016 (outTo), 8.0",
@@ -522,6 +553,59 @@
    "Lower Sava": [75727, 6.0, 15614],
    "Slovene Carinthia": [71218, 9.7, 15103],
    "Inner Carniola": [52551, 9.0, 13792]
+  }
+ },
+ "Lithuania": {
+  "people": "1 January 2016, Statistics Lithuania, as the Czech Statistical Office's yearbook of 2017 has them, in thousands: 2,888.6",
+  "out": "%, 2016, Statistics Lithuania's labour force survey: 7.9 in all (Socialinis ugdymas 51, 2019, table 4: https://portalcris.vdu.lt/server/api/core/bitstreams/d149cc3e-eb11-4b8f-8585-beb9f11e0d27/content)",
+  "made": "thousand euros a head, 2016, Statistics Lithuania (https://www.ceicdata.com/en/lithuania/esa-2010-gdp-per-capita-by-region)",
+  "regions": {
+   "Vilnius County": [805400, 5.6, 20.0],
+   "Kaunas County": [577400, 6.5, 13.5],
+   "Klaipeda County": [324600, 5.1, 13.3],
+   "Siauliai County": [276300, 10.9, 10.0],
+   "Panevezys County": [231000, 10.9, 9.9],
+   "Marijampole County": [149100, 10.4, 8.0],
+   "Alytus County": [145100, 11.5, 8.5],
+   "Telsiai County": [141300, 11.5, 9.4],
+   "Utena County": [137200, 13.7, 8.4],
+   "Taurage County": [101200, 7.9, 7.4]
+  }
+ },
+ "Latvia": {
+  "people": "start of 2016, Central Statistical Bureau of Latvia (Women and Men in Latvia 2016: https://stat.gov.lv/system/files/publication/2017-08/Nr%2013%20Sievietes%20un%20viriesi%20Latvija%202016%20(16_00)%20LV_EN.pdf): 1,968,957; Riga Region is Riga (638,784) with Pieriga (368,159)",
+  "out": "registered with the employment agency, %, 29 February 2016 (https://www.kreditnemeji.lv/author/admin/): 9.2 in all; brought to the country's own figure by the labour force survey (outTo)",
+  "outTo": true,
+  "made": "euros a head, 2015, Central Statistical Bureau of Latvia (https://www.ceicdata.com/en/latvia); Riga (20,551) and Pieriga (9,843) together by their people",
+  "regions": {
+   "Riga Region": [1006943, 5.7, 16636],
+   "Latgale": [275983, 19.3, 6839],
+   "Kurzeme": [250897, 11.5, 9047],
+   "Zemgale": [239335, 9.7, 7274],
+   "Vidzeme": [195799, 10.0, 8061]
+  }
+ },
+ "Estonia": {
+  "people": "1 January 2017, Statistics Estonia (table by county at https://en.wikipedia.org/wiki/Ukrainians_in_Estonia)",
+  "out": "registered with the unemployment fund, %, 31 December 2017, the first month found with every county (https://lounaeestlane.ee/tootus-jatkuvalt-korgeim-louna-ja-kirde-eestis-vaikseim-tallinnas-ja-harjumaal/): 4.8 in all; brought to the country's own figure of 2016 by the labour force survey (outTo)",
+  "outTo": true,
+  "made": "euros a head, 2015, Statistics Estonia (https://www.ceicdata.com/en/estonia); Ida-Viru 63% of the country's 15,478",
+  "regions": {
+   "Harju County": [582556, 3.5, 22430],
+   "Tartu County": [145550, 4.3, 14128],
+   "Ida-Viru County": [143880, 9.5, 9751],
+   "Parnu County": [82535, 5.0, 10267],
+   "Laane-Viru County": [58855, 4.6, 9892],
+   "Viljandi County": [47288, 4.4, 10048],
+   "Rapla County": [34085, 4.4, 8253],
+   "Voru County": [33505, 8.3, 8335],
+   "Saare County": [33307, 4.2, 9737],
+   "Jogeva County": [30840, 4.5, 7504],
+   "Jarva County": [30379, 6.0, 9306],
+   "Valga County": [30084, 9.1, 7877],
+   "Polva County": [27963, 9.3, 6658],
+   "Laane County": [24301, 5.1, 8301],
+   "Hiiu County": [9335, 4.6, 8802]
   }
  }
 }
