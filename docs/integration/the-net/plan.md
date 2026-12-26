@@ -8,6 +8,23 @@ A map beside Political, Atlas and Space, for everything that runs on wires. Serv
 ![A country up close, all his](country.webp)
 ![The gold marks on Political](on-political.webp)
 
+## In the game itself
+
+He asked to see it there (26 December, 15:49). These are the real game, `try/editor` `7b314311`, with a rough Net drawn in it in a throwaway copy, on test data. The copy is gone; nothing of it is to be joined. **Where these and the mock-up differ, these hold:** the game's own cards, buttons, lettering and gold.
+
+![The Net in the game](in-game-1-the-net-in-your-game.webp)
+![Breaking in](in-game-2-breaking-into-spain.webp)
+![Spain is his](in-game-3-spain-is-yours.webp)
+![Chaos, and caught](in-game-4-chaos-and-caught.webp)
+![Gold marks on Political](in-game-5-gold-marks-on-political.webp)
+
+What making them showed, for N2, N3 and N9:
+- The flat map takes it well: a canvas over `PoliticalMap`'s own, drawn from `map.current.view`, `model.countries` and `landPath`. The map's own dragging, zooming and pressing go on working. `store.js` must count `net` as shown.
+- `useTopRow`'s key must change with the map, or Systems and Risk stay behind the title at the top.
+- A gold mark at the capital covers the country's name on Political. It needs a place clear of the names.
+- The gold edges Political has now (where he is strong) and the Net's marks are both gold. He has seen them together here.
+- Speed wasn't measured. N2 measures it.
+
 ## Decided by him
 
 1. The AI may be sent a bit more (below). He sees the size first.
@@ -88,4 +105,4 @@ Nine, in [jobs.md](jobs.md), in the order to build them.
 
 ## Not checked
 
-The design was read against the code by file headers and searches, not every line. Nothing was tried in the game. What is held in the pictures is made up.
+The design was read against the code by file headers and searches, not every line. The rough version in the game drew the map and the cards only: nothing was kept in a save, no skip was run, and nothing was sent to an AI. What is held in the pictures is made up.
