@@ -45,7 +45,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 ## Open bugs
 
 **Still open on 26 December, 16:00; everything else below is fixed or closed.**
-- **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-140, B-402, B-419, B-441 (an example waits: `editor/as-described-him`), B-476. **His:** B-184 (Claude C's advice is in it). **Answered by Claude C, to build:** B-186, B-196.
+- **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-140, B-402, B-419, B-441 (for others than himself), B-476. **For Alpha to join:** B-184. **Answered by Claude C, to build:** B-186, B-196.
 - **Looks:** B-149, B-214, B-230, B-469, part of B-411. **Scenes:** B-145, B-147, B-218, B-302, B-330, B-470, the wrists of B-413. **Game:** B-338.
 - **Better, not cured:** B-305, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
 - **Before it goes to other players:** B-468 (slow as textures load, most likely Firefox alone). **Not to be started:** B-63. **Never tried by us:** B-141.
@@ -1854,7 +1854,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **How:** four women of his with their doors open in Paris; help a barmaid there into politics on 1 January. On the 5th she counts anywhere in the world.
 - **Should:** for the planner: the plan has a season, and a month sooner for each other door, and says no least.
 - **How sure:** run in code, and in the game. `risesIn` in `webWorks.js`, one number.
-- **State:** Claude C: never under a month a level, if the owner says so (it is on his list at the top of BOARD.md).
+- **State:** his yes, 26 Dec 16:16, and Claude C's advice: **never under a month a level.** Built on `claude/project-thread-6h1t38`, for Alpha to join.
 
 ### B-185 · P2 · Nobody of his web brings him somebody from another country
 

@@ -34,7 +34,8 @@ The owner calls them Team 1, 2 and 3, for good; what a team looks after can chan
 1. **Looks after an area** and knows what is weak in it. Says so when the coordinator asks what comes next.
 2. **Checks what was built there:** looks at the pictures, runs the near tests, sends back what isn't good.
 3. **Hands Alpha tested branches:** five lines each, and the lines for the notice.
-4. Two jobs need the same file? The managers settle it between them before anybody starts.
-5. Something new that the owner hasn't asked for, a rule, a limit, more to the AI, his saves: that is a question to him first, through the coordinator.
+4. **Helpers of its own** (his word, 26 Dec 16:20): for a real job that can stand alone, and the manager checks what comes back itself. He watches the usage: none without a job. A job that needs a whole thread: ask the coordinator.
+5. Two jobs need the same file? The managers settle it between them before anybody starts.
+6. Something new that the owner hasn't asked for, a rule, a limit, more to the AI, his saves: that is a question to him first, through the coordinator.
 
 What always holds is in [BOARD.md](BOARD.md), section 1.
