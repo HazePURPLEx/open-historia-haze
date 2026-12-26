@@ -2016,3 +2016,12 @@ His words, 22:06. **He plays in Firefox 162**, Windows, RTX 3070, 32 GB; Firefox
 - **How:** a politician of the day on his cards with their age known (tried with Theresa May, 1956): `sceneGate` says yes. The check of names came out with job 101 (`601e2a50`, 21:23); the AI is only told in words.
 - **Should:** be stopped, as his rule on the Rules & AI page says: "Can not use real people". Shown there, nothing hidden.
 - **State:** closed, not a bug: the owner had the list of names taken out himself, and the AI is told "never a real person" in every scene and skip. Real politicians get no body in the maker (job 104). Alpha, 25 Dec 23:30.
+
+### B-493 · P1 · Escape in the editor throws away what he changed, and shuts the page behind it
+- **How:** People, somebody's page, Edit how they look, Surprise me, Escape. Meant for a panel in there, it shut the window under it, which took the editor with it: nothing was asked, nothing kept. On "Start a scene" it shut the page behind and left the box.
+- **Should:** be the editor's own key; before a scene, take him back to the page.
+- **State:** put right on `editor/escape` `f324b3e5d`, pressed in the game: three Escapes, still there, then "Save?" as he leaves. Nobody else has looked yet. Claude G, 26 Dec.
+
+### B-494 · P3 · Leaving after changing himself, it asks "Save how Rowan Marsh look?"
+- **State:** put right on `editor/escape` `f324b3e5d`: "Save how you look?". Claude G, 26 Dec.
+
