@@ -20,4 +20,15 @@
 
 **The mend, tried by touch:** a swipe up over "Abs" scrolls and leaves it at what it was; sideways, a tap, two quick taps (back to the start) and one Undo each work, and the mouse as before.
 
-**Not looked at:** a woman, his heads, "Draw a part", a real phone, a phone on its side.
+## A woman, his heads, and a phone on its side
+
+`team/game` `6027ef9eb` with `team/scenes-130` `f98aca4ea`, 390 by 844 and 844 by 390, by touch, dressed.
+
+![Hazel's head on her; the mouth's sliders; a part drawn by a finger; the phone on its side](phone-her.webp)
+
+- **Everything works:** she is picked beside him with one press, Hazel's head goes on, its own sliders move by a finger and stay where they are when the panel is scrolled (Eyes, Nose, Mouth, Forehead, Ears), hair and clothes change under it, "Draw a part" grows along the finger and Undo takes it off, "Save her" says so and gives her card its picture. No errors, nothing sticks out at the side.
+- **She opens better than he does:** her face is free of the buttons, as she is shorter.
+- **"Start a scene":** an age that isn't known is asked for, "Edit in the scene maker" opens on her, and Back comes back to the form with the name and the age still in it. "Start" is below the edge of the screen; the card scrolls.
+- **8. On its side, the open panel lies over Undo, Redo, the bones and Front, Side and Back.** It has the whole height on purpose, so to undo something he shuts the panel, presses Undo and opens it again. I'd let it begin below the top row: 52 of its 374 less. It changes how it looks: waits for his yes.
+
+**Not looked at:** a real phone, the keyboard of one over the form, a man's head.
