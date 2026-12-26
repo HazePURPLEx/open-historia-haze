@@ -38,10 +38,12 @@ It writes the four files in `public/scene-maker/assets/people/`, the head's line
 | Torn, jagged folds inside the ears | `ears` in `heads.json`: 10 or so (Sienna has 10) |
 | A neck much broader than ours, which steps in below the chin | `slim`: how broad it stays (Imani has 0.86). Not `smooth`: it folds the skin over itself there |
 | Freckles that Meshy smoothed away | `freckles` in `heads.json`: `[2.6, x, y, half]`: how strong, and in the picture's own points the middle between the eyes and half the distance between them |
+| Freckles that Meshy painted too strong, or that stop at the neck | `fade`: `{"face": 0.35, "neck": 1, "skull": 0.65}`, how much of them goes (Rowan) |
+| Thin threads hanging from an ear | `threads`: boxes like those of `smooth`, but on one side only |
 | Orange or brown blotches on a shaved scalp, mostly on dark skin | `"shaved": 0` in `heads.json` |
 | Dark skin round the eyes that he wants lighter | `shadow`, 0 to 1 (Anika has 0.5) |
 | Make-up that Meshy painted on (dark eyes, heavy brows, blusher) | `makeup`, each part 0 to 1 (Elena has `{"eyes": 0.55, "brows": 0.3, "cheeks": 0.6}`) |
-| Eyes or lips duller than in his picture | `tint` (Astrid has `{"iris": [1.25, 1.2, 1.32], "lips": [1.12, 1.18, 1.16]}`) |
+| Eyes, lips or brows duller than in his picture | `tint` (Astrid has `{"iris": [1.25, 1.2, 1.32], "lips": [1.12, 1.18, 1.16]}`) |
 | Nostrils the colour of skin, or a dark line round a broad nose | `nostrils`, and `sides` below 1 (Mina and Clara have 0.15) |
 | The face against his picture: skin, brows, lines, how broad the neck is | `tone`, `size` |
 | Our hair on it: two or three styles, short and long | tell Claude E |

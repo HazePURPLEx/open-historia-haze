@@ -43,6 +43,12 @@ His word, 26 Dec 03:22, when he had seen her: "Yeah its fine ok build it".
 
 ![Imani in the game](imani.webp)
 
+**Dalia (`woman-27-middle-eastern-1`)** on his yes of 26 Dec, 23:50, a Middle Eastern woman of 27 with green eyes. Meshy had saved her skin with hard edges, a line down her lips: lit evenly (`soft`). Weak: a small dark nick beside one nostril, seen only very close up.
+
+**Rowan (`woman-25-ginger-1`)** on his yes of 26 Dec, 23:49, a ginger woman of 25 with freckles, toned down as he chose (`fade`, `makeup`), her brows ginger (`tint`), and loose threads at a torn ear drawn in (`threads`). Weak: some darker freckles at the temples show when her hair is tied back.
+
+![Dalia and Rowan in the game](dalia-rowan.webp)
+
 ## What it does
 
 - `look.head` is the key of a head (`sophie`); missing, unknown, or its file not there: our own face, and the choice stays in the look.
