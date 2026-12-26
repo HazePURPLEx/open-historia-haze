@@ -59,9 +59,9 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-26",
     banners: [{
-      title: "Real regions in seventeen countries of Europe",
+      title: "Real regions in twenty countries of Europe",
       items: [
-        "Italy, Spain, Poland, Ukraine, Romania, the Netherlands, Belgium, the Czech Republic, Greece, Portugal, Sweden, Hungary, Austria, Bulgaria, Denmark, Finland and Slovakia are cut into their real regions now, with their own borders: Tuscany, Catalonia, Silesia, Lviv Oblast, Crete, Lapland, Tyrol.",
+        "Italy, Spain, Poland, Ukraine, Romania, the Netherlands, Belgium, the Czech Republic, Greece, Portugal, Sweden, Norway, Hungary, Austria, Switzerland, Bulgaria, Denmark, Finland, Ireland and Slovakia are cut into their real regions now, with their own borders: Tuscany, Catalonia, Silesia, Lviv Oblast, Crete, Lapland, County Cork, Tyrol.",
         "Press a region to see how many people live there, how many are out of work and what is made there per person. The figures are the real ones from around the start of 2016.",
         "No land changes hands. A game you've already begun keeps what happened in the old regions, shared out over the new ones.",
       ],

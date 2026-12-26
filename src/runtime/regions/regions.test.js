@@ -59,7 +59,7 @@ test("a place is found by its whole name, a province before a city", () => {
 });
 
 test("a province has its English name, and a place of the news is found though the map spells it another way", () => {
-  for (const [said, id] of [["Dublin", "Ireland|Dublin"], ["Áth Cliath", "Ireland|Dublin"], ["Kyiv", "Ukraine|Kyiv City"], ["Kiev", "Ukraine|Kyiv City"], ["Rome", "Italy|Lazio"], ["Vancouver", "Canada|Vancouver"],
+  for (const [said, id] of [["Dublin", "Ireland|County Dublin"], ["Áth Cliath", "Ireland|County Dublin"], ["Kyiv", "Ukraine|Kyiv City"], ["Kiev", "Ukraine|Kyiv City"], ["Rome", "Italy|Lazio"], ["Vancouver", "Canada|Vancouver"],
     ["Raqqa", "Syria|Ar-Raqqa"], ["Palmyra", "Syria|Homs"], ["Catalonia", "Spain|Catalonia"], ["Kashmir", "India|Srinagar"], ["Java", "Indonesia|Jakarta"], ["Sinai", "Egypt|El Arish"]]) assert.equal(placeNamed(said)?.id, id, said);
   // (No mark of the map's own left in a name.)
   assert.deepEqual(provinceTable().filter((one) => /\(| (CA|AR|AU|UK)$|[^\u0000-\u024f]/.test(one.name)).map((one) => one.id), []);
@@ -122,7 +122,7 @@ test("who they back goes by their own votes and by how each party has done since
 test("a card says what is known and leaves out the rest", () => {
   const card = provinceView(world(), YORKSHIRE, at(START));
   assert.deepEqual([card.name, card.note, row(card, "people"), row(card, "out"), row(card, "made"), card.damage, card.war], ["Yorkshire", "Leeds, Sheffield, Hull, York", "5.39 million", "6.1%", "£20,351", null, null]);
-  const other = provinceView(world(), "Norway|Oslo", at(START));
+  const other = provinceView(world(), "Norway|Svalbard", at(START));
   assert.deepEqual(other.rows.map((one) => one.key), ["people"]);
   const norway = countryView2(world(), "Norway", at(START));
   assert.deepEqual([norway.rows.filter((one) => one.bar).map((one) => one.key), row(norway, "leader"), row(norway, "headOfState")], [["support", "stability"], "Erna Solberg", undefined]);

@@ -1,6 +1,6 @@
 # Real regions for more countries (job 126, Claude J, 26 December 2026)
 
-Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12), Ukraine (24 oblasts and Kyiv City).** **Then Romania (8), Belgium (11), Greece (13), Portugal (7), Hungary (7), Austria (9), Bulgaria (6), the Czech Republic (13), Denmark (5, Greenland and the Faroe Islands), Slovakia (4), Spain (17 communities and Ceuta, Claude D), Sweden (21 counties), Finland (19 regions).** Next: Norway, Ireland, Switzerland (Claude D); Belarus, Serbia, Croatia and the smaller ones (Claude J).
+Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12), Ukraine (24 oblasts and Kyiv City).** **Then Romania (8), Belgium (11), Greece (13), Portugal (7), Hungary (7), Austria (9), Bulgaria (6), the Czech Republic (13), Denmark (5, Greenland and the Faroe Islands), Slovakia (4), Spain (17 communities and Ceuta, Claude D), Sweden (21 counties), Finland (19 regions), Norway (17 counties and Svalbard), Ireland (26 counties), Switzerland (15, of its 26 cantons; Claude D).** Next: Belarus, Serbia, Croatia and the smaller ones (Claude J).
 
 Where Eurostat has only regions nobody speaks of (Finland's "North and East", which hides Lapland), take the country's own counties.
 
@@ -15,6 +15,8 @@ Where Eurostat has only regions nobody speaks of (Finland's "North and East", wh
 ![The Czech Republic, Denmark and Slovakia](third-batch.webp)
 
 ![Sweden and Finland](fourth-batch.webp)
+
+![Norway, Ireland with County Cork picked, and Switzerland](north-west.webp)
 
 ## What he sees
 
@@ -45,6 +47,8 @@ The regions people really speak of, with their borders, instead of land round th
 
 `provinceTable.js` and `oldRegions.js` are made: when two branches clash there, take either and run step 4 again.
 
+**`outTo` in `real-sources.json`:** Norway and Switzerland count by region only those registered as out of work, which is fewer than the labour force survey finds (3.4 and 4.7 in Norway, 3.3 and 4.9 in Switzerland). `real-rows.mjs` brings them up by one and the same factor, so that all the regions come to the country's own figure.
+
 ## Weak
 
 - In Austria some borders between states break off half way: seven edges of the map's own drawing there have one side only. It was so before (B-491).
@@ -54,3 +58,7 @@ The regions people really speak of, with their borders, instead of land round th
 - A firm for sale in one of these countries that he hasn't bought may stand in another town than before.
 - The map's areas follow the real borders closely but not everywhere.
 - Spain: Melilla's land is Morocco's on this map, so its 86,026 people are in none of the regions; Gibraltar's is Spain's, and it is in Andalusia (as it was in "Algeciras" before). The names of the Basque Country and the Valencian Community aren't written at the distance the map opens Spain at, as they are narrow; pressing them, or picking them from the list, works as for the others. Picked from the list on a small screen (1280 by 720), the Canaries lie half under the buttons.
+- Norway and Switzerland: out of work is brought up from those registered (above), so between two regions it is as counted, and its height is a sum of ours.
+- Ireland: out of work and product a head are of the region a county is in, two to six counties alike. CSO keeps Dublin's product and that of Cork and Kerry back for 2015, so those three have the figure of all three together (£74,810). County Leitrim (32,044 people) and Uri are the smallest regions with figures.
+- Switzerland's map draws some cantons together (Basel, Aargau and Solothurn; Lucerne, Zug, Obwalden and Nidwalden; and so on), and Zurich has Schaffhausen in it.
+- Norway opens on its north, with the south under the buttons, as Svalbard counts for the middle. Not changed here.
