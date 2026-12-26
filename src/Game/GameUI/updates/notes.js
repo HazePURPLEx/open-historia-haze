@@ -59,11 +59,13 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-26",
     banners: [{
-      title: "Finer hands",
+      title: "Finer hands, hairlines and necks",
       items: [
         "Every woman's hands are finer now, Hazel's and Sophie's too: round fingertips, real nails, slimmer fingers and palms.",
         "The nails have a shine and a pale edge of their own, on light skin and on dark.",
         "Every pose and every hold is as it was, and so is everybody you've saved.",
+        "Tied-up hair has a soft hairline now, on Hazel and every other woman: fine short hairs run into the skin where there was a hard edge.",
+        "Women have collarbones and a real neck now, where there was a flat sheet of skin.",
       ],
     }],
   },

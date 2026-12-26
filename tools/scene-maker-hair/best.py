@@ -86,6 +86,13 @@ def down(H,fl,seed,n=1000,reach=.0016,aside=0.,wide=72,long=(.010,.021),fine=1.,
     """the fine short hairs along the edge: single hairs, thickest in the edge and fewer and finer the further into the skin, lying the way the hair is combed"""
     rng=np.random.default_rng(seed+50); a=rng.uniform(-wide,wide,n); R=H.edge(a); e=np.where(rng.random(n)<.62,rng.normal(.0014,.0021,n),-rng.exponential(reach,n)).clip(-.0105,.006); R[:,1]+=e; R=H.on(R-C0); N=H.skull_n(R-C0); T=fl(R) if not aside else nrm(np.c_[np.sign(R[:,0])*aside,np.full(n,.25),np.full(n,-.55)]); up=np.array([0,.55,-.8]); q=st(70,25,np.abs(a))[:,None]; far=st(0,-.009,e); D=nrm(flat(T*(1-.10*q)+up*.10*q+rng.normal(0,.045,(n,3)),N)); L=rng.uniform(*long,n)*(1-.50*far); t=np.linspace(0,1,12)[None,:,None]
     P=R[:,None]+D[:,None]*(L[:,None,None]*t)+nrm(T)[:,None]*(L[:,None,None]*.35*t*t); sk=H.skull(P)[0]; P=P+H.skull_n(P-C0)*(np.maximum(.0003+over+.0012*t[...,0]*st(-.002,.003,e)[:,None]-sk,-9))[...,None]; m=solid(P,H.skull_n(P-C0),np.full(P.shape[:2],(.00042*fine))*(rng.uniform(.6,1.15,n)*(1-.55*far))[:,None],.5,3,rng,3,.1,arch=np.radians([180.,0.]),gap=.9,tip=.15,loose=.0); m['al']=np.full(len(m['al']),9.); m['crest'][:]=.95; m['dmin']=.90; return m
+def soft_edge(H,much=.55,wide=94):
+    """the hairline of hair that is combed back or tied up: fine short hairs, thick in the edge and fewer and finer the further they are into the skin, lying as the hair is combed (H.combed). `much`: how many, 1 for the low bun; fewer are a little broader. `wide`: how far round from the middle of the forehead, in degrees"""
+    b=1+.35*(1-much); return [off_her_ear(H,down(H,H.combed,2,n=int(3400*much*wide/94),reach=.0034,wide=wide,long=(.011,.024),fine=.80*b,over=.0006)),off_her_ear(H,down(H,H.combed,7,n=int(1100*much*wide/94),reach=.0060,wide=wide*.936,long=(.007,.014),fine=.55*b,over=.0006))]
+def off_her_ear(H,m):
+    """no hair of a lock that comes near the ear"""
+    V=m['V']; F=m['F']; n=len(V); from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc
+    l=cc(coo_matrix((np.ones(2*len(F)),(np.r_[F[:,0],F[:,1]],np.r_[F[:,1],F[:,2]])),shape=(n,n)),directed=False)[1]; near=np.bincount(l,ear_r(H,V,.004)[0]<1.12)>0; m=dict(m); m['F']=F[~near[l[F[:,0]]]]; return m
 def wisps(H,seed,at,low,wide,wave=0.,off=.006,each=4,seg=30,spread=.010):
     """a few locks that have come loose: from the hairline at each angle of `at` (degrees, both sides) down beside the face to about `low`, each a few strands that part towards the tip"""
     rng=np.random.default_rng(seed+90); out=[]; t=np.linspace(0,1,70)
