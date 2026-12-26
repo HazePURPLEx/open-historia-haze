@@ -1067,6 +1067,22 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **How:** "fitness +2, stress -1": the new list has no Stress, and the figure counts for nothing for Fitness, Intellect and Power control.
 - **State:** open. Claude H, 25 Dec 22:53.
 
+### B-481 · P2 · Political, close by with a place picked: the whole window is gold
+- **How:** Find me, then nearer to the streets: nothing but gold. On the Atlas a picked place is an outline.
+- **State:** open, for Claude F (`paint.js`). Claude H, 26 Dec 01:10. Picture in `docs/integration/one-map/played.md` on `one-map/played`.
+
+### B-482 · P3 · The mud of spring is brown squares over whole countries
+- **How:** The Atlas in April, over Russia, Ukraine and Canada. It is the weather's own mark for mud, seen from far off.
+- **State:** open. Claude H, 26 Dec 01:10. Picture in `docs/integration/one-map/played.md` on `one-map/played`.
+
+### B-483 · P3 · Near the streets the gold and white edges cut across the Thames and the coast
+- **How:** The borders are drawn simply, and the real ground under them shows it.
+- **State:** open; it needs finer shapes, no quick thing. Claude H, 26 Dec 01:10. Picture in `docs/integration/one-map/played.md` on `one-map/played`.
+
+### B-484 · P3 · The map's credits stand over the foot of an open card
+- **How:** For a few seconds after the Atlas opens, with a card open.
+- **State:** open, for Claude K. Claude H, 26 Dec 01:10. Picture in `docs/integration/one-map/played.md` on `one-map/played`.
+
 ## Reworks he has asked for
 
 ### B-129 · P1 · His bills go unpaid while he has a fortune in cash
