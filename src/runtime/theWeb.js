@@ -81,7 +81,7 @@ export const normalizeWeb = (raw) => {
   const once = (rows) => { const seen = new Set(); return rows.filter((one) => one && !seen.has(one.id) && seen.add(one.id)); };
   const classes = once(list(raw.classes).map(classRow)), women = once(list(raw.women).map((one) => womanRow(one, classes))), ids = new Set(women.map((one) => one.id)), has = (id) => ids.has(id);
   const heads = list(raw.heads).map((one) => headRow(one, has)).filter((one, at, all) => one && all.findIndex((each) => each?.province === one.province) === at);
-  const web = { women, classes, ...some("brought", once(list(raw.brought).map((one) => broughtRow(one, has)))), ...some("finds", list(raw.finds).map((one) => findRow(one, has)).filter(Boolean)), ...some("heads", heads), ...some("heard", [...new Set(list(raw.heard).map((one) => clean(one, 120)).filter(Boolean))].slice(-200)) };
+  const web = { women, classes, ...some("brought", once(list(raw.brought).map((one) => broughtRow(one, has)))), ...some("finds", list(raw.finds).map((one) => findRow(one, has)).filter(Boolean)), ...some("heads", heads), ...some("behind", list(raw.behind).flatMap((one) => (clean(one?.country) && clean(one?.front) ? [{ country: clean(one.country), front: clean(one.front), since: day(one.since), ...(one.house === true ? { house: true } : {}) }] : []))), ...some("heard", [...new Set(list(raw.heard).map((one) => clean(one, 120)).filter(Boolean))].slice(-200)) };
   kept.set(raw, web); kept.set(web, web);
   return web;
 };
@@ -258,6 +258,7 @@ export const webMoved = (before, after) => {
   for (const one of list(now.brought)) if (!had.has(one.id)) notes.push(`${called(one.by)} has somebody for you to meet`); else if (one.met && !had.get(one.id).met) notes.push(`${called(one.by)} introduced you to ${called(one.met)}`);
   for (const one of list(now.heads)) if (!list(was.heads).some((each) => each.province === one.province && each.id === one.id)) notes.push(`${called(one.id)} speaks for ${one.province.split("|")[1]} now`);
   for (const one of list(was.heads)) if (!list(now.heads).some((each) => each.province === one.province)) notes.push(`Nobody speaks for ${one.province.split("|")[1]} now`);
+  for (const one of list(now.behind)) { const old = list(was.behind).find((each) => each.country === one.country); if (!old) notes.push(`${one.country} is yours, with ${one.front} in front and nobody knowing`); else if (old.front !== one.front) notes.push(`${one.front} leads ${one.country} for you now`); }
   for (const one of was.women) if (!now.women.some((each) => each.id === one.id)) notes.push(`${one.name} is off your web`);
   for (const one of now.classes) if (!was.classes.some((each) => each.id === one.id && each.name === one.name && each.helps === one.helps)) notes.push(`Your class ${one.name} helps with ${DOORS[one.helps]}`);
   for (const one of was.classes) if (!now.classes.some((each) => each.id === one.id)) notes.push(`Your class ${one.name} is gone`);

@@ -13,6 +13,7 @@
 //
 // One man under two spellings is one ("Putin", "Vladimir Putin"): by findPerson (circle.js), as everyone he knows is told apart.
 // Pure.
+import { heldBehind } from "./fromBehind.js";
 import { findPerson } from "./circle.js";
 import { sumsOnNewLeader, withSumsOnRecord } from "./countrySums.js";
 import { compareGameDates } from "./gameDates.js";
@@ -157,8 +158,9 @@ export const armyIn = (world, country) => (takenByArmy(world).includes(country) 
 // The countries he leads, whose laws and government are his to order.
 export const countriesHeLeads = (world, player) => [...new Set([...hisOffices(world, player).filter((one) => one.leads).map((one) => one.country), ...frontedFor(world).map((one) => one.country), ...takenByArmy(world)])];
 // The countries he took and has somebody else in front of (races.js, kind "rule"), for as long as they are there: [{ country, front,
-// himself }], `himself` where it is a name of his own that nobody knows is him.
-export const frontedFor = (world) => list(world?.votes).flatMap(({ race, result } = {}) => {
+// himself, behind }], `himself` where it is a name of his own that nobody knows is him, `behind` where nobody knows it is his (fromBehind.js).
+export const frontedFor = (world) => { const fronts = frontsTaken(world); return world?.web?.behind ? [...fronts, ...heldBehind(world, (country) => leaderOf(world, country).name, samePerson).filter((one) => !fronts.some((each) => each.country === one.country))] : fronts; };
+const frontsTaken = (world) => list(world?.votes).flatMap(({ race, result } = {}) => {
   // (A name of his is a front only while nobody knows it is him.)
   const front = race?.front || (list(world?.character?.identities).find((one) => fold(one?.name) === fold(race?.as))?.status !== "burned" && race?.as) || "";
   return race?.kind === "rule" && race.him === true && front && !race.left && result?.side === race.who && samePerson(leaderOf(world, race.country).name, front) ? [{ country: race.country, front, ...(race.front ? {} : { himself: true }) }] : [];
