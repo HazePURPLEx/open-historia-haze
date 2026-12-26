@@ -4,7 +4,7 @@
 import { placeNamed, placeWithin, provinceTable, tableProvince } from "./regions/provinces.js";
 import { doorAt, LOCAL, openDoors, placeFrom, REGIONAL } from "./theWeb.js";
 import { areaById } from "./turf/areas.js";
-import { countryNow, homeNow } from "./votes.js";
+import { countryNow, homeNow } from "./countryNow.js";
 
 const UNCOUNTED = 0.01; // of its province, a town nobody has counted (as regions/provinces.js takes it)
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();

@@ -13,6 +13,7 @@ import { movePersonStat } from "../person.js";
 import { bornFromAge } from "../ages.js";
 import { findPerson, normalizeCircle, withPerson, withStage as withMet } from "../circle.js";
 import { areaById, areaNamed, CITIES, gangById, gangNamed } from "./areas.js";
+import { boroughPrice } from "../moneyDoors.js";
 import { hasYourStats, statsAtWork } from "../yourStats.js";
 
 export const HIMSELF = 5, YEARS_TAKE = 12;
@@ -56,19 +57,21 @@ export const hisMen = (world, ground = everyArea(world)) => { const { soldiers, 
 export const fightDays = (theirs, his) => Math.max(1, Math.ceil((2 * theirs) / his));
 // What streets that bring `pays` a month cost him: less, the better his Street name.
 export const costOf = (world, pays) => Math.round(pays * YEARS_TAKE * statsAtWork(world).prices);
+// What some areas cost, each less where a woman of his in crime is (moneyDoors.js).
+export const priceOf = (world, areas) => costOf(world, areas.reduce((sum, one) => sum + one.pays * boroughPrice(world, one.id), 0));
 
 // The gangs of a city: { ...gang, how ("" their own, "allied" or "his"), areas, men, price (for the whole of it), atWar }.
 export const cityGangs = (world, city) => {
   const ground = cityGround(world, city), { stands, fights } = gangsOf(world), rivals = list(world?.character?.rivals);
   return city.gangs.map((gang) => {
     const areas = ground.filter((one) => one.gang?.id === gang.id);
-    return { ...gang, how: stands[gang.id]?.how || "", areas, men: areas.reduce((sum, one) => sum + one.men, 0), price: costOf(world, areas.reduce((sum, one) => sum + one.pays, 0)),
+    return { ...gang, how: stands[gang.id]?.how || "", areas, men: areas.reduce((sum, one) => sum + one.men, 0), price: priceOf(world, areas),
       atWar: fights.some((one) => one.gang === gang.id) || rivals.some((one) => fold(one.name) === fold(gang.name) && one.status === "at war") };
   });
 };
 const targetOf = (world, gangId, areaId) => {
   const ground = everyArea(world), areas = ground.filter((one) => (areaId ? one.id === areaId && !one.his : one.gang?.id === gangId));
-  return { ground, areas, men: areas.reduce((sum, one) => sum + one.men, 0), price: costOf(world, areas.reduce((sum, one) => sum + one.pays, 0)) };
+  return { ground, areas, men: areas.reduce((sum, one) => sum + one.men, 0), price: priceOf(world, areas) };
 };
 
 // --- What he does ----------------------------------------------------------------------------------------------------------
