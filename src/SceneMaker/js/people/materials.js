@@ -135,7 +135,7 @@ const BODIED = /* glsl */`
       h += front * ends * (4.6 * exp(-pow(y / .0108, 2.)) - 3.4 * exp(-pow((y - .024) / .013, 2.)) * smoothstep(.030, .055, p.x) - 1.5 * exp(-pow((y + .022) / .014, 2.)));
       h -= front * 5. * exp(-dot(vec2(p.x, p.y - 1.396) / vec2(.0125, .0135), vec2(p.x, p.y - 1.396) / vec2(.0125, .0135)));
       h += front * 3.2 * flat2(p.xy, vec2(.0175, 1.396), vec2(.052, 1.505), .0085); }
-    return h;
+    return h * smoothstep(1.468, 1.415, p.y);   // (gone where one of his heads begins, or its edge would show)
   }
 #endif`;
 export const skinMaterial = (maps, share, bars) => {
@@ -175,7 +175,7 @@ export const skinMaterial = (maps, share, bars) => {
         // no skin is one flat colour: soft patches a thumb wide, a little redder or yellower, and a fine grain within them
         { float wide = pits(vRest3 * 55.).w - .5, fine = pits(vRest3 * 330. + 3.).w - .5, seen = smoothstep(.0045, .0012, length(fwidth(vRest3))); mottle = fine * seen; red += wide * .30; c *= 1. + .10 * mottle;
           // and the blood of a body is nearer the skin in some places than in others: knees, elbows, knuckles and fingertips, the tops of the shoulders, the chest under the throat, heels and toes
-          bodied(vRest3, him, wide, red, c, sB); bones_ = boned(vRest3, him); c *= 1. + .055 * clamp(bones_, -5., 0.); sB.a *= 1. - .10 * clamp(bones_, 0., 4.); }
+          bodied(vRest3, him, wide, red, c, sB); bones_ = boned(vRest3, him); c *= 1. + .055 * clamp(bones_, -5., 0.); sB.a *= 1. - .17 * clamp(bones_, 0., 4.); }
 #else
         { vec2 q = vec2(atan(vRest3.x, vRest3.z + .015) * .092, vRest3.y); g1 = texture2D(grain, q / .024 + own); vec4 g2 = texture2D(grain, q / .080 + own.yx); mottle = (g1.r - .5) * 1.4; float wide = (g2.g - .5) * 2.; red += wide * .15 * (1. + aged) + (g2.r - .5) * .12; c *= (1. + .085 * mottle) * (1. + .028 * wide); spots = g2.a; thinSkin = smoothstep(.066, .073, abs(vRest3.x)) * step(vScalp, .5); }
         c = mix(c, c * mix(mix(vec3(.80, .58, .42), vec3(.80, .66, .52), aged), vec3(.66, .60, .56), deep), spots * mix(.62, .36, deep) * (.30 + .70 * smoothstep(-.05, .35, red)) * (1. + .7 * aged));
