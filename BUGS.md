@@ -1857,7 +1857,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 ### B-480 · P2 · The war room shows no troops on the Atlas
 - **How:** a game with the flat map, on One map (`team/map` `25efd7542`): the war room fits the old map to its battlefield, and the old map draws no troops any more. On Political it showed none before either.
 - **Should:** show them as it did on the Atlas.
-- **State:** open, Claude J's. Found by him, not seen by anyone else yet. 26 Dec 00:05.
+- **State:** closed, no bug, Claude J, 26 Dec 00:14. No game with the flat map has a war room: one played only as a person has no battlefields (his word, 22 December), and all the Fate scenarios are such games.
 
 ### B-337 · P2 · A link to a country opens its card and leaves the map where it was
 - **How:** Find me (London), then a link to Spain in a window: Spain's card is there, the map still shows Britain. In today's game (`33ec4ee7e`) the same, so older than One map.
