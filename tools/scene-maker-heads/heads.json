@@ -3,5 +3,5 @@
   "hazel": {"name": "Hazel", "who": "her", "skin": "#d8a893", "eyes": "#6f6236", "iris": [0.99, 0.032, 0.195, 0.0659], "size": 0.92, "bald": true, "slopes": 0.4, "nostrils": [0.027, 0.365, 0.5], "tone": [[196, 139, 113], [210, 157, 133]], "eye": [0.1185, 0.514], "neck": [-0.02, -0.095], "mouth": [0.098, 0.264], "chin": 0.08, "lobe": [0.262, 0.358, 0.02]},
   "woman-30-black-1": {"name": "Amara", "who": "her"},
   "man-35-white-1": {"name": "Callum", "who": "him", "mouth": [0.089, 0.1439], "slopes": 0.85, "smooth": [[0.7, 0.55, -0.6, 3.2, 3.3, 4.6]]},
-  "woman-27-south-asian-1": {"name": "Anika", "who": "her", "mouth": [0.109, 0.1873], "chin": -0.004}
+  "woman-27-south-asian-1": {"name": "Anika", "who": "her", "mouth": [0.109, 0.1873], "chin": -0.004, "shadow": 0.5}
 }
