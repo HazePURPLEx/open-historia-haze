@@ -1,10 +1,9 @@
 // His own heads, made in Meshy, on our bodies (look.head). tools/scene-maker-heads/head.py makes the files.
 // The whole head is one piece: it blinks and smiles, its mouth stays shut and its eyes look ahead.
 import { BufferGeometry, BufferAttribute, MeshStandardMaterial, SRGBColorSpace, Texture, Vector2, Vector3, Vector4, Color, LinearFilter, LinearMipmapLinearFilter } from "three";
-import { openPack } from "./data.js"; import { reshape } from "./head-shape.js"; import { EYE_COLOURS, SKINS } from "./names.js";
+import { openPack } from "./data.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { reshape } from "./head-shape.js"; import { EYE_COLOURS, SKINS } from "./names.js";
+export { WHOLE_HEADS };
 
-/** Every head there is. (`who`: whose body it goes on. A head without a key is our own face. `bald`: it wears our hairstyles, in any colour; the others have their own hair, for good.) */
-export const WHOLE_HEADS = [{ key: "sophie", name: "Sophie", who: "her", picture: "sophie.head.webp", does: ["face", "eyes"], not: ["age", "browThickness"] }, { key: "hazel", name: "Hazel", who: "her", picture: "hazel.head.webp", bald: true, does: ["face", "skin", "eyes"], not: ["age", "browThickness"] }];
 /** The key of a head that this body can wear, or "". */
 export const soundHead = (who, key) => (typeof key === "string" && WHOLE_HEADS.some((h) => h.key === key && h.who === who) ? key : "");
 

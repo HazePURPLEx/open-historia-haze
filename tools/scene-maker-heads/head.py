@@ -20,7 +20,12 @@ def glb(path):
         v=j['bufferViews'][j['images'][j['textures'][r['index']]['source']]['bufferView']]; o=v.get('byteOffset',0); return cv2.imdecode(np.frombuffer(B[o:o+v['byteLength']],np.uint8),cv2.IMREAD_COLOR)
     A=p['attributes']; return acc(A['POSITION']).astype(float),acc(A['NORMAL']).astype(float),acc(A['TEXCOORD_0']).astype(float),acc(p['indices']).reshape(-1,3).astype(int),pic(pbr['baseColorTexture']),pic(m['normalTexture']),pic(pbr['metallicRoughnessTexture'])
 def main(key,path,*_):
-    R=json.load(open(HERE+'/heads.json'))[key]; P,N,U,I,C,S,Q=glb(path); low,nz=R['neck']; ex,ey=R['eye']; W=C.shape[0]; big_=ex/.0308
+    R=json.load(open(HERE+'/heads.json'))[key]; P,N,U,I,C,S,Q=glb(path); unsure=[]
+    if not all(k in R for k in('skin','eye','neck','mouth','chin','lobe','lid')):   # (what is set by hand counts first)
+        from find import find; found,unsure=find(P,N,U,I,C,R.get('_look')); found['size']=round(found['size']*(.974 if R['who']=='him' else 1),3); R={'bald':True,'slopes':.4,**found,**R}; print(key,'found:',json.dumps(found)); print(key,'not sure of:',', '.join(unsure) or 'nothing')
+        if R.get('picture') and 'tone' not in R: R['tone']=toned(R)
+        if 'tone' in R: R['skin']=bodyTone(R['tone'][1]); R['lid']=[round(float(v),3) for v in (np.array(R['tone'][1])/255)**2.2*[.80,.72,.70]]
+    low,nz=R['neck']; ex,ey=R['eye']; W=C.shape[0]; big_=ex/.0308
     w=np.unique(np.round(P,5),axis=0,return_inverse=True)[1].ravel(); n=w.max()+1; V=np.zeros((n,3)); V[w]=P; NN=np.zeros((n,3)); np.add.at(NN,w,N); NN/=np.linalg.norm(NN,axis=1,keepdims=True)+1e-9; J=w[I]
     thin=np.zeros(n,bool); s=R.get('strands')
     if s:   # a lock is skin close behind skin that faces the other way
@@ -50,6 +55,12 @@ def main(key,path,*_):
         print('nostrils:',near.sum(),'corners near,',(dark>128).sum(),'dark')
     if R.get('nostrils'): k.add('dark',dark)
     o=np.arange(len(q)); k.add('pos',q[o],'q16',4e-4); k.add('nor',np.round(nn*127).astype(np.int8)); k.add('uv',np.round(uv*65535).astype(np.uint16)); k.add('I',T,'tri'); size=k.save(OUT+f'{key}.head.bin'); print(key,len(q),'points',len(T),'triangles; bytes',size,*(os.path.getsize(OUT+f'{key}.head-{x}.webp') for x in 'cn')); print(json.dumps(k.meta))
+def bodyTone(rgb):
+    """The colour our own body has to have beside a picture whose skin has this one (as it is with Sophie's)."""
+    from find import lin,srgb,hexa; return hexa(srgb(lin(np.array([0xe3,0xb9,0xa6])/255)*lin(np.array(rgb)/255)/lin(np.array([221,173,150])/255))*255)
+def toned(R):
+    """Meshy often makes skin darker than the picture it was given. With that picture beside the file: from the one colour to the other."""
+    m=cv2.resize(cv2.imread(R['picture']),(512,512))[...,::-1].reshape(-1,3).astype(float); r,g,b=m.T; s=(r>g+14)&(g>b)&(r>45)&(r-b>.16*r)&(r-b<.52*r); p=np.median(m[s],0) if s.mean()>.05 else None; own=R['tex']; return [own,[round(float(v),1) for v in np.array(p)]] if p is not None and p.sum()>sum(own)*1.02 else [own,own]
 def rounder(P,N,U,T,w,V,NN):
     """Every triangle becomes four, and the new corners go out to where the skin would be, by how it is turned at both ends. The seams of the picture stay shut."""
     E=np.sort(np.r_[T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]],1); e,inv=np.unique(E,axis=0,return_inverse=True); inv=inv.ravel(); a,b=w[e[:,0]],w[e[:,1]]; na,nb=NN[a],NN[b]; pa,pb=V[a],V[b]; m=(pa+pb)/2; dot=lambda x,y:(x*y).sum(1,keepdims=True)
