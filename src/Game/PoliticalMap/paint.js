@@ -6,6 +6,7 @@
 import { paintTowns, townList, TOWNS_FROM, townsAt } from "./towns.js";
 import { badge, dot, fight, holesOf, scar } from "./marks.js";
 import { areaShape } from "./model.js";
+import { netMarksAt, paintNetMarks } from "./netMarks.js";
 
 export const PALETTE = Object.freeze(["#4d7ea3", "#3f8a80", "#8a8f4a", "#b98a4e", "#ad6448", "#5f9159", "#7d8b96", "#a4555c"]);
 export const SEA = "#10161b", PICKED = "#ffc04a", NOBODY = "#3a444c", UNKNOWN = "#2a333b", DIM = 0.72;
@@ -129,12 +130,13 @@ const drawTag = (g, view, text, { box }, lift = 0) => {
 //   scene               the armies on show (warScene.js), or null. With them: taken, Map(area → who), ground that has changed hands
 //                       since the world the model is of; recolour, Map(country → colour); beside, countries lit with the one opened
 //   pulse               { ids, light: 0 to 1 }, what has just changed, or null
+//   wired               what he holds on the Net, Map(country → { held, whole, caught }), or null: the gold marks (netMarks.js)
 //   strong              how strong he is, { regions: Map(id → 1 to 3), countries: Map(name → 1 to 3) }, or null: the gold edges
 //   ground              the Atlas is under it; redraw(), called once the towns' names are here
 //   lift                0 to 1, how far the picked one is out; names(country), its name as it is shown; phone
 //   off                 what stands over the map, [left, top, right, bottom] each, in pixels: no name is begun under it
 export const paint = (g, model, view, state) => {
-  const { land, pick, hover, coloured = null, hurt = NONE, wars = false, him = null, places = [], scene = null, ground = false, taken = NONE, recolour = NONE, beside = NOBODY_ELSE, pulse = null, strong = null, redraw, lift = 1, phone = false, off = [], names = (name) => name } = state;
+  const { land, pick, hover, coloured = null, hurt = NONE, wars = false, him = null, places = [], scene = null, ground = false, taken = NONE, recolour = NONE, beside = NOBODY_ELSE, pulse = null, strong = null, wired = null, redraw, lift = 1, phone = false, off = [], names = (name) => name } = state;
   const far = view.k < FAR_SCALE, px = 1 / view.k, k = view.k * view.ratio;
   g.setTransform(1, 0, 0, 1, 0, 0);
   // (`ground`: the Atlas is under it, with a sea of its own.)
@@ -235,7 +237,13 @@ export const paint = (g, model, view, state) => {
   const unnamed = new Set(), spaces = [...off];
   // (Where the names and marks are, on the map: the counters of a war and his robots keep off them, warScene.js and squads.js.)
   view.named = scene || state.robots?.size || state.life?.length ? [] : null;
-  for (const country of model.countries) if (country.name && country !== open && !drawName(g, view, names(country.name), country.shape.name, { most: 26, least: 9.5, weight: 700, shade: open ? 0.35 : 0.95, edge: ground || (Boolean(shade) && !open), taken: spaces })) unnamed.add(country);
+  const carried = new Map();
+  for (const country of model.countries) {
+    if (!country.name || country === open) continue;
+    const had = spaces.length;
+    if (!drawName(g, view, names(country.name), country.shape.name, { most: 26, least: 9.5, weight: 700, shade: open ? 0.35 : 0.95, edge: ground || (Boolean(shade) && !open), taken: spaces })) unnamed.add(country);
+    else if (spaces.length > had) carried.set(country.name, spaces.at(-1));
+  }
   // His own country always has its name, beside it where it is too small to carry it, and a press on that name opens it (flatMap.js).
   const his = !open && state.home ? model.country.get(state.home) : null;
   view.homeAt = null; view.homeName = his?.name || "";
@@ -246,6 +254,7 @@ export const paint = (g, model, view, state) => {
       const wide = g.measureText(text).width;
       g.lineWidth = 3; g.strokeStyle = "rgba(16,22,27,.85)"; g.strokeText(text, x - wide / 2 - 6, y + 2); g.fillStyle = "#fff"; g.fillText(text, x - wide / 2 - 6, y + 2);
       unnamed.delete(his);
+      spaces.push([x - wide - 9, y - 7, x - 3, y + 9]);
       view.homeAt = [Math.min(x - wide - 12, X(box[0]) - 8), y - 10, Math.max(x, X(box[2])) + 8, Y(box[3]) + 8];
     } else view.homeAt = [X(box[0]) - 10, y - 10, X(box[2]) + 10, Y(box[3]) + 10];
   }
@@ -266,10 +275,16 @@ export const paint = (g, model, view, state) => {
     if (!drawName(g, view, province.name, [x, y, half * 0.8], { most: 13, least: 10, weight: 600, shade: ground ? 0.95 : 0.8, edge: ground || Boolean(shade), taken: spaces })) unnamed.add(province);
   }
 
+  // What he holds on the Net, by the names and off them, and off the marks of a war and where he is (netMarks.js).
+  const wounded = marksOf(model, view, hurt, { open, picked, lift, phone, staged }), standing = him ? [[X(him.x) - 9, Y(him.y) - 9, X(him.x) + 9, Y(him.y) + 9]] : [];
+  const onNet = view.netAt = wired?.size ? netMarksAt(view, model, wired, { named: carried, taken: [...spaces, ...inside, ...standing, ...wounded.map(({ x, y, size }) => [x - size, y - size, x + size, y + size])] }) : [];
+  paintNetMarks(g, onNet, (name) => Boolean(open) && name !== land);
+  for (const { x, y, r } of onNet) { spaces.push([x - r - 2, y - r - 2, x + r + 2, y + r + 2]); view.named?.push({ x: (x - view.width / 2) / view.k + view.x, y: (y - view.height / 2) / view.k + view.y, half: r + 2, size: r * 2 + 4 }); }
+
   // The towns, from near enough, off every name there is (towns.js).
   if (view.k >= TOWNS_FROM) {
     const said = new Map((open ? open.provinces : model.provinces).filter((one) => !unnamed.has(one) && seen(one.shape.box, view)).map(({ name, shape }) => [name, [X(shape.name[0]), Y(shape.name[1])]]));
-    paintTowns(g, view, townsAt(view, townList(redraw), { taken: [...spaces, ...inside, ...(him ? [[X(him.x) - 9, Y(him.y) - 9, X(him.x) + 9, Y(him.y) + 9]] : [])], said }));
+    paintTowns(g, view, townsAt(view, townList(redraw), { taken: [...spaces, ...inside, ...standing], said }));
     g.textAlign = "center"; g.textBaseline = "middle";
   }
 
@@ -283,7 +298,7 @@ export const paint = (g, model, view, state) => {
     }
     if (him) dot(g, X(him.x), Y(him.y), { him: true });
   }
-  for (const mark of marksOf(model, view, hurt, { open, picked, lift, phone, staged })) { g.globalAlpha = open && mark.holder !== land ? 0.45 : 1; badge(g, mark.x, mark.y, mark.size, mark); view.named?.push({ x: (mark.x - view.width / 2) / view.k + view.x, y: (mark.y - view.height / 2) / view.k + view.y, half: mark.size, size: mark.size * 2 }); }
+  for (const mark of wounded) { g.globalAlpha = open && mark.holder !== land ? 0.45 : 1; badge(g, mark.x, mark.y, mark.size, mark); view.named?.push({ x: (mark.x - view.width / 2) / view.k + view.x, y: (mark.y - view.height / 2) / view.k + view.y, half: mark.size, size: mark.size * 2 }); }
   g.globalAlpha = 1;
 
   if (picked && unnamed.has(picked)) drawTag(g, view, picked.name, picked.shape, lift * 6);

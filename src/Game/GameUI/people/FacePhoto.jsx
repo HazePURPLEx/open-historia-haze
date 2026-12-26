@@ -1,11 +1,14 @@
 /*! Open Historia — his own photo in the place of somebody's initials © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useEffect, useRef, useState } from "react";
 import { dropPhoto, keepPhoto, useOwnFace, usePhoto } from "../../../runtime/personPhotos.js";
+import { supplierNamed } from "../../../runtime/turf/supplierList.js";
 
 // Goes inside whatever round the initials are in, and fills it.
 const Filled = ({ photo }) => <img alt="" src={photo} draggable={false} style={{ borderRadius: "inherit", display: "block", height: "100%", objectFit: "cover", objectPosition: "50% 20%", width: "100%" }} />;
+// The six suppliers have a face from the start (tools/scene-maker-cast/suppliers.mjs), till he puts a photo there.
+const drawnFace = (name) => { const one = supplierNamed(name); return one ? `${import.meta.env?.BASE_URL || "/"}suppliers/${one.id}.webp` : ""; };
 export function PhotoOr({ name, children }) {
-  const photo = usePhoto(name);
+  const photo = usePhoto(name) || drawnFace(name);
   return photo ? <Filled photo={photo} /> : children;
 }
 // His own round, on his own pages.

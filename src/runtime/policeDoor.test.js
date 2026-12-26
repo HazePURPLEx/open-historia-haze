@@ -62,7 +62,7 @@ test("regional: arrested, he's out the same day, and nothing is lost in all her 
 });
 test("national: he isn't arrested there, nothing of his is lost, and a warrant is lost for good", () => {
   const { world, events } = play(demand(inside(start(), NATIONAL, GB)));
-  assert.ok(!race(world).hits.some((one) => one.on === "him")); assert.equal(race(world).held, undefined); assert.deepEqual(robots(world), { Sentinel: 3000, Warden: 1000 }); assert.ok(events.some((one) => one.title === "Soldiers come for his robots and find none")); assert.ok(events.some((one) => one.title === "Police find nobody at New Dawn's marches"));
+  assert.ok(!race(world).hits.some((one) => one.on === "him")); assert.equal(race(world).held, undefined); assert.deepEqual(robots(world), { Sentinel: 3000, Warden: 1000 }); assert.ok(events.some((one) => one.title === "Soldiers come for his robots and find none")); assert.ok(events.some((one) => one.title === "Police find nobody at New Dawn's marches")); assert.deepEqual(race(world).hits.map((one) => [one.on, Boolean(one.missed)]).filter(([, missed]) => missed), [["people", true]], "a hit on the marches that found nobody is kept as one, and the soldiers' is not");
   const abroad = play(demand(start({ at: "France" })), "2016-05-18").world; assert.ok(race(abroad).hits.at(-1).warrant);
   // (Refused by now, so that the warrant is all that is left of it.)
   const back = (w) => ({ ...w, person: { ...w.person, at: GB } }), refused = play(abroad, "2016-06-04", "2016-05-18").world; assert.equal(wantedOn(back(refused), "2016-06-04"), "2016-06-05"); assert.equal(wantedOn(back(inside(refused, NATIONAL, GB)), "2016-06-04"), "");

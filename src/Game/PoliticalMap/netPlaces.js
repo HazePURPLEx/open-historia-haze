@@ -7,6 +7,8 @@ import { areaOf, inside, latOf, lngOf } from "./geometry.js";
 
 // A town on an island or a quay can stand just off the land as it is drawn: looked for this far out, and only the towns that matter.
 const REACH_KM = 14, MATTER = 6000;
+// How big an island is for one of its country's systems to be there: this part of its biggest land, or as big as this on the map (geometry.js areaOf).
+const ISLAND = 0.03, BIG = 5000;
 const CELL_KM = 400, SITES = SYSTEMS.length, FEWEST = SITES + 1, MOST = 20;
 // The long lines: how many places they run between, chosen among the countries with the most towns, and how many each begins.
 const FAR_ENDS = 13, AMONG = 45, LINES_EACH = 2;
@@ -63,7 +65,11 @@ const placeIn = (country, towns) => {
   const hub = here[0] || { x: shape.name[0], y: shape.name[1] };
   const spaced = (list, from, most, least) => { const out = [...from]; for (const town of list) { if (out.length >= most) break; if (out.every((one) => apart(one, town) > least)) out.push(town); } return out; };
   // The six cities its systems are in stand well apart, or the land round one would be the land round another.
-  let sites = spaced(here.filter(({ off }) => !off), [hub], FEWEST, size * 0.2);
+  // (On its main land, or an island that is a real part of it: Britain's phones stood out at sea by Jersey.)
+  const rings = shape.near.filter((ring) => within(main, { x: ring[0], y: ring[1] })), widest = Math.max(0, ...rings.map((ring) => Math.abs(areaOf(ring)))), land = rings.filter((ring) => Math.abs(areaOf(ring)) >= Math.min(widest * ISLAND, BIG));
+  const ashore = here.filter(({ off }) => !off), solid = ashore.filter(({ x, y }) => land.some((ring) => inside([ring], x, y)));
+  let sites = spaced(solid, [hub], FEWEST, size * 0.2);
+  if (sites.length < FEWEST) sites = spaced(ashore, sites, FEWEST, size * 0.2);
   if (sites.length < FEWEST) sites = spaced(here, sites, FEWEST, size * 0.12);
   if (sites.length < FEWEST) sites = filled(shape, main, sites, FEWEST);
   const nodes = spaced(towns, sites, many, gap), links = [];
