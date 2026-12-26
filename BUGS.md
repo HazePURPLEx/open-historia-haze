@@ -46,7 +46,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 
 **Still open on 26 December, 16:00; everything else below is fixed or closed.**
 - **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-140, B-402, B-419, B-441 (for others than himself), B-476. **Answered by Claude C, to build:** B-186, B-196.
-- **Looks:** B-149, B-214, B-230, B-469, part of B-411. **Scenes:** B-145, B-147, B-218, B-302, B-330, B-470, the wrists of B-413. **Game:** B-338.
+- **Looks:** B-149, B-214, B-230, B-469, part of B-411. **Scenes:** B-302 (his to say); B-145, B-330 and B-470 are done on `claude/project-thread-mu52p2`, to be checked and joined. **Game:** B-338.
 - **Better, not cured:** B-305, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
 - **Before it goes to other players:** B-468 (slow as textures load, most likely Firefox alone). **Not to be started:** B-63. **Never tried by us:** B-141.
 
@@ -1288,7 +1288,7 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 ### B-145 · P3 · Mouths and smiles close up
 
 - **How:** the scene maker, a face close, smile or laugh. White men's eyes narrow a lot when they smile, "Broad and heavy-browed" most. With the mouth half open, the back lower teeth show as small points at the corners. Seen from the side, the inside of an open cheek is bright pink (`materials.js`). The skin makes no lines: no crow's feet, no creased forehead.
-- **State:** open. Reported by Claude E and the White faces' helper, 25 Dec. Not checked again since the new lips.
+- **State:** **fixed** on `claude/project-thread-mu52p2` `5f1d52d7a`, waiting for Claude E's check: the lower teeth keep their shape, nothing comes through under the jaw on any face, and the inside of an open mouth is dark. His eyes in a smile looked right in the photographs and were left. No lines in the skin: that would be a new look, not a fault. A helper of Claude E, 26 Dec. Reported by Claude E and the White faces' helper, 25 Dec. Not checked again since the new lips.
 
 ### B-146 · P3 · Men's noses close up
 
@@ -1300,7 +1300,7 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 ### B-147 · P3 · A few tiny folds at the very end of the new face sliders
 
 - **How:** Body, Nose or Cheeks, jaw and chin, one of the nine new sliders all the way, on some heads. Counted, not seen in a picture. Bridge width and jaw corners change little from the front.
-- **State:** open. Claude J, 25 Dec.
+- **State:** closed, nothing to see: counted again on 60 heads, a few triangles, the largest 5 mm²; eight of them looked at close up. A helper of Claude E, 26 Dec. (Claude J, 25 Dec.)
 
 ### B-148 · P3 · The clothes' tools can't make swimwear and nightwear again
 
@@ -1424,7 +1424,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 ### B-302 · P3 · Hands lie in the lap at a table
 - **How:** the scene maker, the café, somebody on a chair: hands on the knees, never on the table. The coffee table was the same.
-- **State:** open, a movement (`js/move`). Found by Claude E, 25 Dec.
+- **State:** a question to the owner, with a picture (`docs/integration/small-scene-faults` on `claude/project-thread-mu52p2`): there is no resting place on a table yet, so it would be a new way of sitting. A helper of Claude E, 26 Dec. Before: open, a movement (`js/move`). Found by Claude E, 25 Dec.
 
 ### B-200 · P3 · A dark line round the thighs of his jeans
 
@@ -1559,7 +1559,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** the scene maker, a woman's face close, mouth half open and smiling, seen from her left: one upper tooth is pulled down into a point. Most plainly on whiteLong, eastasianSoft and eastasianHigh, a little on whiteOval.
 - **Should:** a whole row of teeth.
-- **State:** open. For whoever has the mouth (Scenes, with B-145): it is in the movement that opens it, and was there before the women's heads were changed. Claude D, 25 Dec 18:47.
+- **State:** **gone** already: it was the strip between the two rows of teeth, taken out on 25 Dec after this was seen. Checked on every face named here. A helper of Claude E, 26 Dec. Before: for whoever has the mouth (Scenes, with B-145): it is in the movement that opens it, and was there before the women's heads were changed. Claude D, 25 Dec 18:47.
 
 ### B-303 · P2 · Hair is by far the dearest thing to paint in a face seen close
 - **How:** the scene maker, a face close by. Without a graphics card, taking her hair out of the picture took off about three quarters of the time; the face, body and clothes together are the rest. Not measured on a real card.
@@ -1789,6 +1789,8 @@ Fixed: Weight and Muscle both down now slim his shoulders and arms, from 51 cm a
 
 **The thumb: fixed** by job 90, on `team/scenes`: in 12 looks through the usual couple's dance nothing of his hand is in hers. **The wrists: still open.** Half way between the two poses their forearms still brush: the middles of the arms come within 5 cm. By numbers, not looked at. (Claude J, 25 Dec 21:15)
 
+**The wrists: gone** in today's test version: measured through the whole dance and the change between the two poses, four couples, 0 mm (4 mm in one). A helper of Claude E, 26 Dec.
+
 ### B-414 · P2 · Skin comes through the straps of the cocktail dress
 
 **How:** Cocktail dress on a woman the maker made up ("Surprise me"), seen close: patches of skin in both straps.
@@ -1966,7 +1968,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 - **How:** the scene maker, `greet` in `tools/scene-maker-moves` (the usual couple), at 7 s: they go round each other, and his thigh and shin pass through her leg.
 - **Should:** step round it.
-- **State:** open, Claude E's. Measured in every scene with three couples: talk and kiss clean; in the dance 3 to 6 cm, a tenth to three tenths of a second at a time; in the hug 8 cm at 7.5 s for a fifth of a second. Deep (15 cm) only in `greet`, a scene of the tools that sends them a metre across the room in half a second while they hold each other. Not among the worst. Claude E, 25 Dec 18:50.
+- **State:** **better, not cured** on `claude/project-thread-mu52p2` `5f1d52d7a`, waiting for Claude E's check: two who walk close together draw apart on the way. In `greet`, the usual couple's worst went from 106 to 52 mm, for a tenth of a second; a short man with a tall woman still 102 mm for that moment. A helper of Claude E, 26 Dec. Before: measured in every scene with three couples: talk and kiss clean; in the dance 3 to 6 cm, a tenth to three tenths of a second at a time; in the hug 8 cm at 7.5 s for a fifth of a second. Deep (15 cm) only in `greet`, a scene of the tools that sends them a metre across the room in half a second while they hold each other. Not among the worst. Claude E, 25 Dec 18:50.
 
 ### B-331 · P2 · A dark smudge in the armpit of a T-shirt when she lifts her arm
 
@@ -2096,7 +2098,7 @@ His words, 22:06. **He plays in Firefox 162**, Windows, RTX 3070, 32 GB; Firefox
 
 - **How:** the scene maker, Talk, a woman in jeans, from "Front". Her far hand lies on the seat behind her, so all one sees is an upper arm that ends. Her folded leg used to hide the elbow; since B-192's cure it lies lower. Beside it one looks into the open end of that trouser leg, with no ankle in it. From behind the arm is whole. The small picture on the scene screen (`sofa`) has the arm too, and had it before.
 - **Should:** have a forearm or a hand one can see from there.
-- **State:** open, seen in both versions, `try/editor` `080428e2b`. Alpha's helper, 25 Dec.
+- **State:** **fixed** on `claude/project-thread-mu52p2` `5f1d52d7a`, waiting for Claude E's check: the arm was inside the back cushions, with her folded knee; she turns a little less now. A helper of Claude E, 26 Dec. Before: seen in both versions, `try/editor` `080428e2b`. Alpha's helper, 25 Dec.
 
 ### B-471 · P3 · A cancelled scene leaves the woman he typed in under People
 - **How:** start a scene with somebody new by name, cancel it: the game says "nothing from it was filed", and after a skip she is still under People. Seen by Alpha's helper, `beb851245`, pretend AI, 25 Dec 22:45.
