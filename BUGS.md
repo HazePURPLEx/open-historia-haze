@@ -1123,7 +1123,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-501 · P3 · With "Hand in her own hair" her fingertips come out through the hair again
 - **How:** the pose with our own hair (on our head or Hazel), seen from behind; on Sophie's own hair the fingers lie well: loose bits of skin on the hair, beyond the fingers.
-- **State:** open, small, Claude J has it. Claude J, 26 Dec 10:11. (I first wrote that the hand touches nothing: wrong, it is in the hair.) [Picture, row 4](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/130-moves/docs/integration/moves-130/README.md)
+- **State:** left as it is, Claude J, 26 Dec 10:27: hair isn't counted when a hand is laid, on purpose (`cover.js`, `drawn.js`), so the fingers are in it and the tips come out where it is thin. For Claude E to say. [Picture, row 4](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/130-moves/docs/integration/moves-130/README.md)
 
 ## Reworks he has asked for
 
@@ -1680,7 +1680,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **Where:** the scene maker, Pose, Ready poses, "Arms folded" (`move/ready.js`, `armsfolded`: each hand is laid on the other arm, so each waits for the other). Claude D, 26 Dec, on `try/editor` `d0885b484`.
 - **What happens:** standing, both her hands go to one side, one of them behind her; his stand up before his chest. On the sofa hers are right, his aren't. Sizes change it: on the broad and the tall pair both her hands are behind her chest at first. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/130-clothes/docs/integration/looks-130/arms-folded.webp), by the page's own mover in a test page; not pressed in the game itself.
 - **What it should do:** both forearms lie over each other in front of the chest, on every build.
-- **State:** fixed on `scenes/arms-folded` `cb127b858`, Claude J, 26 Dec 10:25, not joined yet. Left: on the broadest man a few fingertips show through his sleeve.
+- **State:** fixed on `scenes/arms-folded` `a9399c307`, Claude J, 26 Dec 10:25, not joined yet. Left: on the broadest man, and on the tall woman in a long sleeve, a few fingertips show through the sleeve.
 
 ### B-205 · P3 · A strip of denim over a long boot when she sits
 
