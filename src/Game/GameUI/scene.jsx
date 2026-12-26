@@ -32,6 +32,7 @@ import { pictureFor } from "../../runtime/smallScenes.js";
 import { HIM, contextChoices, driveOfScene, lastTimeOf, tiredWord, wantWord, youWantWord } from "../../runtime/sceneDrive.js";
 import { endedBy } from "./sceneOpen.js";
 import { SceneMakerWindow, SceneStage, SmallPicture } from "./sceneStage.jsx";
+import { useEscape } from "./useEscape.js";
 import { Board } from "./night/Board.jsx";
 import { Controls } from "./night/Controls.jsx";
 import { Hero } from "./night/Hero.jsx";
@@ -77,6 +78,8 @@ const lastSaid = (last) => {
 // `onRetry`: the move that could not be answered, sent again; `onStop`: the beat being written, stopped; `onAgain`: the
 // last beat written over from the same move; `onTakeBack`: the last beat taken back, with no request.
 export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", error = "", draft = null, onAddLike = null, onClose, player = "", onRetry = null, onStop = null, onAgain = null, onTakeBack = null }) => {
+  // (Nor does it shut what is under the night while he is in it.)
+  useEscape(() => {});
   const world = useRuntimeState("world", selectWorld), date = useRuntimeState("game", (game) => String(game?.gameDate ?? ""));
   const scene = world?.scene ?? null, household = world?.household ?? null;
   const participant = React.useMemo(() => (world?.scene ? closingParticipant(world, world.scene) : ""), [world]);
@@ -216,6 +219,8 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
 // `check(names)`: whether a scene with them may be played (runtime/sceneGate.js): said before he presses Start, and an
 // age on no record is asked for here.
 export const SceneStart = ({ initial = {}, women = [], busy = false, player = "", check = null, onStart, onCancel }) => {
+  // (Escape shuts this, and not the window it was asked for from, which is under it.)
+  useEscape(onCancel);
   const [chosen, setChosen] = React.useState(() => (Array.isArray(initial.with) ? initial.with : []));
   const [other, setOther] = React.useState("");
   const [place, setPlace] = React.useState(initial.place || "");
