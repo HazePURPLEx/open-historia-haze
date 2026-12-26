@@ -13,6 +13,7 @@ import { addGameDays, compareGameDates, daysSaid, diffGameDays, isGameDate } fro
 import { companyAccountOf, fortuneOf, normalizeCharacter, ownFunds, withMoneyIn, withMoneyOut } from "./character.js";
 import { settleCompanyPolicies } from "./companyDesk.js";
 import { addWindowResults, withVentureArrears } from "./businessPeriod.js";
+import { netDays } from "./net/works.js";
 import { leaderOf } from "./socialFeed.js";
 import { settleFirmsBought } from "./firmsForSale.js";
 import { companyDoes } from "./industry.js";
@@ -176,8 +177,11 @@ export const settleBusiness = (world, player, { from = "", to = "", lines = [], 
     const bought = settleFirmsBought({ ...next, ventures: { ...filed.ventures, ...(books ? { books } : {}) } }, player, lines, { date: to, orders });
     return { world: bought.world, steps, staffDays, totals, notes: [...filed.notes, ...bought.notes], paid, managed, changed: Boolean(filed.recordChanged) || bought.notes.length > 0 };
   }
+  // (What he has on the Net is as it stands on the day the books are done: power that is free that day.)
+  const netOn = netDays(world, from, to);
   const doBooks = (index) => {
     const [start, end] = steps[index];
+    if (netOn) next = { ...next, net: netOn(end) };
     // Each company's manager under its standing policy (companyDesk.js): staff and marketing for the days set before the
     // ventures settle them, and what is beyond its authority left waiting for him.
     const unmanaged = next.ventures;
@@ -249,6 +253,7 @@ export const settleBusiness = (world, player, { from = "", to = "", lines = [], 
     return rows;
   });
   while (booked < steps.length) doBooks(booked++);
+  if (netOn) next = { ...next, net: world.net };
   // (The country's numbers are the turn's to settle: as they were given.)
   if (days) { next = { ...next, countrySums: world.countrySums }; if (world.countrySums === undefined) delete next.countrySums; }
   const had = new Map(began.ventures.map((venture) => [venture.id, venture.history]));

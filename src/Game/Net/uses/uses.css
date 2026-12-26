@@ -1,0 +1,13 @@
+/*! Open Historia — what a system of his is pointed at, under its button. AGPL-3.0-or-later. */
+.oh-net-part { padding: 0 2px 4px; }
+.oh-flat-card .oh-net-part p { font-size: 14.5px; line-height: 1.4; margin: 2px 10px; }
+.oh-net-part ul { list-style: none; margin: 0; padding: 0 10px; }
+.oh-flat-card .oh-net-part li, .oh-net-part label { align-items: center; display: grid; gap: 0 10px; grid-template-columns: minmax(0, 1fr) auto auto; min-height: 42px; }
+.oh-net-part li + li { border-top: 1px solid var(--rule); }
+.oh-net-part li > label { cursor: pointer; grid-column: 1 / -1; grid-template-columns: 20px minmax(0, 1fr) auto; }
+.oh-net-part b { overflow: hidden; text-overflow: ellipsis; }
+.oh-net-part input { accent-color: var(--you); color-scheme: dark; cursor: pointer; height: 20px; margin: 0; width: 20px; }
+.oh-flat-card .oh-net-part li[data-dark] small { color: #ff7a2e; }
+.oh-flat .oh-net-part button { font-size: 13.5px; min-height: 38px; padding: 5px 12px; }
+.oh-flat .oh-net-part > button { margin-top: 6px; width: 100%; }
+.oh-flat-card .oh-net-part select { margin-top: 8px; }

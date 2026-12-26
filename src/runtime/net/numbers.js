@@ -41,7 +41,15 @@ export const CAUGHT = Object.freeze({ at: 100, days: 14, takes: Object.freeze(["
 // everything else there does, and come back the same way from the day he stops.
 export const LOWERS = Object.freeze({
   banks: Object.freeze({ siphon: Object.freeze({ money: 6, pay: 4, order: 3 }), chaos: Object.freeze({ growth: 20, prices: 20, money: 25, pay: 25, order: 25 }) }),
+  // (All of it dark. A city he leaves dark does its people's part of this: power.js.)
+  power: Object.freeze({ chaos: Object.freeze({ growth: 25, jobs: 15, services: 30, safety: 20, order: 25 }) }),
+  military: Object.freeze({ chaos: Object.freeze({ growth: 10, safety: 20, order: 20, unity: 10 }) }),
 });
 // A siphoned bank pays by the size of the country: this many pounds a month for each dollar all of it makes in a year. Spain, 4m; the United States,
 // 60m; Iceland, 65,000. One nobody has counted makes `each` dollars a person.
 export const BANKS = Object.freeze({ aMonth: 3.22e-6, each: 1000 });
+// Free power: what each of his companies there costs to run is this part less, the same as one of his own that supplies it saves it.
+export const POWER = Object.freeze({ spares: 0.1 });
+// How much of its army counts in a war, controlled and in chaos. Its designs: for each point of how good its army is (0 to 100), his research goes
+// this much faster (Spain's 60, 12%), and each further country's adds this much of what the last one did.
+export const MILITARY = Object.freeze({ counts: Object.freeze({ control: 0.5, chaos: 0.25 }), designs: 0.002, eachAfter: 0.5 });
