@@ -12,5 +12,7 @@
   "woman-28-white-1": {"name": "Astrid", "who": "her", "mouth": [0.1157, 0.2085], "nostrils": [0.0302, 0.2975, 0.2], "sides": 0.05, "shadow": 0.4, "tint": {"iris": [1.25, 1.2, 1.32], "lips": [1.12, 1.18, 1.16]}},
   "woman-30-south-asian-1": {"name": "Leila", "who": "her", "mouth": [0.105, 0.248], "shadow": 0.85, "nostrils": [0.0301, 0.3646, 0.2], "sides": 0.15, "tone": [[231, 163, 123], [218, 149, 111]], "tint": {"iris": [1.7, 1.6, 1.6], "lips": [1.18, 1.28, 1.28]}},
   "woman-30-white-2": {"name": "Sienna", "who": "her", "ears": 10, "nostrils": [0.0259, 0.2925, 0.2], "sides": 0.15, "shadow": 0.7, "tint": {"iris": [1.25, 1.18, 1.22], "lips": [1.18, 1.26, 1.2]}},
-  "woman-55-white-1": {"name": "Vivian", "who": "her", "nostrils": [0.0337, 0.2379, 0.32], "sides": 0.05, "smooth": [[0.7, 0.55, -0.6, 3.2, 3.3, 4.6]], "flat": [[0.3, -0.95, 2.2, 2.0, -0.17, 5], [1.45, -0.42, 1.5, 2.4, 0.3, 4], [0.3, 0.25, 1.6, 2.5, 0.98, 5]], "tint": {"iris": [1.3, 1.35, 1.35], "lips": [1.1, 1.12, 1.12]}, "shadow": 1}
+  "woman-55-white-1": {"name": "Vivian", "who": "her", "nostrils": [0.0337, 0.2379, 0.32], "sides": 0.05, "smooth": [[0.7, 0.55, -0.6, 3.2, 3.3, 4.6]], "flat": [[0.3, -0.95, 2.2, 2.0, -0.17, 5], [1.45, -0.42, 1.5, 2.4, 0.3, 4], [0.3, 0.25, 1.6, 2.5, 0.98, 5]], "tint": {"iris": [1.3, 1.35, 1.35], "lips": [1.1, 1.12, 1.12]}, "shadow": 1},
+  "woman-28-latina-1": {"name": "Elena", "who": "her", "shadow": 0.6, "tint": {"iris": [2.5, 1.95, 1.45], "lips": [1.2, 1.24, 1.2]}, "makeup": {"eyes": 0.55, "brows": 0.3, "cheeks": 0.6}},
+  "woman-25-black-1": {"name": "Imani", "who": "her", "slim": 0.86, "shaved": 0, "nostrils": [0.032, 0.2694, 0.2], "sides": 0.1, "shadow": 0.4}
 }
