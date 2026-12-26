@@ -134,8 +134,9 @@ const quietly = async (run, options = {}) => {
     const canvas = { style: {}, getContext: () => quiet, addEventListener: (name, listener) => { heard[name] = listener; }, removeEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0 }) };
     const state = { card: 0 }, map = createFlatMap(canvas, { names: (name) => name, room: () => [state.card ? 100 : 20, 10 + state.card, 60, 10], ...options });
     const settle = () => { for (let n = 0; n < frames.length; n += 1) { const frame = frames[n]; frames[n] = null; frame?.(started + 5000 + n * 16); } frames.length = 0; };
+    const tick = (now) => { for (const frame of frames.splice(0)) frame?.(now); };
     map.setModel(model); map.resize(1366, 850, 1); settle();
-    run({ map, state, settle, heard });
+    run({ map, state, settle, heard, tick });
   } finally { Object.assign(globalThis, before); }
 };
 const mainOf = (name) => model.country.get(name).main;
@@ -149,6 +150,15 @@ test("a country opened from far off is flown to; from closer in the map comes no
   map.zoomBy(3); settle();
   for (const name of ["Spain", "Russia", "United States", UK, "Germany"]) { const k = map.view.k; map.open(mainOf(name), placeOf(0, 45)); settle(); assert.ok(map.view.k >= k - 1e-9, name); }
 }));
+
+test("no picture on the way shows a place that isn't on it, however early it is timed; with Reduce motion the first is the last (B-508)", async () => {
+  for (const still of [true, false]) await quietly(({ map, settle, tick }) => {
+    map.flyTo(mainOf(UK)); settle();
+    const from = map.view.k; map.goHome(); const to = map.place().k; tick(performance.now() - 12);
+    assert.ok(Math.abs(map.view.k - (still ? to : from)) < 1e-9, `${still ? "still" : "gliding"}: ${map.view.k}, from ${from} to ${to}`);
+    settle(); assert.ok(Math.abs(map.view.k - to) < 1e-9);
+  }, { still: () => still });
+});
 
 test("a country opened by a link, no place pressed, comes in though it is too big for the screen", () => quietly(({ map, settle }) => {
   map.flyTo(mainOf("Belgium")); settle();
