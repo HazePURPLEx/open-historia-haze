@@ -25,8 +25,8 @@ Never force-push. One branch for each job, from `try/editor`.
 3. On his PC: `git fetch`, `git checkout try/editor`, `git pull`, `npm install`, `npm run build`, `node server/server.js`, then localhost:3000.
 
 ## His list, in his order (04:55 to 04:58)
-1. **The client:** done, Windows and Linux at 05:18; the Mac one was still waiting.
-2. **Hazel's hair and the face sliders** (jobs 120 and 122, Claude I and Claude E). **He has said yes to these going to the client once they are ready.**
+1. **The client:** done, `7ed45791f`, 26 Dec 07:32, Hazel and the face sliders with it. The next client needs his yes.
+2. **The test version:** `2f5cbcab0`, 07:46: the Architect's first piece, fifteen countries' regions, the counters out, the original's fixes. More of the Architect and more countries come after it; the board says how far.
 3. **For the test version, begun again on his word of 05:38 (look at the board for how far each is):** the Architect (125), real regions, Europe first (126), the visit counters out (127), the original's fixes (123).
 4. **His 20 to 30 Meshy heads:** [HEADS.md](HEADS.md), and one command for many heads (124), best made before he sends them.
 5. **If all that is done and there is usage left:** everybody looks over the editor (130): better features, tidier, quicker, more beautiful people.
