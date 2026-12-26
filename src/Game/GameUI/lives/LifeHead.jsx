@@ -16,17 +16,15 @@ import "./lives.css";
 const selectGame = (game) => ({ date: String(game?.gameDate ?? ""), player: String(game?.country ?? "") });
 export const LIFE = Object.freeze({
   warlord: { name: "The Warlord", only: "What only the Warlord does", aim: "Every nation yours, and no night alone.", one: "nation yours", many: "nations yours" },
-  architect: { name: "The Architect", only: "What only the Architect does", aim: "Powerful friends, children in the right houses, and a group nobody knows is yours.", one: "kind of power in reach, of six", many: "kinds of power in reach, of six" },
+  architect: { name: "The Architect", only: "What only the Architect does", aim: "Powerful friends, children in the right houses, and a group nobody knows is yours.", one: "kind of power in reach, of ten", many: "kinds of power in reach, of ten" },
   paragon: { name: "The Paragon", only: "What only the Paragon does", aim: "The man everybody loves, and what they never find out.", one: "country loves something of yours", many: "countries love something of yours" },
 });
-const ALSO = { nights: "Nights", women: "Women", month: "Nights in the last month", houses: "Houses you're in", children: "Your children there", placed: "Of them, on their way somewhere", gifts: "Gifts out in the world", movements: "Movements", hidden: "Hidden" };
+const ALSO = { nights: "Nights", women: "Women", month: "Nights in the last month", web: "On your web", houses: "Houses you're in", children: "Your children there", placed: "Of them, on their way somewhere", gifts: "Gifts out in the world", movements: "Movements", hidden: "Hidden" };
 const DEEDS = {
   nation: ["Take a nation", "Every nation is yours."],
   enemy: ["Break an enemy", "Nobody has crossed you. An enemy goes on the Blood Roll below."],
   night: ["Go to somebody", "Nobody you know yet is somebody you can go to."],
-  door: ["Open a door", "It takes a woman you know to open one."],
   place: ["Place a child", "None of your children in those houses is waiting for a place."],
-  seat: ["Help her up", "It takes an affair the Architect keeps: set one to his voice on the log in People."],
   give: ["Give something to the world", "Nothing is waiting to be given. What you make goes under Gifts below."],
   seen: ["Be seen doing good", "There is nowhere to be seen."],
   bury: ["Bury it", "There is nothing to hide."],

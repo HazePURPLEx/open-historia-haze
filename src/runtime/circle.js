@@ -43,7 +43,8 @@ export const STANDINGS = Object.freeze(["hostile", "cold", "neutral", "warm", "c
 export const CIRCLE_STATUSES = Object.freeze(["active", "wounded", "missing", "captured", "exposed", "retired", "dead"]);
 // `told`: how many of them the AI is told of. (There were 120 cards and no more, all of them told: with up to three new people a skip a life of some years filled them,
 // and whoever he met after that had no card.)
-export const CIRCLE_MOST = Object.freeze({ people: 400, told: 120, deeds: 40 });
+// (And 400 cards till the Architect's web: the women on it have cards, and must not use up everybody else's room. docs/integration/the-architect/web.md.)
+export const CIRCLE_MOST = Object.freeze({ people: 1000, told: 120, deeds: 40 });
 // What a card's fields hold at most.
 // (`met`, where and how he met them, and `relationship`, how things are between them in a word or two: kept here for
 // everyone, the one record of a person that the household's contacts and profiles share: runtime/people.js.)
@@ -402,7 +403,7 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
     // Filed as a friend ("group: friend"): that is what they are to him, unless they are more.
     else if (group === "friend" && !worksForHim(next) && ["", "met", "known", undefined].includes(next.stage)) next = withStage(next, "friend", date);
     // A skip adds to the People only somebody its events had him meet: he has met them, whether or not the line said so (they were
-    // under "Haven't met", and couldn't be texted: BUGS.md B-471).
+    // under "Haven't met", and couldn't be texted: BUGS.md B-479).
     if (skip && !found && next.group === "people" && !next.stage) next = withStage(next, "met", date);
     const deed = oneLine(fields.deed, 300);
     if (deed) next.deeds = [...list(base.deeds), { date: dateOf(fields.date) || date, text: deed }];

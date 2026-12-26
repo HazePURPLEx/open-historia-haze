@@ -119,3 +119,9 @@ test("a vote nothing was told of has words for him, and the AI's own beside them
   assert.equal(electionOwedNote({ polity: "Taiwan", earliestDate: "2016-01-16", latestDate: "2016-01-16" }).text, "Taiwan should have voted on 16 January 2016, and nothing was told of it. A later time skip still can.");
   assert.equal(electionOwedNote({ polity: "Peru", earliestDate: "2016-04-01", latestDate: "2016-06-30" }).text, "Peru should have voted by 30 June 2016, and nothing was told of it. A later time skip still can.");
 });
+
+test("one field left out of something that is carried out all the same is not told as its loss", () => {
+  assert.match(schemaRemovalNote({ kind: "property", path: "$.events[0].impacts.markerOps[0].marker.status" }).text, /malformed part/);
+  assert.match(schemaRemovalNote({ kind: "item", path: "$.events[0].impacts.markerOps[0]" }).text, /something built on the map/);
+  assert.match(schemaRemovalNote({ kind: "property", path: "$.events[0].impacts.markerOps" }).text, /something built on the map/);
+});

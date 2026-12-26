@@ -20,6 +20,7 @@ import { movementsOf } from "./movements.js";
 import { pressOfficerOf } from "./press.js";
 import { seatsOf } from "./races.js";
 import { buildsOf, keepsSchedule, progressKey } from "./schedule.js";
+import { LEVELS, openDoors } from "./theWeb.js";
 import { CITIES } from "./turf/areas.js";
 import { gangsOf, menWithHim } from "./turf/ground.js";
 import { EARNING_STAGES } from "./ventures.js";
@@ -89,6 +90,8 @@ export const lifeReached = (after, once) => {
     for (const lover of secretAffairs(after)) once(`a:${idOf(lover)}`, { what: "affair", why: `You and ${lover.name}, and nobody knows` });
     const his = list(h.lovers).filter((lover) => lover?.voice === "architect" && lover.status !== "ended");
     for (const kind of REACHES) if (his.some((lover) => list(lover.reach).includes(kind))) once(`r:${kind}`, { what: "powerReached", why: `Your reach: ${kind}` });
+    // (And the doors of his web that work for him: each the first time, and each level above the first it comes to.)
+    for (const one of openDoors(after)) { once(`r:${one.door}`, { what: "powerReached", why: `Your reach: ${one.door}` }); for (let level = 2; level <= one.level; level += 1) once(`l:${one.door}:${level}`, { what: "doorHigher", why: `Your reach: ${one.door}, ${LEVELS[level].toLowerCase()}` }); }
     // The Paragon is loved, and hides the rest.
     child(legitimate, "kp", (one) => ({ what: "childNamed", why: `${one.name || `${one.mother}'s child`} has your name` }));
     for (const bride of list(h.brides)) once(`w:${idOf(bride)}`, { what: "wedding", date: bride.since, why: `You married ${bride.name}` });

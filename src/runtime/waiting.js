@@ -19,7 +19,9 @@ const crisis = (world) => (Array.isArray(world?.countrySums) ? world.countrySums
 });
 // Somebody in his life who came to him for help with what they want (wants.js).
 const people = (world, { date }) => askedLately(world?.circle?.people, date).map((person) => ({ id: `person:${person.id}`, what: `${person.name}: ${person.wants || "wants your help"}` }));
-const SOURCES = [crisis, people];
+// Whom one of his web would introduce him to (webWorks.js): each for its month, as somebody's want is, met or not.
+const brought = (world, { date }) => (Array.isArray(world?.web?.brought) ? world.web.brought : []).filter((one) => { const gone = one?.date && date ? diffGameDays(one.date, date) : null; return gone !== null && gone >= 0 && gone < 30; }).map((one) => ({ id: `web:${one.id}`, what: "Somebody a woman of yours would introduce you to" }));
+const SOURCES = [crisis, people, brought];
 
 export const waitingFor = (world, { date = "" } = {}) => {
   const seen = new Set();

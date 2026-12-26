@@ -85,7 +85,7 @@ test("a time skip adds those its events name with an add line, as many as there 
   assert.ok(findPerson(c, "C"));
 });
 
-// Four people his month had him meet were under "Haven't met" and couldn't be texted (BUGS.md B-471): the line has no word for it.
+// Four people his month had him meet were under "Haven't met" and couldn't be texted (BUGS.md B-479): the line has no word for it.
 test("somebody a time skip adds to the People has been met; one who works for him keeps no such word", () => {
   const filed = fileCircleSkipLines({ circle: roster() }, [
     "circle add | name: Dana Okoro | group: people | role: runs the fair | where: Hackney | standing: warm",

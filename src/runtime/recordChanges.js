@@ -45,8 +45,9 @@ import { regionsMoved, withRegionsBack } from "./regions/days.js";
 import { normalizeRegions } from "./regions/kept.js";
 import { officesMoved, withOfficesKept } from "./leadersChanged.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
+import { normalizeWeb, webMoved } from "./theWeb.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "offices", "gangs", "taken"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "offices", "gangs", "taken", "web"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -61,6 +62,8 @@ const NORMALIZE = {
   laws: normalizeLaws,
   // How the gangs stand with him, his fights and what he runs on his streets (turf/ground.js, turf/trade.js).
   gangs: gangsKept,
+  // The Architect's web (theWeb.js).
+  web: normalizeWeb,
   // Who has drunk, smoked or taken something today (taking.js).
   taken: takenKept,
   lifeThreads: value => ({ dropped: droppedThreads(value) }),
@@ -579,6 +582,7 @@ const NOTES_OF = {
   laws: () => ["Legislation updated"],
   // What he did for a side of a vote (votes.js), and how his country feels about its government (countrySums.js).
   gangs: gangsMoved,
+  web: webMoved,
   taken: takenMoved,
   votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"], warOrders: () => ["Your part in a war changed"], hisUnits: unitsMoved, hisSpace: spaceMoved, hisFormations: () => ["Your formations changed"],
   offices: (before, after) => Object.entries(officesMoved(before, after)).slice(0, 4).map(([country, was]) => {

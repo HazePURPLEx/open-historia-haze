@@ -11,6 +11,7 @@ import { ROMANTIC_STAGES, STAGES, atWork, neverMet, saysStage, worksForHim } fro
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { arrangementPeople, canRateLooks, personLines, personOf, togetherWith, withRecord } from "../../../runtime/household.js";
 import { cardRoleOf, peopleListsOf } from "../../../runtime/people.js";
+import { keepsPerson } from "../../../runtime/person.js";
 import { lifeOf } from "../../../runtime/personalLife.js";
 import { askAdvisor, commandText } from "../../../runtime/quickCommands.js";
 import { isFollowing, withFollow } from "../../../runtime/rostraPeople.js";
@@ -30,6 +31,7 @@ import { Link } from "../window/Link.jsx";
 import { herSentence } from "../../../runtime/mirrors.js";
 import { HerSentence } from "../herSentence.jsx";
 import { LastNight } from "./LastNight.jsx";
+import { OnYourWeb } from "../web/OnYourWeb.jsx";
 import { ofYou } from "./text.js";
 import { FacePick, PhotoOr } from "./FacePhoto.jsx";
 import { leadsTo, onlyTexted, pastWith, tieOf, togetherSince } from "./model.js";
@@ -201,6 +203,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
           {together && keepsBedroom(household.bedroom) && sceneGate(world, [name], { date }).ok && <LastNight world={world} name={name} profile={kept.profile} rating={rating} date={date} />}
           {agreed.length > 0 && <><p>Agreed between you: each time skip logs the nights these cover.</p><RecordList collection="arrangements" records={agreed} household={household} locked={locked} busy={busy} write={home} empty="" adding={false} /></>}
         </Card>}
+        {alive && !young && keepsPerson(world) && <OnYourWeb name={card?.name || name} />}
         {affair.length > 0 && <Card title="The affair" at={8}><AffairsTab household={household} only={name} date={date} locked={locked} busy={busy} write={home} /></Card>}
       </div>
     </div>

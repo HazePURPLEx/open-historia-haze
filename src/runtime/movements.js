@@ -198,10 +198,10 @@ export const movementsDay = (state, { date, from }) => {
 };
 
 // --- By his word ---------------------------------------------------------------------------------------------------------------
-// Fewer behind every one of them in a country: some stay at home (standoff.js).
-export const withFewer = (world, country, part) => {
+// Fewer behind every one of them in a country: some stay at home (standoff.js). `spared`: how much of a province's lose nobody (policeDoor.js).
+export const withFewer = (world, country, part, spared = () => 0) => {
   const ids = new Set(provincesOf(world).filter((one) => same(one.country, country)).map((one) => one.id));
-  return withMovements(world, movementsOf(world).map((one) => (one.backers ? { ...one, backers: { ...one.backers, by: Object.fromEntries(Object.entries(one.backers.by).map(([id, n]) => [id, ids.has(id) ? Math.round(n * (1 - part)) : n])) } } : one)));
+  return withMovements(world, movementsOf(world).map((one) => (one.backers ? { ...one, backers: { ...one.backers, by: Object.fromEntries(Object.entries(one.backers.by).map(([id, n]) => [id, ids.has(id) ? Math.round(n * (1 - part * (1 - spared(id)))) : n])) } } : one)));
 };
 // Begun, or begun in one more place: { world, note } or { world, problem }.
 export const withMovementIn = (world, { name = "", creed = "", place = "" } = {}, { date = "" } = {}) => {

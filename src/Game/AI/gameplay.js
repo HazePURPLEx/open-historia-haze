@@ -395,6 +395,9 @@ import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
+import { warmed, womenOf } from "../../runtime/theWeb.js";
+import { fileWebSkipLines, herWebText, warmerIn, webBlock } from "../../runtime/webTold.js";
+import { introductionsDue } from "../../runtime/webWorks.js";
 import { fileHouseholdReply, prepareHouseholdFiling } from "./householdFiling.js";
 import { fileHisActionLines } from "./hisActionFiling.js";
 import { actionsLeft, hisRecordsBlock, laterPartRule, splitHisLines } from "../../runtime/hisActionLines.js";
@@ -672,6 +675,8 @@ import {
   PROJECT_OPS,
   projectOpKind,
   dissolvePolity,
+  dissolveDefeatedGroups,
+  settleEndedGroups,
 } from "../../runtime/gameState.js";
 import { advancePoliticalBackgroundSimulation, describePoliticalBackgroundResult } from "../../runtime/politicalBackground.js";
 import { refreshPowerStatusForTurn } from "../../runtime/powerStatus.js";
@@ -1609,19 +1614,36 @@ const settleWarEndings = async (world, baseWorld, answer, { date = "" } = {}) =>
   if (!entries.length || !answer) return world;
   const catalog = await loadRegionCatalog().catch(() => []);
   const knownPolity = knownPolitiesOf(world, catalog);
-  const read = readWarEndings(answer, entries, { knownPolity });
+  // A group's land is never a group's to take (groups.js: a group owns none), so
+  // no group is named an heir to a dissolved state's land.
+  const isLiveGroupName = (name) => Boolean(groupPartyKey(world, name));
+  const read = readWarEndings(answer, entries, { knownPolity: (name) => (isLiveGroupName(name) ? "" : knownPolity(name)) });
   if (!read.length) return world;
   let next = { ...world, wars: recordWarEndings(world?.wars, read, { date }) };
   logDebugEvent("turn", `Wars' outcomes recorded: ${read.map((entry) => `${entry.warId}: ${entry.lost.length ? `${entry.lost.join(", ")} lost` : "neither side lost"}${entry.dissolved ? `, ${entry.dissolved} dissolved` : ""}`).join("; ")}.`, read);
+  // A group told dissolved in its defeat ends through the one door every group
+  // ends by (gameState.js dissolveGroup): its units, area, wars, relations and
+  // deals go with it. A group that is also a polity (the player's, a seat's) is
+  // refused there, as everywhere. A group is no polity on the map, so the
+  // polities' door below never saw it, and a beaten group stayed on the map.
+  const groupsToEnd = read.filter((entry) => entry.dissolved && isLiveGroupName(entry.dissolved));
+  if (groupsToEnd.length) {
+    const settled = dissolveDefeatedGroups(next, groupsToEnd, { date });
+    next = settled.world;
+    for (const { name, ended } of settled.results) {
+      logDebugEvent("turn", ended ? `${name} was dissolved after its defeat.` : `${name} was told dissolved, and its dissolution was refused.`);
+    }
+  }
   const gone = (name) => normalizeString(next?.polityOverrides?.[name]?.status).toLowerCase() === "dissolved";
-  const toEnd = read.filter((entry) => entry.dissolved && knownPolity(entry.dissolved) && !gone(knownPolity(entry.dissolved)));
+  const toEnd = read.filter((entry) => entry.dissolved && !isLiveGroupName(entry.dissolved) && !groupsToEnd.includes(entry)
+    && knownPolity(entry.dissolved) && !gone(knownPolity(entry.dissolved)));
   if (!toEnd.length) return next;
   next = normalizeWorldState(structuredClone(next));
   for (const entry of toEnd) {
     const code = knownPolity(entry.dissolved);
     if (gone(code)) continue;
     const heirs = (entry.landTo.length ? entry.landTo : entry.won.map(knownPolity))
-      .filter((name) => name && !gone(name) && name.toLowerCase() !== code.toLowerCase());
+      .filter((name) => name && !gone(name) && name.toLowerCase() !== code.toLowerCase() && !groupPartyKey(next, name));
     if (!heirs.length) {
       logDebugEvent("turn", `${code} was told dissolved, but no power on the map took its land: it stands.`);
       continue;
@@ -3599,7 +3621,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if ((keepsCircle(world) || keepsCharacter(world) || personalScreensOn()) && !amendRetry) {
     const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
     const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : "";
-    const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate), from, to, about: normalizeString(variables?.plannedActions), room: roomIn(world, { from, to: to || addGameDays(from, 30) }), powerful: statsAtWork(world).onePowerful });
+    const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate), from, to, about: normalizeString(variables?.plannedActions), room: Math.max(0, roomIn(world, { from, to: to || addGameDays(from, 30) }) - introductionsDue(world, { from, to: to || addGameDays(from, 30) })), powerful: statsAtWork(world).onePowerful });
     if (people) blocks.push(people);
   }
   // His ventures (runtime/ventures.js): his channels, games, apps and the rest, with the work he planned on each.
@@ -3657,10 +3679,14 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     const home = skipHouseholdBlock(world.household, { leader: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) });
     if (home) blocks.push(home);
     // His affairs (runtime/affairs.js), and the line that changes how one stands.
-    const affairs = affairsBlock(world.household, { leader: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate), skip: true });
+    const onWeb = womenOf(world).map((one) => one.name);
+    const affairs = affairsBlock(world.household, { leader: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate), skip: true, onWeb });
     if (affairs) blocks.push(`${affairs}\n${SKIP_AFFAIR_RULE}`);
-    const ledger = shadowLedgerBlock(world.household, { date: normalizeString(game?.gameDate), skip: true });
+    const ledger = shadowLedgerBlock(world.household, { date: normalizeString(game?.gameDate), skip: true, onWeb });
     if (ledger) blocks.push(ledger);
+    // And whoever is on his web (runtime/webTold.js), told there and in neither of the two above.
+    const web = webBlock(world, { date: normalizeString(game?.gameDate), about: normalizeString(variables?.plannedActions), skip: true });
+    if (web) blocks.push(web);
     // And the line for a night with a woman already his (runtime/skipNights.js).
     const nights = keepsPerson(world) ? skipNightsBlock(world, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) }) : "";
     if (nights) blocks.push(nights);
@@ -7791,6 +7817,7 @@ const resolveRegionTransfers = async (containers, world, {
           candidates: [],
           unknownOwner,
           knownOwners: knownOwnerLabels,
+          transferIndex,
         });
         continue;
       }
@@ -7896,6 +7923,7 @@ const resolveRegionTransfers = async (containers, world, {
           path,
           candidates: regionsOwnedBy(transfer?.fromCode),
           reason: `implicit whole-country expansion would move ${expanded.length} regions; use wholeCountry:true or an exact region`,
+          transferIndex,
         });
         continue;
       }
@@ -9788,7 +9816,7 @@ const runProjectsEngine = async ({ baseWorld, world, colors, fromDate, toDate, h
     }
   }
   let nextColors = colors;
-  const renamedPolities = [];
+  const renamedPolities = [], landless = [];
   if (released.territory.length) {
     // Project completion effects have already been latched in nextWorld. The
     // map mutation must be part of the SAME unwritten turn: a failed region
@@ -9796,6 +9824,12 @@ const runProjectsEngine = async ({ baseWorld, world, colors, fromDate, toDate, h
     // stats/effectsAppliedAt while losing the intended territorial result.
     const settled = await settleProjectTerritoryWorld({
       entries: released.territory,
+      // Land a plan named that cannot be given (no such region, or its holder no longer holds it): that part of the
+      // completion is not carried out, and he is told so.
+      onUnresolved: ({ entry, reason }) => {
+        if (!landless.includes(entry.project)) landless.push(entry.project);
+        logDebugEvent("turn", `"${entry.project}" was finished, but the land it named could not be given: ${reason}. That part of its completion was left out.`, undefined, { problem: true });
+      },
       world: nextWorld,
       colors: nextColors,
       round,
@@ -9836,7 +9870,7 @@ const runProjectsEngine = async ({ baseWorld, world, colors, fromDate, toDate, h
       effects: released.applied.map((entry) => `${entry.owner} · ${entry.project}: ${entry.effect.type} ${entry.effect.stat ?? entry.effect.name ?? entry.effect.country ?? ""} ${entry.effect.change ?? ""}`),
     }, { verbose: true });
   }
-  return { world: nextWorld, colors: nextColors, renamedPolities };
+  return { world: nextWorld, colors: nextColors, renamedPolities, landless };
 };
 
 const applySimulationResult = async ({
@@ -10513,6 +10547,10 @@ const applySimulationResult = async ({
   // `let`: a Project the board pass completes can recolour a polity too.
   let nextColors = impactMerge.colors;
   let impactedWorld = applyNativeCapitalOutcomes(authoredNativeOutcomes, impactMerge.world);
+  // A save from before every group ended through one door: a group an earlier
+  // event dissolved whose units, war or relations the world still carries ends
+  // now, read from the campaign's own events (gameState.js settleEndedGroups).
+  impactedWorld = settleEndedGroups(impactedWorld, [...normalizeArray(baseEvents), ...normalizeArray(freshEvents)]);
   // EXPERIMENT, in the lab: where the lab's own staff leads the land war (frontsGate.js strategyNetOn), the
   // countries nobody plays have an engineer too (runtime/fronts/engineer.js): one outmatched on a battlefield has
   // a fortified line built behind its front, by the very op a person's war room sends, on its own ground only.
@@ -11172,6 +11210,7 @@ const applySimulationResult = async ({
   });
   worldWithImpacts = settleNativeAgreementPayments(projectsRun.world,agreementCash.sources,nextGame.gameDate,applyCountryStatPatchToWorld);
   nextColors = projectsRun.colors;
+  for (const name of normalizeArray(projectsRun.landless)) noteReceipt(receipt, "dropped", `The project "${name}" was finished, but the land it named could not be given.`, receiptPlayerNote("projectLandNotGiven", { name }));
   // The person the player plays pays his projects from his own Fortune (runtime/personFunds.js): what they were paid
   // this period comes out of it, with a line in his ledger. Nothing for a country or a group.
   {
@@ -11409,7 +11448,7 @@ const applySimulationResult = async ({
     }
     // What the period did to his inner circle and friends, from the same lines (runtime/circle.js).
     const circleBefore = worldWithImpacts.circle;
-    const filedPeople = fileCircleSkipLines(worldWithImpacts, skipLines, { robot: (name) => Boolean(robotNamed(worldWithImpacts, name)), date: normalizeString(nextGame.gameDate), room: roomIn(baseWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) }) });
+    const filedPeople = fileCircleSkipLines(worldWithImpacts, skipLines, { robot: (name) => Boolean(robotNamed(worldWithImpacts, name)), date: normalizeString(nextGame.gameDate), room: Math.max(0, roomIn(baseWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) }) - introductionsDue(baseWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) })) });
     recordEffectsApplied ||= Boolean(filedPeople.changed);
     worldWithImpacts = filedPeople.world;
     // How his affairs stand after the period, from the same lines (runtime/affairs.js): ended, found out, paused.
@@ -11419,6 +11458,11 @@ const applySimulationResult = async ({
       worldWithImpacts = filedAffairs.world;
       if (filedAffairs.notes.length) logDebugEvent("turn", `Affairs: ${filedAffairs.notes.join("; ")}.`, undefined, { verbose: true });
     }
+    // And what those of his web do for him, and what a partner has found out (runtime/webTold.js): of nobody who isn't his yet.
+    const filedWeb = fileWebSkipLines(worldWithImpacts, skipLines, { date: normalizeString(nextGame.gameDate) });
+    recordEffectsApplied ||= filedWeb.changed;
+    worldWithImpacts = filedWeb.world;
+    if (filedWeb.notes.length) logDebugEvent("turn", `Web: ${filedWeb.notes.join("; ")}.`, undefined, { verbose: true });
     // How his feuds and turf stand after the period, from the same lines (runtime/warlordsLedger.js).
     {
       const filedLedger = fileLedgerSkipLines(worldWithImpacts, skipLines, { date: normalizeString(nextGame.gameDate) });
@@ -15174,6 +15218,8 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     // (Only one who has had him as that man: what he wears now is not seen in a text.)
     (knownToHerAs({ ...world.character, wearing: "" }, author) ? knownAsText({ ...world.character, wearing: "" }, author) : ""),
     herFormsBlock(world, author) ? `Between the two of you, as it stands:\n${herFormsBlock(world, author)}` : "",
+    // (One of his web he is after: what she misses and likes, and the word for how it went, with the answer she gives anyway: runtime/webTold.js.)
+    first ? "" : herWebText(world, author, { date: normalizeString(bundle.game?.gameDate), list: "records" }),
     kept,
   ] : [];
   const card = author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
@@ -15219,14 +15265,15 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
 };
 // Someone's text filed with all it settles (runtime/phoneReplies.js): the plan on his schedule, how they see him. Told in
 // the history of changes where it changed a record, so it can be undone there. [what changed]
-const fileTextAnswer = async (person, payload, { campaign, date, round, player, call = "" }) => {
+// `went`: how it went, in her own word, for one of his web he is after (runtime/theWeb.js warmed).
+const fileTextAnswer = async (person, payload, { campaign, date, round, player, call = "", went = "" }) => {
   let did = [];
   await mutateWorldState((latest) => {
     if (leftCampaign(campaign)) return null;
     const answered = withTextAnswer(latest, person, payload, { date, round, call });
     did = answered.did;
-    const next = withHeat(withPhoneText(answered.world, answered.world.phone), person.author, payload?.heat, date);
-    return did.length ? withRecordChange(latest, next, { source: `Text from ${person.author}`, date, round, player }) : next;
+    const heated = withHeat(withPhoneText(answered.world, answered.world.phone), person.author, payload?.heat, date), next = went ? warmed(heated, person.author, went, { date }).world : heated;
+    return did.length || next !== heated ? withRecordChange(latest, next, { source: `Text from ${person.author}`, date, round, player }) : next;
   });
   return did;
 };
@@ -15269,9 +15316,9 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
     variables,
     validatePayload: (candidate) => (typeof candidate?.text === "string" ? "" : "text must be a string (empty to leave it on read)."),
   });
-  const payload = built ? { ...said, ...ROBOT_ANSWER } : said, reply = normalizeString(payload?.text);
+  const heard = warmerIn(said?.records), payload = built ? { ...said, ...ROBOT_ANSWER } : { ...said, records: heard.lines }, reply = normalizeString(payload?.text);
   if (!reply) return { replied: false, reply: "" };
-  const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role), ...robot }, payload, { campaign, date, round, call, player: normalizeString(bundle.game?.country) });
+  const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role), ...robot }, payload, { campaign, date, round, call, went: built ? "" : heard.word, player: normalizeString(bundle.game?.country) });
   // What a keeper of his records changed in them (only theirs to change: householdFiling.js checks who it is).
   const lines = normalizeArray(offer ? withoutTakes(payload?.records) : payload?.records).map(normalizeString).filter(Boolean).join("\n");
   if (offer && !built && saidYes(payload?.records)) await mutateWorldState((latest) => {
@@ -15491,6 +15538,8 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
       // And the one position that is hers (runtime/herSpot.js), as they come to it.
       ending ? "" : spotText(scene, world.household, move, { closeness: ahead?.how?.closeness }),
       ending || turn?.sexual === false ? "" : hintText(world, scene, date),
+      // One of his web he is after, alone with him: what she misses and likes, and her word for how it went (runtime/webTold.js).
+      ending || names.length !== 1 ? "" : herWebText(world, names[0], { date, list: "kept" }),
       // Her turn, decided by the game from who she is and how she is now, and what the last meeting left (runtime/sceneDrive.js).
       ending ? "" : turn?.group ? groupTurnText(world, scene, turn, { date }) : turnText(turn, drive, names[0]),
       !ending && drive && !scene.beats.length ? lastEncounterText(world, names[0], { date, except: scene.id }) : "",
@@ -15606,6 +15655,8 @@ export const playSceneBeat = async ({ move = "", how: howAsked = null, bet: betA
       variables,
       validatePayload: (candidate) => (normalizeString(candidate?.text) ? "" : "text must hold the beat."),
     });
+    const heard = warmerIn(payload.kept);
+    payload.kept = heard.lines;
     let saved = null;
     const committed = await mutateWorldState(async (latest) => {
       if (!stillHere()) return null;
@@ -15623,7 +15674,8 @@ export const playSceneBeat = async ({ move = "", how: howAsked = null, bet: betA
       const pushed = withNight(answered, nightAhead(latest, from, { asked, how, date, turn: played }), { world: latest, scene: from, how: answered.how, date });
       saved = normalizeScene({ ...withSceneBeat(from, withActsPlayed(pushed, latest.household)), ...(again ? {} : { protection }) });
       // The encounter as the next meeting reads it, rewritten from the beats (runtime/sceneDrive.js).
-      return withEncounterKept({ ...latest, scene: saved }, saved, { date: normalizeString(liveGame.gameDate) });
+      const kept = withEncounterKept({ ...latest, scene: saved }, saved, { date: normalizeString(liveGame.gameDate) });
+      return heard.word && now.with.length === 1 ? warmed(kept, now.with[0], heard.word, { date: normalizeString(liveGame.gameDate) }).world : kept;
     }, hasActorControl(bundle.game) ? playerWriteOptions(bundle.game, campaign) : undefined);
     if (!committed || !saved) throw new Error("The scene changed before this response could be saved. No changes from the response were kept.");
     return saved;
@@ -15926,7 +15978,7 @@ const projectMeansText = (world, owner, statDefinition) => {
   } else if (gdp > 0) {
     lines.push(`Canonical GDP ${readableFigure(gdp)} USD a year. Project budget ${readableFigure(means.budget)} USD a month, of which its running projects take ${readableFigure(means.committed)} USD; one project may cost at most ${readableFigure(means.budget * COST_SHARE_OF_BUDGET_MOST)} USD a month. All these amounts use constant 2026 USD accounting, not domestic currency.`);
   } else {
-    lines.push("No native GDP baseline is assessed: paid Projects cannot claim funding. Give any proposed monthlyCost in constant 2026 USD, not an invented domestic-currency amount or a promise of available money.");
+    lines.push("Its economy is not assessed: its projects work at their planned pace and nothing is paid. Give monthlyCost in constant 2026 USD, what it would really cost, not an invented domestic-currency amount.");
   }
   lines.push(`How fast it can work, from its economy and stability: ${means.capacity} (1 is an ordinary state).`);
   const figures = [];
@@ -22773,6 +22825,8 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       merged.loop.given.settled = votesTold(passed.world, world);
       // (And what a country he has demanded did to him, to be put right by the days as the turn leaves them.)
       merged.loop.given.standoffs = passed.events.filter(isStandoff);
+      // (And what those of his web did for him, which the turn does again as it was told: runtime/webWorks.js.)
+      merged.loop.given.web = normalizeArray(passed.web);
       merged.events = [...merged.events, ...passed.events];
       if (passed.notes.length) logDebugEvent("turn", `Votes: ${passed.notes.join("; ")}.`);
     }

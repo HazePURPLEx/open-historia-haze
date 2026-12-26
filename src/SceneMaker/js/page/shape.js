@@ -1,7 +1,7 @@
 // Shaping somebody by hand: the brushes that pull, swell, shrink, smooth and flatten them anywhere, and parts drawn straight onto them.
 // What the brushes did is kept with the person as look.sculpt (sculpt.js); what is drawn is one of their extras (parts.js, `free`).
 // The mouse comes from hold.js: down, move, step (once for each picture drawn) and up; hover while nothing is pressed.
-import { button, choice, el } from "./ui.js"; import { copy } from "./scene.js"; import { newId } from "./keep.js"; import { wordsFor } from "./hold.js"; import { headWords } from "./heads.js"; import { packSculpt } from "../people/sculpt.js";
+import { button, choice, el } from "./ui.js"; import { copy } from "./scene.js"; import { newId } from "./keep.js"; import { wordsFor } from "./hold.js"; import { can, headWords } from "./heads.js"; import { packSculpt } from "../people/sculpt.js";
 const BRUSHES = [["pull", "Pull", "Drag to pull it out or push it in, the way you drag."], ["swell", "Swell", "Hold and move over it: it grows."], ["shrink", "Shrink", "Hold and move over it: it gets thinner."], ["smooth", "Smooth", "Rub over it to take lumps and creases out."], ["flatten", "Flatten", "Rub over it to press it flat."]];
 const SVG = "http://www.w3.org/2000/svg", AROUND = 48;
 
@@ -32,7 +32,7 @@ export const createShapePanel = (app, crew) => {
   // Whatever of them is in front there: their own skin, or a limb that was put on them. `only`: a stroke stays on what it began on.
   const meet = (x, y, only = null) => { const ray = stage.rayAt(x, y); let best = null; for (const clay of only ? [only] : [person().clay, ...app.pieces.clays(app.who)]) { const hit = clay.hit(ray); if (hit && (!best || hit.far < best.far)) best = { ...hit, clay }; } return best && !(best.clay === person().clay && onHead(best)) ? best : null; };
   // (with one of his whole heads on, our own is still there underneath, unseen: nothing to take hold of)
-  const onHead = (hit) => { if (!app.headOn(app.who)) return false; const d = person().figure.data; d.headOnly ??= (() => { const body = new Set(d.bodyV); return new Set([...d.headV].filter((v) => !body.has(v))); })(); return hit.from.some((v) => d.headOnly.has(v)); };
+  const onHead = (hit) => { if (can(app.headOn(app.who), "shape")) return false; const d = person().figure.data; d.headOnly ??= (() => { const body = new Set(d.bodyV); return new Set([...d.headV].filter((v) => !body.has(v))); })(); return hit.from.some((v) => d.headOnly.has(v)); };
   const press = (x, y) => {
     const hit = meet(x, y); if (!hit) return false; const { clay } = hit; app.begin();
     stroke = { kind: "brush", hit, clay, start: clay.off?.slice() || null, at: [x, y], to: [x, y], last: performance.now(), took: brush.key === "pull" ? clay.under(hit, brush.size) : null, free: true, did: false }; ringFor(hit); return true;
@@ -72,7 +72,7 @@ export const createShapePanel = (app, crew) => {
     redraw = show; const w = app.who, W = wordsFor(w), top = [both(() => { chosen = null; clear(); show(); }), tabs("shape", [["brush", "Shape"], ["draw", "Draw a part"]])];
     if (tab() === "brush") {
       const words = el("p", {}, BRUSHES.find(([k]) => k === brush.key)[2]);
-      return [...top, group("Brush", chips("Brush", BRUSHES.map(([k, l]) => [k, l]), () => brush.key, (k) => { brush.key = k; show(); }), words, app.headOn(w) && el("p", { class: "ownhead" }, headWords(W).shape)),
+      return [...top, group("Brush", chips("Brush", BRUSHES.map(([k, l]) => [k, l]), () => brush.key, (k) => { brush.key = k; show(); }), words, !can(app.headOn(w), "shape") && el("p", { class: "ownhead" }, headWords(W).shape)),
         el("div", { class: "group" }, slide({ label: "Size", min: Math.sqrt(.01), max: Math.sqrt(.4), step: .002, get: () => Math.sqrt(brush.size), set: (v) => { brush.size = v * v; }, begin: null, end: null, words: (v) => `${(v * v * 200).toFixed(v * v < .05 ? 1 : 0)} cm across` }), slide({ label: "Strength", min: .05, max: 1, step: .05, get: () => brush.much[brush.key], set: (v) => { brush.much[brush.key] = v; }, begin: null, end: null, words: (v) => `${Math.round(v * 100)}%` }), app.toggle("Same on both sides", () => brush.both, (v) => { brush.both = v; clear(); })),
         el("div", { class: "pair" }, button("Undo", app.undo, { icon: "undo" }), button("Start again", () => { if (!look().sculpt && !look().pieces?.on.some((r) => r.sculpt)) { over.say(`${W.He} hasn't been shaped yet.`); return; } app.edit(() => { const l = look(); delete l.sculpt; if (l.pieces) { l.pieces = copy(l.pieces); for (const r of l.pieces.on) delete r.sculpt; } }, { people: w }); clear(); over.say(`All of ${W.his} shaping is gone.`, { label: "Undo", act: app.undo }); }, { icon: "round" })),
         el("p", {}, `Work anywhere on ${W.him}, clothes or not. To turn ${W.him}, drag beside ${W.him} or with the right button; the wheel comes nearer.`)];

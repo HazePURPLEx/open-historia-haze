@@ -66,7 +66,7 @@ const AffairForm = ({ lover, identities, busy, onSave, onCancel, adding = false 
       <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.4rem" }}><input type="checkbox" checked={values.bride === true} onChange={(event) => { const on = event.target.checked; set("bride", on); }} /><span>She is a Bride</span></label>
       {choice("status", "How it stands", AFFAIR_STATUSES.map((status) => [status, STATUS_LABEL[status]]))}
       {text("why", "Why it changed (if it did)")}
-      {choice("voice", "The voice it answers to", [["", "None yet"], ...AFFAIR_VOICES.map((voice) => [voice, VOICE_LABEL[voice]])])}
+      {choice("voice", "The voice it answers to", [["", "None yet"], ...AFFAIR_VOICES.filter((voice) => voice !== "architect" || values.voice === voice).map((voice) => [voice, VOICE_LABEL[voice]])])}
       {text("cheatingOn", "Her partner")}
       {text("partnerRole", "Who he is")}
       {choice("tie", "They are", PARTNER_TIES.map((tie) => [tie, TIE_LABEL[tie]]))}
@@ -188,7 +188,7 @@ export const AffairsTab = ({ household, date = "", locked, busy, write, fmt = mo
           if (await write((h) => withRecord(h, "lovers", { ...values, name: String(values.name).trim(), status, stages: [{ date, status, why: why || "" }] }))) setAdding(false);
         }} />
       )}
-      {every.length === 0 && !adding && <div style={{ ...soft, margin: "0.5rem 0" }}>No affairs yet. Add one here, or your Advisor files one when it starts in the story; a lover who is neither your Bride nor your girlfriend shows here too. Set an affair's voice to Architect and her family joins the Shadow Ledger, on the You screen.</div>}
+      {every.length === 0 && !adding && <div style={{ ...soft, margin: "0.5rem 0" }}>No affairs yet. Add one here, or your Advisor files one when it starts in the story; a lover who is neither your Bride nor your girlfriend shows here too. Put her on your web, on the Architect's page, and her family stands there too.</div>}
       {live.map((affair) => <AffairCard key={affair.lover.id} affair={affair} date={date} fmt={fmt} locked={locked} busy={busy} write={write} identities={identities} onOpen={onOpen} />)}
       {past.length > 0 && <div style={{ ...soft, fontWeight: 700, margin: "0.9rem 0 0.5rem" }}>Ended or found out</div>}
       {past.map((affair) => <AffairCard key={affair.lover.id} affair={affair} date={date} fmt={fmt} locked={locked} busy={busy} write={write} identities={identities} onOpen={onOpen} />)}

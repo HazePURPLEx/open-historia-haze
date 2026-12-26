@@ -1,7 +1,9 @@
 """One of his Meshy files (a head and shoulders, or a whole person; .glb) made into a head the scene maker puts on our own body:
   python3 head.py sophie his-file.glb   ->  public/scene-maker/assets/people/sophie.head.bin, sophie.head-c.webp (colour), sophie.head-n.webp (slopes, and how rough)
 What has to be placed by hand for each head stands in heads.json, in the file's own measures: the middle of her left eye [x, y]; `neck`: how low it is cut and the middle of the neck [y, z];
-the corner of the mouth; the chin; an ear lobe; the colour of a shut lid (linear); `strands`: where thin locks that hang free are taken off; `lines`: boxes on the skin where what they left is wiped away.
+the corner of the mouth; the chin; an ear lobe; the colour of a shut lid (linear); `iris` [x, y, how wide, how light (linear)], in halves of the distance between the eyes, and `eyes`, its colour; `strands`: where thin locks that hang free are taken off; `lines`: boxes on the skin where what they left is wiped away.
+And where one needs it: `size` (1: the eyes as far apart as Sophie's); `bald` (it wears our hair); `tone` (its skin's colour, and what it should be); `slopes` (how much of Meshy's fine relief stays); `nostrils` [x, y, how far round], where Meshy left them the colour of skin.
+Ask Meshy for a plain top and 300k: a ribbed one takes the triangles that the face needs.
 In the .bin everything is measured in half the distance between the eyes, from the middle between them, and from the middle of the neck (z). HIS OWN MESHY FILES NEVER GO ON GITHUB; a finished head goes there when he has said yes to it."""
 import sys,os,io,json,struct; import numpy as np, cv2
 from scipy.spatial import cKDTree
@@ -18,33 +20,67 @@ def glb(path):
         v=j['bufferViews'][j['images'][j['textures'][r['index']]['source']]['bufferView']]; o=v.get('byteOffset',0); return cv2.imdecode(np.frombuffer(B[o:o+v['byteLength']],np.uint8),cv2.IMREAD_COLOR)
     A=p['attributes']; return acc(A['POSITION']).astype(float),acc(A['NORMAL']).astype(float),acc(A['TEXCOORD_0']).astype(float),acc(p['indices']).reshape(-1,3).astype(int),pic(pbr['baseColorTexture']),pic(m['normalTexture']),pic(pbr['metallicRoughnessTexture'])
 def main(key,path,*_):
-    R=json.load(open(HERE+'/heads.json'))[key]; P,N,U,I,C,S,Q=glb(path); low,nz=R['neck']; ex,ey=R['eye']; W=C.shape[0]
+    R=json.load(open(HERE+'/heads.json'))[key]; P,N,U,I,C,S,Q=glb(path); unsure=[]
+    if not all(k in R for k in('skin','eye','neck','mouth','chin','lobe','lid')):   # (what is set by hand counts first)
+        from find import find; found,unsure=find(P,N,U,I,C,R.get('_look')); found['size']=round(found['size']*(.974 if R['who']=='him' else 1),3); R={'bald':True,'slopes':.4,**found,**R}; print(key,'found:',json.dumps(found)); print(key,'not sure of:',', '.join(unsure) or 'nothing')
+        if R.get('picture') and 'tone' not in R: R['tone']=toned(R)
+        if 'tone' in R: R['skin']=bodyTone(R['tone'][1]); R['lid']=[round(float(v),3) for v in (np.array(R['tone'][1])/255)**2.2*[.80,.72,.70]]
+    low,nz=R['neck']; ex,ey=R['eye']; W=C.shape[0]; big_=ex/.0308
     w=np.unique(np.round(P,5),axis=0,return_inverse=True)[1].ravel(); n=w.max()+1; V=np.zeros((n,3)); V[w]=P; NN=np.zeros((n,3)); np.add.at(NN,w,N); NN/=np.linalg.norm(NN,axis=1,keepdims=True)+1e-9; J=w[I]
     thin=np.zeros(n,bool); s=R.get('strands')
     if s:   # a lock is skin close behind skin that faces the other way
         t=cKDTree(V); on=(V[:,1]<s['below'])&(V[:,1]>low-.005)&(abs(V[:,0])>s['out'])&(V[:,2]>s['front'])
         for i in np.where(on)[0]: k=np.array(t.query_ball_point(V[i],.010)); d=V[k]-V[i]; thin[i]=((NN[k]@NN[i]<-.35)&((d@NN[i])<-.0008)).any()
         l=connected_components(coo_matrix((np.ones(len(J)*2),(np.r_[J[:,0],J[:,1]],np.r_[J[:,1],J[:,2]])),shape=(n,n)),directed=False)[1]; big=np.argsort(-np.bincount(l)); piece=l==big[1] if len(big)>1 else thin; thin|=piece if V[piece][:,1].min(initial=9)>low-.1 else False
-    c=P[I]; keep=(c[:,:,1].max(1)>low-.010)&(thin[w][I].sum(1)<2)&(abs(c[:,:,0]).max(1)<.13)&~((c[:,:,1].max(1)<low+.003)&(abs(c[:,:,0]).max(1)>.062)); T=I[keep]
+    c=P[I]; lab=connected_components(coo_matrix((np.ones(len(J)*2),(np.r_[J[:,0],J[:,1]],np.r_[J[:,1],J[:,2]])),shape=(n,n)),directed=False)[1]; cnt=np.bincount(lab); c=P[I]; keep=(cnt[lab[J[:,0]]]>120)&(c[:,:,1].max(1)>low-.010*big_)&(thin[w][I].sum(1)<2)&(abs(c[:,:,0]).max(1)<.13*big_)&~((c[:,:,1].max(1)<low+.003*big_)&(abs(c[:,:,0]).max(1)>.062*big_)); T=I[keep]
+    while len(T)<9000: P,N,U,T,w,V,NN=rounder(P,N,U,T,w,V,NN)   # (a head that Meshy gave few triangles)
+    if R.get('tone'):   # Meshy came out darker than his picture: the skin (not eyes, brows and lashes) from the one colour to the other
+        g=np.power(np.arange(256)/255,2.2); a,b=(np.power(np.array(v[::-1])/255,2.2) for v in R['tone']); lift=np.stack([(255*np.clip(g*b[c]/a[c],0,1)**(1/2.2)).round() for c in range(3)],1).astype(np.uint8)[:,None]; f=C.astype(np.float32); m=np.clip((f.mean(2)-22)/40,0,1)*np.clip((f[...,2]-f[...,0]-8)/22,0,1); m=cv2.GaussianBlur(m,(0,0),3)[...,None]; n_=cv2.merge([cv2.LUT(C[...,c],lift[:,0,c]) for c in range(3)]); C=(f*(1-m)+n_*m).astype(np.uint8)
     # what the skin lost where a lock lay on it: each point of the picture gets its place on her, and what is darker than all round it there is wiped
     if R.get('lines'): wipe(C,S,P,N,U,T,np.array(R['lines']),W,ex,ey)
     u=np.unique(T); r=np.full(len(P),-1); r[u]=np.arange(len(u)); T=r[T]; p,nn,uv=P[u],N[u],U[u]%1.0000001
+    nk=(abs(p[:,0])<1.*ex)&(p[:,1]<low+.8*ex)&(nn[:,2]>.5); t=(uv[nk]*W).astype(int).clip(0,W-1); print('colour of the front of the neck',np.median(C[t[:,1],t[:,0]],0)[::-1])
     # only the pieces of the picture that she uses, as large as they were
-    l=connected_components(coo_matrix((np.ones(len(T)*2),(np.r_[T[:,0],T[:,1]],np.r_[T[:,1],T[:,2]])),shape=(len(u),)*2),directed=False)[1]; m=l.max()+1; lo=np.full((m,2),9.); hi=-lo; np.minimum.at(lo,l,uv); np.maximum.at(hi,l,uv); a=np.floor(lo*W).astype(int); b=np.ceil(hi*W).astype(int); wh=b-a; at=np.zeros((m,2),int); x=y=row=0
+    l=connected_components(coo_matrix((np.ones(len(T)*2),(np.r_[T[:,0],T[:,1]],np.r_[T[:,1],T[:,2]])),shape=(len(u),)*2),directed=False)[1]; m=l.max()+1; lo=np.full((m,2),9.); hi=-lo; np.minimum.at(lo,l,uv); np.maximum.at(hi,l,uv)
+    col,nor,uv=laid(C,S,Q,uv,l,m,lo,hi)
+    cv2.imwrite(OUT+f'{key}.head-c.webp',col,[cv2.IMWRITE_WEBP_QUALITY,90]); cv2.imwrite(OUT+f'{key}.head-n.webp',nor,[cv2.IMWRITE_WEBP_QUALITY,90])
+    q=(p-[0,ey,nz])/ex; f=lambda x,y,wide=.25: float(q[(abs(q[:,0]-x)<wide)&(abs(q[:,1]-y)<.12)][:,2].max()); mx,my=R['mouth'][0]/ex,(R['mouth'][1]-ey)/ex; ch=(R['chin']-ey)/ex; no=q[(abs(q[:,0])<.4)&(q[:,1]<-.3)&(q[:,1]>my)]; lobe=[R['lobe'][0]/ex,(R['lobe'][1]-ey)/ex,(R['lobe'][2]-nz)/ex]
+    k=Pack(); k.meta=dict(key=key,who=R['who'],size=R.get('size',1),bald=R.get('bald',False),skin=R['skin'],lid=R['lid'],corner=[round(mx,3),round(my,3)],low=round((low-ey)/ex,3),at=dict(lips=[0,round(my,3),round(f(0,my),3)],chin=[0,round(ch+.25,3),round(f(0,ch+.25),3)],nose=[round(float(v),3) for v in no[no[:,2].argmax()]],forehead=[0,1.25,round(f(0,1.25),3)],crown=[0,round(float(q[:,1].max()),3),0],lobe=[round(v,3) for v in lobe],eye=[1,0,round(f(1,0),3)]))
+    k.meta['slopes']=R.get('slopes',1); k.meta.update({x:R[x] for x in('iris','eyes') if x in R}); dark=np.zeros(len(q),np.uint8)
+    if R.get('nostrils'):   # Meshy left them the colour of skin: how shut in each corner there is, by looking out of it in all directions
+        x0,y0,wide=R['nostrils']; near=(abs(abs(q[:,0])-x0/ex)<wide)&(abs(q[:,1]-(y0-ey)/ex)<wide)&(q[:,2]>f(0,-.9)-1.2); tri=q[T]; tri=tri[(abs(tri.mean(1)[:,0])<1)&(abs(tri.mean(1)[:,1]-(y0-ey)/ex)<1)&(tri.mean(1)[:,2]>2.5)]; g=np.arange(240)+.5; ph=np.arccos(1-2*g/240); th=np.pi*(1+5**.5)*g; D=np.c_[np.cos(th)*np.sin(ph),np.sin(th)*np.sin(ph),np.cos(ph)]; A,E1,E2=tri[:,0],tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]
+        kk=np.unique(np.round(q,4),axis=0,return_inverse=True)[1].ravel(); ns=np.zeros((kk.max()+1,3)); np.add.at(ns,kk,nn); ns/=np.linalg.norm(ns,axis=1,keepdims=True)+1e-9
+        for i in np.where(near)[0]:
+            n_=ns[kk[i]]; d=D[D@n_>.15]; o_=q[i]+n_*.012; h=np.cross(d[:,None],E2[None]); a_=(E1[None]*h).sum(2); a_[abs(a_)<1e-12]=1e-12; s_=o_-A; u_=(s_[None]*h).sum(2)/a_; qv=np.cross(s_,E1); v_=(d@qv.T)/a_; t_=(E2*qv).sum(1)[None]/a_; hit=((u_>=0)&(v_>=0)&(u_+v_<=1)&(t_>1e-4)&(t_<.8)).any(1); c_=d@n_; dark[i]=round(255*(c_*hit).sum()/c_.sum())
+        print('nostrils:',near.sum(),'corners near,',(dark>128).sum(),'dark')
+    if R.get('nostrils'): k.add('dark',dark)
+    o=np.arange(len(q)); k.add('pos',q[o],'q16',4e-4); k.add('nor',np.round(nn*127).astype(np.int8)); k.add('uv',np.round(uv*65535).astype(np.uint16)); k.add('I',T,'tri'); size=k.save(OUT+f'{key}.head.bin'); print(key,len(q),'points',len(T),'triangles; bytes',size,*(os.path.getsize(OUT+f'{key}.head-{x}.webp') for x in 'cn')); print(json.dumps(k.meta))
+def bodyTone(rgb):
+    """The colour our own body has to have beside a picture whose skin has this one (as it is with Sophie's)."""
+    from find import lin,srgb,hexa; return hexa(srgb(lin(np.array([0xe3,0xb9,0xa6])/255)*lin(np.array(rgb)/255)/lin(np.array([221,173,150])/255))*255)
+def toned(R):
+    """Meshy often makes skin darker than the picture it was given. With that picture beside the file: from the one colour to the other."""
+    m=cv2.resize(cv2.imread(R['picture']),(512,512))[...,::-1].reshape(-1,3).astype(float); r,g,b=m.T; s=(r>g+14)&(g>b)&(r>45)&(r-b>.16*r)&(r-b<.52*r); p=np.median(m[s],0) if s.mean()>.05 else None; own=R['tex']; return [own,[round(float(v),1) for v in np.array(p)]] if p is not None and p.sum()>sum(own)*1.02 else [own,own]
+def rounder(P,N,U,T,w,V,NN):
+    """Every triangle becomes four, and the new corners go out to where the skin would be, by how it is turned at both ends. The seams of the picture stay shut."""
+    E=np.sort(np.r_[T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]],1); e,inv=np.unique(E,axis=0,return_inverse=True); inv=inv.ravel(); a,b=w[e[:,0]],w[e[:,1]]; na,nb=NN[a],NN[b]; pa,pb=V[a],V[b]; m=(pa+pb)/2; dot=lambda x,y:(x*y).sum(1,keepdims=True)
+    out=(m-dot(m-pa,na)*na+m-dot(m-pb,nb)*nb)/2; k=np.clip((dot(na,nb)-.3)/.4,0,1)*.8; m=m+(out-m)*k; n=na+nb; n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9; o=N[e[:,0]]+N[e[:,1]]; o/=np.linalg.norm(o,axis=1,keepdims=True)+1e-9
+    we,wi=np.unique(np.sort(np.c_[a,b],1),axis=0,return_inverse=True); wi=wi.ravel(); V2=np.zeros((len(we),3)); N2=V2.copy(); V2[wi]=m; N2[wi]=n; f=len(P); t=len(T); x,y,z=(f+inv[i*t:(i+1)*t] for i in range(3)); T=np.r_[np.c_[T[:,0],x,z],np.c_[x,T[:,1],y],np.c_[z,y,T[:,2]],np.c_[x,y,z]]
+    return np.r_[P,V2[wi]],np.r_[N,o],np.r_[U,(U[e[:,0]]+U[e[:,1]])/2],T,np.r_[w,len(V)+wi],np.r_[V,V2],np.r_[NN,N2]
+def laid(C,S,Q,uv,l,m,lo,hi):
+    W=C.shape[0]; a=np.floor(lo*W).astype(int); b=np.ceil(hi*W).astype(int); wh=b-a; at=np.zeros((m,2),int); x=y=row=0
     for i in np.argsort(-wh[:,1]):
         if x+wh[i,0]+2*GAP>SIZE: x=0; y+=row; row=0
         at[i]=x+GAP,y+GAP; x+=wh[i,0]+2*GAP; row=max(row,wh[i,1]+2*GAP)
-    y+=row; print('picture filled to',y,'of',SIZE); assert y<=SIZE
+    y+=row; print('picture filled to',y,'of',SIZE)
+    if y>SIZE: C=cv2.resize(C,None,fx=.93,fy=.93,interpolation=cv2.INTER_AREA); S=cv2.resize(S,None,fx=.93,fy=.93,interpolation=cv2.INTER_AREA); Q=cv2.resize(Q,None,fx=.93,fy=.93,interpolation=cv2.INTER_AREA); return laid(C,S,Q,uv,l,m,lo,hi)
     col=np.zeros((SIZE,SIZE,3),np.uint8); nor=np.zeros_like(col); nor[:]=(200,128,128)   # (blue, green, red)
     pad=lambda A,i: cv2.copyMakeBorder(A,GAP,GAP,GAP,GAP,cv2.BORDER_REPLICATE)
     Sb=S.copy(); Sb[...,0]=cv2.resize(Q,(W,W))[...,1] if Q.shape[0]!=W else Q[...,1]   # (how rough, in the blue: the third slope is worked out)
     for i in range(m):
         y0,x0=a[i,1],a[i,0]; Y0=max(0,y0-GAP); X0=max(0,x0-GAP); Y1=min(W,b[i,1]+GAP); X1=min(W,b[i,0]+GAP); ty=at[i,1]-(y0-Y0); tx=at[i,0]-(x0-X0); col[ty:ty+Y1-Y0,tx:tx+X1-X0]=C[Y0:Y1,X0:X1]; nor[ty:ty+Y1-Y0,tx:tx+X1-X0]=Sb[Y0:Y1,X0:X1]
     uv=(uv*W-a[l]+at[l])/SIZE
-    cv2.imwrite(OUT+f'{key}.head-c.webp',col,[cv2.IMWRITE_WEBP_QUALITY,90]); cv2.imwrite(OUT+f'{key}.head-n.webp',nor,[cv2.IMWRITE_WEBP_QUALITY,90])
-    q=(p-[0,ey,nz])/ex; f=lambda x,y,wide=.25: float(q[(abs(q[:,0]-x)<wide)&(abs(q[:,1]-y)<.12)][:,2].max()); mx,my=R['mouth'][0]/ex,(R['mouth'][1]-ey)/ex; ch=(R['chin']-ey)/ex; no=q[(abs(q[:,0])<.4)&(q[:,1]<-.3)&(q[:,1]>my)]; lobe=[R['lobe'][0]/ex,(R['lobe'][1]-ey)/ex,(R['lobe'][2]-nz)/ex]
-    k=Pack(); k.meta=dict(key=key,who=R['who'],skin=R['skin'],lid=R['lid'],corner=[round(mx,3),round(my,3)],low=round((low-ey)/ex,3),at=dict(lips=[0,round(my,3),round(f(0,my),3)],chin=[0,round(ch+.25,3),round(f(0,ch+.25),3)],nose=[round(float(v),3) for v in no[no[:,2].argmax()]],forehead=[0,1.25,round(f(0,1.25),3)],crown=[0,round(float(q[:,1].max()),3),0],lobe=[round(v,3) for v in lobe],eye=[1,0,round(f(1,0),3)]))
-    o=np.arange(len(q)); k.add('pos',q[o],'q16',4e-4); k.add('nor',np.round(nn*127).astype(np.int8)); k.add('uv',np.round(uv*65535).astype(np.uint16)); k.add('I',T,'tri'); size=k.save(OUT+f'{key}.head.bin'); print(key,len(q),'points',len(T),'triangles; bytes',size,*(os.path.getsize(OUT+f'{key}.head-{x}.webp') for x in 'cn')); print(json.dumps(k.meta))
+    return col,nor,uv
 def wipe(C,S,P,N,U,T,boxes,W,ex,ey):
     for side in (1,-1):
         c=P[T]*[side,1,1]; mid=c.mean(1); on=np.any([((mid>b[:3])&(mid<b[3:])).all(1) for b in boxes],0)&~((mid[:,0]<1.75*ex)&(mid[:,1]>ey-.5*ex))&(N[T].mean(1)[:,0]*side>.15); t=T[on]

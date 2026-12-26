@@ -69,7 +69,7 @@ const copy = (value) => (value === undefined ? undefined : JSON.parse(JSON.strin
 export const PUBLIC_WORLD_KEYS = Object.freeze([
   "allowedBasemaps", "allowedUnitTypes", "author", "background", "basemap", "cityPopulations", "cityRenames",
   "countryTags", "customCities", "customRegions", "difficulty", "diplomaticLedgerVersion",
-  "groupAreas", "groups", "internationalReputation", "labelFont", "labelHaloColor",
+  "defunctGroups", "groupAreas", "groups", "internationalReputation", "labelFont", "labelHaloColor",
   "labelTextColor", "language", "lastJumpMode", "lastJumpTargetDate", "mapCredit", "markers",
   "ownBasemaps", "ownerCodes", "ownerSchema", "polityOverrides", "powerStatus", "regionClaimants",
   "regionOwnershipOverrides", "regionRenames", "regionSovereigntyOverrides", "settledRegionClaims",
@@ -192,7 +192,7 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "privatePast",
   // And his votes and his country's numbers (runtime/votes.js, countrySums.js): one person's own game alone. With them the armies a war has
   // touched (runtime/warForces.js).
-  "votes", "countrySums", "whatChanged", "forces", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "leadersAbroad", "leadersKept",
+  "votes", "countrySums", "whatChanged", "forces", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "web", "leadersAbroad", "leadersKept",
   // And his start as the scenario's form set it (runtime/advisorSetup.js), the moments of today he can go back to (rewind.js), what he does on
   // his paths (pathOrders.js), and his way in his own country's politics (domesticPolitics.js, domesticFacts.js): one person's own game.
   "advisorSetup", "moments", "paths", "domesticPolitics", "domesticEligibility",

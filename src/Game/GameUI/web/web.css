@@ -1,0 +1,83 @@
+/*! Open Historia — the Architect's web. AGPL-3.0-or-later. */
+/* The drawing and whoever he pressed stand side by side, so on a wide screen the window is wider with it. */
+@media (min-width: 1580px) { .ohc-screen.oh-win:has(.oh-web-her) { max-width: 1440px; } }
+.oh-web { --web: #2dd4bf; align-items: start; display: grid; gap: .9rem; grid-template-columns: minmax(0, 1fr) minmax(17rem, 20rem); margin-bottom: 1.4rem; }
+.oh-web:not(:has(> .oh-web-her)) { grid-template-columns: minmax(0, 1fr); }
+.oh-web-main > header { align-items: start; display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; justify-content: space-between; }
+.oh-web-main > header > div:first-child { flex: 1 1 18rem; }
+.oh-win .oh-web h3 { font-size: 1.35rem; margin: 0; }
+.oh-win .oh-web h4 { color: var(--soft); font-size: .88rem; font-weight: 700; margin: 1rem 0 .4rem; }
+.oh-win .oh-web p { margin: .3rem 0; }
+.oh-web ul { color: var(--soft); margin: .2rem 0; padding-left: 1.1rem; }
+.oh-web-chips, .oh-web-join, .oh-web-press { align-items: center; display: flex; flex-wrap: wrap; gap: .45rem; }
+.oh-web-join { color: var(--soft); font-size: .9rem; margin: .5rem 0 .8rem; }
+.oh-win .oh-web-chip { background: transparent; border: 1px solid rgba(244, 241, 234, .28); border-radius: 999px; color: var(--ink); cursor: pointer; font: inherit; font-size: .9rem; font-weight: 600; min-height: 2.3rem; padding: .25rem .85rem; }
+.oh-win .oh-web-chip:hover:not(:disabled) { border-color: var(--web); }
+.oh-win .oh-web-chip[aria-pressed=true] { background: rgba(45, 212, 191, .18); border-color: var(--web); color: #ccfbf1; }
+.oh-win .oh-web-chip[data-own] { border-color: rgba(214, 165, 75, .65); color: #f0d08c; }
+.oh-win .oh-web-chip[data-own][aria-pressed=true] { background: rgba(214, 165, 75, .18); border-color: var(--gold); color: #f7e3b3; }
+.oh-web-chip:disabled { cursor: default; opacity: .6; }
+.oh-web :is(input, select) { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); font: inherit; font-size: .95rem; max-width: 100%; min-height: var(--tap); min-width: 0; padding: .35rem .7rem; }
+.oh-web form > button[type=submit], .oh-web-press > button[type=submit] { background: var(--gold); border: none; border-radius: 999px; color: #14181c; cursor: pointer; font: inherit; font-weight: 700; min-height: var(--tap); padding: .3rem 1.1rem; }
+.oh-web form button[type=submit]:disabled { cursor: default; opacity: .45; }
+.oh-web-put, .oh-web-where { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0; }
+.oh-web-put > input { flex: 1 1 14rem; }
+.oh-web-where > input { flex: 1 1 9rem; }
+.oh-web-own, .oh-web-learned { display: grid; gap: .5rem; margin: .6rem 0; }
+.oh-web-own > button { justify-self: start; }
+.oh-web :is(.oh-web-own, .oh-web-learned) label { color: var(--soft); display: grid; font-size: .86rem; gap: .2rem; }
+.oh-win .oh-web .oh-web-no { color: #f6a59b; }
+.oh-web-ask { align-items: center; color: var(--soft); display: flex; flex-wrap: wrap; font-size: .92rem; gap: .5rem; margin-top: .5rem; }
+.oh-web-meet { align-items: center; background: rgba(45, 212, 191, .09); border-radius: 10px; display: flex; flex-wrap: wrap; gap: .3rem 1rem; justify-content: space-between; margin: .5rem 0; padding: .5rem .8rem; }
+.oh-web-warm { background: rgba(244, 241, 234, .1); border-radius: 999px; height: .55rem; margin: .8rem 0 .4rem; overflow: hidden; position: relative; }
+.oh-web-warm i { background: var(--web); display: block; height: 100%; }
+.oh-web-warm span { background: #0f1318; bottom: 0; position: absolute; top: 0; width: 3px; }
+.oh-web summary { color: var(--gold); cursor: pointer; font-size: .9rem; min-height: 2rem; padding-top: .4rem; }
+/* The drawing: the classes across, the levels up. */
+.oh-web-map { margin-top: .9rem; overflow-x: auto; position: relative; }
+.oh-web-lines { height: 100%; inset: 0; overflow: visible; pointer-events: none; position: absolute; width: 100%; }
+.oh-web-lines line { stroke: rgba(191, 197, 203, .55); stroke-dasharray: 5 5; stroke-width: 2; }
+.oh-web-lines line[data-on] { stroke: var(--web); stroke-dasharray: none; }
+.oh-web-row { border-top: 1px solid var(--line); display: grid; gap: .5rem; grid-template-columns: 5.6rem repeat(var(--classes), minmax(7.4rem, 1fr)); min-width: min-content; padding: .8rem 0; }
+.oh-web-row[data-head] { border-top: none; padding: .2rem 0 .5rem; text-align: center; }
+.oh-web-row[data-head] b { color: var(--ink); }
+.oh-web-row[data-head] b[data-own] { color: #f0d08c; }
+.oh-web-row[data-plain] > div { grid-column: 2 / -1; justify-content: start; }
+.oh-web-level { align-self: center; color: var(--soft); font-size: .9rem; font-weight: 700; }
+.oh-web-row > div { align-content: center; display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; }
+.oh-win .oh-web-one { background: #1b2227; border: 2px dashed rgba(191, 197, 203, .55); border-radius: 12px; color: var(--ink); cursor: pointer; display: grid; flex: 0 1 10.5rem; font: inherit; gap: .1rem; min-height: var(--tap); min-width: 0; width: 100%; padding: .4rem .6rem; position: relative; text-align: center; }
+.oh-web-one > span { color: var(--soft); font-size: .8rem; line-height: 1.25; overflow-wrap: anywhere; }
+.oh-win .oh-web-one[data-stands=his] { border: 2px solid var(--web); }
+.oh-win .oh-web-one[data-stands=works] { background: #11332f; border: 2px solid var(--web); }
+.oh-win .oh-web-row[data-plain] .oh-web-one:not([data-stands=after]) { border-color: var(--gold); }
+.oh-win .oh-web-row[data-plain] .oh-web-one[data-stands=works] { background: #2c2618; }
+.oh-win .oh-web-one:hover, .oh-win .oh-web-one[aria-pressed=true] { box-shadow: 0 0 0 3px rgba(244, 241, 234, .8); }
+.oh-web-row small { display: none; }
+/* The list. */
+.oh-web-list { display: grid; margin-top: .8rem; }
+.oh-web-list > label { color: var(--soft); font-size: .9rem; margin-bottom: .4rem; }
+.oh-win .oh-web-list > button { align-items: baseline; background: transparent; border: none; border-top: 1px solid var(--line); color: var(--ink); cursor: pointer; display: grid; font: inherit; gap: .8rem; grid-template-columns: minmax(8rem, 1.2fr) minmax(0, 1.6fr) auto; min-height: var(--tap); padding: .4rem .2rem; text-align: left; }
+.oh-win .oh-web-list > button:is(:hover, [aria-pressed=true]) { background: rgba(45, 212, 191, .1); }
+.oh-web-list span { color: var(--soft); }
+.oh-web-list em { color: var(--web); font-style: normal; font-weight: 700; }
+/* Whoever he pressed. */
+.oh-web-her { position: sticky; top: .5rem; }
+.oh-web-who { color: var(--soft); }
+.oh-web-steps { display: flex; gap: .25rem; list-style: none; margin: .8rem 0 0; padding: 0; }
+.oh-web-steps li { border-top: 4px solid rgba(244, 241, 234, .16); color: rgba(244, 241, 234, .62); flex: 1 1 auto; font-size: .72rem; padding-top: .3rem; }
+.oh-web-steps li[data-done] { border-color: var(--web); }
+.oh-web-steps li[aria-current] { color: var(--ink); font-weight: 800; }
+.oh-win .oh-web-foot { align-items: center; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; font-size: .86rem; gap: .3rem 1rem; justify-content: space-between; margin-top: 1rem !important; padding-top: .4rem; }
+
+@media (max-width: 1100px) { .oh-web { grid-template-columns: minmax(0, 1fr); } .oh-web-her { order: -1; position: static; } }
+@media (max-width: 760px) {
+  .oh-win .oh-web-chip { min-height: 2.75rem; }
+  .oh-web-lines, .oh-web-row[data-head] { display: none; }
+  .oh-web-row, .oh-web-row[data-plain] { grid-template-columns: minmax(0, 1fr); }
+  .oh-web-row[data-plain] > div { grid-column: 1; }
+  .oh-web-row > div { justify-content: start; }
+  .oh-web-row > div[data-empty] { display: none; }
+  .oh-web-row small { color: var(--soft); display: block; flex: 1 0 100%; font-size: .82rem; }
+  .oh-win .oh-web-list > button { gap: .1rem .8rem; grid-template-columns: minmax(0, 1fr) auto; }
+  .oh-web-list > button > span { grid-column: 1 / -1; grid-row: 2; }
+}

@@ -199,6 +199,8 @@ import { hasYourStats } from "../../runtime/yourStats.js";
 import { phoneTextsPromptBlock } from "../../runtime/phoneTexts.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { AFFAIR_GRAMMAR, affairsBlock, shadowLedgerBlock } from "../../runtime/affairs.js";
+import { womenOf } from "../../runtime/theWeb.js";
+import { webBlock } from "../../runtime/webTold.js";
 import { bossBlock, streetsBlock, streetsGrammar } from "../../runtime/turf/told.js";
 import { LEDGER_GRAMMAR, speakerLedgerBlock, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { PARAGON_GRAMMAR, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
@@ -486,22 +488,23 @@ function pickLikelyChatModel(models) {
 // Qwen/DeepSeek thinking models emit reasoning either in a separate field or inline in
 // <think>...</think>. Strip the think block so we return the actual answer; an unclosed
 // <think> means the stream was cut mid-thought, leaving no answer, so drop it too.
+// A server whose template opens the block itself sends only the </think> that ends
+// it: what stands before one is thinking as well.
 function stripThinking(value) {
     if (typeof value !== "string") return "";
-    let out = value.replace(/<think>[\s\S]*?<\/think>/gi, "");
+    let out = value.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*<\/think>/i, "");
     const open = out.search(/<think>/i);
     if (open !== -1) out = out.slice(0, open);
     return out.trim();
 }
 
-// `reasoningFallback`: a reply in words whose content came back empty is given
-// its reasoning rather than an error (#540). A structured task is NOT: its
-// reasoning is the model planning, and handing that to the JSON reader as the
-// answer is how a time skip failed with "$.events is required." over thirty
+// The answer alone, never the reasoning in its place. A structured task given
+// its reasoning failed a time skip with "$.events is required." over thirty
 // thousand characters of thinking that had small JSON in it (a player's log,
-// 2026-10-12). Such a task gets the content alone, and the reasoning beside it
-// (extractOpenAIReasoning), marked as what it is.
-function extractOpenAIMessageText(data, { reasoningFallback = true } = {}) {
+// 2026-10-12); a reply in words given it (#540) put the model's planning into a
+// diplomatic conversation as the other country's words (issue #1096). What the
+// model thought is read apart (extractOpenAIReasoning), as what it is.
+function extractOpenAIMessageText(data) {
     const message = data?.choices?.[0]?.message;
     const raw = message?.content;
     let text = "";
@@ -518,10 +521,7 @@ function extractOpenAIMessageText(data, { reasoningFallback = true } = {}) {
         .join("");
     }
 
-    text = stripThinking(text);
-    // All reasoning, no answer (#540): fall back to the reasoning text rather than error.
-    if (!text && reasoningFallback) text = stripThinking(message?.reasoning);
-    return text;
+    return stripThinking(text);
 }
 
 // What the model thought, where the provider returns it apart from the answer:
@@ -1919,8 +1919,8 @@ async function callOpenAIStyleChatCompletions({
         // extractOpenAIMessageText): `reasoningText` goes back with an answer
         // that has no content, so the task can say the model wrote only its
         // reasoning, and is never parsed as the answer itself.
-        const text = extractOpenAIMessageText(data, { reasoningFallback: !tool });
-        const reasoningText = tool && !text ? extractOpenAIReasoning(data) : "";
+        const text = extractOpenAIMessageText(data);
+        const reasoningText = !text ? extractOpenAIReasoning(data) : "";
         const thoughtOnly = reasoningText ? { reasoningText } : {};
 
         // Some gateways put "the request does not fit the context window" in a
@@ -4280,9 +4280,10 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // goes with its voices, his body and the practices, and the call's own block says how it is played.
     const call = scene ? "" : callOf(currentQuestion);
     const householdDirective = keepsHousehold(worldData) || personalScreens ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene, call: Boolean(call), focus: `${currentQuestion || ""}\n${lastReply}`, circle: worldData?.circle }) : "";
-    // His affairs, each as it stands, and how a line changes one (runtime/affairs.js).
+    // His affairs, each as it stands, and how a line changes one (runtime/affairs.js); whoever is on his web is told there alone (webTold.js).
+    const onWeb = womenOf(worldData).map((one) => one.name);
     const affairsDirective = keepsHousehold(worldData) || personalScreens
-        ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: gameData?.country || "" }), AFFAIR_GRAMMAR, shadowLedgerBlock(worldData?.household, { date: gameData?.gameDate || "" })].filter(Boolean).join("\n")
+        ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: gameData?.country || "", onWeb }), AFFAIR_GRAMMAR, shadowLedgerBlock(worldData?.household, { date: gameData?.gameDate || "", onWeb }), webBlock(worldData, { date: gameData?.gameDate || "", about: `${currentQuestion || ""}\n${lastReply}` })].filter(Boolean).join("\n")
         : "";
     // The player's character sheet (runtime/character.js), whole, in a game that keeps one or gives him a Fortune.
     const playerFortune = fortuneOf(worldData, gameData?.country || "");
@@ -5403,7 +5404,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         keepsCharacter(worldData) || playerFortune !== null || isActiveFeatureEnabled("personalScreens") ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player, date: gameData?.gameDate || "", own: hisOwnBusinesses(worldData, player, { date: gameData?.gameDate || "" }).worth }) : "",
         // His affairs and the Warlord's Ledger, with their lines: an affair paused or found out, an enemy made, turf
         // taken, told of and not filed (review, 2026-12-12).
-        keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: player }), AFFAIR_GRAMMAR].filter(Boolean).join("\n") : "",
+        keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: player, onWeb: womenOf(worldData).map((one) => one.name) }), AFFAIR_GRAMMAR, webBlock(worldData, { date: gameData?.gameDate || "", about: `${asked}\n${message}` })].filter(Boolean).join("\n") : "",
         warlordsLedgerBlock(worldData?.character) || keepsPerson(worldData) ? [warlordsLedgerBlock(worldData?.character), streetsBlock(worldData), LEDGER_GRAMMAR, streetsGrammar(gameData?.gameDate)].filter(Boolean).join("\n") : "",
         paragonsLedgerBlock(worldData?.character, worldData) || keepsPerson(worldData) ? [paragonsLedgerBlock(worldData?.character, worldData), PARAGON_GRAMMAR, ...(keepsPerson(worldData) ? [FORMS_GRAMMAR, formsBlock(worldData), mirrorsBlock(worldData, { date: gameData?.gameDate || "" }), bookBlock(worldData), afterBlock(worldData?.household, gameData?.gameDate || "")] : [])].filter(Boolean).join("\n") : "",
         keepsPerson(worldData) ? advisorPersonBlock(worldData, { player, date: gameData?.gameDate || "" }) : "",

@@ -251,3 +251,11 @@ test("ordinary advice, multiple actions, explicit alternatives and unauthorized 
   assert.equal(routeAdvisorRequest("Draft an Action to expand the library.", "chat", { allowed: false }).mode, "chat");
   assert.equal(routeAdvisorRequest("Draft an Action to expand the library.", "project", { allowed: true }).mode, "project");
 });
+test("a proposal without its list, and a ceiling under the other name, are read as what they say (#1105)",()=>{
+ const bare={...response(project),proposal:{...project,monthlyCeilingMinor:200_000_000}};
+ const draft=parseTypedAdvisorResponse(JSON.stringify(bare),"project",context).projectDraft;
+ assert.equal(draft.name,project.name);
+ assert.equal(parseTypedAdvisorResponse(JSON.stringify({...response(project),proposal:{...project,monthlyCeilingMinor:null}}),"project",context).status,"draft");
+ assert.match(parseTypedAdvisorResponse(JSON.stringify({...response(statement),proposal:statement}),"statement",context).reply,/publicstatement/);
+ assert.throws(()=>parseTypedAdvisorResponse(JSON.stringify({...response(statement),status:"declined",proposal:statement}),"statement",context),/declined/);
+});

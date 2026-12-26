@@ -13,13 +13,14 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { closeGaps } from "./close-gaps.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const from = process.argv[2] || path.join(root, "server/seed/bundled/fate/assets/regions.geojson");
 const to = process.argv[3] || path.join(root, "public/maps/fate-provinces.json");
 const shaper = process.env.MAPSHAPER || path.join(root, "node_modules/.bin/mapshaper");
-// How much of the borders' detail is kept, and how fine the grid is they stand on.
-const KEEP = "55%", GRID = 60000;
+// How much of the borders' detail is kept, and how fine the grid is they stand on. (All of it: at 55 % on a grid of 60000 the coast lay half as far out again as it need, B-483.)
+const KEEP = "100%", GRID = 200000;
 
 const dir = mkdtempSync(path.join(tmpdir(), "provinces-"));
 const source = JSON.parse(readFileSync(from, "utf8"));
@@ -41,5 +42,6 @@ const round = (value) => Number(value.toPrecision(9));
 // `arcs`: each border as x, y, then the steps to each next point, on the grid. A place is (x * scale[0] + move[0]) km east of
 // Greenwich and (y * scale[1] + move[1]) km south of the Equator.
 const out = { v: 1, scale: [round(sx / 1000), round(-sy / 1000)], move: [round(tx / 1000), round(-ty / 1000)], arcs: topology.arcs.map((arc) => arc.flat()), areas };
+console.log(`${closeGaps(out).length} borders that were there twice are one (close-gaps.mjs).`);
 writeFileSync(to, `${JSON.stringify(out)}\n`);
 console.log(`${Object.keys(areas).length} areas, ${out.arcs.length} borders, ${out.arcs.reduce((sum, arc) => sum + arc.length / 2, 0)} points: ${to}`);

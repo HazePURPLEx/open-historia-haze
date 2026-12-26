@@ -1,5 +1,5 @@
 // Copying a colour: press anything in the picture to pick its colour up, then press whatever should have it, all of it or only a strip.
-import { button, choice, el } from "./ui.js"; import { newId } from "./keep.js"; import { peopleOf } from "./others.js"; import { wordsFor } from "./hold.js";
+import { button, choice, el } from "./ui.js"; import { newId } from "./keep.js"; import { peopleOf } from "./others.js"; import { wordsFor } from "./hold.js"; import { can, setOnHead } from "./heads.js";
 import { bandAt, bandOn, mendStrips, MOST, SLIDERS, SLOTS, streakAt, streakOn } from "../people/strips.js"; import { touch } from "../parts/touch.js";
 const LISTS = { hair: "HAIR_COLOURS", skin: "SKINS", eyes: "EYE_COLOURS" }, PLAIN = { hair: "hair", skin: "skin", eyes: "eyes" };
 
@@ -25,7 +25,7 @@ export const createColours = (app, crew) => {
   };
   // All of what was pressed. A colour that has a name in its own list is kept by that name.
   const whole = (w, hit, hex) => {
-    const l = look(w), key = (list) => app[list]?.find((q) => q.hex.toLowerCase() === hex)?.key || hex;
+    const l = look(w), key = (list) => app[list]?.find((q) => q.hex.toLowerCase() === hex)?.key || hex, head = app.headOn(w); if (head && hit.kind === "skin") { setOnHead(l, head, (r) => { r.skin = key("SKINS"); }); return; }
     if (LISTS[hit.kind]) l[{ hair: "hairColour" }[hit.kind] || hit.kind] = key(LISTS[hit.kind]); else if (hit.paint) l.colours = { ...l.colours, [hit.paint]: key("COLOURS") }; else if (hit.kind === "cloth") l.colours = { ...l.colours, [hit.slot + { main: "", trim: "2", hard: "3" }[hit.part]]: key("COLOURS") };
     else if (hit.kind === "extra") l.extras = app.mendExtras((l.extras || []).map((r) => (r.id === hit.id ? { ...r, colour: hex } : r))); else if (hit.kind === "piece") l.pieces = app.mendPieces({ ...l.pieces, on: l.pieces.on.map((r) => (r.id === hit.id ? { ...r, colour: hex } : r)) });
   };
@@ -34,7 +34,7 @@ export const createColours = (app, crew) => {
     const at = under(x, y); if (!at) { if (moving || held) over.say("There's nothing there to press."); return; } const { id, w, hit, person } = at;
     if (moving) { const m = mine(); moving = false; if (m && id === app.front() && w === app.who && hit.slot === m.slot) change((s) => { s[m.slot].find((r) => r.id === m.r.id).at = placeOf(person, hit); }); else { over.say(`That strip belongs on ${whose(app.front(), app.who)} ${PLAIN[m?.slot] || (m ? wearing(app.who, m.slot) : "clothes")}. Press Move it, then press there.`); } app.showTool(); return; }
     const on_ = hit.slot && stripAt(at); if (!held) { held = { hex: (on_?.colour || hexOf(at)).toLowerCase(), from: on_ ? `The strip on ${named(id, w, hit)}` : big(named(id, w, hit)) }; app.showTool(); return; }
-    if (way === "whole" && hit.kind === "small" && !hit.paint) { over.say("Glasses and jewellery keep their own colour."); return; } if (way === "whole" && hit.kind === "skin" && person.whole) { over.say(`${wordsFor(w).His} skin takes its colour from the head ${wordsFor(w).He.toLowerCase()} has on.`); return; } if (way === "strip" && !hit.slot) { over.say("A strip can go on hair, clothes or skin."); return; }
+    if (way === "whole" && hit.kind === "small" && !hit.paint) { over.say("Glasses and jewellery keep their own colour."); return; } if (way === "whole" && hit.kind === "skin" && !can(app.headOn(w), "skin")) { over.say(`${wordsFor(w).His} skin takes its colour from the head ${wordsFor(w).He.toLowerCase()} has on.`); return; } if (way === "strip" && !hit.slot) { over.say("A strip can go on hair, clothes or skin."); return; }
     if (id !== app.front()) app.turnTo(id, w); else app.who = w;
     if (way === "whole") { app.edit(() => whole(w, hit, held.hex), { people: w }); app.showTool(); return; }
     if (on_) { chosen = on_.id; app.showTool(); return; } if ((strips()[hit.slot]?.length || 0) >= MOST) { over.say(`That's ${MOST} strips on ${named(id, w, hit)}, as many as it can have.`); return; }
