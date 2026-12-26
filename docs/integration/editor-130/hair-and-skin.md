@@ -13,4 +13,4 @@
 
 **Weak:** a phone's row of tools has ten now, so "Words", which stood at its edge, comes with a swipe. While a colour is copied the title says "Clothes" wherever it was begun, as before.
 
-**If he says yes:** a line in the notice "The editor, put right", and the words in the catalog (`Hair and skin`, `Hair, skin`).
+**If he says yes:** a line in the notice "The editor, put right".
