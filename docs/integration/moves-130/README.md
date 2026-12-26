@@ -28,6 +28,23 @@ When she talks, her mouth stays shut and her eyes look straight ahead. He decide
 
 ## Not looked at
 
-- The heads while they move from one hold to the next: these are all still pictures at the holds.
+- ~~The heads while they move from one hold to the next~~: looked at since, below.
 - The broad couple's hug from in front: my camera stood inside his back.
 - The scenes that aren't dressed. They are left alone.
+
+## On the way from one hold to the next, and in the page itself
+
+Looked at on `team/scenes-130` `f98aca4ea`, 26 December, 10:36 to 11:00. Only looked at: nothing is built.
+
+![Sophie's seam, sitting, and faces as they part](on-the-way.webp)
+
+1. **A hard line down Sophie's lower lip and chin,** with a dark notch under the lip, whenever light comes from one side. It comes from her fine-relief picture (`sophie.head-n.webp`) alone: with that at nothing her lips and chin are smooth, and she looks no worse. Hazel's stands at 0.4 of its strength and shows no line.
+   *I would:* mend the picture along that line, or turn it down as for Hazel.
+2. **"Sitting" sits her on the floor** in the living room, with the sofa a step behind her. Only in the Plain place does a seat come out. A question, as it changes how it works: should "Sitting" take the nearest free seat?
+3. **As they part, his nose brushes into her face,** most with Sophie: 17 mm for a moment as a kiss or a cheek kiss ends, against 8 to 11 with our own head and 4 to 11 with Hazel. In the broad couple's hug 16 mm into Sophie's hair in front; nothing with the other two. Small, and hard to see while it plays.
+
+**Right:** the throat has no line on the way, on either head. Half-shut eyes (a quarter, half and three quarters) look right on both. Sophie's and Hazel's hair stays on them.
+
+**Arms folded, pressed in the page itself:** her and him, standing; Hands on hips and Arms down after it, and back; Undo; a second pose, and played. All right. With her on the floor her forearms lie over her drawn-up knees.
+
+**Not looked at:** the whole game round the page (the page was opened by itself), an eye on it at full speed on his PC, people with other hair.
