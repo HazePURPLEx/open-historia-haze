@@ -281,5 +281,331 @@
    "Central Slovakia": [1343458, 10.8, 11600],
    "Bratislava": [633288, 5.1, 35400]
   }
+ },
+ "Sweden": {
+  "people": "31 December 2015, Statistics Sweden, as Linkoping prints it (https://www.linkoping.se/contentassets/2799f2e9363b4d6c9666837b59b89ea8/2016-nr-02-folkmangd.pdf)",
+  "out": "%, 15 to 74 years, 2016, Statistics Sweden's labour force survey (AM 12 SM 1701, table 5)",
+  "made": "kronor a head: the county's product in 2015, Statistics Sweden (Stark regional tillvaxt 2015), by its people",
+  "regions": {
+   "Stockholm County": [2231439, 6.4, 601715],
+   "Vastra Gotaland": [1648682, 6.7, 433635],
+   "Scania": [1303627, 8.4, 359634],
+   "Ostergotland": [445661, 7.7, 373219],
+   "Uppsala County": [354164, 5.9, 388648],
+   "Jonkoping County": [347837, 5.6, 364820],
+   "Halland": [314784, 4.9, 326738],
+   "Orebro County": [291012, 8.0, 360569],
+   "Sodermanland": [283712, 9.5, 307883],
+   "Gavleborg": [281815, 8.9, 332683],
+   "Dalarna": [281028, 6.8, 345667],
+   "Varmland": [275904, 6.8, 330184],
+   "Vastmanland": [264276, 7.7, 357074],
+   "Vasterbotten": [263378, 5.8, 356229],
+   "Norrbotten": [249733, 5.9, 404612],
+   "Vasternorrland": [243897, 7.1, 374523],
+   "Kalmar County": [237679, 5.8, 322814],
+   "Kronoberg": [191369, 7.9, 388966],
+   "Blekinge": [156253, 7.7, 333274],
+   "Jamtland": [127376, 6.3, 340001],
+   "Gotland": [57391, 6.0, 325678]
+  }
+ },
+ "Finland": {
+  "people": "1 January 2016, Eurostat, thousands, as the Czech Statistical Office prints it (https://www.czso.cz/documents/10180/46173143/37000217120103.pdf and .../61508184/37000218120104.pdf)",
+  "out": "%, 15 to 74 years, 2016, Statistics Finland's labour force survey (December 2016, appendix table 54; the Aland Islands: tables of 2016, 24)",
+  "made": "euros a head, 2015, OECD, as Wikipedia had it in 2018 (List of Finnish regions by GDP); Lapland's, North Ostrobothnia's and Kainuu's checked against Statistics Finland's own",
+  "regions": {
+   "Uusimaa": [1620300, 7.4, 50729],
+   "Pirkanmaa": [506100, 10.8, 34546],
+   "Southwest Finland": [474300, 9.6, 34252],
+   "North Ostrobothnia": [410100, 9.8, 30779],
+   "Central Finland": [275800, 10.6, 31662],
+   "North Savo": [248100, 9.3, 31542],
+   "Satakunta": [223000, 9.5, 36144],
+   "Paijat-Hame": [201600, 8.2, 30955],
+   "South Ostrobothnia": [192600, 7.8, 30344],
+   "Ostrobothnia": [181700, 5.2, 38193],
+   "Lapland": [180900, 10.7, 35014],
+   "Kymenlaakso": [178700, 11.5, 34350],
+   "Kanta-Hame": [174700, 6.6, 31389],
+   "North Karelia": [164800, 14.4, 29174],
+   "South Savo": [150300, 10.1, 29245],
+   "South Karelia": [131200, 8.7, 36521],
+   "Kainuu": [75300, 10.4, 26779],
+   "Central Ostrobothnia": [69000, 5.1, 35181],
+   "Aland Islands": [29000, 4.0, 47219]
+  }
+ },
+ "Belarus": {
+  "people": "beginning of 2016, Belstat, Regions of the Republic of Belarus 2019, volume 1, table 1.3 (https://www.belstat.gov.by/upload/iblock/7a5/7a56006966ab801b8f3e2822d1be313e.pdf)",
+  "out": "ILO, %, 2016, the same",
+  "made": "thousand old roubles a head: the region's product in 2015, Belstat, January to December 2015 (https://www.belstat.gov.by/upload/iblock/f1f/anjav4ykm0apg7sq4vyrj0zcn87ygo4u.pdf), by its people",
+  "regions": {
+   "Minsk City": [1959800, 4.6, 115418],
+   "Gomel Region": [1422900, 7.3, 64114],
+   "Minsk Region": [1417400, 5.0, 95379],
+   "Brest Region": [1387000, 7.2, 57888],
+   "Vitebsk Region": [1193500, 6.2, 60946],
+   "Mogilev Region": [1067700, 6.6, 54262],
+   "Grodno Region": [1050100, 4.6, 65351]
+  }
+ },
+ "Serbia": {
+  "people": "30 June 2015 (without Kosovo), Statistical Office of Serbia, Municipalities and Regions 2016 (https://publikacije.stat.gov.rs/G2016/PdfE/G20162020.pdf)",
+  "out": "%, 2016, its labour force survey: the rate of 2017 less its change since 2016 (https://publikacije.stat.gov.rs/G2018/PdfE/G20185634.pdf)",
+  "made": "dinars a head, 2015, its Working Paper 103 (https://www.stat.gov.rs/media/2747/rd-103-gdp2016-eng.pdf)",
+  "regions": {
+   "Sumadija and Western Serbia": [1972183, 14.7, 411000],
+   "Vojvodina": [1891701, 15.2, 561000],
+   "Belgrade City": [1679895, 15.6, 947000],
+   "Southern and Eastern Serbia": [1551604, 15.8, 374000]
+  }
+ },
+ "Croatia": {
+  "people": "1 January 2016, Eurostat, as the Czech Statistical Office prints it (https://www.czso.cz/documents/10180/46173143/37000217120105.pdf)",
+  "out": "%, registered, 31 March 2016, Croatian Bureau of Statistics, Statistical Information 2017 (https://podaci.dzs.hr/media/4pepgkzq/statinfo2017.pdf), times 13.1 / 16.9: nobody counts the counties by survey, so they are brought to the country's own rate by survey; Zagreb's and its county's by their people",
+  "made": "kuna a head, 2015, Croatian Bureau of Statistics, as the chamber of commerce prints it (https://www.hgk.hr/documents/bdp-po-zupanijama-u-2015-godini-final25ad8955342dfa.pdf); Zagreb's and its county's by their people",
+  "regions": {
+   "Greater Zagreb": [1116800, 7.9, 119206],
+   "Split-Dalmatia": [452800, 18.7, 62290],
+   "Osijek-Baranja": [292500, 22.3, 64019],
+   "Primorje-Gorski Kotar": [290600, 10.1, 97177],
+   "Istria": [207900, 6.5, 100635],
+   "Varazdin County": [171300, 7.4, 67506],
+   "Zadar County": [169900, 12.4, 65475],
+   "Vukovar-Srijem": [167700, 23.0, 47446],
+   "Sisak-Moslavina": [158800, 25.0, 58777],
+   "Brod-Posavina": [149800, 21.0, 45368],
+   "Krapina-Zagorje": [128500, 11.3, 52405],
+   "Dubrovnik-Neretva": [122300, 14.2, 81554],
+   "Karlovac County": [121300, 16.4, 60932],
+   "Bjelovar-Bilogora": [112800, 21.3, 55868],
+   "Medimurje": [112400, 9.4, 68706],
+   "Koprivnica-Krizevci": [111800, 12.9, 66894],
+   "Sibenik-Knin": [103600, 17.4, 63095],
+   "Virovitica-Podravina": [79900, 25.3, 44528],
+   "Pozega-Slavonia": [72800, 17.7, 46119],
+   "Lika-Senj": [47200, 17.3, 62058]
+  }
+ },
+ "Norway": {
+  "people": "1 January 2016, Statistics Norway (https://www.ssb.no/287474): 5,213,985",
+  "out": "registered with the labour office, % of those who work or look for it, January 2016, NAV (201602-hl060); brought to the country's own figure by the labour force survey (outTo), 4.7 where NAV has 3.4",
+  "outTo": true,
+  "made": "the county's share of the country's product in 2015, Statistics Norway's table 09391 (https://www.ssb.no/325275), over its share of the people, 100 the mean; the 15.5% made at sea is in no county",
+  "regions": {
+   "Oslo City": [658390, 3.6, 142.5],
+   "Akershus": [594533, 2.7, 77.2],
+   "Hordaland": [516497, 3.5, 87.8],
+   "Rogaland": [470175, 4.9, 98.7],
+   "Trondelag": [449769, 3.0, 76.5],
+   "Agder": [298486, 4.4, 69.9],
+   "Ostfold": [289867, 3.6, 57.6],
+   "Buskerud": [277684, 3.1, 71.4],
+   "More and Romsdal": [265290, 3.4, 82.5],
+   "Vestfold": [244967, 3.3, 63.9],
+   "Nordland": [241906, 3.0, 71.1],
+   "Hedmark": [195356, 2.6, 64.1],
+   "Oppland": [188953, 2.4, 63.5],
+   "Telemark": [172494, 4.0, 66.5],
+   "Troms": [164330, 2.4, 73.0],
+   "Sogn og Fjordane": [109530, 2.5, 76.2],
+   "Finnmark": [75758, 3.9, 75.7]
+  }
+ },
+ "Ireland": {
+  "people": "24 April 2016, the census: 4,761,865",
+  "out": "%, first quarter of 2016, CSO's household survey, of the region a county is in (eight in all; https://enterprise.gov.ie/en/publications/publication-files/county-employment-overview.pdf); Tipperary, in two of them, by its people",
+  "made": "euros a head at basic prices, 2015, CSO (County Incomes and Regional GDP 2015, table 9c), of the region a county is in. CSO keeps Dublin's and the South-West's (Cork, Kerry) back, as single firms could be known by them: the two together are 82,907, from the 63,179 of all the south and east, shared out by what CSO gave apart for 2014 (62,594 and 47,036)",
+  "regions": {
+   "County Dublin": [1347359, 6.9, 90532],
+   "County Cork": [542868, 7.7, 68030],
+   "County Galway": [258058, 10.2, 29677],
+   "County Kildare": [222504, 5.9, 36091],
+   "County Meath": [195044, 5.9, 36091],
+   "County Limerick": [194899, 7.9, 38109],
+   "County Tipperary": [159553, 10.5, 35285],
+   "County Donegal": [159192, 8.6, 19060],
+   "County Wexford": [149722, 12.5, 33039],
+   "County Kerry": [147707, 7.7, 68030],
+   "County Wicklow": [142425, 5.9, 36091],
+   "County Mayo": [130507, 10.2, 29677],
+   "County Louth": [128884, 8.6, 19060],
+   "County Clare": [118817, 7.9, 38109],
+   "County Waterford": [116176, 12.5, 33039],
+   "County Kilkenny": [99232, 12.5, 33039],
+   "County Westmeath": [88770, 11.6, 22320],
+   "County Laois": [84697, 11.6, 22320],
+   "County Offaly": [77961, 11.6, 22320],
+   "County Cavan": [76176, 8.6, 19060],
+   "County Sligo": [65535, 8.6, 19060],
+   "County Roscommon": [64544, 10.2, 29677],
+   "County Monaghan": [61386, 8.6, 19060],
+   "County Carlow": [56932, 12.5, 33039],
+   "County Longford": [40873, 11.6, 22320],
+   "County Leitrim": [32044, 8.6, 19060]
+  }
+ },
+ "Switzerland": {
+  "people": "31 December 2015, Federal Statistical Office (Die Bevolkerung der Schweiz 2015, T2): 8,327,126",
+  "out": "registered, %, mean of 2016, SECO (Die Lage auf dem Arbeitsmarkt, December 2016, T2b); brought to the country's own figure by the labour force survey (outTo), 4.9 where SECO has 3.3",
+  "outTo": true,
+  "made": "francs a head, 2015, Federal Statistical Office (https://atlas.bfs.admin.ch/core/projects/190.355/xshared/pdf/23896_41.pdf); cantons together by their people",
+  "regions": {
+   "Zurich": [1546260, 3.7, 99889],
+   "Basel and Aargau": [1395141, 3.2, 81929],
+   "Bern": [1017483, 2.7, 78674],
+   "Vaud": [773407, 4.7, 70941],
+   "Lucerne and Zug": [600392, 2.0, 85663],
+   "St. Gallen and Appenzell": [569582, 2.4, 72361],
+   "Fribourg and Neuchatel": [485568, 3.9, 71101],
+   "Geneva": [484736, 5.5, 104037],
+   "Ticino": [351946, 3.5, 86146],
+   "Valais": [335696, 3.9, 54598],
+   "Thurgau": [267429, 2.5, 61581],
+   "Grisons": [196610, 1.7, 72803],
+   "Schwyz and Glarus": [194121, 1.9, 62083],
+   "Jura": [72782, 4.6, 64979],
+   "Uri": [35973, 1.0, 53756]
+  }
+ },
+ "Albania": {
+  "people": "2015's average: a county's product by its product a head, INSTAT (GDP by statistical regions 2016, the figures of 2015: https://www.instat.gov.al/media/4343/gross-domestic-product-by-statistical-regions-nuts-in-albania-year-2016.pdf)",
+  "out": "%, third quarter of 2016, INSTAT's labour force survey (https://www.instat.gov.al/media/1371/lfs_q3-2016.pdf); brought to the country's own figure for the year",
+  "outTo": true,
+  "made": "lek a head, 2015, INSTAT, the same as people",
+  "regions": {
+   "Tirana": [838567, 19.5, 686570],
+   "Fier": [306561, 13.5, 552703],
+   "Elbasan": [289137, 12.4, 346548],
+   "Durres": [279096, 15.6, 502551],
+   "Korce": [218810, 8.6, 369389],
+   "Shkoder": [211659, 10.4, 365513],
+   "Vlora": [188217, 22.9, 430949],
+   "Berat": [136904, 8.7, 399485],
+   "Lezhe": [131046, 14.9, 362568],
+   "Diber": [130055, 7.9, 360231],
+   "Kukes": [81860, 16.3, 317715],
+   "Gjirokastra": [68789, 12.7, 498759]
+  }
+ },
+ "Macedonia": {
+  "people": "2015, State Statistical Office, as MPRA paper 76506 prints it (https://repository.ukim.mk/bitstream/20.500.12188/5122/1/MPRA_paper_76506.pdf), table 1",
+  "out": "%, 2015, State Statistical Office, the same, table 4; brought to the country's own figure of 2016",
+  "outTo": true,
+  "made": "denars a head, 2015, State Statistical Office, as CEIC prints it (https://www.ceicdata.com/indicator/macedonia/data/gdp-per-capita)",
+  "regions": {
+   "Skopje Region": [620913, 25.7, 386876],
+   "Polog": [320299, 29.6, 121824],
+   "Pelagonia": [230771, 21.1, 260855],
+   "South-West Macedonia": [219718, 33.9, 212913],
+   "East Macedonia": [176877, 17.5, 253656],
+   "North-East Macedonia": [176231, 43.2, 164161],
+   "South-East Macedonia": [173552, 16.7, 315717],
+   "Vardar": [152917, 24.5, 291516]
+  }
+ },
+ "Bosnia and Herzegovina": {
+  "people": "2015: the cantons, the Federation's planning institute (https://www.fzzpr.gov.ba, Makroekonomski pokazatelji po kantonima 2015, table 8); Republika Srpska, its product by its product a head (https://istinomjer.ba/app/uploads/2018/03/bdp-2016-proizvodni.pdf, https://www.rzs.rs.ba, BDP 2016)",
+  "out": "%: Republika Srpska by the labour force survey of 2016 (https://bhas.gov.ba/data/Publikacije/Bilteni/2017/NUM_00_2016_TB_1_EN.pdf); the cantons, those registered in 2015 (the same as people, table 2: 46.4 in all of the Federation) times 25.6 / 46.4, the survey's figure for the Federation",
+  "made": "convertible marks a head, 2015: Republika Srpska's and the Federation's product, Agency for Statistics (the same as out); in the Federation shared out over the cantons as it was in 2008, the last year found by canton (https://hrcak.srce.hr/file/95190)",
+  "left out": "the Posavina Canton (38,375 people) and the Brcko District: the map has no area of theirs",
+  "regions": {
+   "Republika Srpska": [1162092, 24.8, 7874],
+   "Tuzla Canton": [498766, 29.6, 5915],
+   "Sarajevo Canton": [446853, 20.1, 16014],
+   "Zenica-Doboj Canton": [396732, 27.3, 6602],
+   "Una-Sana Canton": [287030, 32.8, 4789],
+   "Central Bosnia Canton": [251714, 27.3, 5541],
+   "Herzegovina-Neretva Canton": [223471, 22.9, 9045],
+   "West Herzegovina Canton": [81309, 22.1, 6605],
+   "Canton 10": [77757, 27.4, 5630],
+   "Gorazde Canton": [32341, 19.5, 6731]
+  }
+ },
+ "Moldova": {
+  "people": "1 January 2016 (without Transnistria, a country of its own on this map), National Bureau of Statistics, Statistica teritoriala 2017, table 3.1 (https://old.statistica.md/public/files/publicatii_electronice/Statistica_teritoriala/Statistica_teritoriala_2017.pdf)",
+  "out": "%, 2016, its labour force survey, the same, table 4.6 (Gagauzia is counted in the South there); brought to the country's own figure",
+  "outTo": true,
+  "made": "lei a head: the region's product in 2015, the same office (https://statbank.statistica.md/PxWeb/sq/95cabc4a-d275-48ec-910c-dfb210678439), by its people",
+  "regions": {
+   "Central Moldova": [1057096, 4.2, 21172],
+   "Northern Moldova": [987475, 4.0, 25415],
+   "Chisinau City": [814147, 5.7, 102066],
+   "Southern Moldova": [532462, 1.8, 21682],
+   "Gagauzia": [161876, 1.8, 22459]
+  }
+ },
+ "Slovenia": {
+  "people": "2015, Statistical Office of Slovenia (Regions in Figures, the 2015 data: https://dlib.si/stream/URN:NBN:SI:DOC-856BITK4/f34d6e38-46c9-4460-9d39-503d8687f1a8/TEXT)",
+  "out": "%, 2015, the same book (9.0 in all); brought to the country's own figure of 2016 (outTo), 8.0",
+  "outTo": true,
+  "made": "euros a head, 2015, the same book; Savinjska and Zasavska together by their people",
+  "regions": {
+   "Central Slovenia": [535375, 7.3, 26418],
+   "Drava Region": [322545, 11.0, 15456],
+   "Savinja Region": [311804, 10.5, 15902],
+   "Upper Carniola": [203929, 6.9, 16437],
+   "Southeast Slovenia": [142356, 9.8, 17941],
+   "Gorizia Region": [118196, 7.7, 17135],
+   "Mura Region": [116434, 12.5, 12437],
+   "Coastal-Karst": [112942, 9.3, 18738],
+   "Lower Sava": [75727, 6.0, 15614],
+   "Slovene Carinthia": [71218, 9.7, 15103],
+   "Inner Carniola": [52551, 9.0, 13792]
+  }
+ },
+ "Lithuania": {
+  "people": "1 January 2016, Statistics Lithuania, as the Czech Statistical Office's yearbook of 2017 has them, in thousands: 2,888.6",
+  "out": "%, 2016, Statistics Lithuania's labour force survey: 7.9 in all (Socialinis ugdymas 51, 2019, table 4: https://portalcris.vdu.lt/server/api/core/bitstreams/d149cc3e-eb11-4b8f-8585-beb9f11e0d27/content)",
+  "made": "thousand euros a head, 2016, Statistics Lithuania (https://www.ceicdata.com/en/lithuania/esa-2010-gdp-per-capita-by-region)",
+  "regions": {
+   "Vilnius County": [805400, 5.6, 20.0],
+   "Kaunas County": [577400, 6.5, 13.5],
+   "Klaipeda County": [324600, 5.1, 13.3],
+   "Siauliai County": [276300, 10.9, 10.0],
+   "Panevezys County": [231000, 10.9, 9.9],
+   "Marijampole County": [149100, 10.4, 8.0],
+   "Alytus County": [145100, 11.5, 8.5],
+   "Telsiai County": [141300, 11.5, 9.4],
+   "Utena County": [137200, 13.7, 8.4],
+   "Taurage County": [101200, 7.9, 7.4]
+  }
+ },
+ "Latvia": {
+  "people": "start of 2016, Central Statistical Bureau of Latvia (Women and Men in Latvia 2016: https://stat.gov.lv/system/files/publication/2017-08/Nr%2013%20Sievietes%20un%20viriesi%20Latvija%202016%20(16_00)%20LV_EN.pdf): 1,968,957; Riga Region is Riga (638,784) with Pieriga (368,159)",
+  "out": "registered with the employment agency, %, 29 February 2016 (https://www.kreditnemeji.lv/author/admin/): 9.2 in all; brought to the country's own figure by the labour force survey (outTo)",
+  "outTo": true,
+  "made": "euros a head, 2015, Central Statistical Bureau of Latvia (https://www.ceicdata.com/en/latvia); Riga (20,551) and Pieriga (9,843) together by their people",
+  "regions": {
+   "Riga Region": [1006943, 5.7, 16636],
+   "Latgale": [275983, 19.3, 6839],
+   "Kurzeme": [250897, 11.5, 9047],
+   "Zemgale": [239335, 9.7, 7274],
+   "Vidzeme": [195799, 10.0, 8061]
+  }
+ },
+ "Estonia": {
+  "people": "1 January 2017, Statistics Estonia (table by county at https://en.wikipedia.org/wiki/Ukrainians_in_Estonia)",
+  "out": "registered with the unemployment fund, %, 31 December 2017, the first month found with every county (https://lounaeestlane.ee/tootus-jatkuvalt-korgeim-louna-ja-kirde-eestis-vaikseim-tallinnas-ja-harjumaal/): 4.8 in all; brought to the country's own figure of 2016 by the labour force survey (outTo)",
+  "outTo": true,
+  "made": "euros a head, 2015, Statistics Estonia (https://www.ceicdata.com/en/estonia); Ida-Viru 63% of the country's 15,478",
+  "regions": {
+   "Harju County": [582556, 3.5, 22430],
+   "Tartu County": [145550, 4.3, 14128],
+   "Ida-Viru County": [143880, 9.5, 9751],
+   "Parnu County": [82535, 5.0, 10267],
+   "Laane-Viru County": [58855, 4.6, 9892],
+   "Viljandi County": [47288, 4.4, 10048],
+   "Rapla County": [34085, 4.4, 8253],
+   "Voru County": [33505, 8.3, 8335],
+   "Saare County": [33307, 4.2, 9737],
+   "Jogeva County": [30840, 4.5, 7504],
+   "Jarva County": [30379, 6.0, 9306],
+   "Valga County": [30084, 9.1, 7877],
+   "Polva County": [27963, 9.3, 6658],
+   "Laane County": [24301, 5.1, 8301],
+   "Hiiu County": [9335, 4.6, 8802]
+  }
  }
 }

@@ -22,9 +22,27 @@ import { CZECH_REPUBLIC } from "./czechia.js";
 import { DENMARK } from "./denmark.js";
 import { SLOVAKIA } from "./slovakia.js";
 import { SPAIN } from "./spain.js";
+import { SWEDEN } from "./sweden.js";
+import { FINLAND } from "./finland.js";
+import { IRELAND } from "./ireland.js";
+import { NORWAY } from "./norway.js";
+import { SWITZERLAND } from "./switzerland.js";
+import { BELARUS } from "./belarus.js";
+import { SERBIA } from "./serbia.js";
+import { CROATIA } from "./croatia.js";
+import { ALBANIA } from "./albania.js";
+import { MACEDONIA } from "./macedonia.js";
+import { BOSNIA } from "./bosnia.js";
+import { MOLDOVA } from "./moldova.js";
+import { SLOVENIA } from "./slovenia.js";
+import { LITHUANIA } from "./lithuania.js";
+import { LATVIA } from "./latvia.js";
+import { ESTONIA } from "./estonia.js";
 
 const LIST = [BRITAIN, AMERICA, CHINA, FRANCE, GERMANY, ITALY, NETHERLANDS, POLAND, RUSSIA, SAUDI_ARABIA, UKRAINE,
-  ROMANIA, BELGIUM, GREECE, PORTUGAL, HUNGARY, AUSTRIA, BULGARIA, CZECH_REPUBLIC, DENMARK, SLOVAKIA, SPAIN];
+  ROMANIA, BELGIUM, GREECE, PORTUGAL, HUNGARY, AUSTRIA, BULGARIA, CZECH_REPUBLIC, DENMARK, SLOVAKIA, SPAIN,
+  SWEDEN, FINLAND, IRELAND, NORWAY, SWITZERLAND, BELARUS, SERBIA, CROATIA,
+  ALBANIA, MACEDONIA, BOSNIA, MOLDOVA, SLOVENIA, LITHUANIA, LATVIA, ESTONIA];
 const byCountry = new Map(LIST.map((one) => [one.country, one]));
 // The figures of the country a province began in, and the province's own; null for one that goes by the rule.
 export const realCountry = (from) => byCountry.get(from) || null;

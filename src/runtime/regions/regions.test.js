@@ -24,7 +24,7 @@ const row = (view, key) => view.rows.find((one) => one.key === key)?.say;
 
 test("every area of the map is in one province, and every province next to those next to it", () => {
   const all = provinceTable(), areas = all.flatMap((one) => one.areas);
-  assert.equal(all.length, 1904);
+  assert.equal(all.length, 1921);
   assert.equal(new Set(areas).size, areas.length);
   for (const one of all) for (const next of one.near) assert.ok(tableProvince(next).near.includes(one.id), `${one.id} and ${next}`);
   assert.equal(provincesFrom(UK).filter((one) => realProvince(one.id)).length, 12);
@@ -59,7 +59,7 @@ test("a place is found by its whole name, a province before a city", () => {
 });
 
 test("a province has its English name, and a place of the news is found though the map spells it another way", () => {
-  for (const [said, id] of [["Dublin", "Ireland|Dublin"], ["Áth Cliath", "Ireland|Dublin"], ["Kyiv", "Ukraine|Kyiv City"], ["Kiev", "Ukraine|Kyiv City"], ["Rome", "Italy|Lazio"], ["Vancouver", "Canada|Vancouver"],
+  for (const [said, id] of [["Dublin", "Ireland|County Dublin"], ["Áth Cliath", "Ireland|County Dublin"], ["Kyiv", "Ukraine|Kyiv City"], ["Kiev", "Ukraine|Kyiv City"], ["Rome", "Italy|Lazio"], ["Vancouver", "Canada|Vancouver"],
     ["Raqqa", "Syria|Ar-Raqqa"], ["Palmyra", "Syria|Homs"], ["Catalonia", "Spain|Catalonia"], ["Kashmir", "India|Srinagar"], ["Java", "Indonesia|Jakarta"], ["Sinai", "Egypt|El Arish"]]) assert.equal(placeNamed(said)?.id, id, said);
   // (No mark of the map's own left in a name.)
   assert.deepEqual(provinceTable().filter((one) => /\(| (CA|AR|AU|UK)$|[^\u0000-\u024f]/.test(one.name)).map((one) => one.id), []);
@@ -122,7 +122,7 @@ test("who they back goes by their own votes and by how each party has done since
 test("a card says what is known and leaves out the rest", () => {
   const card = provinceView(world(), YORKSHIRE, at(START));
   assert.deepEqual([card.name, card.note, row(card, "people"), row(card, "out"), row(card, "made"), card.damage, card.war], ["Yorkshire", "Leeds, Sheffield, Hull, York", "5.39 million", "6.1%", "£20,351", null, null]);
-  const other = provinceView(world(), "Norway|Oslo", at(START));
+  const other = provinceView(world(), "Norway|Svalbard", at(START));
   assert.deepEqual(other.rows.map((one) => one.key), ["people"]);
   const norway = countryView2(world(), "Norway", at(START));
   assert.deepEqual([norway.rows.filter((one) => one.bar).map((one) => one.key), row(norway, "leader"), row(norway, "headOfState")], [["support", "stability"], "Erna Solberg", undefined]);
@@ -140,14 +140,14 @@ test("a country his own army has taken says that he runs it, and not whoever its
 });
 
 test("a war on it, and land that is held by others", () => {
-  const [area, other] = tableProvince("Estonia|Tartu").areas.length > 1 ? tableProvince("Estonia|Tartu").areas : [tableProvince("Estonia|Tartu").areas[0], tableProvince("Estonia|Polva").areas[0]];
+  const [area, other] = tableProvince("Estonia|Tartu County").areas.length > 1 ? tableProvince("Estonia|Tartu County").areas : [tableProvince("Estonia|Tartu County").areas[0], tableProvince("Estonia|Polva County").areas[0]];
   const war = { id: "w", title: "The War", status: "active", sideA: ["Russia"], sideB: ["Estonia"], startedDate: START, fight: { on: "2016-01-10", aims: [{ do: "attack", size: "large" }, { do: "hold", size: "medium" }], going: { [area]: { by: 0, km: 12 } }, news: [] } };
   const now = world({ wars: [war], regionOwnershipOverrides: holding({ [other]: "Russia" }), regionSovereigntyOverrides: { [other]: "Estonia" } });
-  assert.deepEqual(provinceView(now, "Estonia|Tartu", at("2016-01-10")).war, { id: "w", title: "The War", by: "Russia", against: "Estonia", held: 0 });
+  assert.deepEqual(provinceView(now, "Estonia|Tartu County", at("2016-01-10")).war, { id: "w", title: "The War", by: "Russia", against: "Estonia", held: 0 });
   const estonia = countryView2(now, "Estonia", at("2016-01-10"));
-  assert.deepEqual([estonia.warzones, row(estonia, "lost"), row(countryView2(now, "Russia", at("2016-01-10")), "holds")], [["Tartu"], "Polva (Russia)", "Polva"]);
+  assert.deepEqual([estonia.warzones, row(estonia, "lost"), row(countryView2(now, "Russia", at("2016-01-10")), "holds")], [["Tartu County"], "Polva County (Russia)", "Polva County"]);
   const layer = mapLayers(now, at("2016-01-10")).find((one) => one.key === "wars");
-  assert.deepEqual([layer.say(layer.value("Estonia|Tartu")), layer.value(YORKSHIRE)], ["Warzone", null]);
+  assert.deepEqual([layer.say(layer.value("Estonia|Tartu County")), layer.value(YORKSHIRE)], ["Warzone", null]);
 });
 
 test("nothing is saved of a world where nothing has happened, and nothing but numbers is kept", () => {
