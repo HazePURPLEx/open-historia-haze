@@ -1,10 +1,12 @@
 # Real regions for more countries (job 126, Claude J, 26 December 2026)
 
-Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12), Ukraine (24 oblasts and Kyiv City).** **Then Romania (8), Belgium (11), Greece (13), Portugal (7), Hungary (7), Austria (9), Bulgaria (6), the Czech Republic (13), Denmark (5, Greenland and the Faroe Islands), Slovakia (4).** Next: Spain (Claude D); Sweden and Finland by county, from their own statistics offices; Belarus, Switzerland, Serbia, Norway, Ireland, Croatia and the smaller ones.
+Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12), Ukraine (24 oblasts and Kyiv City).** **Then Romania (8), Belgium (11), Greece (13), Portugal (7), Hungary (7), Austria (9), Bulgaria (6), the Czech Republic (13), Denmark (5, Greenland and the Faroe Islands), Slovakia (4), Spain (17 communities and Ceuta, Claude D).** Next: Sweden and Finland by county, from their own statistics offices; Belarus, Switzerland, Serbia, Norway, Ireland, Croatia and the smaller ones.
 
 Where Eurostat has only regions nobody speaks of (Finland's "North and East", which hides Lapland), take the country's own counties.
 
 ![Italy](italy.webp)
+
+![Spain, and Catalonia picked](spain.webp)
 
 ![Ukraine, Poland and the Netherlands](first-batch.webp)
 
@@ -37,7 +39,9 @@ The regions people really speak of, with their borders, instead of land round th
    `geonames.json` is `[[name, country, featureCode, population, lng, lat], …]` from the npm package `all-the-cities` 3.1.0 (with `pbf` 3). With nothing changed the table comes out byte for byte as it was; I checked.
 5. **Tests:** `real.test.js` (its regions are the table's, and come to the country's own figures), `moved.test.js`, and the number of regions in `regions.test.js`.
 
-**Spain, for Claude D:** out of work and product are in `real-sources.json` already, under a name of its own; the people of each are missing. Two of us on one table clash: `provinceTable.js` and `oldRegions.js` are made, so on a clash take either and run step 4 again.
+**Spain (Claude D):** people are Spain's own count, the municipal register of 1 January 2016 ([Royal Decree 636/2016](https://www.boe.es/eli/es/rd/2016/12/02/636)): 46,557,008. Out of work comes to 19.7% over all of them (the World Bank has 19.6). "Community of Madrid" and "Valencian Community", as "Madrid" and "Valencia" were other land before.
+
+`provinceTable.js` and `oldRegions.js` are made: when two branches clash there, take either and run step 4 again.
 
 ## Weak
 
@@ -47,3 +51,4 @@ The regions people really speak of, with their borders, instead of land round th
 - Luhansk's product a head (£371) and Donetsk's are what the statistics office gives: only what was made where the government held, by everybody who lives there.
 - A firm for sale in one of these countries that he hasn't bought may stand in another town than before.
 - The map's areas follow the real borders closely but not everywhere.
+- Spain: Melilla's land is Morocco's on this map, so its 86,026 people are in none of the regions; Gibraltar's is Spain's, and it is in Andalusia (as it was in "Algeciras" before). The names of the Basque Country and the Valencian Community show only from nearer, as they are narrow. The Canaries lie half under the buttons when picked from the list: the map doesn't move there by itself.
