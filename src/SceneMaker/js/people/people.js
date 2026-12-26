@@ -8,7 +8,7 @@ import { beardGeometry, beardLength, faceBeard, fitBeard } from "./beard.js";
 import { skinMaterial, HIDES, clothMaterial, eyeMaterial, lashMaterial, hairMaterial, metalMaterial, glassMaterial, hairShadow, clothShadow, shadowMaterials, picture, flat, FABRICS, PATTERNS } from "./materials.js";
 import { glasses, earrings } from "./extras.js"; import { tuckedAway, gathered, IN_CODE, METALS, SMALL, made, skullOf, underHat } from "./wear.js";
 import { createPress, pressOn } from "../move/press.js";
-import { aside, throughNeck } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { above, endAt, hidden, inside, intoBoot, pairUp, rims } from "./layers.js";
+import { aside, throughNeck } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { above, easeOut, endAt, hidden, inside, intoBoot, movesWith, pairUp, rims } from "./layers.js";
 import { unpackSculpt } from "./sculpt.js"; import { Clay, patchOf } from "./clay.js";
 import { layMix, onPillow } from "./pillow.js"; import { WHOLE_HEADS, soundHead, openHead, fitHead, underHead, headGeometry, headMaterial, paintHead, seat } from "./heads.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
@@ -258,13 +258,16 @@ class Person {
   }
   /** Which garment lies over which: [the inner one, the outer one]. */
   #pairs() { const { over, top, bottom, onepiece, shoes } = this.worn, out = []; if (shoes && bottom && !bottom.lap) { if (shoes.data.meta.tall ? !shoes.through : !bottom.through) out.push(shoes.data.meta.tall ? [bottom, shoes] : [shoes, bottom]); } if (this.#tucks() && !bottom.through) out.push([top, bottom]); else if (top && bottom && !bottom.lap && !top.through) out.push([bottom, top]); if (over && !over.through) for (const w of [top, onepiece, bottom]) if (w) out.push([w, over]); return out; }
+  /** The bones a garment moves with: its own, or those it has under a jacket. */
+  #bones(w, led = null) { if (w.led === led) return; w.led = led; const { I, W } = led ?? w.sk, g = w.mesh.geometry.attributes; spread(I, w.data.V, 4, g.skinIndex.array); spread(W, w.data.V, 4, g.skinWeight.array); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true; }
   /** What is worn under something else is kept inside it (layers.js). `again`: what was under something and no longer is goes back to its own shape first. */
   #tuckIn(again = false) {
     const onArms = (w) => { const { I, W } = w.sk, names = this.figure.data.meta.bones, o = new Uint8Array(w.pos.length / 3); for (let i = 0; i < o.length; i++) { let s = 0; for (let c = 0; c < 4; c++) if (/^(upper|lower)arm/.test(names[I[i * 4 + c]])) s += W[i * 4 + c]; o[i] = s > 60 ? 1 : 0; } return o; };   // (a sleeve is not in a waistcoat)
     const pairs = this.#pairs(), side = (w) => (w.side ??= { ...this.#side(w), arm: onArms(w) });
-    if (again) for (const w of Object.values(this.worn)) if (w.pressed) { w.pressed = false; w.waist = null; this.#fit(w); }
+    if (again) for (const w of Object.values(this.worn)) { if (w.pressed) { w.pressed = false; w.waist = null; this.#fit(w); } if (w.led) this.#bones(w); }
+    const waist = this.figure.data.joints[this.figure.meta.bones.indexOf("spine03") * 6 + 1];
     for (const [w, by] of pairs) { if (w === this.worn.shoes) { (w.beneath ??= {})[by.key] ??= pairUp(side(w), side(by)); continue; }   /* (a shoe keeps its shape) */ const p = (w.beneath ??= {})[by.key] ??= pairUp(side(w), side(by)); if (w === this.worn.top && by === this.worn.bottom && this.small.belt) continue;   /* (below: gathered) */ let short = false, high = -9; if (by === this.worn.shoes) { for (let i = 1; i < by.data.pos.length; i += 3) high = Math.max(high, by.data.pos[i]); short = endAt(w.data.pos, w.pos, w.tri, high - .035); }
-      if (short) { intoBoot(w.pos, by.data.pos, by.pos, high); p.draw.fill(0); } if (short || inside(p, w.pos, by.pos, by.nor) || p.over) { w.pressed = true; Tie.follow(w.data, w.pos, 3, w.data.pos); above(p, w.pos, by.pos, by.nor); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor); } }
+      if (short) { intoBoot(w.pos, by.data.pos, by.pos, high); p.draw.fill(0); } const hung = w.data.meta.falls && by === this.worn.over && w.pos.slice(); if (hung) this.#bones(w, p.bones ?? Tie.behind(w.data, movesWith(p, side(w), w.sk, by.sk, waist, [["root", "spine05"].map((n) => this.figure.meta.bones.indexOf(n))]))); if (short || inside(p, w.pos, by.pos, by.nor) || p.over) { if (hung) easeOut(p, side(w), hung, w.pos, waist); w.pressed = true; Tie.follow(w.data, w.pos, 3, w.data.pos); if (hung) Tie.tuck(w.data, hung, w.pos, w.nor); above(p, w.pos, by.pos, by.nor); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor); } }
     const { top, bottom, onepiece } = this.worn, J = (n) => { const k = this.figure.meta.bones.indexOf(n) * 6; return this.figure.joints.subarray(k, k + 3); }, draw = (w, into, skirt) => { if (!w || w.through || !(w.waist = gathered(w.pos, into, J, this.small.belt.key, side(w).arm, w.tri, skirt))) return; w.pressed = true; Tie.follow(w.data, w.pos, 3, w.data.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor); };
     if (this.small.belt) if (onepiece) draw(onepiece, null); else if (bottom && !bottom.through) { if (bottom.lap) draw(bottom, null, true); draw(top, bottom.pos); }
   }

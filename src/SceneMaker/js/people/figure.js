@@ -276,6 +276,11 @@ export class Tie {
     const B = d.behind, w = d.behindW; if (!B) return;
     for (let i = 0; i < w.length / 3; i++) { if (w[i * 3] === 255) continue; const p = B[i * 4] * 4, q = B[i * 4 + 1] * 3, much = Math.min(1, Math.hypot(to[p], to[p + 1], to[p + 2]) / .03) * by; for (let c = 0; c < 3; c++) to[p + c] -= nor[q + c] * much; }
   }
+  /** The same for what is pressed in under a jacket (`was`: the points before that). */
+  static tuck(d, was, pos, nor, by = .004) {
+    const B = d.behind, w = d.behindW; if (!B) return;
+    for (let i = 0; i < w.length / 3; i++) { if (w[i * 3] === 255) continue; const p = B[i * 4] * 3, q = B[i * 4 + 1] * 3, much = Math.min(1, Math.hypot(pos[p] - was[p], pos[p + 1] - was[p + 1], pos[p + 2] - was[p + 2]) / .01) * by; for (let c = 0; c < 3; c++) pos[p + c] -= nor[q + c] * much; }
+  }
   /** The bones each point follows: those of its body points, put right by `rule`, then evened out along the cloth itself (`tri`), so that threads side by side go
       the same way and nothing tears. The four strongest are kept. */
   bones(figure, rule, tri = null, times = 14) {

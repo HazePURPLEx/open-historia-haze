@@ -40,6 +40,37 @@ export const inside = (pair, pos, P, N, gap = .003) => {
   for (let i = 0; i < to.length; i++) { const j = to[i]; if (j < 0) continue; const o = i * 3, q = j * 3, s = (pos[o] - P[q]) * N[q] + (pos[o + 1] - P[q + 1]) * N[q + 1] + (pos[o + 2] - P[q + 2]) * N[q + 2] + gap; if (s <= 0) continue; const k = Math.min(s, .06) * sure[i]; pos[o] -= N[q] * k; pos[o + 1] -= N[q + 1] * k; pos[o + 2] -= N[q + 2] * k; any = true; }
   return any;
 };
+/** Loose cloth hangs a little way out, so what is pressed in under a jacket would come out through its hem and its front edges with a jump. This is how much each point goes with
+ *  what is covered: the points under the jacket with themselves, those that look out within `far` metres of them less and less (not sleeves, nor anything over the height `high`,
+ *  where the neckline would sink into the skin). [point, the covered points it goes with, how much with each]. */
+const goingWith = (pair, side, high, far = .09) => pair.with ??= (() => {
+  const { sure, to } = pair, P = side.pos, N = side.nor, cell = far / 3, at = (v) => Math.floor(v / cell), grid = new Map(), out = [], covered = (i) => to[i] >= 0 && sure[i] > .99;
+  const skip = (i) => side.arm?.[i] || (side.free && side.free[i >> 3] & (1 << (i & 7))) || P[i * 3 + 1] > high + .05;
+  for (let i = 0; i < sure.length; i++) if (covered(i) && !skip(i)) { const k = key(at(P[i * 3]), at(P[i * 3 + 1]), at(P[i * 3 + 2])), l = grid.get(k); if (l) l.push(i); else grid.set(k, [i]); }
+  for (let i = 0; i < sure.length; i++) {
+    if (skip(i)) continue; const o = i * 3, up = 1 - soft((P[o + 1] - high) / .05); if (covered(i)) { out.push([i, [i], [up]]); continue; } const X = at(P[o]), Y = at(P[o + 1]), Z = at(P[o + 2]), all = [];
+    for (let a = X - 3; a <= X + 3; a++) for (let b = Y - 3; b <= Y + 3; b++) for (let e = Z - 3; e <= Z + 3; e++) for (const j of grid.get(key(a, b, e)) ?? []) { const q = j * 3; if (N[o] * N[q] + N[o + 1] * N[q + 1] + N[o + 2] * N[q + 2] < .1) continue; const d = Math.hypot(P[o] - P[q], P[o + 1] - P[q + 1], P[o + 2] - P[q + 2]); if (d < far) all.push([d, j]); }
+    if (!all.length) continue; const near = all.reduce((m, v) => Math.min(m, v[0]), 9), broad = .008 + near * .6, few = all.filter((v) => v[0] < near + broad * 2), of = few.map((v) => Math.exp(-(((v[0] - near) / broad) ** 2))), sum = of.reduce((m, v) => m + v, 0), much = (1 - soft(near / far)) * up;
+    if (much > .01) out.push([i, few.map((v) => v[1]), of.map((v) => v / sum * much)]); }
+  return out;
+})();
+/** What looks out from under the jacket goes in with what is under it. `was`: the points before `inside`. */
+export const easeOut = (pair, side, was, pos, high) => {
+  // a jacket's hem is rounded under: pressed along that, a hem would go up as well as in, here more and there less, and look torn. So it goes level
+  for (let o = 0; o < pos.length; o += 3) { const x = pos[o] - was[o], y = pos[o + 1] - was[o + 1], z = pos[o + 2] - was[o + 2], flat = x * x + z * z; if (!y || !flat) continue; const much = 1 - soft((was[o + 1] - high) / .05), more = 1 + much * Math.min(.6, y * y / flat); pos[o] = was[o] + x * more; pos[o + 1] -= y * much; pos[o + 2] = was[o + 2] + z * more; }
+  const list = goingWith(pair, side, high), by = list.map(([i, from, of]) => { const g = [0, 0, 0]; if (from[0] !== i) from.forEach((j, k) => { for (let c = 0; c < 3; c++) g[c] += (pos[j * 3 + c] - was[j * 3 + c]) * of[k] * (pair.to[i] < 0 ? 1 : 1 - pair.sure[i]); }); return g; });
+  list.forEach(([i], n) => { for (let c = 0; c < 3; c++) pos[i * 3 + c] += by[n][c]; });
+};
+/** The front of a loose top hangs from the thighs; under a jacket it moves as the jacket does, or it would come through it with every step. Its bones and their shares (`own`, `outer`:
+ *  { I, W }, four for each point), worked out once for each pair. `same`: bones counted as another, [from, to]. Four are kept, and what the fifth has is taken off them all: with
+ *  that one simply left out, two points side by side that leave out a different one would part, and the hem would look torn. */
+export const movesWith = (pair, side, own, outer, high, same = []) => pair.bones ??= (() => {
+  const I = own.I.slice(), W = own.W.slice(), as = new Map(same);
+  for (const [i, from, of] of goingWith(pair, side, high)) {
+    const all = new Map(), add = (g, p, k) => { for (let c = p * 4; c < p * 4 + 4; c++) if (g.W[c]) { const b = as.get(g.I[c]) ?? g.I[c]; all.set(b, (all.get(b) ?? 0) + g.W[c] * k); } }; add(own, i, 1 - of.reduce((m, v) => m + v, 0)); from.forEach((j, k) => add(outer, pair.to[j], of[k]));
+    const most = [...all].sort((a, b) => b[1] - a[1]), fifth = most[4]?.[1] ?? 0, four = most.slice(0, 4).map(([b, v], c) => [b, v - (c ? fifth : 0)]), sum = four.reduce((m, v) => m + v[1], 0); let left = 255; for (let c = 3; c >= 0; c--) { const v = four[c]; I[i * 4 + c] = v ? v[0] : 0; left -= W[i * 4 + c] = v && c ? Math.round(v[1] / sum * 255) : 0; } W[i * 4] = left; pair.draw[i] *= Math.max(.4, 1 - of.reduce((m, v) => m + v, 0)); }   // (moving as the jacket does, it needs drawing in less: all of it would show a hoodie's band through the cloth that hangs over it)
+  return { I, W };
+})();
 /** A shirt's collar lies on a waistcoat, not in it: where any of it isn't `gap` metres over it, all the layers of it there come up together, less where the waistcoat ends. */
 export const above = (pair, pos, P, N, gap = .004) => {
   const { over, sure } = pair; if (!over) return false; const n = over.length / 2;
