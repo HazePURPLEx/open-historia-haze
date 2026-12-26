@@ -13,6 +13,7 @@
 //   leads | country: Italy | leader: Matteo Renzi | from: 2016-12-12 | action: …                    who leads abroad by his doing (leadersKept.js), in a skip
 //   [LAW] op: pass | title: … | area: … | text: …                                                  a law of his own (hisOffice.js)
 //   [NET] do: siphon | where: France | what: banks | at: … | claimed                                what he does on the Net (net/byChat.js)
+//   supplier | do: deal | who: Ximena Arbeláez | action: …                                         what he does with a supplier (turf/suppliersTold.js), in a skip
 //
 // From the chief Advisor with the tag; in a skip's characterUpdates by the word ("push | side: …"), where `action: <id>` names
 // the Action of his that did it. Every part is named. One that is not is the size where it is a size word and nothing else, and
@@ -33,6 +34,7 @@ const FORMS = {
   leads: { parts: ["country", "leader", "from", "action"], about: "leader" },
   law: { parts: ["op", "place", "title", "area", "summary", "text"], about: "text", most: 1500 },
   net: { parts: ["do", "where", "what", "at", "action"], about: "do", flags: ["claimed", "unseen"], most: 400 },
+  supplier: { parts: ["do", "who", "what", "paid", "action"], about: "who" },
 };
 const list = (value) => (Array.isArray(value) ? value : []);
 const KINDS = Object.keys(FORMS);

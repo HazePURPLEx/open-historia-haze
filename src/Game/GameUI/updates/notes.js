@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-suppliers",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Suppliers",
+      items: [
+        "Your dealers' drugs now come from somebody. There are six suppliers in six countries, under Suppliers on the Underworld page.",
+        "Make a deal and you keep £60 of every £100 your dealers take, not £50. A better deal makes it £70.",
+        "Two of them sell nearly every drug, so an offer from one gets you better terms from the other.",
+        "Buy a supplier's business, or fight for it, and you keep £80. You choose who runs it.",
+        "Once you've met them they're among your people: text them, ring them, start a scene, and see their town marked on the map.",
+        "Do it all from the page, by telling your Advisor, or as an Action.",
+      ],
+    }],
+  },
   // docs/integration/heads/add-a-head.md: every new head of his gets its line here until this one has reached players.
   {
     id: "2026-12-more-heads",

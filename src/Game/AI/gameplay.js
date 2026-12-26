@@ -410,6 +410,7 @@ import { actionsLeft, hisRecordsBlock, laterPartRule, splitHisLines } from "../.
 import { settleFights } from "../../runtime/turf/ground.js";
 import { bossBlock, streetsBlock } from "../../runtime/turf/told.js";
 import { settleTrade } from "../../runtime/turf/trade.js";
+import { splitSupplierLines, withSupplierOrders } from "../../runtime/turf/suppliersTold.js";
 import { settleSuppliers } from "../../runtime/turf/suppliers.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
@@ -3702,7 +3703,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   }
   // The Warlord's Ledger (runtime/warlordsLedger.js): his enemies and his turf, carried on, and the lines that move them.
   if (!amendRetry) {
-    const warBook = [warlordsLedgerBlock(world.character, { skip: true }), streetsBlock(world, { skip: true })].filter(Boolean).join("\n");
+    const warBook = [warlordsLedgerBlock(world.character, { skip: true }), streetsBlock(world, { skip: true, orders: Boolean(variables?.hasOrders) })].filter(Boolean).join("\n");
     if (warBook) blocks.push(warBook);
     // And the Paragon's Ledger (runtime/paragonsLedger.js): his gifts spreading, his movements and their parties.
     const lightBook = paragonsLedgerBlock(world.character, world, { skip: true });
@@ -11362,7 +11363,7 @@ const applySimulationResult = async ({
       const won = settleFights(worldWithImpacts, normalizeString(nextGame.gameDate));
       worldWithImpacts = won.world;
       // (And the suppliers' businesses he was fighting for: runtime/turf/suppliers.js.)
-      const suppliers = settleSuppliers(worldWithImpacts, normalizeString(nextGame.gameDate));
+      const suppliers = settleSuppliers(withSupplierOrders(worldWithImpacts, player, result.loop?.given?.suppliers), normalizeString(nextGame.gameDate));
       worldWithImpacts = suppliers.world;
       if (won.notes.length + suppliers.notes.length) logDebugEvent("turn", `Turf: ${[...won.notes, ...suppliers.notes].join("; ")}.`, undefined, { verbose: true });
     }
@@ -11381,7 +11382,7 @@ const applySimulationResult = async ({
     // What he runs on his streets brings, in cash as well: dealers, rackets and the house (runtime/turf/trade.js).
     {
       const from = normalizeString(baseGame.gameDate), to = normalizeString(nextGame.gameDate), trade = settleTrade(worldWithImpacts, from, to), days = diffGameDays(from, to);
-      worldWithImpacts = trade.world;
+      worldWithImpacts = withSupplierOrders(trade.world, player, result.loop?.given?.suppliers, { ending: true });
       for (const entry of trade.payments) worldWithImpacts = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.text}, ${daysSaid(days)}`, date: to, to: entry.to, cash: true }).world;
       if (trade.payments.length || trade.left.length) logDebugEvent("turn", `Streets: ${[...trade.payments.map((entry) => `${entry.text} ${entry.amount}`), ...trade.left.map((name) => `${name} has left the house`)].join("; ")}.`, undefined, { verbose: true });
     }
@@ -21280,6 +21281,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         warsContext: asItBegins ? skipWarsBlock(asItBegins, votesWorld, {
           from: state.segmentOrigin, to: daysTo, home: homeNow(ledgerWorld), orders: ordersLeft.length > 0, about: ordersLeft.map((action) => `${action.title || ""} ${action.text || ""}`).join("\n"),
         }) : "",
+        hasOrders: ordersLeft.length > 0,
         netContext: votesWorld && !context.amend ? skipNetBlock(ledgerWorld, { from: state.segmentOrigin, to: daysTo, player: normalizeString(bundle.game?.country), orders: ordersLeft.length > 0 }) : "",
         countryContext: asItBegins ? [skipCountryBlock(asItBegins, homeNow(ledgerWorld), {
           date: state.segmentOrigin, orders: ordersLeft.length > 0,
@@ -22839,13 +22841,15 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       // What one place of his country alone felt (runtime/regions/lines.js), the country's own number by its share.
       // And on the Net (runtime/net/byChat.js), each on the day of its event.
       const netted = splitNetLines(world, war.rest, { events: merged.events, orders, from, to, beats });
-      const placed = splitRegionLines(world, netted.rest, { events: merged.events, orders, country: homeNow(world) });
+      // And with his suppliers (runtime/turf/suppliersTold.js).
+      const supplied = splitSupplierLines(netted.rest, { events: merged.events, orders, from, to });
+      const placed = splitRegionLines(world, supplied.rest, { events: merged.events, orders, country: homeNow(world) });
       const { pushes, stands, kept, stats, rest, refused: unread } = splitVoteLines(world, placed.rest, { events: merged.events, orders, from, to, beats, player: normalizeString(context.bundle.game?.country) });
-      const refused = [...war.refused, ...netted.refused, ...placed.refused, ...unread];
+      const refused = [...war.refused, ...netted.refused, ...supplied.refused, ...placed.refused, ...unread];
       merged.characterUpdates = rest;
       if (refused.length) logDebugEvent("turn", "Lines about a war, a vote or a country that counted for nothing.", refused.map(({ line, why }) => `${line} (${why})`));
       for (const { line, why } of refused.filter((row) => row.his)) noteReceipt(state.receipt, "dropped", `characterUpdates "${line}": ${why}`, { text: `One of your Actions: ${why}` });
-      merged.loop = { from, to, given: { wars: war.ops, ...(netted.orders.length ? { net: netted.orders } : {}), ...(war.units.length ? { units: war.units } : {}), ...(stands.length ? { stands } : {}), ...(kept.length ? { kept } : {}), pushes: weighed(world, pushes), stats: [...stats, ...placed.stats], ...(placed.regions.length ? { regions: placed.regions } : {}), leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
+      merged.loop = { from, to, given: { wars: war.ops, ...(netted.orders.length ? { net: netted.orders } : {}), ...(supplied.orders.length ? { suppliers: supplied.orders } : {}), ...(war.units.length ? { units: war.units } : {}), ...(stands.length ? { stands } : {}), ...(kept.length ? { kept } : {}), pushes: weighed(world, pushes), stats: [...stats, ...placed.stats], ...(placed.regions.length ? { regions: placed.regions } : {}), leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
       const passed = runDays(world, { ...merged.loop, beats, fired: state.scriptedEventState, land });
       // (Their results are told by now: the turn settles them the same, whatever else it finds.)
       merged.loop.given.settled = votesTold(passed.world, world);
