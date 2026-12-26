@@ -44,6 +44,14 @@ test("she rises in a season, a month sooner for each other door he has open ther
   const top = run(alone, DAY, "2016-12-31").world; assert.deepEqual([womanOf(top, "Dana Holt").level, womanOf(top, "Dana Holt").job], [WORLD, "open"]); assert.equal(doorAt(top, "police", { country: "France" }).level, WORLD);
   assert.match(withJob(top, "Dana Holt", "rise", { date: DAY }).problem, /nothing above/); const plain = his(world(["Amy Marsh"]), "Amy Marsh", "open", {}, "", 0, ""); assert.match(withJob(plain, "Amy Marsh", "rise", { date: DAY }).problem, /help her up into/);
 });
+test("with more doors open there she still takes a month a level, one after the other", () => {
+  let w = world(["Dana Holt", "Tessa Reeve", "Claire Ashdown", "Ines Vale", "Ruth Lane", "Amy Marsh"]); w = his(w, "Dana Holt", "rise");
+  for (const [name, kind] of [["Tessa Reeve", "media"], ["Claire Ashdown", "money"], ["Ines Vale", "business"], ["Ruth Lane", "fame"]]) w = his(w, name, "open", {}, kind, NATIONAL, UK);
+  assert.equal(risesIn(w, "Dana Holt"), 30); const after = (days) => womanOf(run(w, DAY, addGameDays(DAY, days)).world, "Dana Holt").level;
+  assert.deepEqual([1, 29, 30, 59, 60].map(after), [REGIONAL, REGIONAL, NATIONAL, NATIONAL, WORLD]);
+  // (And one who is nobody special: a month to a place of her own, not a day.)
+  const up = his(w, "Amy Marsh", "rise", { into: "law", how: "I pay for her course" }, "", 0, "Hackney"), plain = (days) => womanOf(run(up, DAY, addGameDays(DAY, days)).world, "Amy Marsh").level; assert.deepEqual([29, 30, 59, 60].map(plain), [0, 1, 1, 2]);
+});
 test("one who watches finds out a thing a month, and the AI gives the words with its next answer", () => {
   const w = his(put(world(["Dana Holt", "Amy Marsh"]), "Amy Marsh", "law"), "Dana Holt", "watch", { watches: "Amy Marsh" }), done = run(w, DAY, "2016-02-01").world; assert.deepEqual(foundOut(done).map((one) => [one.by.name, one.of.name, one.key]), [["Dana Holt", "Amy Marsh", "missing"]]);
   const told = webBlock(done, { date: "2016-02-01", skip: true }); assert.match(told, /Found out for him: what Amy Marsh is missing at home\. .*web \| name: Amy Marsh \| missing: </); assert.match(webBlock(done, { date: "2016-02-01" }), /\[LEDGER\] web \| name: Amy Marsh \| missing/); assert.doesNotMatch(webBlock(w, { date: DAY, skip: true }), /Found out/);
