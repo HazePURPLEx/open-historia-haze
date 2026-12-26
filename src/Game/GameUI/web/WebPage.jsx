@@ -7,6 +7,7 @@ import { LEVELS, classOf, putOnWeb, webGate, womanOf, womenOf } from "../../../r
 import { SORTS, couldJoin, countriesOf, listOf, placeSaid, shapeOf, standingOf } from "../../../runtime/webShape.js";
 import { introducedAs, introductionWords, introductionsOf, notNow, withIntroduced } from "../../../runtime/webWorks.js";
 import { lookForSomebody, sayOfFinding, useFinding } from "../people/finding.js";
+import { AtHome } from "./AtHome.jsx";
 import { useWeb } from "./useWeb.js";
 import { STEP_SAID, WebWoman } from "./WebWoman.jsx";
 import { WinHer } from "./WinHer.jsx";
@@ -83,6 +84,7 @@ export function WebPage() {
         <Drawing world={world} country={here} picked={her?.id} onPick={setPicked} />
       </>}
       {view === "list" && all > 0 && <Listed world={world} picked={her?.id} onPick={setPicked} />}
+      {all > 0 && <AtHome web={web} />}
     </div>
     {her && <WebWoman key={her.id} id={her.id} web={web} win={<WinHer her={her} date={date} />} onGone={() => setPicked("")} />}
   </section>;

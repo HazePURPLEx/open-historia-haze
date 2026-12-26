@@ -16,14 +16,15 @@
 // saves it does those very things and works nothing out again. Pure, and no chance in it.
 import { findPerson, withPerson } from "./circle.js";
 import { foundOf } from "./foundPeople.js";
+import { homeIntroducers, homeOne } from "./onBoard.js";
 import { compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
-import { AWAY, DOORS, INSIDE, LEARNED, LEVELS, WORLD, classOf, doorsAtWork, normalizeWeb, putOnWeb, withJob, withWeb, withWoman, womanOf, womenOf } from "./theWeb.js";
+import { AWAY, DOORS, INSIDE, LEARNED, LEVELS, WORLD, classOf, doorsAtWork, normalizeWeb, placeFrom, putOnWeb, withJob, withWeb, withWoman, womanOf, womenOf } from "./theWeb.js";
 import { openVotes, sharesOf } from "./votes.js";
 import { roomToAsk } from "./waiting.js";
 
 // --- Every figure of it (the planner's own) ---
-export const EVERY = 30, RISES_IN = 90, DOOR_SAVES = 30, HEAD_FROM = 3;
+export const EVERY = 30, HOME_EVERY = 15, RISES_IN = 90, DOOR_SAVES = 30, HEAD_FROM = 3;
 const AHEAD = 60;
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -47,15 +48,17 @@ export const withHead = (world, who) => {
 export const withoutHead = (world, province) => withWeb(world, { heads: list(normalizeWeb(world?.web).heads).filter((one) => one.province !== province) });
 
 // --- Whom she could introduce -------------------------------------------------------------------------------------------------------------------
+// Whoever brings: a woman of the web, or one at home who is on board and brings her friends.
+const bringer = (world, id) => womanOf(world, id) || homeIntroducers(world).find((one) => one.id === id) || homeOne(world, id);
 // Those waiting for his word: [{ id, by, date, way, her }], `her` who brings her.
-export const introductionsOf = (world) => list(normalizeWeb(world?.web).brought).flatMap((one) => { const her = one.met || one.over ? null : womanOf(world, one.by); return her ? [{ ...one, her }] : []; });
+export const introductionsOf = (world) => list(normalizeWeb(world?.web).brought).flatMap((one) => { const her = one.met || one.over ? null : bringer(world, one.by); return her ? [{ ...one, her }] : []; });
 const placeText = ({ area, town, province, country }) => town || (area ? province.split("|")[1] : "") || province.split("|")[1] || country;
 // What she would be, as he might class her: { class, level, place }.
-export const introducedAs = (world, { by, way }) => { const her = womanOf(world, by); return her ? { class: Object.hasOwn(DOORS, way) ? way : her.class, level: way === "up" ? Math.min(WORLD, her.level + 1) : her.level, place: her.place } : null; };
+export const introducedAs = (world, { by, way }) => { const her = womanOf(world, by), home = her ? null : homeIntroducers(world).find((one) => one.id === by) || (homeOne(world, by) && { place: placeFrom("") }); return home ? { class: "", level: 0, place: home.place } : her ? { class: Object.hasOwn(DOORS, way) ? way : her.class, level: way === "up" ? Math.min(WORLD, her.level + 1) : her.level, place: her.place } : null; };
 // The words for "Somebody new, who fits this" (foundPeople.js), by which his own AI makes her up when he presses it. In English, as he might have typed them.
 // i18n-ignore-start: told to the AI.
 export const introductionWords = (world, one) => {
-  const as = introducedAs(world, one), her = womanOf(world, one.by);
+  const as = introducedAs(world, one), her = bringer(world, one.by);
   if (!as) return "";
   const kind = classOf(world, as.class)?.name.toLowerCase();
   return clean([`A grown woman ${her.name} knows well and would introduce`, kind && `in ${kind}`, as.level ? (kind ? `${LEVELS[as.level].toLowerCase()} level` : "somebody of some standing") : "nobody famous", placeText(as.place)].filter(Boolean).join(", "), 200);
@@ -110,8 +113,8 @@ const decided = (world, date, beats) => {
   let room = null;
   // (Whoever has waited longest first, so that with room for one it is hers.)
   const lastOf = (her) => lastBrought(world, her);
-  for (const her of women.filter((one) => one.job === "introduce").sort((a, b) => since(lastOf(b), date) - since(lastOf(a), date) || (a.id < b.id ? -1 : 1))) {
-    if (since(lastOf(her), date) < EVERY || introductionsOf(world).some((one) => one.by === her.id)) continue;
+  for (const her of introducers(world).sort((a, b) => since(lastOf(b), date) - since(lastOf(a), date) || (a.id < b.id ? -1 : 1))) {
+    if (since(lastOf(her), date) < her.every || introductionsOf(world).some((one) => one.by === her.id)) continue;
     room ??= roomToAsk(world, { date });
     if (room <= 0) break;
     room -= 1; ops.push({ do: "bring", id: her.id, way: her.brings || "beside" });
@@ -127,11 +130,13 @@ const decided = (world, date, beats) => {
 };
 // How many of them will have somebody for him in a skip, so that what else would wait for him leaves them room (waiting.js roomIn).
 const lastBrought = (world, her) => list(normalizeWeb(world.web).brought).filter((one) => one.by === her.id).reduce((last, one) => later(last, one.date), her.jobSince);
-export const introductionsDue = (world, { from = "", to = "" } = {}) => (womenOf(world).length && isGameDate(from) && isGameDate(to) ? atWork(world).filter((one) => one.job === "introduce" && since(lastBrought(world, one), to) >= EVERY && !introductionsOf(world).some((each) => each.by === one.id)).length : 0);
+// Those who bring him somebody: of the web once a month, and one at home who is on board twice.
+const introducers = (world) => [...atWork(world).filter((one) => one.job === "introduce").map((one) => ({ ...one, every: EVERY })), ...homeIntroducers(world).map((one) => ({ ...one, jobSince: one.since, every: HOME_EVERY }))];
+export const introductionsDue = (world, { from = "", to = "" } = {}) => (world?.web && isGameDate(from) && isGameDate(to) ? introducers(world).filter((one) => since(lastBrought(world, one), to) >= one.every && !introductionsOf(world).some((each) => each.by === one.id)).length : 0);
 const IN = (world, one) => { const as = introducedAs(world, one), door = classOf(world, as.class)?.name.toLowerCase(); return [door ? `in ${door}` : "a friend of hers", one.way === "up" ? "a step above her" : "", placeText(as.place)].filter(Boolean).join(", "); };
 // One of them done: { world, title, says }, or null where it can't be any more (she has been given something else to do since).
 const did = (world, op, date) => {
-  const her = womanOf(world, op.id), web = normalizeWeb(world.web), job = { bring: "introduce", rise: "rise", find: "watch", hear: "watch" }[op.do];
+  const her = op.do === "bring" ? bringer(world, op.id) : womanOf(world, op.id), web = normalizeWeb(world.web), job = { bring: "introduce", rise: "rise", find: "watch", hear: "watch" }[op.do];
   if (!her) return null;
   if (op.do === "bring") { const one = { id: `brought-${her.id}-${date}`, by: her.id, date, way: op.way }; return { world: withWeb(world, { brought: [...list(web.brought).filter((each) => each.id !== one.id && ((!each.met && !each.over) || since(each.date, date) < 2 * EVERY)), one] }), title: `${her.name} knows somebody`, says: `There is a woman he should meet, ${IN(world, one)}. She'll bring them together when he says so.` }; }
   if (op.do === "rise") return op.level <= her.level ? null : { world: withWoman(world, her.id, { level: op.level, ...(her.job === job ? { jobSince: date, ...(op.level >= WORLD ? { job: "open" } : {}) } : {}) }), title: `${her.name} has risen`, says: `In ${classOf(world, her.class).name.toLowerCase()}, ${op.level >= WORLD ? "her word counts anywhere in the world" : `she is ${LEVELS[op.level].toLowerCase()} now`}.` };
@@ -141,19 +146,19 @@ const did = (world, op, date) => {
 const word = (date, title, description, who) => ({ date, title, description, importance: "minor", kind: "world", tags: [], playerRelated: true, knownBy: [who], life: "life", concerns: [], impacts: {}, web: true });
 const wordFrom = (world, row, kept, date) => word(date, `${womanOf(world, row.id).name}'s word from ${row.province.split("|")[1]}`, kept.join(" "), womanOf(world, row.id).name);
 export const webDay = (state, { date, from, beats, given }) => {
-  if (!womenOf(state.world).length || compareGameDates(date, from) <= 0) return state;
+  if (!state.world?.web || compareGameDates(date, from) <= 0) return state;
   let { world } = state;
   // (`given.web`: what the story was told those of his web did, by the day; null where nothing has been told yet.)
   const settled = Array.isArray(given?.web), ops = settled ? given.web.filter((one) => one.date === date) : decided(world, date, beats), events = [], done = [];
   for (const op of ops) {
-    const her = womanOf(world, op.id), now = did(world, op, date);
+    const her = bringer(world, op.id), now = did(world, op, date);
     if (!now) continue;
     world = now.world; done.push({ ...op, date });
-    const head = headOf(world, her.place.province);
+    const head = womanOf(world, op.id) ? headOf(world, her.place.province) : null;
     if (head && head.id !== her.id) { const says = clean(`${now.title}: ${now.says.charAt(0).toLowerCase()}${now.says.slice(1)}`, 300); world = withWeb(world, { heads: normalizeWeb(world.web).heads.map((one) => (one.province === her.place.province ? { ...one, kept: [...one.kept, says] } : one)) }); } else events.push(word(date, now.title, now.says, her.name));
   }
   // What a head has kept, on the 1st; and at once where she speaks for nobody any more.
   for (const row of list(normalizeWeb(world.web).heads)) if (row.kept.length && (date.endsWith("-01") || !headOf(world, row.province))) { events.push(wordFrom(world, row, row.kept, date)); world = withWeb(world, { heads: normalizeWeb(world.web).heads.map((one) => (one.province === row.province ? { ...one, kept: [] } : one)) }); }
   if (world === state.world && !events.length) return state;
-  return { ...state, world, events: [...state.events, ...events], web: [...list(state.web), ...done], notes: [...state.notes, ...done.map((op) => `${womanOf(world, op.id).name}: ${op.do}`)] };
+  return { ...state, world, events: [...state.events, ...events], web: [...list(state.web), ...done], notes: [...state.notes, ...done.map((op) => `${bringer(world, op.id)?.name}: ${op.do}`)] };
 };
