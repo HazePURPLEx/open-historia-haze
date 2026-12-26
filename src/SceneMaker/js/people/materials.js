@@ -124,17 +124,17 @@ const BODIED = /* glsl */`
     float outer = smoothstep(-.6, .9, patch_ * 2.) * .5 + .5;   // (never as a disc: broken up by the skin's own patches)
     red += outer * (.62 * knee + .70 * elbow + .62 * knuckle + .42 * middle + .60 * tip + .34 * shoulder + .30 * chest + .55 * foot) - .10 * behind;
     c *= 1. - .10 * knee - .13 * elbow - .10 * knuckle - .07 * middle;
-    // shins, collarbones and shoulders catch the light a little more than what is soft
-    s.a = clamp(s.a + .16 * near3(p, mix(vec3(.150, .34, .075), vec3(.160, .37, .065), him), vec3(.022, .14, .035)) + .14 * shoulder + .10 * chest, 0., 1.);
+    // shins catch the light a little more than what is soft
+    s.a = clamp(s.a + .16 * near3(p, mix(vec3(.150, .34, .075), vec3(.160, .37, .065), him), vec3(.022, .14, .035)), 0., 1.);
   }
   // What stands out under the skin of a throat and a hand, in millimetres: the collarbones and the hollows over them, the notch between, the two cords of the neck, the cords on the back of a hand
   float flat2(vec2 p, vec2 a, vec2 b, float wide) { vec2 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0., 1.), q = distance(p, a + d * t) / wide; return exp(-q * q); }
   float boned(vec3 rest, float him) {
     vec3 p = vec3(abs(rest.x), rest.yz); p = mix(p, vec3(p.x * .84, p.y - .1335, p.z), him); float h = 0.;
     if (p.y > 1.30 && p.y < 1.52 && p.x < .19) { float front = smoothstep(-.02, .03, p.z), y = p.y - (1.3835 + .012 * smoothstep(.02, .075, p.x) + .010 * smoothstep(.075, .13, p.x)), ends = smoothstep(.006, .020, p.x) * smoothstep(.165, .115, p.x);
-      h += front * ends * (4.6 * exp(-pow(y / .0108, 2.)) - 3.4 * exp(-pow((y - .024) / .013, 2.)) * smoothstep(.030, .055, p.x) - 1.5 * exp(-pow((y + .022) / .014, 2.)));
-      h -= front * 5. * exp(-dot(vec2(p.x, p.y - 1.396) / vec2(.0125, .0135), vec2(p.x, p.y - 1.396) / vec2(.0125, .0135)));
-      h += front * 3.2 * flat2(p.xy, vec2(.0175, 1.396), vec2(.052, 1.505), .0085); }
+      h += front * ends * (3.4 * exp(-pow(y / .0125, 2.)) - 2.2 * exp(-pow((y - .027) / .017, 2.)) * smoothstep(.030, .055, p.x) - 1.0 * exp(-pow((y + .026) / .018, 2.)));
+      h -= front * 2.4 * exp(-dot(vec2(p.x, p.y - 1.398) / vec2(.0145, .0165), vec2(p.x, p.y - 1.398) / vec2(.0145, .0165)));
+      h += front * 1.5 * flat2(p.xy, vec2(.0200, 1.402), vec2(.052, 1.505), .0115) * smoothstep(1.392, 1.418, p.y); }
     return h * smoothstep(1.468, 1.415, p.y);   // (gone where one of his heads begins, or its edge would show)
   }
 #endif`;
@@ -175,7 +175,7 @@ export const skinMaterial = (maps, share, bars) => {
         // no skin is one flat colour: soft patches a thumb wide, a little redder or yellower, and a fine grain within them
         { float wide = pits(vRest3 * 55.).w - .5, fine = pits(vRest3 * 330. + 3.).w - .5, seen = smoothstep(.0045, .0012, length(fwidth(vRest3))); mottle = fine * seen; red += wide * .30; c *= 1. + .10 * mottle;
           // and the blood of a body is nearer the skin in some places than in others: knees, elbows, knuckles and fingertips, the tops of the shoulders, the chest under the throat, heels and toes
-          bodied(vRest3, him, wide, red, c, sB); bones_ = boned(vRest3, him); c *= 1. + .055 * clamp(bones_, -5., 0.); sB.a *= 1. - .17 * clamp(bones_, 0., 4.); }
+          bodied(vRest3, him, wide, red, c, sB); bones_ = boned(vRest3, him); c *= 1. + .040 * clamp(bones_, -5., 0.); sB.a *= 1. - .17 * clamp(bones_, 0., 4.); }
 #else
         { vec2 q = vec2(atan(vRest3.x, vRest3.z + .015) * .092, vRest3.y); g1 = texture2D(grain, q / .024 + own); vec4 g2 = texture2D(grain, q / .080 + own.yx); mottle = (g1.r - .5) * 1.4; float wide = (g2.g - .5) * 2.; red += wide * .15 * (1. + aged) + (g2.r - .5) * .12; c *= (1. + .085 * mottle) * (1. + .028 * wide); spots = g2.a; thinSkin = smoothstep(.066, .073, abs(vRest3.x)) * step(vScalp, .5); }
         c = mix(c, c * mix(mix(vec3(.80, .58, .42), vec3(.80, .66, .52), aged), vec3(.66, .60, .56), deep), spots * mix(.62, .36, deep) * (.30 + .70 * smoothstep(-.05, .35, red)) * (1. + .7 * aged));

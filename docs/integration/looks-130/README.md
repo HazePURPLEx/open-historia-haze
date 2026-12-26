@@ -8,12 +8,16 @@ By Claude F, with Claude I (hair) and Claude D (clothes, hands), 26 December. Nu
 | 2 | **Hands:** pointed fingertips with corners, hardly a nail, a broad palm (same picture) | round tips, real nails, a slimmer palm for her; every hold stays | Claude D | middling |
 | 3 | **Lying down, the hair in front stands up in the air** ([picture](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/130-hair/docs/integration/looks-130/hair/lying.webp)) | it lies down beside her neck | Claude I | big |
 | 4 | **The hairline is a hard step** on a ponytail, buns and sleek hair ([picture](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/130-hair/docs/integration/looks-130/hair/hairline.webp)) | fine short hairs along it, the colour fading into the skin | Claude I | middling |
-| 5 | **The throat is a flat sheet of skin** (below) | collarbones, the hollow, the cords of the neck | Claude F | made, as a trial |
+| 5 | **The throat is a flat sheet of skin** (below) | collarbones, the hollow, the cords of the neck | Claude F | made, as a trial; softened since the picture below |
 | 6 | **Collars and hoods** stand two fingers off the neck (first picture) | lay them on it | Claude D | middling |
 | 7 | **Light hair has dark slits** down the back ([picture](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/130-hair/docs/integration/looks-130/hair/back.webp)) | the hair's own colour, a shade darker | Claude I | small |
 | 8 | **Plain faults, mended:** a black collar of hair, a black tuft at the nape, torn collars and armholes with arms up, our neck showing under his heads on a heavy body | on `team/looks-130`, ready to join | all three | done |
 
-**The one example he is to see:** Hazel, whole, before and after, with 2, 4 and 5 on her at once.
+**The one example he is to see:** Hazel, before and after, with 2, 4 and 5 on her at once: `looks/example`.
+
+![Hazel before and after](hazel-before-and-after.webp)
+
+Seen at once close up: the hands and the hairline. The neck is the quietest of the three. From the waist out, nearly nothing shows; that is what number 1, the cloth, would change.
 
 ## The trial: a throat with bones in it
 
