@@ -893,7 +893,7 @@ const dayLine = (plan, { nights = true, work = true, why = true } = {}) => {
 };
 const GRAMMAR = [
   "To change his schedule, add a line at the end of the reply (the game files it and takes it out of what is shown):",
-  "[SCHEDULE] <place|appearance|work|routine> <add|update|remove|pause|resume> | what: <it> | where: <place> | with: <who> | every: <daily, weekends, weekdays, Tuesday, Mon and Thu, every 3 days, twice a week…> | from: <date> | until: <date> | builds: <what a month of it does to his stats, e.g. fitness +2, stress -1>",
+  "[SCHEDULE] <place|appearance|work|routine> <add|update|remove|pause|resume> | what: <it> | where: <place> | with: <who> | every: <daily, weekends, weekdays, Tuesday, Mon and Thu, every 3 days, twice a week…> | from: <date> | until: <date> | builds: <what a month of it does to his stats, e.g. fitness +2>",
   "A routine is what he does regularly to get better (the gym, a course, practice). When he settles into one, add it with what it builds: the game moves those stats itself at each time skip, as far as he keeps it. Never write a stat line for what a routine builds.",
   "[SCHEDULE] away | date: <YYYY-MM-DD> | until: <date> | where: <place> | why: <a few words>  (a day or days he is elsewhere: it replaces the plan for them, his nights included)",
   "[SCHEDULE] home set | where: <place>  (where he is on a day with nothing planned)",

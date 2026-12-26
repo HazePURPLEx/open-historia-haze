@@ -227,8 +227,8 @@ const atCommission = (world, mine, player) => mine.some((one) => one.house === C
 // --- A vote --------------------------------------------------------------------------------------------------------------------------------------------
 export const openHouseVotes = (world, country = "") => normalizeHouse(world?.house).votes.filter((vote) => !vote.result && (!country || vote.country === country)).sort((a, b) => compareGameDates(a.date, b.date));
 export const houseVote = (world, id) => normalizeHouse(world?.house).votes.find((vote) => vote.id === id) || null;
-// Who may come next where a government falls: a woman of his, or himself. (Somebody who truly lives is put nowhere by him.)
-export const nextOf = (world, player = "") => [...(clean(player || world?.person?.name) ? [clean(player || world?.person?.name)] : []), ...womenOf(world).filter((her) => her.step >= HIS).map((her) => her.name)];
+// Who may come next where a government falls: a woman of his, or himself, those who are in `country` first. (Somebody who truly lives is put nowhere by him.)
+export const nextOf = (world, player = "", country = "") => [...(clean(player || world?.person?.name) ? [clean(player || world?.person?.name)] : []), ...womenOf(world).filter((her) => her.step >= HIS).sort((a, b) => (country ? Number(landOf(world, b) === country) - Number(landOf(world, a) === country) : 0)).map((her) => her.name)];
 export const mayFall = (world, country) => kindOf(world, country) === "one";
 // He has one of them bring it: { world, problem, id }.
 export const withHouseVote = (world, { country, kind = "law", title = "", text = "", by = "", next = "", province = "", size = "", of = "", everybody = false } = {}, { date = "", round = 0, player = "" } = {}) => {

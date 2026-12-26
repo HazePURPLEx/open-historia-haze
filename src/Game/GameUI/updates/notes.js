@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The editor gone through, button by button (job 130): GameUI/sceneStage.jsx, scene.jsx, useEscape.js, SceneMaker/js/page.
+  {
+    id: "2026-12-editor-tidied",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "The editor, put right",
+      items: [
+        "Escape in the editor no longer throws away what you've changed and shuts the page behind it.",
+        "Before a scene, Escape takes you back to the page you came from.",
+        "When you leave without saving how you look, the question is about you.",
+        "On a phone, scrolling past a slider no longer moves it.",
+        "Side shows their side and Back their back, the panel has all the room there is, and closing it leaves them standing.",
+        "A scene that never got its first line can be begun again after you close the game.",
+        "Cancel a scene with somebody you'd only just typed in, and she isn't left behind under People.",
+      ],
+    }],
+  },
   // SceneMaker/js/parts/pieces.js, SceneMaker/js/page/tools.js (docs/integration/heads).
   {
     id: "2026-12-heads-mended",
@@ -63,7 +81,11 @@ const NEW_UPDATES = [
       items: [
         "With Hazel or Sophie on, Head under Extras, Body parts takes off or copies that very head. Before, it was a different one.",
         "Anything coloured Like the hair, such as cat ears, matches Sophie's own hair now.",
+        "No more black hair on Hazel's throat with Shoulder length, or at the back of the neck with the Pixie cut.",
         "Whose head is ready for many more heads: they get a box of their own to scroll through, with the face sliders right below.",
+        "Hazel and Sophie really shut their eyes in a kiss or an embrace.",
+        "No more line across the throat where a whole head meets the body, and a dark skin is the same on face and body.",
+        "No more line down the middle of Sophie's lips and chin when the light comes from one side.",
       ],
     }],
   },
@@ -89,7 +111,7 @@ const NEW_UPDATES = [
           "Write down what you find out about her. It's what makes the right words land.",
         ] },
         { heading: "Then she works for you", icon: "star", items: [
-          "She opens her door, introduces you to somebody, goes for the level above, or watches.",
+          "She opens her door, introduces you to somebody, there or in another country, goes for the level above, or watches.",
           "With three of them in a region, one can speak for the others.",
           "On the map, press Your web to see how many doors are open to you, and where.",
         ] },
@@ -613,7 +635,7 @@ const NEW_UPDATES = [
         "Skirts, dresses and coats lie over the lap when somebody sits, and hands rest on them.",
         "A coat, a jacket or a scarf lies properly over what is worn beneath: no patches of skirt or blouse come through.",
         "A long coat folds softly on the lap when somebody sits and falls open there, and the dress and legs under it are whole.",
-        "Trousers go neatly into long boots, and a shirt's collar lies on a waistcoat.",
+        "Trousers go neatly into long boots, a shirt's collar lies on a waistcoat, and collars and sleeveless tops stay whole when an arm goes up.",
         "Turn both Weight and Muscle down and a man is slim all over, shoulders and arms too.",
         "Swimwear, nightwear and underwear to choose from: swimsuits, swim shorts, pyjamas, dressing gowns and more.",
         "Two new places for your scenes: a café and an office. The living room and the bedroom have new furniture, doors and pictures.",
@@ -621,6 +643,8 @@ const NEW_UPDATES = [
         "In scenes, hands rest on the other person where they used to sink in, elbows and hands no longer jump, and standing and hugging look more natural.",
         "An arm round the shoulders goes over and behind the neck, not through anybody. Sitting and talking, his arm lies along the back of the sofa or the bench, whatever size the two of them are.",
         "Held hands close round each other, and nobody dances in the other one's shoes.",
+        "As a kiss ends, a nose no longer goes so deep into the other one's cheek.",
+        "Arms folded really folds them now, standing or sitting, whatever their size.",
         "Whoever listens in a scene answers with their face: half a smile, a raised brow, a look away and back.",
         "Going to another room in the scene maker no longer stops in front of dark walls.",
         "Sit somebody down in Plain and a seat comes out for them. It goes when they get up.",

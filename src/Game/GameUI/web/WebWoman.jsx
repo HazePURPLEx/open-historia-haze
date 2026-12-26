@@ -77,6 +77,12 @@ function Runs({ her, web }) {
       : <button type="button" className="oh-win-quiet" onClick={() => setOpen(true)}>Let her run something of yours</button>)}</>;
 }
 
+// Over a border: in which other country she knows somebody. Empty, and it is her own.
+function Abroad({ her, off, onSet }) {
+  const [said, setSaid] = useState(her.abroad || "");
+  return <form className="oh-web-ask" onSubmit={(event) => { event.preventDefault(); void onSet(said.trim()); }}><label><span>In another country</span><input value={said} maxLength={60} onChange={(event) => setSaid(event.target.value)} placeholder={her.place.country || "Which one?"} /></label><button type="submit" disabled={off || said.trim() === (her.abroad || "")}>Set</button></form>;
+}
+
 // Her four jobs, his to ask and to change any day, and whether she speaks for the others where she is (webWorks.js).
 function Does({ her, web }) {
   const { world, date, busy, locked, write } = web, off = busy || locked, others = womenOf(world).filter((one) => one.id !== her.id), rises = her.four ? her.class && her.level > 0 && her.level < WORLD : her.job === "rise", days = rises ? Math.max(0, risesIn(world, her.id) - (diffGameDays(her.risen || her.jobSince, date) || 0)) : 0, regions = regionsFor(world, her.id);
@@ -85,6 +91,7 @@ function Does({ her, web }) {
     {her.four ? <p>She does all four at once: opens her door, introduces you, rises and watches.</p> : <div className="oh-web-chips">{Object.entries(DOES_SAID).map(([key, said]) => <Chip key={key} on={her.job === key} disabled={off} onClick={() => (key === "rise" && !her.class && her.job !== "rise" ? setHelping(!helping) : give(her.job === key ? "" : key))}>{key === "rise" && !her.class ? "You help her up" : said}</Chip>)}</div>}
     {helping && her.job !== "rise" && <HelpUp world={world} off={off} onDone={async (into, how) => { if (await give("rise", { into, how })) setHelping(false); }} />}
     {doesJob(her, "introduce") && <label className="oh-web-ask"><span>Somebody</span><select disabled={off} value={her.brings || "beside"} onChange={(event) => give("introduce", { brings: event.target.value })}><option value="beside">beside her</option><option value="up">a level up</option>{Object.entries(DOORS).map(([key, said]) => <option key={key} value={key}>{said}</option>)}</select></label>}
+    {doesJob(her, "introduce") && <Abroad key={`${her.id}:${her.abroad || ""}`} her={her} off={off} onSet={(abroad) => give("introduce", { brings: her.brings || "beside", abroad })} />}
     {doesJob(her, "watch") && <label className="oh-web-ask"><span>She watches</span><select disabled={off} value={her.watches || ""} onChange={(event) => give("watch", { watches: event.target.value })}><option value="">what is coming your way</option>{others.map((one) => <option key={one.id} value={one.id} data-no-translate>{one.name}</option>)}</select></label>}
     {her.job === "rise" && !her.class && her.into && <p>{"On her way into"} <b>{classOf(world, her.into)?.name}</b>{her.how && <span data-no-translate>: {her.how}</span>}</p>}
     {rises && <p>{days > 0 ? <><span>Days till she is there:</span> <b data-no-translate>{days}</b></> : "She is nearly there."}</p>}

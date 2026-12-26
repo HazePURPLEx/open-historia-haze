@@ -10,7 +10,7 @@
 //     place     { country, province, area, town }: `province` a region's id, `area` a borough of a city's streets (turf/areas.js)
 //     by        whoever introduced her, by id        on   the day he put her there
 //     warmth    0 to 100, `today` { date, gained }   learned   { missing, wants, likes, alone }, in words
-//     job       what she does for him once she is his: one of JOBS, `jobSince`; `watches` whom, by id; `brings` whom she introduces: "beside" her,
+//     job       what she does for him once she is his: one of JOBS, `jobSince`; `watches` whom, by id; `brings` whom she introduces, `abroad` in which other country: "beside" her,
 //               "up" a level, or the door she is behind; `into` the class one who is nobody special is helped up into, and `how`, in his words
 //   and, only where there are any (webWorks.js, which does what a day of theirs comes to):
 //     brought   [{ id, by, date, way, met, over }] whom she could introduce; `met` the woman's id once he has met her, or `over` where he said not now
@@ -28,10 +28,10 @@ import { findPerson, normalizeCircle, withPerson } from "./circle.js";
 import { isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
 import { realPolitician } from "./inPower/index.js";
-import { placeNamed, placeWithin, tableProvince } from "./regions/provinces.js";
+import { cityLike, placeNamed, placeWithin, tableProvince } from "./regions/provinces.js";
 import { countryNamed } from "./regions/whereSaid.js";
 import { sceneGate } from "./sceneGate.js";
-import { areaById, areaNamed } from "./turf/areas.js";
+import { CITIES, areaById, areaNamed } from "./turf/areas.js";
 import { normalizeMirrors } from "./mirrorsRecords.js";
 import { countryNow } from "./countryNow.js";
 import { barValue } from "./yourStats.js";
@@ -74,11 +74,11 @@ const womanRow = (raw, classes) => {
     id, name, class: Object.hasOwn(DOORS, raw.class) || classes.some((one) => one.id === raw.class) ? raw.class : "", level, place: placeRow(raw.place), by: clean(raw.by, 60) === id ? "" : clean(raw.by, 60), on: day(raw.on),
     warmth: Math.round(Math.max(0, Math.min(100, Number(raw.warmth) || 0)) * 10) / 10, ...(day(raw.today?.date) ? { today: { date: raw.today.date, gained: Math.max(0, Number(raw.today.gained) || 0) } } : {}),
     ...(raw.husband === "lives" ? { husband: "lives" } : {}),
-    learned: Object.fromEntries(LEARNED.map((key) => [key, clean(raw.learned?.[key], 200)]).filter(([, said]) => said)), ...(job ? { job, jobSince: day(raw.jobSince), ...((job === "introduce" || raw.all === true) && raw.brings && raw.brings !== "beside" && (raw.brings === "up" || Object.hasOwn(DOORS, raw.brings)) ? { brings: raw.brings } : {}), ...(job === "rise" && level === 0 && (Object.hasOwn(DOORS, raw.into) || classes.some((one) => one.id === raw.into)) ? { into: raw.into } : {}), ...(job === "rise" && clean(raw.how, 120) ? { how: clean(raw.how, 120) } : {}), ...((job === "watch" || raw.all === true) && clean(raw.watches, 60) ? { watches: clean(raw.watches, 60) } : {}), ...((job === "watch" || raw.all === true) && day(raw.told) ? { told: raw.told } : {}), ...(raw.all === true ? { all: true, ...(day(raw.risen) ? { risen: raw.risen } : {}) } : {}) } : {}),
+    learned: Object.fromEntries(LEARNED.map((key) => [key, clean(raw.learned?.[key], 200)]).filter(([, said]) => said)), ...(job ? { job, jobSince: day(raw.jobSince), ...((job === "introduce" || raw.all === true) && raw.brings && raw.brings !== "beside" && (raw.brings === "up" || Object.hasOwn(DOORS, raw.brings)) ? { brings: raw.brings } : {}), ...((job === "introduce" || raw.all === true) && clean(raw.abroad, 60) ? { abroad: clean(raw.abroad, 60) } : {}), ...(job === "rise" && level === 0 && (Object.hasOwn(DOORS, raw.into) || classes.some((one) => one.id === raw.into)) ? { into: raw.into } : {}), ...(job === "rise" && clean(raw.how, 120) ? { how: clean(raw.how, 120) } : {}), ...((job === "watch" || raw.all === true) && clean(raw.watches, 60) ? { watches: clean(raw.watches, 60) } : {}), ...((job === "watch" || raw.all === true) && day(raw.told) ? { told: raw.told } : {}), ...(raw.all === true ? { all: true, ...(day(raw.risen) ? { risen: raw.risen } : {}) } : {}) } : {}),
   };
 };
 const some = (key, rows) => (rows.length ? { [key]: rows } : {});
-const broughtRow = (raw, has) => { const id = clean(raw?.id, 80); return id && has(raw.by) && day(raw.date) ? { id, by: raw.by, date: raw.date, way: raw.way === "up" || Object.hasOwn(DOORS, raw.way) ? raw.way : "beside", ...(clean(raw.met, 60) ? { met: clean(raw.met, 60) } : raw.over === true ? { over: true } : {}) } : null; };
+const broughtRow = (raw, has) => { const id = clean(raw?.id, 80); return id && has(raw.by) && day(raw.date) ? { id, by: raw.by, date: raw.date, way: raw.way === "up" || Object.hasOwn(DOORS, raw.way) ? raw.way : "beside", ...(clean(raw.abroad, 60) ? { abroad: clean(raw.abroad, 60) } : {}), ...(clean(raw.met, 60) ? { met: clean(raw.met, 60) } : raw.over === true ? { over: true } : {}) } : null; };
 const findRow = (raw, has) => (has(raw?.by) && has(raw?.of) && LEARNED.includes(raw.key) ? { by: raw.by, of: raw.of, key: raw.key, date: day(raw.date) } : null);
 const headRow = (raw, has) => (has(raw?.id) && clean(raw?.province) ? { province: clean(raw.province), id: raw.id, kept: list(raw.kept).map((one) => clean(one, 300)).filter(Boolean) } : null);
 const homeRow = (raw) => {
@@ -174,10 +174,13 @@ export const placeFrom = (said, home = "") => {
 };
 // What is missing of a place for a level to work anywhere, for him to read; "" for nothing.
 export const placeMissing = (level, place) => (level === LOCAL && !place?.area && !place?.town ? "Say which town or borough." : level === REGIONAL && !place?.province ? "Say which region." : level === NATIONAL && !place?.country ? "Say which country." : "");
+// Local in a region that has its city's name is in that city (Berlin, New York); London stays asked for, as it has its boroughs.
+const inTown = (level, place) => (level === LOCAL && place?.province && !place.area && !place.town && !CITIES.some((city) => city.province === place.province) ? { ...place, town: cityLike(place.province) } : place);
 const said = (world, { class: kind, level, place }, was = {}) => {
   const next = { class: kind ?? was.class ?? "", level: level === undefined ? was.level ?? 0 : whole(level, 0, WORLD), place: place === undefined ? was.place || placeRow({}) : placeFrom(place, world?.person?.home) };
   if (next.class && !classOf(world, next.class)) return { problem: "Pick a class for her." };
   if (!next.place) return { problem: "The map doesn't know that place." };
+  if (next.class) next.place = inTown(next.level, next.place);
   return { next, problem: next.class ? placeMissing(next.level, next.place) : "" };
 };
 
@@ -220,8 +223,8 @@ export const warmed = (world, who, word, { date = "" } = {}) => {
 
 // --- She works for him ------------------------------------------------------------------------------------------------------------------------
 // What she does for him from today, his to ask and hers to agree to (whoever calls this has her yes): { world, problem }. "" for nothing.
-// `into` a class, and `how`, for one who is nobody special and whom he helps up; `brings` whom she introduces, `watches` a woman of the web she finds out about ("" for what is coming his way).
-export const withJob = (world, who, job, { date = "", watches = "", brings = "", into = "", how = "" } = {}) => {
+// `into` a class, and `how`, for one who is nobody special and whom he helps up; `brings` whom she introduces and `abroad` in which other country (left out: as it was, "": her own), `watches` a woman of the web she finds out about ("" for what is coming his way).
+export const withJob = (world, who, job, { date = "", watches = "", brings = "", abroad, into = "", how = "" } = {}) => {
   const her = womanOf(world, who);
   if (!her) return { world, problem: "She isn't on your web." };
   if (!job) return her.four ? { world, problem: "" } : { world: withWoman(world, her.id, { job: "" }), problem: "" };
@@ -232,10 +235,13 @@ export const withJob = (world, who, job, { date = "", watches = "", brings = "",
   const whom = watches ? womanOf(world, watches)?.id || "" : "";
   if (watches && (!whom || whom === her.id)) return { world, problem: `${whom ? "She can't watch herself" : `${clean(watches)} isn't on your web`}.` };
   // (She does all four already: this says whom she introduces, or watches.)
-  if (her.four) return { world: withWoman(world, her.id, { all: true, ...(job === "introduce" ? { brings } : job === "watch" ? { watches: whom } : {}) }), problem: "" };
-  if (job === "rise") { const problem = !her.class && !classOf(world, into || her.into) ? "Pick what you help her up into." : her.level >= WORLD ? "There is nothing above her." : placeMissing(her.level + 1, her.place); if (problem) return { world, problem }; }
+  const said = clean(abroad), over = said ? placeFrom(said)?.country || "" : "", land = abroad === undefined ? her.abroad || "" : over && fold(over) !== fold(her.place.country) ? over : "";
+  if (job === "introduce" && said && !over) return { world, problem: `There is no country called ${said} on the map.` };
+  if (her.four) return { world: withWoman(world, her.id, { all: true, ...(job === "introduce" ? { brings, abroad: land } : job === "watch" ? { watches: whom } : {}) }), problem: "" };
+  const spot = job === "rise" ? inTown(her.level + 1, her.place) : her.place;
+  if (job === "rise") { const problem = !her.class && !classOf(world, into || her.into) ? "Pick what you help her up into." : her.level >= WORLD ? "There is nothing above her." : placeMissing(her.level + 1, spot); if (problem) return { world, problem }; }
   const same = her.job === job && (job !== "rise" || !into || into === her.into);
-  return { world: withWoman(world, her.id, { ...(her.architect ? { all: true } : {}), job, jobSince: same ? her.jobSince || day(date) : day(date), watches: whom, brings, ...(job === "rise" ? { into: into || her.into || (her.level ? "" : her.class), how: clean(how, 120) || her.how || "" } : { into: "", how: "" }) }), problem: "" };
+  return { world: withWoman(world, her.id, { ...(her.architect ? { all: true } : {}), ...(spot === her.place ? {} : { place: spot }), job, jobSince: same ? her.jobSince || day(date) : day(date), watches: whom, brings, abroad: job === "introduce" ? land : "", ...(job === "rise" ? { into: into || her.into || (her.level ? "" : her.class), how: clean(how, 120) || her.how || "" } : { into: "", how: "" }) }), problem: "" };
 };
 
 // --- What it opens ----------------------------------------------------------------------------------------------------------------------------

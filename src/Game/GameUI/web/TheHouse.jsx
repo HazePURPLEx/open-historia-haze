@@ -76,7 +76,7 @@ function Vote({ vote, web }) {
   </article>;
 }
 function Bring({ country, members, web }) {
-  const { world, date, player, busy, write } = web, politics = members.filter((one) => one.house || one.ring), kinds = ["law", "government", "other"].filter((kind) => kind !== "government" || mayFall(world, country)), nexts = nextOf(world, player), provinces = [...new Set(politics.map((one) => one.her.place.province).filter(Boolean))];
+  const { world, date, player, busy, write } = web, politics = members.filter((one) => one.house || one.ring), kinds = ["law", "government", "other"].filter((kind) => kind !== "government" || mayFall(world, country)), nexts = nextOf(world, player, country), provinces = [...new Set(politics.map((one) => one.her.place.province).filter(Boolean))];
   const [kind, setKind] = useState("law"), [title, setTitle] = useState(""), [text, setText] = useState(""), [by, setBy] = useState(""), [next, setNext] = useState(""), [province, setProvince] = useState("");
   const bring = async (event) => { event.preventDefault(); if (await write((now, when) => withHouseVote(now, { country, kind, title: kind === "government" ? "" : title, text, by: by || politics[0]?.her.id, next: next || nexts[0], province }, { ...when, round: web.round }))) { setTitle(""); setText(""); } };
   return <form className="oh-house-bring" onSubmit={bring}>

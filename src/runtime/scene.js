@@ -364,6 +364,8 @@ export const normalizeScene = (raw) => {
     id: clean(raw.id).slice(0, 60) || `scene-${clean(raw.started) || "now"}`,
     with: women.map((woman) => woman.name),
     place: clean(raw.place).slice(0, 160),
+    // Of them, those nobody knew before he typed them in for it (sceneDrive.js withoutTypedIn).
+    ...(list(raw.fresh).length ? { fresh: women.map((woman) => woman.name).filter((name) => list(raw.fresh).includes(name)) } : {}),
     started: clean(raw.started).slice(0, 10),
     before: String(raw.before ?? "").trim().slice(0, SCENE_TEXT_MOST),
     // Set on the screen and kept with the scene, so leaving it and coming back changes neither.
@@ -384,9 +386,9 @@ export const sceneSnapshotMatches = (expected, current) => {
   return Boolean(before && after && JSON.stringify(before) === JSON.stringify(after));
 };
 // A new scene: with whom (names), where, on what day, and the story just before it (the Advisor's last reply).
-export const newScene = ({ with: women = [], place = "", date = "", before = "", plan = "", opener = "" } = {}) => normalizeScene({
+export const newScene = ({ with: women = [], place = "", date = "", before = "", plan = "", opener = "", fresh = [] } = {}) => normalizeScene({
   id: `scene-${date || "now"}-${Math.random().toString(36).slice(2, 8)}`,
-  with: list(women).map((name) => ({ name })), place, started: date, before, plan, opener, beats: [],
+  with: list(women).map((name) => ({ name })), place, started: date, before, plan, opener, fresh, beats: [],
 });
 // The names in "SEX > Joanne and Clemency, at the cottage": the women, and the place after "at"/"in" when given.
 export const readSceneAsk = (text) => {

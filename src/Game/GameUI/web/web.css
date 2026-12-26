@@ -76,6 +76,9 @@
 .oh-house-halves { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
 .oh-house-halves figure { margin: 0; min-width: 0; }
 .oh-house-half { display: block; margin: 0 auto; max-width: 30rem; width: 100%; }
+/* (A thin line round each: Germany's biggest party is black, and could hardly be seen.) */
+.oh-house-half circle { stroke: rgba(244, 241, 234, .42); stroke-width: .35; }
+.oh-house :is(li, .oh-house-ways) i { box-shadow: 0 0 0 1px rgba(244, 241, 234, .42); }
 .oh-house-half circle[data-his] { stroke: #f4f1ea; stroke-width: 1.5; }
 .oh-house-halves figcaption { align-items: baseline; display: flex; flex-wrap: wrap; gap: .2rem 1rem; justify-content: space-between; }
 .oh-web .oh-house-halves ul { display: flex; flex-wrap: wrap; gap: .2rem .9rem; list-style: none; margin: .5rem 0; padding: 0; }

@@ -86,6 +86,11 @@ const named = () => {
   for (const row of TOWN_AREAS.split(";")) { const [name, area] = row.split("~"); put(towns, name, { id: provinceAt(area), area }); }
   return (names = [provinces, said, cities, areas, towns]);
 };
+// The city that has its province's own name (Berlin, Moscow, New York), "" where it has none.
+export const cityLike = (id) => {
+  const name = tableProvince(id)?.name || "", own = [name, ...realNames().filter(([, of]) => of === id).map(([said]) => said)];
+  return own.some((one) => listed(named()[2], one).some((city) => city.id === id)) ? name : "";
+};
 // The whole name, never a part of one. `country`: whose it is, where two go by the same name; else the one with more people: a
 // province's or a city's own, and of a place nobody has counted a hundredth of its province's ("Vancouver" is not the one by Portland).
 export const placeNamed = (name, country = "") => {

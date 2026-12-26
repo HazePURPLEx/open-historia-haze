@@ -27,6 +27,16 @@ His word, 26 Dec 04:13: "shall we just keep it as another face we can use ingame
 - Meshy leaves nostrils the colour of skin; `nostrils` in `heads.json` makes them dark.
 - **Weak:** our hair's edge on the forehead is hard on the bun and the ponytail, on her as on our own heads.
 
+## Eyes that shut, and no edge at the throat (B-499, B-500, job 130)
+
+![Before and now: Hazel and Sophie in a kiss, with their eyes shut, and Hazel in the skin called Dark](eyes-throat.webp)
+
+- **Eyes:** each head's file now holds the skin over each eye when it is shut (`shut`, 64 by 44), drawn across from the skin round it, so that neither lashes nor crease of the open eye show above the lid. Before, one lid of one colour was painted on every head.
+- **Throat:** the head's neck runs over into the colour of the body's neck (`ring` in the file: its own colour, all the way round), is turned to the light as the body's skin is, and is drawn in front of ours. Nothing of the face is touched (`low` in `fitHead`).
+- **Dark skin:** face and body follow one rule for the colour. Before, the darkest four came out greyer on the face than on the body.
+- **For a new head** `head.py` does all of it by itself. For one already made: `python3 tools/scene-maker-heads/lids.py key`, from the finished head alone.
+- **Weak:** a small notch at the back of Sophie's neck when she leans her head back.
+
 ## The face sliders, skin and eyes on them (job 122)
 
 ![Six women, all from Hazel's one head](sliders.webp)

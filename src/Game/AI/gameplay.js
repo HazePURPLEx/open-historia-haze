@@ -390,7 +390,7 @@ import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
 import { beatFromAnswer, discretionOf, sceneSnapshotMatches, momentOfBeat, nightByLabel, normalizeScene, paceAsked, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, tookPart, withActsPlayed, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
-import { driveOfScene, groupTurn, groupTurnText, lastEncounterText, nextTurn, outTonight, turnAsPlayed, turnText, withEncounterKept, withoutEncounter } from "../../runtime/sceneDrive.js";
+import { driveOfScene, groupTurn, groupTurnText, lastEncounterText, nextTurn, outTonight, turnAsPlayed, turnText, withEncounterKept, withoutEncounter, withoutTypedIn } from "../../runtime/sceneDrive.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
@@ -15716,7 +15716,7 @@ export const cancelScene = async (expectedId = "") => {
   const saved = await editCurrentScene(expectedId, (latest, now) => {
     const { scene: _cancelled, moments: _moments, ...left } = latest;
     // Cancelled: nothing of it is kept for the next meeting either.
-    return withoutEncounter(left, now?.id);
+    return withoutTypedIn(withoutEncounter(left, now?.id), now?.fresh);
   });
   if (saved) logDebugEvent("action", "Scene cancelled: nothing filed.");
   return Boolean(saved);

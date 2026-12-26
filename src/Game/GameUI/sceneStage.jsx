@@ -4,6 +4,7 @@
 // 3D), the screen is as it was without it. When the night goes further than dancing, kissing and holding, the picture goes to the window.
 import React from "react";
 import { createPortal } from "react-dom";
+import { useEscape } from "./useEscape.js";
 import { describeSomebody } from "../AI/gameplayLazy.js";
 import { generationBlock } from "../../runtime/generationLimits.js";
 import { normalizeCharacter } from "../../runtime/character.js";
@@ -75,6 +76,8 @@ export const SmallPicture = ({ picture, him = null, her = null }) => {
 // The maker itself, over everything. `here`: who is in the scene (runtime/sceneMoves.js hereNow), whom it begins with; `only`: "people" to change how they
 // look and nothing else, before a scene; "portrait" for a real politician of Power, who is in no scene.
 export const SceneMakerWindow = ({ you = "", here = null, only = "", onClose }) => {
+  // (Escape is the maker's own: it shuts what is open in there. The window he opened it from stays, or it would close with all he has changed in here.)
+  useEscape(() => {});
   const box = React.useRef(null), close = React.useRef(onClose), begins = React.useRef({ here, only }), [failed, setFailed] = React.useState(false); close.current = onClose;
   React.useEffect(() => {
     let made = null, gone = false; const root = box.current;

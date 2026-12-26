@@ -67,6 +67,13 @@ test("her own chat has what she misses and the one word, only while he is after 
   assert.equal(herWebText(w, "Claire Ashdown", d), "");
   assert.equal(herWebText({ ...w, circle: { people: w.circle.people.map((one) => ({ ...one, born: "2001-01-01" })) } }, "Dana Holt", d), "");
 });
+test("one of his who leads a country is told as leading it, first of all, in no more words than her class took", () => {
+  const w = three(), led = { ...w, politicalActors: { byPolity: { [UK]: { politicalSystem: "Parliamentary democracy", government: { headOfGovernment: { name: "Claire Ashdown", title: "Prime Minister" } } } } } };
+  const was = webBlock(w, d), now = webBlock(led, d), line = now.split("\n")[1];
+  assert.match(line, /^- Claire Ashdown, his since 2016-03-01\. Leads United Kingdom\./); assert.doesNotMatch(line, /Money, national/); assert.ok(now.length <= was.length, `${now.length} > ${was.length}`);
+  assert.match(webBlock(led, { ...d, most: 1 }), /Leads United Kingdom/, "never one of those who are only a number"); assert.doesNotMatch(was, /Leads /);
+  const other = { ...led, politicalActors: { byPolity: { [UK]: { ...led.politicalActors.byPolity[UK], government: { headOfGovernment: { name: "Dana Holt" } } } } } }; assert.doesNotMatch(webBlock(other, d), /Leads /, "one he is only after leads it for herself");
+});
 test("the word is read off her reply and taken out of it", () => {
   assert.deepEqual(readWarmer("I shouldn't be laughing at that.\n[HER] warmer: much warmer."), { word: "much warmer", reply: "I shouldn't be laughing at that." });
   assert.deepEqual(readWarmer("**[HER]** warmer: <colder>").word, "colder"); assert.equal(readWarmer("[HER] warmer: hers forever").word, ""); assert.equal(readWarmer("No line.").reply, "No line.");

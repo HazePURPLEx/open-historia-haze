@@ -37,10 +37,45 @@ The army has nothing at its first two levels yet, as part 4d says.
 **The meeting does. What comes after it is handwork.**
 
 - **What she was brought as is forgotten.** Lucie knows somebody "in politics, France"; he meets her, and she stands under "No place said yet" as nobody special, and he has to remember what Lucie said. Sixteen stood there by November. **A thought:** her panel offers it, "Lucie said: politics, national, France", one press, and he may say otherwise. The game still classes nobody by itself.
-- **Nobody is brought from another country (B-185).** The plan says each leads to two more, "up a level or over a border". She can bring somebody beside her, a step up, or in another door, always in her own country. So the first woman in France he has to find himself.
+- **Nobody was brought from another country (B-185).** The plan says each leads to two more, "up a level or over a border". Built since: he writes which country, and she brings him to somebody there ([works.md](works.md)).
 - **Somebody who skips by the month gets one word a month from each** (it is once a day, and he sees one day in thirty). To "Tempted" that is six skips at "warmer", three at "much warmer". It stops nothing: a scene can begin the affair on any day.
 - **Ten who rise together** make ten events on one day. One who speaks for the region gathers them, from three on.
 
+## America, a year
+
+Sixteen women of his in Congress, both houses, five doors at the national level, and a woman in London who brings him to somebody over there. A pretend AI, 1 January 2016 to 19 January 2017, through the election.
+
+- **Votes hold:** two laws brought by hand, two weeks each, both law on their day: 228 to 206 and 55 to 45 in January, 233 to 201 and 57 to 43 in June, as their friends had grown. Time stopped on both.
+- **It is a good climb from nothing** (run in code, everybody he is brought put up for Congress): from one woman in London, a law with one party for it and the other against passes after **11 months, with 18 in Congress**. Against a president who refuses it takes **two years and 44**.
+- **Taken from behind** by its button on Power, the last door open since a woman from Albany was helped up into law. No errors. With Obama in front on his last day; whoever comes after does as he says too.
+- **Power doesn't know them (B-186).** That same day the top of the page said "Nobody yet in the United States", "Your people in power 0/30", "What you hold over them 0/20": sixteen in Congress and two laws count for nothing there.
+- **"Berlin" wasn't a town (B-187), mended since:** a local woman put in Berlin, Moscow, New York, Hamburg, Beijing or Tokyo was asked "Say which town or borough", as the region has the same name.
+- **His AI:** 1,608 characters in a skip with 22 there, twelve of them told in full. Nothing beside it but the line while a law stands.
+
+## China and Germany, twenty-one months
+
+Ten women of his in China (five near the top, five other doors) and thirteen in Germany (eight in the Bundestag, two for each party, and five doors). A pretend AI, 1 February 2016 to 10 November 2017, 25 skips. (Claude H.)
+
+![The Bundestag and China's circle](china-germany.webp)
+
+- **Votes hold in both:** China's circle decides after a week, with 31 voices where it took 20; the Bundestag after two, 330 to 300, and 314 to 316 without his women. Time stopped on both days, and both are law.
+- **China from behind** by its button, 6 of 6 doors, the same day. No errors, and for a year and a half nothing happened that would give it away. **Five near the top and one in the army are already 31 voices,** so the circle, and with it Politics, is his with six women.
+- **Germany's government fell** on 1 May, 330 to 300, and a woman of his was Chancellor from that day to the end.
+- **Those who introduce take turns,** two a month, one each. **By June it stops,** as I never answered one: each waits for him, as planned.
+- **His AI:** 12 women told in full in every skip, 1,086 characters with China's line, the same every month.
+
+**Put right here**
+
+- **His AI forgot who leads Germany (B-504).** The vote's own event told it for two months; from July nothing did, and a real AI would have written of the old Chancellor again. Her line now says "Leads Germany" in place of "Politics, national, Germany", and she is always among the twelve told in full. No longer than before.
+- **The biggest party couldn't be seen (B-505):** its seats are black, on a black page. A thin line round each seat, in every country.
+- **"Who comes next" began with ten women in China** for a vote in Germany. Those in the country come first.
+- **"Your women in the right places 25"** named three doors where five count. It names them all.
+
+**For the planner**
+
+- **Power doesn't know a Chancellor of his (B-186):** with her in office it says "Nobody yet in Germany", "Your people in power 0/30", "It takes 111".
+- **With a woman of his in office Germany's vote of September 2017 isn't held by the game,** as wherever history has gone another way. Its AI is told that an election is due, and the page keeps the seats of 2016.
+
 ## Not played
 
-A real AI; a scene; the House and Europe's votes inside this year; Take it from behind by its button (the count was run in code); a phone's width; an old save. No build and no full suite.
+A real AI; a scene; Europe's votes inside this year; a phone's width; an old save. No build and no full suite.

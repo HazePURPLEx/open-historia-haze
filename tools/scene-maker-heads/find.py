@@ -60,9 +60,9 @@ def find(P,N,U,I,C,look=None):
     low=min(ey-4.5*u,chin-.85*u); ring=p[(abs(p[:,1]-(low+.5*u))<.18*u)&(abs(p[:,0])<.4*u)]; nz=(ring[:,2].max()+ring[:,2].min())/2 if len(ring)>3 else 0
     if low<p[:,1].min()+.1*u: sure.append('the neck is cut off high'); low=p[:,1].min()+.1*u
     patch=lambda x0,x1,a0,a1: np.concatenate([img[row(a1):row(a0),int(X(min(s*x0,s*x1))):int(X(max(s*x0,s*x1)))].reshape(-1,3) for s in (1,-1)]); skin=np.median(patch(.0,.8,ey+1.05*u,ey+1.7*u),0)*.5+np.median(patch(.8,1.4,ey-1.4*u,ey-.8*u),0)*.5; skin=skin[::-1]; ref=lin(np.array([221,173,150])/255); body=srgb(lin(np.array([0xe3,0xb9,0xa6])/255)*lin(skin/255)/ref)*255
-    d=np.hypot(*np.meshgrid(np.arange(w)-X(ix),np.arange(h)-Y(iy)))/px; m=(d<ir*.85)&(d>ir*.45)&(abs(np.arange(h)-Y(iy))[:,None]<ir*.7*px); iris=np.median(img[m],0)[::-1]; light=float(np.median((img[m]/255.)**2.2@np.array([.11,.59,.30]))); lid=(skin/255)**2.2*np.array([.80,.72,.70])
+    d=np.hypot(*np.meshgrid(np.arange(w)-X(ix),np.arange(h)-Y(iy)))/px; m=(d<ir*.85)&(d>ir*.45)&(abs(np.arange(h)-Y(iy))[:,None]<ir*.7*px); iris=np.median(img[m],0)[::-1]; light=float(np.median((img[m]/255.)**2.2@np.array([.11,.59,.30])))
     crown=top; size=.195/((crown-chin)/u*.02864)
-    g=lambda v,n=4: round(float(v),n); R=dict(skin=hexa(body),tex=[g(v,1) for v in skin],size=g(size,3),eye=[g(ex),g(ey)],neck=[g(low),g(nz)],mouth=[g(mxx*.93),g(my+.03*u)],chin=g(chin),lobe=[g(v) for v in lobe],lid=[g(v,3) for v in lid],eyes=hexa(iris),iris=[.99,.035,g(ir/u+.018,3),g(light)],nostrils=[g(.228*u),g(ny-.24*u),.5])
+    g=lambda v,n=4: round(float(v),n); R=dict(skin=hexa(body),tex=[g(v,1) for v in skin],size=g(size,3),eye=[g(ex),g(ey)],neck=[g(low),g(nz)],mouth=[g(mxx*.93),g(my+.03*u)],chin=g(chin),lobe=[g(v) for v in lobe],eyes=hexa(iris),iris=[.99,.035,g(ir/u+.018,3),g(light)],nostrils=[g(.228*u),g(ny-.24*u),.5])
     if look:
         v=img.copy(); c=(0,255,0)
         for s in (1,-1): cv2.circle(v,at(s*ix,iy),int(ir*px),c,1); cv2.circle(v,at(s*mxx,my),4,(255,255,0),1); cv2.circle(v,at(s*lobe[0],lobe[1]),5,(0,255,255),1)

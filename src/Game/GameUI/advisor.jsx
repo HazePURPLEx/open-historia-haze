@@ -2310,6 +2310,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             try { await flushSceneCompletion(pendingSceneCompletion); } catch (error) { setSceneError(String(error?.message || error)); return; }
         }
         const names = women.map(onRecord);
+        const known = new Set(everyoneKnown.map((name) => name.trim().toLowerCase())), fresh = names.filter((name) => !known.has(name.trim().toLowerCase()));
         const given = Object.entries(ages).filter(([, age]) => Number(age) > 0);
         if (given.length) {
             await mutateWorldState((latest) => given.reduce((world, [name, age]) => withSaidAge(world, name, age, actorGame?.gameDate || ""), latest));
@@ -2319,7 +2320,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         const chief = await readAdvisorMessages({ force: true }).catch(() => []);
         // i18n-ignore: chat text the Advisor reads.
         const before = sceneBuildUp(advisorMessagesFor(chief, CHIEF_ADVISOR_THREAD), { him: actorGame?.country || "He" });
-        const scene = newScene({ with: names, place, plan, opener, date: actorGame?.gameDate || "", before });
+        const scene = newScene({ with: names, place, plan, opener, date: actorGame?.gameDate || "", before, fresh });
         if (!scene) return;
         await mutateWorldState((latest) => ({ ...latest, scene }));
         await postToChief(sceneCard(scene)).catch(() => {});

@@ -35,7 +35,7 @@ const taken = (world, country) => takenByArmy(world).includes(country) || (world
 // What is behind him, against how steady they are.
 function Behind({ behind }) {
   return <>
-    {behind.rows.map((one) => <div className="pol-line" key={one.key}><span>{one.name}{one.why.length > 0 && <em data-no-translate>{one.why.slice(0, 3).join(", ")}</em>}</span><b data-no-translate>{one.got}</b></div>)}
+    {behind.rows.map((one) => <div className="pol-line" key={one.key}><span>{one.name}{one.why.length > 0 && <em data-no-translate>{(one.key === "doors" ? one.why : one.why.slice(0, 3)).join(", ")}</em>}</span><b data-no-translate>{one.got}</b></div>)}
     <div className="pol-line oh-power-sum"><span>Behind you</span><b data-no-translate>{behind.sum}</b></div>
     <div className="pol-line"><span>What it takes<em><span>How steady they are:</span> <span data-no-translate>{behind.steady}</span></em></span><b data-no-translate>{behind.takes}</b></div>
   </>;

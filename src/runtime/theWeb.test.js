@@ -107,3 +107,11 @@ test("what changed is told, and an Undo puts it back; a card renamed takes her p
   assert.deepEqual(kept.recordChanges[0].notes, ["Dana Holt is on your web: Police, regional, London"]); const back = undoRecordChange(kept, "one"); assert.equal(back.blocked, ""); assert.deepEqual(womenOf(back.world), []);
   const renamed = { ...w, circle: { people: w.circle.people.map((one) => ({ ...one, name: "Dana Moor" })) } }; assert.equal(womanOf(renamed, "Dana Moor").class, "police");
 });
+test("a city that shares its region's name is a town for a local woman, and a region for one above it; London is asked for its borough", () => {
+  const there = () => world([{ id: "dana-holt", name: "Dana Holt", group: "people", born: "1986-05-02" }]);
+  for (const [city, province] of [["Berlin", "Germany|Berlin"], ["New York", "United States|New York"], ["Moscow", "Russia|Moscow"], ["Tokyo", "Japan|Tokyo"]]) {
+    const on = putOnWeb(there(), "Dana Holt", { class: "police", level: LOCAL, place: city }, { date: "2016-01-01" }); assert.equal(on.problem, "", city); assert.deepEqual([womanOf(on.world, "Dana Holt").place.province, womanOf(on.world, "Dana Holt").place.town], [province, city]);
+    const above = putOnWeb(there(), "Dana Holt", { class: "police", level: REGIONAL, place: city }, { date: "2016-01-01" }).world; assert.equal(womanOf(above, "Dana Holt").place.town, ""); assert.equal(womanOf(classed(above, "Dana Holt", { level: LOCAL }).world, "Dana Holt").place.town, city);
+  }
+  for (const whole of ["London", "Bavaria"]) assert.match(putOnWeb(there(), "Dana Holt", { class: "police", level: LOCAL, place: whole }, { date: "2016-01-01" }).problem, /town or borough/, whole);
+});
