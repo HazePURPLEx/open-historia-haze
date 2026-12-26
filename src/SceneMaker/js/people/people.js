@@ -8,7 +8,7 @@ import { beardGeometry, beardLength, faceBeard, fitBeard } from "./beard.js";
 import { skinMaterial, HIDES, clothMaterial, eyeMaterial, lashMaterial, hairMaterial, metalMaterial, glassMaterial, hairShadow, clothShadow, shadowMaterials, picture, flat, FABRICS, PATTERNS } from "./materials.js";
 import { glasses, earrings } from "./extras.js"; import { tuckedAway, gathered, IN_CODE, METALS, SMALL, made, skullOf, underHat } from "./wear.js";
 import { createPress, pressOn } from "../move/press.js";
-import { aside } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { above, endAt, hidden, inside, intoBoot, pairUp, rims } from "./layers.js";
+import { aside, throughNeck } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { above, endAt, hidden, inside, intoBoot, pairUp, rims } from "./layers.js";
 import { unpackSculpt } from "./sculpt.js"; import { Clay, patchOf } from "./clay.js";
 import { layMix, onPillow } from "./pillow.js"; import { WHOLE_HEADS, soundHead, openHead, fitHead, underHead, headGeometry, headMaterial, paintHead, seat } from "./heads.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
@@ -373,7 +373,7 @@ class Person {
   #laid(lay) {
     const { h, hung, hair, rests } = lay, g = h.mesh.geometry.attributes; this.lay = null; this.held = false; clearTimeout(lay.timer); g.position.array.set(hair); g.position.needsUpdate = true; h.rests = rests; h.lies = lay.now; h.over = lay.over; h.laid = hair.map((v, i) => v - hung[i]); g.skinIndex.array.set(h.bones.I); g.skinWeight.array.set(h.bones.W); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true;
     const a = g.ha; for (let i = 0; i < rests.length; i++) a.array[i * 4] = Math.round(h.data.ha[i * 4] * (1 - .92 * rests[i])); a.needsUpdate = true;   // (what rests on her does not swing into her)
-    { const g2 = h.mesh.geometry, off = aside(hung, hair, h.data.I), was = h.off; h.off = off; if (off || was) { h.all ??= g2.index.array; h.whole = off ? h.all.filter((_, i) => !off[h.all[i - i % 3]]) : h.all; g2.setIndex(attr(h.whole, 1)); } }
+    { const g2 = h.mesh.geometry, f = this.figure, far = aside(hung, hair, h.data.I), deep = throughNeck(hung, f, f.joints[f.meta.bones.indexOf("neck01") * 6 + 1], h.data.I), off = far && deep ? far.map((v, i) => v | deep[i]) : far ?? deep, was = h.off; h.off = off; if (off || was) { h.all ??= g2.index.array; h.whole = off ? h.all.filter((_, i) => !off[h.all[i - i % 3]]) : h.all; g2.setIndex(attr(h.whole, 1)); } }
     h.sway = a.array.slice(); this.#underHat(h); h.mesh.visible = !this.headless; this.#dropOld(); this.nudged = (this.nudged || 0) + 1; lay.end(); this.lib.woke?.();
   }
   /** On her back, long hair lies beside her head and not up in the air (pillow.js). `k`: 0 upright .. 1 on her back. */
