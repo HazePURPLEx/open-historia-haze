@@ -3502,8 +3502,8 @@ const DateWidget = ({
     const hasVotes = playerIsPerson(worldState, gameData?.country) && !inSharedGame() && !(sharedDays > 0);
     const calendar = hasVotes ? getActiveWorldDirection()?.scriptedEvents : null;
     const { votes, stop } = useMemo(() => (hasVotes
-        ? { votes: voteCards(worldState, { date: currentDate, beats: calendar }), stop: dayThatStops(worldState, { from: currentDate, beats: calendar }) }
-        : { votes: [], stop: null }), [hasVotes, worldState, currentDate, calendar]);
+        ? { votes: voteCards(worldState, { date: currentDate, beats: calendar }), stop: dayThatStops(worldState, { from: currentDate, beats: calendar, player: gameData?.country || "" }) }
+        : { votes: [], stop: null }), [hasVotes, worldState, currentDate, calendar, gameData?.country]);
     const lengthOf = (days) => daysBefore(stop, { from: currentDate, days });
 
     // Readable by the async turn handlers, which close over the render that made

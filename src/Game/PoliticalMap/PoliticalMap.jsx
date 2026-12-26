@@ -36,6 +36,7 @@ import { NetKey, NetViews } from "./NetTop.jsx";
 import { NetCard } from "../Net/NetCard.jsx";
 import { townPressed } from "./netPlaces.js";
 import { townList } from "./towns.js";
+import { peopleSeen } from "../../runtime/net/cameras.js";
 import { netView } from "../../runtime/net/view.js";
 import { buildModel, provinceAt, spreadOf } from "./model.js";
 import { ownedOnMap } from "../../runtime/ownedOnMap.js";
@@ -106,6 +107,8 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   const stopWatching = watching.stop;
   useEffect(() => { if (net) stopWatching(); }, [net, stopWatching]);
   const [risk, setRisk] = useState(false), wired = useMemo(() => (net && world ? netView(world, date) : null), [net, world, date]);
+  // Whom the cameras he controls see, on the map and on its card.
+  const onCamera = useMemo(() => (net && world ? peopleSeen(world, { ...when, landAt: (lng, lat) => provinceAt(model, ...placeOf(lng, lat), NEAR_KM)?.holder || "" }) : []), [net, world, when, model]);
   // The country he has open on the Net, and what waits for a town he presses there (YourNetwork.jsx, `onPlace`): `then(town)`, or `then(null)` where he gives up.
   const [entered, setEntered] = useState(""), into = net && model.country.has(entered) ? entered : "", [wanted, setWanted] = useState(null), wants = useRef(null), toward = useRef(false);
   const bordering = useMemo(() => [...(model.touching.get(into) || [])].filter(Boolean), [model, into]);
@@ -216,7 +219,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   const cityOn = turf?.city.province || "", been = useRef(0);
   useEffect(() => { if (cityOn && been.current !== toTurf) { been.current = toTurf; map.current?.flyTo(model.province.get(cityOn).shape.box, phone ? 1 : 0.88, 14); } }, [cityOn, toTurf, model, phone]);
   useLayoutEffect(() => { map.current?.show({ turf }); }, [turf]);
-  useLayoutEffect(() => { map.current?.show({ net: wired, risk, into, towns: Boolean(wanted) }); if (wired) { setHere(null); setStreet(null); } }, [wired, risk, into, wanted]);
+  useLayoutEffect(() => { map.current?.show({ net: wired, seen: onCamera, risk, into, towns: Boolean(wanted) }); if (wired) { setHere(null); setStreet(null); } }, [wired, onCamera, risk, into, wanted]);
   useLayoutEffect(() => { map.current?.show({ land, pick, home, coloured: on?.spread ? on : null, wars: Boolean(on?.wars), hurt, him, places, robots, life, strong, redraw: () => map.current?.draw() }); }, [land, pick, home, on, hurt, him, places, robots, life, strong]);
   useEffect(() => setHere(null), [land, pick, life]);
   // The wars on the day he is looking at: those of the country he has open lit on both sides, each side in a colour of its own.
@@ -400,7 +403,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     {here && <LifeHere {...here} onClose={() => setHere(null)} />}
     {watch && watching.said && <p className="oh-flat-said" aria-live="polite" data-no-translate>{watching.said}</p>}
     {net && wanted && <p className="oh-net-place" role="status"><span>{phone ? "Tap a town" : "Press a town"}</span><button type="button" onClick={() => placed(null)}>Cancel</button></p>}
-    {net && world && !(phone && covered) && <NetCard frame={card} country={into} neighbours={bordering} names={names} onClose={leave} onOpen={enter} onPlace={askTown} />}
+    {net && world && !(phone && covered) && <NetCard frame={card} country={into} neighbours={bordering} names={names} seen={onCamera} onClose={leave} onOpen={enter} onPlace={askTown} />}
     {showCard && <aside className="oh-flat-card" ref={card} aria-live="polite" key={pick || land}>
       <PlaceCard view={past ? { ...view, warzones: [], damage: null } : view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openHis} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back}
         top={boxes.map(({ war, held }) => { const whole = watch ? null : wholeWar(world, war.id); return <WarBox key={war.id} war={war} held={held} names={names} yours={watch ? "" : partsOf(world, { war: war.id }).map((one) => one.what).join(", ")} onWatch={whole && (() => showWar(whole))} />; })}>

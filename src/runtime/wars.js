@@ -47,6 +47,7 @@ import { kmApart } from "./warLand.js";
 import { EFFORT, NEWS_MOST, normalizeFight, sideOf } from "./warFight.js";
 import { normalizeWarOrders } from "./warOrders.js";
 import { doorSays } from "./doorsSay.js";
+import { cutOff, standing } from "./net/military.js";
 
 export { EFFORT, normalizeFight };
 
@@ -162,11 +163,11 @@ const woken = (war, fight, date) => ({ ...fight, woke: date, ...(isQuiet({ ...wa
 // Whether help from outside is there on a day: his own people and machines go home again.
 export const isThere = (one, date) => compareGameDates(one.from, date) <= 0 && !(one.to && compareGameDates(one.to, date) <= 0);
 // Its army, the better for what he supplies it with (stateContracts.js, a contract for the army) and for the arms he shares with it
-// (techAtWork.js), for as long as he does.
+// (techAtWork.js), for as long as he does; and only as much of it as he lets move, where its military is his on the Net (net/military.js).
 const ARMED = Object.freeze({ small: 2, medium: 5, large: 10, huge: 20 });
 // (Never against him: not where his own stand on the other side.)
 const armedOf = (world, who, date, against = false) => {
-  const force = armyOf(world, who), more = (world.deals ? contractsOf(world.deals, date, who).reduce((sum, { state }) => sum + (state.does === "army" ? ARMED[state.size] : 0), 0) : 0) + (world.science?.shared?.length && !against ? techArms(world, who, date) : 0);
+  const force = standing(world, who, armyOf(world, who)), more = (world.deals ? contractsOf(world.deals, date, who).reduce((sum, { state }) => sum + (state.does === "army" ? ARMED[state.size] : 0), 0) : 0) + (world.science?.shared?.length && !against ? techArms(world, who, date) : 0);
   return more ? { ...force, quality: Math.min(100, force.quality + more) } : force;
 };
 // His own army, as a country's is: what he has sent that is there, in ordinary soldiers, and how worn they are.
@@ -360,7 +361,7 @@ export const warDay = (world, land, war, date) => {
     if (own && !force.size) continue; // nobody of his is there
     const mine = (id) => homes[side].ids.has(id), { go } = strength[side], { stay } = strength[1 - side];
     const back = lost[side].lost > 0 && go > stay * HOME; // one that only defends takes back its own, when it can
-    if ((aim.do !== "attack" && !back) || force.condition < WORN_OUT || crisesOf(world, leads[side]).includes("loyalty")) continue;
+    if ((aim.do !== "attack" && !back) || force.condition < WORN_OUT || crisesOf(world, leads[side]).includes("loyalty") || (!own && cutOff(world, leads[side]))) continue;
     const ahead = go / Math.max(0.001, stay * HOME) - 1, pace = mixed(fight, side, date, go, paceOf) * knownPace(world, fight, side, date, go), towns = mixed(fight, side, date, go, cityOf), crossing = touches ? 0 : partThat(fight, side, date, go, "water"), flying = partThat(fight, side, date, go, "fly");
     const [line, spear, pincer] = ["line", "spearhead", "pincer"].map((shape) => inShape(fight, side, date, go, shape));
     // (How much of a place's own neighbours this side has: two of them and it is being gone round, all of them and it is cut off.)
@@ -498,7 +499,7 @@ export const takenByHim = (world, country) => {
 // Who would come to a country's help if an army of his own went in (its name is on no treaty).
 export const wouldCome = (world, country) => [...new Set(defendersOf(world, country).filter(({ via }) => !(via?.kind === "institution" && NO_PROMISE.has(via.id))).map(({ ally }) => ally))].filter((ally) => armyOf(world, ally).size >= 1 && !(doorSays("quietIn", world, country) && doorSays("quietIn", world, ally)));
 // What a country that is attacked at home fights with, in ordinary soldiers (thousands).
-export const defenceOf = (world, country, friends = []) => (weightOf(armyOf(world, country), EFFORT.large) + friends.reduce((sum, one) => sum + weightOf(armyOf(world, one), EFFORT.medium, true), 0)) * HOME;
+export const defenceOf = (world, country, friends = []) => (weightOf(standing(world, country, armyOf(world, country)), EFFORT.large) + friends.reduce((sum, one) => sum + weightOf(standing(world, one, armyOf(world, one)), EFFORT.medium, true), 0)) * HOME;
 // A war the story tells, as one side of it holds no country on the map: what he puts into it stands on its record, and the story says what
 // comes of it. Nothing of his wears there.
 export const isTold = (war) => !war.fight && list(war.zones).length > 0;

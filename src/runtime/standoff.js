@@ -29,7 +29,8 @@ import { withThe } from "./hisOffice.js";
 import { countriesHeLeads, samePerson } from "./leadersChanged.js";
 import { awayOf, canMarchOn, forcesOf, withWarOrder } from "./hisPart.js";
 import { behindIt, movementsOf, withFewer } from "./movements.js";
-import { hasPolice, leftAlone, marchesSpared, outSameDay, safeAt, whoKeeps, whoWarns } from "./policeDoor.js";
+import { isBlank } from "./net/blanked.js";
+import { hasPolice, isCovered, leftAlone, marchesSpared, outSameDay, safeAt, safeWithHer, sparedByHer, whoKeeps, whoWarns } from "./policeDoor.js";
 import { CONTRACT_SIZES, contractsOf } from "./stateContracts.js";
 import { elects } from "./races.js";
 import { behindHim, hiddenAs, GIVES_IN, THREATS, TO_DO_IT } from "./takeover.js";
@@ -63,7 +64,7 @@ const HITS = {
     const most = movementsOf(world).map((one) => ({ one, n: behindIt(world, one, race.country, date).n })).sort((a, b) => b.n - a.n)[0];
     if (!most?.n) return null;
     const fewer = withFewer(world, race.country, partOf(world, race.country), marchesSpared(world, race.country)), there = (now) => movementsOf(now).reduce((sum, one) => sum + behindIt(now, one, race.country, date).n, 0);
-    if (hasPolice(world) && there(fewer) === there(world)) return { world, title: `Police find nobody at ${most.one.name}'s marches`, says: "They closed the streets and waited all day, and no march came.", what: `police went to ${most.one.name}'s marches and found nobody` };
+    if (isCovered(world) && there(fewer) === there(world)) return { world, title: `Police find nobody at ${most.one.name}'s marches`, says: "They closed the streets and waited all day, and no march came.", what: `police went to ${most.one.name}'s marches and found nobody` };
     const next = withSumsAt(fewer, race.country, date, [{ stat: "support", way: "down", size: "small", kind: "heals", what: `Police broke up ${most.one.name}'s marches`, date }]), left = behindIt(next, movementsOf(next).find((one) => one.name === most.one.name), race.country, date).n;
     return { world: next, title: `Police break up ${most.one.name}'s marches`, says: `Hundreds are arrested, and many stay at home after it: ${count(left)} are behind ${most.one.name} now, where ${count(most.n)} were.`, what: `police broke up ${most.one.name}'s marches` };
   },
@@ -98,10 +99,12 @@ const crowdsIn = (world, country, date) => movementsOf(world).reduce((sum, one) 
 const heldFor = (world, country, date) => { if (outToday(world, country, date)) return 0; const days = OUT_IN[elects(world, country) ? "votes" : "none"][lawyerOf(world) ? "own" : "ordinary"], sooner = [crowdsIn(world, country, date) >= CROWD, outInHalf(world, country, movedLater(world, date)?.from || world?.person?.at)].filter(Boolean).length; return Math.ceil(days / 2 ** sooner); };
 // Nobody comes for him there: a woman of his in the police sees to it, or all Europe is his and it is one of the members (theUnion.js).
 const nobodyComes = (world, country) => leftAlone(world, country) || quietIn(world, country);
+// Nor can they find him where the cameras are blank.
+const unseen = (world, country, date) => whereHeIs(world, date) === country && isBlank(world, country, movedLater(world, date)?.from || world?.person?.at);
 const cameForHim = (world, race, date) => {
   if (hiddenAs(world, race.as) || !list(race.hits).length || countriesHeLeads(world, race.who).length) return null;
   const { country, who } = race;
-  if (nobodyComes(world, country)) return null;
+  if (nobodyComes(world, country) || unseen(world, country, date)) return null;
   if (whereHeIs(world, date) !== country) return { world, title: `${upper(withThe(country))} puts out a warrant for ${who}`, says: "He'll be arrested the moment he sets foot there, the government says.", what: "there is a warrant out for him", warrant: true };
   const more = crowdsIn(world, country, date) > 0, next = more ? withSumsAt(withFewer(world, country, -RALLY), country, date, [{ stat: "support", way: "down", size: "small", kind: "heals", what: `${who} was arrested`, date }]) : world, days = heldFor(world, country, date);
   return { world: next, title: days ? `${who} is arrested` : `${who} is arrested, and out the same day`, says: `Police take him in for questioning over his demand, and his lawyer ${days ? "is on the way" : "has him home by the evening"}.${more ? " Crowds gather outside, and there are more of them by the hour." : ""}`, what: "police arrested him", held: { from: date, until: addGameDays(date, days) } };
@@ -174,7 +177,7 @@ const nextHit = (world, race, date) => {
     .map((on) => ({ on, did: HITS[on](world, race, date) })).find((one) => one.did) || null;
 };
 // Whether he is in a country that has a warrant out for him, over a demand that stands or that they refused.
-const isWanted = (world, { race, result } = {}, date) => race?.kind === "rule" && !race.off && !race.held && result?.side !== race.who && list(race.hits).some((one) => one.warrant && !one.lost) && whereHeIs(world, date) === race.country && !nobodyComes(world, race.country) && !countriesHeLeads(world, race.who).length;
+const isWanted = (world, { race, result } = {}, date) => race?.kind === "rule" && !race.off && !race.held && result?.side !== race.who && list(race.hits).some((one) => one.warrant && !one.lost) && whereHeIs(world, date) === race.country && !nobodyComes(world, race.country) && !unseen(world, race.country, date) && !countriesHeLeads(world, race.who).length;
 // The days on which they do something, as they take it now.
 const daysOf = (race, how) => (how === "fights" ? HIT_DAYS : how === "wavers" ? HIT_DAYS.slice(1) : []).map((n) => addGameDays(race.begun, n));
 // The next day time stops for a demand, in a skip from `from`: the first time they hit back, the day they come for him, or the day they
@@ -210,12 +213,12 @@ const warning = (world, id, date, beats) => {
   if (!hasPolice(world) || compareGameDates(race.date, day) <= 0 || !HIT_DAYS.some((n) => addGameDays(race.begun, n) === day) || !daysOf(race, howNow(world, id, date, beats)).includes(day)) return null;
   const { on } = nextHit(world, race, day) || {};
   if (on === "people") {
-    const spared = marchesSpared(world, race.country), most = movementsOf(world).map((one) => ({ one, n: behindIt(world, one, race.country, date).n })).sort((a, b) => b.n - a.n)[0];
+    const spared = sparedByHer(world, race.country), most = movementsOf(world).map((one) => ({ one, n: behindIt(world, one, race.country, date).n })).sort((a, b) => b.n - a.n)[0];
     const kept = movementsOf(world).flatMap((one) => Object.entries(one.backers?.by || {}).flatMap(([province, n]) => (n > 0 && spared(province) > 0 ? [province] : [])));
     return kept.length ? { who: whoWarns(world, race.country, kept), says: `The police go for ${most.one.name}'s marches tomorrow. Wherever she could reach, everybody has been told to stay in.` } : null;
   }
   if (on !== "guns") return null;
-  const safe = forcesOf(world, { date }).filter((one) => one.kind !== "guards" && one.free >= SEIZE_FROM && safeAt(world, race.country, placeOf(world, one)));
+  const safe = forcesOf(world, { date }).filter((one) => one.kind !== "guards" && one.free >= SEIZE_FROM && safeWithHer(world, race.country, placeOf(world, one)));
   return safe.length ? { who: whoKeeps(world, race.country, placeOf(world, safe[0])), says: `Soldiers come tomorrow for whatever of his they can find. ${named(safe.map((one) => one.name))} will be somewhere else by then.` } : null;
 };
 // Held where one of them can have him out, or with a warrant where one can lose it: both today.

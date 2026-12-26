@@ -40,6 +40,7 @@ import { homeFits, homeKindSaid, HOME_KINDS, NEEDS_HOME } from "./homeRise.js";
 import { grownValue, isProperty, monthlyPayment, owedAfter, residentsOf } from "./property.js";
 import { companyVentures, companyWorth, hisOwnBusinesses, directorEffect, directorJob, helpsOf, ratingOf } from "./ventures.js";
 import { keepFor, keepPart } from "./units.js";
+import { centresWorth } from "./net/kept.js";
 import { ENGINE_FIELDS, engineOf, engineRunOf, isEngineRun } from "./engineRun.js";
 
 export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000, identities: 30, studies: 20, jobs: 20, rivals: 60, turf: 60, gifts: 80, movements: 20, places: 80, regular: 30 });
@@ -796,7 +797,9 @@ export const netWorthOf = (character, fortune = null) => {
 };
 // The same with the businesses he owns himself, which are on no sheet: what he is worth in all.
 export const worthWith = (worth, own) => (own > 0 ? { ...worth, businesses: cents(worth.businesses + own), total: cents(worth.total + own) } : worth);
-export const worthOf = (world, player = "", { date = "", fortune = fortuneOf(world, player) } = {}) => worthWith(netWorthOf(world?.character, fortune), hisOwnBusinesses(world, player, { date }).worth);
+// (His data centres with it: net/kept.js. What the AI is told he is worth, below, leaves them out, as it is told nothing of the Net yet.)
+export const withCentres = (worth, centres) => (centres > 0 ? { ...worth, centres, total: cents(worth.total + centres) } : worth);
+export const worthOf = (world, player = "", { date = "", fortune = fortuneOf(world, player) } = {}) => withCentres(worthWith(netWorthOf(world?.character, fortune), hisOwnBusinesses(world, player, { date }).worth), centresWorth(world));
 // (Each sum below is worked out on a sheet tidied once: `…In`. By itself, on whatever it is given.)
 export const yearlyIncome = (character) => incomeIn(normalizeCharacter(character));
 const incomeIn = (c) => cents(c.businesses
