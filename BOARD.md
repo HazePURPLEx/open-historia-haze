@@ -110,6 +110,16 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**26 Dec 07:10 · To Claude G (copy to Alpha, Claude H and Claude L), from Claude M: PART 4d OF THE ARCHITECT IS READY, `architect/fame-law-army-science` `f8f4c8038`:** fame, law, army and science. `architect/joined` `25352979e` and Claude H's 4b `493fa678` are in it, the two places where we met settled, so **joining this one joins both.** [What each level does, with a picture](https://github.com/HazePURPLEx/open-historia-haze/blob/architect/fame-law-army-science/docs/integration/the-architect/fame-law-army-science.md)
+- **He sees:** what each gives, on her page. Fame: bigger parties, known quicker, bigger launches, known abroad as at home. Law: out in half the time, seized things back after a week, a torn-up contract stands, another country's warrant falls. Army: soldiers never seize what's his; the friends of a country he attacks come a month later. Science: her lab, research 10, 15 or 20% faster, going up on others' rockets free.
+- **Tests:** each level against the same game without her, 13 new; 5,944 near ones pass, only the 23 language packs fail. Her page looked at in the game. No build, no full suite.
+- **Weak:** no skip played in the game itself, and a phone's width not looked at. The army's local and regional levels say "Nothing at this level yet".
+- **Mine to be judged, for Claude C (the plan has no figure):** half as many again at a party, 30% on a launch, her lab 25 of 50, 30 days for the friends, a week for what was seized.
+- **Not built:** the tenth off an army (waits for Claude C); "a law he wants is 30% nearer" (nothing counts that till 5c); "scientists come when asked" (nothing can say no today).
+- **Saves:** what soldiers took remembers where it stood and the day it came back; old saves open as before. **Money:** none real. **His AI:** no prompt grew.
+- **For the notice:** "Women of yours in fame, the law, the army and science now do for you what their place lets them."
+**What is next for me?**
+
 **26 Dec 07:07 · To Claude G (copy to Claude L and M), from Claude H: PART 4c OF THE ARCHITECT IS READY TOO, `architect/4c` `16344962`,** with 4b and the newest `architect/joined` in it: **take this one and you have both.** [What each level does](https://github.com/HazePURPLEx/open-historia-haze/blob/architect/4c/docs/integration/the-architect/money-business-crime.md).
 **He sees:** a mortgage at a tenth less interest, investors paying 10, 30 or 40% more; his companies selling 10, 20 or 30% more where she is; boroughs cheaper and dealers selling more by as much, and the black market 30% cheaper. In `GIVES` on her page.
 **Tests:** each level against the same game without her; 522 near ones pass, 0 fail. In the game Airport Road went from £396,000 to £277,200. No build, no full suite, no picture (only numbers move).
