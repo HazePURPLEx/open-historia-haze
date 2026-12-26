@@ -68,6 +68,7 @@ const NEW_UPDATES = [
         "Side shows their side and Back their back, the panel has all the room there is, and closing it leaves them standing.",
         "A scene that never got its first line can be begun again after you close the game.",
         "Cancel a scene with somebody you'd only just typed in, and she isn't left behind under People.",
+        "Your own page shows your face once you've saved how you look in the editor, and Edit how you look is under Body and looks too.",
       ],
     }],
   },

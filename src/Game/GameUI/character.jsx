@@ -513,6 +513,8 @@ export const SheetScreen = ({ which, onClose }) => {
   }} />;
   const recordOf = { form: businessForm, remove: (record) => write((c) => withoutCharacterRecord(c, "businesses", record.id)) };
 
+  // (The same press on Overview and on Body and looks.)
+  const ownLook = canEditOwnLook(sheet.born, game?.gameDate), editOwn = !locked && ownLook.shown && game?.country ? <EditLook own name={game.country} {...ownLook} /> : null;
   return (
     <OneWindow name={holding ? holding.name : windowName} className="oh-people-screen oh-sheet" tabs={pages.map(([key, name]) => [key, name])} tab={page} onTab={(key) => setTab(lastOn[key] || pages.find(([each]) => each === key)[2][0])} page={`${tab}:${one}`} spot={{ screen: which, tab, one }} said={holding ? holding.name : windowName} up={one ? listed : null} onClose={onClose}>
         {along.length > 1 && !one && page !== "companies" && <div className="oh-win-top oh-sheet-along" role="group" aria-label={windowName}>{along.map((key) => <button key={key} type="button" aria-pressed={tab === key} data-no-translate={form(key) || key === "book" ? "" : undefined} onClick={() => setTab(key)}>{nameOf(key)}</button>)}</div>}
@@ -527,7 +529,7 @@ export const SheetScreen = ({ which, onClose }) => {
                 onClose();
                 askAdvisor(question);
               }} />)}
-        {tab === "overview" && <CharacterHeader name={game.country} sheet={sheet} person={person} home={shownHome} date={game.gameDate} fortune={fortune} fmt={fmt} onMoney={() => openTab("wealth")}>{!locked && canEditOwnLook(sheet.born, game.gameDate).shown ? <EditLook own name={game.country} {...canEditOwnLook(sheet.born, game.gameDate)} /> : null}</CharacterHeader>}
+        {tab === "overview" && <CharacterHeader name={game.country} sheet={sheet} person={person} home={shownHome} date={game.gameDate} fortune={fortune} fmt={fmt} onMoney={() => openTab("wealth")}>{editOwn}</CharacterHeader>}
         {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} year={year} />}
         {tab === "wealth" && (<>
           {wornIdentity(sheet) ? <div style={{ ...card, border: "1px solid rgba(245,158,11,0.45)", color: "#fde68a", fontSize: "0.92rem" }}>{`You are ${wornIdentity(sheet).name} now: what you buy, spend and earn goes to him. His money and gear are under Who you are.`}</div> : null}
@@ -589,7 +591,7 @@ export const SheetScreen = ({ which, onClose }) => {
         {tab === "properties" && <PropertiesTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} fortune={fortune} onPlace={(what) => { placeProperty(what); onClose(); }} />}
         {tab === "body" && (<>
           <BornSetting key={`born-${sheet.born}`} born={sheet.born} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />
-          <BodyAndLooks sheet={sheet} locked={locked} busy={busy} write={write} figure={canEditOwnLook(sheet.born, game?.gameDate).ready ? game.country : ""} />
+          <BodyAndLooks name={game?.country || ""} edit={editOwn} sheet={sheet} locked={locked} busy={busy} write={write} figure={canEditOwnLook(sheet.born, game?.gameDate).ready ? game.country : ""} />
           {heading("Health")}
           <TextSetting key={sheet.health.condition} label="Condition" value={sheet.health.condition} locked={locked} busy={busy} onSave={(condition) => write((c) => withCharacterFields(c, { health: { ...c.health, condition } }))} />
           {heading("Injuries")}

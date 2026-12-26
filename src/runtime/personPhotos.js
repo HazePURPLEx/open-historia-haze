@@ -13,14 +13,14 @@ const isPicture = (value) => typeof value === "string" && value.startsWith("data
 // Two halves of a hash of the name: the same name is always the same file, whatever letters it is written in.
 export const photoId = (name) => { let a = 0x811c9dc5, b = 0x1b873593; for (const letter of fold(name)) { const at = letter.codePointAt(0); a = Math.imul(a ^ at, 0x01000193) >>> 0; b = Math.imul(b ^ at, 0x85ebca6b) >>> 0; } return `n${a.toString(36)}-${b.toString(36)}`; };
 
-// { name folded: picture, or "" where he took it off }, from the three lists.
+// { name folded: picture, or "" where he took it off }, from the three lists. `faces`: his own face as he saved it in the scene maker (page/folk.js, `face`).
 export const photosFrom = (photos, people, portraits = []) => {
-  const all = new Map();
-  for (const one of [...(Array.isArray(people) ? people : [])].sort((a, b) => (a?.at || 0) - (b?.at || 0))) { let what = null; try { what = typeof one?.what === "string" ? JSON.parse(one.what) : one?.what; } catch { continue; } const name = fold(what?.npc || one?.name); if (name && isPicture(what?.own)) all.set(name, what.own); }
+  const all = new Map(), faces = new Map();
+  for (const one of [...(Array.isArray(people) ? people : [])].sort((a, b) => (a?.at || 0) - (b?.at || 0))) { let what = null; try { what = typeof one?.what === "string" ? JSON.parse(one.what) : one?.what; } catch { continue; } const name = fold(what?.npc || one?.name); if (name && isPicture(what?.own)) all.set(name, what.own); if (name && what?.who === "him" && isPicture(what.face)) faces.set(name, what.face); }
   const drawn = new Map(); for (const one of Array.isArray(portraits) ? portraits : []) if (fold(one?.name) && isPicture(one.picture)) { drawn.set(fold(one.name), one.at || 0); all.set(fold(one.name), one.picture); }
   const cards = new Set(all.keys());
   for (const one of Array.isArray(photos) ? photos : []) if (fold(one?.name) && (one.at || 0) >= (drawn.get(fold(one.name)) ?? 0)) all.set(fold(one.name), isPicture(one.picture) ? one.picture : "");
-  return { all, cards };
+  return { all, cards, faces };
 };
 
 let known = photosFrom([], []), read = 0, reading = false;
@@ -39,6 +39,8 @@ const watch = (tell) => {
 };
 const photoNow = (name) => known.all.get(fold(name)) || "";
 export const usePhoto = (name) => React.useSyncExternalStore(watch, () => photoNow(name), () => "");
+// Himself, on his own page: a photo of his if there is one, else how he saved himself in the scene maker, else "" (and his letters are shown).
+export const useOwnFace = (name) => React.useSyncExternalStore(watch, () => photoNow(name) || known.faces.get(fold(name)) || "", () => "");
 
 export const keepPhoto = (name, picture) => madeLists.keep("photos", photoId(name), { name: String(name).replace(/\s+/g, " ").trim().slice(0, 80), at: Date.now(), picture, what: "{}" });
 export const dropPhoto = (name) => (known.cards.has(fold(name)) ? keepPhoto(name, "") : madeLists.drop("photos", photoId(name)));
