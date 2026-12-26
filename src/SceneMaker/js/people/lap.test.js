@@ -14,3 +14,9 @@ for (const shape of [{}, { weight: .8 }, { weight: -.7 }]) test(`a loose top's h
   assert.ok(hem.length > 5, `${hem.length}`); const ahead = hem.map((h) => h[1]), high = hem.map((h) => h[2]); assert.ok(Math.max(...ahead) - Math.min(...ahead) < .06, `one line: ${Math.min(...ahead)} ${Math.max(...ahead)}`); assert.ok(Math.max(...high) - Math.min(...high) < .035, `level: ${Math.min(...high)} ${Math.max(...high)}`);
   for (const [x, z, y, was] of hem) { assert.ok(z > was + .02, "out over the lap, not folded back under itself"); for (const [a, b, c] of legs) if (Math.hypot(a - x, b - z) < .008) assert.ok(y > c - .006, `on the legs, not in them: ${y} ${c}`); }
 });
+test("the pleats of a dress are laid out side by side over the lap, so that its hem is one line there", async () => {
+  const f = new Figure(await openPack("her.bin")), names = f.data.meta.bones; f.set({}); const J = f.joints, o = names.indexOf("upperleg01.L") * 6, d = await openPack("her.dress.bin"), tri = onPoints(d.I, d.V), out = Float32Array.from(d.tn, (v) => v / 127), tie = new Tie(f, d.pos, out, d.meta.tie), pos = new Float32Array(d.pos.length); tie.move(f, d.pos, pos); tie.ease(d.pos, pos, out, tri);
+  const to = tie.onLap(f, pos, J[o + 1] + .02, tri, J[o + 2], J[names.indexOf("lowerleg01.L") * 6 + 1]); assert.ok(to.every(Number.isFinite)); const strip = new Set(d.behind.filter((_, i) => i % 4 === 0)); let low = 9; for (let i = 1; i < pos.length; i += 3) low = Math.min(low, pos[i]);
+  const deep = (moved) => { const z = []; for (let i = 0; i < pos.length / 3; i++) if (!strip.has(i) && pos[i * 3 + 1] < low + .012 && Math.abs(pos[i * 3]) < .07 && pos[i * 3 + 2] > J[o + 2] + .04) z.push(pos[i * 3 + 2] + moved * to[i * 4 + 2]); assert.ok(z.length > 15); return Math.max(...z) - Math.min(...z); };
+  assert.ok(deep(0) > .04, `it has pleats: ${deep(0)}`); assert.ok(deep(1) < .03, `${deep(1)}`);
+});

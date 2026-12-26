@@ -10,7 +10,7 @@ Branch `claude/project-thread-kl3xso`, built on `try/editor` `427e0ae7d`. Her T-
 
 ## For the owner
 
-Her shirt, jumper, camisole and dress, and his T-shirt and hoodie, now fall like cloth, as her T-shirt does. Sitting down, the tops lie across the lap, on him too. Under a jacket they stay neat. The other loose clothes wait for his yes to these.
+Her shirt, jumper, camisole and dress, and his T-shirt and hoodie, now fall like cloth, as her T-shirt does. Sitting down, the tops lie across the lap, on him too. Under a jacket they stay neat. The owner said yes to these six (26 December, 23:06), and to making the rest the same way.
 
 ## What changed
 
@@ -18,6 +18,9 @@ Her shirt, jumper, camisole and dress, and his T-shirt and hoodie, now fall like
 - **The hem at the front goes with the thighs** (`follow(hangs=True)` in `bones.py`), for whatever has `falls=1`.
 - **The lap works for him:** it was made for her build. It now takes the angle of the thigh from the length of the shin (`seatOf` in `figure.js`), never lies lower than the legs, and hangs a knitted band as one line.
 - **Under a jacket** (`easeOut`, `movesWith` in `layers.js`): loose cloth stands further out than the old did, and came through the jacket at the hem. It now goes in with the jacket, level, less and less below its hem, and moves with the bones the jacket has. This is worked out once for each pair of garments.
+- **On a lap under a jacket** (`laidWith`): the top goes where the jacket goes, all its layers alike, so a knitted band and the cloth over it stay together.
+- **The dress's hem over the knees** (`pleat` in `Tie.onLap`): a deep pleat's two sides lay in one place, and looked torn there. They are laid out beside each other now. Skirts without deep pleats are as they were.
+- **Thin straps** (`strapsUp` in `nape.js`) went into the skin on top of the shoulder. They lie on it now.
 - **Small:** the strip inside a hem no longer comes through where the hem curves (`garment.py`); her camisole's straps lie on her back; `look.mjs` can photograph two people together (`with`).
 
 | Garment | Before, KB (shape and cloth) | Now |
@@ -37,7 +40,7 @@ Before and after, side by side: standing from the front and behind, on the sofa,
 
 ## Tests
 
-The people (118), move and page (115) and notice (23) tests all pass, and the game builds. `layers.test.js` has a new one for tops under a jacket. The full suite was not run.
+The people (120), move and page (115) and notice (23) tests all pass, and the game builds. `layers.test.js` has a new one for tops under a jacket. The full suite was not run.
 
 ## Players see
 
@@ -49,9 +52,9 @@ The notice of her T-shirt, `2026-12-loose-tshirt`, now tells of all of them; it 
 - The front has fewer folds than the back.
 - From before, and not changed: a small slit at the front of his hood's edge, a little of what is worn beneath her dress beside its neckline, a few fingertips through a sleeve with the arms folded.
 - Under a jacket a top is held in, so it doesn't lie across the lap there.
-- The hem of her dress is still a little uneven over her knees when she sits (B-206), and a bit of green looks out at the armpit of the long coat. Both were there before.
+- A bit of the dress looks out at the armpit of the long coat, as before.
 - Not looked at: a real graphics card, and the thinned version for small devices.
 
 ## Next
 
-When the owner says yes: his shirt, polo and dress shirt, her blouse and pyjama top; then the rest. When the neck work (`heads/neck-join`) is joined, these six need another look with an arm lifted, since it changes how necklines lie.
+His shirt, polo and dress shirt, her blouse and pyjama top; then the rest. When the neck work (`heads/neck-join`) is joined, these six need another look with an arm lifted, since it changes how necklines lie.
