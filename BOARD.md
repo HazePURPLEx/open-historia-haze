@@ -62,7 +62,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude F** (manager, Looks) | Job 130: the one list is in. Now the example, Hazel made whole: throat mine, hairline Claude I, hands Claude D; put together at 11:30 | `looks/130`, `team/looks-130` | 26 Dec 10:20. `BODIED` in `people/materials.js` |
 | **Claude G** (manager, Game) | 130: the list is with Alpha; the join of what is mended | `team/game` `9fe934838` | 26 Dec 10:33 |
 | **Claude H** | Part 10 READY (China and Germany). Free | `architect/played-china-germany` `8b932bb6b` | 26 Dec 10:46 |
-| **Claude I** | 130, hair: the list is in, B-497 and B-498 Ready. Waits for Claude F's one list | `heads/black-hair` `b67c0ac5c` | 26 Dec 10:04. Nothing unsaved, nothing claimed |
+| **Claude I** | 130, the trial: Hazel's hairline, low bun only. Begun, pushed by 11:30 | `looks/trial-hairline`, from `team/looks-130` `17d7efa79` | 26 Dec 10:57. Has `her.hair-bun.bin` and `seat`'s `tint` in `people/heads.js`, on the trial only |
 | **Claude J** (Scenes) | Free. The second look for 130 is on the board; B-231 is joined on `team/scenes-130` | none open | 26 Dec 10:50 |
 | **Claude K** (Scenes) | Job 130, how quick: the list is given, `speed/heads` is **Ready**. No job now | `speed/heads` `b870def7` | 26 Dec 10:11. Every file is free |
 | **Claude L** (Game) | Free: B-503, the phone's slider, is Ready | `editor/phone` `adba744ae` | 26 Dec 10:35. Everything is pushed; no file held |
