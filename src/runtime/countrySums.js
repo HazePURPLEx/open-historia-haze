@@ -137,7 +137,7 @@ const staffJobs = (world, country, counted = null) => jobsFrom(country, counted 
 // (`work`: how much of what is his in its jobs is his staff's, kept where something else of his moves them too. The days read it, and counted all
 // of `yours.jobs` as staff, so that the other was added again each day.)
 const withYours = ({ work: _was, ...entry }, yours, jobs) => ({ ...entry, yours, ...((yours.jobs || 0) !== (jobs || 0) ? { work: jobs || 0 } : {}) });
-const workIn = (entry) => entry.work ?? entry.yours.jobs ?? 0;
+export const workIn = (entry) => entry.work ?? entry.yours.jobs ?? 0;
 const withFirms = ({ firms: _was, ...entry }, firms) => (Object.keys(firms).length ? { ...entry, firms } : entry);
 // A country's sums begun from its record on `date`, where it has none yet.
 export const withSumsBegun = (world, country, date) => {

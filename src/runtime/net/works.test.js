@@ -4,7 +4,8 @@ import test from "node:test";
 import { fortuneOf } from "../character.js";
 import { runDays } from "../countryDays.js";
 import { headOf } from "../countryParts.js";
-import { sumsOf } from "../countrySums.js";
+import { sumsOf, withSumsBegun } from "../countrySums.js";
+import { countryChanged, countryView } from "../countryTold.js";
 import { addGameDays, diffGameDays } from "../gameDates.js";
 import { recordChangeFor, undoRecordChange, withRecordChange } from "../recordChanges.js";
 import { siphonMonth } from "./banks.js";
@@ -90,4 +91,11 @@ test("Undo takes a use back, and a save keeps it", () => {
   assert.deepEqual(recordChangeFor(next, { id: "two" }).notes, ["Spain: banks, Lola Marin frozen"]);
   assert.deepEqual(undoRecordChange(next, "two").world.net, normalizeNet(kept.net)); assert.deepEqual(undoRecordChange(kept, "one").world.net, normalizeNet(world.net));
   assert.deepEqual(normalizeNet(JSON.parse(JSON.stringify(next)).net), normalizeNet(next.net)); assert.equal(diffGameDays(DAY, next.net.on), 0);
+});
+
+test("what the Net takes from his own country is told as that, and never as the people who work for him", () => {
+  const world = withSumsBegun(start([{ name: "United Kingdom" }]), "United Kingdom", DAY), after = run(use(world, "United Kingdom", ["banks", "power"], "chaos"), [30]), lines = countryChanged(world, after, { from: DAY });
+  assert.ok(lines.some((line) => /^Stability down \d+ to \d+: what you do on the Net$/.test(line)), lines.join("\n")); assert.ok(!lines.some((line) => /work for you/.test(line)), lines.join("\n"));
+  const why = countryView(after, "United Kingdom").heads.flatMap(({ parts }) => parts.flatMap((part) => part.why)).filter(({ from }) => from === "yours");
+  assert.ok(why.length); assert.ok(why.every(({ name, by }) => name === "What you do to them" && by < 0), JSON.stringify(why));
 });

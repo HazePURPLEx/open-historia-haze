@@ -32,8 +32,23 @@ United States £60.6m, China £36.9m, Japan £16.5m, Germany £11.4m, Britain £
 
 - **Servers:** 10 of the 50 one data centre runs (£20m).
 - **Time:** 3 days, with JAX alone, against ordinary defences.
-- **Notice:** +5 in each to break in, then +10 a month in each. It falls 30 a month, so with JAX on it never builds up. Three siphons in one country is where it starts to stay level. A better guarded country notices more.
-- So as the design's numbers stand, this is about £2bn a year for almost no risk. **His to decide** whether that is right.
+- **Notice:** +5 in each to break in, then a siphon of the banks is noticed by what it pays. **The owner's choice, 26 Dec 20:18: the same money, but the big ones notice.**
+
+A siphon of the banks adds the +10 a month any system adds, and up to 40 more: the whole 40 where it pays £10m a month or more, half of it at £5m (`BANKS` in `numbers.js`, `siphonsAdd` in `program.js`). A better guarded country notices more, as with everything else. With JAX on it, never stopping, from a Notice of 5:
+
+| Country | Notice a month | Caught after |
+|---|---|---|
+| United States | 61 | 3.1 months, with about £185m |
+| China | 60 | 3.2 months |
+| United Kingdom | 55 | 3.8 months |
+| Japan, Germany | 50 | 4.8 months |
+| France | 42 | 8 months |
+| India | 40 | 10 months |
+| Russia | 36 | 15 months |
+| Italy, Brazil | 34, 33 | 22 and 30 months |
+| South Korea, Canada, Spain, Egypt, Portugal, Iceland | 30 or less, as fast as it falls | never |
+
+He can stop and start, or hold them off once caught.
 
 ## What changed
 - `src/runtime/net/works.js`: the one place in a skip where uses take effect by the day (money in, pushes on a country's numbers), next to `settleNet`. Each system has a file of its own beside it: `banks.js`, `power.js`, `military.js`. `running.js` says what runs, for the rest of the game to ask.
