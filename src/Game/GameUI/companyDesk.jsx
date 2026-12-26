@@ -7,7 +7,7 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { STRATEGIES, attachVenture, authoriseProject, companySummary, keepCompanyDecision, startBusiness, startKinds, whatItTakes, withPolicy, withPolicyRevoked } from "../../runtime/companyDesk.js";
+import { STRATEGIES, attachVenture, authoriseProject, companySummary, keepCompanyDecision, startBusiness, startKinds, startsOn, whatItTakes, withPolicy, withPolicyRevoked } from "../../runtime/companyDesk.js";
 import { LAUNCH_COST, boardRoleOf, businessCommand, enterpriseOf, ensureMarket, mandateReturn, manufacturingTech, quoteOf, stakeOf } from "../../runtime/enterprise.js";
 import { SECTORS, picksOf, searchIssuers, sectorOutlook } from "../../runtime/marketRegistry.js";
 import { futureKnowledgeOf } from "../../runtime/foresight.js";
@@ -60,7 +60,7 @@ export const StartForm = ({ world, game, locked, desk, fmt, onDone }) => {
   const kinds = useMemo(() => startKinds(), []);
   const companies = (world?.character?.businesses || []).filter((business) => business?.account && !["closed", "sold"].includes(business.status));
   const ais = aisOf(world?.character);
-  const [values, setValues] = useState({ kind: "cafe", name: "", ownership: "personal", company: "", newCompany: "", startingCash: "", operator: "you", ai: "", strategy: "conserve", tech: "" });
+  const [values, setValues] = useState(() => ({ kind: startsOn(world, String(game?.country || ""), String(game?.gameDate || "")), name: "", ownership: "personal", company: "", newCompany: "", startingCash: "", operator: "you", ai: "", strategy: "conserve", tech: "" }));
   const set = (key) => (event) => { const value = event.target.value; setValues((now) => ({ ...now, [key]: value })); };
   const robotics = values.kind === "robotics";
   const tech = manufacturingTech(world || {});

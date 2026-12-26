@@ -24,7 +24,7 @@ const fakeFs = (content) => ({
 });
 
 test("no file, or one that cannot be read, leaves everything on", () => {
-  assert.deepEqual(DEFAULT_INSTALL_OPTIONS, { checkUpdates: true, countInstall: true, discordLaunch: true });
+  assert.deepEqual(DEFAULT_INSTALL_OPTIONS, { checkUpdates: true, discordLaunch: true });
   assert.deepEqual(readInstallOptions(fakeFs(Object.assign(new Error("ENOENT"), { code: "ENOENT" })), "x"), DEFAULT_INSTALL_OPTIONS);
   assert.deepEqual(readInstallOptions(fakeFs("{not json"), "x"), DEFAULT_INSTALL_OPTIONS);
   assert.deepEqual(readInstallOptions(fakeFs("null"), "x"), DEFAULT_INSTALL_OPTIONS);
@@ -32,18 +32,20 @@ test("no file, or one that cannot be read, leaves everything on", () => {
 
 test("what the installer writes is read, and only an explicit false switches a thing off", () => {
   // As build/installer.nsh writes it, CRLF and all.
-  const written = '{"checkUpdates":false,"countInstall":true,"discordLaunch":false}\r\n';
-  assert.deepEqual(readInstallOptions(fakeFs(written), "x"), { checkUpdates: false, countInstall: true, discordLaunch: false });
-  assert.deepEqual(readInstallOptions(fakeFs('﻿{"countInstall":false}'), "x"), { checkUpdates: true, countInstall: false, discordLaunch: true });
-  assert.deepEqual(readInstallOptions(fakeFs('{"checkUpdates":0,"countInstall":"false"}'), "x"), DEFAULT_INSTALL_OPTIONS);
+  const written = '{"checkUpdates":false,"discordLaunch":false}\r\n';
+  assert.deepEqual(readInstallOptions(fakeFs(written), "x"), { checkUpdates: false, discordLaunch: false });
+  assert.deepEqual(readInstallOptions(fakeFs('﻿{"discordLaunch":false}'), "x"), { checkUpdates: true, discordLaunch: false });
+  assert.deepEqual(readInstallOptions(fakeFs('{"checkUpdates":0,"discordLaunch":"false"}'), "x"), DEFAULT_INSTALL_OPTIONS);
+  // An older installer's file, from when installs were counted: read as before, without that.
+  assert.deepEqual(readInstallOptions(fakeFs('{"checkUpdates":false,"countInstall":true,"discordLaunch":true}\r\n'), "x"), { checkUpdates: false, discordLaunch: true });
 });
 
 test("the installer's page names each thing, links the policy, and writes the file the app reads", () => {
   const nsh = read("build/installer.nsh");
   assert.match(nsh, /!macro customPageAfterChangeDir[\s\S]*Page custom OHPrivacyPageCreate OHPrivacyPageLeave\n!macroend/);
   assert.match(nsh, /https:\/\/openhistoria\.com\/privacy\//);
-  for (const box of ["OHUpdateBox", "OHCountBox", "OHDiscordBox"]) assert.match(nsh, new RegExp(`\\$\\{NSD_CreateCheckbox\\}[^\\n]*\\n\\s*Pop \\$${box}\\n\\s*\\$\\{NSD_Check\\} \\$${box}`));
-  assert.match(nsh, /FileWrite \$0 '\{"checkUpdates":\$OHUpdate,"countInstall":\$OHCount,"discordLaunch":\$OHDiscord\}\$\\r\$\\n'/);
+  for (const box of ["OHUpdateBox", "OHDiscordBox"]) assert.match(nsh, new RegExp(`\\$\\{NSD_CreateCheckbox\\}[^\\n]*\\n\\s*Pop \\$${box}\\n\\s*\\$\\{NSD_Check\\} \\$${box}`));
+  assert.match(nsh, /FileWrite \$0 '\{"checkUpdates":\$OHUpdate,"discordLaunch":\$OHDiscord\}\$\\r\$\\n'/);
   assert.ok(nsh.includes(`\\${INSTALL_OPTIONS_FILE}"`), "the same file name");
   // Where Electron keeps each build's data: package.json's name for the stable app, the set name (its
   // program's name) for the others. Not the product name, which the Windows beta shares with the stable app.
@@ -63,12 +65,17 @@ test("the installer's page names each thing, links the policy, and writes the fi
   assert.match(nsh, /\$\{If\} \$OHPrivacyShown == "1"\n\s*CreateDirectory/);
 });
 
-test("the app does none of the three when switched off", () => {
+test("the app does neither of the two when switched off", () => {
   const main = read("electron/main.cjs");
   assert.match(main, /const INSTALL_OPTIONS = readInstallOptions\(fs, path\.join\(USER_ROOT, INSTALL_OPTIONS_FILE\)\);\nif \(!INSTALL_OPTIONS\.checkUpdates\) process\.env\.OH_UPDATE_CHECKS = "0";/);
   assert.match(main, /updater: INSTALL_OPTIONS\.checkUpdates \? updater : null,/);
-  assert.match(main, /if \(INSTALL_OPTIONS\.countInstall\) void fetchAppFileOnce\(\{/);
   assert.match(main, /if \(!INSTALL_OPTIONS\.discordLaunch\) \{\n\s*try \{ app\.removeAsDefaultProtocolClient/);
   const server = read("server/server.js");
   assert.match(server, /if \(String\(process\.env\.OH_UPDATE_CHECKS \?\? ""\) === "0"\) \{\n\s*appUpdateReply\(res\);\n\s*return;\n\s*\}\n\s*if \(!manifestUrl\)/);
+});
+
+test("installs are counted nowhere: no app and no installer has the count, or the files it downloaded", () => {
+  for (const file of ["electron/main.cjs", "build/installer.nsh", "mobile/android/app/build.gradle", "mobile/android/app/src/main/java/io/github/arkniem/openhistoria/MainActivity.java"]) {
+    assert.doesNotMatch(read(file), /countInstall|OHCount|app-files|app\.txt|AppFile/i, file);
+  }
 });

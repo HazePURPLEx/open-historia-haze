@@ -9,10 +9,11 @@ def inside(H,X):
     return edge_dist(H,X)*np.where(H.line(X)>0,1,-1)
 # her hair combed back from the face: no point of it in front of the ear, where it lay as a dark wedge. Between the temple and the ear the hairline runs straight over
 COMBED={'her-'+k for k in('ponytail','sleek','bun','topknot','braid','crownbraid','sidebraids','halfup')}; _LINE=dict(LINE)
+EDGED={'her-bun':(1.,),'her-sidebraids':(.8,26.)}   # (soft_edge: how many short hairs, how far round; two side braids lie over their own hairline from the temple on)
 def combed(name):
     a,y=_LINE['her']; LINE['her']=(a,[max(v,float(np.interp(q,[60,67,73,79,84,89,94],[0,.0545,.0485,.0452,.0440,.0462,.05],right=-1.))) for q,v in zip(a,y)]) if name in COMBED else LINES.get(name[4:],SOFT) if name[4:] in BEST else _LINE['her']; return head('her')
 def build(name,H,s,out=GAME):
-    H=combed(name) if name[:3]=='her' else H; t=time.time(); who,key=name.split('-'); parts,opt=STYLES[name](H); m=finish(H,join(parts),s,margin=opt.get('margin',.0008)); V,F=m['V'],m['F']
+    H=combed(name) if name[:3]=='her' else H; t=time.time(); who,key=name.split('-'); parts,opt=STYLES[name](H); parts=parts+soft_edge(H,*EDGED.get(name,())) if name in COMBED else parts; m=finish(H,join(parts),s,margin=opt.get('margin',.0008)); V,F=m['V'],m['F']
     F=F if 'trim' not in opt else F[opt['trim'](V)[F].all(1)]; used=np.zeros(len(V),bool); used[F]=True; new=np.cumsum(used)-1; F=new[F]; g={k:m[k][used] for k in('V','N','T','uv','loose','depth','rand','al')}; V=g['V']; y=V[:,1]; j,hd=ahead(who); k=1. if who=='him' else .955
     away=opt.get('edge'); e=inside(H,V) if away is None else away(V); near=np.clip(1-e/.020,0,1)*st(.048,.018,g['al']); near[y<H.line(V)*0-.06]=0; free=(H.skull(V)[0]>.018); near[free]=0; near=near*(.74*st(112,92,H.az(V)) if 'solid' in opt else 1.)   # (behind the ear a hairline lies under hair: thinned out there it was a smudge)
     near=near*0 if 'thin' not in opt else np.maximum(near,opt['thin'](V))

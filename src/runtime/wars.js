@@ -223,8 +223,10 @@ const allies = (world, land, war, date, late = 0) => {
   const bound = (who) => defendersOf(world, who).filter(({ via }) => !(via?.kind === "institution" && NO_PROMISE.has(via.id)));
   // (His own attack, with a woman of his in an army who reaches them: their friends take longer to come, fourDoors.js.)
   const slow = world?.web && (war.own === true || war.his === true) ? doorSays("friendsLater", world, defender) : 0;
+  // (And with all Europe his, no member comes to another's side against him: theUnion.js.)
+  const alone = (war.own === true || war.his === true) && doorSays("quietIn", world, defender);
   const theirs = new Set(bound(attacker).map(({ ally }) => fold(ally)));
-  return bound(defender).filter(({ ally }) => !inIt.has(fold(ally)) && !theirs.has(fold(ally)) && homeOf(world, land, ally).ids.size).map(({ ally }) => {
+  return bound(defender).filter(({ ally }) => !(alone && doorSays("quietIn", world, ally)) && !inIt.has(fold(ally)) && !theirs.has(fold(ally)) && homeOf(world, land, ally).ids.size).map(({ ally }) => {
     const near = [attacker, defender].some((who) => meet(world, land, ally, who));
     return { who: ally, side: 1, from: addGameDays(date, late + slow + (near ? 3 : 6 + Math.round((100 - armyOf(world, ally).reach) / 10))), size: near ? "large" : "medium" };
   }).filter(({ who }) => armyOf(world, who).size >= 1);
@@ -494,7 +496,7 @@ export const takenByHim = (world, country) => {
   return held >= ALL_OF_IT || (held >= GAVE_UP && list(world?.wars).some((war) => war?.own === true && war.status === "ended" && list(war.outcome?.lost).some((who) => same(who, country))));
 };
 // Who would come to a country's help if an army of his own went in (its name is on no treaty).
-export const wouldCome = (world, country) => [...new Set(defendersOf(world, country).filter(({ via }) => !(via?.kind === "institution" && NO_PROMISE.has(via.id))).map(({ ally }) => ally))].filter((ally) => armyOf(world, ally).size >= 1);
+export const wouldCome = (world, country) => [...new Set(defendersOf(world, country).filter(({ via }) => !(via?.kind === "institution" && NO_PROMISE.has(via.id))).map(({ ally }) => ally))].filter((ally) => armyOf(world, ally).size >= 1 && !(doorSays("quietIn", world, country) && doorSays("quietIn", world, ally)));
 // What a country that is attacked at home fights with, in ordinary soldiers (thousands).
 export const defenceOf = (world, country, friends = []) => (weightOf(armyOf(world, country), EFFORT.large) + friends.reduce((sum, one) => sum + weightOf(armyOf(world, one), EFFORT.medium, true), 0)) * HOME;
 // A war the story tells, as one side of it holds no country on the map: what he puts into it stands on its record, and the story says what

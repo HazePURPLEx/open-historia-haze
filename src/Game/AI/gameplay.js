@@ -325,6 +325,7 @@ import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { PADS } from "../../runtime/space/places.js";
 import { settleSpace } from "../../runtime/space/program.js";
+import { settleNet } from "../../runtime/net/program.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, powersNow, presenceCharacterBlock, sceneCharacterBlock, scenePowersText, withPowersUsed, settleCharacterPeriod, settleTaxes, withBuildsDone, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
@@ -11701,6 +11702,9 @@ const applySimulationResult = async ({
   // What he has in space over the same days (runtime/space/program.js): what it earned and cost, what came to where it was going, and the
   // rockets that went up on their day, for the map to show. A game with nothing up there is left as it is.
   worldWithImpacts = settleSpace(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 }).world;
+  // What he has on the Net over the same days (runtime/net/program.js): the break-ins that are done, each country's Notice, and those that
+  // caught him. A game with nothing on it is left as it is.
+  worldWithImpacts = settleNet(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)).world;
   // The household's calendar (runtime/household.js): the pregnancies due by the period's end are born, the player's
   // Brides and Children stats follow the records, and the records' keeper writes to the player of the births and of
   // what has come within the reminder window this period, in her own channel.
@@ -21259,7 +21263,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         }) : "",
         countryContext: asItBegins ? [skipCountryBlock(asItBegins, homeNow(ledgerWorld), {
           date: state.segmentOrigin, orders: ordersLeft.length > 0,
-        }), skipRegionsBlock(asItBegins, homeNow(ledgerWorld), { date: state.segmentOrigin })].filter(Boolean).join("\n") : "",
+        }), skipRegionsBlock(asItBegins, homeNow(ledgerWorld), { date: state.segmentOrigin, player: normalizeString(bundle.game?.country) })].filter(Boolean).join("\n") : "",
         sinceContext: votesWorld && !context.amend ? sinceLastSkipBlock(votesWorld, { date: state.segmentOrigin }) : "",
         officeContext: state.life && !context.amend ? skipOfficeBlock(ledgerWorld, normalizeString(bundle.game?.country)) : "",
         lifeMix: state.life && !context.amend ? lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan, most: lifeMost }) : null,

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizeCharacter } from "./character.js";
-import { LEFT_SIDE, PLACE_LABEL, RIGHT_SIDE, bagsOnHim, howHeIs, inBox, leftText, listFor, putAt, takeOut, takeWord, whereText, withTakes } from "./bodyScreen.js";
+import { LEFT_SIDE, PLACE_LABEL, RIGHT_SIDE, bagsOnHim, howHeIs, inBox, leftText, listFor, putAt, takeOut, takeWithHim, takeWord, whereText, withTakes } from "./bodyScreen.js";
 import { PLACES, needsPlace } from "./belongings.js";
 import { takeOne } from "./drugs.js";
 import { amountOf } from "./taking.js";
@@ -40,6 +40,17 @@ test("what is dropped on a place is there, and goes there from now on only if it
   c = putAt(c, "phone", "right-hand");
   assert.equal(whereText(one(c, "phone"), c.possessions), "in your right hand");
   assert.equal(putAt(c, "house", "back"), c);
+});
+
+test("taken with him from its card, a thing goes in the bag he has on, and else on him as it always did", () => {
+  const c = things(), packed = normalizeCharacter(takeWithHim(c, "gun", { date: DAY }));
+  assert.deepEqual([one(packed, "gun").inside, one(packed, "gun").carried, whereText(one(packed, "gun"), packed.possessions)], ["pack", true, "in your Backpack"]);
+  assert.equal(one(normalizeCharacter(takeWithHim(c, "pouch", { date: DAY })), "pouch").inside, "pack");
+  // The bag at home, or only in his hand, or a holster: as before.
+  for (const bag of [putAt(c, "pack", "home"), putAt(c, "pack", "left-hand"), him(c.possessions.filter((item) => item.id !== "pack"))]) {
+    assert.deepEqual(takeWithHim(bag, "gun", { date: DAY }), putAt(bag, "gun", "pockets", { date: DAY }));
+  }
+  assert.equal(takeWithHim(c, "house"), c);
 });
 
 test("a suit dropped on his top or his legs is on both, over the jumper", () => {

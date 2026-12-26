@@ -12,6 +12,7 @@
 //
 // (world.units is the old game's, on its old map.) What a unit is goes with those of it he sends (hisPart.js `force`), so that a war has
 // all it needs in its own record. EVERY SIZE HERE IS A FIRST GUESS. Pure.
+import { doorSays } from "./doorsSay.js";
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -100,12 +101,13 @@ export const unitTerms = (unit, count = 1) => {
   return { each: worthGoing(unit), holds: worthHolding(unit), one, price: one * count, keep: usual * KEEP * way.keep * count, days: Math.max(1, Math.round(DAYS * points * way.days)) };
 };
 export const readyOn = (unit, date) => (isGameDate(date) ? addGameDays(date, unitTerms(unit).days) : "");
-// What keeping all of them comes to a year.
-export const keepAYear = (units, date = "") => normalizeUnits(units).reduce((sum, unit) => sum + unitTerms(unit, readyOf(unit, date)).keep * 12, 0);
+// What keeping all of them comes to a year. `part`: how much of it he pays, less with a woman of his in an army (`keepPart`).
+export const keepAYear = (units, date = "", part = 1) => normalizeUnits(units).reduce((sum, unit) => sum + unitTerms(unit, readyOf(unit, date)).keep * 12 * part, 0);
+export const keepPart = (world) => 1 - doorSays("armyCheaper", world);
 // And over some days, each lot from the day it was ready: [{ name, amount (what goes out), days }].
-export const keepFor = (units, from, to) => (isGameDate(from) && isGameDate(to) ? normalizeUnits(units).flatMap((unit) => {
+export const keepFor = (units, from, to, part = 1) => (isGameDate(from) && isGameDate(to) ? normalizeUnits(units).flatMap((unit) => {
   const lots = unit.made.map((lot) => ({ count: lot.count, days: Math.max(0, diffGameDays(lot.ready && compareGameDates(lot.ready, from) > 0 ? lot.ready : from, to) || 0) })).filter((lot) => lot.days);
-  const amount = Math.round(lots.reduce((sum, lot) => sum + (unitTerms(unit, lot.count).keep * 12 * lot.days) / 365, 0) * 100) / 100;
+  const amount = Math.round(lots.reduce((sum, lot) => sum + (unitTerms(unit, lot.count).keep * 12 * part * lot.days) / 365, 0) * 100) / 100;
   return amount ? [{ name: unit.name, amount, days: Math.max(...lots.map((lot) => lot.days)) }] : [];
 }) : []);
 

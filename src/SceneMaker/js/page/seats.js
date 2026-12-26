@@ -1,8 +1,9 @@
 // Somebody who sits keeps a seat when the place is changed: from the sofa to the café's bench, from the armchair to a chair. How they sit, how they are turned to each
 // other and what they hold stay as they were. Only numbers: what stands where in each place is in stage/places.js.
 import { PIECES, PLACES } from "../stage/places.js";
-import { moveBody, turnBody } from "../move/ready.js";
+import { ENDS, moveBody, turnBody } from "../move/ready.js";
 import { worldOf, coupleOf } from "../move/pose.js";
+import { LINKS } from "../move/lists.js";
 const RAD = Math.PI / 180, turn = (x, z, yaw) => { const c = Math.cos(yaw * RAD), s = Math.sin(yaw * RAD); return [x * c + z * s, -x * s + z * c]; };
 // What to look for in the new place, the best first: where two can sit side by side, and where one sits alone.
 const TWO = ["sofa", "bench", "bed"], ONE = ["armchair", "chair", "officechair", "pouf", ...TWO];
@@ -13,8 +14,8 @@ export const standing = (id, furniture = null) => {
   return all.map((p) => ({ ...p, ...own.get(p.id), what: PIECES[p.id] })).filter((p) => !p.away);
 };
 const seatsOf = (p) => p.what.spots.filter((s) => s.kind === "seat"), like = (p) => p.what.as || p.id;
-/** The piece somebody sits on, if they do. */
-const under = (list, x, z) => { let best = null, high = .2; for (const p of list) { const [a, b] = turn(x - p.x, z - p.z, -p.yaw); for (const [x0, x1, z0, z1, y] of p.what.top || []) if (a > x0 && a < x1 && b > z0 && b < z1 && y > high) { high = y; best = p; } } return best && seatsOf(best).length ? best : null; };
+/** The piece somebody sits on, if they do. (`any`: also one that has no seat, such as a table) */
+const under = (list, x, z, any = false) => { let best = null, high = .2; for (const p of list) { const [a, b] = turn(x - p.x, z - p.z, -p.yaw); for (const [x0, x1, z0, z1, y] of p.what.top || []) if (a > x0 && a < x1 && b > z0 && b < z1 && y > high) { high = y; best = p; } } return best && (any || seatsOf(best).length) ? best : null; };
 /** The seat of a piece that everything on it is measured from: its middle one, or the one nearest to where they are. */
 const seat = (p, x, z) => { const list = seatsOf(p).map((s) => { const [a, b] = turn(s.at[0], s.at[2], p.yaw); return { id: s.id, x: p.x + a, z: p.z + b, yaw: p.yaw + s.yaw }; }); return list.find((s) => /middle|end$/.test(s.id)) || list.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; };
 
@@ -31,6 +32,32 @@ export const SITS = new Set(["sit", "sitback", "sitturned", "sitlegs", "sitknee"
 export const sitDown = (scene, pose, w) => {
   if (!ofItsOwn(scene).length) return false; const h = pose[w].hips, yaw = h.yaw + pose.both.yaw, [x, z] = worldOf(pose.both, h.x, h.z), [a, b] = turn(0, -.46, yaw); if (under(standing(scene.place, scene.furniture), x, z) || !putOut(scene, "cube", x + a, z + b, yaw)) return false;
   const [cx, cz] = coupleOf(pose.both, x + a, z + b); moveBody(pose[w], cx - h.x, cz - h.z); return true;
+};
+// --- A furnished place: whoever sits down takes the nearest seat that is free. ----------------------------------------------------------------------------------------
+// APART: how near each other two can sit, hips to hips: a body with its arms is about .45 m wide, and the places on a sofa are .56 m apart. KNEES: nobody else's hips this near to where the knees come.
+// REACH: as far as two can sit from each other hand in hand. HIGH: what is higher than this is a desk to perch on, only for want of a seat. LOW: what is lower is a footstool, that counts as a metre further away than it is.
+const APART = .5, KNEES = .3, SIDE = .56, REACH = .9, HIGH = .6, LOW = .4, at = (pose, w) => worldOf(pose.both, pose[w].hips.x, pose[w].hips.z), other = (w) => (w === "him" ? "her" : "him"), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+/** Where somebody's body is on the floor plan: their hips, or, lying, all along them. */
+const room = (pose, w) => { const h = pose[w].hips, [x, z] = at(pose, w), yaw = h.yaw + pose.both.yaw; return (Math.abs(h.lean) > 45 ? [-.7, -.35, 0, .35, .7] : [0]).map((d) => { const [a, b] = turn(0, d, yaw); return [x + a, z + b]; }); };
+/** Whether two are joined by more than what `w` lets go of on sitting down. */
+const joined = (pose, w) => (pose.links || []).some((l) => !LINKS.find((d) => d.key === l.key)?.own && !(l.who === w && ENDS.includes(l.key)));
+/** Before somebody sits down there: puts them at the nearest free seat, facing as it does. `free` (x, z): whether somebody can stand there. False, and nobody is moved, where they are over one already (or over a table he put them on) or none is free. */
+export const takeSeat = (scene, pose, w, free = () => true) => {
+  const list = standing(scene.place, scene.furniture), p = pose[w], o = other(w), q = pose[o], here = at(pose, w); if (ofItsOwn(scene).length || under(list, ...here, true)) return false;
+  // Who is in the way, and who holds them. The other one, if they stand, comes along (or is on their arm or lap, and does anyway); whoever has sat or lain down stays, and then only a seat within reach will do.
+  const bodies = [], holds = [], { away, as } = scene.people[o], tied = (!away || as) && joined(pose, w), borne = tied && !away && pose.links.some((l) => l.who === o && (l.key === "lap" || l.key === "carry")), along = borne || tied && !away && q.hips.up > .6; if (tied && !along) holds.push(at(pose, o)); if (!away && !along) bodies.push(...room(pose, o));
+  for (const [id, { people }] of Object.entries(scene.more || {})) { const r = pose.more?.[id]; if (r) for (const v of ["him", "her"]) { if (!people[v].away) bodies.push(...room(r, v)); else if (people[v].as?.[0] === (scene.on || "1") && people[v].as[1] === w && joined(r, v)) holds.push(at(r, other(v))); } }
+  const clear = (s) => { const [a, b] = turn(0, .4, s.yaw), knees = [s.at[0] + a, s.at[1] + b]; return bodies.every((c) => far(c, s.at) >= APART && far(c, knees) >= KNEES) && holds.every((c) => far(c, s.at) < REACH); };
+  // (The end of a bed has one place, in its middle, but is wide enough for two: with somebody there, either side of it.)
+  const seats = list.flatMap((f) => seatsOf(f).flatMap((s) => {
+    const spot = (d) => { const [a, b] = turn(d, 0, s.yaw), u = s.at[0] + a, v = s.at[2] + b, [x, z] = turn(u, v, f.yaw); return { at: [f.x + x, f.z + z], yaw: f.yaw + s.yaw, high: s.at[1] > HIGH, more: s.at[1] < LOW ? 1 : 0, on: !d || f.what.top.some(([x0, x1, z0, z1]) => u > x0 + .15 && u < x1 - .15 && v > z0 + .15 && v < z1 - .15) }; }, middle = spot(0);
+    return clear(middle) ? [middle] : seatsOf(f).some((t) => t !== s && t.yaw === s.yaw) ? [] : [spot(-SIDE), spot(SIDE)].filter((t) => t.on && clear(t));
+  })), to = seats.sort((a, b) => a.high - b.high || far(a.at, here) + a.more - far(b.at, here) - b.more)[0]; if (!to) return false;
+  const by = ((to.yaw - pose.both.yaw - p.hips.yaw) % 360 + 540) % 360 - 180, [x, z] = coupleOf(pose.both, ...to.at), [a, b] = turn(q.hips.x - p.hips.x, q.hips.z - p.hips.z, by); turnBody(p, by); moveBody(p, x - p.hips.x, z - p.hips.z); if (!along) return true;
+  turnBody(q, by); moveBody(q, x + a - q.hips.x, z + b - q.hips.z); if (borne) return true;
+  // (As they were to each other, but on free floor, not on the seat or in the desk before it: the free place round the seat nearest to that, still facing the one who sits if they did.)
+  const land = at(pose, o), open = (c) => free(...c) && bodies.every((k) => far(k, c) >= .4), way = (c) => Math.atan2(to.at[0] - c[0], to.at[1] - c[1]) / RAD; if (open(land)) return true; let best = null; for (let d = .3; d < 1.21; d += .06) for (let g = 0; g < 360; g += 10) { const [u, v] = turn(0, d, g), c = [to.at[0] + u, to.at[1] + v], much = far(c, land); if ((!best || much < best.much) && open(c)) best = { c, much }; } if (!best) return true;
+  if (Math.cos((q.hips.yaw + pose.both.yaw - way(land)) * RAD) > .5) turnBody(q, ((way(best.c) - way(land)) % 360 + 540) % 360 - 180); const [u, v] = coupleOf(pose.both, ...best.c); moveBody(q, u - q.hips.x, v - q.hips.z); return true;
 };
 /** Takes away every seat that came out by itself and that nobody sits on any more, in any pose. True where one went. What he has moved himself is his, and stays. */
 export const tidySeats = (scene) => {

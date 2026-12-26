@@ -1,3 +1,37 @@
 /*! Open Historia — every number the Net goes by © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The six systems of a country, in the order the map and the card show them.
+// HazePURPLEx has the Net's numbers in one place to change (docs/integration/the-net/plan.md, 2026-12-26). ALL OF THEM ARE FIRST GUESSES.
+// Nothing else in runtime/net/ has a number of the rules in it. Pure.
+
+// The six systems of a country, in the order the map and the card show them, and what one that is his can be put to.
 export const SYSTEMS = Object.freeze(["cameras", "phones", "banks", "power", "news", "military"]);
+export const USES = Object.freeze(["control", "siphon", "chaos"]);
+
+// A month, for what is said by the month (as Space and his money have it).
+export const MONTH = 365 / 12;
+
+// Servers: a data centre's price, how many it runs, and what each thing keeps busy.
+export const DATA_CENTRE = Object.freeze({ price: 20e6, runs: 50 });
+export const BUSY = Object.freeze({ held: 1, coming: 1, holding: 10 });
+
+// How good a country's defence is, 0 to 100, against an ordinary one's: everything it makes harder is times defence ÷ ORDINARY.
+export const ORDINARY = 40;
+// What his AIs on the Net add up to (`AI_POWER`, ais.js), and with that much at least: the days to break into one system of an ordinary
+// country, and how many times the Notice what he does there adds. The highest step he has reached is the one that counts.
+export const STRENGTH = Object.freeze([
+  Object.freeze({ from: 10000, days: 1, notice: 1 }),
+  Object.freeze({ from: 1000, days: 3, notice: 1 }),
+  Object.freeze({ from: 100, days: 10, notice: 1.5 }),
+  Object.freeze({ from: 10, days: 30, notice: 2 }),
+  Object.freeze({ from: 1, days: 60, notice: 3 }),
+]);
+// Beside a country that is all his, the days are this much of what they were.
+export const BESIDE = 0.5;
+
+// Notice, 0 to 100 in each country: what each thing adds the day he does it, what a siphon adds a month while it runs, and what goes a month.
+// `chaosMore`: chaos where there is chaos already adds this much of the first one's. All six of an ordinary country come to 60 and not 240,
+// which had him caught at once whatever he did ("softer", HazePURPLEx, 2026-12-26).
+export const NOTICE = Object.freeze({ most: 100, breakIn: 5, control: 10, chaos: 40, siphonAMonth: 10, fallsAMonth: 30, chaosMore: 0.1 });
+
+// Caught at `at`: that many days until they take one system back, which goes by what it was put to, in this order ("" is held and not used).
+// They lose him below `lost`; and where they have had their system, by taking it or by his letting it go, Notice is `after` at most.
+export const CAUGHT = Object.freeze({ at: 100, days: 14, takes: Object.freeze(["chaos", "siphon", "control", ""]), lost: 50, after: 49 });

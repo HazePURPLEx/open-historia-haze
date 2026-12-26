@@ -97,11 +97,11 @@ def fill_in(hit,T_,free,rounds=4):
     for _ in range(rounds): c=np.bincount(e[:,0],weights=h[e[:,1]],minlength=len(h)); h|=free&(n>0)&(c>=.6*n)
     return h
 def covered(who,V,F_,margin=.024,far=.14,arms=.024):
-    """for every face of the body: is it well under this cloth?"""
+    """for every face of the body: is it well under this cloth? arms: how much further in from a cuff that begins (a wide sleeve is looked into)"""
     B,T3=body_low(who); Q4=skin_faces(who)[1]; Nn=normals(B,T3)
     vv=np.unique(Q4); P=B[vv]; hit=np.ones(len(vv),bool)
     dr=np.full(len(P),9.)   # (an arm comes a long way out of its hole or its sleeve when it is raised, and one looks up a wide trouser leg when they sit: more of it stays drawn)
-    for l in loops(F_): e=arms if margin>.01 and abs(V[l,0].mean())>.09 and V[l,1].mean()>.95 else .085 if margin>.01 and V[l,1].mean()<.35 else 0; dr=np.minimum(dr,cKDTree(V[l]).query(P)[0]-e)
+    for l in loops(F_): e=arms if (margin>.01 or arms>.03) and abs(V[l,0].mean())>.09 and V[l,1].mean()>.95 else .085 if margin>.01 and V[l,1].mean()<.35 else 0; dr=np.minimum(dr,cKDTree(V[l]).query(P)[0]-e)
     hit=inside_of(V,F_,P,Nn[vv],.004,far)&(dr>margin)
     m=np.zeros(len(B),bool); m[vv]=hit; 
     if NEW: w_=np.where((dr>margin)&~hit)[0]; m[vv[w_]]|=(within(V,F_,P[w_])>.80) if far>.1 and len(w_) else False; fr=np.zeros(len(B),bool); fr[vv]=(dr>margin)&(cKDTree(V).query(P)[0]<.05); m=fill_in(m,T3,fr)
@@ -114,7 +114,7 @@ def on_faces(P,T,Q,k=48):
         t=i[:,n]; a,b,c_=A[t],B[t],C[t]; u,v,q=b-a,c_-a,Q-a; uu,vv,uv=(u*u).sum(1),(v*v).sum(1),(u*v).sum(1); d=np.maximum(uu*vv-uv*uv,1e-16); x=(vv*(q*u).sum(1)-uv*(q*v).sum(1))/d; y=(uu*(q*v).sum(1)-uv*(q*u).sum(1))/d
         w=np.maximum(np.stack([1-x-y,x,y],1),0); w/=w.sum(1,keepdims=True); r=np.linalg.norm(Q-(a*w[:,:1]+b*w[:,1:2]+c_*w[:,2:]),axis=1); m=r<best-1e-7; best[m]=r[m]; at[m]=t[m]; W[m]=w[m]
     return T[at],W
-def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cotton',tiles=None,hem=.010,thick=.0012,shade=None,part=None,relief=None,meta=None,cover=True,occl=(),q=80,detail=.6,extra_parts=(),flat_from=None,save=True,cover2=None,follows=None,sleeve=None,bare=None,part_of=None,margin=.024,every=.045,dense=None):
+def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cotton',tiles=None,hem=.010,thick=.0012,shade=None,part=None,relief=None,meta=None,cover=True,occl=(),q=80,detail=.6,extra_parts=(),flat_from=None,save=True,cover2=None,follows=None,sleeve=None,bare=None,part_of=None,margin=.024,every=.045,dense=None,arms=.024):
     """V,F_: dropped cloth, fine. lab: pattern piece of each triangle. relief(P,uv,chart..) not used yet"""
     tiles=tiles or dict(cotton=.018,jersey=.022,knit=.05,denim=.020,wool=.022,satin=.02,crepe=.012,leather=.05,rubber=.04)[fabric]; t0=time.time(); up=up or {}; flats=[e for e in extra_parts if 'flat' in e]; src,uvm,tri,S,fl_=cut_charts(V if flat_from is None else flat_from,F_,lab,up,[e['flat'] for e in flats])
     for e,fq in zip(flats,fl_): e['uv']=fq/S
@@ -214,7 +214,7 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     if fr_.any(): K.add('free',np.packbits(fr_[go],bitorder='little'))   # (a collar is never pushed in under a jacket)
     if GW is not None: si_,sw_=four(GW); K.add('si',si_); K.add('sw',sw_)
     if PT.any(): K.add('part',np.round(PT).astype(np.uint8))
-    if cover is not False: tight=dict(far=.03) if (meta or {}).get('slot')=='under' else {}; c=covered(who,V,F_,margin=margin,**tight) if cover is True else cover; K.add('cover',np.packbits(c,bitorder='little')); K.add('tuck',np.packbits(covered(who,V,F_,margin=.005,**tight) if (meta or {}).get('slot')!='shoes' else c,bitorder='little'))
+    if cover is not False: tight=dict(far=.03) if (meta or {}).get('slot')=='under' else {}; c=covered(who,V,F_,margin=margin,arms=arms,**tight) if cover is True else cover; K.add('cover',np.packbits(c,bitorder='little')); K.add('tuck',np.packbits(covered(who,V,F_,margin=.005,arms=arms,**tight) if (meta or {}).get('slot')!='shoes' else c,bitorder='little'))
     if cover2 is not None: K.add('cover2',np.packbits(cover2,bitorder='little'))
     if bare is not None: bv,bq=skin_faces(who); K.add('bare',np.packbits(bare(bv)[bq].any(1)&(bv[bq][...,1].mean(1)>1.),bitorder='little'))   # (skin that is drawn though the underwear would lie on it)
     # which triangles of each kind of underwear lie under this cloth: only what shows is drawn, and what shows is always drawn
