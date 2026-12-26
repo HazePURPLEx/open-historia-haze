@@ -1,0 +1,72 @@
+/*! Open Historia — one woman of the Architect's web, beside it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Whoever he pressed (docs/integration/the-architect/plan.md): what she is to him, how high and where, all his to say and to change any day;
+// how far he is with her; what he has learned; and once she is his, what she does for him. The game never classes her for him.
+import React, { useState } from "react";
+import { ageOn } from "../../../runtime/ages.js";
+import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { placeSaid } from "../../../runtime/webShape.js";
+import { DOORS, HIS, JOBS, LEVELS, STEPS, classOf, classed, normalizeWeb, offWeb, withClass, withJob, withLearned, womanOf, womenOf } from "../../../runtime/theWeb.js";
+import { Link } from "../window/Link.jsx";
+
+const Chip = ({ on, own, children, ...rest }) => <button type="button" className="oh-web-chip" aria-pressed={on} data-own={own ? "" : undefined} {...rest}>{children}</button>;
+const LEARNED_SAID = { missing: "What is missing at home", wants: "What she wants", likes: "What she likes", alone: "When she's alone" };
+// What each class gives him today. A class that isn't here does nothing yet, and the page says so.
+export const GIVES = Object.freeze({
+  police: ["", "You're warned a day before a march is broken up or a thing is seized, and nothing is lost there.", "Arrested there, you're out the same day.", "Nobody arrests you in that country, and a warrant there is lost.", "Nobody arrests you anywhere, and no warrant holds."],
+});
+
+function OwnClass({ busy, write, onMade }) {
+  const [name, setName] = useState(""), [helps, setHelps] = useState("fame");
+  const save = async (event) => { event.preventDefault(); let id = ""; if (await write((world) => { const done = withClass(world, { name, helps }); id = done.id || ""; return done; })) onMade(id); };
+  return <form className="oh-web-own" onSubmit={save}>
+    <label>Its name<input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} placeholder="Sport" /></label>
+    <label>It helps as this does<select value={helps} onChange={(event) => setHelps(event.target.value)}>{Object.entries(DOORS).map(([id, said]) => <option key={id} value={id}>{said}</option>)}</select></label>
+    <button type="submit" disabled={busy || !name.trim()}>Make it</button>
+  </form>;
+}
+function Where({ her, busy, write }) {
+  const said = placeSaid(her.place), [text, setText] = useState(said);
+  return <form className="oh-web-where" onSubmit={(event) => { event.preventDefault(); void write((world) => classed(world, her.id, { place: text })); }}>
+    <input aria-label="Where" value={text} maxLength={80} onChange={(event) => setText(event.target.value)} placeholder="Her town, region or country" />
+    <button type="submit" disabled={busy || text.trim() === said}>Set</button>
+  </form>;
+}
+function Learned({ her, busy, write }) {
+  const [open, setOpen] = useState(false), [draft, setDraft] = useState({}), has = Object.keys(LEARNED_SAID).filter((key) => her.learned[key]);
+  const save = async (event) => { event.preventDefault(); if (await write((world) => ({ world: withLearned(world, her.id, draft) }))) setOpen(false); };
+  if (open) return <form className="oh-web-learned" onSubmit={save}>{Object.entries(LEARNED_SAID).map(([key, said]) => <label key={key}><span>{said}</span><input value={draft[key] ?? her.learned[key] ?? ""} maxLength={200} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} /></label>)}
+    <span className="oh-web-press"><button type="submit" disabled={busy}>Save</button><button type="button" className="oh-win-quiet" onClick={() => setOpen(false)}>Cancel</button></span></form>;
+  return <>{has.length ? has.map((key) => <div className="oh-said" key={key}><span>{LEARNED_SAID[key]}</span><p data-no-translate>{her.learned[key]}</p></div>) : <p>Nothing yet. What you find out about her is what makes it work.</p>}
+    <button type="button" className="oh-win-quiet" onClick={() => { setDraft({}); setOpen(true); }}>Write down what you know</button></>;
+}
+
+// `win`: what he can do to win her, by hand, while she isn't his (its own part). `more`: what more there is once she is.
+export function WebWoman({ id, web, win = null, more = null, onGone = () => {}, named = true }) {
+  const { world, date, busy, error, locked, write } = web, her = womanOf(world, id), [making, setMaking] = useState(false);
+  if (!her) return null;
+  const { card } = her, own = normalizeWeb(world?.web).classes, kind = classOf(world, her.class), gives = kind && her.level ? GIVES[kind.helps] : null, age = ageOn(card.born, date), by = her.by ? womanOf(world, her.by) : null, brought = womenOf(world).filter((one) => one.by === her.id);
+  const set = (what) => write((now) => classed(now, her.id, what));
+  return <section className="ohc-card oh-web-her" aria-label={her.name}>
+    {named && <h3><Link to={{ kind: "person", id: card.id, name: her.name }}>{her.name}</Link></h3>}
+    <p className="oh-web-who" data-no-translate>{[age === null ? "" : age, card.role || card.title, card.partner ? `with ${card.partner}` : ""].filter(Boolean).join(" · ")}</p>
+    <ol className="oh-web-steps" aria-label={`How far: ${STEPS[her.step]}`}>{STEPS.slice(1).map((name, at) => <li key={name} data-done={at + 1 <= her.step ? "" : undefined} aria-current={at + 1 === her.step ? "step" : undefined}>{name}</li>)}</ol>
+    {error && <p role="alert" className="oh-web-no">{error}</p>}
+    {her.step < HIS && <><h4>What you know of her</h4><Learned key={her.id} her={her} busy={busy || locked} write={write} />{win}</>}
+    {her.step >= HIS && !locked && <><h4>What she does for you</h4><div className="oh-web-chips">{Object.entries(JOBS).filter(([key]) => key !== "watch").map(([key, said]) => <Chip key={key} on={her.job === key} disabled={busy} onClick={() => write((now, when) => withJob(now, her.id, her.job === key ? "" : key, when))}>{said}</Chip>)}
+      <select aria-label="Whom she watches" disabled={busy} value={her.job === "watch" ? her.watches || "" : ""} onChange={(event) => write((now, when) => withJob(now, her.id, event.target.value ? "watch" : "", { ...when, watches: event.target.value }))}><option value="">Watches nobody</option>{womenOf(world).filter((one) => one.id !== her.id).map((one) => <option key={one.id} value={one.id} data-no-translate>{`Watches ${one.name}`}</option>)}</select></div>{more}</>}
+    <h4>What is she to you?</h4>
+    <div className="oh-web-chips">
+      <Chip on={!her.class} disabled={busy || locked} onClick={() => set({ class: "" })}>Nobody special</Chip>
+      {Object.entries(DOORS).map(([key, said]) => <Chip key={key} on={her.class === key} disabled={busy || locked} onClick={() => set({ class: key, level: 0 })}>{said}</Chip>)}
+      {own.map((one) => <Chip key={one.id} own on={her.class === one.id} disabled={busy || locked} onClick={() => set({ class: one.id, level: 0 })}><span data-no-translate>{one.name}</span></Chip>)}
+      {!locked && <Chip own on={making} onClick={() => setMaking(!making)}>+ Your own</Chip>}
+    </div>
+    {making && <OwnClass busy={busy} write={write} onMade={(made) => { setMaking(false); if (made) void set({ class: made, level: 0 }); }} />}
+    <h4>Where?</h4><Where key={`${her.id}:${placeSaid(her.place)}`} her={her} busy={busy || locked} write={write} />
+    {her.class && <><h4>How high?</h4><div className="oh-web-chips">{LEVELS.map((said, level) => <Chip key={said} on={her.level === level} disabled={busy || locked} onClick={() => set({ level })}>{said}</Chip>)}</div></>}
+    {kind && !Object.hasOwn(DOORS, kind.id) && <p>{"This class is one you made. It helps as this does:"} <b>{DOORS[kind.helps]}</b></p>}
+    {kind && her.level > 0 && <><h4>What it gives you, once she opens her door</h4>{gives ? <ul>{gives.slice(1, her.level + 1).map((said) => <li key={said}>{said}</li>)}</ul> : <p>Nothing yet: this one isn't built.</p>}</>}
+    {(by || brought.length > 0) && <><h4>Who brought whom</h4>{by && <p>{"She came through"} <Link to={{ kind: "person", id: by.card.id, name: by.name }}>{by.name}</Link></p>}{brought.map((one) => <p key={one.id}>{"She brought you"} <Link to={{ kind: "person", id: one.card.id, name: one.name }}>{one.name}</Link></p>)}</>}
+    <p className="oh-web-foot">{her.on && <span>{"On your web since"} <span data-no-translate>{formatGameDateReadable(her.on, "D MMM YYYY")}</span></span>}{!locked && <button type="button" className="oh-win-quiet" disabled={busy} onClick={async () => { if (await write((now) => ({ world: offWeb(now, her.id) }))) onGone(); }}>Take her off it</button>}</p>
+  </section>;
+}
