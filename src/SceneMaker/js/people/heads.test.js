@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack } from "./data.js"; import { Figure } from "./figure.js"; import { WHOLE_HEADS, fitHead, seat, soundHead, underHead } from "./heads.js";
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack } from "./data.js"; import { Figure } from "./figure.js"; import { WHOLE_HEADS, fitHead, headMaterial, seat, soundHead, underHead } from "./heads.js";
 const dir = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)); globalThis.fetch = async (f) => new Response(fs.readFileSync(dir + f));
 // A head made up here (a ball on a tube, in halves of the distance between the eyes): his own change, this one doesn't.
 const made = (who) => { const pos = [], at = (y, r) => { for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; pos.push(Math.sin(a) * r, y, Math.cos(a) * r); } }; for (let y = -4.5; y <= -2.6; y += .1) at(y, 1.9); for (let y = -1.4; y <= 4; y += .3) at(y, 3); return { data: { pos: Float32Array.from(pos), meta: { who, at: { lips: [0, -2, 4], chin: [0, -2.8, 3.6], eye: [1, 0, 3.5], lobe: [2.2, -1.1, .7] } } } }; };
@@ -27,4 +27,7 @@ for (const h of WHOLE_HEADS) test(`${h.name}: what is over her eyes when they ar
   const { shut, ring } = await openPack(`${h.key}.head.bin`); assert.equal(shut.length, 2 * 44 * 64 * 4); assert.equal(ring.length, 24 * 4);
   for (const eye of [0, 1]) for (let y = 8; y < 36; y++) for (let x = 12; x < 52; x++) { const o = ((eye * 44 + y) * 64 + x) * 4, [r, g, b, on] = shut.subarray(o, o + 4); assert.ok(r > g && g > b && r < 3 * b + 60, `${eye} ${x} ${y}: ${r} ${g} ${b}`); if (y > 14 && y < 30 && x > 18 && x < 46) assert.ok(on > 240, "the whole eye is covered"); }
   for (let i = 0; i < 24; i++) assert.ok(ring[i * 4] > ring[i * 4 + 1] && ring[i * 4 + 1] > ring[i * 4 + 2]);
+});
+test("the fine relief of a head is read the way its picture lies, as strong as its file says", async () => {
+  for (const h of WHOLE_HEADS) { const data = await openPack(`${h.key}.head.bin`), s = headMaterial({ data, map: null, slopes: null }).normalScale, k = data.meta.slopes ?? 1; assert.deepEqual([s.x, s.y], [k, -k], h.key); }
 });
