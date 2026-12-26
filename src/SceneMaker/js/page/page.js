@@ -75,7 +75,7 @@ export const startPage = ({ root, canvas, stage, crew, base = "assets/", xray = 
     // Somebody else in their place: nothing of them changes till all of it is here, or she had the last one's hair and clothes for a while (BUGS.md B-158).
     const had = sb && sb !== b ? JSON.parse(sb) : null, other = Boolean(had) && (had.face !== look.face || (had.head || "") !== (look.head || "")), ofHead = other && had.face === look.face, coming = !ready && other ? him.coming(look) : null;
     if (coming) {
-      const key = a + b; if (late[w] === key) return; late[w] = key; dressing += 1; let held = null; const slow = setTimeout(() => { if (late[w] === key && !app.closed) { held = over.last; over.say(ofHead ? "The head is coming" : `${app.Called(id, w)} is coming`, { long: 60000 }); held.mine = over.last; } }, 120);   // (what was said of it, "Mia is in", is said when she is)
+      const key = a + b; if (late[w] === key) return; late[w] = key; dressing += 1; let held = null; const slow = setTimeout(() => { if (late[w] === key && !app.closed) { held = over.last || [""]; over.say(ofHead ? "The head is coming" : `${app.Called(id, w)} is coming`, { long: 60000 }); held.mine = over.last; } }, 120);   // (what was said of it, "Mia is in", is said when she is)
       coming.then(() => { clearTimeout(slow); dressing -= 1; if (app.closed) return; const mine = held && over.last === held.mine; if (late[w] !== key) { if (mine) over.say(""); return; } if (mine) over.say(...held); if (!idsOf(app.scene).includes(id)) return; dress(w, id, true); repose(); app.wake(500); });
       return;
     }

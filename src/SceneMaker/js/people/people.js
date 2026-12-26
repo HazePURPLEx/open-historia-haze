@@ -109,7 +109,7 @@ class Person {
     for (const w of Object.values(this.worn)) if (!w.hair) this.#fit(w); else if (byHand && !this.lay && !this.#underHair(w)) this.#fit(w, true); else { w.lies = null; this.#stopLaying(); } this.#tuckIn(); this.#small(true); this.#shave();
     // While a slider is being drawn along, long hair goes with the head as it was laid, cloth keeps the way it lies on a lap, and the lids the way they shut; all are done anew once the slider rests, as that takes a moment.
     const now = performance.now(), along = this.along = now - (this.shapedAt ?? -9999) < 260, hair = this.worn.hair, later = along && hair?.laid && !hair.lies; clearTimeout(this.laying);
-    if (later) this.#fit(hair, true); else this.#drape(); if (along) this.laying = setTimeout(() => { this.along = false; if (this.gone) return; if (this.whole) this.#seatAnew(); if (later) this.#drape(); this.#lids(); this.version++; this.lib.woke?.(); }, 170);
+    if (later) this.#fit(hair, true); else if (!this.turning) this.#drape(); if (along) this.laying = setTimeout(() => { this.along = false; if (this.gone) return; if (this.whole) this.#seatAnew(); if (later) this.#drape(); this.#lids(); this.version++; this.lib.woke?.(); }, 170);
     this.shapedAt = performance.now();
     if (this.worn.top && this.worn.bottom?.lap && !this.#tucks()) this.worn.top.mat.userData.u.cutY.value = this.#waist(this.worn.bottom);
     const w = f.want, lean = 1 - .55 * Math.max(0, w.weight) - .6 * Math.max(0, w.stomach);
@@ -137,7 +137,7 @@ class Person {
   #ownHead(key, got) {
     const was = this.whole; if ((was?.key ?? "") === (got ? key : "")) return false; if (was) { this.whole = null; this.meshes.splice(this.meshes.indexOf(was.mesh), 1); this.root.remove(was.mesh); was.mesh.geometry.dispose(); was.mesh.material.dispose(); if (!got) this.meshes.unshift(this.head); }
     if (got) { const mesh = this.#add(headGeometry(got), headMaterial(got), null); mesh.customDepthMaterial = this.lib.shadow.depth; mesh.customDistanceMaterial = this.lib.shadow.dist; mesh.renderOrder = 5; this.whole = { key, got, mesh }; for (const h of [this.worn.hair]) if (h) h.lies = null; if (!was) this.meshes.splice(this.meshes.indexOf(this.head), 1); }   // (what is not drawn is nothing a hand could come to lie on either)
-    const own = !got; this.head.visible = own; this.lashes.visible = own; this.eyeL.visible = this.eyeR.visible = own; this.setShape(this.shape); this.setFace({}); return true;
+    const own = !got; this.head.visible = own; this.lashes.visible = own; this.eyeL.visible = this.eyeR.visible = own; this.turning = true; this.setShape(this.shape); this.turning = false; this.setFace({}); return true;   // (the hair is laid once, when all of them is on: setLook)
   }
   /** Only this head's own sliders have moved: the body and the clothes are as they were. The hair is set on the new face once the slider rests, as that takes a moment. */
   #reface() {
