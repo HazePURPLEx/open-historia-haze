@@ -22,12 +22,14 @@ export const lids = (figure, side, ways = Object.keys(WAYS), loose = false) => {
   const line = (ids) => { const l = [...ids].map((i) => [(pos[i * 3] - c[0]) * side, Math.atan2(pos[i * 3 + 1] - c[1], pos[i * 3 + 2] - c[2])]).sort((a, b) => a[0] - b[0]); return [l.map((p) => p[0]), l.map((p) => p[1])]; }, [ux, ut] = line(up), [lx, lt] = line(low);
   // (Only done again when an edge has moved by more than can be seen: a twentieth of a millimetre, and six times that while a slider is still being pulled, `loose`: at rest a lid is only a little way down.)
   const mark = [...ux, ...at.map((v) => v * .1), ...ut.map((v) => v * .012), ...lt.map((v) => v * .012)], was = (figure.lids ??= {})[key], most = loose ? 3e-4 : 5e-5; if (was?.length === mark.length && mark.every((v, i) => Math.abs(v - was[i]) < most)) return null; figure.lids[key] = mark;
+  const big = Math.max(1, (figure.eyeSize?.[side > 0 ? "left" : "right"] || 0) / data.meta.eyes[side > 0 ? "left" : "right"].r);   // (a larger eye has larger lids: they shut as far from its middle as they reach)
+  const still = data.meta.ends.find((e) => e.scan && e.face === figure.face)?.lively ? .27 : .72;   // (how far over the lid's edge the skin goes with it. Where the brow lies close over a large eye it stays out of that, or a blink creased it)
   const mid = (ux[0] + ux.at(-1)) / 2, a = facing(pos, r, new Float32Array(pos.length));
   return Object.fromEntries(ways.map((way) => {
     const move = new Float32Array(pos.length), much = new Float32Array(pos.length / 3), to = WAYS[way];
     const turned = (i) => {   // how far round the eyeball this point goes
-      const x = (pos[i * 3] - c[0]) * side, y = pos[i * 3 + 1] - c[1], z = pos[i * 3 + 2] - c[2], far = Math.hypot(y, z), t = Math.atan2(y, z), tu = read(ux, ut, x), tl = read(lx, lt, x), [gu, gl] = to(tu, tl), top = tu + .72, end = tl - .55;
-      const near = soft(.026, .017, Math.abs(x - mid)) * (z > -.002 ? 1 : 0) * soft(.0285, .019, far); if (!near || t > top || t < end) return 0; return ((t >= (tu + tl) / 2 ? gu + (t - tu) * (top - gu) / (top - tu) : gl - (tl - t) * (gl - end) / (tl - end)) - t) * near;
+      const x = (pos[i * 3] - c[0]) * side, y = pos[i * 3 + 1] - c[1], z = pos[i * 3 + 2] - c[2], far = Math.hypot(y, z), t = Math.atan2(y, z), tu = read(ux, ut, x), tl = read(lx, lt, x), [gu, gl] = to(tu, tl), top = tu + still, end = tl - .55;
+      const near = soft(.026 * big, .017 * big, Math.abs(x - mid)) * (z > -.002 ? 1 : 0) * soft(.0285 * big, .019 * big, far); if (!near || t > top || t < end) return 0; return ((t >= (tu + tl) / 2 ? gu + (t - tu) * (top - gu) / (top - tu) : gl - (tl - t) * (gl - end) / (tl - end)) - t) * near;
     };
     const go = (i, d) => { if (!d) return; const y = pos[i * 3 + 1] - c[1], z = pos[i * 3 + 2] - c[2], C = Math.cos(d), S = Math.sin(d); move[i * 3 + 1] = y * C + z * S - y; move[i * 3 + 2] = z * C - y * S - z; };
     for (const i of r.ids) go(i, much[i] = turned(i)); for (const i of r.lash) { const d = much[data.lashOn[i - r.first]]; if (d) go(i, d); }

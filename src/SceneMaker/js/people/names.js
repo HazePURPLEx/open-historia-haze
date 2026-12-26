@@ -1,5 +1,5 @@
 // What can be chosen: body and face sliders, clothes, hair, colours. Words here are what he reads.
-import white from "./family/white.js"; import mideast from "./family/mideast.js"; import eastasian from "./family/eastasian.js"; import african from "./family/african.js";
+import white from "./family/white.js"; import mideast from "./family/mideast.js"; import eastasian from "./family/eastasian.js"; import african from "./family/african.js"; import best from "./family/best.js";
 const s = (key, label, group, more) => ({ key, label, group, min: -1, max: 1, default: 0, ...more });
 
 export const SHAPES = [
@@ -26,7 +26,7 @@ export const shapesOf = (who) => SHAPES.filter((x) => !x.who || x.who === who);
 
 const o = (key, label) => ({ key, label }), late = (key, label) => ({ key, label, late: true });   // (late: chosen by hand only; what an AI is told and whom a name makes stay as they were)
 /** The faces to start from (look.face); every slider works on top of any of them. The first is the one everybody has who says nothing. */
-export const FAMILIES = [white, mideast, eastasian, african];
+export const FAMILIES = [white, mideast, eastasian, african, best];
 export const HEADS = {
   her: [o("", "Classic"), o("sharp", "Sharp and high-cheeked"), o("soft", "Soft and round"), o("long", "Long and narrow"), o("strong", "Strong jaw"), o("heart", "Heart-shaped"), o("almond", "Almond eyes"), o("full", "Full lips"), o("fine", "Fine and tall"), o("broad", "Broad cheekbones"), o("deep", "Deep-set eyes"), ...FAMILIES.flatMap((f) => f.her)],
   him: [o("", "Classic"), o("square", "Square jaw"), o("lean", "Lean and high-cheeked"), o("long", "Long and narrow"), o("round", "Round and friendly"), o("almond", "Almond eyes"), o("full", "Full lips"), o("deep", "Strong nose"), ...FAMILIES.flatMap((f) => f.him)],
@@ -65,7 +65,7 @@ export const WARDROBE = {
     gloves: [o("none", "None"), late("leather", "Leather gloves"), late("knitted", "Knitted gloves")],
     belt: [o("none", "None"), late("leather", "Leather belt"), late("slim", "Slim belt"), late("wide", "Wide belt")],
     watch: [o("none", "None"), late("leather", "Watch, leather strap"), late("metal", "Watch, metal strap")],
-    hair: [o("medium", "Shoulder length"), o("wavy", "Long loose waves"), o("straight", "Long and straight"), o("fringe", "Soft fringe"), o("bob", "Sleek bob"), o("ponytail", "High ponytail"), o("halfup", "Half up"), o("bun", "Low bun"), o("pixie", "Pixie cut"), o("curls", "Natural curls"), o("braids", "Box braids"), o("none", "Shaved"), o("loose", "Loose waves, side parting"), o("flowing", "Very long"), o("curtain", "Long, curtain fringe"), o("blunt", "Long, straight fringe"), o("lob", "Tousled bob"), o("braid", "Single braid"), o("sleek", "Sleek low ponytail"), o("topknot", "High messy bun"), o("afro", "Afro"), { ...o("crownbraid", "Braid round the head"), unsaid: true }, { ...o("sidebraids", "Two braids"), unsaid: true }],
+    hair: [o("medium", "Shoulder length"), o("wavy", "Long loose waves"), o("straight", "Long and straight"), o("fringe", "Soft fringe"), o("bob", "Sleek bob"), o("ponytail", "High ponytail"), o("halfup", "Half up"), o("bun", "Low bun"), o("pixie", "Pixie cut"), o("curls", "Natural curls"), o("braids", "Box braids"), o("none", "Shaved"), o("loose", "Loose waves, side parting"), o("flowing", "Very long"), o("curtain", "Long, curtain fringe"), o("blunt", "Long, straight fringe"), o("lob", "Tousled bob"), o("braid", "Single braid"), o("sleek", "Sleek low ponytail"), o("topknot", "High messy bun"), o("afro", "Afro"), { ...o("crownbraid", "Braid round the head"), unsaid: true }, { ...o("sidebraids", "Two braids"), unsaid: true }, { ...o("combedwaves", "Long, swept back"), unsaid: true }, { ...o("softwaves", "Wild loose waves"), unsaid: true }, { ...o("glossy", "Sleek, middle parting"), unsaid: true }],
   },
 };
 
@@ -85,11 +85,11 @@ export const HAIR_COLOURS = [
   c("raven", "Raven", "#0b0a0d"), c("black", "Black", "#16120f"), c("espresso", "Dark brown", "#2b1c14"), c("chestnut", "Chestnut", "#4a3020"), c("brown", "Brown", "#5f422b"), c("auburn", "Auburn", "#4d2c1f"), c("ginger", "Ginger", "#80502f"), c("darkblonde", "Dark blonde", "#8b6c47"), c("honey", "Honey blonde", "#a9824f"), c("blonde", "Blonde", "#b99762"), c("platinum", "Platinum", "#d8c8a8"), c("grey", "Grey", "#85817c"),
 ];
 export const EYE_COLOURS = [
-  c("darkbrown", "Dark brown", "#3a2214"), c("brown", "Brown", "#5f3a1e"), c("hazel", "Hazel", "#7a5c2e"), c("amber", "Amber", "#94652a"), c("green", "Green", "#5d7446"), c("grey", "Grey", "#76828a"), c("blue", "Blue", "#4f7ea3"), c("emerald", "Bright green", "#4f9a5e"), c("crimson", "Crimson", "#6e0f19"),
+  c("darkbrown", "Dark brown", "#3a2214"), c("brown", "Brown", "#5f3a1e"), c("hazel", "Hazel", "#7a5c2e"), c("amber", "Amber", "#94652a"), c("green", "Green", "#5d7446"), c("grey", "Grey", "#76828a"), c("blue", "Blue", "#4f7ea3"), c("emerald", "Bright green", "#5fa377"), c("crimson", "Crimson", "#720f1b"),
 ];
 /** Make-up: look.paint = { liner, shadow, lashes, lips, cheeks: 0..1, lipColour, shadowColour }. What is left out follows look.makeup (0..1), one amount for all. */
 export const PAINT = [o("liner", "Eyeliner"), o("shadow", "Eye shadow"), o("lashes", "Mascara"), o("lips", "Lipstick"), o("cheeks", "Blusher")];
-export const LIP_COLOURS = [c("nude", "Nude", "#b0705f"), c("rose", "Rose", "#a84d55"), c("coral", "Coral", "#c25a48"), c("berry", "Berry", "#7e2740"), c("red", "Red", "#a8161f"), c("wine", "Wine", "#5c1422"), c("brown", "Brown", "#74402f")];
+export const LIP_COLOURS = [c("nude", "Nude", "#b0705f"), c("rose", "Rose", "#a84d55"), c("coral", "Coral", "#c25a48"), c("berry", "Berry", "#7e2740"), c("red", "Red", "#a8161f"), c("wine", "Wine", "#6e0f1c"), c("brown", "Brown", "#74402f")];
 export const LID_COLOURS = [c("taupe", "Taupe", "#80604f"), c("bronze", "Bronze", "#7c4e2c"), c("smoke", "Smoke", "#332e30"), c("plum", "Plum", "#5a3343"), c("gold", "Gold", "#a98048"), c("sage", "Sage", "#5e6a52"), c("navy", "Navy", "#2b3550")];
 export const DEFAULT_LOOK = {
   him: { hair: "short", hairColour: "espresso", skin: "light", eyes: "brown", beard: .45, makeup: 0, wear: { under: "trunks", top: "shirt", bottom: "jeans", onepiece: "none", over: "none", shoes: "trainers", glasses: "none", earrings: "none", necklace: "none", hat: "none", scarf: "none", gloves: "none", belt: "none", watch: "none" }, colours: { under: "charcoal", top: "cream", bottom: "indigo", onepiece: "navy", over: "charcoal", shoes: "white", hat: "charcoal", scarf: "grey", gloves: "brown", belt: "brown", watch: "brown" } },

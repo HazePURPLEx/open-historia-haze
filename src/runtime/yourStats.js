@@ -175,9 +175,10 @@ const begun = (person) => {
   const missing = list(person.stats).map((stat) => stat?.key).filter((key) => KEYS.includes(key) && !Object.hasOwn(person.yours.began, key));
   return missing.length ? { ...person, yours: { ...person.yours, began: { ...person.yours.began, ...Object.fromEntries(missing.map((key) => [key, exactly(person, key)])) } } } : person;
 };
+// (What gave a bar the figure it begins on moved nothing: "+60 this month: a child genius" stood on his first day, BUGS.md B-472.)
 export const withYourStatsBegun = (world) => {
   const person = { ...world?.person, yours: normalizeYours(world?.person?.yours) || normalizeYours({}) };
-  return { ...world, person: begun(person) };
+  return { ...world, person: begun({ ...person, yours: { ...person.yours, log: [] } }) };
 };
 
 // The rows a scenario ships for them, as person.js keeps its stats.
@@ -293,7 +294,7 @@ export const lately = (world, key) => list(world?.person?.yours?.log).filter((ro
 // (The same reason in two months is one.)
 const together = (rows) => [...rows.reduce((all, row) => { const had = all.get(row.why); return all.set(row.why, had ? { ...had, by: had.by + row.by, times: had.times + row.times } : row); }, new Map()).values()];
 const reasons = (rows) => ({ by: two(rows.reduce((sum, row) => sum + row.by, 0)), why: together(rows).sort((a, b) => Math.abs(b.by) - Math.abs(a.by)).slice(0, 2).map(({ why, times }) => ({ why, times })) });
-export const lastMonth = (world, key, date) => { const rows = isGameDate(date) ? lately(world, key).filter((row) => diffGameDays(row.on, date) >= 0 && diffGameDays(row.on, date) <= 31) : []; return rows.length ? reasons(rows) : null; };
+export const lastMonth = (world, key, date) => { const rows = isGameDate(date) ? lately(world, key).filter((row) => diffGameDays(row.on, date) >= 0 && diffGameDays(row.on, date) < 30) : []; return rows.length ? reasons(rows) : null; };
 // What a period did to each: [{ key, label, from, to, by, why, level }], the biggest first; `level` where it is a new one.
 export const barsMoved = (before, after) => {
   if (!hasYourStats(before) || !hasYourStats(after)) return [];

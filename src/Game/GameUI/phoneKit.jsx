@@ -203,10 +203,10 @@ export const PickPerson = ({ people, value, onChange, label = "Who" }) => (
 );
 // Two or three views of one app.
 export const Tabs = ({ tabs, at, onPick }) => (
-  <div role="tablist" style={{ display: "flex", gap: "0.35rem", padding: "0.55rem 0.8rem 0.2rem" }}>
+  <div role="tablist" style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", padding: "0.55rem 0.8rem 0.2rem" }}>
     {tabs.map(([key, label]) => (
       <button key={key} type="button" role="tab" aria-selected={at === key} className="oh-tap" onClick={() => onPick(key)}
-        style={{ background: at === key ? "rgba(244,244,245,0.92)" : WASH, border: "none", borderRadius: 999, color: at === key ? "#0b0b0d" : INK_SOFT, cursor: "pointer", flex: 1, fontFamily: FONT, fontSize: "0.75rem", fontWeight: 700, padding: "0.38rem 0.5rem" }}>{label}</button>
+        style={{ background: at === key ? "rgba(244,244,245,0.92)" : WASH, border: "none", borderRadius: 999, color: at === key ? "#0b0b0d" : INK_SOFT, cursor: "pointer", flex: "1 1 auto", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 700, padding: "0.38rem 0.5rem", whiteSpace: "nowrap" }}>{label}</button>
     ))}
   </div>
 );

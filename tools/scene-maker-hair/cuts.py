@@ -249,4 +249,6 @@ def him_longback(H):
     g,nG=gathered(H,G,where=hi,layers=((.0165,.0050,.030,(7,0),1.),(.0155,.0090,.026,(0,3),.060)),bump=.004,out=.010,seg=9); ms+=g+[tail(H,G+nG*.002,nG,.17,14,axis=nrm(nG*.4+np.array([0,-1.,0])),r0=.008,r1=.026,wave=(.008,.140),turn=.010,ends=.30,h=.022,seg=16,w=.026,field=lambda X,s,d:np.array([0,-1.,.45])+0*X),tie(H,G+nG*.010,nG,.0105,w=.009)]
     return [crown(H,flow=back_edge(G))]+ms,{}
 HIS=dict(short=him_short,swept=him_swept,crop=him_crop,slicked=him_slicked,curly=him_curly,tied=him_tied,buzz=him_buzz,tousled=him_tousled,shoulder=him_shoulder,undercut=him_undercut,afro=him_afro,fade=him_fade,waves=him_waves,longback=him_longback)
+from best import BEST, SOFT,LINES
+HERS={**HERS,**BEST}
 STYLES={**{'her-'+k:v for k,v in HERS.items()},**{'him-'+k:v for k,v in HIS.items()}}

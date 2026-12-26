@@ -64,7 +64,7 @@ test("a time skip only moves those on the cards: their place, status and deeds",
   assert.equal(c.people.length, 3);
 });
 
-test("a time skip adds those its events name with an add line, three at most, and never twice", () => {
+test("a time skip adds those its events name with an add line, as many as there are, and never twice", () => {
   const world = { circle: roster() };
   const filed = fileCircleSkipLines(world, [
     "circle add | name: Vex | group: circle | title: The Shadow | role: assassin | species: Elf | where: Moscow | loyalty: none",
@@ -82,7 +82,20 @@ test("a time skip adds those its events name with an add line, three at most, an
   assert.equal(findPerson(c, "Ronin").title, "The Mind Melter");
   assert.equal(findPerson(c, "Ana").group, "friend");
   assert.ok(findPerson(c, "B"));
-  assert.equal(findPerson(c, "C"), null);
+  assert.ok(findPerson(c, "C"));
+});
+
+// Four people his month had him meet were under "Haven't met" and couldn't be texted (BUGS.md B-471): the line has no word for it.
+test("somebody a time skip adds to the People has been met; one who works for him keeps no such word", () => {
+  const filed = fileCircleSkipLines({ circle: roster() }, [
+    "circle add | name: Dana Okoro | group: people | role: runs the fair | where: Hackney | standing: warm",
+    "circle add | name: Ruth Imber | group: friend | role: owns a workshop",
+    "circle add | name: Vex | group: circle | role: assassin",
+  ], { player: "Aldric", date: "2014-06-10" });
+  const c = normalizeCircle(filed.world.circle);
+  assert.equal(findPerson(c, "Dana Okoro").stage, "met");
+  assert.equal(findPerson(c, "Ruth Imber").stage, "friend");
+  assert.equal(findPerson(c, "Vex").stage || "", "");
 });
 
 // A skip that tags its line as the Advisor does is read too (review, 2026-12-10: it was dropped).

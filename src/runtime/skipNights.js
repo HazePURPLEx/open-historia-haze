@@ -5,8 +5,8 @@
 //
 //   night | with: <her name> | dates: 2016-01-09, 2016-01-16
 //
-// Only with a woman he has had a night with before: a first one waits for a scene she says yes to (powersInPlay.js), so
-// a skip never logs one, a girlfriend's neither; and only adults (sceneGate.js), both of them
+// Somebody he has had no night with yet counts the same, a first one too (his word, 2026-12-25: that it waited for a scene was a rule of ours).
+// Whoever a scene may be with, and nobody else (sceneGate.js); only adults, both of them
 // on the day of the night itself, never as of the day the skip ends. One a woman a day, inside the period,
 // beside what the scenes and the arrangements logged. Marked as an arrangement's night is, so his stage, which goes by
 // the scenes he played (household.js scenesByPartner), never moves by it. Pure.
@@ -18,22 +18,22 @@ import { sceneGate } from "./sceneGate.js";
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLocaleLowerCase();
-const TOLD_MOST = 12;
 
-// Whom a night of the period may be with, by the log: [names], the latest night first.
+// Whom a night of the period may be with: [names], those he has had one with first, the latest night first, then whoever else is his or on his cards.
 export const nightsMayBeWith = (world, { date = "" } = {}) => {
   if (!keepsHousehold(world)) return [];
   const h = normalizeHousehold(world.household);
   const dead = new Set(list(world?.circle?.people).filter((person) => person?.status === "dead").map((person) => fold(person.name)));
-  return h.log.rows.filter((row) => row.times > 0).sort((a, b) => String(b.lastNight).localeCompare(String(a.lastNight))).map((row) => row.name)
+  const had = h.log.rows.filter((row) => row.times > 0).sort((a, b) => String(b.lastNight).localeCompare(String(a.lastNight))).map((row) => row.name);
+  const all = [...had, ...[...h.brides, ...h.girlfriends, ...h.lovers, ...list(world?.circle?.people)].map((one) => clean(one?.name)).filter(Boolean)];
+  return all.filter((name, at) => all.findIndex((other) => fold(other) === fold(name)) === at)
     .filter((name) => !dead.has(fold(name)) && sceneGate(world, [name], { date }).ok);
 };
 
 // What the skip is told; "" where there is nobody it could be. i18n-ignore: the model's instructions, never shown.
 export const skipNightsBlock = (world, { player = "he", date = "" } = {}) => {
-  const names = nightsMayBeWith(world, { date }).slice(0, TOLD_MOST);
-  if (!names.length) return "";
-  return `[Nights Together]\nWhere the period's story, his plans or his orders have ${player} spend the night as lovers with ${names.join(", ")}, add one characterUpdates line for her: night | with: <her name> | dates: <YYYY-MM-DD, YYYY-MM-DD…>. Her name and the days only, no detail there or in the events. Never one the story did not have, and never anyone else: a first night waits for its own scene.`;
+  if (!nightsMayBeWith(world, { date }).length) return "";
+  return `[Nights Together]\nWhere the period's story, his plans or his orders have ${player} spend the night as lovers with somebody known to be 18 or over, a first night too, add one characterUpdates line for her: night | with: <her name> | dates: <YYYY-MM-DD, YYYY-MM-DD…>. Her name and the days only, no detail there or in the events. Never one the story did not have, never his family, never a real person, never a robot, and never with somebody who said no.`;
 };
 
 const LINE = wordLine("night");

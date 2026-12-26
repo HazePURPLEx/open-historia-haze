@@ -21,6 +21,7 @@ Line to show beside the X-ray: *Anatomy: BodyParts3D, © 2008 Life Science Integ
 | What | From | Licence |
 |---|---|---|
 | The two people: the shape of their bodies and faces, their sliders, the movements of the face | [MB-Lab](https://github.com/animate1978/MB-Lab), mixed and changed for this maker | AGPL-3.0 |
+| The faces of Seraphina, Valeria and Sophie (the three heads in `assets/people/her.faces-best.bin`): shapes measured from face scans, mixed into new faces, laid on our own head and changed | [ICT-FaceKit](https://github.com/USC-ICT/ICT-FaceKit), Copyright (c) 2020 USC Institute for Creative Technologies | MIT, in full in `assets/people/ICT-FaceKit-LICENSE.txt` |
 | The bones and how the skin follows them | [MakeHuman](https://github.com/makehumancommunity/makehuman) | CC0 |
 | Lines on hands and lips that the skin pictures begin from | [MakeHuman / MPFB](https://github.com/makehumancommunity/mpfb2) data | CC0 |
 

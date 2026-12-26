@@ -53,15 +53,41 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // runtime/belongings.js staysWhenUsed.
+  // runtime/sceneRules.js.
   {
-    id: "2026-12-use-and-keep",
+    id: "2026-12-advisor-reads-your-rules",
     kind: "minor",
     date: "2026-12-25",
     banners: [{
-      title: "What you use stays yours",
+      title: "Your Advisor reads your rules",
       items: [
+        "Your \"Rules for intimacy scenes\" go to your Advisor too, with every message. Only the scene screen was given them.",
+        "What always holds in a scene is written out for the AI one rule at a time, so that smaller ones keep to it as well: adults only, no family, no real people, no robots, and a no is kept to.",
+      ],
+    }],
+  },
+  // runtime/circle.js, runtime/skipNights.js, runtime/belongings.js staysWhenUsed; runtime/yourStats.js, runtime/schedule.js (docs/integration/play-70).
+  // The faces: SceneMaker people/family/best.js, stage.js (docs/integration/three-made-again).
+  {
+    id: "2026-12-more-by-itself",
+    kind: "minor",
+    date: "2026-12-25",
+    banners: [{
+      title: "Your story moves more by itself",
+      items: [
+        "Everybody new your events name in a time skip gets a card. Before, it stopped at three.",
+        "A first night with somebody can happen in a time skip now, and it's counted. Before, it had to wait for a scene.",
         "Using your car, your home or your clothes no longer takes them away for good. Only what's used up goes, like a drink or one of a stack.",
+        "Whoever you meet in a time skip is with the people you know, and you can text them. They stood under Haven't met.",
+        "The line under each of your stats counts one month. It counted two, and on your first day it counted how you began.",
+        "A routine that only says Fitness, with no number, builds it now. It was kept and did nothing.",
+        "Opened for a man, or for yourself, \"Edit how they look\" starts with him. His clothes, hair and body didn't change before, as it was dressing a woman who wasn't there.",
+      ],
+    }, {
+      title: "New faces for Seraphina, Valeria and Sophie",
+      items: [
+        "Seraphina, Valeria and Sophie have new faces of their own, shaped from scans of real people, and hair to go with them.",
+        "Faces seen close look better: no longer stretched, softly lit from one side, with the room dark behind them.",
       ],
     }],
   },
