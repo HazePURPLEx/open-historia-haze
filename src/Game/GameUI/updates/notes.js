@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The editor gone through, button by button (job 130): GameUI/sceneStage.jsx, scene.jsx, useEscape.js, SceneMaker/js/page.
+  {
+    id: "2026-12-editor-tidied",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "The editor, put right",
+      items: [
+        "Escape in the editor no longer throws away what you've changed and shuts the page behind it.",
+        "Before a scene, Escape takes you back to the page you came from.",
+        "When you leave without saving how you look, the question is about you.",
+      ],
+    }],
+  },
   // SceneMaker/js/parts/pieces.js, SceneMaker/js/page/tools.js (docs/integration/heads).
   {
     id: "2026-12-heads-mended",
@@ -65,6 +79,8 @@ const NEW_UPDATES = [
         "Anything coloured Like the hair, such as cat ears, matches Sophie's own hair now.",
         "No more black hair on Hazel's throat with Shoulder length, or at the back of the neck with the Pixie cut.",
         "Whose head is ready for many more heads: they get a box of their own to scroll through, with the face sliders right below.",
+        "Hazel and Sophie really shut their eyes in a kiss or an embrace.",
+        "No more line across the throat where a whole head meets the body, and a dark skin is the same on face and body.",
       ],
     }],
   },
@@ -622,6 +638,7 @@ const NEW_UPDATES = [
         "In scenes, hands rest on the other person where they used to sink in, elbows and hands no longer jump, and standing and hugging look more natural.",
         "An arm round the shoulders goes over and behind the neck, not through anybody. Sitting and talking, his arm lies along the back of the sofa or the bench, whatever size the two of them are.",
         "Held hands close round each other, and nobody dances in the other one's shoes.",
+        "Arms folded really folds them now, standing or sitting, whatever their size.",
         "Whoever listens in a scene answers with their face: half a smile, a raised brow, a look away and back.",
         "Going to another room in the scene maker no longer stops in front of dark walls.",
         "Sit somebody down in Plain and a seat comes out for them. It goes when they get up.",

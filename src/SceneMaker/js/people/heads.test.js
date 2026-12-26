@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack } from "./data.js"; import { Figure } from "./figure.js"; import { WHOLE_HEADS, fitHead, soundHead, underHead } from "./heads.js";
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack } from "./data.js"; import { Figure } from "./figure.js"; import { WHOLE_HEADS, fitHead, seat, soundHead, underHead } from "./heads.js";
 const dir = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)); globalThis.fetch = async (f) => new Response(fs.readFileSync(dir + f));
 // A head made up here (a ball on a tube, in halves of the distance between the eyes): his own change, this one doesn't.
 const made = (who) => { const pos = [], at = (y, r) => { for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; pos.push(Math.sin(a) * r, y, Math.cos(a) * r); } }; for (let y = -4.5; y <= -2.6; y += .1) at(y, 1.9); for (let y = -1.4; y <= 4; y += .3) at(y, 3); return { data: { pos: Float32Array.from(pos), meta: { who, at: { lips: [0, -2, 4], chin: [0, -2.8, 3.6], eye: [1, 0, 3.5], lobe: [2.2, -1.1, .7] } } } }; };
@@ -13,4 +13,18 @@ for (const who of ["her", "him"]) test(`${who}: the neck goes onto the skin, the
     const under = underHead(f, t), to = new Float32Array(D.bodyV.length * 3); D.bodyV.forEach((v, i) => { for (let c = 0; c < 3; c++) to[i * 3 + c] = f.pos[v * 3 + c]; }); const was = to.slice(); under.sink(to); let gone = 0; for (let i = 0; i < D.bodyI.length; i += 3) if (under.gone(D.bodyI[i], D.bodyI[i + 1], D.bodyI[i + 2])) gone++; assert.ok(gone > 20);
     D.bodyV.forEach((v, i) => { if (f.pos[v * 3 + 1] < t.cut) assert.equal(to[i * 3], was[i * 3]); });
   }
+});
+test("the skull our hair is set on is the one that asking every point of it gives, and a kept one is taken as it is", async () => {
+  const f = new Figure(await openPack("her.bin")), head = { data: await openPack("hazel.head.bin") }, H = head.data, ROWS = 60, ROUND = 120; f.set({ weight: .5 }); const fit = fitHead(f, head), got = seat(f, fit, head), again = seat(f, fit, head, got); assert.equal(again.skull, got.skull);
+  // Every point of every triangle, the slow way; then the same evening out: where nothing was asked it is filled from round about, so only places that were asked are compared, by the furthest they can be off.
+  const hy = f.joints[f.data.meta.bones.indexOf("head") * 6 + 1], P = fit.pos, eye = hy + fit.lies.eye[1]; let a = -9, b = 9; for (let i = 0; i < P.length; i += 3) if (P[i + 1] > hy - .03 && Math.abs(P[i + 1] - eye - .045) < .012 && Math.abs(P[i]) < .03) { a = Math.max(a, P[i + 2]); b = Math.min(b, P[i + 2]); }
+  const cy = eye + .03, cz = (a + b) / 2, out = new Float32Array(ROWS * ROUND); for (let t = 0; t < H.I.length; t += 3) { const c = [0, 1, 2].map((k) => { const v = H.I[t + k] * 3; return [P[v], P[v + 1] - cy, P[v + 2] - cz, P[v + 1]]; }); if (Math.min(...c.map((q) => q[3])) < hy - .06) continue;
+    for (let i = 0; i <= 5; i++) for (let j = 0; j <= 5 - i; j++) { const u = i / 5, w = j / 5, q = 1 - u - w, [x, y, z] = [0, 1, 2].map((k) => c[0][k] * u + c[1][k] * w + c[2][k] * q), d = Math.hypot(x, y, z), o = Math.round((Math.asin(y / d) / Math.PI + .5) * (ROWS - 1)) * ROUND + Math.round((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1 * ROUND) % ROUND; if (d > out[o]) out[o] = d; } }
+  let seen = 0; for (let r = 1; r < ROWS - 1; r++) for (let g = 0; g < ROUND; g++) { let s = 0, w = 0, whole = true; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const v = out[(r + i) * ROUND + (g + j + ROUND) % ROUND], k = (2 - Math.abs(i)) * (2 - Math.abs(j)); if (!v) whole = false; s += k * v; w += k; } if (!whole) continue; seen++; assert.ok(Math.abs(got.skull[r * ROUND + g] - s / w) < 1e-7, `${r} ${g}`); }
+  assert.ok(seen > 4000, `${seen}`);
+});
+for (const h of WHOLE_HEADS) test(`${h.name}: what is over her eyes when they are shut, and the colour of her neck, are skin`, async () => {
+  const { shut, ring } = await openPack(`${h.key}.head.bin`); assert.equal(shut.length, 2 * 44 * 64 * 4); assert.equal(ring.length, 24 * 4);
+  for (const eye of [0, 1]) for (let y = 8; y < 36; y++) for (let x = 12; x < 52; x++) { const o = ((eye * 44 + y) * 64 + x) * 4, [r, g, b, on] = shut.subarray(o, o + 4); assert.ok(r > g && g > b && r < 3 * b + 60, `${eye} ${x} ${y}: ${r} ${g} ${b}`); if (y > 14 && y < 30 && x > 18 && x < 46) assert.ok(on > 240, "the whole eye is covered"); }
+  for (let i = 0; i < 24; i++) assert.ok(ring[i * 4] > ring[i * 4 + 1] && ring[i * 4 + 1] > ring[i * 4 + 2]);
 });

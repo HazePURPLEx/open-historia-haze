@@ -1,6 +1,6 @@
 // His own heads, made in Meshy, on our bodies (look.head). tools/scene-maker-heads/head.py makes the files.
 // The whole head is one piece: it blinks and smiles, its mouth stays shut and its eyes look ahead.
-import { BufferGeometry, BufferAttribute, MeshStandardMaterial, SRGBColorSpace, Texture, Vector2, Vector3, Vector4, Color, LinearFilter, LinearMipmapLinearFilter } from "three";
+import { BufferGeometry, BufferAttribute, DataTexture, RepeatWrapping, MeshStandardMaterial, SRGBColorSpace, Texture, Vector2, Vector3, Vector4, Color, LinearFilter, LinearMipmapLinearFilter } from "three";
 import { openPack } from "./data.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { reshape } from "./head-shape.js"; import { EYE_COLOURS, SKINS } from "./names.js";
 export { WHOLE_HEADS };
 
@@ -32,26 +32,28 @@ const neckOf = (pos, tri, low, high, x0, z0) => {
 };
 
 /** The head on this body as it is now: { pos, si, sw (every corner, on the body's own bones), lies (the places of the face, in the head's own space), sunk(y, x) } and what was cut where.
-    Nothing of the face changes: only the neck, below the jaw, is led onto the skin of ours. `hung`: the bones of the last time, where only the shape has changed a little. `shape`: our face's sliders as they are set on this head (head-shape.js); `turn` then is how each corner faces. */
+    Nothing of the face changes: only the neck, below the jaw, is led onto the skin of ours. `hung`: the bones of the last time, where only the shape has changed a little. `shape`: our face's sliders as they are set on this head (head-shape.js); `turn` is how each corner faces; `low`: how much it is neck, and goes over into the body's (colour, light, depth), and none of the face. */
 export const fitHead = (figure, head, hung = null, shape = null) => {
   const { data: H } = head, { meta } = H, f = figure, B = f.data.meta.bones, J = (n) => { const o = B.indexOf(n) * 6; return [f.joints[o], f.joints[o + 1], f.joints[o + 2]]; }, k = 1 + .35 * (f.height - TALL[meta.who]), unit = UNIT[meta.who] * k * (meta.size ?? 1), down = (.25 - meta.at.chin[1]) * unit / k, own = ["neck01", "neck02", "neck03", "head"], [n1, n2, n3, hd] = own.map(J), tall = (hd[1] - n1[1]) / .108;
   const cut = n1[1] + CUT * tall, band = BAND * tall, fade = FADE * tall, eye = hd[1] + (down - CHIN) * k, D = f.data, near = []; for (const v of D.bodyV) { const p = v * 3; if (f.pos[p + 1] > cut - .03 && f.pos[p + 1] < cut + band + .02 && Math.abs(f.pos[p]) < .08) near.push(v); }
   let front = -9, back = 9; for (const v of near) if (Math.abs(f.pos[v * 3 + 1] - cut) < .012) { front = Math.max(front, f.pos[v * 3 + 2]); back = Math.min(back, f.pos[v * 3 + 2]); } const z0 = (front + back) / 2;
   const skin = D.neckTri ??= (() => { const T = [], Y = D.joints[B.indexOf("neck01") * 6 + 1]; for (let t = 0; t < D.bodyI.length; t += 3) { const p = D.bodyV[D.bodyI[t]] * 3; if (D.pos[p + 1] > Y - .06 && D.pos[p + 1] < Y + .13 && Math.abs(D.pos[p]) < .11) T.push(D.bodyV[D.bodyI[t]], D.bodyV[D.bodyI[t + 1]], D.bodyV[D.bodyI[t + 2]]); } return T; })(), neck = neckOf(f.pos, skin, cut - .005, cut + band * .6, 0, z0);
-  const n = H.pos.length / 3, pos = new Float32Array(n * 3), si = hung?.si ?? new Uint8Array(n * 4), sw = hung?.sw ?? new Uint8Array(n * 4), jaw = (y, z) => soft(-.022, .004, (y - eye) / k + down - OWN + .0384 + Math.max(0, .007 + .75 * z / k));   // (the jaw and all above it: a slope from under the chin up to the ear)
+  const n = H.pos.length / 3, pos = new Float32Array(n * 3), si = hung?.si ?? new Uint8Array(n * 4), sw = hung?.sw ?? new Uint8Array(n * 4), ties = hung?.ties ?? [], low = new Uint8Array(n), jaw = (y, z) => soft(-.022, .004, (y - eye) / k + down - OWN + .0384 + Math.max(0, .007 + .75 * z / k));   // (the jaw and all above it: a slope from under the chin up to the ear)
   for (let i = 0; i < n; i++) {
     const o = i * 3; let x = H.pos[o] * unit, y = H.pos[o + 1] * unit + eye, z = H.pos[o + 2] * unit; const face = jaw(y, z + .012), w0 = 1 - soft(cut + fade, cut + band, y), r = Math.hypot(x, z);
     if (w0 > 0 && y > cut - .03 && r < .09 * k) { const w = w0 * (1 - face), to = w > 0 ? neck(Math.atan2(x, z), y) : 0; if (to) { const q = 1 + w * ((to + .0007) / r - 1); x *= q; z *= q; } }
-    pos[o] = x; pos[o + 1] = y; pos[o + 2] = z + z0; if (hung) continue;
+    pos[o] = x; pos[o + 1] = y; pos[o + 2] = z + z0; low[i] = 255 * (1 - face) * (1 - soft(cut + fade * .8, cut + fade * 6, y)); if (hung) continue;
     // it bends with the neck: by height, all that is face with the head alone, and near the cut as the skin of the body there does
     let t = y < n2[1] ? 1 + (y - n2[1]) / (n2[1] - n1[1]) : y < n3[1] ? 1 + (y - n2[1]) / (n3[1] - n2[1]) : 2 + (y - n3[1]) / .030; t += (3 - Math.min(3, t)) * face; t = Math.min(3, Math.max(0, t));
     const a = Math.floor(Math.min(t, 2.999)), low1 = 1 - soft(cut + fade * 1.5, cut + band * 1.5, y), sum = new Map(), add = (b, w) => { if (w > 0) sum.set(b, (sum.get(b) || 0) + w); }, at = (e) => B.indexOf(own[e]); add(at(a), (1 - t + a) * (1 - low1)); add(at(a + 1), (t - a) * (1 - low1));
-    if (low1 > 0) { const c = []; for (const v of near) { const d = (f.pos[v * 3] - x) ** 2 + (f.pos[v * 3 + 1] - y) ** 2 + (f.pos[v * 3 + 2] - pos[o + 2]) ** 2; if (c.length < 3 || d < c[2][0]) { c.push([d, v]); c.sort((p, q) => p[0] - q[0]); c.length = Math.min(3, c.length); } } let all = 0; for (const e of c) all += e[2] = 1 / (e[0] + 1e-7); for (const [, v, e] of c) for (let j = 0; j < 4; j++) add(D.si[v * 4 + j], low1 * e / all * D.sw[v * 4 + j] / 255); }
+    if (low1 > 0) { const c = []; for (const v of near) { const d = (f.pos[v * 3] - x) ** 2 + (f.pos[v * 3 + 1] - y) ** 2 + (f.pos[v * 3 + 2] - pos[o + 2]) ** 2; if (c.length < 3 || d < c[2][0]) { c.push([d, v]); c.sort((p, q) => p[0] - q[0]); c.length = Math.min(3, c.length); } } let all = 0; for (const e of c) all += e[2] = 1 / (e[0] + 1e-7); if (face < 1) ties.push([i, low1 * (1 - face), c.map(([, v, e]) => [v, e / all])]); for (const [, v, e] of c) for (let j = 0; j < 4; j++) add(D.si[v * 4 + j], low1 * e / all * D.sw[v * 4 + j] / 255); }
     const l = [...sum].sort((p, q) => q[1] - p[1]).slice(0, 4), all = l.reduce((s, e) => s + e[1], 0); let left = 255; l.forEach(([b, w], j) => { const v = j === l.length - 1 ? left : Math.min(left, Math.round(w / all * 255)); si[i * 4 + j] = b; sw[i * 4 + j] = v; left -= v; }); if (left) sw[i * 4] += left;
   }
   const lies = Object.fromEntries(Object.entries(meta.at).map(([name, [x, y, z]]) => [name, [x * unit, y * unit + eye - hd[1], z * unit + z0 - hd[2]]]));
-  const turn = shape && reshape(D, H, shape, pos, lies, hd, k);   // (the sliders set on this head)
-  return { pos, si, sw, lies, cut, fade, band, unit, z0, turn };
+  let turn = shape && reshape(D, H, shape, pos, lies, hd, k);   // (the sliders set on this head)
+  // near the cut it is turned as the skin of the body there is, or the light would stop at the edge
+  if (H.nor) { turn ??= Int8Array.from(H.nor); for (const [i, w, on] of ties) { const o = i * 3, v = [0, 0, 0]; for (const [b, e] of on) for (let c = 0; c < 3; c++) v[c] += f.nor[b * 3 + c] * e; const l = Math.hypot(...v); if (l < .1) continue; for (let c = 0; c < 3; c++) v[c] = v[c] / l * w + turn[o + c] / 127 * (1 - w); const m = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) turn[o + c] = Math.round(v[c] / m * 127); } }
+  return { pos, si, sw, ties, low, lies, cut, fade, band, unit, z0, turn };
 };
 
 /** Which of the body's own neck is under the head: `gone(v)`, not drawn; `sink(positions)`: what is just under the edge is drawn in a little, so that no turn of the head brings it through. */
@@ -64,56 +66,88 @@ export const underHead = (figure, fit) => {
 /** Everything of a head but where it stands: its shape for the graphics card. */
 export const headGeometry = ({ data: H }) => {
   const g = new BufferGeometry(), n = H.pos.length / 3; g.setIndex(new BufferAttribute(n < 65536 ? Uint16Array.from(H.I) : H.I, 1)); g.setAttribute("position", new BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute("normal", new BufferAttribute(Int8Array.from(H.nor), 3, true)); g.setAttribute("uv", new BufferAttribute(Uint16Array.from(H.uv), 2, true)); g.setAttribute("hp", new BufferAttribute(Float32Array.from(H.pos), 3));
-  g.setAttribute("skinIndex", new BufferAttribute(new Uint8Array(n * 4), 4)); g.setAttribute("skinWeight", new BufferAttribute(new Uint8Array(n * 4), 4, true)); g.setAttribute("dark", new BufferAttribute(H.dark ? Uint8Array.from(H.dark) : new Uint8Array(n), 1, true)); g.setAttribute("under", new BufferAttribute(new Uint8Array(n), 1, true)); return g;
+  g.setAttribute("skinIndex", new BufferAttribute(new Uint8Array(n * 4), 4)); g.setAttribute("skinWeight", new BufferAttribute(new Uint8Array(n * 4), 4, true)); g.setAttribute("dark", new BufferAttribute(H.dark ? Uint8Array.from(H.dark) : new Uint8Array(n), 1, true)); g.setAttribute("under", new BufferAttribute(new Uint8Array(n), 1, true)); g.setAttribute("low", new BufferAttribute(new Uint8Array(n), 1, true)); return g;
+};
+
+/** The colour of our body's neck when its skin is set to `tone`, as materials.js has it. */
+const neckTone = ({ r, g, b }) => {
+  const lum = (r + g + b) * .33, deep = soft(.05, .50, .55 - lum), gold = soft(2.1, 2.8, r / Math.max(b, .001)) * (1 - deep), at = (k, ...to) => to.map((v) => 1 + (v - 1) * k), pale = at(soft(.22, .70, lum), .88, .745, .672), dim = at(soft(.006, .05, lum) * soft(-.27, -.15, -lum), .93, 1.015, 1.15), warm = at(gold * soft(.25, .42, lum), .985, 1.005, .95), dark = [2.95, 2.60, 1.85];
+  return [r, g, b].map((v, i) => v * pale[i] * (1 + dark[i] * Math.exp(-30 * lum)) * dim[i] * warm[i]);
 };
 
 /** The colours set on this head: its skin (the body's goes with it) and its eyes; missing, its own. Gives the colour of the skin. */
 export const paintHead = (material, { data: { meta } }, { skin, eyes } = {}) => {
-  const u = material.userData.u, hex = (list, k) => (k?.[0] === "#" ? k : list.find((c) => c.key === k)?.hex), own = new Color(meta.skin), to = new Color(hex(SKINS, skin) ?? meta.skin), eye = meta.iris && hex(EYE_COLOURS, eyes); u.skinBy.value.set(to.r / own.r, to.g / own.g, to.b / own.b);
+  const u = material.userData.u, hex = (list, k) => (k?.[0] === "#" ? k : list.find((c) => c.key === k)?.hex), own = new Color(meta.skin), to = new Color(hex(SKINS, skin) ?? meta.skin), eye = meta.iris && hex(EYE_COLOURS, eyes); const now = neckTone(to), was = neckTone(own); u.skinBy.value.set(...now.map((v, i) => v / was[i])); u.neck.value.set(...now);
   if (eye) { const c = new Color(eye); u.irisBy.value.set(c.r, c.g, c.b, meta.iris[3]); } else u.irisBy.value.w = 0; return to;
 };
 
 /** Its skin and hair. The lids are painted over the open eyes as they shut (`blink`, his left and right); a smile lifts the corners of the mouth and the cheeks. The edge at the neck fades into the skin of the body. */
-export const headMaterial = ({ data: { meta, dark }, map, slopes }, like = null) => {
+export const headMaterial = ({ data: { meta, dark, shut, ring }, map, slopes }, like = null) => {
+  const lids = new DataTexture(shut, 64, 88); lids.colorSpace = SRGBColorSpace; lids.minFilter = lids.magFilter = LinearFilter; lids.needsUpdate = true;   // (the skin over each eye when it is shut: tools/scene-maker-heads/lids.py)
   const m = new MeshStandardMaterial({ map, normalMap: slopes, roughnessMap: slopes, metalness: 0, roughness: 1, transparent: true }); m.normalScale.setScalar(meta.slopes ?? 1);
-  const u = m.userData.u = { cut: { value: new Vector2(-9, .01) }, blink: { value: new Vector2() }, smile: { value: 0 }, unit: { value: .0286 }, lid: { value: new Vector3(...meta.lid) }, corner: { value: new Vector2(...meta.corner) }, hairTone: { value: new Vector3() }, nose: { value: dark ? 1 : 0 }, skinBy: { value: new Vector3(1, 1, 1) }, skinOf: { value: new Color(meta.skin) }, iris: { value: new Vector3(...(meta.iris ?? [1, 0, 0])) }, irisBy: { value: new Vector4() }, ...like };
+  const round = new DataTexture(ring, 24, 1); round.colorSpace = SRGBColorSpace; round.minFilter = round.magFilter = LinearFilter; round.wrapS = RepeatWrapping; round.needsUpdate = true;
+  const u = m.userData.u = { ring: { value: round }, neck: { value: new Vector3() }, cut: { value: new Vector2(-9, .01) }, blink: { value: new Vector2() }, smile: { value: 0 }, unit: { value: .0286 }, lids: { value: lids }, corner: { value: new Vector2(...meta.corner) }, hairTone: { value: new Vector3() }, nose: { value: dark ? 1 : 0 }, skinBy: { value: new Vector3(1, 1, 1) }, skinOf: { value: new Color(meta.skin) }, iris: { value: new Vector3(...(meta.iris ?? [1, 0, 0])) }, irisBy: { value: new Vector4() }, ...like };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vHead;varying float vUp;attribute vec3 hp;attribute float under,dark;varying float vUnder,vDark,vSide;uniform float smile,unit,nose;uniform vec2 corner;")
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vHead;varying float vUp;attribute vec3 hp;attribute float under,dark,low;varying float vUnder,vDark,vSide,vLow;uniform float smile,unit,nose;uniform vec2 corner;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
-vHead=hp;vUnder=under;vDark=dark;vSide=nose*(1.-smoothstep(0.,.62,normal.z));vSide*=smoothstep(.85,.6,abs(hp.x))*smoothstep(-1.75,-1.5,hp.y)*smoothstep(-.2,-.6,hp.y)*smoothstep(2.9,3.3,hp.z);vUp=position.y;if(smile>0.&&hp.z>2.){float side=sign(hp.x);vec2 q=vec2(abs(hp.x),hp.y)-corner;transformed+=smile*unit*exp(-dot(q,q)/.095)*vec3(side*.0768,.1257,-.0559);q-=vec2(.373,.990);transformed+=smile*unit*exp(-dot(q,q)/.178)*vec3(side*.014,.0489,.0384);}`);
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vHead;varying float vUp;varying float vUnder,vDark,vSide;uniform vec2 cut,blink;uniform vec3 lid,hairTone,skinBy,skinOf,iris;uniform vec4 irisBy;")
+vHead=hp;vLow=low;vUnder=under;vDark=dark;vSide=nose*(1.-smoothstep(0.,.62,normal.z));vSide*=smoothstep(.85,.6,abs(hp.x))*smoothstep(-1.75,-1.5,hp.y)*smoothstep(-.2,-.6,hp.y)*smoothstep(2.9,3.3,hp.z);vUp=position.y;if(smile>0.&&hp.z>2.){float side=sign(hp.x);vec2 q=vec2(abs(hp.x),hp.y)-corner;transformed+=smile*unit*exp(-dot(q,q)/.095)*vec3(side*.0768,.1257,-.0559);q-=vec2(.373,.990);transformed+=smile*unit*exp(-dot(q,q)/.178)*vec3(side*.014,.0489,.0384);}`);
+    // the neck is drawn as if it stood 4 mm nearer, so that ours below it never comes through where the two are laid on each other
+    s.vertexShader = s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n{float k=min(1.,low*2.);vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.-.004*k/length(mvPosition.xyz)),1.);gl_Position.z=q.z/q.w*gl_Position.w;}");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vHead;varying float vUp;varying float vUnder,vDark,vSide,vLow;uniform vec2 cut,blink;uniform sampler2D lids,ring;uniform vec3 neck,hairTone,skinBy,skinOf,iris;uniform vec4 irisBy;\nvec3 dyed(vec3 c){if(skinBy==vec3(1.))return c;vec3 w=vec3(.30,.59,.11);return mix(c,skinOf*dot(c,w)/dot(skinOf,w),.68*(1.-min(1.,dot(skinBy,w))))*skinBy;}")
       .replace("#include <map_fragment>", `#include <map_fragment>
-{float e=(abs(vHead.x)-1.)/.526,r=max(0.,1.-e*e),open=vHead.z>2.1&&abs(e)<1.?smoothstep(-.012,.012,.0195*e+.182*pow(r,.75)-vHead.y)*smoothstep(-.012,.012,vHead.y-.0195*e+.149*pow(r,.7)):0.,l=dot(diffuseColor.rgb,vec3(.30,.59,.11));
+float lidOn=0.,lash=0.,rim=0.;{float e=(abs(vHead.x)-1.)/.526,r=max(0.,1.-e*e),mid=.0195*e,shut=vHead.x>0.?blink.x:blink.y;vec2 at=(vec2(abs(vHead.x),vHead.y)-vec2(.30,-.52))/vec2(1.56,1.08);
+float open=vHead.z>2.1&&abs(e)<1.?smoothstep(-.012,.012,mid+.182*pow(r,.75)-vHead.y)*smoothstep(-.012,.012,vHead.y-mid+.149*pow(r,.7)):0.,l=dot(diffuseColor.rgb,vec3(.30,.59,.11));
 if(irisBy.w>0.){float d=distance(vec2(abs(vHead.x),vHead.y),iris.xy)/iris.z,on=open*smoothstep(1.10,.94,d)*(1.-smoothstep(3.2,5.,l/irisBy.w));diffuseColor.rgb=mix(diffuseColor.rgb,irisBy.rgb*.58*min(2.4,pow(l/irisBy.w,1.25)),on*.94);}
-if(skinBy.x!=1.||skinBy.y!=1.||skinBy.z!=1.){float dark=1.-min(1.,dot(skinBy,vec3(.30,.59,.11)));vec3 even=skinOf*l/dot(skinOf,vec3(.30,.59,.11));diffuseColor.rgb=mix(mix(diffuseColor.rgb,even,.68*dark)*skinBy,diffuseColor.rgb,open);}}
-{float shut=vHead.x>0.?blink.x:blink.y,e=(abs(vHead.x)-1.)/.526;if(vHead.z>2.1&&abs(e)<1.&&shut>.01){float r=1.-e*e,mid=.0195*e,top=mid+.195*pow(r,.75),low=mid-.149*pow(r,.7),edge=mix(top+.013,low,shut),high=top+.117*r;
-float in_=smoothstep(high,high-.0455,vHead.y)*smoothstep(1.,.90,abs(e)),on=smoothstep(edge-.0097,edge+.0097,vHead.y)*in_*smoothstep(0.,.25,shut);diffuseColor.rgb=mix(diffuseColor.rgb,lid*skinBy*(.86+.22*smoothstep(low,top,vHead.y))*(1.-.18*smoothstep(.2,1.,e)),on);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.014,.011),smoothstep(.0357,.0097,abs(vHead.y-edge+.0065))*smoothstep(1.02,.86,abs(e))*.88*smoothstep(.05,.3,shut));}
+if(shut>.01&&vHead.z>2.1&&at.x>0.&&at.x<1.&&at.y>0.&&at.y<1.){vec4 skin=texture2D(lids,vec2(at.x,(clamp(at.y*44.,.5,43.5)+(vHead.x>0.?0.:44.))/88.));float low=mid-.172*pow(r,.7),edge=mix(mid+.208*pow(r,.75),low,shut),y=vHead.y-edge,crease=mid+.05+.215*pow(r,.6);
+lidOn=skin.a*smoothstep(-.0097,.0097,y)*smoothstep(0.,.25,shut);skin.rgb*=(1.+.10*r*smoothstep(low,mid+.05,vHead.y)*smoothstep(crease,mid+.05,vHead.y))*(1.-.22*smoothstep(.05,0.,abs(vHead.y-crease))*smoothstep(0.,.35,r));diffuseColor.rgb=mix(diffuseColor.rgb,skin.rgb,lidOn);
+lash=smoothstep(.034,.008,abs(y+.006))*smoothstep(1.04,.80,abs(e))*.92*smoothstep(.05,.3,shut);rim=smoothstep(.075,.03,abs(y+.01))*smoothstep(1.12,.95,abs(e))*smoothstep(.6,1.,shut);}
+diffuseColor.rgb=mix(dyed(diffuseColor.rgb),diffuseColor.rgb,open*(1.-lidOn));
+if(vLow>0.){vec3 was=dyed(texture2D(ring,vec2(atan(vHead.x,vHead.z)/6.28319+.5,.5)).rgb);diffuseColor.rgb*=mix(vec3(1.),clamp(neck/was,.5,2.),vLow);}
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.014,.011),lash);
 diffuseColor.rgb=mix(diffuseColor.rgb,hairTone*.45,vUnder*.72);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.006,.004),smoothstep(.40,.68,vDark)*.97);diffuseColor.a*=smoothstep(cut.x,cut.x+cut.y,vUp);if(diffuseColor.a<.004)discard;}`)
-      .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n{float k=(1.-.92*smoothstep(.10,.42,vDark))*(1.-.85*vSide);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k;}")   // (in the nostrils and behind the sides of the nose, where no shadow is fine enough)
-      .replace("#include <roughnessmap_fragment>", "float roughnessFactor=roughness*texture2D(roughnessMap,vRoughnessMapUv).b;")
-      .replace("#include <normal_fragment_maps>", "{vec2 q=texture2D(normalMap,vNormalMapUv).xy*2.-1.;normal=normalize(tbn*vec3(q*normalScale,sqrt(max(.04,1.-dot(q,q)))));}");
+      .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n{float k=(1.-.92*smoothstep(.10,.42,vDark))*(1.-.85*vSide);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k*(1.-rim);reflectedLight.indirectSpecular*=1.-rim;}")   // (in the nostrils and behind the sides of the nose, where no shadow is fine enough)
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness*texture2D(roughnessMap,vRoughnessMapUv).b,.66,max(lidOn,lash));")
+      .replace("#include <normal_fragment_maps>", "{vec2 q=(texture2D(normalMap,vNormalMapUv).xy*2.-1.)*(1.-lidOn);normal=normalize(tbn*vec3(q*normalScale,sqrt(max(.04,1.-dot(q,q)))));}");
   }; m.customProgramCacheKey = () => "whole-head"; return m;
 };
 
-/** A bald head wears our hair, which was made round our own skull: `seat(figure, fit, head)` gives (positions of hair) => moved in place so that every lock stands as far from this skull as it stood from ours,
+/** An arctangent (of y over x, all the way round) good to a hundred thousandth, in a third of the time: enough to know which of `seat`'s places a point is in, but at the very edge of one. */
+const arc = (y, x) => { const a = Math.abs(y), b = Math.abs(x), t = a < b ? a / b : b / (a || 1e-30), q = t * t, v = t * (.99997726 + q * (-.33262347 + q * (.19354346 + q * (-.11643287 + q * (.05265332 - q * .01172120))))), w = a < b ? v : Math.PI / 2 - v, r = x < 0 ? Math.PI - w : w; return y < 0 ? -r : r; };
+
+/** A bald head wears our hair, which was made round our own skull: `seat(figure, fit, head, was)` (`was`: an earlier one, whose `skull` is kept) gives (positions of hair) => moved in place so that every lock stands as far from this skull as it stood from ours,
     and hangs as it hung; and `tint(edge)`: how much of the hair's colour is on the skin of each corner of the head, as the style has it on ours. */
-export const seat = (f, fit, { data: H }) => {
+export const seat = (f, fit, { data: H }, was = null) => {
   const ROWS = 60, ROUND = 120, D = f.data, h = D.meta.bones.indexOf("head") * 6, hy = f.joints[h + 1], hz = f.joints[h + 2], ours = [], theirs = [], n = fit.pos.length / 3; for (const v of D.headV) if (f.pos[v * 3 + 1] > hy - .03) ours.push(v); for (let i = 0; i < n; i++) if (fit.pos[i * 3 + 1] > hy - .03) theirs.push(i);
   // the middle of each skull: a little above the eyes, halfway from the forehead to the back of the head
   const mid = (P, ids, eye) => { let a = -9, b = 9; for (const i of ids) if (Math.abs(P[i * 3 + 1] - eye - .045) < .012 && Math.abs(P[i * 3]) < .03) { a = Math.max(a, P[i * 3 + 2]); b = Math.min(b, P[i * 3 + 2]); } return [eye + .03, (a + b) / 2]; }, [y0, z0] = mid(f.pos, ours, hy + f.eyes.left[1]), [y1, z1] = mid(fit.pos, theirs, hy + fit.lies.eye[1]);
   const at = (x, y, z) => { const r = Math.hypot(x, y, z) || 1e-9; return [(Math.asin(y / r) / Math.PI + .5) * (ROWS - 1), (Math.atan2(x, z) / (2 * Math.PI) + 1) % 1 * ROUND, r]; };
-  // how far out the skin is, all the way round: filled triangle by triangle
-  const round = (P, I, V, cy, cz) => { const out = new Float32Array(ROWS * ROUND), c = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; for (let t = 0; t < I.length; t += 3) { let low = 9; for (let k = 0; k < 3; k++) { const v = (V ? V[I[t + k]] : I[t + k]) * 3; c[k][0] = P[v]; c[k][1] = P[v + 1] - cy; c[k][2] = P[v + 2] - cz; low = Math.min(low, P[v + 1]); } if (low < hy - .06) continue; const N = 5; for (let a = 0; a <= N; a++) for (let b = 0; b <= N - a; b++) { const u = a / N, w = b / N, q = 1 - u - w, [r, g, d] = at(c[0][0] * u + c[1][0] * w + c[2][0] * q, c[0][1] * u + c[1][1] * w + c[2][1] * q, c[0][2] * u + c[1][2] * w + c[2][2] * q), o = Math.round(r) * ROUND + Math.round(g) % ROUND; if (d > out[o]) out[o] = d; } }
+  // how far out the skin is, all the way round: filled triangle by triangle, at 21 points of each. The corners first, asked once each. Nothing of a triangle is further out than its furthest corner, so its inside
+  // is asked only where that could still tell: not where it lies well within one place, nor where all it can touch is filled further out already. (Round the poles, and across the seam, it is always asked.)
+  const round = (P, I, V, cy, cz) => {
+    const out = new Float32Array(ROWS * ROUND), m = V ? V.length : P.length / 3, R = new Float64Array(m), G = new Float64Array(m), F = new Float64Array(m).fill(-1), left = [];
+    for (let t = 0; t < I.length; t += 3) {
+      let low = 9; for (let k = 0; k < 3; k++) low = Math.min(low, P[(V ? V[I[t + k]] : I[t + k]) * 3 + 1]); if (low < hy - .06) continue; left.push(t);
+      for (let k = 0; k < 3; k++) { const i = I[t + k]; if (F[i] >= 0) continue; const v = (V ? V[i] : i) * 3, x = P[v], y = P[v + 1] - cy, z = P[v + 2] - cz, d = F[i] = Math.hypot(x, y, z) || 1e-9, r = R[i] = (Math.asin(y / d) / Math.PI + .5) * (ROWS - 1), g = G[i] = (Math.atan2(x, z) / (2 * Math.PI) + 1) % 1 * ROUND, o = Math.round(r) * ROUND + Math.round(g) % ROUND; if (d > out[o]) out[o] = d; }
+    }
+    for (const t of left) {
+      const i = I[t], j = I[t + 1], e = I[t + 2], r0 = Math.min(R[i], R[j], R[e]), r1 = Math.max(R[i], R[j], R[e]), g0 = Math.min(G[i], G[j], G[e]), g1 = Math.max(G[i], G[j], G[e]); let least = 0;
+      if (r0 > 5 && r1 < ROWS - 6 && r1 - r0 < 2 && g1 - g0 < 2) {
+        const a = Math.round(r0 - .1), b = Math.round(r1 + .1), c = Math.round(g0 - .01), q = Math.round(g1 + .01); if (a === b && c === q) continue;
+        const most = Math.max(F[i], F[j], F[e]) * (1 + 1e-9); least = 9; for (let r = a; r <= b; r++) for (let g = c; g <= q; g++) least = Math.min(least, out[r * ROUND + (g + ROUND) % ROUND]); if (least >= most) continue;
+      }
+      const p = (V ? V[i] : i) * 3, s = (V ? V[j] : j) * 3, w3 = (V ? V[e] : e) * 3, x0 = P[p], y0_ = P[p + 1] - cy, z0_ = P[p + 2] - cz, x1 = P[s], y1_ = P[s + 1] - cy, z1_ = P[s + 2] - cz, x2 = P[w3], y2 = P[w3 + 1] - cy, z2 = P[w3 + 2] - cz, N = 5;
+      for (let a = 0; a <= N; a++) for (let b = 0; b <= N - a; b++) { const u = a / N, w = b / N, q = 1 - u - w, x = x0 * u + x1 * w + x2 * q, y = y0_ * u + y1_ * w + y2 * q, z = z0_ * u + z1_ * w + z2 * q, d = Math.sqrt(x * x + y * y + z * z) || 1e-9; if (d <= least) continue; let r = (arc(y, Math.sqrt(x * x + z * z)) / Math.PI + .5) * (ROWS - 1), g = (arc(x, z) / (2 * Math.PI) + 1) % 1 * ROUND;
+        if (Math.abs(r - Math.floor(r) - .5) < .002) r = (Math.asin(y / d) / Math.PI + .5) * (ROWS - 1); if (Math.abs(g - Math.floor(g) - .5) < .002) g = (Math.atan2(x, z) / (2 * Math.PI) + 1) % 1 * ROUND; const o = Math.round(r) * ROUND + Math.round(g) % ROUND; if (d > out[o]) out[o] = d; }
+    }
     for (let go = 0; go < 60; go++) { let holes = 0; const was = out.slice(); for (let r = 0; r < ROWS; r++) for (let g = 0; g < ROUND; g++) if (!was[r * ROUND + g]) { let s = 0, m = 0; for (const [a, b] of [[r - 1, g], [r + 1, g], [r, g - 1], [r, g + 1]]) if (a >= 0 && a < ROWS) { const v = was[a * ROUND + (b + ROUND) % ROUND]; if (v) { s += v; m++; } } if (m) out[r * ROUND + g] = s / m; else holes++; } if (!holes) break; } return out; };
   const blur = (A, times) => { let a = A; for (let go = 0; go < times; go++) { const b = new Float32Array(a.length); for (let r = 0; r < ROWS; r++) for (let g = 0; g < ROUND; g++) { let s = 0, w = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const q = r + i; if (q < 0 || q >= ROWS) continue; const k = (2 - Math.abs(i)) * (2 - Math.abs(j)); s += k * a[q * ROUND + (g + j + ROUND) % ROUND]; w += k; } b[r * ROUND + g] = s / w; } a = b; } return a; };
   const read = (A, r, g) => { const a = Math.min(ROWS - 2, Math.floor(r)), b = Math.floor(g) % ROUND, u = r - a, v = g - Math.floor(g), c = (b + 1) % ROUND; return (A[a * ROUND + b] * (1 - v) + A[a * ROUND + c] * v) * (1 - u) + (A[(a + 1) * ROUND + b] * (1 - v) + A[(a + 1) * ROUND + c] * v) * u; };
-  const O = blur(round(f.pos, D.headI, D.headV, y0, z0), 1), M = blur(round(fit.pos, H.I, null, y1, z1), 1), far = blur(M.map((v, i) => v - O[i]), 14), near = M.map((v, i) => v - O[i]);
+  const O = blur(round(f.pos, D.headI, D.headV, y0, z0), 1), M = was?.skull ?? blur(round(fit.pos, H.I, null, y1, z1), 1), far = blur(M.map((v, i) => v - O[i]), 14), near = M.map((v, i) => v - O[i]);
   const back = BACK * Math.PI / 180, C = Math.cos(back), S_ = Math.sin(back);
   // what runs inside our neck, unseen, stays in it: the neck is ours, whoever's head is on it, and only the hair round the skull goes along with the skull
   const neck = D.neckTri && neckOf(f.pos, D.neckTri, hy - .135, hy - .05, 0, fit.z0), inNeck = (x, y, z) => (neck && y < hy - .055 && y > hy - .16 ? (1 - soft(.001, .006, Math.hypot(x, z - fit.z0) - neck(Math.atan2(x, z - fit.z0), y))) * (1 - soft(hy - .075, hy - .055, y)) : 0);
-  return { move: (P) => { for (let i = 0; i < P.length; i += 3) { const was = [P[i], P[i + 1], P[i + 2]], stay = inNeck(...was), x = P[i], y = P[i + 1] - y0, z = P[i + 2] - z0, [r, g, d] = at(x, y, z), off = d - read(O, r, g), k = soft(.006, .045, off), hang = soft(-.62, -.30, y / d), go = (read(near, r, g) * (1 - k) + read(far, r, g) * k) * hang; P[i] = x + x / d * go; P[i + 1] = y + y / d * go; P[i + 2] = z + z / d * go; const b = soft(-.62, -.30, y / d), Y = P[i + 1], Z = P[i + 2]; P[i + 1] = Y + (Y * C + Z * S_ - Y) * b + y1; P[i + 2] = Z + (Z * C - Y * S_ - Z) * b + z1; if (stay) for (let c = 0; c < 3; c++) P[i + c] += (was[c] - P[i + c]) * stay; } },
+  return { skull: M, move: (P) => { for (let i = 0; i < P.length; i += 3) { const was = [P[i], P[i + 1], P[i + 2]], stay = inNeck(...was), x = P[i], y = P[i + 1] - y0, z = P[i + 2] - z0, [r, g, d] = at(x, y, z), off = d - read(O, r, g), k = soft(.006, .045, off), hang = soft(-.62, -.30, y / d), go = (read(near, r, g) * (1 - k) + read(far, r, g) * k) * hang; P[i] = x + x / d * go; P[i + 1] = y + y / d * go; P[i + 2] = z + z / d * go; const b = soft(-.62, -.30, y / d), Y = P[i + 1], Z = P[i + 2]; P[i + 1] = Y + (Y * C + Z * S_ - Y) * b + y1; P[i + 2] = Z + (Z * C - Y * S_ - Z) * b + z1; if (stay) for (let c = 0; c < 3; c++) P[i + c] += (was[c] - P[i + c]) * stay; } },
     // (the hair's colour on the skin under it, and a shade of it that fades out over a centimetre of the skin before the hair)
     tint: (edge) => { const sum = new Float32Array(ROWS * ROUND), all = new Float32Array(ROWS * ROUND), S = D.headScalp, wide = Boolean(edge?.some((v) => v)); D.headV.forEach((v, i) => { if (f.pos[v * 3 + 1] < hy - .03 || D.headPart[i]) return; const [r, g] = at(f.pos[v * 3], f.pos[v * 3 + 1] - y0, f.pos[v * 3 + 2] - z0), e = wide ? soft(.34, .62, edge[i] / 255) * soft(0, .06, S[i] / 255) : soft(.75, 1, S[i] / 255); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const q = Math.round(r) + a; if (q < 0 || q >= ROWS) continue; const o = q * ROUND + (Math.round(g) + b + ROUND) % ROUND, w = 1 / (1 + 4 * (a * a + b * b)); sum[o] += e * w; all[o] += w; } });
       for (let go = 0; go < 40; go++) { let holes = 0; const s = sum.slice(), l = all.slice(); for (let r = 0; r < ROWS; r++) for (let g = 0; g < ROUND; g++) if (!l[r * ROUND + g]) { let q = 0, m = 0; for (const [a, b] of [[r - 1, g], [r + 1, g], [r, g - 1], [r, g + 1]]) if (a >= 0 && a < ROWS) { const o = a * ROUND + (b + ROUND) % ROUND; if (l[o]) { q += s[o] / l[o]; m++; } } if (m) { sum[r * ROUND + g] = q / m; all[r * ROUND + g] = 1; } else holes++; } if (!holes) break; }
