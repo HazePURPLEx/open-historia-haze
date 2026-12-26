@@ -79,6 +79,9 @@ export const shareOf = ({ from, done }, date) => Math.max(0, Math.min(1, (diffGa
 const USED = { "": "yours, and not in use", control: "under your control", siphon: "being siphoned", chaos: "in chaos" };
 const systemSaid = (system) => (system === "news" || system === "military" ? `the ${system}` : system);
 const some = (names) => and(names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names);
+// (What one is pointed at now, in its own words where it has them.)
+const POINTED = { banks: (names) => (names ? `${names} frozen` : "nobody frozen"), cameras: (names) => (names ? `blank in ${names}` : "blank in no city"), news: (names) => (names ? `now asking for: ${names}` : "now asking for nothing"), power: (names) => (names ? `no light in ${names}` : "light in every city") };
+const pointedSaid = (system, names = []) => (POINTED[system] || ((said) => `now on ${said || "nothing"}`))(some(names));
 const systemsSaid = (systems) => (systems.length === SYSTEMS.length ? "all six" : and(systems.map(systemSaid)));
 export const netMoved = (before, after) => {
   const was = normalizeNet(before), now = normalizeNet(after), notes = [];
@@ -98,7 +101,7 @@ export const netMoved = (before, after) => {
       if (has && (!had || old.held[system] !== next.held[system])) tell(system, (what) => `${what}, ${USED[next.held[system]]}`);
       else if (had && !has) tell(system, (what) => `${what}, lost`);
       // (The same use, pointed at something else.)
-      else if (has && String(old.at?.[system] || "") !== String(next.at?.[system] || "")) say(`${systemSaid(system)}, now ${next.at?.[system] ? `on ${some(next.at[system])}` : "on nothing"}`);
+      else if (has && String(old.at?.[system] || "") !== String(next.at?.[system] || "")) say(`${systemSaid(system)}, ${pointedSaid(system, next.at?.[system])}`);
       else if (comes && !wasComing) tell(system, (what) => `breaking into ${what}, done on ${formatGameDateReadable(comes.done, "D MMMM YYYY")}`);
       else if (wasComing && !comes && !has) tell(system, (what) => `the break-in on ${what} stopped`);
     }

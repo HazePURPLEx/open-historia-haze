@@ -11,7 +11,7 @@ const FIRST = 6, beatsNow = () => getActiveWorldDirection()?.scriptedEvents || [
 // Under the button of a siphon that brings them: when the next one comes.
 export function NextSecret({ net: { world, date }, country }) {
   const { next } = useMemo(() => secretsHere(world, country, date), [world, country, date]);
-  return next ? <p className="oh-net-part">The next one comes on {daySaid(next, date)}.</p> : null;
+  return next ? <p className="oh-net-told">The next one comes on {daySaid(next, date)}.</p> : null;
 }
 export function Secrets({ net, country, names }) {
   const { world, date, player, busy, write } = net, [all, setAll] = useState(false), price = priceSaid(world, SECRETS.price);

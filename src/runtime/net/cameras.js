@@ -4,13 +4,13 @@
 import { peopleInPower } from "../inPower/known.js";
 import { samePerson } from "../leadersChanged.js";
 import { lifeOnMap } from "../lifeOnMap.js";
-import { usedIn } from "./works.js";
+import { putTo } from "./running.js";
 
 const PEOPLE = new Set(["circle", "friend", "agent", "people"]);
 // [{ country, name, job, where, at: [lng, lat] or null, his }], his own people first, in the countries whose cameras he controls. `find`: a place by its
 // name, and `landAt(lng, lat)`: the country that spot is in, as the map has them.
 export const peopleSeen = (world, { date, beats = [], find = null, landAt = () => "" } = {}) => {
-  const countries = usedIn(world, "cameras", "control");
+  const countries = putTo(world, "cameras", "control");
   if (!countries.length) return [];
   const his = lifeOnMap(world, date, find).things.filter((thing) => PEOPLE.has(thing.kind)).map((thing) => ({ country: landAt(thing.lng, thing.lat), name: thing.name, job: thing.detail, where: thing.where, at: [thing.lng, thing.lat], his: true }));
   return countries.flatMap((country) => {

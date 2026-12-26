@@ -8,7 +8,7 @@ import { fileParagonReply } from "../paragonsLedger.js";
 import { withStand } from "../races.js";
 import { provinceTable } from "../regions/provinces.js";
 import { heldNow, wantedOn } from "../standoff.js";
-import { blankFirst, isBlank } from "./blanked.js";
+import { citiesToBlank, isBlank } from "./blanked.js";
 import { withUse } from "./program.js";
 
 const player = "Rowan Marsh", GB = "United Kingdom", LONDON = `${GB}|London`, YORKSHIRE = `${GB}|Yorkshire`, date = "2016-05-05", END = "2016-05-30";
@@ -55,7 +55,7 @@ test("one long skip and many short ones come to the same", () => {
   const made = demand(blank(start(), ["London", "Leeds"])), whole = play(made).world, cut = [3, 10, 5, 7].reduce(({ world, at }, days) => { const to = addGameDays(at, days); return { world: play(world, to, at).world, at: to }; }, { world: made, at: date }).world;
   assert.deepEqual(race(cut), race(whole)); assert.deepEqual(robots(cut), robots(whole)); assert.deepEqual(movementsOf(cut)[0].backers.by, movementsOf(whole)[0].backers.by);
 });
-test("the city he is in is offered first, after those he has blanked", () => {
-  assert.equal(blankFirst(start(), GB)[0], "London"); assert.deepEqual(blankFirst(start(), GB, ["Leeds"]).slice(0, 2), ["Leeds", "London"]);
+test("the city he is in is offered first", () => {
+  const home = (town) => ({ ...start(), schedule: { settings: { home: town } } }); assert.equal(citiesToBlank(start(), GB)[0], "London"); assert.deepEqual(citiesToBlank(home("Leeds"), GB).slice(0, 2), ["Leeds", "London"]);
   assert.ok(isBlank(blank(start(), ["London"]), GB, "Hackney, London")); assert.ok(!isBlank(blank(start(), ["London"]), GB, "Manchester"));
 });

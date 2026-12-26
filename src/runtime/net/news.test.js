@@ -85,6 +85,6 @@ test("siphoned, its readers come to his companies, by how big the country is, wh
 
 test("Undo puts back what its headlines were pointed at, and the record names it", () => {
   const was = start(), world = use(was, "control", [remain(was)]), kept = JSON.parse(JSON.stringify(withRecordChange(was, world, { id: "one" }))), next = withRecordChange(kept, use(kept, "control", [FOR]), { id: "two" });
-  assert.deepEqual(recordChangeFor(next, { id: "two" }).notes, [`United Kingdom: the news, now on ${FOR}`]);
+  assert.deepEqual(recordChangeFor(next, { id: "two" }).notes, [`United Kingdom: the news, now asking for: ${FOR}`]);
   const undone = undoRecordChange(next, "two"); assert.deepEqual((undone.world || undone).net, kept.net);
 });

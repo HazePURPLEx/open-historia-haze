@@ -14,7 +14,7 @@ export const says = { control: "The headlines say what you want", siphon: (_worl
 function Headlines({ row, net, country }) {
   const { world, date, busy, write } = net, votes = useMemo(() => votesToCome(world, country, { date, beats: getActiveWorldDirection()?.scriptedEvents || [] }), [world, country, date]);
   const pick = (name, label) => <button type="button" key={name} aria-pressed={fold(row.at[0]) === fold(name)} disabled={busy} onClick={() => void write((was, when) => withUse(was, { country, systems: ["news"], use: "control", at: fold(row.at[0]) === fold(name) ? [] : [name] }, when))}>{label}</button>;
-  return <div className="oh-net-part">
+  return <div className="oh-net-told">
     <p>{row.at.length ? "The headlines are for:" : "What are the headlines for?"}</p>
     <div>{pick(FOR, "More support for its government")}{pick(AGAINST, "Less support for its government")}</div>
     {votes.map((vote) => <React.Fragment key={vote.id}>

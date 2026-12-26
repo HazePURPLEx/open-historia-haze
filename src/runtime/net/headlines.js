@@ -6,7 +6,7 @@ import { withThe } from "../hisOffice.js";
 import { votesToCome, withHeadlines } from "../votes.js";
 import { clean, fold } from "./kept.js";
 import { MONTH, NEWS } from "./numbers.js";
-import { running } from "./works.js";
+import { running } from "./running.js";
 
 export const forSide = (vote, side) => clean(`${vote.name}: ${side.name}`);
 // The vote and the side a row's headlines are pointed at, while there is such a vote still to come: { vote, side } or null.
