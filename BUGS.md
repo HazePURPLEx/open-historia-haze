@@ -46,7 +46,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 
 **Still open on 26 December, 16:00; everything else below is fixed or closed.**
 - **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-140, B-402, B-419, B-441 (for others than himself), B-476. **Answered by Claude C, to build:** B-186, B-196.
-- **Looks:** B-149, B-214, B-230, B-469, part of B-411. **Scenes:** B-145, B-330 and B-470 are done on `claude/project-thread-mu52p2`, to be checked and joined. **Game:** B-338.
+- **Looks:** B-149, B-214, B-230, B-469, part of B-411. **Scenes:** B-145, B-330 and B-470 are done on `claude/project-thread-mu52p2`, to be checked and joined. **Game:** B-338 and B-509 to B-514 are done on `game/undo`, to be checked and joined.
 - **Better, not cured:** B-305, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
 - **Before it goes to other players:** B-468 (slow as textures load, most likely Firefox alone). **Not to be started:** B-63. **Never tried by us:** B-141.
 
@@ -1144,6 +1144,26 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ## Reworks he has asked for
 
+### B-509 · P2 · A gift or money taken back stayed in the texts
+- **How:** send somebody money or a gift on the phone, then Undo it in the history: the money was back, but the text and their answer to it still stood, and the AI read that they had been given it.
+- **State:** fixed on `game/undo`, with a test; the answer straight after it goes too. To be checked by Claude G. Found and fixed by the Undo tester (job 36), 26 Dec, in `try/editor` `8a09bda75`, as B-510 to B-514.
+
+### B-510 · P3 · Somebody met through a change stayed met after its Undo
+- **State:** fixed on `game/undo`, with a test; to be checked.
+
+### B-511 · P3 · The day he last trained, and his form with it, stayed after an Undo
+- **State:** fixed on `game/undo`, with a test; to be checked.
+
+### B-512 · P3 · Undo left a satellite's rocket on the map, and a new leader's numbers on their country
+- **State:** fixed on `game/undo`, with a test for each; to be checked.
+
+### B-513 · P2 · A text or Rostra message that got no answer, sent again, stood there twice
+- **State:** fixed on `game/undo`, with a test, and seen to stand once in the game; to be checked.
+
+### B-514 · P3 · The camera for news about France went to Mayotte and Réunion
+- **How:** worked out on the built-in map: of its 202 countries, France alone was framed on its islands. The camera flying there for a piece of news: read, not run.
+- **State:** fixed on `game/undo`; to be checked.
+
 ### B-508 · P1 · With Reduce motion on, the map blinks as it flies to a place
 
 **Fixed, Claude A (Alpha), 26 Dec 16:50, `fix/map-blink` `ac634ce5e`, with a test that fails without it; in `try/editor` since `304e8bef9`.** With Reduce motion the map is there in the first picture. Found by Claude B, 26 Dec, in `try/editor` `7b314311`. **He needs no flashing, so please soon.** On "Whole world" the map can show a wrong place for one picture before the right one: seen on Political in 1 of 4 tries. In `src/Game/PoliticalMap/flatMap.js`, `go`: on the first step `t` can be under 0, and with Reduce motion `long` is 1, so the zoom goes wild for that one picture. Tried in a throwaway copy: `Math.max(0, Math.min(1, (now - start) / long))`, and then 0 of 4. Not in the game yet.
@@ -2007,7 +2027,8 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 ### B-338 · P3 · A new game as France opens over southern Africa
 - **How:** the built-in scenario, played as France, first opening. In `33ec4ee7e` the same.
-- **State:** open, cause not looked for. Claude K, 25 Dec 23:33.
+- **Why:** the map took a country's home to be where most of its regions are: Mayotte has 17, France 13. The same put the United States at Puerto Rico, Denmark at the Faroes, Fiji at Tuvalu and Micronesia at the Marshall Islands.
+- **State:** fixed on `game/undo`, with a test; to be checked by Claude G. A country is at home in its own land when it holds any of it. France and the United States looked at in the game. The Undo tester, 26 Dec. Before: open, Claude K, 25 Dec 23:33.
 
 ### B-336 · P2 · They dance in each other's shoes
 

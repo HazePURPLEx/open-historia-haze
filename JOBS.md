@@ -97,7 +97,7 @@ Branch `game/leaders-2`, from `team/game`. B-182: the presidents and the 14 Prim
 ### 35. A vote he stands in, a company, a tenant · DONE, joined on `team/game`, 25 Dec 20:14
 Branch `game/stands`, from `team/game`. What the two plays of Rise to Power had none of, with a pretend AI: he stands for something himself and the day is counted; a company of his that holds a business, pays him and is taxed; a home he lets to somebody. Leave scenes alone. Put right what is plainly a bug, ask me about a choice.
 
-### 36. Undo, and leaving in the middle · NOT BEGUN (Claude M, 26 Dec 05:21); it wasn't on his list, so it waits for the coordinator
+### 36. Undo, and leaving in the middle · DONE on `game/undo`, to be checked by Claude G, then Alpha (26 Dec); his word to start came 20:41
 Branch `game/undo`, from `team/game`. One of each, then its Undo, and look that all of it went back and nothing else did: something bought in the shop and on the black market, a gift, money sent, a borough taken and joined, a dealer, a business started, a home rented, his looks changed. Then the page shut and opened again in the middle of a skip, an Advisor message and a text. Put right what is plainly a bug.
 
 ### The inventory on his body, jobs 40 to 49
