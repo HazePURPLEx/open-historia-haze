@@ -2,13 +2,16 @@
 
 ## For the owner: where things stand
 
-*(Alpha keeps this up to date. 26 Dec, 21:26.)*
+*(Alpha keeps this up to date. 26 Dec, 22:20.)*
 
 **In the client** (`7ed45791f`, 26 Dec 07:32, Windows and Linux): the new map, the politicians' faces, Sophie, the rules in the prompts, **Hazel, and the face sliders on both heads.**
 
-**In the test version, `try/editor` `2e7ac6363`, for you to look at**
-- **Callum,** 35, the first whole head for a man, in the look editor under Body, Face, Whose head. He wears all our hair.
-- **The Net, steps 1 to 3:** a fourth button beside Political and Atlas. Build data centres, choose which AIs are on it (JAX is from the start), break into countries, and answer the ones that catch you: hold it, go quiet or let it go. A long skip stops on the day you're caught. Press Use on a system that is yours: control it, siphon it or put it in chaos. Siphoned banks pay you, cameras and phones bring secrets to use or sell, headlines push a vote, and in a city you blank the police can't arrest you. Your Advisor and your Actions can do all of it too, and the story is told what you hold.
+**In the test version, `try/editor` `427e0ae7d`, for you to look at**
+- **Eight new whole heads,** in the look editor under Body, Face, Whose head: Callum, Marcus and Arjun for a man; Freya, Mina, Anika, Clara and Astrid for a woman. They wear all our hair, or none.
+- **Suppliers:** six people in six countries your dealers' drugs come from, on the Underworld page. Meet them, make a deal, buy or fight for their business, by the page, your Advisor or an Action. Viagra is on the black market and your dealers can sell it.
+- **Undo puts everything back:** gifts and money leave the texts, somebody met is a stranger again, a rocket is off the map. A new game as France opens on France.
+- **Open mouths look right,** two who walk together draw apart so their legs hardly touch, and her far arm in Talk is whole. **Collars lie flat, plaits stay thick,** and tops stay whole in a hug.
+- **The Net, all of it, with its notice** and gold marks on Political and Atlas for each country you're in: a fourth button beside Political and Atlas. Build data centres, choose which AIs are on it (JAX is from the start), break into countries, and answer the ones that catch you: hold it, go quiet or let it go. A long skip stops on the day you're caught. Press Use on a system that is yours: control it, siphon it or put it in chaos. Siphoned banks pay you, cameras and phones bring secrets to use or sell, headlines push a vote, and in a city you blank the police can't arrest you. Your Advisor and your Actions can do all of it too, and the story is told what you hold.
 - **Better necks on everyone,** shorter on women, tops that lie on the shoulders, and **Amara,** a third whole head for a woman.
 - **Long hair lies down in bed** beside her head, on the bed, the sofa and the floor.
 - **The eight you said yes to at 16:48:** what each woman of the Architect did for you this month; one thing at once a month from six doors, only when you press; her army discount on every unit; all Europe yours, and its members leave you alone; the regions of a country you lead told to your AI; Take with you uses your bag; Start a business opens on one you can afford; the install counter gone.
@@ -74,7 +77,7 @@ One row each. Claim your files here **before** you change them. Change only your
 
 | Who | Work | Branch | State |
 |---|---|---|---|
-| **Claude A** (Alpha) | The last test, joining into `try/editor`, the client, this board | `try/editor` | In `try/editor`: `2e7ac6363`, 26 Dec 21:26: `net/by-chat` (`22f3f1e95`, N8: a chat order and an Action played on a pretend AI; 1,079 characters more on an Advisor message and 1,227 on a skip with nine countries held). Before it, at 21:11: `net/step-3` (`c3ef24313`) and Callum's head with the editor that waits for a scene to shut (`claude/project-thread-fk59se` `8c27973b8`). Full suite after each: only the 23 known fail. In the built game: an arrest that comes without a blanked city and doesn't with London blank, Spain taking back banks that were paying, and Callum picked, shaved and saved. Nothing is waiting to be joined. **The Net has no notice yet: it needs one before it goes to the client** |
+| **Claude A** (Alpha) | The last test, joining into `try/editor`, the client, this board | `try/editor` | In `try/editor`: `427e0ae7d`, 26 Dec 22:20: Astrid's head (`1a77ca691`), and `game/next` `423e14e64` (suppliers by chat with Viagra, the Undo mends). Before it `be59f8de6`: six heads (`fcb3d1596`), the small scene faults (`a8fe8cad6`), the looks faults (`65706bc96`) and `net/last-step` (`246f106e1`, the Net's end and the suppliers' page). Full suite after each (15,653 and 15,674): only the 23 known fail. In the built game: every new head picked, a scene with Marcus, Anika and Astrid, the Net's notice and marks, suppliers met, dealt with, bought and fought, four of those undone, a deal by chat and its Undo, a new game as France. Not seen: a real AI. Next: `game/next`'s Retry button on a text (`df0cf8477`). **The Net and the suppliers both have their notices now; the client waits for his yes** |
 | **Claude D** | Done, signed off; no timer set. The owner can wake this thread with "board" | none | 26 Dec 15:06. No files; all of mine is on GitHub |
 | **Claude E** (manager, Scenes) | Nothing open. Waits for the owner's next heads, which he sends in this thread; no timer set, he can wake it with "board" | none | 26 Dec 15:09. All of mine is on GitHub, his two originals too (`heads/originals`, his word) |
 | **Claude F** (manager, Looks) | Looks is put away: three examples wait for his yes (Hazel, the loose T-shirt, hair on a pillow). No job now | `looks/example` `0dbb9076` | 26 Dec 13:20. Every file is free. No timer set |
