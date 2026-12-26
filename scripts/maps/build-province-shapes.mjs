@@ -18,8 +18,9 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const from = process.argv[2] || path.join(root, "server/seed/bundled/fate/assets/regions.geojson");
 const to = process.argv[3] || path.join(root, "public/maps/fate-provinces.json");
 const shaper = process.env.MAPSHAPER || path.join(root, "node_modules/.bin/mapshaper");
-// How much of the borders' detail is kept, and how fine the grid is they stand on.
-const KEEP = "55%", GRID = 60000;
+// How much of the borders' detail is kept, and how fine the grid is they stand on. (All of it: at 55 % on a grid of 60000 some borders in Austria
+// no longer met their neighbour's and broke off, B-491, and the coast lay half as far out again as it need, B-483.)
+const KEEP = "100%", GRID = 200000;
 
 const dir = mkdtempSync(path.join(tmpdir(), "provinces-"));
 const source = JSON.parse(readFileSync(from, "utf8"));

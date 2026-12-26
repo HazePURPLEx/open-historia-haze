@@ -149,6 +149,23 @@ test("a country opened from far off is flown to; from closer in the map comes no
   for (const name of ["Spain", "Russia", "United States", UK, "Germany"]) { const k = map.view.k; map.open(mainOf(name), placeOf(0, 45)); settle(); assert.ok(map.view.k >= k - 1e-9, name); }
 }));
 
+test("a country opened by a link, no place pressed, comes in though it is too big for the screen", () => quietly(({ map, settle }) => {
+  map.flyTo(mainOf("Belgium")); settle();
+  const k = map.view.k, box = mainOf("Greece");
+  map.open(box); settle();
+  const x = ((box[0] + box[2]) / 2 - map.view.x) * map.view.k + 683, y = ((box[1] + box[3]) / 2 - map.view.y) * map.view.k + 425;
+  assert.ok(x > 0 && x < 1366 && y > 0 && y < 850, `its middle is at ${x}, ${y}`);
+  assert.ok(map.view.k >= k - 1e-9);
+}));
+
+test("inside Austria every border has its two sides, so that none breaks off", () => {
+  const uses = new Map(), { shapes } = model;
+  for (const rings of shapes.areas.values()) for (const ring of rings) for (const arc of ring) { const key = arc < 0 ? ~arc : arc; uses.set(key, (uses.get(key) || 0) + 1); }
+  const areas = new Set(model.country.get("Austria").provinces.flatMap((one) => one.areas.map(String)));
+  assert.ok(areas.size > 5);
+  for (const id of areas) for (const ring of shapes.areas.get(id) || []) for (const arc of ring) assert.equal(uses.get(arc < 0 ? ~arc : arc), 2, id);
+});
+
 test("what is opened is brought clear of the card by the least it takes, and what is clear already doesn't move it", () => quietly(({ map, state, settle }) => {
   const box = model.province.get(YORKSHIRE).shape.box, shown = () => { const { x, y, k } = map.view; return [(box[0] - x) * k + 683, (box[1] - y) * k + 425, (box[2] - x) * k + 683, (box[3] - y) * k + 425]; };
   map.flyTo(mainOf(UK)); settle();
