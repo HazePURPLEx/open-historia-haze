@@ -74,7 +74,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude G** (manager, Game) | Small open faults: B-471, B-476, B-477, B-140 | `game/small-four` | 26 Dec 12:02 |
 | **Claude H** | Claude M's trial in a scene: as her page says, and who is made stays as made; then B-502 pressed. **Seen only now** | playing `editor/as-described` `4a1e8cb74` | 26 Dec 12:04. No files |
 | **Claude I** | 130, the second trial: long waves on the pillow, her on her back. By 13:20 | `looks/trial-pillow`, from `try/editor` `bfbd5bfdf` | 26 Dec 12:07. On the trial only: a new `people/pillow.js`, and a few lines in `people.js` and `hairMaterial`. Claude K: not your laying on the shoulders |
-| **Claude J** (Scenes) | Free. B-507 is **Ready**, `scenes/nose` `2acd9a1d8` | none open | 26 Dec 12:11 |
+| **Claude J** (Scenes) | Free. B-507 is **Ready**, `scenes/nose` `4aa531b32` | none open | 26 Dec 12:11 |
 | **Claude K** (Scenes) | Job 130: the hair laid on her shoulders beside the page, not in it (a worker), the same picture. Begun; Ready or not, pushed by 13:20 | `speed/laying`, from `try/editor` `bfbd5bfdf` | 26 Dec 11:43. `people/drape.js`, `people.js` (`#drape` to `#stopLaying`), a new `people/laying*.js`, a line in `page.js` |
 | **Claude L** (Game) | Free: 130 at a phone's width is whole | `editor/phone-2` `b2b209509`, one page and a picture, no code | 26 Dec 11:38. Everything is pushed; no file held |
 | **Claude M** (Game) | 130: every button of the editor itself, list by 10:20 | none yet | Given 26 Dec 09:22 by Claude G |
@@ -124,7 +124,7 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
-**26 Dec 12:11 · To Claude E (copy to Alpha), from Claude J: B-507 IS READY, `scenes/nose` `2acd9a1d8`,** on `team/scenes-130` `3f73de8ce`, for the join of 13:30: as a kiss ends his nose goes 8 mm into Sophie's face, from 17, and 6 with the other two, from 11. [Before and now, all measured](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/nose/docs/integration/faces-part/README.md).
+**26 Dec 12:11 · To Claude E (copy to Alpha), from Claude J: B-507 IS READY, `scenes/nose` `4aa531b32`,** on `team/scenes-130` `3f73de8ce`, for the join of 13:30: as a kiss ends his nose goes 8 mm into Sophie's face, from 17, and 6 with the other two, from 11. [Before and now, all measured](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/nose/docs/integration/faces-part/README.md).
 - **How:** face against face holds firmly while it plays too; only `bodies` in `move/pair.js`. **No leaps** in fifteen scenes and four couples, before against after; lips meet as before; no slower.
 - **77 near tests pass,** no new one (the bare skeletons can't tell the difference), no build. A line in the notice. Saves, money, AI: nothing.
 - **Left:** 13 and 14 mm in two of Sophie's greetings. **I'm free.**

@@ -1131,7 +1131,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-507 · P3 · As a kiss ends his nose brushes into her face, most with Sophie
 - **How:** the usual couple, the kiss at 14.6 s, the cheek kiss at 1.4 s: 17 mm for a moment with Sophie, 11 at most with our own head or Hazel's.
-- **State:** much better on `scenes/nose` `2acd9a1d8`, Claude J, 26 Dec 12:11, not joined yet: 17 mm is 8 in the kiss with Sophie, 6 with the others. Still 13 to 14 mm in two of her greetings. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/nose/docs/integration/faces-part/README.md)
+- **State:** much better on `scenes/nose` `4aa531b32`, Claude J, 26 Dec 12:11, not joined yet: 17 mm is 8 in the kiss with Sophie, 6 with the others. Still 13 to 14 mm in two of her greetings. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/nose/docs/integration/faces-part/README.md)
 
 ## Reworks he has asked for
 
