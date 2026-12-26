@@ -170,7 +170,7 @@ test("the story is told of three places at the most, and only where there is som
 });
 
 test("the film of a war begins as it began and ends exactly where the save is", () => {
-  const [first, second] = [tableProvince("Estonia|Polva").areas[0], tableProvince("Estonia|Tartu").areas[0]];
+  const [first, second] = [tableProvince("Estonia|Polva County").areas[0], tableProvince("Estonia|Tartu County").areas[0]];
   const fight = { on: "2016-02-20", aims: [{ do: "attack", size: "large" }, { do: "hold", size: "medium" }], came: [{ who: "Latvia", side: 1, from: "2016-01-08", size: "large" }], going: { [second]: { by: 0, km: 20 } }, gained: ["2016-01-20", ""], held: [{ lost: 0, of: 5 }, { lost: 1, of: 15 }],
     news: [{ date: START, side: 0, did: "began", who: "Russia" }, { date: "2016-01-08", side: 1, did: "joined", who: "Latvia" }, { date: "2016-01-20", side: 0, did: "took", who: "Russia", place: "Polva", id: first }] };
   const now = world({ wars: [{ id: "w", title: "The War", status: "active", sideA: ["Russia"], sideB: ["Estonia", "Latvia"], startedDate: START, fight }], regionOwnershipOverrides: { ...OWNERS, [first]: "Russia" }, regionSovereigntyOverrides: { [first]: "Estonia" }, regions: { on: "2016-02-20", held: [["2016-01-20", first, "Estonia"]] } });

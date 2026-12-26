@@ -50,6 +50,7 @@ import { statsAtWork, withReason } from "./yourStats.js";
 import { labsOpening } from "./space/atWork.js";
 import { spaceTechNamed } from "./space/places.js";
 import { FORESIGHT_SKIP, researchBoostOf } from "./ais.js";
+import { doorSays } from "./doorsSay.js";
 
 export const SCIENCE_MOST = Object.freeze({ tree: 300, research: 30, discoveries: 400, labs: 60, scientists: 200, rivals: 300, shared: 300 });
 // Ten tiers: the first five what the world of 2016 can reach in a lifetime, six to ten what lies past it (by the
@@ -523,7 +524,8 @@ export const paceOf = (science, project, { world = null, player = "" } = {}) => 
   const standing = fieldStat ? fieldStanding(s, { world, player }).find((entry) => entry.stat === fieldStat) : null;
   const lab = s.labs.find((entry) => same(entry.name, project.lab));
   const team = s.scientists.filter((person) => person.status === "working" && lab && same(person.lab, lab.name));
-  const labPoints = lab ? lab.quality + (lab.field && !same(lab.field, field) ? -10 : 0) + team.reduce((sum, person) => sum + person.skill, 0) : 0;
+  const hers = lab ? null : doorSays("labOfHers", world, s.research, project);
+  const labPoints = hers ? hers.quality : lab ? lab.quality + (lab.field && !same(lab.field, field) ? -10 : 0) + team.reduce((sum, person) => sum + person.skill, 0) : 0;
   const factors = {
     funding: FUNDING[project.funding]?.speed ?? 1,
     // Against the other powers' average in the field: level is 1, each STANDING_POINTS ahead one more, behind one
@@ -540,10 +542,13 @@ export const paceOf = (science, project, { world = null, player = "" } = {}) => 
   // What he has found of how to learn (techAtWork.js).
   const found = techAtWork(world).learning;
   if (found !== 1) factors.found = found;
+  // And a woman of his in science, where it is done (fourDoors.js).
+  const door = doorSays("researchFaster", world, { location: lab?.location, spot: hers?.spot });
+  if (door !== 1) factors.hers = round2(door);
   // His AIs on research and what he already knows of how it turns out (ais.js researchBoostOf), read from his save.
   const boost = researchBoostOf(world?.character, world);
   if (boost.factor !== 1) factors.ai = boost.factor;
-  const perDay = (100 / s.settings.baseDays[tier - 1]) * factors.funding * factors.stat * factors.lab * factors.momentum * learning * found * boost.factor;
+  const perDay = (100 / s.settings.baseDays[tier - 1]) * factors.funding * factors.stat * factors.lab * factors.momentum * learning * found * door * boost.factor;
   return { perDay: Math.round(perDay * 1000) / 1000, factors };
 };
 export const yearlyCostOf = (science, project) => {

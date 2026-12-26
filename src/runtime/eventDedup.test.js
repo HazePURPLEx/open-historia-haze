@@ -317,3 +317,9 @@ test("an event the record says is new is kept under an old headline: an Action's
   assert.deepEqual(dropRetoldHeadlines(record, [told("He fixes a neighbour's radio"), told("The war between A and B: How It Goes", { life: "country" })]), []);
   assert.deepEqual(dropRetoldHeadlines([], [again, told("He fixes a neighbour's radio", { description: "y" })]), [again]);
 });
+
+test("what those of his web did, and how a house voted, are told every time, under the same headline", async () => {
+  const { dropRetoldHeadlines, isGamesOwn } = await import("./eventDedup.js"), month = (date, more) => ({ date, title: "Dana Holt knows somebody", description: "There is a woman he should meet.", life: "life", impacts: {}, ...more });
+  for (const mark of [{ web: true }, { house: "vote-2" }]) { const next = month("2016-03-01", mark); assert.deepEqual(dropRetoldHeadlines([month("2016-01-31", mark)], [next], { own: isGamesOwn }), [next]); }
+  assert.deepEqual(dropRetoldHeadlines([month("2016-01-31")], [month("2016-03-01")], { own: isGamesOwn }), []);
+});

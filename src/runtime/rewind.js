@@ -20,7 +20,9 @@ export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science
   // What he has sent up (space/atWork.js).
   "hisSpace",
   // The Architect's web (theWeb.js): who is on it, and how each stands.
-  "web"]);
+  "web",
+  // Who of it sits in a house, and what is voted on there (theHouse.js).
+  "house"]);
 export const MOMENTS_MOST = 12;
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();

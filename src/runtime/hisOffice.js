@@ -68,7 +68,7 @@ const hisWithoutOffice = (world, leads) => {
   const fronts = frontedFor(world), is = (one, country) => fold(one.country) === fold(country);
   return [...fronts, ...takenByArmy(world).filter((country) => ![...leads, ...fronts].some((one) => is(one, country))).map((country) => ({ country, front: "" }))];
 };
-const behind = (rows) => rows.map(({ country, front, himself }) => (himself ? `He leads ${withThe(country)} as ${front}, and nobody there knows who that is.` : front ? `He runs ${withThe(country)} from behind ${front}, who leads it in name.` : `His own army holds ${withThe(country)}, and he rules it.`)).join(" ");
+const behind = (rows) => rows.map(({ country, front, himself, behind: secret }) => (himself ? `He leads ${withThe(country)} as ${front}, and nobody there knows who that is.` : front ? `He runs ${withThe(country)} from behind ${front}, who leads it in name${secret ? ", and nobody knows" : ""}.` : `His own army holds ${withThe(country)}, and he rules it.`)).join(" ");
 const said = (offices) => offices.map(officeText).join(" and ");
 // i18n-ignore: model instructions, for the chief Advisor. "" where he holds no office.
 export const advisorOfficeText = (world, player) => {

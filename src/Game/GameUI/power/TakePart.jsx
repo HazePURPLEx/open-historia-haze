@@ -4,14 +4,17 @@
 // and it is what holds them off him (runtime/standoff.js).
 import React, { useState } from "react";
 import { normalizeCircle, worksForHim } from "../../../runtime/circle.js";
+import { doorsBehind, OTHERS } from "../../../runtime/fromBehind.js";
 import { withThe } from "../../../runtime/hisOffice.js";
 import { addGameDays, formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { canMarchOn } from "../../../runtime/hisPart.js";
 import { armyOf } from "../../../runtime/warForces.js";
-import { takenByArmy } from "../../../runtime/leadersChanged.js";
-import { raceFor, withStand } from "../../../runtime/races.js";
+import { frontedFor, leaderOf, takenByArmy } from "../../../runtime/leadersChanged.js";
+import { raceFor, takeFromBehind, withStand } from "../../../runtime/races.js";
 import { behindRace, heldNow, howNow, lawyerOf, threatOpen } from "../../../runtime/standoff.js";
 import { answerOf, THREATS, TO_DO_IT } from "../../../runtime/takeover.js";
+import { DOORS } from "../../../runtime/theWeb.js";
+import { holdOf } from "../../../runtime/theHouse.js";
 import { openVotes, sharesOf } from "../../../runtime/votes.js";
 import { useSaid } from "./useSaid.js";
 
@@ -38,13 +41,27 @@ function Behind({ behind }) {
   </>;
 }
 
+// His without a word: politics and five more doors open to him all over it (runtime/fromBehind.js). Whoever leads it stays in front, or somebody of his.
+function FromBehind({ world, place, when, mine, busy, write }) {
+  const [front, setFront] = useState(""), { doors, politics, others, ready } = doorsBehind(world, place, { house: holdOf(world, place, when).his }), leader = leaderOf(world, place).name;
+  if (!doors.length) return null;
+  return <div className="oh-take-said">
+    <p><b>From behind</b> {ready ? <span>Your women have the doors that run it. Whoever leads it does as you say, and nobody knows.</span> : <span>Politics and five more doors open all over the country, and it&apos;s yours without a word.</span>}</p>
+    <div className="pol-line"><span>Open to you<em data-no-translate>{doors.map((door) => DOORS[door]).join(", ")}</em></span><b data-no-translate>{`${Number(politics) + Math.min(OTHERS, others)} / ${OTHERS + 1}`}</b></div>
+    {!ready && !politics && others >= OTHERS && <p>It takes politics as well.</p>}
+    {ready && <><div className="oh-stand-ask oh-take"><label><span>Who fronts it</span><select value={front} onChange={(event) => setFront(event.target.value)}>{leader ? <option value="" data-no-translate="">{leader}</option> : <option value="">Choose one</option>}{mine.filter((name) => name !== leader).map((name) => <option key={name} value={name} data-no-translate="">{name}</option>)}</select></label></div>
+      <div className="oh-person-press"><button type="button" data-strong="" disabled={busy || !(front || leader)} onClick={() => void write((now) => takeFromBehind(now, { country: place, front }, when))}>Take it from behind</button></div></>}
+  </div>;
+}
+
 export function TakePart({ world, place, when, player, round, leads, front, masked, mine, names }) {
   const { date } = when, { busy, error, write } = useSaid({ player, date, round });
   const [who, setWho] = useState(""), [as, setAs] = useState(""), [threat, setThreat] = useState("");
   const change = (name) => void write((now) => withStand(now, { for: "rule", country: place, front: name }, when));
+  const secret = leads && frontedFor(world).some((one) => one.behind && one.country === place);
   if (leads) return front || taken(world, place) ? <article className="ohc-card oh-stand">
     <small>Who fronts it</small>
-    <p>{masked ? <><span>You do, as</span> <span data-no-translate>{front}</span><span>, and nobody there knows it&apos;s you.</span></> : front ? <><span data-no-translate>{front}</span> <span>leads it in name. Every decision is yours.</span></> : "You do. Put somebody else in front, and every decision is still yours."}</p>
+    <p>{masked ? <><span>You do, as</span> <span data-no-translate>{front}</span><span>, and nobody there knows it&apos;s you.</span></> : front ? <><span data-no-translate>{front}</span> <span>{secret ? "leads it in name. Every decision is yours, and nobody knows." : "leads it in name. Every decision is yours."}</span></> : "You do. Put somebody else in front, and every decision is still yours."}</p>
     <div className="oh-person-press">{front && <button type="button" disabled={busy} onClick={() => change(player)}>{masked ? "Show them who you are" : "Lead it yourself"}</button>}{mine.filter((name) => name !== front).slice(0, FRONTS).map((name) => <button type="button" key={name} disabled={busy} data-no-translate onClick={() => change(name)}>{name}</button>)}</div>
     {error && <p className="oh-war-error" role="alert">{error}</p>}
   </article> : <article className="ohc-card"><small>Take it</small><p>It&apos;s yours already.</p></article>;
@@ -58,6 +75,7 @@ export function TakePart({ world, place, when, player, round, leads, front, mask
   return <article className="ohc-card oh-stand">
     <small>Take it</small>
     {held && <div className="oh-take-said"><p><b>The police have you.</b> <span>Your lawyer has you out on</span> <span data-no-translate>{formatGameDateReadable(held.until, "D MMM")}</span>. <span>One of your own is quicker than an ordinary one, and so is a crowd outside.</span></p>{lawyer}</div>}
+    <FromBehind world={world} place={place} when={when} mine={mine} busy={busy} write={write} />
     {made ? <>
       <div className="pol-line"><span><b><span>You&apos;ve demanded</span> <span data-no-translate>{withThe(names(place))}</span></b><em data-no-translate>{sharesOf(made, world).map((side) => `${side.name} ${side.share.toFixed(1)}`).join(", ")}</em></span>
         <b><span data-no-translate>{formatGameDateReadable(made.date, "D MMM")}</span> <button type="button" className="oh-win-quiet" disabled={busy} onClick={() => void write((now) => withStand(now, { do: "withdraw", for: "rule", country: place }, when))}>Call it off</button></b></div>

@@ -614,7 +614,7 @@ export const sceneTonight = (scene, household) => {
 // The night's report, from what was counted (household.js reads it as it reads the Advisor's): the date and place,
 // then for each woman her line (what she is to him, her partner if she has one, a first night), her acts, her peaks and
 // the chronicle's sentence. "" for a scene with no beat.
-export const sceneNightReport = (scene, household, { date = "", place = "", chronicle = "" } = {}) => {
+export const sceneNightReport = (scene, household, { date = "", place = "", chronicle = "", partnerOf = () => null } = {}) => {
   const s = normalizeScene(scene);
   // (No night where nothing happened: one opening beat and an end was filed as a night with her and counted.)
   if (!s?.beats.length || !sceneHappened(s)) return "";
@@ -645,8 +645,10 @@ export const sceneNightReport = (scene, household, { date = "", place = "", chro
     const girlfriend = list(h.girlfriends).some((record) => sameName(record?.name, name));
     const lover = list(h.lovers).find((record) => sameName(record?.name, name));
     const before = list(h.log?.rows).some((row) => sameName(row?.name, name)) || Boolean(lover?.firstNight);
-    const partner = clean(lover?.cheatingOn);
-    const role = clean(lover?.partnerRole).split(",")[0];
+    // (With no affair on record yet, whoever her card says she is with: it was filed as single. `partnerOf`: onBoard.js partnerOnCard.)
+    const with_ = lover || bride || girlfriend ? lover : partnerOf(name);
+    const partner = clean(with_?.cheatingOn);
+    const role = clean(with_?.partnerRole).split(",")[0];
     lines.push(`${name}: ${bride ? "wife" : girlfriend ? "girlfriend" : "lover"} | ${partner ? `cheating on ${partner}${role ? `, ${role}` : ""}` : "single"}${before ? "" : " | first night"}`);
     // The acts are the night's: with several women each is filed with all of them, as the Advisor's report does. Her own
     // peaks are hers alone, in her log's "orgasm" column (HazePURPLEx's own column, 2026-12-15).

@@ -10,10 +10,11 @@ import { mentionOf, normalizeHousehold, withRecord } from "./household.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { areaById } from "./turf/areas.js";
 import { HIS, JOBS, LEARNED, LEVELS, STEPS, WARMER, classOf, webGate, withJob, withLearned, withWebVoices, womanOf, womenOf } from "./theWeb.js";
+import { TAKES_IT, atHome, coveredBy, homeOne } from "./onBoard.js";
 import { FOUND_OUT, foundOut } from "./webWorks.js";
 
 export const TOLD_MOST = 12;
-const FOUND_MOST = 3;
+const FOUND_MOST = 3, HOME_MOST = 4;
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 240) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
 const fold = (value) => clean(value).toLowerCase();
@@ -34,9 +35,13 @@ const lineOf = (world, her, affair, { date, skip }) => {
   const lover = affair?.lover, his = her.step >= HIS, over = lover && ["ended", "found out"].includes(lover.status), watched = her.job === "watch" ? womanOf(world, her.watches)?.name || list(world?.circle?.people).find((one) => one?.id === her.watches)?.name : "";
   return `- ${her.name}, ${his ? `his${lover?.firstNight ? ` since ${lover.firstNight}` : ""}${lover?.status === "paused" ? ", paused for now" : ""}` : `not his: ${STEPS[her.step].toLowerCase()}${over ? `; what they had is over (${lover.status})` : ""}`}. ${[
     classText(world, her), withWhom(her, lover), lover?.deceiving ? `He keeps it from ${lover.deceiving}` : "",
-    [lover?.meets, lover?.cover ? `cover: ${lover.cover}` : ""].filter(Boolean).join("; "), his && her.job ? `${DOES[her.job]}${watched ? ` ${watched}` : ""}` : "", ...affairStateOf(affair, date, { skip }),
+    [lover?.meets, lover?.cover ? `cover: ${lover.cover}` : ""].filter(Boolean).join("; "), his && her.four ? "She opens her door, introduces, rises and watches for him, all at once" : his && her.job ? `${her.job === "rise" && her.into && !her.class ? `She is on her way into ${classOf(world, her.into)?.name.toLowerCase()}${her.how ? `: ${her.how}` : ""}` : DOES[her.job]}${watched ? ` ${watched}` : ""}` : "", ...affairStateOf(affair, date, { skip }),
   ].map((said) => sentence(upper(clean(said, 400)))).filter(Boolean).join(" ")}`.trim();
 };
+
+// What those at home know of it (onBoard.js), one short line each.
+const HOW = { wife: "His wife", girlfriend: "His girlfriend", mirror: "His Mirror" }, STATE = { knows: "knows of them", fine: "knows of them and is fine with it", board: "is on board" }, DOES_AT_HOME = { cover: "she covers for him", introduce: "she brings him her friends", together: "she comes along when he asks" };
+const homeText = (one) => { const does = Object.keys(DOES_AT_HOME).filter((part) => one.parts[part]).map((part) => DOES_AT_HOME[part]); return `${HOW[one.how]} ${one.name} ${STATE[one.knows]}${does.length ? `: ${does.join(", ")}` : ""}.`; };
 
 // Those on his web, as one text: twelve in full, whoever `about` (his words) names first, then those he was with last; the rest are a count.
 export const webBlock = (world, { date = "", about = "", skip = false, most = TOLD_MOST } = {}) => {
@@ -49,6 +54,7 @@ export const webBlock = (world, { date = "", about = "", skip = false, most = TO
     "[The Architect's Web, Kept by the Game]",
     ...shown.map((her) => lineOf(world, her, affairs.get(fold(her.name)), { date, skip })),
     rest.length ? `And ${rest.length} more${his ? `, ${his} of them his` : ""}.` : "",
+    ...atHome(world).filter((one) => one.knows).slice(0, HOME_MOST).map(homeText),
     "What each feels is her own, and yes or no is hers. Nobody is told he plans it. No blackmail and no threats, on anybody: she cheats because she wants to.",
     // (What one of them has found out for him, whose words are the AI's to give: webWorks.js.)
     ...foundOut(world).slice(0, FOUND_MOST).map(({ of, key }) => `Found out for him: ${FOUND_OUT[key].replace("she", of.name)}. Say it in one line, to fit her: ${skip ? "" : "[LEDGER] "}web | name: ${of.name} | ${key}: <a few words>.`),
@@ -61,8 +67,15 @@ export const ADVISOR_WEB_RULE = "Help him plan it when he asks: what she might b
 // In her own chat, call or scene, while he is after her: what she is missing, wants and likes, and the one word that says how it went. "" for
 // anybody else, for one who is his already (her affair's own record has the rest), and for one who fails the gate. `list`: the list of the answer
 // that line goes in, where the answer has a form ("records" of a text, "kept" of a beat).
+// (His wife's, a girlfriend's or a Mirror's own: what she knows; and, while he is telling her, the line that says how she takes it.)
+const homeWebText = (one, into) => [
+  one.knows ? `She ${STATE[one.knows].replace("them", "his other women")}.` : "",
+  one.telling ? `He means to ${one.knows ? "talk with her again about" : "tell her now that there are"} other women of his, who do things for him. If he does, she answers as she truly would, and it's hers how she takes it. Only then one line${into ? ` in "${into}"` : ""}: [HER] told: <knows, fine with it or on board>.` : "",
+].filter(Boolean).join(" ");
 const FEELS = { 1: "", 2: "", 3: "she likes his company", 4: "she thinks about him when he isn't there" };
 export const herWebText = (world, name, { date = "", list: into = "" } = {}) => {
+  const home = homeOne(world, name);
+  if (home) return homeWebText(home, into);
   const her = womanOf(world, name);
   if (!her || her.step >= HIS || !webGate(world, her.name, { date }).ok) return "";
   const { missing, wants, likes, alone } = her.learned;
@@ -76,14 +89,14 @@ export const herWebText = (world, name, { date = "", list: into = "" } = {}) => 
 // --- What a reply files ---------------------------------------------------------------------------------------------------------------------
 const HER = taggedLine("HER"), LEDGER = taggedLine("(?:LEDGER|SHADOW LEDGER)"), AFFAIR = wordLine("(?:affair|lover)[ \\t]+update"), WEB = wordLine("web"), bare = (value) => clean(value).replace(/^["“”*_`<]+|["“”*_`>.]+$/g, "").trim();
 const fieldsOf = (parts) => Object.fromEntries(parts.map((part) => [fold(part.split(":")[0]), bare(part.slice(part.indexOf(":") + 1))]).filter(([key, said]) => key && said));
-// How it went, in the word her reply ends with: { word, reply }, the reply without that line; "" where it has none, or none of the four.
+// How it went, in the word her reply ends with, and how one at home took it: { word, told, reply }, the reply without that line; "" where it has none, or none of the four.
 export const readWarmer = (reply) => {
-  let word = "";
-  const kept = String(reply ?? "").split("\n").filter((line) => { const match = line.match(HER); if (!match) return true; const said = fold(bare(lineBody(match[1]).replace(/^warmer\s*:/i, ""))); if (Object.hasOwn(WARMER, said)) word = said; return false; });
-  return { word, reply: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim() };
+  let word = "", told = "";
+  const kept = String(reply ?? "").split("\n").filter((line) => { const match = line.match(HER); if (!match) return true; const body = lineBody(match[1]), takes = fold(bare(body.replace(/^told\s*:/i, ""))); if (/^told\s*:/i.test(body)) { if (Object.hasOwn(TAKES_IT, takes)) told = takes; return false; } const said = fold(bare(body.replace(/^warmer\s*:/i, ""))); if (Object.hasOwn(WARMER, said)) word = said; return false; });
+  return { word, ...(told ? { told } : {}), reply: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim() };
 };
 // The same out of a list of lines: { word, lines }, the list without it.
-export const warmerIn = (lines) => { const all = list(lines).map((line) => String(line ?? "")), { word } = readWarmer(all.join("\n")); return { word, lines: all.filter((line) => !HER.test(line)) }; };
+export const warmerIn = (lines) => { const all = list(lines).map((line) => String(line ?? "")), { word, told } = readWarmer(all.join("\n")); return { word, ...(told ? { told } : {}), lines: all.filter((line) => !HER.test(line)) }; };
 // The Advisor's "[LEDGER] web | name: … | missing: …" lines, filed for whoever is on the web already and taken out of the reply:
 // { world, changed, notes, reply }. Nobody is put there by one, and none sets a class, a level or how close she is.
 export const fileWebReply = (world, reply, { date = "" } = {}) => {
@@ -117,7 +130,7 @@ export const fileWebSkipLines = (world, lines, { date = "" } = {}) => {
     if (!her || her.step < HIS) continue;
     const does = Object.keys(JOBS).find((key) => same(said.does, key)), lover = normalizeHousehold(next.household).lovers.find((one) => same(one.name, her.name)), knows = ["suspects", "knows"].find((key) => same(said["partner knows"], key));
     if (does && does !== her.job) { const done = withJob(next, her.id, does, { date }); if (!done.problem) { next = done.world; notes.push(`${her.name}: ${JOBS[does].toLowerCase()}`); } }
-    if (knows && lover?.cheatingOn && lover.partnerKnows !== "knows" && lover.partnerKnows !== knows && !(knows === "suspects" && lover.meets && lover.cover)) { next = { ...next, household: withRecord(next.household, "lovers", { id: lover.id, partnerKnows: knows }) }; notes.push(`${lover.cheatingOn} ${knows}`); }
+    if (knows && lover?.cheatingOn && lover.partnerKnows !== "knows" && lover.partnerKnows !== knows && !(knows === "suspects" && ((lover.meets && lover.cover) || coveredBy(next)))) { next = { ...next, household: withRecord(next.household, "lovers", { id: lover.id, partnerKnows: knows }) }; notes.push(`${lover.cheatingOn} ${knows}`); }
   }
   return { world: next, changed: next !== world, notes };
 };

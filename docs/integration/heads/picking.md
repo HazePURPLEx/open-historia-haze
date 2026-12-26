@@ -31,13 +31,17 @@ What he sets on a head is kept by itself, for each head: `look.heads = { hazel: 
 
 Played in the game with a pretend AI: Hazel's nose, mouth and chin moved, her skin and eyes changed, saved, the game closed and opened: all as it was set. Sophie untouched by it, and our own face's nose just as it was before. No page errors. Not done: the scene screen itself, a build, a graphics card.
 
+## Thirty heads (HEADS.md, step 4), B-485 and B-486
+
+![Nineteen heads to choose from, the same on a phone, ears like Sophie's hair, Hazel's head off, a copy of Sophie's](thirty.webp)
+
+- With more than eight heads they have a box of their own, two rows and a bit high, which opens at the one that is on and stays where it was scrolled. The face's sliders stay right below it. A woman is offered women's heads, a man men's.
+- Tried with eighteen made-up women and twelve men in the list: Face opened in 7 thousandths of a second. The small pictures (8 KB each) are fetched as they come near; no head's own file is, till it is worn.
+- A head taken off or copied (Extras, Body parts) is the whole head that is on. Its ears, eyes, nose and mouth are one with it, so those aren't offered. A copy of it can't be shaped by hand.
+- "Like the hair" on a head with hair of its own takes `hair` from its line in `heads-list.js` (written by `many.py` from `heads.json`).
+
 ## Checked, and not
 
 - The near tests pass.
 - In the game, with a pretend AI: picked, saved, the game closed and opened again, still Sophie; then in the game's own scene player with him, dressed; then with her files taken away. No page errors. The notice, wide and at phone width.
 - **Not done:** the scene screen itself was not played through, the game was not built, no graphics card, no Firefox (it can't be put on here).
-
-## Weak
-
-- Under Extras, Body parts, "Head" still takes or copies our own head, not Sophie's.
-- An extra coloured "Like the hair" takes the hair colour set for our own hair.
