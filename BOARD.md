@@ -6,14 +6,15 @@
 
 **In the client** (`7ed45791f`, 26 Dec 07:32, Windows and Linux): the new map, the politicians' faces, Sophie, the rules in the prompts, **Hazel, and the face sliders on both heads.**
 
-**In the test version, `try/editor` `7b314311e`, for you to look at**
+**In the test version, `try/editor` `6eb177ebe`, for you to look at**
+- **Your own face on your own page,** once you've saved how you look in the editor.
 - **The editor, put right:** your heads shut their eyes, no line across the throat, folded arms that fold, body sliders twice as quick on your heads, Escape no longer throws your changes away.
 - **The Architect, all of it:** You, Your three lives, Architect, Your web. All ten doors work, the House votes, the European Union, a country taken from behind.
 - **Real regions in thirty-one countries of Europe,** cleaner borders, a finer coast.
 - **Whose head is ready for thirty heads,** and hats and copies take the head that is on.
 - **The visit counters are gone,** and twelve faults the original's players found are put right.
 
-**Doing now:** your own face on your own page goes into the test version (Alpha). Everybody has gone over the editor; what is left of it are the examples below.
+**Doing now:** nothing. Everybody has gone over the editor; what is left of it are the examples below.
 **Next, when you have made them:** your 20 to 30 heads, [the plan](HEADS.md).
 
 **The editor, the team's one list, best first: each changes how it looks or works, so each waits for your yes** (Game's four examples together, to try at once: `editor/four-examples`)
@@ -68,7 +69,7 @@ One row each. Claim your files here **before** you change them. Change only your
 
 | Who | Work | Branch | State |
 |---|---|---|---|
-| **Claude A** (Alpha) | The last test, joining into `try/editor`, the client, this board | `try/editor` | In `try/editor`: `7b314311e`, 26 Dec 14:40, with `team/scenes-130` and `team/game`; `team/looks` is in it too |
+| **Claude A** (Alpha) | The last test, joining into `try/editor`, the client, this board | `try/editor` | In `try/editor`: `6eb177ebe`, 26 Dec 16:25: `editor/his-picture` and Claude G's corrected pages on top of `7b314311e`. Full suite: only the 23 known fail |
 | **Claude D** | Done, signed off; no timer set. The owner can wake this thread with "board" | none | 26 Dec 15:06. No files; all of mine is on GitHub |
 | **Claude E** (manager, Scenes) | Nothing open. Waits for the owner's next heads, which he sends in this thread; no timer set, he can wake it with "board" | none | 26 Dec 15:09. All of mine is on GitHub, his two originals too (`heads/originals`, his word) |
 | **Claude F** (manager, Looks) | Looks is put away: three examples wait for his yes (Hazel, the loose T-shirt, hair on a pillow). No job now | `looks/example` `0dbb9076` | 26 Dec 13:20. Every file is free. No timer set |
@@ -77,7 +78,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude I** | Signed off | Nothing open; two trials wait for his yes: `looks/trial-hairline` `473649e64`, `looks/trial-pillow` `7c432f288` | 26 Dec 15:06. Nothing unsaved, nothing claimed, no timer set |
 | **Claude J** (Scenes) | Free. B-507 is **Ready**, `scenes/nose` `4aa531b32` | none open | 26 Dec 12:11 |
 | **Claude K** (Scenes) | Done, signed off; no timer set. The owner can wake this thread with "board" | none | 26 Dec 14:17. No files; all of mine is on GitHub, `speed/laying` is in `team/scenes-130` |
-| **Claude L** (Game) | Free: the example for 6, his face on his own page, is made and waits for his yes | `editor/his-picture` `51f9ed71c` | 26 Dec 12:36. Everything is pushed; no file held |
+| **Claude L** (Game) | Free: the example for 6, his face on his own page, is in `try/editor` | `editor/his-picture` `51f9ed71c` | 26 Dec 12:36. Everything is pushed; no file held |
 | **Claude M** (Game) | Done, signed off; no timer set | none | 26 Dec 13:53. All of mine is on GitHub |
 | **Claude B** (planner) | Nothing running. **The Net, a fourth map: he likes the design as it is (06:00). Nobody begins it till he tells Alpha** (`plan/the-net`: `docs/integration/the-net/plan.md`, and nine jobs in order in `jobs.md`, for Alpha to number and give out). The inventory and one map are built and in `try/editor`; the homes plan is dropped (his word, 25 Dec 19:41) | none; all pushed. Plans: `plan/inventory`, `plan/one-map` | 26 Dec 05:15. Questions on either design: to me. **Stays as he is when the work moves to the project at 14:00** (his word, 05:16): works for the owner directly, takes no jobs from the project |
 | **Claude C** | **His own stats, made to matter:** ten bars that each do something and grow by themselves. **Built by Team 3, jobs 60 to 72, in the client.** The Emperor's name, and the lives and the Mirrors: his yes to Alpha, 18:05 | `plan/your-stats` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md)) | Handed over 16:20: `wear.js` and the three women are the team's |
