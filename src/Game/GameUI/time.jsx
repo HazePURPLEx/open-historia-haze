@@ -41,7 +41,7 @@ import { logDebugEvent, setDebugLogContext } from "../../runtime/debugLog.js";
 import { useFailureReportButton } from "../../runtime/saveDebugLog.js";
 import { EVENT_TAG_ENUM } from "../../runtime/eventTags.js";
 import { documentsForEvent } from "../../runtime/reportDelivery.js";
-import { unseenEvents } from "../../runtime/unseenEvents.js";
+import { UNSEEN_EVENTS_CHANGED, unseenEvents } from "../../runtime/unseenEvents.js";
 import YourWeek from "./YourWeek.jsx";
 import VoteCards from "./voteCard.jsx";
 import WhatChanged from "./whatChanged.jsx";
@@ -3554,7 +3554,11 @@ const DateWidget = ({
             }
             return;
         }
-        setVisibleEventCount(latestTurnRecord?.sceneAppendCount ? Math.max(1, ids.length) : Math.max(1, ids.length - unseenEvents.unseenInTurn(ids).size));
+        const shown = latestTurnRecord?.sceneAppendCount ? Math.max(1, ids.length) : Math.max(1, ids.length - unseenEvents.unseenInTurn(ids).size);
+        setVisibleEventCount(shown);
+        // Every card there is, is on screen: the reveal is over, and there is no
+        // "Next event" left to press that would say so.
+        if (ids.length && shown >= ids.length) unseenEvents.markSeenThrough(ids, shown);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [latestTurnRecord?.id, writtenEventCount, skipInFlight]);
 
@@ -3729,6 +3733,19 @@ const DateWidget = ({
     // panel, a new record, or a missing snapshot all clear the override — the
     // worst case is the old behavior: the final state all at once.
     const [stagedBase, setStagedBase] = useState({ recordId: null, world: null });
+
+    // Ended from elsewhere: playing an offered event out shows the rest first
+    // (interactive.jsx).
+    useEffect(() => {
+        const onChanged = () => {
+            const ids = turnEventIdsInOrder();
+            if (ids.length < 2 || visibleEventCount >= ids.length || unseenEvents.unseenInTurn(ids).size) return;
+            setVisibleEventCount(ids.length);
+            if (latestTurnRecord?.id) setRevealSkippedFor(latestTurnRecord.id);
+        };
+        window.addEventListener(UNSEEN_EVENTS_CHANGED, onChanged);
+        return () => window.removeEventListener(UNSEEN_EVENTS_CHANGED, onChanged);
+    });
 
     // A new turn invalidates any staged base from the previous one.
     useEffect(() => {
