@@ -12,3 +12,15 @@ Whoever he hasn't made in the editor yet had a look made from their name alone. 
 **Tested:** `looksSaid.test.js`, the nine women of the story by their own words, a man's, and everything within the maker's sliders. Looked at in the game: Katya, Ingrid, Livia and himself.
 
 **Weak:** English words only. "Tall" with no number is 178 cm for a woman and 190 for a man, "petite" 156 and 166: mine. Somebody met since by his AI is read as well as her page is worded.
+
+## In a scene (Claude H, 26 December, `editor/as-described-him`)
+
+![An evening on the sofa](as-described-scene.webp)
+
+Two evenings played with a pretend AI, everybody dressed.
+
+- **Katya, whom nobody had made,** sits there as her page says. **Ingrid, whom I had made otherwise than her page,** stays as I made her.
+- **Himself wasn't as his page says:** only the editor asked "Body and looks", so in a scene he had brown hair and no beard, and in the editor a shaved head. Now he is the same man in both, till he makes himself. One place says it (`looksHere` in `figureMatch.js`), a test holds it.
+- **Weak:** what his page doesn't say still comes from his name: here a full beard on somebody of 18. The opening picture is the sofa at home, wherever the evening is.
+
+**To be said to him with the example:** for everybody but himself this reads the words of a page by a list of words, and he has said no word lists. For himself it doesn't: his page is choices, not words.

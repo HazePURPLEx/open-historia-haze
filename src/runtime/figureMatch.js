@@ -1,10 +1,12 @@
 /*! Open Historia — the scene maker's figure of him, made to match You, Body and looks © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "2) Yes but for just the player he can edit it himself" (HazePURPLEx, 2026-12-25). For him alone and only by the button
 // (GameUI/you/BodyAndLooks.jsx). It sets what he has set on the page; every other slider, his clothes and their colours stay as he has them.
+import { anybody } from "../SceneMaker/js/people/anybody.js";
 import { DEFAULT_LOOK, SHAPES } from "../SceneMaker/js/people/names.js";
+import { ageOn } from "./ages.js";
 import { appearanceOf, CHOICES } from "./appearance.js";
 import { madeLists } from "./makerKeep.js";
-import { hereNow } from "./sceneMoves.js";
+import { agesIn, hereNow } from "./sceneMoves.js";
 
 const TALL = SHAPES.find((one) => one.key === "height" && one.who === "him");
 export const FIGURE_HEIGHT = Object.freeze({ min: TALL.min, max: TALL.max });
@@ -25,6 +27,10 @@ export const figureOf = (character, { shape = {}, look = {} } = {}) => {
   if (a.beard in BEARD) nextLook.beard = BEARD[a.beard];
   return { shape: nextShape, look: nextLook };
 };
+// Him as he begins where he has made nobody of himself: as Body and looks says, and the rest as his name gives it. The same man in the editor and in a scene.
+export const himAsSaid = (character, name, date = "") => figureOf(character, anybody("him", name, { age: ageOn(character?.born, date) }));
+// agesIn (sceneMoves.js) with him in it: `him()`, his look where he has made none.
+export const looksHere = (world, you, date) => Object.assign(agesIn(world, date), { him: () => (you && world?.character ? himAsSaid(world.character, you, date) : null) });
 // What the maker is asked to keep: { id, value }. His card there, by his name in this game, or a new one. The small picture on it is of the old
 // figure, so it goes, unless it is a photo of his own.
 export const matchedFigure = (character, { made = [], you = "", at = 0 } = {}) => {

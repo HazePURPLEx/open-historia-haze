@@ -1,8 +1,7 @@
 /*! Open Historia — the scene maker, for how one person looks © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Fetched when it is pressed (editLook.jsx), and not before: it brings the maker's own words with it.
 import React from "react";
-import { ageOn } from "../../runtime/ages.js";
-import { figureOf } from "../../runtime/figureMatch.js";
+import { himAsSaid } from "../../runtime/figureMatch.js";
 import { withSaid } from "../../runtime/looksSaid.js";
 import { aloneIn } from "../../runtime/lookAlone.js";
 import { madeLists } from "../../runtime/makerKeep.js";
@@ -37,9 +36,8 @@ function LooksWindow({ name, who, you, made, world, date, born = "", origin = ""
     const ageOf = agesIn(carded ? world : { ...world, circle: { ...world.circle, people: [...cards, { name, born, origin }] } }, date), one = hereNow({ made, you: who === "him" ? name : "", names: who === "him" ? [] : [name], ageOf });
     // A man nobody has made yet looks as his name gives him, as a woman does (people/anybody.js), and not like the man of the ready scenes.
     if (who === "him" && !Object.keys(one.him.look).length && !Object.keys(one.him.shape).length) {
-      const made_ = anybody("him", name, { age: sheet ? ageOn(sheet.born, date) : ageOf(name), from: ageOf.from(name) });
       // (As their page says, before what their name gives: his own from "Body and looks".)
-      Object.assign(one.him, sheet ? figureOf(sheet, made_) : withSaid(made_, ageOf.said(name, "him")));
+      Object.assign(one.him, sheet ? himAsSaid(sheet, name, date) : withSaid(anybody("him", name, { age: ageOf(name), from: ageOf.from(name) }), ageOf.said(name, "him")));
     }
     return aloneIn(one, who);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as it was when he pressed: a save in there must not begin it again
