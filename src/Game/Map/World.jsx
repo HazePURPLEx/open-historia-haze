@@ -39,7 +39,6 @@ import { cameraMaxBounds } from "./cameraBounds.js";
 import { useWorldBackground } from "./useWorldState.js";
 import { useMapBody } from "../../runtime/mapBody.js";
 import { useFlatMap } from "../PoliticalMap/store.js";
-import { OPENING_VIEW } from "./openingView.js";
 import GroundUnder from "./GroundUnder.jsx";
 
 // MapLibre's worker pool is made with the first map, so this goes first.
@@ -648,7 +647,13 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
     zoomStarts: 0,
     zoomEnds: 0,
   });
-  const viewStateRef = useRef({ ...OPENING_VIEW });
+  const viewStateRef = useRef({
+    longitude: 0,
+    latitude: 0,
+    zoom: 3.5,
+    bearing: 0,
+    pitch: 0,
+  });
   // A custom uploaded map (image or vector) replaces the ESRI basemap; otherwise
   // the scenario's basemap does, unless the player picked one in Settings → Map.
   // A scenario with a map of its own keeps it whatever the player picked.

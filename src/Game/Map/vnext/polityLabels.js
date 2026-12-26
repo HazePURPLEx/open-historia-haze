@@ -1856,8 +1856,8 @@ const polygonSetAreaLngLat = (polygons) => (polygons ?? []).reduce((sum, polygon
 
 // A sovereign owner may hold a detached dependency much larger than its own
 // country - Greenland is far larger than Denmark - so area alone cannot find the
-// political core. The regions say where the polity is at home: the stock country
-// most of them came from (the aggregation's first gadm0). Its polygons are
+// political core. The regions say where the polity is at home: its own stock
+// country, else the one most of them came from (the aggregation's first gadm0). Its polygons are
 // flagged here, and the core is the largest landmass holding any of them. A
 // polity whose regions carry no stock country keeps the largest landmass.
 // No polity name is special-cased; the dependency is labelled like any other

@@ -65,7 +65,7 @@ const NEW_UPDATES = [
         "Undo the thing that had you meet somebody, and you haven't met them.",
         "Undo a satellite, and its rocket is off the map.",
         "Undo a new leader, and their country's numbers go back to what they were.",
-        "A game played as a country opens the Atlas on that country, not out at sea.",
+        "A new game as France opens on France, and the map writes its name there, not on an island off Africa.",
       ],
     }],
   },
