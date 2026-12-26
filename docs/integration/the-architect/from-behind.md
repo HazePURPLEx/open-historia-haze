@@ -9,6 +9,7 @@
 - **On Power, Take it:** as soon as one woman's door is open all over a country, how many of the six he has there and which. With politics and five more: **who fronts it, and "Take it from behind".** It is his that moment.
 - **In front:** whoever leads the country already, unless he picks one of his own people in power there. A woman of his who holds the office is in front by that alone.
 - **Afterwards:** "leads it in name. Every decision is yours, and nobody knows." He can put another of his in front, still unknown, or lead it himself, and then everybody knows. Undo works as for any press.
+- **A House of his is politics too,** and so is an inner circle where nobody votes (`holdOf` in `theHouse.js`): with it and five more doors the country is his.
 - **Fewer than six** count behind a demand: 5 each, 25 at the most, as "Your women in the right places". The government never finds them, so it never goes for them.
 
 ## How long it is his

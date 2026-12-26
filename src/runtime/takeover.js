@@ -23,6 +23,7 @@ import { samePerson } from "./leadersChanged.js";
 import { behindIt, movementsOf } from "./movements.js";
 import { contractsOf, neededFor } from "./stateContracts.js";
 import { DOORS } from "./theWeb.js";
+import { holdOf } from "./theHouse.js";
 import { armyOf } from "./warForces.js";
 import { wantOf } from "./wants.js";
 import { techNeeds } from "./techAtWork.js";
@@ -73,7 +74,7 @@ export const hiddenAs = (world, as) => Boolean(clean(as)) && normalizeCharacter(
 // `can`: those he has something for. `hits`: what they have gone for already (standoff.js).
 // (Asked many times of the same world, by the map, the time panel and every day of a skip: the last few answers are kept, for as long as
 // nothing they were worked out from has changed.)
-const FROM = ["character", "circle", "deals", "wars", "warOrders", "hisUnits", "ventures", "countrySums", "politicalActors", "person", "votes", "forces", "schedule", "regions", "regionOwnershipOverrides", "regionSovereigntyOverrides", "web", "household", "polityOverrides"], KEEPS = 12;
+const FROM = ["character", "circle", "deals", "wars", "warOrders", "hisUnits", "ventures", "countrySums", "politicalActors", "person", "votes", "forces", "schedule", "regions", "regionOwnershipOverrides", "regionSovereigntyOverrides", "web", "household", "house", "polityOverrides"], KEEPS = 12;
 let answers = [];
 export const behindHim = (world, country, about = {}) => {
   const key = JSON.stringify([country, about]), from = FROM.map((part) => world?.[part]), had = answers.find((one) => one.key === key && one.from.every((part, at) => part === from[at]));
@@ -89,7 +90,7 @@ const workedOut = (world, country, { date = "", player = "", as = "", threat = "
   const sent = (id) => partsOf(world).filter((one) => one.force?.id === id && same(one.against || leadsOf(list(world?.wars).find((war) => war.id === one.war))[1], country)).reduce((sum, one) => sum + one.force.count, 0);
   const forces = forcesOf(world, { date }).map((one) => ({ ...one, free: one.free + sent(one.id) })).filter((one) => one.free > 0), hidden = hiddenAs(world, as), went = (on) => list(hits).some((one) => one.on === on), soldiers = forces.reduce((sum, one) => sum + ((one.free * one.each * one.condition) / 100000) * (one.kind === "guards" && went("guards") ? SHUT_OUT : 1), 0), army = armyOf(world, country);
   const needs = [...neededFor(world?.deals, country, date), ...techNeeds(world, country, date)], loans = needs.filter((one, at) => contractsOf(world?.deals, date, country)[at]?.state.does === "loan"), others = needs.filter((one) => !loans.includes(one)), worth = (rows) => rows.reduce((sum, one) => sum + one.worth, 0);
-  const { doors } = doorsBehind(world, country);
+  const { doors } = doorsBehind(world, country, { house: Boolean(world?.house) && holdOf(world, country, { date }).his });
   const identity = character.identities.find((one) => clean(as) && clean(one.name).toLowerCase() === clean(as).toLowerCase());
   const rows = [
     { key: "people", name: "People in the streets", got: BEHIND_MOST.people * Math.sqrt(Math.min(1, share / STREETS)), why: crowds.map((one) => `${one.name}, ${count(one.n)}`) },

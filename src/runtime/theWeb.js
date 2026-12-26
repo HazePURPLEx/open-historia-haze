@@ -81,7 +81,7 @@ export const normalizeWeb = (raw) => {
   const once = (rows) => { const seen = new Set(); return rows.filter((one) => one && !seen.has(one.id) && seen.add(one.id)); };
   const classes = once(list(raw.classes).map(classRow)), women = once(list(raw.women).map((one) => womanRow(one, classes))), ids = new Set(women.map((one) => one.id)), has = (id) => ids.has(id);
   const heads = list(raw.heads).map((one) => headRow(one, has)).filter((one, at, all) => one && all.findIndex((each) => each?.province === one.province) === at);
-  const web = { women, classes, ...some("brought", once(list(raw.brought).map((one) => broughtRow(one, has)))), ...some("finds", list(raw.finds).map((one) => findRow(one, has)).filter(Boolean)), ...some("heads", heads), ...some("behind", list(raw.behind).flatMap((one) => (clean(one?.country) && clean(one?.front) ? [{ country: clean(one.country), front: clean(one.front), since: day(one.since) }] : []))), ...some("heard", [...new Set(list(raw.heard).map((one) => clean(one, 120)).filter(Boolean))].slice(-200)) };
+  const web = { women, classes, ...some("brought", once(list(raw.brought).map((one) => broughtRow(one, has)))), ...some("finds", list(raw.finds).map((one) => findRow(one, has)).filter(Boolean)), ...some("heads", heads), ...some("behind", list(raw.behind).flatMap((one) => (clean(one?.country) && clean(one?.front) ? [{ country: clean(one.country), front: clean(one.front), since: day(one.since), ...(one.house === true ? { house: true } : {}) }] : []))), ...some("heard", [...new Set(list(raw.heard).map((one) => clean(one, 120)).filter(Boolean))].slice(-200)) };
   kept.set(raw, web); kept.set(web, web);
   return web;
 };

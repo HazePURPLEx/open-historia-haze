@@ -11,6 +11,7 @@ import { countriesHeLeads, frontedFor, leaderOf } from "./leadersChanged.js";
 import { takeFromBehind, withStand } from "./races.js";
 import { provinceTable } from "./regions/provinces.js";
 import { behindHim, behindText } from "./takeover.js";
+import { holdOf, withSeat } from "./theHouse.js";
 import { DOORS, NATIONAL, normalizeWeb, putOnWeb, REGIONAL, webMoved, withJob, WORLD } from "./theWeb.js";
 import { advisorVotesBlock, skipVotesBlock, voteCards } from "./votes.js";
 
@@ -57,4 +58,16 @@ test("a demand that stood is over once it is his, and fewer than six count behin
   const none = behindHim(start(), GB, { date, player }), three = behindHim(web("politics", "media", "law"), GB, { date, player }), row = three.rows.find((one) => one.key === "doors");
   assert.equal(none.rows.some((one) => one.key === "doors"), false); assert.equal(row.got, 15); assert.equal(three.sum, none.sum + 15); assert.deepEqual(row.why, ["Politics", "Media", "Law"]); assert.doesNotMatch(behindText(three), /Woman politics/);
   assert.equal(behindHim(web(...FIVE, "crime", "fame"), GB, { date, player }).rows.find((one) => one.key === "doors").got, 25); assert.equal(behindHim(inside(start(), "media", REGIONAL, "London"), GB, { date, player }).sum, none.sum);
+});
+test("where nobody votes, an inner circle that is his is its politics, and stays so with whoever comes next", () => {
+  const RU = "Russia", people = ["Vera Lin", "Olga Marsh", "Nina Holt", "Tara Finch"], ringed = (many) => {
+    let world = { ...start(), politicalActors: { byPolity: { [RU]: { politicalSystem: { type: "presidential_republic", representation: "elite_factions" }, parties: [], leader: { name: "Igor Reed", title: "President" }, government: { headOfState: { name: "Igor Reed", title: "President" } } } } } };
+    for (const door of FIVE) world = inside(world, door, NATIONAL, RU);
+    for (const name of people.slice(0, many)) { world = { ...world, circle: { people: [...world.circle.people, { id: name.toLowerCase().replace(" ", "-"), name, group: "people", born: "1980-02-02" }] } }; world = must(putOnWeb(world, name, { class: "politics", level: REGIONAL, place: "Moscow" }, { date })); world = { ...world, household: withRecord(world.household, "lovers", { name, status: "ongoing", firstNight: "2015-01-01" }) }; world = must(withSeat(world, name, { ring: "top" }, { date })); }
+    return world;
+  };
+  assert.ok(holdOf(ringed(4), RU, { date }).his); const four = takeFromBehind(ringed(4), { country: RU }, at); assert.ok(!four.problem, four.problem); assert.deepEqual(frontedFor(four.world), [{ country: RU, front: "Igor Reed", behind: true }]);
+  const two = ringed(2); assert.equal(holdOf(two, RU, { date }).his, false); assert.match(takeFromBehind(two, { country: RU }, at).problem, /politics and five more/);
+  const later = { ...four.world, politicalActors: { byPolity: { [RU]: { ...four.world.politicalActors.byPolity[RU], leader: { name: "Pavel Quill", title: "President" }, government: { headOfState: { name: "Pavel Quill", title: "President" } } } } } }; assert.deepEqual(frontedFor(JSON.parse(JSON.stringify(later))).map((one) => one.front), ["Pavel Quill"]);
+  assert.equal(behindHim(ringed(4), RU, { date, player }).rows.find((one) => one.key === "doors").got, 25);
 });

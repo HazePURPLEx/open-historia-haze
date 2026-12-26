@@ -12,6 +12,7 @@ import { ladderOf, seatsOf } from "../../../runtime/races.js";
 import { mapKnown } from "../../../runtime/regions/provinces.js";
 import { heldNow, threatOpen } from "../../../runtime/standoff.js";
 import { behindHim } from "../../../runtime/takeover.js";
+import { holdOf } from "../../../runtime/theHouse.js";
 import { openVotes, sharesOf } from "../../../runtime/votes.js";
 import { leadsOf, liveWars } from "../../../runtime/wars.js";
 
@@ -40,7 +41,7 @@ export const waysOf = (world, place, { date = "", beats = [], player = "" } = {}
     if (held?.country === place) return way("take", "Take it", `The police have you till ${day(held.until)}`, { on: true, alert: true });
     if (made) { const [yours, theirs] = sharesOf(made, world).map((side) => Math.round(side.share)); return way("take", "Take it", `Demanded: ${yours} to ${theirs}, by ${day(made.date)}`, { on: true }); }
     if (threatOpen(world, place, date)) return way("take", "Take it", "They refused. Will you do what you said?", { on: true, alert: true });
-    if (doorsBehind(world, place).ready) return way("take", "Take it", "It can be yours from behind", { on: true });
+    if (doorsBehind(world, place, { house: holdOf(world, place, { date }).his }).ready) return way("take", "Take it", "It can be yours from behind", { on: true });
     const behind = behindHim(world, place, { date, player });
     return way("take", "Take it", `${behind.sum} behind you. It takes ${behind.takes}`);
   };

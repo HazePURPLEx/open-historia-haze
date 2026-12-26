@@ -22,6 +22,7 @@ import { addGameDays, compareGameDates, diffGameDays, formatGameDateReadable, is
 import { electionObligationOf } from "./electionSchedule.js";
 import { doorsBehind, withBehind, withoutBehind } from "./fromBehind.js";
 import { gripOf } from "./grip.js";
+import { holdOf } from "./theHouse.js";
 import { castOf } from "./inPower/index.js";
 import { withThe } from "./hisOffice.js";
 import { countriesHeLeads, frontedFor, hisOffices, leaderOf, samePerson, withOfficeGivenUp } from "./leadersChanged.js";
@@ -349,9 +350,10 @@ export const takeFromBehind = (world, { country: said = "", front = "" } = {}, {
   const country = aboutCountry(world, said), leader = country ? leaderOf(world, country).name : "", name = samePerson(front, player) ? "" : clean(front) || leader;
   if (!country) return { world, problem: "There's no country of that name." };
   if (countriesHeLeads(world, player).includes(country)) return { world, problem: `${upper(withThe(country))} is yours already.` };
-  if (!doorsBehind(world, country).ready) return { world, problem: "It takes politics and five more doors, open all over the country." };
+  const house = holdOf(world, country, { date }).his;
+  if (!doorsBehind(world, country, { house }).ready) return { world, problem: "It takes politics and five more doors, open all over the country." };
   if (!name) return { world, problem: "Say who fronts it for you." };
-  return { world: withBehind(samePerson(name, leader) ? world : withInFront(world, country, name, ""), country, name, date), note: `${upper(withThe(country))} is yours, with ${name} in front` };
+  return { world: withBehind(samePerson(name, leader) ? world : withInFront(world, country, name, ""), country, name, date, { house }), note: `${upper(withThe(country))} is yours, with ${name} in front` };
 };
 // He stands, or puts somebody up, or steps down, or gives a seat up, or, leading the country, calls its election: { world, note } or { world, problem }. `row`: a [STAND] line's
 // (powerLines.js) or the screen's. `mayWin`: from an Action of his, which may say that it is won.

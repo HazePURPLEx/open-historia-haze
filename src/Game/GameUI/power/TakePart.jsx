@@ -14,6 +14,7 @@ import { raceFor, takeFromBehind, withStand } from "../../../runtime/races.js";
 import { behindRace, heldNow, howNow, lawyerOf, threatOpen } from "../../../runtime/standoff.js";
 import { answerOf, THREATS, TO_DO_IT } from "../../../runtime/takeover.js";
 import { DOORS } from "../../../runtime/theWeb.js";
+import { holdOf } from "../../../runtime/theHouse.js";
 import { openVotes, sharesOf } from "../../../runtime/votes.js";
 import { useSaid } from "./useSaid.js";
 
@@ -42,7 +43,7 @@ function Behind({ behind }) {
 
 // His without a word: politics and five more doors open to him all over it (runtime/fromBehind.js). Whoever leads it stays in front, or somebody of his.
 function FromBehind({ world, place, when, mine, busy, write }) {
-  const [front, setFront] = useState(""), { doors, politics, others, ready } = doorsBehind(world, place), leader = leaderOf(world, place).name;
+  const [front, setFront] = useState(""), { doors, politics, others, ready } = doorsBehind(world, place, { house: holdOf(world, place, when).his }), leader = leaderOf(world, place).name;
   if (!doors.length) return null;
   return <div className="oh-take-said">
     <p><b>From behind</b> {ready ? <span>Your women have the doors that run it. Whoever leads it does as you say, and nobody knows.</span> : <span>Politics and five more doors open all over the country, and it&apos;s yours without a word.</span>}</p>

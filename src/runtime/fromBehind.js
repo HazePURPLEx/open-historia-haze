@@ -13,13 +13,15 @@ export const OTHERS = 5; // besides politics
 const list = (value) => (Array.isArray(value) ? value : []);
 const nowCalled = (world, country) => countryNow(world, country) || country;
 
-// The doors open to him all over a country: { doors: [ids], politics, others, ready }.
-export const doorsBehind = (world, country) => {
-  const open = world?.web && country ? doorsAtWork(world, { country }) : {}, doors = Object.keys(DOORS).filter((door) => open[door]?.level >= NATIONAL), politics = doors.includes("politics"), others = doors.length - Number(politics);
+// The doors open to him all over a country: { doors: [ids], politics, others, ready }. `house`: its House, or its inner circle, is his (theHouse.js
+// `holdOf`), which is politics too.
+export const doorsBehind = (world, country, { house = false } = {}) => {
+  const open = world?.web && country ? doorsAtWork(world, { country }) : {}, doors = Object.keys(DOORS).filter((door) => open[door]?.level >= NATIONAL || (door === "politics" && house)), politics = doors.includes("politics"), others = doors.length - Number(politics);
   return { doors, politics, others, ready: politics && others >= OTHERS };
 };
 const rowsOf = (world) => (world?.web ? list(normalizeWeb(world.web).behind).map((one) => ({ ...one, country: nowCalled(world, one.country) })) : []);
-export const withBehind = (world, country, front, date) => ({ ...world, web: { ...normalizeWeb(world.web), behind: [...rowsOf(world).filter((one) => one.country !== country), { country, front, since: rowsOf(world).find((one) => one.country === country)?.since || date }] } });
+// (`house`: politics was his there by its House, and is taken to be for as long as this is.)
+export const withBehind = (world, country, front, date, { house = false } = {}) => ({ ...world, web: { ...normalizeWeb(world.web), behind: [...rowsOf(world).filter((one) => one.country !== country), { country, front, since: rowsOf(world).find((one) => one.country === country)?.since || date, ...(house || rowsOf(world).find((one) => one.country === country)?.house ? { house: true } : {}) }] } });
 export const withoutBehind = (world, country) => ({ ...world, web: { ...normalizeWeb(world.web), behind: rowsOf(world).filter((one) => one.country !== country) } });
 // Those that are his so today: [{ country, front, behind: true }]. `leads(country)`: who leads it now; `same`: whether two names are one person.
-export const heldBehind = (world, leads, same) => rowsOf(world).flatMap(({ country, front }) => { const now = leads(country); return now && (same(now, front) || doorsBehind(world, country).ready) ? [{ country, front: now, behind: true }] : []; });
+export const heldBehind = (world, leads, same) => rowsOf(world).flatMap(({ country, front, house }) => { const now = leads(country); return now && (same(now, front) || doorsBehind(world, country, { house }).ready) ? [{ country, front: now, behind: true }] : []; });
