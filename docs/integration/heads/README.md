@@ -4,7 +4,7 @@
 
 His word, 26 Dec 03:22, when he had seen her: "Yeah its fine ok build it".
 
-**His head files are not in the repo.** It is public, and he hasn't said they may go on it. Without them everybody has our own face, as before. Claude E has Sophie's four files and gives them out when he says so.
+**Sophie's finished head is in the repo,** on his yes (26 Dec 03:39): `public/scene-maker/assets/people/sophie.head*`, four files, 1 MB. His original Meshy files never go in it. Each new head needs his yes too.
 
 ## What it does
 
