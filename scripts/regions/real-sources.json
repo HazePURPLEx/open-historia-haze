@@ -336,26 +336,56 @@
    "Aland Islands": [29000, 4.0, 47219]
   }
  },
- "Belarus (begun: the product of each region is still to be put in)": {
-  "people": "beginning of 2016, thousands, Belstat, Regions of the Republic of Belarus 2019, volume 1, table 1.3 (https://www.belstat.gov.by/upload/iblock/7a5/7a56006966ab801b8f3e2822d1be313e.pdf; the product is in its section 14.2, past character 100,000)",
+ "Belarus": {
+  "people": "beginning of 2016, Belstat, Regions of the Republic of Belarus 2019, volume 1, table 1.3 (https://www.belstat.gov.by/upload/iblock/7a5/7a56006966ab801b8f3e2822d1be313e.pdf)",
   "out": "ILO, %, 2016, the same",
+  "made": "thousand old roubles a head: the region's product in 2015, Belstat, January to December 2015 (https://www.belstat.gov.by/upload/iblock/f1f/anjav4ykm0apg7sq4vyrj0zcn87ygo4u.pdf), by its people",
   "regions": {
-   "Brest": [1387000, 7.2],
-   "Vitebsk": [1193500, 6.2],
-   "Gomel": [1422900, 7.3],
-   "Grodno": [1050100, 4.6],
-   "Minsk city": [1959800, 4.6],
-   "Minsk region": [1417400, 5.0],
-   "Mogilev": [1067700, 6.6]
+   "Minsk City": [1959800, 4.6, 115418],
+   "Gomel Region": [1422900, 7.3, 64114],
+   "Minsk Region": [1417400, 5.0, 95379],
+   "Brest Region": [1387000, 7.2, 57888],
+   "Vitebsk Region": [1193500, 6.2, 60946],
+   "Mogilev Region": [1067700, 6.6, 54262],
+   "Grodno Region": [1050100, 4.6, 65351]
   }
  },
- "Serbia (begun: people and out of work are still to be put in)": {
-  "made": "thousand dinars a head, 2015, regional product, Statistical Office of Serbia, Working Paper 103 (https://www.stat.gov.rs/media/2747/rd-103-gdp2016-eng.pdf); its 25 areas are there too, as value added",
+ "Serbia": {
+  "people": "30 June 2015 (without Kosovo), Statistical Office of Serbia, Municipalities and Regions 2016 (https://publikacije.stat.gov.rs/G2016/PdfE/G20162020.pdf)",
+  "out": "%, 2016, its labour force survey: the rate of 2017 less its change since 2016 (https://publikacije.stat.gov.rs/G2018/PdfE/G20185634.pdf)",
+  "made": "dinars a head, 2015, its Working Paper 103 (https://www.stat.gov.rs/media/2747/rd-103-gdp2016-eng.pdf)",
   "regions": {
-   "Belgrade": [947],
-   "Vojvodina": [561],
-   "Sumadija and Western Serbia": [411],
-   "Southern and Eastern Serbia": [374]
+   "Sumadija and Western Serbia": [1972183, 14.7, 411000],
+   "Vojvodina": [1891701, 15.2, 561000],
+   "Belgrade City": [1679895, 15.6, 947000],
+   "Southern and Eastern Serbia": [1551604, 15.8, 374000]
+  }
+ },
+ "Croatia": {
+  "people": "1 January 2016, Eurostat, as the Czech Statistical Office prints it (https://www.czso.cz/documents/10180/46173143/37000217120105.pdf)",
+  "out": "%, registered, 31 March 2016, Croatian Bureau of Statistics, Statistical Information 2017 (https://podaci.dzs.hr/media/4pepgkzq/statinfo2017.pdf), times 13.1 / 16.9: nobody counts the counties by survey, so they are brought to the country's own rate by survey; Zagreb's and its county's by their people",
+  "made": "kuna a head, 2015, Croatian Bureau of Statistics, as the chamber of commerce prints it (https://www.hgk.hr/documents/bdp-po-zupanijama-u-2015-godini-final25ad8955342dfa.pdf); Zagreb's and its county's by their people",
+  "regions": {
+   "Greater Zagreb": [1116800, 7.9, 119206],
+   "Split-Dalmatia": [452800, 18.7, 62290],
+   "Osijek-Baranja": [292500, 22.3, 64019],
+   "Primorje-Gorski Kotar": [290600, 10.1, 97177],
+   "Istria": [207900, 6.5, 100635],
+   "Varazdin County": [171300, 7.4, 67506],
+   "Zadar County": [169900, 12.4, 65475],
+   "Vukovar-Srijem": [167700, 23.0, 47446],
+   "Sisak-Moslavina": [158800, 25.0, 58777],
+   "Brod-Posavina": [149800, 21.0, 45368],
+   "Krapina-Zagorje": [128500, 11.3, 52405],
+   "Dubrovnik-Neretva": [122300, 14.2, 81554],
+   "Karlovac County": [121300, 16.4, 60932],
+   "Bjelovar-Bilogora": [112800, 21.3, 55868],
+   "Medimurje": [112400, 9.4, 68706],
+   "Koprivnica-Krizevci": [111800, 12.9, 66894],
+   "Sibenik-Knin": [103600, 17.4, 63095],
+   "Virovitica-Podravina": [79900, 25.3, 44528],
+   "Pozega-Slavonia": [72800, 17.7, 46119],
+   "Lika-Senj": [47200, 17.3, 62058]
   }
  },
  "Norway": {

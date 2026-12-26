@@ -489,5 +489,42 @@
   "Schwyz and Glarus": "Glarus",
   "Jura": "Delemont",
   "Uri": "Altdorf"
+ },
+ "Belarus": {
+  "Minsk City": "Minsk",
+  "Gomel Region": "Homel,Chachersk,Dobrush,Azarychy,Rechytsa,Sasnovy Bor,Uvaravichy,Zhlobin,Narowlya,Khojniki,Yelsk,Brahin,Loyew,Mazyr,Zhytkavichy,Lechytsy,Pyetrykaw",
+  "Minsk Region": "Barysaw,Byerazino,Krupki,Zhodzina,Lahojsk,Maladzyechna,Svir,Vileyka,Kletsk,Kapyl,Staryya Darohi,Sluck,Uzda,Haradzeya,Stowbtsy,Smilavichy,Fanipal,Salihorsk,Lyuban,Valozhyn",
+  "Brest Region": "Brest (Belarus),Stolin,Luminiec,Lyakhavichy,Baranavichy,Pinsk,Antopal,Hantsavichy,Biaroza,Kosava,Ivanava,Pruzhany,Kobryn,Zhabinka,Malaryta,Vysokaye",
+  "Vitebsk Region": "Vitsebsk,Obal,Haradok,Polatsk,Rasony,Asvyeya,Pastavy,Padsville,Braslaw,Orsha,Chasniki,Lyepyel,Liozna,Byahoml",
+  "Mogilev Region": "Mahilyow,Khotsimsk,Cherykaw,Slawharad,Krychau,Bychau,Horki,Klichaw,Babruysk,Hlusk,Tatarka",
+  "Grodno Region": "Hrodna,Smarhon,Voranava,Ashmyany,Astravyets,Slonim,Zelva,Dziatlava,Mir,Iwye,Lyubcha,Lida,Astryna,Porazava,Vyalikaya,Krasnasyelksi,Masty"
+ },
+ "Serbia": {
+  "Sumadija and Western Serbia": "Kragujevac,Valjevo,Krupanj,Cacak,Uzice,Krusevac,Paracin,Novi Pazar",
+  "Vojvodina": "Novi Sad,Senta,Palic,Ruma,Vrsac,Zitiste,Sombor",
+  "Belgrade City": "Belgrade",
+  "Southern and Eastern Serbia": "Nis,Negotin,Kucevo,Smederevo,Boljevac,Prokuplje,Medvedja,Pirot,Vranje"
+ },
+ "Croatia": {
+  "Greater Zagreb": "Zagreb",
+  "Split-Dalmatia": "Split,Brac",
+  "Osijek-Baranja": "Osijek",
+  "Primorje-Gorski Kotar": "Rijeka,Cres,Krk",
+  "Istria": "Pula",
+  "Varazdin County": "Ivanec",
+  "Zadar County": "Obrovac",
+  "Vukovar-Srijem": "Vinkovci",
+  "Sisak-Moslavina": "Sisak",
+  "Brod-Posavina": "Nova Gradiska",
+  "Krapina-Zagorje": "Krapina",
+  "Dubrovnik-Neretva": "Dubrovnik",
+  "Karlovac County": "Karlovac",
+  "Bjelovar-Bilogora": "Garesnica",
+  "Medimurje": "Cakovec",
+  "Koprivnica-Krizevci": "Koprivnica",
+  "Sibenik-Knin": "Skradin",
+  "Virovitica-Podravina": "Slatina",
+  "Pozega-Slavonia": "Pozeca",
+  "Lika-Senj": "Gospic"
  }
 }
