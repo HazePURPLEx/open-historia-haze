@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/people/pillow.js (docs/integration/looks-130/trial-pillow.md).
+  {
+    id: "2026-12-hair-in-bed",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Long hair that lies down with her",
+      items: [
+        "When she lies on her back, long hair comes down beside her head and lies there, instead of standing up over her chest.",
+        "Braids come down too, each in one piece, and it all stays down when she turns her head to whoever lies beside her.",
+        "It does so on the bed, the sofa and the floor. When she sits up, it hangs as before.",
+      ],
+    }],
+  },
   // GameUI/makerReady.js, SceneMaker/js/page/seats.js, SceneMaker/js/move/face.js (docs/integration/three-scene-fixes).
   {
     id: "2026-12-scenes-sit-and-kiss",
