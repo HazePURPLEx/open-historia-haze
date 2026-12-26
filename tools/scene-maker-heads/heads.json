@@ -9,5 +9,6 @@
   "woman-28-east-asian-1": {"name": "Mina", "who": "her", "nostrils": [0.028, 0.3193, 0.2], "sides": 0.15},
   "woman-27-south-asian-1": {"name": "Anika", "who": "her", "mouth": [0.109, 0.1873], "chin": -0.004, "shadow": 0.5},
   "woman-27-white-1": {"name": "Clara", "who": "her", "nostrils": [0.0296, 0.3366, 0.2], "sides": 0.15},
-  "woman-28-white-1": {"name": "Astrid", "who": "her", "mouth": [0.1157, 0.2085], "nostrils": [0.0302, 0.2975, 0.2], "sides": 0.05, "shadow": 0.4, "tint": {"iris": [1.25, 1.2, 1.32], "lips": [1.12, 1.18, 1.16]}}
+  "woman-28-white-1": {"name": "Astrid", "who": "her", "mouth": [0.1157, 0.2085], "nostrils": [0.0302, 0.2975, 0.2], "sides": 0.05, "shadow": 0.4, "tint": {"iris": [1.25, 1.2, 1.32], "lips": [1.12, 1.18, 1.16]}},
+  "woman-30-south-asian-1": {"name": "Leila", "who": "her", "mouth": [0.105, 0.248], "shadow": 0.85, "nostrils": [0.0301, 0.3646, 0.2], "sides": 0.15, "tone": [[231, 163, 123], [218, 149, 111]], "tint": {"iris": [1.7, 1.6, 1.6], "lips": [1.18, 1.28, 1.28]}}
 }
