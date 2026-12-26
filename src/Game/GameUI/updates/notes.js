@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The editor gone through, button by button (job 130): GameUI/sceneStage.jsx, scene.jsx, useEscape.js, SceneMaker/js/page.
+  {
+    id: "2026-12-editor-tidied",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "The editor, put right",
+      items: [
+        "Escape in the editor no longer throws away what you've changed and shuts the page behind it.",
+        "Before a scene, Escape takes you back to the page you came from.",
+        "When you leave without saving how you look, the question is about you.",
+      ],
+    }],
+  },
   // SceneMaker/js/parts/pieces.js, SceneMaker/js/page/tools.js (docs/integration/heads).
   {
     id: "2026-12-heads-mended",

@@ -18,3 +18,10 @@ test("the big windows make room for the Advisor when he opens it beside them", (
   const css = readFileSync(new URL("./characterScreen.jsx", import.meta.url), "utf8");
   assert.match(css, /\.ohc-screen \{[^\n]*right: calc\(0\.5rem \+ var\(--oh-right-drawer-safe-offset, 0px\)\)/);
 });
+
+test("what opens over a window keeps Escape to itself: the scene maker, a scene's start and the night (B-493)", () => {
+  const shut = [], under = opened(() => { shut.push("the window"); }), over = opened(() => {});
+  assert.equal(pressed(key()), true); assert.deepEqual(shut, []); over(); assert.equal(pressed(key()), true); assert.deepEqual(shut, ["the window"]); under();
+  const of = (file, name) => { const text = readFileSync(new URL(file, import.meta.url), "utf8"), at = text.indexOf(`export const ${name} = (`); assert.ok(at > 0, name); return text.slice(at, at + 900); };
+  for (const [file, name] of [["./sceneStage.jsx", "SceneMakerWindow"], ["./scene.jsx", "SceneScreen"], ["./scene.jsx", "SceneStart"]]) assert.match(of(file, name), /useEscape\(/, name);
+});
