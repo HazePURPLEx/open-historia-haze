@@ -9,6 +9,7 @@ import { areaUnder, paintTurf } from "./turfOver.js";
 import { createWarScene } from "./warScene.js";
 import { groundOn, NEAREST, putGround, watchGround } from "./ground.js";
 import { createNetLayer } from "./netLayer.js";
+import { netMarkUnder } from "./netMarks.js";
 
 const NET_MS = 33, FLY_MS = 520, LIFT_MS = 170, PULSE_MS = 1500, CLICK_PX = 8;
 // A country that would fill the screen from less than this much nearer is big enough as it is; and how clear of a card's edge a place is kept.
@@ -39,7 +40,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (ground !== grounded) { grounded = ground; globalThis.document?.documentElement?.classList?.toggle("oh-flat-ground", ground); }
     if (ground) putGround(view);
     if (shown.net) {
-      lives = []; squads = []; view.homeAt = view.named = null;
+      lives = []; squads = []; view.homeAt = view.named = view.netAt = null;
       (wires ??= createNetLayer()).paint(g, model, view, { net: shown.net, seen: shown.seen, risk: shown.risk, into: shown.into, towns: shown.towns, names, off: off(), redraw: draw });
       drawMen();
       onDraw?.(performance.now() - from);
@@ -135,7 +136,9 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   // (From far off his own country is small: anywhere close by that is nobody else's land counts as it.)
   const exact = (px, py) => provinceAt(model, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y);
   const his = (px, py) => { const at = view.homeAt; return at && px > at[0] && px < at[2] && py > at[1] && py < at[3] ? model.country.get(shown.home)?.provinces[0] || null : null; };
-  const under = (px, py, near = 12) => (model ? (view.homeAt && exact(px, py)) || his(px, py) || provinceAt(model, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y, near / view.k) : null);
+  // (And a small one's gold mark, which stands off its land, is that country: netMarks.js.)
+  const marked = (px, py) => { const mark = netMarkUnder((view.netAt || []).filter(({ away }) => away), [px, py]); return (mark && model.country.get(mark.name)?.provinces[0]) || null; };
+  const under = (px, py, near = 12) => (model ? marked(px, py) || (view.homeAt && exact(px, py)) || his(px, py) || provinceAt(model, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y, near / view.k) : null);
 
   // What a press on the Net is on: a country by its ring, or by its land.
   const onWires = (px, py) => { const ring = wires?.ringAt([px, py]); return (ring && model?.country.get(ring)?.provinces[0]) || under(px, py); };
