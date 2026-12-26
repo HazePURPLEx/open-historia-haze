@@ -20,9 +20,9 @@ The first example is commit `39ae4e105`.
 
 The clothes were made with their edge standing off the shoulder beside the neck, up to 15 mm with the cloth's own thickness, and the skin under that edge was drawn in by another 6 mm: one looked into the dark between them. It was there before the new necks too. Now `layDown` (`people/nape.js`, used in `#fit`) lays tops and dresses down on the skin as it is, about 4 mm with the thickness, less and less towards arms and chest; and the skin there is hardly drawn in while the arms hang, and as far as before when one is lifted (`tucked` in `materials.js`). About a third of a millisecond a garment. No file is changed.
 
-Looked at: all ten of her tops and five of her dresses, all ten of his tops, thin, heavy and strong, a turned and a bent head, arms half up and straight out, a blazer, a coat and a hug, a dance and a kiss beside the same moments without it. Clothes with a standing collar, a hood or a roll neck are left as they were. The chemise, the dressing gowns and his jackets were not looked at one by one.
+Looked at: all ten of her tops and five of her dresses, all ten of his tops, thin, heavy and strong, a turned and a bent head, arms half up and straight out, a blazer, a coat and a hug, a dance and a kiss beside the same moments without it. Clothes with a standing collar, a hood or a roll neck are left as they were. The chemise, a dressing gown on each of them, her leather jacket and his coat were looked at after his yes; a speck of skin that came through the jumper under her jacket is mended.
 
-The test version (`3195714e3`) is taken in on this branch.
+**He said yes to all of it on 26 December 2026, 18:48:** the new necks for everyone, shorter for women, with the gap closed, and Amara with them. The notice is `2026-12-better-necks`, seen in the game. The test version (`fbebf86c8`) is taken in on this branch.
 
 ## What made them look poor
 
@@ -44,4 +44,4 @@ The test version (`3195714e3`) is taken in on this branch.
 
 - With both arms straight out to the sides, the skin beside a thin strap shows small torn points. It was torn there before too, a little less.
 - Sophie's small fleck under the back of the jaw is there with and without this, so not from the join. Four stray points float beside her neck in her file, a speck in some pictures; also there before.
-- Nothing was seen on a real graphics card, and only those three holds were looked at, not people lying down or carried.
+- Nothing was seen on a real graphics card. Besides those three holds, being carried and lying together three ways in bed were looked at beside the test version: nothing is out of place. The full suite and the build were not run.
