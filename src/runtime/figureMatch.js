@@ -31,12 +31,12 @@ export const figureOf = (character, { shape = {}, look = {} } = {}) => {
 export const himAsSaid = (character, name, date = "") => figureOf(character, anybody("him", name, { age: ageOn(character?.born, date) }));
 // agesIn (sceneMoves.js) with him in it: `him()`, his look where he has made none.
 export const looksHere = (world, you, date) => Object.assign(agesIn(world, date), { him: () => (you && world?.character ? himAsSaid(world.character, you, date) : null) });
-// What the maker is asked to keep: { id, value }. His card there, by his name in this game, or a new one. The small picture on it is of the old
-// figure, so it goes, unless it is a photo of his own.
+// What the maker is asked to keep: { id, value }. His card there, by his name in this game, or a new one. The small picture on it and his
+// face (page/folk.js) are of the old figure, so they go, unless the picture is a photo of his own.
 export const matchedFigure = (character, { made = [], you = "", at = 0 } = {}) => {
   const now = hereNow({ made, you }).him; if (!now) return null;
   const card = made.find((one) => one.id === now.id); let was = {}; try { was = typeof card?.what === "string" ? JSON.parse(card.what) : card?.what || {}; } catch { /* a new one */ }
-  const what = { ...was, who: "him", name: now.name, npc: now.npc, ...figureOf(character, now) };
+  const what = { ...was, who: "him", name: now.name, npc: now.npc, ...figureOf(character, now), face: undefined };
   return { id: now.id || `p${at.toString(36)}`, value: { name: now.name, at, picture: was.own ? card.picture || "" : "", what: JSON.stringify(what) } };
 };
 // Pressed. Throws where the maker can't be reached: nothing is changed then.

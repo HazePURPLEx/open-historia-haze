@@ -1,11 +1,17 @@
 /*! Open Historia — his own photo in the place of somebody's initials © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useEffect, useRef, useState } from "react";
-import { dropPhoto, keepPhoto, usePhoto } from "../../../runtime/personPhotos.js";
+import { dropPhoto, keepPhoto, useOwnFace, usePhoto } from "../../../runtime/personPhotos.js";
 
 // Goes inside whatever round the initials are in, and fills it.
+const Filled = ({ photo }) => <img alt="" src={photo} draggable={false} style={{ borderRadius: "inherit", display: "block", height: "100%", objectFit: "cover", objectPosition: "50% 20%", width: "100%" }} />;
 export function PhotoOr({ name, children }) {
   const photo = usePhoto(name);
-  return photo ? <img alt="" src={photo} draggable={false} style={{ borderRadius: "inherit", display: "block", height: "100%", objectFit: "cover", objectPosition: "50% 20%", width: "100%" }} /> : children;
+  return photo ? <Filled photo={photo} /> : children;
+}
+// His own round, on his own pages.
+export function OwnFaceOr({ name, children }) {
+  const photo = useOwnFace(name);
+  return photo ? <Filled photo={photo} /> : children;
 }
 
 const Camera = () => <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.2" r="3.3" /></svg>;
