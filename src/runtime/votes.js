@@ -23,7 +23,6 @@ import { statsAtWork } from "./yourStats.js";
 import { getPoliticalProfile } from "./politicalActors.js";
 import { applyPoliticalActorOperation } from "./politicalActorOps.js";
 import { leaderOf, leadersInEvents, samePerson } from "./leadersChanged.js";
-import { resolveScriptedPolityIdentity } from "./polityIdentity.js";
 import { seenColour } from "./partyColour.js";
 import { isPowerLine, readPowerLine } from "./powerLines.js";
 import { mapKnown, placeNamed } from "./regions/provinces.js";
@@ -31,6 +30,7 @@ import { withThe } from "./hisOffice.js";
 import { castIn } from "./regions/real.js";
 import { electorsOf } from "./regions/votesHere.js";
 import { keptOf } from "./leadersKept.js";
+import { countryNow, homeNow } from "./countryNow.js";
 import { pushedBy } from "./politicsDoor.js";
 import { heldText, nextStop, soonIfAhead, standoffText, wantedOn } from "./standoff.js";
 import { afterRace, governed, ledBy, normalizeRace, partyText, raceDay, racesOf, raceVote, seatsText, withLaterIn, withStand } from "./races.js";
@@ -111,9 +111,7 @@ const sayOf = (vote, name) => vote.sides.find((side) => side.name === name)?.sho
 // The country a vote began in, by the name its figures have.
 const bornIn = (vote) => (VOTES.find((one) => one.id === vote.id) || laterVote(vote.race?.later) || vote.race).country;
 const standing = (vote) => vote.sides.filter((side) => !side.rest);
-// A country by the name it goes by now, or "" where there is no such country any more.
-export const countryNow = (world, name) => (clean(name) ? resolveScriptedPolityIdentity(world, clean(name)) : "");
-export const homeNow = (world) => countryNow(world, world?.person?.home);
+export { countryNow, homeNow };
 
 const normalizePush = (vote, raw) => {
   const side = sideOf(vote, raw?.side), size = fold(raw?.size), points = num(raw?.points);

@@ -13,6 +13,7 @@
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
 import { keepLive } from "./keepLive.js";
 import { helpsCompanies, techAtWork, withTechBoost } from "./techAtWork.js";
+import { sellsMore } from "./moneyDoors.js";
 import { statsAtWork } from "./yourStats.js";
 import { withNamesFollowed } from "./companyNames.js";
 import { toldOnce } from "./toldOnce.js";
@@ -648,10 +649,11 @@ export const businessTrade = (venture, days, regulars = venture.audience, { gain
   const weeks = Math.max(0, days) / 7;
   const months = Math.max(0, days) / 30;
   // (Good times at a place, which has only so much room for regulars: so many more than those come. goodTimes.js.)
-  const customers = regulars * (isPlace(venture) ? boost?.times || 1 : 1);
+  // (`sells`: what a woman of his in business brings it, in all it sells. moneyDoors.js.)
+  const customers = regulars * (isPlace(venture) ? boost?.times || 1 : 1) * (boost?.sells || 1);
   const capacity = capacityOf(venture, boost);
   const limit = capacity === Infinity ? Infinity : capacity * weeks;
-  const wantedSales = venture.sale > 0 ? Math.max(0, gained) : 0;
+  const wantedSales = venture.sale > 0 ? Math.max(0, gained) * (boost?.sells || 1) : 0;
   const sales = Math.min(wantedSales, limit);
   const wanted = Math.max(0, customers) * (venture.orders ?? 0) * weeks;
   const served = Math.min(wanted, Math.max(0, limit - sales));
@@ -733,8 +735,10 @@ export const venturesOwners = (world, player = "") => {
   const known = { him: [oneLine(player, 100), ...companies].filter(Boolean), identities, held }, supplied = Object.entries(suppliedIn(world?.ventures, known)).map(([id, one]) => [id, one.part]);
   const tech = techAtWork(world), knows = helpsCompanies(tech);
   // (And what he is himself: Business, Leadership and his life as the Architect, yourStats.js.)
+  // (And a woman of his in business, where each is: moneyDoors.js.)
+  const sells = sellsMore(world, world?.ventures?.ventures);
   const { growth, staff, costs } = statsAtWork(world), counts = [growth, staff, costs].some((by) => by !== 1);
-  return { ...known, accounts, boosts, ...(knows ? { tech, from: oneLine(world?.person?.home, 100) } : {}), ...(counts ? { self: { growth, staff, costs } } : {}), ...(doorSays("startsBigger", world) > 1 ? { launch: doorSays("startsBigger", world) } : {}), ...(supplied.length ? { supplied: Object.fromEntries(supplied) } : {}), ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}), ...(Object.keys(times).length ? { times, home: oneLine(world?.person?.home, 100) } : {}) };
+  return { ...known, accounts, boosts, ...(knows ? { tech, from: oneLine(world?.person?.home, 100) } : {}), ...(counts ? { self: { growth, staff, costs } } : {}), ...(Object.keys(sells).length ? { sells } : {}), ...(doorSays("startsBigger", world) > 1 ? { launch: doorSays("startsBigger", world) } : {}), ...(supplied.length ? { supplied: Object.fromEntries(supplied) } : {}), ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}), ...(Object.keys(times).length ? { times, home: oneLine(world?.person?.home, 100) } : {}) };
 };
 // What its owning company's directors do for it (companyBoost): NO_BOOST unless a company with an account owns it.
 export const boostOf = (venture, owners = null) => {
@@ -750,7 +754,8 @@ export const boostOf = (venture, owners = null) => {
   // (Good times where it trades: so many more customers.)
   const known = owners?.tech && ownerOf(venture, owners) !== "other" ? withTechBoost(cheaper, owners.tech, { abroad: Boolean(venture?.country) && fold(venture.country) !== fold(owners.from), online: Boolean(VENTURE_KINDS[venture?.kind]) && !VENTURE_KINDS[venture.kind].type && !["business", "other"].includes(venture.kind), kind: venture?.kind === "music" ? "music" : venture?.kind === "book" ? "books" : isClientWork(venture) ? "clients" : "" }) : cheaper;
   const his = owners?.self && ownerOf(venture, owners) !== "other" ? { ...known, growth: (known.growth || 1) * owners.self.growth, capacity: (known.capacity || 1) * owners.self.staff, costs: (known.costs || 1) * owners.self.costs } : known;
-  return more ? { ...his, times: 1 + more } : his;
+  const sells = owners?.sells?.[venture?.id], sold = sells && ownerOf(venture, owners) !== "other" ? { ...his, sells } : his;
+  return more ? { ...sold, times: 1 + more } : sold;
 };
 // His share of a business, 0 to 1: as set, else by who owns it.
 export const shareOf = (venture, owners = null) => {

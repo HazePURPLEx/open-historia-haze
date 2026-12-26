@@ -23,6 +23,9 @@ export const GIVES = Object.freeze({
   science: ["", "Her lab works for you on what you research with no lab of your own.", "Research there goes 10% faster.", "Research there goes 15% faster in place of 10%.", "Research goes 20% faster everywhere in place of that, and going up on others' rockets costs you nothing."],
   politics: ["", "What you do for a side in a vote counts 10% more there.", "20% more in her whole region.", "30% more in her whole country, and a law you want there is put forward.", "The same in every country."],
   media: ["", "The local press there always says yes to you.", "Papers in her whole region need 5 less of a story to say yes.", "Papers in her whole country need 15 less, and a piece that would have gone badly comes out fair.", "The world's press too."],
+  money: ["", "A mortgage there costs you a tenth less in interest.", "Investors pay 10% more for your companies in her whole region.", "They pay 30% more in her whole country.", "10% more again, in every country."],
+  business: ["", "Your companies there sell 10% more.", "20% more in her whole region.", "30% more in her whole country.", "Your companies abroad sell 20% more."],
+  crime: ["", "That borough is 10% cheaper to take, and your dealers there sell 10% more.", "20% in her whole region.", "30% in her whole country, and the black market there is 30% cheaper.", "The black market is as cheap wherever you are."],
 });
 
 function OwnClass({ busy, write, onMade }) {

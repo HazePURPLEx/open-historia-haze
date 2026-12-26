@@ -30,7 +30,7 @@ import { placeNamed, placeWithin, tableProvince } from "./regions/provinces.js";
 import { countryNamed } from "./regions/whereSaid.js";
 import { sceneGate } from "./sceneGate.js";
 import { areaById, areaNamed } from "./turf/areas.js";
-import { countryNow } from "./votes.js";
+import { countryNow } from "./countryNow.js";
 import { barValue } from "./yourStats.js";
 
 // --- Every figure of it (the planner's own: a change is one line) --------------------------------------------------------------------------

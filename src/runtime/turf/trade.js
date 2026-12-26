@@ -14,6 +14,7 @@ import { normalizeCharacter } from "../character.js";
 import { drugById } from "../drugs.js";
 import { areaById, CITIES, gangById } from "./areas.js";
 import { cityGround, gangsOf, payFor, withGangs } from "./ground.js";
+import { dealersBy } from "../moneyDoors.js";
 import { statsAtWork } from "../yourStats.js";
 
 // How many of each a dealer sells in a day. Half of what he takes pays for him and for the drugs; the other half is his boss's.
@@ -105,13 +106,13 @@ export const endTrade = (world, id) => {
 // --- What it brings -------------------------------------------------------------------------------------------------------------
 // Whose money it is that a borough brings: "" for his own, or the identity's who runs it.
 const runnerIn = (world) => { const c = normalizeCharacter(world.character); return (area) => c.identities.find((one) => one.name === c.turf.find((piece) => piece.area === area && piece.status !== "lost")?.runBy)?.name || ""; };
-// (A dealer sells more for a name people know: his Street name, yourStats.js.)
-export const dealerBrings = (world, drug) => round(dealerMonth(drug) * statsAtWork(world).dealers);
+// (A dealer sells more for a name people know: his Street name, yourStats.js. More again where a woman of his in crime is: moneyDoors.js.)
+export const dealerBrings = (world, drug, area = "") => round(dealerMonth(drug) * statsAtWork(world).dealers * dealersBy(world, area));
 // What each brings in a month, on streets that are his now: [{ kind: "dealer" | "racket" | "house", area, month, since, until }].
 const earning = (world) => {
   const his = heldAreas(world), { dealers, rackets, houses, women } = tradeOf(world);
   return [
-    ...dealers.map((one) => ({ kind: "dealer", area: one.area, month: dealerBrings(world, one.drug), since: one.since })),
+    ...dealers.map((one) => ({ kind: "dealer", area: one.area, month: dealerBrings(world, one.drug, one.area), since: one.since })),
     ...rackets.map((one) => ({ kind: "racket", area: one.area, month: racketMonth(one.kind, one.area), since: one.since })),
     ...women.filter((one) => houses.some((house) => house.area === one.area)).map((one) => ({ kind: "house", area: one.area, month: hisFromHer, since: one.since, until: one.until })),
   ].filter((one) => his.has(one.area));
