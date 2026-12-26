@@ -65,7 +65,7 @@ const bringer = (world, id) => womanOf(world, id) || homeIntroducers(world).find
 export const introductionsOf = (world) => list(normalizeWeb(world?.web).brought).flatMap((one) => { const her = one.met || one.over ? null : bringer(world, one.by); return her ? [{ ...one, her }] : []; });
 const placeText = ({ area, town, province, country }) => town || (area ? province.split("|")[1] : "") || province.split("|")[1] || country;
 // What she would be, as he might class her: { class, level, place }.
-export const introducedAs = (world, { by, way }) => { const her = womanOf(world, by), home = her ? null : homeIntroducers(world).find((one) => one.id === by) || (homeOne(world, by) && { place: placeFrom("") }); return home ? { class: "", level: 0, place: home.place } : her ? { class: Object.hasOwn(DOORS, way) ? way : her.class, level: way === "up" ? Math.min(WORLD, her.level + 1) : her.level, place: her.place } : null; };
+export const introducedAs = (world, { by, way, abroad }) => { const her = womanOf(world, by), home = her ? null : homeIntroducers(world).find((one) => one.id === by) || (homeOne(world, by) && { place: placeFrom("") }); return home ? { class: "", level: 0, place: home.place } : her ? { class: Object.hasOwn(DOORS, way) ? way : her.class, level: way === "up" ? Math.min(WORLD, her.level + 1) : her.level, place: abroad ? placeFrom(abroad) || her.place : her.place } : null; };
 // The words for "Somebody new, who fits this" (foundPeople.js), by which his own AI makes her up when he presses it. In English, as he might have typed them.
 // i18n-ignore-start: told to the AI.
 export const introductionWords = (world, one) => {
@@ -128,7 +128,7 @@ const decided = (world, date, beats) => {
     if (since(lastOf(her), date) < her.every || introductionsOf(world).some((one) => one.by === her.id)) continue;
     room ??= roomToAsk(world, { date });
     if (room <= 0) break;
-    room -= 1; ops.push({ do: "bring", id: her.id, way: her.brings || "beside" });
+    room -= 1; ops.push({ do: "bring", id: her.id, way: her.brings || "beside", ...(her.abroad ? { abroad: her.abroad } : {}) });
   }
   for (const her of women.filter((one) => doesJob(one, "rise"))) if ((her.class || her.into) && her.level < WORLD && (!her.four || (her.level && !placeMissing(her.level + 1, her.place))) && since(her.risen || her.jobSince, date) >= risesIn(world, her.id)) ops.push({ do: "rise", id: her.id, level: her.level + 1 });
   for (const her of women.filter((one) => doesJob(one, "watch"))) {
@@ -149,7 +149,7 @@ const IN = (world, one) => { const as = introducedAs(world, one), door = classOf
 const did = (world, op, date) => {
   const her = op.do === "bring" ? bringer(world, op.id) : womanOf(world, op.id), web = normalizeWeb(world.web), job = { bring: "introduce", rise: "rise", find: "watch", hear: "watch" }[op.do];
   if (!her) return null;
-  if (op.do === "bring") { const one = { id: `brought-${her.id}-${date}`, by: her.id, date, way: op.way }; return { world: withWeb(world, { brought: [...list(web.brought).filter((each) => each.id !== one.id && ((!each.met && !each.over) || since(each.date, date) < 2 * EVERY)), one] }), title: `${her.name} knows somebody`, says: `There is a woman he should meet, ${IN(world, one)}. She'll bring them together when he says so.` }; }
+  if (op.do === "bring") { const one = { id: `brought-${her.id}-${date}`, by: her.id, date, way: op.way, ...(op.abroad ? { abroad: op.abroad } : {}) }; return { world: withWeb(world, { brought: [...list(web.brought).filter((each) => each.id !== one.id && ((!each.met && !each.over) || since(each.date, date) < 2 * EVERY)), one] }), title: `${her.name} knows somebody`, says: `There is a woman he should meet, ${IN(world, one)}. She'll bring them together when he says so.` }; }
   if (op.do === "rise") return op.level <= her.level ? null : { world: withWoman(world, her.id, { level: op.level, ...(her.class ? {} : { class: her.into }), ...(her.four ? { risen: date } : her.job === job ? { jobSince: date, ...(op.level >= WORLD ? { job: "open" } : {}) } : {}) }), title: `${her.name} has risen`, says: her.level === 0 ? `She has a place of her own now, in ${classOf(world, her.class || her.into).name.toLowerCase()}, in ${placeText(her.place)}.` : `In ${classOf(world, her.class).name.toLowerCase()}, ${op.level >= WORLD ? "her word counts anywhere in the world" : `she is ${LEVELS[op.level].toLowerCase()} now`}.` };
   if (op.do === "find") { const of = womanOf(world, op.of); return of && { world: withWeb(world, { finds: [...list(web.finds).filter((one) => since(one.date, date) < 2 * EVERY || !womanOf(world, one.of)?.learned[one.key]), { by: her.id, of: of.id, key: op.key, date }] }), title: `${her.name} has found something out`, says: `She knows ${FOUND_OUT[op.key].replace("she", of.name)} now.` }; }
   return { world: withWeb(withWoman(world, her.id, { told: date }), { heard: [...list(web.heard), op.key] }), title: `${her.name} has heard something`, says: op.says };

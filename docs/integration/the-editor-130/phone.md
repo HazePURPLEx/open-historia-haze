@@ -6,7 +6,7 @@
 
 | | What is wrong | What I'd do |
 |---|---|---|
-| **1** | **Scrolling changes the body (B-188).** The sliders are as wide as the panel, so a finger that scrolls it starts on one, and that slider jumps to the finger: "Abs" went from 0 to 0.79 on a swipe up. | A plain fault: a slider moves when the finger goes sideways, or on a tap. **Mended on `editor/phone`.** |
+| **1** | **Scrolling changes the body (B-503).** The sliders are as wide as the panel, so a finger that scrolls it starts on one, and that slider jumps to the finger: "Abs" went from 0 to 0.79 on a swipe up. | A plain fault: a slider moves when the finger goes sideways, or on a tap. **Mended on `editor/phone`.** |
 | **2** | **It opens on him with his face under the buttons.** Head and glasses are behind Undo and Redo, till he picks Face or turns the picture. | Leave the height of the top row free above his head. Changes what he sees first: waits for his yes. |
 | **3** | **Shape tells him to use "the right button" and "the wheel".** A phone has neither. Two fingers turn him and come nearer, and nothing says so. | The words for a phone. **Mended on `editor/phone`.** |
 | **4** | **"How t…"** The title "How they look" is cut, beside two buttons that can't be pressed yet. | Leave the title out at this width, or give it the room of Undo and Redo until they do something. |
