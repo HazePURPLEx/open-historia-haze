@@ -1,12 +1,14 @@
 /*! Open Historia — tests for the Architect's web © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Run the tests: node --test src/runtime/theWeb.test.js
 import test from "node:test";
+import { ageOn } from "./ages.js";
+import { withSaidAge } from "./saidAge.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CIRCLE_MOST } from "./circle.js";
 import { withRecord } from "./household.js";
 import { undoRecordChange, withRecordChange } from "./recordChanges.js";
-import { CLOSE, DOORS, HIS, INSIDE, LOCAL, NATIONAL, REGIONAL, STUDIED, TEMPTED, WORLD, classed, doorAt, doorsAtWork, introducedBy, normalizeWeb, offWeb, openDoors, placeFrom, putOnWeb, warmed, withClass, withJob, withLearned, withoutClass, womanOf, womenOf } from "./theWeb.js";
+import { CLOSE, DOORS, HIS, INSIDE, LOCAL, NATIONAL, REGIONAL, STUDIED, TEMPTED, WORLD, classed, doorAt, doorsAtWork, introducedBy, normalizeWeb, offWeb, openDoors, placeFrom, putOnWeb, warmed, webGate, withClass, withJob, withLearned, withoutClass, womanOf, womenOf } from "./theWeb.js";
 import { countryNow } from "./votes.js";
 import { barValue } from "./yourStats.js";
 
@@ -42,6 +44,18 @@ test("the gate stands at every step: her age, his child, his family, somebody re
   assert.match(warmed(young, "Mia Stone", "much warmer", { date: DAY }).problem, /under 18/); assert.equal(womanOf(young, "Mia Stone").warmth, 0); assert.match(withJob(affair(young, "Mia Stone"), "Mia Stone", "open", { date: DAY }).problem, /under 18/);
   const child = { ...on, household: withRecord({}, "children", { name: "Mia Stone", mother: "Ana", born: "1984-05-02" }) }; assert.match(warmed(child, "Mia Stone", "warmer", { date: DAY }).problem, /your child/);
 });
+test("an age he says as he puts her on is written on her card, and one under 18 leaves everything as it was", () => {
+  const w = world([card("Amy Vale", { born: "" })]), put = (now, name, age) => putOnWeb(withSaidAge(now, name, age, DAY), name, {}, { date: DAY });
+  const on = must(put(w, "Amy Vale", "34"));
+  assert.equal(womanOf(on, "Amy Vale").name, "Amy Vale"); assert.equal(ageOn(on.circle.people[0].born, DAY), 34);
+  assert.match(put(w, "Amy Vale", "16").problem, /under 18/);
+  // Somebody with no card yet gets one, and isn't asked for again.
+  const new1 = must(put(w, "Jo Hart", "41")); assert.ok(webGate(new1, "Jo Hart", { date: DAY }).ok);
+  // Nothing said is nothing changed, and a birth date she has stays hers.
+  assert.equal(withSaidAge(w, "Amy Vale", "", DAY), w);
+  assert.equal(withSaidAge(world([card("Eve Lyn")]), "Eve Lyn", "50", DAY).circle.people[0].born, "1984-05-02");
+});
+
 test("she warms by her own word, once a day, a better one making up the rest; learning is a step; nothing takes any away", () => {
   let w = must(putOnWeb(world([card("Dana Holt")]), "Dana Holt", {}, { date: DAY })); const step = () => womanOf(w, "Dana Holt").step, go = (word, date) => { const done = warmed(w, "Dana Holt", word, { date }); w = done.world; return done.gained; };
   w = withLearned(w, "Dana Holt", { missing: "nobody asks what she thinks", likes: "old cars" }); assert.equal(step(), STUDIED); assert.equal(womanOf(w, "Dana Holt").learned.likes, "old cars");

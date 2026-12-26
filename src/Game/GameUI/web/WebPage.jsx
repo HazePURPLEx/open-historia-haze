@@ -7,6 +7,7 @@ import { DOORS, LEVELS, classOf, normalizeWeb, putOnWeb, webGate, womanOf, women
 import { SORTS, couldJoin, countriesOf, listOf, placeSaid, shapeOf, standingOf } from "../../../runtime/webShape.js";
 import { introducedAs, introductionWords, introductionsOf, notNow, withIntroduced } from "../../../runtime/webWorks.js";
 import { lookForSomebody, sayOfFinding, useFinding } from "../people/finding.js";
+import { AskAge, usePutOn } from "./AskAge.jsx";
 import { AtHome } from "./AtHome.jsx";
 import { TheHouse, houseLands } from "./TheHouse.jsx";
 import { useWeb } from "./useWeb.js";
@@ -46,12 +47,12 @@ function Listed({ world, picked, onPick }) {
     {all.map((her) => <button type="button" key={her.id} aria-pressed={picked === her.id} data-stands={standingOf(her)} onClick={() => onPick(her.id)}><b data-no-translate>{her.name}</b><span data-no-translate>{[classOf(world, her.class)?.name, placeSaid(her.place)].filter(Boolean).join(", ")}</span><em>{STEP_SAID[her.step]}</em></button>)}
   </div>;
 }
-// Whoever he knows, by name, onto it: anybody the game knows may be typed, and the gate says why not.
+// Whoever he knows, by name, onto it: anybody the game knows may be typed, and the gate says why not, or asks her age.
 function PutOn({ web, onDone }) {
-  const { world, date, busy, write } = web, [name, setName] = useState("");
+  const { world, date, busy } = web, [name, setName] = useState(""), who = name.trim(), { asked, age, setAge, put } = usePutOn(web), asks = Boolean(who) && asked.name === who;
   const known = useMemo(() => { const on = new Set(womenOf(world).map((her) => her.name.toLowerCase())); return knownWomen(world?.household).filter((one) => !on.has(one.toLowerCase()) && webGate(world, one, { date }).ok); }, [world, date]);
-  const put = async (event) => { event.preventDefault(); const who = name.trim(); if (who && await write((now, when) => putOnWeb(now, who, {}, when))) { setName(""); onDone(who); } };
-  return <form className="oh-web-put" onSubmit={put}><input aria-label="Her name" list="oh-web-known" value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder="Somebody you know, by name" /><datalist id="oh-web-known">{known.map((one) => <option key={one} value={one} />)}</datalist><button type="submit" disabled={busy || !name.trim()}>Put her on the web</button></form>;
+  const send = async (event) => { event.preventDefault(); if (who && await put(who)) { setName(""); onDone(who); } };
+  return <form className="oh-web-put" onSubmit={send}><input aria-label="Her name" list="oh-web-known" value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder="Somebody you know, by name" /><datalist id="oh-web-known">{known.map((one) => <option key={one} value={one} />)}</datalist>{asks && <AskAge name={asked.known} age={age} onAge={setAge} />}<button type="submit" disabled={busy || !who || (asks && !age)}>Put her on the web</button></form>;
 }
 
 // The houses a child of his was brought up in: the door each keeps for him, and what a grown one is.

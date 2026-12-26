@@ -17,11 +17,13 @@
 .oh-win .oh-web-chip[data-own] { border-color: rgba(214, 165, 75, .65); color: #f0d08c; }
 .oh-win .oh-web-chip[data-own][aria-pressed=true] { background: rgba(214, 165, 75, .18); border-color: var(--gold); color: #f7e3b3; }
 .oh-web-chip:disabled { cursor: default; opacity: .6; }
-.oh-web :is(input, select) { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); font: inherit; font-size: .95rem; max-width: 100%; min-height: var(--tap); min-width: 0; padding: .35rem .7rem; }
+.oh-web :is(input, select), .oh-web-age input { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); font: inherit; font-size: .95rem; max-width: 100%; min-height: var(--tap); min-width: 0; padding: .35rem .7rem; }
 .oh-web form > button[type=submit], .oh-web-press > button[type=submit] { background: var(--gold); border: none; border-radius: 999px; color: #14181c; cursor: pointer; font: inherit; font-weight: 700; min-height: var(--tap); padding: .3rem 1.1rem; }
 .oh-web form button[type=submit]:disabled { cursor: default; opacity: .45; }
 .oh-web-put, .oh-web-where { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0; }
 .oh-web-put > input { flex: 1 1 14rem; }
+.oh-web-age { align-items: center; display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: .5rem; }
+.oh-web-age input { width: 6rem; }
 .oh-web-where > input { flex: 1 1 9rem; }
 .oh-web-own, .oh-web-learned { display: grid; gap: .5rem; margin: .6rem 0; }
 .oh-web-own > button { justify-self: start; }
