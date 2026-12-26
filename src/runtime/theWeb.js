@@ -10,7 +10,13 @@
 //     place     { country, province, area, town }: `province` a region's id, `area` a borough of a city's streets (turf/areas.js)
 //     by        whoever introduced her, by id        on   the day he put her there
 //     warmth    0 to 100, `today` { date, gained }   learned   { missing, wants, likes, alone }, in words
-//     job       what she does for him once she is his: one of JOBS, `jobSince`, and `watches` whom, by id
+//     job       what she does for him once she is his: one of JOBS, `jobSince`; `watches` whom, by id; `brings` whom she introduces: "beside" her,
+//               "up" a level, or the door she is behind
+//   and, only where there are any (webWorks.js, which does what a day of theirs comes to):
+//     brought   [{ id, by, date, way, met, over }] whom she could introduce; `met` the woman's id once he has met her, or `over` where he said not now
+//     finds     [{ by, of, key, date }] what one who watches has found out of another, whose words are still to come
+//     heads     [{ province, id, kept }] who speaks for a region, and what she has kept to tell him on the 1st
+//     heard     [key] what one who watches has told him already
 //
 // Her step is worked out and never kept, so it can't say something else than the rest: his when the household has them together, else by her
 // warmth and what he has learned. NOTHING HERE MOVES BY ITSELF, and a time skip calls none of it.
@@ -24,6 +30,7 @@ import { placeNamed, placeWithin, tableProvince } from "./regions/provinces.js";
 import { countryNamed } from "./regions/whereSaid.js";
 import { sceneGate } from "./sceneGate.js";
 import { areaById, areaNamed } from "./turf/areas.js";
+import { countryNow } from "./votes.js";
 import { barValue } from "./yourStats.js";
 
 // --- Every figure of it (the planner's own: a change is one line) --------------------------------------------------------------------------
@@ -60,23 +67,29 @@ const womanRow = (raw, classes) => {
   return {
     id, name, class: Object.hasOwn(DOORS, raw.class) || classes.some((one) => one.id === raw.class) ? raw.class : "", level, place: placeRow(raw.place), by: clean(raw.by, 60) === id ? "" : clean(raw.by, 60), on: day(raw.on),
     warmth: Math.round(Math.max(0, Math.min(100, Number(raw.warmth) || 0)) * 10) / 10, ...(day(raw.today?.date) ? { today: { date: raw.today.date, gained: Math.max(0, Number(raw.today.gained) || 0) } } : {}),
-    learned: Object.fromEntries(LEARNED.map((key) => [key, clean(raw.learned?.[key], 200)]).filter(([, said]) => said)), ...(job ? { job, jobSince: day(raw.jobSince), ...(job === "watch" && clean(raw.watches, 60) ? { watches: clean(raw.watches, 60) } : {}) } : {}),
+    learned: Object.fromEntries(LEARNED.map((key) => [key, clean(raw.learned?.[key], 200)]).filter(([, said]) => said)), ...(job ? { job, jobSince: day(raw.jobSince), ...(job === "introduce" && raw.brings && raw.brings !== "beside" && (raw.brings === "up" || Object.hasOwn(DOORS, raw.brings)) ? { brings: raw.brings } : {}), ...(job === "watch" && clean(raw.watches, 60) ? { watches: clean(raw.watches, 60) } : {}), ...(job === "watch" && day(raw.told) ? { told: raw.told } : {}) } : {}),
   };
 };
+const some = (key, rows) => (rows.length ? { [key]: rows } : {});
+const broughtRow = (raw, has) => { const id = clean(raw?.id, 80); return id && has(raw.by) && day(raw.date) ? { id, by: raw.by, date: raw.date, way: raw.way === "up" || Object.hasOwn(DOORS, raw.way) ? raw.way : "beside", ...(clean(raw.met, 60) ? { met: clean(raw.met, 60) } : raw.over === true ? { over: true } : {}) } : null; };
+const findRow = (raw, has) => (has(raw?.by) && has(raw?.of) && LEARNED.includes(raw.key) ? { by: raw.by, of: raw.of, key: raw.key, date: day(raw.date) } : null);
+const headRow = (raw, has) => (has(raw?.id) && clean(raw?.province) ? { province: clean(raw.province), id: raw.id, kept: list(raw.kept).map((one) => clean(one, 300)).filter(Boolean) } : null);
 const kept = new WeakMap(), EMPTY = Object.freeze({ women: Object.freeze([]), classes: Object.freeze([]) });
 export const normalizeWeb = (raw) => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return EMPTY;
   if (kept.has(raw)) return kept.get(raw);
   const once = (rows) => { const seen = new Set(); return rows.filter((one) => one && !seen.has(one.id) && seen.add(one.id)); };
-  const classes = once(list(raw.classes).map(classRow)), web = { women: once(list(raw.women).map((one) => womanRow(one, classes))), classes };
+  const classes = once(list(raw.classes).map(classRow)), women = once(list(raw.women).map((one) => womanRow(one, classes))), ids = new Set(women.map((one) => one.id)), has = (id) => ids.has(id);
+  const heads = list(raw.heads).map((one) => headRow(one, has)).filter((one, at, all) => one && all.findIndex((each) => each?.province === one.province) === at);
+  const web = { women, classes, ...some("brought", once(list(raw.brought).map((one) => broughtRow(one, has)))), ...some("finds", list(raw.finds).map((one) => findRow(one, has)).filter(Boolean)), ...some("heads", heads), ...some("heard", [...new Set(list(raw.heard).map((one) => clean(one, 120)).filter(Boolean))].slice(-200)) };
   kept.set(raw, web); kept.set(web, web);
   return web;
 };
-const withWeb = (world, change) => ({ ...world, web: normalizeWeb({ ...normalizeWeb(world?.web), ...change }) });
-const withWoman = (world, id, change) => withWeb(world, { women: normalizeWeb(world?.web).women.map((one) => (one.id === id ? { ...one, ...change } : one)) });
+export const withWeb = (world, change) => ({ ...world, web: normalizeWeb({ ...normalizeWeb(world?.web), ...change }) });
+export const withWoman = (world, id, change) => withWeb(world, { women: normalizeWeb(world?.web).women.map((one) => (one.id === id ? { ...one, ...change } : one)) });
 
 // --- Who is on it ---------------------------------------------------------------------------------------------------------------------------
-const AWAY = new Set(["dead", "missing", "captured"]);
+export const AWAY = new Set(["dead", "missing", "captured"]);
 // Whether they are together, by his own records of it: his wife or his girlfriend, or an affair that is on.
 const togetherIn = (household) => new Set([...household.brides, ...household.girlfriends, ...household.lovers.filter((one) => ["ongoing", "paused"].includes(one.status))].map((one) => fold(one.name)));
 const NEVER = Object.freeze([]);
@@ -182,7 +195,8 @@ export const warmed = (world, who, word, { date = "" } = {}) => {
 
 // --- She works for him ------------------------------------------------------------------------------------------------------------------------
 // What she does for him from today, his to ask and hers to agree to (whoever calls this has her yes): { world, problem }. "" for nothing.
-export const withJob = (world, who, job, { date = "", watches = "" } = {}) => {
+// `brings` whom she introduces, `watches` a woman of the web she finds out about ("" for what is coming his way).
+export const withJob = (world, who, job, { date = "", watches = "", brings = "" } = {}) => {
   const her = womanOf(world, who);
   if (!her) return { world, problem: "She isn't on your web." };
   if (!job) return { world: withWoman(world, her.id, { job: "" }), problem: "" };
@@ -190,14 +204,17 @@ export const withJob = (world, who, job, { date = "", watches = "" } = {}) => {
   const gate = webGate(world, her.name, { date });
   if (!gate.ok) return { world, problem: gate.problem };
   if (her.step < HIS) return { world, problem: `${her.name} isn't yours yet.` };
-  const whom = watches ? womanOf(world, watches)?.id || findPerson(world.circle, watches, { loose: false })?.id || "" : "";
-  if (watches && !whom) return { world, problem: `You don't know anybody called ${clean(watches)}.` };
-  return { world: withWoman(world, her.id, { job, jobSince: her.job === job ? her.jobSince || day(date) : day(date), watches: whom }), problem: "" };
+  const whom = watches ? womanOf(world, watches)?.id || "" : "";
+  if (watches && (!whom || whom === her.id)) return { world, problem: `${whom ? "She can't watch herself" : `${clean(watches)} isn't on your web`}.` };
+  if (job === "rise") { const problem = !her.class ? "Give her a class first." : her.level >= WORLD ? "There is nothing above her." : placeMissing(her.level + 1, her.place); if (problem) return { world, problem }; }
+  return { world: withWoman(world, her.id, { job, jobSince: her.job === job ? her.jobSince || day(date) : day(date), watches: whom, brings }), problem: "" };
 };
 
 // --- What it opens ----------------------------------------------------------------------------------------------------------------------------
+// A place's country by the name it goes by now, as his own empire may be another's old land; one no map of the game knows, as it was said.
+const landNow = (world, { country = "", province = "" } = {}) => { const said = country || province.split("|")[0]; return countryNow(world, said) || said; };
 // Those whose door works for him today: his, inside, asked to open it, in a class, high enough, and there to do it.
-export const openDoors = (world) => womenOf(world).flatMap((one) => { const door = one.step === INSIDE && one.job === "open" && one.level >= LOCAL && !AWAY.has(one.card.status) ? classOf(world, one.class)?.helps : ""; return door ? [{ ...one, door }] : []; });
+export const openDoors = (world) => womenOf(world).flatMap((one) => { const door = one.step === INSIDE && one.job === "open" && one.level >= LOCAL && !AWAY.has(one.card.status) ? classOf(world, one.class)?.helps : ""; return door ? [{ ...one, door, place: { ...one.place, country: landNow(world, one.place) } }] : []; });
 const sameTown = (a, b) => Boolean(a) && fold(a) === fold(b);
 // Whether hers works in a place: her own town or borough, her region, her country, or anywhere.
 export const worksIn = ({ level, place: her }, { country = "", province = "", area = "", town = "" } = {}) => {
@@ -210,8 +227,8 @@ export const worksIn = ({ level, place: her }, { country = "", province = "", ar
 // What works for him in a place: { police: { level, strength, women: [id] }, … }, only the doors that are open there. `level` the highest that reaches
 // it, and `strength` 1, or more where there is a second. `place`: { country, province, area, town }, as much of it as is known.
 export const doorsAtWork = (world, place = {}) => {
-  const open = {};
-  for (const one of openDoors(world)) if (worksIn(one, place)) { const had = open[one.door]; open[one.door] = { level: Math.max(had?.level || 0, one.level), strength: had ? 1 + SECOND_ADDS : 1, women: [...(had?.women || []), one.id] }; }
+  const open = {}, doors = openDoors(world), where = doors.length ? { ...place, country: landNow(world, place) } : place;
+  for (const one of doors) if (worksIn(one, where)) { const had = open[one.door]; open[one.door] = { level: Math.max(had?.level || 0, one.level), strength: had ? 1 + SECOND_ADDS : 1, women: [...(had?.women || []), one.id] }; }
   return open;
 };
 const SHUT = Object.freeze({ level: 0, strength: 0, women: Object.freeze([]) });
@@ -230,6 +247,10 @@ export const webMoved = (before, after) => {
     if (JSON.stringify(one.learned) !== JSON.stringify(had.learned)) notes.push(`What you know of ${one.name} changed`);
     if ((one.job || "") !== (had.job || "") || (one.watches || "") !== (had.watches || "")) notes.push(one.job ? `${one.name}: ${JOBS[one.job].toLowerCase()}` : `${one.name} does nothing for you now`);
   }
+  const called = (id) => now.women.find((one) => one.id === id)?.name || "", had = new Map(list(was.brought).map((one) => [one.id, one]));
+  for (const one of list(now.brought)) if (!had.has(one.id)) notes.push(`${called(one.by)} has somebody for you to meet`); else if (one.met && !had.get(one.id).met) notes.push(`${called(one.by)} introduced you to ${called(one.met)}`);
+  for (const one of list(now.heads)) if (!list(was.heads).some((each) => each.province === one.province && each.id === one.id)) notes.push(`${called(one.id)} speaks for ${one.province.split("|")[1]} now`);
+  for (const one of list(was.heads)) if (!list(now.heads).some((each) => each.province === one.province)) notes.push(`Nobody speaks for ${one.province.split("|")[1]} now`);
   for (const one of was.women) if (!now.women.some((each) => each.id === one.id)) notes.push(`${one.name} is off your web`);
   for (const one of now.classes) if (!was.classes.some((each) => each.id === one.id && each.name === one.name && each.helps === one.helps)) notes.push(`Your class ${one.name} helps with ${DOORS[one.helps]}`);
   for (const one of was.classes) if (!now.classes.some((each) => each.id === one.id)) notes.push(`Your class ${one.name} is gone`);

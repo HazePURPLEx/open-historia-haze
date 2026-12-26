@@ -10,8 +10,10 @@ import { mentionOf, normalizeHousehold, withRecord } from "./household.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { areaById } from "./turf/areas.js";
 import { HIS, JOBS, LEARNED, LEVELS, STEPS, WARMER, classOf, webGate, withJob, withLearned, womanOf, womenOf } from "./theWeb.js";
+import { FOUND_OUT, foundOut } from "./webWorks.js";
 
 export const TOLD_MOST = 12;
+const FOUND_MOST = 3;
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 240) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
 const fold = (value) => clean(value).toLowerCase();
@@ -48,6 +50,8 @@ export const webBlock = (world, { date = "", about = "", skip = false, most = TO
     ...shown.map((her) => lineOf(world, her, affairs.get(fold(her.name)), { date, skip })),
     rest.length ? `And ${rest.length} more${his ? `, ${his} of them his` : ""}.` : "",
     "What each feels is her own, and yes or no is hers. Nobody is told he plans it. No blackmail and no threats, on anybody: she cheats because she wants to.",
+    // (What one of them has found out for him, whose words are the AI's to give: webWorks.js.)
+    ...foundOut(world).slice(0, FOUND_MOST).map(({ of, key }) => `Found out for him: ${FOUND_OUT[key].replace("she", of.name)}. Say it in one line, to fit her: ${skip ? "" : "[LEDGER] "}web | name: ${of.name} | ${key}: <a few words>.`),
     skip ? SKIP_WEB_RULE : ADVISOR_WEB_RULE,
   ].filter(Boolean).join("\n");
 };
@@ -69,7 +73,7 @@ export const herWebText = (world, name, { date = "" } = {}) => {
 // i18n-ignore-end
 
 // --- What a reply files ---------------------------------------------------------------------------------------------------------------------
-const HER = taggedLine("HER"), LEDGER = taggedLine("(?:LEDGER|SHADOW LEDGER)"), AFFAIR = wordLine("(?:affair|lover)[ \\t]+update"), bare = (value) => clean(value).replace(/^["“”*_`<]+|["“”*_`>.]+$/g, "").trim();
+const HER = taggedLine("HER"), LEDGER = taggedLine("(?:LEDGER|SHADOW LEDGER)"), AFFAIR = wordLine("(?:affair|lover)[ \\t]+update"), WEB = wordLine("web"), bare = (value) => clean(value).replace(/^["“”*_`<]+|["“”*_`>.]+$/g, "").trim();
 const fieldsOf = (parts) => Object.fromEntries(parts.map((part) => [fold(part.split(":")[0]), bare(part.slice(part.indexOf(":") + 1))]).filter(([key, said]) => key && said));
 // How it went, in the word her reply ends with: { word, reply }, the reply without that line; "" where it has none, or none of the four.
 export const readWarmer = (reply) => {
@@ -100,6 +104,9 @@ export const fileWebSkipLines = (world, lines, { date = "" } = {}) => {
   const notes = [];
   let next = world;
   for (const raw of list(lines)) {
+    // The words of what one of them has found out, and nothing else of a woman who isn't his.
+    const found = String(raw).match(WEB), words = found ? fieldsOf(found[1].split("|").slice(1)) : null;
+    for (const { of, key } of words ? foundOut(next) : []) if (same(of.name, words.name) && words[key] && webGate(next, of.name, { date }).ok) { next = withLearned(next, of.id, { [key]: words[key] }); notes.push(`${FOUND_OUT[key].replace("she", of.name)}: ${words[key]}`); }
     const match = String(raw).match(AFFAIR);
     if (!match) continue;
     const said = fieldsOf(match[1].split("|").slice(1)), her = womanOf(next, said.name);

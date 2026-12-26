@@ -7,6 +7,7 @@ import { CIRCLE_MOST } from "./circle.js";
 import { withRecord } from "./household.js";
 import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { CLOSE, DOORS, HIS, INSIDE, LOCAL, NATIONAL, REGIONAL, STUDIED, TEMPTED, WORLD, classed, doorAt, doorsAtWork, introducedBy, normalizeWeb, offWeb, openDoors, placeFrom, putOnWeb, warmed, withClass, withJob, withLearned, withoutClass, womanOf, womenOf } from "./theWeb.js";
+import { countryNow } from "./votes.js";
 import { barValue } from "./yourStats.js";
 
 const DAY = "2016-03-01", LONDON = "United Kingdom|London", UK = "United Kingdom";
@@ -52,7 +53,8 @@ test("she warms by her own word, once a day, a better one making up the rest; le
 test("she works for him only once she is his, and one who was his already joins with one press", () => {
   const w = must(putOnWeb(world([card("Dana Holt"), card("Tessa Reeve")]), "Dana Holt", { class: "police", level: NATIONAL, place: UK }, { date: DAY }));
   assert.match(withJob(w, "Dana Holt", "open", { date: DAY }).problem, /isn't yours yet/); const hers = affair(w, "Dana Holt"); assert.equal(womanOf(hers, "Dana Holt").step, HIS);
-  const works = must(withJob(hers, "Dana Holt", "watch", { date: DAY, watches: "Tessa Reeve" })); assert.deepEqual([womanOf(works, "Dana Holt").step, womanOf(works, "Dana Holt").watches], [INSIDE, "tessa-reeve"]); assert.deepEqual(openDoors(works), []);
+  assert.match(withJob(hers, "Dana Holt", "watch", { date: DAY, watches: "Tessa Reeve" }).problem, /isn't on your web/);
+  const works = must(withJob(must(putOnWeb(hers, "Tessa Reeve", {}, { date: DAY })), "Dana Holt", "watch", { date: DAY, watches: "Tessa Reeve" })); assert.deepEqual([womanOf(works, "Dana Holt").step, womanOf(works, "Dana Holt").watches], [INSIDE, "tessa-reeve"]); assert.deepEqual(openDoors(works), []);
   const open = must(withJob(works, "Dana Holt", "open", { date: "2016-04-01" })); assert.equal(openDoors(open).length, 1); assert.equal(womanOf(open, "Dana Holt").jobSince, "2016-04-01");
   const over = { ...open, household: withRecord(open.household, "lovers", { ...open.household.lovers[0], status: "ended" }) }; assert.deepEqual(openDoors(over), []); assert.equal(womanOf(over, "Dana Holt").step, 1);
   assert.deepEqual(openDoors({ ...open, circle: { people: open.circle.people.map((one) => ({ ...one, status: "dead" })) } }), []);
@@ -66,6 +68,10 @@ test("each level works where it should and nowhere else", () => {
   const nation = at(3, UK); assert.deepEqual(["Leeds", "Hackney", "United Kingdom", "France", "Bavaria"].map((one) => works(nation, one)), [NATIONAL, NATIONAL, NATIONAL, 0, 0]);
   const anywhere = at(4, ""); assert.deepEqual(["Hackney", "France", "Bavaria"].map((one) => works(anywhere, one)), [WORLD, WORLD, WORLD]);
   assert.equal(doorAt(nation, "media", { country: UK }).level, 0, "her own door and no other");
+});
+test("a country renamed, or made part of his own under a new name, keeps her door open", () => {
+  const before = inside(world([card("Dana Holt")]), "Dana Holt", { class: "police", level: NATIONAL, place: UK }), w = { ...before, polityOverrides: { "New Albion": { code: "New Albion", name: "New Albion", aliases: [], formerNames: [UK], status: "active" } }, regionOwnershipOverrides: { a: "New Albion" } };
+  assert.equal(countryNow(w, UK), "New Albion"); for (const country of ["New Albion", UK]) assert.equal(doorAt(w, "police", { country }).level, NATIONAL); assert.equal(doorAt(w, "police", { province: LONDON }).level, NATIONAL); assert.equal(doorAt(w, "police", { country: "France" }).level, 0);
 });
 test("a class of his own opens what it helps with, and without it she is nobody special", () => {
   const made = withClass(world([card("Fleur Aubry")]), { name: "Sport", helps: "fame" }), id = made.id; assert.equal(made.problem, ""); const w = inside(made.world, "Fleur Aubry", { class: id, level: NATIONAL, place: "France" });
