@@ -149,7 +149,7 @@ The install counter out · what each woman of the Architect did this month · a 
 | **133** | N3, a country up close, and breaking in | Thread "Build the Net's map" | `claude/project-thread-gd8lma` `648dd513c` | CHECKED, Claude G, 26 Dec 19:30. All of step 2 is on `net/step-2` `c7e2b6a24`, with Alpha |
 | **134** | N4, servers and the AI network | Thread "Build the Net's records and sums" | `net/servers` `765b75889` | CHECKED, Claude G, 26 Dec 19:30. JAX is on the Net from the start, at 1,000 (his word, 19:01). He can be unticked |
 | **137** | N7, being caught (moved up into step 2) | Thread "Build the Net's map" | `claude/project-thread-gd8lma` `a5435d11e` | CHECKED, Claude G, 26 Dec 19:30 |
-| next | The Net with the rest of the game: checked in the built game, then the leftovers cleaned up (his word, 19:02). Again when all of the Net is done | Claude G | `net/fits` | TAKEN |
+| next | The Net with the rest of the game: checked in the built game, then the leftovers cleaned up (his word, 19:02). Again when all of the Net is done | Claude G | `net/fits` | CHECKED, Claude G, 26 Dec 19:50, with Alpha. [What connects and what does not yet](https://github.com/HazePURPLEx/open-historia-haze/blob/net/fits/docs/integration/the-net/fits.md) |
 | 135, 136, 138, 139 | N5, N6, N8, N9 | nobody yet | | After that |
 
 **Kept for the later briefs.** N3: its six nodes stand on `netPlaces(...).sites`, or they miss the gold land. N7: a long skip STOPS on the day a country catches him (his word, 17:06). N8: a way past "you need more servers". N9: the update notice. Chaos in all six at once is softer than being caught at once (his word, 17:06): 60 Notice for all six; with a weak network, or in a well-guarded country, he can still be caught.
