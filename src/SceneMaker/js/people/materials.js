@@ -244,11 +244,11 @@ export const skinMaterial = (maps, share, bars) => {
         sB.a = min(1., sB.a + lip * .10 * paint.w + sD.g * paint.y * .10); tight = (.05 + .55 * smoothstep(.26, .80, sB.a)) * (1. - onScalp) * (1. - inMouth);
 #ifdef BODY
         // a nail: smoother and rosier than the skin, pale at its root, and paler again where it stands free of the finger
-        if (vNail.x > .5) { float v = vNail.y, u2 = vNail.z * vNail.z, soft_ = max(.02, fwidth(v)), bed = dot(c, vec3(.33)); vec3 n = mix(c * vec3(1.10, .90, .88), mix(vec3(.66, .40, .35), vec3(.36, .22, .19), deep), .45); n = mix(n, n * 1.12 + .03, smoothstep(.16, .04, v - .06 * u2) * .8);
-          n = mix(n, mix(vec3(.80, .71, .64), vec3(.62, .50, .43), deep), .72 * smoothstep(-soft_, soft_, v - .84 + .10 * u2)); c = n * mix(.86, 1., smoothstep(1.02, .82, abs(vNail.z))); }
+        if (vNail.x > .5) { float v = vNail.y, u2 = vNail.z * vNail.z, soft_ = max(.02, fwidth(v)), bed = dot(c, vec3(.33)); vec3 n = mix(c * vec3(1.10, .90, .88), mix(vec3(.66, .40, .35), vec3(.36, .22, .19), deep), mix(.45, .22, him)); n = mix(n, n * 1.12 + .03, smoothstep(.16, .04, v - .06 * u2) * .8);
+          n = mix(n, mix(vec3(.80, .71, .64), vec3(.62, .50, .43), deep), mix(.72, .38, him) * smoothstep(-soft_, soft_, v - .84 + .10 * u2)); c = n * mix(.86, 1., smoothstep(1.02, .82, abs(vNail.z))); }
 #endif
         diffuseColor.rgb = c; }`,
-    rough: "roughnessFactor = mix(.80, .43, sB.a) - .10 * mottle; roughnessFactor = clamp(roughnessFactor + (.5 - hideSet.z) * .62 + .10 * hideP.y, .10, .95); roughnessFactor = mix(roughnessFactor, .30, teeth); roughnessFactor = mix(roughnessFactor, .62, inMouth);\n#ifdef BODY\n roughnessFactor = mix(roughnessFactor, .22, step(.5, vNail.x));\n#endif\n",
+    rough: "roughnessFactor = mix(.80, .43, sB.a) - .10 * mottle; roughnessFactor = clamp(roughnessFactor + (.5 - hideSet.z) * .62 + .10 * hideP.y, .10, .95); roughnessFactor = mix(roughnessFactor, .30, teeth); roughnessFactor = mix(roughnessFactor, .62, inMouth);\n#ifdef BODY\n roughnessFactor = mix(roughnessFactor, mix(.22, .40, browAt.w), step(.5, vNail.x));\n#endif\n",
     end: "if (hideSet.w > 0.) outgoingLight += hideGlow * hideSet.w * (hideKind > 0 ? hideP.x * 1.1 : .22 * pow(1. - saturate(dot(normal, geometryViewDir)), 2.)) * (1. - max(inMouth, teeth));",
     normal: /* glsl */`{ vec2 s = (sB.rg - .5) * 2.;
 #ifdef BODY
