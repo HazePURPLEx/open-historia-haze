@@ -79,7 +79,7 @@ const tookOf = (rows) => list(rows).flatMap((row) => {
 });
 // Of a demand: what he says follows, whether he did it, whether he called it off, and what they did to him for it (standoff.js).
 const standoffOf = (raw) => {
-  const threat = threatKey(raw.threat), hits = list(raw.hits).filter((one) => isGameDate(one?.date) && HIT_ON.includes(one.on)).map((one) => ({ date: one.date, on: one.on, what: clean(one.what, 200), ...(tookOf(one.took).length ? { took: tookOf(one.took) } : {}), ...(one.warrant === true ? { warrant: true } : {}) })), held = raw.held && isGameDate(raw.held.from) && isGameDate(raw.held.until) ? { from: raw.held.from, until: raw.held.until, ...(isGameDate(raw.held.out) ? { out: raw.held.out } : {}) } : null;
+  const threat = threatKey(raw.threat), hits = list(raw.hits).filter((one) => isGameDate(one?.date) && HIT_ON.includes(one.on)).map((one) => ({ date: one.date, on: one.on, what: clean(one.what, 200), ...(tookOf(one.took).length ? { took: tookOf(one.took) } : {}), ...(one.warrant === true ? { warrant: true } : {}), ...(one.warrant === true && isGameDate(one.lost) ? { lost: one.lost } : {}) })), held = raw.held && isGameDate(raw.held.from) && isGameDate(raw.held.until) ? { from: raw.held.from, until: raw.held.until, ...(isGameDate(raw.held.out) ? { out: raw.held.out } : {}) } : null;
   return { ...(threat ? { threat } : {}), ...(isGameDate(raw.done) ? { done: raw.done, did: clean(raw.did, 200) } : {}), ...(isGameDate(raw.off) ? { off: raw.off } : {}), ...(raw.moot === true ? { moot: true } : {}), ...(hits.length ? { hits } : {}), ...(held ? { held } : {}) };
 };
 export const normalizeRace = (raw) => {

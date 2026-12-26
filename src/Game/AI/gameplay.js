@@ -395,6 +395,8 @@ import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
+import { womenOf } from "../../runtime/theWeb.js";
+import { fileWebSkipLines, webBlock } from "../../runtime/webTold.js";
 import { fileHouseholdReply, prepareHouseholdFiling } from "./householdFiling.js";
 import { fileHisActionLines } from "./hisActionFiling.js";
 import { actionsLeft, hisRecordsBlock, laterPartRule, splitHisLines } from "../../runtime/hisActionLines.js";
@@ -3676,10 +3678,14 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     const home = skipHouseholdBlock(world.household, { leader: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) });
     if (home) blocks.push(home);
     // His affairs (runtime/affairs.js), and the line that changes how one stands.
-    const affairs = affairsBlock(world.household, { leader: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate), skip: true });
+    const onWeb = womenOf(world).map((one) => one.name);
+    const affairs = affairsBlock(world.household, { leader: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate), skip: true, onWeb });
     if (affairs) blocks.push(`${affairs}\n${SKIP_AFFAIR_RULE}`);
-    const ledger = shadowLedgerBlock(world.household, { date: normalizeString(game?.gameDate), skip: true });
+    const ledger = shadowLedgerBlock(world.household, { date: normalizeString(game?.gameDate), skip: true, onWeb });
     if (ledger) blocks.push(ledger);
+    // And whoever is on his web (runtime/webTold.js), told there and in neither of the two above.
+    const web = webBlock(world, { date: normalizeString(game?.gameDate), about: normalizeString(variables?.plannedActions), skip: true });
+    if (web) blocks.push(web);
     // And the line for a night with a woman already his (runtime/skipNights.js).
     const nights = keepsPerson(world) ? skipNightsBlock(world, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) }) : "";
     if (nights) blocks.push(nights);
@@ -11451,6 +11457,11 @@ const applySimulationResult = async ({
       worldWithImpacts = filedAffairs.world;
       if (filedAffairs.notes.length) logDebugEvent("turn", `Affairs: ${filedAffairs.notes.join("; ")}.`, undefined, { verbose: true });
     }
+    // And what those of his web do for him, and what a partner has found out (runtime/webTold.js): of nobody who isn't his yet.
+    const filedWeb = fileWebSkipLines(worldWithImpacts, skipLines, { date: normalizeString(nextGame.gameDate) });
+    recordEffectsApplied ||= filedWeb.changed;
+    worldWithImpacts = filedWeb.world;
+    if (filedWeb.notes.length) logDebugEvent("turn", `Web: ${filedWeb.notes.join("; ")}.`, undefined, { verbose: true });
     // How his feuds and turf stand after the period, from the same lines (runtime/warlordsLedger.js).
     {
       const filedLedger = fileLedgerSkipLines(worldWithImpacts, skipLines, { date: normalizeString(nextGame.gameDate) });

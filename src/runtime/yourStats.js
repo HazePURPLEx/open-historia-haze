@@ -75,7 +75,7 @@ export const BUILDS = Object.freeze({
   borough: { underworld: 4, warlord: 3 }, dealer: { underworld: 2 }, gangWithHim: { underworld: 10 }, gangTaken: { underworld: 10 },
   powerTraining: { ringControl: 1.3 },
   enemyBroken: { warlord: 5 }, nationTaken: { warlord: 15 }, somebodyNew: { warlord: 2 }, bastard: { warlord: 5 },
-  affair: { architect: 3, paragon: 3 }, powerReached: { architect: 6 }, childPlaced: { architect: 6, paragon: 3 }, hidden: { paragon: 3 },
+  affair: { architect: 3, paragon: 3 }, powerReached: { architect: 6 }, doorHigher: { architect: 3 }, childPlaced: { architect: 6, paragon: 3 }, hidden: { paragon: 3 },
   gift: { paragon: 6 }, childNamed: { paragon: 6 }, wedding: { paragon: 5 },
 });
 export const SIZES = Object.freeze(["small", "medium", "large"]);
@@ -285,7 +285,7 @@ const SAID = {
   met: "Somebody met", dateKept: "A date or a plan kept with somebody", grownClose: "Somebody grown close", metPowerful: "Somebody powerful met", favourOwed: "A favour owed to you", dealKept: "A deal kept to its end", monthPaid: "A month with every bill paid",
   dealSigned: "A deal signed, by its size", businessUp: "A business up a stage, bought or opened abroad", businessSold: "A business sold, or on the stock market", companyMonth: "A month your companies run", leadingMonth: "A month leading people, by how many", manager: "A first hire, or a manager",
   doubled: "Twice as many people", partyLed: "A party led", warWon: "A war won", votePush: "Something you did in a vote, by its size", seatWon: "A seat won", lawPassed: "A law passed", movementDoubled: "A movement with twice the people", borough: "A borough", dealer: "A dealer",
-  gangWithHim: "A gang that stands with you", gangTaken: "A gang taken over", powerTraining: "A session training your powers", enemyBroken: "An enemy broken", nationTaken: "A country taken", bastard: "A child outside marriage", affair: "An affair nobody knows of", powerReached: "Another kind of power your affairs reach",
+  gangWithHim: "A gang that stands with you", gangTaken: "A gang taken over", powerTraining: "A session training your powers", enemyBroken: "An enemy broken", nationTaken: "A country taken", bastard: "A child outside marriage", affair: "An affair nobody knows of", powerReached: "Another kind of power your affairs reach", doorHigher: "One of those a level higher",
   childPlaced: "A child brought up as another man's", hidden: "Something new to hide", gift: "Something given to the world", childNamed: "A child with your name", wedding: "A wedding",
 };
 export const waysTo = (key) => Object.entries(BUILDS).filter(([what, builds]) => SAID[what] && builds[key]).map(([what, builds]) => ({ say: SAID[what], most: [].concat(builds[key]).at(-1), by: [].concat(builds[key]).length > 1 ? `+${builds[key][0]} to +${builds[key].at(-1)}` : `+${builds[key]}` })).sort((a, b) => b.most - a.most).map(({ say, by }) => ({ say, by }));

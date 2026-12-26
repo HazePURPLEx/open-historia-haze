@@ -29,10 +29,11 @@ export const ageAt = (born, date) => {
 
 // Every affair, as its card shows it: { lover, pregnancies, children, times, lastNight, monthly } (monthly: what she
 // gives him a month, while it is ongoing).
-export const affairsOf = (household) => {
+// `all`: his girlfriends' and Brides' own lover records too, for whoever is on his web (webTold.js).
+export const affairsOf = (household, { all = false } = {}) => {
   const h = normalizeHousehold(household);
   const his = (name) => h.brides.some((bride) => same(bride.name, name)) || h.girlfriends.some((girlfriend) => same(girlfriend.name, name));
-  return h.lovers.filter((lover) => !lover.bride && !his(lover.name)).map((lover) => {
+  return h.lovers.filter((lover) => all || (!lover.bride && !his(lover.name))).map((lover) => {
     const row = h.log.rows.find((entry) => same(entry.name, lover.name));
     // Filed under the affair by its id, or by her name where a record was written by hand.
     const mine = (record) => record.affair === lover.id || same(record.affair, lover.name);
@@ -72,6 +73,16 @@ const childLine = (child, date) => {
 
 // One affair in a line or two, for the Advisor and the time skip.
 // `skip`: for a time skip, which never sees one of his identities tied to him, so what she pays into one is left out.
+// What she gives him, a child on the way and the children there, each as a part of its own: here and for his web (webTold.js).
+export const affairStateOf = (affair, date, { skip = false } = {}) => {
+  if (!affair) return [];
+  const { lover, pregnancies, children } = affair;
+  return [
+    lover.allowance && !(skip && lover.allowanceTo) ? `she gives him ${lover.allowance} a ${lover.allowanceEvery || "month"}${lover.allowanceTo ? ` into ${lover.allowanceTo}'s account` : ""} (paid by the game)` : "",
+    pregnancies.length ? `PREGNANT by him${pregnancies[0].due ? `, due ${pregnancies[0].due}` : ""}${pregnancies[0].raisedBy ? `, to be raised by ${pregnancies[0].raisedBy} as his own` : ""}` : "",
+    children.length ? `children by him: ${children.map((child) => childLine(child, date)).join(" | ")}` : "",
+  ].filter(Boolean);
+};
 const affairText = ({ lover, pregnancies, children, times, lastNight }, date, skip = false) => [
   `- ${lover.name}: ${lover.status}${lover.voice ? ` (${VOICE_LABEL[lover.voice]})` : ""}`,
   lover.cheatingOn ? `; her ${{ engaged: "fiancé", married: "husband" }[lover.tie] || "partner"} ${lover.cheatingOn}${lover.partnerRole ? `, ${lover.partnerRole}` : ""}, who ${lover.partnerKnows === "knows" ? "knows" : lover.partnerKnows === "suspects" ? "suspects" : "knows nothing"}` : "",
@@ -80,9 +91,7 @@ const affairText = ({ lover, pregnancies, children, times, lastNight }, date, sk
   lover.cover ? `; kept quiet by ${lover.cover}` : "",
   lover.firstNight ? `; since ${lover.firstNight}` : "",
   lastNight ? `; last together ${lastNight}${times ? ` (${times} times)` : ""}` : "",
-  lover.allowance && !(skip && lover.allowanceTo) ? `; she gives him ${lover.allowance} a ${lover.allowanceEvery || "month"}${lover.allowanceTo ? ` into ${lover.allowanceTo}'s account` : ""} (paid by the game)` : "",
-  pregnancies.length ? `; PREGNANT by him${pregnancies[0].due ? `, due ${pregnancies[0].due}` : ""}${pregnancies[0].raisedBy ? `, to be raised by ${pregnancies[0].raisedBy} as his own` : ""}` : "",
-  children.length ? `; children by him: ${children.map((child) => childLine(child, date)).join(" | ")}` : "",
+  ...affairStateOf({ lover, pregnancies, children }, date, { skip }).map((part) => `; ${part}`),
 ].join("");
 
 // The grammar for an affair's lines.
@@ -90,8 +99,9 @@ const affairText = ({ lover, pregnancies, children, times, lastNight }, date, sk
 export const AFFAIR_GRAMMAR = "An affair is her lover record: [HOUSEHOLD] lover update | name: <her> | status: ongoing, paused, ended or found out | why: <what changed it> | voice: warlord, architect or paragon (which side of him it answers to) | partner: <her partner's name> | partner role: <who he is> | tie: dating, engaged or married | partner knows: nothing, suspects or knows | deceiving: <which of his own women he keeps it from> | meets: <where they meet> | quiet: <how they keep it quiet> | gives: <an amount> | per: week, month or year | into: <one of his identities, or leave it out for his own Fortune> (the game pays it every time skip while it is ongoing; never pay it yourself). Write a line only when one of these changes: a status line dates the change on its record. A pregnancy or child by her is filed under her affair by the game.";
 
 // What the Advisor and the time skip are told of his affairs: every one not ended, newest first, then how many ended.
-export const affairsBlock = (household, { date = "", leader = "", most = 12, skip = false } = {}) => {
-  const all = affairsOf(household);
+// `onWeb`: the names on his web, who are told there and nowhere else (webTold.js).
+export const affairsBlock = (household, { date = "", leader = "", most = 12, skip = false, onWeb = [] } = {}) => {
+  const all = affairsOf(household).filter(({ lover }) => !onWeb.some((name) => same(name, lover.name)));
   if (!all.length) return "";
   const live = all.filter(({ lover, pregnancies }) => lover.status === "ongoing" || lover.status === "paused" || pregnancies.length)
     .sort((a, b) => String(b.lastNight || b.lover.firstNight).localeCompare(String(a.lastNight || a.lover.firstNight)));
@@ -149,8 +159,8 @@ export const SKIP_AFFAIR_RULE = "Carry forward actual decisions and who knows. N
 // The Architect's affairs: the families his children are raised in, where each family stands, what it reaches (money,
 // politics, police, media, business, crime), and the children seeded there with the path each is on. The Architect
 // voice keeps it ("part of the Architect system of creating a shadow of women", HazePURPLEx, 2026-12-12).
-export const shadowLedgerOf = (household, { date = "" } = {}) => {
-  const affairs = affairsOf(household).filter(({ lover }) => lover.voice === "architect");
+export const shadowLedgerOf = (household, { date = "", onWeb = [] } = {}) => {
+  const affairs = affairsOf(household).filter(({ lover }) => lover.voice === "architect" && !onWeb.some((name) => same(name, lover.name)));
   const families = affairs.map((affair) => ({
     ...affair,
     family: affair.lover.cheatingOn || "",
@@ -167,8 +177,8 @@ export const shadowLedgerOf = (household, { date = "" } = {}) => {
 };
 
 // i18n-ignore: the model's instructions, never shown.
-export const shadowLedgerBlock = (household, { date = "", skip = false } = {}) => {
-  const ledger = shadowLedgerOf(household, { date });
+export const shadowLedgerBlock = (household, { date = "", skip = false, onWeb = [] } = {}) => {
+  const ledger = shadowLedgerOf(household, { date, onWeb });
   if (!ledger.families.length) return "";
   const reach = Object.entries(ledger.reach).map(([kind, n]) => `${kind} ${n}`).join(", ");
   return [
