@@ -3,15 +3,16 @@
 // how far he is with her; what he has learned; and once she is his, what she does for him. The game never classes her for him.
 import React, { useEffect, useRef, useState } from "react";
 import { ageOn } from "../../../runtime/ages.js";
-import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { diffGameDays, formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { placeSaid } from "../../../runtime/webShape.js";
 import { DOORS, HIS, LEVELS, classOf, classed, normalizeWeb, offWeb, withClass, withJob, withLearned, womanOf, womenOf } from "../../../runtime/theWeb.js";
+import { headOf, mayHead, risesIn, withHead, withoutHead } from "../../../runtime/webWorks.js";
 import { Link } from "../window/Link.jsx";
 
 const Chip = ({ on, own, children, ...rest }) => <button type="button" className="oh-web-chip" aria-pressed={on} data-own={own ? "" : undefined} {...rest}>{children}</button>;
 // The steps and what she does, as he reads them.
 export const STEP_SAID = Object.freeze(["", "Picked", "Studied", "Close", "Tempted", "Yours", "Inside"]);
-const DOES_SAID = { open: "Opens her door", introduce: "Introduces you to somebody", rise: "Goes for the level above" };
+const DOES_SAID = { open: "Opens her door", introduce: "Introduces you to somebody", rise: "Goes for the level above", watch: "Watches" };
 const LEARNED_SAID = { missing: "What is missing at home", wants: "What she wants", likes: "What she likes", alone: "When she's alone" };
 // What each class gives him today. A class that isn't here does nothing yet, and the page says so.
 export const GIVES = Object.freeze({
@@ -43,6 +44,19 @@ function Learned({ her, busy, write }) {
     <button type="button" className="oh-win-quiet" onClick={() => { setDraft({}); setOpen(true); }}>Write down what you know</button></>;
 }
 
+// Her four jobs, his to ask and to change any day, and whether she speaks for the others where she is (webWorks.js).
+function Does({ her, web }) {
+  const { world, date, busy, locked, write } = web, off = busy || locked, others = womenOf(world).filter((one) => one.id !== her.id), days = her.job === "rise" ? Math.max(0, risesIn(world, her.id) - (diffGameDays(her.jobSince, date) || 0)) : 0;
+  const give = (job, more = {}) => write((now, when) => withJob(now, her.id, job, { ...when, ...more })), region = her.place.province, heads = headOf(world, region)?.id === her.id;
+  return <>
+    <div className="oh-web-chips">{Object.entries(DOES_SAID).map(([key, said]) => <Chip key={key} on={her.job === key} disabled={off} onClick={() => give(her.job === key ? "" : key)}>{said}</Chip>)}</div>
+    {her.job === "introduce" && <label className="oh-web-ask"><span>Somebody</span><select disabled={off} value={her.brings || "beside"} onChange={(event) => give("introduce", { brings: event.target.value })}><option value="beside">beside her</option><option value="up">a level up</option>{Object.entries(DOORS).map(([key, said]) => <option key={key} value={key}>{said}</option>)}</select></label>}
+    {her.job === "watch" && <label className="oh-web-ask"><span>She watches</span><select disabled={off} value={her.watches || ""} onChange={(event) => give("watch", { watches: event.target.value })}><option value="">what is coming your way</option>{others.map((one) => <option key={one.id} value={one.id} data-no-translate>{one.name}</option>)}</select></label>}
+    {her.job === "rise" && <p>{days > 0 ? <><span>Days till she is there:</span> <b data-no-translate>{days}</b></> : "She is nearly there."}</p>}
+    {(heads || mayHead(world, her.id)) && <button type="button" className="oh-win-quiet" disabled={off} onClick={() => write((now) => (heads ? { world: withoutHead(now, region) } : withHead(now, her.id)))}>{heads ? "She speaks for the others here. Let each speak for herself" : "Let her speak for the others here"}</button>}
+  </>;
+}
+
 // `win`: what he can do to win her, by hand, while she isn't his (its own part). `more`: what more there is once she is.
 export function WebWoman({ id, web, win = null, more = null, onGone = () => {}, named = true }) {
   const { world, date, busy, error, locked, write } = web, her = womanOf(world, id), [making, setMaking] = useState(false), box = useRef(null);
@@ -57,8 +71,7 @@ export function WebWoman({ id, web, win = null, more = null, onGone = () => {}, 
     <ol className="oh-web-steps" aria-label={STEP_SAID[her.step]}>{STEP_SAID.slice(1).map((name, at) => <li key={name} data-done={at + 1 <= her.step ? "" : undefined} aria-current={at + 1 === her.step ? "step" : undefined}>{name}</li>)}</ol>
     {error && <p role="alert" className="oh-web-no">{error}</p>}
     {her.step < HIS && <><h4>What you know of her</h4><Learned key={her.id} her={her} busy={busy || locked} write={write} />{win}</>}
-    {her.step >= HIS && !locked && <><h4>What she does for you</h4><div className="oh-web-chips">{Object.entries(DOES_SAID).map(([key, said]) => <Chip key={key} on={her.job === key} disabled={busy} onClick={() => write((now, when) => withJob(now, her.id, her.job === key ? "" : key, when))}>{said}</Chip>)}
-      <select aria-label="Whom she watches" disabled={busy} value={her.job === "watch" ? her.watches || "" : ""} onChange={(event) => write((now, when) => withJob(now, her.id, event.target.value ? "watch" : "", { ...when, watches: event.target.value }))}><option value="">Watches nobody</option>{womenOf(world).filter((one) => one.id !== her.id).map((one) => <option key={one.id} value={one.id} data-no-translate>{`Watches ${one.name}`}</option>)}</select></div>{more}</>}
+    {her.step >= HIS && <><h4>What she does for you</h4><Does her={her} web={web} />{more}</>}
     <h4>What is she to you?</h4>
     <div className="oh-web-chips">
       <Chip on={!her.class} disabled={busy || locked} onClick={() => set({ class: "" })}>Nobody special</Chip>

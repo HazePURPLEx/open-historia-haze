@@ -397,6 +397,7 @@ import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
 import { womenOf } from "../../runtime/theWeb.js";
 import { fileWebSkipLines, webBlock } from "../../runtime/webTold.js";
+import { introductionsDue } from "../../runtime/webWorks.js";
 import { fileHouseholdReply, prepareHouseholdFiling } from "./householdFiling.js";
 import { fileHisActionLines } from "./hisActionFiling.js";
 import { actionsLeft, hisRecordsBlock, laterPartRule, splitHisLines } from "../../runtime/hisActionLines.js";
@@ -3620,7 +3621,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if ((keepsCircle(world) || keepsCharacter(world) || personalScreensOn()) && !amendRetry) {
     const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
     const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : "";
-    const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate), from, to, about: normalizeString(variables?.plannedActions), room: roomIn(world, { from, to: to || addGameDays(from, 30) }), powerful: statsAtWork(world).onePowerful });
+    const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate), from, to, about: normalizeString(variables?.plannedActions), room: Math.max(0, roomIn(world, { from, to: to || addGameDays(from, 30) }) - introductionsDue(world, { from, to: to || addGameDays(from, 30) })), powerful: statsAtWork(world).onePowerful });
     if (people) blocks.push(people);
   }
   // His ventures (runtime/ventures.js): his channels, games, apps and the rest, with the work he planned on each.
@@ -11447,7 +11448,7 @@ const applySimulationResult = async ({
     }
     // What the period did to his inner circle and friends, from the same lines (runtime/circle.js).
     const circleBefore = worldWithImpacts.circle;
-    const filedPeople = fileCircleSkipLines(worldWithImpacts, skipLines, { robot: (name) => Boolean(robotNamed(worldWithImpacts, name)), date: normalizeString(nextGame.gameDate), room: roomIn(baseWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) }) });
+    const filedPeople = fileCircleSkipLines(worldWithImpacts, skipLines, { robot: (name) => Boolean(robotNamed(worldWithImpacts, name)), date: normalizeString(nextGame.gameDate), room: Math.max(0, roomIn(baseWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) }) - introductionsDue(baseWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) })) });
     recordEffectsApplied ||= Boolean(filedPeople.changed);
     worldWithImpacts = filedPeople.world;
     // How his affairs stand after the period, from the same lines (runtime/affairs.js): ended, found out, paused.
@@ -22816,6 +22817,8 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       merged.loop.given.settled = votesTold(passed.world, world);
       // (And what a country he has demanded did to him, to be put right by the days as the turn leaves them.)
       merged.loop.given.standoffs = passed.events.filter(isStandoff);
+      // (And what those of his web did for him, which the turn does again as it was told: runtime/webWorks.js.)
+      merged.loop.given.web = normalizeArray(passed.web);
       merged.events = [...merged.events, ...passed.events];
       if (passed.notes.length) logDebugEvent("turn", `Votes: ${passed.notes.join("; ")}.`);
     }

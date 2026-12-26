@@ -27,6 +27,8 @@
 .oh-web-own > button { justify-self: start; }
 .oh-web :is(.oh-web-own, .oh-web-learned) label { color: var(--soft); display: grid; font-size: .86rem; gap: .2rem; }
 .oh-win .oh-web .oh-web-no { color: #f6a59b; }
+.oh-web-ask { align-items: center; color: var(--soft); display: flex; flex-wrap: wrap; font-size: .92rem; gap: .5rem; margin-top: .5rem; }
+.oh-web-meet { align-items: center; background: rgba(45, 212, 191, .09); border-radius: 10px; display: flex; flex-wrap: wrap; gap: .3rem 1rem; justify-content: space-between; margin: .5rem 0; padding: .5rem .8rem; }
 /* The drawing: the classes across, the levels up. */
 .oh-web-map { margin-top: .9rem; overflow-x: auto; position: relative; }
 .oh-web-lines { height: 100%; inset: 0; overflow: visible; pointer-events: none; position: absolute; width: 100%; }

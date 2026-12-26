@@ -1,10 +1,12 @@
 /*! Open Historia — the Architect's web, drawn © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A country at a time: the classes he uses across, the levels up, his women where he has put them, and a line from each to whoever she
 // introduced (runtime/webShape.js). Beside it, whoever he pressed (WebWoman.jsx). Empty until he puts somebody on it, and no empty place is shown.
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { knownWomen } from "../../../runtime/household.js";
-import { classOf, putOnWeb, webGate, womanOf, womenOf } from "../../../runtime/theWeb.js";
+import { LEVELS, classOf, putOnWeb, webGate, womanOf, womenOf } from "../../../runtime/theWeb.js";
 import { SORTS, couldJoin, countriesOf, listOf, placeSaid, shapeOf, standingOf } from "../../../runtime/webShape.js";
+import { introducedAs, introductionWords, introductionsOf, notNow, withIntroduced } from "../../../runtime/webWorks.js";
+import { lookForSomebody, sayOfFinding, useFinding } from "../people/finding.js";
 import { useWeb } from "./useWeb.js";
 import { STEP_SAID, WebWoman } from "./WebWoman.jsx";
 import "./web.css";
@@ -49,6 +51,19 @@ function PutOn({ web, onDone }) {
   return <form className="oh-web-put" onSubmit={put}><input aria-label="Her name" list="oh-web-known" value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder="Somebody you know, by name" /><datalist id="oh-web-known">{known.map((one) => <option key={one} value={one} />)}</datalist><button type="submit" disabled={busy || !name.trim()}>Put her on the web</button></form>;
 }
 
+// Whom one of them would introduce him to: made up by his AI when he presses it, one request, as "Somebody new, who fits this" is.
+function ToMeet({ web, onMet }) {
+  const { world, busy, setError, write } = web, { looking, said } = useFinding(), all = introductionsOf(world);
+  const meet = async (one) => {
+    setError("");
+    const found = await lookForSomebody(introductionWords(world, one));
+    if (found && await write((now, when) => withIntroduced(now, one.id, found.name, when))) onMet(found.name);
+  };
+  useEffect(() => () => sayOfFinding(""), []);
+  return <>{all.length > 0 && said && <p role="alert" className="oh-web-no">{said}</p>}{all.map((one) => { const as = introducedAs(world, one); return <div className="oh-web-meet" key={one.id}><p><b data-no-translate>{one.her.name}</b> {"knows somebody you should meet."} {as && <span data-no-translate>{[classOf(world, as.class)?.name, as.level ? LEVELS[as.level] : "", placeSaid(as.place)].filter(Boolean).join(", ")}</span>}</p>
+    <span className="oh-web-press"><button type="button" className="oh-web-chip" disabled={busy || looking} onClick={() => meet(one)}>{looking ? "Looking for them…" : "Meet her"}</button><button type="button" className="oh-win-quiet" disabled={busy || looking} onClick={() => write((now) => ({ world: notNow(now, one.id) }))}>Not now</button></span></div>; })}</>;
+}
+
 export function WebPage({ win = null, more = null }) {
   const web = useWeb(), { world, date, busy, error, locked, write } = web, [picked, setPicked] = useState(""), [land, setLand] = useState(null), [view, setView] = useState("web");
   const lands = useMemo(() => countriesOf(world), [world]), join = useMemo(() => couldJoin(world, { date }), [world, date]), here = lands.find((one) => one.country === land) ? land : lands[0]?.country, all = lands.reduce((sum, one) => sum + one.count, 0), her = womanOf(world, picked);
@@ -58,6 +73,7 @@ export function WebPage({ win = null, more = null }) {
       <header><div><h3>Your web</h3><p>{all ? "Solid: she works for you. Outlined: she's yours. Dashed: you're still after her. A line: who brought her." : "Nobody is on it until you put her there. Find her as you find anybody: meet her, or ask who is the best at something. Then say here what she is to you."}</p></div>
         {all > 0 && <div className="oh-web-chips" role="group" aria-label="How to see it"><button type="button" className="oh-web-chip" aria-pressed={view === "web"} onClick={() => setView("web")}>The web</button><button type="button" className="oh-web-chip" aria-pressed={view === "list"} onClick={() => setView("list")}>A list</button></div>}</header>
       {!locked && <PutOn web={web} onDone={pickByName} />}
+      {!locked && <ToMeet web={web} onMet={pickByName} />}
       {error && !her && <p role="alert" className="oh-web-no">{error}</p>}
       {!locked && join.length > 0 && <div className="oh-web-join"><span>Yours already, and not on it:</span>{join.slice(0, 12).map((name) => <button type="button" key={name} className="oh-web-chip" disabled={busy} onClick={async () => { if (await write((now, when) => putOnWeb(now, name, {}, when))) pickByName(name); }}><span data-no-translate>{name}</span></button>)}</div>}
       {view === "web" && lands.length > 0 && <>
