@@ -32,11 +32,15 @@ import { SERBIA } from "./serbia.js";
 import { CROATIA } from "./croatia.js";
 import { ALBANIA } from "./albania.js";
 import { MACEDONIA } from "./macedonia.js";
+import { BOSNIA } from "./bosnia.js";
+import { MOLDOVA } from "./moldova.js";
 
 const LIST = [BRITAIN, AMERICA, CHINA, FRANCE, GERMANY, ITALY, NETHERLANDS, POLAND, RUSSIA, SAUDI_ARABIA, UKRAINE,
   ROMANIA, BELGIUM, GREECE, PORTUGAL, HUNGARY, AUSTRIA, BULGARIA, CZECH_REPUBLIC, DENMARK, SLOVAKIA, SPAIN,
   SWEDEN, FINLAND, IRELAND, NORWAY, SWITZERLAND, BELARUS, SERBIA, CROATIA,
-  ALBANIA, MACEDONIA];
+  ALBANIA, MACEDONIA,
+  BOSNIA,
+  MOLDOVA];
 const byCountry = new Map(LIST.map((one) => [one.country, one]));
 // The figures of the country a province began in, and the province's own; null for one that goes by the rule.
 export const realCountry = (from) => byCountry.get(from) || null;

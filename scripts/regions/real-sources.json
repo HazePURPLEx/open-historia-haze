@@ -504,5 +504,36 @@
    "South-East Macedonia": [173552, 16.7, 315717],
    "Vardar": [152917, 24.5, 291516]
   }
+ },
+ "Bosnia and Herzegovina": {
+  "people": "2015: the cantons, the Federation's planning institute (https://www.fzzpr.gov.ba, Makroekonomski pokazatelji po kantonima 2015, table 8); Republika Srpska, its product by its product a head (https://istinomjer.ba/app/uploads/2018/03/bdp-2016-proizvodni.pdf, https://www.rzs.rs.ba, BDP 2016)",
+  "out": "%: Republika Srpska by the labour force survey of 2016 (https://bhas.gov.ba/data/Publikacije/Bilteni/2017/NUM_00_2016_TB_1_EN.pdf); the cantons, those registered in 2015 (the same as people, table 2: 46.4 in all of the Federation) times 25.6 / 46.4, the survey's figure for the Federation",
+  "made": "convertible marks a head, 2015: Republika Srpska's and the Federation's product, Agency for Statistics (the same as out); in the Federation shared out over the cantons as it was in 2008, the last year found by canton (https://hrcak.srce.hr/file/95190)",
+  "left out": "the Posavina Canton (38,375 people) and the Brcko District: the map has no area of theirs",
+  "regions": {
+   "Republika Srpska": [1162092, 24.8, 7874],
+   "Tuzla Canton": [498766, 29.6, 5915],
+   "Sarajevo Canton": [446853, 20.1, 16014],
+   "Zenica-Doboj Canton": [396732, 27.3, 6602],
+   "Una-Sana Canton": [287030, 32.8, 4789],
+   "Central Bosnia Canton": [251714, 27.3, 5541],
+   "Herzegovina-Neretva Canton": [223471, 22.9, 9045],
+   "West Herzegovina Canton": [81309, 22.1, 6605],
+   "Canton 10": [77757, 27.4, 5630],
+   "Gorazde Canton": [32341, 19.5, 6731]
+  }
+ },
+ "Moldova": {
+  "people": "1 January 2016 (without Transnistria, a country of its own on this map), National Bureau of Statistics, Statistica teritoriala 2017, table 3.1 (https://old.statistica.md/public/files/publicatii_electronice/Statistica_teritoriala/Statistica_teritoriala_2017.pdf)",
+  "out": "%, 2016, its labour force survey, the same, table 4.6 (Gagauzia is counted in the South there); brought to the country's own figure",
+  "outTo": true,
+  "made": "lei a head: the region's product in 2015, the same office (https://statbank.statistica.md/PxWeb/sq/95cabc4a-d275-48ec-910c-dfb210678439), by its people",
+  "regions": {
+   "Central Moldova": [1057096, 4.2, 21172],
+   "Northern Moldova": [987475, 4.0, 25415],
+   "Chisinau City": [814147, 5.7, 102066],
+   "Southern Moldova": [532462, 1.8, 21682],
+   "Gagauzia": [161876, 1.8, 22459]
+  }
  }
 }

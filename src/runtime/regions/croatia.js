@@ -21,7 +21,7 @@ export const CROATIA = Object.freeze({
     "Sisak-Moslavina": { people: 0.16e6, out: 25, made: 6920, towns: "Sisak, Kutina" },
     "Brod-Posavina": { people: 0.15e6, out: 21, made: 5341, towns: "Slavonski Brod" },
     "Krapina-Zagorje": { people: 0.13e6, out: 11.3, made: 6169, towns: "Krapina, Zabok" },
-    "Dubrovnik-Neretva": { people: 0.12e6, out: 14.2, made: 9601, towns: "Dubrovnik, Metkovic" },
+    "Dubrovnik-Neretva": { people: 0.12e6, out: 14.2, made: 9601, towns: "Dubrovnik" },
     "Karlovac County": { people: 0.12e6, out: 16.4, made: 7173, towns: "Karlovac" },
     "Bjelovar-Bilogora": { people: 0.11e6, out: 21.3, made: 6577, towns: "Bjelovar" },
     Medimurje: { people: 0.11e6, out: 9.4, made: 8088, towns: "Cakovec" },

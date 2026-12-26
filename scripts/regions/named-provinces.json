@@ -550,5 +550,24 @@
   "North-East Macedonia": "Kumanovo,Kratovo,Kriva Palanka",
   "South-East Macedonia": "Strumica,Radovis,Gevgelija",
   "Vardar": "Veles,Sveti Nikole,Kavadarci"
+ },
+ "Bosnia and Herzegovina": {
+  "Republika Srpska": "Banja Luka,Bijeljina,Srebrenice,Zvornik,Cajnice,Rudo,Kopaci,Derventa,Doboj,Ugljevik,Modrica,Srbac,Sokolac,Visegrad,Sekovici,Kalinovik,Nevesinje,Gacko,Foca,Trnovo,Ljubinje,Trebinje,Knezevo,Laktasi,Prijedor,Gradiska",
+  "Tuzla Canton": "Tuzla,Srebrenik",
+  "Sarajevo Canton": "Sarajevo",
+  "Zenica-Doboj Canton": "Zenica,Maglaj,Visoko,Kakanj,Zavidovici",
+  "Una-Sana Canton": "Cazin,Sanski Most",
+  "Central Bosnia Canton": "Novi Travnik",
+  "Herzegovina-Neretva Canton": "Mostar,Konjic,Prozor,Stolac,Neum",
+  "West Herzegovina Canton": "Grude",
+  "Canton 10": "Livno,Tomislavgrad,Bosansko Grahovo",
+  "Gorazde Canton": "Gorazde"
+ },
+ "Moldova": {
+  "Central Moldova": "Orhei,Anenii Noi,Straseni,Cosnita,Criuleni,Laloveni,Telenesti,Hincesti,Calarasi,Nisporeni,Moldova",
+  "Northern Moldova": "Balti,Drochia,Edinet,Soroca,Ocnita,Lipcani,Floresti,Singerei,Falesti,Soldanesti",
+  "Chisinau City": "Chisinau",
+  "Southern Moldova": "Cahul,Causeni,Stefan Voda,Cimislia,Cantemir,Leova",
+  "Gagauzia": "Comrat,Vulcanesti"
  }
 }

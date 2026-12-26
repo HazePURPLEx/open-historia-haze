@@ -1,6 +1,8 @@
 # Real regions for more countries (job 126, Claude J, 26 December 2026)
 
-Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12), Ukraine (24 oblasts and Kyiv City).** **Then Romania (8), Belgium (11), Greece (13), Portugal (7), Hungary (7), Austria (9), Bulgaria (6), the Czech Republic (13), Denmark (5, Greenland and the Faroe Islands), Slovakia (4), Spain (17 communities and Ceuta, Claude D), Sweden (21 counties), Finland (19 regions), Belarus (6 and Minsk City), Serbia (4), Croatia (20), Norway (17 counties and Svalbard), Ireland (26 counties), Switzerland (15, of its 26 cantons; Claude D), Albania (12), Macedonia (8).** Next: Lithuania, Latvia, Estonia, Slovenia (Claude D); Bosnia, Moldova, Kosovo, Montenegro (Claude J).
+Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12), Ukraine (24 oblasts and Kyiv City).** **Then Romania (8), Belgium (11), Greece (13), Portugal (7), Hungary (7), Austria (9), Bulgaria (6), the Czech Republic (13), Denmark (5, Greenland and the Faroe Islands), Slovakia (4), Spain (17 communities and Ceuta, Claude D), Sweden (21 counties), Finland (19 regions), Belarus (6 and Minsk City), Serbia (4), Croatia (20), Norway (17 counties and Svalbard), Ireland (26 counties), Switzerland (15, of its 26 cantons; Claude D), Albania (12), Macedonia (8), Moldova (5), Bosnia and Herzegovina (10).** Next: Lithuania, Latvia, Estonia, Slovenia (Claude D).
+
+**Left to the rule, on purpose:** Montenegro and Kosovo, as neither publishes what its regions make; Luxembourg, Cyprus, Iceland and Malta, as they are small. Their regions stay as they were.
 
 Where Eurostat has only regions nobody speaks of (Finland's "North and East", which hides Lapland), take the country's own counties.
 
@@ -21,6 +23,8 @@ Where Eurostat has only regions nobody speaks of (Finland's "North and East", wh
 ![Belarus, Serbia and Croatia](fifth-batch.webp)
 
 ![Albania and Macedonia](sixth-batch.webp)
+
+![Moldova and Bosnia and Herzegovina](seventh-batch.webp)
 
 ## What he sees
 
@@ -55,6 +59,7 @@ The regions people really speak of, with their borders, instead of land round th
 
 ## Weak
 
+- Bosnia and Herzegovina: what each canton makes is shared out as in 2008, the last year anybody gives it; the Federation's and Republika Srpska's own are of 2015. Republika Srpska is one region, as nobody gives figures for parts of it. The Posavina Canton and Brcko have no area of their own on the map.
 - Croatia's out of work by county is counted at the job centres only (16.9% in all); each is brought to the level of the survey (13.1%), as every other country is counted.
 - Serbia has its four regions where the old cut had ten round towns: its 25 districts have people and product, but nobody publishes their out of work by survey.
 - In Austria some borders between states break off half way: seven edges of the map's own drawing there have one side only. It was so before (B-491).

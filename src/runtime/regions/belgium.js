@@ -15,7 +15,7 @@ export const BELGIUM = Object.freeze({
     Hainaut: { people: 1.34e6, out: 11.8, made: 20007, towns: "Charleroi, Mons, Tournai" },
     Brussels: { people: 1.2e6, out: 16.8, made: 53593, towns: "The capital" },
     "West Flanders": { people: 1.18e6, out: 3.7, made: 30056, towns: "Bruges, Ostend, Kortrijk" },
-    "Flemish Brabant": { people: 1.12e6, out: 4.8, made: 33677, towns: "Leuven, Halle, all round Brussels" },
+    "Flemish Brabant": { people: 1.12e6, out: 4.8, made: 33677, towns: "Leuven, all round Brussels" },
     Liege: { people: 1.1e6, out: 11.1, made: 22361, towns: "Liege, Verviers" },
     "Belgian Limburg": { people: 0.87e6, out: 4.8, made: 25891, towns: "Hasselt, Genk" },
     Namur: { people: 0.49e6, out: 9.7, made: 21274, towns: "Namur, Dinant" },
