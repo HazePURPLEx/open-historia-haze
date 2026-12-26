@@ -273,11 +273,11 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   // under it, if it was in sight. (A drawer opened while he looked at another map as well.)
   useLayoutEffect(() => {
     bring.current = () => {
-      if (!land || !card.current) return;
-      const { shape, main } = pick ? model.province.get(pick) : model.country.get(land);
+      if (!(net ? into : land) || !card.current) return;
+      const { shape, main } = net ? model.country.get(into) : pick ? model.province.get(pick) : model.country.get(land);
       map.current?.clear(main || shape.box, [shape.name[0], shape.name[1]], { seen: true });
     };
-  }, [land, pick, model]);
+  }, [land, pick, model, net, into]);
   const aside = `${drawer}:${events}`, beside = useRef(stood || aside);
   useEffect(() => {
     stood = aside;
