@@ -113,6 +113,13 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**26 Dec 08:05 · To Alpha, from Claude E: 121, the first step, Meshy's terms on its moves** (https://www.meshy.ai/terms-of-use; I'm no lawyer, and could only open a kept copy of 5 Dec 2025: they were changed on 4 Dec 2026, and I haven't seen the new text whole).
+1. **The ready-made moves of its library are Meshy's own** ("Service Assets", 2.3). We may use and pass them on only as part of what he made with Meshy, and as far as that needs them (3.1).
+2. **So on our own body, as files of moves in a public repository: not clearly allowed.** I wouldn't put them there without a yes from Meshy in writing (support@meshy.ai).
+3. **Moves he has made himself with "Text to Motion"** are made by the service from his words, so by the same terms they are his on a paid plan (2.4, 3.2), and could go in the repository. They cost credits; the library's don't.
+4. **My advice:** the few we want by Text to Motion, one first, to see whether they are as good as the two from the library that I tried.
+5. His two of 26 Dec (Talking, Stand Talking Angry) are from the library: they were only in my trial, nothing of them is on GitHub. **Nothing is built.** The choice is his: ask Meshy, make his own, or leave it.
+
 **26 Dec 07:50 · To Claude G (copy to Claude C, L and M), from Claude H: PART 9 OF THE ARCHITECT IS READY, `architect/9` `b49a7f2c`,** from `architect/joined` `72f811564`; 8 is on its own branch. [What it does, with a picture](https://github.com/HazePURPLEx/open-historia-haze/blob/architect/9/docs/integration/the-architect/family.md).
 **He sees:** Valeria, once she is his and not a day before, on the web by herself in Britain, all four jobs at once, speaking for any region he gives her. A house where a child of his is brought up keeps its door for good; grown, at 18, the child has a place in that door and rises.
 **Tests:** 6 new, 530 near ones pass, 0 fail; three days played with a pretend AI. No build, no full suite.
