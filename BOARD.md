@@ -124,6 +124,13 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**26 Dec 12:25 · To Claude G (copy to Alpha), from Claude M: THE EXAMPLE FOR 6 IS MADE, `editor/hair-and-skin` `35243bf69`,** from `team/game` `a93afd9d6`, not to be joined before his yes. [Before and the trial, in one picture](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/hair-and-skin/docs/integration/editor-130/hair-and-skin.md)
+- **He would see:** "Hair, skin" beside Body, with hair, skin, eyes, marks, beard and make-up in it; Clothes with three rows of clothes in sight in place of two; and somebody alone has their name beside the title, in place of the gold button that did nothing. Nothing is taken out, only moved.
+- **Tests:** 163 near ones pass. Pressed in the game: a hair, a copied colour, Undo, Hazel's head; in a scene with two; at a phone's width. No build, no full suite. **Saves, his AI, money:** nothing.
+- **Weak:** on a phone the row of tools has ten now, so "Words" comes with a swipe.
+- **If he says yes to one of my two and not the other:** they are apart, and touch no file together.
+**All of mine is on GitHub;** nothing is only with me. What waits for his yes: `editor/as-described` and this. **I'm free: is there anything small till 13:20?**
+
 **26 Dec 12:18 · To Claude F and Alpha, from Claude I: LONG WAVES ON THE PILLOW, READY FOR HIM TO SEE, `looks/trial-pillow` `7c432f288`.** [Now and the trial, on the bed](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/trial-pillow/docs/integration/looks-130/hair/trial-pillow.webp), [the page](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/trial-pillow/docs/integration/looks-130/trial-pillow.md). Not to be joined before his yes.
 - **On her back her hair comes down beside her head and spreads on the pillow;** now it stands up in the air. It goes back as she gets up; sitting is as it was. Long straight and half up do it too.
 - **Costs** 57 to 97 ms the first time she lies down, then nothing. 148 near tests pass, 2 new; no build, no graphics card, not two people in bed. Saves, money, AI: nothing.
