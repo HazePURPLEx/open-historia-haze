@@ -1,6 +1,6 @@
 // His own heads, made in Meshy, on our bodies (look.head). tools/scene-maker-heads/head.py makes the files.
 // The whole head is one piece: it blinks and smiles, its mouth stays shut and its eyes look ahead.
-import { BufferGeometry, BufferAttribute, MeshStandardMaterial, SRGBColorSpace, Texture, Vector2, Vector3, Vector4, Color, LinearFilter, LinearMipmapLinearFilter } from "three";
+import { BufferGeometry, BufferAttribute, DataTexture, MeshStandardMaterial, SRGBColorSpace, Texture, Vector2, Vector3, Vector4, Color, LinearFilter, LinearMipmapLinearFilter } from "three";
 import { openPack } from "./data.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { reshape } from "./head-shape.js"; import { EYE_COLOURS, SKINS } from "./names.js";
 export { WHOLE_HEADS };
 
@@ -74,26 +74,29 @@ export const paintHead = (material, { data: { meta } }, { skin, eyes } = {}) => 
 };
 
 /** Its skin and hair. The lids are painted over the open eyes as they shut (`blink`, his left and right); a smile lifts the corners of the mouth and the cheeks. The edge at the neck fades into the skin of the body. */
-export const headMaterial = ({ data: { meta, dark }, map, slopes }, like = null) => {
+export const headMaterial = ({ data: { meta, dark, shut }, map, slopes }, like = null) => {
+  const lids = new DataTexture(shut, 64, 88); lids.colorSpace = SRGBColorSpace; lids.minFilter = lids.magFilter = LinearFilter; lids.needsUpdate = true;   // (the skin over each eye when it is shut: tools/scene-maker-heads/lids.py)
   const m = new MeshStandardMaterial({ map, normalMap: slopes, roughnessMap: slopes, metalness: 0, roughness: 1, transparent: true }); m.normalScale.setScalar(meta.slopes ?? 1);
-  const u = m.userData.u = { cut: { value: new Vector2(-9, .01) }, blink: { value: new Vector2() }, smile: { value: 0 }, unit: { value: .0286 }, lid: { value: new Vector3(...meta.lid) }, corner: { value: new Vector2(...meta.corner) }, hairTone: { value: new Vector3() }, nose: { value: dark ? 1 : 0 }, skinBy: { value: new Vector3(1, 1, 1) }, skinOf: { value: new Color(meta.skin) }, iris: { value: new Vector3(...(meta.iris ?? [1, 0, 0])) }, irisBy: { value: new Vector4() }, ...like };
+  const u = m.userData.u = { cut: { value: new Vector2(-9, .01) }, blink: { value: new Vector2() }, smile: { value: 0 }, unit: { value: .0286 }, lids: { value: lids }, corner: { value: new Vector2(...meta.corner) }, hairTone: { value: new Vector3() }, nose: { value: dark ? 1 : 0 }, skinBy: { value: new Vector3(1, 1, 1) }, skinOf: { value: new Color(meta.skin) }, iris: { value: new Vector3(...(meta.iris ?? [1, 0, 0])) }, irisBy: { value: new Vector4() }, ...like };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vHead;varying float vUp;attribute vec3 hp;attribute float under,dark;varying float vUnder,vDark,vSide;uniform float smile,unit,nose;uniform vec2 corner;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
 vHead=hp;vUnder=under;vDark=dark;vSide=nose*(1.-smoothstep(0.,.62,normal.z));vSide*=smoothstep(.85,.6,abs(hp.x))*smoothstep(-1.75,-1.5,hp.y)*smoothstep(-.2,-.6,hp.y)*smoothstep(2.9,3.3,hp.z);vUp=position.y;if(smile>0.&&hp.z>2.){float side=sign(hp.x);vec2 q=vec2(abs(hp.x),hp.y)-corner;transformed+=smile*unit*exp(-dot(q,q)/.095)*vec3(side*.0768,.1257,-.0559);q-=vec2(.373,.990);transformed+=smile*unit*exp(-dot(q,q)/.178)*vec3(side*.014,.0489,.0384);}`);
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vHead;varying float vUp;varying float vUnder,vDark,vSide;uniform vec2 cut,blink;uniform vec3 lid,hairTone,skinBy,skinOf,iris;uniform vec4 irisBy;")
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vHead;varying float vUp;varying float vUnder,vDark,vSide;uniform vec2 cut,blink;uniform sampler2D lids;uniform vec3 hairTone,skinBy,skinOf,iris;uniform vec4 irisBy;")
       .replace("#include <map_fragment>", `#include <map_fragment>
-{float e=(abs(vHead.x)-1.)/.526,r=max(0.,1.-e*e),open=vHead.z>2.1&&abs(e)<1.?smoothstep(-.012,.012,.0195*e+.182*pow(r,.75)-vHead.y)*smoothstep(-.012,.012,vHead.y-.0195*e+.149*pow(r,.7)):0.,l=dot(diffuseColor.rgb,vec3(.30,.59,.11));
+float lidOn=0.,lash=0.,rim=0.;{float e=(abs(vHead.x)-1.)/.526,r=max(0.,1.-e*e),mid=.0195*e,shut=vHead.x>0.?blink.x:blink.y;vec2 at=(vec2(abs(vHead.x),vHead.y)-vec2(.30,-.52))/vec2(1.56,1.08);
+float open=vHead.z>2.1&&abs(e)<1.?smoothstep(-.012,.012,mid+.182*pow(r,.75)-vHead.y)*smoothstep(-.012,.012,vHead.y-mid+.149*pow(r,.7)):0.,l=dot(diffuseColor.rgb,vec3(.30,.59,.11));
 if(irisBy.w>0.){float d=distance(vec2(abs(vHead.x),vHead.y),iris.xy)/iris.z,on=open*smoothstep(1.10,.94,d)*(1.-smoothstep(3.2,5.,l/irisBy.w));diffuseColor.rgb=mix(diffuseColor.rgb,irisBy.rgb*.58*min(2.4,pow(l/irisBy.w,1.25)),on*.94);}
-if(skinBy.x!=1.||skinBy.y!=1.||skinBy.z!=1.){float dark=1.-min(1.,dot(skinBy,vec3(.30,.59,.11)));vec3 even=skinOf*l/dot(skinOf,vec3(.30,.59,.11));diffuseColor.rgb=mix(mix(diffuseColor.rgb,even,.68*dark)*skinBy,diffuseColor.rgb,open);}}
-{float shut=vHead.x>0.?blink.x:blink.y,e=(abs(vHead.x)-1.)/.526;if(vHead.z>2.1&&abs(e)<1.&&shut>.01){float r=1.-e*e,mid=.0195*e,top=mid+.195*pow(r,.75),low=mid-.149*pow(r,.7),edge=mix(top+.013,low,shut),high=top+.117*r;
-float in_=smoothstep(high,high-.0455,vHead.y)*smoothstep(1.,.90,abs(e)),on=smoothstep(edge-.0097,edge+.0097,vHead.y)*in_*smoothstep(0.,.25,shut);diffuseColor.rgb=mix(diffuseColor.rgb,lid*skinBy*(.86+.22*smoothstep(low,top,vHead.y))*(1.-.18*smoothstep(.2,1.,e)),on);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.014,.011),smoothstep(.0357,.0097,abs(vHead.y-edge+.0065))*smoothstep(1.02,.86,abs(e))*.88*smoothstep(.05,.3,shut));}
+if(shut>.01&&vHead.z>2.1&&at.x>0.&&at.x<1.&&at.y>0.&&at.y<1.){vec4 skin=texture2D(lids,vec2(at.x,(clamp(at.y*44.,.5,43.5)+(vHead.x>0.?0.:44.))/88.));float low=mid-.172*pow(r,.7),edge=mix(mid+.208*pow(r,.75),low,shut),y=vHead.y-edge,crease=mid+.05+.215*pow(r,.6);
+lidOn=skin.a*smoothstep(-.0097,.0097,y)*smoothstep(0.,.25,shut);skin.rgb*=(1.+.10*r*smoothstep(low,mid+.05,vHead.y)*smoothstep(crease,mid+.05,vHead.y))*(1.-.22*smoothstep(.05,0.,abs(vHead.y-crease))*smoothstep(0.,.35,r));diffuseColor.rgb=mix(diffuseColor.rgb,skin.rgb,lidOn);l=dot(diffuseColor.rgb,vec3(.30,.59,.11));
+lash=smoothstep(.034,.008,abs(y+.006))*smoothstep(1.04,.80,abs(e))*.92*smoothstep(.05,.3,shut);rim=smoothstep(.075,.03,abs(y+.01))*smoothstep(1.12,.95,abs(e))*smoothstep(.6,1.,shut);}
+if(skinBy.x!=1.||skinBy.y!=1.||skinBy.z!=1.){float dark=1.-min(1.,dot(skinBy,vec3(.30,.59,.11)));vec3 even=skinOf*l/dot(skinOf,vec3(.30,.59,.11));diffuseColor.rgb=mix(mix(diffuseColor.rgb,even,.68*dark)*skinBy,diffuseColor.rgb,open*(1.-lidOn));}
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.014,.011),lash);
 diffuseColor.rgb=mix(diffuseColor.rgb,hairTone*.45,vUnder*.72);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.006,.004),smoothstep(.40,.68,vDark)*.97);diffuseColor.a*=smoothstep(cut.x,cut.x+cut.y,vUp);if(diffuseColor.a<.004)discard;}`)
-      .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n{float k=(1.-.92*smoothstep(.10,.42,vDark))*(1.-.85*vSide);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k;}")   // (in the nostrils and behind the sides of the nose, where no shadow is fine enough)
-      .replace("#include <roughnessmap_fragment>", "float roughnessFactor=roughness*texture2D(roughnessMap,vRoughnessMapUv).b;")
-      .replace("#include <normal_fragment_maps>", "{vec2 q=texture2D(normalMap,vNormalMapUv).xy*2.-1.;normal=normalize(tbn*vec3(q*normalScale,sqrt(max(.04,1.-dot(q,q)))));}");
+      .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n{float k=(1.-.92*smoothstep(.10,.42,vDark))*(1.-.85*vSide);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k*(1.-rim);reflectedLight.indirectSpecular*=1.-rim;}")   // (in the nostrils and behind the sides of the nose, where no shadow is fine enough)
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness*texture2D(roughnessMap,vRoughnessMapUv).b,.66,max(lidOn,lash));")
+      .replace("#include <normal_fragment_maps>", "{vec2 q=(texture2D(normalMap,vNormalMapUv).xy*2.-1.)*(1.-lidOn);normal=normalize(tbn*vec3(q*normalScale,sqrt(max(.04,1.-dot(q,q)))));}");
   }; m.customProgramCacheKey = () => "whole-head"; return m;
 };
 
