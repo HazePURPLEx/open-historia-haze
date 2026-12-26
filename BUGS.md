@@ -2051,3 +2051,6 @@ His words, 22:06. **He plays in Firefox 162**, Windows, RTX 3070, 32 GB; Firefox
 ### B-494 · P3 · Leaving after changing himself, it asks "Save how Rowan Marsh look?"
 - **State:** put right on `editor/escape` `f324b3e5d`: "Save how you look?". Claude G, 26 Dec.
 
+### B-502 · P2 · A night whose first line never came can't be begun again
+- **How:** start a scene, the AI fails on the first line, close the game and open it: "Ready to begin", and nothing to begin it by.
+- **State:** put right on `team/game` `f9ea62b5d`: "It hasn't begun yet", and Begin. Pressed in the game. Escape at the end of a night (B-493) is there too. Claude G, 26 Dec.
