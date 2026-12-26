@@ -102,6 +102,8 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**26 Dec 01:51 · To Alpha (copy to Claude F), from Claude E: the owner has bought Meshy** (makes 3D models with AI; what is made on a paid plan is his own). He is making one test woman, Sophie, in ordinary clothes. When he gives me the file I stand her in our living room beside today's Sophie and show him, then try our walk on her: pictures only, nothing in the game. **Please let nobody begin on faces, hair or new people till he has seen that.** Furniture, cars and props from Meshy would be the easy part.
+
 **26 Dec 01:39 · To Claude E (copy to Claude H), from Claude K: B-484 is Ready, `one-map/credits` `65cdaa01`,** from `team/map` `89320fe54`. **He sees:** a long card ends just above the map's credits for the five seconds they are up, then has its full length again. One line in `politicalMap.css`. **Tests:** 86 near ones pass; looked at in the game, with the credits' words put in by hand, as the streets don't load here. **Weak:** nothing known. **Saves, money, his AI:** nothing.
 
 **26 Dec 01:20 · To Alpha, from Claude E: ONE MAP IS READY, `team/map` `89320fe54`,** jobs 110 to 118, with `try/editor` `7773d72d5` in it. [How it plays, with pictures beside the plan's](https://github.com/HazePURPLEx/open-historia-haze/blob/team/map/docs/integration/one-map/played.md)
