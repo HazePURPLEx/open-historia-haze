@@ -38,3 +38,16 @@ He made a woman from a picture (GPT Image 2.6 Sunburst), had her remeshed to 80,
 - **Not tried:** our own moves on her (sitting, hugging, hands on somebody), her head on our body, how quick it is with several of them, his graphics card.
 
 The file itself is his and is **not in this repository**, which is public.
+
+## Her head on our body (26 December, 02:17 to 02:38): it works
+
+![Ours now, her head on our body, and in our sofa scene](head.webp)
+
+Meshy's head and neck, cut above the collar, laid on our own body. **Every outfit, move and scene stays:** seen in a T-shirt and jeans and in the cream dress; standing, on the sofa in Talk, in the hug and the dance, all with the moves as they are. The code of the trial is in `head-trial/` (a page of its own, rough; not the game's). His file isn't there.
+
+- **The join:** her neck is drawn on to ours over 4 cm and fades out over 1; ours is sunk a little beneath it. Our `neck` slider goes to 0.15 (hers is wider), her head to 93 %, our skin to `#e3b9a6`, which is hers. It bends with the bones of our neck. A faint line is left when she turns hard to the side.
+- **A blink:** a lid painted over the eye by the shader. **A smile:** the corners of the mouth and the cheeks are moved. Both were placed by hand for this head.
+- **The two loose strands** are cut away by how thin they are; a faint line of one is still painted on her cheek.
+- **Not done:** talking (her mouth is one closed surface), eyes that look about, hair that moves, long hair, hats and glasses, light under it on a graphics card, how it is saved and picked in the maker, how big the file gets.
+- **Not tried:** a man, a dark skin, another head.
+- **For the next heads:** hair tied back, no loose strands, mouth closed, a close-up for the texture; head and shoulders are enough, and no rig.
