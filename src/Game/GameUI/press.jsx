@@ -140,7 +140,7 @@ const PitchForm = ({ story, busy, onSend, onCancel }) => {
   const [values, setValues] = useState({ outlet: "", size: "local", about: builds.at(-1)?.name || ventures[0]?.name || "", mention: "", angle: "" });
   const set = (key) => (value) => setValues((now) => ({ ...now, [key]: value?.target ? value.target.value : value }));
   const build = builds.some((one) => one.name === values.about);
-  const about = { build: build ? values.about : "", venture: build ? values.mention : values.about };
+  const about = { build: build ? values.about : "", venture: build ? values.mention : values.about, outlet: values.outlet };
   const odds = pressOdds(story, values.size, about);
   return (
     <form style={card} onSubmit={(event) => { event.preventDefault(); if (values.outlet.trim()) onSend({ ...values, mention: build ? values.mention : "" }); }}>

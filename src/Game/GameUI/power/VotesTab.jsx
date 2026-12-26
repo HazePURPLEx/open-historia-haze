@@ -9,8 +9,8 @@ import { LawsPanel } from "../laws.jsx";
 import { VoteCard } from "../voteCard.jsx";
 
 // `cards`: voteCards' own; `later`: [{ id, name, when }]; `leaning`: { "<vote id>": { "<side>": weight } }; `carriers`: who could carry a
-// law for him; `own`: whether this country's laws are here to change or to read in full (his home, or one he leads).
-export function VotesTab({ world, place, names, cards, later, leaning, carriers, grip, own }) {
+// law for him; `carries`: the woman of his web who puts it forward (politicsDoor.js), or ""; `own`: whether this country's laws are here to change or to read in full (his home, or one he leads).
+export function VotesTab({ world, place, names, cards, later, leaning, carriers, carries, grip, own }) {
   const [law, setLaw] = useState(""), said = law.trim();
   const inForce = own ? [] : lawsOf(world?.laws || [], place).filter((one) => one.status === "in force").reverse();
   return <div className="oh-win-two">
@@ -22,8 +22,8 @@ export function VotesTab({ world, place, names, cards, later, leaning, carriers,
       {later.map((one) => <div className="pol-line" key={one.id}><span data-no-translate>{one.name}</span><b data-no-translate>{one.when}</b></div>)}
     </article>}
     <article className="ohc-card"><small>Your law</small>
-      <p>{grip.leads ? "Say it and it's law." : grip.value >= 60 ? "The government puts your law forward. Say what you want." : carriers.length ? <><span>Say what you want in your own words.</span> <span data-no-translate>{carriers.slice(0, 2).join(" and ")}</span> <span>could carry it.</span></> : "Say what you want in your own words. You'll need somebody inside to carry it."}</p>
-      <form onSubmit={(event) => { event.preventDefault(); if (said) { askAdvisor(`I want a law in ${withThe(names(place))}: ${said}`); setLaw(""); } }}>
+      <p>{grip.leads ? "Say it and it's law." : grip.value >= 60 ? "The government puts your law forward. Say what you want." : carries ? <><span data-no-translate>{carries}</span> <span>puts your law forward. Say what you want.</span></> : carriers.length ? <><span>Say what you want in your own words.</span> <span data-no-translate>{carriers.slice(0, 2).join(" and ")}</span> <span>could carry it.</span></> : "Say what you want in your own words. You'll need somebody inside to carry it."}</p>
+      <form onSubmit={(event) => { event.preventDefault(); if (said) { askAdvisor(`I want a law in ${withThe(names(place))}: ${said}${carries && !grip.leads ? `\n${carries} puts it forward for me.` : ""}`); setLaw(""); } }}>
         <textarea rows={2} value={law} onChange={(event) => setLaw(event.target.value)} aria-label="The law you want" placeholder="Small workshops pay no rates" />
         <button type="submit" disabled={!said}>Tell your Advisor</button>
       </form>
