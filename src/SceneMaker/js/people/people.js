@@ -90,7 +90,7 @@ class Person {
     g.setAttribute("scalpy", attr(h.palm, 1, true)); for (const k of ["part", "beardy"]) g.setAttribute(k, attr(new Uint8Array(n), 1, true)); g.setAttribute("rest", attr(spread(placed(h, this.figure.data.pos, new Float32Array(h.n * 3)), h.V, 3, new Float32Array(n * 3)), 3));
     this.hands = { h, now: new Float32Array(h.n * 3), mesh: this.#add(g, this.bodySkin, h.V) }; this.meshes.length = body;
   }
-  #placeHands() { if (!this.hands) return; const { h, now, mesh } = this.hands, a = mesh.geometry.attributes; placed(h, this.figure.pos, now); spread(now, h.V, 3, a.position.array); facing(h, now, a.normal.array); a.position.needsUpdate = a.normal.needsUpdate = true; }
+  #placeHands() { if (!this.hands) return; const { h, now, mesh } = this.hands, a = mesh.geometry.attributes; placed(h, this.figure.pos, now); spread(now, h.V, 3, a.position.array); facing(h, now, a.normal.array, this.figure.nor); a.position.needsUpdate = a.normal.needsUpdate = true; }
   /** How much each corner belongs to an arm or a hand (or to the neck, which the face's own mesh has to go on meeting exactly). */
   #arm(g) { const B = this.figure.meta.bones, si = g.attributes.skinIndex.array, sw = g.attributes.skinWeight.array, w = B.map((n) => (/^(upperarm02|lowerarm|wrist|finger|neck02|neck03|head)/.test(n) ? 1 : /^(upperarm01|neck01)/.test(n) ? .6 : 0)), o = new Uint8Array(si.length / 4); for (let i = 0; i < o.length; i++) { let s = 0; for (let c = 0; c < 4; c++) s += w[si[i * 4 + c]] * sw[i * 4 + c]; o[i] = Math.min(255, s * 1.6); } return o; }
   #add(g, mat, V) {
