@@ -48,7 +48,7 @@ function FromBehind({ world, place, when, mine, busy, write }) {
     <p><b>From behind</b> {ready ? <span>Your women have the doors that run it. Whoever leads it does as you say, and nobody knows.</span> : <span>Politics and five more doors open all over the country, and it&apos;s yours without a word.</span>}</p>
     <div className="pol-line"><span>Open to you<em data-no-translate>{doors.map((door) => DOORS[door]).join(", ")}</em></span><b data-no-translate>{`${Number(politics) + Math.min(OTHERS, others)} / ${OTHERS + 1}`}</b></div>
     {!ready && !politics && others >= OTHERS && <p>It takes politics as well.</p>}
-    {ready && <><div className="oh-stand-ask"><label><span>Who fronts it</span><select value={front} onChange={(event) => setFront(event.target.value)}>{leader ? <option value="" data-no-translate="">{leader}</option> : <option value="">Choose one</option>}{mine.filter((name) => name !== leader).map((name) => <option key={name} value={name} data-no-translate="">{name}</option>)}</select></label></div>
+    {ready && <><div className="oh-stand-ask oh-take"><label><span>Who fronts it</span><select value={front} onChange={(event) => setFront(event.target.value)}>{leader ? <option value="" data-no-translate="">{leader}</option> : <option value="">Choose one</option>}{mine.filter((name) => name !== leader).map((name) => <option key={name} value={name} data-no-translate="">{name}</option>)}</select></label></div>
       <div className="oh-person-press"><button type="button" data-strong="" disabled={busy || !(front || leader)} onClick={() => void write((now) => takeFromBehind(now, { country: place, front }, when))}>Take it from behind</button></div></>}
   </div>;
 }
