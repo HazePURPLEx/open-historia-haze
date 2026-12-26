@@ -2,7 +2,7 @@
   python3 head.py sophie his-file.glb   ->  public/scene-maker/assets/people/sophie.head.bin, sophie.head-c.webp (colour), sophie.head-n.webp (slopes, and how rough)
 What has to be placed by hand for each head stands in heads.json, in the file's own measures: the middle of her left eye [x, y]; `neck`: how low it is cut and the middle of the neck [y, z];
 the corner of the mouth; the chin; an ear lobe; the colour of a shut lid (linear); `strands`: where thin locks that hang free are taken off; `lines`: boxes on the skin where what they left is wiped away.
-In the .bin everything is measured in half the distance between the eyes, from the middle between them, and from the middle of the neck (z). HIS FILES, AND WHAT IS MADE FROM THEM, GO ON GITHUB ONLY WHEN HE HAS SAID SO."""
+In the .bin everything is measured in half the distance between the eyes, from the middle between them, and from the middle of the neck (z). HIS OWN MESHY FILES NEVER GO ON GITHUB; a finished head goes there when he has said yes to it."""
 import sys,os,io,json,struct; import numpy as np, cv2
 from scipy.spatial import cKDTree
 from scipy.sparse import coo_matrix
