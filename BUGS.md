@@ -1203,7 +1203,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** the scene maker, Valeria with the wide-brimmed hat, her face close, at one dot for one: a faint pattern like cloth on her forehead. At one and a half dots for one it is nearly gone.
 - **Should:** a smooth shadow.
-- **State:** fixed, Claude K, 26 Dec 06:58, `map/last-two` `97b1a966`, not joined yet. Before: open. Seen by Claude C, 25 Dec, on `maker/r1-join`, drawn without a graphics card. The guess was right: the soft edge of a shadow was five looks turned another way at each dot. **Fixed,** Claude F, 25 Dec, `team/looks` `566770aa9`.
+- **State:** open. Seen by Claude C, 25 Dec, on `maker/r1-join`, drawn without a graphics card. The guess was right: the soft edge of a shadow was five looks turned another way at each dot. **Fixed,** Claude F, 25 Dec, `team/looks` `566770aa9`.
 
 ### B-140 · P3 · The form for a new business opens on one he can't afford
 
