@@ -38,6 +38,7 @@ import { normalizeFormations } from "./formations.js";
 import { normalizeUnits } from "./units.js";
 import { normalizeSpace } from "./space/atWork.js";
 import { spaceMoved } from "./space/program.js";
+import { netBack, netMoved, netSaid, normalizeNet } from "./net/kept.js";
 import { takenKept, takenMoved } from "./taking.js";
 import { gangsKept, gangsMoved } from "./turf/trade.js";
 import { normalizeWarOrders } from "./warOrders.js";
@@ -48,7 +49,7 @@ import { PRESS_VERDICTS, pressTitle } from "./press.js";
 import { houseMoved, normalizeHouse } from "./theHouse.js";
 import { normalizeWeb, webMoved } from "./theWeb.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "offices", "gangs", "taken", "web", "house"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -70,7 +71,7 @@ const NORMALIZE = {
   // Who has drunk, smoked or taken something today (taking.js).
   taken: takenKept,
   lifeThreads: value => ({ dropped: droppedThreads(value) }),
-  votes: normalizeVotes, countrySums: normalizeSums, regions: (value) => normalizeRegions(value) || {}, warOrders: normalizeWarOrders, hisUnits: normalizeUnits, hisFormations: normalizeFormations, hisSpace: normalizeSpace,
+  votes: normalizeVotes, countrySums: normalizeSums, regions: (value) => normalizeRegions(value) || {}, warOrders: normalizeWarOrders, hisUnits: normalizeUnits, hisFormations: normalizeFormations, hisSpace: normalizeSpace, net: normalizeNet,
   domesticEligibility: value => list(value),
   domesticPolitics: value => value && typeof value === "object" && !Array.isArray(value) ? value : {},
   paths: value => value || { orders: [], access: [] }, advisorOrders: value => value || {}, household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson, ventures: normalizeVentures, deals: normalizeDeals, sceneNights: normalizeNights, sceneDrive: value => value || {},
@@ -124,7 +125,7 @@ const RESTORE = {
     const done = (one) => { const war = wars.get(one.war); return String(war?.fight?.on || "") > one.date || [...list(war?.part), ...list(war?.fight?.help)].some((row) => row.from >= one.date && row.what === one.what); };
     return normalizeWarOrders(was).filter((one) => has.has(one.id) || !done(one));
   },
-  laws: (_now, was) => normalizeLaws(was),
+  laws: (_now, was) => normalizeLaws(was), net: (_now, was) => netBack(was),
   domesticEligibility: (_now, was) => was?.length ? was : undefined,
   domesticPolitics: (_now, was) => was?.campaignId ? was : undefined,
   phone: restorePhoneContacts, sceneNights: (_now, was) => normalizeNights(was), sceneKeeps: (_now, was) => (Object.keys(was || {}).length ? was : undefined), schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
@@ -588,7 +589,7 @@ const NOTES_OF = {
   web: webMoved,
   house: houseMoved,
   taken: takenMoved,
-  votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"], warOrders: () => ["Your part in a war changed"], hisUnits: unitsMoved, hisSpace: spaceMoved, hisFormations: () => ["Your formations changed"],
+  votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"], warOrders: () => ["Your part in a war changed"], hisUnits: unitsMoved, hisSpace: spaceMoved, net: netMoved, hisFormations: () => ["Your formations changed"],
   offices: (before, after) => Object.entries(officesMoved(before, after)).slice(0, 4).map(([country, was]) => {
     const now = after?.politicalActors?.byPolity?.[country], name = (holder) => (typeof holder === "string" ? holder : holder?.name) || "nobody";
     const office = ["headOfGovernment", "headOfState"].find((key) => name(was[key]) !== name(now?.government?.[key]));
@@ -654,6 +655,8 @@ export const describeRecordChanges = (before, after, { player = "" } = {}) => {
     if (key === "circle") return without(normalized, ["synced"]);
     // (Nor the last day an always-on power mattered, kept only so that the story is reminded of it: HazePURPLEx, 2026-12-17.)
     if (key === "character") return { ...normalized, powers: normalized.powers.map((power) => (power.always ? without(power, ["uses", "lastUsed"]) : power)) };
+    // (Nor the day what he has on the Net stands at, which every skip moves: net/kept.js.)
+    if (key === "net") return netSaid(value);
     // (Nor a pregnancy nobody has been told of yet: expecting.js.)
     return key === "household" ? { ...without(normalized, ["expecting"]), contacts: normalized.contacts.map((contact) => without(contact, ["lastSpoke"])) } : normalized;
   };

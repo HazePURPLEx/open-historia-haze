@@ -1,0 +1,163 @@
+/*! Open Historia — breaking into a country's systems: the sums, the presses and a skip's days © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "It should just be effort and risk" (HazePURPLEx, 2026-12-26). Effort is servers, the AIs he puts on the Net, and days; risk is each
+// country's Notice, and being caught at 100. Nothing is by chance, and every number is in numbers.js.
+//
+//   a press   changes the record, and adds its Notice, the day he does it
+//   a skip    settleNet: each day in turn, what was on its way is his, Notice moves, and they catch him, are held, take back or lose him
+//
+// What a system does for him, what a data centre costs him and what the story is told are not here. Nothing of it is told to the AI. Pure.
+import { aisOf, powerAtWork } from "../ais.js";
+import { countryNow } from "../countryNow.js";
+import { addGameDays, diffGameDays, isGameDate } from "../gameDates.js";
+import { intelligenceOf } from "../spycraft.js";
+import { clean, fold, going, hasNet, normalizeNet } from "./kept.js";
+import { BESIDE, BUSY, CAUGHT, DATA_CENTRE, MONTH, NOTICE, ORDINARY, STRENGTH, SYSTEMS, USES } from "./numbers.js";
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const has = (country, system) => Object.hasOwn(country.held, system);
+const within = (value) => Math.max(0, Math.min(NOTICE.most, Math.round(value * 1e6) / 1e6)); // (a hair under 100, by the way numbers are kept, is 100)
+
+// --- What he has to do it with ---------------------------------------------------------------------------------------------------------
+// The strength of his AIs on the Net: those at work, by their tier. One that is paused, or gone, adds nothing.
+export const strengthOf = (world) => { const { ais } = normalizeNet(world?.net), all = aisOf(world?.character); return all.filter((ai) => ais.includes(ai.id)).reduce((sum, ai) => sum + powerAtWork(world.character, ai), 0); };
+const stepOf = (world) => { const strength = strengthOf(world); return STRENGTH.find((one) => strength >= one.from) || null; };
+// How well a country guards itself, 0 to 100: its intelligence service, which is ORDINARY where nobody has rated it.
+export const defenceOf = (world, country) => intelligenceOf(world, countryNow(world, country) || country);
+const harder = (world, country) => defenceOf(world, country) / ORDINARY;
+
+// Servers: { has, busy, free }. A country that is no more keeps none busy. `free` is below nothing where he has fewer than he needs.
+export const serversOf = (world, net = normalizeNet(world?.net)) => {
+  const runs = net.sites.length * DATA_CENTRE.runs;
+  const busy = net.countries.filter((one) => countryNow(world, one.name)).reduce((sum, one) => sum + Object.keys(one.held).length * BUSY.held + one.coming.length * BUSY.coming + (one.caught?.how === "hold" ? BUSY.holding : 0), 0);
+  return { has: runs, busy, free: runs - busy };
+};
+
+// --- What a press will do, for its button to say ----------------------------------------------------------------------------------------
+export const allHis = (country) => Boolean(country) && SYSTEMS.every((system) => has(country, system));
+const rowOf = (world, net, country) => { const now = countryNow(world, country); return now ? net.countries.find((one) => fold(countryNow(world, one.name)) === fold(now)) || null : null; };
+// The days to break into one system of a country, or null with no AI on the Net. `neighbours`: the countries it borders, which only the map knows.
+export const daysFor = (world, country, neighbours = []) => {
+  const step = stepOf(world), net = normalizeNet(world?.net);
+  if (!step) return null;
+  const beside = list(neighbours).some((name) => fold(countryNow(world, name)) !== fold(countryNow(world, country)) && allHis(rowOf(world, net, name)));
+  return Math.max(1, Math.ceil(step.days * harder(world, country) * (beside ? BESIDE : 1)));
+};
+// The Notice one system adds: `what` is "breakIn", "control" or "chaos", the day he does it; or "siphon", a month while it runs.
+export const noticeFor = (world, country, what) => ({ breakIn: NOTICE.breakIn, control: NOTICE.control, siphon: NOTICE.siphonAMonth, chaos: NOTICE.chaos }[what] || 0) * harder(world, country) * (stepOf(world) || STRENGTH.at(-1)).notice;
+
+// --- The days ----------------------------------------------------------------------------------------------------------------------------
+// What they go for in a country: one of his by what it is put to (CAUGHT.takes); where he holds none, the break-in that is done first.
+const goesFor = (country) => CAUGHT.takes.map((use) => SYSTEMS.find((system) => has(country, system) && country.held[system] === use)).find(Boolean)
+  || [...country.coming].sort((a, b) => diffGameDays(b.done, a.done) || SYSTEMS.indexOf(a.system) - SYSTEMS.indexOf(b.system))[0]?.system || "";
+const caughtOn = (country, date) => { const system = goesFor(country); return system ? { ...country, caught: { system, since: date, on: addGameDays(date, CAUGHT.days), how: "" } } : country; };
+const without = (country, system) => ({ ...country, held: Object.fromEntries(Object.entries(country.held).filter(([key]) => key !== system)), coming: country.coming.filter((one) => one.system !== system) });
+// They have had their system, and stop looking.
+const satisfied = (country) => ({ ...without(country, country.caught.system), caught: null, notice: Math.min(country.notice, CAUGHT.after) });
+
+// Two that are one country by now are one here.
+const joined = (world, countries) => countries.reduce((all, one) => {
+  const now = fold(countryNow(world, one.name)), at = now ? all.findIndex((other) => fold(countryNow(world, other.name)) === now) : -1;
+  if (at < 0) return [...all, one];
+  const old = all[at], held = { ...one.held, ...old.held };
+  const both = { ...old, held, coming: [...old.coming, ...one.coming.filter((each) => !old.coming.some((other) => other.system === each.system))].filter((each) => !Object.hasOwn(held, each.system)), notice: Math.max(old.notice, one.notice), caught: old.caught || one.caught };
+  return all.map((other) => (other === old ? both : other));
+}, []);
+
+// The record as it stands on a day, worked out from the day it was kept at: { net, happened }, `happened` in order, a row each:
+//   { date, country, what, system }   what: "in" (a system is his), "caught", "held" (JAX holds it, as he said nothing), "taken", "lost him"
+// A country that is no more stands still, and goes on if it ever comes back.
+export const netOn = (world, date) => {
+  const kept = normalizeNet(world?.net), days = kept.on && isGameDate(date) ? diffGameDays(kept.on, date) : 0, happened = [];
+  if (!(days > 0)) return { net: kept, happened };
+  let net = { ...kept, countries: joined(world, kept.countries), on: date };
+  const names = new Map(net.countries.map((one) => [one.name, countryNow(world, one.name)])), siphon = new Map(net.countries.map((one) => [one.name, noticeFor(world, one.name, "siphon") / MONTH]));
+  for (let n = 1; n <= days; n += 1) {
+    const today = addGameDays(kept.on, n);
+    // (With nothing on its way, nothing noticed and nothing running, every day left is the same.)
+    if (net.countries.every((one) => !names.get(one.name) || (!one.coming.length && !one.notice && !one.caught && !Object.values(one.held).includes("siphon")))) break;
+    for (let at = 0; at < net.countries.length; at += 1) {
+      const name = names.get(net.countries[at].name), tell = (what, system = "") => happened.push({ date: today, country: name, what, system });
+      let one = net.countries[at];
+      if (!name) continue;
+      // (Counted before today's arrivals: a system that is his today is put to nothing yet.)
+      const runs = Object.values(one.held).filter((use) => use === "siphon").length;
+      const come = one.coming.filter((each) => diffGameDays(each.done, today) >= 0);
+      if (come.length) {
+        one = { ...one, held: { ...one.held, ...Object.fromEntries(come.map((each) => [each.system, ""])) }, coming: one.coming.filter((each) => !come.includes(each)) };
+        for (const each of come) tell("in", each.system);
+      }
+      one = { ...one, notice: within(one.notice + runs * siphon.get(one.name) - NOTICE.fallsAMonth / MONTH) };
+      if (one.caught && one.notice < CAUGHT.lost) { one = { ...one, caught: null }; tell("lost him"); }
+      else if (one.caught && !one.caught.how && diffGameDays(one.caught.on, today) >= 0) {
+        const { system } = one.caught;
+        if (serversOf(world, net).free >= BUSY.holding) { one = { ...one, caught: { ...one.caught, how: "hold" } }; tell("held", system); }
+        else { one = satisfied(one); tell("taken", system); }
+      } else if (!one.caught && one.notice >= CAUGHT.at) { one = caughtOn(one, today); if (one.caught) tell("caught", one.caught.system); }
+      net = { ...net, countries: net.countries.map((other, index) => (index === at ? one : other)) };
+    }
+  }
+  return { net: { ...net, countries: net.countries.filter(going) }, happened };
+};
+// A skip's days: { world, happened }. A game with nothing on the Net is left as it is. (`player` is not asked for anything yet: what comes
+// home, and what it does to a country, are his money and his numbers.)
+export const settleNet = (world, _player, from, to) => {
+  if (!hasNet(world) || !isGameDate(from) || !isGameDate(to) || !(diffGameDays(from, to) > 0)) return { world, happened: [] };
+  // (A record that never had its day stands at the skip's first.)
+  const { net, happened } = netOn(normalizeNet(world.net).on ? world : { ...world, net: { ...world.net, on: from } }, to);
+  return { world: { ...world, net }, happened };
+};
+
+// --- A press: { world } or { world, problem } ---------------------------------------------------------------------------------------------
+// The record as it is today, for a press to change.
+const asOf = (world, date) => { const net = normalizeNet(world?.net); return net.on ? netOn(world, date).net : { ...net, on: date }; };
+const put = (world, net) => ({ world: { ...world, net } });
+// A country with something done there: its Notice, and whether that is what gives him away; if he was quiet, they are after him again.
+const stirred = (world, net, was, one, date, adds) => {
+  const next = { ...one, notice: within(one.notice + adds) };
+  const done = next.caught ? (next.caught.how === "quiet" ? caughtOn({ ...next, caught: null }, date) : next) : next.notice >= CAUGHT.at ? caughtOn(next, date) : next;
+  return put(world, { ...net, countries: was ? net.countries.map((each) => (each === was ? done : each)) : [...net.countries, done] });
+};
+const asked = (systems) => { const names = [systems].flat(); return SYSTEMS.filter((system) => names.includes(system)); };
+
+// A data centre standing on the map. (What he pays for it is his money's.)
+export const withSite = (world, { name = "", town = "", country = "", lng = null, lat = null } = {}, { date }) => {
+  const net = asOf(world, date);
+  let turn = 1;
+  while (net.sites.some((one) => one.id === `site-${turn}`)) turn += 1;
+  const next = normalizeNet({ ...net, sites: [...net.sites, { id: `site-${turn}`, name, town, country, lng, lat, since: date }] });
+  return next.sites.length > net.sites.length ? put(world, next) : { world, problem: "Choose where it stands." };
+};
+// Which of his AIs are on the Net.
+export const withAisOnNet = (world, ids, { date }) => put(world, { ...asOf(world, date), ais: aisOf(world?.character).map((ai) => ai.id).filter((id) => list(ids).includes(id)) });
+// Into one system of a country, or several at once: each takes a server and the same days.
+export const withBreakIn = (world, { country = "", systems = [], neighbours = [] } = {}, { date }) => {
+  const net = asOf(world, date), next = { ...world, net }, name = countryNow(world, clean(country)), was = rowOf(world, net, name), one = was || { name, held: {}, coming: [], notice: 0, caught: null };
+  const into = asked(systems).filter((system) => !has(one, system) && !one.coming.some((each) => each.system === system)), days = daysFor(next, name, neighbours), { free } = serversOf(world, net);
+  if (!name) return { world, problem: "Choose a country." };
+  if (!into.length) return { world, problem: "It is yours, or on its way to be." };
+  if (days === null) return { world, problem: "Put one of your AIs on the Net first." };
+  if (free < into.length * BUSY.coming) return { world, problem: "You need more servers." };
+  const done = addGameDays(date, days);
+  return { ...stirred(next, net, was, { ...one, coming: [...one.coming, ...into.map((system) => ({ system, from: date, done }))] }, date, into.length * noticeFor(next, name, "breakIn")), days, done };
+};
+// What he holds put to a use, or to none (""): one system, or several at once. One that is put to it already adds nothing.
+export const withUse = (world, { country = "", systems = [], use = "" } = {}, { date }) => {
+  const net = asOf(world, date), next = { ...world, net }, one = rowOf(world, net, country), moved = one ? asked(systems).filter((system) => has(one, system) && one.held[system] !== use) : [];
+  if (use && !USES.includes(use)) return { world, problem: "Choose what to do with it." };
+  if (!one || !asked(systems).some((system) => has(one, system))) return { world, problem: "You don't hold that." };
+  if (!moved.length) return { world };
+  const changed = { ...one, held: { ...one.held, ...Object.fromEntries(moved.map((system) => [system, use])) } };
+  // (Ending a use stirs nobody. A siphon's Notice comes by the day.)
+  return use ? stirred(next, net, one, changed, date, use === "siphon" ? 0 : moved.length * noticeFor(next, one.name, use)) : put(world, { ...net, countries: net.countries.map((each) => (each === one ? changed : each)) });
+};
+// His answer to a country that has caught him: "hold", "quiet" or "let go".
+export const withAnswer = (world, { country = "", answer = "" } = {}, { date }) => {
+  const net = asOf(world, date), one = rowOf(world, net, country), as = (next) => put(world, { ...net, countries: net.countries.map((each) => (each === one ? next : each)).filter(going) });
+  if (!one?.caught) return { world, problem: "They aren't after you there." };
+  if (answer === "hold") {
+    if (one.caught.how === "hold") return { world };
+    return serversOf(world, net).free < BUSY.holding ? { world, problem: `You need ${BUSY.holding} servers free.` } : as({ ...one, caught: { ...one.caught, how: "hold" } });
+  }
+  if (answer === "quiet") return as({ ...one, held: Object.fromEntries(Object.keys(one.held).map((system) => [system, ""])), coming: [], caught: { ...one.caught, how: "quiet" } });
+  return answer === "let go" ? as(satisfied(one)) : { world, problem: "Choose what to do." };
+};

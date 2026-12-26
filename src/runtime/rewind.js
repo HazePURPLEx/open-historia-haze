@@ -19,6 +19,8 @@ export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science
   "hisUnits", "hisFormations",
   // What he has sent up (space/atWork.js).
   "hisSpace",
+  // What he has on the Net (net/kept.js).
+  "net",
   // The Architect's web (theWeb.js): who is on it, and how each stands.
   "web",
   // Who of it sits in a house, and what is voted on there (theHouse.js).
