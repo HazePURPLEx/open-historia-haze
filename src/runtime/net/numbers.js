@@ -40,8 +40,16 @@ export const CAUGHT = Object.freeze({ at: 100, days: 14, takes: Object.freeze(["
 // What a use takes off a country's numbers for as long as it runs (countryParts.js: points of a hundred on each part). They go down by the day, as
 // everything else there does, and come back the same way from the day he stops.
 export const LOWERS = Object.freeze({
+  cameras: Object.freeze({ chaos: Object.freeze({ safety: 20, order: 15, trust: 5 }) }),
+  phones: Object.freeze({ chaos: Object.freeze({ growth: 15, services: 20, safety: 10, order: 15, trade: 10 }) }),
+  news: Object.freeze({ chaos: Object.freeze({ leader: 10, trust: 25, unity: 15, order: 10 }) }),
   banks: Object.freeze({ siphon: Object.freeze({ money: 6, pay: 4, order: 3 }), chaos: Object.freeze({ growth: 20, prices: 20, money: 25, pay: 25, order: 25 }) }),
 });
 // A siphoned bank pays by the size of the country: this many pounds a month for each dollar all of it makes in a year. Spain, 4m; the United States,
 // 60m; Iceland, 65,000. One nobody has counted makes `each` dollars a person.
 export const BANKS = Object.freeze({ aMonth: 3.22e-6, each: 1000 });
+// A country's news. `support`: what its headlines do to its government, for or against, by the same parts as LOWERS. `vote`: the points of a hundred a side
+// gains a month. `readers`: how many more people find each company of his while he siphons it, of a country the size of Britain (countryLife.js marketOf).
+export const NEWS = Object.freeze({ support: Object.freeze({ leader: 20, trust: 8 }), vote: 3, readers: 0.25 });
+// What he hears on a country's phones: what is `ahead` in days (its votes however far off), and how many of each at most.
+export const PHONES = Object.freeze({ ahead: 60, votes: 3, sides: 3, wants: 3, fears: 2 });

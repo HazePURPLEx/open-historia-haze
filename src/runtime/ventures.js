@@ -14,6 +14,8 @@
 import { keepLive } from "./keepLive.js";
 import { helpsCompanies, techAtWork, withTechBoost } from "./techAtWork.js";
 import { sellsMore } from "./moneyDoors.js";
+import { readersFrom } from "./net/news.js";
+import { usedIn } from "./net/works.js";
 import { statsAtWork } from "./yourStats.js";
 import { withNamesFollowed } from "./companyNames.js";
 import { toldOnce } from "./toldOnce.js";
@@ -737,8 +739,10 @@ export const venturesOwners = (world, player = "") => {
   // (And what he is himself: Business, Leadership and his life as the Architect, yourStats.js.)
   // (And a woman of his in business, where each is: moneyDoors.js.)
   const sells = sellsMore(world, world?.ventures?.ventures);
+  // (And whoever reads the news he siphons: net/news.js.)
+  const readers = readersFrom(usedIn(world, "news", "siphon"));
   const { growth, staff, costs } = statsAtWork(world), counts = [growth, staff, costs].some((by) => by !== 1);
-  return { ...known, accounts, boosts, ...(knows ? { tech, from: oneLine(world?.person?.home, 100) } : {}), ...(counts ? { self: { growth, staff, costs } } : {}), ...(Object.keys(sells).length ? { sells } : {}), ...(doorSays("startsBigger", world) > 1 ? { launch: doorSays("startsBigger", world) } : {}), ...(supplied.length ? { supplied: Object.fromEntries(supplied) } : {}), ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}), ...(Object.keys(times).length ? { times, home: oneLine(world?.person?.home, 100) } : {}) };
+  return { ...known, accounts, boosts, ...(knows ? { tech, from: oneLine(world?.person?.home, 100) } : {}), ...(counts ? { self: { growth, staff, costs } } : {}), ...(Object.keys(sells).length ? { sells } : {}), ...(readers > 1 ? { readers } : {}), ...(doorSays("startsBigger", world) > 1 ? { launch: doorSays("startsBigger", world) } : {}), ...(supplied.length ? { supplied: Object.fromEntries(supplied) } : {}), ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}), ...(Object.keys(times).length ? { times, home: oneLine(world?.person?.home, 100) } : {}) };
 };
 // What its owning company's directors do for it (companyBoost): NO_BOOST unless a company with an account owns it.
 export const boostOf = (venture, owners = null) => {
@@ -754,7 +758,8 @@ export const boostOf = (venture, owners = null) => {
   // (Good times where it trades: so many more customers.)
   const known = owners?.tech && ownerOf(venture, owners) !== "other" ? withTechBoost(cheaper, owners.tech, { abroad: Boolean(venture?.country) && fold(venture.country) !== fold(owners.from), online: Boolean(VENTURE_KINDS[venture?.kind]) && !VENTURE_KINDS[venture.kind].type && !["business", "other"].includes(venture.kind), kind: venture?.kind === "music" ? "music" : venture?.kind === "book" ? "books" : isClientWork(venture) ? "clients" : "" }) : cheaper;
   const his = owners?.self && ownerOf(venture, owners) !== "other" ? { ...known, growth: (known.growth || 1) * owners.self.growth, capacity: (known.capacity || 1) * owners.self.staff, costs: (known.costs || 1) * owners.self.costs } : known;
-  const sells = owners?.sells?.[venture?.id], sold = sells && ownerOf(venture, owners) !== "other" ? { ...his, sells } : his;
+  const read = owners?.readers && ownerOf(venture, owners) !== "other" ? { ...his, readers: owners.readers } : his;
+  const sells = owners?.sells?.[venture?.id], sold = sells && ownerOf(venture, owners) !== "other" ? { ...read, sells } : read;
   return more ? { ...sold, times: 1 + more } : sold;
 };
 // His share of a business, 0 to 1: as set, else by who owns it.
@@ -1182,7 +1187,7 @@ export const growthOf = (venture, days, { work = 1, release = false, boost = NO_
   const typed = isPlace(venture) || isClientWork(venture);
   const room = typed ? 1 - taken ** 4 : 1 - taken;
   const staffed = Math.max(STAFF_SHORT_GROWTH, staffCover(venture, boost));
-  const found = ((VENTURE_KINDS[venture.kind]?.seed || 0) * (isPlace(venture) ? venture.sites : 1) * help + venture.audience * Math.min(level.cap, GROWTH.rate * help)) * room * priceHold(venture) * staffed * (isPlace(venture) ? 1 : boost?.times || 1);
+  const found = ((VENTURE_KINDS[venture.kind]?.seed || 0) * (isPlace(venture) ? venture.sites : 1) * help + venture.audience * Math.min(level.cap, GROWTH.rate * help)) * room * priceHold(venture) * staffed * (isPlace(venture) ? 1 : boost?.times || 1) * (boost?.readers || 1);
   // Those who leave, out of what it finds; one full to a limit the story set (a full room, a waitlist) fills each place
   // that frees, and stays full.
   // (A place or a client firm full to its room the same.)

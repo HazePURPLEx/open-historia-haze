@@ -3,7 +3,7 @@
 // out in a skip by itself, a day at a time and in this order, so each thing reads the others as they stand that day and the
 // same time cut into other skips comes to the same:
 //
-//   business on its books days (B-49, businessDays.js, before the loop) · wars (wars.js) · the country's numbers (countrySums.js) · a country he has demanded (standoff.js) · an election called in Britain, and who follows whom there (laterBritain.js) · votes due (votes.js)
+//   business on its books days (B-49, businessDays.js, before the loop) · wars (wars.js) · the country's numbers (countrySums.js) · a country he has demanded (standoff.js) · an election called in Britain, and who follows whom there (laterBritain.js) · the headlines he writes for a side (net/headlines.js), then votes due (votes.js)
 //   · who leads abroad by his doing (leadersKept.js), and history abroad (leadersAbroad.js) · its provinces (regions/days.js), those who follow him in each (regions/his/faith.js), his movements (movements.js), what is voted on in a house where his women sit (theHouse.js), and what those of his web do for him (webWorks.js)
 //
 // Somebody new leading a country, by a vote of that day or in the story, starts afresh there and then (leadersChanged.js).
@@ -38,6 +38,7 @@ import { landOf } from "./ventureAbroad.js";
 import { normalizeVentures } from "./ventures.js";
 import { votesBegun, votesDay } from "./votes.js";
 import { houseDay } from "./theHouse.js";
+import { headlinesDay } from "./net/headlines.js";
 import { netDays } from "./net/works.js";
 import { webDay } from "./webWorks.js";
 import { liveWars, warsDay } from "./wars.js";
@@ -46,7 +47,7 @@ import { whereSaid } from "./regions/whereSaid.js";
 // (Those who follow him, by province: his alone, and never told to a skip.)
 const followersDay = (state, { date }) => { const world = faithDay(state.world, date, faithMap(state.world, date)); return world === state.world ? state : { ...state, world }; };
 // (Asked for when a day is run, not as this file loads: some of them play days ahead with this very loop, standoff.js.)
-const stepsOf = () => [warsDay, statsDay, standoffsDay, britishDay, votesDay, keptDay, abroadDay, regionsDay, followersDay, movementsDay, houseDay, webDay];
+const stepsOf = () => [warsDay, statsDay, standoffsDay, britishDay, headlinesDay, votesDay, keptDay, abroadDay, regionsDay, followersDay, movementsDay, houseDay, webDay];
 const BY_DAY = ["stands", "pushes", "stats", "leaders", "staff", "wars", "regions", "kept"];
 const NONE = Object.freeze({ stands: [], pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [], kept: [] });
 const list = (value) => (Array.isArray(value) ? value : []);

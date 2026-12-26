@@ -11,14 +11,14 @@ const Adds = ({ use, notice }) => <em>{use === "siphon" ? <>+{notice} a month</>
 const presses = ({ net, country }) => (systems, use) => void net.write((was, when) => withUse(was, { country, systems, use }, when));
 
 // One system. `row`: what countrySaid.js gives for it.
-export function UseIt({ row, net, country, names }) {
+export function UseIt({ row, net, country, names, seen }) {
   const { system, use, adds } = row, put = presses({ net, country }), { says, Part = null } = PARTS[system];
   return <div className="oh-net-uses">
     {USES.map((one) => <React.Fragment key={one}>
       <button type="button" data-use={one} aria-pressed={use === one} disabled={net.busy || use === one} onClick={() => put([system], one)}>
         <span><b>{NAMES[one]}</b><small>{typeof says[one] === "function" ? says[one](net.world, country) : says[one]}</small></span>{use !== one && <Adds use={one} notice={adds[one]} />}
       </button>
-      {use === one && Part && <Part row={row} net={net} country={country} names={names} />}
+      {use === one && Part && <Part row={row} net={net} country={country} names={names} seen={seen} />}
     </React.Fragment>)}
     {use && <button type="button" className="oh-net-stop" disabled={net.busy} onClick={() => put([system], "")}>Stop</button>}
   </div>;

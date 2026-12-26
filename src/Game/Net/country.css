@@ -48,3 +48,16 @@
 .oh-flat .oh-net-whole > button[data-use="chaos"] { border-color: #ff7a2e; }
 .oh-flat .oh-net-whole > button[aria-pressed="true"] { background: #4a3d1e; color: var(--ink); opacity: 1; }
 .oh-flat .oh-net-whole > .oh-net-stop { grid-column: 1 / -1; min-height: 38px; }
+.oh-flat-card .oh-net-part { border-left: 2px solid var(--rule); font-size: 14.5px; line-height: 1.4; margin: 2px 0 6px 4px; padding: 2px 0 2px 12px; }
+.oh-flat-card .oh-net-part p { font-size: 14px; margin: 6px 0 5px; }
+.oh-flat-card .oh-net-part p:first-child { margin-top: 0; }
+.oh-net-part > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.oh-flat .oh-net-part button { border-radius: 999px; font-size: 14px; min-height: 36px; padding: 4px 13px; }
+.oh-flat .oh-net-part button[aria-pressed="true"] { background: #4a3d1e; border-color: var(--you); color: var(--ink); }
+.oh-net-part button em { color: var(--soft); font-style: normal; font-weight: 500; }
+.oh-net-part ul { list-style: none; margin: 0 0 6px; padding: 0; }
+.oh-flat-card .oh-net-part li { display: block; min-height: 0; padding: 4px 0; }
+.oh-flat-card .oh-net-part h4 { color: var(--soft); font-size: 13.5px; font-weight: 600; margin: 9px 0 0; }
+.oh-net-part section:first-child h4 { margin-top: 0; }
+.oh-flat-card .oh-net-part section p { color: var(--ink); font-size: 14.5px; margin: 3px 0 0; }
+.oh-flat-card .oh-net-part [data-kind="against"] p { color: #ff9b92; }

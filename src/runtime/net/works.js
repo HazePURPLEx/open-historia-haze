@@ -14,16 +14,23 @@ import { countryNow } from "../countryNow.js";
 import { diffGameDays, isGameDate } from "../gameDates.js";
 import { banks } from "./banks.js";
 import { fold, normalizeNet } from "./kept.js";
+import { news } from "./news.js";
 import { LOWERS } from "./numbers.js";
 import { netOn } from "./program.js";
 
-const WORKS = { banks };
+const WORKS = {
+  banks,
+  news,
+};
 
 // What runs, by the record as it stands.
 export const running = (world) => normalizeNet(world?.net).countries.flatMap((one) => {
   const used = Object.entries(one.held).filter(([, use]) => use), country = used.length ? countryNow(world, one.name) : "";
   return country ? used.map(([system, use]) => ({ country, system, use, at: one.at?.[system] || [] })) : [];
 });
+
+// The countries where one of its systems is put to a use.
+export const usedIn = (world, system, use) => (world?.net ? running(world).filter((row) => row.system === system && row.use === use).map((row) => row.country) : []);
 
 // --- A country's numbers --------------------------------------------------------------------------------------------------------------------
 const lowersOf = (world, row) => WORKS[row.system]?.lowers?.(world, row) ?? LOWERS[row.system]?.[row.use] ?? {};

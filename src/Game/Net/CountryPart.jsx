@@ -20,7 +20,7 @@ const REST = { 2: "Take the other two", 3: "Take the other three", 4: "Take the 
 const PUT = { "": "Yours", control: "Yours, control", siphon: "Yours, siphon", chaos: "Yours, chaos" };
 const daysSaid = (days) => (days === 1 ? "1 day" : `${days} days`), serversSaid = (servers) => (servers === 1 ? "1 server" : `${servers} servers`);
 
-export function CountryPart({ country, neighbours, names, onClose }) {
+export function CountryPart({ country, neighbours, names, seen, onClose }) {
   const net = useNet(), { world, date, busy, error, write } = net;
   const said = useMemo(() => (world ? countrySaid(world, date, { country, neighbours }) : null), [world, date, country, neighbours]);
   // The system whose uses are open, one at a time.
@@ -50,7 +50,7 @@ export function CountryPart({ country, neighbours, names, onClose }) {
         <div><b>{name}</b><small>{his ? PUT[use] : coming ? `Done ${daySaid(coming.done, date)}` : able ? <><span>{daysSaid(days)}</span>, <span>Notice +{one.notice}</span></> : "Not yours"}</small></div>
         {!his && !coming && <button type="button" disabled={busy || !able || one.missing > 0} aria-label={`Break in: ${name}`} onClick={() => breakIn([system])}>Break in</button>}
         {his && <button type="button" aria-expanded={open === system} aria-label={open === system ? `Close: ${name}` : `Use: ${name}`} onClick={() => setOpen(open === system ? "" : system)}>{open === system ? "Close" : "Use"}</button>}
-        {his && open === system && <UseIt row={row} net={net} country={country} names={names} />}
+        {his && open === system && <UseIt row={row} net={net} country={country} names={names} seen={seen} />}
         {coming && <Bar share={coming.share} />}
       </li>;
     })}</ul>
