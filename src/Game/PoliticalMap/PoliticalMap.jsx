@@ -71,7 +71,7 @@ const NOTHING_OWNED = Object.freeze({ things: Object.freeze([]), waiting: Object
 const peopleIn = (id) => tableProvince(id)?.people || 0;
 const BUILT = { memory, colours: COLOURS_FIRST, people: peopleIn };
 const startOf = (game) => String(game?.startDate ?? "");
-const PULSE_MOST = 60, NEAR_KM = 25, LEFT_MS = 300, TOWN_PX = 14;
+const PULSE_MOST = 60, NEAR_KM = 25, LEFT_MS = 300, TOWN_PX = 14, INTO_K = 8;
 // (A heading is as wide as the page: its words are not.)
 const words = (heading) => { const range = document.createRange(); range.selectNodeContents(heading); return range; };
 const dateOf = (game) => String(game?.gameDate ?? "");
@@ -113,7 +113,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   const askTown = useCallback((then) => { wants.current?.(null); wants.current = then; setWanted({ then }); }, []);
   useEffect(() => { if (!net) placed(null); }, [net, placed]);
   // (Only as he presses it: he comes back from another map to the place he left. The card is on the page by then, so the map knows the room it has.)
-  useEffect(() => { if (toward.current && into) map.current?.open(model.country.get(into).main); toward.current = false; }, [into, model]);
+  useEffect(() => { if (toward.current && into) map.current?.flyTo(model.country.get(into).main, 0.92, INTO_K); toward.current = false; }, [into, model]);
   // (A country that is gone, or a province with it, closes its card.)
   const land = open.land && model.country.has(open.land) ? open.land : null, pick = land && model.province.has(open.pick) && model.province.get(open.pick).holder === land ? open.pick : null;
   // The buttons at the top: those for the whole world, and those of the country he has open. One that says the same of every
@@ -215,7 +215,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   const cityOn = turf?.city.province || "", been = useRef(0);
   useEffect(() => { if (cityOn && been.current !== toTurf) { been.current = toTurf; map.current?.flyTo(model.province.get(cityOn).shape.box, phone ? 1 : 0.88, 14); } }, [cityOn, toTurf, model, phone]);
   useLayoutEffect(() => { map.current?.show({ turf }); }, [turf]);
-  useLayoutEffect(() => { map.current?.show({ net: wired, risk }); if (wired) { setHere(null); setStreet(null); } }, [wired, risk]);
+  useLayoutEffect(() => { map.current?.show({ net: wired, risk, into, towns: Boolean(wanted) }); if (wired) { setHere(null); setStreet(null); } }, [wired, risk, into, wanted]);
   useLayoutEffect(() => { map.current?.show({ land, pick, home, coloured: on?.spread ? on : null, wars: Boolean(on?.wars), hurt, him, places, robots, life, strong, redraw: () => map.current?.draw() }); }, [land, pick, home, on, hurt, him, places, robots, life, strong]);
   useEffect(() => setHere(null), [land, pick, life]);
   // The wars on the day he is looking at: those of the country he has open lit on both sides, each side in a colour of its own.

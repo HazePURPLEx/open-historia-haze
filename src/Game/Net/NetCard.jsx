@@ -2,7 +2,7 @@
 import React from "react";
 import { CountryPart } from "./CountryPart.jsx";
 import { YourNetwork } from "./YourNetwork.jsx";
-import "./net.css";
+import "./country.css";
 
 // `country`: the one he pressed, "" for none. `neighbours`: the countries it borders, which only the map knows. `frame`: a ref to the card, for the
 // map to keep clear of it. `onPlace(then)`: he presses a town on the map for something of his (YourNetwork.jsx).

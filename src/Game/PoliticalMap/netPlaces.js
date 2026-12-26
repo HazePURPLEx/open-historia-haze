@@ -116,3 +116,34 @@ export const townPressed = (model, towns, x, y, reach) => {
   const order = [...away.keys()], close = order.find((n) => away[n] <= reach && holds(n)), n = close ?? order.sort((a, b) => away[a] - away[b]).find(holds);
   return n === undefined ? null : { town: towns.names[n], country, lng: lngOf(towns.x[n]), lat: latOf(towns.y[n]) };
 };
+
+// Marks on the screen, [x, y] each, moved off one another until each is `least` from the rest: the first stays where it is. (In most countries nothing has
+// to move: it is for the small ones, and the long and narrow.) The same marks always come out the same.
+export const setApart = (spots, least, turns = 60) => {
+  const out = spots.map((one) => [...one]);
+  for (let turn = 0, moved = true; turn < turns && moved; turn += 1) {
+    moved = false;
+    for (let a = 0; a < out.length; a += 1) for (let b = a + 1; b < out.length; b += 1) {
+      let dx = out[b][0] - out[a][0], dy = out[b][1] - out[a][1], away = Math.hypot(dx, dy);
+      if (away >= least - 0.5) continue;
+      if (away < 0.5) { const turned = (b * Math.PI * 2) / Math.max(1, out.length - 1); dx = Math.cos(turned); dy = Math.sin(turned); away = 1; }
+      const push = (least - Math.min(away, least)) / 2 + 0.3, x = (dx / away) * push, y = (dy / away) * push;
+      if (a) { out[a][0] -= x; out[a][1] -= y; }
+      out[b][0] += a ? x : x * 2; out[b][1] += a ? y : y * 2;
+      moved = true;
+    }
+  }
+  return out;
+};
+// How a wire goes from a country's first city to one of its systems: along, then across. And the first `share` of it, 0 to 1, or the place it has come to.
+export const wireOf = ([x0, y0], [x1, y1]) => [[x0, y0], [x0 + (x1 - x0) / 2, y0], [x1, y1]];
+export const partOf = (wire, share) => {
+  const steps = wire.slice(1).map(([x, y], n) => Math.hypot(x - wire[n][0], y - wire[n][1])), out = [wire[0]];
+  let left = steps.reduce((sum, one) => sum + one, 0) * Math.max(0, Math.min(1, share));
+  for (let n = 0; n < steps.length && left > 0; n += 1) {
+    const part = Math.min(1, left / (steps[n] || 1)), [x0, y0] = wire[n], [x1, y1] = wire[n + 1];
+    out.push([x0 + (x1 - x0) * part, y0 + (y1 - y0) * part]);
+    left -= steps[n];
+  }
+  return out;
+};
