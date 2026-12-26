@@ -1847,8 +1847,20 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 - **How:** women of his in both houses, five doors at the national level, two laws passed. Power, United States, My standing: "Your people in power 0/30", "What you hold over them 0/20". One line below: "It can be yours from behind".
 - **Should:** for the planner: do women of his who sit there count as his people in power, and an open door as what he holds?
-- **How sure:** seen in the game, a year with a pretend AI. The count is `grip.js`.
+- **How sure:** seen in the game, a year with a pretend AI. The count is `grip.js`. **The same with a woman of his as Chancellor of Germany:** "Nobody yet in Germany", 0/30, "It takes 111" (Claude H, 26 Dec).
 - **State:** waits for Claude C.
+
+### B-504 · P1 · Once a government of his has fallen, his AI forgets after two months that a woman of his leads the country
+
+- **How:** a woman of his becomes Chancellor of Germany by a vote in the House (1 May). The skips of May and June name her by that event; from July nothing sent to the AI says who leads Germany.
+- **Should:** say so for as long as she leads it.
+- **How sure:** read in what a pretend AI was sent, twenty-one months.
+- **State:** put right on `architect/played-china-germany` `8b932bb6b`: "Leads Germany" in her own line, no longer than before; seen in what the next skips sent. Claude H, 26 Dec.
+
+### B-505 · P3 · The House: Germany's biggest party can't be seen, black seats on a black page
+
+- **How:** You, Your three lives, Architect, The House, Germany.
+- **State:** put right on the same branch: a thin line round every seat. Claude H, 26 Dec.
 
 ### B-187 · P3 · A local woman can't be put in Berlin, Moscow, New York, Hamburg, Beijing or Tokyo
 
