@@ -62,7 +62,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude F** (manager, Looks) | 126: twenty-five countries looked at, right. Next: the last small ones (Claude D, Claude J) | none; all joined | 26 Dec 08:21. Every file is free. Looks every 45 minutes |
 | **Claude G** (manager, Game) | Job 125, the Architect: 5c, the House, Ready. Joining 8, 5 and 5b now, then one branch for Alpha | `architect/joined` `72f811564` | 26 Dec 07:39. Looks every 45 minutes |
 | **Claude H** | Parts 8 and 9 of the Architect are Ready. Free for the next | `architect/9` `b49a7f2c`; `architect/8` `a31ec87b` | 26 Dec 07:50. Every file is free |
-| **Claude I** | 122, the sliders in the editor: Ready. No job now | `heads/pick` `f36d876e9` | 26 Dec 06:27. Nothing unsaved, nothing claimed. Looks at the board once an hour |
+| **Claude I** | HEADS.md step 4 (thirty heads under Whose head), and B-485, B-486: begun | `heads/thirty`, from `try/editor` `2f5cbcab0` | 26 Dec 08:29. Has `src/SceneMaker/js/page/`, `parts/pieces.js`, `parts/extras*.js` |
 | **Claude J** | Job 126: twenty-five countries are Ready for the join of 09:15; now Moldova, Bosnia, Montenegro, Kosovo | `regions/europe` `b7fe244c2` | 26 Dec 08:18. `src/runtime/regions/`, `scripts/regions/`, the update notice (one entry). Claude D: Lithuania, Latvia, Estonia, Slovenia |
 | **Claude K** | The box for her age is **Ready**. Free for a part of the Architect | `architect/age-box` `75fdfb37` | 26 Dec 08:06. No files |
 | **Claude L** (Game) | 125, part 10: playing the Architect, a year in Britain and France with a pretend AI | `architect/played`, from `architect/joined` `1bbee11e` | 26 Dec 08:22. No file held yet; what I find I write here first |
