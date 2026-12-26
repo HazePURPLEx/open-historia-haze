@@ -27,7 +27,6 @@ const { createSystemSpeech } = require("./speechSystem.cjs");
 const { createPayloadUpdater } = require("./payloadUpdate.cjs");
 const payloadBoot = require("./payloadBoot.cjs");
 const { clearOtherPortsCaches } = require("./staleCaches.cjs");
-const { fetchAppFileOnce } = require("./appFile.cjs");
 const { INSTALL_OPTIONS_FILE, readInstallOptions } = require("./installOptions.cjs");
 const { configureUiWords, uiWord } = require("./uiWords.cjs");
 
@@ -1172,18 +1171,6 @@ const boot = async () => {
   ipcMain.removeHandler("setup:update-later");
   // Quitting into the installer, which reopens the game on the new version.
   if (launchUpdate.installing) return;
-  // This app's own file, downloaded once per install or update and never
-  // again (electron/appFile.cjs): how installs are counted. In the background;
-  // the game opens whether it goes through or not.
-  // Not when the player said no on the installer's privacy page.
-  if (INSTALL_OPTIONS.countInstall) void fetchAppFileOnce({
-    channel: CHANNEL,
-    packaged: app.isPackaged,
-    markFile: path.join(USER_ROOT, "app-file.json"),
-    fs,
-    fetchImpl: (url, init) => require("electron").net.fetch(url, init),
-    log: logMain,
-  });
   installSharedGameEngine();
   installDesktopDisplayMode();
   installSystemSpeech();

@@ -39,7 +39,7 @@ import { mapLook } from "./mapLook.js";
 import { homeFits, homeKindSaid, HOME_KINDS, NEEDS_HOME } from "./homeRise.js";
 import { grownValue, isProperty, monthlyPayment, owedAfter, residentsOf } from "./property.js";
 import { companyVentures, companyWorth, hisOwnBusinesses, directorEffect, directorJob, helpsOf, ratingOf } from "./ventures.js";
-import { keepFor } from "./units.js";
+import { keepFor, keepPart } from "./units.js";
 import { ENGINE_FIELDS, engineOf, engineRunOf, isEngineRun } from "./engineRun.js";
 
 export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000, identities: 30, studies: 20, jobs: 20, rivals: 60, turf: 60, gifts: 80, movements: 20, places: 80, regular: 30 });
@@ -2053,7 +2053,7 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   const can = bank === Infinity ? bank : cents(bank + Math.max(0, c.cash || 0) + (days ? (yearlyCashIncome(c) * days) / 365 : 0));
   // (What the units he made cost to keep, units.js: all of it where he can pay it, and where he can't none, so that an army he wrote himself
   // never leaves him with nothing. Nobody of it leaves him either. Out of the bank alone, never his cash.)
-  const keeping = keepFor(world?.hisUnits, from, to).map((one) => ({ name: `${one.name}: keeping them`, kind: "cost", amount: -one.amount, days: one.days })), keep = cents(keeping.reduce((sum, line) => sum - line.amount, 0)), kept = keep && keep <= bank - regular.out;
+  const keeping = keepFor(world?.hisUnits, from, to, keepPart(world)).map((one) => ({ name: `${one.name}: keeping them`, kind: "cost", amount: -one.amount, days: one.days })), keep = cents(keeping.reduce((sum, line) => sum - line.amount, 0)), kept = keep && keep <= bank - regular.out;
   let left = can;
   const costs = [...regular.lines.filter((line) => line.amount < 0), ...(kept ? keeping : [])].map((line) => {
     const paid = Math.min(-line.amount, left);

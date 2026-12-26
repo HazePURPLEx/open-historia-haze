@@ -32,4 +32,4 @@ On Power, Votes and laws, her name stands on "Your law", and "Tell your Advisor"
 ## Not settled
 
 - **"Sanctions and demands on his countries weigh half"** isn't built: it waits for the planner.
-- **"Once a month each may also do him one thing at once"** (a story run, a push) is on no part's list of jobs, and isn't built here.
+- **"Once a month each may also do him one thing at once"** (a story run, a push) is built since, for six doors: [once-a-month.md](once-a-month.md).

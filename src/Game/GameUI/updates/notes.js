@@ -53,6 +53,62 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/people/pillow.js (docs/integration/looks-130/trial-pillow.md).
+  {
+    id: "2026-12-hair-in-bed",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Long hair that lies down with her",
+      items: [
+        "When she lies on her back, long hair comes down beside her head and lies there, instead of standing up over her chest.",
+        "Braids come down too, each in one piece, and it all stays down when she turns her head to whoever lies beside her.",
+        "It does so on the bed, the sofa and the floor. When she sits up, it hangs as before.",
+      ],
+    }],
+  },
+  // regions/told.js, bodyScreen.js `takeWithHim`, companyDesk.js `startsOn`.
+  {
+    id: "2026-12-three-small-things",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Three small things",
+      items: [
+        "While you lead a country, your Advisor and the story know what is happening in its regions, wherever you live.",
+        "Take with you now puts a thing in the bag you have on, if you're wearing one.",
+        "Start a business opens on something you can afford.",
+      ],
+    }],
+  },
+  // GameUI/makerReady.js, SceneMaker/js/page/seats.js, SceneMaker/js/move/face.js (docs/integration/three-scene-fixes).
+  {
+    id: "2026-12-scenes-sit-and-kiss",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Scenes: a seat, a kiss, and less waiting",
+      items: [
+        "Sitting takes the nearest free seat in the room, not the floor beside it, and getting up puts them in front of it.",
+        "In a kiss with Sophie or Hazel, both mouths stay shut, however long it is.",
+        "The editor opens sooner once you've used it: it gets ready while you play, whenever you leave the mouse and keys alone for a moment.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/figure.js (rests), tools/scene-maker-clothes (docs/integration/looks-130/loose-tee.md).
+  {
+    id: "2026-12-loose-tshirt",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "A T-shirt that hangs like one",
+      items: [
+        "Her T-shirt hangs like real cloth now: it falls from her chest and shoulders, with real folds, instead of going in under them.",
+        "When she sits down, it lies across her lap, over whatever she wears below.",
+        "With her arms folded, you no longer see where her arm ends inside the sleeve.",
+      ],
+    }],
+  },
   // How people look (job 130): SceneMaker/js/people/hands.js (docs/integration/looks-130).
   {
     id: "2026-12-finer-hands",
@@ -67,6 +123,24 @@ const NEW_UPDATES = [
         "Every pose and every hold is as it was, and so is everybody you've saved.",
         "Tied-up hair has a soft hairline now, on Hazel and every other woman: fine short hairs run into the skin where there was a hard edge.",
         "Women have collarbones and a real neck now, where there was a flat sheet of skin.",
+      ],
+    }],
+  },
+  // SceneMaker/js/page/tools.js (docs/integration/editor-130/hair-and-skin.md), GameUI/scene.jsx (the-editor-130/in-sight.md), you/BodyAndLooks.jsx.
+  {
+    id: "2026-12-editor-in-sight",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "The editor and your scenes, easier to use",
+      items: [
+        "Your own page shows your face once you've saved how you look in the editor, and Edit how you look is under Body and looks too.",
+        "Till you've made yourself in the editor, you start as Body and looks says, in the editor and in scenes. What it doesn't say is made up.",
+        "Hair, skin, eyes, beard and make-up have a place of their own in the editor: Hair, skin, right beside Body.",
+        "Clothes shows more of them at once, with nothing else in between.",
+        "In a scene on a computer, the story and the line you write in are both in sight, without scrolling.",
+        "The buttons that end or leave a scene say what each one does.",
+        "If the story doesn't come back whole, the scene says so in plain words, and you can try again.",
       ],
     }],
   },
@@ -85,7 +159,6 @@ const NEW_UPDATES = [
         "Side shows their side and Back their back, the panel has all the room there is, and closing it leaves them standing.",
         "A scene that never got its first line can be begun again after you close the game.",
         "Cancel a scene with somebody you'd only just typed in, and she isn't left behind under People.",
-        "Your own page shows your face once you've saved how you look in the editor, and Edit how you look is under Body and looks too.",
       ],
     }],
   },
@@ -130,6 +203,7 @@ const NEW_UPDATES = [
         ] },
         { heading: "Then she works for you", icon: "star", items: [
           "She opens her door, introduces you to somebody, there or in another country, goes for the level above, or watches.",
+          "Going for the level above takes her a season. Each other door you have open there makes it a month sooner, but it's never less than a month.",
           "With three of them in a region, one can speak for the others.",
           "On the map, press Your web to see how many doors are open to you, and where.",
         ] },
@@ -137,6 +211,9 @@ const NEW_UPDATES = [
           "Police: you're warned before a march is broken up. Higher up, you're out the same day, or never arrested at all.",
           "Politics, media, fame and the law: more votes, a fairer press, bigger parties, and seized things handed back.",
           "Money, business, crime, an army and science: better loans, more sales, cheaper boroughs, faster research.",
+          "A woman of yours in an army makes all of yours cheaper to keep: 10%, 20% or 30% less, by how high she is.",
+          "Her page says what she did for you this month.",
+          "Once a month you can ask one for something at once: a warrant gone, a story printed, a contract, a loan, a push in a vote, or a shipment.",
         ] },
         { heading: "At home, and from behind", icon: "moon", items: [
           "Tell your wife or a girlfriend about your web. How she takes it is hers, and once she's on board she covers for you, brings friends or comes along.",
@@ -151,6 +228,7 @@ const NEW_UPDATES = [
         { heading: "The European Union", icon: "map", items: [
           "A woman of yours can sit in its Parliament, and a country you've won votes as you ask at Europe's table.",
           "Bring a law for every member, money for a country of yours, sanctions, a new member, or who leads the Commission.",
+          "Win the table and the Parliament, and all of Europe is yours: no member arrests you, puts sanctions on you, or helps another against you.",
         ] },
       ],
       button: "Begin the web",
@@ -183,6 +261,7 @@ const NEW_UPDATES = [
       items: [
         "The game no longer counts visits. Google Analytics and Umami are gone from it and from its guide pages.",
         "It doesn't ask you about it any more, and the switch for it is gone from Settings, General, Privacy.",
+        "The desktop and Android apps no longer download a file to count installs, and the Windows installer doesn't ask about it.",
         "The privacy policy says so too.",
       ],
     }],
@@ -198,6 +277,7 @@ const NEW_UPDATES = [
         "Italy, Spain, Poland, Ukraine, Romania, the Netherlands, Belgium, the Czech Republic, Greece, Portugal, Sweden, Norway, Hungary, Belarus, Austria, Switzerland, Serbia, Bulgaria, Denmark, Finland, Slovakia, Ireland, Croatia, Lithuania, Latvia, Estonia, Slovenia, Macedonia, Albania, Moldova and Bosnia and Herzegovina are cut into their real regions now, with their own borders: Tuscany, Catalonia, Silesia, Lviv Oblast, Crete, Lapland, County Cork, Tyrol.",
         "Press a region to see how many people live there, how many are out of work and what is made there per person. The figures are the real ones from around the start of 2016.",
         "No land changes hands. A game you've already begun keeps what happened in the old regions, shared out over the new ones.",
+        "With Reduce motion on, the map no longer blinks as it goes to a place.",
       ],
     }],
   },

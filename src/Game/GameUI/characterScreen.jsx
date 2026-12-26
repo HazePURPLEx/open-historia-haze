@@ -16,6 +16,7 @@ import { workersOf } from "../../runtime/workers.js";
 import { isProperty } from "../../runtime/property.js";
 import { isPlaced } from "../../runtime/placeProperty.js";
 import { canBeOnHim, isClothing, seenOn, withItemState } from "../../runtime/belongings.js";
+import { takeWithHim } from "../../runtime/bodyScreen.js";
 import { ACCENT, ACCENT_SOFT, FAINT, GREEN, INK, LINE, RED, SOFT } from "./characterColors.js";
 import { SLOT_LABEL, WornPanel } from "./wornPanel.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -250,6 +251,7 @@ const worthOf = (item) => (Number(item.value) || 0) * (Number(item.quantity) || 
 const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date = "", placed = true, onPlace = null }) => {
   const [sure, setSure] = useState("");
   const put = (state) => write((c) => normalizeCharacter(withItemState(normalizeCharacter(c), item.id, state, { date })));
+  const take = () => write((c) => normalizeCharacter(takeWithHim(normalizeCharacter(c), item.id, { date })));
   // Its history (runtime/belongings.js): who gave it to him, when he got it, when he last had it on.
   const history = [
     item.from ? `From ${item.from}` : "",
@@ -300,7 +302,7 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date =
           <>
             {onPlace && <button type="button" onClick={onPlace} style={smallButton(placed ? SOFT : ACCENT)}>{placed ? "Move" : "Place it"}</button>}
             {canBeOnHim(item) && (isClothing(item) || item.wearing) && <button type="button" onClick={() => put(item.wearing ? "away" : "worn")} style={smallButton(ACCENT)}>{item.wearing ? "Take off" : "Wear"}</button>}
-            {canBeOnHim(item) && !isClothing(item) && !item.wearing && <button type="button" onClick={() => put(item.carried ? "away" : "carried")} style={smallButton(ACCENT)}>{item.carried ? "Leave at home" : "Take with you"}</button>}
+            {canBeOnHim(item) && !isClothing(item) && !item.wearing && <button type="button" onClick={() => (item.carried ? put("away") : take())} style={smallButton(ACCENT)}>{item.carried ? "Leave at home" : "Take with you"}</button>}
             <button type="button" onClick={onEdit} style={smallButton(SOFT)}>Edit</button>
             <button type="button" onClick={() => setSure(item.id)} style={smallButton(RED)}>Remove</button>
           </>

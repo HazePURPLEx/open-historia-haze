@@ -147,6 +147,18 @@ export const whatItTakes = (world, player, date, options = {}) => {
   return { out: cents(-out), pays: last > 0 && at < results.length - 1 ? (at + 1) / 4 : null, makes: cents(last), held: Number.isFinite(held) && held !== null ? held : null };
 };
 
+// The kind the form opens on: the café, or where he can't pay for that the first in the list he can, or the cheapest where he can pay for none.
+const OPENS_ON = "cafe";
+export const startsOn = (world, player, date) => {
+  let least = null;
+  for (const kind of [OPENS_ON, ...startKinds().map(({ key }) => key)]) {
+    const takes = whatItTakes(world, player, date, { kind });
+    if (takes && !(takes.held !== null && takes.held < takes.out)) return kind;
+    if (takes && !(least?.out <= takes.out)) least = { kind, out: takes.out };
+  }
+  return least?.kind || OPENS_ON;
+};
+
 // An existing business moved under a company: the same record, owned by it. Nothing of his cash or its past income moves.
 export const attachVenture = (world, ventureId, company) => {
   const firm = companyOf(world, company);

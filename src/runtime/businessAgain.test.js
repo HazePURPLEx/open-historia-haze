@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { addGameDays } from "./gameDates.js";
 import { settleBusiness } from "./businessDays.js";
 import { fortuneOf, normalizeCharacter } from "./character.js";
-import { companySummary, policyOf, startBusiness, whatItTakes } from "./companyDesk.js";
+import { companySummary, policyOf, startBusiness, startKinds, startsOn, whatItTakes } from "./companyDesk.js";
 import { firmSays, paysItsWayFrom } from "./firmSays.js";
 import { firmsFor, rivalOf, withFirmBought } from "./firmsForSale.js";
 import { businessCommand, enterpriseOf, operatingStatus, settleEnterprise } from "./enterprise.js";
@@ -153,6 +153,16 @@ test("what one takes to get going is what it really takes, before he starts it",
   assert.equal(whatItTakes(world(), ME, DAY, { kind: "robotics" }), null);
   // A company's own money, with what he puts into it.
   assert.equal(whatItTakes(world({ businesses: [{ name: "Marsh Ltd", account: true, bank: 3000, stake: 100, status: "running" }] }), ME, DAY, { kind: "cafe", ownership: "company", company: "Marsh Ltd", startingCash: "2000" }).held, 5000);
+});
+
+test("the form opens on a kind he can pay for: the café where that is one, else the first in its list", () => {
+  assert.equal(startsOn(world({ fortune: 60000 }), ME, DAY), "cafe");
+  const poor = world({ fortune: 2940 }), kind = startsOn(poor, ME, DAY), takes = whatItTakes(poor, ME, DAY, { kind });
+  assert.ok(whatItTakes(poor, ME, DAY, { kind: "cafe" }).out > 2940 && takes.out <= takes.held, `${kind}: ${takes.out} of ${takes.held}`);
+  assert.equal(kind, startKinds()[0].key);
+  // His cash pays for it too, and a game that keeps no money of his opens as it did.
+  assert.equal(startsOn({ ...poor, character: { ...poor.character, cash: 50000 } }, ME, DAY), "cafe");
+  assert.equal(startsOn({ person: { home: "United Kingdom" } }, ME, DAY), "cafe");
 });
 
 const rich = (kind, more, fortune) => world({ fortune, ventures: [{ id: "his", name: "Dock", kind, stage: "growing", started: DAY, ...usualOf(kind), ...more }] });
