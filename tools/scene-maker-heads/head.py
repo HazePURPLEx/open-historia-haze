@@ -154,10 +154,11 @@ def tinted(P,U,I,C,R):
     """Eyes or lips that Meshy made darker or duller than his picture: `tint` {"iris": [red, green, blue], "lips": [...]}, each times as light as it was. Only what has their colour, so that the white of the eye, the pupil and the skin round the mouth stay."""
     ex,ey=R['eye']; W=C.shape[0]; q=P/ex-[0,ey/ex,0]; soft=lambda a,b,v: np.clip((v-a)/(b-a),0,1); my=(R['mouth'][1]-ey)/ex; mx=R['mouth'][0]/ex; f=C.astype(np.float32); r,g,b=f[...,2],f[...,1],f[...,0]; out=f
     near=q[:,2]>q[abs(q[:,1])<.3][:,2].max()-2.2
+    brown=R['tint'].get('iris') and int(R['eyes'][1:3],16)>int(R['eyes'][5:7],16)   # (a brown eye has the colour of the lid beside it: only as far out as the iris goes)
     for what,by in R['tint'].items():
-        d=np.hypot(abs(q[:,0])-.99,q[:,1]-.035)/.26 if what=='iris' else np.hypot(q[:,0]/(mx*1.12),(q[:,1]-my)/.62); T=I[((d<1.15)&near)[I].all(1)]; m=np.zeros((W,W),np.float32)
+        d=np.hypot(abs(q[:,0])-.99,q[:,1]-.035)/(R['iris'][2] if brown else .26) if what=='iris' else np.hypot(q[:,0]/(mx*1.12),(q[:,1]-my)/.62); T=I[((d<1.15)&near)[I].all(1)]; m=np.zeros((W,W),np.float32)
         for t,v in zip(np.round((U[T]%1.0000001*W-.5)*16).astype(np.int32),soft(1.1,.95,d)[T].mean(1)): cv2.fillConvexPoly(m,t,float(v),shift=4)
-        has=soft(.12,.28,(b-r)/np.maximum(b,1)) if what=='iris' else soft(.36,.44,(r-g)/np.maximum(r,1)); m=cv2.GaussianBlur(m*cv2.GaussianBlur(has,(0,0),1.5),(0,0),1.)[...,None]; on=m[...,0]>.7; print(what,'was',np.median(C[on],0)[::-1] if on.any() else None,'on',int(on.sum()),'points'); out=out*(1+(np.array(by[::-1],np.float32)-1)*m)
+        has=(soft(.20,.40,(r-b)/np.maximum(r,1))*soft(22,34,r)*soft(120,95,r) if brown else soft(.12,.28,(b-r)/np.maximum(b,1))) if what=='iris' else soft(.36,.44,(r-g)/np.maximum(r,1)); m=cv2.GaussianBlur(m*cv2.GaussianBlur(has,(0,0),1.5),(0,0),1.)[...,None]; on=m[...,0]>.7; print(what,'was',np.median(C[on],0)[::-1] if on.any() else None,'on',int(on.sum()),'points'); out=out*(1+(np.array(by[::-1],np.float32)-1)*m)
     return out.clip(0,255).astype(np.uint8)
 def bodyTone(rgb):
     """The colour our own body has to have beside a picture whose skin has this one (as it is with Sophie's)."""
