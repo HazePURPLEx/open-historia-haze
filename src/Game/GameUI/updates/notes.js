@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/people/heads.js, SceneMaker/js/page/heads.js (docs/integration/heads).
+  {
+    id: "2026-12-whole-heads",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "A whole head for her: Sophie",
+      items: [
+        "When you edit how a woman looks, open Body, then Face. Under Whose head you can choose Our own or Sophie.",
+        "Press Sophie and that head goes on the body you've made, hair and all. Save her, and she has it in every scene.",
+        "The head blinks and smiles. Its mouth stays closed when she talks.",
+        "Hair, skin colour, eyes, make-up and hats can't be changed with this head on, so they're hidden. Press Our own and all you had set is back.",
+        "Nobody changes unless you pick it.",
+      ],
+    }],
+  },
   // PoliticalMap/, Map/MapScene.jsx, runtime/ownedOnMap.js, runtime/regions/his/hisPlaces.js (docs/integration/one-map).
   {
     id: "2026-12-one-map",
