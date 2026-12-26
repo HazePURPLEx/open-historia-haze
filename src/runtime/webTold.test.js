@@ -6,7 +6,7 @@ import { affairsBlock, shadowLedgerBlock } from "./affairs.js";
 import { normalizeHousehold } from "./household.js";
 import { putOnWeb, warmed, withJob, withLearned, womanOf, womenOf } from "./theWeb.js";
 import { fileLedgerReply } from "./warlordsLedger.js";
-import { fileWebReply, fileWebSkipLines, herWebText, readWarmer, webBlock } from "./webTold.js";
+import { fileWebReply, fileWebSkipLines, herWebText, readWarmer, warmerIn, webBlock } from "./webTold.js";
 
 const DATE = "2016-05-01", d = { date: DATE }, UK = "United Kingdom";
 const card = (id, name, more = {}) => ({ id, name, group: "people", born: "1984-05-02", ...more });
@@ -84,4 +84,8 @@ test("a skip carries on those who are his, and never moves one who isn't", () =>
   assert.equal(womanOf(done.world, "Tessa Reeve").job, "rise"); assert.deepEqual(womanOf(done.world, "Dana Holt"), womanOf(w, "Dana Holt")); assert.equal(done.world.household.lovers.find((one) => one.id === "l1").partnerKnows, "nothing", "a place to meet and a cover: nobody begins to suspect by himself");
   const found = fileWebSkipLines(w, ["affair update | name: Claire Ashdown | partner knows: knows | why: he came home early"], d); assert.equal(normalizeHousehold(found.world.household).lovers.find((one) => one.id === "l1").partnerKnows, "knows");
   assert.equal(normalizeHousehold(fileWebSkipLines(found.world, ["affair update | name: Claire Ashdown | partner knows: suspects"], d).world.household).lovers.find((one) => one.id === "l1").partnerKnows, "knows"); assert.equal(fileWebSkipLines(w, ["affair update | name: Joan Ferry | does: open"], d).world, w);
+});
+test("in a form's own list: her word is taken out of it, and the rest stays", () => {
+  assert.deepEqual(warmerIn(["[HOUSEHOLD] child add | name: Leo", "[HER] warmer: warmer"]), { word: "warmer", lines: ["[HOUSEHOLD] child add | name: Leo"] }); assert.deepEqual(warmerIn(undefined), { word: "", lines: [] });
+  assert.match(herWebText(three(), "Dana Holt", { ...d, list: "records" }), /Then one line in "records": \[HER\] warmer:/);
 });
