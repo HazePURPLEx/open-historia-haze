@@ -1854,6 +1854,11 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **Should:** slide across without turning over.
 - **State:** fixed on `team/scenes` (`9f8c535c1`), measured by Claude J (22 degrees in a thirtieth of a second, from 84), not checked by anyone else, 25 Dec.
 
+### B-480 · P2 · The war room shows no troops on the Atlas
+- **How:** a game with the flat map, on One map (`team/map` `25efd7542`): the war room fits the old map to its battlefield, and the old map draws no troops any more. On Political it showed none before either.
+- **Should:** show them as it did on the Atlas.
+- **State:** open, Claude J's. Found by him, not seen by anyone else yet. 26 Dec 00:05.
+
 ### B-337 · P2 · A link to a country opens its card and leaves the map where it was
 - **How:** Find me (London), then a link to Spain in a window: Spain's card is there, the map still shows Britain. In today's game (`33ec4ee7e`) the same, so older than One map.
 - **Why:** `open` in `flatMap.js` asks `clear` to bring the country's box into view; a box bigger than the free screen, with no spot given, moves nothing. Giving it the middle of the box is one line.
