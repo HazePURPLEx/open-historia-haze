@@ -6,7 +6,7 @@
 
 | | What is wrong | What I'd do |
 |---|---|---|
-| **1** | **Scrolling changes the body (B-502).** The sliders are as wide as the panel, so a finger that scrolls it starts on one, and that slider jumps to the finger: "Abs" went from 0 to 0.79 on a swipe up. | A plain fault: a slider moves when the finger goes sideways, or on a tap. **Mended on `editor/phone`.** |
+| **1** | **Scrolling changes the body (B-188).** The sliders are as wide as the panel, so a finger that scrolls it starts on one, and that slider jumps to the finger: "Abs" went from 0 to 0.79 on a swipe up. | A plain fault: a slider moves when the finger goes sideways, or on a tap. **Mended on `editor/phone`.** |
 | **2** | **It opens on him with his face under the buttons.** Head and glasses are behind Undo and Redo, till he picks Face or turns the picture. | Leave the height of the top row free above his head. Changes what he sees first: waits for his yes. |
 | **3** | **Shape tells him to use "the right button" and "the wheel".** A phone has neither. Two fingers turn him and come nearer, and nothing says so. | The words for a phone. **Mended on `editor/phone`.** |
 | **4** | **"How t…"** The title "How they look" is cut, beside two buttons that can't be pressed yet. | Leave the title out at this width, or give it the room of Undo and Redo until they do something. |
@@ -17,5 +17,7 @@
 **Works:** turning with one finger, nearer with two, shaping him by hand and Undo, every tab, the row of kinds that slides sideways, Face and Hats that bring the picture to the head, Save, Back to where he was. Nothing sticks out at the side and nothing lies over anything else. "Start a scene" fits and scrolls; a name and an age are asked there.
 
 **The scene screen itself:** opened once and measured, not gone through: nothing sticks out, no button is under 32 high, the picture has 242 of 844. What is in there is not ours to work on.
+
+**The mend, tried by touch:** a swipe up over "Abs" scrolls and leaves it at what it was; sideways, a tap, two quick taps (back to the start) and one Undo each work, and the mouse as before.
 
 **Not looked at:** a woman, his heads, "Draw a part", a real phone, a phone on its side.
