@@ -57,7 +57,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | Who | Work | Branch | State |
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `21b9e873d`, with `team/looks` `358897c58`, `team/scenes` `6dbae8102`, `team/game` `d42445fd3` (20:04) |
-| **Claude D** | Job 126: Norway, Ireland and Switzerland are Ready. Free for the next one | `regions/north-west` `57bbc9af6` | 26 Dec 07:37. Nothing claimed. Looks once an hour |
+| **Claude D** | Job 126: Lithuania, Latvia, Estonia and Slovenia, begun; and Dublin's product apart from Cork's and Kerry's, by 2014 | `regions/baltic`, from `regions/europe` `b7fe244c2` | 26 Dec 08:24. The countries' files in `src/runtime/regions/` |
 | **Claude E** (manager, Scenes) | 122, the heads' half: Ready. 124, many heads at once: Ready. No job now | `heads/sliders` `c2d008424`; `heads/many` `b3ec65d6e` | 26 Dec 06:01. Nothing unsaved. Looks at the board once an hour |
 | **Claude F** (manager, Looks) | 126: twenty-five countries looked at, right. Next: the last small ones (Claude D, Claude J) | none; all joined | 26 Dec 08:21. Every file is free. Looks every 45 minutes |
 | **Claude G** (manager, Game) | Job 125, the Architect: 5c, the House, Ready. Joining 8, 5 and 5b now, then one branch for Alpha | `architect/joined` `72f811564` | 26 Dec 07:39. Looks every 45 minutes |
