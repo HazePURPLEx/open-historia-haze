@@ -12,6 +12,7 @@
 //   [STAND] for: parliament | in: Leeds | party: Labour | who: …        standing for something (races.js)
 //   leads | country: Italy | leader: Matteo Renzi | from: 2016-12-12 | action: …                    who leads abroad by his doing (leadersKept.js), in a skip
 //   [LAW] op: pass | title: … | area: … | text: …                                                  a law of his own (hisOffice.js)
+//   [NET] do: siphon | where: France | what: banks | at: … | claimed                                what he does on the Net (net/byChat.js)
 //
 // From the chief Advisor with the tag; in a skip's characterUpdates by the word ("push | side: …"), where `action: <id>` names
 // the Action of his that did it. Every part is named. One that is not is the size where it is a size word and nothing else, and
@@ -31,7 +32,9 @@ const FORMS = {
   stand: { parts: ["do", "for", "in", "party", "who", "country", "front", "as", "threat", "size", "action"], about: "for" },
   leads: { parts: ["country", "leader", "from", "action"], about: "leader" },
   law: { parts: ["op", "place", "title", "area", "summary", "text"], about: "text", most: 1500 },
+  net: { parts: ["do", "where", "what", "at", "action"], about: "do", flags: ["claimed", "unseen"], most: 400 },
 };
+const list = (value) => (Array.isArray(value) ? value : []);
 const KINDS = Object.keys(FORMS);
 const TAGGED = taggedLine(`(${KINDS.join("|")})`);
 const WORDED = wordLine(`(${KINDS.join("|")})`);
@@ -49,8 +52,9 @@ export const readPowerLine = (line) => {
   const row = { kind };
   for (const part of lineBody(found[2]).split("|").map((one) => one.trim())) {
     if (!part || fold(part) === kind) continue;
-    const said = part.match(named);
-    if (said) row[said[1].toLowerCase()] = clean(said[2], form.most);
+    const said = part.match(named), flag = list(form.flags).find((one) => fold(part).replace(/\s*:\s*(?:yes|true)$/, "") === one);
+    if (flag) row[flag] = true;
+    else if (said) row[said[1].toLowerCase()] = clean(said[2], form.most);
     else row[SIZES.includes(fold(part)) || fold(part) === "wins" ? "size" : form.about] ??= clean(part);
   }
   for (const key of ["size", "way", "part", "do"]) if (row[key]) row[key] = fold(row[key]);

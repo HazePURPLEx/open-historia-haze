@@ -12,12 +12,15 @@
 //                         use that is pointed at something. A system with nothing there isn't in it, and `at` isn't there where none is
 //                caught   null, or { system, since, on, how }: they have been after him since then, and on that day take that system back
 //                         how   "" he has not answered   "hold" servers keep them out   "quiet" nothing of his runs there
+//                claimed  true once he has said that what is done there is his, for as long as he holds anything there; else it isn't there
 //                secrets  { days, used, over: [names] }: the days his cameras and phones there have been siphoned, added up, how many secrets of them he has
 //                         used or sold, and whom he used one on (secrets.js). Not there where he has listened to nobody
 //   on         the day all of it stands at
+//   orders     only while a skip is worked out: what his Actions do on the Net, each on its day (byChat.js), which program.js netOn carries out
+//              [{ date, do, country, systems, at, claimed, unseen }]
 //
 // Everything after `on` is worked out from it (program.js netOn), so one long skip and many short ones come to the same, and a record an
-// undo has put back, which stands at an earlier day, catches up by itself. Nothing of it is told to the AI. Pure.
+// undo has put back, which stands at an earlier day, catches up by itself. What the AI is told of it is forAi.js. Pure.
 import { diffGameDays, formatGameDateReadable, isGameDate } from "../gameDates.js";
 import { DATA_CENTRE, MONTH, NOTICE, SECRETS, SYSTEMS, USES } from "./numbers.js";
 
@@ -50,24 +53,29 @@ const countryOf = (raw) => {
   const held = Object.fromEntries(SYSTEMS.filter((system) => Object.hasOwn(kept, system)).map((system) => [system, USES.includes(kept[system]) ? kept[system] : ""]));
   const coming = unique(list(raw.coming).map(comingOf).filter((one) => one && !Object.hasOwn(held, one.system)), (one) => one.system);
   // (Notice as it is, parts and all: rounded here, a skip cut in two would come to something else.)
-  return { name, held, coming, notice: Math.max(0, Math.min(NOTICE.most, Number(raw.notice) || 0)), ...pointed(raw.at, held), ...secretsOf(raw.secrets), caught: caughtOf(raw.caught) };
+  return { name, held, coming, notice: Math.max(0, Math.min(NOTICE.most, Number(raw.notice) || 0)), ...pointed(raw.at, held), ...(raw.claimed === true && Object.keys(held).length ? { claimed: true } : {}), ...secretsOf(raw.secrets), caught: caughtOf(raw.caught) };
 };
 // Whether there is anything to keep of a country.
 export const going = (one) => Object.keys(one.held).length > 0 || one.coming.length > 0 || one.notice > 0 || Boolean(one.caught) || Boolean(one.secrets);
 
+const orderOf = (raw) => (day(raw?.date) && clean(raw.country) && clean(raw.do) ? { date: raw.date, do: clean(raw.do), country: clean(raw.country), systems: SYSTEMS.filter((system) => list(raw.systems).includes(system)), at: Array.isArray(raw.at) ? raw.at.map((one) => clean(one)).filter(Boolean) : null, claimed: raw.claimed === true, unseen: raw.unseen === true } : null);
+const ordersOf = (raw) => { const orders = list(raw).map(orderOf).filter(Boolean); return orders.length ? { orders } : {}; };
+// A world whose skip has his Actions in it, for all that goes by the Net's days (works.js netSteps, program.js settleNet).
+export const withNetOrders = (world, orders, from) => (list(orders).length ? { ...world, net: { ...normalizeNet(world?.net), on: normalizeNet(world?.net).on || from, orders } } : world);
+
 const seen = new WeakMap();
 export const normalizeNet = (raw) => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { sites: [], ais: [], countries: [], on: "" };
-  if (!seen.has(raw)) seen.set(raw, { sites: unique(list(raw.sites).map(siteOf), (one) => one.id), ais: [...new Set(list(raw.ais).map((id) => clean(id)).filter(Boolean))], ...(raw.keeperOff === true ? { keeperOff: true } : {}), countries: unique(list(raw.countries).map(countryOf), (one) => fold(one.name)).filter(going), on: day(raw.on) });
+  if (!seen.has(raw)) seen.set(raw, { sites: unique(list(raw.sites).map(siteOf), (one) => one.id), ais: [...new Set(list(raw.ais).map((id) => clean(id)).filter(Boolean))], ...(raw.keeperOff === true ? { keeperOff: true } : {}), countries: unique(list(raw.countries).map(countryOf), (one) => fold(one.name)).filter(going), on: day(raw.on), ...ordersOf(raw.orders) });
   return seen.get(raw);
 };
-export const hasNet = (world) => { const { sites, ais, keeperOff, countries } = normalizeNet(world?.net); return Boolean(sites.length || ais.length || keeperOff || countries.length); };
+export const hasNet = (world) => { const { sites, ais, keeperOff, countries, orders } = normalizeNet(world?.net); return Boolean(sites.length || ais.length || keeperOff || countries.length || orders); };
 // What his data centres are worth, which is what they cost: a part of what he is worth in all ("yes", HazePURPLEx, 2026-12-26 20:08).
 export const centresWorth = (world) => normalizeNet(world?.net).sites.length * DATA_CENTRE.price;
 // An undo's: as it was, and no record at all where there was none before.
 export const netBack = (was) => { const net = normalizeNet(was); return hasNet({ net }) ? net : undefined; };
 // What a change to the records is told by: all but the day it stands at, which every skip moves.
-export const netSaid = (raw) => { const { on: _on, ...rest } = normalizeNet(raw); return rest; };
+export const netSaid = (raw) => { const { on: _on, orders: _orders, ...rest } = normalizeNet(raw); return rest; };
 
 // --- As it is said, wherever it is said ------------------------------------------------------------------------------------------------
 export const SYSTEM_NAMES = Object.freeze({ cameras: "Cameras", phones: "Phones", banks: "Banks", power: "Power", news: "News", military: "Military" });
@@ -108,6 +116,7 @@ export const netMoved = (before, after) => {
       else if (wasComing && !comes && !has) tell(system, (what) => `the break-in on ${what} stopped`);
     }
     for (const { wordsOf, systems } of alike.values()) say(wordsOf(systemsSaid(systems)));
+    if (next.claimed && !old.claimed) say("you said it was you");
     const more = secretsIn(next) - secretsIn(old), over = (next.secrets?.over || []).filter((who) => !(old.secrets?.over || []).includes(who));
     if (over.length) say(`a secret used on ${and(over)}`);
     else if ((next.secrets?.used || 0) > (old.secrets?.used || 0)) say("a secret sold");
