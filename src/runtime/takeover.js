@@ -15,12 +15,14 @@ import { normalizeCharacter } from "./character.js";
 import { normalizeCircle, worksForHim } from "./circle.js";
 import { feelingOf } from "./countrySums.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
+import { doorsBehind } from "./fromBehind.js";
 import { gripOf } from "./grip.js";
 import { forcesOf, partsOf } from "./hisPart.js";
 import { castOf } from "./inPower/index.js";
 import { samePerson } from "./leadersChanged.js";
 import { behindIt, movementsOf } from "./movements.js";
 import { contractsOf, neededFor } from "./stateContracts.js";
+import { DOORS } from "./theWeb.js";
 import { armyOf } from "./warForces.js";
 import { wantOf } from "./wants.js";
 import { techNeeds } from "./techAtWork.js";
@@ -32,7 +34,7 @@ const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const same = (a, b) => Boolean(fold(a)) && fold(a) === fold(b);
 const bounded = (value, most) => Math.max(0, Math.min(most, value));
 const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : Math.round(n).toLocaleString("en-GB"));
-export const BEHIND_MOST = Object.freeze({ people: 40, guns: 40, inside: 25, need: 25, money: 20, fear: 20, threat: 30 });
+export const BEHIND_MOST = Object.freeze({ people: 40, guns: 40, inside: 25, need: 25, money: 20, fear: 20, doors: 25, threat: 30 });
 // What he can say follows: `on` what it rests on, `act` the press that does it, `done` once he has, `said` for "He says that if they refuse, …" (i18n-ignore).
 export const THREATS = Object.freeze({
   strike: { on: "people", name: "The streets: they stop work and march", act: "Call them out", done: "Your people are out on strike and in the streets.", said: "his people will stop work and march" },
@@ -46,6 +48,7 @@ export const TO_DO_IT = 30;                             // how many days after a
 const DIGS_IN = 1.3;                                    // how much more than steady they are it takes: nobody hands a country over for the asking
 const AFRAID = 0.15, UNEASY = 0.08;                     // a threat worth so much of that, and they leave him alone, or think twice first
 const WORRIED = 0.25;                                   // with so much of it behind him, he worries them
+const DOOR = 5;                                         // each woman's door of his that is open all over the country (fromBehind.js), up to five of them
 const SHUT_OUT = 0.5;                                   // what his people inside, and his guards, are still worth once they went for them
 const STREETS = 0.15;     // of a country's people behind him, how many are all of it
 const STEADY = 60;        // for a country with no number of its own
@@ -70,7 +73,7 @@ export const hiddenAs = (world, as) => Boolean(clean(as)) && normalizeCharacter(
 // `can`: those he has something for. `hits`: what they have gone for already (standoff.js).
 // (Asked many times of the same world, by the map, the time panel and every day of a skip: the last few answers are kept, for as long as
 // nothing they were worked out from has changed.)
-const FROM = ["character", "circle", "deals", "wars", "warOrders", "hisUnits", "ventures", "countrySums", "politicalActors", "person", "votes", "forces", "schedule", "regions", "regionOwnershipOverrides", "regionSovereigntyOverrides"], KEEPS = 12;
+const FROM = ["character", "circle", "deals", "wars", "warOrders", "hisUnits", "ventures", "countrySums", "politicalActors", "person", "votes", "forces", "schedule", "regions", "regionOwnershipOverrides", "regionSovereigntyOverrides", "web", "household", "polityOverrides"], KEEPS = 12;
 let answers = [];
 export const behindHim = (world, country, about = {}) => {
   const key = JSON.stringify([country, about]), from = FROM.map((part) => world?.[part]), had = answers.find((one) => one.key === key && one.from.every((part, at) => part === from[at]));
@@ -86,6 +89,7 @@ const workedOut = (world, country, { date = "", player = "", as = "", threat = "
   const sent = (id) => partsOf(world).filter((one) => one.force?.id === id && same(one.against || leadsOf(list(world?.wars).find((war) => war.id === one.war))[1], country)).reduce((sum, one) => sum + one.force.count, 0);
   const forces = forcesOf(world, { date }).map((one) => ({ ...one, free: one.free + sent(one.id) })).filter((one) => one.free > 0), hidden = hiddenAs(world, as), went = (on) => list(hits).some((one) => one.on === on), soldiers = forces.reduce((sum, one) => sum + ((one.free * one.each * one.condition) / 100000) * (one.kind === "guards" && went("guards") ? SHUT_OUT : 1), 0), army = armyOf(world, country);
   const needs = [...neededFor(world?.deals, country, date), ...techNeeds(world, country, date)], loans = needs.filter((one, at) => contractsOf(world?.deals, date, country)[at]?.state.does === "loan"), others = needs.filter((one) => !loans.includes(one)), worth = (rows) => rows.reduce((sum, one) => sum + one.worth, 0);
+  const { doors } = doorsBehind(world, country);
   const identity = character.identities.find((one) => clean(as) && clean(one.name).toLowerCase() === clean(as).toLowerCase());
   const rows = [
     { key: "people", name: "People in the streets", got: BEHIND_MOST.people * Math.sqrt(Math.min(1, share / STREETS)), why: crowds.map((one) => `${one.name}, ${count(one.n)}`) },
@@ -93,6 +97,8 @@ const workedOut = (world, country, { date = "", player = "", as = "", threat = "
     { key: "inside", name: "Your people inside", got: ((row("people").got + row("hold").got) / 2) * (went("inside") ? SHUT_OUT : 1), why: [...row("people").why, ...row("hold").why] },
     { key: "need", name: "What they need from you", got: hidden ? 0 : row("business").got + worth(others) * 1.5, why: hidden ? [] : [...others.map((one) => one.what), ...row("business").why] },
     { key: "money", name: "What they owe you", got: hidden ? 0 : worth(loans) * 1.5, why: hidden ? [] : loans.map((one) => one.what) },
+    // (They work for him without a word: a government that goes for what he has never finds them.)
+    ...(doors.length ? [{ key: "doors", name: "Your women in the right places", got: doors.length * DOOR, why: doors.map((door) => DOORS[door]) }] : []),
     { key: "fear", name: identity ? "The name they fear" : "Who you are", got: identity ? (Number(identity.fame) || 0) * 0.2 : row("known").got / 2, why: identity ? [identity.name] : [] },
   ].map((one) => ({ ...one, got: Math.round(bounded(one.got, BEHIND_MOST[one.key])), most: BEHIND_MOST[one.key] }));
   const got = Object.fromEntries(rows.map((one) => [one.key, one.got])), rests = { ...got, need: hidden ? 0 : Math.min(got.need, Math.round(worth(others) * 1.5)) };

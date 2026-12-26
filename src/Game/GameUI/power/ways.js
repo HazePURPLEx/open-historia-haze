@@ -4,6 +4,7 @@
 // (docs/integration/politics-rework/plan.md, "Four ways to the top"). The parts themselves are as they were: StandPart, MovementPart,
 // TakePart, OwnArmy. Nothing here is sent to the AI or saved. Pure.
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { doorsBehind } from "../../../runtime/fromBehind.js";
 import { withThe } from "../../../runtime/hisOffice.js";
 import { forcesOf, marchesOf } from "../../../runtime/hisPart.js";
 import { behindIt, movementsOf } from "../../../runtime/movements.js";
@@ -39,6 +40,7 @@ export const waysOf = (world, place, { date = "", beats = [], player = "" } = {}
     if (held?.country === place) return way("take", "Take it", `The police have you till ${day(held.until)}`, { on: true, alert: true });
     if (made) { const [yours, theirs] = sharesOf(made, world).map((side) => Math.round(side.share)); return way("take", "Take it", `Demanded: ${yours} to ${theirs}, by ${day(made.date)}`, { on: true }); }
     if (threatOpen(world, place, date)) return way("take", "Take it", "They refused. Will you do what you said?", { on: true, alert: true });
+    if (doorsBehind(world, place).ready) return way("take", "Take it", "It can be yours from behind", { on: true });
     const behind = behindHim(world, place, { date, player });
     return way("take", "Take it", `${behind.sum} behind you. It takes ${behind.takes}`);
   };
