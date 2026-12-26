@@ -54,3 +54,11 @@ for (const h of WHOLE_HEADS) test(`${h.name}: the outline of the neck has no cor
   const at = (up) => { let out = 0; for (let t = 0; t < I.length; t++) { const a = I[t] * 3, b = I[t - t % 3 + (t + 1) % 3] * 3, p = pos[a + 1] - y - up, q = pos[b + 1] - y - up; if (p < 0 !== q < 0 && Math.abs(pos[a]) < .08) out = Math.max(out, pos[a] + (pos[b] - pos[a]) * p / (p - q)); } return out; };
   const under = at(0) - at(-.004), over = at(.004) - at(0); assert.ok(over - under > -.0009, `${under} ${over}`);   // (it may flare out into the shoulders below, and not turn in above)
 });
+for (const h of WHOLE_HEADS.filter((h) => h.bald)) test(`${h.name}: the back of the neck bends in one curve when the head goes back, with no fold in it`, async () => {
+  const f = await body(h.who), data = await openPack(`${h.key}.head.bin`); f.set({}); const { pos, si, sw, cut, z0 } = fitHead(f, { data }), B = f.data.meta.bones, J = (n) => { const o = B.indexOf(n) * 6; return [f.joints[o + 1], f.joints[o + 2]]; };
+  // each bone of the neck a little further back than the one below it, as in the Talk scene
+  const turns = new Map(); let to = ([y, z]) => [y, z]; for (const n of ["neck01", "neck02", "neck03", "head"]) { const [y0, z1] = J(n), before = to, a = .15, c = Math.cos(a), s = Math.sin(a); to = ([y, z]) => before([y0 + (y - y0) * c + (z - z1) * s, z1 - (y - y0) * s + (z - z1) * c]); turns.set(B.indexOf(n), to); }
+  const line = []; for (let i = 0; i < pos.length / 3; i++) { const y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (Math.abs(pos[i * 3]) > .012 || z > z0 - .01 || y < cut + .008 || y > cut + .065) continue; const at = [0, 0]; for (let j = i * 4; j < i * 4 + 4; j++) { const q = (turns.get(si[j]) ?? ((p) => p))([y, z]); at[0] += q[0] * sw[j] / 255; at[1] += q[1] * sw[j] / 255; } line.push([y, at[0] - y, at[1] - z]); }
+  line.sort((a, b) => a[0] - b[0]); const mid = []; for (let y = cut + .014; y < cut + .043; y += .004) { const l = line.filter((p) => Math.abs(p[0] - y) < .004); assert.ok(l.length, `nothing at ${y}`); mid.push([1, 2].map((c) => l.reduce((s, p) => s + p[c], 0) / l.length)); }
+  let most = 0; for (let i = 2; i < mid.length; i++) most = Math.max(most, Math.hypot(...[0, 1].map((c) => mid[i][c] - 2 * mid[i - 1][c] + mid[i - 2][c]))); assert.ok(most < .0016, `${most}`);
+});
