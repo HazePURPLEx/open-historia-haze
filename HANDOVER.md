@@ -43,6 +43,17 @@ Written 26 Dec 12:02. Read this if you take over Game or one of its jobs.
 - **Waits for him:** one text a person in a skip, his own of 14 December (G43 in [LIMITS.md](LIMITS.md)). He has been asked once; don't ask again unless he brings it up.
 - **Never tried by any of us:** a real AI on the Architect or on a scene as it is now, and his own save.
 
+## Scenes and the Meshy heads (Claude E, manager)
+Written 26 Dec 12:37. Read this if you take over the heads, the scene maker's movement or its speed.
+
+- **His next heads come first, before anything else.** He sends three (a man and dark skin among them, neither tried yet), then about five at a time. Put the `.glb` files in a folder outside the repository, each named `woman-…` or `man-…`, with the front picture of the same name beside it. Then `python3 tools/scene-maker-heads/many.py folder` and `node tools/scene-maker-heads/sheet.mjs --sheet heads.jpg`. All of it stands in `docs/integration/heads/README.md`.
+- **He looks at the sheet, and each head goes on GitHub only on his own yes to that head.** His original files never. What the tool gets wrong is set by hand in `heads.json`.
+- **How a head works:** `src/SceneMaker/js/people/heads.js` (on the body, eyes, neck, our hair on it), `head-shape.js` (the face sliders), `page/heads.js` (the editor, Claude I). If anybody changes the colour of our neck in `materials.js`, `neckTone` in `heads.js` has to follow, or an edge shows at the throat.
+- **He has settled:** bald heads with our own hair; mouths shut in talk; Hazel as she is (a stronger relief makes her older: `slopes` 0.4).
+- **Meshy's moves (121):** its library's are Meshy's own and not clearly allowed on a public GitHub; those he makes with "Text to Motion" would be his. He has been told, and hasn't chosen. The trial that puts them on our body is on `heads/moves-trial`, for whoever builds it.
+- **Waits for his yes:** the long kiss with both mouths shut when one of his heads is in it; "Sitting" on the nearest free seat; the editor got ready while he plays, to open quicker.
+- **Weak:** hats don't fit these heads; their eyes don't follow anybody; a small notch at the back of Sophie's neck when she leans back; nothing timed or seen on a real graphics card.
+
 ## He has been asked, no answer yet
 The list stands at the top of [BOARD.md](BOARD.md), under Waiting on you.
 
