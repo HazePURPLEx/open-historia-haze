@@ -13,7 +13,7 @@ The regions people really speak of, with their borders, instead of land round th
 ## What does not change
 
 - **Who holds what.** Land is held area by area, and a region is only a list of areas.
-- **Old saves** open as they did. What a save kept of a region that is no more (damage, who came and went, who fled where, who works there for him, votes, who is behind a movement of his) is shared out over the new ones by where its people live (`src/runtime/regions/moved.js`, `oldRegions.js`; `moved.test.js`). Only the small graph on such a region's card begins again.
+- **Old saves** open as they did. What a save kept of a region that is no more (damage, who came and went, who fled where, who works there for him, votes, who is behind a movement of his) is shared out over the new ones by where its people live. Opened in the game with a bomb in the old "Milan" and shells on the old "Kharkiv": both stand on the new cards, and the save itself isn't touched ([picture](old-save.webp)) (`src/runtime/regions/moved.js`, `oldRegions.js`; `moved.test.js`). Only the small graph on such a region's card begins again.
 - **His AI.** It is told of places in his own country, three lines at the most, for the seven countries that had real regions. The new ones say `told: false`, and a test holds it. Whether that should change is his to say.
 - No votes by region, as the job says.
 
