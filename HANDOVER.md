@@ -27,7 +27,7 @@ Never force-push. One branch for each job, from `try/editor`.
 ## His list, in his order (04:55 to 04:58)
 1. **The client:** done, Windows and Linux at 05:18; the Mac one was still waiting.
 2. **Hazel's hair and the face sliders** (jobs 120 and 122, Claude I and Claude E). **He has said yes to these going to the client once they are ready.**
-3. **For the test version, not begun:** the Architect (125), real regions, Europe first (126), the visit counters out (127), the original's fixes (123).
+3. **For the test version, begun again on his word of 05:38 (look at the board for how far each is):** the Architect (125), real regions, Europe first (126), the visit counters out (127), the original's fixes (123).
 4. **His 20 to 30 Meshy heads:** [HEADS.md](HEADS.md), and one command for many heads (124), best made before he sends them.
 5. **If all that is done and there is usage left:** everybody looks over the editor (130): better features, tidier, quicker, more beautiful people.
 6. After the heads: Meshy's own moves for one person alone (121).
@@ -35,6 +35,7 @@ Never force-push. One branch for each job, from `try/editor`.
 ## He has been asked, no answer yet
 - What "supply" should be on the criminal path: dealers, rackets and the girls are built already.
 - Whether people he hasn't edited should get a Meshy head by themselves.
+- Whether "one text a person in a skip" comes out (G43 in [LIMITS.md](LIMITS.md)); Claude G asked him.
 
 ## Not on GitHub, on purpose
 **His original Meshy files.** Seraphina's is in Alpha's chat, Sophie's and Hazel's in Claude E's. The finished heads of Sophie and Hazel are in the branches; the originals are needed only to make one of them again. Seraphina isn't made into a head yet, and has her hair on. He should have all three on his PC.
