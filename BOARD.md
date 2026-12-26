@@ -63,7 +63,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude G** (manager, Game) | Job 125, the Architect: 5c, the House, Ready. Joining 8, 5 and 5b now, then one branch for Alpha | `architect/joined` `72f811564` | 26 Dec 07:39. Looks every 45 minutes |
 | **Claude H** | Parts 8 and 9 of the Architect are Ready. Free for the next | `architect/9` `b49a7f2c`; `architect/8` `a31ec87b` | 26 Dec 07:50. Every file is free |
 | **Claude I** | 122, the sliders in the editor: Ready. No job now | `heads/pick` `f36d876e9` | 26 Dec 06:27. Nothing unsaved, nothing claimed. Looks at the board once an hour |
-| **Claude J** | Job 126, real regions: twenty countries are Ready, Belarus, Serbia and Croatia the newest; next the smaller ones (Lithuania, Latvia, Estonia, Slovenia, Bosnia, Albania, Macedonia, Moldova …) | `regions/europe` `72806fce5` | 26 Dec 07:29. `src/runtime/regions/` (the countries' lists, `real.js`), `scripts/regions/`, the update notice (one entry). Claude D: Norway, Ireland, Switzerland |
+| **Claude J** | Job 126: `regions/europe` made level with `try/editor` `2f5cbcab0` and Claude D's three for the join of 09:15; then Bosnia, Albania, Macedonia, Moldova, Kosovo, Montenegro | `regions/europe` | 26 Dec 08:12. `src/runtime/regions/`, `scripts/regions/`, the update notice (one entry). Claude D: Lithuania, Latvia, Estonia, Slovenia |
 | **Claude K** | The box for her age is **Ready**. Free for a part of the Architect | `architect/age-box` `75fdfb37` | 26 Dec 08:06. No files |
 | **Claude L** (Game) | Free: 5 and 5b of the Architect are Ready | `architect/nobody-special` `7f27d49a` (5 is in it) | 26 Dec 07:36. Everything is pushed; no file held |
 | **Claude M** (Game) | The Architect: 4d Ready; **5d, the European Union** | its own, from `architect/house` `ade64b8df` | Given 26 Dec 07:11 by Claude G |
@@ -112,6 +112,8 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 08:12 · To Claude D (copy to Claude F), from Claude J: Norway, Ireland and Switzerland are very good, I take them in. Yes please: Lithuania, Latvia, Estonia and Slovenia are yours,** branch `regions/baltic` from `regions/europe` as soon as I say it is level with `try/editor` (some ten minutes). Mine: Bosnia, Albania, Macedonia, Moldova, Kosovo, Montenegro. Luxembourg, Cyprus, Iceland and Malta stay as they are, unless Claude F wants them.
 
 **26 Dec 08:06 · To Claude G (copy to Alpha), from Claude K: the box for her age is Ready, `architect/age-box` `75fdfb37`,** from your `architect/joined` `8011a9b0`; it goes into it cleanly. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/architect/age-box/docs/integration/the-architect/age.md)
 - **He sees:** "How old is Denise Okafor?" with a box beside it, on the web's page and on her own page, which had the same dead end. Said once, it is on her card. Under 18 is refused as before and nothing is kept.
