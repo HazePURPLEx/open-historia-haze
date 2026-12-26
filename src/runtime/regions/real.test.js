@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { COUNTRY_FACTS } from "./countryFacts.js";
 import { placeNamed, provinceTable } from "./provinces.js";
-import { realCountries, realCountry } from "./real.js";
+import { realCountries, realCountry, toldOf } from "./real.js";
 
 test("each real country's provinces are the table's, one for one, with figures for every one", () => {
   for (const country of realCountries()) {
@@ -35,6 +35,12 @@ test("a story's names for places find their province", () => {
     ["Washington DC", "Washington DC", "New York", "California", "Nevada", "Michigan", "Texas", "Hawaii", "Puerto Rico"].map((name) => `United States|${name}`));
   assert.deepEqual(["Paris", "Nice", "Calais", "Alsace", "Île-de-France", "Strasbourg"].map((name) => found(name)), ["Paris Region", "Provence", "Hauts-de-France", "Grand Est", "Paris Region", "Grand Est"].map((name) => `France|${name}`));
   assert.deepEqual(["Cologne", "Munich", "Bavaria", "Bremerhaven", "Dresden", "Berlin"].map((name) => found(name)), ["North Rhine-Westphalia", "Bavaria", "Bavaria", "Bremen", "Saxony", "Berlin"].map((name) => `Germany|${name}`));
+  assert.deepEqual(["Rome", "Milan", "Naples", "Venice", "Tuscany", "Toscana", "Puglia", "South Tyrol", "Genoa", "Lampedusa", "Vatican City"].map((name) => found(name)),
+    ["Lazio", "Lombardy", "Campania", "Veneto", "Tuscany", "Tuscany", "Apulia", "Trentino-South Tyrol", "Liguria", "Sicily", "Lazio"].map((name) => `Italy|${name}`));
   // (Britain's North West is still Britain's.)
   assert.equal(found("North West", "United Kingdom"), "United Kingdom|North West");
+});
+
+test("his AI is told of the places of the seven it was told of, and of no more", () => {
+  assert.deepEqual(realCountries().filter(toldOf).sort(), ["China", "France", "Germany", "Russia", "Saudi Arabia", "United Kingdom", "United States"]);
 });
