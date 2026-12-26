@@ -24,7 +24,7 @@ const row = (view, key) => view.rows.find((one) => one.key === key)?.say;
 
 test("every area of the map is in one province, and every province next to those next to it", () => {
   const all = provinceTable(), areas = all.flatMap((one) => one.areas);
-  assert.equal(all.length, 1901);
+  assert.equal(all.length, 1904);
   assert.equal(new Set(areas).size, areas.length);
   for (const one of all) for (const next of one.near) assert.ok(tableProvince(next).near.includes(one.id), `${one.id} and ${next}`);
   assert.equal(provincesFrom(UK).filter((one) => realProvince(one.id)).length, 12);
@@ -60,7 +60,7 @@ test("a place is found by its whole name, a province before a city", () => {
 
 test("a province has its English name, and a place of the news is found though the map spells it another way", () => {
   for (const [said, id] of [["Dublin", "Ireland|Dublin"], ["Áth Cliath", "Ireland|Dublin"], ["Kyiv", "Ukraine|Kyiv City"], ["Kiev", "Ukraine|Kyiv City"], ["Rome", "Italy|Lazio"], ["Vancouver", "Canada|Vancouver"],
-    ["Raqqa", "Syria|Ar-Raqqa"], ["Palmyra", "Syria|Homs"], ["Catalonia", "Spain|Barcelona"], ["Kashmir", "India|Srinagar"], ["Java", "Indonesia|Jakarta"], ["Sinai", "Egypt|El Arish"]]) assert.equal(placeNamed(said)?.id, id, said);
+    ["Raqqa", "Syria|Ar-Raqqa"], ["Palmyra", "Syria|Homs"], ["Catalonia", "Spain|Catalonia"], ["Kashmir", "India|Srinagar"], ["Java", "Indonesia|Jakarta"], ["Sinai", "Egypt|El Arish"]]) assert.equal(placeNamed(said)?.id, id, said);
   // (No mark of the map's own left in a name.)
   assert.deepEqual(provinceTable().filter((one) => /\(| (CA|AR|AU|UK)$|[^\u0000-\u024f]/.test(one.name)).map((one) => one.id), []);
 });

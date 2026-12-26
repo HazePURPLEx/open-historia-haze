@@ -68,29 +68,29 @@
    "Zeeland": [380514, 3.9, 31100]
   }
  },
- "Spain (Claude D's: the people are still to be put in)": {
+ "Spain": {
+  "people": "1 January 2016, the municipal register, Royal Decree 636/2016 (https://www.boe.es/eli/es/rd/2016/12/02/636): 46,557,008 with Melilla's 86,026, whose land is Morocco's on this map",
   "out": "15 to 74 years, %, 2016, Eurostat (28 April 2017)",
   "made": "product by its people, euros, 2015, Eurostat (30 March 2017)",
   "regions": {
-   "Galicia": [null, 17.2, 20500],
-   "Asturias": [null, 17.6, 20400],
-   "Cantabria": [null, 14.9, 20900],
-   "Basque Country": [null, 12.6, 30800],
-   "Navarre": [null, 12.5, 29100],
-   "La Rioja": [null, 13.5, 25200],
-   "Aragon": [null, 14.8, 25500],
-   "Madrid": [null, 15.7, 31700],
-   "Castile and Leon": [null, 15.8, 21700],
-   "Castile-La Mancha": [null, 23.6, 18000],
-   "Extremadura": [null, 27.5, 15900],
-   "Catalonia": [null, 15.7, 27600],
-   "Valencia": [null, 20.6, 20600],
-   "Balearic Islands": [null, 13.9, 24100],
-   "Andalusia": [null, 28.9, 17100],
-   "Murcia": [null, 19.8, 18800],
-   "Ceuta": [null, 24.9, 18800],
-   "Melilla": [null, 30.8, 17100],
-   "Canary Islands": [null, 26.1, 19200]
+   "Andalusia": [8388107, 28.9, 17100],
+   "Catalonia": [7522596, 15.7, 27600],
+   "Community of Madrid": [6466996, 15.7, 31700],
+   "Valencian Community": [4959968, 20.6, 20600],
+   "Galicia": [2718525, 17.2, 20500],
+   "Castile and Leon": [2447519, 15.8, 21700],
+   "Basque Country": [2189534, 12.6, 30800],
+   "Canary Islands": [2101924, 26.1, 19200],
+   "Castile-La Mancha": [2041631, 23.6, 18000],
+   "Murcia": [1464847, 19.8, 18800],
+   "Aragon": [1308563, 14.8, 25500],
+   "Balearic Islands": [1107220, 13.9, 24100],
+   "Extremadura": [1087778, 27.5, 15900],
+   "Asturias": [1042608, 17.6, 20400],
+   "Navarre": [640647, 12.5, 29100],
+   "Cantabria": [582206, 14.9, 20900],
+   "La Rioja": [315794, 13.5, 25200],
+   "Ceuta": [84519, 24.9, 18800]
   }
  },
  "Ukraine": {

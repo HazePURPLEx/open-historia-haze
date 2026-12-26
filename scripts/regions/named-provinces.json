@@ -360,5 +360,25 @@
   "Eastern Slovakia": "Kosice,Presov,Poprad,Trebisov,Roznava",
   "Central Slovakia": "Zilina,Zvolen",
   "Bratislava": "Bratislava"
+ },
+ "Spain": {
+  "Andalusia": "Seville,Malaga,Granada,Cordoba,Cadiz,Algeciras,Almeria,Huelva,Jaen,Gibraltar",
+  "Catalonia": "Barcelona,Girona,Tarragona,Lleida",
+  "Community of Madrid": "Madrid",
+  "Valencian Community": "Valencia,Alicante,Castello de la Plana,Torrebaja",
+  "Galicia": "A Coruna,Vigo,Lugo,Verin",
+  "Castile and Leon": "Tordesillas,Leon,Burgos,Salamanca,Zamora,Palencia,Avila,Segovia,Soria",
+  "Basque Country": "Bilbao,Donostia,Vitoria-Gasteiz",
+  "Canary Islands": "Tenerife,Gran Canaria,Lanzarote,Fuerteventura,La Palma,La Gomera",
+  "Castile-La Mancha": "Toledo,Manzanares,Albacete,Guadalajara (Spain),Cuenca",
+  "Murcia": "Cartagena",
+  "Aragon": "Zaragoza,Huesca,Utrillas",
+  "Balearic Islands": "Majorca,Ibiza,Minorca",
+  "Extremadura": "Badajoz,Caceres",
+  "Asturias": "Gijon",
+  "Navarre": "Pamplona",
+  "Cantabria": "Santander",
+  "La Rioja": "Logrono",
+  "Ceuta": "Ceuta"
  }
 }
