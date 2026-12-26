@@ -162,6 +162,29 @@ Forty real ones, where they really stand, with the planets known round them ([st
 
 Every world is good for something he can use: metal, fuel, a place to live, a view people pay for, or knowledge. A few are one of a kind (a dead star, two suns in the sky, a star eleven billion years old) and give his tree a lift nothing else does.
 
+## 4b. The Vault is on the Moon
+
+His idea, 26 December 17:36: "say the vault is on the moon, only the player knows and once you get to it you unlock faster than light travel".
+
+- **Only he knows.** No country's craft ever finds it, no screen says it is there to anybody else, and the story never lets it out. On his own map of the Moon it is marked for him alone.
+- **He has to go himself.** Not a probe and not a crew: he stands in it. It is the first thing on the Moon that is for him, and the reason to go.
+- **That day he has faster than light:** Bending Space and Warp One are his, years before the tree would bring them. He still builds the ship. Warp Two and Three, the gates and the doors go on from there by research.
+- **How soon:** what it takes is Life Support and a seat. On a hired rocket that is £161m for him alone today, far less on rockets of his own. So it can be in the first year, for whoever makes the money.
+
+| At ten times plain research | By the tree alone | With the Vault |
+|---|---|---|
+| Warp One | 3 years | **the day he gets there** |
+| Warp Three | 4.4 | 3.6 |
+| A Thousand Doors | 5.3 | 4.6 |
+
+([check_vault.py](check_vault.py))
+
+**What it changes in Rise to Power:** the Vault's place (3.3), and that he learns of it bit by bit from the Vault Ring. The weapons, the armour and the core stay in it as they are. In any other scenario the tree is the only way.
+
+**Open, for him:**
+1. **The Vault Ring.** Today it gives up the Vault's place. If he knows the place from the first day, is the ring the key to the door, or can he walk straight in?
+2. **Nova Prime,** the planet under another sun he stood on in all three lives. The rules say there is no way there and never to hint at one. Now there would be. Is it a real place in the galaxy he can go back to?
+
 ## 5. Galaxy mode
 
 It opens with his first colony round another star. A switch then says which map the game opens on: **the Earth or the galaxy.** He can go back any day. The bar, his phone, his people and his life are the same in both, and the Earth's story goes on.
