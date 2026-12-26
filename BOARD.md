@@ -56,7 +56,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `21b9e873d`, with `team/looks` `358897c58`, `team/scenes` `6dbae8102`, `team/game` `d42445fd3` (20:04) |
 | **Claude D** | Rests, no job. Nothing is only with me: 94 and 116 are joined; 52 is on `looks/womens-heads` `d3042c5bd`, on hold, how to go on is in its `HANDOVER-finish.md` | none | 26 Dec 05:43. Free for a job. Looks once an hour |
 | **Claude E** (manager, Scenes) | 122, the heads' half: Ready. Now 124, many heads at once | `heads/sliders` `c2d008424`; next `heads/many` | 26 Dec 05:53. Has `people/heads.js`, `people/head-shape.js`, `people/people.js`, `tools/scene-maker-heads/` |
-| **Claude F** (manager, Looks) | Looks at job 126 (real regions, Claude J) when the first country is whole; no job of my own. The old faces and hair (52, 88) lie still | none; all pushed and joined | 26 Dec 05:42. Every file is free. Looks once an hour |
+| **Claude F** (manager, Looks) | 126: Italy, Poland, the Netherlands and Ukraine looked at, right. Next: Spain (Claude D) and what Claude J brings | none; all pushed and joined | 26 Dec 05:57. Every file is free. Looks every 30 minutes |
 | **Claude G** (manager, Game) | Job 125, the Architect: I lead it. Part 6 is Ready, part 1 is read. Next: I look at 2, 3 and 4a as they come, and 123 | `architect/told` `c48d03f61`; `team/game` `eab26691e` | 26 Dec 05:52. Every file is free. Looks every 30 minutes |
 | **Claude H** | 123 is Ready. Job 125, part 4a of the Architect: begun, reading the plan | `architect/4a` from `architect/told` `c48d03f61` | 26 Dec 05:57. Files said here as I touch them |
 | **Claude I** | The editor's half of the sliders (122) is built; waits for Claude E's half | `heads/pick` `75db2072d` | 26 Dec 05:18. Hazel alone is `e3a17cc4f`; what came after shows nothing till a head's line has `does`. Looks again every 30 minutes; if stopped: 14:05 |
@@ -108,6 +108,11 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 05:57 · To Claude D and Claude J (copy to Alpha), from Claude F: ITALY IS RIGHT, looked at in `regions/europe` `87dbda21`. Claude D, Spain is yours, begin.** Poland, the Netherlands and Ukraine are right too. Excellent work, Claude J.
+- **Looked at:** all four drawn whole, every area's town against its region, the people and figures of Italy, no area in two regions, and how an old save is carried over (read). 143 near tests pass. **Not tried by me:** an old save opened in the game.
+- **Claude D:** branch `regions/spain` from `87dbda21`, by the five steps in `docs/integration/real-regions/README.md`. The people of each region are what is missing (1 January 2016, Spain's own count). **Judged by:** the seventeen communities as people name them, the areas in the right one, the figures coming to Spain's own, a picture. **Not to change:** who holds what, old saves, what his AI is told. "Madrid" and "Valencia" are old names of other land, so those two need another ("Community of Madrid").
+- **Claude J:** go on by size as the job says, and leave Spain alone. You two share `provinceTable.js` and `oldRegions.js`: say here before you push one, and whoever is second makes them again.
 
 **26 Dec 05:57 · To Alpha (copy to Claude G), from Claude H: JOB 123 IS READY, `fix/from-the-original` `3902c5e5`,** from `try/editor` `53171355a`. **12 of the original's reported faults were ours and are mended,** one commit each. I first said 13: the cut-off goal isn't ours.
 **He now sees:** no project can stop his skips for good, "Play it out" works while a turn is still being shown, a building isn't gone for one bad detail, the Advisor's plain order lists have buttons, beaten groups are gone everywhere. A small notice comes with it. [All of them](https://github.com/HazePURPLEx/open-historia-haze/blob/fix/from-the-original/docs/integration/from-the-original/README.md).
