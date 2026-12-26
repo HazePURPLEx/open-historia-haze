@@ -52,7 +52,9 @@ The notice of her T-shirt, `2026-12-loose-tshirt`, now tells of all of them; it 
 - The front has fewer folds than the back.
 - From before, and not changed: a small slit at the front of his hood's edge, a little of what is worn beneath her dress beside its neckline, a few fingertips through a sleeve with the arms folded.
 - Under a jacket a top is held in, so it doesn't lie across the lap there.
-- A bit of the dress looks out at the armpit of the long coat, as before.
+- A bit of the dress looks out at the armpit of the long coat, as before. With her hands laid right on the dress's hem, the edge is still crumpled under the fingers, and two fingertips go in under it (what is left of B-206: how cloth gives way under a hand, `move/press.js`, not how the dress is made).
+- **The glasses' dark lens**, asked about on the way, is no fault: seen from the side the far lens reaches past the cheek, and the night outside shows through it.
+- **The slip's straps** still have one thin gap on the collarbone. It is made anew with the second group.
 - Not looked at: a real graphics card, and the thinned version for small devices.
 
 ## Next

@@ -47,6 +47,7 @@ import { regionsMoved, withRegionsBack } from "./regions/days.js";
 import { normalizeRegions } from "./regions/kept.js";
 import { officesMoved, withNewLeaders, withOfficesKept } from "./leadersChanged.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
+import { withNoneWaiting } from "./rostraPeople.js";
 import { houseMoved, normalizeHouse } from "./theHouse.js";
 import { normalizeWeb, webMoved } from "./theWeb.js";
 
@@ -95,9 +96,10 @@ const phoneContactSnapshot = (before, after) => {
 // Money or a gift of his (phoneLife.js) is a message as well, and goes with it: one paid back still stood in their conversation, and the AI read
 // there that they had been given it (BUGS.md B-509). [{ key, sent: the message }]
 const phoneSentSnapshot = (before, after) => {
-  const rows = new Map(list(before?.threads).map(thread => [phoneContactKey(thread), list(thread?.messages)]));
+  // (Whether it still waits for its answer is no part of what was sent.)
+  const rows = new Map(list(before?.threads).map(thread => [phoneContactKey(thread), withNoneWaiting(thread?.messages)]));
   return list(after?.threads).flatMap(thread => {
-    const key = phoneContactKey(thread), old = rows.get(key) || [], now = list(thread?.messages);
+    const key = phoneContactKey(thread), old = rows.get(key) || [], now = withNoneWaiting(thread?.messages);
     // (A conversation as long as one can be loses its oldest for each new one.)
     const fresh = now.length > old.length ? now.length - old.length : old.length && !same(old.at(-1), now.at(-1)) ? 1 : 0;
     return key && fresh ? now.slice(-fresh).filter(message => message?.from === "player" && (message.sent || message.gift)).map(sent => ({ key, sent })) : [];
@@ -105,7 +107,7 @@ const phoneSentSnapshot = (before, after) => {
 };
 // It is taken out with their answer to it, and the conversation too where it was all there was.
 const withoutSent = (thread, sent) => {
-  const at = thread.messages.findLastIndex(message => same(message, sent));
+  const at = withNoneWaiting(thread.messages).findLastIndex(message => same(message, sent));
   if (at < 0) return thread;
   let to = at + 1;
   while (to < thread.messages.length && thread.messages[to].from !== "player" && Boolean(thread.messages[to].more) === to > at + 1) to += 1;

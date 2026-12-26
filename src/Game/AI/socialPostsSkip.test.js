@@ -121,7 +121,7 @@ test("the social network asks for nothing by itself: no spender, and the feed ca
     assert.doesNotMatch(source, /from "[^"]*(?:gameplayLazy|gameplay|main)\.jsx?"/, `${file} imports the AI`);
     assert.doesNotMatch(source, /callAI|runJsonTask/, `${file} calls a model`);
   }
-  assert.match(read("../GameUI/rostraMessage.js"), /export \{ answerRostraMessage \} from "\.\.\/AI\/gameplayLazy\.js";/);
+  assert.match(read("../GameUI/rostraMessage.js"), /import \{ answerRostraMessage as ask \} from "\.\.\/AI\/gameplayLazy\.js";/);
   assert.match(read("../GameUI/social.jsx"), /import \{ answerRostraMessage \} from "\.\/rostraMessage\.js";/);
 });
 
