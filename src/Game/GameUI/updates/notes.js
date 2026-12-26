@@ -59,11 +59,14 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-26",
     banners: [{
-      title: "Another whole head: Hazel, with any hair you like",
+      title: "Hazel, and sliders for the whole heads",
       items: [
         "In the look editor, under Body, Face, Whose head, there is a second whole head for a woman: Hazel.",
         "She wears any of the game's hairstyles, in any colour, with streaks if you like. You'll find them under Clothes, Hair, as always.",
-        "Sophie still has her own hair. Nobody changes unless you pick it.",
+        "The face sliders work on whole heads now: eyes, nose, mouth, cheeks, jaw and chin. So one head can be many different women.",
+        "Eye colour can be changed on Hazel and Sophie, and skin colour on Hazel. Her own is always there to go back to.",
+        "What you set on a head stays with that head. Press Our own and that face is just as you left it.",
+        "Sophie still has her own hair and skin colour. Nobody changes unless you change them.",
       ],
     }],
   },
