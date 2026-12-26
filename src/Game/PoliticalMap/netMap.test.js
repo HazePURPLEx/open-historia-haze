@@ -9,8 +9,8 @@ import { netView } from "../../runtime/net/view.js";
 import { provinceTable } from "../../runtime/regions/provinces.js";
 import { readShapes } from "./geometry.js";
 import { buildModel, provinceAt } from "./model.js";
-import { ringSize, standsIn } from "./netLayer.js";
-import { netPlaces } from "./netPlaces.js";
+import { opensAt, ringSize, standsIn } from "./netLayer.js";
+import { netPlaces, partOf, setApart, townPressed, wireOf } from "./netPlaces.js";
 import { NET_CAUGHT, NET_CHAOS, NET_GOLD, NET_SYSTEMS, noticeColour } from "./netSystems.js";
 import { readTowns } from "./towns.js";
 
@@ -139,3 +139,45 @@ test("a press on it is still told, for something of his that waits for its place
   assert.equal(clicks.length, 1);
   assert.equal(model.province.get(clicks[0]).holder, "Spain");
 }));
+
+test("the six systems of the country he has open stand apart, whatever its size or shape", () => {
+  for (const { name, main } of model.countries.filter((one) => one.name)) {
+    // (As the view goes to it: PoliticalMap.jsx, with the card at the right.)
+    const k = Math.min(8, Math.min(900 / Math.max(1, main[2] - main[0]), 640 / Math.max(1, main[3] - main[1])) * 0.92), { hub, sites } = places.countries.get(name);
+    assert.ok(opensAt(main, k), name);
+    const spots = [hub, ...sites].map(({ x, y }) => [x * k, y * k]), out = setApart(spots, 36);
+    assert.deepEqual(out[0], spots[0], `${name}: its first city stays`);
+    for (let a = 0; a < 7; a += 1) for (let b = a + 1; b < 7; b += 1) assert.ok(Math.hypot(out[a][0] - out[b][0], out[a][1] - out[b][1]) > 30, `${name}: ${a} and ${b}`);
+  }
+  assert.deepEqual(setApart([[0, 0], [100, 0], [0, 100]], 36), [[0, 0], [100, 0], [0, 100]], "nothing moves that has no need to");
+});
+
+test("the gold line goes as far along its wire as the break-in has come", () => {
+  const wire = wireOf([0, 0], [100, 0]), long = (line) => line.slice(1).reduce((sum, [x, y], n) => sum + Math.hypot(x - line[n][0], y - line[n][1]), 0), bent = wireOf([0, 0], [80, 60]);
+  assert.deepEqual([partOf(wire, 0), partOf(wire, 0.25).at(-1), partOf(wire, 1).at(-1), partOf(wire, 7).at(-1)], [[[0, 0]], [25, 0], [100, 0], [100, 0]]);
+  for (const share of [0.1, 0.5, 0.9]) assert.ok(Math.abs(long(partOf(bent, share)) - long(bent) * share) < 1e-9);
+});
+
+test("a country he opens has its six marks, gold where it is his; another country's ring is still there to be pressed", () => byHand(({ map, under, heard, clicks, tick }) => {
+  map.flyTo(model.country.get("Italy").main, 0.9); for (let n = 0; n < 40; n += 1) tick();
+  const words = (into, countries = []) => { map.show({ net: { servers: [], home: null, countries: new Map(countries) }, into }); under.calls.length = 0; map.draw(); tick(); return under.calls.filter(([key]) => key === "fillText").map(([, text]) => text); };
+  const names = NET_SYSTEMS.map(({ name }) => name);
+  assert.ok(!words("").some((text) => names.includes(text)));
+  assert.ok(words("Italy").filter((text) => names.includes(text)).length >= 5);
+  const golds = () => under.calls.filter(([key, colour]) => key === "fillStyle" && colour === NET_GOLD).length;
+  const none = golds(); words("Italy", [["Italy", { held: { banks: "", power: "" }, coming: [], notice: 0, caught: null }]]); assert.ok(golds() >= none + 2);
+  // San Marino is a speck in the middle of Italy: its light is pressed, and not Italy's land under it.
+  const { x, y } = places.countries.get("San Marino").hub, px = (x - map.view.x) * map.view.k + 683 + 4, py = (y - map.view.y) * map.view.k + 425;
+  heard.pointerdown({ pointerId: 1, pointerType: "mouse", button: 0, clientX: px, clientY: py }); heard.pointerup({ pointerId: 1, pointerType: "mouse", clientX: px, clientY: py });
+  assert.equal(model.province.get(clicks.at(-1)).holder, "San Marino");
+}));
+
+test("a town he presses: the one that matters most near there, else the country's nearest; none at sea", () => {
+  const madrid = townNamed("Madrid"), found = townPressed(model, towns, madrid.x + 20, madrid.y, 60);
+  assert.deepEqual([found.town, found.country], ["Madrid", "Spain"]);
+  assert.ok(Math.abs(found.lng + 3.7) < 0.1 && Math.abs(found.lat - 40.4) < 0.1);
+  const far = townPressed(model, towns, madrid.x + 90, madrid.y + 60, 1);
+  assert.ok(far.town !== "Madrid" && far.country === "Spain");
+  assert.equal(townPressed(model, towns, -4000, madrid.y, 20), null);
+  assert.equal(townPressed(model, null, madrid.x, madrid.y, 20), null);
+});

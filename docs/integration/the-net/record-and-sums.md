@@ -42,7 +42,7 @@ A country's defence is its intelligence service (`intelligenceOf`): 0 to 100, an
 ## For the next jobs
 
 - **N3:** every press is `(world, { … }, { date })` and gives `{ world }` or `{ world, problem }`. `daysFor` and `noticeFor` are what the record then does, so show those. Pass `neighbours` to both `daysFor` and `withBreakIn`.
-- **N4:** `withSite` puts a data centre on the map and takes no money. Its price is `DATA_CENTRE.price`; pay first.
+- **N4:** done, see [servers.md](servers.md). `withSite` itself takes no money: `withDataCentre` (`network.js`) pays and builds in one step.
 - **N5, N6:** no use does anything yet. `netOn(world, date)` gives the record on any day, for what pays by the day.
 - **N7:** `settleNet` also returns `happened`, a dated list: "in", "caught", "held", "taken", "lost him". The skip doesn't use it yet.
 - **N8:** an Action happens whatever the days and servers say. The presses here refuse without a free server, so it needs a way past that.

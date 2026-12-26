@@ -19,6 +19,7 @@ import { countryChanged } from "./countryTold.js";
 import { familyChanged } from "./expecting.js";
 import { politicsChanged } from "./politicsTold.js";
 import { regionsChanged } from "./regions/view.js";
+import { netChanged } from "./net/told.js";
 import { peopleChanged } from "./wants.js";
 import { spaceChanged } from "./space/program.js";
 import { warsChanged } from "./warsTold.js";
@@ -27,6 +28,8 @@ const LINES_MOST = 3;
 // In the order he reads them: what touches him first.
 export const SYSTEMS = Object.freeze([
   { system: "business", title: "Your business", lines: businessChanged },
+  // (High up: a country that has caught him waits for his answer, by a day.)
+  { system: "net", title: "The Net", lines: netChanged },
   { system: "family", title: "Family", lines: familyChanged },
   { system: "people", title: "People", lines: peopleChanged },
   { system: "politics", title: "Politics", lines: politicsChanged },

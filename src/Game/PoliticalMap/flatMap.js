@@ -40,7 +40,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (ground) putGround(view);
     if (shown.net) {
       lives = []; squads = []; view.homeAt = view.named = null;
-      (wires ??= createNetLayer()).paint(g, model, view, { net: shown.net, risk: shown.risk, names, off: off(), redraw: draw });
+      (wires ??= createNetLayer()).paint(g, model, view, { net: shown.net, risk: shown.risk, into: shown.into, towns: shown.towns, names, off: off(), redraw: draw });
       drawMen();
       onDraw?.(performance.now() - from);
       return;
@@ -137,6 +137,9 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   const his = (px, py) => { const at = view.homeAt; return at && px > at[0] && px < at[2] && py > at[1] && py < at[3] ? model.country.get(shown.home)?.provinces[0] || null : null; };
   const under = (px, py, near = 12) => (model ? (view.homeAt && exact(px, py)) || his(px, py) || provinceAt(model, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y, near / view.k) : null);
 
+  // What a press on the Net is on: a country by its ring, or by its land.
+  const onWires = (px, py) => { const ring = wires?.ringAt([px, py]); return (ring && model?.country.get(ring)?.provinces[0]) || under(px, py); };
+
   // --- His hand on it --------------------------------------------------------------------------------------------------------
   const fingers = new Map();
   let moved = 0, trail = [], hoverAt = null, hoverWait = 0;
@@ -152,7 +155,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   const street = (px, py) => (shown.turf && !shown.net && exact(px, py)?.id === shown.turf.city.province ? areaUnder(shown.turf.city, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y) : "");
   const readHover = () => {
     hoverWait = 0;
-    if (shown.net) return;
+    if (shown.net) { canvas.style.cursor = hoverAt && onWires(...hoverAt)?.holder ? "pointer" : "grab"; return; }
     const area = hoverAt ? street(...hoverAt) : "";
     if (area !== streetOn) { streetOn = area; draw(); }
     if (scene.point(hoverAt, view, { land: shown.land, phone: phone() })) drawMen();
@@ -191,7 +194,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (!fingers.delete(event.pointerId) || fingers.size) return;
     // (A finger has no pointer to hold over a counter: a press opens it, and the next one anywhere closes it.)
     if (moved < CLICK_PX && !shown.net && event.pointerType !== "mouse" && scene.point(at(event), view, { land: shown.land, phone: phone(), slack: 12 })) { drawMen(); if (scene.pointed) return; }
-    if (moved < CLICK_PX) { const [x, y] = at(event), mark = lifeUnder(lives, [x, y], event.pointerType === "mouse" ? 2 : 11); if (mark) { lifePressed = mark.rows[0].name; lifeOn = null; draw(); onLife(mark, [mark.x, mark.y], [x, y]); return; } const area = street(x, y); if (area) { onTurf(area, [x, y]); return; } onClick(under(x, y), { direct: (province) => direct(province, view), at: [(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y] }); return; }
+    if (moved < CLICK_PX) { const [x, y] = at(event), mark = lifeUnder(lives, [x, y], event.pointerType === "mouse" ? 2 : 11); if (mark) { lifePressed = mark.rows[0].name; lifeOn = null; draw(); onLife(mark, [mark.x, mark.y], [x, y]); return; } const area = street(x, y); if (area) { onTurf(area, [x, y]); return; } onClick(shown.net && !shown.towns ? onWires(x, y) : under(x, y), { direct: (province) => direct(province, view), at: [(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y] }); return; }
     // (Let go while moving, it runs on a little.)
     const now = performance.now(), last = trail.filter(([, , when]) => now - when < 90);
     if (still() || last.length < 2) return;

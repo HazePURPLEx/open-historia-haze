@@ -51,6 +51,9 @@ export const openOnFlat = () => { setMapBody("earth"); if (["world", "net"].incl
 export const onNet = () => getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "net";
 export const offNet = () => { if (onNet()) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); };
 
+// To the Net, from what is told of it (GameUI/whatChanged.jsx).
+export const goToNet = () => { setMapBody("earth"); setMapSettingValue(MAP_SETTING_KEYS.mapMode, "net"); };
+
 // Somebody asks for a place, { lng, lat, zoom }, { bounds: [[west, south], [east, north]] } or { province: "<its id>" }, which opens it. True where this map took him there.
 export const flyFlat = (to) => Boolean(flight?.(to));
 // Something kept is asked for by its own name: a province by its id, a country, or a spot on the globe. The map may not be on show yet: it is taken

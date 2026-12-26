@@ -33,6 +33,7 @@ import { keptOf } from "./leadersKept.js";
 import { countryNow, homeNow } from "./countryNow.js";
 import { pushedBy } from "./politicsDoor.js";
 import { houseLines, houseStops } from "./theHouse.js";
+import { netStop } from "./net/program.js";
 import { heldText, nextStop, soonIfAhead, standoffText, wantedOn } from "./standoff.js";
 import { afterRace, governed, ledBy, normalizeRace, partyText, raceDay, racesOf, raceVote, seatsText, withLaterIn, withStand } from "./races.js";
 import { britishAhead, britishText } from "./laterBritain.js";
@@ -345,12 +346,18 @@ export const voteThatStops = (world, { from = "", to = "", beats = [] } = {}) =>
   if (wanted) open.push({ id: "wanted", name: "The police come for you", date: wanted, country: home, sides: [], pushes: [] });
   return open.sort((a, b) => compareGameDates(a.date, b.date)).find((vote) => !to || compareGameDates(vote.date, to) <= 0) || null;
 };
+// What a skip ends on, where it would pass it: that vote, or the day a country catches him on the Net (net/program.js), whichever is first. (The skip's own
+// text goes by voteThatStops: nothing it is sent has the Net in it.)
+export const dayThatStops = (world, { from = "", to = "", beats = [] } = {}) => {
+  const vote = voteThatStops(world, { from, to, beats }), net = netStop(world, { from, to: vote?.date || to });
+  return net && (!vote || compareGameDates(net.date, vote.date) < 0) ? { id: "net", name: `${withThe(net.country).replace(/^./, (first) => first.toUpperCase())} catches you on the Net`, date: net.date, country: net.country, sides: [], pushes: [] } : vote;
+};
 // How many days a skip of `days` runs, where `vote` is the next to stop for: to its day, where it would reach it. The time panel
 // shows where each length lands by this.
 export const daysBefore = (vote, { from = "", days = 0 } = {}) => (vote && days > 0 && compareGameDates(vote.date, jumpTargetDate(from, days)) <= 0 ? diffGameDays(from, vote.date) : days);
 // The same for a skip about to run: { vote, days }, `vote` the one it ends on, or null.
 export const daysToVote = (world, { from = "", days = 0, beats = [] } = {}) => {
-  const vote = days > 0 ? voteThatStops(world, { from, to: jumpTargetDate(from, days), beats }) : null;
+  const vote = days > 0 ? dayThatStops(world, { from, to: jumpTargetDate(from, days), beats }) : null;
   return { vote, days: daysBefore(vote, { from, days }) };
 };
 

@@ -4,6 +4,7 @@
 //
 //   sites      his data centres, the oldest first: [{ id, name, town, country, lng, lat, since }]
 //   ais        the ids of his AIs (ais.js) that are on it. They keep their other jobs
+//   keeperOff  true once he has taken JAX off it, who is on it from the start (net/ais.js); else it isn't there
 //   countries  [{ name, held: { <system>: "" | "control" | "siphon" | "chaos" }, coming: [{ system, from, done }], notice, caught }]
 //                name     as it was when he first went in: who that is now is asked each time (countryNow.js)
 //                coming   a break-in on its way, and the day it is done, which was fixed when he pressed
@@ -13,7 +14,7 @@
 //
 // Everything after `on` is worked out from it (program.js netOn), so one long skip and many short ones come to the same, and a record an
 // undo has put back, which stands at an earlier day, catches up by itself. Nothing of it is told to the AI. Pure.
-import { isGameDate } from "../gameDates.js";
+import { formatGameDateReadable, isGameDate } from "../gameDates.js";
 import { NOTICE, SYSTEMS, USES } from "./numbers.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -44,34 +45,42 @@ export const going = (one) => Object.keys(one.held).length > 0 || one.coming.len
 const seen = new WeakMap();
 export const normalizeNet = (raw) => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { sites: [], ais: [], countries: [], on: "" };
-  if (!seen.has(raw)) seen.set(raw, { sites: unique(list(raw.sites).map(siteOf), (one) => one.id), ais: [...new Set(list(raw.ais).map((id) => clean(id)).filter(Boolean))], countries: unique(list(raw.countries).map(countryOf), (one) => fold(one.name)).filter(going), on: day(raw.on) });
+  if (!seen.has(raw)) seen.set(raw, { sites: unique(list(raw.sites).map(siteOf), (one) => one.id), ais: [...new Set(list(raw.ais).map((id) => clean(id)).filter(Boolean))], ...(raw.keeperOff === true ? { keeperOff: true } : {}), countries: unique(list(raw.countries).map(countryOf), (one) => fold(one.name)).filter(going), on: day(raw.on) });
   return seen.get(raw);
 };
-export const hasNet = (world) => { const { sites, ais, countries } = normalizeNet(world?.net); return Boolean(sites.length || ais.length || countries.length); };
+export const hasNet = (world) => { const { sites, ais, keeperOff, countries } = normalizeNet(world?.net); return Boolean(sites.length || ais.length || keeperOff || countries.length); };
 // An undo's: as it was, and no record at all where there was none before.
 export const netBack = (was) => { const net = normalizeNet(was); return hasNet({ net }) ? net : undefined; };
 // What a change to the records is told by: all but the day it stands at, which every skip moves.
 export const netSaid = (raw) => { const { on: _on, ...rest } = normalizeNet(raw); return rest; };
 
 // What a press, a skip or an undo did, for the history of changes (recordChanges.js).
-const USED = { "": "yours, and not in use", control: "you control it", siphon: "you are siphoning it", chaos: "in chaos" };
+const USED = { "": "yours, and not in use", control: "under your control", siphon: "being siphoned", chaos: "in chaos" };
 const systemSaid = (system) => (system === "news" || system === "military" ? `the ${system}` : system);
+const daySaid = (value) => formatGameDateReadable(value, "D MMMM YYYY");
+const systemsSaid = (systems) => { const said = systems.map(systemSaid); return said.length === SYSTEMS.length ? "all six" : said.length > 1 ? `${said.slice(0, -1).join(", ")} and ${said.at(-1)}` : said[0]; };
 export const netMoved = (before, after) => {
   const was = normalizeNet(before), now = normalizeNet(after), notes = [];
   const site = (one) => one.name || `A data centre in ${one.town || one.country}`;
   notes.push(...now.sites.filter((one) => !was.sites.some((old) => old.id === one.id)).map((one) => `${site(one)}: built`), ...was.sites.filter((one) => !now.sites.some((next) => next.id === one.id)).map((one) => `${site(one)}: gone`));
-  if (now.ais.join("\n") !== was.ais.join("\n")) notes.push(now.ais.length === 1 ? "One of your AIs is on the Net" : now.ais.length ? `${now.ais.length} of your AIs are on the Net` : "None of your AIs is on the Net");
+  // (By what came and went: how many are on it in all, JAX among them, isn't in the record.)
+  const added = now.ais.filter((id) => !was.ais.includes(id)).length + (was.keeperOff && !now.keeperOff ? 1 : 0), gone = was.ais.filter((id) => !now.ais.includes(id)).length + (now.keeperOff && !was.keeperOff ? 1 : 0);
+  if (added) notes.push(added === 1 ? "One of your AIs went on the Net" : `${added} of your AIs went on the Net`);
+  if (gone) notes.push(gone === 1 ? "One of your AIs came off the Net" : `${gone} of your AIs came off the Net`);
   const none = { held: {}, coming: [], caught: null }, find = (net, name) => net.countries.find((one) => fold(one.name) === fold(name)) || none;
   for (const name of unique([...now.countries, ...was.countries].map((one) => one.name), fold)) {
     const old = find(was, name), next = find(now, name), say = (words) => notes.push(`${name}: ${words}`);
+    // What the same thing happened to is said once: "breaking into all six, done on 4 January 2016".
+    const alike = new Map(), tell = (system, wordsOf) => { const key = wordsOf("*"); if (alike.has(key)) alike.get(key).systems.push(system); else alike.set(key, { wordsOf, systems: [system] }); };
     for (const system of SYSTEMS) {
       const had = Object.hasOwn(old.held, system), has = Object.hasOwn(next.held, system), wasComing = old.coming.some((one) => one.system === system), comes = next.coming.find((one) => one.system === system);
-      if (has && (!had || old.held[system] !== next.held[system])) say(`${systemSaid(system)}, ${USED[next.held[system]]}`);
-      else if (had && !has) say(`${systemSaid(system)}, lost`);
-      else if (comes && !wasComing) say(`breaking into ${systemSaid(system)}, done on ${comes.done}`);
-      else if (wasComing && !comes && !has) say(`the break-in on ${systemSaid(system)} stopped`);
+      if (has && (!had || old.held[system] !== next.held[system])) tell(system, (what) => `${what}, ${USED[next.held[system]]}`);
+      else if (had && !has) tell(system, (what) => `${what}, lost`);
+      else if (comes && !wasComing) tell(system, (what) => `breaking into ${what}, done on ${daySaid(comes.done)}`);
+      else if (wasComing && !comes && !has) tell(system, (what) => `the break-in on ${what} stopped`);
     }
-    if (next.caught && !old.caught) say(`they caught you, and take ${systemSaid(next.caught.system)} back on ${next.caught.on}`);
+    for (const { wordsOf, systems } of alike.values()) say(wordsOf(systemsSaid(systems)));
+    if (next.caught && !old.caught) say(`they caught you, and take ${systemSaid(next.caught.system)} back on ${daySaid(next.caught.on)}`);
     else if (next.caught && next.caught.how !== old.caught.how) say(next.caught.how === "hold" ? "your servers are holding them off" : next.caught.how === "quiet" ? "you went quiet" : "they are after you again");
     else if (old.caught && !next.caught) say("they are no longer after you");
   }

@@ -46,7 +46,7 @@ import YourWeek from "./YourWeek.jsx";
 import VoteCards from "./voteCard.jsx";
 import WhatChanged from "./whatChanged.jsx";
 import { whatChangedOn } from "../../runtime/whatChanged.js";
-import { daysBefore, voteCards, voteThatStops } from "../../runtime/votes.js";
+import { dayThatStops, daysBefore, voteCards } from "../../runtime/votes.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { isSceneInProgress } from "../AI/interactiveRewind.js";
 const LazyInteractiveTranscript = React.lazy(() => import("./interactive.jsx").then(module => ({ default: module.InteractiveTranscript })));
@@ -3502,7 +3502,7 @@ const DateWidget = ({
     const hasVotes = playerIsPerson(worldState, gameData?.country) && !inSharedGame() && !(sharedDays > 0);
     const calendar = hasVotes ? getActiveWorldDirection()?.scriptedEvents : null;
     const { votes, stop } = useMemo(() => (hasVotes
-        ? { votes: voteCards(worldState, { date: currentDate, beats: calendar }), stop: voteThatStops(worldState, { from: currentDate, beats: calendar }) }
+        ? { votes: voteCards(worldState, { date: currentDate, beats: calendar }), stop: dayThatStops(worldState, { from: currentDate, beats: calendar }) }
         : { votes: [], stop: null }), [hasVotes, worldState, currentDate, calendar]);
     const lengthOf = (days) => daysBefore(stop, { from: currentDate, days });
 
