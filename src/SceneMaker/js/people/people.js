@@ -1,6 +1,6 @@
 // The people: him and her. See CONTRACT.md for what each call does.
 import { BackSide, Color, Group, Bone, SkinnedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, BufferGeometry, BufferAttribute, SphereGeometry, Matrix4, Vector2, Vector3, Quaternion } from "three";
-import { openPack, openQuads, withFaces } from "./data.js"; import { shorter } from "./nape.js";
+import { openPack, openQuads, withFaces } from "./data.js"; import { shorter, layDown } from "./nape.js";
 import { Figure, Tie, normals, onPoints, spread } from "./figure.js";
 import { lids, lowLashes } from "./lids.js"; import { MORE, OF_LIDS, apart, expressions, whole } from "./expressions.js";
 import { PeopleSkeleton } from "./skeleton.js";
@@ -196,7 +196,7 @@ class Person {
   }
   #fit(w, live = false) {
     if (w.hair) { const p = w.mesh.geometry.attributes.position, fall = this.#fall(w); w.tie.move(this.figure, w.data.pos, p.array); if (fall) for (let i = 0; i < fall.length; i++) p.array[i * 3 + 1] += fall[i]; if (this.whole) this.#seat().move(p.array); if (live && w.laid) for (let i = 0; i < w.laid.length; i++) p.array[i] += w.laid[i]; p.needsUpdate = true; if (live) this.#underHat(w); return; }
-    w.tie.move(this.figure, w.data.pos, w.pos); if (w.out) w.tie.ease(w.data.pos, w.pos, w.out, w.tri); Tie.follow(w.data, w.pos, 3, w.data.pos); this.#patched(w, w.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor);
+    w.tie.move(this.figure, w.data.pos, w.pos); if (w.out) w.tie.ease(w.data.pos, w.pos, w.out, w.tri); if (!w.metal && /top|onepiece/.test(w.data.meta.slot) && !w.data.free) layDown(this.figure, w.tie, w.data, w.pos); Tie.follow(w.data, w.pos, 3, w.data.pos); this.#patched(w, w.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor);
     if (w.lap && !live) w.lays = { pos: w.pos.slice(), nor: w.nor.slice(), J: this.figure.joints.slice() };   // (how it lies on a lap: worked out when somebody sits down in it)
   }
 
@@ -486,6 +486,7 @@ class Person {
     for (const w of whole) { const c = w.data.tuck, b = w === this.worn.under && bare; if (c) for (let t = 0; t < hide.length - 1; t++) if (c[t >> 3] & (1 << (t & 7)) && !(b && b[t >> 3] & (1 << (t & 7)))) for (let i = t * 6; i < t * 6 + 6; i++) tuck.array[all[i]] = 255; }
     for (const w of whole) if (w.data.free) for (const i of this.#collared(w.data)) if (tuck.array[i] < 116) tuck.array[i] = 116;   // (the neck under a collar, less: it is seen there from above)
     if (whole.some((w) => /top|onepiece|over/.test(w.data.meta.slot))) { const low = d.joints[d.meta.bones.indexOf("upperarm01.L") * 6 + 1] - .16, next = []; for (let i = 0; i < all.length; i += 3) if (d.pos[d.bodyV[all[i]] * 3 + 1] > low && (tuck.array[all[i]] === 255 || tuck.array[all[i + 1]] === 255 || tuck.array[all[i + 2]] === 255)) next.push(all[i], all[i + 1], all[i + 2]); for (const i of next) if (tuck.array[i] < 116) tuck.array[i] = 116; }   // (and the skin beside an armhole or a neckline)
+    if ([this.worn.top, this.worn.onepiece].some((w) => w && !w.data.free)) { const n = d.meta.bones.indexOf("neck01") * 6, [x0, y0] = d.joints.subarray(n, n + 2); for (let i = 0; i < tuck.array.length; i++) if (tuck.array[i]) { const v = d.bodyV[i] * 3; if (d.pos[v + 1] - y0 > -.10 && Math.abs(d.pos[v] - x0) < .16) tuck.array[i] = Math.round(tuck.array[i] / 6.4); } }   // (hardly at all under an edge that lies on the shoulders (layDown, nape.js): one would look into the dark between the two; with an arm lifted, as far as anywhere: materials.js)
     const out = [];
     if (this.lib.light && d.bodyL) {
       const shows = new Uint8Array(d.bodyV.length); for (let i = 0; i < all.length; i++) if (!hide[(i / 6) | 0]) shows[all[i]] = 1;

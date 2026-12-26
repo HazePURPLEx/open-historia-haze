@@ -30,3 +30,23 @@ export const shorter = (data, much = SHORT) => {
   for (const l of Object.values(meta.land)) l.ends[e] = l.ends[e].map((v, c) => (c === 1 ? v - much : v)); for (const w of ["left", "right"]) meta.eyes[w].ends[e] = meta.eyes[w].ends[e].map((v, c) => (c === 1 ? v - much : v));
   data.shorter = much; return data;
 };
+/** The clothes on somebody's shoulders were made standing a little off them, the edge beside the neck most: one looked in under it. There the cloth is laid down on the skin as it is now, less and
+    less towards the arms and the chest. (Not under a collar that stands.) `to`: where the cloth is (moved here); `data.pos`: where it was made. */
+const LIES = .0016, STAYS = .2, EVEN = 3, SPARE = .0003;   // (metres off the skin that are left alone, and how much is left of what is over that)
+const lain = (rest, root) => {
+  const ids = [], much = [], ease = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < rest.length / 3; i++) { const y = rest[i * 3 + 1] - root[1]; const k = (1 - ease(.115, .175, Math.hypot(rest[i * 3], rest[i * 3 + 2] - root[2]))) * ease(-.095, -.050, y) * (1 - ease(.05, .07, y)); if (k > .01) { ids.push(i); much.push(k); } }
+  return { ids, much };
+};
+export const layDown = (figure, tie, data, to) => {
+  const { data: d, pos: B, nor: N } = figure, at = d.meta.bones.indexOf("neck01") * 6, { ids, much } = data.lain ??= lain(data.pos, d.joints.subarray(at, at + 3));
+  const n = ids.length, way = new Float32Array(n * 3), whole = new Float32Array(to.length / 3), down = new Float32Array(n);
+  for (let k = 0; k < n; k++) {
+    const i = ids[k], o = i * 3; let off = 0, all = 0, x = 0, y = 0, z = 0;
+    for (let j = tie.start[i]; j < tie.start[i + 1]; j++) { const p = tie.ix[j] * 3, a = to[o] - B[p], b = to[o + 1] - B[p + 1], c = to[o + 2] - B[p + 2], w = tie.we[j] / (a * a + b * b + c * c + 4e-5) ** 2; all += w; off += (a * N[p] + b * N[p + 1] + c * N[p + 2]) * w; x += N[p] * w; y += N[p + 1] * w; z += N[p + 2] * w; }   // (the nearest skin counts most: the neck rises beside it)
+    const l = Math.hypot(x, y, z) || 1; way[k * 3] = x / l; way[k * 3 + 1] = y / l; way[k * 3 + 2] = z / l; whole[i] = down[k] = Math.max(0, off / all - LIES) * (1 - STAYS) * much[k];
+  }
+  // evened out along the cloth, so that its edge stays one line; never further down than each place may go
+  if (tie.beside) for (let t = 0, { start, to: J } = tie.beside; t < EVEN; t++) { const next = new Float32Array(n); for (let k = 0; k < n; k++) { const i = ids[k], c = start[i + 1] - start[i]; let v = 0; for (let j = start[i]; j < start[i + 1]; j++) v += whole[J[j]]; next[k] = c ? Math.min(down[k] + SPARE, whole[i] * .5 + v / c * .5) : whole[i]; } for (let k = 0; k < n; k++) whole[ids[k]] = next[k]; }
+  for (let k = 0; k < n; k++) for (let c = 0; c < 3; c++) to[ids[k] * 3 + c] -= way[k * 3 + c] * whole[ids[k]];
+};

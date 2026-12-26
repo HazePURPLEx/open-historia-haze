@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack, withFaces } from "./data.js"; import { Figure } from "./figure.js"; import { shorter } from "./nape.js"; import { fitHead, WHOLE_HEADS } from "./heads.js";
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack, withFaces } from "./data.js"; import { Figure, Tie } from "./figure.js"; import { shorter, layDown } from "./nape.js"; import { fitHead, WHOLE_HEADS } from "./heads.js";
 const dir = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)); globalThis.fetch = async (f) => new Response(fs.readFileSync(dir + f));
 const body = async (who, much) => new Figure(shorter(withFaces(await openPack(`${who}.bin`), await openPack(`${who}.faces.bin`)), much));
 const root = (f) => f.joints[f.data.meta.bones.indexOf("neck01") * 6 + 1];
@@ -20,4 +20,15 @@ test("her neck is shorter, she is as tall as before, her face goes down with her
     was.set(shape); now.set(shape); const long = (f) => at(f, "head") - at(f, "neck01"), crown = (f) => f.pos[f.data.meta.crown * 3 + 1]; assert.ok(long(was) - long(now) > .012 && long(was) - long(now) < .020, `${long(was)} ${long(now)}`); assert.ok(Math.abs(crown(was) - crown(now)) < 1e-3);
     for (const k of Object.keys(was.mouth)) assert.ok(Math.hypot(...was.mouth[k].map((v, c) => v - now.mouth[k][c])) < .0015, k); for (const w of ["left", "right"]) assert.ok(Math.hypot(...[0, 1, 2].map((c) => was.eyes[w][c] - now.eyes[w][c])) < .0015, w); }
   const him = await body("him", 0), same = await body("him"); him.set({}); same.set({}); assert.deepEqual(him.pos, same.pos);
+});
+for (const [who, keys] of [["her", ["tee", "jumper", "dress", "evening"]], ["him", ["tee", "jumper", "vest"]]]) test(`${who}: what is worn lies on the shoulders beside the neck, on any build, and is never pressed into the skin`, async () => {
+  const f = await body(who), at = f.data.meta.bones.indexOf("neck01") * 6; for (const key of keys) {
+    const d = await openPack(`${who}.${key}.bin`), tri = Uint32Array.from(d.I, (i) => d.V[i]), out = Float32Array.from(d.tn, (v) => v / 127), tie = new Tie(f, d.pos, out, d.meta.tie), to = new Float32Array(d.pos.length);
+    for (const shape of [{}, { weight: 1 }, { weight: -1, muscle: -1 }]) {
+      f.set(shape); tie.move(f, d.pos, to); tie.ease(d.pos, to, out, tri); const was = to.slice(), y = f.joints[at + 1]; layDown(f, tie, d, to);
+      const off = (P, i) => { let near = 9, h = 0; for (const j of tie.ix.subarray(tie.start[i], tie.start[i + 1])) { const v = [0, 1, 2].map((c) => P[i * 3 + c] - f.pos[j * 3 + c]), l = Math.hypot(...v); if (l < near) { near = l; h = v[0] * f.nor[j * 3] + v[1] * f.nor[j * 3 + 1] + v[2] * f.nor[j * 3 + 2]; } } return h; };
+      const over = [[], []]; for (let i = 0; i < d.pos.length / 3; i++) { const o = i * 3, x = Math.abs(was[o]), moved = Math.hypot(to[o] - was[o], to[o + 1] - was[o + 1], to[o + 2] - was[o + 2]); if (was[o + 1] < y - .11 || x > .19) assert.equal(moved, 0, `${key}: moved away from the shoulders`); if (x < .06 || x > .11 || was[o + 1] < y - .03) continue; const [a, b] = [off(was, i), off(to, i)]; over[0].push(a); over[1].push(b); if (a > .003) assert.ok(b > 0, `${key} ${JSON.stringify(shape)}: pressed in, ${a} ${b}`); }
+      const [a, b] = over.map((l) => l.sort((p, q) => p - q)[Math.floor(l.length * .9)]); assert.ok(over[0].length > 4 && b < .0065 && b < a * .8, `${key} ${JSON.stringify(shape)}: ${a} ${b}`);
+    }
+  }
 });
