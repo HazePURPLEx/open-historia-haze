@@ -9,6 +9,7 @@ Claude E, 26 December 2026, 00:28 to 00:49. **Nothing is built and nothing is de
 | Way | For | Against |
 |---|---|---|
 | Ready-made heads and hair, free or bought | no Unreal; the editor stays | not looked for yet; a new head has to be joined to the neck, and its expressions and sliders set up again |
+| **Meshy, which he has bought (26 Dec, 01:49)** | tried, see below: far better than ours at first go, he makes them himself in minutes, and they are his own | one piece: no change of clothes or hair, no sliders; no face movement in the file; fitted to our moves not tried |
 | MetaHuman | the best quality; since Unreal 5.6 allowed in other engines, free under a million dollars a year | he makes them in Unreal himself; the files can't be on our public GitHub; **not checked: what its licence says about adult content** (the page wouldn't open) |
 | A painted or graphic novel style over what we have | far less work, the editor stays, hides the hair | doesn't cure face shapes or staring eyes; may flicker in movement, not tried |
 | Photographed skin | free ones exist | he saw a painted guess beside today's and said "looks identical lol" |
@@ -23,3 +24,17 @@ He found MetaHuman "alot of work" and asked about a style instead. He hasn't sai
 ![Sophie now, and a guess at photographed skin](skin.webp)
 
 **Free skins found, should they be wanted:** Female Head Textured by Alexander Antipov (Sketchfab, CC BY), HSRD-100 by Digital Reality Lab (CC BY 4.0, ten adults with signed releases), Smokeworks Skins Vol. 0 and 1 (itch.io, CC BY 4.0), MakeHuman Skins 01 and 02 (CC0), Microsoft Rocketbox (MIT). None was downloaded.
+
+## Meshy, tried in our living room (26 December, 02:04 to 02:12)
+
+He made a woman from a picture (GPT Image 2.6 Sunburst), had her remeshed to 80,000 triangles and rigged, and sent the file. Shown with a page of my own, on our stage and in our light, with nothing changed in the game.
+
+![Ours on the left, his on the right](meshy.webp)
+
+- **In the file:** 80,000 triangles, 52 bones named as Mixamo's, fingers too, a walk and a run; colour and bumps at 4096, shine at 2048. 47 MB, nearly all of it PNG; as WebP a small part of that (not measured).
+- **Not in it:** any movement of the face: no blink, no talk, no smile.
+- **Good:** the face, the skin, the hair pulled back, the hands; it stands in our light as if it were ours; the walk goes over the floor at 1.45 m a second.
+- **Weak:** two stiff strands of hair by the ears, a loose crumb by one of them; the walk is Meshy's own and a little crouched.
+- **Not tried:** our own moves on her (sitting, hugging, hands on somebody), her head on our body, how quick it is with several of them, his graphics card.
+
+The file itself is his and is **not in this repository**, which is public.
