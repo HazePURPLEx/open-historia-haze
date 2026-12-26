@@ -1150,23 +1150,23 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-509 · P2 · A gift or money taken back stayed in the texts
 - **How:** send somebody money or a gift on the phone, then Undo it in the history: the money was back, but the text and their answer to it still stood, and the AI read that they had been given it.
-- **State:** **Joined into `try/editor`, 26 Dec 22:20, `427e0ae7d`.** fixed on `game/undo`, with a test; the answer straight after it goes too. To be checked by Claude G. Found and fixed by the Undo tester (job 36), 26 Dec, in `try/editor` `8a09bda75`, as B-510 to B-514.
+- **State:** **Joined into `try/editor`, 26 Dec 22:13, `427e0ae7d`.** fixed on `game/undo`, with a test; the answer straight after it goes too. To be checked by Claude G. Found and fixed by the Undo tester (job 36), 26 Dec, in `try/editor` `8a09bda75`, as B-510 to B-514.
 
 ### B-510 · P3 · Somebody met through a change stayed met after its Undo
-- **State:** **Joined into `try/editor`, 26 Dec 22:20, `427e0ae7d`.** fixed on `game/undo`, with a test; to be checked.
+- **State:** **Joined into `try/editor`, 26 Dec 22:13, `427e0ae7d`.** fixed on `game/undo`, with a test; to be checked.
 
 ### B-511 · P3 · The day he last trained, and his form with it, stayed after an Undo
-- **State:** **Joined into `try/editor`, 26 Dec 22:20, `427e0ae7d`.** fixed on `game/undo`, with a test; to be checked.
+- **State:** **Joined into `try/editor`, 26 Dec 22:13, `427e0ae7d`.** fixed on `game/undo`, with a test; to be checked.
 
 ### B-512 · P3 · Undo left a satellite's rocket on the map, and a new leader's numbers on their country
-- **State:** **Joined into `try/editor`, 26 Dec 22:20, `427e0ae7d`.** fixed on `game/undo`, with a test for each; to be checked.
+- **State:** **Joined into `try/editor`, 26 Dec 22:13, `427e0ae7d`.** fixed on `game/undo`, with a test for each; to be checked.
 
 ### B-513 · P2 · A text or Rostra message that got no answer, sent again, stood there twice
-- **State:** **Joined into `try/editor`, 26 Dec 22:20, `427e0ae7d`.** fixed on `game/undo`, with a test, and seen to stand once in the game; to be checked.
+- **State:** **Joined into `try/editor`, 26 Dec 22:13, `427e0ae7d`.** fixed on `game/undo`, with a test, and seen to stand once in the game; to be checked.
 
 ### B-514 · P3 · The camera for news about France went to Mayotte and Réunion
 - **How:** worked out on the built-in map: of its 202 countries, France alone was framed on its islands. The camera flying there for a piece of news: read, not run.
-- **State:** **Joined into `try/editor`, 26 Dec 22:20, `427e0ae7d`.** fixed on `game/undo`; to be checked.
+- **State:** **Joined into `try/editor`, 26 Dec 22:13, `427e0ae7d`.** fixed on `game/undo`; to be checked.
 
 ### B-508 · P1 · With Reduce motion on, the map blinks as it flies to a place
 
@@ -1312,7 +1312,7 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 ### B-145 · P3 · Mouths and smiles close up
 
 - **How:** the scene maker, a face close, smile or laugh. White men's eyes narrow a lot when they smile, "Broad and heavy-browed" most. With the mouth half open, the back lower teeth show as small points at the corners. Seen from the side, the inside of an open cheek is bright pink (`materials.js`). The skin makes no lines: no crow's feet, no creased forehead.
-- **State:** **Joined into `try/editor`, 26 Dec 22:20, `427e0ae7d`.** **fixed** on `claude/project-thread-mu52p2` `5f1d52d7a`, waiting for Claude E's check: the lower teeth keep their shape, nothing comes through under the jaw on any face, and the inside of an open mouth is dark. His eyes in a smile looked right in the photographs and were left. No lines in the skin: that would be a new look, not a fault. A helper of Claude E, 26 Dec. Reported by Claude E and the White faces' helper, 25 Dec. Not checked again since the new lips.
+- **State:** **Joined into `try/editor`, 26 Dec 22:13, `427e0ae7d`.** **fixed** on `claude/project-thread-mu52p2` `5f1d52d7a`, waiting for Claude E's check: the lower teeth keep their shape, nothing comes through under the jaw on any face, and the inside of an open mouth is dark. His eyes in a smile looked right in the photographs and were left. No lines in the skin: that would be a new look, not a fault. A helper of Claude E, 26 Dec. Reported by Claude E and the White faces' helper, 25 Dec. Not checked again since the new lips.
 
 ### B-146 · P3 · Men's noses close up
 
@@ -1334,7 +1334,7 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 ### B-149 · P3 · Skin close up costs a third more to draw
 
 - **How:** a face seen close, against the skin before: 1114 ms to 1517 ms a frame, drawn without a graphics card. Not measured on a real one. A brown beard on very dark skin is lighter than the skin, and freckles stretch a little beside the nose.
-- **State:** **Joined into `try/editor`, 26 Dec 22:20, `427e0ae7d`.** closed by Claude F: the skin is about 6% of a close-up now, the hair nearly 80%, so there is nothing to win in the skin. Was: open. Claude F, 25 Dec.
+- **State:** **Joined into `try/editor`, 26 Dec 22:13, `427e0ae7d`.** closed by Claude F: the skin is about 6% of a close-up now, the hair nearly 80%, so there is nothing to win in the skin. Was: open. Claude F, 25 Dec.
 
 ### B-160 · P2 · A skip with nothing left paid no bill and said nothing
 
@@ -1559,7 +1559,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 ### B-214 · P3 · Skin beside her collar when she sits on the floor
 
 - **How:** the scene maker, her in the pyjama top, a pose that sits on the floor, close by: her left shoulder comes forward and a strip of skin shows between the collar and the top. The shirt has it, smaller.
-- **State:** **Joined into `try/editor`, 26 Dec 22:20, `427e0ae7d`.** fixed by Claude F: the collar's edge lies on the shirt. Was: open, small. Claude D, 25 Dec.
+- **State:** **Joined into `try/editor`, 26 Dec 22:13, `427e0ae7d`.** fixed by Claude F: the collar's edge lies on the shirt. Was: open, small. Claude D, 25 Dec.
 - **Looked at again,** Claude F, 25 Dec 18:08: no skin shows now, from in front or the side, only a thin dark slit under the collar's edge. Open, very small.
 
 ### B-215 · P2 · A shirt's collar was torn into patches under a jacket, a coat, a waistcoat or a gown
@@ -1719,7 +1719,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 - **How:** the scene maker, him, Coat, on the sofa, from the front: between his thighs the sofa shows through in small points along the top of the coat's back.
 - **Why:** not looked into. It was so before job 94.
-- **State:** **Joined into `try/editor`, 26 Dec 22:20, `427e0ae7d`.** fixed by Claude F: the coat's back is drawn up between the thighs. Was: open. Team Looks. Claude D, 25 Dec.
+- **State:** **Joined into `try/editor`, 26 Dec 22:13, `427e0ae7d`.** fixed by Claude F: the coat's back is drawn up between the thighs. Was: open. Team Looks. Claude D, 25 Dec.
 
 ### B-231 · P2 · Folded arms are not folded
 - **Where:** the scene maker, Pose, Ready poses, "Arms folded" (`move/ready.js`, `armsfolded`: each hand is laid on the other arm, so each waits for the other). Claude D, 26 Dec, on `try/editor` `d0885b484`.
@@ -1793,7 +1793,7 @@ Not there in the full clothes: seen at Muscle .7 with a jacket, both sides even.
 
 **How:** A bomber jacket's band at the back, a pencil skirt at the back, T-shirts and shirts on a man (small dark folds). B-211 is the same on a knee.
 
-**Fixed in part**, see below, and in `try/editor`; the T-shirts and shirts on a man were not looked at again. It was for Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
+**Closed by Claude F, 26 Dec:** the last ones, his tops from behind, are clean. Was: **Fixed in part**, see below, and in `try/editor`; the T-shirts and shirts on a man were not looked at again. It was for Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
 
 The pencil skirt is fixed. The bomber jacket has no nick in the full clothes. (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
 
@@ -1992,7 +1992,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 - **How:** the scene maker, `greet` in `tools/scene-maker-moves` (the usual couple), at 7 s: they go round each other, and his thigh and shin pass through her leg.
 - **Should:** step round it.
-- **State:** **Joined into `try/editor`, 26 Dec 22:20, `427e0ae7d`.** **better, not cured** on `claude/project-thread-mu52p2` `5f1d52d7a`, waiting for Claude E's check: two who walk close together draw apart on the way. In `greet`, the usual couple's worst went from 106 to 52 mm, for a tenth of a second; a short man with a tall woman still 102 mm for that moment. A helper of Claude E, 26 Dec. Before: measured in every scene with three couples: talk and kiss clean; in the dance 3 to 6 cm, a tenth to three tenths of a second at a time; in the hug 8 cm at 7.5 s for a fifth of a second. Deep (15 cm) only in `greet`, a scene of the tools that sends them a metre across the room in half a second while they hold each other. Not among the worst. Claude E, 25 Dec 18:50.
+- **State:** **Joined into `try/editor`, 26 Dec 22:13, `427e0ae7d`.** **better, not cured** on `claude/project-thread-mu52p2` `5f1d52d7a`, waiting for Claude E's check: two who walk close together draw apart on the way. In `greet`, the usual couple's worst went from 106 to 52 mm, for a tenth of a second; a short man with a tall woman still 102 mm for that moment. A helper of Claude E, 26 Dec. Before: measured in every scene with three couples: talk and kiss clean; in the dance 3 to 6 cm, a tenth to three tenths of a second at a time; in the hug 8 cm at 7.5 s for a fifth of a second. Deep (15 cm) only in `greet`, a scene of the tools that sends them a metre across the room in half a second while they hold each other. Not among the worst. Claude E, 25 Dec 18:50.
 
 ### B-331 · P2 · A dark smudge in the armpit of a T-shirt when she lifts her arm
 
@@ -2032,7 +2032,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 ### B-338 · P3 · A new game as France opens over southern Africa
 - **How:** the built-in scenario, played as France, first opening. In `33ec4ee7e` the same.
 - **Why:** the map took a country's home to be where most of its regions are: Mayotte has 17, France 13. The same put the United States at Puerto Rico, Denmark at the Faroes, Fiji at Tuvalu and Micronesia at the Marshall Islands.
-- **State:** **Joined into `try/editor`, 26 Dec 22:20, `427e0ae7d`.** fixed on `game/undo`, with a test; to be checked by Claude G. A country is at home in its own land when it holds any of it. France and the United States looked at in the game. The Undo tester, 26 Dec. Before: open, Claude K, 25 Dec 23:33.
+- **State:** **Joined into `try/editor`, 26 Dec 22:13, `427e0ae7d`.** fixed on `game/undo`, with a test; to be checked by Claude G. A country is at home in its own land when it holds any of it. France and the United States looked at in the game. The Undo tester, 26 Dec. Before: open, Claude K, 25 Dec 23:33.
 
 ### B-336 · P2 · They dance in each other's shoes
 
@@ -2117,13 +2117,13 @@ His words, 22:06. **He plays in Firefox 162**, Windows, RTX 3070, 32 GB; Firefox
 
 - **How:** the scene maker or the small picture on the scene screen, her with two plaits on the sofa, looking at him beside her. At the throat the plait folds over itself and is thin below that. On `21b9e873d` it hung straight, so it comes from B-334's cure (`following` in `people/drape.js`). Seraphina, Sophie and Valeria look right, and better than before.
 - **Should:** hang from behind her ear to her chest in one line, as thick all the way.
-- **State:** **Joined into `try/editor`, 26 Dec 22:20, `427e0ae7d`.** fixed by Claude F: a plait goes whole with what it lies on. Was: open, seen side by side in both versions, `try/editor` `080428e2b`. Alpha's helper, 25 Dec.
+- **State:** **Joined into `try/editor`, 26 Dec 22:13, `427e0ae7d`.** fixed by Claude F: a plait goes whole with what it lies on. Was: open, seen side by side in both versions, `try/editor` `080428e2b`. Alpha's helper, 25 Dec.
 
 ### B-470 · P3 · Talk, seen from the front: her far arm looks cut off at the elbow
 
 - **How:** the scene maker, Talk, a woman in jeans, from "Front". Her far hand lies on the seat behind her, so all one sees is an upper arm that ends. Her folded leg used to hide the elbow; since B-192's cure it lies lower. Beside it one looks into the open end of that trouser leg, with no ankle in it. From behind the arm is whole. The small picture on the scene screen (`sofa`) has the arm too, and had it before.
 - **Should:** have a forearm or a hand one can see from there.
-- **State:** **Joined into `try/editor`, 26 Dec 22:20, `427e0ae7d`.** **fixed** on `claude/project-thread-mu52p2` `5f1d52d7a`, waiting for Claude E's check: the arm was inside the back cushions, with her folded knee; she turns a little less now. A helper of Claude E, 26 Dec. Before: seen in both versions, `try/editor` `080428e2b`. Alpha's helper, 25 Dec.
+- **State:** **Joined into `try/editor`, 26 Dec 22:13, `427e0ae7d`.** **fixed** on `claude/project-thread-mu52p2` `5f1d52d7a`, waiting for Claude E's check: the arm was inside the back cushions, with her folded knee; she turns a little less now. A helper of Claude E, 26 Dec. Before: seen in both versions, `try/editor` `080428e2b`. Alpha's helper, 25 Dec.
 
 ### B-471 · P3 · A cancelled scene leaves the woman he typed in under People
 - **How:** start a scene with somebody new by name, cancel it: the game says "nothing from it was filed", and after a skip she is still under People. Seen by Alpha's helper, `beb851245`, pretend AI, 25 Dec 22:45.
