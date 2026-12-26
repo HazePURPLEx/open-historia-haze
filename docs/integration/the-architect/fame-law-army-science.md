@@ -13,6 +13,8 @@ What a woman of his behind one of these four doors does for him: `src/runtime/fo
 
 **For the page:** `GIVES` in `web/WebWoman.jsx` has all four in his words. The army's first two levels say "Nothing at this level yet".
 
+![What a woman in science gives, on the web's page](science.webp)
+
 ## How it fits
 
 The sums stayed where they were: `standoff.js` asks `fourDoors.js` itself; `press.js`, `techAtWork.js`, `ventures.js`, `grip.js`, `wars.js`, `science.js` and `space/program.js` ask by way of `doorsSay.js`, as the web reads all of those and they can't read it back. Without a web nothing is asked and all is as it was.
@@ -21,7 +23,7 @@ New in a save: what soldiers took remembers where it stood (`at`) and the day a 
 
 ## Tested
 
-`fourDoors.test.js`, 13 tests: each level against the same game without her, in her place and out of it, with a second woman, saved and opened again, and cut into two skips. 6,000 near tests pass, the 23 known fail.
+`fourDoors.test.js`, 13 tests: each level against the same game without her, in her place and out of it, with a second woman, saved and opened again, and cut into two skips. 5,900 near tests pass together with part 4b; the 23 known language packs fail.
 
 **His AI:** nothing is added to any prompt. In a skip the events say a line more when a court hands something back or a warrant falls.
 
@@ -31,4 +33,4 @@ New in a save: what soldiers took remembers where it stood (`at`) and the day a 
 - **"A law he wants is 30% nearer"** (national law): nothing in the game counts how near a law is till the House (5c) stands. It belongs in its count.
 - **"Scientists come when asked"** (national science): there is no asking that can be refused today; his AI puts a scientist there when he asks. To do more would send it more.
 - **Figures the plan doesn't give, mine:** half as many again at a party, 30% on a launch, her lab 25 of 50, 30 days for the friends, a week for what was seized.
-- **Not played** in the game with a pretend AI; the page's words were not looked at on the screen.
+- **Not played:** her page was looked at in the game, all four doors; no skip was run there, not even with a pretend AI. A phone's width was not looked at.
