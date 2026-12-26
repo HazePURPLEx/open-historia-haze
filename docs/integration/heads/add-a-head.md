@@ -1,0 +1,44 @@
+# Add one of his Meshy heads
+
+For whoever makes the next one. Claude E keeps the tool (`tools/scene-maker-heads/`) and the list, looks at every head, and hands them to Alpha in groups. **Nothing goes to Alpha before the owner's yes to that head.**
+
+## Before you start
+
+- Branch: `heads/<key>`, from `claude/project-thread-fk59se` until it is joined (it has the newest tool), then from `try/editor`. `pip install scipy opencv-python-headless`; Node packages as for the game.
+- **Key:** `man-35-white-1`, `woman-28-east-asian-1`: man or woman, age, looks, a number. `man` or `woman` decides whose body it goes on.
+- Use the **300k** file. Look inside for `animations`: Meshy's own library moves are taken out before anything is stored. (None in the single heads so far.)
+- Put `<key>.glb` and his front picture, `<key>.png`, in **an empty folder outside the repo**. The picture tells the tool how light the skin should be.
+- **The original** goes on the branch `heads/originals`, file and picture, with a line in its README. Fetch just before you push, never force, never merge it into the game.
+
+## Make it
+
+```
+python3 tools/scene-maker-heads/many.py /the/folder            # about half a minute a head
+python3 tools/scene-maker-heads/find.py /the/folder/<key>.glb   # the marks it found, drawn on the face: /tmp/find.png
+node tools/scene-maker-heads/sheet.mjs --sheet /tmp/a.jpg <key>   # the editor's small picture, and six views
+node tools/scene-maker-heads/sheet.mjs --sheet /tmp/b.jpg --views '[{"yaw":0},{"yaw":45},{"yaw":90}]' <key>   # large
+node tools/scene-maker-heads/scenes.mjs <key> '[{"start":"talk","at":{"far":1,"yaw":20},"look":{"hair":"short"}}]'
+```
+
+It writes the four files in `public/scene-maker/assets/people/`, the head's line in `heads.json` and the list the game reads. **Give it a first name** in `heads.json` (the owner may change it), then run `many.py` with no folder to write the list again.
+
+**`not sure of: …` means look at `/tmp/find.png`.** Circles on the irises, dots at the corners of the mouth. What is wrong is set by hand in the head's line in `heads.json`, in the file's own measures; what stands there counts first, and only what is wrong has to stand there. What each mark is: the top of `head.py`.
+
+## Look at it, large, before he does
+
+| Look at | If it is wrong |
+| --- | --- |
+| The eyes shut (`"shut":1`): even lids, no fold, no pale discs | the eye marks are off |
+| The neck in front, from both sides and behind: no frayed edge, no dark dots, no blue of the top | tell Claude E, with the picture |
+| Veins or dents on the temples when the light comes from the side | `smooth` in `heads.json`: a box, in halves of the distance between the eyes from the middle between them, `[x0, y0, z0, x1, y1, z1]` |
+| The face against his picture: skin, brows, lines, how broad the neck is | `tone`, `size` |
+| Our hair on it: two or three styles, short and long | tell Claude E |
+| Scenes: talk, hug, kiss, head turned | the neck join is `fitHead` in `people/heads.js`: tell the thread that keeps it |
+
+**On a man:** his neck is broad, and where it is cut the tool used to drop its sides (frayed edge, a step in the colour): mended here. Meshy also leaves pinholes where the top meets the neck: shut by the tool. A shaved head's shadow is part of the picture and stays.
+
+## Show him, then hand over
+
+1. One picture for the owner: his own picture on the left, the head in the game beside it (front, turned, side, with hair, in a scene). Say what is weak. Ask for a yes.
+2. On his yes: push the branch and tell Claude E's thread the branch, the commit and what is weak. In it only your head's own files, its line in `heads.json` and in `heads-list.js`. **A change the tool needs goes to Claude E as words or a patch, not on your branch.**
+3. The notice: one entry for the whole group, `2026-12-more-heads`; Claude E adds the line.

@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict";
-import { createQuiet, keepMakerReady, makerOpened, usesMaker } from "./makerReady.js";
+import { createQuiet, keepMakerReady, makerOpened, sceneOpened, usesMaker } from "./makerReady.js";
 const tick = (ms = 5) => new Promise((done) => setTimeout(done, ms)), store = (kept = {}) => ({ getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } });
 const maker = () => { const did = []; return { did, bring: async () => ({ getReady: async (o) => { did.push(["ready", o.base]); await o.breathe(); return true; }, letGo: () => did.push(["let go"]) }) }; };
 const still = () => ({ quiet: async () => {}, stop: () => {} }), usual = { uses: async () => true, poor: () => false, first: 1, watch: still };
@@ -15,6 +15,10 @@ test("got ready once in his game, and given back when he leaves it", async () =>
 test("not beside an open one, and not after he has left", async () => {
   const m = maker(), close = makerOpened(), stop = keepMakerReady({ ...usual, ...m }); await tick(20); assert.deepEqual(m.did, []); close(); stop();
   const n = maker(); keepMakerReady({ ...usual, ...n })(); await tick(20); assert.deepEqual(n.did, []);
+});
+test("not beside a scene that is on the screen: neither begun, nor gone on with till it is shut", async () => {
+  const m = maker(), shut = sceneOpened(), stop = keepMakerReady({ ...usual, ...m }); await tick(20); assert.deepEqual(m.did, []); shut(); stop();
+  let breathe = null, there = false; const go = keepMakerReady({ ...usual, wait: 5, bring: async () => ({ getReady: async (o) => { breathe = o.breathe; }, letGo() {} }) }); await tick(20); const both = [sceneOpened(), sceneOpened()]; void breathe().then(() => { there = true; }); await tick(20); assert.equal(there, false); both[0](); await tick(20); assert.equal(there, false); both[1](); await tick(20); assert.equal(there, true); go();
 });
 test("it waits until he has left the mouse and the keys alone, and the page is in sight", async () => {
   let at = 0; const target = new EventTarget(), page = { visibilityState: "visible" }, waits = [], { quiet, stop } = createQuiet({ target, page, now: () => at, wait: (f) => waits.push(f), idle: (f) => f(), still: 100 }); let done = false; void quiet().then(() => { done = true; });

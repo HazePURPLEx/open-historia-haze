@@ -53,7 +53,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // runtime/recordChanges.js, Map/openingView.js (docs/integration/undo/undo.md).
+  // runtime/recordChanges.js, Map/vnext/polityGeometry.js (docs/integration/undo/undo.md).
   {
     id: "2026-12-undo-everything",
     kind: "minor",
@@ -65,7 +65,19 @@ const NEW_UPDATES = [
         "Undo the thing that had you meet somebody, and you haven't met them.",
         "Undo a satellite, and its rocket is off the map.",
         "Undo a new leader, and their country's numbers go back to what they were.",
-        "A new game as France opens on France, and the map writes its name there, not on an island off Africa.",
+        "A new game as France, the United States or Denmark opens on the country itself, not on one of its far islands.",
+      ],
+    }],
+  },
+  // docs/integration/heads/add-a-head.md: every new head of his gets its line here until this one has reached players.
+  {
+    id: "2026-12-more-heads",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "More whole heads",
+      items: [
+        "The first whole head for a man: Callum, 35, with a shaved head that wears every hairstyle. He is in the look editor, under Body, Face, Whose head.",
       ],
     }],
   },
