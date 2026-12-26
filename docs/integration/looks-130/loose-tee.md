@@ -23,7 +23,7 @@ Begun by Claude D as an example (branch `looks/trial-tee`). The owner said yes t
 
 Old and new side by side: standing, from the front, the side and the back; on the sofa from five sides; legs crossed, stepping, one knee up, kneeling, crouching, on the floor, lying; arms up, hands on hips, arms folded standing and on the end of the bed; under the leather jacket, the blazer and the long coat; with trousers, shorts, a skirt, a belt, and nothing below; on a heavier and a slim build.
 
-169 scene tests pass, `lap.test.js` among them, which holds the seated hem in one line, level, forward and on the jeans, for three builds. The notice tests pass and the game builds.
+With the finer hands in it, 174 scene tests pass, `lap.test.js` among them, which holds the seated hem in one line, level, forward and on the jeans, for three builds. The notice tests pass and the game builds.
 
 ## Weak
 
