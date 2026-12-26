@@ -42,6 +42,8 @@ test("a story's names for places find their province", () => {
     ["Ukraine|Kyiv City", "Ukraine|Odesa Oblast", "Romania|Central Romania", "Belgium|Antwerp", "Greece|South Aegean", "Portugal|Northern Portugal", "Hungary|Northern Great Plain", "Austria|Tyrol", "Bulgaria|South-Central Bulgaria"]);
   assert.deepEqual(["Warsaw", "Krakow", "Gdansk", "Lodz", "Lublin", "Opole", "Masuria", "Auschwitz"].map((name) => found(name)), ["Mazovia", "Lesser Poland", "Pomerania", "Lodz Region", "Lublin Region", "Opole Region", "Warmia-Masuria", "Lesser Poland"].map((name) => `Poland|${name}`));
   assert.deepEqual(["Amsterdam", "Rotterdam", "The Hague", "Eindhoven", "Utrecht", "Groningen", "Maastricht"].map((name) => found(name)), ["North Holland", "South Holland", "South Holland", "North Brabant", "Utrecht Province", "Groningen Province", "Limburg"].map((name) => `Netherlands|${name}`));
+  assert.deepEqual(["Madrid", "Barcelona", "Valencia", "Bilbao", "San Sebastian", "Mallorca", "Las Palmas", "Teruel", "Valladolid", "Marbella", "Gibraltar"].map((name) => found(name)),
+    ["Community of Madrid", "Catalonia", "Valencian Community", "Basque Country", "Basque Country", "Balearic Islands", "Canary Islands", "Aragon", "Castile and Leon", "Andalusia", "Andalusia"].map((name) => `Spain|${name}`));
   // (Britain's North West is still Britain's.)
   assert.equal(found("North West", "United Kingdom"), "United Kingdom|North West");
 });
