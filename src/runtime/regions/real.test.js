@@ -38,6 +38,8 @@ test("a story's names for places find their province", () => {
   assert.deepEqual(["Cologne", "Munich", "Bavaria", "Bremerhaven", "Dresden", "Berlin"].map((name) => found(name)), ["North Rhine-Westphalia", "Bavaria", "Bavaria", "Bremen", "Saxony", "Berlin"].map((name) => `Germany|${name}`));
   assert.deepEqual(["Rome", "Milan", "Naples", "Venice", "Tuscany", "Toscana", "Puglia", "South Tyrol", "Genoa", "Lampedusa", "Vatican City"].map((name) => found(name)),
     ["Lazio", "Lombardy", "Campania", "Veneto", "Tuscany", "Tuscany", "Apulia", "Trentino-South Tyrol", "Liguria", "Sicily", "Lazio"].map((name) => `Italy|${name}`));
+  assert.deepEqual(["Kyiv", "Odessa", "Transylvania", "Flanders", "Mykonos", "Porto", "Debrecen", "Innsbruck", "Plovdiv"].map((name) => found(name)),
+    ["Ukraine|Kyiv City", "Ukraine|Odesa Oblast", "Romania|Central Romania", "Belgium|Antwerp", "Greece|South Aegean", "Portugal|Northern Portugal", "Hungary|Northern Great Plain", "Austria|Tyrol", "Bulgaria|South-Central Bulgaria"]);
   assert.deepEqual(["Warsaw", "Krakow", "Gdansk", "Lodz", "Lublin", "Opole", "Masuria", "Auschwitz"].map((name) => found(name)), ["Mazovia", "Lesser Poland", "Pomerania", "Lodz Region", "Lublin Region", "Opole Region", "Warmia-Masuria", "Lesser Poland"].map((name) => `Poland|${name}`));
   assert.deepEqual(["Amsterdam", "Rotterdam", "The Hague", "Eindhoven", "Utrecht", "Groningen", "Maastricht"].map((name) => found(name)), ["North Holland", "South Holland", "South Holland", "North Brabant", "Utrecht Province", "Groningen Province", "Limburg"].map((name) => `Netherlands|${name}`));
   // (Britain's North West is still Britain's.)

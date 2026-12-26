@@ -124,5 +124,115 @@
    "Kirovohrad Oblast": [973100, 12.4, 39356],
    "Chernivtsi Oblast": [909900, 8.7, 20338]
   }
+ },
+ "Romania": {
+  "people": "1 January 2016, Eurostat, as Hungary's statistics office prints it for every region of the EU (https://www.ksh.hu/evkonyvek/2016/teruleti-statisztikai-evkonyv-2016/pdf/terstat_2016_9.pdf)",
+  "out": "%, 2016, Eurostat (28 April 2017), as Madrid's statistics office prints it",
+  "made": "euros a head, 2015, Eurostat (30 March 2017), as Madrid's statistics office prints it",
+  "regions": {
+   "North-East Romania": [3256282, 3.0, 4900],
+   "Muntenia": [3031386, 8.9, 6700],
+   "North-West Romania": [2576777, 4.3, 7100],
+   "South-East Romania": [2469801, 7.7, 7200],
+   "Central Romania": [2341749, 5.2, 7400],
+   "Bucharest and Ilfov": [2288538, 4.7, 19300],
+   "Oltenia": [1993741, 9.9, 5700],
+   "Western Romania": [1802040, 4.9, 8100]
+  }
+ },
+ "Belgium": {
+  "people": "1 January 2016, Eurostat, as Hungary's statistics office prints it for every region of the EU (https://www.ksh.hu/evkonyvek/2016/teruleti-statisztikai-evkonyv-2016/pdf/terstat_2016_9.pdf)",
+  "out": "%, 2016, Eurostat (28 April 2017), as Madrid's statistics office prints it",
+  "made": "thousands of purchasing power standards a head, 2015, Eurostat, from the same Hungarian table (the Madrid one has only Belgium's three parts)",
+  "regions": {
+   "Antwerp": [1828927, 6.1, 40.4],
+   "East Flanders": [1489084, 4.2, 31.5],
+   "Hainaut": [1341267, 11.8, 22.1],
+   "Brussels": [1201285, 16.8, 59.2],
+   "West Flanders": [1184418, 3.7, 33.2],
+   "Flemish Brabant": [1122600, 4.8, 37.2],
+   "Liege": [1103490, 11.1, 24.7],
+   "Belgian Limburg": [866970, 4.8, 28.6],
+   "Namur": [492074, 9.7, 23.5],
+   "Walloon Brabant": [397745, 7.9, 37.4],
+   "Belgian Luxembourg": [283257, 7.8, 21.8]
+  }
+ },
+ "Greece": {
+  "people": "1 January 2016, Eurostat, as Hungary's statistics office prints it for every region of the EU (https://www.ksh.hu/evkonyvek/2016/teruleti-statisztikai-evkonyv-2016/pdf/terstat_2016_9.pdf)",
+  "out": "%, 2016, Eurostat (28 April 2017), as Madrid's statistics office prints it",
+  "made": "euros a head, 2015, Eurostat (30 March 2017), as Madrid's statistics office prints it",
+  "regions": {
+   "Attica": [3781274, 23.0, 22100],
+   "Central Macedonia": [1883339, 24.5, 12500],
+   "Thessaly": [729442, 25.5, 12100],
+   "Western Greece": [668258, 29.8, 11900],
+   "Crete": [631812, 22.6, 13900],
+   "Eastern Macedonia and Thrace": [604504, 22.8, 11300],
+   "Peloponnese": [581026, 19.2, 13200],
+   "Central Greece": [555830, 25.0, 13800],
+   "Epirus": [336834, 24.4, 11500],
+   "South Aegean": [334791, 17.5, 18100],
+   "Western Macedonia": [273843, 31.3, 15000],
+   "Ionian Islands": [206141, 16.0, 15100],
+   "North Aegean": [196654, 18.3, 12400]
+  }
+ },
+ "Portugal": {
+  "people": "1 January 2016, Eurostat, as Hungary's statistics office prints it for every region of the EU (https://www.ksh.hu/evkonyvek/2016/teruleti-statisztikai-evkonyv-2016/pdf/terstat_2016_9.pdf)",
+  "out": "%, 2016, Eurostat (28 April 2017), as Madrid's statistics office prints it",
+  "made": "euros a head, 2015, Eurostat (30 March 2017), as Madrid's statistics office prints it",
+  "regions": {
+   "Northern Portugal": [3603778, 12.2, 14600],
+   "Lisbon Region": [2812678, 11.9, 23200],
+   "Central Portugal": [2256364, 8.6, 15000],
+   "Alentejo": [724391, 12.2, 15700],
+   "Algarve": [441929, 9.3, 17800],
+   "Madeira": [256424, 13.0, 16100],
+   "Azores": [245766, 11.2, 15400]
+  }
+ },
+ "Hungary": {
+  "people": "1 January 2016, Eurostat, as Hungary's statistics office prints it for every region of the EU (https://www.ksh.hu/evkonyvek/2016/teruleti-statisztikai-evkonyv-2016/pdf/terstat_2016_9.pdf)",
+  "out": "%, 2016, Eurostat (28 April 2017), as Madrid's statistics office prints it",
+  "made": "euros a head, 2015, Eurostat (30 March 2017), as Madrid's statistics office prints it",
+  "regions": {
+   "Central Hungary": [2993948, 3.8, 17200],
+   "Northern Great Plain": [1474383, 9.3, 7000],
+   "Southern Great Plain": [1262936, 5.6, 7800],
+   "Northern Hungary": [1153714, 6.3, 7300],
+   "Central Transdanubia": [1060703, 3.0, 10400],
+   "Western Transdanubia": [983933, 2.7, 12100],
+   "Southern Transdanubia": [900868, 6.2, 7300]
+  }
+ },
+ "Austria": {
+  "people": "1 January 2016, Eurostat, as Hungary's statistics office prints it for every region of the EU (https://www.ksh.hu/evkonyvek/2016/teruleti-statisztikai-evkonyv-2016/pdf/terstat_2016_9.pdf)",
+  "out": "%, 2016, Eurostat (28 April 2017), as Madrid's statistics office prints it",
+  "made": "euros a head, 2015, Eurostat (30 March 2017), as Madrid's statistics office prints it",
+  "regions": {
+   "Vienna City": [1837438, 11.3, 47700],
+   "Lower Austria": [1652324, 5.2, 32500],
+   "Upper Austria": [1451918, 4.5, 40300],
+   "Styria": [1230756, 5.1, 35400],
+   "Tyrol": [738455, 3.5, 42000],
+   "Carinthia": [559846, 5.4, 33300],
+   "Salzburg State": [545074, 3.4, 46100],
+   "Vorarlberg": [383657, 3.4, 42300],
+   "Burgenland": [290608, 5.7, 27500]
+  }
+ },
+ "Bulgaria": {
+  "people": "1 January 2016, Eurostat, as Hungary's statistics office prints it for every region of the EU (https://www.ksh.hu/evkonyvek/2016/teruleti-statisztikai-evkonyv-2016/pdf/terstat_2016_9.pdf)",
+  "out": "%, 2016, Eurostat (28 April 2017), as Madrid's statistics office prints it",
+  "made": "euros a head, 2015, Eurostat (30 March 2017), as Madrid's statistics office prints it",
+  "regions": {
+   "South-West Bulgaria": [2121185, 5.4, 10200],
+   "South-Central Bulgaria": [1436216, 7.1, 4400],
+   "South-East Bulgaria": [1052575, 7.9, 5200],
+   "North-East Bulgaria": [944458, 9.8, 5200],
+   "North-Central Bulgaria": [815441, 9.3, 4400],
+   "North-West Bulgaria": [783909, 10.6, 3900]
+  }
  }
 }

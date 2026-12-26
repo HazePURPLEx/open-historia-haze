@@ -1,6 +1,6 @@
 # Real regions for more countries (job 126, Claude J, 26 December 2026)
 
-Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12), Ukraine (24 oblasts and Kyiv City).** Next: Spain (Claude D). Then the rest of Europe by size.
+Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12), Ukraine (24 oblasts and Kyiv City).** **Then Romania (8), Belgium (11), Greece (13), Portugal (7), Hungary (7), Austria (9), Bulgaria (6).** Next: Spain (Claude D); Sweden, the Czech Republic, Belarus, Switzerland, Serbia and the smaller ones.
 
 ![Italy](italy.webp)
 
@@ -20,7 +20,7 @@ The regions people really speak of, with their borders, instead of land round th
 ## How a country is done
 
 1. **The areas:** its regions in `scripts/regions/named-provinces.json`, each a list of the map's own area names. Go by the area's towns and where it lies. **No new region may have the name of an old one unless it is the very same land** ("Lodz Region", "Utrecht Province"): a save could mean either. The script in step 4 stops if one has.
-2. **The figures** in `scripts/regions/real-sources.json`: people, out of work %, product a head in its own money. For the EU, all three are in two Eurostat tables that Madrid's statistics office keeps: [unemployment 2016](https://gestiona.comunidad.madrid/iestadis/fijas/otros/descarga/paroeuropeo16.pdf) and [product 2015](https://gestiona.comunidad.madrid/iestadis/fijas/otros/descarga/pib15.pdf). People: the country's own count, or the product over the product a head (within a few hundred of the count wherever I could check).
+2. **The figures** in `scripts/regions/real-sources.json`: people, out of work %, product a head in its own money. For the EU, all three are in two Eurostat tables that Madrid's statistics office keeps: [unemployment 2016](https://gestiona.comunidad.madrid/iestadis/fijas/otros/descarga/paroeuropeo16.pdf) and [product 2015](https://gestiona.comunidad.madrid/iestadis/fijas/otros/descarga/pib15.pdf). People on 1 January 2016, for every region of the EU: [Hungary's statistics office, table 9.2](https://www.ksh.hu/evkonyvek/2016/teruleti-statisztikai-evkonyv-2016/pdf/terstat_2016_9.pdf), the first number of a row. Or the country's own count, or the product over the product a head (within a few hundred of the count wherever I could check).
 3. **Its file:** `node scripts/regions/real-rows.mjs Poland` prints the rows for `src/runtime/regions/poland.js`; add `towns` and `names`. One line in `real.js`.
 4. **The table:**
    ```bash
