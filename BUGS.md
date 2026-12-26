@@ -1857,12 +1857,12 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **How sure:** certain (`placeFrom` in `theWeb.js`).
 - **State:** fixed on `architect/over-a-border` `c398318ca`, by Claude L, 26 Dec 09:27; a test, not pressed in the game.
 
-### B-188 · P2 · On a phone, scrolling the editor's panel changes the body
+### B-503 · P2 · On a phone, scrolling the editor's panel changes the body
 
 - **How:** the editor at 390 wide, Body, a finger that swipes up starting on "Abs". It went from 0 to 0.79.
 - **Should:** scroll, and leave the slider alone.
 - **How sure:** certain, by touch in the game.
-- **State:** fixed on `editor/phone` `5583e9fb6`, by Claude L, 26 Dec 10:34; tried by touch and by mouse.
+- **State:** fixed on `editor/phone` `adba744ae`, by Claude L, 26 Dec 10:34; tried by touch and by mouse.
 
 ### B-204 · P3 · The edge of his long coat is a little ragged on his lap
 
