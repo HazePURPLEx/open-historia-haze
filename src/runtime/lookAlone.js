@@ -11,14 +11,17 @@ export const ADULT_ONLY = "Put their age on their card first.";
 export const OWN_AGE_FIRST = "Put your date of birth on the You screen first.";
 const ownAge = (born, date) => { const age = ageOn(born, date); return Number.isFinite(age) && age !== null ? age : null; };
 // { shown, ready, why }: whether the press is there at all, and whether it can be pressed. An age that isn't known, theirs or his, is asked for.
+// `born`: when they were born, where that is kept somewhere else than on their card (an invented politician he hasn't met, inPower/born.js). It
+// counts only while his records say nothing of their age.
 // (A real politician has a portrait instead, a face and everyday clothes and in no scene, so no age is asked for: GameUI/editLook.jsx.)
-export const canEditLook = (world, name, date) => {
+export const canEditLook = (world, name, date, { born = "" } = {}) => {
   if (realPolitician(name)) return { shown: true, ready: true, why: "" };
   const his = ownAge(world?.character?.born, date);
   // (His own missing is all the check would say: whether they may be there at all is asked as if he were grown up, and he waits for his.)
   const gate = sceneGate(his === null ? { ...world, character: { ...world?.character, born: "1900-01-01" } } : world, [name], { date, ageOnly: true });
-  if (his === null) return { shown: gate.ok || gate.needsAge.length > 0, ready: false, why: OWN_AGE_FIRST };
-  return { shown: gate.ok || gate.needsAge.length > 0, ready: gate.ok, why: gate.ok ? "" : ADULT_ONLY };
+  const theirs = !gate.ok && gate.needsAge.length > 0 && born ? ownAge(born, date) : null, ok = gate.ok || (theirs !== null && theirs > 18), shown = theirs === null ? gate.ok || gate.needsAge.length > 0 : ok;   // (A year alone: over 18, so that they are it whatever the day.)
+  if (his === null) return { shown, ready: false, why: OWN_AGE_FIRST };
+  return { shown, ready: ok, why: ok ? "" : ADULT_ONLY };
 };
 export const canEditOwnLook = (born, date) => { const age = ownAge(born, date); return { shown: age === null || age >= 18, ready: age !== null && age >= 18, why: age === null ? OWN_AGE_FIRST : "" }; };
 

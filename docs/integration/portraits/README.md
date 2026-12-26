@@ -8,6 +8,6 @@
 - **How it knows who is real:** by the game's own list of names (`inPower/index.js` `realPolitician`), exactly, and nothing else. Nothing goes to the AI and nobody guesses.
 - **Said on the Rules & AI page**, in both boxes of his: `sceneRules.js` `REAL_ONES`.
 
-**Weak:** a real person who isn't on that list (Trudeau, Modi, a film star) has the ordinary editor: the game can't tell. A nickname ("Boris") isn't caught either. An invented person with exactly one of the 67 names would get a portrait. The scene screen itself doesn't stop a scene with one of them; there it's rule 3 of what always holds that the AI is given.
+**Weak:** a real person who isn't on that list (Trudeau, Modi, the Queen, a film star) has only a photo in Power, but once met has the ordinary editor on their page in his circle: the game can't tell. A nickname ("Boris") isn't caught either. An invented person with exactly one of the 67 names would get a portrait. The scene screen itself doesn't stop a scene with one of them; there it's rule 3 of what always holds that the AI is given.
 
 **Checked:** the full suite (15,184 pass, the 23 known failures); `portraits.test.js`; the maker's own page; and in a new Rise to Power 1.1: Power, David Cameron, Edit their portrait, Save, back ([the page](page.webp); the face is the one the scene maker begins with). Not tried: a real AI, Firefox, a phone, the scene screen with one of them in it.

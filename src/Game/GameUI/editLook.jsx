@@ -9,7 +9,7 @@ import { useMade } from "../../runtime/makerKeep.js";
 
 const LookWindow = React.lazy(() => import("./LookWindow.jsx"));
 
-export function EditLook({ name, you = "", own = false, hers = false, ready = true, why = "", world = null, date = "" }) {
+export function EditLook({ name, you = "", own = false, hers = false, ready = true, why = "", world = null, date = "", born = "", origin = "" }) {
   const made = useMade("people"), [asking, setAsking] = React.useState(false), [who, setWho] = React.useState("");
   React.useEffect(() => { setAsking(false); setWho(""); }, [name]);
   const real = realPolitician(name), known = real ? real.who : own ? "him" : drawnAs(made, name, { hers });
@@ -19,6 +19,6 @@ export function EditLook({ name, you = "", own = false, hers = false, ready = tr
       ? <span role="group" aria-label={`Is ${name} a woman or a man?`} style={{ alignItems: "center", display: "inline-flex", flexWrap: "wrap", gap: "inherit" }}><button type="button" onClick={() => open("her")}>A woman</button><button type="button" onClick={() => open("him")}>A man</button><button type="button" onClick={() => setAsking(false)}>Cancel</button></span>
       : <button type="button" disabled={!ready} title={why || undefined} onClick={() => (known ? open(known) : setAsking(true))}>{real ? (own ? "Edit your portrait" : "Edit their portrait") : own ? "Edit how you look" : "Edit how they look"}</button>}
     {!ready && why ? <small style={{ alignSelf: "center", opacity: 0.75 }}>{why}</small> : null}
-    {who ? <React.Suspense fallback={null}><LookWindow name={name} who={who} you={own ? name : you} made={made} real={real} world={world} date={date} onClose={() => setWho("")} /></React.Suspense> : null}
+    {who ? <React.Suspense fallback={null}><LookWindow name={name} who={who} you={own ? name : you} made={made} real={real} world={world} date={date} born={born} origin={origin} onClose={() => setWho("")} /></React.Suspense> : null}
   </>;
 }

@@ -47,3 +47,7 @@ test("the portrait is their face; the newest of it and a photo is shown, and tak
   assert.equal(now([]), A); assert.equal(now([{ name: "David Cameron", at: 9, picture: B }]), B); assert.equal(now([{ name: "David Cameron", at: 2, picture: B }]), A); assert.equal(now([{ name: "David Cameron", at: 9, picture: "" }]), "");
   assert.ok(photosFrom([], [], [drawn]).cards.has("david cameron")); assert.equal(portraitIn([drawn], "david cameron").look.hair, "short"); assert.equal(portraitIn(null, "x"), null); assert.equal(portraitIn([{ name: "x", what: "{" }], "x"), null);
 });
+test("in Power: a portrait for the listed ones, the editor for the invented ones, and nothing to press for whoever only the record names", () => {
+  const tab = read("../Game/GameUI/power/PoliticiansTab.jsx"); assert.match(tab, /look = \(born && world\) \|\| realPolitician\(person\.name\) \?/); assert.match(tab, /\{look\?\.shown && <EditLook/); assert.doesNotMatch(tab, /person\.real && <EditLook/);
+  assert.equal(realPolitician("Queen Elizabeth II"), null);
+});
