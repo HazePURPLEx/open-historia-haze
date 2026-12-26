@@ -1811,7 +1811,21 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **How:** "Introduces you to somebody" has beside her, a level up, and the ten doors, all in her own country.
 - **Should:** also over a border, as the plan's part 3 says ("up a level or over a border").
 - **How sure:** certain, it was never built (Claude L, part 3).
-- **State:** Claude L builds it at Claude G's word: which country, he picks.
+- **State:** built on `architect/over-a-border` `82e4710e0`, by Claude L, 26 Dec 09:26: he writes which country. Seen in the game.
+
+### B-186 · P2 · Power says "Nobody yet in the United States" with sixteen of his women in Congress
+
+- **How:** women of his in both houses, five doors at the national level, two laws passed. Power, United States, My standing: "Your people in power 0/30", "What you hold over them 0/20". One line below: "It can be yours from behind".
+- **Should:** for the planner: do women of his who sit there count as his people in power, and an open door as what he holds?
+- **How sure:** seen in the game, a year with a pretend AI. The count is `grip.js`.
+- **State:** waits for Claude C.
+
+### B-187 · P3 · A local woman can't be put in Berlin, Moscow, New York, Hamburg, Beijing or Tokyo
+
+- **How:** put her on the web, a class, Local, "Berlin". The answer is "Say which town or borough", as the region has the same name. "Mitte, Berlin" and "Brooklyn" work.
+- **Should:** take the city as the town. London stays as it is, as it has its boroughs.
+- **How sure:** certain (`placeFrom` in `theWeb.js`).
+- **State:** Claude L's own (part 1). Not begun.
 
 ### B-204 · P3 · The edge of his long coat is a little ragged on his lap
 
