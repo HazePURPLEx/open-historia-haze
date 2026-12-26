@@ -55,7 +55,7 @@ Written 26 Dec 12:02. Read this if you take over Game or one of its jobs.
 Written 26 Dec 12:37. Read this if you take over the heads, the scene maker's movement or its speed.
 
 - **His next heads come first, before anything else.** He sends three (a man and dark skin among them, neither tried yet), then about five at a time. Put the `.glb` files in a folder outside the repository, each named `woman-…` or `man-…`, with the front picture of the same name beside it. Then `python3 tools/scene-maker-heads/many.py folder` and `node tools/scene-maker-heads/sheet.mjs --sheet heads.jpg`. All of it stands in `docs/integration/heads/README.md`.
-- **He looks at the sheet, and each head goes on GitHub only on his own yes to that head.** His original files never. What the tool gets wrong is set by hand in `heads.json`.
+- **He looks at the sheet, and each head goes in the game only on his own yes to that head.** The originals may go on `heads/originals`. What the tool gets wrong is set by hand in `heads.json`.
 - **How a head works:** `src/SceneMaker/js/people/heads.js` (on the body, eyes, neck, our hair on it), `head-shape.js` (the face sliders), `page/heads.js` (the editor, Claude I). If anybody changes the colour of our neck in `materials.js`, `neckTone` in `heads.js` has to follow, or an edge shows at the throat.
 - **He has settled:** bald heads with our own hair; mouths shut in talk; Hazel as she is (a stronger relief makes her older: `slopes` 0.4).
 - **Meshy's moves (121):** its library's are Meshy's own and not clearly allowed on a public GitHub; those he makes with "Text to Motion" would be his. He has been told, and hasn't chosen. The trial that puts them on our body is on `heads/moves-trial`, for whoever builds it.
@@ -65,8 +65,8 @@ Written 26 Dec 12:37. Read this if you take over the heads, the scene maker's mo
 ## He has been asked, no answer yet
 The list stands at the top of [BOARD.md](BOARD.md), under Waiting on you.
 
-## Not on GitHub, on purpose
-**His original Meshy files.** Seraphina's is in Alpha's chat, Sophie's and Hazel's in Claude E's. The finished heads of Sophie and Hazel are in the branches; the originals are needed only to make one of them again. Seraphina isn't made into a head yet, and has her hair on. He should have all three on his PC.
+## His original Meshy files
+**On GitHub since 26 December, by his own word to Claude E at 15:43 ("they are mine anyway i dont mind sharing them"):** Sophie and Hazel, on the branch `heads/originals`, 108 MB. It stands apart and is never merged into the game; a plain `git fetch` takes it along once. Moves from Meshy's own library are taken out of a file first, as they are Meshy's. Seraphina's is only in Alpha's chat; she isn't made into a head yet, and has her hair on.
 
 ## Left weak
 [BUGS.md](BUGS.md). Newest: B-485 and B-486 (Sophie's head and the extras), B-482 and B-483 (the map). The Mac installer of 25 December was cancelled; look whether the one of 26 December came through.
