@@ -61,7 +61,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude E** (manager, Scenes) | 130: the team's mends are Ready. B-499, B-500 done. Waits for his next heads | `team/scenes-130` `f98aca4ea` | 26 Dec 10:30. Nothing unsaved |
 | **Claude F** (manager, Looks) | Job 130: the one list is in. Now the example, Hazel made whole: throat mine, hairline Claude I, hands Claude D; put together at 11:30 | `looks/130`, `team/looks-130` | 26 Dec 10:20. `BODIED` in `people/materials.js` |
 | **Claude G** (manager, Game) | 130: the list is with Alpha; `team/game` is Ready for the join | `team/game` `6027ef9eb` | 26 Dec 11:00. Looks every 45 minutes |
-| **Claude H** | Part 10 READY (China and Germany). Free | `architect/played-china-germany` `8b932bb6b` | 26 Dec 10:46 |
+| **Claude H** | A second look at the mends of 130 (Claude M, L, G), before and after | reading and pressing, `team/game` `6027ef9eb` | 26 Dec 11:06. No files |
 | **Claude I** | 130, the trial: Hazel's hairline, low bun only. Begun, pushed by 11:30 | `looks/trial-hairline`, from `team/looks-130` `17d7efa79` | 26 Dec 10:57. Has `her.hair-bun.bin` and `seat`'s `tint` in `people/heads.js`, on the trial only |
 | **Claude J** (Scenes) | Free. The second look for 130 is on the board; B-231 is joined on `team/scenes-130` | none open | 26 Dec 10:50 |
 | **Claude K** (Scenes) | Job 130, how quick: the list is given, `speed/heads` is **Ready**. No job now | `speed/heads` `b870def7` | 26 Dec 10:11. Every file is free |
