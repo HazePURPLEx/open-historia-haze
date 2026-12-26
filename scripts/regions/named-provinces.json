@@ -550,5 +550,18 @@
   "North-East Macedonia": "Kumanovo,Kratovo,Kriva Palanka",
   "South-East Macedonia": "Strumica,Radovis,Gevgelija",
   "Vardar": "Veles,Sveti Nikole,Kavadarci"
+ },
+ "Slovenia": {
+  "Central Slovenia": "Ljubljana,Kamnik",
+  "Drava Region": "Maribor,Ptuj,Slovenska Bistrica",
+  "Savinja Region": "Lasko,Velenje",
+  "Upper Carniola": "Radovljica,Bovec",
+  "Southeast Slovenia": "Crnomelj,Trebnje,Kocevje,Ribnica",
+  "Gorizia Region": "Tolmin,Ajdovscina",
+  "Mura Region": "Murska Sobota",
+  "Coastal-Karst": "Koper,Sezana,Materija",
+  "Lower Sava": "Brezice",
+  "Slovene Carinthia": "Dravograd",
+  "Inner Carniola": "Postojna,Ilirska Bistrica,Cerknica,Pivka"
  }
 }

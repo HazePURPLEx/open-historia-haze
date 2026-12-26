@@ -416,10 +416,10 @@
  "Ireland": {
   "people": "24 April 2016, the census: 4,761,865",
   "out": "%, first quarter of 2016, CSO's household survey, of the region a county is in (eight in all; https://enterprise.gov.ie/en/publications/publication-files/county-employment-overview.pdf); Tipperary, in two of them, by its people",
-  "made": "euros a head at basic prices, 2015, CSO (County Incomes and Regional GDP 2015, table 9c), of the region a county is in. CSO keeps Dublin's and the South-West's (Cork, Kerry) back, as single firms could be known by them: the two together, from the 63,179 of all the south and east",
+  "made": "euros a head at basic prices, 2015, CSO (County Incomes and Regional GDP 2015, table 9c), of the region a county is in. CSO keeps Dublin's and the South-West's (Cork, Kerry) back, as single firms could be known by them: the two together are 82,907, from the 63,179 of all the south and east, shared out by what CSO gave apart for 2014 (62,594 and 47,036)",
   "regions": {
-   "County Dublin": [1347359, 6.9, 82907],
-   "County Cork": [542868, 7.7, 82907],
+   "County Dublin": [1347359, 6.9, 90532],
+   "County Cork": [542868, 7.7, 68030],
    "County Galway": [258058, 10.2, 29677],
    "County Kildare": [222504, 5.9, 36091],
    "County Meath": [195044, 5.9, 36091],
@@ -427,7 +427,7 @@
    "County Tipperary": [159553, 10.5, 35285],
    "County Donegal": [159192, 8.6, 19060],
    "County Wexford": [149722, 12.5, 33039],
-   "County Kerry": [147707, 7.7, 82907],
+   "County Kerry": [147707, 7.7, 68030],
    "County Wicklow": [142425, 5.9, 36091],
    "County Mayo": [130507, 10.2, 29677],
    "County Louth": [128884, 8.6, 19060],
@@ -503,6 +503,25 @@
    "North-East Macedonia": [176231, 43.2, 164161],
    "South-East Macedonia": [173552, 16.7, 315717],
    "Vardar": [152917, 24.5, 291516]
+  }
+ },
+ "Slovenia": {
+  "people": "2015, Statistical Office of Slovenia (Regions in Figures, the 2015 data: https://dlib.si/stream/URN:NBN:SI:DOC-856BITK4/f34d6e38-46c9-4460-9d39-503d8687f1a8/TEXT)",
+  "out": "%, 2015, the same book (9.0 in all); brought to the country's own figure of 2016 (outTo), 8.0",
+  "outTo": true,
+  "made": "euros a head, 2015, the same book; Savinjska and Zasavska together by their people",
+  "regions": {
+   "Central Slovenia": [535375, 7.3, 26418],
+   "Drava Region": [322545, 11.0, 15456],
+   "Savinja Region": [311804, 10.5, 15902],
+   "Upper Carniola": [203929, 6.9, 16437],
+   "Southeast Slovenia": [142356, 9.8, 17941],
+   "Gorizia Region": [118196, 7.7, 17135],
+   "Mura Region": [116434, 12.5, 12437],
+   "Coastal-Karst": [112942, 9.3, 18738],
+   "Lower Sava": [75727, 6.0, 15614],
+   "Slovene Carinthia": [71218, 9.7, 15103],
+   "Inner Carniola": [52551, 9.0, 13792]
   }
  }
 }

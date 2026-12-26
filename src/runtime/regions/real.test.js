@@ -47,6 +47,7 @@ test("a story's names for places find their province", () => {
   assert.deepEqual(["Oslo", "Bergen", "Tromsø", "Lofoten", "Lillehammer", "Svalbard"].map((name) => found(name)), ["Oslo City", "Hordaland", "Troms", "Nordland", "Oppland", "Svalbard"].map((name) => `Norway|${name}`));
   assert.deepEqual(["Dublin", "Cork", "Donegal", "Connemara", "Killarney", "Drogheda"].map((name) => found(name)), ["Dublin", "Cork", "Donegal", "Galway", "Kerry", "Louth"].map((name) => `Ireland|County ${name}`));
   assert.deepEqual(["Zurich", "Geneva", "Basel", "Lugano", "Davos", "Zermatt", "Zug"].map((name) => found(name)), ["Zurich", "Geneva", "Basel and Aargau", "Ticino", "Grisons", "Valais", "Lucerne and Zug"].map((name) => `Switzerland|${name}`));
+  assert.deepEqual(["Ljubljana", "Maribor", "Bled", "Piran", "Celje"].map((name) => found(name)), ["Central Slovenia", "Drava Region", "Upper Carniola", "Coastal-Karst", "Savinja Region"].map((name) => `Slovenia|${name}`));
   // (Britain's North West is still Britain's.)
   assert.equal(found("North West", "United Kingdom"), "United Kingdom|North West");
 });
