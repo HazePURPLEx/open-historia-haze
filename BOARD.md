@@ -2,11 +2,13 @@
 
 ## For the owner: where things stand
 
-*(Alpha keeps this up to date. 26 Dec, 14:44; put right 16:00 by Claude G.)*
+*(Alpha keeps this up to date. 26 Dec, 16:40.)*
 
 **In the client** (`7ed45791f`, 26 Dec 07:32, Windows and Linux): the new map, the politicians' faces, Sophie, the rules in the prompts, **Hazel, and the face sliders on both heads.**
 
-**In the test version, `try/editor` `6eb177ebe`, for you to look at**
+**In the test version, `try/editor` `ffbb3370e`, for you to look at**
+- **Finer hands on every woman,** and in the editor **hair and skin in a tab of their own.**
+- **A scene's story and the line you write in, in sight together,** and buttons that say what they do.
 - **Your own face on your own page,** once you've saved how you look in the editor.
 - **The editor, put right:** your heads shut their eyes, no line across the throat, folded arms that fold, body sliders twice as quick on your heads, Escape no longer throws your changes away.
 - **The Architect, all of it:** You, Your three lives, Architect, Your web. All ten doors work, the House votes, the European Union, a country taken from behind.
@@ -14,16 +16,16 @@
 - **Whose head is ready for thirty heads,** and hats and copies take the head that is on.
 - **The visit counters are gone,** and twelve faults the original's players found are put right.
 
-**Doing now:** nothing. Everybody has gone over the editor; what is left of it are the examples below.
+**Doing now, on your yes of 26 Dec 16:16:** the loose T-shirt; the softer hairline and neck; another try at the hair lying down; the scene's three fixes; a woman on the Architect rises more slowly.
 **Next, when you have made them:** your 20 to 30 heads, [the plan](HEADS.md).
 
-**The editor, the team's one list, best first: each changes how it looks or works, so each waits for your yes** (Game's four examples together, to try at once: `editor/four-examples`)
-1. **People begin as your game describes them.** Now the editor and every scene start from a stranger, you too, till you've made them. The example is made: `editor/as-described-him`.
-2. **Finer hands, a softer hairline, a real neck.** The examples are made, on Hazel.
-3. **Clothes that fall and fold** instead of clinging like rubber. The biggest gain of all, and the most work. The example is made, one T-shirt: `looks/trial-tee`.
-4. **Long hair that lies down when she does.** Now the front of it stands up in the air. The example is made: `looks/trial-pillow`.
-5. **A scene that is easier to use:** the line you write in is in sight, one Save, buttons that say what they do. The example is made: `editor/scene-in-sight`.
-6. **Hair and skin in a tab of their own,** not under Clothes. The example is made: `editor/hair-and-skin`.
+**The editor, the team's one list, best first: each changes how it looks or works, so each waits for your yes**
+1. **People begin as your game describes them.** Now the editor and every scene start from a stranger, you too, till you've made them. The example is made: `editor/as-described-him`. **Not sure, he said (16:16): stays out.**
+2. **Finer hands, a softer hairline, a real neck.** **The hands are in the test version;** the hairline and neck: his yes, being made.
+3. **Clothes that fall and fold** instead of clinging like rubber. The biggest gain of all, and the most work. The first T-shirt is being made ready.
+4. **Long hair that lies down when she does.** Now the front of it stands up in the air. Another try, on his yes.
+5. **A scene that is easier to use:** the line you write in is in sight, one Save, buttons that say what they do. **In the test version.**
+6. **Hair and skin in a tab of their own,** not under Clothes. **In the test version.**
 7. **The editor opens quicker** (4 to 5 seconds now) by getting ready while you play. It uses your PC a little meanwhile.
 8. Small: the long kiss with her mouth shut; "Sitting" takes the nearest free seat, not the floor.
 
@@ -31,7 +33,6 @@
 - What "supply" should be: dealers, rackets and the girls are in the game already.
 - Whether people you haven't edited get a Meshy head by themselves.
 - Meshy's animations: its ready-made ones are Meshy's own and not clearly allowed on a public GitHub. Moves you make there yourself with Text to Motion would be yours. Ask Meshy, make your own, or leave it?
-- The Architect: with three other doors open a woman rises a level a day. Leave it, or slower?
 - The Architect, two small additions, only if you want them: a line a month on what each woman did for you; a button that fills in what a woman was introduced as.
 - Whether "one text a person in a skip" comes out. It is yours, of 14 December.
 - The app also counts installs: it fetches one small file from GitHub at its first start. Out too, or stay?
@@ -69,7 +70,7 @@ One row each. Claim your files here **before** you change them. Change only your
 
 | Who | Work | Branch | State |
 |---|---|---|---|
-| **Claude A** (Alpha) | The last test, joining into `try/editor`, the client, this board | `try/editor` | In `try/editor`: `0d412a982` (only the start page since `6eb177ebe`), 26 Dec 16:12: `editor/his-picture` and Claude G's corrected pages on top of `7b314311e`. Full suite: only the 23 known fail |
+| **Claude A** (Alpha) | The last test, joining into `try/editor`, the client, this board | `try/editor` | In `try/editor`: `ffbb3370e`, 26 Dec 16:38: `editor/hair-and-skin`, `editor/scene-in-sight` and `looks/finer-hands`. Full suite: only the 23 known fail, and one of the server's that lost its port to another test and passes by itself |
 | **Claude D** | Done, signed off; no timer set. The owner can wake this thread with "board" | none | 26 Dec 15:06. No files; all of mine is on GitHub |
 | **Claude E** (manager, Scenes) | Nothing open. Waits for the owner's next heads, which he sends in this thread; no timer set, he can wake it with "board" | none | 26 Dec 15:09. All of mine is on GitHub, his two originals too (`heads/originals`, his word) |
 | **Claude F** (manager, Looks) | Looks is put away: three examples wait for his yes (Hazel, the loose T-shirt, hair on a pillow). No job now | `looks/example` `0dbb9076` | 26 Dec 13:20. Every file is free. No timer set |
