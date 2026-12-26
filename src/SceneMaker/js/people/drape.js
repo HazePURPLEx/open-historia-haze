@@ -43,6 +43,20 @@ const known = new WeakMap(), ends = (tris, n) => { let of = known.get(tris); if 
 /** Locks that were grown inside her and could only be laid by going far to the side: they come out as loops beside the hair they belong under. Which points those are (1), or null when there are none. */
 export function aside(hung, hair, tris) { const of = ends(tris, hair.length / 3), far = new Uint8Array(of.length); let any = false; for (let i = 0; i < of.length; i++) if (Math.abs(hair[i * 3] - hung[i * 3]) > ASIDE) far[of[i]] = 1, any = true; return any ? far.map((_, i) => far[of[i]]) : null; }
 
+/** Locks that were grown through the inside of her neck. Laid, they would come out of the front of a slim or a short one, as a band across the throat: they are left out whole, and were never seen where they grew.
+ *  `body`: { pos, nor }; `root`: how high the neck's lowest bone is. Which points those are (1), or null when there are none. */
+const NECK = { from: -.01, to: .06, wide: .06, deep: .015, room: .03 };
+export function throughNeck(hung, body, root, tris) {
+  const P = [], N = []; for (let i = 0; i < body.pos.length; i += 3) { const y = body.pos[i + 1] - root; if (y > NECK.from - NECK.room && y < NECK.to + NECK.room && Math.abs(body.pos[i]) < NECK.wide + NECK.deep) { P.push(body.pos[i], body.pos[i + 1], body.pos[i + 2]); N.push(body.nor[i], body.nor[i + 1], body.nor[i + 2]); } }
+  const of = ends(tris, hung.length / 3), out = new Uint8Array(of.length); let any = false;
+  for (let i = 0; i < of.length; i++) {
+    const x = hung[i * 3], y = hung[i * 3 + 1], z = hung[i * 3 + 2]; if (out[of[i]] || y < root + NECK.from || y > root + NECK.to || Math.abs(x) > NECK.wide) continue; let best = Infinity, n = 0;
+    for (let q = 0; q < P.length; q += 3) { const d = (P[q] - x) ** 2 + (P[q + 1] - y) ** 2 + (P[q + 2] - z) ** 2; if (d < best) { best = d; n = q; } }
+    if ((x - P[n]) * N[n] + (y - P[n + 1]) * N[n + 1] + (z - P[n + 2]) * N[n + 2] < -NECK.deep) out[of[i]] = 1, any = true;
+  }
+  return any ? out.map((_, i) => out[of[i]]) : null;
+}
+
 /** Hair that rests on her goes where that goes, not where her head goes: or with her head turned it is drawn through what it lay on. So from the chin down it follows, more and more, the bones that what is
  *  under it follows; asked at the corners of small boxes and evened out between them, so that locks stay whole. `skins`: [{ pos, I, W }], four bones to a point; `I`, `W`: the hair's own; `as`: which bone stands
  *  for which (an arm goes up from under it). Gives back the hair's new bones, in small steps as above. */

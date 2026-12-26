@@ -1,5 +1,5 @@
 // One person's body: the sliders moved into one shape, once, whenever they change. Then plain skinning.
-import { shapesOf } from "./names.js";
+import { shapesOf } from "./names.js"; import { nape } from "./nape.js";
 
 /** Smooth outward direction at every point, from the triangles round it. */
 export const normals = (pos, tri, out, more) => {
@@ -51,6 +51,8 @@ export class Figure {
     for (let i = 0; i < this.n; i++) { const y = P[i * 3 + 1] - ay, z = P[i * 3 + 2] - az, w = 1 - soft((y + .005) / .05); if (w <= 0) continue; const t = soft((z - bz + .022) / .044); ids.push(i); go.push(w * ((1 - t) * (c * y - s * z - y) + t * dy), w * ((1 - t) * (s * y + c * z - z) + t * dz)); }
     return this.heels = { angle, ids, go };
   }
+  /** The slope from neck to shoulder, worked out once on the body as it is with every slider in the middle. */
+  #nape() { const { data, meta } = this, pos = Float32Array.from(data.pos), root = data.joints.slice(meta.bones.indexOf("neck01") * 6, meta.bones.indexOf("neck01") * 6 + 3); meta.ends.forEach((e, i) => { if (!e.always) return; const ix = data[`m${i}i`], d = data[`m${i}d`]; for (let j = 0; j < (ix ? ix.length : pos.length / 3); j++) for (let c = 0; c < 3; c++) pos[(ix ? ix[j] : j) * 3 + c] += d[j * 3 + c] * 1e-4; for (let c = 0; c < 3; c++) root[c] += data.jointEnds[i * data.joints.length + meta.bones.indexOf("neck01") * 6 + c]; }); return nape(meta.who, pos, normals(pos, this.tri, new Float32Array(pos.length)), root); }
   /** k: how far each end of each slider is pulled. Height is last: found so that the crown is just as high as asked. */
   set(shape) {
     const { data, meta, k, move, n } = this, want = {};
@@ -71,6 +73,7 @@ export class Figure {
     if (Math.abs(miss) > 5e-4) add(e, k[e] = miss / per);
     const drop = (this.lift || 0) - (data.pos[meta.sole * 3 + 1] + move[meta.sole * 3 + 1]);
     for (let i = 0; i < n; i++) move[i * 3 + 1] += drop;
+    const { ids, go } = data.nape ??= this.#nape(); for (let i = 0; i < ids.length; i++) for (let c = 0; c < 3; c++) move[ids[i] * 3 + c] += go[i * 3 + c];   // (the slope from the neck to the shoulders: nape.js)
     if (this.sculpt) for (let i = 0; i < move.length; i++) move[i] += this.sculpt[i];   // (shaped by hand: sculpt.js. How tall they are, and their bones, are the body's own)
     for (let i = 0; i < move.length; i++) this.pos[i] = data.pos[i] + move[i];
     const up = this.heeled(this.heel); if (up) up.ids.forEach((i, k) => { this.pos[i * 3 + 1] += up.go[k * 2]; this.pos[i * 3 + 2] += up.go[k * 2 + 1]; });
