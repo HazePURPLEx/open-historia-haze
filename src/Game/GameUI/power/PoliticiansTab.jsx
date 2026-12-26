@@ -8,6 +8,7 @@ import React, { useState } from "react";
 import { diffGameDays, formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { askAdvisor } from "../../../runtime/quickCommands.js";
 import { mix } from "../../PoliticalMap/paint.js";
+import { EditLook } from "../editLook.jsx";
 import { FacePick, PhotoOr } from "../people/FacePhoto.jsx";
 import { openPersonPage, openTextsWith } from "../personOpen.js";
 
@@ -49,6 +50,7 @@ export function PersonPage({ person, listens, famous = false, date = "", onBack 
           {person.met
             ? <><button type="button" data-strong="" onClick={() => openTextsWith({ name: person.name, role: person.role })}>Message them</button><button type="button" onClick={() => openPersonPage(person.name)}>Their page in your circle</button></>
             : <button type="button" data-strong="" onClick={() => askAdvisor(`I find a way to meet ${person.name}, ${person.role}.`)}>Get to meet them</button>}
+          {person.real && <EditLook name={person.name} />}
         </div>
       </div>
       <Stands person={person} />

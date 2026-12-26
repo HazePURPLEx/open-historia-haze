@@ -19,6 +19,7 @@
 //
 // What they think of him, what they owe and whether they are his are kept on their own circle card once he has met them, never
 // here. Once he has, this only says who they were. Pure.
+import { plainName } from "../circle.js";
 import { addGameDays, diffGameDays, isGameDate } from "../gameDates.js";
 import { AMERICA } from "./america.js";
 import { BRITAIN } from "./britain.js";
@@ -27,6 +28,7 @@ import { DOINGS, tradeOf } from "./doings.js";
 import { FRANCE } from "./france.js";
 import { GERMANY } from "./germany.js";
 import { asOf } from "./later.js";
+import { WOMEN } from "./people.js";
 import { RUSSIA } from "./russia.js";
 import { SAUDI_ARABIA } from "./saudi.js";
 
@@ -41,6 +43,13 @@ export const castOf = (country, date = "", votes = {}) => { const cast = CASTS[c
 // Where somebody of that name is in power, "" for nobody.
 export const inPowerWhere = (name) => { const said = String(name ?? "").trim().toLowerCase(); return (said && Object.entries(CASTS).find(([, cast]) => cast.some((one) => one.name.toLowerCase() === said))?.[0]) || ""; };
 export const inPowerNamed = (name) => { const said = String(name ?? "").trim().toLowerCase(); return said ? Object.values(CASTS).flat().find((one) => one.name.toLowerCase() === said) || null : null; };
+
+// The real politicians among them, of every country: they get a portrait or a photo, and are in no scene of the scene maker (page/portrait.js). It goes by this
+// list's own names and by nothing else: nobody guesses who is real (his word, 2026-12-25). `realPolitician`: whoever has that name, with or without a title
+// in front of it, as { id, name, who: "him" | "her", country }, or null.
+const REAL = new Map(Object.entries(CASTS).flatMap(([country, cast]) => cast.filter((one) => one.real).map((one) => [one.name.toLowerCase(), Object.freeze({ id: one.id, name: one.name, who: WOMEN.includes(one.id) ? "her" : "him", country })])));
+export const REAL_POLITICIANS = REAL.size;
+export const realPolitician = (name) => { const said = String(name ?? "").replace(/\s+/g, " ").trim(); return REAL.get(said.toLowerCase()) || REAL.get(plainName(said).toLowerCase()) || null; };
 
 // What they have been doing lately, newest first: [{ date, text }]. Worked out from the day, never stored, and the same however often
 // it is read: one thing a fortnight. Their own lines come first and then every third time while there are any, their trade's between

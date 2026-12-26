@@ -2,6 +2,7 @@
 // From somebody's page in People, and from his own on You (GameUI/editLook.jsx): the maker with nobody but them in it, to change how they look.
 // Asked before it can be pressed, by the scene's own check (sceneGate.js): a grown-up by their records, and nothing else (his word, 2026-12-25). The maker holds a man and a woman; the seat that isn't theirs is empty (`away`).
 import { ageOn } from "./ages.js";
+import { realPolitician } from "./inPower/index.js";
 import { sceneGate } from "./sceneGate.js";
 
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -10,7 +11,9 @@ export const ADULT_ONLY = "Put their age on their card first.";
 export const OWN_AGE_FIRST = "Put your date of birth on the You screen first.";
 const ownAge = (born, date) => { const age = ageOn(born, date); return Number.isFinite(age) && age !== null ? age : null; };
 // { shown, ready, why }: whether the press is there at all, and whether it can be pressed. An age that isn't known, theirs or his, is asked for.
+// (A real politician has a portrait instead, a face and everyday clothes and in no scene, so no age is asked for: GameUI/editLook.jsx.)
 export const canEditLook = (world, name, date) => {
+  if (realPolitician(name)) return { shown: true, ready: true, why: "" };
   const his = ownAge(world?.character?.born, date);
   // (His own missing is all the check would say: whether they may be there at all is asked as if he were grown up, and he waits for his.)
   const gate = sceneGate(his === null ? { ...world, character: { ...world?.character, born: "1900-01-01" } } : world, [name], { date, ageOnly: true });

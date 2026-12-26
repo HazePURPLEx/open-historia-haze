@@ -2,12 +2,32 @@
 // Fetched when it is pressed (editLook.jsx), and not before: it brings the maker's own words with it.
 import React from "react";
 import { aloneIn } from "../../runtime/lookAlone.js";
-import { agesIn, hereNow } from "../../runtime/sceneMoves.js";
+import { madeLists } from "../../runtime/makerKeep.js";
+import { portraitIn } from "../../runtime/personPhotos.js";
+import { resolveStockCountryCode } from "../../runtime/polityIdentity.js";
+import { agesIn, hereNow, madeFor } from "../../runtime/sceneMoves.js";
+import { freshPortrait, portraitPerson } from "../../SceneMaker/js/page/portrait.js";
 import { anybody } from "../../SceneMaker/js/people/anybody.js";
 import { SceneMakerWindow } from "./sceneStage.jsx";
 
+// A real politician's portrait begins as he drew it last, else as he made them before there were portraits, else with a face of their own.
+const YEARS = 52;
+const portraitOf = ({ real, portraits, made, world, date }) => {
+  const { name, who, country } = real, was = portraitIn(portraits, name) || madeFor(made, name, who), age = agesIn(world, date)(name);
+  const one = was ? portraitPerson({ ...was, who }) : freshPortrait(who, anybody(who, name, { age: Number(age) >= 18 ? age : YEARS, from: resolveStockCountryCode(country) || "" }));
+  return aloneIn({ [who]: who === "him" ? { name, npc: name, ...one } : [{ name, npc: name, ...one }] }, who);
+};
+function PortraitWindow({ real, you, made, world, date, onClose }) {
+  const [portraits, setPortraits] = React.useState(null);
+  React.useEffect(() => { let on = true; madeLists.load("portraits").catch(() => []).then((list) => { if (on) setPortraits(list); }); return () => { on = false; }; }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- as it was when he pressed: a save in there must not begin it again
+  const here = React.useMemo(() => portraits && portraitOf({ real, portraits, made, world, date }), [portraits]);
+  return here ? <SceneMakerWindow you={you} only="portrait" here={here} onClose={onClose} /> : null;
+}
+
 // `you`: his own name; `name`: whose look; `who`: "him" or "her", which of the maker's two they are; `made`: his people as he has made them.
-export default function LookWindow({ name, who, you, made, world, date, onClose }) {
+export default function LookWindow({ real = null, ...rest }) { return real ? <PortraitWindow real={real} {...rest} /> : <LooksWindow {...rest} />; }
+function LooksWindow({ name, who, you, made, world, date, onClose }) {
   const here = React.useMemo(() => {
     const ageOf = agesIn(world, date), one = hereNow({ made, you: who === "him" ? name : "", names: who === "him" ? [] : [name], ageOf });
     // A man nobody has made yet looks as his name gives him, as a woman does (people/anybody.js), and not like the man of the ready scenes.

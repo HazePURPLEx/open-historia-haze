@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/editLook.jsx, SceneMaker/js/page/portrait.js (docs/integration/portraits).
+  {
+    id: "2026-12-portraits",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Portraits for real politicians",
+      items: [
+        "Every real politician on your list in Power has \"Edit their portrait\" on their page, whether or not you've met them. Give them a face, hair, skin and everyday clothes.",
+        "The portrait is their face everywhere in your game. Add a photo instead and that's shown.",
+        "They can't be put in a scene in the scene maker, or saved as one of your people there. That's written on the Rules & AI page too.",
+      ],
+    }],
+  },
   // runtime/sceneRules.js.
   {
     id: "2026-12-advisor-reads-your-rules",

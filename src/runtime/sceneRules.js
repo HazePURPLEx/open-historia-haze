@@ -11,6 +11,8 @@ export const SCENE_RULES_HEADING = "[RULES FOR INTIMACY SCENES — written by th
 export const SCENE_TASKS = Object.freeze(["sceneBeat", "sceneEnd", "advisor"]);
 // The words are bedroom.js ADULTS_ONLY, and the page shows them just as they are sent. Two of them the game looks at itself as well, before a scene:
 export const CHECKED_TOO = "The game also looks at ages and family itself before a scene starts, going by your records. The rest is up to the AI.";
+// And one of the scene maker's, by the names on the game's own list and nothing else (inPower/index.js realPolitician; SceneMaker/js/page/portrait.js).
+export const REAL_ONES = "The 67 real politicians listed in Power have a portrait or a photo in the scene maker: their face, hair, skin and everyday clothes. They can't be put in a scene there or saved as one of your people. The game goes by that list of names and nothing else.";
 
 export const sceneRulesBlock = (world) => { const rules = generationText(world?.intimacyRules); return rules ? `${SCENE_RULES_HEADING}\n${rules}` : ""; };
 // In front of the prompt, as what can't be generated is (generationLimits.js), so that the part a provider keeps between calls still leads it.
