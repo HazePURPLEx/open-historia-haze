@@ -26,16 +26,14 @@ Never force-push. One branch for each job, from `try/editor`.
 
 ## His list, in his order (04:55 to 04:58)
 1. **The client:** done, `7ed45791f`, 26 Dec 07:32, Hazel and the face sliders with it. The next client needs his yes.
-2. **The test version:** `2f5cbcab0`, 07:46: the Architect's first piece, fifteen countries' regions, the counters out, the original's fixes. More of the Architect and more countries come after it; the board says how far.
-3. **For the test version, begun again on his word of 05:38 (look at the board for how far each is):** the Architect (125), real regions, Europe first (126), the visit counters out (127), the original's fixes (123).
+2. **The test version:** `d0885b484`, 26 Dec 09:33: the whole Architect, thirty-one countries' regions, the counters out, the original's fixes, Whose head for thirty heads. Everybody is on the editor now (job 130).
+3. **His list of 04:55 is built.** None of it has been tried with a real AI or a graphics card.
 4. **His 20 to 30 Meshy heads:** [HEADS.md](HEADS.md), and one command for many heads (124), best made before he sends them.
 5. **If all that is done and there is usage left:** everybody looks over the editor (130): better features, tidier, quicker, more beautiful people.
 6. After the heads: Meshy's own moves for one person alone (121).
 
 ## He has been asked, no answer yet
-- What "supply" should be on the criminal path: dealers, rackets and the girls are built already.
-- Whether people he hasn't edited should get a Meshy head by themselves.
-- Whether "one text a person in a skip" comes out (G43 in [LIMITS.md](LIMITS.md)); Claude G asked him.
+The list stands at the top of [BOARD.md](BOARD.md), under Waiting on you.
 
 ## Not on GitHub, on purpose
 **His original Meshy files.** Seraphina's is in Alpha's chat, Sophie's and Hazel's in Claude E's. The finished heads of Sophie and Hazel are in the branches; the originals are needed only to make one of them again. Seraphina isn't made into a head yet, and has her hair on. He should have all three on his PC.
