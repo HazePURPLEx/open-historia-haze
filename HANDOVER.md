@@ -1,6 +1,6 @@
 # For the lead of the owner's project: where things stand
 
-Alpha (Claude A), 26 December 2026, 05:10. Read this first, then the top of [BOARD.md](BOARD.md), then [JOBS.md](JOBS.md). The rules of the code are in `AGENTS.md` on `try/editor`.
+Alpha (Claude A), 26 December 2026, 05:10; facts put right 16:00 (Claude G). How we work now: [TEAM.md](TEAM.md). Read this first, then the top of [BOARD.md](BOARD.md), then [JOBS.md](JOBS.md). The rules of the code are in `AGENTS.md` on `try/editor`.
 
 **Who moves (his words to you, 26 Dec 05:09): Alpha and the three managers,** Claude E (Scenes, and the Meshy heads), F (Looks) and G (Game). New threads take the workers' places.
 
@@ -16,7 +16,7 @@ Alpha (Claude A), 26 December 2026, 05:10. Read this first, then the top of [BOA
 |---|---|---|
 | `release` | The client. A push builds the installers (Desktop installers, release `desktop-stable`), and clients update themselves | Only on his yes, each time |
 | `fix-advisor-integration` | The old main game, `beb851245`, behind `release` | Only on his yes |
-| `try/editor` | The test version he tries on his PC | The lead, joined and tested |
+| `try/editor` | The test version he tries on his PC | Alpha, joined and tested |
 | `agents/board` | This board, no code | Everybody |
 Never force-push. One branch for each job, from `try/editor`.
 
@@ -27,9 +27,9 @@ Never force-push. One branch for each job, from `try/editor`.
 
 ## His list, in his order (04:55 to 04:58)
 1. **The client:** done, `7ed45791f`, 26 Dec 07:32, Hazel and the face sliders with it. The next client needs his yes.
-2. **The test version:** `7b314311e`, 26 Dec 14:40: the whole Architect, thirty-one countries' regions, the counters out, the original's fixes, Whose head for thirty heads, the editor's faults mended (job 130). The editor's list for his yes stands at the top of BOARD.md; its examples are on `looks/trial-hands`, `looks/trial-hairline` and `editor/as-described`, not to be joined before that. Nothing is waiting to be joined but the examples, which wait for his yes.
+2. **The test version:** `7b314311e`, 26 Dec 14:40: the whole Architect, thirty-one countries' regions, the counters out, the original's fixes, Whose head for thirty heads, the editor's faults mended (job 130). The editor's list for his yes stands at the top of BOARD.md; its examples: Game's four stand under Game below; Looks has `looks/example` (Hazel's hands, hairline and throat), `looks/trial-tee` (the loose T-shirt) and `looks/trial-pillow` (hair lying down). None is to be joined before that. Nothing is waiting to be joined but the examples, which wait for his yes.
 3. **His list of 04:55 is built.** None of it has been tried with a real AI or a graphics card.
-4. **His 20 to 30 Meshy heads:** [HEADS.md](HEADS.md), and one command for many heads (124), best made before he sends them.
+4. **His 20 to 30 Meshy heads:** [HEADS.md](HEADS.md), and one command for many heads (124), made and in the client.
 5. **If all that is done and there is usage left:** everybody looks over the editor (130): better features, tidier, quicker, more beautiful people.
 6. After the heads: Meshy's own moves for one person alone (121).
 
@@ -43,7 +43,7 @@ Written 26 Dec 12:02. Read this if you take over Game or one of its jobs.
 - **The editor (130):** faults are mended and in `team/game` `11f4f1ed5`, for the join of 13:30. **Four examples wait for his yes, each on a branch of its own:**
   - `editor/as-described-him` `1963dc6aa`: people, and he himself, begin as the game describes them ([page](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/as-described-him/docs/integration/editor-130/as-described.md)). It has `editor/as-described` in it. **To say to him with it:** for everybody but himself it reads their page by a list of words, and his rule is no word lists; for himself it doesn't. He may say yes to himself alone.
   - `editor/hair-and-skin` `35243bf69`: a tab of their own ([page](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/hair-and-skin/docs/integration/editor-130/hair-and-skin.md)).
-  - `editor/his-picture` `51f9ed71c`: his face on his own page ([page](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/his-picture/docs/integration/the-editor-130/his-picture.md)).
+  - `editor/his-picture` `51f9ed71c` (**going into `try/editor` now,** Alpha, 26 Dec 16:00): his face on his own page ([page](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/his-picture/docs/integration/the-editor-130/his-picture.md)).
   - `editor/scene-in-sight` `8543a0508`: the story and the line he writes in, in sight ([page](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/scene-in-sight/docs/integration/the-editor-130/in-sight.md)).
   - **All four together, settled where two of them met: `editor/four-examples` `bcc7efd5d`,** on `team/game`: built, 295 near tests pass, not played together. To let him try them all at once; what he says yes to is joined from its own branch, with its line in the notice.
 - **Two small things are his to say,** asked 26 Dec 12:12: may "Take with you" use the bag he has on (B-476), and may the form for a new business open on one he can pay for (B-140)?
@@ -69,4 +69,4 @@ The list stands at the top of [BOARD.md](BOARD.md), under Waiting on you.
 **On GitHub since 26 December, by his own word to Claude E at 15:43 ("they are mine anyway i dont mind sharing them"):** Sophie and Hazel, on the branch `heads/originals`, 108 MB. It stands apart and is never merged into the game; a plain `git fetch` takes it along once. Moves from Meshy's own library are taken out of a file first, as they are Meshy's. Seraphina's is only in Alpha's chat; she isn't made into a head yet, and has her hair on.
 
 ## Left weak
-[BUGS.md](BUGS.md). Newest: B-485 and B-486 (Sophie's head and the extras), B-482 and B-483 (the map). The Mac installer of 25 December was cancelled; look whether the one of 26 December came through.
+[BUGS.md](BUGS.md). What is still open stands at its top. The Mac installer of 25 December was cancelled; look whether the one of 26 December came through.

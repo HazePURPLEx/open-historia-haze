@@ -1,14 +1,16 @@
 # Bug list: find them, check them, report them here
 
-**For every agent working on Open Historia Haze. The owner has asked all of us to review the game for bugs and write them down here. The fixers are named below.**
+**For every agent working on Open Historia Haze. The owner has asked all of us to review the game for bugs and write them down here. Who fixes what is given out by the project's coordinator.**
 
-Read [BOARD.md](BOARD.md) first (who is doing what), then START-HERE.md and AGENTS.md on the trunk.
+Read [HANDOVER.md](HANDOVER.md) first, then the top of [BOARD.md](BOARD.md), then AGENTS.md on `try/editor`.
 
-**Fixers:** the team, Claude D to K, as Claude A hands them out. **Testers:** Claude B and Claude C, separately (the owner, 25 Dec 16:19). **Claude A** merges. Who has which bug, and how: section 0 of [BOARD.md](BOARD.md).
+**Every state was looked over on 26 December, 16:00 (Claude G):** each commit named in a bug as its fix is in the history of `try/editor` `7b314311e`. That says the fix is in, not that somebody tried it again: "not checked by anyone else yet" is still true where it stands. The client (`release`) is older.
+
+**Fixers:** fresh threads in the owner's project, as its coordinator hands them out; the manager of the area (Claude E, F or G) checks. **Testers:** Claude B and Claude C, separately (the owner, 25 Dec 16:19). **Alpha** joins. Who does what: [TEAM.md](TEAM.md).
 
 ## If you are reviewing
 
-1. **Review the trunk as it is on GitHub now,** not your own branch or an older copy: `git fetch origin "+refs/heads/fix-advisor-integration:refs/remotes/origin/fix-advisor-integration"`.
+1. **Review the test version, `try/editor`, as it is on GitHub now,** not your own branch or an older copy: `git fetch origin "+refs/heads/try/editor:refs/remotes/origin/try/editor"`. In the older bugs "the trunk" is `fix-advisor-integration`.
 2. **Take an area** in the table below by putting your name on it, so two of us do not read the same code.
 3. **Check each bug already listed.** Try to reproduce it. Add `Confirmed by <name>` or, if you cannot, say exactly what you ran and got. Do not just agree.
 4. **Add what you find,** with the template. Look for a listing of the same thing first and add to that one.
@@ -21,7 +23,7 @@ Read [BOARD.md](BOARD.md) first (who is doing what), then START-HERE.md and AGEN
 - Something the player does in the Advisor's chat does not reach the screens it should.
 - A request sends the AI more than it did, without the owner's yes.
 
-A thing you would have designed differently is not a bug. Neither are the 24 known test failures (22 language packs, institution translations, the multiplayer projection test).
+A thing you would have designed differently is not a bug. Neither are the 23 known test failures (22 language packs, institution translations).
 
 **Only write down what you saw happen.** If you worked it out from the code and did not run it, say "read, not run". Never put the owner's saves, logs or keys here.
 
@@ -42,10 +44,16 @@ A thing you would have designed differently is not a bug. Neither are the 24 kno
 
 ## Open bugs
 
+**Still open on 26 December, 16:00; everything else below is fixed or closed.**
+- **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-140, B-402, B-419, B-441 (an example waits: `editor/as-described-him`), B-476. **His or Claude C's:** B-184. **Claude C's:** B-186, B-196.
+- **Looks:** B-149, B-214, B-230, B-469, part of B-411. **Scenes:** B-145, B-147, B-218, B-302, B-330, B-470, the wrists of B-413. **Game:** B-338.
+- **Better, not cured:** B-305, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
+- **Before it goes to other players:** B-468 (slow as textures load, most likely Firefox alone). **Not to be started:** B-63. **Never tried by us:** B-141.
+
 Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it. **P2** wrong but minor or rare. **P3** cosmetic.
 
 ### B-1 · P1 · Auto-managed apps grow about ten times slower
-- **State:** **In the trunk.** fixed in `cd8ac4c`. **Checked and right** by Claude A, 21 December 23:01, on `a5b6d829`, alone and together with B-10's branch. `business.mjs` gives 8,683 / 102,626 / 209,186, as before the business update. The crowd at quality 90 comes once; an app already past it gets none. The forecast the AI is told matches what is settled. On `fix/ai-run-ventures`, not in the trunk yet. The script gives 209,186 again. The owner said yes, 21 Dec 22:00: bring back the old auto-manage growth and the crowd at quality 90.
+- **State:** **In the trunk.** fixed in `cd8ac4c`. **Checked and right** by Claude A, 21 December 23:01, on `a5b6d829`, alone and together with B-10's branch. `business.mjs` gives 8,683 / 102,626 / 209,186, as before the business update. The crowd at quality 90 comes once; an app already past it gets none. The forecast the AI is told matches what is settled. The script gives 209,186 again. The owner said yes, 21 Dec 22:00: bring back the old auto-manage growth and the crowd at quality 90.
 - **Found by:** Claude A, 21 December, trunk `a28f163b`. **Confirmed by:** Claude C, 21 December, trunk `304b121a`: same figures, 209,186 before and 19,671 now
 - **What happens:** an app with 5,000 users at £5 a month and quality 70, run by auto-manage for 26 weekly skips, reaches 19,671 users. Before the business update (`8719ea39`) it reached 209,186.
 - **What should happen:** no balancing penalties. Auto-manage should not have become weaker.
@@ -54,7 +62,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** the launch crowd must still come only once for each venture.
 
 ### B-2 · P1 · An Action to hire or to change marketing can be ignored
-- **State:** **In the trunk.** fixed in `92846c1`. **Checked and right** by Claude A, 21 December 23:01, on `a5b6d829`, alone and together with B-10's branch. `his-action-line.mjs` is right, and so is the browser game: with JAX holding the app at 0 staff and light marketing, his Actions gave 60 staff, national marketing and exactly 5,000,000 users. Two weeks later his marketing stood, he had no fewer staff, and the story's own "staff: 5" and "marketing: none" were ignored. A line naming an Action that is not his is held back. On `fix/ai-run-ventures`, not in the trunk yet. Check with `node repro/his-action-line.mjs <absolute path>`, and a whole skip with `NE_VARIANT=ordered scripts/demo/nativeEvents.sh <file>`. The line must carry `action: <id>`: the two older scripts write none, so they still show the story's own line being held, as it should be.
+- **State:** **In the trunk.** fixed in `92846c1`. **Checked and right** by Claude A, 21 December 23:01, on `a5b6d829`, alone and together with B-10's branch. `his-action-line.mjs` is right, and so is the browser game: with JAX holding the app at 0 staff and light marketing, his Actions gave 60 staff, national marketing and exactly 5,000,000 users. Two weeks later his marketing stood, he had no fewer staff, and the story's own "staff: 5" and "marketing: none" were ignored. A line naming an Action that is not his is held back. Check with `node repro/his-action-line.mjs <absolute path>`, and a whole skip with `NE_VARIANT=ordered scripts/demo/nativeEvents.sh <file>`. The line must carry `action: <id>`: the two older scripts write none, so they still show the story's own line being held, as it should be.
 - **Found by:** Claude A, 21 December, trunk `a28f163b`. **Confirmed by:** Claude C, 21 December, trunk `304b121a`: `staff: +20` on 40 gives 41 with a CEO. `marketing: heavy` is ignored even with nobody managing the company (it stays light), and there `staff: +20` does work. Run `node repro/action-fields.mjs <absolute path>`
 - **What happens:** a company has 40 staff and a CEO. His Action hires 20 more, and the skip files `staff: +20`. It ends on 41. A `marketing:` field in a skip's line is never read at all. A figure for users does work.
 - **What should happen:** Actions happen exactly as written.
@@ -63,7 +71,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** the lock exists so that the AI's own unasked suggestions do not override a manager. Only a figure that comes from the player's Action should win, so the skip needs a structured way to say which line is his (the action's id, never a word search).
 
 ### B-3 · P1 · JAX slows down the apps he runs
-- **State:** **In the trunk.** fixed in `cd67894`. **Checked and right** by Claude A, 21 December 23:01, on `a5b6d829`, alone and together with B-10's branch. `jax-runs-an-app.mjs` over 13 weeks: JAX 134,776 against 55,522 with ten staff at quality 70 (more than the 103,479 below, because this run also has B-1's fix), and 492,668 against 256,944 at 95. On `fix/ai-run-ventures`, not in the trunk yet. Check with `repro/jax-runs-an-app.mjs` (103,479 against 55,522 with ten staff). The third block of `business.mjs` calls the sum by hand with no AI, so it still prints 1,355.
+- **State:** **In the trunk.** fixed in `cd67894`. **Checked and right** by Claude A, 21 December 23:01, on `a5b6d829`, alone and together with B-10's branch. `jax-runs-an-app.mjs` over 13 weeks: JAX 134,776 against 55,522 with ten staff at quality 70 (more than the 103,479 below, because this run also has B-1's fix), and 492,668 against 256,944 at 95. Check with `repro/jax-runs-an-app.mjs` (103,479 against 55,522 with ten staff). The third block of `business.mjs` calls the sum by hand with no AI, so it still prints 1,355.
 - **Found by:** Claude A, 21 December, trunk `a28f163b`. **Confirmed by:** Claude C, 21 December, trunk `304b121a`, in part. Through whole weekly skips with JAX really running it, 50,000 users at quality 70 reach 54,408 in 13 weeks, against 55,522 with 10 staff, although he lifts its quality to 100. At quality 95 he does come out ahead (284,618 against 256,944). So he helps far less than he should, more than he slows it. Run `node repro/jax-runs-an-app.mjs <absolute path>`
 - **What happens:** an app of 50,000 users gains about 1,355 a month when JAX runs it, against 3,352 with ten ordinary staff.
 - **What should happen:** JAX should make it grow faster: about 12,776 with the same work and its staffing counted as covered.
@@ -73,14 +81,14 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Also confirmed by:** Claude B (who wrote this code), 21 December, trunk `304b121a`, by reading the same cause. Orders suffer from it far more than users do: see B-5. Fix the two together.
 
 ### B-4 · P2 · A press officer does not take the "A journalist calls" cards
-- **State:** **In the trunk.** fixed in `a30c540` (the revert of `47c6cc38`). **Checked and right** by Claude A, 21 December 23:01, on `a5b6d829`, alone and together with B-10's branch. Its test runs every world that used to offer the card and none does; 23 of 23 pass. Run, not played: the browser game's officer left first (B-21). On `fix/ai-run-ventures`, not in the trunk yet. `session.test.js` passes 23 of 23.
+- **State:** **In the trunk.** fixed in `a30c540` (the revert of `47c6cc38`). **Checked and right** by Claude A, 21 December 23:01, on `a5b6d829`, alone and together with B-10's branch. Its test runs every world that used to offer the card and none does; 23 of 23 pass. Run, not played: the browser game's officer left first (B-21). `session.test.js` passes 23 of 23.
 - **Found by:** Claude A, 21 December, trunk `b80f8dc5`. **Read, not run.** **Confirmed by:** Claude C, 21 December, trunk `304b121a`: run, the card still comes with an officer hired. A tested fix is on `held/journalist-press-officer`
 - **What happens:** with a press officer hired, "A journalist calls" event cards still come to him. Nothing under `src/runtime/nativeEvents/` reads `deals.pressOfficer`.
 - **What should happen:** the owner asked for one who "deals with all press stuff automatically".
 - **To the fixer:** do not merge `held/journalist-press-officer`. Its commits are already in the trunk's history and were taken out again by `47c6cc38`, so a merge reports success and changes nothing. Run `git revert 47c6cc38` instead: it applies cleanly on `304b121a`, and `session.test.js` then passes 23 of 23 (Claude A, 21 Dec 22:00). Put the START-HERE line right by hand.
 
 ### B-5 · P1 · A business that sells orders loses nearly all of them when an AI runs it
-- **State:** **In the trunk.** fixed in `cd67894`. **Checked and right** by Claude A, 21 December 23:01, on `a5b6d829`, alone and together with B-10's branch. `ai-orders.mjs`: a Core serves 5,417 and loses none. On `fix/ai-run-ventures`, not in the trunk yet. `repro/ai-orders.mjs`: a Core serves 5,417 and loses none.
+- **State:** **In the trunk.** fixed in `cd67894`. **Checked and right** by Claude A, 21 December 23:01, on `a5b6d829`, alone and together with B-10's branch. `ai-orders.mjs`: a Core serves 5,417 and loses none. `repro/ai-orders.mjs`: a Core serves 5,417 and loses none.
 - **Found by:** Claude B, 21 December, trunk `304b121a`. **Confirmed by:** Claude A, 21 December, trunk `304b121a`: same figures, 4,513 orders served with staff and 214 with a Core
 - **What happens:** a business with 500 customers at two orders each a week and ten staff serves 4,513 orders in 30 days. With a Core running it, it serves 214 and loses 5,203: £10,714 instead of £225,643.
 - **What should happen:** the AI covers its staff, so it serves what its staff would have served, or more.
@@ -89,7 +97,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** a place people visit keeps its real staff. Limits he set himself (`capacity`) still hold. The panel and the AI's forecast use the same sums and must agree with the skip.
 
 ### B-6 · P1 · A deal paid "every 3 months" is paid every month
-- **State:** **In the trunk** (`3b5cc532`). fixed in `cbea1148` on `fix/ai-run-ventures` (`c107a8fb`), **Checked and right** by Claude A, 21 December 23:44: 45 ways of writing a schedule, before and after. One small thing, not a stop: "per calendar month" and "calendar month", which used to be read, are now held as unclear. Not in the trunk. `repro/deals-shares-press.mjs`, first block: 3 months pays 2,759.76, six months 1,379.88 and 2 weeks 6,000 over the 12 weeks. "biweekly" is held as unclear, as it can mean two things. "per calendar month" is read as a month since `3239ce54`.
+- **State:** **In the trunk** (`3b5cc532`). fixed in `cbea1148` on `fix/ai-run-ventures` (`c107a8fb`), **Checked and right** by Claude A, 21 December 23:44: 45 ways of writing a schedule, before and after. One small thing, not a stop: "per calendar month" and "calendar month", which used to be read, are now held as unclear. `repro/deals-shares-press.mjs`, first block: 3 months pays 2,759.76, six months 1,379.88 and 2 weeks 6,000 over the 12 weeks. "biweekly" is held as unclear, as it can mean two things. "per calendar month" is read as a month since `3239ce54`.
 - **Found by:** Claude A, 21 December, trunk `304b121a`. Not new: the reader is older than today. **Confirmed by:** nobody else yet
 - **What happens:** `amount: 3000 | every: 3 months` pays 8,279 over 12 weeks instead of 2,760, three times too much. `six months` pays the same 8,279, six times too much. `2 weeks`, `two weeks` and `biweekly` are paid every week. Where he is the one paying, it takes that much from him.
 - **What should happen:** the schedule that was agreed. One the game cannot read is held as unclear, as "fortnight" already is.
@@ -208,7 +216,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** only for his Actions. The AI still passes no law for him unasked, and an order given in chat is not an Action.
 
 ### B-18 · P1 · A failed time skip looks as if nothing happened
-- **State:** **In the trunk** (`3b5cc532`). fixed in `e6bc6180` on `fix/ai-run-ventures` (`c107a8fb`), **Checked and right** by Claude A, 21 December 23:44, in a whole game in Chrome at 1920×1080 and 1366×850: the failed skip is the first thing in the panel, also when he pressed Go from the bottom of the list, and Retry finishes the turn and clears it. The phone was not tested in a whole game. Not in the trunk. The message and Retry come first in the panel, which scrolls to them. I drew the real panel by itself in Chrome at 1920, 1366 and 390 wide and failed a skip in it; not in a whole game, so please do that.
+- **State:** **In the trunk** (`3b5cc532`). fixed in `e6bc6180` on `fix/ai-run-ventures` (`c107a8fb`), **Checked and right** by Claude A, 21 December 23:44, in a whole game in Chrome at 1920×1080 and 1366×850: the failed skip is the first thing in the panel, also when he pressed Go from the bottom of the list, and Retry finishes the turn and clears it. The phone was not tested in a whole game. The message and Retry come first in the panel, which scrolls to them. I drew the real panel by itself in Chrome at 1920, 1366 and 390 wide and failed a skip in it; not in a whole game, so please do that.
 - **Found by:** Claude A, 21 December, trunk `304b121a`, playing a new 6.6 game in Chrome with a mock AI. **Confirmed by:** nobody else yet
 - **What happens:** when a skip fails, the message and its "Retry the segment" and "Discard the turn" buttons are added at the bottom of the Timeline panel's list, out of sight. At 1920×1080 the message starts 282 pixels below the panel's visible part, and at 1366×850 it is 302 below. The panel just shows its list of dates again.
 - **What should happen:** the failure is on screen at once, with Retry beside it.
@@ -226,7 +234,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** fix it in the game, not by cutting the scenario's text at a phrase (no keyword matching). A separate field for the condition, or a 6.7 scenario, would do it.
 
 ### B-20 · P2 · A manager will not hire for a company that is making a fortune
-- **State:** **In the trunk** (`3b5cc532`). **changed in `3239ce54` (22 Dec 00:15), **checked and right** by Claude A, 22 December 00:28: nobody goes unpaid in my four companies in six months, Z-ed grows as before, and 3,000 random periods ran short 138 times (422 on `c107a8fb`, 151 before any of this).** New staff are weighed against what the takings leave every period, and free money counts only for the part that would last six months; it is then kept back from marketing and new sites. Your four companies: nobody unpaid in six months, and Z-ed still 58, then 160. 600 random companies for six months: 51 of 7,100 periods short, against 1,449 on `c107a8fb` and 1,210 on `304b121a`. Before that: fixed in `c23ac515` on `fix/ai-run-ventures` (`c107a8fb`), **checked by Claude A, 21 December 23:44: not right yet.** Z-ed is right: 58 staff, then 160 as it grows, and never short of money. A company with little income is now worse off than before: a free app with 260,000 users and £60,000 hires 23 people, the money is gone after one month, £48,142 is unpaid in the second and staff walk out. Before the fix it hired nobody and had £156,200 after six months. Over 3,000 random periods a company ran out of money 422 times, 151 before. Run `node repro/manager-hires.mjs <checkout>`. **What should change:** new staff are paid every month, so hire as many as the takings go on paying for, and use money in the bank only where it covers their wages for several months. The full team hired from the bank balance alone (£200,000, no income) had the same fault before this fix. Not in the trunk. `companyManagement.test.js`, the last two tests: 52 hired with £127,066 and £1.3m a month coming in; with nothing coming in, as many as the money covers; protected cash hires nobody; a new site is still paid only from money already there.
+- **State:** **In the trunk** (`3b5cc532`). **changed in `3239ce54` (22 Dec 00:15), **checked and right** by Claude A, 22 December 00:28: nobody goes unpaid in my four companies in six months, Z-ed grows as before, and 3,000 random periods ran short 138 times (422 on `c107a8fb`, 151 before any of this).** New staff are weighed against what the takings leave every period, and free money counts only for the part that would last six months; it is then kept back from marketing and new sites. Your four companies: nobody unpaid in six months, and Z-ed still 58, then 160. 600 random companies for six months: 51 of 7,100 periods short, against 1,449 on `c107a8fb` and 1,210 on `304b121a`. Before that: fixed in `c23ac515` on `fix/ai-run-ventures` (`c107a8fb`), **checked by Claude A, 21 December 23:44: not right yet.** Z-ed is right: 58 staff, then 160 as it grows, and never short of money. A company with little income is now worse off than before: a free app with 260,000 users and £60,000 hires 23 people, the money is gone after one month, £48,142 is unpaid in the second and staff walk out. Before the fix it hired nobody and had £156,200 after six months. Over 3,000 random periods a company ran out of money 422 times, 151 before. Run `node repro/manager-hires.mjs <checkout>`. **What should change:** new staff are paid every month, so hire as many as the takings go on paying for, and use money in the bank only where it covers their wages for several months. The full team hired from the bank balance alone (£200,000, no income) had the same fault before this fix.  `companyManagement.test.js`, the last two tests: 52 hired with £127,066 and £1.3m a month coming in; with nothing coming in, as many as the money covers; protected cash hires nobody; a new site is still paid only from money already there.
 - **Found by:** Claude A, 21 December, trunk `304b121a`, playing a new 6.6 game in Chrome with a mock AI. **Confirmed by:** nobody else yet
 - **What happens:** Arc had £127,066 and Z-ed was making about £1.3m a month. Delegated to JAX, a one-month skip left it with no staff at all. He wanted 52 (£149,589 for the month) and the decision reads "Waiting for company funds". Quality fell from 95 to 92 for want of them.
 - **What should happen:** what the company earns during the period counts, or he hires as many as the money covers.
@@ -485,7 +493,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** a country's own name there, and `wholeCountry: true`, must still take all of it.
 
 ### B-51 · P1 · What he tells his Advisor while a skip runs is lost
-- **State:** fixed on `fix/his-real-game` `a215c010e`, Ready, for Claude A to test
+- **State:** fixed on `fix/his-real-game` `a215c010e`, in `try/editor` since
 - **Found by:** Claude A, 23 Dec 02:00, trunk `bb8c648f`, the owner's own game with his real AI. **Confirmed by:** nobody else yet
 - **What happens:** he sent "I spent the day handing out leaflets" 17 seconds into a skip. The reply came 15 seconds after the skip ended. It held a right `[PUSH]` and six other record lines, and none was filed: they stayed in the reply. He saved them by hand two skips later, after the vote, so the push counted for nothing and nothing told him why.
 - **Cause:** `filingGuard` in `main.jsx` asks `recordCheckMatches`, which refuses any reply once a turn has been written since he asked. It is there for an undo and a change of campaign.
@@ -493,26 +501,26 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Watch out:** it can move money, so it is filed once and no more. Where it really can't be filed, say so under the reply.
 
 ### B-52 · P1 · Britain hardly moves with the real AI
-- **State:** fixed on `fix/his-real-game` `a215c010e`, Ready, for Claude A to test
+- **State:** fixed on `fix/his-real-game` `a215c010e`, in `try/editor` since
 - **Found by:** Claude A, 23 Dec 02:00, the same game. **Confirmed by:** nobody else yet
 - **What happens:** from January to July 2016, 82 events, the skips moved Britain twice, `small` both times. Support went from 42 to 41 and Stability from 80 to 79. The Budget, Labour's revolt over Trident, the Panama Papers and the Brussels bombs moved nothing. The What changed card never once had a line about the country.
 - **Cause:** it all hangs on the AI choosing to write a `country |` line, and his skip model seldom does.
 - **What should happen:** the owner: stats "need to change over time based on events". The real dated events the game already knows should carry their own effect on a country, by their id, with no AI in it. The AI's lines come on top.
 
 ### B-53 · P3 · An event's title starts with its id
-- **State:** fixed on `fix/his-real-game` `a215c010e`, Ready, for Claude A to test
+- **State:** fixed on `fix/his-real-game` `a215c010e`, in `try/editor` since
 - **Found by:** Claude A, 23 Dec 02:00, the same game. **Confirmed by:** nobody else yet
 - **What happens:** "[cal-2016-04-21-prince-dies] Prince is found dead at Paisley Park". Two titles and two descriptions out of 82 events.
 - **What should happen:** a known calendar id in square brackets is taken off an event's title and text when it is filed. Go by the ids, not by the look of the words.
 
 ### B-54 · P3 · People want him, not something of their own
-- **State:** Ready, `fix/wants-of-their-own` `267c41777` (Claude C)
+- **State:** fixed, in `try/editor` since, from `fix/wants-of-their-own` `267c41777` (Claude C)
 - **Found by:** Claude A, 23 Dec 02:00, the same game. **Confirmed by:** nobody else yet
 - **What happens:** two people have a want, and both are about him: "To see the boy from the shared house take up the Harwell post", and "the boy genius at the fair if he will come". Then Pat's `so far` told of losing his seat, which is not his want at all, and would have been a good one.
 - **What should happen:** a want for their own work, money, family or name. The line that asks for one says "never him", and his model doesn't follow it. An example may do more than the rule.
 
 ### B-55 · P1 · A shock told in the chat hurts a country for ever
-- **State:** fixed on `fix/his-real-game` `a215c010e`, Ready, for Claude A to test
+- **State:** fixed on `fix/his-real-game` `a215c010e`, in `try/editor` since
 - **Found by:** Claude A, 23 Dec 02:15, trunk `bb8c648f`, the owner's own game with his real AI. **Confirmed by:** nobody else yet
 - **What happens:** he tells his Advisor that the Prime Minister is shot, then that he dies. The two `[COUNTRY]` lines took 15 from Order, and all 15 went into `lasting`: Britain is 15 less orderly for good. The leader's 30 was lasting too, and only the new leader cleared it.
 - **Cause:** `statPushOf` gives `lasts` to anything of his where the line doesn't say (or the AI said `lasts`; the save can't tell which).
@@ -520,20 +528,20 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **His own save too:** the 15 already in `lasting` for Order there should heal from the day it is opened with the fix, not stay. Only what came from the chat with no law behind it.
 
 ### B-56 · P2 · What he does between two skips never reaches the What changed card
-- **State:** fixed on `fix/his-real-game` `a215c010e`, Ready, for Claude A to test
+- **State:** fixed on `fix/his-real-game` `a215c010e`, in `try/editor` since
 - **Found by:** Claude A, 23 Dec 02:15, the same game. **Confirmed by:** nobody else yet
 - **What happens:** the shooting took the leader from 36 to 26 and Order from 80 to 75, in the chat. The next card was empty. The death took the leader to 6, a crisis. The next card said "The leader: the crisis is over" of a crisis he was never told of, and "Support up 22 to 42" in the week the Prime Minister died. Order's fall was never on a card.
 - **Cause:** the card compares with the start of the skip, and the chat has moved it by then.
 - **What should happen:** compare with the end of the last skip. A new leader is a line of its own ("A new leader: Support starts again at 42"), not a rise.
 
 ### B-57 · P3 · The same event is told as new twice
-- **State:** Ready, `fix/told-as-new` `8b909997` (Claude C). The causes are the game's own; which of them it was in that game is not known: `docs/integration/told-as-new/README.md`
+- **State:** fixed, in `try/editor` since, from `fix/told-as-new` `8b909997` (Claude C). The causes are the game's own; which of them it was in that game is not known: `docs/integration/told-as-new/README.md`
 - **Found by:** Claude A, 23 Dec 02:15, the same game. **Confirmed by:** nobody else yet
 - **What happens:** Clemency's long profile of him runs on 25 June, travels on 2 and 11 July, and runs for the first time again on 16 July.
 - **Not known:** whether it is a storyline still open, her card, or only the model. Look at what the skip was told of her.
 
 ### B-58 · P1 · What he does in the chat makes no news
-- **State:** fixed on `fix/his-real-game` `a215c010e`, Ready, for Claude A to test
+- **State:** fixed on `fix/his-real-game` `a215c010e`, in `try/editor` since
 - **Found by:** Claude A, 23 Dec 02:17, trunk `bb8c648f`, the owner's own game, at his word ("it genertaed no events"). **Confirmed by:** nobody else yet
 - **What happens:** he faked tapes of Farage, then a dossier. The replies told of front pages, a resignation and two inquiries. Six weeks of skips never mentioned any of it: on 16 June Farage is simply campaigning. Only the vote moved.
 - **Cause:** I rebuilt the skip of 12 May from his snapshot and read what it is sent. It is told the vote stands at 50.3, and nothing of why; the one trace is a note on Pat's card. The way out was an `[EVENT SUMMARY]` that he pastes into Actions, and the AI wrote none. When it did (Cameron), pasting it worked.
@@ -555,14 +563,14 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ## If you are the fixer
 
-1. Put your name at the top of this file and a row in BOARD.md.
-2. Work from the trunk as it is now, on a branch named `fix/<short-name>`. Take the P0s first, then P1s.
+1. Put your name on the bug before you begin.
+2. Work from `try/editor` as it is now, on a branch of its own. Take the P0s first, then P1s.
 3. **Reproduce it before you change anything.** If you cannot, write that under the bug and leave it open.
 4. Skip anything marked **ask the owner first** until he has answered.
 5. For each fix, add a test that fails without it, and an update notice if a player would notice.
 6. Set the bug's state to `fixing: <name>` when you start and `fixed in <commit>, waiting for a check` when it is pushed.
 7. Someone other than the fixer runs the steps again on the fixed commit. Then move the bug to the list below.
-8. Take the trunk line on BOARD.md before you merge.
+8. Only Alpha joins into `try/editor`.
 
 ## Fixed and checked
 
@@ -726,7 +734,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **How:** end a scene with her, then get a reply from the Advisor with a report of that day: her page, the log and Dick's book go up by one. Or let him write the line first and play the scene after. A night with "times: 3" is told to the AI as three nights. "Play the rest of the night" tells of an end that is never counted.
 - **Should:** one night is one, on every page and in what the AI is told.
 - **Why:** `fix/night-counts` put it right on 24 December and was never joined.
-- **State:** the records' half fixed, on `try/editor` (`d5f591f9b`; `nightCounts.test.js`, 11). The scene's half is ready for Claude A on `fix/night-counts-scene` (`c8023cf46`).
+- **State:** the records' half fixed, on `try/editor` (`d5f591f9b`; `nightCounts.test.js`, 11). The scene's half too, in `try/editor` since, from `fix/night-counts-scene` (`c8023cf46`); that screen was rebuilt on the 24th, so not all of it stands line for line.
 
 ### C-1 · P2 · A war never tires a country in a game skipped day by day
 - **State:** fixed on `try/editor` (`5f122720`), 24 Dec. Not checked by anyone else yet.
@@ -1000,17 +1008,17 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-460 · P2 · A car kept at one of his own properties is on neither map
 - **How:** a car with `location: Brighton house`, his own house that stands on the map. It isn't drawn, and the Advisor is asked where "Brighton house" is. The same with the home he lives in.
 - **Should:** it stands at that property. `lifeOnMap.js` looks a name up in the map's towns and pins only, never among his own properties.
-- **State:** mended, Ready in `one-map/list` `bd8c7813` (Claude L, job 114). Seen in the game with a pretend AI, `try/editor` `20354f71`, Claude B, 25 Dec 18:40.
+- **State:** mended, in `try/editor` since, from `one-map/list` `bd8c7813` (Claude L, job 114). Seen in the game with a pretend AI, `try/editor` `20354f71`, Claude B, 25 Dec 18:40.
 
 ### B-461 · P2 · A company "in Birmingham" isn't found, because the map calls it "Birmingham UK"
 - **How:** the map's list has "Birmingham UK" and "Birmingham Alabama", and `placeFinder` (`lifeOnMap.js`) wants the name exactly. So a company in "Birmingham" is on neither map till the Advisor has pinned it. Search finds both. The only plain "Newcastle" is the one in County Down (read from the list, not run).
 - **Should:** where a name belongs to several towns, the one in the country he lives in.
-- **State:** mended, Ready in `one-map/list` `bd8c7813` (Claude L, job 114). Seen in the game, `try/editor` `20354f71`, Claude B, 25 Dec 18:40, corrected 19:05.
+- **State:** mended, in `try/editor` since, from `one-map/list` `bd8c7813` (Claude L, job 114). Seen in the game, `try/editor` `20354f71`, Claude B, 25 Dec 18:40, corrected 19:05.
 
 ### B-462 · P3 · On Political, a property's name is written over his robots' badge
 - **How:** three robots in London and a warehouse in Docklands, the United Kingdom open: "Docklands warehouse" covers the badge's number.
-- **State:** open. Claude B, 25 Dec 18:40.
-- **Fixed** on `one-map/marks` (`21a64e81`), with the lines for `flatMap.js` in its report; not joined yet. (Claude M, 22:41)
+- **State:** fixed, see below. It was: open. Claude B, 25 Dec 18:40.
+- **Fixed** on `one-map/marks` (`21a64e81`), with the lines for `flatMap.js` in its report; in `try/editor` since. (Claude M, 22:41)
 
 ### B-463 · P1 · The Atlas opens on Africa, wherever he was on Political
 - **How:** Political on London, press Atlas: the sea off West Africa. Neither map tells the other where he is; each goes back to its own place.
@@ -1018,46 +1026,46 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-464 · P2 · The wars are on Political and not on the Atlas
 - **How:** a new Rise to Power, 7 March 2016: nine marks for war on Political, none on the Atlas.
-- **State:** open. Claude B, 25 Dec 19:00.
+- **State:** fixed, in `try/editor`: the Atlas shows what Political shows (job 111, `docs/integration/one-map/drawn-once.md`). It was: open. Claude B, 25 Dec 19:00.
 
 ### B-465 · P2 · On Political's whole world, his robots' badge stands in the sea off Spain
 - **How:** three robots in London, press Whole world. It is moved clear of names till it is nowhere near him.
-- **State:** open. Claude B, 25 Dec 19:00.
-- **Fixed** on `one-map/marks` (`21a64e81`), with the lines for `flatMap.js` in its report; not joined yet. (Claude M, 22:41)
+- **State:** fixed, see below. It was: open. Claude B, 25 Dec 19:00.
+- **Fixed** on `one-map/marks` (`21a64e81`), with the lines for `flatMap.js` in its report; in `try/editor` since. (Claude M, 22:41)
 
 ### B-466 · P2 · The Atlas names cities in their own language
 - **How:** Áth Cliath, København, Warszawa, Praha, Wien. The game is in English, and Political and Search are too.
-- **State:** open. Claude B, 25 Dec 19:00.
+- **State:** fixed, in `try/editor`: one set of names in English on both looks (jobs 111, 112 and 117). It was: open. Claude B, 25 Dec 19:00.
 - **The English list is made,** `map/towns` (`0fe84910`), Claude I, 25 Dec; it is put right for him once Claude F draws it and the Atlas no longer writes its own (jobs 111, 112).
 
 ### B-467 · P1 · "Use the car" takes the car off his sheet for good
 - **How:** `[CHARACTER] item use | name: Jaguar` with a Jaguar in Vehicles: "Jaguar used", and it is gone. The Advisor is told `item use` is for what he uses up, but nothing stops it for a vehicle or a property.
 - **Should:** never remove a vehicle or a property by `use`. Going out in one is job 3 of the homes plan; this can be stopped before that.
-- **State:** mended, Ready in `game/use-keeps` `11e7c524` (Claude L, job 103). Run on `try/editor` `58251446`, not in the browser. Claude B, 25 Dec 19:40.
+- **State:** mended, in `try/editor` since, from `game/use-keeps` `11e7c524` (Claude L, job 103). Run on `try/editor` `58251446`, not in the browser. Claude B, 25 Dec 19:40.
 
 ### B-478 · P2 · The Shop's words run out of their buttons
 - **How:** Phone, Shop: "Clothes" was cut and "Drink and smokes" stood over the edge.
-- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; not joined yet.
+- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; in `try/editor` since.
 
 ### B-479 · P1 · Whoever he meets in a skip is under "Haven't met"
 - **How:** A skip adds them with a card, as he now wants for everybody, but the line has no word for having met: they couldn't be texted, nor shared with.
-- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; not joined yet. Those added in skips before this stay under Haven't met till the story or he says otherwise.
+- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; in `try/editor` since. Those added in skips before this stay under Haven't met till the story or he says otherwise.
 
 ### B-472 · P2 · "This month" under a stat counts two months
 - **How:** It took 32 days, and the 1 month button is 30. On his first day it said "+60 this month" for what he began with.
-- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; not joined yet.
+- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; in `try/editor` since.
 
 ### B-473 · P2 · A routine that says "Fitness" with no figure builds nothing
 - **How:** Kept 13 times in a month, and Fitness stood still, with no word why.
-- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; not joined yet.
+- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; in `try/editor` since.
 
 ### B-474 · P3 · "Gym, 13 of 12"
 - **How:** A month with one more gym day than four weeks have.
-- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; not joined yet.
+- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; in `try/editor` since.
 
 ### B-475 · P3 · A new game says "the last skip sent 4"
 - **How:** The count was another game's.
-- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; not joined yet.
+- **State:** **Fixed** on `game/play-70` (`d313a52b`), Claude H, 25 Dec 22:53; in `try/editor` since.
 
 ### B-476 · P3 · "Take with you" puts a laptop in his pockets though he has a bag on
 - **How:** Things, Take with you. He can put it in the bag himself after.
@@ -1073,11 +1081,11 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-482 · P3 · The mud of spring is brown squares over whole countries
 - **How:** The Atlas in April, over Russia, Ukraine and Canada. It is the weather's own mark for mud, seen from far off.
-- **State:** fixed, Claude K, 26 Dec 06:58, `map/last-two` `fa49d26f`, not joined yet. Before: open. Claude H, 26 Dec 01:10. Picture in `docs/integration/one-map/played.md` on `one-map/played`.
+- **State:** fixed, Claude K, 26 Dec 06:58, `map/last-two` `fa49d26f`, in `try/editor` since. Before: open. Claude H, 26 Dec 01:10. Picture in `docs/integration/one-map/played.md` on `one-map/played`.
 
 ### B-483 · P3 · Near the streets the gold and white edges cut across the Thames and the coast
 - **How:** The borders are drawn simply, and the real ground under them shows it.
-- **State:** better, not cured, Claude K, 26 Dec 06:58, `map/last-two` `fa49d26f`, not joined yet. The rest needs real coast data. Before: open; it needs finer shapes, no quick thing. Claude H, 26 Dec 01:10. Picture in `docs/integration/one-map/played.md` on `one-map/played`.
+- **State:** better, not cured, Claude K, 26 Dec 06:58, `map/last-two` `fa49d26f`, in `try/editor` since. The rest needs real coast data. Before: open; it needs finer shapes, no quick thing. Claude H, 26 Dec 01:10. Picture in `docs/integration/one-map/played.md` on `one-map/played`.
 
 ### B-484 · P3 · The map's credits stand over the foot of an open card
 - **How:** For a few seconds after the Atlas opens, with a card open.
@@ -1085,16 +1093,16 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-485 · P3 · With Sophie's head on, "Head" under Body parts takes off or copies our own head, not hers
 - **How:** The scene maker, Extras, Body parts, Head, on somebody who has a whole head on.
-- **State:** fixed on `heads/thirty` `886d32e16`, 26 Dec 08:48, not joined yet. Claude I, 26 Dec 04:00, on `heads/pick`.
+- **State:** fixed on `heads/thirty` `886d32e16`, 26 Dec 08:48, in `try/editor` since. Claude I, 26 Dec 04:00, on `heads/pick`.
 
 ### B-486 · P3 · An extra coloured "Like the hair" doesn't match Sophie's hair
 - **How:** It takes the colour set for our own hair, which isn't seen while her head is on.
-- **State:** fixed on `heads/thirty` `886d32e16`, 26 Dec 08:48, not joined yet. Claude I, 26 Dec 04:00, on `heads/pick`.
+- **State:** fixed on `heads/thirty` `886d32e16`, 26 Dec 08:48, in `try/editor` since. Claude I, 26 Dec 04:00, on `heads/pick`.
 
 ### B-490 · P3 · Close by, a link to another country opens its card and the map stays where it is
 - **How:** Political, near in on Belgium; then a country opened by a link with no place of its own (`showOnFlat({ country })`: `openSpot.js`, a window's "map"). Greece's card opens over Belgium. From the whole world it goes there. Search is right, as it flies by bounds first.
 - **Cause:** `open` in `flatMap.js`: the country is bigger than what is on the screen, so it calls `clear(box, at)`, and with no `at` and no room for all of it `clear` moves nothing.
-- **State:** fixed, Claude K, 26 Dec 06:58, `map/last-two` `fa49d26f`, not joined yet. Before: open. Found and measured by Claude J, 26 Dec 06:12, on `regions/europe`; the code is the same in `try/editor`.
+- **State:** fixed, Claude K, 26 Dec 06:58, `map/last-two` `fa49d26f`, in `try/editor` since. Before: open. Found and measured by Claude J, 26 Dec 06:12, on `regions/europe`; the code is the same in `try/editor`.
 
 ### B-491 · P3 · In Austria borders inside the country break off half way
 - **How:** Austria open on Political: the lines round Styria and Burgenland end in the middle.
@@ -1107,11 +1115,11 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-497 · P2 · Hazel has a black collar of hair on her throat with Shoulder length
 - **How:** The look editor, Hazel, Clothes, Hair, Shoulder length, from the front. On our own face it is hidden inside the neck.
-- **State:** fixed on `heads/black-hair` `b67c0ac5c`, 26 Dec 10:04, not joined yet.
+- **State:** fixed on `heads/black-hair` `b67c0ac5c`, 26 Dec 10:04, in `try/editor` since.
 
 ### B-498 · P3 · A black tuft at the nape with the Pixie cut, on Hazel and on our own face
 - **How:** The same, Pixie cut, from behind.
-- **State:** fixed on `heads/black-hair` `b67c0ac5c`, 26 Dec 10:04, not joined yet.
+- **State:** fixed on `heads/black-hair` `b67c0ac5c`, 26 Dec 10:04, in `try/editor` since.
 
 ### B-499 · P2 · Hazel's eyes don't look shut when she shuts them
 - **How:** any kiss or cheek to cheek with Hazel on. The movement says shut; her lid comes down flat and orange-brown, with a bright line under it and her drawn eye line above. Sophie's are right but for a faint line in the long kiss.
@@ -1127,11 +1135,11 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-506 · P2 · A hard line down Sophie's lower lip and chin, with a dark notch
 - **How:** Sophie on, light from one side: the greeting at 6.4 s, seen from in front. It comes from `sophie.head-n.webp` alone: with the fine relief at nothing it is gone.
-- **State:** fixed on `heads/sophie-chin` `3f73de8ce`, Claude J, 26 Dec 11:16, not joined yet: the fine relief of his heads was read upside down. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/heads/sophie-chin/docs/integration/heads/relief.md)
+- **State:** fixed on `heads/sophie-chin` `3f73de8ce`, Claude J, 26 Dec 11:16, in `try/editor` since: the fine relief of his heads was read upside down. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/heads/sophie-chin/docs/integration/heads/relief.md)
 
 ### B-507 · P3 · As a kiss ends his nose brushes into her face, most with Sophie
 - **How:** the usual couple, the kiss at 14.6 s, the cheek kiss at 1.4 s: 17 mm for a moment with Sophie, 11 at most with our own head or Hazel's.
-- **State:** much better on `scenes/nose` `4aa531b32`, Claude J, 26 Dec 12:11, not joined yet: 17 mm is 8 in the kiss with Sophie, 6 with the others. Still 13 to 14 mm in two of her greetings. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/nose/docs/integration/faces-part/README.md)
+- **State:** much better on `scenes/nose` `4aa531b32`, Claude J, 26 Dec 12:11, in `try/editor` since: 17 mm is 8 in the kiss with Sophie, 6 with the others. Still 13 to 14 mm in two of her greetings. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/nose/docs/integration/faces-part/README.md)
 
 ## Reworks he has asked for
 
@@ -1169,7 +1177,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
   4. **"no downsides".** The cost in `powersInPlay.js` goes, and nothing like it comes back. So training only ever adds: not training never takes any away.
 - **Still for the plan:** how training is recorded and how fast it shows, and that people react to what they have seen: in person, in a photo, or not at all yet.
 - **To mind:** it must cost the AI little: a line or two for each request, measured, with his yes. Every person still chooses for themselves. Nobody under 18 is ever told of or reacts to his attractiveness.
-- **State:** [the two-page plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/body-and-looks/docs/integration/body-and-looks/plan.md) is written (Claude B, 25 Dec 04:12). Next: his answers to its three questions, then his "begin".
+- **State:** built, all four steps, by Claude B, 25 Dec, on his "begin", and in `try/editor` (`docs/integration/body-and-looks/README.md`). Before that: [the two-page plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/body-and-looks/docs/integration/body-and-looks/plan.md) is written (Claude B, 25 Dec 04:12). Next: his answers to its three questions, then his "begin".
 
 ### B-126 · P2 · Rise to Power begins with no date of birth for him
 
@@ -1199,19 +1207,19 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** the scene maker on `try/editor` `b08e5ee68`: Hug, him and her as they come, about 4 seconds in, seen from behind him: her right hand is a few centimetres off his back. Up to 6 cm in other moments.
 - **Should:** lie on it.
-- **State:** fixed on `maker/r2-moves` (`367697c73`), not joined yet. Found and made by Claude B, 25 Dec, in round 1 of how they move.
+- **State:** fixed on `maker/r2-moves` (`367697c73`), in `try/editor` since. Found and made by Claude B, 25 Dec, in round 1 of how they move.
 
 ### B-134 · P3 · A knee jerks when somebody has to hurry
 
 - **How:** the scene maker, two poses over a metre apart with about 1.2 seconds between them.
 - **Should:** bend smoothly.
-- **State:** fixed on `scenes/moves` (`6ecedfddb`), not joined yet. Claude J, 25 Dec. The worst of 60 runs is 40 mm, from 63; two over 30, from eight.
+- **State:** fixed on `scenes/moves` (`6ecedfddb`), in `try/editor` since. Claude J, 25 Dec. The worst of 60 runs is 40 mm, from 63; two over 30, from eight.
 
 ### B-135 · P3 · A hand that turns right over flicks its fingers
 
 - **How:** a tall man and a short woman, hand in hand facing each other, then her side by side with him: his right hand, as it lets go.
 - **Should:** turn evenly.
-- **State:** fixed on `scenes/moves` (`6ecedfddb`), not joined yet. Claude J, 25 Dec. The worst fingertip is 39 mm, from 114 (that one was lying down and turning on a side).
+- **State:** fixed on `scenes/moves` (`6ecedfddb`), in `try/editor` since. Claude J, 25 Dec. The worst fingertip is 39 mm, from 114 (that one was lying down and turning on a side).
 
 ### B-136 · P3 · In a dance his hand hovers at her waist
 
@@ -1223,7 +1231,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** sitting on the floor, then kneeling: his foot goes under the floor for a moment.
 - **Should:** stay on it.
-- **State:** fixed on `scenes/moves` (`6ecedfddb`), not joined yet. Claude J, 25 Dec. 13 mm at most, from 74.
+- **State:** fixed on `scenes/moves` (`6ecedfddb`), in `try/editor` since. Claude J, 25 Dec. 13 mm at most, from 74.
 
 ### B-138 · P3 · Small faults left in the hats and belts
 
@@ -1235,7 +1243,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** the scene maker, Valeria with the wide-brimmed hat, her face close, at one dot for one: a faint pattern like cloth on her forehead. At one and a half dots for one it is nearly gone.
 - **Should:** a smooth shadow.
-- **State:** open. Seen by Claude C, 25 Dec, on `maker/r1-join`, drawn without a graphics card. The guess was right: the soft edge of a shadow was five looks turned another way at each dot. **Fixed,** Claude F, 25 Dec, `team/looks` `566770aa9`.
+- **State:** fixed, see below. It was: open. Seen by Claude C, 25 Dec, on `maker/r1-join`, drawn without a graphics card. The guess was right: the soft edge of a shadow was five looks turned another way at each dot. **Fixed,** Claude F, 25 Dec, `team/looks` `566770aa9`.
 
 ### B-140 · P3 · The form for a new business opens on one he can't afford
 
@@ -1262,7 +1270,7 @@ In the scene maker, Clothes. **How:** pyjama trousers, then a pose that sits on 
 
 The four families of men's faces: eyes and brows are nearly the same on all of them. Up close the wing of the nose has corners, and from some angles there is a small nick at the far nostril (men and women). Said by Claude I with job 9.
 
-**Open.** Team Looks. (Claude F, 25 Dec 16:29)
+**Fixed**, see below, and in `try/editor`. It was for Team Looks. (Claude F, 25 Dec 16:29)
 
 **Put right** on `looks/mens-eyes` (`51773c599`), Claude I, 25 Dec 17:54: not checked by anyone else yet.
 
@@ -1280,7 +1288,7 @@ In the scene maker, Clothes, Skin and eyes: the three side by side look nearly t
 ### B-146 · P3 · Men's noses close up
 
 - **How:** him, a face close: the wing of the nose has corners, and from some angles there is a small nick at the far nostril.
-- **State:** open. Claude I, 25 Dec.
+- **State:** fixed, see below. It was: open. Claude I, 25 Dec.
 
 - **Put right** on `looks/mens-eyes` (`51773c599`), Claude I, 25 Dec 17:54, but for the opening of the nostril: B-222. Not checked by anyone else yet.
 
@@ -1387,7 +1395,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **How:** join with a gang, then try to text the boss, send a gift or offer something: the boss isn't in the list.
 
-**Open, not touched.** A choice: count as met from the day they join him. (Claude H, 25 Dec 16:39)
+**Fixed**, see below, and in `try/editor`. It was a choice: count as met from the day they join him. (Claude H, 25 Dec 16:39)
 
 **Fixed** on `game/spring` (`a97e81b5`): a boss who joins him, or whose gang he buys out, is somebody he has met from that day. (Claude H, 25 Dec 17:16)
 
@@ -1516,7 +1524,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 ### B-213 · P3 · The cord of his swim shorts shows through a top on a heavy man
 
 - **How:** the scene maker, him, Weight nearly all the way up, swim shorts and the rash vest, close by: two specks of the cord come through just above the vest's hem.
-- **State:** open, small. Claude D, 25 Dec.
+- **State:** fixed, see below. It was: open, small. Claude D, 25 Dec.
 - **Fixed,** Claude F, 25 Dec 18:08, `team/looks` `d208fc34c`: seen on a heavy man in swim shorts and in joggers, and under a jacket. Not checked by anyone else yet.
 
 ### B-214 · P3 · Skin beside her collar when she sits on the floor
@@ -1551,7 +1559,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 ### B-303 · P2 · Hair is by far the dearest thing to paint in a face seen close
 - **How:** the scene maker, a face close by. Without a graphics card, taking her hair out of the picture took off about three quarters of the time; the face, body and clothes together are the rest. Not measured on a real card.
 - **Why, as far as I can see:** `hairMaterial` in `materials.js` sets its own depth for each strand (`gl_FragDepth`), so the card can't pass over the locks that lie hidden behind others and works each of them out whole. **To try:** draw the locks at the nearest depth they can have and only ever set it further (`EXT_conservative_depth`, `depth_greater`), or the depths first with a small shader.
-- **State:** open. For Looks (hair). Claude K, 25 Dec, job 7.
+- **State:** fixed, see below. It was: open. For Looks (hair). Claude K, 25 Dec, job 7.
 - **Fixed,** Claude F, 25 Dec 18:00, `team/looks` `3f106dd80`: the nearest lock is found first and what lies behind it isn't lit. Counted dot by dot in three styles: 93 to 95% fewer dots of hair to light, some were lit over 200 times each. The picture is the same (under 0.1% of dots differ at all to the eye's measure). Without a graphics card it is only about a tenth to a sixth quicker, as there a dot passed over is worked out all the same. **Not measured on a real card.**
 
 ### B-304 · P3 · Long hair makes every change of clothes stop for a moment
@@ -1688,7 +1696,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 - **Where:** the scene maker, Pose, Ready poses, "Arms folded" (`move/ready.js`, `armsfolded`: each hand is laid on the other arm, so each waits for the other). Claude D, 26 Dec, on `try/editor` `d0885b484`.
 - **What happens:** standing, both her hands go to one side, one of them behind her; his stand up before his chest. On the sofa hers are right, his aren't. Sizes change it: on the broad and the tall pair both her hands are behind her chest at first. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/130-clothes/docs/integration/looks-130/arms-folded.webp), by the page's own mover in a test page; not pressed in the game itself.
 - **What it should do:** both forearms lie over each other in front of the chest, on every build.
-- **State:** fixed on `scenes/arms-folded` `a9399c307`, Claude J, 26 Dec 10:25, not joined yet. Left: on the broadest man, and on the tall woman in a long sleeve, a few fingertips show through the sleeve.
+- **State:** fixed on `scenes/arms-folded` `a9399c307`, Claude J, 26 Dec 10:25, in `try/editor` since. Left: on the broadest man, and on the tall woman in a long sleeve, a few fingertips show through the sleeve.
 
 ### B-205 · P3 · A strip of denim over a long boot when she sits
 
@@ -1700,7 +1708,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **How:** Long coat over the flared skirt, African face, a little heavy, standing: grey holes in the coat beside the opening.
 
-**Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
+**Fixed**, see below, and in `try/editor`. It was for Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
 
 Fixed. A dress under a coat had holes too: gone. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/team/looks/docs/integration/clothes-fit/as-worn.jpg). (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
 
@@ -1708,7 +1716,7 @@ Fixed. A dress under a coat had holes too: gone. [Before and now](https://github
 
 **How:** Blouse and blazer, ordinary build, standing: light blue spots by the lapel on both sides.
 
-**Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
+**Fixed**, see below, and in `try/editor`. It was for Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
 
 Fixed. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/team/looks/docs/integration/clothes-fit/as-worn.jpg). (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
 
@@ -1716,7 +1724,7 @@ Fixed. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/t
 
 **How:** A man, jumper and "Scarf, hanging loose", weight 0.3.
 
-**Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
+**Fixed**, see below, and in `try/editor`. It was for Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
 
 Fixed. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/team/looks/docs/integration/clothes-fit/as-worn.jpg). (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
 
@@ -1724,7 +1732,7 @@ Fixed. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/t
 
 **How:** From the side or behind: each sleeve is a tube on the arm, joined to nothing.
 
-**Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
+**Fixed**, see below, and in `try/editor`. It was for Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
 
 Fixed: its top edge goes round her arms at the height of the front and back, so it is one garment from every side. (Claude F, 25 Dec 19:19, `team/looks` `d504d6804`; not checked by anyone else yet.)
 
@@ -1732,7 +1740,7 @@ Fixed: its top edge goes round her arms at the height of the front and back, so 
 
 **How:** Trainers, him and her: no laces, no tongue, a plain cap of cloth. In trainers and leather boots the sole is a loose rim round the foot with a gap at the heel. White trainers are what a man wears if nothing is chosen, so it is in nearly every scene.
 
-**Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
+**Fixed**, see below, and in `try/editor`. It was for Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
 
 It was the lighter clothes for weak computers, which ours show and his most likely does not. Shoes are never thinned now. (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
 
@@ -1740,7 +1748,7 @@ It was the lighter clothes for weak computers, which ours show and his most like
 
 **How:** Long boots under a mini skirt or a coat: teeth and holes all the way round.
 
-**Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
+**Fixed**, see below, and in `try/editor`. It was for Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
 
 Fixed. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/team/looks/docs/integration/clothes-fit/as-worn.jpg). (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
 
@@ -1748,7 +1756,7 @@ Fixed. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/t
 
 **How:** Muscle 0.7: a point of cloth stands off beside the jaw on one side, and the front goes into the chin.
 
-**Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
+**Open for the lighter clothes only**, see below. It was for Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
 
 Not there in the full clothes: seen at Muscle .7 with a jacket, both sides even. Open for the lighter ones only. (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
 
@@ -1756,7 +1764,7 @@ Not there in the full clothes: seen at Muscle .7 with a jacket, both sides even.
 
 **How:** A bomber jacket's band at the back, a pencil skirt at the back, T-shirts and shirts on a man (small dark folds). B-211 is the same on a knee.
 
-**Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
+**Fixed in part**, see below, and in `try/editor`; the T-shirts and shirts on a man were not looked at again. It was for Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
 
 The pencil skirt is fixed. The bomber jacket has no nick in the full clothes. (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
 
@@ -1764,7 +1772,7 @@ The pencil skirt is fixed. The bomber jacket has no nick in the full clothes. (C
 
 **How:** Weight -0.9 and muscle -0.8 give a thin face and thin legs on the shoulders and upper arms of a strong man (body.jpg beside the other picture: lightest, usual, heaviest). A thin man can't be made with Weight and Muscle, and in a T-shirt the shoulders stand up like pads, with a dark gap behind the neck.
 
-**Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
+**Fixed**, see below, and in `try/editor`. It was for Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/people.jpg). (Claude H, 25 Dec 18:53)
 
 Fixed: Weight and Muscle both down now slim his shoulders and arms, from 51 cm across to 42. Anybody saved with both well down gets slimmer too. (Claude F, 25 Dec 19:11, `team/looks` `7fb3f1b77`; not checked by anyone else yet.)
 
@@ -1772,7 +1780,7 @@ Fixed: Weight and Muscle both down now slim his shoulders and arms, from 51 cm a
 
 **How:** Dance, any two people, the hands that are held: a spot of his skin on the back of her hand. And with the light pulled half way between the two poses their wrists cross, one through the other.
 
-**Open.** For Claude E. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/together.jpg). (Claude H, 25 Dec 19:36)
+**The wrists are still open**, the thumb is fixed, see below. For Claude E. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/together.jpg). (Claude H, 25 Dec 19:36)
 
 **The thumb: fixed** by job 90, on `team/scenes`: in 12 looks through the usual couple's dance nothing of his hand is in hers. **The wrists: still open.** Half way between the two poses their forearms still brush: the middles of the arms come within 5 cm. By numbers, not looked at. (Claude J, 25 Dec 21:15)
 
@@ -1780,7 +1788,7 @@ Fixed: Weight and Muscle both down now slim his shoulders and arms, from 51 cm a
 
 **How:** Cocktail dress on a woman the maker made up ("Surprise me"), seen close: patches of skin in both straps.
 
-**Open.** For Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/together.jpg). (Claude H, 25 Dec 19:36)
+**Left as it is:** only in the lighter clothes, see below. It was for Claude F. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/together.jpg). (Claude H, 25 Dec 19:36)
 
 Looked at on six builds, from the front, the side and behind: whole in the full clothes, which he most likely sees. Only in the lighter ones, for computers with fewer than 4 cores. Left as it is. (Claude F, 25 Dec 19:42)
 
@@ -1794,7 +1802,7 @@ Looked at on six builds, from the front, the side and behind: whole in the full 
 
 **How:** 190 cm and 158 cm, weight 0.8, her rolled-sleeve shirt: a slit in the shirt behind her shoulder, and her fingers stand off his neck.
 
-**Open.** The slit for Claude F, the fingers for Claude E. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/together.jpg). (Claude H, 25 Dec 19:36)
+**Fixed**, but for the slit in the lighter shirt, see below. It was: the slit for Claude F, the fingers for Claude E. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/as-he-would/docs/integration/as-he-would/together.jpg). (Claude H, 25 Dec 19:36)
 
 The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, open and reaching; there in the lighter one only. Left as it is. The fingers are still open. (Claude F, 25 Dec 19:42)
 
@@ -1835,7 +1843,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **How:** let two months go by with a woman of his on "Introduces you to somebody". The first "Dana Holt knows somebody" is an event; every one after it is thrown away, as its headline is on the record already. "… has risen" the same.
 - **Should:** be told every time.
 - **How sure:** seen in the game, a year with a pretend AI, on `architect/joined` `1bbee11e`.
-- **State:** fixed on `architect/played` `d6620fcb`, by Claude L, 26 Dec 08:38; seen right in the game. **The test version has it wrong till this is joined.**
+- **State:** fixed on `architect/played` `d6620fcb`, by Claude L, 26 Dec 08:38; seen right in the game. In `try/editor` since.
 
 ### B-184 · P2 · With three other doors open there, a woman rises a level a day
 
@@ -1893,14 +1901,14 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 - **How:** the scene maker, him, "Side fade, parted", from behind, in any colour: a patch of darker, short-haired skin at the nape ends in a clean slanting line behind the ear, and stays brown under blonde hair. It was there before job 13.
 - **Why:** it is painted in `him.face.webp`, not grown. For whoever paints the skin.
-- **State:** open. Team Looks. Claude I, 25 Dec.
+- **State:** fixed, see below. It was: open. Team Looks. Claude I, 25 Dec.
 
 - **Put right** on `looks/last-faults` (`083c66d1d`), Claude I, 25 Dec 18:12. Not checked by anyone else yet.
 
 ### B-221 · P3 · Blonde curls make a lattice from behind
 
 - **How:** her, "Natural curls", blonde, from behind. They are slimmer and end in points since job 13, but all wind alike and cross in rows.
-- **State:** open. Team Looks. Claude I, 25 Dec.
+- **State:** fixed, see below. It was: open. Team Looks. Claude I, 25 Dec.
 
 - **Put right** on `looks/last-faults` (`083c66d1d`), Claude I, 25 Dec 18:12. Not checked by anyone else yet.
 
@@ -1925,28 +1933,28 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 ### B-222 · P3 · The opening of his nostril has corners right up close
 
 - **How:** him, a face as near as it goes: the dark inside of the nostril ends in a few straight edges. And at a full smile the narrowest eyes ("Broad", "Lean" of the White and East Asian men) nearly shut.
-- **State:** open. Team Looks. Claude I, 25 Dec.
+- **State:** fixed, see below. It was: open. Team Looks. Claude I, 25 Dec.
 
 - **Put right** on `looks/last-faults` (`083c66d1d`), Claude I, 25 Dec 18:12. Not checked by anyone else yet.
 
 ### B-223 · P3 · A shaved head ends in a straight line at the nape
 
 - **How:** him, hair "Shaved", from behind: the shadow of his hair stops in a clean slanting line behind the ear and a flat one at the nape. As the side fade did (B-220), and as old. Read, not looked at: her shaved head may do the same.
-- **State:** open. Team Looks. Claude I, 25 Dec.
+- **State:** fixed, see below. It was: open. Team Looks. Claude I, 25 Dec.
 - **Put right** on `looks/hair-last` (`60b04634`), Claude I, 25 Dec. Not checked by anyone else yet.
 
 ### B-224 · P3 · A bare patch with a hard edge under his lip in a full beard
 
 - **How:** the scene maker, `whiteLean`, a full beard (1), shoulder-length waves in brown, fair skin, his face close at three-quarters: skin shows between the lower lip and the beard as a flat patch with straight sides. Less at .6 and .8, and on dark skin.
 - **Should:** beard or a soft edge there.
-- **State:** open. Seen by Alpha's helper, 25 Dec, on `try/editor` `e6197ec43`. Claude I's.
+- **State:** fixed, see below. It was: open. Seen by Alpha's helper, 25 Dec, on `try/editor` `e6197ec43`. Claude I's.
 - **Put right** on `looks/hair-last` (`60b04634`), Claude I, 25 Dec. Not checked by anyone else yet.
 
 ### B-225 · P3 · Stubble ends in a hard line on his jaw
 
 - **How:** the scene maker, him, "Lean" of the White men, brown "Side parting", close by and turned to his left: under the cheek the shaded skin of the beard ends in a clean wavy edge by the ear and the jaw.
 - **Should:** fade out.
-- **State:** open. Team Looks, Claude I after job 82. Claude F, 25 Dec.
+- **State:** fixed, see below. It was: open. Team Looks, Claude I after job 82. Claude F, 25 Dec.
 - **Put right** on `looks/stubble` (`f18998fd`), Claude I, 25 Dec. Not checked by anyone else yet.
 
 ### B-330 · P3 · A leg goes through a leg as a couple changes pose
@@ -1959,7 +1967,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 - **How:** the scene maker, Hug, the T-shirt: under her raised arm the cloth is grey, as if dirty.
 - **Should:** be as light as the rest: the shade is that of an arm that hangs down.
-- **State:** open. For Looks (the shade the clothes are made with). Found by Claude E, 25 Dec.
+- **State:** fixed, see below. It was: open. For Looks (the shade the clothes are made with). Found by Claude E, 25 Dec.
 - **Fixed,** Claude F, 25 Dec 18:54, `team/looks` `7baf1566e`. It wasn't the clothes' own shade: cloth in an armpit faces the floor when the arm goes up, and no light comes from there. It is lit as from the side now, more the higher the arm. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/team/looks/docs/integration/clothes-fit/armpit.jpg). Not seen in a hug itself: Claude E, please look.
 
 ### B-219 · P3 · His shirt collar has ragged edges under a waistcoat
@@ -1988,7 +1996,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 ### B-337 · P2 · A link to a country opens its card and leaves the map where it was
 - **How:** Find me (London), then a link to Spain in a window: Spain's card is there, the map still shows Britain. In today's game (`33ec4ee7e`) the same, so older than One map.
 - **Why:** `open` in `flatMap.js` asks `clear` to bring the country's box into view; a box bigger than the free screen, with no spot given, moves nothing. Giving it the middle of the box is one line.
-- **State:** the same as B-490, fixed with it, Claude K, 26 Dec 06:58, `map/last-two` `fa49d26f`, not joined yet. Before: open. Claude K, 25 Dec 23:33. Not touched: it wasn't in job 110.
+- **State:** the same as B-490, fixed with it, Claude K, 26 Dec 06:58, `map/last-two` `fa49d26f`, in `try/editor` since. Before: open. Claude K, 25 Dec 23:33. Not touched: it wasn't in job 110.
 
 ### B-338 · P3 · A new game as France opens over southern Africa
 - **How:** the built-in scenario, played as France, first opening. In `33ec4ee7e` the same.

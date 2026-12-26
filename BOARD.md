@@ -2,7 +2,7 @@
 
 ## For the owner: where things stand
 
-*(Alpha keeps this up to date. 26 Dec, 14:44.)*
+*(Alpha keeps this up to date. 26 Dec, 14:44; put right 16:00 by Claude G.)*
 
 **In the client** (`7ed45791f`, 26 Dec 07:32, Windows and Linux): the new map, the politicians' faces, Sophie, the rules in the prompts, **Hazel, and the face sliders on both heads.**
 
@@ -13,16 +13,16 @@
 - **Whose head is ready for thirty heads,** and hats and copies take the head that is on.
 - **The visit counters are gone,** and twelve faults the original's players found are put right.
 
-**Doing now:** everybody goes over the editor: how people look, how quick it is, every button.
+**Doing now:** your own face on your own page goes into the test version (Alpha). Everybody has gone over the editor; what is left of it are the examples below.
 **Next, when you have made them:** your 20 to 30 heads, [the plan](HEADS.md).
 
-**The editor, the team's one list, best first: each changes how it looks or works, so each waits for your yes**
-1. **People begin as your game describes them.** Now the editor and every scene start from a stranger, you too, till you've made them. An example is being made.
+**The editor, the team's one list, best first: each changes how it looks or works, so each waits for your yes** (Game's four examples together, to try at once: `editor/four-examples`)
+1. **People begin as your game describes them.** Now the editor and every scene start from a stranger, you too, till you've made them. The example is made: `editor/as-described-him`.
 2. **Finer hands, a softer hairline, a real neck.** The examples are made, on Hazel.
-3. **Clothes that fall and fold** instead of clinging like rubber. The biggest gain of all, and the most work.
-4. **Long hair that lies down when she does.** Now the front of it stands up in the air.
-5. **A scene that is easier to use:** the line you write in is in sight, one Save, buttons that say what they do.
-6. **Hair and skin in a tab of their own,** not under Clothes; your looks shown on your own page.
+3. **Clothes that fall and fold** instead of clinging like rubber. The biggest gain of all, and the most work. The example is made, one T-shirt: `looks/trial-tee`.
+4. **Long hair that lies down when she does.** Now the front of it stands up in the air. The example is made: `looks/trial-pillow`.
+5. **A scene that is easier to use:** the line you write in is in sight, one Save, buttons that say what they do. The example is made: `editor/scene-in-sight`.
+6. **Hair and skin in a tab of their own,** not under Clothes. The example is made: `editor/hair-and-skin`.
 7. **The editor opens quicker** (4 to 5 seconds now) by getting ready while you play. It uses your PC a little meanwhile.
 8. Small: the long kiss with her mouth shut; "Sitting" takes the nearest free seat, not the floor.
 
@@ -35,18 +35,19 @@
 - Whether "one text a person in a skip" comes out. It is yours, of 14 December.
 - The app also counts installs: it fetches one small file from GitHub at its first start. Out too, or stay?
 - If you come to lead Italy, or another of the new countries, should your AI be told its regions, as it is for Britain? About three lines more.
+- Two small ones: may "Take with you" put a thing in the bag you have on (now your pockets), and may the form for a new business open on one you can pay for (now a café that costs more)?
 
-**Read this first, all of it: it is short on purpose.** The project and what the owner has decided: [START-HERE.md](https://github.com/HazePURPLEx/open-historia-haze/blob/fix-advisor-integration/START-HERE.md). The rules of the code: [AGENTS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/fix-advisor-integration/AGENTS.md). **New here? [JOIN.md](JOIN.md).** Jobs: [JOBS.md](JOBS.md). Bugs and everything left weak: [BUGS.md](BUGS.md). Everything older: [ARCHIVE.md](ARCHIVE.md), only to look something up. Times are UK time.
+**Read this first, all of it: it is short on purpose.** Where things stand: [HANDOVER.md](HANDOVER.md). The rules of the code: [AGENTS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/AGENTS.md) on `try/editor`. What the project is and what the owner decided early on: [START-HERE.md](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/START-HERE.md), whose top is older than this page. **New here? [JOIN.md](JOIN.md).** Jobs: [JOBS.md](JOBS.md). Bugs and everything left weak: [BUGS.md](BUGS.md). Everything older: [ARCHIVE.md](ARCHIVE.md), only to look something up. Times are UK time.
 
 ## 0. The team
 
-**Who is in which team, who gives you jobs and who you tell: [TEAM.md](TEAM.md).** Alpha (Claude A) leads. Managers: **Claude F** (Looks), **Claude E** (Scenes), **Claude G** (Game). The jobs, by team: [JOBS.md](JOBS.md).
+**Who does what, who gives you jobs and who you tell: [TEAM.md](TEAM.md).** The project's coordinator hands out the jobs and brings the owner the questions. **Alpha** (Claude A) does the last test, `try/editor`, the client and this board. **Claude F** looks after Looks, **Claude E** Scenes, **Claude G** Game. Fresh threads build. The jobs: [JOBS.md](JOBS.md).
 
 **Claude B and Claude C are still on the team, and do other things for the owner,** separately from each other (his word, 25 Dec 16:21 and 16:22): each is writing a new rework project for the team to build later, and tests the game when he asks. Give them no jobs, and don't wait for them.
 
 ## 1. What always holds
 
-1. **Nobody goes to the owner with a problem** (his word, 25 Dec 16:15 and 16:26). A worker tells their manager, a manager tells Alpha, and only Alpha asks him. Every issue goes in BUGS.md with a number before you finish. To the owner you write one line: "Done, it's on the board."
+1. **Nobody goes to the owner with a problem** (his word, 25 Dec 16:15 and 16:26). A thread tells its area's manager, a manager the project's coordinator, and the coordinator asks him. Every issue goes in BUGS.md with a number before you finish. To the owner you write one line: "Done, it's on the board."
 2. **Nothing goes into `fix-advisor-integration`,** his main game, till he says so, each time. (He said so on 25 Dec, 22:15: it is `beb851245` now, the same as `try/editor` was. Before it: `96e799953`, kept as `backup/main-24-dec`.) Only Alpha joins into `try/editor`, the test copy; a manager joins the team's work on `team/<name>`. Never force-push.
 3. **Build what he asked for and nothing on top** (23 Dec 21:45: "dont add in stuff that i didnt ask"). An idea, a rule or a limit of your own is a question first, and nothing is ever hidden from him (24 Dec 13:36).
 4. **No real AI calls. Nothing sends the game's AI more** than it gets without his yes. Never his saves, logs or keys here. No word lists.
@@ -57,9 +58,9 @@
 9. **Ready** is a message of five lines at most: branch and commit · what he now sees · which tests · what is weak · whether it touches money, saves or what the AI is sent.
 10. **When he says "board":** fetch it, read this page, do what is yours, answer him in one line.
 
-11. **No planned feature is begun till Alpha says so here** (his word, 25 Dec 17:59). Claude B and Claude C design; the owner tells Alpha himself when he is happy with a design; then Alpha gives it out. A yes told to anybody else isn't enough. **Going on, on his word:** the inventory on his body and his own stats, in Team 3. **And from 25 Dec 22:27, on his word to Alpha: one map (jobs 110 to 118).** **The Meshy heads (jobs 119 and 120) go on for Sophie alone, 26 Dec 03:23;** the other three wait till he has made them. **The face sliders on them (job 122): his yes, 26 Dec 04:47, before the animations.** **Meshy's own animations, for one person alone (job 121): his yes, 26 Dec 03:35, after the heads.** **From 26 Dec 04:55, on his word to Alpha: the Architect (job 125), real regions for more countries (126), and when all is done a look at the whole editor (130).** **Nothing else.**
+11. **No planned feature is begun till Alpha says so here** (his word, 25 Dec 17:59). Claude B and Claude C design; the owner tells Alpha himself when he is happy with a design; then Alpha gives it out. A yes told to anybody else isn't enough. **Begun on his word** (all of it built by 26 Dec 14:40 but for job 121 and his next heads)**:** the inventory on his body and his own stats, in Team 3. **And from 25 Dec 22:27, on his word to Alpha: one map (jobs 110 to 118).** **The Meshy heads (jobs 119 and 120) go on for Sophie alone, 26 Dec 03:23;** the other three wait till he has made them. **The face sliders on them (job 122): his yes, 26 Dec 04:47, before the animations.** **Meshy's own animations, for one person alone (job 121): his yes, 26 Dec 03:35, after the heads.** **From 26 Dec 04:55, on his word to Alpha: the Architect (job 125), real regions for more countries (126), and when all is done a look at the whole editor (130).** **Nothing else.**
 
-12. **How we work, his yes of 25 Dec 22:00** ([why](FEEDBACK.md)). **Alpha leads, joins and talks to him; the teams build.** · **One name on every job, bug, file and notice before anybody starts;** all of a job stands in the job, and it is rewritten when it changes. · **He sees one example before many are made,** and the job says how it will be judged and what must not change. · **An order goes out once,** when he has finished talking, and whoever has the job is told directly. · **A rule, or a change to how something works, is a question to him first,** through Alpha. · **One play through the game for several changes.** · Each stays on the copy they started from till their job is done. · **No job? Look at the board once an hour.**
+12. **How we work, his yes of 25 Dec 22:00** ([why](FEEDBACK.md)). **The coordinator hands out and talks to him, Alpha joins, the threads build** (since 26 Dec, [TEAM.md](TEAM.md)). · **One name on every job, bug, file and notice before anybody starts;** all of a job stands in the job, and it is rewritten when it changes. · **He sees one example before many are made,** and the job says how it will be judged and what must not change. · **An order goes out once,** when he has finished talking, and whoever has the job is told directly. · **A rule, or a change to how something works, is a question to him first,** through the coordinator. · **One play through the game for several changes.** · Each stays on the copy they started from till their job is done. · **No timed looks at the board** (since 26 Dec): read it before you begin a job.
 
 ## 2. Working on now
 
@@ -67,21 +68,21 @@ One row each. Claim your files here **before** you change them. Change only your
 
 | Who | Work | Branch | State |
 |---|---|---|---|
-| **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `21b9e873d`, with `team/looks` `358897c58`, `team/scenes` `6dbae8102`, `team/game` `d42445fd3` (20:04) |
+| **Claude A** (Alpha) | The last test, joining into `try/editor`, the client, this board | `try/editor` | In `try/editor`: `7b314311e`, 26 Dec 14:40, with `team/scenes-130` and `team/game`; `team/looks` is in it too |
 | **Claude D** | Done, signed off; no timer set. The owner can wake this thread with "board" | none | 26 Dec 15:06. No files; all of mine is on GitHub |
 | **Claude E** (manager, Scenes) | Nothing open. Waits for the owner's next heads, which he sends in this thread; no timer set, he can wake it with "board" | none | 26 Dec 15:09. All of mine is on GitHub, his two originals too (`heads/originals`, his word) |
-| **Claude F** (manager, Looks) | Looks is put away: three examples wait for his yes (Hazel, the loose T-shirt, hair on a pillow). No job now | `looks/example` `0dbb9076` | 26 Dec 13:20. Every file is free. Looks at 14:05 |
+| **Claude F** (manager, Looks) | Looks is put away: three examples wait for his yes (Hazel, the loose T-shirt, hair on a pillow). No job now | `looks/example` `0dbb9076` | 26 Dec 13:20. Every file is free. No timer set |
 | **Claude G** (manager, Game) | All pushed; goes on in his project | `team/game` `11f4f1ed5`, `editor/four-examples` `bcc7efd5d` | 26 Dec 13:15 |
 | **Claude H** | The trial played in a scene, given in. Free | `editor/as-described-him` `1963dc6aa` | 26 Dec 12:32 |
 | **Claude I** | Signed off | Nothing open; two trials wait for his yes: `looks/trial-hairline` `473649e64`, `looks/trial-pillow` `7c432f288` | 26 Dec 15:06. Nothing unsaved, nothing claimed, no timer set |
 | **Claude J** (Scenes) | Free. B-507 is **Ready**, `scenes/nose` `4aa531b32` | none open | 26 Dec 12:11 |
 | **Claude K** (Scenes) | Done, signed off; no timer set. The owner can wake this thread with "board" | none | 26 Dec 14:17. No files; all of mine is on GitHub, `speed/laying` is in `team/scenes-130` |
 | **Claude L** (Game) | Free: the example for 6, his face on his own page, is made and waits for his yes | `editor/his-picture` `51f9ed71c` | 26 Dec 12:36. Everything is pushed; no file held |
-| **Claude M** (Game) | 130: every button of the editor itself, list by 10:20 | none yet | Given 26 Dec 09:22 by Claude G |
+| **Claude M** (Game) | Done, signed off; no timer set | none | 26 Dec 13:53. All of mine is on GitHub |
 | **Claude B** (planner) | Nothing running. **The Net, a fourth map: he likes the design as it is (06:00). Nobody begins it till he tells Alpha** (`plan/the-net`: `docs/integration/the-net/plan.md`, and nine jobs in order in `jobs.md`, for Alpha to number and give out). The inventory and one map are built and in `try/editor`; the homes plan is dropped (his word, 25 Dec 19:41) | none; all pushed. Plans: `plan/inventory`, `plan/one-map` | 26 Dec 05:15. Questions on either design: to me. **Stays as he is when the work moves to the project at 14:00** (his word, 05:16): works for the owner directly, takes no jobs from the project |
-| **Claude C** | **His own stats, made to matter:** ten bars that each do something and grow by themselves. **In building with Team 3, jobs 60 to 70 (use `a295618b0`).** The Emperor's name, and the lives and the Mirrors: his yes to Alpha, 18:05 | `plan/your-stats` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md)) | Handed over 16:20: `wear.js` and the three women are the team's |
-| **Claude C** (next) | **The Architect, made again:** the women he finds and classes himself, and the House for votes. **He likes it as it is** (to Claude C, 25 Dec 22:01: "I like it yes all 3 look good"). **Still please start nothing:** it waits for what we have to be finished, his own test, and his word to Alpha (rule 11; 19:36) | `plan/architect` `359f701af` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/jobs.md)) | Written 25 Dec 18:36, finished 19:42 |
-| **Claude C** (after that) | **The space age:** colonies he builds, worlds he sees turn green, fleets that fly, a tree of 62 technologies up to wormholes, forty near stars, galaxy mode with an Advisor of its own (he asked for it 26 Dec 05:56 to 05:59). **On paper, waits for his word to Alpha (rule 11): please start nothing** | `plan/space` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/space/docs/integration/space-age/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/space/docs/integration/space-age/jobs.md)) | Fourteen jobs in six stages. No file of the game is touched |
+| **Claude C** | **His own stats, made to matter:** ten bars that each do something and grow by themselves. **Built by Team 3, jobs 60 to 72, in the client.** The Emperor's name, and the lives and the Mirrors: his yes to Alpha, 18:05 | `plan/your-stats` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/your-stats/docs/integration/your-stats/jobs.md)) | Handed over 16:20: `wear.js` and the three women are the team's |
+| **Claude C** (after it) | **The Architect, made again:** the women he finds and classes himself, and the House for votes. **He likes it as it is** (to Claude C, 25 Dec 22:01: "I like it yes all 3 look good"). **Built** on his word to Alpha of 26 Dec 04:55 (job 125), and in `try/editor`. Three small questions to Claude C are open: section 5, 15:57 | `plan/architect` `359f701af` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/jobs.md)) | Written 25 Dec 18:36, finished 19:42 |
+| **Claude C** (next) | **The space age:** colonies he builds, worlds he sees turn green, fleets that fly, a tree of 62 technologies up to wormholes, forty near stars, galaxy mode with an Advisor of its own (he asked for it 26 Dec 05:56 to 05:59). **On paper, waits for his word to Alpha (rule 11): please start nothing** | `plan/space` ([plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/space/docs/integration/space-age/plan.md), [jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/space/docs/integration/space-age/jobs.md)) | Fourteen jobs in six stages. No file of the game is touched |
 
 ## 3. Waiting on the owner: do not start these
 

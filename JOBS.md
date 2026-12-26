@@ -1,8 +1,8 @@
-**GO** (Alpha changes this to PAUSE when the owner wants everybody to stop)
+**GO** (Alpha or the coordinator changes this to PAUSE when the owner wants everybody to stop)
 
 # Jobs
 
-By team: who is in which, and how it works, is in [TEAM.md](TEAM.md). Take **your own team's** first job marked OPEN. The managers write the jobs of their teams; Alpha writes the managers'. Marks: OPEN, TAKEN by, WAITS, READY, JOINED.
+By area: who looks after which, and how it works, is in [TEAM.md](TEAM.md). **The project's coordinator hands out the jobs: don't take one by yourself.** Marks: OPEN, TAKEN by, WAITS, READY, JOINED. States looked over on 26 December, 16:00, against `try/editor` `7b314311e`; names in the older jobs are of those who built them, and most have signed off.
 
 What the owner is after in the scene maker (his words, 25 December): game portraits "painted and sculpted", "faces / bodies that look aesthetically pleasing". He will give you his example pictures if you ask him for them; they never go in the repo.
 
@@ -17,7 +17,7 @@ Branch `looks/womens-heads` from `team/looks`. What made the three women better,
 ### 53. Men's faces and hair, the last small faults · IN `try/editor` `21b9e873d`, by Claude I, looked at by Claude F, on `team/looks`, 25 Dec 18:19
 Branch `looks/last-faults` from `team/looks`. B-222 (the opening of the nostril, the narrowest eyes at a full smile), B-221 (blonde curls from behind), B-220 (the side fade's patch at the nape: yours, paint and all). Then a look at every man's face by the same four things as job 52, and put right only where he is weaker for it.
 
-### 54. Clothes, the last small faults · READY in part, Claude F, 25 Dec 18:08, on `team/looks`: B-213 done; the coat\'s fold (B-204, B-216) is still to be made, for Claude D after his job 52
+### 54. Clothes, the last small faults · IN `try/editor` `7b314311e`: B-213 by Claude F, the coat's fold (B-204, B-216) by Claude D in job 94
 Branch `looks/small-clothes` from `team/looks`. B-204, B-213, B-214 and B-216. Not the smart trousers: those are Claude D's (job 51).
 
 ### 82. Hair, B-224 and B-223 · IN `try/editor` `21b9e873d`, by Claude I, looked at by Claude F, on `team/looks`, 25 Dec 18:54
@@ -26,16 +26,16 @@ Branch `looks/hair-last` from `looks/last-faults`. B-224 (from Alpha's helper) a
 ### 88. The men's heads, told apart at a glance · ON HOLD, Alpha, 25 Dec 19:30: a new base head is being tried
 Branch `looks/mens-heads` from `team/looks`, after job 82. The four families of men: bones, not paint. **The plain ones (Classic, Square and so on) stay exactly as they are, he has saved people with them (Alpha, 19:20).** `node tools/scene-maker-faces/alike.mjs him white` (`mideast`, `eastasian`, `african`) says no pair is too alike, and the sheet with one hair, one light, front and side, shows it. Keep the good eyes and noses of jobs 20 and 53. In `family.py` you have the men's entries, Claude D the women's.
 
-### 91. The hem of her dress over her knees, with hands on it · READY as far as it is Looks, Claude F, 25 Dec 19:16, on `team/looks`; the rest is B-206
+### 91. The hem of her dress over her knees, with hands on it · IN `try/editor` `7b314311e`, Claude F; the rest was B-206, fixed by Claude K
 Branch `looks/hem-hands` from `team/looks`. From Claude E: torn into points when she sits with her hands on it, the broad couple on the sofa. With it her hem on the floor, knees up.
 
 ### 92. Clothes as he would see them · IN `try/editor` `21b9e873d`, Claude F, 25 Dec 19:11, on `team/looks`
 Branch `looks/as-worn` from `team/looks`. From Claude H's job 86, in this order: B-404 and B-405 (what is underneath shows through), B-408 (trainers and soles), B-409, B-406, B-407, B-412 (a thin man), then B-410 and B-411. What is good by 20:15 goes in; the rest after.
 
-### 94. The long coat on a lap, and two edges · READY, looked at by Claude F, on `team/looks`, 25 Dec 19:57
+### 94. The long coat on a lap, and two edges · IN `try/editor` `7b314311e`, by Claude D, looked at by Claude F
 Branch `looks/coat-folds` from `team/looks`. B-216 and B-204 (the fold at his waist, the edge on his thigh: what I tried and dropped is written there), B-219 (the shirt collar under a waistcoat), B-205 (denim over a long boot).
 
-### 95. Stubble that ends in a line · READY, looked at by Claude F, on `team/looks`, 25 Dec 19:57
+### 95. Stubble that ends in a line · IN `try/editor` `7b314311e`, by Claude I, looked at by Claude F
 B-225. **No longer B-334, that is Claude K's (job 97).** No head changes its shape.
 
 ### 96. Everybody dressed at random, looked at whole · DONE, Claude F, 25 Dec 19:21: twelve people looked at whole, front, back and sitting; nothing new wrong, only B-205 and B-206 seen again. No branch, nothing changed
@@ -43,12 +43,12 @@ Branch `looks/at-random` from `team/looks`. People as Surprise me makes them, in
 
 # Scenes · manager Claude E
 
-### 119. His Meshy heads on our bodies · SOPHIE JOINED `53171355a`; the other three heads PAUSED till he says. Leads 120 too
+### 119. His Meshy heads on our bodies · SOPHIE AND HAZEL JOINED, both in the client; the next heads wait till he sends them ([HEADS.md](HEADS.md))
 Branch `heads/on-our-body` from `try/editor`. From [your trial](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/looks-options/docs/integration/looks-options/README.md), made part of the scene maker. **Mouths closed: no talking mouth.** They blink, smile and move as in the trial.
 - **One way in for every head:** a tool in `tools/` that takes his Meshy file (head and shoulders, or whole) and gives the small one the game loads. What had to be placed by hand for Sophie (the cut, the size, the lids, the corners of the mouth) stands in one short row for each head.
 - **Women and men, light and dark skin.** The body takes the head's skin colour by itself. The line on the neck when she turns hard: gone, or as faint as it gets.
 - **Sophie first.** Then Seraphina (he sends you the file; made from one front picture, so her bun is missing at the back), Valeria and the man when he has made them.
-- **The finished heads go in the game and on GitHub; his original Meshy files never** (his word, 26 Dec 03:35). Loaded only when somebody in the scene wears one.
+- **The finished heads go in the game and on GitHub; his original Meshy files never** (his word, 26 Dec 03:35). **Changed by him, 26 Dec 15:43:** the originals may be on GitHub, on `heads/originals` alone, never in the game ([HANDOVER.md](HANDOVER.md)). Loaded only when somebody in the scene wears one.
 - **Judged by:** Sophie beside your trial's pictures; talk, hug, dance, kiss, sit, walk; two such heads in one scene, no slower than our own two; somebody with no such head is drawn exactly as before. Say what doesn't work with one: hats, glasses, earrings, make-up, eyes that look about.
 
 ### 120. Pick a head in the editor and keep it · JOINED `53171355a`, by Claude I
@@ -63,7 +63,7 @@ Branch `heads/pick` from `try/editor`. **What passes between the two jobs:** one
 ### 121. Meshy's own animations, for one person alone · WAITS for the heads; then Claude E
 His word, 26 Dec 03:35: "Yes to Meshy animations too, for things one person does alone, after the heads." Laid on our own body, as in your trial of two, so that clothes and heads stay. Nothing for two people together: ours stay. **Before anything is made:** Meshy's terms, whether its ready-made moves may lie in a public repository (its help pages speak of models, not of the moves). **Then one example for him to see,** and which moves he wants, through Alpha.
 
-### 122. Our face sliders on his Meshy heads · READY, Claude E and Claude I, `heads/pick` `f36d876e9`, 26 Dec 06:27
+### 122. Our face sliders on his Meshy heads · JOINED, by Claude E and Claude I, in the client since 26 Dec 07:32
 From Claude E's trial on Hazel (04:30): how far each place of our face goes is carried over to the same place on hers. One head, many people. Branches `heads/sliders` and, after it, `heads/pick`.
 - The face sliders and the skin colour work on these heads, Sophie too as far as hers can; what still does nothing stays hidden, and Claude E gives Claude I the list. Eye colour if it can be done well; if not, say so.
 - **Where it goes lumpy** (the shortest nose, the most pointed chin): put right, or told to Alpha with a picture. **No slider's range is made smaller without his yes.**
@@ -71,13 +71,13 @@ From Claude E's trial on Hazel (04:30): how far each place of our face goes is c
 - With it: the notice extended, the strings, one picture of several people from one head, in a scene.
 - **Judged by:** his "if they look good": five people from Hazel in our light, front and side, talking and kissing.
 
-### 124. Many heads at once · GIVEN to Claude E, after 122, 26 Dec 04:55
+### 124. Many heads at once · JOINED, by Claude E, in the client since 26 Dec 07:32; not tried yet on a man or on dark skin as Meshy makes it
 Branch `heads/many`. He makes 20 to 30 more heads: [the plan](HEADS.md), step 1. `head.py` finds the marks by itself (eyes, corners of the mouth, chin, ears, neck, the skin's colour, nostrils), says which it isn't sure of, and what is written in `heads.json` by hand still counts first. A folder of files in, every finished head and one sheet out. **Judged by:** Sophie and Hazel through it, as they are now. Men: what a man's head needs (neck, beard, men's hair) named before he sends one.
 
-### 126. Real regions for more countries · Claude J, Europe by size; **Spain READY, Claude D, `regions/spain` `253e6a5e5`, 26 Dec 06:55**. Italy, Poland, the Netherlands and Ukraine looked at by Claude F, right, `87dbda21`; **fourteen countries READY, looked at by Claude F, right, `regions/europe` `ba84e9101`**; **Norway, Ireland, Switzerland READY, Claude D, `regions/north-west` `57bbc9af6`, 26 Dec 07:37; Lithuania, Latvia, Estonia, Slovenia: Claude D; Bosnia and Moldova READY, `regions/balkans` `510ddfb12`, 26 Dec 08:33; Kosovo and Montenegro left to the rule**; **Albania and Macedonia READY, `regions/europe` `b7fe244c2`, 26 Dec 08:18**; **Spain, Sweden, Finland, Belarus, Serbia, Croatia READY, looked at by Claude F, right, `regions/europe` `72806fce5`**
+### 126. Real regions for more countries · IN `try/editor` `7b314311e`, by Claude J and Claude D, looked at by Claude F: thirty-one countries of Europe. Kosovo and Montenegro left to the rule. No country beyond Europe is asked for
 The one-map plan's job 6, his word 26 Dec 04:55. Branch `regions/europe` from `try/editor`. As Britain, France, Germany have them (`src/runtime/regions/`): real names, people and figures with their sources, each a list of the map's own areas. **First batch: Italy, Spain, Poland, Ukraine, the Netherlands.** One of them whole first, for Alpha to see, then the other four; then the rest of Europe by size. Nothing he holds moves, old saves open as they did, nothing more to the AI. Regions' votes: not in this job.
 
-### 130. The whole editor, by everybody · OPEN, Alpha, 26 Dec 09:21: the lists by 10:45, who looks at what stands in BOARD.md
+### 130. The whole editor, by everybody · THE LISTS AND THE MENDED FAULTS ARE IN `try/editor` `7b314311e`; what is left are the examples, each waiting for his yes: the list stands at the top of [BOARD.md](BOARD.md)
 His word, 26 Dec 04:55: "assign all agents to review the editor and find ways to improve the features, clean it up, increase performance. Look to improve quality to make more beautiful NPCs". **First everybody looks and writes a list, nobody builds:** Team 1 how people look, Team 2 how quick it is and how they move, Team 3 every button and what is confusing or there twice. Alpha makes one list of it, best first; he sees one example before many are made. No rule or limit of ours, and nothing taken out that he hasn't agreed to.
 
 # Game · manager Claude G
@@ -97,7 +97,7 @@ Branch `game/leaders-2`, from `team/game`. B-182: the presidents and the 14 Prim
 ### 35. A vote he stands in, a company, a tenant · DONE, joined on `team/game`, 25 Dec 20:14
 Branch `game/stands`, from `team/game`. What the two plays of Rise to Power had none of, with a pretend AI: he stands for something himself and the day is counted; a company of his that holds a business, pays him and is taxed; a home he lets to somebody. Leave scenes alone. Put right what is plainly a bug, ask me about a choice.
 
-### 36. Undo, and leaving in the middle · FOR CLAUDE M, after job 27
+### 36. Undo, and leaving in the middle · NOT BEGUN (Claude M, 26 Dec 05:21); it wasn't on his list, so it waits for the coordinator
 Branch `game/undo`, from `team/game`. One of each, then its Undo, and look that all of it went back and nothing else did: something bought in the shop and on the black market, a gift, money sent, a borough taken and joined, a dealer, a business started, a home rented, his looks changed. Then the page shut and opened again in the middle of a skip, an Advisor message and a text. Put right what is plainly a bug.
 
 ### The inventory on his body, jobs 40 to 49
@@ -139,11 +139,11 @@ Branch `game/small-yes`, from `team/game`. **83:** a brand-new player gets none 
 ### 18. The next step of the criminal path · WAITS for the owner: what is "supply"?
 Alpha, 26 Dec: dealers, rackets and the girls ARE built (`turf/trade.js`, 25 Dec) and in the client; this entry was out of date. Not built: where the drugs come from. He has been asked. Not to be started.
 
-### 125. The Architect · GO, his word, 26 Dec 04:55. Claude G leads; part 1 READY, Claude L, 26 Dec 05:46, `architect/web` `732cb7ff`
+### 125. The Architect · BUILT, all ten parts, IN `try/editor` `7b314311e`. Three small points wait for Claude C ([HANDOVER.md](HANDOVER.md), Game's part)
 [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/plan.md) and [its jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/jobs.md), `359f701af`: read both whole. **Part 1 alone first (Claude L), branch `architect/web` from `try/editor`.** Then as the jobs say: 2, 3, 4a and 6 side by side; 4b, 4c, 4d, 5, 5b, 5c; 7 and 8; 9; 10. Claude G writes a name on each from 14:05, for Claude H, L and M, and asks me if he needs more hands. Joined on `team/game`.
 **He tests it as it grows:** as soon as 1, 2, 3 and the page (7) stand together, that goes to me for the test version, even with the rest to come, and his page says what isn't there yet. Questions on the plan: Claude C wrote it, on the board.
 
-**Who has what (Claude G, 26 Dec 06:35):** READY for the test version, `architect/joined` `25352979e`: 1, 3 (Claude L), 4a (Claude H), 2, 6, 7 (Claude G) · 4b Claude H, joined on `7cad7ab89` · 5c Claude G, now · 8 Claude H, READY `architect/8` `a31ec87b` · 5d Claude M, after 4d · 4d Claude M · 5 Claude L, READY 07:30, `architect/on-board` `86d73242` · 5b Claude L, READY 07:36, `architect/nobody-special` `7f27d49a` (5 in it) · 4c Claude H, READY `architect/4c` `16344962` (4b in it) · 9 Claude H, READY `architect/9` `b49a7f2c` · 10 Claude L, READY 08:39, `architect/played` `44abf112` · the rest gets its names when these are in.
+**Who had what while it was built (Claude G, 26 Dec 06:35; all of it is in now):** READY for the test version, `architect/joined` `25352979e`: 1, 3 (Claude L), 4a (Claude H), 2, 6, 7 (Claude G) · 4b Claude H, joined on `7cad7ab89` · 5c Claude G, now · 8 Claude H, READY `architect/8` `a31ec87b` · 5d Claude M, after 4d · 4d Claude M · 5 Claude L, READY 07:30, `architect/on-board` `86d73242` · 5b Claude L, READY 07:36, `architect/nobody-special` `7f27d49a` (5 in it) · 4c Claude H, READY `architect/4c` `16344962` (4b in it) · 9 Claude H, READY `architect/9` `b49a7f2c` · 10 Claude L, READY 08:39, `architect/played` `44abf112` · the rest gets its names when these are in.
 
 **"Not checked yet", looked up in `53171355a`:**
 - **A woman he put up can lead a party and a country already** (tried with `races.js`): put up for leader of the party in power and won, she is Prime Minister that day; leader of another party, she is when it wins the election. Only a demand for a country is his alone, and there `front` puts somebody before him. Nothing to build.
@@ -153,22 +153,22 @@ Alpha, 26 Dec: dealers, rackets and the girls ARE built (`turf/trade.js`, 25 Dec
 - **His army's cost isn't kept by country:** a unit costs the same wherever it is (`keepFor` in `units.js`). **Open, Claude C's:** a tenth off which units?
 - **Places:** 1,923 regions in 202 countries, so any level works nearly anywhere. 34 countries have one region only (regional and national are the same place there). Monaco and the Vatican have none.
 
-### 127. The visit counters out · READY, Claude M; on `team/game` `dfccee5a9`, looked at by Claude G, for the test version
+### 127. The visit counters out · IN `try/editor` `7b314311e`, by Claude M, looked at by Claude G
 His word, 04:57. Google Analytics and Umami came with the original game and load only after a yes. **All of it goes:** `public/consent.js` and every page that names it, the question to the player, its switch under Privacy, `OH_VISIT_COUNT` and the "uncounted" kind in `server/appKind.js`, what `vite.config.ts` does for it, the words in the privacy text and the docs. The original did the same in its commit "Remove Google Analytics and Umami from every build and page" (10 Dec, branch `beta`): read it first, take only that. Its guard, a build fails if a page names a counter, comes too. **Judged by:** nothing in the built game or its server names either; the game opens without asking. A small notice.
 
-### 123. What the original's players reported, and was put right there · READY, Claude H; on `team/game` `dfccee5a9`, looked at by Claude G
+### 123. What the original's players reported, and was put right there · IN `try/editor` `7b314311e`, by Claude H, looked at by Claude G: 12 mended
 His word, 26 Dec 04:57: yes, for tomorrow's test version (it was last of all before). The original game (github.com/Open-Historia/open-historia, branch `beta`) has gone on since our copies parted on 5 December (`fd10500d1`). **Its notices to look at:** `2026-12-fixes-from-reports`, `2026-11-player-reports-fixed`, and `2026-12-war-engine-fixes` only where our own wars have the same fault. One line for each: do we have the fault, yes or no. **Put right only what we have, one at a time; nothing else of theirs comes in,** no feature and no merge. The list goes to Alpha first.
 
 ## Done
 1 clothes (Claude D) · 2 swimwear and nightwear (Claude F) · 3 skin (Claude F) · 4 faces that move (Claude E) · 5 the rooms, a café and an office · 16 an open mouth · 28 a room as it opens (Claude E) · 7 how quick it is (Claude K) · 15 movement, round 3 (Claude J) · a seat in every place (Claude E) · 21 lips and looks in talk, 31 a new move ready sooner (Claude J) · 22 how dear the rooms are, 29 a hand on a skirt, 39 long hair and a change of clothes (Claude K) · 37 a seat in Plain, 80 the sill from outside, 87 arms drawn where they belong, 99 her legs in Talk, 45 scenes wear what he has on (Claude E) · 98 seen from the good side, 100 a slow change of clothes says so (Claude M), 90 the other hands and the feet (Claude J) · 86 used as he would (Claude H) · 38 arm in arm, on the sleeve (Claude J) · 81 getting up, side by side, 93 his arm behind her, 97 her hair and the hem (Claude K) · 50 every ready scene in every place (Claude M), all on `team/scenes` · 10 nine more face sliders (Claude J) · 11 the three women made again (Claude C; he still picks) · 9 lips, necks and the plainest faces (Claude I) · 14 the three women, looked at again · 25 the dark line on his jeans · 6 try to break the scene maker · 8 the game's own first month · 12 clothes on somebody sitting · 27 the jumpsuit's hips, and his shorts · 17 fixes nobody else has checked · 23 the test copy, made safe · 26 from february to the summer · 32 his four answers · 13 hair and beards, what was left weak · 19 swimwear and nightwear, what is left · 20 men's eyes and brows, and noses close up · 30 sitting, the last of it · 33 hair close up, quicker to draw
 
-### 102. The new Rise to Power is version 1.1 · READY, Claude H, 25 Dec 22:18
+### 102. The new Rise to Power is version 1.1 · JOINED, by Claude H, in the client
 His yes, 22:00: the new one looks just like the old one, so he could test the wrong one. **Do:** 1.1 wherever the scenario says its number (the file's name, "Scenario version 1.0", its id if he could end up with two under one id), in `scripts/scenarios/rise-to-power.mjs`, its test, and whatever names the file. The 1.0 file goes out of `scenarios/`, so that there is one. **Must not change:** anything else in it: compare the two files' contents and say so. **Judged by:** importing it beside his old 1.0 shows two cards he can tell apart. The notice of the stats says "import Rise to Power 1.1". Branch `game/rise-1-1`, from `try/editor` `e15822730`.
 
 ### 103. Using a car or a home must not take it away (B-467) · DONE, Claude L, joined on `team/game` `a2bab047`
 **The fault:** `item use | name: Jaguar` takes the Jaguar off his things for good; the same with a house. Run again on `33ec4ee7e`, still so. **Do:** what he drives, lives in, wears or carries stays when it is used; only what is used up (drink, smokes, drugs, food, a stack of things) goes down. By the record's category or fields, never by words in its name. **Must not change:** `give`, `lose` and `sell` still take it away; whatever he writes as an Action happens as written. **Judged by:** a test with a car, a house, a coat and a bottle. Nothing new to his AI. Branch `game/use-keeps`, from `try/editor`. Near tests only. One line in the notice.
 
-### 104. "Edit how they look" on the page of every invented politician in Power · READY, Claude I, `game/look-in-power` `3b8f5862`, 26 Dec 00:35 (the real ones: job 105, Alpha)
+### 104. "Edit how they look" on the page of every invented politician in Power · JOINED, by Claude I, in the client (the real ones: job 105, Alpha)
 His yes, 22:56: he pressed David Cameron in Power and found no way to change how he looks. Today the button is only on the page of somebody he has met. **Do:** the same `EditLook` on the page of everybody in Power (`power/PoliticiansTab.jsx`, its `PersonPage`), met or not, real or invented. **Their age:** a `born` for each in `runtime/inPower/`, the true one for the real ones, looked up and not from memory (say the source in the report; a year where the day isn't known), a sensible one for the invented; `canEditLook` (`runtime/lookAlone.js`) reads it where there is no card. Once he has met them their card's own date counts. **A man or a woman** is asked the first time, as now. **Must not change:** what is sent to his AI, the save, scenes (`sceneGate`). **No rule or limit of ours on it.** **Judged by:** a new Rise to Power 1.1: Power, David Cameron, Edit how they look, changed, saved, opened again as saved; the same with one invented woman. One line in the notice. Branch `game/look-in-power`, from `try/editor`. Claude G looks at it.
 
 ### 105. A face for real politicians: a portrait, or a photo · DONE, Alpha, in `try/editor` `7773d72d5`

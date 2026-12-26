@@ -17,9 +17,9 @@ Alpha's order of 25 December, 20:50, from the owner's word at 20:45. Each team l
 | G2 | The same if his own age is under 18, or isn't on the You screen | him | the same | us, with G1 | 18 |
 | G3 | The same with his own children and blood family; by marriage too, unless she is his already on his records | family | the same | us, in the agents' policy | NEITHER |
 | G4 | The same with a robot of his | robots | the same | us, in the agents' policy | NEITHER |
-| G5 | The same with somebody who truly lived | real people | the same, and "Dates" in the planner | us; Alpha keeps it, 25 December | NEITHER |
-| G6 | "Edit how they look" isn't there | family, robots, real people | a person's page | us; Alpha keeps it, 25 December | NEITHER |
-| G7 | A scene on a day when either is drunk (5 drinks) or high; a skip has no night then either | both | scene button, a skip | us: in the inventory's plan he approved, but never told him by itself | NEITHER |
+| G5 | The same with somebody who truly lived. **Since 25 December the code checks no names (his word, 20:59 and 21:06); his AI is told "never a real person", and it stands on his Rules & AI page** | real people | the same, and "Dates" in the planner | us; Alpha keeps it, 25 December | NEITHER |
+| G6 | "Edit how they look" isn't there. **Since 25 December only their age is asked, and the 67 real politicians in Power have a portrait instead (job 105)** | family, robots, real people | a person's page | us; Alpha keeps it, 25 December | NEITHER |
+| ~~G7~~ | ~~A scene on a day when either is drunk (5 drinks) or high; a skip has no night then either~~: no check in the code any more; it is a line of his own on his Rules & AI page, his to change | both | scene button, a skip | **taken out of the code 25 December, his word at 20:59 and 21:06 (job 101)** | |
 | G8 | A drink, a smoke or a drug offered to somebody under 18 or whose age isn't known | everybody | Things, texts, the Advisor | us, with G1 | 18 |
 | G9 | The same to a robot, or to somebody dead | robots | the same | us | NEITHER |
 | G10 | They are told what it is, and may say no | everybody | texts | us, in the plan he approved | NEITHER |
