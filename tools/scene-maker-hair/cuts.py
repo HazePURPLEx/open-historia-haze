@@ -3,7 +3,7 @@ from styles import *
 from shaped import *
 from curl import *
 import styles as _s
-def crown(H,pl=None,flow=None,thick=.0013,dmin=0.,K=54,rows=14): return cap(H,None if pl is None else (pl[0],pl[-1]),K=K,rows=rows,thick=thick,flow=flow,dmin=dmin)
+def crown(H,pl=None,flow=None,thick=.0013,dmin=0.,K=54,rows=14): H.combed=flow; return cap(H,None if pl is None else (pl[0],pl[-1]),K=K,rows=rows,thick=thick,flow=flow,dmin=dmin)
 def parted(x0,x1): return dict(part=[x0,x1])
 LONG=dict(under=(.0230,.0028,.042,(5,),1,.0),mid=(.0162,.0100,.0245,(0,1),1,.06),top=(.0138,.0160,.0205,(0,1,3),1,.09),fine=(.042,.0185,.013,(3,),1,.25))
 # the short styles of before, with fewer points: the skin under them is painted now
@@ -249,6 +249,6 @@ def him_longback(H):
     g,nG=gathered(H,G,where=hi,layers=((.0165,.0050,.030,(7,0),1.),(.0155,.0090,.026,(0,3),.060)),bump=.004,out=.010,seg=9); ms+=g+[tail(H,G+nG*.002,nG,.17,14,axis=nrm(nG*.4+np.array([0,-1.,0])),r0=.008,r1=.026,wave=(.008,.140),turn=.010,ends=.30,h=.022,seg=16,w=.026,field=lambda X,s,d:np.array([0,-1.,.45])+0*X),tie(H,G+nG*.010,nG,.0105,w=.009)]
     return [crown(H,flow=back_edge(G))]+ms,{}
 HIS=dict(short=him_short,swept=him_swept,crop=him_crop,slicked=him_slicked,curly=him_curly,tied=him_tied,buzz=him_buzz,tousled=him_tousled,shoulder=him_shoulder,undercut=him_undercut,afro=him_afro,fade=him_fade,waves=him_waves,longback=him_longback)
-from best import BEST, SOFT,LINES
+from best import BEST, SOFT, LINES, soft_edge
 HERS={**HERS,**BEST}
 STYLES={**{'her-'+k:v for k,v in HERS.items()},**{'him-'+k:v for k,v in HIS.items()}}

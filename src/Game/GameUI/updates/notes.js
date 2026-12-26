@@ -53,6 +53,69 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/makerReady.js, SceneMaker/js/page/seats.js, SceneMaker/js/move/face.js (docs/integration/three-scene-fixes).
+  {
+    id: "2026-12-scenes-sit-and-kiss",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Scenes: a seat, a kiss, and less waiting",
+      items: [
+        "Sitting takes the nearest free seat in the room, not the floor beside it, and getting up puts them in front of it.",
+        "In a kiss with Sophie or Hazel, both mouths stay shut, however long it is.",
+        "The editor opens sooner once you've used it: it gets ready while you play, whenever you leave the mouse and keys alone for a moment.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/figure.js (rests), tools/scene-maker-clothes (docs/integration/looks-130/loose-tee.md).
+  {
+    id: "2026-12-loose-tshirt",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "A T-shirt that hangs like one",
+      items: [
+        "Her T-shirt hangs like real cloth now: it falls from her chest and shoulders, with real folds, instead of going in under them.",
+        "When she sits down, it lies across her lap, over whatever she wears below.",
+        "With her arms folded, you no longer see where her arm ends inside the sleeve.",
+      ],
+    }],
+  },
+  // How people look (job 130): SceneMaker/js/people/hands.js (docs/integration/looks-130).
+  {
+    id: "2026-12-finer-hands",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Finer hands, hairlines and necks",
+      items: [
+        "Every woman's hands are finer now, Hazel's and Sophie's too: round fingertips, real nails, slimmer fingers and palms.",
+        "Men's hands are finer too: as broad as they were, with round fingertips and squarer nails.",
+        "The nails have a shine and a pale edge of their own, on light skin and on dark.",
+        "Every pose and every hold is as it was, and so is everybody you've saved.",
+        "Tied-up hair has a soft hairline now, on Hazel and every other woman: fine short hairs run into the skin where there was a hard edge.",
+        "Women have collarbones and a real neck now, where there was a flat sheet of skin.",
+      ],
+    }],
+  },
+  // SceneMaker/js/page/tools.js (docs/integration/editor-130/hair-and-skin.md), GameUI/scene.jsx (the-editor-130/in-sight.md), you/BodyAndLooks.jsx.
+  {
+    id: "2026-12-editor-in-sight",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "The editor and your scenes, easier to use",
+      items: [
+        "Your own page shows your face once you've saved how you look in the editor, and Edit how you look is under Body and looks too.",
+        "Till you've made yourself in the editor, you start as Body and looks says, in the editor and in scenes. What it doesn't say is made up.",
+        "Hair, skin, eyes, beard and make-up have a place of their own in the editor: Hair, skin, right beside Body.",
+        "Clothes shows more of them at once, with nothing else in between.",
+        "In a scene on a computer, the story and the line you write in are both in sight, without scrolling.",
+        "The buttons that end or leave a scene say what each one does.",
+        "If the story doesn't come back whole, the scene says so in plain words, and you can try again.",
+      ],
+    }],
+  },
   // The editor gone through, button by button (job 130): GameUI/sceneStage.jsx, scene.jsx, useEscape.js, SceneMaker/js/page.
   {
     id: "2026-12-editor-tidied",
@@ -68,7 +131,6 @@ const NEW_UPDATES = [
         "Side shows their side and Back their back, the panel has all the room there is, and closing it leaves them standing.",
         "A scene that never got its first line can be begun again after you close the game.",
         "Cancel a scene with somebody you'd only just typed in, and she isn't left behind under People.",
-        "Your own page shows your face once you've saved how you look in the editor, and Edit how you look is under Body and looks too.",
       ],
     }],
   },
@@ -113,6 +175,7 @@ const NEW_UPDATES = [
         ] },
         { heading: "Then she works for you", icon: "star", items: [
           "She opens her door, introduces you to somebody, there or in another country, goes for the level above, or watches.",
+          "Going for the level above takes her a season. Each other door you have open there makes it a month sooner, but it's never less than a month.",
           "With three of them in a region, one can speak for the others.",
           "On the map, press Your web to see how many doors are open to you, and where.",
         ] },
@@ -181,6 +244,7 @@ const NEW_UPDATES = [
         "Italy, Spain, Poland, Ukraine, Romania, the Netherlands, Belgium, the Czech Republic, Greece, Portugal, Sweden, Norway, Hungary, Belarus, Austria, Switzerland, Serbia, Bulgaria, Denmark, Finland, Slovakia, Ireland, Croatia, Lithuania, Latvia, Estonia, Slovenia, Macedonia, Albania, Moldova and Bosnia and Herzegovina are cut into their real regions now, with their own borders: Tuscany, Catalonia, Silesia, Lviv Oblast, Crete, Lapland, County Cork, Tyrol.",
         "Press a region to see how many people live there, how many are out of work and what is made there per person. The figures are the real ones from around the start of 2016.",
         "No land changes hands. A game you've already begun keeps what happened in the old regions, shared out over the new ones.",
+        "With Reduce motion on, the map no longer blinks as it goes to a place.",
       ],
     }],
   },

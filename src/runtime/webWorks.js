@@ -5,7 +5,7 @@
 //   open       her door works for him (doorsAtWork): nothing here
 //   introduce  one a month she has another woman for him to meet: beside her, a level up, or behind another door. She counts among the two that
 //              may wait for his answer (waiting.js); with no room for her yet, she waits for it. HE STILL DOES THE SEDUCING, and he classes her
-//   rise       the level above in a season, and for one who is nobody special a place of her own in the class he helps her up into;  each other door he has open where she is making it a month sooner; then the next, and at the top she
+//   rise       the level above in a season, and for one who is nobody special a place of her own in the class he helps her up into;  each other door he has open where she is making it a month sooner, but never under a month; then the next, and at the top she
 //              opens her door
 //   watch      one thing a month she finds out about a woman of the web he has picked, in words the AI gives with its next answer (webTold.js); or,
 //              with nobody picked, what is coming his way
@@ -30,7 +30,7 @@ import { openVotes, sharesOf } from "./votes.js";
 import { roomToAsk } from "./waiting.js";
 
 // --- Every figure of it (the planner's own) ---
-export const EVERY = 30, HOME_EVERY = 15, RISES_IN = 90, DOOR_SAVES = 30, HEAD_FROM = 3;
+export const EVERY = 30, HOME_EVERY = 15, RISES_IN = 90, DOOR_SAVES = 30, RISES_LEAST = 30, HEAD_FROM = 3;
 export const GROWN_RISES = 4; // years a grown child of his is at each level, from 18: local, at 22 regional, at 26 national, at 30 known anywhere
 const AHEAD = 60;
 
@@ -99,8 +99,8 @@ export const withIntroduced = (world, id, name, { date = "" } = {}) => {
 export const notNow = (world, id) => withWeb(world, { brought: list(normalizeWeb(world?.web).brought).map((one) => (one.id === id ? { ...one, over: true } : one)) });
 
 // --- What a day comes to ------------------------------------------------------------------------------------------------------------------------
-// How many days it takes her to rise: a season, a month less for each other door he has open where she is.
-export const risesIn = (world, who) => { const her = womanOf(world, who); if (!her) return 0; const own = classOf(world, her.class || her.into)?.helps, others = Object.keys(doorsAtWork(world, her.place)).filter((door) => door !== own).length; return Math.max(1, RISES_IN - DOOR_SAVES * others); };
+// How many days it takes her to rise: a season, a month less for each other door he has open where she is, and never under a month (his word, 26 December 2026).
+export const risesIn = (world, who) => { const her = womanOf(world, who); if (!her) return 0; const own = classOf(world, her.class || her.into)?.helps, others = Object.keys(doorsAtWork(world, her.place)).filter((door) => door !== own).length; return Math.max(RISES_LEAST, RISES_IN - DOOR_SAVES * others); };
 // What nobody has said of her yet, that isn't found out already.
 const unknown = (web, her) => LEARNED.find((key) => !her.learned[key] && !list(web.finds).some((one) => one.of === her.id && one.key === key)) || "";
 export const FOUND_OUT = Object.freeze({ missing: "what she is missing at home", wants: "what she wants", likes: "what she likes", alone: "when she is alone" });
