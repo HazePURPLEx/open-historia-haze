@@ -5,6 +5,7 @@
 // nothing of it: then a name is only a name. Pure.
 import { lawsOf } from "../../../runtime/laws.js";
 import { castOf, inPowerNamed, inPowerWhere } from "../../../runtime/inPower/index.js";
+import { regionNow } from "../../../runtime/regions/moved.js";
 import { tableProvince } from "../../../runtime/regions/provinces.js";
 import { votesOf } from "../../../runtime/votes.js";
 import { companyKey, ventureKey } from "../business/keys.js";
@@ -30,7 +31,7 @@ const FINDS = {
   // A province by its id ("France|Corsica"), or by its name in a country it was made in; a country by its name, or the one it has now, while it
   // holds land; or a spot on the globe.
   place: (world, link) => {
-    const country = clean(link.country), name = clean(link.name), province = tableProvince(clean(link.id)) || (country && name ? tableProvince(`${country}|${name}`) : null);
+    const country = clean(link.country), name = clean(link.name), province = tableProvince(regionNow(clean(link.id))) || (country && name ? tableProvince(regionNow(`${country}|${name}`)) : null);
     if (province) return { screen: "map", province: province.id };
     if (Math.abs(link.lng) <= 180 && Math.abs(link.lat) <= 90 && [link.lng, link.lat].every(Number.isFinite)) return { screen: "map", lng: link.lng, lat: link.lat };
     const said = fold(name || country), held = world?.regionOwnershipOverrides;
