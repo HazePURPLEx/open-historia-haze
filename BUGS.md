@@ -2007,6 +2007,18 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 **Fixed** on `architect/europe` (`fc34def31`): his name goes with every vote he brings. Two tests. Not checked by anyone else yet. (Claude M, 26 Dec 07:45)
 
+### B-198 · P1 · In the editor, "Side" shows his back and "Back" shows his side
+
+**How:** You, Edit how you look, Side. It went by the way he sits in the scene, though here he stands. My own, from job 98.
+
+**Fixed** on `editor/buttons` (`bb3f4256a`), looked at. Not checked by anyone else yet. (Claude M, 26 Dec 10:29)
+
+### B-199 · P2 · In "How they look" the panel is 150 too short, and closing it sits him down behind a plant
+
+**How:** 1366 by 768. The strip of poses isn't shown there, but its room was kept. And with the panel shut the editor went back to a scene there isn't.
+
+**Fixed** on `editor/buttons` (`bb3f4256a`), looked at. Not checked by anyone else yet. (Claude M, 26 Dec 10:29)
+
 ### B-334 · P2 · A lock of her long hair sinks into her top and comes out again as a loose patch
 
 - **How:** the scene maker, her with wavy hair in a white T-shirt (or straight hair and a blouse), on the sofa, looking at him beside her: a dark patch of hair on her chest that hangs on nothing. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/round-her/docs/integration/round-her/before-and-now.jpg), the first five.
