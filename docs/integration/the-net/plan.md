@@ -1,6 +1,6 @@
 # The Net: a fourth map
 
-**A design, not a job yet.** The owner asked for it on 26 December 2026 (05:31, 05:33) and changed it at 05:48 to 05:51. Nobody begins it until he says so and Alpha gives it out.
+**A design, not a job yet.** The owner asked for it on 26 December 2026 (05:31, 05:33) and changed it at 05:48 to 05:51. **He likes it as it is (06:00).** Nobody begins it until he tells Alpha, and Alpha gives it out.
 
 A map beside Political, Atlas and Space, for everything that runs on wires. Servers and an AI network get him into a country's six systems. Then he can control, siphon or cause chaos.
 
@@ -84,9 +84,7 @@ One new record, `world.net`: servers, which AIs are on it, what is held and its 
 
 ## Jobs
 
-1. The record and the sums. 2. The map, and the switch. 3. A country up close, and breaking in. 4. Servers and the AI network. 5. Cameras, phones and news. 6. Banks, power and military. 7. Being caught. 8. The Advisor and Actions. 9. Gold marks on Political and Atlas, phone size, pictures and the update notice.
-
-1 and 2 first. 4 to 8 can be shared out once 3 is in.
+Nine, in [jobs.md](jobs.md), in the order to build them.
 
 ## Not checked
 
