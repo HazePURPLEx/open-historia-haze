@@ -95,9 +95,10 @@ const leftOnNewLeader = (world, { country, from, to, before }) => {
   const next = from && !left.some((one) => one.country === country && samePerson(one.name, from)) ? [...left, { name: from, title, country }] : left;
   return next.length || world?.rostra?.left ? { ...world, rostra: { ...world.rostra, left: next } } : world;
 };
-const PARTS = [sumsOnNewLeader, warsOnNewLeader, leftOnNewLeader];
+// (Asked for as it is used: what he has on the Net goes by who leads a country, and a country's numbers go by what he has on the Net, so these files need each other.)
+const PARTS = () => [sumsOnNewLeader, warsOnNewLeader, leftOnNewLeader];
 // What follows somebody new leading `country` on `date`.
-export const withNewLeader = (world, change) => PARTS.reduce((next, part) => part(next, change), world);
+export const withNewLeader = (world, change) => PARTS().reduce((next, part) => part(next, change), world);
 export const withNewLeaders = (before, after, { date = "" } = {}) => leadersChanged(before, after).reduce((next, change) => withNewLeader(next, { ...change, date, before }), after);
 
 // --- His own ---------------------------------------------------------------------------------------------------------------

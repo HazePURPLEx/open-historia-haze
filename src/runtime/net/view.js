@@ -2,7 +2,7 @@
 // `world.net` as the map reads it on a day. Pure.
 //   servers    [{ id, at: [lng, lat], town, country, holds }]
 //   home       [lng, lat] or null: where siphoned money goes, his oldest data centre, else where he lives
-//   countries  a Map from the country's present name (countryNow.js) to { held: { banks: "" | "control" | "siphon" | "chaos" },
+//   countries  a Map from the country's present name (countryNow.js) to { held: { banks: "" | "control" | "siphon" | "chaos" }, at: { banks: [names] },
 //              coming: [{ system, from, done, share }], notice, caught: null or { system, on, how } }: only those he is in, breaking into, or
 //              whose Notice is above 0. `share`: how far along, 0 to 1. `how`: "" not answered yet, "hold" or "quiet"
 import { livingHomeOf } from "../character.js";
@@ -28,7 +28,7 @@ export const netView = (world, date = "") => {
     servers: net.sites.map((one) => ({ id: one.id, at: at(one), town: one.town, country: countryNow(world, one.country) || one.country, holds: DATA_CENTRE.runs })),
     home: at(net.sites[0]) || livesAt(world),
     countries: new Map(net.countries.map((one) => [countryNow(world, one.name), one]).filter(([name]) => name).map(([name, one]) => [name, {
-      held: { ...one.held }, coming: one.coming.map((each) => ({ ...each, share: shareOf(each, now) })), notice: one.notice, caught: one.caught && { system: one.caught.system, on: one.caught.on, how: one.caught.how },
+      held: { ...one.held }, at: { ...one.at }, coming: one.coming.map((each) => ({ ...each, share: shareOf(each, now) })), notice: one.notice, caught: one.caught && { system: one.caught.system, on: one.caught.on, how: one.caught.how },
     }])),
   };
 };

@@ -193,6 +193,11 @@ test("the country's own numbers follow it day by day, the same however the days 
   const hold = (one) => gripOf(one, "France", { date: "2016-09-05" }); assert.ok(JSON.stringify(hold(once)).includes("They depend on your Robotics") && !JSON.stringify(hold(none)).includes("They depend"));
 });
 
+test("a discovery of money's shared with a country gives it work once, and not again each day", () => {
+  const world = { ...sharing("Running a Business"), science: { ...worldWith("Running a Business").science, shared: [{ name: "Running a Business", country: "France", date: "2016-03-01" }] } }, begun = withSumsBegun(world, "France", "2016-03-05"), jobs = sumsOf(begun, "France").yours.jobs;
+  assert.ok(jobs > 0); assert.equal(sumsOf(runDays(begun, { from: "2016-03-05", to: "2016-09-05" }).world, "France").yours.jobs, jobs);
+});
+
 test("the fourteen that did least each do the one thing they say", () => {
   const of = (name, field = "Body", tier = 2) => { const world = worldWith(); world.science = { ...world.science, tree: [...world.science.tree, { name, field, tier }], discoveries: [{ name, field, tier, date: "2016-01-01" }] }; return world; };
   const plain = techAtWork(worldWith()), said = (world, name) => techDoes(world.science, world.science.tree.find((one) => one.name === name)).own.join();

@@ -40,7 +40,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (ground) putGround(view);
     if (shown.net) {
       lives = []; squads = []; view.homeAt = view.named = null;
-      (wires ??= createNetLayer()).paint(g, model, view, { net: shown.net, risk: shown.risk, into: shown.into, towns: shown.towns, names, off: off(), redraw: draw });
+      (wires ??= createNetLayer()).paint(g, model, view, { net: shown.net, seen: shown.seen, risk: shown.risk, into: shown.into, towns: shown.towns, names, off: off(), redraw: draw });
       drawMen();
       onDraw?.(performance.now() - from);
       return;
