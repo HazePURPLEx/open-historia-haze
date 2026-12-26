@@ -23,3 +23,8 @@ test("the skull our hair is set on is the one that asking every point of it give
   let seen = 0; for (let r = 1; r < ROWS - 1; r++) for (let g = 0; g < ROUND; g++) { let s = 0, w = 0, whole = true; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const v = out[(r + i) * ROUND + (g + j + ROUND) % ROUND], k = (2 - Math.abs(i)) * (2 - Math.abs(j)); if (!v) whole = false; s += k * v; w += k; } if (!whole) continue; seen++; assert.ok(Math.abs(got.skull[r * ROUND + g] - s / w) < 1e-7, `${r} ${g}`); }
   assert.ok(seen > 4000, `${seen}`);
 });
+for (const h of WHOLE_HEADS) test(`${h.name}: what is over her eyes when they are shut, and the colour of her neck, are skin`, async () => {
+  const { shut, ring } = await openPack(`${h.key}.head.bin`); assert.equal(shut.length, 2 * 44 * 64 * 4); assert.equal(ring.length, 24 * 4);
+  for (const eye of [0, 1]) for (let y = 8; y < 36; y++) for (let x = 12; x < 52; x++) { const o = ((eye * 44 + y) * 64 + x) * 4, [r, g, b, on] = shut.subarray(o, o + 4); assert.ok(r > g && g > b && r < 3 * b + 60, `${eye} ${x} ${y}: ${r} ${g} ${b}`); if (y > 14 && y < 30 && x > 18 && x < 46) assert.ok(on > 240, "the whole eye is covered"); }
+  for (let i = 0; i < 24; i++) assert.ok(ring[i * 4] > ring[i * 4 + 1] && ring[i * 4 + 1] > ring[i * 4 + 2]);
+});
