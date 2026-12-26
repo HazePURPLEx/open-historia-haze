@@ -1143,6 +1143,10 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ## Reworks he has asked for
 
+### B-508 · P1 · With Reduce motion on, the map blinks as it flies to a place
+
+Open. Found by Claude B, 26 Dec, in `try/editor` `7b314311`. **He needs no flashing, so please soon.** On "Whole world" the map can show a wrong place for one picture before the right one: seen on Political in 1 of 4 tries. In `src/Game/PoliticalMap/flatMap.js`, `go`: on the first step `t` can be under 0, and with Reduce motion `long` is 1, so the zoom goes wild for that one picture. Tried in a throwaway copy: `Math.max(0, Math.min(1, (now - start) / long))`, and then 0 of 4. Not in the game yet.
+
 ### B-129 · P1 · His bills go unpaid while he has a fortune in cash
 - **Where:** `src/runtime/character.js`, `settleCharacterPeriod`: his costs are paid out of the bank and nothing else (`can`). Found by Claude B, 25 Dec, playing five weeks of a new Rise to Power game.
 - **What happens:** streets, dealers and cash businesses pay him in cash. Once the bank is empty his bills are left unpaid and his stress goes up, whatever he has on him.
