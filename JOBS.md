@@ -1,4 +1,4 @@
-**GO** (Alpha changes this to PAUSE when the owner wants everybody to stop)
+**PAUSE** (his word to Alpha, 26 Dec 05:00: "pause one moment". Push what you have and wait; Alpha changes this back to GO)
 
 # Jobs
 
