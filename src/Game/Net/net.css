@@ -18,6 +18,6 @@
 .oh-net .oh-net-go { background: var(--you); border-color: var(--you); color: #12171c; }
 .oh-net .oh-net-go:hover { background: #ffcf74; }
 .oh-net button:disabled { cursor: default; opacity: .55; }
-.oh-net-last { align-items: center; border-top: 1px solid var(--rule); display: flex; gap: 12px; justify-content: space-between; margin-top: 16px; padding-top: 12px; }
-.oh-flat-card .oh-net-last p { font-size: 14.5px; margin: 0; }
+.oh-net-last { align-items: center; display: flex; gap: 12px; justify-content: space-between; margin: 12px 0; }
+.oh-flat-card .oh-net-last p { font-size: 13.5px; margin: 0; }
 .oh-net-last button { flex: none; }

@@ -34,8 +34,12 @@ The pictures above. No update notice yet: that is N9's.
 - A paused AI can stay ticked, and adds nothing until it runs again.
 - Only data centres built here count as servers. Whether his businesses' ones do is asked of Claude B.
 
+## JAX (the owner's word, 2026-12-26 19:01: "Yes, JAX counts")
+- `src/runtime/net/ais.js`: whoever the story names to run his businesses (`ventures.settings.manager`) is on the Net from the start, as a Core AI (1,000). One data centre is then enough to break in, in 3 days for an ordinary country.
+- He can be unticked, and that is kept (`keeperOff`). Nothing is kept until then, so a game with nothing on the Net is as it was.
+- An AI he builds himself and calls by that name is the one that counts, by its own tier and tick. A story that names nobody gives him none.
+
 ## Open
-- With break-ins on their way the card is taller than a 900-pixel window, so Undo is a scroll down.
 - Undo can take later changes to the same records with it. The button says how many: "Undo (and 2 later)". Not seen in the built game, only in the code.
 - It offers Undo only on the day of the press. After that it is in the history of changes.
 - Phone width not looked at.

@@ -6,10 +6,11 @@
 //   a skip    settleNet: each day in turn, what was on its way is his, Notice moves, and they catch him, are held, take back or lose him
 //
 // What a system does for him, what a data centre costs him and what the story is told are not here. Nothing of it is told to the AI. Pure.
-import { aisOf, powerAtWork } from "../ais.js";
+import { aisOf } from "../ais.js";
 import { countryNow } from "../countryNow.js";
 import { addGameDays, diffGameDays, isGameDate } from "../gameDates.js";
 import { intelligenceOf } from "../spycraft.js";
+import { KEEPER, netAis } from "./ais.js";
 import { clean, fold, going, hasNet, normalizeNet } from "./kept.js";
 import { BESIDE, BUSY, CAUGHT, DATA_CENTRE, MONTH, NOTICE, ORDINARY, STRENGTH, SYSTEMS, USES } from "./numbers.js";
 
@@ -19,7 +20,7 @@ const within = (value) => Math.max(0, Math.min(NOTICE.most, Math.round(value * 1
 
 // --- What he has to do it with ---------------------------------------------------------------------------------------------------------
 // The strength of his AIs on the Net: those at work, by their tier. One that is paused, or gone, adds nothing.
-export const strengthOf = (world) => { const { ais } = normalizeNet(world?.net), all = aisOf(world?.character); return all.filter((ai) => ais.includes(ai.id)).reduce((sum, ai) => sum + powerAtWork(world.character, ai), 0); };
+export const strengthOf = (world) => netAis(world).filter((ai) => ai.on).reduce((sum, ai) => sum + ai.power, 0);
 const stepOf = (world) => { const strength = strengthOf(world); return STRENGTH.find((one) => strength >= one.from) || null; };
 // How well a country guards itself, 0 to 100: its intelligence service, which is ORDINARY where nobody has rated it.
 export const defenceOf = (world, country) => intelligenceOf(world, countryNow(world, country) || country);
@@ -153,8 +154,11 @@ export const withSite = (world, { name = "", town = "", country = "", lng = null
   const next = normalizeNet({ ...net, sites: [...net.sites, { id: `site-${turn}`, name, town, country, lng, lat, since: date }] });
   return next.sites.length > net.sites.length ? put(world, next) : { world, problem: "Choose where it stands." };
 };
-// Which of his AIs are on the Net.
-export const withAisOnNet = (world, ids, { date }) => put(world, { ...asOf(world, date), ais: aisOf(world?.character).map((ai) => ai.id).filter((id) => list(ids).includes(id)) });
+// Which of his AIs are on the Net, JAX (KEEPER) among them.
+export const withAisOnNet = (world, ids, { date }) => {
+  const { keeperOff, ...net } = asOf(world, date), asked = list(ids), named = netAis(world).some((ai) => ai.id === KEEPER);
+  return put(world, { ...net, ais: aisOf(world?.character).map((ai) => ai.id).filter((id) => asked.includes(id)), ...((named ? !asked.includes(KEEPER) : keeperOff) ? { keeperOff: true } : {}) });
+};
 // Into one system of a country, or several at once: each takes a server and the same days.
 export const withBreakIn = (world, { country = "", systems = [], neighbours = [] } = {}, { date }) => {
   const net = asOf(world, date), next = { ...world, net }, name = countryNow(world, clean(country)), was = rowOf(world, net, name), one = was || { name, held: {}, coming: [], notice: 0, caught: null };

@@ -4,6 +4,7 @@
 //
 //   sites      his data centres, the oldest first: [{ id, name, town, country, lng, lat, since }]
 //   ais        the ids of his AIs (ais.js) that are on it. They keep their other jobs
+//   keeperOff  true once he has taken JAX off it, who is on it from the start (net/ais.js); else it isn't there
 //   countries  [{ name, held: { <system>: "" | "control" | "siphon" | "chaos" }, coming: [{ system, from, done }], notice, caught }]
 //                name     as it was when he first went in: who that is now is asked each time (countryNow.js)
 //                coming   a break-in on its way, and the day it is done, which was fixed when he pressed
@@ -44,10 +45,10 @@ export const going = (one) => Object.keys(one.held).length > 0 || one.coming.len
 const seen = new WeakMap();
 export const normalizeNet = (raw) => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { sites: [], ais: [], countries: [], on: "" };
-  if (!seen.has(raw)) seen.set(raw, { sites: unique(list(raw.sites).map(siteOf), (one) => one.id), ais: [...new Set(list(raw.ais).map((id) => clean(id)).filter(Boolean))], countries: unique(list(raw.countries).map(countryOf), (one) => fold(one.name)).filter(going), on: day(raw.on) });
+  if (!seen.has(raw)) seen.set(raw, { sites: unique(list(raw.sites).map(siteOf), (one) => one.id), ais: [...new Set(list(raw.ais).map((id) => clean(id)).filter(Boolean))], ...(raw.keeperOff === true ? { keeperOff: true } : {}), countries: unique(list(raw.countries).map(countryOf), (one) => fold(one.name)).filter(going), on: day(raw.on) });
   return seen.get(raw);
 };
-export const hasNet = (world) => { const { sites, ais, countries } = normalizeNet(world?.net); return Boolean(sites.length || ais.length || countries.length); };
+export const hasNet = (world) => { const { sites, ais, keeperOff, countries } = normalizeNet(world?.net); return Boolean(sites.length || ais.length || keeperOff || countries.length); };
 // An undo's: as it was, and no record at all where there was none before.
 export const netBack = (was) => { const net = normalizeNet(was); return hasNet({ net }) ? net : undefined; };
 // What a change to the records is told by: all but the day it stands at, which every skip moves.
@@ -62,7 +63,10 @@ export const netMoved = (before, after) => {
   const was = normalizeNet(before), now = normalizeNet(after), notes = [];
   const site = (one) => one.name || `A data centre in ${one.town || one.country}`;
   notes.push(...now.sites.filter((one) => !was.sites.some((old) => old.id === one.id)).map((one) => `${site(one)}: built`), ...was.sites.filter((one) => !now.sites.some((next) => next.id === one.id)).map((one) => `${site(one)}: gone`));
-  if (now.ais.join("\n") !== was.ais.join("\n")) notes.push(now.ais.length === 1 ? "One of your AIs is on the Net" : now.ais.length ? `${now.ais.length} of your AIs are on the Net` : "None of your AIs is on the Net");
+  // (By what came and went: how many are on it in all, JAX among them, isn't in the record.)
+  const added = now.ais.filter((id) => !was.ais.includes(id)).length + (was.keeperOff && !now.keeperOff ? 1 : 0), gone = was.ais.filter((id) => !now.ais.includes(id)).length + (now.keeperOff && !was.keeperOff ? 1 : 0);
+  if (added) notes.push(added === 1 ? "One of your AIs went on the Net" : `${added} of your AIs went on the Net`);
+  if (gone) notes.push(gone === 1 ? "One of your AIs came off the Net" : `${gone} of your AIs came off the Net`);
   const none = { held: {}, coming: [], caught: null }, find = (net, name) => net.countries.find((one) => fold(one.name) === fold(name)) || none;
   for (const name of unique([...now.countries, ...was.countries].map((one) => one.name), fold)) {
     const old = find(was, name), next = find(now, name), say = (words) => notes.push(`${name}: ${words}`);

@@ -4,6 +4,7 @@
 import React, { useMemo, useState } from "react";
 import { AI_TIERS } from "../../runtime/ais.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { KEEPER } from "../../runtime/net/ais.js";
 import { SYSTEMS } from "../../runtime/net/numbers.js";
 import { networkOf, priceSaid, withAiOnNet, withDataCentre } from "../../runtime/net/network.js";
 import { polityDisplayName } from "../../runtime/polityNames.js";
@@ -35,6 +36,7 @@ export function YourNetwork({ onPlace, onOpen }) {
     <h2>Your network</h2>
     <p>Press a country to get in.</p>
     <CaughtLines net={net} names={polityDisplayName} onOpen={onOpen} />
+    <LastPress net={net} />
     <dl>
       <Row name="Countries you're in" say={count(now.in)} />
       <Row name="All yours" say={count(now.allHis)} />
@@ -63,13 +65,13 @@ export function YourNetwork({ onPlace, onOpen }) {
         <b data-no-translate>{count(ai.power)}</b>
       </label></li>)}</ul>
       <dl><Row name="Strength" say={count(now.strength)} />{now.days !== null && <Row name="Breaks into an ordinary country" say={now.days === 1 ? "1 day" : `${now.days} days`} />}</dl>
-      <p>{now.days === null ? "Tick one to put it on the Net. It keeps its other job." : "They keep their other jobs."}</p>
+      <p>{now.days === null ? "Tick one to put it on the Net. It keeps its other job." : now.ais.length === 1 ? "It keeps its other job. Any AI you build can join it." : "They keep their other jobs."}</p>
+      {now.ais.length === 1 && now.ais[0].id === KEEPER && <button type="button" className="oh-flat-more" onClick={() => openScience("ais")}>Your AIs</button>}
     </> : <><p>You have no AIs yet, and it takes one to break in.</p><button type="button" className="oh-flat-more" onClick={() => openScience("ais")}>Your AIs</button></>}
     {now.coming.length > 0 && <><h3>Breaking in now</h3>
       <ul className="oh-net-coming">{now.coming.map((one) => <li key={`${one.country}:${one.from}:${one.done}`}>
         <b><span data-no-translate>{polityDisplayName(one.country)}</span>, {one.systems.length === SYSTEMS.length ? "all six" : named(one.systems.map((key) => NAME[key]))}</b>
         <span>Done {daySaid(one.done, date)}</span><Bar share={one.share} />
       </li>)}</ul></>}
-    <LastPress net={net} />
   </div>;
 }

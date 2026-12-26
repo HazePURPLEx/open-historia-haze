@@ -29,6 +29,7 @@ export function CountryPart({ country, neighbours, names, onClose }) {
     <p data-his={said.allHis ? "" : undefined}>{said.allHis ? "All yours" : said.defences}</p>
     <dl className="oh-net-notice" data-caught={said.caught ? "" : undefined}><div><dt>Notice</dt><dd>{said.notice} of 100</dd><Bar share={said.notice / 100} /></div></dl>
     {said.caught && <CaughtBox caught={said.caught} net={net} names={names} />}
+    <LastPress net={net} />
     {rest.systems.length > 1 && <div className="oh-net-all">
       <button type="button" className="oh-net-go" disabled={busy || !able || rest.missing > 0} onClick={() => breakIn(rest.systems)}>{REST[rest.systems.length]}</button>
       {able && <p><span>{serversSaid(rest.servers)}</span>, <span>{daysSaid(days)}</span><br /><span>Notice +{rest.notice}</span></p>}
@@ -45,6 +46,5 @@ export function CountryPart({ country, neighbours, names, onClose }) {
       </li>;
     })}</ul>
     {error && <p className="warn" role="alert">{error}</p>}
-    <LastPress net={net} />
   </div>;
 }
