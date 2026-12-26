@@ -92,7 +92,14 @@ He zooms out from one to the next. Each opens the next, and everything lower goe
 
 Four bars: **air, warmth, water, life.** Mirrors warm it, air works thicken the sky, fleets push comets down for water, and then things are planted. Life can't get ahead of air and water.
 
-**The planet is drawn from those four numbers, on the globe and on the ground:** the ice draws back, the sky goes from brown to blue, clouds come, the low land fills with sea, green spreads from the shores. After a skip it plays through what changed. The colony's ground changes with it.
+**The planet and the ground are both drawn from those four numbers,** so what he sees is always what he has:
+
+- **From space:** the real mountains and canyons of Mars, lit from the side. Water fills the lowest ground first, so the sea begins in the far north and in the great southern basin, runs up the canyon, and leaves lakes in the craters. Ice draws back, clouds and storms come, the sky at the edge goes from brown to blue, green spreads from the shores, and towns light up on the night side.
+- **On the ground:** the same place each time, in 3D. Red dust, then frost, then a shore creeping in, grass, single trees, forest.
+- **The domes:** while there is no air, homes, farms and parks sit under glass. When the air can be breathed the glass comes down, and the towers go up.
+- **The work itself:** mirrors glint in a ring round the planet, and each comet a fleet steers down is seen to fall, flash and leave a cloud.
+
+After a skip it plays through what changed. He saw the first drawing on 26 December, said "looks decent", and asked for better; this is the second.
 
 | Stage | What he sees | What it gives |
 |---|---|---|
@@ -240,7 +247,8 @@ Aliens (**a question for him, below**) · rivals · anything breaking or anybody
 ## What isn't sure yet
 
 - **The stars and the countries' programmes are from memory.** Whoever builds job 6 or 8 checks each figure first.
-- The seas need to know how high the ground is. A height map of Mars and the Moon has to be put in the game; NASA's are free to use. In the drawing it is my rough copy.
+- The seas need to know how high the ground is. The drawing uses the real heights of Mars (`MarsTopo719`, from NASA's laser survey, in the SHTOOLS package), made into a 2048 by 1024 map by [look/synth.py](look/synth.py). The Moon needs the same.
+- **The pictures and the film were worked out one at a time, not by the game.** The planet is mostly look-ups in ready maps, which a graphics card does easily. The ground would be a real 3D model there, with fewer trees on a slower PC. Job 6 has to show him it runs smoothly before the rest is drawn.
 - Prices and incomes are first guesses. Job 14 plays them.
 - Nothing has been built or tried. No sum here has met his real AI or his save.
 
