@@ -1,13 +1,11 @@
 # Suppliers: where his drugs come from
 
-**26 December 2026 · the suppliers' thread, for Claude G · branch `claude/project-thread-dikidj`.** Jobs 1 and 2 end at `0dd64ab85`, on `try/editor` `318fb2f54`; job 3 and Viagra are after it, with `2e7ac6363` merged in. **Job 3 is not to be joined before he has seen the size of the AI text and said yes.** The design he said yes to is [plan.md](plan.md).
+**26 December 2026 · the suppliers' thread, for Claude G · branch `claude/project-thread-dikidj`.** Jobs 1 and 2 end at `0dd64ab85`, on `try/editor` `318fb2f54`; job 3 and Viagra are after it, with `2e7ac6363` merged in. He saw the size of the AI text and said yes to it, told from when he holds streets (26 December, 21:39). The design he said yes to is [plan.md](plan.md).
 
 ## For the owner
 The Underworld page has a new part, Suppliers: six people in six countries. He can meet them, make a deal, get a better one, cut them out, buy their business or fight for it, with every price and day shown first. A deal raises what he keeps of each £100 his dealers take from £50 to £60, a better one to £70, and £80 once the business is his. Somebody he has met is among his people with a face, and has a small crate on the map in their town. Nothing changes for him if he never meets one.
 
 He can do all of it by telling his Advisor, and as an Action, which happens as he wrote it, with his own figure if he names one. Viagra is on the black market too, on his word of 26 December, and his dealers, Morocco and India sell it.
-
-Waiting on him: his yes to the size of what the AI is told, below.
 
 ![The Suppliers page](page.webp) ![Her town on the map](map.webp)
 
@@ -41,7 +39,7 @@ Waiting on him: his yes to the size of what the AI is told, below.
 | A skip with an Action queued | 500 to 630 | 107,000 |
 | A chat with a supplier | about 200 | |
 
-The plan said nothing would be told till he has met one. It is told from when he holds streets, as he couldn't ask his Advisor for the first one otherwise: his to decide.
+The plan said nothing would be told till he has met one. On his choice of 26 December it is told from when he holds streets, so that he can ask his Advisor for the first one.
 
 ## Players see
 The update notice `2026-12-suppliers`, seen at desktop and phone width, and the pictures above.
