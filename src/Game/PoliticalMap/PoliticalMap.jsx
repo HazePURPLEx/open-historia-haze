@@ -35,6 +35,7 @@ import { MapKey } from "./MapKey.jsx";
 import { buildModel, provinceAt, spreadOf } from "./model.js";
 import { ownedOnMap } from "../../runtime/ownedOnMap.js";
 import { openHis } from "./openHis.js";
+import { pressToPlace } from "../Map/pressToPlace.js";
 import { PALETTE, shadeOf, UNKNOWN } from "./paint.js";
 import { PlaceCard } from "./PlaceCard.jsx";
 import { Player } from "./Player.jsx";
@@ -158,11 +159,12 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
   // (`street`: the area of a city he pressed, { id, at }.)
   // Those who stand together where he pressed: { rows, at }, or null.
   const [here, setHere] = useState(null);
-  const click = useRef(null), bring = useRef(null), viewNow = useCallback(() => map.current?.view, []);
+  // (`putAt`: a press on the screen, for something of his that waits for its place: Map/pressToPlace.js.)
+  const click = useRef(null), putAt = useRef(null), bring = useRef(null), viewNow = useCallback(() => map.current?.view, []);
   useLayoutEffect(() => {
     let waiting = 0;
     const left = () => { waiting = 0; if (map.current) writeLeft(game, { view: map.current.place() }); };
-    const own = createFlatMap(canvas.current, { men: men.current, room, off: () => buttons.current, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onTurf: (id, at) => setStreet((was) => (was?.id === id ? null : { id, at })), onLife: (mark, at) => { if (mark.rows.length > 1 || !openLife(mark.rows[0])) setHere({ rows: mark.rows, at }); }, onView: () => { setHere(null); setStreet(null); waiting ||= window.setTimeout(left, LEFT_MS); }, start: readLeft(game).view, onDraw: window.__OH_FLAT_DRAWN__ || null });
+    const own = createFlatMap(canvas.current, { men: men.current, room, off: () => buttons.current, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onTurf: (id, at) => { if (!putAt.current?.(at)) setStreet((was) => (was?.id === id ? null : { id, at })); }, onLife: (mark, at, pressed = at) => { if (putAt.current?.(pressed)) return; if (mark.rows.length > 1 || !openLife(mark.rows[0])) setHere({ rows: mark.rows, at }); }, onView: () => { setHere(null); setStreet(null); waiting ||= window.setTimeout(left, LEFT_MS); }, start: readLeft(game).view, onDraw: window.__OH_FLAT_DRAWN__ || null });
     map.current = own;
     over.current = createStrikesOver(sky.current, own.view, { still: reduceMotionEnabled });
     const fit = () => { own.resize(window.innerWidth, window.innerHeight, Math.min(2, window.devicePixelRatio || 1)); bring.current?.(); };
@@ -270,7 +272,10 @@ export function PoliticalMap({ shapes, game = "", covered = false, drawer = 0, e
     if (next.land && window.matchMedia("(max-width: 700px)").matches) window.dispatchEvent(new CustomEvent(MAP_CARD_OPENED));
   }, []);
   useLayoutEffect(() => {
+    const put = ([x, y]) => pressToPlace({ lng: lngOf(x), lat: latOf(y), atSea: () => !provinceAt(model, x, y) });
+    putAt.current = ([x, y]) => { const { view } = map.current; return put([(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y]); };
     click.current = (province, how) => {
+      if (put(how.at)) return;
       setHere(null); setStreet(null);
       if (!province) { if (pick) choose({ pick: null }); return; }
       const { id, holder } = province;

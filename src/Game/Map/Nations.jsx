@@ -6,16 +6,7 @@ import { Layer, Source, useMap } from "react-map-gl/maplibre";
 import { onRegionSelected, onOceanClicked, dismissRegionPopup } from "../Selection/Regions";
 import { onUnitSelected, dismissUnitPopup } from "../Selection/Units";
 import { onFeatureSelected, dismissFeaturePopup } from "../Selection/Features";
-import { SETTLE_NOT_SAVED, saveSettledStructure } from "../../runtime/structurePlacement.js";
-import { savePropertyAt } from "./placingProperty.js";
-import {
-  getInteractionMode,
-  setInteractionMode,
-  clearInteractionMode,
-  deployUnit,
-  placeUnitAdmin,
-  UNIT_NOT_SAVED,
-} from "./unitsController.js";
+import { pressToPlace } from "./pressToPlace.js";
 import { recordMapTrace, recordMapWork } from "../../runtime/mapPerfTrace.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
 import { ensurePmtilesProtocol } from "./mapLibreSetup.js";
@@ -1091,55 +1082,10 @@ const WorldMap = ({ isGlobe = false, atlasFill = null }) => {
       }
     };
 
-    const mode = getInteractionMode();
     // The map draws world copies either side of the date line and a click on
     // one reports its unwrapped longitude (e.g. 210); a unit is stored in range.
     const clicked = event.lngLat?.wrap?.() ?? event.lngLat;
-
-    // Move on an approximately placed structure's popup (Selection/Features.jsx):
-    // it goes where the player clicks, sea included, and is settled. One the
-    // host refused (a shared game: onto another's land) stays armed and says
-    // why in the Forces banner, for another tap, as a deploy does.
-    if (mode.kind === "structure-place") {
-      clearInteractionMode();
-      void saveSettledStructure(mode.markerId, { lng: clicked.lng, lat: clicked.lat })
-        .catch((error) => {
-          logDebugEvent("warn", "[map] Moving the structure failed.", error);
-          if (getInteractionMode().kind === "idle") setInteractionMode({ ...mode, error: String(error?.message || "") || SETTLE_NOT_SAVED });
-        });
-      return;
-    }
-
-    // His property, from the Properties tab (placingProperty.js): bought or moved to where he clicks, sea included.
-    if (mode.kind === "property-buy" || mode.kind === "property-place") {
-      clearInteractionMode();
-      void savePropertyAt(mode, { lng: clicked.lng, lat: clicked.lat, atSea: !resolveRegionHit() })
-        .catch((error) => {
-          logDebugEvent("warn", "[map] Placing the property failed.", error);
-          if (getInteractionMode().kind === "idle") setInteractionMode({ ...mode, error: String(error?.message || "") || SETTLE_NOT_SAVED });
-        });
-      return;
-    }
-
-    if (mode.kind === "admin-place") {
-      clearInteractionMode();
-      // The Force Manager's hand placement (forces.jsx): one that could not be
-      // saved stays armed and says so, as a deploy does.
-      void placeUnitAdmin(mode.unitId, clicked.lng, clicked.lat).then((unit) => {
-        if (!unit && getInteractionMode().kind === "idle") setInteractionMode({ ...mode, error: UNIT_NOT_SAVED });
-      });
-      return;
-    }
-
-    if (mode.kind === "deploy") {
-      clearInteractionMode();
-      // A deploy that could not be saved stays armed and says so in the
-      // Forces banner, for another tap (unitsController.js deployUnit).
-      void deployUnit({ ...mode.params, lng: clicked.lng, lat: clicked.lat }).then((result) => {
-        if (!result?.ok && getInteractionMode().kind === "idle") setInteractionMode({ ...mode, error: result?.error });
-      });
-      return;
-    }
+    if (pressToPlace({ lng: clicked.lng, lat: clicked.lat, atSea: () => !resolveRegionHit() })) return;
     // Him or a thing of his (LifeLayers.jsx): that layer opens his screen, and the land under it stays shut.
     const lifeLayers = LIFE_CLICK_LAYERS.filter((id) => map.getLayer(id));
     if (lifeLayers.length && map.queryRenderedFeatures(event.point, { layers: lifeLayers }).length) {

@@ -419,3 +419,14 @@ test("a battlefield's ground: its regions and their mesh, the borders between th
   assert.equal(gone.boundaryPatch.upsert.length, 1);
   assert.deepEqual(gone.boundaryPatch.upsert[0].properties.ownerList, ["A", "B"]);
 });
+
+test("a map that draws no countries is given the regions' list and where the countries lie, the same as one that does, and nothing else", async () => {
+  const drawn = await send({ requestId: 90, type: "initialize", geometryEpoch: "g9", regions, ownershipOverrides: { a2: "B" }, regionClaimants: {}, labelNames: {} });
+  const where = ({ labels }) => (labels.ptrLabelData?.features?.length ? labels.ptrLabelData : labels.labelData).features;
+  const list = await send({ requestId: "list", type: "initialize", listOnly: true, geometryEpoch: "g9", regions });
+  assert.deepEqual(list.map((one) => one.messageType), ["catalog-ready"]);
+  assert.deepEqual(list[0].metadata.records, drawn[0].metadata.records);
+  const places = await send({ requestId: 91, type: "places", geometryEpoch: "g9", ownershipOverrides: { a2: "B" }, labelNames: {} });
+  assert.deepEqual(places.map((one) => [one.messageType, one.requestId]), [["places-result", 91]]);
+  assert.deepEqual(places[0].features, where(drawn[1]));
+});
