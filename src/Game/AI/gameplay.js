@@ -672,6 +672,8 @@ import {
   PROJECT_OPS,
   projectOpKind,
   dissolvePolity,
+  dissolveDefeatedGroups,
+  settleEndedGroups,
 } from "../../runtime/gameState.js";
 import { advancePoliticalBackgroundSimulation, describePoliticalBackgroundResult } from "../../runtime/politicalBackground.js";
 import { refreshPowerStatusForTurn } from "../../runtime/powerStatus.js";
@@ -1609,19 +1611,36 @@ const settleWarEndings = async (world, baseWorld, answer, { date = "" } = {}) =>
   if (!entries.length || !answer) return world;
   const catalog = await loadRegionCatalog().catch(() => []);
   const knownPolity = knownPolitiesOf(world, catalog);
-  const read = readWarEndings(answer, entries, { knownPolity });
+  // A group's land is never a group's to take (groups.js: a group owns none), so
+  // no group is named an heir to a dissolved state's land.
+  const isLiveGroupName = (name) => Boolean(groupPartyKey(world, name));
+  const read = readWarEndings(answer, entries, { knownPolity: (name) => (isLiveGroupName(name) ? "" : knownPolity(name)) });
   if (!read.length) return world;
   let next = { ...world, wars: recordWarEndings(world?.wars, read, { date }) };
   logDebugEvent("turn", `Wars' outcomes recorded: ${read.map((entry) => `${entry.warId}: ${entry.lost.length ? `${entry.lost.join(", ")} lost` : "neither side lost"}${entry.dissolved ? `, ${entry.dissolved} dissolved` : ""}`).join("; ")}.`, read);
+  // A group told dissolved in its defeat ends through the one door every group
+  // ends by (gameState.js dissolveGroup): its units, area, wars, relations and
+  // deals go with it. A group that is also a polity (the player's, a seat's) is
+  // refused there, as everywhere. A group is no polity on the map, so the
+  // polities' door below never saw it, and a beaten group stayed on the map.
+  const groupsToEnd = read.filter((entry) => entry.dissolved && isLiveGroupName(entry.dissolved));
+  if (groupsToEnd.length) {
+    const settled = dissolveDefeatedGroups(next, groupsToEnd, { date });
+    next = settled.world;
+    for (const { name, ended } of settled.results) {
+      logDebugEvent("turn", ended ? `${name} was dissolved after its defeat.` : `${name} was told dissolved, and its dissolution was refused.`);
+    }
+  }
   const gone = (name) => normalizeString(next?.polityOverrides?.[name]?.status).toLowerCase() === "dissolved";
-  const toEnd = read.filter((entry) => entry.dissolved && knownPolity(entry.dissolved) && !gone(knownPolity(entry.dissolved)));
+  const toEnd = read.filter((entry) => entry.dissolved && !isLiveGroupName(entry.dissolved) && !groupsToEnd.includes(entry)
+    && knownPolity(entry.dissolved) && !gone(knownPolity(entry.dissolved)));
   if (!toEnd.length) return next;
   next = normalizeWorldState(structuredClone(next));
   for (const entry of toEnd) {
     const code = knownPolity(entry.dissolved);
     if (gone(code)) continue;
     const heirs = (entry.landTo.length ? entry.landTo : entry.won.map(knownPolity))
-      .filter((name) => name && !gone(name) && name.toLowerCase() !== code.toLowerCase());
+      .filter((name) => name && !gone(name) && name.toLowerCase() !== code.toLowerCase() && !groupPartyKey(next, name));
     if (!heirs.length) {
       logDebugEvent("turn", `${code} was told dissolved, but no power on the map took its land: it stands.`);
       continue;
@@ -7791,6 +7810,7 @@ const resolveRegionTransfers = async (containers, world, {
           candidates: [],
           unknownOwner,
           knownOwners: knownOwnerLabels,
+          transferIndex,
         });
         continue;
       }
@@ -7896,6 +7916,7 @@ const resolveRegionTransfers = async (containers, world, {
           path,
           candidates: regionsOwnedBy(transfer?.fromCode),
           reason: `implicit whole-country expansion would move ${expanded.length} regions; use wholeCountry:true or an exact region`,
+          transferIndex,
         });
         continue;
       }
@@ -9788,7 +9809,7 @@ const runProjectsEngine = async ({ baseWorld, world, colors, fromDate, toDate, h
     }
   }
   let nextColors = colors;
-  const renamedPolities = [];
+  const renamedPolities = [], landless = [];
   if (released.territory.length) {
     // Project completion effects have already been latched in nextWorld. The
     // map mutation must be part of the SAME unwritten turn: a failed region
@@ -9796,6 +9817,12 @@ const runProjectsEngine = async ({ baseWorld, world, colors, fromDate, toDate, h
     // stats/effectsAppliedAt while losing the intended territorial result.
     const settled = await settleProjectTerritoryWorld({
       entries: released.territory,
+      // Land a plan named that cannot be given (no such region, or its holder no longer holds it): that part of the
+      // completion is not carried out, and he is told so.
+      onUnresolved: ({ entry, reason }) => {
+        if (!landless.includes(entry.project)) landless.push(entry.project);
+        logDebugEvent("turn", `"${entry.project}" was finished, but the land it named could not be given: ${reason}. That part of its completion was left out.`, undefined, { problem: true });
+      },
       world: nextWorld,
       colors: nextColors,
       round,
@@ -9836,7 +9863,7 @@ const runProjectsEngine = async ({ baseWorld, world, colors, fromDate, toDate, h
       effects: released.applied.map((entry) => `${entry.owner} · ${entry.project}: ${entry.effect.type} ${entry.effect.stat ?? entry.effect.name ?? entry.effect.country ?? ""} ${entry.effect.change ?? ""}`),
     }, { verbose: true });
   }
-  return { world: nextWorld, colors: nextColors, renamedPolities };
+  return { world: nextWorld, colors: nextColors, renamedPolities, landless };
 };
 
 const applySimulationResult = async ({
@@ -10513,6 +10540,10 @@ const applySimulationResult = async ({
   // `let`: a Project the board pass completes can recolour a polity too.
   let nextColors = impactMerge.colors;
   let impactedWorld = applyNativeCapitalOutcomes(authoredNativeOutcomes, impactMerge.world);
+  // A save from before every group ended through one door: a group an earlier
+  // event dissolved whose units, war or relations the world still carries ends
+  // now, read from the campaign's own events (gameState.js settleEndedGroups).
+  impactedWorld = settleEndedGroups(impactedWorld, [...normalizeArray(baseEvents), ...normalizeArray(freshEvents)]);
   // EXPERIMENT, in the lab: where the lab's own staff leads the land war (frontsGate.js strategyNetOn), the
   // countries nobody plays have an engineer too (runtime/fronts/engineer.js): one outmatched on a battlefield has
   // a fortified line built behind its front, by the very op a person's war room sends, on its own ground only.
@@ -11172,6 +11203,7 @@ const applySimulationResult = async ({
   });
   worldWithImpacts = settleNativeAgreementPayments(projectsRun.world,agreementCash.sources,nextGame.gameDate,applyCountryStatPatchToWorld);
   nextColors = projectsRun.colors;
+  for (const name of normalizeArray(projectsRun.landless)) noteReceipt(receipt, "dropped", `The project "${name}" was finished, but the land it named could not be given.`, receiptPlayerNote("projectLandNotGiven", { name }));
   // The person the player plays pays his projects from his own Fortune (runtime/personFunds.js): what they were paid
   // this period comes out of it, with a line in his ledger. Nothing for a country or a group.
   {
@@ -15926,7 +15958,7 @@ const projectMeansText = (world, owner, statDefinition) => {
   } else if (gdp > 0) {
     lines.push(`Canonical GDP ${readableFigure(gdp)} USD a year. Project budget ${readableFigure(means.budget)} USD a month, of which its running projects take ${readableFigure(means.committed)} USD; one project may cost at most ${readableFigure(means.budget * COST_SHARE_OF_BUDGET_MOST)} USD a month. All these amounts use constant 2026 USD accounting, not domestic currency.`);
   } else {
-    lines.push("No native GDP baseline is assessed: paid Projects cannot claim funding. Give any proposed monthlyCost in constant 2026 USD, not an invented domestic-currency amount or a promise of available money.");
+    lines.push("Its economy is not assessed: its projects work at their planned pace and nothing is paid. Give monthlyCost in constant 2026 USD, what it would really cost, not an invented domestic-currency amount.");
   }
   lines.push(`How fast it can work, from its economy and stability: ${means.capacity} (1 is an ordinary state).`);
   const figures = [];

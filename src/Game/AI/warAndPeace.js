@@ -667,7 +667,10 @@ export const endConqueredWars = (world, { held = null, date = "", round = 0 } = 
   // (Only on a count of every region: one of the regions that changed hands alone would find landless a country
   // that holds all it ever did.)
   if (holdings.complete !== true) return world;
-  const groups = new Set(Object.keys(world?.groups && typeof world.groups === "object" ? world.groups : {}).map(fold));
+  const groups = new Set([
+    ...Object.keys(world?.groups && typeof world.groups === "object" ? world.groups : {}),
+    ...Object.keys(world?.defunctGroups && typeof world.defunctGroups === "object" ? world.defunctGroups : {}),
+  ].map(fold));
   // (Nor is a movement the war's own record names and no country of this world is: the Taliban had no land to lose.)
   const known = Object.keys(world?.politicalActors?.byPolity || {});
   const states = known.length ? new Set(known.map(fold)) : null;
