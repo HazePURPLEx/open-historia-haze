@@ -35,12 +35,15 @@ export const serversOf = (world, net = normalizeNet(world?.net)) => {
 // --- What a press will do, for its button to say ----------------------------------------------------------------------------------------
 export const allHis = (country) => Boolean(country) && SYSTEMS.every((system) => has(country, system));
 const rowOf = (world, net, country) => { const now = countryNow(world, country); return now ? net.countries.find((one) => fold(countryNow(world, one.name)) === fold(now)) || null : null; };
+const daysAt = (step, times, beside = false) => Math.max(1, Math.ceil(step.days * times * (beside ? BESIDE : 1)));
+// The days for an ordinary country, beside none of his: what his network is worth. Null with no AI on the Net.
+export const ordinaryDays = (world) => { const step = stepOf(world); return step && daysAt(step, 1); };
 // The days to break into one system of a country, or null with no AI on the Net. `neighbours`: the countries it borders, which only the map knows.
 export const daysFor = (world, country, neighbours = []) => {
   const step = stepOf(world), net = normalizeNet(world?.net);
   if (!step) return null;
   const beside = list(neighbours).some((name) => fold(countryNow(world, name)) !== fold(countryNow(world, country)) && allHis(rowOf(world, net, name)));
-  return Math.max(1, Math.ceil(step.days * harder(world, country) * (beside ? BESIDE : 1)));
+  return daysAt(step, harder(world, country), beside);
 };
 // The Notice he adds: `what` is "breakIn", "control" or "chaos", the day he does it, to as many `systems` more; or "siphon", a
 // month while one runs. Chaos is counted with what is in chaos there already, so six presses come to the same as one press for all six.
