@@ -326,6 +326,7 @@ import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { PADS } from "../../runtime/space/places.js";
 import { settleSpace } from "../../runtime/space/program.js";
 import { settleNet } from "../../runtime/net/program.js";
+import { settleUses } from "../../runtime/net/works.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, powersNow, presenceCharacterBlock, sceneCharacterBlock, scenePowersText, withPowersUsed, settleCharacterPeriod, settleTaxes, withBuildsDone, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
@@ -11704,7 +11705,14 @@ const applySimulationResult = async ({
   worldWithImpacts = settleSpace(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 }).world;
   // What he has on the Net over the same days (runtime/net/program.js): the break-ins that are done, each country's Notice, and those that
   // caught him. A game with nothing on it is left as it is.
-  worldWithImpacts = settleNet(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { unseen: true }).world;
+  {
+    const player = normalizeString(nextGame.country) || normalizeString(baseGame.country), from = normalizeString(baseGame.gameDate), to = normalizeString(nextGame.gameDate);
+    const settled = settleNet(worldWithImpacts, player, from, to, { unseen: true });
+    // And what those he uses brought him (runtime/net/works.js). What they do to a country goes with its own numbers, in the days further down.
+    const used = settleUses(settled.world, player, from, to, { before: worldWithImpacts, happened: settled.happened });
+    worldWithImpacts = used.world;
+    if (used.paid.length) logDebugEvent("turn", `The Net: ${used.paid.map((one) => `${one.text}: +${one.amount}`).join("; ")}.`, undefined, { verbose: true });
+  }
   // The household's calendar (runtime/household.js): the pregnancies due by the period's end are born, the player's
   // Brides and Children stats follow the records, and the records' keeper writes to the player of the births and of
   // what has come within the reminder window this period, in her own channel.

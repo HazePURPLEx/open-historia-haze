@@ -35,3 +35,13 @@ export const NOTICE = Object.freeze({ most: 100, breakIn: 5, control: 10, chaos:
 // Caught at `at`: that many days until they take one system back, which goes by what it was put to, in this order ("" is held and not used).
 // They lose him below `lost`; and where they have had their system, by taking it or by his letting it go, Notice is `after` at most.
 export const CAUGHT = Object.freeze({ at: 100, days: 14, takes: Object.freeze(["chaos", "siphon", "control", ""]), lost: 50, after: 49 });
+
+// --- What his systems do for him, and to a country ---------------------------------------------------------------------------------------
+// What a use takes off a country's numbers for as long as it runs (countryParts.js: points of a hundred on each part). They go down by the day, as
+// everything else there does, and come back the same way from the day he stops.
+export const LOWERS = Object.freeze({
+  banks: Object.freeze({ siphon: Object.freeze({ money: 6, pay: 4, order: 3 }), chaos: Object.freeze({ growth: 20, prices: 20, money: 25, pay: 25, order: 25 }) }),
+});
+// A siphoned bank pays by the size of the country: this many pounds a month for each dollar all of it makes in a year. Spain, 4m; the United States,
+// 60m; Iceland, 65,000. One nobody has counted makes `each` dollars a person.
+export const BANKS = Object.freeze({ aMonth: 3.22e-6, each: 1000 });

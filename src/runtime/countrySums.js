@@ -23,6 +23,7 @@ import { contractCountries, contractParts } from "./stateContracts.js";
 import { techCountries, techParts } from "./techAtWork.js";
 import { companyParts } from "./industry.js";
 import { staffIn } from "./ventureAbroad.js";
+import { netCountries, netParts } from "./net/works.js";
 
 export const STATS = Object.freeze(["support", "stability"]);
 const LOG_MOST = 24;
@@ -130,8 +131,8 @@ const keep = (world, entry) => ({ ...world, countrySums: [...normalizeSums(world
 // And what his companies do there beside giving work (industry.js), kept as `firms` from one count to the next.
 const firmsIn = (world, country) => some(companyParts(world?.ventures, country, world?.person?.home));
 const yoursOf = (jobs, firms, contracts) => some(Object.fromEntries(PART_KEYS.map((part) => [part, (part === "jobs" ? jobs || 0 : 0) + (firms?.[part] || 0) + (contracts?.[part] || 0)])));
-// (With what he does for its government, and the discoveries he shares with it: stateContracts.js, techAtWork.js.)
-const doneFor = (world, country, date) => { const parts = { ...contractParts(world?.deals, country, date) }; for (const [part, by] of Object.entries(techParts(world, country, date))) parts[part] = (parts[part] || 0) + by; return parts; };
+// (With what he does for its government, and the discoveries he shares with it: stateContracts.js, techAtWork.js. And what he does to it on the Net: net/works.js.)
+const doneFor = (world, country, date) => { const parts = { ...contractParts(world?.deals, country, date) }; for (const [part, by] of [...Object.entries(techParts(world, country, date)), ...Object.entries(netParts(world, country))]) parts[part] = (parts[part] || 0) + by; return parts; };
 const yoursIn = (world, country, counted = null, date = "", firms = firmsIn(world, country)) => yoursOf(jobsFrom(country, counted ?? staffIn(world?.ventures, country, world?.person?.home)), firms, doneFor(world, country, date));
 const withFirms = ({ firms: _was, ...entry }, firms) => (Object.keys(firms).length ? { ...entry, firms } : entry);
 // A country's sums begun from its record on `date`, where it has none yet.
@@ -266,7 +267,7 @@ export const statsDay = (state, { date, given }) => {
   if (counted) for (const [country, staff] of Object.entries(counted.abroad || {})) if (hasFigures(country) && jobsFrom(country, staff) >= 1) next = withSumsBegun(next, country, date);
   if (counted) for (const { country } of normalizeSums(next?.countrySums)) next = withSumsYours(next, country, next, fold(country) === fold(next?.person?.home) ? Math.max(0, Number(counted.staff) || 0) : Math.max(0, Number(counted.abroad?.[country]) || 0), date, counted.does?.[country] || {});
   // What he does for a government begins and ends on its own day, whether or not his companies did their books on it (stateContracts.js).
-  for (const country of new Set([...contractCountries(next?.deals, date), ...techCountries(next, date)])) next = withSumsBegun(next, country, date);
+  for (const country of new Set([...contractCountries(next?.deals, date), ...techCountries(next, date), ...netCountries(next)])) next = withSumsBegun(next, country, date);
   for (const entry of normalizeSums(next?.countrySums)) {
     const yours = yoursOf(entry.yours.jobs, entry.firms, doneFor(next, entry.country, date));
     if (Object.keys(yours).length !== Object.keys(entry.yours).length || Object.entries(yours).some(([part, by]) => entry.yours[part] !== by)) next = keep(next, { ...entry, yours });

@@ -11,7 +11,7 @@ import { countryNow } from "../countryNow.js";
 import { addGameDays, diffGameDays, isGameDate } from "../gameDates.js";
 import { intelligenceOf } from "../spycraft.js";
 import { KEEPER, netAis } from "./ais.js";
-import { clean, fold, going, hasNet, normalizeNet } from "./kept.js";
+import { clean, fold, going, hasNet, normalizeNet, pointed } from "./kept.js";
 import { BESIDE, BUSY, CAUGHT, DATA_CENTRE, MONTH, NOTICE, ORDINARY, STRENGTH, SYSTEMS, USES } from "./numbers.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -60,7 +60,9 @@ export const noticeFor = (world, country, what, systems = 1) => {
 const goesFor = (country) => CAUGHT.takes.map((use) => SYSTEMS.find((system) => has(country, system) && country.held[system] === use)).find(Boolean)
   || [...country.coming].sort((a, b) => diffGameDays(b.done, a.done) || SYSTEMS.indexOf(a.system) - SYSTEMS.indexOf(b.system))[0]?.system || "";
 const caughtOn = (country, date) => { const system = goesFor(country); return system ? { ...country, caught: { system, since: date, on: addGameDays(date, CAUGHT.days), how: "" } } : country; };
-const without = (country, system) => ({ ...country, held: Object.fromEntries(Object.entries(country.held).filter(([key]) => key !== system)), coming: country.coming.filter((one) => one.system !== system) });
+// A country with its systems put to other things: what those are pointed at goes by what is still in use.
+const holding = ({ at = {}, ...country }, held) => ({ ...country, held, ...pointed(at, held) });
+const without = (country, system) => ({ ...holding(country, Object.fromEntries(Object.entries(country.held).filter(([key]) => key !== system))), coming: country.coming.filter((one) => one.system !== system) });
 // They have had their system, and stop looking.
 const satisfied = (country) => ({ ...without(country, country.caught.system), caught: null, notice: Math.min(country.notice, CAUGHT.after) });
 
@@ -69,7 +71,7 @@ const joined = (world, countries) => countries.reduce((all, one) => {
   const now = fold(countryNow(world, one.name)), at = now ? all.findIndex((other) => fold(countryNow(world, other.name)) === now) : -1;
   if (at < 0) return [...all, one];
   const old = all[at], held = { ...one.held, ...old.held };
-  const both = { ...old, held, coming: [...old.coming, ...one.coming.filter((each) => !old.coming.some((other) => other.system === each.system))].filter((each) => !Object.hasOwn(held, each.system)), notice: Math.max(old.notice, one.notice), caught: old.caught || one.caught };
+  const both = { ...holding({ ...old, at: { ...one.at, ...old.at } }, held), coming: [...old.coming, ...one.coming.filter((each) => !old.coming.some((other) => other.system === each.system))].filter((each) => !Object.hasOwn(held, each.system)), notice: Math.max(old.notice, one.notice), caught: old.caught || one.caught };
   return all.map((other) => (other === old ? both : other));
 }, []);
 
@@ -171,12 +173,14 @@ export const withBreakIn = (world, { country = "", systems = [], neighbours = []
   return { ...stirred(next, net, was, { ...one, coming: [...one.coming, ...into.map((system) => ({ system, from: date, done }))] }, date, noticeFor(next, name, "breakIn", into.length)), days, done };
 };
 // What he holds put to a use, or to none (""): one system, or several at once. One that is put to it already adds nothing.
-export const withUse = (world, { country = "", systems = [], use = "" } = {}, { date }) => {
+// `at`: the names it is pointed at from now on (kept.js); left out, it stays pointed at what it was while the use is the same.
+export const withUse = (world, { country = "", systems = [], use = "", at = null } = {}, { date }) => {
   const net = asOf(world, date), next = { ...world, net }, one = rowOf(world, net, country), moved = one ? asked(systems).filter((system) => has(one, system) && one.held[system] !== use) : [];
   if (use && !USES.includes(use)) return { world, problem: "Choose what to do with it." };
   if (!one || !asked(systems).some((system) => has(one, system))) return { world, problem: "You don't hold that." };
-  if (!moved.length) return { world };
-  const changed = { ...one, held: { ...one.held, ...Object.fromEntries(moved.map((system) => [system, use])) } };
+  const used = one ? asked(systems).filter((system) => has(one, system)) : [], kept = Object.fromEntries(Object.entries(one?.at || {}).filter(([system]) => !moved.includes(system)));
+  const changed = holding({ ...one, at: { ...kept, ...(at ? Object.fromEntries(used.map((system) => [system, at])) : {}) } }, { ...one.held, ...Object.fromEntries(moved.map((system) => [system, use])) });
+  if (!moved.length) return at && JSON.stringify(changed.at) !== JSON.stringify(one.at) ? put(world, { ...net, countries: net.countries.map((each) => (each === one ? changed : each)) }) : { world };
   // (Ending a use stirs nobody. A siphon's Notice comes by the day.)
   return use ? stirred(next, net, one, changed, date, use === "siphon" ? 0 : noticeFor(next, one.name, use, moved.length)) : put(world, { ...net, countries: net.countries.map((each) => (each === one ? changed : each)) });
 };
@@ -188,6 +192,6 @@ export const withAnswer = (world, { country = "", answer = "" } = {}, { date }) 
     if (one.caught.how === "hold") return { world };
     return serversOf(world, net).free < BUSY.holding ? { world, problem: `You need ${BUSY.holding} servers free.` } : as({ ...one, caught: { ...one.caught, how: "hold" } });
   }
-  if (answer === "quiet") return as({ ...one, held: Object.fromEntries(Object.keys(one.held).map((system) => [system, ""])), coming: [], caught: { ...one.caught, how: "quiet" } });
+  if (answer === "quiet") return as({ ...holding(one, Object.fromEntries(Object.keys(one.held).map((system) => [system, ""]))), coming: [], caught: { ...one.caught, how: "quiet" } });
   return answer === "let go" ? as(satisfied(one)) : { world, problem: "Choose what to do." };
 };

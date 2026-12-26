@@ -8,6 +8,8 @@
 //   countries  [{ name, held: { <system>: "" | "control" | "siphon" | "chaos" }, coming: [{ system, from, done }], notice, caught }]
 //                name     as it was when he first went in: who that is now is asked each time (countryNow.js)
 //                coming   a break-in on its way, and the day it is done, which was fixed when he pressed
+//                at       { <system>: [names] }: what one he uses is pointed at, by name (a person whose account is frozen, a city left dark), for a
+//                         use that is pointed at something. A system with nothing there isn't in it, and `at` isn't there where none is
 //                caught   null, or { system, since, on, how }: they have been after him since then, and on that day take that system back
 //                         how   "" he has not answered   "hold" servers keep them out   "quiet" nothing of his runs there
 //   on         the day all of it stands at
@@ -30,6 +32,11 @@ const siteOf = (raw) => {
   return id && since && lng !== null && lat !== null ? { id, name: clean(raw.name), town: clean(raw.town), country: clean(raw.country), lng, lat, since } : null;
 };
 const comingOf = (raw) => (SYSTEMS.includes(raw?.system) && day(raw.from) && day(raw.done) ? { system: raw.system, from: raw.from, done: raw.done } : null);
+// What each of its systems that is in use is pointed at. (`held` as it is by now: one that is no longer used is pointed at nothing.)
+export const pointed = (at, held) => {
+  const kept = Object.fromEntries(SYSTEMS.map((system) => [system, held[system] ? unique(list(record(at)[system]).map((one) => clean(one)).filter(Boolean), fold) : []]).filter(([, names]) => names.length));
+  return Object.keys(kept).length ? { at: kept } : {};
+};
 const caughtOf = (raw) => (SYSTEMS.includes(raw?.system) && day(raw.on) ? { system: raw.system, since: day(raw.since) || raw.on, on: raw.on, how: ["hold", "quiet"].includes(raw.how) ? raw.how : "" } : null);
 const countryOf = (raw) => {
   const name = clean(raw?.name), kept = record(raw?.held);
@@ -37,7 +44,7 @@ const countryOf = (raw) => {
   const held = Object.fromEntries(SYSTEMS.filter((system) => Object.hasOwn(kept, system)).map((system) => [system, USES.includes(kept[system]) ? kept[system] : ""]));
   const coming = unique(list(raw.coming).map(comingOf).filter((one) => one && !Object.hasOwn(held, one.system)), (one) => one.system);
   // (Notice as it is, parts and all: rounded here, a skip cut in two would come to something else.)
-  return { name, held, coming, notice: Math.max(0, Math.min(NOTICE.most, Number(raw.notice) || 0)), caught: caughtOf(raw.caught) };
+  return { name, held, coming, notice: Math.max(0, Math.min(NOTICE.most, Number(raw.notice) || 0)), ...pointed(raw.at, held), caught: caughtOf(raw.caught) };
 };
 // Whether there is anything to keep of a country.
 export const going = (one) => Object.keys(one.held).length > 0 || one.coming.length > 0 || one.notice > 0 || Boolean(one.caught);
@@ -65,6 +72,7 @@ export const shareOf = ({ from, done }, date) => Math.max(0, Math.min(1, (diffGa
 // What a press, a skip or an undo did, for the history of changes (recordChanges.js).
 const USED = { "": "yours, and not in use", control: "under your control", siphon: "being siphoned", chaos: "in chaos" };
 const systemSaid = (system) => (system === "news" || system === "military" ? `the ${system}` : system);
+const some = (names) => and(names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names);
 const systemsSaid = (systems) => (systems.length === SYSTEMS.length ? "all six" : and(systems.map(systemSaid)));
 export const netMoved = (before, after) => {
   const was = normalizeNet(before), now = normalizeNet(after), notes = [];
@@ -83,6 +91,8 @@ export const netMoved = (before, after) => {
       const had = Object.hasOwn(old.held, system), has = Object.hasOwn(next.held, system), wasComing = old.coming.some((one) => one.system === system), comes = next.coming.find((one) => one.system === system);
       if (has && (!had || old.held[system] !== next.held[system])) tell(system, (what) => `${what}, ${USED[next.held[system]]}`);
       else if (had && !has) tell(system, (what) => `${what}, lost`);
+      // (The same use, pointed at something else.)
+      else if (has && String(old.at?.[system] || "") !== String(next.at?.[system] || "")) say(`${systemSaid(system)}, now ${next.at?.[system] ? `on ${some(next.at[system])}` : "on nothing"}`);
       else if (comes && !wasComing) tell(system, (what) => `breaking into ${what}, done on ${formatGameDateReadable(comes.done, "D MMMM YYYY")}`);
       else if (wasComing && !comes && !has) tell(system, (what) => `the break-in on ${what} stopped`);
     }
