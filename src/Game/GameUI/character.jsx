@@ -52,9 +52,10 @@ import { keepAYear, keepPart } from "../../runtime/units.js";
 import { nameTaken, withNamesFollowed } from "../../runtime/companyNames.js";
 import { companyBoost, companyMonthly, companyVentures } from "../../runtime/ventures.js";
 import { sharesHeld } from "../../runtime/enterprise.js";
+import { centresWorth } from "../../runtime/net/kept.js";
 import { moneyAYear } from "../../runtime/phoneLife.js";
 import {
-  BUSINESS_STATUSES, JOB_STATUSES, REGULAR_CHOICES, regularSaid, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, worthWith, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
+  BUSINESS_STATUSES, JOB_STATUSES, REGULAR_CHOICES, regularSaid, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, withCentres, worthWith, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
   withHomeFollowed, withThingsAlong, PROPERTY_USES, taxRates,
 } from "../../runtime/character.js";
 import { BodyAndLooks } from "./you/BodyAndLooks.jsx";
@@ -423,7 +424,7 @@ export const SheetScreen = ({ which, onClose }) => {
   const yearKept = useRuntimeState("world", (world) => JSON.stringify(moneyAYear(world, game.country, { date: game.gameDate })), `${game.country}|${game.gameDate}`);
   const year = useMemo(() => JSON.parse(yearKept), [yearKept]), { own, streets } = year;
   // (And the shares he holds: Money and You had left them out, and the market's page had not. enterprise.js sharesHeld.)
-  const shares = useRuntimeState("world", sharesHeld) || 0, sum = worthWith(netWorthOf(sheet, fortune === undefined ? null : fortune), own.worth);
+  const shares = useRuntimeState("world", sharesHeld) || 0, sum = withCentres(worthWith(netWorthOf(sheet, fortune === undefined ? null : fortune), own.worth), useRuntimeState("world", centresWorth) || 0);
   const worth = { ...sum, shares, total: sum.total + shares };
   // His money in the currency of the stat that keeps it (£ in "Fate").
   const fortuneRow = personStatRow(person, sheet.settings.fortuneStat);
@@ -540,6 +541,7 @@ export const SheetScreen = ({ which, onClose }) => {
             <div><div style={soft}>Cash on you</div><div data-no-translate style={{ fontSize: "1.05rem", fontWeight: 700 }}>{fmt(worth.cash)}</div></div>
             {worth.accounts > 0 && <div><div style={soft}>In your companies' accounts</div><div data-no-translate style={{ fontSize: "1.05rem", fontWeight: 700 }}>{fmt(worth.accounts)}</div></div>}
             <div><div style={soft}>Businesses (your share)</div><div data-no-translate style={{ fontSize: "1.05rem", fontWeight: 700 }}>{fmt(worth.businesses)}</div></div>
+            {worth.centres > 0 && <div><div style={soft}>Data centres</div><div data-no-translate style={{ fontSize: "1.05rem", fontWeight: 700 }}>{fmt(worth.centres)}</div></div>}
             {worth.shares > 0 && <div><div style={soft}>Shares</div><div data-no-translate style={{ fontSize: "1.05rem", fontWeight: 700 }}>{fmt(worth.shares)}</div></div>}
             <div><div style={soft}>Possessions</div><div data-no-translate style={{ fontSize: "1.05rem", fontWeight: 700 }}>{fmt(worth.possessions)}</div></div>
           </div>

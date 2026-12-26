@@ -17,7 +17,7 @@ const weak = (spare = 30, sites = 1) => {
   let world = did(withAisOnNet({ character: { ais: [{ id: "m", name: "Pip", tier: "minor", count: 1 }] } }, ["m"], { date: DAY }));
   for (let n = 0; n < sites; n += 1) world = did(withSite(world, { name: `Dock ${n}`, town: "Leeds", country: "United Kingdom", lng: -1.5, lat: 53.8 }, { date: DAY }));
   const row = (name, held) => ({ name, held, coming: [], notice: 0, caught: null });
-  const own = [{ ...row("Egypt", { cameras: "", news: "siphon", banks: "siphon" }), notice: 10 }, row("Peru", { phones: "siphon", power: "siphon" })];
+  const own = [{ ...row("Egypt", { cameras: "", news: "siphon", power: "siphon" }), notice: 10 }, row("Peru", { phones: "siphon", power: "siphon" })];
   for (const name of ["Chad", "Mali", "Niger", "Togo", "Ghana", "Benin", "Kenya", "Nepal"]) if (sites * 50 - own.reduce((sum, one) => sum + Object.keys(one.held).length, 0) - 6 >= spare) own.push(row(name, Object.fromEntries(SYSTEMS.map((system) => [system, ""]))));
   return { ...world, net: { ...world.net, countries: own } };
 };
@@ -80,14 +80,14 @@ test("caught by a change nobody could see coming: nothing goes in that same skip
 test("what he is told: caught, held, taken back, lost him, and what is his now", () => {
   const start = weak(30), one = skip(start, DAY, 365);
   const { system, on } = row(one.world, "Egypt").caught;
-  assert.equal(system, "banks");
-  assert.match(one.told[0], /^Egypt caught you on the Net on \d+ \w+\. It will take back its Banks on \d+ \w+\.$/);
+  assert.equal(system, "power");
+  assert.match(one.told[0], /^Egypt caught you on the Net on \d+ \w+\. It will take back its Power on \d+ \w+\.$/);
   // (Peru catches him in between, and time stops there too.)
   const peru = skip(one.world, one.to, 365); assert.match(peru.told.join(" "), /^Peru caught you on the Net on [^.]+\. It will take back its Phones on [^.]+\.$/);
   const two = skip(peru.world, peru.to, diffGameDays(peru.to, on)); assert.equal(two.to, on);
   assert.deepEqual(two.told, ["JAX is holding Egypt off with 10 servers."]);
   assert.equal(keeperOf({ ventures: { settings: { manager: "Ada" } } }), "Ada");
-  const short = skip(weak(0), DAY, 365), next = skip(short.world, short.to, 14), gone = skip(next.world, next.to, diffGameDays(next.to, on)); assert.match(gone.told[0], /^Egypt took back its Banks on \d+ \w+\.$/);
+  const short = skip(weak(0), DAY, 365), next = skip(short.world, short.to, 14), gone = skip(next.world, next.to, diffGameDays(next.to, on)); assert.match(gone.told[0], /^Egypt took back its Power on \d+ \w+\.$/);
   const quiet = did(withAnswer(one.world, { country: "Egypt", answer: "quiet" }, { date: one.to })), away = settleNet(quiet, HIM, one.to, addGameDays(one.to, 60)).world;
   assert.match(netChanged(quiet, away, { to: addGameDays(one.to, 60) }).join(" "), /(^| )Egypt has lost you\./);
   const into = did(withBreakIn({ ...weak(30), character: { ais: [{ id: "m", name: "Pip", tier: "advanced", count: 1 }] } }, { country: "Spain", systems: SYSTEMS }, { date: DAY })), day = row(into, "Spain").coming[0].done;

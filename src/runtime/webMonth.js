@@ -55,7 +55,7 @@ const DID = {
     });
   },
   politics: (world, her, { date }) => normalizeVotes(world?.votes).flatMap((vote) => {
-    const done = vote.pushes.filter((one) => lately(one.date, date) && one.points > 0);
+    const done = vote.pushes.filter((one) => !one.net && lately(one.date, date) && one.points > 0);
     if (!done.length || !(her.level >= WORLD || fold(her.place.country) === fold(vote.country))) return [];
     const by = done.reduce((sum, one) => { const times = pushedBy(world, vote, one.in || ""); return sum + one.points * (1 - 1 / times); }, 0), points = Math.round(by * 10) / 10;
     return points >= 0.1 ? [{ name: vote.name || vote.race?.title || "", says: `moved ${points} points further your way` }] : [];

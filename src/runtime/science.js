@@ -49,6 +49,8 @@ import { techAtWork } from "./techAtWork.js";
 import { statsAtWork, withReason } from "./yourStats.js";
 import { labsOpening } from "./space/atWork.js";
 import { spaceTechNamed } from "./space/places.js";
+import { fromDesigns } from "./net/military.js";
+import { netSteps } from "./net/works.js";
 import { FORESIGHT_SKIP, researchBoostOf } from "./ais.js";
 import { doorSays } from "./doorsSay.js";
 
@@ -548,7 +550,10 @@ export const paceOf = (science, project, { world = null, player = "" } = {}) => 
   // His AIs on research and what he already knows of how it turns out (ais.js researchBoostOf), read from his save.
   const boost = researchBoostOf(world?.character, world);
   if (boost.factor !== 1) factors.ai = boost.factor;
-  const perDay = (100 / s.settings.baseDays[tier - 1]) * factors.funding * factors.stat * factors.lab * factors.momentum * learning * found * door * boost.factor;
+  // The designs of the armies that are his on the Net (net/military.js).
+  const designs = fromDesigns(world);
+  if (designs !== 1) factors.designs = designs;
+  const perDay = (100 / s.settings.baseDays[tier - 1]) * factors.funding * factors.stat * factors.lab * factors.momentum * learning * found * door * boost.factor * designs;
   return { perDay: Math.round(perDay * 1000) / 1000, factors };
 };
 export const yearlyCostOf = (science, project) => {
@@ -618,18 +623,18 @@ function chooseResearch(s, world, player, date) {
 
 export function settleResearch(world, player, from, to, options = {}) {
   // A laboratory of his that opens off the Earth within these days makes what comes after it quicker, and nothing before (space/atWork.js): so
-  // the same days come to the same however they are cut.
-  const opens = labsOpening(world, from, to);
-  if (opens.length) {
-    const space = world.hisSpace, days = [from, ...opens, to], all = { discovered: [], started: [], known: [], stalled: [], spent: 0, own: false };
+  // the same days come to the same however they are cut. The designs he has on the Net the same way, till a country takes them back.
+  const steps = fromDesigns(world) === 1 ? null : netSteps(world, from, to), turns = [...new Set([...labsOpening(world, from, to), ...(steps || []).slice(1).map((step) => step.date)])].filter((date) => date !== to).sort();
+  if (turns.length) {
+    const { hisSpace: space, net } = world, days = [from, ...turns, to], all = { discovered: [], started: [], known: [], stalled: [], spent: 0, own: false };
     let next = world;
     for (let at = 1; at < days.length; at += 1) {
-      const part = settleResearch({ ...next, hisSpace: { ...space, on: days[at - 1] } }, player, days[at - 1], days[at], options);
+      const part = settleResearch({ ...next, ...(space ? { hisSpace: { ...space, on: days[at - 1] } } : {}), ...(steps ? { net: steps.findLast((step) => diffGameDays(step.date, days[at - 1]) >= 0).net } : {}) }, player, days[at - 1], days[at], options);
       next = part.world;
       for (const key of ["discovered", "started", "known"]) all[key].push(...part[key]);
       all.stalled = part.stalled; all.spent = round2(all.spent + part.spent); all.own ||= Boolean(part.own);
     }
-    return { ...all, world: { ...next, hisSpace: space }, days: diffGameDays(from, to) };
+    return { ...all, world: { ...next, ...(space ? { hisSpace: space } : {}), ...(steps ? { net } : {}) }, days: diffGameDays(from, to) };
   }
   // Commitments settle first. Keep a newly commissioned AI out of the earlier
   // part of this skip, including the capacity it would give subordinate AIs.
