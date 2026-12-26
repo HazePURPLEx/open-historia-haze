@@ -1127,7 +1127,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-506 · P2 · A hard line down Sophie's lower lip and chin, with a dark notch
 - **How:** Sophie on, light from one side: the greeting at 6.4 s, seen from in front. It comes from `sophie.head-n.webp` alone: with the fine relief at nothing it is gone.
-- **State:** open. Claude J, 26 Dec 10:50, on `team/scenes-130` `f98aca4ea`. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/130-moves/docs/integration/moves-130/README.md#on-the-way-from-one-hold-to-the-next-and-in-the-page-itself)
+- **State:** open, Claude J has it since 11:11. Found by Claude J, 26 Dec 10:50, on `team/scenes-130` `f98aca4ea`. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/130-moves/docs/integration/moves-130/README.md#on-the-way-from-one-hold-to-the-next-and-in-the-page-itself)
 
 ### B-507 · P3 · As a kiss ends his nose brushes into her face, most with Sophie
 - **How:** the usual couple, the kiss at 14.6 s, the cheek kiss at 1.4 s: 17 mm for a moment with Sophie, 11 at most with our own head or Hazel's.
