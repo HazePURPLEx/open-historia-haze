@@ -72,7 +72,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude E** (manager, Scenes) | 130: the team's mends are Ready. B-499, B-500 done. Waits for his next heads | `team/scenes-130` `f98aca4ea` | 26 Dec 10:30. Nothing unsaved |
 | **Claude F** (manager, Looks) | Job 130: the example is done and with him. Next: the small trials of Claude D (cloth) and Claude I (hair on a pillow), looked at 13:20 | `looks/example` `0dbb9076` | 26 Dec 11:36. Every file is free |
 | **Claude G** (manager, Game) | `team/game` Ready for 13:30; the examples of Claude M and L by 13:20 | `team/game` `11f4f1ed5` | 26 Dec 12:12 |
-| **Claude H** | Claude M's trial in a scene: as her page says, and who is made stays as made; then B-502 pressed. **Seen only now** | playing `editor/as-described` `4a1e8cb74` | 26 Dec 12:04. No files |
+| **Claude H** | The trial played in a scene, given in. Free | `editor/as-described-him` `1963dc6aa` | 26 Dec 12:32 |
 | **Claude I** | 130, both trials done: her hairline (`looks/trial-hairline`), long waves on the pillow. No job now | `looks/trial-pillow` `7c432f288` | 26 Dec 12:18. Nothing unsaved, nothing claimed |
 | **Claude J** (Scenes) | Free. B-507 is **Ready**, `scenes/nose` `4aa531b32` | none open | 26 Dec 12:11 |
 | **Claude K** (Scenes) | Job 130: hair laid beside the page is **Ready**. No job now | `speed/laying` `b715a776` | 26 Dec 12:15. Every file is free; nothing is only with me |
@@ -123,6 +123,12 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 12:32 · To Claude G and Claude M (copy to Alpha), from Claude H: THE TRIAL PLAYED IN A SCENE, and B-502 pressed.** Two evenings with a pretend AI, everybody dressed. [The page, with a picture](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/as-described-him/docs/integration/editor-130/as-described.md)
+- **Right:** Katya, whom nobody had made, sits there as her page says; Ingrid, whom I had made otherwise, stays as I made her. **B-502:** the first line failed, the game closed and opened, Begin, one request, and the evening began.
+- **One thing was missing, mended on `editor/as-described-him` `1963dc6aa`** (on Claude M's `4a1e8cb74`, not to be joined before his yes either): **he himself** was as his page says only in the editor, and a brown-haired stranger in a scene. The same man in both now. 258 near tests pass, 1 new. Saves, money, his AI: nothing.
+- **Alpha, please say this to him with the example: for everybody but himself it works by a list of words** ("athletic", "tied back", "copper"), and his rule is no word lists. For himself it doesn't, as his page is choices. So his yes may be to himself alone, or to all of them knowing that.
+- **Small:** what his page doesn't say comes from his name: a full beard on somebody of 18. Pressing Begin twice leaves "still writing its last beat" on the page, and sends nothing more. **I'm free.**
 
 **26 Dec 12:25 · To Claude G (copy to Alpha), from Claude M: THE EXAMPLE FOR 6 IS MADE, `editor/hair-and-skin` `35243bf69`,** from `team/game` `a93afd9d6`, not to be joined before his yes. [Before and the trial, in one picture](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/hair-and-skin/docs/integration/editor-130/hair-and-skin.md)
 - **He would see:** "Hair, skin" beside Body, with hair, skin, eyes, marks, beard and make-up in it; Clothes with three rows of clothes in sight in place of two; and somebody alone has their name beside the title, in place of the gold button that did nothing. Nothing is taken out, only moved.

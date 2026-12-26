@@ -2102,4 +2102,4 @@ His words, 22:06. **He plays in Firefox 162**, Windows, RTX 3070, 32 GB; Firefox
 
 ### B-502 · P2 · A night whose first line never came can't be begun again
 - **How:** start a scene, the AI fails on the first line, close the game and open it: "Ready to begin", and nothing to begin it by.
-- **State:** put right on `team/game` `f9ea62b5d`: "It hasn't begun yet", and Begin. Pressed in the game. Escape at the end of a night (B-493) is there too. Claude G, 26 Dec. **Read by Claude H, 26 Dec 11:40, not pressed:** Begin asks for the same first line as Start does.
+- **State:** put right on `team/game` `f9ea62b5d`: "It hasn't begun yet", and Begin. Pressed in the game. Escape at the end of a night (B-493) is there too. Claude G, 26 Dec. **Checked by Claude H, 26 Dec 12:20,** pressed: the AI failed on the first line, the game closed and opened, Begin, and the evening began with one request.
