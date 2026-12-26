@@ -59,9 +59,19 @@ Her eyes look straight ahead and don't follow anybody.
 - `picture` is a file in the people's assets, 256 by 256. It may not be there.
 - `person.setLook({ ...look, head })` puts it on and takes it off. Nothing else is needed.
 
-## Another head
+## More heads: one command (job 124)
 
-`python3 tools/scene-maker-heads/head.py <key> <his file.glb>`, with a row for it in `heads.json` (the comment at the top of `head.py` says what each number is) and a line in `WHOLE_HEADS`. `--look` writes the cheeks, before and after the marks of loose strands are wiped.
+```bash
+python3 tools/scene-maker-heads/many.py a-folder     # every .glb in it, some 20 seconds each
+node tools/scene-maker-heads/sheet.mjs --sheet heads.jpg   # a small picture of each new head for the editor, and one sheet to look at
+```
+
+- **Each file is named by who it is:** `woman-30-east-asian-1.glb`, `man-45-black-1.glb`. Man or woman has to be in the name.
+- **The front picture that Meshy was given, under the same name** (`woman-30-east-asian-1.png`), is worth sending too: Meshy often makes skin darker than its picture, and with it beside the file the skin comes out as in the picture. Without it the skin is as Meshy made it, and the editor's skin colour can still change it.
+- The marks (eyes, mouth, chin, ear lobes, neck, colours, nostrils) are found by `find.py`; what it isn't sure of is said. **What stands in `heads.json` by hand counts first,** so one that comes out wrong is put right there.
+- `people/heads-list.js`, the list the game reads, is written by it: don't change it by hand. A nicer name for a head: `name` in `heads.json`, then `many.py` with no folder.
+- **Tried on:** Hazel's two files (60k and 300k). Found within a few hundredths of what was measured by hand, and the head that comes out looks the same. A whole person instead of a head and shoulders is refused and said so (Sophie was one; hers are by hand).
+- **Not tried, as there is no file yet:** a man's head, dark skin as Meshy makes it, an old face, a beard. Hazel's head put on a man's body showed that his neck and his hair work. **For a man:** stubble or a beard has to be in his picture, as ours doesn't grow on these heads.
 
 ## Checked, and not
 
