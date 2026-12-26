@@ -8,6 +8,7 @@ import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { reachedHer } from "../../runtime/reachedHer.js";
 import { withRestPlayed } from "../../runtime/restOfNight.js";
 import { nightEnds, nightOf } from "../../runtime/sceneNight.js";
+import { useEscape } from "./useEscape.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { wasPlayedOut } from "./sceneOpen.js";
 import { NightEnding } from "./night/Ending.jsx";
@@ -40,6 +41,8 @@ const selectWorld = (world) => world ?? null;
 // `scene`: the night as it stood when he ended it (world.scene); `writing`: it is still being saved or written up; `text`: the write-up so far.
 export const SceneEnding = ({ scene, writing = false, text = "", player = "", onClose }) => {
   const world = useRuntimeState("world", selectWorld), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "")), country = useRuntimeState("game", (game) => String(game?.country ?? "")), shut = React.useRef(onClose); shut.current = onClose;
+  // (Escape is Done here, and not for the window under it.)
+  useEscape(() => shut.current());
   // (With the rest of it, where he had it played out: the same beats the game settles it by.)
   const [was] = React.useState(() => { const whole = wasPlayedOut(scene.id) ? withRestPlayed(world, scene, { date }).scene : scene; return { world, night: nightOf(world, whole, { date }), ends: nightEnds(world, whole, { date }), reached: reachedHer(world?.household, whole) }; }), [cells, setCells] = React.useState(Boolean(was.reached));
   // Saved once the scene is off his world; its card is there then, plain at first, and the written one in its place (AI/gameplay.js endScene).

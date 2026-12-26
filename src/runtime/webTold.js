@@ -7,6 +7,7 @@
 // how high. Neither is a line it could file: what isn't his to file is left alone here, whatever a reply says. Pure.
 import { affairStateOf, affairsOf } from "./affairs.js";
 import { mentionOf, normalizeHousehold, withRecord } from "./household.js";
+import { leaderOf, samePerson } from "./leadersChanged.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { areaById } from "./turf/areas.js";
 import { HIS, JOBS, LEARNED, LEVELS, STEPS, WARMER, classOf, webGate, withJob, withLearned, withWebVoices, womanOf, womenOf } from "./theWeb.js";
@@ -25,16 +26,19 @@ const upper = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 // i18n-ignore-start: told to the AI, never shown.
 const DOES = { open: "She opens her door", introduce: "She is introducing him to somebody", rise: "She is going for the level above", watch: "She watches" };
 const placeText = ({ country, province, area, town }) => areaById(area)?.name || town || province.split("|")[1] || country;
-const classText = (world, her) => [classOf(world, her.class)?.name, ...(her.class && her.level ? [LEVELS[her.level].toLowerCase()] : []), placeText(her.place)].filter(Boolean).join(", ");
+// The countries his women lead, by those countries' own records: she says so in place of her class, else nothing tells the AI once the vote's own
+// event is old. { "<her id>": [country] }.
+const leadsIn = (world) => { const out = {}, his = womenOf(world).filter((her) => her.step >= HIS); if (his.length) for (const country of Object.keys(world?.politicalActors?.byPolity || {})) { const name = leaderOf(world, country).name, her = name && his.find((one) => samePerson(one.name, name)); if (her) (out[her.id] ||= []).push(country); } return out; };
+const classText = (world, her, leads) => leads?.length ? `Leads ${leads.join(" and ")}` : [classOf(world, her.class)?.name, ...(her.class && her.level ? [LEVELS[her.level].toLowerCase()] : []), placeText(her.place)].filter(Boolean).join(", ");
 const withWhom = (her, lover) => {
   if (!lover?.cheatingOn) return her.card.partner ? `With ${her.card.partner}` : "";
   const tie = { engaged: "Fiancé", married: "Husband" }[lover.tie] || "Partner", knows = { knows: "knows", suspects: "suspects" }[lover.partnerKnows] || "knows nothing";
   return `${tie} ${lover.cheatingOn}${lover.partnerRole ? `, ${lover.partnerRole}` : ""}, ${knows}`;
 };
-const lineOf = (world, her, affair, { date, skip }) => {
+const lineOf = (world, her, affair, { date, skip, leads }) => {
   const lover = affair?.lover, his = her.step >= HIS, over = lover && ["ended", "found out"].includes(lover.status), watched = her.job === "watch" ? womanOf(world, her.watches)?.name || list(world?.circle?.people).find((one) => one?.id === her.watches)?.name : "";
   return `- ${her.name}, ${his ? `his${lover?.firstNight ? ` since ${lover.firstNight}` : ""}${lover?.status === "paused" ? ", paused for now" : ""}` : `not his: ${STEPS[her.step].toLowerCase()}${over ? `; what they had is over (${lover.status})` : ""}`}. ${[
-    classText(world, her), withWhom(her, lover), lover?.deceiving ? `He keeps it from ${lover.deceiving}` : "",
+    classText(world, her, leads), withWhom(her, lover), lover?.deceiving ? `He keeps it from ${lover.deceiving}` : "",
     [lover?.meets, lover?.cover ? `cover: ${lover.cover}` : ""].filter(Boolean).join("; "), his && her.four ? "She opens her door, introduces, rises and watches for him, all at once" : his && her.job ? `${her.job === "rise" && her.into && !her.class ? `She is on her way into ${classOf(world, her.into)?.name.toLowerCase()}${her.how ? `: ${her.how}` : ""}` : DOES[her.job]}${watched ? ` ${watched}` : ""}` : "", ...affairStateOf(affair, date, { skip }),
   ].map((said) => sentence(upper(clean(said, 400)))).filter(Boolean).join(" ")}`.trim();
 };
@@ -43,16 +47,16 @@ const lineOf = (world, her, affair, { date, skip }) => {
 const HOW = { wife: "His wife", girlfriend: "His girlfriend", mirror: "His Mirror" }, STATE = { knows: "knows of them", fine: "knows of them and is fine with it", board: "is on board" }, DOES_AT_HOME = { cover: "she covers for him", introduce: "she brings him her friends", together: "she comes along when he asks" };
 const homeText = (one) => { const does = Object.keys(DOES_AT_HOME).filter((part) => one.parts[part]).map((part) => DOES_AT_HOME[part]); return `${HOW[one.how]} ${one.name} ${STATE[one.knows]}${does.length ? `: ${does.join(", ")}` : ""}.`; };
 
-// Those on his web, as one text: twelve in full, whoever `about` (his words) names first, then those he was with last; the rest are a count.
+// Those on his web, as one text: twelve in full, whoever `about` (his words) names first, then who leads a country, then those he was with last; the rest are a count.
 export const webBlock = (world, { date = "", about = "", skip = false, most = TOLD_MOST } = {}) => {
   const women = womenOf(world);
   if (!women.length) return "";
   const affairs = new Map(affairsOf(world.household, { all: true }).map((one) => [fold(one.lover.name), one])), last = (her) => { const one = affairs.get(fold(her.name)); return one?.lastNight || her.today?.date || one?.lover.firstNight || her.on || ""; };
   const named = new Set(about ? women.filter((her) => mentionOf(about, her.name) || mentionOf(about, her.name.split(" ")[0])).map((her) => her.id) : []);
-  const order = [...women].sort((a, b) => Number(named.has(b.id)) - Number(named.has(a.id)) || last(b).localeCompare(last(a))), shown = order.slice(0, Math.max(most, named.size)), rest = order.slice(shown.length), his = rest.filter((her) => her.step >= HIS).length;
+  const leads = leadsIn(world), order = [...women].sort((a, b) => Number(named.has(b.id)) - Number(named.has(a.id)) || Number(Boolean(leads[b.id])) - Number(Boolean(leads[a.id])) || last(b).localeCompare(last(a))), shown = order.slice(0, Math.max(most, named.size)), rest = order.slice(shown.length), his = rest.filter((her) => her.step >= HIS).length;
   return [
     "[The Architect's Web, Kept by the Game]",
-    ...shown.map((her) => lineOf(world, her, affairs.get(fold(her.name)), { date, skip })),
+    ...shown.map((her) => lineOf(world, her, affairs.get(fold(her.name)), { date, skip, leads: leads[her.id] })),
     rest.length ? `And ${rest.length} more${his ? `, ${his} of them his` : ""}.` : "",
     ...atHome(world).filter((one) => one.knows).slice(0, HOME_MOST).map(homeText),
     "What each feels is her own, and yes or no is hers. Nobody is told he plans it. No blackmail and no threats, on anybody: she cheats because she wants to.",
