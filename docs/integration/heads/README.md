@@ -29,6 +29,12 @@ His word, 26 Dec 03:22, when he had seen her: "Yeah its fine ok build it".
 
 ![Leila in the game](leila.webp)
 
+**Sienna (`woman-30-white-2`)** on his yes of 26 Dec, 22:40, tanned with blue eyes, her eye make-up softened (`shadow`). Meshy had modelled torn folds inside her ears: evened (`ears`). Weak: a dark speck low on the back of the skull, seen only when she is bald.
+
+**Vivian (`woman-55-white-1`)** on his yes of 26 Dec, 22:49, in her fifties, with softened eye make-up. Stray lashes and brow hairs that Meshy had modelled stood as dark cracks: laid flat (`flat`). The slider for eye spacing moved the back of her head, and of Sophie's: mended (`dips` in `people/head-shape.js`). Weak: a dark line round her eyes stays.
+
+![Sienna and Vivian in the game](sienna-vivian.webp)
+
 ## What it does
 
 - `look.head` is the key of a head (`sophie`); missing, unknown, or its file not there: our own face, and the choice stays in the look.
