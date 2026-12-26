@@ -18,9 +18,12 @@ import { PORTUGAL } from "./portugal.js";
 import { HUNGARY } from "./hungary.js";
 import { AUSTRIA } from "./austria.js";
 import { BULGARIA } from "./bulgaria.js";
+import { CZECH_REPUBLIC } from "./czechia.js";
+import { DENMARK } from "./denmark.js";
+import { SLOVAKIA } from "./slovakia.js";
 
 const LIST = [BRITAIN, AMERICA, CHINA, FRANCE, GERMANY, ITALY, NETHERLANDS, POLAND, RUSSIA, SAUDI_ARABIA, UKRAINE,
-  ROMANIA, BELGIUM, GREECE, PORTUGAL, HUNGARY, AUSTRIA, BULGARIA];
+  ROMANIA, BELGIUM, GREECE, PORTUGAL, HUNGARY, AUSTRIA, BULGARIA, CZECH_REPUBLIC, DENMARK, SLOVAKIA];
 const byCountry = new Map(LIST.map((one) => [one.country, one]));
 // The figures of the country a province began in, and the province's own; null for one that goes by the rule.
 export const realCountry = (from) => byCountry.get(from) || null;

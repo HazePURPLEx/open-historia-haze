@@ -24,7 +24,7 @@ const row = (view, key) => view.rows.find((one) => one.key === key)?.say;
 
 test("every area of the map is in one province, and every province next to those next to it", () => {
   const all = provinceTable(), areas = all.flatMap((one) => one.areas);
-  assert.equal(all.length, 1914);
+  assert.equal(all.length, 1901);
   assert.equal(new Set(areas).size, areas.length);
   for (const one of all) for (const next of one.near) assert.ok(tableProvince(next).near.includes(one.id), `${one.id} and ${next}`);
   assert.equal(provincesFrom(UK).filter((one) => realProvince(one.id)).length, 12);

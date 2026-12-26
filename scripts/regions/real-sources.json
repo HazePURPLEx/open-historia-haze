@@ -234,5 +234,48 @@
    "North-Central Bulgaria": [815441, 9.3, 4400],
    "North-West Bulgaria": [783909, 10.6, 3900]
   }
+ },
+ "Czech Republic": {
+  "people": "2015's average, Czech Statistical Office (https://www.czso.cz/documents/10180/33199377/32020316a04.pdf)",
+  "out": "%, 2016, Eurostat (28 April 2017): of the cohesion region it is in, two or three regions alike, as Eurostat has no smaller; Prague's and Central Bohemia's by their people",
+  "made": "crowns a head, 2016, Czech Statistical Office (https://www.czso.cz/documents/10180/74413697/32020318a04.pdf); Prague's and Central Bohemia's by their people",
+  "regions": {
+   "Prague and Central Bohemia": [2583228, 2.7, 670066],
+   "Moravian-Silesian Region": [1215209, 6.9, 385247],
+   "South Moravia": [1173563, 3.7, 436430],
+   "Usti Region": [823381, 5.2, 333521],
+   "South Bohemia": [637292, 3.1, 373833],
+   "Olomouc": [635094, 3.9, 346789],
+   "Zlin": [584828, 3.9, 391336],
+   "Pilsen": [575665, 3.1, 422251],
+   "Hradec Kralove": [551270, 4.0, 401056],
+   "Pardubice": [516247, 4.0, 360372],
+   "Vysocina": [509507, 3.7, 373421],
+   "Liberec": [439152, 4.0, 352313],
+   "Karlovy Vary": [298506, 5.2, 300894]
+  }
+ },
+ "Denmark": {
+  "people": "1 January 2016, Eurostat, as Hungary's statistics office prints it for every region of the EU (https://www.ksh.hu/evkonyvek/2016/teruleti-statisztikai-evkonyv-2016/pdf/terstat_2016_9.pdf)",
+  "out": "%, 2016, Eurostat (28 April 2017), as Madrid's statistics office prints it",
+  "made": "euros a head, 2015, Eurostat (30 March 2017), as Madrid's statistics office prints it",
+  "regions": {
+   "Capital Region of Denmark": [1789174, 6.6, 61600],
+   "Central Jutland": [1293309, 5.5, 42900],
+   "Southern Denmark": [1211770, 6.3, 43400],
+   "Zealand Region": [827499, 6.2, 32900],
+   "North Jutland": [585499, 6.2, 39600]
+  }
+ },
+ "Slovakia": {
+  "people": "1 January 2016, Eurostat, as Hungary's statistics office prints it for every region of the EU (https://www.ksh.hu/evkonyvek/2016/teruleti-statisztikai-evkonyv-2016/pdf/terstat_2016_9.pdf)",
+  "out": "%, 2016, Eurostat (28 April 2017), as Madrid's statistics office prints it",
+  "made": "euros a head, 2015, Eurostat (30 March 2017), as Madrid's statistics office prints it",
+  "regions": {
+   "Western Slovakia": [1832159, 7.7, 13400],
+   "Eastern Slovakia": [1617347, 13.2, 10100],
+   "Central Slovakia": [1343458, 10.8, 11600],
+   "Bratislava": [633288, 5.1, 35400]
+  }
  }
 }

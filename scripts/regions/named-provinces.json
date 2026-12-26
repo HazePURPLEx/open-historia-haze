@@ -330,5 +330,35 @@
   "North-East Bulgaria": "Varna,Dobrich,Shumen,Targovishte",
   "North-Central Bulgaria": "Senovo,Razgrad,Dulovo,Tryavna,Elena",
   "North-West Bulgaria": "Pleven,Berkovitsa,Belogradchik,Vratsa,Lovech"
+ },
+ "Czech Republic": {
+  "Prague and Central Bohemia": "Prague",
+  "Moravian-Silesian Region": "Ostrava",
+  "South Moravia": "Brno",
+  "Usti Region": "Most",
+  "South Bohemia": "Ceske Budejovice",
+  "Olomouc": "Olomouc",
+  "Zlin": "Zlin",
+  "Pilsen": "Pilsen",
+  "Hradec Kralove": "Hradec Kralove",
+  "Pardubice": "Pardubice",
+  "Vysocina": "Jihlava",
+  "Liberec": "Liberec",
+  "Karlovy Vary": "Karlovy Vary"
+ },
+ "Denmark": {
+  "Capital Region of Denmark": "Copenhagen,Bornholm",
+  "Central Jutland": "Aarhus,Odder,Ebeltoft,Grenaa,Randers,Hedensted,Horsens,Skanderborg,Ikast,Viborg,Silkeborg,Laurbjerg,Skive,Skjern,Herning,Holstebro,Lemvig,Struer",
+  "Southern Denmark": "Odense,Langeland,Vejle,Grindsted,Aabenraa,Vejen,Sonderborg,Haderslev,Kolding,Frederica,Tonder,Esbjerg,Varde",
+  "Zealand Region": "Zealand,Lolland,Falster,Mon,Vordingborg",
+  "North Jutland": "Aalborg,Laeso,Frederikshavn,Hadsund,Aars,Hjorring,Bronderslev,Oster Svenstrup,Thisted",
+  "Greenland": "Kangersuatsiaq,Upernavik,Clavering Island,Shannon Island,Sisimiut,Qeqertalik,Northeast Greenland National Park,Avannata,Disko Island,Milne Land,Nuuk,Qeqqata,Sermersooq,Narsarsuaq,Paamiut,Kujalleq,Qaqortoq,Narsaq",
+  "Faroe Islands": "Suouroy,Sandoy,Streymoy-Eysturoy,Vagar"
+ },
+ "Slovakia": {
+  "Western Slovakia": "Nitra,Trnava,Trencin",
+  "Eastern Slovakia": "Kosice,Presov,Poprad,Trebisov,Roznava",
+  "Central Slovakia": "Zilina,Zvolen",
+  "Bratislava": "Bratislava"
  }
 }

@@ -1,6 +1,8 @@
 # Real regions for more countries (job 126, Claude J, 26 December 2026)
 
-Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12), Ukraine (24 oblasts and Kyiv City).** **Then Romania (8), Belgium (11), Greece (13), Portugal (7), Hungary (7), Austria (9), Bulgaria (6).** Next: Spain (Claude D); Sweden, the Czech Republic, Belarus, Switzerland, Serbia and the smaller ones.
+Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12), Ukraine (24 oblasts and Kyiv City).** **Then Romania (8), Belgium (11), Greece (13), Portugal (7), Hungary (7), Austria (9), Bulgaria (6), the Czech Republic (13), Denmark (5, with Greenland and the Faroe Islands by the rule), Slovakia (4).** Next: Spain (Claude D); Sweden and Finland by county, from their own statistics offices; Belarus, Switzerland, Serbia, Norway, Ireland, Croatia and the smaller ones.
+
+Where Eurostat has only regions nobody speaks of (Finland's "North and East", which hides Lapland), take the country's own counties.
 
 ![Italy](italy.webp)
 
@@ -38,6 +40,7 @@ The regions people really speak of, with their borders, instead of land round th
 ## Weak
 
 - In Austria some borders between states break off half way: seven edges of the map's own drawing there have one side only. It was so before (B-491).
+- The Czech Republic's out of work is of the cohesion region each region is in (two or three alike): Eurostat counts no smaller.
 - Belgium's product a head is in purchasing power standards, the only one found for each province; between regions of one country that comes to the same.
 - Luhansk's product a head (£371) and Donetsk's are what the statistics office gives: only what was made where the government held, by everybody who lives there.
 - A firm for sale in one of these countries that he hasn't bought may stand in another town than before.
