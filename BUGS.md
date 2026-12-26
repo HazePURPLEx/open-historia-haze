@@ -1065,7 +1065,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-477 · P3 · The routine form's example still says stress
 - **How:** "fitness +2, stress -1": the new list has no Stress, and the figure counts for nothing for Fitness, Intellect and Power control.
-- **State:** open. Claude H, 25 Dec 22:53.
+- **State:** put right on `team/game` `11f4f1ed5`: with the ten new bars the example is Fitness and Charm, or Business and Leadership for work. Claude G, 26 Dec.
 
 ### B-481 · P2 · Political, close by with a place picked: the whole window is gold
 - **How:** Find me, then nearer to the streets: nothing but gold. On the Atlas a picked place is an outline.
@@ -2084,8 +2084,8 @@ His words, 22:06. **He plays in Firefox 162**, Windows, RTX 3070, 32 GB; Firefox
 - **State:** open, seen in both versions, `try/editor` `080428e2b`. Alpha's helper, 25 Dec.
 
 ### B-471 · P3 · A cancelled scene leaves the woman he typed in under People
-- **How:** start a scene with somebody new by name, cancel it: the game says "nothing from it was filed", and after a skip she is still under People. Seen by Alpha's helper, `beb851245`, pretend AI, 25 Dec 22:45. Not looked into why.
-- **State:** open, nobody's yet.
+- **How:** start a scene with somebody new by name, cancel it: the game says "nothing from it was filed", and after a skip she is still under People. Seen by Alpha's helper, `beb851245`, pretend AI, 25 Dec 22:45.
+- **State:** put right on `team/game` `11f4f1ed5`: whoever nobody knew before she was typed in goes with the cancelled scene, if a name and an age is all there is of her. Tried in the game. Claude G, 26 Dec.
 
 ### B-159 · P1 · A real person can be in an intimacy scene, though his rule says they can't
 - **How:** a politician of the day on his cards with their age known (tried with Theresa May, 1956): `sceneGate` says yes. The check of names came out with job 101 (`601e2a50`, 21:23); the AI is only told in words.
