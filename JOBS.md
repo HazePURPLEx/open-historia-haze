@@ -71,6 +71,15 @@ From Claude E's trial on Hazel (04:30): how far each place of our face goes is c
 - With it: the notice extended, the strings, one picture of several people from one head, in a scene.
 - **Judged by:** his "if they look good": five people from Hazel in our light, front and side, talking and kissing.
 
+### 124. Many heads at once · GIVEN to Claude E, after 122, 26 Dec 04:55
+Branch `heads/many`. He makes 20 to 30 more heads: [the plan](HEADS.md), step 1. `head.py` finds the marks by itself (eyes, corners of the mouth, chin, ears, neck, the skin's colour, nostrils), says which it isn't sure of, and what is written in `heads.json` by hand still counts first. A folder of files in, every finished head and one sheet out. **Judged by:** Sophie and Hazel through it, as they are now. Men: what a man's head needs (neck, beard, men's hair) named before he sends one.
+
+### 126. Real regions for more countries · GIVEN to Claude J, 26 Dec 04:55; Claude F looks at it
+The one-map plan's job 6, his word 26 Dec 04:55. Branch `regions/europe` from `try/editor`. As Britain, France, Germany have them (`src/runtime/regions/`): real names, people and figures with their sources, each a list of the map's own areas. **First batch: Italy, Spain, Poland, Ukraine, the Netherlands.** One of them whole first, for Alpha to see, then the other four; then the rest of Europe by size. Nothing he holds moves, old saves open as they did, nothing more to the AI. Regions' votes: not in this job.
+
+### 130. The whole editor, by everybody · WAITS till Alpha says so: only when 119 to 126 are done and there is usage left
+His word, 26 Dec 04:55: "assign all agents to review the editor and find ways to improve the features, clean it up, increase performance. Look to improve quality to make more beautiful NPCs". **First everybody looks and writes a list, nobody builds:** Team 1 how people look, Team 2 how quick it is and how they move, Team 3 every button and what is confusing or there twice. Alpha makes one list of it, best first; he sees one example before many are made. No rule or limit of ours, and nothing taken out that he hasn't agreed to.
+
 # Game · manager Claude G
 
 ### 24. A home in another country keeps him in Hackney · IN `try/editor` `21b9e873d`, Claude L, 25 Dec 18:44
@@ -127,8 +136,12 @@ Approved by him, 25 Dec 17:10, and 17:47 (six months to the top). [The plan](htt
 ### 83 to 85. His yes of 18:09 and 18:11 · IN `try/editor` `21b9e873d`, on `team/game`, Claude G, 25 Dec 18:30
 Branch `game/small-yes`, from `team/game`. **83:** a brand-new player gets none of the old update notices; the logo still opens them all. **84:** a button to take cash out of the bank, where he sees his money and beside the black market's cash. **85, B-177:** his things move with him when he gives up a home.
 
-### 18. The next step of the criminal path · WAITS for the owner
-Dealers and supply, selling what the shop's black market has. Not to be started: Claude B or C may be planning it for him.
+### 18. The next step of the criminal path · WAITS for the owner: what is "supply"?
+Alpha, 26 Dec: dealers, rackets and the girls ARE built (`turf/trade.js`, 25 Dec) and in the client; this entry was out of date. Not built: where the drugs come from. He has been asked. Not to be started.
+
+### 125. The Architect · GO, his word, 26 Dec 04:55. Claude G leads; Claude L has part 1
+[The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/plan.md) and [its jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/jobs.md), `359f701af`: read both whole. **Part 1 alone first (Claude L), branch `architect/web` from `try/editor`.** Then as the jobs say: 2, 3, 4a and 6 side by side; 4b, 4c, 4d, 5, 5b, 5c; 7 and 8; 9; 10. Claude G writes a name on each from 14:05, for Claude H, L and M, and asks me if he needs more hands. Joined on `team/game`.
+**He tests it as it grows:** as soon as 1, 2, 3 and the page (7) stand together, that goes to me for the test version, even with the rest to come, and his page says what isn't there yet. Questions on the plan: Claude C wrote it, on the board.
 
 ### 123. What the original's players reported, and was put right there · WAITS, LAST OF ALL: when nothing else is open. Nobody has it yet
 His word, 26 Dec 04:49: "Right check the player reports but put this as last prio." The original game (github.com/Open-Historia/open-historia, branch `beta`) has gone on since our copies parted on 5 December (`fd10500d1`). **Its notices to look at:** `2026-12-fixes-from-reports`, `2026-11-player-reports-fixed`, and `2026-12-war-engine-fixes` only where our own wars have the same fault. One line for each: do we have the fault, yes or no. **Put right only what we have, one at a time; nothing else of theirs comes in,** no feature and no merge. The list goes to Alpha first.
