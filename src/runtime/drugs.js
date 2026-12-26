@@ -10,9 +10,9 @@
 // else, can be offered any (mayOffer.js). Nothing here is told to a scene. Pure.
 import { normalizeCharacter } from "./character.js";
 import { canOffer } from "./mayOffer.js";
-import { DRUGS, drugById, drunkNow, highNow, hungover, itemIdOf, smokedOn, takenRows, takesOf, usedUp, withTaken } from "./taking.js";
+import { DRUGS, drugById, drugWord, drunkNow, highNow, hungover, itemIdOf, smokedOn, takenRows, takesOf, usedUp, withTaken } from "./taking.js";
 
-export { DRUGS, drugById, drugOfItem, itemIdOf } from "./taking.js";
+export { DRUGS, drugById, drugOfItem, drugWord, itemIdOf } from "./taking.js";
 export { canOffer } from "./mayOffer.js";
 
 const clean = (value, most = 80) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -48,7 +48,7 @@ export const tookIt = (world, name, id, date) => {
 
 // --- What the AI is told, only while somebody is on something ---------------------------------------------------------
 // "drunk (…) and on weed (…) and cocaine (…)"; with a second one of the same that day, "very high on weed (…)".
-const how = (world, who, date) => { const drunk = date ? drunkNow(world, who, date) : null, on = date ? highNow(world, who, date) : [], one = ({ drug }) => `${drug.name.toLowerCase()} (talks ${drug.talk}; ${drug.feel})`, plain = on.filter((entry) => !entry.very), very = on.filter((entry) => entry.very); return [drunk ? `${drunk.id} (${drunk.talk})` : "", plain.length ? `on ${plain.map(one).join(" and ")}` : "", very.length ? `very high on ${very.map(one).join(" and ")}` : ""].filter(Boolean).join(" and "); };
+const how = (world, who, date) => { const drunk = date ? drunkNow(world, who, date) : null, on = date ? highNow(world, who, date) : [], one = ({ drug }) => `${drugWord(drug)} (talks ${drug.talk}; ${drug.feel})`, plain = on.filter((entry) => !entry.very), very = on.filter((entry) => entry.very); return [drunk ? `${drunk.id} (${drunk.talk})` : "", plain.length ? `on ${plain.map(one).join(" and ")}` : "", very.length ? `very high on ${very.map(one).join(" and ")}` : ""].filter(Boolean).join(" and "); };
 // (Him alone: for somebody on the phone with him, who can hear it.)
 export const hisHighText = (world, date, him = "he") => (how(world, "", date) ? `Today, till the day is over, ${him} is ${how(world, "", date)}. Whoever is with him may see it, and hear it. It never changes his own words or stops anything he does.` : "");
 // (The morning after, that day alone: taking.js hungover.)
@@ -71,7 +71,7 @@ export const highText = (world, date, him = "he") => {
 export const theirHighText = (world, name, date) => (how(world, name, date) ? `You chose to take something today and are ${how(world, name, date)}. Write as yourself like that. It wears off by tomorrow.` : "");
 // He offers one, by text or on a call: the answer's own line says whether they took it.
 const OFFERED = { drink: "a drink", smoke: "a smoke" };
-export const offerText = (drug, him = "He") => `${him} is offering you ${drug.name.toLowerCase()}, and you know what it is. Say yes or no as you truly would. If you take it, "records" holds exactly one line, TAKES > yes; if not, TAKES > no.`;
+export const offerText = (drug, him = "He") => `${him} is offering you ${drug.id ? drugWord(drug) : drug.name.toLowerCase()}, and you know what it is. Say yes or no as you truly would. If you take it, "records" holds exactly one line, TAKES > yes; if not, TAKES > no.`;
 // (By what is offered, a drug's id or a thing of his: "a drink (Bottle of gin)".) "" where he has none of it.
 export const offerSaid = (world, id, him = "He") => { const had = takeable(world, id); return had ? offerText({ name: drugById(had.what)?.name || `${OFFERED[had.what]} (${had.item.name})` }, him) : ""; };
 const TAKES = /^\s*TAKES\s*>\s*(yes|no)\s*$/i;

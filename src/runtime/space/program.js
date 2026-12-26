@@ -160,6 +160,9 @@ const pay = (world, player, amount, text, date) => {
 const put = (world, change, date) => { const space = normalizeSpace(world?.hisSpace); return { ...world, hisSpace: { ...space, ...change(space), on: space.on > date ? space.on : date } }; };
 // A rocket going up, for the map to show: from where it really leaves, once, and never told of as an event.
 const goingUp = (world, { id, from, date, round, player, name }) => (from ? { ...world, strikes: normalizeStrikes([...list(world?.strikes).filter((one) => one?.id !== `his-launch:${id}`), { id: `his-launch:${id}`, eventId: "", date, round, owner: player || "You", weapon: "rocket launch", count: 1, down: 0, from, to: { ...from, name: name || from.name } }]).slice(-STRIKES_KEPT_MOST) } : world);
+// (And one that an Undo takes back never went up: `was` is the world before it.)
+const launchesOf = (world) => { const { craft, bases } = normalizeSpace(world?.hisSpace); return [...craft.map((one) => one.id), ...bases.flatMap((base) => [base.id, ...base.adds.map((_, at) => `${base.id}:${at + 1}`)])].map((id) => `his-launch:${id}`); };
+export const withLaunchesBack = (world, was) => { const has = new Set(launchesOf(world)), gone = new Set(launchesOf(was).filter((id) => !has.has(id))); return list(world?.strikes).some((one) => gone.has(one?.id)) ? { ...world, strikes: world.strikes.filter((one) => !gone.has(one?.id)) } : world; };
 const launched = (world, one, when, player) => (by(when.date, one.left) ? goingUp(world, { id: one.id, from: one.from, date: one.left, round: when.round || 0, player, name: one.name }) : world);
 
 const ready = (world) => (siteOf(world) ? "" : "Choose where your rockets leave from first.");

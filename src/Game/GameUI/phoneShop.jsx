@@ -3,7 +3,7 @@
 // one request, as a text does. The black market is behind the lock at the top of the shop.
 import React, { useMemo, useState } from "react";
 import { GIFTS, reachablePeople } from "../../runtime/phoneLife.js";
-import { canOffer, hisDrugs, onNow, takeOne } from "../../runtime/drugs.js";
+import { canOffer, drugWord, hisDrugs, onNow, takeOne } from "../../runtime/drugs.js";
 import { BLACK_MARKET, SHOP, buyFrom, goodsPrice } from "../../runtime/shop.js";
 import { TakeCash } from "./phoneMoney.jsx";
 import { Act, AppBar, Buttons, Form, INK, INK_FAINT, INK_SOFT, INPUT, LINE, Labelled, PickPerson, Problem, Scroll, Section, Tabs, stroke } from "./phoneKit.jsx";
@@ -22,7 +22,7 @@ const Goods = ({ name, price, sub = "", children }) => (
 
 // One of his offered to somebody, in his own words.
 const Offer = ({ drug, people, onSend, onDone }) => {
-  const [draft, setDraft] = useState({ name: "", text: `I've got some ${drug.id === "lsd" ? drug.name : drug.name.toLowerCase()}. Want some?` });
+  const [draft, setDraft] = useState({ name: "", text: `I've got some ${drugWord(drug)}. Want some?` });
   const ready = Boolean(draft.name && draft.text.trim());
   return (
     <Form onSubmit={() => { if (ready) onSend({ name: draft.name, text: draft.text.trim(), drug: drug.id }); }}>

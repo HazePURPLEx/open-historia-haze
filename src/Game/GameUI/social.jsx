@@ -228,6 +228,8 @@ const ThreadView = ({ person, rostra, flags, author, playerFlag, onBack, onProfi
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
+  // (The words no answer came to: pressed again, they are not sent twice.)
+  const failed = useRef("");
   const endRef = useRef(null);
   const messages = thread?.messages ?? [];
   useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [messages.length, sending]);
@@ -245,11 +247,13 @@ const ThreadView = ({ person, rostra, flags, author, playerFlag, onBack, onProfi
     setSending(true);
     setNote("");
     try {
-      const answer = await answerRostraMessage({ person: { author: person.author, role: person.role || thread?.role || "", country: person.country || thread?.country || "" }, text });
+      const answer = await answerRostraMessage({ person: { author: person.author, role: person.role || thread?.role || "", country: person.country || thread?.country || "" }, text, again: failed.current === text });
+      failed.current = "";
       setDraft("");
       if (!answer.replied) setNote("Seen. No answer.");
     } catch (failure) {
       console.error("[social] the message could not be answered:", failure);
+      failed.current = text;
       setNote(String(failure?.message || failure) || "The message could not be sent. Try again.");
     } finally {
       setSending(false);
