@@ -292,6 +292,12 @@ test("a far-flung candidate cannot drag the frame off the primary one", () => {
   near(combineFocusBounds([COUNTRY_BOXES.IRL, COUNTRY_BOXES.PNG]), COUNTRY_BOXES.IRL);
 });
 
+test("by land, a country's one wide region wins over its many small islands (B-514)", () => {
+  const main = [[-5, 42], [8, 51]], islands = [45.0, 45.1, 45.2].map((west) => [[west, -13], [west + 0.1, -12.7]]);
+  near(combineFocusBounds([...islands, main]), [[45, -13], [45.3, -12.7]]);
+  near(combineFocusBounds([...islands, main], { byLand: true }), main);
+});
+
 test("the larger group of candidates wins over a lone outlier", () => {
   near(
     combineFocusBounds([COUNTRY_BOXES.PNG, COUNTRY_BOXES.IRL, COUNTRY_BOXES.GBR]),

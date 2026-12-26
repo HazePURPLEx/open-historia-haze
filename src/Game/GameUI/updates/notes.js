@@ -53,22 +53,6 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  {
-    id: "2026-12-suppliers",
-    kind: "minor",
-    date: "2026-12-26",
-    banners: [{
-      title: "Suppliers",
-      items: [
-        "Your dealers' drugs now come from somebody. There are six suppliers in six countries, under Suppliers on the Underworld page.",
-        "Make a deal and you keep £60 of every £100 your dealers take, not £50. A better deal makes it £70, and their business in your hands £80.",
-        "Every drug has two of them, so an offer from one gets you better terms from the other.",
-        "Once you've met them they're among your people: text them, ring them, start a scene, and see their town marked on the map.",
-        "Viagra is on the black market too, and your dealers can sell it.",
-        "Do it all from the page, by telling your Advisor, or as an Action.",
-      ],
-    }],
-  },
   // runtime/net/, Game/Net/, PoliticalMap/netLayer.js and netMarks.js (docs/integration/the-net/).
   {
     id: "2026-12-the-net",
@@ -147,6 +131,38 @@ const NEW_UPDATES = [
         button: "To the Net",
       },
     ],
+  },
+  {
+    id: "2026-12-suppliers",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Suppliers",
+      items: [
+        "Your dealers' drugs now come from somebody. There are six suppliers in six countries, under Suppliers on the Underworld page.",
+        "Make a deal and you keep £60 of every £100 your dealers take, not £50. A better deal makes it £70, and their business in your hands £80.",
+        "Every drug has two of them, so an offer from one gets you better terms from the other.",
+        "Once you've met them they're among your people: text them, ring them, start a scene, and see their town marked on the map.",
+        "Viagra is on the black market too, and your dealers can sell it.",
+        "Do it all from the page, by telling your Advisor, or as an Action.",
+      ],
+    }],
+  },
+  // runtime/recordChanges.js, Map/vnext/polityGeometry.js (docs/integration/undo/undo.md).
+  {
+    id: "2026-12-undo-everything",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Undo puts everything back",
+      items: [
+        "Undo a gift or money you sent, and it goes from your texts too, with the answer to it.",
+        "Undo the thing that had you meet somebody, and you haven't met them.",
+        "Undo a satellite, and its rocket is off the map.",
+        "Undo a new leader, and their country's numbers go back to what they were.",
+        "A new game as France, the United States or Denmark opens on the country itself, not on one of its far islands.",
+      ],
+    }],
   },
   // docs/integration/heads/add-a-head.md: every new head of his gets its line here until this one has reached players.
   {

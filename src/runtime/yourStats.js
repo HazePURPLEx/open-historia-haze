@@ -222,7 +222,7 @@ export const counted = (world, { what = "", size = "medium", stat = "", by = 0, 
 const withYours = (world, change) => (hasYourStats(world) ? { ...world, person: { ...world.person, yours: { ...normalizeYours(world.person.yours), ...change } } } : world);
 export const withMost = (world, most) => withYours(world, { most });
 export const withUnpaid = (world, date) => (isGameDate(date) ? withYours(world, { unpaid: date }) : world);
-export const ungrown = (world, { grew = [], most = {} } = {}) => {
+export const ungrown = (world, { grew = [], most = {}, last = {}, form = null } = {}) => {
   if (!hasYourStats(world)) return world;
   let next = withMost(world, Object.fromEntries(Object.entries({ ...world.person.yours.most, ...most }).filter(([, many]) => many > 0)));
   for (const { stat, by, on, why } of list(grew).filter((row) => KEYS.includes(row?.stat) && row.by > 0)) {
@@ -230,7 +230,11 @@ export const ungrown = (world, { grew = [], most = {} } = {}) => {
     const back = log.map((row) => (row.stat === stat && row.why === clean(why) && month(row.on) === month(on) && row.by > 0 ? { ...row, by: two(row.by - by), times: row.times - 1 } : row)).filter((row) => row.times > 0 && row.by !== 0);
     next = withYours(less, { log: back });
   }
-  return next;
+  // (The day a bar was last built, where nothing else has built it since; and what it put him on form, where that is as it left it.)
+  const built = (stat, on) => next.person.yours.log.some((row) => row.stat === stat && row.by > 0 && row.on >= on), { last: days, form: now, ...rest } = normalizeYours(next.person.yours);
+  const kept = Object.entries(days).flatMap(([stat, on]) => (!Object.hasOwn(last, stat) || built(stat, on) ? [[stat, on]] : last[stat] ? [[stat, last[stat]]] : []));
+  const fit = form && JSON.stringify(now ?? null) === JSON.stringify(form.made) ? form.was : now;
+  return { ...next, person: { ...next.person, yours: normalizeYours({ ...rest, last: Object.fromEntries(kept), ...(fit ? { form: fit } : {}) }) } };
 };
 // A bar as it stands on a skip's last day (growingLife.js withEased): what last built it, or kept it up, and what being left alone took off it.
 export const eased = (world, key, { last = "", by = 0, date = "", why = "" }) => {

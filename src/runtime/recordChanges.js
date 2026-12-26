@@ -27,6 +27,7 @@ import { appearanceText } from "./appearance.js";
 import { normalizePerson, personStatRow } from "./person.js";
 import { barValue, isYourBar, ungrown } from "./yourStats.js";
 import { grown } from "./growing.js";
+import { withPeopleInLine } from "./people.js";
 import { normalizeVentures } from "./ventures.js";
 import { normalizeDeals } from "./deals.js";
 import { normalizeNights } from "./sceneNights.js";
@@ -37,14 +38,14 @@ import { normalizeSums, withSumsWoundBack } from "./countrySums.js";
 import { normalizeFormations } from "./formations.js";
 import { normalizeUnits } from "./units.js";
 import { normalizeSpace } from "./space/atWork.js";
-import { spaceMoved } from "./space/program.js";
+import { spaceMoved, withLaunchesBack } from "./space/program.js";
 import { netBack, netMoved, netSaid, normalizeNet } from "./net/kept.js";
 import { takenKept, takenMoved } from "./taking.js";
 import { gangsKept, gangsMoved } from "./turf/trade.js";
 import { normalizeWarOrders } from "./warOrders.js";
 import { regionsMoved, withRegionsBack } from "./regions/days.js";
 import { normalizeRegions } from "./regions/kept.js";
-import { officesMoved, withOfficesKept } from "./leadersChanged.js";
+import { officesMoved, withNewLeaders, withOfficesKept } from "./leadersChanged.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
 import { houseMoved, normalizeHouse } from "./theHouse.js";
 import { normalizeWeb, webMoved } from "./theWeb.js";
@@ -91,6 +92,34 @@ const phoneContactSnapshot = (before, after) => {
     return was !== made ? [{ key, was, made }] : [];
   });
 };
+// Money or a gift of his (phoneLife.js) is a message as well, and goes with it: one paid back still stood in their conversation, and the AI read
+// there that they had been given it (BUGS.md B-509). [{ key, sent: the message }]
+const phoneSentSnapshot = (before, after) => {
+  const rows = new Map(list(before?.threads).map(thread => [phoneContactKey(thread), list(thread?.messages)]));
+  return list(after?.threads).flatMap(thread => {
+    const key = phoneContactKey(thread), old = rows.get(key) || [], now = list(thread?.messages);
+    // (A conversation as long as one can be loses its oldest for each new one.)
+    const fresh = now.length > old.length ? now.length - old.length : old.length && !same(old.at(-1), now.at(-1)) ? 1 : 0;
+    return key && fresh ? now.slice(-fresh).filter(message => message?.from === "player" && (message.sent || message.gift)).map(sent => ({ key, sent })) : [];
+  });
+};
+// It is taken out with their answer to it, and the conversation too where it was all there was.
+const withoutSent = (thread, sent) => {
+  const at = thread.messages.findLastIndex(message => same(message, sent));
+  if (at < 0) return thread;
+  let to = at + 1;
+  while (to < thread.messages.length && thread.messages[to].from !== "player" && Boolean(thread.messages[to].more) === to > at + 1) to += 1;
+  const before = (index) => index - Math.max(0, Math.min(index, to) - at);
+  return { ...thread, messages: [...thread.messages.slice(0, at), ...thread.messages.slice(to)], readTo: before(Number(thread.readTo) || 0), ...(thread.remembered ? { remembered: before(thread.remembered) } : {}) };
+};
+const restorePhone = (phone, changes) => {
+  if (!Array.isArray(phone?.threads) || !Array.isArray(changes)) return phone;
+  const back = restorePhoneContacts(phone, changes.filter(change => !change.sent)), sent = changes.filter(change => change.sent);
+  return sent.length ? { ...back, threads: back.threads.flatMap(thread => {
+    const next = sent.filter(change => change.key === phoneContactKey(thread)).reduceRight((now, change) => withoutSent(now, change.sent), { ...thread, messages: list(thread.messages) });
+    return next.messages.length || !list(thread.messages).length ? [next.messages.length === list(thread.messages).length ? thread : next] : [];
+  }) } : back;
+};
 const restorePhoneContacts = (phone, changes) => {
   if (!Array.isArray(phone?.threads) || !Array.isArray(changes)) return phone;
   const byKey = new Map(changes.map(change => [change.key, change]));
@@ -128,14 +157,14 @@ const RESTORE = {
   laws: (_now, was) => normalizeLaws(was), net: (_now, was) => netBack(was),
   domesticEligibility: (_now, was) => was?.length ? was : undefined,
   domesticPolitics: (_now, was) => was?.campaignId ? was : undefined,
-  phone: restorePhoneContacts, sceneNights: (_now, was) => normalizeNights(was), sceneKeeps: (_now, was) => (Object.keys(was || {}).length ? was : undefined), schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
+  phone: restorePhone, sceneNights: (_now, was) => normalizeNights(was), sceneKeeps: (_now, was) => (Object.keys(was || {}).length ? was : undefined), schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
 
 // A section as an entry keeps it: only its parts the change moved ({ __parts: { log, lovers } }), not the whole record a
 // dozen times over, which was a sixth of a save and of every rollback point with it (HazePURPLEx's save, 2026-12-17). An
 // undo takes back every later change to the record first, newest to oldest, so each finds it as it left it. The schedule's
 // plan is small and put back its own way, and kept whole; so is an entry from before.
 const keptOf = (key, before, after) => {
-  if (key === "phone") return phoneContactSnapshot(before, after);
+  if (key === "phone") return [...phoneContactSnapshot(before, after), ...phoneSentSnapshot(before, after)];
   if (key === "offices") return officesMoved(before, after);
   if (key === "regions") return regionsMoved(before, after);
   const was = NORMALIZE[key](before);
@@ -604,7 +633,8 @@ const NOTES_OF = {
       ...was.filter((name) => !among(now, name)).map((name) => `Storyline taken up again: ${name}`),
     ];
   },
-  sceneDrive: () => ["Drive and meeting history updated"], sceneKeeps: () => ["What the last night left changed"], paths: () => ["Path orders changed"], advisorOrders: () => ["Advisor order recorded"], household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes, deals: dealsNotes, sceneNights: () => ["Scene memories changed"], phone: () => ["Contact state changed"] };
+  sceneDrive: () => ["Drive and meeting history updated"], sceneKeeps: () => ["What the last night left changed"], paths: () => ["Path orders changed"], advisorOrders: () => ["Advisor order recorded"], household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes, deals: dealsNotes, sceneNights: () => ["Scene memories changed"], phone: (b, a) => [...(phoneContactSnapshot(b, a).length ? ["Contact state changed"] : []),
+    ...phoneSentSnapshot(b, a).map(({ key, sent }) => `Sent to ${text(list(a?.threads).find((thread) => phoneContactKey(thread) === key)?.author, 60)}: ${text(sent.sent || sent.gift, 120)}`)] };
 
 // The player's stats as one flat map of their numbers ("customStats.fortune": 1000000).
 const flat = (value, prefix = "", into = {}) => {
@@ -661,7 +691,7 @@ export const describeRecordChanges = (before, after, { player = "" } = {}) => {
     return key === "household" ? { ...without(normalized, ["expecting"]), contacts: normalized.contacts.map((contact) => without(contact, ["lastSpoke"])) } : normalized;
   };
   const sections = RECORD_SECTIONS.filter((key) => key === "phone"
-    ? phoneContactSnapshot(before?.phone, after?.phone).length > 0
+    ? phoneContactSnapshot(before?.phone, after?.phone).length + phoneSentSnapshot(before?.phone, after?.phone).length > 0
     : key === "offices" ? Object.keys(officesMoved(before, after)).length > 0
     : !same(compared(key, before?.[key]), compared(key, after?.[key])));
   const notes = sections.flatMap((key) => NOTES_OF[key](sectionOf(before, key), sectionOf(after, key)));
@@ -726,8 +756,22 @@ const trimSnapshots = (entries) => {
 };
 
 // `after` with an entry for what changed since `before`, in its records; `after` as it is where nothing did.
-export const withRecordChange = (before, changed, { id = "", source = "", date = "", round = 0, player = "", messageId = "", undoable = true, at = "", filing = null } = {}) => {
-  if (!changed || typeof changed !== "object") return changed;
+// The days his bars were last built on, and how he was on form, before what this built: put back with it (yourStats.js ungrown).
+const lastBuilt = (before, after) => {
+  const was = before?.person?.yours || {}, now = after?.person?.yours || {};
+  const last = Object.fromEntries(Object.entries(now.last || {}).filter(([key, on]) => was.last?.[key] !== on).map(([key]) => [key, was.last?.[key] || ""]));
+  return { ...(Object.keys(last).length ? { last } : {}), ...(same(was.form, now.form) ? {} : { form: { was: was.form || null, made: now.form || null } }) };
+};
+const PEOPLE_LISTS = ["circle", "household", "phone"];
+export const withRecordChange = (before, given, { id = "", source = "", date = "", round = 0, player = "", messageId = "", undoable = true, at = "", filing = null } = {}) => {
+  if (!given || typeof given !== "object") return given;
+  // What it makes of the people on his lists is part of it: somebody he has now met, in the words of their card. It was worked out only as the
+  // world was saved, after this had been written down, and an Undo left it as it was (BUGS.md B-510).
+  const settles = undoable !== false && PEOPLE_LISTS.some((key) => given[key] !== before?.[key]) && describeRecordChanges(before, given, { player }).sections.length > 0
+    && same(withPeopleInLine(before)?.circle ?? null, before?.circle ? normalizeCircle(before.circle) : null);   // (one the game has read; a file read raw is brought into line as it is saved)
+  const settled = settles ? withPeopleInLine(given) : given;
+  // (And what follows a new leader, which is worked out as the world is saved too: gameState.js.)
+  const changed = undoable !== false && Object.keys(officesMoved(before, settled)).length ? withNewLeaders(before, settled, { date: text(date, 20) }) : settled;
   // What he did builds him (growing.js); a time skip has counted its own by now. Kept apart from the records it changed, as his money is, so that
   // undoing a deal doesn't take back all else that has built him since. (Where his own stats changed as well, the snapshot of them holds it all.)
   const count = undoable === false ? { world: changed, grew: [] } : grown(before, changed, { to: text(date, 20), player: text(player, 120) }), after = count.world;
@@ -746,7 +790,7 @@ export const withRecordChange = (before, changed, { id = "", source = "", date =
     notes: notes.length ? notes : ["Records changed"],
     sections,
     stats,
-    ...(apart ? { grew: { grew: count.grew, most: count.most } } : {}),
+    ...(apart ? { grew: { grew: count.grew, most: count.most, ...lastBuilt(changed, after) } } : {}),
     undoable: undoable !== false,
     ...(undoable !== false ? { snapshot: Object.fromEntries(sections.map((key) => [key, keptOf(key, sectionOf(before, key), sectionOf(after, key))])) } : {}),
   };
@@ -847,6 +891,7 @@ export const undoRecordChange = (world, id, { at = "" } = {}) => {
   }
   // (A country's own record says what its numbers do, and no entry holds it.)
   if (plan.entries.some((entry) => entry.sections.includes("countrySums"))) next = withSumsWoundBack(next, world);
+  if (plan.entries.some((entry) => entry.sections.includes("hisSpace"))) next = withLaunchesBack(next, world);
   const undone = new Set(plan.entries.map((entry) => entry.id));
   // A summary still in the world outbox belongs to its journal entry. Do
   // not replay an undelivered summary after the user has undone that entry.
