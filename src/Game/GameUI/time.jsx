@@ -76,9 +76,11 @@ import {
     deriveEventFocusBounds,
     deriveEventLinks,
     mergeFeatureParts,
+    resolvePolityBounds,
     tileGeometryParts,
 } from "./eventFocus.js";
 import { setWorldStateOverride } from "../Map/useWorldState.js";
+import { atOpening } from "../Map/openingView.js";
 import { getUnitById, setUnitsOverride } from "../Map/unitsController.js";
 import { getBattlefields, setFrontsOverride } from "../Map/frontsController.js";
 import { battlefieldsAsSeen } from "../../runtime/fronts/record.js";
@@ -3636,6 +3638,15 @@ const DateWidget = ({
         // primedRegionsVersion is not read: it is what makes the cards ask again.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [focusCatalog, primedRegionsVersion]);
+
+    // A game played as a country opens on that country. (One played as somebody opens on him: Map/LifeLayers.jsx. His name is no country's.)
+    const playedAs = String(gameData?.country || "");
+    useEffect(() => {
+        const map = getMapInstance(mapRef);
+        if (!playedAs || getMapBody() !== "earth" || !atOpening(map)) return;
+        const bounds = resolvePolityBounds(playedAs, currentFocusContext());
+        if (bounds) map.fitBounds(bounds, { duration: 1200, essential: true, maxZoom: 5, padding: 60 });
+    }, [playedAs, currentFocusContext, mapRef]);
 
     // What each event is about, as chips on its card that fly the map there
     // (eventFocus.js deriveEventLinks). Re-derived once the map data has loaded,

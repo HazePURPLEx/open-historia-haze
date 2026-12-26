@@ -178,6 +178,8 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
   const setDraft = (text) => { setWords(text); keepUnsent(person.author, text, unsent.current); };
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
+  // (The words no answer came to: pressed again, they are not sent twice.)
+  const failed = useRef("");
   // Sending a photo: what it shows, in his words.
   const [photo, setPhoto] = useState(false);
   const endRef = useRef(null);
@@ -209,13 +211,15 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
     setSending(true);
     setNote("");
     try {
-      const answer = await answerPhoneText({ person: { author: person.author, role: person.role || thread?.role || "" }, text: said, photo, fromDraft: unsent.current });
+      const answer = await answerPhoneText({ person: { author: person.author, role: person.role || thread?.role || "" }, text: said, photo, fromDraft: unsent.current, again: failed.current === said });
+      failed.current = "";
       unsent.current = "";
       setDraft("");
       setPhoto(false);
       if (!answer.replied) setNote("Read.");
     } catch (failure) {
       console.error("[phone] the text could not be answered:", failure);
+      failed.current = said;
       setNote(String(failure?.message || failure) || "The text could not be sent. Try again.");
     } finally {
       setSending(false);

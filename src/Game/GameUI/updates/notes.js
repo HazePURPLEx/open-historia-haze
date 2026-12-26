@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/recordChanges.js, Map/openingView.js (docs/integration/undo/undo.md).
+  {
+    id: "2026-12-undo-everything",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Undo puts everything back",
+      items: [
+        "Undo a gift or money you sent, and it goes from your texts too, with the answer to it.",
+        "Undo the thing that had you meet somebody, and you haven't met them.",
+        "Undo a satellite, and its rocket is off the map.",
+        "Undo a new leader, and their country's numbers go back to what they were.",
+        "A game played as a country opens the Atlas on that country, not out at sea.",
+      ],
+    }],
+  },
   // SceneMaker/js/people/nape.js (docs/integration/looks-130/necks.md).
   {
     id: "2026-12-better-necks",
