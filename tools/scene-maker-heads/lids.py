@@ -24,6 +24,19 @@ def shut_eyes(pos,uv,I,C):
         for _ in range(3000): b=cv2.blur(q,(3,3),borderType=cv2.BORDER_REPLICATE); q[~known]=b[~known]
         soft=cv2.GaussianBlur(hid.astype(np.float32),(0,0),1.1); soft[[0,-1]]=0; soft[:,[0,-1]]=0; out.append(np.dstack([q[...,::-1],soft*255]).clip(0,255).round().astype(np.uint8))
     return np.stack(out)
+def lids_lie(pos,uv,I,C):
+    """`lie`: how the skin of a shut eye is turned, in the same 64 by 44 places as `shut`: its slope outwards and up (128: none, 80 to one). The skin round the eye goes on under it as it lies there (a deep socket stays deep, a heavy brow heavy), over the round of the eyeball, without the fold, lashes and rims Meshy made on the open one."""
+    from scipy.sparse import coo_matrix,identity; from scipy.sparse.linalg import spsolve
+    k=60; _,Z=front(pos,uv,I,C,-.8,.8,2.,k); out=[]; x=X0+(np.arange(W)+.5)/W*(X1-X0); y=Y0+(np.arange(H)+.5)/H*(Y1-Y0); xx,yy=np.meshgrid(x,y); lens=((xx-1.06)/.66)**2+(np.where(yy>0,yy/.36,yy/.32))**2; e=(xx-1)/.526; dx,dy=(X1-X0)/W,(Y1-Y0)/H
+    n=W*H; at=np.arange(n).reshape(H,W); r_=[]; c_=[]; v_=[]
+    for q in ((0,1),(1,0)):   # (second differences, both ways: the fill bends as little as it can)
+        g=np.zeros((H,W)); a=at[q[0]:H-q[0],q[1]:W-q[1]].ravel(); s=q[0]*W+q[1]; w=1/(dy if q[0] else dx)**2/100
+        for d,f in ((-s,1),(0,-2),(s,1)): r_.append(a+(n if q[0] else 0)); c_.append(a+d); v_.append(np.full(len(a),f*w))
+    D=coo_matrix((np.concatenate(v_),(np.concatenate(r_),np.concatenate(c_))),shape=(2*n,n)).tocsr(); A=(D.T@D).tocsr()
+    for side in (1,-1):
+        z=cv2.GaussianBlur((Z if side>0 else Z[:,::-1]).astype(np.float32),(0,0),2.2); z=cv2.remap(z,((xx+2)*k-.5).astype(np.float32),((.8-yy)*k-.5).astype(np.float32),cv2.INTER_LINEAR); known=(lens>1).ravel(); f=spsolve((A+identity(n)*1e-9)[~known][:,~known].tocsc(),-A[~known][:,known]@z.ravel()[known]); h=z.astype(float).copy().ravel(); h[~known]=f; h=h.reshape(H,W)
+        ball=np.clip(1-e**2-((yy+.03)/.33)**2,0,1); up=float(np.clip(np.median((z-h)[ball>.8])+.02,.05,.13)); h+=up*ball**1.3; h=cv2.GaussianBlur(h.astype(np.float32),(0,0),1.); gy,gx=np.gradient(h,dy,dx); out.append(np.dstack([-gx,-gy]))
+    return (128+np.stack(out)*80).clip(0,255).round().astype(np.uint8)
 def ring(pos,uv,I,C,low):
     """`ring`: the colour of the lowest part of the head's own neck, all the way round (24 places, from behind over her right): from it the neck goes over into the body's (people/heads.js)."""
     c=pos[I]; m=c.mean(1); on=(m[:,1]>low+.10)&(m[:,1]<low+.95); W=C.shape[0]; T=I[on]; col=[]; at=[]
@@ -33,8 +46,8 @@ def ring(pos,uv,I,C,low):
     k=np.array([1,2,3,2,1])/9; out=sum(np.roll(out,j-2,0)*k[j] for j in range(5)); return np.c_[out,np.full(24,255)].round().astype(np.uint8)
 def add(key):
     """Into a finished head."""
-    path=OUT+key+'.head.bin'; h,a,B=unpack(path); C=cv2.imread(OUT+key+'.head-c.webp'); uv=a['uv']/65535; h['meta'].pop('lid',None); L=[e for e in h['arrays'] if e['n'] not in('shut','ring')]; B=B[:max(e['o']+e['len'] for e in L)]
-    for n,s in (('shut',shut_eyes(a['pos'],uv,a['I'],C)),('ring',ring(a['pos'],uv,a['I'],C,h['meta']['low']))): B+=b'\0'*(-len(B)%4); L.append(dict(n=n,m='raw',t='u8',shape=list(s.shape),o=len(B),len=s.size)); B+=s.tobytes()
+    path=OUT+key+'.head.bin'; h,a,B=unpack(path); C=cv2.imread(OUT+key+'.head-c.webp'); uv=a['uv']/65535; h['meta'].pop('lid',None); L=[e for e in h['arrays'] if e['n'] not in('shut','ring','lie')]; B=B[:max(e['o']+e['len'] for e in L)]
+    for n,s in (*((('lie',lids_lie(a['pos'],uv,a['I'],C)),) if h['meta'].get('lashes') else ()),('shut',shut_eyes(a['pos'],uv,a['I'],C)),('ring',ring(a['pos'],uv,a['I'],C,h['meta']['low']))): B+=b'\0'*(-len(B)%4); L.append(dict(n=n,m='raw',t='u8',shape=list(s.shape),o=len(B),len=s.size)); B+=s.tobytes()
     h['arrays']=L; j=json.dumps(h,separators=(',',':')).encode(); j+=b' '*((4-(len(j)+4)%4)%4); d=gzip.compress(struct.pack('<I',len(j))+j+B,9); open(path,'wb').write(d); print(key,'eyes shut, neck; bytes',len(d))
 if __name__=='__main__':
     for key in sys.argv[1:]: add(key)

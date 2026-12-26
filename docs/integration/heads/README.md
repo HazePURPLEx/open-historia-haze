@@ -1,5 +1,7 @@
 # His Meshy heads on our bodies (job 119): Sophie and Hazel
 
+**To add another one: [add-a-head.md](add-a-head.md).**
+
 ![Sophie, drawn by the scene maker](sophie.webp)
 
 His word, 26 Dec 03:22, when he had seen her: "Yeah its fine ok build it".
