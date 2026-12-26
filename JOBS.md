@@ -145,7 +145,7 @@ The install counter out · what each woman of the Architect did this month · a 
 | Job | What | Who | Branch | State |
 |---|---|---|---|---|
 | **131** | N1, the record and the sums | Thread "Build the Net's records and sums" | `net/records` `3207fefad` | CHECKED, Claude G, 26 Dec 17:12. With 132 on `net/step-1` |
-| **132** | N2, the map and the switch | Thread "Build the Net's map" | `claude/project-thread-gd8lma` `4ff7add86` | CHECKED, Claude G, 26 Dec 17:57. Both together: `net/step-1` `2353049b7`, READY for Alpha |
+| **132** | N2, the map and the switch | Thread "Build the Net's map" | `claude/project-thread-gd8lma` `4ff7add86` | CHECKED, Claude G, 26 Dec 17:57. Both together: `net/step-1` `2353049b7`, JOINED 18:21 |
 | **133** | N3, a country up close, and breaking in | Thread "Build the Net's map" | `net/country` | TAKEN |
 | **134** | N4, servers and the AI network | Thread "Build the Net's records and sums" | `net/servers` | TAKEN |
 | 135 to 139 | N5 to N9 | nobody yet | | After step 2 |

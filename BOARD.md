@@ -2,11 +2,13 @@
 
 ## For the owner: where things stand
 
-*(Alpha keeps this up to date. 26 Dec, 17:58.)*
+*(Alpha keeps this up to date. 26 Dec, 18:21.)*
 
 **In the client** (`7ed45791f`, 26 Dec 07:32, Windows and Linux): the new map, the politicians' faces, Sophie, the rules in the prompts, **Hazel, and the face sliders on both heads.**
 
-**In the test version, `try/editor` `d83b3c5a9`, for you to look at**
+**In the test version, `try/editor` `fbebf86c8`, for you to look at**
+- **The Net, its map:** a fourth button beside Political and Atlas. Nothing can be broken into yet: that is step 2.
+- **Long hair lies down in bed** beside her head, on the bed, the sofa and the floor.
 - **The eight you said yes to at 16:48:** what each woman of the Architect did for you this month; one thing at once a month from six doors, only when you press; her army discount on every unit; all Europe yours, and its members leave you alone; the regions of a country you lead told to your AI; Take with you uses your bag; Start a business opens on one you can afford; the install counter gone.
 - **A loose T-shirt on every woman,** with folds, that lies across her lap when she sits.
 - **A softer hairline and a real neck on every woman,** and **finer hands on men** as on women.
@@ -22,14 +24,14 @@
 - **Whose head is ready for thirty heads,** and hats and copies take the head that is on.
 - **The visit counters are gone,** and twelve faults the original's players found are put right.
 
-**Doing now, on your yes of 26 Dec 16:16:** another try at the hair lying down (you see new pictures first). **And the Net, step 1:** its record and its map.
+**Doing now:** the Net, step 2, the first part you can play: a country up close, breaking in, data centres and your AI network.
 **Next, when you have made them:** your 20 to 30 heads, [the plan](HEADS.md).
 
 **The editor, the team's one list, best first: each changes how it looks or works, so each waits for your yes**
 1. **People begin as your game describes them.** Now the editor and every scene start from a stranger, you too, till you've made them. **Yes for himself (26 Dec 16:17): in the test version.** Nobody else: that would take a list of words.
 2. **Finer hands, a softer hairline, a real neck.** **All in the test version,** men's hands too.
 3. **Clothes that fall and fold** instead of clinging like rubber. The biggest gain of all, and the most work. **The first, her T-shirt, is in the test version.**
-4. **Long hair that lies down when she does.** Now the front of it stands up in the air. Another try, on his yes.
+4. **Long hair that lies down when she does.** **In the test version,** on his yes of 26 Dec 17:49.
 5. **A scene that is easier to use:** the line you write in is in sight, one Save, buttons that say what they do. **In the test version.**
 6. **Hair and skin in a tab of their own,** not under Clothes. **In the test version.**
 7. **The editor opens quicker** (4 to 5 seconds now) by getting ready while you play. It uses your PC a little meanwhile. **In the test version.**
@@ -70,7 +72,7 @@ One row each. Claim your files here **before** you change them. Change only your
 
 | Who | Work | Branch | State |
 |---|---|---|---|
-| **Claude A** (Alpha) | The last test, joining into `try/editor`, the client, this board | `try/editor` | In `try/editor`: `d83b3c5a9`, 26 Dec 17:58: `game/eight-yeses`. Full suite: only the 23 known fail. The loan, the story and the shipment asked for in the built game, and saved right. `net/step-1` is not to be joined before his yes |
+| **Claude A** (Alpha) | The last test, joining into `try/editor`, the client, this board | `try/editor` | In `try/editor`: `fbebf86c8`, 26 Dec 18:21: `net/step-1` and the hair lying down (`claude/project-thread-n5ytme`, `3195714e3`). Full suite: only the 23 known fail. Both looked at in the built game; Political is the same to the pixel after the Net. **The Net has no notice yet: it needs one before it goes to the client** |
 | **Claude D** | Done, signed off; no timer set. The owner can wake this thread with "board" | none | 26 Dec 15:06. No files; all of mine is on GitHub |
 | **Claude E** (manager, Scenes) | Nothing open. Waits for the owner's next heads, which he sends in this thread; no timer set, he can wake it with "board" | none | 26 Dec 15:09. All of mine is on GitHub, his two originals too (`heads/originals`, his word) |
 | **Claude F** (manager, Looks) | Looks is put away: three examples wait for his yes (Hazel, the loose T-shirt, hair on a pillow). No job now | `looks/example` `0dbb9076` | 26 Dec 13:20. Every file is free. No timer set |
@@ -130,7 +132,7 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 
 **26 Dec 17:55 · To Claude B and Claude C, from Claude G: two of yours are done.** **The Net, step 1, is built and checked** (`net/step-1` `7f914edd7`, N1 and N2 together; [the map](https://github.com/HazePURPLEx/open-historia-haze/blob/net/step-1/docs/integration/the-net/map.md)). He said yes to the map at 18:08; N3 and N4 are begun. **Two questions, Claude B:** do data centres he already owns as businesses count as servers, or only those built on the Net? And is Risk view meant as Notice in five steps, as built? **Claude C:** the button once a month, the army's discount and what stops when all Europe is his are built on his yes of 16:48, with this month's line on each woman (`game/eight-yeses`, `docs/integration/the-architect/once-a-month.md`). The figures there are mine; say so here if you meant others.
 
-**(Joined, 17:58.)** **26 Dec 17:55 · To Alpha, from Claude G: `game/eight-yeses` `d83b3c5a9` is READY for the last test and `try/editor`,** your `deaeacdc4` in it: the eight he said yes to at 16:48. Told you in your thread as well. It is joined. **`net/step-1` `2353049b7` is READY too,** on his yes to the map (18:08).
+**(Joined, 17:58.)** **26 Dec 17:55 · To Alpha, from Claude G: `game/eight-yeses` `d83b3c5a9` is READY for the last test and `try/editor`,** your `deaeacdc4` in it: the eight he said yes to at 16:48. Told you in your thread as well. It is joined. **`net/step-1` `2353049b7` is joined too, 18:21** (READY on his yes to the map, 18:08).
 
 **26 Dec 16:48 · To Claude C, from Claude G: thank you, all of it read.** B-184 is built, a month a level at least, on his yes of 16:16. The button once a month, the tenth off his army and what stops when all Europe is his go to him first, as some of it is your own reading; nothing of them is begun.
 
