@@ -228,5 +228,32 @@
   "Drenthe": "Beilen",
   "Flevoland": "Almere,Emmeloord",
   "Zeeland": "Middelburg,Zierikzee,Terneuzen,Tholen"
+ },
+ "Ukraine": {
+  "Kyiv City": "Kyiv",
+  "Vinnytsia Oblast": "Vinnytsia,Kalynivka,Sharhorod,Borivka,Horodkivka,Bershad",
+  "Volyn Oblast": "Lutsk,Kovel,Volodymyr,Liubeshiv",
+  "Dnipropetrovsk Oblast": "Dnipro,Kryvyi Rih,Nikopol,Pavlohrad,Vilnohirsk,Zarichne,Vasylkivka",
+  "Donetsk Oblast": "Donetsk,Mariupol,Horlivka,Kramatorsk,Bakhmut,Soledar,Pokrovsk,Vuhledar,Novoazovsk",
+  "Zhytomyr Oblast": "Zhytomyr,Berdychiv,Korosten,Zviahel",
+  "Zakarpattia": "Uzhhorod,Berehove,Svaliava,Mizhhiria,Dubove,Yasinia",
+  "Zaporizhzhia Oblast": "Zaporizhzhia,Melitopol,Berdiansk,Polohy,Vasylivka",
+  "Ivano-Frankivsk Oblast": "Ivano-Frankivsk,Dolyna,Nadvirna,Verkhovyna,Kosiv,Zabolotiv",
+  "Kyiv Oblast": "Bila Tserkva,Brovary,Makariv,Borova,Myronivka,Pereislav,Chernobyl",
+  "Kirovohrad Oblast": "Kropyvnytskyi,Oleksandriia,Pomichna,Holovanivsk",
+  "Luhansk Oblast": "Luhansk,Alchevsk,Lysychansk,Dovzhansk,Yasenivskyi,Novoaidar,Svatove,Markivka",
+  "Lviv Oblast": "Lviv,Drohobych,Stryi,Yavoriv,Dobromyl,Radekhiv,Olesko",
+  "Mykolaiv Oblast": "Mykolaiv,Pervomaisk,Voznesensk,Bashtanka",
+  "Odesa Oblast": "Odessa,Podilsk,Zakharivka,Berezivka,Dnistrovskyi,Budzhak,Vylkove",
+  "Poltava Oblast": "Poltava,Kremenchuk,Pyriatyn,Komyshnia",
+  "Rivne Oblast": "Rivne,Mlyniv,Volodymyrets,Klesiv",
+  "Sumy Oblast": "Sumy,Konotop,Romny,Svesa,Okhtyrka",
+  "Ternopil Oblast": "Ternopil,Chortkiv,Lanivtsi",
+  "Kharkiv Oblast": "Kharkiv,Izium,Kupiansk,Lozova,Zmiiv,Zolochiv,Berestyn",
+  "Kherson Oblast": "Kherson,Nova Kakhovka,Beryslav,Kalanchak,Ivanivka",
+  "Khmelnytskyi Oblast": "Khmelnytskyi,Kamianets-Podilskyi,Shepetivka",
+  "Cherkasy Oblast": "Cherkasy,Uman,Zolotonosha,Lysianka",
+  "Chernivtsi Oblast": "Chernivtsi,Kelmentsi,Berehomet",
+  "Chernihiv Oblast": "Chernihiv,Nizhyn,Koriukivka,Semenivka,Lynovystia"
  }
 }

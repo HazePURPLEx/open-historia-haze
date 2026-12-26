@@ -1,6 +1,6 @@
 # Real regions for more countries (job 126, Claude J, 26 December 2026)
 
-Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12).** Next: Ukraine (Claude J), Spain (Claude D). Then the rest of Europe by size.
+Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12), Ukraine (24 oblasts and Kyiv City).** Next: Spain (Claude D). Then the rest of Europe by size.
 
 ![Italy](italy.webp)
 
@@ -33,5 +33,6 @@ The regions people really speak of, with their borders, instead of land round th
 
 ## Weak
 
+- Luhansk's product a head (£371) and Donetsk's are what the statistics office gives: only what was made where the government held, by everybody who lives there.
 - A firm for sale in one of these countries that he hasn't bought may stand in another town than before.
 - The map's areas follow the real borders closely but not everywhere.

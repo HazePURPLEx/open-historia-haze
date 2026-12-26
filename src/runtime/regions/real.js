@@ -10,8 +10,9 @@ import { NETHERLANDS } from "./netherlands.js";
 import { POLAND } from "./poland.js";
 import { RUSSIA } from "./russia.js";
 import { SAUDI_ARABIA } from "./saudi.js";
+import { UKRAINE } from "./ukraine.js";
 
-const LIST = [BRITAIN, AMERICA, CHINA, FRANCE, GERMANY, ITALY, NETHERLANDS, POLAND, RUSSIA, SAUDI_ARABIA];
+const LIST = [BRITAIN, AMERICA, CHINA, FRANCE, GERMANY, ITALY, NETHERLANDS, POLAND, RUSSIA, SAUDI_ARABIA, UKRAINE];
 const byCountry = new Map(LIST.map((one) => [one.country, one]));
 // The figures of the country a province began in, and the province's own; null for one that goes by the rule.
 export const realCountry = (from) => byCountry.get(from) || null;

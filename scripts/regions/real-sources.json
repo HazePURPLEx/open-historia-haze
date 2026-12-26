@@ -92,5 +92,37 @@
    "Melilla": [null, 30.8, 17100],
    "Canary Islands": [null, 26.1, 19200]
   }
+ },
+ "Ukraine": {
+  "people": "1 January 2016, thousands, State Statistics Service of Ukraine (without Crimea)",
+  "out": "ILO, 15 to 70 years, %, 2016, the same",
+  "made": "gross regional product by its people, hryvnias, 2015, the same (publication of 2019)",
+  "regions": {
+   "Donetsk Oblast": [4265100, 14.1, 26864],
+   "Dnipropetrovsk Oblast": [3254900, 7.9, 65897],
+   "Kyiv City": [2906600, 6.7, 155904],
+   "Kharkiv Oblast": [2718600, 6.4, 45816],
+   "Lviv Oblast": [2534200, 7.7, 37338],
+   "Odesa Oblast": [2390300, 6.8, 41682],
+   "Luhansk Oblast": [2205400, 16.0, 10778],
+   "Zaporizhzhia Oblast": [1753600, 10.0, 50609],
+   "Kyiv Oblast": [1732200, 6.8, 60109],
+   "Vinnytsia Oblast": [1602200, 9.7, 37270],
+   "Poltava Oblast": [1438900, 12.6, 66390],
+   "Ivano-Frankivsk Oblast": [1382300, 8.8, 33170],
+   "Khmelnytskyi Oblast": [1294400, 9.4, 31660],
+   "Zakarpattia": [1259200, 10.0, 22989],
+   "Zhytomyr Oblast": [1247500, 11.2, 30698],
+   "Cherkasy Oblast": [1243000, 10.4, 40759],
+   "Rivne Oblast": [1161800, 10.6, 30350],
+   "Mykolaiv Oblast": [1158200, 9.7, 41501],
+   "Sumy Oblast": [1113300, 9.3, 37170],
+   "Ternopil Oblast": [1065700, 11.5, 24963],
+   "Kherson Oblast": [1062400, 11.2, 30246],
+   "Chernihiv Oblast": [1045000, 11.3, 35196],
+   "Volyn Oblast": [1042700, 11.5, 30387],
+   "Kirovohrad Oblast": [973100, 12.4, 39356],
+   "Chernivtsi Oblast": [909900, 8.7, 20338]
+  }
  }
 }
