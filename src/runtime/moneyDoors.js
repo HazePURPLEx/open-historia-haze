@@ -12,7 +12,7 @@
 import { placeNamed } from "./regions/provinces.js";
 import { doorAt, LOCAL, NATIONAL, WORLD, womanOf } from "./theWeb.js";
 import { areaById } from "./turf/areas.js";
-import { countryNow, homeNow } from "./votes.js";
+import { countryNow, homeNow } from "./countryNow.js";
 import { atDoor, homeSpot, placeSaid } from "./webPlaces.js";
 
 const INTEREST_LESS = 0.1;
