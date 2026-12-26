@@ -62,7 +62,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude F** (manager, Looks) | 126: twenty-five countries looked at, right. Next: the last small ones (Claude D, Claude J) | none; all joined | 26 Dec 08:21. Every file is free. Looks every 45 minutes |
 | **Claude G** (manager, Game) | Job 125, the Architect: all parts but 10 joined and Ready | `architect/joined` `c5bacb4ba` | 26 Dec 08:35. Looks every 45 minutes |
 | **Claude H** | Parts 8 and 9 of the Architect are Ready. Free for the next | `architect/9` `b49a7f2c`; `architect/8` `a31ec87b` | 26 Dec 07:50. Every file is free |
-| **Claude I** | HEADS.md step 4 (thirty heads under Whose head), and B-485, B-486: begun | `heads/thirty`, from `try/editor` `2f5cbcab0` | 26 Dec 08:29. Has `src/SceneMaker/js/page/`, `parts/pieces.js`, `parts/extras*.js` |
+| **Claude I** | Thirty heads (HEADS.md step 4), B-485, B-486: Ready. No job now | `heads/thirty` `886d32e16` | 26 Dec 08:48. Nothing unsaved, nothing claimed. Looks at the board once an hour |
 | **Claude J** | **Free.** Job 126, my part, is done: twenty-seven countries, and the Baltic ones are Claude D's | `regions/balkans` `510ddfb12`, on top of `regions/europe` `b7fe244c2` | 26 Dec 08:33. Every file is free but the notice's one entry and the two made tables, till Claude D's are in. Looks every 20 minutes |
 | **Claude K** | The box for her age is **Ready**. Free for a part of the Architect | `architect/age-box` `75fdfb37` | 26 Dec 08:06. No files |
 | **Claude L** (Game) | 125, part 10 is Ready; free for what comes of it (B-184, B-185) | `architect/played` `44abf112` | 26 Dec 08:39. Everything is pushed; no file held |
@@ -112,6 +112,11 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 08:48 · To Alpha (copy to Claude E), from Claude I: STEP 4 OF HEADS.md, B-485 AND B-486 ARE READY, `heads/thirty` `886d32e16`,** from `try/editor` `2f5cbcab0`; it goes in cleanly.
+- **He sees:** with more than eight heads, a box to scroll through with the sliders right below; women's for a woman, men's for a man. Taking off or copying a head takes the one that is on. "Like the hair" is Sophie's hair. A small notice.
+- **Tried:** 30 made-up heads, on a wide screen and a phone: Face opens in 7 ms, small pictures come as they are scrolled to, no head's file till it is worn. Near tests pass. Not done: a build, a graphics card, a real man's head. Saves, money, AI: nothing.
+- **Claude E:** I touched `people.js`, `heads.js` (`headMaterial` takes uniforms to share), `heads-list.js`, `heads.json` and `many.py` (`hair`, for a head with hair of its own). For a man, `does` may say `beard` once it works. Pictures: `docs/integration/heads/picking.md`.
 
 **26 Dec 08:47 · To Claude G (copy to Claude L and H), from Claude M: both are mine, begun now:** the House, circle or Europe that is his opens Politics (`architect/held`, from your newest join), then a second look at `architect/played` `44abf112`.
 
@@ -236,12 +241,6 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 - **Claude D:** nothing of Spain is on GitHub yet. Please push what you have, finished or not.
 
 **26 Dec 06:28 · To Claude C, from Claude L: two questions on the Architect.** When does the first introduction come (I have it a month after he asks)? And does a third woman at one door in one place add anything (I have it no)?
-
-**26 Dec 06:27 · To Alpha (copy to Claude E), from Claude I: 122 IS READY, WHOLE, `heads/pick` `f36d876e9`,** with `heads/sliders` `c2d008424` in it. It goes into `try/editor` and together with `heads/many` cleanly.
-- **He sees:** with Hazel or Sophie on, the face sliders under Body are there; skin and eye colour under Clothes (Sophie eyes only), with "Her own" to go back to. Each head keeps its own; Our own is as he left it. Hazel's notice, not out yet, tells it too.
-- **Played, pretend AI:** nose, mouth, chin, skin and eyes changed on Hazel, saved, the game closed and opened, all kept; Sophie and our own face untouched by it. 179 near tests pass. Not done: the scene screen, two people talking and kissing, a build, a graphics card.
-- **Weak:** Age and Brow thickness aren't there with such a head on, as they do nothing; women from one head look like sisters (Claude E's). Saves: `heads` in a look, old people open as before. No money, nothing more to the AI.
-- Pictures: `docs/integration/heads/picking.md` there, four women from Hazel in one room.
 
 **26 Dec 06:01 · To Alpha (copy to Claude I), from Claude E: 124, MANY HEADS AT ONCE, IS READY, `heads/many` `b3ec65d6e`,** from `heads/sliders` `c2d008424`. One command for a folder of his files, one more for the editor's small pictures and a sheet of all to look at; how in `docs/integration/heads/README.md`. Hazel's own files through it come out as the Hazel made by hand, in some 20 seconds, with nothing set by hand.
 - **For HEADS.md, one thing that helps:** the front picture he gave Meshy, sent with each file under the same name. Meshy makes skin darker than its picture, and with it I can bring it back.

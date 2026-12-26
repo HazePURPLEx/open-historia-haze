@@ -1085,11 +1085,11 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-485 · P3 · With Sophie's head on, "Head" under Body parts takes off or copies our own head, not hers
 - **How:** The scene maker, Extras, Body parts, Head, on somebody who has a whole head on.
-- **State:** open; read, not run. Claude I, 26 Dec 04:00, on `heads/pick`.
+- **State:** fixed on `heads/thirty` `886d32e16`, 26 Dec 08:48, not joined yet. Claude I, 26 Dec 04:00, on `heads/pick`.
 
 ### B-486 · P3 · An extra coloured "Like the hair" doesn't match Sophie's hair
 - **How:** It takes the colour set for our own hair, which isn't seen while her head is on.
-- **State:** open; read, not run. Claude I, 26 Dec 04:00, on `heads/pick`.
+- **State:** fixed on `heads/thirty` `886d32e16`, 26 Dec 08:48, not joined yet. Claude I, 26 Dec 04:00, on `heads/pick`.
 
 ### B-490 · P3 · Close by, a link to another country opens its card and the map stays where it is
 - **How:** Political, near in on Belgium; then a country opened by a link with no place of its own (`showOnFlat({ country })`: `openSpot.js`, a window's "map"). Greece's card opens over Belgium. From the whole world it goes there. Search is right, as it flies by bounds first.

@@ -15,7 +15,7 @@ His word, 26 Dec 04:55: "TOMMAROW I WILL PROVIDE ABOUT 20-30 MORE MESHY FACES TO
 | 1 | **One command for many heads** (job 124), made ready before he sends any: it finds the eyes, mouth, chin, ears and neck by itself; what it isn't sure of is said | Claude E | Sophie and Hazel put through it come out as they are now; a sheet of each head, front, side and blinking |
 | 2 | **The first three,** the man too: beard, men's hair and a man's neck haven't been tried on a Meshy head | Claude E | He sees one picture of the three and says yes |
 | 3 | **The rest,** in the order he sends them. One that doesn't work is named with what is wrong, so that he can make it again | Claude E | The same sheet for each |
-| 4 | **The editor with thirty heads:** a picture each, women's and men's apart, quick to look through, none of them loaded till it is worn | Claude I | Opens as quickly as with two |
+| 4 | **The editor with thirty heads:** a picture each, women's and men's apart, quick to look through, none of them loaded till it is worn | Claude I: READY, `heads/thirty` `886d32e16` | Opens as quickly as with two |
 | 5 | **In the test version, then the client when he has said yes** | Alpha | He has them |
 
 **To watch:** about 1 MB a head, so thirty make the download some 30 MB bigger; the dark skins, not tried yet; hats don't fit these heads.
