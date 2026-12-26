@@ -59,3 +59,13 @@ Looked at: all ten of her tops and five of her dresses, all ten of his tops, thi
 - **A nick at the end of the neckline, and a top standing off the shoulder.** The neckline's edge is now laid down on the skin itself (`HEM`, `layDown`), never into it. The skin under it is hardly drawn in any more, with an arm lifted too, as it no longer goes with the arm there (`materials.js`, `#cover`).
 - **A fingertip through the back of her jumper in a hug.** Nothing in the game was changed. The picture was taken before the hands had been worked out: that is done in small bites once a scene starts, about 1.2 seconds of work here, and until then a hand may lie a little inside. For a picture, call `clip.prepare()` before `clip.sample()`, as `tools/scene-maker-heads/scenes.mjs` does.
 - Seen: Callum, Marcus and our own man bare; Hazel, Amara and Freya; jumper, T-shirt, dress, camisole and vest for her; jumper, T-shirt and vest for him; arms down, lifted by about 45, 70 and 85 degrees, and the hug from three sides. In the hug her dress still has the hole at the back that `65706bc96` (Claude F) mends.
+
+## The fold at the nape
+
+When a bald head went back or turned (the Talk scene shows it), two small folds showed in the outline at the back of the neck, on every head. A corner of the skin can hang on four bones, and about a finger's breadth above the cut five wanted a place: the back, the three of the neck and the head. Where the fourth and the fifth changed places, the skin creased. Now (`fitHead` in `heads.js`):
+
+- the back's share goes over to the lowest bone of the neck just above the cut, so that four are enough;
+- the fifth goes out as the fourth comes in (`least`);
+- how a corner bends is the middle of how it would a little above and below (`SOFTLY`), and, higher up, as the twelve nearest corners of our own skin do and not three.
+
+At the cut itself nothing changed: there the head bends exactly as the body's skin does. Fitting a head takes no longer than before. `nape.test.js` bends each bald head back and looks for a fold.

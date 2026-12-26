@@ -161,6 +161,7 @@ const NEW_UPDATES = [
         "Undo a satellite, and its rocket is off the map.",
         "Undo a new leader, and their country's numbers go back to what they were.",
         "A new game as France, the United States or Denmark opens on the country itself, not on one of its far islands.",
+        "Close the game while somebody is answering your text, and a Retry button under it asks them again.",
       ],
     }],
   },
@@ -202,7 +203,7 @@ const NEW_UPDATES = [
       title: "More whole heads",
       items: [
         "The first whole heads for a man: Callum, 35, Marcus, 30, and Arjun, 40. They are in the look editor, under Body, Face, Whose head.",
-        "Six more for a woman: Freya, tanned and freckled, Mina, East Asian, Anika and Leila, South Asian, Clara, with pale blue eyes, and Astrid, with bright blue ones.",
+        "Eight more for a woman: Freya, tanned and freckled, Mina, East Asian, Anika and Leila, South Asian, Clara, with pale blue eyes, Astrid, with bright blue ones, Sienna, tanned with blue eyes, and Vivian, in her fifties.",
         "All of them have a shaved head and wear every hairstyle.",
       ],
     }],

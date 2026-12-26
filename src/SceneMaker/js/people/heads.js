@@ -17,6 +17,8 @@ export const openHead = async (at, key, onBytes) => {
   const [data, map, slopes] = await Promise.all([openPack(`${at}${key}.head.bin`, onBytes), picture("head-c", true), picture("head-n")]); return { data, map, slopes };
 };
 
+const SOFTLY = [-.020, -.012, -.004, .004, .012, .020];   // (metres above and below a corner of the neck: how it bends is the middle of how each of these would)
+
 /** Where our neck's skin is, seen from its middle: `at(angle, y)`, how far out. From the triangles round the neck, cut level at some heights. */
 const neckOf = (pos, tri, low, high, x0, z0) => {
   const ROWS = 14, ROUND = 72, out = new Float32Array(ROWS * ROUND), step = (high - low) / (ROWS - 1), near = []; for (let t = 0; t < tri.length; t += 3) { let lo = 9, hi = -9, wide = 0; for (let c = 0; c < 3; c++) { const p = tri[t + c] * 3; lo = Math.min(lo, pos[p + 1]); hi = Math.max(hi, pos[p + 1]); wide = Math.max(wide, Math.hypot(pos[p] - x0, pos[p + 2] - z0)); } if (hi > low - .001 && lo < high + .001 && wide < .11) near.push(t); }
@@ -42,6 +44,9 @@ export const fitHead = (figure, head, hung = null, shape = null) => {
   // from where the two meet up to the jaw our neck goes over into hers, evenly: whatever hers does on the way (some spread out into the shoulders there, some are straight), there is no step in it
   const from = cut + fade, top = from + LEAD * tall, ringed = (() => { const N = 48, sum = new Float32Array(N), many = new Float32Array(N), at = (a) => (a / (2 * Math.PI) * N + N * 2) % N; for (let i = 0; i < n; i++) { const o = i * 3, y = H.pos[o + 1] * unit + eye, x = H.pos[o] * unit, z = H.pos[o + 2] * unit, r = Math.hypot(x, z); if (Math.abs(y - top) > .006 * k || r > .07 * k || jaw(y, z + .012) > .6) continue; const q = Math.round(at(Math.atan2(x, z))) % N; sum[q] += r; many[q]++; }
     const own = sum.map((v, q) => { let r = 0, m = 0; for (let e = 0; e < N / 2 && m < 3; e++) for (const j of e ? [q - e, q + e] : [q]) { const i = (j + N) % N; r += sum[i]; m += many[i]; } return m ? r / m : neck(q / N * 2 * Math.PI, from); }), even = own.map((v, q) => (own[(q + N - 1) % N] + 2 * v + own[(q + 1) % N]) / 4); return (a) => { const q = at(a), i = q | 0, f = q - i; return even[i % N] * (1 - f) + even[(i + 1) % N] * f; }; })();
+  // the twelve corners of our own skin that are nearest to a place, nearest first: [how far (squared), which]
+  const skinAt = Float32Array.from(near.flatMap((v) => [f.pos[v * 3], f.pos[v * 3 + 1], f.pos[v * 3 + 2]])), far = new Float64Array(12), which = new Int32Array(12);
+  const nearest = (x, y, z) => { let m = 0; for (let j = 0; j < near.length; j++) { const o = j * 3, d = (skinAt[o] - x) ** 2 + (skinAt[o + 1] - y) ** 2 + (skinAt[o + 2] - z) ** 2; if (m === 12 && d >= far[11]) continue; let q = m < 12 ? m++ : 11; while (q && far[q - 1] > d) { far[q] = far[q - 1]; which[q] = which[q - 1]; q--; } far[q] = d; which[q] = near[j]; } return Array.from({ length: m }, (_, j) => [far[j], which[j]]); };
   for (let i = 0; i < n; i++) {
     const o = i * 3; let x = H.pos[o] * unit, y = H.pos[o + 1] * unit + eye, z = H.pos[o + 2] * unit; const face = jaw(y, z + .012), r = Math.hypot(x, z);
     if (y < top + fade && y > cut - .03 && r < .09 * k) {
@@ -50,10 +55,14 @@ export const fitHead = (figure, head, hung = null, shape = null) => {
       const to = base + go * t * t * (3 - 2 * t) + way * t * (1 - t) ** 2, w = (1 - face * soft(-.020, .004, z)) * (1 - soft(from + (top - from) * .5, top + fade, y)), q = 1 + w * ((to + (.0002 + .0005 * soft(cut, from, y)) * (1 - t)) / r - 1); x *= q; z *= q; }
     pos[o] = x; pos[o + 1] = y; pos[o + 2] = z + z0; low[i] = 255 * (1 - face) * (1 - soft(cut + fade * .8, cut + fade * 6, y)); if (hung) continue;
     // it bends with the neck: by height, all that is face with the head alone, and near the cut as the skin of the body there does
-    let t = y < n2[1] ? 1 + (y - n2[1]) / (n2[1] - n1[1]) : y < n3[1] ? 1 + (y - n2[1]) / (n3[1] - n2[1]) : 2 + (y - n3[1]) / .030; t += (3 - Math.min(3, t)) * face; t = Math.min(3, Math.max(0, t));
-    const a = Math.floor(Math.min(t, 2.999)), low1 = 1 - soft(cut + fade * 1.5, cut + band * 1.5, y), sum = new Map(), add = (b, w) => { if (w > 0) sum.set(b, (sum.get(b) || 0) + w); }, at = (e) => B.indexOf(own[e]); add(at(a), (1 - t + a) * (1 - low1)); add(at(a + 1), (t - a) * (1 - low1));
-    if (low1 > 0) { const c = []; for (const v of near) { const d = (f.pos[v * 3] - x) ** 2 + (f.pos[v * 3 + 1] - y) ** 2 + (f.pos[v * 3 + 2] - pos[o + 2]) ** 2; if (c.length < 3 || d < c[2][0]) { c.push([d, v]); c.sort((p, q) => p[0] - q[0]); c.length = Math.min(3, c.length); } } let all = 0; for (const e of c) all += e[2] = 1 / (e[0] + 1e-7); if (face < 1) ties.push([i, low1 * (1 - face), c.map(([, v, e]) => [v, e / all])]); for (const [, v, e] of c) for (let j = 0; j < 4; j++) add(D.si[v * 4 + j], low1 * e / all * D.sw[v * 4 + j] / 255); }
-    const l = [...sum].sort((p, q) => q[1] - p[1]).slice(0, 4), all = l.reduce((s, e) => s + e[1], 0); let left = 255; l.forEach(([b, w], j) => { const v = j === l.length - 1 ? left : Math.min(left, Math.round(w / all * 255)); si[i * 4 + j] = b; sw[i * 4 + j] = v; left -= v; }); if (left) sw[i * 4] += left;
+    // (what a corner has at its own height goes over into the next bone's softly: the middle of what it would have a little above and below, or the skin of the nape folds at each joint)
+    const low1 = 1 - soft(cut + fade * 1.5, cut + band * 1.5, y), sum = new Map(), add = (b, w) => { if (w > 0) sum.set(b, (sum.get(b) || 0) + w); }, at = (e) => B.indexOf(own[e]);
+    for (const e of SOFTLY) { const h = y + e * k; let t = h < n2[1] ? 1 + (h - n2[1]) / (n2[1] - n1[1]) : h < n3[1] ? 1 + (h - n2[1]) / (n3[1] - n2[1]) : 2 + (h - n3[1]) / .030; t += (3 - Math.min(3, t)) * face; t = Math.min(3, Math.max(0, t)); const a = Math.floor(Math.min(t, 2.999)); add(at(a), (1 - t + a) * (1 - low1) / SOFTLY.length); add(at(a + 1), (t - a) * (1 - low1) / SOFTLY.length); }
+    if (low1 > 0) { const c = nearest(x, y, pos[o + 2]); const tied = c.slice(0, 3).map(([d, v]) => [v, 1 / (d + 1e-7)]), sum3 = tied[0][1] + tied[1][1] + tied[2][1]; if (face < 1) ties.push([i, low1 * (1 - face), tied.map(([v, e]) => [v, e / sum3])]);
+      const wide = .010 * k * soft(cut + fade, cut + fade * 2.5, y); let all = 0; c.forEach((e, j) => { all += e[2] = (j < 3 ? 1 : wide / (.010 * k)) / (e[0] + 1e-7 + wide * wide); }); for (const [, v, e] of c)   // (higher up, as all the skin round there does)
+        for (let j = 0; j < 4; j++) { const b = D.si[v * 4 + j], q = low1 * e / all * D.sw[v * 4 + j] / 255, up = own.includes(B[b]) ? 0 : soft(0, .25, 1 - low1); add(b, q * (1 - up)); add(at(0), q * up); } }   // (the back's share goes to the lowest of the neck's own bones)
+    const by = [...sum].sort((p, q) => q[1] - p[1]), least = (by[4]?.[1] ?? 0) * (1 - low1 ** 4), l = by.slice(0, 4).map(([b, w]) => [b, w - least]), all = l.reduce((s, e) => s + e[1], 0);   // (four bones at most: the fifth goes out as the fourth comes in, or the skin creases where they change places as the neck bends)
+    let left = 255; l.forEach(([b, w], j) => { const v = j === l.length - 1 ? left : Math.min(left, Math.round(w / all * 255)); si[i * 4 + j] = b; sw[i * 4 + j] = v; left -= v; }); if (left) sw[i * 4] += left;
   }
   const lies = Object.fromEntries(Object.entries(meta.at).map(([name, [x, y, z]]) => [name, [x * unit, y * unit + eye - hd[1], z * unit + z0 - hd[2]]]));
   let turn = shape && reshape(D, H, shape, pos, lies, hd, k);   // (the sliders set on this head)
