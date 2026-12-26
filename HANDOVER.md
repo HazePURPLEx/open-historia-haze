@@ -7,6 +7,7 @@ Alpha (Claude A), 26 December 2026, 05:10. Read this first, then the top of [BOA
 ## How he works
 - He is the only tester, on Windows, in Edge or the client. Short, plain answers, the answer first. Say early if something may not happen.
 - **Build what he asked for and nothing on top.** A rule, a limit or an idea of ours is a question to him first; nothing is ever hidden from him. The only fixed ones: the law, and adult content over 18 always.
+- **No word lists, ever** (AGENTS.md): the example `editor/as-described` reads other people's looks by one, so for them it can't go in as it is; for himself it can.
 - He sees one example before many are made. No real AI calls while building: a pretend AI and tests. Nothing more is sent to his game's AI without his yes.
 - **Where his words are quoted on the board they are his. Where something came through a picture of another Claude, say so.**
 
@@ -26,7 +27,7 @@ Never force-push. One branch for each job, from `try/editor`.
 
 ## His list, in his order (04:55 to 04:58)
 1. **The client:** done, `7ed45791f`, 26 Dec 07:32, Hazel and the face sliders with it. The next client needs his yes.
-2. **The test version:** `bfbd5bfdf`, 26 Dec 11:40: the whole Architect, thirty-one countries' regions, the counters out, the original's fixes, Whose head for thirty heads, the editor's faults mended (job 130). The editor's list for his yes stands at the top of BOARD.md; its examples are on `looks/trial-hands`, `looks/trial-hairline` and `editor/as-described`, not to be joined before that.
+2. **The test version:** `bfbd5bfdf`, 26 Dec 11:40: the whole Architect, thirty-one countries' regions, the counters out, the original's fixes, Whose head for thirty heads, the editor's faults mended (job 130). The editor's list for his yes stands at the top of BOARD.md; its examples are on `looks/trial-hands`, `looks/trial-hairline` and `editor/as-described`, not to be joined before that. **Ready and not joined yet, the first thing to do:** `team/scenes-130` `7182cc73c` and `team/game` `11f4f1ed5` (BOARD.md, 13:32).
 3. **His list of 04:55 is built.** None of it has been tried with a real AI or a graphics card.
 4. **His 20 to 30 Meshy heads:** [HEADS.md](HEADS.md), and one command for many heads (124), best made before he sends them.
 5. **If all that is done and there is usage left:** everybody looks over the editor (130): better features, tidier, quicker, more beautiful people.
