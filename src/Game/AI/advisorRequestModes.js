@@ -163,11 +163,32 @@ export const prepareTypedAdvisorProject = (proposal, { world, game, statDefiniti
   };
 };
 
+// Two shapes that say exactly what was meant and are not the contract's: the
+// one proposal without its list, and a project's ceiling under the name the
+// other kind of project proposal gives it (issue #1105). `projectId` is what
+// tells the two kinds apart.
+const CEILING_NAMES = ["recommendedMonthlyCeilingMinor", "monthlyCeilingMinor"];
+const readProposalShape = (data, mode) => {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return data;
+  const { proposal } = data;
+  const bare = proposal && typeof proposal === "object" && !Array.isArray(proposal);
+  const list = bare ? [proposal] : proposal === null && data.status === "declined" ? [] : proposal;
+  if (!Array.isArray(list)) return data;
+  return { ...data, proposal: mode !== "project" ? list : list.map(entry => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return entry;
+    const [right, wrong] = Object.hasOwn(entry, "projectId") ? [...CEILING_NAMES].reverse() : CEILING_NAMES;
+    if (!Object.hasOwn(entry, wrong) || Object.hasOwn(entry, right)) return entry;
+    const { [wrong]: ceiling, ...rest } = entry;
+    // No ceiling at all is said by leaving a new project's out.
+    return ceiling === null && right === CEILING_NAMES[0] ? rest : { ...rest, [right]: ceiling };
+  }) };
+};
+
 // Legacy display cards consume engine-constructed fences. The provider does
 // NOT author those fences. Project previews are separate typed attachments,
 // never inserted into the legacy auto-applying projects channel.
 export const parseTypedAdvisorResponse = (answer, mode, context = {}) => {
-  const decoded = decode(answer);
+  const decoded = readProposalShape(decode(answer), mode);
   // A single explicitly requested draft is sometimes returned as an object
   // rather than a one-element array. This lossless shape conversion avoids a
   // paid correction; every field still faces the existing strict validation.

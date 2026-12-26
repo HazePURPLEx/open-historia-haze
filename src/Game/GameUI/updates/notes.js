@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The original's fixes of 21 December and 26 November that ours needed too (docs/integration/from-the-original).
+  {
+    id: "2026-12-from-the-original",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Fixes other players found",
+      items: [
+        "Nothing one project can do stops your time skips any more: not one that has spent tens of billions, not one begun a second time, not one whose land can't be given.",
+        "Play it out works as soon as an event is offered, even while the rest of the time skip is still being shown.",
+        "A building made in a time skip stays on the map. One badly written detail used to take it away again.",
+        "When your Advisor writes orders out as a plain list, they have their buttons. What an AI only thought to itself is never shown as its answer.",
+        "A renamed country keeps its seats, its standing and what others think of it. A group that is beaten is gone everywhere.",
+        "A country at war with the enemy of its sworn ally is in that same war. A project whose country has no known economy goes on instead of standing still.",
+      ],
+    }],
+  },
   // SceneMaker/js/people/heads.js, SceneMaker/js/page/heads.js (docs/integration/heads).
   {
     id: "2026-12-whole-heads",

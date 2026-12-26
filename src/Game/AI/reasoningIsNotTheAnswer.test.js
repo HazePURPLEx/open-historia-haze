@@ -14,15 +14,29 @@ const main = fs.readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
 const gameplay = fs.readFileSync(new URL("./gameplay.js", import.meta.url), "utf8");
 const task = gameplay.slice(gameplay.indexOf("const runJsonTask = async"));
 
-test("a structured task is never handed the model's reasoning as its answer", () => {
-  // The fallback to reasoning (#540) stays for a reply in words, and only there.
-  assert.match(main, /function extractOpenAIMessageText\(data, \{ reasoningFallback = true \} = \{\}\)/);
-  assert.match(main, /if \(!text && reasoningFallback\) text = stripThinking\(message\?\.reasoning\);/);
-  assert.match(main, /const text = extractOpenAIMessageText\(data, \{ reasoningFallback: !tool \}\);/);
+const cut = (from, to) => main.slice(main.indexOf(from), main.indexOf(to));
+const readText = new Function(`${cut("function stripThinking", "// The answer alone, never")}${cut("function extractOpenAIMessageText", "// What the model thought, where")}return extractOpenAIMessageText;`)();
+const answered = (message) => readText({ choices: [{ message }] });
+
+test("no answer is ever the model's reasoning: not a task's, nor a country's words (#1096)", () => {
+  assert.equal(answered({ content: "", reasoning: "We need to respond as the German Reich leader." }), "");
+  assert.equal(answered({ content: null, reasoning_content: "The user says" }), "");
+  assert.equal(answered({ content: "We agree.", reasoning: "The user says" }), "We agree.");
+});
+
+test("a think block is taken out, also one whose opening the server kept", () => {
+  assert.equal(answered({ content: "<think>plan</think>We agree." }), "We agree.");
+  assert.equal(answered({ content: "Let's parse the timeline.\n</think>\n\nWe agree." }), "We agree.");
+  assert.equal(answered({ content: "<think>cut off" }), "");
+});
+
+// (The original asks once more here. One request more is the owner's to say, so ours says there was no answer.)
+test("a reply that was all reasoning is no answer, and nothing more is asked for by itself", () => {
+  assert.doesNotMatch(main, /!bufferedError && reasoningText && !liftedCapForReasoning/);
 });
 
 test("the reasoning goes back beside an empty answer, under its own name", () => {
-  assert.match(main, /const reasoningText = tool && !text \? extractOpenAIReasoning\(data\) : "";/);
+  assert.match(main, /const reasoningText = !text \? extractOpenAIReasoning\(data\) : "";/);
   assert.match(main, /const thoughtOnly = reasoningText \? \{ reasoningText \} : \{\};/);
   assert.match(main, /return \{ rawText: text, toolInput: null, \.\.\.thoughtOnly \};/);
   // Both names a provider uses for it, and a think block left in the content.
