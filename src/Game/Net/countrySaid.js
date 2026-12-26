@@ -1,6 +1,5 @@
 /*! Open Historia — what a country's card on the Net says © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Read from the very sums a press then goes by (runtime/net/program.js), so what a button says is what it does. Pure.
-import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { BUSY, SYSTEMS } from "../../runtime/net/numbers.js";
 import { daysFor, defenceOf, netOn, noticeFor, serversOf } from "../../runtime/net/program.js";
 import { netView } from "../../runtime/net/view.js";
@@ -10,8 +9,6 @@ const DEFENCES = { weak: "Weak defences", ordinary: "Ordinary defences", capable
 const NONE = Object.freeze({ held: {}, coming: [], notice: 0, caught: null });
 // (Something small is never said to be nothing.)
 const whole = (value) => (value > 0 ? Math.max(1, Math.round(value)) : 0);
-// (The year only where it is another one.)
-export const daySaid = (day, today) => formatGameDateReadable(day, day.slice(0, 4) === today.slice(0, 4) ? "D MMMM" : "D MMMM YYYY");
 
 // What there is to say where a country has caught him: { country, system, on, how, his, free, missing }, or null. `how`: "" till he answers, "hold" or "quiet";
 // `his`: that system is his already, and not one he is breaking into; `missing`: the servers he is short of to hold it.

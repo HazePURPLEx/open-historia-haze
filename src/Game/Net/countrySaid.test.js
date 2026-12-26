@@ -5,9 +5,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { addGameDays } from "../../runtime/gameDates.js";
 import { SYSTEMS } from "../../runtime/net/numbers.js";
+import { daySaid } from "../../runtime/net/kept.js";
 import { settleNet, withAisOnNet, withBreakIn, withSite } from "../../runtime/net/program.js";
 import { undoRecordChange, withRecordChange } from "../../runtime/recordChanges.js";
-import { countrySaid, daySaid } from "./countrySaid.js";
+import { countrySaid } from "./countrySaid.js";
 
 const DAY = "2017-07-01", when = { date: DAY };
 const did = ({ world, problem }) => { assert.equal(problem, undefined); return world; };

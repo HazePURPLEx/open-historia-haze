@@ -7,10 +7,9 @@
 //              whose Notice is above 0. `share`: how far along, 0 to 1. `how`: "" not answered yet, "hold" or "quiet"
 import { livingHomeOf } from "../character.js";
 import { countryNow } from "../countryNow.js";
-import { diffGameDays } from "../gameDates.js";
 import { citiesIn } from "../regions/provinces.js";
 import { homeSpot } from "../webPlaces.js";
-import { fold } from "./kept.js";
+import { fold, shareOf } from "./kept.js";
 import { DATA_CENTRE } from "./numbers.js";
 import { netOn } from "./program.js";
 
@@ -22,7 +21,6 @@ const livesAt = (world) => {
   const { province = "", town = "" } = homeSpot(world), cities = province ? citiesIn(province) : [];
   return at(cities.find((one) => fold(one.name) === fold(town)) || cities[0]);
 };
-const shareOf = ({ from, done }, date) => Math.max(0, Math.min(1, (diffGameDays(from, date) || 0) / Math.max(1, diffGameDays(from, done))));
 
 export const netView = (world, date = "") => {
   const { net } = netOn(world, date), now = date || net.on;

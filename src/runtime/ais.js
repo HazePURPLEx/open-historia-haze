@@ -97,15 +97,18 @@ export const mindsSettled = (ais, builds) => {
   return list(ais).flatMap((ai) => (!ai.on || (body(ai) && body(ai).worker !== false) ? [ai] : ai.made && !ai.job?.kind && !ai.good && !list(ai.memory).length && !(ai.count > 1) ? [] : [{ ...ai, on: "" }]));
 };
 export const aisOf = (character) => list(character?.ais).map(normalizeAi).filter(Boolean).slice(0, AIS_MOST);
-const newId = (ais) => { let n = ais.length + 1; while (ais.some((ai) => ai.id === `ai-${n}`)) n += 1; return `ai-${n}`; };
+// The number of the newest AI he has made (`aisMade`), whether he still has it: an id is never given twice, or a new AI would take over what
+// was left to one he removed (its place on the Net, a fund it runs, its pay).
+export const aisMadeOf = (character) => Math.max(0, Math.trunc(Number(character?.aisMade)) || 0, ...aisOf(character).map((ai) => Number(/^ai-(\d+)$/.exec(ai.id)?.[1]) || 0));
 export const withNewAi = (character, { name = "", good = "", on = "" } = {}) => {
   const ais = aisOf(character);
   if (!oneLine(name) || ais.length >= AIS_MOST) return character;
   // (Advanced to start: one needs nobody above it to work.)
-  return { ...character, ais: [...ais, normalizeAi({ id: newId(ais), name, good, on, tier: "advanced", job: {} })] };
+  const made = aisMadeOf(character) + 1;
+  return { ...character, aisMade: made, ais: [...ais, normalizeAi({ id: `ai-${made}`, name, good, on, tier: "advanced", job: {} })] };
 };
 export const withAi = (character, id, fields = {}) => ({ ...character, ais: aisOf(character).map((ai) => (ai.id === id ? normalizeAi({ ...ai, ...fields, job: { ...ai.job, ...(fields.job || {}) } }) : ai)).filter(Boolean) });
-export const withoutAi = (character, id) => ({ ...character, ais: aisOf(character).filter((ai) => ai.id !== id) });
+export const withoutAi = (character, id) => ({ ...character, aisMade: aisMadeOf(character), ais: aisOf(character).filter((ai) => ai.id !== id) });
 
 // How many of each line are at work, by the chain of command: Cores and Advanced work on their own; Medium need an
 // Advanced (or a Core, as five) above them, five each; Minor need a Medium at work above them, twenty each. Filled in

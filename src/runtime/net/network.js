@@ -6,7 +6,7 @@ import { countryNow } from "../countryNow.js";
 import { diffGameDays } from "../gameDates.js";
 import { personStatRow } from "../person.js";
 import { netAis } from "./ais.js";
-import { clean } from "./kept.js";
+import { clean, shareOf } from "./kept.js";
 import { DATA_CENTRE } from "./numbers.js";
 import { allHis, netOn, ordinaryDays, serversOf, strengthOf, withAisOnNet, withSite } from "./program.js";
 
@@ -27,7 +27,7 @@ export const networkOf = (world, date) => {
   for (const one of there) for (const { system, from, done } of one.coming) {
     const country = countryNow(world, one.name), same = coming.find((row) => row.country === country && row.from === from && row.done === done);
     if (same) same.systems.push(system);
-    else coming.push({ country, systems: [system], from, done, share: Math.max(0, Math.min(1, diffGameDays(from, date) / Math.max(1, diffGameDays(from, done)))) });
+    else coming.push({ country, systems: [system], from, done, share: shareOf({ from, done }, date) });
   }
   return {
     in: there.filter((one) => Object.keys(one.held).length).length, allHis: there.filter(allHis).length,

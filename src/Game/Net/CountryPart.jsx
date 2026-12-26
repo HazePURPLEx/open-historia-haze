@@ -3,11 +3,13 @@
 // Notice and a way in, or how far along he is, or that it is his. Where it has caught him, that is said first, with his three answers (Caught.jsx).
 // What he does with one that is his comes with N5 and N6.
 import React, { useMemo } from "react";
+import { daySaid } from "../../runtime/net/kept.js";
 import { withBreakIn } from "../../runtime/net/program.js";
 import { NetMark } from "../PoliticalMap/NetTop.jsx";
 import { NET_GOLD, NET_SYSTEMS } from "../PoliticalMap/netSystems.js";
+import { Bar } from "./Bar.jsx";
 import { CaughtBox } from "./Caught.jsx";
-import { countrySaid, daySaid } from "./countrySaid.js";
+import { countrySaid } from "./countrySaid.js";
 import { LastPress } from "./LastPress.jsx";
 import { useNet } from "./useNet.js";
 import "./net.css";
@@ -15,7 +17,6 @@ import "./net.css";
 const LOOKS = Object.fromEntries(NET_SYSTEMS.map((one) => [one.key, one]));
 const REST = { 2: "Take the other two", 3: "Take the other three", 4: "Take the other four", 5: "Take the other five", 6: "Take all six" };
 const daysSaid = (days) => (days === 1 ? "1 day" : `${days} days`), serversSaid = (servers) => (servers === 1 ? "1 server" : `${servers} servers`);
-const Bar = ({ share }) => <span className="oh-flat-bar" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }} /></span>;
 
 export function CountryPart({ country, neighbours, names, onClose }) {
   const net = useNet(), { world, date, busy, error, write } = net;

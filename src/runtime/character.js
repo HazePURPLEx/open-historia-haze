@@ -31,7 +31,7 @@ import { asDone, beginBuild, buildTitle, buildsText, countOf, isDone, itemOfBuil
 import { WORKER_OPS, WORKERS_GRAMMAR, WORKERS_SKIP_RULE, applyWorkerOp, canBuild, isWorker, withWorkerItem, workersOf, workersText } from "./workers.js";
 import { suitsOf, suitsText, suitWorn } from "./suits.js";
 import { settleAppointments, payrollAgent, payrollReport } from "./advisorEmployment.js";
-import { aisOf, aisText, mindsSettled } from "./ais.js";
+import { aisMadeOf, aisOf, aisText, mindsSettled } from "./ais.js";
 import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenHeld, seenOn, settledThings, slotOf, staysWhenUsed, withItemInside, withItemState, withSlot, withOutfitOn, withOutfitSaved } from "./belongings.js";
 import { offeredTo } from "./mayOffer.js";
 import { amountLeft, takesOf, takingFields, usedUp, withTaken } from "./taking.js";
@@ -643,6 +643,7 @@ export const normalizeCharacter = (raw) => {
     ...(suitsOf(source).length ? { suits: suitsOf(source), suitOn: suitWorn(source)?.id || "" } : {}),
     // The AIs he built and the job each does (ais.js).
     ...(mindsSettled(aisOf(source), source.builds).length ? { ais: mindsSettled(aisOf(source), source.builds) } : {}),
+    ...(Number(source.aisMade) > 0 || mindsSettled(aisOf(source), source.builds).length < aisOf(source).length ? { aisMade: aisMadeOf(source) } : {}),
     powers: withIds(list(source.powers).map(normalizePower).filter(Boolean).slice(0, CHARACTER_MOST.powers), "power"),
     identities: identitiesIn(source),
     // Who gets him out when the police have him, by name: one of his people (standoff.js). None: an ordinary lawyer.
