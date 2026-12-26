@@ -1,7 +1,7 @@
 /*! Open Historia — the Shadow Ledger tab © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The Character screen's Shadow Ledger (runtime/affairs.js shadowLedgerOf), beside the Warlord's and the Paragon's
 // ("can you move shadow ledger to the same place where warlord and paragon ledgers are?", HazePURPLEx, 2026-12-13):
-// the Architect's families, one card each, built from the affairs set to his voice: the family, where it stands and
+// first his web (web/WebPage.jsx), then the Architect's families, one card each, of the women on it and of affairs in his voice: the family, where it stands and
 // what it reaches, the woman it runs through, the children of his raised there and any on the way. The affairs
 // themselves are kept, and edited, on the Household's Affairs tab; this tab only reads them.
 //
@@ -9,11 +9,12 @@
 
 import React, { useMemo } from "react";
 import { LifeHead } from "./lives/LifeHead.jsx";
-import { Network } from "./pathOrders.jsx";
 import { shadowLedgerOf } from "../../runtime/affairs.js";
+import { womenOf } from "../../runtime/theWeb.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { ChildRow, REACH_LABEL } from "./affairsTab.jsx";
 import { RaisedByOthers } from "./hisChildren.jsx";
+import { WebPage } from "./web/WebPage.jsx";
 import { card as kitCard, faint, soft } from "./window/kit.js";
 
 const TEAL = "#2dd4bf";
@@ -29,17 +30,19 @@ const Tag = ({ tone, children }) => (
 const Line = ({ label, value }) => (value ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}><span style={faint}>{label}: </span>{value}</div> : null);
 
 const selectHousehold = (world) => world?.household ?? null;
+const selectWeb = (world) => womenOf(world).map((her) => her.name).join("|");
 
 // `children`: his women, as this form keeps them (threeForms.jsx), under its heading.
 export const ShadowLedgerTab = ({ children = null, date = "", fmt }) => {
   const household = useRuntimeState("world", selectHousehold);
-  const ledger = useMemo(() => shadowLedgerOf(household, { date }), [household, date]);
+  const onWeb = useRuntimeState("world", selectWeb) || "";
+  const ledger = useMemo(() => shadowLedgerOf(household, { date, web: onWeb.split("|").filter(Boolean) }), [household, date, onWeb]);
   const reach = Object.entries(ledger.reach);
   return (
     <div data-oh-shadow-ledger="">
       <LifeHead life="architect" facts={[["They give a month", fmt(ledger.monthly || 0)]]} />
+      <WebPage />
       {children}
-      <Network />
       {reach.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", marginBottom: "0.8rem" }}>
           <span style={{ ...soft, marginRight: "0.2rem" }}>Its reach:</span>
@@ -47,7 +50,7 @@ export const ShadowLedgerTab = ({ children = null, date = "", fmt }) => {
         </div>
       )}
       {ledger.families.length === 0 ? (
-        <div style={soft}>No families yet. Set an affair's voice to Architect on the log in People, and her family joins the ledger here, with the children of yours raised in it.</div>
+        <div style={soft}>No families yet. Once a woman on your web is yours, the family she has stands here, with the children of yours raised in it.</div>
       ) : (
         <div className="ohc-cards">
           {ledger.families.map(({ lover, seeded, pregnancies }) => (

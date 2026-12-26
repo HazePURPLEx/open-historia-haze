@@ -206,7 +206,7 @@ test("the live scene uses it: playSceneBeat decides her turn first, keeps it, pu
   assert.match(beat, /sceneVariables\(bundle, scene, \{ move: asked, bet, turn, ahead: nightAhead\(/);
   assert.match(beat, /const played = turnAsPlayed\(turn, payload\.went,[^\n]*\n\s*const answered = beatFromAnswer\(from, payload, \{[^}]*turn: played, how,[^}]*\}\)/);
   assert.match(beat, /const pushed = withNight\(answered, nightAhead\(latest, from, \{ asked, how, date, turn: played \}\)/);
-  assert.match(beat, /return withEncounterKept\(\{ \.\.\.latest, scene: saved \}, saved,/);
+  assert.match(beat, /const kept = withEncounterKept\(\{ \.\.\.latest, scene: saved \}, saved,/);
   const cancel = game.slice(game.indexOf("export const cancelScene"), game.indexOf("export const takeBackSceneBeat"));
   assert.match(cancel, /withoutEncounter\(left, now\?\.id\)/);
   assert.match(game, /export const takeBackSceneBeat[^\n]*\n[^\n]*withEncounterKept\(/);

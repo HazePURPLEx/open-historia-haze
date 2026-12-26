@@ -53,6 +53,71 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/theWeb.js, webWorks.js, webTold.js, policeDoor.js, GameUI/web/ (docs/integration/the-architect).
+  {
+    id: "2026-12-architects-web",
+    kind: "major",
+    date: "2026-12-26",
+    banners: [{
+      theme: "architectsWeb",
+      title: "The Architect's web",
+      subtitle: "You find her, you win her, and she opens a door",
+      lead: "Your web is on the Architect's page, under Your three lives. It's empty till you put somebody on it, and it can grow as far as you like.",
+      sections: [
+        { heading: "You say what she is", icon: "people", items: [
+          "Put any grown woman you know on your web, from the Architect's page or from her own.",
+          "Say what she is to you: police, politics, media and seven more, or a class of your own. Then how high, and where.",
+          "You can change it any day. The game never does it for you.",
+        ] },
+        { heading: "You win her yourself", icon: "heart", items: [
+          "Text her, call her, take her out, give her something, or be where she is.",
+          "How it went is hers to say, once a day. A time skip never moves it.",
+          "Write down what you find out about her. It's what makes the right words land.",
+        ] },
+        { heading: "Then she works for you", icon: "star", items: [
+          "She opens her door, introduces you to somebody, goes for the level above, or watches.",
+          "With three of them in a region, one can speak for the others.",
+          "On the map, press Your web to see how many doors are open to you, and where.",
+        ] },
+        { heading: "Police is the first door", icon: "eye", items: [
+          "A woman in the police warns you before a march is broken up. Higher up, you're out the same day, or never arrested at all.",
+          "The other doors are being built. Her page says which don't work yet.",
+        ] },
+      ],
+      button: "Begin the web",
+    }],
+  },
+  // The original's fixes of 21 December and 26 November that ours needed too (docs/integration/from-the-original).
+  {
+    id: "2026-12-from-the-original",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Fixes other players found",
+      items: [
+        "Nothing one project can do stops your time skips any more: not one that has spent tens of billions, not one begun a second time, not one whose land can't be given.",
+        "Play it out works as soon as an event is offered, even while the rest of the time skip is still being shown.",
+        "A building made in a time skip stays on the map. One badly written detail used to take it away again.",
+        "When your Advisor writes orders out as a plain list, they have their buttons. What an AI only thought to itself is never shown as its answer.",
+        "A renamed country keeps its seats, its standing and what others think of it. A group that is beaten is gone everywhere.",
+        "A country at war with the enemy of its sworn ally is in that same war. A project whose country has no known economy goes on instead of standing still.",
+      ],
+    }],
+  },
+  // "yes to both of those" (HazePURPLEx, 2026-12-26). As the original game did on 10 December: the question, its switch, what loaded them, the server's own switch.
+  {
+    id: "2026-12-no-visit-counters",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "No more visit counters",
+      items: [
+        "The game no longer counts visits. Google Analytics and Umami are gone from it and from its guide pages.",
+        "It doesn't ask you about it any more, and the switch for it is gone from Settings, General, Privacy.",
+        "The privacy policy says so too.",
+      ],
+    }],
+  },
   // SceneMaker/js/people/heads.js, SceneMaker/js/page/heads.js (docs/integration/heads).
   {
     id: "2026-12-hazel",

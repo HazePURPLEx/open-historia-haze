@@ -26,7 +26,7 @@ function Lawyer({ world, busy, onChange }) {
   return <label><span>Your lawyer</span><select value={lawyerOf(world)} disabled={busy} onChange={(event) => onChange(event.target.value)}><option value="">An ordinary one</option>{people.map((name) => <option key={name} value={name} data-no-translate="">{name}</option>)}</select></label>;
 }
 // What they have done to him for it so far.
-const Hits = ({ hits }) => (hits?.length ? <div className="oh-take-hits">{hits.map((one) => <p key={one.date}><b data-no-translate>{formatGameDateReadable(one.date, "D MMM")}</b> {one.on === "him" ? <span>{one.warrant ? "There's a warrant out for you" : "The police came for you"}</span> : <span data-no-translate>{one.what}</span>}</p>)}</div> : null);
+const Hits = ({ hits }) => (hits?.length ? <div className="oh-take-hits">{hits.map((one) => <p key={one.date}><b data-no-translate>{formatGameDateReadable(one.date, "D MMM")}</b> {one.on === "him" ? <span>{one.lost ? "There was a warrant out for you, and it's lost" : one.warrant ? "There's a warrant out for you" : "The police came for you"}</span> : <span data-no-translate>{one.what}</span>}</p>)}</div> : null);
 const taken = (world, country) => takenByArmy(world).includes(country) || (world?.votes || []).some((entry) => entry?.race?.kind === "rule" && entry.race.him && entry.race.country === country && entry.result?.side === entry.race.who);
 
 // What is behind him, against how steady they are.

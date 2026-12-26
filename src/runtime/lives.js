@@ -19,6 +19,7 @@ import { withoutFamily } from "./people.js";
 import { withThe } from "./hisOffice.js";
 import { historyOfCountry } from "./regions/his/historyChanged.js";
 import { sceneGate } from "./sceneGate.js";
+import { DOORS, openDoors, womenOf } from "./theWeb.js";
 import { conquestsOf, doubleLifeOf } from "./threeForms.js";
 import { VOTES } from "./votes.js";
 import { leadsOf } from "./wars.js";
@@ -52,16 +53,18 @@ const warlord = (world, { date, player }) => {
   return { count: nations.length, nations, lately, also: [["nights", nightsCount(h)], ["women", women.length], ["month", nights.filter((night) => isGameDate(night.date) && isGameDate(date) && diffGameDays(night.date, date) >= 0 && diffGameDays(night.date, date) < 30).length]] };
 };
 const architect = (world, { date }) => {
-  const h = normalizeHousehold(world?.household), lovers = h.lovers.filter((lover) => lover.voice === "architect" && lover.status !== "ended"), doors = pathsOf(world).access;
-  const reach = REACHES.filter((kind) => lovers.some((lover) => list(lover.reach).includes(kind)));
+  const h = normalizeHousehold(world?.household), web = womenOf(world), onWeb = (name) => web.some((her) => same(her.name, name)), lovers = h.lovers.filter((lover) => (lover.voice === "architect" || onWeb(lover.name)) && lover.status !== "ended"), doors = pathsOf(world).access;
+  // (A door counts once a woman of his web opens it; what a family reached before there was a web still does.)
+  const open = new Set(openDoors(world).map((one) => one.door)), reach = Object.keys(DOORS).filter((kind) => open.has(kind) || lovers.some((lover) => list(lover.reach).includes(kind)));
   const theirs = new Set(lovers.map((lover) => lover.id)), children = h.children.filter((child) => theirs.has(child.affair) || lovers.some((lover) => same(lover.name, child.mother)) || child.path);
   const lately = [
     ...pathsOf(world).orders.filter((order) => order.kind === "network" && order.status === "complete").map((order) => ({ date: order.due || order.date, what: order.target, say: order.result || "" })),
     ...children.map((child) => ({ date: child.born, what: child.name || child.mother, say: child.path || "", child: true, to: { kind: "family" } })),
+    ...web.filter((her) => her.on).map((her) => ({ date: her.on, what: her.name, say: "On your web", to: { kind: "person", id: her.card.id, name: her.name } })),
     ...lovers.flatMap((lover) => list(lover.stages).slice(-1).map((stage) => ({ date: stage.date, what: lover.name, say: stage.why || stage.status, to: { kind: "person", name: lover.name } }))),
   ];
-  return { count: reach.length, reach, missing: REACHES.filter((kind) => !reach.includes(kind)), lately, doors: doors.map((door) => door.target), houses: lovers,
-    also: [["houses", lovers.length], ["children", children.length], ["placed", children.filter((child) => child.path).length]], children: children.map((child) => ({ name: child.name, path: child.path || "", age: ageAt(child.born, date) })) };
+  return { count: reach.length, reach, lately, doors: doors.map((door) => door.target), houses: lovers,
+    also: [["web", web.length], ["houses", lovers.filter((lover) => lover.cheatingOn || !onWeb(lover.name)).length], ["children", children.length], ["placed", children.filter((child) => child.path).length]], children: children.map((child) => ({ name: child.name, path: child.path || "", age: ageAt(child.born, date) })) };
 };
 const paragon = (world) => {
   const h = normalizeHousehold(world?.household), gifts = list(world?.character?.gifts), movements = list(world?.character?.movements);
@@ -111,11 +114,10 @@ export const deedsOf = (has, life, { date = "", player = "" } = {}) => {
       words: (name) => `I go to war with ${name}. ${her ? `${her} plans it with me, and we don't` : "I don't"} stop until they kneel.` },
     { key: "night", pick: women(), words: (name) => `Tonight I go to ${name}, and I say what I want.` },
   ];
+  // (Opening a door and helping her up are done on his web: theWeb.js.)
   if (life === "architect") return [
-    { key: "door", pick: women(), and: now.missing.map((kind) => [kind, REACH_SAID[kind]]), words: (name, kind) => `I ask ${name} to bring me somebody in ${REACH_SAID[kind]} who will listen to me. ${her ? `${her} looks into them first, and nobody` : "Nobody"} is to know it was my idea.` },
     { key: "place", pick: now.children.filter((child) => child.name && !child.path).map((child) => [child.name, child.name]), and: REACHES.map((kind) => [kind, REACH_SAID[kind]]),
       words: (name, kind) => `I see to it that ${name} grows up among the right people, and one day belongs in ${REACH_SAID[kind]}.` },
-    { key: "seat", pick: now.houses.filter((lover) => may(lover.name)).map((lover) => [lover.name, lover.name]), and: REACHES.map((kind) => [kind, REACH_SAID[kind]]), words: (name, kind) => `I help ${name} up in ${REACH_SAID[kind]}, quietly, one favour at a time, until there is a place there that is hers.` },
   ];
   return [
     { key: "give", pick: list(world?.character?.gifts).filter((gift) => gift.status === "made").map((gift) => [gift.name, gift.name]), words: (name) => `I give ${name} to the world, free, and the cameras are there when I do it.` },

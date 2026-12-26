@@ -30,7 +30,7 @@ const deed = (one, key, w = world()) => deedsOf(w, one, { date, player }).find((
 
 test("each life has one plain count, from the records, and says what is next", () => {
   assert.deepEqual([life("warlord").count, life("warlord").word, life("warlord").next.at], [0, "A soldier", 1]);
-  assert.deepEqual([life("architect").count, life("architect").reach, life("architect").missing], [2, ["money", "media"], ["politics", "police", "business", "crime"]]);
+  assert.deepEqual([life("architect").count, life("architect").reach], [2, ["media", "money"]]);
   // (One thing made and not given counts for nothing; one country by two ways counts once.)
   assert.deepEqual([life("paragon").count, life("paragon").countries], [3, ["Kenya", "India", "United Kingdom"]].map((x, at) => (at ? ["kenya", "India", "United Kingdom"] : x)));
   for (const one of LIVES) { const row = lifeOf({}, one, { date }); assert.deepEqual([row.count, row.lately, row.her, row.share], [0, [], null, 0], one); }
@@ -49,7 +49,6 @@ test("what the Paragon hides is what the records keep secret, and only that", ()
 test("a deed is words of his own for an Action, with its Mirror in it once she is his again", () => {
   assert.equal(deed("warlord", "enemy").words("Ray Doyle"), "I go to war with Ray Doyle. Seraphina Gaskell plans it with me, and we don't stop until they kneel.");
   assert.deepEqual(deed("warlord", "enemy").pick, [["Ray Doyle", "Ray Doyle"]], "one already broken isn't broken again");
-  assert.match(deed("architect", "door").words("Harriet Penrose", "police"), /^I ask Harriet Penrose to bring me somebody in the police .* Nobody is to know/);
   assert.deepEqual(deed("paragon", "give").pick, [["Battery paper", "Battery paper"]]);
   assert.match(deed("paragon", "bury").words("2"), /Edwin, whom Edmund Penrose is bringing up\.$/);
   const alone = world(); alone.household.mirrors[0].back = false;
@@ -62,7 +61,7 @@ test("nations with land only, his own country first, and each opens where one is
 });
 
 test("he can only choose a grown woman whose age is on record", () => {
-  for (const [one, key] of [["warlord", "night"], ["architect", "door"]]) assert.deepEqual(deed(one, key).pick.map(([name]) => name), ["Harriet Penrose", "Priya Nair"], key);
+  assert.deepEqual(deed("warlord", "night").pick.map(([name]) => name), ["Harriet Penrose", "Priya Nair"]);
 });
 
 test("the years to come: only for a man who has lived them, without what the calendar tells the AI", () => {
@@ -90,6 +89,6 @@ test("no deed is with, or about an affair with, anybody under 18, of no age on r
   w.circle.people.push({ id: "c-9", name: "His Mother", born: "1960-01-01", stage: "family" }); w.household.contacts = [{ name: "His Mother", age: "56" }];
   const barred = /Young One|No Age|Said Sixteen|His Mother/;
   for (const life of LIVES) for (const { key, pick } of deedsOf(w, life, { date, player })) assert.ok(!pick.some(([, name]) => barred.test(name)), `${life} ${key}: ${pick.map(([, name]) => name)}`);
-  assert.ok(deed("architect", "seat", w).pick.some(([name]) => name === "Harriet Penrose") && deed("paragon", "bury", w).pick.some(([, name]) => name === "Harriet Penrose"));
+  assert.ok(deed("paragon", "bury", w).pick.some(([, name]) => name === "Harriet Penrose"));
   for (const life of LIVES) for (const none of [null, undefined]) assert.equal(lifeOf(none, life).count, 0);
 });

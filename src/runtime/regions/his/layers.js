@@ -9,6 +9,8 @@ import { movementsOf } from "../../movements.js";
 import { faithWord, followersBy } from "./faith.js";
 import { hisPlaces, holdOf, stepOf } from "./hisPlaces.js";
 import { historyOfProvince, historyWord } from "./historyChanged.js";
+import { openDoors } from "../../theWeb.js";
+import { doorsIn } from "../../webShape.js";
 
 const MOVEMENTS = 2; // buttons on the map
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -28,6 +30,8 @@ export const hisSide = (world, map = {}, { date = "" } = {}) => {
   };
   const layers = [{ key: "yours", name: "Yours", only: "him", kind: "ramp", most: 100, value: (id) => (by.has(id) ? holdOf(by.get(id)) : null), say: (value) => (value === null ? "Nothing yet" : ["Nothing yet", "A foothold", "Known here", "A stronghold"][stepOf(value)]) }];
   if (Object.keys(followers).length) layers.push({ key: "faith", name: "Faith", only: "him", kind: "ramp", value: (id) => followers[id] ?? null, say: (value) => (value === null ? "Nobody" : value.toLocaleString("en-GB")) });
+  // The Architect's web: how many doors there are open to him, once a woman of his opens one.
+  if (openDoors(world).length) layers.push({ key: "web", name: "Your web", only: "him", kind: "ramp", most: 10, value: (id) => doorsIn(world, id) || null, say: (value) => (value === null ? "No door open to you" : value === 1 ? "One door open to you" : `${value} doors open to you`), short: (value) => String(value) });
   // A movement of his: how many of a place's people are behind it.
   for (const one of movementsOf(world).filter((each) => Object.keys(each.backers?.by || {}).length).slice(0, MOVEMENTS)) {
     const share = (id) => { const n = one.backers.by[id], people = provinces.get(id)?.people || 0; return n && people ? Math.min(100, (100 * n) / people) : null; };
