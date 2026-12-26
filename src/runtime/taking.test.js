@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { characterSheetText, fileCharacterReply, normalizeCharacter, presenceCharacterBlock } from "./character.js";
-import { besideHimText, highText, onNow, startsHighText, takeOne, textedHighText } from "./drugs.js";
+import { besideHimText, highText, hisHighText, onNow, startsHighText, takeOne, textedHighText } from "./drugs.js";
 import { offerSaid, theirHighText, tookIt } from "./drugs.js";
 import { canOffer } from "./mayOffer.js";
 import { undoRecordChange, withRecordChange } from "./recordChanges.js";
@@ -90,4 +90,8 @@ test("the morning after eight drinks, though some wore off that night; that day 
   const off = { ...night, character: normalizeCharacter({ settings: { noHangover: true } }) }; assert.equal(off.character.settings.noHangover, true); assert.equal(besideHimText(off, next) + highText(off, next) + startsHighText(off, next), "");
   assert.ok(!hungover(withTaken({}, "", "drink", 7, day), next)); assert.ok(!hungover(withTaken({}, "Mara Finch", "drink", 12, day), next));
   assert.equal(amountOf(withTaken(slept, "", "drink", 2, day), "", "drink", day), 2, "one more that night is counted from there");
+});
+test("nobody is ever high on Viagra, however many, and its name is a name", () => {
+  const world = withTaken({}, "", "viagra", 3, "2016-01-01"); assert.deepEqual(highNow(world, "", "2016-01-01").map((one) => [one.drug.id, one.very]), [["viagra", false]]);
+  assert.match(hisHighText(world, "2016-01-01"), /he is on Viagra \(/); assert.doesNotMatch(hisHighText(world, "2016-01-01"), /high/);
 });

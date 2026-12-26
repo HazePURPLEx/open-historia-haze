@@ -1,7 +1,7 @@
 /*! Open Historia — his streets as the AI is told of them, and as the Advisor files them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "a line or two" (HazePURPLEx, 2026-12-25): what the story needs, and no figure the page has. The Warlord's Ledger leaves these out of its
 // own text (warlordsLedger.js), so each is told once. A gang's boss has a card like anybody he knows (ground.js withBoss), told with the rest.
-import { drugById, DRUGS } from "../drugs.js";
+import { drugById, DRUGS, drugWord } from "../drugs.js";
 import { areaSaid, areaById, cityOn, CITIES, gangNamed } from "./areas.js";
 import { areaOf, buyGround, callOff, cityGangs, gangsOf, joinWith, partWays, startFight } from "./ground.js";
 import { advisorSuppliers, skipSuppliers, supplierBlock, supplierLine } from "./suppliersTold.js";
@@ -18,7 +18,7 @@ const gangsHeKnows = (world) => CITIES.flatMap((city) => cityGangs(world, city))
 const runs = (world) => {
   const his = new Set(list(world?.character?.turf).filter((piece) => piece.status !== "lost").map((piece) => areaOf(piece)?.id).filter(Boolean)), { dealers, rackets, women } = tradeOf(world), on = (rows) => rows.filter((one) => his.has(one.area));
   return [
-    on(dealers).length ? `dealers in ${each(on(dealers).map((one) => drugById(one.drug).name.toLowerCase()))}` : "",
+    on(dealers).length ? `dealers in ${each(on(dealers).map((one) => drugWord(drugById(one.drug))))}` : "",
     ...new Set(on(rackets).map((one) => racketById(one.kind).name.toLowerCase())),
     on(women).length ? "an escort house (grown women, there by choice, free to refuse or leave)" : "",
   ].filter(Boolean).join("; ");

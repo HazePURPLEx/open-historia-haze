@@ -61,10 +61,10 @@ const NEW_UPDATES = [
       title: "Suppliers",
       items: [
         "Your dealers' drugs now come from somebody. There are six suppliers in six countries, under Suppliers on the Underworld page.",
-        "Make a deal and you keep £60 of every £100 your dealers take, not £50. A better deal makes it £70.",
-        "Two of them sell nearly every drug, so an offer from one gets you better terms from the other.",
-        "Buy a supplier's business, or fight for it, and you keep £80. You choose who runs it.",
+        "Make a deal and you keep £60 of every £100 your dealers take, not £50. A better deal makes it £70, and their business in your hands £80.",
+        "Every drug has two of them, so an offer from one gets you better terms from the other.",
         "Once you've met them they're among your people: text them, ring them, start a scene, and see their town marked on the map.",
+        "Viagra is on the black market too, and your dealers can sell it.",
         "Do it all from the page, by telling your Advisor, or as an Action.",
       ],
     }],

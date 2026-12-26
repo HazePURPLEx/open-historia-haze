@@ -56,6 +56,6 @@ test("a deal an Action ends still pays for the period, and a fight one begins is
   const fought = settleSuppliers(withSupplierOrders(w, "p", act("supplier | do: fight | who: Arjun Pillathil | action: a1").orders), to).world; assert.ok(row(fought, "india").his > "2016-01-10");
 });
 test("in a chat with him a supplier knows what they have with him; a gang's boss is told as before", () => {
-  assert.match(supplierBlock(world(), "Samira Benyaz", { leader: "Nat" }), /You sell weed from Tangier.*Nat has no deal with you/); assert.match(bossBlock(buyOut(start(), "p", { id: "morocco", date }).world, "Samira Benyaz", { leader: "Nat" }), /Nat's now, and you run it/);
+  assert.match(supplierBlock(world(), "Samira Benyaz", { leader: "Nat" }), /You sell weed and Viagra from Tangier.*Nat has no deal with you/); assert.match(bossBlock(buyOut(start(), "p", { id: "morocco", date }).world, "Samira Benyaz", { leader: "Nat" }), /Nat's now, and you run it/);
   assert.equal(supplierBlock(world(), "Somebody Else"), ""); assert.match(bossBlock(world(), "Frankie Pell"), /You run The Dockmen/);
 });

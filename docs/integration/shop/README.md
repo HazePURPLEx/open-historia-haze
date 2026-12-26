@@ -31,7 +31,7 @@ Nothing more on a day when nobody is on anything: the prompt sizes are the same 
 ## Left out
 
 - **What drugs do in bed.** I don't write sex with people who are high, so no scene is told of any of this, and those parts of the list shown at 02:36 are not in it. For the same reason nobody texts him anything sexual on the day they took something: that one is a limit of mine, not his.
-- **Viagra** is not sold: its whole effect was there, and he should never buy a thing that does nothing.
+- **Viagra** was not sold at first: its whole effect was there. It is now, on his word of 26 December (the suppliers): it makes somebody surer of themselves for the day, and no scene is told of it either.
 - **A time skip** isn't told: by the next day it has worn off.
 
 ## Not tried

@@ -10,7 +10,7 @@
 import { bornFromAge } from "../ages.js";
 import { findPerson, normalizeCircle, withPerson, withStage } from "../circle.js";
 import { compareGameDates, isCanonicalGameDate } from "../gameDates.js";
-import { drugById } from "../drugs.js";
+import { drugById, drugWord } from "../drugs.js";
 import { fightOf, payFor, withGangs } from "./ground.js";
 import { SHARES, supplierById, SUPPLIERS } from "./supplierList.js";
 
@@ -29,7 +29,7 @@ const withRow = (world, id, change) => {
   const row = { ...rowOf(world, id), ...change };
   return withGangs(world, { suppliers: suppliersKept([...suppliersKept(world?.gangs?.suppliers).filter((one) => one.id !== id), row]) });
 };
-export const drugsSaid = (drugs) => { const names = drugs.map((id) => (id === "lsd" ? drugById(id).name : drugById(id).name.toLowerCase())); return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || ""; };
+export const drugsSaid = (drugs) => { const names = drugs.map((id) => drugWord(drugById(id))); return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || ""; };
 
 // --- What it is worth ----------------------------------------------------------------------------------------------------------
 const stands = (one, on) => ["his", "better", "deal"].find((what) => one[what] && (!on || compareGameDates(one[what], on) <= 0)) || "";
