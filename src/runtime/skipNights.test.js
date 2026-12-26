@@ -58,7 +58,7 @@ test("a night a scene or an arrangement already logged is not counted twice", ()
 });
 
 test("the skip is told the line only where there is someone it could be for", () => {
-  assert.match(skipNightsBlock(world(), { player: "Test Player", date: "2016-01-01" }), /with somebody known to be 18 or over, a first night too, add one characterUpdates line for her: night \| with:.*never his family and never a real person/);
+  assert.match(skipNightsBlock(world(), { player: "Test Player", date: "2016-01-01" }), /with somebody known to be 18 or over, a first night too, add one characterUpdates line for her: night \| with:.*never his family, never a real person, never a robot/);
   assert.match(skipNightsBlock(world(), { date: "2016-01-01" }), /Her name and the days only, no detail/);
   assert.equal(skipNightsBlock({ character: { born: "1990-01-01" }, circle: { people: [] }, household: { contacts: [{ name: "Bea Example" }] } }, { date: "2016-01-01" }), "", "nobody: not a character more is sent");
 });
