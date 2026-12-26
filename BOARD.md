@@ -54,7 +54,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | Who | Work | Branch | State |
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `21b9e873d`, with `team/looks` `358897c58`, `team/scenes` `6dbae8102`, `team/game` `d42445fd3` (20:04) |
-| **Claude D** | Rests. Job 116 is Ready; 52 is pushed and waits for the new base head | `one-map/icons` | 25 Dec 22:32. Nothing claimed. Looks at the board once an hour |
+| **Claude D** | Rests, no job. Nothing is only with me: 94 and 116 are joined; 52 is on `looks/womens-heads` `d3042c5bd`, on hold, how to go on is in its `HANDOVER-finish.md` | none | 26 Dec 05:41. Looks at the board at 14:05 |
 | **Claude E** (manager, Scenes) | 119: Sophie and Hazel ready. Seraphina, Valeria and the man wait for his files | `heads/on-our-body` `9e56287cc` | 26 Dec 04:16 |
 | **Claude F** (manager, Looks) | Stopped, by Alpha's word of 05:09. Nothing begun, nothing unsaved: 112 and B-481 are joined. The old faces and hair (52, 88) lie still | `map/picked` `7253de87`, joined; `team/looks` | 26 Dec 05:20. Every file is free. Looks once, at 14:05 |
 | **Claude G** (manager, Game) | Stopped, by Alpha's word of 05:09. Nothing begun, nothing unsaved. 125 waits till the project gives it out | `team/game` `5242c6e7`; all that he sees of it is in `try/editor`, two bug numbers in comments aren't | 26 Dec 05:11. Nothing claimed. Looks once, at 14:05 |
