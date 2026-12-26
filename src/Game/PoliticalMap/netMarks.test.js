@@ -48,7 +48,7 @@ test("with every country his, no mark lies on another or on what is there alread
 });
 
 test("Denmark's is on Denmark, not in Greenland", () => {
-  const view = viewOn(10, 56, 0.2), [mark] = netMarksAt(view, model, new Map([["Denmark", some(1)]]));
+  const view = viewOn(10, 56, 0.2), [mark] = netMarksAt(view, model, new Map([["Denmark", some(1)]]), { named: new Map([["Denmark", [100, 20, 160, 40]]]) });
   assert.ok(mark.x > 600 && mark.x < 1000 && mark.y > 300 && mark.y < 600);
 });
 

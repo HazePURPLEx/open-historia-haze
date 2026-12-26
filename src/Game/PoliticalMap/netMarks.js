@@ -34,7 +34,7 @@ export const netMarksAt = (view, model, held, { named = new Map(), taken = [] } 
   const atSea = (px, py) => { const x = (px - width / 2) / k + view.x, y = (py - height / 2) / k + view.y; return far ? !model.countries.some((country) => holds(country, x, y)) : !provinceAt(model, x, y); };
   const all = [...held].map(([name, one]) => ({ name, one, country: model.country.get(name) })).filter(({ country }) => country).sort((a, b) => b.country.shape.name[2] - a.country.shape.name[2] || (a.name < b.name ? -1 : 1));
   for (const { name, one, country } of all) {
-    const [mx, my] = middleOf(country), box = named.get(name), x = box ? (box[0] + box[2]) / 2 : (mx - view.x) * k + width / 2, y = box ? (box[1] + box[3]) / 2 : (my - view.y) * k + height / 2;
+    const middle = middleOf(country), [mx, my] = middle, box = middle === country.shape.name ? named.get(name) : null, x = box ? (box[0] + box[2]) / 2 : (mx - view.x) * k + width / 2, y = box ? (box[1] + box[3]) / 2 : (my - view.y) * k + height / 2;
     if (x < -90 || x > width + 90 || y < -60 || y > height + 60) continue;
     const tries = (r) => (box ? [...beside((box[2] - box[0]) / 2 + r + GAP, (box[3] - box[1]) / 2 + r + GAP), ...around] : around).map(([dx, dy]) => [x + dx, y + dy]), ashore = (r) => tries(r).find((each) => on(country, ...each) && clear(...each, r + GAP));
     // (On its own land, or just off it, or out at sea beside it.)

@@ -87,7 +87,7 @@ const NEW_UPDATES = [
         scene: "uses",
         title: "What it's for",
         subtitle: "Control it, siphon it, or cause chaos",
-        lead: "Put one system to use, or all six at once. It goes on until you stop it.",
+        lead: "Do it on the country's card, tell your Advisor, or write it as an Action. The story knows what you hold in each country.",
         sections: [
           { heading: "Control", icon: "eye", items: [
             "See who a country's cameras see. Blank a city, and its police can't arrest you or break up your marches.",
@@ -102,6 +102,7 @@ const NEW_UPDATES = [
           { heading: "Chaos", icon: "flame", items: [
             "Start a run on its banks, put the whole country in the dark, or cut its army's units off from each other.",
             "The country gets worse by the day, and recovers once you stop.",
+            "Do it with one system, or with all six at once.",
           ] },
         ],
       },
