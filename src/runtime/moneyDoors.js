@@ -23,7 +23,7 @@ const clean = (value) => String(value ?? "").trim();
 
 const at = (world, door, spot) => (atDoor(world, door).length ? doorAt(world, door, spot) : { level: 0, strength: 0, women: [] });
 // Where a business is: where it was opened abroad, or at home with him.
-const firmSpot = (world, venture) => { const country = clean(venture?.country) && (countryNow(world, clean(venture.country)) || clean(venture.country)); return country ? { country, province: placeNamed(clean(venture.place), clean(venture.country))?.id || "" } : homeSpot(world); };
+export const firmSpot = (world, venture) => { const country = clean(venture?.country) && (countryNow(world, clean(venture.country)) || clean(venture.country)); return country ? { country, province: placeNamed(clean(venture.place), clean(venture.country))?.id || "" } : homeSpot(world); };
 
 // --- Money ---------------------------------------------------------------------------------------------------------------------
 // The part of its interest a mortgage is charged: where the property is, by its record or the town it was put near, or with him.

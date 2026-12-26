@@ -94,6 +94,13 @@ export const tableOn = (world, vote, { his = [], askOf = () => "for", commission
 // The table is his when his own countries are enough for a law, with nobody else's.
 export const tableHis = (world, his) => { const all = membersNow(world), sum = (rows) => rows.reduce((total, one) => total + peopleOf(one), 0); return all.length > 0 && his.length >= Math.ceil(all.length * TABLE_NEEDS.countries - 1e-9) && sum(his) / sum(all) >= TABLE_NEEDS.people; };
 
+// --- All of it his ---------------------------------------------------------------------------------------------------------------------------------
+// With the table and the Parliament both his (theHouse.js `withHeld` says so, every day), no member makes trouble for him: none arrests him or keeps a
+// warrant for him (standoff.js), and when he goes for one no other comes to its side (wars.js, by way of fourDoors.js). The one he goes for still
+// answers for itself. It ends the day either is his no more.
+export const europeIsHis = (world) => list(world?.house?.holds).some((one) => isEurope(one.country));
+export const quietIn = (world, country) => europeIsHis(world) && inEurope(world, country);
+
 // --- What may be asked, and what comes of it --------------------------------------------------------------------------------------------------------
 export const aboutProblem = (world, kind, of, his) => {
   const row = EU_KINDS[kind], country = row?.of ? countryNow(world, of) : "";

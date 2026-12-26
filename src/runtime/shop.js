@@ -41,6 +41,18 @@ export const BLACK_MARKET = Object.freeze([
 export const goodsPrice = (world, goods) => (goods?.secret ? cents((goods.price * statsAtWork(world).blackMarket * blackMarketBy(world)) / (hasYourStats(world) ? techAtWork(world).hidden : 1)) : goods?.price);
 export const goodsById = (id) => [...SHOP, ...BLACK_MARKET].find((one) => one.id === id) || null;
 
+// The one of his that more of the same goes on.
+const hadOf = (character, goods, holder) => character.possessions.find((one) => (goods.drug ? one.id === goods.id : one.name === goods.name && one.category === goods.category && (one.heldBy || "") === holder && Boolean(one.secret) === Boolean(goods.secret)));
+// So many of a thing put with what he has, however it came: bought, or had for him (onceAMonth.js).
+export const withGoods = (world, goods, count, { holder = "", date = "" } = {}) => {
+  const character = normalizeCharacter(world?.character);
+  const mine = hadOf(character, goods, holder);
+  const possessions = mine
+    ? character.possessions.map((one) => (one === mine ? { ...one, quantity: one.quantity + count } : one))
+    : [...character.possessions, { ...(goods.drug ? { id: goods.id } : {}), name: goods.name, category: goods.category, value: goods.price, quantity: count, got: date, ...(holder ? { heldBy: holder } : {}), ...(goods.slot ? { slot: goods.slot } : {}), ...Object.fromEntries(["looks", "holds", "takes", "per", "unit"].filter((key) => goods[key] && !goods.drug).map((key) => [key, goods[key]])), ...(goods.secret ? { secret: true } : {}) }];
+  return { ...world, character: normalizeCharacter({ ...character, possessions }) };
+};
+
 // Bought: { world, paid, problem }. A second of the same goes on the first's stack. As one of his identities it is that man's.
 export const buyFrom = (world, player, { id = "", many = 1, date = "" } = {}) => {
   const goods = goodsById(id);
@@ -49,15 +61,9 @@ export const buyFrom = (world, player, { id = "", many = 1, date = "" } = {}) =>
   const cost = cents(goodsPrice(world, goods) * count);
   const { name: holder, bank, cash } = purseOf(world, player), inCash = Boolean(goods.secret), has = inCash ? cash : bank;
   if (has === null || !(Number(has) >= cost)) return { world, paid: 0, problem: inCash ? "You don't have that much in cash." : "You don't have that much." };
-  const had = (character) => character.possessions.find((one) => (goods.drug ? one.id === goods.id : one.name === goods.name && one.category === goods.category && (one.heldBy || "") === holder && Boolean(one.secret) === Boolean(goods.secret)));
   const before = normalizeCharacter(world?.character);
-  if (!had(before) && before.possessions.length >= CHARACTER_MOST.possessions) return { world, paid: 0, problem: "You own as much as the game can keep. Let something go first." };
+  if (!hadOf(before, goods, holder) && before.possessions.length >= CHARACTER_MOST.possessions) return { world, paid: 0, problem: "You own as much as the game can keep. Let something go first." };
   const out = withMoneyOut(world, player, { amount: cost, text: `Bought online: ${count > 1 ? `${count}× ` : ""}${goods.secret ? "a private order" : goods.name}`, date, from: holder, cash: inCash });
   if (!(out.paid > 0)) return { world, paid: 0, problem: "Your bank couldn't pay for it." };
-  const character = normalizeCharacter(out.world.character);
-  const mine = had(character);
-  const possessions = mine
-    ? character.possessions.map((one) => (one === mine ? { ...one, quantity: one.quantity + count } : one))
-    : [...character.possessions, { ...(goods.drug ? { id: goods.id } : {}), name: goods.name, category: goods.category, value: goods.price, quantity: count, got: date, ...(holder ? { heldBy: holder } : {}), ...(goods.slot ? { slot: goods.slot } : {}), ...Object.fromEntries(["looks", "holds", "takes", "per", "unit"].filter((key) => goods[key] && !goods.drug).map((key) => [key, goods[key]])), ...(goods.secret ? { secret: true } : {}) }];
-  return { world: { ...out.world, character: normalizeCharacter({ ...character, possessions }) }, paid: out.paid, problem: "" };
+  return { world: withGoods(out.world, goods, count, { holder, date }), paid: out.paid, problem: "" };
 };

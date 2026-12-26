@@ -1,7 +1,7 @@
 /*! Open Historia — one woman of the Architect's web, beside it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Whoever he pressed (docs/integration/the-architect/plan.md): what she is to him, how high and where, all his to say and to change any day;
 // how far he is with her; what he has learned; and once she is his, what she does for him. The game never classes her for him.
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ageOn } from "../../../runtime/ages.js";
 import { fileCharacterReply, normalizeCharacter } from "../../../runtime/character.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
@@ -9,6 +9,9 @@ import { diffGameDays, formatGameDateReadable } from "../../../runtime/gameDates
 import { placeSaid } from "../../../runtime/webShape.js";
 import { DOORS, HIS, LEVELS, WORLD, classOf, classed, doesJob, normalizeWeb, offWeb, withClass, withJob, withLearned, womanOf, womenOf } from "../../../runtime/theWeb.js";
 import { headOf, mayHead, regionsFor, risesIn, withHead, withoutHead } from "../../../runtime/webWorks.js";
+import { askHer, canAsk } from "../../../runtime/onceAMonth.js";
+import { thisMonth } from "../../../runtime/webMonth.js";
+import { getActiveWorldDirection } from "../../../runtime/gameFeatures.js";
 import { comeAlong, foundOutBy, homeOne, husbandTold } from "../../../runtime/onBoard.js";
 import { askForScene } from "../sceneOpen.js";
 import { Link } from "../window/Link.jsx";
@@ -24,7 +27,7 @@ export const GIVES = Object.freeze({
   police: ["", "You're warned a day before a march is broken up or a thing is seized, and nothing is lost there.", "Arrested there, you're out the same day.", "Nobody arrests you in that country, and a warrant there is lost.", "Nobody arrests you anywhere, and no warrant holds."],
   fame: ["", "Your parties draw half as many people again.", "What makes you known counts 10% more.", "What makes you known counts 30% more in place of 10%, and what you launch starts 30% bigger.", "You're as well known abroad as at home."],
   law: ["", "Held there, you're out in half the time.", "What's seized there comes back a week later.", "A contract torn up there is honoured all the same.", "Another country's case against you falls, and its warrant with it."],
-  army: ["", "", "", "Soldiers never seize what's yours in that country.", "The friends of a country you attack come a month later."],
+  army: ["", "Your army costs 10% less to keep, wherever it is.", "20% less in place of 10%.", "30% less, and soldiers never seize what's yours in that country.", "The friends of a country you attack come a month later."],
   science: ["", "Her lab works for you on what you research with no lab of your own.", "Research there goes 10% faster.", "Research there goes 15% faster in place of 10%.", "Research goes 20% faster everywhere in place of that, and going up on others' rockets costs you nothing."],
   politics: ["", "What you do for a side in a vote counts 10% more there.", "20% more in her whole region.", "30% more in her whole country, and a law you want there is put forward.", "The same in every country."],
   media: ["", "The local press there always says yes to you.", "Papers in her whole region need 5 less of a story to say yes.", "Papers in her whole country need 15 less, and a piece that would have gone badly comes out fair.", "The world's press too."],
@@ -101,6 +104,39 @@ function Does({ her, web }) {
   </>;
 }
 
+// What her open door did for him in the last month, by the game's own sums (webMonth.js), and what he may ask of her once in one (onceAMonth.js).
+function Month({ her, web }) {
+  const { world, date, player } = web, month = useMemo(() => thisMonth(world, her.id, { date, player }), [world, her.id, date, player]);
+  if (!month) return null;
+  return <div className="oh-web-month"><b>This month</b>
+    {month.idle && !month.favour && <p>{month.idle}</p>}
+    {month.rows.map((one) => <p key={`${one.name}:${one.says}`}>{one.name && <><b data-no-translate>{one.name}</b> </>}<span data-no-translate>{one.says}</span></p>)}
+    {month.more > 0 && <p><span>And more of the same:</span> <span data-no-translate>{month.more}</span></p>}
+    {month.favour && <p><span>You asked her:</span> <span data-no-translate>{month.favour}</span></p>}
+  </div>;
+}
+const ASK_SAID = { police: "Have her clear your name", media: "Have her get a story about you printed", business: "Have her bring you a contract", money: "Have her get you a loan", politics: "Have her speak up for a side", crime: "Have her get you a shipment" };
+const ASK_WHAT = { police: "Where", media: "About", business: "For", politics: "For", crime: "Of" };
+const sterling = (value) => `£${Math.round(value).toLocaleString("en-GB")}`;
+function Ask({ her, web }) {
+  const { world, date, player, busy, locked, write } = web, beats = getActiveWorldDirection()?.scriptedEvents, [open, setOpen] = useState(false), [said, setSaid] = useState("");
+  const can = useMemo(() => canAsk(world, her.id, { date, player, beats }), [world, her.id, date, player, beats]);
+  if (!can || locked) return null;
+  if (can.days > 0) return <p className="oh-web-again"><span>Days till you can ask something of her again:</span> <b data-no-translate>{can.days}</b></p>;
+  if (can.problem) return <p className="oh-web-again">{can.problem}</p>;
+  if (!open) return <button type="button" className="oh-web-chip" onClick={() => setOpen(true)}>{ASK_SAID[can.door]}</button>;
+  const pick = can.picks.find((one) => one.id === said) || can.picks[0];
+  return <form className="oh-web-own" onSubmit={async (event) => { event.preventDefault(); if (await write((now, when) => askHer(now, her.id, pick.id, { ...when, beats }))) setOpen(false); }}>
+    {ASK_WHAT[can.door] && <label>{ASK_WHAT[can.door]}<select value={pick.id} onChange={(event) => setSaid(event.target.value)}>{can.picks.map((one) => <option key={one.id} value={one.id} data-no-translate={one.name ? true : undefined}>{one.name || one.says}</option>)}</select></label>}
+    {can.door === "police" && <p>{pick.says}</p>}
+    {pick.sum > 0 && <p><b data-no-translate>{sterling(pick.sum)}</b> <span>a month, for six months</span></p>}
+    {can.sum > 0 && <p><b data-no-translate>{sterling(can.sum)}</b><span>, paid back over three years. Each month:</span> <b data-no-translate>{sterling(can.month)}</b></p>}
+    {can.many > 0 && <p><span>How many:</span> <b data-no-translate>{can.many}</b></p>}
+    <span className="oh-web-press"><button type="submit" disabled={busy}>Ask her</button><button type="button" className="oh-win-quiet" onClick={() => setOpen(false)}>Cancel</button></span>
+    <p>{can.door === "money" ? "She says yes. Once a month." : "She says yes, and it costs you nothing. Once a month."}</p>
+  </form>;
+}
+
 // Her husband has found out: a choice of his, and never a loss (onBoard.js).
 const HUSBAND_SAID = { lives: ["He lives with it", "He stays, and says nothing."], careful: ["She tells him it's over", "He believes her, and only wonders."], leaves: ["She leaves him", "She is with nobody else then."] };
 function Husband({ her, web }) {
@@ -123,7 +159,7 @@ export function WebWoman({ id, web, win = null, onGone = () => {}, named = true 
     {error && <p role="alert" className="oh-web-no">{error}</p>}
     {her.step < HIS && <><h4>What you know of her</h4><Learned key={her.id} her={her} busy={busy || locked} write={write} />{win}</>}
     {her.step >= HIS && <Husband her={her} web={web} />}
-    {her.step >= HIS && <><h4>What she does for you</h4><Does her={her} web={web} /><Runs her={her} web={web} /></>}
+    {her.step >= HIS && <><h4>What she does for you</h4><Does her={her} web={web} /><Month her={her} web={web} /><Ask key={her.id} her={her} web={web} /><Runs her={her} web={web} /></>}
     {her.step >= HIS && !locked && along.length > 0 && <div className="oh-web-chips">{along.map((one) => <button type="button" key={one.id} className="oh-web-chip" onClick={() => askForScene({ with: [her.name, one.name] })}>{"See her with"} <span data-no-translate>{one.name}</span></button>)}</div>}
     <h4>What is she to you?</h4>
     <div className="oh-web-chips">

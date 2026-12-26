@@ -73,7 +73,7 @@ const womanRow = (raw, classes) => {
   return {
     id, name, class: Object.hasOwn(DOORS, raw.class) || classes.some((one) => one.id === raw.class) ? raw.class : "", level, place: placeRow(raw.place), by: clean(raw.by, 60) === id ? "" : clean(raw.by, 60), on: day(raw.on),
     warmth: Math.round(Math.max(0, Math.min(100, Number(raw.warmth) || 0)) * 10) / 10, ...(day(raw.today?.date) ? { today: { date: raw.today.date, gained: Math.max(0, Number(raw.today.gained) || 0) } } : {}),
-    ...(raw.husband === "lives" ? { husband: "lives" } : {}),
+    ...(raw.husband === "lives" ? { husband: "lives" } : {}), ...(day(raw.favour?.date) ? { favour: { date: raw.favour.date, what: clean(raw.favour.what, 160) } } : {}),
     learned: Object.fromEntries(LEARNED.map((key) => [key, clean(raw.learned?.[key], 200)]).filter(([, said]) => said)), ...(job ? { job, jobSince: day(raw.jobSince), ...((job === "introduce" || raw.all === true) && raw.brings && raw.brings !== "beside" && (raw.brings === "up" || Object.hasOwn(DOORS, raw.brings)) ? { brings: raw.brings } : {}), ...((job === "introduce" || raw.all === true) && clean(raw.abroad, 60) ? { abroad: clean(raw.abroad, 60) } : {}), ...(job === "rise" && level === 0 && (Object.hasOwn(DOORS, raw.into) || classes.some((one) => one.id === raw.into)) ? { into: raw.into } : {}), ...(job === "rise" && clean(raw.how, 120) ? { how: clean(raw.how, 120) } : {}), ...((job === "watch" || raw.all === true) && clean(raw.watches, 60) ? { watches: clean(raw.watches, 60) } : {}), ...((job === "watch" || raw.all === true) && day(raw.told) ? { told: raw.told } : {}), ...(raw.all === true ? { all: true, ...(day(raw.risen) ? { risen: raw.risen } : {}) } : {}) } : {}),
   };
 };
@@ -293,6 +293,7 @@ export const webMoved = (before, after) => {
     if (!had) { notes.push(`${one.name} is on your web: ${about(now, one)}`); continue; }
     if (about(was, had) !== about(now, one)) notes.push(`${one.name} on your web: ${about(now, one)}`);
     if (one.warmth !== had.warmth) notes.push(`${one.name} is ${one.warmth > had.warmth ? "warmer to" : "less sure of"} you`);
+    if (one.favour?.date !== had.favour?.date && one.favour) notes.push(`${one.name}: ${one.favour.what}`);
     if (JSON.stringify(one.learned) !== JSON.stringify(had.learned)) notes.push(`What you know of ${one.name} changed`);
     if ((one.job || "") !== (had.job || "") || (one.watches || "") !== (had.watches || "")) notes.push(one.job ? `${one.name}: ${JOBS[one.job].toLowerCase()}` : `${one.name} does nothing for you now`);
   }

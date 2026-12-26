@@ -5,16 +5,17 @@
 //
 //   checkUpdates   asking GitHub for a newer version when the game opens and
 //                  while it runs (electron/launchUpdate.cjs, /api/app-update)
-//   countInstall   the one download that counts the install (electron/appFile.cjs)
 //   discordLaunch  the link handler Windows keeps so Discord can start the game
 //                  from a friend's invitation (main.cjs registerDiscordLaunch)
 //
 // It writes them to install-options.json beside the app's data. Anything else
 // (no file: macOS, Linux, an install from before this, a silent update; a file
-// that cannot be read) leaves every one on, as the app always was.
+// that cannot be read) leaves every one on, as the app always was. An older
+// installer's file also has countInstall, a count of installs that is gone: it
+// is not read.
 
 const INSTALL_OPTIONS_FILE = "install-options.json";
-const DEFAULT_INSTALL_OPTIONS = Object.freeze({ checkUpdates: true, countInstall: true, discordLaunch: true });
+const DEFAULT_INSTALL_OPTIONS = Object.freeze({ checkUpdates: true, discordLaunch: true });
 
 const readInstallOptions = (fs, file) => {
   let saved = null;

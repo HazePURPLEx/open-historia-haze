@@ -21263,7 +21263,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         }) : "",
         countryContext: asItBegins ? [skipCountryBlock(asItBegins, homeNow(ledgerWorld), {
           date: state.segmentOrigin, orders: ordersLeft.length > 0,
-        }), skipRegionsBlock(asItBegins, homeNow(ledgerWorld), { date: state.segmentOrigin })].filter(Boolean).join("\n") : "",
+        }), skipRegionsBlock(asItBegins, homeNow(ledgerWorld), { date: state.segmentOrigin, player: normalizeString(bundle.game?.country) })].filter(Boolean).join("\n") : "",
         sinceContext: votesWorld && !context.amend ? sinceLastSkipBlock(votesWorld, { date: state.segmentOrigin }) : "",
         officeContext: state.life && !context.amend ? skipOfficeBlock(ledgerWorld, normalizeString(bundle.game?.country)) : "",
         lifeMix: state.life && !context.amend ? lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan, most: lifeMost }) : null,

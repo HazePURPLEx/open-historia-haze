@@ -51,6 +51,11 @@ export const putAt = (character, id, key, { date = "" } = {}) => {
   const known = !item.slot || item.slot === "accessory" ? withSlot(character, id, place) : character;
   return withItemState(known, id, "worn", { place, date });
 };
+// "Take with you" on a thing's card: into the bag he has on, where he has one and it can go in it; else on him, as ever.
+export const takeWithHim = (character, id, { date = "" } = {}) => {
+  const bag = bagsOnHim(character.possessions).find((item) => item.wearing && item.id !== id), packed = bag ? withItemInside(character, id, bag.id, { date }) : character;
+  return packed === character ? withItemState(character, id, "carried", { date }) : packed;
+};
 // Out of a bag: into his pockets when the bag is with him, else it stays where the bag is.
 export const takeOut = (character, id, { date = "" } = {}) => {
   const item = character.possessions.find((one) => one.id === id);

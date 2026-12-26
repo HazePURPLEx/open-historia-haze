@@ -53,17 +53,62 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // regions/told.js, bodyScreen.js `takeWithHim`, companyDesk.js `startsOn`.
+  {
+    id: "2026-12-three-small-things",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Three small things",
+      items: [
+        "While you lead a country, your Advisor and the story know what is happening in its regions, wherever you live.",
+        "Take with you now puts a thing in the bag you have on, if you're wearing one.",
+        "Start a business opens on something you can afford.",
+      ],
+    }],
+  },
+  // GameUI/makerReady.js, SceneMaker/js/page/seats.js, SceneMaker/js/move/face.js (docs/integration/three-scene-fixes).
+  {
+    id: "2026-12-scenes-sit-and-kiss",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Scenes: a seat, a kiss, and less waiting",
+      items: [
+        "Sitting takes the nearest free seat in the room, not the floor beside it, and getting up puts them in front of it.",
+        "In a kiss with Sophie or Hazel, both mouths stay shut, however long it is.",
+        "The editor opens sooner once you've used it: it gets ready while you play, whenever you leave the mouse and keys alone for a moment.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/figure.js (rests), tools/scene-maker-clothes (docs/integration/looks-130/loose-tee.md).
+  {
+    id: "2026-12-loose-tshirt",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "A T-shirt that hangs like one",
+      items: [
+        "Her T-shirt hangs like real cloth now: it falls from her chest and shoulders, with real folds, instead of going in under them.",
+        "When she sits down, it lies across her lap, over whatever she wears below.",
+        "With her arms folded, you no longer see where her arm ends inside the sleeve.",
+      ],
+    }],
+  },
   // How people look (job 130): SceneMaker/js/people/hands.js (docs/integration/looks-130).
   {
     id: "2026-12-finer-hands",
     kind: "minor",
     date: "2026-12-26",
     banners: [{
-      title: "Finer hands",
+      title: "Finer hands, hairlines and necks",
       items: [
         "Every woman's hands are finer now, Hazel's and Sophie's too: round fingertips, real nails, slimmer fingers and palms.",
+        "Men's hands are finer too: as broad as they were, with round fingertips and squarer nails.",
         "The nails have a shine and a pale edge of their own, on light skin and on dark.",
         "Every pose and every hold is as it was, and so is everybody you've saved.",
+        "Tied-up hair has a soft hairline now, on Hazel and every other woman: fine short hairs run into the skin where there was a hard edge.",
+        "Women have collarbones and a real neck now, where there was a flat sheet of skin.",
       ],
     }],
   },
@@ -152,6 +197,9 @@ const NEW_UPDATES = [
           "Police: you're warned before a march is broken up. Higher up, you're out the same day, or never arrested at all.",
           "Politics, media, fame and the law: more votes, a fairer press, bigger parties, and seized things handed back.",
           "Money, business, crime, an army and science: better loans, more sales, cheaper boroughs, faster research.",
+          "A woman of yours in an army makes all of yours cheaper to keep: 10%, 20% or 30% less, by how high she is.",
+          "Her page says what she did for you this month.",
+          "Once a month you can ask one for something at once: a warrant gone, a story printed, a contract, a loan, a push in a vote, or a shipment.",
         ] },
         { heading: "At home, and from behind", icon: "moon", items: [
           "Tell your wife or a girlfriend about your web. How she takes it is hers, and once she's on board she covers for you, brings friends or comes along.",
@@ -166,6 +214,7 @@ const NEW_UPDATES = [
         { heading: "The European Union", icon: "map", items: [
           "A woman of yours can sit in its Parliament, and a country you've won votes as you ask at Europe's table.",
           "Bring a law for every member, money for a country of yours, sanctions, a new member, or who leads the Commission.",
+          "Win the table and the Parliament, and all of Europe is yours: no member arrests you, puts sanctions on you, or helps another against you.",
         ] },
       ],
       button: "Begin the web",
@@ -198,6 +247,7 @@ const NEW_UPDATES = [
       items: [
         "The game no longer counts visits. Google Analytics and Umami are gone from it and from its guide pages.",
         "It doesn't ask you about it any more, and the switch for it is gone from Settings, General, Privacy.",
+        "The desktop and Android apps no longer download a file to count installs, and the Windows installer doesn't ask about it.",
         "The privacy policy says so too.",
       ],
     }],
