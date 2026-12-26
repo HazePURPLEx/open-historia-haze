@@ -2,8 +2,8 @@
 // Worked out from the flat map's own countries (model.js) and the game's own list of towns (towns.js), so that a country that is new, or has taken
 // land, has its place on the Net at once. The same map always gives the same Net. Pure: no canvas, no page. Kilometres on the flat map.
 import { SYSTEMS } from "../../runtime/net/numbers.js";
-import { areaShape } from "./model.js";
-import { areaOf, inside } from "./geometry.js";
+import { areaShape, provinceAt } from "./model.js";
+import { areaOf, inside, latOf, lngOf } from "./geometry.js";
 
 // A town on an island or a quay can stand just off the land as it is drawn: looked for this far out, and only the towns that matter.
 const REACH_KM = 14, MATTER = 6000;
@@ -106,3 +106,13 @@ export const netPlaces = (model, towns) => {
 // The bend of a long line: its middle, pulled to the north by a seventh of how long it is.
 export const bendOf = (from, to) => ({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 - apart(from, to) / 7 });
 export const alongBend = (from, bend, to, t) => { const u = 1 - t; return { x: u * u * from.x + 2 * u * t * bend.x + t * t * to.x, y: u * u * from.y + 2 * u * t * bend.y + t * t * to.y }; };
+
+// The town he presses at a place on the map, kilometres: { town, country, lng, lat }, or null at sea. `reach`: how near to it counts as pressing a town,
+// and among those the most important is the one he meant; with none that near, the nearest of that country's.
+export const townPressed = (model, towns, x, y, reach) => {
+  const province = provinceAt(model, x, y, reach), country = province && holderAt(model, province, x, y);
+  if (!country || !towns) return null;
+  const away = towns.names.map((_, n) => Math.hypot(towns.x[n] - x, towns.y[n] - y)), holds = (n) => { const on = provinceAt(model, towns.x[n], towns.y[n], REACH_KM); return Boolean(on) && holderAt(model, on, towns.x[n], towns.y[n]) === country; };
+  const order = [...away.keys()], close = order.find((n) => away[n] <= reach && holds(n)), n = close ?? order.sort((a, b) => away[a] - away[b]).find(holds);
+  return n === undefined ? null : { town: towns.names[n], country, lng: lngOf(towns.x[n]), lat: latOf(towns.y[n]) };
+};
