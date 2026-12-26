@@ -56,7 +56,8 @@ const filled = (shape, box, have, need) => {
 };
 
 const placeIn = (country, towns) => {
-  const { shape, main } = country, size = Math.sqrt(shape.near.reduce((sum, ring) => sum + Math.abs(areaOf(ring)), 0) / 2);
+  // (Its size is that of the land it is shown by: Denmark is no giant for having Greenland.)
+  const { shape, main } = country, size = Math.sqrt(shape.near.filter((ring) => within(main, { x: ring[0], y: ring[1] })).reduce((sum, ring) => sum + Math.abs(areaOf(ring)), 0) / 2);
   const many = Math.max(FEWEST, Math.min(MOST, Math.round(6 + size / 230))), gap = size * 0.09, here = towns.filter((town) => within(main, town));
   // (Its first town is where its ring stands: its capital, or the city that comes before it.)
   const hub = here[0] || { x: shape.name[0], y: shape.name[1] };

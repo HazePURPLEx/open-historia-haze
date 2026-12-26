@@ -15,9 +15,11 @@ const FONT = "Figtree, system-ui, sans-serif";
 const UNDER = { [NET_GOLD]: "#241800", [NET_CHAOS]: "#2b0f00" }, LIT = { [NET_GOLD]: "#d9a52f", [NET_CHAOS]: "#e0641f" };
 // The points of light stand on the land and move with it. How far apart, in kilometres, is a power of two, so that on the screen it is always between
 // these many pixels and twice that.
-const LEAST_APART = 4.6, DOT_SHARE = 0.24, TILE = 4;
-// A press of the wheel nearer shows more: how near the lines inside a country begin, and its towns' own size on the screen.
-const INNER_FROM = 0.03, NAME_FROM = 26, GRID_KM = 2226;
+const LEAST_APART = 3.4, DOT_SHARE = 0.23, TILE = 4;
+// "The icons are a bit big for countries like uk, it needs to be a bit cleaner and slick" (HazePURPLEx, 2026-12-26 17:50). What stands on a country goes by
+// how wide that country is on the screen, in pixels: a point of light alone while it is small, then its cities and their lines, its name, and its ring.
+const CITIES_FROM = 40, NAME_FROM = 48, HIS_NAME_FROM = 34, RING_FROM = 52, GRID_KM = 2226;
+export const ringSize = (wide) => (wide < RING_FROM ? 0 : Math.round(between(4.5, 2.6 + wide * 0.036, 8.5) * 2) / 2);
 const TAU = Math.PI * 2;
 const between = (low, value, high) => Math.max(low, Math.min(high, value));
 const dim = (hex, share) => { const part = (at) => Math.round(Number.parseInt(hex.slice(at, at + 2), 16) * share + 8 * (1 - share)).toString(16).padStart(2, "0"); return `#${part(1)}${part(3)}${part(5)}`; };
@@ -52,27 +54,34 @@ export const createNetLayer = () => {
   // --- The rings: drawn once for each way one can look, and stamped ---
   const stamps = new Map();
   const ring = (g, px, py, size, { systems, whole, caught }, view) => {
-    const key = `${size}|${systems.join()}|${caught}|${view.ratio}`, half = size + 7;
+    const key = `${size}|${systems.join()}|${caught}|${view.ratio}`, half = size + 4;
     if (!stamps.has(key)) {
       const stamp = canvasOf(Math.ceil(half * 2 * view.ratio), Math.ceil(half * 2 * view.ratio)), on = stamp.getContext("2d");
       on.setTransform(view.ratio, 0, 0, view.ratio, half * view.ratio, half * view.ratio);
       on.fillStyle = SEA; on.beginPath(); on.arc(0, 0, size + 1.5, 0, TAU); on.fill();
       const thick = size * 0.36, gap = 0.13;
       // (From the top, the way a clock goes.)
-      systems.forEach((use, at) => { const from = (at * TAU) / 6 - TAU / 4; on.strokeStyle = use ? colourFor(use) : QUIET[at]; on.lineWidth = use ? thick + 0.8 : thick; on.beginPath(); on.arc(0, 0, size - thick / 2, from + gap, from + TAU / 6 - gap); on.stroke(); });
-      const middle = caught ? NET_CAUGHT : systems.some(Boolean) ? NET_GOLD : "#bfe9ea", point = systems.some(Boolean) || caught ? size * 0.34 : Math.max(1.1, size * 0.18);
+      systems.forEach((use, at) => { const from = (at * TAU) / 6 - TAU / 4; on.strokeStyle = use ? colourFor(use) : QUIET[at]; on.lineWidth = use ? thick + 0.4 : thick; on.beginPath(); on.arc(0, 0, size - thick / 2, from + gap, from + TAU / 6 - gap); on.stroke(); });
+      const middle = caught ? NET_CAUGHT : systems.some(Boolean) ? NET_GOLD : "#bfe9ea", point = systems.some(Boolean) || caught ? size * 0.28 : Math.max(1, size * 0.17);
       on.fillStyle = middle; on.beginPath(); on.moveTo(0, -point); on.lineTo(point, 0); on.lineTo(0, point); on.lineTo(-point, 0); on.fill();
-      if (whole || caught) { on.strokeStyle = caught ? NET_CAUGHT : NET_GOLD; on.lineWidth = caught ? 2.2 : 1.6; on.beginPath(); on.arc(0, 0, size + 4, 0, TAU); on.stroke(); }
+      if (whole || caught) { on.strokeStyle = caught ? NET_CAUGHT : NET_GOLD; on.lineWidth = caught ? 1.5 : 1; on.beginPath(); on.arc(0, 0, size + 2.5, 0, TAU); on.stroke(); }
       stamps.set(key, stamp);
     }
     g.drawImage(stamps.get(key), px - half, py - half, half * 2, half * 2);
   };
 
   const box = (g, x, y, colour, size) => { g.fillStyle = colour; g.fillRect(x - size / 2, y - size / 2, size, size); };
-  const servers = (g, x, y) => {
-    g.fillStyle = "#191204"; g.fillRect(x - 7, y - 7, 14, 14);
-    g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.strokeRect(x - 7, y - 7, 14, 14);
-    g.fillStyle = NET_GOLD; for (const down of [-4.5, -1, 2.5]) g.fillRect(x - 4.5, y + down, 9, 2);
+  // A point of light, for a country too small for a ring.
+  const light = (g, x, y, { held, caught }) => {
+    g.fillStyle = SEA; g.beginPath(); g.arc(x, y, held || caught ? 3.4 : 2.4, 0, TAU); g.fill();
+    g.fillStyle = caught ? NET_CAUGHT : held ? NET_GOLD : "#8fd3d4"; g.beginPath(); g.arc(x, y, held || caught ? 2.2 : 1.4, 0, TAU); g.fill();
+    if (caught) { g.strokeStyle = NET_CAUGHT; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, 5, 0, TAU); g.stroke(); }
+  };
+  // `half`: half as wide as it is.
+  const servers = (g, x, y, half) => {
+    g.fillStyle = "#191204"; g.fillRect(x - half, y - half, half * 2, half * 2);
+    g.strokeStyle = "#fff"; g.lineWidth = 1; g.strokeRect(x - half, y - half, half * 2, half * 2);
+    g.fillStyle = NET_GOLD; for (const down of [-0.5, 0, 0.5]) g.fillRect(x - half * 0.55, y + down * half - half * 0.13, half * 1.1, half * 0.26);
   };
 
   // The whole world's land in one path, from far off, and its coasts and borders in another, each of them once; kept with the model.
@@ -112,7 +121,7 @@ export const createNetLayer = () => {
     for (const [name, one] of his) {
       const country = model.country.get(name), place = places?.countries.get(name);
       if (!country || !seen(country.shape.box, view)) continue;
-      const path = landPath(country.shape, far), lay = (colour, over) => { g.fillStyle = dots(g, LIT[colour] || dim(colour, 0.86), UNDER[colour] || dim(colour, 0.16), view); g.fill(over); };
+      const wide = (place?.size || 0) * view.k, path = landPath(country.shape, far), lay = (colour, over) => { g.fillStyle = dots(g, LIT[colour] || dim(colour, 0.86), UNDER[colour] || dim(colour, 0.16), view); g.fill(over); };
       if (risk) { if (one.held || one.notice > 0) lay(noticeColour(one.notice), path); }
       else if (one.held && (one.whole || place)) {
         g.save(); g.clip(path);
@@ -127,7 +136,7 @@ export const createNetLayer = () => {
         g.restore();
       }
       const edge = one.caught ? NET_CAUGHT : risk ? (one.held || one.notice > 0 ? noticeColour(one.notice) : "") : one.held ? (one.systems.every((use) => use === "chaos") ? NET_CHAOS : NET_GOLD) : "";
-      if (edge) { g.strokeStyle = edge; g.lineWidth = (one.caught ? 2.4 : 1.4) * px; g.stroke(path); }
+      if (edge) { g.strokeStyle = edge; g.lineWidth = (one.caught ? between(1.1, wide / 60, 1.8) : between(0.6, wide / 110, 1.2)) * px; g.stroke(path); }
     }
 
     // The lines: neighbours to each other, the towns of each country, and the long ones across the world.
@@ -136,61 +145,64 @@ export const createNetLayer = () => {
     if (!places) return;
     const stroke = (pairs, colour, alpha, wide) => { g.strokeStyle = colour; g.globalAlpha = alpha; g.lineWidth = wide; g.beginPath(); for (const [from, to] of pairs) { const [x0, y0] = at(from), [x1, y1] = at(to); if (Math.max(x0, x1) < 0 || Math.min(x0, x1) > width || Math.max(y0, y1) < 0 || Math.min(y0, y1) > height) continue; g.moveTo(x0, y0); g.lineTo(x1, y1); } g.stroke(); g.globalAlpha = 1; };
     const shown = [...places.countries.values()].filter(({ name }) => seen(model.country.get(name).shape.box, view));
-    stroke(places.between, LINE, 0.4, 1);
-    if (view.k > INNER_FROM) stroke(shown.flatMap(({ links }) => links), LINE, 0.5, 1);
+    // (How big the small things are, by how near he is.)
+    const nearer = between(0, Math.log2(view.k / 0.04) / 4, 1), roomy = shown.filter(({ size }) => size * view.k >= CITIES_FROM);
+    stroke(places.between, LINE, 0.24, 1);
+    stroke(roomy.flatMap(({ links }) => links), LINE, 0.34, 1);
     for (const { from, to, system } of places.far) {
       const bend = bendOf(from, to), [x0, y0] = at(from), [xb, yb] = at(bend), [x1, y1] = at(to);
-      g.strokeStyle = LINES[system]; g.globalAlpha = 0.8; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(xb, yb, x1, y1); g.stroke(); g.globalAlpha = 1;
-      ways.push({ from, bend, to, many: 1, colour: WHITE, size: 3, every: 16000 });
+      g.strokeStyle = LINES[system]; g.globalAlpha = 0.55; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(xb, yb, x1, y1); g.stroke(); g.globalAlpha = 1;
+      ways.push({ from, bend, to, many: 1, colour: WHITE, size: 2.2, every: 16000 });
     }
-    places.between.forEach(([from, to], n) => { if (n % 4 === 0) ways.push({ from, bend: { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }, to, many: 1, colour: WHITE, size: 2.5, every: 9000 }); });
+    places.between.forEach(([from, to], n) => { if (n % 6 === 0) ways.push({ from, bend: { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }, to, many: 1, colour: WHITE, size: 1.8, every: 9000 }); });
     // Money on its way home: from the city a system he siphons is in to where his money goes.
     const home = net?.home ? (([x, y]) => ({ x, y }))(placeOf(...net.home)) : null;
     if (home && !risk) for (const [name, one] of his) one.systems.forEach((use, n) => {
       const from = use === "siphon" && places.countries.get(name)?.sites[n];
       if (!from) return;
       const bend = bendOf(from, home), [x0, y0] = at(from), [xb, yb] = at(bend), [x1, y1] = at(home);
-      g.strokeStyle = NET_GOLD; g.globalAlpha = 0.55; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(xb, yb, x1, y1); g.stroke(); g.globalAlpha = 1;
-      ways.push({ from, bend, to: home, many: 4, colour: NET_GOLD, size: 5, every: 7000 });
+      g.strokeStyle = NET_GOLD; g.globalAlpha = 0.42; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(xb, yb, x1, y1); g.stroke(); g.globalAlpha = 1;
+      ways.push({ from, bend, to: home, many: 3, colour: NET_GOLD, size: 2.6 + nearer * 1.4, every: 7000 });
     });
 
     // The cities: a small square in its system's colour, gold where that system is his.
-    const small = between(1.8, 1.6 + Math.log2(view.k / 0.04) * 0.9, 6);
-    for (const { name, nodes } of shown) {
+    const small = 1.6 + nearer * 2.6;
+    for (const { name, nodes } of roomy) {
       const one = his.get(name);
       for (let n = 1; n < nodes.length; n += 1) {
         const [x, y] = at(nodes[n]);
         if (x < 0 || y < 0 || x > width || y > height) continue;
         const system = (n - 1) % 6, use = n <= 6 && !risk ? one?.systems[system] : "";
-        box(g, x, y, use ? colourFor(use) : NET_SYSTEMS[system].colour, use ? small * 1.7 : small);
+        box(g, x, y, use ? colourFor(use) : NET_SYSTEMS[system].colour, use ? small * 1.35 : small);
       }
     }
 
     // The rings, the ones that matter first: one that would stand on another waits until he is nearer.
     const order = (one) => (one.his ? (one.his.caught ? 4e4 : 2e4) : 0) + one.size, rings = [];
     for (const one of shown.map((place) => ({ ...place, his: his.get(place.name) })).sort((a, b) => order(b) - order(a))) {
-      const [x, y] = at(one.hub), size = Math.round(between(5.5, 3.6 + Math.log2(1 + one.size * view.k * 0.5), 13) * 2) / 2 + (one.his?.held ? 1 : 0);
-      if (x < -20 || y < -20 || x > width + 20 || y > height + 20 || rings.some((other) => Math.hypot(other.x - x, other.y - y) < other.size + size + 1)) continue;
-      rings.push({ x, y, size, one });
+      const [x, y] = at(one.hub), wide = one.size * view.k, size = ringSize(wide), round = size || 2;
+      if (x < -20 || y < -20 || x > width + 20 || y > height + 20 || rings.some((other) => Math.hypot(other.x - x, other.y - y) < other.round + round + 2)) continue;
+      rings.push({ x, y, size, round, wide, one });
     }
     const none = standsIn(null);
-    for (const { x, y, size, one } of rings) {
+    for (const { x, y, size, round, one } of rings) {
       const own = one.his || none;
-      ring(g, x, y, size, own, view);
-      // (On his way in: a wide ring of gold round it.)
-      if (own.coming) { g.strokeStyle = NET_GOLD; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, size + 15, 0, TAU); g.stroke(); }
+      if (size) ring(g, x, y, size, own, view); else light(g, x, y, own);
+      // (On his way in: a thin ring of gold round it.)
+      if (own.coming) { g.strokeStyle = NET_GOLD; g.lineWidth = 1; g.beginPath(); g.arc(x, y, round + 5, 0, TAU); g.stroke(); }
     }
     const stands = (net?.servers || []).filter(({ at: spot }) => Array.isArray(spot)).map(({ at: spot }) => { const [x, y] = placeOf(...spot); return at({ x, y }); });
-    for (const [x, y] of stands) servers(g, x, y);
+    const rack = 3.2 + nearer * 2.3;
+    for (const [x, y] of stands) servers(g, x, y, rack);
 
     // The names, under the rings, where there is room for them.
-    g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 3.5; g.strokeStyle = SEA;
-    const taken = [...off, ...rings.map(({ x, y, size }) => [x - size, y - size, x + size, y + size]), ...stands.map(([x, y]) => [x - 8, y - 8, x + 8, y + 8])];
-    for (const { x, y, size, one } of rings) {
-      if (!one.his && one.size * view.k < NAME_FROM) continue;
+    g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 3; g.strokeStyle = SEA;
+    const taken = [...off, ...rings.map(({ x, y, round }) => [x - round, y - round, x + round, y + round]), ...stands.map(([x, y]) => [x - rack, y - rack, x + rack, y + rack])];
+    for (const { x, y, round, wide, one } of rings) {
+      if (!one.his?.caught && wide < (one.his ? HIS_NAME_FROM : NAME_FROM)) continue;
       const caught = one.his?.caught, text = caught ? `${names(one.name)}, caught you` : names(one.name);
-      g.font = `600 13px ${FONT}`;
-      const half = g.measureText(text).width / 2 + 3, down = y + size + (caught || one.his?.whole ? 14 : 11), own = [x - half, down - 8, x + half, down + 8];
+      g.font = `600 12px ${FONT}`;
+      const half = g.measureText(text).width / 2 + 3, down = y + round + (caught || one.his?.whole || one.his?.coming ? 12 : 9.5), own = [x - half, down - 7, x + half, down + 7];
       if (taken.some((other) => own[0] < other[2] && own[2] > other[0] && own[1] < other[3] && own[3] > other[1])) continue;
       taken.push(own);
       g.strokeText(text, x, down); g.fillStyle = caught ? "#ff9b92" : one.his?.held ? "#ffd977" : WHITE; g.fillText(text, x, down);
