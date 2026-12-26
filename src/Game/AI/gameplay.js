@@ -417,7 +417,7 @@ import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerPar
 import { appearanceText, withTraining } from "../../runtime/appearance.js";
 import { cardLineOf, datingLikesLine, groupLooksLine, hisLooksLine, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withTextLeft, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { groupPlanLine, readTextAnswer, settledPlan, textAskLines, withTextAnswer } from "../../runtime/phoneReplies.js";
-import { groupLines, groupOf, normalizeDating, readGroupAnswer, withDates, withGroupLeft, withGroupMessages } from "../../runtime/phoneGroups.js";
+import { groupEndsWithHis, groupLines, groupOf, normalizeDating, readGroupAnswer, withDates, withGroupLeft, withGroupMessages } from "../../runtime/phoneGroups.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
@@ -15380,7 +15380,7 @@ export const answerPhoneGroup = async ({ id, text, signal, again = false } = {})
   const date = normalizeString(bundle.game?.gameDate);
   const round = Number(bundle.game?.round) || 0;
   if (!message || !groupOf(bundle.world?.phone, id)) throw new Error("There is nothing to send, or no such group.");
-  await mutateWorldState((latest) => (again && endsWithHis(groupOf(latest.phone, id), message) ? null : { ...latest, phone: withGroupMessages(normalizePhone(latest.phone), id, [{ from: "player", text: message, date, round, waits: true }]) }));
+  await mutateWorldState((latest) => (again && groupEndsWithHis(groupOf(latest.phone, id), message) ? null : { ...latest, phone: withGroupMessages(normalizePhone(latest.phone), id, [{ from: "player", text: message, date, round, waits: true }]) }));
   const leftOnRead = async () => {
     await mutateWorldState((latest) => (leftCampaign(campaign) ? null : { ...latest, phone: withGroupLeft(normalizePhone(latest.phone), id) }));
     return { replied: false };

@@ -1,7 +1,7 @@
 // Group chats, calls, photos and the dating app (the phone plan, HazePURPLEx, 2026-12-16).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { datesToSee, groupLines, groupOf, normalizeDating, readGroupAnswer, withDateSeen, withDates, withGroupLeft, withGroupMessages, withGroupRead, withNewGroup } from "./phoneGroups.js";
+import { datesToSee, groupEndsWithHis, groupLines, groupOf, normalizeDating, readGroupAnswer, withDateSeen, withDates, withGroupLeft, withGroupMessages, withGroupRead, withNewGroup } from "./phoneGroups.js";
 import { normalizePhone, pastWithHimLine, phoneTextsPromptBlock, textThreadLines, textThreadWith, waitingOnHim, withText } from "./phoneTexts.js";
 import { settledPlan, textAskLines, withTextAnswer } from "./phoneReplies.js";
 import { withMatch } from "./phoneLife.js";
@@ -75,6 +75,9 @@ test("his message to a group waits until any of them answer, or all of them read
   assert.equal(last(asked).waits, true, "closed there, it still waits when the game is opened again");
   assert.equal(groupOf(withGroupMessages(asked, "g1", [{ from: "Nell Draycott", text: "after ten", date: DAY, round: 3 }]), "g1").messages.some((message) => message.waits), false, "one answer is the group's");
   assert.equal(last(withGroupLeft(asked, "g1")).waits, undefined);
+  const long = "Friday, ".repeat(400), kept = withGroupMessages(begun, "g1", [{ ...his, text: long }]);
+  assert.ok(groupEndsWithHis(groupOf(asked, "g1"), "Friday?")); assert.ok(groupEndsWithHis(groupOf(kept, "g1"), long) && groupEndsWithHis(groupOf(kept, "g1"), last(kept).text), "a long one asked about again is known too");
+  assert.ok(!groupEndsWithHis(groupOf(asked, "g1"), "Saturday?"));
   const plain = withGroupMessages(begun, "g1", [his]);
   assert.equal(groupLines(groupOf(asked, "g1")), groupLines(groupOf(plain, "g1")));
   assert.equal(phoneTextsPromptBlock({ phone: asked }, { round: 3 }), phoneTextsPromptBlock({ phone: plain }, { round: 3 }), "the AI reads the same words either way");

@@ -20,6 +20,7 @@ export const GROUP_SHOWN = 40;
 export const DATING_LOOKING = Object.freeze(["women", "men", "everyone"]);
 const DATING_KEPT = 120;
 
+const TEXT_MOST = 1200;
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 400) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
 const fold = (value) => clean(value, 120).toLocaleLowerCase();
@@ -30,7 +31,7 @@ const normalizeGroup = (raw) => {
   const id = clean(raw?.id, 40);
   if (!id || members.length < 2) return null;
   const messages = list(raw?.messages).map((message, index, all) => {
-    const text = String(message?.text ?? "").trim().slice(0, 1200);
+    const text = String(message?.text ?? "").trim().slice(0, TEXT_MOST);
     const from = message?.from === "player" ? "player" : members.find((name) => fold(name) === fold(message?.from)) || "";
     return text && from ? { from, text, date: isGameDate(message.date) ? message.date : "", round: whole(message.round), ...(clean(message.plan, 60) ? { plan: clean(message.plan, 60) } : {}), ...(message.waits === true && from === "player" && index === all.length - 1 ? { waits: true } : {}) } : null;
   }).filter(Boolean).slice(-GROUP_MESSAGES_MOST);
@@ -51,6 +52,8 @@ export const withGroupMessages = (phone, id, messages) => {
   const next = [...group.messages, ...messages];
   return put(phone, { ...group, messages: next, readTo: messages.at(-1)?.from === "player" ? next.length : group.readTo });
 };
+// Whether it ends with these words of his, as a group keeps them: longer ones than a private message does.
+export const groupEndsWithHis = (group, text) => { const last = group?.messages?.at(-1); return last?.from === "player" && last.text.trim() === String(text ?? "").trim().slice(0, TEXT_MOST).trim(); };
 // His last message there, read by all of them and left at that.
 export const withGroupLeft = (phone, id) => { const group = groupOf(phone, id); return group ? put(phone, { ...group, messages: group.messages.map(({ waits: _over, ...message }) => message) }) : phone; };
 export const groupLines = (group, { player = "him", most = GROUP_SHOWN } = {}) => list(group?.messages).slice(-most)
