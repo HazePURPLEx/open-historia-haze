@@ -1105,6 +1105,14 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **How:** Hazel or Sophie, Weight at its most: a ragged patch of lighter skin under the chin.
 - **State:** FIXED on `heads/heavy-neck` `c1d77c96`, Claude F, 26 Dec 09:38: our neck is drawn in sooner under the head. Looked at on both, at the heaviest, thickest and shortest; 50 near tests pass.
 
+### B-497 · P2 · Hazel has a black collar of hair on her throat with Shoulder length
+- **How:** The look editor, Hazel, Clothes, Hair, Shoulder length, from the front. On our own face it is hidden inside the neck.
+- **State:** Claude I has it, 26 Dec 10:01.
+
+### B-498 · P3 · A black tuft at the nape with the Pixie cut, on Hazel and on our own face
+- **How:** The same, Pixie cut, from behind.
+- **State:** Claude I has it, 26 Dec 10:01.
+
 ## Reworks he has asked for
 
 ### B-129 · P1 · His bills go unpaid while he has a fortune in cash
