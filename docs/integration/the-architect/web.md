@@ -1,6 +1,6 @@
 # The Architect's web, as records (part 1)
 
-`src/runtime/theWeb.js`: who is on it, what he says each is, how far he is with her, and what works for him where. **Nothing of it is seen yet:** the page, the texts to the AI and what each door does are the other parts. The plan is `docs/integration/the-architect/plan.md` on the branch `plan/architect`.
+`src/runtime/theWeb.js`: who is on it, what he says each is, how far he is with her, and what works for him where. The page, the texts to the AI and what each door does are the other parts, all built since ([page.md](page.md), [works.md](works.md) and the doors' own pages here). The plan is `docs/integration/the-architect/plan.md` on the branch `plan/architect`.
 
 ## For whoever builds on it
 
@@ -27,5 +27,5 @@
 ## Not settled
 
 - **A third woman** at one door in one place adds nothing more: the plan says a second makes it half as strong again, and no more than that. One figure, if the planner means otherwise.
-- **An affair that was found out** counts as over, as everywhere in the game today. Part 5 has him choose.
+- **An affair that was found out** counted as over when this was written; since part 5 he chooses ([at-home.md](at-home.md)).
 - Whether somebody is a woman is on no record of the game, so nothing checks it: he puts there whom he likes.

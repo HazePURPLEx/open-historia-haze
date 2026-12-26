@@ -1,6 +1,6 @@
 # His own bars, job 1: the record
 
-25 December 2026, Claude L, on `game/stats-bars`. The plan is on `plan/your-stats`. This is the first of its jobs: what the bars are, what they come to, and how something he did is counted. **Nothing in the game uses it yet and he sees nothing new:** jobs 2 to 6 do that.
+25 December 2026, Claude L, on `game/stats-bars`. The plan is on `plan/your-stats`. This is the first of its jobs: what the bars are, what they come to, and how something he did is counted. Nothing in the game used it yet when this was written: jobs 2 to 6 did that, and all are in since (below).
 
 All of it is in `src/runtime/yourStats.js`, every number of the plan's tables with it.
 

@@ -21,4 +21,4 @@ The Confidential network's form, "Open a door", "Help her up", and choosing the 
 ## Weak
 
 - Played with a pretend AI: a text and one beat of a scene. A call, a present and a real AI: not tried.
-- A new affair's night is still filed as "single" for a woman whose husband stands only on her card. Part 5.
+- A new affair's night was still filed as "single" for a woman whose husband stands only on her card: put right by part 5 ([at-home.md](at-home.md)).

@@ -9,7 +9,7 @@ Write it for a person, not a machine: plain words, short sentences, no file path
 ```markdown
 # <Topic>: <what this piece of work is>
 
-**Date · agent · branch · commit.** Built on trunk `<commit>` (check it with `git ls-remote origin fix-advisor-integration`).
+**Date · agent · branch · commit.** Built on `try/editor` `<commit>` (check it with `git ls-remote origin try/editor`).
 
 ## For the owner
 Two to five plain sentences: what a player can now do or see, and anything waiting on him.
