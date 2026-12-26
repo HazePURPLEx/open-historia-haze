@@ -60,10 +60,23 @@ export function throughNeck(hung, body, root, tris) {
 /** Hair that rests on her goes where that goes, not where her head goes: or with her head turned it is drawn through what it lay on. So from the chin down it follows, more and more, the bones that what is
  *  under it follows; asked at the corners of small boxes and evened out between them, so that locks stay whole. `skins`: [{ pos, I, W }], four bones to a point; `I`, `W`: the hair's own; `as`: which bone stands
  *  for which (an arm goes up from under it). Gives back the hair's new bones, in small steps as above. */
-export function* following(hair, top, skins, I, W, as, tris, head) {
+/** The middle of a plait at each height, for each point of it (n × 3): the whole width of it goes the same way, or it folds over itself where one side of it lies on her neck and the other on her shoulder.
+ *  Plaits are what hangs lowest; one at each side, or one alone. What is no part of one stays where it is. */
+const SLICE = .012;
+export function middles(hair, of) {
+  const n = of.length, low = new Float32Array(n).fill(9), high = new Float32Array(n).fill(-9), side = new Float32Array(n), many = new Uint32Array(n), out = Float32Array.from(hair); let least = 9;
+  for (let i = 0; i < n; i++) { const l = of[i], y = hair[i * 3 + 1]; low[l] = Math.min(low[l], y); high[l] = Math.max(high[l], y); side[l] += hair[i * 3]; many[l]++; if (y < least) least = y; }
+  const hangs = (l) => low[l] < least + .14, which = (l) => (side[l] / many[l] < 0 ? 0 : 1), sum = [new Map(), new Map()];
+  for (let i = 0; i < n; i++) { const l = of[i]; if (!hangs(l)) continue; const m = sum[which(l)], q = Math.round(hair[i * 3 + 1] / SLICE), v = m.get(q) ?? [0, 0, 0]; v[0] += hair[i * 3]; v[1] += hair[i * 3 + 2]; v[2]++; m.set(q, v); }
+  const mid = sum.map((m) => (q) => { let x = 0, z = 0, w = 0; for (let k = -2; k <= 2; k++) { const v = m.get(q + k); if (v) { const s = 3 - Math.abs(k); x += v[0] / v[2] * s; z += v[1] / v[2] * s; w += s; } } return [x / w, z / w]; }), known = [new Map(), new Map()], at = (s, q) => { let v = known[s].get(q); if (!v) known[s].set(q, v = mid[s](q)); return v; };
+  for (let i = 0; i < n; i++) { const l = of[i]; if (!hangs(l)) continue; const s = which(l), y = hair[i * 3 + 1] / SLICE, q = Math.floor(y), a = at(s, q), b = at(s, q + 1), k = y - q; out[i * 3] = a[0] * (1 - k) + b[0] * k; out[i * 3 + 2] = a[1] * (1 - k) + b[1] * k; }
+  return out;
+}
+/** `plaited`: it is one plait or two. */
+export function* following(hair, top, skins, I, W, as, tris, head, plaited = false) {
   // (Only locks that come down to her shoulders: a lock that ends above them goes with her head, whole.)
   const of = ends(tris, hair.length / 3), down = new Float32Array(hair.length / 3).fill(9); for (let i = 0; i < of.length; i++) down[of[i]] = Math.min(down[of[i]], hair[i * 3 + 1]);
-  const HIGH = top + .16, LONG = .26, UNDER = top - .02, rests = Float32Array.from({ length: hair.length / 3 }, (_, i) => ease((HIGH - hair[i * 3 + 1]) / LONG) * ease((top + .03 - down[of[i]]) / .07));
+  const from = plaited ? middles(hair, of) : hair, HIGH = top + .16, LONG = .26, UNDER = top - .02, rests = Float32Array.from({ length: hair.length / 3 }, (_, i) => ease((HIGH - hair[i * 3 + 1]) / LONG) * ease((top + .03 - down[of[i]]) / .07));
   const out = { I: Uint8Array.from(I), W: Uint8Array.from(W) }, box = .035, STEP = .03, at = new Map(), corners = new Map(), NB = as.length, sum = new Float64Array(NB); let low = Infinity, high = -Infinity; for (let i = 0; i < rests.length; i++) if (rests[i] > 0) { const y = hair[i * 3 + 1]; if (y < low) low = y; if (y > high) high = y; }
   if (!(high > low)) return out;
   skins.forEach(({ pos }, s) => { for (let i = 0; i < pos.length; i += 3) { const y = pos[i + 1]; if (y < low - .1 || y > high + .1) continue; const k = key(Math.floor(pos[i] / box), Math.floor(y / box), Math.floor(pos[i + 2] / box)); let l = at.get(k); if (!l) at.set(k, l = []); l.push(s, i); } }); yield;
@@ -74,7 +87,7 @@ export function* following(hair, top, skins, I, W, as, tris, head) {
     const r = []; for (let e = 0; e < NB; e++) if (sum[e] > all * .004) r.push(e, sum[e] / all); return r; };
   const own = new Float64Array(NB), used = []; let n = 0; const give = (g, v) => { if (!own[g]) used.push(g); own[g] += v; };
   for (let i = 0; i < rests.length; i++) {
-    const f = rests[i]; if (!(f > 0)) continue; const x = hair[i * 3] / STEP, y = hair[i * 3 + 1] / STEP, z = hair[i * 3 + 2] / STEP, a = Math.floor(x), b = Math.floor(y), e = Math.floor(z); let all = 0; for (const g of used) own[g] = 0; used.length = 0;
+    const f = rests[i]; if (!(f > 0)) continue; const x = from[i * 3] / STEP, y = from[i * 3 + 1] / STEP, z = from[i * 3 + 2] / STEP, a = Math.floor(x), b = Math.floor(y), e = Math.floor(z); let all = 0; for (const g of used) own[g] = 0; used.length = 0;
     for (let q = 0; q < 8; q++) { const u = q & 1, v = q >> 1 & 1, w = q >> 2, k = key(a + u, b + v, e + w); let r = corners.get(k); if (r === undefined) { corners.set(k, r = corner(a + u, b + v, e + w)); if (!(++n & 15)) yield; } if (!r) continue; const s = (u ? x - a : 1 - x + a) * (v ? y - b : 1 - y + b) * (w ? z - e : 1 - z + e); all += s; for (let t = 0; t < r.length; t += 2) give(r[t], r[t + 1] * s); }
     if (!(all > 0)) continue; for (const g of used) own[g] *= f / all; give(head, 1 - f);
     let left = 0; for (let t = 0; t < 4; t++) { let m = used[0]; for (const g of used) if (own[g] > own[m] || (own[g] === own[m] && g < m)) m = g; out.I[i * 4 + t] = m; left += own[m]; sum[t] = own[m]; own[m] = 0; } let rest = 255; for (let t = 3; t > 0; t--) rest -= out.W[i * 4 + t] = Math.round(sum[t] / left * 255); out.W[i * 4] = rest; if (!(i & 1023)) yield;

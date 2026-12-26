@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack, withFaces } from "./data.js"; import { Figure, Tie } from "./figure.js"; import { shorter, layDown } from "./nape.js"; import { fitHead, WHOLE_HEADS } from "./heads.js";
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack, withFaces } from "./data.js"; import { Figure, Tie } from "./figure.js"; import { collarDown, shorter, layDown, without } from "./nape.js"; import { fitHead, WHOLE_HEADS } from "./heads.js";
 const dir = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)); globalThis.fetch = async (f) => new Response(fs.readFileSync(dir + f));
 const body = async (who, much) => new Figure(shorter(withFaces(await openPack(`${who}.bin`), await openPack(`${who}.faces.bin`)), much));
 const root = (f) => f.joints[f.data.meta.bones.indexOf("neck01") * 6 + 1];
@@ -31,4 +31,9 @@ for (const [who, keys] of [["her", ["tee", "jumper", "dress", "evening"]], ["him
       const [a, b] = over.map((l) => l.sort((p, q) => p - q)[Math.floor(l.length * .9)]); assert.ok(over[0].length > 4 && b < .0065 && b < a * .8, `${key} ${JSON.stringify(shape)}: ${a} ${b}`);
     }
   }
+});
+for (const [key, has] of [["her.shirt", true], ["him.polo", true], ["him.shirt", true], ["him.hoodie", false]]) test(`${key}: ${has ? "the edge of its collar comes down on to the shirt, once, and hair isn't laid on that edge" : "it has no collar to bring down, and stays as it was made"}`, async () => {
+  const d = await openPack(`${key}.bin`), tri = Uint32Array.from(d.I, (v) => d.V[v]), was = d.pos.slice(); collarDown(d, tri); const moved = []; for (let i = 0; i < was.length / 3; i++) { const m = Math.hypot(...[0, 1, 2].map((c) => d.pos[i * 3 + c] - was[i * 3 + c])); if (m > 1e-5) moved.push(i); assert.ok(m < .016, `${m}`); }
+  if (!has) { assert.equal(moved.length, 0); return; } assert.ok(moved.length > 20 && moved.length < was.length / 3 * .2, `${moved.length}`); for (const i of moved) assert.ok(d.free[i >> 3] & (1 << (i & 7)) && d.lip.includes(i));
+  const now = d.pos.slice(); collarDown(d, tri); assert.deepEqual(d.pos, now); const hair = without(d.pos, d.lip); assert.ok(d.lip.every((i) => hair[i * 3 + 1] === -9) && d.pos.every((v, i) => v === now[i]));
 });
