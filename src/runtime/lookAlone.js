@@ -4,6 +4,7 @@
 import { ageOn } from "./ages.js";
 import { realPolitician } from "./inPower/index.js";
 import { sceneGate } from "./sceneGate.js";
+import { supplierNamed } from "./turf/supplierList.js";
 
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -26,10 +27,10 @@ export const canEditLook = (world, name, date, { born = "" } = {}) => {
 export const canEditOwnLook = (born, date) => { const age = ownAge(born, date); return { shown: age === null || age >= 18, ready: age !== null && age >= 18, why: age === null ? OWN_AGE_FIRST : "" }; };
 
 const madeOf = (one) => { try { return typeof one?.what === "string" ? JSON.parse(one.what) : one?.what || null; } catch { return null; } };
-// Which of the two they are drawn as: as he made them before; "her" for a woman who is his by the records; else "" and he is asked.
+// Which of the two they are drawn as: as he made them before; "her" for a woman who is his by the records; one of the six suppliers as they are; else "" and he is asked.
 export const drawnAs = (made, name, { hers = false } = {}) => {
   const was = list(made).map(madeOf).find((what) => (what?.who === "her" || what?.who === "him") && fold(what.npc) && fold(what.npc) === fold(name));
-  return was?.who || (hers ? "her" : "");
+  return was?.who || (hers ? "her" : "") || supplierNamed(name)?.who || "";
 };
 // What the maker begins with (sceneMoves.js hereNow gives how they look): only them.
 export const aloneIn = (here, who) => (who === "him" ? { him: here.him, her: [{ away: true }] } : { him: { away: true }, her: list(here.her).slice(0, 1) });

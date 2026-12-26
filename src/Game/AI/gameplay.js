@@ -410,6 +410,7 @@ import { actionsLeft, hisRecordsBlock, laterPartRule, splitHisLines } from "../.
 import { settleFights } from "../../runtime/turf/ground.js";
 import { bossBlock, streetsBlock } from "../../runtime/turf/told.js";
 import { settleTrade } from "../../runtime/turf/trade.js";
+import { settleSuppliers } from "../../runtime/turf/suppliers.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { appearanceText, withTraining } from "../../runtime/appearance.js";
@@ -11360,7 +11361,10 @@ const applySimulationResult = async ({
     {
       const won = settleFights(worldWithImpacts, normalizeString(nextGame.gameDate));
       worldWithImpacts = won.world;
-      if (won.notes.length) logDebugEvent("turn", `Turf: ${won.notes.join("; ")}.`, undefined, { verbose: true });
+      // (And the suppliers' businesses he was fighting for: runtime/turf/suppliers.js.)
+      const suppliers = settleSuppliers(worldWithImpacts, normalizeString(nextGame.gameDate));
+      worldWithImpacts = suppliers.world;
+      if (won.notes.length + suppliers.notes.length) logDebugEvent("turn", `Turf: ${[...won.notes, ...suppliers.notes].join("; ")}.`, undefined, { verbose: true });
     }
     // What his turf pays him over the period, while held or contested (runtime/warlordsLedger.js turfPaymentsFor),
     // in cash, into his wallet or the identity's that runs it, paid by the game as wages are.

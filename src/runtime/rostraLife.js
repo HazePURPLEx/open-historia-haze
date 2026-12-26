@@ -19,6 +19,7 @@ import { companyVentures, isPlace, normalizeVentures, reachOf, unitOf } from "./
 import { managerRules, managersOf } from "./socialManager.js";
 import { normalizeDeals } from "./deals.js";
 import { statsAtWork, withReason } from "./yourStats.js";
+import { supplierNamed } from "./turf/supplierList.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLocaleLowerCase();
@@ -54,7 +55,8 @@ export const rostraAccounts = (world, country) => {
 const KNOWS = Object.freeze({ known: "knows him", talking: "he and they are getting to know each other", dating: "they are dating him", girlfriend: "his girlfriend", wife: "his wife", ex: "his ex", friend: "his friend", family: "his family" });
 export const ROSTRA_PEOPLE_MOST = 24;
 export const rostraPeopleOf = (world, { date = "" } = {}) => list(world?.circle?.people)
-  .filter((person) => clean(person?.name) && person.group !== "secret" && !["dead", "missing", "captured"].includes(person.status))
+  // (Nor does somebody he only buys from abroad post about their life where everybody can read it: turf/suppliers.js.)
+  .filter((person) => clean(person?.name) && person.group !== "secret" && !(person.group === "people" && supplierNamed(person.name)) && !["dead", "missing", "captured"].includes(person.status))
   .map((person) => ({ name: clean(person.name), role: clean(person.role), where: clean(person.where), age: person.born && date ? ageOn(person.born, date) : null, knows: KNOWS[person.stage] || (person.stage === "met" || clean(person.met) ? "has met him" : "") }))
   // (Nobody under 18 is given to it.)
   .filter((person) => person.age === null || person.age === undefined || person.age >= 18)
