@@ -36,6 +36,7 @@ import { NetKey, NetViews } from "./NetTop.jsx";
 import { NetCard } from "../Net/NetCard.jsx";
 import { townPressed } from "./netPlaces.js";
 import { townList } from "./towns.js";
+import { bordersAre } from "../../runtime/net/borders.js";
 import { peopleSeen } from "../../runtime/net/cameras.js";
 import { netView } from "../../runtime/net/view.js";
 import { buildModel, provinceAt, spreadOf } from "./model.js";
@@ -111,6 +112,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   const onCamera = useMemo(() => (net && world ? peopleSeen(world, { ...when, landAt: (lng, lat) => provinceAt(model, ...placeOf(lng, lat), NEAR_KM)?.holder || "" }) : []), [net, world, when, model]);
   // The country he has open on the Net, and what waits for a town he presses there (YourNetwork.jsx, `onPlace`): `then(town)`, or `then(null)` where he gives up.
   const [entered, setEntered] = useState(""), into = net && model.country.has(entered) ? entered : "", [wanted, setWanted] = useState(null), wants = useRef(null), toward = useRef(false);
+  useEffect(() => bordersAre(today.touching), [today]);
   const bordering = useMemo(() => [...(model.touching.get(into) || [])].filter(Boolean), [model, into]);
   const placed = useCallback((town) => { const then = wants.current; wants.current = null; setWanted(null); then?.(town); }, []);
   const enter = useCallback((name) => { toward.current = true; setEntered(name); }, []);
