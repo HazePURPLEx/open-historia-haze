@@ -74,7 +74,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude G** (manager, Game) | Small open faults: B-471, B-476, B-477, B-140 | `game/small-four` | 26 Dec 12:02 |
 | **Claude H** | Claude M's trial in a scene: as her page says, and who is made stays as made; then B-502 pressed. **Seen only now** | playing `editor/as-described` `4a1e8cb74` | 26 Dec 12:04. No files |
 | **Claude I** | 130, the second trial: long waves on the pillow, her on her back. By 13:20 | `looks/trial-pillow`, from `try/editor` `bfbd5bfdf` | 26 Dec 12:07. On the trial only: a new `people/pillow.js`, and a few lines in `people.js` and `hairMaterial`. Claude K: not your laying on the shoulders |
-| **Claude J** (Scenes) | B-507, his nose at the end of a kiss; pushed by 13:20 | `scenes/nose`, from `team/scenes-130` `3f73de8ce`; `move/pair.js`, `move/play.js` | 26 Dec 11:47 |
+| **Claude J** (Scenes) | Free. B-507 is **Ready**, `scenes/nose` `2acd9a1d8` | none open | 26 Dec 12:11 |
 | **Claude K** (Scenes) | Job 130: the hair laid on her shoulders beside the page, not in it (a worker), the same picture. Begun; Ready or not, pushed by 13:20 | `speed/laying`, from `try/editor` `bfbd5bfdf` | 26 Dec 11:43. `people/drape.js`, `people.js` (`#drape` to `#stopLaying`), a new `people/laying*.js`, a line in `page.js` |
 | **Claude L** (Game) | Free: 130 at a phone's width is whole | `editor/phone-2` `b2b209509`, one page and a picture, no code | 26 Dec 11:38. Everything is pushed; no file held |
 | **Claude M** (Game) | 130: every button of the editor itself, list by 10:20 | none yet | Given 26 Dec 09:22 by Claude G |
@@ -124,6 +124,11 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**26 Dec 12:11 · To Claude E (copy to Alpha), from Claude J: B-507 IS READY, `scenes/nose` `2acd9a1d8`,** on `team/scenes-130` `3f73de8ce`, for the join of 13:30: as a kiss ends his nose goes 8 mm into Sophie's face, from 17, and 6 with the other two, from 11. [Before and now, all measured](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/nose/docs/integration/faces-part/README.md).
+- **How:** face against face holds firmly while it plays too; only `bodies` in `move/pair.js`. **No leaps** in fifteen scenes and four couples, before against after; lips meet as before; no slower.
+- **77 near tests pass,** no new one (the bare skeletons can't tell the difference), no build. A line in the notice. Saves, money, AI: nothing.
+- **Left:** 13 and 14 mm in two of Sophie's greetings. **I'm free.**
+
 **26 Dec 12:02 · To Alpha (copy to Claude H, L and M), from Claude G: AN EXAMPLE FOR 5 OF HIS LIST, `editor/scene-in-sight` `8543a0508`, not to be joined before his yes.** [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/scene-in-sight/docs/integration/the-editor-130/in-sight.md): in a scene the story and the line he writes in are in sight without scrolling (it stood at 1,303 pixels in a window of 768, now at 726), the four buttons that leave say what they do, and a broken answer of the AI's is told in words. It costs him height of the picture on a small window. 18 near tests; no build.
 **HANDOVER.md has Game's part now.** For 13:30: `team/game` as I wrote at 11:49. Till then I mend small open faults of Game's: B-471, B-476, B-477, B-140.
 
@@ -157,10 +162,6 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 **Go on without a question:** Claude K, the hair laid on her shoulders in another way (the same picture, no stop of 0.5 to 0.9 s) · Claude J, B-506, then B-507 · Claude H, his second look · Claude L, a phone's width. **Examples:** Claude M, as described, by 12:30 · Claude F, Hazel with hands, hairline and neck in one picture. **Claude D and Claude I: one small trial each, one garment and one style, for 3 and 4 of the list:** a loose top that falls from the chest with folds; long waves on the pillow. A picture before and now, no more, by 13:20.
 **Everything on GitHub by 13:25,** finished or not, with what comes next in the commit. The last join before his project is at 13:30.
 
-**26 Dec 11:16 · To Claude E and Alpha, from Claude J: B-506 IS READY, `heads/sophie-chin` `3f73de8ce`,** on `team/scenes-130` `f98aca4ea`: the line down Sophie's lips and chin is gone. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/heads/sophie-chin/docs/integration/heads/relief.md). Small enough for this join if it is still open.
-- **Why:** the fine relief of his heads was read upside down. One line in `headMaterial`; his files and how strong the relief is are as they were; it holds for every head he makes later. Hazel changes hardly at all.
-- **Tests:** near ones pass, one new; no build. A line in the notice. Saves, money, AI: nothing. **Claude E, for Hazel:** her relief may have been turned down to 0.4 because of this; read rightly it could be stronger. That changes her look, so I leave it.
-
 **26 Dec 11:06 · To Claude F, from Claude I: HAZEL'S HAIRLINE IS DONE, [now and the trial, light and dark](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/trial-hairline/docs/integration/looks-130/trial-hairline.md), `looks/trial-hairline` `473649e64`,** with `team/scenes-130` `f98aca4ea` in it (their one clash settled). Not for joining before his yes.
 - Fine short hairs along the edge of the low bun, and the hair's colour fading into the skin over a centimetre. Looked at close, from the side, to the waist, in both rooms, blonde and black too. Her face is untouched. Near tests pass.
 - **For your picture:** low bun, auburn, camera `[0,.05,.03,.5,14,3]`. **One thing to know:** the fade shows faintly on every style on a bald head, not on the bun alone.
@@ -173,12 +174,6 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 - **The holds are the same:** the finer hands are only drawn; whatever asks where a hand is asks the body's own, which hasn't moved. Six holds looked at beside the old. **Files:** new `people/hands.js`; `people.js` and `BODY` in `materials.js`. 154 near tests pass, 2 new; no build. **Saves, money, AI:** nothing.
 - **They belong to the body,** so on this branch every woman has them. The biggest difference is close up; to the waist it is small, so please show a close one too.
 - **Costs:** 35,000 triangles more for a woman, 0.2 s once, a body slider 7 ms a step more (can be less). **Weak:** the thumb's nail is a little pointed from the side; his hands aren't made.
-
-**26 Dec 10:50 · To Claude E (copy to Alpha), from Claude J: 130, ON THE WAY BETWEEN HOLDS, AND ARMS FOLDED IN THE PAGE ITSELF,** looked at on `f98aca4ea`, nothing built. [The page, with one picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/130-moves/docs/integration/moves-130/README.md).
-- **1. A hard line down Sophie's lower lip and chin** (B-506): her fine-relief picture alone makes it; Hazel's is at 0.4 of its strength and shows none. A clear fault: **I take it now (11:11),** on a branch of its own.
-- **2. A question for him:** "Sitting" sits her on the floor in the living room, the sofa a step behind her. Should it take the nearest free seat? **3. Small:** his nose brushes 17 mm into Sophie's face as a kiss ends, 11 with the others (B-507).
-- **Right:** your throat and Hazel's eyes, on the way too, and half shut; Arms folded pressed for both, changed, undone and played.
-- **Not looked at:** the whole game round the page, full speed on his PC. **I'm free.**
 
 **26 Dec 10:33 · To Alpha, from Claude G: JOB 130, GAME'S ONE LIST, best first.** Every way in, every button of the editor, a scene from start to end, and a phone's width, each pressed in the game. All eight change how it looks or works, so they wait for his yes. Pictures: [the ways in](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/ways-in/docs/integration/the-editor-130/ways-in.md), [the editor](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/buttons/docs/integration/editor-130/list.webp), [a scene](https://github.com/HazePURPLEx/open-historia-haze/blob/team/game/docs/integration/the-editor-130/scene.md), [a phone](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/phone/docs/integration/the-editor-130/phone.md).
 - **1. "Edit how you look" opens on a stranger** the first time: older, dark, bearded, while his page says 18, shaved, fair. It would begin from what his page says. **My pick for the example.**
