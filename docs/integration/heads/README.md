@@ -21,6 +21,10 @@ His word, 26 Dec 03:22, when he had seen her: "Yeah its fine ok build it".
 
 ![The six newest in the game: from the front, turned, from the side and the back, and with their eyes shut](six-more.webp)
 
+**Astrid (`woman-28-white-1`)** on his yes of 26 Dec, 21:48. Her irises and lips are lightened towards his picture (`tint`). Weak: blonde hair looks a bit like ribbons close up (every blonde's does), and a small bump at the nape in Talk, as on Freya. Amara is made again with the newest tool: her shut eyelids had pale rims.
+
+![Astrid in the game](astrid.webp)
+
 ## What it does
 
 - `look.head` is the key of a head (`sophie`); missing, unknown, or its file not there: our own face, and the choice stays in the look.
