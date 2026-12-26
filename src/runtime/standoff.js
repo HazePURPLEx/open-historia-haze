@@ -47,6 +47,7 @@ const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const upper = (text) => text.replace(/^./, (first) => first.toUpperCase());
 const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : Math.round(n).toLocaleString("en-GB"));
+const named = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
 // How hard they go at it: a government nobody can vote out goes further.
 const partOf = (world, country) => (elects(world, country) ? TAKES : HARDER);
 const isOpen = (entry) => entry?.race?.kind === "rule" && !entry.result && !entry.race.off;
@@ -70,8 +71,8 @@ const HITS = {
     if (about.length && !took.length) return { world, title: units ? "Soldiers come for his fighters and find nobody" : "Soldiers come for his robots and find none", says: "They came at dawn, to empty buildings. The government won't say where it had looked.", what: units ? "soldiers came for the fighters and found nobody" : "soldiers came for the robots and found none" };
     if (!took.length) return null;
     // (Some of his own making may be people.)
-    const many = took.reduce((sum, one) => sum + one.n, 0).toLocaleString("en-GB"), fighters = took.some((one) => one.unit), kinds = took.map((one) => one.name), named = kinds.length > 1 ? `${kinds.slice(0, -1).join(", ")} and ${kinds.at(-1)}` : kinds[0];
-    return { world: withForces(world, took, -1, date), title: fighters ? `Soldiers round up ${many} fighters` : `Soldiers seize ${many} robots`, says: `They came at dawn for the ones called ${named}. The government says it will hold on to them until this is over.`, what: fighters ? `soldiers rounded up ${many} fighters` : `soldiers seized ${many} robots`, took };
+    const many = took.reduce((sum, one) => sum + one.n, 0).toLocaleString("en-GB"), fighters = took.some((one) => one.unit), kinds = took.map((one) => one.name), called = named(kinds);
+    return { world: withForces(world, took, -1, date), title: fighters ? `Soldiers round up ${many} fighters` : `Soldiers seize ${many} robots`, says: `They came at dawn for the ones called ${called}. The government says it will hold on to them until this is over.`, what: fighters ? `soldiers rounded up ${many} fighters` : `soldiers seized ${many} robots`, took };
   },
   guards: (world, race, date) => (forcesOf(world, { date }).some((one) => one.kind === "guards" && one.free > 0) && !hiddenAs(world, race.as)
     ? { world, title: `${race.as || race.who}'s guards are kept off the streets`, says: "Their licences are suspended for as long as this goes on.", what: "the guards' licences are suspended" } : null),
@@ -203,7 +204,7 @@ const warning = (world, id, date, beats) => {
   }
   if (on !== "guns") return null;
   const safe = forcesOf(world, { date }).filter((one) => one.kind !== "guards" && one.free >= SEIZE_FROM && safeAt(world, race.country, placeOf(world, one)));
-  return safe.length ? { who: whoKeeps(world, race.country, placeOf(world, safe[0])), says: `Soldiers come tomorrow for whatever of his they can find. ${safe.map((one) => one.name).join(", ")} will be somewhere else by then.` } : null;
+  return safe.length ? { who: whoKeeps(world, race.country, placeOf(world, safe[0])), says: `Soldiers come tomorrow for whatever of his they can find. ${named(safe.map((one) => one.name))} will be somewhere else by then.` } : null;
 };
 // Held where one of them can have him out, or with a warrant where one can lose it: both today.
 const freedToday = (world, date) => list(world?.votes).reduce((done, entry) => {
