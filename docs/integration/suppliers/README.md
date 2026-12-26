@@ -7,7 +7,7 @@ The Underworld page has a new part, Suppliers: six people in six countries. He c
 
 Waiting on him: Viagra. The plan has Morocco and India selling it, but the game has no such drug, so they sell weed and ketamine alone.
 
-![The Suppliers page](page.webp) ![Her town on the map](map.webp) ![A business won in a fight, in the week's list](week.webp)
+![The Suppliers page](page.webp) ![Her town on the map](map.webp)
 
 ## What changed
 - `src/runtime/turf/supplierList.js`: the six people and every figure, in one place. First guesses.
