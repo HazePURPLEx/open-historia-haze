@@ -74,7 +74,7 @@ export function WebPage() {
   const pickByName = (name) => { setPicked(name); setLand(""); };
   return <section className="oh-web" aria-label="Your web">
     <div className="ohc-card oh-web-main">
-      <header><div><h3>Your web</h3><p>{all ? "Solid: she works for you. Outlined: she's yours. Dashed: you're still after her. A line: who brought her." : "Nobody is on it until you put her there. Find her as you find anybody: meet her, or ask who is the best at something. Then say here what she is to you."}</p></div>
+      <header><div><h3>Your web</h3><p>{all && view === "house" ? "Ringed in white: your women who sit there, and the friends each brings. They vote as you ask." : all ? "Solid: she works for you. Outlined: she's yours. Dashed: you're still after her. A line: who brought her." : "Nobody is on it until you put her there. Find her as you find anybody: meet her, or ask who is the best at something. Then say here what she is to you."}</p></div>
         {all > 0 && <div className="oh-web-chips" role="group" aria-label="How to see it"><button type="button" className="oh-web-chip" aria-pressed={view === "web"} onClick={() => setView("web")}>The web</button><button type="button" className="oh-web-chip" aria-pressed={view === "house"} onClick={() => setView("house")}>The House</button><button type="button" className="oh-web-chip" aria-pressed={view === "list"} onClick={() => setView("list")}>A list</button></div>}</header>
       {!locked && <PutOn web={web} onDone={pickByName} />}
       {!locked && <ToMeet web={web} onMet={pickByName} />}

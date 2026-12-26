@@ -11,6 +11,9 @@ import { placeSaid } from "../../../runtime/webShape.js";
 const ASK_SAID = { for: "For", against: "Against", away: "Stay away" }, WAY_SAID = { for: "For", against: "Against", half: "Split" }, KIND_SAID = { law: "A law", government: "The government's fall", other: "Something else" };
 const day = (date) => formatGameDateReadable(date, "D MMM YYYY");
 const Pick = ({ of, said, value, disabled, onPick, label }) => <span className="oh-web-chips" role="group" aria-label={label}>{of.map((key) => <button type="button" key={key} className="oh-web-chip" aria-pressed={value === key} disabled={disabled} onClick={() => onPick(key)}>{said[key]}</button>)}</span>;
+// (A party whose record has no colour: one of these, by its place among them.)
+const PLAIN = ["#5fa8d3", "#e07a5f", "#81b29a", "#f2cc8f", "#c9d1d6", "#b5835a"];
+const coloured = (houses) => houses.map((one) => ({ ...one, parties: one.parties.map((party, at) => ({ ...party, colour: party.colour || (party.id === "others" ? "#7d868d" : PLAIN[at % PLAIN.length]) })) }));
 const countryOf = (her) => her.place.country || her.place.province.split("|")[0];
 
 // Where she sits, or how near the top she stands: his to say. Shown for a woman of his whom he has classed as Politics.
@@ -38,7 +41,7 @@ const dotsFor = (of) => {
 function HalfCircle({ stands, mine }) {
   const { dots, size } = useMemo(() => dotsFor(stands.of), [stands.of]);
   const seats = stands.parties.flatMap((party) => { let his = Math.min(party.n, mine.filter((one) => one.party === party.id).reduce((sum, one) => sum + one.votes, 0)); return Array.from({ length: party.n }, () => ({ colour: party.colour, his: his-- > 0 })); });
-  return <svg className="oh-house-half" viewBox="-104 -104 208 110" role="img" aria-label={stands.house}>{dots.map((dot, at) => { const one = seats[at], turn = Math.PI * (1 - dot.turn); return <circle key={at} cx={(Math.cos(turn) * dot.r * 100).toFixed(1)} cy={(-Math.sin(turn) * dot.r * 100).toFixed(1)} r={size} fill={one?.colour || (one ? "#7d868d" : "none")} data-his={one?.his ? "" : undefined} />; })}</svg>;
+  return <svg className="oh-house-half" viewBox="-104 -104 208 110" role="img" aria-label={stands.house}>{dots.map((dot, at) => { const one = seats[at], turn = Math.PI * (1 - dot.turn); return <circle key={at} cx={(Math.cos(turn) * dot.r * 100).toFixed(1)} cy={(-Math.sin(turn) * dot.r * 100).toFixed(1)} r={size} fill={one?.colour || "none"} data-his={one?.his ? "" : undefined} />; })}</svg>;
 }
 function Rings({ members }) {
   return <div className="oh-house-rings">{[["", "Heard from outside"], ...Object.entries(RING_SAID).reverse()].reverse().map(([ring, said]) => { const here = members.filter((one) => one.ring === ring); return ring || here.length ? <div key={ring || "heard"}><b>{said}</b><span>{here.length ? here.map((one) => <em key={one.her.id}><span data-no-translate>{one.her.name}</span> <i data-no-translate>{one.voices}</i></em>) : "Nobody of yours"}</span></div> : null; })}</div>;
@@ -47,12 +50,12 @@ function Rings({ members }) {
 // --- One vote ----------------------------------------------------------------------------------------------------------------------------------------
 const Bar = ({ one }) => <div className="oh-house-bar" role="img" aria-label={`${one.for} : ${one.against}`}><i style={{ flexGrow: one.for }} data-for="" /><i style={{ flexGrow: one.away }} /><i style={{ flexGrow: one.against }} data-against="" /></div>;
 function Vote({ vote, web }) {
-  const { world, date, busy, locked, write } = web, off = busy || locked, count = countOf(world, vote, { date }), members = membersOf(world, vote.country, { date }), houses = seatsNow(world, vote.country, { date }), by = womanOf(world, vote.by), change = (made) => write((now) => ({ world: made(now) }));
+  const { world, date, busy, locked, write } = web, off = busy || locked, count = countOf(world, vote, { date }), members = membersOf(world, vote.country, { date }), houses = coloured(seatsNow(world, vote.country, { date })), by = womanOf(world, vote.by), change = (made) => write((now) => ({ world: made(now) }));
   const parties = houses.flatMap((one) => one.parties).filter((one, at, all) => all.findIndex((each) => each.id === one.id) === at), [each, setEach] = useState(false);
   return <article className="oh-house-vote" data-passes={count.passes ? "" : undefined}>
     <header><h4 data-no-translate>{vote.title}</h4><p><b>{KIND_SAID[vote.kind]}</b>{" · "}<span data-no-translate>{day(vote.date)}</span>{by && <> · <span>brought by</span> <span data-no-translate>{by.name}</span></>}{vote.next && <> · <span>next comes</span> <span data-no-translate>{vote.next}</span></>}</p></header>
     {vote.text && <p data-no-translate>{vote.text}</p>}
-    <div className="oh-house-ask"><b>They vote</b><Pick label="They vote" of={ASKS} said={ASK_SAID} value={Object.keys(vote.asks).length ? "" : vote.ask} disabled={off} onPick={(ask) => change((now) => withAsk(now, vote.id, ask))} />{members.length > 1 && <button type="button" className="oh-win-quiet" aria-expanded={each} onClick={() => setEach(!each)}>One by one</button>}</div>
+    <div className="oh-house-ask"><b>{count.houses ? "They vote" : "They speak"}</b><Pick label={count.houses ? "They vote" : "They speak"} of={ASKS} said={ASK_SAID} value={Object.keys(vote.asks).length ? "" : vote.ask} disabled={off} onPick={(ask) => change((now) => withAsk(now, vote.id, ask))} />{members.length > 1 && <button type="button" className="oh-win-quiet" aria-expanded={each} onClick={() => setEach(!each)}>One by one</button>}</div>
     {each && <div className="oh-house-each">{members.map((one) => <div key={one.her.id}><span data-no-translate>{one.her.name}</span><Pick label={one.her.name} of={ASKS} said={ASK_SAID} value={vote.asks[one.her.id] || vote.ask} disabled={off} onPick={(ask) => change((now) => withAsk(now, vote.id, ask, one.her.id))} /></div>)}</div>}
     {count.houses?.map((one) => <div className="oh-house-count" key={one.house}>
       {count.houses.length > 1 && <b data-no-translate>{one.house}</b>}<Bar one={one} />
@@ -64,7 +67,7 @@ function Vote({ vote, web }) {
     {count.refused && !count.over && <p>{"Refused, it takes two thirds of each:"} <span data-no-translate>{Object.values(count.again).join(", ")}</span></p>}
     {parties.length > 0 && <details open={!count.said || undefined}><summary>Which way each party goes</summary>
       {!count.said && <p>{"Until somebody says, a party counts as split down the middle."} <button type="button" className="oh-win-quiet" onClick={() => askAdvisor(`Which way will each party go on "${vote.title}"?`)}>Ask your Advisor</button></p>}
-      <div className="oh-house-ways">{parties.map((one) => <div key={one.id}><span><i style={{ background: one.colour || "#7d868d" }} /><span data-no-translate>{one.name}</span></span><Pick label={one.name} of={WAYS} said={WAY_SAID} value={vote.way[one.id]} disabled={off} onPick={(way) => change((now) => withWay(now, vote.id, one.id, way))} /></div>)}</div></details>}
+      <div className="oh-house-ways">{parties.map((one) => <div key={one.id}><span><i style={{ background: one.colour }} /><span data-no-translate>{one.name}</span></span><Pick label={one.name} of={WAYS} said={WAY_SAID} value={vote.way[one.id]} disabled={off} onPick={(way) => change((now) => withWay(now, vote.id, one.id, way))} /></div>)}</div></details>}
     <p className="oh-house-so"><b>{count.passes ? "As it stands, it passes." : "As it stands, it fails."}</b>{!locked && <button type="button" className="oh-win-quiet" disabled={busy} onClick={() => change((now) => withoutHouseVote(now, vote.id))}>Take it back</button>}</p>
   </article>;
 }
@@ -73,7 +76,7 @@ function Bring({ country, members, web }) {
   const [kind, setKind] = useState("law"), [title, setTitle] = useState(""), [text, setText] = useState(""), [by, setBy] = useState(""), [next, setNext] = useState(""), [province, setProvince] = useState("");
   const bring = async (event) => { event.preventDefault(); if (await write((now, when) => withHouseVote(now, { country, kind, title: kind === "government" ? "" : title, text, by: by || politics[0]?.her.id, next: next || nexts[0], province }, { ...when, round: web.round }))) { setTitle(""); setText(""); } };
   return <form className="oh-house-bring" onSubmit={bring}>
-    <h4>Bring something to a vote</h4>
+    <h4>{kindOf(world, country) === "circle" ? "Put something to them" : "Bring something to a vote"}</h4>
     <Pick label="What" of={kinds} said={KIND_SAID} value={kind} disabled={busy} onPick={setKind} />
     {kind !== "government" && <label>{kind === "law" ? "What the law is called" : "What it is"}<input value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} /></label>}
     {kind === "law" && <label>What it says<textarea rows={2} value={text} maxLength={1500} onChange={(event) => setText(event.target.value)} /></label>}
@@ -85,22 +88,23 @@ function Bring({ country, members, web }) {
 }
 
 export function TheHouse({ web, lands, country, onLand, onPick }) {
-  const { world, date, locked } = web, circle = kindOf(world, country) === "circle", houses = useMemo(() => seatsNow(world, country, { date }), [world, country, date]), members = membersOf(world, country, { date }), hold = holdOf(world, country, { date });
+  const { world, date, locked } = web, circle = kindOf(world, country) === "circle", houses = useMemo(() => coloured(seatsNow(world, country, { date })), [world, country, date]), members = membersOf(world, country, { date }), hold = holdOf(world, country, { date });
   const open = openHouseVotes(world, country), past = normalizeHouse(world?.house).votes.filter((vote) => vote.country === country && vote.result).reverse().slice(0, 12), without = womenOf(world).filter((her) => countryOf(her) === country && mayTakeSeat(world, her) && !members.some((one) => one.her.id === her.id)), sits = members.some((one) => one.house || one.ring);
+  const hers = <div className="oh-house-mine">{members.map((one) => <div key={one.her.id}><button type="button" className="oh-win-quiet" onClick={() => onPick(one.her.id)}><span data-no-translate>{one.her.name}</span></button>{one.house || one.ring ? <SeatOf her={one.her} web={web} /> : <span>Heard, though it isn't her work</span>}<span>{one.friends > 0 && <><span>brings</span> <b data-no-translate>{one.friends}</b></>}</span></div>)}</div>;
   return <div className="oh-house">
     <div className="oh-web-chips" role="group" aria-label="Country">{lands.map((one) => <button type="button" key={one} className="oh-web-chip" aria-pressed={one === country} onClick={() => onLand(one)}><span data-no-translate>{one}</span></button>)}</div>
     {!circle && <div className="oh-house-halves">{houses.map((one) => { const mine = members.filter((each) => each.house === one.house), votes = mine.reduce((sum, each) => sum + each.votes, 0); return <figure key={one.house}>
       <HalfCircle stands={one} mine={mine} />
       <figcaption><b data-no-translate>{one.house}</b><span><b data-no-translate>{votes}</b> <span>yours, of</span> <span data-no-translate>{one.of}</span></span></figcaption>
-      <ul>{one.parties.map((party) => <li key={party.id}><i style={{ background: party.colour || "#7d868d" }} /><span data-no-translate>{party.name}</span> <b data-no-translate>{party.n}</b></li>)}</ul>
+      <ul>{one.parties.map((party) => <li key={party.id}><i style={{ background: party.colour }} /><span data-no-translate>{party.name}</span> <b data-no-translate>{party.n}</b></li>)}</ul>
       {hold.houses.includes(one.house) && <p className="oh-house-his">It's yours: nothing passes here unless you say.</p>}
     </figure>; })}</div>}
     {circle && <><p>{"Nobody votes on it there. What counts is who is listened to."}</p><Rings members={members} /><p><b data-no-translate>{hold.voices}</b> <span>voices in all.</span> {hold.his ? <b>The circle is yours.</b> : <><span>It's yours at</span> <span data-no-translate>{CIRCLE_HIS}</span></>}</p></>}
-    <h4>{circle ? "Yours in it" : "Yours in the House"}</h4>
-    {members.length > 0 ? <div className="oh-house-mine">{members.map((one) => <div key={one.her.id}><button type="button" className="oh-win-quiet" onClick={() => onPick(one.her.id)}><span data-no-translate>{one.her.name}</span></button>{one.house || one.ring ? <SeatOf her={one.her} web={web} /> : <span>Heard, though it isn't her work</span>}<span>{one.friends > 0 && <><span>brings</span> <b data-no-translate>{one.friends}</b></>}</span></div>)}</div> : <p>{circle ? "Nobody of yours is listened to there yet." : "Nobody of yours has a seat there yet."}</p>}
-    {without.length > 0 && <><h4>{circle ? "Yours in politics, and not said how near the top" : "Yours in politics, and no seat said"}</h4><div className="oh-house-mine">{without.map((her) => <div key={her.id}><button type="button" className="oh-win-quiet" onClick={() => onPick(her.id)}><span data-no-translate>{her.name}</span></button><SeatOf her={her} web={web} /></div>)}</div></>}
     {open.map((vote) => <Vote key={vote.id} vote={vote} web={web} />)}
     {!locked && sits && <Bring key={country} country={country} members={members} web={web} />}
+    {members.length <= 8 && <h4>{circle ? "Yours in it" : "Yours in the House"}</h4>}
+    {members.length === 0 ? <p>{circle ? "Nobody of yours is listened to there yet." : "Nobody of yours has a seat there yet."}</p> : members.length <= 8 ? hers : <details className="oh-house-many"><summary>{circle ? "Yours in it" : "Yours in the House"} <span data-no-translate>{members.length}</span></summary>{hers}</details>}
+    {without.length > 0 && <><h4>{circle ? "Yours in politics, and not said how near the top" : "Yours in politics, and no seat said"}</h4><div className="oh-house-mine">{without.map((her) => <div key={her.id}><button type="button" className="oh-win-quiet" onClick={() => onPick(her.id)}><span data-no-translate>{her.name}</span></button><SeatOf her={her} web={web} /></div>)}</div></>}
     {past.length > 0 && <><h4>What it came to</h4><ul className="oh-house-past">{past.map((vote) => <li key={vote.id} data-passed={vote.result.passed ? "" : undefined}><span data-no-translate>{day(vote.result.date)}</span> <b data-no-translate>{vote.title}</b> <span>{vote.result.passed ? "passed" : "failed"}</span> <span data-no-translate>{vote.result.houses ? vote.result.houses.map((one) => `${one.for} : ${one.against}`).join(", ") : vote.result.voices}</span></li>)}</ul></>}
   </div>;
 }

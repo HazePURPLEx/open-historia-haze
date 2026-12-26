@@ -79,9 +79,15 @@ const NEW_UPDATES = [
           "With three of them in a region, one can speak for the others.",
           "On the map, press Your web to see how many doors are open to you, and where.",
         ] },
-        { heading: "Police is the first door", icon: "eye", items: [
-          "A woman in the police warns you before a march is broken up. Higher up, you're out the same day, or never arrested at all.",
-          "The other doors are being built. Her page says which don't work yet.",
+        { heading: "What each door does", icon: "eye", items: [
+          "Police: you're warned before a march is broken up. Higher up, you're out the same day, or never arrested at all.",
+          "Politics, media, fame and the law: more votes, a fairer press, bigger parties, and seized things handed back.",
+          "Money, business, crime, an army and science: better loans, more sales, cheaper boroughs, faster research.",
+        ] },
+        { heading: "The House", icon: "flag", items: [
+          "Give a woman of yours in politics a seat. She votes as you ask, always, and brings friends.",
+          "Any of them can bring a law, or a government's fall. It's voted on two weeks later, and what passes is law.",
+          "Where nobody votes, it's who is listened to that counts. Win enough of either, and it's yours.",
         ] },
       ],
       button: "Begin the web",
