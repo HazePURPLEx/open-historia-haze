@@ -185,7 +185,7 @@ export const withHouseVote = (world, { country, kind = "law", title = "", text =
   if (openHouseVotes(world, country).some((vote) => fold(vote.title) === fold(said) || (kind === "government" && vote.kind === kind))) return no("That is to be voted on already.");
   const all = normalizeHouse(world?.house).votes;
   let n = 1; while (all.some((vote) => vote.id === `house:${date}:${n}`)) n += 1;
-  const vote = { id: `house:${date}:${n}`, kind, country, title: said, text, by: her.her.id, next: kind === "government" ? next : "", province: circle ? province : "", size: circle ? (["small", "big"].includes(size) ? size : kind === "law" ? "big" : "small") : "", date: addGameDays(date, circle ? CIRCLE_IN : VOTE_IN), begun: date, round, ask: "for" };
+  const vote = { id: `house:${date}:${n}`, kind, country, title: said, text, by: her.her.id, next: kind === "government" ? next : "", province: circle ? province : "", size: circle ? size : "", date: addGameDays(date, circle ? CIRCLE_IN : VOTE_IN), begun: date, round, ask: "for" };
   return { world: withHouse(world, { votes: [...all, vote] }), problem: "", id: vote.id };
 };
 const changed = (world, id, change) => { const vote = houseVote(world, id); return !vote || vote.result ? world : withHouse(world, { votes: normalizeHouse(world.house).votes.map((one) => (one.id === id ? { ...one, ...change(one) } : one)) }); };
@@ -203,13 +203,15 @@ const refuses = (world, vote, player) => {
   if (nextOf(world, player).some((name) => samePerson(name, head))) return false;
   return vote.president ? vote.president === "refuses" : rulingOf(world, vote.country).some((id) => vote.way[id] === "against");
 };
+// How big a thing is to an inner circle: as was said, and till then a law is a big one and anything else small.
+export const sizeOf = (vote) => vote.size || (vote.kind === "law" ? "big" : "small");
 // As it stands: { passes, houses: [{ house, of, need, for, against, away, passes, without: { for, against }, women, friends }], refused, his (the president is his) }, or in a circle
 // { passes, voices, need, women, friends }. `said`: whether every party's way has been said.
 export const countOf = (world, vote, { date = "", player = "" } = {}) => {
   const on = date || vote.date, mine = membersOf(world, vote.country, { date: on }), askOf = (her) => vote.asks[her.id] || vote.ask;
   if (kindOf(world, vote.country) === "circle") {
-    const there = mine.filter((one) => !vote.province || one.her.place.province === vote.province), speak = (ask) => there.filter((one) => askOf(one.her) === ask), sum = (rows) => rows.reduce((all, one) => all + one.voices, 0), need = vote.province ? PROVINCE_HIS : vote.size === "small" ? SMALL : BIG, voices = Math.max(0, sum(speak("for")) - sum(speak("against")));
-    return { passes: voices >= need, voices, need, women: speak("for").length, friends: speak("for").reduce((all, one) => all + one.friends, 0), said: true };
+    const there = mine.filter((one) => !vote.province || one.her.place.province === vote.province), speak = (ask) => there.filter((one) => askOf(one.her) === ask), sum = (rows) => rows.reduce((all, one) => all + one.voices, 0), need = vote.province ? PROVINCE_HIS : sizeOf(vote) === "small" ? SMALL : BIG, voices = Math.max(0, sum(speak("for")) - sum(speak("against")));
+    return { passes: voices >= need, voices, need, women: speak("for").length, friends: speak("for").reduce((all, one) => all + one.friends, 0), said: Boolean(vote.province || vote.size) };
   }
   const table = tableOf(world, vote.country), all = seatsNow(world, vote.country, { date: on });
   const counted = all.map(({ house, of, need, parties }) => {
@@ -266,12 +268,12 @@ export const houseStops = (world, { from = "", to = "" } = {}) => openHouseVotes
 // i18n-ignore-start: told to the AI. One line for each vote that stands, and nothing while none does.
 export const houseLines = (world, { date = "", advisor = false } = {}) => openHouseVotes(world).filter((vote) => compareGameDates(vote.date, date) > 0).map((vote) => {
   const her = womanOf(world, vote.by)?.name || "somebody", where = kindOf(world, vote.country) === "circle" ? `decided by whoever is listened to in ${withThe(vote.country)}` : `voted on in ${withThe(vote.country)}`, parties = seatsNow(world, vote.country, { date }).flatMap((one) => one.parties.map((party) => party.name)).filter((name, at, all) => all.indexOf(name) === at);
-  const ask = !advisor || countOf(world, vote, { date }).said ? "" : ` Which way would each party go? [HOUSE] ${vote.title} | for: <parties> | against: <parties> | split: <parties>${kindOf(world, vote.country) === "two" ? " | president: signs or refuses" : ""}, of ${parties.join(", ")}.`;
+  const ask = !advisor || countOf(world, vote, { date }).said ? "" : kindOf(world, vote.country) === "circle" ? ` Is it a small thing to them or a big one? [HOUSE] ${vote.title} | size: small or big.` : ` Which way would each party go? [HOUSE] ${vote.title} | for: <parties> | against: <parties> | split: <parties>${kindOf(world, vote.country) === "two" ? " | president: signs or refuses" : ""}, of ${parties.join(", ")}.`;
   return `${vote.title}, ${vote.kind === "government" ? `to bring the government down for ${vote.next}, ` : ""}brought by ${her}, is ${where} on ${formatGameDateReadable(vote.date, "D MMMM YYYY")}. The game counts it: never tell how it went before that day.${ask}`;
 });
 // i18n-ignore-end
 const HOUSE = taggedLine("HOUSE");
-// "[HOUSE] <title> | for: … | against: … | split: … | president: …" of the Advisor's: { world, changed, notes, reply }. It says which way parties go and nothing else, and
+// "[HOUSE] <title> | for: … | against: … | split: … | president: …" (or "| size: …", in a circle) of the Advisor's: { world, changed, notes, reply }. It says which way parties go and nothing else, and
 // what he has said himself stays (`way` already set).
 export const fileHouseReply = (world, reply) => {
   const text = String(reply ?? "");
@@ -284,15 +286,16 @@ export const fileHouseReply = (world, reply) => {
     const [head, ...parts] = lineBody(match[1]).split("|"), open = openHouseVotes(next), title = clean(head).replace(/^(?:vote|way)\s*:\s*/i, ""), vote = open.find((one) => fold(one.title) === fold(title)) || (open.length === 1 ? open[0] : null);
     if (!vote) continue;
     const parties = seatsNow(next, vote.country, { date: vote.begun }).flatMap((one) => one.parties), way = {};
-    let president = "";
+    let president = "", size = "";
     for (const part of parts) {
       const at = part.indexOf(":"), key = fold(part.slice(0, at)), said = part.slice(at + 1);
       if (key === "president") president = /refus/i.test(said) ? "refuses" : /sign/i.test(said) ? "signs" : "";
+      if (key === "size" && kindOf(next, vote.country) === "circle") size = /small/i.test(said) ? "small" : /big/i.test(said) ? "big" : "";
       const to = { for: "for", against: "against", split: "half" }[key];
       if (to) for (const name of said.split(/[,;]/).map((one) => fold(one.replace(/[.*_`]/g, "")))) { const party = parties.find((one) => fold(one.name) === name || one.id === name || partyId(next, vote.country, name) === one.id); if (party) way[party.id] = to; }
     }
     const fresh = Object.fromEntries(Object.entries(way).filter(([id]) => !vote.way[id]));
-    if (Object.keys(fresh).length || (president && !vote.president)) { next = changed(next, vote.id, (one) => ({ way: { ...one.way, ...fresh }, ...(president && !one.president ? { president } : {}) })); notes.push(`${vote.title}: which way the parties go`); }
+    if (Object.keys(fresh).length || (president && !vote.president) || (size && !vote.size)) { next = changed(next, vote.id, (one) => ({ way: { ...one.way, ...fresh }, ...(president && !one.president ? { president } : {}), ...(size && !one.size ? { size } : {}) })); notes.push(`${vote.title}: ${size ? "how big a thing it is" : "which way the parties go"}`); }
   }
   return { world: next, changed: next !== world, notes, reply: rest.join("\n").replace(/\n{3,}/g, "\n\n").trim() };
 };

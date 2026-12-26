@@ -68,10 +68,52 @@
 .oh-web-steps li[data-done] { border-color: var(--web); }
 .oh-web-steps li[aria-current] { color: var(--ink); font-weight: 800; }
 .oh-win .oh-web-foot { align-items: center; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; font-size: .86rem; gap: .3rem 1rem; justify-content: space-between; margin-top: 1rem !important; padding-top: .4rem; }
+/* The House: seats in a half circle, whose they are, and what is voted on. */
+.oh-house { display: grid; gap: .8rem; margin-top: .9rem; }
+.oh-win .oh-house h4 { margin: .6rem 0 0; }
+.oh-house-halves { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+.oh-house-halves figure { margin: 0; min-width: 0; }
+.oh-house-half { display: block; margin: 0 auto; max-width: 30rem; width: 100%; }
+.oh-house-half circle[data-his] { stroke: #f4f1ea; stroke-width: 1.5; }
+.oh-house-halves figcaption { align-items: baseline; display: flex; flex-wrap: wrap; gap: .2rem 1rem; justify-content: space-between; }
+.oh-web .oh-house-halves ul { display: flex; flex-wrap: wrap; gap: .2rem .9rem; list-style: none; margin: .5rem 0; padding: 0; }
+.oh-house :is(li, .oh-house-ways) i { border-radius: 50%; display: inline-block; height: .7rem; margin-right: .4rem; width: .7rem; }
+.oh-win .oh-house .oh-house-his { color: var(--web); font-weight: 700; }
+.oh-house-rings { display: grid; gap: .5rem; }
+.oh-house-rings > div { align-items: baseline; border: 2px solid var(--line); border-radius: 999px; display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; justify-content: center; margin: 0 12%; padding: .6rem 1.4rem; }
+.oh-house-rings > div:nth-child(2) { margin: 0 6%; }
+.oh-house-rings > div:nth-child(n + 3) { margin: 0; }
+.oh-house-rings > div:has(em) { border-color: var(--web); }
+.oh-house-rings span { color: var(--soft); }
+.oh-house-rings em { font-style: normal; margin-right: .9rem; }
+.oh-house-rings i { color: var(--web); font-style: normal; font-weight: 800; }
+.oh-house-mine > div, .oh-house-each > div, .oh-house-ways > div { align-items: center; border-top: 1px solid var(--line); display: grid; gap: .3rem 1rem; grid-template-columns: minmax(8rem, 1fr) auto minmax(5rem, auto); padding: .35rem 0; }
+.oh-house-each > div, .oh-house-ways > div { grid-template-columns: minmax(8rem, 1fr) auto; }
+.oh-house-mine button { justify-self: start; text-align: left; }
+.oh-house-seat { display: flex; flex-wrap: wrap; gap: .4rem; }
+.oh-house-vote { border: 2px solid rgba(246, 165, 155, .6); border-radius: 14px; padding: .8rem 1rem; }
+.oh-house-vote[data-passes] { border-color: var(--web); }
+.oh-win .oh-house-vote header h4 { color: var(--ink); font-size: 1.15rem; margin: 0; }
+.oh-house-vote header p, .oh-win .oh-house-without { color: var(--soft); font-size: .9rem; }
+.oh-house-ask { align-items: center; display: flex; flex-wrap: wrap; gap: .4rem .8rem; margin: .6rem 0; }
+.oh-house-bar { background: rgba(244, 241, 234, .14); border-radius: 999px; display: flex; height: .9rem; margin: .4rem 0; overflow: hidden; position: relative; }
+.oh-house-bar i { flex-basis: 0; }
+.oh-house-bar i[data-for] { background: var(--web); }
+.oh-house-bar i[data-against] { background: #c9584a; }
+.oh-house-bar[role=img]::after { background: #f4f1ea; bottom: 0; content: ""; left: calc(50% - 1px); position: absolute; top: 0; width: 2px; }
+.oh-win .oh-house-so { align-items: center; display: flex; flex-wrap: wrap; font-size: 1.05rem; justify-content: space-between; }
+.oh-house-bring { border-top: 1px solid var(--line); display: grid; gap: .6rem; justify-items: start; }
+.oh-house-bring label { color: var(--soft); display: grid; font-size: .9rem; gap: .2rem; width: min(100%, 34rem); }
+.oh-house-bring textarea { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); font: inherit; padding: .5rem .7rem; width: 100%; }
+.oh-web .oh-house-past { list-style: none; padding: 0; }
+.oh-house-past li { border-top: 1px solid var(--line); padding: .35rem 0; }
+.oh-house-past li[data-passed] > span:nth-of-type(2) { color: var(--web); font-weight: 700; }
 
 @media (max-width: 1100px) { .oh-web { grid-template-columns: minmax(0, 1fr); } .oh-web-her { order: -1; position: static; } }
 @media (max-width: 760px) {
   .oh-win .oh-web-chip { min-height: 2.75rem; }
+  .oh-house-mine > div, .oh-house-each > div, .oh-house-ways > div { grid-template-columns: minmax(0, 1fr); }
+  .oh-win .oh-house-rings > div { border-radius: 18px; margin: 0; }
   .oh-web-lines, .oh-web-row[data-head] { display: none; }
   .oh-web-row, .oh-web-row[data-plain] { grid-template-columns: minmax(0, 1fr); }
   .oh-web-row[data-plain] > div { grid-column: 1; }

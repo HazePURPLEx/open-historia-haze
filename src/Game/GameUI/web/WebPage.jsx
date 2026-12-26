@@ -7,6 +7,7 @@ import { LEVELS, classOf, putOnWeb, webGate, womanOf, womenOf } from "../../../r
 import { SORTS, couldJoin, countriesOf, listOf, placeSaid, shapeOf, standingOf } from "../../../runtime/webShape.js";
 import { introducedAs, introductionWords, introductionsOf, notNow, withIntroduced } from "../../../runtime/webWorks.js";
 import { lookForSomebody, sayOfFinding, useFinding } from "../people/finding.js";
+import { TheHouse, houseLands } from "./TheHouse.jsx";
 import { useWeb } from "./useWeb.js";
 import { STEP_SAID, WebWoman } from "./WebWoman.jsx";
 import { WinHer } from "./WinHer.jsx";
@@ -68,12 +69,13 @@ function ToMeet({ web, onMet }) {
 export function WebPage() {
   const web = useWeb(), { world, date, busy, error, locked, write } = web, [picked, setPicked] = useState(""), [land, setLand] = useState(null), [view, setView] = useState("web");
   const lands = useMemo(() => countriesOf(world), [world]), join = useMemo(() => couldJoin(world, { date }), [world, date]), here = lands.find((one) => one.country === land) ? land : lands[0]?.country, all = lands.reduce((sum, one) => sum + one.count, 0), her = womanOf(world, picked);
+  const [state, setState] = useState(""), states = useMemo(() => houseLands(world), [world]);
   // (Whoever has just come onto it has no place yet: that is where she is shown.)
   const pickByName = (name) => { setPicked(name); setLand(""); };
   return <section className="oh-web" aria-label="Your web">
     <div className="ohc-card oh-web-main">
       <header><div><h3>Your web</h3><p>{all ? "Solid: she works for you. Outlined: she's yours. Dashed: you're still after her. A line: who brought her." : "Nobody is on it until you put her there. Find her as you find anybody: meet her, or ask who is the best at something. Then say here what she is to you."}</p></div>
-        {all > 0 && <div className="oh-web-chips" role="group" aria-label="How to see it"><button type="button" className="oh-web-chip" aria-pressed={view === "web"} onClick={() => setView("web")}>The web</button><button type="button" className="oh-web-chip" aria-pressed={view === "list"} onClick={() => setView("list")}>A list</button></div>}</header>
+        {all > 0 && <div className="oh-web-chips" role="group" aria-label="How to see it"><button type="button" className="oh-web-chip" aria-pressed={view === "web"} onClick={() => setView("web")}>The web</button><button type="button" className="oh-web-chip" aria-pressed={view === "house"} onClick={() => setView("house")}>The House</button><button type="button" className="oh-web-chip" aria-pressed={view === "list"} onClick={() => setView("list")}>A list</button></div>}</header>
       {!locked && <PutOn web={web} onDone={pickByName} />}
       {!locked && <ToMeet web={web} onMet={pickByName} />}
       {error && !her && <p role="alert" className="oh-web-no">{error}</p>}
@@ -82,6 +84,7 @@ export function WebPage() {
         <div className="oh-web-chips" role="group" aria-label="Country">{lands.map((one) => <button type="button" key={one.country} className="oh-web-chip" aria-pressed={one.country === here} onClick={() => setLand(one.country)}>{one.country ? <span data-no-translate>{one.country}</span> : "No place said yet"} <span data-no-translate>{one.count}</span></button>)}</div>
         <Drawing world={world} country={here} picked={her?.id} onPick={setPicked} />
       </>}
+      {view === "house" && all > 0 && (states.length ? <TheHouse web={web} lands={states} country={states.includes(state) ? state : states[0]} onLand={setState} onPick={setPicked} /> : <p>{"A woman of yours in politics votes as you ask, and brings friends. Say here that one of them is, and where, and she can have a seat."}</p>)}
       {view === "list" && all > 0 && <Listed world={world} picked={her?.id} onPick={setPicked} />}
     </div>
     {her && <WebWoman key={her.id} id={her.id} web={web} win={<WinHer her={her} date={date} />} onGone={() => setPicked("")} />}
