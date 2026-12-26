@@ -13,6 +13,10 @@ His word, 26 Dec 03:22, when he had seen her: "Yeah its fine ok build it".
 
 ![Callum: his picture, and in the game](callum.webp)
 
+**Freya (`woman-30-white-1`)** on his yes of 26 Dec, 21:12. Meshy had smoothed her freckles away: they are laid on from his picture (`freckles`).
+
+![Freya: his picture, and in the game](freya.webp)
+
 ## What it does
 
 - `look.head` is the key of a head (`sophie`); missing, unknown, or its file not there: our own face, and the choice stays in the look.

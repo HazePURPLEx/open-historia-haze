@@ -62,6 +62,7 @@ const NEW_UPDATES = [
       title: "More whole heads",
       items: [
         "The first whole head for a man: Callum, 35, with a shaved head that wears every hairstyle. He is in the look editor, under Body, Face, Whose head.",
+        "A fourth whole head for a woman: Freya, tanned, with freckles and pale green eyes. She wears every hairstyle.",
       ],
     }],
   },
