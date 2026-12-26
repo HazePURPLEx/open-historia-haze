@@ -53,6 +53,14 @@ const AtlasIcon = () => (
   </svg>
 );
 
+// The Net: three machines and what joins them (PoliticalMap/netLayer.js).
+const NetIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="4.5" r="2.5" /><circle cx="4.5" cy="19" r="2.5" /><circle cx="19.5" cy="19" r="2.5" />
+    <path d="M12 7v6M12 13l-5.5 4.2M12 13l5.5 4.2" />
+  </svg>
+);
+
 const DiplomaticIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <circle cx="12" cy="12" r="10" />
@@ -169,7 +177,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   const stale = flat && mapMode === "diplomatic";
   useEffect(() => { if (stale) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); }, [stale]);
   const isDiplo = mapMode === "diplomatic" && !onMoon && !stale;
-  const isWorld = flat && mapMode === "world" && !onMoon, isPolitical = !isDiplo && !isWorld && !onMoon;
+  const isWorld = flat && mapMode === "world" && !onMoon, isNet = flat && mapMode === "net" && !onMoon, isPolitical = !isDiplo && !isWorld && !isNet && !onMoon;
   // "keep the atlas toggle on as the map and then we can swap between political and atlas and space" (HazePURPLEx, 2026-12-24): there the other
   // map is the Atlas, with its streets on whenever he is on it, by whichever way he came. (Asked for only then: the flat map needs none of it.)
   const atlas = useAtlasSession(), atlasOff = isWorld && Boolean(atlas) && !atlas.enabled;
@@ -180,7 +188,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   const legendShown = isDiplo && legendOpen;
   // A phone's bar has room for five beside search. Where there are two maps of the Earth, Find me stands above it with the streets,
   // and the flat map keeps the Moon and Mars a press further away, on the Atlas.
-  const apart = isMobile && flat, few = apart && isPolitical;
+  const apart = isMobile && flat, few = apart && (isPolitical || isNet);
   // Find me: the map flies to where he is today (Map/LifeLayers.jsx).
   const findMe = whereHeIs && !onMoon && (
     <button
@@ -271,7 +279,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             gap: "0.2rem",
           }}
         >
-          {[["political", "Political", "Political map mode", MapIcon, isPolitical && !inSpace], ...(flat ? [["world", "Atlas", "The Atlas: the world, with its sea, hills and streets", AtlasIcon, isWorld && !inSpace]] : [])].map(([key, label, title, Icon, on]) => (
+          {[["political", "Political", "Political map mode", MapIcon, isPolitical && !inSpace], ...(flat ? [["world", "Atlas", "The Atlas: the world, with its sea, hills and streets", AtlasIcon, isWorld && !inSpace], ["net", "The Net", "The Net: every country's systems, and which are yours", NetIcon, isNet && !inSpace]] : [])].map(([key, label, title, Icon, on]) => (
             <button
               key={key}
               type="button"
