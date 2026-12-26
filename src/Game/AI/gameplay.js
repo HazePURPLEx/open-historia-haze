@@ -395,6 +395,7 @@ import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
+import { heardIt, partnerOnCard } from "../../runtime/onBoard.js";
 import { warmed, womenOf } from "../../runtime/theWeb.js";
 import { fileWebSkipLines, herWebText, warmerIn, webBlock } from "../../runtime/webTold.js";
 import { introductionsDue } from "../../runtime/webWorks.js";
@@ -15266,13 +15267,13 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
 // Someone's text filed with all it settles (runtime/phoneReplies.js): the plan on his schedule, how they see him. Told in
 // the history of changes where it changed a record, so it can be undone there. [what changed]
 // `went`: how it went, in her own word, for one of his web he is after (runtime/theWeb.js warmed).
-const fileTextAnswer = async (person, payload, { campaign, date, round, player, call = "", went = "" }) => {
+const fileTextAnswer = async (person, payload, { campaign, date, round, player, call = "", went = "", told = "" }) => {
   let did = [];
   await mutateWorldState((latest) => {
     if (leftCampaign(campaign)) return null;
     const answered = withTextAnswer(latest, person, payload, { date, round, call });
     did = answered.did;
-    const heated = withHeat(withPhoneText(answered.world, answered.world.phone), person.author, payload?.heat, date), next = went ? warmed(heated, person.author, went, { date }).world : heated;
+    const heated = withHeat(withPhoneText(answered.world, answered.world.phone), person.author, payload?.heat, date), next = heardIt(went ? warmed(heated, person.author, went, { date }).world : heated, person.author, told, { date });
     return did.length || next !== heated ? withRecordChange(latest, next, { source: `Text from ${person.author}`, date, round, player }) : next;
   });
   return did;
@@ -15318,7 +15319,7 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   });
   const heard = warmerIn(said?.records), payload = built ? { ...said, ...ROBOT_ANSWER } : { ...said, records: heard.lines }, reply = normalizeString(payload?.text);
   if (!reply) return { replied: false, reply: "" };
-  const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role), ...robot }, payload, { campaign, date, round, call, went: built ? "" : heard.word, player: normalizeString(bundle.game?.country) });
+  const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role), ...robot }, payload, { campaign, date, round, call, went: built ? "" : heard.word, told: built ? "" : heard.told, player: normalizeString(bundle.game?.country) });
   // What a keeper of his records changed in them (only theirs to change: householdFiling.js checks who it is).
   const lines = normalizeArray(offer ? withoutTakes(payload?.records) : payload?.records).map(normalizeString).filter(Boolean).join("\n");
   if (offer && !built && saidYes(payload?.records)) await mutateWorldState((latest) => {
@@ -15675,7 +15676,7 @@ export const playSceneBeat = async ({ move = "", how: howAsked = null, bet: betA
       saved = normalizeScene({ ...withSceneBeat(from, withActsPlayed(pushed, latest.household)), ...(again ? {} : { protection }) });
       // The encounter as the next meeting reads it, rewritten from the beats (runtime/sceneDrive.js).
       const kept = withEncounterKept({ ...latest, scene: saved }, saved, { date: normalizeString(liveGame.gameDate) });
-      return heard.word && now.with.length === 1 ? warmed(kept, now.with[0], heard.word, { date: normalizeString(liveGame.gameDate) }).world : kept;
+      return now.with.length !== 1 ? kept : heardIt(heard.word ? warmed(kept, now.with[0], heard.word, { date: normalizeString(liveGame.gameDate) }).world : kept, now.with[0], heard.told, { date: normalizeString(liveGame.gameDate) });
     }, hasActorControl(bundle.game) ? playerWriteOptions(bundle.game, campaign) : undefined);
     if (!committed || !saved) throw new Error("The scene changed before this response could be saved. No changes from the response were kept.");
     return saved;
@@ -15796,7 +15797,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null, o
       // Native report and ending effects use the same queued snapshot and are
       // committed together. The stable scene ID distinguishes equal reports. What the beats settled for his ledgers goes with the night's lines
       // (runtime/sceneLedger.js keptTonight).
-      const night = sceneNightReport(scene, latest.household, { date });
+      const night = sceneNightReport(scene, latest.household, { date, partnerOf: (name) => partnerOnCard(latest, name, normalizeString(liveGame.country)) });
       const apply = await prepareHouseholdFiling([night, ...keptTonight(scene), ...fedTonight(latest, scene, date)].filter(Boolean).join("\n\n"), {
         advisor: true, sceneId: scene.id, sceneParticipants: happened ? took : []
       }, liveGame);
@@ -15862,7 +15863,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null, o
       const entry = recordChangeFor(latest, { id: journalId });
       if (!stillHere() || entry?.undone || !normalizeNights(latest.sceneNights).some((night) => night.id === scene.id)) return null;
       // The night's lines again, now with their chronicle: by the scene's own id, none of it is counted a second time (household.js applyOps).
-      const night = sceneNightReport(scene, beforeNight.household, { date, chronicle });
+      const night = sceneNightReport(scene, beforeNight.household, { date, chronicle, partnerOf: (name) => partnerOnCard(beforeNight, name, normalizeString(bundle.game?.country)) });
       const apply = await prepareHouseholdFiling([night, report].filter(Boolean).join("\n\n"), { advisor: true, sceneId: scene.id, sceneParticipants: happened ? took : [] }, { ...liveGame, gameDate: date });
       if (!stillHere()) return null;
       const worded = withWordsOf(latest, played, told, { before: beforeNight.household });

@@ -8,6 +8,7 @@ import { SORTS, couldJoin, countriesOf, listOf, placeSaid, shapeOf, standingOf }
 import { introducedAs, introductionWords, introductionsOf, notNow, withIntroduced } from "../../../runtime/webWorks.js";
 import { lookForSomebody, sayOfFinding, useFinding } from "../people/finding.js";
 import { TheHouse, houseLands } from "./TheHouse.jsx";
+import { AtHome } from "./AtHome.jsx";
 import { useWeb } from "./useWeb.js";
 import { STEP_SAID, WebWoman } from "./WebWoman.jsx";
 import { WinHer } from "./WinHer.jsx";
@@ -86,6 +87,7 @@ export function WebPage() {
       </>}
       {view === "house" && all > 0 && (states.length ? <TheHouse web={web} lands={states} country={states.includes(state) ? state : states[0]} onLand={setState} onPick={setPicked} /> : <p>{"A woman of yours in politics votes as you ask, and brings friends. Say here that one of them is, and where, and she can have a seat."}</p>)}
       {view === "list" && all > 0 && <Listed world={world} picked={her?.id} onPick={setPicked} />}
+      {all > 0 && <AtHome web={web} />}
     </div>
     {her && <WebWoman key={her.id} id={her.id} web={web} win={<WinHer her={her} date={date} />} onGone={() => setPicked("")} />}
   </section>;
