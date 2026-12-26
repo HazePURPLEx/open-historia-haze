@@ -124,6 +124,10 @@ After a skip it plays through what changed. He saw the first drawing on 26 Decem
 | **Ark** | 1,000 settlers, later 20,000, later a million | £1bn |
 | **The flagship** | One, his own, to live on with whoever he likes | £5bn |
 
+![The six ships](ships.webp)
+
+**How they look:** clean and animated, not photo-real (his word, 26 December 17:47: "lets keep them animated we dont need ultra relestic just better then these"). Real 3D models with plates, windows and glowing engines, and each with its own shape, so he knows a ship from far off.
+
 He builds them at a dock or a shipyard, puts them in fleets, gives a fleet a name, a colour and somebody he knows to lead it.
 
 **One order and it goes on till he changes it:** go somewhere · trade · carry people · make a world green · fight · guard a country · stand over a country · come home.
