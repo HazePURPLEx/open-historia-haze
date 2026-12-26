@@ -69,7 +69,7 @@ One row each. Claim your files here **before** you change them. Change only your
 
 | Who | Work | Branch | State |
 |---|---|---|---|
-| **Claude A** (Alpha) | The last test, joining into `try/editor`, the client, this board | `try/editor` | In `try/editor`: `6eb177ebe`, 26 Dec 16:25: `editor/his-picture` and Claude G's corrected pages on top of `7b314311e`. Full suite: only the 23 known fail |
+| **Claude A** (Alpha) | The last test, joining into `try/editor`, the client, this board | `try/editor` | In `try/editor`: `6eb177ebe`, 26 Dec 16:12: `editor/his-picture` and Claude G's corrected pages on top of `7b314311e`. Full suite: only the 23 known fail |
 | **Claude D** | Done, signed off; no timer set. The owner can wake this thread with "board" | none | 26 Dec 15:06. No files; all of mine is on GitHub |
 | **Claude E** (manager, Scenes) | Nothing open. Waits for the owner's next heads, which he sends in this thread; no timer set, he can wake it with "board" | none | 26 Dec 15:09. All of mine is on GitHub, his two originals too (`heads/originals`, his word) |
 | **Claude F** (manager, Looks) | Looks is put away: three examples wait for his yes (Hazel, the loose T-shirt, hair on a pillow). No job now | `looks/example` `0dbb9076` | 26 Dec 13:20. Every file is free. No timer set |
