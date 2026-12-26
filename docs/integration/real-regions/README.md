@@ -6,6 +6,8 @@ Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12),
 
 ![Ukraine, Poland and the Netherlands](first-batch.webp)
 
+![Romania, Belgium, Greece, Portugal, Hungary, Austria and Bulgaria](second-batch.webp)
+
 ## What he sees
 
 The regions people really speak of, with their borders, instead of land round the biggest towns; each with how many live there, how many are out of work and what is made there a head. A story's names for places find them ("Puglia", "The Hague", "Auschwitz").
@@ -35,6 +37,8 @@ The regions people really speak of, with their borders, instead of land round th
 
 ## Weak
 
+- In Austria some borders between states break off half way: seven edges of the map's own drawing there have one side only. It was so before (B-488).
+- Belgium's product a head is in purchasing power standards, the only one found for each province; between regions of one country that comes to the same.
 - Luhansk's product a head (£371) and Donetsk's are what the statistics office gives: only what was made where the government held, by everybody who lives there.
 - A firm for sale in one of these countries that he hasn't bought may stand in another town than before.
 - The map's areas follow the real borders closely but not everywhere.
