@@ -41,6 +41,7 @@ import { HIS, NATIONAL, WORLD, classOf, womanOf, womenOf } from "./theWeb.js";
 import { COMMISSION, EU_KINDS, EUROPE, GROUPS, LEANS, PARLIAMENT, TABLE, aboutProblem, europeIsHis, hisInEurope, inEurope, isEurope, leanSaid, membersNow, needsAll, parliamentOn, tableHis, tableOn, titleFor, unionDone } from "./theUnion.js";
 import { countryNow } from "./votes.js";
 import { laterVote } from "./votesLater.js";
+import { readingWorld } from "./worldLookups.js";
 
 // --- Every figure of it (the planner's own) ---------------------------------------------------------------------------------------------------
 export const VOTE_IN = 14, CIRCLE_IN = 7;        // days till it is counted
@@ -213,14 +214,15 @@ export const hisCountries = (world, { date = "", player = "" } = {}) => {
 // What is his among them opens Politics to him there: a House or a circle at the national level, Europe at the world's (the plan, 6b and 6c). Kept, for theWeb.js
 // can't count it: said again with every seat and on every day. (No fewer than these can hold one, so nothing is counted for a handful.)
 const FEWEST = { circle: Math.ceil(CIRCLE_HIS / (RINGS.top + COURT_FRIENDS)), one: Math.ceil(NO_TABLE_OF / 2 / (1 + FRIENDS_MOST)) };
-export const withHeld = (world, { date = "", player = "" } = {}) => {
+// (One read of the world: with a big web every country of the Union was looked up again for every woman, five seconds a day.)
+export const withHeld = (world, { date = "", player = "" } = {}) => readingWorld(world, () => {
   const now = normalizeHouse(world?.house), him = clean(player, 60) || now.him || "", lands = new Map();
   for (const her of womenOf(world)) if (her.step >= HIS) { const land = landOf(world, her); if (land) lands.set(land, (lands.get(land) || 0) + 1); }
   const holds = [], hold = (country, level) => { if (holdOf(world, country, { date, player: him }).his) { const mine = membersOf(world, country, { date }), by = (mine.find((one) => one.house || one.ring) || mine[0])?.her.id; if (by) holds.push({ country, level, by }); } };
   for (const [country, many] of lands) if (many >= (kindOf(world, country) === "circle" ? FEWEST.circle : FEWEST.one)) hold(country, NATIONAL);
   if (now.members.filter((one) => one.house === PARLIAMENT).length * (1 + FRIENDS_MOST) >= seatsNow(world, EUROPE, { date })[0].need) hold(EUROPE, WORLD);
   return him === (now.him || "") && JSON.stringify(holds) === JSON.stringify(now.holds || []) ? world : withHouse(world, { holds, him });
-};
+});
 // Whether a law comes from the Commission: a woman of his is there, or whoever leads it is his.
 const atCommission = (world, mine, player) => mine.some((one) => one.house === COMMISSION) || nextOf(world, player).some((name) => samePerson(name, normalizeHouse(world?.house).leads?.name || ""));
 

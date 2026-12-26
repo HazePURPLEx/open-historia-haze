@@ -112,7 +112,7 @@ function Month({ her, web }) {
     {month.idle && !month.favour && <p>{month.idle}</p>}
     {month.rows.map((one) => <p key={`${one.name}:${one.says}`}>{one.name && <><b data-no-translate>{one.name}</b> </>}<span data-no-translate>{one.says}</span></p>)}
     {month.more > 0 && <p><span>And more of the same:</span> <span data-no-translate>{month.more}</span></p>}
-    {month.favour && <p><span>You asked her, and</span> <span data-no-translate>{month.favour}</span></p>}
+    {month.favour && <p><span>You asked her:</span> <span data-no-translate>{month.favour}</span></p>}
   </div>;
 }
 const ASK_SAID = { police: "Have her clear your name", media: "Have her get a story about you printed", business: "Have her bring you a contract", money: "Have her get you a loan", politics: "Have her speak up for a side", crime: "Have her get you a shipment" };
@@ -133,7 +133,7 @@ function Ask({ her, web }) {
     {can.sum > 0 && <p><b data-no-translate>{sterling(can.sum)}</b><span>, paid back over three years. Each month:</span> <b data-no-translate>{sterling(can.month)}</b></p>}
     {can.many > 0 && <p><span>How many:</span> <b data-no-translate>{can.many}</b></p>}
     <span className="oh-web-press"><button type="submit" disabled={busy}>Ask her</button><button type="button" className="oh-win-quiet" onClick={() => setOpen(false)}>Cancel</button></span>
-    <p>She says yes, and it costs you nothing. Once a month.</p>
+    <p>{can.door === "money" ? "She says yes. Once a month." : "She says yes, and it costs you nothing. Once a month."}</p>
   </form>;
 }
 

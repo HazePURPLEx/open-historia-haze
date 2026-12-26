@@ -60,7 +60,8 @@ const DID = {
     const by = done.reduce((sum, one) => { const times = pushedBy(world, vote, one.in || ""); return sum + one.points * (1 - 1 / times); }, 0), points = Math.round(by * 10) / 10;
     return points >= 0.1 ? [{ name: vote.name || vote.race?.title || "", says: `moved ${points} points further your way` }] : [];
   }),
-  media: (world, her, { date }) => pieces(world, date).filter((one) => one.kind === "interview" && (her.level >= WORLD || one.size !== "global")).filter((one) => her.level > LOCAL || one.size === "local").map((one) => ({ name: one.outlet, says: "said yes to a piece about you" })),
+  // (What he asked her for himself is said once, below.)
+  media: (world, her, { date }) => pieces(world, date).filter((one) => one.kind === "interview" && !one.id.startsWith(`press-${her.id}-`) && (her.level >= WORLD || one.size !== "global")).filter((one) => her.level > LOCAL || one.size === "local").map((one) => ({ name: one.outlet, says: "said yes to a piece about you" })),
   money: (world, her, { player }) => {
     const owed = normalizeCharacter(world?.character).possessions.filter((one) => one.owed && one.rate && worksIn(her, (!one.home && (placeSaid(world, one.location) || placeSaid(world, one.near))) || homeSpot(world))).map((one) => ({ name: one.name, less: (one.owed * one.rate * (1 - interestBy(world, one))) / 1200 })).filter((one) => one.less >= 1).map((one) => ({ name: one.name, says: `cost you ${pounds(one.less)} less in interest` }));
     return [...owed, ...(her.level >= REGIONAL ? firms(world, her, player).map((one) => ({ name: one.name, by: more(investorsBy(world, one)) })).filter((one) => one.by).map((one) => ({ name: one.name, says: `was worth ${one.by}% more to investors` })) : [])];
