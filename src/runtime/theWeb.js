@@ -11,7 +11,7 @@
 //     by        whoever introduced her, by id        on   the day he put her there
 //     warmth    0 to 100, `today` { date, gained }   learned   { missing, wants, likes, alone }, in words
 //     job       what she does for him once she is his: one of JOBS, `jobSince`; `watches` whom, by id; `brings` whom she introduces: "beside" her,
-//               "up" a level, or the door she is behind
+//               "up" a level, or the door she is behind; `into` the class one who is nobody special is helped up into, and `how`, in his words
 //   and, only where there are any (webWorks.js, which does what a day of theirs comes to):
 //     brought   [{ id, by, date, way, met, over }] whom she could introduce; `met` the woman's id once he has met her, or `over` where he said not now
 //     finds     [{ by, of, key, date }] what one who watches has found out of another, whose words are still to come
@@ -73,7 +73,7 @@ const womanRow = (raw, classes) => {
     id, name, class: Object.hasOwn(DOORS, raw.class) || classes.some((one) => one.id === raw.class) ? raw.class : "", level, place: placeRow(raw.place), by: clean(raw.by, 60) === id ? "" : clean(raw.by, 60), on: day(raw.on),
     warmth: Math.round(Math.max(0, Math.min(100, Number(raw.warmth) || 0)) * 10) / 10, ...(day(raw.today?.date) ? { today: { date: raw.today.date, gained: Math.max(0, Number(raw.today.gained) || 0) } } : {}),
     ...(raw.husband === "lives" ? { husband: "lives" } : {}),
-    learned: Object.fromEntries(LEARNED.map((key) => [key, clean(raw.learned?.[key], 200)]).filter(([, said]) => said)), ...(job ? { job, jobSince: day(raw.jobSince), ...(job === "introduce" && raw.brings && raw.brings !== "beside" && (raw.brings === "up" || Object.hasOwn(DOORS, raw.brings)) ? { brings: raw.brings } : {}), ...(job === "watch" && clean(raw.watches, 60) ? { watches: clean(raw.watches, 60) } : {}), ...(job === "watch" && day(raw.told) ? { told: raw.told } : {}) } : {}),
+    learned: Object.fromEntries(LEARNED.map((key) => [key, clean(raw.learned?.[key], 200)]).filter(([, said]) => said)), ...(job ? { job, jobSince: day(raw.jobSince), ...(job === "introduce" && raw.brings && raw.brings !== "beside" && (raw.brings === "up" || Object.hasOwn(DOORS, raw.brings)) ? { brings: raw.brings } : {}), ...(job === "rise" && level === 0 && (Object.hasOwn(DOORS, raw.into) || classes.some((one) => one.id === raw.into)) ? { into: raw.into } : {}), ...(job === "rise" && clean(raw.how, 120) ? { how: clean(raw.how, 120) } : {}), ...(job === "watch" && clean(raw.watches, 60) ? { watches: clean(raw.watches, 60) } : {}), ...(job === "watch" && day(raw.told) ? { told: raw.told } : {}) } : {}),
   };
 };
 const some = (key, rows) => (rows.length ? { [key]: rows } : {});
@@ -212,8 +212,8 @@ export const warmed = (world, who, word, { date = "" } = {}) => {
 
 // --- She works for him ------------------------------------------------------------------------------------------------------------------------
 // What she does for him from today, his to ask and hers to agree to (whoever calls this has her yes): { world, problem }. "" for nothing.
-// `brings` whom she introduces, `watches` a woman of the web she finds out about ("" for what is coming his way).
-export const withJob = (world, who, job, { date = "", watches = "", brings = "" } = {}) => {
+// `into` a class, and `how`, for one who is nobody special and whom he helps up; `brings` whom she introduces, `watches` a woman of the web she finds out about ("" for what is coming his way).
+export const withJob = (world, who, job, { date = "", watches = "", brings = "", into = "", how = "" } = {}) => {
   const her = womanOf(world, who);
   if (!her) return { world, problem: "She isn't on your web." };
   if (!job) return { world: withWoman(world, her.id, { job: "" }), problem: "" };
@@ -223,8 +223,9 @@ export const withJob = (world, who, job, { date = "", watches = "", brings = "" 
   if (her.step < HIS) return { world, problem: `${her.name} isn't yours yet.` };
   const whom = watches ? womanOf(world, watches)?.id || "" : "";
   if (watches && (!whom || whom === her.id)) return { world, problem: `${whom ? "She can't watch herself" : `${clean(watches)} isn't on your web`}.` };
-  if (job === "rise") { const problem = !her.class ? "Give her a class first." : her.level >= WORLD ? "There is nothing above her." : placeMissing(her.level + 1, her.place); if (problem) return { world, problem }; }
-  return { world: withWoman(world, her.id, { job, jobSince: her.job === job ? her.jobSince || day(date) : day(date), watches: whom, brings }), problem: "" };
+  if (job === "rise") { const problem = !her.class && !classOf(world, into || her.into) ? "Pick what you help her up into." : her.level >= WORLD ? "There is nothing above her." : placeMissing(her.level + 1, her.place); if (problem) return { world, problem }; }
+  const same = her.job === job && (job !== "rise" || !into || into === her.into);
+  return { world: withWoman(world, her.id, { job, jobSince: same ? her.jobSince || day(date) : day(date), watches: whom, brings, ...(job === "rise" ? { into: into || her.into || (her.level ? "" : her.class), how: clean(how, 120) || her.how || "" } : { into: "", how: "" }) }), problem: "" };
 };
 
 // --- What it opens ----------------------------------------------------------------------------------------------------------------------------

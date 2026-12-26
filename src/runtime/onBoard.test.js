@@ -40,7 +40,7 @@ test("with her at the table no husband begins to wonder; without her one does", 
   const w = start(), line = ["affair update | name: Dana Holt | partner knows: suspects | why: late again"], knows = (now) => fileWebSkipLines(now, line, { date: "2016-02-01" }).world.household.lovers[0].partnerKnows; assert.equal(knows(w), "suspects"); assert.equal(knows(must(withPart(says(w, "Mia Stone", "on board"), "Mia Stone", "cover", true, { date: DAY }))), "nothing");
 });
 test("she brings him her friends twice a month, and whoever he meets came by her", () => {
-  const w = must(withPart(says(start(), "Mia Stone", "on board"), "Mia Stone", "introduce", true, { date: DAY })), one = runDays(w, { from: DAY, to: "2016-01-16" }).world, [brought] = introductionsOf(one); assert.equal(brought.date, "2016-01-16"); assert.equal(brought.her.name, "Mia Stone"); assert.match(introductionWords(one, brought), /Mia Stone knows well and would introduce, nobody famous, London$/);
+  const w = must(withPart(says(start(), "Mia Stone", "on board"), "Mia Stone", "introduce", true, { date: DAY })), one = runDays(w, { from: DAY, to: "2016-01-16" }).world, [brought] = introductionsOf(one); assert.equal(brought.date, "2016-01-16"); assert.equal(brought.her.name, "Mia Stone"); assert.match(introductionWords(one, brought), /Mia Stone knows well and would introduce, London$/);
   const met = must(withIntroduced(one, brought.id, "Amy Marsh", { date: "2016-01-16" })); assert.equal(womanOf(met, "Amy Marsh").by, "mia-stone"); assert.equal(introductionsOf(runDays(met, { from: "2016-01-16", to: "2016-01-31" }).world).length, 1);
 });
 test("a husband who finds out is a choice, and none of them loses her", () => {

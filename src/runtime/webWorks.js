@@ -5,7 +5,7 @@
 //   open       her door works for him (doorsAtWork): nothing here
 //   introduce  one a month she has another woman for him to meet: beside her, a level up, or behind another door. She counts among the two that
 //              may wait for his answer (waiting.js); with no room for her yet, she waits for it. HE STILL DOES THE SEDUCING, and he classes her
-//   rise       the level above in a season, each other door he has open where she is making it a month sooner; then the next, and at the top she
+//   rise       the level above in a season, and for one who is nobody special a place of her own in the class he helps her up into;  each other door he has open where she is making it a month sooner; then the next, and at the top she
 //              opens her door
 //   watch      one thing a month she finds out about a woman of the web he has picked, in words the AI gives with its next answer (webTold.js); or,
 //              with nobody picked, what is coming his way
@@ -61,7 +61,7 @@ export const introductionWords = (world, one) => {
   const as = introducedAs(world, one), her = bringer(world, one.by);
   if (!as) return "";
   const kind = classOf(world, as.class)?.name.toLowerCase();
-  return clean([`A grown woman ${her.name} knows well and would introduce`, kind && `in ${kind}`, as.level ? (kind ? `${LEVELS[as.level].toLowerCase()} level` : "somebody of some standing") : "nobody famous", placeText(as.place)].filter(Boolean).join(", "), 200);
+  return clean([`A grown woman ${her.name} knows well and would introduce`, kind && `in ${kind}`, as.level ? (kind ? `${LEVELS[as.level].toLowerCase()} level` : "somebody of some standing") : "", placeText(as.place)].filter(Boolean).join(", "), 200);
 };
 // i18n-ignore-end
 // He met her: she is on the web, by whoever brought her, and he says what she is: { world, problem, needsAge }.
@@ -89,7 +89,7 @@ export const notNow = (world, id) => withWeb(world, { brought: list(normalizeWeb
 
 // --- What a day comes to ------------------------------------------------------------------------------------------------------------------------
 // How many days it takes her to rise: a season, a month less for each other door he has open where she is.
-export const risesIn = (world, who) => { const her = womanOf(world, who); if (!her) return 0; const own = classOf(world, her.class)?.helps, others = Object.keys(doorsAtWork(world, her.place)).filter((door) => door !== own).length; return Math.max(1, RISES_IN - DOOR_SAVES * others); };
+export const risesIn = (world, who) => { const her = womanOf(world, who); if (!her) return 0; const own = classOf(world, her.class || her.into)?.helps, others = Object.keys(doorsAtWork(world, her.place)).filter((door) => door !== own).length; return Math.max(1, RISES_IN - DOOR_SAVES * others); };
 // What nobody has said of her yet, that isn't found out already.
 const unknown = (web, her) => LEARNED.find((key) => !her.learned[key] && !list(web.finds).some((one) => one.of === her.id && one.key === key)) || "";
 export const FOUND_OUT = Object.freeze({ missing: "what she is missing at home", wants: "what she wants", likes: "what she likes", alone: "when she is alone" });
@@ -119,7 +119,7 @@ const decided = (world, date, beats) => {
     if (room <= 0) break;
     room -= 1; ops.push({ do: "bring", id: her.id, way: her.brings || "beside" });
   }
-  for (const her of women.filter((one) => one.job === "rise")) if (her.class && her.level < WORLD && since(her.jobSince, date) >= risesIn(world, her.id)) ops.push({ do: "rise", id: her.id, level: her.level + 1 });
+  for (const her of women.filter((one) => one.job === "rise")) if ((her.class || her.into) && her.level < WORLD && since(her.jobSince, date) >= risesIn(world, her.id)) ops.push({ do: "rise", id: her.id, level: her.level + 1 });
   for (const her of women.filter((one) => one.job === "watch")) {
     const last = list(web.finds).filter((one) => one.by === her.id).reduce((day, one) => later(day, one.date), her.told || her.jobSince), of = her.watches && womanOf(world, her.watches);
     if (since(later(last, her.jobSince), date) < EVERY) continue;
@@ -139,7 +139,7 @@ const did = (world, op, date) => {
   const her = op.do === "bring" ? bringer(world, op.id) : womanOf(world, op.id), web = normalizeWeb(world.web), job = { bring: "introduce", rise: "rise", find: "watch", hear: "watch" }[op.do];
   if (!her) return null;
   if (op.do === "bring") { const one = { id: `brought-${her.id}-${date}`, by: her.id, date, way: op.way }; return { world: withWeb(world, { brought: [...list(web.brought).filter((each) => each.id !== one.id && ((!each.met && !each.over) || since(each.date, date) < 2 * EVERY)), one] }), title: `${her.name} knows somebody`, says: `There is a woman he should meet, ${IN(world, one)}. She'll bring them together when he says so.` }; }
-  if (op.do === "rise") return op.level <= her.level ? null : { world: withWoman(world, her.id, { level: op.level, ...(her.job === job ? { jobSince: date, ...(op.level >= WORLD ? { job: "open" } : {}) } : {}) }), title: `${her.name} has risen`, says: `In ${classOf(world, her.class).name.toLowerCase()}, ${op.level >= WORLD ? "her word counts anywhere in the world" : `she is ${LEVELS[op.level].toLowerCase()} now`}.` };
+  if (op.do === "rise") return op.level <= her.level ? null : { world: withWoman(world, her.id, { level: op.level, ...(her.class ? {} : { class: her.into }), ...(her.job === job ? { jobSince: date, ...(op.level >= WORLD ? { job: "open" } : {}) } : {}) }), title: `${her.name} has risen`, says: her.level === 0 ? `She has a place of her own now, in ${classOf(world, her.class || her.into).name.toLowerCase()}, in ${placeText(her.place)}.` : `In ${classOf(world, her.class).name.toLowerCase()}, ${op.level >= WORLD ? "her word counts anywhere in the world" : `she is ${LEVELS[op.level].toLowerCase()} now`}.` };
   if (op.do === "find") { const of = womanOf(world, op.of); return of && { world: withWeb(world, { finds: [...list(web.finds).filter((one) => since(one.date, date) < 2 * EVERY || !womanOf(world, one.of)?.learned[one.key]), { by: her.id, of: of.id, key: op.key, date }] }), title: `${her.name} has found something out`, says: `She knows ${FOUND_OUT[op.key].replace("she", of.name)} now.` }; }
   return { world: withWeb(withWoman(world, her.id, { told: date }), { heard: [...list(web.heard), op.key] }), title: `${her.name} has heard something`, says: op.says };
 };
