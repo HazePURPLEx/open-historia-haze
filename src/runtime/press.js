@@ -19,6 +19,7 @@ import { beforeLaunch, normalizeVentures } from "./ventures.js";
 import { buildTitle, productOf } from "./workshopRecords.js";
 import { canJoin, takeUp, withJoined } from "./ventureReach.js";
 import { HOME_KINDS, homeKindOf } from "./homeRise.js";
+import { mediaFor } from "./mediaDoor.js";
 import { MOMENTS, momentDue, momentNamed, momentTitle, momentTold } from "./moments.js";
 import { cityOf } from "./countryLife.js";
 import { statsAtWork, withReason } from "./yourStats.js";
@@ -159,8 +160,9 @@ export const storyOf = (world, { build = "", venture = "" } = {}) => {
 };
 // The chance an outlet of this size says yes, 0 to 1, and in a word.
 // (Who he knows opens a door: Connections, yourStats.js.)
-const needOf = (world, size) => PRESS_SIZES[sizeOf(size)].need - statsAtWork(world).press;
-export const pressOdds = (world, size, about = {}) => Math.max(0, Math.min(1, (storyOf(world, about) + LUCK - needOf(world, size)) / LUCK));
+// (And a woman of his in the media, where she is: mediaDoor.js.)
+const needOf = (world, size, outlet = "") => { const { less, always } = mediaFor(world, sizeOf(size), outlet); return always ? -Infinity : PRESS_SIZES[sizeOf(size)].need - statsAtWork(world).press - less; };
+export const pressOdds = (world, size, about = {}) => Math.max(0, Math.min(1, (storyOf(world, about) + LUCK - needOf(world, size, about.outlet)) / LUCK));
 export const oddsWord = (odds) => (odds >= 0.85 ? "Very likely" : odds >= 0.5 ? "Likely" : odds >= 0.15 ? "They might" : odds > 0 ? "A long shot" : "Not yet: get better known first");
 const biggestFor = (world, about) => Object.keys(PRESS_SIZES).filter((size) => pressOdds(world, size, about) > 0).at(-1) || "";
 
@@ -236,14 +238,14 @@ export const pressComing = (world, to) => {
   const ran = press.filter((entry) => entry.status === "out");
   return due.map((entry) => {
     const weight = weightOf(entry);
-    const yes = entry.kind !== "interview" || entry.sure === true || storyOf(world, entry) + chance(`${entry.id}|answer`) * LUCK >= needOf(world, entry.size);
+    const yes = entry.kind !== "interview" || entry.sure === true || storyOf(world, entry) + chance(`${entry.id}|answer`) * LUCK >= needOf(world, entry.size, entry.outlet);
     if (!yes) return { entry, yes };
     const thing = buildNamed(world, entry.build);
     const app = ventureNamed(world, entry.venture);
     const quality = entry.kind === "party" ? 70 : thing ? productOf(thing).quality : app ? app.quality : 60;
     const roll = chance(`${entry.id}|went`);
     const listed = MOMENTS[entry.size]?.sort === "list";
-    const verdict = !listed && roll < 0.25 - quality * 0.0018 ? "bad" : roll < 0.45 ? "fine" : roll < 0.85 ? "good" : "great";
+    const verdict = !listed && roll < 0.25 - quality * 0.0018 ? (entry.kind === "interview" && mediaFor(world, entry.size, entry.outlet).fair ? "fine" : "bad") : roll < 0.45 ? "fine" : roll < 0.85 ? "good" : "great";
     // The same thing again is old news: the second time half, the third a third; a new Mark or a new release is fresh, and a
     // bigger name after a smaller one, or a piece after a showing, is no repeat.
     const released = app ? app.releases.filter((rel) => rel.status === "out" && rel.date && !rel.test).map((rel) => rel.date).sort((a, b) => diffGameDays(b, a)).at(0) || "" : "";

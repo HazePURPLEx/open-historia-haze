@@ -8,6 +8,7 @@ import { COUNTRIES_WITH_A_CAST } from "../../../runtime/inPower/index.js";
 import { peopleInPower } from "../../../runtime/inPower/known.js";
 import { leaderOf, samePerson } from "../../../runtime/leadersChanged.js";
 import { directLawCountries } from "../../../runtime/domesticPoliticsContext.js";
+import { carriesLaw } from "../../../runtime/politicsDoor.js";
 import { nextElectionOf, voteCards, votesOf } from "../../../runtime/votes.js";
 
 const clean = (value) => String(value ?? "").trim();
@@ -42,7 +43,7 @@ const viewOf = (world, place, { date = "", beats = [], player = "" } = {}) => {
     elsewhere: places.map((country) => { const there = gripOf(world, country, { date, beats, player }); return { country, value: there.value, title: there.title, foothold: there.foothold }; }).sort((a, b) => b.value - a.value),
     // Those who would stand because he says so.
     mine: people.filter((one) => one.his).map((one) => one.name),
-    carriers: people.filter((one) => one.his || one.owes).map((one) => one.name),
+    carriers: people.filter((one) => one.his || one.owes).map((one) => one.name), carries: carriesLaw(world, place),
     own: place === home || directLawCountries(world, [player]).includes(place),
     wars: true, // (A unit can be designed with no war on, and nobody to send yet.)
     listensTo: (person) => listens(person, grip),

@@ -17,6 +17,8 @@ const LEARNED_SAID = { missing: "What is missing at home", wants: "What she want
 // What each class gives him today. A class that isn't here does nothing yet, and the page says so.
 export const GIVES = Object.freeze({
   police: ["", "You're warned a day before a march is broken up or a thing is seized, and nothing is lost there.", "Arrested there, you're out the same day.", "Nobody arrests you in that country, and a warrant there is lost.", "Nobody arrests you anywhere, and no warrant holds."],
+  politics: ["", "What you do for a side in a vote counts 10% more there.", "20% more in her whole region.", "30% more in her whole country, and a law you want there is put forward.", "The same in every country."],
+  media: ["", "The local press there always says yes to you.", "Papers in her whole region need 5 less of a story to say yes.", "Papers in her whole country need 15 less, and a piece that would have gone badly comes out fair.", "The world's press too."],
 });
 
 function OwnClass({ busy, write, onMade }) {

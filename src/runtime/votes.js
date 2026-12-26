@@ -31,6 +31,7 @@ import { withThe } from "./hisOffice.js";
 import { castIn } from "./regions/real.js";
 import { electorsOf } from "./regions/votesHere.js";
 import { keptOf } from "./leadersKept.js";
+import { pushedBy } from "./politicsDoor.js";
 import { heldText, nextStop, soonIfAhead, standoffText, wantedOn } from "./standoff.js";
 import { afterRace, governed, ledBy, normalizeRace, partyText, raceDay, racesOf, raceVote, seatsText, withLaterIn, withStand } from "./races.js";
 import { britishAhead, britishText } from "./laterBritain.js";
@@ -55,7 +56,7 @@ const RACE_TOLD_DAYS = 21;
 export const VOTES = Object.freeze([{
   // The final round: Khan 1,310,143, Goldsmith 994,614 (London Elects, final results, 2016).
   id: "london-mayor-2016", beat: "cal-2016-05-07-sadiq-khan-elected-mayor-of-london",
-  name: "Mayor of London", held: "the race for Mayor of London", country: "United Kingdom", date: "2016-05-05",
+  name: "Mayor of London", held: "the race for Mayor of London", country: "United Kingdom", city: "London", date: "2016-05-05",
   sides: [{ name: "Sadiq Khan", start: 56.8 }, { name: "Zac Goldsmith", start: 43.2 }], government: "Zac Goldsmith", real: "Sadiq Khan",
   told: {
     "Sadiq Khan": { title: "Sadiq Khan is elected Mayor of London", then: "He is the first Muslim mayor of a major Western capital" },
@@ -210,8 +211,9 @@ export const votesMoved = (before, after) => normalizeVotes(after).flatMap((vote
 
 const saved = (world, vote) => ({ ...world, votes: [...normalizeVotes(world?.votes).filter((one) => one.id !== vote.id), { id: vote.id, ...(vote.race ? { race: normalizeRace(vote.race) } : {}), pushes: vote.pushes.slice(-PUSHES_MOST), ...(vote.result ? { result: vote.result } : {}) }] });
 
+// (`web`: a woman of his in politics, where she is: politicsDoor.js.)
 // --- What he did for a side ------------------------------------------------------------------------------------------------
-const pointsOf = (world, row) => Math.round((VOTE_SIZES[row.size] ?? 0) * reachOf(world, row.as) * techAtWork(world).votes * statsAtWork(world).votes * (row.scale || 1) * 100) / 100;
+const pointsOf = (world, row) => Math.round((VOTE_SIZES[row.size] ?? 0) * reachOf(world, row.as) * techAtWork(world).votes * statsAtWork(world).votes * (row.scale || 1) * (row.web || 1) * 100) / 100;
 // A skip's pushes weighed by how known he was as it began, once, for its result to be told and saved by the same numbers.
 export const weighed = (world, pushes) => list(pushes).map((row) => ({ ...row, points: row.size === "wins" ? 0 : pointsOf(world, row), starts: statsAtWork(world).sideStarts }));
 // One done in one place alone (`in: Yorkshire`): it counts for the whole country what it would have, and all of it from there, by how
@@ -234,7 +236,7 @@ export const withPush = (world, row, { date = "", open = [], mayWin = false } = 
   if (!wins && !Object.hasOwn(VOTE_SIZES, row.size ?? "")) return { world, problem: `How much that counted for ${sayOf(vote, side)} (${vote.name}) couldn't be read, so nothing moved.` };
   // (The side he backs first starts so many points up, once his Influence is among the best: yourStats.js.)
   const starts = vote.pushes.length ? 0 : num(row.starts) ?? statsAtWork(world).sideStarts;
-  const points = wins ? 0 : (num(row.points) ?? pointsOf(world, { ...row, scale: vote.scale })) + starts;
+  const points = wins ? 0 : (num(row.points) ?? pointsOf(world, { ...row, scale: vote.scale, web: pushedBy(world, vote, row.in) })) + starts;
   const push = normalizePush(vote, { date, side, size: row.size, what: row.what, as: row.as, secret: row.secret, chat: row.chat, points, ...(wins ? {} : placedIn(vote, row, points)) });
   // The same thing told twice is one.
   if (push.what && vote.pushes.some((one) => one.date === push.date && one.side === push.side && fold(one.what) === fold(push.what))) return { world };
@@ -295,7 +297,8 @@ export const splitVoteLines = (world, lines, { events = [], orders = [], from = 
     const date = done ? dates.get(row.action) : isGameDate(row.on) ? row.on : "";
     if (row.kind === "push") {
       const vote = voteNamed(open, row.vote), why = done ? withPush(entered, row, { date, open, mayWin: true }).problem : "It names no Action of his that was carried out.";
-      if (why) refused.push({ line, why, his: done }); else pushes.push({ ...row, date, vote: vote.name, ...(vote.scale ? { scale: vote.scale } : {}) });
+      const web = why ? 1 : pushedBy(entered, vote, row.in);
+      if (why) refused.push({ line, why, his: done }); else pushes.push({ ...row, date, vote: vote.name, ...(vote.scale ? { scale: vote.scale } : {}), ...(web !== 1 ? { web } : {}) });
       continue;
     }
     // Who leads a country abroad by an Action of his (leadersKept.js).
