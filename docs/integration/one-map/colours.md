@@ -34,3 +34,8 @@ By Claude F, 25 December. Branch `map/colours`, from `team/map` `82c566642`. Pic
 - A war's front with the ground on, beyond the Wars colours.
 
 Nothing more goes to his AI. The notice is job 118's.
+
+## After the play through (26 December, `map/picked`)
+
+- **B-481:** a place he has picked is gold till it is bigger than the window; from there it goes back to its own land's colour, and is that wholly at twice the size. Further out nothing changes. [Picture](picked.webp).
+- **London's name and his dot:** where he stands by a name, it is always just above him. A picked one there has a dark edge, as white on gold couldn't be read.
