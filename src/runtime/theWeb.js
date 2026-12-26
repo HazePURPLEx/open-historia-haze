@@ -250,8 +250,10 @@ const byChildren = (world, open) => list(normalizeWeb(world?.web).houses).flatMa
     ...house.children.filter((one) => one.grown).map((one) => ({ id: `child:${one.id}`, name: one.name || `${house.mother}'s child`, level: one.grown, place, door: house.door, child: true })),
   ];
 });
+// And a House or a circle that is his, or Europe, is Politics there, whoever of his sits in it (theHouse.js `withHeld` says which).
+const byHouses = (world) => list(world?.house?.holds).flatMap((held) => { const her = womenOf(world).find((one) => one.id === held.by); return her ? [{ id: `held:${fold(held.country)}`, name: her.name, level: held.level, place: { country: landNow(world, { country: held.country }) || held.country, province: "", area: "", town: "" }, door: "politics", held: true }] : []; });
 // Those whose door works for him today: his, inside, asked to open it, in a class, high enough, and there to do it.
-export const openDoors = (world) => { const open = opened(world); return normalizeWeb(world?.web).houses ? [...open, ...byChildren(world, open)] : open; };
+export const openDoors = (world) => { const open = opened(world); return [...open, ...(normalizeWeb(world?.web).houses ? byChildren(world, open) : []), ...byHouses(world)]; };
 // Whoever it is that opens one, by the id a sum was given (`women`): { id, name, level, place, door }, or null.
 export const openerOf = (world, id) => openDoors(world).find((one) => one.id === id) || null;
 const opened = (world) => womenOf(world).flatMap((one) => { const door = one.step === INSIDE && doesJob(one, "open") && one.level >= LOCAL && !AWAY.has(one.card.status) ? classOf(world, one.class)?.helps : ""; return door ? [{ ...one, door, place: { ...one.place, country: landNow(world, one.place) } }] : []; });
@@ -268,7 +270,8 @@ export const worksIn = ({ level, place: her }, { country = "", province = "", ar
 // it, and `strength` 1, or more where there is a second. `place`: { country, province, area, town }, as much of it as is known.
 export const doorsAtWork = (world, place = {}) => {
   const open = {}, doors = openDoors(world), where = doors.length ? { ...place, country: landNow(world, place) } : place;
-  for (const one of doors) if (worksIn(one, where)) { const had = open[one.door]; open[one.door] = { level: Math.max(had?.level || 0, one.level), strength: had ? 1 + SECOND_ADDS : 1, women: [...(had?.women || []), one.id] }; }
+  // (A House of his is no second woman at the door: it only takes it higher.)
+  for (const one of doors) if (worksIn(one, where)) { const had = open[one.door]; open[one.door] = { level: Math.max(had?.level || 0, one.level), strength: had ? (one.held ? had.strength : 1 + SECOND_ADDS) : 1, women: [...(had?.women || []), one.id] }; }
   return open;
 };
 const SHUT = Object.freeze({ level: 0, strength: 0, women: Object.freeze([]) });

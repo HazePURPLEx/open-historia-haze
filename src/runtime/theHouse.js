@@ -21,6 +21,7 @@
 //     ask, asks        what he asks of all of them, or of one: "for", "against" or "away"
 //     of, everybody, lean   at the Union's: the country it is about, whether every country has to agree, and which way the rest of them go
 //     him              his name on the day he had it brought: what the game is run by hasn't got it to hand (a save's `person` often has none)
+//     holds, him       which are his (`holdOf`), as they were last counted: [{ country, level, by }], and his name: what opens Politics there (theWeb.js)
 //     leads            { name, since }: who leads the Commission by his doing
 //     result           { date, passed, houses: [{ house, for, against }], voices, refused }
 //
@@ -79,6 +80,7 @@ export const normalizeHouse = (raw) => {
   const house = {
     members: once(list(raw.members).map((one) => (clean(one?.id, 60) && clean(one.house) ? { id: clean(one.id, 60), house: clean(one.house), party: clean(one.party) || OTHERS } : null))),
     rings: once(list(raw.rings).map((one) => (clean(one?.id, 60) && Object.hasOwn(RINGS, one.ring) ? { id: clean(one.id, 60), ring: one.ring } : null))), votes: once(list(raw.votes).map(voteRow)).slice(-KEPT_MOST),
+    ...(clean(raw.him, 60) ? { him: clean(raw.him, 60) } : {}), ...(list(raw.holds).length ? { holds: raw.holds.flatMap((one) => (clean(one?.country) && [NATIONAL, WORLD].includes(one.level) && clean(one.by, 60) ? [{ country: clean(one.country), level: one.level, by: clean(one.by, 60) }] : [])) } : {}),
     ...(clean(raw.leads?.name, 60) ? { leads: { name: clean(raw.leads.name, 60), since: day(raw.leads.since) } } : {}),
   };
   kept.set(raw, house); kept.set(house, house);
@@ -171,7 +173,8 @@ export const membersOf = (world, country, { date = "" } = {}) => {
   });
 };
 // He says where she sits, and for whom; or how near the top she stands. An empty one takes it away. { world, problem }.
-export const withSeat = (world, who, { house = "", party = "", ring = "" } = {}, { date = "" } = {}) => {
+export const withSeat = (world, who, seat, { date = "", player = "" } = {}) => { const done = seatSaid(world, who, seat, { date }); return done.problem ? done : { ...done, world: withHeld(done.world, { date, player }) }; };
+const seatSaid = (world, who, { house = "", party = "", ring = "" } = {}, { date = "" } = {}) => {
   const her = womanOf(world, who), now = normalizeHouse(world?.house), no = (problem) => ({ world, problem });
   if (!her) return no("She isn't on your web.");
   if (!house && !ring) return { world: withHouse(world, { members: now.members.filter((one) => one.id !== her.id), rings: now.rings.filter((one) => one.id !== her.id) }), problem: "" };
@@ -206,6 +209,17 @@ export const holdOf = (world, country, { date = "", player = "" } = {}) => {
 export const hisCountries = (world, { date = "", player = "" } = {}) => {
   const women = new Set(womenOf(world).filter((her) => her.step >= HIS).map((her) => landOf(world, her)));
   return hisInEurope(world, { player, holds: (country) => women.has(country) && holdOf(world, country, { date }).his });
+};
+// What is his among them opens Politics to him there: a House or a circle at the national level, Europe at the world's (the plan, 6b and 6c). Kept, for theWeb.js
+// can't count it: said again with every seat and on every day. (No fewer than these can hold one, so nothing is counted for a handful.)
+const FEWEST = { circle: Math.ceil(CIRCLE_HIS / (RINGS.top + COURT_FRIENDS)), one: Math.ceil(NO_TABLE_OF / 2 / (1 + FRIENDS_MOST)) };
+export const withHeld = (world, { date = "", player = "" } = {}) => {
+  const now = normalizeHouse(world?.house), him = clean(player, 60) || now.him || "", lands = new Map();
+  for (const her of womenOf(world)) if (her.step >= HIS) { const land = landOf(world, her); if (land) lands.set(land, (lands.get(land) || 0) + 1); }
+  const holds = [], hold = (country, level) => { if (holdOf(world, country, { date, player: him }).his) { const mine = membersOf(world, country, { date }), by = (mine.find((one) => one.house || one.ring) || mine[0])?.her.id; if (by) holds.push({ country, level, by }); } };
+  for (const [country, many] of lands) if (many >= (kindOf(world, country) === "circle" ? FEWEST.circle : FEWEST.one)) hold(country, NATIONAL);
+  if (now.members.filter((one) => one.house === PARLIAMENT).length * (1 + FRIENDS_MOST) >= seatsNow(world, EUROPE, { date })[0].need) hold(EUROPE, WORLD);
+  return him === (now.him || "") && JSON.stringify(holds) === JSON.stringify(now.holds || []) ? world : withHouse(world, { holds, him });
 };
 // Whether a law comes from the Commission: a woman of his is there, or whoever leads it is his.
 const atCommission = (world, mine, player) => mine.some((one) => one.house === COMMISSION) || nextOf(world, player).some((name) => samePerson(name, normalizeHouse(world?.house).leads?.name || ""));
@@ -312,7 +326,8 @@ const eventOf = (world, vote, count, then) => {
   return { date: vote.date, title, description: `${circle ? `Those who are listened to in ${withThe(vote.country)} have made up their minds, ${tallyText(count)}.` : `The vote went ${tallyText(count)}.`}${refused}${then ? ` ${then}` : ""}`, importance: "major", kind: "world", tags: [], playerRelated: true, knownBy: [], life: fold(countryNow(world, world?.person?.home)) === fold(vote.country) ? "country" : "world", concerns: isEurope(vote.country) ? [...new Set([vote.of, ...membersNow(world)].filter(Boolean))] : [vote.country], impacts: {}, house: vote.id };
 };
 // One day of the loop (countryDays.js). `given.house`: what the story was told they came to, which stands: [{ id, count }].
-export const houseDay = (state, { date, from, given }) => {
+export const houseDay = (state, today) => { const next = votedOn(state, today), world = next.world?.web && compareGameDates(today.date, today.from) > 0 ? withHeld(next.world, { date: today.date }) : next.world; return world === next.world ? next : { ...next, world }; };
+const votedOn = (state, { date, from, given }) => {
   const due = compareGameDates(date, from) > 0 ? openHouseVotes(state.world).filter((vote) => vote.date === date) : [];
   if (!due.length) return state;
   let { world } = state;

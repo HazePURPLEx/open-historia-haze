@@ -21,12 +21,12 @@ const countryOf = (her) => her.place.country || her.place.province.split("|")[0]
 // Where she sits, or how near the top she stands: his to say. Shown for a woman of his whom he has classed as Politics.
 export const mayTakeSeat = (world, her) => her.step >= HIS && classOf(world, her.class)?.helps === "politics";
 export function SeatOf({ her, web }) {
-  const { world, date, busy, locked, write } = web, country = countryOf(her), off = busy || locked;
+  const { world, date, player, busy, locked, write } = web, country = countryOf(her), off = busy || locked;
   // (In a member of the Union she may sit in Brussels or Strasbourg just as well: theUnion.js.)
   const houses = useMemo(() => (country ? [...seatsNow(world, country, { date }), ...(inEurope(world, country) ? [...seatsNow(world, EUROPE, { date }), ...(her.level >= WORLD ? [{ house: COMMISSION, parties: [] }] : [])] : [])] : []), [world, country, date, her.level]), mine = country ? [...membersOf(world, country, { date }), ...membersOf(world, EUROPE, { date })].find((one) => one.her.id === her.id) : null;
   if (!country) return <p>Say where she is first.</p>;
-  if (kindOf(world, country) === "circle") return <Pick label="How near the top" of={Object.keys(RINGS)} said={RING_SAID} value={mine?.ring} disabled={off} onPick={(ring) => write((now) => withSeat(now, her.id, { ring: mine?.ring === ring ? "" : ring }, { date }))} />;
-  const set = (more) => write((now) => withSeat(now, her.id, more, { date })), at = houses.find((one) => one.house === mine?.house);
+  if (kindOf(world, country) === "circle") return <Pick label="How near the top" of={Object.keys(RINGS)} said={RING_SAID} value={mine?.ring} disabled={off} onPick={(ring) => write((now) => withSeat(now, her.id, { ring: mine?.ring === ring ? "" : ring }, { date, player }))} />;
+  const set = (more) => write((now) => withSeat(now, her.id, more, { date, player })), at = houses.find((one) => one.house === mine?.house);
   return <span className="oh-house-seat">
     <select aria-label="Where she sits" disabled={off} value={mine?.house || ""} onChange={(event) => set({ house: event.target.value, party: mine?.party })}><option value="">No seat</option>{houses.map((one) => <option key={one.house} value={one.house} data-no-translate={one.house === PARLIAMENT || one.house === COMMISSION ? undefined : ""}>{one.house}</option>)}</select>
     {at?.parties.length > 0 && <select aria-label="Her party" disabled={off} value={mine.party} onChange={(event) => set({ house: mine.house, party: event.target.value })}>{at.parties.map((one) => <option key={one.id} value={one.id} data-no-translate>{one.name}</option>)}</select>}
@@ -109,6 +109,7 @@ export function TheHouse({ web, lands, country, onLand, onPick }) {
     {open.map((vote) => <Vote key={vote.id} vote={vote} web={web} />)}
     {!locked && isEurope(country) && <BringToEurope web={web} />}
     {!locked && sits && !isEurope(country) && <Bring key={country} country={country} members={members} web={web} />}
+    {hold.his && <p className="oh-house-his">{isEurope(country) ? "Europe is yours: Politics is open to you in every country." : "Politics is open to you all over the country."}</p>}
     {members.length <= 8 && <h4>{circle ? "Yours in it" : "Yours in the House"}</h4>}
     {members.length === 0 ? <p>{circle ? "Nobody of yours is listened to there yet." : "Nobody of yours has a seat there yet."}</p> : members.length <= 8 ? hers : <details className="oh-house-many"><summary>{circle ? "Yours in it" : "Yours in the House"} <span data-no-translate>{members.length}</span></summary>{hers}</details>}
     {without.length > 0 && <><h4>{circle ? "Yours in politics, and not said how near the top" : "Yours in politics, and no seat said"}</h4><div className="oh-house-mine">{without.map((her) => <div key={her.id}><button type="button" className="oh-win-quiet" onClick={() => onPick(her.id)}><span data-no-translate>{her.name}</span></button><SeatOf her={her} web={web} /></div>)}</div></>}

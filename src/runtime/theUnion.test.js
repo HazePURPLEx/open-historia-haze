@@ -10,7 +10,8 @@ import { applyInstitutionMembershipResolution } from "./institutions.js";
 import { lawsBlock, lawsInForce } from "./laws.js";
 import { countOf, fileHouseReply, hisCountries, holdOf, houseLines, houseVote, kindOf, membersOf, normalizeHouse, seatsNow, withAsk, withHouseVote, withLean, withSeat, withWay } from "./theHouse.js";
 import { COMMISSION, EUROPE, PARLIAMENT, inEurope, membersNow } from "./theUnion.js";
-import { putOnWeb, WORLD } from "./theWeb.js";
+import { carriesLaw, pushedBy } from "./politicsDoor.js";
+import { doorAt, openerOf, putOnWeb, withJob, WORLD } from "./theWeb.js";
 import { armyOf } from "./warForces.js";
 
 const scenario = JSON.parse(readFileSync(new URL("../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8"));
@@ -112,4 +113,22 @@ test("his AI is told one line while a vote stands, and files the rest of the tab
   const filed = fileHouseReply(done.world, "Most will like it.\n[HOUSE] One charger for all | for: EPP, S&D | against: ECR | countries: most for"); assert.equal(houseVote(filed.world, done.id).lean, "most"); assert.equal(houseVote(filed.world, done.id).way.sd, "for"); assert.equal(filed.reply, "Most will like it.");
   assert.equal(houseVote(fileHouseReply(withLean(done.world, done.id, "few"), "[HOUSE] One charger for all | countries: most for").world, done.id).lean, "few");
   assert.deepEqual(houseLines(base(), { date: D, advisor: true }), []);
+});
+
+const seats = (world, many, place, seat, first = "Uma") => { let next = world; for (let i = 0; i < many; i += 1) { const name = `${first} ${"abcdefghij"[Math.floor(i / 10)]}${"abcdefghij"[i % 10]}`; next = must(withSeat(woman(next, name, place), name, seat, { date: D, player: DAY.player })); } return next; };
+test("a House that is his opens Politics all over that country, from the seat that made it his, and no longer than it is", () => {
+  const seat = { house: "Bundestag", party: "" }, almost = seats(base(), 63, "Germany", seat), half = seats(base(), 64, "Germany", seat);
+  assert.deepEqual([doorAt(almost, "politics", { country: "Germany" }).level, doorAt(half, "politics", { country: "Germany" }).level, doorAt(half, "politics", { country: "France" }).level], [0, 3, 0], "64 women and their friends are 320 of 630");
+  assert.equal(pushedBy(half, { country: "Germany" }), 1.3); assert.match(carriesLaw(half, "Germany"), /^Uma /);
+  assert.equal(doorAt(must(withSeat(half, "Uma aa", {}, { date: D })), "politics", { country: "Germany" }).level, 0, "without one of them it is 315, and shut that day");
+  // One of them opens her own door too: she is one woman there, not two. A second is a second.
+  const open = (w, name) => must(withJob({ ...w, web: { ...w.web, women: w.web.women.map((one) => ({ ...one, warmth: 100 })) } }, name, "open", { date: D })), one = open(half, "Uma ab"); assert.equal(doorAt(one, "politics", { country: "Germany" }).strength, 1); assert.equal(doorAt(open(one, "Uma ac"), "politics", { country: "Germany" }).strength, 1.5);
+});
+test("so does a circle, day by day as her friends come; and Europe opens it everywhere", () => {
+  const three = seats(base(), 4, "Russia", { ring: "runs" }); assert.equal(doorAt(three, "politics", { country: "Russia" }).level, 0, "28 voices");
+  const two = { ...three, household: { lovers: three.household.lovers.map((one) => ({ ...one, firstNight: D })) } }, top = seats(two, 2, "Russia", { ring: "top" }, "Eva"), young = { ...top, household: { lovers: top.household.lovers.map((one) => ({ ...one, firstNight: D })) } }, on = (to) => doorAt(runDays(JSON.parse(JSON.stringify(young)), { from: D, to }).world, "politics", { country: "Russia" }).level;
+  assert.equal(on("2016-01-07"), 0, "a friend each: 28 voices"); assert.equal(on("2016-12-01"), 3);
+  const europe = seats(leads(base(), ...membersNow(base()).slice(0, 12), ...BIG), 76, "Germany", { house: PARLIAMENT, party: "epp" }); assert.equal(holdOf(europe, EUROPE, DAY).his, true);
+  assert.deepEqual(["Germany", "Brazil"].map((country) => doorAt(europe, "politics", { country }).level), [4, 4]); assert.ok(openerOf(europe, doorAt(europe, "politics", { country: "Brazil" }).women[0]).name);
+  assert.deepEqual(normalizeHouse(base().house), normalizeHouse(undefined)); assert.equal(doorAt(base(), "politics", { country: "Germany" }).level, 0);
 });
