@@ -1266,7 +1266,6 @@
  "A woman",
  "A woman can give you money every week, month or year, paid by the game into your Fortune or one of your identities.",
  "A woman in the first band moves up after her first night with him.",
- "A woman in the police warns you before a march is broken up. Higher up, you're out the same day, or never arrested at all.",
  "A woman in your Household who also joins your inner circle keeps her own record when you message her.",
  "A woman named by her first name or surname is now matched to her record instead of becoming a second person, and accents no longer split a name in two.",
  "A woman of yours can sit in its Parliament, and a country you've won votes as you ask at Europe's table.",
@@ -16683,7 +16682,6 @@
  "Police",
  "Police break up {{name}}'s marches",
  "Police find nobody at {{name}}'s marches",
- "Police is the first door",
  "Police: you're warned before a march is broken up. Higher up, you're out the same day, or never arrested at all.",
  "Policy and more",
  "Policy note",
@@ -22897,7 +22895,6 @@
  "The original and current working proposal are sent together. Your scenario is unchanged until you apply.",
  "The original game and its history remain available. Old restore points may themselves contain oversized boards.",
  "The other countries",
- "The other doors are being built. Her page says which don't work yet.",
  "The other man",
  "The other side",
  "The other side's staff is thinking its moves through. The map stays yours meanwhile.",
@@ -30899,6 +30896,8 @@
  "⬇ Most Installed",
  "⬇ {{installs}} imported",
  "ⱶ Filters",
+ "＋ Found institution",
+ "＋ Table a matter",
  "🌍 Drag to pan • Scroll to zoom • Click any nation to select",
  "🎯 Projects",
  "🎯 Projects {{summary}}",
@@ -30960,7 +30959,5 @@
  "🧭 Ask advisor",
  "🧭 Ask the advisor to review or extend the board",
  "🧭 Ask your advisor to populate this",
- "🧭 What do we know?",
- "＋ Found institution",
- "＋ Table a matter"
+ "🧭 What do we know?"
 ]
