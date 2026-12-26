@@ -24,3 +24,17 @@ Found beside it: **folded arms are not folded** (B-231, [picture](arms-folded.we
 - **The hem of a wide skirt under her own fingers** is still ragged (B-206). It isn't the leg coming over it, nor the strip turned in under it: I tried both, neither changed it, and both are out again. The pressing itself folds the hem over.
 - **The torn elbow** comes with folded arms (B-231): right once the pose is.
 - **A dark corner behind the armhole** with the arm up is a look inside the dress, which stands off her back there: it goes with 3.
+
+# Her hands, a trial (for the example; waits for his yes)
+
+Branch `looks/trial-hands`, from `team/looks-130` `17d7efa79`.
+
+![Before and now](hands.webp)
+
+- **He sees:** round fingertips, a nail with an even round end, its own shine and a pale edge, a slimmer palm and slimmer fingers (0.9 mm in the middle, up to 3 at the nails), and no corners at the wrist. On light and on dark skin. Every woman on this branch has them, not only Hazel: they belong to the body.
+- **How:** `people/hands.js` makes a finer pair out of the body's own when she is first drawn: once finer all over, twice at the fingertips. They are only what is drawn. Whatever asks where a hand is (every hold, every hand laid on something) still asks the body's own, which hasn't moved: six holds looked at beside the old ones, the same. No new file to load, no change to `her.bin` or to anybody saved.
+- **Under gloves** she has the glove's own hand, as before. On the lighter setting for small machines she has the old hands.
+- **Costs:** 40,000 triangles for 5,000 (two people are 755,000); 0.2 s once for all women; a body slider takes 7 ms a step more (24 for 17 here). That last can be made less if he wants them.
+- **Weak:** the thumb's nail is a little pointed from the side. A hand on the hip still has its thumb and first finger straight: that is the pose. His hands aren't made; the same tool does them.
+- **Tests:** 2 new.
+
