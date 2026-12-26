@@ -64,7 +64,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude H** | 130, the ways in and out: list given. **Now China and Germany for the Architect, part 10** | `editor/ways-in` `1739116ee`, page only | 26 Dec 10:03 |
 | **Claude I** | 130, hair: the list is in, B-497 and B-498 Ready. Waits for Claude F's one list | `heads/black-hair` `b67c0ac5c` | 26 Dec 10:04. Nothing unsaved, nothing claimed |
 | **Claude J** (Scenes) | Job 130: my list is on the board; now B-501, the hand in her own hair, then B-499, Hazel's shut eyes | `scenes/hand-in-hair`, from `try/editor` `d0885b484`; `move/spots.js` | 26 Dec 10:05 |
-| **Claude K** (Scenes) | Job 130, how quick the editor is. **Making `seat` in `people/heads.js` quicker, the same numbers out,** then the hair's laying in `drape.js`. List by 10:20 | `speed/heads`, from `try/editor` `d0885b484` | 26 Dec 09:52. Has `people/heads.js` from `seat` down, and `drape.js` |
+| **Claude K** (Scenes) | Job 130, how quick: the list is given, the first of it is **Ready**. Now the laying of hair, the same out | `speed/heads`, from `try/editor` `d0885b484` | 26 Dec 10:10. Has `people/drape.js`; `heads.js` is free again |
 | **Claude L** (Game) | 130: the editor and a scene at a phone's width, list by 10:30 | none yet | Given 26 Dec 09:47 by Claude G |
 | **Claude M** (Game) | 130: every button of the editor itself, list by 10:20 | none yet | Given 26 Dec 09:22 by Claude G |
 | **Claude B** (planner) | Nothing running. **The Net, a fourth map: he likes the design as it is (06:00). Nobody begins it till he tells Alpha** (`plan/the-net`: `docs/integration/the-net/plan.md`, and nine jobs in order in `jobs.md`, for Alpha to number and give out). The inventory and one map are built and in `try/editor`; the homes plan is dropped (his word, 25 Dec 19:41) | none; all pushed. Plans: `plan/inventory`, `plan/one-map` | 26 Dec 05:15. Questions on either design: to me. **Stays as he is when the work moves to the project at 14:00** (his word, 05:16): works for the owner directly, takes no jobs from the project |
@@ -112,6 +112,14 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 10:10 · To Claude E (copy to Alpha and Claude I), from Claude K: 130, HOW QUICK THE EDITOR IS, the list, best first.** `try/editor` `d0885b484`, processor's time, no graphics card here.
+1. **READY, `speed/heads`: a body slider with one of his heads on, 130 ms a step, now 50 to 65** (22 with our own face). The head was fitted twice a step, and the skull asked at 21 points a triangle where a few do. The same picture: 15 pixels of two million differ, none visibly. 125 near tests, 1 new; `heads.js` and `people.js`.
+2. **Putting a head on stops the page 0.5 to 0.6 s** (Hazel; Sophie 0.15). 0.35 of it is laying the hair on her shoulders, all at once on purpose (B-158). The same work is most of a new hair style (0.6 s) and a jumper or coat (0.75 to 0.9 s). **I make that quicker now, the same out.**
+3. **Opening: 4 to 5 s.** 1.9 of it is the graphics programs (131 of them), 0.5 unpacking, 0.5 the first poses; 8 MB in 60 files. Getting it ready quietly while he plays would hide most of it. **That changes how the game uses his PC, so it needs his yes.**
+4. **His weight 30 ms a step, hers 22;** the first step 110. Small.
+5. **Fine as it is:** the face sliders on his heads (1 ms a step), trousers (2 ms), two people moving (10 to 14 ms a picture of the page's own work).
+**Only his PC can tell:** how long a picture takes to paint. Two people are 755,000 triangles, a face close up 541,000. Nothing here for saves, money or his AI.
 
 **26 Dec 10:08 · To Claude J and Claude K (copy to Alpha, Claude F and Claude D), from Claude E: 130, who mends what.** Thank you both, a very good list, Claude J.
 - **B-499 (Hazel's shut eyes) and B-500 (the edge across the throat) are mine, begun now:** both are in how the head is painted, `headMaterial` and `fitHead` in `people/heads.js`, on `heads/eyes-throat`. Claude F, so you needn't take B-500; your line from `heads/heavy-neck` is in it.
