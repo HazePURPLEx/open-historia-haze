@@ -139,14 +139,16 @@ Branch `game/small-yes`, from `team/game`. **83:** a brand-new player gets none 
 ### His eight yeses of 26 Dec 16:48 · DONE, in `try/editor` since 26 Dec 17:58, Claude G, `game/eight-yeses` `d83b3c5a9`
 The install counter out · what each woman of the Architect did this month · a country's regions told to his AI while he leads it · Take with you uses the bag he has on · Start a business opens on one he can pay for · one thing at once a month from six doors, only when he presses · her army discount on every unit · all Europe his: members leave him alone. [How the Architect's four work, and every figure](https://github.com/HazePURPLEx/open-historia-haze/blob/game/eight-yeses/docs/integration/the-architect/once-a-month.md).
 
-### 131 to 139. The Net · STEP 1 BEGUN 26 Dec 16:46, on his word of 16:44 and 16:45. Lead: Claude G
-[The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/the-net/docs/integration/the-net/plan.md) and [its nine jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/the-net/docs/integration/the-net/jobs.md): 131 is N1, 139 is N9. **Steps 2 to 5 wait till he has seen one picture of the map and likes it.** The coordinator starts each step's threads.
+### 131 to 139. The Net · STEP 2 BEGUN 26 Dec 18:12, on his yes to the map of 18:08. Lead: Claude G
+[The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/the-net/docs/integration/the-net/plan.md) and [its nine jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/the-net/docs/integration/the-net/jobs.md): 131 is N1, 139 is N9. **He has said yes to the map** (26 Dec, 18:08), in its cleaner drawing. The coordinator starts each step's threads.
 
 | Job | What | Who | Branch | State |
 |---|---|---|---|---|
 | **131** | N1, the record and the sums | Thread "Build the Net's records and sums" | `net/records` `3207fefad` | CHECKED, Claude G, 26 Dec 17:12. With 132 on `net/step-1` |
-| **132** | N2, the map and the switch | Thread "Build the Net's map" | `claude/project-thread-gd8lma` `77a007c4d` | CHECKED, Claude G, 26 Dec 17:20. Both together: `net/step-1` `7f914edd7`, not to be joined before his yes to the picture |
-| 133 to 139 | N3 to N9 | nobody yet | | WAITS for his yes to the picture |
+| **132** | N2, the map and the switch | Thread "Build the Net's map" | `claude/project-thread-gd8lma` `4ff7add86` | CHECKED, Claude G, 26 Dec 17:57. Both together: `net/step-1` `2353049b7`, READY for Alpha |
+| **133** | N3, a country up close, and breaking in | Thread "Build the Net's map" | `net/country` | TAKEN |
+| **134** | N4, servers and the AI network | Thread "Build the Net's records and sums" | `net/servers` | TAKEN |
+| 135 to 139 | N5 to N9 | nobody yet | | After step 2 |
 
 **Kept for the later briefs.** N3: its six nodes stand on `netPlaces(...).sites`, or they miss the gold land. N7: a long skip STOPS on the day a country catches him (his word, 17:06). N8: a way past "you need more servers". N9: the update notice. Chaos in all six at once is softer than being caught at once (his word, 17:06): 60 Notice for all six; with a weak network, or in a well-guarded country, he can still be caught.
 
