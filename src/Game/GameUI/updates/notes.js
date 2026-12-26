@@ -143,6 +143,7 @@ const NEW_UPDATES = [
         ] },
         { heading: "Then she works for you", icon: "star", items: [
           "She opens her door, introduces you to somebody, there or in another country, goes for the level above, or watches.",
+          "Going for the level above takes her a season. Each other door you have open there makes it a month sooner, but it's never less than a month.",
           "With three of them in a region, one can speak for the others.",
           "On the map, press Your web to see how many doors are open to you, and where.",
         ] },
