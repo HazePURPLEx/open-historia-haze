@@ -78,15 +78,6 @@ const line = (image, fromX, fromY, toX, toY, colour) => {
   }
 };
 
-// A filled ellipse round (x, y), wrapping.
-const blot = (image, x, y, radiusX, radiusY, colour) => {
-  for (let dy = -Math.ceil(radiusY); dy <= Math.ceil(radiusY); dy += 1) {
-    for (let dx = -Math.ceil(radiusX); dx <= Math.ceil(radiusX); dx += 1) {
-      if ((dx * dx) / (radiusX * radiusX) + (dy * dy) / (radiusY * radiusY) <= 1) plot(image, x + dx, y + dy, colour);
-    }
-  }
-};
-
 // The same marks every time: a small seeded generator (mulberry32), so a
 // picture is the same on every map and in every test.
 const marks = (seed) => {
@@ -143,7 +134,7 @@ export const SPECKLES = Object.freeze({
   rain: Object.freeze({ colour: [176, 202, 232], alpha: 215, per: 7, gather: 0.7, mark: "drop" }),
   storm: Object.freeze({ colour: [128, 152, 188], alpha: 235, per: 15, gather: 0.55, mark: "drop" }),
   fog: Object.freeze({ colour: [214, 219, 226], alpha: 150, per: 30, gather: 1, mark: "haze" }),
-  mud: Object.freeze({ colour: [112, 80, 46], alpha: 215, per: 6, gather: 1, mark: "clot" }),
+  mud: Object.freeze({ colour: [112, 80, 46], alpha: 190, per: 9, gather: 1, mark: "clot" }),
   heat: Object.freeze({ colour: [255, 214, 146], alpha: 190, per: 3, gather: 0.6, mark: "mote" }),
 });
 
@@ -171,8 +162,12 @@ const MARKS = {
   drop: (image, x, y, colour) => line(image, x, y, x - 1, y + 2, colour),
   // A grain of haze, fainter or less faint.
   haze: (image, x, y, colour, next) => plot(image, x, y, [colour[0], colour[1], colour[2], Math.round(colour[3] * (0.55 + 0.45 * next()))]),
-  // A clot of mud, a pixel or two across.
-  clot: (image, x, y, colour, next) => blot(image, x, y, 1 + next(), 0.8 + next() * 0.8, colour),
+  // A grain of mud, now and then two or three together: no bigger than the other weathers', or from far off it is squares over whole countries (B-482).
+  clot: (image, x, y, colour, next) => {
+    plot(image, x, y, colour);
+    if (next() < 0.35) plot(image, x + 1, y, colour);
+    if (next() < 0.2) plot(image, x, y + 1, colour);
+  },
   // A warm mote, a pixel or two along.
   mote: (image, x, y, colour, next) => {
     plot(image, x, y, colour);

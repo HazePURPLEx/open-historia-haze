@@ -118,6 +118,20 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/regions/real.js (LIST) and each country's file, moved.js (docs/integration/real-regions).
+  {
+    id: "2026-12-real-regions-europe",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Real regions in fourteen countries of Europe",
+      items: [
+        "Italy, Poland, Ukraine, Romania, the Netherlands, Belgium, the Czech Republic, Greece, Portugal, Hungary, Austria, Bulgaria, Denmark and Slovakia are cut into their real regions now, with their own borders: Tuscany, Silesia, Lviv Oblast, Crete, the Algarve, Tyrol.",
+        "Press a region to see how many people live there, how many are out of work and what is made there per person. The figures are the real ones from around the start of 2016.",
+        "No land changes hands. A game you've already begun keeps what happened in the old regions, shared out over the new ones.",
+      ],
+    }],
+  },
   // SceneMaker/js/people/heads.js, SceneMaker/js/page/heads.js (docs/integration/heads).
   {
     id: "2026-12-hazel",
