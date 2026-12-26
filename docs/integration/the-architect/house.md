@@ -39,7 +39,7 @@ Nothing while no vote stands. While one does: one line of about 170 characters i
 
 ## Weak
 
-- A real AI hasn't said which way parties go, and no government has fallen in a played game, only in the tests.
+- A real AI hasn't said which way parties go. (A government has fallen in a played game since, in Britain, and a woman of his led it from that day.)
 - His own election in the game has only been counted into seats in the tests.
 - Germany, France, China and Saudi Arabia are tested, but not looked at on the page.
 
