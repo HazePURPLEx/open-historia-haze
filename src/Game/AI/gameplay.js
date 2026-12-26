@@ -325,6 +325,9 @@ import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { PADS } from "../../runtime/space/places.js";
 import { settleSpace } from "../../runtime/space/program.js";
+import { splitNetLines } from "../../runtime/net/byChat.js";
+import { skipNetBlock } from "../../runtime/net/forAi.js";
+import { withNetOrders } from "../../runtime/net/kept.js";
 import { settleNet } from "../../runtime/net/program.js";
 import { settleUses } from "../../runtime/net/works.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
@@ -3638,6 +3641,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     if (variables.votesContext) blocks.push(variables.votesContext);
     // The wars, as the game has worked them out for the period (runtime/warsTold.js).
     if (variables.warsContext) blocks.push(variables.warsContext);
+    // And what he has on the Net (runtime/net/forAi.js).
+    if (variables.netContext) blocks.push(variables.netContext);
     // How his country is doing (runtime/countryTold.js).
     if (variables.countryContext) blocks.push(variables.countryContext);
     // And what he did in the chat since the last skip, for its news (runtime/sinceLastSkip.js).
@@ -11347,6 +11352,8 @@ const applySimulationResult = async ({
   {
     // A few hours on the same day: what anybody drank before them wears off a step (runtime/taking.js), before what these hours say is filed.
     if (result.mode !== "interactive" && normalizeString(baseGame.gameDate) === normalizeString(nextGame.gameDate)) worldWithImpacts = wornOff(worldWithImpacts, normalizeString(nextGame.gameDate));
+    // (What his Actions do on the Net, each on its day, for all that goes by the Net's days till they are settled below: runtime/net/kept.js.)
+    worldWithImpacts = withNetOrders(worldWithImpacts, result.loop?.given?.net, normalizeString(baseGame.gameDate));
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     // (His streets first, before his bills: the cash they pay can pay what his bank can't, settleCharacterPeriod.)
     // The streets he was fighting for and has won by now (runtime/turf/ground.js): his from the day each was won.
@@ -11709,7 +11716,7 @@ const applySimulationResult = async ({
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country), from = normalizeString(baseGame.gameDate), to = normalizeString(nextGame.gameDate);
     const settled = settleNet(worldWithImpacts, player, from, to, { unseen: true });
     // And what those he uses brought him (runtime/net/works.js). What they do to a country goes with its own numbers, in the days further down.
-    const used = settleUses(settled.world, player, from, to, { before: worldWithImpacts, happened: settled.happened });
+    const used = settleUses(settled.world, player, from, to, { before: worldWithImpacts });
     worldWithImpacts = used.world;
     if (used.paid.length) logDebugEvent("turn", `The Net: ${used.paid.map((one) => `${one.text}: +${one.amount}`).join("; ")}.`, undefined, { verbose: true });
   }
@@ -21269,6 +21276,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         warsContext: asItBegins ? skipWarsBlock(asItBegins, votesWorld, {
           from: state.segmentOrigin, to: daysTo, home: homeNow(ledgerWorld), orders: ordersLeft.length > 0, about: ordersLeft.map((action) => `${action.title || ""} ${action.text || ""}`).join("\n"),
         }) : "",
+        netContext: votesWorld && !context.amend ? skipNetBlock(ledgerWorld, { from: state.segmentOrigin, to: daysTo, player: normalizeString(bundle.game?.country), orders: ordersLeft.length > 0 }) : "",
         countryContext: asItBegins ? [skipCountryBlock(asItBegins, homeNow(ledgerWorld), {
           date: state.segmentOrigin, orders: ordersLeft.length > 0,
         }), skipRegionsBlock(asItBegins, homeNow(ledgerWorld), { date: state.segmentOrigin, player: normalizeString(bundle.game?.country) })].filter(Boolean).join("\n") : "",
@@ -22825,13 +22833,15 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       const land = await warLandOf(world, context.bundle.game, { may: normalizeArray(merged.warUpdates).length > 0 || normalizeArray(merged.characterUpdates).some((line) => ["army", "stand"].includes(readPowerLine(line)?.kind)) });
       const war = splitArmyLines(world, merged.characterUpdates, { events: merged.events, orders, from, to, land });
       // What one place of his country alone felt (runtime/regions/lines.js), the country's own number by its share.
-      const placed = splitRegionLines(world, war.rest, { events: merged.events, orders, country: homeNow(world) });
+      // And on the Net (runtime/net/byChat.js), each on the day of its event.
+      const netted = splitNetLines(world, war.rest, { events: merged.events, orders, from, to, beats });
+      const placed = splitRegionLines(world, netted.rest, { events: merged.events, orders, country: homeNow(world) });
       const { pushes, stands, kept, stats, rest, refused: unread } = splitVoteLines(world, placed.rest, { events: merged.events, orders, from, to, beats, player: normalizeString(context.bundle.game?.country) });
-      const refused = [...war.refused, ...placed.refused, ...unread];
+      const refused = [...war.refused, ...netted.refused, ...placed.refused, ...unread];
       merged.characterUpdates = rest;
       if (refused.length) logDebugEvent("turn", "Lines about a war, a vote or a country that counted for nothing.", refused.map(({ line, why }) => `${line} (${why})`));
       for (const { line, why } of refused.filter((row) => row.his)) noteReceipt(state.receipt, "dropped", `characterUpdates "${line}": ${why}`, { text: `One of your Actions: ${why}` });
-      merged.loop = { from, to, given: { wars: war.ops, ...(war.units.length ? { units: war.units } : {}), ...(stands.length ? { stands } : {}), ...(kept.length ? { kept } : {}), pushes: weighed(world, pushes), stats: [...stats, ...placed.stats], ...(placed.regions.length ? { regions: placed.regions } : {}), leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
+      merged.loop = { from, to, given: { wars: war.ops, ...(netted.orders.length ? { net: netted.orders } : {}), ...(war.units.length ? { units: war.units } : {}), ...(stands.length ? { stands } : {}), ...(kept.length ? { kept } : {}), pushes: weighed(world, pushes), stats: [...stats, ...placed.stats], ...(placed.regions.length ? { regions: placed.regions } : {}), leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
       const passed = runDays(world, { ...merged.loop, beats, fired: state.scriptedEventState, land });
       // (Their results are told by now: the turn settles them the same, whatever else it finds.)
       merged.loop.given.settled = votesTold(passed.world, world);

@@ -10,12 +10,11 @@
 //
 // What it does in a war, for his research and for his companies' costs is asked for where those are worked out: military.js, power.js.
 //
-// In a skip nothing of his begins, and only what a country takes back ends. Nothing here is told to the AI. Pure.
+// In a skip nothing of his begins but what an Action of his does (kept.js withNetOrders), and what a country takes back ends. Pure.
 import { withMoneyIn } from "../character.js";
-import { countryNow } from "../countryNow.js";
 import { diffGameDays, isGameDate } from "../gameDates.js";
 import { banks } from "./banks.js";
-import { fold } from "./kept.js";
+import { fold, normalizeNet } from "./kept.js";
 import { news } from "./news.js";
 import { LOWERS } from "./numbers.js";
 import { power } from "./power.js";
@@ -35,29 +34,26 @@ export const netParts = (world, country) => (world?.net ? lowered(world, country
 // The record as it is from each day of a skip that something of his stops on, the skip's first before them: [{ date, net }]. `world` as the skip found it.
 // null where nothing runs.
 export const netSteps = (world, from, to) => {
-  if (!world?.net || !running(world).length || !isGameDate(from) || !isGameDate(to)) return null;
-  const { net } = netOn(world, from), taken = netOn({ ...world, net }, to, { unseen: true }).happened.filter((row) => row.what === "taken"), steps = [{ date: from, net }];
-  for (const { date, country, system } of taken) {
-    const last = steps.at(-1).net, countries = last.countries.map((one) => (fold(countryNow(world, one.name)) === fold(country) ? { ...one, held: Object.fromEntries(Object.entries(one.held).filter(([key]) => key !== system)) } : one));
-    steps.push({ date, net: { ...last, countries } });
-  }
+  if (!world?.net || !(running(world).length || normalizeNet(world.net).orders) || !isGameDate(from) || !isGameDate(to)) return null;
+  const { net } = netOn(world, from), { orders: _orders, ...first } = net, steps = [{ date: from, net: first }];
+  netOn({ ...world, net }, to, { unseen: true, step: (next, date) => steps.push({ date, net: next }) });
   return steps;
 };
 // The same for any day of it, for what goes through them one at a time (countryDays.js, businessDays.js).
 export const netDays = (world, from, to) => { const steps = netSteps(world, from, to); return steps && ((date) => (steps.findLast((step) => diffGameDays(step.date, date) >= 0) || steps[0]).net); };
 
 // --- What it brings him ---------------------------------------------------------------------------------------------------------------------
-// A skip's: { world, paid: [{ system, amount, text }] }. `before`: the world as the skip found it, and `happened` what settleNet says happened in it.
+// A skip's: { world, paid: [{ system, amount, text }] }. `before`: the world as the skip found it, with his Actions in it (kept.js withNetOrders).
 // (A system they took back on a day still paid for that day, as its Notice was counted.)
-export const settleUses = (world, player, from, to, { before = world, happened = [] } = {}) => {
+export const settleUses = (world, player, from, to, { before = world } = {}) => {
   if (!before?.net || !isGameDate(from) || !isGameDate(to) || !(diffGameDays(from, to) > 0)) return { world, paid: [] };
-  const rows = running({ ...before, net: netOn(before, from).net }), paid = [];
+  const steps = (netSteps(before, from, to) || []).map(({ date, net }, at, all) => ({ rows: running({ ...before, net }), days: diffGameDays(date, all[at + 1]?.date || to) })), paid = [];
   for (const [system, { pays, paysFor }] of Object.entries(WORKS)) {
-    const sources = rows.filter((row) => pays && row.system === system).map((row) => {
-      const end = happened.find((one) => one.what === "taken" && one.system === system && fold(one.country) === fold(row.country))?.date || to;
-      return { country: row.country, amount: pays(before, row) * diffGameDays(from, end) };
-    }).filter((one) => one.amount > 0);
-    if (sources.length) paid.push({ system, amount: sources.reduce((sum, one) => sum + one.amount, 0), text: paysFor(sources.map((one) => one.country)) });
+    if (!pays) continue;
+    const brought = new Map();
+    for (const { rows, days } of steps) for (const row of rows) if (row.system === system) brought.set(row.country, (brought.get(row.country) || 0) + pays(before, row) * days);
+    const sources = [...brought].filter(([, amount]) => amount > 0);
+    if (sources.length) paid.push({ system, amount: sources.reduce((sum, [, amount]) => sum + amount, 0), text: paysFor(sources.map(([country]) => country)) });
   }
   return { world: paid.reduce((next, { amount, text }) => withMoneyIn(next, player, { amount, text, date: to }).world, world), paid };
 };

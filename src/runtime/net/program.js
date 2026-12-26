@@ -5,7 +5,7 @@
 //   a press   changes the record, and adds its Notice, the day he does it
 //   a skip    settleNet: each day in turn, what was on its way is his, Notice moves, and they catch him, are held, take back or lose him
 //
-// What a system does for him, what a data centre costs him and what the story is told are not here. Nothing of it is told to the AI. Pure.
+// What a system does for him, what a data centre costs him and what the AI is told are not here. Pure.
 import { aisOf } from "../ais.js";
 import { countryNow } from "../countryNow.js";
 import { addGameDays, diffGameDays, isGameDate } from "../gameDates.js";
@@ -79,7 +79,7 @@ const goesFor = (country) => CAUGHT.takes.map((use) => SYSTEMS.find((system) => 
   || [...country.coming].sort((a, b) => diffGameDays(b.done, a.done) || SYSTEMS.indexOf(a.system) - SYSTEMS.indexOf(b.system))[0]?.system || "";
 const caughtOn = (country, date) => { const system = goesFor(country); return system ? { ...country, caught: { system, since: date, on: addGameDays(date, CAUGHT.days), how: "" } } : country; };
 // A country with its systems put to other things: what those are pointed at goes by what is still in use.
-const holding = ({ at = {}, ...country }, held) => ({ ...country, held, ...pointed(at, held) });
+const holding = ({ at = {}, claimed = false, ...country }, held) => ({ ...country, held, ...pointed(at, held), ...(claimed && Object.keys(held).length ? { claimed } : {}) });
 const without = (country, system) => ({ ...holding(country, Object.fromEntries(Object.entries(country.held).filter(([key]) => key !== system))), coming: country.coming.filter((one) => one.system !== system) });
 // They have had their system, and stop looking.
 const satisfied = (country) => ({ ...without(country, country.caught.system), caught: null, notice: Math.min(country.notice, CAUGHT.after) });
@@ -94,21 +94,60 @@ const joined = (world, countries) => countries.reduce((all, one) => {
   return all.map((other) => (other === old ? both : other));
 }, []);
 
+// His answer to one that has caught him, as it leaves that country. (Whether he has the servers to hold it is asked where he presses.)
+const answered = (one, answer) => (answer === "hold" ? { ...one, caught: { ...one.caught, how: "hold" } }
+  : answer === "quiet" ? { ...holding(one, Object.fromEntries(Object.keys(one.held).map((system) => [system, ""]))), coming: [], caught: { ...one.caught, how: "quiet" } }
+    : answer === "let go" ? satisfied(one) : null);
+// An Action of his on its day: the record with it done, as he wrote it, whatever the days and the servers say. What he doesn't hold and puts to a use
+// is his first. Its Notice is a press's, but for one he does `unseen`. A country that is no more is left alone.
+const carriedOut = (world, net, order, date, led) => {
+  const now = { ...world, net }, name = countryNow(world, order.country), was = rowOf(world, net, name), one = was || { name, held: {}, coming: [], notice: 0, caught: null };
+  if (!name) return net;
+  if (one.caught && answered(one, order.do)) return { ...net, countries: net.countries.map((each) => (each === was ? answered(one, order.do) : each)) };
+  const ends = order.do === "stop", use = USES.includes(order.do) ? order.do : ends ? "" : null;
+  if (use === null && order.do !== "take") return net;
+  const systems = order.systems.filter((system) => !ends || has(one, system)), fresh = systems.filter((system) => !has(one, system)), moved = use === null ? [] : systems.filter((system) => one.held[system] !== use);
+  if (!systems.length) return net;
+  const held = { ...one.held, ...Object.fromEntries(fresh.map((system) => [system, ""])), ...(use === null ? {} : Object.fromEntries(systems.map((system) => [system, use]))) };
+  const at = { ...Object.fromEntries(Object.entries(one.at || {}).filter(([system]) => !moved.includes(system))), ...(order.at ? Object.fromEntries(systems.map((system) => [system, order.at])) : {}) };
+  const adds = order.unseen ? 0 : (fresh.length ? noticeFor(now, name, "breakIn", fresh.length) : 0) + (moved.length && ["control", "chaos"].includes(use) ? noticeFor(now, name, use, moved.length) : 0);
+  const done = { ...holding({ ...one, at, claimed: one.claimed || order.claimed }, held), coming: one.coming.filter((each) => !fresh.includes(each.system)) };
+  return stirred(now, net, was, done, date, adds, led).world.net;
+};
+
 // The record as it stands on a day, worked out from the day it was kept at: { net, happened }, `happened` in order, a row each:
 //   { date, country, what, system }   what: "in" (a system is his), "caught", "held" (JAX holds it, as he said nothing), "taken", "lost him"
 // A country that is no more stands still, and goes on if it ever comes back. `stop(row)`: no further than the day something happens that it is true
 // of. `unseen`: for a skip, all of which he sees at once at its end. Nothing goes back, and nobody answers for him, in one that he was caught in, and
 // where that day would have been in it too it is as long again from the end: "nothing is ever lost without the warning and its day having been shown".
-// (A skip ends on the day he is caught, netStop, so this is for one whose own story had them on to him.)
-export const netOn = (world, date, { player = "", stop = null, unseen = false } = {}) => {
-  const kept = normalizeNet(world?.net), days = kept.on && isGameDate(date) ? diffGameDays(kept.on, date) : 0, happened = [];
-  if (!(days > 0)) return { net: kept, happened };
-  let net = { ...kept, countries: joined(world, kept.countries), on: date };
-  const names = new Map(net.countries.map((one) => [one.name, countryNow(world, one.name)])), siphon = new Map(net.countries.map((one) => [one.name, new Map()])), fresh = new Set(), led = net.countries.length ? ledBy(world, player) : null, his = new Set(net.countries.map((one) => one.name).filter((name) => led(name)));
+// (A skip ends on the day he is caught, netStop, so this is for one whose own story, or an Action of his, had them on to him.)
+// `player`: whose countries never catch him, by the name his records have. `step(net, date)`: told of each day that something he uses began or ended.
+export const netOn = (world, date, { player = world?.person?.name || "", stop = null, unseen = false, step = null } = {}) => {
+  const { orders = [], ...kept } = normalizeNet(world?.net), days = kept.on && isGameDate(date) ? diffGameDays(kept.on, date) : 0, happened = [];
+  if (!(days > 0) && !orders.length) return { net: normalizeNet(world?.net), happened };
+  let net = { ...kept, countries: joined(world, kept.countries), ...(days > 0 ? { on: date } : {}) }, left = orders;
+  const names = new Map(), siphon = new Map(), fresh = new Set(), his = new Set(), led = net.countries.length || orders.length ? ledBy(world, player) : null;
+  const met = () => { for (const { name } of net.countries) if (!names.has(name)) { names.set(name, countryNow(world, name)); siphon.set(name, new Map()); if (led(name)) his.add(name); } };
+  // (Whoever an Action of his had catch him is fresh as well.)
+  const carry = (today) => {
+    const due = left.filter((order) => diffGameDays(order.date, today) >= 0);
+    if (!due.length) return;
+    left = left.filter((order) => !due.includes(order));
+    for (const order of due) {
+      const had = net.countries;
+      net = carriedOut(world, net, order, today, led(countryNow(world, order.country)));
+      for (const one of net.countries) if (one.caught && one.caught.since === today && !had.find((old) => old.name === one.name)?.caught) { happened.push({ date: today, country: countryNow(world, one.name), what: "caught", system: one.caught.system }); if (unseen) fresh.add(one.name); }
+    }
+    met();
+    step?.(net, today);
+  };
+  met();
+  carry(kept.on);
   for (let n = 1; n <= days; n += 1) {
     const today = addGameDays(kept.on, n);
+    let ended = false;
     // (With nothing on its way, nothing noticed and nothing running, every day left is the same.)
-    if (net.countries.every((one) => !names.get(one.name) || (!one.coming.length && !one.notice && !one.caught && !Object.values(one.held).includes("siphon")))) break;
+    if (!left.length && net.countries.every((one) => !names.get(one.name) || (!one.coming.length && !one.notice && !one.caught && !Object.values(one.held).includes("siphon")))) break;
     for (let at = 0; at < net.countries.length; at += 1) {
       const name = names.get(net.countries[at].name), tell = (what, system = "") => happened.push({ date: today, country: name, what, system });
       let one = net.countries[at];
@@ -128,18 +167,20 @@ export const netOn = (world, date, { player = "", stop = null, unseen = false } 
       else if (one.caught && !one.caught.how && !fresh.has(one.name) && diffGameDays(one.caught.on, today) >= 0) {
         const { system } = one.caught;
         if (serversOf(world, net).free >= BUSY.holding) { one = { ...one, caught: { ...one.caught, how: "hold" } }; tell("held", system); }
-        else { one = satisfied(one); tell("taken", system); }
+        else { one = satisfied(one); tell("taken", system); ended = true; }
       } else if (!one.caught && !his.has(one.name) && one.notice >= CAUGHT.at) { one = caughtOn(one, today); if (one.caught) { tell("caught", one.caught.system); if (unseen) fresh.add(one.name); } }
       net = { ...net, countries: net.countries.map((other, index) => (index === at ? one : other)) };
     }
+    if (ended) step?.(net, today);
+    carry(today);
     if (stop && happened.some(stop)) return { net: { ...net, on: today }, happened };
   }
   if (fresh.size) net = { ...net, countries: net.countries.map((one) => (fresh.has(one.name) && one.caught && diffGameDays(one.caught.on, date) >= 0 ? { ...one, caught: { ...one.caught, on: addGameDays(date, CAUGHT.days) } } : one)) };
-  return { net: { ...net, countries: net.countries.filter(going) }, happened };
+  return { net: { ...net, countries: net.countries.filter(going), ...(left.length ? { orders: left } : {}) }, happened };
 };
 // A skip's days: { world, happened }. A game with nothing on the Net is left as it is. (`player`: whose countries they are, that never catch him.)
 export const settleNet = (world, player, from, to, { unseen = false } = {}) => {
-  if (!hasNet(world) || !isGameDate(from) || !isGameDate(to) || !(diffGameDays(from, to) > 0)) return { world, happened: [] };
+  if (!hasNet(world) || !isGameDate(from) || !isGameDate(to) || !(diffGameDays(from, to) > 0 || normalizeNet(world.net).orders)) return { world, happened: [] };
   // (A record that never had its day stands at the skip's first.)
   const { net, happened } = netOn(normalizeNet(world.net).on ? world : { ...world, net: { ...world.net, on: from } }, to, { player, unseen });
   return { world: { ...world, net }, happened };
@@ -209,10 +250,8 @@ export const withUse = (world, { country = "", systems = [], use = "", at = null
 export const withAnswer = (world, { country = "", answer = "" } = {}, { date, player = "" }) => {
   const net = asOf(world, date, player), one = rowOf(world, net, country), as = (next) => put(world, { ...net, countries: net.countries.map((each) => (each === one ? next : each)).filter(going) });
   if (!one?.caught) return { world, problem: "They aren't after you there." };
-  if (answer === "hold") {
-    if (one.caught.how === "hold") return { world };
-    return serversOf(world, net).free < BUSY.holding ? { world, problem: `You need ${BUSY.holding} servers free.` } : as({ ...one, caught: { ...one.caught, how: "hold" } });
-  }
-  if (answer === "quiet") return as({ ...holding(one, Object.fromEntries(Object.keys(one.held).map((system) => [system, ""]))), coming: [], caught: { ...one.caught, how: "quiet" } });
-  return answer === "let go" ? as(satisfied(one)) : { world, problem: "Choose what to do." };
+  if (answer === "hold" && one.caught.how === "hold") return { world };
+  if (answer === "hold" && serversOf(world, net).free < BUSY.holding) return { world, problem: `You need ${BUSY.holding} servers free.` };
+  const done = answered(one, answer);
+  return done ? as(done) : { world, problem: "Choose what to do." };
 };
