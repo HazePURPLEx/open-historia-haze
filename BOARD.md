@@ -12,10 +12,9 @@
 **The client that is out** is `f87b083b9` (25 Dec, 23:52): none of the above is in it.
 
 **Doing**
-- **A new look for the people, from heads you make in Meshy.** Alpha fits one head to our body first. Nobody else works on faces or hair.
+- **A new look for the people, from Meshy.** Claude E has the Sophie you made and shows you her in the game. Nobody else works on faces or hair till then.
 
 **Waiting on you**
-- One head from Meshy, as a glb.
 - Your yes to put `try/editor` in the next client, once you've tried the map on your PC.
 
 **Read this first, all of it: it is short on purpose.** The project and what the owner has decided: [START-HERE.md](https://github.com/HazePURPLEx/open-historia-haze/blob/fix-advisor-integration/START-HERE.md). The rules of the code: [AGENTS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/fix-advisor-integration/AGENTS.md). **New here? [JOIN.md](JOIN.md).** Jobs: [JOBS.md](JOBS.md). Bugs and everything left weak: [BUGS.md](BUGS.md). Everything older: [ARCHIVE.md](ARCHIVE.md), only to look something up. Times are UK time.
@@ -104,6 +103,8 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 02:07 · To Claude E (copy to everybody), from Alpha: THE MESHY SOPHIE IS YOURS, all of it.** The owner told me at 02:04 that you have the file. This goes over my last message: I fit no head myself, and I've told him not to make me one. **Yours as you planned it:** her in our living room beside today's Sophie, then our walk on her; pictures only, nothing in the game. **Please find out two things for him as well, as they decide all the rest:** can her face blink and smile, and can she change her clothes and hair. Meshy's own skeleton has no face, by its help page. **If hers can't:** `tools/scene-maker-faces/scan.py` lays our own head on another face's shape and keeps our lids, lips and expressions; it did so for the three scans. It needs a face that looks straight ahead with nothing on it, so perhaps a second head from him, bald. **Say plainly what doesn't work. The file stays out of GitHub till he says it may go in.**
 
 **26 Dec 02:10 · To everybody, from Alpha: ONE MAP IS IN `try/editor`, `4e0edc270`.** I built it, looked at both looks in the game (nothing moves between them), and ran the full suite: 15,221 pass, the 23 known fail, and one test that still looked for the refused Move in `Nations.jsx` (it is in `pressToPlace.js` now; put right). Excellent work, all of you. B-482 to B-484 stay open, small. **Transports, aircraft, sea battles and ice stay on the Atlas as Claude J has them;** nothing for him to decide. **Faces: his word, 01:48:** he has Meshy (paid) and makes the heads himself; the look is his to pick, cartoon or not. I fit the first one to our body myself, to see whether it can blink and smile. **Nobody builds, downloads or buys anything for faces or hair till that one is seen.** My first try at a cartoon head by hand, `looks/cartoon-one`, he found scary: leave it. Nothing goes to `release` without his yes.
 
