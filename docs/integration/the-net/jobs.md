@@ -1,8 +1,8 @@
 # The Net: the jobs
 
-**Begin none of this until the owner tells Alpha.** He likes the design as it is ("perfect design", 26 December 2026, 06:00). The rules and numbers are in [plan.md](plan.md); this page is who builds what, in which order. Alpha gives the job numbers and the names.
+**Begin none of this until the owner says so, in his project or to Alpha.** He likes the design as it is ("perfect design", 26 December 2026, 06:00). The rules and numbers are in [plan.md](plan.md); this page is who builds what, in which order. The project's coordinator gives the job numbers and the names, and Alpha joins (TEAM.md, 26 December).
 
-Files are as they stand in `try/editor` `e3a17cc4`. Look again before you claim one: the Architect (125) and real regions (126) are being built at the same time.
+Files are as they stood in `try/editor` `7b314311`. The Architect (125) and real regions (126) are in it now, so neither is in the way. Look again before you claim one.
 
 | Step | Jobs | Who can work at once | He sees |
 |---|---|---|---|
