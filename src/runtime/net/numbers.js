@@ -28,8 +28,9 @@ export const STRENGTH = Object.freeze([
 export const BESIDE = 0.5;
 
 // Notice, 0 to 100 in each country: what each thing adds the day he does it, what a siphon adds a month while it runs, and what goes a month.
-// `eachMore`: with several systems in one press, what each after the first adds, of what the first did (1: all six add six times as much).
-export const NOTICE = Object.freeze({ most: 100, breakIn: 5, control: 10, chaos: 40, siphonAMonth: 10, fallsAMonth: 30, eachMore: 1 });
+// `chaosMore`: chaos where there is chaos already adds this much of the first one's. All six of an ordinary country come to 60 and not 240,
+// which had him caught at once whatever he did ("softer", HazePURPLEx, 2026-12-26).
+export const NOTICE = Object.freeze({ most: 100, breakIn: 5, control: 10, chaos: 40, siphonAMonth: 10, fallsAMonth: 30, chaosMore: 0.1 });
 
 // Caught at `at`: that many days until they take one system back, which goes by what it was put to, in this order ("" is held and not used).
 // They lose him below `lost`; and where they have had their system, by taking it or by his letting it go, Notice is `after` at most.

@@ -42,9 +42,14 @@ export const daysFor = (world, country, neighbours = []) => {
   const beside = list(neighbours).some((name) => fold(countryNow(world, name)) !== fold(countryNow(world, country)) && allHis(rowOf(world, net, name)));
   return Math.max(1, Math.ceil(step.days * harder(world, country) * (beside ? BESIDE : 1)));
 };
-// The Notice he adds: `what` is "breakIn", "control" or "chaos", the day he does it, to as many `systems` in that one press; or "siphon", a
-// month while one runs.
-export const noticeFor = (world, country, what, systems = 1) => (systems > 0 ? 1 + (systems - 1) * NOTICE.eachMore : 0) * ({ breakIn: NOTICE.breakIn, control: NOTICE.control, siphon: NOTICE.siphonAMonth, chaos: NOTICE.chaos }[what] || 0) * harder(world, country) * (stepOf(world) || STRENGTH.at(-1)).notice;
+// The Notice he adds: `what` is "breakIn", "control" or "chaos", the day he does it, to as many `systems` more; or "siphon", a
+// month while one runs. Chaos is counted with what is in chaos there already, so six presses come to the same as one press for all six.
+export const noticeFor = (world, country, what, systems = 1) => {
+  const each = { breakIn: NOTICE.breakIn, control: NOTICE.control, siphon: NOTICE.siphonAMonth, chaos: NOTICE.chaos }[what] || 0;
+  const already = what === "chaos" && Object.values(rowOf(world, normalizeNet(world?.net), country)?.held || {}).includes("chaos");
+  const times = what !== "chaos" ? systems : already ? systems * NOTICE.chaosMore : 1 + (systems - 1) * NOTICE.chaosMore;
+  return each * times * harder(world, country) * (stepOf(world) || STRENGTH.at(-1)).notice;
+};
 
 // --- The days ----------------------------------------------------------------------------------------------------------------------------
 // What they go for in a country: one of his by what it is put to (CAUGHT.takes); where he holds none, the break-in that is done first.

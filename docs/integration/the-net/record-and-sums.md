@@ -10,7 +10,7 @@ The plan left some rules open. The ones we chose are below, and you can change a
 
 ## Rules we chose, not the plan's
 
-Claude G agreed to all of these. **None of them is the owner's word yet.** Where one is a number, it is in `src/runtime/net/numbers.js` with the rest.
+Claude G agreed to all of these. **12 and 13 are now the owner's word** (26 December, 17:06). The others aren't yet. Where one is a number, it is in `src/runtime/net/numbers.js` with the rest.
 
 1. **Strength between two steps** counts as the lower one: 50 works as 10 does. With no AI on the Net he can't begin.
 2. **The day a break-in is done is fixed when he presses.** AIs added or taken off later don't move it.
@@ -23,8 +23,8 @@ Claude G agreed to all of these. **None of them is the owner's word yet.** Where
 9. **A country that is no more** is kept but not shown, and keeps no server busy. If it comes back, so does what he held.
 10. **Only data centres built on the Net count,** not ones the story built. *With Claude B.*
 11. **Which countries border which** is known only to the map, so the button passes them in.
-12. **A skip runs straight through.** In a long one he can be caught and lose the system before he has seen a warning. Whether a skip should stop on that day is for N7, and Claude G will ask the owner.
-13. **Notice is for each system:** all six broken into at once is 30, and chaos in all six has him caught at once. *With Claude B.* One number changes it (`eachMore`).
+12. **THE OWNER'S WORD: a long skip stops on the day a country catches him,** so that he can answer. **N7 builds it; it isn't built yet,** and until then a skip runs straight through. The sums are ready for it: a skip cut on that day comes to the same, and `settleNet` returns the day in `happened`.
+13. **THE OWNER'S WORD: chaos in all six is softer,** and doesn't have him caught at once. The size is ours. The first system in chaos adds 40, and each more in that country adds 4: 60 for all six, not 240, whether in one press or six. Straight after breaking into all six of an ordinary country with a strong network (1,000 or more), Notice comes to about 87, and it falls from there. A weaker network or a better guarded country can still have him caught at once. One number changes it (`chaosMore`). Break-ins and control still count in full for each system: 30 and 60 for all six.
 14. **Caught while he holds nothing there:** they stop the break-in that would be done first.
 15. **Starting something again after going quiet,** while they are still looking: they are after him again, with a new fourteen days.
 
@@ -49,7 +49,7 @@ A country's defence is its intelligence service (`intelligenceOf`): 0 to 100, an
 
 ## Tests
 
-- `src/runtime/net/program.test.js`, 18 tests, all pass. Ninety days at once, ninety single days, and the ninety cut in two on every day come to the same record and tell of the same things, the day he is caught and the day something is taken back among them.
+- `src/runtime/net/program.test.js`, 19 tests, all pass. Ninety days at once, ninety single days, and the ninety cut in two on every day come to the same record and tell of the same things, the day he is caught and the day something is taken back among them.
 - The full suite, 15,446 tests: 24 failed. 23 are the known ones (language packs). The other was a missing entry in the English list of words, "The Net", since added and passing. The full suite wasn't run again after that.
 - **What the AI is sent is unchanged.** Two skips of seven days on the mock AI, one game with things held, siphoned, in chaos and caught, and the same game with nothing on the Net: every request was identical, by size and SHA-256. In the first, the break-ins were done and JAX held the country off on the right days.
 

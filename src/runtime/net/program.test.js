@@ -93,6 +93,16 @@ test("Notice: 5, 10 and 40 the day he does it, by defence and by the network; a 
   assert.equal(france(skip(world, on.date, 60)).notice, 0);
 });
 
+test("chaos in all six is a great risk and does not have him caught at once, in one press or in six", () => {
+  const start = skip(ok(withBreakIn(ready(), { country: "France", systems: SYSTEMS }, when)), DAY, 3), on = { date: addGameDays(DAY, 3) };
+  assert.equal(noticeFor(start, "France", "chaos", 6), 60);
+  const all = ok(withUse(start, { country: "France", systems: SYSTEMS, use: "chaos" }, on)); near(france(all).notice, france(start).notice + 60); assert.ok(france(all).notice > 80); assert.equal(france(all).caught, null);
+  let one = start; for (const system of SYSTEMS) { const says = noticeFor(one, "France", "chaos"), was = france(one).notice; one = ok(withUse(one, { country: "France", systems: [system], use: "chaos" }, on)); near(france(one).notice, was + says); }
+  near(france(one).notice, france(all).notice); assert.equal(noticeFor(one, "Spain", "chaos"), 40, "another country has seen none of it");
+  // He leaves it running: Notice falls, and nobody catches him.
+  assert.deepEqual(settleNet(all, HIM, on.date, addGameDays(on.date, 90)).happened, []);
+});
+
 // All of France his on the fifth day, and put to these the same day, which has him caught.
 const TAKEN = addGameDays(DAY, 5);
 const caught = (uses = { banks: "chaos", power: "chaos", phones: "siphon", news: "control" }, centres = 1) => {
