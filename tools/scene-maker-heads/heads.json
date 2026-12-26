@@ -6,5 +6,6 @@
   "woman-30-white-1": {"name": "Freya", "who": "her", "freckles": [2.6, 512, 308, 89]},
   "man-40-south-asian-1": {"name": "Arjun", "who": "him", "mouth": [0.098, 0.077], "smooth": [[0.7, 0.55, -0.6, 3.2, 3.3, 4.6]]},
   "man-30-black-1": {"name": "Marcus", "who": "him", "mouth": [0.0915, 0.198], "shaved": 0},
-  "woman-28-east-asian-1": {"name": "Mina", "who": "her", "nostrils": [0.028, 0.3193, 0.2], "sides": 0.15}
+  "woman-28-east-asian-1": {"name": "Mina", "who": "her", "nostrils": [0.028, 0.3193, 0.2], "sides": 0.15},
+  "woman-27-south-asian-1": {"name": "Anika", "who": "her", "mouth": [0.109, 0.1873], "chin": -0.004, "shadow": 0.5}
 }
