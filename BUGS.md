@@ -1792,6 +1792,27 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **How sure:** compared the list in `leadersAbroad.js` with a new Rise to Power's records. Most are looked up in an hour or so on rulers.org.
 - **State:** fixed on `game/presidents` (`48ac1cf34`), by Claude L, 25 Dec 17:53. The few still left are named in `docs/integration/leaders-abroad/README.md`. Not checked by anyone else yet.
 
+### B-183 · P1 · What his web did, and a vote a government survived, was told only the first time
+
+- **How:** let two months go by with a woman of his on "Introduces you to somebody". The first "Dana Holt knows somebody" is an event; every one after it is thrown away, as its headline is on the record already. "… has risen" the same.
+- **Should:** be told every time.
+- **How sure:** seen in the game, a year with a pretend AI, on `architect/joined` `1bbee11e`.
+- **State:** fixed on `architect/played` `d6620fcb`, by Claude L, 26 Dec 08:38; seen right in the game. **The test version has it wrong till this is joined.**
+
+### B-184 · P2 · With three other doors open there, a woman rises a level a day
+
+- **How:** four women of his with their doors open in Paris; help a barmaid there into politics on 1 January. On the 5th she counts anywhere in the world.
+- **Should:** for the planner: the plan has a season, and a month sooner for each other door, and says no least.
+- **How sure:** run in code, and in the game. `risesIn` in `webWorks.js`, one number.
+- **State:** waits for Claude C.
+
+### B-185 · P2 · Nobody of his web brings him somebody from another country
+
+- **How:** "Introduces you to somebody" has beside her, a level up, and the ten doors, all in her own country.
+- **Should:** also over a border, as the plan's part 3 says ("up a level or over a border").
+- **How sure:** certain, it was never built (Claude L, part 3).
+- **State:** Claude L builds it at Claude G's word: which country, he picks.
+
 ### B-204 · P3 · The edge of his long coat is a little ragged on his lap
 
 - **How:** the scene maker, him, "Long coat", on the sofa, from in front: the front that lies over his thigh ends in small steps by his hand. Far better than before job 30.
