@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/heads/add-a-head.md: every new head of his gets its line here until this one has reached players.
+  {
+    id: "2026-12-more-heads",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "More whole heads",
+      items: [
+        "The first whole head for a man: Callum, 35, with a shaved head that wears every hairstyle. He is in the look editor, under Body, Face, Whose head.",
+      ],
+    }],
+  },
   // SceneMaker/js/people/nape.js (docs/integration/looks-130/necks.md).
   {
     id: "2026-12-better-necks",

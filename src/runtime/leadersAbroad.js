@@ -14,7 +14,7 @@
 // Dates: the REIGN list of leaders (to August 2021) and Wikipedia's lists of current leaders and of the transfers of power in 2022, rulers.org
 // and governments' own pages for the rest, looked up on 24 December 2026. A leader none of those gave a day for is left out; whoever came next
 // follows the one before.
-import { compareGameDates, isGameDate } from "./gameDates.js";
+import { addGameDays, compareGameDates, isGameDate } from "./gameDates.js";
 import { electionObligationOf } from "./electionSchedule.js";
 import { isKept } from "./leadersKept.js";
 import { frontedFor, samePerson } from "./leadersChanged.js";
@@ -381,6 +381,14 @@ const withVote = (world, row, { beats, fired, date }) => {
   const nextElection = row.next ? { status: "scheduled", kind: due.kind, earliestDate: row.next, latestDate: row.next } : { status: "unknown", kind: "unspecified", reason: "Next election schedule was not established by this result." };
   const next = { ...world, politicalActors: { ...world.politicalActors, byPolity: { ...world.politicalActors.byPolity } } };
   return applyPoliticalActorOperation(next, { op: "set-government", polityKey: country, patch: { nextElection }, electionResolution: { id: due.id, kind: due.kind, outcome: "held", reason: "Held on its day." } }).applied ? next : world;
+};
+
+// Whoever is to take over in a country within `days` of `date`, as things stand: [{ date, name, office }]. Only what the days would do (withRow).
+export const takeOverSoon = (world, country, { date, beats, days }) => {
+  if (!goesOn(beats) || !isGameDate(date) || !world?.politicalActors?.byPolity) return [];
+  const to = addGameDays(date, days);
+  return ABROAD.filter((line) => countryNow(world, line.country) === country).flatMap((line) => line.rows.map((row, at) => ({ row, at })).filter(({ row }) => compareGameDates(row.date, date) > 0 && until(row.date, to)).slice(0, 1)
+    .filter(({ at }) => withRow(world, line, at) !== world).map(({ row }) => ({ date: row.date, name: row.name, office: line.office })));
 };
 
 // One day of the loop: the votes held on it, then whoever takes over on it. (What was done on the first day was done by the skip that ended on

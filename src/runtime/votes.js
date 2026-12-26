@@ -118,7 +118,7 @@ export { countryNow, homeNow };
 const normalizePush = (vote, raw) => {
   const side = sideOf(vote, raw?.side), size = fold(raw?.size), points = num(raw?.points);
   if (!side || !(size === "wins" || Object.hasOwn(VOTE_SIZES, size)) || points === null) return null;
-  return { date: isGameDate(raw.date) ? raw.date : "", side, size, points, what: clean(raw.what), ...(clean(raw.as, 80) ? { as: clean(raw.as, 80) } : {}), ...(clean(raw.in, 60) && num(raw.local) !== null ? { in: clean(raw.in, 60), local: num(raw.local) } : {}), ...(raw.secret === true ? { secret: true } : {}), ...(raw.chat === true ? { chat: true } : {}) };
+  return { date: isGameDate(raw.date) ? raw.date : "", side, size, points, what: clean(raw.what), ...(clean(raw.as, 80) ? { as: clean(raw.as, 80) } : {}), ...(clean(raw.in, 60) && num(raw.local) !== null ? { in: clean(raw.in, 60), local: num(raw.local) } : {}), ...(raw.secret === true ? { secret: true } : {}), ...(raw.net === true ? { net: true } : {}), ...(raw.chat === true ? { chat: true } : {}) };
 };
 export const normalizeVotes = (raw) => list(raw).map((entry) => {
   const vote = defOf(entry);
@@ -157,6 +157,8 @@ const his = (home, vote) => (Boolean(home) && vote.country === home) || vote.pus
 
 const whole = (sides) => { const all = sides.reduce((sum, side) => sum + side.share, 0) || 1; return sides.map((side) => ({ ...side, share: (100 * side.share) / all })); };
 const withShare = (sides, name, share) => { const rest = sides.reduce((sum, side) => sum + (side.name === name ? 0 : side.share), 0) || 1; return sides.map((side) => ({ name: side.name, share: side.name === name ? share : ((100 - share) * side.share) / rest })); };
+// A vote without what the headlines he writes do for a side (net/news.js, `net`): what anybody else may be told he did. Where each side stands is told as it is.
+const besideNet = (vote) => (vote.pushes.some((push) => push.net) ? { ...vote, pushes: vote.pushes.filter((push) => !push.net) } : vote);
 // Where each side stands: its start, what was done for it, and its government's Support since the game began. Each point
 // a side gains comes off the others by their size. In the calendar's order. [{ name, share }].
 export const sharesOf = (vote, world) => {
@@ -235,13 +237,25 @@ export const withPush = (world, row, { date = "", open = [], mayWin = false } = 
   const wins = row.size === "wins" && mayWin;
   if (!wins && !Object.hasOwn(VOTE_SIZES, row.size ?? "")) return { world, problem: `How much that counted for ${sayOf(vote, side)} (${vote.name}) couldn't be read, so nothing moved.` };
   // (The side he backs first starts so many points up, once his Influence is among the best: yourStats.js.)
-  const starts = vote.pushes.length ? 0 : num(row.starts) ?? statsAtWork(world).sideStarts;
+  const starts = besideNet(vote).pushes.length ? 0 : num(row.starts) ?? statsAtWork(world).sideStarts;
   const points = wins ? 0 : (num(row.points) ?? pointsOf(world, { ...row, scale: vote.scale, web: pushedBy(world, vote, row.in) })) + starts;
   const push = normalizePush(vote, { date, side, size: row.size, what: row.what, as: row.as, secret: row.secret, chat: row.chat, points, ...(wins ? {} : placedIn(vote, row, points)) });
   // The same thing told twice is one.
   if (push.what && vote.pushes.some((one) => one.date === push.date && one.side === push.side && fold(one.what) === fold(push.what))) return { world };
   const next = saved(world, { ...vote, pushes: [...vote.pushes, push] });
   return { world: vote.race?.kind === "rule" && isGameDate(date) ? soonIfAhead(next, vote.id, date) : next, note: wins ? `${vote.name}: ${sayOf(vote, side)} is to win` : `${vote.name}: ${sayOf(vote, side)} +${push.points} (${push.size}${push.what ? `, ${push.what}` : ""})` };
+};
+
+// What is still to be voted on in a country, for a side of it to be chosen: [{ id, name, date, sides: [{ name, said, share }] }], the next first.
+export const votesToCome = (world, country, { date = "", beats = [] } = {}) => openVotes(world, { date, beats }).filter((vote) => vote.country === country && vote.race?.kind !== "rule" && standing(vote).length > 1)
+  .map((vote) => { const shares = new Map(sharesOf(vote, world).map((one) => [one.name, one.share])); return { id: vote.id, name: vote.name, date: vote.date, sides: standing(vote).map(({ name }) => ({ name, said: sayOf(vote, name), share: shown(shares.get(name)) })) }; })
+  .sort((a, b) => compareGameDates(a.date, b.date));
+// A day of the headlines he writes for a side: one line of what he did for it, which grows by the day.
+export const withHeadlines = (world, { id, side, points, what }, { date, beats = [] }) => {
+  const vote = openVotes(world, { date, beats }).find((one) => one.id === id);
+  if (!vote || !sideOf(vote, side)) return world;
+  const had = vote.pushes.find((push) => push.net && push.side === side), push = { date: had?.date || date, side, size: "small", what, secret: true, net: true, points: Math.round(((had?.points || 0) + points) * 1e4) / 1e4 };
+  return saved(world, { ...vote, pushes: had ? vote.pushes.map((one) => (one === had ? push : one)) : [...vote.pushes, push] });
 };
 
 // The countries whose numbers are kept for a vote of theirs: not for one of the big ones after 2016, which nothing of theirs moves.
@@ -348,16 +362,16 @@ export const voteThatStops = (world, { from = "", to = "", beats = [] } = {}) =>
 };
 // What a skip ends on, where it would pass it: that vote, or the day a country catches him on the Net (net/program.js), whichever is first. (The skip's own
 // text goes by voteThatStops: nothing it is sent has the Net in it.)
-export const dayThatStops = (world, { from = "", to = "", beats = [] } = {}) => {
-  const vote = voteThatStops(world, { from, to, beats }), net = netStop(world, { from, to: vote?.date || to });
+export const dayThatStops = (world, { from = "", to = "", beats = [], player = "" } = {}) => {
+  const vote = voteThatStops(world, { from, to, beats }), net = netStop(world, { from, to: vote?.date || to, player });
   return net && (!vote || compareGameDates(net.date, vote.date) < 0) ? { id: "net", name: `${withThe(net.country).replace(/^./, (first) => first.toUpperCase())} catches you on the Net`, date: net.date, country: net.country, sides: [], pushes: [] } : vote;
 };
 // How many days a skip of `days` runs, where `vote` is the next to stop for: to its day, where it would reach it. The time panel
 // shows where each length lands by this.
 export const daysBefore = (vote, { from = "", days = 0 } = {}) => (vote && days > 0 && compareGameDates(vote.date, jumpTargetDate(from, days)) <= 0 ? diffGameDays(from, vote.date) : days);
 // The same for a skip about to run: { vote, days }, `vote` the one it ends on, or null.
-export const daysToVote = (world, { from = "", days = 0, beats = [] } = {}) => {
-  const vote = days > 0 ? dayThatStops(world, { from, to: jumpTargetDate(from, days), beats }) : null;
+export const daysToVote = (world, { from = "", days = 0, beats = [], player = "" } = {}) => {
+  const vote = days > 0 ? dayThatStops(world, { from, to: jumpTargetDate(from, days), beats, player }) : null;
   return { vote, days: daysBefore(vote, { from, days }) };
 };
 
@@ -535,13 +549,13 @@ const otherwise = (vote) => (vote.race ? wentElse(vote) : vote.result.side !== v
 // it went another way than anybody would think.)
 const officeText = ({ race, result }) => { const won = race.sides.find((side) => side.name === result.side), said = won?.short || result.side, lead = race.takes?.name || won?.lead || ""; return `${said}${!lead ? "" : race.takes ? `, ${samePerson(lead, said) ? "" : `${lead} `}in office from ${day(race.takes.on)}` : samePerson(lead, said) ? ", who stays" : `, and ${lead} stays`}`; };
 const abroadSettled = (votes, date, home) => {
-  const far = votes.filter((vote) => vote.result && vote.race?.later && (!his(home, vote) || longOver(vote, date))), now = far.filter((vote) => compareGameDates(vote.result.date, date) > 0), gone = far.filter((vote) => !now.includes(vote) && wentElse(vote));
+  const far = votes.filter((vote) => vote.result && vote.race?.later && (!his(home, besideNet(vote)) || longOver(vote, date))), now = far.filter((vote) => compareGameDates(vote.result.date, date) > 0), gone = far.filter((vote) => !now.includes(vote) && wentElse(vote));
   return [now.length ? `Settled abroad, and the game writes these events, so write none: ${now.map((vote) => `${day(vote.result.date)}, ${vote.name}, ${officeText(vote)}`).join("; ")}.` : "", gone.length ? `Not as in real life: ${gone.map((vote) => `${vote.result.date.slice(0, 4)}, ${vote.name}, ${sayOf(vote, vote.result.side)} won`).join("; ")}.` : ""].filter(Boolean);
 };
 const longOver = (vote, date) => (diffGameDays(vote.result.date, date) ?? 0) > RESULT_TOLD_DAYS;
-const resultsTold = (every, world, date, home) => [...abroadSettled(every, date, home), ...resultsOf(every.filter((vote) => !vote.race?.later || (his(home, vote) && !(vote.result && longOver(vote, date)))), world, date, home)];
+const resultsTold = (every, world, date, home) => [...abroadSettled(every, date, home), ...resultsOf(every.filter((vote) => !vote.race?.later || (his(home, besideNet(vote)) && !(vote.result && longOver(vote, date)))), world, date, home)];
 const resultsOf = (votes, world, date, home) => votes.filter((vote) => vote.result && (otherwise(vote) || compareGameDates(vote.result.date, date) > 0
-  || (his(home, vote) && (diffGameDays(vote.result.date, date) ?? 0) <= (vote.race && vote.race.kind !== "country" ? RACE_TOLD_DAYS : RESULT_TOLD_DAYS))))
+  || (his(home, besideNet(vote)) && (diffGameDays(vote.result.date, date) ?? 0) <= (vote.race && vote.race.kind !== "country" ? RACE_TOLD_DAYS : RESULT_TOLD_DAYS))))
   .map((vote) => `Settled on ${day(vote.result.date)}, ${vote.name}: ${sharesText(vote, world)}.${thenText(vote, world) ? ` ${thenText(vote, world)}.` : ""}${otherwise(vote) ? " What followed the other way in real life does not happen." : ""}${compareGameDates(vote.result.date, date) > 0 ? " The game writes this event: write none for it." : ""}`);
 const sidesText = (open) => (open.length > 1 ? "<its name>" : standing(open[0]).map(({ name }) => sayOf(open[0], name)).join(" or "));
 // (A vote abroad is his once he takes a side in it, and this is how the story learns that he could.)
@@ -553,7 +567,7 @@ const hisText = ({ race, mine }) => (!race || !mine ? "" : race.kind === "rule" 
 // An election years off that he has had no hand in is no news yet.
 const ELECTION_TOLD_DAYS = 120;
 export const yearsOff = (vote, date) => vote.race?.kind === "country" && !vote.pushes.length && (diffGameDays(date, vote.date) ?? 0) > ELECTION_TOLD_DAYS;
-const tooFar = (vote, date) => !vote.mine && yearsOff(vote, date);
+const tooFar = (vote, date) => !vote.mine && yearsOff(besideNet(vote), date);
 // How he, or somebody he puts up, comes to stand for something (races.js).
 const STAND_PARTS = "for: council, parliament, party (to lead it), country (to lead it) or rule (he demands a country be handed to him, vote or no vote) | in: <town or region> | party: <name, or a new one of his own> | who: <only somebody he puts up> | country: <only one that isn't his home> | front: <who fronts it for him, for rule> | as: <for rule, another name of his he does it in> | threat: <for rule, only what he says follows if they refuse: strike, army, cut (what he supplies) or debt>";
 
@@ -561,7 +575,7 @@ const STAND_PARTS = "for: council, parliament, party (to lead it), country (to l
 // `british`: what is ahead of Britain's leaders in it (laterBritain.js britishAhead).
 export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders = true, british = [] } = {}) => {
   const votes = votesOf(world, beats), home = homeNow(world);
-  const open = openVotes(world, { date: from, to, beats }).filter((vote) => his(home, vote));
+  const open = openVotes(world, { date: from, to, beats }).filter((vote) => his(home, besideNet(vote)));
   const lines = [seatsText(world), heldText(world, from), ...resultsTold(votes, world, from, home), britishText(british)].filter(Boolean);
   for (const vote of open) {
     const last = isGameDate(to) && compareGameDates(vote.date, to) <= 0;
@@ -569,7 +583,7 @@ export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders =
     lines.push(`${vote.name}, ${whenText(vote, from, to)}: ${sharesText(vote, world)}.${hisText(vote)}${last ? (vote.race?.kind === "rule" ? " It ends the day they answer: tell the run-up, never the answer." : " It ends that day, polls open: tell the run-up, never who won.") : ""}`);
   }
   lines.push(...houseLines(world, { date: from }));
-  const abroad = orders ? openVotes(world, { date: from, to, beats }).filter((vote) => !his(home, vote)) : [], all = [...open, ...abroad];
+  const abroad = orders ? openVotes(world, { date: from, to, beats }).filter((vote) => !his(home, besideNet(vote))) : [], all = [...open, ...abroad];
   lines.push(...abroadText(abroad));
   if (orders && all.length) lines.push(`An Action of his that moved a side: characterUpdates line push | ${all.length > 1 ? "vote: <its name> | " : ""}side: ${sidesText(all)} | size: small, medium, large or huge (wins, if the Action says so) | what: … | action: <id>, and in: <region> if it was done in one alone`);
   if (orders && governed(world, home)) lines.push(`An Action to stand for office: stand | ${STAND_PARTS} | size: wins, only if it says so | action: <id>. The game counts. To step down, resign or call the election early: stand | do: withdraw, resign or call (or act: he does what he threatened; out: he is out of custody; lawyer, with who:) | for: … | action: <id>`);
@@ -581,15 +595,15 @@ export const skipVotesBlock = (world, { from = "", to = "", beats = [], orders =
 // i18n-ignore: model instructions, for the chief Advisor.
 export const advisorVotesBlock = (world, { date = "", beats = [] } = {}) => {
   const votes = votesOf(world, beats), home = homeNow(world);
-  const open = openVotes(world, { date, beats }).filter((vote) => his(home, vote));
+  const open = openVotes(world, { date, beats }).filter((vote) => his(home, besideNet(vote)));
   const lines = [seatsText(world), heldText(world, date, { chat: true }), ...resultsTold(votes, world, date, home)].filter(Boolean);
   for (const vote of open) {
     if (tooFar(vote, date)) continue;
-    const moved = vote.pushes.slice(-3).map(pushText(vote)).join("; "), when = whenText(vote, date);
+    const moved = besideNet(vote).pushes.slice(-3).map(pushText(vote)).join("; "), when = whenText(vote, date);
     lines.push(`${vote.name}, ${when}${when === day(vote.date) ? `, ${diffGameDays(date, vote.date)} days off` : ""}: ${sharesText(vote, world)}.${hisText(vote)}${moved ? ` He moved it: ${moved}.` : ""}`);
   }
   lines.push(...houseLines(world, { date, advisor: true }));
-  const abroad = openVotes(world, { date, beats }).filter((vote) => !his(home, vote)), all = [...open, ...abroad];
+  const abroad = openVotes(world, { date, beats }).filter((vote) => !his(home, besideNet(vote))), all = [...open, ...abroad];
   lines.push(...abroadText(abroad));
   if (all.length) {
     lines.push(`When he does something for a side in this chat: [PUSH] vote: ${all.length > 1 ? "<its name>" : all[0].name} | side: ${sidesText(all)} | size: small, medium, large or huge | what: <a few words> | secret: yes or no, yes where nobody knows it was him | in: <region>, only if it was done in one alone. Never for what he queues as an Action. The game does the sum; time stops on the day.`);
