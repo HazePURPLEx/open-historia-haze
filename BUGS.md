@@ -1101,6 +1101,10 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Cause:** the shapes themselves (`public/maps/fate-provinces.json`): seven edges there have one side only (Hainfield, Gussing, Leibnitz, Rottenmann, Kindberg, Hartberg, Amstetten), and a line is drawn only where an edge has two. Hungary has one such, Pacsa.
 - **State:** FIXED on `map/borders` `a9c96d6b`, Claude F, 26 Dec 06:46. Found by Claude J, 26 Dec 06:15.
 
+### B-492 · P2 · With one of his heads on a heavy body, a bit of our own neck shows through at the throat
+- **How:** Hazel or Sophie, Weight at its most: a ragged patch of lighter skin under the chin.
+- **State:** FIXED on `heads/heavy-neck` `c1d77c96`, Claude F, 26 Dec 09:38: our neck is drawn in sooner under the head. Looked at on both, at the heaviest, thickest and shortest; 50 near tests pass.
+
 ## Reworks he has asked for
 
 ### B-129 · P1 · His bills go unpaid while he has a fortune in cash
