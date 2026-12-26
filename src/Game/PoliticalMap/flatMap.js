@@ -94,9 +94,10 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   const go = (to) => {
     halt();
     goal = to = kept(to);
-    const from = { ...view }, start = performance.now(), long = still() ? 1 : FLY_MS;
+    const from = { ...view }, start = performance.now(), long = still() ? 0 : FLY_MS;
     const step = (now) => {
-      const t = Math.min(1, (now - start) / long), e = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+      // (A picture can be timed a little before he pressed. With Reduce motion there is no way there: it is there in the first picture, B-508.)
+      const t = long ? between(0, (now - start) / long, 1) : 1, e = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
       view.k = from.k * (to.k / from.k) ** e;
       // (Straight to the place on the screen, however far it zooms on the way.)
       const m = Math.abs(to.k - from.k) < 1e-6 ? e : (1 / from.k - 1 / view.k) / (1 / from.k - 1 / to.k);

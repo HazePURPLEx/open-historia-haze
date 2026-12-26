@@ -76,6 +76,7 @@ const NEW_UPDATES = [
       title: "The editor and your scenes, easier to use",
       items: [
         "Your own page shows your face once you've saved how you look in the editor, and Edit how you look is under Body and looks too.",
+        "Till you've made yourself in the editor, you start as Body and looks says, in the editor and in scenes. What it doesn't say is made up.",
         "Hair, skin, eyes, beard and make-up have a place of their own in the editor: Hair, skin, right beside Body.",
         "Clothes shows more of them at once, with nothing else in between.",
         "In a scene on a computer, the story and the line you write in are both in sight, without scrolling.",
@@ -143,6 +144,7 @@ const NEW_UPDATES = [
         ] },
         { heading: "Then she works for you", icon: "star", items: [
           "She opens her door, introduces you to somebody, there or in another country, goes for the level above, or watches.",
+          "Going for the level above takes her a season. Each other door you have open there makes it a month sooner, but it's never less than a month.",
           "With three of them in a region, one can speak for the others.",
           "On the map, press Your web to see how many doors are open to you, and where.",
         ] },
@@ -211,6 +213,7 @@ const NEW_UPDATES = [
         "Italy, Spain, Poland, Ukraine, Romania, the Netherlands, Belgium, the Czech Republic, Greece, Portugal, Sweden, Norway, Hungary, Belarus, Austria, Switzerland, Serbia, Bulgaria, Denmark, Finland, Slovakia, Ireland, Croatia, Lithuania, Latvia, Estonia, Slovenia, Macedonia, Albania, Moldova and Bosnia and Herzegovina are cut into their real regions now, with their own borders: Tuscany, Catalonia, Silesia, Lviv Oblast, Crete, Lapland, County Cork, Tyrol.",
         "Press a region to see how many people live there, how many are out of work and what is made there per person. The figures are the real ones from around the start of 2016.",
         "No land changes hands. A game you've already begun keeps what happened in the old regions, shared out over the new ones.",
+        "With Reduce motion on, the map no longer blinks as it goes to a place.",
       ],
     }],
   },

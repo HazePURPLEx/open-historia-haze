@@ -26,6 +26,8 @@ A year in Britain and France with a pretend AI, 1 January 2016 to 19 January 201
 | two | 30 | 60 | 90 |
 | three or more | **1 day** | **2** | **3** |
 
+   **Since then (26 December 2026, his yes to slowing it): never under a month a level.** So with three or more it is 30, 60 and 90 days, as with two. What follows is how it was.
+
    A barmaid in Paris helped into politics on 1 January, with four doors open, counts anywhere in the world on the 5th. With five other doors at the national level France can be his from behind that same day. **A thought:** never less than a month a level; one number in `risesIn`.
 
 2. **An open door says nothing.** Police warns him by name, and politics puts her name on a law. The other eight only move a number: the Paris shop sold 30% more all year, and neither the shop's page nor hers says that she is why. **A thought:** a line on her panel, "This month: Lamplight France sold 30% more", worked out by the game, nothing to his AI.
