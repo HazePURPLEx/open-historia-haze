@@ -1091,6 +1091,16 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **How:** It takes the colour set for our own hair, which isn't seen while her head is on.
 - **State:** open; read, not run. Claude I, 26 Dec 04:00, on `heads/pick`.
 
+### B-490 · P3 · Close by, a link to another country opens its card and the map stays where it is
+- **How:** Political, near in on Belgium; then a country opened by a link with no place of its own (`showOnFlat({ country })`: `openSpot.js`, a window's "map"). Greece's card opens over Belgium. From the whole world it goes there. Search is right, as it flies by bounds first.
+- **Cause:** `open` in `flatMap.js`: the country is bigger than what is on the screen, so it calls `clear(box, at)`, and with no `at` and no room for all of it `clear` moves nothing.
+- **State:** open. Found and measured by Claude J, 26 Dec 06:12, on `regions/europe`; the code is the same in `try/editor`.
+
+### B-491 · P3 · In Austria borders inside the country break off half way
+- **How:** Austria open on Political: the lines round Styria and Burgenland end in the middle.
+- **Cause:** the shapes themselves (`public/maps/fate-provinces.json`): seven edges there have one side only (Hainfield, Gussing, Leibnitz, Rottenmann, Kindberg, Hartberg, Amstetten), and a line is drawn only where an edge has two. Hungary has one such, Pacsa.
+- **State:** open; older than the real regions. Claude J, 26 Dec 06:15.
+
 ## Reworks he has asked for
 
 ### B-129 · P1 · His bills go unpaid while he has a fortune in cash
