@@ -29,8 +29,9 @@ Seen there and left alone: a data centre of his in the same city as a system is 
 
 ## Tests
 - `npm test`: 15,602 tests, 23 failures, all known (22 language packs, the institution translations). After it, two small changes (Denmark's mark stays on Denmark when its name is in Greenland; the notice's lines on the Advisor and Actions): the 142 tests of the map, the notices, the catalog, the door and gradients pass.
-- In the built game: both maps, the whole world and two steps nearer, with one country held and with 48; coloured by Economy, Wars and Yours; a country open; dragging (90 pictures in the second and a half after); pressing Spain and Malta. No errors.
+- In the built game: both maps, the whole world and two steps nearer, with one country held and with 48; coloured by Economy, Wars and Yours; a country open; dragging the map; pressing Spain and Malta. No errors.
 - The notice in the built game: every page and button, at 1600 px, at 375 px wide, and with Reduce motion.
+- Not measured: how long a picture takes in the browser. Working out all 202 countries' marks at once, far off, took 13 ms on average outside it.
 - Not checked: the notice's card in the update history, and Android.
 - AI requests: nothing here touches them.
 
