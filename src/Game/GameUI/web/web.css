@@ -131,3 +131,5 @@
 .oh-web-home-one em { color: var(--web); display: inline; font-style: normal; font-weight: 700; margin-left: .5rem; }
 .oh-web-home-one:not([data-knows]) em { color: var(--soft); }
 .oh-web-home-one ul { color: var(--soft); font-size: .9rem; margin: .35rem 0 0; padding-left: 1.1rem; }
+.oh-web-houses { border-top: 1px solid var(--line); margin-top: .9rem; padding-top: .7rem; }
+.oh-web-houses p { color: var(--soft); margin: .25rem 0; }

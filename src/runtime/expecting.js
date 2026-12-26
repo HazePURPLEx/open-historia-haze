@@ -63,6 +63,8 @@ const placeOf = (world, h, child) => {
   // (With him once she is, though another man had brought it up till then.)
   return relationOf(world, h, child.mother, child).home ? "you" : kept || "her";
 };
+// The same for whoever asks from outside: "you", "her" or "them".
+export const livesWith = (world, household, child) => placeOf(world, household, child);
 // Whether it is kept from the child, or from whoever thinks it his, that it is not: told of him as a friend of its mother's.
 const isKept = (child, place) => place === "them" || (child.secret === true && place !== "you");
 // Whose they take it to be, as the affair's record leaves it: he can only wonder, till he is told.

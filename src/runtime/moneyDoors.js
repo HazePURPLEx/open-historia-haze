@@ -10,7 +10,7 @@
 //
 // A second woman there makes it half as strong again. On top of his own stats, and said to nobody. Pure.
 import { placeNamed } from "./regions/provinces.js";
-import { doorAt, LOCAL, NATIONAL, WORLD, womanOf } from "./theWeb.js";
+import { doorAt, LOCAL, NATIONAL, openerOf, WORLD } from "./theWeb.js";
 import { areaById } from "./turf/areas.js";
 import { countryNow, homeNow } from "./countryNow.js";
 import { atDoor, homeSpot, placeSaid } from "./webPlaces.js";
@@ -37,7 +37,7 @@ export const sellsMore = (world, ventures) => {
   if (!atDoor(world, "business").length) return {};
   const home = homeNow(world);
   return Object.fromEntries((Array.isArray(ventures) ? ventures : []).flatMap((venture) => {
-    const spot = firmSpot(world, venture), { strength, women } = at(world, "business", spot), best = Math.max(0, ...women.map((id) => { const { level } = womanOf(world, id); return level === WORLD && spot.country !== home ? SELLS_ABROAD : SELLS[level]; }));
+    const spot = firmSpot(world, venture), { strength, women } = at(world, "business", spot), best = Math.max(0, ...women.map((id) => { const { level } = openerOf(world, id); return level === WORLD && spot.country !== home ? SELLS_ABROAD : SELLS[level]; }));
     return best ? [[venture.id, 1 + best * strength]] : [];
   }));
 };

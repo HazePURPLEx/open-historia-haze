@@ -35,7 +35,7 @@ const lineOf = (world, her, affair, { date, skip }) => {
   const lover = affair?.lover, his = her.step >= HIS, over = lover && ["ended", "found out"].includes(lover.status), watched = her.job === "watch" ? womanOf(world, her.watches)?.name || list(world?.circle?.people).find((one) => one?.id === her.watches)?.name : "";
   return `- ${her.name}, ${his ? `his${lover?.firstNight ? ` since ${lover.firstNight}` : ""}${lover?.status === "paused" ? ", paused for now" : ""}` : `not his: ${STEPS[her.step].toLowerCase()}${over ? `; what they had is over (${lover.status})` : ""}`}. ${[
     classText(world, her), withWhom(her, lover), lover?.deceiving ? `He keeps it from ${lover.deceiving}` : "",
-    [lover?.meets, lover?.cover ? `cover: ${lover.cover}` : ""].filter(Boolean).join("; "), his && her.job ? `${her.job === "rise" && her.into && !her.class ? `She is on her way into ${classOf(world, her.into)?.name.toLowerCase()}${her.how ? `: ${her.how}` : ""}` : DOES[her.job]}${watched ? ` ${watched}` : ""}` : "", ...affairStateOf(affair, date, { skip }),
+    [lover?.meets, lover?.cover ? `cover: ${lover.cover}` : ""].filter(Boolean).join("; "), his && her.four ? "She opens her door, introduces, rises and watches for him, all at once" : his && her.job ? `${her.job === "rise" && her.into && !her.class ? `She is on her way into ${classOf(world, her.into)?.name.toLowerCase()}${her.how ? `: ${her.how}` : ""}` : DOES[her.job]}${watched ? ` ${watched}` : ""}` : "", ...affairStateOf(affair, date, { skip }),
   ].map((said) => sentence(upper(clean(said, 400)))).filter(Boolean).join(" ")}`.trim();
 };
 

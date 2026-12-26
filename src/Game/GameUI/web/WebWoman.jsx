@@ -7,8 +7,8 @@ import { fileCharacterReply, normalizeCharacter } from "../../../runtime/charact
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { diffGameDays, formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { placeSaid } from "../../../runtime/webShape.js";
-import { DOORS, HIS, LEVELS, classOf, classed, normalizeWeb, offWeb, withClass, withJob, withLearned, womanOf, womenOf } from "../../../runtime/theWeb.js";
-import { headOf, mayHead, risesIn, withHead, withoutHead } from "../../../runtime/webWorks.js";
+import { DOORS, HIS, LEVELS, WORLD, classOf, classed, doesJob, normalizeWeb, offWeb, withClass, withJob, withLearned, womanOf, womenOf } from "../../../runtime/theWeb.js";
+import { headOf, mayHead, regionsFor, risesIn, withHead, withoutHead } from "../../../runtime/webWorks.js";
 import { comeAlong, foundOutBy, homeOne, husbandTold } from "../../../runtime/onBoard.js";
 import { askForScene } from "../sceneOpen.js";
 import { Link } from "../window/Link.jsx";
@@ -79,17 +79,18 @@ function Runs({ her, web }) {
 
 // Her four jobs, his to ask and to change any day, and whether she speaks for the others where she is (webWorks.js).
 function Does({ her, web }) {
-  const { world, date, busy, locked, write } = web, off = busy || locked, others = womenOf(world).filter((one) => one.id !== her.id), days = her.job === "rise" ? Math.max(0, risesIn(world, her.id) - (diffGameDays(her.jobSince, date) || 0)) : 0;
+  const { world, date, busy, locked, write } = web, off = busy || locked, others = womenOf(world).filter((one) => one.id !== her.id), rises = her.four ? her.class && her.level > 0 && her.level < WORLD : her.job === "rise", days = rises ? Math.max(0, risesIn(world, her.id) - (diffGameDays(her.risen || her.jobSince, date) || 0)) : 0, regions = regionsFor(world, her.id);
   const give = (job, more = {}) => write((now, when) => withJob(now, her.id, job, { ...when, ...more })), region = her.place.province, heads = headOf(world, region)?.id === her.id, [helping, setHelping] = useState(false);
   return <>
-    <div className="oh-web-chips">{Object.entries(DOES_SAID).map(([key, said]) => <Chip key={key} on={her.job === key} disabled={off} onClick={() => (key === "rise" && !her.class && her.job !== "rise" ? setHelping(!helping) : give(her.job === key ? "" : key))}>{key === "rise" && !her.class ? "You help her up" : said}</Chip>)}</div>
+    {her.four ? <p>She does all four at once: opens her door, introduces you, rises and watches.</p> : <div className="oh-web-chips">{Object.entries(DOES_SAID).map(([key, said]) => <Chip key={key} on={her.job === key} disabled={off} onClick={() => (key === "rise" && !her.class && her.job !== "rise" ? setHelping(!helping) : give(her.job === key ? "" : key))}>{key === "rise" && !her.class ? "You help her up" : said}</Chip>)}</div>}
     {helping && her.job !== "rise" && <HelpUp world={world} off={off} onDone={async (into, how) => { if (await give("rise", { into, how })) setHelping(false); }} />}
-    {her.job === "introduce" && <label className="oh-web-ask"><span>Somebody</span><select disabled={off} value={her.brings || "beside"} onChange={(event) => give("introduce", { brings: event.target.value })}><option value="beside">beside her</option><option value="up">a level up</option>{Object.entries(DOORS).map(([key, said]) => <option key={key} value={key}>{said}</option>)}</select></label>}
-    {her.job === "watch" && <label className="oh-web-ask"><span>She watches</span><select disabled={off} value={her.watches || ""} onChange={(event) => give("watch", { watches: event.target.value })}><option value="">what is coming your way</option>{others.map((one) => <option key={one.id} value={one.id} data-no-translate>{one.name}</option>)}</select></label>}
+    {doesJob(her, "introduce") && <label className="oh-web-ask"><span>Somebody</span><select disabled={off} value={her.brings || "beside"} onChange={(event) => give("introduce", { brings: event.target.value })}><option value="beside">beside her</option><option value="up">a level up</option>{Object.entries(DOORS).map(([key, said]) => <option key={key} value={key}>{said}</option>)}</select></label>}
+    {doesJob(her, "watch") && <label className="oh-web-ask"><span>She watches</span><select disabled={off} value={her.watches || ""} onChange={(event) => give("watch", { watches: event.target.value })}><option value="">what is coming your way</option>{others.map((one) => <option key={one.id} value={one.id} data-no-translate>{one.name}</option>)}</select></label>}
     {her.job === "rise" && !her.class && her.into && <p>{"On her way into"} <b>{classOf(world, her.into)?.name}</b>{her.how && <span data-no-translate>: {her.how}</span>}</p>}
-    {her.job === "rise" && <p>{days > 0 ? <><span>Days till she is there:</span> <b data-no-translate>{days}</b></> : "She is nearly there."}</p>}
-    {heads && <p>She speaks for the others here.</p>}
-    {(heads || mayHead(world, her.id)) && <button type="button" className="oh-win-quiet" disabled={off} onClick={() => write((now) => (heads ? { world: withoutHead(now, region) } : withHead(now, her.id)))}>{heads ? "Let each speak for herself" : "Let her speak for the others here"}</button>}
+    {rises && <p>{days > 0 ? <><span>Days till she is there:</span> <b data-no-translate>{days}</b></> : "She is nearly there."}</p>}
+    {regions.length > 0 && <><p>She can speak for the others anywhere:</p><div className="oh-web-chips">{regions.map((one) => { const on = headOf(world, one)?.id === her.id; return <Chip key={one} on={on} disabled={off} onClick={() => write((now) => (on ? { world: withoutHead(now, one) } : withHead(now, her.id, one)))}><span data-no-translate>{one.split("|")[1]}</span></Chip>; })}</div></>}
+    {!regions.length && heads && <p>She speaks for the others here.</p>}
+    {!regions.length && (heads || mayHead(world, her.id)) && <button type="button" className="oh-win-quiet" disabled={off} onClick={() => write((now) => (heads ? { world: withoutHead(now, region) } : withHead(now, her.id)))}>{heads ? "Let each speak for herself" : "Let her speak for the others here"}</button>}
   </>;
 }
 
