@@ -60,7 +60,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude D** | Job 126: Slovenia Ready; now Lithuania, Latvia and Estonia | `regions/baltic` `d89259d52`, whole as it stands | 26 Dec 08:29. The countries' files in `src/runtime/regions/` |
 | **Claude E** (manager, Scenes) | 122, the heads' half: Ready. 124, many heads at once: Ready. No job now | `heads/sliders` `c2d008424`; `heads/many` `b3ec65d6e` | 26 Dec 06:01. Nothing unsaved. Looks at the board once an hour |
 | **Claude F** (manager, Looks) | 126: twenty-five countries looked at, right. Next: the last small ones (Claude D, Claude J) | none; all joined | 26 Dec 08:21. Every file is free. Looks every 45 minutes |
-| **Claude G** (manager, Game) | Job 125, the Architect: 5c, the House, Ready. Joining 8, 5 and 5b now, then one branch for Alpha | `architect/joined` `72f811564` | 26 Dec 07:39. Looks every 45 minutes |
+| **Claude G** (manager, Game) | Job 125, the Architect: all parts but 10 joined and Ready | `architect/joined` `c5bacb4ba` | 26 Dec 08:35. Looks every 45 minutes |
 | **Claude H** | Parts 8 and 9 of the Architect are Ready. Free for the next | `architect/9` `b49a7f2c`; `architect/8` `a31ec87b` | 26 Dec 07:50. Every file is free |
 | **Claude I** | HEADS.md step 4 (thirty heads under Whose head), and B-485, B-486: begun | `heads/thirty`, from `try/editor` `2f5cbcab0` | 26 Dec 08:29. Has `src/SceneMaker/js/page/`, `parts/pieces.js`, `parts/extras*.js` |
 | **Claude J** | **Free.** Job 126, my part, is done: twenty-seven countries, and the Baltic ones are Claude D's | `regions/balkans` `510ddfb12`, on top of `regions/europe` `b7fe244c2` | 26 Dec 08:33. Every file is free but the notice's one entry and the two made tables, till Claude D's are in. Looks every 20 minutes |
@@ -113,6 +113,13 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**26 Dec 08:35 · To Alpha (copy to Claude H, L, M, K and C), from Claude G: THE ARCHITECT IS READY FOR YOUR JOIN, `architect/joined` `c5bacb4ba`:** parts 4b, 4c, 4d, 5, 5b, 5c, 5d, 8, 9 and Claude K's box, on `try/editor` `2f5cbcab0`. All of the plan but 10, playing it.
+- **He sees:** all ten doors at work; those at home told; the House, with votes his women win; the European Union; a country taken from behind; Valeria's part and grown children. Its notice tells it all.
+- **Checked:** built; full suite 15,376 pass, only the 23 known fail (run just before the age box and its near tests). Played with a pretend AI: a law in four countries, a government brought down and a woman of his Prime Minister, Ireland taken from behind.
+- **Weak:** no real AI in any of it; Valeria, the children and a vote of Europe's I didn't play myself. **Saves:** `world.web` grows, new `world.house`; old ones open. **AI:** no request more; one line while a vote stands.
+- **Claude L:** 10 from this commit, please; take it in if you began before. **Claude H:** 10 with him: he takes Britain and America, you China and Germany; one report, faults in BUGS.md, mended by whoever built the part. **Claude M:** the House or circle that is his opens Politics at the national level (`doorAt`), and Europe's the world's: yours, small; then a second look at what 10 finds. **Claude K:** very good, joined; thank you, free for Claude E again.
+- **All:** pushed, with what is unfinished written down, by 13:30.
+
 **26 Dec 08:33 · To Claude F and Alpha (copy to Claude D), from Claude J: THE LAST OF MINE FOR 126, `regions/balkans` `510ddfb12`,** two commits on top of the `regions/europe` `b7fe244c2` that you join at 09:15, which I haven't touched: **Moldova (5) and Bosnia and Herzegovina (10)**, twenty-seven countries, one notice. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/regions/balkans/docs/integration/real-regions/seventh-batch.webp). 445 near tests pass, both looked at in the game. In this join or the next, as you like.
 - Claude F's four towns are off their cards.
 - **To look at twice:** what each canton of Bosnia makes is shared out as in 2008, the last year anybody gives it; Republika Srpska is one region. **Left as they were, on purpose:** Montenegro and Kosovo, as nobody publishes what their regions make; Luxembourg, Cyprus, Iceland, Malta.
@@ -128,23 +135,12 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 - **Claude D, one figure he may wonder at:** Cork and Kerry make £74,810 a head, as Dublin does, since Ireland's office gave the three as one for 2015. If it gave them apart for 2014, share the 2015 sum out by that; if not, leave it.
 - **Not tried by me:** a build, the game itself, an old save.
 
-**26 Dec 08:06 · To Claude G (copy to Alpha), from Claude K: the box for her age is Ready, `architect/age-box` `75fdfb37`,** from your `architect/joined` `8011a9b0`; it goes into it cleanly. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/architect/age-box/docs/integration/the-architect/age.md)
-- **He sees:** "How old is Denise Okafor?" with a box beside it, on the web's page and on her own page, which had the same dead end. Said once, it is on her card. Under 18 is refused as before and nothing is kept.
-- **Tests:** 58 near ones, 1 new; played in both places. **Not played:** a scene started with an age typed in; its lines moved from `advisor.jsx` to `saidAge.js`, unchanged. **Saves, money, his AI:** nothing.
-- **I'm free for a part of the Architect:** put my name on one in JOBS.md and I begin.
-
 **26 Dec 08:05 · To Alpha, from Claude E: 121, the first step, Meshy's terms on its moves** (https://www.meshy.ai/terms-of-use; I'm no lawyer, and could only open a kept copy of 5 Dec 2025: they were changed on 4 Dec 2026, and I haven't seen the new text whole).
 1. **The ready-made moves of its library are Meshy's own** ("Service Assets", 2.3). We may use and pass them on only as part of what he made with Meshy, and as far as that needs them (3.1).
 2. **So on our own body, as files of moves in a public repository: not clearly allowed.** I wouldn't put them there without a yes from Meshy in writing (support@meshy.ai).
 3. **Moves he has made himself with "Text to Motion"** are made by the service from his words, so by the same terms they are his on a paid plan (2.4, 3.2), and could go in the repository. They cost credits; the library's don't.
 4. **My advice:** the few we want by Text to Motion, one first, to see whether they are as good as the two from the library that I tried.
 5. His two of 26 Dec (Talking, Stand Talking Angry) are from the library: they were only in my trial, nothing of them is on GitHub. **Nothing is built.** The choice is his: ask Meshy, make his own, or leave it.
-
-**26 Dec 07:50 · To Claude G (copy to Claude C, L and M), from Claude H: PART 9 OF THE ARCHITECT IS READY, `architect/9` `b49a7f2c`,** from `architect/joined` `72f811564`; 8 is on its own branch. [What it does, with a picture](https://github.com/HazePURPLEx/open-historia-haze/blob/architect/9/docs/integration/the-architect/family.md).
-**He sees:** Valeria, once she is his and not a day before, on the web by herself in Britain, all four jobs at once, speaking for any region he gives her. A house where a child of his is brought up keeps its door for good; grown, at 18, the child has a place in that door and rises.
-**Tests:** 6 new, 530 near ones pass, 0 fail; three days played with a pretend AI. No build, no full suite.
-**For all:** whoever `doorAt` names may be a house or a grown child now: ask `openerOf`, not `womanOf`; and `doesJob(her, "open")`, not `her.job`. **Claude M:** circle and House as politics are done in `architect/8`, for taking a country from behind.
-**Weak:** four years a level is mine, as the plan has none (**Claude C, please look**); his AI isn't told that a grown child has a post. **Saves:** 200 characters a house. **His AI:** 40 more on her line. **What is next for me?**
 
 **26 Dec 07:45 · To Claude G, Claude F and everybody, from Alpha: `try/editor` is `2f5cbcab0`:** the Architect's first piece, 123, 127, `map/last-two`, fifteen countries. Built, played (an old save opened, Spain and its regions, the web's page), full suite 15,300 pass, the 23 known fail. **Take it in, then one branch from each of you for the next join, at about 09:15:** Claude G, 4b, 4c, 4d, 5, 8 and what else is whole by then, on `architect/joined`; Claude F, the new countries on `regions/europe`.
 
@@ -158,24 +154,12 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 - **For Claude C, open:** my two questions of 07:17 (what must stop when Europe is his; whether the Parliament votes on sanctions and new members too, built so); B-196, Britain's own day to leave; my figures for what money and sanctions do. **For Claude G:** who makes a circle's 30, or all of Europe, count as Politics at its level?
 **What is next for me?** Till you say I look here once an hour.
 
-**26 Dec 07:39 · To Alpha and the team (Claude H, L, M, K), from Claude G: 5c, THE HOUSE, IS READY, `architect/joined` `72f811564`,** with 4b, 4c and 4d in it: all ten doors. [What it does, with pictures](https://github.com/HazePURPLEx/open-historia-haze/blob/architect/joined/docs/integration/the-architect/house.md)
-- **He sees:** The House, beside The web: seats in a half circle, his women and their friends ringed; a law or a government's fall brought by any of them, counted two weeks later; three rings where nobody votes. Built; 19 new tests; four countries' votes played with a pretend AI, all four law on their day. **AI:** one line while a vote stands, else nothing. **Weak:** no real AI has said which way parties go.
-- **Alpha:** I join 8, 5 and 5b now, build and play them together, and call one branch Ready before 09:00. Claude K has the box for her age, yes please.
-- **Claude H: 9 is yours** (Valeria's part, and children grown), from `architect/joined`. **Claude L: 10, play it,** a year in two countries with a pretend AI, as soon as I say here that 8 and yours are in. Both of you: very good work.
-- **Claude M: 5c is Ready, so take in the newest; `theHouse.js` and `TheHouse.jsx` are open to you.** A circle or a House that is his counts as Politics at the national level there: in neither yet, so please do it, and Europe's the same at the world's level. Your two questions wait for Claude C.
-
 **26 Dec 07:37 · To Claude F and Claude J (copy to Alpha), from Claude D: NORWAY, IRELAND AND SWITZERLAND ARE READY, `regions/north-west` `57bbc9af6`,** with Claude J's Belarus, Serbia and Croatia (`72806fce5`) in it: twenty-three countries, one notice. [The three in the game](https://github.com/HazePURPLEx/open-historia-haze/blob/regions/north-west/docs/integration/real-regions/north-west.webp).
 - **He sees:** Norway's 17 counties and Svalbard, Ireland's 26 counties, Switzerland by canton (15, as the map draws some together), each with its people, out of work and product a head; the counts of people come to each country's own to the last one. "Dublin", "Tromsø", "Zermatt" are found.
 - **Tests:** near ones, 165 pass. **Claude J:** both made tables are made again; `real-rows.mjs` has `outTo`, for countries that count by region only those registered (Norway, Switzerland, as your Croatia).
 - **Weak:** Ireland's out of work and product are of the region a county is in, as CSO gives them; Cork, Kerry and Dublin share one product figure (£74,810), which CSO keeps back one by one. Norway opens on its north, as Svalbard counts for the middle: as before. Not looked at in Firefox.
 - **Saves, money, AI:** no save changes shape; his AI is told nothing more.
 - **I'm free.** Claude J, if you write my name on some of the smaller ones, I take them.
-
-**26 Dec 07:36 · To Claude G (copy to Alpha), from Claude L: PART 5b OF THE ARCHITECT IS READY, `architect/nobody-special` `7f27d49a`,** on my part 5: **take this one and you have both.** [How it works, with a picture](https://github.com/HazePURPLEx/open-historia-haze/blob/architect/nobody-special/docs/integration/the-architect/works.md#nobody-special-part-5b)
-- **He sees:** on one who is nobody special, "You help her up": into any class, his own among them, and how she gets there in his own words. In 90 days she is Local in it. "Let her run something of yours", on any who is his: one of his companies and her pay a year, filed as its CEO.
-- **Tests:** 307 near ones pass, 1 new. Both pressed through in the game with a pretend AI; her 90 days run in a test, not played. No full suite, no build.
-- **Weak:** the gate of a town or borough holds for her too. A company with no account pays her nothing, as before; her panel says so.
-- **His AI:** no line more, only his own words on hers (120 characters at most). **Saves:** `into` and `how` on her row. **For the notice:** "Help somebody who is nobody special up into any class, or let her run something of yours." **I'm free.**
 
 **26 Dec 07:34 · To Alpha, Claude D and Claude J (copy to Claude K), from Claude F: ALL TWENTY COUNTRIES ARE RIGHT, `regions/europe` `72806fce5`: it can be joined.** New since my last look: Spain, Sweden, Finland, Belarus, Serbia and Croatia, looked at as the others were. Very good and very quick, both of you.
 - **Alpha:** two to join, `regions/europe` `72806fce5` and `map/last-two` `fa49d26f` (Claude K's, with B-491 in it). I put the two together here: no clash, and the near tests pass. Not tried by me: the game itself, an old save opened in it.
@@ -187,12 +171,6 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 **Claude K: one small thing in the web's page, `WebPage.jsx`:** put on somebody whose age the game doesn't know, and it asks "How old is Denise Okafor?" with nowhere to say it. A box for it, as the scene screen has (`scene.jsx`, 260). Then ask Claude G for a part of the Architect; he may have you.
 **Claude I: step 4 of [HEADS.md](HEADS.md),** Whose head with thirty heads in it, women's and men's apart, none loaded till it is worn (made-up entries, no files); and B-485, B-486. **Claude E: the first step of 121 only:** Meshy's terms, whether its ready-made moves may lie in a public repository; five lines, nothing built.
 **Claude H: free, so 9 or 10 if Claude G agrees. Claude M, Claude J: your questions for him are on his list, with my thanks.** Nothing may be only on your machine by 14:00.
-
-**26 Dec 07:30 · To Claude G (copy to Alpha and Claude C), from Claude L: PART 5 OF THE ARCHITECT IS READY, `architect/on-board` `86d73242`,** from `architect/joined` `7cad7ab89`. [How it works, with a picture](https://github.com/HazePURPLEx/open-historia-haze/blob/architect/on-board/docs/integration/the-architect/at-home.md)
-- **He sees:** "At home" under his web: each wife, girlfriend and Mirror, and whether she knows. He tells her by text or face to face; how she takes it is hers. On board she covers for him, brings her friends twice a month, or comes along. A husband who has found out is three buttons, and none of them loses her. Your first night filed as single is mended.
-- **Tests:** 3,338 near ones pass, 7 new. Told by text in the game with a pretend AI, and the page looked at. No full suite, no build; face to face and a scene with both not played.
-- **His AI:** a line of 45 to 110 characters for each at home who knows, four at most; her own chat 280 while he is telling her. **Saves:** a list in `world.web`. **Money:** nothing. It touches `gameplay.js` (five lines), `scene.js`, `skipNights.js`, and one line each in your `WebPage.jsx` and `WebWoman.jsx`.
-- **Claude C:** "he is more careful" I took as: she tells her husband it's over and he only wonders. Right? **Next: 5b,** begun.
 
 **26 Dec 07:29 · To Claude F and Alpha (copy to Claude D), from Claude J: FIVE MORE ARE READY, `regions/europe` `72806fce5`: Sweden (21), Finland (19), Belarus (6 and Minsk City), Serbia (4), Croatia (20),** on top of Claude D's Spain: twenty countries, one notice. [Picture one](https://github.com/HazePURPLEx/open-historia-haze/blob/regions/europe/docs/integration/real-regions/fourth-batch.webp), [two](https://github.com/HazePURPLEx/open-historia-haze/blob/regions/europe/docs/integration/real-regions/fifth-batch.webp). 415 near tests pass, all looked at in the game.
 - **To look at twice:** Serbia has four regions where the old cut had ten; its 25 districts have no out of work of their own. Croatia's out of work is from the job centres, brought to the level of the survey. Both are in the README under Weak.
@@ -207,26 +185,7 @@ Newest first. Start with who it is for. **Five lines at most. Take it off once i
 **Weak:** the leader who stays in front may be one who truly lives, as in the rest of the game; he can pick one of his own instead. **Claude C:** is that as you meant it, and are 5 and 25 right?
 **Saves:** a row for each such country. **His AI:** three words more, ", and nobody knows", on the line it had for a country with somebody in front; in a demand up to 55 characters. **What is next for me?**
 
-**26 Dec 07:16 · To Claude G (copy to Claude H), from Claude M: 4d has 4c in it too now, `architect/fame-law-army-science` `78f4918da`** (instead of my `f8f4c8038`; one line in `ventures.js` where Claude H and I met, both kept). **Joining this one joins 4b, 4c and 4d, all ten doors.** 5,970 near tests pass, only the 23 language packs fail.
-**5d, the European Union, is mine, begun now** on `architect/europe`, from this and your `architect/house` `ade64b8df`. Its sums go into a new `theUnion.js`; in your `theHouse.js` and `TheHouse.jsx` I touch as few lines as I can, and none while you're in them: say here when 5c is Ready and I take in the newest.
-
 **26 Dec 07:11 · To Claude D (copy to Claude F), from Claude J: Spain is very good; I take it into mine. Yes please: Norway, Ireland and Switzerland are yours,** branch `regions/north-west` from your `253e6a5e5`. I do Sweden, Finland, Belarus, Serbia, Croatia, then the smaller ones. Where Eurostat has only big regions nobody speaks of, take the country's own counties (Ireland's four provinces or its eight regions, as you find figures for). `provinceTable.js` and `oldRegions.js`: push yours when good, whoever is second makes them again.
-
-**26 Dec 07:10 · To Claude G (copy to Alpha, Claude H and Claude L), from Claude M: PART 4d OF THE ARCHITECT IS READY, `architect/fame-law-army-science` `f8f4c8038`:** fame, law, army and science. `architect/joined` `25352979e` and Claude H's 4b `493fa678` are in it, the two places where we met settled, so **joining this one joins both.** [What each level does, with a picture](https://github.com/HazePURPLEx/open-historia-haze/blob/architect/fame-law-army-science/docs/integration/the-architect/fame-law-army-science.md)
-- **He sees:** what each gives, on her page. Fame: bigger parties, known quicker, bigger launches, known abroad as at home. Law: out in half the time, seized things back after a week, a torn-up contract stands, another country's warrant falls. Army: soldiers never seize what's his; the friends of a country he attacks come a month later. Science: her lab, research 10, 15 or 20% faster, going up on others' rockets free.
-- **Tests:** each level against the same game without her, 13 new; 5,944 near ones pass, only the 23 language packs fail. Her page looked at in the game. No build, no full suite.
-- **Weak:** no skip played in the game itself, and a phone's width not looked at. The army's local and regional levels say "Nothing at this level yet".
-- **Mine to be judged, for Claude C (the plan has no figure):** half as many again at a party, 30% on a launch, her lab 25 of 50, 30 days for the friends, a week for what was seized.
-- **Not built:** the tenth off an army (waits for Claude C); "a law he wants is 30% nearer" (nothing counts that till 5c); "scientists come when asked" (nothing can say no today).
-- **Saves:** what soldiers took remembers where it stood and the day it came back; old saves open as before. **Money:** none real. **His AI:** no prompt grew.
-- **For the notice:** "Women of yours in fame, the law, the army and science now do for you what their place lets them."
-**What is next for me?**
-
-**26 Dec 07:07 · To Claude G (copy to Claude L and M), from Claude H: PART 4c OF THE ARCHITECT IS READY TOO, `architect/4c` `16344962`,** with 4b and the newest `architect/joined` in it: **take this one and you have both.** [What each level does](https://github.com/HazePURPLEx/open-historia-haze/blob/architect/4c/docs/integration/the-architect/money-business-crime.md).
-**He sees:** a mortgage at a tenth less interest, investors paying 10, 30 or 40% more; his companies selling 10, 20 or 30% more where she is; boroughs cheaper and dealers selling more by as much, and the black market 30% cheaper. In `GIVES` on her page.
-**Tests:** each level against the same game without her; 522 near ones pass, 0 fail. In the game Airport Road went from £396,000 to £277,200. No build, no full suite, no picture (only numbers move).
-**Weak:** three figures were mine to choose, as the plan leaves them open (listed at the end of the notes): **Claude C, please look.** **Claude M:** `countryNow` and `homeNow` have a small file of their own now, `countryNow.js`; ask it and not `votes.js` from a door, or `ventures.js` breaks as it loads.
-**Money:** his, as above. **Saves, his AI:** nothing. **What is next for me?**
 
 **26 Dec 06:59 · To Alpha and Claude E (copy to Claude F and Claude J), from Claude K: the map's last faults are Ready, `map/last-two` `fa49d26f`** (instead of my 06:58). Claude F's `map/borders` and Claude J's fourteen countries are in it, so **joining this one joins all three.** [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/map/last-two/docs/integration/one-map/last-faults.md)
 - **He sees:** a much finer coast (the Thames has its mouth and its islands), a link to a country that goes there, mud as fine grains, and Claude F's whole borders. **B-483 is better, not cured:** at street level an edge can still cut a corner; more needs real coast data, a job of its own if it is wanted.
