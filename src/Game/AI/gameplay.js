@@ -7791,6 +7791,7 @@ const resolveRegionTransfers = async (containers, world, {
           candidates: [],
           unknownOwner,
           knownOwners: knownOwnerLabels,
+          transferIndex,
         });
         continue;
       }
@@ -7896,6 +7897,7 @@ const resolveRegionTransfers = async (containers, world, {
           path,
           candidates: regionsOwnedBy(transfer?.fromCode),
           reason: `implicit whole-country expansion would move ${expanded.length} regions; use wholeCountry:true or an exact region`,
+          transferIndex,
         });
         continue;
       }
@@ -9788,7 +9790,7 @@ const runProjectsEngine = async ({ baseWorld, world, colors, fromDate, toDate, h
     }
   }
   let nextColors = colors;
-  const renamedPolities = [];
+  const renamedPolities = [], landless = [];
   if (released.territory.length) {
     // Project completion effects have already been latched in nextWorld. The
     // map mutation must be part of the SAME unwritten turn: a failed region
@@ -9796,6 +9798,12 @@ const runProjectsEngine = async ({ baseWorld, world, colors, fromDate, toDate, h
     // stats/effectsAppliedAt while losing the intended territorial result.
     const settled = await settleProjectTerritoryWorld({
       entries: released.territory,
+      // Land a plan named that cannot be given (no such region, or its holder no longer holds it): that part of the
+      // completion is not carried out, and he is told so.
+      onUnresolved: ({ entry, reason }) => {
+        if (!landless.includes(entry.project)) landless.push(entry.project);
+        logDebugEvent("turn", `"${entry.project}" was finished, but the land it named could not be given: ${reason}. That part of its completion was left out.`, undefined, { problem: true });
+      },
       world: nextWorld,
       colors: nextColors,
       round,
@@ -9836,7 +9844,7 @@ const runProjectsEngine = async ({ baseWorld, world, colors, fromDate, toDate, h
       effects: released.applied.map((entry) => `${entry.owner} · ${entry.project}: ${entry.effect.type} ${entry.effect.stat ?? entry.effect.name ?? entry.effect.country ?? ""} ${entry.effect.change ?? ""}`),
     }, { verbose: true });
   }
-  return { world: nextWorld, colors: nextColors, renamedPolities };
+  return { world: nextWorld, colors: nextColors, renamedPolities, landless };
 };
 
 const applySimulationResult = async ({
@@ -11172,6 +11180,7 @@ const applySimulationResult = async ({
   });
   worldWithImpacts = settleNativeAgreementPayments(projectsRun.world,agreementCash.sources,nextGame.gameDate,applyCountryStatPatchToWorld);
   nextColors = projectsRun.colors;
+  for (const name of normalizeArray(projectsRun.landless)) noteReceipt(receipt, "dropped", `The project "${name}" was finished, but the land it named could not be given.`, receiptPlayerNote("projectLandNotGiven", { name }));
   // The person the player plays pays his projects from his own Fortune (runtime/personFunds.js): what they were paid
   // this period comes out of it, with a line in his ledger. Nothing for a country or a group.
   {

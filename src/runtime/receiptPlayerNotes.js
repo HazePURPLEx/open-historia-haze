@@ -86,6 +86,7 @@ export const RECEIPT_PLAYER_TEXTS = Object.freeze({
   projectNotOpened: "A project was not opened: nothing in the world bears it out.",
   projectChangeNoProject: "A change to a project was not applied: it did not say which project.",
   projectChangeUnknown: "A change to the project \"{{name}}\" was not applied: nothing on the board has that name.",
+  projectLandNotGiven: "The project \"{{name}}\" is finished, but the land it named couldn't be given: it isn't there, or its holder no longer has it.",
   schemaTruncatedOne: "1 item beyond the allowed length was left out of the answer.",
   schemaTruncatedMany: "{{count}} items beyond the allowed length were left out of the answer.",
   schemaMalformed: "A malformed part of the answer was left out.",

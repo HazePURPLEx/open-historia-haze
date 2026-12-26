@@ -2637,6 +2637,9 @@ const resolveProjectOpOwner = (raw, resolveOwner) => {
     : { ...raw, [alias]: owner };
 };
 
+// The ids on the recovery shelf (projectRecovery.js).
+const archivedProjectIds = (world) => normalizeArray(world?.projectRecoveryArchive).map((entry) => normalizeOptionalString(entry?.id)).filter(Boolean);
+
 // Apply a batch of project ops (pure).
 //
 // `ctx`:
@@ -2646,11 +2649,13 @@ const resolveProjectOpOwner = (raw, resolveOwner) => {
 //                          (projectEngine.js boundPlanForOwner); identity where
 //                          the caller has no world to read;
 //   engine                 the engine's own ops (the covert-operation sync and
-//                          the doubt), which may also set a status.
+//                          the doubt), which may also set a status;
+//   archivedIds            the ids on the recovery shelf, which no new entry takes.
 export const applyProjectOps = (projects, ops, ctx = {}) => {
-  const { date = "", eventId = "", round = 0, engine = false, host = "", allowBudgetCeiling = false, boundPlan = (plan) => plan, onRefusal = () => {} } = ctx;
+  const { date = "", eventId = "", round = 0, engine = false, host = "", allowBudgetCeiling = false, boundPlan = (plan) => plan, onRefusal = () => {}, archivedIds = [] } = ctx;
   const stamp = new Date().toISOString();
   let next = normalizeProjects(projects);
+  const archived = new Set(archivedIds);
 
   const indexOf = (op) => findProjectIndexForOp(next, op);
   const withPlan = (project) => {
@@ -2743,8 +2748,22 @@ export const applyProjectOps = (projects, ops, ctx = {}) => {
         onRefusal(op.project.id, "project board is full");
         continue;
       }
+      // A create that says no id is given one made from its owner, title and
+      // summary, so work archived earlier and begun again under the same words
+      // came out with the archived entry's id, and the world was refused for it
+      // at the end of the skip (issue #1097). It is a new entry with an id of
+      // its own. (A covert operation's id is its deployment's, and stays.)
+      let newId = op.project.id;
+      if (archived.has(newId)) {
+        if (nativeSpyCreate) {
+          onRefusal(newId, "project is archived");
+          continue;
+        }
+        for (let n = 2; archived.has(newId) || next.some((project) => project.id === newId); n += 1) newId = `${op.project.id}-${n}`;
+      }
       next = [...next, touch(withPlan({
         ...op.project,
+        id: newId,
         startedAt: op.project.startedAt || date,
         createdAt: stamp,
       }))];
@@ -7031,7 +7050,7 @@ export const applyEventImpactsToWorld = ({
         nextWorld.projects,
         event.impacts.projectOps.map((op) => resolveProjectOpOwner(op, resolveOwner)),
         // A plan an event opens is held to its owner's means as the world stands.
-        { date: event.date, eventId: boardOnly.has(event.id) ? "" : event.id, round, boundPlan: projectPlanBounder(nextWorld, "", statDefinition) },
+        { date: event.date, eventId: boardOnly.has(event.id) ? "" : event.id, round, archivedIds: archivedProjectIds(nextWorld), boundPlan: projectPlanBounder(nextWorld, "", statDefinition) },
       );
     }
   }
@@ -7170,6 +7189,7 @@ export const applyProjectOpsToWorld = ({
     eventId,
     round,
     host: player,
+    archivedIds: archivedProjectIds(nextWorld),
     engine: actor === "engine",
     allowBudgetCeiling: reviewedPlan && actor === "player",
     boundPlan: projectPlanBounder(nextWorld, player, statDefinition, reviewedPlan && actor === "player"),
@@ -7539,6 +7559,7 @@ const applyProjectOutcomeBatch = (nextWorld, projectBoard, outcomes, {
     const legacy = phase !== "stats" && project.onComplete && !project.onCompleteAppliedAt ? project.onComplete : null;
     if (regionTransfers.length || regionClaims.length || legacy) {
       territory.push({
+        projectId: project.id,
         project: project.name,
         owner,
         date: outcome.date,
