@@ -13,6 +13,7 @@ import { boostOf, normalizeVentures, usualOf, venturesOwners } from "../ventures
 import { landOf } from "../warLand.js";
 import { defenceOf } from "../wars.js";
 import { couldFreeze } from "./freeze.js";
+import { netMoved } from "./kept.js";
 import { fromDesigns } from "./military.js";
 import { LOWERS, SYSTEMS } from "./numbers.js";
 import { citiesOf, darkShare } from "./power.js";
@@ -123,4 +124,7 @@ test("who can be frozen: who runs the country, who he knows and the companies li
   assert.ok(there("United Kingdom").length > 5);
   const frozen = use(world, "Spain", "banks", "control", { at: ["Ana Ruiz", could.known[0]] });
   assert.deepEqual(netCountries(frozen), []); assert.equal(fortuneOf(days(frozen), HIM), 1000);
+  const said = (from, to) => netMoved(from.net, to.net), dark = use(frozen, "Spain", "power", "control", { at: ["Madrid", "Seville"] });
+  assert.deepEqual(said(frozen, use(frozen, "Spain", "banks", "control", { at: [] })), ["Spain: banks, nobody frozen"]);
+  assert.deepEqual(said(use(frozen, "Spain", "power", "control"), dark), ["Spain: power, no light in Madrid and Seville"]); assert.deepEqual(said(dark, use(dark, "Spain", "power", "control", { at: [] })), ["Spain: power, light in every city"]);
 });

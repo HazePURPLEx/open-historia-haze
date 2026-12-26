@@ -87,7 +87,7 @@ test("Undo takes a use back, and a save keeps it", () => {
   const world = start([{ name: "Spain" }]), put = use(world, "Spain", ["banks"], "control", { at: ["Banco Azul"] }), kept = withRecordChange(world, put, { id: "one", source: "You", date: DAY, player: HIM });
   assert.deepEqual(recordChangeFor(kept, { id: "one" }).notes, ["Spain: banks, under your control"]);
   const next = withRecordChange(kept, use(kept, "Spain", ["banks"], "control", { at: ["Lola Marin"] }), { id: "two", source: "You", date: DAY, player: HIM });
-  assert.deepEqual(recordChangeFor(next, { id: "two" }).notes, ["Spain: banks, now on Lola Marin"]);
+  assert.deepEqual(recordChangeFor(next, { id: "two" }).notes, ["Spain: banks, Lola Marin frozen"]);
   assert.deepEqual(undoRecordChange(next, "two").world.net, normalizeNet(kept.net)); assert.deepEqual(undoRecordChange(kept, "one").world.net, normalizeNet(world.net));
   assert.deepEqual(normalizeNet(JSON.parse(JSON.stringify(next)).net), normalizeNet(next.net)); assert.equal(diffGameDays(DAY, next.net.on), 0);
 });
