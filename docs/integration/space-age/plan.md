@@ -181,9 +181,24 @@ His idea, 26 December 17:36: "say the vault is on the moon, only the player know
 
 **What it changes in Rise to Power:** the Vault's place (3.3), and that he learns of it bit by bit from the Vault Ring. The weapons, the armour and the core stay in it as they are. In any other scenario the tree is the only way.
 
-**Open, for him:**
-1. **The Vault Ring.** Today it gives up the Vault's place. If he knows the place from the first day, is the ring the key to the door, or can he walk straight in?
-2. **Nova Prime,** the planet under another sun he stood on in all three lives. The rules say there is no way there and never to hint at one. Now there would be. Is it a real place in the galaxy he can go back to?
+**Open, for him: the Vault Ring.** Today it gives up the Vault's place. If he knows the place from the first day, is the ring the key to the door, or can he walk straight in?
+
+## 4c. Nova Prime
+
+![Nova Prime](nova-prime.webp)
+
+The planet under another sun that he stood on once in each of his three lives. He remembers its sky and its ground, and there was no way back. Now there is. He asked how to play it into the story (26 December, 17:40), and of what it is he said: **"its a lush paradise but empty"** (17:41). The rest is my proposal; he took it up without changing it, and hasn't said yes to each part.
+
+1. **The Vault has what he doesn't know: which star it is.** From that day it stands on his map of the stars, and on nobody else's.
+2. **It is far, about 100 light years:** 10 years by Warp One, a year by Warp Two, five weeks by Warp Three. Seen early, reached later.
+3. **A lush paradise, and empty.** Seas, forests, air to breathe: no works needed and no domes. Nobody lives there and nobody ever has, but for him: his own marks are in three places, where the Warlord, the Architect and the Paragon each stood.
+4. **Each place is for one of the Mirrors,** Seraphina, Valeria and Sophie, if she is his again and wants to come. He plays it himself, as any scene; no skip does it for him.
+5. **His throne world.** The capital of his galaxy, if he wants it there: what he sends out can start from it.
+6. **It answers 2115.** People living under other suns is what the extinction can't end. A finish for the whole game, with nothing forcing it.
+
+**Nobody pushes him there and nothing is lost if he never goes.** Its big moon is only in the drawing.
+
+**What it changes in the rules (3.6):** "There is no way there now … Never send him there or hint at a way" becomes: no way till he has been in the Vault; then he knows the way, and going is his own choice. Still never a hint before that, and still nobody else in the world knows of it.
 
 ## 5. Galaxy mode
 
