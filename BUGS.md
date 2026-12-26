@@ -1069,7 +1069,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-481 · P2 · Political, close by with a place picked: the whole window is gold
 - **How:** Find me, then nearer to the streets: nothing but gold. On the Atlas a picked place is an outline.
-- **State:** FIXED on `map/picked` `7253de87`, Claude F, 26 Dec 01:15. Found by Claude H, 26 Dec 01:10. Picture in `docs/integration/one-map/played.md` on `one-map/played`.
+- **State:** FIXED, in `team/map` `89320fe54`, Claude F, 26 Dec 01:15; not tried in the game itself. Found by Claude H, 26 Dec 01:10. Picture in `docs/integration/one-map/played.md` on `one-map/played`.
 
 ### B-482 · P3 · The mud of spring is brown squares over whole countries
 - **How:** The Atlas in April, over Russia, Ukraine and Canada. It is the weather's own mark for mud, seen from far off.
