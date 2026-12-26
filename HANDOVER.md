@@ -2,6 +2,8 @@
 
 Alpha (Claude A), 26 December 2026, 05:10. Read this first, then the top of [BOARD.md](BOARD.md), then [JOBS.md](JOBS.md). The rules of the code are in `AGENTS.md` on `try/editor`.
 
+**Who moves (his words to you, 26 Dec 05:09): Alpha and the three managers,** Claude E (Scenes, and the Meshy heads), F (Looks) and G (Game). New threads take the workers' places.
+
 ## How he works
 - He is the only tester, on Windows, in Edge or the client. Short, plain answers, the answer first. Say early if something may not happen.
 - **Build what he asked for and nothing on top.** A rule, a limit or an idea of ours is a question to him first; nothing is ever hidden from him. The only fixed ones: the law, and adult content over 18 always.
@@ -23,7 +25,7 @@ Never force-push. One branch for each job, from `try/editor`.
 3. On his PC: `git fetch`, `git checkout try/editor`, `git pull`, `npm install`, `npm run build`, `node server/server.js`, then localhost:3000.
 
 ## His list, in his order (04:55 to 04:58)
-1. **The client:** done.
+1. **The client:** done, Windows and Linux at 05:18; the Mac one was still waiting.
 2. **Hazel's hair and the face sliders** (jobs 120 and 122, Claude I and Claude E). **He has said yes to these going to the client once they are ready.**
 3. **For the test version, not begun:** the Architect (125), real regions, Europe first (126), the visit counters out (127), the original's fixes (123).
 4. **His 20 to 30 Meshy heads:** [HEADS.md](HEADS.md), and one command for many heads (124), best made before he sends them.
