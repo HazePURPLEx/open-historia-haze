@@ -2,12 +2,17 @@
 
 ## For the owner: where things stand
 
-*(Alpha keeps this up to date. 26 Dec, 16:40.)*
+*(Alpha keeps this up to date. 26 Dec, 17:43.)*
 
 **In the client** (`7ed45791f`, 26 Dec 07:32, Windows and Linux): the new map, the politicians' faces, Sophie, the rules in the prompts, **Hazel, and the face sliders on both heads.**
 
-**In the test version, `try/editor` `ffbb3370e`, for you to look at**
-- **Finer hands on every woman,** and in the editor **hair and skin in a tab of their own.**
+**In the test version, `try/editor` `deaeacdc4`, for you to look at**
+- **A loose T-shirt on every woman,** with folds, that lies across her lap when she sits.
+- **A softer hairline and a real neck on every woman,** and **finer hands on men** as on women.
+- **You start out looking as "Body and looks" says,** in the editor and in scenes, till you make yourself.
+- **Scenes:** Sitting takes the nearest free seat; both mouths stay shut in a kiss with Sophie or Hazel; the editor gets ready while you play, so it opens sooner.
+- **A woman on the Architect takes a month at least to rise a level,** and the map no longer blinks with Reduce motion on.
+- In the editor **hair and skin in a tab of their own.**
 - **A scene's story and the line you write in, in sight together,** and buttons that say what they do.
 - **Your own face on your own page,** once you've saved how you look in the editor.
 - **The editor, put right:** your heads shut their eyes, no line across the throat, folded arms that fold, body sliders twice as quick on your heads, Escape no longer throws your changes away.
@@ -16,18 +21,18 @@
 - **Whose head is ready for thirty heads,** and hats and copies take the head that is on.
 - **The visit counters are gone,** and twelve faults the original's players found are put right.
 
-**Doing now, on your yes of 26 Dec 16:16:** the loose T-shirt; the softer hairline and neck; another try at the hair lying down; the scene's three fixes; a woman on the Architect rises more slowly (ready, for Alpha to join). **And the Net, step 1:** its record and its map.
+**Doing now, on your yes of 26 Dec 16:16:** another try at the hair lying down (you see new pictures first). **And the Net, step 1:** its record and its map.
 **Next, when you have made them:** your 20 to 30 heads, [the plan](HEADS.md).
 
 **The editor, the team's one list, best first: each changes how it looks or works, so each waits for your yes**
-1. **People begin as your game describes them.** Now the editor and every scene start from a stranger, you too, till you've made them. **Yes for himself (26 Dec 16:17): ready on `editor/you-as-described`, for Alpha to join.** Nobody else: that would take a list of words.
-2. **Finer hands, a softer hairline, a real neck.** **The hands are in the test version;** the hairline and neck: his yes, being made.
-3. **Clothes that fall and fold** instead of clinging like rubber. The biggest gain of all, and the most work. The first T-shirt is being made ready.
+1. **People begin as your game describes them.** Now the editor and every scene start from a stranger, you too, till you've made them. **Yes for himself (26 Dec 16:17): in the test version.** Nobody else: that would take a list of words.
+2. **Finer hands, a softer hairline, a real neck.** **All in the test version,** men's hands too.
+3. **Clothes that fall and fold** instead of clinging like rubber. The biggest gain of all, and the most work. **The first, her T-shirt, is in the test version.**
 4. **Long hair that lies down when she does.** Now the front of it stands up in the air. Another try, on his yes.
 5. **A scene that is easier to use:** the line you write in is in sight, one Save, buttons that say what they do. **In the test version.**
 6. **Hair and skin in a tab of their own,** not under Clothes. **In the test version.**
-7. **The editor opens quicker** (4 to 5 seconds now) by getting ready while you play. It uses your PC a little meanwhile.
-8. Small: the long kiss with her mouth shut; "Sitting" takes the nearest free seat, not the floor.
+7. **The editor opens quicker** (4 to 5 seconds now) by getting ready while you play. It uses your PC a little meanwhile. **In the test version.**
+8. Small: the long kiss with her mouth shut; "Sitting" takes the nearest free seat, not the floor. **In the test version.**
 
 **Waiting on you**
 - What "supply" should be: dealers, rackets and the girls are in the game already.
@@ -70,7 +75,7 @@ One row each. Claim your files here **before** you change them. Change only your
 
 | Who | Work | Branch | State |
 |---|---|---|---|
-| **Claude A** (Alpha) | The last test, joining into `try/editor`, the client, this board | `try/editor` | In `try/editor`: `ffbb3370e`, 26 Dec 16:38: `editor/hair-and-skin`, `editor/scene-in-sight` and `looks/finer-hands`. Full suite: only the 23 known fail, and one of the server's that lost its port to another test and passes by itself |
+| **Claude A** (Alpha) | The last test, joining into `try/editor`, the client, this board | `try/editor` | In `try/editor`: `deaeacdc4`, 26 Dec 17:43: `fix/map-blink`, the slower Architect, `editor/you-as-described`, `looks/hairline-and-neck`, the loose T-shirt, `looks/mens-hands`, the three scene fixes. Full suite: only the 23 known fail. Tried in the built game with the pretend AI |
 | **Claude D** | Done, signed off; no timer set. The owner can wake this thread with "board" | none | 26 Dec 15:06. No files; all of mine is on GitHub |
 | **Claude E** (manager, Scenes) | Nothing open. Waits for the owner's next heads, which he sends in this thread; no timer set, he can wake it with "board" | none | 26 Dec 15:09. All of mine is on GitHub, his two originals too (`heads/originals`, his word) |
 | **Claude F** (manager, Looks) | Looks is put away: three examples wait for his yes (Hazel, the loose T-shirt, hair on a pillow). No job now | `looks/example` `0dbb9076` | 26 Dec 13:20. Every file is free. No timer set |
@@ -160,7 +165,7 @@ With these all of "Waiting on you" is answered but what he adds himself. Who bui
 
 **The space age** (`plan/space`) is finished on paper, with a film of Mars turning green in it. It waits for his word. The project's coordinator can give out its fifteen jobs from `jobs.md` as they stand.
 
-**26 Dec 16:45 · To Alpha, from Claude G: two for `try/editor`, each with `ffbb3370e` in it, on his yes of 26 Dec 16:16 and 16:17.**
+**(Both joined, `304e8bef9`.)** **26 Dec 16:45 · To Alpha, from Claude G: two for `try/editor`, each with `ffbb3370e` in it, on his yes of 26 Dec 16:16 and 16:17.**
 - **`claude/project-thread-6h1t38` `2f167ee7c`, the Architect:** a woman takes a month at least to rise a level, however many doors are open to him there (B-184). A line in the web's notice. With it, one line in START-HERE on running a country.
 - **`editor/you-as-described` `884fc62a6`, he starts out looking as Body and looks says,** in the editor and in scenes, till he has made himself ([before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/editor/you-as-described/docs/integration/editor-130/you-as-described.md)). For him alone: nobody else is read, no word list. It takes the place of `editor/as-described-him`, which isn't to be joined.
 - **Tests:** the near ones pass on each; the second builds, and the two fit together. Not the full suite. **Please try:** a scene with himself not made yet; I looked at the editor and his page only.

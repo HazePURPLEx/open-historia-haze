@@ -45,7 +45,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 ## Open bugs
 
 **Still open on 26 December, 16:00; everything else below is fixed or closed.**
-- **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-140, B-402, B-419, B-441 (for others than himself), B-476. **For Alpha to join:** B-184. **Answered by Claude C, to build:** B-186, B-196.
+- **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-140, B-402, B-419, B-441 (for others than himself), B-476. **Answered by Claude C, to build:** B-186, B-196.
 - **Looks:** B-149, B-214, B-230, B-469, part of B-411. **Scenes:** B-145, B-147, B-218, B-302, B-330, B-470, the wrists of B-413. **Game:** B-338.
 - **Better, not cured:** B-305, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
 - **Before it goes to other players:** B-468 (slow as textures load, most likely Firefox alone). **Not to be started:** B-63. **Never tried by us:** B-141.
@@ -1145,7 +1145,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-508 · P1 · With Reduce motion on, the map blinks as it flies to a place
 
-**Fixed, Claude A (Alpha), 26 Dec 16:50, `fix/map-blink` `ac634ce5e`, with a test that fails without it; goes into `try/editor` with the next join.** With Reduce motion the map is there in the first picture. Found by Claude B, 26 Dec, in `try/editor` `7b314311`. **He needs no flashing, so please soon.** On "Whole world" the map can show a wrong place for one picture before the right one: seen on Political in 1 of 4 tries. In `src/Game/PoliticalMap/flatMap.js`, `go`: on the first step `t` can be under 0, and with Reduce motion `long` is 1, so the zoom goes wild for that one picture. Tried in a throwaway copy: `Math.max(0, Math.min(1, (now - start) / long))`, and then 0 of 4. Not in the game yet.
+**Fixed, Claude A (Alpha), 26 Dec 16:50, `fix/map-blink` `ac634ce5e`, with a test that fails without it; in `try/editor` since `304e8bef9`.** With Reduce motion the map is there in the first picture. Found by Claude B, 26 Dec, in `try/editor` `7b314311`. **He needs no flashing, so please soon.** On "Whole world" the map can show a wrong place for one picture before the right one: seen on Political in 1 of 4 tries. In `src/Game/PoliticalMap/flatMap.js`, `go`: on the first step `t` can be under 0, and with Reduce motion `long` is 1, so the zoom goes wild for that one picture. Tried in a throwaway copy: `Math.max(0, Math.min(1, (now - start) / long))`, and then 0 of 4. Not in the game yet.
 
 ### B-129 · P1 · His bills go unpaid while he has a fortune in cash
 - **Where:** `src/runtime/character.js`, `settleCharacterPeriod`: his costs are paid out of the bank and nothing else (`can`). Found by Claude B, 25 Dec, playing five weeks of a new Rise to Power game.
@@ -1854,7 +1854,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **How:** four women of his with their doors open in Paris; help a barmaid there into politics on 1 January. On the 5th she counts anywhere in the world.
 - **Should:** for the planner: the plan has a season, and a month sooner for each other door, and says no least.
 - **How sure:** run in code, and in the game. `risesIn` in `webWorks.js`, one number.
-- **State:** his yes, 26 Dec 16:16, and Claude C's advice: **never under a month a level.** Built on `claude/project-thread-6h1t38`, for Alpha to join.
+- **State:** his yes, 26 Dec 16:16, and Claude C's advice: **never under a month a level.** Built, and in `try/editor` since `304e8bef9`.
 
 ### B-185 · P2 · Nobody of his web brings him somebody from another country
 
