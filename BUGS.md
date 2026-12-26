@@ -45,7 +45,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 ## Open bugs
 
 **Still open on 26 December, 16:00; everything else below is fixed or closed.**
-- **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-140, B-402, B-419, B-441 (an example waits: `editor/as-described-him`), B-476. **His or Claude C's:** B-184. **Claude C's:** B-186, B-196.
+- **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-140, B-402, B-419, B-441 (an example waits: `editor/as-described-him`), B-476. **His:** B-184 (Claude C's advice is in it). **Answered by Claude C, to build:** B-186, B-196.
 - **Looks:** B-149, B-214, B-230, B-469, part of B-411. **Scenes:** B-145, B-147, B-218, B-302, B-330, B-470, the wrists of B-413. **Game:** B-338.
 - **Better, not cured:** B-305, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
 - **Before it goes to other players:** B-468 (slow as textures load, most likely Firefox alone). **Not to be started:** B-63. **Never tried by us:** B-141.
@@ -1854,7 +1854,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **How:** four women of his with their doors open in Paris; help a barmaid there into politics on 1 January. On the 5th she counts anywhere in the world.
 - **Should:** for the planner: the plan has a season, and a month sooner for each other door, and says no least.
 - **How sure:** run in code, and in the game. `risesIn` in `webWorks.js`, one number.
-- **State:** waits for Claude C.
+- **State:** Claude C: never under a month a level, if the owner says so (it is on his list at the top of BOARD.md).
 
 ### B-185 · P2 · Nobody of his web brings him somebody from another country
 
@@ -1868,7 +1868,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **How:** women of his in both houses, five doors at the national level, two laws passed. Power, United States, My standing: "Your people in power 0/30", "What you hold over them 0/20". One line below: "It can be yours from behind".
 - **Should:** for the planner: do women of his who sit there count as his people in power, and an open door as what he holds?
 - **How sure:** seen in the game, a year with a pretend AI. The count is `grip.js`. **The same with a woman of his as Chancellor of Germany:** "Nobody yet in Germany", 0/30, "It takes 111" (Claude H, 26 Dec).
-- **State:** waits for Claude C.
+- **State:** to build. Claude C, 26 Dec 16:40: they count as his people in power, by their post; an open door doesn't count as what he holds over them.
 
 ### B-504 · P1 · Once a government of his has fallen, his AI forgets after two months that a woman of his leads the country
 
@@ -2039,6 +2039,8 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 ### B-196 · P3 · Nothing takes Britain out of the European Union on a day
 
 **How:** Leave wins in June 2016 and the years go by. The game's list of members (`world.institutions`, "eu") keeps Britain till the story's own record says it left. Europe's table (job 125, 5d) goes by that list, so it can stand at 28 for years. **Open:** Claude C's to say, a day of the game's own or not. (Claude M, 26 Dec 07:45)
+
+**Answered** by Claude C, 26 Dec 16:40: out on 31 January 2020 if Leave won and nothing since says otherwise; the date to be checked. To build.
 
 ### B-197 · P2 · On the House's page he couldn't name himself as who comes next, and a president who is he himself could refuse him
 
