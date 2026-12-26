@@ -43,8 +43,8 @@ The same game in three copies on one machine without a graphics card, two runs e
 ## Weak, and not tried
 
 - **Firefox: not tried. It can't be had on this machine.** Nor a real graphics card, nor the online ground and streets.
-- Not tried in the game: a war with transports, aircraft or ships on the Atlas, frozen water, a strike, a unit placed from Forces, the war room.
-- **The war room** fits the old map to its battlefield. In a game with the flat map that has shown nothing on Political before, and now shows no troops on the Atlas either.
+- Not tried in the game: a war with transports, aircraft or ships on the Atlas, frozen water, a strike, a unit placed from Forces.
+- **The war room: nothing is lost (B-480, put right 26 December).** I wrote here that it shows no troops on the Atlas now. No game with the flat map has a war room: it needs battlefields, and a game that can only be played as one person has none, by his word of 22 December (`warsPlayOut`, `runtime/gameFeatures.js`). All ten Fate scenarios in `scenarios/` and the one that ships are such games, and Modern Day is on another map. For the same reason the war room's arrows never show under the flat map; transports, aircraft and sea battles are switched off in all of them too.
 - A press on a region's label (from further out) puts the thing at the middle of the label, not where he pressed. One word in `flatMap.js` puts it right: `onLife(mark, [mark.x, mark.y], [x, y])`. The flat map's side is ready for it.
 - What he puts near Bristol says "Cardiff": the nearest town comes from the scenario's own cities, which have no Bristol. The new list of towns has one.
 - Saves and money: nothing changed.
