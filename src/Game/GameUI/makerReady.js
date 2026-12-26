@@ -24,14 +24,16 @@ export const createQuiet = ({ target = globalThis, still = STILL, page = globalT
 };
 
 // How many windows of the maker are open: nothing is got ready beside one.
-let open = 0, soon = null;
+let open = 0, rooms = 0, soon = null;
+/** A picture of a scene is on the screen, a room of its own in memory: nothing is begun beside it, and what is on its way waits till it is shut (what is there already stays: he may open the maker from it). */
+export const sceneOpened = () => { rooms += 1; return () => { rooms -= 1; if (!rooms) soon?.(AGAIN); }; };
 export const makerOpened = () => { open += 1; try { globalThis.localStorage?.setItem(USED, "1"); } catch { /* storage blocked */ } return () => { open -= 1; soon?.(AGAIN); }; };
 
 /** While a game is on the screen. Gives what stops it and gives the memory back. */
-export const keepMakerReady = ({ bring = () => import("../../SceneMaker/js/main.js"), uses = usesMaker, poor = isConstrainedDevice, first = FIRST, watch = createQuiet } = {}) => {
+export const keepMakerReady = ({ bring = () => import("../../SceneMaker/js/main.js"), uses = usesMaker, poor = isConstrainedDevice, first = FIRST, wait = 1000, watch = createQuiet } = {}) => {
   if (poor()) return () => {};
-  let gone = false, timer = 0, maker = null; const { quiet, stop } = watch();
-  const go = async () => { try { if (!await uses()) return; await quiet(); if (gone || open) return; maker = await bring(); await quiet(); if (gone || open) return; await maker.getReady({ base: MAKER_BASE, breathe: quiet }); } catch (error) { console.warn("The scene maker couldn't be got ready beforehand.", error); } };
+  let gone = false, timer = 0, maker = null; const { quiet, stop } = watch(), breathe = async () => { do { if (rooms) await new Promise((done) => setTimeout(done, wait)); else await quiet(); } while (rooms && !gone); };
+  const go = async () => { try { if (!await uses()) return; await quiet(); if (gone || open || rooms) return; maker = await bring(); await quiet(); if (gone || open || rooms) return; await maker.getReady({ base: MAKER_BASE, breathe }); } catch (error) { console.warn("The scene maker couldn't be got ready beforehand.", error); } };
   const again = soon = (ms) => { clearTimeout(timer); if (!gone) timer = setTimeout(() => void go(), ms); }; again(first);
   return () => { gone = true; clearTimeout(timer); stop(); if (soon === again) soon = null; maker?.letGo(); };
 };
