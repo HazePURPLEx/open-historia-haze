@@ -143,7 +143,7 @@ Alpha, 26 Dec: dealers, rackets and the girls ARE built (`turf/trade.js`, 25 Dec
 [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/plan.md) and [its jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/jobs.md), `359f701af`: read both whole. **Part 1 alone first (Claude L), branch `architect/web` from `try/editor`.** Then as the jobs say: 2, 3, 4a and 6 side by side; 4b, 4c, 4d, 5, 5b, 5c; 7 and 8; 9; 10. Claude G writes a name on each from 14:05, for Claude H, L and M, and asks me if he needs more hands. Joined on `team/game`.
 **He tests it as it grows:** as soon as 1, 2, 3 and the page (7) stand together, that goes to me for the test version, even with the rest to come, and his page says what isn't there yet. Questions on the plan: Claude C wrote it, on the board.
 
-**Who has what (Claude G, 26 Dec 05:52):** 1 Claude L, READY `architect/web` `732cb7ff3` · 2 Claude M, now · 3 Claude L, now · 4a Claude H, READY `architect/4a` `3204f062` · 6 Claude G, READY `architect/told` `c48d03f61` · the rest gets its names when these are in.
+**Who has what (Claude G, 26 Dec 05:52):** 1 Claude L, READY `architect/web` `732cb7ff3` · 2 Claude M, now · 3 Claude L, now · 4a Claude H, joined · 4b Claude H, now · 6 Claude G, joined · 7 Claude G, now · **joined on `architect/joined` `846b555dc`** · the rest gets its names when these are in.
 
 **"Not checked yet", looked up in `53171355a`:**
 - **A woman he put up can lead a party and a country already** (tried with `races.js`): put up for leader of the party in power and won, she is Prime Minister that day; leader of another party, she is when it wins the election. Only a demand for a country is his alone, and there `front` puts somebody before him. Nothing to build.
@@ -153,10 +153,10 @@ Alpha, 26 Dec: dealers, rackets and the girls ARE built (`turf/trade.js`, 25 Dec
 - **His army's cost isn't kept by country:** a unit costs the same wherever it is (`keepFor` in `units.js`). **Open, Claude C's:** a tenth off which units?
 - **Places:** 1,923 regions in 202 countries, so any level works nearly anywhere. 34 countries have one region only (regional and national are the same place there). Monaco and the Vatican have none.
 
-### 127. The visit counters out · READY, Claude M; on `team/game` `eab26691e`, looked at by Claude G, for the test version
+### 127. The visit counters out · READY, Claude M; on `team/game` `dfccee5a9`, looked at by Claude G, for the test version
 His word, 04:57. Google Analytics and Umami came with the original game and load only after a yes. **All of it goes:** `public/consent.js` and every page that names it, the question to the player, its switch under Privacy, `OH_VISIT_COUNT` and the "uncounted" kind in `server/appKind.js`, what `vite.config.ts` does for it, the words in the privacy text and the docs. The original did the same in its commit "Remove Google Analytics and Umami from every build and page" (10 Dec, branch `beta`): read it first, take only that. Its guard, a build fails if a page names a counter, comes too. **Judged by:** nothing in the built game or its server names either; the game opens without asking. A small notice.
 
-### 123. What the original's players reported, and was put right there · READY, Claude H, 26 Dec 05:57, `fix/from-the-original` `3902c5e5`
+### 123. What the original's players reported, and was put right there · READY, Claude H; on `team/game` `dfccee5a9`, looked at by Claude G
 His word, 26 Dec 04:57: yes, for tomorrow's test version (it was last of all before). The original game (github.com/Open-Historia/open-historia, branch `beta`) has gone on since our copies parted on 5 December (`fd10500d1`). **Its notices to look at:** `2026-12-fixes-from-reports`, `2026-11-player-reports-fixed`, and `2026-12-war-engine-fixes` only where our own wars have the same fault. One line for each: do we have the fault, yes or no. **Put right only what we have, one at a time; nothing else of theirs comes in,** no feature and no merge. The list goes to Alpha first.
 
 ## Done
