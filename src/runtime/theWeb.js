@@ -129,7 +129,9 @@ export const placeFrom = (said, home = "") => {
   if (!text) return placeRow({});
   if (whole) return placeRow({ country: whole });
   if (area) return placeRow({ country: area.city.country, province: area.city.province, area: area.id });
-  const parts = text.split(",").map((part) => clean(part)), last = parts.length > 1 ? countryNamed(parts.at(-1)) : "", name = parts[0], id = (last ? placeWithin(name, last) : placeWithin(name, countryNamed(home)) || placeNamed(name))?.id;
+  const parts = text.split(",").map((part) => clean(part)), last = parts.length > 1 ? countryNamed(parts.at(-1)) : "", name = parts[0], borough = parts.length > 1 ? areaNamed(name) : null, id = (last ? placeWithin(name, last) : placeWithin(name, countryNamed(home)) || placeNamed(name))?.id;
+  // ("Hackney, London" is the borough, as his own home is said.)
+  if (borough && (borough.city.province === id || fold(borough.city.name) === fold(parts[1]))) return placeRow({ country: borough.city.country, province: borough.city.province, area: borough.id });
   return id ? placeRow({ province: id, town: fold(tableProvince(id)?.name) === fold(name) ? "" : name }) : null;
 };
 // What is missing of a place for a level to work anywhere, for him to read; "" for nothing.
