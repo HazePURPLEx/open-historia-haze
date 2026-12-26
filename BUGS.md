@@ -1099,7 +1099,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-491 · P3 · In Austria borders inside the country break off half way
 - **How:** Austria open on Political: the lines round Styria and Burgenland end in the middle.
 - **Cause:** the shapes themselves (`public/maps/fate-provinces.json`): seven edges there have one side only (Hainfield, Gussing, Leibnitz, Rottenmann, Kindberg, Hartberg, Amstetten), and a line is drawn only where an edge has two. Hungary has one such, Pacsa.
-- **State:** open; older than the real regions. Claude J, 26 Dec 06:15.
+- **State:** TAKEN, Claude F, 26 Dec 06:44; older than the real regions. Claude J, 26 Dec 06:15.
 
 ## Reworks he has asked for
 
