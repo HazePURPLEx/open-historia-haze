@@ -167,9 +167,9 @@ Every world is good for something he can use: metal, fuel, a place to live, a vi
 His idea, 26 December 17:36: "say the vault is on the moon, only the player knows and once you get to it you unlock faster than light travel".
 
 - **Only he knows.** No country's craft ever finds it, no screen says it is there to anybody else, and the story never lets it out. On his own map of the Moon it is marked for him alone.
-- **He has to go himself.** Not a probe and not a crew: he stands in it. It is the first thing on the Moon that is for him, and the reason to go.
+- **He has to go himself,** with the Vault Ring on. Not a probe and not a crew: he stands in it. It is the first thing on the Moon that is for him, and the reason to go.
 - **That day he has faster than light:** Bending Space and Warp One are his, years before the tree would bring them. He still builds the ship. Warp Two and Three, the gates and the doors go on from there by research.
-- **How soon:** what it takes is Life Support and a seat. On a hired rocket that is £161m for him alone today, far less on rockets of his own. So it can be in the first year, for whoever makes the money.
+- **How soon:** what it takes is Life Support and a seat. On a hired rocket that is £161m for him alone today, far less on rockets of his own. And the Vault Ring, which is the key (below). So it can be in the first year, for whoever has the money and has won Valeria back.
 
 | At ten times plain research | By the tree alone | With the Vault |
 |---|---|---|
@@ -179,9 +179,9 @@ His idea, 26 December 17:36: "say the vault is on the moon, only the player know
 
 ([check_vault.py](check_vault.py))
 
-**What it changes in Rise to Power:** the Vault's place (3.3), and that he learns of it bit by bit from the Vault Ring. The weapons, the armour and the core stay in it as they are. In any other scenario the tree is the only way.
+**What it changes in Rise to Power (3.3):** the Vault is on the Moon and he knows it; the Vault Ring no longer tells him where, it opens the door, and still tells him what is inside in pieces. The weapons, the armour and the core stay in it as they are. In any other scenario the tree is the only way.
 
-**Open, for him: the Vault Ring.** Today it gives up the Vault's place. If he knows the place from the first day, is the ring the key to the door, or can he walk straight in?
+**The Vault Ring is the key** (his word, 26 December 17:44: "Yes. Make it a key"). He knows where the Vault is from the first day, but its door opens only to him with that ring on. He finds the ring as the rules have it today: through Valeria, who gives it to him or puts him on its trail once she is his again. Without it he can stand at the door and see it, and it is still there when he comes back; nothing is lost. So two things lead to warp, in any order: the ring, and a way to the Moon.
 
 ## 4c. Nova Prime
 
