@@ -60,14 +60,15 @@ function ToMeet({ web, onMet }) {
     if (found && await write((now, when) => withIntroduced(now, one.id, found.name, when))) onMet(found.name);
   };
   useEffect(() => () => sayOfFinding(""), []);
-  return <>{all.length > 0 && said && <p role="alert" className="oh-web-no">{said}</p>}{all.map((one) => { const as = introducedAs(world, one); return <div className="oh-web-meet" key={one.id}><p><b data-no-translate>{one.her.name}</b> {"knows somebody you should meet."} {as && <span data-no-translate>{[classOf(world, as.class)?.name, as.level ? LEVELS[as.level] : "", placeSaid(as.place)].filter(Boolean).join(", ")}</span>}</p>
+  return <>{all.length > 0 && said && <p role="alert" className="oh-web-no">{said}</p>}{all.map((one) => { const as = introducedAs(world, one); return <div className="oh-web-meet" key={one.id}><p><b data-no-translate>{one.her.name}</b> <span>knows somebody you should meet.</span> {as && <span data-no-translate>{[classOf(world, as.class)?.name, as.level ? LEVELS[as.level] : "", placeSaid(as.place)].filter(Boolean).join(", ")}</span>}</p>
     <span className="oh-web-press"><button type="button" className="oh-web-chip" disabled={busy || looking} onClick={() => meet(one)}>{looking ? "Looking for them…" : "Meet her"}</button><button type="button" className="oh-win-quiet" disabled={busy || looking} onClick={() => write((now) => ({ world: notNow(now, one.id) }))}>Not now</button></span></div>; })}</>;
 }
 
 export function WebPage({ win = null, more = null }) {
   const web = useWeb(), { world, date, busy, error, locked, write } = web, [picked, setPicked] = useState(""), [land, setLand] = useState(null), [view, setView] = useState("web");
   const lands = useMemo(() => countriesOf(world), [world]), join = useMemo(() => couldJoin(world, { date }), [world, date]), here = lands.find((one) => one.country === land) ? land : lands[0]?.country, all = lands.reduce((sum, one) => sum + one.count, 0), her = womanOf(world, picked);
-  const pickByName = (name) => { setPicked(name); setLand(null); };
+  // (Whoever has just come onto it has no place yet: that is where she is shown.)
+  const pickByName = (name) => { setPicked(name); setLand(""); };
   return <section className="oh-web" aria-label="Your web">
     <div className="ohc-card oh-web-main">
       <header><div><h3>Your web</h3><p>{all ? "Solid: she works for you. Outlined: she's yours. Dashed: you're still after her. A line: who brought her." : "Nobody is on it until you put her there. Find her as you find anybody: meet her, or ask who is the best at something. Then say here what she is to you."}</p></div>

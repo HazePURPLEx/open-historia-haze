@@ -53,7 +53,8 @@ function Does({ her, web }) {
     {her.job === "introduce" && <label className="oh-web-ask"><span>Somebody</span><select disabled={off} value={her.brings || "beside"} onChange={(event) => give("introduce", { brings: event.target.value })}><option value="beside">beside her</option><option value="up">a level up</option>{Object.entries(DOORS).map(([key, said]) => <option key={key} value={key}>{said}</option>)}</select></label>}
     {her.job === "watch" && <label className="oh-web-ask"><span>She watches</span><select disabled={off} value={her.watches || ""} onChange={(event) => give("watch", { watches: event.target.value })}><option value="">what is coming your way</option>{others.map((one) => <option key={one.id} value={one.id} data-no-translate>{one.name}</option>)}</select></label>}
     {her.job === "rise" && <p>{days > 0 ? <><span>Days till she is there:</span> <b data-no-translate>{days}</b></> : "She is nearly there."}</p>}
-    {(heads || mayHead(world, her.id)) && <button type="button" className="oh-win-quiet" disabled={off} onClick={() => write((now) => (heads ? { world: withoutHead(now, region) } : withHead(now, her.id)))}>{heads ? "She speaks for the others here. Let each speak for herself" : "Let her speak for the others here"}</button>}
+    {heads && <p>She speaks for the others here.</p>}
+    {(heads || mayHead(world, her.id)) && <button type="button" className="oh-win-quiet" disabled={off} onClick={() => write((now) => (heads ? { world: withoutHead(now, region) } : withHead(now, her.id)))}>{heads ? "Let each speak for herself" : "Let her speak for the others here"}</button>}
   </>;
 }
 
