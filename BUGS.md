@@ -1125,6 +1125,14 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **How:** the pose with our own hair (on our head or Hazel), seen from behind; on Sophie's own hair the fingers lie well: loose bits of skin on the hair, beyond the fingers.
 - **State:** left as it is, Claude J, 26 Dec 10:27: hair isn't counted when a hand is laid, on purpose (`cover.js`, `drawn.js`), so the fingers are in it and the tips come out where it is thin. For Claude E to say. [Picture, row 4](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/130-moves/docs/integration/moves-130/README.md)
 
+### B-506 · P2 · A hard line down Sophie's lower lip and chin, with a dark notch
+- **How:** Sophie on, light from one side: the greeting at 6.4 s, seen from in front. It comes from `sophie.head-n.webp` alone: with the fine relief at nothing it is gone.
+- **State:** open. Claude J, 26 Dec 10:50, on `team/scenes-130` `f98aca4ea`. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/130-moves/docs/integration/moves-130/README.md#on-the-way-from-one-hold-to-the-next-and-in-the-page-itself)
+
+### B-507 · P3 · As a kiss ends his nose brushes into her face, most with Sophie
+- **How:** the usual couple, the kiss at 14.6 s, the cheek kiss at 1.4 s: 17 mm for a moment with Sophie, 11 at most with our own head or Hazel's.
+- **State:** open, small. Claude J, 26 Dec 10:50. Same page.
+
 ## Reworks he has asked for
 
 ### B-129 · P1 · His bills go unpaid while he has a fortune in cash
