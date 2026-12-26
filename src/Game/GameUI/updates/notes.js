@@ -211,6 +211,7 @@ const NEW_UPDATES = [
         "Italy, Spain, Poland, Ukraine, Romania, the Netherlands, Belgium, the Czech Republic, Greece, Portugal, Sweden, Norway, Hungary, Belarus, Austria, Switzerland, Serbia, Bulgaria, Denmark, Finland, Slovakia, Ireland, Croatia, Lithuania, Latvia, Estonia, Slovenia, Macedonia, Albania, Moldova and Bosnia and Herzegovina are cut into their real regions now, with their own borders: Tuscany, Catalonia, Silesia, Lviv Oblast, Crete, Lapland, County Cork, Tyrol.",
         "Press a region to see how many people live there, how many are out of work and what is made there per person. The figures are the real ones from around the start of 2016.",
         "No land changes hands. A game you've already begun keeps what happened in the old regions, shared out over the new ones.",
+        "With Reduce motion on, the map no longer blinks as it goes to a place.",
       ],
     }],
   },
