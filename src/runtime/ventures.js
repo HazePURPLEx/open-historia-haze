@@ -13,6 +13,7 @@
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
 import { keepLive } from "./keepLive.js";
 import { helpsCompanies, techAtWork, withTechBoost } from "./techAtWork.js";
+import { sellsMore } from "./moneyDoors.js";
 import { statsAtWork } from "./yourStats.js";
 import { withNamesFollowed } from "./companyNames.js";
 import { toldOnce } from "./toldOnce.js";
@@ -27,6 +28,7 @@ import { goodTimesOf, moreFor } from "./goodTimes.js";
 import { occasionsOf } from "./household.js";
 import { KNOWN, crowdBy, growthBy, knownSaid, stayBy, supplyBy, takesBy, wageBy, workBy } from "./firmKnown.js";
 import { PAYING_USUAL, USUAL_TIERS, VERDICTS, buzzAfter, buzzGrowth, buzzWord, moveTiers, normalizeTiers, paidOf, readTiers, releaseEffect, sizeLabels, sizeOf, tierTakings, tierUsers, tiersFromSubscription, withPaid } from "./ventureTiers.js";
+import { doorSays } from "./doorsSay.js";
 
 // Each kind: its audience as counted; what one of it brings a month in ads, streams and in-app money (its "ads" line,
 // the usual for the kind); `seed`, the people a launched one of average quality finds a month with nobody behind it
@@ -647,10 +649,11 @@ export const businessTrade = (venture, days, regulars = venture.audience, { gain
   const weeks = Math.max(0, days) / 7;
   const months = Math.max(0, days) / 30;
   // (Good times at a place, which has only so much room for regulars: so many more than those come. goodTimes.js.)
-  const customers = regulars * (isPlace(venture) ? boost?.times || 1 : 1);
+  // (`sells`: what a woman of his in business brings it, in all it sells. moneyDoors.js.)
+  const customers = regulars * (isPlace(venture) ? boost?.times || 1 : 1) * (boost?.sells || 1);
   const capacity = capacityOf(venture, boost);
   const limit = capacity === Infinity ? Infinity : capacity * weeks;
-  const wantedSales = venture.sale > 0 ? Math.max(0, gained) : 0;
+  const wantedSales = venture.sale > 0 ? Math.max(0, gained) * (boost?.sells || 1) : 0;
   const sales = Math.min(wantedSales, limit);
   const wanted = Math.max(0, customers) * (venture.orders ?? 0) * weeks;
   const served = Math.min(wanted, Math.max(0, limit - sales));
@@ -732,8 +735,10 @@ export const venturesOwners = (world, player = "") => {
   const known = { him: [oneLine(player, 100), ...companies].filter(Boolean), identities, held }, supplied = Object.entries(suppliedIn(world?.ventures, known)).map(([id, one]) => [id, one.part]);
   const tech = techAtWork(world), knows = helpsCompanies(tech);
   // (And what he is himself: Business, Leadership and his life as the Architect, yourStats.js.)
+  // (And a woman of his in business, where each is: moneyDoors.js.)
+  const sells = sellsMore(world, world?.ventures?.ventures);
   const { growth, staff, costs } = statsAtWork(world), counts = [growth, staff, costs].some((by) => by !== 1);
-  return { ...known, accounts, boosts, ...(knows ? { tech, from: oneLine(world?.person?.home, 100) } : {}), ...(counts ? { self: { growth, staff, costs } } : {}), ...(supplied.length ? { supplied: Object.fromEntries(supplied) } : {}), ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}), ...(Object.keys(times).length ? { times, home: oneLine(world?.person?.home, 100) } : {}) };
+  return { ...known, accounts, boosts, ...(knows ? { tech, from: oneLine(world?.person?.home, 100) } : {}), ...(counts ? { self: { growth, staff, costs } } : {}), ...(Object.keys(sells).length ? { sells } : {}), ...(doorSays("startsBigger", world) > 1 ? { launch: doorSays("startsBigger", world) } : {}), ...(supplied.length ? { supplied: Object.fromEntries(supplied) } : {}), ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}), ...(Object.keys(times).length ? { times, home: oneLine(world?.person?.home, 100) } : {}) };
 };
 // What its owning company's directors do for it (companyBoost): NO_BOOST unless a company with an account owns it.
 export const boostOf = (venture, owners = null) => {
@@ -749,7 +754,8 @@ export const boostOf = (venture, owners = null) => {
   // (Good times where it trades: so many more customers.)
   const known = owners?.tech && ownerOf(venture, owners) !== "other" ? withTechBoost(cheaper, owners.tech, { abroad: Boolean(venture?.country) && fold(venture.country) !== fold(owners.from), online: Boolean(VENTURE_KINDS[venture?.kind]) && !VENTURE_KINDS[venture.kind].type && !["business", "other"].includes(venture.kind), kind: venture?.kind === "music" ? "music" : venture?.kind === "book" ? "books" : isClientWork(venture) ? "clients" : "" }) : cheaper;
   const his = owners?.self && ownerOf(venture, owners) !== "other" ? { ...known, growth: (known.growth || 1) * owners.self.growth, capacity: (known.capacity || 1) * owners.self.staff, costs: (known.costs || 1) * owners.self.costs } : known;
-  return more ? { ...his, times: 1 + more } : his;
+  const sells = owners?.sells?.[venture?.id], sold = sells && ownerOf(venture, owners) !== "other" ? { ...his, sells } : his;
+  return more ? { ...sold, times: 1 + more } : sold;
 };
 // His share of a business, 0 to 1: as set, else by who owns it.
 export const shareOf = (venture, owners = null) => {
@@ -1391,6 +1397,8 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     // HazePURPLEx, 2026-12-17). Only one that was planned brings people this period: the story was told of it beforehand.
     const stirred = [];
     let burst = 0;
+    // (What he launches starts bigger with a woman of his in fame beside it: fourDoors.js.)
+    const starts = owners?.launch > 1 && ownerOf(venture, owners) !== "other" ? owners.launch : 1;
     const said = Number(was.buzz) || 0;
     for (const rel of cameOut) {
       // (A test build is nobody else's, and one not out yet has nobody to ship to: it is only the better for it.)
@@ -1399,7 +1407,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
       const effect = releaseEffect(rel, { quality: was.quality, audience: was.audience, seed: VENTURE_KINDS[next.kind]?.seed || 0 });
       const planned = rel.due || was.releases.some((one) => one.id === rel.id);
       const share = 1 / (stirred.length + 1);
-      const users = planned && GROWING_STAGES.includes(next.stage) ? Math.max(-was.audience, Math.round(effect.users * share)) : 0;
+      const users = planned && GROWING_STAGES.includes(next.stage) ? Math.max(-was.audience, Math.round(effect.users * share * (effect.users > 0 && isLaunch(rel) ? starts : 1))) : 0;
       burst += users;
       next.quality = Math.min(100, Math.max(0, next.quality + effect.quality));
       stirred.push({ id: rel.id, what: rel.what, users, verdict: effect.verdict, buzz: effect.buzz * share });
@@ -1485,7 +1493,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     // keep the forecast's launch flag with its audience so a bonus cannot silently disappear.
     const told = foretold?.get(venture.id);
     const useForecast = told && told.stage === next.stage && !totalGiven && venture.market === was.market && !isClientWork(next);
-    const crowd = live && !next.crowd ? launchCrowd(next) : 0;
+    const crowd = live && !next.crowd ? Math.round(launchCrowd(next) * starts) : 0;
     let launch = 0;
     if (useForecast) {
       if (told.crowd) next.crowd = true;
