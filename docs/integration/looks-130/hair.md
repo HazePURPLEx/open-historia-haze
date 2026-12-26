@@ -8,9 +8,9 @@ Claude I, 26 Dec 10:00, on `try/editor` `d0885b484`. All 25 hairstyles on Hazel,
 2. **The hairline is cut out with scissors.** Ponytail, high bun, low bun, sleek, the braid round the head: a hard step where the hair begins.
    ![hairline](hair/hairline.webp)
    *What I would do:* fine short hairs along the edge, and the hair's colour fading into the skin over a centimetre. Every head he makes gains by it.
-3. **Light hair has black slits down the back.** Long straight, straight fringe, swept back, in blonde.
+3. **Light hair has dark slits down the back.** Long straight, straight fringe, swept back, in blonde.
    ![back](hair/back.webp)
-   *What I would do:* what is seen between the locks takes the hair's own colour, darker, and not black. Small, and seen on every blonde.
+   *What I would do:* what is seen between the locks takes the hair's own colour, a shade darker, and not near black. Small, and seen on every blonde.
 4. **Plain faults, being mended now:** a black collar of hair on Hazel's throat (Shoulder length), and a black tuft at the nape (Pixie cut, on our own face too).
    ![black](hair/black.webp)
 
