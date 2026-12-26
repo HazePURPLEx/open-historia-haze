@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // "yes to both of those" (HazePURPLEx, 2026-12-26). As the original game did on 10 December: the question, its switch, what loaded them, the server's own switch.
+  {
+    id: "2026-12-no-visit-counters",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "No more visit counters",
+      items: [
+        "The game no longer counts visits. Google Analytics and Umami are gone from it and from its guide pages.",
+        "It doesn't ask you about it any more, and the switch for it is gone from Settings, General, Privacy.",
+        "The privacy policy says so too.",
+      ],
+    }],
+  },
   // SceneMaker/js/people/heads.js, SceneMaker/js/page/heads.js (docs/integration/heads).
   {
     id: "2026-12-hazel",
