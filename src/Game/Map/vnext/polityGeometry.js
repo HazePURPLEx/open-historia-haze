@@ -81,8 +81,11 @@ const collectionFromGroups = (groups) => ({
       regionCount: group.regionCount,
       polygonCount: group.polygonCount,
       vertexCount: group.vertexCount,
+      // Its own country first, however little of it is left: France is France before it is
+      // Mayotte, whose 17 regions outnumber France's 13 (B-338).
       gadm0: [...group.gadm0Counts.entries()]
-        .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+        .sort((left, right) => (toCountryName(right[0]) === owner) - (toCountryName(left[0]) === owner)
+          || right[1] - left[1] || left[0].localeCompare(right[0]))
         .map(([code]) => code),
       // The stock country each polygon came from, index for index with the
       // coordinates: the label engine keeps the polity's name on its home ground.

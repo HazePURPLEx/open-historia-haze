@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 
 import {
   DM_MAX_CHARS, ROSTRA_MESSAGES_MOST, everyoneOn, followingPosts, isFollowing, normalizeRostra, profileOf, rostraPrivatePromptBlock,
-  threadPromptLines, threadWith, threadsByNewest, unreadThreads, withDirectMessage, withFollow, withThreadRead,
+  endsWithHis, threadPromptLines, threadWith, threadsByNewest, unreadThreads, withDirectMessage, withFollow, withThreadRead,
 } from "./rostraPeople.js";
 import { rostraPeriodRules, socialFeedView } from "./socialFeed.js";
 import { normalizeWorldState } from "./gameState.js";
@@ -134,4 +134,10 @@ test("the search knows whoever he follows, posted or not, and each person once (
   assert.ok(all.some((one) => one.author === "Mara Finch"));
   assert.equal(all.some((one) => one.author === "Rory Vale"), false, "not himself");
   assert.deepEqual(everyoneOn(), []);
+});
+
+test("words no answer came to, sent again, stand in the conversation once", () => {
+  const say = (r, from, text) => withDirectMessage(r, { author: "Dana Holt" }, { from, text, date: "2016-02-10", round: 9 }), sent = say({}, "player", "  Are you up? ");
+  assert.equal(endsWithHis(threadWith(sent, "Dana Holt"), "Are you up?"), true); assert.equal(endsWithHis(threadWith(sent, "Dana Holt"), "Hello?"), false);
+  assert.equal(endsWithHis(threadWith(say(sent, "them", "Always"), "Dana Holt"), "Are you up?"), false); assert.equal(endsWithHis(null, "Are you up?"), false);
 });

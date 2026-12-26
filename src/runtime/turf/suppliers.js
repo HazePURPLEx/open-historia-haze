@@ -10,7 +10,7 @@
 import { bornFromAge } from "../ages.js";
 import { findPerson, normalizeCircle, withPerson, withStage } from "../circle.js";
 import { compareGameDates, isCanonicalGameDate } from "../gameDates.js";
-import { drugById } from "../drugs.js";
+import { drugById, drugWord } from "../drugs.js";
 import { fightOf, payFor, withGangs } from "./ground.js";
 import { SHARES, supplierById, SUPPLIERS } from "./supplierList.js";
 
@@ -29,7 +29,7 @@ const withRow = (world, id, change) => {
   const row = { ...rowOf(world, id), ...change };
   return withGangs(world, { suppliers: suppliersKept([...suppliersKept(world?.gangs?.suppliers).filter((one) => one.id !== id), row]) });
 };
-export const drugsSaid = (drugs) => { const names = drugs.map((id) => (id === "lsd" ? drugById(id).name : drugById(id).name.toLowerCase())); return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || ""; };
+export const drugsSaid = (drugs) => { const names = drugs.map((id) => drugWord(drugById(id))); return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || ""; };
 
 // --- What it is worth ----------------------------------------------------------------------------------------------------------
 const stands = (one, on) => ["his", "better", "deal"].find((what) => one[what] && (!on || compareGameDates(one[what], on) <= 0)) || "";
@@ -73,11 +73,12 @@ export const dealWith = (world, id, date) => {
   const met = meetSupplier(world, id, date).world, row = rowOf(met, id);
   return !supplierById(id) || row.deal || row.his ? nobody(world) : { world: withRow(met, id, { deal: date }), problem: "" };
 };
-export const betterDeal = (world, id, date) => {
+// (`asWritten`: an Action of his, which needs no reason.)
+export const betterDeal = (world, id, date, { asWritten = false } = {}) => {
   const row = rowOf(world, id);
   if (!supplierById(id) || row.better || row.his) return nobody(world);
   if (!row.deal) return { world, problem: "Make a deal with them first." };
-  return betterFrom(world, id) ? { world: withRow(world, id, { better: date }), problem: "" } : { world, problem: "They'd need to trust you, or to hear of an offer from somebody else who sells the same." };
+  return asWritten || betterFrom(world, id) ? { world: withRow(world, id, { better: date }), problem: "" } : { world, problem: "They'd need to trust you, or to hear of an offer from somebody else who sells the same." };
 };
 export const cutOut = (world, id) => {
   const row = rowOf(world, id);
@@ -89,6 +90,13 @@ export const buyOut = (world, player, { id, date }) => {
   if (!one || rowOf(world, id).his) return nobody(world);
   const paid = payFor(world, player, { amount: one.price, text: `Bought ${one.name}'s business`, date });
   return paid.problem ? { world, problem: paid.problem } : { world: taken(paid.world, id, date), problem: "" };
+};
+// His by an Action of his, on its day, for what it says he pays: his all the same where he hasn't got it.
+export const takeOver = (world, player, { id, date, pays = 0 }) => {
+  const one = supplierById(id);
+  if (!one || rowOf(world, id).his) return world;
+  const paid = pays > 0 ? payFor(world, player, { amount: pays, text: `Bought ${one.name}'s business`, date }) : { world };
+  return taken(paid.problem ? world : paid.world, id, date);
 };
 // A fight for it, as for a gang's streets and in the same queue (ground.js): { men, days, begun, due }.
 export const supplierFight = (world, id, date) => fightOf(world, supplierById(id).men, date);

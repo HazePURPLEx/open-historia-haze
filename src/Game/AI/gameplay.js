@@ -392,7 +392,7 @@ import { nightAhead, nightEnds, nightKeeps, nightOf, refusedText, withNight } fr
 import { withMoreOfChange, withWordsOf } from "../../runtime/sceneWriteUp.js";
 import { aiTakings } from "../../runtime/ais.js";
 import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
-import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
+import { endsWithHis, normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
 import { beatFromAnswer, discretionOf, sceneSnapshotMatches, momentOfBeat, nightByLabel, normalizeScene, paceAsked, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, tookPart, withActsPlayed, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
 import { driveOfScene, groupTurn, groupTurnText, lastEncounterText, nextTurn, outTonight, turnAsPlayed, turnText, withEncounterKept, withoutEncounter, withoutTypedIn } from "../../runtime/sceneDrive.js";
@@ -410,6 +410,7 @@ import { actionsLeft, hisRecordsBlock, laterPartRule, splitHisLines } from "../.
 import { settleFights } from "../../runtime/turf/ground.js";
 import { bossBlock, streetsBlock } from "../../runtime/turf/told.js";
 import { settleTrade } from "../../runtime/turf/trade.js";
+import { splitSupplierLines, withSupplierOrders } from "../../runtime/turf/suppliersTold.js";
 import { settleSuppliers } from "../../runtime/turf/suppliers.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
@@ -3702,7 +3703,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   }
   // The Warlord's Ledger (runtime/warlordsLedger.js): his enemies and his turf, carried on, and the lines that move them.
   if (!amendRetry) {
-    const warBook = [warlordsLedgerBlock(world.character, { skip: true }), streetsBlock(world, { skip: true })].filter(Boolean).join("\n");
+    const warBook = [warlordsLedgerBlock(world.character, { skip: true }), streetsBlock(world, { skip: true, orders: Boolean(variables?.hasOrders) })].filter(Boolean).join("\n");
     if (warBook) blocks.push(warBook);
     // And the Paragon's Ledger (runtime/paragonsLedger.js): his gifts spreading, his movements and their parties.
     const lightBook = paragonsLedgerBlock(world.character, world, { skip: true });
@@ -11362,7 +11363,7 @@ const applySimulationResult = async ({
       const won = settleFights(worldWithImpacts, normalizeString(nextGame.gameDate));
       worldWithImpacts = won.world;
       // (And the suppliers' businesses he was fighting for: runtime/turf/suppliers.js.)
-      const suppliers = settleSuppliers(worldWithImpacts, normalizeString(nextGame.gameDate));
+      const suppliers = settleSuppliers(withSupplierOrders(worldWithImpacts, player, result.loop?.given?.suppliers), normalizeString(nextGame.gameDate));
       worldWithImpacts = suppliers.world;
       if (won.notes.length + suppliers.notes.length) logDebugEvent("turn", `Turf: ${[...won.notes, ...suppliers.notes].join("; ")}.`, undefined, { verbose: true });
     }
@@ -11381,7 +11382,7 @@ const applySimulationResult = async ({
     // What he runs on his streets brings, in cash as well: dealers, rackets and the house (runtime/turf/trade.js).
     {
       const from = normalizeString(baseGame.gameDate), to = normalizeString(nextGame.gameDate), trade = settleTrade(worldWithImpacts, from, to), days = diffGameDays(from, to);
-      worldWithImpacts = trade.world;
+      worldWithImpacts = withSupplierOrders(trade.world, player, result.loop?.given?.suppliers, { ending: true });
       for (const entry of trade.payments) worldWithImpacts = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.text}, ${daysSaid(days)}`, date: to, to: entry.to, cash: true }).world;
       if (trade.payments.length || trade.left.length) logDebugEvent("turn", `Streets: ${[...trade.payments.map((entry) => `${entry.text} ${entry.amount}`), ...trade.left.map((name) => `${name} has left the house`)].join("; ")}.`, undefined, { verbose: true });
     }
@@ -15134,7 +15135,7 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
 // answer in private, in their own voice, or leave it on read. The thread is told to the next time skip as private
 // words (rostraPrivatePromptBlock). `person` { author, role, country }. Answers { replied, reply }.
 export const ROSTRA_PROFILE_POSTS = 8;
-export const answerRostraMessage = async ({ person, text, signal } = {}) => {
+export const answerRostraMessage = async ({ person, text, signal, again = false } = {}) => {
   if (!isActiveFeatureEnabled("socialMedia")) throw new Error("This game has no social media.");
   if (inSharedGame()) throw new Error("Direct messages are not in shared games yet.");
   const author = normalizeString(person?.author);
@@ -15146,7 +15147,7 @@ export const answerRostraMessage = async ({ person, text, signal } = {}) => {
   const round = Number(bundle.game?.round) || 0;
   const country = normalizeString(bundle.game?.country);
   const countryName = toCountryName(country) || country;
-  await mutateWorldState((latest) => ({ ...latest, rostra: withDirectMessage(latest.rostra, person, { from: "player", text: message, date, round }) }));
+  await mutateWorldState((latest) => (again && endsWithHis(threadWith(latest.rostra, author), message) ? null : { ...latest, rostra: withDirectMessage(latest.rostra, person, { from: "player", text: message, date, round }) }));
   bundle = await readGameStateBundle({ force: true });
   const world = normalizeWorldState(bundle.world);
   const thread = threadWith(world.rostra, author);
@@ -15308,8 +15309,9 @@ export const answerPhoneGift = async ({ person, gift, signal } = {}) => answerPh
 export const speakOnPhone = async ({ person, text = "", call, ringing = false, signal } = {}) => answerPhoneText({ person, text: ringing ? "(rang them)" : text, signal, call, ringing });
 // What a robot's answer never has, whatever comes back: a plan to meet, a photo, a change of heart, heat.
 const ROBOT_ANSWER = Object.freeze({ planAction: "none", photo: "", feeling: "same", feelingWhy: "", heat: 0 });
+// `again`: he presses Send on the same words once more, no answer having come: they are in the conversation already.
 // `offer`: what he is offering them in it, a drug's id or that of a drink or a smoke of his (runtime/drugs.js takeable; GameUI/phoneShop.jsx): whether they take it is theirs to say.
-export const answerPhoneText = async ({ person, text, signal, gift = false, photo = false, call = "", ringing = false, fromDraft = "", offer = "" } = {}) => {
+export const answerPhoneText = async ({ person, text, signal, gift = false, photo = false, call = "", ringing = false, fromDraft = "", offer = "", again = false } = {}) => {
   if (inSharedGame()) throw new Error("Texts are not in shared games yet.");
   const author = normalizeString(person?.author);
   const message = normalizeString(text);
@@ -15322,7 +15324,7 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   const role = normalizeString(person?.role), built = robotNamed(bundle.world, author), robot = built ? { robot: built.id } : {};
   if (built && !talks(built)) throw new Error(built.voice ? `${built.name} can't answer now.` : `${built.name} has no voice now. Give it one on the Robots page.`);
   if (!built && !personNamed(bundle.world, author) && (isRobotRole(role) || textThreadWith(bundle.world?.phone, author)?.robot)) throw new Error(`${author} isn't there any more, or has another name now.`);
-  if (!gift) await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author, role, ...robot }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : {}), ...(fromDraft ? { fromDraft } : {}) })));
+  if (!gift) await mutateWorldState((latest) => again && endsWithHis(textThreadWith(latest.phone, author), message) ? null : withPhoneText(latest, withText(latest.phone, { author, role, ...robot }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : {}), ...(fromDraft ? { fromDraft } : {}) })));
   // One of the women from his past lives, sent the one sentence she knows him by: she knows him before she answers (runtime/mirrors.js).
   if (!built && !gift) await mutateWorldState((latest) => {
     const reminded = leftCampaign(campaign) ? { changed: false } : withHerReminded(latest, author, message, { date });
@@ -21280,6 +21282,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         warsContext: asItBegins ? skipWarsBlock(asItBegins, votesWorld, {
           from: state.segmentOrigin, to: daysTo, home: homeNow(ledgerWorld), orders: ordersLeft.length > 0, about: ordersLeft.map((action) => `${action.title || ""} ${action.text || ""}`).join("\n"),
         }) : "",
+        hasOrders: ordersLeft.length > 0,
         netContext: votesWorld && !context.amend ? skipNetBlock(ledgerWorld, { from: state.segmentOrigin, to: daysTo, player: normalizeString(bundle.game?.country), orders: ordersLeft.length > 0 }) : "",
         countryContext: asItBegins ? [skipCountryBlock(asItBegins, homeNow(ledgerWorld), {
           date: state.segmentOrigin, orders: ordersLeft.length > 0,
@@ -22839,13 +22842,15 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       // What one place of his country alone felt (runtime/regions/lines.js), the country's own number by its share.
       // And on the Net (runtime/net/byChat.js), each on the day of its event.
       const netted = splitNetLines(world, war.rest, { events: merged.events, orders, from, to, beats });
-      const placed = splitRegionLines(world, netted.rest, { events: merged.events, orders, country: homeNow(world) });
+      // And with his suppliers (runtime/turf/suppliersTold.js).
+      const supplied = splitSupplierLines(netted.rest, { events: merged.events, orders, from, to });
+      const placed = splitRegionLines(world, supplied.rest, { events: merged.events, orders, country: homeNow(world) });
       const { pushes, stands, kept, stats, rest, refused: unread } = splitVoteLines(world, placed.rest, { events: merged.events, orders, from, to, beats, player: normalizeString(context.bundle.game?.country) });
-      const refused = [...war.refused, ...netted.refused, ...placed.refused, ...unread];
+      const refused = [...war.refused, ...netted.refused, ...supplied.refused, ...placed.refused, ...unread];
       merged.characterUpdates = rest;
       if (refused.length) logDebugEvent("turn", "Lines about a war, a vote or a country that counted for nothing.", refused.map(({ line, why }) => `${line} (${why})`));
       for (const { line, why } of refused.filter((row) => row.his)) noteReceipt(state.receipt, "dropped", `characterUpdates "${line}": ${why}`, { text: `One of your Actions: ${why}` });
-      merged.loop = { from, to, given: { wars: war.ops, ...(netted.orders.length ? { net: netted.orders } : {}), ...(war.units.length ? { units: war.units } : {}), ...(stands.length ? { stands } : {}), ...(kept.length ? { kept } : {}), pushes: weighed(world, pushes), stats: [...stats, ...placed.stats], ...(placed.regions.length ? { regions: placed.regions } : {}), leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
+      merged.loop = { from, to, given: { wars: war.ops, ...(netted.orders.length ? { net: netted.orders } : {}), ...(supplied.orders.length ? { suppliers: supplied.orders } : {}), ...(war.units.length ? { units: war.units } : {}), ...(stands.length ? { stands } : {}), ...(kept.length ? { kept } : {}), pushes: weighed(world, pushes), stats: [...stats, ...placed.stats], ...(placed.regions.length ? { regions: placed.regions } : {}), leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
       const passed = runDays(world, { ...merged.loop, beats, fired: state.scriptedEventState, land });
       // (Their results are told by now: the turn settles them the same, whatever else it finds.)
       merged.loop.given.settled = votesTold(passed.world, world);

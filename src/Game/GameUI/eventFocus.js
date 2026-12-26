@@ -217,7 +217,11 @@ const CLUSTER_GAP_DEGREES = 15;
 // how one stray match used to send the camera to the middle of the Atlantic —
 // group them into clusters of things that are actually near each other and keep
 // the biggest cluster, breaking ties towards the primary (first) candidate.
-export const combineFocusBounds = (candidates) => {
+// `byLand`: the biggest is the one with the most land, not the most candidates:
+// a country's own regions, where a few small islands are cut into more of them
+// than its mainland is (France went to Mayotte and Réunion: BUGS.md B-514).
+export const combineFocusBounds = (candidates, { byLand = false } = {}) => {
+  const weight = ([[west, south], [east, north]]) => (byLand ? (east - west) * (north - south) * Math.cos((((south + north) / 2) * Math.PI) / 180) : 1);
   const usable = (candidates ?? []).filter(isBounds);
   if (usable.length === 0) {
     return null;
@@ -237,14 +241,14 @@ export const combineFocusBounds = (candidates) => {
     const matched = clusters.filter((cluster) => isNear(cluster.bounds, bounds, CLUSTER_GAP_DEGREES));
 
     if (matched.length === 0) {
-      clusters.push({ bounds, count: 1, firstIndex: index });
+      clusters.push({ bounds, count: weight(bounds), firstIndex: index });
       continue;
     }
 
     // Bridging candidate: fold every cluster it reaches into the first of them.
     const [target, ...rest] = matched;
     target.bounds = extendBounds(target.bounds, bounds);
-    target.count += 1;
+    target.count += weight(bounds);
     for (const cluster of rest) {
       target.bounds = extendBounds(target.bounds, cluster.bounds);
       target.count += cluster.count;
@@ -368,7 +372,7 @@ const eventRegionRefs = (impacts) => [
 const ownedRegionBounds = (ownerName, context) => {
   const key = focusNameKey(ownerName);
   const ids = key ? context?.regionIdsByOwner?.get(key) ?? [] : [];
-  return ids.length ? combineFocusBounds(ids.map((id) => regionBoundsFor(id, context))) : null;
+  return ids.length ? combineFocusBounds(ids.map((id) => regionBoundsFor(id, context)), { byLand: true }) : null;
 };
 
 // The fix at the heart of this module: a polity is named ("Ireland") while the
