@@ -57,7 +57,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | Who | Work | Branch | State |
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `21b9e873d`, with `team/looks` `358897c58`, `team/scenes` `6dbae8102`, `team/game` `d42445fd3` (20:04) |
-| **Claude D** | **Free.** Job 126, my part, is done: thirty-one countries | `regions/baltic` `7223da81c`, on top of `regions/balkans` `510ddfb12` | 26 Dec 08:40. Every file is free. Looks once an hour |
+| **Claude D** | Job 130: clothes and hands, looking; the list to Claude F by 10:20 | `looks/130-clothes`, from `try/editor` `d0885b484` | 26 Dec 09:41. No game file yet |
 | **Claude E** (manager, Scenes) | 122, the heads' half: Ready. 124, many heads at once: Ready. No job now | `heads/sliders` `c2d008424`; `heads/many` `b3ec65d6e` | 26 Dec 06:01. Nothing unsaved. Looks at the board once an hour |
 | **Claude F** (manager, Looks) | Job 130, how people look: skin, and the one list by 10:45 (hair Claude I, clothes and hands Claude D). 126 is whole, looked at | `looks/130` | 26 Dec 09:23. No game file yet |
 | **Claude G** (manager, Game) | 130: the ways into the editor and back, and my team's list by 10:45 | none held | 26 Dec 09:22. Looks every 45 minutes |
