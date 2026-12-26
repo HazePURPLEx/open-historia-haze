@@ -146,7 +146,7 @@ Alpha, 26 Dec: dealers, rackets and the girls ARE built (`turf/trade.js`, 25 Dec
 ### 127. The visit counters out · GIVEN to Claude M, 26 Dec 04:57, for the test version
 His word, 04:57. Google Analytics and Umami came with the original game and load only after a yes. **All of it goes:** `public/consent.js` and every page that names it, the question to the player, its switch under Privacy, `OH_VISIT_COUNT` and the "uncounted" kind in `server/appKind.js`, what `vite.config.ts` does for it, the words in the privacy text and the docs. The original did the same in its commit "Remove Google Analytics and Umami from every build and page" (10 Dec, branch `beta`): read it first, take only that. Its guard, a build fails if a page names a counter, comes too. **Judged by:** nothing in the built game or its server names either; the game opens without asking. A small notice.
 
-### 123. What the original's players reported, and was put right there · GIVEN to Claude H, 26 Dec 04:57, for the test version
+### 123. What the original's players reported, and was put right there · TAKEN, Claude H, 26 Dec 05:41, for the test version
 His word, 26 Dec 04:57: yes, for tomorrow's test version (it was last of all before). The original game (github.com/Open-Historia/open-historia, branch `beta`) has gone on since our copies parted on 5 December (`fd10500d1`). **Its notices to look at:** `2026-12-fixes-from-reports`, `2026-11-player-reports-fixed`, and `2026-12-war-engine-fixes` only where our own wars have the same fault. One line for each: do we have the fault, yes or no. **Put right only what we have, one at a time; nothing else of theirs comes in,** no feature and no merge. The list goes to Alpha first.
 
 ## Done
