@@ -22,8 +22,8 @@ const PUT = { "": "Yours", control: "Yours, control", siphon: "Yours, siphon", c
 const daysSaid = (days) => (days === 1 ? "1 day" : `${days} days`), serversSaid = (servers) => (servers === 1 ? "1 server" : `${servers} servers`);
 
 export function CountryPart({ country, neighbours, names, seen, onClose }) {
-  const net = useNet(), { world, date, busy, error, write } = net;
-  const said = useMemo(() => (world ? countrySaid(world, date, { country, neighbours }) : null), [world, date, country, neighbours]);
+  const net = useNet(), { world, date, player, busy, error, write } = net;
+  const said = useMemo(() => (world ? countrySaid(world, date, { country, neighbours, player }) : null), [world, date, country, neighbours, player]);
   // The system whose uses are open, one at a time.
   const [open, setOpen] = useState("");
   if (!said) return null;
@@ -34,6 +34,7 @@ export function CountryPart({ country, neighbours, names, seen, onClose }) {
     <h2 data-no-translate>{names(country)}</h2>
     <p data-his={said.allHis ? "" : undefined}>{said.allHis ? "All yours" : said.defences}</p>
     <dl className="oh-net-notice" data-caught={said.caught ? "" : undefined}><div><dt>Notice</dt><dd>{said.notice} of 100</dd><Bar share={said.notice / 100} /></div></dl>
+    {said.leads && <p>You lead this country, so it can&apos;t catch you.</p>}
     {said.caught && <CaughtBox caught={said.caught} net={net} names={names} />}
     <LastPress net={net} />
     {rest.systems.length > 1 && <div className="oh-net-all">

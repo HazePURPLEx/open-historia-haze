@@ -15,6 +15,10 @@ export const BUSY = Object.freeze({ held: 1, coming: 1, holding: 10 });
 
 // How good a country's defence is, 0 to 100, against an ordinary one's: everything it makes harder is times defence ÷ ORDINARY.
 export const ORDINARY = 40;
+// The big spy countries are better guarded from the start ("yes", HazePURPLEx, 2026-12-26 20:08), until the story rates their service itself
+// (spycraft.js). The game's own figures say nothing of anybody's spies, so these are ours, set by how good each one's army is in it
+// (data/, warForces.js): the United States' is the best at 85. 55 and up is "Strong defences", 75 and up "Formidable" (standingContext.js).
+export const GUARDED = Object.freeze({ "United States": 85, Russia: 80, China: 80, "United Kingdom": 80, Israel: 80 });
 // What his AIs on the Net add up to (`AI_POWER`, ais.js), and with that much at least: the days to break into one system of an ordinary
 // country, and how many times the Notice what he does there adds. The highest step he has reached is the one that counts.
 export const STRENGTH = Object.freeze([
@@ -50,7 +54,10 @@ export const LOWERS = Object.freeze({
 });
 // A siphoned bank pays by the size of the country: this many pounds a month for each dollar all of it makes in a year. Spain, 4m; the United States,
 // 60m; Iceland, 65,000. One nobody has counted makes `each` dollars a person.
-export const BANKS = Object.freeze({ aMonth: 3.22e-6, each: 1000 });
+// The more a siphon there pays, the more it is noticed, over the 10 a month of any siphon ("Same money, but big ones notice": HazePURPLEx, 2026-12-26 20:18):
+// `noticed` a month where it pays `big` pounds a month or more, and that much less where it pays less. Small ones stay easy, and in the biggest,
+// never stopped, it has him caught in a few months.
+export const BANKS = Object.freeze({ aMonth: 3.22e-6, each: 1000, noticed: 40, big: 10e6 });
 // A country's news. `support`: what its headlines do to its government, for or against, by the same parts as LOWERS. `vote`: the points of a hundred a side
 // gains a month. `readers`: how many more people find each company of his while he siphons it, of a country the size of Britain (countryLife.js marketOf).
 export const NEWS = Object.freeze({ support: Object.freeze({ leader: 20, trust: 8 }), vote: 3, readers: 0.25 });

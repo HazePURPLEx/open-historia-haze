@@ -8,7 +8,7 @@ import { recordChangeFor, undoRecordChange, withRecordChange } from "../recordCh
 import { backTo, withMoment } from "../rewind.js";
 import { normalizeNet } from "./kept.js";
 import { CAUGHT, DATA_CENTRE, NOTICE, STRENGTH, SYSTEMS } from "./numbers.js";
-import { daysFor, defenceOf, noticeFor, serversOf, settleNet, strengthOf, withAisOnNet, withAnswer, withBreakIn, withSite, withUse } from "./program.js";
+import { daysFor, defenceOf, netStop, noticeFor, serversOf, settleNet, siphonsAdd, strengthOf, withAisOnNet, withAnswer, withBreakIn, withSite, withUse } from "./program.js";
 import { netView } from "./view.js";
 
 const HIM = "Zed Smith", DAY = "2017-07-15", when = { date: DAY };
@@ -83,13 +83,13 @@ test("Notice: 5, 10 and 40 the day he does it, by defence and by the network; a 
   assert.deepEqual(adds([AI.core]), [5, 10, 10, 40]); assert.deepEqual(adds([AI.advanced]), [7.5, 15, 15, 60]); assert.deepEqual(adds([AI.core], { intelligence: { France: 80 } }), [10, 20, 20, 80]);
   assert.deepEqual(adds([AI.medium, { ...AI.advanced, paused: true }]), [10, 20, 20, 80]); assert.deepEqual(adds([]), [15, 30, 30, 120]);
   assert.equal(noticeFor(ready(), "France", "breakIn", 6), 30); assert.equal(france(ok(withBreakIn(ready(), { country: "France", systems: SYSTEMS }, when))).notice, 30);
-  let world = ok(withBreakIn(ready(), { country: "France", systems: ["banks"] }, when)); assert.equal(france(world).notice, 5);
+  let world = ok(withBreakIn(ready(), { country: "France", systems: ["power"] }, when)); assert.equal(france(world).notice, 5);
   world = skip(world, DAY, 3); near(france(world).notice, 5 - (3 * 30) / (365 / 12));
-  const on = { date: addGameDays(DAY, 3) }, chaos = ok(withUse(world, { country: "France", systems: ["banks"], use: "chaos" }, on));
-  near(france(chaos).notice, france(world).notice + 40); assert.equal(withUse(chaos, { country: "France", systems: ["banks"], use: "chaos" }, on).world, chaos, "once, not each time it is pressed");
-  assert.equal(france(ok(withUse(chaos, { country: "France", systems: ["banks"], use: "" }, on))).notice, france(chaos).notice);
+  const on = { date: addGameDays(DAY, 3) }, chaos = ok(withUse(world, { country: "France", systems: ["power"], use: "chaos" }, on));
+  near(france(chaos).notice, france(world).notice + 40); assert.equal(withUse(chaos, { country: "France", systems: ["power"], use: "chaos" }, on).world, chaos, "once, not each time it is pressed");
+  assert.equal(france(ok(withUse(chaos, { country: "France", systems: ["power"], use: "" }, on))).notice, france(chaos).notice);
   // Under a siphon it falls 20 a month and not 30.
-  const siphon = ok(withUse(chaos, { country: "France", systems: ["banks"], use: "siphon" }, on)); near(france(skip(siphon, on.date, 30)).notice, france(siphon).notice - (30 * 20) / (365 / 12));
+  const siphon = ok(withUse(chaos, { country: "France", systems: ["power"], use: "siphon" }, on)); near(france(skip(siphon, on.date, 30)).notice, france(siphon).notice - (30 * 20) / (365 / 12));
   assert.equal(france(skip(world, on.date, 60)).notice, 0);
 });
 
@@ -219,4 +219,31 @@ test("the skip runs it once, no chance is in it, and nothing of it asks an AI", 
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   assert.equal(read("../../Game/AI/gameplay.js").match(/settleNet\(/g).length, 1);
   for (const file of ["numbers.js", "kept.js", "program.js", "view.js"]) assert.doesNotMatch(read(file), /Math\.random|\bdraw\(|fetch\(|Game\/AI/);
+});
+
+test("the big spy countries are better guarded from the start, by whatever name, until the story rates their service", () => {
+  const world = ready(), all = (country) => noticeFor(world, country, "breakIn", 6);
+  assert.deepEqual(["United States", "Russia", "China", "United Kingdom", "Israel", "France", "Peru"].map((name) => defenceOf(world, name)), [85, 80, 80, 80, 80, 40, 40]);
+  assert.deepEqual([daysFor(world, "France"), daysFor(world, "Russia"), daysFor(world, "United States")], [3, 6, 7]);
+  assert.ok(all("United States") < NOTICE.most, "all six at once doesn't have him caught by itself, on a strong network");
+  assert.equal(defenceOf({ ...world, intelligence: { Russia: 30 } }, "Russia"), 30);
+});
+
+test("a country he leads never catches him, and one that had stops looking; once somebody else leads it, it can again", () => {
+  const led = (name) => ({ politicalActors: { byPolity: { France: { government: { headOfGovernment: { name } }, leader: { name, office: "headOfGovernment" } } } } });
+  const held = Object.fromEntries(SYSTEMS.map((system) => [system, ""])), his = { ...ready([AI.core], led(HIM)) }, as = { date: DAY, player: HIM };
+  const start = { ...his, net: { ...his.net, countries: [{ name: "France", held, coming: [], notice: 90, caught: null }] } }, chaos = ok(withUse(start, { country: "France", systems: SYSTEMS, use: "chaos" }, as));
+  assert.equal(france(chaos).caught, null); assert.equal(france(chaos).notice, 100);
+  assert.equal(france(settleNet(chaos, HIM, DAY, addGameDays(DAY, 5)).world).caught, null);
+  const other = { ...start, ...led("Ann Other") }, caught = ok(withUse(other, { country: "France", systems: SYSTEMS, use: "chaos" }, as));
+  assert.equal(france(caught).caught.how, "");
+  assert.equal(france(settleNet({ ...caught, ...led(HIM) }, HIM, DAY, addGameDays(DAY, 1)).world).caught, null, "he leads it now");
+});
+
+test("a siphon of the banks is noticed by what it pays: easy in a small country, and in the biggest, never stopped, caught in a few months", () => {
+  const months = (country) => { const start = { ...ready(), net: { ...ready().net, countries: [{ name: country, held: { banks: "siphon" }, coming: [], notice: 5, caught: null }] } }, stop = netStop(start, { from: DAY }); return stop && diffGameDays(DAY, stop.date) / (365 / 12); };
+  for (const big of ["United States", "China", "Japan", "Germany", "United Kingdom"]) assert.ok(months(big) > 2.5 && months(big) < 6, big);
+  for (const small of ["Spain", "Portugal", "Egypt", "Iceland"]) assert.equal(months(small), null, small);
+  // (Its button says what the days then do, and its other systems are siphoned as before.)
+  assert.equal(Math.round(siphonsAdd(ready(), "Germany", ["banks"])), 50); assert.equal(siphonsAdd(ready(), "Germany", ["power", "news"]), 20);
 });
