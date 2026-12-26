@@ -1,6 +1,6 @@
 // The people: him and her. See CONTRACT.md for what each call does.
 import { BackSide, Color, Group, Bone, SkinnedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, BufferGeometry, BufferAttribute, SphereGeometry, Matrix4, Vector2, Vector3, Quaternion } from "three";
-import { openPack, openQuads, withFaces } from "./data.js"; import { shorter, layDown } from "./nape.js";
+import { openPack, openQuads, withFaces } from "./data.js"; import { besideNeck, shorter, layDown } from "./nape.js";
 import { Figure, Tie, normals, onPoints, spread } from "./figure.js";
 import { lids, lowLashes } from "./lids.js"; import { MORE, OF_LIDS, apart, expressions, whole } from "./expressions.js";
 import { PeopleSkeleton } from "./skeleton.js";
@@ -61,7 +61,7 @@ class Person {
     this.meshes = []; this.worn = {}; this.small = {}; this.settled = Promise.resolve();
     // Cloth, hair and skin give way to whatever presses on them; the movement says where that is.
     this.shadow = {}; for (const kind of ["cloth", "skin"]) { const s = shadowMaterials(); this.shadow[kind] = { depth: pressOn(s.depth, this.press, kind), dist: pressOn(s.dist, this.press, kind) }; } this.hairShade = hairShadow(lib.strips, this.press);
-    this.skin = skinMaterial(lib.skin[who]); this.bodySkin = skinMaterial(lib.skin[who], this.skin.userData.u, this.press); Object.assign(this.bodySkin.userData.u, { raised: this.raised, pit: this.pit }); this.lash = lashMaterial(this.skin.userData.u.tone); this.eyeMat = eyeMaterial(this.skin.userData.u.tone);
+    this.skin = skinMaterial(lib.skin[who]); this.bodySkin = skinMaterial(lib.skin[who], this.skin.userData.u, this.press); Object.assign(this.bodySkin.userData.u, { raised: this.raised, pit: this.pit }); this.bodySkin.userData.u.throat.value.set(...[1, 2].map((c) => data.joints[meta.bones.indexOf("neck01") * 6 + c])); this.lash = lashMaterial(this.skin.userData.u.tone); this.eyeMat = eyeMaterial(this.skin.userData.u.tone);
     // head, with the face's movements
     const head = this.head = this.#mesh(apart(data, lib.light && data.headL || data.headI), data.headV, this.skin);
     const uv = Float32Array.from(data.headUv, (v) => v / 65535); head.geometry.setAttribute("uv", attr(uv, 2)); head.geometry.setAttribute("part", attr(data.headPart, 1, true)); head.geometry.setAttribute("scalpy", attr(data.headScalp, 1, true)); head.geometry.setAttribute("beardy", attr(data.headBeard, 1, true));
@@ -156,7 +156,7 @@ class Person {
   }
   #fitHead(live = false) {
     const w = this.whole, f = this.figure, fit = fitHead(f, w.got, live ? w.fit : null, this.look?.heads?.[w.key]?.shape), g = w.mesh.geometry.attributes, u = w.mesh.material.userData.u; w.fit = fit; w.was = w.seat ?? w.was; w.seat = null; w.under = underHead(f, fit);
-    g.position.array.set(fit.pos); g.position.needsUpdate = true; g.normal.array.set(fit.turn); g.normal.needsUpdate = true; g.low.array.set(fit.low); g.low.needsUpdate = true; g.skinIndex.array.set(fit.si); g.skinWeight.array.set(fit.sw); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true; u.cut.value.set(fit.cut, fit.fade); u.unit.value = fit.unit;
+    g.position.array.set(fit.pos); g.position.needsUpdate = true; g.normal.array.set(fit.turn); g.normal.needsUpdate = true; g.low.array.set(fit.low); g.low.needsUpdate = true; g.skinIndex.array.set(fit.si); g.skinWeight.array.set(fit.sw); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true; u.cut.value.set(fit.cut, fit.fade); u.throat.value.set(...[1, 2].map((c) => f.joints[f.data.meta.bones.indexOf("neck01") * 6 + c])); u.unit.value = fit.unit;
     const p = this.body.geometry.attributes.position; if (!this.off?.bones.has("head")) w.under.sink(p.array); p.needsUpdate = true;
     this.#lieOn();
   }
@@ -403,7 +403,7 @@ class Person {
   }
   /** The skin as it stands on heels, for a shoe to be tied to. */
   #onHeels(angle) { const f = this.figure, up = f.heeled(angle), pos = Float32Array.from(f.data.pos); up.ids.forEach((i, k) => { pos[i * 3 + 1] += up.go[k * 2]; pos[i * 3 + 2] += up.go[k * 2 + 1]; }); return { data: { pos, guide: f.data.guide }, tri: f.tri, restNor: f.guided(normals(pos, f.tri, new Float32Array(pos.length))) }; }
-  #ties(g, key) { const f = this.figure, d = g.data, tri = onPoints(d.I, d.V), few = onPoints(d.L, d.V), nor = normals(d.pos, tri, new Float32Array(d.pos.length), few), tie = g.tie ??= new Tie(f, d.pos, d.tn ? Float32Array.from(d.tn, (v) => v / 127) : nor, d.meta.tie), sk = g.bones ??= d.si ? { I: d.si, W: d.sw } : Tie.behind(d, tie.bones(f, slotRules(d.meta.slot, f, d.pos, d.meta.sleeveless, /skirt/.test(key)), tri, d.meta.slot === "shoes" ? 2 : 14)); return { tri, few, nor, tie, sk }; }
+  #ties(g, key) { const f = this.figure, d = g.data, tri = onPoints(d.I, d.V), few = onPoints(d.L, d.V), nor = normals(d.pos, tri, new Float32Array(d.pos.length), few), tie = g.tie ??= new Tie(f, d.pos, d.tn ? Float32Array.from(d.tn, (v) => v / 127) : nor, d.meta.tie), sk = g.bones ??= d.si ? { I: d.si, W: besideNeck(f.data, d) } : Tie.behind(d, tie.bones(f, slotRules(d.meta.slot, f, d.pos, d.meta.sleeveless, /skirt/.test(key)), tri, d.meta.slot === "shoes" ? 2 : 14)); return { tri, few, nor, tie, sk }; }
   #on(slot, key, g) {
     if (g.data.meta.kind === "hair") return this.#hair(slot, key, g);
     if (g.data.meta.kind === "metal") return this.#metal(slot, key, g);
@@ -592,7 +592,7 @@ class People {
   async load(onProgress) {
     let done = 0; const step = (p) => p.then((v) => { onProgress?.(++done / 2); return v; });
     const count = (n) => { this.bytes += n; };
-    const body = (who) => Promise.all([openPack(`${this.at}${who}.bin`, count), openPack(`${this.at}${who}.faces.bin`, count).catch(() => null), openPack(`${this.at}${who}.faces-hand.bin`, count).catch(() => null), ...FAMILIES.map((f) => (f[who].length ? openPack(`${this.at}${who}.faces-${f.key}.bin`, count).catch(() => null) : null))]).then(([b, ...all]) => shorter(all.reduce(withFaces, b)));   // (without its faces a body is as it always was)
+    const body = (who) => Promise.all([openPack(`${this.at}${who}.bin`, count), openPack(`${this.at}${who}.faces.bin`, count).catch(() => null), openPack(`${this.at}${who}.faces-hand.bin`, count).catch(() => null), ...FAMILIES.map((f) => (f[who].length ? openPack(`${this.at}${who}.faces-${f.key}.bin`, count).catch(() => null) : null))]).then(([b, ...all]) => { const d = shorter(all.reduce(withFaces, b)); d.sw = besideNeck(d, d); return d; });   // (without its faces a body is as it always was)
     [this.him, this.her] = await Promise.all([step(body("him")), step(body("her"))]);
     const eye = this.eye = new SphereGeometry(1, 28, 20); eye.rotateX(Math.PI / 2);
     const p = eye.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), r = Math.hypot(p.getX(i), p.getY(i)); if (z > 0 && r < .5) p.setZ(i, z + .055 * (1 - (r / .5) ** 2)); } eye.computeVertexNormals();

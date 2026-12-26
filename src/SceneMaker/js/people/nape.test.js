@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack, withFaces } from "./data.js"; import { Figure, Tie } from "./figure.js"; import { shorter, layDown } from "./nape.js"; import { fitHead, WHOLE_HEADS } from "./heads.js";
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack, withFaces } from "./data.js"; import { Figure, Tie } from "./figure.js"; import { besideNeck, shorter, layDown } from "./nape.js"; import { fitHead, WHOLE_HEADS } from "./heads.js";
 const dir = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)); globalThis.fetch = async (f) => new Response(fs.readFileSync(dir + f));
 const body = async (who, much) => new Figure(shorter(withFaces(await openPack(`${who}.bin`), await openPack(`${who}.faces.bin`)), much));
 const root = (f) => f.joints[f.data.meta.bones.indexOf("neck01") * 6 + 1];
@@ -31,4 +31,12 @@ for (const [who, keys] of [["her", ["tee", "jumper", "dress", "evening"]], ["him
       const [a, b] = over.map((l) => l.sort((p, q) => p - q)[Math.floor(l.length * .9)]); assert.ok(over[0].length > 4 && b < .0065 && b < a * .8, `${key} ${JSON.stringify(shape)}: ${a} ${b}`);
     }
   }
+});
+for (const who of ["her", "him"]) test(`${who}: a lifted arm takes no skin beside the neck with it, and all of it at the shoulder`, async () => {
+  const d = (await body(who)).data, sw = besideNeck(d, d), B = d.meta.bones, arm = B.map((b) => /^upperarm/.test(b)), out = d.joints[B.indexOf("upperarm01.L") * 6], low = d.joints[B.indexOf("neck01") * 6 + 1]; let less = 0;
+  for (let i = 0; i < d.pos.length / 3; i++) {
+    const x = Math.abs(d.pos[i * 3]) / out, near = Math.abs(d.pos[i * 3 + 1] - low) <= .09; let was = 0, now = 0, all = 0; for (let c = i * 4; c < i * 4 + 4; c++) { all += sw[c]; if (arm[d.si[c]]) { was += d.sw[c]; now += sw[c]; } }
+    assert.equal(all, d.sw[i * 4] + d.sw[i * 4 + 1] + d.sw[i * 4 + 2] + d.sw[i * 4 + 3]); if (!near || x > .98) assert.equal(now, was); else { assert.ok(now <= was); if (now < was) less++; if (x < .42) assert.ok(now < 8 || now === was, `${i} ${was} ${now}`); }
+  }
+  assert.ok(less > 60, `${less}`);
 });

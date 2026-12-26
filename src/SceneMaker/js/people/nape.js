@@ -50,3 +50,17 @@ export const layDown = (figure, tie, data, to) => {
   if (tie.beside) for (let t = 0, { start, to: J } = tie.beside; t < EVEN; t++) { const next = new Float32Array(n); for (let k = 0; k < n; k++) { const i = ids[k], c = start[i + 1] - start[i]; let v = 0; for (let j = start[i]; j < start[i + 1]; j++) v += whole[J[j]]; next[k] = c ? Math.min(down[k] + SPARE, whole[i] * .5 + v / c * .5) : whole[i]; } for (let k = 0; k < n; k++) whole[ids[k]] = next[k]; }
   for (let k = 0; k < n; k++) for (let c = 0; c < 3; c++) to[ids[k] * 3 + c] -= way[k * 3 + c] * whole[ids[k]];
 };
+/** The skin between the neck and the shoulder joint went partly with the upper arm, and folded over itself beside the neck once that was lifted. There it goes with the collarbone instead, the arm
+    taking hold only towards the joint. Clothes take their bones from the skin, so they go the same way; one that brings its own is given here too. Gives how much of each bone: { sw } anew. */
+export const besideNeck = ({ joints, meta }, { pos, si, sw }) => {
+  const B = meta.bones, at = (n) => B.indexOf(n) * 6, low = joints[at("neck01") + 1], out = Math.abs(joints[at("upperarm01.L")]), to = Uint8Array.from(sw);
+  for (const side of ["L", "R"]) {
+    const arm = [B.indexOf(`upperarm01.${side}`), B.indexOf(`upperarm02.${side}`)], collar = B.indexOf(`clavicle.${side}`);
+    for (let i = 0; i < pos.length / 3; i++) {
+      const x = Math.abs(pos[i * 3]) / out; if (x > .98 || Math.abs(pos[i * 3 + 1] - low) > .09) continue; const all = [0, 1, 2, 3].map((c) => i * 4 + c); if (!all.some((o) => sw[o] && arm.includes(si[o]))) continue;
+      const on = all.find((o) => si[o] === collar && sw[o]) ?? all.find((o) => sw[o] && B[si[o]].startsWith("spine")); if (on === undefined) continue;
+      const t = Math.min(1, Math.max(0, (x - .42) / .56)), much = t * t * (3 - 2 * t); for (const o of all) if (arm.includes(si[o])) { const kept = Math.round(to[o] * much); to[on] += to[o] - kept; to[o] = kept; }
+    }
+  }
+  return to;
+};
