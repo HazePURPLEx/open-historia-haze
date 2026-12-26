@@ -53,6 +53,39 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // PoliticalMap/, Map/MapScene.jsx, runtime/ownedOnMap.js, runtime/regions/his/hisPlaces.js (docs/integration/one-map).
+  {
+    id: "2026-12-one-map",
+    kind: "major",
+    date: "2026-12-26",
+    banners: [{
+      theme: "oneMap",
+      title: "One map",
+      subtitle: "Political on top, the Atlas underneath",
+      lead: "The Atlas isn't a map of its own any more. It's the ground under the Political one, and one press turns it on or off.",
+      sections: [
+        { heading: "The same map, two looks", icon: "map", items: [
+          "Press Atlas and the sea, the hills and the streets come in under your map. Press Political and they go. You stay exactly where you are.",
+          "Countries, names, towns and wars are the same on both, in English.",
+          "Both go from the whole world down to a single street.",
+        ] },
+        { heading: "Where you are strong", icon: "flag", items: [
+          "A gold edge runs round every place you have a hold on: thin for a foothold, thicker where you're known, thick for a stronghold.",
+          "Where you have nothing, nothing is drawn.",
+        ] },
+        { heading: "What you own", icon: "star", items: [
+          "Look at a country and each region has one small label with what you have there. Go nearer and each thing stands on its own spot, with its own icon.",
+          "Press a home, a car or a business and it opens.",
+          "Press Yours for a list of what isn't on the map yet, and put it there with a press, on either look.",
+        ] },
+        { heading: "Quicker, and flat", icon: "gear", items: [
+          "Games open much sooner, and the Atlas moves more easily.",
+          "The Atlas lies flat with north at the top, so it no longer turns or tilts. The round Earth is still in Space.",
+        ] },
+      ],
+      button: "To the map",
+    }],
+  },
   // runtime/sceneRules.js.
   {
     id: "2026-12-advisor-reads-your-rules",
