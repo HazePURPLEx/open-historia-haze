@@ -69,6 +69,9 @@ export const washOf = (k, { land = null, stat = false } = {}) => (stat ? 0.92 - 
 export const STRONG_EDGE = Object.freeze({ country: [0, 1, 2, 3.2], region: [0, 1.3, 2.8, 5] });
 export const strongEdge = (step, { near = false, small = Infinity } = {}) => Math.max(0.8, (near ? STRONG_EDGE.region : STRONG_EDGE.country)[step] * Math.min(1, small / 85));
 
+// A picked place is gold while he can see it as a place; one that has outgrown the window goes back to its own colour, or there is nothing but gold (B-481).
+export const goldOf = (box, { k, width, height }) => 1 - between(0, Math.log2((Math.min(box[2] - box[0], box[3] - box[1]) * k) / Math.min(width, height)), 1);
+
 const seen = (box, { x, y, k, width, height }, margin = 0) => (box[2] - x) * k + width / 2 > -margin && (box[0] - x) * k + width / 2 < width + margin && (box[3] - y) * k + height / 2 > -margin && (box[1] - y) * k + height / 2 < height + margin;
 
 // A name in the space it has: as big as fits, on two lines where that is bigger, and not at all where it would be too small to read.
@@ -143,6 +146,7 @@ export const paint = (g, model, view, state) => {
   const shade = coloured?.shade || null, lit = (country) => (open ? country === open || beside.has(country.name) : !wars);
   const tint = (name, bright = true) => (recolour.has(name) ? (bright ? recolour.get(name) : mix(recolour.get(name), SEA, DIM)) : colourOf(model, name, bright));
   const staged = (shade ? null : scene?.staged(view, land)) || NOBODY_ELSE;
+  const gold = picked && !shade ? goldOf(picked.shape.box, view) : 1, pickedColour = gold === 1 ? PICKED : gold ? mix(PICKED, tint(picked.holder), 1 - gold) : tint(picked.holder);
   const hurtOnes = [...hurt.keys()].map((id) => model.province.get(id)).filter((province) => province && seen(province.shape.box, view));
 
   g.globalAlpha = wash;
@@ -220,7 +224,7 @@ export const paint = (g, model, view, state) => {
     const up = lift * (phone ? 5 : 8), path = landPath(picked.shape);
     if (ground) { g.strokeStyle = "#05080a"; g.lineWidth = 5 * px; g.stroke(path); }
     else { g.save(); g.translate(0, up * px * 0.8); g.fillStyle = g.strokeStyle = "#05080a"; g.lineWidth = 2 * px; g.fill(path); g.stroke(path); g.restore(); }
-    g.save(); if (!ground) { g.translate(0, -up * px * 0.5); g.fillStyle = shade ? shade(picked) : PICKED; g.fill(path); }
+    g.save(); if (!ground) { g.translate(0, -up * px * 0.5); g.fillStyle = shade ? shade(picked) : pickedColour; g.fill(path); }
     if (hurt.has(picked.id)) wounds(picked, path, Boolean(shade));
     g.strokeStyle = "#fff"; g.lineWidth = 2.2 * px; g.stroke(path); g.restore();
   }
@@ -248,15 +252,15 @@ export const paint = (g, model, view, state) => {
   // (The picked one's name first, then the ones with the most room: a name that would run into one of those is left for the pointer to tell.)
   const inside = [...off];
   if (open) for (const province of [...open.provinces].sort((a, b) => (b === picked) - (a === picked) || b.shape.name[2] - a.shape.name[2])) {
-    const mine = province === picked, struck = hurt.get(province.id), under = mine && !shade ? PICKED : shade ? shade(province) : "#000000", [x, y, half] = province.shape.name;
+    const mine = province === picked, struck = hurt.get(province.id), under = mine && !shade ? pickedColour : shade ? shade(province) : "#000000", [x, y, half] = province.shape.name;
     // (Where it is too small for its name and its mark both, the mark says more.)
     if (!mine && struck && half * view.k <= 17) { unnamed.add(province); continue; }
-    // (Where he is standing on its name, it goes above him.)
-    const over = him && Math.abs(him.y - y) * view.k < 14 && Math.abs(him.x - x) * view.k < Math.min(half * view.k, 60) + 6 ? 17 : 0;
+    // (Where he is standing on its name, it goes just above him.)
+    const down = him ? (y - him.y) * view.k : NaN, over = Math.abs(down) < 17 && Math.abs(him.x - x) * view.k < Math.min(half * view.k, 60) + 6 ? 17 + down : 0;
     // (Over the ground the picked one isn't gold, and where a stat's colour is thin its names are as on the hills.)
     const bare = ground && !(shade && wash > 0.75);
     g.fillStyle = !bare && !over && (shade || mine) && isBright(under) && !(struck && (struck.war || struck.damage > 45)) ? "#12171c" : "#fff";
-    if (!drawName(g, view, province.name, [x, y, half * 1.12], { most: 17, least: 8.5, weight: mine ? 800 : 600, lift: (mine && !ground ? lift * 4 : 0) + over, edge: bare, taken: inside })) unnamed.add(province);
+    if (!drawName(g, view, province.name, [x, y, half * 1.12], { most: 17, least: 8.5, weight: mine ? 800 : 600, lift: (mine && !ground ? lift * 4 : 0) + over, edge: bare || (mine && over > 0), taken: inside })) unnamed.add(province);
   } else if (view.k > PROVINCE_NAMES) for (const province of model.provinces) if (seen(province.shape.box, view)) {
     const [x, y, half] = province.shape.name;
     if (!drawName(g, view, province.name, [x, y, half * 0.8], { most: 13, least: 10, weight: 600, shade: ground ? 0.95 : 0.8, edge: ground || Boolean(shade), taken: spaces })) unnamed.add(province);
