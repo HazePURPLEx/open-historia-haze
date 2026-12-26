@@ -46,6 +46,7 @@ import { cityOf, doesIt, HEALS, hiddenOf, holdsOf, paceOf, wearsOf } from "./uni
 import { kmApart } from "./warLand.js";
 import { EFFORT, NEWS_MOST, normalizeFight, sideOf } from "./warFight.js";
 import { normalizeWarOrders } from "./warOrders.js";
+import { doorSays } from "./doorsSay.js";
 
 export { EFFORT, normalizeFight };
 
@@ -220,10 +221,12 @@ const noted = (fight, row) => ({ ...fight, news: [...fight.news, row].slice(-NEW
 const allies = (world, land, war, date, late = 0) => {
   const [attacker, defender] = leadsOf(war), inIt = new Set(membersOf(war).flat().map(fold));
   const bound = (who) => defendersOf(world, who).filter(({ via }) => !(via?.kind === "institution" && NO_PROMISE.has(via.id)));
+  // (His own attack, with a woman of his in an army who reaches them: their friends take longer to come, fourDoors.js.)
+  const slow = world?.web && (war.own === true || war.his === true) ? doorSays("friendsLater", world, defender) : 0;
   const theirs = new Set(bound(attacker).map(({ ally }) => fold(ally)));
   return bound(defender).filter(({ ally }) => !inIt.has(fold(ally)) && !theirs.has(fold(ally)) && homeOf(world, land, ally).ids.size).map(({ ally }) => {
     const near = [attacker, defender].some((who) => meet(world, land, ally, who));
-    return { who: ally, side: 1, from: addGameDays(date, late + (near ? 3 : 6 + Math.round((100 - armyOf(world, ally).reach) / 10))), size: near ? "large" : "medium" };
+    return { who: ally, side: 1, from: addGameDays(date, late + slow + (near ? 3 : 6 + Math.round((100 - armyOf(world, ally).reach) / 10))), size: near ? "large" : "medium" };
   }).filter(({ who }) => armyOf(world, who).size >= 1);
 };
 const begun = (world, land, war, date, { fresh = true, late = 0 } = {}) => {

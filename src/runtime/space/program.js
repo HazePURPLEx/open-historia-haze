@@ -19,6 +19,7 @@ import { baseOn, clean, fold, hasSpace, normalizeSpace, ROOM_AT_FIRST, satellite
 import { ENGINE_KEYS, journeyOf } from "./orbits.js";
 import { JOBS, PADS, PARTS, PLACE_KEYS, PLACES, placeSaid, SPACE_TECHS, spaceTechNamed } from "./places.js";
 import { hasYourStats, withReason } from "../yourStats.js";
+import { doorSays } from "../doorsSay.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const count = (value) => Math.round(value).toLocaleString("en-GB");
@@ -66,9 +67,9 @@ const makes = (world) => techAtWork(world).making.cost;
 const two = (value) => (value > 0 ? Number(value.toPrecision(3)) : 0);
 // (Fuel made on the Moon: going past it costs a quarter less.)
 const fuelled = (world, date) => normalizeSpace(world?.hisSpace).bases.some((base) => base.place === "moon" && baseOn(base, date)?.parts.water);
-const lift = (world, place, loads, date) => { const way = WAYS_UP[wayOf(world, date)]; return way.heavy * PLACES[place].hard * loads * (PLACES[place].near || !fuelled(world, date) ? 1 : 0.75); };
+const lift = (world, place, loads, date) => { const way = WAYS_UP[wayOf(world, date)]; return doorSays("ridesFree", world) ? 0 : way.heavy * PLACES[place].hard * loads * (PLACES[place].near || !fuelled(world, date) ? 1 : 0.75); };
 export const priceOf = {
-  satellites: (world, many, date) => { const way = WAYS_UP[wayOf(world, date)]; return two(many * (4e5 * makes(world) + way.each) + way.launch); },
+  satellites: (world, many, date) => { const way = WAYS_UP[wayOf(world, date)]; return two(many * (4e5 * makes(world) + (doorSays("ridesFree", world) ? 0 : way.each)) + (doorSays("ridesFree", world) ? 0 : way.launch)); },
   probe: (world, place, { home = false } = {}, date) => two(((6e6 * makes(world)) + lift(world, place, 1, date)) * (home ? 1.5 : 1)),
   crew: (world, place, people, date) => two((25e6 + 2e6 * people) * makes(world) + lift(world, place, 2, date)),
   base: (world, place, people, date) => two(({ orbit: 4e7, moon: 6e7, mars: 1.2e8 }[place] || 2e8) * makes(world) + 1e6 * people + lift(world, place, 3, date)),

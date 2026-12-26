@@ -24,6 +24,7 @@ import { MOMENTS, momentDue, momentNamed, momentTitle, momentTold } from "./mome
 import { cityOf } from "./countryLife.js";
 import { statsAtWork, withReason } from "./yourStats.js";
 import { fortuneOf, livingHomeOf, parseAmount, withMoneyIn, withMoneyOut, worthOf } from "./character.js";
+import { doorSays } from "./doorsSay.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -235,6 +236,8 @@ export const pressComing = (world, to) => {
   const due = press.filter((entry) => entry.status === "waiting" && entry.date && isGameDate(to) && diffGameDays(entry.date, to) >= 0).sort((a, b) => diffGameDays(b.date, a.date));
   // As known as each before it leaves him: one runs after another.
   let fame = fameOf(world);
+  // (A woman of his in fame, where he lives: fourDoors.js.)
+  const draws = doorSays("partyDraws", world);
   const ran = press.filter((entry) => entry.status === "out");
   return due.map((entry) => {
     const weight = weightOf(entry);
@@ -258,7 +261,7 @@ export const pressComing = (world, to) => {
     const after = Math.max(fame, Math.min(weight.to, fame + Math.max(verdict === "bad" ? 0 : share >= 0.5 ? 1 : 0, points)));
     const joins = app && canJoin(app);
     const users = !joins ? 0 : verdict === "bad" ? -Math.round(app.audience * 0.02 * share * (weight.buzz + 0.5)) : Math.round(weight.users * takeUp(app) * LIFT[verdict] * share * size * (entry.build && entry.kind !== "moment" ? 0.5 : 1));
-    const done = { entry, yes, verdict, users, fame: Math.round(after - fame), buzz: joins ? Math.round(weight.buzz * LIFT[verdict] * share * (entry.build && entry.kind !== "moment" ? 0.7 : 1) * 100) / 100 : 0, guests: entry.kind === "party" ? weight.guests : 0, connections: entry.kind === "party" ? Math.max(0, Math.round(weight.connections * share * (verdict === "bad" ? 0 : LIFT[verdict]))) : 0 };
+    const done = { entry, yes, verdict, users, fame: Math.round(after - fame), buzz: joins ? Math.round(weight.buzz * LIFT[verdict] * share * (entry.build && entry.kind !== "moment" ? 0.7 : 1) * 100) / 100 : 0, guests: entry.kind === "party" ? Math.round(weight.guests * draws) : 0, connections: entry.kind === "party" ? Math.max(0, Math.round(weight.connections * draws * share * (verdict === "bad" ? 0 : LIFT[verdict]))) : 0 };
     fame = after;
     ran.push({ ...entry, status: "out" });
     return done;
