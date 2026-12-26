@@ -264,8 +264,12 @@
    "Central Jutland": [1293309, 5.5, 42900],
    "Southern Denmark": [1211770, 6.3, 43400],
    "Zealand Region": [827499, 6.2, 32900],
-   "North Jutland": [585499, 6.2, 39600]
-  }
+   "North Jutland": [585499, 6.2, 39600],
+   "Greenland": [55847, 10.3, 35800],
+   "Faroe Islands": [49117, 3.4, 40700]
+  },
+  "Greenland": "people: 1 January 2016, Statistics Greenland (stat.gl, Population 2016); out: 2014, the same (Greenland in Figures 2016), the last found; made: 14,938.5 million kroner in 2015 (CEIC, from the World Bank) by its people, at 7.46 kroner to the euro",
+  "Faroe Islands": "people: 2016, World Bank (CEIC: 28,396 in the country and 20,721 in towns); out: 2016, estimate of the World Factbook; made: almost 14.9 billion kroner in 2015, Statistics Denmark (Statistical Yearbook 2017, Faroe Islands and Greenland) by its people, at 7.46 kroner to the euro"
  },
  "Slovakia": {
   "people": "1 January 2016, Eurostat, as Hungary's statistics office prints it for every region of the EU (https://www.ksh.hu/evkonyvek/2016/teruleti-statisztikai-evkonyv-2016/pdf/terstat_2016_9.pdf)",

@@ -1,6 +1,6 @@
 # Real regions for more countries (job 126, Claude J, 26 December 2026)
 
-Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12), Ukraine (24 oblasts and Kyiv City).** **Then Romania (8), Belgium (11), Greece (13), Portugal (7), Hungary (7), Austria (9), Bulgaria (6), the Czech Republic (13), Denmark (5, with Greenland and the Faroe Islands by the rule), Slovakia (4).** Next: Spain (Claude D); Sweden and Finland by county, from their own statistics offices; Belarus, Switzerland, Serbia, Norway, Ireland, Croatia and the smaller ones.
+Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12), Ukraine (24 oblasts and Kyiv City).** **Then Romania (8), Belgium (11), Greece (13), Portugal (7), Hungary (7), Austria (9), Bulgaria (6), the Czech Republic (13), Denmark (5, Greenland and the Faroe Islands), Slovakia (4).** Next: Spain (Claude D); Sweden and Finland by county, from their own statistics offices; Belarus, Switzerland, Serbia, Norway, Ireland, Croatia and the smaller ones.
 
 Where Eurostat has only regions nobody speaks of (Finland's "North and East", which hides Lapland), take the country's own counties.
 
@@ -9,6 +9,8 @@ Where Eurostat has only regions nobody speaks of (Finland's "North and East", wh
 ![Ukraine, Poland and the Netherlands](first-batch.webp)
 
 ![Romania, Belgium, Greece, Portugal, Hungary, Austria and Bulgaria](second-batch.webp)
+
+![The Czech Republic, Denmark and Slovakia](third-batch.webp)
 
 ## What he sees
 

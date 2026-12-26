@@ -9,11 +9,11 @@ test("each real country's provinces are the table's, one for one, with figures f
   for (const country of realCountries()) {
     const { provinces, capital } = realCountry(country), names = provinceTable().filter((one) => one.from === country).map((one) => one.name);
     // (Luhansk's product is only what was made in the part the government held, by everybody there: £371.)
-    // (The far islands of Britain, France, the Netherlands and Denmark go by the rule.)
+    // (The far islands of Britain, France and the Netherlands go by the rule.)
     assert.deepEqual(Object.keys(provinces).filter((name) => !names.includes(name)), [], country);
-    if (!["United Kingdom", "France", "Netherlands", "Denmark"].includes(country)) assert.equal(names.length, Object.keys(provinces).length, country);
+    if (!["United Kingdom", "France", "Netherlands"].includes(country)) assert.equal(names.length, Object.keys(provinces).length, country);
     assert.ok(provinces[capital], `${country}: ${capital}`);
-    for (const [name, one] of Object.entries(provinces)) assert.ok(one.people > 1e5 && one.out > 0 && one.out < 40 && one.made > 300 && one.towns, `${country}, ${name}`);
+    for (const [name, one] of Object.entries(provinces)) assert.ok(one.people > 4e4 && one.out > 0 && one.out < 40 && one.made > 300 && one.towns, `${country}, ${name}`);
   }
 });
 
