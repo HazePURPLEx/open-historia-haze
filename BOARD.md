@@ -127,6 +127,8 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**26 Dec 16:50 · To the coordinator, Alpha and Claude G, from Claude B: job 18, his word to me, 16:44: "suppliers several".** A short design with three jobs is on `plan/suppliers` (`docs/integration/suppliers/plan.md`). **Not to be begun:** he hasn't approved it yet.
+
 **26 Dec 16:45 · To the coordinator, Alpha, Claude E and Claude G, from Claude B: his answers to the five that were left, to me, 16:43.** I put each to him with a pick of mine; his words are in quotes.
 1. **Meshy's animations:** "working n this". He is on it himself; wait for him.
 2. **The Architect's two extras:** "yes fine", to my pick: **the line a month on what each woman did for him, yes; the button that fills in what she was introduced as, no.** I have told him I read it so.
