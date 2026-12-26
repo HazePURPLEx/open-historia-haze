@@ -110,7 +110,7 @@ const marksOf = () => ({ lines: { value: null }, aged: { value: 0 }, freckled: {
 // Where on a body its colour changes, from its own joints as it was made (metres; hers, his): `red` more blood, `c` a little lighter or darker, `s.a` more shine
 const BODIED = /* glsl */`
 #ifdef BODY
-  float bones_;
+  float bones_, throat_;
   float near3(vec3 p, vec3 at, vec3 wide) { vec3 q = (p - at) / wide; return exp(-dot(q, q)); }
   float along(vec3 p, vec3 a, vec3 b, float wide) { vec3 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0., 1.); return exp(-pow(distance(p, a + d * t) / wide, 2.)); }
   void bodied(vec3 rest, float him, float patch_, inout float red, inout vec3 c, inout vec4 s) {
@@ -144,9 +144,9 @@ export const skinMaterial = (maps, share, bars) => {
   if (!share) Object.assign(u, marksOf());
   return build({ roughness: .5, metalness: 0 }, {
     // vRest3: where this bit of skin is on the body as it was made (metres, before sliders and bones), for patterns that must stay put
-    behind: `#ifdef BODY\n${BEHIND("(beardy * .010 + .030 * up)")}\n#endif`, vhead: "varying vec3 vRest; uniform float scalp, edged; attribute float part, scalpy, beardy, edge; attribute vec3 rest; varying float vPart, vScalp, vBeard, vEdge; varying vec3 vRest3;\n#ifdef BODY\nuniform vec2 raised; uniform vec3 pit; attribute vec3 nail; varying vec3 vNail;\n#else\nuniform vec4 browAt; varying vec4 vOut;\n#endif\n", turn: `#ifndef BODY
+    behind: `#ifdef BODY\n${BEHIND("(max(tucked, min(beardy * 4., .63) * step(beardy, .2)) * .010 + .030 * up)")}\n#endif`, vhead: "varying vec3 vRest; uniform float scalp, edged; attribute float part, scalpy, beardy, edge; attribute vec3 rest; varying float vPart, vScalp, vBeard, vEdge; varying vec3 vRest3;\n#ifdef BODY\nuniform vec2 raised; uniform vec3 pit; attribute vec3 nail; varying vec3 vNail;\n#else\nuniform vec4 browAt; varying vec4 vOut;\n#endif\n", turn: `#ifndef BODY
  { vec3 o = rest - vec3(0., browAt.y + .02, browAt.z - .07); o.y = max(o.y, -.05); vOut = vec4(normalMatrix * qturn(dqR, normalize(o)), smoothstep(-.115, -.075, rest.y - browAt.y)); }
-#endif`, vertex: "vRest = position; vEdge = edge; vPart = part * 255.; vScalp = scalpy; vBeard = beardy; vRest3 = rest;\n#ifdef BODY\n vNail = nail; float up = beardy > 0. ? min(1., beardy * 2.2) * max(.3, position.x > 0. ? raised.x : raised.y) * (1. - smoothstep(.20, .30, distance(vec3(abs(position.x), position.yz), pit))) : 0.;   // (a lifted arm takes the skin of the shoulder along further than the cloth: it stays behind a collar and the edge of an armhole)\n transformed -= normal * (beardy * .0065 + .004 * up);\n#else\n transformed -= normal * smoothstep(.25, .95, scalpy) * step(.5, scalp) * mix(1., smoothstep(.58, .95, edge), min(edged, 1.)) * step(edged, 1.5) * .006;   // (the scalp draws in under hair, and not at its edge, where that would be seen, nor under hair cut close)\n#endif\n",
+#endif`, vertex: "vRest = position; vEdge = edge; vPart = part * 255.; vScalp = scalpy; vBeard = beardy; vRest3 = rest;\n#ifdef BODY\n vNail = nail; float lifted = position.x > 0. ? raised.x : raised.y, tucked = beardy < .2 ? beardy * mix(1., 6.4, lifted) : beardy, up = beardy > 0. ? min(1., tucked * 2.2) * max(.3, lifted) * (1. - smoothstep(.20, .30, distance(vec3(abs(position.x), position.yz), pit))) : 0.;   // (a lifted arm takes the skin of the shoulder along further than the cloth: it stays behind a collar and the edge of an armhole)\n transformed -= normal * (tucked * .0065 + .004 * up);\n#else\n transformed -= normal * smoothstep(.25, .95, scalpy) * step(.5, scalp) * mix(1., smoothstep(.58, .95, edge), min(edged, 1.)) * step(edged, 1.5) * .006;   // (the scalp draws in under hair, and not at its edge, where that would be seen, nor under hair cut close)\n#endif\n",
     head: "varying float vPart, vScalp, vBeard, vEdge; varying vec3 vRest3; uniform sampler2D skinA, skinB, skinC, skinD, skinM, brows, grain; uniform vec4 browAt; uniform vec2 own; uniform vec2 muscle; uniform vec4 paint; vec4 cMu, sD; float kMu, tight; uniform vec3 tone, hairTone, lipTone, lidTone; uniform vec4 parting; uniform float brow, scalp, beard; vec4 sA, sB; float inMouth, teeth, onScalp, mottle, thinSkin, rested;\n#ifdef BODY\n varying vec3 vNail; float reach(vec3 l) { return 1.; }\n#else\n varying vec4 vOut; float reach(vec3 l) { return mix(1., smoothstep(-.42, .10, dot(normalize(vOut.xyz), l)), vOut.w); }\n#endif\n" + HIDE + PORES + BODIED,
     colour: /* glsl */`
       #ifdef BODY
@@ -165,7 +165,7 @@ export const skinMaterial = (maps, share, bars) => {
 #endif
       { vec3 c = tone; float lum = dot(tone, vec3(.33)), red = (sA.g - .5) * 2., cool = red, deep = smoothstep(.50, .05, lum), him = browAt.w, palm = 0.; vec4 g1 = vec4(.5, .5, 0., 0.); float spots = 0.; thinSkin = 0.;
 #ifdef BODY
-        palm = vScalp;
+        palm = vScalp; throat_ = smoothstep(1.27, 1.34, vRest3.y - .1335 * him) * smoothstep(.21, .13, abs(vRest3.x)) * mix(.45, .95, deep); sA.r = mix(sA.r, .5, .8 * throat_); red = mix(red, .16, .8 * throat_); cool = mix(cool, 0., throat_);
 #endif
         onScalp = 0.;
         // the palest skin is still not white, and the darkest still has its own warm colour; the insides of the hands stay pale
@@ -175,7 +175,8 @@ export const skinMaterial = (maps, share, bars) => {
         // no skin is one flat colour: soft patches a thumb wide, a little redder or yellower, and a fine grain within them
         { float wide = pits(vRest3 * 55.).w - .5, fine = pits(vRest3 * 330. + 3.).w - .5, seen = smoothstep(.0045, .0012, length(fwidth(vRest3))); mottle = fine * seen; red += wide * .30; c *= 1. + .10 * mottle;
           // and the blood of a body is nearer the skin in some places than in others: knees, elbows, knuckles and fingertips, the tops of the shoulders, the chest under the throat, heels and toes
-          bones_ = 0.; if (him < .5) { bodied(vRest3, him, wide, red, c, sB); bones_ = boned(vRest3, him); }   /* (hers alone: he has been shown none of a man) */ c *= 1. + .040 * clamp(bones_, -5., 0.); sB.a *= 1. - mix(.17, .245, deep) * clamp(bones_, 0., 4.); bones_ *= mix(1., .60, deep); }   // (dark skin shows a bone by its shine, not by its shade: less of both there)
+          bones_ = 0.; if (him < .5) bodied(vRest3, him, wide, red, c, sB);   /* (hers alone: he has been shown none of a man's) */ bones_ = boned(vRest3, him); c *= 1. + .040 * clamp(bones_, -5., 0.); sB.a *= 1. - mix(.17, .245, deep) * clamp(bones_, 0., 4.); bones_ *= mix(1., .75, deep);
+          sB.a = mix(sB.a, .06, throat_); mottle *= 1. - .7 * throat_; }   // (the shine painted into the skin is in patches: on a throat, and on dark skin most, they looked like smears)
 #else
         { vec2 q = vec2(atan(vRest3.x, vRest3.z + .015) * .092, vRest3.y); g1 = texture2D(grain, q / .024 + own); vec4 g2 = texture2D(grain, q / .080 + own.yx); mottle = (g1.r - .5) * 1.4; float wide = (g2.g - .5) * 2.; red += wide * .15 * (1. + aged) + (g2.r - .5) * .12; c *= (1. + .085 * mottle) * (1. + .028 * wide); spots = g2.a; thinSkin = smoothstep(.066, .073, abs(vRest3.x)) * step(vScalp, .5); }
         c = mix(c, c * mix(mix(vec3(.80, .58, .42), vec3(.80, .66, .52), aged), vec3(.66, .60, .56), deep), spots * mix(.62, .36, deep) * (.30 + .70 * smoothstep(-.05, .35, red)) * (1. + .7 * aged));
@@ -243,6 +244,7 @@ export const skinMaterial = (maps, share, bars) => {
 #endif
         sB.a = min(1., sB.a + lip * .10 * paint.w + sD.g * paint.y * .10); tight = (.05 + .55 * smoothstep(.26, .80, sB.a)) * (1. - onScalp) * (1. - inMouth);
 #ifdef BODY
+        tight *= 1. - .85 * throat_;
         // a nail: smoother and rosier than the skin, pale at its root, and paler again where it stands free of the finger
         if (vNail.x > .5) { float v = vNail.y, u2 = vNail.z * vNail.z, soft_ = max(.02, fwidth(v)), bed = dot(c, vec3(.33)); vec3 n = mix(c * vec3(1.10, .90, .88), mix(vec3(.66, .40, .35), vec3(.36, .22, .19), deep), mix(.45, .22, him)); n = mix(n, n * 1.12 + .03, smoothstep(.16, .04, v - .06 * u2) * .8);
           n = mix(n, mix(vec3(.80, .71, .64), vec3(.62, .50, .43), deep), mix(.72, .38, him) * smoothstep(-soft_, soft_, v - .84 + .10 * u2)); c = n * mix(.86, 1., smoothstep(1.02, .82, abs(vNail.z))); }
@@ -252,7 +254,7 @@ export const skinMaterial = (maps, share, bars) => {
     end: "if (hideSet.w > 0.) outgoingLight += hideGlow * hideSet.w * (hideKind > 0 ? hideP.x * 1.1 : .22 * pow(1. - saturate(dot(normal, geometryViewDir)), 2.)) * (1. - max(inMouth, teeth));",
     normal: /* glsl */`{ vec2 s = (sB.rg - .5) * 2.;
 #ifdef BODY
- s += (cMu.rg - .5) * 1.2 * kMu;
+ s += (cMu.rg - .5) * 1.2 * kMu; s *= 1. - .75 * throat_;
 #else
  s *= 1. - .85 * rested; s += oldS.xy * 2.15;   // (faces: lines of age)
 #endif

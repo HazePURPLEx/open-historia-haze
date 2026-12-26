@@ -25,7 +25,8 @@ def main(key,path,*_):
         from find import find; found,unsure=find(P,N,U,I,C,R.get('_look')); found['size']=round(found['size']*(.974 if R['who']=='him' else 1),3); R={'bald':True,'slopes':.4,**found,**R}; print(key,'found:',json.dumps(found)); print(key,'not sure of:',', '.join(unsure) or 'nothing')
         if R.get('picture') and 'tone' not in R: R['tone']=toned(R)
         if 'tone' in R: R['skin']=bodyTone(R['tone'][1])
-    low,nz=R['neck']; ex,ey=R['eye']; W=C.shape[0]; big_=ex/.0308
+    low,nz=R['neck']; ex,ey=R['eye']; W=C.shape[0]; big_=ex/.0308; own='tex' in R
+    if own: P,N=straight(P,N,I,R['chin'],low,nz,ex); C,S,Q=bare(P,U,I,C,S,Q,R['chin'],low,ex)   # (what is set by hand has been looked at as it is)
     w=np.unique(np.round(P,5),axis=0,return_inverse=True)[1].ravel(); n=w.max()+1; V=np.zeros((n,3)); V[w]=P; NN=np.zeros((n,3)); np.add.at(NN,w,N); NN/=np.linalg.norm(NN,axis=1,keepdims=True)+1e-9; J=w[I]
     thin=np.zeros(n,bool); s=R.get('strands')
     if s:   # a lock is skin close behind skin that faces the other way
@@ -46,7 +47,7 @@ def main(key,path,*_):
     cv2.imwrite(OUT+f'{key}.head-c.webp',col,[cv2.IMWRITE_WEBP_QUALITY,90]); cv2.imwrite(OUT+f'{key}.head-n.webp',nor,[cv2.IMWRITE_WEBP_QUALITY,90])
     q=(p-[0,ey,nz])/ex; f=lambda x,y,wide=.25: float(q[(abs(q[:,0]-x)<wide)&(abs(q[:,1]-y)<.12)][:,2].max()); mx,my=R['mouth'][0]/ex,(R['mouth'][1]-ey)/ex; ch=(R['chin']-ey)/ex; no=q[(abs(q[:,0])<.4)&(q[:,1]<-.3)&(q[:,1]>my)]; lobe=[R['lobe'][0]/ex,(R['lobe'][1]-ey)/ex,(R['lobe'][2]-nz)/ex]
     k=Pack(); k.meta=dict(key=key,who=R['who'],size=R.get('size',1),bald=R.get('bald',False),skin=R['skin'],corner=[round(mx,3),round(my,3)],low=round((low-ey)/ex,3),at=dict(lips=[0,round(my,3),round(f(0,my),3)],chin=[0,round(ch+.25,3),round(f(0,ch+.25),3)],nose=[round(float(v),3) for v in no[no[:,2].argmax()]],forehead=[0,1.25,round(f(0,1.25),3)],crown=[0,round(float(q[:,1].max()),3),0],lobe=[round(v,3) for v in lobe],eye=[1,0,round(f(1,0),3)]))
-    k.meta['slopes']=R.get('slopes',1); k.meta.update({x:R[x] for x in('iris','eyes') if x in R}); dark=np.zeros(len(q),np.uint8)
+    k.meta['slopes']=R.get('slopes',1); k.meta.update(dict(lashes=1) if own else {}); k.meta.update({x:R[x] for x in('iris','eyes') if x in R}); dark=np.zeros(len(q),np.uint8)
     if R.get('nostrils'):   # Meshy left them the colour of skin: how shut in each corner there is, by looking out of it in all directions
         x0,y0,wide=R['nostrils']; near=(abs(abs(q[:,0])-x0/ex)<wide)&(abs(q[:,1]-(y0-ey)/ex)<wide)&(q[:,2]>f(0,-.9)-1.2); tri=q[T]; tri=tri[(abs(tri.mean(1)[:,0])<1)&(abs(tri.mean(1)[:,1]-(y0-ey)/ex)<1)&(tri.mean(1)[:,2]>2.5)]; g=np.arange(240)+.5; ph=np.arccos(1-2*g/240); th=np.pi*(1+5**.5)*g; D=np.c_[np.cos(th)*np.sin(ph),np.sin(th)*np.sin(ph),np.cos(ph)]; A,E1,E2=tri[:,0],tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]
         kk=np.unique(np.round(q,4),axis=0,return_inverse=True)[1].ravel(); ns=np.zeros((kk.max()+1,3)); np.add.at(ns,kk,nn); ns/=np.linalg.norm(ns,axis=1,keepdims=True)+1e-9
@@ -55,12 +56,33 @@ def main(key,path,*_):
         print('nostrils:',near.sum(),'corners near,',(dark>128).sum(),'dark')
     if R.get('nostrils'): k.add('dark',dark)
     o=np.arange(len(q)); k.add('pos',q[o],'q16',4e-4); k.add('nor',np.round(nn*127).astype(np.int8)); k.add('uv',np.round(uv*65535).astype(np.uint16)); k.add('I',T,'tri'); size=k.save(OUT+f'{key}.head.bin'); print(key,len(q),'points',len(T),'triangles; bytes',size,*(os.path.getsize(OUT+f'{key}.head-{x}.webp') for x in 'cn')); print(json.dumps(k.meta)); from lids import add; add(key)
+def straight(P,N,I,chin,low,nz,u):
+    """A neck that goes over into the shoulders (or the top) before it is long enough for ours: what stands out from it at the sides, front and back is laid down along it, so that it goes straight on to the cut."""
+    x,z=P[:,0],P[:,2]-nz; r=np.hypot(x,z); n=72; a=np.arctan2(x,z)/(2*np.pi)*n; B=np.round(a).astype(int)%n; ys=np.arange(chin+.55*u,low-.3*u,-.06*u); far=np.full((len(ys),n),np.nan); near=(P[:,1]<chin+.6*u)&(P[:,1]>low-.5*u)&(r<4*u)
+    for i,y in enumerate(ys):
+        k=np.where(near&(abs(P[:,1]-y)<.05*u))[0]; o=np.full(n,-1.); np.maximum.at(o,B[k],r[k]); o[(y>chin-.25*u)&(abs((np.arange(n)+n//2)%n-n//2)<n*.27)]=-1; far[i]=np.where(o>0,o,np.nan)   # (at the back from as high as the ears, in front from under the chin)
+    far=np.where(np.isnan(far),9e9,far); at=far.argmin(0); r0=far[at,np.arange(n)]; y0=ys[at]; bad=r0>8e9; r0[bad]=np.median(r0[~bad]); y0[bad]=np.median(y0[~bad]); blur=lambda v: sum(np.roll(v,j)*w for j,w in zip(range(-3,4),(1,3,6,7,6,3,1)))/27; r0,y0=blur(blur(r0)),blur(blur(y0)); f=np.floor(a).astype(int); g=a-f; look=lambda v: v[f%n]*(1-g)+v[(f+1)%n]*g; R0,Y0=look(r0)*1.03,look(y0)
+    e=np.where(P[:,1]<Y0,np.maximum(0,r-R0),0); q=np.where(e>0,R0/np.maximum(r,1e-9),1); P=P.copy(); P[:,1]-=e; P[:,0]*=q; P[:,2]=nz+z*q; w=np.clip(e/(.25*u),0,1)[:,None]*.9; N=N*(1-w)+np.c_[x/np.maximum(r,1e-9),np.zeros(len(x)),z/np.maximum(r,1e-9)]*w; N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9; print('neck: laid down along it,',int((e>0).sum()),'corners; it is narrowest',round(float((chin-np.median(y0))/u),2),'below the chin'); return P,N
+def bare(P,U,I,C,S,Q,chin,low,u):
+    """Where the top still lies on the neck above the cut, skin like that beside it is painted over it. Cloth: with far less colour in it than the skin of the neck."""
+    W=C.shape[0]; px=(U%1.0000001*W).astype(int).clip(0,W-1); small=cv2.blur(C,(5,5))[px[:,1],px[:,0]].astype(float); sat=(small[:,2]-small[:,0])/np.maximum(small[:,2],1); zone=(P[:,1]<chin-.1*u)&(P[:,1]>low-.35*u)&(abs(P[:,0])<3*u); top=zone&(P[:,1]>chin-.8*u); usual=np.median(sat[top]); c=zone&((sat<.6*usual)|(small.sum(1)<.45*np.median(small[top].sum(1)))); print('cloth on the neck:',int(c.sum()),'corners')
+    if not c.any(): return C,S,Q
+    seen=cKDTree(P[c]); d=np.full(len(P),9.*u); d[zone]=seen.query(P[zone])[0]; on=d<.16*u; skin=zone&(d>.19*u)&(d<1.2*u); t=cKDTree(P[skin]); k=np.where(on)[0]; dist,j=t.query(P[k],k=60); col=np.zeros((len(P),3)); col[k]=np.median(small[skin][j],1); C,S,Q=C.copy(),S.copy(),Q.copy(); rough=np.median((Q if Q.shape[0]==W else cv2.resize(Q,(W,W)))[px[skin,1],px[skin,0]],0); Q=Q if Q.shape[0]==W else cv2.resize(Q,(W,W))
+    # (its edge goes over softly, by how far each corner is from the cloth)
+    m=np.clip((.16*u-d)/(.07*u),0,1); rnd=np.random.default_rng(1); grain=cv2.GaussianBlur(rnd.normal(0,1,(W,W)).astype(np.float32),(0,0),1.6)*3.2
+    for f in np.where(on[I].any(1)&zone[I].all(1))[0]:
+        v=I[f]; a=U[v]%1.0000001*W-.5; x0,y0=np.floor(a.min(0)).astype(int)-1; x1,y1=np.ceil(a.max(0)).astype(int)+2; x0,y0=max(x0,0),max(y0,0); x1,y1=min(x1,W),min(y1,W); D=(a[1,1]-a[2,1])*(a[0,0]-a[2,0])+(a[2,0]-a[1,0])*(a[0,1]-a[2,1])
+        if abs(D)<1e-9 or x1<=x0 or y1<=y0: continue
+        Y,X=np.mgrid[y0:y1,x0:x1]; l0=((a[1,1]-a[2,1])*(X-a[2,0])+(a[2,0]-a[1,0])*(Y-a[2,1]))/D; l1=((a[2,1]-a[0,1])*(X-a[2,0])+(a[0,0]-a[2,0])*(Y-a[2,1]))/D; L=np.stack([l0,l1,1-l0-l1],-1); e=1.5/max(1,abs(D)**.5); ok=(L>-e).all(-1)
+        if not ok.any(): continue
+        L=L[ok]; w=(L@m[v]).clip(0,1)[:,None]; own=col[v].copy(); has=on[v]; own[~has]=own[has].mean(0); paint=L@own+grain[y0:y1,x0:x1][ok][:,None]; A=C[y0:y1,x0:x1]; A[ok]=(A[ok]*(1-w)+paint*w).clip(0,255); A=S[y0:y1,x0:x1]; A[ok]=A[ok]*(1-w)+np.array([255,128,128])*w; A=Q[y0:y1,x0:x1]; A[ok]=A[ok]*(1-w)+rough*w
+    return C,S,Q
 def bodyTone(rgb):
     """The colour our own body has to have beside a picture whose skin has this one (as it is with Sophie's)."""
     from find import lin,srgb,hexa; return hexa(srgb(lin(np.array([0xe3,0xb9,0xa6])/255)*lin(np.array(rgb)/255)/lin(np.array([221,173,150])/255))*255)
 def toned(R):
     """Meshy often makes skin darker than the picture it was given. With that picture beside the file: from the one colour to the other."""
-    m=cv2.resize(cv2.imread(R['picture']),(512,512))[...,::-1].reshape(-1,3).astype(float); r,g,b=m.T; s=(r>g+14)&(g>b)&(r>45)&(r-b>.16*r)&(r-b<.52*r); p=np.median(m[s],0) if s.mean()>.05 else None; own=R['tex']; return [own,[round(float(v),1) for v in np.array(p)]] if p is not None and p.sum()>sum(own)*1.02 else [own,own]
+    m=cv2.resize(cv2.imread(R['picture']),(512,512))[...,::-1].reshape(-1,3).astype(float); r,g,b=m.T; s=(r>g+14)&(g>b)&(r>45)&(r-b>.16*r)&(r-b<.68*r); p=np.median(m[s],0) if s.mean()>.05 else None; own=R['tex']; return [own,[round(float(v),1) for v in np.array(p)]] if p is not None and p.sum()>sum(own)*1.02 else [own,own]
 def rounder(P,N,U,T,w,V,NN):
     """Every triangle becomes four, and the new corners go out to where the skin would be, by how it is turned at both ends. The seams of the picture stay shut."""
     E=np.sort(np.r_[T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]],1); e,inv=np.unique(E,axis=0,return_inverse=True); inv=inv.ravel(); a,b=w[e[:,0]],w[e[:,1]]; na,nb=NN[a],NN[b]; pa,pb=V[a],V[b]; m=(pa+pb)/2; dot=lambda x,y:(x*y).sum(1,keepdims=True)

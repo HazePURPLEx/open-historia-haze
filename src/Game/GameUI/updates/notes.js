@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/people/nape.js (docs/integration/looks-130/necks.md).
+  {
+    id: "2026-12-better-necks",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Better necks, and clothes that lie on the shoulders",
+      items: [
+        "Everybody's neck slopes into the shoulders now, men's and women's, instead of standing up straight out of them.",
+        "Women's necks are a little shorter and fuller, and everybody is as tall as before. That goes for the people you've saved too.",
+        "Dark skin no longer has pale smears on the throat.",
+        "Tops and dresses lie on the shoulders beside the neck, with no dark gap under the edge.",
+        "A third whole head for a woman: Amara. She is in the look editor, under Body, Face, Whose head.",
+      ],
+    }],
+  },
   // SceneMaker/js/people/pillow.js (docs/integration/looks-130/trial-pillow.md).
   {
     id: "2026-12-hair-in-bed",
