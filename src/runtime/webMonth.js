@@ -38,7 +38,7 @@ const pieces = (world, date) => normalizePress(world?.deals?.press).filter((one)
 const DID = {
   police: (world, her, { date }) => {
     const lost = hits(world, her, date).filter((hit) => lately(hit.lost, date)).map((hit) => ({ name: hit.country, says: "has no warrant for you any more" }));
-    return [...lost, ...hits(world, her, date).filter((hit) => /found nobody$/.test(hit.what || "") && lately(hit.date, date)).map((hit) => ({ name: hit.country, says: "sent its police to your marches, and they found nobody" }))];
+    return [...lost, ...hits(world, her, date).filter((hit) => hit.missed && lately(hit.date, date)).map((hit) => ({ name: hit.country, says: "sent its police to your marches, and they found nobody" }))];
   },
   fame: (world, her, { date }) => {
     if (!worksIn(her, homeSpot(world))) return [];

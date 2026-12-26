@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { SYSTEMS } from "../../runtime/net/numbers.js";
 import { netView } from "../../runtime/net/view.js";
 import { provinceTable } from "../../runtime/regions/provinces.js";
-import { readShapes } from "./geometry.js";
+import { latOf, lngOf, readShapes } from "./geometry.js";
 import { buildModel, provinceAt } from "./model.js";
 import { opensAt, ringSize, standsIn } from "./netLayer.js";
 import { netPlaces, partOf, setApart, townPressed, wireOf } from "./netPlaces.js";
@@ -176,6 +176,14 @@ test("a country he opens has its six marks, gold where it is his; another countr
   const { x, y } = places.countries.get("San Marino").hub, px = (x - map.view.x) * map.view.k + 683 + 4, py = (y - map.view.y) * map.view.k + 425;
   heard.pointerdown({ pointerId: 1, pointerType: "mouse", button: 0, clientX: px, clientY: py }); heard.pointerup({ pointerId: 1, pointerType: "mouse", clientX: px, clientY: py });
   assert.equal(model.province.get(clicks.at(-1)).holder, "San Marino");
+}));
+
+test("a data centre in a city one of the six is in stands beside its picture, and on its city everywhere else", () => byHand(({ map, under, tick }) => {
+  map.flyTo(model.country.get("Italy").main, 0.9); for (let n = 0; n < 40; n += 1) tick();
+  const { sites } = places.countries.get("Italy"), inCity = { at: [lngOf(sites[0].x), latOf(sites[0].y)] };
+  const rack = (into) => { map.show({ net: { servers: [inCity], home: null, countries: new Map() }, into }); under.calls.length = 0; map.draw(); tick(); const [, left, top, wide] = under.calls.filter(([key]) => key === "strokeRect").at(-1); return [left + wide / 2, top + wide / 2]; };
+  const [x, y] = [(sites[0].x - map.view.x) * map.view.k + map.view.width / 2, (sites[0].y - map.view.y) * map.view.k + map.view.height / 2];
+  assert.ok(Math.hypot(rack("")[0] - x, rack("")[1] - y) < 1, "on its city"); const moved = Math.hypot(rack("Italy")[0] - x, rack("Italy")[1] - y); assert.ok(moved > 10 && moved < 40, `beside it, ${moved}`);
 }));
 
 test("a town he presses: the one that matters most near there, else the country's nearest; none at sea", () => {
