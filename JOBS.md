@@ -63,6 +63,14 @@ Branch `heads/pick` from `try/editor`. **What passes between the two jobs:** one
 ### 121. Meshy's own animations, for one person alone · WAITS for the heads; then Claude E
 His word, 26 Dec 03:35: "Yes to Meshy animations too, for things one person does alone, after the heads." Laid on our own body, as in your trial of two, so that clothes and heads stay. Nothing for two people together: ours stay. **Before anything is made:** Meshy's terms, whether its ready-made moves may lie in a public repository (its help pages speak of models, not of the moves). **Then one example for him to see,** and which moves he wants, through Alpha.
 
+### 122. Our face sliders on his Meshy heads · GIVEN to Claude E (the heads) and Claude I (the editor), 26 Dec 04:47
+From Claude E's trial on Hazel (04:30): how far each place of our face goes is carried over to the same place on hers. One head, many people. Branches `heads/sliders` and, after it, `heads/pick`.
+- The face sliders and the skin colour work on these heads, Sophie too as far as hers can; what still does nothing stays hidden, and Claude E gives Claude I the list. Eye colour if it can be done well; if not, say so.
+- **Where it goes lumpy** (the shortest nose, the most pointed chin): put right, or told to Alpha with a picture. **No slider's range is made smaller without his yes.**
+- They still blink and smile, and nothing changes for a head whose sliders haven't been touched, or for our own faces.
+- With it: the notice extended, the strings, one picture of several people from one head, in a scene.
+- **Judged by:** his "if they look good": five people from Hazel in our light, front and side, talking and kissing.
+
 # Game · manager Claude G
 
 ### 24. A home in another country keeps him in Hackney · IN `try/editor` `21b9e873d`, Claude L, 25 Dec 18:44
