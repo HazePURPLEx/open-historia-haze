@@ -84,6 +84,11 @@ const NEW_UPDATES = [
           "Politics, media, fame and the law: more votes, a fairer press, bigger parties, and seized things handed back.",
           "Money, business, crime, an army and science: better loans, more sales, cheaper boroughs, faster research.",
         ] },
+        { heading: "At home, and from behind", icon: "moon", items: [
+          "Tell your wife or a girlfriend about your web. How she takes it is hers, and once she's on board she covers for you, brings friends or comes along.",
+          "Help up somebody who is nobody special, into any class, or let her run something of yours.",
+          "With politics and five more doors open all over a country, take it from behind. Somebody else leads it in name, and nobody knows.",
+        ] },
         { heading: "The House", icon: "flag", items: [
           "Give a woman of yours in politics a seat. She votes as you ask, always, and brings friends.",
           "Any of them can bring a law, or a government's fall. It's voted on two weeks later, and what passes is law.",

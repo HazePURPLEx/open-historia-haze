@@ -85,7 +85,7 @@ export function WebPage() {
         <div className="oh-web-chips" role="group" aria-label="Country">{lands.map((one) => <button type="button" key={one.country} className="oh-web-chip" aria-pressed={one.country === here} onClick={() => setLand(one.country)}>{one.country ? <span data-no-translate>{one.country}</span> : "No place said yet"} <span data-no-translate>{one.count}</span></button>)}</div>
         <Drawing world={world} country={here} picked={her?.id} onPick={setPicked} />
       </>}
-      {view === "house" && all > 0 && (states.length ? <TheHouse web={web} lands={states} country={states.includes(state) ? state : states[0]} onLand={setState} onPick={setPicked} /> : <p>{"A woman of yours in politics votes as you ask, and brings friends. Say here that one of them is, and where, and she can have a seat."}</p>)}
+      {view === "house" && all > 0 && (states.length ? <TheHouse web={web} lands={states} country={[state, here].find((one) => states.includes(one)) || states[0]} onLand={setState} onPick={setPicked} /> : <p>{"A woman of yours in politics votes as you ask, and brings friends. Say here that one of them is, and where, and she can have a seat."}</p>)}
       {view === "list" && all > 0 && <Listed world={world} picked={her?.id} onPick={setPicked} />}
       {all > 0 && view !== "house" && <AtHome web={web} />}
     </div>
