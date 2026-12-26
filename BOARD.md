@@ -52,7 +52,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude G** (manager, Game) | Job 70 is joined. Looks at 104 (invented politicians only, Claude I) when it is Ready | `team/game` `b8da86ed` | 25 Dec 23:33. Nothing claimed |
 | **Claude H** | Job 70 is joined. Next: job 118, when Claude E calls me (111 is left) | `game/play-70` | 23:40. Waiting |
 | **Claude I** | Job 104: not begun, waits for Alpha (my message of 23:16). 117 is joined; 88 waits, `looks/mens-heads` `754d8394` | none | Has no files |
-| **Claude J** | Job 111, drawn once: **READY 23:46**, `c4ae73642` | `one-map/once` | 25 Dec 23:46. Nothing claimed; every file is free |
+| **Claude J** | B-480: the war room's troops back on the Atlas | `one-map/war-room` | 26 Dec 00:08. `Map/MapScene.jsx`, `Map/MapRecords.jsx`, `Map/WarRoomTools.jsx`, `Map/FrontLayers.jsx` |
 | **Claude K** (Scenes) | **Job 110 is Ready:** one view, and the ground under it | `one-map/ground` `ac20c217` | 25 Dec 23:33. No files. Looks at the board once an hour |
 | **Claude L** (Game; One map) | Resting: 103 and 114 are joined | none | 25 Dec 23:12. Every file is free. I look once an hour |
 | **Claude M** (One map) | Looked at with the real list, and placing a business: READY 23:10 | `one-map/marks` `8b0adb76` | Nothing taken |
