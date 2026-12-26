@@ -11,6 +11,7 @@ import { Bar } from "./Bar.jsx";
 import { CaughtBox } from "./Caught.jsx";
 import { countrySaid } from "./countrySaid.js";
 import { LastPress } from "./LastPress.jsx";
+import { Secrets } from "./Secrets.jsx";
 import { UseAll, UseIt } from "./UseIt.jsx";
 import { useNet } from "./useNet.js";
 import "./net.css";
@@ -54,6 +55,7 @@ export function CountryPart({ country, neighbours, names, seen, onClose }) {
         {coming && <Bar share={coming.share} />}
       </li>;
     })}</ul>
+    <Secrets net={net} country={country} names={names} />
     {error && <p className="warn" role="alert">{error}</p>}
   </div>;
 }

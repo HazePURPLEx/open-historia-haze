@@ -12,7 +12,7 @@ import { addGameDays, diffGameDays, isGameDate } from "../gameDates.js";
 import { intelligenceOf } from "../spycraft.js";
 import { KEEPER, netAis } from "./ais.js";
 import { clean, fold, going, hasNet, normalizeNet, pointed } from "./kept.js";
-import { BESIDE, BUSY, CAUGHT, DATA_CENTRE, MONTH, NOTICE, ORDINARY, STRENGTH, SYSTEMS, USES } from "./numbers.js";
+import { BESIDE, BUSY, CAUGHT, DATA_CENTRE, MONTH, NOTICE, ORDINARY, SECRETS, STRENGTH, SYSTEMS, USES } from "./numbers.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const has = (country, system) => Object.hasOwn(country.held, system);
@@ -71,7 +71,8 @@ const joined = (world, countries) => countries.reduce((all, one) => {
   const now = fold(countryNow(world, one.name)), at = now ? all.findIndex((other) => fold(countryNow(world, other.name)) === now) : -1;
   if (at < 0) return [...all, one];
   const old = all[at], held = { ...one.held, ...old.held };
-  const both = { ...holding({ ...old, at: { ...one.at, ...old.at } }, held), coming: [...old.coming, ...one.coming.filter((each) => !old.coming.some((other) => other.system === each.system))].filter((each) => !Object.hasOwn(held, each.system)), notice: Math.max(old.notice, one.notice), caught: old.caught || one.caught };
+  const secrets = old.secrets && one.secrets ? { secrets: { days: old.secrets.days + one.secrets.days, used: old.secrets.used + one.secrets.used, over: [...list(old.secrets.over), ...list(one.secrets.over)] } } : old.secrets || one.secrets ? { secrets: old.secrets || one.secrets } : {};
+  const both = { ...holding({ ...old, at: { ...one.at, ...old.at } }, held), ...secrets, coming: [...old.coming, ...one.coming.filter((each) => !old.coming.some((other) => other.system === each.system))].filter((each) => !Object.hasOwn(held, each.system)), notice: Math.max(old.notice, one.notice), caught: old.caught || one.caught };
   return all.map((other) => (other === old ? both : other));
 }, []);
 
@@ -96,6 +97,8 @@ export const netOn = (world, date, { stop = null, unseen = false } = {}) => {
       if (!name) continue;
       // (Counted before today's arrivals: a system that is his today is put to nothing yet.)
       const runs = Object.values(one.held).filter((use) => use === "siphon").length;
+      const heard = SECRETS.from.filter((system) => one.held[system] === "siphon").length;
+      if (heard) one = { ...one, secrets: { used: 0, ...one.secrets, days: (one.secrets?.days || 0) + heard } };
       const come = one.coming.filter((each) => diffGameDays(each.done, today) >= 0);
       if (come.length) {
         one = { ...one, held: { ...one.held, ...Object.fromEntries(come.map((each) => [each.system, ""])) }, coming: one.coming.filter((each) => !come.includes(each)) };

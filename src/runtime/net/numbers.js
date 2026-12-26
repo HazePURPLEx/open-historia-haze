@@ -53,3 +53,5 @@ export const BANKS = Object.freeze({ aMonth: 3.22e-6, each: 1000 });
 export const NEWS = Object.freeze({ support: Object.freeze({ leader: 20, trust: 8 }), vote: 3, readers: 0.25 });
 // What he hears on a country's phones: what is `ahead` in days (its votes however far off), and how many of each at most.
 export const PHONES = Object.freeze({ ahead: 60, votes: 3, sides: 3, wants: 3, fears: 2 });
+// Secrets: how many each of these brings a month from a country he siphons it in, and what one is sold for, in pounds.
+export const SECRETS = Object.freeze({ from: Object.freeze(["cameras", "phones"]), aMonth: 1, price: 1e6 });

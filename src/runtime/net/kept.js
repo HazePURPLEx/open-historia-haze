@@ -12,12 +12,14 @@
 //                         use that is pointed at something. A system with nothing there isn't in it, and `at` isn't there where none is
 //                caught   null, or { system, since, on, how }: they have been after him since then, and on that day take that system back
 //                         how   "" he has not answered   "hold" servers keep them out   "quiet" nothing of his runs there
+//                secrets  { days, used, over: [names] }: the days his cameras and phones there have been siphoned, added up, how many secrets of them he has
+//                         used or sold, and whom he used one on (secrets.js). Not there where he has listened to nobody
 //   on         the day all of it stands at
 //
 // Everything after `on` is worked out from it (program.js netOn), so one long skip and many short ones come to the same, and a record an
 // undo has put back, which stands at an earlier day, catches up by itself. Nothing of it is told to the AI. Pure.
 import { diffGameDays, formatGameDateReadable, isGameDate } from "../gameDates.js";
-import { NOTICE, SYSTEMS, USES } from "./numbers.js";
+import { MONTH, NOTICE, SECRETS, SYSTEMS, USES } from "./numbers.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const record = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
@@ -38,16 +40,20 @@ export const pointed = (at, held) => {
   return Object.keys(kept).length ? { at: kept } : {};
 };
 const caughtOf = (raw) => (SYSTEMS.includes(raw?.system) && day(raw.on) ? { system: raw.system, since: day(raw.since) || raw.on, on: raw.on, how: ["hold", "quiet"].includes(raw.how) ? raw.how : "" } : null);
+const wholeOf = (value) => Math.max(0, Math.floor(Number(value) || 0));
+const secretsOf = (raw) => { const days = wholeOf(raw?.days), over = unique(list(raw?.over).map((one) => clean(one)).filter(Boolean), fold); return days ? { secrets: { days, used: wholeOf(raw.used), ...(over.length ? { over } : {}) } } : {}; };
+// How many he has of a country and hasn't used.
+export const secretsIn = (one) => (one?.secrets ? Math.max(0, Math.floor((one.secrets.days * SECRETS.aMonth) / MONTH) - one.secrets.used) : 0);
 const countryOf = (raw) => {
   const name = clean(raw?.name), kept = record(raw?.held);
   if (!name) return null;
   const held = Object.fromEntries(SYSTEMS.filter((system) => Object.hasOwn(kept, system)).map((system) => [system, USES.includes(kept[system]) ? kept[system] : ""]));
   const coming = unique(list(raw.coming).map(comingOf).filter((one) => one && !Object.hasOwn(held, one.system)), (one) => one.system);
   // (Notice as it is, parts and all: rounded here, a skip cut in two would come to something else.)
-  return { name, held, coming, notice: Math.max(0, Math.min(NOTICE.most, Number(raw.notice) || 0)), ...pointed(raw.at, held), caught: caughtOf(raw.caught) };
+  return { name, held, coming, notice: Math.max(0, Math.min(NOTICE.most, Number(raw.notice) || 0)), ...pointed(raw.at, held), ...secretsOf(raw.secrets), caught: caughtOf(raw.caught) };
 };
 // Whether there is anything to keep of a country.
-export const going = (one) => Object.keys(one.held).length > 0 || one.coming.length > 0 || one.notice > 0 || Boolean(one.caught);
+export const going = (one) => Object.keys(one.held).length > 0 || one.coming.length > 0 || one.notice > 0 || Boolean(one.caught) || Boolean(one.secrets);
 
 const seen = new WeakMap();
 export const normalizeNet = (raw) => {
@@ -97,6 +103,10 @@ export const netMoved = (before, after) => {
       else if (wasComing && !comes && !has) tell(system, (what) => `the break-in on ${what} stopped`);
     }
     for (const { wordsOf, systems } of alike.values()) say(wordsOf(systemsSaid(systems)));
+    const more = secretsIn(next) - secretsIn(old), over = (next.secrets?.over || []).filter((who) => !(old.secrets?.over || []).includes(who));
+    if (over.length) say(`a secret used on ${and(over)}`);
+    else if ((next.secrets?.used || 0) > (old.secrets?.used || 0)) say("a secret sold");
+    else if (more > 0) say(more === 1 ? "one more secret" : `${more} more secrets`);
     if (next.caught && !old.caught) say(`they caught you, and take ${systemSaid(next.caught.system)} back on ${formatGameDateReadable(next.caught.on, "D MMMM YYYY")}`);
     else if (next.caught && next.caught.how !== old.caught.how) say(next.caught.how === "hold" ? "your servers are holding them off" : next.caught.how === "quiet" ? "you went quiet" : "they are after you again");
     else if (old.caught && !next.caught) say("they are no longer after you");
