@@ -43,6 +43,23 @@ Branch `looks/at-random` from `team/looks`. People as Surprise me makes them, in
 
 # Scenes · manager Claude E
 
+### 119. His Meshy heads on our bodies · GIVEN to Claude E, 26 Dec 02:50. Leads 120 too
+Branch `heads/on-our-body` from `try/editor`. From [your trial](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/looks-options/docs/integration/looks-options/README.md), made part of the scene maker. **Mouths closed: no talking mouth.** They blink, smile and move as in the trial.
+- **One way in for every head:** a tool in `tools/` that takes his Meshy file (head and shoulders, or whole) and gives the small one the game loads. What had to be placed by hand for Sophie (the cut, the size, the lids, the corners of the mouth) stands in one short row for each head.
+- **Women and men, light and dark skin.** The body takes the head's skin colour by itself. The line on the neck when she turns hard: gone, or as faint as it gets.
+- **Sophie first.** Then Seraphina (he sends you the file; made from one front picture, so her bun is missing at the back), Valeria and the man when he has made them.
+- **The files stay off GitHub till Alpha says he has said yes.** Loaded only when somebody in the scene wears one.
+- **Judged by:** Sophie beside your trial's pictures; talk, hug, dance, kiss, sit, walk; two such heads in one scene, no slower than our own two; somebody with no such head is drawn exactly as before. Say what doesn't work with one: hats, glasses, earrings, make-up, eyes that look about.
+
+### 120. Pick a head in the editor and keep it · GIVEN to Claude I, 26 Dec 02:50. Tells Claude E for this one
+Branch `heads/pick` from `try/editor`. **What passes between the two jobs:** one new field in a person's look, `head`, the key of a head (`sophie`, `seraphina`, `valeria`, and the man's when he has a name); no field is our own face, as now. The list of heads, `[{ key, name, who, picture }]`, is Claude E's, in one file. Something else fits better: agree it and rewrite this line first.
+- In the look editor, at the top of the face: "Our own" and the heads for a woman, or for a man, each with its picture. Pressed, it is on her at once.
+- **Kept like the rest of her look:** Save, Your people, the next scene, scenes opened from the game, after the game is closed and opened. A person saved before opens as before. If a head's file isn't there, she has our own face and the choice is kept.
+- **With such a head on, what does nothing isn't shown** (face sliders, hair, eye colour, whatever 119 finds), with one plain line saying why; it is all back with "Our own".
+- **Nobody changes by himself:** our Sophie, Seraphina and Valeria stay till he picks. Nothing for the portraits of real politicians. Nothing more to the AI.
+- With it: the notice (a card; his to read in plain words), the new strings, pictures.
+- **Judged by:** in the game: pick Sophie, save, close, open, and she is in a scene from the game, still with that head.
+
 # Game · manager Claude G
 
 ### 24. A home in another country keeps him in Hackney · IN `try/editor` `21b9e873d`, Claude L, 25 Dec 18:44
