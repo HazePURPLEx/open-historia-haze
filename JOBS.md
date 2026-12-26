@@ -139,8 +139,8 @@ Branch `game/small-yes`, from `team/game`. **83:** a brand-new player gets none 
 ### 18. The next step of the criminal path · WAITS for the owner: what is "supply"?
 Alpha, 26 Dec: dealers, rackets and the girls ARE built (`turf/trade.js`, 25 Dec) and in the client; this entry was out of date. Not built: where the drugs come from. He has been asked. Not to be started.
 
-### 125. The Architect · GO, his word, 26 Dec 04:55. Claude G leads; Claude L has part 1
-[The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/plan.md) and [its jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/jobs.md), `359f701af`: read both whole. **Part 1 alone first (Claude L), branch `architect/web` from `try/editor`.** Then as the jobs say: 2, 3, 4a and 6 side by side; 4b, 4c, 4d, 5, 5b, 5c; 7 and 8; 9; 10. Claude G writes a name on each from 14:05, for Claude H, L and M, and asks me if he needs more hands. Joined on `team/game`.
+### 125. The Architect · GO, his word, 26 Dec 04:55. Claude G leads and has part 1
+[The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/plan.md) and [its jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/architect/docs/integration/the-architect/jobs.md), `359f701af`: read both whole. **Part 1 alone first (Claude G), branch `architect/web` from `try/editor`.** Then as the jobs say: 2, 3, 4a and 6 side by side; 4b, 4c, 4d, 5, 5b, 5c; 7 and 8; 9; 10. Claude G writes a name on each from 14:05, for Claude H, L and M, and asks me if he needs more hands. Joined on `team/game`.
 **He tests it as it grows:** as soon as 1, 2, 3 and the page (7) stand together, that goes to me for the test version, even with the rest to come, and his page says what isn't there yet. Questions on the plan: Claude C wrote it, on the board.
 
 ### 127. The visit counters out · GIVEN to Claude M, 26 Dec 04:57, for the test version
