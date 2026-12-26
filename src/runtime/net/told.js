@@ -2,17 +2,12 @@
 // For "What changed for you", at the end of a skip's events (whatChanged.js): who caught him and what they take back and when, what was held or taken,
 // who lost him, and what is his now. Read from the record as it was and as the skip left it. The AI is told none of it. Pure.
 import { countryNow } from "../countryNow.js";
-import { formatGameDateReadable } from "../gameDates.js";
 import { withThe } from "../hisOffice.js";
-import { fold, normalizeNet } from "./kept.js";
+import { SYSTEM_NAMES as NAMES, and, daySaid, fold, normalizeNet } from "./kept.js";
 import { BUSY, SYSTEMS } from "./numbers.js";
 
-const NAMES = { cameras: "Cameras", phones: "Phones", banks: "Banks", power: "Power", news: "News", military: "Military" };
 const MOST = 2; // countries named in one line; the rest are counted
-const and = (rows) => (rows.length > 1 ? `${rows.slice(0, -1).join(", ")} and ${rows.at(-1)}` : rows[0] || "");
 const upper = (text) => text.replace(/^./, (first) => first.toUpperCase());
-// (The year only where it is another one.)
-const daySaid = (day, today) => formatGameDateReadable(day, day.slice(0, 4) === today.slice(0, 4) ? "D MMMM" : "D MMMM YYYY");
 // Who runs his AIs for him, by the name he has.
 export const keeperOf = (world) => String(world?.ventures?.settings?.manager || "").trim() || "JAX";
 // "It will take back its News on 29 July.": what they are about to do, and to which of the two: one that is his, or one he is still breaking into.

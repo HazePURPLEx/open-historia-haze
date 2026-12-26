@@ -6,7 +6,7 @@ import { normalizeRecordChanges, undoPlanFor, undoRecordChange, withRecordChange
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 
-export const NET_SOURCE = "You (The Net)";
+const NET_SOURCE = "You (The Net)";
 const selectWorld = (world) => world, selectDate = (game) => String(game?.gameDate ?? "").slice(0, 10), selectPlayer = (game) => String(game?.country ?? ""), selectRound = (game) => Number(game?.round) || 0;
 // The last thing he did there today that can still be taken back: { id, notes, later }, `later` how many other changes would go with it; or null.
 export const lastPress = (world, date) => {

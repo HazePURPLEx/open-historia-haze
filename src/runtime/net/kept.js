@@ -14,7 +14,7 @@
 //
 // Everything after `on` is worked out from it (program.js netOn), so one long skip and many short ones come to the same, and a record an
 // undo has put back, which stands at an earlier day, catches up by itself. Nothing of it is told to the AI. Pure.
-import { formatGameDateReadable, isGameDate } from "../gameDates.js";
+import { diffGameDays, formatGameDateReadable, isGameDate } from "../gameDates.js";
 import { NOTICE, SYSTEMS, USES } from "./numbers.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -54,11 +54,18 @@ export const netBack = (was) => { const net = normalizeNet(was); return hasNet({
 // What a change to the records is told by: all but the day it stands at, which every skip moves.
 export const netSaid = (raw) => { const { on: _on, ...rest } = normalizeNet(raw); return rest; };
 
+// --- As it is said, wherever it is said ------------------------------------------------------------------------------------------------
+export const SYSTEM_NAMES = Object.freeze({ cameras: "Cameras", phones: "Phones", banks: "Banks", power: "Power", news: "News", military: "Military" });
+export const and = (rows) => (rows.length > 1 ? `${rows.slice(0, -1).join(", ")} and ${rows.at(-1)}` : rows[0] || "");
+// (The year only where it is another one.)
+export const daySaid = (value, today) => formatGameDateReadable(value, value.slice(0, 4) === today.slice(0, 4) ? "D MMMM" : "D MMMM YYYY");
+// How far along a break-in is on a day, 0 to 1.
+export const shareOf = ({ from, done }, date) => Math.max(0, Math.min(1, (diffGameDays(from, date) || 0) / Math.max(1, diffGameDays(from, done))));
+
 // What a press, a skip or an undo did, for the history of changes (recordChanges.js).
 const USED = { "": "yours, and not in use", control: "under your control", siphon: "being siphoned", chaos: "in chaos" };
 const systemSaid = (system) => (system === "news" || system === "military" ? `the ${system}` : system);
-const daySaid = (value) => formatGameDateReadable(value, "D MMMM YYYY");
-const systemsSaid = (systems) => { const said = systems.map(systemSaid); return said.length === SYSTEMS.length ? "all six" : said.length > 1 ? `${said.slice(0, -1).join(", ")} and ${said.at(-1)}` : said[0]; };
+const systemsSaid = (systems) => (systems.length === SYSTEMS.length ? "all six" : and(systems.map(systemSaid)));
 export const netMoved = (before, after) => {
   const was = normalizeNet(before), now = normalizeNet(after), notes = [];
   const site = (one) => one.name || `A data centre in ${one.town || one.country}`;
@@ -76,11 +83,11 @@ export const netMoved = (before, after) => {
       const had = Object.hasOwn(old.held, system), has = Object.hasOwn(next.held, system), wasComing = old.coming.some((one) => one.system === system), comes = next.coming.find((one) => one.system === system);
       if (has && (!had || old.held[system] !== next.held[system])) tell(system, (what) => `${what}, ${USED[next.held[system]]}`);
       else if (had && !has) tell(system, (what) => `${what}, lost`);
-      else if (comes && !wasComing) tell(system, (what) => `breaking into ${what}, done on ${daySaid(comes.done)}`);
+      else if (comes && !wasComing) tell(system, (what) => `breaking into ${what}, done on ${formatGameDateReadable(comes.done, "D MMMM YYYY")}`);
       else if (wasComing && !comes && !has) tell(system, (what) => `the break-in on ${what} stopped`);
     }
     for (const { wordsOf, systems } of alike.values()) say(wordsOf(systemsSaid(systems)));
-    if (next.caught && !old.caught) say(`they caught you, and take ${systemSaid(next.caught.system)} back on ${daySaid(next.caught.on)}`);
+    if (next.caught && !old.caught) say(`they caught you, and take ${systemSaid(next.caught.system)} back on ${formatGameDateReadable(next.caught.on, "D MMMM YYYY")}`);
     else if (next.caught && next.caught.how !== old.caught.how) say(next.caught.how === "hold" ? "your servers are holding them off" : next.caught.how === "quiet" ? "you went quiet" : "they are after you again");
     else if (old.caught && !next.caught) say("they are no longer after you");
   }

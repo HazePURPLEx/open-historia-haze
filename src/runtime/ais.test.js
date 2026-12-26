@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { aiRoutines, aisAtWork, aisOf, aisText, aiTakings, withAi, withNewAi, withoutAi } from "./ais.js";
+import { normalizeCharacter } from "./character.js";
 import { routinesOf } from "./ventures.js";
 
 const build = (...lines) => lines.reduce((c, [name, tier, count, job = {}]) => {
@@ -76,4 +77,13 @@ test("an app of 90 quality or more gets its launch crowd once, at the next skip"
   assert.equal(once.ventures[0].crowd, true);
   const twice = settleVentures(once, "2016-02-02", "2016-02-09", {}).ventures.ventures[0].audience;
   assert.ok(twice < big * 1.5, `${big} -> ${twice}`);
+});
+
+test("an AI's id is never given twice, so a new one doesn't take over what was left to one he removed", () => {
+  const two = withNewAi(withNewAi({}, { name: "Echo" }), { name: "Wren" }), saved = normalizeCharacter(JSON.parse(JSON.stringify(withoutAi(two, "ai-2"))));
+  assert.deepEqual(aisOf(withNewAi(saved, { name: "Nova" })).map((ai) => [ai.id, ai.name]), [["ai-1", "Echo"], ["ai-3", "Nova"]]);
+  // (A save from before the count was kept goes by those he has, and one he removes from it is counted too.)
+  const old = { ais: [{ id: "ai-4", name: "Old" }] };
+  assert.deepEqual(aisOf(withNewAi(old, { name: "Nova" })).map((ai) => ai.id), ["ai-4", "ai-5"]);
+  assert.deepEqual(aisOf(withNewAi(normalizeCharacter(withoutAi(old, "ai-4")), { name: "Nova" })).map((ai) => ai.id), ["ai-5"]);
 });
