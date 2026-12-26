@@ -13,4 +13,8 @@ His word, 26 December, 04:57. The original game's own commit of 10 December ("Re
 
 **Left as it is:** whoever said yes before keeps Google's cookies and the old answer in the app until they run out or are cleared; nothing reads them. The map generator's own counters were already taken out (`scripts/fmg-vendor.mjs`).
 
-**Not part of this, and still there:** the desktop and Android app download one small file from GitHub the first time they start, which counts an install. The installer's privacy page can switch it off.
+## The install counter is out too
+
+He said yes to it on 26 December. At its first start the desktop app, and the Android app by a copy of its own, downloaded one small file from GitHub, which counted the install. Both are gone, with the box for it in the Windows installer: nothing is fetched. An older `install-options.json` that still has `countInstall` is read without it, and the mark an app left behind (`app-file.json`) is read by nothing. Update checks and the Discord switch are as they were.
+
+**Left as it is:** the files themselves, on the `app-files` release, for apps from before today; and the hub's count of how often a scenario was imported.
