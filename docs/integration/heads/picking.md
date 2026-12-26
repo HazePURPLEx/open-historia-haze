@@ -19,6 +19,8 @@ Top left: picked. Top right: the clothes with it on. Bottom left: saved, the gam
 
 Hazel wears our hair, so Hair stays under Clothes. What the editor shows for a head comes from its own line in `WHOLE_HEADS`: `bald` gives hair; `does: [...]` gives any of `face` (the face's sliders), `start`, `shape`, `skin`, `eyes`, `makeup`, `marks`, `hat`; `not: [...]` takes single sliders of the face away again, by key. The line of words is made from what is left out.
 
+What he sets on a head is kept by itself, for each head: `look.heads = { hazel: { shape: { noseLength: .4 }, skin, eyes } }` (job 122). Nothing there: the head as it was made. Our own face's `shape`, `look.skin` and the rest are never touched by it. No head has a `does` yet, so none of this shows till Claude E's half is in.
+
 `src/SceneMaker/js/page/heads.js` holds what is hidden and the words. Another head needs only its line in `WHOLE_HEADS`.
 
 ## Checked, and not

@@ -1,5 +1,5 @@
 // Copying a colour: press anything in the picture to pick its colour up, then press whatever should have it, all of it or only a strip.
-import { button, choice, el } from "./ui.js"; import { newId } from "./keep.js"; import { peopleOf } from "./others.js"; import { wordsFor } from "./hold.js"; import { can } from "./heads.js";
+import { button, choice, el } from "./ui.js"; import { newId } from "./keep.js"; import { peopleOf } from "./others.js"; import { wordsFor } from "./hold.js"; import { can, setOnHead } from "./heads.js";
 import { bandAt, bandOn, mendStrips, MOST, SLIDERS, SLOTS, streakAt, streakOn } from "../people/strips.js"; import { touch } from "../parts/touch.js";
 const LISTS = { hair: "HAIR_COLOURS", skin: "SKINS", eyes: "EYE_COLOURS" }, PLAIN = { hair: "hair", skin: "skin", eyes: "eyes" };
 
@@ -25,7 +25,7 @@ export const createColours = (app, crew) => {
   };
   // All of what was pressed. A colour that has a name in its own list is kept by that name.
   const whole = (w, hit, hex) => {
-    const l = look(w), key = (list) => app[list]?.find((q) => q.hex.toLowerCase() === hex)?.key || hex;
+    const l = look(w), key = (list) => app[list]?.find((q) => q.hex.toLowerCase() === hex)?.key || hex, head = app.headOn(w); if (head && hit.kind === "skin") { setOnHead(l, head, (r) => { r.skin = key("SKINS"); }); return; }
     if (LISTS[hit.kind]) l[{ hair: "hairColour" }[hit.kind] || hit.kind] = key(LISTS[hit.kind]); else if (hit.paint) l.colours = { ...l.colours, [hit.paint]: key("COLOURS") }; else if (hit.kind === "cloth") l.colours = { ...l.colours, [hit.slot + { main: "", trim: "2", hard: "3" }[hit.part]]: key("COLOURS") };
     else if (hit.kind === "extra") l.extras = app.mendExtras((l.extras || []).map((r) => (r.id === hit.id ? { ...r, colour: hex } : r))); else if (hit.kind === "piece") l.pieces = app.mendPieces({ ...l.pieces, on: l.pieces.on.map((r) => (r.id === hit.id ? { ...r, colour: hex } : r)) });
   };
