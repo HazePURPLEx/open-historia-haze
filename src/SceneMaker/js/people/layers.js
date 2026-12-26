@@ -69,8 +69,11 @@ export const movesWith = (pair, side, own, outer, high, same = []) => pair.bones
   for (const [i, from, of] of goingWith(pair, side, high)) {
     const all = new Map(), add = (g, p, k) => { for (let c = p * 4; c < p * 4 + 4; c++) if (g.W[c]) { const b = as.get(g.I[c]) ?? g.I[c]; all.set(b, (all.get(b) ?? 0) + g.W[c] * k); } }; add(own, i, 1 - of.reduce((m, v) => m + v, 0)); from.forEach((j, k) => add(outer, pair.to[j], of[k]));
     const most = [...all].sort((a, b) => b[1] - a[1]), fifth = most[4]?.[1] ?? 0, four = most.slice(0, 4).map(([b, v], c) => [b, v - (c ? fifth : 0)]), sum = four.reduce((m, v) => m + v[1], 0); let left = 255; for (let c = 3; c >= 0; c--) { const v = four[c]; I[i * 4 + c] = v ? v[0] : 0; left -= W[i * 4 + c] = v && c ? Math.round(v[1] / sum * 255) : 0; } W[i * 4] = left; pair.draw[i] *= Math.max(.4, 1 - of.reduce((m, v) => m + v, 0)); }   // (moving as the jacket does, it needs drawing in less: all of it would show a hoodie's band through the cloth that hangs over it)
+  const B = side.behind; if (B) for (let k = 0; k < B.length; k += 4) if (side.pos[B[k] * 3 + 1] < high) for (let e = 1; e < 4; e++) pair.draw[B[k]] = Math.max(pair.draw[B[k]], pair.draw[B[k + e]]);   // (the strip inside the hem at least as far in as the cloth before it; not a collar's)
   return { I, W };
 })();
+/** And on a lap it goes where the jacket goes, all its layers alike (`to`, `outer`: as from Tie.lap, four numbers for each point; `to` is changed in place). */
+export const laidWith = (pair, side, to, outer, high) => { for (const [i, from, of] of goingWith(pair, side, high)) { const own = 1 - of.reduce((m, v) => m + v, 0); for (let c = i * 4; c < i * 4 + 3; c++) { let v = to[c] * own; from.forEach((j, k) => { v += outer[pair.to[j] * 4 + c - i * 4] * of[k]; }); to[c] = v; } } };
 /** A shirt's collar lies on a waistcoat, not in it: where any of it isn't `gap` metres over it, all the layers of it there come up together, less where the waistcoat ends. */
 export const above = (pair, pos, P, N, gap = .004) => {
   const { over, sure } = pair; if (!over) return false; const n = over.length / 2;
