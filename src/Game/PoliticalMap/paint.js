@@ -41,7 +41,7 @@ const ringPath = (rings) => {
   for (const ring of rings) { path.moveTo(ring[0], ring[1]); for (let at = 2; at < ring.length; at += 2) path.lineTo(ring[at], ring[at + 1]); path.closePath(); }
   return path;
 };
-const linePath = (arcs, list) => {
+export const linePath = (arcs, list) => {
   const path = new Path2D();
   for (const arc of list) { const points = arcs[arc]; path.moveTo(points[0], points[1]); for (let at = 2; at < points.length; at += 2) path.lineTo(points[at], points[at + 1]); }
   return path;

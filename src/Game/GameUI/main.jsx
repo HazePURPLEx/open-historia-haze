@@ -963,7 +963,7 @@ const Main = ({
       {showWebGLWarning && <WebGLWarningPopup />}
       {gameEntered && flat.shown && (
         <Suspense fallback={<FlatMapComing />}>
-          {!flat.shapes ? <FlatMapComing /> : <div style={hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
+          {!flat.shapes ? <FlatMapComing /> : <div style={hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} net={flat.net} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
         </Suspense>
       )}
       <div data-oh-hud="" style={hudStyle}>

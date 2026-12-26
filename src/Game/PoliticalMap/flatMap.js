@@ -8,8 +8,9 @@ import { paintSquads, squadsAt, squadUnder } from "./squads.js";
 import { areaUnder, paintTurf } from "./turfOver.js";
 import { createWarScene } from "./warScene.js";
 import { groundOn, NEAREST, putGround, watchGround } from "./ground.js";
+import { createNetLayer } from "./netLayer.js";
 
-const FLY_MS = 520, LIFT_MS = 170, PULSE_MS = 1500, CLICK_PX = 8;
+const NET_MS = 33, FLY_MS = 520, LIFT_MS = 170, PULSE_MS = 1500, CLICK_PX = 8;
 // A country that would fill the screen from less than this much nearer is big enough as it is; and how clear of a card's edge a place is kept.
 const NEAR_ENOUGH = 2, EDGE = 48;
 // The world as he first sees it, in kilometres; on a phone, Europe with Africa and Asia beside it.
@@ -23,6 +24,8 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   const g = canvas.getContext("2d"), over = men?.getContext("2d") || null;
   const view = { x: 0, y: 0, k: 0.04, width: 1, height: 1, ratio: 1 };
   const scene = createWarScene({ still });
+  // The Net (netLayer.js), while `shown.net` is what he has on it: it is drawn in place of all the rest, and nothing of the rest is there to be pressed.
+  let wires = null, flowing = 0, flowed = 0;
   let looping = 0, last = 0, watched = {}, dressed = false;
   let squads = [], squadOn = null, streetOn = "", lives = [], lifeOn = null, lifePressed = "";
   let model = null, shown = { land: null, pick: null }, hover = null, lift = 1, pulse = null, lighting = 0, waiting = 0, flight = 0, goal = null, raise = 0, glide = 0, gone = false, grounded = false;
@@ -35,6 +38,13 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     // (The page's own look changes in the same picture: no blink of a map with nothing under it.)
     if (ground !== grounded) { grounded = ground; globalThis.document?.documentElement?.classList?.toggle("oh-flat-ground", ground); }
     if (ground) putGround(view);
+    if (shown.net) {
+      lives = []; squads = []; view.homeAt = view.named = null;
+      (wires ??= createNetLayer()).paint(g, model, view, { net: shown.net, risk: shown.risk, names, off: off(), redraw: draw });
+      drawMen();
+      onDraw?.(performance.now() - from);
+      return;
+    }
     paint(g, model, view, { ...shown, ...watched, ground, hover, lift, pulse, phone: phone(), off: off(), names, scene: scene.wars.length ? scene : null });
     if (shown.turf) paintTurf(g, view, shown.turf, model.province.get(shown.turf.city.province).shape, streetOn || shown.turf.open, shown.him);
     lives = shown.life?.length ? lifeAt(view, { life: shown.life, land: shown.land, him: shown.him, off: off() }) : [];
@@ -46,18 +56,23 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   };
   // The armies have a picture of their own above the map's, so that a fight can go on without the whole map being drawn for it.
   const drawMen = () => {
-    if (!over || (!dressed && !scene.wars.length)) return;
+    if (!over || (!dressed && !scene.wars.length && !shown.net)) return;
     over.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
     over.clearRect(0, 0, view.width, view.height);
+    if (shown.net) { dressed = true; wires?.points(over, view, still() ? 0 : performance.now()); return; }
     dressed = scene.wars.length > 0 && !shown.coloured?.shade;
     if (dressed) scene.troops(over, view, { land: shown.land, phone: phone() });
   };
-  const draw = () => { if (!waiting && !gone) waiting = requestAnimationFrame(drawNow); if (scene.wars.length) live(); };
+  const draw = () => { if (!waiting && !gone) waiting = requestAnimationFrame(drawNow); if (shown.net) flow(); else if (scene.wars.length) live(); };
+  // What travels the Net's lines, thirty pictures a second, on the canvas over the map: the map under it is not drawn for it. With Reduce motion none does.
+  const flow = () => { if (!flowing && !gone && !still()) flowing = requestAnimationFrame(onward); };
+  const onward = (now) => { flowing = 0; if (!shown.net) return; if (now - flowed >= NET_MS) { flowed = now; drawMen(); } flow(); };
   // While an army is on the move, or there is fighting to be seen: a picture for every step of it, thirty a second, and none once it
   // is out of sight. The map under it is drawn again only when the line has moved.
   const live = () => { if (looping || gone) return; last = performance.now(); looping = requestAnimationFrame(march); };
   const march = (now) => {
     looping = 0;
+    if (shown.net) return;
     if (now - last < 30) { looping = requestAnimationFrame(march); return; }
     const moving = scene.tick(Math.min(0.05, Math.max(0.001, (now - last) / 1000)), view, { land: shown.land, phone: phone() });
     last = now;
@@ -133,9 +148,10 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (fingers.size === 1) { moved = 0; trail = []; cancelAnimationFrame(glide); glide = 0; } else { moved = 99; halt(); }
   };
   // The area of a city he has open whose streets are shown (turfOver.js), or "".
-  const street = (px, py) => (shown.turf && exact(px, py)?.id === shown.turf.city.province ? areaUnder(shown.turf.city, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y) : "");
+  const street = (px, py) => (shown.turf && !shown.net && exact(px, py)?.id === shown.turf.city.province ? areaUnder(shown.turf.city, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y) : "");
   const readHover = () => {
     hoverWait = 0;
+    if (shown.net) return;
     const area = hoverAt ? street(...hoverAt) : "";
     if (area !== streetOn) { streetOn = area; draw(); }
     if (scene.point(hoverAt, view, { land: shown.land, phone: phone() })) drawMen();
@@ -173,7 +189,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   const onUp = (event) => {
     if (!fingers.delete(event.pointerId) || fingers.size) return;
     // (A finger has no pointer to hold over a counter: a press opens it, and the next one anywhere closes it.)
-    if (moved < CLICK_PX && event.pointerType !== "mouse" && scene.point(at(event), view, { land: shown.land, phone: phone(), slack: 12 })) { drawMen(); if (scene.pointed) return; }
+    if (moved < CLICK_PX && !shown.net && event.pointerType !== "mouse" && scene.point(at(event), view, { land: shown.land, phone: phone(), slack: 12 })) { drawMen(); if (scene.pointed) return; }
     if (moved < CLICK_PX) { const [x, y] = at(event), mark = lifeUnder(lives, [x, y], event.pointerType === "mouse" ? 2 : 11); if (mark) { lifePressed = mark.rows[0].name; lifeOn = null; draw(); onLife(mark, [mark.x, mark.y], [x, y]); return; } const area = street(x, y); if (area) { onTurf(area, [x, y]); return; } onClick(under(x, y), { direct: (province) => direct(province, view), at: [(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y] }); return; }
     // (Let go while moving, it runs on a little.)
     const now = performance.now(), last = trail.filter(([, , when]) => now - when < 90);
@@ -202,7 +218,9 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     // What is opened, picked, coloured by, and stands on it (paint.js, `state`). A province newly picked lifts out.
     show: (next) => {
       const picked = next.pick && next.pick !== shown.pick;
+      const had = Boolean(shown.net);
       shown = { ...shown, ...next };
+      if (!had && shown.net) { hover = squadOn = lifeOn = null; streetOn = ""; scene.point(null, view); canvas.style.cursor = "grab"; }
       if (picked) {
         cancelAnimationFrame(raise);
         lift = still() ? 1 : 0;
@@ -249,7 +267,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     destroy: () => {
       gone = true;
       unwatch(); if (grounded) document.documentElement.classList.remove("oh-flat-ground");
-      halt(); cancelAnimationFrame(raise); cancelAnimationFrame(looping); cancelAnimationFrame(lighting); cancelAnimationFrame(waiting); cancelAnimationFrame(hoverWait);
+      halt(); cancelAnimationFrame(raise); cancelAnimationFrame(looping); cancelAnimationFrame(flowing); cancelAnimationFrame(lighting); cancelAnimationFrame(waiting); cancelAnimationFrame(hoverWait);
       for (const [name, listener] of heard) canvas.removeEventListener(name, listener);
       canvas.removeEventListener("wheel", onWheel);
     },

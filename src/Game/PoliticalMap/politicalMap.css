@@ -20,6 +20,8 @@
 .oh-flat-top { align-items: flex-start; display: flex; flex-direction: column; gap: 12px; left: calc(.75rem + env(safe-area-inset-left, 0px)); max-width: min(56rem, calc(100vw - 30rem - var(--oh-right-drawer-safe-offset, 0px))); pointer-events: none; position: fixed; top: calc(4.6rem + env(safe-area-inset-top, 0px)); z-index: 9990; }
 .oh-flat-top h1 { font-size: 26px; font-weight: 800; line-height: 1.1; margin: 0; }
 .oh-flat-top h1 { text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg); }
+/* The Net's own name is on the button he pressed: here it is only said (as the in-game picture has it). */
+.oh-flat-top h1[data-unseen] { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
 /* Back, beside the title, however long that is in his language: to the page whose link brought him here. It takes no room of its own below. */
 .oh-flat-title { align-items: center; display: flex; gap: .9rem; max-width: 100%; }
 .oh-flat-title h1 { flex: none; }
