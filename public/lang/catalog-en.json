@@ -5121,6 +5121,7 @@
  "Close the AI debug console",
  "Close the editor? The changes you have not saved will be lost.",
  "Close the game editor",
+ "Close the game while somebody is answering your text, and a Retry button under it asks them again.",
  "Close the house",
  "Close the report",
  "Close the scenario editor",

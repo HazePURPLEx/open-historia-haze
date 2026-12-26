@@ -9,7 +9,7 @@
 //
 // Import-light: the thread rules are Rostra's.
 
-import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, withThreadRead } from "./rostraPeople.js";
+import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, withNoneWaiting, withThreadRead } from "./rostraPeople.js";
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "./advisorThreads.js";
 import { cardRoleOf, kinCardIndex } from "./people.js";
 import { neverMet } from "./circle.js";
@@ -86,6 +86,11 @@ export const withText = (phone, person, message) => withThreads(phone, withDirec
 export const withThreadKept = (phone, author, kept) => {
   const p = normalizePhone(phone);
   return withThreads(p, { threads: p.threads.map((thread) => (fold(thread.author) === fold(author) ? { ...thread, ...kept } : thread)) });
+};
+// A text of his that was read and left at that: nothing is waiting there any more.
+export const withTextLeft = (phone, author) => {
+  const p = normalizePhone(phone);
+  return withThreads(p, { threads: p.threads.map((thread) => (fold(thread.author) === fold(author) ? { ...thread, messages: withNoneWaiting(thread.messages) } : thread)) });
 };
 export const withTextsRead = (phone, author) => withThreads(phone, withThreadRead({ threads: normalizePhone(phone).threads }, author, KEEP));
 export const textThreadWith = (phone, author) => threadWith({ threads: normalizePhone(phone).threads }, author, KEEP);
