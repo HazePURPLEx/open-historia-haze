@@ -55,6 +55,20 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
   // SceneMaker/js/people/heads.js, SceneMaker/js/page/heads.js (docs/integration/heads).
   {
+    id: "2026-12-hazel",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Another whole head: Hazel, with any hair you like",
+      items: [
+        "In the look editor, under Body, Face, Whose head, there is a second whole head for a woman: Hazel.",
+        "She wears any of the game's hairstyles, in any colour, with streaks if you like. You'll find them under Clothes, Hair, as always.",
+        "Sophie still has her own hair. Nobody changes unless you pick it.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/heads.js, SceneMaker/js/page/heads.js (docs/integration/heads).
+  {
     id: "2026-12-whole-heads",
     kind: "minor",
     date: "2026-12-26",
