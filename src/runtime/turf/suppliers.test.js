@@ -1,3 +1,4 @@
+import { rostraPeopleOf } from "../rostraLife.js";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
@@ -85,4 +86,7 @@ test("an old save is as it was, and Undo takes back each step with its money", (
   const dealt = withRecordChange(before, does(before, meet(MEX), deal(COCA), better(COCA)), { id: "two", date, player: "p" }); assert.match(dealt.recordChanges[0].notes.join("\n"), /A better deal with Ximena/);
   const fought = withRecordChange(dealt, does(dealt, fight(COCA)), { id: "three", date, player: "p" }); assert.match(fought.recordChanges[1].notes.join("\n"), /Fight for Ximena Arbeláez's business, yours on 2016-/); assert.equal(row(undoRecordChange(fought, "three").world, COCA).fight, null);
   const over = settleSuppliers(fought, "2018-01-01").world; assert.deepEqual(streetsRecap(fought, over).won, ["Ximena Arbeláez's business"]); assert.equal(streetsRecap(over, over), null);
+});
+test("somebody he only buys from isn't among the people who post", () => {
+  const w = meetSupplier({}, "india", "2016-01-01").world; assert.equal(w.circle.people.length, 1); assert.deepEqual(rostraPeopleOf(w, { date: "2016-01-01" }), []);
 });
