@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/people/figure.js (rests), tools/scene-maker-clothes (docs/integration/looks-130/loose-tee.md).
+  {
+    id: "2026-12-loose-tshirt",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "A T-shirt that hangs like one",
+      items: [
+        "Her T-shirt hangs like real cloth now: it falls from her chest and shoulders, with real folds, instead of going in under them.",
+        "When she sits down, it lies across her lap, over whatever she wears below.",
+        "With her arms folded, you no longer see where her arm ends inside the sleeve.",
+      ],
+    }],
+  },
   // How people look (job 130): SceneMaker/js/people/hands.js (docs/integration/looks-130).
   {
     id: "2026-12-finer-hands",
