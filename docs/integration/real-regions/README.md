@@ -14,6 +14,8 @@ Where Eurostat has only regions nobody speaks of (Finland's "North and East", wh
 
 ![The Czech Republic, Denmark and Slovakia](third-batch.webp)
 
+![Sweden and Finland](fourth-batch.webp)
+
 ## What he sees
 
 The regions people really speak of, with their borders, instead of land round the biggest towns; each with how many live there, how many are out of work and what is made there a head. A story's names for places find them ("Puglia", "The Hague", "Auschwitz").
