@@ -16,6 +16,7 @@ import { ownSmall } from "../SceneMaker/js/small/own.js";
 import { CAST } from "../SceneMaker/js/page/cast.js";
 import { anybodies } from "../SceneMaker/js/people/anybody.js";
 import { ageOn } from "./ages.js";
+import { looksSaid, withSaid } from "./looksSaid.js";
 import { realPolitician } from "./inPower/index.js";
 import { moveKindOf } from "./sceneDrive.js";
 
@@ -44,8 +45,8 @@ export const madeFor = (people, name, who) => {
 // (people/anybody.js), so she is the same every time and no two in a scene are alike.
 const MOST = 5;
 // How old somebody is in his game, from their card: a function of the name, null where it isn't known.
-// With it, `from`: the country their family is from, as its three letters, "" where no card says.
-export const agesIn = (world, date) => { const card = (name) => { const cards = (Array.isArray(world?.circle?.people) ? world.circle.people : []).filter((one) => fold(one?.name) && fold(one.name) === fold(name)); return cards.length === 1 ? cards[0] : null; }; return Object.assign((name) => { const one = card(name); return one ? ageOn(one.born, date) : null; }, { from: (name) => countryCode(card(name)?.origin) }); };
+// With it, `said`: how their page says they look (looksSaid.js), null for somebody with none. And `from`: the country their family is from, as its three letters, "" where no card says.
+export const agesIn = (world, date) => { const card = (name) => { const cards = (Array.isArray(world?.circle?.people) ? world.circle.people : []).filter((one) => fold(one?.name) && fold(one.name) === fold(name)); return cards.length === 1 ? cards[0] : null; }; return Object.assign((name) => { const one = card(name); return one ? ageOn(one.born, date) : null; }, { from: (name) => countryCode(card(name)?.origin), said: (name, who = "her") => { const one = card(name), age = one && ageOn(one.born, date); return one && !(Number.isFinite(age) && age < 18) ? looksSaid([one.title, one.role, one.notes].map((words) => clean(words, 2000)).filter(Boolean).join(". "), who) : null; } }); };
 // (The parts of the United Kingdom, and two short names, aren't countries on the game's own list.)
 const ALSO = { england: "GBR", scotland: "GBR", wales: "GBR", "northern ireland": "GBR", uk: "GBR", britain: "GBR", us: "USA", america: "USA" };
 const countryCode = (value) => (clean(value, 60) ? resolveStockCountryCode(clean(value, 60)) || ALSO[fold(value)] || "" : "");
@@ -54,7 +55,7 @@ const readyFor = (name, who) => { const one = CAST.find((c) => c.who === who && 
 const inMove = (shown, name, who) => { const one = [shown?.people, ...Object.values(shown?.more || {}).map((pair) => pair?.people)].map((pair) => pair?.[who]).find((person) => isNamed(person, name)); return one ? { shape: one.shape || {}, look: one.look || {} } : null; };
 // How each of these women looks: as he has made her; else as she is in this very move, if she is the one it was made with; else as she comes with the game;
 // else the look that goes with her name. Never as somebody else.
-export const looksOf = (people, names, shown = null, ageOf = null) => { const list = (Array.isArray(names) ? names : []).slice(0, MOST), own = anybodies("her", list.map((name) => clean(name, 80)), ageOf); return list.map((name, at) => madeFor(people, name, "her") || inMove(shown, name, "her") || readyFor(name, "her") || own[at]); };
+export const looksOf = (people, names, shown = null, ageOf = null) => { const list = (Array.isArray(names) ? names : []).slice(0, MOST), own = anybodies("her", list.map((name) => clean(name, 80)), ageOf); return list.map((name, at) => madeFor(people, name, "her") || inMove(shown, name, "her") || readyFor(name, "her") || withSaid(own[at], ageOf?.said?.(name, "her"))); };
 export const othersFor = (people, names) => looksOf(people, names);
 // The man is whoever he plays (`you`): as he has made him; else the man of the move, unless that is somebody else.
 const hisLook = (people, you, shown = null) => { const there = shown?.people?.him; return madeFor(people, you, "him") || inMove(shown, you, "him") || (there && !there.npc && !there.name ? { shape: there.shape || {}, look: there.look || {} } : null) || readyFor(you, "him"); };
