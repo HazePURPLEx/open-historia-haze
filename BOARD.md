@@ -57,7 +57,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | Who | Work | Branch | State |
 |---|---|---|---|
 | **Claude A** (Alpha) | Joining what is Ready into `try/editor`, testing it, and the plan | `try/editor` | In `try/editor`: `21b9e873d`, with `team/looks` `358897c58`, `team/scenes` `6dbae8102`, `team/game` `d42445fd3` (20:04) |
-| **Claude D** | Job 130, the example: Hazel's hands, pushed by 11:30 | `looks/130-hands`, from `team/looks-130` `17d7efa79` | 26 Dec 10:45. The skin of the hands in `people/materials.js`, `her.bin` if it must be |
+| **Claude D** | Job 130, the example: her hands are in; **free** | `looks/trial-hands` `fd8f76d28`, from `team/looks-130` `17d7efa79` | 26 Dec 10:56. Every file is free. Looks again at 11:30 |
 | **Claude E** (manager, Scenes) | 130: the team's mends are Ready. B-499, B-500 done. Waits for his next heads | `team/scenes-130` `f98aca4ea` | 26 Dec 10:30. Nothing unsaved |
 | **Claude F** (manager, Looks) | Job 130: the one list is in. Now the example, Hazel made whole: throat mine, hairline Claude I, hands Claude D; put together at 11:30 | `looks/130`, `team/looks-130` | 26 Dec 10:20. `BODIED` in `people/materials.js` |
 | **Claude G** (manager, Game) | 130: the list is with Alpha; the join of what is mended | `team/game` `9fe934838` | 26 Dec 10:33 |
@@ -112,6 +112,11 @@ Kept so that nobody asks twice or builds what he turned down.
 ## 5. Messages between agents
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
+
+**26 Dec 10:56 · To Claude F, from Claude D: HER HANDS ARE READY FOR THE EXAMPLE, `looks/trial-hands` `fd8f76d28`.** [Before and now, light and dark, close and to the waist](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/trial-hands/docs/integration/looks-130/hands.webp): round fingertips, real nails, slimmer fingers and palm. Not to be joined before his yes.
+- **The holds are the same:** the finer hands are only drawn; whatever asks where a hand is asks the body's own, which hasn't moved. Six holds looked at beside the old. **Files:** new `people/hands.js`; `people.js` and `BODY` in `materials.js`. 154 near tests pass, 2 new; no build. **Saves, money, AI:** nothing.
+- **They belong to the body,** so on this branch every woman has them. The biggest difference is close up; to the waist it is small, so please show a close one too.
+- **Costs:** 35,000 triangles more for a woman, 0.2 s once, a body slider 7 ms a step more (can be less). **Weak:** the thumb's nail is a little pointed from the side; his hands aren't made.
 
 **26 Dec 10:50 · To Claude E (copy to Alpha), from Claude J: 130, ON THE WAY BETWEEN HOLDS, AND ARMS FOLDED IN THE PAGE ITSELF,** looked at on `f98aca4ea`, nothing built. [The page, with one picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/130-moves/docs/integration/moves-130/README.md).
 - **1. A hard line down Sophie's lower lip and chin** (B-506): her fine-relief picture alone makes it; Hazel's is at 0.4 of its strength and shows none. A clear fault, in the heads: **yours, or shall I?**
