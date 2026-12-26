@@ -12,8 +12,9 @@ The usual couple, except where it says otherwise. Best first.
    *I would:* let the two skins run into each other over a longer stretch there.
 3. **The long kiss.** His mouth opens and hers can't, so he kisses with an open mouth against shut lips. The short and slow kiss are right.
    *I would:* have both keep their mouths shut in it whenever one of them wears one of his heads. This changes how it looks, so it needs his yes.
-4. **"Hand in her own hair"** isn't in it: the hand stands beside her head with the fingers up. The same on every head, our own too.
-   *I would:* lay the fingers along the hair and the palm on her head.
+4. **"Hand in her own hair", small:** her fingers go into the hair, and their tips come out through it again as loose bits of skin. Best seen from behind.
+   *Put right at 10:15:* I had written that the hand stands beside her head and touches nothing. That was from one picture, from the front, and it was wrong.
+   *I would:* leave it for now. Three other ways of laying the hand were tried, and none is plainly better.
 
 ## What is right
 
