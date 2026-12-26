@@ -101,6 +101,8 @@ export class Figure {
 
 // How far off the legs a skirt lies on somebody sitting, in metres; and which points of a mesh are next to each.
 const LAP = .005, SAG = .030;
+// How far somebody on a sofa has their legs lifted; and how much of a loose top's length goes forward on the lap (the rest of it lies in the bend); and how far over the legs it lies there.
+const SEAT = 74 / 57.29578, EASE = .62, LIE = .002;
 const sides3 = (tri, n) => { const many = new Uint32Array(n + 1), l = []; for (let t = 0; t < tri.length; t += 3) for (let e = 0; e < 3; e++) { l.push(tri[t + e], tri[t + (e + 1) % 3]); many[tri[t + e] + 1]++; } for (let i = 0; i < n; i++) many[i + 1] += many[i]; const to = new Uint32Array(l.length / 2), at = many.slice(); for (let i = 0; i < l.length; i += 2) to[at[l[i]]++] = l[i + 1]; return { start: many, to }; };
 
 /** Ties a garment (or hair) to the body: every point follows the body points near it that face the same way, softly, so cloth spans hollows. */
@@ -217,6 +219,44 @@ export class Tie {
       out[i * 4] = ((X - x) * k + u * (to - r0) * (1 - k)) * g; out[i * 4 + 2] = ((Z - z) * k + v * (to - r0) * (1 - k)) * g;
     }
     return out;
+  }
+  /** For a top cut loose (`falls` in its file) on somebody sitting: from each point low on its front and sides to where it lies on what is worn beneath it, or on the skin (`on`: { pos, nor, I, W }), `gap` over it.
+      The sides come in on to the hips. The front comes down over the belly, and from where it meets the legs (`hip`: the joint) it goes forward on them, so that the hem lies across the lap, whole.
+      It is worked out as they sit (the legs lifted by SEAT) and brought back by the bones each point follows (`bones`: { I, W }; `leg`: which of them are the legs'). `hems`: the strips turned in, which are left out (Tie.follow). `lie`: how far over the legs the front lies. */
+  rests(on, pos, nor, bones, leg, from, tri, hip, hems, lie = LIE, gap = .007) {
+    const turnedIn = new Set(hems?.filter((_, i) => i % 4 === 0)), n = this.n, out = new Float32Array(n * 4), P = on.pos, N = on.nor, [, hy, hz] = hip, soft = (v) => { const k = Math.min(1, Math.max(0, v)); return k * k * (3 - 2 * k); }, share = (b, i) => { let v = 0; for (let k = i * 4; k < i * 4 + 4; k++) if (leg[b.I[k]]) v += b.W[k]; return v / 255; };
+    // where a point beside the joint goes, by how much of it is the legs': [a, b, c, d] of (z, y), as the graphics card does it (skeleton.js)
+    const turned = (w) => { const h = Math.atan2(w * Math.sin(SEAT / 2), 1 - w + w * Math.cos(SEAT / 2)) * 2, c = .72 * Math.cos(h) + .28 * (1 - w + w * Math.cos(SEAT)), q = .72 * Math.sin(h) + .28 * w * Math.sin(SEAT); return [c, -q, q, c]; };
+    // the lap: how high the legs come, 1.5 cm by 1.5 cm across and forward; between the two it is spanned, a little lower
+    const S = .015, X = 31, F = 34, lap = new Float32Array(X * F).fill(-9), mid = (X - 1) / 2;
+    for (let j = 0; j < P.length / 3; j++) { const o = j * 3; if (P[o + 1] > hy + .14 || P[o + 1] < hy - .5) continue; const [a, b, c, d] = turned(share(on, j)), z = P[o + 2] - hz, y = P[o + 1] - hy; if (N[o + 2] * c + N[o + 1] * d < .25) continue; const f = Math.round((a * z + b * y) / S), x = Math.round(P[o] / S + mid); if (f < 0 || f >= F || x < 0 || x >= X) continue; lap[f * X + x] = Math.max(lap[f * X + x], c * z + d * y); }
+    { const was = lap.slice(); for (let f = 0; f < F; f++) for (let x = 0; x < X; x++) { let m = was[f * X + x]; if (m > -1) continue; for (let a = Math.max(0, f - 1); a <= Math.min(F - 1, f + 1); a++) for (let b = Math.max(0, x - 1); b <= Math.min(X - 1, x + 1); b++) m = Math.max(m, was[a * X + b]); lap[f * X + x] = m; } }
+    for (let f = 0; f < F; f++) { const row = lap.subarray(f * X, f * X + X); let l = 0, r = X - 1; for (let x = 0; x <= mid; x++) { if (row[x] > row[l]) l = x; if (row[X - 1 - x] > row[r]) r = X - 1 - x; } if (row[l] < -1 || row[r] < -1) continue; for (let x = l; x <= r; x++) { const t = r > l ? (x - l) / (r - l) : 0; row[x] = Math.max(row[x], row[l] * (1 - t) + row[r] * t - .06 * t * (1 - t)); } }
+    for (let k = 0; k < 3; k++) { const was = lap.slice(); for (let f = 0; f < F; f++) for (let x = 0; x < X; x++) { if (was[f * X + x] < -1) continue; let m = 0, c = 0; for (let a = Math.max(0, f - 1); a <= Math.min(F - 1, f + 1); a++) for (let b = Math.max(0, x - 1); b <= Math.min(X - 1, x + 1); b++) if (was[a * X + b] > -1) { m += was[a * X + b]; c++; } lap[f * X + x] = m / c; } }
+    const high = (x, f) => { const u = Math.min(X - 1.001, Math.max(0, x / S + mid)), v = Math.min(F - 1.001, Math.max(0, f / S)), a = Math.floor(u), b = Math.floor(v); let m = 0, c = 0; for (const [i, j, w] of [[a, b, (1 - u + a) * (1 - v + b)], [a + 1, b, (u - a) * (1 - v + b)], [a, b + 1, (1 - u + a) * (v - b)], [a + 1, b + 1, (u - a) * (v - b)]]) if (lap[j * X + i] > -1) { m += lap[j * X + i] * w; c += w; } return c > .01 ? m / c : null; };
+    // the sides: in on to what is beneath them
+    const C = .03, cell = (v) => Math.floor(v / C), key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + z + 512, grid = new Map(); for (let j = 0; j < P.length; j += 3) { if (P[j + 1] > from + .08 || P[j + 1] < from - .4) continue; const k = key(cell(P[j]), cell(P[j + 1]), cell(P[j + 2])), l = grid.get(k); if (l) l.push(j); else grid.set(k, [j]); }
+    const near = (x, y, z, o, R) => { let best = 9, at = -1; const X = cell(x), Y = cell(y), Z = cell(z); for (let a = X - R; a <= X + R; a++) for (let b = Y - R; b <= Y + R; b++) for (let c = Z - R; c <= Z + R; c++) for (const j of grid.get(key(a, b, c)) ?? []) { if (N[j] * nor[o] + N[j + 1] * nor[o + 1] + N[j + 2] * nor[o + 2] < .2) continue; const d = (P[j] - x) ** 2 + (P[j + 1] - y) ** 2 + (P[j + 2] - z) ** 2; if (d < best) { best = d; at = j; } } return at; };
+    const to = new Float32Array(n * 3), g = new Float32Array(n), { start, to: J } = this.cloth ??= sides3(tri.filter((_, t) => { t -= t % 3; return !turnedIn.has(tri[t]) && !turnedIn.has(tri[t + 1]) && !turnedIn.has(tri[t + 2]); }), n), even = (times) => { const s = new Float32Array(n * 3); for (let k = 0; k < times; k++) { for (let i = 0; i < n; i++) { const c = start[i + 1] - start[i]; for (let e = 0; e < 3; e++) { let v = 0; for (let j = start[i]; j < start[i + 1]; j++) v += to[J[j] * 3 + e]; s[i * 3 + e] = c ? v / c : to[i * 3 + e]; } } for (let i = 0; i < n * 3; i++) to[i] += (s[i] - to[i]) * .6; } };
+    for (let i = 0; i < n; i++) {
+      const o = i * 3, z = pos[o + 2] - hz, r = Math.hypot(pos[o], z) || 1; out[i * 4 + 3] = Math.min(1, Math.max(0, pos[o] / .16 + .5)); g[i] = Math.min(1, Math.max(0, (z / r + .45) / .5)) * Math.min(1, Math.max(0, (from - pos[o + 1]) / .10)); if (!g[i]) continue;
+      const j = near(pos[o], pos[o + 1], pos[o + 2], o, 3); if (j < 0) { g[i] = 0; continue; } const d = (pos[o] - P[j]) * N[j] + (pos[o + 1] - P[j + 1]) * N[j + 1] + (pos[o + 2] - P[j + 2]) * N[j + 2] - gap; if (d > 0) for (let c = 0; c < 3; c++) to[o + c] = -N[j + c] * d * g[i];
+    }
+    even(8);
+    for (let k = 0; k < 3; k++) { for (let i = 0; i < n; i++) { if (!g[i]) continue; const o = i * 3, x = pos[o] + to[o], y = pos[o + 1] + to[o + 1], z = pos[o + 2] + to[o + 2], j = near(x, y, z, o, 1); if (j < 0) continue; const d = gap - (x - P[j]) * N[j] - (y - P[j + 1]) * N[j + 1] - (z - P[j + 2]) * N[j + 2]; if (d > 0) for (let c = 0; c < 3; c++) to[o + c] += N[j + c] * d; } if (k < 2) even(1); }
+    // the front
+    const bend = (t) => .012 * Math.log1p(Math.exp(Math.min(40, t / .012)));   // (a soft edge where it turns from the belly on to the legs)
+    for (let i = 0; i < n; i++) {
+      const o = i * 3, z = pos[o + 2] - hz, y = pos[o + 1] - hy, k = soft(z / .06) * soft((.20 - Math.abs(pos[o])) / .05) * soft((.24 - y) / .04) * soft((nor[o + 2] - .1) / .4); if (!k) continue; const edge = high(pos[o], z); if (edge === null) continue;
+      const u = edge + lie - y, f = z + EASE * bend(u), h = high(pos[o], f) ?? edge, [a, b, c, d] = turned(share(bones, i)), m = a * d - b * c, q = h + lie + bend(-u), Z = (d * f - b * q) / m, Y = (a * q - c * f) / m;
+      to[o] *= 1 - k; to[o + 1] += (Y - y - to[o + 1]) * k; to[o + 2] += (Z - z - to[o + 2]) * k;
+    }
+    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) out[i * 4 + c] = to[i * 3 + c]; return out;
+  }
+  /** The strips turned in lie a little further under where the cloth bends over a lap (`to`: as from `rests`), or they would come through it in the bend. */
+  under(d, to, nor, by = .004) {
+    const B = d.behind, w = d.behindW; if (!B) return;
+    for (let i = 0; i < w.length / 3; i++) { if (w[i * 3] === 255) continue; const p = B[i * 4] * 4, q = B[i * 4 + 1] * 3, much = Math.min(1, Math.hypot(to[p], to[p + 1], to[p + 2]) / .03) * by; for (let c = 0; c < 3; c++) to[p + c] -= nor[q + c] * much; }
   }
   /** The bones each point follows: those of its body points, put right by `rule`, then evened out along the cloth itself (`tri`), so that threads side by side go
       the same way and nothing tears. The four strongest are kept. */

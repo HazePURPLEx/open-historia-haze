@@ -34,7 +34,7 @@
       Abort
     ${EndIf}
 
-    ${NSD_CreateLabel} 0 0 100% 52u "Your games, scenarios and settings stay on this computer. Your AI key and the game's prompts go only to the AI provider you choose. On its own, the game downloads the world map, contacts the community hub when you open it, and does the things below. Visit counting is off unless you agree to it inside the game."
+    ${NSD_CreateLabel} 0 0 100% 52u "Your games, scenarios and settings stay on this computer. Your AI key and the game's prompts go only to the AI provider you choose. On its own, the game downloads the world map, contacts the community hub when you open it, and does the things below."
     Pop $0
 
     ${NSD_CreateCheckbox} 0 56u 100% 12u "Check GitHub for updates when the game opens"

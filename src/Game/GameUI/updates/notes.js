@@ -67,17 +67,48 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // GameUI/makerReady.js, SceneMaker/js/page/seats.js, SceneMaker/js/move/face.js (docs/integration/three-scene-fixes).
+  {
+    id: "2026-12-scenes-sit-and-kiss",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Scenes: a seat, a kiss, and less waiting",
+      items: [
+        "Sitting takes the nearest free seat in the room, not the floor beside it, and getting up puts them in front of it.",
+        "In a kiss with Sophie or Hazel, both mouths stay shut, however long it is.",
+        "The editor opens sooner once you've used it: it gets ready while you play, whenever you leave the mouse and keys alone for a moment.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/figure.js (rests), tools/scene-maker-clothes (docs/integration/looks-130/loose-tee.md).
+  {
+    id: "2026-12-loose-tshirt",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "A T-shirt that hangs like one",
+      items: [
+        "Her T-shirt hangs like real cloth now: it falls from her chest and shoulders, with real folds, instead of going in under them.",
+        "When she sits down, it lies across her lap, over whatever she wears below.",
+        "With her arms folded, you no longer see where her arm ends inside the sleeve.",
+      ],
+    }],
+  },
   // How people look (job 130): SceneMaker/js/people/hands.js (docs/integration/looks-130).
   {
     id: "2026-12-finer-hands",
     kind: "minor",
     date: "2026-12-26",
     banners: [{
-      title: "Finer hands",
+      title: "Finer hands, hairlines and necks",
       items: [
         "Every woman's hands are finer now, Hazel's and Sophie's too: round fingertips, real nails, slimmer fingers and palms.",
+        "Men's hands are finer too: as broad as they were, with round fingertips and squarer nails.",
         "The nails have a shine and a pale edge of their own, on light skin and on dark.",
         "Every pose and every hold is as it was, and so is everybody you've saved.",
+        "Tied-up hair has a soft hairline now, on Hazel and every other woman: fine short hairs run into the skin where there was a hard edge.",
+        "Women have collarbones and a real neck now, where there was a flat sheet of skin.",
       ],
     }],
   },
