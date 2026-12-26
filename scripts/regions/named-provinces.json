@@ -196,5 +196,37 @@
   "Basilicata": "Potenza,Pisticci",
   "Molise": "Termoli,Isernia",
   "Aosta Valley": "Aosta"
+ },
+ "Poland": {
+  "Mazovia": "Warsaw,Radom,Siedlice,Ostroleka",
+  "Silesia": "Katowice,Klobuck,Wisla",
+  "Greater Poland": "Poznan,Kalisz,Golina,Pleszew",
+  "Lesser Poland": "Krakow,Tarnow,Nowy Sacz",
+  "Lower Silesia": "Wroclaw,Walbrzych,Luban,Klodzko",
+  "Lodz Region": "Lodz",
+  "Pomerania": "Gdansk,Slupsk",
+  "Lublin Region": "Lublin,Chelm,Zamosc",
+  "Subcarpathia": "Rzeszow",
+  "Kuyavia-Pomerania": "Bydgoszcz,Torun,Wloclawek,Kruszwica,Rypin",
+  "West Pomerania": "Szczecin,Koszalin",
+  "Warmia-Masuria": "Olsztyn,Elblag,Goldap,Pisz",
+  "Swietokrzyskie": "Kielce",
+  "Podlaskie": "Bialystok,Suwalki,Sejny,Lipsk,Goniadz,Sokolka,Lomza,Bransk",
+  "Lubusz": "Gorzow,Zielona Gora",
+  "Opole Region": "Opole,Olesno"
+ },
+ "Netherlands": {
+  "South Holland": "Rotterdam,Dordrecht",
+  "North Holland": "Amsterdam",
+  "North Brabant": "Eindhoven,Tilburg,Breda,'s-Hertogenbosch,Cujik,Roosendaal",
+  "Gelderland": "Arnhem,Nijmegen,Eibergen",
+  "Utrecht Province": "Utrecht",
+  "Overijssel": "Zwolle,Enschede",
+  "Limburg": "Maastricht,Roermond,Venlo,Venray,Horst,Gennep",
+  "Friesland": "Leeuwarden,West Frisian Islands",
+  "Groningen Province": "Groningen",
+  "Drenthe": "Beilen",
+  "Flevoland": "Almere,Emmeloord",
+  "Zeeland": "Middelburg,Zierikzee,Terneuzen,Tholen"
  }
 }

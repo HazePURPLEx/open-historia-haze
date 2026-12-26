@@ -4,11 +4,93 @@
   "out": "15 to 74 years, %, 2016, Eurostat (28 April 2017)",
   "made": "product by its people, euros, 2015, Eurostat (30 March 2017)",
   "regions": {
-   "Lombardy": [10008349, 7.4, 35700], "Lazio": [5888472, 11.2, 31000], "Campania": [5850850, 20.4, 17200], "Sicily": [5074261, 22.1, 17200],
-   "Veneto": [4915123, 6.8, 30800], "Emilia-Romagna": [4448146, 7.0, 33600], "Piedmont": [4404246, 9.4, 28900], "Apulia": [4077166, 19.4, 17700],
-   "Tuscany": [3744398, 9.5, 29400], "Calabria": [1970521, 23.2, 16600], "Sardinia": [1658138, 17.3, 19600], "Liguria": [1571053, 9.8, 30200],
-   "Marche": [1543752, 10.6, 26200], "Abruzzo": [1326513, 12.1, 24500], "Friuli-Venezia Giulia": [1221218, 7.6, 29100],
-   "Trentino-South Tyrol": [1059114, 5.3, 37858], "Umbria": [891181, 9.6, 24000], "Basilicata": [573694, 13.3, 19900], "Molise": [312027, 12.8, 19300], "Aosta Valley": [127329, 8.7, 34200]
+   "Lombardy": [10008349, 7.4, 35700],
+   "Lazio": [5888472, 11.2, 31000],
+   "Campania": [5850850, 20.4, 17200],
+   "Sicily": [5074261, 22.1, 17200],
+   "Veneto": [4915123, 6.8, 30800],
+   "Emilia-Romagna": [4448146, 7.0, 33600],
+   "Piedmont": [4404246, 9.4, 28900],
+   "Apulia": [4077166, 19.4, 17700],
+   "Tuscany": [3744398, 9.5, 29400],
+   "Calabria": [1970521, 23.2, 16600],
+   "Sardinia": [1658138, 17.3, 19600],
+   "Liguria": [1571053, 9.8, 30200],
+   "Marche": [1543752, 10.6, 26200],
+   "Abruzzo": [1326513, 12.1, 24500],
+   "Friuli-Venezia Giulia": [1221218, 7.6, 29100],
+   "Trentino-South Tyrol": [1059114, 5.3, 37858],
+   "Umbria": [891181, 9.6, 24000],
+   "Basilicata": [573694, 13.3, 19900],
+   "Molise": [312027, 12.8, 19300],
+   "Aosta Valley": [127329, 8.7, 34200]
+  }
+ },
+ "Poland": {
+  "people": "2015's average: product over product a head, Eurostat (30 March 2017), as Britain's",
+  "out": "15 to 74 years, %, 2016, Eurostat (28 April 2017)",
+  "made": "product by its people, euros, 2015, Eurostat (30 March 2017)",
+  "regions": {
+   "Mazovia": [5346067, 5.5, 17800],
+   "Silesia": [4593621, 5.4, 11600],
+   "Greater Poland": [3461967, 4.8, 12200],
+   "Lesser Poland": [3361089, 5.2, 10100],
+   "Lower Silesia": [2895760, 5.5, 12500],
+   "Lodz Region": [2486952, 5.6, 10500],
+   "Pomerania": [2309065, 5.7, 10700],
+   "Lublin Region": [2132987, 8.0, 7700],
+   "Subcarpathia": [2126962, 9.6, 7900],
+   "Kuyavia-Pomerania": [2091319, 7.4, 9100],
+   "West Pomerania": [1711474, 7.0, 9500],
+   "Warmia-Masuria": [1448354, 8.8, 7900],
+   "Swietokrzyskie": [1259383, 8.9, 8100],
+   "Podlaskie": [1196582, 6.7, 7900],
+   "Lubusz": [1022903, 4.7, 9300],
+   "Opole Region": [1002444, 5.0, 9000]
+  }
+ },
+ "Netherlands": {
+  "people": "2015's average: product over product a head, Eurostat (30 March 2017), as Britain's",
+  "out": "15 to 74 years, %, 2016, Eurostat (28 April 2017)",
+  "made": "product by its people, euros, 2015, Eurostat (30 March 2017)",
+  "regions": {
+   "South Holland": [3609350, 7.1, 40000],
+   "North Holland": [2774638, 5.5, 51100],
+   "North Brabant": [2491561, 5.3, 41000],
+   "Gelderland": [2032395, 5.6, 33400],
+   "Utrecht Province": [1267222, 5.0, 46800],
+   "Overijssel": [1141503, 6.2, 32600],
+   "Limburg": [1117300, 5.7, 33700],
+   "Friesland": [644610, 6.7, 28200],
+   "Groningen Province": [584018, 8.2, 44800],
+   "Drenthe": [489645, 6.5, 28200],
+   "Flevoland": [402876, 8.0, 30600],
+   "Zeeland": [380514, 3.9, 31100]
+  }
+ },
+ "Spain (Claude D's: the people are still to be put in)": {
+  "out": "15 to 74 years, %, 2016, Eurostat (28 April 2017)",
+  "made": "product by its people, euros, 2015, Eurostat (30 March 2017)",
+  "regions": {
+   "Galicia": [null, 17.2, 20500],
+   "Asturias": [null, 17.6, 20400],
+   "Cantabria": [null, 14.9, 20900],
+   "Basque Country": [null, 12.6, 30800],
+   "Navarre": [null, 12.5, 29100],
+   "La Rioja": [null, 13.5, 25200],
+   "Aragon": [null, 14.8, 25500],
+   "Madrid": [null, 15.7, 31700],
+   "Castile and Leon": [null, 15.8, 21700],
+   "Castile-La Mancha": [null, 23.6, 18000],
+   "Extremadura": [null, 27.5, 15900],
+   "Catalonia": [null, 15.7, 27600],
+   "Valencia": [null, 20.6, 20600],
+   "Balearic Islands": [null, 13.9, 24100],
+   "Andalusia": [null, 28.9, 17100],
+   "Murcia": [null, 19.8, 18800],
+   "Ceuta": [null, 24.9, 18800],
+   "Melilla": [null, 30.8, 17100],
+   "Canary Islands": [null, 26.1, 19200]
   }
  }
 }

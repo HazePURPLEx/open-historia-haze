@@ -1,0 +1,37 @@
+# Real regions for more countries (job 126, Claude J, 26 December 2026)
+
+Branch `regions/europe`. **Whole: Italy (20), Poland (16), the Netherlands (12).** Next: Ukraine (Claude J), Spain (Claude D). Then the rest of Europe by size.
+
+![Italy](italy.webp)
+
+## What he sees
+
+The regions people really speak of, with their borders, instead of land round the biggest towns; each with how many live there, how many are out of work and what is made there a head. A story's names for places find them ("Puglia", "The Hague", "Auschwitz").
+
+## What does not change
+
+- **Who holds what.** Land is held area by area, and a region is only a list of areas.
+- **Old saves** open as they did. What a save kept of a region that is no more (damage, who came and went, who fled where, who works there for him, votes, who is behind a movement of his) is shared out over the new ones by where its people live (`src/runtime/regions/moved.js`, `oldRegions.js`; `moved.test.js`). Only the small graph on such a region's card begins again.
+- **His AI.** It is told of places in his own country, three lines at the most, for the seven countries that had real regions. The new ones say `told: false`, and a test holds it. Whether that should change is his to say.
+- No votes by region, as the job says.
+
+## How a country is done
+
+1. **The areas:** its regions in `scripts/regions/named-provinces.json`, each a list of the map's own area names. Go by the area's towns and where it lies. **No new region may have the name of an old one unless it is the very same land** ("Lodz Region", "Utrecht Province"): a save could mean either. The script in step 4 stops if one has.
+2. **The figures** in `scripts/regions/real-sources.json`: people, out of work %, product a head in its own money. For the EU, all three are in two Eurostat tables that Madrid's statistics office keeps: [unemployment 2016](https://gestiona.comunidad.madrid/iestadis/fijas/otros/descarga/paroeuropeo16.pdf) and [product 2015](https://gestiona.comunidad.madrid/iestadis/fijas/otros/descarga/pib15.pdf). People: the country's own count, or the product over the product a head (within a few hundred of the count wherever I could check).
+3. **Its file:** `node scripts/regions/real-rows.mjs Poland` prints the rows for `src/runtime/regions/poland.js`; add `towns` and `names`. One line in `real.js`.
+4. **The table:**
+   ```bash
+   git show 53171355a:src/runtime/regions/provinceTable.js > /tmp/before.mjs
+   python3 scripts/regions/make-provinces.py server/seed/bundled/fate/assets/regions.geojson server/seed/bundled/fate/assets/cities.geojson <geonames.json> scripts/regions/named-provinces.json
+   node scripts/regions/old-regions.mjs /tmp/before.mjs
+   ```
+   `geonames.json` is `[[name, country, featureCode, population, lng, lat], …]` from the npm package `all-the-cities` 3.1.0 (with `pbf` 3). With nothing changed the table comes out byte for byte as it was; I checked.
+5. **Tests:** `real.test.js` (its regions are the table's, and come to the country's own figures), `moved.test.js`, and the number of regions in `regions.test.js`.
+
+**Spain, for Claude D:** out of work and product are in `real-sources.json` already, under a name of its own; the people of each are missing. Two of us on one table clash: `provinceTable.js` and `oldRegions.js` are made, so on a clash take either and run step 4 again.
+
+## Weak
+
+- A firm for sale in one of these countries that he hasn't bought may stand in another town than before.
+- The map's areas follow the real borders closely but not everywhere.
