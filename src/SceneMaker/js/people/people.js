@@ -67,7 +67,7 @@ class Person {
     const uv = Float32Array.from(data.headUv, (v) => v / 65535); head.geometry.setAttribute("uv", attr(uv, 2)); head.geometry.setAttribute("part", attr(data.headPart, 1, true)); head.geometry.setAttribute("scalpy", attr(data.headScalp, 1, true)); head.geometry.setAttribute("beardy", attr(data.headBeard, 1, true));
     const body = this.body = this.#mesh(data.bodyI, data.bodyV, this.bodySkin); if (data.lashGrow) this.grow = Float32Array.from(data.lashGrow, (v) => v * 5e-5);
     body.geometry.setAttribute("uv", attr(Float32Array.from(data.bodyUv, (v) => v / 65535), 2)); body.geometry.setAttribute("part", attr(new Uint8Array(data.bodyV.length), 1, true)); body.geometry.setAttribute("scalpy", attr(data.bodyPalm, 1, true)); body.geometry.setAttribute("beardy", attr(new Uint8Array(data.bodyV.length), 1, true));
-    if (who === "her" && !lib.light && lib.hands !== false) this.#hands();
+    if (!lib.light && lib.hands !== false) this.#hands();
     const lash = this.lashes = this.#mesh(data.lashI, data.lashV, this.lash); lash.geometry.setAttribute("uv", attr(Float32Array.from(data.lashUv, (v) => v / 65535), 2)); lash.geometry.setAttribute("grow", attr(this.grow ?? new Float32Array(data.lashV.length * 3), 3)); lash.geometry.setAttribute("low", attr(lowLashes(data), 1, true)); lash.castShadow = false;
     for (const m of [head, body]) m.geometry.setAttribute("rest", attr(spread(data.pos, m.V, 3, new Float32Array(m.V.length * 3)), 3));
     for (const m of [head, lash]) this.#faces(m, m === head ? data.headV : data.lashV);
@@ -83,9 +83,9 @@ class Person {
     g.setAttribute("skinIndex", attr(spread(d.si, V, 4, new Uint8Array(n * 4)), 4)); g.setAttribute("skinWeight", attr(spread(d.sw, V, 4, new Uint8Array(n * 4)), 4, true));
     g.setAttribute("arm", attr(this.#arm(g), 1, true)); return this.#add(g, mat, V);
   }
-  /** Her hands as they are drawn (hands.js). They are no part of `meshes`: whatever asks where a hand is asks the body. */
+  /** Their hands as they are drawn (hands.js). They are no part of `meshes`: whatever asks where a hand is asks the body. */
   #hands() {
-    const h = handsOf(this.figure.data), g = new BufferGeometry(), n = h.V.length, body = this.meshes.length; g.setIndex(attr(Uint16Array.from(h.I), 1)); for (const k of ["position", "normal"]) g.setAttribute(k, attr(new Float32Array(n * 3), 3));
+    const h = handsOf(this.figure.data, this.who), g = new BufferGeometry(), n = h.V.length, body = this.meshes.length; g.setIndex(attr(Uint16Array.from(h.I), 1)); for (const k of ["position", "normal"]) g.setAttribute(k, attr(new Float32Array(n * 3), 3));
     g.setAttribute("skinIndex", attr(spread(h.si, h.V, 4, new Uint8Array(n * 4)), 4)); g.setAttribute("skinWeight", attr(spread(h.sw, h.V, 4, new Uint8Array(n * 4)), 4, true)); g.setAttribute("arm", attr(this.#arm(g), 1, true)); g.setAttribute("uv", attr(h.uv, 2)); g.setAttribute("nail", attr(h.nail, 3));
     g.setAttribute("scalpy", attr(h.palm, 1, true)); for (const k of ["part", "beardy"]) g.setAttribute(k, attr(new Uint8Array(n), 1, true)); g.setAttribute("rest", attr(spread(placed(h, this.figure.data.pos, new Float32Array(h.n * 3)), h.V, 3, new Float32Array(n * 3)), 3));
     this.hands = { h, now: new Float32Array(h.n * 3), mesh: this.#add(g, this.bodySkin, h.V) }; this.meshes.length = body;
