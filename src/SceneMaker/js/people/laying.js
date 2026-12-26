@@ -3,7 +3,7 @@
 import { draping, following } from "./drape.js";
 
 /** What there is to do, in small steps. `hair` and `rests` are filled in; gives back the hair's new bones. `on`: what it can lie on, [{ pos, nor }]; `skins`: whose bones it goes with, [{ pos, I, W }]. */
-export function* laying({ hair, rests, on, top, skins, I, W, as, tris, head }) { yield* draping(hair, on, top, rests); return yield* following(hair, top, skins, I, W, as, tris, head); }
+export function* laying({ hair, rests, on, top, skins, I, W, as, tris, head, plaited }) { yield* draping(hair, on, top, rests); return yield* following(hair, top, skins, I, W, as, tris, head, plaited); }
 
 let worker = null, broken = false, last = 0; const waiting = new Map();
 const failed = (e) => { broken = true; worker?.terminate(); worker = null; const all = [...waiting.values()]; waiting.clear(); for (const w of all) w.no(e); };

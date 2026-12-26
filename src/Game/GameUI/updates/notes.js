@@ -165,6 +165,35 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // SceneMaker/js/people/nape.js `collarDown`, drape.js `middles` (docs/integration/looks-130/faults.md).
+  {
+    id: "2026-12-collars-and-plaits",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Collars, coats and plaits that sit right",
+      items: [
+        "Plaits stay thick and whole when she looks to the side, instead of folding in at the throat.",
+        "The collars of shirts, polos and pyjama tops lie on the shoulders, with no gap under the edge.",
+        "In a hug, tops and dresses stay whole at the back under the hand that holds her.",
+        "The back of a man's long coat no longer shows a ragged edge when he sits down.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/expressions.js, move/play.js, move/ready.js (docs/integration/small-scene-faults/report.md).
+  {
+    id: "2026-12-tidier-scenes",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Tidier scenes",
+      items: [
+        "Open mouths and smiles look right close up: the inside of the mouth is dark, the back teeth keep their shape, and nothing pokes through under the chin.",
+        "When two people walk close together to somewhere new, they draw apart a little on the way, so their legs hardly touch.",
+        "On the sofa in Talk, her far arm is whole. It used to sink into the cushions at the elbow.",
+      ],
+    }],
+  },
   // docs/integration/heads/add-a-head.md: every new head of his gets its line here until this one has reached players.
   {
     id: "2026-12-more-heads",
@@ -173,7 +202,9 @@ const NEW_UPDATES = [
     banners: [{
       title: "More whole heads",
       items: [
-        "The first whole head for a man: Callum, 35, with a shaved head that wears every hairstyle. He is in the look editor, under Body, Face, Whose head.",
+        "The first whole heads for a man: Callum, 35, Marcus, 30, and Arjun, 40. They are in the look editor, under Body, Face, Whose head.",
+        "Four more for a woman: Freya, tanned and freckled, Mina, East Asian, Anika, South Asian, and Clara, with pale blue eyes.",
+        "All of them have a shaved head and wear every hairstyle.",
       ],
     }],
   },
