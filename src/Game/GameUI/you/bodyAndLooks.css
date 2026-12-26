@@ -25,3 +25,5 @@
   .oh-looks-mark [role="radiogroup"] { grid-template-columns: repeat(5, 1fr); }
   .oh-looks-add { grid-template-columns: 1fr; }
 }
+.oh-looks > .oh-looks-you { align-items: center; display: flex; flex-wrap: wrap; gap: 1rem; }
+.oh-looks-you .oh-face { background: #3a301f; border-color: #d6a54b; color: #f4f1ea; overflow: hidden; }

@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/page/tools.js (docs/integration/editor-130/hair-and-skin.md), GameUI/scene.jsx (the-editor-130/in-sight.md), you/BodyAndLooks.jsx.
+  {
+    id: "2026-12-editor-in-sight",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "The editor and your scenes, easier to use",
+      items: [
+        "Your own page shows your face once you've saved how you look in the editor, and Edit how you look is under Body and looks too.",
+        "Hair, skin, eyes, beard and make-up have a place of their own in the editor: Hair, skin, right beside Body.",
+        "Clothes shows more of them at once, with nothing else in between.",
+        "In a scene on a computer, the story and the line you write in are both in sight, without scrolling.",
+        "The buttons that end or leave a scene say what each one does.",
+        "If the story doesn't come back whole, the scene says so in plain words, and you can try again.",
+      ],
+    }],
+  },
   // The editor gone through, button by button (job 130): GameUI/sceneStage.jsx, scene.jsx, useEscape.js, SceneMaker/js/page.
   {
     id: "2026-12-editor-tidied",

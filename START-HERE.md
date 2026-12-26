@@ -1,23 +1,25 @@
 # Open Historia Haze: start here
 
-**Every agent reads this file first, then [AGENTS.md](AGENTS.md).** This file says what the project is, what is being worked on and what the owner has decided. AGENTS.md says the rules every change must keep. [CONTEXT.md](CONTEXT.md) is the game's glossary: the words to use for its maps and settings, and the words to avoid.
+**What stands today is on the board: read its [HANDOVER.md](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/HANDOVER.md) first, then [AGENTS.md](AGENTS.md).** Where this file and the board differ, the board is newer. This file says what the project is, what is being worked on and what the owner has decided. AGENTS.md says the rules every change must keep. [CONTEXT.md](CONTEXT.md) is the game's glossary: the words to use for its maps and settings, and the words to avoid.
 
-The integrator keeps this file up to date after every merge into the trunk. If something here is out of date, say so in your report; do not quietly work around it.
+Alpha, who joins the work, keeps this file up to date. If something here is out of date, say so in your report; do not quietly work around it.
 
-**Several agents work here at once. Read the live [agent board](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BOARD.md) next, and claim your work on it before you write code.** It says who is doing what right now, who is pushing to the trunk, and what waits on the owner:
+**Several agents work here at once. Read the live [agent board](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BOARD.md) next, and claim your work on it before you write code.** It says who is doing what right now and what waits on the owner:
 
 ```bash
 git fetch origin "+refs/heads/agents/board:refs/remotes/origin/agents/board"
 git show origin/agents/board:BOARD.md
 ```
 
-*Last updated: 21 December 2026, after the press officer, with the agent board added.*
+*The branches, what waits on the owner and how to work: put right 26 December 2026. The list of what is in: up to 25 December; what came on the 26th is in [the notes](docs/integration/) and the update notices.*
 
 ## The project
 
 Open Historia Haze is the owner's fork of Open Historia: a JavaScript, React and Vite game, played in the browser (`npm run dev`) and as a desktop app (`npm run electron`, which serves `dist/` and so needs `npm run build` after a pull). An AI Advisor and AI time skips play the world. The owner is **HazePURPLEx**. His git remote is called `haze`.
 
-The main campaign is **Fate: London, Roboticist 6.6** (`scenarios/Fate-London-Roboticist-6.6-Scenario.zip`, built from 6.5 by a script outside the repo; 6.6 changes only Magnetism, Dick's Long Distance and her voice card). The player is one man from 2115 woken in London on 1 January 2016, with secret powers (Absolute Mind, Magnetism, Lightning and more), a voice of his own ("Dick", heard in every reply), and a secret identity, the Emperor. It is a life sim, a power fantasy and an adult game. Nation games, where the player runs a country, are played too and must keep working.
+The campaign is **Fate: Rise to Power 1.1** (`scenarios/Fate-Rise-to-Power-1.1-Scenario.zip`, built by `scripts/scenarios/rise-to-power.mjs`), on his word of 26 December 2026. The player is Britain's lost boy genius, 18 and nearly broke, in a rented room in Hackney on 1 January 2016. In the last night of 2015 the man he had been in 2115 came back to him: a ring, three lives' memories and powers, and a secret identity, the Emperor, that nobody has heard of yet. He picks how strong he starts, and has ten stats that count and three lives of his own. It is a life sim, a power fantasy and an adult game. Nation games, where the player runs a country, are played too and must keep working.
+
+**The Roboticist scenarios (5.4.1 to 6.7) are the old campaign: don't play, test or build for them.** Their files are still in `scenarios/`, because Rise to Power is built from 6.7 and older tests read the rest. Where a note or an entry below says "Roboticist", "6.6" or "6.7", it is history. Try new work in a new game of Rise to Power.
 
 The developer documentation starts at [docs/README.md](docs/README.md). Before any gameplay work, read [docs/Astra-Learning.md](docs/Astra-Learning.md): a feature works only once it carries a player's decision from the Advisor's chat into every screen it touches.
 
@@ -27,8 +29,11 @@ The developer documentation starts at [docs/README.md](docs/README.md). Before a
 
 | Branch | What it is |
 |---|---|
-| **`fix-advisor-integration`** | **The trunk.** Everything finished is here, and the owner plays it. Branch from it as it is on GitHub. |
-| `agents/board` | The live board: one file, `BOARD.md`, no code. Never merged into the trunk. |
+| **`try/editor`** | **The test version.** Everything finished is joined here first, by Alpha. **Branch from it as it is on GitHub.** |
+| `release` | The client the owner plays. A push builds the installers. Only on his yes, each time. |
+| `fix-advisor-integration` | The old main game, called "the trunk" below: `beb851245` of 25 December, behind the other two. Only on his yes. |
+| `main` | An old copy of the original game, without the owner's rules. A new clone may open on it: don't work from it. |
+| `agents/board` | The live board: a few pages, no code. Never merged into the game. |
 | `native-events/integration` | Checkpoint 3b. Included in the [final integration](docs/integration/native-events/final-review.md). |
 | `native-events/core`, `/effects`, `/cards`, `/qa` | The native event builders' own branches: already merged into `native-events/integration`. |
 | `patches/attraction-prompt` | Integrated. Drops the old "noticed, and nothing more" looks line from his character sheet, which contradicts "How people take him". |
@@ -42,7 +47,7 @@ The developer documentation starts at [docs/README.md](docs/README.md). Before a
 | `experiment/skip-output-1b` | A report only (Codex): one-paragraph routine events cut replies 17–20%, but it advises keeping the current stories. Its `timing.py` reads an exported debug log and totals where skip time goes. |
 | `experiment/skip-prompt-1a` | A measurement report only (Codex): a quiet week's skip sends about 126,000 characters; a compact version saves about 9%. Nothing to merge yet. |
 
-The other 70 or so branches are history, already merged or dropped. Ignore them. Branches cannot be deleted from an agent's sandbox (the proxy refuses it); the owner deletes them himself.
+The other 400 or so branches are history, already merged or dropped, but for those the board names. Ignore them. Branches cannot be deleted from an agent's sandbox (the proxy refuses it); the owner deletes them himself.
 
 ## In the trunk now (newest first)
 
@@ -202,8 +207,9 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## Waiting on the owner
 
-- **JAX:** orders are recognised only in set phrasings ("Continue my research on X", "Build an advanced AI for research"); anything else goes to the Advisor as usual. The fix that fits the no-keyword rule is a `RESEARCH >` command and a "Set as research goal" button in Science. Not started.
-- **`persistent-world-changes-2`:** reviewed and ready; it needs his yes to its small prompt cost.
+**The list of today is at the top of [the board](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BOARD.md).** What stands here is from 21 December and wasn't gone through again:
+
+- **JAX:** orders are recognised only in set phrasings ("Continue my research on X", "Build an advanced AI for research"); anything else goes to the Advisor as usual. The fix that fits the no-keyword rule is a `RESEARCH >` command and a "Set as research goal" button in Science. Not started; he said it can wait (25 December).
 - **Known gaps he has been told about, not yet started:**
   - reviews only come from played scenes;
   - nothing checks that time skips record what they tell, as the Advisor's chat is checked;
@@ -214,8 +220,8 @@ The other 70 or so branches are history, already merged or dropped. Ignore them.
 
 ## How to work
 
-- **Before you start:** read this file, the agent board and AGENTS.md, and claim your work on the board. Check the trunk with `git ls-remote origin fix-advisor-integration`, because local copies of branches go stale. Branch from that commit.
-- **Testing:** `node --test`. Node tests cannot import `.jsx` files or `gameplay.js`, so put pure helpers in `src/runtime/*.js`. The full suite (`npm test`, about 25 minutes) has **24 known failures**: 22 language packs, institution translations, and the multiplayer projection test. Anything else failing is yours.
+- **Before you start:** read this file, the agent board and AGENTS.md, and claim your work on the board. Check the test version with `git ls-remote origin try/editor`, because local copies of branches go stale. Branch from that commit.
+- **Testing:** `node --test`. Node tests cannot import `.jsx` files or `gameplay.js`, so put pure helpers in `src/runtime/*.js`. The full suite (`npm test`, about 25 minutes) has **23 known failures**: 22 language packs and institution translations. Anything else failing is yours.
 - **AI requests without paying:** `scripts/demo/nativeEvents.sh` runs a fresh 6.5 game through time skips against a fixed mock AI and records the size and hash of every request. Use it to prove a change sends the AI nothing extra.
 - **Budgets:** the time skip's answer format must stay under 28,450 characters (`projectOpSchema.test.js`), and a folded skip under 30,400 (`foldedSkipSent.test.js`).
-- **When you finish:** write your report in the handoff format ([docs/agents/handoff.md](docs/agents/handoff.md)) under `docs/integration/<topic>/`, push your branch, and tell the owner in plain words. Only the integrator merges into the trunk.
+- **When you finish:** write your report in the handoff format ([docs/agents/handoff.md](docs/agents/handoff.md)) under `docs/integration/<topic>/`, push your branch, and tell the manager of the area ([TEAM.md](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/TEAM.md)). Only Alpha joins into `try/editor`.

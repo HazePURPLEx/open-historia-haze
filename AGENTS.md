@@ -2,7 +2,7 @@
 
 These apply to every agent working in this repository: Claude Code, Codex, Copilot and any other. Read them before you change anything. The repo's conventions are in [docs/conventions.md](docs/conventions.md), and the developer documentation starts at [docs/README.md](docs/README.md).
 
-**First read [START-HERE.md](START-HERE.md)**: what the project is, what is being worked on now, and what the owner has decided. **Then read the live [agent board](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BOARD.md)** (`git fetch origin "+refs/heads/agents/board:refs/remotes/origin/agents/board" && git show origin/agents/board:BOARD.md`) and claim your work on it before you change anything: other agents are working at the same time.
+**First read [START-HERE.md](START-HERE.md)**: what the project is and what the owner has decided. **Then read the live [agent board](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BOARD.md)** (`git fetch origin "+refs/heads/agents/board:refs/remotes/origin/agents/board" && git show origin/agents/board:BOARD.md`) and claim your work on it before you change anything: other agents are working at the same time.
 
 ## The owner's rules
 
@@ -18,9 +18,9 @@ These hold for every change. Breaking one makes the change wrong, however well i
 
 ## Where work goes
 
-- **The trunk is `fix-advisor-integration`.** Check it on GitHub (`git ls-remote origin fix-advisor-integration`) and branch from that commit, never from a local copy: local branches go stale.
+- **Branch from `try/editor`,** the test version. Check it on GitHub (`git ls-remote origin try/editor`) and branch from that commit, never from a local copy: local branches go stale. The client is `release` and the old main game `fix-advisor-integration`: nothing goes into either without the owner's yes, each time.
 - **One branch per piece of work**, named `<topic>/<short-name>` (`native-events/cards`, `fix/skip-diary-travel`). Push it, and stay off branches other agents own.
-- **Only the integrator merges into the trunk,** one at a time: take the trunk line on the agent board first, fetch again, and test on top of whatever has landed since. Two agents building parts that meet agree the shape of what passes between them in writing first, in the plan, before either builds.
+- **Only Alpha joins into `try/editor`,** one at a time, tested on top of whatever has landed since. Two agents building parts that meet agree the shape of what passes between them in writing first, in the plan, before either builds.
 - **The baseline:** the full suite (`npm test`) has 23 known failures (22 language packs, institution translations). Anything else failing is yours to fix or to report.
 - **Finish with a report** in the handoff format ([docs/agents/handoff.md](docs/agents/handoff.md)), in plain words, under `docs/integration/<topic>/`.
 
