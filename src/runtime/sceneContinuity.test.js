@@ -84,3 +84,14 @@ test("undoing a finished scene restores the drive as it was before that night, n
   const fromLatest = undoRecordChange(withRecordChange(latest, filed, { id: "scene-close", source: "Scene", date: "2016-01-05" }), "scene-close").world;
   assert.ok(!fromLatest.sceneDrive || fromLatest.sceneDrive.encounters.some((row) => row.scene === "tonight"));
 });
+
+test("whoever he typed in with an age is gone with a cancelled scene, and nobody he knows is (B-471)", async () => {
+  const { withoutTypedIn } = await import("./sceneDrive.js"), { withSaidAge } = await import("./saidAge.js"), names = (world) => (world.household.profiles || []).map((one) => one.name);
+  const start = { circle: { people: [] }, household: {} }, typed = withSaidAge(start, "Jo Hart", "41", "2016-01-01"); assert.deepEqual(names(typed), ["Jo Hart"]);
+  assert.deepEqual(names(withoutTypedIn(typed, ["Jo Hart"])), []); assert.equal(withoutTypedIn(typed, ["Somebody Else"]), typed);
+  const noted = { ...typed, household: { ...typed.household, profiles: typed.household.profiles.map((one) => ({ ...one, likes: "old cars" })) } }; assert.equal(withoutTypedIn(noted, ["Jo Hart"]), noted);
+  // (Her card, that the game makes from it, goes with it; one with anything on it stays, and so does her age.)
+  const card = { id: "jo", name: "Jo Hart", group: "people", status: "active", born: "1974-07-01", deeds: [], role: "" }, carded = { ...typed, circle: { people: [card] } }, gone = withoutTypedIn(carded, ["Jo Hart"]); assert.deepEqual([names(gone), gone.circle.people], [[], []]);
+  const met = { ...typed, circle: { people: [{ ...card, role: "rower" }] } }; assert.equal(withoutTypedIn(met, ["Jo Hart"]), met); assert.equal(withoutTypedIn(carded, []), carded, "somebody he knew before it");
+  const { newScene } = await import("./scene.js"); assert.deepEqual(newScene({ with: ["Jo Hart", "Ann Lee"], fresh: ["Jo Hart"] }).fresh, ["Jo Hart"]); assert.equal(newScene({ with: ["Ann Lee"] }).fresh, undefined);
+});

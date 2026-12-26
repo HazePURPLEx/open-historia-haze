@@ -517,6 +517,18 @@ export const withEncounterKept = (world, scene, { date = "" } = {}) => {
   const others = list(world?.sceneDrive?.encounters).filter((row) => row?.scene !== clean(scene?.id));
   return { ...world, sceneDrive: { ...(world?.sceneDrive || {}), encounters: encounter ? [...others, encounter].slice(-DRIVE_MOST_ENCOUNTERS) : others } };
 };
+// Those he typed in for a scene and nobody knew before it (`fresh`, kept on the scene): gone with it when it is cancelled, if a name and an age is still
+// all there is of them.
+const ONLY = new Set(["id", "name", "age", "born", "group", "status"]);
+export const withoutTypedIn = (world, fresh) => {
+  const fold = (name) => String(name ?? "").trim().toLowerCase(), names = list(fresh).map(fold), h = world?.household || {}, of = (rows) => list(rows).filter((one) => names.includes(fold(one?.name)));
+  if (!names.length) return world;
+  const bare = (one) => Object.entries(one).every(([key, value]) => ONLY.has(key) || !value || (Array.isArray(value) && !value.length));
+  const said = new Set([h.brides, h.girlfriends, h.lovers, h.order, h.contacts].flatMap(of).concat([...of(h.profiles), ...of(world?.circle?.people)].filter((one) => !bare(one))).map((one) => fold(one.name)));
+  const gone = (one) => names.includes(fold(one?.name)) && !said.has(fold(one?.name)), without = (rows) => (list(rows).some(gone) ? rows.filter((one) => !gone(one)) : rows);
+  const profiles = without(h.profiles), people = without(world?.circle?.people);
+  return profiles === h.profiles && people === world?.circle?.people ? world : { ...world, household: { ...h, profiles }, circle: { ...world.circle, people } };
+};
 export const withoutEncounter = (world, sceneId) => ({ ...world, sceneDrive: { ...(world?.sceneDrive || {}), encounters: list(world?.sceneDrive?.encounters).filter((row) => row?.scene !== clean(sceneId)) } });
 const LEFT_HER = Object.freeze({ guilty: "left her guilty, and she wants to talk about it first", glowing: "left her glowing for days", hooked: "got her hooked on him" });
 // What the next meeting knows of the last (for the opening beat, and for herSide by Integration): one line or "".
