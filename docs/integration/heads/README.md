@@ -27,6 +27,20 @@ His word, 26 Dec 04:13: "shall we just keep it as another face we can use ingame
 - Meshy leaves nostrils the colour of skin; `nostrils` in `heads.json` makes them dark.
 - **Weak:** our hair's edge on the forehead is hard on the bun and the ponytail, on her as on our own heads.
 
+## The face sliders, skin and eyes on them (job 122)
+
+![Six women, all from Hazel's one head](sliders.webp)
+
+His word, 26 Dec 04:47: "yes to build face sliders if they look good yes the hazel one looked perfect".
+
+- **Where it is kept:** `look.heads[key] = { shape, skin, eyes }`, for each head by itself. Nothing there: the head as he made it. `shape` has the keys and ranges of our own face's sliders; none was made smaller.
+- **Every face slider works** but Age (it draws lines on our own skin) and Brow thickness (his brows are painted): `not` in the head's line. Each was tried at both ends on both heads; what went lumpy in the trial, the shortest nose and the most pointed chin, no longer does.
+- **Skin colour** on Hazel, the body with it; the whites of the eyes stay white. Not on Sophie, whose hair is in the same picture.
+- **Eye colour** on both.
+- **How** (`people/head-shape.js`): how far each place of our own face goes with a slider is carried over to the same place of his. His picture is untouched, so nobody loses his looks. The first move of a slider takes about half a second here, each one after it no longer than any other change of a look.
+- **For another head:** `iris` and `eyes` in `heads.json`, `does` and `not` in its line of `WHOLE_HEADS`.
+- **Weak:** all who are made from one head look like sisters. Lips, brows and lines are where his picture has them, and are only moved.
+
 ## What works with it, and what doesn't
 
 | Works | Doesn't, so hide it in the editor |
@@ -34,7 +48,7 @@ His word, 26 Dec 04:13: "shall we just keep it as another face we can use ingame
 | Glasses, earrings, scarves, necklaces | Hats (not drawn) |
 | Every body slider | Hairstyle, hair colour, streaks (Sophie; on Hazel they work) |
 | Talk, kiss, hug, dance, sofa, sit, walk | Face to start from, face sliders, shaping the face by hand |
-| | Skin colour, eye colour, make-up, freckles and marks, beard |
+| | Make-up, freckles and marks, beard |
 
 Her eyes look straight ahead and don't follow anybody.
 
