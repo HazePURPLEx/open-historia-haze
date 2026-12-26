@@ -1825,7 +1825,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **How:** put her on the web, a class, Local, "Berlin". The answer is "Say which town or borough", as the region has the same name. "Mitte, Berlin" and "Brooklyn" work.
 - **Should:** take the city as the town. London stays as it is, as it has its boroughs.
 - **How sure:** certain (`placeFrom` in `theWeb.js`).
-- **State:** Claude L's own (part 1). Not begun.
+- **State:** fixed on `architect/over-a-border` `c398318ca`, by Claude L, 26 Dec 09:27; a test, not pressed in the game.
 
 ### B-204 · P3 · The edge of his long coat is a little ragged on his lap
 
