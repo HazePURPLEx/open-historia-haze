@@ -4314,7 +4314,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // The votes still to come where he lives, and how the country feels about its government (runtime/votes.js), the same.
     const votesDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? advisorVotesBlock(worldData, { date: gameData?.gameDate || "", beats: getActiveWorldDirection()?.scriptedEvents }) : "";
     // And how his country is doing (runtime/countryTold.js).
-    const countryDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? [advisorCountryBlock(worldData, homeNow(worldData), { date: gameData?.gameDate || "" }), advisorRegionsBlock(worldData, homeNow(worldData), { date: gameData?.gameDate || "" })].filter(Boolean).join("\n") : "";
+    const countryDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? [advisorCountryBlock(worldData, homeNow(worldData), { date: gameData?.gameDate || "" }), advisorRegionsBlock(worldData, homeNow(worldData), { date: gameData?.gameDate || "", player: gameData?.country || "" })].filter(Boolean).join("\n") : "";
     // And the wars going on (runtime/warsTold.js), only while there are any.
     const warsDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? warsForAdvisor(worldData, { date: gameData?.gameDate || "", home: homeNow(worldData), about: currentQuestion || "", player: gameData?.country || "", beats: getActiveWorldDirection()?.scriptedEvents }) : "";
     // Where history has left the one they both remember (runtime/regions/his/historyChanged.js): odds there, not a promise.
