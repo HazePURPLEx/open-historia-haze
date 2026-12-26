@@ -6,6 +6,14 @@ Branch `looks/trial-necks`, on top of `looks/mens-hands`, with Claude E's third 
 
 ![A man's neck, before and now](necks-man.webp)
 
+## Shorter women's necks (he asked to see them, 17:51)
+
+![Amara: the first example, and with a shorter neck](necks-shorter.webp)
+
+Her neck is 18 mm shorter between the shoulders and the head, measured against his picture, and she is as tall as before (`shorter` in `people/nape.js`, put into what her body always has). Men are as in the first example. Looked at: Amara, Hazel, Sophie and our own face, thin and heavy, a roll neck, a blouse, a hood, pearls, braids and long hair, and Hazel in a hug, a dance and a kiss beside the same moments without any of this: they hold as they did.
+
+The first example is commit `39ae4e105`.
+
 ## What made them look poor
 
 1. **No slope.** Both bodies were made with the neck standing on flat shoulders: hers fell 6 mm between 7 and 14 cm from the middle. The muscle that comes down from the back of the neck was missing.
@@ -14,7 +22,7 @@ Branch `looks/trial-necks`, on top of `looks/mens-hands`, with Claude E's third 
 
 ## What is changed
 
-- **`people/nape.js` (new), used in `figure.js`:** the slope, worked out once on each body and moved with every slider, so clothes, holds and hair go with it. It also makes her neck 6 to 7 mm rounder at the sides and gives him a throat. No file is changed.
+- **`people/nape.js` (new), used in `figure.js`:** the slope, worked out once on each body and moved with every slider, so clothes, holds and hair go with it. It also makes her neck 4 to 5 mm rounder at the sides and gives him a throat. No file is changed.
 - **`fitHead` in `people/heads.js`:** from the join up to the jaw our neck goes over evenly into the head's own, whatever that one does on the way.
 - **`people/materials.js`:** on throat and collarbones the painted patches are flattened, on dark skin most. A man has the collarbones and cords a woman has.
 
@@ -24,7 +32,6 @@ Branch `looks/trial-necks`, on top of `looks/mens-hands`, with Claude E's third 
 
 ## Weak
 
-- Her neck is still longer than in his picture of Amara. The length is in the bones, so a shorter one moves the head in every hold and kiss; not touched.
 - With both arms straight out to the sides, the skin beside a thin strap shows small torn points. It was torn there before too, a little less.
-- Sophie's small fleck under the back of the jaw is in Meshy's own picture of her, not in the join.
-- Nothing was seen on a real graphics card, and holds and kisses were not looked at again.
+- Sophie's small fleck under the back of the jaw is there with and without this, so not from the join. Four stray points float beside her neck in her file, a speck in some pictures; also there before.
+- Nothing was seen on a real graphics card, and only those three holds were looked at, not people lying down or carried.

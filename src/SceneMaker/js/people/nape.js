@@ -2,7 +2,7 @@
 // like a post on a shelf. Here it is laid under the skin, once for each body, and goes with every slider as the rest does (figure.js).
 // `line`: where it runs, from the neck outwards, seen from the lowest bone of the neck (metres: out, up, forward, how thick); `soft`: how wide it runs out into what is round it; `round`: how much rounder the neck itself is made.
 const RUN = {
-  her: { round: .0068, soft: .040, line: [[.022, .062, -.006, .008], [.033, .038, -.004, .012], [.055, .018, .001, .017], [.095, -.009, .007, .017], [.150, -.036, .012, .012]] },
+  her: { round: .0045, soft: .036, line: [[.020, .044, -.006, .006], [.030, .026, -.004, .009], [.054, .012, .001, .016], [.095, -.009, .007, .017], [.150, -.036, .012, .012]] },
   him: { round: 0, apple: .0042, soft: .046, line: [[.030, .092, -.016, .016], [.038, .050, -.014, .020], [.072, .008, -.008, .022], [.120, -.020, -.004, .021], [.185, -.046, -.002, .018]] },
 };
 /** How far each point goes: { ids, go (x, y, z each, metres) }. `pos` and `nor`: the skin and how it faces; `root`: where the neck's lowest bone begins. */
@@ -17,4 +17,16 @@ export const nape = (who, pos, nor, root) => {
     if (out > 2e-4) { ids.push(i); go.push(nor[o] * out, nor[o + 1] * out, nor[o + 2] * out); }
   }
   return { ids, go };
+};
+/** Her neck made shorter by `much` (metres) between the shoulders and the head, which comes down whole: put into what her body always has (`always`, data.js), so that the bones, the face
+    and long hair go along, and how tall she is stays as it is set. */
+const SHORT = .018, COMES = { neck01: [.12, .45], neck02: [.45, .78], neck03: [.78, 1], head: [1, 1] };   // (how much of it each bone's two ends come down)
+export const shorter = (data, much = SHORT) => {
+  const { meta } = data, e = meta.ends.findIndex((x) => x.always); if (e < 0 || !much || data.shorter) return data; const n = data.pos.length / 3, down = new Float32Array(n), ix = data[`m${e}i`], d = data[`m${e}d`], nj = data.joints.length;
+  const by = meta.bones.map((b) => (COMES[b] ? (COMES[b][0] + COMES[b][1]) / 2 : 0)); for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) down[i] += by[data.si[i * 4 + c]] * data.sw[i * 4 + c] / 255;
+  const all = new Map(); for (let j = 0; j < ix.length; j++) all.set(ix[j], [d[j * 3], d[j * 3 + 1], d[j * 3 + 2]]); for (let i = 0; i < n; i++) if (down[i] > .002) { const o = all.get(i) ?? [0, 0, 0]; o[1] -= down[i] * much * 1e4; all.set(i, o); }
+  data[`m${e}i`] = Uint32Array.from(all.keys()); data[`m${e}d`] = Float32Array.from([...all.values()].flat());
+  for (const [b, ends] of Object.entries(COMES)) ends.forEach((v, c) => { data.jointEnds[e * nj + meta.bones.indexOf(b) * 6 + c * 3 + 1] -= v * much; });
+  for (const l of Object.values(meta.land)) l.ends[e] = l.ends[e].map((v, c) => (c === 1 ? v - much : v)); for (const w of ["left", "right"]) meta.eyes[w].ends[e] = meta.eyes[w].ends[e].map((v, c) => (c === 1 ? v - much : v));
+  data.shorter = much; return data;
 };

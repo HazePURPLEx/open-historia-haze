@@ -9,7 +9,7 @@ export const soundHead = (who, key) => (typeof key === "string" && WHOLE_HEADS.s
 
 const hold = (v) => Math.min(1, Math.max(0, v)), soft = (a, b, x) => { const k = hold((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 // Files measure in half the distance between the eyes (u). UNIT: how much that is on somebody 168 cm tall (a woman) or 180 (a man); CHIN: how far below the neck's last joint the chin is.
-const TALL = { her: 1.68, him: 1.8 }, UNIT = { her: .02864, him: .0312 }, CHIN = .06767, OWN = .08807, CUT = .012, BAND = .040, FADE = .010, LEAD = .042, BACK = 7;   // (BACK: by how many degrees our hair sits further back on another skull, so that the forehead is as high as it should be)
+const TALL = { her: 1.68, him: 1.8 }, UNIT = { her: .02864, him: .0312 }, CHIN = .06767, OWN = .08807, CUT = .012, BAND = .040, FADE = .010, LEAD = .046, BACK = 7;   // (BACK: by how many degrees our hair sits further back on another skull, so that the forehead is as high as it should be)
 
 /** The file and its two pictures. */
 export const openHead = async (at, key, onBytes) => {
@@ -44,7 +44,7 @@ export const fitHead = (figure, head, hung = null, shape = null) => {
     const own = sum.map((v, q) => { let r = 0, m = 0; for (let e = 0; e < N / 2 && m < 3; e++) for (const j of e ? [q - e, q + e] : [q]) { const i = (j + N) % N; r += sum[i]; m += many[i]; } return m ? r / m : neck(q / N * 2 * Math.PI, from); }), even = own.map((v, q) => (own[(q + N - 1) % N] + 2 * v + own[(q + 1) % N]) / 4); return (a) => { const q = at(a), i = q | 0, f = q - i; return even[i % N] * (1 - f) + even[(i + 1) % N] * f; }; })();
   for (let i = 0; i < n; i++) {
     const o = i * 3; let x = H.pos[o] * unit, y = H.pos[o + 1] * unit + eye, z = H.pos[o + 2] * unit; const face = jaw(y, z + .012), r = Math.hypot(x, z);
-    if (y < top + fade && y > cut - .03 && r < .09 * k) { const a = Math.atan2(x, z), up = soft(from, top, y), ours = y < from ? neck(a, y) : neck(a, from), to = ours + (ringed(a) - ours) * up, w = (1 - face * soft(-.020, .004, z)) * (1 - soft(from + (top - from) * .5, top + fade, y)), q = 1 + w * ((to + .0007 * (1 - up)) / r - 1); x *= q; z *= q; }
+    if (y < top + fade && y > cut - .03 && r < .09 * k) { const a = Math.atan2(x, z), up = 1 - (1 - hold((y - from) / (top - from))) ** 2, ours = y < from ? neck(a, y) : neck(a, from), to = ours + (ringed(a) - ours) * up, w = (1 - face * soft(-.020, .004, z)) * (1 - soft(from + (top - from) * .5, top + fade, y)), q = 1 + w * ((to + .0007 * (1 - up)) / r - 1); x *= q; z *= q; }
     pos[o] = x; pos[o + 1] = y; pos[o + 2] = z + z0; low[i] = 255 * (1 - face) * (1 - soft(cut + fade * .8, cut + fade * 6, y)); if (hung) continue;
     // it bends with the neck: by height, all that is face with the head alone, and near the cut as the skin of the body there does
     let t = y < n2[1] ? 1 + (y - n2[1]) / (n2[1] - n1[1]) : y < n3[1] ? 1 + (y - n2[1]) / (n3[1] - n2[1]) : 2 + (y - n3[1]) / .030; t += (3 - Math.min(3, t)) * face; t = Math.min(3, Math.max(0, t));

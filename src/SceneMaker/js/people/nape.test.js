@@ -1,6 +1,6 @@
-import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack, withFaces } from "./data.js"; import { Figure } from "./figure.js"; import { fitHead, WHOLE_HEADS } from "./heads.js";
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack, withFaces } from "./data.js"; import { Figure } from "./figure.js"; import { shorter } from "./nape.js"; import { fitHead, WHOLE_HEADS } from "./heads.js";
 const dir = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)); globalThis.fetch = async (f) => new Response(fs.readFileSync(dir + f));
-const body = async (who) => new Figure(withFaces(await openPack(`${who}.bin`), await openPack(`${who}.faces.bin`)));
+const body = async (who, much) => new Figure(shorter(withFaces(await openPack(`${who}.bin`), await openPack(`${who}.faces.bin`)), much));
 const root = (f) => f.joints[f.data.meta.bones.indexOf("neck01") * 6 + 1];
 /** How far out to the side somebody is at a height over the neck's lowest bone. */
 const wide = (pos, y, ids = null) => { let out = 0; for (let k = 0; k < (ids ?? pos).length / (ids ? 1 : 3); k++) { const i = (ids ? ids[k] : k) * 3; if (Math.abs(pos[i + 1] - y) < .004) out = Math.max(out, Math.abs(pos[i])); } return out; };
@@ -12,5 +12,12 @@ for (const who of ["her", "him"]) test(`${who}: the neck slopes into the shoulde
   for (const i of ids) assert.ok(P[i * 3 + 2] < .09 || P[i * 3 + 1] < y + .05, `a point of the face moved: ${i}`);
 });
 for (const h of WHOLE_HEADS.filter((x) => x.who === "her")) test(`${h.name}: no step at the sides of the neck where the head and the body meet`, async () => {
-  const f = await body(h.who), head = { data: await openPack(`${h.key}.head.bin`) }; f.set({}); const t = fitHead(f, head), y = t.cut + t.fade, all = []; for (let up = .002; up < .030; up += .004) all.push(wide(t.pos, y + up)); assert.ok(all.at(-1) - all[0] < .001, `${h.name}: ${all.map((v) => (v * 1e3).toFixed(1))}`);   // (upwards it gets narrower, or stays as it is: it never stands out over the body)
+  const f = await body(h.who), head = { data: await openPack(`${h.key}.head.bin`) }; f.set({}); const t = fitHead(f, head), y = t.cut + t.fade, all = [], neck = [...Array(t.pos.length / 3).keys()].filter((i) => Math.abs(t.pos[i * 3]) < .06);   // (four stray points float beside Sophie's neck in Meshy's own file)
+  for (let up = .002; up < .030; up += .004) all.push(wide(t.pos, y + up, neck)); assert.ok(all.at(-1) - all[0] < .001, `${h.name}: ${all.map((v) => (v * 1e3).toFixed(1))}`);   // (upwards it gets narrower, or stays as it is: it never stands out over the body)
+});
+test("her neck is shorter, she is as tall as before, her face goes down with her head, and his is as it was", async () => {
+  const was = await body("her", 0), now = await body("her"), at = (f, n) => f.joints[f.data.meta.bones.indexOf(n) * 6 + 1]; for (const shape of [{}, { height: 155 }, { height: 185, weight: 1 }]) {
+    was.set(shape); now.set(shape); const long = (f) => at(f, "head") - at(f, "neck01"), crown = (f) => f.pos[f.data.meta.crown * 3 + 1]; assert.ok(long(was) - long(now) > .012 && long(was) - long(now) < .020, `${long(was)} ${long(now)}`); assert.ok(Math.abs(crown(was) - crown(now)) < 1e-3);
+    for (const k of Object.keys(was.mouth)) assert.ok(Math.hypot(...was.mouth[k].map((v, c) => v - now.mouth[k][c])) < .0015, k); for (const w of ["left", "right"]) assert.ok(Math.hypot(...[0, 1, 2].map((c) => was.eyes[w][c] - now.eyes[w][c])) < .0015, w); }
+  const him = await body("him", 0), same = await body("him"); him.set({}); same.set({}); assert.deepEqual(him.pos, same.pos);
 });
