@@ -16,6 +16,7 @@ import { ownSmall } from "../SceneMaker/js/small/own.js";
 import { CAST } from "../SceneMaker/js/page/cast.js";
 import { anybodies } from "../SceneMaker/js/people/anybody.js";
 import { ageOn } from "./ages.js";
+import { looksSaid, withSaid } from "./looksSaid.js";
 import { realPolitician } from "./inPower/index.js";
 import { moveKindOf } from "./sceneDrive.js";
 
@@ -44,8 +45,8 @@ export const madeFor = (people, name, who) => {
 // (people/anybody.js), so she is the same every time and no two in a scene are alike.
 const MOST = 5;
 // How old somebody is in his game, from their card: a function of the name, null where it isn't known.
-// With it, `from`: the country their family is from, as its three letters, "" where no card says.
-export const agesIn = (world, date) => { const card = (name) => { const cards = (Array.isArray(world?.circle?.people) ? world.circle.people : []).filter((one) => fold(one?.name) && fold(one.name) === fold(name)); return cards.length === 1 ? cards[0] : null; }; return Object.assign((name) => { const one = card(name); return one ? ageOn(one.born, date) : null; }, { from: (name) => countryCode(card(name)?.origin) }); };
+// With it, `said`: how their page says they look (looksSaid.js), null for somebody with none. And `from`: the country their family is from, as its three letters, "" where no card says.
+export const agesIn = (world, date) => { const card = (name) => { const cards = (Array.isArray(world?.circle?.people) ? world.circle.people : []).filter((one) => fold(one?.name) && fold(one.name) === fold(name)); return cards.length === 1 ? cards[0] : null; }; return Object.assign((name) => { const one = card(name); return one ? ageOn(one.born, date) : null; }, { from: (name) => countryCode(card(name)?.origin), said: (name, who = "her") => { const one = card(name), age = one && ageOn(one.born, date); return one && !(Number.isFinite(age) && age < 18) ? looksSaid([one.title, one.role, one.notes].map((words) => clean(words, 2000)).filter(Boolean).join(". "), who) : null; } }); };
 // (The parts of the United Kingdom, and two short names, aren't countries on the game's own list.)
 const ALSO = { england: "GBR", scotland: "GBR", wales: "GBR", "northern ireland": "GBR", uk: "GBR", britain: "GBR", us: "USA", america: "USA" };
 const countryCode = (value) => (clean(value, 60) ? resolveStockCountryCode(clean(value, 60)) || ALSO[fold(value)] || "" : "");
@@ -54,12 +55,13 @@ const readyFor = (name, who) => { const one = CAST.find((c) => c.who === who && 
 const inMove = (shown, name, who) => { const one = [shown?.people, ...Object.values(shown?.more || {}).map((pair) => pair?.people)].map((pair) => pair?.[who]).find((person) => isNamed(person, name)); return one ? { shape: one.shape || {}, look: one.look || {} } : null; };
 // How each of these women looks: as he has made her; else as she is in this very move, if she is the one it was made with; else as she comes with the game;
 // else the look that goes with her name. Never as somebody else.
-export const looksOf = (people, names, shown = null, ageOf = null) => { const list = (Array.isArray(names) ? names : []).slice(0, MOST), own = anybodies("her", list.map((name) => clean(name, 80)), ageOf); return list.map((name, at) => madeFor(people, name, "her") || inMove(shown, name, "her") || readyFor(name, "her") || own[at]); };
+export const looksOf = (people, names, shown = null, ageOf = null) => { const list = (Array.isArray(names) ? names : []).slice(0, MOST), own = anybodies("her", list.map((name) => clean(name, 80)), ageOf); return list.map((name, at) => madeFor(people, name, "her") || inMove(shown, name, "her") || readyFor(name, "her") || withSaid(own[at], ageOf?.said?.(name, "her"))); };
 export const othersFor = (people, names) => looksOf(people, names);
 // The man is whoever he plays (`you`): as he has made him; else the man of the move, unless that is somebody else.
-const hisLook = (people, you, shown = null) => { const there = shown?.people?.him; return madeFor(people, you, "him") || inMove(shown, you, "him") || (there && !there.npc && !there.name ? { shape: there.shape || {}, look: there.look || {} } : null) || readyFor(you, "him"); };
+// (`ageOf.him`, figureMatch.js: as his own page says, where he has made nobody of himself.)
+const hisLook = (people, you, shown = null, ageOf = null) => { const there = shown?.people?.him; return madeFor(people, you, "him") || inMove(shown, you, "him") || (there && !there.npc && !there.name ? { shape: there.shape || {}, look: there.look || {} } : null) || readyFor(you, "him") || (you && ageOf?.him?.()) || null; };
 // A move as it is played in a scene: only the movement is the move's; who is seen is whoever is there. `names`: her he is with first, then the others.
-export const playedBy = (move, { made = [], you = "", names = [], ageOf = null } = {}) => { const shown = move.play(), [her, ...others] = looksOf(made, names, shown, ageOf); return { ...shown, people: { him: hisLook(made, you, shown) || { shape: {}, look: {} }, her: her || shown.people?.her }, others }; };
+export const playedBy = (move, { made = [], you = "", names = [], ageOf = null } = {}) => { const shown = move.play(), [her, ...others] = looksOf(made, names, shown, ageOf); return { ...shown, people: { him: hisLook(made, you, shown, ageOf) || { shape: {}, look: {} }, her: her || shown.people?.her }, others }; };
 // Whom a picture or the scene maker may show: everybody but the real politicians of Power, who have a portrait and are in no scene (SceneMaker/js/page/portrait.js).
 export const drawable = (names) => (Array.isArray(names) ? names : []).filter((name) => !realPolitician(name));
 // Whoever is in the scene, for the scene maker to begin with: { him, her: [...] }, each with their name, who they are in his game, and how they look.
@@ -67,7 +69,7 @@ export const hereNow = ({ made = [], you: called = "", names: all = [], ageOf = 
   const names = drawable(all), you = realPolitician(called) ? "" : called;
   const card = (name, who) => { for (const one of Array.isArray(made) ? made : []) { let what = null; try { what = typeof one?.what === "string" ? JSON.parse(one.what) : one?.what; } catch { continue; } if (what?.who === who && fold(what.npc) && fold(what.npc) === fold(name)) return { id: one.id, name: clean(one.name, 60) }; } return null; };
   const one = (name, who, look) => { const saved = card(name, who); return JSON.parse(JSON.stringify({ name: saved?.name || clean(name, 60), npc: clean(name, 80), ...(saved?.id ? { id: saved.id } : {}), shape: look?.shape || {}, look: look?.look || {} })); };
-  const looks = looksOf(made, names, null, ageOf); return { him: clean(you) ? one(you, "him", hisLook(made, you)) : null, her: all.length && !names.length ? [{ away: true }] : looks.map((look, at) => one(names[at], "her", look)) };
+  const looks = looksOf(made, names, null, ageOf); return { him: clean(you) ? one(you, "him", hisLook(made, you, null, ageOf)) : null, her: all.length && !names.length ? [{ away: true }] : looks.map((look, at) => one(names[at], "her", look)) };
 };
 // A move as it is shown with these two, and whoever else is there: in whatever they were made to look like, where he has made them.
 export const shownWith = (move, { him = null, her = null, others = [] } = {}) => { const shown = move.play(); return { ...shown, people: { him: him || shown.people?.him, her: her || shown.people?.her }, others }; };
@@ -79,6 +81,6 @@ export const ownPicture = (kept, picture, { him = null, her = null, made = [], y
   if (!READ.has(kept)) READ.set(kept, kept.map((one) => { try { return typeof one?.what === "string" ? { ...one, what: JSON.parse(one.what) } : one; } catch { return null; } }).filter(Boolean));
   const own = ownSmall(READ.get(kept), picture), scene = own ? soundScene(own.what) : null; if (!scene) return null;
   const move = moveAlone(scene, 0), asThere = (made, there) => (!made ? null : scene.covers ? { ...made, look: { ...made.look, wear: { ...made.look?.wear, over: "none", ...there?.look?.wear } } } : made);
-  him ||= you ? hisLook(made, you, move) : null; her ||= name ? looksOf(made, [name], move, ageOf)[0] : null;
+  him ||= you ? hisLook(made, you, move, ageOf) : null; her ||= name ? looksOf(made, [name], move, ageOf)[0] : null;
   return { id: `own-${clean(own.id, 60)}-${Number(own.at) || 0}`, name: clean(scene.name || own.name, 60), shown: shownWith({ play: () => move }, { him: asThere(him, move.people?.him), her: asThere(her, move.people?.her) }) };
 };

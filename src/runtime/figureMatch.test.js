@@ -1,7 +1,8 @@
 // "Make my figure match" (R-1, step 3; figureMatch.js).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { figureOf, matchedFigure } from "./figureMatch.js";
+import { figureOf, himAsSaid, looksHere, matchedFigure } from "./figureMatch.js";
+import { hereNow, playedBy } from "./sceneMoves.js";
 
 const him = { appearance: { height: 210, build: "muscular", defined: "very", face: "classic", eyes: "green", hair: "none", hairColour: "raven", beard: "stubble", skin: "olive" } };
 
@@ -20,4 +21,13 @@ test("his own card is the one that changes; a woman's never", () => {
   const own = matchedFigure(him, { made: [card("b", "him", "Rowan Vale", { own: "data:image/b" })], you: "Rowan Vale", at: 5 });
   assert.equal(own.value.picture, "data:image/a"); assert.equal(JSON.parse(own.value.what).own, "data:image/b");
   assert.equal(matchedFigure(him, { made: made.slice(0, 1), you: "Rowan Vale", at: 5 }).id, "p5");
+});
+
+test("where he has made nobody of himself he stands in a scene as he begins in the editor, and what he has made comes first", () => {
+  const world = { character: { ...him, born: "1990-01-01" } }, ageOf = looksHere(world, "Nat Bryce", "2016-01-01"), said = himAsSaid(world.character, "Nat Bryce", "2016-01-01"), as = ({ shape, look }) => ({ shape, look });
+  assert.equal(said.look.hair, "none"); assert.equal(said.look.skin, "olive"); assert.equal(said.shape.height, 205, "as tall as the maker goes");
+  assert.deepEqual(as(hereNow({ you: "Nat Bryce", ageOf }).him), JSON.parse(JSON.stringify(said))); assert.deepEqual(as(playedBy({ play: () => ({ people: {} }) }, { you: "Nat Bryce", ageOf }).people.him), said);
+  const made = [{ id: "p", name: "Nat", what: JSON.stringify({ who: "him", npc: "Nat Bryce", shape: { height: 170 }, look: { hair: "curly" } }) }];
+  assert.equal(hereNow({ made, you: "Nat Bryce", ageOf }).him.shape.height, 170); assert.deepEqual(hereNow({ you: "Nat Bryce" }).him.look, {}, "nobody asked: as it was");
+  assert.equal(looksHere({}, "Nat Bryce", "2016-01-01").him(), null);
 });

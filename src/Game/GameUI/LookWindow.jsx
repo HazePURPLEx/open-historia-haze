@@ -1,6 +1,8 @@
 /*! Open Historia — the scene maker, for how one person looks © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Fetched when it is pressed (editLook.jsx), and not before: it brings the maker's own words with it.
 import React from "react";
+import { himAsSaid } from "../../runtime/figureMatch.js";
+import { withSaid } from "../../runtime/looksSaid.js";
 import { aloneIn } from "../../runtime/lookAlone.js";
 import { madeLists } from "../../runtime/makerKeep.js";
 import { portraitIn } from "../../runtime/personPhotos.js";
@@ -26,14 +28,17 @@ function PortraitWindow({ real, you, made, world, date, onClose }) {
 }
 
 // `you`: his own name; `name`: whose look; `who`: "him" or "her", which of the maker's two they are; `made`: his people as he has made them.
-// `born`, `origin`: of somebody with no card yet, so that they begin as old as they are and as somebody of that country.
+// `sheet`: his own (runtime/character.js), where it is himself. `born`, `origin`: of somebody with no card yet, so that they begin as old as they are and as somebody of that country.
 export default function LookWindow({ real = null, ...rest }) { return real ? <PortraitWindow real={real} {...rest} /> : <LooksWindow {...rest} />; }
-function LooksWindow({ name, who, you, made, world, date, born = "", origin = "", onClose }) {
+function LooksWindow({ name, who, you, made, world, date, born = "", origin = "", sheet = null, onClose }) {
   const here = React.useMemo(() => {
     const cards = world?.circle?.people || [], carded = !born || cards.some((card) => String(card?.name || "").trim().toLowerCase() === name.trim().toLowerCase());
     const ageOf = agesIn(carded ? world : { ...world, circle: { ...world.circle, people: [...cards, { name, born, origin }] } }, date), one = hereNow({ made, you: who === "him" ? name : "", names: who === "him" ? [] : [name], ageOf });
     // A man nobody has made yet looks as his name gives him, as a woman does (people/anybody.js), and not like the man of the ready scenes.
-    if (who === "him" && !Object.keys(one.him.look).length && !Object.keys(one.him.shape).length) Object.assign(one.him, anybody("him", name, { age: ageOf(name), from: ageOf.from(name) }));
+    if (who === "him" && !Object.keys(one.him.look).length && !Object.keys(one.him.shape).length) {
+      // (As their page says, before what their name gives: his own from "Body and looks".)
+      Object.assign(one.him, sheet ? himAsSaid(sheet, name, date) : withSaid(anybody("him", name, { age: ageOf(name), from: ageOf.from(name) }), ageOf.said(name, "him")));
+    }
     return aloneIn(one, who);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as it was when he pressed: a save in there must not begin it again
   }, []);
