@@ -1,5 +1,5 @@
 /*! Open Historia — whether the flat Political map is there, and what it is showing © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Political and Atlas are this map, the Atlas with the ground under it (ground.js), in a game played as one person on the map its shapes were made for; any other keeps the map it
+// Political, Atlas and the Net are this map, the Atlas with the ground under it (ground.js) and the Net drawn its own way (netLayer.js), in a game played as one person on the map its shapes were made for; any other keeps the map it
 // had (docs/integration/the-map: "Another scenario with a map of its own keeps the old map, until somebody makes its provinces").
 // What else of the game asks for a place on the map comes here first (flyFlat), and to the world map where this one is not on show.
 import { useEffect, useSyncExternalStore } from "react";
@@ -30,7 +30,7 @@ export const fitsShapes = (owners, areas) => { const ids = Object.keys(owners ||
 const selectOwn = (world) => (world?.builtInMap === MADE_FOR && !world?.background && !isFictionalWorld(world) ? world.regionOwnershipOverrides || null : null);
 const selectCountry = (game) => String(game?.country ?? "");
 
-// { can: this game has the flat map; shown: it is what he is looking at; ground: with the Atlas under it; shapes }.
+// { can: this game has the flat map; shown: it is what he is looking at; ground: with the Atlas under it; net: as the Net; shapes }.
 export const useFlatMap = () => {
   const owners = useRuntimeState("world", selectOwn), country = useRuntimeState("game", selectCountry) || "";
   const person = useRuntimeState("world", (world) => Boolean(world && country && playerIsPerson(world, country)), country);
@@ -40,21 +40,24 @@ export const useFlatMap = () => {
   const may = Boolean(owners && person && !role && !inSharedGame());
   useEffect(() => { if (may && !shapes && !failed) loadShapes(); }, [may]);
   const can = may && now !== "failed" && (!now || fitsShapes(owners, now.areas));
-  const ground = can && mode === "world" && body === "earth";
-  return { can, shown: ground || (can && mode === "political" && body === "earth"), ground, shapes: now === "failed" ? null : now };
+  const ground = can && mode === "world" && body === "earth", net = can && mode === "net" && body === "earth";
+  return { can, shown: ground || net || (can && mode === "political" && body === "earth"), ground, net, shapes: now === "failed" ? null : now };
 };
 
 // "when you first load in, it shows the old stupid diplomatic map" (HazePURPLEx, 2026-12-23; BUGS.md B-61): a game opened from the menu, the
-// same one again as well, opens on Political, whatever he looked at before. The Atlas, the Moon and Mars are for as long as he looks at them.
-export const openOnFlat = () => { setMapBody("earth"); if (getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world") setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); };
+// same one again as well, opens on Political, whatever he looked at before. The Atlas, the Net, the Moon and Mars are for as long as he looks at them.
+export const openOnFlat = () => { setMapBody("earth"); if (["world", "net"].includes(getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"))) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); };
+// Whether it is the Net he has on it, and the way from there to Political, for what only that shows: a place's card, the days gone by.
+export const onNet = () => getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "net";
+export const offNet = () => { if (onNet()) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); };
 
 // Somebody asks for a place, { lng, lat, zoom }, { bounds: [[west, south], [east, north]] } or { province: "<its id>" }, which opens it. True where this map took him there.
 export const flyFlat = (to) => Boolean(flight?.(to));
 // Something kept is asked for by its own name: a province by its id, a country, or a spot on the globe. The map may not be on show yet: it is taken
-// up as soon as it is. (On the Earth, with the ground as he has it.)
+// up as soon as it is. (On the Earth, with the ground as he has it; from the Net, on Political.)
 let sought = null, flatHas = null;
 const askers = new Set();
-export const showOnFlat = (what) => { setMapBody("earth"); sought = what; for (const asker of [...askers]) asker(); };
+export const showOnFlat = (what) => { setMapBody("earth"); offNet(); sought = what; for (const asker of [...askers]) asker(); };
 export const takeShown = () => { const what = sought; sought = null; return what; };
 export const onShowOnFlat = (asker) => { askers.add(asker); return () => askers.delete(asker); };
 try { globalThis.window?.addEventListener?.("oh:active-game-changed", () => { sought = null; }); } catch { /* no window: tests */ }
