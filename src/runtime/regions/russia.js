@@ -26,7 +26,7 @@ export const RUSSIA = Object.freeze({
   },
   // Other names a place in it goes by: republics, territories and regions.
   names: {
-    Moscow: ["Moscow Oblast", "Moscow Region", "Khimki"],
+    Moscow: ["Moscow Oblast", "Moscow Region", "Khimki", "Moskva"],
     "Central Russia": ["Belgorod Oblast", "Bryansk Oblast", "Kursk Oblast", "Voronezh Oblast", "Smolensk Oblast", "Tula Oblast"],
     "Saint Petersburg": ["St Petersburg", "St. Petersburg", "Leningrad"], Kaliningrad: ["Kaliningrad Oblast", "Konigsberg"],
     "Northwest Russia": ["North West Russia", "Karelia", "Komi", "Murmansk Oblast", "Arkhangelsk Oblast", "Pskov Oblast", "Novgorod Oblast", "Leningrad Oblast", "Novaya Zemlya"],

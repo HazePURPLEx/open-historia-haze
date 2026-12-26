@@ -17,6 +17,12 @@
 - **What the story was told stands:** the turn does it again as it was told (`given.web`) and works nothing out twice.
 - **Nobody is made by the game.** `introductionWords` gives the words for "Somebody new, who fits this", so his AI makes her up when he presses it, as it does today.
 
+## Over a border
+
+![Dana Holt, in London, asked for somebody in the United States](over-a-border.webp)
+
+"Up a level or over a border", as the plan has it. Under "Introduces you to somebody" he may write **in another country**: `withJob(world, her, "introduce", { date, brings, abroad })`. Whom she brings is then there, beside her, a step up or in another door as before; empty, and it is her own country. It stays till he says otherwise, and a country the map hasn't is refused. Kept as `abroad` on her row, and on the one who waits to meet him.
+
 ## Nobody special (part 5b)
 
 ![Ruby Lane on her way into law, and what of his she runs](nobody-special.webp)
