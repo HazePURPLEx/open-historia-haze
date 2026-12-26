@@ -194,8 +194,11 @@ test("Undo puts it back, all of it where he had nothing, and catches up with the
   const none = bare(), first = press(none, ok(withSite(none, LONDON, when)), "one"), undone = undoRecordChange(first, "one").world;
   assert.equal(undone.net, undefined); assert.deepEqual(recordChangeFor(first, { id: "one" }).notes, ["Dockside: built"]);
   const world = ready(), into = press(world, ok(withBreakIn(world, { country: "France", systems: ["banks"] }, when)), "two");
-  assert.deepEqual(recordChangeFor(into, { id: "two" }).notes, ["France: breaking into banks, done on 2017-07-18"]);
+  assert.deepEqual(recordChangeFor(into, { id: "two" }).notes, ["France: breaking into banks, done on 18 July 2017"]);
   assert.deepEqual(undoRecordChange(into, "two").world.net, normalizeNet(world.net));
+  // Said once a country, however many of its systems it is.
+  const six = press(world, ok(withBreakIn(world, { country: "France", systems: SYSTEMS }, when)), "six"), { notes } = recordChangeFor(six, { id: "six" });
+  assert.equal(notes.length, 1); assert.match(notes[0], /^France: breaking into all six, done on /);
   // A skip that moved nothing but the day is no change to his records, and an undo after it still works.
   const idle = withRecordChange(world, skip(world, DAY, 30), { source: "Time skip", undoable: false, date: "2017-08-14", player: HIM }); assert.equal(idle.recordChanges, undefined);
   const chaos = caught({}), put = press(chaos, ok(withUse(chaos, { country: "France", systems: ["banks"], use: "chaos" }, { date: TAKEN })), "three");

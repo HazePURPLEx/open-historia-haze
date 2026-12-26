@@ -9,6 +9,7 @@ import { networkOf, priceSaid, withAiOnNet, withDataCentre } from "../../runtime
 import { polityDisplayName } from "../../runtime/polityNames.js";
 import { openScience } from "../GameUI/science/openScience.js";
 import { NET_SYSTEMS } from "../PoliticalMap/netSystems.js";
+import { CaughtLines } from "./Caught.jsx";
 import { LastPress } from "./LastPress.jsx";
 import { useNet } from "./useNet.js";
 import "./net.css";
@@ -22,7 +23,8 @@ const Row = ({ name, say, children = null }) => <div><dt>{name}</dt><dd data-no-
 const whereSaid = ({ town, country }) => [town, polityDisplayName(country)].filter(Boolean).join(", ");
 
 // `onPlace(then)`: he picks a town on the map, and `then` is given { town, country, lng, lat }, or null where he gives up (NetCard.jsx).
-export function YourNetwork({ onPlace }) {
+// `onOpen(country)`: he goes to a country that has caught him.
+export function YourNetwork({ onPlace, onOpen }) {
   const net = useNet(), { world, date, player, busy, error, write } = net, now = useMemo(() => (world ? networkOf(world, date) : null), [world, date]);
   // `place`: the town he picked, till he pays or thinks better of it.
   const [place, setPlace] = useState(null), short = useMemo(() => (place && world ? withDataCentre(world, player, place, { date }).problem || "" : ""), [place, world, player, date]);
@@ -32,6 +34,7 @@ export function YourNetwork({ onPlace }) {
   return <div className="oh-net">
     <h2>Your network</h2>
     <p>Press a country to get in.</p>
+    <CaughtLines net={net} names={polityDisplayName} onOpen={onOpen} />
     <dl>
       <Row name="Countries you're in" say={count(now.in)} />
       <Row name="All yours" say={count(now.allHis)} />

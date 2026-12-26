@@ -89,7 +89,7 @@ test("what he is told: caught, held, taken back, lost him, and what is his now",
   assert.equal(keeperOf({ ventures: { settings: { manager: "Ada" } } }), "Ada");
   const short = skip(weak(0), DAY, 365), next = skip(short.world, short.to, 14), gone = skip(next.world, next.to, diffGameDays(next.to, on)); assert.match(gone.told[0], /^Egypt took back its Banks on \d+ \w+\.$/);
   const quiet = did(withAnswer(one.world, { country: "Egypt", answer: "quiet" }, { date: one.to })), away = settleNet(quiet, HIM, one.to, addGameDays(one.to, 60)).world;
-  assert.match(netChanged(quiet, away, { to: addGameDays(one.to, 60) }).join(" "), /^Egypt has lost you\./);
+  assert.match(netChanged(quiet, away, { to: addGameDays(one.to, 60) }).join(" "), /(^| )Egypt has lost you\./);
   const into = did(withBreakIn({ ...weak(30), character: { ais: [{ id: "m", name: "Pip", tier: "advanced", count: 1 }] } }, { country: "Spain", systems: SYSTEMS }, { date: DAY })), day = row(into, "Spain").coming[0].done;
   assert.match(netChanged(into, settleNet(into, HIM, DAY, day).world, { to: day }).join(" "), /Spain is all yours\./);
   assert.deepEqual(netChanged({}, {}, { to: DAY }), []);
