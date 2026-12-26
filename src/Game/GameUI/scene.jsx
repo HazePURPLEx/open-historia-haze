@@ -184,6 +184,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
           {night.tags.length ? <div className="oh-night-tags">{night.tags.map((tag) => <span key={tag}>{tag}</span>)}</div> : null}
           {busy === "beat" && onStop ? <div className="oh-night-quiet"><button type="button" onClick={onStop}>Stop</button></div> : null}
           {busy === "end" ? <p className="oh-night-small">The night is being written up and filed…</p> : null}
+          {waiting && !busy && !error ? <div className="oh-night-note"><p>It hasn&apos;t begun yet.</p><button type="button" onClick={() => (onRetry ? onRetry() : send("Begin the scene"))}>Begin</button></div> : null}
           {error ? <div role="alert" className="oh-night-note bad"><p>{error}</p>{!busy && (onRetry || waiting) ? <button type="button" onClick={() => (onRetry ? onRetry() : send("Begin the scene"))}>Try again</button> : null}</div> : null}
           {beat.herMove && !edge ? <div className="oh-night-hers" role="group" aria-label="Her move"><p>{`${group && moveBy ? `${first(moveBy)}'s move` : "Her move"}: ${beat.herMove}`}</p>
             <button type="button" disabled={Boolean(busy)} onClick={() => send("Go along with her")}>Go along</button>

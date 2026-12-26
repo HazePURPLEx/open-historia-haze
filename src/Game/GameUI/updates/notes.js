@@ -64,6 +64,7 @@ const NEW_UPDATES = [
         "Escape in the editor no longer throws away what you've changed and shuts the page behind it.",
         "Before a scene, Escape takes you back to the page you came from.",
         "When you leave without saving how you look, the question is about you.",
+        "A scene that never got its first line can be begun again after you close the game.",
       ],
     }],
   },
