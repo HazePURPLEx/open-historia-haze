@@ -38,7 +38,7 @@ test("the desktop app's stamp is asked of its own server, and nothing else is ta
   assert.equal(desktop.asked.length, 1);
   assert.equal(desktop.asked[0].url, "/api/app-kind");
   assert.equal(desktop.asked[0].options.cache, "no-store");
-  assert.equal(await askServerBuild(answering({ app: "uncounted", build: 42 }).fetchImpl), "desktop-42");
+  assert.equal(await askServerBuild(answering({ app: "desktop", build: 42 }).fetchImpl), "desktop-42");
   // A server started by hand, an unstamped build, a refusal, nonsense: none.
   assert.equal(await askServerBuild(answering({ app: "local" }).fetchImpl), "");
   assert.equal(await askServerBuild(answering({ app: "desktop", channel: "stable" }).fetchImpl), "");
