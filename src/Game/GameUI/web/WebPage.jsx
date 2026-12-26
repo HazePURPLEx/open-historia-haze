@@ -77,7 +77,7 @@ function ToMeet({ web, onMet }) {
 export function WebPage() {
   const web = useWeb(), { world, date, busy, error, locked, write } = web, [picked, setPicked] = useState(""), [land, setLand] = useState(null), [view, setView] = useState("web");
   const lands = useMemo(() => countriesOf(world), [world]), join = useMemo(() => couldJoin(world, { date }), [world, date]), here = lands.find((one) => one.country === land) ? land : lands[0]?.country, all = lands.reduce((sum, one) => sum + one.count, 0), her = womanOf(world, picked);
-  const [state, setState] = useState(""), states = useMemo(() => houseLands(world), [world]);
+  const [state, setState] = useState(""), states = useMemo(() => houseLands(world, web.player), [world, web.player]);
   // (Whoever has just come onto it has no place yet: that is where she is shown.)
   const pickByName = (name) => { setPicked(name); setLand(""); };
   return <section className="oh-web" aria-label="Your web">

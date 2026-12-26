@@ -94,6 +94,10 @@ const NEW_UPDATES = [
           "Any of them can bring a law, or a government's fall. It's voted on two weeks later, and what passes is law.",
           "Where nobody votes, it's who is listened to that counts. Win enough of either, and it's yours.",
         ] },
+        { heading: "The European Union", icon: "map", items: [
+          "A woman of yours can sit in its Parliament, and a country you've won votes as you ask at Europe's table.",
+          "Bring a law for every member, money for a country of yours, sanctions, a new member, or who leads the Commission.",
+        ] },
       ],
       button: "Begin the web",
     }],
