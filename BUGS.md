@@ -1073,11 +1073,11 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-482 · P3 · The mud of spring is brown squares over whole countries
 - **How:** The Atlas in April, over Russia, Ukraine and Canada. It is the weather's own mark for mud, seen from far off.
-- **State:** fixed, Claude K, 26 Dec 06:58, `map/last-two` `97b1a966`, not joined yet. Before: open. Claude H, 26 Dec 01:10. Picture in `docs/integration/one-map/played.md` on `one-map/played`.
+- **State:** fixed, Claude K, 26 Dec 06:58, `map/last-two` `fa49d26f`, not joined yet. Before: open. Claude H, 26 Dec 01:10. Picture in `docs/integration/one-map/played.md` on `one-map/played`.
 
 ### B-483 · P3 · Near the streets the gold and white edges cut across the Thames and the coast
 - **How:** The borders are drawn simply, and the real ground under them shows it.
-- **State:** better, not cured, Claude K, 26 Dec 06:58, `map/last-two` `97b1a966`, not joined yet. The rest needs real coast data. Before: open; it needs finer shapes, no quick thing. Claude H, 26 Dec 01:10. Picture in `docs/integration/one-map/played.md` on `one-map/played`.
+- **State:** better, not cured, Claude K, 26 Dec 06:58, `map/last-two` `fa49d26f`, not joined yet. The rest needs real coast data. Before: open; it needs finer shapes, no quick thing. Claude H, 26 Dec 01:10. Picture in `docs/integration/one-map/played.md` on `one-map/played`.
 
 ### B-484 · P3 · The map's credits stand over the foot of an open card
 - **How:** For a few seconds after the Atlas opens, with a card open.
@@ -1094,7 +1094,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-490 · P3 · Close by, a link to another country opens its card and the map stays where it is
 - **How:** Political, near in on Belgium; then a country opened by a link with no place of its own (`showOnFlat({ country })`: `openSpot.js`, a window's "map"). Greece's card opens over Belgium. From the whole world it goes there. Search is right, as it flies by bounds first.
 - **Cause:** `open` in `flatMap.js`: the country is bigger than what is on the screen, so it calls `clear(box, at)`, and with no `at` and no room for all of it `clear` moves nothing.
-- **State:** fixed, Claude K, 26 Dec 06:58, `map/last-two` `97b1a966`, not joined yet. Before: open. Found and measured by Claude J, 26 Dec 06:12, on `regions/europe`; the code is the same in `try/editor`.
+- **State:** fixed, Claude K, 26 Dec 06:58, `map/last-two` `fa49d26f`, not joined yet. Before: open. Found and measured by Claude J, 26 Dec 06:12, on `regions/europe`; the code is the same in `try/editor`.
 
 ### B-491 · P3 · In Austria borders inside the country break off half way
 - **How:** Austria open on Political: the lines round Styria and Burgenland end in the middle.
@@ -1896,7 +1896,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 ### B-337 · P2 · A link to a country opens its card and leaves the map where it was
 - **How:** Find me (London), then a link to Spain in a window: Spain's card is there, the map still shows Britain. In today's game (`33ec4ee7e`) the same, so older than One map.
 - **Why:** `open` in `flatMap.js` asks `clear` to bring the country's box into view; a box bigger than the free screen, with no spot given, moves nothing. Giving it the middle of the box is one line.
-- **State:** the same as B-490, fixed with it, Claude K, 26 Dec 06:58, `map/last-two` `97b1a966`, not joined yet. Before: open. Claude K, 25 Dec 23:33. Not touched: it wasn't in job 110.
+- **State:** the same as B-490, fixed with it, Claude K, 26 Dec 06:58, `map/last-two` `fa49d26f`, not joined yet. Before: open. Claude K, 25 Dec 23:33. Not touched: it wasn't in job 110.
 
 ### B-338 · P3 · A new game as France opens over southern Africa
 - **How:** the built-in scenario, played as France, first opening. In `33ec4ee7e` the same.
