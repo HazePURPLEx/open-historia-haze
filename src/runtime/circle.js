@@ -402,7 +402,7 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
     // Filed as a friend ("group: friend"): that is what they are to him, unless they are more.
     else if (group === "friend" && !worksForHim(next) && ["", "met", "known", undefined].includes(next.stage)) next = withStage(next, "friend", date);
     // A skip adds to the People only somebody its events had him meet: he has met them, whether or not the line said so (they were
-    // under "Haven't met", and couldn't be texted: BUGS.md B-471).
+    // under "Haven't met", and couldn't be texted: BUGS.md B-479).
     if (skip && !found && next.group === "people" && !next.stage) next = withStage(next, "met", date);
     const deed = oneLine(fields.deed, 300);
     if (deed) next.deeds = [...list(base.deeds), { date: dateOf(fields.date) || date, text: deed }];
