@@ -135,8 +135,11 @@ export const buyGround = (world, player, { gang: gangId = "", area = "", date })
   return { world: settled(next), problem: "" };
 };
 // How long a fight would take, and the day it would be won: after the one before it.
-export const fightPlan = (world, { gang = "", area = "", date }) => {
-  const { ground, men } = targetOf(world, gang, area), days = statsAtWork(world).quickFight ? 1 : fightDays(men, hisMen(world, ground)), begun = gangsOf(world).fights.reduce((day, one) => later(one.due, day), date);
+export const fightPlan = (world, { gang = "", area = "", date }) => { const { ground, men } = targetOf(world, gang, area); return fightOf(world, men, date, ground); };
+// The same against any number of men. (A fight for a supplier's business, suppliers.js, stands in the same queue.)
+export const fightOf = (world, men, date, ground = everyArea(world)) => {
+  const { fights, suppliers } = gangsOf(world), days = statsAtWork(world).quickFight ? 1 : fightDays(men, hisMen(world, ground));
+  const begun = [...fights, ...list(suppliers).map((one) => one?.fight)].reduce((day, one) => (isCanonicalGameDate(one?.due) ? later(one.due, day) : day), date);
   return { men, days, begun, due: addGameDays(begun, days) };
 };
 export const startFight = (world, { id, gang: gangId = "", area = "", date }) => {

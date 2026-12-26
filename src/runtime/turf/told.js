@@ -1,9 +1,10 @@
 /*! Open Historia — his streets as the AI is told of them, and as the Advisor files them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "a line or two" (HazePURPLEx, 2026-12-25): what the story needs, and no figure the page has. The Warlord's Ledger leaves these out of its
 // own text (warlordsLedger.js), so each is told once. A gang's boss has a card like anybody he knows (ground.js withBoss), told with the rest.
-import { drugById, DRUGS } from "../drugs.js";
+import { drugById, DRUGS, drugWord } from "../drugs.js";
 import { areaSaid, areaById, cityOn, CITIES, gangNamed } from "./areas.js";
 import { areaOf, buyGround, callOff, cityGangs, gangsOf, joinWith, partWays, startFight } from "./ground.js";
+import { advisorSuppliers, skipSuppliers, supplierBlock, supplierLine } from "./suppliersTold.js";
 import { endTrade, hireDealer, openHouse, racketById, RACKETS, setUpRacket, tradeMonth, tradeOf } from "./trade.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -17,13 +18,15 @@ const gangsHeKnows = (world) => CITIES.flatMap((city) => cityGangs(world, city))
 const runs = (world) => {
   const his = new Set(list(world?.character?.turf).filter((piece) => piece.status !== "lost").map((piece) => areaOf(piece)?.id).filter(Boolean)), { dealers, rackets, women } = tradeOf(world), on = (rows) => rows.filter((one) => his.has(one.area));
   return [
-    on(dealers).length ? `dealers in ${each(on(dealers).map((one) => drugById(one.drug).name.toLowerCase()))}` : "",
+    on(dealers).length ? `dealers in ${each(on(dealers).map((one) => drugWord(drugById(one.drug))))}` : "",
     ...new Set(on(rackets).map((one) => racketById(one.kind).name.toLowerCase())),
     on(women).length ? "an escort house (grown women, there by choice, free to refuse or leave)" : "",
   ].filter(Boolean).join("; ");
 };
 // i18n-ignore: the model's instructions, never shown.
-export const streetsBlock = (world, { skip = false } = {}) => {
+export const streetsBlock = (world, { skip = false, orders = false } = {}) => [streetsHeld(world, { skip }), skip ? skipSuppliers(world, { orders }) : advisorSuppliers(world)].filter(Boolean).join("\n");
+// i18n-ignore: the model's instructions, never shown.
+const streetsHeld = (world, { skip }) => {
   const pieces = list(world?.character?.turf).filter(toldAsStreets), held = pieces.filter((piece) => piece.status !== "lost"), lost = pieces.filter((piece) => piece.status === "lost");
   const gangs = gangsHeKnows(world), { fights } = gangsOf(world);
   if (!held.length && !lost.length && !gangs.length) return "";
@@ -40,11 +43,11 @@ export const streetsBlock = (world, { skip = false } = {}) => {
     skip ? "The game pays, and settles those fights. A borough that changes hands otherwise: turf update | name: <it> | status: held, contested or lost | contested by: <gang> | why: <what happened>." : "",
   ].filter(Boolean).join("\n");
 };
-// What a gang's boss is told of it, in a chat with him.
+// What a gang's boss, or a supplier of his, is told of it, in a chat with him.
 // i18n-ignore: the model's instructions, never shown.
 export const bossBlock = (world, speaker, { leader = "him" } = {}) => {
   const gang = CITIES.flatMap((city) => cityGangs(world, city)).find((one) => fold(one.boss) === fold(speaker));
-  if (!gang) return "";
+  if (!gang) return supplierBlock(world, speaker, { leader });
   const fights = gangsOf(world).fights.filter((one) => one.gang === gang.id);
   return `You run ${gang.name}, a London gang: ${gang.line}. ${gang.areas.length ? `Your streets: ${gang.areas.map((one) => one.name).join(", ")}.` : "You have no streets left."} ${gang.how === "his" ? `You work for ${leader} now.` : gang.how === "allied" ? `You stand with ${leader}.` : gang.atWar ? `You are at war with ${leader}${fights.length ? ", who is moving on your streets" : ""}.` : ""}`.trim();
 };
@@ -60,6 +63,8 @@ const drugSaid = (name) => DRUGS.find((one) => fold(one.name) === fold(name) || 
 const racketSaid = (name) => RACKETS.find((one) => fold(one.name) === fold(name) || one.id === fold(name)) || null;
 
 const doLine = (world, player, fields, { date, id }) => {
+  const supplier = supplierLine(world, player, fields, { date });
+  if (supplier) return supplier;
   const area = areaSaid(fields.where), gang = area ? null : gangSaid(fields.where), what = fields.what || "", target = { id, gang: gang?.id || "", area: area?.id || "", date }, no = (problem) => ({ world, problem });
   if (!area && !gang) return no(`No borough or gang is called ${fields.where || "that"}.`);
   const place = area?.name || gang.name, said = (out, note) => ({ ...out, note });

@@ -64,7 +64,7 @@ const HITS = {
     const most = movementsOf(world).map((one) => ({ one, n: behindIt(world, one, race.country, date).n })).sort((a, b) => b.n - a.n)[0];
     if (!most?.n) return null;
     const fewer = withFewer(world, race.country, partOf(world, race.country), marchesSpared(world, race.country)), there = (now) => movementsOf(now).reduce((sum, one) => sum + behindIt(now, one, race.country, date).n, 0);
-    if (isCovered(world) && there(fewer) === there(world)) return { world, title: `Police find nobody at ${most.one.name}'s marches`, says: "They closed the streets and waited all day, and no march came.", what: `police went to ${most.one.name}'s marches and found nobody` };
+    if (isCovered(world) && there(fewer) === there(world)) return { world, title: `Police find nobody at ${most.one.name}'s marches`, says: "They closed the streets and waited all day, and no march came.", what: `police went to ${most.one.name}'s marches and found nobody`, missed: true };
     const next = withSumsAt(fewer, race.country, date, [{ stat: "support", way: "down", size: "small", kind: "heals", what: `Police broke up ${most.one.name}'s marches`, date }]), left = behindIt(next, movementsOf(next).find((one) => one.name === most.one.name), race.country, date).n;
     return { world: next, title: `Police break up ${most.one.name}'s marches`, says: `Hundreds are arrested, and many stay at home after it: ${count(left)} are behind ${most.one.name} now, where ${count(most.n)} were.`, what: `police broke up ${most.one.name}'s marches` };
   },
@@ -276,7 +276,7 @@ export const standoffsDay = (state, { date, from, beats }) => {
     if (back || (HIT_DAYS.some((n) => addGameDays(race.begun, n) === date) && daysOf(race, howNow(world, id, date, beats)).includes(date))) {
       const hit = back ? { on: "him", did: cameForHim(world, race, date) } : nextHit(world, race, date);
       if (hit?.did) {
-        world = withRace(hit.did.world, id, { hits: [...list(race.hits), { date, on: hit.on, what: hit.did.what, ...(hit.did.took ? { took: hit.did.took } : {}), ...(hit.did.warrant ? { warrant: true } : {}) }], ...(hit.did.held ? { held: hit.did.held } : {}) });
+        world = withRace(hit.did.world, id, { hits: [...list(race.hits), { date, on: hit.on, what: hit.did.what, ...(hit.did.took ? { took: hit.did.took } : {}), ...(hit.did.warrant ? { warrant: true } : {}), ...(hit.did.missed ? { missed: true } : {}) }], ...(hit.did.held ? { held: hit.did.held } : {}) });
         // (They went for the very thing he threatened them with: nobody calls that a bluff.)
         const now = list(world.votes).find((entry) => entry.id === id).race;
         if (now.threat && !now.done && ["cut", "debt"].includes(now.threat) && !canDo(world, now, date)) world = withRace(world, id, { moot: true });

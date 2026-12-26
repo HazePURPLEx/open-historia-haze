@@ -187,6 +187,8 @@ export const threadWith = (rostra, author, options) => normalizeRostra(rostra, o
 export const threadsByNewest = (rostra) => [...normalizeRostra(rostra).threads].reverse();
 // A message added to the thread with `person` ({ author, role, country }), which is opened if there is none; the
 // newest thread moves to the end. A message the player wrote and has seen is read.
+// Whether a conversation ends with these words of his: they went, no answer came, and sent again they are not to stand there twice (BUGS.md B-513).
+export const endsWithHis = (thread, text) => { const last = thread?.messages?.at(-1); return last?.from === "player" && last.text === normalizeMessage({ from: "player", text })?.text; };
 export const withDirectMessage = (rostra, person = {}, message = {}, options = {}) => {
   const r = normalizeRostra(rostra, options);
   const author = clip(person.author, 60);

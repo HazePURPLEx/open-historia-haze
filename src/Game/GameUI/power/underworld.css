@@ -19,3 +19,15 @@
 .oh-street-his li > button { background: transparent; border: 1px solid rgba(244, 241, 234, .3); border-radius: 999px; color: var(--ink); cursor: pointer; flex: none; font: inherit; font-size: .88rem; font-weight: 700; min-height: 2.75rem; padding: .3rem .95rem; }
 .oh-street-his li > button[data-strong] { border-color: var(--gold); color: var(--gold); }
 .oh-street-his li > button:disabled { cursor: default; opacity: .5; }
+/* His suppliers. */
+.oh-suppliers { margin-bottom: 1.6rem; }
+.oh-win .oh-suppliers > h3, .oh-win .oh-under-gangs { margin: 1.4rem .2rem .6rem; }
+.oh-supplier[data-his] { border-color: var(--gold); }
+.oh-supplier > header { align-items: center; display: flex; gap: .9rem; justify-content: flex-start; margin-bottom: .6rem; }
+.oh-win .oh-supplier > header h3, .oh-win .oh-supplier > header p { margin: 0; }
+.oh-supplier > header > div { min-width: 0; }
+.oh-supplier .oh-face { background: #2a323a; border-color: #59636d; color: var(--ink); height: 5rem; width: 5rem; }
+.oh-supplier[data-his] .oh-face { border-color: var(--gold); }
+.oh-supplier-runs { display: grid; gap: .3rem; margin: .7rem 0; }
+.oh-supplier-runs select { background: #1c232a; border: 1px solid #4d5963; border-radius: 10px; color: var(--ink); font: inherit; min-height: 2.75rem; padding: .3rem .7rem; }
+.oh-supplier-more { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; margin-top: .4rem; }

@@ -12,6 +12,7 @@ import { ownedOnMap } from "./ownedOnMap.js";
 import { withBusinessAt } from "./placeProperty.js";
 import { buildCityPlaceEntries, buildCustomCityIndex, buildMarkerPlaceEntries } from "./placeSearch.js";
 import { provinceTable, tableProvince } from "./regions/provinces.js";
+import { meetSupplier, suppliersOf } from "./turf/suppliers.js";
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const model = buildModel(readShapes(read("../../public/maps/fate-provinces.json")), provinceTable().map((one) => ({ id: one.id, country: one.from, name: one.name, areas: one.areas, holder: one.from })), { people: (id) => tableProvince(id).people }), cities = buildCustomCityIndex(read("../../server/seed/bundled/fate/assets/cities.geojson"));
@@ -64,4 +65,11 @@ test("with forty things of his, his AI is asked about no more and told of no mor
   const find = finderOf(bare), { things, waiting } = owned(full); assert.ok(things.length + waiting.length >= 40, `${things.length} and ${waiting.length}`); assert.equal(things.filter((row) => row.kind === "business" && row.venture).length, 7);
   assert.equal(unplacedBlock(lifeOnMap(full, DATE, find).unplaced), unplacedBlock(lifeOnMap(bare, DATE, find).unplaced)); assert.deepEqual(lifePlacesOf(full, DATE, "2016-04-04", find), lifePlacesOf(bare, DATE, "2016-04-04", find));
   assert.deepEqual(waiting.map((row) => row.name), ["Car 4", "Car 9", "Squad 5"], "and what isn't placed is listed");
+});
+test("a supplier he has met is in their own town with an icon of their own, and nobody is asked where that is", () => {
+  let w = world(); assert.deepEqual(owned(w).things.filter((row) => row.look === "supplier"), []);
+  for (const { id } of suppliersOf(w)) w = meetSupplier(w, id, DATE).world;
+  assert.deepEqual(lifePlacesOf(w, DATE, "2016-04-04", finderOf(w)), lifePlacesOf(world(), DATE, "2016-04-04", finderOf(w)), "and their countries are not told of to his AI");
+  const { things, waiting } = owned(w); assert.deepEqual(waiting, []); assert.equal(unplacedBlock(lifeOnMap(w, DATE, finderOf(w)).unplaced), "");
+  for (const { name, country } of suppliersOf(w)) { const row = one(things, name); assert.equal(row.look, "supplier"); assert.match(provinceAt(row.lng, row.lat), new RegExp(`^${country}\\|`)); }
 });

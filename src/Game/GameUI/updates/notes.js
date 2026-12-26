@@ -53,6 +53,117 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/net/, Game/Net/, PoliticalMap/netLayer.js and netMarks.js (docs/integration/the-net/).
+  {
+    id: "2026-12-the-net",
+    kind: "major",
+    date: "2026-12-26",
+    banners: [
+      {
+        theme: "theNet",
+        scene: "break",
+        title: "The Net",
+        subtitle: "A new map, of everything that runs on wires",
+        lead: "Every country runs on six systems: cameras, phones, banks, power, news and the military. Now you can break into them and make them yours.",
+        sections: [
+          { heading: "The map", icon: "map", items: [
+            "Press The Net, beside Political, Atlas and Space. Every country is a ring of six, and opens into its six systems when you go nearer.",
+            "Gold is yours. Take all six and the whole country turns gold.",
+            "Press Risk to see which countries are closest to catching you.",
+          ] },
+          { heading: "Your servers", icon: "gear", items: [
+            "Build a data centre for £20m, in any town you like.",
+            "It runs 50 servers. Every system you hold keeps one busy, and so does every one you're breaking into.",
+          ] },
+          { heading: "Your AIs", icon: "star", items: [
+            "Put the AIs you've built to work on the Net. They keep their other jobs, and JAX is on it from the start.",
+            "The stronger they are together, the faster you get in: from two months for an ordinary country's system down to a single day.",
+            "Next to a country that's all yours, it takes half as long.",
+          ] },
+        ],
+      },
+      {
+        theme: "theNet",
+        scene: "uses",
+        title: "What it's for",
+        subtitle: "Control it, siphon it, or cause chaos",
+        lead: "Do it on the country's card, tell your Advisor, or write it as an Action. The story knows what you hold in each country.",
+        sections: [
+          { heading: "Control", icon: "eye", items: [
+            "See who a country's cameras see. Blank a city, and its police can't arrest you or break up your marches.",
+            "Hear what its government will do next, and have its news take a side in a vote.",
+            "Freeze a person or a company, turn a city's lights off, or keep half its army out of a war.",
+          ] },
+          { heading: "Siphon", icon: "coins", items: [
+            "Its banks pay you every day, and the bigger the country, the more.",
+            "Its cameras and phones bring you secrets. Use one on somebody in power and they owe you a favour, or sell it for £1m.",
+            "Its power and news help your companies, and its army's designs speed up your research.",
+          ] },
+          { heading: "Chaos", icon: "flame", items: [
+            "Start a run on its banks, put the whole country in the dark, or cut its army's units off from each other.",
+            "The country gets worse by the day, and recovers once you stop.",
+            "Do it with one system, or with all six at once.",
+          ] },
+        ],
+      },
+      {
+        theme: "theNet",
+        scene: "caught",
+        title: "Don't get caught",
+        subtitle: "Every country is listening for you",
+        lead: "What you do in a country adds to its Notice, and each button shows how much. At 100, they've caught you.",
+        sections: [
+          { heading: "Notice", icon: "eye", items: [
+            "It falls again every month, so take your time and they may never know.",
+            "Chaos is the loudest thing you can do, and the big spy countries are better guarded.",
+            "A country you lead never catches you.",
+          ] },
+          { heading: "Caught", icon: "flag", items: [
+            "You have 14 days. Let one system go, go quiet there, or hold them off with ten servers.",
+            "Do nothing and they take one system back.",
+            "A time skip stops on the day it happens.",
+          ] },
+          { heading: "On your other maps", icon: "map", items: [
+            "Political and Atlas have a small gold mark on each country you're in, with how many systems you hold.",
+            "Solid gold means all six are yours. Red means they've caught you.",
+          ] },
+        ],
+        button: "To the Net",
+      },
+    ],
+  },
+  {
+    id: "2026-12-suppliers",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Suppliers",
+      items: [
+        "Your dealers' drugs now come from somebody. There are six suppliers in six countries, under Suppliers on the Underworld page.",
+        "Make a deal and you keep £60 of every £100 your dealers take, not £50. A better deal makes it £70, and their business in your hands £80.",
+        "Every drug has two of them, so an offer from one gets you better terms from the other.",
+        "Once you've met them they're among your people: text them, ring them, start a scene, and see their town marked on the map.",
+        "Viagra is on the black market too, and your dealers can sell it.",
+        "Do it all from the page, by telling your Advisor, or as an Action.",
+      ],
+    }],
+  },
+  // runtime/recordChanges.js, Map/vnext/polityGeometry.js (docs/integration/undo/undo.md).
+  {
+    id: "2026-12-undo-everything",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Undo puts everything back",
+      items: [
+        "Undo a gift or money you sent, and it goes from your texts too, with the answer to it.",
+        "Undo the thing that had you meet somebody, and you haven't met them.",
+        "Undo a satellite, and its rocket is off the map.",
+        "Undo a new leader, and their country's numbers go back to what they were.",
+        "A new game as France, the United States or Denmark opens on the country itself, not on one of its far islands.",
+      ],
+    }],
+  },
   // SceneMaker/js/people/nape.js `collarDown`, drape.js `middles` (docs/integration/looks-130/faults.md).
   {
     id: "2026-12-collars-and-plaits",
@@ -68,6 +179,20 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // SceneMaker/js/people/expressions.js, move/play.js, move/ready.js (docs/integration/small-scene-faults/report.md).
+  {
+    id: "2026-12-tidier-scenes",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Tidier scenes",
+      items: [
+        "Open mouths and smiles look right close up: the inside of the mouth is dark, the back teeth keep their shape, and nothing pokes through under the chin.",
+        "When two people walk close together to somewhere new, they draw apart a little on the way, so their legs hardly touch.",
+        "On the sofa in Talk, her far arm is whole. It used to sink into the cushions at the elbow.",
+      ],
+    }],
+  },
   // docs/integration/heads/add-a-head.md: every new head of his gets its line here until this one has reached players.
   {
     id: "2026-12-more-heads",
@@ -76,7 +201,9 @@ const NEW_UPDATES = [
     banners: [{
       title: "More whole heads",
       items: [
-        "The first whole head for a man: Callum, 35, with a shaved head that wears every hairstyle. He is in the look editor, under Body, Face, Whose head.",
+        "The first whole heads for a man: Callum, 35, Marcus, 30, and Arjun, 40. They are in the look editor, under Body, Face, Whose head.",
+        "Five more for a woman: Freya, tanned and freckled, Mina, East Asian, Anika, South Asian, Clara, with pale blue eyes, and Astrid, with bright blue ones.",
+        "All of them have a shaved head and wear every hairstyle.",
       ],
     }],
   },

@@ -54,6 +54,7 @@ import { PATH_CHROME } from "./pathOrdersChrome.js";
 import { ONE_LOOK_CHROME } from "./oneLookChrome.js";
 import { ONE_MAP_CHROME } from "./oneMapChrome.js";
 import { ARCHITECTS_WEB_CHROME } from "./architectsWebChrome.js";
+import { THE_NET_CHROME } from "./theNetChrome.js";
 import { THE_STREETS_CHROME } from "./theStreetsChrome.js";
 import { WALL_CHART_CHROME } from "./wallChartChrome.js";
 import { THREE_SIDES_CHROME } from "./threeSidesChrome.js";
@@ -65,6 +66,7 @@ const THE_MAP_CHROME = { button: { background: "#ffc04a", border: "1px solid #ff
 const PLANETS_CHROME = { button: { background: "#d6a54b", border: "1px solid #d6a54b", borderRadius: "999px", color: "#14100a" }, arrow: { background: "#171b20", border: "1px solid #59606a", borderRadius: "999px", color: "#f4f1ea" }, dot: { on: "#d6a54b", off: "#59606a", radius: "999px" }, skip: { color: "#bfc5cb" } };
 
 export const THEMES = Object.freeze({
+  theNet: { Page: lazy(() => import("./TheNet.jsx")), chrome: THE_NET_CHROME },
   planets: { Page: lazy(() => import("./Planets.jsx")), chrome: PLANETS_CHROME },
   riseToPower: { Page: lazy(() => import("./RiseToPower.jsx")), chrome: THE_MAP_CHROME },
   theMap: { Page: lazy(() => import("./TheMap.jsx")), chrome: THE_MAP_CHROME },

@@ -4,9 +4,11 @@ For whoever makes the next one. Claude E keeps the tool (`tools/scene-maker-head
 
 ## Before you start
 
-- Branch: `heads/<key>`, from `claude/project-thread-fk59se` until it is joined (it has the newest tool), then from `try/editor`. `pip install scipy opencv-python-headless`; Node packages as for the game.
+- Branch: `heads/<key>`, from `try/editor` (`318fb2f54` or later has the tool). `pip install scipy opencv-python-headless`; Node packages as for the game.
 - **Key:** `man-35-white-1`, `woman-28-east-asian-1`: man or woman, age, looks, a number. `man` or `woman` decides whose body it goes on.
 - Use the **300k** file. Look inside for `animations`: Meshy's own library moves are taken out before anything is stored. (None in the single heads so far.)
+- **Never from a photo of a real person.** If a file or picture hints at one, ask the owner first.
+- `python3 tools/scene-maker-heads/cut.py his-file.glb` counts how many triangles the head got. Far fewer than 60,000 of 300,000 (a woven top eats them): take Meshy's whole model and make a file from it, `cut.py whole.glb out.glb`.
 - Put `<key>.glb` and his front picture, `<key>.png`, in **an empty folder outside the repo**. The picture tells the tool how light the skin should be.
 - **The original** goes on the branch `heads/originals`, file and picture, with a line in its README. Fetch just before you push, never force, never merge it into the game.
 
@@ -31,6 +33,11 @@ It writes the four files in `public/scene-maker/assets/people/`, the head's line
 | The eyes shut (`"shut":1`): even lids, no fold, no pale discs | the eye marks are off |
 | The neck in front, from both sides and behind: no frayed edge, no dark dots, no blue of the top | tell Claude E, with the picture |
 | Veins or dents on the temples when the light comes from the side | `smooth` in `heads.json`: a box, in halves of the distance between the eyes from the middle between them, `[x0, y0, z0, x1, y1, z1]` |
+| Freckles that Meshy smoothed away | `freckles` in `heads.json`: `[2.6, x, y, half]`: how strong, and in the picture's own points the middle between the eyes and half the distance between them |
+| Orange or brown blotches on a shaved scalp, mostly on dark skin | `"shaved": 0` in `heads.json` |
+| Dark skin round the eyes that he wants lighter | `shadow`, 0 to 1 (Anika has 0.5) |
+| Eyes or lips duller than in his picture | `tint` (Astrid has `{"iris": [1.25, 1.2, 1.32], "lips": [1.12, 1.18, 1.16]}`) |
+| Nostrils the colour of skin, or a dark line round a broad nose | `nostrils`, and `sides` below 1 (Mina and Clara have 0.15) |
 | The face against his picture: skin, brows, lines, how broad the neck is | `tone`, `size` |
 | Our hair on it: two or three styles, short and long | tell Claude E |
 | Scenes: talk, hug, kiss, head turned | the neck join is `fitHead` in `people/heads.js`: tell the thread that keeps it |

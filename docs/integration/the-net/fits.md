@@ -61,3 +61,26 @@ The full suite: 23 failures, the known ones (22 language packs, the institution 
 
 ## Cleaned up
 No unused style, picture, word or function was found in the Net's files.
+
+---
+
+# The last check: the whole Net (N8, N9)
+
+**2026-12-26 · Claude G · `net/last-step`.** Everything together: the Advisor and Actions (N8), the gold marks and the update notice (N9), on `try/editor` `2e7ac6363`. In the built game, on a pretend AI.
+
+| With | What was seen |
+|---|---|
+| The Advisor | "Break into Egypt's banks and power, and black out Spain; tell them it was me": all of it done, with "Saved to your records" and an Undo that put it back. After a skip, that Undo says to roll the turn back instead |
+| Actions | "Shut off the power all over Egypt": dark on the day of its event, and claimed |
+| The AI | 1,010 characters on an Advisor message of 151,963, and 1,173 on a skip's main request of 120,505, with four and five countries held. The owner's yes, 21:16 |
+| Political and the Atlas | The marks stand by the names and off the wars' marks, red for the United States, which has caught him. Dragging the map took 16 ms a picture |
+| The update notice | Its three pages, then "More whole heads", each with its own buttons |
+
+## Mended
+- A data centre in a city one of the six systems is in was drawn over that system's picture. It stands beside it now, and by the country's first city too.
+- "United States has caught you" says "The United States".
+- Your web said "sent its police to your marches, and they found nobody" when it was soldiers who found none of his fighters. It read it off the words; the record says it now (`missed`, `races.js`).
+
+## Left as it is
+- In a long skip told in parts, what an Action did on the Net in one part isn't yet in what the AI is told for the next. The game itself has it on its day.
+- No real AI has been tried.

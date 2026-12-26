@@ -26,7 +26,7 @@ const neckOf = (pos, tri, low, high, x0, z0) => {
       const [[ax, az], [bx, bz]] = cut; let from = Math.atan2(ax, az), to = Math.atan2(bx, bz); if (to - from > Math.PI) to -= 2 * Math.PI; if (from - to > Math.PI) from -= 2 * Math.PI; const lo = Math.min(from, to), hi = Math.max(from, to);
       for (let i = Math.ceil(lo / (2 * Math.PI) * ROUND); i <= hi / (2 * Math.PI) * ROUND; i++) { const a = i / ROUND * 2 * Math.PI, s = Math.sin(a), c = Math.cos(a), dx = bx - ax, dz = bz - az, den = s * dz - c * dx; if (Math.abs(den) < 1e-9) continue; const far = (ax * dz - az * dx) / den, o = r * ROUND + ((i % ROUND) + ROUND) % ROUND; if (far > out[o]) out[o] = far; }
     }
-    for (let i = 0; i < ROUND; i++) if (!out[r * ROUND + i]) out[r * ROUND + i] = out[r * ROUND + (i + ROUND - 1) % ROUND] || (r ? out[(r - 1) * ROUND + i] : 0);
+    for (let i = 0; i < ROUND; i++) if (!out[r * ROUND + i]) out[r * ROUND + i] = out[r * ROUND + (i + ROUND - 1) % ROUND] || (r ? out[(r - 1) * ROUND + i] : 9);   // (9: nothing is there)
   }
   return (a, y) => { const v = Math.min(ROWS - 1.001, Math.max(0, (y - low) / step)), r = v | 0, f = v - r, q = (a / (2 * Math.PI) * ROUND + ROUND * 2) % ROUND, i = q | 0, g = q - i, j = (i + 1) % ROUND, one = (k) => out[k * ROUND + i] * (1 - g) + out[k * ROUND + j] * g; return one(r) * (1 - f) + one(r + 1) * f; };
 };
@@ -56,14 +56,14 @@ export const fitHead = (figure, head, hung = null, shape = null) => {
   let turn = shape && reshape(D, H, shape, pos, lies, hd, k);   // (the sliders set on this head)
   // near the cut it is turned as the skin of the body there is, or the light would stop at the edge
   if (H.nor) { turn ??= Int8Array.from(H.nor); for (const [i, w, on] of ties) { const o = i * 3, v = [0, 0, 0]; for (const [b, e] of on) for (let c = 0; c < 3; c++) v[c] += f.nor[b * 3 + c] * e; const l = Math.hypot(...v); if (l < .1) continue; for (let c = 0; c < 3; c++) v[c] = v[c] / l * w + turn[o + c] / 127 * (1 - w); const m = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) turn[o + c] = Math.round(v[c] / m * 127); } }
-  return { pos, si, sw, ties, low, lies, cut, fade, band, unit, z0, turn };
+  return { pos, si, sw, ties, low, lies, cut, fade, band, unit, z0, turn, round: neckOf(pos, H.I, cut, cut + fade, 0, z0) };   // (`round`: how far out this neck is, where the two go over into each other)
 };
 
-/** Which of the body's own neck is under the head: `gone(v)`, not drawn; `sink(positions)`: what is just under the edge is drawn in a little, so that no turn of the head brings it through. */
+/** Which of the body's own neck is under the head: `gone(v)`, not drawn; `sink(positions)`: what is just under the edge is drawn in a little, so that no turn of the head brings it through, and nowhere does it stand out over a thinner neck than ours. */
 export const underHead = (figure, fit) => {
-  const { pos, data: { bodyV: V } } = figure, { cut, fade, z0 } = fit, mine = (p) => Math.abs(pos[p]) < .09;
+  const { pos, data: { bodyV: V } } = figure, { cut, fade, z0, round } = fit, mine = (p) => Math.abs(pos[p]) < .09;
   return { gone: (a, b, c) => { const p = V[a] * 3, q = V[b] * 3, r = V[c] * 3; return mine(p) && Math.min(pos[p + 1], pos[q + 1], pos[r + 1]) > cut + fade + .003; },
-    sink: (to) => { for (let v = 0; v < V.length; v++) { const p = V[v] * 3, y = pos[p + 1]; if (y < cut + fade * .8 || y > cut + .16 || !mine(p)) continue; const k = -.16 * soft(cut + fade * .85, cut + fade * 1.4, y) - .16 * soft(cut + fade * 1.3, cut + fade * 2.4, y); to[v * 3] = pos[p] * (1 + k); to[v * 3 + 2] = pos[p + 2] + (pos[p + 2] - z0) * k; } } };
+    sink: (to) => { for (let v = 0; v < V.length; v++) { const p = V[v] * 3, y = pos[p + 1]; if (y < cut || y > cut + .16 || !mine(p)) continue; const x = pos[p], z = pos[p + 2] - z0, over = Math.min(0, round(Math.atan2(x, z), Math.min(y, cut + fade)) / Math.hypot(x, z) - 1), k = over * soft(cut, cut + fade * .5, y) - .16 * soft(cut + fade * .85, cut + fade * 1.4, y) - .16 * soft(cut + fade * 1.3, cut + fade * 2.4, y); to[v * 3] = pos[p] * (1 + k); to[v * 3 + 2] = pos[p + 2] + (pos[p + 2] - z0) * k; } } };
 };
 
 /** Everything of a head but where it stands: its shape for the graphics card. */
@@ -92,7 +92,7 @@ export const headMaterial = ({ data: { meta, dark, shut, lie, ring }, map, slope
   const lay = new DataTexture(lie ?? new Uint8Array([128, 128]), lie ? 64 : 1, lie ? 88 : 1, RGFormat); lay.minFilter = lay.magFilter = LinearFilter; lay.needsUpdate = true;   // (and how that skin is turned)
   const m = new MeshStandardMaterial({ map, normalMap: slopes, roughnessMap: slopes, metalness: 0, roughness: 1, transparent: true }); m.normalScale.set(1, -1).multiplyScalar(meta.slopes ?? 1);   // (Meshy's pictures lie the other way up from three's, flipY: read as they are, up and down change places, and a line shows wherever two pieces of the picture meet)
   const round = new DataTexture(ring, 24, 1); round.colorSpace = SRGBColorSpace; round.minFilter = round.magFilter = LinearFilter; round.wrapS = RepeatWrapping; round.needsUpdate = true;
-  const u = m.userData.u = { ring: { value: round }, neck: { value: new Vector3() }, cut: { value: new Vector2(-9, .01) }, blink: { value: new Vector2() }, smile: { value: 0 }, unit: { value: .0286 }, lids: { value: lids }, corner: { value: new Vector2(...meta.corner) }, hairTone: { value: new Vector3() }, nose: { value: dark ? 1 : 0 }, lashes: { value: meta.lashes ? 1 : 0 }, lay: { value: lay }, laid: { value: lie ? 1 : 0 }, skinBy: { value: new Vector3(1, 1, 1) }, skinOf: { value: new Color(meta.skin) }, iris: { value: new Vector3(...(meta.iris ?? [1, 0, 0])) }, irisBy: { value: new Vector4() }, ...like };
+  const u = m.userData.u = { ring: { value: round }, neck: { value: new Vector3() }, cut: { value: new Vector2(-9, .01) }, blink: { value: new Vector2() }, smile: { value: 0 }, unit: { value: .0286 }, lids: { value: lids }, corner: { value: new Vector2(...meta.corner) }, hairTone: { value: new Vector3() }, nose: { value: dark ? meta.sides ?? 1 : 0 }, lashes: { value: meta.lashes ? 1 : 0 }, lay: { value: lay }, laid: { value: lie ? 1 : 0 }, skinBy: { value: new Vector3(1, 1, 1) }, skinOf: { value: new Color(meta.skin) }, iris: { value: new Vector3(...(meta.iris ?? [1, 0, 0])) }, irisBy: { value: new Vector4() }, ...like };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vHead;varying float vUp;attribute vec3 hp;varying vec3 vLid;attribute float under,dark,low;varying float vUnder,vDark,vSide,vLow;uniform float smile,unit,nose,laid;uniform sampler2D lay;uniform vec2 corner;")

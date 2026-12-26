@@ -3,7 +3,7 @@
 // The screen is GameUI/wornPanel.jsx. Where a thing is and what it replaces is belongings.js's; how much is left of it, taking.js's. Here is only
 // what the screen asks of them. Nothing is guessed from a name. Pure.
 import { canBeOnHim, needsPlace, placesTaken, slotOf, stateOf, thingsIn, withItemInside, withItemState, withSlot } from "./belongings.js";
-import { amountLeft, drugById, drugOfItem, drunkNow, highNow, takesOf, takesWord } from "./taking.js";
+import { amountLeft, drugById, drugOfItem, drugWord, drunkNow, highNow, takesOf, takesWord } from "./taking.js";
 
 export const PLACE_LABEL = Object.freeze({
   head: "Head", eyes: "Eyes", ears: "Ears", neck: "Neck", back: "Back", "right-hand": "Right hand", "right-wrist": "Right wrist", fingers: "Fingers", holster: "Holster",
@@ -80,13 +80,13 @@ export const takeWord = (item) => {
 // How he is now, in a word or two for the top of the page.
 export const howHeIs = (world, date) => {
   const drunk = date ? drunkNow(world, "", date) : null, high = date ? highNow(world, "", date) : [];
-  const words = [drunk?.id || "", high.length ? `${high.some((one) => one.very) ? "very high" : "high"} on ${high.map((one) => (one.drug.id === "lsd" ? one.drug.name : one.drug.name.toLowerCase())).join(" and ")}` : ""].filter(Boolean).join(", ");
+  const words = [drunk?.id || "", high.length ? `${high.some((one) => one.very) ? "very high " : high.some((one) => !one.drug.mild) ? "high " : ""}on ${high.map((one) => drugWord(one.drug)).join(" and ")}` : ""].filter(Boolean).join(", ");
   return words ? { clear: false, text: words.replace(/^./, (letter) => letter.toUpperCase()) } : { clear: true, text: "Clear-headed" };
 };
 
 // --- What he says of a thing -----------------------------------------------------------------------------------------------------------
 const UNIT = { drink: "glasses", smoke: "smokes" };
-// Something to drink or to smoke, how many are in a full one; or neither. (The six drugs are known by their id, and stay what they are.)
+// Something to drink or to smoke, how many are in a full one; or neither. (The drugs are known by their id, and stay what they are.)
 export const withTakes = (character, id, takes, per = 1) => ({ ...character, possessions: character.possessions.map((item) => {
   if (item.id !== id || drugOfItem(item)) return item;
   const { takes: _takes, per: _per, left: _left, unit, ...rest } = item, word = takesWord(takes);

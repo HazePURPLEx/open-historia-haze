@@ -11,6 +11,7 @@ export const { PLACES, PIECES } = await import(url("src/SceneMaker/js/stage/plac
 export const press = await import(url("src/SceneMaker/js/move/press.js"));
 export const cast = await loadPeople({ base: pathToFileURL(path.join(dir, "public/scene-maker/assets/")).href });
 const room = (id) => { const P = PLACES.find((p) => p.id === id), ps = P.pieces.map(([k, x, z, yaw]) => ({ w: PIECES[k], k, x, z, c: Math.cos(yaw * Math.PI / 180), s: Math.sin(yaw * Math.PI / 180), yaw })); const ground = (x, z) => { let h = 0; for (const p of ps) for (const [a, b, c, d, y] of p.w.top || []) { const dx = x - p.x, dz = z - p.z, u = dx * p.c - dz * p.s, v = dx * p.s + dz * p.c; if (u > a && u < b && v > c && v < d) h = Math.max(h, y); } return h; };
+  ground.rest = (x, z) => { let best = null, high = .2; for (const p of ps) for (const [a, b, c, d, y] of p.w.top || []) { const dx = x - p.x, dz = z - p.z, u = dx * p.c - dz * p.s, v = dx * p.s + dz * p.c; if (u > a && u < b && v > c && v < d && y > high) { high = y; best = { turned: p.yaw, ...(p.w.back ? { yaw: p.yaw, high: p.w.back[0], behind: v - p.w.back[1] } : {}) }; } } return best; };   // (as in stage.js)
   const spots = [...P.spots, ...ps.flatMap((p) => p.w.spots.map((s) => ({ ...s, yaw: s.yaw + p.yaw, at: [p.x + s.at[0] * p.c + s.at[2] * p.s, s.at[1], p.z - s.at[0] * p.s + s.at[2] * p.c] })))]; return { ground, places: [{ id, label: P.label, spots }] }; };
 export const ROOMS = { living: room("living"), bedroom: room("bedroom") };
 export const PAIRS = {
