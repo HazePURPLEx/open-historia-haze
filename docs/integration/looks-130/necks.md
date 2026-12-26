@@ -14,6 +14,16 @@ Her neck is 18 mm shorter between the shoulders and the head, measured against h
 
 The first example is commit `39ae4e105`.
 
+## The gap on the shoulders (he saw it at 18:07)
+
+![Before and now: jumper, dress, his T-shirt, a vest top from behind](necks-shoulders.webp)
+
+The clothes were made with their edge standing off the shoulder beside the neck, up to 15 mm with the cloth's own thickness, and the skin under that edge was drawn in by another 6 mm: one looked into the dark between them. It was there before the new necks too. Now `layDown` (`people/nape.js`, used in `#fit`) lays tops and dresses down on the skin as it is, about 4 mm with the thickness, less and less towards arms and chest; and the skin there is hardly drawn in while the arms hang, and as far as before when one is lifted (`tucked` in `materials.js`). About a third of a millisecond a garment. No file is changed.
+
+Looked at: all ten of her tops and five of her dresses, all ten of his tops, thin, heavy and strong, a turned and a bent head, arms half up and straight out, a blazer, a coat and a hug, a dance and a kiss beside the same moments without it. Clothes with a standing collar, a hood or a roll neck are left as they were. The chemise, the dressing gowns and his jackets were not looked at one by one.
+
+The test version (`3195714e3`) is taken in on this branch.
+
 ## What made them look poor
 
 1. **No slope.** Both bodies were made with the neck standing on flat shoulders: hers fell 6 mm between 7 and 14 cm from the middle. The muscle that comes down from the back of the neck was missing.

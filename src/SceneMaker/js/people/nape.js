@@ -32,7 +32,7 @@ export const shorter = (data, much = SHORT) => {
 };
 /** The clothes on somebody's shoulders were made standing a little off them, the edge beside the neck most: one looked in under it. There the cloth is laid down on the skin as it is now, less and
     less towards the arms and the chest. (Not under a collar that stands.) `to`: where the cloth is (moved here); `data.pos`: where it was made. */
-const LIES = .0016, STAYS = .2, EVEN = 3, SPARE = .0003;   // (metres off the skin that are left alone, and how much is left of what is over that)
+const LIES = .0014, STAYS = .15, EVEN = 3, SPARE = .0004;   // (metres off the skin that are left alone, and how much is left of what is over that)
 const lain = (rest, root) => {
   const ids = [], much = [], ease = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   for (let i = 0; i < rest.length / 3; i++) { const y = rest[i * 3 + 1] - root[1]; const k = (1 - ease(.115, .175, Math.hypot(rest[i * 3], rest[i * 3 + 2] - root[2]))) * ease(-.095, -.050, y) * (1 - ease(.05, .07, y)); if (k > .01) { ids.push(i); much.push(k); } }
