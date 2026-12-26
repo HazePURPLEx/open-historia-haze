@@ -27,6 +27,8 @@ export const LIFE_ICONS = Object.freeze({
   shop: { colour: "#46b37b", paths: ["M5 4.5h14l2 5.5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z", "M5 13.5V20h14v-6.5"] },
   lab: { colour: "#46b37b", paths: ["M8.8 3.8h6.4", "M10.2 3.8v6L4.9 18c-.7 1.1 0 2.2 1.2 2.2h11.8c1.2 0 1.9-1.1 1.2-2.2l-5.3-8.2v-6", "M7.8 15h8.4"] },
   base: { colour: "#9fb3c8", paths: ["M2.5 20V5h4.5v5.5h2.5V5h5v5.5H17V5h4.5V20z", "M12 20v-3.5"] },
+  // Somebody who sells to his dealers (runtime/turf/suppliers.js): a crate.
+  supplier: { colour: "#ffc04a", paths: ["M4 7.5h16v12H4z", "M4 11.5h16", "M9.5 7.5v4", "M14.5 7.5v4", "M9 4.5h6v3H9z"] },
   robots: { colour: "#9fb3c8", paths: ["M5 8.5h14V19.5H5z", "M12 8.5V4.5", "M9.3 12.8v2", "M14.7 12.8v2", "M2 12.5v3.5", "M22 12.5v3.5"] },
 });
 

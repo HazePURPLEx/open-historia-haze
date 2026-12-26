@@ -20,6 +20,8 @@ const NEAREST_SPOTS = [[0, 0], [20, -16], [-20, -16], [20, 16], [-20, 16], [27, 
 // Not things he owns: who he knows, and where he works and studies.
 export const PEOPLE = new Set(["circle", "friend", "agent", "people"]);
 const NOT_HIS = new Set([...PEOPLE, "job", "study"]);
+// (A supplier he has met is shown from as far off as what he owns: they are the only thing of his in that town.)
+const isSupplier = (one) => one.look === "supplier";
 // Its icon: by its look where the record has one. (Without one a vehicle has the car's picture and is counted with the cars.)
 const PLAIN = { vehicle: "car", robot: "robots", structure: "office" };
 export const lookOf = ({ look, kind }) => (LIFE_ICONS[look] ? look : PLAIN[kind] || (LIFE_ICONS[kind] ? kind : "people"));
@@ -47,7 +49,7 @@ export const lifeAt = (view, { life = [], land = null, him = null, off = [] } = 
   // Close by. (His robots have their badge.)
   const r = LIFE_SIZE, groups = [];
   for (const one of here) {
-    if (one.kind === "robot" || (PEOPLE.has(one.kind) && view.k < CITY)) continue;
+    if (one.kind === "robot" || (PEOPLE.has(one.kind) && !isSupplier(one) && view.k < CITY)) continue;
     const x = X(one.x), y = Y(one.y), near = groups.map((group) => [Math.hypot(group.x - x, group.y - y), group]).filter(([far]) => far < TOUCH).sort((a, b) => a[0] - b[0])[0]?.[1];
     if (near) { near.rows.push(one); near.x += (x - near.x) / near.rows.length; near.y += (y - near.y) / near.rows.length; } else groups.push({ x, y, rows: [one] });
   }
@@ -75,7 +77,7 @@ const kindsOf = (rows) => {
 const labels = (life, { view, X, Y, full, clear }) => {
   const by = new Map(), out = [];
   // (A boat out at sea is in no region: it has a label where it is.)
-  for (const one of life) if (!NOT_HIS.has(one.kind)) { const { id, at, holder } = one.region || { id: `${one.x},${one.y}`, at: [one.x, one.y], holder: "" }; by.set(id, { at, holder, rows: [...(by.get(id)?.rows || []), one] }); }
+  for (const one of life) if (!NOT_HIS.has(one.kind) || isSupplier(one)) { const { id, at, holder } = one.region || { id: `${one.x},${one.y}`, at: [one.x, one.y], holder: "" }; by.set(id, { at, holder, rows: [...(by.get(id)?.rows || []), one] }); }
   for (const { at, holder, rows } of [...by.values()].sort((a, b) => manyIn(b.rows) - manyIn(a.rows))) {
     const x = X(at[0]), y = Y(at[1]);
     if (x < -40 || x > view.width + 40 || y < -40 || y > view.height + 40) continue;

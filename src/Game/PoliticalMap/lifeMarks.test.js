@@ -57,3 +57,9 @@ test("a press finds the mark, a wide label too, and nothing where there is none"
 test("the icon: by its look, else its kind; a vehicle is counted with the cars", () => {
   assert.deepEqual([lookOf({ kind: "home", look: "island" }), lookOf({ kind: "home", look: "" }), lookOf({ kind: "vehicle" }), lookOf({ kind: "robot" }), lookOf({ kind: "none" })], ["island", "home", "car", "robots", "people"]);
 });
+test("a supplier he has met is on the map as soon as their country is open, and by themselves close by", () => {
+  const life = [...PEOPLE, at("people", "supplier", "Samira Benyaz", 9.1, 45.5, MILAN)];
+  assert.deepEqual(lifeAt(over(9.1, 45.5, 1), { life, land: "Italy" }).map((one) => one.kinds), [[["supplier", 1]]]);
+  assert.deepEqual(lifeAt(over(9.1, 45.5, 3), { life, land: "Italy" }).map((one) => one.name), ["Samira Benyaz"]);
+  assert.equal(lifeAt(over(9.1, 45.5, 0.05), { life }).length, 0);
+});
