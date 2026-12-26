@@ -44,7 +44,10 @@ export const fitHead = (figure, head, hung = null, shape = null) => {
     const own = sum.map((v, q) => { let r = 0, m = 0; for (let e = 0; e < N / 2 && m < 3; e++) for (const j of e ? [q - e, q + e] : [q]) { const i = (j + N) % N; r += sum[i]; m += many[i]; } return m ? r / m : neck(q / N * 2 * Math.PI, from); }), even = own.map((v, q) => (own[(q + N - 1) % N] + 2 * v + own[(q + 1) % N]) / 4); return (a) => { const q = at(a), i = q | 0, f = q - i; return even[i % N] * (1 - f) + even[(i + 1) % N] * f; }; })();
   for (let i = 0; i < n; i++) {
     const o = i * 3; let x = H.pos[o] * unit, y = H.pos[o + 1] * unit + eye, z = H.pos[o + 2] * unit; const face = jaw(y, z + .012), r = Math.hypot(x, z);
-    if (y < top + fade && y > cut - .03 && r < .09 * k) { const a = Math.atan2(x, z), up = 1 - (1 - hold((y - from) / (top - from))) ** 2, ours = y < from ? neck(a, y) : neck(a, from), to = ours + (ringed(a) - ours) * up, w = (1 - face * soft(-.020, .004, z)) * (1 - soft(from + (top - from) * .5, top + fade, y)), q = 1 + w * ((to + .0007 * (1 - up)) / r - 1); x *= q; z *= q; }
+    if (y < top + fade && y > cut - .03 && r < .09 * k) {
+      // (it leaves our skin the way that was going, and comes round into hers: a corner there shows in the outline, beside the shoulders most)
+      const a = Math.atan2(x, z), t = hold((y - from) / (top - from)), base = y < from ? neck(a, y) : neck(a, from), go = y < from ? 0 : ringed(a) - base, goes = (neck(a, from) - neck(a, from - fade * .4)) / (fade * .4) * (top - from), way = go < 0 ? Math.min(0, Math.max(3 * go, goes)) : Math.max(0, Math.min(3 * go, goes));
+      const to = base + go * t * t * (3 - 2 * t) + way * t * (1 - t) ** 2, w = (1 - face * soft(-.020, .004, z)) * (1 - soft(from + (top - from) * .5, top + fade, y)), q = 1 + w * ((to + (.0002 + .0005 * soft(cut, from, y)) * (1 - t)) / r - 1); x *= q; z *= q; }
     pos[o] = x; pos[o + 1] = y; pos[o + 2] = z + z0; low[i] = 255 * (1 - face) * (1 - soft(cut + fade * .8, cut + fade * 6, y)); if (hung) continue;
     // it bends with the neck: by height, all that is face with the head alone, and near the cut as the skin of the body there does
     let t = y < n2[1] ? 1 + (y - n2[1]) / (n2[1] - n1[1]) : y < n3[1] ? 1 + (y - n2[1]) / (n3[1] - n2[1]) : 2 + (y - n3[1]) / .030; t += (3 - Math.min(3, t)) * face; t = Math.min(3, Math.max(0, t));
@@ -56,15 +59,23 @@ export const fitHead = (figure, head, hung = null, shape = null) => {
   let turn = shape && reshape(D, H, shape, pos, lies, hd, k);   // (the sliders set on this head)
   // near the cut it is turned as the skin of the body there is, or the light would stop at the edge
   if (H.nor) { turn ??= Int8Array.from(H.nor); for (const [i, w, on] of ties) { const o = i * 3, v = [0, 0, 0]; for (const [b, e] of on) for (let c = 0; c < 3; c++) v[c] += f.nor[b * 3 + c] * e; const l = Math.hypot(...v); if (l < .1) continue; for (let c = 0; c < 3; c++) v[c] = v[c] / l * w + turn[o + c] / 127 * (1 - w); const m = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) turn[o + c] = Math.round(v[c] / m * 127); } }
-  return { pos, si, sw, ties, low, lies, cut, fade, band, unit, z0, turn, round: neckOf(pos, H.I, cut, cut + fade, 0, z0) };   // (`round`: how far out this neck is, where the two go over into each other)
+  return { pos, si, sw, ties, low, lies, cut, fade, band, unit, z0, turn, round: neckOf(pos, H.I, cut, cut + fade * 3, 0, z0) };   // (`round`: how far out this neck is, where the two go over into each other, and just above)
 };
 
-/** Which of the body's own neck is under the head: `gone(v)`, not drawn; `sink(positions)`: what is just under the edge is drawn in a little, so that no turn of the head brings it through, and nowhere does it stand out over a thinner neck than ours. */
+/** Which of the body's own neck is under the head: `gone(v)`, not drawn; `sink(positions)`: what is under it is drawn in, so that no turn of the head brings it through. Only skin that is wholly under where
+ *  the head can no longer be seen through: a triangle that reaches down out of it would lean in below the head's edge, and the edge would stand out as a step. Such skin only goes in as far as to lie under a thinner neck than ours. */
 export const underHead = (figure, fit) => {
-  const { pos, data: { bodyV: V } } = figure, { cut, fade, z0, round } = fit, mine = (p) => Math.abs(pos[p]) < .09;
-  return { gone: (a, b, c) => { const p = V[a] * 3, q = V[b] * 3, r = V[c] * 3; return mine(p) && Math.min(pos[p + 1], pos[q + 1], pos[r + 1]) > cut + fade + .003; },
-    sink: (to) => { for (let v = 0; v < V.length; v++) { const p = V[v] * 3, y = pos[p + 1]; if (y < cut || y > cut + .16 || !mine(p)) continue; const x = pos[p], z = pos[p + 2] - z0, over = Math.min(0, round(Math.atan2(x, z), Math.min(y, cut + fade)) / Math.hypot(x, z) - 1), k = over * soft(cut, cut + fade * .5, y) - .16 * soft(cut + fade * .85, cut + fade * 1.4, y) - .16 * soft(cut + fade * 1.3, cut + fade * 2.4, y); to[v * 3] = pos[p] * (1 + k); to[v * 3 + 2] = pos[p + 2] + (pos[p + 2] - z0) * k; } } };
+  const { pos, data: { bodyV: V, neckTri: T } } = figure, { cut, fade, z0, round } = fit, whole = cut + fade, mine = (p) => Math.abs(pos[p]) < .09;
+  return { gone: (a, b, c) => { const p = V[a] * 3, q = V[b] * 3, r = V[c] * 3; return mine(p) && Math.min(pos[p + 1], pos[q + 1], pos[r + 1]) > whole + .003; },
+    sink: (to) => {
+      const least = new Map(); for (let t = 0; t < T.length; t += 3) { const y = Math.min(pos[T[t] * 3 + 1], pos[T[t + 1] * 3 + 1], pos[T[t + 2] * 3 + 1]); for (let c = 0; c < 3; c++) if (!(least.get(T[t + c]) <= y)) least.set(T[t + c], y); }
+      for (let v = 0; v < V.length; v++) {
+        const p = V[v] * 3, y = pos[p + 1]; if (y < cut || y > cut + .16 || !mine(p)) continue; const x = pos[p], z = pos[p + 2] - z0, far = Math.hypot(x, z), low = least.get(V[v]) ?? y;
+        const over = Math.min(0, (round(Math.atan2(x, z), y) - UNDER * soft(cut + fade * .7, whole + fade * .4, y)) / far - 1), k = over * soft(cut, cut + fade * .5, y) - .16 * soft(whole - fade * .1, whole + fade * .5, low) - .16 * soft(whole + fade * .5, whole + fade * 1.4, low);
+        to[v * 3] = pos[p] * (1 + k); to[v * 3 + 2] = pos[p + 2] + z * k;
+      } } };
 };
+const UNDER = .0012;   // (metres our neck lies under the head's, where both are there)
 
 /** Everything of a head but where it stands: its shape for the graphics card. */
 export const headGeometry = ({ data: H }) => {
