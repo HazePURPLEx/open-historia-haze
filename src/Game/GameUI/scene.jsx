@@ -72,6 +72,11 @@ const lastSaid = (last) => {
   return last.stopped ? `${ago} you stopped early, and she'll take tonight as it comes.` : last.highlight ? `${ago}: she still remembers "${last.highlight}".` : `${ago}: ${last.satisfaction >= 70 ? "she's been wanting more since." : "a quiet one."}`;
 };
 
+// What a button that leaves the night does, under its name.
+const Says = ({ name, what }) => <><span>{name}</span><small>{what}</small></>;
+// An answer of the AI's that wasn't as it was asked for: its own words are one press away.
+const NOT_WHOLE = /^AI task "\w+" failed: \$/;
+
 // `run`: the scene (runtime/scene.js runOfScene); `onSend(move, settings)`: a beat asked for, its settings { how, protection,
 // bet }; `busy`: a turn under way; `onClose`: back to the chat.
 // `draft`: the next beat as it streams in, and the move it answers ({ move, text }).
@@ -165,38 +170,38 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
       <style>{NIGHT_CSS}</style>
       <main className="oh-night-page">
         <Hero name={group ? names : first(herName) || "The scene"} picture={shown} voices={busy ? [] : voices} busy={Boolean(busy)}>
-          <button type="button" disabled={Boolean(busy) || waiting} aria-describedby={rest ? "oh-night-rest" : undefined} onClick={() => end(PLAY_THE_REST)}>Play the rest of the night</button>
+          <button type="button" disabled={Boolean(busy) || waiting} aria-describedby={rest ? "oh-night-rest" : undefined} onClick={() => end(PLAY_THE_REST)}><Says name="Play the rest of the night" what="By itself, then written up" /></button>
           {participant && run.happened && !group && <button type="button" disabled={Boolean(busy) || waiting} onClick={() => end({ mutualRun: run, participant })}>End scene · both agreed throughout</button>}
-          <button type="button" disabled={Boolean(busy)} onClick={() => end(END_SCENE)}>End scene</button>
+          <button type="button" disabled={Boolean(busy)} onClick={() => end(END_SCENE)}><Says name="End scene" what="Written up and filed" /></button>
           {/* "should be a cancel scene option" (HazePURPLEx, 2026-12-18): off the screen with nothing written or filed. */}
           {onCancel ? (cancelling ? <div role="group" aria-label="Cancel scene">
             <span>Cancel it? Nothing is filed.</span>
             <button type="button" disabled={Boolean(busy)} onClick={() => { setCancelling(false); onCancel(); }}>Yes, cancel</button>
-            <button type="button" onClick={() => setCancelling(false)}>No</button></div> : <button type="button" disabled={Boolean(busy)} onClick={() => setCancelling(true)}>Cancel scene</button>) : null}
-          <button type="button" onClick={onClose}>Back to chat</button>
+            <button type="button" onClick={() => setCancelling(false)}>No</button></div> : <button type="button" disabled={Boolean(busy)} onClick={() => setCancelling(true)}><Says name="Cancel scene" what="As if it never was" /></button>) : null}
+          <button type="button" onClick={onClose}><Says name="Back to chat" what="It waits for you" /></button>
           {rest ? <p id="oh-night-rest">{rest}</p> : null}
         </Hero>
         <div className="oh-night-line">
           <ol className="oh-night-steps" aria-label="How far the night has got">{STEPS.map(([key, label]) => <li key={key} className={key === step ? "on" : ""} aria-current={key === step ? "step" : undefined}>{label}</li>)}</ol>
-          <div className="oh-night-status" role="status">{player ? <span>{player} · </span> : null}<span>{run.beats.length} {run.beats.length === 1 ? "exchange" : "exchanges"}</span> · <span>{busy === "end" ? "Finishing scene…" : busy ? "Writing response…" : error ? "Response needs attention" : waiting ? "Ready to begin" : "Awaiting your next choice"}</span></div>
+          <div className="oh-night-status" role="status">{player ? <span>{player} · </span> : null}<span>{run.beats.length} {run.beats.length === 1 ? "exchange" : "exchanges"}</span> · <span>{busy === "end" ? "Finishing scene…" : busy ? "Writing response…" : error ? "It didn't come back" : waiting ? "Ready to begin" : "Awaiting your next choice"}</span></div>
         </div>
         <section aria-label="The scene">
           <Story beats={run.beats.map((one) => one.text)} busy={busy} draft={draft?.text || ""} move={busy === "beat" ? draft?.move || "" : ""} line={night.last.line} why={whySaid(night.last)} notes={notesOf(night)} waiting={busy === "end" ? "The night is being written up…" : busy ? (run.beats.length ? "The next beat is being written…" : "The scene is beginning…") : "…"} />
-          {night.tags.length ? <div className="oh-night-tags">{night.tags.map((tag) => <span key={tag}>{tag}</span>)}</div> : null}
-          {busy === "beat" && onStop ? <div className="oh-night-quiet"><button type="button" onClick={onStop}>Stop</button></div> : null}
-          {busy === "end" ? <p className="oh-night-small">The night is being written up and filed…</p> : null}
-          {waiting && !busy && !error ? <div className="oh-night-note"><p>It hasn&apos;t begun yet.</p><button type="button" onClick={() => (onRetry ? onRetry() : send("Begin the scene"))}>Begin</button></div> : null}
-          {error ? <div role="alert" className="oh-night-note bad"><p>{error}</p>{!busy && (onRetry || waiting) ? <button type="button" onClick={() => (onRetry ? onRetry() : send("Begin the scene"))}>Try again</button> : null}</div> : null}
-          {beat.herMove && !edge ? <div className="oh-night-hers" role="group" aria-label="Her move"><p>{`${group && moveBy ? `${first(moveBy)}'s move` : "Her move"}: ${beat.herMove}`}</p>
-            <button type="button" disabled={Boolean(busy)} onClick={() => send("Go along with her")}>Go along</button>
-            <button type="button" disabled={Boolean(busy)} onClick={() => { setInput("Steer it: "); inputRef.current?.focus(); }}>Steer it</button></div> : null}
-          {run.liked && onAddLike && !busy && !edge && likedAdded !== `${herName}|${run.liked}` && positionMark(household, herName, run.liked) !== "liked" ? <div className="oh-night-note" role="group" aria-label="She loved that"><p>{`She loved that: ${run.liked}.`}</p>
-            <button type="button" onClick={() => { onAddLike(herName, run.liked); setLikedAdded(`${herName}|${run.liked}`); }}>Add to what she likes</button></div> : null}
           <form className="oh-night-own" onSubmit={sendOwn}>
             <label htmlFor="oh-scene-own" className="hide">Your own move or words</label>
             <input id="oh-scene-own" ref={inputRef} value={input} onChange={(event) => setInput(event.target.value)} placeholder="Or type your own move, or what he says" />
             <button type="submit" disabled={Boolean(busy) || !input.trim()}>Send</button>
           </form>
+          {night.tags.length ? <div className="oh-night-tags">{night.tags.map((tag) => <span key={tag}>{tag}</span>)}</div> : null}
+          {busy === "beat" && onStop ? <div className="oh-night-quiet"><button type="button" onClick={onStop}>Stop</button></div> : null}
+          {busy === "end" ? <p className="oh-night-small">The night is being written up and filed…</p> : null}
+          {waiting && !busy && !error ? <div className="oh-night-note"><p>It hasn&apos;t begun yet.</p><button type="button" onClick={() => (onRetry ? onRetry() : send("Begin the scene"))}>Begin</button></div> : null}
+          {error ? <div role="alert" className="oh-night-note bad">{NOT_WHOLE.test(error) ? <details><summary>The story didn&apos;t come back whole. Nothing is lost.</summary><small data-no-translate>{error}</small></details> : <p>{error}</p>}{!busy && (onRetry || waiting) ? <button type="button" onClick={() => (onRetry ? onRetry() : send("Begin the scene"))}>Try again</button> : null}</div> : null}
+          {beat.herMove && !edge ? <div className="oh-night-hers" role="group" aria-label="Her move"><p>{`${group && moveBy ? `${first(moveBy)}'s move` : "Her move"}: ${beat.herMove}`}</p>
+            <button type="button" disabled={Boolean(busy)} onClick={() => send("Go along with her")}>Go along</button>
+            <button type="button" disabled={Boolean(busy)} onClick={() => { setInput("Steer it: "); inputRef.current?.focus(); }}>Steer it</button></div> : null}
+          {run.liked && onAddLike && !busy && !edge && likedAdded !== `${herName}|${run.liked}` && positionMark(household, herName, run.liked) !== "liked" ? <div className="oh-night-note" role="group" aria-label="She loved that"><p>{`She loved that: ${run.liked}.`}</p>
+            <button type="button" onClick={() => { onAddLike(herName, run.liked); setLikedAdded(`${herName}|${run.liked}`); }}>Add to what she likes</button></div> : null}
           {quiet ? <div className="oh-night-quiet">
             {onAgain ? <button type="button" onClick={onAgain}>Write that again</button> : null}
             {onTakeBack && run.beats.length > 1 ? <button type="button" onClick={onTakeBack}>Take that back</button> : null}</div> : null}

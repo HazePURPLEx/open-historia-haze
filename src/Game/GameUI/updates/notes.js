@@ -53,6 +53,38 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // How people look (job 130): SceneMaker/js/people/hands.js (docs/integration/looks-130).
+  {
+    id: "2026-12-finer-hands",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "Finer hands",
+      items: [
+        "Every woman's hands are finer now, Hazel's and Sophie's too: round fingertips, real nails, slimmer fingers and palms.",
+        "The nails have a shine and a pale edge of their own, on light skin and on dark.",
+        "Every pose and every hold is as it was, and so is everybody you've saved.",
+      ],
+    }],
+  },
+  // SceneMaker/js/page/tools.js (docs/integration/editor-130/hair-and-skin.md), GameUI/scene.jsx (the-editor-130/in-sight.md), you/BodyAndLooks.jsx.
+  {
+    id: "2026-12-editor-in-sight",
+    kind: "minor",
+    date: "2026-12-26",
+    banners: [{
+      title: "The editor and your scenes, easier to use",
+      items: [
+        "Your own page shows your face once you've saved how you look in the editor, and Edit how you look is under Body and looks too.",
+        "Till you've made yourself in the editor, you start as Body and looks says, in the editor and in scenes. What it doesn't say is made up.",
+        "Hair, skin, eyes, beard and make-up have a place of their own in the editor: Hair, skin, right beside Body.",
+        "Clothes shows more of them at once, with nothing else in between.",
+        "In a scene on a computer, the story and the line you write in are both in sight, without scrolling.",
+        "The buttons that end or leave a scene say what each one does.",
+        "If the story doesn't come back whole, the scene says so in plain words, and you can try again.",
+      ],
+    }],
+  },
   // The editor gone through, button by button (job 130): GameUI/sceneStage.jsx, scene.jsx, useEscape.js, SceneMaker/js/page.
   {
     id: "2026-12-editor-tidied",
@@ -68,8 +100,6 @@ const NEW_UPDATES = [
         "Side shows their side and Back their back, the panel has all the room there is, and closing it leaves them standing.",
         "A scene that never got its first line can be begun again after you close the game.",
         "Cancel a scene with somebody you'd only just typed in, and she isn't left behind under People.",
-        "Your own page shows your face once you've saved how you look in the editor, and Edit how you look is under Body and looks too.",
-        "Till you've made yourself in the editor, you start as Body and looks says, in the editor and in scenes. What it doesn't say is made up.",
       ],
     }],
   },
