@@ -74,3 +74,9 @@ test("ninety days at once and ninety of one day show the same card", () => {
   let short = start; for (let n = 0; n < 90; n += 1) short = settleNet(short, HIM, addGameDays(DAY, n), addGameDays(DAY, n + 1)).world;
   const long = settleNet(start, HIM, DAY, addGameDays(DAY, 90)).world; assert.deepEqual(short.net, long.net); assert.deepEqual(networkOf(short, addGameDays(DAY, 90)), networkOf(long, addGameDays(DAY, 90))); assert.equal(networkOf(long, addGameDays(DAY, 90)).in, 1);
 });
+
+test("his data centres count in what he is worth, at what they cost", async () => {
+  const { worthOf } = await import("../character.js"), { centresWorth } = await import("./kept.js");
+  const world = { character: { cash: 100 } }, site = { id: "site-1", name: "", town: "Leeds", country: "United Kingdom", lng: -1.5, lat: 53.8, since: "2016-01-01" }, built = { ...world, net: { sites: [site, { ...site, id: "site-2" }], ais: [], countries: [], on: "2016-01-01" } };
+  assert.equal(centresWorth(built), 40e6); assert.equal(worthOf(built).total - worthOf(world).total, 40e6); assert.equal(worthOf(world).centres, undefined);
+});

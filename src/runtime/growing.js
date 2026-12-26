@@ -40,7 +40,7 @@ const staffOf = (world) => venturesOf(world).reduce((sum, one) => sum + (one.sta
 const gangsOfAll = (world) => CITIES.flatMap((city) => cityGangs(world, city));
 const managersOf = (world) => list(world?.advisorOrders?.companyPolicies).filter((row) => row?.manager?.kind === "ceo");
 const lower = (value) => clean(value).toLowerCase();
-const pushesOf = (world) => list(world?.votes).flatMap((vote) => { const seen = {}; return list(vote?.pushes).map((push) => { const own = JSON.stringify([push.date, push.side, push.size, push.what]), nth = (seen[own] = (seen[own] || 0) + 1); return { ...push, id: `${vote.id}|${own}|${nth}` }; }); });
+const pushesOf = (world) => list(world?.votes).flatMap((vote) => { const seen = {}; return list(vote?.pushes).filter((push) => !push?.net).map((push) => { const own = JSON.stringify([push.date, push.side, push.size, push.what]), nth = (seen[own] = (seen[own] || 0) + 1); return { ...push, id: `${vote.id}|${own}|${nth}` }; }); });
 
 const businessGrown = (before, after) => {
   const facts = [], had = new Map(list(normalizeDeals(before?.deals).deals).map((deal) => [deal.id, deal]));

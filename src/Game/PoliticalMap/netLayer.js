@@ -22,6 +22,7 @@ const CITIES_FROM = 40, NAME_FROM = 48, HIS_NAME_FROM = 34, RING_FROM = 52, GRID
 export const ringSize = (wide) => (wide < RING_FROM ? 0 : Math.round(between(4.5, 2.6 + wide * 0.036, 8.5) * 2) / 2);
 // The country he has open: its six systems, each a mark of its own at its city, from this wide on the screen, or this near where it is smaller than that
 // however near he comes. (By the box round its land: a string of islands has little land and is long.) Half as wide as a mark is, how far they keep apart, and how big its picture is.
+const CAMERAS = NET_SYSTEMS.find(({ key }) => key === "cameras").colour, EYES_APART = 16;
 const OPEN_FROM = 110, OPEN_NEAR = 5, NODE = 12.5, NODES_APART = 36, NODE_ICON = 13;
 export const opensAt = ([x0, y0, x1, y1], k) => Math.max(x1 - x0, y1 - y0) * k >= OPEN_FROM || k >= OPEN_NEAR;
 const TAU = Math.PI * 2;
@@ -110,9 +111,9 @@ export const createNetLayer = () => {
   // How far off the lines that are drawn begin and end: what travels them (points).
   let ways = [], stood = [];
 
-  // `state`: net, what netView gives; risk, the other of its two views; names(country), as it is shown; off, what stands over the map, [left, top, right,
+  // `state`: net, what netView gives; seen, whom his cameras see (runtime/net/cameras.js); risk, the other of its two views; names(country), as it is shown; off, what stands over the map, [left, top, right,
   // bottom] each; into, the country he has open; towns, whether he is to press a town; redraw(), called once the towns are here.
-  const paint = (g, model, view, { net, risk = false, into = "", towns = false, names = (name) => name, off = [], redraw }) => {
+  const paint = (g, model, view, { net, seen: watched = [], risk = false, into = "", towns = false, names = (name) => name, off = [], redraw }) => {
     const { width, height, ratio } = view, k = view.k * ratio, px = 1 / view.k, far = view.k < FAR_SCALE, at = spotOf(view);
     const places = netPlaces(model, townList(redraw)), his = new Map([...(net?.countries || [])].map(([name, one]) => [name, standsIn(one)]));
     const onMap = () => g.setTransform(k, 0, 0, k, (width / 2) * ratio - view.x * k, (height / 2) * ratio - view.y * k), onScreen = () => g.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -212,6 +213,14 @@ export const createNetLayer = () => {
       room6.push([hub[0], hub[1], 7], ...ends.map(([x, y]) => [x, y, NODE + 2]));
     }
 
+    // Whom his cameras see, once their country is near enough: a ring of the cameras' colour at each spot, whoever is there.
+    const eyes = risk ? [] : watched.filter(({ country, at: spot }) => spot && (places.countries.get(country)?.size || 0) * view.k >= OPEN_FROM).reduce((all, { name, his: own, at: spot }) => {
+      const [x, y] = at((([px0, py0]) => ({ x: px0, y: py0 }))(placeOf(...spot))), other = all.find((one) => Math.hypot(one.x - x, one.y - y) < EYES_APART);
+      if (x < 0 || y < 0 || x > width || y > height) return all;
+      if (other) { other.names.push(name); return all; }
+      return [...all, { x, y, names: [name], own }];
+    }, []);
+
     // The rings, the ones that matter first: one that would stand on another waits until he is nearer.
     const order = (one) => (one.his ? (one.his.caught ? 4e4 : 2e4) : 0) + one.size, rings = [];
     for (const one of shown.map((place) => ({ ...place, his: his.get(place.name) })).sort((a, b) => order(b) - order(a))) {
@@ -252,6 +261,17 @@ export const createNetLayer = () => {
       if (hits(own)) continue;
       taken.push(own);
       g.strokeText(text, x, down); g.fillStyle = caught ? "#ff9b92" : one.his?.held ? "#ffd977" : WHITE; g.fillText(text, x, down);
+    }
+    for (const { x, y, names: who, own } of eyes) {
+      g.fillStyle = SEA; g.beginPath(); g.arc(x, y, 5.5, 0, TAU); g.fill();
+      g.strokeStyle = CAMERAS; g.lineWidth = 1.4; g.beginPath(); g.arc(x, y, 4.2, 0, TAU); g.stroke();
+      g.fillStyle = own ? WHITE : CAMERAS; g.beginPath(); g.arc(x, y, 1.6, 0, TAU); g.fill();
+      const text = who.length > 1 ? `${who[0]} +${who.length - 1}` : who[0];
+      g.font = `600 11.5px ${FONT}`;
+      const wide = g.measureText(text).width, from = [[x + 9, y], [x - 9 - wide, y], [x - wide / 2, y - 13], [x - wide / 2, y + 13]].find(([left0, mid]) => !hits([left0 - 2, mid - 6.5, left0 + wide + 2, mid + 6.5]));
+      if (!from) continue;
+      taken.push([from[0] - 2, from[1] - 6.5, from[0] + wide + 2, from[1] + 6.5]);
+      g.lineWidth = 3; g.strokeStyle = SEA; g.textAlign = "left"; g.strokeText(text, ...from); g.fillStyle = "#c9f6ff"; g.fillText(text, ...from); g.textAlign = "center";
     }
     if (towns) paintTowns(g, view, townsAt(view, townList(), { taken }));
   };

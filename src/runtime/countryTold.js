@@ -3,9 +3,10 @@
 // lines, whatChanged.js) and as the AI is told them. Words first, then the headlines, then what each is made of and why
 // (docs/integration/THE-PLAN.md, piece 3). Pure.
 import { HEADS, HEAD_KEYS, PARTS, PART_KEYS, figureOf, headOf, inCrisis, whyOf } from "./countryParts.js";
-import { sumsOf } from "./countrySums.js";
+import { sumsOf, workIn } from "./countrySums.js";
 import { compareGameDates, diffGameDays } from "./gameDates.js";
 import { leaderOf } from "./leadersChanged.js";
+import { netParts } from "./net/works.js";
 import { mapKnown } from "./regions/provinces.js";
 import { toldOf } from "./regions/real.js";
 
@@ -38,10 +39,16 @@ const CRISES = {
   unity: ["Part of it wants to leave.", "Pick a side."], loyalty: ["A coup is possible.", "Find the generals who would be yours."], trade: ["Empty shelves.", "Own the ships."],
   friends: ["It is cut off.", "Be the one who can still talk to them."], name: ["An outcast.", "Clean it up, or buy cheap."],
 };
-const FROM = { lasting: "For good", healing: "Still healing", yours: "The people who work for you" };
+const DRAWN = 0.75;
+const FROM = { lasting: "For good", healing: "Still healing", work: "The people who work for you" };
+// (What is his in a part: the people who work for him there, and what else he does for the country, or to it, as on the Net.)
+const whyTold = (sums, part) => whyOf(sums, part).flatMap((one) => {
+  if (one.from !== "yours") return [{ ...one, name: FROM[one.from] || PART_NAMES[one.from] }];
+  const work = part === "jobs" ? workIn(sums) : 0, rest = one.by - work;
+  return [{ from: "yours", name: FROM.work, by: work }, { from: "yours", name: rest > 0 ? "What you do for them" : "What you do to them", by: rest }];
+}).filter(({ by }) => Math.abs(by) >= DRAWN).sort((a, b) => Math.abs(b.by) - Math.abs(a.by));
 
 const RECENT_DAYS = 60;
-const DRAWN = 0.75;
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const recent = (sums, on, days = RECENT_DAYS) => sums.log.filter((row) => row.what && compareGameDates(row.date, on) <= 0 && (diffGameDays(row.date, on) ?? Infinity) <= days);
 // A country as its page shows it: { country, on, said, crises, heads: [{ key, name, word, value, change, parts: [{ key, name, value, change, figure, why, log }] }] }.
@@ -59,7 +66,7 @@ export const countryView = (world, country, { before = null } = {}) => {
       key: head, name: HEAD_NAMES[head], value: Math.round(values[head]), word: headWord(head, values[head]), change: moved(values[head], before?.now && headOf(before.now, head)),
       parts: Object.keys(HEADS[head]).map((part) => ({
         key: part, name: PART_NAMES[part], value: Math.round(sums.now[part]), change: moved(sums.now[part], before?.now?.[part]), figure: figureOf(part, sums.now[part]),
-        why: whyOf(sums, part).filter(({ by }) => Math.abs(by) >= DRAWN).slice(0, 4).map(({ from, by }) => ({ from, name: from === "yours" && part !== "jobs" ? "What you do for them" : FROM[from] || PART_NAMES[from], by: Math.round(by * 10) / 10 })),
+        why: whyTold(sums, part).slice(0, 4).map((one) => ({ ...one, by: Math.round(one.by * 10) / 10 })),
         log: sums.log.filter((row) => row.what && (row.stat === part || row.stat === head)).slice(-4).reverse(),
       })),
     })),
@@ -92,13 +99,15 @@ export const countryChanged = (before, after, { from = "" } = {}) => (Array.isAr
     if (then !== today) lines.push({ rank: 100, text: today ? `${PART_NAMES[part]}: a crisis. ${CRISES[part][0]}` : `${PART_NAMES[part]}: the crisis is over.` });
   }
   // What his people give it: it comes in over months, so he is told of it when it starts.
-  const gave = Math.round(start.yours.jobs || 0), gives = Math.round(now.yours.jobs || 0);
+  const gave = Math.round(was ? workIn(was) : 0), gives = Math.round(workIn(now));
   if (gives !== gave) lines.push({ rank: 90, text: gives > gave ? `The people who work for you will lift jobs by ${gives} in time.` : gives ? `Fewer people work for you: they lift jobs by ${gives} now, not ${gave}.` : "Nobody works for you in numbers any more, so jobs lose what you gave them." });
+  // (What he does to it on the Net has no day of its own: it is the reason where a headline fell and nothing else is.)
+  const net = netParts(after, country), onNet = (head, by) => by < 0 && Object.entries(HEADS[head]).reduce((sum, [part, weight]) => sum + weight * (net[part] || 0), 0) <= -0.5;
   for (const head of HEAD_KEYS) {
     const old = Math.round(led && head === "support" ? led.support : headOf(start.now, head)), value = Math.round(headOf(now.now, head)), by = value - old;
     if (Math.abs(by) < 2) continue;
     const mine = now.log.filter((row) => row.what && (row.stat === head || PARTS[row.stat]?.of === head) && fresh(row) && !(led && head === "support" && (row.what === "a new leader" || compareGameDates(row.date, led.date) < 0)) && Math.sign(row.by) === Math.sign(by)).sort((a, b) => Math.abs(b.by) - Math.abs(a.by));
-    lines.push({ rank: Math.abs(by), text: `${HEAD_NAMES[head]} ${by > 0 ? "up" : "down"} ${Math.abs(by)} to ${value}${mine.length ? `: ${mine[0].what}` : passedOn(start, now, head, by)}` });
+    lines.push({ rank: Math.abs(by), text: `${HEAD_NAMES[head]} ${by > 0 ? "up" : "down"} ${Math.abs(by)} to ${value}${mine.length ? `: ${mine[0].what}` : onNet(head, by) ? ": what you do on the Net" : passedOn(start, now, head, by)}` });
   }
   return lines.sort((a, b) => b.rank - a.rank).map(({ text }) => text);
 });
