@@ -75,7 +75,7 @@ const NEW_UPDATES = [
           "Write down what you find out about her. It's what makes the right words land.",
         ] },
         { heading: "Then she works for you", icon: "star", items: [
-          "She opens her door, introduces you to somebody, goes for the level above, or watches.",
+          "She opens her door, introduces you to somebody, there or in another country, goes for the level above, or watches.",
           "With three of them in a region, one can speak for the others.",
           "On the map, press Your web to see how many doors are open to you, and where.",
         ] },
