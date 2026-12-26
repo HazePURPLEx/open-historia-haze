@@ -468,5 +468,41 @@
    "Jura": [72782, 4.6, 64979],
    "Uri": [35973, 1.0, 53756]
   }
+ },
+ "Albania": {
+  "people": "2015's average: a county's product by its product a head, INSTAT (GDP by statistical regions 2016, the figures of 2015: https://www.instat.gov.al/media/4343/gross-domestic-product-by-statistical-regions-nuts-in-albania-year-2016.pdf)",
+  "out": "%, third quarter of 2016, INSTAT's labour force survey (https://www.instat.gov.al/media/1371/lfs_q3-2016.pdf); brought to the country's own figure for the year",
+  "outTo": true,
+  "made": "lek a head, 2015, INSTAT, the same as people",
+  "regions": {
+   "Tirana": [838567, 19.5, 686570],
+   "Fier": [306561, 13.5, 552703],
+   "Elbasan": [289137, 12.4, 346548],
+   "Durres": [279096, 15.6, 502551],
+   "Korce": [218810, 8.6, 369389],
+   "Shkoder": [211659, 10.4, 365513],
+   "Vlora": [188217, 22.9, 430949],
+   "Berat": [136904, 8.7, 399485],
+   "Lezhe": [131046, 14.9, 362568],
+   "Diber": [130055, 7.9, 360231],
+   "Kukes": [81860, 16.3, 317715],
+   "Gjirokastra": [68789, 12.7, 498759]
+  }
+ },
+ "Macedonia": {
+  "people": "2015, State Statistical Office, as MPRA paper 76506 prints it (https://repository.ukim.mk/bitstream/20.500.12188/5122/1/MPRA_paper_76506.pdf), table 1",
+  "out": "%, 2015, State Statistical Office, the same, table 4; brought to the country's own figure of 2016",
+  "outTo": true,
+  "made": "denars a head, 2015, State Statistical Office, as CEIC prints it (https://www.ceicdata.com/indicator/macedonia/data/gdp-per-capita)",
+  "regions": {
+   "Skopje Region": [620913, 25.7, 386876],
+   "Polog": [320299, 29.6, 121824],
+   "Pelagonia": [230771, 21.1, 260855],
+   "South-West Macedonia": [219718, 33.9, 212913],
+   "East Macedonia": [176877, 17.5, 253656],
+   "North-East Macedonia": [176231, 43.2, 164161],
+   "South-East Macedonia": [173552, 16.7, 315717],
+   "Vardar": [152917, 24.5, 291516]
+  }
  }
 }

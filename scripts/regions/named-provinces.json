@@ -526,5 +526,29 @@
   "Virovitica-Podravina": "Slatina",
   "Pozega-Slavonia": "Pozeca",
   "Lika-Senj": "Gospic"
+ },
+ "Albania": {
+  "Tirana": "Tirana",
+  "Fier": "Patos",
+  "Elbasan": "Elbasan",
+  "Durres": "Durres",
+  "Korce": "Bilisht",
+  "Shkoder": "Shkoder",
+  "Vlora": "Vlora",
+  "Berat": "Polican",
+  "Lezhe": "Lezhe",
+  "Diber": "Peshkopi",
+  "Kukes": "Kukes",
+  "Gjirokastra": "Gjirokastra"
+ },
+ "Macedonia": {
+  "Skopje Region": "Skopje",
+  "Polog": "Tetovo",
+  "Pelagonia": "Bitola,Prilep,North Macedonia",
+  "South-West Macedonia": "Ohrid,Kicevo",
+  "East Macedonia": "Stip,Berovo,Vinica,Probishtip",
+  "North-East Macedonia": "Kumanovo,Kratovo,Kriva Palanka",
+  "South-East Macedonia": "Strumica,Radovis,Gevgelija",
+  "Vardar": "Veles,Sveti Nikole,Kavadarci"
  }
 }
