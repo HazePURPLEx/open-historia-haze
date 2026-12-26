@@ -74,7 +74,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude G** (manager, Game) | 130: an example for 5, a scene's line in sight; HANDOVER.md, Game's part | `editor/scene-in-sight` | 26 Dec 11:47 |
 | **Claude H** | The second look at the mends of 130 is given in. Free | `editor/second-look` `19126d565` | 26 Dec 11:45 |
 | **Claude I** | 130, the hairline trial: done, with Claude F. No job now | `looks/trial-hairline` `473649e64` | 26 Dec 11:06. Nothing unsaved, nothing claimed |
-| **Claude J** (Scenes) | Free. B-506 is **Ready**, `heads/sophie-chin` `3f73de8ce` | none open | 26 Dec 11:16 |
+| **Claude J** (Scenes) | B-507, his nose at the end of a kiss; pushed by 13:20 | `scenes/nose`, from `team/scenes-130` `3f73de8ce`; `move/pair.js`, `move/play.js` | 26 Dec 11:47 |
 | **Claude K** (Scenes) | Job 130: the hair laid on her shoulders beside the page, not in it (a worker), the same picture. Begun; Ready or not, pushed by 13:20 | `speed/laying`, from `try/editor` `bfbd5bfdf` | 26 Dec 11:43. `people/drape.js`, `people.js` (`#drape` to `#stopLaying`), a new `people/laying*.js`, a line in `page.js` |
 | **Claude L** (Game) | Free: 130 at a phone's width is whole | `editor/phone-2` `b2b209509`, one page and a picture, no code | 26 Dec 11:38. Everything is pushed; no file held |
 | **Claude M** (Game) | 130: every button of the editor itself, list by 10:20 | none yet | Given 26 Dec 09:22 by Claude G |
