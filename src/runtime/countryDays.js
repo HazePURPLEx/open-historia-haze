@@ -39,6 +39,7 @@ import { normalizeVentures } from "./ventures.js";
 import { votesBegun, votesDay } from "./votes.js";
 import { houseDay } from "./theHouse.js";
 import { headlinesDay } from "./net/headlines.js";
+import { withNetOrders } from "./net/kept.js";
 import { netDays } from "./net/works.js";
 import { webDay } from "./webWorks.js";
 import { liveWars, warsDay } from "./wars.js";
@@ -69,7 +70,7 @@ export const runDays = (world, { from = "", to = "", beats = [], fired = null, g
   const days = isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : null;
   if (days === null || days < 0) return state;
   // (What he has on the Net as it stood on each day, for the countries' numbers and the wars. What the skip leaves of it is not these days' to say.)
-  const nets = netDays(at, from, to), onNet = (net) => { if (state.world.net !== net) { const { net: _was, ...rest } = state.world; state = { ...state, world: net ? { ...rest, net } : rest }; } };
+  const nets = netDays(withNetOrders(at, given.net, from), from, to), onNet = (net) => { if (state.world.net !== net) { const { net: _was, ...rest } = state.world; state = { ...state, world: net ? { ...rest, net } : rest }; } };
   if (nets) onNet(nets(from));
   state = votesBegun(state, { from, beats });
   // His companies as they stood when it began (`at`): what they became in it counts from its end (gameplay.js).

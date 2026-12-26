@@ -624,7 +624,7 @@ function chooseResearch(s, world, player, date) {
 export function settleResearch(world, player, from, to, options = {}) {
   // A laboratory of his that opens off the Earth within these days makes what comes after it quicker, and nothing before (space/atWork.js): so
   // the same days come to the same however they are cut. The designs he has on the Net the same way, till a country takes them back.
-  const steps = fromDesigns(world) === 1 ? null : netSteps(world, from, to), turns = [...new Set([...labsOpening(world, from, to), ...(steps || []).slice(1).map((step) => step.date)])].filter((date) => date !== to).sort();
+  const steps = fromDesigns(world) === 1 && !world?.net?.orders ? null : netSteps(world, from, to), turns = [...new Set([...labsOpening(world, from, to), ...(steps || []).slice(1).map((step) => step.date)])].filter((date) => date !== to).sort();
   if (turns.length) {
     const { hisSpace: space, net } = world, days = [from, ...turns, to], all = { discovered: [], started: [], known: [], stalled: [], spent: 0, own: false };
     let next = world;
