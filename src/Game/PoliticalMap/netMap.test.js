@@ -39,6 +39,12 @@ test("a ring stands at the country's first city, and the six are cities of its o
   for (const country of ["Spain", "France", "Brazil", "India", "Egypt"]) for (const { x, y } of places.countries.get(country).sites) assert.equal(provinceAt(model, x, y)?.holder, country);
 });
 
+test("none of the six is on a speck of an island while its country has land enough", () => {
+  const { sites } = places.countries.get("United Kingdom");
+  assert.ok(sites.every((one) => !same(one, townNamed("Saint Peter Port"))), "Britain's phones stood by Jersey");
+  assert.ok(places.countries.get("Australia").sites.some((one) => same(one, townNamed("Hobart"))), "Tasmania is a real part of Australia");
+});
+
 test("the same map gives the same Net; land that changes hands takes its towns along", () => {
   assert.deepEqual(netPlaces(buildModel(shapes, start), towns).countries.get("Spain"), places.countries.get("Spain"));
   const taken = netPlaces(buildModel(shapes, start.map((one) => (one.country === "Portugal" ? { ...one, holder: "Spain" } : one))), towns);
