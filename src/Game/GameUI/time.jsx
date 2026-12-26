@@ -3741,7 +3741,6 @@ const DateWidget = ({
             const ids = turnEventIdsInOrder();
             if (ids.length < 2 || visibleEventCount >= ids.length || unseenEvents.unseenInTurn(ids).size) return;
             setVisibleEventCount(ids.length);
-            if (latestTurnRecord?.id) setRevealSkippedFor(latestTurnRecord.id);
         };
         window.addEventListener(UNSEEN_EVENTS_CHANGED, onChanged);
         return () => window.removeEventListener(UNSEEN_EVENTS_CHANGED, onChanged);

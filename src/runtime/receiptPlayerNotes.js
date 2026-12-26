@@ -87,6 +87,7 @@ export const RECEIPT_PLAYER_TEXTS = Object.freeze({
   projectChangeNoProject: "A change to a project was not applied: it did not say which project.",
   projectChangeUnknown: "A change to the project \"{{name}}\" was not applied: nothing on the board has that name.",
   projectLandNotGiven: "The project \"{{name}}\" is finished, but the land it named couldn't be given: it isn't there, or its holder no longer has it.",
+  schemaMalformedNamed: "{{name}} was left out: part of how it was written could not be read.",
   schemaTruncatedOne: "1 item beyond the allowed length was left out of the answer.",
   schemaTruncatedMany: "{{count}} items beyond the allowed length were left out of the answer.",
   schemaMalformed: "A malformed part of the answer was left out.",
@@ -266,8 +267,12 @@ export const schemaRemovalNote = (removal) => {
   const quoted = /^"(.+)"$/.exec(label);
   const event = quoted ? quoted[1] : "";
   if (removal?.kind === "truncate") return one(removal.removedCount, "schemaTruncatedOne", "schemaTruncatedMany", {}, event);
+  // An operation left out whole is named, where it has a name (a structure, a unit).
+  if (removal?.kind === "item" && clean(removal?.name)) return receiptPlayerNote("schemaMalformedNamed", { name: clean(removal.name) }, event);
   if (!clean(removal?.path)) return receiptPlayerNote("schemaMalformed", {}, event);
   const part = partLost(removal.path);
+  // (One field of an operation that is carried out all the same: the building stands, so it isn't said to be lost.)
+  if (part && removal?.kind !== "item" && /\[\d+\]\.[^[]*$/.test(clean(removal.path).replace(/^\$\.events\[\d+\]/, ""))) return receiptPlayerNote("schemaMalformed", {}, event);
   return part ? receiptPlayerNote("schemaPartLost", { part }, event) : null;
 };
 
