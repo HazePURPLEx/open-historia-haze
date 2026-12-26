@@ -6,7 +6,7 @@
 // { send({ system, user, signal }), askFor, readPerson, rules() } (describe.js; `rules` gives his own, or nothing for the preset ones).
 import { Raycaster } from "three"; import { button, choice, el, icon, createOver, toggle } from "./ui.js"; import { WHO, asYou, copy, createPast, moveAlone, round, soundMove, soundScene, thing } from "./scene.js";
 import { givenBack, recast, MOST, addOne, asKept, bringBack, bringFront, everybody, fitMove, frontOf, idsOf, inRoom, moveOf, peopleOf, poseAlone, poseKept, poseOf, putWith, someoneInFront, standIns, takeOut } from "./others.js";
-import { worldOf } from "../move/pose.js"; import { PORTRAIT_SHAPES, PORTRAIT_WARDROBE, portraitPerson } from "./portrait.js";
+import { worldOf } from "../move/pose.js"; import { soundHead } from "../people/heads.js"; import { PORTRAIT_SHAPES, PORTRAIT_WARDROBE, portraitPerson } from "./portrait.js";
 import { createKeep, giveFile, newId, note } from "./keep.js"; import { createStrip } from "./strip.js"; import { createHold } from "./hold.js"; import { createTools } from "./tools.js"; import { createHome } from "./home.js"; import { createFolk } from "./folk.js"; import { createThings } from "./things.js"; import { createExtrasPanel } from "./extras.js"; import { skinName } from "../people/skin-name.js"; import { createLimbsPanel } from "./limbs.js"; import { createColours } from "./colours.js"; import { createCoach } from "./coach.js"; import { createShapePanel } from "./shape.js"; import { createBedding } from "../stage/bedding.js"; import { ownSmall } from "../small/own.js"; import { SITS, sitDown, tidySeats } from "./seats.js";
 
 // While the people and the room are on their way.
@@ -30,6 +30,7 @@ export const startPage = ({ root, canvas, stage, crew, base = "assets/", xray = 
   // What his looks come to, with what he hasn't chosen filled in from the usual ones.
   app.lookOf = (w, who = app.scene.people[w]) => { const d = lists.DEFAULT_LOOK?.[w] || {}, l = who.look || {}; return { ...d, ...l, wear: { ...d.wear, ...l.wear }, colours: { ...d.colours, ...l.colours } }; };
   // What is on somebody from a file or an older save, without whatever isn't known here.
+  app.headPicture = (h) => `${base ? `${base.replace(/\/?$/, "/")}people/` : ""}${h.picture}`; app.headOf = (w) => soundHead(w, app.scene.people[w]?.look?.head); app.headOn = (w) => Boolean(people[w]?.whole); app.headMissing = (w) => Boolean(app.headOf(w)) && !dressing && !app.headOn(w);
   app.mendLook = (l) => { const q = { ...l }, x = q.extras && lists.mendExtras?.(q.extras), p = q.pieces && lists.mendPieces?.(q.pieces); if (x?.length) q.extras = x; else delete q.extras; if (p && (p.off.length || p.on.length)) q.pieces = p; else delete q.pieces; return q; };
   app.shapeOf = (w, who = app.scene.people[w]) => Object.fromEntries(lists.SHAPES.filter((s) => !s.who || s.who === w).map((s) => { const v = who.shape[s.key]; return [s.key, typeof v === "number" ? Math.min(s.max, Math.max(s.min, v)) : s.default]; }));
   const blank = (s) => /fresh|blank|new|nothing/i.test(s.key || ""), given = [...(lists.STARTS || [])]; if (!given.some(blank)) given.push({ key: "blank", make: lists.blankAnimation });
@@ -72,17 +73,17 @@ export const startPage = ({ root, canvas, stage, crew, base = "assets/", xray = 
   app.dressed = (w, id) => dress(w, id); const dress = (w, id = crew.on, ready = false) => {
     const c = crew.get(id), who = peopleOf(app.scene, id)[w], him = c.people[w], shape = app.shapeOf(w, who), look = app.lookOf(w, who), a = JSON.stringify(shape), b = JSON.stringify(look), [sa, sb] = c.worn[w] || [], late = (c.late ??= {});
     // Somebody else in their place: nothing of them changes till all of it is here, or she had the last one's hair and clothes for a while (BUGS.md B-158).
-    const other = Boolean(sb) && sb !== b && JSON.parse(sb).face !== look.face, coming = !ready && other ? him.coming(look) : null;
+    const had = sb && sb !== b ? JSON.parse(sb) : null, other = Boolean(had) && (had.face !== look.face || (had.head || "") !== (look.head || "")), ofHead = other && had.face === look.face, coming = !ready && other ? him.coming(look) : null;
     if (coming) {
-      const key = a + b; if (late[w] === key) return; late[w] = key; dressing += 1; let held = null; const slow = setTimeout(() => { if (late[w] === key && !app.closed) { held = over.last; over.say(`${app.Called(id, w)} is coming`, { long: 60000 }); held.mine = over.last; } }, 120);   // (what was said of it, "Mia is in", is said when she is)
+      const key = a + b; if (late[w] === key) return; late[w] = key; dressing += 1; let held = null; const slow = setTimeout(() => { if (late[w] === key && !app.closed) { held = over.last; over.say(ofHead ? "The head is coming" : `${app.Called(id, w)} is coming`, { long: 60000 }); held.mine = over.last; } }, 120);   // (what was said of it, "Mia is in", is said when she is)
       coming.then(() => { clearTimeout(slow); dressing -= 1; if (app.closed) return; const mine = held && over.last === held.mine; if (late[w] !== key) { if (mine) over.say(""); return; } if (mine) over.say(...held); if (!idsOf(app.scene).includes(id)) return; dress(w, id, true); repose(); app.wake(500); });
       return;
     }
     late[w] = ""; if (sa !== a) him.setShape(shape); c.worn[w] = [a, b]; if (sb === b) return;
-    const wait = him.setLook(look, true, other);
+    const hadHead = Boolean(him.whole), wait = him.setLook(look, true, other);
     // (Something new on the same person that takes longer than a moment is said till it is on. While a scene is opened, `dressed` says it.)
     const was = sb && !other && JSON.parse(sb), key = id + w, turn = turns[key] = {}, slow = was && wait?.then && setTimeout(() => { if (turns[key] !== turn || app.closed || home.on || opening) return; const n = app.called(id, w); slowly(key, `${n === "him" ? "His" : n === "her" ? "Her" : `${n}'s`} ${was.hair !== look.hair && JSON.stringify(was.wear) === JSON.stringify(look.wear) ? "hair is" : "clothes are"} coming`); }, 1000);
-    if (wait?.then) { dressing += 1; wait.catch(() => {}).then(() => { clearTimeout(slow); if (turns[key] === turn && !app.closed) slowly(key); dressing -= 1; if (!app.closed) { repose(); if (fresh && !dressing) { fresh = false; if (!app.fitting && !app.playing) see(); } later(); app.wake(500); } }); }
+    if (wait?.then) { dressing += 1; wait.catch(() => {}).then(() => { clearTimeout(slow); if (turns[key] === turn && !app.closed) slowly(key); dressing -= 1; if (!app.closed) { if (id === crew.on && w === app.who && ["body", "clothes", "shape"].includes(app.tool) && (ofHead || hadHead !== Boolean(him.whole))) tools.show(); repose(); if (fresh && !dressing) { fresh = false; if (!app.fitting && !app.playing) see(); } later(); app.wake(500); } }); }
     c.extras[w].set(lists.mendExtras?.(look.extras) || []); c.extras[w].update(0, false); c.extras[w].recolour?.(); if (look.pieces || c.pieces.get(w).on.length || c.pieces.get(w).off.length) c.pieces.set(w, look.pieces);
   };
   // The whole scene's people: whoever is new to it is made, whoever has left it is let go.
