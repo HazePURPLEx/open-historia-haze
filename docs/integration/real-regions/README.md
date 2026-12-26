@@ -37,7 +37,7 @@ The regions people really speak of, with their borders, instead of land round th
 
 ## Weak
 
-- In Austria some borders between states break off half way: seven edges of the map's own drawing there have one side only. It was so before (B-488).
+- In Austria some borders between states break off half way: seven edges of the map's own drawing there have one side only. It was so before (B-491).
 - Belgium's product a head is in purchasing power standards, the only one found for each province; between regions of one country that comes to the same.
 - Luhansk's product a head (£371) and Donetsk's are what the statistics office gives: only what was made where the government held, by everybody who lives there.
 - A firm for sale in one of these countries that he hasn't bought may stand in another town than before.
