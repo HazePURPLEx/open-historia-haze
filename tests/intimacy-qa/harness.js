@@ -24,6 +24,7 @@ const code = [
   "return { playSceneBeat, takeBackSceneBeat, cancelScene, endScene };",
 ].join("\n");
 const modules = [
+  "theWeb", "webTold",
   "sceneRecap", "privateContinuity", "sceneDrive", "scene", "sexRecords", "mirrors", "schedule", "recordChanges", "sceneGate", "sceneBars", "sceneHer", "sceneNights", "sceneHearing",
   "sceneLedger", "sceneOpeners", "sizeImpact", "sizeBets", "herSpot", "dicksBook",
   "sceneNight", "restOfNight", "nightSums", "sceneWriteUp", "expecting",

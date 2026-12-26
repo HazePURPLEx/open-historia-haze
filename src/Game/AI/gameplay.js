@@ -395,8 +395,8 @@ import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
-import { womenOf } from "../../runtime/theWeb.js";
-import { fileWebSkipLines, webBlock } from "../../runtime/webTold.js";
+import { warmed, womenOf } from "../../runtime/theWeb.js";
+import { fileWebSkipLines, herWebText, warmerIn, webBlock } from "../../runtime/webTold.js";
 import { introductionsDue } from "../../runtime/webWorks.js";
 import { fileHouseholdReply, prepareHouseholdFiling } from "./householdFiling.js";
 import { fileHisActionLines } from "./hisActionFiling.js";
@@ -15218,6 +15218,8 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     // (Only one who has had him as that man: what he wears now is not seen in a text.)
     (knownToHerAs({ ...world.character, wearing: "" }, author) ? knownAsText({ ...world.character, wearing: "" }, author) : ""),
     herFormsBlock(world, author) ? `Between the two of you, as it stands:\n${herFormsBlock(world, author)}` : "",
+    // (One of his web he is after: what she misses and likes, and the word for how it went, with the answer she gives anyway: runtime/webTold.js.)
+    first ? "" : herWebText(world, author, { date: normalizeString(bundle.game?.gameDate), list: "records" }),
     kept,
   ] : [];
   const card = author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
@@ -15263,14 +15265,15 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
 };
 // Someone's text filed with all it settles (runtime/phoneReplies.js): the plan on his schedule, how they see him. Told in
 // the history of changes where it changed a record, so it can be undone there. [what changed]
-const fileTextAnswer = async (person, payload, { campaign, date, round, player, call = "" }) => {
+// `went`: how it went, in her own word, for one of his web he is after (runtime/theWeb.js warmed).
+const fileTextAnswer = async (person, payload, { campaign, date, round, player, call = "", went = "" }) => {
   let did = [];
   await mutateWorldState((latest) => {
     if (leftCampaign(campaign)) return null;
     const answered = withTextAnswer(latest, person, payload, { date, round, call });
     did = answered.did;
-    const next = withHeat(withPhoneText(answered.world, answered.world.phone), person.author, payload?.heat, date);
-    return did.length ? withRecordChange(latest, next, { source: `Text from ${person.author}`, date, round, player }) : next;
+    const heated = withHeat(withPhoneText(answered.world, answered.world.phone), person.author, payload?.heat, date), next = went ? warmed(heated, person.author, went, { date }).world : heated;
+    return did.length || next !== heated ? withRecordChange(latest, next, { source: `Text from ${person.author}`, date, round, player }) : next;
   });
   return did;
 };
@@ -15313,9 +15316,9 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
     variables,
     validatePayload: (candidate) => (typeof candidate?.text === "string" ? "" : "text must be a string (empty to leave it on read)."),
   });
-  const payload = built ? { ...said, ...ROBOT_ANSWER } : said, reply = normalizeString(payload?.text);
+  const heard = warmerIn(said?.records), payload = built ? { ...said, ...ROBOT_ANSWER } : { ...said, records: heard.lines }, reply = normalizeString(payload?.text);
   if (!reply) return { replied: false, reply: "" };
-  const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role), ...robot }, payload, { campaign, date, round, call, player: normalizeString(bundle.game?.country) });
+  const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role), ...robot }, payload, { campaign, date, round, call, went: built ? "" : heard.word, player: normalizeString(bundle.game?.country) });
   // What a keeper of his records changed in them (only theirs to change: householdFiling.js checks who it is).
   const lines = normalizeArray(offer ? withoutTakes(payload?.records) : payload?.records).map(normalizeString).filter(Boolean).join("\n");
   if (offer && !built && saidYes(payload?.records)) await mutateWorldState((latest) => {
@@ -15535,6 +15538,8 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
       // And the one position that is hers (runtime/herSpot.js), as they come to it.
       ending ? "" : spotText(scene, world.household, move, { closeness: ahead?.how?.closeness }),
       ending || turn?.sexual === false ? "" : hintText(world, scene, date),
+      // One of his web he is after, alone with him: what she misses and likes, and her word for how it went (runtime/webTold.js).
+      ending || names.length !== 1 ? "" : herWebText(world, names[0], { date, list: "kept" }),
       // Her turn, decided by the game from who she is and how she is now, and what the last meeting left (runtime/sceneDrive.js).
       ending ? "" : turn?.group ? groupTurnText(world, scene, turn, { date }) : turnText(turn, drive, names[0]),
       !ending && drive && !scene.beats.length ? lastEncounterText(world, names[0], { date, except: scene.id }) : "",
@@ -15650,6 +15655,8 @@ export const playSceneBeat = async ({ move = "", how: howAsked = null, bet: betA
       variables,
       validatePayload: (candidate) => (normalizeString(candidate?.text) ? "" : "text must hold the beat."),
     });
+    const heard = warmerIn(payload.kept);
+    payload.kept = heard.lines;
     let saved = null;
     const committed = await mutateWorldState(async (latest) => {
       if (!stillHere()) return null;
@@ -15667,7 +15674,8 @@ export const playSceneBeat = async ({ move = "", how: howAsked = null, bet: betA
       const pushed = withNight(answered, nightAhead(latest, from, { asked, how, date, turn: played }), { world: latest, scene: from, how: answered.how, date });
       saved = normalizeScene({ ...withSceneBeat(from, withActsPlayed(pushed, latest.household)), ...(again ? {} : { protection }) });
       // The encounter as the next meeting reads it, rewritten from the beats (runtime/sceneDrive.js).
-      return withEncounterKept({ ...latest, scene: saved }, saved, { date: normalizeString(liveGame.gameDate) });
+      const kept = withEncounterKept({ ...latest, scene: saved }, saved, { date: normalizeString(liveGame.gameDate) });
+      return heard.word && now.with.length === 1 ? warmed(kept, now.with[0], heard.word, { date: normalizeString(liveGame.gameDate) }).world : kept;
     }, hasActorControl(bundle.game) ? playerWriteOptions(bundle.game, campaign) : undefined);
     if (!committed || !saved) throw new Error("The scene changed before this response could be saved. No changes from the response were kept.");
     return saved;

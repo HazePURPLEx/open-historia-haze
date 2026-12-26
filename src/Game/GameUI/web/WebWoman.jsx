@@ -62,8 +62,8 @@ function Does({ her, web }) {
   </>;
 }
 
-// `win`: what he can do to win her, by hand, while she isn't his (its own part). `more`: what more there is once she is.
-export function WebWoman({ id, web, win = null, more = null, onGone = () => {}, named = true }) {
+// `win`: what he can do to win her, by hand, while she isn't his (WinHer.jsx).
+export function WebWoman({ id, web, win = null, onGone = () => {}, named = true }) {
   const { world, date, busy, error, locked, write } = web, her = womanOf(world, id), [making, setMaking] = useState(false), box = useRef(null);
   // (Under or over the drawing, on a narrow screen: brought to where he can see it.)
   useEffect(() => { if (globalThis.matchMedia?.("(max-width: 1100px)").matches) box.current?.scrollIntoView({ block: "start" }); }, [id]);
@@ -76,7 +76,7 @@ export function WebWoman({ id, web, win = null, more = null, onGone = () => {}, 
     <ol className="oh-web-steps" aria-label={STEP_SAID[her.step]}>{STEP_SAID.slice(1).map((name, at) => <li key={name} data-done={at + 1 <= her.step ? "" : undefined} aria-current={at + 1 === her.step ? "step" : undefined}>{name}</li>)}</ol>
     {error && <p role="alert" className="oh-web-no">{error}</p>}
     {her.step < HIS && <><h4>What you know of her</h4><Learned key={her.id} her={her} busy={busy || locked} write={write} />{win}</>}
-    {her.step >= HIS && <><h4>What she does for you</h4><Does her={her} web={web} />{more}</>}
+    {her.step >= HIS && <><h4>What she does for you</h4><Does her={her} web={web} /></>}
     <h4>What is she to you?</h4>
     <div className="oh-web-chips">
       <Chip on={!her.class} disabled={busy || locked} onClick={() => set({ class: "" })}>Nobody special</Chip>

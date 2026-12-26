@@ -9,6 +9,7 @@ import { introducedAs, introductionWords, introductionsOf, notNow, withIntroduce
 import { lookForSomebody, sayOfFinding, useFinding } from "../people/finding.js";
 import { useWeb } from "./useWeb.js";
 import { STEP_SAID, WebWoman } from "./WebWoman.jsx";
+import { WinHer } from "./WinHer.jsx";
 import "./web.css";
 
 const SORT_SAID = { step: "How far", door: "Class", place: "Place", name: "Name" };
@@ -64,7 +65,7 @@ function ToMeet({ web, onMet }) {
     <span className="oh-web-press"><button type="button" className="oh-web-chip" disabled={busy || looking} onClick={() => meet(one)}>{looking ? "Looking for them…" : "Meet her"}</button><button type="button" className="oh-win-quiet" disabled={busy || looking} onClick={() => write((now) => ({ world: notNow(now, one.id) }))}>Not now</button></span></div>; })}</>;
 }
 
-export function WebPage({ win = null, more = null }) {
+export function WebPage() {
   const web = useWeb(), { world, date, busy, error, locked, write } = web, [picked, setPicked] = useState(""), [land, setLand] = useState(null), [view, setView] = useState("web");
   const lands = useMemo(() => countriesOf(world), [world]), join = useMemo(() => couldJoin(world, { date }), [world, date]), here = lands.find((one) => one.country === land) ? land : lands[0]?.country, all = lands.reduce((sum, one) => sum + one.count, 0), her = womanOf(world, picked);
   // (Whoever has just come onto it has no place yet: that is where she is shown.)
@@ -83,6 +84,6 @@ export function WebPage({ win = null, more = null }) {
       </>}
       {view === "list" && all > 0 && <Listed world={world} picked={her?.id} onPick={setPicked} />}
     </div>
-    {her && <WebWoman key={her.id} id={her.id} web={web} win={win && React.createElement(win, { her, web })} more={more && React.createElement(more, { her, web })} onGone={() => setPicked("")} />}
+    {her && <WebWoman key={her.id} id={her.id} web={web} win={<WinHer her={her} date={date} />} onGone={() => setPicked("")} />}
   </section>;
 }

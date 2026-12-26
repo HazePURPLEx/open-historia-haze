@@ -29,6 +29,10 @@
 .oh-win .oh-web .oh-web-no { color: #f6a59b; }
 .oh-web-ask { align-items: center; color: var(--soft); display: flex; flex-wrap: wrap; font-size: .92rem; gap: .5rem; margin-top: .5rem; }
 .oh-web-meet { align-items: center; background: rgba(45, 212, 191, .09); border-radius: 10px; display: flex; flex-wrap: wrap; gap: .3rem 1rem; justify-content: space-between; margin: .5rem 0; padding: .5rem .8rem; }
+.oh-web-warm { background: rgba(244, 241, 234, .1); border-radius: 999px; height: .55rem; margin: .8rem 0 .4rem; overflow: hidden; position: relative; }
+.oh-web-warm i { background: var(--web); display: block; height: 100%; }
+.oh-web-warm span { background: #0f1318; bottom: 0; position: absolute; top: 0; width: 3px; }
+.oh-web summary { color: var(--gold); cursor: pointer; font-size: .9rem; min-height: 2rem; padding-top: .4rem; }
 /* The drawing: the classes across, the levels up. */
 .oh-web-map { margin-top: .9rem; overflow-x: auto; position: relative; }
 .oh-web-lines { height: 100%; inset: 0; overflow: visible; pointer-events: none; position: absolute; width: 100%; }

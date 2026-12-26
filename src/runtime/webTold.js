@@ -59,15 +59,16 @@ export const SKIP_WEB_RULE = "Carry on those who are his as they stand, and what
 export const ADVISOR_WEB_RULE = "Help him plan it when he asks: what she might be missing, who could introduce him, what to try next. Which class she is and how high is his to say, never yours. The seducing is his: never say it has happened. File what he learns: [LEDGER] web | name: <a grown woman> | missing: <at home> | wants: <…> | likes: <…> | alone: <when>.";
 
 // In her own chat, call or scene, while he is after her: what she is missing, wants and likes, and the one word that says how it went. "" for
-// anybody else, for one who is his already (her affair's own record has the rest), and for one who fails the gate.
+// anybody else, for one who is his already (her affair's own record has the rest), and for one who fails the gate. `list`: the list of the answer
+// that line goes in, where the answer has a form ("records" of a text, "kept" of a beat).
 const FEELS = { 1: "", 2: "", 3: "she likes his company", 4: "she thinks about him when he isn't there" };
-export const herWebText = (world, name, { date = "" } = {}) => {
+export const herWebText = (world, name, { date = "", list: into = "" } = {}) => {
   const her = womanOf(world, name);
   if (!her || her.step >= HIS || !webGate(world, her.name, { date }).ok) return "";
   const { missing, wants, likes, alone } = her.learned;
   return [
     [her.card.partner ? `She is with ${her.card.partner}` : "", missing ? `Missing at home: ${missing}` : "", wants ? `She wants: ${wants}` : "", likes ? `She likes: ${likes}` : "", alone ? `Alone: ${alone}` : "", FEELS[her.step] ? `So far: ${FEELS[her.step]}` : ""].map(sentence).filter(Boolean).join(" "),
-    `Answer as she truly would, warmer or colder by what he says. Then one line: [HER] warmer: <${Object.keys(WARMER)[0]}, same, warmer or much warmer>.`,
+    `Answer as she truly would, warmer or colder by what he says. Then one line${into ? ` in "${into}"` : ""}: [HER] warmer: <${Object.keys(WARMER)[0]}, same, warmer or much warmer>.`,
   ].filter(Boolean).join(" ");
 };
 // i18n-ignore-end
@@ -81,6 +82,8 @@ export const readWarmer = (reply) => {
   const kept = String(reply ?? "").split("\n").filter((line) => { const match = line.match(HER); if (!match) return true; const said = fold(bare(lineBody(match[1]).replace(/^warmer\s*:/i, ""))); if (Object.hasOwn(WARMER, said)) word = said; return false; });
   return { word, reply: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim() };
 };
+// The same out of a list of lines: { word, lines }, the list without it.
+export const warmerIn = (lines) => { const all = list(lines).map((line) => String(line ?? "")), { word } = readWarmer(all.join("\n")); return { word, lines: all.filter((line) => !HER.test(line)) }; };
 // The Advisor's "[LEDGER] web | name: … | missing: …" lines, filed for whoever is on the web already and taken out of the reply:
 // { world, changed, notes, reply }. Nobody is put there by one, and none sets a class, a level or how close she is.
 export const fileWebReply = (world, reply, { date = "" } = {}) => {
