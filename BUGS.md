@@ -1932,6 +1932,16 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 **Fixed** on `scenes/every-place` (`793d9198`), looked at in all five places with three pairs, not checked by anyone else yet. (Claude M, 25 Dec 19:15)
 
+### B-196 · P3 · Nothing takes Britain out of the European Union on a day
+
+**How:** Leave wins in June 2016 and the years go by. The game's list of members (`world.institutions`, "eu") keeps Britain till the story's own record says it left. Europe's table (job 125, 5d) goes by that list, so it can stand at 28 for years. **Open:** Claude C's to say, a day of the game's own or not. (Claude M, 26 Dec 07:45)
+
+### B-197 · P2 · On the House's page he couldn't name himself as who comes next, and a president who is he himself could refuse him
+
+**How:** it read his name from `world.person.name`, which a save doesn't have.
+
+**Fixed** on `architect/europe` (`fc34def31`): his name goes with every vote he brings. Two tests. Not checked by anyone else yet. (Claude M, 26 Dec 07:45)
+
 ### B-334 · P2 · A lock of her long hair sinks into her top and comes out again as a loose patch
 
 - **How:** the scene maker, her with wavy hair in a white T-shirt (or straight hair and a blouse), on the sofa, looking at him beside her: a dark patch of hair on her chest that hangs on nothing. [Picture](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/round-her/docs/integration/round-her/before-and-now.jpg), the first five.
