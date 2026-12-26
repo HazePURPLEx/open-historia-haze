@@ -25,6 +25,10 @@ His word, 26 Dec 03:22, when he had seen her: "Yeah its fine ok build it".
 
 ![Astrid in the game](astrid.webp)
 
+**Leila (`woman-30-south-asian-1`)** on his yes of 26 Dec, 22:10. Meshy had made her lips and brown eyes darker than his picture: lightened (`tint`, which finds brown eyes now too). Weak: a brown shade on her shut lids, and the upper lip still a little darker than in the picture.
+
+![Leila in the game](leila.webp)
+
 ## What it does
 
 - `look.head` is the key of a head (`sophie`); missing, unknown, or its file not there: our own face, and the choice stays in the look.
