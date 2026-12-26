@@ -9,12 +9,10 @@
 //
 // Nobody knows of it: the word she sends is his own, and no news says why the police found nobody. With no woman of his at that door it is
 // all as it was. Pure.
-import { doorAt, LOCAL, NATIONAL, placeFrom, REGIONAL, womanOf } from "./theWeb.js";
-import { homeNow } from "./votes.js";
-import { atDoor, homeSpot, spotOf, townPart, townsOf } from "./webPlaces.js";
+import { doorAt, LOCAL, NATIONAL, REGIONAL, womanOf } from "./theWeb.js";
+import { atDoor, homeSpot, placeSaid, spotOf, townPart, townsOf } from "./webPlaces.js";
 
-const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
-const fold = (value) => clean(value).toLowerCase();
+const fold = (value) => String(value ?? "").trim().toLowerCase();
 const inPolice = (world) => atDoor(world, "police");
 export const hasPolice = (world) => inPolice(world).length > 0;
 
@@ -33,7 +31,7 @@ export const safeAt = (world, country, said) => {
 // Arrested there, he's out the same day. `said`: where he is, as his record has it.
 export const outSameDay = (world, country, said) => {
   if (!hasPolice(world)) return false;
-  const at = clean(said) && placeFrom(clean(said), homeNow(world)), spot = [at, homeSpot(world)].find((one) => one?.province && one.country === country);
+  const at = placeSaid(world, said), spot = [at, homeSpot(world)].find((one) => one?.province && one.country === country);
   return doorAt(world, "police", spot || { country }).level >= REGIONAL;
 };
 // Nobody comes for him in that country at all, and no warrant there holds.

@@ -2,8 +2,8 @@
 // The politics door of the Architect's web (docs/integration/the-architect/plan.md, part 4): what he does for a side in a vote counts more where
 // she is, 10% in her town or borough, 20% in her region, 30% in her country, and half as much again with a second beside her. At the national
 // level a law he wants is put forward: she carries it for him. On top of his own stats, and said to nobody. Pure.
-import { doorAt, NATIONAL, placeFrom, womanOf } from "./theWeb.js";
-import { addedBy, atDoor } from "./webPlaces.js";
+import { doorAt, NATIONAL, womanOf } from "./theWeb.js";
+import { addedBy, atDoor, placeSaid } from "./webPlaces.js";
 
 const PUSH_ADDS = Object.freeze([0, 0.1, 0.2, 0.3, 0.3]);
 const adds = ({ level, strength }) => PUSH_ADDS[level] * strength;
@@ -12,7 +12,7 @@ const adds = ({ level, strength }) => PUSH_ADDS[level] * strength;
 // a mayor's office, is won in that town.
 export const pushedBy = (world, vote, place = "") => {
   if (!vote?.country || !atDoor(world, "politics").length) return 1;
-  const said = vote.city || vote.race?.town || vote.race?.place || place, spot = said ? placeFrom(said, vote.country) : null;
+  const said = vote.city || vote.race?.town || vote.race?.place || place, spot = said ? placeSaid(world, said, vote.country) : null;
   return 1 + addedBy(world, "politics", vote.country, adds, spot?.country === vote.country ? spot : null);
 };
 // Whoever of them would put a law of his forward in a country: her name, or "".

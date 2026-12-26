@@ -4,6 +4,8 @@ import { test } from "node:test";
 import { withRecord } from "./household.js";
 import { carriesLaw, pushedBy } from "./politicsDoor.js";
 import { mediaFor } from "./mediaDoor.js";
+import { renamePolityInWorld } from "../../server/polityRename.js";
+import { safeAt } from "./policeDoor.js";
 import { pitchPress, pressComing, pressOdds } from "./press.js";
 import { withStand } from "./races.js";
 import { provinceTable } from "./regions/provinces.js";
@@ -44,6 +46,12 @@ test("politics: a skip's push and a chat's come to the same, and a side said to 
   near(points(world) / points(start()), 1.3); assert.equal(Object.hasOwn(row(start()), "web"), false, "without her a push is as it was");
   const chat = (w) => fileVoteReply(w, "Done.\n[PUSH] side: Remain | size: huge | what: a rally", { date, beats, player }).world.votes[0].pushes[0].points; assert.equal(chat(world), points(world));
   assert.equal(weighed(world, [{ ...row(world), size: "wins" }])[0].points, 0);
+});
+test("a country that goes by another name keeps her doors, wherever they reach", () => {
+  const now = (world) => renamePolityInWorld(world, GB, "British Republic").world, was = pushed(now(seat(start(), "Hackney"))); assert.ok(was > 0);
+  for (const [level, place, more] of [[LOCAL, "Hackney", 1.1], [REGIONAL, "London", 1.2], [NATIONAL, GB, 1.3]]) near(pushed(now(seat(politics(level, place), "Hackney"))) / was, more);
+  assert.equal(carriesLaw(now(politics(NATIONAL, GB)), "British Republic"), "Dana Holt"); assert.equal(mediaFor(now(media(30, REGIONAL, "London")), "national").less, 5); assert.equal(mediaFor(now(media(30, LOCAL, "Hackney")), "local").always, true);
+  assert.equal(safeAt(now(inside(start(), "police", LOCAL, "Leeds")), "British Republic", "Leeds"), true);
 });
 test("politics: a law he wants is put forward from the national level, in her country alone", () => {
   assert.equal(carriesLaw(politics(REGIONAL, "London"), GB), ""); assert.equal(carriesLaw(politics(NATIONAL, GB), GB), "Dana Holt"); assert.equal(carriesLaw(politics(NATIONAL, GB), "France"), ""); assert.equal(carriesLaw(politics(WORLD, ""), "France"), "Dana Holt"); assert.equal(carriesLaw(start(), GB), "");
