@@ -9,6 +9,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import "./window/openSpot.js";
 import { goTo } from "./window/trail.js";
 import { openCharacterTab } from "./characterTabs.js";
+import { goToNet } from "../PoliticalMap/store.js";
 
 // Where each part of it is kept: his country's pages on Power, by name, or it opens on whichever country he looked at last.
 const PAGES = Object.freeze({
@@ -19,9 +20,10 @@ const PAGES = Object.freeze({
   country: { screen: "power", tab: "country" },
   places: { screen: "power", tab: "standing" },
   wars: { screen: "power", tab: "wars" },
+  net: { map: true },
 });
 const homeOf = (world) => String(world?.person?.home ?? "").trim();
-const lead = (system, home) => { const page = PAGES[system]; if (!goTo(page.screen === "power" ? { ...page, place: home } : page)) openCharacterTab(page.tab); };
+const lead = (system, home) => { const page = PAGES[system]; if (page.map) { goToNet(); return; } if (!goTo(page.screen === "power" ? { ...page, place: home } : page)) openCharacterTab(page.tab); };
 
 const WhatChanged = ({ parts }) => {
   const personal = useRuntimeState("world", usesPhoneForChats), home = useRuntimeState("world", homeOf);

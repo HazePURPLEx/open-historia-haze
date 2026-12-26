@@ -5,9 +5,10 @@ import { YourNetwork } from "./YourNetwork.jsx";
 import "./country.css";
 
 // `country`: the one he pressed, "" for none. `neighbours`: the countries it borders, which only the map knows. `frame`: a ref to the card, for the
-// map to keep clear of it. `onPlace(then)`: he presses a town on the map for something of his (YourNetwork.jsx).
-export function NetCard({ country = "", neighbours, names, frame, onClose, onPlace }) {
+// map to keep clear of it. `onOpen(country)`: he goes to one from his own network's card, where it has
+// caught him (Caught.jsx). `onPlace(then)`: he presses a town on the map for something of his (YourNetwork.jsx).
+export function NetCard({ country = "", neighbours, names, frame, onClose, onOpen, onPlace }) {
   return <aside className="oh-flat-card oh-net-card" ref={frame} aria-live="polite">
-    {country ? <CountryPart key={country} country={country} neighbours={neighbours} names={names} onClose={onClose} /> : <YourNetwork onPlace={onPlace} />}
+    {country ? <CountryPart key={country} country={country} neighbours={neighbours} names={names} onClose={onClose} /> : <YourNetwork onPlace={onPlace} onOpen={onOpen} />}
   </aside>;
 }

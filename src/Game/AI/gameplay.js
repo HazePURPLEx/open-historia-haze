@@ -11704,7 +11704,7 @@ const applySimulationResult = async ({
   worldWithImpacts = settleSpace(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 }).world;
   // What he has on the Net over the same days (runtime/net/program.js): the break-ins that are done, each country's Notice, and those that
   // caught him. A game with nothing on it is left as it is.
-  worldWithImpacts = settleNet(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)).world;
+  worldWithImpacts = settleNet(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { unseen: true }).world;
   // The household's calendar (runtime/household.js): the pregnancies due by the period's end are born, the player's
   // Brides and Children stats follow the records, and the records' keeper writes to the player of the births and of
   // what has come within the reminder window this period, in her own channel.
@@ -23081,7 +23081,8 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   if (safeDays <= 0) {
     throw new Error("Choose a time-skip amount greater than zero.");
   }
-  if (voteDay) logDebugEvent("turn", `The skip ends on ${voteDay.date}, the day of the ${voteDay.name}.`);
+  // (And on the day a country catches him on the Net, which stops it the same way: runtime/net/program.js netStop.)
+  if (voteDay) logDebugEvent("turn", `The skip ends on ${voteDay.date}: ${voteDay.name}.`);
   // Time stands still while the player is in an interactive event: the scene is
   // a moment, and a skip would leave it half played at a date long gone.
   if (hasSceneInProgress(bundle.world)) {

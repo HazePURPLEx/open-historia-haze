@@ -18,3 +18,15 @@
 .oh-net-six b, .oh-net-six small { display: block; line-height: 1.35; }
 .oh-net-six small { color: var(--soft); font-size: 14px; }
 .oh-flat .oh-net-six button { min-height: 38px; padding: 5px 14px; }
+
+/* A country has caught him. */
+.oh-net .oh-net-notice[data-caught] .oh-flat-bar i { background: #ff5148; }
+.oh-net-notice[data-caught] dd { color: #ff8d80; }
+.oh-net-caught { background: #2c1718; border: 1px solid #ff5148; border-radius: 12px; display: block; margin: 4px 0 14px; padding: 11px 13px 13px; }
+.oh-net-caught > b, .oh-net-caught > span { display: block; }
+.oh-flat-card .oh-net-caught p { font-size: 14.5px; margin: 3px 0 0; }
+.oh-flat-card .oh-net-caught p[data-day] { color: var(--ink); font-size: 16px; }
+.oh-net-caught > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.oh-flat .oh-net-caught > div button { flex: 1 1 auto; font-size: 14.5px; min-height: 40px; padding: 5px 12px; white-space: nowrap; }
+.oh-flat button.oh-net-caught { background: #2c1718; border-color: #ff5148; border-radius: 12px; font-weight: 500; margin: 8px 0; text-align: left; width: 100%; }
+.oh-flat button.oh-net-caught:hover { background: #3a1e1f; }
