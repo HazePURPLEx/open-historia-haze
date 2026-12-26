@@ -5,4 +5,4 @@ Sophie and Hazel as the owner made them in Meshy, before they were fitted to the
 - **Not needed to play, and never to be merged into the game:** the finished heads are in `public/scene-maker/assets/people/`. These are for making a head again: `docs/integration/heads/README.md` on `try/editor`.
 - `Hazel.glb`: bald, 300,000 triangles, as it came. `Sophie.glb`: the whole figure with her own hair, 80,000 triangles; two moves from Meshy's own library (walking, running) are taken out, and nothing else is changed.
 - `woman-30-black-1.glb`: bald, 300,000 triangles, as it came (26 December 2026); no moves in it. The front picture it was made from is beside it, `woman-30-black-1.png`. "im happy to move the files to my guthub these are my own persnal created stuff"
-- `man-25-white-1.glb`: bald, 300,000 triangles, as it came (26 December 2026); no moves in it.
+- `man-35-white-1.glb`: bald, 300,000 triangles, as it came (26 December 2026); no moves in it. The front picture it was made from is beside it, `man-35-white-1.png`.
