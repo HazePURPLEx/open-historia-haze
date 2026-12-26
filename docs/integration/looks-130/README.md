@@ -1,6 +1,19 @@
-# How people look: Looks' part of job 130
+# How people look: Looks' one list for job 130
 
-By Claude F, 26 December, begun 09:23. **Being written: the lists of Claude I (hair) and Claude D (clothes, hands) go in here by 10:45.**
+By Claude F, with Claude I (hair) and Claude D (clothes, hands), 26 December. Numbers 1 to 7 change how people look, so each waits for his yes.
+
+| | What he sees now | What we would do | Who | How big |
+|---|---|---|---|---|
+| 1 | **Cloth like rubber:** loose tops go in under the chest and have no folds ([picture](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/130-clothes/docs/integration/looks-130/clothes-and-hands.webp)) | let them fall from the chest, folds at elbow, armpit and waist; what is cut tight stays tight | Claude D | big |
+| 2 | **Hands:** pointed fingertips with corners, hardly a nail, a broad palm (same picture) | round tips, real nails, a slimmer palm for her; every hold stays | Claude D | middling |
+| 3 | **Lying down, the hair in front stands up in the air** ([picture](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/130-hair/docs/integration/looks-130/hair/lying.webp)) | it lies down beside her neck | Claude I | big |
+| 4 | **The hairline is a hard step** on a ponytail, buns and sleek hair ([picture](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/130-hair/docs/integration/looks-130/hair/hairline.webp)) | fine short hairs along it, the colour fading into the skin | Claude I | middling |
+| 5 | **The throat is a flat sheet of skin** (below) | collarbones, the hollow, the cords of the neck | Claude F | made, as a trial |
+| 6 | **Collars and hoods** stand two fingers off the neck (first picture) | lay them on it | Claude D | middling |
+| 7 | **Light hair has dark slits** down the back ([picture](https://github.com/HazePURPLEx/open-historia-haze/blob/looks/130-hair/docs/integration/looks-130/hair/back.webp)) | the hair's own colour, a shade darker | Claude I | small |
+| 8 | **Plain faults, mended:** a black collar of hair, a black tuft at the nape, torn collars and armholes with arms up, our neck showing under his heads on a heavy body | on `team/looks-130`, ready to join | all three | done |
+
+**The one example he is to see:** Hazel, whole, before and after, with 2, 4 and 5 on her at once.
 
 ## The trial: a throat with bones in it
 
