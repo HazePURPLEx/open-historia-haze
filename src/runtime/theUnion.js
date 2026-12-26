@@ -38,8 +38,8 @@ export const GROUPS = Object.freeze({
 
 // What it can be asked for. `everybody`: always needs every country; `of`: the country it is about, "his", "member" or "outside".
 export const EU_KINDS = Object.freeze({
-  law: { said: "A law" }, money: { said: "Money for a country", of: "his" }, sanctions: { said: "Sanctions on a country", of: "outside", everybody: true }, lift: { said: "An end to sanctions", of: "outside", everybody: true },
-  member: { said: "A new member", of: "outside", everybody: true }, president: { said: "Who leads the Commission" }, other: { said: "Something else" },
+  law: {}, money: { of: "his" }, sanctions: { of: "outside", everybody: true }, lift: { of: "outside", everybody: true },
+  member: { of: "outside", everybody: true }, president: {}, other: {},
 });
 // What it does to a country's numbers (countrySums.js). Sanctions as the calendar has them lifted from Iran, the other way round; the money is my figure.
 const MOVES = Object.freeze({
