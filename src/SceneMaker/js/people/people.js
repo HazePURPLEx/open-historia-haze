@@ -10,7 +10,7 @@ import { glasses, earrings } from "./extras.js"; import { tuckedAway, gathered, 
 import { createPress, pressOn } from "../move/press.js";
 import { aside, draping, following } from "./drape.js"; import { above, endAt, hidden, inside, intoBoot, pairUp, rims } from "./layers.js";
 import { unpackSculpt } from "./sculpt.js"; import { Clay, patchOf } from "./clay.js";
-import { soundHead, openHead, fitHead, underHead, headGeometry, headMaterial } from "./heads.js";
+import { soundHead, openHead, fitHead, underHead, headGeometry, headMaterial, seat } from "./heads.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
 import { FAMILIES, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOURS, LID_COLOURS, WARDROBE, DEFAULT_LOOK, FACE_KEYS, BEAUTY, SCARS, spotOf } from "./names.js";
 export { WHOLE_HEADS } from "./heads.js";
@@ -105,7 +105,7 @@ class Person {
   }
   setShape(shape = {}, byHand = false) {
     const f = this.figure; f.set(shape); this.shape = { ...shape }; this.skull = null;
-    for (const m of [this.head, this.body, this.lashes]) this.#fill(m, f.pos, f.nor);
+    for (const m of [this.head, this.body, this.lashes]) this.#fill(m, f.pos, f.nor); if (this.whole) this.#fitHead(this.along);
     for (const w of Object.values(this.worn)) if (!w.hair) this.#fit(w); else if (byHand && !this.lay && !this.#underHair(w)) this.#fit(w, true); else { w.lies = null; this.#stopLaying(); } this.#tuckIn(); this.#small(true); this.#shave();
     // While a slider is being drawn along, long hair goes with the head as it was laid, cloth keeps the way it lies on a lap, and the lids the way they shut; all are done anew once the slider rests, as that takes a moment.
     const now = performance.now(), along = this.along = now - (this.shapedAt ?? -9999) < 260, hair = this.worn.hair, later = along && hair?.laid && !hair.lies; clearTimeout(this.laying);
@@ -136,11 +136,11 @@ class Person {
   /** One of his own heads (look.head, heads.js) in the place of ours, hair and all; null: ours again. The body takes its skin. */
   #ownHead(key, got) {
     const was = this.whole; if ((was?.key ?? "") === (got ? key : "")) return false; if (was) { this.whole = null; this.meshes.splice(this.meshes.indexOf(was.mesh), 1); this.root.remove(was.mesh); was.mesh.geometry.dispose(); was.mesh.material.dispose(); if (!got) this.meshes.unshift(this.head); }
-    if (got) { const mesh = this.#add(headGeometry(got), headMaterial(got), null); mesh.customDepthMaterial = this.lib.shadow.depth; mesh.customDistanceMaterial = this.lib.shadow.dist; mesh.renderOrder = 5; this.whole = { key, got, mesh }; if (!was) this.meshes.splice(this.meshes.indexOf(this.head), 1); }   // (what is not drawn is nothing a hand could come to lie on either)
+    if (got) { const mesh = this.#add(headGeometry(got), headMaterial(got), null); mesh.customDepthMaterial = this.lib.shadow.depth; mesh.customDistanceMaterial = this.lib.shadow.dist; mesh.renderOrder = 5; this.whole = { key, got, mesh }; for (const h of [this.worn.hair]) if (h) h.lies = null; if (!was) this.meshes.splice(this.meshes.indexOf(this.head), 1); }   // (what is not drawn is nothing a hand could come to lie on either)
     const own = !got; this.head.visible = own; this.lashes.visible = own; this.eyeL.visible = this.eyeR.visible = own; this.setShape(this.shape); this.setFace({}); return true;
   }
   #fitHead(live = false) {
-    const w = this.whole, f = this.figure, fit = fitHead(f, w.got, live ? w.fit : null), g = w.mesh.geometry.attributes, u = w.mesh.material.userData.u; w.fit = fit; w.under = underHead(f, fit);
+    const w = this.whole, f = this.figure, fit = fitHead(f, w.got, live ? w.fit : null), g = w.mesh.geometry.attributes, u = w.mesh.material.userData.u; w.fit = fit; w.seat = null; w.under = underHead(f, fit);
     g.position.array.set(fit.pos); g.position.needsUpdate = true; g.skinIndex.array.set(fit.si); g.skinWeight.array.set(fit.sw); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true; u.cut.value.set(fit.cut, fit.fade); u.unit.value = fit.unit;
     const p = this.body.geometry.attributes.position; w.under.sink(p.array); p.needsUpdate = true;
     const { lobe: [x, y, z], eye, ...at } = fit.lies; this.mouth = { ...f.mouth, ...at, lobeL: [x, y, z], lobeR: [-x, y, z], earL: [x, y + .030, z], earR: [-x, y + .030, z] }; this.eyes = { left: eye, right: [-eye[0], eye[1], eye[2]] }; this.eyeL.position.fromArray(this.eyes.left); this.eyeR.position.fromArray(this.eyes.right);
@@ -172,7 +172,7 @@ class Person {
     return w.data.fall = Float32Array.from({ length: w.tie.n }, (_, i) => { let v = all; for (let j = w.tie.start[i]; j < w.tie.start[i + 1]; j++) v -= down[w.tie.ix[j]] * w.tie.we[j]; return v; });
   }
   #fit(w, live = false) {
-    if (w.hair) { const p = w.mesh.geometry.attributes.position, fall = this.#fall(w); w.tie.move(this.figure, w.data.pos, p.array); if (fall) for (let i = 0; i < fall.length; i++) p.array[i * 3 + 1] += fall[i]; if (live && w.laid) for (let i = 0; i < w.laid.length; i++) p.array[i] += w.laid[i]; p.needsUpdate = true; if (live) this.#underHat(w); return; }
+    if (w.hair) { const p = w.mesh.geometry.attributes.position, fall = this.#fall(w); w.tie.move(this.figure, w.data.pos, p.array); if (fall) for (let i = 0; i < fall.length; i++) p.array[i * 3 + 1] += fall[i]; if (this.whole) (this.whole.seat ??= seat(this.figure, this.whole.fit, this.whole.got)).move(p.array); if (live && w.laid) for (let i = 0; i < w.laid.length; i++) p.array[i] += w.laid[i]; p.needsUpdate = true; if (live) this.#underHat(w); return; }
     w.tie.move(this.figure, w.data.pos, w.pos); if (w.out) w.tie.ease(w.data.pos, w.pos, w.out, w.tri); Tie.follow(w.data, w.pos, 3, w.data.pos); this.#patched(w, w.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor);
     if (w.lap && !live) w.lays = { pos: w.pos.slice(), nor: w.nor.slice(), J: this.figure.joints.slice() };   // (how it lies on a lap: worked out when somebody sits down in it)
   }
@@ -278,7 +278,7 @@ class Person {
     const turn = this.turn = {}, bring = (slot, key, tries = 3) => this.lib.garment(this.who, key).then(async (g) => { const wait = !whole && !g.tie && breath(); if (wait) { await wait; if (!this.gone) this.#tied(g, key); } return [slot, key, g]; }).catch((e) => tries > 1 && slot === "under" ? bring(slot, key, tries - 1) : (console.warn("people:", key, e.message), [slot, key, null]));
     const on = Promise.all(Object.entries(want).map(([slot, key]) => key === "none" ? [slot, key, null] : bring(slot, key))).then(async (got) => {
       const head = whole_ && await whole_; if (this.gone) return; if (this.turn !== turn) return this.settled; const unseen = !this.root.visible;
-      if (head) got = got.map((g) => (g[0] === "hair" ? ["hair", "none", null] : g)); this.#ownHead(own, head); this.skin.userData.u.tone.value.set(head ? head.data.meta.skin : hexOf(SKINS, L.skin, d.skin));   // (a head that can't be had: our own face, and the choice is kept)
+      if (head && !head.data.meta.bald) got = got.map((g) => (g[0] === "hair" ? ["hair", "none", null] : g)); this.#ownHead(own, head); this.skin.userData.u.tone.value.set(head ? head.data.meta.skin : hexOf(SKINS, L.skin, d.skin));   // (a head that can't be had: our own face, and the choice is kept)
       for (const [slot, key, g] of got) {
         if (key !== "none" && !g) continue;                  // it could not be fetched: what they had on stays on
         if (this.worn[slot]?.key === key) continue;
@@ -394,8 +394,9 @@ class Person {
       if (slot === "hair") { u.tint.value.set(hexOf(HAIR_COLOURS, hairColour, d.hairColour)); continue; }
       u.tint.value.set(hexOf(COLOURS, colours[slot], d.colours[slot])); u.tint2.value.set(colours[slot + "2"] ? hexOf(COLOURS, colours[slot + "2"], "white") : m.trim ?? "#e9e5dc"); u.tint3.value.set(colours[slot + "3"] ? hexOf(COLOURS, colours[slot + "3"], "white") : m.hard ?? "#d8d2c4"); u.print.value = Math.max(0, PATTERNS.indexOf(this.look.patterns?.[slot])); u.ink.value.set(hexOf(COLOURS, colours[slot + "Ink"], "white"));
     }
-    this.#tones(); this.#strips();
+    this.#tones(); this.#strips(); this.#tintHead();
   }
+  #tintHead() { const w = this.whole; if (!w?.got.data.meta.bald) return; const g = w.mesh.geometry.attributes.under; if (this.worn.hair) { w.seat ??= seat(this.figure, w.fit, w.got); g.array.set(w.seat.tint(this.head.geometry.attributes.edge?.array)); } else g.array.fill(0); g.needsUpdate = true; const c = this.skin.userData.u.hairTone.value; w.mesh.material.userData.u.hairTone.value.set(c.r, c.g, c.b); }
   /** Bands of another colour on clothes and skin, and streaks in the hair (look.strips, see strips.js). */
   #strips() {
     const all = mendStrips(this.look.strips), names = this.figure.data.meta.bones, limbs = (m, whole) => { const g = m.geometry, a = g.attributes; if (!a.limbs) g.setAttribute("limbs", attr(limbsOf(names, a.skinIndex.array, a.skinWeight.array, whole), 4, true)); };
