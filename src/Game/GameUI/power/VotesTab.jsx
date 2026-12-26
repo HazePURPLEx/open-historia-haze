@@ -23,7 +23,7 @@ export function VotesTab({ world, place, names, cards, later, leaning, carriers,
     </article>}
     <article className="ohc-card"><small>Your law</small>
       <p>{grip.leads ? "Say it and it's law." : grip.value >= 60 ? "The government puts your law forward. Say what you want." : carries ? <><span data-no-translate>{carries}</span> <span>puts your law forward. Say what you want.</span></> : carriers.length ? <><span>Say what you want in your own words.</span> <span data-no-translate>{carriers.slice(0, 2).join(" and ")}</span> <span>could carry it.</span></> : "Say what you want in your own words. You'll need somebody inside to carry it."}</p>
-      <form onSubmit={(event) => { event.preventDefault(); if (said) { askAdvisor(`I want a law in ${withThe(names(place))}: ${said}${carries && !grip.leads ? `\n${carries} puts it forward for me.` : ""}`); setLaw(""); } }}>
+      <form onSubmit={(event) => { event.preventDefault(); if (said) { askAdvisor([`I want a law in ${withThe(names(place))}: ${said}`, carries && !grip.leads ? `${carries} puts it forward for me.` : ""].filter(Boolean).join("\n")); setLaw(""); } }}>
         <textarea rows={2} value={law} onChange={(event) => setLaw(event.target.value)} aria-label="The law you want" placeholder="Small workshops pay no rates" />
         <button type="submit" disabled={!said}>Tell your Advisor</button>
       </form>
