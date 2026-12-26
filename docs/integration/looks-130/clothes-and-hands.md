@@ -10,3 +10,17 @@ Looked at on `try/editor` `d0885b484`, with Hazel, Sophie and our own heads: 14 
 4. **Torn places:** a shirt's collar with arms up, the edge of a sleeveless dress, a sleeve at a tight elbow, a skirt's hem on her lap under her hands. Clear faults.
 
 Found beside it: **folded arms are not folded** (B-231, [picture](arms-folded.webp)).
+
+## Put right on this branch: collars and armholes with arms up
+
+![Before and now](arms-up.webp)
+
+- **He sees:** a shirt's or blouse's collar and the edge of a sleeveless top or dress stay whole when somebody lifts an arm. Before, skin came over them in ragged bits; a little of it at the armhole even with the arms down.
+- **How:** the skin of the shoulder goes further with a lifted arm than the cloth does. The neck under a collar (`#collared` in `people.js`) and the skin beside an armhole or a neckline are now marked as well, and what is marked lies up to 3 cm further behind the cloth as the arm goes up (`up` in `materials.js`). Nothing of a garment, a look or a save is changed.
+- **Looked at:** 22 pictures, twelve of her tops and dresses and six of his, Hazel, Sophie and our own heads, a heavier woman, a strong tall man. 149 near tests pass.
+
+## Left, and why
+
+- **The hem of a wide skirt under her own fingers** is still ragged (B-206). It isn't the leg coming over it, nor the strip turned in under it: I tried both, neither changed it, and both are out again. The pressing itself folds the hem over.
+- **The torn elbow** comes with folded arms (B-231): right once the pose is.
+- **A dark corner behind the armhole** with the arm up is a look inside the dress, which stands off her back there: it goes with 3.

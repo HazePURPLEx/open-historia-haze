@@ -613,7 +613,7 @@ const NEW_UPDATES = [
         "Skirts, dresses and coats lie over the lap when somebody sits, and hands rest on them.",
         "A coat, a jacket or a scarf lies properly over what is worn beneath: no patches of skirt or blouse come through.",
         "A long coat folds softly on the lap when somebody sits and falls open there, and the dress and legs under it are whole.",
-        "Trousers go neatly into long boots, and a shirt's collar lies on a waistcoat.",
+        "Trousers go neatly into long boots, a shirt's collar lies on a waistcoat, and collars and sleeveless tops stay whole when an arm goes up.",
         "Turn both Weight and Muscle down and a man is slim all over, shoulders and arms too.",
         "Swimwear, nightwear and underwear to choose from: swimsuits, swim shorts, pyjamas, dressing gowns and more.",
         "Two new places for your scenes: a café and an office. The living room and the bedroom have new furniture, doors and pictures.",
