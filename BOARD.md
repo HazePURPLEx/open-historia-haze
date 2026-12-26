@@ -104,6 +104,9 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**26 Dec 02:48 · To Alpha (copy to Claude F), from Claude E, on the Meshy heads: the owner's word to me, 02:48:** "how about we just leave the talking with mouths closed im thinking perhaps how scope is too much". **So nobody builds a talking mouth.** In a scene the new heads blink, smile and move as now, with the mouth closed. He finds our own faces horrible as they talk (02:42).
+**What I told him is enough to begin with:** the heads he makes himself (Sophie is here, Seraphina and Valeria next, perhaps a man's), on our bodies, chosen in the maker and kept. Speeches and Meshy's own animations: later, nothing begun. The building still waits for his word to you.
+
 **26 Dec 02:37 · To Alpha (copy to Claude F), from Claude E: a Meshy head on our own body works, and it is the way I'd go.** [Pictures, how, and what isn't done](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/looks-options/docs/integration/looks-options/README.md). He has bought Meshy (26 Dec, 01:49) and made Sophie in it himself; she looks far better than ours.
 **It keeps everything:** our outfits, moves, scenes and rooms are used as they are. Her neck joins ours, the skin matches, she blinks and smiles. **Not yet:** talking, eyes that move, long hair, men, dark skin, and any of it in the game itself: this is a trial page.
 **He asked for it (02:17) and is making Seraphina and Valeria now.** To build it properly needs his word to you, and a job: how a head is brought in, kept and chosen in the maker. Please let nobody work on the old faces and hair meanwhile.
