@@ -57,7 +57,7 @@ const goingWith = (pair, side, high, far = .09) => pair.with ??= (() => {
 /** What looks out from under the jacket goes in with what is under it. `was`: the points before `inside`. */
 export const easeOut = (pair, side, was, pos, high) => {
   // a jacket's hem is rounded under: pressed along that, a hem would go up as well as in, here more and there less, and look torn. So it goes level
-  for (let o = 0; o < pos.length; o += 3) { const x = pos[o] - was[o], y = pos[o + 1] - was[o + 1], z = pos[o + 2] - was[o + 2], flat = x * x + z * z; if (!y || !flat) continue; const much = 1 - soft((was[o + 1] - high) / .05), more = 1 + much * Math.min(.6, y * y / flat); pos[o] = was[o] + x * more; pos[o + 1] -= y * much; pos[o + 2] = was[o + 2] + z * more; }
+  for (let o = 0; o < pos.length; o += 3) { const x = pos[o] - was[o], y = pos[o + 1] - was[o + 1], z = pos[o + 2] - was[o + 2], flat = x * x + z * z; if (!y || !flat) continue; const much = 1 - soft((was[o + 1] - high) / .05), more = 1 + much * soft(pair.deep[o / 3] / .01) * Math.min(.6, y * y / flat); pos[o] = was[o] + x * more; pos[o + 1] -= y * much; pos[o + 2] = was[o + 2] + z * more; }
   const list = goingWith(pair, side, high), by = list.map(([i, from, of]) => { const g = [0, 0, 0]; if (from[0] !== i) from.forEach((j, k) => { for (let c = 0; c < 3; c++) g[c] += (pos[j * 3 + c] - was[j * 3 + c]) * of[k] * (pair.to[i] < 0 ? 1 : 1 - pair.sure[i]); }); return g; });
   list.forEach(([i], n) => { for (let c = 0; c < 3; c++) pos[i * 3 + c] += by[n][c]; });
 };
