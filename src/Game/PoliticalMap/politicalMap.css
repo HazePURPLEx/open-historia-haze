@@ -68,6 +68,8 @@
 .oh-flat-life b, .oh-flat-life small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oh-flat-life small { color: var(--soft); font-size: 13px; font-weight: 500; }
 .oh-flat-card { background: var(--card); border-radius: 16px; bottom: auto; max-height: calc(100vh - 4.6rem - 3.4rem); overflow: auto; overscroll-behavior: contain; padding: 20px 22px; position: fixed; right: calc(5.25rem + var(--oh-right-drawer-safe-offset, 0px) + env(safe-area-inset-right, 0px)); top: calc(4.6rem + env(safe-area-inset-top, 0px)); width: min(370px, calc(100vw - 40px)); z-index: 9991; }
+/* (While the Atlas says whose maps it is drawn from, or that its streets can't load, over the map's buttons, a long card ends above that: B-484.) */
+@media (min-width: 761px) { :root:has([data-atlas-credit]) .oh-flat-card { max-height: calc(100vh - 4.6rem - 5.6rem); } }
 .oh-flat-card h2 { font-size: 27px; font-weight: 800; line-height: 1.1; margin: 0 44px 4px 0; text-wrap: balance; }
 .oh-flat-card p { color: var(--soft); margin: 0 0 6px; }
 .oh-flat-card .oh-flat-close { border-color: transparent; font-size: 20px; padding: 0; position: absolute; right: 12px; top: 12px; width: 44px; }
