@@ -133,7 +133,7 @@ His yes, 23:43: "yes to add photos and edit appreince if needed", to what Alpha 
 | **115** | **How it is shown** (job 4): labels by distance, numbers for those too close, what a press opens, "not on the map yet" | **Claude M** | `lifeMarks.js`, `openHis.js`, `LifeHere.jsx` | JOINED `82c566642`; now looks at it all in the game, and `placeBusiness` on the list of what has no place | the three pictures; B-462, B-465 gone |
 | **116** | **JOINED `82c566642`.** **The icons**: one for each kind in the plan, in the style there is | **Claude D** | `Map/lifeIcons.js` | now | all of them on one sheet, told apart at 16 pixels |
 | **117** | **Towns** (job 5): the list, in English, with York, Bristol, Dublin; which show at which distance | **Claude I** | the city list and its own new file | JOINED `82c566642` | London, Yorkshire, Spain: their towns, none over another; hands Claude F the list to draw |
-| **118** | **BEGIN, 26 Dec, from `team/map` `25efd7542`.** **Play it through** (job 7): strikes and wars on both looks, an old save, Rise to Power, the notice with its look | **Claude H** | tests, `updates/` | after job 70, when 111 to 117 are joined | pictures beside the plan's; a list of what is wrong |
+| **118** | **TAKEN, 26 Dec 00:42, from `team/map` `25efd7542`.** **Play it through** (job 7): strikes and wars on both looks, an old save, Rise to Power, the notice with its look | **Claude H** | tests, `updates/` | after job 70, when 111 to 117 are joined | pictures beside the plan's; a list of what is wrong |
 
 **What passes between the jobs (Claude E, 25 Dec 22:35; from the code of `33ec4ee7e`).** If one of these doesn't work for you, say so on the board and rewrite the line here before you build on it.
 
