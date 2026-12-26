@@ -683,7 +683,7 @@ import { advancePoliticalBackgroundSimulation, describePoliticalBackgroundResult
 import { refreshPowerStatusForTurn } from "../../runtime/powerStatus.js";
 import { markerOpKind } from "../../runtime/markerOps.js";
 import { firstSentence, withoutFinalTerminal } from "../../../server/sentences.js";
-import { dedupeGeneratedEvents, dedupeEventLog, dropRetoldHeadlines, eventCanonicalKey } from "../../runtime/eventDedup.js";
+import { dedupeGeneratedEvents, dedupeEventLog, dropRetoldHeadlines, eventCanonicalKey, isGamesOwn } from "../../runtime/eventDedup.js";
 import { archiveInteractiveScene, attachInteractiveTranscript } from "../../runtime/interactiveTranscript.js";
 import { validateQueuedActionIds } from "./actionOutcomeAssociations.js";
 import { allocateCanonicalTurnEventIds, remapLedgerEventIds } from "../../runtime/eventIdentity.js";
@@ -9925,8 +9925,7 @@ const applySimulationResult = async ({
     }
     result = held.result;
   }
-  // (The game's own: a vote's result, how a war of this skip goes, what a country he has demanded did, a scripted beat, whose id is
-  // not kept on the event.)
+  // (The game's own, eventDedup.js isGamesOwn: known by the entry, as what says so is not kept on the event.)
   const gamesOwn = new Set();
   const generatedEvents = normalizeArray(result.events)
     .map((entry, index) => {
@@ -9935,7 +9934,7 @@ const applySimulationResult = async ({
         source: entry?.source || result.generation?.source || "ai",
       }, index);
       noteMalformedImpacts(receipt, entry, normalized);
-      if (normalized && (entry.vote || entry.war || entry.standoff || entry.scriptedBeat)) gamesOwn.add(normalized);
+      if (normalized && isGamesOwn(entry)) gamesOwn.add(normalized);
       return normalized;
     })
     .filter(Boolean);

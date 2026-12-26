@@ -84,6 +84,9 @@ export const isWorldRoundup = (event) => norm(event?.life).toLowerCase() === "wo
 // skip goes, "The war between A and B: How It Goes" each time). An Action done a second time under the first one's
 // headline was kept off, so it never happened, and was asked for again at every skip after (C2, 2026-12-24). Told twice in one
 // answer, it is told once.
+// What the game itself made in this skip: a vote's result, a war of it, a country he has demanded, a scripted beat, what those of his web did
+// for him, a vote in a parliament. Each says so on itself. ("Dana Holt knows somebody" every month: after the first none was told, 2026-12-26.)
+export const isGamesOwn = (event) => Boolean(event?.vote || event?.war || event?.standoff || event?.scriptedBeat || event?.web || event?.house);
 const idsOf = (event) => (Array.isArray(event?.impacts?.actionIds) ? event.impacts.actionIds : []).map(norm).filter(Boolean).sort().join(",");
 export const dropRetoldHeadlines = (baseEvents, generatedEvents, { lookback = RETOLD_LOOKBACK, own = () => false } = {}) => {
   const seen = new Set((Array.isArray(baseEvents) && lookback > 0 ? baseEvents.slice(-lookback) : []).filter((event) => !isWorldRoundup(event)).map(titleKey).filter(Boolean));
