@@ -3,36 +3,31 @@
 // introduced (runtime/webShape.js). Beside it, whoever he pressed (WebWoman.jsx). Empty until he puts somebody on it, and no empty place is shown.
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { knownWomen } from "../../../runtime/household.js";
-import { STEPS, classOf, putOnWeb, webGate, womanOf, womenOf } from "../../../runtime/theWeb.js";
+import { classOf, putOnWeb, webGate, womanOf, womenOf } from "../../../runtime/theWeb.js";
 import { SORTS, couldJoin, countriesOf, listOf, placeSaid, shapeOf, standingOf } from "../../../runtime/webShape.js";
 import { useWeb } from "./useWeb.js";
-import { WebWoman } from "./WebWoman.jsx";
+import { STEP_SAID, WebWoman } from "./WebWoman.jsx";
 import "./web.css";
 
 const SORT_SAID = { step: "How far", door: "Class", place: "Place", name: "Name" };
-const Her = ({ her, on, onPick }) => <button type="button" className="oh-web-one" data-her={her.id} data-stands={standingOf(her)} aria-pressed={on} title={STEPS[her.step]} onClick={() => onPick(her.id)}><b data-no-translate>{her.name}</b><span data-no-translate>{her.card.role || her.card.title || placeSaid(her.place)}</span></button>;
+const Her = ({ her, on, onPick }) => <button type="button" className="oh-web-one" data-her={her.id} data-stands={standingOf(her)} aria-pressed={on} title={STEP_SAID[her.step]} onClick={() => onPick(her.id)}><b data-no-translate>{her.name}</b><span data-no-translate>{her.card.role || her.card.title || placeSaid(her.place)}</span></button>;
 
-// The lines, over the drawing: from the middle of one to the middle of the other, behind both.
-function Lines({ box, lines, stamp }) {
-  const [drawn, setDrawn] = useState([]);
+function Drawing({ world, country, picked, onPick }) {
+  const box = useRef(null), shape = useMemo(() => shapeOf(world, country), [world, country]), [drawn, setDrawn] = useState([]);
+  // The lines, behind the women: from the middle of one to the middle of the other, as they stand on the screen.
   useLayoutEffect(() => {
     const root = box.current;
-    if (!root) return undefined;
     const draw = () => {
-      const at = root.getBoundingClientRect(), of = (id) => { const one = root.querySelector(`[data-her="${CSS.escape(id)}"]`)?.getBoundingClientRect(); return one ? [Math.round(one.left - at.left + one.width / 2), Math.round(one.top - at.top + one.height / 2)] : null; };
-      setDrawn(lines.map((one) => ({ ...one, a: of(one.from), b: of(one.to) })).filter((one) => one.a && one.b));
+      const at = root.getBoundingClientRect(), of = (id) => { const one = root.querySelector(`[data-her="${CSS.escape(id)}"]`)?.getBoundingClientRect(); return one ? [Math.round(one.left - at.left + root.scrollLeft + one.width / 2), Math.round(one.top - at.top + one.height / 2)] : null; };
+      setDrawn(shape.lines.map((one) => ({ ...one, a: of(one.from), b: of(one.to) })).filter((one) => one.a && one.b));
     };
     draw();
     const watch = typeof ResizeObserver === "function" ? new ResizeObserver(draw) : null;
     watch?.observe(root);
     return () => watch?.disconnect();
-  }, [box, lines, stamp]);
-  return <svg className="oh-web-lines" aria-hidden="true">{drawn.map((one) => <line key={`${one.from}:${one.to}`} x1={one.a[0]} y1={one.a[1]} x2={one.b[0]} y2={one.b[1]} data-on={one.on ? "" : undefined} />)}</svg>;
-}
-function Drawing({ world, country, picked, onPick }) {
-  const box = useRef(null), shape = useMemo(() => shapeOf(world, country), [world, country]);
+  }, [shape]);
   return <div className="oh-web-map" ref={box} style={{ "--classes": Math.max(1, shape.classes.length) }}>
-    <Lines box={box} lines={shape.lines} stamp={shape} />
+    <svg className="oh-web-lines" aria-hidden="true">{drawn.map((one) => <line key={`${one.from}:${one.to}`} x1={one.a[0]} y1={one.a[1]} x2={one.b[0]} y2={one.b[1]} data-on={one.on ? "" : undefined} />)}</svg>
     {shape.classes.length > 0 && <div className="oh-web-row" data-head=""><span />{shape.classes.map((one) => <b key={one.id} data-own={one.own ? "" : undefined}>{one.own ? <span data-no-translate>{one.name}</span> : one.name}</b>)}</div>}
     {shape.rows.map((row) => <div className="oh-web-row" key={row.level} data-plain={row.cells ? undefined : ""}><span className="oh-web-level">{row.name}</span>
       {row.cells ? shape.classes.map((one) => <div key={one.id} data-empty={row.cells[one.id].length ? undefined : ""}><small>{one.own ? <span data-no-translate>{one.name}</span> : one.name}</small>{row.cells[one.id].map((her) => <Her key={her.id} her={her} on={picked === her.id} onPick={onPick} />)}</div>)
@@ -43,7 +38,7 @@ function Drawing({ world, country, picked, onPick }) {
 function Listed({ world, picked, onPick }) {
   const [by, setBy] = useState("step"), all = useMemo(() => listOf(world, by), [world, by]);
   return <div className="oh-web-list"><label>{"Sorted by"} <select value={by} onChange={(event) => setBy(event.target.value)}>{SORTS.map((key) => <option key={key} value={key}>{SORT_SAID[key]}</option>)}</select></label>
-    {all.map((her) => <button type="button" key={her.id} aria-pressed={picked === her.id} data-stands={standingOf(her)} onClick={() => onPick(her.id)}><b data-no-translate>{her.name}</b><span data-no-translate>{[classOf(world, her.class)?.name, placeSaid(her.place)].filter(Boolean).join(", ")}</span><em>{STEPS[her.step]}</em></button>)}
+    {all.map((her) => <button type="button" key={her.id} aria-pressed={picked === her.id} data-stands={standingOf(her)} onClick={() => onPick(her.id)}><b data-no-translate>{her.name}</b><span data-no-translate>{[classOf(world, her.class)?.name, placeSaid(her.place)].filter(Boolean).join(", ")}</span><em>{STEP_SAID[her.step]}</em></button>)}
   </div>;
 }
 // Whoever he knows, by name, onto it: anybody the game knows may be typed, and the gate says why not.

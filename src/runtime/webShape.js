@@ -37,7 +37,7 @@ export const shapeOf = (world, country) => {
 // Everybody on it as a list, by what he sorts them by: door, place, step or name.
 export const SORTS = Object.freeze(["step", "door", "place", "name"]);
 export const listOf = (world, by = "step") => {
-  const name = (her) => classOf(world, her.class)?.name || "", key = { door: (her) => `${name(her) || "~"}|${9 - her.level}`, place: (her) => `${landOf(her) || "~"}|${placeSaid(her.place)}`, step: (her) => `${9 - her.step}`, name: () => "" }[by] || (() => "");
+  const name = (her) => classOf(world, her.class)?.name || "", key = { door: (her) => `${name(her) ? 0 : 1}${name(her)}|${9 - her.level}`, place: (her) => `${landOf(her) ? 0 : 1}${landOf(her)}|${placeSaid(her.place)}`, step: (her) => `${9 - her.step}`, name: () => "" }[by] || (() => "");
   return [...womenOf(world)].sort((a, b) => key(a).localeCompare(key(b)) || a.name.localeCompare(b.name));
 };
 // Those who are his by his own records and not on the web: they join it with one press.

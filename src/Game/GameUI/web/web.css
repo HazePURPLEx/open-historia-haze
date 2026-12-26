@@ -1,5 +1,7 @@
 /*! Open Historia — the Architect's web. AGPL-3.0-or-later. */
-.oh-web { --web: #2dd4bf; align-items: start; display: grid; gap: .9rem; grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem); margin-bottom: 1.4rem; }
+/* The drawing and whoever he pressed stand side by side, so on a wide screen the window is wider with it. */
+@media (min-width: 1580px) { .ohc-screen.oh-win:has(.oh-web-her) { max-width: 1440px; } }
+.oh-web { --web: #2dd4bf; align-items: start; display: grid; gap: .9rem; grid-template-columns: minmax(0, 1fr) minmax(17rem, 20rem); margin-bottom: 1.4rem; }
 .oh-web:not(:has(> .oh-web-her)) { grid-template-columns: minmax(0, 1fr); }
 .oh-web-main > header { align-items: start; display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; justify-content: space-between; }
 .oh-web-main > header > div:first-child { flex: 1 1 18rem; }
@@ -30,15 +32,15 @@
 .oh-web-lines { height: 100%; inset: 0; overflow: visible; pointer-events: none; position: absolute; width: 100%; }
 .oh-web-lines line { stroke: rgba(191, 197, 203, .55); stroke-dasharray: 5 5; stroke-width: 2; }
 .oh-web-lines line[data-on] { stroke: var(--web); stroke-dasharray: none; }
-.oh-web-row { border-top: 1px solid var(--line); display: grid; gap: .5rem; grid-template-columns: 7.2rem repeat(var(--classes), minmax(8.5rem, 1fr)); padding: .8rem 0; }
+.oh-web-row { border-top: 1px solid var(--line); display: grid; gap: .5rem; grid-template-columns: 5.6rem repeat(var(--classes), minmax(7.4rem, 1fr)); min-width: min-content; padding: .8rem 0; }
 .oh-web-row[data-head] { border-top: none; padding: .2rem 0 .5rem; text-align: center; }
 .oh-web-row[data-head] b { color: var(--ink); }
 .oh-web-row[data-head] b[data-own] { color: #f0d08c; }
 .oh-web-row[data-plain] > div { grid-column: 2 / -1; justify-content: start; }
 .oh-web-level { align-self: center; color: var(--soft); font-size: .9rem; font-weight: 700; }
 .oh-web-row > div { align-content: center; display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; }
-.oh-win .oh-web-one { background: #1b2227; border: 2px dashed rgba(191, 197, 203, .55); border-radius: 12px; color: var(--ink); cursor: pointer; display: grid; flex: 0 1 11rem; font: inherit; gap: .1rem; min-height: var(--tap); min-width: 7.5rem; padding: .4rem .6rem; position: relative; text-align: center; }
-.oh-web-one > span { color: var(--soft); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oh-win .oh-web-one { background: #1b2227; border: 2px dashed rgba(191, 197, 203, .55); border-radius: 12px; color: var(--ink); cursor: pointer; display: grid; flex: 0 1 10.5rem; font: inherit; gap: .1rem; min-height: var(--tap); min-width: 0; width: 100%; padding: .4rem .6rem; position: relative; text-align: center; }
+.oh-web-one > span { color: var(--soft); font-size: .8rem; line-height: 1.25; overflow-wrap: anywhere; }
 .oh-win .oh-web-one[data-stands=his] { border: 2px solid var(--web); }
 .oh-win .oh-web-one[data-stands=works] { background: #11332f; border: 2px solid var(--web); }
 .oh-win .oh-web-row[data-plain] .oh-web-one:not([data-stands=after]) { border-color: var(--gold); }
@@ -55,8 +57,8 @@
 /* Whoever he pressed. */
 .oh-web-her { position: sticky; top: .5rem; }
 .oh-web-who { color: var(--soft); }
-.oh-web-steps { display: grid; gap: .25rem; grid-template-columns: repeat(6, minmax(0, 1fr)); list-style: none; margin: .8rem 0 0; padding: 0; }
-.oh-web-steps li { border-top: 4px solid rgba(244, 241, 234, .16); color: rgba(244, 241, 234, .62); font-size: .72rem; overflow-wrap: anywhere; padding-top: .3rem; }
+.oh-web-steps { display: flex; gap: .25rem; list-style: none; margin: .8rem 0 0; padding: 0; }
+.oh-web-steps li { border-top: 4px solid rgba(244, 241, 234, .16); color: rgba(244, 241, 234, .62); flex: 1 1 auto; font-size: .72rem; padding-top: .3rem; }
 .oh-web-steps li[data-done] { border-color: var(--web); }
 .oh-web-steps li[aria-current] { color: var(--ink); font-weight: 800; }
 .oh-win .oh-web-foot { align-items: center; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; font-size: .86rem; gap: .3rem 1rem; justify-content: space-between; margin-top: 1rem !important; padding-top: .4rem; }

@@ -64,7 +64,7 @@ const architect = (world, { date }) => {
     ...lovers.flatMap((lover) => list(lover.stages).slice(-1).map((stage) => ({ date: stage.date, what: lover.name, say: stage.why || stage.status, to: { kind: "person", name: lover.name } }))),
   ];
   return { count: reach.length, reach, lately, doors: doors.map((door) => door.target), houses: lovers,
-    also: [["web", web.length], ["houses", lovers.filter((lover) => lover.cheatingOn || lover.voice === "architect").length], ["children", children.length], ["placed", children.filter((child) => child.path).length]], children: children.map((child) => ({ name: child.name, path: child.path || "", age: ageAt(child.born, date) })) };
+    also: [["web", web.length], ["houses", lovers.filter((lover) => lover.cheatingOn || !onWeb(lover.name)).length], ["children", children.length], ["placed", children.filter((child) => child.path).length]], children: children.map((child) => ({ name: child.name, path: child.path || "", age: ageAt(child.born, date) })) };
 };
 const paragon = (world) => {
   const h = normalizeHousehold(world?.household), gifts = list(world?.character?.gifts), movements = list(world?.character?.movements);
