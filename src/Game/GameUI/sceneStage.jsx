@@ -5,7 +5,7 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import { useEscape } from "./useEscape.js";
-import { MAKER_BASE as BASE, makerOpened } from "./makerReady.js";
+import { MAKER_BASE as BASE, makerOpened, sceneOpened } from "./makerReady.js";
 import { describeSomebody } from "../AI/gameplayLazy.js";
 import { generationBlock } from "../../runtime/generationLimits.js";
 import { normalizeCharacter } from "../../runtime/character.js";
@@ -23,7 +23,7 @@ export const SceneStage = ({ move = null, shown = true, him = null, her = null, 
   const box = React.useRef(null), player = React.useRef(null), last = React.useRef("");
   const [state, setState] = React.useState("loading"), [there, setThere] = React.useState(false);
   React.useEffect(() => {
-    let gone = false;
+    let gone = false; const shut = sceneOpened();
     (async () => {
       try {
         const { openPlayer } = await import("../../SceneMaker/js/player.js"); if (gone) return;
@@ -31,7 +31,7 @@ export const SceneStage = ({ move = null, shown = true, him = null, her = null, 
         player.current = made; setState("ready");
       } catch (error) { console.warn("The scene's picture can't be shown here.", error); if (!gone) setState("none"); }
     })();
-    return () => { gone = true; player.current?.dispose(); player.current = null; };
+    return () => { gone = true; player.current?.dispose(); player.current = null; shut(); };
   }, []);
   const people = JSON.stringify([him, her, others]);
   React.useEffect(() => {
@@ -51,14 +51,14 @@ export const SmallPicture = ({ picture, him = null, her = null }) => {
   const people = JSON.stringify([him, her]), first = React.useRef(people), shown = React.useRef(picture); shown.current = picture;
   const dressed = (key, both) => { const [one, two] = JSON.parse(both); return { him: wearIn(key, "him", one), her: wearIn(key, "her", two) }; };
   React.useEffect(() => {
-    let gone = false, wide = null; const canvas = document.createElement("canvas"); canvas.style.cssText = "width:100%;height:100%;display:block"; box.current.append(canvas); const still = reduceMotionEnabled();
+    let gone = false, wide = null; const shut = sceneOpened(), canvas = document.createElement("canvas"); canvas.style.cssText = "width:100%;height:100%;display:block"; box.current.append(canvas); const still = reduceMotionEnabled();
     (async () => {
       const { openSmall } = await import("../../SceneMaker/js/small/index.js"); if (gone) return; const made = await openSmall(canvas, { base: BASE, still, people: dressed(shown.current, first.current) }); if (gone) { made.dispose(); return; }
       // Seen from where it suits a picture of this shape, whenever the window changes too.
       made.look = () => { const at = made.list.find((one) => one.key === made.key); if (!at) return; made.stage.lookAt(...wideView(at.key, at.view, canvas.clientWidth / Math.max(1, canvas.clientHeight))); made.stage.snap(); if (still) made.step(0); };
       wide = globalThis.ResizeObserver ? new ResizeObserver(() => made.look()) : null; wide?.observe(canvas); small.current = made; setState("ready");
     })().catch((error) => { console.warn("The scene's small picture can't be shown here.", error); if (!gone) setState("none"); });
-    return () => { gone = true; wide?.disconnect(); small.current?.dispose(); small.current = null; canvas.remove(); };
+    return () => { gone = true; wide?.disconnect(); small.current?.dispose(); small.current = null; canvas.remove(); shut(); };
   }, []);
   // From one picture to the next behind a plain veil that comes and goes softly: they change what they wear on the way.
   React.useEffect(() => {
