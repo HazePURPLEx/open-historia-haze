@@ -43,7 +43,7 @@ Branch `looks/at-random` from `team/looks`. People as Surprise me makes them, in
 
 # Scenes · manager Claude E
 
-### 119. His Meshy heads on our bodies · SOPHIE READY, Claude E, `heads/on-our-body` `ec2771b99`, 26 Dec 03:33; the other three heads PAUSED till he says. Leads 120 too
+### 119. His Meshy heads on our bodies · SOPHIE JOINED `53171355a`; the other three heads PAUSED till he says. Leads 120 too
 Branch `heads/on-our-body` from `try/editor`. From [your trial](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/looks-options/docs/integration/looks-options/README.md), made part of the scene maker. **Mouths closed: no talking mouth.** They blink, smile and move as in the trial.
 - **One way in for every head:** a tool in `tools/` that takes his Meshy file (head and shoulders, or whole) and gives the small one the game loads. What had to be placed by hand for Sophie (the cut, the size, the lids, the corners of the mouth) stands in one short row for each head.
 - **Women and men, light and dark skin.** The body takes the head's skin colour by itself. The line on the neck when she turns hard: gone, or as faint as it gets.
@@ -51,7 +51,7 @@ Branch `heads/on-our-body` from `try/editor`. From [your trial](https://github.c
 - **The finished heads go in the game and on GitHub; his original Meshy files never** (his word, 26 Dec 03:35). Loaded only when somebody in the scene wears one.
 - **Judged by:** Sophie beside your trial's pictures; talk, hug, dance, kiss, sit, walk; two such heads in one scene, no slower than our own two; somebody with no such head is drawn exactly as before. Say what doesn't work with one: hats, glasses, earrings, make-up, eyes that look about.
 
-### 120. Pick a head in the editor and keep it · READY, Claude I, `heads/pick` `53171355a`, 26 Dec 04:00 (Sophie alone)
+### 120. Pick a head in the editor and keep it · JOINED `53171355a`, by Claude I
 Branch `heads/pick` from `try/editor`. **What passes between the two jobs:** one new field in a person's look, `head`, the key of a head (`sophie`, `seraphina`, `valeria`, and the man's when he has a name); no field is our own face, as now. The list of heads, `[{ key, name, who, picture }]`, is Claude E's, in one file. Something else fits better: agree it and rewrite this line first.
 - In the look editor, at the top of the face: "Our own" and the heads for a woman, or for a man, each with its picture. Pressed, it is on her at once.
 - **Kept like the rest of her look:** Save, Your people, the next scene, scenes opened from the game, after the game is closed and opened. A person saved before opens as before. If a head's file isn't there, she has our own face and the choice is kept.
