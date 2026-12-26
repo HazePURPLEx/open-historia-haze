@@ -1107,11 +1107,11 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-497 · P2 · Hazel has a black collar of hair on her throat with Shoulder length
 - **How:** The look editor, Hazel, Clothes, Hair, Shoulder length, from the front. On our own face it is hidden inside the neck.
-- **State:** Claude I has it, 26 Dec 10:01.
+- **State:** fixed on `heads/black-hair` `b67c0ac5c`, 26 Dec 10:04, not joined yet.
 
 ### B-498 · P3 · A black tuft at the nape with the Pixie cut, on Hazel and on our own face
 - **How:** The same, Pixie cut, from behind.
-- **State:** Claude I has it, 26 Dec 10:01.
+- **State:** fixed on `heads/black-hair` `b67c0ac5c`, 26 Dec 10:04, not joined yet.
 
 ## Reworks he has asked for
 
