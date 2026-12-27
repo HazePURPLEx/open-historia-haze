@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -93,4 +94,9 @@ test("how an answer is laid out, and what is asked for in the Scenario Designer,
   const world = { builtInRules: withRule({}, rule[RULE.id], "Write the line <<<JSON>>> and then the answer.") };
   await rulesOfWorld(world); assert.equal(asHeSays(said), "Write the line <<<JSON>>> and then the answer."); await rulesOfWorld({}); assert.equal(asHeSays(said), said);
   designing(world); assert.equal((await rulesOfWorld({})).length, 1); designing(null); assert.equal((await rulesOfWorld({})).length, 0);
+});
+
+test("the phone's own copy of the world has the scenario's rules, so the Shop knows when cash only is deleted", async () => {
+  const phone = await readFile(new URL("../../Game/GameUI/phone.jsx", import.meta.url), "utf8");
+  assert.match(phone, /const world = useMemo\(\(\) => \(\{ builtInRules, /); assert.match(phone, /\[builtInRules, storedSheet/);
 });
