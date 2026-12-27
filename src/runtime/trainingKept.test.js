@@ -29,3 +29,14 @@ test("no days passed, nothing counted", () => {
   const w = settleSchedule(world({ entries: [GYM] }), FROM, TO).world;
   assert.equal(count(w, { from: TO, to: TO }), 0);
 });
+test("the same session put in his week twice in one morning is one; asked for in words, it counts as written (B-173)", () => {
+  const twice = (more, other = {}) => [plan("p1", "2016-02-02", "Boxing", more), plan("p2", "2016-02-02", "Boxing", { ...more, ...other })];
+  assert.equal(count(world({ plans: twice({ source: "you" }) })), 1);
+  // Another part of the day, another day or another session is another.
+  assert.equal(count(world({ plans: twice({ source: "you" }, { part: "evening" }) })), 2);
+  assert.equal(count(world({ plans: twice({ source: "you" }, { date: "2016-02-03" }) })), 2);
+  assert.equal(count(world({ plans: twice({ source: "you" }, { what: "Weights" }) })), 2);
+  // Not put there by his own hand in the planner: every one of them counts. Beside one of those, the planner's is the same session.
+  assert.equal(count(world({ plans: twice({ source: "Advisor" }) })), 2);
+  assert.equal(count(world({ plans: twice({ source: "you" }, { source: "Advisor" }) })), 1);
+});

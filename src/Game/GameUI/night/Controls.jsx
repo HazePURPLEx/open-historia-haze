@@ -6,7 +6,7 @@
 import React from "react";
 import { favoursOf } from "../../../runtime/bedroom.js";
 import { SHOWER_MOVE } from "../../../runtime/sceneNight.js";
-import { BED_MOVE, CLOSENESS, FAVOURS, PACES, fillWhy, pastHer } from "./nightView.js";
+import { BED_MOVE, CLOSENESS, FAVOURS, PACES, fillWhy, moveSaid, pastHer } from "./nightView.js";
 import { Fill, Meter, Tension } from "./Bars.jsx";
 import { WhereAsk } from "./NightCounts.jsx";
 import { Tabs } from "./Tabs.jsx";
@@ -18,7 +18,7 @@ const Pick = ({ label, name, options, value, set, row }) => <div>
 export const Controls = ({ night, part, how, set, send, busy, women, group, colourOf, whom, pickWhom, finishes, asking, setAsking, positions, spotFound, choices, cue = null, drive, onEndNight, beats, askWhere = null, tab, setTab, tabs }) => {
   const off = Boolean(busy), edge = part === "edge", together = part === "together", first = (name) => name.split(" ")[0], mine = women.find((woman) => woman.name === whom) || women[0];
   const position = positions.find((one) => one.name === how.position), fill = mine ? night.fill[mine.name] : null, swallowed = mine ? night.swallowed[mine.name] : 0, anal = mine ? night.anal[mine.name] : 0;
-  const go = (move, label = move, main = false) => <button type="button" className={main ? "oh-night-go" : undefined} disabled={off} onClick={() => send(move)}>{label}</button>;
+  const go = (move, label = move, main = false) => <button type="button" className={main ? "oh-night-go" : undefined} disabled={off} onClick={() => send(move)}>{moveSaid(move, group && mine ? first(mine.name) : "", label)}</button>;
   const names = (label) => <div className="oh-night-names" role="group" aria-label={label}>{women.map((woman) => <button type="button" key={woman.name} aria-pressed={woman.name === mine?.name} onClick={() => pickWhom(woman.name)} data-no-translate><span className="oh-night-dot" style={{ background: colourOf(woman.name) }} aria-hidden="true" />{first(woman.name)}</button>)}</div>;
   // (Never is on her own tab, and is no news on every beat.)
   // What fits now, as her side has it (sceneDrive.js contextChoices); with several women there, the two that go for whoever is shown. (Stop is at the foot.)
@@ -54,7 +54,7 @@ export const Controls = ({ night, part, how, set, send, busy, women, group, colo
         <div className="oh-night-quiet"><button type="button" disabled={off} onClick={() => setAsking(false)}>Not yet</button></div></>
         : <div className="oh-night-big">{go("Hold back")}<button type="button" className="on" disabled={off} onClick={() => setAsking(true)}>Let go</button></div>}</div>
       : <Tabs label="The night" at={tab} set={setTab} tabs={[["now", "Now", now], ...tabs]} />}
-    <div className="oh-night-foot" role="group" aria-label="Your next move">
+    <div className={`oh-night-foot${group ? " named" : ""}`} role="group" aria-label="Your next move">
       {go("Stop", "Stop here")}
       {edge || part === "after" ? null : go("Hold back")}
       {part === "mood" ? <>{go("Make her laugh")}{go("Compliment her")}{go("Kiss her", "Kiss her", true)}</> : null}

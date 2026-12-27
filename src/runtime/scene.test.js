@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { discretionOf, herMoments, holdBacksIn, nightStep, positionMark, pregnancyChance, readBars, readBeat, readTally, sceneEndedOn, sceneMessage, sceneRun } from "./scene.js";
+import { discretionOf, herMoments, holdBacksIn, nightStep, positionMark, pregnancyChance, readBars, readBeat, readTally, sceneEndedOn, sceneMessage, sceneRun, withoutCountLines } from "./scene.js";
 import { SCENE_SCREEN_RULE, bedroomBlock, normalizeBedroom } from "./bedroom.js";
 import { readFileSync } from "node:fs";
 
@@ -520,4 +520,10 @@ test("where he finishes is counted when he presses it, whatever the answer calls
   }
   const no = beatFromAnswer(scene, { text: "y", came: ["Him"], acts: ["Inside her"] }, { asked, turn: { sexual: false, response: "stops" } }); assert.deepEqual([no.came, no.acts], [[], []]);   // (she stopped: nothing is counted)
   const two = normalizeScene({ ...scene, with: ["Sarah", "Maya"] }); assert.deepEqual(beatFromAnswer(two, { text: "y", came: ["her", "Maya"] }, { asked: "Missionary" }).came, ["Maya"]);
+});
+test("the chat shows a reply without a count line that counts nothing, by the line's exact form, and nothing else goes", () => {
+  assert.equal(withoutCountLines("She stays.\n\n[Ruth Kane: 0 | Him: 0]"), "She stays.");
+  assert.equal(withoutCountLines("One.\n\n[Ava: 0 | Mia: 0 | Him: 0]\n\n1. Go on"), "One.\n\n1. Go on");
+  assert.equal(withoutCountLines("One.\n\n[Ava: 10 | Mia: 0 | Him: 0]\n\n1. Go on"), "One.\n\n[Ava: 10 | Mia: 0 | Him: 0]\n\n1. Go on", "one that counts something stays: he sees it there");
+  for (const text of ["Him: 3, said the note.", "He read [Him: 3] aloud.", "[Him: 3 was the score]", "[Ava: 2 | Mia: 1]", "Two.\n\n\n\nThree."]) assert.equal(withoutCountLines(text), text);
 });
