@@ -1,3 +1,5 @@
+**Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.**
+
 # Agent board: who is doing what right now
 
 ## For the owner: where things stand

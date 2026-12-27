@@ -1,3 +1,5 @@
+**Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.**
+
 # New here? Start with this
 
 You are working on **Open Historia Haze** for its owner, HazePURPLEx, in a fresh thread of his project. The project's coordinator gave you your job; who does what is in [TEAM.md](TEAM.md). The owner plays, decides and tests. He should never have to carry messages between us.

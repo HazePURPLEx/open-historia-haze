@@ -1,3 +1,5 @@
+**Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.**
+
 # Handover: read this first
 
 For whoever takes this project over, a person or an AI, and has seen none of our chats. Written by Alpha, 27 December 2026, UK time. Nothing older than this page is needed to begin; what stood here before is at the end of [ARCHIVE.md](ARCHIVE.md).
@@ -23,7 +25,7 @@ Never force-push. Every other branch is somebody's piece of work; what is in `tr
 ## 3. The owner's rules
 They stand in `AGENTS.md` on `try/editor`, and win over everything here. Those that are broken most easily:
 - **Build what was asked and nothing on top.** An idea, a rule or a limit is a question first.
-- **No new fixed rules** (the owner, 27 Dec 20:53). No rule goes into the game that he hasn't been asked about, or that a player can't see. A new rule belongs on the scenario's Rules & AI page, where it can be changed. The checks on adult content that exist (age, family, real people, consent) stay, and gaps in them are closed.
+- **No new fixed rules** (the owner, 27 Dec 20:53). No rule goes into the game that the owner hasn't been asked about, or that a player can't see. A new rule belongs on the scenario's Rules & AI page, where it can be changed. The checks on adult content that exist (age, family, real people, consent) stay, and gaps in them are closed.
 - **No word lists.** Nothing is decided by searching for words in what the player or the AI wrote.
 - **An Action happens exactly as written,** figures included.
 - **Nothing more goes to the game's AI** without a yes to the exact words. No real AI calls while building.

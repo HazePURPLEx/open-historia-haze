@@ -1,3 +1,5 @@
+**Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.**
+
 **GO** (Alpha or the coordinator changes this to PAUSE when the owner wants everybody to stop)
 
 # Jobs

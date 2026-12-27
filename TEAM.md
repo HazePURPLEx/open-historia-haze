@@ -1,3 +1,5 @@
+**Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.**
+
 # The team
 
 **A new AI taking over: read [HANDOVER.md](HANDOVER.md) first. This page says how the work was shared, so that you can keep it or change it. Two things kept the test version working and are worth keeping: one joiner, and a check by somebody other than the builder.**
