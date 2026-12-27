@@ -1,6 +1,8 @@
 # "Surprise me" with his heads
 
-**Switched on, 27 December 2026.** The owner saw twelve presses in a row and said (02:03): "Yes to most of it but some of the heads look a bit off with necks again and some of the glasses look wacky". The glasses are mended ([glasses.md](glasses.md)); the necks are mended in a thread of their own. It goes on together with both.
+**Switched on, 27 December 2026.** The owner saw twelve presses in a row and said (02:03): "Yes to most of it but some of the heads look a bit off with necks again and some of the glasses look wacky". The glasses are mended ([glasses.md](glasses.md)) and so are the necks (end of [mixing.md](mixing.md)); the same twelve were made again and looked at, front and turned.
+
+![The same twelve, with the glasses and necks mended](surprise-twelve.webp)
 
 **26 December 2026 · branch `claude/project-thread-3t9p2q`.** Built on `try/editor` `427e0ae7d`. Second try: he turned the first down ("deformed", 22:43).
 

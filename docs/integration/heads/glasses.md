@@ -21,7 +21,7 @@ Glasses sit on the nose now, close to the eyes, and their arms lie beside the he
 
 ## Tests
 - `extras.test.js` (new): four pairs on our two faces in four shapes each, and on every whole head: no rim in the skin, glass 4 to 26 mm before the eye, arms on the ear and close to the head. **A new head is tested by itself.**
-- Looked at: every head with one of the pairs and our own two, front, turned and from the side. Not looked at: phone width, lying down, two people kissing.
+- Looked at: every head with one of the pairs and our own two, front, turned and from the side. With each kind of hat her heads can wear, and on a man and a woman who dance and who are about to kiss, their heads turned. Where both wear glasses these can touch in a kiss. Not looked at: phone width, lying down.
 - AI requests: unchanged.
 
 ## Weak
