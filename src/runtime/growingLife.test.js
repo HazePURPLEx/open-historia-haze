@@ -114,3 +114,22 @@ test("press, research and a line of the story keep their day and their reason to
   assert.deepEqual(told.person.yours.log, [{ on: DAY, stat: "publicProfile", why: "the rescue was on every screen", by: 4, times: 1 }]); assert.equal(told.person.yours.last.publicProfile, DAY);
   assert.equal(movePersonStat(start, "Public profile", 2).after, 12, "by its old name");
 });
+
+test("a year left alone is no month's fall: what came about over longer shows a month's share", async () => {
+  const { lastMonth, lately } = await import("./yourStats.js");
+  const { withEased } = await import("./growingLife.js");
+  const { yourStatRows } = await import("./yourStats.js");
+  const person = { name: "Rowan Marsh", stats: yourStatRows(), values: { fitness: 60 }, yours: { began: { fitness: 20 }, last: { fitness: "2016-01-01" }, log: [] } };
+  const after = withEased({ person }, { from: "2016-01-01", to: "2017-01-01" });
+  const [row] = lately(after, "fitness"), shown = lastMonth(after, "fitness", "2017-01-01");
+  assert.ok(row.by < -10 && row.over === 366, JSON.stringify(row));
+  assert.ok(shown.by < 0 && Math.abs(shown.by - (row.by * 30) / 366) < 0.02, JSON.stringify(shown));
+  const week = withEased({ person: { ...person, yours: { ...person.yours, last: { fitness: "2015-11-01" } } } }, { from: "2016-01-01", to: "2016-01-15" });
+  assert.equal(lastMonth(week, "fitness", "2016-01-15").by, lately(week, "fitness")[0].by);
+});
+
+test("a name already in what he planned isn't said twice", async () => {
+  const { lifeGrown } = await import("./growingLife.js");
+  const world = (status) => ({ person: null, schedule: { plans: [{ id: "p", date: "2016-01-03", what: "See Harriet Penrose", with: "Harriet Penrose", status }, { id: "q", date: "2016-01-04", what: "Lunch", with: "Kane Okoro", status }] } });
+  assert.deepEqual(lifeGrown(world("planned"), world("done")).filter((fact) => fact.what === "dateKept").map((fact) => fact.why), ["See Harriet Penrose", "Lunch with Kane Okoro"]);
+});

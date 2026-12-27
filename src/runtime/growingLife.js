@@ -158,6 +158,6 @@ export const withEased = (world, { from = "", to = "", player = "" } = {}) => {
     const last = next.person.yours.last[key] || from;
     if (standsBehind(world, key, { from, player })) return eased(next, key, { last: to });
     const weeks = weeksGone(diffGameDays(last, to)) - weeksGone(Math.max(0, diffGameDays(last, from))), room = barValue(next, key) - next.person.yours.began[key];
-    return eased(next, key, { last, by: Math.max(0, Math.min(room, weeks * EASES_A_WEEK)), date: to, why: "Left alone for a while" });
+    return eased(next, key, { last, by: Math.max(0, Math.min(room, weeks * EASES_A_WEEK)), date: to, why: "Left alone for a while", over: diffGameDays(from, to) });
   }, world);
 };

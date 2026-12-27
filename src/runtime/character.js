@@ -2270,7 +2270,7 @@ export const settleTaxes = (world, player, { date = "" } = {}) => {
       return { ...rest, ...(base < 0 ? { taxLoss: cents(-base) } : {}) };
     }) };
     if (owed > 0) {
-      const done = withCompanyMoney(c, company.name, -owed, { date, text: `Corporation tax (${rates.company}% of ${money(Math.max(0, base))} profit)` });
+      const done = withCompanyMoney(c, company.name, -owed, { date, text: `Corporation tax, ${rates.company}% of the profit` });
       c = done.character;
       const paid = cents(-done.moved);
       if (paid < owed) c = { ...c, businesses: c.businesses.map((b) => (b.id === company.id && b.name === company.name ? { ...b, taxOwed: cents(owed - paid) } : b)) };
@@ -2289,7 +2289,7 @@ export const settleTaxes = (world, player, { date = "" } = {}) => {
   if (due > 0 && Number.isFinite(has) && has !== null) {
     him = Math.min(due, Math.max(0, cents(has)));
     if (him > 0) {
-      c = withLedger(c, { date, text: `Income tax (${rates.personal}% of ${money(earned)} earned)`, amount: -him });
+      c = withLedger(c, { date, text: `Income tax, ${rates.personal}% of earnings`, amount: -him });
       next = withFortune({ ...world, character: normalizeCharacter(c) }, player, -him, c.settings.fortuneStat).world;
     }
     // What he could not pay stays owed: taxable again for its share.
