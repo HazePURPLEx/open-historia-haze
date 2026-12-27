@@ -4359,7 +4359,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const dealsDirective = keepsTerms ? [advisorAisBlock(worldData), advisorDealsBlock(worldData?.deals, { player: dealer }), personalScreens || worldData?.deals?.press?.length ? advisorPressBlock(worldData, { player: dealer }) : "", advisorInvestorsBlock(worldData, { player: dealer })].filter(Boolean).join("\n\n") : "";
     const settledLast = keepsTerms ? decisionsBlock(worldData?.deals, { player: dealer, grammar: !typed && !recipient }) : "";
     // His government's institutions (runtime/government.js), in a game that keeps any, or with the personal screens on.
-    const governmentDirective = keepsGovernment(worldData) || personalScreens ? advisorGovernmentBlock(worldData?.government, { player: gameData?.country || "" }) : "";
+    const governmentDirective = keepsGovernment(worldData) || personalScreens ? advisorGovernmentBlock(worldData?.government, { player: gameData?.country || "", life: lifeView }) : "";
     // His voices' roll call (the Bedroom's voice cards, runtime/bedroom.js), once more at the very end: who speaks in
     // every reply, after everything else the prompt says.
     // (Not for a typed request: its draft is never filed, nor spoken in his voices. Review, 2026-12-10.)
@@ -5421,7 +5421,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         commitmentsBlock(worldData, gameData?.country || ""),
         keepsCircle(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorCircleBlock(worldData?.circle, { player, date: gameData?.gameDate || "", about: `${asked}\n${message}` }) : "",
         keepsVentures(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorVenturesBlock(worldData?.ventures, { owners: venturesOwners(worldData, worldData?.person?.name || gameData?.country || ""), date: gameData?.gameDate || "", routines: routinesOf(worldData) }) : "",
-        keepsGovernment(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorGovernmentBlock(worldData?.government, { player }) : "",
+        keepsGovernment(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorGovernmentBlock(worldData?.government, { player, life: lifeFocusOn(worldData, player) }) : "",
         // His deals, and what he has settled (runtime/deals.js).
         keepsDeals(worldData) || isActiveFeatureEnabled("personalScreens") ? [advisorDealsBlock(worldData?.deals, { player: worldData?.person?.name || player }), advisorPressBlock(worldData, { player: worldData?.person?.name || player }), advisorInvestorsBlock(worldData, { player: worldData?.person?.name || player }), decisionsBlock(worldData?.deals, { player: worldData?.person?.name || player })].join("\n\n") : "",
     ].filter(Boolean);

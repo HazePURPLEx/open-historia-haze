@@ -409,8 +409,15 @@ const ADVISOR_GRAMMAR = [
   "Each acts on its own within its powers, never beyond them: what its card says needs his word waits for it.",
 ].join("\n");
 
-export const advisorGovernmentBlock = (government, { player = "" } = {}) => {
+// `life`: one person's life sim. With no body set up yet only the way to set one up is told; from the first one on, all of it.
+const FIRST_BODY = [
+  "His own state's bodies at home (a cabinet, a council, courts, a treasury...), on his Government screen, not the international institutions. None set up yet.",
+  "When he asks for one, set it up yourself in the same reply, never by sending him to a screen, with a line at the end (the game files it and takes it out of what is shown):",
+  `[GOVERNMENT] add | name: <name> | kind: <${INSTITUTION_KINDS.join(", ")}> | status: <active, or planned when it is still to be built> | head: <who> | officials: <who sits in it> | powers: <what it may do alone> | needs: <what waits for his word> | rules: <how it works>`,
+].join("\n");
+export const advisorGovernmentBlock = (government, { player = "", life = false } = {}) => {
   const g = normalizeGovernment(government);
+  if (life && !g.institutions.length) return `[${player ? `${player}'s` : "His"} Government: Its Own Bodies, Kept by the Game]\n${FIRST_BODY}`;
   return [
     `[${player ? `${player}'s` : "His"} Government: Its Own Bodies, Kept by the Game]`,
     // In game 22 (HazePURPLEx, 2026-12-10), asked to make his advisors "valid institutions", the Advisor wrote charters
