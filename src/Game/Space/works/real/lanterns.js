@@ -1,0 +1,30 @@
+/*! Open Historia — the Road of Lanterns, as it would look © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// A row of small stars, caught and hung one behind the other from here to where they can't be told apart, each in three thin hoops; and a trail of bright dust
+// from one to the next, which is the way ships go.
+import * as THREE from "three";
+import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
+import { ADDED, hull, many, NOISE, plain, shared, workOf } from "./kit.js";
+
+const MANY = 12, LESS = 0.77;
+// Where along the road: 0 is the nearest, 1 the last. It bends, as a river does. (Each is made less than the one before it, so that it goes far away from
+// wherever it is seen, and on the map too, where nothing is near enough to look smaller for being further off.)
+const road = (t) => new THREE.Vector3(-0.98 + 2.05 * t + 0.1 * Math.sin(t * 7), -0.3 + 0.72 * t - 0.15 * Math.sin(t * 6.3), 0.45 - 1.9 * t);
+const HUES = [[1.3, 0.72, 0.34], [1.2, 0.86, 0.5], [1.05, 0.95, 0.8], [1.35, 0.6, 0.26], [0.85, 0.98, 1.2]];
+
+export const createLanterns = () => {
+  const all = shared(), dice = sameDice(152), spots = Array.from({ length: MANY }, (_, n) => ({ at: road((1 - LESS ** n) / (1 - LESS ** (MANY - 1))), hue: HUES[(n * 3 + (n >> 2)) % 5], size: 0.125 * LESS ** n * (0.85 + 0.3 * dice()) })), parts = [];
+  // The road first, as the farthest thing; then each little star: its face, its shine, and what holds it.
+  const dust = [], tints = [], sizes = []; for (let n = 0; n < 7600; n += 1) { const t = (n + dice()) / 7600, p = road(t), wide = (0.05 + 0.02 * Math.sin(t * 30)) * (1.04 - t), a = dice() * 6.283, r = wide * Math.sqrt(-Math.log(1 - dice() * 0.985)); dust.push(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r * 0.55, p.z + (dice() - 0.5) * 0.1); tints.push(...(dice() > 0.4 ? [1, 0.76, 0.46] : [0.72, 0.82, 1])); sizes.push((0.003 + 0.007 * dice() ** 3) * (1.1 - t), t); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(dust, 3)); g.setAttribute("hue", new THREE.Float32BufferAttribute(tints, 3)); g.setAttribute("size", new THREE.Float32BufferAttribute(sizes, 2));
+  const m = new THREE.ShaderMaterial({ ...ADDED, uniforms: { ...all, high: { value: 1 } }, vertexShader: "attribute vec3 hue; attribute vec2 size; uniform float built, seconds, high; varying vec3 c; void main() { vec4 w = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * w; float px = size.x * length(modelMatrix[0].xyz) * projectionMatrix[1][1] * high / gl_Position.w; float run = .5 + .5 * sin(size.y * 60. + seconds * .7); c = hue * min(1., px * px) * (.42 + .7 * run * run * run) * step(size.y, built); gl_PointSize = max(1.5, px * 2.); }", fragmentShader: "varying vec3 c; uniform float much; void main() { float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(c * smoothstep(1., 0., d) * much, 0.); }" }), trail = new THREE.Points(g, m), px = new THREE.Vector2(); trail.frustumCulled = false; trail.onBeforeRender = (renderer) => { m.uniforms.high.value = renderer.getDrawingBufferSize(px).y / 2; m.uniformsNeedUpdate = true; }; parts.push(trail);
+  const face = new THREE.InstancedBufferGeometry(), flat = new THREE.PlaneGeometry(2, 2); face.index = flat.index; face.setAttribute("position", flat.attributes.position); const far = [...spots].reverse(); face.setAttribute("at", new THREE.InstancedBufferAttribute(Float32Array.from(far.flatMap(({ at, size }) => [at.x, at.y, at.z, size])), 4)); face.setAttribute("hue", new THREE.InstancedBufferAttribute(Float32Array.from(far.flatMap(({ hue }, n) => [...hue, (far.length - 1 - n) / MANY])), 4)); face.instanceCount = far.length;
+  parts.push(plain(face, new THREE.ShaderMaterial({ ...ADDED, depthTest: false, uniforms: all, vertexShader: "attribute vec4 at, hue; uniform float built; varying vec2 q; varying vec3 c; varying float id; void main() { q = position.xy * 7.; c = hue.rgb * step(hue.w, built); id = hue.w * 31.; vec4 w = modelViewMatrix * vec4(at.xyz, 1.); w.xy += q * at.w * length(modelMatrix[0].xyz); gl_Position = projectionMatrix * w; }",
+    fragmentShader: `varying vec2 q; varying vec3 c; varying float id; uniform float much, seconds; ${NOISE} void main() { float d = length(q); vec3 l = c * (.3 * exp(-(d - 1.) * 1.9) + .06 * exp(-(d - 1.) * .6)) * smoothstep(7., 4., d); if (d < 1.03) { float z = sqrt(max(0., 1. - d * d)); vec3 p = vec3(q, z); float boil = cloudy(p * 5. + vec3(id, seconds * .05, 0.), 5), spots = smoothstep(.34, .5, boil); vec3 s = c * (.75 + .8 * z) * (.55 + .8 * boil) * (.55 + .45 * spots) + vec3(.35) * z * z; l = mix(l, 1. - exp(-s * 1.7), smoothstep(1.03, .97, d)); } gl_FragColor = vec4(l * much, 0.); }` })));
+  // (A hoop is lit by the star it holds: `heart_` is where that is.)
+  const metal = [0.5, 0.45, 0.38], hoops = [], shape = new THREE.TorusGeometry(1, 0.024, 8, 120); for (const [n, { at, size }] of spots.entries()) for (const [k, r] of [1.42, 1.56, 1.7].entries()) hoops.push({ at: at.toArray(), turn: [1.15 + 0.5 * k + n * 0.37, 0.5 * k + n * 0.6, 0], size: size * r });
+  const iron = hull(all, { paint: metal, rough: 0.4, metal: 0.7, plates: 60, seams: 0.3, lamps: 6, grow: "(o.x + 1.2) / 2.4" }), held = many(shape, iron, hoops), mids = new THREE.InstancedBufferAttribute(Float32Array.from(spots.flatMap(({ at }) => [...at.toArray(), ...at.toArray(), ...at.toArray()])), 3); shape.setAttribute("mid", mids);
+  iron.vertexShader = iron.vertexShader.replace("varying vec3 o", "attribute vec3 mid; varying vec3 o").replace("heart = modelMatrix[3].xyz", "heart = (modelMatrix * vec4(mid, 1.)).xyz"); iron.fragmentShader = iron.fragmentShader.replace("vec3 toSun = sun", "vec3 toSun = normalize(heart - p)"); parts.push(held);
+  // (The little stars' own faces hide what goes behind them.)
+  const hide = many(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true }), spots.map(({ at, size }) => ({ at: at.toArray(), size: size * 0.98 }))); parts.splice(0, 0, hide);
+  return workOf(all, parts, {});
+};
