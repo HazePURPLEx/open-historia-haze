@@ -63,7 +63,7 @@ def look(key):
         w=big(v[int(.45*PX):int(1.25*PX),int(2.5*PX):int(4.*PX)],4.5)
         for y in(u,l): line(w,(q-.3)*PX*4.5,(.55-y)*PX*4.5,(0,255,0))
         out.append(w)
-    out=np.hstack([v[:540] for v in out]); cv2.putText(out,key,(10,30),0,1,(255,255,255),2); return cv2.resize(out,None,fx=.6,fy=.6,interpolation=cv2.INTER_AREA)
+    high=min(540,*(len(v) for v in out)); out=np.hstack([v[:high] for v in out]); cv2.putText(out,key,(10,30),0,1,(255,255,255),2); return cv2.resize(out,None,fx=.6,fy=.6,interpolation=cv2.INTER_AREA)
 if __name__=='__main__':
     keys=sys.argv[1:]; from multiprocessing import Pool
     if keys[:1]==['--look']: cv2.imwrite(keys[1],np.vstack(Pool().map(look,keys[2:])))
