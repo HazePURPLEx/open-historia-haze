@@ -1,5 +1,6 @@
 /*! Open Historia — the parts the space age is made of © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import { COLONIES } from "./colony.js";
+import { ECONOMY } from "./economy.js";
 import { fleetPart } from "./fleets.js";
 import { novaPart } from "./nova.js";
 import { salesPart } from "./sales.js";
@@ -34,10 +35,11 @@ import { vaultPart } from "./vault.js";
 //   2. What `month` reads changes only on a day `nextDay` gave (a birth on the first of the month, a ship on the day it comes).
 // (A function and not a list: the parts' files ask for one another, and must all have been read first. The tree
 // stands before the fleets, and so do the Vault and the gates: an engine found on a day, or a gate that opens, is theirs that same day. And the ships before the colonies:
-// the people they bring that day are on the ground when their colony is looked at. The worlds come last: how fast they
+// the people they bring that day are on the ground when their colony is looked at. What was made and used in a month is counted
+// just before the colonies, which grow by it. The worlds come last: how fast they
 // turn green goes by what stands on them that day. The galaxy after all of those: a region begins with a colony, or with a technology, of the same day.
 // What is told of life there, and what he is asked, come after all that happened that day.)
-const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, salesPart, COLONIES, himPart, GREEN, novaPart, countriesPart, GALAXY, newsPart, choicesPart];
+const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, salesPart, ECONOMY, COLONIES, himPart, GREEN, novaPart, countriesPart, GALAXY, newsPart, choicesPart];
 let stand = null;
 export const partsOf = () => stand || PARTS_OF();
 // For tests only: other parts in their place, until it is called again with nothing.

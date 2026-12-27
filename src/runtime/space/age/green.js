@@ -26,9 +26,9 @@ export const barsOf = (world, place, _date = "") => { const raw = ageOf(world).w
 export const WORLD_STAGES = Object.freeze([
   Object.freeze({ key: "dead", name: "Dead and frozen", needs: NONE, gives: "" }),
   Object.freeze({ key: "thin", name: "Thin air", needs: Object.freeze([20, 0, 0, 0]), gives: "Building here costs a quarter less." }),
-  Object.freeze({ key: "rain", name: "First rain", needs: Object.freeze([40, 55, 35, 0]), gives: "The first sea. Nobody needs a Water district any more." }),
-  Object.freeze({ key: "green", name: "Green", needs: Object.freeze([65, 75, 65, 50]), gives: "Twice the room for people." }),
-  Object.freeze({ key: "earth", name: "A second Earth", needs: Object.freeze([95, 95, 90, 90]), gives: "No domes, ten times the room, and nothing to pay to keep it." }),
+  Object.freeze({ key: "rain", name: "First rain", needs: Object.freeze([40, 55, 35, 0]), gives: "The first sea, and fuel from it as from a Water district." }),
+  Object.freeze({ key: "green", name: "Green", needs: Object.freeze([65, 75, 65, 50]), gives: "Twice the room for people and twice the food, but a third of the metal." }),
+  Object.freeze({ key: "earth", name: "A second Earth", needs: Object.freeze([95, 95, 90, 90]), gives: "No domes, and ten times the room." }),
 ]);
 export const stageOfWorld = (bars) => WORLD_STAGES.findLast((stage) => stage.needs.every((need, n) => bars[n] >= need)) || WORLD_STAGES[0];
 const AT = Object.fromEntries(WORLD_STAGES.map(({ key }, n) => [key, n]));

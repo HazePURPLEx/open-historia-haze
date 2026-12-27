@@ -38,7 +38,7 @@ export const TREE = Object.freeze([
   tech("Living", 4, "Long Voyages", ["Living off the Land"], "People can go as far as you can send a ship.", "now"),
   tech("Living", 5, "Turning Cities", ["Domes", "Orbital Works"], "A city in orbit round any world, turning so people have their weight.", "room"),
   tech("Living", 5, "Long Sleep", ["Long Voyages"], "Years aboard pass like a night, and nobody grows older on the way.", "voyage"),
-  tech("Living", 6, "City Gardens", ["Turning Cities"], "Every colony feeds itself: nothing to pay to keep one.", "keep"),
+  tech("Living", 6, "City Gardens", ["Turning Cities"], "Food grown in vats: every farm makes half as much again, and a colony can grow into a world of ten million.", "keep"),
   tech("Living", 7, "Colony Seeds", ["City Gardens", "Self-Building Machines"], "A new colony begins as a town of 1,000.", "start"),
   tech("Living", 8, "At Home Anywhere", ["Colony Seeds", "First Green"], "People live in the open on a world only half made green.", "room"),
   tech("Living", 9, "City Seeds", ["At Home Anywhere", "World Factories"], "A new colony begins as a city of 100,000.", "start"),

@@ -47,7 +47,7 @@
 | 4 | **Long Voyages** (now) | People can go as far as you can send a ship. | Living off the Land |
 | 5 | **Turning Cities** | A city in orbit round any world, turning so people have their weight. | Domes, Orbital Works |
 | 5 | **Long Sleep** | Years aboard pass like a night, and nobody grows older on the way. | Long Voyages |
-| 6 | **City Gardens** | Every colony feeds itself: nothing to pay to keep one. | Turning Cities |
+| 6 | **City Gardens** | Food grown in vats: every farm makes half as much again, and a colony can grow into a world of ten million. | Turning Cities |
 | 7 | **Colony Seeds** | A new colony begins as a town of 1,000. | City Gardens, Self-Building Machines |
 | 8 | **At Home Anywhere** | People live in the open on a world only half made green. | Colony Seeds, First Green |
 | 9 | **City Seeds** | A new colony begins as a city of 100,000. | At Home Anywhere, World Factories |

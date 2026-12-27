@@ -12,7 +12,8 @@ export const gainSaid = (gain, what) => {
   const all = [], some = Math.round(gain.come), more = Math.round(gain.born);
   if (gain.room > 0) all.push(`Room for ${count(gain.room)} more people`);
   if (gain.makes > 500) all.push(`Makes ${moneySaid(gain.makes)} more a month`);
-  if (gain.costs < -500) all.push(`Costs ${moneySaid(-gain.costs)} less a month to keep`);
+  if (gain.costs < -500) all.push(`Costs ${moneySaid(-gain.costs)} less a month from the Earth`);
+  for (const { good, more: loads } of gain.goods || []) all.push(`${loads < 10 ? Math.round(loads * 10) / 10 : count(loads)} more ${good.toLowerCase()} a month`);
   if (some > 0) all.push(`${some === 1 ? "1 more person comes" : `${count(some)} more people come`} each month`);
   if (more > 0) all.push(`${more === 1 ? "1 more child" : `${count(more)} more children`} each month`);
   if (gain.soldiers > 0) all.push(`${count(gain.soldiers)} soldiers`);
