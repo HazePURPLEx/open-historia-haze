@@ -18,6 +18,7 @@ These hold for every change. Breaking one makes the change wrong, however well i
 - **Never hardcode the player's name.** It is chosen at the start of every game.
 - **English only.** Failures in other language packs do not matter.
 - **Fate content** follows one policy, the same for every agent: [docs/agents/fate-content.md](docs/agents/fate-content.md).
+- **The editor:** read [Editor rules](docs/agents/editor-rules.md).
 
 ## Where work goes
 
