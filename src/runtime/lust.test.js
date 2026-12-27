@@ -89,6 +89,7 @@ test("three orders, and two free the same night only where the game knows they a
   assert.deepEqual(bothFree(world, women, { near, date: DAY }), [NADIA, ROSA]);
   assert.equal(bothFree(world, women, { near: new Set([NADIA.toLowerCase()]), date: DAY }), null);
   assert.equal(bothFree(world, women, { near, away: true, date: DAY }), null);
+  assert.equal(bothFree(world, women.map((her) => ({ ...her, since: 0 })), { near, date: DAY }), null, "he has had tonight");
 });
 
 test("what his week does: soldiers as the Warlord, Fame and Trust gained as the Paragon; nothing lost, and nothing without his bars", () => {

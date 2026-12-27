@@ -25,7 +25,7 @@ export const NightCounts = ({ scene, household, change, off = false, forms = fal
       <tr><td>You finished</td><td data-no-translate>{hisFinishes(scene)}</td></tr>
       {theirs.map(([name, times]) => <tr key={name}><td>{several ? `${name.split(" ")[0]} finished` : "She finished"}</td><td data-no-translate>{times}</td></tr>)}
     </tbody></table>
-    {finishes.length ? his.map((one, n) => (one.ask || open === one.at
+    {finishes.length ? his.map((one, n) => (open === one.at || open === -1 && one === his.find((each) => each.ask) // (One question at a time.)
       ? <WhereAsk key={one.at} finishes={finishes} off={off} onPick={(name) => put((now, h) => withFinishAt(now, h, one.at, name))}><button type="button" disabled={off} onClick={() => put((now, h) => withFinishAt(now, h, one.at, ""))}>You didn't</button></WhereAsk>
       : <div className="oh-night-seg" key={one.at}><span>{his.length > 1 ? `Time ${n + 1}` : "Where"}</span><strong data-no-translate>{one.name || "—"}</strong><button type="button" disabled={off} onClick={() => setOpen(one.at)}>Put right</button></div>)) : null}
     {finishes.length && roomForOne(scene) >= 0 ? (open === -2

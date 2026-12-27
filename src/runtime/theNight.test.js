@@ -46,6 +46,8 @@ const { conquestsOf } = await import("./threeForms.js");
 const { nightEnds, nightOf, standsOn } = await import("./sceneNight.js");
 const { rollOf } = await import("./expectingRecords.js");
 const { leftWith } = await import("./afterHim.js");
+const { formBonus, lustOf, lustPage } = await import("./lust.js");
+const { withFinishAt } = await import("./nightCounts.js");
 const game = await import("../Game/AI/gameplay.js");
 
 const PRACTICES = [
@@ -497,4 +499,42 @@ test("the rest of the night played out: what the write-up is told is on the log,
   const undone = undoRecordChange(store.world, completion.recordChangeId).world;
   assert.equal(nightsCount(normalizeHousehold(undone.household)), 0);
   assert.equal(normalizeHousehold(undone.household).bests.records.his, undefined);
+});
+
+test("a night as the Warlord: it's on her night, she wants him more, and he has his week; undone, all of it goes, and played again it is the same", async () => {
+  const played = async () => { begin([NADIA], { form: "warlord" }); await beat(); await toTheEdge(); await beat("Finish: Inside her"); return (await end()).completion; };
+  const said = () => [home().log.nights.map((night) => night.form), lustOf(store.world, NADIA), formBonus(store.world, "warlord", DAY)];
+  const completion = await played(), first = said();
+  assert.deepEqual(first, [["warlord"], 8, 0.05]);
+  told();
+  undo(completion.recordChangeId);
+  assert.deepEqual(said(), [[], 0, 0]);
+  await played();
+  assert.deepEqual(said(), first);
+});
+
+test("he only says that he came: it isn't counted anywhere till he says where, and what he says is what is filed", async () => {
+  begin([NADIA], { form: "paragon" });
+  await beat();
+  await beat("Missionary", {}, { position: "Missionary", closeness: "all" });
+  await beat("He lets go", { came: ["Him"], acts: [] }, { position: "Missionary", closeness: "all" });
+  const { scene } = store.world;
+  assert.deepEqual([scene.beats.at(-1).how.ask, scene.beats.at(-1).how.where], [true, undefined]);
+  await game.putNightRight(scene.id, (now, household) => withFinishAt(now, household, now.beats.length - 1, "On her back"));
+  assert.equal(store.world.scene.beats.at(-1).how.where, "elsewhere");
+  await game.putNightRight(scene.id, (now, household) => withFinishAt(now, household, now.beats.length - 1, "Inside her"));
+  const right = store.world.scene, ends = nightEnds(store.world, right, { date: DAY });
+  await end();
+  assert.equal(agrees(right, { ends }).inside, 1);
+  assert.equal(home().log.nights[0].came, "open");
+  assert.equal(lustOf(store.world, NADIA), 8);
+});
+
+test("nights told in skips make her want him more and give no week, and one long skip does what several short ones do", async () => {
+  const arranged = { arrangements: [{ id: "a", with: NADIA, every: "week", acts: "Sex 1, Cum inside (vaginal) 1", active: true, since: DAY }] };
+  const after = async (parts) => { start({ household: arranged }); for (const days of parts) await skipTo(days); return [lustOf(store.world, NADIA), home().log.nights.length, ["warlord", "architect", "paragon"].map((form) => formBonus(store.world, form, store.game.gameDate))]; };
+  const long = await after([28]), short = await after([7, 7, 14]);
+  assert.deepEqual(long, short);
+  assert.ok(long[0] > 0 && long[2].every((by) => by === 0));
+  assert.deepEqual(lustPage(store.world, store.game.gameDate).women.map((her) => her.name), [NADIA]);
 });

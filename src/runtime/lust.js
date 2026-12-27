@@ -128,7 +128,7 @@ export const inOrder = (women, order = "lust") => {
 // Two of them in the same city as he is tonight, with nothing of his own planned and neither of them away or busy, or null. `near`: the names of those the map has
 // near him (lifeOnMap.js); `away`: he is somewhere else, or has an evening.
 export const bothFree = (world, women, { near = new Set(), away = false, date = "" } = {}) => {
-  if (away) return null;
+  if (away || women.some((her) => her.since === 0)) return null; // (Nor once he has had tonight.)
   const free = women.filter(({ name, nights }) => {
     const card = findPerson(world?.circle, name, { loose: false }), busy = list(world?.household?.personal).find((one) => one?.id === card?.id)?.busyUntil;
     return nights > 0 && card && near.has(foldName(card.name)) && (!card.status || card.status === "active") && !(isGameDate(busy) && isGameDate(date) && diffGameDays(date, busy) >= 0);
