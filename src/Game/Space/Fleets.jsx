@@ -6,6 +6,7 @@ import COUNTRY_NAMES from "../../runtime/generated/countryNames.js";
 import { PLACE_KEYS, placeName } from "../../runtime/space/places.js";
 import { knows } from "../../runtime/space/program.js";
 import { fleetAt, FLEET_COLOURS, fleetsOf, howMany, keepOf, orderSaid, ORDERS, priceOfShip, settlersEach, SHIP_KEYS, SHIPS, shipsSaid, soldiersEach, tradePlaces, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "../../runtime/space/age/fleets.js";
+import { againstHim } from "../../runtime/space/age/aloft.js";
 import { monthOfAge } from "../../runtime/space/age/money.js";
 import { runnerSaid, whoCanRun } from "../../runtime/space/age/people.js";
 import { ageOf } from "../../runtime/space/age/record.js";
@@ -14,7 +15,7 @@ import { hisWorlds } from "../../runtime/space/age/starMap.js";
 import { starOf } from "../../runtime/space/age/stars.js";
 import { placeOf, whereSaid } from "../../runtime/space/age/roads.js";
 import { GoYourself, WhereYouAre } from "./Him.jsx";
-import { BeginsWar, landsFor, OverCountry } from "./OverCountry.jsx";
+import { BeginsWar, landsFor, OverCountry, TurnedOnHim } from "./OverCountry.jsx";
 import { daySaid, moneySaid, spanSaid } from "./spaceView.js";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
 import "./fleets.css";
@@ -85,6 +86,7 @@ function Fleet({ fleet, world, player, when, said, fleets, go }) {
   const month = monthOfAge(world, date).filter((row) => row.fleet === fleet.id), made = month.filter((row) => row.amount > 0).reduce((sum, row) => sum + row.amount, 0), kept = month.filter((row) => row.amount < 0).reduce((sum, row) => sum - row.amount, 0), lead = runnerSaid(world, fleet.lead), joining = (fleet.joining || []).reduce((sum, one) => sum + howMany(one.ships), 0);
   return <div className="oh-fleet-in">
     <div className="oh-space-line"><span>Its order</span><b>{orderSaid(world, fleet.order)}</b></div>
+    {fleet.order?.do === "guard" && now.over && againstHim(world, now.over) && <TurnedOnHim country={now.over} />}
     {now.state === "loading" && now.left > date && <div className="oh-space-line"><span>Leaves on</span><b data-no-translate="">{daySaid(now.left)}</b></div>}
     {fleet.trips > 0 && <div className="oh-space-line"><span>There and back</span><b>{fleet.trips === 1 ? "Once" : `${number(fleet.trips)} times`}</b></div>}
     {fleet.aboard > 0 && <div className="oh-space-line"><span>Aboard</span><b>{number(fleet.aboard)} people</b></div>}

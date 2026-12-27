@@ -22,8 +22,9 @@ import { SLOT_LABEL, WornPanel } from "./wornPanel.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { Link } from "./window/Link.jsx";
 import { normalizePerson } from "../../runtime/person.js";
-import { buildsOf, fadingStats, normalizeSchedule } from "../../runtime/schedule.js";
+import { buildsOf, fadingStats, normalizeSchedule, upThere } from "../../runtime/schedule.js";
 import { hasYourStats, isYourBar } from "../../runtime/yourStats.js";
+import { withThe } from "../../runtime/withThe.js";
 import { OwnFaceOr } from "./people/FacePhoto.jsx";
 import { OnForm, YourBars } from "./YourBars.jsx";
 
@@ -96,7 +97,9 @@ export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt,
   const age = ageOn(sheet.born, date);
   const counts = record.stats.filter((stat) => stat.kind === "number" && !/fortune/i.test(stat.key));
   const moved = monthMove(sheet.ledger, date);
-  const who = [age !== null ? `${age}` : "", sheet.born ? `born ${formatGameDateReadable(sheet.born)}` : "", home ? `lives in ${home}` : ""].filter(Boolean).join(" · ");
+  // (Up in space, that is where he is; and where he lives, once he has said so: Space/Him.jsx.)
+  const up = useRuntimeState("world", (world) => { const there = upThere(world, date); return there?.lives ? `home: ${there.where}` : ""; }), now = useRuntimeState("world", (world) => { const there = upThere(world, date); return there && !there.lives ? `now: ${there.where}` : ""; });
+  const who = [age !== null ? `${age}` : "", sheet.born ? `born ${formatGameDateReadable(sheet.born)}` : "", up || (home ? `lives in ${withThe(home)}` : ""), now].filter(Boolean).join(" · ");
   const money = <><em>Fortune</em><b data-no-translate>{fortune === undefined ? "—" : fmt(fortune)}</b>{moved !== 0 && <em data-no-translate data-down={moved < 0 ? "" : undefined}>{fmt(moved, { signed: true })} this month</em>}</>;
   return (
     <header className="ohc-card oh-person-hero oh-sheet-hero">

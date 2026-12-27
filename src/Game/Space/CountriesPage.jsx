@@ -8,6 +8,7 @@ import { ageOf } from "../../runtime/space/age/record.js";
 import { askTerms, withAskAnswered } from "../../runtime/space/age/asks.js";
 import { ageTechs } from "../../runtime/space/age/tree.js";
 import { knows } from "../../runtime/space/program.js";
+import { withThe } from "../../runtime/withThe.js";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./countries.css";
 
@@ -106,6 +107,6 @@ export function GiveTech({ name, world, when, said, onOthers }) {
     {who.map((one) => <button type="button" className="oh-win-row" key={one} onClick={() => onOthers(one)}><span data-no-translate="">{one}</span><em>Has it from you</em></button>)}
     <p>It goes a step further in space within the year, lives better by it, and comes to need you.</p>
     <label className="oh-space-line"><span>Country</span><select value={country} onChange={(event) => setCountry(event.target.value)}><option value="">Choose one</option>{rows.filter((one) => !who.includes(one)).map((one) => <option key={one} value={one}>{one}</option>)}</select></label>
-    {country && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withGiven(was, country, name, when), () => setCountry(""))}>Give it to {country}</button>}
+    {country && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withGiven(was, country, name, when), () => setCountry(""))}>Give it to <span data-no-translate="">{withThe(country)}</span></button>}
   </article>;
 }

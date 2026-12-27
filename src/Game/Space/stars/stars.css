@@ -27,5 +27,6 @@
 .oh-stars-bars dt { color: var(--soft); font-size: .84rem; }
 .oh-stars-bars dd { background: rgba(244, 241, 234, .12); border-radius: 3px; height: 5px; margin: 0; overflow: hidden; }
 .oh-stars-bars dd i { background: var(--gold); display: block; height: 100%; }
+.oh-stars-send + article { margin-top: .8rem; }
 .oh-stars-send { border-top: 1px solid var(--line); margin-top: .8rem; padding-top: .7rem; }
 @media (max-width: 760px) { .oh-stars-key { display: none; } .oh-stars-zoom { bottom: 55%; right: .8rem; } }

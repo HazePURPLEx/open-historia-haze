@@ -1,15 +1,17 @@
 /*! Open Historia — who can run a thing of his in space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A colony, a fleet or a region is run by somebody he already knows (an id in his circle), by "robots", or by nobody (""). Never by a made-up
-// person, by the dead, or by anybody who is a child: a child of his once grown can, and one whose age his records leave open can't. Pure.
+// person, by the dead, or by anybody who is a child: a child of his once grown can, and one whose age his records leave open can't. Nor by a stranger: one of
+// his People he has never met or written to. Pure.
 import { ageOn } from "../../ages.js";
 import { normalizeCircle } from "../../circle.js";
 import { adultByRecords } from "../../household.js";
+import { strangerToHim } from "../../phoneTexts.js";
 
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const rowsOf = (value) => (Array.isArray(value) ? value : []);
 export const personOf = (world, id) => (id && id !== "robots" ? normalizeCircle(world?.circle).people.find((one) => one.id === id) || null : null);
 export const canRun = (world, person, date) => {
-  if (!person || person.status === "dead") return false;
+  if (!person || person.status === "dead" || strangerToHim(world, person.name)) return false;
   const child = rowsOf(world?.household?.children).find((one) => one?.name && fold(one.name) === fold(person.name)), age = ageOn(child?.born || person.born, date);
   if (age !== null && age < 18) return false;
   return child ? age !== null : adultByRecords(world?.household, person.name);

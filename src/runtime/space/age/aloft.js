@@ -88,6 +88,8 @@ export const isTold = (war) => !war.fight && list(war.zones).length > 0;
 // The wars a country is in that are on; and whether it is in one, or (`fought`) in one the game works out, which is where ships can fight.
 export const warsWith = (world, country) => list(world?.wars).filter((war) => ["active", "ceasefire"].includes(war?.status) && [...list(war.sideA), ...list(war.sideB)].some((name) => fold(name) === fold(country)));
 export const isAtWar = (world, country, { fought = false } = {}) => warsWith(world, country).some((war) => !fought || !isTold(war));
+// Whether it is at war with him: in a war of his own (wars.js), on the other side.
+export const againstHim = (world, country) => warsWith(world, country).some((war) => war.own === true && list(war.sideB).some((name) => fold(name) === fold(country)));
 
 // --- What countries take from him ---------------------------------------------------------------------------------------------------------------
 export const SALES = Object.freeze({

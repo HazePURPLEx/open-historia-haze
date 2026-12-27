@@ -99,6 +99,7 @@
 .oh-launch-said button { background: #d6a54b; border: none; border-radius: 999px; color: #14100a; cursor: pointer; flex: none; font: 800 .88rem Figtree, system-ui, sans-serif; min-height: 2.4rem; padding: .3rem 1rem; }
 .oh-launch-said button[aria-label] { background: transparent; color: #bfc5cb; padding: .3rem .5rem; }
 /* Who comes with him: each a press that leaves them at home. */
+.oh-space aside .oh-space-line + .oh-space-ways { margin-top: .5rem; }
 .oh-him-along { display: flex; flex-wrap: wrap; gap: .35rem; margin: .1rem 0 .6rem; }
 .oh-him-along button { align-items: center; background: rgba(214, 165, 75, .14); border: 1px solid var(--gold); border-radius: 999px; color: var(--ink); cursor: pointer; display: flex; font: inherit; font-size: .88rem; gap: .4rem; min-height: 2rem; padding: .15rem .75rem; }
 .oh-him-along i { color: var(--soft); font-style: normal; }
