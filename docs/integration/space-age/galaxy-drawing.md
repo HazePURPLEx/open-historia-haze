@@ -33,3 +33,9 @@ The view is `{ x, y, far }`: the spot in the middle, and how many light years of
 - Names trailed by up to 705 pixels in fast scrolling, in Firefox 162. Now none do, in any picture.
 - Of the small stars that should still be in the picture after one step of zoom, 19 in 100 were where the map said; now 96 in 100 are. The rest are fine stars fading in or out.
 - The spot under the mouse keeps to within one light year from 82,000 light years off down to 4,600, and back out.
+
+## Mended in the one map, 27 December, evening
+- Closer than 700 light years only the light of the galaxy is left behind him: its stars and lines go out between 1,400 and 700, as from there on they would stay where they are on the screen while all else grows.
+- Scrolling in high above keeps to the spot under the mouse in every picture, and not only once it has come to rest (`line` in `zoomView.js`).
+- About twenty made stars are named at every distance between the near stars and a region's own twelve, and stay in the picture on the way in.
+- A star of a kind the map had no size for (Van Maanen's) wasn't drawn, and its name was left lying over others.
