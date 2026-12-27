@@ -13,7 +13,7 @@ import { ageOn } from "../../ages.js";
 import { fortuneOf } from "../../character.js";
 import { normalizeCircle } from "../../circle.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
-import { placeName, placeSaid } from "../places.js";
+import { groundName, placeName, placeSaid } from "../places.js";
 import { pay } from "../program.js";
 import { flying } from "./aloft.js";
 import { chooses, colonyBy, leftOf, mostFor, priceOfDistrict, withColony, withCostSpent } from "./colony.js";
@@ -97,9 +97,9 @@ export const nextLand = (world, place, date) => {
 };
 const spreadTo = (world, player, place, date) => {
   const one = nextLand(world, place, date), by = one && governorAt(world, place); if (!one) return { world, problem: "There is no room for another there now." };
-  const name = ageOf(world).colonies.some((each) => each.name === one.land.name) ? `${one.land.name}, ${placeName(place)}` : one.land.name, paid = pay(world, player, one.cost, `${name}: a new colony on ${placeSaid(place)}`, date); if (paid.problem) return { world, problem: paid.problem };
+  const name = ageOf(world).colonies.some((each) => each.name === one.land.name) ? `${one.land.name}, ${placeName(place)}` : one.land.name, paid = pay(world, player, one.cost, `${name}: a new colony on ${groundName(place)}`, date); if (paid.problem) return { world, problem: paid.problem };
   const left = withAge(paid.world, ({ colonies }) => ({ colonies: colonies.map((each) => (each.id === one.from.id ? { ...each, people: each.people - one.go } : each)) })), made = withColony(left, { name, place, land: one.land.id, spot: { lng: one.land.lng, lat: one.land.lat }, good: one.land.good, people: one.go, exact: true }, date);
-  const row = { on: date, what: "colony", id: made.id, place, says: `${by?.ai ? "Your AI" : by?.name || "Your people"} began a colony on ${placeSaid(place)}: ${name}` };
+  const row = { on: date, what: "colony", id: made.id, place, says: `${by?.ai ? "Your AI" : by?.name || "Your people"} began a colony on ${groundName(place)}: ${name}` };
   return { world: withAge(made.world, (age) => told(age, row)), happened: [row], cost: one.cost };
 };
 

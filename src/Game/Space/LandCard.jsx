@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from "react";
 import { useCountryDisplayName } from "../../runtime/polityNames.js";
 import { storySpace } from "../../runtime/space/atWork.js";
-import { placeAt, placeSaid } from "../../runtime/space/places.js";
+import { groundName } from "../../runtime/space/places.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { starOf } from "../../runtime/space/age/stars.js";
 import { landAt } from "../../runtime/space/age/lands.js";
@@ -17,7 +17,6 @@ import { SendHere } from "./stars/SendHere.jsx";
 
 const NEAR_SAID = { ice: "Beside the ice.", crater: "Beside a great crater.", canyon: "Above a canyon.", mountain: "Under a mountain.", shore: "By a shore.", plain: "Open, level land." };
 export const Country = ({ code }) => { const name = useCountryDisplayName(code); return <span data-no-translate="">{name || code}</span>; };
-const whole = (place) => (["jupiter", "saturn", "uranus", "neptune", "ceres"].includes(place) ? placeAt(place).lands.replace(/^.*, /, "") : placeSaid(place));
 
 const FEW = 6;
 // Folded, those somebody else is in and the first free one of each kind (his own stand above it, YoursHere in Bases.jsx); or every one, his first. A far-off
@@ -49,7 +48,7 @@ export const TheirsHere = ({ place, land = "", world, player }) => { const run =
 export function LandHead({ place, land, world, date, go }) {
   const holder = holderOf(world, place, land.id, date);
   return <article>
-    <button type="button" className="oh-win-quiet" onClick={() => go({ spot: "" })}>‹ All of {whole(place)}</button>
+    <button type="button" className="oh-win-quiet" onClick={() => go({ spot: "" })}>‹ All of {groundName(place)}</button>
     {place !== "venus" && <p>{NEAR_SAID[land.near]}</p>}
     <div className="oh-space-line"><span>Whose it is</span><b>{holder.kind === "his" ? "Yours" : holder.kind ? <Country code={holder.name} /> : homeAt(world, place, land.id) ? "Yours soon" : "Nobody's yet"}</b></div>
     <GoodFor land={land} />
