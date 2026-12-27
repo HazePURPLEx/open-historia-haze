@@ -6999,9 +6999,9 @@ const IMPLICIT_WHOLE_COUNTRY_LIMIT = 3;
 const createRenderedRegionsReader = () => {
   let read = null;
   const reader = () => {
+    // (Not forced: what was read a moment ago for the same skip is the map as it is. A change of it drops that copy: assets.js.)
     read ??= readJson(JSON_URLS.regionsGeojson, {
       defaultValue: null,
-      force: true,
       clone: false,
     }).catch(() => null);
     return read;

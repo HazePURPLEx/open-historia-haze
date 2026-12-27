@@ -330,6 +330,24 @@ const jsonByteLengths = new Map();
 const isNoStoreJsonUrl = (url) =>
   url === JSON_URLS.regionsGeojson || url === JSON_URLS.citiesGeojson;
 
+// But a time skip asks for the same two files again and again within a few
+// seconds (eight times each, 5.5 MB for the one, a tenth of a second and tens of MB of
+// garbage each time), so the last copy read stays for a moment after it was
+// last asked for, and then goes. A write and a change of game drop it at once
+// (primeJson, setRuntimeAssetEndpoints), and a forced read never takes it.
+const LINGER_MS = 15000;
+const lingering = new Map();
+const letGo = (url) => {
+  clearTimeout(lingering.get(url)?.timer);
+  lingering.delete(url);
+};
+const linger = (url, value) => {
+  letGo(url);
+  const timer = setTimeout(() => lingering.delete(url), LINGER_MS);
+  timer?.unref?.();
+  lingering.set(url, { value, timer });
+};
+
 // Runtime state is mutable under a stable URL for the lifetime of a game.
 // Cache Storage's old freshness test compared only Content-Length, which is
 // insufficient for records such as game.json: "1913-11-28", "1914-01-18",
@@ -606,6 +624,7 @@ export const setRuntimeAssetEndpoints = ({ token = "" } = {}) => {
       if (!url) continue;
       jsonValueCache.delete(url);
       jsonRequestCache.delete(url);
+      letGo(url);
       // Must rotate with the URLs: a stale entry would claim the NEXT
       // generation's geometry had already resolved.
       jsonLoadedUrls.delete(url);
@@ -810,7 +829,7 @@ const fetchWithPersistence = async (
     // The Android app has no Cache Storage (an http origin is not a secure
     // context) and its archives come from inside the APK: nothing to keep a
     // second copy of in the WebView's HTTP cache.
-    cache: bypassPersistentCache || import.meta.env.VITE_OH_NATIVE ? "no-store" : "force-cache",
+    cache: bypassPersistentCache || BUILD_ENV.VITE_OH_NATIVE ? "no-store" : "force-cache",
     signal,
   });
   if (!response.ok) {
@@ -1020,6 +1039,11 @@ export const readJson = async (url, { cache, defaultValue, force = false, signal
     const cached = jsonValueCache.get(url);
     return clone ? cloneJsonFor(url, cached) : cached;
   }
+  if (!force && !store && lingering.has(url)) {
+    const { value } = lingering.get(url);
+    linger(url, value);
+    return clone ? cloneJsonFor(url, value) : value;
+  }
 
   // Even with force: true, batch concurrent requests to the same URL so
   // multiple independent 5s pollers (Nations, Cities, background, units)
@@ -1087,6 +1111,8 @@ const startJsonRequest = (url, { signal, store }) => {
     jsonLoadedUrls.add(url);
     jsonByteLengths.set(url, text.length);
     if (store) jsonValueCache.set(url, data);
+    // (Not one overtaken by a write or a change of game while it was on its way.)
+    else if (data && jsonRequestCache.get(url) === request && isNoStoreJsonUrl(url)) linger(url, data);
     return data;
   })()
   .finally(() => {
@@ -1115,6 +1141,7 @@ export const primeJson = (url, data, { cache, clone = true } = {}) => {
   // The primed value came with no wire text, so drop the stale length.
   jsonByteLengths.delete(url);
   jsonRequestCache.delete(url);
+  letGo(url);
   if (!store) {
     // DELETE rather than merely skip: leaving an older entry behind would let
     // the unforced read path serve the pre-write document for the rest of the
