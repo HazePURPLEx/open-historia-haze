@@ -14,6 +14,7 @@ import { addGameDays, diffGameDays, isGameDate } from "../../gameDates.js";
 import { withThe } from "../../withThe.js";
 import { baseOn, normalizeSpace } from "../atWork.js";
 import { spaceTechNamed } from "../places.js";
+import { here, metalFreighters, SALES } from "./aloft.js";
 import { foundOn, knows } from "./knows.js";
 import { CHECKED_TO, FIRSTS, PLANS, ROWS } from "./programmeRows.js";
 import { ageOf, told, withAge } from "./record.js";
@@ -123,14 +124,17 @@ export const withoutGiven = (world, country, name, when) => ({ world: put(world,
 export const givenInSpace = (world, date = "") => (world?.hisSpace?.age?.countries ? countriesOf(world).given.filter((one) => stands(one, date)).map(({ country, name, on }) => ({ country, name, date: on, tier: techNamed(name).level, works: "craft" })) : []);
 
 // --- What they ask of him ---------------------------------------------------------------------------------------------------------------------------
-// (Power and metal are sold by sales.js, and gates come with the stars: each joins this list with the job that builds it.)
+// (Gates come with the stars, and join this list with the job that builds them.)
 // `month`: pounds a month, when they pay. `needs`: how much they come to need him for it, of a hundred (grip.js). `can`: whether he has it to give.
+// `sale`: sold by sales.js, which has its own record, price and buttons (`withAskAnswered`, asks.js). No deal here is ever one of those.
 const kind = (label, asks, need, month, needs, can) => Object.freeze({ label, asks, need, month, needs, can });
 // (Where people of his live: a base, one that has grown into a colony, or a colony that was one from the start.)
 const settled = (world, date) => normalizeSpace(world?.hisSpace).bases.find((one) => { const now = baseOn(one, date); return now && now.people > 0; }) || list(ageOf(world).colonies).find((one) => day(one?.since) && one.since <= date && one.people > 0) || null;
 const has = (...names) => (world, date) => names.every((name) => knows(world, name, date));
 export const KINDS = Object.freeze({
   ride: kind("Places on your rockets", "wants its people carried into orbit on your rockets", "rides", 4e6, 3, has("Rocketry", "Life Support")),
+  power: Object.freeze({ ...kind(SALES.power.label, "wants a power station of yours over it, sending down power from the Sun", "power", 0, 0, has(SALES.power.tech)), sale: true }),
+  metal: Object.freeze({ ...kind(SALES.metal.label, "wants the metal your Freighters bring from the asteroids", "metal", 0, 0, (world, date) => metalFreighters(world, date) > 0), sale: true }),
   seat: kind("Room at your base", "wants a few of its people to live at your base", "place at your base", 9e6, 3, (world, date) => Boolean(settled(world, date))),
 });
 export const KIND_KEYS = Object.freeze(Object.keys(KINDS));
@@ -141,9 +145,9 @@ export const asksOf = (world) => countriesOf(world).asks;
 export const askSaid = (one) => `${theCountry(one.country)} ${KINDS[one.kind].asks}`;
 // Who might ask for what on a day: those with a programme of their own, and those he has helped.
 const askers = (world, date) => {
-  const { given, deals, asks, no } = countriesOf(world), names = new Set([...PROGRAMME_COUNTRIES.filter((name) => name !== "Soviet Union"), ...given.map((one) => one.country)]);
+  const { given, deals, asks, no } = countriesOf(world), { sells } = ageOf(world), names = new Set([...PROGRAMME_COUNTRIES.filter((name) => name !== "Soviet Union"), ...given.map((one) => one.country)]);
   return KIND_KEYS.filter((key) => KINDS[key].can(world, date)).flatMap((key) => [...names].filter((country) => {
-    if (fold(world?.polityOverrides?.[country]?.status) === "dissolved" || deals.some((one) => same(one.country, country) && one.kind === key) || asks.some((one) => same(one.country, country)) || no.some((one) => same(one.country, country) && one.kind === key && diffGameDays(one.on, date) < AGAIN)) return false;
+    if (fold(world?.polityOverrides?.[country]?.status) === "dissolved" || deals.some((one) => same(one.country, country) && one.kind === key) || sells.some((one) => one.what === key && here(one, country)) || asks.some((one) => same(one.country, country)) || no.some((one) => same(one.country, country) && one.kind === key && diffGameDays(one.on, date) < AGAIN)) return false;
     const { step } = programmeOf(world, country, date);
     // (Who can go by itself doesn't ask for a ride; who has nothing up there yet doesn't ask for more than one.)
     return key === "ride" ? step < 3 : step > 0;
@@ -155,7 +159,7 @@ const asked = (world, date) => {
   const { asks } = countriesOf(world), all = asks.length < OPEN_MOST ? askers(world, date) : [];
   if (!all.length) return null;
   // (The kind he has been asked for least first, so that every one comes up; then one country of those, always the same for a day.)
-  const { deals, no } = countriesOf(world), times = (key) => [...asks, ...deals, ...no].filter((one) => one.kind === key).length, least = Math.min(...all.map((one) => times(one.kind)));
+  const { deals, no } = countriesOf(world), { sells } = ageOf(world), times = (key) => [...asks, ...deals, ...no].filter((one) => one.kind === key).length + sells.filter((one) => one.what === key).length, least = Math.min(...all.map((one) => times(one.kind)));
   const one = all.filter((each) => times(each.kind) === least).sort((a, b) => hash(`${date} ${a.country} ${a.kind}`) - hash(`${date} ${b.country} ${b.kind}`))[0], base = one.kind === "seat" ? settled(world, date)?.id : "";
   return { id: `ask:${date}:${one.kind}:${one.country}`, ...one, on: date, ...(base ? { base } : {}) };
 };
@@ -164,9 +168,14 @@ export const withAnswer = (world, id, answer, when) => {
   const one = asksOf(world).find((each) => each.id === id);
   if (!one) return { world, problem: "That has been answered already." };
   const rest = (asks) => asks.filter((each) => each.id !== id), { on: _on, ...what } = one;
+  if (answer !== "no" && KINDS[one.kind].sale) return { world, problem: "That is sold from the page of what countries buy." };
   if (answer === "no") return { world: put(world, ({ asks, no }) => ({ asks: rest(asks), no: [...no.filter((each) => !(same(each.country, one.country) && each.kind === one.kind)), { country: one.country, kind: one.kind, on: when.date }] })) };
   return { world: put(world, ({ asks, deals }) => ({ asks: rest(asks), deals: [...deals, { ...what, id: `deal:${id.slice(4)}`, since: when.date, ...(answer === "give" ? { free: true } : {}) }] })) };
 };
+// All a country has from him by these, ended: what he said he would do (standoff.js).
+export const withDealsCut = (world, country, date) => dealsOf(world, country, date).reduce((next, one) => withDealEnded(next, one.id, { date }).world, world);
+// One that has been met another way: it waits no more.
+export const withoutAsk = (world, id) => ({ world: put(world, ({ asks }) => ({ asks: asks.filter((one) => one.id !== id) })) });
 export const withDealEnded = (world, id, when) => ({ world: put(world, ({ deals }) => ({ deals: deals.map((one) => (one.id === id && !one.till ? { ...one, till: when.date } : one)) })) });
 // What a country needs him for up there: [{ what, worth }], as grip.js counts the rest.
 export const spaceNeeds = (world, country, date = "") => (world?.hisSpace?.age?.countries ? dealsOf(world, country, date).map((one) => ({ what: one.kind === "seat" ? "Their people live at your base" : one.kind === "ride" ? "Their people go up on your rockets" : `They depend on your ${KINDS[one.kind].need} from space`, worth: Math.round(KINDS[one.kind].needs * (one.free ? HALF_WORTH : 1)) })).sort((a, b) => b.worth - a.worth) : []);

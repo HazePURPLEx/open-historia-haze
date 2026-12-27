@@ -390,3 +390,23 @@ test("a skip's line about somebody dead isn't filed on them, unless it brings th
   const died = fileCircleSkipLines({ circle: alive }, ["circle update | name: Tom Ashby | status: dead", "circle deed | name: Tom Ashby | deed: died getting the others out"], { date: "2016-05-01" }).world.circle.people[0];
   assert.deepEqual([died.status, died.deeds.at(-1).text], ["dead", "died getting the others out"]);
 });
+
+// Ages that go down with a person (the owner's yes, 2026-12-27), and B-518.
+test("an age is filed with somebody new, and no line changes one that is there", () => {
+  const date = "2026-03-01", file = (world, line, how = fileCircleReply) => how(world, how === fileCircleReply ? line : [line.replace("[CIRCLE] ", "circle ")], { date });
+  const born = (result, name) => result.world.circle.people.find((person) => person.name === name).born;
+  const card = (person) => ({ circle: { people: [{ id: "a", name: "Ada Cole", group: "people", ...person }] } });
+  for (const how of [fileCircleReply, fileCircleSkipLines]) {
+    assert.equal(born(file({}, "[CIRCLE] add | name: Ada Cole | group: people | age: 34", how), "Ada Cole"), "1992");
+    assert.equal(born(file({}, "[CIRCLE] add | name: Ada Cole | group: people | age: 15", how), "Ada Cole"), "2011", "a true age, whatever it is");
+    assert.equal(born(file({}, "[CIRCLE] add | name: Ada Cole | group: people", how), "Ada Cole"), "", "not known: the game asks");
+    assert.equal(born(file(card({}), "[CIRCLE] update | name: Ada Cole | feels: glad | age: 34", how), "Ada Cole"), "1992", "a gap is filled");
+    for (const line of ["age: 24", "born: 1999", "born: 1999-04-01"]) assert.equal(born(file(card({ born: "2011" }), `[CIRCLE] update | name: Ada Cole | feels: glad | ${line}`, how), "Ada Cole"), "2011", line);
+    // His own records had her under 18, on no card yet: the line doesn't make her older.
+    assert.equal(born(file({ ...card({}), household: { lovers: [{ name: "Ada Cole", age: "16" }] } }, "[CIRCLE] update | name: Ada Cole | feels: glad | age: 24", how), "Ada Cole"), "2010");
+  }
+  assert.match(file(card({ born: "2011" }), "[CIRCLE] update | name: Ada Cole | age: 24").notes.join(), /changed there/);
+  assert.doesNotMatch(file(card({ born: "2011" }), "[CIRCLE] update | name: Ada Cole | age: 15").notes.join(), /changed there/, "said again: nothing to say of it");
+  assert.match(advisorCircleBlock({}, {}), /Their age goes on the add line, always/);
+  assert.match(skipCircleBlock({}, {}), /age: <their true age in years, whatever it is; left out where it isn't clear>/);
+});

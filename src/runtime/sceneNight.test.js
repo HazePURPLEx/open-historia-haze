@@ -56,7 +56,7 @@ test("the opening moves nothing, a press moves both, and what is told, saved and
   assert.ok(one.now.him.at > start.him.at && one.now.women[0].at > start.women[0].at);
   assert.deepEqual([one.ahead.him.at, one.ahead.women[0].at], [one.beat.him, one.beat.women[0].pct]);
   assert.deepEqual([one.now.him.at, one.now.women[0].at], [one.beat.him, one.beat.women[0].pct]);
-  assert.match(one.now.last.line, /^Her \+\d+.*Him \+\d+\.$/);
+  assert.match(one.now.last.line, /^Her \+\d+.*You \+\d+\.$/);
   assert.equal(nightOf(world, { ...one.scene, ended: true }), null);
   // Kissing before a position is picked is only warming up.
   const kiss = play(world, sceneOf(), "Kiss her", { closeness: "close", pace: "steady" });
@@ -87,6 +87,28 @@ test("how long he lasts: by how attractive she is and his stage, closeness, pace
   const OLD = "1970-01-01";
   assert.equal(rise({ played: 1, born: OLD }), rise({ played: 1, profile: { attraction: 9 } }));
   assert.equal(rise({ born: OLD }), rise({}));
+});
+
+test("The Grip brings them both on by its setting, only in a position of sex, and moves no beat already played", () => {
+  const gripped = (setting) => worldOf({ names: [PLAIN], powers: [{ name: "The Grip", settings: "Off, Low, Slow waves, Flutter, Hold, Something else", setting }] }), scene = () => sceneOf({ with: [PLAIN] });
+  const rises = (setting, how = {}) => { const { now, beat } = play(gripped(setting), scene(), "Go on", { ...AT, ...how }); return { him: now.last.him, her: now.last.her, why: now.last.why.her, beat }; };
+  const off = rises("Off");
+  for (const [setting, him, her] of [["Low", 1.15, 1.15], ["Slow waves", 1.25, 1.45], ["Flutter", 1.45, 1.25], ["Hold", 1.5, 1.5], ["Something else", 1.15, 1.15]]) {
+    const now = rises(setting);
+    near(now.him, off.him * him); near(now.her, off.her * her);
+    assert.ok(now.why.includes("The Grip"), setting);
+  }
+  // Nothing before a position is picked.
+  const kiss = (setting) => play(gripped(setting), scene(), "Kiss her", { closeness: "close", pace: "steady" }).now;
+  assert.deepEqual([kiss("Hold").him.at, kiss("Hold").women[0].at], [kiss("Off").him.at, kiss("Off").women[0].at]);
+  // Switched halfway: what was played stays as it was played, and the next one goes by the new setting.
+  const after = play(gripped("Off"), scene(), "Go on", AT).scene, bars = (setting) => { const now = nightOf(gripped(setting), after); return [now.him.at, now.women[0].at]; };
+  assert.deepEqual(bars("Hold"), bars("Off"));
+  // A beat from before the setting was kept on it counts as it did: his bar alone.
+  const old = { ...after, beats: after.beats.map((beat) => { const { grip: _set, ...how } = beat.how || {}; return { ...beat, how }; }) }, seen = (setting) => { const now = nightOf(gripped(setting), old); return [now.him.at, now.women[0].at]; };
+  assert.ok(seen("Hold")[0] > seen("Off")[0]);
+  assert.equal(seen("Hold")[1], seen("Off")[1]);
+  assert.deepEqual(seen("Hold"), seen("Low"));
 });
 
 test("he always gets two presses in a round, and a 10/10 has him further on from the start", () => {
@@ -228,7 +250,7 @@ test("what he gave her is worth more the first time it comes out, on another nig
   assert.equal(two.now.tension.at, 19 + 5 + 7);
   assert.ok(one.now.last.her >= play(world, sceneOf(), "Go on", AT).now.last.her + 10);
   const kept = nightKeeps(world, two.scene);
-  assert.equal(play(kept, sceneOf({ id: "s2" }), move, AT).now.last.why.her[0], "she likes what he gave her");
+  assert.equal(play(kept, sceneOf({ id: "s2" }), move, AT).now.last.why.her[0], "she likes what you gave her");
 });
 
 test("The Creamer: by pace, half on Low, nothing when Off, and its stages", () => {
@@ -319,7 +341,7 @@ test("ready again: two beats, one where she is a 9, sooner with the powers that 
   assert.deepEqual([wash.now.him.at, wash.now.women[0].at, wash.now.fill, wash.now.load], [done.now.him.at, done.now.women[0].at, done.now.fill, done.now.load]);
   const slow = (powers) => many(worldOf({ powers }), sceneOf(), [["Go on", AT]]).now;
   assert.ok(slow([{ name: "Slow Time" }]).him.at < slow([]).him.at);
-  assert.ok(slow([{ name: "Slow Time" }]).last.why.him.includes("Slow Time makes him last"));
+  assert.ok(slow([{ name: "Slow Time" }]).last.why.him.includes("Slow Time makes you last"));
 });
 
 test("a shower as her own turn has it (time together, no contact) clears what it should, for one and for several, and taken back it hasn't", () => {
