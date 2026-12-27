@@ -63,27 +63,38 @@ Not seen in the browser: a supply route opened by a governor, a region's card, F
 
 - **Plots** open one by one from a town on, each at about a quarter more people than the one before (`PLOT_DIALS`). A town had 19 at once and then nothing for
   years; now it begins with 10 and has 28 as it becomes a city, 48 as a world and 61 as a homeworld. The colony's card says at how many people the next opens.
-- **Growth** is slower above a town: children are 85%, 70% and 50% of what they were in a city, a world and a homeworld (`PEOPLE_DIALS.slower`).
-- **Needs** of big places are higher, up to three times for a homeworld (`ECONOMY_DIALS.needs`).
+- **Growth** is slower above a town: children are 55%, 42% and 32% of what they were in a city, a world and a homeworld (`PEOPLE_DIALS.slower`).
+- **Needs** of big places are higher, up to three times for a homeworld (`ECONOMY_DIALS.needs`). How they were set: "Each line matters" below.
 - **What a governor builds** is a mix. A world called a Factory still has most Works, 18 of 61 plots where it had 28.
 
-`scripts/space-age/play-money.mjs --who=steady,all --years=65`. The first colony on Mars reaches:
+By `long-game.mjs` on `space/one-map` `371a65c5a` with the numbers of today, the first colony is a city in July 2028, a world in January 2047 and a homeworld (a billion people) in
+**July 2066** for the careful player; July 2030, July 2046 and January 2063 where governors do it all. The pick, as the owner was told, is about 2065. The script looks twice a year by then.
+`PEOPLE_DIALS.slower` moves it most: 0.1 less on each of the three is about three years later.
 
-| | Steady | All-in |
+# Each line matters
+
+Before this metal never ran short after 2023, food never after 2030, and fuel for thirty years on end. Now, with one skip after another for a hundred years:
+
+| Less made than needed, for a tenth of his people or more | Careful | Governors do it all |
 | --- | --- | --- |
-| City (50,000) | June 2028 | October 2026 |
-| World (10m) | August 2048 | March 2042 |
-| Homeworld (1bn) | August 2066 | August 2058 |
+| Food | 2018 to 2021, 2028, 2065, 2092 to 2093 | 2018 to 2023, 2030, 2064, 2093 |
+| Metal | 2018 to 2021, 2069 | 2018 to 2022, 2089, 2091 |
+| Fuel | 2018, 2069 | 2018, 2056, 2090 to 2091, 2093 |
+| Power | 2018 to 2021 | 2018 to 2022 |
 
-All colonies together, before the change and now:
+After the first years every one of them is put right within two years. Hardly anybody goes without meanwhile, as what is in store lasts that long. Power is each colony's own: some small place is
+short of it in most years up to 2056, and mends it. Food is short as the first worlds become homeworlds, metal and fuel as the next ones do.
 
-| Year | Steady, before | Steady, now | All-in, before | All-in, now |
-| --- | --- | --- | --- | --- |
-| 2040 | 1.9m | 2.2m | 30.9m | 10.3m |
-| 2050 | 43.9m | 31.9m | 2.1bn | 239m |
-| 2060 | 3.0bn | 661m | 53bn | 4.1bn |
-| 2070 | 89bn | 11bn | 389bn | 45bn |
+What it took:
 
-"Before" is from before factions, other countries' bases and warp from star to star were joined, so not all of the difference is these numbers.
+- **Needs** (`ECONOMY_DIALS.needs`), camp to homeworld, in districts: food 1, 1, 2, 9, 27, 55; metal 0.5, 1, 2, 8, 25, 43; fuel 0.5, 0.5, 1, 4, 8, 13; power 1, 1, 2, 5, 10.5, 17. A colony on several
+  lands needs as many times over, which came from "Build the galaxy map" and stays. Works make a fifth of a mine's metal, not half (`lines.js`), and a district takes twice the metal.
+- **A mine takes no metal**, so that whoever has none can always begin.
+- **Governors stop building what there is plenty of** (`plenty`, a fifth more than is needed) unless it is what the place is for, and count what is on its way at every other colony, so that forty of
+  them don't all build the same (`spare`, `soon`).
+- **With every plot built on, they give up what there is too much of for what runs short**, one at a time: `spareIn` in `economy.js`. What goes must leave a little more than is needed (`leaves`), and
+  what the place is for keeps a fifth of its plots (`keeps`). By hand, the colony's card points at the same plot and says why.
+- **Once goods go from star to star at no cost, each world makes what it is rich in**: they look at everything in reach of one store (`sharedFlows`), where each star used to farm and dig for itself on
+  poor ground, and lived short for good.
 
-A homeworld comes at about 2065 for a steady player, as the owner was told. With `slower` at 0.9, 0.8, 0.6 it is July 2063; at 0.7, 0.5, 0.3 it is October 2076.
+To look again: `node scripts/space-age/long-game.mjs --who=steady` (or `governors`, `all`), the lines "made is less than is needed". `play-money.mjs` says for each year how many of each were begun.
