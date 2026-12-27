@@ -72,6 +72,17 @@ export const besideNeck = ({ joints, meta }, { pos, si, sw }) => {
   }
   return to;
 };
+/** A thin strap over the round top of a shoulder follows the skin beside it as much as the skin under it, and so went in there, with a gap in it to be seen. What lies lower on the skin than it was made
+    comes back up to a little over that, with what is sewn to it, `CLEAR` metres at most. Its turned-in edges stay in the skin as they were made. (Beside the neck and on the shoulders only.) */
+const CLEAR = .0036;
+const high = (tie, i, P, B, N) => { let near = 9, h = 0; const o = i * 3; for (let j = tie.start[i]; j < tie.start[i + 1]; j++) { const p = tie.ix[j] * 3, a = P[o] - B[p], b = P[o + 1] - B[p + 1], c = P[o + 2] - B[p + 2], l = a * a + b * b + c * c; if (l < near) { near = l; h = p; } } return [(P[o] - B[h]) * N[h] + (P[o + 1] - B[h + 1]) * N[h + 1] + (P[o + 2] - B[h + 2]) * N[h + 2], h]; };
+export const strapsUp = (figure, tie, data, to) => {
+  const { data: d, pos: B, nor: N } = figure, at = d.meta.bones.indexOf("neck01") * 6, { ids, was } = data.straps ??= (() => { const root = d.joints.subarray(at, at + 3), ids = [], was = []; for (let i = 0; i < data.pos.length / 3; i++) { const y = data.pos[i * 3 + 1] - root[1], x = Math.abs(data.pos[i * 3]); if (y < -.07 || y > .05 || x < .05 || x > .19 || tie.start[i] === tie.start[i + 1]) continue; ids.push(i); const h = high(tie, i, data.pos, d.pos, figure.restNor)[0]; was.push(h > 0 ? Math.min(CLEAR, h + .0018) : h); } return { ids, was }; })();
+  if (!ids.length) return; for (let turn = 0; turn < 2; turn++) {   // (twice: on the round of the shoulder what comes up has other skin nearest)
+    const up = new Float32Array(to.length / 3), way = new Int32Array(ids.length); ids.forEach((i, k) => { const [h, p] = high(tie, i, to, B, N); way[k] = p; up[i] = Math.max(0, was[k] - h); });
+    if (tie.beside && !turn) for (let t = 0, { start, to: J } = tie.beside; t < 3; t++) { const next = new Float32Array(ids.length); ids.forEach((i, k) => { let v = 0; const c = start[i + 1] - start[i]; for (let j = start[i]; j < start[i + 1]; j++) v += up[J[j]]; next[k] = c ? Math.max(up[i], v / c) : up[i]; }); ids.forEach((i, k) => { up[i] = next[k]; }); }
+    ids.forEach((i, k) => { for (let c = 0; c < 3; c++) to[i * 3 + c] += N[way[k] + c] * up[i]; }); }
+};
 /** A collar that is turned over was made with its edge half a centimetre off the shirt, and from in front one looked in under it, into the dark. Here its edge goes down on to the shirt, once for each garment (its `pos` is
     changed); it goes with the shirt from then on (`behind`, figure.js). What hangs further off stands by itself: the fold, or a hood. So does a tie, `part` 1. `tri`: its triangles, by points. */
 const EDGE = [.0022, .012], WIDE = [.08, .30], INTO = -.2, LOW = .7;   // (metres. How far off an edge is that is brought down: nearer, it lies on it already or is sewn to it. Only what goes round the neck is that wide: a strip down the front is less, and a hood is more. The turned-in side of the edge goes into the shirt by a fifth of what it stood off, and the edge itself comes down to so much of it)

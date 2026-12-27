@@ -162,7 +162,8 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
             for k in range(3): cor[(gi[t[k]],gi[t[(k+1)%3]])]=(t[k],t[(k+1)%3])
         full=normals(P,gt); hr=[]; ft=cKDTree(V); fn=normals(V,F_)
         for r in loops(gt):
-            n=len(r); p=P[r]; nn=full[r]; tg=np.roll(p,-1,0)-np.roll(p,1,0); tg/=np.maximum(np.linalg.norm(tg,axis=1,keepdims=True),1e-9); inw=np.cross(nn,tg); inw/=np.maximum(np.linalg.norm(inw,axis=1,keepdims=True),1e-9)
+            n=len(r); p=P[r]; nn=np.where(np.array([[full[r[k]]@(full[r[k-1]]+full[r[(k+1)%n]])] for k in range(n)])<1.2,np.roll(full[r],1,0)+np.roll(full[r],-1,0),full[r]); nn/=np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-9); tg=np.roll(p,-1,0)-np.roll(p,1,0); tg/=np.maximum(np.linalg.norm(tg,axis=1,keepdims=True),1e-9); inw=np.cross(nn,tg); inw/=np.maximum(np.linalg.norm(inw,axis=1,keepdims=True),1e-9)
+            # (nn: which way is out at the edge. Where one point of it is on a tiny folded triangle its neighbours say so, or the strip would come through as a dark nick)
             _,j0=ft.query(p+inw*hem); deep=V[j0]-fn[j0]*(thick*1.5+(.0028 if NEW else .0012))
             if NEW:   # behind the thin mesh that is drawn, not only behind the fine cloth it was made from
                 sl=Rays((P,gt)); X_=p+inw*hem; h_=sl.run(X_+nn*.012,-nn)[1]; g_=h_<.030; deep[g_]=(X_+nn*.012-nn*(h_[:,None]+thick*1.5+.0028))[g_]
@@ -187,7 +188,7 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
         b=len(pos); c=len(V_); pos=np.concatenate([pos,ep['V']]); V_=np.concatenate([V_,b+np.arange(len(ep['V']))]); U=np.concatenate([U,ep.get('uv',np.full((len(ep['V']),2),.0005))]); PT=np.concatenate([PT,np.full(len(ep['V']),ep.get('part',2))]); I=np.concatenate([I,ep['F']+c]); I2=np.concatenate([I2,ep['F']+c]) if ep.get('light') else I2
     slot_=(meta or {}).get('slot'); GW=None
     if slot_ not in('shoes','under') or follows is not None:   # which bones every point follows; what was added goes with the cloth beside it, a hem with the cloth before it
-        fw=follow(who,V,F_,slot_,sleeve,**(follows or {})); GW=np.zeros((len(pos),fw.shape[1])); GW[:len(gsrc)]=fw[gsrc]
+        fw=follow(who,V,F_,slot_,sleeve,**(follows or (dict(hangs=True) if (meta or {}).get('falls') else {}))); GW=np.zeros((len(pos),fw.shape[1])); GW[:len(gsrc)]=fw[gsrc]
         if hem and behind: bh_=np.concatenate(behind).astype(int); GW[bh_[:,0]]=(GW[bh_[:,1:4]]*(bh_[:,4:]/255.)[...,None]).sum(1)
         b=len(P)+(sum(2*len(r) for r in loops(gi[low])) if hem else 0)
         for ep in extra_parts: 

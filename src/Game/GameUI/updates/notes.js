@@ -267,16 +267,17 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // SceneMaker/js/people/figure.js (rests), tools/scene-maker-clothes (docs/integration/looks-130/loose-tee.md).
+  // SceneMaker/js/people/figure.js (rests), tools/scene-maker-clothes (docs/integration/looks-130/loose-clothes.md).
   {
     id: "2026-12-loose-tshirt",
     kind: "minor",
     date: "2026-12-26",
     banners: [{
-      title: "A T-shirt that hangs like one",
+      title: "Clothes that hang like clothes",
       items: [
-        "Her T-shirt hangs like real cloth now: it falls from her chest and shoulders, with real folds, instead of going in under them.",
-        "When she sits down, it lies across her lap, over whatever she wears below.",
+        "Her T-shirt, shirt, jumper, camisole and dress, and his T-shirt and hoodie, hang like real cloth now. They fall from the chest and shoulders, with real folds.",
+        "When somebody sits down, their top lies across their lap, over whatever they wear below.",
+        "A loose top stays neat under a jacket.",
         "With her arms folded, you no longer see where her arm ends inside the sleeve.",
       ],
     }],

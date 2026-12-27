@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import { above, endAt, hidden, inside, intoBoot, pairUp, rims } from "./layers.js";
+import test from "node:test"; import assert from "node:assert/strict"; import { above, easeOut, endAt, hidden, inside, intoBoot, movesWith, pairUp, rims } from "./layers.js";
 // A square sheet of cloth a hand wide, facing +z, at a depth; its points 1 cm apart.
 const sheet = (z, half = .10, step = .01) => { const n = Math.round(half * 2 / step) + 1, pos = [], nor = [], tri = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { pos.push(-half + i * step, -half + j * step, z); nor.push(0, 0, 1); if (i && j) { const a = j * n + i; tri.push(a - n - 1, a - n, a, a - n - 1, a, a - 1); } } const s = { pos: Float32Array.from(pos), nor: Float32Array.from(nor), tri: Uint32Array.from(tri), n }; s.rims = rims(s.pos, s.tri); return s; };
 test("how far a point is from the open edge", () => { const s = sheet(0), mid = (s.n * s.n - 1) / 2; assert.ok(Math.abs(s.rims[mid] - .08) < 1e-6 || s.rims[mid] >= .079); assert.equal(s.rims[0], 0); assert.ok(Math.abs(s.rims[s.n * 10 + 3] - .03) < 1e-6); });
@@ -32,4 +32,11 @@ test("trousers in a long boot end inside it", () => {
 
 test("a shirt's collar comes up on to a waistcoat", () => {
   const pos = Float32Array.from([0, 0, -.01, 0, 0, .05]), P = [0, 0, 0], N = [0, 0, 1]; assert.ok(above({ over: [0, 0, 1, 0], sure: [1, 1] }, pos, P, N)); assert.ok(pos[2] > 0 && Math.abs(pos[5] - .05) < 1e-6);
+});
+test("under a jacket a loose top goes in level, what looks out below goes in with it less and less, and it moves as the jacket does", () => {
+  const inner = sheet(.02, .16), outer = sheet(0), n = inner.n, at = (y) => Math.round((y + .16) / .01) * n + (n - 1) / 2; for (let i = 0; i < outer.pos.length / 3; i++) { const a = Math.max(0, -.07 - outer.pos[i * 3 + 1]) / .05; outer.nor.set([0, -a, Math.sqrt(1 - a * a)], i * 3); outer.pos[i * 3 + 2] = .05 * (Math.sqrt(1 - a * a) - 1); }   // (its hem is rounded under)
+  const p = pairUp(inner, outer), pos = inner.pos.slice(); inside(p, pos, outer.pos, outer.nor); easeOut(p, inner, inner.pos, pos, 9); const gone = (y) => .02 - pos[at(y) * 3 + 2];
+  for (let i = 0; i < pos.length; i += 3) assert.ok(Math.abs(pos[i + 1] - inner.pos[i + 1]) < 1e-6, "nothing goes up or down"); assert.ok(gone(-.05) > .02 && gone(-.12) > .008 && gone(-.16) < gone(-.12)); for (let y = -.16; y < 0; y += .01) assert.ok(Math.abs(gone(y + .01) - gone(y)) < .012, `a step at ${y.toFixed(2)}`);
+  const all = (n_, list) => { const I = new Uint8Array(n_ * 4), W = new Uint8Array(n_ * 4); for (let i = 0; i < n_; i++) list.forEach(([b, w], c) => { I[i * 4 + c] = b; W[i * 4 + c] = w; }); return { I, W }; }, m = all(pos.length / 3, [[1, 200], [2, 55]]), o = all(outer.pos.length / 3, [[3, 100], [4, 90], [5, 65]]), was = m.W.slice(), led = movesWith(p, inner, m, o, 9, [[4, 3]]);
+  const share = (y, b) => { let s = 0; for (let c = 0; c < 4; c++) if (led.I[at(y) * 4 + c] === b) s += led.W[at(y) * 4 + c]; return s; }; assert.ok(share(-.05, 3) > 180 && share(-.05, 4) === 0 && share(-.05, 1) === 0); assert.ok(share(-.16, 1) > 30 && share(-.16, 3) > 30); assert.deepEqual(m.W, was, "its own bones stay as they were"); for (let i = 0; i < led.W.length; i += 4) assert.equal(led.W[i] + led.W[i + 1] + led.W[i + 2] + led.W[i + 3], 255);
 });
