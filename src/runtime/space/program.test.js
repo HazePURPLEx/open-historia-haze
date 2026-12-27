@@ -7,7 +7,8 @@ import { personStatValue } from "../person.js";
 import { applyScienceOps } from "../science.js";
 import { techAtWork } from "../techAtWork.js";
 import { baseOn, normalizeSpace, satellitesOn } from "./atWork.js";
-import { craftOn, enginesOf, happened, monthOn, needsFor, settleSpace, sitesFor, spaceAYear, spaceMarkers, supplyOf, waysTo, wayOf, withAdded, withBase, withCraft, withHomeward, withSatellites, withSite, withSpaceBusiness, withStoryBase, withStoryJob } from "./program.js";
+import { craftOn, enginesOf, happened, lift, monthOn, needsFor, priceOf, settleSpace, sitesFor, spaceAYear, spaceMarkers, supplyOf, waysTo, wayOf, withAdded, withBase, withCraft, withHomeward, withSatellites, withSite, withSpaceBusiness, withStoryBase, withStoryJob } from "./program.js";
+import { launchSaves } from "./launchSite.js";
 import { spaceChanged } from "./age/whatHappened.js";
 import { PLACE_KEYS, SPACE_TECHS } from "./places.js";
 
@@ -26,13 +27,13 @@ const run = (from, start, end, step) => { let at = start, next = from; while (at
 test("anybody with the money can put a satellite up today, and it is on the map once, from where rockets are hired", () => {
   const before = world({ money: 4e6 }), done = withSatellites(before, HIM, { job: "internet", many: 1, name: "Red Kite" }, when);
   const after = ok(done);
-  assert.ok(done.cost > 1.5e6 && done.cost < 1.6e6); assert.equal(fortuneOf(after, HIM), 4e6 - done.cost);
+  assert.ok(done.cost > 1.3e6 && done.cost < 1.4e6, "a fifth off the ride, from Florida"); assert.equal(fortuneOf(after, HIM), 4e6 - done.cost);
   assert.deepEqual(after.strikes.map(({ id, weapon, from, eventId, date }) => [id, weapon, from.name, eventId, date]), [["his-launch:red-kite", "rocket launch", "Cape Canaveral", "", DAY]]);
   assert.deepEqual(satellitesOn(after, DAY), { internet: 1, watch: 0, phones: 0, weather: 0 });
   assert.ok(personStatValue(after, "publicProfile") > 5, "his first is news"); assert.deepEqual([before.strikes, before.hisSpace], [undefined, undefined]);
   const twice = ok(withSatellites(after, HIM, { job: "watch", name: "Red Kite" }, when));
   assert.equal(normalizeSpace(twice.hisSpace).craft[1].name, "Red Kite 2"); assert.equal(personStatValue(twice, "publicProfile"), personStatValue(after, "publicProfile"));
-  assert.match(withSatellites(twice, HIM, {}, when).problem, /costs £1,\d+,000, and you have £\d+,000/);
+  assert.match(withSatellites(twice, HIM, {}, when).problem, /costs £1,\d+,000, and you have £[\d,]+/);
 });
 
 test("what each kind of satellite does is in the sums the game already had", () => {
@@ -135,4 +136,14 @@ test("a satellite that watches shows how strong an army really is, and nothing w
   const { seenFromAbove, seenSaid } = await import("./seen.js"), bare = { ...world(), forces: { Libya: { size: 49.08, quality: 25, reach: 3, condition: 47.2, called: 22.5 } } };
   assert.equal(seenFromAbove(bare, "Libya", DAY), null); const up = ok(withSatellites(bare, HIM, { job: "watch" }, when));
   assert.equal(seenSaid(seenFromAbove(up, "Libya", DAY)), "49,100 soldiers and 22,500 called up, 25 out of 100 for skill and weapons, 47% fresh."); assert.equal(seenFromAbove(up, "", DAY), null); assert.ok(seenFromAbove(up, "France", DAY).soldiers);
+});
+
+test("his own land is a launch site, and the nearer the equator it is, the less every launch costs", () => {
+  const land = { id: "p1", name: "Quito Field", category: "Properties", lng: -78.5, lat: -0.2 }, his = { ...world({ found: ["Rocketry"] }), character: { settings: { fortuneStat: "fortune" }, possessions: [land] } };
+  const [own] = sitesFor(his, HIM, "United Kingdom"); assert.deepEqual([own.name, own.own, own.price], ["Quito Field", true, 0]);
+  const from = (lat) => ({ ...his, hisSpace: { on: DAY, site: { name: "Here", lng: 0, lat, own: true } } }), costs = (lat) => [priceOf.satellites(from(lat), 10, DAY), lift(from(lat), "mars", 3, DAY)];
+  assert.deepEqual([0, 28.49, 45.96, 69.29, 85].map((lat) => launchSaves({ lat })), [0.25, 0.2, 0.13, 0, 0]);
+  assert.deepEqual([launchSaves(null), launchSaves({ lat: -28.49 })], [0, 0.2]);
+  const [north, south] = [costs(80), costs(0)]; assert.equal(south[1], north[1] * 0.75); assert.ok(south[0] < north[0]);
+  assert.deepEqual(costs(80), [priceOf.satellites({ ...his, hisSpace: undefined }, 10, DAY), lift({ ...his, hisSpace: undefined }, "mars", 3, DAY)], "no launch costs more than it did");
 });

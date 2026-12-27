@@ -1,0 +1,58 @@
+/*! Open Historia — one land of a world, and the list of them all © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// What each is good for, who is there, and everything he can do in it: build a base, send an Ark, go down to what he has. Whose it is and where it is
+// are settled.js's and lands.js's; the map draws them (`spotsSeen`), and a press on one there or here is the same `at.spot`.
+import React, { useMemo, useState } from "react";
+import { useCountryDisplayName } from "../../runtime/polityNames.js";
+import { storySpace } from "../../runtime/space/atWork.js";
+import { placeAt, placeSaid } from "../../runtime/space/places.js";
+import { fleetsOf } from "../../runtime/space/age/fleets.js";
+import { starOf } from "../../runtime/space/age/stars.js";
+import { hasMap, landAt, landsOn } from "../../runtime/space/age/lands.js";
+import { holderOf, homeAt, othersOn, spotsSeen } from "../../runtime/space/age/settled.js";
+import { GOODS } from "../../runtime/space/age/spots.js";
+import { BasesHere, GoodFor, NewBase } from "./Bases.jsx";
+import { peopleSaid } from "./colonySaid.js";
+import { daySaid } from "./spaceView.js";
+import { SendHere } from "./stars/SendHere.jsx";
+
+const NEAR_SAID = { ice: "Beside the ice.", crater: "Beside a great crater.", canyon: "Above a canyon.", mountain: "Under a mountain.", shore: "By a shore.", plain: "Open, level land." };
+const Country = ({ code }) => { const name = useCountryDisplayName(code); return <span data-no-translate="">{name || code}</span>; };
+const whole = (place) => (["jupiter", "saturn", "uranus", "neptune", "ceres"].includes(place) ? placeAt(place).lands.replace(/^.*, /, "") : placeSaid(place));
+
+// Folded, those somebody else is in and a few that are free (his own stand above it, YoursHere in Bases.jsx); or every one, his first.
+const FEW = 8;
+export function LandsList({ place, world, when, go }) {
+  const { date } = when, [all, setAll] = useState(false), rows = useMemo(() => { const rank = (one) => (one.his.length ? 0 : one.others.length ? 1 : 2); return spotsSeen(world, place, date).filter((one) => one.id).sort((a, b) => rank(a) - rank(b) || b.people - a.people); }, [world, place, date]), others = rows.filter((one) => !one.his.length), shown = all ? rows : others.slice(0, Math.max(FEW, others.filter((one) => one.others.length).length));
+  if (rows.length < 2) return null;
+  return <article>
+    <small>{hasMap(place) ? `Its ${rows.length} regions` : "Where to come down"}</small>
+    {shown.map((one) => <button type="button" className="oh-win-row" key={one.id} data-his={one.his.length ? "" : undefined} onClick={() => go({ spot: one.id })}><span>{one.name}{one.his.length > 0 ? <i>{one.people ? <><span data-no-translate="">{one.his[0].name}</span>, {peopleSaid(one.people)}</> : <>Yours, on its way</>}</i> : one.holder.name ? <i><Country code={one.holder.name} /></i> : null}</span><em>{GOODS[one.good].name}</em></button>)}
+    {rows.length > shown.length || all ? <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${rows.length}`}</button> : null}
+  </article>;
+}
+
+// A base of somebody else's.
+const Theirs = ({ one }) => <article>
+  <small><Country code={one.owner} /></small><h3 data-no-translate="">{one.name}</h3>
+  {one.note && <p data-no-translate="">{one.note}</p>}
+  {one.from && <div className="oh-space-line"><span>There since</span><b data-no-translate="">{daySaid(one.from)}</b></div>}
+  {one.faint && <p className="oh-space-under">Nobody works there now.</p>}
+</article>;
+// (Those that stand in no land have no other place to be shown.)
+export const TheirsHere = ({ place, land = "", world, player }) => { const run = new Set(storySpace(world, player).map(({ marker }) => marker.id || marker.name)); return othersOn(world, place).filter((one) => one.land === land && !run.has(one.id)).map((one) => <Theirs key={one.id} one={one} />); };
+
+export function LandCard({ place, land: id, world, player, when, said, go, map, onTree }) {
+  const { date } = when, land = landAt(place, id), home = homeAt(world, place, id), star = Boolean(starOf(place)), holder = holderOf(world, place, id, date), shared = { place, land: id, world, player, when, said, go, map, onTree };
+  return <>
+    <article>
+      <button type="button" className="oh-win-quiet" onClick={() => go({ spot: "" })}>‹ All of {whole(place)}</button>
+      {place !== "venus" && <p>{NEAR_SAID[land.near]}</p>}
+      <div className="oh-space-line"><span>Whose it is</span><b>{holder.kind === "his" ? "Yours" : holder.kind ? <Country code={holder.name} /> : home ? "Yours soon" : "Nobody's yet"}</b></div>
+      <GoodFor land={land} />
+    </article>
+    <BasesHere {...shared} />
+    <TheirsHere place={place} land={id} world={world} player={player} />
+    {!home && !star && <NewBase {...shared} />}
+    {(star || fleetsOf(world).length > 0) && <SendHere {...shared} />}
+  </>;
+}

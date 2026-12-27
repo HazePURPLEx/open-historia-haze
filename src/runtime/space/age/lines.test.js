@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { addGameDays } from "../../gameDates.js";
 import { PLACE_KEYS } from "../places.js";
-import { monthOn, settleSpace } from "../program.js";
-import { withColony } from "./colony.js";
+import { settleSpace } from "../program.js";
+import { coloniesOf, withColony } from "./colony.js";
 import { LINE_DIALS } from "./dials.js";
 import { barsAt, goodAt, LINE_STAGES, LINES, richOf, richSaid, sortOf } from "./lines.js";
 import { NOVA } from "./novaWorld.js";
@@ -49,17 +49,20 @@ test("a star is as good as the best of its worlds, and what nobody can land on i
   for (const key of ["orbit", "earth", "", undefined, "nowhere", "p:trappist-1:99"]) assert.equal(richOf(key), null, key);
 });
 
-test("no bar is shown for what isn't counted: there is none at all until the economy is in", () => {
-  const world = older(); for (const key of ["mars", "moon", "sun", "trappist-1", "1", 1, "", undefined]) { assert.equal(barsAt(world, key, DAY), null); assert.equal(barsAt(undefined, key, DAY), null); }
+test("a bar is there only where something of his is, and is the same for one colony, its world and its star", () => {
+  const world = older(); for (const key of ["moon", "trappist-1", "2", 2, "", undefined]) { assert.equal(barsAt(world, key, DAY), null, String(key)); assert.equal(barsAt(undefined, key, DAY), null); }
+  const bars = barsAt(world, "mars", DAY); assert.deepEqual(bars.map((one) => one.name), ["People", "Building", "Ships", "Energy"]); for (const key of ["sun", "colony-1"]) assert.deepEqual(barsAt(world, key, DAY), bars);
   assert.deepEqual([[0, 0], [5, 0], [0, 5], [5, 5], [10, 5]].map(([made, need]) => barsAt({}, "x", DAY, [{ key: "a", name: "A", sum: () => ({ made, need }) }])[0].has), [0, 1, -1, 0, 0.5]);
 });
 
 test("one more line and one more stage are one entry each, and an older save opens with them and plays on the same", () => {
   const save = JSON.stringify(older()), world = JSON.parse(save);
-  assert.deepEqual(barsAt(world, "mars", DAY, MORE), [{ key: "joy", name: "Joy", made: 30, need: 40, has: -0.25 }]); assert.equal(barsAt(world, "moon", DAY, MORE), null);
+  const joy = [{ key: "joy", name: "Joy", made: 30, need: 40, has: -0.25 }], more = (now) => barsAt(now, "mars", DAY, MORE).slice(4); assert.deepEqual(more(world), joy); assert.equal(barsAt(world, "moon", DAY, MORE), null);
+  // (One made by a district it names, as the four are.)
+  assert.ok(barsAt(world, "mars", DAY, [Object.freeze({ key: "joy", name: "Joy", goods: ["Songs"], opens: [""], from: { park: 1 } })])[0].made === 0);
   assert.deepEqual([richOf("venus", MORE).joy, richOf("mars", MORE).joy], [R, F], "fair where nothing is said"); assert.equal(richOf("sun", MORE).joy, R);
   assert.deepEqual(STAGES.map((_, at) => goodAt(LINES[0], at)), ["Crops", "Hydroponics", "Cultured food", "Replicated food", "Replicated food"]); assert.equal(goodAt(MORE[4], 3), "Songs");
-  // Nothing of a line is in the save, so there is nothing in it to mend: read, it is as it was, and a year on nothing has the lines' names in it.
-  assert.equal(JSON.stringify(world), save); const { world: later } = settleSpace(world, HIM, DAY, addGameDays(DAY, 365)); assert.ok(monthOn(later, addGameDays(DAY, 365)).length); assert.deepEqual(barsAt(later, "mars", DAY, MORE), barsAt(world, "mars", DAY, MORE));
+  // Read, it is as it was; and what is kept of a line is a number under its key, so one more needs nothing mended.
+  assert.equal(JSON.stringify(world), save); const { world: later } = settleSpace(world, HIM, DAY, addGameDays(DAY, 365)); assert.ok(coloniesOf(later)[0].people >= coloniesOf(world)[0].people); assert.deepEqual(more(later), joy);
   assert.doesNotMatch(JSON.stringify(later.hisSpace), /"(people|building|ships|energy|joy)":\{/);
 });

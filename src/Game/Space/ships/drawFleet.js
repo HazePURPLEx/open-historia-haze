@@ -1,5 +1,5 @@
 /*! Open Historia — a fleet put on a flat canvas © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The planets (skyScene.js) and the Political map (FleetsOver.jsx) both lay his ships on with this: the pictures are ships/pictures.js's, who is where
+// The one map (zoom/shipsOn.js) and the Political map (FleetsOver.jsx) both lay his ships on with this: the pictures are ships/pictures.js's, who is where
 // is formation.js's. Pure but for the canvas it is given.
 import { seatOn } from "./formation.js";
 

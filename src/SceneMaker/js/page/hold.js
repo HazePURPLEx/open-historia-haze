@@ -49,7 +49,7 @@ export const createHold = (app) => {
       s.part === "head" && el("div", { class: "group" }, el("h3", {}, "Looks"), choice("Where they look", app.LOOKS.map((f) => [f.key, f.label]), () => mover.get(s.who, "head", "look"), (k) => app.act(() => mover.set(s.who, "head", "look", k)), { cls: "chips" })),
       s.part === "body" && el("div", { class: "pair" }, button("Turn left", () => app.act(() => mover.turn(-15, "yaw", s.who, "body"), { same: "turn" }), { icon: "turnL" }), button("Turn right", () => app.act(() => mover.turn(15, "yaw", s.who, "body"), { same: "turn" }), { icon: "turnR" })),
       sliders.length > 0 && el("div", { class: "group" }, sliders),
-      el("div", { class: "pair" }, (hand || s.part === "head") && button("Join to\u2026", () => app.openTool("together", { tab: "join", who: s.who, part: hand ? of : null })), s.part === "body" ? button("Ready poses", () => app.openTool("pose", { who: s.who })) : button("Relax", () => app.act(() => mover.reset(s.who, of)))),
+      el("div", { class: "pair" }, (hand || s.part === "head") && button("Join to\u2026", () => app.openTool("together", { tab: "join", who: s.who, part: hand ? of : null })), s.part === "head" && button("Change the face", () => app.openTool("face", { who: s.who })), s.part === "body" ? button("Ready poses", () => app.openTool("pose", { who: s.who })) : button("Relax", () => app.act(() => mover.reset(s.who, of)))),
     );
     menu.hidden = false; menu.setAttribute("aria-label", partName(app, s.who, s.part)); app.layout(); moved = true; if (!app.narrow) beside();
   };

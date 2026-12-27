@@ -8,13 +8,13 @@
 // ground low and the bright ground high, spread as Mars's heights are, so that the same numbers bring the same amount of sea. Pure but for loadMaps.
 import { placeAt } from "../../../runtime/space/places.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
+import { SEA_DRY, seaLevel } from "../../../runtime/space/age/madeGround.js";
 import { SKIN, skinOf } from "../globes.js";
 
-export const LOWEST = -8000, STEP = 8, SEA_DRY = -9900;
+export { SEA_DRY, seaLevel };
+export const LOWEST = -8000, STEP = 8;
 export const heightAt = (red, green) => LOWEST + STEP * (red * 16 + green / 17);
 const heightTo = (metres) => { const n = Math.max(0, Math.min(4095, Math.round((metres - LOWEST) / STEP))); return [n >> 4, (n & 15) * 17]; };
-// How high the sea stands, by the water it has (0 to 1): none until there is a little, then the lowest ground first.
-export const seaLevel = (water) => (water < 0.12 ? SEA_DRY : -6900 + 5000 * Math.min(1, Math.max(0, (water - 0.12) / 0.8)) ** 0.62);
 
 // Which skin a place wears: of the giants, the moon he can stand on.
 export const SKIN_FOR = Object.freeze({ jupiter: "callisto", saturn: "titan", uranus: "ice", neptune: "triton" });
@@ -42,7 +42,7 @@ export const roughMaps = (place) => {
 };
 
 const BASE = import.meta.env?.BASE_URL || "/";
-const pointsOf = async (url) => {
+export const pointsOf = async (url) => {
   const image = new Image(); image.src = URL.createObjectURL(await (await fetch(url)).blob()); await image.decode(); URL.revokeObjectURL(image.src);
   const canvas = document.createElement("canvas"); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; const g = canvas.getContext("2d", { willReadFrequently: true }); g.drawImage(image, 0, 0);
   return { w: canvas.width, h: canvas.height, data: g.getImageData(0, 0, canvas.width, canvas.height).data };

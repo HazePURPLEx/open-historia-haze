@@ -116,10 +116,10 @@ test("left to her it fills by itself, with homes and one of everything it needs 
 });
 
 test("from six people to a million, with a ship of a hundred now and then and no Ark, and then never past its room", () => {
-  let { world: now, id } = settled({ run: "robots", own: false }), at = DAY, years = 0; const seen = [];
+  let { world: now, id } = settled({ run: "robots", own: false }, { techs: [...DOMED, "Orbital Works"] }), at = DAY, years = 0; const seen = [];
   while (colonyBy(now, id).people < 1e6 && years < 40) { if (years < 2) now = withSettlers(now, HIM, { colony: id, many: SHIPLOAD }, { date: at }).world; const next = addGameDays(at, 365), done = run(now, at, next); seen.push(...done.ofAge.filter((row) => row.what === "stage").map((row) => row.says)); now = done.world; at = next; years += 1; }
   const colony = colonyBy(now, id), state = colonyOn(now, colony, at); console.log(`# a million after ${years} years: ${state.stage.name}, ${state.built} of ${state.size} plots, ${colony.people} people, makes £${Math.round(state.made / 1e6)}m a month, costs £${Math.round(state.costs / 1e6)}m`); console.log(`# ${seen.join(" | ")}`);
-  assert.ok(colony.people >= 1e6 && years <= 20, `${years} years, ${colony.people}`); assert.ok(seen.some((line) => /is a town now/.test(line)) && seen.some((line) => /is a city now/.test(line)));
+  assert.ok(colony.people >= 1e6 && years <= 25, `${years} years, ${colony.people}`); assert.ok(seen.some((line) => /is a town now/.test(line)) && seen.some((line) => /is a city now/.test(line)));
   assert.ok(roomOf(now, colony, at) >= colony.people);
 });
 

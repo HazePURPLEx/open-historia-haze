@@ -11,7 +11,8 @@ import AtlasControl from "../Map/atlas/host/AtlasControl.jsx";
 import { toggleAtlas, useAtlasSession } from "../Map/atlas/host/session.js";
 import { useDockGeometry } from "./hudDock.js";
 import { flyToHim, getWhereHeIs, subscribeWhereHeIs } from "../Map/whereHeIs.js";
-import { firstMode, useFlatMap } from "../PoliticalMap/store.js";
+import { flatSpot, useFlatMap } from "../PoliticalMap/store.js";
+import { warmSpace } from "../Space/SpaceHost.jsx";
 import { isSpaceShown, onSpaceShown, openSpace, shutSpace } from "../Space/openSpace.js";
 import { asksOf } from "../../runtime/space/age/programmes.js";
 import { choicesOf } from "../../runtime/space/age/waits.js";
@@ -61,14 +62,6 @@ const NetIcon = () => (
   </svg>
 );
 
-// The galaxy: two arms round its middle (Space/galaxy/).
-const GalaxyIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="1.6" fill="currentColor" />
-    <path d="M16.5 12a4.5 4.5 0 0 0-9 0c0 5 5 8.5 10.5 6.5M7.5 12a4.5 4.5 0 0 0 9 0c0-5-5-8.5-10.5-6.5" />
-  </svg>
-);
-
 const DiplomaticIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <circle cx="12" cy="12" r="10" />
@@ -99,7 +92,7 @@ const useMapModeKeptPerGame = (mapMode) => {
   const gameId = String(activeGame?.id || "");
   useEffect(() => {
     const kept = loadDiplomaticMapStateForGame(gameId);
-    setMapSettingValue(MAP_SETTING_KEYS.mapMode, firstMode(kept.mode, kept.opens));
+    setMapSettingValue(MAP_SETTING_KEYS.mapMode, kept.mode);
   }, [gameId]);
   useEffect(() => {
     const mode = mapMode === "diplomatic" ? "diplomatic" : "political";
@@ -160,7 +153,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   const setMode = (mode) => setMapSettingValue(MAP_SETTING_KEYS.mapMode, mode);
 
   // Where Political is the flat map (Game/PoliticalMap/), the one with its sea and hills has a button of its own.
-  const { can: flat, galaxyOpen } = useFlatMap();
+  const { can: flat } = useFlatMap();
   const player = useRuntimeState("game", selectCountry) || "";
   // How many things up there wait for his answer: what countries ask, and what he is to decide.
   const waits = useRuntimeState("world", (world) => (world?.hisSpace?.age ? asksOf(world).length + choicesOf(world).open.length : 0)) || 0;
@@ -168,7 +161,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   const stale = flat && mapMode === "diplomatic";
   useEffect(() => { if (stale) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); }, [stale]);
   const isDiplo = mapMode === "diplomatic" && !stale;
-  const isWorld = flat && mapMode === "world", isNet = flat && mapMode === "net", isGalaxy = flat && galaxyOpen && mapMode === "galaxy", isPolitical = !isDiplo && !isWorld && !isNet && !isGalaxy;
+  const isWorld = flat && mapMode === "world", isNet = flat && mapMode === "net", isPolitical = !isDiplo && !isWorld && !isNet;
   // "keep the atlas toggle on as the map and then we can swap between political and atlas and space" (HazePURPLEx, 2026-12-24): there the other
   // map is the Atlas, with its streets on whenever he is on it, by whichever way he came. (Asked for only then: the flat map needs none of it.)
   const atlas = useAtlasSession(), atlasOff = isWorld && Boolean(atlas) && !atlas.enabled;
@@ -269,7 +262,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             gap: "0.2rem",
           }}
         >
-          {[["political", "Political", "Political map mode", MapIcon, isPolitical && !inSpace], ...(flat ? [["world", "Atlas", "The Atlas: the world, with its sea, hills and streets", AtlasIcon, isWorld && !inSpace], ["net", "The Net", "The Net: every country's systems, and which are yours", NetIcon, isNet && !inSpace]] : []), ...(flat && galaxyOpen ? [["galaxy", "Galaxy", "The galaxy: all 480 regions of it", GalaxyIcon, isGalaxy && !inSpace]] : [])].map(([key, label, title, Icon, on]) => (
+          {[["political", "Political", "Political map mode", MapIcon, isPolitical && !inSpace], ...(flat ? [["world", "Atlas", "The Atlas: the world, with its sea, hills and streets", AtlasIcon, isWorld && !inSpace], ["net", "The Net", "The Net: every country's systems, and which are yours", NetIcon, isNet && !inSpace]] : [])].map(([key, label, title, Icon, on]) => (
             <button
               key={key}
               type="button"
@@ -332,7 +325,8 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           {/* Space (Game/Space/): the one way to everything off the Earth, in every game. */}
           {player && <button
             type="button"
-            onClick={() => openSpace()}
+            onPointerEnter={warmSpace}
+            onClick={() => { if (inSpace) shutSpace(); else openSpace({ rise: flatSpot() || {} }); }}
             title={waits ? `Space: ${waits === 1 ? "something waits" : `${waits} things wait`} for your answer` : "Space: the planets, your satellites and your ships"}
             aria-label={waits ? `Space, ${waits} waiting for your answer` : "Space"}
             aria-pressed={inSpace}

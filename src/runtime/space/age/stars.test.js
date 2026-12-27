@@ -12,7 +12,7 @@ import { barsOf, canGreen, giftsAt, worldTech } from "./green.js";
 import { ageOf } from "./record.js";
 import { roadOn, whereSaid } from "./roads.js";
 import { GOODS, spotsOn } from "./spots.js";
-import { gateOpen, hisStars, mapNeeds, seenOn, withGate, wondersSeen } from "./starMap.js";
+import { gateOpen, hisStars, hintedAt, seenOn, starNeeds, withGate, wondersSeen } from "./starMap.js";
 import { KINDS, lightYears, STARS, starOf, starWorld, worldsRound } from "./stars.js";
 import { paceOfLine } from "./tree.js";
 
@@ -45,16 +45,17 @@ test("a world round another star is a place like any other", () => {
     assert.equal(place, one); assert.equal(starOf(one.key), key); assert.equal(starWorld(one.key), one);
     for (const has of Object.keys(PLACES.mars)) assert.ok(place[has] !== undefined, `${one.key} has no ${has}`);
     assert.ok(GOODS[place.good] && KINDS[place.kind] && PLACES[place.soil] && SKIN_KEYS.includes(place.skin) && SKIN_KEYS.includes(place.globe), one.key);
-    assert.ok(place.bars.length === 4 && place.bars.every((bar) => bar >= 0 && bar <= 100)); assert.deepEqual(spotsOn(one.key).map(({ good }) => good), [place.good]);
-    assert.ok(canGreen(one.key)); assert.deepEqual(barsOf({}, one.key), place.bars); assert.ok(["", "Roofed Worlds"].includes(worldTech(one.key)));
+    assert.ok(place.bars.length === 4 && place.bars.every((bar) => bar >= 0 && bar <= 100)); assert.equal(spotsOn(one.key)[0].good, place.good); assert.equal(spotsOn(one.key)[0].name, place.lands);
+    assert.equal(canGreen(one.key), ["green", "sea"].includes(one.kind)); assert.deepEqual(barsOf({}, one.key), place.bars); assert.equal(worldTech(one.key), "");
   }
   assert.equal(placeName("p:tau-ceti:3"), "Tau Ceti III"); assert.equal(placeSaid("p:proxima-centauri:2"), "Proxima Centauri b"); assert.equal(whereSaid({}, "p:tau-ceti:3"), "Tau Ceti III");
   assert.equal(giftsAt(world(), "p:tau-ceti:3", DAY).room, 2);
   for (const none of ["p:tau-ceti:99", "p:nowhere:1", "p::", "tau-ceti", ""]) { assert.equal(placeAt(none), null); assert.equal(roadOn(world(["Warp One"]), "earth", none, DAY), null); }
 });
 
-test("nobody meets the map before he has found it, and ships reach a star with the engine for it", () => {
-  assert.equal(mapNeeds(world(), DAY), "Star Map"); assert.equal(mapNeeds(world(["Star Map"]), DAY), ""); assert.equal(mapNeeds(world(["Torch Engine"]), DAY), "Star Map"); assert.equal(mapNeeds(world(["Antimatter Engine"]), DAY), "");
+test("the Star Map tells what every star is good for, and ships reach a star with the engine for it", () => {
+  assert.equal(starNeeds(world(["Star Map"]), DAY), "Antimatter Engine"); assert.equal(starNeeds(world(["Torch Engine"]), DAY), "Antimatter Engine"); assert.equal(starNeeds(world(["Antimatter Engine"]), DAY), ""); assert.equal(starNeeds(world(["Warp One"]), DAY), "");
+  assert.equal(hintedAt(world(), "tau-ceti", DAY), false); assert.equal(hintedAt(world(["Star Map"]), "tau-ceti", DAY), true); assert.equal(hintedAt(world(), "sun", DAY), true);
   const years = (found, place = "p:proxima-centauri:2") => { const road = roadOn(world(found), "earth", place, DAY); return road && diffGameDays(DAY, road.arrives) / 365.25; };
   assert.equal(years([]), null); assert.ok(Math.abs(years(["Torch Engine"]) - 42.5) < 2); assert.ok(Math.abs(years(["Torch Engine", "Antimatter Engine"]) - 9.4) < 0.6); assert.ok(Math.abs(years(["Warp One"]) - 0.425) < 0.03);
   assert.equal(withOrder(world(["Warp One"], [fleet({ scout: 1 })]), HIM, "fleet-1", { do: "go", to: "p:nowhere:1" }, when).problem, "Choose where.");

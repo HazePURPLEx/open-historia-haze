@@ -104,7 +104,7 @@ test("the multiplayer build never runs, or fetches, a set of files an update put
 
 test("the window and the data folder go by the name the build was given", () => {
   // This fork's stable app goes by its own name, kept in electron/channel.cjs beside the others.
-  assert.match(mainCjs, /const APP_NAME = IS_BETA \? BETA_APP_NAME : IS_MULTIPLAYER \? MULTIPLAYER_APP_NAME : STABLE_APP_NAME;/);
+  assert.match(mainCjs, /const APP_NAME = IS_BETA \? BETA_APP_NAME : IS_MULTIPLAYER \? MULTIPLAYER_APP_NAME : IS_TEST \? TEST_APP_NAME : STABLE_APP_NAME;/);
   assert.equal(channelCjs.match(/STABLE_APP_NAME\s*=\s*"([^"]+)"/)?.[1], packageJson.build.productName);
 });
 
@@ -123,7 +123,7 @@ test("the multiplayer build has no update feed, and never offers the stable inst
 
 test("it packages what the official build packages, and its script stamps its channel", () => {
   assert.deepEqual(listOf(builderYml, "files"), packageJson.build.files);
-  assert.match(stampChannel, /\["beta", "multiplayer"\]\.includes\(process\.argv\[2\]\)/);
+  assert.match(stampChannel, /\["beta", "multiplayer", "test"\]\.includes\(process\.argv\[2\]\)/);
   assert.equal(
     packageJson.scripts["dist:win:multiplayer"],
     "node scripts/stamp-channel.mjs multiplayer && node scripts/fetch-fmg.mjs && npm run build && node scripts/package-desktop.mjs --win --config electron-builder.multiplayer.yml",

@@ -4,10 +4,11 @@ import { diffGameDays } from "../../runtime/gameDates.js";
 import { baseOn, clean, normalizeSpace, storySpace } from "../../runtime/space/atWork.js";
 import { PLACES } from "../../runtime/space/places.js";
 import { craftOn, supplyOf } from "../../runtime/space/program.js";
-import { spaceSiteNamed } from "../../runtime/spaceSites.js";
+import { standsAt } from "../../runtime/space/age/lands.js";
 import { fleetAt, fleetsOf, orderSaid } from "../../runtime/space/age/fleets.js";
 import { withThe } from "../../runtime/withThe.js";
 import { whereSaid } from "../../runtime/space/age/roads.js";
+import { starNamed } from "../../runtime/space/age/stars.js";
 import { vaultOf } from "../../runtime/space/age/vault.js";
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -15,11 +16,13 @@ export const daySaid = (date) => (date ? DAY.format(new Date(`${date}T00:00:00Z`
 export const spanSaid = (days) => { const n = Math.max(0, Math.round(days)), some = (value, one) => `${value} ${one}${value === 1 ? "" : "s"}`; return n < 21 ? some(n, "day") : n < 75 ? some(Math.round(n / 7), "week") : n < 700 ? some(Math.round(n / 30.4), "month") : n < 3650 ? some(Math.round(n / 36.525) / 10, "year") : some(Math.round(n / 365.25), "year"); };
 export const moneySaid = (value) => { const n = Math.abs(value), short = (size, word) => { const at = n / size; return `${at >= 100 ? Math.round(at) : at >= 10 ? Math.round(at * 10) / 10 : Math.round(at * 100) / 100}${word}`; }; return `£${n >= 1e12 ? short(1e12, "tn") : n >= 1e9 ? short(1e9, "bn") : n >= 1e6 ? short(1e6, "m") : Math.round(n).toLocaleString("en-GB")}`; };
 export const kmSaid = (km) => (km >= 1e9 ? `${Math.round(km / 1e8) / 10} billion km` : km >= 1e6 ? `${Math.round(km / 1e6)} million km` : `${Math.round(km).toLocaleString("en-GB")} km`);
+// How far a star is.
+export const farSaid = (key) => { const { ly } = starNamed(key); return `${ly < 100 ? ly.toFixed(1) : (Math.round(ly / 10) * 10).toLocaleString("en-GB")} light years`; };
 
 const DOTS = 48;
 // The two stations that aren't his, from the day people first lived there (docs/integration/space-age/programmes-checked.md).
 const OTHERS = [{ name: "International Space Station", from: "2000-11-02" }, { name: "China's station", from: "2021-06-17" }];
-// { craft: [{ id, name, trip | null, at, state }], supplies, bases, satellites, stations, others, fleets } for skyScene.js.
+// { craft: [{ id, name, trip | null, at, state }], supplies, bases, satellites, stations, others, fleets } for zoom/shipsOn.js.
 // (The Vault, for him alone.)
 const vaultSeen = (world) => { const vault = vaultOf(world); return vault ? { place: vault.place, lng: vault.lng, lat: vault.lat } : null; };
 export const skyOf = (world, player, date) => {
@@ -28,7 +31,7 @@ export const skyOf = (world, player, date) => {
   const going = space.bases.filter((base) => !base.closed && !base.marker && base.left <= date && base.since > date).map((base) => ({ id: base.id, name: base.name, state: "going", at: "", trip: { from: "earth", to: base.place, engine: base.engine, leaves: base.left, arrives: base.since } }));
   const living = space.bases.filter((base) => baseOn(base, date));
   const supplies = living.filter((base) => base.place !== "orbit").flatMap((base) => { const ship = supplyOf(world, base, date); return ship && ship.leaves < date && ship.arrives > date ? [{ id: `${base.id}:supply`, trip: { from: "earth", to: base.place, engine: ship.engine, leaves: ship.leaves, arrives: ship.arrives } }] : []; });
-  const spot = (base, marker) => marker?.surface || spaceSiteNamed(base.place, base.site) || {};
+  const spot = (base, marker) => marker?.surface || standsAt(base);
   const run = new Set(space.bases.map((one) => one.marker).filter(Boolean)), idOf = (marker) => clean(marker.id) || clean(marker.name);
   const bases = [...living.filter((base) => base.place !== "orbit").map((base) => { const at = spot(base, story.find((one) => idOf(one.marker) === base.marker)?.marker); return { id: base.id, name: base.name, place: base.place, lng: at.lng, lat: at.lat }; }), ...story.filter((one) => one.place !== "orbit" && !run.has(idOf(one.marker))).map(({ marker, place }) => ({ id: idOf(marker), name: marker.name, place, lng: marker.surface?.lng, lat: marker.surface?.lat }))];
   const sats = [...space.craft.filter((one) => one.kind === "satellites" && one.due <= date), ...story.filter((one) => one.place === "orbit" && !one.station).map(({ marker }) => ({ id: idOf(marker), count: 1 }))], all = sats.reduce((sum, one) => sum + one.count, 0), share = Math.min(1, DOTS / Math.max(1, all));

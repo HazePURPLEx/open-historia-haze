@@ -30,10 +30,74 @@ export const GALAXY_DIALS = Object.freeze({
   brings: 1e10, run: 1.25, centre: 2,
 });
 
+// --- What the Earth gives space (space/launchSite.js) ------------------------------------------------------------------------------------------------------
+export const EARTH_DIALS = Object.freeze({
+  // The part of a launch's price saved from the best place on Earth, the equator, where the ground itself turns fastest. (Nothing ever costs more than from far away.)
+  launchSaves: 0.25,
+  // How far from the equator, in degrees, nothing is saved any more: as far as northern Norway.
+  savesNothingFrom: 69.3,
+});
+
 // --- The lines between the worlds (lines.js) -------------------------------------------------------------------------------------------------------------
 export const LINE_DIALS = Object.freeze({
   // How much more or less a place makes of a line it is rich in, fair at, or poor in.
   rich: 3, fair: 1, poor: 1 / 3,
   // Energy goes by the light of its star. The brightest a place can count for (the Earth is 1), and how fast it falls with the cold: higher falls faster.
   brightest: 3, fades: 2.4,
+});
+
+// --- The economy (economy.js) ----------------------------------------------------------------------------------------------------------------------------
+// Everything here is in loads a month. Six sizes of a colony, in this order: camp, outpost, town, city, world, homeworld.
+export const ECONOMY_DIALS = Object.freeze({
+  // How much one district makes by the size of its colony (on fair ground, at the first stage). What a colony needs is counted in the same districts of its own size.
+  sizes: Object.freeze([1, 2, 10, 60, 400, 2500]),
+  // How many districts' worth of each line a colony needs. A line that isn't named needs nothing.
+  needs: Object.freeze({
+    people: Object.freeze([1, 1, 2, 6, 12, 18]), building: Object.freeze([0.5, 1, 1.5, 5, 10, 14]), ships: Object.freeze([0.5, 0.5, 1, 3, 6, 8]), energy: Object.freeze([1, 1, 2, 4, 6, 9]),
+  }),
+  // How many times more each stage of a line makes than the one before it.
+  stage: 1.5,
+  // The power a colony brings with it, in districts of its own size: enough for a camp and an outpost.
+  ownPower: 1,
+  // What a green world makes of a line, times what it did: more food, less metal.
+  green: Object.freeze({ people: 2, building: 1 / 3 }),
+  // How many months of all it needs a new colony has with it, and so has every colony of a game from before the economy.
+  brings: 12,
+  // What the Earth asks for a load, in pounds, and how it climbs: times (1 + loads / climbs) squared. And the most of what he holds that goes on it in a
+  // month by itself, past the first few loads. `most`: all it can send of a line in a month, for towns and a city or two; a whole world has to feed itself.
+  load: 1e6, climbs: 1000, spends: 0.01, always: 5, most: 1000,
+  // Metal: how many loads a district takes, times the size of its colony, and how many for each pound of a ship's list price. What isn't in store comes from
+  // the Earth on the day, for its price.
+  district: 3, shipMetal: 1e-7,
+  // Fuel: loads a month for each pound of the list price of a ship that has something to do. And how much of its trade a fleet keeps that has none.
+  shipFuel: 1e-9, noFuel: 0.5,
+  // The size a colony can't grow to before a line has come to a stage (2 is the second).
+  opens: Object.freeze({ city: Object.freeze(["building", 2]), world: Object.freeze(["people", 3]) }),
+  // How much of its growth a colony keeps that has no metal at all.
+  noMetal: 0.5,
+});
+
+// --- People (economy.js) ---------------------------------------------------------------------------------------------------------------------------------
+export const GREEN_DIALS = Object.freeze({
+  // The sorts of ground (lines.js) that can be made green.
+  suited: Object.freeze(["soil", "cloud"]),
+  // How many loads of its line each of the hundred points of a bar takes.
+  takes: 60,
+  // How many times quicker a world warms that is put into a better orbit (it takes no metal then), and the room a roof gives where nothing can be made green.
+  moved: 10, roofed: 2,
+});
+export const NEXT_DIALS = Object.freeze({
+  // "What you need next": how many rows, how many months of store left before it warns, and how near a colony must be to a size that is shut.
+  rows: 4, soon: 6, near: 0.7,
+});
+export const PEOPLE_DIALS = Object.freeze({
+  // How many times more children are born than the 2.5 to 5 in a thousand a month that farms give, and how many times that again on a world wholly green.
+  births: 2, green: 4,
+  // How many people the Earth sends a month, and how many in a thousand a month his own cities and worlds do.
+  earth: 2000, own: 3,
+  // How many people go aboard Arks at once: out of a hundred of those living where they load, and from the Earth as many as have asked to go since
+  // that fleet was last there, for no more than so many months.
+  aboard: 25, waiting: 12,
+  // In a colony without enough food: after how many months people begin to leave, after how many they die, and how many in a hundred go each month where there is none at all.
+  leaves: 3, dies: 24, goes: 2,
 });

@@ -54,7 +54,7 @@ test("every order said in chat comes to what its button does", () => {
   one("build | what: door | where: Crab Nebula", (was) => withDoor(was, HIM, REGIONS.findIndex(({ n }) => greatIn(n).some((each) => each.key === "crab")) + 1, when), far);
   one("settle | fleet: The Long Road | world: Proxima b", (was) => withOrder(was, HIM, "fleet-3", { do: "carry", from: "earth", to: "p:proxima-centauri:2" }, when));
   one("settle | world: Tau Ceti III | fleet: The Long Road", (was) => withOrder(was, HIM, "fleet-3", { do: "carry", from: "earth", to: "p:tau-ceti:3" }, when));
-  one("settle | world: Venus", (was) => withBase(was, HIM, { place: "venus", site: "", good: "ice", engine: "" }, when));
+  one("settle | world: Venus", (was) => withBase(was, HIM, { place: "venus", land: "high-in-the-clouds", engine: "" }, when));
   one("people | to: Ares | count: 100", (was) => withSettlers(was, HIM, { colony: "colony-1", many: 100 }, when));
   one("calling | colony: Ares | for: factory", (was) => withCalling(was, "colony-1", "factory", when));
   one("run by | what: Ares | who: Amara", (was) => withRunner(was, "colony-1", "person-1", when)); one("run by | what: First Fleet | who: Mia Reed", (was) => withFleet(was, HIM, { id: "fleet-2", lead: "person-2" }, when)); one("run by | what: The Core 1 | who: robots", (was) => withRegionRun(was, 1, "robots", when));

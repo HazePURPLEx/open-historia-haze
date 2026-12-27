@@ -3200,7 +3200,6 @@ const SettingsWorkspace = ({
                             <option value="political">Political (Countries and borders)</option>
                             {flatMap.can && <option value="world">World (The sea, the hills and the streets)</option>}
                             {flatMap.can && <option value="net">The Net (Every country's systems)</option>}
-                            {flatMap.galaxyOpen && <option value="galaxy">The galaxy (480 regions of it)</option>}
                             {!flatMap.can && <option value="diplomatic">Diplomatic (Allies, enemies, trade partners)</option>}
                         </select>
                         {!flatMap.can && <div style={helperStyle}>Diplomatic mode colours each country by where it stands with you: your puppets, allies, friends, hostile countries and enemies at war.</div>}

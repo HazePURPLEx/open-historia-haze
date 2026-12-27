@@ -35,7 +35,7 @@
 | 8 | **Fleet Mind** | One order to every fleet at once, and they turn round in no time: a third more trips. | Fast Talk, Robot Crews |
 | 9 | **Star Lances** | A cruiser counts for 10,000 soldiers. | Shields, Star Metal |
 | 9 | **Seed Ships** | Ships that land, build more of themselves and fly on. Every region fills twice as fast, and sends people on to one more by itself. | Fleet Mind, World Factories, Thinking Star |
-| 10 | **Worldships** | A city that flies: a million settlers at a time. | Great Arks, Warp Three |
+| 10 | **Worldships** | A city that flies: a million settlers at a time, out of a world of yours. | Great Arks, Warp Three |
 
 ## Living
 
@@ -47,7 +47,7 @@
 | 4 | **Long Voyages** (now) | People can go as far as you can send a ship. | Living off the Land |
 | 5 | **Turning Cities** | A city in orbit round any world, turning so people have their weight. | Domes, Orbital Works |
 | 5 | **Long Sleep** | Years aboard pass like a night, and nobody grows older on the way. | Long Voyages |
-| 6 | **City Gardens** | Every colony feeds itself: nothing to pay to keep one. | Turning Cities |
+| 6 | **City Gardens** | Food grown in vats: every farm makes half as much again, and a colony can grow into a world of ten million. | Turning Cities |
 | 7 | **Colony Seeds** | A new colony begins as a town of 1,000. | City Gardens, Self-Building Machines |
 | 8 | **At Home Anywhere** | People live in the open on a world only half made green. | Colony Seeds, First Green |
 | 9 | **City Seeds** | A new colony begins as a city of 100,000. | At Home Anywhere, World Factories |
@@ -60,11 +60,11 @@
 | 4 | **Air Makers** | Works that make air you can see from space. | Sky Mirrors |
 | 4 | **Ice Steering** | Fleets push comets down onto a dry world, and seas begin. | Builder Ships, Sky Mirrors |
 | 5 | **First Green** | Moss, then grass, then forest. | Air Makers, Ice Steering |
-| 6 | **Roofed Worlds** | A sky under a roof, for worlds too small to hold air: the Moon, Ceres, Mercury, the far moons. | First Green, Turning Cities |
+| 6 | **Roofed Worlds** | A sky under a roof, for worlds that can't be made green: twice the room for people on the Moon, Mercury and their like. | First Green, Turning Cities |
 | 6 | **Cool Skies** | Shade for worlds that are too hot: Venus. | First Green, Sun Power |
 | 7 | **Weather Making** | Worlds turn green twice as fast. | First Green, Antimatter Engine |
 | 8 | **Second Earths** | Twice as fast again, round any star. | Weather Making, Warp One |
-| 9 | **Moved Worlds** | Planets put into better orbits: no world is too cold or too hot to be made green. | Second Earths, Star Metal |
+| 9 | **Moved Worlds** | Planets put into better orbits: a world you are making green is warm within a year or two, and takes no metal for it. | Second Earths, Star Metal |
 | 10 | **Worldmaker** | A dead rock to seas and forests in a year. | Moved Worlds, Star Harvest |
 
 ## Industry
@@ -88,7 +88,7 @@
 |---|---|---|---|
 | 1 | **Great Telescope** | The nearest stars, and which of them have planets. | nothing |
 | 2 | **Deep Probes** | A craft finds everything there is to find at a place in one journey. | Great Telescope, Ion Engine |
-| 3 | **Star Map** | The map of the near stars opens: forty real ones, and what goes round them. | Deep Probes |
+| 3 | **Star Map** | You see what every star's worlds are good for, before any ship of yours has been there. | Deep Probes |
 | 4 | **Far Laboratories** | A laboratory off the Earth makes this tree go 10% faster, each, up to ten of them. | Star Map, Domes |
 | 5 | **Particle Ring** | A ring round the Moon that breaks matter open: Industry and Engines go a quarter faster. | Far Laboratories, Asteroid Mines |
 | 6 | **Bending Space** | Space itself can be bent. Without it there is no warp and no wormhole. | Particle Ring, Sun Power |

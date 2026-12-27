@@ -22,7 +22,9 @@ const STEP = SHARE.map((v, i) => v - (SHARE[i - 1] || 0)), NSTEP = NSHARE.map((v
 
 // Fingers: [how far the knuckles bend, how far the next joint does, how straight the first finger stays, spread, the thumb], in degrees from a
 // hand held quite flat (the third 0..1; the thumb from how it hangs by itself).
-export const HANDS = { relaxed: [23, 30, .25, .6, 6], flat: [7, 9, .1, 5, -8], curled: [48, 56, 0, 0, 20], hold: [36, 44, 0, -1, 20], point: [76, 88, .96, 0, 34], fist: [84, 96, 0, -2, 42], open: [-6, 2, 0, 9, -14], thumb: [84, 96, 0, 0, -24], wrap: [13, 15, .15, 5, 0], clasp: [54, 58, 0, -1, 20], laced: [56, 46, 0, 4, 12], cup: [12, 14, 0, 2, -54] };
+export const HANDS = { relaxed: [22, 32, .1, -3, 20], flat: [7, 9, .1, 0, -8], curled: [48, 56, 0, 0, 20], hold: [36, 44, 0, 1, 20], point: [76, 88, .96, 0, 34], fist: [84, 96, 0, -1, 42], open: [-6, 2, 0, 6, -14], thumb: [84, 96, 0, 0, -24], wrap: [13, 15, .15, .5, 0], clasp: [54, 58, 0, 0, 20], laced: [56, 46, 0, 3, 12], cup: [12, 14, 0, 1, -54] };
+
+const END = .32, sat = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));   // (the last joint of a finger hardly bends until the one before it does: bent as much in a hand at rest, it looked like a claw)
 
 const a1 = v3(), a2 = v3(), a3 = v3(), a4 = v3(), a5 = v3(), a6 = v3(), moved = v3(), qa = q4(), qb = q4(), qc = q4(), qd = q4(), qe = q4(), Y = v3(0, 1, 0), X = v3(1, 0, 0), Z = v3(0, 0, 1), DOWN = v3(0, -1, 0);
 
@@ -30,7 +32,7 @@ const a1 = v3(), a2 = v3(), a3 = v3(), a4 = v3(), a5 = v3(), a6 = v3(), moved = 
 const bendsOf = (p, s, hand, palm) => { const out = new Float64Array(15), v = v3(); for (let f = 1; f <= 5; f += 1) { let was = 0; for (let j = 1; j <= 3; j += 1) { const r = p.rest[`finger${f}-${j}.${s}`], to = j < 3 ? p.rest[`finger${f}-${j + 1}.${s}`].head : r.tail; if (!to) continue; sub(v, to, r.head); const a = Math.atan2(dot(v, palm), dot(v, hand)); out[(f - 1) * 3 + j - 1] = f === 1 ? 0 : clamp(a - was, -.6, 1.2); was = a; } } return out; };
 // How a back and a neck really stand: the small of the back in, the shoulders a little forward, the neck coming up out of them; in degrees.
 export let THUMB = 1; export const setThumb = (v) => { THUMB = v; };
-const EASY = [-3, -5, -1, 5, 9].map((d) => d * RAD), NEASY = [13, 9, 4, 0].map((d) => d * RAD);
+const EASY = [-3, -5, -2, 3, 6].map((d) => d * RAD), NEASY = [7, 4, 2, 0].map((d) => d * RAD);
 
 export class Body {
   constructor(who) {
@@ -61,7 +63,7 @@ export class Body {
       this.l.push({ out, a: dist(hp, kn), b: dist(kn, an), len: dist(hp, kn) + dist(kn, an), th, shn, bt: qback(q4(), axes(q4(), th, square(v3(), ln, th))), bs: qback(q4(), axes(q4(), shn, square(v3(), ln, shn))), hip: sub(v3(), hp, mid), high: an[1], heel: v3(0, -an[1], -.052), ball: v3(ball[0] - an[0], -an[1], ball[2] - an[2]), toe: sub(v3(), ball, an), ids: ["upperleg01", "upperleg02", "lowerleg01", "lowerleg02", "foot", "toe"].map((b) => N[`${b}.${s}`]), wide: hp[0] - mid[0], stand: an[0] - mid[0], standZ: an[2] - mid[2] });
     });
     // (Nobody stands with their knees locked.)
-    this.stand = mid[1] - Math.max(0, dist(R[N["upperleg01.L"]], R[N["foot.L"]]) - this.l[0].len * .9945); this.scale = this.stand / .95;
+    this.stand = mid[1] - Math.max(0, dist(R[N["upperleg01.L"]], R[N["foot.L"]]) - this.l[0].len * .9975); this.scale = this.stand / .95;
     // How far the hips' middle is from what they rest on: sitting, on the back, on the front, on a side.
     const gr = g("root"), gl = g("upperleg01.L"); this.sit = Math.max(.085, Math.min(.16, gl[1])); this.onBack = Math.max(.1, mid[2] - R[0][2] + gr[1]); this.onFront = Math.max(.09, R[0][2] - mid[2] + gr[0]); this.onSide = Math.max(.13, gr[2]);
     // What can't be walked through: [bone, height at rest, how tall].
@@ -113,7 +115,7 @@ export class Body {
     for (let pass = 0; pass < 3; pass += 1) {
       sub(a1, a6, S); const d = Math.max(len(a1), 1e-5), l = clamp(ease(d, A.len * .93, A.len * .9985), Math.abs(A.a - A.b) + .02, A.len * .9985), w = norm(a1, a1);
       // Which way the elbow points by itself: down and out, back when the arm hangs, outwards when it is up.
-      unspin(a2, chest, w); const hang = soft((-a2[1] - .1) / .8), over = soft((a2[1] - .1) / .8), across = soft(-a2[0] * out * 1.3); set(a3, out * (.64 + over * .4 - across * .15), -1 * (1 - hang * .85), -hang * 1.0 + over * .55 - .12); spin(a3, chest, a3); square(a3, a3, w); cross(a4, a3, w); const ring = this.circle[k]; put(ring.u, a3); mul(ring.v, a4, -out); let C = 1, D = 0; if (typeof elbow === "number") { C = Math.cos(elbow); D = Math.sin(elbow); } else { spin(a2, chest, elbow); const x = dot(a2, ring.u), y = dot(a2, ring.v), l = Math.hypot(x, y); if (l > 1e-4) { C = x / l; D = y / l; } } for (let j = 0; j < 3; j += 1) a3[j] = ring.u[j] * C + ring.v[j] * D;
+      unspin(a2, chest, w); const hang = soft((-a2[1] - .1) / .8), over = soft((a2[1] - .1) / .8), across = soft(-a2[0] * out * 1.3); set(a3, out * (.64 + over * .4 - across * .15 - hang * .34), -1 * (1 - hang * .85), -hang * 1.0 + over * .55 - .12); spin(a3, chest, a3); square(a3, a3, w); cross(a4, a3, w); const ring = this.circle[k]; put(ring.u, a3); mul(ring.v, a4, -out); let C = 1, D = 0; if (typeof elbow === "number") { C = Math.cos(elbow); D = Math.sin(elbow); } else { spin(a2, chest, elbow); const x = dot(a2, ring.u), y = dot(a2, ring.v), l = Math.hypot(x, y); if (l > 1e-4) { C = x / l; D = y / l; } } for (let j = 0; j < 3; j += 1) a3[j] = ring.u[j] * C + ring.v[j] * D;
       const c = clamp((A.a * A.a + l * l - A.b * A.b) / (2 * A.a * l), -1, 1), s = Math.sqrt(1 - c * c); addMul(ring.c, S, w, A.a * c); ring.r = A.a * s; addMul(ring.end, S, w, l); addMul(a4, mul(a4, w, c), a3, s); cross(a5, a3, w); // a4: along the upper arm; a5: the hinge
       axes(qa, a4, a5); qmul(qa, qa, A.bu); spin(a2, Q[cl], A.up); swing(qb, a2, a4); const far1 = 2 * Math.acos(clamp(Math.abs(qb[3]), 0, 1)) / RAD; qmul(qb, qb, Q[cl]); between(Q[s1], Q[cl], qb, .46 / Math.pow(1 + Math.pow(far1 * .46 / 20, 4), .25));
       spin(a2, Q[s1], this.off[u1]); add(a2, a2, P[s1]); sub(moved, a2, S); put(S, a2);   // (the upper arm hangs from the shoulder as it has turned by now: that is how it is drawn)
@@ -128,7 +130,7 @@ export class Body {
     }
     spin(a2, Q[f1], this.off[f2]); add(P[f2], P[f1], a2); spin(a2, Q[f2], this.off[wr]); add(P[wr], P[f2], a2); put(this.elbow[k], P[f1]); put(this.wrist[k], P[wr]); spin(this.palmN[k], Q[wr], A.palm); spin(this.palmD[k], Q[wr], A.hand); addMul(this.palmAt[k], P[wr], this.palmD[k], A.handLong * .78);
     // (`shape`: five numbers in the row, in degrees. Bent well back, the thumb also comes in to lie along the hand.)
-    const f = i + FING, spread = x[f + 3], straight = 1 - x[f + 2]; for (let j = 0; j < 15; j += 1) { const id = A.fingers[j], n = Math.floor(j / 3), m = j % 3, q = this.L[id]; if (n === 0) { const t = x[f + 4]; turn(q, A.tcurl, t * RAD * (m === 0 ? .55 : 1)); if (m === 0 && t < -20) { turn(qa, A.palm, (t + 20) * 1.6 * RAD * out * THUMB); qmul(q, qa, q); } continue; } const c = (m === 0 ? x[f] * (.82 + n * .075) : x[f + 1] * (m === 1 ? 1 : .62)) * (n === 1 ? straight : 1); turn(q, A.curl, c * RAD - A.bend[j]); if (m === 0 && spread) { turn(qa, A.palm, (2.5 - n) * -spread * RAD * out); qmul(q, qa, q); } }
+    const f = i + FING, spread = x[f + 3], straight = 1 - x[f + 2]; for (let j = 0; j < 15; j += 1) { const id = A.fingers[j], n = Math.floor(j / 3), m = j % 3, q = this.L[id]; if (n === 0) { const t = x[f + 4]; turn(q, A.tcurl, t * RAD * (m === 0 ? .55 : 1)); if (m === 0 && t < -20) { turn(qa, A.palm, (t + 20) * 1.6 * RAD * out * THUMB); qmul(q, qa, q); } continue; } const c = (m === 0 ? x[f] * (.82 + n * .075) : x[f + 1] * (m === 1 ? .9 + n * .04 : END + (.62 - END) * sat((x[f + 1] - 26) / 18))) * (n === 1 ? straight : 1); turn(q, A.curl, c * RAD - A.bend[j]); if (m === 0 && spread) { turn(qa, A.palm, (2.5 - n) * spread * RAD * out); qmul(q, qa, q); } }
   }
 
   // The fingers as bones: where each joint is and ends, from the wrist on. `at`: fifteen ends. Turns are read from L.
