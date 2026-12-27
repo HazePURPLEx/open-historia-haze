@@ -13,14 +13,14 @@ Only from dated records the save has already. Nothing is saved, nothing is added
 
 | In it | From |
 |---|---|
-| Somebody met, dating, married, parted, a death | each person's own steps, with their dates |
+| Somebody met, dating, married, parted | each person's own steps, with their dates |
 | A pregnancy he knows of, a child born | the family's records |
-| A job, a study, a company or a venture begun, sold or closed, 10,000 people and up | his sheet, his ventures |
+| A job, a study, a venture begun, 10,000 people and up | his sheet, his ventures |
 | His first £10,000, £100,000, £1 million and on | the bank's own lines, as far back as they go |
 | A prize, a cover, an interview | the press he had |
 | A seat, a party, an election or a country won or lost, a law of his | his votes and laws |
 | A war of his begun and ended | the war records |
-| A country's systems that are his, data centres | the Net |
+| Data centres | the Net |
 | A discovery, a launch, a base | Science and space (read only) |
 | The world's great events, few and quiet | events marked as great ones, public only |
 
