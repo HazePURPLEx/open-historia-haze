@@ -9,7 +9,7 @@ import { WHOLE_HEADS } from "./heads-list.js"; import { anybody, chance, familyO
 // A face made by hand for somebody of fifty is for those near it and older; the rest are for everybody younger. Nobody of twenty has the face of a man of forty.
 const OLD = 45, NEARLY = 6, YOUNGER = 15;
 // The heads there were when this was made: any of them may give a feature to any other. One that came later takes features from all before it and gives none to them, or people would change with every head he adds. (So the list is only ever added to at its end: newcomer.test.js.)
-export const FIRST = 34;
+export const FIRST = 36;
 const placeOf = (key) => WHOLE_HEADS.findIndex((h) => h.key === key), numberOf = (who, name, what) => chance(`${who} ${named(name)} ${what}`)();
 const ranked = (list, number) => list.map((h) => [number(h), h]).sort((a, b) => b[0] - a[0]).map(([, h]) => h);
 
@@ -30,7 +30,7 @@ const FULL = "man-30-black-1";
 /** Whose eyes, nose, mouth and jaw a man of this family and age may have on this head. */
 const menFor = (head, part, { family, age, hairColour }) => headsToPick("him").filter((h) => {
   if (h.key === head.key || !canMix("him", h.key) || (h.key === FULL && part !== "jaw" && family !== h.family)) return false; const fair = FAIR.includes(hairColour), lent = h.lends && h.family !== family;
-  if (part === "nose") return true; if (part === "eyes") return isOf(h, family) && !lent && (!h.beard || age >= LINED) && (h.family === family || !fair);
+  if (part === "nose") return !h.beard || age >= LINED; if (part === "eyes") return isOf(h, family) && !lent && (!h.beard || age >= LINED) && (h.family === family || !fair);
   return !h.beard && (part === "jaw" || (matesOf(head, part).includes(h) && !(h.lends && fair)) || (head.beard && !h.lends));
 });
 
