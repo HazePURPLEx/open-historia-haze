@@ -25,7 +25,7 @@
 ## What changed in the fifty by the economy
 - "Colonies cost less to keep" is now "Your colonies need so much less of everything": it lowers what each needs of the four lines (`economy.js` `flowOf`), so it counts for a colony that feeds itself too.
 - "More people move to your colonies" lets each ask for more, and the Earth send more.
-- Days and prices in space are the slower tree's. On Earth they are still job 3's own first guess (`dials.js` `RESEARCH`): with a good mind and a good laboratory No More Ageing is about two and a half years off from nothing.
+- Days and prices in space are the slower tree's. How they come from a new game, and the floor under them, is in `research-pace.md`.
 
 ## Left
 - On a phone's width the research page's card runs off the screen. The cards of the map weren't made for it.

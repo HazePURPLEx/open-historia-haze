@@ -101,7 +101,10 @@ const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerC
 const BY_NAME = new Map(TREE.map((one) => [fold(one.name), one]));
 export const techNamed = (name) => { const said = fold(name); return BY_NAME.get(said) || stepNamed(said); };
 // How many days it takes at plain pace with standard money, and what it costs a year: by its level, on Earth and in space; and a step by its line's last.
-export const daysOf = (tech) => (tech.side === "earth" ? RESEARCH.earthDays : DAYS)[tech.level - 1] * (tech.step ? RESEARCH.stepLonger ** tech.step : 1);
+const longer = (tech) => (RESEARCH.takes[tech.line] || 1) * (tech.step ? RESEARCH.stepLonger ** tech.step : 1);
+export const daysOf = (tech) => (tech.side === "earth" ? RESEARCH.earthDays : DAYS)[tech.level - 1] * longer(tech);
+// And the fewest days it takes, whoever he is and whatever he spends.
+export const leastOf = (tech) => RESEARCH.least[tech.level - 1] * longer(tech);
 export const costsOf = (tech) => (tech.side === "earth" ? RESEARCH.earthCosts : COSTS)[tech.level - 1];
 // Everything one of them rests on, itself left out.
 export const needsOf = (name, seen = new Set()) => { for (const need of techNamed(name)?.needs || []) if (!seen.has(need)) { seen.add(need); needsOf(need, seen); } return seen; };

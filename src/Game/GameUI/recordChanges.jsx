@@ -77,7 +77,7 @@ const entriesFor = (changes, msg) => {
 };
 
 const undo = async (id) => {
-  assertNoTurnRunning();
+  assertNoTurnRunning({ kind: "space" });
   let blocked = "";
   await mutateWorldState((world) => {
     const done = undoRecordChange(world, id);
@@ -173,7 +173,7 @@ const CheckForRecords = ({ msg, question, again = false }) => {
           <button type="button" disabled={busy || !ticked.size} style={{ ...linkButton(), opacity: busy || !ticked.size ? 0.5 : 1 }} onClick={async () => {
             setBusy(true);
             try {
-              assertNoTurnRunning();
+              assertNoTurnRunning({ kind: "space" });
               const result = await fileRecordLines({ lines: lines.filter((_, index) => ticked.has(index)), messageId: msg.id });
               setLines(null);
               setSaid(result.saved ? "Saved." : "Nothing new was saved: the records already had it.");
@@ -200,7 +200,7 @@ const CheckForRecords = ({ msg, question, again = false }) => {
           setBusy(true);
           setSaid("");
           try {
-            assertNoTurnRunning();
+            assertNoTurnRunning({ kind: "space" });
             const found = await proposeRecordsFromMessage({ text: msg.text, question });
             if (!found.length) setSaid("Nothing in this message to save.");
             else { setLines(found); setTicked(new Set(found.map((_, index) => index))); }
@@ -261,7 +261,7 @@ const NewPeople = ({ msg }) => {
           setBusy(name);
           setError("");
           try {
-            assertNoTurnRunning();
+            assertNoTurnRunning({ kind: "space" });
             await mutateWorldState((current) => {
               const household = applyOps(normalizeHousehold(current?.household), [{ kind: "contact", op: "add", fields: { name, ...(mentionOf(msg.text, name) ? { met: mentionOf(msg.text, name) } : {}) } }], { date: game.date }).household;
               return withRecordChange(current, { ...current, household }, { source: "You (from a message)", date: game.date, round: game.round, player: game.country });
