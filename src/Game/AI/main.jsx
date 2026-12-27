@@ -187,7 +187,7 @@ import { SETTING_UP, unfinishedBlock } from "../../runtime/settingUp.js";
 import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, isPrivateChannelChat, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { wantsLine } from "../../runtime/lust.js";
 import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
-import { saidUnderAge } from "../../runtime/sceneGate.js";
+import { saidUnderAge, underAges } from "../../runtime/sceneGate.js";
 import { besideHimText, highText, theirHighText } from "../../runtime/drugs.js";
 import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, normalizeCharacter, presenceCharacterBlock, readCharacterLines, wornIdentity } from "../../runtime/character.js";
 import { powersLastBlock } from "../../runtime/powersInPlay.js";
@@ -4283,7 +4283,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // His call to a woman's pussy (runtime/dicksBook.js callOf): the command's own form only. No scene, but the Bedroom
     // goes with its voices, his body and the practices, and the call's own block says how it is played.
     const call = scene ? "" : callOf(currentQuestion);
-    const householdDirective = keepsHousehold(worldData) || personalScreens ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene, call: Boolean(call), focus: `${currentQuestion || ""}\n${lastReply}`, circle: worldData?.circle, wants: (name) => wantsLine(worldData, name, { date: gameData?.gameDate || "" }) }) : "";
+    const householdDirective = keepsHousehold(worldData) || personalScreens ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene, call: Boolean(call), focus: `${currentQuestion || ""}\n${lastReply}`, circle: worldData?.circle, wants: (name) => wantsLine(worldData, name, { date: gameData?.gameDate || "" }), under: underAges(worldData, gameData?.gameDate || "") }) : "";
     // His affairs, each as it stands, and how a line changes one (runtime/affairs.js); whoever is on his web is told there alone (webTold.js).
     const onWeb = womenOf(worldData).map((one) => one.name);
     const affairsDirective = keepsHousehold(worldData) || personalScreens
@@ -5408,7 +5408,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
     const playerFortune = fortuneOf(worldData, player);
     const asked = String(question ?? "").trim();
     const blocks = [
-        keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", circle: worldData?.circle, scene: false, focus: `${asked}\n${message}`, wants: (name) => wantsLine(worldData, name, { date: gameData?.gameDate || "" }) }) : "",
+        keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", circle: worldData?.circle, scene: false, focus: `${asked}\n${message}`, wants: (name) => wantsLine(worldData, name, { date: gameData?.gameDate || "" }), under: underAges(worldData, gameData?.gameDate || "") }) : "",
         keepsCharacter(worldData) || playerFortune !== null || isActiveFeatureEnabled("personalScreens") ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player, date: gameData?.gameDate || "", own: hisOwnBusinesses(worldData, player, { date: gameData?.gameDate || "" }).worth }) : "",
         // His affairs and the Warlord's Ledger, with their lines: an affair paused or found out, an enemy made, turf
         // taken, told of and not filed (review, 2026-12-12).

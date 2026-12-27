@@ -169,7 +169,7 @@ test("the scene screen's wiring: its own task, the end filed with its own Undo, 
   assert.match(gameplay, /return \{ \.\.\.next, pendingSceneCompletion: completion \}/);
   assert.match(gameplay, /runJsonTask\("sceneBeat"/);
   assert.match(gameplay, /runJsonTask\("sceneEnd"/);
-  assert.match(gameplay, /advisorHouseholdBlock\(\{ \.\.\.world\.household, bedroom: bedroomForBeat\(bedroom, momentOfBeat\(.*\)\) \}, \{ date, scene: true, focus: .*, screen: true, filing: taskKey === "sceneEnd" \}\)/);
+  assert.match(gameplay, /advisorHouseholdBlock\(\{ \.\.\.world\.household, bedroom: bedroomForBeat\(bedroom, momentOfBeat\(.*\)\) \}, \{ date, scene: true, focus: .*, screen: true, filing: taskKey === "sceneEnd", under: underAges\(world, date\) \}\)/);
 });
 
 test("the scene starts from the Advisor's own opening reply, her bar comes through without the women's list, and a beat streams as it is written", async () => {

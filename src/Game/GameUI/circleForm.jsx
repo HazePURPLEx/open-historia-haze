@@ -74,7 +74,7 @@ export const PersonForm = ({ person, busy, gameDate = "", household = null, onSa
   // `hidden`: how old they are is written, and he doesn't know them well enough yet to be told (runtime/circle.js knowsAge): he sees their mark.
   const ageless = isAgeless(person) && !person.born, hidden = Boolean(person.id && person.born) && !knowsAge(person);
   const young = ageTyped(draft.born, gameDate) < 18 || childByCard(draft), age = draft.grown === "adult" && !draft.born ? 18 : ageTyped(draft.born, gameDate);
-  const rateable = canRateLooks(household, draft.name, age);
+  const rateable = !young && canRateLooks(household, draft.name, age);
   const set = (key) => (event) => { const value = event.target.value; setDraft((was) => ({ ...was, [key]: value })); };
   const check = (key) => (event) => { const on = event.target.checked; setDraft((was) => ({ ...was, [key]: on })); };
   const text = (key, most) => <input value={draft[key] || ""} maxLength={most} onChange={set(key)} style={field} />;

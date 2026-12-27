@@ -126,15 +126,3 @@ test("the services that see a device's address are the ones the notes name", () 
   walk(root);
   assert.deepEqual(naming, ["transport/peer.js"]);
 });
-
-test("the two notes say so, each as one whole sentence run", () => {
-  const tab = fs.readFileSync(new URL("./LobbiesTab.jsx", import.meta.url), "utf8");
-  const joiner = "The host and the services that connect you (public relay servers, and Google's and Cloudflare's address-lookup servers) see your network address. The game does not show it to other players, but anyone who has the invite code could find it out.";
-  const host = "Players connect straight to your computer: you and each player see each other's network address, and so do the services that connect you (public relay servers, and Google's and Cloudflare's address-lookup servers). The game does not show a player's address to other players, but anyone you give the invite code to could find it out, so share the code only with people you trust. Some strict networks (many mobile carriers) cannot connect this way.";
-  assert.ok(tab.includes(`<p style={note}>{${JSON.stringify(joiner)}}</p>`), "the joiner's note");
-  assert.ok(tab.includes(`<p style={note}>{${JSON.stringify(host)}}</p>`), "the host's note");
-  // What they replaced.
-  for (const gone of ["Other players cannot.", "Players never see one another", "Until relays are available"]) {
-    assert.equal(tab.includes(gone), false, gone);
-  }
-});

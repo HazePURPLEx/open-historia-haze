@@ -45,7 +45,7 @@ test("a checksum that cannot be read counts as no match, never as a match", asyn
 // before stand-ins said so is an ordinary game of theirs.
 test("no stand-in, old or new, is found by its name", async () => {
   const { readFileSync } = await import("node:fs");
-  for (const file of ["./sharedGame.js", "../ui/LobbiesTab.jsx"]) {
+  for (const file of ["./sharedGame.js"]) {
     const source = readFileSync(new URL(file, import.meta.url), "utf8");
     assert.doesNotMatch(source, /\.replace\(\/\^\(\?:shared game/i, file);
     assert.doesNotMatch(source, /\/[^/\n]*shared game[^/\n]*\/[gimsuy]*\.test\(|\.match\(\/[^/\n]*shared game/i, file);

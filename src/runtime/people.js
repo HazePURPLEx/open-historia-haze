@@ -27,8 +27,9 @@
 // made again. People are matched by exact name, folded as the household folds them (accents, case and punctuation).
 import { settleFound } from "./foundPeople.js";
 import { withRobotTexts } from "./robotPeople.js";
-import { foldName, normalizeHousehold, withPartings, withPersonRenamed, withStageRecord } from "./household.js";
+import { foldName, normalizeHousehold, withPartings, withPersonRenamed, withStageRecord, withoutAdultRecords } from "./household.js";
 import { CIRCLE_MOST, ROMANTIC_STAGES, normalizeCircle, normalizePerson, saysStage, stageAllowed, stageNamed, stageSince, withStage } from "./circle.js";
+import { underAges } from "./sceneGate.js";
 import { ageNow, ageNumber, bornFromAge, isAgeless, saysUnder } from "./ages.js";
 
 // What the shared fields hold at most, on every list (circle.js FIELD_MOST, household.js normalizeContact/Profile).
@@ -390,7 +391,16 @@ export const peopleListsOf = (world, name) => {
 // ("is there anywhere age is kept", HazePURPLEx, 2026-12-14: they stayed as typed, years on). Run where the date is
 // known: filing a reply, a time skip, the People screen. The same object where nothing changed.
 const AGED = Object.freeze(["brides", "girlfriends", "profiles"]);
-export const settleAges = (world, date) => {
+export const settleAges = (world, date) => withoutChildrenRated(agesSettled(world, date), date);
+// And nobody under 18 keeps a band, a number for how attractive he finds them or his black card, however it came to be on their records. (Where an
+// adult's age or mark stands beside the words that say so, only he can tell which is wrong: it is told to nobody meanwhile, and is his to take off.)
+const withoutChildrenRated = (world, date) => {
+  if (!world?.household || typeof world.household !== "object") return world;
+  const under = underAges(world, date), card = (name) => list(world.circle?.people).find((one) => foldName(one?.name) === foldName(name));
+  const household = withoutAdultRecords(world.household, (name) => under(name) && !(ageNow(card(name), date) >= 18 || card(name)?.grown === "adult"));
+  return household === world.household ? world : { ...world, household };
+};
+const agesSettled = (world, date) => {
   if (!isDate(date) || !world?.household || typeof world.household !== "object") return world;
   const synced = syncPeople(world, { date });
   const people = [...list(synced?.circle?.people)];
