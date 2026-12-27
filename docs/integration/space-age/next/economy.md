@@ -26,7 +26,7 @@ feed the four bars and going green takes all four lines (air: energy, warmth: bu
   fusion on the same everywhere. Sun: Mercury 3, Moon 1, Mars 0.5, asteroids 0.33, Jupiter 0.1, Saturn 0.05.
 - Growth is multiplied by the worst of 1, energy and food (made / need) and half of the metal gap. It never turns negative.
 - The lower of the food and energy stages says how big a colony can get: a better stage opens the next size.
-- People. Born: twice today's, and up to three times that as the lowest of a world's four green bars reaches 100. Arrivals no
+- People. Born: twice today's, and up to four times that as the lowest of a world's four green bars reaches 100. Arrivals no
   longer come from nowhere: `growthOf`'s `come` is only what a colony asks for. It is met from what the Earth sends (2,000 a
   month a backer) and from 3 in 1,000 a month of every city and world of his, smallest place first, and taken off the senders.
 - The same function takes a list of places and gives back `{ made, need }` per line, so a star is the sum of its planets and
@@ -51,15 +51,18 @@ each line in the list. A test adds a made-up line and stage and opens a save fro
 ## The trial
 
 `economy-trial.diff` (against `space/age` `efbe1b5bd`) and `economy-trial.mjs` (goes in as `scripts/space-age/eco.mjs`).
-Run `BIRTH=2 BACK=2000 NEED='{"food":[1,1,2,6,12,18],"metal":[0.5,1,1.5,5,10,14],"fuel":[0.5,0.5,1,3,6,8],"energy":[1,1,2,4,6,9]}' node
+Run `BIRTH=2 KIDS=4 STEEP=2 BACK=2000 NEED='{"food":[1,1,2,6,12,18],"metal":[0.5,1,1.5,5,10,14],"fuel":[0.5,0.5,1,3,6,8],"energy":[1,1,2,4,6,9]}' node
 scripts/space-age/play-money.mjs --who=steady --years=80`; for `--who=all` add `EACH=2` (a backer more every two years, not
 five). `ECO=0` is the game as it is, `EARTH=0` takes away the Earth's goods. What stands on standard error is the economy.
 
-- Steady: first city April 2028 (now October 2029), world January 2046 (January 2037), homeworld January 2085 (January 2046).
-- All-in: September 2024 (April 2024), October 2033 (July 2029), January 2045 (April 2034).
-- Steady is short of metal from 2046: Mars as a world needs more than the Moon and Ceres dig. Slowed, not stopped.
-- Steady without the Earth's goods: the same dates, short of food 2019 to 2023.
-- To mend: the Earth sold steady £4.1tn of goods in 80 years, most of it metal for whole worlds. Its price must climb faster.
+- Steady: first city April 2028 (now October 2029), world January 2048 (January 2037), homeworld January 2062 (January 2046).
+- All-in: September 2024 (April 2024), September 2032 (July 2029), January 2043 (April 2034).
+- Steady is short of metal from 2048: Mars as a world needs more than the Moon and Ceres dig. Slowed, not stopped.
+- Steady without the Earth's goods: the same first city and world, short of food 2019 to 2023.
+- The pick is a steady homeworld at about 2065. `KIDS` (how much faster families grow on a green world) moves it most: at 3
+  it came in 2085. The numbers go in `dials.js`.
+- The Earth's price is `£1m x gap x (1 + gap / 1000)^2`. With the power at 1 it sold steady £4.1tn of metal for whole
+  worlds; now £92bn in 80 years.
 - With today's births and 1,000 a month from a backer, the first world came only in 2063: too slow.
 - Regions, a separate sum: from 1bn people growing 6% a year and sending 2%, region n costs 100m x (1 + n / 10) people:
   22 begun after 50 years, 72 after 100, 480 between 200 and 225. At a flat 10m each all are begun within 50 years.

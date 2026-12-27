@@ -24,7 +24,7 @@ export const eco = (world, me, at, months) => {
   }
   if (ON && all.length) {
     const ratio = Object.fromEntries(Object.entries(sum).map(([line, [made, need]]) => [line, made / need]));
-    for (const line of ["food", "metal"]) if (EARTH && ratio[line] < 1) { const gap = (sum[line][1] - sum[line][0]) * months, cost = gap * 1e6 * (1 + gap / 1000); if (cost < Math.max(0, fortuneOf(world, me) || 0) * 0.1) { world = withMoneyOut(world, me, { amount: cost, text: `${line} from the Earth`, date: at }).world; spent += cost; ratio[`bought${line}`] = true; } }
+    for (const line of ["food", "metal"]) if (EARTH && ratio[line] < 1) { const gap = (sum[line][1] - sum[line][0]) * months, cost = gap * 1e6 * (1 + gap / 1000) ** Number(process.env.STEEP || 1); if (cost < Math.max(0, fortuneOf(world, me) || 0) * 0.1) { world = withMoneyOut(world, me, { amount: cost, text: `${line} from the Earth`, date: at }).world; spent += cost; ratio[`bought${line}`] = true; } }
     for (const one of all) {
       const n = STAGES.indexOf(stageOf(one.people)), is = IS[one.place], next = STAGES[n + 1], most = CAP ? [2, 3, 4, 5][Math.min(at3.food, at3.energy) - 1] : 5, held = next && n + 1 > [1, 3, 4, 5][Math.min(at3.food, at3.energy) - 1] && CAP && one.people > next.people * 0.9;
       const has = Math.min(1, own.get(one.id), ratio.boughtfood ? 1 : ratio.food, ratio.boughtmetal ? 1 : 0.5 + ratio.metal / 2); globalThis.GROWS[one.id] = held ? 1e-9 : Math.max(1e-9, has);
