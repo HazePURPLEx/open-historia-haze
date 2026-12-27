@@ -7,7 +7,7 @@ import { keepOf, monthOn, needsFor, priceOf, siteOf, supplyOf, waysTo, withAdded
 import { coloniesOf, colonyBy, colonyOn } from "../../runtime/space/age/colony.js";
 import { districtOf } from "../../runtime/space/age/districts.js";
 import { landAt, landSaid, landWhere } from "../../runtime/space/age/lands.js";
-import { freeLands, homesOn } from "../../runtime/space/age/settled.js";
+import { freeLands, homesOn, standsIn } from "../../runtime/space/age/settled.js";
 import { GOODS } from "../../runtime/space/age/spots.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { surfacePlaceOf } from "../../runtime/spaceSurface.js";
@@ -21,7 +21,7 @@ const landOfMarker = (place, marker) => { const { lng, lat } = surfacePlaceOf(ma
 const peopleSaid = (n) => (n === 1 ? "1 person" : `${n} people`);
 // (`land`: only what stands in one of its lands, or with "" in none.)
 export function BasesHere({ place, land, world, player, when, said, go }) {
-  const { date } = when, own = land !== undefined ? new Set(homesOn(world, place).filter((one) => one.land === land).map((one) => one.id)) : null, here = (id) => !own || own.has(id), space = normalizeSpace(world?.hisSpace), bases = space.bases.filter((base) => base.place === place && here(base.id) && !(base.closed && base.closed <= date) && !(base.colony && colonyBy(world, base.colony))), run = new Set(space.bases.map((one) => one.marker).filter(Boolean)), idOf = (marker) => clean(marker.id) || clean(marker.name);
+  const { date } = when, own = land !== undefined ? new Set(homesOn(world, place).filter((one) => standsIn(one, land)).map((one) => one.id)) : null, here = (id) => !own || own.has(id), space = normalizeSpace(world?.hisSpace), bases = space.bases.filter((base) => base.place === place && here(base.id) && !(base.closed && base.closed <= date) && !(base.colony && colonyBy(world, base.colony))), run = new Set(space.bases.map((one) => one.marker).filter(Boolean)), idOf = (marker) => clean(marker.id) || clean(marker.name);
   const story = storySpace(world, player).filter((one) => one.place === place && (place !== "orbit" || one.station) && !run.has(idOf(one.marker)) && (land === undefined || landOfMarker(place, one.marker) === land));
   return <>
     {coloniesOf(world, date).filter((one) => one.place === place && here(one.id)).map((one) => <ColonyRow key={one.id} colony={one} world={world} date={date} onOpen={() => go({ colony: one.id })} />)}
