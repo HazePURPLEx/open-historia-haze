@@ -162,7 +162,7 @@ Branch `check/lust` `f25a64e50` (built by the thread "Rework the Lust stats", de
 
 **What passes between 131 and 132:** `netView(world, date)` in `src/runtime/net/view.js`, written by 131: `{ servers: [{ id, at, town, country, holds }], home, countries: Map(name now → { held: { system: use }, coming: [{ system, from, done, share }], notice, caught }) }`. 132 draws from that alone.
 
-### 140 to 156. The space age · WAITS for his word that it may begin (rule 11). The design is finished and he is happy with it, 26 Dec 20:15
+### 140 to 156. The space age · HIS YES, 27 Dec. It begins once the new scene screen is in the test version; the coordinator says when. Led by Claude G. **Read [what is settled](https://github.com/HazePURPLEx/open-historia-haze/blob/space/age/docs/integration/space-age/build.md) first: branch from `space/age`, not from `try/editor`.** The design is finished and he is happy with it, 26 Dec 20:15
 [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/space/docs/integration/space-age/plan.md) and [its seventeen jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/space/docs/integration/space-age/jobs.md), by Claude C: 140 is job 1, 156 is job 17. What each has to do, and when it is done, stands there. **The two trials may come first (144 and 150).**
 
 | | Job | After | State |
