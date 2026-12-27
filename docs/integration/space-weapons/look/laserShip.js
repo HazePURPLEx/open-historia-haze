@@ -1,5 +1,5 @@
 /*! Open Historia — the ship whose laser breaks worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A trial look, not joined to the game. The world is one in size, at 0; the ship lies along y above it, its bow down, and its laser goes from the split in the bow to the ground.
+// A trial look, not joined to the game. The ship lies along y, between 1.85 and 6.2, its bow down, and its laser goes from the split in the bow to the ground.
 import * as THREE from "three";
 import { ADDED, BOX, lights, many, NOISE, plain } from "../../../../src/Game/Space/works/real/kit.js";
 import { sameDice } from "../../../../src/runtime/space/age/galaxyShape.js";
@@ -9,11 +9,12 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), X = V(1, 0, 0), Y = V(0, 1, 0
 const PALE = { paint: [0.46, 0.48, 0.51], rough: 0.36, metal: 0.5, seams: 0.75 }, BLACK = { paint: [0.1, 0.106, 0.118], rough: 0.4, metal: 0.65, seams: 0.8 }, STEEL = { paint: [0.27, 0.285, 0.31], rough: 0.3, metal: 0.8, seams: 0.7 };
 const turned = (list, x, z) => { const g = new THREE.LatheGeometry(list.map(([r, y]) => new THREE.Vector2(r, y)), 48); g.translate(x, 0, z); return g; };
 // Light from y = `from` down to y = `to`, `wide` at the start and `end` at the world: a white heart in a coloured haze, always turned to the one who looks.
-const ray = (all, own, from, to, wide, end, tint) => plain(new THREE.PlaneGeometry(2, 1, 1, 60), new THREE.ShaderMaterial({ ...ADDED, side: THREE.DoubleSide, uniforms: { ...all, ...own }, vertexShader: `uniform vec3 eye; varying vec2 q; varying float y_; void main() { float t = .5 - position.y; y_ = mix(${from.toFixed(3)}, ${to.toFixed(3)}, t); vec4 w = modelMatrix * vec4(0., y_, 0., 1.); vec3 way = normalize(mat3(modelMatrix) * vec3(0., 1., 0.)), side = normalize(cross(way, eye - w.xyz)); q = vec2(position.x, t); w.xyz += side * position.x * mix(${wide.toFixed(3)}, ${end.toFixed(3)}, t) * 4.; gl_Position = projectionMatrix * viewMatrix * w; }`,
+const ray = (all, own, from, to, wide, end, tint) => plain(new THREE.PlaneGeometry(2, 1, 1, 60), new THREE.ShaderMaterial({ ...ADDED, side: THREE.DoubleSide, uniforms: { ...all, ...own }, vertexShader: `uniform vec3 eye; varying vec2 q; varying float y_; void main() { float t = .5 - position.y; y_ = mix(${from.toFixed(3)}, ${to.toFixed(3)}, t); vec4 w = modelMatrix * vec4(0., y_, 0., 1.); vec3 way = normalize(mat3(modelMatrix) * vec3(0., 1., 0.)), side = normalize(cross(way, eye - w.xyz)); q = vec2(position.x, t); w.xyz += side * position.x * mix(${wide.toFixed(3)}, ${end.toFixed(3)}, t) * 4. * length(modelMatrix[0].xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
   fragmentShader: `varying vec2 q; varying float y_; uniform float seconds, ringing; ${NOISE} void main() { float d = abs(q.x) * 4., n = cloudy(vec3(q.x * 3., y_ * 2.5 + seconds * 5., seconds), 3); float heart = smoothstep(.75, .3, d), haze = exp(-d * .95) * (.45 + .6 * n) * smoothstep(4., 2., d); gl_FragColor = vec4((vec3(1., .97, .92) * heart * 1.2 + vec3(${tint.join(",")}) * haze * 2.2) * ringing, 0.); }` }));
 
-export const createLaserShip = () => {
-  const { all, own } = bases(), dice = sameDice(23), parts = [], dark = [], light = [], lamps = [], firing = [{ at: [0, 1.0, 0], size: 1.25, tint: [1, 0.66, 0.4] }, { at: [0, 2.8, 0], size: 0.95, tint: BLUE }];
+// `reach`: how far it is from the bow to the ground, in the ship's own lengths (the ship is about four long).
+export const createLaserShip = ({ reach = 13 } = {}) => {
+  const { all, own } = bases(), dice = sameDice(23), parts = [], dark = [], light = [], lamps = [], firing = [{ at: [0, 2.85 - reach, 0], size: 7, tint: [1, 0.66, 0.4] }, { at: [0, 2.8, 0], size: 0.95, tint: BLUE }];
   const pale = made(all, own, { ...PALE, plates: 11, lamps: 0.6 }), fine = made(all, own, { ...PALE, plates: 24, lamps: 0.6 }), black = made(all, own, { ...BLACK, plates: 34, lamps: 3 }), steel = made(all, own, { ...STEEL, plates: 30, lamps: 0 }), fire = hot(all, own);
   for (const one of [-1, 1]) {
     // One half of the bow and hull: a blade that thickens towards the stern. A line of light down its side.
@@ -36,5 +37,5 @@ export const createLaserShip = () => {
   for (let n = 0; n < 6; n += 1) { const g = new THREE.TorusGeometry(0.1 + 0.012 * n, 0.018, 8, 48); g.rotateX(Math.PI / 2); g.translate(0, 2.5 + 0.09 * n, 0); parts.push(plain(g, n % 2 ? steel : fire)); }
   const spine = sweep((t) => V(0, 3.7 + 2.1 * t, 0.14 + 0.1 * Math.min(1, t * 1.6)), () => X, (t) => 0.06 + 0.14 * Math.min(1, t * 1.6), () => 0.12, 40, 0.4); parts.push(plain(spine.shape, fine)); clutter(spine, dice, 240, 0.02, light);
   const bridge = sweep((t) => V(0, 5.0 + 0.55 * t, 0.36), () => X, (t) => 0.09 + 0.12 * t, (t) => 0.04 + 0.16 * Math.min(1, t * 1.5), 24, 0.4); parts.push(plain(bridge.shape, fine)); for (let n = 0; n < 9; n += 1) lamps.push({ at: [(n - 4) * 0.018, 5.16, 0.425], size: 0.02, tint: [1, 0.8, 0.55] });
-  parts.push(many(BOX(), black, dark), many(BOX(), fine, light), lights(all, lamps), lights({ ...all, much: own.ringing }, firing), ray(all, own, 2.8, 0.97, 0.055, 0.075, [0.16, 0.48, 1])); return ended(all, own, parts);
+  parts.push(many(BOX(), black, dark), many(BOX(), fine, light), lights(all, lamps), lights({ ...all, much: own.ringing }, firing), ray(all, own, 2.8, 2.8 - reach, 0.16, 0.4, [0.16, 0.48, 1])); return ended(all, own, parts);
 };
