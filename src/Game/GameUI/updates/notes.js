@@ -113,7 +113,7 @@ const NEW_UPDATES = [
         lead: "Settle Mars region by region, build a city on it, then bring the rain. The mountains, canyons and lowlands are the real ones.",
         sections: [
           { heading: "Pick your ground", icon: "map", items: ["Mars has 32 regions, and every other solid world has places to come down. Each is good for something: ice, metal, sun or flat land.", "Several colonies fit on one world."] },
-          { heading: "Build it up", icon: "gear", items: ["A base becomes a town, then a city, then a world. Choose what stands where on its own ground in 3D.", "Or give the world a governor: somebody you know, somebody who lives there, or an AI. Leave it all to them, or have them ask you first.", "Promote the best one to a whole star, and later to a region of the galaxy.", "Signs over a colony show what is being built, a strike, a storm on its way, and who governs."] },
+          { heading: "Build it up", icon: "gear", items: ["A base becomes a town, then a city, then a world. Choose what stands where on its own ground in 3D.", "Or give the world a governor: somebody you know, somebody who lives there, or an AI. Leave it all to them, or have them ask you first.", "Promote the best one to a whole star, and later to a region of the galaxy. They swap a building there is too much of for one your people are short of.", "Signs over a colony show what is being built, a strike, a storm on its way, and who governs."] },
           { heading: "Make it green", icon: "sun", items: ["Bring air, warmth, water and life. The sea fills the lowest ground first, then come grass and forest, and people walk outside.", "It takes your power, metal, fuel and food, and stays green for good."] },
         ],
         button: "Break ground",

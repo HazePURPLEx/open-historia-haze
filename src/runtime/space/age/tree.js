@@ -15,6 +15,7 @@ import { galaxyLearns } from "./galaxy.js";
 import { wondersSeen } from "./starMap.js";
 import { FUNDING, hisPace } from "../../science.js";
 import { baseOn, handedOver, labsOpening, normalizeSpace } from "../atWork.js";
+import { keptBy } from "./kept.js";
 import { foundOn, knows, normalizeTree, stepsBy, TREE_FUNDING, treeEmpty, treeOf, wayOfStep } from "./knows.js";
 import { RESEARCH } from "./dials.js";
 import { gainOf } from "./gains.js";
@@ -202,7 +203,8 @@ const opensNext = (world, tree, from) => {
 };
 const researchCalled = (rows) => { const here = rows.filter((one) => techNamed(one.name).side === "earth").length; return !here ? "Space research" : here === rows.length ? "Research on Earth" : "Research, on Earth and in space"; };
 // The rent his homes bring beyond what is agreed for them (dials.js `rent`): by the day, as the rest of this is, so that it begins the day it is found.
-const moreRent = (world, date) => { const by = gainOf(world, "rent", date), rent = by && world.character ? yearlyLettings(world.character) : 0; return rent ? [{ key: "rent", name: "More rent from your homes", amount: (rent * by) / 12 }] : []; };
+const lettings = keptBy("rent", (world) => [world.character], (world) => yearlyLettings(world.character));
+const moreRent = (world, date) => { const by = gainOf(world, "rent", date), rent = by && world.character ? lettings(world, date) : 0; return rent ? [{ key: "rent", name: "More rent from your homes", amount: (rent * by) / 12 }] : []; };
 export const treePart = {
   key: "tree",
   begin: (world, player, from) => ({ world, player, from }),

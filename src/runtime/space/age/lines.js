@@ -26,7 +26,7 @@ const lightAt = (one) => { const warm = one.warm || 278 / Math.sqrt(pathOf(one.k
 // `from`: { made, need } by a sum of its own.
 export const LINES = Object.freeze([
   { key: "people", name: "People", goods: ["Crops", "Hydroponics", "Cultured food", "Replicated food"], opens: ["", "Living off the Land", "City Gardens", "World Factories"], rich: { soil: RICH, cloud: RICH, gas: FAIR, rock: POOR, ice: POOR }, from: { farm: 1 }, where: ["", "", "", "galaxy"] },
-  { key: "building", name: "Building", goods: ["Steel", "Titanium", "Starsteel", "Neutronium"], opens: ["", "Orbital Works", "Star Metal", "Star Harvest"], rich: { rock: RICH, soil: FAIR, ice: FAIR, cloud: POOR, gas: POOR }, from: { mine: 1, works: 0.5 }, where: ["", "", "stars", "galaxy"] },
+  { key: "building", name: "Building", goods: ["Steel", "Titanium", "Starsteel", "Neutronium"], opens: ["", "Orbital Works", "Star Metal", "Star Harvest"], rich: { rock: RICH, soil: FAIR, ice: FAIR, cloud: POOR, gas: POOR }, from: { mine: 1, works: 0.2 }, where: ["", "", "stars", "galaxy"] },
   { key: "ships", name: "Ships", goods: ["Rocket fuel", "Fusion fuel", "Antimatter", "Exotic matter"], opens: ["", "Fusion Engine", "Antimatter Engine", "Warp Two"], rich: { gas: RICH, ice: RICH, rock: FAIR, cloud: FAIR, soil: POOR }, from: { water: 1, port: 0.5, shipyard: 0.5 }, where: ["", "", "", "galaxy"] },
   { key: "energy", name: "Energy", goods: ["Solar power", "Fusion power", "Star power", "Black hole power"], opens: ["", "Fusion Engine", "Sun Swarm", "Star Harvest"], rich: lightAt, from: { power: 1 }, where: ["", "", "", "galaxy"], stays: true },
 ].map((one) => Object.freeze({ ...one, goods: Object.freeze(one.goods), opens: Object.freeze(one.opens) })));

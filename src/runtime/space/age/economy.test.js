@@ -108,7 +108,7 @@ test("what is kept of it is a few numbers, and none of it before there is a colo
 
 test("what he builds takes metal: from the store first, and what is lacking comes from the Earth that day for its price", () => {
   const bare = world([colony(1, "moon", 1500)], { finds: ["Orbital Dock"] }), stocked = withAge(bare, () => ({ goods: { sun: { building: 1000 } } })), own = colonyBy(bare, "colony-1"), loads = DIALS.district * DIALS.sizes[2];
-  assert.deepEqual(metalOfDistrict(bare, own, DAY), { loads, has: 0, price: earthPrice(loads) }); assert.equal(metalOfDistrict(stocked, own, DAY).price, 0); assert.ok(Math.abs((priceOfDistrict(bare, own, "farm", DAY) - priceOfDistrict(stocked, own, "farm", DAY)) / earthPrice(loads) - 1) < 0.03);
+  assert.deepEqual(metalOfDistrict(bare, own, "mine", DAY), { loads: 0, has: 0, price: 0 }, "a mine digs its own"); assert.deepEqual(metalOfDistrict(bare, own, "farm", DAY), { loads, has: 0, price: earthPrice(loads) }); assert.equal(metalOfDistrict(stocked, own, "farm", DAY).price, 0); assert.ok(Math.abs((priceOfDistrict(bare, own, "farm", DAY) - priceOfDistrict(stocked, own, "farm", DAY)) / earthPrice(loads) - 1) < 0.03);
   const built = withDistrict(stocked, HIM, { colony: "colony-1", at: 0, what: "farm" }, { date: DAY }); assert.ok(!built.problem, built.problem); assert.equal(storeAt(built.world, "sun", DAY).building, 1000 - loads); assert.equal(storeAt(withDistrict(bare, HIM, { colony: "colony-1", at: 0, what: "farm" }, { date: DAY }).world, "sun", DAY).building, 0);
   // However much of it, never more than four times the price a load.
   assert.equal(metalFor(bare, "sun", 1e5, DAY).price, 1e5 * DIALS.load * 4);
