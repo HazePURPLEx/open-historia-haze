@@ -3,7 +3,7 @@
 // they stop anything. Then, now and then, they take a load: of a route (economy.js) what it carried that month, of a fleet that trades what it earns in one.
 // NEVER A SHIP, AND NOBODY IS HURT. A road with a warship of his in port at either star, or in the very fleet, is safe: they turn back. A gate, a door or a
 // wormhole at both ends is no road at all. After a while it is known where they live, and one Cruiser sent there ends it: he has twice what they took, and
-// hears of no others for ten years. Nothing else ends it, and nothing hurries him.
+// hears of no others for five years (PIRATE_DIALS.quiet). Nothing else ends it, and nothing hurries him.
 //
 // How it is kept: raids.js. All its numbers: PIRATE_DIALS. All of it comes about on the first of a month, but the day his Cruisers reach their base, so a year
 // in one skip and in 365 is the same. Nothing is told to the AI. Pure.

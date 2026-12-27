@@ -23,6 +23,12 @@ const world = (colonies, { money = 1e15, finds = [], ...age } = {}) => ({
 const run = (from, start, days, step = days) => { let next = from, at = start; for (let done = 0; done < days; done += step) { const to = addGameDays(at, Math.min(step, days - done)); next = JSON.parse(JSON.stringify(settleSpace(next, HIM, at, to).world)); at = to; } return next; };
 const people = (now) => coloniesOf(now).reduce((sum, one) => sum + one.people, 0);
 
+test("a colony that has gone on to other lands of its world makes and needs as many times over", () => {
+  const one = colony(1, "m1-2-3:2", 1500, "farm", "mine"), flowsOf = (lands) => { const now = world([{ ...one, lands }]); return flowOf(now, colonyBy(now, "colony-1"), DAY); };
+  const alone = flowsOf([]), wide = flowsOf([{ id: "a", on: "2031-01-01" }, { id: "b", on: "2032-01-01" }]);
+  for (const { key } of LINES) for (const what of ["made", "need"]) assert.ok(Math.abs(wide[key][what] - 3 * alone[key][what]) < 1e-9, `${key} ${what}`);
+});
+
 test("what a colony makes and needs is its districts and its size, by the dials", () => {
   const now = world([colony(1, "moon", 1500, "farm", "mine", "power")]), one = colonyBy(now, "colony-1"), flow = flowOf(now, one, DAY), town = DIALS.sizes[2];
   // Living off the Land is found: food is at its second stage. Beside Power everything does a quarter more.

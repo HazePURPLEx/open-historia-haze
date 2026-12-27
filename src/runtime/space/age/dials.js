@@ -7,9 +7,9 @@
 export const TREE_DIALS = Object.freeze({
   // How long one technology of each level (1 to 10) takes at plain pace and standard funding, in days. He is about 5 times plain in his first week, 10
   // with a good laboratory, and far more later on: a level takes him its days over that. Half the number: found in half the time.
-  days: Object.freeze([300, 900, 2500, 7000, 18000, 45000, 100000, 240000, 450000, 800000]),
+  days: Object.freeze([300, 900, 2500, 7000, 18000, 45000, 100000, 200000, 350000, 600000]),
   // What one of each level costs a year at standard funding while it is under way, in pounds.
-  costs: Object.freeze([1e6, 4e6, 1.6e7, 4e7, 1.5e8, 1e9, 5e9, 2.5e10, 6e10, 1.2e11]),
+  costs: Object.freeze([1e6, 4e6, 1.6e7, 4e7, 1e8, 2.5e8, 6e8, 1.5e9, 4e9, 1e10]),
 });
 
 // --- The galaxy (galaxy.js) ------------------------------------------------------------------------------------------------------------------------------
