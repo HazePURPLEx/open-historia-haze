@@ -31,6 +31,9 @@ const PAGES = Object.freeze({
 const homeOf = (world) => String(world?.person?.home ?? "").trim();
 const lead = (system, home) => { const page = PAGES[system]; if (page.map) { goToNet(); return; } if (page.space) { openSpace(); return; } if (!goTo(page.screen === "power" ? { ...page, place: home } : page)) openCharacterTab(page.tab); };
 
+// A report's own place on the map of space (runtime/space/age/reports.js `go`).
+const goThere = ({ page, place = "", star, region, level }) => openSpace(page === "research" ? { tree: true } : page === "countries" ? { others: true } : region ? { level: 4, region } : star ? { level: 2, star } : place ? { place } : { level });
+const Reports = ({ reports }) => <ul className="oh-reports">{reports.map((one) => <li key={`${one.key}${one.name}`} data-bad={one.bad ? "" : undefined}><button type="button" className="oh-tap-row" onClick={() => goThere(one.go || {})}><span data-no-translate><b>{one.name}</b> {one.says}.</span>{one.more && <em data-no-translate>{one.more}</em>}</button></li>)}</ul>;
 const daysOf = (world) => (world?.whatChanged?.to ? `${world.whatChanged.from} ${world.whatChanged.to}` : "");
 
 const WhatChanged = ({ parts }) => {
@@ -39,10 +42,10 @@ const WhatChanged = ({ parts }) => {
   return <section className="oh-events-changed" aria-label="What changed" data-oh-what-changed="">
     <h3>What changed for you</h3>
     <div>
-      {parts.map(({ system, title, lines }) => <div key={system}>
+      {parts.map(({ system, title, lines, reports }) => <div key={system}>
         {personal && PAGES[system] ? <button type="button" className="oh-win-quiet oh-tap-row" onClick={() => lead(system, home)}><span>{title}</span><span aria-hidden="true"> ›</span></button> : <small>{title}</small>}
-        {system === "space" && to && <Suspense fallback={null}><HappenedPicture {...{ from, to }} /></Suspense>}
-        {lines.map((line) => <p key={line} data-no-translate>{line}</p>)}
+        {system === "space" && to && !reports && <Suspense fallback={null}><HappenedPicture {...{ from, to }} /></Suspense>}
+        {reports ? <Reports reports={reports} /> : lines.map((line) => <p key={line} data-no-translate>{line}</p>)}
       </div>)}
     </div>
   </section>;

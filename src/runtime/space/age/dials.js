@@ -113,5 +113,7 @@ export const AWAY = Object.freeze({
   named: 24,             // how many offices the story is asked to give a new name, the ones he knows first
   told: 12,              // how many of the last months the story tells of, on coming home; what came before them is told by the game alone
   most: 2000,            // the most characters the story is sent on top of an ordinary skip, on coming home
-  lines: 8,              // the most lines of space on "What changed" after a skip of space only
+  lines: 8,              // the most lines of his family on "What changed" after a skip of space only
+  reports: 12,           // the most places that send a report after one, those with something wrong first
+  warns: 6,              // a skip of space stops when what a colony lives on lasts no more than this many months
 });

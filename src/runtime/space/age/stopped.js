@@ -14,6 +14,7 @@ import { spaceDays } from "../program.js";
 import { AWAY } from "./dials.js";
 import { himOn, withHimHome } from "./him.js";
 import { ageOf, withAge, withAgeOn } from "./record.js";
+import { runsShort } from "./runsShort.js";
 import { choicesOf } from "./waits.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -38,18 +39,22 @@ export const monthsOn = (date, months) => { const [year, month, day] = date.spli
 const homeOn = (world, to) => { const due = ageOf(world).him?.back?.due; return due && due < to ? due : to; };
 export const stepsAhead = (world, date) => AWAY.steps.map((step) => ({ ...step, to: monthsOn(date, step.years * 12 + step.months) })).filter(({ to }) => isGameDate(to)).map((step) => ({ ...step, to: homeOn(world, step.to) })).filter(({ to }, at, all) => to > date && (at === 0 || all[at - 1].to !== to));
 
-// Something put before him that needs him at once: a choice with `stops`, on the day it comes.
-const asks = (day, world) => choicesOf(world).open.some((one) => one.stops === true && one.on === day);
+// What ends a skip of space on a day: a choice with `stops` that comes that day, or something a colony of his begins to run short of (runsShort.js). What was short
+// when he pressed ends nothing: he has seen it. (What is in store changes on the first of a month and no other day.)
+const needsHim = (start, from) => {
+  const known = new Set(runsShort(start, from).map(({ key }) => key));
+  return (day, world) => choicesOf(world).open.some((one) => one.stops === true && one.on === day) || (day.endsWith("-01") && runsShort(world, day).some(({ key }) => !known.has(key)));
+};
 
 // --- The days of space only ---------------------------------------------------------------------------------------------------------------------------
-// A generator, so that whoever runs it can let the page breathe: it gives each day it has come to, and at last { world, to, happened, births }.
+// A generator, so that whoever runs it can let the page breathe: it gives each day it has come to, and at last { world, to, happened, ofAge, births }.
 //   to      the day it ended: the one asked for, or sooner where something needs him, or he is home
 export const spaceOnlyDays = function* (world, player, from, until, { round = 0 } = {}) {
-  let to = homeOn(world, until), done = null;
-  while (!done?.world) { if (done?.stopsOn) to = done.stopsOn; done = yield* spaceDays(world, player, from, to, { round, until: asks }); }
+  let to = homeOn(world, until), done = null; const ends = needsHim(world, from);
+  while (!done?.world) { if (done?.stopsOn) to = done.stopsOn; done = yield* spaceDays(world, player, from, to, { round, until: ends }); }
   // (Children come when they come. What was born is on the record by its day, so it is counted here and never again.)
   const lived = settleExpecting(done.world, from, to);
-  return { world: withAgeOn(lived.world, to, () => ({})), to, happened: done.happened, births: lived.births };
+  return { world: withAgeOn(lived.world, to, () => ({})), to, happened: done.happened, ofAge: done.ofAge, births: lived.births };
 };
 const through = (days) => { let at = days.next(); while (!at.done) at = days.next(); return at.value; };
 export const settleSpaceOnly = (world, player, from, to, options) => withSameMap(() => through(spaceOnlyDays(world, player, from, to, options)));

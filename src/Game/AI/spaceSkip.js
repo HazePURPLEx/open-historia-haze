@@ -52,7 +52,7 @@ const skipTo = async (bundle, to, { onProgress, signal, campaignId, start = bund
   const done = await settleSpaceSlowly(start, game.country, from, to, { round }, { rest: async (day) => { onProgress?.({ phase: "space", label: "Working in space", detail: String(day).slice(0, 4) }); await breathe(); stops(); } });
   // (He hears at once of a child of somebody who is with him; of the others when he is back.)
   const near = new Set(list(himOn(start, from)?.with).map((one) => one.name.toLowerCase())), births = done.births.filter((birth) => near.has(String(birth.mother).toLowerCase()));
-  const nextGame = { ...game, gameDate: done.to, round }, changed = withSpaceChanged(bundle.world, done.world, { from, to: done.to, round, births });
+  const nextGame = { ...game, gameDate: done.to, round }, changed = withSpaceChanged(bundle.world, done.world, { from, to: done.to, round, births, ofAge: done.ofAge });
   const lived = { ...changed, simulationHistory: turnOf(done.world, { from, to: done.to, round }) };
   const { colors, saved } = await keep(campaignId, bundle, { to: done.to });
   stops();

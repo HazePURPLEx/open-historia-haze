@@ -129,6 +129,11 @@
 .oh-events-changed { background:rgba(214,165,75,.09); border:1px solid rgba(214,165,75,.45); border-radius:13px; min-width:0; padding:1rem 1.1rem; }
 .oh-events-changed > div { display:grid; gap:.2rem 1.6rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); margin-top:.35rem; }
 .oh-events-workspace .oh-events-changed .oh-win-quiet { color:#f0cd8b; font-size:.92rem; font-weight:700; min-height:2rem; }
+.oh-events-changed .oh-reports { display:grid; gap:.1rem; list-style:none; margin:.2rem 0 0; padding:0; }
+.oh-events-workspace .oh-reports button { background:transparent; border:0; border-left:3px solid var(--line, rgba(244,241,234,.2)); color:var(--ink); cursor:pointer; display:block; font:inherit; font-size:.96rem; line-height:1.4; padding:.35rem .7rem; text-align:left; width:100%; }
+.oh-events-workspace .oh-reports [data-bad] button { border-left-color:#e0563a; }
+.oh-events-workspace .oh-reports button:hover b { color:#f0cd8b; }
+.oh-events-workspace .oh-reports em { color:var(--soft, #bfc5cb); display:block; font-size:.86rem; font-style:normal; }
 .oh-events-changed small { margin:.5rem 0 .1rem; }
 .oh-events-workspace .oh-events-changed p { color:var(--ink); font-size:.96rem; line-height:1.45; margin:0 0 .25rem; overflow-wrap:anywhere; }
 

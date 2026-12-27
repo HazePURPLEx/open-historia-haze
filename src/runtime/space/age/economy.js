@@ -93,6 +93,19 @@ const goodsOf = (world, star) => ageOf(world).goods?.[star] || {};
 export const storeAt = (world, star, date) => { const has = goodsOf(world, storeKey(world, star, date)); return Object.fromEntries(shared(LINES).map(({ key }) => [key, has[key] || 0])); };
 // How much of what it needs a star gets of a line, 0 to 1.
 export const coverAt = (world, star, line, date) => 1 - (goodsOf(world, storeKey(world, star, date)).short?.[line] || 0) / 100;
+// How long what is in store lasts, for each store his people live on: [{ store, stars, line, months, cover }], the lines they make less of than they need. `months`
+// is Infinity where something brings the rest: the Earth round the Sun, or a route from a store that has some. (A place whose first month hasn't been counted yet isn't in it.)
+export const lastsOn = (world, date) => {
+  const homes = new Map(), age = ageOf(world), sun = storeKey(world, SUN, date);
+  for (const one of coloniesOf(world, date)) if (one.got) { const key = storeKey(world, starAt(one.place), date); homes.set(key, [...(homes.get(key) || []), one]); }
+  return [...homes].flatMap(([store, all]) => {
+    const flows = adding(all.map((one) => flowOf(world, one, date))), stars = [...new Set(all.map((one) => starAt(one.place)))], has = goodsOf(world, store);
+    return shared(LINES).filter(({ key }) => flows[key].need > flows[key].made).map(({ key }) => {
+      const fed = store === sun || (age.routes || []).some((one) => one.line === key && one.on <= date && storeKey(world, one.to, date) === store && storeKey(world, one.from, date) !== store && goodsOf(world, storeKey(world, one.from, date))[key] > 0);
+      return { store, stars, line: key, months: fed ? Infinity : (has[key] || 0) / (flows[key].need - flows[key].made), cover: 1 - (has.short?.[key] || 0) / 100 };
+    });
+  });
+};
 // What the Earth sends a month: { <line>: loads }, and what it asks for it.
 const NOTHING = Object.freeze({});
 export const fromEarth = (world, date) => goodsOf(world, storeKey(world, SUN, date)).buys || NOTHING;

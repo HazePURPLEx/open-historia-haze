@@ -23,6 +23,7 @@ import { regionsChanged } from "./regions/view.js";
 import { netChanged } from "./net/told.js";
 import { peopleChanged } from "./wants.js";
 import { AWAY } from "./space/age/dials.js";
+import { reportSaid, reportsOf } from "./space/age/reports.js";
 import { spaceChanged } from "./space/age/whatHappened.js";
 import { warsChanged } from "./warsTold.js";
 
@@ -71,17 +72,22 @@ export const withWhatChanged = (before, after, { from = "", to = "", round = 0, 
   }
   return { ...after, whatChanged: { from, to, round, parts, was, ...(end.length ? { end } : {}), ...(away ? { away } : {}) } };
 };
-// After a skip of space only (space/age/stopped.js): what happened up there, and whoever was born to somebody who is with him. The countries' own stay as
+// After a skip of space only (space/age/stopped.js): what each of his places reports (space/age/reports.js), and whoever was born to somebody who is with him. The countries' own stay as
 // the last skip on Earth left them, whose day `earth` is.
 const bornSaid = ({ mother, children }) => `${mother} had ${children.length > 1 ? (children.length === 2 ? "twins" : `${children.length} children`) : { female: "a daughter", male: "a son" }[children[0]?.life?.sex] || "a child"}.`;
-export const withSpaceChanged = (before, after, { from = "", to = "", round = 0, births = [] } = {}) => {
-  const last = before?.whatChanged, parts = [["family", births.map((birth) => `${bornSaid(birth).slice(0, -1)} on ${birth.born}.`)], ["space", spaceChanged(before, after, { from, to })]]
-    .map(([system, lines]) => ({ system, lines: [...new Set(lines.map(clean).filter(Boolean))].slice(0, AWAY.lines) })).filter((part) => part.lines.length);
+export const withSpaceChanged = (before, after, { from = "", to = "", round = 0, births = [], ofAge = [] } = {}) => {
+  const last = before?.whatChanged, lines = [...new Set(births.map((birth) => clean(`${bornSaid(birth).slice(0, -1)} on ${birth.born}.`)))].slice(0, AWAY.lines), reports = reportsOf(before, after, { from, to, ofAge });
+  const parts = [...(lines.length ? [{ system: "family", lines }] : []), ...(reports.length ? [{ system: "space", lines: [], reports }] : [])];
   return { ...after, whatChanged: { from, to, round, parts, was: last?.was || {}, ...(last?.end ? { end: last.end } : {}), earth: last?.earth || last?.to || from } };
 };
-// The page for the turn that ended on `date`: [{ system, title, lines }], empty for one with nothing to say.
+// The page for the turn that ended on `date`: [{ system, title, lines, reports }], empty for one with nothing to say. `reports`: after a skip of space, and the
+// same in words in `lines`.
 export const whatChangedOn = (world, date) => (world?.whatChanged?.to && world.whatChanged.to === date
-  ? SYSTEMS.flatMap(({ system, title }) => { const part = list(world.whatChanged.parts).find((one) => one?.system === system); return part && list(part.lines).length ? [{ system, title, lines: list(part.lines).map(clean).slice(0, world.whatChanged.earth ? AWAY.lines : LINES_MOST) }] : []; }) : []);
+  ? SYSTEMS.flatMap(({ system, title }) => {
+    const part = list(world.whatChanged.parts).find((one) => one?.system === system), reports = list(part?.reports).filter((one) => one?.name && one.says);
+    if (reports.length) return [{ system, title: "Reports from space", lines: reports.map((one) => clean(reportSaid(one))), reports }];
+    return part && list(part.lines).length ? [{ system, title, lines: list(part.lines).map(clean).slice(0, world.whatChanged.earth ? AWAY.lines : LINES_MOST) }] : [];
+  }) : []);
 
 // "While you were away", for the turn that ended on `date`, or null.
 export const awayPageOn = (world, date) => (world?.whatChanged?.away && world.whatChanged.to === date ? world.whatChanged.away : null);

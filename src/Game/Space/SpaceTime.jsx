@@ -3,6 +3,7 @@
 // on the date bar in place of the ordinary skips.
 import React, { useState } from "react";
 import { himOn } from "../../runtime/space/age/him.js";
+import { runsShort, shortSaid } from "../../runtime/space/age/runsShort.js";
 import { cantStop, goingHome, stepsAhead, stoppedOf } from "../../runtime/space/age/stopped.js";
 import { choicesOf } from "../../runtime/space/age/waits.js";
 import { openSpace } from "./openSpace.js";
@@ -15,7 +16,7 @@ const ways = (world, date) => {
   const now = stoppedOf(world);
   if (!now) return null;
   const up = himOn(world, date), { due, problem = "" } = up ? goingHome(world, date) : { due: date };
-  return { since: now.since, up: Boolean(up), skips: stepsAhead(world, date), home: up && !problem ? due : "", asks: choicesOf(world).open.some((one) => one.stops) };
+  return { since: now.since, up: Boolean(up), skips: stepsAhead(world, date), home: up && !problem ? due : "", asks: choicesOf(world).open.some((one) => one.stops), short: runsShort(world, date) };
 };
 
 const NODE = { background: "var(--oh-ui-overlay-card, rgba(255,255,255,0.05))", border: "1px solid var(--oh-ui-line, rgba(255,255,255,0.18))", borderRadius: "10px", color: "white", cursor: "pointer", padding: "0.38rem 0.6rem", textAlign: "center", width: "12.5rem" };
@@ -36,6 +37,7 @@ export default function SpaceTime({ world, date, left = "", busy = false, press 
     <Line />
     <div role="status" style={{ color: "#e4e4e7", fontSize: "0.78rem", lineHeight: 1.45, maxWidth: "15rem", textAlign: "center" }}><b>The Earth is stopped</b> since {daySaid(now.since)}. Only space moves on.</div>
     {now.asks && <><Line /><Node warm name="Something up there needs you" under="Open Space to answer it." disabled={busy} onClick={() => openSpace()} /></>}
+    {now.short.slice(0, 2).map((one) => <React.Fragment key={one.key}><Line /><Node warm name={shortSaid(one)} under="See what it takes." disabled={busy} onClick={() => openSpace({ level: 2, star: one.stars[0] })} /></React.Fragment>)}
     {now.up && now.skips.map((one, step) => <React.Fragment key={one.to}><Line /><Node name={lengthSaid(one)} under={daySaid(one.to)} disabled={busy} onClick={() => press({ what: "skip", step })} /></React.Fragment>)}
     {now.home && <><Line /><Node name="Go home" under={now.home > date ? <>There on {daySaid(now.home)}. The Earth catches up.</> : "The Earth catches up."} disabled={busy} onClick={() => press({ what: "home" })} /></>}
     <Line /><Node name={now.up ? "Start the Earth from here" : "Start the Earth again"} under={now.up ? "You stay up there. The Earth catches up." : "It catches up with today."} disabled={busy} onClick={() => press({ what: "here" })} />
@@ -56,6 +58,7 @@ export function EarthStopped({ world, date }) {
     </>}
     {now && <>
       <p>Since {daySaid(now.since)}. Today up here is {daySaid(date)}.</p>
+      {now.short.slice(0, 2).map((one) => <p key={one.key} className="oh-space-no">{shortSaid(one)}.</p>)}
       {now.up && now.skips.map((one, step) => <button type="button" className="oh-win-row" key={one.to} disabled={Boolean(busy)} onClick={() => void go({ what: "skip", step }, one.to)}><span>{lengthSaid(one)}</span><em>{busy === one.to ? "On the way there" : daySaid(one.to)}</em></button>)}
       {now.home && <button type="button" className="oh-space-go" disabled={Boolean(busy)} onClick={() => void go({ what: "home" }, "home")}>{now.home > date ? `Go home, there on ${daySaid(now.home)}` : "Go home"}</button>}
       <button type="button" className="oh-win-quiet" disabled={Boolean(busy)} onClick={() => void go({ what: "here" }, "here")}>{now.up ? "Start the Earth from here" : "Start the Earth again"}</button>
