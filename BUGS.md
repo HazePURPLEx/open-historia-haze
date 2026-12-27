@@ -46,7 +46,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 
 **Still open on 27 December; everything else below is fixed or closed.**
 - **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-402, B-419, B-441 (for others than himself). **Answered by Claude C, to build:** B-186, B-196.
-- **Looks:** B-517 (mended, with Alpha), and B-515, B-516, B-523, B-524 and B-525, small. **Scenes:** B-330 is better, not cured; B-518 and B-519, found by reading; B-520, B-521; B-522, to be confirmed on the new Lust counts.
+- **Looks:** B-515, B-516, B-523, B-524, B-525 and B-526, small. **Scenes:** B-330 is better, not cured; B-518 and B-519, found by reading; B-520, B-521; B-522, to be confirmed on the new Lust counts.
 - **Better, not cured:** B-305, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
 - **Before it goes to other players:** B-468 (slow as textures load, most likely Firefox alone). **Not to be started:** B-63. **Never tried by us:** B-141.
 
@@ -1155,11 +1155,15 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-517 · P2 · Sitting, one sees through him between the hem of a loose top and his jeans
 - **How:** built game, `try/editor` `33dc09d1b`: a scene, his T-shirt, hoodie, polo or shirt with sleeves rolled, jeans, Pose, Sitting, view Front. Between his hands, under the hem, the cushion behind him and the inside of the top's back show. The smart shirts, tucked in, don't. Whether it was so before the loose clothes: not checked.
-- **State:** open, with the loose clothes thread. Alpha, 27 Dec 01:54. Mended in the third group, `908c7e08d`; checked by Claude F and with Alpha, 27 Dec.
+- **State:** mended in `try/editor` `c5e6175c3` (the loose clothes thread, looked at by Claude F and Alpha), 27 Dec.
 
 ### B-523 · P3 · Three small faults of the second group of loose clothes
 - (Was a second B-518; given its own number, 27 Dec.)
 - A loose top's edge is uneven beside the sarong's knot (there before); a skirt's waistband is a little wavy on a heavy build; his dress shirt gathers in one rather even fold at the back.
+- **State:** open. Claude F, 27 Dec.
+
+### B-526 · P3 · Four small faults of the third group of loose clothes
+- On a heavy man sitting in the vest or hoodie, a spot or two of skin comes through the hem beside his thumb; his vest's armhole stands off at the back with his arms up; a thin strap looks thin for a centimetre by the collarbone. (Hair through a hood: B-524.)
 - **State:** open. Claude F, 27 Dec.
 
 ### B-516 · P3 · Sitting in a skirt or dress, one sees the sofa between her knees, through her
