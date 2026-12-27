@@ -9,9 +9,9 @@ test("a lock that lies on her goes with what is under it, and a short one with h
   assert.equal(share(0, 0), 255); assert.equal(share(40, 2), 255); for (let v = 2; v < 42; v += 2) assert.ok(share(v, 0) <= share(v - 2, 0)); for (let v = 42; v < 84; v++) assert.equal(share(v, 0), 255); for (let v = 0; v < 84; v++) assert.equal(share(v, 0) + share(v, 2), 255);
 });
 test("a lock that could only be laid far to the side is left out, whole", () => { const laid = hair.slice(); laid[40 * 3] += .07; const off = aside(hair, laid, T); assert.ok(off.slice(0, 42).every((v) => v === 1) && off.slice(42).every((v) => v === 0)); assert.equal(aside(hair, hair, T), null); });
-test("a lock that was grown through the inside of her neck is left out, whole, and one beside it or behind it stays", () => {
+test("a lock that was grown through the inside of her neck is left out from there down, what covers her crown stays, and so does a lock beside it or behind it", () => {
   const pos = [], nor = []; for (let y = 1.4; y < 1.62; y += .01) for (let a = 0; a < 48; a++) { const t = a / 48 * Math.PI * 2; pos.push(Math.cos(t) * .05, y, Math.sin(t) * .05); nor.push(Math.cos(t), 0, Math.sin(t)); }
   const grown = Float32Array.from([...lock(0, 1.3, 1.7), ...lock(.06, 1.3, 1.7)]), body = { pos: Float32Array.from(pos), nor: Float32Array.from(nor) }, at = (z) => grown.map((v, i) => (i % 3 === 2 ? z : v));
-  const off = throughNeck(at(.01), body, 1.5, T); assert.ok(off.slice(0, 42).every((v) => v === 1) && off.slice(42).every((v) => v === 0));
+  const off = throughNeck(at(.01), body, 1.5, T); for (let i = 0; i < 42; i++) assert.equal(off[i], grown[i * 3 + 1] < 1.56 ? 1 : 0); assert.ok(off.slice(42).every((v) => v === 0));
   assert.equal(throughNeck(at(-.07), body, 1.5, T), null); assert.equal(throughNeck(at(.045), body, 1.5, T), null);
 });
