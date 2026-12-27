@@ -185,7 +185,7 @@ test("whose terms ran out, and the votes nobody told of: off, the story is sent 
   assert.equal(TOLD.offices, true); assert.equal(TOLD.waits, true); // (the owner's yes of 27 December.)
   assert.deepEqual(off.away.old, []); assert.equal(off.away.due, undefined);
   assert.deepEqual(plain(off.bundle), plain(told.bundle));
-  const before = homecomingBlock(off.away), after = homecomingBlock(told.away);
+  const before = homecomingBlock(off.away, { waits: false }), after = homecomingBlock(told.away, { waits: false });
   assert.match(before, /\nAnybody in office who would have died or left it by then is followed by somebody new, named in officeChanges\.$/);
   assert.doesNotMatch(before, /two terms|Voted on since|queued/);
   assert.deepEqual(told.away.old.map((one) => [one.country, one.offices]), [["France", ["headOfState"]]]);
