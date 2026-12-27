@@ -19,7 +19,8 @@
 
 import { powerEffectsOf } from "./powerEffects.js";
 import { spaceAtWork } from "./space/atWork.js";
-import { spaceTechNamed } from "./space/places.js";
+import { SPACE_TECHS, spaceTechNamed } from "./space/places.js";
+import { knows } from "./space/age/knows.js";
 import { hasYourStats, statsAtWork } from "./yourStats.js";
 import { doorSays } from "./doorsSay.js";
 
@@ -93,9 +94,11 @@ export const techAtWork = (world, { date = "" } = {}) => {
     tiers[worksOf(fields.find((entry) => fold(entry?.name) === fold(field)) || { name: field })].push(tierOf(tech?.tier ?? one.tier));
     for (const [key, value] of Object.entries(OWN[fold(one.name)] || {})) more[key] = (more[key] || 0) + value;
   }
+  // (Those that take him into space count as they did when they were on his own tree, wherever he found them: space/age/knows.js.)
+  if (isOneLife(world)) for (const one of SPACE_TECHS) if (!had.has(fold(one.name)) && knows(world, one.name, date)) tiers.craft.push(one.tier);
   const points = Object.fromEntries(Object.entries(tiers).map(([key, all]) => [key, pointsFrom(all)])), p = points, extra = (key) => more[key] || 0;
   // What his satellites and his laboratories off the Earth add (space/atWork.js); nothing where he has none.
-  const up = (world?.person && typeof world.person === "object" && spaceAtWork(world, date, { better: foundIn(science, date).some((one) => fold(one.name) === "small satellites") })) || { growth: 0, costs: 0, soldiers: 0, learning: 0 };
+  const up = (world?.person && typeof world.person === "object" && spaceAtWork(world, date, { better: knows(world, "Small Satellites", date) })) || { growth: 0, costs: 0, soldiers: 0, learning: 0 };
   return {
     points,
     healing: two(1 + p.body * 0.04 + extra("healing")), training: two(1 + p.body * 0.03 + extra("training")),
