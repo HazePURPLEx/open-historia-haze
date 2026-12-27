@@ -5,7 +5,12 @@ import { techAtWork } from "../../runtime/techAtWork.js";
 import { clean, normalizeSpace, satellitesOn, storySpace } from "../../runtime/space/atWork.js";
 import { JOBS } from "../../runtime/space/places.js";
 import { launchSaves } from "../../runtime/space/launchSite.js";
+import { priceOfPort, portSaid } from "../../runtime/space/age/portBuilt.js";
+import { portOf } from "../../runtime/space/age/port.js";
+import { freightersLanding } from "../../runtime/space/age/aloft.js";
 import { knows, launchesOn, monthOn, newName, priceOf, satellitesUp, siteOf, sitesFor, WAYS_UP, wayOf, withJob, withSatellites, withSite, withSpaceBusiness, withStoryJob } from "../../runtime/space/program.js";
+import { placePort } from "../Map/placingPort.js";
+import { goOnEarth } from "./earthMaps.js";
 import { BasesHere, NewBase } from "./Bases.jsx";
 import { GoYourself } from "./Him.jsx";
 import { Choices } from "./Choices.jsx";
@@ -61,7 +66,21 @@ export function EarthCard({ world, player, when, said, go, onTree }) {
     <GoYourself place="orbit" world={world} when={when} said={said} />
     <NewBase place="orbit" world={world} player={player} when={when} said={said} onTree={onTree} go={go} />
     {!first && wayUp}
+    <Port world={world} poor={Number.isFinite(holds) && holds !== null && holds < priceOfPort()} holds={holds} />
   </>;
+}
+
+// Where what his Freighters bring lands (age/port.js): what it does, and what it brings the country it is in.
+function Port({ world, poor, holds }) {
+  const port = portOf(world), lands = port ? freightersLanding(world) : 0;
+  return <article>
+    <small>Your port</small>
+    {port ? <><p>{portSaid(world)}. {lands ? `${lands === 1 ? "1 Freighter lands" : `${lands.toLocaleString("en-GB")} Freighters land`} there, so its trade grows and it needs you.` : "Freighters that trade with the Earth land there: its trade grows then, and it comes to need you."}</p>
+      <button type="button" className="oh-win-quiet" onClick={() => goOnEarth({ map: "atlas", at: { lng: port.lng, lat: port.lat } })}>Show it on the Atlas</button></>
+      : <p>Goods from space land where you put it. That country&apos;s trade grows and it comes to need you, which counts towards it backing you. Your fleets are away again after a day at the Earth, and not four. It works once you have Freighters.</p>}
+    <button type="button" className={port ? "oh-win-quiet" : "oh-space-go"} data-quiet={port ? undefined : ""} disabled={poor} onClick={placePort}>{port ? "Move it" : "Put it on the map"}, {moneySaid(priceOfPort())}</button>
+    {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}
+  </article>;
 }
 
 // Where his rockets leave from: what is his already first, then real places to build at.

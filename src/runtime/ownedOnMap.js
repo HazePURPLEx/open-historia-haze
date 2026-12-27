@@ -4,7 +4,7 @@
 // decides which countries his AI is told of in full and what the Advisor is asked about, and nothing here may add to either.
 //
 //   things   [{ kind, look, id, name, detail, where, lng, lat, spot, secret, count, venture }]
-//              kind     lifeOnMap's nine, and "robot" and "structure"        look   its own icon (mapLook.js), or "": its kind's
+//              kind     lifeOnMap's nine, and "robot", "structure", "launch" and "port"        look   its own icon (mapLook.js), or "": its kind's
 //              id       the record's own, "" where it has none               spot   false where only its town or its region is known
 //              count    how many, for robots                                 venture  true: a company that is only among his ventures
 //   waiting  [{ kind, look, id, name }]: his, and the map has no place for it yet
@@ -17,6 +17,8 @@ import { keptAt, lifeOnMap, propertyAt } from "./lifeOnMap.js";
 import { mapLook } from "./mapLook.js";
 import { markerFamilyOf, spaceBodyOf } from "./markerFamily.js";
 import { getWorldPlaceIndex, normalizePlaceText } from "./placeSearch.js";
+import { portOf } from "./space/age/port.js";
+import { siteOf } from "./space/program.js";
 import { isProperty } from "./property.js";
 import { robotsWhere } from "./regions/his/robots.js";
 import { placeAbroad, placeWithin } from "./regions/provinces.js";
@@ -108,6 +110,10 @@ export const ownedOnMap = (world, { date = "", find = null, provinceAt: regionAt
   // What stands on the map in his name, a company's of his or an army's of his own. (What is in space is on the Space screen.)
   const names = new Set([player, ...running.map((one) => one.name), ...hisArmies(world)].map(fold).filter(Boolean));
   for (const one of list(world?.markers)) if (names.has(fold(one?.ownerCode)) && STANDS.has(clean(one.status) || "active") && !spaceBodyOf(one)) put(one, { kind: "structure", look: OF_FAMILY[markerFamilyOf(one)] || "", id: clean(one.id), name: one.name, detail: one.kind });
+  // Where his own rockets leave from, unless that is something of his that is there already, and his port for goods from space.
+  const site = siteOf(world), port = portOf(world), near = (at) => things.some((one) => Math.hypot(one.lng - at.lng, one.lat - at.lat) < 0.01);
+  if (site?.own && !near(site)) put(site, { kind: "launch", look: "launch", name: site.name, detail: "Your rockets leave from here" });
+  if (port) put(port, { kind: "port", look: "port", name: port.name, detail: "Goods from space land here" });
   // His robots, each squad at its job, else with whoever it is with, else with him (robots.js).
   const bots = robotsWhere(world, { find: locate, provinceAt, life }), named = (said) => (said ? [...things, ...life.things].find((one) => fold(one.name) === fold(said)) : null);
   for (const bot of bots) {
