@@ -7,7 +7,7 @@ import { placeAt } from "../places.js";
 import { settleSpace } from "../program.js";
 import { STARS_EACH, starsIn } from "./farStars.js";
 import { withOrder } from "./fleets.js";
-import { daysToFull, galaxyLearns, galaxySum, GREAT_PLACES, galaxyOpen, PRIZES, reached, regionOf, REGIONS, REGION_COUNT, regionsOf, shareAt, towardsSaid, withDoor, withRegionRun, withTowards } from "./galaxy.js";
+import { daysToFull, galaxyLearns, galaxySum, GREAT_PLACES, galaxyOpen, PRIZES, reached, regionName, regionOf, REGIONS, REGION_COUNT, regionsOf, shareAt, towardsSaid, withDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
 import { regionAt } from "./galaxyShape.js";
 import { monthOfAge } from "./money.js";
 import { ageOf } from "./record.js";
@@ -84,6 +84,7 @@ test("a door, an Ark, a great place, somebody to run it, and what it brings", ()
   const star = starsIn(250)[4], place = worldsRound(star.key)[0].key, sent = withOrder(world(TREE.map((one) => one.name), { fleets: [{ id: "fleet-1", name: "New Hope", colour: "gold", ships: { ark: 1 }, at: "earth" }] }), HIM, "fleet-1", { do: "carry", from: "earth", to: place }, when);
   assert.equal(sent.problem, undefined); const there = run(sent.world, 5); assert.equal(regionOf(there, 250).by, "ark"); assert.equal(regionOf(there, 250).begun, addGameDays(DAY, 1)); assert.equal(ageOf(there).colonies[0].place, place);
   const ran = withRegionRun(open, crab, "robots", when).world; assert.equal(regionOf(ran, crab).run, "robots"); assert.match(withRegionRun(open, 5, "robots", when).problem, /can't/); assert.match(withRegionRun(open, crab, "nobody-i-know", when).problem, /can't/);
+  const named = withRegionName(open, crab, "  New  Kent ", when).world; assert.equal(regionOf(named, crab).name, "New Kent"); assert.equal(regionName(named, crab), "New Kent"); assert.equal(regionName(withRegionName(named, crab, "", when).world, crab), REGIONS[crab - 1].name); assert.match(withRegionName(open, 5, "X", when).problem, /aren't there/);
   const later = run(open, 900), brings = monthOfAge(later, addGameDays(DAY, 900)).find((row) => row.key === "galaxy").amount, more = monthOfAge(run(ran, 900), addGameDays(DAY, 900)).find((row) => row.key === "galaxy").amount; assert.ok(brings > 1e9 && more > brings, `${brings}`);
 });
 

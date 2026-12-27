@@ -1,11 +1,12 @@
 /*! Open Historia — his galaxy: the regions that fill, and spread by themselves © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// `age.regions`: { <n>: { begun, at, sent, by, run } }, only those his people have come to; `age.towards`: where he has pointed them; and `age.galaxy`:
+// `age.regions`: { <n>: { begun, at, sent, by, run, name } }, only those his people have come to; `age.towards`: where he has pointed them; and `age.galaxy`:
 // { grown, pace, wait, to, brings }. A region begins the day an Ark founds a colony in it, a door is opened there, or one beside it sends people on.
 // From then it fills by itself, slowly, then fast, then slowly to the end, and once it is a tenth full it sends on to others, the way he has pointed.
 // All of them fill at the same pace, by the best he has found, so there is one clock for them all: `grown`, whole millionths, and `at` is what it stood
 // at as a region began. How full one is comes from the two, and is kept nowhere. The table in plan.md 5 is what the sizes come from; the money is A
 // FIRST GUESS. Nothing up there is ever lost. Nothing here is told to the AI. Pure.
 import { addGameDays, diffGameDays } from "../../gameDates.js";
+import { clean } from "../atWork.js";
 import { pay } from "../program.js";
 import { coloniesOf } from "./standing.js";
 import { GREAT_PLACES, REGION_COUNT, REGION_WORLDS, REGIONS, regionAt } from "./galaxyShape.js";
@@ -17,6 +18,8 @@ import { regionOfStar, starOf } from "./stars.js";
 export { GREAT_PLACES, REGION_COUNT, REGIONS };
 const MILLION = 1e6, YEAR = 365.25;
 const regionNamed = (n) => REGIONS[Number(n) - 1] || null;
+// What one is called: as he has named it, or as it is on every map of the galaxy.
+export const regionName = (world, n) => clean(world?.hisSpace?.age?.regions?.[n]?.name, 40) || regionNamed(n)?.name || "";
 
 // --- How full one is -------------------------------------------------------------------------------------------------------------------------------------
 // The curve of plan.md 5: from one world in eight thousand to nearly all of them. `u`: how far along it, 0 as it begins and FULL at the end.
@@ -53,7 +56,7 @@ const uOf = (row, grown) => Math.max(0, grown - (row.at || 0)) / MILLION;
 // Galaxy mode is there from his first colony round another star, or from the day a door can be opened anywhere in it. (Asked as every map is drawn.)
 export const galaxyOpen = (world) => { const age = world?.hisSpace?.age; return Boolean(age) && (Object.keys(age.regions || {}).length > 0 || (age.colonies || []).some((one) => starOf(one?.place)) || knows(world, "The Far Door")); };
 // Every region he is in: [{ n, name, begun, share, full, worlds, run, by, sent }].
-export const regionsOf = (world) => { const age = ageOf(world), { grown } = clockOf(age); return Object.entries(age.regions).map(([n, row]) => { const share = shareAt(uOf(row, grown)); return { n: Number(n), name: regionNamed(n)?.name || "", begun: row.begun, by: row.by || "", run: row.run || "", sent: row.sent || 0, share, full: share >= 1, worlds: Math.max(1, Math.round(share * REGION_WORLDS)) }; }); };
+export const regionsOf = (world) => { const age = ageOf(world), { grown } = clockOf(age); return Object.entries(age.regions).map(([n, row]) => { const share = shareAt(uOf(row, grown)); return { n: Number(n), name: clean(row.name, 40) || regionNamed(n)?.name || "", begun: row.begun, by: row.by || "", run: row.run || "", sent: row.sent || 0, share, full: share >= 1, worlds: Math.max(1, Math.round(share * REGION_WORLDS)) }; }); };
 export const regionOf = (world, n) => regionsOf(world).find((one) => one.n === Number(n)) || null;
 // All of it in one line: { begun, full, worlds, share: of the whole galaxy, brings: a month }.
 export const galaxySum = (world) => { const all = regionsOf(world); return { begun: all.length, full: all.filter((one) => one.full).length, worlds: all.reduce((sum, one) => sum + one.worlds, 0), share: all.reduce((sum, one) => sum + one.share, 0) / REGION_COUNT, brings: clockOf(ageOf(world)).brings }; };
@@ -126,6 +129,8 @@ export const withRegionRun = (world, n, id, when) => {
   if (run === null || !ageOf(world).regions[n]) return { world, problem: "They can't go." };
   return { world: withAgeOn(world, when.date, ({ regions }) => { const { run: _was, ...row } = regions[n]; return { regions: { ...regions, [n]: { ...row, ...(run ? { run } : {}) } } }; }) };
 };
+// "" gives it its own name back.
+export const withRegionName = (world, n, name, when) => (ageOf(world).regions[n] ? { world: withAgeOn(world, when.date, ({ regions }) => { const { name: _was, ...row } = regions[n], said = clean(name, 40); return { regions: { ...regions, [n]: { ...row, ...(said && said !== regionNamed(n).name ? { name: said } : {}) } } }; }) } : { world, problem: "Your people aren't there yet." });
 const withSpeed = (world, day) => { const was = clockOf(ageOf(world)), now = speedOf(world, day); return Object.keys(now).every((key) => was[key] === now[key]) ? world : withAge(world, () => ({ galaxy: { ...was, ...now } })); };
 
 // --- Its days (parts.js) ----------------------------------------------------------------------------------------------------------------------------------------
@@ -162,6 +167,7 @@ export const GALAXY = Object.freeze({
   },
   month: (world) => { const { brings } = clockOf(ageOf(world)); return brings ? [{ key: "galaxy", name: "The galaxy", amount: brings }] : []; },
   moved: (was, now) => [
+    ...Object.entries(now.regions).filter(([n, row]) => was.regions[n] && (row.name || "") !== (was.regions[n].name || "")).map(([n, row]) => `${regionNamed(n)?.name} is called ${row.name || regionNamed(n)?.name}`),
     ...Object.entries(now.regions).filter(([n, row]) => row.by === "door" && !was.regions[n]).map(([n]) => `A door opened to ${regionNamed(n)?.name}`),
     ...((was.towards || "") !== (now.towards || "") ? [`Your people spread towards ${towardsSaid(now.towards)}`] : []),
     ...Object.entries(now.regions).filter(([n, row]) => was.regions[n] && (row.run || "") !== (was.regions[n].run || "")).map(([n, row]) => (row.run ? `${regionNamed(n)?.name} has somebody to run it` : `Nobody runs ${regionNamed(n)?.name} now`)),
