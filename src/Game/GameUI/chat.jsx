@@ -5251,7 +5251,7 @@ const Chat = ({ onPhone = false, hovered, setHovered, isOpen, onToggle, onOpenCh
                 typeof Notification !== "undefined" &&
                 Notification.permission === "granted"
             ) {
-                const desktop = new Notification(`Open Historia — ${item.sender}`, {
+                const desktop = new Notification(`Fate — ${item.sender}`, {
                     body: item.preview,
                     tag: `oh-diplomacy-${item.chatId}`,
                     renotify: true,

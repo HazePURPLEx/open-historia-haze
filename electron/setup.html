@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <!-- Nothing is loaded from the network here, so lock the page down entirely. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
-    <title>Setting up Open Historia</title>
+    <title>Setting up Fate</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -49,7 +49,7 @@
   </head>
   <body>
     <div class="wrap">
-      <h1 id="title">Setting up Open Historia</h1>
+      <h1 id="title">Setting up Fate</h1>
       <p id="lede">Downloading the world map. This happens once — it is not downloaded again on future launches.</p>
       <div class="bar"><i id="fill"></i></div>
       <div class="row">
@@ -98,8 +98,8 @@
       // The same window shows two things: an update installing as the game opens
       // (electron/launchUpdate.cjs), then the map download when one is needed.
       const showMapDownload = () => {
-        document.title = "Setting up Open Historia";
-        title.textContent = "Setting up Open Historia";
+        document.title = "Setting up Fate";
+        title.textContent = "Setting up Fate";
         lede.textContent = "Downloading the world map. This happens once — it is not downloaded again on future launches.";
         update.hidden = true;
         beta.hidden = true;
@@ -109,8 +109,8 @@
         // The stable app offers the beta for as long as this screen is up; the
         // beta itself is never told to.
         beta.hidden = !betaOffer;
-        document.title = "Updating Open Historia";
-        title.textContent = "Updating Open Historia";
+        document.title = "Updating Fate";
+        title.textContent = "Updating Fate";
         lede.textContent = version
           ? `Version ${version} is downloading. The game opens on it as soon as it is installed — your games are kept.`
           : "A new version is downloading. The game opens on it as soon as it is installed — your games are kept.";

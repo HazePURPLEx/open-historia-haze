@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/fate-name/
+  {
+    id: "2026-12-called-fate",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "The game is called Fate",
+      items: [
+        "The game is now called Fate, on the start screen and everywhere you read its name.",
+        "It is played alone: Lobbies is gone, and so is every way of playing with others.",
+        "Importing a game or scenario somebody made works as before.",
+        "Inside a game, the bar at the top left shows the scenario, who you are and the date.",
+      ],
+    }],
+  },
   // What a new game hid (docs/integration/found-at-once/).
   {
     id: "2026-12-found-at-once",
@@ -465,10 +480,10 @@ const NEW_UPDATES = [
       title: "Our own Community page",
       items: [
         "The Community page now shows our own scenarios, starting with Fate: Rise to Power 1.2. It knows the copy that comes with the game, so just press Play.",
-        "Its links lead to our own GitHub. The buttons to Open Historia's Discord and Reddit are gone.",
+        "Its links lead to our own GitHub. The Discord and Reddit buttons are gone.",
         "Report a Bug, in the menu under Help, opens a report on our own GitHub with your version, scenario and screen already filled in.",
         "\"Check for updates\" tells you when it could not reach the internet, and a new version is no longer missed when the game opens.",
-        "A scenario you downloaded from Open Historia before stays yours to play.",
+        "A scenario you downloaded before stays yours to play.",
       ],
     }],
   },

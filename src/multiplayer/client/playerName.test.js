@@ -33,11 +33,3 @@ test("the limit is the lobby's own for a seat's name", () => {
   const messages = fs.readFileSync(new URL("../game/messages.js", import.meta.url), "utf8");
   assert.ok(messages.includes(`name: str(${PLAYER_NAME_MAX})`));
 });
-
-test("both ways in ask for the name and send it", () => {
-  for (const file of ["../ui/LobbiesTab.jsx", "../ui/DiscordInvites.jsx"]) {
-    const source = fs.readFileSync(new URL(file, import.meta.url), "utf8");
-    assert.match(source, /joinSharedGame\(\{ token: [^,]+, name: cleanPlayerName\(name\) \}\)/, file);
-    assert.match(source, /Your name in the game/, file);
-  }
-});

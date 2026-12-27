@@ -17,7 +17,6 @@ import {
   OP_CLOSE,
   OP_FRAME,
   OP_HANDSHAKE,
-  PRESENCE_BUTTON,
   PRESENCE_IMAGE,
   PRESENCE_STALE_MS,
   RETRY_MS,
@@ -135,11 +134,10 @@ test("Discord shows who, where and when, the logo and a way to play", () => {
   assert.equal(activity.state, "Modern Day · 1 January 2016");
   assert.deepEqual(activity.timestamps, { start: 1234 });
   assert.equal(activity.assets.large_image, PRESENCE_IMAGE);
-  assert.deepEqual(activity.buttons, [PRESENCE_BUTTON]);
+  assert.equal(activity.buttons, undefined);
   assert.equal(activityFor({ scene: "game", player: "", scenario: "Rome", date: "218 BC" }).details, "Rome");
   assert.equal(activityFor({ scene: "menu" }).details, "In the main menu");
   assert.equal(activityFor(null), null);
-  assert.ok(PRESENCE_BUTTON.label.length <= 32, "Discord caps a button label at 32 characters");
 });
 
 test("where the Discord app listens", () => {
@@ -430,7 +428,7 @@ test("editor activities show only the requested scene, without private draft det
     assert.equal(activity.state,undefined);
     assert.equal(activity.party,undefined);
     assert.equal(activity.secrets,undefined);
-    assert.deepEqual(activity.buttons,[PRESENCE_BUTTON]);
+    assert.equal(activity.buttons,undefined);
     assert.deepEqual(activity.timestamps,{start:1234});
   }
 });
