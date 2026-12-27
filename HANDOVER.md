@@ -37,9 +37,9 @@ They stand in `AGENTS.md` on `try/editor`, and win over everything here. Those t
 - **It is a PC game.** No phone work. English only.
 
 ## 4. Where things stand
-**In the test version, `try/editor` and `test-client`: `8ba2969c3`, 27 Dec 20:53.** What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
+**In the test version, `try/editor` and `test-client`: `fbf6f5e16`, 27 Dec 21:16.** What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
 
-**Coming next, not joined yet** (the owner asked for these on the evening of 27 December; Claude F checks them on `claude/project-thread-n5ytme`): a child's page without the black card and without looks for the AI to rate, first in line; then the name Fate in place of Open Historia, with Lobbies out; an interface size setting; maps that wrap around. **Claude G:** the last of space, `space/step-4`. **Claude E:** new hair, eyes and outfits for Seraphina, Sophie and Valeria, once the owner has seen pictures.
+**Coming next, not joined yet** (the owner asked for these on the evening of 27 December; Claude F checks them on `claude/project-thread-n5ytme`): maps that wrap around (joined for round 10, both extras kept by the owner); an interface size setting; the built-in rules shown and changeable on the scenario's Rules & AI page. **Claude G:** the last of space, `space/step-4` `a1dba89b0`, sent and first in line after that. **Claude E:** new hair, eyes and outfits for Seraphina, Sophie and Valeria, once the owner has seen pictures.
 
 **Still to come from the managers:** this page says so when it is in. Till then see section 2 of [BOARD.md](BOARD.md).
 
