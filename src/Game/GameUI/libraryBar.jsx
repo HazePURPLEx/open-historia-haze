@@ -3015,6 +3015,11 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       setMissingScenarioGame(game);
       return;
     }
+    // A save from before the update that needs a new game: said, and its file left as it is.
+    if (game?.fromBefore) {
+      if (await confirmDialog("This game is from before the update, and the new version can't carry it on. Its file stays as it is. Start a new game to see everything the update brings.", { title: "This needs a new game", confirmLabel: "Start a new game", cancelLabel: "Not now" })) setActiveTab("scenarios");
+      return;
+    }
 
     setMenuOpen(false);
     try {
