@@ -800,7 +800,7 @@ const PersonOverview = ({ world, name }) => {
         {person.moves.length > 0 && (
             <div style={{ color: "rgba(255,255,255,0.45)", fontSize: "0.66rem", marginTop: "0.45rem" }}>
             {person.moves.slice(-3).reverse().map((entry, index) => (
-                <div key={index} data-no-translate>{[entry.date, entry.from && `${entry.from} → ${entry.to}`, entry.note].filter(Boolean).join(" · ")}</div>
+                <div key={index} data-no-translate>{[entry.date && (formatGameDateReadable(entry.date, "D MMM YYYY") || entry.date), entry.from && `${entry.from} → ${entry.to}`, entry.note].filter(Boolean).join(" · ")}</div>
             ))}
             </div>
         )}

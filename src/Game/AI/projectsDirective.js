@@ -19,6 +19,10 @@ export const JUMP_PROJECTS_DIRECTIVE_HEADER = "[Projects & Operations]";
 
 // buildProjectsSummaryText's wording for an empty board.
 const EMPTY_BOARD_PREFIX = "No projects";
+export const boardIsEmpty = (projectsSummary) => {
+  const board = String(projectsSummary ?? "").trim();
+  return !board || board.startsWith(EMPTY_BOARD_PREFIX);
+};
 
 // The line between the board and the world director's storylines. A Project or
 // Operation is one polity's deliberate effort and lives on the board; a storyline
@@ -96,7 +100,7 @@ export const buildJumpProjectsRules = ({ folded = false } = {}) => (folded
 // runtime/agentBoards.js.)
 export const buildJumpProjectsDirective = (projectsSummary, { folded = false, rulesAbove = false, forecast = "", players = [] } = {}) => {
   const board = String(projectsSummary ?? "").trim();
-  const empty = !board || board.startsWith(EMPTY_BOARD_PREFIX);
+  const empty = boardIsEmpty(board);
   const decided = String(forecast ?? "").trim();
   if (empty && !folded && !decided) return "";
   const played = (Array.isArray(players) ? players : []).map((name) => String(name ?? "").trim()).filter(Boolean);

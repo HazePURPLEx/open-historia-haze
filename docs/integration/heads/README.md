@@ -142,7 +142,7 @@ His word, 26 Dec 04:47: "yes to build face sliders if they look good yes the haz
 | Glasses ([how they fit](glasses.md)), earrings, scarves, necklaces, hats ([how](hats.md)) | |
 | Every body slider, every face slider but two, and eye colour (job 122) | Hairstyle, hair colour, streaks, skin colour (Sophie; on Hazel they work) |
 | Talk, kiss, hug, dance, sofa, sit, walk | Face to start from, shaping the face by hand |
-| Make-up, since 27 Dec ([how](make-up.md)) | Freckles and marks, beard; the sliders for Age and Brow thickness |
+| Beards on the men, since 27 Dec ([how](beards.md)); make-up, since 27 Dec ([how](make-up.md)) | Freckles and marks; the sliders for Age and Brow thickness |
 | Looking at each other, glances, lids that follow, since 27 Dec ([how](eyes.md)) | |
 | A mouth that opens to talk, laugh and kiss, with teeth and a tongue, since 27 Dec ([how](mouths.md)) | |
 | Patterns on the skin (freckles, spots, stripes, scales, marble, veins), with their colour, size, shine and glow, since 27 Dec (`PATTERNED` in `people/heads.js`): by where on the body a point is, so without a line at the neck; eyes, lips, teeth, brows, lashes and beard stay free | |

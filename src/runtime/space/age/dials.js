@@ -171,7 +171,7 @@ export const PEOPLE_DIALS = Object.freeze({
   // How many times more children are born than the 2.5 to 5 in a thousand a month that farms give, and how many times that again on a world wholly green.
   births: 2, green: 4,
   // What part of that a colony keeps by its size, camp to homeworld: the more live there, the slower it grows.
-  slower: Object.freeze([1, 1, 1, 0.7, 0.5, 0.3]),
+  slower: Object.freeze([1, 1, 1, 0.85, 0.7, 0.5]),
   // How many people the Earth sends a month, and how many in a thousand a month his own cities and worlds do.
   earth: 2000, own: 3,
   // How many people go aboard Arks at once: out of a hundred of those living where they load, and from the Earth as many as have asked to go since
@@ -279,4 +279,10 @@ export const AWAY = Object.freeze({
   lines: 8,              // the most lines of his family on "What changed" after a skip of space only
   reports: 12,           // the most places that send a report after one, those with something wrong first
   warns: 6,              // a skip of space stops when what a colony lives on lasts no more than this many months
+});
+
+// What the AI is told of the new things up there. Each stays off until the owner has seen its words and how long it is; off, nothing the AI gets is changed.
+// The factions: seen and switched on by HazePURPLEx, 2026-12-27.
+export const TOLD = Object.freeze({
+  factions: true, // the factions: up to 440 characters more in the line of facts, and up to 480 and one order more in the galaxy Advisor's chat
 });

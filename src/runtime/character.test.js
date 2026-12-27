@@ -820,7 +820,7 @@ test("cash: a wallet apart from his bank, filled from the bank, by cash work and
   ].join("\n"));
   assert.equal(done.character.cash, 0);
   assert.equal(done.delta, -100 - 549);
-  assert.ok(done.warnings.some((note) => /none on him to lose/.test(note)));
+  assert.ok(done.warnings.some((note) => /none on you to lose/.test(note)));
   // The bank's statement is what moved the bank; cash lines carry their own amount.
   assert.deepEqual(done.character.ledger.filter((line) => !line.cash).map((line) => [line.text, line.amount]), [["Cash withdrawn", -100], ["Spent on a watch (the rest by card)", -549]]);
   assert.deepEqual(done.character.ledger.filter((line) => line.cash).map((line) => line.cash), [60, 100, -9, 300, -451]);
@@ -1007,4 +1007,18 @@ test("what was in a home he gave up comes with him (B-177)", async () => {
   assert.deepEqual([where(moved).Laptop, where(moved).Van, where(moved).Bike, where(moved).Sofa], ["", "London", "A lock-up in Hackney", "Flat in Camden"]);
   // Kept as well as the new one: what is in it stays there.
   const both = fileCharacterReply(w, "[CHARACTER] item update | name: Flat in Camden | home: yes", { player: "p", date: "2016-03-04" }).world; assert.equal(where(both).Laptop, "His room in Hackney");
+});
+
+// Played, 2026-12-27: £100,000 put into an identity's account left his Fortune with no line in his bank, and "this month" on You counted it as still his.
+test("money between him and an identity has a line in his bank, as with a company", () => {
+  const start = { character: { identities: [{ name: "Nightshade", fortune: 50 }] }, countryStats: { "Rowan Marsh": { customStats: { fortune: 1000 } } } };
+  const options = { player: "Rowan Marsh", date: "2016-01-02" };
+  const told = (world) => normalizeCharacter(world.character).ledger.filter((line) => line.amount).map((line) => [line.text, line.amount]);
+  const put = fileCharacterReply(start, "[CHARACTER] identity money | name: Nightshade | amount: 400 | from: him", options).world;
+  assert.deepEqual(told(put), [["Into Nightshade", -400]]);
+  const back = fileCharacterReply(put, "[CHARACTER] identity money | name: Nightshade | amount: 450 | to: him", options).world;
+  assert.deepEqual(told(back), [["Into Nightshade", -400], ["From Nightshade", 450]]);
+  assert.equal(fortuneOf(back, "Rowan Marsh"), 1050);
+  // What it earned itself is its own, and never on his.
+  assert.deepEqual(told(fileCharacterReply(start, "[CHARACTER] identity money | name: Nightshade | amount: 70 | from: a client", options).world), []);
 });

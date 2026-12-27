@@ -63,19 +63,27 @@ Not seen in the browser: a supply route opened by a governor, a region's card, F
 
 - **Plots** open one by one from a town on, each at about a quarter more people than the one before (`PLOT_DIALS`). A town had 19 at once and then nothing for
   years; now it begins with 10 and has 28 as it becomes a city, 48 as a world and 61 as a homeworld. The colony's card says at how many people the next opens.
-- **Growth** is slower above a town: children are 70%, 50% and 30% of what they were in a city, a world and a homeworld (`PEOPLE_DIALS.slower`).
+- **Growth** is slower above a town: children are 85%, 70% and 50% of what they were in a city, a world and a homeworld (`PEOPLE_DIALS.slower`).
 - **Needs** of big places are higher, up to three times for a homeworld (`ECONOMY_DIALS.needs`).
 - **What a governor builds** is a mix. A world called a Factory still has most Works, 18 of 61 plots where it had 28.
 
-`scripts/space-age/play-money.mjs`, 75 years, all colonies together:
+`scripts/space-age/play-money.mjs --who=steady,all --years=65`. The first colony on Mars reaches:
+
+| | Steady | All-in |
+| --- | --- | --- |
+| City (50,000) | June 2028 | October 2026 |
+| World (10m) | August 2048 | March 2042 |
+| Homeworld (1bn) | August 2066 | August 2058 |
+
+All colonies together, before the change and now:
 
 | Year | Steady, before | Steady, now | All-in, before | All-in, now |
 | --- | --- | --- | --- | --- |
-| 2030 | 127,000 | 132,000 | 797,000 | 665,000 |
-| 2040 | 1.9m | 1.4m | 30.9m | 10.5m |
-| 2050 | 43.9m | 13.5m | 2.1bn | 125m |
-| 2060 | 3.0bn | 145m | 53bn | 1.2bn |
-| 2070 | 89bn | 1.4bn | 389bn | 7.6bn |
-| 2090 | 320bn | 50bn | 389bn | 128bn |
+| 2040 | 1.9m | 2.2m | 30.9m | 10.3m |
+| 2050 | 43.9m | 31.9m | 2.1bn | 239m |
+| 2060 | 3.0bn | 661m | 53bn | 4.1bn |
+| 2070 | 89bn | 11bn | 389bn | 45bn |
 
-(Those columns are people. One more change came after that trial: garrisons, shipyards and ports are a little more liked.)
+"Before" is from before factions, other countries' bases and warp from star to star were joined, so not all of the difference is these numbers.
+
+A homeworld comes at about 2065 for a steady player, as the owner was told. With `slower` at 0.9, 0.8, 0.6 it is July 2063; at 0.7, 0.5, 0.3 it is October 2076.
