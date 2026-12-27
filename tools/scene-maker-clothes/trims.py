@@ -16,12 +16,20 @@ class Sew:
         """distance to an open edge and the length along it"""
         d=np.full(len(s.P),9.,np.float32); a=np.zeros(len(s.P),np.float32)
         if name not in s.lp: return d,a
-        Q=np.concatenate(s.lp[name][0]); L=np.concatenate(s.lp[name][1]); i=np.where(s.ok)[0]; dd,j=cKDTree(Q).query(s.P[i],distance_upper_bound=far,workers=2); k=np.isfinite(dd); d[i[k]]=dd[k]; a[i[k]]=L[j[k]]; return d,a
+        Q=np.concatenate(s.lp[name][0]); L=np.concatenate(s.lp[name][1]); i=np.where(s.ok)[0]; dd,j=cKDTree(Q).query(s.P[i],distance_upper_bound=far,workers=2); k=np.isfinite(dd); d[i[k]]=dd[k]; a[i[k]]=s.along(Q,L,j[k],s.P[i[k]]); return d,a
+    @staticmethod
+    def along(Q,L,j,P):
+        """the length along the edge at the place on it nearest to P, and not only at its nearest point (j): those lie further apart than stitches do, which then came out as long dashes with gaps"""
+        out=L[j].astype(np.float64); best=np.zeros(len(j))
+        for o in(-1,1):
+            q=np.clip(j+o,0,len(Q)-1); D=Q[q]-Q[j]; l=np.linalg.norm(D,axis=1); go=np.abs(L[q]-L[j]); fine=(l>1e-6)&(go<l*1.5)   # (not over the gap from one edge to the next, or from its end to its beginning)
+            t=np.clip(((P-Q[j])*D).sum(1)/np.maximum(l*l,1e-12),0,1)*fine; m=t*l>best; out[m]=(L[j]+(L[q]-L[j])*t)[m]; best[m]=(t*l)[m]
+        return out.astype(np.float32)
     def where(s,f,far=.12):
         """the same, to whatever points of the open edges f says"""
         d=np.full(len(s.P),9.,np.float32); a=np.zeros(len(s.P),np.float32); q=[(np.concatenate(v[0]),np.concatenate(v[1])) for v in s.lp.values()]; Q=np.concatenate([x[0] for x in q]); L=np.concatenate([x[1] for x in q]); m=f(Q)
         if not m.any(): return d,a
-        i=np.where(s.ok)[0]; dd,j=cKDTree(Q[m]).query(s.P[i],distance_upper_bound=far,workers=2); k=np.isfinite(dd); d[i[k]]=dd[k]; a[i[k]]=L[m][j[k]]; return d,a
+        i=np.where(s.ok)[0]; dd,j=cKDTree(Q[m]).query(s.P[i],distance_upper_bound=far,workers=2); k=np.isfinite(dd); d[i[k]]=dd[k]; a[i[k]]=s.along(Q[m],L[m],j[k],s.P[i[k]]); return d,a
     def noise(s,size,seed=0):
         rng=np.random.default_rng(seed); n=max(2,int(s.c['S']/size)); g=rng.normal(size=(n+3,n+3)).astype(np.float32); return cv2.resize(g,(s.S,s.S),interpolation=cv2.INTER_CUBIC).reshape(-1)
     def stitch(s,d,a,at,light=.12,gap=.0045,w=.0011,m=1.):

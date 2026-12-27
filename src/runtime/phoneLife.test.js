@@ -89,3 +89,12 @@ test("cash paid in at the bank: never more than he has on him, and nothing lost 
   assert.deepEqual([done.problem, done.paid, purseOf(done.world, "Zandar")], ["", 100.25, { name: "", bank: 600.25, cash: 20.25 }]);
   for (const amount of [121, 0, -5, NaN]) { const no = payInCash(w, "Zandar", { amount, date: DAY }); assert.ok(no.problem); assert.equal(no.world, w); }
 });
+
+test("research going on is in what a year costs him, and none of it once it is paused or paid from elsewhere", async () => {
+  const { moneyAYear } = await import("./phoneLife.js");
+  const w = (research, moneyStat = "fortune") => world({ character: { settings: { fortuneStat: "fortune" } }, science: { settings: { moneyStat, yearlyCost: [2500] }, tree: [{ name: "Notes", field: "Body", tier: 1 }], research } });
+  const work = { id: "r", tech: "Notes", funding: "standard", progress: 10 }, out = (one) => moneyAYear(one, "Zandar", { date: DAY }).out;
+  assert.equal(out(w([work])) - out(w([])), 2500);
+  assert.equal(out(w([{ ...work, funding: "paused" }])), out(w([])));
+  assert.equal(out(w([work], "strategicReserves")), out(w([])));
+});

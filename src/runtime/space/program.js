@@ -18,6 +18,7 @@ import { baseOn, clean, fold, handedOver, hasSpace, normalizeSpace, ROOM_AT_FIRS
 import { ENGINE_KEYS, journeyOf } from "./orbits.js";
 import { launchShare } from "./launchSite.js";
 import { JOBS, PADS, PARTS, PLACE_KEYS, placeAt, PLACES, placeSaid, spaceTechNamed } from "./places.js";
+import { byFinds, keptBy } from "./age/kept.js";
 import { knows } from "./age/knows.js";
 import { hasYourStats, lustGain, withReason } from "../yourStats.js";
 import { doorSays } from "../doorsSay.js";
@@ -51,7 +52,9 @@ export const needsFor = (world, place, { people = false, stay = false } = {}) =>
 };
 
 // --- What things cost ------------------------------------------------------------------------------------------------------------------------
-export const makes = (world) => techAtWork(world).making.cost;
+// (The same for every district of a month: by what he has found and can do, and the metal his ships bring.)
+const makesNow = keptBy("price of making", (world) => [world?.science, world?.person, world?.hisSpace?.age?.fleets, ...byFinds(world, "9999-12-31")], (world) => techAtWork(world).making.cost);
+export const makes = (world) => makesNow(world, "");
 export const two = (value) => (value > 0 ? Number(value.toPrecision(3)) : 0);
 // (Fuel made on the Moon: going past it costs a quarter less. From near the equator every launch costs less: launchSite.js.)
 const fuelled = (world, date) => normalizeSpace(world?.hisSpace).bases.some((base) => base.place === "moon" && baseOn(base, date)?.parts.water);

@@ -585,6 +585,15 @@ export const yearlyCostOf = (science, project) => {
   const tier = s.tree.find((entry) => same(entry.name, project.tech))?.tier || 1;
   return round2(s.settings.yearlyCost[tier - 1] * s.settings.costScale * (FUNDING[project.funding]?.cost ?? 1));
 };
+// What the research going on costs in a year, as it stands, from the money kept under `stat` ("" for whichever it is): nothing for one paused or
+// stalled, or that only the player can grant. (It was in no sum of what goes out each year: BUGS.md B-553.)
+export const researchAYear = (science, stat = "") => {
+  if (!list(science?.research).length) return 0;
+  const s = normalizeScience(science);
+  if (stat && s.settings.moneyStat !== stat) return 0;
+  return round2(s.research.filter((project) => project.funding !== "paused" && !project.stalled && (s.tree.find((entry) => same(entry.name, project.tech))?.tier || 1) < s.settings.grantedFrom)
+    .reduce((sum, project) => sum + yearlyCostOf(s, project), 0));
+};
 // How far on he begins it, in percent: once his Intellect is among the best (yourStats.js), whatever he has finished in a field starts the next
 // one he takes up there so far along.
 const aheadOf = (s, project, world) => {
@@ -1112,7 +1121,13 @@ const realLocks = (science, world) => {
   return names.size ? locks.filter((lock) => names.has(foldName(lock.unit))) : locks;
 };
 const unitTypeNames = (world) => list(world?.unitTypes).map((type) => oneLine(type?.name, 100)).filter(Boolean).slice(0, 80);
-export const advisorScienceBlock = (science, { world = null, player = "", date = "", round = 0, describe = null } = {}) => {
+// `life`: one person's life sim, whose figures of a country's kind are told by name alone.
+const lifeEffectsLine = (world, player, s) => {
+  const held = nativeFiguresOn(world?.countryStats?.[player]);
+  const top = `Tiers 6 to 10 are what lies past anything on Earth (a field's score of ${tierScoreOf(6, s.settings)} knows tier 6, ${tierScoreOf(10, s.settings)} tier 10): give them effects to match.`;
+  return held.length ? `Effects may also move the game's own figures that his sheet holds, and no others: ${held.join(", ")}. ${top}` : top;
+};
+export const advisorScienceBlock = (science, { world = null, player = "", date = "", round = 0, describe = null, life = false } = {}) => {
   const s = normalizeScience(science);
   const fresh = s.discoveries.filter((entry) => entry.round && round > 0 && entry.round === round - 1);
   return [
@@ -1126,7 +1141,7 @@ export const advisorScienceBlock = (science, { world = null, player = "", date =
     statKeysOf(world, player).length
       ? `His stats' keys, for a technology's effects: ${statKeysOf(world, player).join(", ")}. Give every technology of tier 3 and above effects worth the years it takes (a tier 5 one +10 to +20 on what it changes, tiers 6 to 10 more), and a description of what it lets him do, which the time skips are shown.`
       : "",
-    `Effects may also move the game's own figures, which change play itself: ${Object.entries(NATIVE_EFFECTS).filter(([key]) => nativeFiguresOn(world?.countryStats?.[player]).includes(key)).map(([key, native]) => `${key} (${native.does})`).join("; ")}. Only those: a figure his sheet does not hold yet is not moved by an effect. A weapon moves military.technology or an arm, a replicator or fusion grid economy.gdpGrowth and indices.energyAutonomy, medicine population.annualGrowthRate. Tiers 6 to 10 are what lies past anything on Earth (a field's score of ${tierScoreOf(6, s.settings)} knows tier 6, ${tierScoreOf(10, s.settings)} tier 10): give them effects to match.`,
+    life ? lifeEffectsLine(world, player, s) : `Effects may also move the game's own figures, which change play itself: ${Object.entries(NATIVE_EFFECTS).filter(([key]) => nativeFiguresOn(world?.countryStats?.[player]).includes(key)).map(([key, native]) => `${key} (${native.does})`).join("; ")}. Only those: a figure his sheet does not hold yet is not moved by an effect. A weapon moves military.technology or an arm, a replicator or fusion grid economy.gdpGrowth and indices.energyAutonomy, medicine population.annualGrowthRate. Tiers 6 to 10 are what lies past anything on Earth (a field's score of ${tierScoreOf(6, s.settings)} knows tier 6, ${tierScoreOf(10, s.settings)} tier 10): give them effects to match.`,
     unitTypeNames(world).length
       ? `The scenario's unit types, the only names a technology's unlocks may give (leave unlocks empty for one that opens none of them): ${unitTypeNames(world).join(", ")}.`
       : "This scenario has no unit types of its own: leave every technology's unlocks empty.",

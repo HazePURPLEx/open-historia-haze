@@ -21,6 +21,7 @@ import { readGameData, readWorldStateView } from "../../runtime/gameState.js";
 import { getRuntimeValue } from "../../runtime/runtimeStore.js";
 import { sharedStatSheetClaim } from "../../runtime/sharedStatSheetClaim.js";
 import { EARTH_WAITS, isEarthStopped } from "../../runtime/space/age/earthWaits.js";
+import { forTheScreen } from "./failureSaid.js";
 import { setEarthWaits } from "./simulationStatus.js";
 
 // (What waits while he has stopped the Earth: simulationStatus.js reads no game itself.)
@@ -28,9 +29,17 @@ setEarthWaits((kind) => (isEarthStopped(getRuntimeValue("world")) ? EARTH_WAITS[
 
 let modulePromise = null;
 
+// (A task that failed reaches the screen in words for the player: failureSaid.js.)
+const spoken = (module) => new Proxy({}, {
+  get: (_, name) => {
+    const own = module[name];
+    if (typeof own !== "function") return own;
+    return async (...args) => { try { return await own(...args); } catch (error) { throw forTheScreen(error); } };
+  },
+});
 const gameplay = () => {
-  if (!modulePromise) modulePromise = import("./gameplay.js");
-  return modulePromise;
+  if (!modulePromise) modulePromise = import("./gameplay.js").then((module) => ({ spoken: spoken(module) }));
+  return modulePromise.then((held) => held.spoken);
 };
 
 // A page playing a shared game (multiplayer/) never runs the game itself: the

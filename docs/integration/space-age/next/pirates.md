@@ -16,6 +16,8 @@ New games only. Nothing here is told to the AI. Every number is in `dials.js`, `
 - One warship that comes to that star ends it. He has twice what they took, at least £500m, and there are no others for five years.
 - Where it shows: "What you need next", the star's card, the near stars' card, red roads and a red ring on the map, the news of the month.
 
+They come to the far regions of the galaxy as well, once he holds three: [far-pirates.md](far-pirates.md).
+
 ## Surprises (`surprises.js`)
 About one a year at the most, once his oldest colony is two years old. Never two at once, never the same twice running.
 - **Storm** on a star with roads of his: told a month ahead. For a month nothing leaves port there and no route to it carries anything. What is on its way goes on, and one he sends himself goes the day he says.

@@ -74,6 +74,7 @@ test("its title follows the period's length", () => {
   assert.equal(recapTitle(14), "Your fortnight");
   assert.equal(recapTitle(30), "Your month");
   assert.equal(recapTitle(90), "Your 90 days");
+  assert.equal(recapTitle(365), "Your year");
 });
 
 test("his businesses, his press and what waits for him, off the two worlds", () => {
