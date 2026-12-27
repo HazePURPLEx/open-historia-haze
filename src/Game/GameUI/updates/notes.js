@@ -96,6 +96,18 @@ const NEW_UPDATES = [
         ],
         button: "Break ground",
       },
+      {
+        theme: "spaceAge",
+        scene: "stars",
+        title: "The near stars",
+        lead: "Forty real stars on a map of their own, where they really stand, with 175 worlds to send your ships to.",
+        sections: [
+          { heading: "Go closer", icon: "map", items: ["Find the Star Map, or an engine that can leave for a star, then open Space and press The near stars. Drag to turn it, and press a star to see its worlds.", "Real planets are where astronomers found them. The rest are ours, and the same in every game."] },
+          { heading: "Be the first there", icon: "eye", items: ["Nobody knows what a world is like until a ship of yours has been to its star. A few already have air and seas, and three of the stars have something nobody has seen up close.", "Send an Ark and its people found a colony there, on any world you choose."] },
+          { heading: "One step away", icon: "star", items: ["With Star Gates, build one ring at the Sun and one at a star, and whole fleets step through on the day they leave.", "Colonies, trade, green worlds and research all work out there as they do on Mars."] },
+        ],
+        button: "Set off",
+      },
     ],
   },
   // SceneMaker/js/page/bring.js, move/glb.js, fit.js, own.js (docs/integration/own-moves/report.md).

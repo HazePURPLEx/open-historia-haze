@@ -12,8 +12,8 @@ import { knows } from "./knows.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { STARS, starNamed, starOf, worldsRound } from "./stars.js";
 
-// The technology that opens the map, or "" where it is open: the map itself, or an engine that can leave for a star.
-export const mapNeeds = (world, date) => (knows(world, "Star Map", date) || AGE_ENGINE_KEYS.some((key) => knows(world, AGE_ENGINES[key].tech, date)) ? "" : "Star Map");
+// The technology that opens the map, or "" where it is open: the map itself, or an engine that can leave for a star (a Torch takes a life to get to one).
+export const mapNeeds = (world, date) => (knows(world, "Star Map", date) || AGE_ENGINE_KEYS.slice(1).some((key) => knows(world, AGE_ENGINES[key].tech, date)) ? "" : "Star Map");
 const rowOf = (world, star) => ageOf(world).stars[star || "sun"] || {};
 export const seenOn = (world, star, date = "") => { const { seen } = rowOf(world, star); return seen && (!date || seen <= date) ? seen : ""; };
 // The day a star's ring opens, or opened.
@@ -58,6 +58,9 @@ export const hisStars = (world, date) => {
   for (const one of fleetsOf(world)) { const now = fleetAt(world, one.id, date); if (now.state !== "flying" && starOf(now.from)) all[starOf(now.from)].fleets.push(one); }
   return all;
 };
+
+// The worlds a fleet can be sent to from a list: those round stars where a ship of his has been. (Any other is pressed on the map.)
+export const hisWorlds = (world, date) => STARS.filter(({ key }) => seenOn(world, key, date)).flatMap(({ key }) => worldsRound(key).map((one) => one.key));
 
 // --- Its days (parts.js) -----------------------------------------------------------------------------------------------------------------------------------------------
 export const STAR_GATES = Object.freeze({

@@ -4,10 +4,14 @@
 //          rocket on, a level at a time
 //   colonies  a colony from above, as its own page draws it: press a size and it is that big
 //   fleets  his ships between the Earth and Mars, and how fast they are with each engine: press one and they go at its pace
+//   stars   the forty near stars where they stand (Space/stars/chart.js): press an engine and those he gets to within a year light up
 // With Reduce motion the way is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
 import { techNamed, TREE, wayTo } from "../../../../runtime/space/age/tree.js";
+import { AGE_ENGINES, daysAcross, LIGHT_YEAR_KM } from "../../../../runtime/space/orbits.js";
+import { STARS } from "../../../../runtime/space/age/stars.js";
+import { onScreen, RINGS, spotOf } from "../../../Space/stars/chart.js";
 import { GroundFlat } from "../../../Space/ground/GroundFlat.jsx";
 import { HALF, LEVELS, ROADS, SPOTS } from "../../../Space/treeSpots.js";
 import { FeatureCards, Plate, Reveal, noticeDate, useNarrow, useStill } from "../updateKit.jsx";
@@ -92,7 +96,28 @@ const ColoniesPage = ({ narrow }) => {
   );
 };
 
-const PAGES = { tree: TreePage, colonies: ColoniesPage, fleets: FleetsPage };
+const STAR_INK = { red: "#e8744a", orange: "#f0a45c", yellow: "#ffdb86", white: "#cddeff", dead: "#eceff8" }, BIG = new Set(["Vega", "Sirius", "Tau Ceti", "TRAPPIST-1", "51 Pegasi", "Fomalhaut", "61 Virginis", "Alpha Centauri", "Epsilon Eridani", "82 Eridani", "Eta Cassiopeiae", "Kapteyn's Star", "Ross 128", "55 Cancri"]);
+const daysTo = (engine, ly) => daysAcross(engine, ly * LIGHT_YEAR_KM), spanOf = (days) => (days > 800 ? `${Math.round(days / 365.25)} years` : days > 75 ? `${Math.round(days / 30.4)} months` : `${Math.round(days / 7)} weeks`);
+const StarsPage = ({ still, narrow }) => {
+  const [engine, setEngine] = useState("warp1"), cam = { x: 0, y: 0, z: 0, turn: 0, tilt: 0.36, scale: narrow ? 13 : 14.5 }, mid = { x: 500, y: 262 }, flat = 0.352, tau = STARS.find((one) => one.key === "tau-ceti"), near = STARS.filter(({ ly }) => daysTo(engine, ly) <= 366).length;
+  return (
+    <div>
+      <svg aria-label="The forty near stars" role="img" style={{ background: "#06080b", borderRadius: "12px", display: "block", width: "100%" }} viewBox={narrow ? "60 0 880 500" : "0 0 1000 500"}>
+        {RINGS.map((ring) => <ellipse cx={mid.x} cy={mid.y} fill="none" key={ring} rx={ring * cam.scale} ry={ring * cam.scale * flat} stroke={AGE_LINE} strokeWidth="1" />)}
+        {STARS.map(({ key, name, look, ly }) => { const spot = spotOf(key), { x, y } = onScreen(spot, cam, mid), foot = onScreen({ ...spot, z: 0 }, cam, mid), lit = daysTo(engine, ly) <= 366, left = x > 900; return <g key={key} opacity={lit ? 1 : 0.42} style={still ? undefined : { transition: `opacity 500ms ease ${Math.round(ly * 18)}ms` }}><path d={`M${x} ${y} L${x} ${foot.y}`} stroke={AGE_LINE} strokeWidth="1" /><circle cx={x} cy={y} fill={STAR_INK[look]} r={look === "white" ? 5.6 : look === "red" ? 3.6 : 4.8} />{lit && <circle cx={x} cy={y} fill="none" r="9" stroke={AGE_GOLD} strokeWidth="1.6" />}{BIG.has(name) && <text fill={lit ? AGE_INK : AGE_SOFT} fontSize={narrow ? 19 : 14} fontWeight="600" textAnchor={left ? "end" : "start"} x={x + (left ? -13 : 13)} y={y + 5}>{name}</text>}</g>; })}
+        <circle cx={mid.x} cy={mid.y} fill="#ffeebe" r="7.5" /><circle cx={mid.x} cy={mid.y} fill="none" r="12" stroke={AGE_GOLD} strokeWidth="2" /><text fill={AGE_GOLD} fontSize={narrow ? 20 : 15} fontWeight="700" textAnchor="end" x={mid.x - 17} y={mid.y + 5}>The Sun</text>
+      </svg>
+      <div style={{ display: "grid", gap: narrow ? "0.8rem" : "1.6rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "auto minmax(0, 1fr)", alignItems: "center", marginTop: "1rem" }}>
+        <div aria-label="Which engine they have" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+          {["antimatter", "warp1", "warp2"].map((key) => <button aria-pressed={engine === key} key={key} onClick={() => setEngine(key)} style={{ background: engine === key ? AGE_GOLD : "transparent", border: `1px solid ${engine === key ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: engine === key ? AGE_NIGHT : AGE_PALE, cursor: "pointer", font: "700 0.9rem Figtree, system-ui, sans-serif", minHeight: "2.4rem", padding: "0.3rem 1rem" }} type="button">{AGE_ENGINES[key].tech}</button>)}
+        </div>
+        <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: 0 }}><b style={{ color: AGE_GOLD }}>{near === STARS.length ? "All forty within a year." : near ? `${near} of them within a year.` : "None of them within a year yet."}</b> {`Tau Ceti in ${spanOf(daysTo(engine, tau.ly))}.`}</p>
+      </div>
+    </div>
+  );
+};
+
+const PAGES = { stars: StarsPage, tree: TreePage, colonies: ColoniesPage, fleets: FleetsPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (
