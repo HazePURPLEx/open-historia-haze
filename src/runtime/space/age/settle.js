@@ -9,7 +9,8 @@ import { ageOf, withAge } from "./record.js";
 
 // { world, money: { in, out }, happened }. Money in pounds, to the penny: it is for settleSpace to pay. What a part pays for itself on a day (a
 // ship begun) it has paid already.
-export const settleAge = (world, player, from, to) => {
+// `each(day, world)`: told each day it stops at, for whoever needs it as it stood then (skies.js).
+export const settleAge = (world, player, from, to, each = null) => {
   const none = { world, money: { in: 0, out: 0 }, happened: [] };
   if (!world?.hisSpace?.age || !isGameDate(from) || !isGameDate(to)) return none;
   // (Never the same day twice.)
@@ -27,6 +28,7 @@ export const settleAge = (world, player, from, to) => {
     parts.forEach((part, n) => { const done = part.onDay?.(next, day, { from: at, player, kept: kept[n] }); if (done?.world) next = done.world; if (done?.happened?.length) happened.push(...done.happened); });
     intoPurse(all, monthOfAge(next, day));
     at = day;
+    each?.(day, next);
   }
   return { world: withAge(next, () => ({ on: to, pence: all.over })), money: { in: all.in / 100, out: all.out / 100 }, happened };
 };

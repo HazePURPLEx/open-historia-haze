@@ -34,6 +34,7 @@
 // two leaders' standing from the country's own sums (countrySums.js) and moves it there: it keeps none of its own.
 //
 // Pure.
+import { fleetsOver, foughtFromAbove } from "./space/age/aloft.js";
 import { techArms, techAtWork, techInWar } from "./techAtWork.js";
 import { statsAtWork } from "./yourStats.js";
 import { compareGameDates, diffGameDays, addGameDays, isGameDate } from "./gameDates.js";
@@ -48,6 +49,7 @@ import { EFFORT, NEWS_MOST, normalizeFight, sideOf } from "./warFight.js";
 import { normalizeWarOrders } from "./warOrders.js";
 import { doorSays } from "./doorsSay.js";
 import { cutOff, standing } from "./net/military.js";
+import { withThe } from "./withThe.js";
 
 export { EFFORT, normalizeFight };
 
@@ -174,7 +176,7 @@ const armedOf = (world, who, date, against = false) => {
 export const isOwn = (war, side) => war?.own === true && side === 0;
 const isHisForce = (one) => one.side === 0 && Boolean(one.force);
 // (As many as there are, for telling it; and what they count for in the fight, in whatever formation they are.)
-const sentOf = (row) => row.thousands, goesOf = (row) => row.thousands * goesIn(row), staysOf = (row) => holdsOf(row) * standsIn(row);
+const sentOf = (row) => row.thousands, goesOf = (row) => (row.guards ? 0 : row.thousands * goesIn(row)), staysOf = (row) => holdsOf(row) * standsIn(row);
 export const ownArmy = (fight, date, countsFor = sentOf) => {
   const there = list(fight?.help).filter((one) => isHisForce(one) && isThere(one, date)), size = there.reduce((sum, one) => sum + countsFor(one), 0);
   return { size, quality: 50, reach: 100, condition: size ? there.reduce((sum, one) => sum + countsFor(one) * one.condition, 0) / size : 100, called: 0, people: 0, nuclear: false };
@@ -185,9 +187,15 @@ const mixed = (fight, side, date, all, of) => 1 + list(fight.help).filter((one) 
 const knownPace = (world, fight, side, date, all) => { const his = list(fight.help).filter((one) => one.force && one.side === side && isThere(one, date)); return his.length ? 1 + (techAtWork(world, { date }).pace - 1) * Math.min(1, his.reduce((sum, one) => sum + (goesOf(one) * one.condition) / 100, 0) / Math.max(0.001, all)) : 1; };
 const inShape = (fight, side, date, all, shape) => Math.max(0, Math.min(1, list(fight.help).filter((one) => one.side === side && shapeOn(one) === shape && isThere(one, date)).reduce((sum, one) => sum + (goesOf(one) * one.condition) / 100, 0) / Math.max(0.001, all)));
 const partThat = (fight, side, date, all, what) => Math.max(0, Math.min(1, mixed(fight, side, date, all, (one) => (doesIt(one, what) ? 2 : 1)) - 1));
+// His Cruisers over it that day (space/age/fleets.js), as rows of help beside the others: those told to fight a country count for whoever it is at
+// war with, those that guard one for it, and only where it stands. Nothing on Earth reaches them, so they never wear; and they are read afresh each
+// day, never kept in the war's record.
+export const fromAbove = (world, war, date) => (world?.hisSpace?.age ? membersOf(war).flatMap((names, side) => names.flatMap((country) => fleetsOver(world, country, date).filter((one) => one.do !== "stand")
+  .map((one) => ({ side: one.do === "fight" ? 1 - side : side, by: "", what: one.name, thousands: one.soldiers / 1000, from: date, his: true, condition: 100, ...(one.do === "guard" ? { guards: true } : {}), force: { kind: "fleet", id: one.id, name: one.name, count: one.cruisers } })))) : []);
+const withThose = (fight, above) => (above.length ? { ...fight, help: [...list(fight.help), ...above] } : fight);
 // What each side brings to it that day, in ordinary soldiers (thousands), and what it is made of.
 export const strengthOf = (world, land, war, date, { lost = landLost(world, land, war), touches = true } = {}) => {
-  const fight = normalizeFight(war.fight), leads = leadsOf(war);
+  const fight = withThose(normalizeFight(war.fight), fromAbove(world, war, date)), leads = leadsOf(war);
   return [0, 1].map((side) => {
     // (What he has discovered makes his own soldiers and robots count for more, whichever side they stand beside: techAtWork.js.)
     const tech = list(fight.help).some((one) => one.side === side && one.force) ? techAtWork(world, { date }) : null, he = tech ? statsAtWork(world, { date }) : null;
@@ -353,16 +361,17 @@ export const warDay = (world, land, war, date) => {
     armies[leads[side]] = { ...force, size, called: force.called + come, quality: 50 * Math.sqrt((worthOf(force.quality) * force.size + RAW * come) / size) };
   }
   world = withArmies(world, armies); armies = {};
+  const above = fromAbove(world, war, date), whole = withThose(fight, above);
   const strength = strengthOf(world, land, { ...war, fight }, date, { lost, touches });
   const w = strength.map((one) => one.all), going = { ...fight.going }, gained = [...fight.gained], fought = [false, false];
   let news = fight.news;
   for (const side of [0, 1]) {
-    const aim = fight.aims[side], own = isOwn(war, side), force = own ? ownArmy(fight, date) : army(leads[side]);
+    const aim = fight.aims[side], own = isOwn(war, side), force = own ? ownArmy(whole, date) : army(leads[side]);
     if (own && !force.size) continue; // nobody of his is there
     const mine = (id) => homes[side].ids.has(id), { go } = strength[side], { stay } = strength[1 - side];
     const back = lost[side].lost > 0 && go > stay * HOME; // one that only defends takes back its own, when it can
     if ((aim.do !== "attack" && !back) || force.condition < WORN_OUT || crisesOf(world, leads[side]).includes("loyalty") || (!own && cutOff(world, leads[side]))) continue;
-    const ahead = go / Math.max(0.001, stay * HOME) - 1, pace = mixed(fight, side, date, go, paceOf) * knownPace(world, fight, side, date, go), towns = mixed(fight, side, date, go, cityOf), crossing = touches ? 0 : partThat(fight, side, date, go, "water"), flying = partThat(fight, side, date, go, "fly");
+    const ahead = go / Math.max(0.001, stay * HOME) - 1, pace = mixed(fight, side, date, go, paceOf) * knownPace(world, whole, side, date, go), towns = mixed(fight, side, date, go, cityOf), crossing = touches ? 0 : partThat(fight, side, date, go, "water"), flying = partThat(fight, side, date, go, "fly");
     const [line, spear, pincer] = ["line", "spearhead", "pincer"].map((shape) => inShape(fight, side, date, go, shape));
     // (How much of a place's own neighbours this side has: two of them and it is being gone round, all of them and it is cut off.)
     const round = (id) => { const beside = homes[1 - side].ids.has(id) ? homes[1 - side].near(id) : nearOf(side)(id), ours = beside.filter((other) => holder(other) === side).length; return !beside.some((other) => holder(other) === 1 - side) && ours ? CUT_OFF : ours > 1 ? ROUND : 0; };
@@ -420,7 +429,7 @@ export const warDay = (world, land, war, date) => {
     if (homes[side].capital && holder(homes[side].capital) === 1 - side && armyOf(world, leads[side]).condition < 40) return over(side, `${leads[side]}'s capital is gone and its army is broken`);
   }
   // Nobody of his is left there, and nothing it took is held: it is over.
-  if (war.own && !now[1].lost && !fight.help.some((one) => isHisForce(one) && !one.to)) return over(0, `${leads[0]} has gone home`);
+  if (war.own && !now[1].lost && !whole.help.some((one) => isHisForce(one) && !one.to)) return over(0, `${leads[0]} has gone home`);
   if (strength[1].friends.length && !now[1].lost && gained[1]) return over(0, `${leads[0]} is thrown out, and it stops at the border`);
   for (const side of [0, 1]) if (crisesOf(world, leads[side]).includes("leader")) return { world, war: { ...war, fight: noted({ ...war.fight, asked: { side, date } }, { date, side, did: "asked", who: leads[side] }) } };
   return { world, war };
@@ -556,6 +565,20 @@ const tookIn = (world, land, war, op, date) => {
   const { [op.id]: _done, ...going } = war.fight.going, freed = same(op.holder, op.owner), capital = leadsOf(war).some((lead) => homeOf(world, land, lead).capital === op.id);
   return { ...war, fight: noted({ ...war.fight, going, gained: war.fight.gained.map((day, side) => (side === to ? date : day)), woke: date }, { date, side: to, did: freed ? "freed" : "took", who: op.holder, place: land.at(op.id)?.name || op.id, id: op.id, ...(capital ? { capital } : {}) }) };
 };
+// What it is called: as he says, or as the last one was, or after him.
+export const armyName = (world, player = "", said = "") => clean(said).slice(0, 80) || hisArmies(world).at(-1) || `${clean(player) || clean(world?.person?.name) || "His"}'s army`;
+const slug = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
+// The war it is, or would be: { id, title, as, live }.
+export const ownWar = (world, country, { date = "", player = "", as = "" } = {}) => {
+  const live = liveWars(world).find((war) => war.own && same(leadsOf(war)[1], country)), waiting = normalizeWarOrders(world?.warOrders).find((one) => one.do === "march" && same(one.country, country)), name = live ? leadsOf(live)[0] : waiting?.as || armyName(world, player, as);
+  return { id: live?.id || waiting?.war || `own-${slug(country)}-${date}`, title: live?.title || `${name} in ${withThe(country)}`, as: name, live: Boolean(live) };
+};
+// A country one of his fleets has come to begin a war with, on his word: an army of his own, as one sent in is, and begun once for each time he says so.
+const begunFromAbove = (world, land, date) => foughtFromAbove(world, date).reduce((next, { country, on }) => {
+  if (liveWars(next).some((war) => sideIn(war, country) >= 0) || list(next.wars).some((war) => war.own === true && same(leadsOf(war)[1], country) && compareGameDates(war.startedDate, on) >= 0) || !homeOf(next, land, country).ids.size) return next;
+  const { id, title, as } = ownWar(next, country, { date }), done = begun(next, land, { id, title, status: "active", sideA: [as], sideB: [country], startedDate: date, lastUpdatedDate: date, his: true, own: true }, date);
+  return { ...done.world, wars: [...list(next.wars), done.war] };
+}, world);
 // The members a war's record has now: whoever is new comes in that day, and whoever has gone is gone.
 const withMembers = (fight, war, date) => {
   const members = membersOf(war), leads = leadsOf(war).map(fold);
@@ -573,7 +596,7 @@ export const warsDay = (state, { date, from, land, given }) => {
   // (With no map of the regions no war moves; what he sends to one the story tells is there all the same.)
   if (!land) { const sent = withHisOrders(world, null, date); return sent === world ? state : { ...state, world: sent }; }
   for (const op of list(given?.wars)) world = withOrder(world, land, op, date);
-  world = withHisOrders(world, land, date);
+  world = begunFromAbove(withHisOrders(world, land, date), land, date);
   for (const { id } of list(world.wars).filter((war) => war.status === "active" && (!isGameDate(war.startedDate) || compareGameDates(war.startedDate, date) <= 0)).sort(inOrder)) {
     let war = world.wars.find((one) => one.id === id);
     if (war.fight?.on && compareGameDates(war.fight.on, date) >= 0) continue; // (its day is done: the last of the skip before)

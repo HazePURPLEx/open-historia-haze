@@ -20,6 +20,7 @@
 import { powerEffectsOf } from "./powerEffects.js";
 import { spaceAtWork } from "./space/atWork.js";
 import { SPACE_TECHS, spaceTechNamed } from "./space/places.js";
+import { metalFreighters } from "./space/age/aloft.js";
 import { knows } from "./space/age/knows.js";
 import { hasYourStats, statsAtWork } from "./yourStats.js";
 import { doorSays } from "./doorsSay.js";
@@ -85,6 +86,7 @@ const knownByStanding = (world) => {
   const { fields, tierFrom = 20, tierStep = 20, grantedFrom = 11 } = world.science?.settings || {}, reach = new Map(list(fields).filter((field) => field?.stat).map((field) => { const mine = Number(world.person.values?.[field.stat]); return [fold(field.name), mine >= tierFrom ? Math.floor((mine - tierFrom) / Math.max(1, tierStep)) + 1 : 0]; }));
   return list(world.science?.tree).filter((tech) => tech?.name && tierOf(tech.tier) < grantedFrom && tierOf(tech.tier) <= (reach.get(fold(tech.field)) || 0));
 };
+const METAL_MOST = 0.25, METAL_HALF = 10;
 // { points: { body … vault }, and what they come to: multipliers, 1 where he has found nothing }.
 export const techAtWork = (world, { date = "" } = {}) => {
   const science = world?.science, fields = list(science?.settings?.fields), tiers = Object.fromEntries(Object.keys(WORKS).map((key) => [key, []])), more = {};
@@ -99,20 +101,22 @@ export const techAtWork = (world, { date = "" } = {}) => {
   const points = Object.fromEntries(Object.entries(tiers).map(([key, all]) => [key, pointsFrom(all)])), p = points, extra = (key) => more[key] || 0;
   // What his satellites and his laboratories off the Earth add (space/atWork.js); nothing where he has none.
   const up = (world?.person && typeof world.person === "object" && spaceAtWork(world, date, { better: knows(world, "Small Satellites", date) })) || { growth: 0, costs: 0, soldiers: 0, learning: 0 };
+  // Metal his Freighters bring from the asteroids, up to a quarter off all that is made of it; and Star Metal, for his robots and his soldiers alike.
+  const age = isOneLife(world) && world.hisSpace?.age, iron = age ? metalFreighters(world, date) : 0, metal = 1 - (METAL_MOST * iron) / (iron + METAL_HALF), star = age && knows(world, "Star Metal", date) ? 1.25 : 1;
   return {
     points,
     healing: two(1 + p.body * 0.04 + extra("healing")), training: two(1 + p.body * 0.03 + extra("training")),
     learning: two(1 + p.mind * 0.02 + up.learning), social: two(1 + p.social * 0.03 + extra("social")),
     companies: { costs: two(Math.max(0.6, 1 - p.money * 0.01 - extra("costs") - up.costs)), growth: two(1 + p.money * 0.015 + extra("growth") + up.growth) },
-    making: { capacity: two(1 + p.craft * 0.02 + extra("making")), cost: two(Math.max(0.6, 1 - p.craft * 0.008)) },
+    making: { capacity: two(1 + p.craft * 0.02 + extra("making")), cost: two(Math.max(0.6, 1 - p.craft * 0.008) * metal) },
     workshop: two(1 + p.craft * 0.04 + extra("workshop")),
     hidden: two(1 + p.shadow * 0.04 + extra("hidden")),
-    soldiers: two(1 + p.vault * 0.02 + extra("soldiers") + up.soldiers), holding: two(1 + p.vault * 0.02 + extra("holding") + up.soldiers), robots: two(1 + p.craft * 0.015 + extra("robots")),
+    soldiers: two((1 + p.vault * 0.02 + extra("soldiers") + up.soldiers) * star), holding: two((1 + p.vault * 0.02 + extra("holding") + up.soldiers) * star), robots: two(1 + p.craft * 0.015 + extra("robots")),
     guards: two(1 + extra("guards")), guardsHold: two(1 + extra("guardsHold")), abroad: two(1 + extra("abroad")), online: two(1 + extra("online")),
     // One stat of his at a time: { its key: how much more a rise of it comes to }.
     stats: Object.fromEntries(Object.entries(STAT_OWN).map(([key, own]) => [key, two(1 + (TECH_FIELDS_STAT.social.has(key) ? p.social * 0.03 + extra("social") : 0) + extra(own))])),
     kinds: Object.fromEntries(COMPANY_OWN.map((key) => [key, two(1 + extra(key))])), offers: two(1 + extra("offers")),
-    recovery: two(1 + extra("recovery")), lasting: two(Math.max(0.5, 1 - extra("lasting"))), pace: two(1 + extra("pace")), votes: two(1 + extra("votes")), movement: two(1 + extra("movement")), parts: two(Math.max(0.5, 1 - extra("parts"))),
+    recovery: two(1 + extra("recovery")), lasting: two(Math.max(0.5, 1 - extra("lasting"))), pace: two(1 + extra("pace")), votes: two(1 + extra("votes")), movement: two(1 + extra("movement")), parts: two(Math.max(0.5, 1 - extra("parts")) * metal),
   };
 };
 export const techCounts = (world) => Object.values(techAtWork(world).points).some(Boolean);

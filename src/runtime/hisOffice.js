@@ -7,13 +7,14 @@
 import { LAW_AREAS, lawsOf, ofOldLaw, withAmendedLaw, withProclaimedLaw, withRepealedLaw } from "./laws.js";
 import { countriesHeLeads, frontedFor, hisOffices, takenByArmy, leaderOf, withOfficeGivenUp } from "./leadersChanged.js";
 import { isPowerLine, readPowerLine } from "./powerLines.js";
+import { withThe } from "./withThe.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLowerCase();
 // "Chancellor of the Federal Republic of Germany" says whose already.
 export const officeText = (one) => (/ of /.test(one.title) ? one.title : `${one.title} of ${withThe(one.country)}`);
 // i18n-ignore: a country's name in an English sentence ("of the United Kingdom", "of France").
-export const withThe = (country) => (/^United |\b(?:Republic|Kingdom|Emirates|Islands|Union|States|Federation)$|^(?:Netherlands|Philippines|Bahamas|Gambia|Maldives|Comoros|Seychelles)$/.test(country) ? `the ${country}` : country);
+export { withThe } from "./withThe.js";
 
 // One law of his by a line: { laws, note } or { problem }. `countries`: those he leads, his home first.
 const lawBy = (laws, row, { countries, date, round, now }) => {
