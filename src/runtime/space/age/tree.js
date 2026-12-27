@@ -9,8 +9,8 @@
 // Nothing found is ever lost, and one put aside keeps what is done. Pure.
 import { diffGameDays, addGameDays } from "../../gameDates.js";
 import { FUNDING, hisPace, normalizeScience } from "../../science.js";
-import { baseOn, labsOpening, normalizeSpace } from "../atWork.js";
-import { foundOn, knows, normalizeTree, TREE_FUNDING, treeOf } from "./knows.js";
+import { baseOn, handedOver, labsOpening, normalizeSpace } from "../atWork.js";
+import { foundOn, knows, normalizeTree, TREE_FUNDING, treeEmpty, treeOf } from "./knows.js";
 import { ageOf, told, withAge } from "./record.js";
 import { DAYS, LINES, needsOf, techNamed, TREE } from "./techs.js";
 
@@ -19,7 +19,7 @@ export { knows, treeOf } from "./knows.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const fold = (value) => String(value ?? "").trim().toLowerCase();
-const put = (world, change) => withAge(world, (age) => ({ tree: normalizeTree({ ...treeOf(world), ...change(treeOf(world), age) }) }));
+const put = (world, change) => withAge(world, () => { const tree = treeOf(world), next = normalizeTree({ ...tree, ...change(tree) }); return { tree: treeEmpty(next) ? null : next }; });
 
 // --- What he has, and what is under way ------------------------------------------------------------------------------------------------------
 export const foundBy = (world, date = "") => new Set(TREE.filter((one) => knows(world, one.name, date)).map((one) => one.name));
@@ -41,18 +41,35 @@ export const ageTechs = (world) => {
 
 // --- How fast ---------------------------------------------------------------------------------------------------------------------------------
 // Laboratories of his off the Earth: a base's, and a colony's districts once a base has become one (which its base then no longer counts).
-const labsAway = (world, date) => normalizeSpace(world?.hisSpace).bases.filter((base) => !base.colony && baseOn(base, date)?.parts.lab).length
-  + list(ageOf(world)?.colonies).reduce((sum, one) => sum + list(one?.plots).filter((plot) => plot?.what === "lab" && !(plot.on && date && plot.on > date)).length, 0);
+const labsAway = (world, date) => normalizeSpace(world?.hisSpace).bases.filter((base) => !handedOver(base, date) && baseOn(base, date)?.parts.lab).length
+  + list(ageOf(world).colonies).reduce((sum, one) => sum + list(one?.plots).filter((plot) => plot?.what === "lab" && !(plot.on && date && plot.on > date)).length, 0);
 const LABS_MOST = 10;
-// How many times plain pace a line goes at on a day, funding apart.
-export const paceOfLine = (world, player, line, date = "") => hisPace(date && world?.hisSpace ? { ...world, hisSpace: { ...world.hisSpace, on: date } } : world, player, { finds: foundBy(world, date).size })
-  * (knows(world, "Thinking Star", date) ? 3 : 1) * (["Engines", "Industry"].includes(line) && knows(world, "Particle Ring", date) ? 1.25 : 1) * (knows(world, "Far Laboratories", date) ? 1 + 0.1 * Math.min(LABS_MOST, labsAway(world, date)) : 1);
+// How many times plain pace each line goes at on a day, funding apart.
+const pacesOn = (world, player, date = "") => {
+  const his = hisPace(date && world?.hisSpace ? { ...world, hisSpace: { ...world.hisSpace, on: date } } : world, player, { finds: foundBy(world, date).size })
+    * (knows(world, "Thinking Star", date) ? 3 : 1) * (knows(world, "Far Laboratories", date) ? 1 + 0.1 * Math.min(LABS_MOST, labsAway(world, date)) : 1), ring = knows(world, "Particle Ring", date) ? 1.25 : 1;
+  return Object.fromEntries(LINES.map((line) => [line, his * (["Engines", "Industry"].includes(line) ? ring : 1)]));
+};
+export const paceOfLine = (world, player, line, date = "") => pacesOn(world, player, date)[line];
 const MILLION = 1e6;
 // Percent a day, in whole millionths and never a day longer for it, so that a year in one go and in 365 comes to the same.
-const perDay = (world, player, tech, funding, date) => { const speed = (FUNDING[funding] || FUNDING.standard).speed; return speed ? Math.max(1, Math.ceil((100 / DAYS[tech.level - 1]) * paceOfLine(world, player, tech.line, date) * speed * MILLION - 1e-6)) / MILLION : 0; };
+const perDay = (paces, tech, funding) => { const speed = (FUNDING[funding] || FUNDING.standard).speed; return speed ? Math.max(1, Math.ceil((100 / DAYS[tech.level - 1]) * paces[tech.line] * speed * MILLION - 1e-6)) / MILLION : 0; };
 const daysTo = (done, a) => (a ? Math.max(1, Math.ceil(Math.round((100 - done) * MILLION) / Math.round(a * MILLION))) : null);
 // How long one would take from now, needs apart and as things stand; null where nothing is spent on it.
-export const daysLeft = (world, player, name, date = "") => { const tech = techNamed(name), tree = treeOf(world); return tech && !knows(world, tech.name) ? daysTo(tree.going.find((one) => one.name === tech.name)?.done || 0, perDay(world, player, tech, tree.funding, date)) : null; };
+export const daysLeft = (world, player, name, date = "") => { const tech = techNamed(name), tree = treeOf(world); return tech && !knows(world, tech.name) ? daysTo(tree.going.find((one) => one.name === tech.name)?.done || 0, perDay(pacesOn(world, player, date), tech, tree.funding)) : null; };
+// The day he would have one if he went after it from now, with all it needs and as things stand; "" where nothing is spent on it.
+export const dayOf = (world, player, name, when) => {
+  const tech = techNamed(name), start = tech && !knows(world, tech.name) ? withGoal(world, tech.name, when) : null;
+  if (!start || start.problem) return "";
+  let next = start.world, at = when.date;
+  for (let turn = 0; turn < 400; turn += 1) {
+    const day = treePart.nextDay(ageOf(next), at, { world: next, player });
+    if (!day) return "";
+    next = treePart.onDay(next, day, { from: at, player }).world; at = day;
+    if (knows(next, tech.name)) return day;
+  }
+  return "";
+};
 // What one costs a month while it is under way: what Science asks for its level.
 export const costOf = (world, name, funding = treeOf(world).funding) => { const { yearlyCost, costScale } = normalizeScience(world?.science).settings, tech = techNamed(name); return tech ? (yearlyCost[Math.min(5, tech.level) - 1] * costScale * (FUNDING[funding] || FUNDING.standard).cost) / 12 : 0; };
 
@@ -118,7 +135,12 @@ export const withFound = (world, names, date) => {
 const FAR_AHEAD = 40000;
 const active = (tree) => (tree.funding === "paused" ? [] : tree.going.filter((one) => !one.rests));
 // What each has done by a day, from what it had on the last day worked out.
-const moved = (world, player, from, day) => { const tree = treeOf(world), days = Math.max(0, diffGameDays(from, day) || 0), on = new Set(active(tree).map((one) => one.name)); return tree.going.map((one) => (on.has(one.name) ? { ...one, done: Math.min(100, Math.round(one.done * MILLION + days * Math.round(perDay(world, player, techNamed(one.name), tree.funding, from) * MILLION)) / MILLION) } : one)); };
+const moved = (world, player, from, day) => {
+  const tree = treeOf(world), days = Math.max(0, diffGameDays(from, day) || 0), on = new Set(active(tree).map((one) => one.name));
+  if (!on.size) return tree.going;
+  const paces = pacesOn(world, player, from);
+  return tree.going.map((one) => (on.has(one.name) ? { ...one, done: Math.min(100, Math.round(one.done * MILLION + days * Math.round(perDay(paces, techNamed(one.name), tree.funding) * MILLION)) / MILLION) } : one));
+};
 export const treePart = {
   key: "tree",
   begin: (world, player, from) => ({ world, player, from }),
@@ -126,7 +148,7 @@ export const treePart = {
   nextDay: (age, from, { world, player }) => {
     const now = { ...world, hisSpace: { ...world.hisSpace, age } }, tree = treeOf(now), rows = active(tree);
     if (!rows.length) return "";
-    const days = rows.map((one) => addGameDays(from, daysTo(one.done, perDay(now, player, techNamed(one.name), tree.funding, from)))), labs = labsOpening(world, from, addGameDays(from, FAR_AHEAD))[0];
+    const paces = pacesOn(now, player, from), days = rows.map((one) => addGameDays(from, daysTo(one.done, perDay(paces, techNamed(one.name), tree.funding)))), labs = labsOpening(world, from, addGameDays(from, FAR_AHEAD))[0];
     return [...days, ...(labs ? [labs] : [])].sort((a, b) => (diffGameDays(a, b) > 0 ? -1 : 1))[0];
   },
   onDay: (world, day, { from, player }) => {
