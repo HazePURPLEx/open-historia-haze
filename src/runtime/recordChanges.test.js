@@ -315,3 +315,21 @@ test("undoing what he told of a vote or his country puts both back as they were,
   const parts = (was, now) => ({ __parts: Object.fromEntries(now.flatMap((row, at) => (JSON.stringify(row) === JSON.stringify(was[at]) ? [] : [[at, was[at] ?? null]]))) });
   check({ ...after, recordChanges: after.recordChanges.map((entry) => ({ ...entry, snapshot: { votes: parts(before.votes, after.votes), countrySums: parts(before.countrySums, after.countrySums) } })) });
 });
+
+// Played, 2026-12-27: "my office rent is £1,500 a month" was saved, and all the reply said of it was "Records changed".
+test("a job, a course, regular money, cash and an identity are told by name, and the skip is told no more of them", async () => {
+  const { governmentChangesSinceSkip } = await import("./government.js");
+  const start = { person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency", prefix: "£" }], values: { fortune: 1000 } },
+    character: { regular: [{ name: "Paper", kind: "cost", amount: 7, every: "week" }], jobs: [{ name: "The Crown", pay: 18000 }], identities: [{ name: "Nightshade", fortune: 100 }], cash: 20 } };
+  const told = (character) => describeRecordChanges(start, { ...start, character: { ...start.character, ...character } }, { player: "NR" }).notes;
+  assert.deepEqual(told({ regular: [{ name: "Office rent", kind: "cost", amount: 1500, every: "month" }] }), ["Regular money: + Office rent, −£1.5k a month", "Regular money: − Paper"]);
+  assert.deepEqual(told({ regular: [{ name: "Paper", kind: "cost", amount: 9, every: "3 months" }] }), ["Regular money: Paper −£9 every 3 months"]);
+  assert.deepEqual(told({ jobs: [{ name: "The Crown", pay: 18000, status: "left" }, { name: "The Post", role: "clerk", pay: 40000 }] }), ["Job: + The Post, clerk, +£40k a year", "Job: The Crown working → left"]);
+  assert.deepEqual(told({ studies: [{ name: "UCL", subject: "Physics" }] }), ["Studies: + UCL, Physics"]);
+  assert.deepEqual(told({ identities: [{ name: "Nightshade", fortune: 600 }, { name: "Ghost" }], cash: 70 }), ["Identity: + Ghost", "Nightshade's account: +£500", "Cash on you: +£50"]);
+  assert.deepEqual(told({ cash: 20 }), []);
+  // One reply that also changed his government: the skip is told of the bank, and nothing it was not told before.
+  const both = withRecordChange(start, { ...start, government: { institutions: [{ name: "Central Bank", kind: "agency" }] }, character: { ...start.character, cash: 70 } }, { source: "Advisor", player: "NR" });
+  assert.ok(both.recordChanges[0].notes.includes("Cash on you: +£50"));
+  assert.deepEqual(governmentChangesSinceSkip(normalizeRecordChanges(both.recordChanges)), ["Government: + Central Bank"]);
+});
