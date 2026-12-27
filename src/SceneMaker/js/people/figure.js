@@ -27,6 +27,23 @@ const besideOf = (tri, n, all) => {
   for (let t = 0; t < tri.length; t += 3) { const a = tri[t], b = tri[t + 1], c = tri[t + 2]; put(a, b); if (all) put(a, c); put(b, c); if (all) put(b, a); put(c, a); if (all) put(c, b); }
   let k = 0; for (let i = 0; i < n; i++) { const from = start[i], stop = at[i]; start[i] = k; for (let j = from; j < stop; j++, k++) { to[k] = to[j]; w[k] = w[j]; } end[i] = k; } start[n] = k; return { start, to: to.slice(0, k), w: w.slice(0, k), many };
 };
+/** What is sewn on to a garment: its belt, lapels, pockets, buttons, zip. Each is a piece of its own that lies on the cloth all over (a strap or a cord, that goes off by itself, is not).
+    For every point of one, the points of the cloth it is sewn to: { at, start, to, w }, or null. */
+const sewnOn = (pos, tri, n) => {
+  const up = Uint32Array.from({ length: n }, (_, i) => i), top = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }; for (let t = 0; t < tri.length; t += 3) { const a = top(tri[t]); up[top(tri[t + 1])] = a; up[top(tri[t + 2])] = a; }
+  const pieces = new Map(); for (let i = 0; i < n; i++) { const r = top(i); (pieces.get(r) ?? pieces.set(r, []).get(r)).push(i); } if (pieces.size < 2) return null;
+  const [cloth, ...rest] = [...pieces.values()].sort((a, b) => b.length - a.length), R = .05, key = (a, b, c) => a * 1e6 + b * 1e3 + c, box = (i, c) => Math.floor(pos[i * 3 + c] / R) + 100, grid = new Map(); for (const i of cloth) { const k = key(box(i, 0), box(i, 1), box(i, 2)); (grid.get(k) ?? grid.set(k, []).get(k)).push(i); }
+  const at = [], start = [0], to = [], w = [];
+  for (const piece of rest) {
+    if (piece.length < 3) continue; const mine = [[], [], []]; let on = true;
+    for (const i of piece) {
+      const near = [], X = box(i, 0), Y = box(i, 1), Z = box(i, 2); let best = R; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) for (const j of grid.get(key(X + a, Y + b, Z + c)) ?? []) { const d = Math.hypot(pos[j * 3] - pos[i * 3], pos[j * 3 + 1] - pos[i * 3 + 1], pos[j * 3 + 2] - pos[i * 3 + 2]); near.push([d, j]); if (d < best) best = d; }
+      if (best >= R) { on = false; break; } const wide = best + .015, got = near.filter(([d]) => d < wide).map(([d, j]) => [(1 - (d / wide) ** 2) ** 2, j]), sum = got.reduce((s, [v]) => s + v, 0); for (const [v, j] of got) { mine[1].push(j); mine[2].push(v / sum); } mine[0].push(got.length);
+    }
+    if (!on) continue; piece.forEach((i, k) => { at.push(i); start.push(start[start.length - 1] + mine[0][k]); }); for (const j of mine[1]) to.push(j); for (const v of mine[2]) w.push(v);
+  }
+  return at.length ? { at, start, to: Uint32Array.from(to), w: Float32Array.from(w) } : null;
+};
 /** Triangles over drawn corners -> triangles over points. */
 export const onPoints = (tri, V) => { const o = new Uint32Array(tri.length); for (let i = 0; i < o.length; i++) o[i] = V[tri[i]]; return o; };
 /** Values at points -> values at drawn corners. */
@@ -182,6 +199,9 @@ export class Tie {
       for (let k = 0; k < 8; k++) { for (let i = 0; i < n; i++) { const m = many[i]; if (!m) { q[i] = s[i]; continue; } let v = 0; for (let j = start[i], e = start[i + 1]; j < e; j++) v += s[J[j]] * K[j]; q[i] = s[i] * .4 + v / m * .6; } [s, q] = [q, s]; }
     }
     for (let i = 0; i < n; i++) for (let e = 0, o = i * 3; e < 3; e++, o++) to[o] = from[o] + A[o] + out[o] * s[i];
+    // and what is sewn on goes with the cloth it is sewn to: by itself a belt stood off at the sides, and a lapel tore
+    const on = this.sewn === undefined ? this.sewn = sewnOn(from, tri, n) : this.sewn; if (!on) return;
+    for (let k = 0; k < on.at.length; k++) for (let e = 0; e < 3; e++) { let v = 0; for (let j = on.start[k]; j < on.start[k + 1]; j++) { const q = on.to[j] * 3 + e; v += (to[q] - from[q]) * on.w[j]; } to[on.at[k] * 3 + e] = from[on.at[k] * 3 + e] + v; }
   }
   /** For a skirt: from each point of its front to where it would lie on the legs, and which leg (0 right, 1 left). */
   lap(figure, pos, nor, from, tri, mid, lift = 0) {
