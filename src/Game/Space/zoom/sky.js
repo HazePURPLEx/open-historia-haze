@@ -3,6 +3,7 @@
 // it is placed from the middle of the view and measured by how far off he is, so that the graphics card only ever has numbers near 1 to deal with.
 import * as THREE from "three";
 import { sameDice, starsOf } from "../../../runtime/space/age/galaxyShape.js";
+import { AROUND, MADE } from "../works/real/index.js";
 import { createRing } from "../works/real/ring.js";
 import { C, HALF_LENS, S, STAR, clamp, ln, smooth } from "./levels.js";
 
@@ -55,6 +56,17 @@ export const createStars = (canvas) => {
   const fire = fireOf(); own.push(fire); add(fire.mesh, 4);
   let greatRing = null; const ringHere = (fine) => { if (!greatRing) { greatRing = createRing(renderer, { fine }); greatRing.order(3.5, 4.5); scene.add(greatRing.back, greatRing.front); } return greatRing; };
 
+  // The other great works (works/real/), each made the first time he is at the star it stands at. `TURNED`: how each is turned to him there, from facing him squarely.
+  const made = new Map(), workHere = (key) => { if (!made.has(key)) { const one = MADE[key](renderer), n = made.size; one.order(4.1 + n * 0.03); scene.add(one.back); made.set(key, { one, turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(...(TURNED[key] || [0, 0, 0]))) }); } return made.get(key); };
+  const TURNED = { lighthouse: [0.42, 0, -0.1], voice: [0.45, 0, 0.12], yard: [0.42, -0.5, 0.08], house: [0.5, 0, -0.12] }, facing = new THREE.Quaternion(), way = new THREE.Vector3();
+  const drawWorks = (works, star, { x, y, far }) => {
+    for (const [key, { one }] of made) if (!works.some((it) => it.key === key)) one.back.visible = false;
+    for (const { key, x: a, y: b, size, built, much, seconds } of works) {
+      if (!MADE[key]) continue; const { one, turn } = workHere(key), dx = star.x - a, dy = star.y - b, d = Math.hypot(dx, dy) || 1; way.set((dx / d) * 0.9, (dy / d) * C * 0.9 + 0.18, -(dy / d) * S * 0.35 + 0.08).applyQuaternion(camera.quaternion);
+      one.set({ x: (a - x) / far, y: (b - y) / far, size: (AROUND.includes(key) ? star.size : size) / far, facing: facing.copy(camera.quaternion).multiply(turn), sun: way.toArray(), eye: camera.position, tint: star.tint, built, seconds, much });
+    }
+  };
+
   // --- What goes round it
   const ring = keep(new THREE.BufferGeometry()).setFromPoints(Array.from({ length: 361 }, (_, n) => new THREE.Vector3(Math.cos((n * Math.PI) / 180), Math.sin((n * Math.PI) / 180), 0))), ball = keep(new THREE.SphereGeometry(1, 72, 48));
   const bands = (() => { const g = keep(new THREE.RingGeometry(1.32, 2.3, 160, 1)), p = g.attributes.position, far = new Float32Array(p.count); for (let n = 0; n < p.count; n += 1) far[n] = Math.hypot(p.getX(n), p.getY(n)); g.setAttribute("far", new THREE.BufferAttribute(far, 1)); return g; })();
@@ -84,12 +96,13 @@ export const createStars = (canvas) => {
   // (The Ring lies flatter than the worlds go round, so that he sees far into it.)
   const point = new THREE.Vector3(), LEANS = new THREE.Euler(-0.42, 0.16, 0);
   // `view`: { x, y, far }. `stars`: rows for `dots`. `star`: the one he is at, { x, y, tint, much }. `places`: where each of its worlds is, { x, y, much, sun, spin }.
-  const draw = ({ view, stars, star, places, lines, sky, hoop: round_ = null }) => {
+  const draw = ({ view, stars, star, places, lines, sky, hoop: round_ = null, works = [] }) => {
     const { x, y, far } = view, l = ln(far); back.uniforms.much.value = sky; dots.show(stars);
     for (const { m, wide } of grains) { const much = clamp((wide * 5.6 - far) / (wide * 2.4), 0, 1), cx = x / wide, cy = y / wide, a = Math.floor(cx), b = Math.floor(cy); m.uniforms.much.value = much; m.uniforms.k.value = wide / far; m.uniforms.off.value.set(a - cx, b - cy); m.uniforms.mid.value.set(((a % 512) + 512) % 512, ((b % 512) + 512) % 512); }
     fire.mesh.visible = Boolean(star) && star.much > 0.003;
     if (fire.mesh.visible) { fire.mesh.position.set((star.x - x) / far, (star.y - y) / far, 0); fire.size(Math.max(2.1, ((star.size || STAR) / far / HALF_LENS) * height / 2), width, height); fire.m.uniforms.tint.value.setRGB(...star.tint); fire.m.uniforms.much.value = star.much; }
     fire.m.uniforms.solid.value = round_ ? 1 : 0; if (round_) ringHere(round_.fine).set({ x: (star.x - x) / far, y: (star.y - y) / far, size: round_.size / far, lean: LEANS, eye: camera.position, tint: star.tint, built: round_.built, seconds: round_.seconds, much: round_.much }); else if (greatRing) greatRing.back.visible = greatRing.front.visible = false;
+    drawWorks(works, star, view);
     round.forEach(({ one, group, mesh, hoop, m, line }, n) => {
       const at = places[n]; group.visible = at.much > 0.003; if (line) { line.visible = lines > 0.003; if (line.visible) { line.position.set((star.x - x) / far, (star.y - y) / far, 0); line.scale.setScalar(one.out / far); line.material.uniforms.much.value = lines * (at.near ? 0.62 : 0.26); } }
       if (!group.visible) return; group.position.set((at.x - x) / far, (at.y - y) / far, 0); group.scale.setScalar(Math.max(one.size / far, (1.5 / height) * 2 * HALF_LENS)); mesh.rotation.z = at.spin; mesh.visible = !at.hidden; m.uniforms.much.value = at.much; m.uniforms.sun.value.set(...at.sun); if (hoop) hoop.material.uniforms.much.value = at.much * (at.rings ?? 1);
@@ -99,6 +112,6 @@ export const createStars = (canvas) => {
   return {
     build, draw, clear, point,
     resize: (w, h, r) => { width = w; height = h; ratio = r; renderer.setPixelRatio(r); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); for (const m of [back, dots.m, ...grains.map((one) => one.m)]) m.uniforms.ratio.value = r; },
-    destroy: () => { clear(); greatRing?.dispose(); for (const one of own) one.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
+    destroy: () => { clear(); greatRing?.dispose(); for (const { one } of made.values()) one.dispose(); for (const one of own) one.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };

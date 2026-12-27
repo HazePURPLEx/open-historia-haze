@@ -23,14 +23,14 @@ export const VERTEX = `varying vec3 o, p, n, m, heart; void main() { heart = mod
   o = at.xyz; m = normalize(f); vec4 w = modelMatrix * at; p = w.xyz; n = normalize(mat3(modelMatrix) * f); gl_Position = projectionMatrix * viewMatrix * w; }`;
 
 // Plated metal or stone. `plates`: how many to a length of one; `lamps`: how many of a hundred small windows are lit; `glows`: light of its own, for what is hot;
-// `round`: it goes round its star, which is at the middle of its frame. `grow`: how far along the building of it a point is, 0 to 1, in terms of `o`; `more`: GLSL that may change c (its colour), rough, own (its own light) f (its face) or shade (how much of its star's light comes to it).
-export const hull = (all, { paint = [0.42, 0.44, 0.47], rough = 0.5, metal = 0.6, plates = 9, seams = 0.5, lamps = 0, lamp = [1, 0.76, 0.46], glows = [0, 0, 0], grow = "o.y * .5 + .5", more = "", both = false, round = false, uniforms = {} } = {}) => new THREE.ShaderMaterial({
+// `round`: it goes round its star, which is at the middle of its frame. `grow`: how far along the building of it a point is, 0 to 1, in terms of `o`; `bare`: nothing at all of it till it is built, not even its frame; `more`: GLSL that may change c (its colour), rough, own (its own light) f (its face) or shade (how much of its star's light comes to it).
+export const hull = (all, { paint = [0.42, 0.44, 0.47], rough = 0.5, metal = 0.6, plates = 9, seams = 0.5, lamps = 0, lamp = [1, 0.76, 0.46], glows = [0, 0, 0], grow = "o.y * .5 + .5", more = "", both = false, round = false, bare = false, uniforms = {} } = {}) => new THREE.ShaderMaterial({
   ...OVER, side: both ? THREE.DoubleSide : THREE.FrontSide, vertexShader: VERTEX,
   uniforms: { ...all, paint: { value: new THREE.Vector3(...paint) }, how: { value: new THREE.Vector4(rough, metal, plates, seams) }, lit: { value: new THREE.Vector4(...lamp, lamps / 100) }, glows: { value: new THREE.Vector3(...glows) }, ...uniforms },
   fragmentShader: `precision highp float; varying vec3 o, p, n, m, heart; uniform vec3 sun, tint, eye, paint, glows; uniform vec4 how, lit; uniform float much, built, seconds; ${NOISE} ${SEEN}
   float seam(vec2 q, float wide) { vec2 f = abs(fract(q) - .5) * 2., d = fwidth(q) * 2.; vec2 s = smoothstep(1. - wide - d, 1. - wide + d * .5, f) * min(vec2(1.), wide * 1.6 / max(d, .0001)); return max(s.x, s.y); }
   void main() { vec3 toSun = ${round ? "normalize(heart - p)" : "sun"}, a = abs(m), f = normalize(n), v = normalize(eye - p); if (!gl_FrontFacing) f = -f; vec2 q = (a.y > a.x && a.y > a.z ? o.xz : a.x > a.z ? o.zy : o.xy) * how.z;
-    float whole = 1.; if ((${grow}) > built) { whole = seam(q * .5, .16); if (whole < .05) discard; }
+    float whole = 1.; if ((${grow}) > built) { whole = ${bare ? "0." : "seam(q * .5, .16)"}; if (whole < .05) discard; }
     vec2 cell = floor(q * vec2(1., 1.7)), part = floor(q * vec2(3., 4.1)); float tone = dice(vec3(cell, 3.)), small = dice(vec3(part, 7.)), dust = cloudy(o * how.z * .7, 4), far = max(fwidth(q.x), fwidth(q.y)), fine = 1. - smoothstep(.25, 1.2, far);
     vec3 c = paint * (1. + ((tone - .5) * .5 + (small - .5) * .3 * fine + (dust - .5) * .7)); float rough = clamp(how.x + (tone - .5) * .22 + (dust - .5) * .3, .12, 1.), shut = max(seam(q * vec2(1., 1.7), .05), .6 * seam(q * vec2(3., 4.1), .06) * fine) * how.w; c *= 1. - .6 * shut;
     vec3 own = glows; float shade = 1., lamps_ = 1.; ${more}

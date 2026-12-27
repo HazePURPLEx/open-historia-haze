@@ -1,11 +1,10 @@
 /*! Open Historia — the great works on the one map © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Over the zoom, with the ships (shipsOn.js, which gives the pen): from far off what a work does to the galaxy, lying on its ground; from near by the work
-// itself, at its star. Where each stands is a star's own spot, in light years. All that moves goes round once in 26 seconds, and stands still under Reduce motion.
+// Over the zoom, with the ships (shipsOn.js, which gives the pen): from far off what a work does to the galaxy, lying on its ground; from near by its name, and
+// where the work itself stands at its star, for sky.js to draw (what it looks like is in works/real/). Where each stands is a star's own spot, in light years. All that moves goes round once in 26 seconds, and stands still under Reduce motion.
 import { REGION_CORNERS, REGION_WIDE, REGIONS } from "../../../runtime/space/age/galaxyShape.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { REACHING, reachOf, regionOfWork } from "../../../runtime/space/age/workDone.js";
 import { worksOf } from "../../../runtime/space/age/works.js";
-import { DRAWS, ROUND } from "../works/drawWork.js";
 import { clamp, ln, REACH, smooth, STAR } from "./levels.js";
 
 // The one he is reading about on a card, so that what it would reach shows on the map before he begins it: a row of worksOf's with the star it would stand at.
@@ -64,17 +63,21 @@ const FAR = Object.freeze({
   crown: ({ g, on, much, turn, wide }) => { const r = REGION_WIDE * 0.95, ring = round(on, r, 72); if (!sharp(ring)) return; for (const [thick, by] of [[14, 0.1], [7, 0.2], [2.6, 1]]) stroke(g, `rgba(255,224,150,${by * much})`, thick, ring); const h = clamp(wide * 0.34, 8, 90); for (let n = 0; n < 12; n += 1) { const a = (n / 12 + turn * 0.25) * TAU, l = on(r * Math.cos(a - 0.09), r * Math.sin(a - 0.09)), m = on(r * Math.cos(a), r * Math.sin(a)), e = on(r * Math.cos(a + 0.09), r * Math.sin(a + 0.09)); g.fillStyle = `rgba(255,224,150,${0.75 * much})`; path(g, [l, { x: m.x, y: m.y - h }, e]); g.closePath(); g.fill(); spark(g, `rgba(255,250,235,${much})`, { x: m.x, y: m.y - h, deep: 1 }, 1.8); } },
 });
 // (How far under the middle of its star the name of each of those round one stands, in sizes of the star.)
-const UNDER = Object.freeze({ ring: 1.5, well: 1.1, cage: 1.95, crown: 1.6 });
+const UNDER = Object.freeze({ ring: 1.5, well: 1.1, cage: 2.1, crown: 1.3 });
 // (How large each of the others is beside its star: half for what is far wider than it is tall, and no more than leaves the worlds there to be seen.)
-const SHARE = Object.freeze({ lighthouse: 0.75, voice: 0.72, library: 0.55 });
-// The Ring round the star he is at is no drawing: sky.js has it (works/real/ring.js). What it needs to know of it, or null; how far off it begins to be seen is as below.
-const nearAt = (l) => smooth(ln(0.75), ln(0.28), l) * smooth(ln(0.02), ln(0.05), l);
-export const ringAt = (works, star, far) => { const one = works.find(({ key, at }) => key === "ring" && at === star), much = one ? nearAt(ln(far)) : 0; return much > 0.003 ? { built: one.status === "done" ? 1 : (one.paid || 0) / one.months, much } : null; };
+const SHARE = Object.freeze({ lighthouse: 0.75, voice: 0.72, library: 0.4, house: 0.36 });
+// (And how far down its name is from its middle, in half heights, for those that aren't as tall as that.)
+const FEET = Object.freeze({ yard: 0.55, lanterns: 0.4, bridge: 0.8, cradle: 0.95 });
+const nearAt = (l) => smooth(ln(0.75), ln(0.28), l) * smooth(ln(0.02), ln(0.05), l), standing = (one) => (one.status === "done" ? 1 : (one.paid || 0) / one.months);
+// Where one that isn't round its star stands, the so manieth there: further out than the worlds that go round it, one after another. `by`: that spot on the canvas; `half`: half its height in pixels.
+const besideOf = (key, spot, many, { view, seen, H }) => { const angle = 0.95 + many * 1.25, x = spot.x + REACH * 1.05 * Math.cos(angle), y = spot.y + REACH * 1.05 * Math.sin(angle), by = seen({ x, y }); return { x, y, by, half: clamp((0.019 / view.far) * by.k, 24, H * 0.22) * (SHARE[key] || 0.5) }; };
+// The works at the star he is at, for sky.js to draw: [{ key, built, much, x, y, size (half its height, in light years; none for those round their star) }].
+export const worksNear = (works, star, spot, lens) => { const much = nearAt(ln(lens.view.far)); let many = 0; if (much <= 0.003) return []; return works.filter(({ at, status }) => at === star && status !== "planned" && status !== "shown").map((one) => { const row = { key: one.key, built: standing(one), much }; if (UNDER[one.key]) return { ...row, x: spot.x, y: spot.y }; const { x, y, by, half } = besideOf(one.key, spot, many++, lens); return { ...row, x, y, size: (half / by.k) * lens.view.far }; }); };
 // Drawn under the roads and the ships. `works`: worksDrawn's rows, and the planned one. Gives back what can be pressed: [{ x, y, r, star }].
-export const drawWorks = (works, { g, view, seen, spotOf, H, inside, say, seconds, rest, hoop = 0 }) => {
+export const drawWorks = (works, { g, view, seen, spotOf, H, inside, say, seconds, rest, sizes = {} }) => {
   const l = ln(view.far), near = nearAt(l), far = smooth(ln(900), ln(2600), l), between = smooth(ln(0.75), ln(1.6), l) * (1 - far), turn = seconds === null ? 0.06 : (seconds / TURN + 0.06) % 1, hits = [], beside = new Map();
   for (const [n, one] of works.entries()) {
-    const spot = spotOf(one.at); if (!spot) continue; const plan = one.status === "planned", done = one.status === "done", at = seen(spot), built = done ? 1 : (one.paid || 0) / one.months;
+    const spot = spotOf(one.at); if (!spot) continue; const plan = one.status === "planned", done = one.status === "done", at = seen(spot), built = standing(one);
     if (far > 0.02 && one.status === "shown") { reach({ g, seen, one, much: far * rest }); continue; }
     if (far > 0.02 && plan) reach({ g, seen, one, much: far * rest, strong: 1.3 });
     if (far > 0.02 && (done || plan)) FAR[one.key]?.({ g, one, seen, on: (dx, dy) => seen({ x: spot.x + dx, y: spot.y + dy }), much: far * rest * (plan ? 0.8 : 1), turn: plan ? 0.06 : turn, wide: (REGION_WIDE / view.far) * at.k });
@@ -83,10 +86,10 @@ export const drawWorks = (works, { g, view, seen, spotOf, H, inside, say, second
     if (between > 0.02 && inside(at)) say(one.name, at.x, at.y - 20 - n * 0.01, { colour: "#f0cd8b", size: 13, alpha: between * rest });
     if (near <= 0.02) continue;
     // Round its star; or beside it, further out than the worlds that go round it, one after another.
-    const says = done ? one.name : `${one.name}, ${Math.round(built * 100)}% built`, around = Boolean(ROUND[one.key]); g.save(); g.globalAlpha = near * rest;
-    if (around) { const r = Math.max(3, (((one.key === "ring" && hoop) || spot.size || STAR) / view.far) * at.k); if (one.key !== "ring" && inside(at, r * 8)) DRAWS[one.key](g, { x: at.x, y: at.y, size: r, turn, built }); g.restore(); if (inside(at)) say(says, at.x, at.y + r * (UNDER[one.key] || 1.2) + 13 + (beside.get(`${one.at}:r`) || 0), { colour: "#f0cd8b", bold: 700, size: 13, alpha: near * rest, must: true }); beside.set(`${one.at}:r`, (beside.get(`${one.at}:r`) || 0) + 17); continue; }
-    const many = beside.get(one.at) || 0, angle = 0.95 + many * 1.25, by = seen({ x: spot.x + REACH * 1.05 * Math.cos(angle), y: spot.y + REACH * 1.05 * Math.sin(angle) }), size = clamp((0.019 / view.far) * by.k, 24, H * 0.22) * (SHARE[one.key] || 0.5); beside.set(one.at, many + 1);
-    if (inside(by, size * 5)) DRAWS[one.key]?.(g, { x: by.x, y: by.y, size, turn, built }); g.restore(); if (inside(by, size * 5)) say(says, by.x, by.y + size * 1.12 + 13, { colour: "#f0cd8b", bold: 700, size: 13, alpha: near * rest });
+    const says = done ? one.name : `${one.name}, ${Math.round(built * 100)}% built`, around = Boolean(UNDER[one.key]);
+    if (around) { const r = Math.max(3, ((sizes[one.key] || sizes.star || STAR) / view.far) * at.k); if (inside(at)) say(says, at.x, at.y + r * (UNDER[one.key] || 1.2) + 13 + (beside.get(`${one.at}:r`) || 0), { colour: "#f0cd8b", bold: 700, size: 13, alpha: near * rest, must: true }); beside.set(`${one.at}:r`, (beside.get(`${one.at}:r`) || 0) + 17); continue; }
+    const many = beside.get(one.at) || 0, { by, half: size } = besideOf(one.key, spot, many, { view, seen, H }); beside.set(one.at, many + 1);
+    if (inside(by, size * 5)) say(says, by.x, by.y + size * (FEET[one.key] || 1.05) + 14, { colour: "#f0cd8b", bold: 700, size: 13, alpha: near * rest });
   }
   return hits;
 };

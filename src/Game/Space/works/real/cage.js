@@ -20,7 +20,7 @@ export const createCage = () => {
     }
   }
   const inside = "if (dot(m, o) < 0.) { c = vec3(.95, .5, .17) * (.75 + .5 * tone) * (1. - .4 * shut); rough = .3; own = tint * vec3(1.2, .5, .12) * .34 * max(dot(f, toSun), 0.); } else own += vec3(1., .55, .2) * .05 * pow(1. - nv0, 2.);";
-  const leaf = hull(all, { paint: [0.16, 0.17, 0.19], rough: 0.5, metal: 0.4, plates: 16, lamps: 5, round: true, grow: "o.y * .25 + .5", more: `float nv0 = max(dot(f, v), 0.); ${inside}` }), tie = hull(all, { paint: [0.4, 0.36, 0.3], plates: 20, round: true, grow: "o.y * .25 + .5" });
+  const leaf = hull(all, { paint: [0.16, 0.17, 0.19], rough: 0.5, metal: 0.4, plates: 16, lamps: 5, round: true, bare: true, grow: "o.y * .25 + .5", more: `float nv0 = max(dot(f, v), 0.); ${inside}` }), tie = hull(all, { paint: [0.4, 0.36, 0.3], plates: 20, round: true, grow: "o.y * .25 + .5" });
   const shells = rows.map((list, n) => { const g = new THREE.Group(); g.add(many(new THREE.CylinderGeometry(1, 1, 1, 6), leaf, list), many(BEAM(), tie, ties[n])); return g; });
   return workOf(all, [HEART(), leant(shells, 0.75, 0, -0.32), lights(all, [{ at: [0, 0, 0], size: 4.2, tint: [0.3, 0.18, 0.08], when: 1 }], { heart: 3, wide: 0.9, over: true })], { moves: (seconds) => shells.forEach((g, n) => { g.rotation.y = ((n ? -1 : 1) * seconds) / 190; }) });
 };
