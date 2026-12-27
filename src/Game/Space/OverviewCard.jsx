@@ -2,15 +2,17 @@
 import React, { useState } from "react";
 import { baseOn, normalizeSpace, satellitesOn, storySpace } from "../../runtime/space/atWork.js";
 import { JOBS, placeSaid } from "../../runtime/space/places.js";
+import { askSaid, asksOf } from "../../runtime/space/age/programmes.js";
 import { ageTechs, daysLeft, withResearch } from "../../runtime/space/age/tree.js";
 import { craftOn, happened, monthOn, saidOf, withHomeward } from "../../runtime/space/program.js";
 import { daySaid, moneySaid, onTheWay, spanSaid, waySaid } from "./spaceView.js";
 
-export function OverviewCard({ world, player, when, said, go, pick, onPick, onTree }) {
+export function OverviewCard({ world, player, when, said, go, pick, onPick, onTree, onOthers }) {
   const { date } = when, space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), many = Object.values(sats).reduce((sum, one) => sum + one, 0) + storySpace(world, player).filter((one) => one.place === "orbit" && !one.station && !space.jobs[one.marker.id || one.marker.name]).length;
   const going = onTheWay(world, date), there = space.craft.filter((one) => one.kind !== "satellites" && craftOn(one, date).state === "there"), bases = space.bases.filter((base) => baseOn(base, date)), months = monthOn(world, date), made = months.reduce((sum, row) => sum + row.amount, 0), nothing = !many && !going.length && !there.length && !bases.length;
-  const back = happened(world, "", date).filter((row) => row.what !== "back").reverse(), [all, setAll] = useState(false);
+  const back = happened(world, "", date).filter((row) => row.what !== "back").reverse(), [all, setAll] = useState(false), asks = asksOf(world);
   return <>
+    {asks.length > 0 && <article className="oh-lands-first"><small>{asks.length === 1 ? "A country asks you for something" : `${asks.length} countries ask you for something`}</small>{asks.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => onOthers(one.country)}><span>{askSaid(one)}</span><em>Answer</em></button>)}</article>}
     {nothing && <article><h3>Nothing of yours is up there yet</h3><p>A satellite can go up today, on somebody else&apos;s rocket. Your own rockets, people, the Moon and the planets come after.</p><button type="button" className="oh-space-go" onClick={() => go("orbit")}>Start with a satellite</button></article>}
     {!nothing && <article>
       <small>What you have</small>

@@ -74,6 +74,8 @@ export const ageOf = (world) => {
 };
 // The world with some of it changed: `change` is given the record as it is read, and gives the parts that are different.
 export const withAge = (world, change) => ({ ...world, hisSpace: spaceWithAge(world?.hisSpace, normalizeAge({ ...normalizeSpace(world?.hisSpace).age, ...change(ageOf(world)) })) });
+// The same as he presses something, on a day of the game: his space is known to have got at least that far.
+export const withAgeOn = (world, date, change) => { const next = withAge(world, change), { on } = next.hisSpace; return date > on ? withAge({ ...next, hisSpace: { ...next.hisSpace, on: date } }, () => ({})) : next; };
 
 // An id nothing of his has, or had while it is still told of: "fleet-1", "colony-4".
 const LISTS = { fleet: "fleets", colony: "colonies", yard: "yards" };

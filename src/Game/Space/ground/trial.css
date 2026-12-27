@@ -1,0 +1,20 @@
+/*! Open Historia — the trial of the ground. AGPL-3.0-or-later. */
+body:has(.oh-ground-trial) { background: #07090c; }
+.ohc-screen.oh-space.oh-ground-trial { bottom: .75rem; left: .75rem; right: .75rem; top: .75rem; }
+.oh-ground-trial-view { bottom: 0; left: 0; position: absolute; right: 25.5rem; top: 0; }
+.oh-ground-trial-view > header { background: rgba(15, 19, 24, .86); border-radius: 12px; left: 1rem; padding: .6rem 1rem .7rem; pointer-events: none; position: absolute; top: 1rem; }
+.oh-ground-trial-view > header h2 { font-size: 1.25rem; margin: 0; }
+.oh-ground-trial-view > header p { color: var(--soft); font-size: .92rem; margin: .1rem 0 0; }
+.oh-ground-trial-pace { background: rgba(15, 19, 24, .86); border-radius: 12px; color: var(--soft); font-size: .84rem; line-height: 1.45; margin: 0; padding: .6rem 1rem; pointer-events: none; position: absolute; right: 1rem; text-align: right; top: 1rem; }
+.oh-ground-trial-pace b { color: var(--ink); font-size: 1.15rem; }
+.oh-ground-trial-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0; }
+.oh-ground-trial-chips button { background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: var(--soft); cursor: pointer; font-family: inherit; font-size: .88rem; font-weight: 600; min-height: 2.2rem; padding: .2rem .85rem; }
+.oh-ground-trial-chips button:hover { color: var(--ink); }
+.oh-ground-trial-chips button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); color: var(--ink); }
+.oh-ground-trial input[type=range] { accent-color: var(--gold); width: 100%; }
+.oh-ground-trial dl { display: grid; gap: .3rem; margin: .5rem 0 .2rem; }
+.oh-ground-trial dl > div { align-items: center; display: grid; font-size: .88rem; grid-template-columns: 4.6rem 1fr; }
+.oh-ground-trial dt { color: var(--soft); }
+.oh-ground-trial dd { background: rgba(244, 241, 234, .12); border-radius: 4px; height: 7px; margin: 0; overflow: hidden; }
+.oh-ground-trial dd > i { background: var(--gold); display: block; height: 100%; }
+.oh-ground-trial aside article p { color: var(--soft); font-size: .9rem; line-height: 1.45; margin: .4rem 0; }

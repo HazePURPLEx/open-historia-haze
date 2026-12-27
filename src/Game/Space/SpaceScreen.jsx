@@ -14,6 +14,8 @@ import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { EarthCard } from "./EarthCard.jsx";
 import { OverviewCard } from "./OverviewCard.jsx";
 import { PlaceCard } from "./PlaceCard.jsx";
+import { CountriesCard, CountriesPage } from "./CountriesPage.jsx";
+import { asksOf } from "../../runtime/space/age/programmes.js";
 import { ResearchCard, ResearchTree } from "./ResearchPage.jsx";
 import { onWantedSpace, takeWantedSpace } from "./openSpace.js";
 import { createSky } from "./skyScene.js";
@@ -32,16 +34,18 @@ const LAPSE_MOST = 420, LAPSE_FIRST = 45;
 
 export function SpaceScreen({ game = "", onClose }) {
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0;
-  const [at, setAt] = useState(() => { const wanted = takeWantedSpace(); return { place: wanted?.place || "", pick: wanted?.craft || "", tree: Boolean(wanted?.tree) }; }), [plan, setPlan] = useState(null);
+  const [at, setAt] = useState(() => { const wanted = takeWantedSpace(); return { place: wanted?.place || "", pick: wanted?.craft || "", tree: Boolean(wanted?.tree), others: Boolean(wanted?.others) }; }), [plan, setPlan] = useState(null);
   const canvas = useRef(null), box = useRef(null), card = useRef(null), sky = useRef(null), fresh = useRef(null);
   const unread = useUnseenEventIds().size > 0;
   useEffect(() => { ensureScreenStyles(); }, []);
-  const back = useCallback(() => { if (plan) setPlan(null); else if (at.tree && at.tech) setAt((was) => ({ ...was, tech: "" })); else if (at.tree || at.place || at.pick) setAt({ place: "", pick: "" }); else onClose(); }, [plan, at, onClose]);
+  const back = useCallback(() => { if (plan) setPlan(null); else if (at.tree && at.tech) setAt((was) => ({ ...was, tech: "" })); else if (at.others && at.land) setAt((was) => ({ ...was, land: "" })); else if (at.tree || at.others || at.place || at.pick) setAt({ place: "", pick: "" }); else onClose(); }, [plan, at, onClose]);
   useEscape(back);
   const go = useCallback((place, pick = "") => { setPlan(null); setAt({ place, pick }); }, []);
   // The space tree, on one of its technologies where one is named: its page takes the place of the planets.
   const onTree = useCallback((tech = "") => { setPlan(null); setAt({ place: "", pick: "", tree: true, tech }); }, []);
-  useEffect(() => onWantedSpace(() => { const wanted = takeWantedSpace(); if (wanted?.tree) onTree(); else if (wanted) go(wanted.place, wanted.craft); }), [go, onTree]);
+  // How far the countries have come, or one of them.
+  const onOthers = useCallback((land = "") => { setPlan(null); setAt({ place: "", pick: "", others: true, land }); }, []);
+  useEffect(() => onWantedSpace(() => { const wanted = takeWantedSpace(); if (wanted?.tree) onTree(); else if (wanted?.others) onOthers(); else if (wanted) go(wanted.place, wanted.craft); }), [go, onTree, onOthers]);
   const seen = useMemo(() => (world && date ? skyOf(world, player, date) : null), [world, player, date]);
   // How much of the screen the card and the row of names cover.
   const room = useCallback(() => { const own = box.current?.getBoundingClientRect(), its = card.current?.getBoundingClientRect(); if (!own || !its) return [0, 0, 0, 0]; return own.width <= 760 ? [52, 6, own.bottom - its.top + 6, 6] : [40, own.right - its.left + 10, 56, 14]; }, []);
@@ -69,20 +73,23 @@ export function SpaceScreen({ game = "", onClose }) {
   const said = useSpaceSaid({ player, date, round, onUp: up });
   const when = useMemo(() => ({ date, round }), [date, round]);
   if (!world || !seen) return null;
-  const shared = { world, player, when, said, onPlan: setPlan, plan, go, close: onClose, onTree };
+  const shared = { world, player, when, said, onPlan: setPlan, plan, go, close: onClose, onTree, onOthers };
+  const asks = asksOf(world).length;
   return <section className="ohc-screen oh-win oh-space" role="dialog" aria-label="Space" ref={box}>
     <canvas ref={canvas} aria-label="The planets, where they are today" role="img" />
     {at.tree && <ResearchTree world={world} pick={at.tech || ""} onPick={onTree} />}
+    {at.others && <CountriesPage world={world} date={date} pick={at.land || ""} onPick={onOthers} />}
     <header>
-      <h2>{at.place || at.tree ? <button type="button" onClick={back} aria-label="Back to all the planets">‹</button> : null}{at.tree ? "Space research" : at.place === "orbit" ? "Earth" : at.place ? placeName(at.place) : "Space"}</h2>
+      <h2>{at.place || at.tree || at.others ? <button type="button" onClick={back} aria-label="Back to all the planets">‹</button> : null}{at.tree ? "Space research" : at.others ? "The countries in space" : at.place === "orbit" ? "Earth" : at.place ? placeName(at.place) : "Space"}</h2>
       <p data-no-translate="">{daySaid(date)}</p>
     </header>
     <button type="button" className="ohc-close oh-win-close" aria-label="Close" onClick={onClose}>✕</button>
-    {!at.tree && <nav aria-label="Where to look"><button type="button" className="oh-space-research" onClick={() => onTree()}>Research</button>{PLACE_KEYS.map((key) => <button type="button" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{key === "orbit" ? "Earth" : placeName(key).replace(/^The (?=Moon)/, "")}</button>)}</nav>}
+    {!at.tree && !at.others && <nav aria-label="Where to look"><button type="button" className="oh-space-research" onClick={() => onTree()}>Research</button><button type="button" onClick={() => onOthers()}>Countries{asks > 0 && <i>{asks}</i>}</button>{PLACE_KEYS.map((key) => <button type="button" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{key === "orbit" ? "Earth" : placeName(key).replace(/^The (?=Moon)/, "")}</button>)}</nav>}
     {plan && !plan.near && <button type="button" className="oh-space-backplan" onClick={() => setPlan(null)}>Back to {PLACES[plan.to].name.replace(/^The /, "the ")}</button>}
-    <aside ref={card} aria-label={at.tree ? "Space research" : at.place ? placeName(at.place) : "What you have in space"}>
+    <aside ref={card} aria-label={at.tree ? "Space research" : at.others ? "The countries in space" : at.place ? placeName(at.place) : "What you have in space"}>
       {unread ? <p>Finish reading the latest events first. This page has what came of them.</p>
         : at.tree ? <ResearchCard {...shared} pick={at.tech || ""} onPick={onTree} />
+        : at.others ? <CountriesCard {...shared} pick={at.land || ""} onPick={onOthers} />
         : at.place === "orbit" ? <EarthCard key="orbit" {...shared} />
           : at.place ? <PlaceCard key={at.place} place={at.place} pick={at.pick} {...shared} />
             : <OverviewCard {...shared} pick={at.pick} onPick={(pick) => setAt({ place: "", pick })} />}
