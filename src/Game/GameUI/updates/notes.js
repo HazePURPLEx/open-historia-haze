@@ -134,6 +134,18 @@ const NEW_UPDATES = [
       },
       {
         theme: "spaceAge",
+        scene: "news",
+        title: "Life up there",
+        lead: "As soon as anybody lives in a base of yours, there is something to read from it every month, and now and then something for you to decide.",
+        sections: [
+          { heading: "What happened", icon: "book", items: ["After a skip the biggest thing comes first, with a picture of it: a world's first rain, a town that became a city, a ship home.", "Press the picture and you are there."] },
+          { heading: "You decide", icon: "flag", items: ["Name the first sea on a world. Say who runs a city. Choose which of two finds is dug first, and the other follows a year later.", "Every answer brings you something, and nothing is lost by waiting. The Space button shows how many wait."] },
+          { heading: "The Earth hears of it", icon: "phone", items: ["Your colonies and ships have accounts on Rostra, and post the big moments themselves.", "Your Advisor and the story know what you have up there, and what happened to it."] },
+        ],
+        button: "Read the news",
+      },
+      {
+        theme: "spaceAge",
         scene: "lands",
         title: "The other countries",
         lead: "They go up there too, on the days they really did, and on by themselves after that. None of them ever goes a step you couldn't take yourself.",

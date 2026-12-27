@@ -7,6 +7,8 @@ import { himPart } from "./him.js";
 import { GREEN } from "./green.js";
 import { STAR_GATES } from "./starMap.js";
 import { countriesPart } from "./programmes.js";
+import { newsPart } from "./news.js";
+import { choicesPart } from "./choices.js";
 import { treePart } from "./tree.js";
 import { vaultPart } from "./vault.js";
 
@@ -29,8 +31,8 @@ import { vaultPart } from "./vault.js";
 // (A function and not a list: the parts' files ask for one another, and must all have been read first. The tree
 // stands before the fleets, and so do the Vault and the gates: an engine found on a day, or a gate that opens, is theirs that same day. And the ships before the colonies:
 // the people they bring that day are on the ground when their colony is looked at. The worlds come last: how fast they
-// turn green goes by what stands on them that day.)
-const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, salesPart, COLONIES, himPart, GREEN, novaPart, countriesPart];
+// turn green goes by what stands on them that day. What is told of life there, and what he is asked, come after all that happened that day.)
+const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, salesPart, COLONIES, himPart, GREEN, novaPart, countriesPart, newsPart, choicesPart];
 let stand = null;
 export const partsOf = () => stand || PARTS_OF();
 // For tests only: other parts in their place, until it is called again with nothing.

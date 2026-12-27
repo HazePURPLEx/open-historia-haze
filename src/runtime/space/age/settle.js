@@ -4,6 +4,7 @@
 // the parts do: parts.js says what each gives, and what each must mind. Pure.
 import { addGameDays, diffGameDays, isGameDate } from "../../gameDates.js";
 import { roomToAsk } from "../../waiting.js";
+import { normalizeSpace } from "../atWork.js";
 import { intoPurse, monthOfAge, purse } from "./money.js";
 import { partsOf } from "./parts.js";
 import { ageOf, withAge } from "./record.js";
@@ -13,7 +14,8 @@ import { ageOf, withAge } from "./record.js";
 // `each(day, world)`: told each day it stops at, for whoever needs it as it stood then (skies.js).
 export const settleAge = (world, player, from, to, each = null) => {
   const none = { world, money: { in: 0, out: 0 }, happened: [] };
-  if (!world?.hisSpace?.age || !isGameDate(from) || !isGameDate(to)) return none;
+  // (A base of his alone is enough: what is told of it begins the record.)
+  if (!(world?.hisSpace?.age || normalizeSpace(world?.hisSpace).bases.length) || !isGameDate(from) || !isGameDate(to)) return none;
   // (Never the same day twice.)
   const { on, pence } = ageOf(world), start = on && on > from ? on : from;
   if (!(to > start)) return none;

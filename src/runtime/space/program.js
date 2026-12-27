@@ -298,8 +298,6 @@ const SAYS = {
   home: (row) => `${row.name} is home${row.people ? `, and so are its ${row.people} people` : ""}`,
 };
 export const saidOf = (row) => SAYS[row.what](row).replace(/\.$/, "");
-// For the card after a skip (whatChanged.js): the furthest thing first.
-export const spaceChanged = (_before, after, { from = "", to = "" } = {}) => (hasSpace(after) ? happened(after, from, to).filter((row) => row.what !== "back").sort((a, b) => ["home", "launched", "added", "arrived", "founded"].indexOf(b.what) - ["home", "launched", "added", "arrived", "founded"].indexOf(a.what) || PLACES[b.place].hard - PLACES[a.place].hard).map((row) => `${saidOf(row)}.`).concat(ageOf(after).told.filter((row) => row.says && (!from || row.on > from) && row.on <= to).reverse().map((row) => `${row.says}.`)) : []);
 
 // What a press or an undo did, for the history of changes (recordChanges.js).
 export const spaceMoved = (before, after) => {

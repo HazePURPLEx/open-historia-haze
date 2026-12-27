@@ -109,7 +109,7 @@ export const rostraLifeRules = (world, { country = "", from = "", to = "", round
   const known = people.filter((person) => person.knows);
   const others = people.filter((person) => !person.knows);
   const who = (person) => `${person.name}${person.age ? `, ${person.age}` : ""}${person.role ? `, ${person.role}` : ""}${person.where ? `, ${person.where}` : ""}`;
-  const recent = feed.slice(-RECENT).filter((post) => !his.includes(post)).map((post) => describePost(post, feed, round));
+  const recent = feed.filter((post) => !post.space).slice(-RECENT).filter((post) => !his.includes(post)).map((post) => describePost(post, feed, round));
   const marked = (ids) => list(ids).slice(-12).map((id) => feed.find((post) => post.id === id && Number(post.round) >= Number(round) - 1)).filter(Boolean).map((post) => `${post.id} (${post.author})`);
   const liked = marked(world?.rostra?.likes);
   const shared = marked(world?.rostra?.reposts);
@@ -175,7 +175,7 @@ export const withRostraSettled = (world, { payload = {}, country = "", from = ""
   // Those who may follow or like him by name: whoever knows him, and whoever posts; never one who has never heard of him.
   // (But where everybody has heard of him.)
   const strangers = new Set((accounts[0]?.fame || 0) >= HOUSEHOLD_NAME ? [] : people.filter((one) => !one.knows).map((one) => fold(one.name)));
-  const names = new Map([...feed.filter((post) => post.kind !== "player").map((post) => post.author), ...people.filter((one) => one.knows).map((one) => one.name)].filter((name) => !strangers.has(fold(name))).map((name) => [fold(name), name]));
+  const names = new Map([...feed.filter((post) => post.kind !== "player" && !post.space).map((post) => post.author), ...people.filter((one) => one.knows).map((one) => one.name)].filter((name) => !strangers.has(fold(name))).map((name) => [fold(name), name]));
   const done = settleNetwork({ rostra: world?.rostra, feed, accounts, reactions: payload.reactions, follows: payload.follows, trends: payload.trends, names, from, to, round, carries: person && statsAtWork(world).alwaysTrends });
   let next = { ...world, rostra: done.rostra, socialFeed: done.feed };
   const notes = [];
