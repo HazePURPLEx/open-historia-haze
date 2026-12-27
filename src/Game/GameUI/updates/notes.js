@@ -84,6 +84,18 @@ const NEW_UPDATES = [
         ],
         button: "Launch",
       },
+      {
+        theme: "spaceAge",
+        scene: "colonies",
+        title: "Colonies",
+        lead: "A base can grow into a town, a city and a world of its own, and you choose what stands where, on its own ground in 3D.",
+        sections: [
+          { heading: "Go down to it", icon: "map", items: ["Open Space, press a world you have a base on, then Build a colony here. Every base becomes one by itself when you find Domes.", "Turn the land round, come closer, or look at it from straight above."] },
+          { heading: "Twelve districts", icon: "gear", items: ["Homes, farms, works, a shipyard, a garrison and seven more. Some do better beside each other, and you see it before you build.", "It opens on what the colony needs most, with the price, the day it's ready and what it brings. One press is enough."] },
+          { heading: "Or leave it to somebody", icon: "star", items: ["Send somebody you know, or your robots, to run it, and it builds itself while you do other things.", "Children are born there and people come from the Earth. From a town on, say what it's for, and those districts do twice as much."] },
+        ],
+        button: "Break ground",
+      },
     ],
   },
   // SceneMaker/js/page/bring.js, move/glb.js, fit.js, own.js (docs/integration/own-moves/report.md).

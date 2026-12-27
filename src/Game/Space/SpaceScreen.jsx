@@ -12,6 +12,7 @@ import { ensureScreenStyles } from "../GameUI/characterScreen.jsx";
 import { useEscape } from "../GameUI/useEscape.js";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { fleetAt, fleetNamed, fleetsOf } from "../../runtime/space/age/fleets.js";
+import { ColonyPage } from "./ColonyPage.jsx";
 import { EarthCard } from "./EarthCard.jsx";
 import { FleetsCard, hasFleets } from "./Fleets.jsx";
 import { OverviewCard } from "./OverviewCard.jsx";
@@ -39,19 +40,31 @@ const fleetPlace = (world, id, date) => { const now = world && id && fleetAt(wor
 // What is open as he comes: a fleet has the page of the fleets, with itself picked. `look`: where the planets' picture is while that page is beside it.
 const openAt = (world, date, place, pick) => { const id = place === "fleets" && !pick && fleetsOf(world).length === 1 ? fleetsOf(world)[0].id : pick; return id && fleetNamed(world, id) ? { place: "fleets", pick: id, look: fleetPlace(world, id, date) } : { place, pick }; };
 
+// The planets, or one colony of his in their place.
 export function SpaceScreen({ game = "", onClose }) {
+  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "";
+  const [colony, setColony] = useState(""), [at, setAt] = useState(() => { const wanted = takeWantedSpace(); return { ...openAt(world, date, wanted?.place || "", wanted?.craft || ""), tree: Boolean(wanted?.tree) }; });
+  return colony ? <ColonyScreen id={colony} onBack={() => setColony("")} onClose={onClose} /> : <Planets game={game} onClose={onClose} at={at} setAt={setAt} onColony={setColony} />;
+}
+function ColonyScreen({ id, onBack, onClose }) {
+  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0, said = useSpaceSaid({ player, date, round }), when = useMemo(() => ({ date, round }), [date, round]);
+  useEffect(() => { ensureScreenStyles(); }, []);
+  useEscape(onBack);
+  return world && date ? <ColonyPage {...{ id, world, player, when, said, onBack, onClose }} /> : null;
+}
+function Planets({ game, onClose, at, setAt, onColony }) {
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0;
-  const [at, setAt] = useState(() => { const wanted = takeWantedSpace(); return { ...openAt(world, date, wanted?.place || "", wanted?.craft || ""), tree: Boolean(wanted?.tree) }; }), [plan, setPlan] = useState(null);
+  const [plan, setPlan] = useState(null);
   const canvas = useRef(null), box = useRef(null), card = useRef(null), sky = useRef(null), fresh = useRef(null);
   const unread = useUnseenEventIds().size > 0;
   useEffect(() => { ensureScreenStyles(); }, []);
-  const back = useCallback(() => { if (plan) setPlan(null); else if (at.tree && at.tech) setAt((was) => ({ ...was, tech: "" })); else if (at.place === "fleets" && at.look) setAt({ place: "fleets", pick: "" }); else if (at.tree || at.place || at.pick) setAt({ place: "", pick: "" }); else onClose(); }, [plan, at, onClose]);
+  const back = useCallback(() => { if (plan) setPlan(null); else if (at.tree && at.tech) setAt((was) => ({ ...was, tech: "" })); else if (at.place === "fleets" && at.look) setAt({ place: "fleets", pick: "" }); else if (at.tree || at.place || at.pick) setAt({ place: "", pick: "" }); else onClose(); }, [plan, at, setAt, onClose]);
   useEscape(back);
   const latest = useRef(null);
   useEffect(() => { latest.current = { world, date }; });
-  const go = useCallback((place, pick = "") => { setPlan(null); setAt(openAt(latest.current?.world, latest.current?.date, place, pick)); }, []);
+  const go = useCallback((place, pick = "") => { setPlan(null); setAt(openAt(latest.current?.world, latest.current?.date, place, pick)); }, [setAt]);
   // The space tree, on one of its technologies where one is named: its page takes the place of the planets.
-  const onTree = useCallback((tech = "") => { setPlan(null); setAt({ place: "", pick: "", tree: true, tech }); }, []);
+  const onTree = useCallback((tech = "") => { setPlan(null); setAt({ place: "", pick: "", tree: true, tech }); }, [setAt]);
   useEffect(() => onWantedSpace(() => { const wanted = takeWantedSpace(); if (wanted?.tree) onTree(); else if (wanted) go(wanted.place, wanted.craft); }), [go, onTree]);
   const seen = useMemo(() => (world && date ? skyOf(world, player, date) : null), [world, player, date]);
   // How much of the screen the card and the row of names cover.
@@ -67,7 +80,7 @@ export function SpaceScreen({ game = "", onClose }) {
     void landMasks().then((land) => { if (!gone) own.land(land?.fine, land?.small); });
     document.fonts?.load("600 12px Figtree").then(() => { if (!gone) own.again(); }).catch(() => {});
     return () => { gone = true; watch.disconnect(); own.destroy(); sky.current = null; };
-  }, [room, go]);
+  }, [room, go, setAt]);
   // (The ships are 3D, and are only fetched for somebody who has some.)
   const has = Boolean(seen?.fleets.length);
   useEffect(() => { if (!has) return undefined; let gone = false; void import("./ships/pictures.js").then((ships) => ships.shipPictures()).then((maker) => { if (!gone) sky.current?.fly(maker); }); return () => { gone = true; }; }, [has]);
@@ -83,7 +96,7 @@ export function SpaceScreen({ game = "", onClose }) {
   const said = useSpaceSaid({ player, date, round, onUp: up });
   const when = useMemo(() => ({ date, round }), [date, round]);
   if (!world || !seen) return null;
-  const shared = { world, player, when, said, onPlan: setPlan, plan, go, close: onClose, onTree };
+  const shared = { world, player, when, said, onPlan: setPlan, plan, go, close: onClose, onTree, onColony };
   return <section className="ohc-screen oh-win oh-space" role="dialog" aria-label="Space" ref={box}>
     <canvas ref={canvas} aria-label="The planets, where they are today" role="img" />
     {at.tree && <ResearchTree world={world} pick={at.tech || ""} onPick={onTree} />}
