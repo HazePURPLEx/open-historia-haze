@@ -47,7 +47,7 @@ test("Freighters that trade with the Earth land there once they have been round:
   // And in bits it comes to the same as at once.
   const bits = skip(skip(sent, DAY, 130), addGameDays(DAY, 130), 870); assert.deepEqual(fleetsOf(bits), fleetsOf(later));
   // The AI is told none of it.
-  assert.equal(spaceLine(ok(withPort(before, ME, LISBON, when)), ME, DAY), spaceLine(before, ME, DAY));
+  const line = spaceLine(before, ME, { date: DAY }); assert.ok(line); assert.equal(spaceLine(ok(withPort(before, ME, LISBON, when)), ME, { date: DAY }), line);
 });
 
 test("each of the Earth's maps says one thing to do for space from the first day, and what he has of it once he has", () => {

@@ -2,7 +2,7 @@
 // The same few lines on a country's card on the Political map and on the Space screen: whether it backs him, what it sends, and what it takes where it
 // doesn't yet. All of it is runtime/space/age/backers.js, and none of it is told to the AI.
 import React, { useMemo } from "react";
-import { BACKS_AT, backingOf, withBacker, withoutBacker } from "../../runtime/space/age/backers.js";
+import { BACKS_AT, backersAmong, backingOf, withBacker, withoutBacker } from "../../runtime/space/age/backers.js";
 import { backedPeople, backedPrice, SENDS, wouldAdd } from "../../runtime/space/age/backing.js";
 import { openPower } from "../GameUI/power/openPower.js";
 import { shutSpace } from "./openSpace.js";
@@ -32,6 +32,16 @@ export function Backing({ world, country, player, when, said }) {
     {!back.off && <p>{ALL[back.sends](world, date)}</p>}
     <div className="oh-backing-do"><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => ask(other)}>{other === "people" ? "Have its people instead" : "Have its factories instead"}</button><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withoutBacker(was, country))}>Stop</button></div>
   </>;
+}
+// Before he has pressed any: who backs him, who would, and those he is nearest to.
+const FIRST = 6;
+export function Backers({ world, player, date, onPick }) {
+  const all = useMemo(() => backersAmong(world, { date, player }).sort((a, b) => Boolean(b.back) - Boolean(a.back)), [world, date, player]);
+  return <article>
+    <small>Backing you</small>
+    <p>Countries send you people or factories once your grip there is {BACKS_AT}. {all.length ? "" : "Press any country to see yours."}</p>
+    {all.slice(0, FIRST).map(({ country, back, say, may }) => <button type="button" className="oh-win-row" key={country} onClick={() => onPick(country)}><span data-no-translate="">{country}</span><em>{back && !back.off ? (back.sends === "people" ? "Sends its people" : "Sends its factories") : may ? "Would if you ask" : `Your grip is ${say}`}</em></button>)}
+  </article>;
 }
 // On a country's card on the Political map.
 export function BackHere({ world, country, player, date, round }) {
