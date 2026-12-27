@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import { barsBetween, barsNow, onBall, playMs, rimOf, townOf, worldLook } from "./worldLook.js";
-import { FILES, heightAt, loadMaps, roughMaps, seaLevel } from "./worldMaps.js";
+import { FILES, heightAt, loadMaps, loadSkin, roughMaps, seaLevel } from "./worldMaps.js";
 import { worldSkin } from "./worldSkin.js";
 
 const grey = { w: 2, h: 1, data: new Uint8ClampedArray([128, 128, 128, 255, 128, 128, 128, 255]) }, maps = { ...roughMaps("moon"), clouds: grey };
@@ -33,5 +33,7 @@ test("every world fetches maps that are there", async (t) => {
   globalThis.document = { createElement: () => ({ getContext: () => ({ drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(4) }) }) }) };
   for (const [place, files] of Object.entries(FILES)) { asked.length = 0; const maps = await loadMaps(place); assert.deepEqual(asked.sort(), files.map((path) => `/${path}`).sort(), place); for (const key of ["heights", "rivers", "clouds", "base"]) assert.ok(maps[key].data, `${place}: ${key}`); }
   asked.length = 0; const { clouds } = await loadMaps("ceres"); assert.ok(clouds.data);
+  // (A world round another star that wears the Moon's skin is not a copy of our Moon.)
+  asked.length = 0; await loadSkin("moon"); assert.ok(!asked.some((url) => url.includes("moon/")));
   for (const path of Object.values(FILES).flat()) assert.ok(existsSync(new URL(`../../../../public/${path}`, import.meta.url)), path);
 });

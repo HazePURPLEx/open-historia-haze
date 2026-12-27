@@ -6,18 +6,22 @@
 //   colonies  a colony from above, as its own page draws it: press a size and it is that big
 //   green  Mars from space, drawn as its own page draws it: press how far it has got and it turns to that
 //   lands   how far the countries have come, as the Space screen has it: press one and what he gives it takes it a step further
+//   news    what he reads from his bases, a line a month: press where
 //   you     a week of his own up there, day by day: press where, and it is that week
+//   vault   the Vault's door under the Moon, as its own page draws it: put the ring on and it opens
 //   fleets  his ships between the Earth and Mars, and how fast they are with each engine: press one and they go at its pace
 //   stars   the forty near stars where they stand (Space/stars/chart.js): press an engine and those he gets to within a year light up
 // With Reduce motion the way is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
 import { programmeOf, PROGRAMME_STEPS } from "../../../../runtime/space/age/programmes.js";
+import { NEWS } from "../../../../runtime/space/age/newsRows.js";
 import { techNamed, TREE, wayTo } from "../../../../runtime/space/age/tree.js";
 import { AGE_ENGINES, daysAcross, LIGHT_YEAR_KM } from "../../../../runtime/space/orbits.js";
 import { STARS } from "../../../../runtime/space/age/stars.js";
 import { namesPlaced, onScreen, RINGS, spotOf } from "../../../Space/stars/chart.js";
 import { usePlayed } from "../../../Space/usePlayed.js";
+import { VaultDoor } from "../../../Space/VaultCard.jsx";
 import { WorldView } from "../../../Space/world/WorldView.jsx";
 import { GroundFlat } from "../../../Space/ground/GroundFlat.jsx";
 import { HALF, LEVELS, ROADS, SPOTS } from "../../../Space/treeSpots.js";
@@ -122,7 +126,7 @@ const ColoniesPage = ({ narrow }) => {
   const [name, setName] = useState("Town"), one = SIZES.find((each) => each.name === name), plots = useMemo(() => CITY.slice(0, one.plots), [one]);
   return (
     <div style={{ alignItems: "center", display: "grid", gap: narrow ? "1rem" : "1.8rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 1.35fr) minmax(0, 1fr)" }}>
-      <div inert="" style={{ background: "#9c5630", borderRadius: "12px", height: narrow ? "15rem" : "clamp(14rem, 40vh, 24rem)", overflow: "hidden", position: "relative" }}><GroundFlat bars={MARS} label="A colony from above" place="mars" plots={plots} seed={7} /></div>
+      <div inert style={{ background: "#9c5630", borderRadius: "12px", height: narrow ? "15rem" : "clamp(14rem, 40vh, 24rem)", overflow: "hidden", position: "relative" }}><GroundFlat bars={MARS} label="A colony from above" place="mars" plots={plots} seed={7} /></div>
       <div style={{ display: "grid", gap: narrow ? "0.8rem" : "1.1rem" }}>
         <div aria-label="How large it is" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
           {SIZES.map((each) => <button aria-pressed={name === each.name} key={each.name} onClick={() => setName(each.name)} style={{ background: name === each.name ? AGE_GOLD : "transparent", border: `1px solid ${name === each.name ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: name === each.name ? AGE_NIGHT : AGE_PALE, cursor: "pointer", font: "700 0.9rem Figtree, system-ui, sans-serif", minHeight: "2.4rem", padding: "0.3rem 1rem" }} type="button">{each.name}</button>)}
@@ -197,6 +201,19 @@ const LandsPage = ({ narrow }) => {
   );
 };
 
+const VaultPage = ({ still, narrow }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ background: AGE_PANEL, borderRadius: "12px", display: "grid", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 1.7fr) minmax(0, 1fr)", overflow: "hidden" }}>
+      <VaultDoor moves={!still} open={open} />
+      <div style={{ alignContent: "center", display: "grid", gap: "0.8rem", padding: narrow ? "1rem" : "1.4rem" }}>
+        <p style={{ color: AGE_PALE, fontSize: "1rem", lineHeight: 1.5, margin: 0, minHeight: narrow ? 0 : "6em" }}>{open ? "Bending Space and Warp One are yours that day, years before anyone could have worked them out." : "You stand at the door, under the pale swirl nobody on the Earth can explain. It stays shut to everybody else."}</p>
+        <button onClick={() => setOpen(!open)} style={{ background: open ? "transparent" : AGE_GOLD, border: `1px solid ${AGE_GOLD}`, borderRadius: "8px", color: open ? AGE_INK : AGE_NIGHT, cursor: "pointer", font: "700 0.98rem Figtree, system-ui, sans-serif", justifySelf: "start", minHeight: "2.7rem", padding: "0.4rem 1rem" }} type="button">{open ? "Shut it again" : "Put the ring on"}</button>
+      </div>
+    </div>
+  );
+};
+
 // (With Warp One he is there the same day: him.test.js holds the week to it.)
 const WHERES = [
   { name: "The Moon", disc: "#b9b6ad", marks: "#97948b", at: "Shackleton Crater", dinner: "Dinner for two at the edge of the crater", walk: "A walk in a sixth of your weight" },
@@ -226,7 +243,33 @@ const YouPage = ({ narrow }) => {
   );
 };
 
-const PAGES = { you: YouPage, stars: StarsPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage };
+// Real news of the game's own (newsRows.js), four months of it from each.
+const PAPERS = [
+  { name: "The Moon", home: "Halley", disc: "#b9b6ad", marks: "#97948b", keys: ["salad", "football", "stone", "jump"] },
+  { name: "Mars", home: "Ares", disc: "#b5573a", marks: "#93422b", keys: ["sunset", "potatoes", "clock", "beach"] },
+  { name: "Over the Earth", home: "Lantern", disc: "#3f7fb4", marks: "#5f9a5b", keys: ["sunrise", "drop", "fish", "wave"] },
+], MONTHS = ["March", "April", "May", "June"], LIFE = new Map(NEWS.map(({ key, says }) => [key, says]));
+const NewsPage = ({ narrow }) => {
+  const [name, setName] = useState("The Moon"), one = PAPERS.find((each) => each.name === name);
+  return (
+    <div>
+      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.9rem 1.2rem", marginBottom: "1rem" }}>
+        <svg aria-hidden="true" height="64" viewBox="0 0 64 64" width="64"><circle cx="32" cy="32" fill={one.disc} r="30" /><g fill={one.marks}><circle cx="22" cy="22" r="7" /><circle cx="42" cy="36" r="9" /><circle cx="24" cy="46" r="5" /></g></svg>
+        <div aria-label="Where the news is from" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+          {PAPERS.map((each) => <button aria-pressed={name === each.name} key={each.name} onClick={() => setName(each.name)} style={{ background: name === each.name ? AGE_GOLD : "transparent", border: `1px solid ${name === each.name ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: name === each.name ? AGE_NIGHT : AGE_INK, cursor: "pointer", fontFamily: "inherit", fontSize: "0.95rem", fontWeight: 700, minHeight: "2.75rem", padding: "0.4rem 1rem" }}>{each.name}</button>)}
+        </div>
+      </div>
+      <div style={{ background: AGE_PANEL, borderRadius: "12px", display: "grid", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "repeat(4, minmax(0, 1fr))", overflow: "hidden" }}>
+        {one.keys.map((key, n) => <section key={MONTHS[n]} style={{ borderLeft: !narrow && n ? `1px solid ${AGE_LINE}` : 0, borderTop: narrow && n ? `1px solid ${AGE_LINE}` : 0, minHeight: narrow ? 0 : "10.5rem", padding: "0.9rem 1rem" }}>
+          <div style={{ color: AGE_GOLD, fontSize: "0.9rem", fontWeight: 700 }}>{MONTHS[n]}</div>
+          <Reveal delay={0} key={name} name="ohUpdFade" style={{ color: AGE_INK, fontSize: "1.02rem", fontWeight: 600, lineHeight: 1.4, marginTop: "0.4rem" }}>{`${LIFE.get(key).replace("{n}", one.home)}.`}</Reveal>
+        </section>)}
+      </div>
+    </div>
+  );
+};
+
+const PAGES = { you: YouPage, news: NewsPage, stars: StarsPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage, vault: VaultPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

@@ -783,7 +783,8 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
     customBg: boundsKind ? { kind: boundsKind, bounds: boundsBox ? JSON.parse(boundsBox) : null } : null,
     noWrap,
     globe: isGlobe,
-  }), [boundsKind, boundsBox, noWrap, isGlobe]);
+    away: body !== "earth",
+  }), [boundsKind, boundsBox, noWrap, isGlobe, body]);
 
   // The old NatGeo preset is a baked raster, so hiding country/city/province
   // names selectively is impossible. The screenshot variant uses Esri's public
@@ -843,7 +844,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
   const earthViewRef = useRef(null);
   if (lastBodyRef.current !== body) {
     if (lastBodyRef.current === "earth") earthViewRef.current = viewStateRef.current;
-    if (body === "moon") viewStateRef.current = { ...viewStateRef.current, longitude: 0, latitude: -50, zoom: 2, bearing: 0, pitch: 0 };
+    if (body === "moon") viewStateRef.current = { ...viewStateRef.current, longitude: 0, latitude: -74, zoom: 1.9, bearing: 0, pitch: 0 };
     else if (body === "mars") viewStateRef.current = { ...viewStateRef.current, longitude: 0, latitude: 0, zoom: 2, bearing: 0, pitch: 0 };
     else if (earthViewRef.current) viewStateRef.current = earthViewRef.current;
     lastBodyRef.current = body;
@@ -1272,7 +1273,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
         key={mapInstanceKey}
         ref={mapRef}
         initialViewState={viewStateRef.current}
-        minZoom={2.25}
+        minZoom={onMoon ? 1.5 : 2.25}
         maxZoom={16}
         doubleClickZoom={false}
         maxBounds={maxBounds}

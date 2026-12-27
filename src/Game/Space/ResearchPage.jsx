@@ -74,7 +74,7 @@ function TechCard({ one, world, player, when, said, goal, onPick, onOthers }) {
         {one.done > 0 && <div className="oh-tree-done"><em>{Math.floor(one.done)}% done{one.status === "rests" ? ", put aside" : ""}</em><i aria-hidden="true"><b style={{ width: `${one.done}%` }} /></i></div>}
         {!one.science && <>
           {own ? <div className="oh-space-line"><span>{one.done > 0 ? "Still to go" : "Takes"}</span><b>{spanSaid(own)}</b></div> : null}
-          <div className="oh-space-line"><span>Costs</span><b>{moneySaid(costOf(world, one.name, "standard") * 12)} a year</b></div>
+          <div className="oh-space-line"><span>Costs</span><b>{moneySaid(costOf(world, one.name, treeOf(world).funding === "paused" ? "standard" : treeOf(world).funding) * 12)} a year</b></div>
           {way.length > 1 && <div className="oh-space-line"><span>With all it needs</span><b>{way.length} to find{day ? `, ${spanSaid(daysSince(date, day))}` : ""}</b></div>}
           {day && <div className="oh-space-line"><span>Yours about</span><b data-no-translate="">{daySaid(day)}</b></div>}
         </>}

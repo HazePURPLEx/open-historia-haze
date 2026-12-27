@@ -10,6 +10,7 @@ import { PART_NAMES, isHome } from "./countryTold.js";
 import { crisesOf } from "./countrySums.js";
 import { diffGameDays } from "./gameDates.js";
 import { spaceWaiting } from "./space/age/programmes.js";
+import { choicesWaiting } from "./space/age/waits.js";
 import { askedLately } from "./wants.js";
 
 export const ASKS_A_MONTH = 2;
@@ -22,8 +23,8 @@ const crisis = (world) => (Array.isArray(world?.countrySums) ? world.countrySums
 const people = (world, { date }) => askedLately(world?.circle?.people, date).map((person) => ({ id: `person:${person.id}`, what: `${person.name}: ${person.wants || "wants your help"}` }));
 // Whom one of his web would introduce him to (webWorks.js): each for its month, as somebody's want is, met or not.
 const brought = (world, { date }) => (Array.isArray(world?.web?.brought) ? world.web.brought : []).filter((one) => { const gone = one?.date && date ? diffGameDays(one.date, date) : null; return gone !== null && gone >= 0 && gone < 30; }).map((one) => ({ id: `web:${one.id}`, what: "Somebody a woman of yours would introduce you to" }));
-// (And what a country asks of him in space: space/age/programmes.js.)
-const space = (world, at) => spaceWaiting(world, at);
+// (And what a country asks of him in space, and what he is to decide up there: space/age/programmes.js and waits.js.)
+const space = (world, at) => [...spaceWaiting(world, at), ...choicesWaiting(world, at)];
 const SOURCES = [crisis, people, brought, space];
 
 export const waitingFor = (world, { date = "" } = {}) => {

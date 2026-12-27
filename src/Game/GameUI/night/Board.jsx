@@ -96,7 +96,7 @@ export const tabsOf = ({ bedroom, household, run, beat, busy, waiting, group, wo
       {bedroom.bar.name ? <Meter small label={bedroom.bar.name} at={beat.own} said={beat.own == null ? "–" : ""} colour="#f0b46a" /> : null}
       {bedroom.body ? <Meter small label="How deep" at={beat.depth} colour="#e8937f" said={beat.depth == null ? "–" : bedroom.inches ? `${Math.round((beat.depth / 100) * bedroom.inches * 2) / 2} in` : ""} /> : null}</Part> : null}
     {beat.tally?.length ? <Part title="Tonight">
-      <Chips>{beat.tally.map((entry) => <span key={entry.name}>{entry.name} <strong>{entry.count}</strong></span>)}{(run.acts || []).map((act) => <span key={`act-${act.name}`}>{act.name} <strong>{act.count}</strong></span>)}</Chips>
+      <Chips>{beat.tally.map((entry) => <span key={entry.name}>{entry.name === "Him" ? "You" : entry.name} <strong>{entry.count}</strong></span>)}{(run.acts || []).map((act) => <span key={`act-${act.name}`}>{act.name} <strong>{act.count}</strong></span>)}</Chips>
       <p style={{ marginTop: 10 }}>Counted as you play. End scene writes the night up in the Advisor's chat and files it under Lust in People, her page and your sheet.</p></Part> : null}
     {/* A bet on how much of him she takes, a prize for each of them (runtime/sizeBets.js). */}
     {bedroom.body && herName && !waiting ? <SizeBet key={herName} household={household} name={herName} profile={profile} inches={bedroom.inches} run={run} busy={busy} send={send} /> : null}

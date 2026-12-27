@@ -27,9 +27,9 @@ export const NightEnding = ({ scene, night, ends, before, player = "", after = n
       <div className="oh-night-line"><ol className="oh-night-steps" aria-label="How far the night has got">{STEPS.map(([key, label]) => <li key={key} className={key === "after" ? "on" : ""} aria-current={key === "after" ? "step" : undefined}>{label}</li>)}</ol>
         <div className="oh-night-status" role="status">{counts ? "Look over tonight's counts, then press Done" : writing ? "The night is being written up…" : "The night is written up"}</div></div>
       <section aria-label="The scene"><Story beats={[...(scene.beats || []).map((beat) => beat.text), ...(text ? [text] : [])]} busy={writing && !text ? "end" : ""} waiting="The night is being written up…" opened /></section>
-      {counts ? <div>{counts}<div className="oh-night-big" style={{ gridTemplateColumns: "1fr" }}><button type="button" ref={done} className="on" onClick={onClose}>Done</button></div></div> : <section aria-label="What tonight changed"><h2 className="oh-night-lab" style={{ marginTop: 0 }}>What tonight changed</h2>
+      {counts ? <div>{counts}<div className="oh-night-big oh-night-done" style={{ gridTemplateColumns: "1fr" }}><button type="button" ref={done} className="on" onClick={onClose}>Done</button></div></div> : <section aria-label="What tonight changed"><h2 className="oh-night-lab" style={{ marginTop: 0 }}>What tonight changed</h2>
         <table><tbody>{rows.map(([what, said], at) => <tr key={at}>{what ? <><td>{what}</td><td>{said}</td></> : <td colSpan={2}>{said}</td>}</tr>)}</tbody></table>
-        <div className="oh-night-big" style={{ gridTemplateColumns: "1fr" }}><button type="button" ref={done} className="on" onClick={onClose}>Done</button></div>
+        <div className="oh-night-big oh-night-done" style={{ gridTemplateColumns: "1fr" }}><button type="button" ref={done} className="on" onClick={onClose}>Done</button></div>
         {writing ? <p className="oh-night-small">You can leave now: the write-up goes to the Advisor's chat when it's ready.</p> : null}</section>}
     </main></div>;
 };

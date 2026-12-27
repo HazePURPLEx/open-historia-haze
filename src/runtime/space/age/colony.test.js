@@ -5,7 +5,8 @@ import { fortuneOf } from "../../character.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { normalizeSpace } from "../atWork.js";
 import { PLACE_KEYS, spaceTechNamed } from "../places.js";
-import { monthOn, settleSpace, spaceChanged, spaceMoved } from "../program.js";
+import { monthOn, settleSpace, spaceMoved } from "../program.js";
+import { spaceChanged } from "./whatHappened.js";
 import { readyToCarry, withCarried } from "./carry.js";
 import { CALLINGS, chooses, colonyBy, colonyOn, coloniesOf, doesOf, freePlots, plotOn, plotsOf, priceOfDistrict, roomOf, SHIPLOAD, stageOf, STAGES, whoCanRun, withCalling, withColony, withDistrict, withKind, withoutNext, withOwnHand, withPeople, withRunner, withSettlers, wouldDo } from "./colony.js";
 import { DISTRICT_KEYS } from "./districts.js";
@@ -77,11 +78,11 @@ test("one built on another takes its place the day it is ready, and until then t
 });
 
 test("what he can't pay for is not lost: it waits, nothing is taken, and it is begun on the first of a month he can", () => {
-  const { world: poor, id } = settled({ plots: plots("works", "works"), people: 150 }, { money: 1e3 }), no = withDistrict(poor, HIM, { colony: id, at: 2, what: "park" }, when);
+  const { world: poor, id } = settled({ plots: plots("works", "works", "works", "works", "farm", "water"), people: 200 }, { money: 1e3 }), no = withDistrict(poor, HIM, { colony: id, at: 6, what: "park" }, when);
   assert.ok(no.problem && no.world === poor);
-  const waits = withDistrict(poor, HIM, { colony: id, at: 2, what: "park", wait: true }, when); assert.equal(fortuneOf(waits.world, HIM), 1e3); assert.deepEqual(colonyBy(waits.world, id).next, [{ at: 2, what: "park" }]);
-  assert.deepEqual(colonyBy(withoutNext(waits.world, id, 2, when).world, id).next, []);
-  const later = colonyBy(run(waits.world, DAY, "2031-06-01", 30).world, id); assert.equal(later.next.length, 0); assert.equal(later.plots[2].what, "park"); assert.ok(later.plots[2].since.endsWith("-01") && later.plots[2].since > DAY);
+  const waits = withDistrict(poor, HIM, { colony: id, at: 6, what: "park", wait: true }, when); assert.equal(fortuneOf(waits.world, HIM), 1e3); assert.deepEqual(colonyBy(waits.world, id).next, [{ at: 6, what: "park" }]);
+  assert.deepEqual(colonyBy(withoutNext(waits.world, id, 6, when).world, id).next, []);
+  const later = colonyBy(run(waits.world, DAY, "2031-06-01", 30).world, id); assert.equal(later.next.length, 0); const built = later.plots.find((one) => one.at === 6); assert.equal(built.what, "park"); assert.ok(built.since.endsWith("-01") && built.since > DAY);
 });
 
 test("it is run only by somebody he knows, living and grown up, or by his robots", () => {

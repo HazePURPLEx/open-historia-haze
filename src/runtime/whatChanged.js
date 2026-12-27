@@ -21,7 +21,7 @@ import { politicsChanged } from "./politicsTold.js";
 import { regionsChanged } from "./regions/view.js";
 import { netChanged } from "./net/told.js";
 import { peopleChanged } from "./wants.js";
-import { spaceChanged } from "./space/program.js";
+import { spaceChanged } from "./space/age/whatHappened.js";
 import { warsChanged } from "./warsTold.js";
 
 const LINES_MOST = 3;

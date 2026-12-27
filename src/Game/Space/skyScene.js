@@ -36,7 +36,7 @@ const painted = ({ size, data }) => { const canvas = sheet(size, size); canvas.g
 // `canvas` and what to call when something is pressed: onPick({ place } | { craft }). `room()`: what covers each side, [top, right, bottom, left]. `still()`: Reduce motion.
 export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGone = () => {}, room = () => [0, 0, 0, 0], still = () => false } = {}) => {
   const g = canvas.getContext("2d");
-  let view = { date: "2017-01-01", part: 0, craft: [], supplies: [], bases: [], satellites: [], stations: [], others: [], fleets: [], plan: null, place: "", pick: "" };
+  let view = { date: "2017-01-01", part: 0, craft: [], supplies: [], bases: [], satellites: [], stations: [], vault: null, others: [], fleets: [], plan: null, place: "", pick: "" };
   let width = 1, height = 1, ratio = 1, frame = 0, last = 0, clock = 0, gone = false, move = null, cam = null, lapse = null, dirty = true, hits = [], hover = "", drawnAt = 0, ships = null, pose = null;
   const skins = new Map(), making = [], balls = new Map(), sprites = new Map();
 
@@ -148,7 +148,7 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
     { const p = bodyAt("moon", now, cam.z), spot = at(p), r = sizeOf("moon", cam.z), out = Math.hypot(p.x, p.y) || 1, alpha = ["orbit", "moon"].includes(view.place) ? 1 : away, spin = 0;
       if (view.place === "moon" && close > 0.4) putBall("earth", mid.x - Math.min(mid.w * 0.36, near() * 1.75), mid.y - near() * 1.02, 21, [-0.6, 0.5, 0.62], clock / 90000, (close - 0.4) / 0.6);
       putBall("moon", spot.x, spot.y, Math.max(0.9, r), sunOn(p, out, view.place === "moon" ? close : 0), spin, alpha * (r < 2.4 ? 0.85 : 1));
-      if (view.place === "moon") lights("moon", spot, r, spin, close); if (r > 9) hits.push({ x: spot.x, y: spot.y, r: r + 8, place: "moon" });
+      if (view.place === "moon") { lights("moon", spot, r, spin, close); vaultMark("moon", spot, r, spin, close); } if (r > 9) hits.push({ x: spot.x, y: spot.y, r: r + 8, place: "moon" });
       if (view.place === "orbit" && close > 0.5) say("The Moon", spot.x, spot.y + r + 14, { alpha: (close - 0.5) * 2 }); }
     // His fleets: their roads, then the ships on them, the picked one last.
     const ranked = view.fleets.length ? [...view.fleets].sort((a, b) => Number(a.id === view.pick) - Number(b.id === view.pick)) : [];
@@ -210,6 +210,7 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
       view.stations.forEach((one, n) => { const turn = n * 2 + 0.6 + (run * TAU) / 46, p = orbitPoint(spot, 1.34, r, turn, 0.34, -0.35); if (p.front !== front) return; station(p.x, p.y, Math.max(0.8, r / 150), fade); say(one.name, p.x + 18, p.y - 12, { align: "left", colour: "#f0cd8b", alpha: fade }); hits.push({ x: p.x, y: p.y, r: 18, base: one.id }); });
       for (const one of [...view.craft, ...view.supplies]) { if (!one.trip || ![one.trip.from, one.trip.to].includes("moon")) continue; const moon = bodyAt("moon", now, cam.z), earth = planet("earth", now), mx = spot.x + (moon.x - earth.x) * cam.z, my = spot.y + (moon.y - earth.y) * cam.z * FLAT, whole = Math.max(1, diffGameDays(one.trip.leaves, one.trip.arrives)), t = Math.max(0, Math.min(1, (diffGameDays(one.trip.leaves, now.date) + now.part) / whole)), k = one.trip.from === "moon" ? 1 - t : t; if (t <= 0 || t >= 1 || !front) continue; const bow = Math.sin(k * Math.PI) * r * 0.28; line([[0.1], [0.3], [0.5], [0.7], [0.9]].map(([s]) => ({ x: spot.x + (mx - spot.x) * s, y: spot.y + (my - spot.y) * s - Math.sin(s * Math.PI) * r * 0.28 })), { colour: `rgba(${GOLD},${0.4 * fade})`, dash: [3, 5] }); his(spot.x + (mx - spot.x) * k, spot.y + (my - spot.y) * k - bow, 2.4, { alpha: fade, picked: view.pick === one.id }); if (one.name) say(one.name, spot.x + (mx - spot.x) * k, spot.y + (my - spot.y) * k - bow - 14, { colour: "#f0cd8b", alpha: fade }); }
     } else if (front) lights(key, spot, r, spin, close);
+    if (front) vaultMark(key, spot, r, spin, close);
     // His craft that have come here go round it.
     view.craft.filter((one) => one.at === key).forEach((one, n) => { const p = orbitPoint(spot, 1.22 + n * 0.09, r, n * 1.7 + (run * TAU) / 34, 0.36, 0.3 - n * 0.2); if (p.front !== front) return; satellite(p.x, p.y, 0.4, Math.max(0.8, r / 150), fade, null); say(one.name, p.x + 12, p.y - 11, { align: "left", colour: "#f0cd8b", alpha: fade }); hits.push({ x: p.x, y: p.y, r: 16, craft: one.id }); });
   };
@@ -236,6 +237,8 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
   const sunOn = (p, out, close) => [(-p.x / out) * (1 - close * 0.25), (p.y / out) * FLAT + close * 0.12, 0.78 - (p.y / out) * 0.22 + close * 0.12];
   // The lights of his bases, on the side that faces us. (One at a pole, as the plans for the Moon are, is drawn where it can be seen.)
   const lights = (key, spot, r, spin, close) => { if (SEEN[key] || close < 0.4) return; view.bases.filter((one) => one.place === key).forEach((one, n) => { const p = spotOn(one.lng ?? 20 + n * 34, Math.max(-58, Math.min(72, one.lat ?? 12)), { spin, lean: LEAN[key] || 0 }); if (!p.front) return; const x = spot.x + p.x * r, y = spot.y + p.y * r; his(x, y, 2.6, { alpha: close }); say(one.name, x + 11, y - 10, { align: "left", colour: "#f0cd8b", alpha: close, must: n < 3 }); hits.push({ x, y, r: 16, base: one.id }); }); };
+  // Where the Vault is, for him alone: a small gold square on its corner. (The Moon keeps one face to us, and it is on that one.)
+  const vaultMark = (key, spot, r, spin, close) => { const { vault } = view; if (vault?.place !== key || close < 0.4) return; const p = spotOn(vault.lng, vault.lat, { spin, lean: LEAN[key] || 0 }); if (!p.front) return; const x = spot.x + p.x * r, y = spot.y + p.y * r; g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.globalAlpha = close; g.fillStyle = "#0b0c0e"; g.fillRect(-6, -6, 12, 12); g.fillStyle = "#d6a54b"; g.fillRect(-4, -4, 8, 8); g.restore(); g.globalAlpha = 1; say("The Vault", x + 12, y - 9, { align: "left", colour: "#f0cd8b", alpha: close, must: true }); };
   const satellite = (x, y, angle, size, alpha, fresh) => {
     if (fresh !== null) for (const start of [0, 0.5]) { const t = (fresh * 3 + start) % 1; g.strokeStyle = `rgba(${GOLD},${(1 - t) * (1 - fresh)})`; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 5 + t * 30, 0, TAU); g.stroke(); }
     putGlow("his", x, y, 9 * size, [236, 186, 98], { fall: 2.4, strength: 0.75 }, alpha * 0.7); g.save(); g.translate(x, y); g.rotate(angle + Math.PI / 2); g.globalAlpha = alpha; g.fillStyle = "#6f94c4"; g.fillRect(-6 * size, -1.1 * size, 4.2 * size, 2.2 * size); g.fillRect(1.8 * size, -1.1 * size, 4.2 * size, 2.2 * size); g.fillStyle = "#fff3da"; g.fillRect(-1.4 * size, -1.6 * size, 2.8 * size, 3.2 * size); g.restore(); g.globalAlpha = 1;

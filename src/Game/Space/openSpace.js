@@ -2,6 +2,8 @@
 // The map's Space button, a launch's caption, a satellite or a base pressed on a map: { place: a key of PLACES, craft: a craft's id, tree: true for the space tree, others: true for the countries }.
 const EVENT = "oh:open-space";
 let wanted = null;
+// (Read while a page is first drawn, and taken once it stands: React may begin a drawing twice, and the second must find it too.)
+export const wantedSpace = () => wanted;
 export const takeWantedSpace = () => { const at = wanted; wanted = null; return at; };
 export const openSpace = ({ place = "", craft = "", tree = false, others = false } = {}) => { wanted = { place, craft, tree, others }; globalThis.window?.dispatchEvent(new Event(EVENT)); };
 export const onWantedSpace = (take) => { window.addEventListener(EVENT, take); return () => window.removeEventListener(EVENT, take); };
