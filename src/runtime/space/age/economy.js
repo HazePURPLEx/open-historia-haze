@@ -13,6 +13,7 @@ import { barsOf, giftsAt, greensOf, worksOn } from "./green.js";
 import { knows } from "./knows.js";
 import { goodAt, LINES, richOf } from "./lines.js";
 import { burnersOf } from "./fleets.js";
+import { raidOn, waitsOn, withTaken } from "./raids.js";
 import { ageOf, withAge } from "./record.js";
 import { roadOn } from "./roads.js";
 import { coloniesOf, doesOf, stageOf, STAGES } from "./standing.js";
@@ -73,7 +74,7 @@ export const flowsAt = (world, key, date, lines = LINES) => {
 // The stars that are as one for goods have one store: "gates" for those with a star gate open, "all" for every star once goods go through a wormhole. Any
 // other star's is its own. `of` is a star, or a store there was before.
 const GATES = "gates", ALL = "all";
-const storeKey = (world, of, date) => {
+export const storeKey = (world, of, date) => {
   if (of === ALL || knows(world, "First Wormhole", date) || knows(world, "The Far Door", date)) return ALL;
   if (of === GATES) return of; const gate = ageOf(world).stars[of]?.gate; return gate && gate <= date ? GATES : of;
 };
@@ -212,9 +213,13 @@ export const goodsMonth = (world, day, player) => {
     one.flows = adding(one.all.map((home) => flowOf(world, home, day))); const fresh = adding(one.all.filter((home) => !home.got).map((home) => flowOf(world, home, day)));
     for (const { key } of lines) one.has[key] += (fresh[key]?.need || 0) * DIALS.brings + (one.flows[key]?.made || 0) - (one.flows[key]?.need || 0);
   }
-  for (const { from, to, line, on } of age.routes || []) {
-    const giver = stores.get(storeKey(world, from, day)), taker = stores.get(storeKey(world, to, day)); if (on > day || !giver || !taker || giver === taker) continue;
-    const goes = Math.min(Math.max(0, giver.has[line]), Math.max(0, -taker.has[line])); giver.has[line] -= goes; taker.has[line] += goes;
+  let raided = null;
+  for (const route of age.routes || []) {
+    const { id, from, to, line, on } = route;
+    const giver = stores.get(storeKey(world, from, day)), taker = stores.get(storeKey(world, to, day)); if (on > day || !giver || !taker || giver === taker || waitsOn(world, route, day)) continue;
+    const goes = Math.min(Math.max(0, giver.has[line]), Math.max(0, -taker.has[line])); giver.has[line] -= goes;
+    // (What pirates take is gone from the one, and never comes to the other: raids.js.)
+    if (goes >= 0.05 && raidOn(world, route, day)) raided = { id, line, goes }; else taker.has[line] += goes;
   }
   const holds = fortuneOf(world, player), purse = Number.isFinite(holds) && holds !== null ? Math.max(0, holds) : Infinity, sun = storeKey(world, SUN, day), goods = {};
   let left = purse;
@@ -229,7 +234,7 @@ export const goodsMonth = (world, day, player) => {
     for (const [key, one] of Object.entries({ buys, short, slow })) if (Object.keys(one).length) row[key] = one;
     if (Object.keys(row).length) goods[store] = row;
   }
-  return withAge(world, (now) => ({ goods, colonies: now.colonies.some((one) => !one.got && one.since <= day) ? now.colonies.map((one) => (one.got || one.since > day ? one : { ...one, got: 1 })) : now.colonies }));
+  return withAge(world, (now) => ({ goods, ...(raided ? withTaken(now, raided.id, raided.line, raided.goes) : {}), colonies: now.colonies.some((one) => !one.got && one.since <= day) ? now.colonies.map((one) => (one.got || one.since > day ? one : { ...one, got: 1 })) : now.colonies }));
 };
 export const ECONOMY = Object.freeze({
   key: "goods",

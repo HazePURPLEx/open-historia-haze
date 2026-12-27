@@ -77,6 +77,30 @@ export const ECONOMY_DIALS = Object.freeze({
   noMetal: 0.5,
 });
 
+// --- Pirates (pirates.js) and surprises (surprises.js) -----------------------------------------------------------------------------------------------------
+// Both go by whole months, and everything in them comes about on the first of one.
+export const PIRATE_DIALS = Object.freeze({
+  // How many months he has had a long road between stars before they are seen on it, and how many more before they first stop a load.
+  seen: 6, warned: 6,
+  // They stop one load in so many months at the most; and once their base is found, one in so many.
+  raids: 3, found: 8,
+  // Their base is found after so many loads taken, or after so many months in which every road was guarded.
+  taken: 3, guarded: 9,
+  // It is round one of so many stars nearest to the end of the road.
+  near: 5,
+  // What stands in the stores of their base: so many times what they took from him, and never less than so many pounds. And how many months nobody hears of pirates after it.
+  back: 2, least: 5e8, quiet: 120,
+});
+export const SURPRISE_DIALS = Object.freeze({
+  // His oldest colony is so many months old before the first; at least so many months lie between two; and from then on one month in so many brings one.
+  first: 24, apart: 10, chance: 4,
+  // A crop: how many months of what a star eats are lost, and how many are always left in store.
+  crop: 4, keeps: 6,
+  // A rich find: what it is worth (pounds, times how hard its world is to get to and the size of the colony it lies beside), how many more in a hundred come to live
+  // with those it is given to, and with each of the two where they share it.
+  find: 1.5e7, given: 20, shared: 8,
+});
+
 // --- People (economy.js) ---------------------------------------------------------------------------------------------------------------------------------
 export const GREEN_DIALS = Object.freeze({
   // The sorts of ground (lines.js) that can be made green.

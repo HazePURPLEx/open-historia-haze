@@ -1,7 +1,8 @@
 /*! Open Historia — what up there waits for him to decide © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // `age.choices`, as it is kept (choices.js has what each is and what comes of it):
 //
-//   open    [{ id, kind, on, about, name, finds }]     waits for him: "sea" (about: a world), "runner" (a colony), "dig" (a base or a colony)
+//   open    [{ id, kind, on, about, name, finds }]     waits for him: "sea" (about: a world), "runner" (a colony), "dig" (a base or a colony),
+//                                                        "rich" (a colony, and `other`, who wants the same: surprises.js)
 //   done    [{ id, on }]                               what he has decided, so that it isn't asked again
 //   later   [{ on, about, name, find }]                the find he left for later, and the day it is dug
 //   dug     the day two finds were last made
@@ -11,7 +12,7 @@ import { diffGameDays, isGameDate } from "../../gameDates.js";
 import { ageOf, withAge } from "./record.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
-export const CHOICE_KINDS = Object.freeze(["sea", "runner", "dig"]);
+export const CHOICE_KINDS = Object.freeze(["sea", "runner", "dig", "rich"]);
 const DONE_MOST = 200, NONE = Object.freeze({ open: [], done: [], later: [], dug: "" }), read = new WeakMap();
 export const choicesIn = (age) => {
   const raw = age?.choices; if (!raw || typeof raw !== "object") return NONE;
@@ -26,7 +27,7 @@ export const withChoices = (world, change) => withAge(world, (age) => {
   return { choices: Object.keys(kept).length ? kept : null };
 });
 // What one says, in a line: "The first sea on Mars wants a name".
-export const choiceSaid = (one) => ({ sea: `The first sea on ${one.name} wants a name`, runner: `${one.name} has grown up, and asks who will run it`, dig: `Two finds were made at ${one.name}, and you choose which is dug first` })[one.kind];
+export const choiceSaid = (one) => ({ sea: `The first sea on ${one.name} wants a name`, runner: `${one.name} has grown up, and asks who will run it`, dig: `Two finds were made at ${one.name}, and you choose which is dug first`, rich: `People of ${one.other?.name} found something precious at ${one.name}, and both want it` })[one.kind];
 // For the count of two a month (waiting.js): what is open, and what he was asked in the last thirty days.
 export const choicesWaiting = (world, { date = "" } = {}) => {
   if (!world?.hisSpace?.age?.choices) return [];

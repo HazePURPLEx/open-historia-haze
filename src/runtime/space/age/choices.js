@@ -1,8 +1,9 @@
 /*! Open Historia — what he is asked to decide up there © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Three things come to him, never more than two a month with all else that waits (waiting.js), and never more than three open at once:
+// Four things come to him, never more than two a month with all else that waits (waiting.js), and never more than three open at once:
 //
 //   sea      the first sea on a world wants a name                            asked the day it first rains there
 //   runner   a colony has grown to a town, and nobody runs it                 asked that day
+//   rich     two of his colonies want the same find                           asked on the day it is made (surprises.js)
 //   dig      where people of his live they made two finds: which first?       about every eight months, on the day of the month's news (waits.js)
 //
 // What finds no room is asked on the next month's day. Every answer gets him something, there is no "no", and nothing is lost by waiting: the find he
@@ -18,6 +19,7 @@ import { ageOf, told, withAge } from "./record.js";
 import { coloniesOf, stageOf, STAGES, TOWN } from "./standing.js";
 import { treeOf } from "./knows.js";
 import { choicesIn, choicesOf, choiceSaid, isNewsDay, pickOf, withChoices } from "./waits.js";
+import { withRich } from "./surprises.js";
 
 export { choicesOf, choiceSaid } from "./waits.js";
 const OPEN_MOST = 3, DIG_EVERY = 240, DIG_FIRST = 60, LATER = 365;
@@ -62,6 +64,7 @@ export const withChoice = (world, player, id, answer, when) => {
   if (!one) return { world, problem: "That is decided already." };
   if (one.kind === "sea") { const done = withSeaName(world, one.about, answer, when); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (one.kind === "runner") { const done = answer ? withRunner(world, one.about, answer, when) : { world }; return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
+  if (one.kind === "rich") { const done = withRich(world, player, one, answer, when.date); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (!one.finds.includes(answer)) return { world, problem: "Choose one of the two." };
   const done = dug(world, player, { ...one, find: answer }, when.date), other = one.finds.find((key) => key !== answer);
   return { world: withChoices(settledNow(done.world, one, when.date), ({ later }) => ({ later: [...later, { on: addGameDays(when.date, LATER), about: one.about, name: one.name, find: other }] })) };

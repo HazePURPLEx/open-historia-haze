@@ -11,6 +11,8 @@ import { STAR_GATES } from "./starMap.js";
 import { countriesPart } from "./programmes.js";
 import { newsPart } from "./news.js";
 import { choicesPart } from "./choices.js";
+import { piratesPart } from "./pirates.js";
+import { surprisesPart } from "./surprises.js";
 import { treePart } from "./tree.js";
 import { vaultPart } from "./vault.js";
 
@@ -38,9 +40,9 @@ import { vaultPart } from "./vault.js";
 // stands before the fleets, and so do the Vault and the gates: an engine found on a day, or a gate that opens, is theirs that same day. And the ships before the colonies:
 // the people they bring that day are on the ground when their colony is looked at. What was made and used in a month is counted
 // just before the colonies, which grow by it, and the worlds have turned greener before either: both go by how
-// green they are that day. The galaxy after all of those: a region begins with a colony, or with a technology, of the same day.
+// green they are that day. Pirates and storms after the ships have moved and the month's goods have gone. The galaxy after all of those: a region begins with a colony, or with a technology, of the same day.
 // What is told of life there, and what he is asked, come after all that happened that day.)
-const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, salesPart, GREEN, ECONOMY, COLONIES, himPart, novaPart, countriesPart, GALAXY, newsPart, choicesPart];
+const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, salesPart, GREEN, ECONOMY, piratesPart, surprisesPart, COLONIES, himPart, novaPart, countriesPart, GALAXY, newsPart, choicesPart];
 let stand = null;
 export const partsOf = () => stand || PARTS_OF();
 // For tests only: other parts in their place, until it is called again with nothing.
