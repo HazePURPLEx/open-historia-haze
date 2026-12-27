@@ -13,6 +13,10 @@
 .oh-zoom-names .gold { color: #f0cd8b; }
 /* (The middle is the brightest place there is.) */
 .oh-zoom-names .plate { background: rgba(16, 22, 27, .82); border-radius: 6px; padding: 1px 7px; }
+/* (Over the ground, which is as bright as they are.) */
+.oh-zoom-names .sign { background: rgba(13, 18, 23, .86); border-radius: 6px; font-size: 13px; padding: 2px 8px; text-shadow: none; }
+.oh-zoom-names .sign.red { color: #ffb0a3; }
+.oh-zoom-names .sign.left { color: #8fe0d4; }
 .oh-zoom-names .soft { color: #dfe4e8; font-size: 13px; font-weight: 500; }
 .oh-zoom-names i { border: 1.5px solid #d6a54b; border-radius: 50%; left: 0; opacity: 0; position: absolute; top: 0; transition: opacity .12s; }
 .oh-zoom-names u { background: rgba(7, 9, 12, .55); border: 2px solid #e3e7eb; border-radius: 50%; height: 10px; left: -7px; opacity: 0; position: absolute; top: -7px; width: 10px; }

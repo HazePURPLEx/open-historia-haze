@@ -130,3 +130,12 @@ test("a globe shows every land with who is in it: his by their size, his bases, 
   // On the Moon too, whoever stands somewhere stands in a land; in one with no map of them beforehand, in the one whose middle is nearest.
   const moon = spotsSeen({ ...now, markers: [marker("Gateway", { kind: "moon base", surface: { lng: 5, lat: -66 } })] }, "moon", DAY); assert.equal(moon.length, 16); assert.deepEqual(moon.filter(({ others }) => others.length).map(({ id, others }) => [id, others[0].name]), [["tycho", "Gateway"]]);
 });
+
+test("round another star a colony that has gone on to other lands is seen as his in each of them from that day on, counted once, and none of them is offered again", () => {
+  const [first, next, third] = landsOn(FAR).map(({ id }) => id), far = old({ id: "colony-2", name: "Green", place: FAR, site: "", land: first, spot: undefined, good: "flat", people: 4000, lands: [{ id: next, on: DAY }, { id: third, on: "2031-01-01" }] }), now = world({}, { colonies: [far] });
+  const at = (id, date) => spotsSeen(now, FAR, date).find((one) => one.id === id);
+  assert.deepEqual([first, next, third].map((id) => at(id, DAY).holder.kind), ["his", "his", ""]); assert.deepEqual([first, next, third].map((id) => at(id, "2031-01-01").colour), [HIS_COLOUR, HIS_COLOUR, HIS_COLOUR]);
+  assert.equal(spotsSeen(now, FAR, "2031-01-01").reduce((sum, one) => sum + one.people, 0), 4000); assert.equal(at(next, DAY).his[0].wide, true); assert.equal(at(next, DAY).his[0].lng, landAt(FAR, next).lng); assert.equal(homesOn(now, FAR).length, 1);
+  assert.equal(homeAt(now, FAR, next).name, "Green"); assert.equal(holderOf(now, FAR, next, DAY).kind, "his"); assert.equal(holderOf(now, FAR, third, DAY).kind, "");
+  for (const free of [freeLands(now, FAR), freeBest(now, FAR, DAY)]) { assert.equal(free.length, landsOn(FAR).length - 3); assert.ok(free.every(({ id }) => ![first, next, third].includes(id))); }
+});
