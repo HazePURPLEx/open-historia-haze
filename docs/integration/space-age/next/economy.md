@@ -61,7 +61,7 @@ There is no store to look after, no price list, no route for each good and nothi
 
 ## The Earth
 
-- It helps and is never needed: every good is made in space as well. In the trial, playing without it takes about three years longer to the first cities.
+- It helps and is never needed: every good is made in space as well. In the trial, playing without it, the first city comes ten months later and the fourth fifteen.
 - From the approved plan: a backer who gives **factories** sends machines each month as well. A backer who sends **people** works as planned. Countries still buy power and metal, and come to need him.
 - The "What you need next" card and this page are one thing. The card shows what he is building and what is missing, on every map.
 
@@ -79,7 +79,7 @@ There is no store to look after, no price list, no route for each good and nothi
 
 ## The trial
 
-A script plays the game's own functions for 34 years (`economy-trial.diff` and `economy-trial.mjs` beside this page). It has colonies growing and buying from the Earth. It leaves out ships, doors, regions, great works, helium, factions and backers, and takes every colony as reached by a Freighter. The robots choose what is built, so nobody planned these worlds.
+A script plays the game's own functions for 34 years (`economy-trial.diff` beside this page, and `economy-trial.mjs`, which goes in as `scripts/space-age/eco.mjs`). It has colonies growing and buying from the Earth. It leaves out ships, doors, regions, great works, helium, factions and backers, and takes every colony as reached by a Freighter. The robots choose what is built, so nobody planned these worlds.
 
 | Steady player | Today | With goods | Goods, but nothing from the Earth |
 |---|---|---|---|
@@ -89,9 +89,9 @@ A script plays the game's own functions for 34 years (`economy-trial.diff` and `
 | First world of ten million | January 2037 | July 2034 | April 2035 |
 | Longest with nothing new | 969 days | 601 days | 768 days |
 
-- One thing to build takes from a season to about three and a half years.
-- The Earth sold £120bn of goods in those 34 years, nearly all of it for cities growing into worlds.
-- Three times as fast instead of twice made the first city another year sooner. Four times made three cities by 2027, which is too easy. **Twice is my pick.**
+- One thing to build takes from a season or less, with the Earth's help, to a little over three years.
+- The Earth sold £120bn of goods in those 34 years, most of it for cities growing into worlds.
+- Three times as fast instead of twice made the first city another fourteen months sooner. **Twice is my pick,** so that colonising stays work.
 - The wait of 562 days from March 2020 stays. It falls before the first colony, and the Earth plan's backers and the Sky Lift have to fill it.
 - The robots build far too many factories: ten times as many machines as metal by 2040. What they choose has to follow what he is building.
 
