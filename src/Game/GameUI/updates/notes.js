@@ -356,6 +356,20 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/mapReadiness.js, settledRows.js, server/restorePoints.js (docs/integration/speed/whole-game.md).
+  {
+    id: "2026-12-faster-game",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "A faster game",
+      items: [
+        "Your game opens in a few seconds, however long you have been playing it.",
+        "Skipping time takes the game about half as long. The time your AI takes to answer is its own.",
+        "Nothing plays or looks any different.",
+      ],
+    }],
+  },
   // docs/integration/bug-groups/
   {
     id: "2026-12-small-things-of-yours",
