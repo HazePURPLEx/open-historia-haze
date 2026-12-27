@@ -36,7 +36,7 @@ const PLACED = Object.freeze({
   uranus: [["Messina Canyon", -25, -33.3, "view", "canyon"], ["Gertrude Crater", -72.9, -15.8, "ice", "crater"], ["Ursula Crater", 45.2, -12.4, "flat", "crater"], ["Rousillon Cliffs", 26.5, -14.7, "metal", "canyon"], ["Calphurnia Crater", -68.6, -42.4, "sun", "crater"]],
   neptune: [["Leviathan", 28.5, 17, "sun", "mountain"], ["Ruach Plain", 24, 28, "flat", "plain"], ["Cipango Plain", 34, 11.5, "metal", "plain"], ["Bubembe", -25, 18, "ice", "canyon"], ["Uhlanga", -3, -37, "view", "ice"]],
   pluto: [["Sputnik Plain", 178, 25, "flat", "ice"], ["Wright Mountain", 173.2, -21.4, "view", "mountain"], ["Burney Crater", 133.8, 45.7, "metal", "crater"], ["Tenzing Mountains", 176, -16, "ice", "mountain"], ["Elliot Crater", 139, 12, "sun", "crater"]],
-  [NOVA]: [["The bay", -29, -39, "flat", "shore"], ["The west shore", -71, -42, "view", "shore"], ["The high lakes", 58, 31, "ice", "mountain"], ["The long coast", 82, -12, "sun", "shore"], ["The great forest", 57, -48, "flat", "plain"], ["The iron hills", -62, -52, "metal", "mountain"], ["The green valley", -40, -48, "view", "canyon"]],
+  [NOVA]: [["The warm coast", -29, -39, "flat", "shore"], ["The west shore", -71, -42, "view", "shore"], ["The high lakes", 58, 31, "ice", "mountain"], ["The long coast", 82, -12, "sun", "shore"], ["The great forest", 57, -48, "flat", "plain"], ["The iron hills", -62, -52, "metal", "mountain"], ["The green valley", -40, -48, "view", "canyon"]],
 });
 const slug = (name) => name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const spot = (name, lng, lat, good, near, named) => Object.freeze({ id: slug(name), name, good, near, named, lng, lat });

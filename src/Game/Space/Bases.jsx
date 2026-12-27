@@ -30,11 +30,11 @@ export function BasesHere({ place, land, world, player, when, said, go }) {
   </>;
 }
 // In a row each: a colony is gone down to, a base is in its land.
-export function YoursHere({ place, world, player, go }) {
+export function YoursHere({ place, world, player, when, go }) {
   const homes = homesOn(world, place).filter((one) => one.land), run = new Set(normalizeSpace(world?.hisSpace).bases.map((one) => one.marker).filter(Boolean)), story = storySpace(world, player).map(({ marker }) => ({ id: clean(marker.id) || clean(marker.name), name: marker.name, land: landOfMarker(place, marker), at: spaceBodyOf(marker) })).filter((one) => one.at === place && one.land && !run.has(one.id));
   if (!homes.length && !story.length) return null;
   const row = (one, says, to) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go(to)}><span data-no-translate="">{one.name}<i>{landAt(place, one.land).name}</i></span><em>{says}</em></button>;
-  return <article><small>Yours here</small>{homes.sort((a, b) => b.people - a.people).map((one) => row(one, peopleCount(one.people), one.colony ? { colony: one.id } : { spot: one.land }))}{story.map((one) => row(one, "Nobody runs it", { spot: one.land }))}</article>;
+  return <article><small>Yours here</small>{homes.sort((a, b) => b.people - a.people).map((one) => row(one, one.since > when.date ? `There on ${daySaid(one.since)}` : peopleCount(one.people), one.colony ? { colony: one.id } : { spot: one.land }))}{story.map((one) => row(one, "Nobody runs it", { spot: one.land }))}</article>;
 }
 const peopleCount = (n) => (n === 1 ? "1 person" : `${n.toLocaleString("en-GB")} people`);
 function ColonyRow({ colony, world, date, onOpen }) {
