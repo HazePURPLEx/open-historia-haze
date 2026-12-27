@@ -56,6 +56,10 @@ def main(key,path,*_):
     if R.get('flat'): P,V,NN,N=unridged(P,V,NN,N,U,I,w,C,np.array(R['flat']),ex,ey)
     # (a man's neck is broader)
     c=P[I]; lab=connected_components(coo_matrix((np.ones(len(J)*2),(np.r_[J[:,0],J[:,1]],np.r_[J[:,1],J[:,2]])),shape=(n,n)),directed=False)[1]; cnt=np.bincount(lab); c=P[I]; keep=(cnt[lab[J[:,0]]]>120)&(c[:,:,1].max(1)>low-.010*big_)&(thin[w][I].sum(1)<2)&(abs(c[:,:,0]).max(1)<.13*big_)&~((c[:,:,1].max(1)<low+.003*big_)&(abs(c[:,:,0]).max(1)>(.085 if R['who']=='him' else .062)*big_)); T=I[keep]
+    if s:   # (what is left hanging in the air of a lock that was cut off)
+        l=connected_components(coo_matrix((np.ones(len(T)*2),(np.r_[w[T[:,0]],w[T[:,1]]],np.r_[w[T[:,1]],w[T[:,2]]])),shape=(n,n)),directed=False)[1][w[T[:,0]]]; lone=np.bincount(l)[l]<120
+        for i in np.unique(l[lone]): print('a loose bit, taken off:',(l==i).sum(),'triangles at',np.round(P[T[l==i]].reshape(-1,3).mean(0),4))
+        T=T[~lone]
     while len(T)<9000: P,N,U,T,w,V,NN=rounder(P,N,U,T,w,V,NN)   # (a head that Meshy gave few triangles)
     if R.get('tone'):   # Meshy came out darker than his picture: the skin (not eyes, brows and lashes, and the lips, which are pinker, only a little) from the one colour to the other
         g=np.power(np.arange(256)/255,2.2); a,b=(np.power(np.array(v[::-1])/255,2.2) for v in R['tone']); lift=np.stack([(255*np.clip(g*b[c]/a[c],0,1)**(1/2.2)).round() for c in range(3)],1).astype(np.uint8)[:,None]; f=C.astype(np.float32); m=np.clip((f.mean(2)-22)/40,0,1)*np.clip((f[...,2]-f[...,0]-8)/22,0,1); m*=1-.65*np.clip((f[...,0]/np.maximum(f[...,1],1)-R['tone'][0][2]/R['tone'][0][1]-.12)/.1,0,1); m=cv2.GaussianBlur(m,(0,0),3)[...,None]; n_=cv2.merge([cv2.LUT(C[...,c],lift[:,0,c]) for c in range(3)]); C=(f*(1-m)+n_*m).astype(np.uint8)
