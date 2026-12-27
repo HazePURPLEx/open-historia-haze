@@ -4,13 +4,14 @@ import { baseOn, normalizeSpace, satellitesOn, storySpace } from "../../runtime/
 import { JOBS, placeSaid } from "../../runtime/space/places.js";
 import { craftOn, happened, monthOn, saidOf, spaceTechs, startSpaceTech, withHomeward } from "../../runtime/space/program.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
+import { ageOf } from "../../runtime/space/age/record.js";
 import { FleetsRow } from "./Fleets.jsx";
 import { daySaid, moneySaid, onTheWay, waySaid } from "./spaceView.js";
 
 export function OverviewCard({ world, player, when, said, go, pick, onPick }) {
   const { date } = when, space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), many = Object.values(sats).reduce((sum, one) => sum + one, 0) + storySpace(world, player).filter((one) => one.place === "orbit" && !one.station && !space.jobs[one.marker.id || one.marker.name]).length;
   const going = onTheWay(world, date), there = space.craft.filter((one) => one.kind !== "satellites" && craftOn(one, date).state === "there"), bases = space.bases.filter((base) => baseOn(base, date)), months = monthOn(world, date), made = months.reduce((sum, row) => sum + row.amount, 0), nothing = !many && !going.length && !there.length && !bases.length && !fleetsOf(world).length;
-  const back = happened(world, "", date).filter((row) => row.what !== "back").reverse(), [all, setAll] = useState(false);
+  const back = happened(world, "", date).filter((row) => row.what !== "back").concat(ageOf(world).told.filter((row) => row.says && row.on <= date).map((row) => ({ ...row, date: row.on }))).reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)), [all, setAll] = useState(false);
   return <>
     {nothing && <article><h3>Nothing of yours is up there yet</h3><p>A satellite can go up today, on somebody else&apos;s rocket. Your own rockets, people, the Moon and the planets come after.</p><button type="button" className="oh-space-go" onClick={() => go("orbit")}>Start with a satellite</button></article>}
     {!nothing && <article>
@@ -27,7 +28,7 @@ export function OverviewCard({ world, player, when, said, go, pick, onPick }) {
       {pick && <Trip world={world} id={pick} date={date} said={said} when={when} />}
     </article>}
     <Further world={world} when={when} said={said} />
-    {back.length > 0 && <article><small>What has happened</small>{(all ? back : back.slice(0, 4)).map((row) => <p key={`${row.id}:${row.what}:${row.date}:${row.part || ""}`} className="oh-space-news"><em data-no-translate="">{daySaid(row.date)}</em>{saidOf(row)}.</p>)}{back.length > 4 && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${back.length}`}</button>}</article>}
+    {back.length > 0 && <article><small>What has happened</small>{(all ? back : back.slice(0, 4)).map((row) => <p key={`${row.id}:${row.what}:${row.date}:${row.part || row.place || ""}`} className="oh-space-news"><em data-no-translate="">{daySaid(row.date)}</em>{row.says || saidOf(row)}.</p>)}{back.length > 4 && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${back.length}`}</button>}</article>}
   </>;
 }
 

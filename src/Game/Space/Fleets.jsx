@@ -102,6 +102,7 @@ function Order({ fleet, world, player, when, said, form, setForm }) {
     {form.do === "trade" && trading.length < 2 && <p className="oh-space-under">There is nobody of yours out there to trade with yet: a base on the Moon will do.</p>}
     {next?.state === "loading" && next.left > date && <div className="oh-space-line"><span>Leaves on</span><b data-no-translate="">{daySaid(next.left)}</b></div>}
     {next && <div className="oh-space-line"><span>{next.over ? "Over it" : `At ${whereSaid(world, next.next || next.to)}`}</span><b data-no-translate="">{next.due ? daySaid(next.due) : "Today"}</b></div>}
+    {next && kind.to === "country" && <div className="oh-space-line"><span>Counts for</span><b>{number(fleet.ships.cruiser * soldiersEach(world, date))} soldiers</b></div>}
     {trade && <div className="oh-space-line"><span>There and back takes</span><b>{spanSaid(fleetsOf(tried.world).find((one) => one.id === fleet.id).round)}</b></div>}
     {form.do === "carry" && next && <div className="oh-space-line"><span>Takes each time</span><b>{number(fleet.ships.ark * settlersEach(world, date))} people</b></div>}
     {trade && <div className="oh-space-line"><span>Brings</span><b>{moneySaid(trade.amount)} a month</b></div>}
@@ -133,6 +134,6 @@ function About({ fleet, world, player, when, said, fleets }) {
 export function FleetsRow({ world, go }) {
   const fleets = fleetsOf(world);
   if (!fleets.length) return null;
-  const all = fleets.reduce((sum, fleet) => { for (const key of SHIP_KEYS) sum[key] = (sum[key] || 0) + (fleet.ships[key] || 0); return sum; }, {});
-  return <button type="button" className="oh-win-row" onClick={() => go("fleets")}><span>{fleets.length === 1 ? "1 fleet" : `${fleets.length} fleets`}</span><em>{shipsSaid(all)}</em></button>;
+  const all = fleets.reduce((sum, fleet) => sum + howMany(fleet.ships), 0);
+  return <button type="button" className="oh-win-row" onClick={() => go("fleets")}><span>{fleets.length === 1 ? "1 fleet" : `${fleets.length} fleets`}</span><em>{all === 1 ? "1 ship" : `${number(all)} ships`}</em></button>;
 }
