@@ -30,7 +30,7 @@ With one base on the Moon it is 168 characters.
 - **Different from `told.txt`:** it leaves out where he is himself. Job 148's line about him says it already.
 
 ## What changed
-- **`src/runtime/space/age/news.js`, `newsRows.js`** (new): one line a month, on the 14th, from each of his places in turn; about 100 of them. Each is told only where it is true: by the world, how many live there, what stands there, and whether it rains yet. None comes twice before all that fit have been told. A few bring £400,000.
+- **`src/runtime/space/age/news.js`, `newsRows.js`** (new): one line a month, on the 14th, from each of his places in turn; 110 of them. Each is told only where it is true: by the world, how many live there, what stands there, and whether it rains yet. None comes twice before all that fit have been told. A few bring £400,000.
 - **`choices.js`, `waits.js`** (new): the three things to decide. They count among the two a month (`waiting.js`), three open at the most. There is no "no", and the find he leaves is dug a year later by itself.
 - **`whatHappened.js`** (new): the one order of what is big. The card after a skip, its picture, the line and Rostra all use it.
 - **`spaceLine.js`** (new): the line. In the skip (`gameplay.js`) and for his own Advisor (`main.jsx`).
@@ -41,7 +41,7 @@ With one base on the Moon it is 168 characters.
 ## Tests
 - `happens.test.js`, 11 tests: two years with a Moon base and nothing pressed, one skip against many, news only where it is true, the three decisions, two a month, the line and its length with very long names, Rostra.
 - Played over two years on a copy of the test game with one Moon base: something to read in all 24 months. Ten years in one skip take 0.16 seconds.
-- The tests near it: 684 pass, 0 fail (the space age's own, wars, people, schedule, Rostra, events, notice, gradients, strings). The full suite was not run.
+- The tests near it: 687 pass, 0 fail (the space age's own, wars, people, schedule, Rostra, events, notice, gradients, strings). The full suite was not run.
 - Looked at in the browser at 1366x768, the notice at 390 wide too.
 
 ## Players see
