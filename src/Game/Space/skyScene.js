@@ -4,12 +4,15 @@
 // ones would all be inside the Sun: so how far out a thing is drawn grows more slowly the further it is (farOf). The ships are on the roads they
 // really take. Pressed, a planet comes close: its moons, what he has circling it, and the lights of his bases.
 //
-// One canvas, plain 2D, drawn again only as something moves; each planet a ball from globes.js, made small first and fine once it is near.
+// One canvas, plain 2D, drawn again only as something moves; each planet a ball from globes.js, made small first and fine once it is near. One he can walk
+// on is, close up, the very world he may one day make green (`view.close`, world/nearWorld.js): he turns it by dragging and comes nearer with the wheel.
 import { addGameDays, diffGameDays } from "../../runtime/gameDates.js";
 import { moonAngle, planetAt, ringOf, roadOf, shipAt } from "../../runtime/space/orbits.js";
-import { AIR, LEAN, TURNS, ballOf, glowOf, skinOf, spotOn } from "./globes.js";
+import { ABOVE, AIR, LEAN, TURNS, ballOf, glowOf, skinOf, spotOn } from "./globes.js";
 import { drawFleet, inkOf } from "./ships/drawFleet.js";
 import { fewOf, inFormation, onRoad, seatOn, shareOn, wayOf } from "./ships/formation.js";
+import { drawComet, drawMirrors } from "./world/around.js";
+import { createNearWorld } from "./world/nearWorld.js";
 
 const TAU = Math.PI * 2, FLAT = 0.58, INK = "191,197,203", GOLD = "214,165,75", FONT = "Figtree, system-ui, sans-serif";
 export const farOf = (r) => Math.log(1 + r / 0.2);
@@ -25,6 +28,8 @@ const MOONS = Object.freeze({
   pluto: [["ganymede", 1.95, 0.5, 26, "Charon"]],
 });
 const SEEN = Object.freeze({ jupiter: "Callisto", saturn: "Titan", uranus: "Titania", neptune: "Triton" });
+// Those that are: larger than the rest when he comes near. (Of the giants it is a moon that is, and has a page of its own.)
+export const WALKED = new Set(["mercury", "venus", "moon", "mars", "ceres", "pluto"]);
 const hash = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 // How long a fleet takes to come in or set off, close up, in milliseconds.
 const ARRIVES = 1900, LEAVES = 2400;
@@ -33,11 +38,14 @@ const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const sheet = (w, h) => { const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h; return canvas; };
 const painted = ({ size, data }) => { const canvas = sheet(size, size); canvas.getContext("2d").putImageData(new ImageData(data, size, size), 0, 0); return canvas; };
 
-// `canvas` and what to call when something is pressed: onPick({ place } | { craft }). `room()`: what covers each side, [top, right, bottom, left]. `still()`: Reduce motion.
-export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGone = () => {}, room = () => [0, 0, 0, 0], still = () => false } = {}) => {
+// `canvas` and what to call when something is pressed: onPick({ place } | { craft }), and once the one he is near stands as it really is: onClose(place). `room()`: what covers each side, [top, right, bottom, left]. `still()`: Reduce motion.
+export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGone = () => {}, onClose = () => {}, room = () => [0, 0, 0, 0], still = () => false } = {}) => {
   const g = canvas.getContext("2d");
-  let view = { date: "2017-01-01", part: 0, craft: [], supplies: [], bases: [], satellites: [], stations: [], vault: null, others: [], fleets: [], plan: null, place: "", pick: "" };
+  let view = { date: "2017-01-01", part: 0, craft: [], supplies: [], bases: [], satellites: [], stations: [], vault: null, others: [], fleets: [], towns: [], close: null, plan: null, place: "", pick: "" };
   let width = 1, height = 1, ratio = 1, frame = 0, last = 0, clock = 0, gone = false, move = null, cam = null, lapse = null, dirty = true, hits = [], hover = "", drawnAt = 0, ships = null, pose = null;
+  // How he has turned it, and how near he is; the ball itself as it was last drawn, to be taken hold of.
+  let turn = { lon: 0, tilt: ABOVE, near: 1 }, disc = null, held = null, since = 0;
+  const nearWorld = createNearWorld({ onReady: (place) => { since = clock; again(); onClose(place); } });
   const skins = new Map(), making = [], balls = new Map(), sprites = new Map();
 
   // --- Skins: a small one of each at once, a fine one when it is near, a few rows of it at a time ------------------------------------------------
@@ -59,6 +67,15 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
   };
   // (Larger than this it is the same ball drawn bigger: it has nothing finer in it, and a new one for every turn of it would take too long.)
   const putBall = (key, x, y, r, sun, spin, alpha = 1) => { if (r < 0.4 || alpha <= 0.01 || x + r < -20 || y + r < -20 || x - r > width + 20 || y - r > height + 20) return; const most = move ? 150 : 300, one = ball(key, Math.min(r, most), sun, r > most ? Math.round(spin * 60) / 60 : spin), size = one.size * Math.max(1, r / most); g.globalAlpha = alpha; g.drawImage(one.canvas, x - size / 2, y - size / 2, size, size); g.globalAlpha = 1; };
+  // The one he is near, as it really is, over its plain ball until it stands.
+  const putWorld = (key, spot, r, sun, spin, alpha = 1) => {
+    const what = view.close?.place === key && !view.plan ? view.close : null; if (!what || !nearWorld.ready(key)) { putBall(key, spot.x, spot.y, r, sun, spin, alpha); return; }
+    const part = still() ? 1 : Math.min(1, (clock - since) / 600), lean = ((LEAN[key] || 0) * Math.PI) / 180, c = Math.cos(lean), s = Math.sin(lean), t = still() ? 0 : clock / 1000; if (part < 1) putBall(key, spot.x, spot.y, r, sun, spin, alpha);
+    const made = nearWorld.picture(key, what.bars, r * ratio, { lon: spin * TAU, tilt: turn.tilt, sun: [sun[0] * c + sun[1] * s, sun[1] * c - sun[0] * s, sun[2]], drift: t * 0.0012, towns: what.lights }); if (!made) { putBall(key, spot.x, spot.y, r, sun, spin, alpha); return; }
+    const half = made.half * r; g.save(); g.translate(spot.x, spot.y); g.rotate(-lean); g.globalAlpha = alpha * part; g.drawImage(made.canvas, 0, 0, made.side, made.side, -half, -half, half * 2, half * 2); g.restore();
+    if (!what.mirrors && !what.comets) return;
+    g.save(); g.translate(spot.x, spot.y); if (what.mirrors) drawMirrors(g, r, t, 1); if (what.comets && !still()) drawComet(g, r, t, 1); g.restore();
+  };
   const glow = (id, size, rgb, how) => { if (!sprites.has(id)) sprites.set(id, painted(glowOf(size, rgb, how))); return sprites.get(id); };
   const putGlow = (id, x, y, r, rgb, how, alpha = 1) => { g.globalAlpha = alpha; g.drawImage(glow(id, 256, rgb, how), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
 
@@ -71,12 +88,12 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
   const bodyAt = (key, now, z = zoomOf(key === "moon" ? "moon" : "")) => { if (key !== "moon") return key === "orbit" || !key ? (key ? planet("earth", now) : { x: 0, y: 0 }) : planet(key, now); const earth = planet("earth", now), angle = moonAngle(now.date, now.part), out = (MOON_OUT * sizeOf("earth", z)) / z; return { x: earth.x + out * Math.cos(angle), y: earth.y - out * Math.sin(angle) }; };
   const middle = () => { const [top, right, bottom, left] = room(); return { x: left + (width - left - right) / 2, y: top + (height - top - bottom) / 2, w: width - left - right, h: height - top - bottom }; };
   const wide = () => { const { w, h } = middle(), out = farOf(view.craft.length || view.plan ? Math.max(30, ...ON.map((key) => (key === "pluto" ? 0 : 0))) : 30); return Math.min((w * 0.47) / out, (h * 0.47) / (out * FLAT)); };
-  const GROWS = 0.8, near = () => { const { w, h } = middle(); return Math.min(w * 0.24, h * 0.27, 210); };
+  const GROWS = 0.8, near = () => { const { w, h } = middle(); return Math.min(w * 0.24, h * 0.27, 210); }, nearest = (key) => { const { w, h } = middle(); return WALKED.has(key) ? Math.max(near(), Math.min(w * 0.2, h * 0.36, 420)) : near(); };
   const sizeOf = (key, z) => BIG[key] * Math.min(1, Math.max(0.62, wide() / 78)) * (z / wide()) ** GROWS;
-  const zoomOf = (key) => { if (!key) return wide(); const of = key === "orbit" ? "earth" : key; return wide() * (near() * ({ earth: 0.92, saturn: 0.72, jupiter: 0.86, ceres: 0.8, pluto: 0.8 }[of] || 1) / sizeOf(of, wide())) ** (1 / GROWS); };
+  const zoomOf = (key) => { if (!key) return wide(); const of = key === "orbit" ? "earth" : key; return wide() * (nearest(of) * ({ earth: 0.92, saturn: 0.72, jupiter: 0.86, ceres: 0.8, pluto: 0.8 }[of] || 1) / sizeOf(of, wide())) ** (1 / GROWS); };
   // With one of his fleets picked where it stands, the planet comes closer and lower, and the fleet flies over it. `pose`: it coming in, or setting off.
   const portOf = (fleet) => (fleet && !fleet.flying ? (fleet.at === "earth" ? "orbit" : fleet.at) : ""), led = () => (pose?.leaves ? pose.fleet : view.place && !view.plan ? view.fleets.find((one) => one.id === view.pick && portOf(one) === view.place) : null) || null;
-  const seat = (key, now) => { const body = bodyAt(key, now), z = zoomOf(key); if (!key || key !== view.place || !led()) return { ...body, z }; const low = z * 3.1; return { x: body.x, y: body.y - (sizeOf(key === "orbit" ? "earth" : key, low) * 0.98) / (low * FLAT), z: low }; };
+  const seat = (key, now) => { const body = bodyAt(key, now), z = zoomOf(key) * (key && key === view.place && !view.plan && WALKED.has(key) ? turn.near ** (1 / GROWS) : 1); if (!key || key !== view.place || !led()) return { ...body, z }; const low = z * 3.1; return { x: body.x, y: body.y - (sizeOf(key === "orbit" ? "earth" : key, low) * 0.98) / (low * FLAT), z: low }; };
   const between = (a, b, t) => { const z = Math.exp(Math.log(a.z) * (1 - t) + Math.log(b.z) * t), off = 1 - t; const x = (a.x - b.x) * a.z * off, y = (a.y - b.y) * a.z * off; return { x: b.x + x / z, y: b.y + y / z, z }; };
   const aim = (now) => {
     const to = seat(view.plan ? "" : view.place, now);
@@ -104,7 +121,7 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
   const draw = () => {
     const now = time(); cam = aim(now);
     const mid = middle(), at = (p) => ({ x: mid.x + (p.x - cam.x) * cam.z, y: mid.y + (p.y - cam.y) * cam.z * FLAT }), away = Math.max(0, Math.min(1, 1 - Math.log(cam.z / wide()) / Math.log(5))), close = 1 - away, small = width < 620;
-    hits = []; boxes = [];
+    hits = []; boxes = []; disc = null;
     g.setTransform(ratio, 0, 0, ratio, 0, 0); g.globalAlpha = 1; g.fillStyle = "#07090c"; g.fillRect(0, 0, width, height);
     const cover = Math.max(width / 1400, height / 900) * 1.08; g.globalAlpha = 0.9; g.drawImage(stars(), mid.x * 0.06 - 40 - cam.x * 7, -20 - cam.y * 7, 1400 * cover, 900 * cover); g.globalAlpha = 1;
     // The Sun, and each planet's path.
@@ -132,10 +149,10 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
     for (const { key, p } of order) {
       const alpha = key === focus ? 1 : focus === "moon" && key === "earth" ? Math.max(0, 1 - close / 0.4) : away; // (Close by the Moon the Earth is the small ball below, not both.)
       if (alpha <= 0) continue;
-      const spot = at(p), r = sizeOf(key, cam.z), out = Math.hypot(p.x, p.y) || 1, light = sunOn(p, out, key === focus ? close : 0), spin = (still() ? 0 : (clock / 90000) * TURNS[key]) + (key === "earth" ? 0.02 : 0.1), hers = view.bases.filter((one) => one.place === key);
+      const spot = at(p), r = sizeOf(key, cam.z), out = Math.hypot(p.x, p.y) || 1, light = sunOn(p, out, key === focus ? close : 0), spin = (still() ? 0 : (clock / 90000) * TURNS[key]) + (key === "earth" ? 0.02 : 0.1) + (key === focus ? turn.lon / TAU : 0), hers = view.bases.filter((one) => one.place === key);
       if (key === focus) nearby(key, spot, r, light, spin, close, now, false);
       if (key === "saturn") saturnRings(spot, r, alpha, false); if (key === "uranus" && r > 30) thinRing(spot, r, alpha, false);
-      putBall(key, spot.x, spot.y, r, light, spin, alpha);
+      if (key === focus) { disc = { ...spot, r }; putWorld(key, spot, r, light, spin, alpha); } else putBall(key, spot.x, spot.y, r, light, spin, alpha);
       if (key === "saturn") saturnRings(spot, r, alpha, true); if (key === "uranus" && r > 30) thinRing(spot, r, alpha, true);
       if (key === focus) nearby(key, spot, r, light, spin, close, now, true);
       if (away > 0.05) {
@@ -145,9 +162,9 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
       }
     }
     // The Moon: beside the Earth from far off, and a world of its own close up.
-    { const p = bodyAt("moon", now, cam.z), spot = at(p), r = sizeOf("moon", cam.z), out = Math.hypot(p.x, p.y) || 1, alpha = ["orbit", "moon"].includes(view.place) ? 1 : away, spin = 0;
+    { const p = bodyAt("moon", now, cam.z), spot = at(p), r = sizeOf("moon", cam.z), out = Math.hypot(p.x, p.y) || 1, alpha = ["orbit", "moon"].includes(view.place) ? 1 : away, spin = view.place === "moon" ? turn.lon / TAU : 0;
       if (view.place === "moon" && close > 0.4) putBall("earth", mid.x - Math.min(mid.w * 0.36, near() * 1.75), mid.y - near() * 1.02, 21, [-0.6, 0.5, 0.62], clock / 90000, (close - 0.4) / 0.6);
-      putBall("moon", spot.x, spot.y, Math.max(0.9, r), sunOn(p, out, view.place === "moon" ? close : 0), spin, alpha * (r < 2.4 ? 0.85 : 1));
+      if (view.place === "moon") { disc = { ...spot, r }; putWorld("moon", spot, Math.max(0.9, r), sunOn(p, out, close), spin, alpha * (r < 2.4 ? 0.85 : 1)); } else putBall("moon", spot.x, spot.y, Math.max(0.9, r), sunOn(p, out, 0), spin, alpha * (r < 2.4 ? 0.85 : 1));
       if (view.place === "moon") { lights("moon", spot, r, spin, close); vaultMark("moon", spot, r, spin, close); } if (r > 9) hits.push({ x: spot.x, y: spot.y, r: r + 8, place: "moon" });
       if (view.place === "orbit" && close > 0.5) say("The Moon", spot.x, spot.y + r + 14, { alpha: (close - 0.5) * 2 }); }
     // His fleets: their roads, then the ships on them, the picked one last.
@@ -230,15 +247,19 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
     const body = focus === "earth" ? "earth" : focus, here = view.fleets.filter((each) => !each.flying && each.at === body);
     if (!here.length) return;
     const spot = bodyAt(focus, now, cam.z), c = { x: mid.x + (spot.x - cam.x) * cam.z, y: mid.y + (spot.y - cam.y) * cam.z * FLAT }, r = sizeOf(focus, cam.z), long = Math.min(62, Math.max(26, r * 0.34));
-    here.slice(0, ROUND.length).forEach((each, n) => { const [dx, dy] = ROUND[n], x = c.x + dx * r, y = c.y + dy * r, box = drawFleet(g, ships, (each.few ??= fewOf(each.ships)), { x, y, way: 10, up: 24, long, burn: 0.34, seconds, ratio, alpha: fade }); if (!box) his(x, y, 2.6, { alpha: fade }); const under = box ? box[3] + 13 : y + 16; say(each.name, x, under, { bold: 700, size: 13, colour: `rgb(${inkOf(each.colour)})`, alpha: fade, must: true }); say(each.says, x, under + 18, { alpha: fade * 0.9 }); hits.push({ x, y, r: Math.max(20, long * 0.9), fleet: each.id }); });
+    here.slice(0, ROUND.length).forEach((each, n) => { const [dx, dy] = ROUND[n], x = c.x + Math.max(-mid.w * 0.44, Math.min(mid.w * 0.44, dx * r)), y = c.y + Math.max(-mid.h * 0.43, Math.min(mid.h * 0.38, dy * r)), box = drawFleet(g, ships, (each.few ??= fewOf(each.ships)), { x, y, way: 10, up: 24, long, burn: 0.34, seconds, ratio, alpha: fade }); if (!box) his(x, y, 2.6, { alpha: fade }); const under = box ? box[3] + 13 : y + 16; say(each.name, x, under, { bold: 700, size: 13, colour: `rgb(${inkOf(each.colour)})`, alpha: fade, must: true }); say(each.says, x, under + 18, { alpha: fade * 0.9 }); hits.push({ x, y, r: Math.max(20, long * 0.9), fleet: each.id }); });
     if (here.length > ROUND.length) say(`and ${here.length - ROUND.length} more fleets`, c.x, c.y + r * 1.5, { alpha: fade, bold: 700 });
   };
   // Which way the light comes from: from the Sun, but never from quite behind, or what he has come to look at would be in the dark.
   const sunOn = (p, out, close) => [(-p.x / out) * (1 - close * 0.25), (p.y / out) * FLAT + close * 0.12, 0.78 - (p.y / out) * 0.22 + close * 0.12];
   // The lights of his bases, on the side that faces us. (One at a pole, as the plans for the Moon are, is drawn where it can be seen.)
-  const lights = (key, spot, r, spin, close) => { if (SEEN[key] || close < 0.4) return; view.bases.filter((one) => one.place === key).forEach((one, n) => { const p = spotOn(one.lng ?? 20 + n * 34, Math.max(-58, Math.min(72, one.lat ?? 12)), { spin, lean: LEAN[key] || 0 }); if (!p.front) return; const x = spot.x + p.x * r, y = spot.y + p.y * r; his(x, y, 2.6, { alpha: close }); say(one.name, x + 11, y - 10, { align: "left", colour: "#f0cd8b", alpha: close, must: n < 3 }); hits.push({ x, y, r: 16, base: one.id }); }); };
+  const lights = (key, spot, r, spin, close) => { if (SEEN[key] || close < 0.4) return; view.bases.filter((one) => one.place === key).forEach((one, n) => { const p = spotOn(one.lng ?? 20 + n * 34, Math.max(-58, Math.min(72, one.lat ?? 12)), { spin, lean: LEAN[key] || 0, tilt: turn.tilt }); if (!p.front) return; const x = spot.x + p.x * r, y = spot.y + p.y * r; his(x, y, 2.6, { alpha: close }); say(one.name, x + 11, y - 10, { align: "left", colour: "#f0cd8b", alpha: close, must: n < 3 }); hits.push({ x, y, r: 16, base: one.id }); });
+    // (His towns are pressed as well, and the sea has its name.)
+    for (const one of view.towns.filter((each) => each.place === key && Number.isFinite(each.lng))) { const p = spotOn(one.lng, one.lat, { spin, lean: LEAN[key] || 0, tilt: turn.tilt }); if (!p.front) continue; const x = spot.x + p.x * r, y = spot.y + p.y * r; his(x, y, 3, { alpha: close }); say(one.name, x + 11, y - 10, { align: "left", bold: 700, size: 13, colour: "#f4f1ea", alpha: close, must: true }); hits.push({ x, y, r: 18, colony: one.id }); }
+    const sea = view.close?.place === key && view.close.bars.water > 0.2 && nearWorld.ready(key) ? view.close.sea : ""; if (sea) { const at = nearWorld.seaAt(), p = spotOn(at.lng, at.lat, { spin, lean: LEAN[key] || 0, tilt: turn.tilt }); if (p.front) say(sea, spot.x + p.x * r, spot.y + p.y * r, { size: 14, colour: "#d7ecf8", alpha: close }); }
+  };
   // Where the Vault is, for him alone: a small gold square on its corner. (The Moon keeps one face to us, and it is on that one.)
-  const vaultMark = (key, spot, r, spin, close) => { const { vault } = view; if (vault?.place !== key || close < 0.4) return; const p = spotOn(vault.lng, vault.lat, { spin, lean: LEAN[key] || 0 }); if (!p.front) return; const x = spot.x + p.x * r, y = spot.y + p.y * r; g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.globalAlpha = close; g.fillStyle = "#0b0c0e"; g.fillRect(-6, -6, 12, 12); g.fillStyle = "#d6a54b"; g.fillRect(-4, -4, 8, 8); g.restore(); g.globalAlpha = 1; say("The Vault", x + 12, y - 9, { align: "left", colour: "#f0cd8b", alpha: close, must: true }); };
+  const vaultMark = (key, spot, r, spin, close) => { const { vault } = view; if (vault?.place !== key || close < 0.4) return; const p = spotOn(vault.lng, vault.lat, { spin, lean: LEAN[key] || 0, tilt: turn.tilt }); if (!p.front) return; const x = spot.x + p.x * r, y = spot.y + p.y * r; g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.globalAlpha = close; g.fillStyle = "#0b0c0e"; g.fillRect(-6, -6, 12, 12); g.fillStyle = "#d6a54b"; g.fillRect(-4, -4, 8, 8); g.restore(); g.globalAlpha = 1; say("The Vault", x + 12, y - 9, { align: "left", colour: "#f0cd8b", alpha: close, must: true }); };
   const satellite = (x, y, angle, size, alpha, fresh) => {
     if (fresh !== null) for (const start of [0, 0.5]) { const t = (fresh * 3 + start) % 1; g.strokeStyle = `rgba(${GOLD},${(1 - t) * (1 - fresh)})`; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 5 + t * 30, 0, TAU); g.stroke(); }
     putGlow("his", x, y, 9 * size, [236, 186, 98], { fall: 2.4, strength: 0.75 }, alpha * 0.7); g.save(); g.translate(x, y); g.rotate(angle + Math.PI / 2); g.globalAlpha = alpha; g.fillStyle = "#6f94c4"; g.fillRect(-6 * size, -1.1 * size, 4.2 * size, 2.2 * size); g.fillRect(1.8 * size, -1.1 * size, 4.2 * size, 2.2 * size); g.fillStyle = "#fff3da"; g.fillRect(-1.4 * size, -1.6 * size, 2.8 * size, 3.2 * size); g.restore(); g.globalAlpha = 1;
@@ -252,12 +273,15 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
   const tick = (stamp) => {
     frame = 0;
     if (gone) return;
-    const step = Math.min(60, stamp - last || 16); last = stamp; clock += step;
+    const took = stamp - last, step = Math.min(60, took || 16); last = stamp; clock += step;
     const quiet = still();
     if (move && clock - move.at >= move.ms) move = null;
     if (pose?.leaves && clock - pose.at >= LEAVES) { move = { at: clock, ms: 1150, from: cam }; pose = null; onGone(); }
     const posing = Boolean(pose) && clock - pose.at < (pose.leaves ? LEAVES : ARRIVES);
     if (lapse) { const t = Math.min(1, (clock - lapse.at) / lapse.ms); lapse.back = lapse.days * (1 - ease(t)); if (t >= 1) lapse = null; }
+    // (Its maps are only read once the view has come to rest: that takes a moment, and would be felt on the way.)
+    if (!move && !lapse) void nearWorld.go(view.plan ? "" : view.close?.place || "");
+    if (!move && nearWorld.ready(view.close?.place) && took > 0 && took < 1500) nearWorld.took(took);
     makeSome(move ? 5 : 12);
     // (Smooth while the view moves; a dozen times a second for what goes round; only when something has changed under Reduce motion.)
     if (dirty || move || lapse || posing || (view.plan && clock - view.plan.at < 1700) || (!quiet && stamp - drawnAt >= 70)) { dirty = false; drawnAt = stamp; draw(); }
@@ -265,11 +289,19 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
   };
   const next = () => { if (!frame && !gone) frame = requestAnimationFrame(tick); };
   const again = () => { dirty = true; next(); };
-  const hitAt = (x, y) => { let best = null, far = Infinity; for (const one of hits) { const d = Math.hypot(one.x - x, one.y - y), weigh = one.craft || one.base || one.fleet ? d - 6 : d; if (d <= one.r && weigh < far) { best = one; far = weigh; } } return best; };
+  const hitAt = (x, y) => { let best = null, far = Infinity; for (const one of hits) { const d = Math.hypot(one.x - x, one.y - y), weigh = one.craft || one.base || one.fleet || one.colony ? d - 6 : d; if (d <= one.r && weigh < far) { best = one; far = weigh; } } return best; };
   const spotOf = (event) => { const box = canvas.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
-  const press = (event) => { const hit = hitAt(...spotOf(event)); if (hit) onPick(hit.fleet ? { fleet: hit.fleet } : hit.craft ? { craft: hit.craft } : hit.base ? { base: hit.base } : { place: hit.place }); else if (!view.plan) onPick({ place: "" }); };
-  const over = (event) => { const hit = event.type === "pointerleave" ? null : hitAt(...spotOf(event)), key = hit?.place === "orbit" ? "earth" : hit?.place || ""; canvas.style.cursor = hit ? "pointer" : "default"; if (key !== hover) { hover = key; onHover(key); again(); } };
-  canvas.addEventListener("click", press); canvas.addEventListener("pointermove", over); canvas.addEventListener("pointerleave", over);
+  // The one he is near is turned by dragging it: { x, y, lon, tilt }, and `moved` once it was more than a press.
+  const onDisc = ([x, y]) => Boolean(disc) && !move && Math.hypot(x - disc.x, y - disc.y) <= disc.r, turns = () => WALKED.has(view.place) && !view.plan && !led();
+  const down = (event) => { held = null; const at = spotOf(event); if (event.button || !turns() || !onDisc(at)) return; held = { x: at[0], y: at[1], lon: turn.lon, tilt: turn.tilt, moved: false }; canvas.setPointerCapture?.(event.pointerId); };
+  const drag = (event) => {
+    if (!held || !event.buttons || !disc) return; const [x, y] = spotOf(event), dx = x - held.x, dy = y - held.y; if (!held.moved && Math.hypot(dx, dy) < 5) return;
+    held.moved = true; const lean = ((LEAN[view.place] || 0) * Math.PI) / 180, c = Math.cos(lean), s = Math.sin(lean); turn = { ...turn, lon: held.lon - (dx * c - dy * s) / disc.r, tilt: Math.max(-1.3, Math.min(1.3, held.tilt + (dx * s + dy * c) / disc.r)) }; again();
+  };
+  const wheel = (event) => { if (!turns() || !disc) return; event.preventDefault(); turn = { ...turn, near: Math.max(0.7, Math.min(2.6, turn.near * Math.exp(-event.deltaY * 0.0012))) }; again(); };
+  const press = (event) => { if (held?.moved) { held = null; return; } const hit = hitAt(...spotOf(event)); if (!hit && onDisc(spotOf(event))) return; if (hit) onPick(hit.colony ? { colony: hit.colony } : hit.fleet ? { fleet: hit.fleet } : hit.craft ? { craft: hit.craft } : hit.base ? { base: hit.base } : { place: hit.place }); else if (!view.plan) onPick({ place: "" }); };
+  const over = (event) => { const hit = event.type === "pointerleave" ? null : hitAt(...spotOf(event)), key = hit?.place === "orbit" ? "earth" : hit?.place || ""; canvas.style.cursor = hit ? "pointer" : event.type !== "pointerleave" && turns() && onDisc(spotOf(event)) ? "grab" : "default"; if (key !== hover) { hover = key; onHover(key); again(); } };
+  canvas.addEventListener("pointerdown", down); canvas.addEventListener("pointermove", drag); canvas.addEventListener("wheel", wheel, { passive: false }); canvas.addEventListener("click", press); canvas.addEventListener("pointermove", over); canvas.addEventListener("pointerleave", over);
   return {
     // What to show. `place`: the one pressed, "" for all of them; `plan`: a journey he is thinking of, { from, to, engine, leaves, arrives }.
     show: (what) => {
@@ -277,6 +309,7 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
       view = { ...view, ...what, satellites: (what.satellites || view.satellites).map((one) => (one.fresh === true ? { ...one, fresh: clock } : old.has(one.id) ? { ...one, fresh: was.satellites.find((each) => each.id === one.id).fresh } : one)), plan: what.plan ? { ...what.plan, at: was.plan && was.plan.leaves === what.plan.leaves && was.plan.to === what.plan.to && was.plan.engine === what.plan.engine ? was.plan.at : clock } : null };
       // (The fleet he is looking at has been sent off: it is seen to go before the view draws back.)
       if (over && !pose?.leaves && view.pick === over.id && view.place === was.place && view.fleets.find((one) => one.id === over.id)?.flying) { if (still()) window.setTimeout(onGone); else pose = { id: over.id, at: clock, fleet: over, leaves: true }; }
+      if (view.place !== was.place) turn = { lon: 0, tilt: ABOVE, near: 1 };
       if (pose?.leaves && (view.pick !== pose.id || view.place !== was.place)) pose = null;
       const closer = led()?.id !== over?.id;
       if ((view.plan ? "" : view.place) !== from || (closer && !pose?.leaves)) move = still() ? null : { at: clock, ms: from && view.place && !view.plan ? 1700 : 1150, from: (move || closer) && cam ? cam : { key: from } };
@@ -290,7 +323,9 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
     resize: (w, h, r) => { width = w; height = h; ratio = r; canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); balls.clear(); again(); },
     // The maker of ships' pictures (ships/pictures.js), once it is there.
     fly: (maker) => { ships = maker; again(); },
-    again, hits: () => hits, busy: () => Boolean(move || lapse || making.length),
-    destroy: () => { gone = true; cancelAnimationFrame(frame); canvas.removeEventListener("click", press); canvas.removeEventListener("pointermove", over); canvas.removeEventListener("pointerleave", over); balls.clear(); skins.clear(); sprites.clear(); },
+    again, hits: () => hits, busy: () => Boolean(move || lapse || making.length), near: () => nearWorld.ready(view.close?.place),
+    // The four numbers of the one he is near, from one to the next, as it is seen to change.
+    bars: (place, bars) => { if (view.close?.place === place) { view = { ...view, close: { ...view.close, bars } }; again(); } },
+    destroy: () => { gone = true; cancelAnimationFrame(frame); nearWorld.destroy(); canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", drag); canvas.removeEventListener("wheel", wheel); canvas.removeEventListener("click", press); canvas.removeEventListener("pointermove", over); canvas.removeEventListener("pointerleave", over); balls.clear(); skins.clear(); sprites.clear(); },
   };
 };

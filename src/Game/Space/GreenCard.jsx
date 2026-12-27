@@ -1,13 +1,14 @@
 /*! Open Historia — making a world green: what stands where, what moves it, and what to do © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The same card beside the world from space (WorldPage.jsx) and beside a colony's ground (ColonyPage.jsx). Each of the four bars says what moves it, or
 // what it is waiting for, with the way to it. Every figure is green.js's.
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { coloniesOf } from "../../runtime/space/age/colony.js";
 import { fleetAt, fleetsOf, withOrder } from "../../runtime/space/age/fleets.js";
 import { BARS, greenOn, withSeaName, WORLD_STAGES } from "../../runtime/space/age/green.js";
-import { placeSaid } from "../../runtime/space/places.js";
-import { barSaid, SEA_NAMES, worksSaid } from "./greenSaid.js";
+import { PLACES, placeSaid } from "../../runtime/space/places.js";
+import { barSaid, SEA_NAMES, takesSaid, worksSaid } from "./greenSaid.js";
 import { daySaid } from "./spaceView.js";
+import { useWorldBars } from "./useWorldBars.js";
 import "./green.css";
 
 export function GreenCard({ place, world, player, when, said, onTree, onColony, onFleets, onAgain, playing }) {
@@ -47,13 +48,25 @@ export function GreenCard({ place, world, player, when, said, onTree, onColony, 
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </>;
 }
-// The few words of it beside a planet, with the way in.
-export function GreenRow({ place, world, date, onOpen }) {
-  const now = useMemo(() => greenOn(world, place, date), [world, place, date]);
+// The few words of it beside a planet.
+function Few({ now, children }) {
   return <article className="oh-green">
     <small>Making it green</small><h3>{now.stage.name}</h3>
     <div className="oh-green-small" aria-hidden="true">{BARS.map(([key, label], n) => <span key={key} data-bar={key}><em>{label}</em><i className="oh-green-bar"><i style={{ width: `${now.bars[n]}%` }} /></i></span>)}</div>
-    {now.next && now.on && <p>{now.next.name.replace(/^A /, "A ")}, on <span data-no-translate="">{daySaid(now.on)}</span></p>}
-    <button type="button" className="oh-space-go" data-quiet={now.pace.some(Boolean) ? undefined : ""} onClick={onOpen}>See {["jupiter", "saturn", "uranus", "neptune", "ceres"].includes(place) ? "it" : placeSaid(place)} from space</button>
+    {now.next && now.on ? <p>{now.next.name.replace(/^A /, "A ")}, on <span data-no-translate="">{daySaid(now.on)}</span></p> : takesSaid(now) && <p>{takesSaid(now)}</p>}
+    {children}
   </article>;
+}
+// Of a world he is looking at among the planets: the few words, and all of it once he asks. What he sees of it goes from how he last saw it to today.
+// `near`: it stands there as it really is; `onBars`: the four numbers to draw.
+export function GreenHere({ game, first, near, onBars, ...more }) {
+  const { place, world, when } = more, [open, setOpen] = useState(first), { shown, playing, again, now } = useWorldBars(world, place, when.date, `${game}:${place}:space`, near);
+  useEffect(() => { onBars?.(place, shown); }, [onBars, place, shown]);
+  return open ? <><GreenCard {...more} playing={playing} onAgain={again} /><button type="button" className="oh-win-quiet" onClick={() => setOpen(false)}>Show less of it</button></>
+    : <Few now={now}><button type="button" className="oh-space-go" data-quiet={now.pace.some(Boolean) ? undefined : ""} onClick={() => setOpen(true)}>What it takes</button></Few>;
+}
+// Of a giant's moon, with the way to it.
+export function GreenRow({ place, world, date, onOpen }) {
+  const now = useMemo(() => greenOn(world, place, date), [world, place, date]);
+  return <Few now={now}><button type="button" className="oh-space-go" data-quiet={now.pace.some(Boolean) ? undefined : ""} onClick={onOpen}>See {PLACES[place].lands} from space</button></Few>;
 }

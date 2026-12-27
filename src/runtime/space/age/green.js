@@ -59,8 +59,6 @@ export const paceOf = (world, place, date) => {
   const day = Math.round((WORK * 4 * Math.sqrt(all / 4) * (FASTER.find(([tech]) => knows(world, tech, date))?.[1] || 1) * MILLION) / YEAR);
   return lacks.bars.map((one) => (one ? 0 : day));
 };
-// Whether there is anything to show of it yet: he lives there, or something of it is found or done.
-export const showsGreen = (world, place, date) => canGreen(place) && (Boolean(ageOf(world).worlds[place]) || coloniesOf(world, date).some((one) => one.place === place) || BAR_TECHS.some((tech) => knows(world, tech, date)) || shipsAt(world, place, "builder", date) > 0);
 const inMillionths = (bars) => bars.map((one) => Math.round(one * MILLION));
 // The bars some days on. Life rises by itself up to what air and water allow and no further, and nothing ever goes back: so it comes to the same however
 // many days are taken at once.

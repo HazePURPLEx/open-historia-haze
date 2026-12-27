@@ -15,7 +15,7 @@ import { priceOf, waysTo } from "../../runtime/space/program.js";
 import { daysOf, firstSaid, gainSaid, lowerName, peopleSaid, seedOf, whySaid } from "./colonySaid.js";
 import { GreenCard } from "./GreenCard.jsx";
 import { Ground } from "./Ground.jsx";
-import { useWorldBars } from "./WorldPage.jsx";
+import { useWorldBars } from "./useWorldBars.js";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./colony.css";
 

@@ -10,8 +10,8 @@ return mix(mix(mix(hs(i),hs(i+ivec3(1,0,0)),f.x),mix(hs(i+ivec3(0,1,0)),hs(i+ive
 float fbm(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o;i++){s+=a*n3(p);t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}`;
 const FRAGMENT = `#version 300 es
 precision highp float;precision highp int;
-uniform sampler2D heights,rivers,clouds,base;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,roof;uniform vec3 veilColour;uniform vec4 towns[8];uniform int townCount;out vec4 done;
-const float PI=3.14159265;const vec3 SUN=normalize(vec3(-.62,.34,.71));
+uniform sampler2D heights,rivers,clouds,base;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,roof;uniform vec3 veilColour,SUN;uniform vec4 towns[8];uniform int townCount;out vec4 done;
+const float PI=3.14159265;
 #define st(a,b,v) smoothstep(a,b,v)
 ${NOISE}
 float down(float a,float b,float v){return 1.-smoothstep(b,a,v);}
@@ -69,30 +69,32 @@ void main(){
   vec3 c=tone(o);done=vec4(c,max(whole*clamp((1.-r)*R+.5,0.,1.),max(c.r,max(c.g,c.b))));
 }`;
 const VERTEX = "#version 300 es\nin vec2 at;void main(){gl_Position=vec4(at,0.,1.);}";
-const PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "roof"];
+const SUN = Object.freeze([-0.62, 0.34, 0.71]), PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "roof"];
 
 export const createGlobe = (canvas) => {
   const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance" }); if (!gl) throw new Error("no WebGL 2");
   const made = (type, text) => { const one = gl.createShader(type); gl.shaderSource(one, text); gl.compileShader(one); if (!gl.getShaderParameter(one, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(one) || "a shader failed"); return one; };
   const program = gl.createProgram(); gl.attachShader(program, made(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(program, made(gl.FRAGMENT_SHADER, FRAGMENT)); gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "a shader failed");
   gl.useProgram(program); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const at = gl.getAttribLocation(program, "at"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-  const spot = Object.fromEntries([...PLAIN, "size", "middle", "veilColour", "towns", "townCount"].map((name) => [name, gl.getUniformLocation(program, name)]));
-  let merc = 0;
+  const spot = Object.fromEntries([...PLAIN, "size", "middle", "veilColour", "SUN", "towns", "townCount"].map((name) => [name, gl.getUniformLocation(program, name)]));
+  let merc = 0, worn = [];
   return {
     // The maps of one world (worldMaps.js).
     wear: (maps) => {
+      for (const one of worn) gl.deleteTexture(one); worn = [];
       ["heights", "rivers", "clouds", "base"].forEach((name, n) => {
-        const { w, h, data } = maps[name]; gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        const { w, h, data } = maps[name]; gl.activeTexture(gl.TEXTURE0 + n); const picture = gl.createTexture(); worn.push(picture); gl.bindTexture(gl.TEXTURE_2D, picture); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.uniform1i(gl.getUniformLocation(program, name), n);
       });
       merc = maps.base.merc ? 1 : 0;
     },
-    // One picture. `look`: { R, x, y (in points of the canvas, y up), lon, tilt (radians), bars, sea, drift, veil, veilColour, roof, towns: [[x, y, z, size]] }.
+    // One picture. `look`: { R, x, y (in points of the canvas, y up), lon, tilt (radians), bars, sea, drift, veil, veilColour, roof, towns: [[x, y, z, size]], sun: which way the light comes from, [x right, y up, z toward us] }.
     draw: (look) => {
       const { width, height } = canvas, { bars, towns = [] } = look, all = { ...look, air: bars.air, warm: bars.warmth, wat: bars.water, life: bars.life, merc };
       gl.viewport(0, 0, width, height); for (const name of PLAIN) gl.uniform1f(spot[name], all[name] || 0);
       gl.uniform2f(spot.size, width, height); gl.uniform2f(spot.middle, look.x, look.y); gl.uniform3fv(spot.veilColour, look.veilColour || [0, 0, 0]);
+      const sun = look.sun || SUN, long = Math.hypot(...sun) || 1; gl.uniform3f(spot.SUN, sun[0] / long, sun[1] / long, sun[2] / long);
       const few = towns.slice(0, 8), flat = new Float32Array(32); few.forEach((one, n) => flat.set(one, n * 4)); gl.uniform4fv(spot.towns, flat); gl.uniform1i(spot.townCount, few.length); gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     destroy: () => gl.getExtension("WEBGL_lose_context")?.loseContext(),

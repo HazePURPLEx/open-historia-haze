@@ -1,20 +1,13 @@
 /*! Open Historia — one world from space, and making it green © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useMemo, useState } from "react";
 import { coloniesOf } from "../../runtime/space/age/colony.js";
-import { asFound, greenOn } from "../../runtime/space/age/green.js";
 import { placeAt, placeName } from "../../runtime/space/places.js";
 import { GreenCard } from "./GreenCard.jsx";
 import { daySaid } from "./spaceView.js";
-import { usePlayed } from "./usePlayed.js";
-import { barsNow } from "./world/worldLook.js";
+import { useWorldBars } from "./useWorldBars.js";
 import { WorldView } from "./world/WorldView.jsx";
 import "./colony.css";
 
-// Its bars for drawing: today's, and about what they were a year ago.
-export const useWorldBars = (world, place, date, key, ready) => {
-  const { now, bars, before } = useMemo(() => { const it = greenOn(world, place, date), found = asFound(place); return { now: it, bars: barsNow(it.bars), before: barsNow(it.bars.map((one, n) => Math.max(Math.min(one, found[n]), one - it.pace[n]))) }; }, [world, place, date]);
-  const played = usePlayed(key, bars, before, ready); return { ...played, now, again: () => played.again(barsNow(asFound(place))) };
-};
 export function WorldPage({ game, place, world, player, when, said, onBack, onClose, onTree, onColony, onFleets }) {
   const [ready, setReady] = useState(false), { shown, playing, again, now } = useWorldBars(world, place, when.date, `${game}:${place}:space`, ready), sea = now.sea;
   const towns = useMemo(() => coloniesOf(world, when.date).filter((one) => one.place === place).map((one) => ({ id: one.id, name: one.name, people: one.people, ...one.spot })), [world, place, when.date]), moon = placeAt(place)?.lands || "";

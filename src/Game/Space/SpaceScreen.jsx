@@ -24,16 +24,17 @@ import { goToGalaxy, useFlatMap } from "../PoliticalMap/store.js";
 import { CountriesCard, CountriesPage } from "./CountriesPage.jsx";
 import { asksOf } from "../../runtime/space/age/programmes.js";
 import { ResearchCard, ResearchTree } from "./ResearchPage.jsx";
-import { START } from "../../runtime/space/age/green.js";
+import { coloniesOf } from "../../runtime/space/age/colony.js";
+import { greenOn, START } from "../../runtime/space/age/green.js";
 import { knowsNova, NOVA } from "../../runtime/space/age/nova.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { NovaPage } from "./NovaPage.jsx";
 import { WorldPage } from "./WorldPage.jsx";
-import { barsNow, rimOf, sameBars } from "./world/worldLook.js";
+import { barsNow, rimOf, sameBars, townOf } from "./world/worldLook.js";
 import { loadMaps } from "./world/worldMaps.js";
 import { worldSkin } from "./world/worldSkin.js";
 import { onWantedSpace, takeWantedSpace, wantedSpace } from "./openSpace.js";
-import { createSky } from "./skyScene.js";
+import { createSky, WALKED } from "./skyScene.js";
 import { landMasks, pictureSkin } from "./skins.js";
 import { daySaid, daysSince, skyOf, spanSaid } from "./spaceView.js";
 import { NearStars, NearStarsCard } from "./stars/NearStars.jsx";
@@ -60,13 +61,14 @@ const fleetPlace = (world, id, date) => { const now = world && id && fleetAt(wor
 // (Nothing of the near stars is met before the way to them is found: whoever asks for them is shown what that takes.)
 const openAt = (world, date, place, pick, more = {}) => { if (place === "stars") { const needs = mapNeeds(world, date); return needs ? { place: "", pick: "", tree: true, tech: needs } : { ...more, place, pick }; } const id = place === "fleets" && !pick && fleetsOf(world).length === 1 ? fleetsOf(world)[0].id : pick; return id && fleetNamed(world, id) ? { place: "fleets", pick: id, look: fleetPlace(world, id, date) } : { place, pick }; };
 
-// The planets, or one colony of his in their place, or one world close up (`globe`: its place).
+// The planets, or one colony of his in their place, or one world close up (`globe`: its place). (One of the Sun's that he can walk on is close up among
+// the planets already: `green` opens what it takes to change it.)
 export function SpaceScreen({ game = "", onClose }) {
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", [own, setOwn] = useState({ colony: "", what: "", globe: "" }), [at, setAt] = useState(() => { const wanted = wantedSpace(), was = left.get(game); if (was?.date === date && !wanted?.place && !wanted?.craft && !wanted?.tree && !wanted?.others) return was.at; const first = openAt(world, date, wanted?.place || "", wanted?.craft || ""); return { ...first, ...(wanted?.tree ? { pick: "", tech: wanted.craft } : {}), tree: first.tree || Boolean(wanted?.tree), others: Boolean(wanted?.others) }; });
   // (Both are let go of once it stands, and not while it is drawn: that may begin twice.)
   useEffect(() => { takeWantedSpace(); left.delete(game); }, [game]);
   const planets = (next = null) => { if (next) setAt({ place: "", pick: "", ...next }); setOwn({ colony: "", what: "", globe: "" }); }, onTree = (tech = "") => planets({ tree: true, tech }), onFleets = () => planets({ place: "fleets" });
-  const onColony = (colony, what = "") => setOwn((was) => ({ colony, what, globe: "", back: was.globe })), onWorld = (globe) => setOwn({ colony: "", what: "", globe });
+  const onColony = (colony, what = "") => setOwn((was) => ({ colony, what, globe: "", back: was.globe })), onWorld = (globe) => (WALKED.has(globe) ? planets({ place: globe, green: true }) : setOwn({ colony: "", what: "", globe }));
   if (own.colony) return <Close key={own.colony} Page={ColonyPage} game={game} id={own.colony} first={own.what} {...{ onTree, onColony, onWorld, onFleets, onClose }} onBack={() => (own.back ? onWorld(own.back) : planets())} />;
   if (own.globe) return <Close key={own.globe} Page={own.globe === NOVA ? NovaPage : WorldPage} game={game} place={own.globe} {...{ onTree, onColony, onFleets, onClose }} onBack={() => planets()} />;
   return <Planets {...{ game, onClose, at, setAt, onColony, onWorld }} />;
@@ -80,7 +82,7 @@ function Close({ Page, onBack, ...more }) {
 function Planets({ game, onClose, at, setAt, onColony, onWorld }) {
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0;
   const [plan, setPlan] = useState(null);
-  const canvas = useRef(null), box = useRef(null), card = useRef(null), sky = useRef(null), fresh = useRef(null);
+  const canvas = useRef(null), box = useRef(null), card = useRef(null), sky = useRef(null), fresh = useRef(null), numbers = useRef(null), [near, setNear] = useState("");
   const unread = useUnseenEventIds().size > 0;
   useEffect(() => { ensureScreenStyles(); }, []);
   // Out of a star of the galaxy's regions, and out of the map of the near ones, is the galaxy: a map mode, so this makes way for it.
@@ -102,7 +104,7 @@ function Planets({ game, onClose, at, setAt, onColony, onWorld }) {
   const room = useCallback(() => { const own = box.current?.getBoundingClientRect(), its = card.current?.getBoundingClientRect(), row = box.current?.querySelector("nav")?.getBoundingClientRect(); if (!own || !its) return [0, 0, 0, 0]; return own.width <= 760 ? [52, 6, own.bottom - its.top + 6, 6] : [40, own.right - its.left + 10, row ? Math.max(56, own.bottom - row.top + 4) : 56, 14]; }, []);
 
   useEffect(() => {
-    const own = createSky(canvas.current, { room, still: reduceMotionEnabled, onPick: (one) => { if (one.craft) setAt((was) => ({ place: was.place, pick: one.craft })); else if (one.fleet) go("fleets", one.fleet); else if (one.base) fresh.current?.(one.base); else go(one.place); }, onGone: () => setAt((was) => ({ ...was, look: "" })) });
+    const own = createSky(canvas.current, { room, still: reduceMotionEnabled, onPick: (one) => { if (one.craft) setAt((was) => ({ place: was.place, pick: one.craft })); else if (one.fleet) go("fleets", one.fleet); else if (one.colony || one.base) fresh.current?.(one); else go(one.place); }, onClose: setNear, onGone: () => setAt((was) => ({ ...was, look: "" })) });
     sky.current = own;
     const fit = () => { const size = box.current?.getBoundingClientRect(); if (size?.width) own.resize(size.width, size.height, Math.min(2, window.devicePixelRatio || 1)); };
     fit();
@@ -115,9 +117,16 @@ function Planets({ game, onClose, at, setAt, onColony, onWorld }) {
   // (The ships are 3D, and are only fetched for somebody who has some.)
   const has = Boolean(seen?.fleets.length);
   useEffect(() => { if (!has) return undefined; let gone = false; void import("./ships/pictures.js").then((ships) => ships.shipPictures()).then((maker) => { if (!gone) sky.current?.fly(maker); }); return () => { gone = true; }; }, [has]);
-  // (A base pressed in the view opens the place it stands on.)
-  useEffect(() => { fresh.current = (id) => { const base = [...(seen?.bases || [])].find((one) => one.id === id); go(base ? base.place : "orbit"); }; });
-  useEffect(() => { if (seen) sky.current?.show({ ...seen, names: NAMES, place: PAGES[at.place] ? at.look || "" : at.place, pick: at.pick, plan: plan && !plan.near ? plan : null }); }, [seen, at, plan]);
+  // (A base pressed in the view opens the place it stands on, and a town of his its own page.)
+  useEffect(() => { fresh.current = ({ colony, base: id }) => { if (colony) { onColony(colony); return; } const base = [...(seen?.bases || [])].find((one) => one.id === id); go(base ? base.place : "orbit"); }; });
+  // The one he is near, as it is today; `numbers`: as it is seen to change, while its page goes through that.
+  const close = useMemo(() => {
+    const { place } = at; if (!world || !date || !WALKED.has(place)) return null;
+    const now = greenOn(world, place, date), towns = coloniesOf(world, date).filter((one) => one.place === place).map((one) => ({ id: one.id, name: one.name, place, base: one.base, people: one.people, ...one.spot }));
+    return { place, bars: barsNow(now.bars), sea: now.sea, mirrors: now.pace[1] > 0, comets: now.pace[2] > 0, towns, lights: towns.filter((one) => one.people && Number.isFinite(one.lng)).map((one) => townOf(one, one.people)) };
+  }, [world, date, at]);
+  const onBars = useCallback((place, bars) => { numbers.current = { place, bars }; sky.current?.bars(place, bars); }, []);
+  useEffect(() => { if (seen) sky.current?.show({ ...seen, ...(close ? { bases: seen.bases.filter((base) => !close.towns.some((one) => one.base === base.id)) } : {}), towns: close?.towns || [], close: close && numbers.current?.place === close.place ? { ...close, bars: numbers.current.bars } : close, names: NAMES, place: PAGES[at.place] ? at.look || "" : at.place, pick: at.pick, plan: plan && !plan.near ? plan : null }); }, [seen, at, plan, close]);
   const turned = Boolean(world && ageOf(world).worlds[at.place]);
   useEffect(() => { if (["moon", "mars"].includes(at.place) && !turned) { let gone = false; void pictureSkin(at.place).then((skin) => { if (skin && !gone) sky.current?.wear(at.place, skin); }); return () => { gone = true; }; } return undefined; }, [at.place, turned]);
   // Every world he has begun on is as green among the planets as it is close up. (Of the giants it is a moon of theirs that is, too small to see from here.)
@@ -164,7 +173,7 @@ function Planets({ game, onClose, at, setAt, onColony, onWorld }) {
         : at.place === "orbit" ? <EarthCard key="orbit" {...shared} />
           : at.place === "stars" ? <NearStarsCard {...shared} at={at} />
           : at.place === "fleets" ? <FleetsCard {...shared} open={at.pick} onOpen={(pick) => (pick ? go("fleets", pick) : setAt({ place: "fleets", pick: "" }))} />
-          : at.place ? <PlaceCard key={at.place} place={at.place} pick={at.pick} {...shared} />
+          : at.place ? <PlaceCard key={at.place} game={game} place={at.place} pick={at.pick} green={Boolean(at.green)} near={near === at.place} onBars={onBars} {...shared} />
             : <OverviewCard {...shared} onGalaxy={galaxyOpen ? toGalaxy : null} pick={at.pick} onPick={(pick) => setAt({ place: "", pick })} />}
     </aside>
     <p className="oh-space-far" aria-live="polite">{plan && !plan.near ? `${spanSaid(plan.days)} on the way` : ""}</p>

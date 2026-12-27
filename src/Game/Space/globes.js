@@ -124,10 +124,12 @@ export const ballOf = (skin, r, { sun = [-0.7, 0.35, 0.6], spin = 0, lean = 0, a
   }
   return { size, data: out };
 };
+// How far from above the whole view is seen, in radians.
+export const ABOVE = 0.1749;
 // Where a place on a ball is, as it is seen: { x, y } from its middle, in its own size, y down, and whether it is on the side that faces us.
-export const spotOn = (lng, lat, { spin = 0, lean = 0 } = {}) => {
+export const spotOn = (lng, lat, { spin = 0, lean = 0, tilt = ABOVE } = {}) => {
   const a = ((lng + 180) / 360 - spin - 0.5) * Math.PI * 2, b = (lat * Math.PI) / 180, qx = Math.cos(b) * Math.sin(a), up = Math.sin(b), out = Math.cos(b) * Math.cos(a);
-  const qy = up * 0.985 - out * 0.174, pz = out * 0.985 + up * 0.174, c = Math.cos((lean * Math.PI) / 180), s = Math.sin((lean * Math.PI) / 180);
+  const ct = Math.cos(tilt), st = Math.sin(tilt), qy = up * ct - out * st, pz = out * ct + up * st, c = Math.cos((lean * Math.PI) / 180), s = Math.sin((lean * Math.PI) / 180);
   return { x: qx * c - qy * s, y: -(qx * s + qy * c), front: pz > 0.02 };
 };
 export const AIR = Object.freeze({ earth: [126, 182, 246], venus: [250, 228, 180], mars: [226, 164, 124], jupiter: [230, 210, 184], saturn: [240, 224, 186], uranus: [206, 240, 244], neptune: [110, 160, 240], titan: [250, 190, 100], pluto: [150, 180, 220] });
