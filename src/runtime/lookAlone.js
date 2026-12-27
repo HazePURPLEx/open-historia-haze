@@ -3,8 +3,10 @@
 // Asked before it can be pressed, by the scene's own check (sceneGate.js), so the two can't disagree: whoever is Adult or Ageless by their mark there, and
 // nobody else (his word, 2026-12-25 and 2026-12-27). The maker holds a man and a woman; the seat that isn't theirs is empty (`away`).
 import { ageOn } from "./ages.js";
-import { findPerson } from "./circle.js";
-import { realPolitician } from "./inPower/index.js";
+import { findPerson, plainName } from "./circle.js";
+import { bornInPower } from "./inPower/born.js";
+import { inPowerNamed, inPowerWhere, realPolitician } from "./inPower/index.js";
+import { officeOf, trulyLives } from "./inPower/leaders.js";
 import { peopleOfHisLife } from "./phoneTexts.js";
 import { sceneGate } from "./sceneGate.js";
 import { supplierNamed } from "./turf/supplierList.js";
@@ -26,6 +28,16 @@ export const canEditLook = (world, name, date, { born = "" } = {}) => {
   const theirs = !gate.ok && gate.needsAge.length > 0 && born ? ownAge(born, date) : null, ok = gate.ok || (theirs !== null && theirs > 18), shown = theirs === null ? gate.ok || gate.needsAge.length > 0 : ok;   // (A year alone: over 18, so that they are it whatever the day.)
   if (his === null) return { shown, ready: false, why: OWN_AGE_FIRST };
   return { shown, ready: ok, why: ok ? "" : ADULT_ONLY };
+};
+// The same for anybody at all by name, wherever he meets them (their page in Power, their page in People, met or not), with what the window opens on:
+// { shown, ready, why, portrait, born, origin }. `portrait`: { name, who, country } of whoever has a portrait and not the whole editor: a real politician
+// (inPower/index.js), a real leader abroad (inPower/leaders.js), and somebody the record has in office of whom he has no card and nothing else is known.
+// An invented politician is as old as they were written (inPower/born.js) wherever they are met; it was read in Power alone, and in People they were asked for an age.
+export const lookFor = (world, name, date) => {
+  const portrait = trulyLives(world, name); if (portrait) return { shown: true, ready: true, why: "", portrait, born: "", origin: portrait.country };
+  const listed = inPowerNamed(name) || inPowerNamed(plainName(name)), born = listed ? bornInPower(listed.id) : "", origin = listed ? inPowerWhere(listed.name) : officeOf(world, name);
+  if (origin && !listed && !findPerson(world?.circle, name, { loose: false })) return { shown: true, ready: true, why: "", portrait: { id: "", name, who: "", country: origin }, born: "", origin };
+  return { ...canEditLook(world, name, date, { born }), portrait: null, born, origin };
 };
 export const canEditOwnLook = (born, date) => { const age = ownAge(born, date); return { shown: age === null || age >= 18, ready: age !== null && age >= 18, why: age === null ? OWN_AGE_FIRST : "" }; };
 

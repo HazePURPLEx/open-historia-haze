@@ -43,6 +43,7 @@ One agent joins finished work into the test version, `try/editor`. The second te
 | `1a9697e56` (round 6) | in the game: a star settled, a door opened to another region of the galaxy, governors for both, 20 years with the Earth stopped, the Earth started again, back to the day he left. Without a browser: a governor who feels forgotten, and 240 made-up space plays. The firms of The Emperor and a leader's government bodies were read, and their tests run, but not played | can stay |
 | `db093eeb0` (age marks, bugs group 7) | an own army that takes Namibia and one that gets nowhere in France, nobody free to send, government bodies as Namibia's leader, a post for a full café, a firm paid with the player's own money while The Emperor is short, two Undos, and tries to get round the age check | can stay in the test version; the gaps for children were mended in `fbf6f5e16` |
 | `fbf6f5e16` (rounds 8 and 9: the name Fate, no Lobbies, stricter ages, unit badges, two new heads, Report a Bug) | the children again on a page, in the chat and by script; the badges on a war of twelve countries; Sophie Sterling and Valeria in the game; hug, talk and lap; the start screen, the older Rise to Power notice, a new game, a week and its Undo | can stay |
+| `b8848df6d` (round 10: maps that go round, the last of space) | a large empire: robbed by pirates in a far region, their end by one Cruiser, the Lighthouse begun by hand and finished in a five-year skip, all of it undone; the same year in one skip and in twelve; Political, the Atlas and The Net dragged past the Pacific, with a fleet over New Zealand; a talk in the four rooms of the Earth, drawn by round 9 and by round 10 | can stay |
 
 ## Found, and open when this was written
 Each was sent to the manager of its part. Whether it has been mended since: not looked at again, except where a line says so.
@@ -62,6 +63,13 @@ Each was sent to the manager of its part. Whether it has been mended since: not 
 - The Undo of a changed standing ("votes") and of a trading mandate ("ventures") is listed on no page. Space orders had the same fault, and now have "Take it back".
 - Mended, checked in round 6 by `quiet-countries.mjs`: two questions left unanswered kept countries silent for years.
 
+- A fleet's button on the Political map opens the solar system, and not the fleet's card (`FleetsOver.jsx`: no `place: "fleets"`). Seen in `b8848df6d`; older than that.
+- After a five-year skip "What changed for you" didn't name the Lighthouse that was finished in it: a great work counts the same as a place that became a city (`whatHappened.js`), and three lines are shown.
+- Fleets are named "21th", "22th" and "23th" (`fleets.js`).
+
+**The maps** (manager F)
+- Seen once in `b8848df6d`, after about an hour of play: the Atlas had no ground, only the countries on black, until the game was opened again. About fifteen more tries did not bring it back, so the cause is unknown. Look first at whether the map's canvas has lost its context.
+
 **War** (manager G)
 - The news of a peace shows an extra "Field Army". Fighters still being made are said to be made, or "nobody called". The message on coming home is wrong. The watch controls are covered at 1100 by 700. "In charge: You" shows during a replay.
 
@@ -79,10 +87,11 @@ Each was sent to the manager of its part. Whether it has been mended since: not 
 - A real graphics card. The machine draws without one, so speed and smoothness can't be judged here.
 - Phone width, Android and the Windows client.
 - Asking a government for peace talks.
-- In space: a pirate raid, the signs of a strike or a storm, the great works, the four lines of research year by year.
+- In space: the signs of a strike or a storm, the great works other than the Lighthouse, the four lines of research year by year.
 - In space, seen only in code and not on the screen: a governor who feels forgotten, the faction behind them, and their leaving with the region.
 - A firm The Emperor pays for himself, run for some months.
 - Owen's and Seraphina's heads, and hair and clothes rounds 4 and 5, in the built game. The last pose of a kiss.
 - The update check of the Windows client.
 - The built game's editor for poses (the scene maker's own page was used), and pearls with the evening dress while dancing.
-- Whatever joined `try/editor` after `fbf6f5e16`.
+- The maps that go round, in Firefox and with a real graphics card.
+- Whatever joined `try/editor` after `b8848df6d`.

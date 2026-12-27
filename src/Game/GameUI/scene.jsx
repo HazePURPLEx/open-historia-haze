@@ -26,6 +26,7 @@ import { discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, positionM
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { useMade } from "../../runtime/makerKeep.js";
+import { trulyLives } from "../../runtime/inPower/leaders.js";
 import { drawable, hereNow, looksOf, moveFor, movesFrom, ownLook, ownPicture, playedBy, saidFor } from "../../runtime/sceneMoves.js";
 import { looksHere } from "../../runtime/figureMatch.js";
 import { paceOf } from "../../runtime/nightSums.js";
@@ -111,7 +112,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   const [input, setInput] = React.useState(""), [picked, setPicked] = React.useState(""), [likedAdded, setLikedAdded] = React.useState("");
   const inputRef = React.useRef(null);
   // His own moves and the people he has made (the scene maker, runtime/sceneMoves.js), and which of them is being shown.
-  const scenes = useMade("scenes"), made = useMade("people"), moves = React.useMemo(() => movesFrom(scenes), [scenes]);
+  const scenes = useMade("scenes"), made = useMade("people"), moves = React.useMemo(() => movesFrom(scenes, (name) => trulyLives(world, name)), [scenes, world]);
   const [showing, setShowing] = React.useState(""), [making, setMaking] = React.useState(false);
   React.useEffect(() => { setAsking(false); setTouched({}); }, [run?.beats]);
   const alone = scene?.with?.length === 1 ? scene.with[0] : "";
