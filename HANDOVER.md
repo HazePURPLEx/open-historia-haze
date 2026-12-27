@@ -37,9 +37,11 @@ They stand in `AGENTS.md` on `try/editor`, and win over everything here. Those t
 - **It is a PC game.** No phone work. English only.
 
 ## 4. Where things stand
-**In the test version, `try/editor` and `test-client`: `031d5c322`, 27 Dec 22:03.** What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
+**In the test version, `try/editor` and `test-client`: `8e5207b4d`, 27 Dec 22:30.** What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
 
-**Coming next, not joined yet** (the owner asked for these on the evening of 27 December; Claude F checks them on `claude/project-thread-n5ytme`): an interface size setting (`80c6ce9ef`; Ctrl + and - keep the steps they had; being tested as round 12); the built-in rules shown and changeable on the scenario's Rules & AI page. **Claude G:** the new looks of the twelve great works (`805041172`, the owner's yes at 21:55; also round 12).
+**Coming next, not joined yet:** four small faults in space, mended (`space/step-5` `dbda0e3cb`, Claude G), being tested as round 13. After it, "Make space look less bland" (black holes, asteroids, more kinds of planets): Claude G checks it, and the owner sees pictures first.
+
+**The rules page:** everything the game tells the AI is collected in `src/runtime/rules/catalog.js`. After changing any of those words run `node scripts/rules/build.mjs`, or `rules.test.js` fails. Report: `docs/integration/open-rules/README.md`.
 
 **Still to come from the managers:** this page says so when it is in. Till then see section 2 of [BOARD.md](BOARD.md).
 
