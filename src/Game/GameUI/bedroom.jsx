@@ -4,7 +4,7 @@
 // People screen's own write, so each change enters the history of changes with its Undo.
 
 import React, { useEffect, useState } from "react";
-import { BEDROOM_MOST, bandRule, bandsOf, bedroomCardClash, favoursOf, summaryLabelsOf, whereOf, withBedroomBands, withBedroomBar, withBedroomInches, withBedroomCard, withBedroomLabels, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
+import { BEDROOM_MOST, bandRule, bandsOf, bedroomCardClash, favoursOf, isThroat, summaryLabelsOf, whereOf, withBedroomBands, withBedroomBar, withBedroomInches, withBedroomCard, withBedroomLabels, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
 import { knownWomen, stageOf, withBand, withHouseholdSettings, withSceneTrait } from "../../runtime/household.js";
 import { EXPERIENCE, SIZE_TASTE, easeOf } from "../../runtime/sceneEase.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
@@ -55,7 +55,7 @@ const PRACTICE_FIELDS = [
 // A practice's `favours` (runtime/bedroom.js): which bar it moves more on the scene screen.
 const FAVOURS_LABEL = { him: "Him", her: "Her", both: "Both the same" };
 // And where a finish goes, which says which of the small bars it fills.
-const WHERE_LABEL = { inside: "Inside her", anal: "Inside her (anal)", swallowed: "Swallowed", elsewhere: "Somewhere else" };
+const WHERE_LABEL = { inside: "Inside her", anal: "Inside her (anal)", swallowed: "Swallowed", throat: "Down her throat", elsewhere: "Somewhere else" };
 const WHEN_LABEL = { always: "In every reply", woman: "Whenever a woman is in the scene", sex: "Only in sex scenes" };
 
 const CardForm = ({ fields, initial, busy, onSave, onCancel, labels = [] }) => {
@@ -81,7 +81,7 @@ const CardForm = ({ fields, initial, busy, onSave, onCancel, labels = [] }) => {
                     {Object.entries(FAVOURS_LABEL).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
                   </select>
                 ) : type === "where" ? (
-                  <select value={values.where || whereOf(values)} onChange={(event) => set("where", event.target.value)} style={field}>
+                  <select value={isThroat(values) ? "throat" : values.where || whereOf(values)} onChange={(event) => set("where", event.target.value)} style={field}>
                     {Object.entries(WHERE_LABEL).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
                   </select>
                 ) : type === "label" ? (
