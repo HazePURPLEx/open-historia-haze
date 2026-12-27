@@ -29,3 +29,11 @@ export const GALAXY_DIALS = Object.freeze({
   // What a full region brings a month at its full price, in pounds (past market.js's sum the price falls); how many times that where somebody runs it; and what the centre makes of it all.
   brings: 1e10, run: 1.25, centre: 2,
 });
+
+// --- The lines between the worlds (lines.js) -------------------------------------------------------------------------------------------------------------
+export const LINE_DIALS = Object.freeze({
+  // How much more or less a place makes of a line it is rich in, fair at, or poor in.
+  rich: 3, fair: 1, poor: 1 / 3,
+  // Energy goes by the light of its star. The brightest a place can count for (the Earth is 1), and how fast it falls with the cold: higher falls faster.
+  brightest: 3, fades: 2.4,
+});
