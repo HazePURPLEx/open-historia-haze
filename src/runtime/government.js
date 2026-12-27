@@ -437,7 +437,8 @@ export const governmentChangesSinceSkip = (recordChanges, most = 12) => {
   entries.forEach((entry, index) => { if (SKIP_SOURCES.test(String(entry?.source ?? "").trim())) from = index + 1; });
   return entries.slice(from)
     .filter((entry) => Array.isArray(entry?.sections) && entry.sections.includes("government"))
-    .flatMap((entry) => (Array.isArray(entry.notes) ? entry.notes : []).map((note) => oneLine(note, 200)))
+    // (What the same reply did to his own sheet is not his government's: recordChanges.js `sheet`.)
+    .flatMap((entry) => (Array.isArray(entry.notes) ? entry.notes : []).filter((note) => !(Array.isArray(entry.sheet) && entry.sheet.includes(note))).map((note) => oneLine(note, 200)))
     .filter((note) => note && !/^(fortune|[a-z][\w ]*: -?[\d.,]+ → )/i.test(note) && !/ → /.test(note))
     .slice(-most);
 };

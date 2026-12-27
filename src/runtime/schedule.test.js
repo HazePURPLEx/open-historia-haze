@@ -333,3 +333,20 @@ test("a plan he says he has had is done, and no skip asks about it again", async
   assert.equal(next(done(s, meeting.id), "2016-01-24", { tonight: true }), null);
   assert.equal(done(s, meeting.id).plans[0].status, "done");
 });
+
+test("a plan said for tomorrow or Friday is on that day, and a plan is moved to the day it is told", () => {
+  const today = "2016-01-01", said = (lines, schedule = {}) => applyScheduleOps(schedule, readScheduleLines([lines].flat().join("\n")), { date: today, source: "Advisor" }); // A Friday.
+  const on = (what) => said(`[SCHEDULE] plan add | date: ${what} | what: Dinner`).schedule.plans.map((plan) => plan.date);
+  assert.deepEqual(["today", "tonight", "tomorrow", "Tomorrow night", "Friday", "next Tuesday", "on Sat", "some day"].map(on), [["2016-01-01"], ["2016-01-01"], ["2016-01-02"], ["2016-01-02"], ["2016-01-08"], ["2016-01-05"], ["2016-01-02"], []]);
+  assert.deepEqual(said("[SCHEDULE] away | date: tomorrow | until: Monday | where: Paris").schedule.away.map(({ date, until }) => [date, until]), [["2016-01-02", "2016-01-04"]]);
+  const booked = said(["[SCHEDULE] plan add | date: 2016-01-15 | part: evening | what: Dinner with Callum | where: Soho", "[SCHEDULE] plan add | date: 2016-01-20 | what: Union debate"]).schedule;
+  const dates = (line) => said(line, booked).schedule.plans.map((plan) => `${plan.date} ${plan.what} ${plan.status}`);
+  assert.deepEqual(dates("[SCHEDULE] plan update | date: 2016-01-16 | what: Dinner"), ["2016-01-16 Dinner with Callum planned", "2016-01-20 Union debate planned"]);
+  assert.deepEqual(dates("[SCHEDULE] plan update | date: 2016-01-01 | what: Dinner with Callum | status: done"), ["2016-01-01 Dinner with Callum done", "2016-01-20 Union debate planned"]);
+  assert.deepEqual(dates("[SCHEDULE] plan remove | what: Union debate"), ["2016-01-15 Dinner with Callum planned"]);
+  assert.equal(dates("[SCHEDULE] plan add | date: 2016-01-22 | what: Dinner with Callum").length, 3, "a second one is a second one");
+  // One that could be either is left alone, and so is one a skip's line has on the wrong day.
+  const two = said("[SCHEDULE] plan add | date: 2016-01-22 | what: Dinner with Ann", booked).schedule;
+  assert.equal(said("[SCHEDULE] plan update | date: 2016-01-23 | what: Dinner", two).notes.length, 0);
+  assert.equal(applyScheduleOps(booked, readScheduleLines("[SCHEDULE] plan update | date: 2016-01-16 | what: Dinner"), { date: today, source: "time skip" }).notes.length, 0);
+});
