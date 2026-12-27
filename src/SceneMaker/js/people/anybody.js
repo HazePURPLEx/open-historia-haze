@@ -1,8 +1,9 @@
 // Somebody who has no look of their own yet: one is made from their name alone. The same name is the same person in every game, and everybody is somebody else.
 // `from`: the country their family is from, three letters, where a card says it: it makes one family of faces likelier, never certain.
 // Nothing is read from the name, neither what it means nor where it is from: it is only a number to begin from. No AI, no three.js.
-//   anybody("her" | "him", name, { age, from }) -> { shape, look }       anybodies(who, names, ageOf) -> the same for people seen together, no two of them alike
+//   anybody("her" | "him", name, { age, from, family }) -> { shape, look }       anybodies(who, names, ageOf) -> the same for people seen together, no two of them alike
 // `age`: how old they are in his game, where that is known (`ageOf(name)`); anything under 18 is left out, and they are the age their name gives.
+// `family`: the one family of faces they are from, by its key, where that is settled already (anyhead.js).
 // Hair, clothes and colours are read from names.js as they are now, so whatever is added there is worn here by itself.
 import { BEAUTY, COLOURS, EYE_COLOURS, FAMILIES, HAIR_COLOURS, HEADS, SCARS, SHAPES, SKINS, WARDROBE } from "./names.js"; import { chancesIn } from "./family/where.js";
 
@@ -26,9 +27,9 @@ const PARTS = [
 ], MOST = { nostrils: [-.25, .45], noseLength: [-.4, .55], noseWidth: [-.5, .75], mouthWidth: [-.2, .55], mouthCorners: [-.35, .5], lips: [-.5, .05], upperLip: [-.7, .2], lowerLip: [-.6, .2], chin: [-.4, .5], chinLength: [-.35, .6], chinPoint: [-.5, .5], eyeSpacing: [-.5, .6] };   // (past these a face stops being anybody's)
 const TIGHT = ["braids", "afro", "locs", "cornrows", "twists", "coils"], NEUTRAL = ["white", "cream", "oat", "grey", "charcoal", "black", "navy", "brown", "camel"], LEGS = ["denim", "indigo", "black", "charcoal", "navy", "grey", "oat", "olive", "brown"];
 
-export const anybody = (who, name, { age: known = null, from = "" } = {}) => {
+export const anybody = (who, name, { age: known = null, from = "", family = "" } = {}) => {
   const go = chance(`${who} ${String(name ?? "").normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase()}`), him = who === "him", W = WARDROBE[who], one = (l) => l[Math.floor(go() * l.length)], there = (rows, l) => l.filter((k) => rows.some((r) => r.key === k)), some = (k) => (W[k] || []).filter((r) => !r.late && !r.home && !r.swim).map((r) => r.key).filter((x) => x !== "none");
-  const bell = (wide, most) => Math.min(most, Math.max(-most, (go() + go() + go() + go() - 2) * 1.73 * wide)), shares = chancesIn(from) ?? USUAL, kind = (() => { let at = go() * FAMILIES.reduce((sum, f) => sum + (shares[f.key] || 0), 0); return FAMILIES.find((f) => (at -= shares[f.key] || 0) < 0) ?? FAMILIES[0]; })(), theirs = kind[who].map((r) => r.key), heads = there(HEADS[who], [...theirs, ...theirs, ...theirs, ...BEFORE[kind.key]]), head = one(heads), shaped = theirs.includes(head);
+  const bell = (wide, most) => Math.min(most, Math.max(-most, (go() + go() + go() + go() - 2) * 1.73 * wide)), shares = family ? { [family]: 1 } : chancesIn(from) ?? USUAL, kind = (() => { let at = go() * FAMILIES.reduce((sum, f) => sum + (shares[f.key] || 0), 0); return FAMILIES.find((f) => (at -= shares[f.key] || 0) < 0) ?? FAMILIES[0]; })(), theirs = kind[who].map((r) => r.key), heads = there(HEADS[who], [...theirs, ...theirs, ...theirs, ...BEFORE[kind.key]]), head = one(heads), shaped = theirs.includes(head);
   // How they are made: a face, moved a little everywhere, and a body nobody would turn round for.
   const shape = {}, put = (k, v) => { const s = SHAPES.find((x) => x.key === k && (!x.who || x.who === who)); if (s) shape[k] = Math.round(Math.min(s.max, Math.max(s.min, v)) * (s.unit ? 1 : 100)) / (s.unit ? 1 : 100); };
   // (Every part of a face is of a kind of its own, picked apart from the others: so two people with the same face to start from still have their own nose, mouth, eyes, brows and jaw.)

@@ -1,0 +1,39 @@
+# "Surprise me" with his heads
+
+**Not switched on (27 December 2026).** The button in the editor is still the old one: the owner sees a new group first. To switch it on, `surprise` in `page/folk.js` calls `anyhead` (it did in `cf4677f1c`), and its notice line goes back in.
+
+**26 December 2026 · branch `claude/project-thread-3t9p2q`.** Built on `try/editor` `427e0ae7d`. Second try: he turned the first down ("deformed", 22:43).
+
+![Six of his heads untouched, and a new woman from each: front and turned](anyheads.webp)
+
+## For the owner
+"Surprise me" for a woman now puts one of your heads on her with other hair, skin and eyes. Her face stays very close to the head you made. It never shows the same head twice running. Men stay as they were until there are more of their heads.
+
+## What went wrong the first time
+- **All thirty or so face sliders were moved at once.** Each alone does no harm; together they made jaws heavy, mouths wide and features out of proportion.
+- **The editor's ready-made skins** turned several faces yellow or chalky, because they change the hue of his picture.
+- **Broad shoulders** were drawn as often as narrow ones, so some heads looked small.
+
+## What changed
+- `people/anyhead.js` (new): picks a head, and at most one small set of changes for each of outline, eyes, nose, mouth and brows (`TURNS`), none past 0.4. The sets were looked at on all seven heads. Shoulders, arms, neck and muscle are never above the usual.
+- `people/anybody.js`: `family` can be given. What it makes is the same to the last figure for 6,000 names: people already in a game don't change.
+- `page/folk.js`: the button uses it.
+- `heads.json`, `many.py`, `heads-list.js`: `family` (`white`, `mideast`, `eastasian`, `african`), `skins` (shades of the head's own skin), `irises` (only where not every eye colour suits: Astrid) and `age` (only where it isn't about 29).
+
+## A new head
+**Without `family` it is never picked.** Give it `family` and `skins`: its own skin (`meta.skin` in its file) times 1.07, 0.92 and 0.82, the darker ones with red 2% up and blue 6% down; for dark skin 0.7 and 0.55 as well. Then look: `node tools/scene-maker-heads/anyheads.mjs --sheet a.jpg` draws twelve presses in a row.
+
+## Left out on purpose
+- Sophie: her hair and skin can't be changed. She can still be picked by hand.
+- Men's heads: three so far. The same two fields switch them on.
+- Amber and green eyes on heads made with nearly black ones: they glow.
+
+## Tests
+- `anyhead.test.js` (new), the page's tests, `anybody`, heads, sliders, `sceneMoves`, `figureMatch`, the notice's and the catalog's: 159 pass, 0 fail. The full suite was not run.
+- In the scene maker, in a browser: pressed twice, Undo twice, saved, and a man. No build, no graphics card, not inside the whole game.
+- Looked at: seven heads with five sets of changes each, six shades of skin on each, and 18 presses in a row.
+- AI requests: unchanged.
+
+## Open
+- **Two women from one head are plainly sisters.** More faces come from more heads, not from more sliders.
+- The camisole's and the slip dress's straps have a gap on the shoulder, and a lens of the round glasses goes dark from the side. Both are the clothes', on our own faces too for the straps.
