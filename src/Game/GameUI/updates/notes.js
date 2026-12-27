@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/you/StorySoFar.jsx, runtime/storySoFar.js (docs/integration/story-so-far/).
+  {
+    id: "2026-12-story-so-far",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [
+      {
+        title: "Your story so far",
+        items: [
+          "Your whole campaign has a page of its own now. Open You and press Your story so far.",
+          "It goes back month by month: who you met and married, the work you took, the votes you won, your businesses, wars, finds and first rockets.",
+          "Press any line to go to that person, company or place. Back brings you to the same line.",
+          "Show only people, work and money, power, science and space, or the world.",
+          "It works on the campaign you already have.",
+        ],
+      },
+    ],
+  },
   // The space age (runtime/space/age/, Game/Space/; docs/integration/space-age/build.md). It grows a stage at a time: each part adds its own page.
   {
     id: "2026-12-space-age",

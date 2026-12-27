@@ -1,0 +1,31 @@
+/*! Open Historia — "Your story so far". AGPL-3.0-or-later. */
+.oh-story { display: grid; gap: 1rem; margin-bottom: 1.4rem; max-width: 52rem; }
+.oh-story-top dl { display: flex; flex-wrap: wrap; gap: .8rem 2rem; margin: .5rem 0 0; }
+.oh-story-top dl div { display: flex; flex-direction: column-reverse; }
+.oh-story-top dt { color: var(--soft); font-size: .88rem; }
+.oh-story-top dd { color: var(--ink); font-size: 1.5rem; font-variant-numeric: tabular-nums; font-weight: 800; line-height: 1.2; margin: 0; }
+.oh-story-top p { margin: .7rem 0 0; }
+.oh-win .oh-story-month h3 { color: var(--gold); font-size: 1.05rem; font-weight: 800; margin: 0; padding: .45rem 0; }
+/* One line runs down through the faces and the signs. */
+.oh-story-month ol { list-style: none; margin: 0; padding: 0; position: relative; }
+.oh-story-month ol::before { background: var(--line); bottom: 1.6rem; content: ""; left: 1.95rem; position: absolute; top: 0; width: 2px; }
+.oh-story-month li { position: relative; }
+.oh-win .oh-story-month li > :is(button, div) { align-items: center; background: none; border: none; border-radius: 11px; box-sizing: border-box; color: var(--ink); display: grid; font: inherit; gap: 0 .9rem; grid-template-columns: 2.9rem minmax(0, 1fr) auto; min-height: 3.6rem; padding: .35rem .55rem; text-align: left; width: 100%; }
+.oh-win .oh-story-month li > button { cursor: pointer; }
+.oh-win .oh-story-month li > button:hover { background: rgba(244, 241, 234, .06); }
+.oh-story-month li > button > i { color: var(--soft); font-size: 1.3rem; font-style: normal; }
+.oh-story-month :is(.oh-face, .oh-story-sign) { box-sizing: border-box; flex: none; height: 2.9rem; width: 2.9rem; }
+.oh-story-sign { align-items: center; background: #1a2027; border: 1px solid currentColor; border-radius: 999px; display: flex; justify-content: center; }
+.oh-story-month b { font-size: .98rem; font-weight: 600; overflow-wrap: anywhere; }
+.oh-story-month [data-great] b { font-size: 1.1rem; font-weight: 800; }
+.oh-story-month time { color: var(--soft); display: block; font-size: .85rem; margin-top: .1rem; }
+.oh-story-lock { color: var(--soft); margin-left: .45rem; vertical-align: -.1rem; }
+.oh-win .oh-story-own { align-items: baseline; color: var(--soft); display: flex; flex-wrap: wrap; font-size: .9rem; gap: .1rem .6rem; margin: .1rem 0 0; padding-left: 4.35rem; }
+
+@media (max-width: 760px) {
+  .oh-story-top dl { gap: .7rem 1.4rem; }
+  .oh-story-top dd { font-size: 1.25rem; }
+  .oh-win .oh-story-month li > :is(button, div) { gap: 0 .75rem; padding: .35rem .2rem; }
+  .oh-story-month ol::before { left: 1.6rem; }
+  .oh-win .oh-story-own { padding-left: 3.85rem; }
+}
