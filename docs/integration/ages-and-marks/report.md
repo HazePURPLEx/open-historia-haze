@@ -27,7 +27,13 @@ Two pieces, each a commit of its own, and one small mend after the merge (`dd3db
 - An age under 18 anywhere in the records, or a Child mark, blocks before anything else is looked at, whatever the other marks say.
 - Ageless counts only with all three facts. One missing: asked, as before. A human can't be made ageless, and neither the form, a story line nor an Action can add it.
 - A Child can't be made Adult by the form or by a line of the story. Only the date does it.
-- No mark and no age: asked, as before. A missing mark is never taken for Adult, and nothing is read out of words.
+- No mark and no age: asked, as before. A missing mark is never taken for Adult.
+
+## Changed when it was checked (Claude F)
+- **An age under 18 written on their own card beats a mark.** "15-year-old neighbour" with an Adult mark, and no date of birth, came out as Adult. It is a child now: refused, not asked, and no age of 18 or over can be typed while those words stand there. An age said of a relative ("her 9-year-old son") is not theirs. Beside a date of birth of their own it counts for nothing, as before. (`ages.js` `statedAges`, moved from `household.js`, and `childByCard`: a number with "years old" or "aged", no list of words.)
+- **No Bedroom rules in a child's chat.** In a chat with somebody he has as a contact, only the household's records were asked whether they are grown, never their card. A child of 11 by their date of birth had the rules in what the AI was sent, before these marks too. Every chat asks `saidUnderAge` now.
+- **A child by the mark is told to the AI as "a child",** in the place where an age stands. Nothing is said of adults.
+- The list of our Community page points to the new Rise to Power.
 
 ## The AI
 **Switched on, on the owner's yes** to these exact words (a decision card, 27 December, 19:40 UTC; `MARKS_ASKED` in `circle.js`). At most 235 characters more, and nothing else.
