@@ -16,6 +16,7 @@ import { normalizeHousehold } from "./household.js";
 import { normalizePerson } from "./person.js";
 import { RECAPS_KEPT, normalizeRecap, normalizeSchedule } from "./schedule.js";
 import { whereOn } from "./tidyLife.js";
+import { votesRecap } from "./votes.js";
 import { barsMoved, hasYourStats, isYourBar } from "./yourStats.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -37,6 +38,29 @@ const byCount = (names) => {
   const tally = new Map();
   for (const name of names) if (name) tally.set(name, (tally.get(name) || 0) + 1);
   return [...tally.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+};
+
+// What the lines of a ledger moved in his own money: [{ text, amount, date }]. (Not what went into the wallet of one of his
+// identities, which is that man's: the game writes his name before it, `others`.)
+const moneyIn = (ledger, others) => ledger
+  .filter((line) => !others.some((name) => line.text.startsWith(name)))
+  // (Cash too: what his streets and cash businesses pay never goes through the bank. Money drawn out or paid in moves both ways and is nothing.)
+  .map((line) => ({ text: line.text, amount: Math.round(((Number(line.amount) || 0) + (Number(line.cash) || 0)) * 100) / 100, date: line.date }))
+  .filter((line) => line.amount)
+  // (One thing paid partly from his bank and partly in cash is one line here.)
+  .reduce((rows, line) => { const same = rows.find((row) => row.text === line.text && row.date === line.date); if (same) same.amount = Math.round((same.amount + line.amount) * 100) / 100; else rows.push(line); return rows; }, []);
+// The six largest, and what the others come to.
+const largestOf = (lines) => {
+  const largest = [...lines].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)), rest = largest.slice(6);
+  return { lines: largest.slice(0, 6), ...(rest.length ? { more: { count: rest.length, amount: Math.round(rest.reduce((sum, line) => sum + line.amount, 0) * 100) / 100 } } : {}) };
+};
+// What he sold, bought or was paid after the last skip had landed and before this one began: a firm sold for £180,000 was in no
+// summary at all, only the tax on it (B-553). The last recap knows how many lines of its last day it had seen (`seen`).
+const betweenSkips = (before, ledger, others) => {
+  const last = normalizeSchedule(before?.schedule).recaps.at(-1);
+  if (!last || !Number.isFinite(last.seen)) return [];
+  let seen = last.seen;
+  return moneyIn(ledger.filter((line) => { const day = isGameDate(line.date) ? compareGameDates(line.date, last.to) : -1; return day > 0 || (day === 0 && (seen -= 1) < 0); }), others);
 };
 
 const barsSaid = (before, after) => barsMoved(before, after).map(({ key, label, from, to, by, why, level }) => ({ stat: label, from, to, change: by, bar: key, why, ...(level ? { level } : {}) }));
@@ -90,29 +114,23 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
 
   // Money: the lines his ledger gained in the period.
   // (Not what went into the wallet of one of his identities, which is that man's: the game writes his name before it.)
-  const sheet = normalizeCharacter(after?.character), others = sheet.identities.map((identity) => `${identity.name}: `), gained = added(normalizeCharacter(before?.character).ledger, sheet.ledger);
+  const had = normalizeCharacter(before?.character).ledger, sheet = normalizeCharacter(after?.character), others = sheet.identities.map((identity) => `${identity.name}: `), gained = added(had, sheet.ledger);
   // (What each of them took in is a line of its own, in none of his sums: "Your month" said nothing of £11,825 The Emperor had from his streets, B-402.)
   const theirs = sheet.identities.map((identity) => ({ name: identity.name, amount: Math.round(gained.filter((line) => line.of === identity.id).reduce((sum, line) => sum + line.theirs, 0) * 100) / 100 })).filter((row) => row.amount > 0);
-  const lines = gained
-    .filter((line) => !others.some((name) => line.text.startsWith(name)))
-    // (Cash too: what his streets and cash businesses pay never goes through the bank. Money drawn out or paid in moves both ways and is nothing.)
-    .map((line) => ({ text: line.text, amount: Math.round(((Number(line.amount) || 0) + (Number(line.cash) || 0)) * 100) / 100, date: line.date }))
-    .filter((line) => line.amount)
-    // (One thing paid partly from his bank and partly in cash is one line here.)
-    .reduce((rows, line) => { const same = rows.find((row) => row.text === line.text && row.date === line.date); if (same) same.amount = Math.round((same.amount + line.amount) * 100) / 100; else rows.push(line); return rows; }, []);
+  const lines = moneyIn(gained, others), earlier = betweenSkips(before, had, others);
   // (`unpaid`: the bills he had nothing left to pay with.)
   const short = Math.max(0, Math.round((Number(unpaid) || 0) * 100) / 100);
-  // (The six largest, and what the others come to.)
-  const largest = [...lines].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)), shown = largest.slice(0, 6), rest = largest.slice(6);
-  const money = lines.length || short
+  const money = lines.length || short || earlier.length
     ? {
       in: Math.round(lines.filter((line) => line.amount > 0).reduce((sum, line) => sum + line.amount, 0) * 100) / 100,
       out: Math.round(lines.filter((line) => line.amount < 0).reduce((sum, line) => sum - line.amount, 0) * 100) / 100,
-      lines: shown,
-      ...(rest.length ? { more: { count: rest.length, amount: Math.round(rest.reduce((sum, line) => sum + line.amount, 0) * 100) / 100 } } : {}),
+      ...largestOf(lines),
+      // (In none of the two sums: it is no part of these days.)
+      ...(earlier.length ? { earlier: largestOf(earlier) } : {}),
       ...(short ? { unpaid: short } : {}),
     }
     : null;
+  const seen = sheet.ledger.filter((line) => line.date === to).length;
 
   // The people whose lives touched his: those of his circle whose record changed, and those he made plans with.
   // (Not one he has never met who only got on with her own life: the Mirrors' weeks, mirrors.js, stood in every skip of a new game.)
@@ -128,11 +146,14 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
   // His ventures, companies, press, deals and offers (recapBusiness.js).
   const business = businessRecap(before, after, { from, to, totals: ventureTotals });
 
+  // The votes counted in it that he stood in or did something for, won or lost (votes.js).
+  const votes = votesRecap(before, after);
+
   // His streets (turf/trade.js).
   const streets = streetsRecap(before, after);
 
-  if (!streets && !places.length && !plans.length && !routines.length && !stats.length && !money && !theirs.length && !people.length && !nights.length && !business) return null;
-  return normalizeRecap({ from, to, days, places, plans, routines, stats, money, people, nights, business, ...(theirs.length ? { theirs } : {}), ...(streets ? { streets } : {}) });
+  if (!streets && !places.length && !plans.length && !routines.length && !stats.length && !money && !theirs.length && !people.length && !nights.length && !votes.length && !business) return null;
+  return normalizeRecap({ from, to, days, places, plans, routines, stats, money, people, nights, business, seen, ...(votes.length ? { votes } : {}), ...(theirs.length ? { theirs } : {}), ...(streets ? { streets } : {}) });
 };
 
 // His schedule with `recap` kept (one of the same period replaced), the newest RECAPS_KEPT.

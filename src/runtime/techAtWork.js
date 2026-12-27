@@ -201,3 +201,11 @@ export const techDoes = (science, tech, { yours = false } = {}) => {
   const field = list(science?.settings?.fields).find((entry) => fold(entry?.name) === fold(tech?.field)) || { name: tech?.field }, own = Object.entries(OWN[fold(tech?.name)] || {}).map(([key, value]) => ((yours && NEW_WORDS[key]) || OWN_WORDS[key])(value));
   return { works: worksOf(field), label: WORKS[worksOf(field)].label, does: (yours && NEW_DOES[worksOf(field)]) || WORKS[worksOf(field)].does, own, ...(spaceTechNamed(tech?.name) ? { opens: spaceTechNamed(tech.name).opens } : {}) };
 };
+// The same in a sentence or two: what is its own first, and what every find of its field does as well. (Each had its field's line alone, so
+// Music Production "makes your robots fight better" and nothing said what it does for his music, B-555.) `short`: its own, or its field's.
+export const techSaid = (science, tech, options = {}) => {
+  const { label, does, own, opens = "" } = techDoes(science, tech, options), text = own.join(", ");
+  if (!text) return { label, says: [does, opens].filter(Boolean).join(" "), short: does };
+  const first = `${text[0].toUpperCase()}${text.slice(1)}.`;
+  return { label, says: [first, `Like all of ${String(tech?.field || label).trim()}: ${does[0].toLowerCase()}${does.slice(1)}`, opens].filter(Boolean).join(" "), short: first };
+};

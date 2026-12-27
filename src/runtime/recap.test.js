@@ -151,3 +151,18 @@ test("a year's skip counts his days by place, though the diary has put the old m
   const recap = buildRecap({ after: { schedule }, from: "2016-01-01", to: "2017-01-01" });
   assert.deepEqual(recap.places, [{ where: "London", days: 361, away: false }, { where: "Paris", days: 5, away: true }]);
 });
+
+test("what he sold between two skips is in the next one's summary, in none of its sums (B-553)", () => {
+  const line = (date, text, amount) => ({ date, text, amount }), at = (ledger, schedule = {}) => ({ character: { ledger }, schedule });
+  const first = [line("2016-01-08", "Rent", -100)], one = buildRecap({ before: at([]), after: at(first), from: "2016-01-01", to: "2016-01-08" });
+  assert.equal(one.seen, 1); assert.equal(one.money.earlier, undefined);
+  // (A second rent on the same day is a line of its own: how many there were is what counts, not what they say.)
+  const between = [...first, line("2016-01-08", "Sold Night Owl", 180000), line("2016-01-08", "Rent", -100)], schedule = withRecap({}, one);
+  const two = buildRecap({ before: at(between, schedule), after: at([...between, line("2016-01-15", "Tax on what you sold", -54214)], schedule), from: "2016-01-08", to: "2016-01-15" });
+  assert.deepEqual([two.money.in, two.money.out], [0, 54214]);
+  assert.deepEqual(two.money.earlier.lines.map(({ text, amount }) => [text, amount]), [["Sold Night Owl", 180000], ["Rent", -100]]);
+  // Told once, and kept.
+  const kept = withRecap(schedule, two), after = [...between, line("2016-01-15", "Tax on what you sold", -54214)];
+  assert.deepEqual(normalizeSchedule(kept).recaps.at(-1).money.earlier, two.money.earlier);
+  assert.equal(buildRecap({ before: at(after, kept), after: at([...after, line("2016-01-22", "Food", -30)], kept), from: "2016-01-15", to: "2016-01-22" }).money.earlier, undefined);
+});
