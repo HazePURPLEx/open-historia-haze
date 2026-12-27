@@ -13,7 +13,7 @@ import { runnerSaid } from "../../runtime/space/age/people.js";
 import { standsOn } from "../../runtime/space/age/plots.js";
 import { placeSaid } from "../../runtime/space/places.js";
 import { priceOf, waysTo } from "../../runtime/space/program.js";
-import { daysOf, firstSaid, gainSaid, lowerName, peopleSaid, seedOf, whySaid } from "./colonySaid.js";
+import { daysOf, firstSaid, gainSaid, groundOf, lowerName, peopleSaid, whySaid } from "./colonySaid.js";
 import { GreenCard } from "./GreenCard.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./colony.css";
@@ -33,8 +33,8 @@ function Colony({ id, world, colony, player, when, said, wanted, go, map, onTree
   const [mine, setMine] = useState({ at: null, what: wanted }), at = mine.at ?? first?.at ?? -1, stands = colony.plots.find((one) => one.at === at), what = mine.what || (at === first?.at ? first.what : stands ? "" : first?.what || "homes");
   const act = (change, done) => void said.write((was) => { const own = asColony(was, id, date); return own.problem ? own : change(own.world, own.id); }, done), says = useRef(said);
   useEffect(() => { says.current = said; });
-  const onPick = useCallback((next) => { says.current.clear(); setTab("build"); setMine({ at: next, what: "" }); }, [setTab, setMine]), { ground } = map, seed = seedOf(colony), towers = now.stage.rings >= 3, plots = useMemo(() => colony.plots.map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), [colony, date]);
-  useEffect(() => { ground({ seed, plots, free: now.free, pick: at, towers, onPick }); }, [ground, seed, plots, now.free, at, towers, onPick]);
+  const onPick = useCallback((next) => { says.current.clear(); setTab("build"); setMine({ at: next, what: "" }); }, [setTab, setMine]), { ground } = map, { seed, near } = groundOf(colony), towers = now.stage.rings >= 3, plots = useMemo(() => colony.plots.map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), [colony, date]);
+  useEffect(() => { ground({ seed, near, plots, free: now.free, pick: at, towers, onPick }); }, [ground, seed, near, plots, now.free, at, towers, onPick]);
   useEffect(() => () => ground(null), [ground]);
   const tabs = TABS.filter(([key]) => key !== "green" || canGreen(colony.place));
   return <div className="oh-colony">
