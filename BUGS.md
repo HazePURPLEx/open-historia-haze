@@ -50,7 +50,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 - **Scenes:** B-522 (a finish he types; the counts at the end can be put right by hand), B-63 (what his size and powers do in a scene; it waited for the new scene screen, which is in: look first whether it is still so).
 - **Better, not cured:** B-305, B-330, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
 - **For him to try:** B-468 (slow as textures load in Firefox; the scene editor's part is mended, the map was not measured).
-- **Under test:** B-441, and the last of B-532.
+- **Under test:** more of B-530 (corners in long hair over the shoulder).
 
 Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it. **P2** wrong but minor or rare. **P3** cosmetic.
 
@@ -2132,7 +2132,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 ### B-441 · P2 · Somebody the game describes begins in the editor looking like somebody else
 
-**How:** Katya Voronova's page says 6 ft 0, athletic, pale grey eyes, long dark blonde hair tied back. The editor begins her at 172 cm, heavy, with green eyes and brown hair: her look is made from her name alone (`people/anybody.js`). It is so in a scene too. **Open:** his yes, it changes how people look. (Claude M, 26 Dec 10:48)
+**How:** Katya Voronova's page says 6 ft 0, athletic, pale grey eyes, long dark blonde hair tied back. The editor begins her at 172 cm, heavy, with green eyes and brown hair: her look is made from her name alone (`people/anybody.js`). It is so in a scene too. **Mended** in `try/editor` `7f12b4396`, 27 Dec, by choices on the card and never by reading its words (our choice while he slept, to be told to him). It was open: his yes, it changes how people look. (Claude M, 26 Dec 10:48)
 
 ### B-334 · P2 · A lock of her long hair sinks into her top and comes out again as a loose patch
 
@@ -2227,7 +2227,7 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 
 ### B-530 · P2 · Long loose waves bend in a step at the shoulder
 - **How:** "Long loose waves" over any top: the front locks fold over the shoulder in a hard, blocky step. Played in the built game, `try/editor` `3b96c3715`, by a helper; seen again by me on `bc5da1e2a`, usual and heavy.
-- **State:** mended in `try/editor` `5cdb82c7f`, 27 Dec. Claude F, 27 Dec.
+- **State:** better in `try/editor` `5cdb82c7f`: fewer corners in every style. Softer over the shoulder for four straight and shoulder-length styles: `9b7b6cd26`, under test. Some corners are left in the long loose waves. Claude F, 27 Dec.
 
 ### B-531 · P2 · What is under the pencil skirt shows through its front
 - **How:** Shirt tucked into the pencil skirt, heavy, standing: its shape stands out in the cloth. Played in the built game, `try/editor` `3b96c3715`, by a helper; seen again by me on `bc5da1e2a`.
@@ -2235,7 +2235,7 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 
 ### B-532 · P2 · On a heavy body: jacket through the shirt's collar, underwear above a neckline
 - **How:** Shirt with sleeves rolled under the long coat or blazer: two black points by the top button. Blouse, summer, long and cocktail dress: a dark edge above the neckline. Also small: a dark line under the far knee and a ragged rolled cuff, sitting. Played in the built game, `try/editor` `3b96c3715`, by a helper. I couldn't get the first two to show on `bc5da1e2a` on a heavy body of the maker's own, so they may need her shape.
-- **State:** what shows above necklines and at the collar is mended in `try/editor` `5cdb82c7f`; the cuff and the lapels are under test, 27 Dec. Claude F, 27 Dec.
+- **State:** what shows above necklines and at the collar was mended in `try/editor` `5cdb82c7f`, the cuff and the lapels in `7f12b4396`, 27 Dec. Left: a thin dark line where the collar of his long coat ends on his left shoulder. Claude F, 27 Dec.
 - **More,** 27 Dec: what shows above the neckline is the black crop top the game gave her to wear underneath, from her name. The points at the collar are probably the same, not proved. Try it with "Crop top and shorts" on, on any body.
 
 ### B-533 · P2 · Patterns on the skin stop at the neck with a ready-made head
