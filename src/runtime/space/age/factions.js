@@ -122,6 +122,9 @@ export const reasonsOf = (world, one, date) => {
 };
 export const headsFor = (world, one, date) => Math.max(0, Math.min(100, reasonsOf(world, one, date).reduce((sum, { worth }) => sum + worth, DIAL.thinks)));
 
+/** Two of his colonies wanted the same find (surprises.js): what the people of one think of him for it, where they speak for themselves: "given" it, "shared" it or "lost" it. */
+export const withArgued = (world, key, how, date) => { const one = factionAt(world, key); return one && !one.left ? put(world, one.id, ({ mood }) => ({ mood: Math.max(0, Math.min(100, mood + DIAL.argued[how])) }), date) : world; };
+
 // --- What they ask for, and his answers -------------------------------------------------------------------------------------------------------------
 const percent = (part) => `${Math.round(part * 100)}%`, bound = (mood) => Math.max(0, Math.min(100, mood));
 const put = (world, id, change, pressed = "") => (pressed ? withAgeOn : (now, _date, how) => withAge(now, how))(world, pressed, (age) => ({ factions: list(age.factions).map((raw) => { const one = raw?.id === id && factionsIn(age).find((each) => each.id === id); return one ? tidyFaction({ ...one, ...change(one) }) : raw; }) }));

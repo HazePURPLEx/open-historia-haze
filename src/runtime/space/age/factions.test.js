@@ -125,6 +125,10 @@ test("a leader from among them: one who grew up there governs instead, and then 
   assert.ok(governorAt(start, "mars").ai); assert.match(governorAt(led, "mars").run, /^local:/); assert.ok(headsFor(led, one(led), DAY) > headsFor(start, one(start), DAY));
   const local = withGovernor(start, "mars", governorAt(led, "mars").run, { date: DAY }).world, asks = { ...one(local), wants: "", has: ["earth", "laws", "alone"], fed: DAY }; assert.equal(nextWish(local, asks, DAY), null); assert.equal(nextWish(start, asks, DAY).key, "lead");
 });
+test("a find two of his colonies want: the one who speaks for itself thinks better of him for getting it, and worse for losing it", () => {
+  const { world } = city(), two = withColony(faction(world), { name: "Tharsis", place: "mars", people: 900 }, "2028-01-01"), find = { id: "rich:x", kind: "rich", on: DAY, about: "colony-1", name: "Ares", other: { id: two.id, name: "Tharsis" }, find: "gold" }, start = withAge(two.world, () => ({ choices: { open: [find] } })), mood = (answer) => one(withChoice(start, HIM, "rich:x", answer, { date: DAY }).world).mood;
+  assert.deepEqual(["colony-1", "share", two.id].map(mood), [60 + DIAL.argued.given, 60 + DIAL.argued.shared, 60 + DIAL.argued.lost]);
+});
 test("a present once a year; a company and a group pay by themselves", () => {
   const { world } = city(), start = faction(world), gift = withGift(start, HIM, "faction-1", { date: DAY }); assert.equal(one(gift.world).mood, 60 + DIAL.gift); assert.ok(withGift(gift.world, HIM, "faction-1", { date: "2030-06-01" }).problem); assert.equal(giftFor(gift.world, one(gift.world), "2031-01-02").from, "");
   const both = faction(faction(game(), { kind: "company", name: "The Moon Carriers", of: ["moon"], since: "2020-01-20" }), { kind: "countries", name: "The Tycho Pact", of: ["Japan", "India"], since: "2028-01-20" }), rows = monthOfAge(both, DAY).filter((row) => row.faction); assert.equal(rows.length, 2); assert.equal(rows[1].amount, 18e6); assert.equal(monthOfFaction(both, one(both), DAY), rows[0].amount);

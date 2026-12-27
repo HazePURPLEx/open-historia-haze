@@ -25,6 +25,7 @@ import { asksFor, billOf, bornIn, coverFor, districtMetal, flowOf, heldBy, lacks
 import { canGreen, giftsAt } from "./green.js";
 import { shipsAt } from "./fleets.js";
 import { shareSold } from "./market.js";
+import { lessBy, moreBy } from "./gains.js";
 import { besidePlot, isPlot, plotsWithin, standsOn } from "./plots.js";
 import { CALLINGS, colonyBy, colonyRow, coloniesOf, doesOf, mayChoose, plotOn, soldiersOf, stageOf, STAGES, standing, TOWN } from "./standing.js";
 import { goodAt, LINES } from "./lines.js";
@@ -68,7 +69,7 @@ const fullsOf = (world, date) => { const kept = fulls.get(world); if (kept?.date
 export const moneyOf = (world, colony, date) => {
   const full = fullOf(world, colony, date);
   let others = 0; for (const [id, one] of fullsOf(world, date)) if (id !== colony.id) others += one;
-  const made = full * shareSold(others + full, "goods");
+  const made = full * shareSold(others + full, "goods") * moreBy(world, "colonyMoney", month1(date));
   // (What it lacks of food, metal and fuel comes from the Earth, economy.js. What whoever lives there leaves him of the money, and nothing to pay where they rule themselves: theirs.js.)
   return { makes: made * bringsAt(world, colony.id, date), costs: billOf(world, colony, date) };
 };
@@ -106,7 +107,7 @@ export const metalOfDistrict = (world, colony, date) => metalFor(world, starAt(c
 export const priceOfDistrict = (world, colony, what, date) => two(bareOf(world, colony, what, date) + metalOfDistrict(world, colony, date).price);
 const bareOf = (world, colony, what, date) => {
   const stage = stageOf(colony.people), gifts = giftsAt(world, colony.place, date), mines = doesOf(colony, "mine", date);
-  return (PRICE[what] * stage.price * makes(world) * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * gifts.build) / (1 + 0.15 * mines) + (stage.key === "camp" ? lift(world, colony.place, 1, date) : 0);
+  return (PRICE[what] * stage.price * makes(world) * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * gifts.build * lessBy(world, "aloft", date)) / (1 + 0.15 * mines) + (stage.key === "camp" ? lift(world, colony.place, 1, date) : 0);
 };
 // The day one begun on a day is ready. A camp's comes from the Earth, on the next ship; from an outpost on it is made there. With a Builder at that world
 // it takes half as long.
