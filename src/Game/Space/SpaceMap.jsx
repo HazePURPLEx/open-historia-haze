@@ -29,7 +29,7 @@ import { useOwnerColour } from "../Map/useOwnerColour.js";
 import { useOwnerFlag } from "../Map/useOwnerFlag.js";
 import { showEventOnTimeline } from "../GameUI/turnReveal.js";
 import { FoldButton, FoldedStrip } from "../GameUI/window/Fold.jsx";
-import { useFolded } from "../GameUI/window/folded.js";
+import { setFolded, useFolded } from "../GameUI/window/folded.js";
 import { useEscape } from "../GameUI/useEscape.js";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { CountriesCard, CountriesPage } from "./CountriesPage.jsx";
@@ -112,6 +112,8 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   // --- Going somewhere: the card at once, and the map after it
   const go = useCallback((place, pick, more) => {
     const { world: its, at: was } = latest.current, to = partOf(its, wordsOf(place, pick, more)), next = { ...was, form: "", ...to }; setAt(next); now.current = next;
+    // (A page he asked for, or something he is to do there, is what he wants to see: the card opens for it. A place alone leaves it folded.)
+    if (to.page || to.form || to.pick) setFolded(false);
     if (["level", "place", "star", "spot"].some((one) => one in to) || to.region) { see(null, { stay: true }); zoom.current?.to(viewOf(next)); }
   }, [see]);
   const onTree = useCallback((tech = "") => go({ page: "research", pick: tech }), [go]), onOthers = useCallback((land = "") => go({ page: "countries", pick: land }), [go]), onFactions = useCallback((who = "") => go({ page: "factions", pick: who }), [go]);
@@ -144,7 +146,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   useLayoutEffect(() => { latest.current = { ...latest.current, world, date, at, ground, onClose, shows, rise: latest.current?.rise ?? wantedSpace()?.rise ?? null }; zoom.current?.show(shows); });
   // The middle of the map is the middle of what is not covered: so it is wider than the window, by as much as the card covers.
   useLayoutEffect(() => {
-    const fit = () => { const wide = window.innerWidth, its = card.current?.getBoundingClientRect(), from = events ? Math.min(37.5 * 16, Math.max(27 * 16, wide * 0.34)) + 12 : 0, to = its && wide > 760 ? its.left : wide, middle = (from + to) / 2, half = Math.max(middle, wide - middle); setFree((was) => (was.left === middle - half && was.width === half * 2 ? was : { left: middle - half, width: half * 2 })); };
+    const fit = () => { const wide = window.innerWidth, its = card.current?.getBoundingClientRect(), from = events ? Math.min(37.5 * 16, Math.max(27 * 16, wide * 0.34)) + 12 : 0, to = its && wide > 760 ? ("folded" in card.current.dataset ? its.right : its.left) : wide, middle = (from + to) / 2, half = Math.max(middle, wide - middle); setFree((was) => (was.left === middle - half && was.width === half * 2 ? was : { left: middle - half, width: half * 2 })); };
     fit(); const watch = new ResizeObserver(fit); if (card.current) watch.observe(card.current); window.addEventListener("resize", fit); return () => { watch.disconnect(); window.removeEventListener("resize", fit); };
   }, [drawer, events]);
   // (From its top, or from the part of it he was sent to: `at.form`, what he is to do there, open already.)

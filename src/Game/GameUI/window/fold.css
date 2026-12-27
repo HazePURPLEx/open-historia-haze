@@ -1,6 +1,8 @@
 /*! Open Historia — folding the card at the right of the map. AGPL-3.0-or-later. */
 .oh-flat .oh-fold, .oh-space-map > aside .oh-fold { align-items: center; background: none; border: 0; border-radius: 10px; color: inherit; cursor: pointer; display: flex; height: 44px; justify-content: center; min-height: 0; padding: 0; position: absolute; width: 44px; }
 .oh-flat .oh-fold { right: 56px; top: 12px; }
+/* (A card with nothing to close has it in the corner.) */
+.oh-flat .oh-flat-card:not(:has(.oh-flat-close)) .oh-fold { right: 12px; }
 .oh-space-map > aside .oh-fold { height: 2.3rem; right: .7rem; top: 1rem; width: 2.3rem; }
 .oh-flat .oh-fold:hover, .oh-space-map > aside .oh-fold:hover { background: rgba(244, 241, 234, .1); }
 .oh-fold i { background: currentColor; border-radius: 1px; height: 2px; width: 15px; }
