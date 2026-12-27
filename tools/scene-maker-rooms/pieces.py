@@ -36,6 +36,7 @@ def throw(x):
     return m
 def sofa(): return of(seating(2.10, 2, [(-.80, .60, .02, 24, 68, "#b8774d"), (.70, .585, .03, -20, 66, CREAM)]), throw(1.135))
 def armchair(): return seating(.60, 1, [(.0, .59, .0, 9, 70, RUST)])
+LOOSE = {"sofa": ["#b8774d", CREAM], "armchair": [RUST]}  # the colours of their loose cushions, which give way inside whoever sits in them (js/stage/sitters.js)
 PLAIN = "#b3ada4"
 def block(wide, deep, high): return box([0, high / 2, 0], [wide, high, deep], "solid", PLAIN, .018, 3, bend=lambda p: p)   # (a seat in Plain, as plain as the place)
 def pouf():

@@ -51,3 +51,7 @@ test("the 3D globe is left as it was", () => {
   assert.deepEqual(cameraMaxBounds({ customBg: { kind: "image", bounds }, noWrap: true, globe: true }), [[-Infinity, -MERCATOR_MAX_LAT], [Infinity, MERCATOR_MAX_LAT]]);
   assert.deepEqual(cameraMaxBounds({ globe: true, noWrap: true }), [[-Infinity, -80], [Infinity, 85]]);
 });
+
+test("on the Moon and Mars the camera reaches the poles, where the bases stand", () => {
+  assert.deepEqual(cameraMaxBounds({ away: true }), [[-Infinity, -MERCATOR_MAX_LAT], [Infinity, MERCATOR_MAX_LAT]]);
+});

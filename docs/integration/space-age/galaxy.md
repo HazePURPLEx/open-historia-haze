@@ -36,7 +36,6 @@ The Eagle, once reached, is why it is a little quicker than the plan. A year in 
 - `stars.js`: a star in a region is a star like any other, so roads, Arks, colonies, gates and worlds work out there with nothing changed in them.
 - `Game/Space/galaxy/`: the page. `PoliticalMap/store.js`: when the map mode is there, and which one a game opens on (kept on the device with the game's other map choices).
 - `Game/Space/stars/`: one far star by itself, and Nova Prime's star at the edge, only for whoever knows the way.
-- Mended on the way: the Space screen could open on the planets, whatever had been pressed, when its first drawing was dropped halfway (`openSpace.js`).
 
 ## What was chosen (first guesses: say if you want them otherwise)
 - **Money:** a full region brings £10bn a month, a quarter more with somebody in charge. All 480 full and the centre reached: £9.6tn a month, before tax.
