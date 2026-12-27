@@ -37,9 +37,9 @@ They stand in `AGENTS.md` on `try/editor`, and win over everything here. Those t
 - **It is a PC game.** No phone work. English only.
 
 ## 4. Where things stand
-**In the test version, `try/editor` and `test-client`: `b8848df6d`, 27 Dec 21:41.** What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
+**In the test version, `try/editor` and `test-client`: `031d5c322`, 27 Dec 22:03.** What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
 
-**Coming next, not joined yet** (the owner asked for these on the evening of 27 December; Claude F checks them on `claude/project-thread-n5ytme`): an interface size setting (`05a045efc`, checked; held until the owner says whether Ctrl + and - may move in round steps); the built-in rules shown and changeable on the scenario's Rules & AI page. **Claude G:** nothing but the looks of the great works, once the owner has seen the pictures. **Claude E:** new hair, coats and make-up for Seraphina, Sophie and Valeria (`77a7d5224`, the owner's yes at 20:55 and 21:25), next in line.
+**Coming next, not joined yet** (the owner asked for these on the evening of 27 December; Claude F checks them on `claude/project-thread-n5ytme`): an interface size setting (`80c6ce9ef`; Ctrl + and - keep the steps they had; being tested as round 12); the built-in rules shown and changeable on the scenario's Rules & AI page. **Claude G:** the new looks of the twelve great works (`805041172`, the owner's yes at 21:55; also round 12).
 
 **Still to come from the managers:** this page says so when it is in. Till then see section 2 of [BOARD.md](BOARD.md).
 
