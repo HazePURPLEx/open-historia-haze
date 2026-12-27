@@ -78,7 +78,9 @@ const comingUp = (world, day, monthly) => {
     const homes = homesOf(world, day).filter((one) => one.place !== "orbit" && diffGameDays(one.since, day) >= DIG_FIRST);
     if (homes.length && (!last || diffGameDays(last, day) >= DIG_EVERY)) {
       const home = homes[pickOf(`dig ${day}`, homes.length)], kinds = going(world).length ? [["room", "money"], ["money", "mind"], ["mind", "room"]][pickOf(`kinds ${day}`, 3)] : ["room", "money"];
-      const finds = kinds.map((gives) => { const keys = Object.keys(FINDS).filter((key) => FINDS[key].gives === gives); return keys[pickOf(`${gives} ${day} ${home.id}`, keys.length)]; });
+      // (Never one they have made there already, while there is another of its kind: dug, or still to be dug.)
+      const here = [home.id, colonyBy(world, home.id)?.base], had = new Set([...age.told.filter((row) => row.what === "dug" && here.includes(row.id)), ...choicesIn(age).later.filter((row) => here.includes(row.about))].map((row) => row.find));
+      const finds = kinds.map((gives) => { const all = Object.keys(FINDS).filter((key) => FINDS[key].gives === gives), fresh = all.filter((key) => !had.has(key)), keys = fresh.length ? fresh : all; return keys[pickOf(`${gives} ${day} ${home.id}`, keys.length)]; });
       all.push({ id: `dig:${day}:${home.id}`, kind: "dig", on: day, about: home.id, name: home.name, finds });
     }
   }

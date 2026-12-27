@@ -51,6 +51,8 @@ test("his first district on a base makes a colony of it, and Domes make one of e
   assert.deepEqual(coloniesOf(once.world).map((one) => one.name), ["Red Hill", "Late"]); assert.deepEqual(daily.world.hisSpace, once.world.hisSpace); assert.deepEqual([daily.in, daily.out], [once.in, once.out]);
   assert.ok(once.ofAge.some((row) => row.what === "colony" && row.on === "2030-03-10")); assert.ok(spaceChanged(null, once.world, { from: DAY, to: "2031-01-01" }).some((line) => /Red Hill, on Mars, is a colony now/.test(line)));
   assert.equal(readyToCarry(once.world, "2031-01-01").length, 0);
+  // (One that lands and is a colony the same day: that it stands there is said first.)
+  const said = spaceChanged(null, once.world, { from: DAY, to: "2031-01-01" }), stands = said.findIndex((line) => line.startsWith("Late is standing on")); assert.ok(stands >= 0); assert.match(said[stands + 1], /^Late, on Mars, is a colony now/);
 });
 
 test("a district does a quarter more beside what it likes, beside Power and on the right ground, and double where the colony is for it; never less", () => {

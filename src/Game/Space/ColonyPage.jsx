@@ -99,7 +99,7 @@ function People({ world, colony, player, date, now, said, act }) {
       <p className="oh-space-under">Parks bring more people, and farms more children.</p>
       {colony.coming.map((one, n) => <p key={`${one.on}:${n}`} className="oh-space-under">{peopleSaid(one.people)}, there on <span data-no-translate="">{daySaid(one.on)}</span></p>)}
       {go && <div className="oh-colony-list">{[10, SHIPLOAD].map((many) => { const price = priceOf.people(world, colony.place, many, date), poor = Number.isFinite(holds) && holds !== null && holds < price; return <button type="button" className="oh-win-row" key={many} disabled={said.busy || poor} onClick={() => act((was, own) => withSettlers(was, player, { colony: own, many }, { date }))}><span>Send {many} people<i>There on <span data-no-translate="">{daySaid(go.arrives)}</span></i></span><em>{moneySaid(price)}</em></button>; })}</div>}
-      {go && left - coming < 10 && left > 0 && <p className="oh-space-under">There are homes for {Math.max(0, left - coming).toLocaleString("en-GB")} more. Nobody is turned away, but they live close together.</p>}
+      {go && left - coming < 10 && left > 0 && <p className="oh-space-under">{left > coming ? <>There are homes for {(left - coming).toLocaleString("en-GB")} more. Nobody is turned away, but they live close together.</> : <>Those on their way take the last homes. Nobody is turned away, but they live close together.</>}</p>}
     </article>
     <article>
       <small>Who runs it</small>

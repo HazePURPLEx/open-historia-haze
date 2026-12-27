@@ -50,6 +50,9 @@
 .oh-space.oh-win .oh-win-row { min-height: 2.8rem; padding: .45rem 0; text-align: left; width: 100%; }
 .oh-space .oh-win-row > span { flex: 1; }
 .oh-space .oh-win-row i { color: var(--soft); display: block; font-size: .82rem; font-style: normal; line-height: 1.35; }
+/* (A find with what it is worth under it: side by side, the longer ones ran out of the window.) */
+.oh-space.oh-win .oh-space-find { align-items: stretch; flex-direction: column; gap: .1rem; }
+.oh-space.oh-win .oh-space-find > em { text-align: left; }
 .oh-space .oh-space-trip { background: transparent; border: none; border-top: 1px solid var(--line); color: var(--ink); cursor: pointer; display: grid; font: inherit; font-size: .95rem; font-weight: 700; gap: .1rem; padding: .6rem 0 .7rem; text-align: left; width: 100%; }
 .oh-space .oh-space-trip:first-of-type { border-top: none; }
 .oh-space-trip[aria-pressed=true] > span, .oh-space-trip:hover > span { color: var(--gold); }

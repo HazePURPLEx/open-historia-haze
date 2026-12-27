@@ -1,7 +1,7 @@
 /*! Open Historia — what happened up there in some days, the biggest first © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The one order of it, for all who tell it: the card after a skip (whatChanged.js) and its picture, the line the story and his Advisor have
 // (spaceLine.js), and Rostra (posts.js). What came about is on the record already: here it is only read. Pure.
-import { hasSpace } from "../atWork.js";
+import { hasSpace, normalizeSpace } from "../atWork.js";
 import { PLACES } from "../places.js";
 import { happened, saidOf } from "../program.js";
 import { ageOf } from "./record.js";
@@ -16,5 +16,12 @@ export const bigFirst = (world, { from = "", to = "" } = {}) => (hasSpace(world)
   ...happened(world, from, to).filter((row) => row.what !== "back").map((row) => ({ on: row.date, what: row.what, id: row.id, place: row.place, says: saidOf(row), size: CRAFT[row.what] + PLACES[row.place].hard / 100, craft: row.kind })),
   ...ageOf(world).told.filter((row) => row.says && (!from || row.on > from) && row.on <= to).map((row) => ({ ...row, size: sizeOf(row) })),
 ].sort((a, b) => b.size - a.size || (a.on < b.on ? 1 : a.on > b.on ? -1 : 0)) : []);
-// For the card after a skip.
-export const spaceChanged = (_before, after, { from = "", to = "" } = {}) => bigFirst(after, { from, to }).map((row) => `${row.says}.`);
+// For the card after a skip. (A base that stands there and is a colony in the same days: that it stands there comes first, the colony at once after it.)
+export const spaceChanged = (_before, after, { from = "", to = "" } = {}) => {
+  const rows = bigFirst(after, { from, to }), bases = rows.length ? normalizeSpace(after.hisSpace).bases : [];
+  for (const colony of rows.filter((row) => row.what === "colony")) {
+    const base = bases.find((one) => one.colony === colony.id), stands = base ? rows.findIndex((row) => row.what === "founded" && row.id === base.id) : -1, at = rows.indexOf(colony);
+    if (stands > at) rows.splice(at, 0, ...rows.splice(stands, 1));
+  }
+  return rows.map((row) => `${row.says}.`);
+};
