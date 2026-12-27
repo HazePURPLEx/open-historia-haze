@@ -1712,7 +1712,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       if (part > 0 && part < found.stake) {
         const left = Math.round((found.stake - part) * 100) / 100, seller = holderOf(c, found), line = `Sold ${part}% of ${found.name}`;
         c = { ...c, businesses: records.map((record) => (record === found ? normalizeBusiness({ ...record, stake: left }) : record)) };
-        if (price && seller) c = withIdentityMoney(c, seller.name, price, { date, text: `${line} for ${money(price)}` }).character;
+        if (price && seller) c = withIdentityMoney(c, seller.name, price, { date, text: `${line}, ${money(price)}` }).character;
         else if (price) { delta += price; c = withLedger(c, { date, text: line, amount: price }); }
         else warn(`${found.name}: ${part}% sold with no price given, so his Fortune is unchanged`);
         notes.push(`${part}% of ${found.name} sold, ${left}% still his`);
