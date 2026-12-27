@@ -17,6 +17,7 @@ import { DickTab } from "./dickTab.jsx";
 import { MirrorTab } from "./sophieTab.jsx";
 import { MirrorsTab } from "./mirrorsTab.jsx";
 import { YearsTab } from "./lives/YearsTab.jsx";
+import { StorySoFar } from "./you/StorySoFar.jsx";
 import { futureKnowledgeOf } from "../../runtime/foresight.js";
 import { ArchitectWomen, ParagonWomen, WarlordWomen } from "./threeForms.jsx";
 import { ShadowLedgerTab } from "./shadowLedgerTab.jsx";
@@ -534,6 +535,7 @@ export const SheetScreen = ({ which, onClose }) => {
               }} />)}
         {tab === "overview" && <CharacterHeader name={game.country} sheet={sheet} person={person} home={shownHome} date={game.gameDate} fortune={fortune} fmt={fmt} onMoney={() => openTab("wealth")}>{editOwn}</CharacterHeader>}
         {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} year={year} posts={posts} />}
+        {tab === "story" && <StorySoFar fmt={fmt} onClose={onClose} />}
         {tab === "wealth" && (<>
           {wornIdentity(sheet) ? <div style={{ ...card, border: "1px solid rgba(245,158,11,0.45)", color: "#fde68a", fontSize: "0.92rem" }}>{`You are ${wornIdentity(sheet).name} now: what you buy, spend and earn goes to him. His money and gear are under Who you are.`}</div> : null}
           {/* What he is worth in all (character.js netWorthOf): his Fortune, his share of his businesses, his possessions. */}

@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/you/StorySoFar.jsx, runtime/storySoFar.js (docs/integration/story-so-far/).
+  {
+    id: "2026-12-story-so-far",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [
+      {
+        title: "Your story so far",
+        items: [
+          "Your whole campaign has a page of its own now. Open You and press Your story so far.",
+          "It goes back month by month: who you met and married, the work you took, the votes you won, your businesses, wars, finds and first rockets.",
+          "Press any line to go to that person, company or place. Back brings you to the same line.",
+          "Show only people, work and money, power, science and space, or the world.",
+          "It works on the campaign you already have.",
+        ],
+      },
+    ],
+  },
   // The space age (runtime/space/age/, Game/Space/; docs/integration/space-age/build.md). It grows a stage at a time: each part adds its own page.
   {
     id: "2026-12-space-age",
@@ -430,6 +448,7 @@ const NEW_UPDATES = [
         "In a hug, tops and dresses stay whole at the back under the hand that holds her.",
         "The back of a man's long coat no longer shows a ragged edge when he sits down.",
         "Long hair lies over hoods, roll necks and shirt collars instead of going through them, also when they turn their head. The dark patches in long hair on the whole heads are gone.",
+        "Long and shoulder-length hair falls softly over the shoulder, instead of bending in a hard step.",
         "Sitting at the end of the sofa in a skirt, a dress or a dressing gown, you no longer see the cushion through them.",
         "Sitting down in a long coat or a dressing gown over a dress, the cloth lies neatly over the lap and the seat, and a hand no longer tears the hem of a skirt.",
         "A man's vest fits round the arms when he lifts them, and legs are whole under a wide skirt seen from below.",
@@ -437,7 +456,7 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // SceneMaker/js/people/expressions.js, move/play.js, move/ready.js (docs/integration/small-scene-faults/report.md).
+  // SceneMaker/js/people/expressions.js, move/play.js, move/ready.js (docs/integration/small-scene-faults/report.md); page/page.js, folk.js, stage/stage.js (docs/integration/editor-small-faults/report.md).
   {
     id: "2026-12-tidier-scenes",
     kind: "minor",
@@ -448,6 +467,12 @@ const NEW_UPDATES = [
         "Open mouths and smiles look right close up: the inside of the mouth is dark, the back teeth keep their shape, and nothing pokes through under the chin.",
         "When two people walk close together to somewhere new, they draw apart a little on the way, so their legs hardly touch.",
         "On the sofa in Talk, her far arm is whole. It used to sink into the cushions at the elbow.",
+        "Save somebody in Edit how they look and their face becomes their small picture everywhere their letters stood. A photo you have put on them stays.",
+        "In the scene editor, Surprise me keeps the view you chose, and People shows the whole person, hat and all.",
+        "A scene you leave unfinished shows a picture of it in Your scenes.",
+        "Going close in the scene editor, you no longer end up inside an armchair or the sofa.",
+        "On Edit of a person's page, choose their height, build, eyes, hair and hair colour, and they look like that in 3D until you save a look of your own for them.",
+        "Describe her, or him, in Edit how they look opens with what their card says. Press Generate, or change it first.",
       ],
     }],
   },
@@ -470,6 +495,10 @@ const NEW_UPDATES = [
         "Glasses sit where they should on every face, men's and women's: on the nose, close to the eyes and over the ears. Sunglasses are dark on the whole heads now, and clear glass is clear.",
         "Roll necks end below the chin on women with a whole head.",
         "Two people with whole heads look at each other now: when they talk or stand close their eyes meet, go to the other's lips, and glance away for a moment.",
+        "Hair looks more like hair: buzz cuts and fades are full, hairlines are soft, fair and grey hair has fine strands, and none goes missing over bare shoulders.",
+        "Clothes fit fuller bodies better: skirts, dresses and loose tops hang straight down from a belly, shorts stay whole when somebody sits, and belts, lapels and pockets lie on the cloth.",
+        "Mouths open now on every whole head, mixed faces too: they talk, laugh and kiss with their lips apart, and their eyes narrow a little in a laugh.",
+        "Patterns on the skin, such as freckles, spots, stripes and scales, run on over the neck and the face of a whole head now, instead of stopping at the neck.",
         "The scene editor stays quick however long you use it, and Surprise me brings somebody new in about half the time.",
         "On a phone, the scene editor's messages stand lower, so they no longer cover the face of whoever you are making.",
       ],

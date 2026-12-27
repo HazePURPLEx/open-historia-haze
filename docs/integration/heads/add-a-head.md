@@ -59,6 +59,7 @@ It writes the five files in `public/scene-maker/assets/people/`, the head's line
 | A white fleck that shines in an ear | `ears`, 10 to 30 (Jade has 30) |
 | The editor's make-up beside the lips or the lids: `python3 rims.py --look out.jpg <key>` draws the edges it found | `lips`, 4, 6 or 12 numbers: the top of `rims.py` says which ([make-up](make-up.md)) |
 | The eyes, looking aside: `python3 sight.py --look out.jpg <key>` draws them to both sides, up and down | nothing to set; after `rims.py` run `sight.py <key>` again ([eyes](eyes.md)) |
+| The mouth, open: `node --test src/SceneMaker/js/people/mouth.test.js`, and a talk and a kiss in the scene editor | nothing to set; it goes by the lips' edges, so mend those with `lips` ([mouths](mouths.md)) |
 | The face against his picture: skin, brows, lines, how broad the neck is | `tone`, `size` |
 | Our hair on it: two or three styles, short and long | tell Claude E |
 | Scenes: talk, hug, kiss, head turned | the neck join is `fitHead` in `people/heads.js`: tell the thread that keeps it |

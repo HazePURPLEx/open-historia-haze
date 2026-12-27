@@ -2,6 +2,7 @@
 // Fetched when it is pressed (editLook.jsx), and not before: it brings the maker's own words with it.
 import React from "react";
 import { himAsSaid } from "../../runtime/figureMatch.js";
+import { firstLook } from "../../runtime/firstLook.js";
 import { aloneIn } from "../../runtime/lookAlone.js";
 import { madeLists } from "../../runtime/makerKeep.js";
 import { portraitIn } from "../../runtime/personPhotos.js";
@@ -36,6 +37,8 @@ function LooksWindow({ name, who, you, made, world, date, born = "", origin = ""
     // A man nobody has made yet looks as his name gives him, as a woman does (people/anybody.js), and not like the man of the ready scenes.
     // (Himself as "Body and looks" says, and his name gives only the rest.)
     if (who === "him" && !Object.keys(one.him.look).length && !Object.keys(one.him.shape).length) Object.assign(one.him, sheet ? himAsSaid(sheet, name, date) : anybody("him", name, { age: ageOf(name), from: ageOf.from(name) }));
+    // (With what he chose on his card, where he has saved no look for him. Hers is on her already: sceneMoves.js looksOf.)
+    if (who === "him" && !sheet && !madeFor(made, name, "him")) Object.assign(one.him, firstLook({ shape: one.him.shape, look: one.him.look }, ageOf.figure(name), "him"));
     return aloneIn(one, who);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as it was when he pressed: a save in there must not begin it again
   }, []);

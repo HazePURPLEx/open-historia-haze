@@ -8,8 +8,8 @@ export const LOOKS_LIKE = {
   warm: F({ smile: .62, cheek: .72, narrow: .42, browUp: .12, browIn: .14 }), amused: F({ smile: .26, smirk: .62, browL: .5, narrow: .24 }), worried: F({ browIn: .8, frown: .35, press: .2, down: .28, stare: .14 }), cross: F({ frown: 1, narrow: .5, press: .35, down: .3 }),
 };
 const between = (a, b, v) => soft((v - a) / (b - a));
-// One of his ready-made heads is all one piece and its mouth never opens; a mouth that opened against it would look wrong, so with one of them on, both stay shut through a kiss. (Asked anew each time: it can be put on or taken off while they play.)
-export const lipsStayShut = (pair) => Boolean(pair.b?.[0].person?.whole || pair.b?.[1].person?.whole);
+// Most of his ready-made heads are all one piece and their mouths never open; a mouth that opened against one would look wrong, so with one of them on, both stay shut through a kiss. (Asked anew each time: it can be put on or taken off while they play.)
+export const lipsStayShut = (pair) => Boolean(pair.b?.some(({ person }) => person?.whole && !person.whole.opens));
 // `p`, `q`: two looks and how far from one to the other (brows and lids go first, the mouth comes after); `live`: { talk, laugh, blink, kiss: { w, style, str, beat, turn }, glance: [x, y] }, all of them already worked out.
 export const faceInto = (out, p, q, u, pMuch, qMuch, pair, i, live) => {
   const A = LOOKS_LIKE[p] || LOOKS_LIKE.calm, B = LOOKS_LIKE[q] || LOOKS_LIKE.calm, first = clamp(u * 1.18, 0, 1), then = clamp(u * 1.18 - .18, 0, 1); for (const k of KEYS) out[k] = mix(A[k] * pMuch, B[k] * qMuch, BROWS.has(k) ? first : then); let shut = mix(A.blink * pMuch, B.blink * qMuch, u), wink = mix((A.blinkL || 0) * pMuch, (B.blinkL || 0) * qMuch, u);

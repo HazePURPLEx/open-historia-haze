@@ -119,7 +119,8 @@ class Fit:
     def sleeve_cut(s,P,end):
         f=np.full(len(P),9.)
         for k in 'LR':
-            t,d=s.along(P,s.arm[k]); a=sample(s.f['arm'+k],P); q=sample(s.f['torso'],P); m=(d<.17)&((a<q)|((t>.55)&(a<q+.03)))&((np.abs(P[:,0])>.33)|(P[:,1]>s.waisty+.10)); f=np.where(m&(np.sign(P[:,0])==(1 if k=='L' else -1)),np.minimum(f,(end-t)*np.linalg.norm(s.arm[k][1]-s.arm[k][0])),f)
+            t,d=s.along(P,s.arm[k]); a=sample(s.f['arm'+k],P); q=sample(s.f['torso'],P); m=(d<.17)&((a<q)|((t>.55)&(a<q+.03)))&((np.abs(P[:,0])>.33)|(P[:,1]>s.waisty+.10)|((np.abs(P[:,0])>.25)&(d<.075)&(a<q-.02)))   # (not the hips of what is cut wide; but the inside of an elbow, or a rolled sleeve keeps a tongue there)
+            f=np.where(m&(np.sign(P[:,0])==(1 if k=='L' else -1)),np.minimum(f,(end-t)*np.linalg.norm(s.arm[k][1]-s.arm[k][0])),f)
         return f
     def armhole(s,P,inset=.0,tilt=22,lean=0):
         """above 0 on the sleeve's side"""

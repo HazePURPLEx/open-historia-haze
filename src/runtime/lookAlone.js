@@ -27,9 +27,17 @@ export const canEditLook = (world, name, date, { born = "" } = {}) => {
 export const canEditOwnLook = (born, date) => { const age = ownAge(born, date); return { shown: age === null || age >= 18, ready: age !== null && age >= 18, why: age === null ? OWN_AGE_FIRST : "" }; };
 
 const madeOf = (one) => { try { return typeof one?.what === "string" ? JSON.parse(one.what) : one?.what || null; } catch { return null; } };
+const savedAs = (made, name) => list(made).map(madeOf).find((what) => (what?.who === "her" || what?.who === "him") && fold(what.npc) && fold(what.npc) === fold(name));
+// Whether he has saved a look for them.
+export const hasOwnLook = (made, name) => Boolean(savedAs(made, name));
+// How his records describe somebody, in their own words: what "Describe her" in the maker opens with. "" where they say nothing.
+export const describedOnCard = (world, name) => {
+  const own = (rows) => list(rows).find((one) => fold(one?.name) && fold(one.name) === fold(name))?.looks, home = world?.household;
+  return String(own(home?.profiles) || own(home?.girlfriends) || own(home?.brides) || "").replace(/\s+/g, " ").trim();
+};
 // Which of the two they are drawn as: as he made them before; "her" for a woman who is his by the records; one of the six suppliers as they are; else "" and he is asked.
 export const drawnAs = (made, name, { hers = false } = {}) => {
-  const was = list(made).map(madeOf).find((what) => (what?.who === "her" || what?.who === "him") && fold(what.npc) && fold(what.npc) === fold(name));
+  const was = savedAs(made, name);
   return was?.who || (hers ? "her" : "") || supplierNamed(name)?.who || "";
 };
 // What the maker begins with (sceneMoves.js hereNow gives how they look): only them.
