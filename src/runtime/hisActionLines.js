@@ -58,10 +58,10 @@ const partsOf = (line) => {
   const [, tag = "", kind = "", op = ""] = head.match(/^\[([A-Z]+)\]\s*([a-z]*)\s*([a-z]*)/i) || [];
   return { tag, kind: kind.toLowerCase(), op: op.toLowerCase(), ...Object.fromEntries(parts.map(fieldOf).filter(Boolean).map(({ key, value }) => [`_${key}`, value])) };
 };
-// A sum as it is written: "5,000", "£5k", "1.2 million", "-900".
+// A sum as it is written: "5,000", "£5k", "1.2 million", "-900"; "£500 more" is 500 (its "m" was a million).
 const SCALE = Object.freeze({ k: 1e3, thousand: 1e3, m: 1e6, mn: 1e6, million: 1e6, b: 1e9, bn: 1e9, billion: 1e9 });
 export const sumIn = (value) => {
-  const found = String(value ?? "").toLowerCase().replace(/[,\s]/g, "").match(/([+-]?)[^\d+-]*(\d+(?:\.\d+)?)(thousand|million|billion|bn|mn|k|m|b)?/);
+  const found = String(value ?? "").toLowerCase().replace(/,|(?<=\d)\s+(?=\d{3}\b)/g, "").match(/([+-]?)[^\d+-]*(\d+(?:\.\d+)?)\s*(?:(thousand|million|billion|bn|mn|k|m|b)\b)?/);
   return found ? Number(`${found[1]}${found[2]}`) * (SCALE[found[3]] || 1) : 0;
 };
 

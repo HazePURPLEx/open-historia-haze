@@ -19,6 +19,7 @@
 //
 // Only he accepts, refuses, counters or settles anything: from the card, or by telling his Advisor. A time skip moves
 // the other side alone, and the records' check signs nothing. Pure.
+import { saidDay } from "./saidDay.js";
 import { keepLive } from "./keepLive.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { daysSaid, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
@@ -404,6 +405,14 @@ export const findDeal = (record, { with: party, about = "" } = {}) => {
   const among = meant.length ? meant : theirs;
   return among.find(OPEN) || among.at(-1) || null;
 };
+// The one a line about a deal means where it names them short or long ("Northgate" for Northgate Media, "Acme Ltd" for Acme): the only party he has
+// dealt with whose name begins as it does. It had opened a second deal beside it, and "status: ended" ended nothing. Never for a new one (`add`), nor where two could be meant.
+const dealMeant = (record, party) => {
+  const words = (value) => fold(value).replace(/[.,]/g, "").split(/\s+/).filter(Boolean), wanted = words(party);
+  const begins = (long, short) => short.length > 0 && short.every((word, at) => long[at] === word);
+  const meant = normalizeDeals(record).deals.filter((deal) => begins(words(deal.with), wanted) || begins(wanted, words(deal.with)));
+  return new Set(meant.map((deal) => fold(deal.with))).size === 1 ? findDeal(record, { with: meant[0].with }) : null;
+};
 const STATUS_SAID = (value) => {
   const said = fold(value);
   return /^(accept|agreed|signed|done|live)/.test(said) ? "accepted" : /^(declin|refus|reject|walk|withdr)/.test(said) ? "declined" : /^(off|pulled|they (walk|pull|withdr))/.test(said) ? "off" : /^(end|expired|over|finished)/.test(said) ? "ended" : /^(talk|open|offer|negotiat|pending)/.test(said) ? "talking" : "";
@@ -453,7 +462,7 @@ export const applyDealOps = (record, ops, { date = "", skip = false, maySign = t
     const investment = reference ? openOffers.find((o) => o.id === reference && theirs(o))
       : said > 0 ? openOffers.find((o) => theirs(o) && cents(o.money) === cents(said)) : null;
     if (reference && !investment) continue;
-    let found = findDeal(kept, fields);
+    let found = findDeal(kept, fields) || (op === "add" ? null : dealMeant(kept, fields.with));
     if (investment) {
       // Its card already linked, or the deal this same reply opened for it; never another deal with them.
       // Its card already linked; else the deal this same reply opened, or the one he named by the offer's id.
@@ -489,7 +498,7 @@ export const applyDealOps = (record, ops, { date = "", skip = false, maySign = t
     for (const key of ["about", "venture", "into", "notes"]) if (fields[key] !== undefined && (!skip || fresh || key === "notes")) next[key] = fields[key];
     if (fields.shows !== undefined && (!skip || fresh)) next.shows = showsOf(fields.shows);
     if ((fields.state !== undefined || fields.does !== undefined || fields.size !== undefined) && (OPEN(next) || !skip)) { const said = contractSaid({ country: fields.state ?? next.state?.country, does: fields.does ?? next.state?.does, size: fields.size ?? next.state?.size }); if (said) next.state = said; }
-    for (const key of ["starts", "ends"]) if (dateOf(fields[key]) && (OPEN(next) || !skip)) next[key] = dateOf(fields[key]);
+    for (const key of ["starts", "ends"]) if (saidDay(fields[key], date) && (OPEN(next) || !skip)) next[key] = saidDay(fields[key], date);
     if (fields.next !== undefined) next.next = nextSaid(fields.next);
     // The copy of an investor's offer, by its exact id where it is still open: never by the party's name.
     if (fields.offer !== undefined && !next.offerId && list(kept.offers).some((one) => one.id === fields.offer.trim() && one.status === "offered")) next.offerId = fields.offer.trim();

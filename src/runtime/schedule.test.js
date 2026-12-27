@@ -350,3 +350,13 @@ test("a plan said for tomorrow or Friday is on that day, and a plan is moved to 
   assert.equal(said("[SCHEDULE] plan update | date: 2016-01-23 | what: Dinner", two).notes.length, 0);
   assert.equal(applyScheduleOps(booked, readScheduleLines("[SCHEDULE] plan update | date: 2016-01-16 | what: Dinner"), { date: today, source: "time skip" }).notes.length, 0);
 });
+
+test("a plan for a day the planner can't read says so, and is not dropped in silence", () => {
+  const add = fileScheduleReply({}, "[SCHEDULE] plan add | date: some day | what: Dinner with Marta", { date: "2016-01-01" });
+  assert.equal(add.changed, false);
+  assert.deepEqual(add.warnings, ['Dinner with Marta: "some day" is not a day the planner can read, so it is not in your plans']);
+  const kept = fileScheduleReply({}, "[SCHEDULE] plan add | date: 2016-01-05 | what: Dinner with Marta", { date: "2016-01-01" });
+  assert.deepEqual(kept.warnings, []);
+  const move = fileScheduleReply(kept.world, "[SCHEDULE] plan update | date: whenever | what: Dinner with Marta", { date: "2016-01-01" });
+  assert.deepEqual([move.changed, move.warnings.length], [false, 1]);
+});

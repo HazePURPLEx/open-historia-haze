@@ -24,7 +24,7 @@ import { companyAccountOf, fortuneOf, normalizeCharacter, parseAmount, readChara
 import { fileScienceReply, statBoundsFrom } from "../../runtime/science.js";
 import { flattenStatSheetRows, loadStatSheetDefinition } from "../../runtime/statsSheet.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
-import { withRecordChange } from "../../runtime/recordChanges.js";
+import { withRecordChange, withUnsaved } from "../../runtime/recordChanges.js";
 import { fileScheduleReply } from "../../runtime/schedule.js";
 import { fileGovernmentReply } from "../../runtime/government.js";
 import { fileCircleReply } from "../../runtime/circle.js";
@@ -245,10 +245,12 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
         notes.push(...forms.notes);
         if (forms.changed) { after = forms.world; household2 = null; }
       }
-      if (!filed.changed && !sheet.changed && !science.changed && !days.changed && !forms?.changed) return { world, reply: told(restored(shown)), notes: [] };
+      // (What his Advisor's lines asked and could not be done as written, said under the reply: it went to the diagnostics alone.)
+      const unsaved = advisor && !fromSkip ? [...(sheetOnly.warnings || []), ...(scheduled.warnings || [])] : [];
+      if (!filed.changed && !sheet.changed && !science.changed && !days.changed && !forms?.changed) return { world, reply: told(restored(shown)), notes: [], unsaved };
       // Ages as their cards keep them, brought up to today, and whoever has died or left him (runtime/people.js settleAges).
       const next = withHouseholdStats(settleAges(household2 ? { ...after, household: household2 } : after, date), player);
-      return { world: next, reply: told(restored(shown)), notes };
+      return { world: next, reply: told(restored(shown)), notes, unsaved };
   };
 };
 
@@ -327,11 +329,14 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       if (world?.recordChanges?.some(entry => (journalId && entry?.id === journalId) ||
           (messageId && entry?.filing && (entry.messageId === messageId || entry.id === messageId)))) return null;
       outcome = apply(world);
-      if (outcome.world === world) return null;
-      return withRecordChange(since ? { ...world, ...since } : world, outcome.world, {
+      if (outcome.world === world && !outcome.unsaved?.length) return null;
+      const entry = {
         id: journalId, source: source || (advisor ? "Advisor" : String(speaker || "").trim() || "Unknown"),
         date: String(game?.gameDate || ""), round: Number(game?.round) || 0, player: String(game?.country || ""), messageId,
-      });
+      };
+      const saved = outcome.world === world ? world : withRecordChange(since ? { ...world, ...since } : world, outcome.world, entry);
+      const next = withUnsaved(saved, outcome.unsaved, entry);
+      return next === world ? null : next;
     });
     if (outcome?.notes.length) logDebugEvent("household", `Household records: ${outcome.notes.join("; ")}.`, undefined, { verbose: true });
   } catch (error) {

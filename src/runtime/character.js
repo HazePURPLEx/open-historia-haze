@@ -21,6 +21,7 @@ import { normalizeRival, normalizeTurf } from "./warlordsLedgerRecords.js";
 import { normalizeGift, normalizeMovement } from "./paragonsLedgerRecords.js";
 import { addGameDays, addGameMonths, compareGameDates, daysSaid, diffGameDays, formatGameDateReadable, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
+import { dayAfter, saidDay } from "./saidDay.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 import { taxOfCountry } from "./countryLife.js";
 import { powerEffectsOf } from "./powerEffects.js";
@@ -1344,15 +1345,11 @@ const findRecord = (records, name, op, nameOf = (record) => record.name) => reco
   || (op === "add" ? null : oneByWords(records, name, nameOf));
 // "heals: in six weeks", "in 10 days", "a couple of months": from `today` (review, 2026-12-10: read as no date, and
 // the injury never healed).
-const COUNT_WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, few: 3, couple: 2 };
-const dateFrom = (value, today) => {
-  const loose = parseLooseDate(value, today);
-  if (loose || !isGameDate(today)) return loose;
-  const said = oneLine(value, 60).toLowerCase().match(/\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|few|couple)(?:\s+of)?\s+(day|week|month|year)s?\b/);
-  if (!said) return "";
-  const count = Number(said[1]) || COUNT_WORDS[said[1]];
-  if (said[2] === "month" || said[2] === "year") return addGameMonths(today, count * (said[2] === "year" ? 12 : 1));
-  return addDays(today, count * (said[2] === "week" ? 7 : 1));
+const dateFrom = (value, today) => saidDay(value, today) || dayAfter(value, today);
+// The day something began or begins: "4 January" told on the 9th is five days ago, not next year.
+const startFrom = (value, today) => {
+  const next = dateFrom(value, today), last = parseLooseDate(value, today, { direction: "past" });
+  return last && next && diffGameDays(last, today) < diffGameDays(today, next) ? last : next;
 };
 
 // `public`: the ops come from a time skip, which knows nothing secret and cannot change his body or powers.
@@ -1479,9 +1476,9 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const sum = cents(amount);
       if (verb === "withdraw") { throughBank(holder, -sum, "Cash withdrawn"); withWallet(holder, sum, "Cash from the bank"); }
       else if (verb === "deposit") { const { taken } = takeCash(holder, sum, "Paid into the bank"); if (taken) throughBank(holder, taken, "Cash paid in"); if (taken < sum) notes.push(`only ${money(taken)} in cash to pay in`); }
-      else if (verb === "lose") { const { taken } = takeCash(holder, sum, how ? `Lost: ${how}` : "Cash lost"); if (!taken) { warn("cash: none on him to lose"); continue; } }
+      else if (verb === "lose") { const { taken } = takeCash(holder, sum, how ? `Lost: ${how}` : "Cash lost"); if (!taken) { warn("cash: none on you to lose"); continue; } }
       else if (verb === "set") {
-        if (walletOf(holder) || (!holder && c.ledger.some((entry) => entry.cash))) { warn("cash is moved by what he spends and earns, never set"); continue; }
+        if (walletOf(holder) || (!holder && c.ledger.some((entry) => entry.cash))) { warn("cash is moved by what you spend and earn, never set"); continue; }
         withWallet(holder, sum, "Cash on you");
       } else withWallet(holder, sum, how ? `Cash: ${how}` : "Cash in hand");
       notes.push(`${holder ? `${holder.name}'s ` : ""}cash: ${verb} ${money(sum)}`);
@@ -1511,7 +1508,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       }
       // Something too big for where he lives (homeRise.js).
       const big = buildSizeOf(list(c.builds).find((build) => same(build.name, name))?.size || fields.size);
-      if (!finished && !homeFits(c, big)) { warn(`${name}: too big to build where he lives. It needs ${HOME_KINDS[NEEDS_HOME[big]].label.toLowerCase().replace("your own", "his own")}`); continue; }
+      if (!finished && !homeFits(c, big)) { warn(`${name}: too big to build where you live. It needs ${HOME_KINDS[NEEDS_HOME[big]].label.toLowerCase()}`); continue; }
       const known = atWorkshop(engineWorld), begun = beginBuild(list(c.builds), { name, does: oneLine(fields.does || fields.notes, 400), size: fields.size || (kind === "worker" ? "robot" : ""), quantity: op === "add" ? fields.quantity : 0, workshop: known.workshop, parts: known.parts }, date);
       if (!begun) { if (name) warn(`${name} is still being built`); continue; }
       if (finished) begun.build = begun.more ? { ...begun.build, coming: { ...begun.build.coming, ready: date } } : { ...begun.build, ready: date };
@@ -1578,9 +1575,9 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         if (c.wearing) { notes.push(`back to himself${found ? ` (was ${found.name})` : ""}`); c = { ...c, wearing: "" }; }
         continue;
       }
-      if (!found) { warn(`${name}: not one of his identities${op === "become" ? ", so he is still himself" : ", so no money moved"}`); continue; }
+      if (!found) { warn(`${name}: not one of your identities${op === "become" ? ", so you are still yourself" : ", so no money moved"}`); continue; }
       if (op === "become") {
-        if (found.status === "burned") { warn(`${found.name} is burned, so he cannot become it`); continue; }
+        if (found.status === "burned") { warn(`${found.name} is burned, so you cannot become it`); continue; }
         if (c.wearing !== found.id) { c = { ...c, wearing: found.id }; notes.push(`now as ${found.name}`); }
         continue;
       }
@@ -1610,7 +1607,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     // amount: … | to: him" pays him (or the identity that holds it), "from: him" puts his money in, from anyone else it
     // earned it.
     if (kind === "business" && op === "money") {
-      if (!found) { warn(`${name}: not one of his businesses, so no money moved`); continue; }
+      if (!found) { warn(`${name}: not one of your businesses, so no money moved`); continue; }
       const closedWithMoney = !found.account && found.bank > 0;
       if (!found.account && !closedWithMoney) { warn(`${found.name} keeps no business account of its own (account: yes gives it one), so no money moved`); continue; }
       const sum = amount(fields.amount || fields.price || fields.value);
@@ -1665,7 +1662,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const bag = into && !place ? findRecord(c.possessions, into.replace(/^(his|my|the|a) /i, ""), "carry") : null, inBag = bag && bag !== found ? normalizeCharacter(withItemInside(c, found.id, bag.id, { date })) : null;
       if (inBag && inBag.possessions.find((item) => item.id === found.id)?.inside === bag.id) c = inBag;
       else {
-        if (into && !place) warn(`${found.name}: he has no ${into} to put it in, so it is on him`);
+        if (into && !place) warn(`${found.name}: you have no ${into} to put it in, so it is on you`);
         c = normalizeCharacter(withItemState(c, found.id, op === "carry" ? "carried" : "away", { date, where, place }));
       }
       const now = c.possessions.find((item) => item.id === found.id);
@@ -1716,7 +1713,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         c = { ...c, businesses: records.map((record) => (record === found ? normalizeBusiness({ ...record, stake: left }) : record)) };
         if (price && seller) c = withIdentityMoney(c, seller.name, price, { date, text: `${line}, ${money(price)}` }).character;
         else if (price) { delta += price; c = withLedger(c, { date, text: line, amount: price }); }
-        else warn(`${found.name}: ${part}% sold with no price given, so his Fortune is unchanged`);
+        else warn(`${found.name}: ${part}% sold with no price given, so your Fortune is unchanged`);
         notes.push(`${part}% of ${found.name} sold, ${left}% still his`);
         continue;
       }
@@ -1758,7 +1755,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       if (proceeds && sellerIdentity) c = withIdentityMoney(c, sellerIdentity.name, proceeds, { date, text: `sold ${found.name} for ${money(price)}` }).character;
       else if (proceeds && sellerCompany) c = withCompanyMoney(c, sellerCompany.name, proceeds, { date, text: `Sold ${found.name}` }).character;
       else if (proceeds) { delta += proceeds; c = withLedger(c, { date, text: `Sold ${found.name}${owing ? " (after its mortgage)" : ""}`, amount: proceeds }); }
-      else if (fields.how === "sell") warn(`${found.name}: sold with no price given, so his Fortune is unchanged`);
+      else if (fields.how === "sell") warn(`${found.name}: sold with no price given, so your Fortune is unchanged`);
       const how = price ? "sold" : HOW[fields.how] || "gone";
       const to = fields.how === "give" && oneLine(fields.to || fields.with, 80);
       // The gift as the line named it where one was given ("a Black card", not his "Black cards").
@@ -1797,7 +1794,9 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     }
     if (kind === "business" && given.income !== undefined) given.incomeSet = true;
     // "started: September 2016", "ends: in three years": read as the days they are, from the game's date.
-    if (kind === "study" || kind === "job") for (const key of ["started", "ends"]) if (given[key]) given[key] = dateOf(given[key]) || dateFrom(given[key], date) || given[key];
+    // (Regular money keeps them as its from and until, which it had read once and never again: "until: 2016-06-01" ended nothing already on the sheet.)
+    if (kind === "regular") for (const [key, said] of [["from", fields.started ?? fields.from], ["until", fields.ends]]) if (said) given[key] = /^(none|never|no end)$/i.test(said.trim()) ? "" : (key === "from" ? startFrom : dateFrom)(said, date) || dateOf(found?.[key]);
+    if (kind === "study" || kind === "job") for (const key of ["started", "ends"]) if (given[key]) given[key] = (key === "started" ? startFrom : dateFrom)(given[key], date) || given[key];
     if (kind === "job" && given.pay !== undefined && !Number.isFinite(parseAmount(given.pay))) { warn(`${name}: pay "${oneLine(given.pay, 40)}" is not an amount, so it was left as it was`); delete given.pay; }
     const make = (base) => (kind === "item" ? normalizePossession(base, c.settings.categories) : NORMALIZE[kind](base));
     if (found) {
@@ -1957,7 +1956,7 @@ export const fileCharacterReply = (world, reply, { player = "", date = "", publi
   const applied = applyCharacterOps(before, ops, { date, public: fromWorld, player, engineRun, engineWorld: world, sharedWith: (name) => offeredTo(world, name, date) });
   const done = { ...applied, character: withPremisesPayers(applied.character, world?.ventures) };
   const changed = JSON.stringify(done.character) !== JSON.stringify(before) || done.delta !== 0 || done.took.length > 0;
-  if (!changed) return { world, changed: false, notes: done.warnings, gifts: [], reply: shown };
+  if (!changed) return { world, changed: false, notes: done.warnings, warnings: done.warnings, gifts: [], reply: shown };
   // A new home of his moves where his Schedule says he is on a day with nothing planned (runtime/property.js).
   done.character = withThingsAlong(before, done.character);
   const homed = withHomeFollowed(world, before, done.character);
@@ -1966,7 +1965,7 @@ export const fileCharacterReply = (world, reply, { player = "", date = "", publi
   const notes = done.delta < 0 && moved.fortune !== null && Number(moved.fortune) < 0
     ? [...done.notes, `Fortune below zero (-${money(-Number(moved.fortune))}): he has spent more than he had`]
     : done.notes;
-  return { world: done.took.reduce((next, one) => withTaken(next, one.who || "", one.what, one.amount, one.date), withNamesFollowed(world, moved.world)), changed: true, notes, gifts: done.gifts, reply: shown };
+  return { world: done.took.reduce((next, one) => withTaken(next, one.who || "", one.what, one.amount, one.date), withNamesFollowed(world, moved.world)), changed: true, notes, warnings: done.warnings, gifts: done.gifts, reply: shown };
 };
 
 // His black cards on the sheet, by the household's record of whom he gave one (runtime/household.js): a woman newly
