@@ -33,18 +33,19 @@ To see whether a commit is in the test version:
 | Speed, batch 3: a press that saves | `c1d39e736` | In since 20:03 | the same |
 | Adult, Child and Ageless marks | `de6eda3b8` | Being tested by Alpha as `db093eeb0` | [ages and marks](../ages-and-marks/report.md) |
 | Our own Community page | `7d6acf939`, then its two mends at the tip of this branch | In since 19:38; the mends with Alpha | [our community](../our-community/README.md) |
-| Shorter text to the AI | `f65faff89`, report `59b5bf8fc`, on `claude/project-thread-y3gk15` | In since 20:03; the report still to be joined | `docs/integration/ai-text/README.md` on that branch |
-| Our own unit badges in place of game-icons.net's (the owner's yes, 27 Dec 20:05) | `8edd871d2`, in the tip of this branch | With Alpha | [unit badges](../unit-badges/report.md) |
-| Report a Bug opens a filled-in report on our own GitHub | `80805a138`, in the tip of this branch | With Alpha | [bug reports](../bug-reports/README.md) |
-| The update check: a version is no longer missed, the button answers truly | `02faacbd8`, in the tip of this branch | With Alpha | [update check](../update-check/README.md) |
-| Words on a card that say under 18 always count (B-590) | `c89a24469` | With Alpha | [ages and marks](../ages-and-marks/report.md), at the end |
-| The game is called Fate on screen, Lobbies is out, a shorter bar inside a game | `18baad8e2`, in the tip of this branch | With Alpha | [the name Fate](../fate-name/README.md) |
-| Nobody under 18 rated or given a black card | on `claude/project-thread-n5ytme`, "Nobody under 18 is rated" | With Alpha, a round of its own | [ages and marks](../ages-and-marks/report.md), the last section |
+| Shorter text to the AI | `f65faff89`, report `59b5bf8fc`, on `claude/project-thread-y3gk15` | In since 20:03; the report since round 8 | `docs/integration/ai-text/README.md` on that branch |
+| Our own unit badges in place of game-icons.net's (the owner's yes, 27 Dec 20:05) | `8edd871d2`, in the tip of this branch | In since round 8, `8ba2969c3` | [unit badges](../unit-badges/report.md) |
+| Report a Bug opens a filled-in report on our own GitHub | `80805a138`, in the tip of this branch | In since round 8, `8ba2969c3` | [bug reports](../bug-reports/README.md) |
+| The update check: a version is no longer missed, the button answers truly | `02faacbd8`, in the tip of this branch | In since round 8, `8ba2969c3` | [update check](../update-check/README.md) |
+| Words on a card that say under 18 always count (B-590) | `c89a24469` | In since round 8, `8ba2969c3` | [ages and marks](../ages-and-marks/report.md), at the end |
+| The game is called Fate on screen, Lobbies is out, a shorter bar inside a game | `18baad8e2`, in the tip of this branch | With Alpha, round 9 | [the name Fate](../fate-name/README.md) |
+| Nobody under 18 rated or given a black card | `5f43b6f16` | With Alpha, round 9 | [ages and marks](../ages-and-marks/report.md), the last section |
 | The night's bugs, clothes and hair (26 to 27 December) | in `be65550c5` | In | [bugs](../bug-groups/), [looks](../looks-130/) |
 
 **`de6eda3b8` must be joined with a normal merge, not squashed:** the Community page's list names a commit inside it.
 
 ## What the owner decided
+- **No new fixed or unshown rules in the game** (27 December, 20:53). Any new rule of play is asked of the owner first and can be changed on the scenario's Rules & AI page. The adult-content checks that exist stay, and gaps in them are closed.
 - Putting more money into a company or identity than the player has: the full sum moves and their Fortune stops at 0. Not a bug; never cap it.
 - A firm bought or a business started as The Emperor is paid from The Emperor's bank and is The Emperor's. If that bank can't cover it, the page offers the player's own money. Shares stay the player's.
 - The AI may write "adult" or "child" where it doesn't know an age. The exact words are in the report.
