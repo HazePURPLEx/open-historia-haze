@@ -5,7 +5,7 @@ import React from "react";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { useMade } from "../../../runtime/makerKeep.js";
 import { normalizeBedroom } from "../../../runtime/bedroom.js";
-import { agesIn, looksOf, madeFor } from "../../../runtime/sceneMoves.js";
+import { agesIn, looksOf, ownLook } from "../../../runtime/sceneMoves.js";
 import { looksHere } from "../../../runtime/figureMatch.js";
 import { pictureFor } from "../../../runtime/smallScenes.js";
 import { SmallPicture } from "../sceneStage.jsx";
@@ -23,7 +23,7 @@ export const NightEnding = ({ scene, night, ends, before, player = "", after = n
   React.useEffect(() => { done.current?.focus({ preventScroll: true }); }, []);
   return <div className={`oh-night${reduceMotionEnabled() ? " still" : ""}`} role="dialog" aria-modal="true" aria-label="The end of the night"><style>{NIGHT_CSS}</style>
     <main className="oh-night-page">
-      <Hero name={title} picture={quiet ? null : <SmallPicture picture={pictureFor({ step: "end", beats: scene.beats.length })} him={madeFor(made, player, "him") || looksHere(before, player, scene.started).him()} her={looksOf(made, names, null, agesIn(before, scene.started))[0] || null} />} />
+      <Hero name={title} picture={quiet ? null : <SmallPicture picture={pictureFor({ step: "end", beats: scene.beats.length })} him={ownLook(made, player, looksHere(before, player, scene.started))} her={looksOf(made, names, null, agesIn(before, scene.started))[0] || null} />} />
       <div className="oh-night-line"><ol className="oh-night-steps" aria-label="How far the night has got">{STEPS.map(([key, label]) => <li key={key} className={key === "after" ? "on" : ""} aria-current={key === "after" ? "step" : undefined}>{label}</li>)}</ol>
         <div className="oh-night-status" role="status">{counts ? "Look over tonight's counts, then press Done" : writing ? "The night is being written up…" : "The night is written up"}</div></div>
       <section aria-label="The scene"><Story beats={[...(scene.beats || []).map((beat) => beat.text), ...(text ? [text] : [])]} busy={writing && !text ? "end" : ""} waiting="The night is being written up…" opened /></section>
