@@ -70,7 +70,7 @@ const aged = (world, change) => ({ ...world, hisSpace: { ...world.hisSpace, age:
 // Months until a thing pays for itself, by what one more of it would bring now.
 const backIn = (world, more, price, date) => { const gain = incomeOf(more, date) - incomeOf(world, date); return gain > 0 ? price / gain : Infinity; };
 // What he says to whatever waits for him: yes, share it, the first of two.
-const answers = (world, when) => choicesOf(world).open.reduce((now, one) => { const done = withChoice(now, ME, one.id, { sea: "The First Sea", runner: "robots", wish: "yes", rich: "share", dig: one.finds?.[0] }[one.kind], when); return done.problem ? now : done.world; }, world);
+const answers = (world, when) => choicesOf(world).open.reduce((now, one) => { for (const answer of { sea: ["The First Sea"], runner: ["robots"], wish: ["yes", "no"], rich: ["share"], dig: [one.finds?.[0]], faction: ["give", "trade", "no"] }[one.kind] || []) { const done = withChoice(now, ME, one.id, answer, when); if (!done.problem) return done.world; } return now; }, world);
 // The next star to settle: the nearest of the forty with nobody of his, and from Warp Two on one in the nearest region he isn't in yet.
 const nextHome = (world, date) => {
   const had = new Set([...coloniesOf(world, date).map((one) => starOf(one.place)), ...fleetsOf(world).map((one) => starOf(one.order?.to || ""))]), best = (key) => { const all = worldsRound(key); return (all.find((one) => one.kind === "green") || all.find((one) => one.kind === "sea") || all.find((one) => one.kind !== "gas") || all[0])?.key; };

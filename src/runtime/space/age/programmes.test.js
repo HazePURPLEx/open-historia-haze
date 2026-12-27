@@ -13,9 +13,11 @@ import { ageOf } from "./record.js";
 import { priceOfStation } from "./sales.js";
 import { asksOf, countriesOf, dealsOf, PROGRAMME_COUNTRIES, programmeOf, programmesOn, spaceNeeds, withAnswer, withDealEnded, withGiven, withoutGiven } from "./programmes.js";
 import { ROWS } from "./programmeRows.js";
+import { othersOn } from "./settled.js";
 import { TREE } from "./techs.js";
 
 const HIM = "Rowan Vale", DAY = "2016-01-06", when = { date: DAY, round: 1 };
+const json = (value) => JSON.parse(JSON.stringify(value));
 const found = (...names) => names.map((name) => ({ name, on: "2016-01-02" }));
 const game = (tree = {}, more = {}) => ({ person: { home: "United Kingdom", name: HIM, stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 5e9 } }, character: { settings: { fortuneStat: "fortune" } }, hisSpace: { on: DAY, craft: [], bases: [], jobs: {}, age: { on: DAY, tree } }, ...more });
 const ok = ({ world, problem }) => { assert.ok(!problem, problem); return world; };
@@ -97,4 +99,18 @@ test("power and metal are asked for as he can give them, and sold by the page's 
   assert.ok(!run(sold, on.date, 700, 700).hisSpace.age.countries.asks.some((each) => each.country === one.country && each.kind === "power"));
   assert.ok(withAskAnswered(broke, HIM, one.id, "sell", on).problem); assert.equal(asksOf(ok(withAskAnswered(later, HIM, one.id, "no", on))).length, 0);
   assert.equal(asksOf(run(game({ found: found("Asteroid Mines") }), DAY, 365, 365)).length, 0);
+});
+
+test("a country with people on the Moon has a base in a region there, its own, never one he was in first, and always the same", () => {
+  const now = game({ found: ["Rocketry", "Life Support", "Living off the Land"].flatMap((name) => found(name)) }), late = "2060-01-01", names = programmesOn(now, late).filter((one) => one.step >= 5).map((one) => one.country).sort();
+  assert.ok(names.length > 1); const bases = othersOn(now, "moon", late);
+  assert.deepEqual(bases.map((one) => one.owner).sort(), names); assert.equal(new Set(bases.map((one) => one.land)).size, bases.length); assert.deepEqual(othersOn(now, "moon", late), bases); assert.deepEqual(othersOn(now, "moon", DAY), []);
+  const [first] = [...bases].sort((a, b) => a.from.localeCompare(b.from)), his = { ...now, hisSpace: { ...now.hisSpace, bases: [{ id: "b1", name: "Mine", place: "moon", land: first.land, people: 6, since: "2017-01-01" }] } };
+  assert.ok(othersOn(his, "moon", late).every((one) => one.land !== first.land)); assert.equal(othersOn(his, "moon", late).length, bases.length);
+  const told = { ...now, markers: [{ id: "m1", name: "Moon Village", kind: "moon base", ownerCode: first.owner, surface: { lng: 5, lat: -66 } }] }; assert.equal(othersOn(told, "moon", late).filter((one) => one.owner === first.owner).length, 1);
+});
+
+test("what he never answers is asked no more after a year", () => {
+  const now = game({ found: found("Rocketry", "Life Support") }); now.hisSpace.bases = [{ id: "base-1", name: "Halley", place: "moon", since: "2016-01-01", people: 6 }]; now.hisSpace.age.choices = { dug: DAY }; const later = run(now, DAY, 1500, 1500), end = addGameDays(DAY, 1500);
+  assert.ok(asksOf(later).length); assert.ok(asksOf(later).every((one) => diffGameDays(one.on, end) < 366 + 92)); assert.deepEqual(json(asksOf(run(now, DAY, 1500, 45))), json(asksOf(later)));
 });

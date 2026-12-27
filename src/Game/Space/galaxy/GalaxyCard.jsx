@@ -7,6 +7,7 @@ import { galaxySum, GREAT_PLACES, greatSaid, PRIZES, REGION_COUNT, regionName, r
 import { regionAt } from "../../../runtime/space/age/galaxyShape.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { engineNeeds } from "../../../runtime/space/age/starMap.js";
+import { leftWith } from "../../../runtime/space/age/theirs.js";
 import { useDiplomaticMapState } from "../../Map/useDiplomaticView.js";
 import { moneySaid } from "../spaceView.js";
 import { manySaid, shareSaid } from "./galaxySaid.js";
@@ -16,12 +17,13 @@ import "./galaxy.css";
 const FIRST = 6;
 
 export function GalaxyCard({ world, when, said, go, onTree }) {
-  const sum = galaxySum(world), [all, setAll] = useState(false), rows = regionsOf(world).sort((a, b) => b.share - a.share || a.n - b.n), his = new Set(rows.map((one) => one.n)), needs = engineNeeds(world, when.date);
+  const sum = galaxySum(world), [all, setAll] = useState(false), rows = regionsOf(world).sort((a, b) => b.share - a.share || a.n - b.n), gone = rows.filter((one) => leftWith(world, `r${one.n}`)).length, his = new Set(rows.map((one) => one.n)), needs = engineNeeds(world, when.date);
   return <>
     <article>
-      <h3>{!sum.begun ? `None of its ${REGION_COUNT} regions is yours yet` : sum.begun === REGION_COUNT ? (sum.full === REGION_COUNT ? "All of it is yours, and full" : `Your people are in every region, ${sum.full} of them full`) : `${sum.begun} of ${REGION_COUNT} regions yours`}</h3>
+      <h3>{!sum.begun ? `None of its ${REGION_COUNT} regions is yours yet` : sum.begun === REGION_COUNT ? (sum.full === REGION_COUNT ? "All of it is yours, and full" : `Your people are in every region, ${sum.full} of them full`) : `${sum.begun - gone} of ${REGION_COUNT} regions yours`}</h3>
       {sum.begun > 0 ? <p>{manySaid(sum.worlds)} {sum.worlds === 1 ? "world" : "worlds"} with your people on them{sum.brings > 0 && <>, <b>{moneySaid(sum.brings)}</b> a month</>}.</p>
         : <p>Your first colony round another star begins to fill the region it stands in, for nothing.</p>}
+      {gone > 0 && <p>{gone === 1 ? "One region more rules itself now, and trades with you." : `${gone} regions more rule themselves now, and trade with you.`}</p>}
       {!sum.begun && needs && <button type="button" className="oh-win-quiet" onClick={() => onTree(needs)}>{`See what ${needs} takes`}</button>}
       {sum.begun > 0 && sum.begun < REGION_COUNT && (sendsOn(world, when.date) ? <Towards {...{ world, when, said }} />
         : <><p>Your people fill the regions you open. With Seed Ships they go on to more by themselves.</p><button type="button" className="oh-win-quiet" onClick={() => onTree("Seed Ships")}>See what Seed Ships take</button></>)}
@@ -29,7 +31,7 @@ export function GalaxyCard({ world, when, said, go, onTree }) {
     </article>
     {rows.length > 0 && <article>
       <small>Your regions</small>
-      {(all ? rows : rows.slice(0, FIRST)).map((one) => <button type="button" className="oh-win-row" key={one.n} onClick={() => go({ region: one.n, level: 4 })}><span>{regionName(world, one.n)}</span><em>{shareSaid(one.share)}</em></button>)}
+      {(all ? rows : rows.slice(0, FIRST)).map((one) => <button type="button" className="oh-win-row" key={one.n} onClick={() => go({ region: one.n, level: 4 })}><span>{regionName(world, one.n)}</span><em>{leftWith(world, `r${one.n}`) ? "Rules itself" : shareSaid(one.share)}</em></button>)}
       {rows.length > FIRST && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${rows.length}`}</button>}
     </article>}
     <article>

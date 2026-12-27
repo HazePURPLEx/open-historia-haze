@@ -18,6 +18,7 @@ import { baseOn, handedOver, labsOpening, normalizeSpace } from "../atWork.js";
 import { foundOn, knows, normalizeTree, stepsBy, TREE_FUNDING, treeEmpty, treeOf } from "./knows.js";
 import { gainOf } from "./gains.js";
 import { ageOf, told, withAge } from "./record.js";
+import { leftWith } from "./theirs.js";
 import { costsOf, daysOf, EARTH_LINES, FAR, LINES, needsOf, sideOf, stepName, techNamed, techsOf, TREE } from "./techs.js";
 import { NAMED_PLACES } from "./techsMore.js";
 import { anybodyAt, nextThere } from "./there.js";
@@ -56,7 +57,7 @@ export const stepOf = (world, line) => {
 // --- How fast ---------------------------------------------------------------------------------------------------------------------------------
 // Laboratories of his off the Earth: a base's, and a colony's districts once a base has become one (which its base then no longer counts).
 const labsAway = (world, date) => normalizeSpace(world?.hisSpace).bases.filter((base) => !handedOver(base, date) && baseOn(base, date)?.parts.lab).length
-  + list(ageOf(world).colonies).reduce((sum, one) => sum + list(one?.plots).filter((plot) => plot?.what === "lab" && !(plot.on && date && plot.on > date)).length, 0);
+  + list(ageOf(world).colonies).filter((one) => !leftWith(world, one?.id)).reduce((sum, one) => sum + list(one?.plots).filter((plot) => plot?.what === "lab" && !(plot.on && date && plot.on > date)).length, 0);
 const LABS_MOST = 10;
 // How many times plain pace each line goes at on a day, funding apart.
 const pacesOn = (world, player, date = "") => {
