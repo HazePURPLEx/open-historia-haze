@@ -73,7 +73,7 @@ Change one thing, run `many.py`, draw it, and lay it beside the picture. The roo
 | Look at | If it is wrong |
 | --- | --- |
 | The eyes shut (`"shut":1`): even lids, no fold, no pale discs | the eye marks are off |
-| The neck in front, from both sides and behind: no frayed edge, no dark dots, no blue of the top | tell Claude E, with the picture |
+| The neck in front, from both sides and behind: no frayed edge, no dark dots, no blue of the top | the tool itself, where it cuts the neck: `closed` and `bare` in `head.py` |
 | Veins or dents on the temples when the light comes from the side | `smooth` in `heads.json`: a box, in halves of the distance between the eyes from the middle between them, `[x0, y0, z0, x1, y1, z1]` |
 | Thin dark cracks under the eyes or in the brows (hairs that Meshy modelled) | `flat` in `heads.json`: boxes like those of `smooth`; the skin there lies as what is round it does |
 | Torn, jagged folds inside the ears | `ears` in `heads.json`: 10 or so (Sienna has 10) |
@@ -104,8 +104,8 @@ Change one thing, run `many.py`, draw it, and lay it beside the picture. The roo
 | The eyes, looking aside: `python3 sight.py --look out.jpg <key>` draws them to both sides, up and down | nothing to set; after `rims.py` run `sight.py <key>` again ([eyes](eyes.md)) |
 | The mouth, open: `node --test src/SceneMaker/js/people/mouth.test.js`, and a talk and a kiss in the scene editor | nothing to set; it goes by the lips' edges, so mend those with `lips` ([mouths](mouths.md)). A fold of skin at the corner that opens with the mouth: twelve numbers, and the second a little smaller, 0.8 (Owen) |
 | The face against his picture: skin, brows, lines, how broad the neck is | `tone`, `size` |
-| Our hair on it: two or three styles, short and long | tell Claude E |
-| Scenes: talk, hug, kiss, head turned | the neck join is `fitHead` in `people/heads.js`: tell the thread that keeps it |
+| Our hair on it: two or three styles, short and long | `hatOn` and the hair below it in `people/heads.js` |
+| Scenes: talk, hug, kiss, head turned | the neck join is `fitHead` in `people/heads.js` |
 
 **On a man:** his neck is broad, and where it is cut the tool used to drop its sides (frayed edge, a step in the colour): mended here. Meshy also leaves pinholes where the top meets the neck: shut by the tool. A shaved head's shadow is part of the picture and stays.
 
