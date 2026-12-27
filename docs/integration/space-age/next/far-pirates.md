@@ -47,9 +47,8 @@ Both plays with `long-game.mjs`. "Before" is the table in [long-game.md](long-ga
 - The rich player's ten years take longer because there are 111 regions instead of 81, and not because of the pirates.
 - **Still short:** energy, for all three, from about 2055 for the careful player (2065 before), and fuel for the ships from about 2055 to 2070 on. The regions grow faster now, and what they need with them. That is for "Plan how Earth feeds space".
 
-## Two faults of the join itself (`371a65c5a`), mended here
-- `8f8ff68d8`: the game did not build, because `PoliticalMap.jsx` brought in the same name twice.
-- `cb438ed26`: it built, but stopped with "Something went wrong" as a saved game opened. Two things in that file were called `onAtlas`.
+## The join itself
+The game did not build, then stopped as it opened, over two things in `PoliticalMap.jsx`. `space/one-map` has its own mend (`39b3d838c`), and that is the one kept here.
 
 ## For the update notice (not in `notes.js`)
 - Pirates turn up in the far regions of the galaxy too. A Cruiser at any star of the region keeps its loads safe, and one at their own star ends them.
