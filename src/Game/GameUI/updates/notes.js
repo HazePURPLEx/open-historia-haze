@@ -202,11 +202,13 @@ const NEW_UPDATES = [
     banners: [{
       title: "More whole heads",
       items: [
-        "The first whole heads for a man: Callum, 35, Marcus, 30, and Arjun, 40. They are in the look editor, under Body, Face, Whose head.",
-        "Twenty-one more for a woman. Astrid, Clara, Daria, Emma, Freya, Hanna, Jade, Nora, Sienna and Vera are white, and so are Rowan, with ginger brows and freckles, and Vivian, in her fifties.",
-        "Mina, Mali and Naomi are East or South-East Asian, Anika and Leila South Asian, Dalia Middle Eastern, Elena Latina, and Imani and Estelle Black. Naomi and Estelle are about 50.",
+        "The first whole heads for a man: Callum, 35, Marcus, 30, Arjun, 40, Mateo, 28, Kenji, 30, and Walter, in his sixties, with a short grey beard. They are in the look editor, under Body, Face, Whose head.",
+        "Twenty-five more for a woman. Astrid, Clara, Daria, Emma, Freya, Hanna, Jade, Nora, Sienna and Vera are white, and so are Rowan, with ginger brows and freckles, and Vivian, in her fifties.",
+        "Mina, Mali and Naomi are East or South-East Asian, Anika and Leila South Asian, Dalia and Yasmin Middle Eastern, Miriam Jewish, Elena and Camila Latina, and Imani, Nia and Estelle Black. Naomi and Estelle are about 50.",
         "All of them have a shaved head and wear every hairstyle.",
         "Mix their features: under Whose head, choose whose eyes, nose, mouth and jaw a woman's whole head gets. All her own again takes it back.",
+        "Surprise me now makes a new woman out of the whole heads: one's face with another's eyes, nose, mouth or jaw, and other hair and skin. Press it again for another.",
+        "Glasses sit where they should on every face, men's and women's: on the nose, close to the eyes and over the ears. Sunglasses are dark on the whole heads now, and clear glass is clear.",
       ],
     }],
   },
@@ -277,9 +279,9 @@ const NEW_UPDATES = [
     banners: [{
       title: "Clothes that hang like clothes",
       items: [
-        "Her T-shirt, shirt, jumper, camisole and dress, and his T-shirt and hoodie, hang like real cloth now. They fall from the chest and shoulders, with real folds.",
+        "Her T-shirt, shirt, blouse, jumper, camisole, pyjama top, dress and slip dress hang like real cloth now, with real folds. So do his T-shirt, hoodie, polo and shirts.",
         "When somebody sits down, their top lies across their lap, over whatever they wear below.",
-        "A loose top stays neat under a jacket.",
+        "A loose top stays neat under a jacket, and tucks in to a skirt or trousers.",
         "With her arms folded, you no longer see where her arm ends inside the sleeve.",
       ],
     }],

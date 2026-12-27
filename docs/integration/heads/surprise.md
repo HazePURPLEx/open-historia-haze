@@ -1,6 +1,6 @@
 # "Surprise me" with his heads
 
-**Not switched on (27 December 2026).** The button in the editor is still the old one: the owner sees a new group first. To switch it on, `surprise` in `page/folk.js` calls `anyhead` (it did in `cf4677f1c`), and its notice line goes back in.
+**Switched on, 27 December 2026.** The owner saw twelve presses in a row and said (02:03): "Yes to most of it but some of the heads look a bit off with necks again and some of the glasses look wacky". The glasses are mended ([glasses.md](glasses.md)); the necks are mended in a thread of their own. It goes on together with both.
 
 **26 December 2026 · branch `claude/project-thread-3t9p2q`.** Built on `try/editor` `427e0ae7d`. Second try: he turned the first down ("deformed", 22:43).
 
@@ -10,7 +10,7 @@
 "Surprise me" for a woman now puts one of your heads on her with other hair, skin and eyes. Her face stays very close to the head you made. It never shows the same head twice running. Men stay as they were until there are more of their heads.
 
 ## Now with mixed features (27 December)
-No slider moves her face any more. `anyhead.js` picks a head, and for each of the eyes, nose, mouth and jaw seven times in ten another head's: never of somebody more than 12 years older or younger, and eyes only of her own family, as they bring their brows. All 26 women that can be mixed have `family` and `skins`. What follows about sliders (`TURNS`) is how it was before.
+No slider moves her face any more. `anyhead.js` picks a head, and for each of the eyes, nose, mouth and jaw seven times in ten another head's: never of somebody more than 12 years older or younger, and eyes only of her own family, as they bring their brows. All 27 women that can be mixed have `family` and `skins`. What follows about sliders (`TURNS`) is how it was before.
 
 ## What went wrong the first time
 - **All thirty or so face sliders were moved at once.** Each alone does no harm; together they made jaws heavy, mouths wide and features out of proportion.
@@ -39,4 +39,4 @@ No slider moves her face any more. `anyhead.js` picks a head, and for each of th
 
 ## Open
 - **Two women from one head are plainly sisters.** More faces come from more heads, not from more sliders.
-- The camisole's and the slip dress's straps have a gap on the shoulder, and a lens of the round glasses goes dark from the side. Both are the clothes', on our own faces too for the straps.
+- The camisole's left strap still stands off the shoulder on a fuller woman, on our own faces too. It is with the loose clothes.

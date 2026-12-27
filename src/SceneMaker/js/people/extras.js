@@ -1,5 +1,5 @@
 // Glasses and earrings, made for the face they sit on.
-import { BufferGeometry, BufferAttribute, CatmullRomCurve3, TubeGeometry, SphereGeometry, TorusGeometry, ShapeGeometry, Shape, Vector3 } from "three";
+import { BufferGeometry, BufferAttribute, CatmullRomCurve3, TubeGeometry, SphereGeometry, TorusGeometry, Vector3 } from "three";
 
 const merge = (list) => {
   const n = list.reduce((a, g) => a + g.attributes.position.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), I = []; let at = 0;
@@ -7,19 +7,37 @@ const merge = (list) => {
   const o = new BufferGeometry(); o.setAttribute("position", new BufferAttribute(P, 3)); o.setAttribute("normal", new BufferAttribute(N, 3)); o.setAttribute("uv", new BufferAttribute(new Float32Array(n * 2), 2)); o.setIndex(I); return o;
 };
 const tube = (pts, r, n, closed) => new TubeGeometry(new CatmullRomCurve3(pts.map((p) => new Vector3(...p)), closed), n, r, 6, closed);
-/** at: eyes, ears and nose in the head's own space; `front(x, y)`: how far forward the skin is there, so that the bridge lies on the nose and never in it. kind: round or square. Gives { frame, lens }. */
-export const glasses = (at, kind) => {
-  const { left: L, right: R, earL, earR, nose, front } = at, gap = L[0] - R[0], [a, b, p, r] = { round: [.0222, .0208, 2, .00095], aviator: [.0262, .0232, 2.3, .00095], shades: [.0268, .0200, 3.0, .0021] }[kind] ?? [.0245, .0170, 3.4, .0014], pear = kind === "aviator" ? .10 : 0, y = (L[1] + R[1]) / 2 - .0015, eye = Math.max(L[2], R[2]) + .0245, c = gap / 2 + .0012, all = [], glass = [];
-  let z = eye; const rim = (s, k = 1) => Array.from({ length: 28 }, (_, i) => { const t = i / 28 * 6.2831853, C = Math.cos(t), S = Math.sin(t), x = Math.sign(C) * Math.abs(C) ** (2 / p) * a * k, h = Math.sign(S) * Math.abs(S) ** (2 / p) * b * k; return [s * (c + pear * .012) + x * (1 + pear * (h / b)) + s * pear * .010 * -(h / b), y + h - pear * .02, z - Math.max(0, s * x) * .26 - Math.abs(x) * .05]; });
-  // (A nose that is broad or high there holds them a little further off, as it does real ones.)
-  if (front) { let off = 0; for (const s of [1, -1]) for (const [x, h, d] of rim(s)) if (Math.abs(x) < c - a * .35) off = Math.max(off, front(x, h, .0028) + r + .0004 - d); z += Math.min(.011, off); }
+/** The skin of a face for glasses to sit on: `each(put)` gives every point of it, in the head's own space. `front(x, y)`: how far forward it is there; `side(s, y, z)`: how far out, on the left (s 1) or the right (-1); `ear(s)`: where an arm lies, in the corner between the top of the ear and the head. Where there is nothing, -9. */
+export const faceOf = (each, { left: L, lobeL, lobeR }) => {
+  // (kept by where they are, in little squares, so that only the points near a place are asked: a head of his has 60,000)
+  const CELL = .0045, cell = (a, b) => Math.floor(a / CELL) * 4096 + Math.floor(b / CELL), keep = (m, a, b, v) => { const k = cell(a, b), l = m.get(k); if (l) l.push(a, b, v); else m.set(k, [a, b, v]); };
+  const most = (m, a, b, by) => { const r = Math.ceil(by / CELL); let far = -9; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const l = m.get(cell(a + i * CELL, b + j * CELL)); if (l) for (let q = 0; q < l.length; q += 3) if (l[q + 2] > far && Math.abs(l[q] - a) < by && Math.abs(l[q + 1] - b) < by) far = l[q + 2]; } return far; };
+  const near = new Map(), out = { 1: new Map(), "-1": new Map() }, by = { 1: [], "-1": [] }, low = Math.min(lobeL[1], L[1] - .035) - .01;
+  each((x, y, z) => { if (y < low || y > L[1] + .065) return; if (z > L[2] - .03 && Math.abs(x) < .07) keep(near, x, y, z); if (Math.abs(x) < .035 || z < lobeL[2] - .045) return; const s = x > 0 ? 1 : -1, a = Math.abs(x); keep(out[s], y, z, a); if (y > lobeL[1] + .022 && y < lobeL[1] + .072 && z < lobeL[2] + .012 && z > lobeL[2] - .036) by[s].push([a, y, z]); });
+  const front = (x, y, r = CELL) => most(near, x, y, r), side = (s, y, z, r = .006) => most(out[s], y, z, r), ears = {};
+  const ear = (s) => ears[s] ??= (() => {   // (the ear is what stands out from the head just before it; its top is the highest of that)
+    const lobe = s > 0 ? lobeL : lobeR, l = by[s].sort((p, q) => q[1] - p[1]); let head = 0; const top = l.find((p) => { head = side(s, p[1], lobe[2] + .024, .008); return head > 0 && p[0] > head + .0055; });
+    if (!top || top[1] < lobe[1] + .036) return [top ? head : Math.abs(lobe[0]) - .004, lobe[1] + .046, lobe[2] - .004];   // (under hair of its own)
+    return [head, top[1], l.reduce((z, p) => (p[1] > top[1] - .008 && p[0] > head + .003 ? Math.max(z, p[2]) : z), top[2])];
+  })();
+  return { front, side, ear };
+};
+/** Glasses made for a face: eyes in the head's own space (`left`, `right`) and its skin (faceOf). They rest on the nose, as near to the eyes as nose, brows and cheeks let them, and their arms run beside the head and over the ears. kind: round, square, shades or aviator. Gives { frame, lens }. */
+export const glasses = ({ left: L, right: R, face }, kind) => {
+  const gap = L[0] - R[0], k = Math.min(1.09, Math.max(.93, gap / .0572)), [a, b, p, r] = ({ round: [.0214, .0202, 2, .0009], aviator: [.0246, .0222, 2.3, .0009], shades: [.0246, .0186, 3, .0020] }[kind] ?? [.0230, .0162, 3.4, .0013]).map((v, i) => (i < 2 ? v * k : v)), pear = kind === "aviator" ? .10 : 0;
+  // (between the two there is room for a nose, more of it lower down, where a nose is wider)
+  const y = (L[1] + R[1]) / 2 - .0012, c = Math.max(gap / 2 + .0010, a + .0082 * k), skin = Math.max(face.front(L[0], L[1]), face.front(R[0], R[1]), L[2]), all = [], glass = []; let z = skin + .0065;
+  const at = (s, x, h) => { const X = s * x < 0 && h < 0 ? x * (1 + (p > 2.6 ? .20 : .10) * h / b) : x; return [s * (c + pear * .012) + X * (1 + pear * (h / b)) - s * pear * .010 * (h / b), y + h - pear * .02, z + h * .13 - Math.max(0, s * x) * .24 - Math.abs(x) * .05]; };
+  const edge = (t, m = 1) => { const C = Math.cos(t), S = Math.sin(t); return [Math.sign(C) * Math.abs(C) ** (2 / p) * a * m, Math.sign(S) * Math.abs(S) ** (2 / p) * b * m]; }, rim = (s, m) => Array.from({ length: 32 }, (_, i) => at(s, ...edge(i / 32 * 6.2831853, m)));
+  { let off = 0; for (const s of [1, -1]) for (const [x, h, d] of rim(s)) off = Math.max(off, face.front(x, h, .0038) + r + .0003 - d); z += Math.min(.016, off); }
   for (const s of [1, -1]) {
-    all.push(tube(rim(s), r, 56, true)); const e = s > 0 ? earL : earR, ox = s * (c + a), oz = z - a * .31;
-    all.push(tube([[ox, y + b * .55, oz], [s * (Math.abs(e[0]) * .5 + (c + a) * .5 + .004), y + b * .6, oz * .72 + e[2] * .28], [e[0] + s * .0045, e[1] + .004, e[2] + .004], [e[0] + s * .003, e[1] - .012, e[2] - .017], [e[0] + s * .001, e[1] - .030, e[2] - .022]], r * 1.05, 26, false));
-    const q = rim(s, .985), g = new ShapeGeometry(new Shape(q.map(([x, h]) => ({ x, y: h })))), v = g.attributes.position; for (let i = 0; i < v.count; i++) { const x = v.getX(i) - s * c; v.setZ(i, z - Math.max(0, s * x) * .26 - Math.abs(x) * .05); } g.computeVertexNormals(); glass.push(g);
+    all.push(tube(rim(s), r, 60, true)); const h = b * (kind === "round" ? .30 : .52), [ex, ey, ez] = face.ear(s), [hx, hy, hz] = at(s, s * a * (1 - (h / b) ** p) ** (1 / p), h), over = ey + r + .0006, from = [Math.abs(hx) + .0026, hy, hz - .0045], rest = Math.max(ex, 0) + r + .0008;
+    const along = [.25, .5, .75].map((t) => { const Y = from[1] + (over - from[1]) * t * t, Z = from[2] + (ez - from[2]) * t, x = from[0] + (rest - from[0]) * t; return [s * Math.min(x + .005, Math.max(x, face.side(s, Y, Z) + r + .0006)), Y, Z]; });
+    all.push(tube([[hx, hy, hz], [s * from[0], from[1], from[2]], ...along, [s * rest, over, ez], [s * (rest - .0004), over - .0035, ez - .010], [s * (rest - .001), over - .013, ez - .0185], [s * (rest - .002), over - .027, ez - .0225]], r * 1.05, 44, false));
+    const ring = rim(s, .985), mid = at(s, 0, 0), g = new BufferGeometry(), v = [mid[0], mid[1], mid[2] + .0014, ...ring.flat()]; g.setAttribute("position", new BufferAttribute(new Float32Array(v), 3)); g.setIndex(ring.flatMap((_, i) => [0, i + 1, (i + 1) % 32 + 1])); g.computeVertexNormals(); glass.push(g);
   }
-  const side = c - a * .93, on = (x, h, d) => [x, h, Math.max(d, (front?.(x, h) ?? -9) + r * 1.1 + .0010)], mid = on(0, y + b * .52, Math.max(z + .002, nose[2] - .018)), half = (s) => on(s * side * .55, y + b * .455, z + .0012);
-  all.push(tube([[-side, y + b * .30, z - .001], ...(front ? [half(-1)] : []), mid, ...(front ? [half(1)] : []), [side, y + b * .30, z - .001]], r * 1.1, 20, false));
+  const on = (x, h, d) => [x, h, Math.max(d, face.front(x, h) + r * 1.1 + .0004)], joint = (s) => at(s, -s * a * .955, b * .40), half = (s) => { const j = joint(s); return on(j[0] * .55, y + b * .50, j[2] + .0008); }, top = joint(1)[2] + .0016;
+  all.push(tube([joint(-1), half(-1), on(0, y + b * .55, top), half(1), joint(1)], r * 1.1, 20, false));
   return { frame: merge(all), lens: merge(glass) };
 };
 /** [[a shape, "metal" or "pearl"], ...] */
