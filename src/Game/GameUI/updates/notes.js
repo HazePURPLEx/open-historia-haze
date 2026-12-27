@@ -64,6 +64,7 @@ const NEW_UPDATES = [
         "Settings has a new choice under Display: 80%, 90%, 100% or 110%. Smaller panels leave more room for the map.",
         "It changes at once, the Advisor too, and small letters stay large enough to read.",
         "On Windows, Ctrl with + or - changes the same size, and the game remembers it.",
+        "The game's menu is no longer see-through over the Political map.",
       ],
     }],
   },

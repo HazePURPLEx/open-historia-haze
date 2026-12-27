@@ -23964,6 +23964,7 @@
  "The game's default",
  "The game's flags could not be read, so nothing was changed. Try again.",
  "The game's local server restarted while it waited for your Agent, so this request is no longer in the Agent queue. Run the time skip again.",
+ "The game's menu is no longer see-through over the Political map.",
  "The game's music and sound effects.",
  "The game's music, and how loud it is.",
  "The game's own part of a month's skip takes a quarter less.",
