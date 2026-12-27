@@ -17,7 +17,7 @@ const barsAt = (t) => { const n = Math.max(1, WAY.findIndex((one) => t <= one[0]
 const MOMENTS = [["Today", 0], ["Thin air", 0.2], ["First rain", 0.42], ["Green", 0.72], ["A second Earth", 1]], BARS = [["Air", "air"], ["Warmth", "warmth"], ["Water", "water"], ["Life", "life"]];
 const SIZES = [["Camp", 1], ["Outpost", 7], ["Town", 19], ["City", 37], ["World", 61]];
 // What stands on each plot of the made-up city, from the middle outwards.
-const CITY = "homes park homes homes homes homes lab water works homes homes park homes farm farm lab port yard works homes homes homes park homes farm farm farm water garrison power power mine mine air air yard port homes homes park homes homes homes farm farm farm water lab garrison power power mine works mine air works homes park homes homes homes".split(" ");
+const CITY = "homes park homes homes homes homes lab water works homes homes park homes farm farm lab port shipyard works homes homes homes park homes farm farm farm water garrison power power mine mine air air shipyard port homes homes park homes homes homes farm farm farm water lab garrison power power mine works mine air works homes park homes homes homes".split(" ");
 const cityOf = (many) => CITY.slice(0, many).map((what, at) => ({ at, what }));
 const ROOM = Array.from({ length: 61 }, (_, at) => at), START = 31, PLAY_MS = 24000;
 

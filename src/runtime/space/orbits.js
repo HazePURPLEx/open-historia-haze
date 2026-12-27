@@ -57,6 +57,18 @@ export const ENGINES = Object.freeze({
   fusion: { label: "Fusion engine", push: 0.05, top: 900, longer: 1, crew: true, says: "Straight there, any day, in weeks and months." },
 });
 export const ENGINE_KEYS = Object.freeze(["rocket", "ion", "nuclear", "fusion"]);
+// The space age's own, for his fleets (age/fleets.js): each takes one straight there any day. Up to Antimatter it is real physics: pushing as hard as
+// the Earth pulls, to a top speed. From Warp One it is made up, and is a speed and nothing else. In the order they come; `tech` is what finds each.
+const LIGHT = 299792.458, G = 9.81;
+export const LIGHT_YEAR_KM = 9.4607e12;
+export const AGE_ENGINES = Object.freeze({
+  torch: { label: "Torch engine", tech: "Torch Engine", push: G, top: LIGHT * 0.1, longer: 1, says: "It pushes the whole way: any planet in days." },
+  antimatter: { label: "Antimatter engine", tech: "Antimatter Engine", push: G, top: LIGHT * 0.5, longer: 1, says: "Half the speed of light." },
+  warp1: { label: "Warp One", tech: "Warp One", top: LIGHT * 10, says: "Ten times the speed of light." },
+  warp2: { label: "Warp Two", tech: "Warp Two", top: LIGHT * 100, says: "A hundred times the speed of light." },
+  warp3: { label: "Warp Three", tech: "Warp Three", top: LIGHT * 1000, says: "A thousand times the speed of light." },
+});
+export const AGE_ENGINE_KEYS = Object.freeze(Object.keys(AGE_ENGINES));
 // How many days to the Moon, 384,400 km away: three, as it took in 1969. (An ion engine takes most of a year to spiral out to it.)
 const TO_MOON = Object.freeze({ rocket: 3, ion: 210, nuclear: 2, fusion: 1 });
 
@@ -73,6 +85,21 @@ const road = (from, to, day) => {
 const pushing = (km, { push, top, longer }) => {
   const m = km * 1000 * longer, v = top * 1000, reach = (v * v) / push;
   return (m <= reach ? 2 * Math.sqrt(m / push) : (2 * v) / push + (m - reach) / v) / 86400;
+};
+// How many days a stretch takes one of the space age's engines, with a part of a day in it.
+export const daysAcross = (engine, km) => { const kind = AGE_ENGINES[engine]; return !kind ? null : kind.push ? pushing(km, kind) : km / kind.top / 86400; };
+// Between two of the planets (or the Earth and the Moon), set off on a day: whole days, none at all where it is there the same day.
+export const straightDays = (from, to, engine, date) => {
+  if (from === to) return 0;
+  if (from === "moon" || to === "moon") { const other = from === "moon" ? to : from; if (other === "earth") return Math.round(daysAcross(engine, 384400)); }
+  const a = from === "moon" ? "earth" : from, b = to === "moon" ? "earth" : to;
+  if (!AGE_ENGINES[engine] || !PATHS[a] || !PATHS[b]) return null;
+  return kept(`${a}>${b}:${engine}@${date}`, () => {
+    const day = daysOf(date), start = placeAt(a, day), km = (days) => { const end = placeAt(b, day + days); return Math.hypot(start.x - end.x, start.y - end.y) * AU_KM; };
+    let days = daysAcross(engine, km(0));
+    for (let turn = 0; turn < 6; turn += 1) days = daysAcross(engine, km(days));
+    return Math.round(days);
+  });
 };
 const memo = new Map();
 const kept = (key, make) => { if (memo.has(key)) return memo.get(key); if (memo.size > 600) memo.clear(); const made = make(); memo.set(key, made); return made; };

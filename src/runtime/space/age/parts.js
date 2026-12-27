@@ -1,6 +1,4 @@
 /*! Open Historia — the parts the space age is made of © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import { COLONIES } from "./colony.js";
-
 // Each part is an object its own file gives, and is put in this list, in the order they are worked out on a day. settle.js and money.js go
 // through it and know nothing of what is in them.
 //
@@ -16,9 +14,12 @@ import { COLONIES } from "./colony.js";
 //      little every day (a technology, a world turning green) adds what the days since `from` bring, in whole small steps (a millionth, say), never
 //      a share worked out afresh; and does nothing twice.
 //   2. What `month` reads changes only on a day `nextDay` gave (a birth on the first of the month, a ship on the day it comes).
-//
+import { COLONIES } from "./colony.js";
+import { fleetPart } from "./fleets.js";
+
 // (A function and not a list: the parts' files ask for one another, and must all have been read first.)
-const PARTS_OF = () => [COLONIES];
+// (The ships first: the people they bring that day are on the ground when their colony is looked at.)
+const PARTS_OF = () => [fleetPart, COLONIES];
 let stand = null;
 export const partsOf = () => stand || PARTS_OF();
 // For tests only: other parts in their place, until it is called again with nothing.
