@@ -45,13 +45,13 @@ export const cut = (p, q, [left, top, right, bottom]) => {
 // onPick({ fleet } | { fleets } | { craft } | { base }): what he pressed.
 export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
   const g = canvas.getContext("2d");
-  let what = null, sky = null, stars = {}, plan = null, pick = "", ships = null, wanted = false, gone = false, blank = true, ratio = 1, hits = [], boxes = [], pose = null, lapse = null, kept = new Map(), W = 1, H = 1;
+  let what = null, sky = null, stars = {}, plan = null, pick = "", ships = null, wanted = false, gone = false, blank = true, ratio = 1, hits = [], boxes = [], words = [], pose = null, lapse = null, kept = new Map(), W = 1, H = 1;
 
   // --- The pen -----------------------------------------------------------------------------------------------------------------------------------------
   const say = (text, x, y, { size = 12.5, bold = 600, colour = `rgba(${INK},.95)`, align = "center", alpha = 1, must = false } = {}) => {
     if (alpha < 0.03) return false; g.font = `${bold} ${size}px ${FONT}`; const w = g.measureText(text).width, left = align === "center" ? x - w / 2 : align === "right" ? x - w : x, box = [left, y - size * 0.7, left + w, y + size * 0.7];
     if (!must && boxes.some((one) => box[0] < one[2] + 4 && one[0] < box[2] + 4 && box[1] < one[3] && one[1] < box[3])) return false;
-    boxes.push(box); g.globalAlpha = alpha; g.textAlign = align; g.textBaseline = "middle"; g.lineWidth = 3; g.lineJoin = "round"; g.strokeStyle = "rgba(7,9,12,.85)"; g.strokeText(text, x, y); g.fillStyle = colour; g.fillText(text, x, y); g.globalAlpha = 1; return true;
+    boxes.push(box); words.push(box); g.globalAlpha = alpha; g.textAlign = align; g.textBaseline = "middle"; g.lineWidth = 3; g.lineJoin = "round"; g.strokeStyle = "rgba(7,9,12,.85)"; g.strokeText(text, x, y); g.fillStyle = colour; g.fillText(text, x, y); g.globalAlpha = 1; return true;
   };
   const circle = (x, y, r, colour, wide = 1.5, dash = []) => { g.strokeStyle = colour; g.lineWidth = wide; g.setLineDash(dash); g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); g.setLineDash([]); };
   // One of his: a small gold light, and a ring round the one he has picked.
@@ -62,7 +62,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
   // --- One picture --------------------------------------------------------------------------------------------------------------------------------------
   // `covered`: what lies over the zoom, [[left, top, right, bottom]], so that no name is written under it.
   const draw = ({ view, W: w, H: h, seenAt, spotOf, seconds = null, covered = [] }) => {
-    W = w; H = h; hits = []; boxes = covered.map((one) => [...one]);
+    W = w; H = h; hits = []; words = []; boxes = covered.map((one) => [...one]);
     const next = Math.min(2, globalThis.devicePixelRatio || 1), wide = Math.round(W * next), high = Math.round(H * next); if (canvas.width !== wide || canvas.height !== high) { canvas.width = wide; canvas.height = high; blank = true; } ratio = next;
     if (!blank) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, wide, high); blank = true; }
     if (!sky) return;
@@ -225,8 +225,8 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
     // What is under the pointer, { fleet } | { fleets } | { craft } | { base }, or null; and a press there, true where it was on something of his.
     at: (x, y) => hitAt(x, y)?.what || null,
     press: (x, y) => { const hit = hitAt(x, y); if (hit) onPick(hit.what); return Boolean(hit); },
-    // What the ships and their names cover in the last picture, [[left, top, right, bottom]], for the zoom's own names to keep clear of.
-    covers: () => boxes,
+    // Where names were written in the last picture, [[left, top, right, bottom]], for the zoom's own to keep clear of. (Those may lie over a ship.)
+    covers: () => words,
     destroy: () => { gone = true; sky = null; hits = []; boxes = []; kept.clear(); },
   };
 };

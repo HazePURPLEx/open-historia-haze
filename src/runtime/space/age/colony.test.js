@@ -8,11 +8,14 @@ import { PLACE_KEYS, spaceTechNamed } from "../places.js";
 import { monthOn, settleSpace, spaceMoved } from "../program.js";
 import { spaceChanged } from "./whatHappened.js";
 import { readyToCarry, withCarried } from "./carry.js";
-import { CALLINGS, chooses, COLONIES, opensMore, colonyBy, colonyOn, coloniesOf, doesOf, freePlots, plotOn, plotsOf, priceOfDistrict, roomOf, SHIPLOAD, stageOf, STAGES, whoCanRun, withCalling, withColony, withDistrict, withKind, withoutNext, withOwnHand, withPeople, withRunner, withSettlers, wouldDo } from "./colony.js";
+import { CALLINGS, chooses, COLONIES, opensMore, colonyBy, colonyOn, coloniesOf, doesOf, freePlots, plotOn, plotsOf, priceOfDistrict, roomOf, SHIPLOAD, stageOf, STAGES, withCalling, withColony, withDistrict, withKind, withoutNext, withPeople, withSettlers, wouldDo } from "./colony.js";
 import { DISTRICT_KEYS } from "./districts.js";
 import { besidePlot } from "./plots.js";
 import { ageOf, withAge } from "./record.js";
 import { goodOf, spotsOn } from "./spots.js";
+import { governorAt, ruleAt } from "./governed.js";
+import { withGovernor, withRule } from "./governors.js";
+import { whoCanRun } from "./people.js";
 
 const HIM = "Zed Smith", DAY = "2030-01-01", when = { date: DAY };
 const TECHS = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Nuclear Engine", "Fusion Engine"];
@@ -23,6 +26,8 @@ const world = ({ money = 4e12, techs = TECHS, bases = [], ...more } = {}) => ({
 const DOMED = [...TECHS, "Domes"], json = (value) => JSON.parse(JSON.stringify(value));
 const plots = (...what) => what.map((one, at) => ({ at, what: one, since: "2029-01-01", on: "2029-06-01" }));
 const settled = (over = {}, more = {}) => { const { world: now, id } = withColony(world({ techs: DOMED, ...more }), { name: "Ares", place: "mars", site: "Gale Crater" }, "2029-01-01"); return { world: withAge(now, (age) => ({ colonies: age.colonies.map((one) => ({ ...one, ...over })) })), id }; };
+// (Whoever governs a world, and how it is switched.)
+const governed = (all, mode = "auto", run = "robots", key = "mars") => ({ ...all, world: withRule(withGovernor(all.world, key, run, when).world, key, { mode, more: 0 }, when).world });
 const run = (from, start, end, step = 366) => { let next = from, at = start; const all = { in: 0, out: 0, ofAge: [] }; while (at < end) { const day = addGameDays(at, Math.min(step, diffGameDays(at, end))), done = settleSpace(next, HIM, at, day); next = json(done.world); all.in += Math.round(done.money.in * 100); all.out += Math.round(done.money.out * 100); all.ofAge.push(...done.ofAge); at = day; } return { world: next, ...all }; };
 const sum = (rows, id) => rows.filter((row) => row.base === id || row.colony === id).reduce((all, row) => all + row.amount, 0);
 
@@ -98,25 +103,25 @@ test("what he can't pay for is not lost: it waits, nothing is taken, and it is b
   const later = colonyBy(run(waits.world, DAY, "2031-06-01", 30).world, id); assert.equal(later.next.length, 0); const built = later.plots.find((one) => one.at === 6); assert.equal(built.what, "park"); assert.ok(built.since.endsWith("-01") && built.since > DAY);
 });
 
-test("it is run only by somebody he knows, living and grown up, or by his robots", () => {
+test("a world is governed only by somebody he knows, living and grown up, by one who grew up there, or by an AI", () => {
   const people = [["p1", "Mia Reed"], ["p2", "Tom Hale", { status: "dead" }], ["p3", "Ivy Smith", { born: "2016-05-01" }], ["p4", "Max Smith"], ["p5", "Ada Smith"], ["p6", "Lily Smith"], ["p7", "Una Vance", { group: "people" }]].map(([id, name, more]) => ({ id, name, group: "circle", ...more })), household = { children: [{ name: "Max Smith", born: "2020-01-01" }, { name: "Ada Smith", born: "2005-01-01" }, { name: "Lily Smith" }] };
   const { world: now, id } = settled({}, { circle: { people }, household });
   assert.deepEqual(whoCanRun(now, DAY).map((one) => one.name), ["Ada Smith", "Mia Reed"]);
-  for (const no of ["p2", "p3", "p4", "p6", "nobody"]) assert.ok(withRunner(now, id, no, when).problem, no);
-  assert.ok(withOwnHand(now, id, false, when).problem);
-  const hers = withOwnHand(withRunner(now, id, "p1", when).world, id, false, when).world; assert.equal(colonyBy(hers, id).own, false);
-  assert.equal(colonyBy(hers, id).run, "p1"); assert.equal(colonyBy(withRunner(hers, id, "", when).world, id).own, true); assert.equal(colonyBy(withRunner(now, id, "robots", when).world, id).run, "robots");
+  for (const no of ["p2", "p3", "p4", "p6", "nobody"]) assert.ok(withGovernor(now, "mars", no, when).problem, no);
+  // (By hand where nobody governs. "Help me" is how it begins, and nobody governs what nobody lives on.)
+  assert.equal(ruleAt(now, "mars").mode, "hand"); const hers = withGovernor(now, "mars", "p1", when).world; assert.equal(governorAt(hers, "mars").name, "Mia Reed"); assert.equal(ruleAt(hers, "mars").mode, "help");
+  assert.equal(governorAt(withGovernor(hers, "mars", "", when).world, "mars"), null); assert.ok(governorAt(withGovernor(now, "mars", "robots", when).world, "mars").ai); assert.ok(withGovernor(now, "venus", "robots", when).problem);
 });
 
 test("left to her it fills by itself, with homes and one of everything it needs first, and mostly what it is for", () => {
-  const { world: now, id } = settled({ run: "robots", own: false, people: 6 }), done = run(now, DAY, "2032-01-01", 90), colony = colonyBy(done.world, id);
+  const { world: now, id } = governed(settled({ people: 6 })), done = run(now, DAY, "2032-01-01", 90), colony = colonyBy(done.world, id);
   assert.equal(chooses(now, colonyBy(now, id), DAY).what, "homes"); assert.ok(colony.plots.length === 7 && ["homes", "works", "farm", "water", "park"].every((what) => colony.plots.some((one) => one.what === what)), JSON.stringify(colony.plots.map((one) => one.what)));
-  const { world: fort } = settled({ run: "robots", own: false, people: 5e4, calling: "fortress", plots: [] }), many = colonyBy(run(fort, DAY, "2032-01-01", 90).world, id).plots.reduce((all, { what }) => ({ ...all, [what]: (all[what] || 0) + 1 }), {});
+  const { world: fort } = governed(settled({ people: 5e4, calling: "fortress", plots: [] })), many = colonyBy(run(fort, DAY, "2032-01-01", 90).world, id).plots.reduce((all, { what }) => ({ ...all, [what]: (all[what] || 0) + 1 }), {});
   assert.ok(many.garrison >= 3 && many.garrison >= many.lab, JSON.stringify(many));
 });
 
 test("from six people to a million, with a ship of a hundred now and then and no Ark, and then never past its room", () => {
-  let { world: now, id } = settled({ run: "robots", own: false }, { techs: [...DOMED, "Orbital Works"] }), at = DAY, years = 0; const seen = [];
+  let { world: now, id } = governed(settled({}, { techs: [...DOMED, "Orbital Works"] })), at = DAY, years = 0; const seen = [];
   while (colonyBy(now, id).people < 1e6 && years < 40) { if (years < 2) now = withSettlers(now, HIM, { colony: id, many: SHIPLOAD }, { date: at }).world; const next = addGameDays(at, 365), done = run(now, at, next); seen.push(...done.ofAge.filter((row) => row.what === "stage").map((row) => row.says)); now = done.world; at = next; years += 1; }
   const colony = colonyBy(now, id), state = colonyOn(now, colony, at); console.log(`# a million after ${years} years: ${state.stage.name}, ${state.built} of ${state.size} plots, ${colony.people} people, makes £${Math.round(state.made / 1e6)}m a month, costs £${Math.round(state.costs / 1e6)}m`); console.log(`# ${seen.join(" | ")}`);
   assert.ok(colony.people >= 1e6 && years <= 25, `${years} years, ${colony.people}`); assert.ok(seen.some((line) => /is a town now/.test(line)) && seen.some((line) => /is a city now/.test(line)));
@@ -124,7 +129,7 @@ test("from six people to a million, with a ship of a hundred now and then and no
 });
 
 test("a year in one skip and in 365 is the same colony and the same money, with everything going on at once", () => {
-  const { world: now, id } = settled({ run: "robots", own: false, people: 900, plots: plots("homes", "homes", "homes", "homes", "park"), coming: [{ people: 90, on: "2030-02-11" }], next: [{ at: 5, what: "farm" }] }), sent = withSettlers(now, HIM, { colony: id, many: 60 }, when).world;
+  const { world: now, id } = governed(settled({ people: 900, plots: plots("homes", "homes", "homes", "homes", "park"), coming: [{ people: 90, on: "2030-02-11" }], next: [{ at: 5, what: "farm" }] })), sent = withSettlers(now, HIM, { colony: id, many: 60 }, when).world;
   const once = run(sent, DAY, "2031-01-01"), daily = run(sent, DAY, "2031-01-01", 1), odd = run(sent, DAY, "2031-01-01", 17);
   assert.deepEqual(daily.world.hisSpace, once.world.hisSpace); assert.deepEqual(odd.world.hisSpace, once.world.hisSpace); assert.deepEqual([daily.in, daily.out], [once.in, once.out]); assert.deepEqual([odd.in, odd.out], [once.in, once.out]);
   assert.equal(Math.round(fortuneOf(daily.world, HIM) * 100), Math.round(fortuneOf(once.world, HIM) * 100)); assert.ok(colonyBy(once.world, id).people > 1500);
