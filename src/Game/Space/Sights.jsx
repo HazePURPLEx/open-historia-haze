@@ -4,7 +4,7 @@
 import React from "react";
 import { fieldNamed } from "../../runtime/space/age/fields.js";
 import { lightYears } from "./galaxy/galaxySaid.js";
-import { holeNamed, holesIn } from "./zoom/holes.js";
+import { holeNamed } from "./zoom/holes.js";
 
 const Line = ({ says, children }) => <div className="oh-space-line"><span>{says}</span><b>{children}</b></div>;
 /** What is only to be seen where he is, or null: { name, star }. */
@@ -20,10 +20,4 @@ export function SightCard({ at }) {
     <Line says="From the Sun">{lightYears(hole.ly)}</Line>
     <Line says="As heavy as">{hole.great ? "4.3 million Suns" : `${Math.round(hole.mass)} Suns`}</Line>
   </article>;
-}
-
-/** The black holes of a region, to go to from its card. */
-export function HolesHere({ region, go }) {
-  const all = holesIn(region); if (!all.length) return null;
-  return <article><small>{all.length > 1 ? "Black holes" : "A black hole"}</small>{all.map(({ key, name, ly }) => <button type="button" className="oh-win-row" key={key} onClick={() => go({ star: key })}><span>{name}</span><em>{lightYears(ly)}</em></button>)}</article>;
 }

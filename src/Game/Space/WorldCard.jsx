@@ -31,7 +31,6 @@ import { GoodFor, NotKnown } from "./stars/GoodFor.jsx";
 import { SeeWay } from "./SeeWay.jsx";
 import { SendHere } from "./stars/SendHere.jsx";
 import { VaultCard } from "./VaultCard.jsx";
-import { typeOf } from "./world/worldTypes.js";
 
 export function WorldCard({ at, ...more }) {
   const { place, spot } = at, shared = { place, ...more };
@@ -83,7 +82,7 @@ function StarWorld(shared) {
     <article>
       <p className="oh-space-says">{it.says}</p><p>{it.about}</p>
       {seen && <p className="oh-space-under">{it.finds.join(" ")}</p>}
-      <div className="oh-space-line"><span>What it is</span><b>{KINDS[it.kind].name}{typeOf(it).name && <>, {typeOf(it).name}</>}</b></div>
+      <div className="oh-space-line"><span>What it is</span><b>{KINDS[it.kind].name}</b></div>
       {seen && <div className="oh-space-line"><span>Ships land</span><b>{it.lands}</b></div>}
       {goodKnown(world, star, date) ? <GoodFor place={place} /> : <NotKnown one onTree={onTree} />}
     </article>

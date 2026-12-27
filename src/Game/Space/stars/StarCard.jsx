@@ -20,7 +20,6 @@ import { Gate } from "./Gate.jsx";
 import { GoodFor, NotKnown } from "./GoodFor.jsx";
 import { roadSaid } from "./StarsCard.jsx";
 import { worldBall } from "./worldBall.js";
-import { typeOf } from "../world/worldTypes.js";
 import "./stars.css";
 
 const capital = (text) => text.slice(0, 1).toUpperCase() + text.slice(1);
@@ -68,6 +67,6 @@ function Ball({ place, bars }) {
 function World({ it, good, world, date, go }) {
   const towns = coloniesOf(world, date).filter((one) => one.place === it.key), people = peopleSaid(towns.reduce((sum, one) => sum + one.people, 0));
   return <div className="oh-stars-world" data-his={towns.length ? "" : undefined}>
-    <button type="button" onClick={() => go({ place: it.key, level: 1 })}><Ball place={it.key} bars={barsOf(world, it.key, date)} /><span><b>{it.name}</b><em>{towns.length > 1 ? `${towns.length} colonies, ${people}` : towns.length ? (towns[0].name === it.name ? people : <><span data-no-translate="">{towns[0].name}</span>, {people}</>) : <>{KINDS[it.kind].name}{typeOf(it).name && <>, {typeOf(it).name}</>}</>}</em>{good && <GoodFor place={it.key} />}</span></button>
+    <button type="button" onClick={() => go({ place: it.key, level: 1 })}><Ball place={it.key} bars={barsOf(world, it.key, date)} /><span><b>{it.name}</b><em>{towns.length > 1 ? `${towns.length} colonies, ${people}` : towns.length ? (towns[0].name === it.name ? people : <><span data-no-translate="">{towns[0].name}</span>, {people}</>) : KINDS[it.kind].name}</em>{good && <GoodFor place={it.key} />}</span></button>
   </div>;
 }
