@@ -281,7 +281,8 @@ export const AWAY = Object.freeze({
   warns: 6,              // a skip of space stops when what a colony lives on lasts no more than this many months
 });
 
-// What the AI is told of the new things up there. Off until the owner has seen how long each is: then nothing it gets is changed.
+// What the AI is told of the new things up there. Each stays off until the owner has seen its words and how long it is; off, nothing the AI gets is changed.
+// The factions: seen and switched on by HazePURPLEx, 2026-12-27.
 export const TOLD = Object.freeze({
-  factions: false, // the factions: up to 440 characters more in the line of facts, and up to 480 and one order more in the galaxy Advisor's chat
+  factions: true, // the factions: up to 440 characters more in the line of facts, and up to 480 and one order more in the galaxy Advisor's chat
 });

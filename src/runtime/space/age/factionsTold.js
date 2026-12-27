@@ -1,6 +1,5 @@
-/*! Open Historia — what the AI would be told of the factions © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// SWITCHED OFF (dials.js TOLD.factions) until the owner has seen how long it is: with it off not a letter of what the AI gets is changed. On, there are
-// two places for it: a piece in the one line of facts (spaceLine.js), and a line in the galaxy Advisor's count with one order (galaxyAdvisor.js, orders.js).
+/*! Open Historia — what the AI is told of the factions © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Switched on (dials.js TOLD.factions) by the owner, who has seen the words and their size (docs/integration/space-age/next/told.md). There are two places for it: a piece in the one line of facts (spaceLine.js), and a line in the galaxy Advisor's count with one order (galaxyAdvisor.js, orders.js).
 // Facts only, as the game keeps them. i18n-ignore: model instructions. Pure.
 import { answersOf, factionName, factionsOf, giftFor, monthOfFaction, thingSaid, winBack } from "./factions.js";
 import { TOLD } from "./dials.js";

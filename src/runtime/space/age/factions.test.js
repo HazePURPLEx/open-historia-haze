@@ -136,13 +136,13 @@ test("a present once a year; a company and a group pay by themselves", () => {
   const { world } = city(), start = faction(world), gift = withGift(start, HIM, "faction-1", { date: DAY }); assert.equal(one(gift.world).mood, 60 + DIAL.gift); assert.ok(withGift(gift.world, HIM, "faction-1", { date: "2030-06-01" }).problem); assert.equal(giftFor(gift.world, one(gift.world), "2031-01-02").from, "");
   const both = faction(faction(game(), { kind: "company", name: "The Moon Carriers", of: ["moon"], since: "2020-01-20" }), { kind: "countries", name: "The Tycho Pact", of: ["Japan", "India"], since: "2028-01-20" }), rows = monthOfAge(both, DAY).filter((row) => row.faction); assert.equal(rows.length, 2); assert.equal(rows[1].amount, 18e6); assert.equal(monthOfFaction(both, one(both), DAY), rows[0].amount);
 });
-test("not a word of them is told to any AI", () => {
+test("switched off, not a word of them is told to any AI", () => {
   const { world } = city(game({ business: "2028-06-01" })), warned = run(faction(world, { since: "2020-01-20", struck: "2028-06-20", mood: 17, no: ["council", "trade", "taxes"].map((what) => ({ what, on: "2029-06-20" })) }), DAY, "2030-02-01");
-  assert.ok(ageOf(warned).told.some(({ what }) => what === "warned")); for (const text of [spaceLine(warned, HIM, { date: "2030-02-01", from: DAY }), sheetOf(warned, HIM, "2030-02-01")]) assert.ok(!/people of Ares|leave you|council/i.test(text), text);
+  assert.ok(ageOf(warned).told.some(({ what }) => what === "warned")); for (const text of [spaceLine(warned, HIM, { date: "2030-02-01", from: DAY, factions: false }), sheetOf(warned, HIM, "2030-02-01", { factions: false })]) assert.ok(!/people of Ares|leave you|council/i.test(text), text);
 });
 test("switched on, the factions are told of inside the limits, and nobody who left is said to be his; and he can answer them by chat", () => {
   const { world } = city(), told = { factions: true }, when = { date: DAY };
-  assert.equal(TOLD.factions, false); assert.equal(spaceLine(world, HIM, { date: DAY, ...told }), spaceLine(world, HIM, { date: DAY })); assert.equal(galaxyPrompt(world, HIM, DAY, "", "", told), galaxyPrompt(world, HIM, DAY));
+  assert.equal(TOLD.factions, true); assert.equal(spaceLine(world, HIM, { date: DAY, factions: false }), spaceLine(world, HIM, { date: DAY }), "with none, nothing is added"); assert.equal(galaxyPrompt(world, HIM, DAY, "", "", { factions: false }), galaxyPrompt(world, HIM, DAY));
   const asking = faction(world, { wants: "taxes", on: DAY, asked: DAY }), gone = faction(world, { left: "2028-06-20", mood: 20 }), line = spaceLine(asking, HIM, { date: DAY, ...told });
   assert.match(line, /the people of Ares, content, asking him for taxes of their own/); assert.ok(line.length <= 900); assert.match(galaxyPrompt(asking, HIM, DAY, "", "", told), /\[SPACE\] faction \|[^]*Factions: The people of Ares/);
   assert.match(spaceLine(gone, HIM, { date: DAY, ...told }), /on their own since 20 June 2028/); assert.ok(!/He has [^.]*Ares/.test(spaceLine(gone, HIM, { date: DAY, ...told })));

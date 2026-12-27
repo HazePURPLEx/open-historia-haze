@@ -1,6 +1,6 @@
-# What the AI would be told of the factions
+# What the AI is told of the factions
 
-Built on the one map, beside the factions (`factions.md`). **Switched off:** `TOLD.factions` in `src/runtime/space/age/dials.js` is `false`, and joining it changes nothing the AI gets. It is turned on only when the owner has seen these words and sizes and said yes.
+Built on the one map, beside the factions (`factions.md`). **Switched on** by the owner on 27 December 2026, who saw the words and the sizes first: `TOLD.factions` in `src/runtime/space/age/dials.js`. Set it to `false` and nothing the AI gets has factions in it.
 
 ## The exact words
 

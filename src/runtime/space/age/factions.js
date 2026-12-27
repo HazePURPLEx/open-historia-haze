@@ -12,7 +12,7 @@
 // in their first years, and it is a choice that stops a skip of space alone (`stops`). What went stands where it stood and is theirs: it brings him some trade,
 // and can be won back. THEY NEVER ATTACK, SINK, TAKE WHAT IS HIS OR HURT ANYBODY, and nobody is made up to speak for them.
 //
-// Every number is in dials.js, how it is kept and what it does to money in theirs.js. Nothing here is told to the AI. Pure.
+// Every number is in dials.js, how it is kept and what it does to money in theirs.js. What the AI is told: factionsTold.js. Pure.
 import { withMoneyIn } from "../../character.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { normalizeSpace } from "../atWork.js";
