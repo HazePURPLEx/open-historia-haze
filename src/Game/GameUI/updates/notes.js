@@ -295,6 +295,19 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // docs/integration/bug-groups/
+  {
+    id: "2026-12-small-things-of-yours",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Power and Europe, put right",
+      items: [
+        "Power counts your own people who hold office: a senator, a member of parliament or a Chancellor who is yours.",
+        "Britain leaves the European Union on 31 January 2020 if Leave won the vote.",
+      ],
+    }],
+  },
   // runtime/recordChanges.js, Map/vnext/polityGeometry.js (docs/integration/undo/undo.md).
   {
     id: "2026-12-undo-everything",
