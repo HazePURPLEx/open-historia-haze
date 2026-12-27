@@ -12,7 +12,8 @@ const NEAR = 5200, HIS = 48000, OTHERS = 21000, ALL = 1e6;
 // [{ key, name, says, x, y, his, region, from, to }]: `region`: which one a press on it opens.
 export const galaxyMarks = (world) => {
   const his = new Map(regionsOf(world).map((one) => [one.n, one])), rows = [...his.values()].sort((a, b) => b.share - a.share || a.n - b.n);
-  const great = GREAT_PLACES.map((one) => { const n = regionAt(one.x, one.y)?.n || 0; return { key: `great:${one.key}`, name: one.name, says: one.says, x: one.x, y: one.y, his: his.has(n), region: n, from: 2600, to: ALL }; });
+  // (The Sun is not one of them here: the map says "You are here" there.)
+  const great = GREAT_PLACES.filter(({ key }) => key !== "sun").map((one) => { const n = regionAt(one.x, one.y)?.n || 0; return { key: `great:${one.key}`, name: one.name, says: one.says, x: one.x, y: one.y, his: his.has(n), region: n, from: 2600, to: ALL }; });
   const place = (n, says, mine, to) => { const { x, y, name } = REGIONS[n - 1], own = regionName(world, n); return { key: `r${n}`, name: own, says, x, y, his: mine, region: n, from: NEAR, to: mine && own !== name ? ALL : to }; };
   return [...great, ...rows.map((one) => place(one.n, shareSaid(one.share), true, HIS)), ...REGIONS.filter(({ n }) => !his.has(n)).map(({ n }) => place(n, "", false, OTHERS))];
 };
