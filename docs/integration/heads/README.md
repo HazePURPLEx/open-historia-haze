@@ -43,6 +43,26 @@ His word, 26 Dec 03:22, when he had seen her: "Yeah its fine ok build it".
 
 ![Imani in the game](imani.webp)
 
+From here on the owner has the heads he sends go into the test version without a yes to each (26 Dec, 23:55).
+
+**Dalia (`woman-27-middle-eastern-1`)**, a Middle Eastern woman of 27 with green eyes. Meshy had saved her skin with hard edges, a line down her lips: the tool evens those by itself now. Weak: a small dark nick beside one nostril, seen only very close up.
+
+**Rowan (`woman-25-ginger-1`)**, a ginger woman of 25 with freckles, toned down as he chose (`fade`, `makeup`), her brows ginger (`tint`), and loose threads at a torn ear drawn in (`threads`). Weak: some darker freckles at the temples show when her hair is tied back.
+
+**Mali (`woman-28-thai-1`)**, a Thai woman of 28. Meshy had made her brown eyes nearly black: `tint` finds those too now. Weak: a tiny bright point at one corner of her mouth when the light comes from the side.
+
+**Daria (`woman-25-white-1`)**, a Slavic woman of 25. She keeps her winged eyeliner: he chose that. Teeth that Meshy painted between her lips are gone (`parted`). Weak: close in type to Clara, Astrid and Vera, so another hair colour helps.
+
+**Vera (`woman-25-white-2`)**, an Eastern European woman of 25 with light brows; dark blonde hair suits her. Blotches on her scalp evened (`even`), her frown and the corners of her mouth lifted a little (`move`), a blush brought back (`makeup`).
+
+**Emma (`woman-25-white-3`)**, a Western European woman of 25 with strong dark brows and grey-green eyes. Meshy made her tanned: her skin is as fair as in his picture (`tone`), and her pupils are round (`pupils`).
+
+**Naomi (`woman-50-east-asian-1`)**, an East Asian woman of 50. Meshy had smoothed her years away: the lines of his picture are laid on (`folds`). Weak: a faint light line on her neck behind one ear in light from the side.
+
+**Estelle (`woman-50-black-1`)**, a Black woman of 50, whose own lines are deepened (`lined`), as our light washed them out.
+
+![The eight in the game: Dalia, Rowan, Mali, Daria, Vera, Emma, Naomi, Estelle](eight-more.webp)
+
 ## What it does
 
 - `look.head` is the key of a head (`sophie`); missing, unknown, or its file not there: our own face, and the choice stays in the look.
