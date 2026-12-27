@@ -24,7 +24,7 @@ const between = (low, value, high) => Math.max(low, Math.min(high, value));
 // `room()`: [top, right, bottom, left], how much of each side something else covers. `off()`: the buttons names keep out from under. `onClick(province or null, view)`. `onLife(mark, [x, y], pressed)`: he pressed
 // somebody or something of his (lifeMarks.js), where that is on the screen. `onTurf(area id, [x, y])`: he pressed a city's area while its streets are shown. `still()`:
 // whether things should jump and not glide (Reduce motion). `start`: where he left it, { x, y, k }, or null for the whole world. `onDraw(ms)`: how long a picture took, for whoever measures it.
-export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], off = () => [], onClick = () => {}, onLife = () => {}, onTurf = () => {}, still = () => false, names, onView = () => {}, onOut = null, onDraw = null, start: left = null } = {}) => {
+export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], off = () => [], onClick = () => {}, onLife = () => {}, onTurf = () => {}, still = () => false, names, onView = () => {}, onOut = null, onEdge = () => {}, onDraw = null, start: left = null } = {}) => {
   const g = canvas.getContext("2d"), over = men?.getContext("2d") || null;
   const view = { x: 0, y: 0, k: 0.04, width: 1, height: 1, ratio: 1 };
   const scene = createWarScene({ still });
@@ -213,7 +213,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   // (Turned further out than the whole world, a few times over: he goes on up, into space.)
   let outward = 0, lastOut = 0;
   const onWheel = (event) => {
-    event.preventDefault(); const now = performance.now(); if (event.deltaY > 0 && view.k <= least() * 1.001) { outward = now - lastOut < 700 ? outward + 1 : 1; lastOut = now; if (outward > 2) { outward = 0; onOut?.(); return; } } else outward = 0;
+    event.preventDefault(); const now = performance.now(); if (event.deltaY > 0 && view.k <= least() * 1.001) { outward = now - lastOut < 700 ? outward + 1 : 1; lastOut = now; if (outward === 1) onEdge(); if (outward > 2) { outward = 0; onOut?.(); return; } } else outward = 0;
     zoomBy(Math.exp(-event.deltaY * (event.deltaMode ? 0.05 : event.ctrlKey ? 0.01 : 0.0016)), ...at(event));
   };
   const onKey = (event) => {

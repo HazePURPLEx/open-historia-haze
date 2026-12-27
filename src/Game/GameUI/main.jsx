@@ -27,7 +27,7 @@ import { DateWidget } from "./time";
 import { Other } from "./other";
 import { Toolbar } from "./chat";
 import MapModeSelector from "./MapModeSelector.jsx";
-import { SpaceHost, SpaceSaid, useSpaceShown } from "../Space/SpaceHost.jsx";
+import { SpaceHost, SpaceSaid, useSpaceOver } from "../Space/SpaceHost.jsx";
 import { openSpace } from "../Space/openSpace.js";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
 import { loadDiplomaticMapStateForGame } from "../../runtime/diplomaticMapSettings.js";
@@ -860,7 +860,7 @@ const Main = ({
   // While the Events panel is open the map shows every troop of a battlefield
   // from far off, as the war room does (Map/troopDetail.js): what happened is
   // read in the panel, and where it happened is looked for on the map.
-  const spaceShown = useSpaceShown();
+  const spaceOver = useSpaceOver();
   const eventsOpen = activeBottomPanel === "history";
   useEffect(() => {
     showEveryTroop("events", eventsOpen);
@@ -973,7 +973,7 @@ const Main = ({
       {showWebGLWarning && <WebGLWarningPopup />}
       {gameEntered && flat.shown && (
         <Suspense fallback={<FlatMapComing />}>
-          {!flat.shapes ? <FlatMapComing /> : <div style={spaceShown ? MAP_UNDER_SPACE : hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} net={flat.net} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
+          {!flat.shapes ? <FlatMapComing /> : <div style={spaceOver ? MAP_UNDER_SPACE : hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} net={flat.net} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
         </Suspense>
       )}
       {gameEntered && <div style={hudStyle}><SpaceHost drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}

@@ -19,6 +19,7 @@ import { loadMaps, loadSkin, SKIN_FOR } from "../world/worldMaps.js";
 import { worldSkin } from "../world/worldSkin.js";
 import { C, CELL, HALF_LENS, NEARBY, NEAR_STARS, NOVA_SUN, REACH, S, SYSTEM, THE_SUN, clamp, landing, ln, lowest, mix, outOf, seenAt, smooth, spotUnder, starsOfSquare, wholeWorld } from "./levels.js";
 import { madeMaps, seedOf } from "./madeMaps.js";
+import { createPace, lookNow, onLook } from "../lighter.js";
 import { createLandsOn } from "./landsOn.js";
 import { createShipsOn } from "./shipsOn.js";
 import { LIGHT, createStars } from "./sky.js";
@@ -54,8 +55,10 @@ const ofStar = (star) => {
 
 /** `box`: what it fills · `earthMaps(clouds)`: the Earth's own pictures · `onTell`: where he is, with every picture · `onPick`: what he pressed that isn't
     a star or a world: { region }, { place, spot }, or a ship, a craft or a base of his (shipsOn.js) · `onEarth`: he has come down on the Earth, and its own maps take over ·
-    `covered()`: parts of the box with something over them, [left, top, right, bottom] · `light`: a coarser picture, for a slower computer. */
-export const createZoom = (box, { still = () => false, onTell = () => {}, onPick = () => {}, onEarth = () => {}, earthMaps, covered = () => [], light = false } = {}) => {
+    `covered()`: parts of the box with something over them, [left, top, right, bottom] · `onReady`:
+    once there is something to see. How fine the picture is, is lighter.js's to say. */
+export const createZoom = (box, { still = () => false, onTell = () => {}, onPick = () => {}, onEarth = () => {}, earthMaps, covered = () => [], onReady = () => {} } = {}) => {
+  let look = lookNow(), ready = false, rising = 0; const tellPace = createPace(), dropLook = onLook((next) => { look = next; fit(); });
   let has = { date: "2016-06-11", bars: () => null, lines: () => null, his: new Set(), spots: () => [], ground: () => null, marks: [], regions: [], region: null, nova: false };
   const layer = (name) => { const one = document.createElement("canvas"); one.className = name; Object.assign(one.style, { position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }); box.append(one); return one; };
   const under = layer("galaxy"), over = layer("stars"), ballOn = layer("globe"), landsOn = layer("lands"), shipsOn = layer("ships"), low = document.createElement("div"), haze = document.createElement("div"), names = document.createElement("div");
@@ -114,8 +117,8 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const wantGround = async (one) => {
     if (!spot) { spot = under_(); } const what = piece(one), key = `${one.place}:${JSON.stringify(what)}`; if (asked === key || one.earth || !one.solid) return; dropGround(); asked = key; const { createGround } = await import("../ground/scene.js"); if (asked !== key) return;
     const canvas = document.createElement("canvas"); Object.assign(canvas.style, { position: "absolute", inset: 0, width: "100%", height: "100%" }); low.append(canvas);
-    const own = await createGround(canvas, { ...what, still, fine: !light, onPick: (at) => has.ground(ball?.place, spot?.id || "")?.onPick?.(at) }); if (asked !== key || gone) { own.destroy(); canvas.remove(); return; }
-    own.resize(W, H); if (light) own.step(0); standing = standAs(); own.show(standing); ground = { key, own, canvas, place: one.place };
+    const own = await createGround(canvas, { ...what, still, fine: look.sharp > 1, onPick: (at) => has.ground(ball?.place, spot?.id || "")?.onPick?.(at) }); if (asked !== key || gone) { own.destroy(); canvas.remove(); return; }
+    own.resize(W, H); standing = standAs(); own.show(standing); ground = { key, own, canvas, place: one.place };
   };
 
   // --- What can be pressed, and what is under the pointer
@@ -124,7 +127,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (far < 900) { const seen = smooth(ln(900), ln(90), ln(far)); put(THE_SUN, seen, sizeOf(THE_SUN)); for (const one of nearOnes()) put(one, seen, sizeOf(one)); }
     // (From farther off a few of the made ones stand for all of them, the same few all the way in, so that there is always something to steer by.)
     for (const [wide_, most] of [[25, 3000], [5, 640]]) if (far < most) { const cell = CELL * wide_, seen = smooth(ln(most), ln(most * 0.6), ln(far)), n = Math.min(6, Math.ceil((wide * 1.35) / cell)), a = Math.floor(v.x / cell), b = Math.floor(v.y / cell); for (let i = -n; i <= n; i += 1) for (let j = -n; j <= n; j += 1) { const dice = hashed(`${wide_}:${a + i}:${b + j}`), one = starsOfSquare((a + i) * wide_ + Math.floor(dice * wide_), (b + j) * wide_ + Math.floor(((dice * 97) % 1) * wide_))[0]; if (one && !guides.has(one.key)) { guides.add(one.key); put(one, seen, sizeOf(one) * 1.15); if (out.at(-1)?.one === one) out.at(-1).guide = true; } } }
-    if (far < 110) { const seen = smooth(ln(110), ln(46), ln(far)), n = Math.ceil((wide * 1.35) / CELL), a = Math.floor(v.x / CELL), b = Math.floor(v.y / CELL); if (far > 0.5) for (let i = -n; i <= n; i += 1) for (let j = -n; j <= n; j += 1) for (const one of starsOfSquare(a + i, b + j)) if (!guides.has(one.key)) put(one, seen, sizeOf(one)); }
+    if (far < 110) { const seen = smooth(ln(110), ln(46), ln(far)), n = Math.ceil((wide * 1.35) / CELL), a = Math.floor(v.x / CELL), b = Math.floor(v.y / CELL); if (far > 0.5) for (let i = -n; i <= n; i += 1) for (let j = -n; j <= n; j += 1) for (const one of starsOfSquare(a + i, b + j)) if (!guides.has(one.key) && (look.stars === 1 || hashed(one.key) < look.stars || one.key === star.key)) put(one, seen, sizeOf(one)); }
     if (far < 15000) { const seen = smooth(ln(15000), ln(8000), ln(far)), near = new Set(); for (let i = -1; i <= 1; i += 1) for (let j = -1; j <= 1; j += 1) { const one = regionAt(v.x + i * 3000, v.y + j * 3000); if (one) near.add(one.n); } for (const n of near) for (const one of starsIn(n)) put(farStar(one), seen, 26); }
     if (!out.some(({ one }) => one.key === star.key) && far < 900) put(star, 1, sizeOf(star)); return out;
   };
@@ -196,7 +199,10 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
 
   // --- One picture ------------------------------------------------------------------------------------------------------------------------------------
   const draw = (time) => {
-    if (gone) return; frame = requestAnimationFrame(draw); const gap = last ? Math.min(60, time - last) : 16; if (last) { pace.push(time - last); if (pace.length > 90) pace.shift(); } last = time; paint(gap);
+    if (gone) return; frame = requestAnimationFrame(draw); const gap = last ? Math.min(60, time - last) : 16; if (last) { pace.push(time - last); if (pace.length > 90) pace.shift(); tellPace(time - last, !ready || jobs.length > 0 || Boolean(asked && !ground)); } last = time;
+    // (Coming up from the Earth's map he waits, still looking at that, till the Earth's own pictures are here.)
+    if (!ready && rising) { if (rising === 1) rising = time; if (!maps.has(ball?.key) && time - rising < 6000) { void dressAll(); return; } }
+    paint(gap); if (!ready) { ready = true; onReady(); }
   };
   const paint = (gap) => {
     day += gap / 1000; step();
@@ -218,7 +224,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     ballOn.style.opacity = detailed * (1 - close); if (detailed > 0 && close < 1) {
       if (worn !== ball.key) { globe.wear(maps.get(ball.key)); worn = ball.key; }
       // (It turns by itself only while he is far enough off to see all of it, and never against his hand.)
-      if (!hand && !still() && !light && !bound) lon -= gap * 0.00002 * smooth(ln(wholeWorld(ball.size)), ln(wholeWorld(ball.size) * 1.7), l);
+      if (!hand && !still() && look.turns && !bound) lon -= gap * 0.00002 * smooth(ln(wholeWorld(ball.size)), ln(wholeWorld(ball.size) * 1.7), l);
       if (bound && spot) turnTo(spot, 0, 0, (1 - Math.exp(-gap / 240)) * smooth(ln(SYSTEM * 0.6), ln(wholeWorld(ball.size) * 1.2), l)); else if (held && !hand && Math.abs(aim - l) > 0.0005) turnTo(held, (held.px - here.x) / size, (here.y - held.py) / size, 1);
       const what = worldLook(ball.place === "orbit" ? "" : ball.of && ball.place !== "moon" ? "" : ball.place, ball.bars); globe.draw({ ...what, roof: 0, R: size * R, x: here.x * R, y: (H - here.y) * R, lon, tilt, drift: day * 0.0006, sun: ball.lit, towns: spotsHere().filter((one) => one.people > 0).map((one) => townOf(one, one.people)) });
     }
@@ -287,7 +293,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const away = () => { pointer = null; }, heard = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", () => { hand = null; }], ["pointerleave", away], ["wheel", wheel, { passive: false }]];
   for (const [name, take, how] of heard) box.addEventListener(name, take, how);
 
-  const fit = () => { overIt = covered(); const at = box.getBoundingClientRect(); W = Math.max(1, at.width); H = Math.max(1, at.height); R = light ? Math.min(0.8, globalThis.devicePixelRatio || 1) : Math.min(1.75, globalThis.devicePixelRatio || 1); sky.resize(W, H, R); ballOn.width = Math.round(W * R); ballOn.height = Math.round(H * R); ground?.own.resize(W, H); lands.resize(W, H, R); };
+  const fit = () => { overIt = covered(); const at = box.getBoundingClientRect(); W = Math.max(1, at.width); H = Math.max(1, at.height); R = Math.min(1.75, look.sharp, globalThis.devicePixelRatio || 1); sky.resize(W, H, R); ballOn.width = Math.round(W * R); ballOn.height = Math.round(H * R); ground?.own.resize(W, H); lands.resize(W, H, R); };
   const watch = new ResizeObserver(fit); watch.observe(box); fit(); now.l = aim = ln(wholeWorld(ball.size)); Object.assign(now, middle(aim)); lon = -0.1;
   const own = {
     start: () => { frame = requestAnimationFrame(draw); }, to, put, by: (change) => by(W / 2, H / 2, change), stops,
@@ -298,7 +304,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
       if (now.l > dl.pick) to({ level: n, place: home.place }); else to({ level: n, place: (ball || bestWorld()).place, ...(n === 0 && spot ? { spot: spot.id } : {}) });
     },
     // He comes up from the Earth's own map, all of which he was looking at, with `lng`, `lat` in the middle: it is a ball now, about as large.
-    rise: ({ lng = 0, lat = 40 } = {}) => { put({ level: 1, place: "orbit" }); lon = (lng * Math.PI) / 180; tilt = clamp((lat * Math.PI) / 180, -1.2, 1.2); now.l = ln(wholeWorld(ball.size) * 0.62); Object.assign(now, middle(now.l)); aim = ln(wholeWorld(ball.size)); },
+    rise: ({ lng = 0, lat = 40 } = {}) => { put({ level: 1, place: "orbit" }); lon = (lng * Math.PI) / 180; tilt = clamp((lat * Math.PI) / 180, -1.2, 1.2); now.l = ln(wholeWorld(ball.size) * 0.62); Object.assign(now, middle(now.l)); aim = ln(wholeWorld(ball.size)); if (!ready) rising = 1; },
     /** What the game knows, any part of it: date · bars(place): how green, or null · lines(key): the bars of its lines, or null · his: places and stars with
         people of his · spots(place): where he can go down, [{ id, name, lng, lat, his, others, people }] · ground(place, spot): what stands there · marks:
         names in the galaxy · ships: { world, player, date, plan, pick } · regions: rows for its gold · region: the one he has open · nova: it is known. */
@@ -313,7 +319,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     green: (place, bars) => { for (const one of worlds) if (one.place === place) one.bars = bars || has.bars(place) || one.bars; if (ground && ball?.place === place) ground.own.show({ bars: ball.bars }); },
     // For a picture: no clock of its own, one picture after another.
     tick: (ms) => paint(ms), at: () => ({ ...now, aim, star, world: ball, worlds, lon, tilt, spot, fly: fly.length, ground: Boolean(ground), dressed: worlds.filter((one) => skins.has(one.key)).length }), set: (l) => { letGo(); now.l = aim = l; Object.assign(now, middle(l)); },
-    destroy: () => { gone = true; cancelAnimationFrame(frame); watch.disconnect(); for (const [name, take, how] of heard) box.removeEventListener(name, take, how); dropGround(); ships.destroy(); galaxy.dispose(); sky.destroy(); globe.destroy(); box.replaceChildren(); },
+    destroy: () => { gone = true; dropLook(); cancelAnimationFrame(frame); watch.disconnect(); for (const [name, take, how] of heard) box.removeEventListener(name, take, how); dropGround(); ships.destroy(); galaxy.dispose(); sky.destroy(); globe.destroy(); box.replaceChildren(); },
   };
   return own;
 };

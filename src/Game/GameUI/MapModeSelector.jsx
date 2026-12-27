@@ -12,6 +12,7 @@ import { toggleAtlas, useAtlasSession } from "../Map/atlas/host/session.js";
 import { useDockGeometry } from "./hudDock.js";
 import { flyToHim, getWhereHeIs, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 import { flatSpot, useFlatMap } from "../PoliticalMap/store.js";
+import { warmSpace } from "../Space/SpaceHost.jsx";
 import { isSpaceShown, onSpaceShown, openSpace, shutSpace } from "../Space/openSpace.js";
 import { asksOf } from "../../runtime/space/age/programmes.js";
 import { choicesOf } from "../../runtime/space/age/waits.js";
@@ -324,6 +325,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           {/* Space (Game/Space/): the one way to everything off the Earth, in every game. */}
           {player && <button
             type="button"
+            onPointerEnter={warmSpace}
             onClick={() => { if (inSpace) shutSpace(); else openSpace({ rise: flatSpot() || {} }); }}
             title={waits ? `Space: ${waits === 1 ? "something waits" : `${waits} things wait`} for your answer` : "Space: the planets, your satellites and your ships"}
             aria-label={waits ? `Space, ${waits} waiting for your answer` : "Space"}

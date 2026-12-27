@@ -15,5 +15,11 @@ let shown = false;
 export const isSpaceShown = () => shown;
 export const setSpaceShown = (on) => { if (shown === on) return; shown = on; globalThis.window?.dispatchEvent(new Event(SHOWN)); };
 export const onSpaceShown = (take) => { window.addEventListener(SHOWN, take); return () => window.removeEventListener(SHOWN, take); };
+// Whether it hides the map under it by now: that stays on show till space has come up over it, and is there again as soon as it goes.
+const OVER = "oh:space-over";
+let over = false;
+export const isSpaceOver = () => over;
+export const setSpaceOver = (on) => { if (over === on) return; over = on; document.documentElement.classList.toggle("oh-space-over-map", on); window.dispatchEvent(new Event(OVER)); };
+export const onSpaceOver = (take) => { window.addEventListener(OVER, take); return () => window.removeEventListener(OVER, take); };
 export const shutSpace = () => { if (shown) globalThis.window?.dispatchEvent(new Event(SHUT)); };
 export const onSpaceShut = (take) => { window.addEventListener(SHUT, take); return () => window.removeEventListener(SHUT, take); };

@@ -1,10 +1,10 @@
 /*! Open Historia — the one map of space. AGPL-3.0-or-later. */
 /* It lies where the Earth's own maps do (politicalMap.css): behind the date, the Advisor and every window, with its card where a country's is. */
 :root.oh-space-on { --oh-hud-blur: none; --oh-hud-bg: rgba(20, 25, 31, .95); --oh-hud-bg-strong: rgba(20, 25, 31, .97); --oh-ui-glass-pill: rgba(20, 25, 31, .95); --oh-hud-border: #333d46; }
-:root.oh-space-on:not(.oh-flat-map) .oh-world-shell { visibility: hidden; }
+:root.oh-space-over-map:not(.oh-flat-map) .oh-world-shell { visibility: hidden; }
 .ohc-screen.oh-space.oh-space-map { background: none; border: 0; box-shadow: none; display: block; inset: auto; margin: 0; padding: 0; position: static; z-index: auto; }
-.oh-space-box { background: #07090c; bottom: 0; cursor: grab; overflow: hidden; position: fixed; top: 0; touch-action: none; user-select: none; -webkit-user-select: none; z-index: 0; animation: oh-space-in .5s ease-out; }
-@keyframes oh-space-in { from { opacity: 0; } }
+.oh-space-box { background: #07090c; bottom: 0; cursor: grab; overflow: hidden; position: fixed; top: 0; touch-action: none; user-select: none; -webkit-user-select: none; transition: opacity .5s ease-out; z-index: 0; }
+.oh-space-map[data-coming] .oh-space-box { opacity: 0; }
 .oh-space-map[data-going] .oh-space-box { opacity: 0; pointer-events: none; transition: opacity .5s ease-in; }
 .oh-space-map[data-going] > :not(.oh-space-box) { opacity: 0; pointer-events: none; transition: opacity .15s; }
 
@@ -46,9 +46,10 @@
 /* The card. */
 .oh-space.oh-space-map > aside { background: rgba(15, 19, 24, .95); border: 1px solid var(--line); border-radius: 16px; bottom: auto; max-height: calc(100vh - 4.6rem - 3.4rem); overscroll-behavior: contain; padding: 1rem 1.2rem 1.2rem; position: fixed; right: calc(5.25rem + var(--oh-right-drawer-safe-offset, 0px) + env(safe-area-inset-right, 0px)); top: calc(4.6rem + env(safe-area-inset-top, 0px)); width: 25.5rem; z-index: 9990; }
 .oh-space-map > aside > h2 { font-size: 1.6rem; font-weight: 800; line-height: 1.15; margin: .2rem 0 .3rem; }
-.oh-space-tabs { flex-wrap: wrap; padding-right: 0; }
-.oh-space-tabs button { font-size: .88rem; padding: .2rem .75rem; }
+.oh-space-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .5rem; }
+.oh-space-tabs button { background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: var(--soft); cursor: pointer; font-family: inherit; font-size: .88rem; font-weight: 700; min-height: 2.3rem; padding: .2rem .75rem; }
+.oh-space-tabs button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); color: var(--ink); }
 .oh-space-tabs i { background: var(--gold); border-radius: 999px; color: #14100a; font-size: .76rem; font-style: normal; font-weight: 800; margin-left: .35rem; padding: 0 .4rem; }
 /* Research and the countries take the map's place beside their card. */
 .oh-space-over { background: #0b0f13; bottom: 0; color: var(--ink); left: var(--beside, 0px); position: fixed; right: 0; top: 0; z-index: 1; }
-@media (prefers-reduced-motion: reduce) { .oh-space-box { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .oh-space-box { transition: none; } }
