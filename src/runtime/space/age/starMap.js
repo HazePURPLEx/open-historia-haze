@@ -14,8 +14,10 @@ import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { isFar, STARS, starNamed, starOf, worldsRound } from "./stars.js";
 import { vaultSince } from "./vault.js";
 
-// The technology that opens the map, or "" where it is open: the map itself, or an engine that can leave for a star (a Torch takes a life to get to one).
-export const mapNeeds = (world, date) => (knows(world, "Star Map", date) || AGE_ENGINE_KEYS.slice(1).some((key) => knows(world, AGE_ENGINES[key].tech, date)) ? "" : "Star Map");
+// The technology it takes to leave for a star, or "" with an engine that can (a Torch takes a life to get to one). Looking at them takes nothing.
+export const starNeeds = (world, date) => { const [first, ...more] = AGE_ENGINE_KEYS.slice(1).map((key) => AGE_ENGINES[key].tech); return [first, ...more].some((tech) => knows(world, tech, date)) ? "" : first; };
+// Whether it is known what a star's worlds are good for: from the Star Map on, for all of them; without it, once a ship of his has been there.
+export const hintedAt = (world, star, date) => star === "sun" || Boolean(seenOn(world, star, date)) || knows(world, "Star Map", date);
 const rowOf = (world, star) => ageOf(world).stars[star || "sun"] || {};
 export const seenOn = (world, star, date = "") => { const { seen } = rowOf(world, star); return seen && (!date || seen <= date) ? seen : ""; };
 // The day a star's ring opens, or opened.

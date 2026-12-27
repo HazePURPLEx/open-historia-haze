@@ -6,7 +6,8 @@ import { coloniesOf } from "../../../runtime/space/age/colony.js";
 import { shipsSaid } from "../../../runtime/space/age/fleets.js";
 import { barsOf } from "../../../runtime/space/age/green.js";
 import { roadOn } from "../../../runtime/space/age/roads.js";
-import { gateOpen, hisStar, seenOn } from "../../../runtime/space/age/starMap.js";
+import { LINES, richOf, richSaid } from "../../../runtime/space/age/lines.js";
+import { gateOpen, hintedAt, hisStar, seenOn } from "../../../runtime/space/age/starMap.js";
 import { KINDS, starNamed, worldsRound } from "../../../runtime/space/age/stars.js";
 import { peopleSaid } from "../colonySaid.js";
 import { daySaid, farSaid } from "../spaceView.js";
@@ -26,6 +27,7 @@ function Star({ world, player, when, said, at, go, onTree }) {
       {one.wonder && <p className="oh-space-under">There is only one like it{seen ? ": all your space research goes a tenth faster since you came." : ". Get a ship there, and all your space research goes a tenth faster."}</p>}
       <div className="oh-space-line"><span>From the Earth</span><b>{road ? roadSaid(road, date) === "One step" ? gateOpen(world, star, date) && gateOpen(world, "sun", date) ? "One step, by the gate" : "One step, by The Far Door" : `${roadSaid(road, date)} by ${AGE_ENGINES[road.engine]?.label || "ship"}` : "Out of reach"}</b></div>
       {!road && <button type="button" className="oh-win-quiet" onClick={() => onTree("Antimatter Engine")}>You need an engine that can leave for a star</button>}
+      <GoodFor star={star} world={world} date={date} onTree={onTree} />
       {seen && <div className="oh-space-line"><span>Your first ship came</span><b data-no-translate="">{daySaid(seen)}</b></div>}
     </article>
     {his.fleets.length > 0 && <article><small>Your fleets here</small>{his.fleets.map((fleet) => <button type="button" className="oh-win-row" key={fleet.id} onClick={() => go({ page: "fleets", pick: fleet.id })}><span data-no-translate="">{fleet.name}</span><em>{shipsSaid(fleet.ships)}</em></button>)}</article>}
@@ -36,6 +38,13 @@ function Star({ world, player, when, said, at, go, onTree }) {
     </article>
     <Gate star={star} world={world} player={player} when={when} said={said} onTree={onTree} />
   </>;
+}
+
+// What its worlds are rich in, by the lines they feed (lines.js), as soon as that is known.
+function GoodFor({ star, world, date, onTree }) {
+  if (!hintedAt(world, star, date)) return <button type="button" className="oh-win-quiet" onClick={() => onTree("Star Map")}>The Star Map would show what it is good for</button>;
+  const rich = richOf(star) || {}, all = LINES.filter((line) => richSaid(rich[line.key]) === "Rich").map(({ name }) => name);
+  return all.length ? <div className="oh-space-line"><span>Good for</span><b>{all.map((name, n) => <React.Fragment key={name}>{n > 0 && ", "}<span>{name}</span></React.Fragment>)}</b></div> : null;
 }
 
 // A world as a small ball, or a dark one while nobody has been there.

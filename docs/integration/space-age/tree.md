@@ -88,7 +88,7 @@
 |---|---|---|---|
 | 1 | **Great Telescope** | The nearest stars, and which of them have planets. | nothing |
 | 2 | **Deep Probes** | A craft finds everything there is to find at a place in one journey. | Great Telescope, Ion Engine |
-| 3 | **Star Map** | The map of the near stars opens: forty real ones, and what goes round them. | Deep Probes |
+| 3 | **Star Map** | You see what every star's worlds are good for, before any ship of yours has been there. | Deep Probes |
 | 4 | **Far Laboratories** | A laboratory off the Earth makes this tree go 10% faster, each, up to ten of them. | Star Map, Domes |
 | 5 | **Particle Ring** | A ring round the Moon that breaks matter open: Industry and Engines go a quarter faster. | Far Laboratories, Asteroid Mines |
 | 6 | **Bending Space** | Space itself can be bent. Without it there is no warp and no wormhole. | Particle Ring, Sun Power |

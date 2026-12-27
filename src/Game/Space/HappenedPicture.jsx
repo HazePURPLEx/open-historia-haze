@@ -42,7 +42,7 @@ export default function HappenedPicture({ from, to }) {
   const box = useRef(null), [seen, setSeen] = useState(false), some = Boolean(it);
   useEffect(() => { if (!some || !box.current) return undefined; const watch = new IntersectionObserver(([one]) => setSeen(one.isIntersecting)); watch.observe(box.current); return () => watch.disconnect(); }, [some]);
   if (!it) return null;
-  return <button type="button" ref={box} className="oh-happened" aria-label={it.row.says} title="See it on the Space screen" onClick={() => openSpace({ place: ship ? "fleets" : at.includes(":") ? "" : at })}>
+  return <button type="button" ref={box} className="oh-happened" aria-label={it.row.says} title="See it in Space" onClick={() => openSpace({ place: ship ? "fleets" : at })}>
     <span inert aria-hidden="true" data-size={colony ? (plots.length <= 7 ? "small" : plots.length <= 19 ? "town" : undefined) : undefined}>
       {!seen ? null : colony ? <GroundFlat {...{ plots, bars }} place={at} {...groundOf(colony)} label={colony.name} /> : ship ? <ShipPicture kind={ship} long={210} high={120} /> : <WorldView inPage place={place} bars={bars} towns={towns} sea={ageOf(world).worlds[place]?.named?.sea || ""} label={placeSaid(place)} />}
     </span>
