@@ -1,8 +1,9 @@
 /*! Open Historia — personal records across Advisor replies and time skips © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { usualOf } from "./rules/numbers.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { AIS_MOST, aisOf, fileAiReply, withNewAi } from "./ais.js";
+import { aisOf, fileAiReply, withNewAi } from "./ais.js";
 import { worldWithPlayerGroup } from "./newGameWorld.js";
 import { advisorPersonBlock, normalizePerson, settlePersonDrift, skipPersonBlock } from "./person.js";
 import { launchCrowd, settleVentures } from "./ventures.js";
@@ -22,7 +23,7 @@ test("the Advisor accepts an AI order on its own, including numbered and bold ta
 
 test("overflow cannot reassign the last AI, and edits at capacity still work", () => {
   let character = {};
-  for (let i = 0; i < AIS_MOST; i++) character = withNewAi(character, { name: "Bot" + i });
+  for (let i = 0; i < usualOf("m-ais"); i++) character = withNewAi(character, { name: "Bot" + i });
   const before = structuredClone(character);
   const refused = fileAiReply({ character }, "[AI] add | name: Extra | tier: minor | count: 5 | job: trading");
   assert.deepEqual(refused.world.character, before);

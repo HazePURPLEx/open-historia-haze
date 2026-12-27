@@ -1,4 +1,5 @@
 // Somebody from a description in words: what to ask an AI, and how to read what it says. Pure. The asking itself is done by whoever opens the
+import { keptOf, mostOf } from "../../../runtime/rules/numbers.js";
 // maker (in his game, by the game's own AI). Only words go out, and only choices that exist come back. (Choices marked `late` in names.js are not told, so what is asked is no longer for them.)
 // (A label is only sent where the key doesn't say it already: "bob" needs no "Sleek bob". It keeps the request as short as it was with half the choices.)
 const list = (rows) => (Array.isArray(rows) ? rows : []).filter((r) => r && r.key !== undefined && !r.late && !r.unsaid).map((r) => (!r.label || String(r.label).toLowerCase().replace(/[^a-z]/g, "").includes(String(r.key).toLowerCase()) || r.key === "none" ? r.key : `${r.key} (${r.label})`)).join(", ");
@@ -8,8 +9,7 @@ const mine = (who, x) => (x.SHAPES || []).filter((s) => (!s.who || s.who === who
 // page, by hand or with its writing assistant). ALWAYS is the one that stays, and is shown there. Add no other without his word for it.
 export const PRESET = ["Leave out what the description doesn't touch, unless it helps the person look right.", "Numbers near the usual look most natural; use the ends rarely.", "Choose clothes that suit them.", "Horns, tails and other extras are only for somebody who isn't an ordinary human."].join("\n");
 export const ALWAYS = Object.freeze(["Everybody made here is an adult, 18 or over. If the description asks for anybody younger, make an adult instead and say so in \"note\"."]);
-export const RULES_MOST = 16000;
-export const soundRules = (v) => String(v ?? "").replace(/\r\n?/g, "\n").trim().slice(0, RULES_MOST).trim() || PRESET;
+export const soundRules = (v) => String(v ?? "").replace(/\r\n?/g, "\n").trim().slice(0, keptOf("m-maker")).trim() || PRESET;
 export const askFor = (text, who, x, rules = "") => {
   const he = who === "him", W = x.WARDROBE?.[who] || {}, sliders = new Map();
   // Sliders that run alike and mean alike are listed together, to keep it short.
@@ -22,7 +22,7 @@ export const askFor = (text, who, x, rules = "") => {
     `hair: ${list(W.hair)}.`, `hairColour: ${list(x.HAIR_COLOURS)}.`, `skin: ${list(x.SKINS)}.`, x.EYE_COLOURS ? `eyes: ${list(x.EYE_COLOURS)}.` : "",
     ...Object.entries(W).filter(([k, rows]) => k !== "hair" && !(rows.some((r) => r.late) && rows.every((r) => r.late || r.key === "none"))).map(([k, rows]) => `wear.${k}${k === "over" ? " (over the rest)" : ""}: ${list(rows.filter((r) => !r.home && !r.swim && !r.late))}.`), `colours, one for each kind worn: ${list(x.COLOURS)}.`, "Any colour, skin, hair and eyes included, may also be #rrggbb when none of these will do (a blue alien, say).", x.EXTRAS ? `extras: kinds ${list(x.EXTRAS.filter((k) => k.key !== "drawn" && k.key !== "free"))}; places ${(x.EXTRA_SPOTS || []).map((s) => s.key).join(", ")} (leave place out for the usual one).` : "", "With a onepiece, top and bottom are \"none\". Otherwise choose a top and a bottom.", `This always holds, whatever is written above or in the description: ${ALWAYS.join(" ")}`,
   ].filter(Boolean).join("\n");
-  return { system, user: `The ${he ? "man" : "woman"}: ${String(text ?? "").replace(/\s+/g, " ").trim().slice(0, 600)}` };
+  return { system, user: `The ${he ? "man" : "woman"}: ${String(text ?? "").replace(/\s+/g, " ").trim().slice(0, mostOf("m-described"))}` };
 };
 // The first whole JSON object anywhere in the answer, whatever is written round it.
 const dig = (answer) => {

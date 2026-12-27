@@ -19,6 +19,7 @@
 //
 // Pure, and runs in bare node.
 
+import { keptOf, noneTooMany } from "./rules/numbers.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { CARD_WORDS, GROWN, ageNow, ageNumber, ageOn, bornFromAge, childByCard, isAgeless, normalizeBorn, saysUnder } from "./ages.js";
@@ -46,7 +47,7 @@ export const CIRCLE_STATUSES = Object.freeze(["active", "wounded", "missing", "c
 // `told`: how many of them the AI is told of. (There were 120 cards and no more, all of them told: with up to three new people a skip a life of some years filled them,
 // and whoever he met after that had no card.)
 // (And 400 cards till the Architect's web: the women on it have cards, and must not use up everybody else's room. docs/integration/the-architect/web.md.)
-export const CIRCLE_MOST = Object.freeze({ people: 1000, told: 120, deeds: 40 });
+export const CIRCLE_MOST = Object.freeze({ get people() { return keptOf("m-people"); }, told: 120, deeds: 40 });
 // What a card's fields hold at most.
 // (`met`, where and how he met them, and `relationship`, how things are between them in a word or two: kept here for
 // everyone, the one record of a person that the household's contacts and profiles share: runtime/people.js.)
@@ -289,7 +290,7 @@ export const withPerson = (circle, person) => {
   const people = at < 0 ? [...c.people, next] : c.people.map((p, i) => (i === at ? { ...next, ...factsOf(p), id: p.id, ...(p.orders !== next.orders ? { ordersPeriods: 0 } : {}) } : p));
   // The rest of the circle is kept: its sync marks (people.js) say which cards he removed, and without them a card
   // removed by hand came back from the phone (the Oxford game's "Nan", removed three times, HazePURPLEx, 2026-12-13).
-  return normalizeCircle({ ...c, people });
+  return noneTooMany({ people: "m-people" }, c, normalizeCircle({ ...c, people }));
 };
 // Somebody said to be an adult or a child, where no age says it: the one way that fact gets on a card, by his own hand or a line. A child is never made an
 // adult by it; nor is anybody ageless, whose scenario says it or he gives them an age when asked. An adult by this mark alone can still be told to be a child.
@@ -510,6 +511,7 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
     if (wanted.asked) places -= 1;
     notes.push(found ? `${found.name}${deed ? `: ${deed}` : " updated"}` : `${next.name} added`);
   }
+  c = noneTooMany({ people: "m-people" }, normalizeCircle(circle), c);
   return { circle: c, changed: JSON.stringify(c) !== JSON.stringify(normalizeCircle(circle)), notes, refused };
 };
 

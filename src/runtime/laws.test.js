@@ -1,7 +1,8 @@
 import test from "node:test";
+import { usualOf } from "./rules/numbers.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { LAWS_IN_FORCE_MOST, LAW_RECENT_ROUNDS, readLawUpdates, lawUpdatesRule, lawOrdersText, lawsBlock, lawsInForce, lawsOf, normalizeLaws, ordersWithLaws, rulesWithLaws, withAmendedLaw, withProclaimedLaw, withRepealedLaw, withoutLaw } from "./laws.js";
+import { LAW_RECENT_ROUNDS, readLawUpdates, lawUpdatesRule, lawOrdersText, lawsBlock, lawsInForce, lawsOf, normalizeLaws, ordersWithLaws, rulesWithLaws, withAmendedLaw, withProclaimedLaw, withRepealedLaw, withoutLaw } from "./laws.js";
 
 const proclaim = (laws, title, extra = {}) => withProclaimedLaw(laws, { country: "New Republica", title, text: `${title} text`, enacted: "2031-04-01", enactedRound: 3, now: 1, ...extra });
 
@@ -33,7 +34,7 @@ test("a law is proclaimed, amended, repealed and struck from the record", () => 
 
 test("a country has a bounded number of laws in force, and bad records are dropped", () => {
   let laws = [];
-  for (let index = 0; index < LAWS_IN_FORCE_MOST; index += 1) laws = proclaim(laws, `Act ${index}`, { now: index }).laws;
+  for (let index = 0; index < usualOf("m-laws"); index += 1) laws = proclaim(laws, `Act ${index}`, { now: index }).laws;
   assert.match(proclaim(laws, "One more").error, /at most/);
   assert.ok(proclaim(laws, "Elsewhere", { country: "Sable" }).law);
   assert.deepEqual(normalizeLaws([null, { id: "x" }, { id: "a", country: "C", title: "T" }, { id: "a", country: "C", title: "Again" }]).map((law) => law.title), ["T"]);

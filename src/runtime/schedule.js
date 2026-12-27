@@ -17,6 +17,7 @@
 // else on a scheduled day is a clash, told to the next skip and shown in the panel. Nothing here asks the AI for
 // anything; it is told (advisorScheduleBlock, whereaboutsBlock, skipScheduleBlock) and answers with lines
 // (readScheduleLines), and the sums are the game's. Pure, and runs in bare node.
+import { keptOf, mostOf } from "./rules/numbers.js";
 import { keepLive } from "./keepLive.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { tidyDiary } from "./tidyLife.js";
@@ -31,7 +32,7 @@ import { thereOn } from "./upThere.js";
 import { settledRows } from "./settledRows.js";
 
 export const SCHEDULE_KINDS = Object.freeze(["place", "appearance", "work", "routine"]);
-export const SCHEDULE_MOST = Object.freeze({ entries: 120, away: 200, diary: 400, clashes: 20, plans: 300 });
+export const SCHEDULE_MOST = Object.freeze({ entries: 120, away: 200, diary: 400, clashes: 20, get plans() { return keptOf("m-plans"); } });
 // The Week Planner ("Do the week planner", HazePURPLEx, 2026-12-13): one-off plans he makes for particular days and
 // parts of a day ("Tuesday evening: dinner with Callum"), beside the regular entries. The next time skip plays each
 // one out and answers it (a plan line with what happened); one it leaves unanswered happened as planned. Kept with
@@ -292,7 +293,7 @@ export const withPlan = (schedule, values) => {
   const made = normalizePlan({ ...values, id: values?.id || newId("plan") });
   if (!made) return s;
   const kept = s.plans.filter((plan) => plan.id !== made.id);
-  if (kept.length >= SCHEDULE_MOST.plans) return s;
+  if (kept.length >= mostOf("m-plans")) return s;
   return normalizeSchedule({ ...s, plans: [...kept, made] });
 };
 export const withoutPlan = (schedule, id) => {
@@ -610,7 +611,7 @@ export const applyScheduleOps = (schedule, ops, { date = "", source = "you" } = 
       if (op !== "add" && !day && fields.date) warnings.push(`${what}: "${oneLine(fields.date, 40)}" is not a day the planner can read, so nothing was moved`);
       if (op !== "add" || !day) continue;
       const made = normalizePlan({ date: day, part, time: timeOf(fields.part), what, kind: fields.kind, where: fields.where, with: fields.with, outfit: fields.outfit, source });
-      if (made && s.plans.length < SCHEDULE_MOST.plans) {
+      if (made && s.plans.length < mostOf("m-plans")) {
         s = normalizeSchedule({ ...s, plans: [...s.plans.filter((plan) => plan.id !== made.id), made] });
         notes.push(`plan added: ${made.what} (${made.date}${whenInDay(made) ? ` ${whenInDay(made)}` : ""})`);
       }

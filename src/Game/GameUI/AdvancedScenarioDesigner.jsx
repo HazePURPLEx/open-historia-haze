@@ -29,6 +29,7 @@ import DesignerDeployment from "./DesignerDeployment.jsx";
 import DesignerMilitaryGeneration from "./DesignerMilitaryGeneration.jsx";
 import DesignerSimulationWorkspace from "./DesignerSimulationWorkspace.jsx";
 import {simulationGroups} from "./designerSimulation.js";
+import { designing } from "../../runtime/rules/builtIn.js";
 import DesignerRulesAIWorkspace from "./DesignerRulesAIWorkspace.jsx";
 import {startingStatBaselineIssue} from "../../runtime/scenarioStatBaselines.js";
 import { statsDraftSaveIssue, rememberCompositionModes, compositionModeDraft } from "./advancedStatsDraft.js";
@@ -126,6 +127,9 @@ export default function AdvancedScenarioDesigner({ initialOverviewTab="general",
     if(settingsOpen){restoreSettingsFocus.current=true;return;}
     if(restoreSettingsFocus.current){restoreSettingsFocus.current=false;settingsLauncher.current?.focus({preventScroll:true});}
   },[settingsOpen]);
+  // What the AI is asked for from in here goes by this scenario's rules (runtime/rules/builtIn.js).
+  useEffect(()=>{designing(form);},[form]);
+  useEffect(()=>()=>designing(null),[]);
   const [pageKey, setPageKey] = useState("scenario");
   const [statsInitialMode,setStatsInitialMode]=useState("layout");
   const [contextFocus,setContextFocus]=useState(false);

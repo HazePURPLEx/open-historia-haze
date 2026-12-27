@@ -70,7 +70,7 @@ import { PROJECT_EFFECTS_RULE } from "./projectsDirective.js";
 import { withDifficultyPriority } from "../../runtime/difficulty.js";
 import { withGenerationLimits } from "../../runtime/generationLimits.js";
 import { withSceneRules } from "../../runtime/sceneRules.js";
-import { applyRules, applyToLookups, applyToTalk, rulesOfWorld, withRuleChanges } from "../../runtime/rules/builtIn.js";
+import { applyRules, applyToLookups, applyToTalk, asHeSays, rulesOfWorld, withRuleChanges } from "../../runtime/rules/builtIn.js";
 import { guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
 import {
     ADVISOR_ACTION_COMPLETION_MAX_TOKENS,
@@ -1618,10 +1618,10 @@ async function callOpenAIStyleChatCompletions({
         // ANSWER_SENTINEL gives it a defined moment to stop thinking and start
         // answering, and gives extractJsonPayload an unambiguous cut point.
         const baseSystemPrompt = structuredMode === "text_json" || structuredMode === "json_object"
-            ? `${systemPrompt}\n\nReturn only one JSON object matching this JSON Schema. Do not use markdown or prose outside the object.\n${JSON.stringify(tool.schema)}\n\n${ANSWER_SENTINEL_DIRECTIVE}`
+            ? `${systemPrompt}\n\n${asHeSays("Return only one JSON object matching this JSON Schema. Do not use markdown or prose outside the object.")}\n${JSON.stringify(tool.schema)}\n\n${asHeSays(ANSWER_SENTINEL_DIRECTIVE)}`
             : systemPrompt;
         const requestSystemPrompt = insistedOnToolCall
-            ? `${baseSystemPrompt}${TOOL_CALL_INSISTENCE}`
+            ? `${baseSystemPrompt}${asHeSays(TOOL_CALL_INSISTENCE)}`
             : baseSystemPrompt;
         const streamLocalEndpoint = isLocalEndpoint(normalizeEndpoint(endpoint));
         const outputLimit = outputLimitFor({ maxTokens, customParams: requestCustomParams, koboldCpp });
@@ -2380,7 +2380,7 @@ async function callAnthropic(systemPrompt, history, {
             // single token. readAnthropicStreamedResponse rebuilds the envelope.
             ...(streamThisRequest ? { stream: true } : {}),
             messages: tool && !forceTool
-                ? withToolCallReminder(messages, toolCallReminder({ toolName: tool.name, lookupsAllowed }))
+                ? withToolCallReminder(messages, asHeSays(toolCallReminder({ toolName: tool.name, lookupsAllowed })))
                 : messages,
             ...customParams,
             ...(chatTools.length ? {
@@ -2667,7 +2667,7 @@ async function callAnthropicCompatible(systemPrompt, history, {
         // parameter to carry it. The sentinel gives a rambling model a defined
         // point to stop planning and start answering (jsonSalvage.js).
         const requestSystemPrompt = tool && structuredMode === "text_json"
-            ? `${systemPrompt}\n\nReturn only one JSON object matching this JSON Schema. Do not use markdown or prose outside the object.\n${JSON.stringify(tool.schema)}\n\n${ANSWER_SENTINEL_DIRECTIVE}`
+            ? `${systemPrompt}\n\n${asHeSays("Return only one JSON object matching this JSON Schema. Do not use markdown or prose outside the object.")}\n${JSON.stringify(tool.schema)}\n\n${asHeSays(ANSWER_SENTINEL_DIRECTIVE)}`
             : systemPrompt;
         // EVERY request streams unless the gateway has refused to. The reason is
         // keep-alive, not rendering: a buffered request sends zero bytes for the
@@ -2701,7 +2701,7 @@ async function callAnthropicCompatible(systemPrompt, history, {
             // single token. readAnthropicStreamedResponse rebuilds the envelope.
             ...(streamThisRequest ? { stream: true } : {}),
             messages: useToolChannel && !forceTool
-                ? withToolCallReminder(messages, toolCallReminder({ toolName: tool.name, lookupsAllowed }))
+                ? withToolCallReminder(messages, asHeSays(toolCallReminder({ toolName: tool.name, lookupsAllowed })))
                 : messages,
             ...customParams,
             ...(chatTools.length ? {
@@ -5807,7 +5807,7 @@ export async function submitAIBatch({ customId, systemPrompt, history, taskKey, 
         model,
         max_tokens: Math.max(anthropicModelMax.get(model) || ANTHROPIC_MAX_OUTPUT, 1024),
         messages: tool && !forceTool
-            ? withToolCallReminder(messages, toolCallReminder({ toolName: tool.name, lookupsAllowed: false }))
+            ? withToolCallReminder(messages, asHeSays(toolCallReminder({ toolName: tool.name, lookupsAllowed: false })))
             : messages,
         // Batches take cache_control like any request: the cacheable prefix is
         // read from the cache when the batch runs, at a tenth of its price.

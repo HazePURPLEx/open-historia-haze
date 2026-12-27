@@ -2,6 +2,21 @@
 // file (under src) | section | heading | only what these write (names of the file's own functions and constants; left out: the rest of the file).
 // The first row that fits wins. A new file that tells the AI anything goes in here: node scripts/rules/unlisted.mjs shows what isn't.
 export const FILES = `
+Game/AI/schemaOutline.js|simulationRules|How the AI lays out its answers|buildAnswerFormatBlock
+Game/AI/geminiAnswer.js|simulationRules|How the AI lays out its answers|GEMINI_TEXT_ANSWER_NOTE
+Game/AI/anthropicToolChoice.js|simulationRules|How the AI lays out its answers|toolCallReminder
+Game/AI/jsonSalvage.js|simulationRules|How the AI lays out its answers|ANSWER_SENTINEL_DIRECTIVE
+Game/AI/toolTurns.js|simulationRules|How the AI lays out its answers|repeatedLookupResponse
+Game/AI/providerErrors.js|simulationRules|How the AI lays out its answers|TOOL_CALL_INSISTENCE
+Game/AI/main.jsx|simulationRules|How the AI lays out its answers|callOpenAIStyleChatCompletions,callAnthropicCompatible
+Game/AI/politicalWorldGeneratorCore.js|pregameHistory|Making a new scenario: politics
+Game/AI/politicalGoverningAlignmentRepairCore.js|pregameHistory|Making a new scenario: politics
+Game/AI/politicalWorldV2/stagedActorContract.js|pregameHistory|Making a new scenario: politics|stagedActorTool
+Game/AI/politicalWorldV3/minimalAuthoringProposal.js|pregameHistory|Making a new scenario: politics|minimalAuthoringSchema,buildMinimalAuthoringRequest,authoringContext,buildMinimalCompletionRequest
+Game/AI/politicalWorldV3/foundationCandidateLab.js|pregameHistory|Making a new scenario: politics|buildFoundationCandidateRequest
+Game/AI/geopoliticalWorldGenerator.js|pregameHistory|Making a new scenario: institutions and treaties
+Game/AI/scenarioPromptWriting.js|pregameHistory|Making a new scenario: the writing assistant|WRITING_MODES,TOOL,SYSTEM,OWN,planPromptWriting
+Game/AI/scenarioTranslation.js|pregameHistory|Making a new scenario: other languages
 Game/AI/main.jsx|advisor|Several advisors at once|sendAdvisorGroupMessage,compactConversationHistory
 Game/AI/main.jsx|advisor|What goes on his records|RECORD_LINES_FROM_MESSAGE_SYSTEM,proposeRecordsFromMessage
 Game/AI/main.jsx|advisor|Actions it puts forward|LIFE_ACTIONS_DIRECTIVE,buildAdvisorActionsDirective,PLANNED_ACTIONS_IN_ACTION_PLANNING
@@ -328,7 +343,7 @@ gameMaster|descriptionToAction|The GM Console
 
 // (Sent after his changes are put in, so not on the list: how a provider wants its answer laid out: callAnthropicCompatible, callOpenAIStyleChatCompletions.)
 // What those files say to the player on the screen, or keep for themselves: no rule, and never sent.
-export const NOT_SENT = new Set(`callAnthropicCompatible callOpenAIStyleChatCompletions FILED_LATER CUT_SHORT NOT_FILED getGeminiUrl emptyReplyMessage matchServedModel sendCurrentMessage
+export const NOT_SENT = new Set(`FILED_LATER CUT_SHORT NOT_FILED getGeminiUrl emptyReplyMessage matchServedModel sendCurrentMessage
 reachedHer MOODS UNOPENED NOBODY lawBy eventOf votedOn withPush resultEvent resultsOf VOTES politicalReview WORKS techTold NEW_DOES launchText NEW_NOTE LINE_NOTES
 move firmAsks businessCommand shortOfLine management reviewLine managePeriod marketCommand investmentCommand HITS cameForHim withLawyer tornUp warning freedToday judgedToday standoffsDay DO withThreat
 answered delegateOp missedReport commitmentsReport campaignLoreMarkdown campaignChronicleMarkdown resolveEspionage playersChoice countryChanged withBornTyped withUnitsGone THREATS lineOf stepOn nightEnds toldOf

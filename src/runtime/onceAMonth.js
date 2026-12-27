@@ -12,6 +12,7 @@
 //
 // How big goes by her level, and where by how far her own door reaches; the police door aside, whose word is good in all of her country. No chance in
 // it, and it asks the AI nothing. Pure.
+import { mostOf } from "./rules/numbers.js";
 import { CHARACTER_MOST, normalizeCharacter, withMoneyIn } from "./character.js";
 import { withDeal } from "./deals.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
@@ -93,7 +94,7 @@ const DOES = {
   },
   crime: (world, her, pick, { date }) => {
     const goods = goodsById(pick.id), character = normalizeCharacter(world?.character);
-    if (character.possessions.length >= CHARACTER_MOST.possessions && !character.possessions.some((one) => one.id === goods.id)) return { world, problem: "You own as much as the game can keep. Let something go first." };
+    if (character.possessions.length >= mostOf("m-possessions") && !character.possessions.some((one) => one.id === goods.id)) return { world, problem: "You own as much as the game can keep. Let something go first." };
     return { world: withGoods(world, goods, SHIPMENT[her.level], { date }), what: `a shipment came in, ${SHIPMENT[her.level]} × ${goods.name}` };
   },
 };

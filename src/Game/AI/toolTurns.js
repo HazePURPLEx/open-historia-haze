@@ -15,6 +15,8 @@ const clean = (value) => String(value ?? "").trim();
 const array = (value) => (Array.isArray(value) ? value : []);
 
 let callCounter = 0;
+import { asHeSays } from "../../runtime/rules/builtIn.js";
+
 export const nextCallId = () => `call_${Date.now().toString(36)}_${(callCounter += 1).toString(36)}`;
 
 const partsOf = (entry) => array(entry?.parts);
@@ -284,9 +286,9 @@ export const answeredMapEvidenceKeys = (rounds) => new Set(array(rounds)
 // function; a chat that looks things up (the advisor) has none and answers in text.
 export const repeatedLookupResponse = (outputToolName = "") => ({
   alreadyAnswered: true,
-  note: "You already called this function with exactly these arguments, and its answer is above in this conversation. "
+  note: asHeSays("You already called this function with exactly these arguments, and its answer is above in this conversation. "
     + "It has not changed and is not given again. Do not call any more lookup functions: "
-    + `${clean(outputToolName) ? `call ${clean(outputToolName)} now` : "answer now"} with what you have.`,
+    + `${clean(outputToolName) ? `call ${clean(outputToolName)} now` : "answer now"} with what you have.`),
 });
 
 // Answers one round's calls. `answeredKeys` holds the calls already answered in

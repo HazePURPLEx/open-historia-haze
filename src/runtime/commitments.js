@@ -1,5 +1,6 @@
 import { partnerDecision, resolveContact } from "./relationshipDecisions.js";
-import { AIS_MOST, aisOf } from "./ais.js";
+import { mostOf } from "./rules/numbers.js";
+import { aisOf } from "./ais.js";
 import { canLeadResearch, researchPlan, researchWork } from "./researchOrders.js";
 import { withKnownTechs, foldName } from "./science.js";
 import { homeAction, homeRoutine, protectedPart } from "./homeLife.js";
@@ -473,7 +474,7 @@ const delegateOp = (world, op, context, stamp, done) => {
   if (domain === "ai") {
     const item = { ...stamp, kind: "delegate", domain: "ai", status: "active", assignee: { kind: "advisor", name: advisor }, task: `Develop ${oneLine(op.what, 80) || "your advanced AI"}`, what: oneLine(op.what, 80) || "your advanced AI", target: op.target || "", progress: 0 };
     if (op.researchBuild) {
-      if (aisOf(world.character).length >= AIS_MOST) return no("There is no room for another AI in the Workshop.");
+      if (aisOf(world.character).length >= mostOf("m-ais")) return no("There is no room for another AI in the Workshop.");
       item.researchBuild = true;
       item.task = "Build an Advanced AI for research";
     }

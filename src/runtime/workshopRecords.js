@@ -4,6 +4,7 @@
 // when it is done, puts it among his possessions, and keeps its marks (Mark 2, Mark 3). One is quick; selling many is a
 // business, and that is the Ventures tab's (productOf). Kept on the character sheet (character.js `builds`). Pure.
 
+import { keptOf } from "./rules/numbers.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 
 const oneLine = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -21,11 +22,10 @@ export const BUILD_SIZES = Object.freeze({
 // How many small things are kept. A robot, a big machine or what is on the bench is never dropped to make room (keepBuilds): the
 // eighty-first thing he built took the first one off his sheet for good.
 export const BUILDS_MOST = 80;
-export const COUNT_MOST = 1000000;
 export const MARK_MOST = 20;
 export const sizeOf = (value) => { const said = fold(value); return Object.hasOwn(BUILD_SIZES, said) ? said : /big|large|huge|vehicle|machine/.test(said) ? "machine" : /small|gadget|device/.test(said) ? "gadget" : "robot"; };
 // What makes one of them a robot of his (workers.js): how many there are, its job, and what it has done.
-const wholeCount = (value) => Math.min(COUNT_MOST, Math.max(1, Math.trunc(Number(value)) || 1));
+const wholeCount = (value) => Math.min(keptOf("m-robots"), Math.max(1, Math.trunc(Number(value)) || 1));
 export const countOf = (build) => wholeCount(build?.count);
 const workerFields = (raw) => {
   const history = (Array.isArray(raw.history) ? raw.history : []).map((row) => ({ date: isGameDate(row?.date) ? row.date : "", text: oneLine(row?.text, 200) })).filter((row) => row.text);
@@ -37,7 +37,7 @@ const workerFields = (raw) => {
     ...(raw.companion === true ? { companion: true } : {}),
     ...(oneLine(raw.voice, 200) ? { voice: oneLine(raw.voice, 200) } : {}),
     ...(history.length ? { history: history.slice(raw.companion === true ? -40 : -12) } : {}),
-    ...(coming > 0 ? { coming: { count: Math.min(COUNT_MOST, coming), ready: isGameDate(raw.coming.ready) ? raw.coming.ready : "" } } : {}),
+    ...(coming > 0 ? { coming: { count: Math.min(keptOf("m-robots"), coming), ready: isGameDate(raw.coming.ready) ? raw.coming.ready : "" } } : {}),
   };
 };
 export const keepBuilds = (builds) => {
@@ -73,7 +73,7 @@ export const buildTakes = (size, terms) => { const { takes, days } = BUILD_SIZES
 // which every one of a squad is given.
 // `workshop`, `parts`: as buildTerms has them.
 export const beginBuild = (builds, { name, does = "", size = "", quantity = 0, workshop = 1, parts = 1 }, date) => {
-  const had = findBuild(builds, name), many = Math.min(COUNT_MOST, Math.max(0, Math.trunc(Number(String(quantity).replace(/[,\s]/g, ""))) || 0));
+  const had = findBuild(builds, name), many = Math.min(keptOf("m-robots"), Math.max(0, Math.trunc(Number(String(quantity).replace(/[,\s]/g, ""))) || 0));
   if (!oneLine(name, 80) || ["building", "broken"].includes(had?.status)) return null;
   if (had && many) {
     const { cost, days } = buildTerms(had.size, { workshop, parts });

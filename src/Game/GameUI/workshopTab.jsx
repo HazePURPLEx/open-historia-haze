@@ -3,13 +3,14 @@
 // the game, improved mark by mark, and made into a product to sell on the Ventures tab. Each change is the Advisor's own
 // record line (character.js `build`), so the money moves as it does for one.
 
+import { mostOf } from "../../runtime/rules/numbers.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { homeFits, HOME_KINDS, NEEDS_HOME } from "../../runtime/homeRise.js";
 import { Link } from "./window/Link.jsx";
 import { ShowOff } from "./press.jsx";
 import React, { useState } from "react";
 import { mutateWorldState } from "../../runtime/gameState.js";
-import { BUILD_SIZES, COUNT_MOST, buildTakes, buildTerms, buildTitle, countOf, productOf } from "../../runtime/workshopRecords.js";
+import { BUILD_SIZES, buildTakes, buildTerms, buildTitle, countOf, productOf } from "../../runtime/workshopRecords.js";
 import { withVenture } from "../../runtime/ventures.js";
 import { atWorkshop } from "../../runtime/yourStats.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -33,7 +34,7 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
   const off = locked || busy;
   const taken = builds.some((build) => build.name.toLowerCase() === draft.name.trim().toLowerCase());
   // So many of one design are a squad (runtime/workers.js), their parts paid for each.
-  const many = Math.max(1, Math.min(COUNT_MOST, Math.trunc(Number(draft.quantity)) || 1));
+  const many = Math.max(1, Math.min(mostOf("m-robots"), Math.trunc(Number(draft.quantity)) || 1));
   // (Faster and cheaper with what he has discovered: runtime/techAtWork.js.)
   const known = useRuntimeState("world", selectKnown);
   const cost = buildTerms(draft.size, known).cost * many;
@@ -71,7 +72,7 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
             {Object.entries(BUILD_SIZES).map(([key, size]) => <option key={key} value={key} disabled={!homeFits(character, key)}>{`${size.label}, ${buildTakes(key, known)}${homeFits(character, key) ? "" : ` (needs ${HOME_KINDS[NEEDS_HOME[key]].label.toLowerCase()})`}`}</option>)}
           </select>
           <label style={{ ...soft, alignItems: "center", display: "inline-flex", gap: "0.35rem" }}><span>How many</span>
-            <input type="number" min="1" max={COUNT_MOST} inputMode="numeric" value={draft.quantity} onChange={(event) => setDraft((now) => ({ ...now, quantity: event.target.value }))} style={{ ...field, width: "5rem" }} /></label>
+            <input type="number" min="1" max={mostOf("m-robots")} inputMode="numeric" value={draft.quantity} onChange={(event) => setDraft((now) => ({ ...now, quantity: event.target.value }))} style={{ ...field, width: "5rem" }} /></label>
           <span style={{ ...soft, flex: 1 }}>{`Parts: ${fmt(cost)}`}</span>
           <button type="submit" disabled={off || !draft.name.trim() || !draft.does.trim() || taken || short(cost)} style={{ ...main, opacity: off || !draft.name.trim() || !draft.does.trim() || taken || short(cost) ? 0.5 : 1 }}>Build it</button>
         </div>

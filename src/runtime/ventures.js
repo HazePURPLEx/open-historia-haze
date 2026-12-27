@@ -11,6 +11,7 @@
 // are the game's: each skip it grows every one out in the world by itself (growthOf), runs the ones handed to its
 // manager (managed), and pays each one's money, from every way it makes it, to whoever owns it, less its costs and
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
+import { keptOf, mostOf } from "./rules/numbers.js";
 import { keepLive } from "./keepLive.js";
 import { parseAmount, sumPer } from "./amounts.js";
 import { helpsCompanies, techAtWork, withTechBoost } from "./techAtWork.js";
@@ -111,7 +112,7 @@ export const VENTURE_STAGES = Object.freeze(["idea", "building", "launched", "gr
 // The stages that earn: out in the world.
 export const EARNING_STAGES = Object.freeze(["launched", "growing", "big", "fading"]);
 export const MOMENTUMS = Object.freeze(["rising", "steady", "falling"]);
-export const VENTURES_MOST = Object.freeze({ ventures: 60, releases: 40, history: 24, openIn: 12 });
+export const VENTURES_MOST = Object.freeze({ get ventures() { return keptOf("m-ventures"); }, releases: 40, history: 24, get openIn() { return keptOf("m-openin"); } });
 // How a venture grows by itself every time skip ("Why do we have to work on stuff to even to work", HazePURPLEx,
 // 2026-12-14): growthOf. Nothing fades for want of his work; one the story or he sets fading loses FADE_A_MONTH.
 export const GROWTH = Object.freeze({
@@ -837,7 +838,7 @@ export const withVenture = (record, values) => {
   if (at >= 0) v = { ...v, ventures: renamedBase(v.ventures, v.ventures[at].name, made.name) };
   // Another venture of that name already: refused, as normalizeVentures would drop one of the two.
   if (v.ventures.some((venture) => venture.id !== made.id && fold(venture.name) === fold(made.name))) return v;
-  if (at < 0 && v.ventures.filter((venture) => venture.stage !== "closed").length >= VENTURES_MOST.ventures) return v;
+  if (at < 0 && v.ventures.filter((venture) => venture.stage !== "closed").length >= mostOf("m-ventures")) return v;
   return normalizeVentures({ ...v, ventures: at < 0 ? [...v.ventures, made] : v.ventures.map((venture, index) => (index === at ? made : venture)) });
 };
 export const withoutVenture = (record, id) => {
