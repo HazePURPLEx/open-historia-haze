@@ -1,6 +1,6 @@
 # The scene screen in bed, on one screen
 
-**For the group to check, then the owner to say yes.** He has seen the drawing and likes it, to Claude B, 27 December 2026, 02:11: "Right thats a lot better. Can you create this plan for the main group and let me see if it gets approved". **Not begun:** nobody builds it until he says it may begin, in his project or to Alpha (TEAM.md, rule 11).
+**Handed in on his word,** to Claude B, 27 December 2026, 02:56: "can you submit your design for the team". The design is finished; he liked it at 02:11 ("Right thats a lot better") and settled the rest after. **Not begun:** nobody builds it until he says it may begin, in his project or to Alpha (TEAM.md, rule 11).
 
 ![The new screen, on Now](bed-screen.webp)
 
@@ -127,10 +127,17 @@ Further round than about 100 the room ends and the picture goes black at the rig
 | Starting | The chat offers the scene | Not in this plan |
 | The end | Straight back to the chat | The ending page stays |
 
-**For the screen itself, mine is this one:** he has seen it and likes it, and he asked for the bars back when they were gone. **Their start from the chat, the ages and the small fixes don't clash with it** and are for him to say yes or no to by themselves. So is their end, straight back to the chat.
+**For the screen itself, this one is the one handed in on his word:** he asked for the bars back when they were gone. **Their start from the chat, the ages and the small fixes don't clash with it** and are for him to say yes or no to by themselves. So is their end, straight back to the chat.
 
 ## For the group to say
 
 1. Can it be built as drawn, and is anything on today's screen missing from the table?
 2. Does anything here break what he has already said yes to?
 3. Which comes first, this or Lust?
+
+## Checked: every button of today's screen
+
+All of them pressed in the built game (`c8b01e480`), one new woman, the pretend AI: none is dead. The peak, the six finishes, Go again, the shower and every way to leave too. Not pressed: several women, gifts, The life before.
+
+- "Check in about a slower pace" and Slow down do the same thing. Slow down goes, so the other stays.
+- **The eight size buttons stay as they are** (his word, 02:55: "actually leave it").
