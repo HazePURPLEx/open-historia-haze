@@ -53,6 +53,26 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The space age (runtime/space/age/, Game/Space/; docs/integration/space-age/build.md). It grows a stage at a time: each part adds its own page.
+  {
+    id: "2026-12-space-age",
+    kind: "major",
+    date: "2026-12-27",
+    banners: [
+      {
+        theme: "spaceAge",
+        scene: "tree",
+        title: "The space age",
+        lead: "Space has a tree of its own now: 65 technologies, from your first rocket to doors across the whole galaxy. No other country is anywhere near you.",
+        sections: [
+          { heading: "Pick where you're going", icon: "map", items: ["Open Space and press Research. Press the one you want, and everything it needs first is taken up by itself.", "The way to it lights up in gold, with the day you'll have it as things stand."] },
+          { heading: "Six at once", icon: "gear", items: ["Engines, ships, living, worlds, industry and stars each work on one at a time. Tick Keep every line busy and none of them ever stands still.", "Change your mind whenever you like. One you put aside keeps what's done."] },
+          { heading: "As fast as you are", icon: "star", items: ["Your mind, your powers, your AIs and your best free laboratory all speed it up, and so do some of the finds.", "One choice sets what you spend on all of it, from nothing to full."] },
+        ],
+        button: "Open the way",
+      },
+    ],
+  },
   // runtime/lust.js, nightCounts.js, GameUI/people/LustTab.jsx (docs/integration/lust/).
   {
     id: "2026-12-lust",
