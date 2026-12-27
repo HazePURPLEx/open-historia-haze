@@ -291,8 +291,8 @@ export const getLibraryState = () => libraryState;
 // Whether the page has no game to run: the library is read, lists none of the
 // player's games, and has no active game either. A shared game's stand-in is
 // never listed (applyLibraryCatalog), but while its shared game is open it is
-// the game the page runs, for every purpose but the list: the War Room, the
-// music reads this. It reads the list's length, so a guest with no
+// the game the page runs, for every purpose but the list: the War Room and the
+// music read this. They read the list's length, so a guest with no
 // games of their own (every first-time player who installs to join a friend)
 // could not open the War Room, heard the menu's music all game and showed "in
 // the menu" (the review of 2026-11-18, door 2). In single player the active
