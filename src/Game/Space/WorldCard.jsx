@@ -102,8 +102,9 @@ function Go({ place, world, player, when, said, go, map, onTree }) {
       {ways.length > 1 && <div className="oh-space-ways" role="group" aria-label="Which engine">{ways.map((one) => <button type="button" key={one.engine} aria-pressed={way.engine === one.engine} onClick={() => setEngine(one.engine)}><b>{ENGINES[one.engine].label}</b><span>{spanSaid(one.days)} on the way</span><em data-no-translate="">There on {daySaid(one.arrives)}</em></button>)}</div>}
       {way && <>
         <div className="oh-space-line"><span>{way.now ? "Leaves" : "Next chance to leave"}</span><b data-no-translate="">{way.now ? "Today" : daySaid(way.leaves)}</b></div>
-        <div className="oh-space-line"><span>There on</span><b data-no-translate="">{daySaid(way.arrives)}</b></div>
-        <div className="oh-space-line"><span>On the way</span><b>{spanSaid(way.days)}</b></div>
+        {/* (With more than one engine to choose from, each says both of itself above.) */}
+        {ways.length === 1 && <div className="oh-space-line"><span>There on</span><b data-no-translate="">{daySaid(way.arrives)}</b></div>}
+        {ways.length === 1 && <div className="oh-space-line"><span>On the way</span><b>{spanSaid(way.days)}</b></div>}
         {(crew || home) && back && <div className="oh-space-line"><span>Home again on</span><b data-no-translate="">{daySaid(back)}</b></div>}
         {!near && <p className="oh-space-under">{ENGINES[way.engine].says}</p>}
         {!near && <FleetsFaster world={world} place={place} date={date} than={way.arrives} />}

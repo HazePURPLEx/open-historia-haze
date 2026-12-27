@@ -63,3 +63,9 @@ test("with the Vault's ring on him he is told to go there, until it is open", ()
   // On his way there it is not said again; on his way to Mars it is.
   const him = (at) => ({ him: { at, with: [], left: "2039-12-31", due: "2040-01-03" } }); assert.equal(held({}, undefined, him("moon")), undefined); assert.ok(held({}, undefined, him("mars")));
 });
+
+test("people who say they will leave are not said twice on one card: while he is asked what he says to it, that says it", () => {
+  const ares = { id: "faction-1", kind: "city", since: "2030-01-01", of: ["colony-1"], mood: 5, has: [], no: [], goes: "2041-01-01" }, home = colony(1, "mars", 6e4, "homes"), ask = { id: "faction:faction-1:go:2039-12-01", kind: "faction", on: "2039-12-01", about: "faction-1", name: "The people of Home 1", want: "go", says: "They go", stops: true };
+  const rows = (open) => keys(nextUp(world({ money: 1e9, science: EARLY, colonies: [home], factions: [{ ...ares, ...(open.length ? { wants: "go", on: "2039-12-01" } : {}) }], choices: { open, done: [] } }), HIM, DAY));
+  assert.equal(rows([])[0], "leaves:faction-1"); assert.ok(!rows([ask]).includes("leaves:faction-1"));
+});
