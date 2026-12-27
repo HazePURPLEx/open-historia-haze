@@ -53,54 +53,6 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // GameUI/scene.jsx, GameUI/night/, runtime/circle.js, settingUp.js (docs/integration/bed-screen/).
-  {
-    id: "2026-12-one-screen-scenes",
-    kind: "minor",
-    date: "2026-12-27",
-    banners: [{
-      title: "The scene screen, on one screen",
-      items: [
-        "It all stands in one place now: the picture clear on top, the story and what you do on the left, the bars and five tabs on the right: Now, Positions, Powers, Her and You.",
-        "The story writes down how old people are as they come into it, so you are asked far less often. Anyone under 18 stays out, and where an age isn't clear you are still asked.",
-        "When the chat comes to a scene it offers it under the reply, with who and how old they are. Press Start, or Change to pick everything yourself.",
-        "One End scene. Whether you both agreed throughout is now a tick on the page of the night's counts.",
-        "The Grip works by its setting, for both of you, and only the powers that do something in a scene are shown there.",
-        "While Three Lives is set to one of your lives, that is who you are that night.",
-      ],
-    }],
-  },
-  // runtime/smallScenes.js WIDE, SceneMaker/js/stage/covers.js `over` (docs/integration/bed-camera/).
-  {
-    id: "2026-12-pictures-in-bed",
-    kind: "minor",
-    date: "2026-12-27",
-    banners: [{
-      title: "Better pictures in bed",
-      items: [
-        "In bed, the picture shows the two of you: the camera is nearer, and the covers no longer fill half of it.",
-        "Seven of the positions are seen from a better place, so that you see both faces.",
-        "Hands, elbows and straps no longer come up through the covers.",
-        "The black strip at the side of the wide pictures is gone.",
-      ],
-    }],
-  },
-  // SceneMaker/js/page/bring.js, move/glb.js, fit.js, own.js (docs/integration/own-moves/report.md).
-  {
-    id: "2026-12-your-own-moves",
-    kind: "minor",
-    date: "2026-12-27",
-    banners: [{
-      title: "Your own moves",
-      items: [
-        "In the scene editor, press Add a move, then Add one from a file, and pick a GLB with a move you made yourself.",
-        "Tick the moves you want from it, name them, and watch each one on your own people before you keep it.",
-        "They stay on a list of your own, for any scene, until you delete them. The files never leave your computer.",
-        "Feet that stand stay where they are, and clothes and hair move along as always.",
-        "One person does each move. In Meshy, download it as GLB with the Mixamo skeleton.",
-      ],
-    }],
-  },
   // The space age (runtime/space/age/, Game/Space/; docs/integration/space-age/build.md). It grows a stage at a time: each part adds its own page.
   {
     id: "2026-12-space-age",
@@ -132,6 +84,38 @@ const NEW_UPDATES = [
         button: "Launch",
       },
     ],
+  },
+  // GameUI/scene.jsx, GameUI/night/, runtime/circle.js, settingUp.js (docs/integration/bed-screen/).
+  {
+    id: "2026-12-one-screen-scenes",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "The scene screen, on one screen",
+      items: [
+        "It all stands in one place now: the picture clear on top, the story and what you do on the left, the bars and five tabs on the right: Now, Positions, Powers, Her and You.",
+        "The story writes down how old people are as they come into it, so you are asked far less often. Anyone under 18 stays out, and where an age isn't clear you are still asked.",
+        "When the chat comes to a scene it offers it under the reply, with who and how old they are. Press Start, or Change to pick everything yourself.",
+        "One End scene. Whether you both agreed throughout is now a tick on the page of the night's counts.",
+        "The Grip works by its setting, for both of you, and only the powers that do something in a scene are shown there.",
+        "While Three Lives is set to one of your lives, that is who you are that night.",
+      ],
+    }],
+  },
+  // runtime/smallScenes.js WIDE, SceneMaker/js/stage/covers.js `over` (docs/integration/bed-camera/).
+  {
+    id: "2026-12-pictures-in-bed",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Better pictures in bed",
+      items: [
+        "In bed, the picture shows the two of you: the camera is nearer, and the covers no longer fill half of it.",
+        "Seven of the positions are seen from a better place, so that you see both faces.",
+        "Hands, elbows and straps no longer come up through the covers.",
+        "The black strip at the side of the wide pictures is gone.",
+      ],
+    }],
   },
   // SceneMaker/js/page/bring.js, move/glb.js, fit.js, own.js (docs/integration/own-moves/report.md).
   {
