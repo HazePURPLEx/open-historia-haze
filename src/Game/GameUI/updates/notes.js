@@ -64,6 +64,7 @@ const NEW_UPDATES = [
         "Drag Political, the Atlas or The Net sideways for as long as you like: no edge, and no more black at the side.",
         "Zoomed right out, the world carries on at both sides, and you can press a country wherever you see it.",
         "Strikes, satellites and the lines on The Net go over the Pacific, and Find me takes the shorter way.",
+        "The game's menu is no longer see-through over the Political map.",
       ],
     }],
   },

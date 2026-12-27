@@ -89,7 +89,7 @@ test("Tools / Cheats chrome consumes theme tokens without changing administrativ
   assert.match(settings, /const QuickAction = [\s\S]*?neutral: \{ background: "var\(--oh-ui-overlay-card,/);
   assert.match(settings, /const QuickMenuTabButton = [\s\S]*?background: selected \? "var\(--oh-ui-active,/);
   assert.match(settings, /className=\{\x60oh-menu-card/);
-  assert.match(settings, /background: "var\(--oh-ui-overlay, rgba\(32,32,35,0\.63\)\)"/);
+  assert.match(settings, /background: "var\(--oh-ui-overlay, var\(--oh-hud-bg-strong\)\)"/, "the menu, as solid on the flat map as the other panels");
   assert.match(cheats, /const inputStyle = \{[\s\S]*?background: "var\(--oh-ui-overlay-strong,/);
   const shell = read("./CheatsWorkspace.jsx");
   const css = read("./cheatsWorkspace.css");

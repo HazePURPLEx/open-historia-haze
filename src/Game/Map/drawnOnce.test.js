@@ -11,12 +11,12 @@ const drawn = (text) => [...text.matchAll(/<([A-Z]\w+)/g)].map(([, name]) => nam
 
 test("under the flat map there are no countries, towns, marks, people, units, fronts or old cards", () => {
   assert.ok(from > 0 && to > from);
-  assert.deepEqual(drawn(under), ["MapFillProbe", "MapRecords", "SeasonLayers", "GroundIce", "WarRoomLayers", "WarRoomMarks", "TransportLayers", "StrikeLayers", "SeaBattleLayers", "FrontWeatherLayers", "AirLayers", "UnitPopup"]);
+  assert.deepEqual(drawn(under), ["MapRecords", "SeasonLayers", "GroundIce", "WarRoomLayers", "WarRoomMarks", "TransportLayers", "StrikeLayers", "SeaBattleLayers", "FrontWeatherLayers", "AirLayers", "UnitPopup"]);
   assert.match(under, /<SeasonLayers afar \/>/);
   assert.match(under, /<FrontWeatherLayers afar \/>/);
 });
 
 test("any other game has every layer and card it had", () => {
-  assert.deepEqual(drawn(other), ["MapFillProbe", "Nations", "SeasonLayers", "IceLayers", "WarGeographyLayers", "Cities", "MarkersLayer", "LifeLayers", "WarRoomLayers", "WarRoomMarks", "FrontLayers", "WarRoomTools", "TransportLayers", "StrikeLayers", "SeaBattleLayers", "FrontWeatherLayers", "AirLayers", "Units", "FrostLayer", "GlobeEffects", "SpaceLayer", "RegionPopup", "CountryInfoPanel", "UnitPopup", "FeaturePopup"]);
+  assert.deepEqual(drawn(other), ["Nations", "SeasonLayers", "IceLayers", "WarGeographyLayers", "Cities", "MarkersLayer", "LifeLayers", "WarRoomLayers", "WarRoomMarks", "FrontLayers", "WarRoomTools", "TransportLayers", "StrikeLayers", "SeaBattleLayers", "FrontWeatherLayers", "AirLayers", "Units", "FrostLayer", "GlobeEffects", "SpaceLayer", "RegionPopup", "CountryInfoPanel", "UnitPopup", "FeaturePopup"]);
   assert.doesNotMatch(other, / afar/);
 });
