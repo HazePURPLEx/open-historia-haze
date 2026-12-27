@@ -148,6 +148,8 @@ const NEW_UPDATES = [
         "One End scene. Whether you both agreed throughout is now a tick on the page of the night's counts.",
         "The Grip works by its setting, for both of you, and only the powers that do something in a scene are shown there.",
         "While Three Lives is set to one of your lives, that is who you are that night.",
+        "Done and Start stay in view, however long the page above them is.",
+        "On the page of the night's counts, every change is kept, however quickly you press Done.",
       ],
     }],
   },
