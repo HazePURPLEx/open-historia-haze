@@ -14,7 +14,8 @@ import { choicesOf, FINDS, withChoice } from "./choices.js";
 import { asColony, CALLINGS, DISTRICTS, plotFor, colonyBy, withCalling, withColonyName, withDistrict, withRunner, withSettlers } from "./colony.js";
 import { starsIn } from "./farStars.js";
 import { fleetAt, fleetsOf, ORDERS, SHIP_KEYS, SHIPS, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "./fleets.js";
-import { ALL_REGIONS, GALAXIES, galaxyOfRegion, regionName, withDoor, withLongDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
+import { GREAT_PLACES, regionName, REGIONS, withDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
+import { regionAt } from "./galaxyShape.js";
 import { withSeaName } from "./green.js";
 import { himOn, whoCanCome, withHim, withHimHome, withHisStay } from "./him.js";
 import { NOVA_STAR } from "./novaWorld.js";
@@ -56,11 +57,10 @@ const amongst = (rows, name) => {
 const no = (problem) => ({ problem }), unknown = (name, what, ask) => no(name ? `You know of no ${what} called ${name}.` : ask);
 const pickOf = (rows, name, what) => { const { row, many } = amongst(rows, name); return row ? { key: row.key } : no(many ? `More than one is called that: ${many.slice(0, 4).join(", ")}. Say which.` : name ? `There is no ${what} called ${name}.` : `Say which ${what}.`); };
 const NUMERALS = new Set(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"].map((one) => one.toLowerCase()));
-let far = null; const farByName = () => (far ||= new Map(ALL_REGIONS.flatMap(({ n }) => starsIn(n).map((one) => [fold(one.name), one.key]))));
+let far = null; const farByName = () => (far ||= new Map(REGIONS.flatMap(({ n }) => starsIn(n).map((one) => [fold(one.name), one.key]))));
 const bestRound = (star) => { const all = worldsRound(star); return (all.find(({ kind }) => kind === "green") || all.find(({ kind }) => kind === "sea") || all[0])?.key || ""; };
 // (By his own name for it, or by its first.)
-const regionNamed = (world, name) => (bare(name) ? ALL_REGIONS.find((one) => bare(regionName(world, one.n)) === bare(name)) || ALL_REGIONS.find((one) => bare(one.name) === bare(name)) : null) || null;
-const greatNamed = (name) => { for (const of of GALAXIES) { const one = of.places.find((each) => bare(each.name) === bare(name) || each.key === bare(name)); if (one) return { ...one, of }; } return null; };
+const regionNamed = (world, name) => (bare(name) ? REGIONS.find((one) => bare(regionName(world, one.n)) === bare(name)) || REGIONS.find((one) => bare(one.name) === bare(name)) : null) || null;
 const starCalled = (world, name, date) => { const one = [...STARS, ...(vaultSince(world, date) ? [NOVA_STAR] : [])].find((star) => bare(star.name) === bare(name)); return one?.key || farByName().get(fold(name)) || ""; };
 // A world by its name: one of the Sun's, one round another star, or, for a star or a region, the best world there.
 const worldCalled = (world, name, date) => {
@@ -105,7 +105,7 @@ const AT_EARTH = ["earth", "dock over the earth"];
 const build = (world, said, { player, when }) => {
   const { date } = when, many = numberOf(said.count), what = bare(said.what);
   if (what === "gate" || what === "star gate") { const star = !said.where || bare(said.where) === "sun" ? "sun" : starCalled(world, said.where, date), done = star ? withGate(world, player, star, when) : unknown(said.where, "star", "Choose a star."); return { ...done, more: done.on ? `Open on ${dayIn(done.on)}` : "" }; }
-  if (what === "door" || what === "far door" || what === "long door") { const beyond = GALAXIES.find((of) => of.index && bare(of.name) === bare(said.where)); if (beyond) { const done = withLongDoor(world, player, beyond, when); return { ...done, more: done.on ? `Open on ${dayIn(done.on)}` : "" }; } const great = greatNamed(said.where), region = great ? great.of.regionAt(great.x, great.y) : regionNamed(world, said.where); return region || !said.where ? withDoor(world, player, region?.n, when) : unknown(said.where, "region"); }
+  if (what === "door" || what === "far door") { const great = GREAT_PLACES.find((one) => bare(one.name) === bare(said.where)), region = great ? regionAt(great.x, great.y) : regionNamed(world, said.where); return region || !said.where ? withDoor(world, player, region?.n, when) : unknown(said.where, "region"); }
   const kind = kindNamed(said.what); if (!kind) return no(said.what ? `${said.what} is nothing that can be built.` : "Choose what to build.");
   if (kind.ship) {
     const yards = yardsOf(world, date), home = said.where && !AT_EARTH.includes(bare(said.where)) ? homeCalled(world, said.where) : { key: said.where ? "earth" : yards[0]?.at || "earth" }, into = said.for ? fleetCalled(world, said.for) : { key: "" };
@@ -165,8 +165,8 @@ const himself = (world, said, { when }) => {
   const done = withHim(world, { to: to.key, along: along || [], stay: stay || "open" }, when); return { ...done, more: done.him?.due > date ? `There on ${dayIn(done.him.due)}` : "" };
 };
 const spread = (world, said, { when }) => {
-  const wanted = bare(said.towards), great = greatNamed(said.towards), region = great ? null : regionNamed(world, said.towards);
-  return !["everywhere", "stop"].includes(wanted) && !great && !region ? unknown(said.towards, "region", "Choose where to.") : withTowards(world, wanted === "everywhere" ? "" : wanted === "stop" ? "stop" : great ? great.key : region ? `r${region.n}` : "", when, great?.of || (region ? galaxyOfRegion(region.n) : undefined));
+  const wanted = bare(said.towards), great = GREAT_PLACES.find((one) => bare(one.name) === wanted || one.key === wanted), region = regionNamed(world, said.towards);
+  return !["everywhere", "stop"].includes(wanted) && !great && !region ? unknown(said.towards, "region", "Choose where to.") : withTowards(world, wanted === "everywhere" ? "" : wanted === "stop" ? "stop" : great ? great.key : `r${region.n}`, when);
 };
 const named = (world, said, { player, when }) => {
   const { date } = when, sea = /^(?:the )?sea (?:of|on) (.+)$/i.exec(clean(said.what))?.[1], name = said["call it"];

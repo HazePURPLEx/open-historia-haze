@@ -6,8 +6,7 @@ import { askSaid, asksOf } from "../../runtime/space/age/programmes.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { mapNeeds } from "../../runtime/space/age/starMap.js";
 import { ageOf } from "../../runtime/space/age/record.js";
-import { showGalaxy } from "./galaxy/which.js";
-import { ANDROMEDA, galaxySum, REGION_COUNT } from "../../runtime/space/age/galaxy.js";
+import { galaxySum, REGION_COUNT } from "../../runtime/space/age/galaxy.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
 import { ageTechs, daysLeft, withResearch } from "../../runtime/space/age/tree.js";
 import { craftOn, happened, monthOn, saidOf, withHomeward } from "../../runtime/space/program.js";
@@ -38,8 +37,7 @@ export function OverviewCard({ world, player, when, said, go, pick, onPick, onTr
       {bases.map((base) => { const now = baseOn(base, date); return <button type="button" className="oh-win-row" key={base.id} onClick={() => go(base.place)}><span data-no-translate="">{base.name}</span><em>{now.people === 1 ? "1 person" : `${now.people} people`}, {base.place === "orbit" ? "in orbit" : `on ${placeSaid(base.place)}`}</em></button>; })}
       {there.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go(one.to, one.id)}><span data-no-translate="">{one.name}</span><em>At {placeSaid(one.to)}</em></button>)}
       <FleetsRow world={world} go={go} />
-      {onGalaxy && galaxySum(world).begun > 0 && <button type="button" className="oh-win-row" onClick={() => { showGalaxy(0); onGalaxy(); }}><span>The galaxy</span><em>{`${galaxySum(world).begun} of ${REGION_COUNT} regions`}</em></button>}
-      {onGalaxy && galaxySum(world, ANDROMEDA).begun > 0 && <button type="button" className="oh-win-row" onClick={() => { showGalaxy(ANDROMEDA.index); onGalaxy(); }}><span>{ANDROMEDA.name}</span><em>{`${galaxySum(world, ANDROMEDA).begun} of ${ANDROMEDA.count} regions`}</em></button>}
+      {onGalaxy && galaxySum(world).begun > 0 && <button type="button" className="oh-win-row" onClick={onGalaxy}><span>The galaxy</span><em>{`${galaxySum(world).begun} of ${REGION_COUNT} regions`}</em></button>}
       {months.length > 0 && <p className="oh-power-sum">{made >= 0 ? <>It brings you <b>{moneySaid(made)}</b> a month, before tax.</> : <>It costs you <b>{moneySaid(made)}</b> a month.</>}</p>}
     </article>}
     {going.length > 0 && <article>

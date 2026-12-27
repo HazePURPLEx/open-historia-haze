@@ -5,4 +5,3 @@
 /* (A small colony is looked at from nearer.) */
 .oh-happened > span[data-size=small] { transform: scale(1.9); }
 .oh-happened > span[data-size=town] { transform: scale(1.35); }
-.oh-happened .oh-wonder-picture { border-radius: 0; height: 100%; margin: 0; object-fit: cover; }

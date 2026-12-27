@@ -9,7 +9,7 @@ import { withAskAnswered } from "./asks.js";
 import { withChoice } from "./choices.js";
 import { asColony, plotFor, colonyBy, withCalling, withColonyName, withDistrict, withRunner, withSettlers } from "./colony.js";
 import { withFleet, withJoined, withOrder, withShips } from "./fleets.js";
-import { ANDROMEDA, greatIn, REGIONS, withDoor, withLongDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
+import { greatIn, REGIONS, withDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
 import { withSeaName } from "./green.js";
 import { withHim, withHimHome, withHisStay } from "./him.js";
 import { ORDER_NAMES, readOrders, withOrders, withoutOrders } from "./orders.js";
@@ -52,11 +52,6 @@ test("every order said in chat comes to what its button does", () => {
   one("build | what: Freighter", (was) => withShips(was, HIM, { what: "freighter", many: 1 }, when)); one("build | what: gate | where: the Sun", (was) => withGate(was, HIM, "sun", when));
   const far = his(TREE.map(({ name }) => name).filter((name) => name !== "A Thousand Doors")); one("build | what: door | where: The Core 3", (was) => withDoor(was, HIM, 3, when), far);
   one("build | what: door | where: Crab Nebula", (was) => withDoor(was, HIM, REGIONS.findIndex(({ n }) => greatIn(n).some((each) => each.key === "crab")) + 1, when), far);
-  // Andromeda by its name is the long door; its great places and regions are its own galaxy's.
-  const rich = (age) => { const was = his(TREE.map(({ name }) => name)); return { ...was, person: { ...was.person, values: { ...was.person.values, fortune: 5e13 } }, hisSpace: { ...was.hisSpace, age: { ...was.hisSpace.age, ...age } } }; };
-  assert.match(one("build | what: door | where: Andromeda", (was) => withLongDoor(was, HIM, ANDROMEDA, when), rich()), /Open on/);
-  const over = rich({ andromeda: { since: "2005-01-01", on: "2030-01-01", regions: { [ANDROMEDA.regionAt(ANDROMEDA.home.x, ANDROMEDA.home.y).n]: { begun: "2030-01-01", by: "long" } } } });
-  one("spread | towards: M32", (was) => withTowards(was, "m32", when, ANDROMEDA), over); one(`build | what: door | where: ${ANDROMEDA.regions[4].name}`, (was) => withDoor(was, HIM, ANDROMEDA.regions[4].n, when), over);
   one("settle | fleet: The Long Road | world: Proxima b", (was) => withOrder(was, HIM, "fleet-3", { do: "carry", from: "earth", to: "p:proxima-centauri:2" }, when));
   one("settle | world: Tau Ceti III | fleet: The Long Road", (was) => withOrder(was, HIM, "fleet-3", { do: "carry", from: "earth", to: "p:tau-ceti:3" }, when));
   one("settle | world: Venus", (was) => withBase(was, HIM, { place: "venus", site: "", good: "ice", engine: "" }, when));

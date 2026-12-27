@@ -72,17 +72,3 @@
 .oh-galaxy .oh-galaxy-link { background: none; border: 0; border-radius: 4px; color: #f0cd8b; font: inherit; font-weight: 600; min-height: 0; padding: 0; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .oh-flat-card nav { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 16px; }
 .oh-flat-card nav small { color: var(--soft); flex-basis: 100%; font-size: 14px; }
-/* A star with a wonder at it: a ring of its own, thinner and further out. */
-.oh-galaxy-stars button[data-wonder] i::after { border: 1.5px solid #f0cd8b; border-radius: 3px; content: ""; inset: -7px; position: absolute; transform: rotate(45deg); }
-.oh-galaxy-gifts { color: var(--soft); margin-top: 6px; pointer-events: auto; }
-.oh-galaxy-gifts summary { color: #f0cd8b; cursor: pointer; font-weight: 600; }
-.oh-galaxy-gifts p { margin: 3px 0 0 14px; }
-.oh-galaxy-top .oh-galaxy-which { margin: 2px 0 8px; }
-/* (Where its great places have their names in Andromeda.) */
-.oh-galaxy-marks > [data-at=heart] :is(b, small) { background: rgba(16, 22, 27, .86); box-sizing: border-box; left: 40px; padding: 0 8px; width: 262px; }
-.oh-galaxy-marks > [data-at=heart] b { border-radius: 8px 8px 0 0; padding-top: 3px; top: -21px; }
-.oh-galaxy-marks > [data-at=heart] small { border-radius: 0 0 8px 8px; padding-bottom: 4px; top: 0; }
-.oh-galaxy-marks > [data-at=heart] i { border-color: #10161b; }
-.oh-galaxy-marks > [data-at=landing] i { background: #ffe9bd; border-color: var(--you); }
-.oh-galaxy-marks > :is([data-at=cloud], [data-at=m110]) :is(b, small) { left: auto; right: 13px; text-align: right; }
-.oh-galaxy-marks > :is([data-at=cloud], [data-at=m110], [data-at=m32], [data-at=landing]) small { background: rgba(16, 22, 27, .72); border-radius: 6px; color: #e9edf1; margin: 1px -5px 0; padding: 1px 5px 2px; }

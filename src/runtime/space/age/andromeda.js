@@ -29,7 +29,6 @@ export const ANDROMEDA = Object.freeze({
     place("m110", "M110", "another, that goes round it", spot(-3.6, 7.5)),
   ]),
   starsOf: starsFrom({ arms: ANDROMEDA_ARMS, disc: 5.4, core: 1.15, bar: 1.35 }),
-  // How its light is drawn (Game/Space/galaxy/view.js): how far the picture reaches, where it fades, how far its disc and its middle do, in kiloparsecs, how warm it is, how blue its arms are
-  // beside ours, and the ring that new stars burn in: how far out, how wide and how bright.
-  light: Object.freeze({ half: 25, fade: [24, 17], disc: 7.4, mid: [2.6, 4.2], warm: 1.3, blue: 0.62, ring: [10, 1.15, 1.5] }),
+  // How its light is drawn (Game/Space/galaxy/view.js): how far the picture reaches, where it fades, how far its disc and its middle do, in kiloparsecs, and how warm it is.
+  light: Object.freeze({ half: 25, fade: [24, 17], disc: 6.2, mid: [2.2, 3.4], warm: 1.25 }),
 });
