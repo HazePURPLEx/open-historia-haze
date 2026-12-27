@@ -10,6 +10,7 @@ Branch `claude/project-thread-dikidj`, on `space/one-map` `be6adf22e`. Test vers
   A fleet he has picked flies in formation before its world, and is seen to set off when it is sent.
 - `Fleets.jsx`, `OverviewCard.jsx`, `stars/StarsCard.jsx`, `stars/StarCard.jsx`: cards as the page has them.
 - `stars/SendHere.jsx`: which fleet to send to a world, and what for. **Any world's card can use it**, the Sun's planets too: `<SendHere place world player when said go map />`.
+  A star's card has a row for each of its worlds and a press goes there; what the world is like, `SendHere` and going there himself are on the world's own card (A).
 - `stars/Gate.jsx`: the gate of a star. The Sun's is on the overview's card once Star Gates are found.
 - `theirWay.js`: `whereFleet` (the part of `at` a fleet is looked at from), `flightOf` and `useRoad` (its road on the map while its order is being chosen).
 
