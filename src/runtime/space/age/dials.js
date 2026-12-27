@@ -256,13 +256,16 @@ export const RESEARCH = Object.freeze({
     "Moon Bricks": { aloft: 0.03 }, "Old Martian Water": { colonyKeep: 0.03 }, "Cloud Ships of Venus": { green: 0.05 }, "The Heart of Mercury": { colonyMoney: 0.03 }, "The Salt of Ceres": { parts: 0.05, making: 0.03 }, "Life Under the Ice": { healing: 0.15 }, "Titan's Seas": { shipKeep: 0.05 }, "Cold Thinking": { learning: 0.05 }, "The Dead Star": { soldiers: 0.05, holding: 0.05 }, "The Middle of Everything": { tree: 0.1 },
     "Town Charters": { come: 0.05 }, "Shared Money": { trade: 0.05 }, "Open Courts": { colonyKeep: 0.03 }, "Free Harbours": { trade: 0.05 }, "Far Schools": { learning: 0.03 }, "Common Guard": { holding: 0.05 }, "Citizens of Space": { come: 0.1 }, "One Law": { colonyMoney: 0.05 }, "The Great Council": { needed: 0.25 }, "A Thousand Peoples": { galaxy: 0.05 },
   }),
-  // The steps after a line's last technology. How much longer each takes than the one before it (1.1: a tenth longer).
-  stepLonger: 1.1,
-  // What a step of each line does, how much the first brings, and what all of them together can never pass.
+  // The steps after a line's last technology, which never end. How many days the first takes at plain pace with standard money, how few it can take, what it
+  // costs a year on Earth and in space; and how much more each one after it takes and costs, of what the first did (0.1: the eleventh twice as much).
+  step: Object.freeze({ days: 20000, least: 400, earthCost: 5e8, spaceCost: 1e10, more: 0.1 }),
+  // The two things a step of each line can bring, and how much: he chooses which, or has them in turn. Each step brings as much as the last, and there is no
+  // end to it. Only what is more of something stands here, for what costs less can't cost less for ever; and nothing that only makes research quicker,
+  // which does nothing for steps that come as soon as they ever can.
   steps: Object.freeze({
-    Engines: { does: "trade", first: 0.02, most: 0.4 }, Ships: { does: "shipKeep", first: 0.02, most: 0.3 }, Living: { does: "come", first: 0.02, most: 0.5 }, Worlds: { does: "green", first: 0.02, most: 0.5 }, Industry: { does: "colonyMoney", first: 0.02, most: 0.5 }, Stars: { does: "tree", first: 0.02, most: 0.5 },
-    Places: { does: "learning", first: 0.01, most: 0.15 }, "Living together": { does: "colonyKeep", first: 0.02, most: 0.3 },
-    Medicine: { does: "healing", first: 0.02, most: 0.5 }, Energy: { does: "costs", first: 0.01, most: 0.1 }, Machines: { does: "making", first: 0.02, most: 0.4 }, "Food and land": { does: "rent", first: 0.02, most: 0.3 }, Materials: { does: "workshop", first: 0.02, most: 0.4 },
+    Engines: { trade: 0.05, come: 0.05 }, Ships: { trade: 0.05, soldiers: 0.03 }, Living: { come: 0.05, food: 0.05 }, Worlds: { colonyMoney: 0.04, fills: 0.05 }, Industry: { colonyMoney: 0.04, sunPower: 0.03 }, Stars: { fills: 0.05, galaxy: 0.05 },
+    Places: { galaxy: 0.05, healing: 0.03 }, "Living together": { needed: 0.05, holding: 0.03 },
+    Medicine: { healing: 0.04, training: 0.04 }, Energy: { sunPower: 0.03, power: 0.05 }, Machines: { making: 0.03, robots: 0.04 }, "Food and land": { rent: 0.05, food: 0.05 }, Materials: { workshop: 0.04, guardsHold: 0.04 },
   }),
 });
 // Stopping the Earth, working up here, and coming home to one catch-up (stopped.js, awayYears.js).
