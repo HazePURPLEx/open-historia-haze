@@ -1,6 +1,6 @@
 /*! Open Historia — his colonies as they stand: how large, and what every district does © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The part of colony.js that is only read off the record, by itself so that his ships can ask how many soldiers he has out there (aloft.js), and be asked
-// from anywhere in their turn. How a colony grows, earns and is built on is colony.js's, which gives all of this on. EVERY SIZE HERE IS A FIRST GUESS. Pure.
+// from anywhere in their turn. How a colony grows, earns and is built on is colony.js's, which gives all of this on. Its money was played over twenty years: docs/integration/space-age/numbers.md. Pure.
 import { isGameDate } from "../../gameDates.js";
 import { clean } from "../atWork.js";
 import { districtOf } from "./districts.js";
@@ -14,10 +14,10 @@ const list = (value) => (Array.isArray(value) ? value : []);
 export const STAGES = Object.freeze([
   { key: "camp", name: "Camp", people: 0, rings: 1, homes: 60, price: 1, soldiers: 50 },
   { key: "outpost", name: "Outpost", people: 100, rings: 1, homes: 300, price: 1, soldiers: 200 },
-  { key: "town", name: "Town", people: 1e3, rings: 2, homes: 8e3, price: 2, soldiers: 1e3 },
-  { key: "city", name: "City", people: 5e4, rings: 3, homes: 8e5, price: 5, soldiers: 1e4 },
-  { key: "world", name: "World", people: 1e7, rings: 4, homes: 6e7, price: 15, soldiers: 1e5 },
-  { key: "homeworld", name: "Homeworld", people: 1e9, rings: 4, homes: 5e8, price: 50, soldiers: 1e6 },
+  { key: "town", name: "Town", people: 1e3, rings: 2, homes: 1.2e4, price: 4, soldiers: 1e3 },
+  { key: "city", name: "City", people: 5e4, rings: 3, homes: 1.5e6, price: 30, soldiers: 1e4 },
+  { key: "world", name: "World", people: 1e7, rings: 4, homes: 6e7, price: 300, soldiers: 1e5 },
+  { key: "homeworld", name: "Homeworld", people: 1e9, rings: 4, homes: 6e7, price: 3000, soldiers: 1e6 },
 ].map(Object.freeze));
 export const stageOf = (people) => STAGES.findLast((stage) => people >= stage.people) || STAGES[0];
 // What it is for, from a town on: that kind of district does twice as much.

@@ -6,6 +6,8 @@ const tech = (line, level, name, needs, gives, moves, opens = false) => Object.f
 export const LINES = Object.freeze(["Engines", "Ships", "Living", "Worlds", "Industry", "Stars"]);
 // How long one of each level takes at plain pace and standard funding, in days: set for how fast he really is (check_tree.py).
 export const DAYS = Object.freeze([225, 450, 750, 1200, 1650, 2250, 3000, 3500, 4125, 4750]);
+// What one of each level costs a year at standard funding while it is under way, in pounds.
+export const COSTS = Object.freeze([4e6, 8e6, 1.6e7, 4e7, 1e8, 2.5e8, 6e8, 1.5e9, 4e9, 1e10]);
 export const TREE = Object.freeze([
   tech("Engines", 1, "Rocketry", [], "Your own rockets, from your own launch site.", "now"),
   tech("Engines", 2, "Reusable Rockets", ["Rocketry"], "Rockets that land and fly again: a launch costs a quarter, and others pay to ride on yours.", "now"),

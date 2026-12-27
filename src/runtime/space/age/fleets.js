@@ -12,7 +12,7 @@
 //      round    how many days its trade's round takes   trips    how many times it has been there and back; `brought`: people it has carried
 //      joining  [{ on, ships }], ships that are on their way to it
 //
-// Where one is on a day is read off those dates. EVERY PRICE AND SIZE HERE IS A FIRST GUESS but those of plan.md. Nothing is told to the AI. Pure.
+// Where one is on a day is read off those dates. Its money was played over twenty years: docs/integration/space-age/numbers.md. Nothing is told to the AI. Pure.
 import { fortuneOf, withMoneyOut } from "../../character.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { techAtWork } from "../../techAtWork.js";
@@ -20,6 +20,7 @@ import { baseOn, clean, fold, normalizeSpace } from "../atWork.js";
 import { placeAt } from "../places.js";
 import { added, fleetAt, fleetNamed, fleetOf, fleetsOf, flying, howMany, isAtWar, ORDERS, OVER, shareOf, SHIP_KEYS, SHIPS, whole } from "./aloft.js";
 import { foundOn, knows } from "./knows.js";
+import { shareSold } from "./market.js";
 import { runnerOf, runnerSaid } from "./people.js";
 import { withColony, withKind, withPeople } from "./colony.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
@@ -50,8 +51,11 @@ export const orderSaid = (world, order) => {
 };
 
 // What a Freighter brings from a place each time it has been there and back, in pounds.
-const LOAD = Object.freeze({ moon: 3e6, venus: 2e7, mars: 2.5e7, mercury: 3.5e7, ceres: 4e7, jupiter: 5e7, saturn: 6e7, uranus: 7.5e7, neptune: 7.5e7, pluto: 9e7 });
-const loadOf = (world, a, b) => Math.max(...[a, b].map((key) => { const place = placeOf(world, key); return starOf(place) ? 1.5e8 : LOAD[place] || 0; }));
+// (At its full price: what the Earth pays falls as he brings more, market.js.)
+const LOAD = Object.freeze({ moon: 2e6, venus: 1e7, mars: 1.2e7, mercury: 1.6e7, ceres: 1.8e7, jupiter: 2.2e7, saturn: 2.6e7, uranus: 3.2e7, neptune: 3.2e7, pluto: 3.8e7 }), LOAD_FAR = 6e7;
+const loadOf = (world, a, b) => Math.max(...[a, b].map((key) => { const place = placeOf(world, key); return starOf(place) ? LOAD_FAR : LOAD[place] || 0; }));
+// What a fleet's trade is worth a month at its full price.
+const tradeOf = (world, one) => (one.order?.do === "trade" && one.round && one.ships.freighter ? (one.ships.freighter * loadOf(world, one.order.from, one.order.to) * MONTH) / one.round : 0);
 // Where there is something to trade: the Earth, wherever people of his live, and the asteroids once he mines them.
 export const tradePlaces = (world, date) => {
   const { bases } = normalizeSpace(world?.hisSpace), had = new Set(), all = ["earth", ...ageOf(world).colonies.map(({ id }) => id), ...bases.filter((base) => base.place !== "orbit" && baseOn(base, date)).map(({ place }) => place), ...(knows(world, "Asteroid Mines", date) ? ["ceres"] : [])];
@@ -302,10 +306,10 @@ export const fleetPart = {
     const yards = withFinished(world, day), fleets = withMoved(yards.world, day);
     return { world: fleets.world, happened: [...yards.happened, ...fleets.happened] };
   },
-  month: (world, date) => fleetsOf(world).flatMap((one) => [
+  month: (world, date) => { const share = shareSold(fleetsOf(world).reduce((sum, one) => sum + tradeOf(world, one), 0), "trade"); return fleetsOf(world).flatMap((one) => [
     { key: one.id, fleet: one.id, name: `${one.name}: crews and fuel`, amount: -keepOf(world, list(one.joining).reduce((ships, each) => added(ships, each.ships), one.ships), date) * fuelShare(world, one, date) },
-    ...(one.order?.do === "trade" && one.round && one.ships.freighter ? [{ key: `${one.id}:made`, fleet: one.id, name: one.name, amount: (one.ships.freighter * loadOf(world, one.order.from, one.order.to) * MONTH) / one.round }] : []),
-  ]),
+    ...(tradeOf(world, one) ? [{ key: `${one.id}:made`, fleet: one.id, name: one.name, amount: tradeOf(world, one) * share }] : []),
+  ]); },
   moved: (was, now) => {
     const had = new Map(was.fleets.map((one) => [one.id, one])), has = new Set(now.fleets.map((one) => one.id)), notes = [];
     for (const row of now.yards) if (!was.yards.some((one) => one.id === row.id)) notes.push(`Being built: ${shipsSaid({ [row.what]: row.count })}`);

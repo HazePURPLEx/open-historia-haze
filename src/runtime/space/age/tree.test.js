@@ -9,7 +9,7 @@ import { techAtWork } from "../../techAtWork.js";
 import { enginesOf, wayOf } from "../program.js";
 import { SPACE_TECHS } from "../places.js";
 import { normalizeTree } from "./knows.js";
-import { DAYS } from "./techs.js";
+import { COSTS, DAYS } from "./techs.js";
 import { ageTechs, costOf, daysLeft, foundBy, knows, LINES, paceOfLine, TREE, treeOf, treePart, withAllLines, withFound, withFunding, withGoal, withResearch, withRest } from "./tree.js";
 
 const HIM = "Zed Smith", DAY = "2017-07-15", when = { date: DAY, round: 19 };
@@ -102,9 +102,9 @@ test("one put aside keeps what is done, and money stopped stops nothing but the 
   const none = ok(withFunding(now, "paused")); assert.deepEqual(treeOf(over(none, later.date, addGameDays(later.date, 400)).world).going, treeOf(none).going); assert.equal(daysLeft(none, HIM, "Small Satellites"), null); assert.ok(withFunding(now, "plenty").problem);
 });
 
-test("each costs what Science asks for its level, and no more than level five", () => {
-  const { yearlyCost, costScale } = normalizeScience(game().science).settings, year = (name, funding) => Math.round(costOf(game(), name, funding) * 12);
-  assert.deepEqual([year("Rocketry", "standard"), year("Domes", "crash"), year("The Far Door", "standard")], [yearlyCost[0] * costScale, yearlyCost[2] * costScale * 3, yearlyCost[4] * costScale]);
+test("each costs what its level does, whatever his Science asks, and three times that at full speed", () => {
+  const year = (name, funding) => Math.round(costOf(game(), name, funding) * 12);
+  assert.deepEqual([year("Rocketry", "standard"), year("Domes", "crash"), year("The Far Door", "standard")], [COSTS[0], COSTS[2] * 3, COSTS[9]]);
   assert.deepEqual(treePart.month(ok(withResearch(game(), "Rocketry", when))), [{ key: "tree", name: "Space research", amount: -costOf(game(), "Rocketry") }]);
 });
 
@@ -138,7 +138,7 @@ test("what is kept is put right as it is read, and a game without it has none", 
 
 test("worked out with all else he has in space, a year in one skip and in 365 costs the same to the penny", async () => {
   const { settleSpace, spaceChanged, spaceMoved } = await import("../program.js"), { fortuneOf } = await import("../../character.js");
-  const world = { ...game({ learning: 4, hisSpace: { on: DAY, craft: [{ id: "a", name: "A", kind: "satellites", job: "internet", count: 5, to: "orbit", left: DAY, due: DAY }] } }), person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 5e7 } }, character: { settings: { fortuneStat: "fortune" }, powers: [{ name: "A quick mind", effects: "learning ×4", setting: "On" }] } };
+  const world = { ...game({ learning: 4, hisSpace: { on: DAY, craft: [{ id: "a", name: "A", kind: "satellites", job: "internet", count: 5, to: "orbit", left: DAY, due: DAY }] } }), person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 5e10 } }, character: { settings: { fortuneStat: "fortune" }, powers: [{ name: "A quick mind", effects: "learning ×4", setting: "On" }] } };
   const start = ok(withAllLines(ok(withGoal(world, "Warp One", when)), true, when)), end = addGameDays(DAY, 365);
   const run = (step) => { let at = DAY, next = start; while (at < end) { const to = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = settleSpace(next, HIM, at, to).world; at = to; } return next; };
   const [whole, days, weeks] = [365, 1, 9].map(run);
