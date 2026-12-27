@@ -27,3 +27,28 @@ export const createGlass = (city, [half, low, high, z], frosty = 1) => {
   material.toneMapped = true; const g = new THREE.PlaneGeometry(half * 2, high - low), mesh = new THREE.Mesh(g, material); mesh.position.set(0, (low + high) / 2, z); void frosty;
   return { mesh, set: (t, rain) => { uniforms.t.value = t; uniforms.rain.value = rain; }, dispose: () => { g.dispose(); material.dispose(); } };
 };
+
+// A window away from the Earth: what is out there is a picture handed in (`show`), as it is seen from there, and between it and the glass stands the dome, where there is one. Neither rain nor city.
+const VIEW = `
+    uniform sampler2D seen; uniform vec3 plain, ribs; uniform vec2 across; uniform float there, dome, bright, soft; varying vec3 at;
+    // Where the way he looks meets a dome of nine metres round the house, and the bars it is held by.
+    float barsOn(vec3 way){ vec3 c = vec3(0., -1.2, 3.), o = cameraPosition - c; float b = dot(o, way), t = -b + sqrt(max(0., b * b - dot(o, o) + 110.)); vec3 n = (o + way * t) / 10.488; float up = asin(clamp(n.y, -1., 1.)) / .30, round_ = atan(n.x, -n.z) / .34, odd = mod(floor(up), 2.) * .5; if (n.y < -.02) return 0.;
+      vec2 f = vec2(round_ + odd, up); float w = .007 + .5 * fwidth(up), tri = fract(up), x = fract(f.x), a = abs(x - tri * .5), d = abs(x - 1. + tri * .5); float bar = 1. - smoothstep(w, w * 1.9, min(min(tri, 1. - tri), min(min(a, abs(x - 1. - tri * .5)), min(d, abs(x + tri * .5)))) * .9);
+      return max(bar, 1. - smoothstep(.0, .035, n.y)); }
+    void main(){
+      vec3 way = normalize(at - cameraPosition); vec2 uv = vec2(way.x, way.y) / max(.05, -way.z) / across * .5 * 2.3 + .5; /* (as through a wide lens: more of it than a window that size would show) */ uv.x = 1. - abs(1. - mod(uv.x, 2.)); uv.y = clamp(uv.y, .004, .996);
+      vec3 c = mix(plain, pow(textureLod(seen, uv, soft).rgb, vec3(2.2)), there); if (dome > 0.) { float b = barsOn(way); c = mix(mix(c, vec3(dot(c, vec3(.33))) + .02, .05), ribs * (.35 + .65 * smoothstep(-.2, .9, way.y)), b * .8 * dome); }
+      gl_FragColor = vec4(c * bright, 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`;
+export const createView = ([half, low, high, z], { dome = 0 } = {}) => {
+  const none = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); none.needsUpdate = true; let own = null;
+  const uniforms = { seen: { value: none }, plain: { value: new THREE.Color(.05, .05, .055) }, ribs: { value: new THREE.Color(.55, .57, .58) }, across: { value: new THREE.Vector2(1, .4) }, there: { value: 0 }, dome: { value: dome }, bright: { value: 1.05 }, soft: { value: .4 } };
+  const material = new THREE.ShaderMaterial({ uniforms, vertexShader: "varying vec3 at; void main(){ vec4 w = modelMatrix * vec4(position,1.); at = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }", fragmentShader: VIEW }), g = new THREE.PlaneGeometry(half * 2, high - low), mesh = new THREE.Mesh(g, material); mesh.position.set(0, (low + high) / 2, z);
+  return {
+    mesh, set: () => {}, dispose: () => { g.dispose(); material.dispose(); none.dispose(); own?.dispose(); },
+    /** `picture`: { image, wide: how many degrees across it is, ribs: the colour of the dome's bars, dome: how much of it stands }. */
+    show({ image, wide, ribs = null, dome: much = 1 }) { own?.dispose(); own = new THREE.CanvasTexture(image); own.colorSpace = THREE.NoColorSpace; own.generateMipmaps = true; own.minFilter = THREE.LinearMipmapLinearFilter; own.wrapS = THREE.MirroredRepeatWrapping; const x = Math.tan(wide * Math.PI / 360); uniforms.seen.value = own; uniforms.across.value.set(x, x * image.height / image.width); uniforms.there.value = 1; uniforms.dome.value = dome * much; if (ribs) uniforms.ribs.value.set(ribs); },
+  };
+};

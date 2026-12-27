@@ -11,6 +11,7 @@ import { withOrder } from "./fleets.js";
 import { himOn, spotsOn, wayFor, whoCanCome, withHim, withHimHome, withHisStay } from "./him.js";
 import { heIsOn } from "./whereHe.js";
 import { ageOf } from "./record.js";
+import { groundSeen, roomsOn } from "./rooms.js";
 
 const DAY = "2030-03-01", ME = "Zed Smith", when = { date: DAY, round: 3 };
 const TECHS = ["Orbital Dock", "Lift Engine", "Fusion Engine"];
@@ -148,4 +149,14 @@ test("a skip's diary has the days he was there", () => {
   const gone = ok(withHim(world(), { to: "col-1", stay: "7" }, when)), home = himOn(gone, DAY).back.due, settled = settleSchedule(gone, DAY, addGameDays(home, 2), {});
   const diary = normalizeSchedule((settled.world || settled).schedule).diary;
   assert.ok(diary.some((row) => row.where === "Ares, on Mars" && row.status !== "away"));
+});
+
+test("a scene is in the room of where he is: a dome on the ground, a cabin on the way and aboard, his own flat on the Earth", () => {
+  const w = world(), gone = ok(withHim(w, { to: "col-1", along: ["mia"], stay: "7" }, when)), { due, back } = himOn(gone, DAY), kinds = [addGameDays(DAY, -1), DAY, addGameDays(due, -1), due, back.left, addGameDays(back.due, -1), back.due].map((day) => { const now = roomsOn(gone, day); return `${now.kind} ${now.over}`; });
+  assert.deepEqual(kinds, ["earth earth", "ship earth", "ship mars", "ground mars", "ship mars", "ship earth", "earth earth"]);
+  assert.equal(roomsOn(gone, due).colony.id, "col-1");
+  assert.deepEqual(roomsOn(ok(withHim(world({ ships: { flagship: 1 } }), { to: "flagship", along: [], stay: "3" }, when)), DAY), { kind: "ship", over: "earth", far: false });
+  // Whichever room he picks himself on the Earth looks out on what is his.
+  assert.deepEqual([groundSeen(w, DAY).place, groundSeen(w, DAY).colony.id, groundSeen({ person: w.person }, DAY)], ["mars", "col-1", { place: "mars", colony: null }]);
+  assert.equal(roomsOn({}, DAY).kind, "earth");
 });
