@@ -4,6 +4,8 @@
 
 *(Alpha keeps this up to date. 27 Dec, 09:07.)*
 
+**The client waits (his word, 27 Dec 13:50): "nothing in the client yet as we will put all this as one big update."** The age mend (`fix/age-kept-client`) isn't sent on its own either: it is in `try/editor` and comes with that update.
+
 **In the client** (`7ed45791f`, 26 Dec 07:32, Windows and Linux): the new map, the politicians' faces, Sophie, the rules in the prompts, **Hazel, and the face sliders on both heads.**
 
 **Tonight's good versions of `try/editor`, newest last, each tested whole, so you can go back to any of them:**
