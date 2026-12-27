@@ -3,12 +3,23 @@
 // it is placed from the middle of the view and measured by how far off he is, so that the graphics card only ever has numbers near 1 to deal with.
 import * as THREE from "three";
 import { sameDice, starsOf } from "../../../runtime/space/age/galaxyShape.js";
+import { createRing } from "../works/ringGl.js";
 import { C, HALF_LENS, S, STAR, clamp, ln, smooth } from "./levels.js";
 
 export const LIGHT = Object.freeze({ red: [1, 0.55, 0.36], orange: [1, 0.74, 0.46], yellow: [1, 0.93, 0.78], white: [0.82, 0.9, 1], dead: [0.9, 0.94, 1] });
 // (Light is added to what lies under this picture.)
 const GLOW = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 const DOT = "varying vec3 tint; varying float seen; void main() { float d = length(gl_PointCoord - .5) * 2.; float a = (smoothstep(1., .0, d) * .35 + smoothstep(.42, .1, d)) * seen; if (a < .004) discard; gl_FragColor = vec4(tint * a, 1.); }";
+// A star: a disc with its own light round it (`hot`: as bright as one looks to who sees the ground it shines on; `solid`: 1 where it hides what is behind it). `size(px, w, h)`: how large the disc is, in a picture of w by h. (The pictures of the great works have it too.)
+export const fireOf = () => {
+  const m = new THREE.ShaderMaterial({ ...GLOW, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, depthTest: false, uniforms: { solid: { value: 0 }, tint: { value: new THREE.Color() }, size: { value: 1 }, wide: { value: new THREE.Vector2(1, 1) }, disc: { value: 0.1 }, much: { value: 1 }, hot: { value: 0 } }, vertexShader: "uniform vec2 wide; varying vec2 p; void main() { p = position.xy; vec4 at = projectionMatrix * modelViewMatrix * vec4(0., 0., 0., 1.); gl_Position = at + vec4(p * wide * at.w, 0., 0.); }",
+    fragmentShader: `uniform vec3 tint; uniform float disc, much, hot, solid; varying vec2 p;
+    float dice(vec2 q) { q = fract(q * vec2(123.34, 456.21)); q += dot(q, q + 45.32); return fract(q.x * q.y); } float wave(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(dice(i), dice(i + vec2(1, 0)), f.x), mix(dice(i + vec2(0, 1)), dice(i + vec2(1, 1)), f.x), f.y); }
+    void main() { float d = length(p), r = d / disc, edge = fwidth(r); float ball = 1. - smoothstep(1. - edge, 1. + edge, r), z = sqrt(max(0., 1. - r * r)); vec2 q = p / disc * (1.6 - .6 * z) * 7.; float boil = mix(.84 + .3 * (wave(q) * .6 + wave(q * 2.7 + 9.) * .4), 1.05 + .12 * (wave(q * 6.) - .5), hot);
+      vec3 c = mix(tint * vec3(1., .74, .5), mix(tint, vec3(1.), .62), pow(z, .55 - .3 * hot)) * boil * ball; float out_ = max(0., r - 1.); c += tint * (exp(-out_ * 1.5) * .55 + .16 / (1. + out_ * out_ * .55)) * (1. - ball) * smoothstep(1., .35, d); c += (dice(gl_FragCoord.xy * .013) - .5) / 255. * step(.004, c.r); gl_FragColor = vec4(c * much, ball * solid * much); }` });
+  m.extensions = { derivatives: true }; const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); mesh.frustumCulled = false;
+  return { m, mesh, size: (px, w, h) => { const glow = px * 9; m.uniforms.wide.value.set((glow / w) * 2, (glow / h) * 2); m.uniforms.disc.value = px / glow; }, dispose: () => { m.dispose(); mesh.geometry.dispose(); } };
+};
 const MOST = 1500, WIDES = [48, 192, 768], FEW = 420, GRID = 7;
 
 export const createStars = (canvas) => {
@@ -40,15 +51,9 @@ export const createStars = (canvas) => {
     const m = keep(new THREE.ShaderMaterial({ ...GLOW, depthTest: false, uniforms: { ratio: { value: 1 } }, fragmentShader: "varying vec3 tint; varying float seen; void main() { float d = length(gl_PointCoord - .5) * 2.; float a = (exp(-d * d * 26.) * 1.3 + exp(-d * 4.2) * .5 * smoothstep(1., .6, d)) * seen; gl_FragColor = vec4(mix(tint, vec3(1.), exp(-d * d * 60.) * .7) * a, 1.); }", vertexShader: "attribute vec3 tint0; attribute float size, seen0; uniform float ratio; varying vec3 tint; varying float seen; void main() { tint = tint0; seen = seen0; gl_PointSize = size * ratio; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }" }));
     add(new THREE.Points(g, m), 2); return { g, m, show: (rows) => { const n = Math.min(MOST, rows.length); for (let i = 0; i < n; i += 1) { const one = rows[i]; at.setXYZ(i, one.rx, one.ry, 0); tint.setXYZ(i, ...one.tint); size.setX(i, one.size); seen.setX(i, one.seen); } g.setDrawRange(0, n); for (const one of [at, tint, size, seen]) one.needsUpdate = true; } };
   })();
-  // The star he is at: a disc with its own light round it, never less than a dot.
-  const fire = (() => {
-    const m = keep(new THREE.ShaderMaterial({ ...GLOW, depthTest: false, uniforms: { tint: { value: new THREE.Color() }, size: { value: 1 }, wide: { value: new THREE.Vector2(1, 1) }, disc: { value: 0.1 }, much: { value: 1 }, time: { value: 0 } }, vertexShader: "uniform vec2 wide; varying vec2 p; void main() { p = position.xy; vec4 at = projectionMatrix * modelViewMatrix * vec4(0., 0., 0., 1.); gl_Position = at + vec4(p * wide * at.w, 0., 0.); }",
-      fragmentShader: `uniform vec3 tint; uniform float disc, much; varying vec2 p;
-      float dice(vec2 q) { q = fract(q * vec2(123.34, 456.21)); q += dot(q, q + 45.32); return fract(q.x * q.y); } float wave(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(dice(i), dice(i + vec2(1, 0)), f.x), mix(dice(i + vec2(0, 1)), dice(i + vec2(1, 1)), f.x), f.y); }
-      void main() { float d = length(p), r = d / disc, edge = fwidth(r); float ball = 1. - smoothstep(1. - edge, 1. + edge, r), z = sqrt(max(0., 1. - r * r)); vec2 q = p / disc * (1.6 - .6 * z) * 7.; float boil = .84 + .3 * (wave(q) * .6 + wave(q * 2.7 + 9.) * .4);
-        vec3 c = mix(tint * vec3(1., .74, .5), mix(tint, vec3(1.), .62), pow(z, .55)) * boil * ball; float out_ = max(0., r - 1.); c += tint * (exp(-out_ * 1.5) * .55 + .16 / (1. + out_ * out_ * .55)) * (1. - ball) * smoothstep(1., .35, d); gl_FragColor = vec4(c * much, 1.); }` }));
-    m.extensions = { derivatives: true }; const mesh = add(new THREE.Mesh(keep(new THREE.PlaneGeometry(2, 2)), m), 4); return { m, mesh };
-  })();
+  // The star he is at, never less than a dot; and the Ring round it, half of it behind and half before (works/ringGl.js), made the first time there is one.
+  const fire = fireOf(); own.push(fire); add(fire.mesh, 4);
+  let greatRing = null; const ringHere = (fine) => { if (!greatRing) { greatRing = createRing(renderer, { fine }); greatRing.order(3.5, 4.5); scene.add(greatRing.back, greatRing.front); } return greatRing; };
 
   // --- What goes round it
   const ring = keep(new THREE.BufferGeometry()).setFromPoints(Array.from({ length: 361 }, (_, n) => new THREE.Vector3(Math.cos((n * Math.PI) / 180), Math.sin((n * Math.PI) / 180), 0))), ball = keep(new THREE.SphereGeometry(1, 72, 48));
@@ -76,13 +81,15 @@ export const createStars = (canvas) => {
     return round;
   };
 
-  const point = new THREE.Vector3();
+  // (The Ring lies flatter than the worlds go round, so that he sees far into it.)
+  const point = new THREE.Vector3(), LEANS = new THREE.Euler(-0.42, 0.16, 0);
   // `view`: { x, y, far }. `stars`: rows for `dots`. `star`: the one he is at, { x, y, tint, much }. `places`: where each of its worlds is, { x, y, much, sun, spin }.
-  const draw = ({ view, stars, star, places, lines, sky }) => {
+  const draw = ({ view, stars, star, places, lines, sky, hoop: round_ = null }) => {
     const { x, y, far } = view, l = ln(far); back.uniforms.much.value = sky; dots.show(stars);
     for (const { m, wide } of grains) { const much = clamp((wide * 5.6 - far) / (wide * 2.4), 0, 1), cx = x / wide, cy = y / wide, a = Math.floor(cx), b = Math.floor(cy); m.uniforms.much.value = much; m.uniforms.k.value = wide / far; m.uniforms.off.value.set(a - cx, b - cy); m.uniforms.mid.value.set(((a % 512) + 512) % 512, ((b % 512) + 512) % 512); }
     fire.mesh.visible = Boolean(star) && star.much > 0.003;
-    if (fire.mesh.visible) { fire.mesh.position.set((star.x - x) / far, (star.y - y) / far, 0); const px = Math.max(2.1, ((star.size || STAR) / far / HALF_LENS) * height / 2), glow = px * 9; fire.m.uniforms.wide.value.set((glow / width) * 2, (glow / height) * 2); fire.m.uniforms.disc.value = px / glow; fire.m.uniforms.tint.value.setRGB(...star.tint); fire.m.uniforms.much.value = star.much; }
+    if (fire.mesh.visible) { fire.mesh.position.set((star.x - x) / far, (star.y - y) / far, 0); fire.size(Math.max(2.1, ((star.size || STAR) / far / HALF_LENS) * height / 2), width, height); fire.m.uniforms.tint.value.setRGB(...star.tint); fire.m.uniforms.much.value = star.much; }
+    fire.m.uniforms.solid.value = round_ ? 1 : 0; if (round_) ringHere(round_.fine).set({ x: (star.x - x) / far, y: (star.y - y) / far, size: round_.size / far, lean: LEANS, eye: camera.position, tint: star.tint, built: round_.built, seconds: round_.seconds, much: round_.much }); else if (greatRing) greatRing.back.visible = greatRing.front.visible = false;
     round.forEach(({ one, group, mesh, hoop, m, line }, n) => {
       const at = places[n]; group.visible = at.much > 0.003; if (line) { line.visible = lines > 0.003; if (line.visible) { line.position.set((star.x - x) / far, (star.y - y) / far, 0); line.scale.setScalar(one.out / far); line.material.uniforms.much.value = lines * (at.near ? 0.62 : 0.26); } }
       if (!group.visible) return; group.position.set((at.x - x) / far, (at.y - y) / far, 0); group.scale.setScalar(Math.max(one.size / far, (1.5 / height) * 2 * HALF_LENS)); mesh.rotation.z = at.spin; mesh.visible = !at.hidden; m.uniforms.much.value = at.much; m.uniforms.sun.value.set(...at.sun); if (hoop) hoop.material.uniforms.much.value = at.much * (at.rings ?? 1);
@@ -92,6 +99,6 @@ export const createStars = (canvas) => {
   return {
     build, draw, clear, point,
     resize: (w, h, r) => { width = w; height = h; ratio = r; renderer.setPixelRatio(r); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); for (const m of [back, dots.m, ...grains.map((one) => one.m)]) m.uniforms.ratio.value = r; },
-    destroy: () => { clear(); for (const one of own) one.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
+    destroy: () => { clear(); greatRing?.dispose(); for (const one of own) one.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };

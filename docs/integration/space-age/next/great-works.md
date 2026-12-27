@@ -26,6 +26,30 @@ There are twelve enormous things to build in space, one of each in the whole gal
 | 11 | The House of All Worlds | a star | The galaxy brings a quarter more, and countries need him a quarter more | 28, 8 | 3, 8 |
 | 12 | The Crown | the centre of the galaxy, once he holds it | From then on each region that fills up sends people on to one more | 40, 10 | 3, 12 |
 
+## The looks, second try: the Ring first
+jj, 27 December, 20:17, of the first drawings: "they very cartooney". So the Ring is made anew, as the planets are, and **shown to jj before any other is touched**. The rules are not changed.
+
+![The Ring before and now](great-works-ring.webp)
+
+- **On the map** it stands round its star, half of it behind the star and half before. It is as large as leaves the first of the worlds outside it. **On its card** he sees it from just over its own ground. It goes round once in five minutes.
+- Its land, seas, cloud and the lights of its towns are worked out once on the graphics card; no picture is fetched. It is always noon under its star; plates that go round between the two make the nights.
+- While it is being built, the part that stands is finished and the rest is a bare frame.
+- **A still picture** (`public/space-age/works/ring.webp`, 17 KB) is on the card under Reduce motion, with the lighter picture of space, after a skip, where there is no 3D, and until the moving one is there.
+
+| What | Where (`src/Game/Space/`) |
+| --- | --- |
+| The Ring itself, for both places | `works/ringGl.js` (`RING` its shape, `LAND` and `SKY` its ground, `INSIDE`, `OUTSIDE`, `WALL` how each is lit) |
+| Its card | `works/workGl.js` (`FROM`: from where it is seen), `works/WorkPicture.jsx` (`REAL`: which are made like this) |
+| On the map | `zoom/sky.js` (`fireOf` the star, `greatRing`), `zoom/zoomView.js` (how large), `zoom/worksOn.js` (`ringAt`, its name) |
+
+**To make another like it:** a file of its own beside `ringGl.js`, a row in `FROM` and in `REAL`, a still picture, and its place in `sky.js`. Then its drawing in `drawWork.js` can go. The Ring's is still there, unused, in case jj wants it back.
+
+**Which of the others would do in this manner** (my view, jj hasn't been asked about each):
+- **As they are thought of now:** the Cage of Light, the Star Well, the Crown, the Lighthouse, the Long Bridge, the Mother Yard, the Voice, and the Cradle (as a cloud, the way the galaxy is made).
+- **They need another idea, not only better light:** the Great Library (a dark moon, cracked open, with thousands of lit windows down the walls of the crack, and no shelf of books), the House of All Worlds (a whole moon that is one pale city, lit at night), the Road of Lanterns (small captured stars in a row that grows smaller into the distance, and no lamps).
+
+**Checked:** in the game at 1920x1080 in Chromium and at 1366x768 in Firefox 162, on the map and on its card. In Firefox its card took 19 ms a picture with no graphics card at all, and 1.2 seconds the first time. **Not checked:** a PC with a graphics card, where it should cost next to nothing; the Ring at our own Sun; one half built on the map (on the card it was seen).
+
 ## The rules
 - **Price:** so many years of what space brings in, as it stands on the day he begins. It never changes after that. A year counts for £100bn at the least.
 - **Paid by the month,** on the first. A month he can't pay, it stands still. Nothing is owed or lost. He may build as many at once as he can pay for.
