@@ -16,9 +16,18 @@
 - The Game Master picks a base's place on the Moon or Mars from the named sites (`spaceSites.js`). The click on the map says where it went up from.
 - A phone or a computer with little memory begins with the lighter picture.
 
+## Since then
+4. **The notice** has eight pages instead of twelve: the one map with its five levels, worlds, space research, New on Earth, fleets, life up there, the stars and the galaxy, the Vault. The pages' own pictures are `public/space-age/map-*.webp`, taken in the game.
+5. **Lines that led to pages that are gone.** The Star Map opened one, and now shows what every near star is good for before a ship has been there (`hintedAt` in `starMap.js`); without it a star shows that once a ship of his has come.
+6. **A game run as a country** (`playerIsPerson` says which) has the tabs Here and Countries and a card to look at (`Looking.jsx`): who is out there, whose each land is, and nothing to launch, buy, research or give. In every game a country's base has its name on the globe, before the names of empty lands, and stands on its ground.
+7. **The fifty finds** are on the one map (`job-3.md`). Each stage of the four lines is opened by the find in the design's table (`lines.js` `opens`), and that find's card in the space tree has "Better goods": which, in place of what, how much more, what a colony can grow into, and how far he must have come (`goodsOpenedBy`).
+
+## What changed in the fifty by the economy
+- "Colonies cost less to keep" is now "Your colonies need so much less of everything": it lowers what each needs of the four lines (`economy.js` `flowOf`), so it counts for a colony that feeds itself too.
+- "More people move to your colonies" lets each ask for more, and the Earth send more.
+- Days and prices in space are the slower tree's. On Earth they are still job 3's own first guess (`dials.js` `RESEARCH`): with a good mind and a good laboratory No More Ageing is about two and a half years off from nothing.
+
 ## Left
-- The zoom does not use the lighter picture yet (Claude G).
-- Bases of countries, and the ground each claims, are drawn nowhere until the world's globe and card show them (part A). The old sums are in git, `be6adf22e`, `src/Game/Map/moonFeatures.js`.
-- In a game played as a country, Space still offers launches paid with the player's own money.
-- The update notice's space pages and the lines that lead to pages that are gone, once the cards are in.
-- Played in Chromium only: the country game's Space, the setting and the Game Master's list. Not in Firefox yet.
+- On a phone's width the research page's card runs off the screen. The cards of the map weren't made for it.
+- A base with a place of its own outside the Moon's fourteen landing places is in no land, so it can't be gone down to. The Game Master only offers named places.
+- Played in Chromium only.

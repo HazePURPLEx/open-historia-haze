@@ -122,12 +122,25 @@ const NEW_UPDATES = [
         theme: "spaceAge",
         scene: "tree",
         title: "Space research",
-        lead: "Space has a tree of its own: 65 technologies, from your first rocket to doors across the galaxy. No other country is anywhere near you.",
+        lead: "Space has a tree of its own: 85 technologies, from your first rocket to doors across the galaxy, and it never comes to an end.",
         sections: [
           { heading: "Pick where you're going", icon: "map", items: ["Open Space and press Research. Press the one you want, and everything it needs first is taken up by itself.", "The way to it lights up in gold, with the day you'll have it."] },
           { heading: "As fast as you are", icon: "star", items: ["Your mind, your powers, your AIs and your best laboratory all speed it up.", "One choice sets what you spend on all of it. If you can't pay for a day it waits: nothing is lost and nothing is owed."] },
+          { heading: "Better goods", icon: "gear", items: ["Some finds open the next stage of what your worlds live on: titanium after steel, fusion fuel after rocket fuel. Each says so on its card.", "Twenty more are under Places and people. Titan's seas and a dead star want somebody of yours there first."] },
         ],
         button: "Open the way",
+      },
+      {
+        theme: "spaceAge",
+        scene: "earth",
+        title: "New on Earth",
+        lead: "Thirty things to find without leaving the ground, in medicine, energy, machines, food and land, and materials.",
+        sections: [
+          { heading: "On the Science screen", icon: "gear", items: ["Open Science and press New on Earth. All five lines can work at once, beside everything you have in space.", "Each one moves something you already have, from how fast you heal to what your homes bring in."] },
+          { heading: "Stay the age you are", icon: "heart", items: ["Find No More Ageing and you can stop growing older, and give the same to people you know.", "It is only for people who are 21 or older by what is written on their card."] },
+          { heading: "Give it away", icon: "star", items: ["Give a country anything you've found. It lives better by it, and comes to need you."] },
+        ],
+        button: "Get to work",
       },
       {
         theme: "spaceAge",

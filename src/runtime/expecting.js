@@ -17,7 +17,7 @@
 // day is gone through once, so a long skip and the same days in short ones come to the same. A pregnancy never ends here
 // but in a birth: one the story or he says has ended is taken off the records and nothing more is said of it.
 // The lines are his to read and never the AI's (household.js asTold). Pure, and runs in bare node.
-import { ageNumber, ageOn } from "./ages.js";
+import { ageNow, ageNumber, ageOn } from "./ages.js";
 import { summaryLabelsOf } from "./bedroom.js";
 import { withMoneyOut } from "./character.js";
 import { findPerson, normalizeCircle, plainName } from "./circle.js";
@@ -742,7 +742,7 @@ export const expectingOf = (world, date, { mother = "" } = {}) => {
     }),
     children: h.children.filter((child) => hers(child) && lived(child)).map((child) => {
       const life = child.life || {};
-      const age = isDead(world, child.name) ? null : ageOn(child.born, date);
+      const age = isDead(world, child.name) ? null : ageNow(child, date);
       const { partner, late } = relationOf(world, h, child.mother, child);
       const place = placeOf(world, h, child), them = place === "them", gone = isDead(world, child.mother), died = isDead(world, child.name);
       const by = partnerSaid(child.raisedBy) || partner;
