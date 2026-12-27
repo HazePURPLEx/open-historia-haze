@@ -9,6 +9,7 @@ import { apartOn, dayPlan, normalizeSchedule, settleSchedule, upThereSaid, where
 import { settleSpace } from "../program.js";
 import { withOrder } from "./fleets.js";
 import { himOn, spotsOn, wayFor, whoCanCome, withHim, withHimHome, withHisStay } from "./him.js";
+import { heIsOn } from "./whereHe.js";
 import { ageOf } from "./record.js";
 
 const DAY = "2030-03-01", ME = "Zed Smith", when = { date: DAY, round: 3 };
@@ -37,6 +38,7 @@ test("a date on Mars, and home again: every day of it knows where he is", () => 
   assert.equal(day.away, null);
   assert.ok(day.items.some((item) => item.what === "Dinner with Mia"));
   assert.match(whereaboutsBlock(dated, there), /Ares, on Mars/);
+  assert.deepEqual([addGameDays(DAY, -1), DAY, there, addGameDays(home, -1), home].map((day) => heIsOn(dated, day)), ["earth", "", "mars", "", "earth"]);
   const back = play(dated, [addDays(DAY, home)]);
   assert.equal(ageOf(back).him, null);
   assert.equal(ageOf(back).been.mars, there);

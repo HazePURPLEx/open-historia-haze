@@ -4,6 +4,7 @@
 // the game's own sums (runtime/space/age/tree.js), and none of it is told to the AI.
 import React, { useMemo } from "react";
 import { ageTechs, costOf, dayOf, daysLeft, LINES, paceOfLine, techNamed, TREE, treeOf, wayTo, withAllLines, withFunding, withGoal, withResearch, withRest } from "../../runtime/space/age/tree.js";
+import { GiveTech } from "./CountriesPage.jsx";
 import { daysSince, daySaid, moneySaid, spanSaid } from "./spaceView.js";
 import { HALF, LAYERS, leadsTo, LEVELS, ROADS, SPOTS } from "./treeSpots.js";
 import "./research.css";
@@ -32,9 +33,9 @@ export function ResearchTree({ world, pick, onPick }) {
 }
 
 const STEPS = [["paused", "Stopped"], ["low", "Little"], ["standard", "Normal"], ["crash", "Full"]];
-export function ResearchCard({ world, player, when, said, pick, onPick }) {
+export function ResearchCard({ world, player, when, said, pick, onPick, onOthers }) {
   const tree = treeOf(world), rows = ageTechs(world), one = pick ? rows.find((row) => row.name === pick) : null, { date } = when;
-  if (one) return <TechCard key={one.name} one={one} world={world} player={player} when={when} said={said} goal={tree.goal} onPick={onPick} />;
+  if (one) return <TechCard key={one.name} one={one} world={world} player={player} when={when} said={said} goal={tree.goal} onPick={onPick} onOthers={onOthers} />;
   const found = rows.filter((row) => row.status === "found").length, under = rows.filter((row) => row.status === "going"), cost = tree.funding === "paused" ? 0 : under.filter((row) => !row.science).reduce((sum, row) => sum + costOf(world, row.name), 0) * 12, fast = Math.max(...LINES.map((line) => paceOfLine(world, player, line, date)));
   return <>
     <article>
@@ -60,7 +61,7 @@ function Goal({ name, world, player, when, said, onPick }) {
   const day = useMemo(() => dayOf(world, player, name, when), [world, player, name, when]), left = wayTo(world, name).length;
   return <div className="oh-tree-goal"><em>What you are after</em><button type="button" onClick={() => onPick(name)}><b>{name}</b></button><p>{left > 1 ? `${left} to find, itself among them. ` : ""}{day ? <>Yours about {daySaid(day)}, as things stand.</> : "Nothing is being spent on it."}</p><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withGoal(was, "", when))}>Stop going after it</button></div>;
 }
-function TechCard({ one, world, player, when, said, goal, onPick }) {
+function TechCard({ one, world, player, when, said, goal, onPick, onOthers }) {
   const { date } = when, own = useMemo(() => daysLeft(world, player, one.name, date), [world, player, one.name, date]), day = useMemo(() => (one.status === "found" ? "" : dayOf(world, player, one.name, when)), [world, player, one, when]), way = wayTo(world, one.name), leads = leadsTo(one.name), can = !one.missing.length;
   const Name = ({ name }) => <button type="button" className="oh-link" onClick={() => onPick(name)}>{name}</button>;
   return <>
@@ -87,6 +88,7 @@ function TechCard({ one, world, player, when, said, goal, onPick }) {
     </article>
     {one.needs.length > 0 && <article><small>What it needs</small>{one.needs.map((name) => <p className="oh-tree-name" key={name} data-has={one.missing.includes(name) ? undefined : ""}><Name name={name} /><em>{one.missing.includes(name) ? "Still to find" : "Yours"}</em></p>)}</article>}
     {leads.length > 0 && <article><small>What it leads to</small>{leads.map((name) => <p className="oh-tree-name" key={name}><Name name={name} /><em>{techNamed(name).line}</em></p>)}</article>}
+    {one.status === "found" && <GiveTech name={one.name} {...{ world, when, said, onOthers }} />}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </>;
 }

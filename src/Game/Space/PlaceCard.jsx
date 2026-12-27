@@ -5,15 +5,17 @@ import { setMapBody } from "../../runtime/mapBody.js";
 import { ENGINES, kmBetween } from "../../runtime/space/orbits.js";
 import { normalizeSpace } from "../../runtime/space/atWork.js";
 import { PLACES } from "../../runtime/space/places.js";
+import { showsGreen } from "../../runtime/space/age/green.js";
 import { craftOn, happened, needsFor, priceOf, siteOf, waysTo, withCraft } from "../../runtime/space/program.js";
 import { BasesHere, NewBase } from "./Bases.jsx";
 import { GoYourself, WhereYouAre } from "./Him.jsx";
-import { worldOf } from "../../runtime/space/age/him.js";
+import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { ageOf } from "../../runtime/space/age/record.js";
+import { GreenRow } from "./GreenCard.jsx";
 import { Further, Trip } from "./OverviewCard.jsx";
 import { daySaid, kmSaid, moneySaid, spanSaid } from "./spaceView.js";
 
-export function PlaceCard({ place, pick, world, player, when, said, onPlan, plan, close, onTree, onColony }) {
+export function PlaceCard({ place, pick, world, player, when, said, onPlan, plan, close, onTree, onColony, onWorld }) {
   const { date } = when, here = PLACES[place], km = place === "moon" ? 0 : kmBetween("earth", place, date), found = happened(world, "", date).filter((row) => row.place === place && row.find), craft = normalizeSpace(world?.hisSpace).craft.filter((one) => one.to === place && one.kind !== "satellites" && craftOn(one, date).state !== "home"), [open, setOpen] = useState(pick);
   return <>
     <article><p className="oh-space-says">{here.says}</p>{place !== "moon" && <div className="oh-space-line"><span>From the Earth today</span><b>{kmSaid(km)}</b></div>}{here.lands !== here.name && <div className="oh-space-line"><span>{place === "venus" ? "Ships stop" : "Ships land"}</span><b data-no-translate="">{here.lands}</b></div>}
@@ -23,6 +25,7 @@ export function PlaceCard({ place, pick, world, player, when, said, onPlan, plan
     <GoYourself key={`you:${place}`} place={place} world={world} when={when} said={said} />
     <Go key={`go:${place}`} place={place} world={world} player={player} when={when} said={said} onPlan={onPlan} plan={plan} onTree={onTree} />
     <BasesHere place={place} world={world} player={player} when={when} said={said} onColony={onColony} />
+    {onWorld && showsGreen(world, place, date) && <GreenRow place={place} world={world} date={date} onOpen={() => onWorld(place)} />}
     <NewBase place={place} world={world} player={player} when={when} said={said} onTree={onTree} />
     {found.length > 0 && <article><small>What you have found there</small>{found.map((row) => <p key={row.id} className="oh-space-news"><em data-no-translate="">{row.name}, {daySaid(row.date)}</em>{row.find}</p>)}</article>}
   </>;

@@ -2,6 +2,7 @@
 // Everything said of a place here is as it is known to be. `hard`: how much more of a rocket it takes than going up into orbit. `lands`: where a
 // ship comes down, or stops. `finds`: what those who go there find, one a journey, in this order: never by chance.
 import { SPACE_SITES } from "../spaceSites.js";
+import { starWorld } from "./age/stars.js";
 
 const place = (key, name, hard, lands, says, finds, more = {}) => Object.freeze({ key, name, hard, lands, says, finds: Object.freeze(finds), sites: Object.freeze([lands]), ...more });
 const BODIES = [
@@ -19,7 +20,9 @@ const BODIES = [
 ];
 export const PLACES = Object.freeze(Object.fromEntries(BODIES.map((one) => [one.key, one])));
 export const PLACE_KEYS = Object.freeze(BODIES.map(({ key }) => key));
-export const placeName = (key) => PLACES[key]?.name || "";
+// What any place he can go to is like, whether it goes round the Sun or another star (`p:<star>:<n>`, age/stars.js): the one place to ask. Null where there is none.
+export const placeAt = (key) => PLACES[key] || starWorld(key);
+export const placeName = (key) => placeAt(key)?.name || "";
 // In the middle of a sentence: "to the Moon", "to Mars", "into Earth orbit".
 export const placeSaid = (key) => placeName(key).replace(/^The /, "the ");
 

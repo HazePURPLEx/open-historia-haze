@@ -108,6 +108,30 @@ const NEW_UPDATES = [
         ],
         button: "Break ground",
       },
+      {
+        theme: "spaceAge",
+        scene: "green",
+        title: "Green worlds",
+        lead: "Turn a dead world into one people can walk about on, and watch it happen from space: the real mountains of Mars, with the sea filling the lowest ground first.",
+        sections: [
+          { heading: "Four things to bring", icon: "gear", items: ["Air, warmth, water and life. Build Air works on the ground, and send Builders with the order to make it green.", "Each says what moves it, or what to find first, and how much it gains in a year."] },
+          { heading: "See it change", icon: "map", items: ["Press a world, then See it from space. After a skip it goes by itself from how you last saw it to how it is now.", "Your colony's ground changes with it: frost, a shore, grass, then forest. When people can breathe, the domes come down."] },
+          { heading: "Worth it at every step", icon: "star", items: ["Building costs less, then there is twice the room, then ten times the room and nothing to pay to keep it.", "Mars first. Find more and you can do it to Venus, the Moon and any world at all."] },
+        ],
+        button: "Bring the rain",
+      },
+      {
+        theme: "spaceAge",
+        scene: "lands",
+        title: "The other countries",
+        lead: "They go up there too, on the days they really did, and on by themselves after that. None of them ever goes a step you couldn't take yourself.",
+        sections: [
+          { heading: "See how far they've come", icon: "map", items: ["Open Space and press Countries: satellites, rockets of their own, people in orbit, the Moon, Mars.", "The International Space Station and China's own go round the Earth from the days they were lived in."] },
+          { heading: "Give one a hand", icon: "star", items: ["Give a country any space technology you have, and it goes a step further within the year.", "It needs you for that, and what they need of you gives you a hold over them."] },
+          { heading: "They come to you", icon: "phone", items: ["Now and then one asks for places on your rockets, or room at your base.", "Sell it by the month, give it for nothing and be needed more, or say no. Nothing bad comes of a no."] },
+        ],
+        button: "Look up",
+      },
     ],
   },
   // SceneMaker/js/page/bring.js, move/glb.js, fit.js, own.js (docs/integration/own-moves/report.md).

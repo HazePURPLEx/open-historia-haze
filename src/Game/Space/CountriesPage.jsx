@@ -1,0 +1,103 @@
+/*! Open Historia — the countries' own programmes, on the Space screen © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// How far each has come, a step at a time from the left, with what he could do himself in gold over it. Press one and the card at the right says what
+// it has done, what it has of his and what it buys of him. What they ask for waits there too. All of it is runtime/space/age/programmes.js, and none
+// of it is told to the AI.
+import React, { useMemo, useState } from "react";
+import { countriesOf, dealsOf, KINDS, asksOf, programmeOf, programmesOn, PROGRAMME_STEPS, theCountry, withAnswer, withDealEnded, withGiven, withoutGiven } from "../../runtime/space/age/programmes.js";
+import { ageTechs } from "../../runtime/space/age/tree.js";
+import { knows } from "../../runtime/space/program.js";
+import { daySaid, moneySaid } from "./spaceView.js";
+import "./countries.css";
+
+const COLUMNS = [1, 2, 3, 4, 5, 6];
+// How far he could go himself: what takes people into orbit takes them to the Moon.
+const hisReach = (world, date) => { const can = (name) => knows(world, name, date); return can("Life Support") ? (can("Living off the Land") ? 6 : 4) : can("Rocketry") ? 2 : 1; };
+
+export function CountriesPage({ world, date, pick, onPick }) {
+  const rows = useMemo(() => programmesOn(world, date), [world, date]), reach = hisReach(world, date), asking = new Set(asksOf(world).map((one) => one.country)), buying = new Set(dealsOf(world, "", date).map((one) => one.country)), [all, setAll] = useState(false);
+  return <div className="oh-lands">
+    {COLUMNS.map((step) => {
+      const here = rows.filter((one) => one.step === step), named = here.filter((one) => one.programme || buying.has(one.country) || one.country === pick), more = here.filter((one) => !named.includes(one));
+      return <section key={step} data-his={step <= reach ? "" : undefined} aria-label={PROGRAMME_STEPS[step]}>
+        <h3>{PROGRAMME_STEPS[step]}</h3>
+        <div>
+          {[...named, ...(all ? more : [])].map((one) => <button type="button" key={one.country} data-small={one.programme ? undefined : ""} data-buys={buying.has(one.country) ? "" : undefined} aria-pressed={pick === one.country} onClick={() => onPick(pick === one.country ? "" : one.country)}><span data-no-translate="">{one.country}</span>{asking.has(one.country) && <i>Asks</i>}</button>)}
+          {more.length > 0 && <button type="button" className="oh-lands-more" onClick={() => setAll(!all)}>{all ? "Show fewer" : `And ${more.length} more`}</button>}
+          {!here.length && <p>{step <= reach ? "Only you could" : "Nobody yet"}</p>}
+        </div>
+      </section>;
+    })}
+  </div>;
+}
+
+const Ask = ({ one, said, when, onPick }) => <div className="oh-lands-ask">
+  <p><button type="button" className="oh-link" data-no-translate="" onClick={() => onPick(one.country)}>{theCountry(one.country)}</button> {KINDS[one.kind].asks}.</p>
+  <div>
+    <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withAnswer(was, one.id, "sell", when))}>Sell it, {moneySaid(KINDS[one.kind].month)} a month</button>
+    <button type="button" className="oh-win-quiet" title="They come to need you half as much again for it" disabled={said.busy} onClick={() => void said.write((was) => withAnswer(was, one.id, "give", when))}>Give it for nothing</button>
+    <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withAnswer(was, one.id, "no", when))}>Say no</button>
+  </div>
+</div>;
+
+export function CountriesCard({ world, when, said, pick, onPick, onTree }) {
+  const { date } = when, asks = asksOf(world), deals = dealsOf(world, "", date), month = deals.filter((one) => !one.free).reduce((sum, one) => sum + KINDS[one.kind].month, 0);
+  if (pick) return <CountryCard key={pick} country={pick} {...{ world, when, said, onPick, onTree }} />;
+  return <>
+    <article>
+      <small>The countries in space</small>
+      <p className="oh-space-says">How far each has come by itself. None of them goes a step you couldn&apos;t take yourself.</p>
+      <p>Give one a technology of yours and it goes a step further within the year.</p>
+    </article>
+    <article>
+      <small>What they ask you for</small>
+      {asks.map((one) => <Ask key={one.id} {...{ one, said, when, onPick }} />)}
+      {!asks.length && <p>Nothing now. They come to you for rides on your rockets, and for room at your base, once you have them.</p>}
+    </article>
+    {deals.length > 0 && <article>
+      <small>What they have from you</small>
+      {deals.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => onPick(one.country)}><span data-no-translate="">{one.country}</span><em>{KINDS[one.kind].label}, {one.free ? "for nothing" : `${moneySaid(KINDS[one.kind].month)} a month`}</em></button>)}
+      {month > 0 && <p className="oh-power-sum">They pay you <b>{moneySaid(month)}</b> a month.</p>}
+    </article>}
+    {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+  </>;
+}
+
+function CountryCard({ country, world, when, said, onPick, onTree }) {
+  const { date } = when, now = programmeOf(world, country, date), given = countriesOf(world).given.filter((one) => one.country === country && !one.till), deals = dealsOf(world, country, date), asks = asksOf(world).filter((one) => one.country === country), had = new Set(given.map((one) => one.name)), can = ageTechs(world).filter((one) => one.status === "found" && !had.has(one.name)), [name, setName] = useState(""), next = now.next;
+  return <>
+    <article>
+      <button type="button" className="oh-win-quiet" onClick={() => onPick("")}>‹ All the countries</button>
+      <h3 data-no-translate="">{country}</h3>
+      <p className="oh-space-says">{now.says}</p>
+      <div className="oh-space-line"><span>{PROGRAMME_STEPS[now.step]}</span>{now.since && <b>since {daySaid(now.since)}</b>}</div>
+      {now.step < 6 && <div className="oh-space-line"><span>{PROGRAMME_STEPS[now.step + 1]}</span><b>{next ? `about ${next.on.slice(0, 4)}` : "Not without you"}</b></div>}
+    </article>
+    {asks.length > 0 && <article><small>What it asks you for</small>{asks.map((one) => <Ask key={one.id} {...{ one, said, when, onPick }} />)}</article>}
+    {deals.length > 0 && <article>
+      <small>What it has from you</small>
+      {deals.map((one) => <div className="oh-space-line" key={one.id}><span>{KINDS[one.kind].label}<br /><b>{one.free ? "For nothing" : `${moneySaid(KINDS[one.kind].month)} a month`}</b></span><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withDealEnded(was, one.id, when))}>Stop</button></div>)}
+    </article>}
+    <article>
+      <small>Your technology</small>
+      {given.map((one) => <div className="oh-space-line" key={one.name}><button type="button" className="oh-link" onClick={() => onTree(one.name)}>{one.name}</button><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withoutGiven(was, country, one.name, when))}>Stop helping them</button></div>)}
+      {can.length > 0 ? <>
+        <p>They go a step further within the year, live better by it, and come to need you.</p>
+        <label className="oh-space-line"><span>Give them</span><select value={name} onChange={(event) => setName(event.target.value)}><option value="">Choose one</option>{can.map((one) => <option key={one.name} value={one.name}>{one.name}</option>)}</select></label>
+        {name && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withGiven(was, country, name, when), () => setName(""))}>Give them {name}</button>}
+      </> : !given.length && <p>You have found nothing of the space tree to give yet.</p>}
+    </article>
+    {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+  </>;
+}
+
+// On a technology's own card: who has it from him, and one more to give it to.
+export function GiveTech({ name, world, when, said, onOthers }) {
+  const { given } = countriesOf(world), who = given.filter((one) => one.name === name && !one.till).map((one) => one.country), rows = useMemo(() => programmesOn(world, when.date).map((one) => one.country).sort((a, b) => a.localeCompare(b)), [world, when.date]), [country, setCountry] = useState("");
+  return <article>
+    <small>Give it to a country</small>
+    {who.map((one) => <button type="button" className="oh-win-row" key={one} onClick={() => onOthers(one)}><span data-no-translate="">{one}</span><em>Has it from you</em></button>)}
+    <p>It goes a step further in space within the year, lives better by it, and comes to need you.</p>
+    <label className="oh-space-line"><span>Country</span><select value={country} onChange={(event) => setCountry(event.target.value)}><option value="">Choose one</option>{rows.filter((one) => !who.includes(one)).map((one) => <option key={one} value={one}>{one}</option>)}</select></label>
+    {country && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withGiven(was, country, name, when), () => setCountry(""))}>Give it to {country}</button>}
+  </article>;
+}

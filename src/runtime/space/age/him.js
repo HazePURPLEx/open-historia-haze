@@ -12,28 +12,21 @@
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { normalizeSchedule } from "../../schedule.js";
 import { baseOn, clean, normalizeSpace } from "../atWork.js";
-import { PLACES, placeSaid } from "../places.js";
+import { placeAt, PLACES, placeSaid } from "../places.js";
 import { firstSteps } from "../program.js";
 import { fleetAt, fleetsOf, howMany } from "./aloft.js";
 import { canRun, personOf, whoCanRun } from "./people.js";
+import { baseBy, flagshipOf, worldOf } from "./whereHe.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
-import { placeOf, roadOn, whereSaid } from "./roads.js";
+import { roadOn, whereSaid } from "./roads.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const later = (a, b) => (a > b ? a : b);
 
 // --- Where things are ------------------------------------------------------------------------------------------------------------------------------
-export const flagshipOf = (world) => fleetsOf(world).find((one) => one.ships.flagship || list(one.joining).some((each) => each.ships?.flagship)) || null;
-const baseBy = (world, id) => normalizeSpace(world?.hisSpace).bases.find((one) => one.id === id) || null;
-// The world a place is on, on a day: a key of places.js, or "earth".
-export const worldOf = (world, key, date) => {
-  if (key === "flagship") { const ship = flagshipOf(world), now = ship && fleetAt(world, ship.id, date); return now ? (now.state === "flying" ? now.to : now.from) : ""; }
-  const base = baseBy(world, key);
-  return base ? (base.place === "orbit" ? "earth" : base.place) : key ? placeOf(world, key) : "earth";
-};
 // (The far planets have no ground: what is his there stands on a moon of theirs.)
 const GROUND = Object.freeze({ jupiter: "Callisto", saturn: "Titan", uranus: "Titania", neptune: "Triton", ceres: "Ceres" });
-const groundSaid = (world, place) => GROUND[place] || (PLACES[place] ? placeSaid(place) : whereSaid(world, place));
+const groundSaid = (world, place) => GROUND[place] || (placeAt(place) ? placeSaid(place) : whereSaid(world, place));
 // In words: "Ares, on Mars", "Jezero Crater, on Mars", "the flagship, over the Earth".
 export const spotSaid = (world, key, date) => {
   if (key === "flagship") { const at = worldOf(world, key, date); return `the flagship, ${at === "earth" ? "over" : "at"} ${whereSaid(world, at)}`; }
@@ -45,7 +38,7 @@ export const spotSaid = (world, key, date) => {
 // Where he could stand on a world, his own first: [{ key, name }]. On any of them there is the ground itself.
 export const spotsOn = (world, place, date) => {
   const { colonies } = ageOf(world), own = colonies.filter((one) => one.place === place && one.since <= date), bases = normalizeSpace(world?.hisSpace).bases.filter((one) => one.place === place && !one.colony && baseOn(one, date));
-  return [...[...own, ...bases].map((one) => ({ key: one.id, name: clean(one.name) })), ...(PLACES[place] && place !== "orbit" ? [{ key: place, name: PLACES[place].lands }] : [])];
+  return [...[...own, ...bases].map((one) => ({ key: one.id, name: clean(one.name) })), ...(placeAt(place) && place !== "orbit" ? [{ key: place, name: PLACES[place]?.lands || placeSaid(place) }] : [])];
 };
 
 // --- He himself, on a day ----------------------------------------------------------------------------------------------------------------------------
