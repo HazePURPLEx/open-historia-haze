@@ -36,7 +36,7 @@ const painted = ({ size, data }) => { const canvas = sheet(size, size); canvas.g
 // `canvas` and what to call when something is pressed: onPick({ place } | { craft }). `room()`: what covers each side, [top, right, bottom, left]. `still()`: Reduce motion.
 export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGone = () => {}, room = () => [0, 0, 0, 0], still = () => false } = {}) => {
   const g = canvas.getContext("2d");
-  let view = { date: "2017-01-01", part: 0, craft: [], supplies: [], bases: [], satellites: [], stations: [], fleets: [], plan: null, place: "", pick: "" };
+  let view = { date: "2017-01-01", part: 0, craft: [], supplies: [], bases: [], satellites: [], stations: [], others: [], fleets: [], plan: null, place: "", pick: "" };
   let width = 1, height = 1, ratio = 1, frame = 0, last = 0, clock = 0, gone = false, move = null, cam = null, lapse = null, dirty = true, hits = [], hover = "", drawnAt = 0, ships = null, pose = null;
   const skins = new Map(), making = [], balls = new Map(), sprites = new Map();
 
@@ -50,7 +50,7 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
     const size = r < 5 ? Math.max(1, Math.round(r * 2) / 2) : Math.round(r), turn = Math.round((((spin % 1) + 1) % 1) * (size < 20 ? 60 : 900)), light = sun.map((one) => Math.round(one * 14) / 14), id = `${key}:${size}:${turn}:${light.join()}`, slot = `${key}:${size}`;
     const had = balls.get(slot);
     if (had?.id === id) return had;
-    const made = ballOf(size * ratio > 26 ? fineOf(key) : smallOf(key).small, size * ratio, { sun: light, spin: turn / (size < 20 ? 60 : 900), lean: LEAN[key] || 0, air: AIR[key] || null }, had?.data);
+    const made = ballOf(size * ratio > 26 ? fineOf(key) : smallOf(key).small, size * ratio, { sun: light, spin: turn / (size < 20 ? 60 : 900), lean: LEAN[key] || 0, air: skins.get(key)?.rim ?? AIR[key] ?? null }, had?.data);
     const picture = had && had.canvas.width === made.size ? had.canvas : sheet(made.size, made.size); picture.getContext("2d").putImageData(new ImageData(made.data, made.size, made.size), 0, 0);
     const kept = { id, canvas: picture, data: made.data, size: made.size / ratio };
     if (balls.size > 48) balls.delete(balls.keys().next().value);
@@ -205,6 +205,8 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
         if (p.front !== front) continue;
         const ahead = orbitPoint(spot, out, r, turn + 0.05, tilt, node); satellite(p.x, p.y, Math.atan2(ahead.y - p.y, ahead.x - p.x), Math.max(0.7, r / 170), fade, one.fresh && clock - one.fresh < 6000 ? (clock - one.fresh) / 6000 : null);
       }
+      // (Those of others: plain, never pressed, and on the near side as the Earth opens.)
+      view.others.forEach((one, n) => { const turn = n * 1.3 + 0.3 + (run * TAU) / 58, p = orbitPoint(spot, 1.22 + n * 0.05, r, turn, 0.42, 0.55); if (p.front !== front) return; g.save(); g.translate(p.x, p.y); g.rotate(-0.35); g.globalAlpha = fade; g.fillStyle = "#dfe4e8"; g.fillRect(-8, -1, 16, 2); g.fillRect(-8.5, -4.5, 3, 9); g.fillRect(5.5, -4.5, 3, 9); g.fillRect(-2, -2.5, 4, 5); g.restore(); g.globalAlpha = 1; say(one.name, p.x + 14, p.y - 9, { align: "left", colour: "#dfe4e8", alpha: fade }); });
       view.stations.forEach((one, n) => { const turn = n * 2 + 0.6 + (run * TAU) / 46, p = orbitPoint(spot, 1.34, r, turn, 0.34, -0.35); if (p.front !== front) return; station(p.x, p.y, Math.max(0.8, r / 150), fade); say(one.name, p.x + 18, p.y - 12, { align: "left", colour: "#f0cd8b", alpha: fade }); hits.push({ x: p.x, y: p.y, r: 18, base: one.id }); });
       for (const one of [...view.craft, ...view.supplies]) { if (!one.trip || ![one.trip.from, one.trip.to].includes("moon")) continue; const moon = bodyAt("moon", now, cam.z), earth = planet("earth", now), mx = spot.x + (moon.x - earth.x) * cam.z, my = spot.y + (moon.y - earth.y) * cam.z * FLAT, whole = Math.max(1, diffGameDays(one.trip.leaves, one.trip.arrives)), t = Math.max(0, Math.min(1, (diffGameDays(one.trip.leaves, now.date) + now.part) / whole)), k = one.trip.from === "moon" ? 1 - t : t; if (t <= 0 || t >= 1 || !front) continue; const bow = Math.sin(k * Math.PI) * r * 0.28; line([[0.1], [0.3], [0.5], [0.7], [0.9]].map(([s]) => ({ x: spot.x + (mx - spot.x) * s, y: spot.y + (my - spot.y) * s - Math.sin(s * Math.PI) * r * 0.28 })), { colour: `rgba(${GOLD},${0.4 * fade})`, dash: [3, 5] }); his(spot.x + (mx - spot.x) * k, spot.y + (my - spot.y) * k - bow, 2.4, { alpha: fade, picked: view.pick === one.id }); if (one.name) say(one.name, spot.x + (mx - spot.x) * k, spot.y + (my - spot.y) * k - bow - 14, { colour: "#f0cd8b", alpha: fade }); }
     } else if (front) lights(key, spot, r, spin, close);
@@ -280,7 +282,8 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
     // The days since he last looked, gone through again as it opens: everything goes to where it is now.
     lapse: (days) => { if (still() || !(days > 0)) return; lapse = { at: clock, ms: 1900, days, back: days }; again(); },
     land: (fine, small) => { land = fine ? { fine, small } : false; skins.delete("earth"); for (const at of [...balls.keys()]) if (at.startsWith("earth:")) balls.delete(at); again(); },
-    wear: (key, skin) => { smallOf(key); skins.set(key, { ...skins.get(key), fine: skin, begun: null }); for (let n = making.length - 1; n >= 0; n -= 1) if (making[n].begun?.key === key) making.splice(n, 1); for (const at of [...balls.keys()]) if (at.startsWith(`${key}:`)) balls.delete(at); again(); },
+    // (A skin of its own for one: the pictures of the Moon and Mars, or a world as green as it is, with the colour of its rim.)
+    wear: (key, skin, { rim = null, small = null } = {}) => { smallOf(key); skins.set(key, { ...skins.get(key), fine: skin, begun: null, rim, ...(small ? { small } : {}) }); for (let n = making.length - 1; n >= 0; n -= 1) if (making[n].begun?.key === key) making.splice(n, 1); for (const at of [...balls.keys()]) if (at.startsWith(`${key}:`)) balls.delete(at); again(); },
     resize: (w, h, r) => { width = w; height = h; ratio = r; canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); balls.clear(); again(); },
     // The maker of ships' pictures (ships/pictures.js), once it is there.
     fly: (maker) => { ships = maker; again(); },

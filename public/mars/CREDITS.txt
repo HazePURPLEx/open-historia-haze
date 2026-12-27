@@ -17,3 +17,14 @@ reach: the band from 90 to 84.9 degrees north above the band from 84.9 to 90
 degrees south, each 512 x 48, taken from the original map unchanged but for
 its size. The globe draws them over its poles (src/Game/Map/spaceScene.js
 drawPolarCaps).
+
+heights.webp, rivers.webp and clouds.webp are for the globe of Mars turning
+green (src/Game/Space/world/). The heights come from the measured shape of
+Mars, the spherical harmonic model MarsTopo719 of Mark Wieczorek,
+made from the laser altimeter of NASA's Mars Global Surveyor, and shared with pyshtools
+(https://github.com/SHTOOLS/SHTOOLS).
+
+Changes: worked out as heights on a 2048 x 1024 grid
+(docs/integration/space-age/look/synth.py), with a little made-up roughness
+smaller than was measured. Where water would gather and run is worked out from
+those heights, and the clouds are made up (look/prep.c).
