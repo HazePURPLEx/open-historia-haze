@@ -47,7 +47,7 @@ After a very long time away it also lists offices whose holders would be over 85
 
 ## Left
 
-- Not tried on a real AI. Calls and scenes with somebody who is with him were not played.
+- Not tried on a real AI. (Calls and scenes with somebody who is with him have been played since: [everything-at-once.md](everything-at-once.md).)
 - "What you need next" can say the colonies round the Sun have food for some weeks, although the Earth sends it. That list is `nextUp.js`, and the economy's.
 
 ## Where it is
