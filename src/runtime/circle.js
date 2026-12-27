@@ -350,6 +350,11 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
     if (!found && robot?.(fields.name)) continue;
     if (op === "remove") {
       if (skip || !found) continue;
+      // (Somebody under 18 is taken off by his own hand alone: off and on again, their age was whatever the next line said. B-518.)
+      if (underAge(found, date)) {
+        notes.push(`${found.name}: under 18, so their card is taken off by you, on their page`);
+        continue;
+      }
       c = withoutPerson(c, found.id);
       notes.push(`${found.name} removed`);
       continue;
@@ -393,7 +398,9 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
     if (found && fields.orders !== undefined && oneLine(fields.orders, 400) !== found.orders) next.ordersPeriods = 0;
     // When they were born: a date or a year, or an age as of the day it is told ("age: 52").
     const born = normalizeBorn(fields.born) || (fields.age !== undefined ? bornFromAge(fields.age, dateOf(date)) : "");
-    if (born) next.born = born;
+    // (Somebody whose card says they are under 18 is made no older by a line: that is changed on their card, by his own hand. B-518.)
+    if (born && !underAge(base, date)) next.born = born;
+    else if (born && born !== base.born) notes.push(`${base.name}: how old they are is on their card already, and is changed there`);
     // Where their family is from: his word or the Advisor's, and from a skip only where the card says nothing yet.
     if (oneLine(fields.origin, 60) && (!skip || !base.origin)) next.origin = fields.origin;
     // What they are to him now: its own field, or how things stand said in one of its words ("relationship: dating").
