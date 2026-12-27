@@ -11,8 +11,8 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { ensureScreenStyles } from "../GameUI/characterScreen.jsx";
 import { useEscape } from "../GameUI/useEscape.js";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
-import { fleetAt, fleetNamed, fleetsOf } from "../../runtime/space/age/fleets.js";
 import { ColonyPage } from "./ColonyPage.jsx";
+import { fleetAt, fleetNamed, fleetsOf } from "../../runtime/space/age/fleets.js";
 import { EarthCard } from "./EarthCard.jsx";
 import { FleetsCard, hasFleets } from "./Fleets.jsx";
 import { OverviewCard } from "./OverviewCard.jsx";
@@ -42,8 +42,7 @@ const openAt = (world, date, place, pick) => { const id = place === "fleets" && 
 
 // The planets, or one colony of his in their place.
 export function SpaceScreen({ game = "", onClose }) {
-  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "";
-  const [colony, setColony] = useState(""), [at, setAt] = useState(() => { const wanted = takeWantedSpace(); return { ...openAt(world, date, wanted?.place || "", wanted?.craft || ""), tree: Boolean(wanted?.tree) }; });
+  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", [colony, setColony] = useState(""), [at, setAt] = useState(() => { const wanted = takeWantedSpace(); return { ...openAt(world, date, wanted?.place || "", wanted?.craft || ""), tree: Boolean(wanted?.tree) }; });
   return colony ? <ColonyScreen id={colony} onBack={() => setColony("")} onClose={onClose} /> : <Planets game={game} onClose={onClose} at={at} setAt={setAt} onColony={setColony} />;
 }
 function ColonyScreen({ id, onBack, onClose }) {
