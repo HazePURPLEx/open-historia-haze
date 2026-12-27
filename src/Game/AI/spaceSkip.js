@@ -9,6 +9,7 @@ import { playerIsPerson } from "../../runtime/groups.js";
 import { himOn } from "../../runtime/space/age/him.js";
 import { cantStop, goingHome, settleSpaceSlowly, stepsAhead, stoppedOf, withEarthGoing, withEarthStopped } from "../../runtime/space/age/stopped.js";
 import { withSpaceChanged } from "../../runtime/whatChanged.js";
+import { beginYears, endYears, yearsAt } from "../Space/yearsGoing.js";
 import { activeCampaignId, captureRollbackSnapshot, hasSceneInProgress, rollBackToSnapshot, simulateTimelineJump } from "./gameplay.js";
 import { HELD_TURN, beginSimulation, endSimulation, getHeldTurn, getParkedTurn, isSimulationBusy } from "./simulationStatus.js";
 
@@ -37,7 +38,7 @@ export const stopTheEarth = async () => {
   return busy(async () => {
     if (!(await keep(campaignId, bundle, { left: true })).saved) throw new Error("This day could not be kept to come back to, so the Earth was not stopped.");
     assertCampaignUnchanged(campaignId, activeCampaignId());
-    await mutateWorldState((world) => withEarthStopped(world, { date: game.gameDate, round: game.round || 1 }).world);
+    await mutateWorldState((world) => withEarthStopped(world, { date: game.gameDate, round: game.round || 1, player: game.country }).world);
     return readGameStateBundle({ force: true });
   });
 };
@@ -47,11 +48,13 @@ const turnOf = (world, { from, to, round }) => {
   const [last, ...before] = list(world.simulationHistory), mine = last?.mode === "space";
   return [{ date: to, eventIds: [], fallbackReason: "", fromDate: mine ? last.fromDate : from, mode: "space", plannedActions: [], rawResponse: "", round, summary: "", source: "game", storylineIds: [], toDate: to }, ...(mine ? before : list(world.simulationHistory))].slice(0, 12);
 };
-const skipTo = async (bundle, to, { onProgress, signal, campaignId, start = bundle.world }) => {
+const skipTo = async (...of) => { try { return await spaceOnly(...of); } finally { endYears(); } };
+const spaceOnly = async (bundle, to, { onProgress, signal, campaignId, start = bundle.world }) => {
   const { game } = bundle, from = game.gameDate, round = (game.round || 1) + 1, stops = () => { if (signal?.aborted) throw signal.reason ?? new DOMException("Cancelled.", "AbortError"); };
-  const done = await settleSpaceSlowly(start, game.country, from, to, { round }, { rest: async (day) => { onProgress?.({ phase: "space", label: "Working in space", detail: String(day).slice(0, 4) }); await breathe(); stops(); } });
-  // (He hears at once of a child of somebody who is with him; of the others when he is back.)
-  const near = new Set(list(himOn(start, from)?.with).map((one) => one.name.toLowerCase())), births = done.births.filter((birth) => near.has(String(birth.mother).toLowerCase()));
+  beginYears({ from, to });
+  const done = await settleSpaceSlowly(start, game.country, from, to, { round }, { rest: async (day, now) => { yearsAt(day, now); onProgress?.({ phase: "space", label: "Working in space", detail: String(day).slice(0, 4) }); await breathe(); stops(); } });
+  // (Those of whoever is with him: of the others he hears when he is back.)
+  const { births } = done;
   const nextGame = { ...game, gameDate: done.to, round }, changed = withSpaceChanged(bundle.world, done.world, { from, to: done.to, round, births, ofAge: done.ofAge });
   const lived = { ...changed, simulationHistory: turnOf(done.world, { from, to: done.to, round }) };
   const { colors, saved } = await keep(campaignId, bundle, { to: done.to });

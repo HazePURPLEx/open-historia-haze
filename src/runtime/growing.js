@@ -142,15 +142,15 @@ const monthsGrown = (after, from, to, bills) => monthsIn(from, to).flatMap((date
 
 // `after` with what is new on his records counted, and what that did, for an Undo: { world, grew: [{ stat, by, on, why }], most: { key: what it was } }.
 // `from` and `to`: a time skip's days, whose whole months count too (`bills`: he had some and none went unpaid); at once, `to` alone.
-// A skip also eases what was left alone. `wars` off: they are gone through later in the same skip, and counted then.
+// A skip also eases what was left alone, but not the days he was `away` in space. `wars` off: they are gone through later in the same skip, and counted then.
 export const grown = (before, after, options) => withSameMap(() => grownNow(before, after, options));
-const grownNow = (before, after, { from = "", to = "", player = "", bills = false, wars = true } = {}) => {
+const grownNow = (before, after, { from = "", to = "", player = "", bills = false, wars = true, away = false } = {}) => {
   if (!hasYourStats(after) || !isGameDate(to)) return { world: after, grew: [], most: {} };
   const had = after.person.yours.most || mostGrown(before, {}, to).most, { facts, most } = mostGrown(after, had, to);
   const all = [...mirrorsGrown(before, after), ...businessGrown(before, after), ...streetsGrown(before, after), ...politicsGrown(before, after, player, wars), ...lifeGrown(before, after), ...formGrown(before, after, { from, to }), ...facts, ...(isGameDate(from) ? monthsGrown(after, from, to, bills) : [])]
     .map((fact) => ({ ...fact, date: isGameDate(fact.date) && compareGameDates(fact.date, to) <= 0 ? fact.date : to })).sort((a, b) => compareGameDates(a.date, b.date) || Boolean(a.form) - Boolean(b.form));
   const changed = Object.keys(most).filter((key) => most[key] !== had[key]);
-  const last = (world) => (isGameDate(from) ? withEased(world, { from, to, player }) : world);
+  const last = (world) => (isGameDate(from) ? withEased(world, { from, to, player, away }) : world);
   if (!all.length && !changed.length) return { world: last(after), grew: [], most: {} };
   const grew = [];
   const world = all.reduce((now, { date, why, form, ...fact }) => {

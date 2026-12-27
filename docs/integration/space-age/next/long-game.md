@@ -1,5 +1,14 @@
 # A hundred years of space, played by script
 
+**Read this first (27 December, 20:10).** The tables below are the FIRST play, of the afternoon. The numbers have changed since: the second play is in [far-pirates.md](far-pirates.md), and **the newest, with the great works, in [great-works.md](great-works.md)**. What this page is still good for is how to play it, what was mended and why.
+
+## For whoever works on it
+- `scripts/space-age/play-money.mjs` holds the players (`PLAYERS`) and what each does on a day (`act`). `long-game.mjs` plays them for a hundred years and writes the tables. No AI and no browser.
+- **Whatever is added to space that a player would do must be added to `act`,** or the script plays a game without it. `--works=no` leaves the great works out, to see what they are worth.
+- Play all three after any change of numbers in `dials.js`, one after another if the time of a skip matters.
+- What to look at: "New things a ten years" (none far under 40), "Longest with nothing new" (under two years), "short" (a line now and then, never always), "He holds" (it should not only grow), and the save's size.
+- **Still open:** money piles up late (£89tn for the careful player in 2116), and energy was short in many years to about 2065. Prices of research belong to `TREE_DIALS` and `RESEARCH`, needs to `ECONOMY_DIALS.needs`.
+
 By "Build the galaxy map", 27 December 2026, on top of `space/one-map` `a4e982d37`. Not in the test version yet; jj hasn't seen it.
 
 Three players begin a new game of Rise to Power on 1 January 2016 and play to 2116:

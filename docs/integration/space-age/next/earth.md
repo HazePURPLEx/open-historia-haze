@@ -2,6 +2,16 @@
 
 As built, 27 December 2026. Test version only. Nothing of it is told to the AI.
 
+## Start here
+What it is for: each map of the Earth has a use for space, and space gives something back. Political gives countries that back him, the Atlas gives ground (a launch site, one port), the Net gives know-how (stolen designs) and gets quicker break-ins from his satellites. Power, metal and medicine come down again and win countries over. The owner agreed to four things: the Earth helps and is never needed; its help puts colonies about a year ahead in the first ten years; a backer stops when the grip on that country is lost and comes back with it; the world knows who backs him.
+
+- **Files.** The sums are in `src/runtime/space/` (`age/` for most), named without the folder below. The pages are in `src/Game/Space/`, `src/Game/PoliticalMap/`, `src/Game/Map/` and `src/Game/Net/`. A new way to send, sell or say something is one entry in a list, named in its section.
+- **Numbers.** All in `src/runtime/space/age/dials.js`: `BACKER_DIALS`, `EARTH_DIALS`, `HOME_DIALS`, `NEXT_DIALS`. The two that are not: `FROM_ABOVE` in `src/runtime/net/numbers.js`, and the prices of launches and bases in `src/runtime/space/program.js` (`priceOf`, `WAYS_UP`).
+- **What he needs next** (`age/nextUp.js`, on the card as `Space/NextUp.jsx`) ties it together: `TROUBLES` first, then `STEPS`, each a list. `age/priced.js` says what a thing costs and what he has. A row's `go` says where it is done; with `form` it opens at that part of the card (`data-form` there), with `map` or `screen` it leaves Space (`Space/earthMaps.js`).
+- **To check it.** `node --test src/runtime/space/age/*.test.js src/runtime/net/*.test.js src/Game/Space/*.test.js src/Game/PoliticalMap/*.test.js`, then `npx vite build`: no test reads `PoliticalMap.jsx`, only the build does. Tests of its own: `backers`, `port`, `home`, `onEarth`, `nextUp` and `shipWait` in `age/`. What each helps: `node scripts/space-age/play-money.mjs --with=people|works|port|best|north --shake=5` against `--with=none`.
+- **Traps.** Files in `age/` ask for each other in rings, so nothing may be worked out while a file is read, and `aloft.js` can't ask `economy.js`. The rows of the ways to sell and of the steps are held by tests: put a new one in, never rename one. Restart the server after a change in `server/`.
+- **What is left** is at the end, under Open.
+
 ## Backers (Political)
 - A country where his grip is 40 or more backs him if he asks. It sends its people (more settlers a month, and each colony fills quicker) or puts its factories to work (ships, buildings and power stations cost less). Each one after the first adds a little less.
 - His grip is read once, as a skip begins. Below 40 it stops the next day, he keeps all that came, and it begins again by itself.
@@ -41,6 +51,42 @@ As built, 27 December 2026. Test version only. Nothing of it is told to the AI.
 ## What the AI is told
 Nothing new, and no more characters. The Net's line to it already gave the days into an ordinary country: with a satellite up that number is half. A test holds that the port isn't in the line about space. Medicine is left out of the line about space, by a test and by looking at what a skip sent. What it is told of backers is off until the owner has seen the words and their size.
 
+## Why a farm on Mars takes two years
+- Until 100 people live in a colony, all it builds comes from the Earth on the next ship. A rocket or a Nuclear Engine leaves for Mars only when the two planets stand right for it, once in 26 months. So a base that lands there can have nothing new for about 800 days (Venus about 610), unless he has the Fusion Engine (60 to 100 days). It never waited for metal, as an earlier note here had it.
+- No rule was changed. Before he pays, the colony's card says how long it takes, why, when the ship leaves, and where the same thing stands sooner, with a press that goes there. Only for what all his colonies share: food, water, metal, fuel. "What you need next" leads to the place that doesn't wait, and to Mars's better soil once nothing waits.
+- Whatever is sent before a base has left always went on its own ship. Nothing said so, and there was no button for it. The form says it now, and a base that has not left yet has the list of what to send with it.
+- Code: `age/shipWait.js`, `Space/ColonyCard.jsx`, `Space/Bases.jsx` (`Leaving`). Tests: `age/shipWait.test.js`. Looked at in Firefox 162: a farm on Mars said 622 days and Moon Base 33, and a farm sent before the ship left is there on the day its people are.
+
+## The poor start: from £2,940
+Played in code with the game's own time skips, 14 days at a time, from 1 January 2016, with a pretend AI that brings no money. A real story will add some. One game each, so a month or two either way means little. He buys the satellite the day he can pay for it, then research, a launch site, the launch business, and more satellites where they pay themselves back within 14 months. Days from the start:
+
+| What he does for money | Satellite (£1.1m) | Launch site | Launch business | Moon base (£69m) |
+| --- | --- | --- | --- | --- |
+| London's streets, and rackets in them | 153 | 272 | 412 | 1,028 |
+| The streets alone | 125 | 496 | 636 | not by day 1,126 |
+| Eight businesses run by JAX | 342 | 580 | 650 | 1,042 |
+| The same, two of them sold in June 2016 | 167 | 622 | 664 | not by day 818 |
+| Both, streets and eight businesses | 153 | 244 | 398 | 888 |
+| Three businesses run by JAX (shop, book, one of no special kind) | 440 | 594 | 720 | 1,056 |
+| One online shop run by JAX | 566 | 706 | 832 | 1,224 |
+| One online shop run by JAX, sold in September 2016 | 258 | not by day 818 | not by day 818 | not by day 818 |
+| One app run by JAX | 832 | not by day 958 | not by day 958 | not by day 958 |
+| Eight businesses he runs himself | 762 | not by day 1,378 | not by day 1,378 | not by day 1,378 |
+| One consultancy he runs himself | not by day 958 (£106,000 by then) | | | |
+
+- **The first satellite is less than a year away for a good player**, by the streets, by selling a business, or by several businesses at once. So there is no need of a smaller satellite or a share in one.
+- The streets: all 33 boroughs bring £385,000 a month, a fight is always won, and he had them all by March 2016. A studio run by JAX sold for £1.3m after five and a half months.
+- **The pages don't lead him there.** The first row says only "A business of your own can earn that". "Start a business" opens, for somebody with £2,940, on a YouTube channel run by himself, which its own sums put at £69 a month after a year. A software studio run by JAX costs as little to begin and is put at £95,000.
+- What the streets pay is cash, and everything in space is paid for from the bank. With a million in his pocket the rows still say that he has £2,940. He pays it in on his phone, in the Bank.
+- The long wait is the Moon: £94m, or £69m with Reusable Rockets, two and a half to three and a half years in.
+
+### Proposal, nothing of it in the game
+1. Under the first row he can't pay for, the two quickest ways to the money, with their sums: cash to pay in, an offer for a business, a business that would sell, more satellites once they pay themselves back, the streets, a business to begin. A first draft in code is kept as [earth-money-rows.diff](earth-money-rows.diff). **It has never been run or tested**, and the tests of the first day's rows would need its new rows.
+2. "Start a business" opens, for somebody who can't pay for the café, on the kind that makes the most of those he can pay for, run by JAX (`startsOn` in `src/runtime/companyDesk.js`; a test holds it to the first in the list). It takes about 0.3 s to work out, against 0.02 now.
+3. Leave the price of the Moon alone. By then space and the Earth bring him £3m to £14m a month, so £10m less would be worth one to three months.
+
+The script: `/mnt/project-files/tools/poor-start/` (`run2.sh <name> '<what he does>' 14x100`; `pol2.mjs` has the choices; the paths at the top need setting).
+
 ## For whoever joins it: strings for the catalogue
 Run `node scripts/i18n/build-catalog.mjs`. `i18nCatalog.test.js` fails until then, by design: the strings are left out of this branch.
 
@@ -53,11 +99,53 @@ Run `node scripts/i18n/build-catalog.mjs`. `i18nCatalog.test.js` fails until the
 - Laboratories in your colonies make medicine you can sell to a country: its hospitals get better, and it comes to need you.
 - Power and metal from space now lower prices where you sell them, and your colonies' own metal counts too.
 - A country's card says what it gets from you in space, and what that does there.
+- What you need next in Space says what you can't pay for yet and what earns it, and takes you to the very place it is done.
+- A country's card is shorter: what your satellites see and its backing open with a press.
+- A colony says how long it waits for the next ship before you pay, and where the same thing would be ready sooner.
+- A base that hasn't left yet can take a farm, homes and more with it.
 
 ## Played, 27 December 2026, in Chromium with the pretend AI
 From a new game of Rise to Power, with £3m and with £150m: all three lines, the port placed and refused, the satellite and the United States going from 7 days to 4. Then a later game made by hand (leading the United Kingdom, five Freighters on the Moon run): its people asked for, a launch site at Kourou, four months skipped, the port working, and the turn undone.
 
 Then, in Firefox 162 with the pretend AI: a hand-made game with a colony of 62,000 on the Moon. Medicine sold to Portugal, its card on Political and the Atlas, three months skipped, its hospitals and schools moved by 13 in the save.
+
+## A new game played by the rows alone
+27 December 2026, Firefox 162, the pretend AI, 1366x768. Rise to Power, Medium, begun 1 January 2016. He begins with £2,940 and the pretend AI can't earn any, so £300m was put into the save by hand on the first day. Everything after it was pressed on the pages, and paid for.
+
+| First | Date | Game day |
+| --- | --- | --- |
+| Satellite | 1 January 2016 | 0 |
+| Base on the Moon | 3 April 2016 | 93 |
+| Colony (Domes found, the base becomes one by itself) | 26 June 2017 | 542 |
+| Laboratory | 13 February 2018 | 774 |
+| Freighter | 25 July 2019 | 1,301 |
+| Country buying medicine (Portugal) | 3 September 2019 | 1,341 |
+| Port (Covilha, Portugal) | 9 June 2020 | 1,621 |
+| Backer | not reached | see Open |
+
+From the laboratory to the first sale took 19 months, nearly all of it saving £109m for a Freighter. That was on the old rows, which never named the launch business or the price: he found it on the Earth's card in April 2018. With the row there it can be opened from September 2016.
+
+### Where he wouldn't have known what to do, and what says it now
+1. With £2,940 no row said that he can't pay, or where money comes from. The first row says what he has, and a press opens Business.
+2. "Grip 40" was not explained. It says "an Insider there, with a grip of 40", the step's name on the Power screen, and what counts towards it.
+3. The Earth's card left out the launch site and showed two rows with no way to the rest. It has the site, opened, and "Show all".
+4. "Build a base" led to the top of a world's card, where the first button sends a craft with nobody aboard. It opens at the base.
+5. Nothing named the launch business (£2m, then £1.5m a month and rising). New row `business`.
+6. The Freighter's row had no price (£109m). It has.
+7. A Freighter that was ready lay in port and no row said so. New row `trade`.
+8. The laboratory and the sale stood behind the port (£100m) and the Net, so they were not among the four shown. They come first.
+9. "Sell the medicine" showed before any could come down, and led to the top of a long card. It waits for the first load, and opens at the sale.
+10. The laboratory's button spoke only of research. It says medicine too.
+11. "Send 60 people, £62m, and you have £56m": it asks for as many as he can pay for.
+12. "Food in store for 5 months" read like a famine. Round the Sun it says that the Earth sends it after that, for money. "More mines" where there is none is "a mine".
+13. A stray comma ("on the way to Domes,. It costs").
+14. While he places the port, what to press covered the map's own buttons. It stands under them, in place of the "For space" line.
+
+### Undo, by hand
+A sale of medicine, a port placed and a port moved, each undone from the list of changes and the save compared with a copy from before: every part of `world.json` is the same to the byte but the list of changes itself, which keeps the entry, marked as undone. (For the move £300m was put in by hand.) That list also drops what it kept for its oldest entries as new ones come, as it always has.
+
+### A country's card at 1366x768
+Made by hand in a copy of the save: Portugal backing him, with his port, his launch site, medicine and a satellite watching, all at once. It ran to a screen and a half. What his satellites see and the backing are now a row each that opens (`PoliticalMap/Folded.jsx`); backing is open from the start where he can ask. On Political every row is in sight without scrolling, and only the buttons are below. On the Atlas, where the card is shorter while the streets can't load, the backing row is just below too.
 
 ## How far each puts him ahead in ten years
 `scripts/space-age/play-money.mjs --with=people|works|port|best|north --shake=N`, 27 December 2026, no AI. Four games each, begun with a little more or less money, against the same games without. "Before" is on `e654399fc`; "now" is with the slower growth of big places and plots that open one by one (`a4e982d37`) and the sizes below, with and without the help alike. "Ahead" is how much sooner he has the same people in his colonies (30 to 3,000), or has made the same money (£100m to £10bn), over the steps he reaches.
@@ -78,7 +166,10 @@ Then, in Firefox 162 with the pretend AI: a hand-made game with a colony of 62,0
 
 ## Open
 - The sizes of break-ins from above and of what the port does for its country are first guesses.
-- Not tried on a phone. In Firefox the sale was not undone by hand, and no new game was played through to a first laboratory.
+- Not tried on a phone.
 - The sizes of what comes down are first guesses.
 - A game played as a country has no backers and no port, as Space there is for looking only.
-- "Undo" of one single press was tested in code, not pressed in the browser.
+- The poor start: the proposal above waits for a yes.
+- A base on Mars, once landed, still has two years with nothing new unless something went with it. The first load could go by itself, at the same price: that is a change of rule in `withBase`, not made.
+- What the AI is to be told of backers isn't written. The owner sees the words and their size first.
+- Space alone can't make a country back him: what it needs of him counts 20 of the 40 at most, and being known there 15. The rest is firms or people of his in that country, so the first backer comes from the story.

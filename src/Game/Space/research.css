@@ -10,7 +10,7 @@
 .oh-tree-layers { display: grid; grid-column: 2; grid-template-columns: repeat(10, minmax(0, 1fr)); }
 .oh-tree-layers > div { border-bottom: 2px solid var(--gold); margin: 0 .3rem; padding-bottom: .3rem; }
 .oh-tree-layers b { color: var(--ink); display: block; font-size: .92rem; font-weight: 700; }
-.oh-tree-layers span { color: var(--soft); display: block; font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oh-tree-layers span { color: var(--soft); display: block; font-size: .78rem; line-height: 1.2; text-wrap: balance; }
 .oh-tree-lines { display: grid; grid-auto-rows: minmax(0, 1fr); }
 .oh-tree-lines b { align-self: center; color: var(--gold); font-size: .92rem; font-weight: 700; }
 .oh-tree-map { min-height: 0; position: relative; }
@@ -19,7 +19,7 @@
 .oh-tree-map path[data-done] { stroke: #75674a; }
 .oh-tree-map path[data-way] { stroke: var(--gold); stroke-width: 2px; }
 .oh-tree-map path[data-leads] { stroke: #aeb6bd; stroke-width: 1.8px; }
-.oh-tree-map > button { align-items: center; background: #12161b; border: 1px solid #2b333b; border-radius: 9px; box-sizing: border-box; color: #98a1a9; cursor: pointer; display: flex; font: 600 clamp(.68rem, .8vw, .92rem)/1.08 Figtree, system-ui, sans-serif; justify-content: center; overflow: hidden; padding: 0 .15rem; position: absolute; text-align: center; text-wrap: balance; }
+.oh-tree-map > button { align-items: center; background: #12161b; border: 1px solid #2b333b; border-radius: 9px; box-sizing: border-box; color: #98a1a9; cursor: pointer; display: flex; font: 600 clamp(.68rem, .8vw, .92rem)/1.02 Figtree, system-ui, sans-serif; justify-content: center; overflow: hidden; padding: 0 .05rem; position: absolute; text-align: center; text-wrap: balance; }
 .oh-tree-map > button > span { overflow-wrap: break-word; }
 .oh-tree-map > button:hover { border-color: var(--ink); color: var(--ink); }
 .oh-tree-map > button[data-state=open], .oh-tree-map > button[data-state=rests] { background: #1c232a; border-color: #66717b; color: var(--ink); }

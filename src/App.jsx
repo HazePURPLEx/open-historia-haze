@@ -5,8 +5,6 @@ import { useDiscordPresence } from "./runtime/discordPresence.js";
 
 // Lazy so OpenLayers is only fetched when the editor is actually opened.
 const MapEditor = lazy(() => import("./Editor/MapEditor.jsx"));
-// Something of the space age to try by itself, by its name in the address (docs/integration/space-age/build.md, 16).
-const SPACE_TRIALS = { ground: lazy(() => import("./Game/Space/GroundTrial.jsx")) };
 // Lazy too: the map and MapLibre with it (over 1 MB) are fetched and parsed
 // only when a game is opened (runtime/gameEntry.js), never for the main menu,
 // and the editor never loads them. Nothing outside Game/Map imports maplibre-gl.
@@ -314,7 +312,6 @@ function StandaloneMapEditor() {
 
 // Standalone modes are isolated behind URL flags so the real game is untouched:
 //   ?editor=1  -> the OpenLayers map editor (author custom maps)
-//   ?spaceTrial=ground  -> the ground of a colony in 3D, with a made-up city
 // Flags are read once at render time, so hook order stays consistent.
 function App() {
   const params =
@@ -323,11 +320,6 @@ function App() {
       : new URLSearchParams();
   if (params.has("editor")) {
     return <StandaloneMapEditor />;
-  }
-  const trial = params.get("spaceTrial");
-  if (trial && Object.hasOwn(SPACE_TRIALS, trial)) {
-    const Trial = SPACE_TRIALS[trial];
-    return <Suspense fallback={null}><Trial /></Suspense>;
   }
   // Wrap the game view (not the editor route, which has its own Suspense fallback)
   // so a render/lifecycle throw in the map, UI or panels shows a recoverable Reload

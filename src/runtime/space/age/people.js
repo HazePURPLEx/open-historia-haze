@@ -9,7 +9,9 @@ import { strangerToHim } from "../../phoneTexts.js";
 
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const rowsOf = (value) => (Array.isArray(value) ? value : []);
-export const personOf = (world, id) => (id && id !== "robots" ? normalizeCircle(world?.circle).people.find((one) => one.id === id) || null : null);
+// (Asked of whoever governs each world, on every day a skip stops at: so one circle is read once.)
+const read = new WeakMap(), peopleOf = (circle) => { if (!circle || typeof circle !== "object") return normalizeCircle(circle).people; if (!read.has(circle)) read.set(circle, normalizeCircle(circle).people); return read.get(circle); };
+export const personOf = (world, id) => (id && id !== "robots" ? peopleOf(world?.circle).find((one) => one.id === id) || null : null);
 export const canRun = (world, person, date) => {
   if (!person || person.status === "dead" || strangerToHim(world, person.name)) return false;
   const child = rowsOf(world?.household?.children).find((one) => one?.name && fold(one.name) === fold(person.name)), age = ageOn(child?.born || person.born, date);
@@ -20,6 +22,6 @@ export const canRun = (world, person, date) => {
 export const runnerOf = (world, id, date) => (!id ? "" : id === "robots" ? "robots" : canRun(world, personOf(world, id), date) ? id : null);
 // Everybody he could ask, by name: [{ id, name }]. Only whom he knows: a new Rise to Power has a dozen in it he has yet to meet, his enemies among them
 // (canRun).
-export const whoCanRun = (world, date) => normalizeCircle(world?.circle).people.filter((one) => canRun(world, one, date)).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+export const whoCanRun = (world, date) => peopleOf(world?.circle).filter((one) => canRun(world, one, date)).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
 // Who runs it, to read: "Mia Reed", "your robots", or "".
 export const runnerSaid = (world, id) => (id === "robots" ? "your robots" : personOf(world, id)?.name || "");

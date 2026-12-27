@@ -20,7 +20,7 @@ import { fromOf } from "../../regions/days.js";
 import { provincesFrom } from "../../regions/figures.js";
 import { BRITISH_DAYS } from "../../laterBritain.js";
 import { ABROAD, VOTES_ABROAD } from "../../leadersAbroad.js";
-import { LATER_DAYS } from "../../votesLater.js";
+import { LATER_DAYS, termsSpent } from "../../votesLater.js";
 import { VOTES, votesOf } from "../../votes.js";
 import { AWAY } from "./dials.js";
 
@@ -103,7 +103,7 @@ export const yearsOnEarth = async (world, player, { from, to, beats = [], fired 
   look(from, world);
   const ran = await runDaysSlowly(mine.world, { from, to, beats, fired, land, begin, next: (date, now) => { look(date, now); return after(date, now); } }, { rest });
   const next = mine.back(ran.world);
-  return { world: next, events: ran.events, notes: ran.notes, held: { led: mine.led, wars: mine.wars, votes: mine.votes }, old: agedOut(next, player, { to, since }) };
+  return { world: next, events: ran.events, notes: ran.notes, held: { led: mine.led, wars: mine.wars, votes: mine.votes }, old: agedOut(next, player, { to, since }), ...votesDue(next, player, { to }) };
 };
 
 // --- Who is too old for it -------------------------------------------------------------------------------------------------------------------------------
@@ -119,6 +119,24 @@ export const agedOut = (world, player, { to, since = new Map() }) => {
     const offices = OFFICES.filter((office) => { const name = nameOf(actor?.government?.[office]); return name && !samePerson(name, player) && old(`${country}|${office}`, name); });
     return offices.length ? [{ country, offices, was: Object.fromEntries(offices.map((office) => [office, nameOf(actor.government[office])])), title: leaderOf(world, country).title || "" }] : [];
   }).sort((a, b) => (b.country === home) - (a.country === home) || scoreOf(world, b.country) - scoreOf(world, a.country) || (a.country < b.country ? -1 : 1));
+};
+// --- Whose term is over ------------------------------------------------------------------------------------------------------------------------------------
+// What the game knows of a vote it doesn't count: the last day the country's own record gives it. Once that is past, whoever won twice as President, by the
+// votes this game settled, is out for certain (`spent`, as `agedOut` has them); of the rest it knows only that there was a vote (`due`: [{ country, on, was }],
+// the soonest first), and who won it is the story's to say. Read only where the story is told of it (dials.js TOLD.offices).
+export const votesDue = (world, player, { to }) => {
+  const led = new Set(countriesHeLeads(world, player)), spent = [], due = [];
+  for (const [country, actor] of Object.entries(world?.politicalActors?.byPolity || {})) {
+    const vote = led.has(country) ? null : electionObligationOf(actor?.government);
+    if (!vote || vote.latestDate >= to) continue;
+    const holds = (office) => nameOf(actor.government[office]), name = (vote.kind === "head-of-state" ? holds("headOfState") : vote.kind === "unspecified" ? "" : holds("headOfGovernment")) || leaderOf(world, country).name;
+    if (!name || samePerson(name, player)) continue;
+    if (vote.kind === "head-of-state" && termsSpent(world, country, name)) {
+      const offices = OFFICES.filter((office) => samePerson(holds(office), name));
+      if (offices.length && addGameDays(vote.latestDate, AWAY.handsOver) <= to) spent.push({ country, offices, was: Object.fromEntries(offices.map((office) => [office, holds(office)])), title: leaderOf(world, country).title || "" });
+    } else due.push({ country, on: vote.latestDate, was: name });
+  }
+  return { spent, due: due.sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : a.country < b.country ? -1 : 1)) };
 };
 // Those nobody gave a name to: whoever had the office has it no more, and no name is made up. The country's own record says who comes, once somebody does.
 export const withOfficesPassed = (world, rows) => list(rows).reduce((next, { country, was }) => {

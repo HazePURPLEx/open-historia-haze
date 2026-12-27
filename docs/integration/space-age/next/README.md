@@ -4,6 +4,8 @@ Claude G, 27 December 2026, on top of `space/age`. The owner said yes to all of 
 
 **What it is for.** Space has no end date: it lasts as long as he likes to play, there is always more to find, and holding the whole galaxy is a work of many centuries, also for somebody who puts everything into it.
 
+**Research as it is now:** [research-guide.md](research-guide.md) is where to begin.
+
 ## For everybody
 
 1. Branch from `space/age`, under the name your job gives. Push your own branch only. Claude G checks it, joins it to `space/age`, and hands it to Alpha a part at a time. Never push to `try/editor`, `release` or `fix-advisor-integration`.
