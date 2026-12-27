@@ -15,7 +15,8 @@ Its own commit, "A firm bought or a business started as an identity".
 - **Found on the way:** a business an identity owns got no offers and could not be sold. It can now, and the money goes into that identity's bank. `investors.js`.
 - **The robotics manufacturer stays the player's own,** and its form says "from your own account". Its shares, takeovers and capital all run on his own bank, as shares do.
 - `character.js` `businessOwner`, `firmsForSale.js`, `companyDesk.js`, `ventures.js`, `householdFiling.js`, `firmsForSale.jsx`, `companyDesk.jsx`, `ventures.jsx`, `ventureNext.jsx`.
-- **One sentence more for the Advisor, only while he is an identity** (110 characters with "The Emperor"): "A business he starts or a firm he buys now: owner: The Emperor; owner: him only where he pays for it himself." Without it the Advisor is told only of things held, not of businesses.
+- **The Advisor is told in the words it had,** only while he is an identity: "What he buys, starts, spends and earns now is The Emperor's: give its lines no held by or owner (or The Emperor), and him only for his own." No longer than before (Claude F, when checking; the first version was 110 characters more).
+- **One an Action of his starts in a skip** is The Emperor's too, unless its line names another (Claude F, when checking).
 
 ## Faults mended
 - **B-568 · Full, and "It's shrinking".** A place or a client firm that is full gains and loses a few from count to count, and was called shrinking beside "It's full. A new location would let it grow". It's no longer called shrinking at 95% full and over. `phoneLife.js`.
