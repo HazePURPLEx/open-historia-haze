@@ -5773,8 +5773,10 @@ export async function submitAIBatch({ customId, systemPrompt, history, taskKey, 
         const savedGame = await readJson(JSON_URLS.game, { defaultValue: {} });
         const world = await readJson(JSON_URLS.world, { defaultValue: {}, clone: false }).catch(() => null), limited = withGenerationLimits({ ...withSceneRules({ systemPrompt, taskKey, world, staticPrefixEnd }), taskKey, world });
         const led = withDifficultyPriority({ systemPrompt: limited.systemPrompt, taskKey, difficulty: savedGame?.difficulty, staticPrefixEnd: limited.staticPrefixEnd });
-        const changes = await rulesOfWorld(world), his = changes.length ? applyRules({ systemPrompt: led.systemPrompt, staticPrefixEnd: led.staticPrefixEnd, tool }, changes) : { ...led, tool };
-        ({ systemPrompt, staticPrefixEnd, tool } = his);
+        systemPrompt = led.systemPrompt;
+        staticPrefixEnd = led.staticPrefixEnd;
+        const changes = await rulesOfWorld(world);
+        if (changes.length) ({ systemPrompt, staticPrefixEnd, tool } = applyRules({ systemPrompt, staticPrefixEnd, tool }, changes));
     } catch {
         // Without the save the batch goes out as it was built.
     }

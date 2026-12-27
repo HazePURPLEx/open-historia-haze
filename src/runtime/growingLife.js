@@ -26,7 +26,8 @@ import { CITIES } from "./turf/areas.js";
 import { gangsOf, menWithHim } from "./turf/ground.js";
 import { EARNING_STAGES } from "./ventures.js";
 import { withThe } from "./withThe.js";
-import { barValue, eased, EASES_A_WEEK, LEFT_ALONE_DAYS } from "./yourStats.js";
+import { ruleHolds, ruleNumber } from "./rules/numbers.js";
+import { barValue, eased, EASES_A_WEEK } from "./yourStats.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 80) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -151,13 +152,16 @@ export const standsBehind = (world, key, { from = "", player = "" } = {}) => rou
 
 // A skip's end: whatever has something of his behind it is as good as built today; anything else, left alone past its days, eases by the week,
 // never under where he began, and the same however the days are cut.
-const weeksGone = (days) => Math.max(0, Math.floor((days - LEFT_ALONE_DAYS) / 7));
+const weeksGone = (days, free) => Math.max(0, Math.floor((days - free) / 7));
 export const withEased = (world, { from = "", to = "", player = "" } = {}) => {
   if (!isGameDate(from) || !isGameDate(to) || compareGameDates(to, from) <= 0) return world;
+  // (Deleted, that rule holds no more: nothing eases.)
+  if (!ruleHolds(world, "n-left")) return world;
+  const free = ruleNumber(world, "n-left");
   return Object.keys(world.person.yours.began).reduce((next, key) => {
     const last = next.person.yours.last[key] || from;
     if (standsBehind(world, key, { from, player })) return eased(next, key, { last: to });
-    const weeks = weeksGone(diffGameDays(last, to)) - weeksGone(Math.max(0, diffGameDays(last, from))), room = barValue(next, key) - next.person.yours.began[key];
+    const weeks = weeksGone(diffGameDays(last, to), free) - weeksGone(Math.max(0, diffGameDays(last, from)), free), room = barValue(next, key) - next.person.yours.began[key];
     return eased(next, key, { last, by: Math.max(0, Math.min(room, weeks * EASES_A_WEEK)), date: to, why: "Left alone for a while", over: diffGameDays(from, to) });
   }, world);
 };

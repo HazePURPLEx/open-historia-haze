@@ -6,9 +6,13 @@ import { FIXED } from "../../../scripts/rules/fixed.mjs";
 import { hasGuidance } from "../../Game/AI/promptGuidance.js";
 import { ADULTS_ONLY } from "../bedroom.js";
 import { normalizeWorldState } from "../gameState.js";
-import { RULE, applyRules, changesOf, isDeleted, ruleChanges, withRule, withRuleChanges } from "./builtIn.js";
+import { NUMBERS, ruleHolds, ruleNumber } from "./numbers.js";
+import { roomToAsk } from "../waiting.js";
+import { listensAt } from "../grip.js";
+import { worldProjectGate } from "../projectEngine.js";
+import { RULE, applyRules, changesOf, isDeleted, loadCatalog, ruleChanges, withRule, withRuleChanges } from "./builtIn.js";
 
-const catalog = JSON.parse(fs.readFileSync(CATALOG, "utf8")), find = (start) => catalog.rules.find((rule) => rule[RULE.text].startsWith(start));
+const catalog = await loadCatalog(), find = (start) => catalog.rules.find((rule) => rule[RULE.text].startsWith(start));
 test("no secret rules: everything the code tells the AI is on the list, and the list is the code's own words", () => {
   assert.equal(fs.readFileSync(CATALOG, "utf8") === catalogText(), true, "run node scripts/rules/build.mjs");
   assert.ok(catalog.rules.length > 3000); assert.equal(new Set(catalog.rules.map((rule) => rule[RULE.id])).size, catalog.rules.length);
@@ -52,4 +56,10 @@ test("a scenario and a game made from it keep his changes, and an Undo of one is
   assert.ok(isDeleted({ builtInRules: his }, "b2") && !isDeleted({ builtInRules: his }, "a1")); assert.equal(withRule({ builtInRules: '{"a1":"Mine."}' }, "a1", null), "");
   for (const file of ["../../../server/libraryStore.js", "../web/storeConstants.js", "../../multiplayer/host/projection.js", "../../Game/GameUI/libraryBar.jsx"]) assert.match(fs.readFileSync(new URL(file, import.meta.url), "utf8"), /"intimacyRules",\n\s*"builtInRules",/, file);
   assert.equal((fs.readFileSync(new URL("../../Game/AI/main.jsx", import.meta.url), "utf8").match(/await rulesOfWorld\(world\)/g) || []).length, 2, "both ways out");
+});
+test("the numbers in the code are his as well: as they were, changed, or gone", () => {
+  const his = (id, text) => ({ builtInRules: withRule({}, id, text) });
+  for (const one of NUMBERS) { assert.equal(ruleNumber({}, one.id), one.usual); assert.equal(ruleNumber(his(one.id, "7"), one.id), 7); assert.equal(ruleNumber(his(one.id, "lots"), one.id), one.usual); assert.equal(ruleHolds(his(one.id, ""), one.id), false); assert.ok(ruleHolds({}, one.id)); }
+  assert.deepEqual([roomToAsk({}), roomToAsk(his("n-asks", "9")), roomToAsk(his("n-asks", ""))], [2, 9, 1000]); assert.deepEqual([listensAt(null), listensAt(his("n-say", "")), listensAt(his("n-say", "20"))], [60, 0, 20]);
+  const plan = { durationDays: 90, monthlyCost: 1 }, opened = (world) => { const may = worldProjectGate({ world }); return Array.from({ length: 9 }, (_, i) => may({ name: `P${i}`, ownerCode: `Land ${i}`, plan })).filter((why) => why === "").length; }; assert.deepEqual([opened(null), opened(his("n-projects", "6")), opened(his("n-projects", ""))], [4, 6, 9]);
 });

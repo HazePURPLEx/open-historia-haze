@@ -62,6 +62,7 @@
 .oh-rules-fixed p{margin:.5rem 0;color:var(--oh-grey-text)}
 /* The game's own rules, by heading (BuiltInRules.jsx). */
 .oh-built-rules{display:grid;gap:.45rem;align-content:start}
+.oh-built-rule input[type=number]{width:6rem;margin-top:.35rem;border:1px solid var(--oh-grey-border);border-radius:5px;background:var(--oh-grey-bg);color:var(--oh-grey-text);font:inherit;padding:.35rem .5rem;color-scheme:dark}
 .oh-built-rules input[type=search],.oh-built-rule textarea{width:100%;min-width:0;border:1px solid var(--oh-grey-border);border-radius:5px;background:var(--oh-grey-bg);color:var(--oh-grey-text);font:inherit;font-size:.82rem;line-height:1.5;padding:.5rem .6rem}
 .oh-built-rule textarea{resize:vertical}
 .oh-built-rules-heading{display:flex;width:100%;gap:.5rem;align-items:baseline;padding:.5rem .1rem;border:0;border-bottom:1px solid var(--oh-grey-border);background:transparent;color:var(--oh-grey-text);font:inherit;font-size:.86rem;text-align:left;cursor:pointer}

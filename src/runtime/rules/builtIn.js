@@ -1,6 +1,6 @@
 /*! Open Historia — the rules built into the game, and what a scenario makes of them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "you can't put secret rules in my game … i want them written rules into the senario … that includes every rule" (HazePURPLEx, 2026-12-27).
-// Everything the game's own code tells the AI is listed in catalog.json, collected from the code itself (scripts/rules/build.mjs; rules.test.js keeps it
+// Everything the game's own code tells the AI is listed in catalog.js, collected from the code itself (scripts/rules/build.mjs; rules.test.js keeps it
 // complete), and stands in the Guidance column of the Scenario Designer's Rules & AI page (GameUI/BuiltInRules.jsx). What he changes there is kept in the
 // scenario, and in a game made from it, as `world.builtInRules`: a text, {"<id of a rule>":"<his words>"}, with "" for one he deleted. Whatever he leaves
 // alone isn't in it, so the game's own words can still get better. With nothing changed, what is sent is the same to the byte.
@@ -57,7 +57,7 @@ const applyOne = (text, rule, his, kept = []) => {
   return out + text.slice(from);
 };
 
-// `rules`: catalog.json's. The longest first, so that a rule inside another is his own to change as well.
+// `rules`: catalog.js's. The longest first, so that a rule inside another is his own to change as well.
 export const ruleChanges = (world, rules) => {
   const his = changesOf(world), always = (rules || []).filter((rule) => rule[RULE.fixed]).map((rule) => rule[RULE.text]);
   const inside = (text) => always.filter((one) => patternOf(text).pattern.test(one));
@@ -80,5 +80,5 @@ export const applyRules = ({ systemPrompt = "", staticPrefixEnd = null, sharedPr
 
 let catalog = null;
 // The list is as long as a book, so it is only fetched where a scenario has changed something, or where he reads it.
-export const loadCatalog = async () => (catalog ??= (await import("./catalog.json", { with: { type: "json" } })).default);
+export const loadCatalog = async () => (catalog ??= (await import("./catalog.js")).default);
 export const rulesOfWorld = async (world) => (world?.builtInRules && Object.keys(changesOf(world)).length ? ruleChanges(world, (await loadCatalog()).rules) : []);

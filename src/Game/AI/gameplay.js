@@ -206,7 +206,6 @@ import {
   JUMP_PROJECTS_RULES_HEADING,
 } from "./projectsDirective.js";
 import {
-  AI_OPEN_PER_COUNTRY_MOST,
   COST_SHARE_OF_BUDGET_MOST,
   DURATION_LEAST,
   DURATION_MOST,
@@ -348,6 +347,7 @@ import { isRobotRole, personNamed, robotNamed, robotTexting } from "../../runtim
 import { homeOf, keepsPerson, personStatRow, readPersonLines, settlePersonDrift, skipPersonBlock, withHomeSettled } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { ownWantText } from "../../runtime/wants.js";
+import { ruleNumber } from "../../runtime/rules/numbers.js";
 import { roomIn } from "../../runtime/waiting.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, normalizeCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, withMetByPlans, worksForHim } from "../../runtime/circle.js";
 import { lightLifePrompt } from "./lifeSkipText.js";
@@ -3648,7 +3648,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if ((keepsCircle(world) || keepsCharacter(world) || personalScreensOn()) && !amendRetry) {
     const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
     const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : "";
-    const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate), from, to, about: normalizeString(variables?.plannedActions), room: Math.max(0, roomIn(world, { from, to: to || addGameDays(from, 30) }) - introductionsDue(world, { from, to: to || addGameDays(from, 30) })), powerful: statsAtWork(world).onePowerful });
+    const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate), from, to, about: normalizeString(variables?.plannedActions), room: Math.max(0, roomIn(world, { from, to: to || addGameDays(from, 30) }) - introductionsDue(world, { from, to: to || addGameDays(from, 30) })), steps: ruleNumber(world, "n-steps"), powerful: statsAtWork(world).onePowerful });
     if (people) blocks.push(people);
   }
   // His ventures (runtime/ventures.js): his channels, games, apps and the rest, with the work he planned on each.
@@ -8701,6 +8701,7 @@ export const validateGeneratedWorldChanges = async (candidate, world, {
   // The engine's caps on what the world opens, counted over the board as it is
   // and what this answer has opened so far.
   const admitWorldCreate = worldProjectGate({
+    world,
     board: boardForOps,
     players: normalizeArray(players ?? [playerCountry]).map((name) => toCountryName(normalizeString(name)) || normalizeString(name)).filter(Boolean),
   });
@@ -9208,7 +9209,7 @@ export const validateGeneratedWorldChanges = async (candidate, world, {
             continue;
           }
           if (refusal) {
-            drop(path, `the project "${projectName}" was not opened — its country runs as many projects as a country may at once (${AI_OPEN_PER_COUNTRY_MOST}), or the world has opened its share this period.`, "projectCap", { name: projectName });
+            drop(path, `the project "${projectName}" was not opened — its country runs as many projects as a country may at once (${ruleNumber(world, "n-projects-each")}), or the world has opened its share this period.`, "projectCap", { name: projectName });
             continue;
           }
         }
@@ -11565,7 +11566,7 @@ const applySimulationResult = async ({
       // And his government's institutions (runtime/government.js): the period's lines filed, the planned made real, the
       // silent marked.
       const governmentBefore = worldWithImpacts.government;
-      const directGovernment = applyGovernmentOps(governmentBefore, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true, hand: governed });
+      const directGovernment = applyGovernmentOps(governmentBefore, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true, hand: governed, most: ruleNumber(worldWithImpacts, "n-bodies") });
       recordEffectsApplied ||= Boolean(directGovernment.changed);
       const state = settleGovernment(worldWithImpacts, { lines: recordLines, events: recordEvents, date: normalizeString(nextGame.gameDate), polity: governed?.countries[0] || normalizeString(baseGame?.country), player: governed ? normalizeString(baseGame?.country) : leaderOf(baseWorld, normalizeString(baseGame?.country)), hand: governed });
       worldWithImpacts = state.world;
@@ -11587,7 +11588,7 @@ const applySimulationResult = async ({
     } else if (!personalGovernment && recordLines.length) {
       // No days passed: the government's lines are filed all the same, as the circle's are above; nothing is founded or
       // marked quiet (review, 2026-12-10).
-      const filed = applyGovernmentOps(worldWithImpacts.government, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true, hand: governed });
+      const filed = applyGovernmentOps(worldWithImpacts.government, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true, hand: governed, most: ruleNumber(worldWithImpacts, "n-bodies") });
       recordEffectsApplied ||= Boolean(filed.changed);
       if (filed.changed) {
         worldWithImpacts = { ...worldWithImpacts, government: filed.government };

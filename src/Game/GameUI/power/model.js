@@ -50,6 +50,6 @@ const viewOf = (world, place, { date = "", beats = [], player = "" } = {}) => {
     carriers: people.filter((one) => one.his || one.owes).map((one) => one.name), carries: carriesLaw(world, place),
     own: place === home || directLawCountries(world, [player]).includes(place),
     wars: true, // (A unit can be designed with no war on, and nobody to send yet.)
-    listensTo: (person) => listens(person, grip),
+    listensTo: (person) => listens(person, grip, world),
   };
 };

@@ -3,6 +3,7 @@
 // ("you can't put secret rules in my game … that includes every rule", HazePURPLEx, 2026-12-27). What is kept, and how: runtime/rules/builtIn.js.
 import React, { useDeferredValue, useEffect, useState } from "react";
 import { RULE, changesOf, loadCatalog, withRule } from "../../runtime/rules/builtIn.js";
+import { NUMBERS } from "../../runtime/rules/numbers.js";
 import { uiString } from "../../runtime/translator.js";
 
 export const useBuiltInRules = () => {
@@ -14,23 +15,25 @@ export const useBuiltInRules = () => {
 export const rulesOfSection = (catalog, section) => {
   const at = new Map((catalog?.headings || []).flatMap(([key, heading], i) => (key === section ? [[i, { heading, rules: [] }]] : [])));
   for (const rule of catalog?.rules || []) at.get(rule[RULE.heading])?.rules.push(rule);
-  return [...at.values()].filter((group) => group.rules.length);
+  const groups = [...at.values()].filter((group) => group.rules.length);
+  return section === "simulationRules" && catalog ? [{ heading: "Numbers the game keeps to", rules: NUMBERS.map((one) => [one.id, -1, one.text, 0, one]) }, ...groups] : groups;
 };
 
 const Lock = () => <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v7H3V7h1Zm2 0h4V5a2 2 0 0 0-4 0v2Z" fill="currentColor" /></svg>;
 
 function Rule({ rule, his, busy, onChange }) {
-  const [id, , text, fixed] = rule, changed = typeof his === "string" && his.trim() !== text, deleted = changed && !his.trim();
+  const [id, , text, fixed, number] = rule, usual = number ? String(number.usual) : text, changed = typeof his === "string" && his.trim() !== usual, deleted = changed && !his.trim();
   const [draft, setDraft] = useState(null);
-  const keep = () => { const words = draft.trim(); onChange(id, words === text ? null : words); setDraft(null); };
+  const keep = () => { const words = draft.trim(); onChange(id, words === usual || (number && !/^\d{1,3}$/.test(words)) ? null : words); setDraft(null); };
   return <li className="oh-built-rule" data-changed={changed || undefined} data-deleted={deleted || undefined}>
-    {draft === null ? <p data-no-translate>{deleted ? text : changed ? his : text}</p>
+    {draft === null || number ? <p data-no-translate>{number ? text.replace("{n}", deleted || !changed ? usual : his.trim()) : deleted ? text : changed ? his : text}</p> : null}
+    {draft === null ? null : number ? <input type="number" min={0} max={999} aria-label={uiString("Your number for this rule")} autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} />
       : <textarea aria-label={uiString("Your words for this rule")} data-no-translate autoFocus rows={Math.min(14, Math.max(2, Math.ceil(draft.length / 80)))} value={draft} onChange={(event) => setDraft(event.target.value)} />}
     <div className="oh-built-rule-does">
       {fixed ? <span className="oh-built-rule-fixed"><Lock /> <span>Always on</span></span>
         : draft !== null ? <><button type="button" disabled={busy} onClick={keep}>Keep</button><button type="button" onClick={() => setDraft(null)}>Cancel</button></>
           : <>
-            {!deleted && <button type="button" disabled={busy} onClick={() => setDraft(changed ? his : text)}>Change</button>}
+            {!deleted && !number?.only && <button type="button" disabled={busy} onClick={() => setDraft(changed ? his : usual)}>Change</button>}
             {!deleted && <button type="button" disabled={busy} onClick={() => onChange(id, "")}>Delete</button>}
             {changed && <button type="button" disabled={busy} onClick={() => onChange(id, null)}>Put back</button>}
             {changed && <small>{deleted ? "Deleted here" : "Changed here"}</small>}

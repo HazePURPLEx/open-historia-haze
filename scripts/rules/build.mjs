@@ -1,5 +1,5 @@
 // "no secret rules … that includes every rule" (HazePURPLEx, 2026-12-27). Everything the game's own code tells the AI, collected from the code itself into
-// src/runtime/rules/catalog.json, which the Scenario Designer's Rules & AI page lists for him to read, change and delete (GameUI/BuiltInRules.jsx).
+// src/runtime/rules/catalog.js, which the Scenario Designer's Rules & AI page lists for him to read, change and delete (GameUI/BuiltInRules.jsx).
 //   node scripts/rules/build.mjs           writes the catalogue again (after any change to what the AI is told)
 //   node scripts/rules/build.mjs --check   only says whether it is up to date (src/runtime/rules/rules.test.js does the same, so no new rule can stay out of it)
 import fs from "node:fs";
@@ -13,7 +13,7 @@ import { FIXED } from "./fixed.mjs";
 import { buildGuidanceDefaults } from "../../src/Game/AI/promptGuidance.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), src = path.join(here, "../../src");
-export const CATALOG = path.join(src, "runtime/rules/catalog.json");
+export const CATALOG = path.join(src, "runtime/rules/catalog.js");
 
 // What a value put into a text is called, for him to read: {name}, {money}. Two of the same name in a line are told apart by a number.
 const nameOf = (node) => {
@@ -101,11 +101,11 @@ export const buildCatalog = () => {
   }
   return { headings, rules: [...rules.values()].map(({ id, at, text, fixed }) => (fixed ? [id, at, text, 1] : [id, at, text])) };
 };
-export const catalogText = () => { const { headings, rules } = buildCatalog(); return `{"headings":${JSON.stringify(headings)},\n"rules":[\n${rules.map((rule) => JSON.stringify(rule)).join(",\n")}\n]}\n`; };
+export const catalogText = () => { const { headings, rules } = buildCatalog(); return `// Made by scripts/rules/build.mjs: change the rule where the code says it, and run that.\nexport default {"headings":${JSON.stringify(headings)},\n"rules":[\n${rules.map((rule) => JSON.stringify(rule)).join(",\n")}\n]}\n`; };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const text = catalogText(), same = fs.existsSync(CATALOG) && fs.readFileSync(CATALOG, "utf8") === text;
   if (process.argv.includes("--check")) { console.log(same ? "The list of rules is up to date." : "The list of rules is out of date: run node scripts/rules/build.mjs"); process.exitCode = same ? 0 : 1; }
   else if (process.argv.includes("--names")) for (const file of process.argv.slice(3)) { const by = {}; for (const { parts, top, key } of textsOf(file)) if (!KEYS.test(key)) for (const line of linesOf(parts)) (by[top] ??= []).push(line); for (const top in by) console.log(`${NAMES.test(top) || NOT_SENT.has(top) ? "- " : ""}${top} ${by[top].length}: ${by[top][0].slice(0, 90)}`); }
-  else { fs.writeFileSync(CATALOG, text); console.log(`${JSON.parse(text).rules.length} rules, ${Math.round(text.length / 1000)} KB${same ? ", no change" : ""}`); }
+  else { fs.writeFileSync(CATALOG, text); console.log(`${buildCatalog().rules.length} rules, ${Math.round(text.length / 1000)} KB${same ? ", no change" : ""}`); }
 }
