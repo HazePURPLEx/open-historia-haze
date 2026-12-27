@@ -92,3 +92,10 @@ test("no deed is with, or about an affair with, anybody under 18, of no age on r
   assert.ok(deed("paragon", "bury", w).pick.some(([, name]) => name === "Harriet Penrose"));
   for (const life of LIVES) for (const none of [null, undefined]) assert.equal(lifeOf(none, life).count, 0);
 });
+test("nobody he hasn't met is offered in his three lives (B-549)", () => {
+  const w = world();
+  w.circle.people.push({ id: "c-8", name: "Ada Quill", born: "1985-01-01", group: "people" }, { id: "c-9", name: "Bea Lund", born: "1985-01-01", group: "people", met: "2016-01-02" });
+  w.household.contacts = [{ name: "Ada Quill", age: "31" }, { name: "Bea Lund", age: "31" }];
+  const names = deed("warlord", "night", w).pick.map(([, name]) => name);
+  assert.ok(!names.includes("Ada Quill")); assert.ok(names.includes("Bea Lund"));
+});
