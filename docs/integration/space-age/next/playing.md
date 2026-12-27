@@ -108,8 +108,8 @@ With `window.ohSpaceTest = true` set before Space opens, `window.ohSpace.at()` s
 
 ## Still open, worst first
 
-1. **Coming home, who leads.** With an AI that names nobody, the leaders of the day he left still lead seventeen years later. In what the AI is sent, the line about people who would have died or left office is dropped as soon as other offices are listed (`homecomingBlock`). It changes what the AI is told: the owner sees the words first.
-2. **The same note asks for his queued Actions "this period",** though they are kept for the next skip. The same rule.
+1. **Coming home, who leads.** Mended: the AI is asked who came after, since the owner's yes of 27 December ([everything-at-once.md](everything-at-once.md)). Not yet seen with a real AI.
+2. **His queued Actions when he comes home.** Mended the same way.
 3. **He can send people to the Moon but can't go himself** until he has a ship of his own. His own rockets could take him.
 4. **Spare food and fuel have no use** late in the game: only metal and medicine can be sold. A question of the economy.
 5. **After many years away** "What changed for you" lists the votes of provinces from different elections without their dates.
@@ -117,4 +117,4 @@ With `window.ohSpaceTest = true` set before Space opens, `window.ohSpace.at()` s
 7. **The Cruiser at the pirates' star** says "Waiting for you" on the day it gets there. It ends them the day after; the card should say so.
 8. **A base of six becomes a city of 100,000** the moment it is made a colony, once City Seeds is found. The card doesn't say so beforehand.
 
-Points 1 to 3 were handed to "Build space settling and ships" on 27 December: look at [job-2.md](job-2.md) before you begin on them. Everything else from the three lists of faults is mended; [small-faults.md](small-faults.md) says how.
+Everything else from the three lists of faults is mended; [small-faults.md](small-faults.md) says how.

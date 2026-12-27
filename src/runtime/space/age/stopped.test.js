@@ -181,8 +181,8 @@ test("whose terms ran out, and the votes nobody told of: off, the story is sent 
   const politicalActors = { ...base, byPolity: { ...base.byPolity, France: land("France", { headOfState: { name: "Emmanuel Macron", title: "President" }, nextElection: on("2032-05-01", "head-of-state") }), Spain: land("Spain", { nextElection: on("2031-11-01", "legislative") }) } };
   const won = (later, date) => ({ id: later, date, race: { later, kind: "country", country: "France", sides: [{ name: "En Marche!", short: "Emmanuel Macron" }] }, result: { side: "En Marche!" } });
   const more = { politicalActors, votes: [won("fr-president-2017", "2017-05-07"), won("fr-president-2022", "2022-04-24")] };
-  const off = await home(5, more), told = await home(5, more, { offices: true });
-  assert.equal(TOLD.offices, false); assert.equal(TOLD.waits, false);
+  const off = await home(5, more, { offices: false }), told = await home(5, more, { offices: true });
+  assert.equal(TOLD.offices, true); assert.equal(TOLD.waits, true); // (the owner's yes of 27 December.)
   assert.deepEqual(off.away.old, []); assert.equal(off.away.due, undefined);
   assert.deepEqual(plain(off.bundle), plain(told.bundle));
   const before = homecomingBlock(off.away), after = homecomingBlock(told.away);

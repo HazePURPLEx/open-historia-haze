@@ -2,9 +2,9 @@
 
 How the skip works, and in which files: [job-2.md](job-2.md). This page is the state on 27 December 2026. Everything ran on a pretend AI; no real one has been tried.
 
-## Waiting for the owner's yes: words for the AI
+## Words for the AI: the owner said yes on 27 December, 20:53
 
-Both are built and tested, and **off** in `TOLD` (`src/runtime/space/age/dials.js`). Off, what the AI gets is the same to the letter as before (compared on whole requests, 24 years away). To switch one on: `false` to `true`, nothing else.
+Both are built and tested, and **on** in `TOLD` (`src/runtime/space/age/dials.js`). Off, what the AI gets is the same to the letter as before (compared on whole requests, 24 years away). To switch one off: `true` to `false`, nothing else.
 
 ### `TOLD.offices`: who leads after a long time
 
