@@ -2,7 +2,7 @@
   python3 head.py sophie his-file.glb   ->  public/scene-maker/assets/people/sophie.head.bin, sophie.head-c.webp (colour), sophie.head-n.webp (slopes, and how rough)
 What has to be placed by hand for each head stands in heads.json, in the file's own measures: the middle of her left eye [x, y]; `neck`: how low it is cut and the middle of the neck [y, z];
 the corner of the mouth; the chin; an ear lobe; `iris` [x, y, how wide, how light (linear)], in halves of the distance between the eyes, and `eyes`, its colour; `middle`: how far to the side the middle of the face is, where it isn't at 0; `strands`: where thin locks that hang free are taken off; `lines`: boxes on the skin where what they left is wiped away.
-And where one needs it: `size` (1: the eyes as far apart as Sophie's); `bald` (it wears our hair); `tone` (its skin's colour, and what it should be); `slopes` (how much of Meshy's fine relief stays); `freckles`: where they stand in his picture (freckled); `fade` {"face": .., "neck": .., "skull": ..}, 0 to 1: how much of the freckles that Meshy painted itself goes (on the neck 1 unless said, as our body has none); `threads`: boxes round thin threads that hang from a torn ear; `soft`: 1 where Meshy saved the skin with hard edges (a line down the lips, steps under the nose); `ears`: how many times torn folds inside the ears are evened (10 or so); `smooth`: boxes (in halves of the distance between the eyes, both sides alike) where what Meshy modelled too deep is softened; `flat`: boxes like those, where thin ridges that Meshy modelled (stray lashes, the hairs of a brow) are laid flat; `lashes` (0: Meshy modelled none, and her lids keep their own shape when they shut); `shadow` (how much lighter the dark round her eyes gets, 0 to 1); `tint` {"iris": [red, green, blue], "lips": [...], "brows": [...]}, how many times as light, where Meshy made them duller than the picture; `makeup` {"eyes": .., "brows": .., "cheeks": ..}, 0 to 1, how much of the make-up that Meshy painted on goes; `nostrils` [x, y, how far round], where Meshy left them the colour of skin; `shaved`: how much of the warmth of the face the shadow of a shaved skull gets (0 on dark skin, which has it already); `sides` (with `nostrils`: how dark the sides of the nose are kept, 1 unless said; less for a broad nose, whose sides would get a dark line round them); `slim`: how broad a neck much broader than ours stays (0.86), or it steps in below the chin.
+And where one needs it: `size` (1: the eyes as far apart as Sophie's); `bald` (it wears our hair); `tone` (its skin's colour, and what it should be); `slopes` (how much of Meshy's fine relief stays); `freckles`: where they stand in his picture (freckled); `fade` {"face": .., "neck": .., "skull": ..}, 0 to 1: how much of the freckles that Meshy painted itself goes (on the neck 1 unless said, as our body has none); `threads`: boxes round thin threads that hang from a torn ear; `ears`: how many times torn folds inside the ears are evened (10 or so); `smooth`: boxes (in halves of the distance between the eyes, both sides alike) where what Meshy modelled too deep is softened; `flat`: boxes like those, where thin ridges that Meshy modelled (stray lashes, the hairs of a brow) are laid flat; `move`: boxes, and how far the skin in each goes (a frown lifted, the corners of a mouth); `even` (how much the blotches on temples and scalp, and the edge of a paler scalp, are evened, 0 to 1); `lashes` (0: Meshy modelled none, and her lids keep their own shape when they shut); `shadow` (how much lighter the dark round her eyes gets, 0 to 1); `tint` {"iris": [red, green, blue], "lips": [...], "brows": [...]}, how many times as light, where Meshy made them duller than the picture; `makeup` {"eyes": .., "wing": .., "brows": .., "cheeks": ..}, 0 to 1, how much of the make-up that Meshy painted on goes; `parted` (0 to 1): how much of the teeth between lips a little apart takes the dark of the line where they meet; `nostrils` [x, y, how far round], where Meshy left them the colour of skin; `shaved`: how much of the warmth of the face the shadow of a shaved skull gets (0 on dark skin, which has it already); `sides` (with `nostrils`: how dark the sides of the nose are kept, 1 unless said; less for a broad nose, whose sides would get a dark line round them); `slim`: how broad a neck much broader than ours stays (0.86), or it steps in below the chin.
 Ask Meshy for a plain top and 300k: a ribbed one takes the triangles that the face needs.
 In the .bin everything is measured in half the distance between the eyes, from the middle between them, and from the middle of the neck (z). HIS OWN MESHY FILES NEVER GO ON GITHUB; a finished head goes there when he has said yes to it."""
 import sys,os,io,json,struct; import numpy as np, cv2
@@ -21,6 +21,7 @@ def glb(path):
     A=p['attributes']; return acc(A['POSITION']).astype(float),acc(A['NORMAL']).astype(float),acc(A['TEXCOORD_0']).astype(float),acc(p['indices']).reshape(-1,3).astype(int),pic(pbr['baseColorTexture']),pic(m['normalTexture']),pic(pbr['metallicRoughnessTexture'])
 def main(key,path,*_):
     R=json.load(open(HERE+'/heads.json'))[key]; P,N,U,I,C,S,Q=glb(path); unsure=[]
+    N=creased(P,N,U,I)
     if not all(k in R for k in('skin','eye','neck','mouth','chin','lobe')):   # (what is set by hand counts first)
         from find import find; found,unsure=find(P,N,U,I,C,R.get('_look')); found['size']=round(found['size']*(.974 if R['who']=='him' else 1),3); R={'bald':True,'slopes':.4,**found,**R}; print(key,'found:',json.dumps(found)); print(key,'not sure of:',', '.join(unsure) or 'nothing')
         if R.get('picture') and 'tone' not in R: R['tone']=toned(R)
@@ -31,17 +32,19 @@ def main(key,path,*_):
     if own: P,N=straight(P,N,I,R['chin'],low,nz,ex); C,S,Q=bare(P,U,I,C,S,Q,R['chin'],low,nz,ex,R['tex']); C=specks(P,U,I,C,R['chin'],low,ex); C=shaved(P,U,I,C,R,nz,R.get('shaved',.85))
     if R.get('slim'): P,N=slimmer(P,N,I,R['slim'],ey,nz,ex)
     if R.get('fade'): C=faded(P,U,I,C,R,low,nz)
+    if R.get('even'): C=evened(P,U,I,C,R,nz)
     if R.get('shadow'): C=eased(P,U,I,C,R)
     if R.get('tint'): C=tinted(P,U,I,C,R)
     if R.get('makeup'): C=cleaned(P,U,I,C,R)
+    if R.get('parted'): C=lipsMet(P,U,I,C,R)
     if R.get('freckles') and R.get('picture'): C=freckled(P,N,U,I,C,R,nz)   # (what is set by hand has been looked at as it is)
     w=np.unique(np.round(P,5),axis=0,return_inverse=True)[1].ravel(); n=w.max()+1; V=np.zeros((n,3)); V[w]=P; NN=np.zeros((n,3)); np.add.at(NN,w,N); NN/=np.linalg.norm(NN,axis=1,keepdims=True)+1e-9; J=w[I]
-    if R.get('soft'): NN=softened(V,NN,J,R['soft'],low); N=NN[w]
     thin=np.zeros(n,bool); s=R.get('strands')
     if s:   # a lock is skin close behind skin that faces the other way
         t=cKDTree(V); on=(V[:,1]<s['below'])&(V[:,1]>low-.005)&(abs(V[:,0])>s['out'])&(V[:,2]>s['front'])
         for i in np.where(on)[0]: k=np.array(t.query_ball_point(V[i],.010)); d=V[k]-V[i]; thin[i]=((NN[k]@NN[i]<-.35)&((d@NN[i])<-.0008)).any()
         l=connected_components(coo_matrix((np.ones(len(J)*2),(np.r_[J[:,0],J[:,1]],np.r_[J[:,1],J[:,2]])),shape=(n,n)),directed=False)[1]; big=np.argsort(-np.bincount(l)); piece=l==big[1] if len(big)>1 else thin; thin|=piece if V[piece][:,1].min(initial=9)>low-.1 else False
+    if R.get('move'): V,NN=moved(V,NN,J,R['move'],ex,ey); P,N=V[w],np.where((abs(V[w]-P)>1e-7).any(1)[:,None],NN[w],N)
     if R.get('smooth'): V,NN=smoothed(V,NN,J,np.array(R['smooth']),ex,ey); P,N=V[w],np.where((abs(V[w]-P)>1e-7).any(1)[:,None],NN[w],N)
     if R.get('threads'): V,NN,on=unthreaded(V,NN,J,np.array(R['threads']),ex,ey); P,N=V[w],np.where(on[w][:,None],NN[w],N)
     if R.get('ears'): V,NN,on=evenEars(V,NN,J,R['ears'],[(R['lobe'][0])/ex,(R['lobe'][1]-ey)/ex,R['lobe'][2]/ex],ex,ey); P,N=V[w],np.where(on[w][:,None],NN[w],N)
@@ -72,6 +75,11 @@ def main(key,path,*_):
         print('nostrils:',near.sum(),'corners near,',(dark>128).sum(),'dark')
     if R.get('nostrils'): k.add('dark',dark)
     o=np.arange(len(q)); k.add('pos',q[o],'q16',4e-4); k.add('nor',np.round(nn*127).astype(np.int8)); k.add('uv',np.round(uv*65535).astype(np.uint16)); k.add('I',T,'tri'); size=k.save(OUT+f'{key}.head.bin'); print(key,len(q),'points',len(T),'triangles; bytes',size,*(os.path.getsize(OUT+f'{key}.head-{x}.webp') for x in 'cn')); print(json.dumps(k.meta)); from lids import add; add(key)
+def creased(P,N,U,I):
+    """A file that has been through Blender can have hard edges all over the skin: one point, one place in the picture, and yet turned several ways, which shows as torn edges on nose, lips and ears. There every point is turned as the skin round it is."""
+    n=len(np.unique(np.c_[np.round(P,5),np.round(U,5)],axis=0))
+    if len(P)<1.15*n: return N
+    w=np.unique(np.round(P,5),axis=0,return_inverse=True)[1].ravel(); c=P[I]; f=np.cross(c[:,1]-c[:,0],c[:,2]-c[:,0]); M=np.zeros((w.max()+1,3)); [np.add.at(M,w[I[:,k]],f) for k in range(3)]; M/=np.linalg.norm(M,axis=1,keepdims=True)+1e-12; print('hard edges evened:',len(P)-n,'points turned several ways'); return M[w]
 def straight(P,N,I,chin,low,nz,u):
     """A neck that goes over into the shoulders (or the top) before it is long enough for ours: what stands out from it at the sides, front and back is laid down along it, so that it goes straight on to the cut. Nor does it face up any more where it was about to spread out, or a line of light lies across the neck."""
     x,z=P[:,0],P[:,2]-nz; r=np.hypot(x,z); n=72; a=np.arctan2(x,z)/(2*np.pi)*n; B=np.round(a).astype(int)%n; ys=np.arange(chin+.55*u,low-.3*u,-.06*u); far=np.full((len(ys),n),np.nan); near=(P[:,1]<chin+.6*u)&(P[:,1]>low-.5*u)&(r<4*u)
@@ -127,11 +135,13 @@ def unridged(P,V,NN,N,U,I,w,C,boxes,u,ey,k=90):
     from scipy.ndimage import map_coordinates as at; on=np.zeros(len(V))
     for b in boxes: mid,half=(b[:3]+b[3:])/2,(b[3:]-b[:3])/2; on=np.maximum(on,np.clip((1-(abs(q*[1,1,1]*np.where([1,0,0],np.sign(q[:,:1])+(q[:,:1]==0),1)-mid)/half).max(1))/.3,0,1))
     on=on*on*(3-2*on); z,zx,zy=(at(A,[y,x],order=1,mode='nearest') for A in (F,gx,-gy)); X=V.copy(); X[:,2]+=(z*u-V[:,2])*on; M=np.c_[-zx,-zy,np.ones(len(V))]; M/=np.linalg.norm(M,axis=1,keepdims=True); M=NN*(1-on[:,None])+M*on[:,None]; M/=np.linalg.norm(M,axis=1,keepdims=True)+1e-9; o=on[w]>0; print('ridges laid flat on',int((on>.5).sum()),'corners'); return np.where(o[:,None],X[w],P),X,M,np.where(o[:,None],M[w],N)
-def softened(V,NN,J,much,low):
-    """Skin that Meshy saved with hard edges (each side of an edge lit on its own: a line down the lips, steps under the nose): the light goes round them, as each corner faces the way the skin about it does. `soft`: 1 all the way."""
-    X=V[J]; f=np.cross(X[:,1]-X[:,0],X[:,2]-X[:,0]); f/=np.linalg.norm(f,axis=1,keepdims=True)+1e-12; M=np.zeros_like(V)
-    for i in range(3): a,b=X[:,(i+1)%3]-X[:,i],X[:,(i+2)%3]-X[:,i]; c=(a*b).sum(1)/(np.linalg.norm(a,axis=1)*np.linalg.norm(b,axis=1)+1e-12); np.add.at(M,J[:,i],f*np.arccos(c.clip(-1,1))[:,None])
-    M=NN*(1-much)+M/(np.linalg.norm(M,axis=1,keepdims=True)+1e-12)*much; return np.where(V[:,1:2]>low,M/(np.linalg.norm(M,axis=1,keepdims=True)+1e-12),NN)
+def moved(V,NN,J,boxes,u,ey):
+    """Small changes to a face that came out harder than its picture (a frown, the corners of a mouth): `move`, each a box as in `smooth`, and how far the skin in its middle goes (out, up, forward), less and less towards its sides."""
+    q=V-[0,ey,0]; side=np.sign(q[:,0]); q[:,0]=abs(q[:,0]); q/=u; X=V.copy(); on=np.zeros(len(V))
+    for b in boxes:
+        b=np.array(b,float); mid,half=(b[:3]+b[3:6])/2,(b[3:6]-b[:3])/2; k=np.prod(np.cos(np.clip(abs(q-mid)/half,0,1)*np.pi/2)**2,1); go=k[:,None]*b[6:9]*u; go[:,0]*=side; X+=go; on=np.maximum(on,np.clip(k*20,0,1))
+    def turn(Y): c=Y[J]; f=np.cross(c[:,1]-c[:,0],c[:,2]-c[:,0]); M=np.zeros_like(Y); [np.add.at(M,J[:,i],f) for i in range(3)]; return M/(np.linalg.norm(M,axis=1,keepdims=True)+1e-12)
+    n=NN+(turn(X)-turn(V))*on[:,None]; return X,n/(np.linalg.norm(n,axis=1,keepdims=True)+1e-12)
 def smoothed(V,NN,J,boxes,u,ey):
     """What Meshy modelled too deep (veins on a temple), softened: inside the boxes the skin is drawn towards the even round of what lies about it."""
     q=V*[1,1,1]-[0,ey,0]; q[:,0]=abs(q[:,0]); q/=u; on=np.zeros(len(V))
@@ -214,6 +224,28 @@ def eased(P,U,I,C,R):
     v=q[I]; c=(abs(v[:,:,0]).max(1)<wide)&(v[:,:,1].min(1)>y0)&(v[:,:,1].max(1)<y1)&(v[:,:,2].min(1)>q[(abs(q[:,1])<.3)][:,2].max()-2.6); gain=g[((y1-q[:,1])*k).astype(int).clip(0,h-1),((q[:,0]+wide)*k).astype(int).clip(0,w-1)]; T=I[c]; G=np.ones((W,W,3),np.float32); m=np.zeros((W,W),np.uint8)
     for t,v in zip(np.round((U[T]%1.0000001*W-.5)*16).astype(np.int32),gain[T].mean(1)): cv2.fillConvexPoly(G,t,tuple(float(z) for z in v),shift=4); cv2.fillConvexPoly(m,t,255,shift=4)
     n=cv2.GaussianBlur((m>0).astype(np.float32),(0,0),2.5)[...,None]; G=np.where(n>.02,cv2.GaussianBlur(G*(m>0)[...,None],(0,0),2.5)/np.maximum(n,.02),1); print('shadow round the eyes: up to',round(float(gain.max()),2),'times as light'); return (C*G).clip(0,255).astype(np.uint8)
+def evened(P,U,I,C,R,nz):
+    """Broad blotches that Meshy laid on the temples and the scalp, and the edge where a paler scalp begins, evened: `even`, 0 (as it is) to 1 (one colour). Only their colour over a breadth of skin: pores and spots stay, and so do the eyes, the brows and the middle of the face."""
+    ex,ey=R['eye']; W=C.shape[0]; q=(P-[0,ey,nz])/ex; soft=lambda a,b,v: np.clip((v-a)/(b-a),0,1); one=np.unique(np.round(P,5),axis=0,return_inverse=True)[1].ravel(); n=one.max()+1; px=(U%1.0000001*W).astype(int).clip(0,W-1)
+    x,y,z=abs(q[:,0]),q[:,1],q[:,2]; w=np.maximum.reduce([soft(.75,1.15,y),soft(1.75,2.05,x),soft(2.6,2.,z)])*soft(R['neck'][0]/ex-ey/ex,-3.4,y); lobe=R['lobe'][0]/ex; w=w*np.maximum(soft(lobe+.02,lobe-.12,x),soft(.7,1.,y))
+    J=one[I]; E=np.r_[J[:,[0,1]],J[:,[1,2]],J[:,[2,0]]]; E=np.unique(np.r_[E,E[:,::-1]],axis=0); A=coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),shape=(n,n)).tocsr(); m=np.maximum(np.asarray(A.sum(1)).ravel(),1)[:,None]
+    c=cv2.GaussianBlur(C,(0,0),3)[px[:,1],px[:,0]].astype(float); S=np.stack([np.bincount(one,c[:,k],n)/np.bincount(one,minlength=n) for k in range(3)],1); to=np.array(R['tex'][::-1],float)
+    for _ in range(40): S=.4*S+.6*(A@S)/m
+    G=np.clip(to/np.maximum(S,1),.6,1.7)**(R['even']*np.maximum(np.bincount(one,w,n)/np.bincount(one,minlength=n),0)[:,None])
+    for _ in range(12): G=.5*G+.5*(A@G)/m
+    G=G[one]; out=np.ones((W,W,3),np.float32); on=np.zeros((W,W),np.uint8); T=I[(abs(G-1).max(1)>.004)[I].any(1)]
+    for t,v in zip(np.round((U[T]%1.0000001*W-.5)*16).astype(np.int32),G[T].mean(1)): cv2.fillConvexPoly(out,t,tuple(float(k) for k in v),shift=4); cv2.fillConvexPoly(on,t,255,shift=4)
+    k=cv2.GaussianBlur((on>0).astype(np.float32),(0,0),3)[...,None]; out=np.where(k>.02,cv2.GaussianBlur((out*(on>0)[...,None]).astype(np.float32),(0,0),3)/np.maximum(k,.02),1); print('blotches evened on',len(T),'triangles'); return (C*out).clip(0,255).astype(np.uint8)
+def lipsMet(P,U,I,C,R):
+    """Lips a little apart, with teeth painted between them: `parted` (0 to 1) is how much of what is not lip there takes the dark of the line where lips meet."""
+    ex,ey=R['eye']; W=C.shape[0]; q=P/ex-[0,ey/ex,0]; my=(R['mouth'][1]-ey)/ex; x,y=abs(q[:,0]),abs(q[:,1]-my); T=I[((x<.5)&(y<.2)&(q[:,2]>2))[I].all(1)]; m=np.zeros((W,W),np.uint8)
+    for t in np.round((U[T]%1.0000001*W-.5)*16).astype(np.int32): cv2.fillConvexPoly(m,t,255,shift=4)
+    m=cv2.dilate(m,np.ones((9,9),np.uint8)); f=C.astype(np.float32); red=(f[...,2]-f[...,1])/np.maximum(f[...,2],1); on=m>0; usual=np.median(red[on]); lip=np.median(C[on&(red>.8*usual)],0); not_=(on&(red<.75*usual)&(f[...,2]>25)).astype(np.uint8); not_=cv2.dilate(not_,np.ones((5,5),np.uint8))*on; a=cv2.GaussianBlur(not_.astype(np.float32),(0,0),1.5)[...,None]*R['parted']; print('teeth between the lips: painted on',int(not_.sum()),'points'); return (f*(1-a)+lip*np.array([.62,.58,.68])*a).clip(0,255).astype(np.uint8)
+def past(m,U,I):
+    """What is painted on one piece of the skin goes on a little past the edge of that piece in the picture, or a thin line shows where two pieces meet."""
+    W=m.shape[0]; all_=np.zeros((W,W),np.uint8)
+    for t in np.round((U[I]%1.0000001*W-.5)*16).astype(np.int32): cv2.fillConvexPoly(all_,t,255,shift=4)
+    return np.where(all_>0,m,cv2.dilate(m,np.ones((15,15),np.uint8)))
 def tinted(P,U,I,C,R):
     """Eyes or lips that Meshy made darker or duller than his picture: `tint` {"iris": [red, green, blue], "lips": [...]}, each times as light as it was. Only what has their colour, so that the white of the eye, the pupil and the skin round the mouth stay."""
     ex,ey=R['eye']; W=C.shape[0]; q=P/ex-[0,ey/ex,0]; soft=lambda a,b,v: np.clip((v-a)/(b-a),0,1); my=(R['mouth'][1]-ey)/ex; mx=R['mouth'][0]/ex; f=C.astype(np.float32); r,g,b=f[...,2],f[...,1],f[...,0]; out=f
@@ -226,20 +258,19 @@ def tinted(P,U,I,C,R):
             m=(m*soft(.80,.55,cv2.GaussianBlur((r+g+b)/3,(0,0),1.5)/light))[...,None]; on=m[...,0]>.7; print(what,'was',np.median(C[on],0)[::-1] if on.any() else None,'on',int(on.sum()),'points'); out=out*(1+(np.array(by[::-1],np.float32)-1)*m); continue
         d=np.hypot(abs(q[:,0])-.99,q[:,1]-.035)/(R['iris'][2] if brown else 1.04*R['iris'][2] if grey else .26) if what=='iris' else np.hypot(q[:,0]/(mx*1.12),(q[:,1]-my)/.62); T=I[((d<1.15)&near)[I].all(1)]; m=np.zeros((W,W),np.float32)
         for t,v in zip(np.round((U[T]%1.0000001*W-.5)*16).astype(np.int32),soft(1.1,.95,d)[T].mean(1)): cv2.fillConvexPoly(m,t,float(v),shift=4)
-        inner=np.zeros((W,W),np.uint8); [cv2.fillConvexPoly(inner,t,1,shift=4) for t in np.round((U[T]%1.0000001*W-.5)*16).astype(np.int32)]; m=np.where(inner>0,m,cv2.dilate(m,np.ones((15,15),np.uint8)))   # (over the seams of the picture, or a dark line stays along them)
-        has=(soft(.20,.40,(r-b)/np.maximum(r,1))*soft(*((10,17) if r_<28 else (22,34)),r)*soft(120,95,r) if brown else soft(150,115,(r+g+b)/3) if grey else soft(.12,.28,(b-r)/np.maximum(b,1))) if what=='iris' else np.maximum(soft(.36,.44,(r-g)/np.maximum(r,1)),soft(-.05,.02,(b-g)/np.maximum(r,1))); m=cv2.GaussianBlur(m*cv2.GaussianBlur(has,(0,0),1.5),(0,0),1.)[...,None]; on=m[...,0]>.7; print(what,'was',np.median(C[on],0)[::-1] if on.any() else None,'on',int(on.sum()),'points'); out=out*(1+(np.array(by[::-1],np.float32)-1)*m)
+        has=(soft(.20,.40,(r-b)/np.maximum(r,1))*soft(*((10,17) if r_<28 else (22,34)),r)*soft(120,95,r) if brown else soft(150,115,(r+g+b)/3) if grey else soft(.12,.28,(b-r)/np.maximum(b,1))) if what=='iris' else np.maximum(soft(.36,.44,(r-g)/np.maximum(r,1)),soft(-.05,.02,(b-g)/np.maximum(r,1))); m=cv2.GaussianBlur(past(m,U,I)*cv2.GaussianBlur(has,(0,0),1.5),(0,0),1.)[...,None]; on=m[...,0]>.7; print(what,'was',np.median(C[on],0)[::-1] if on.any() else None,'on',int(on.sum()),'points'); out=out*(1+(np.array(by[::-1],np.float32)-1)*m)
     return out.clip(0,255).astype(np.uint8)
 def cleaned(P,U,I,C,R):
-    """Make-up that Meshy painted on, softened: `makeup` {"eyes": .., "brows": .., "cheeks": ..}, each 0 (as it is) to 1 (bare skin). The line close along the lids stays, and so do the white of the eye and the iris; the cheeks lose their red, not their light."""
+    """Make-up that Meshy painted on, softened: `makeup` {"eyes": .., "wing": .., "brows": .., "cheeks": ..} (`wing`: an eyeliner drawn out past the corner of the eye), each 0 (as it is) to 1 (bare skin); `cheeks` below 0 brings back a blush that came out pale. The line close along the lids stays, and so do the white of the eye and the iris; the cheeks lose their red, not their light."""
     ex,ey=R['eye']; W=C.shape[0]; q=P/ex-[0,ey/ex,0]; x,y=abs(q[:,0]),q[:,1]; soft=lambda a,b,v: np.clip((v-a)/(b-a),0,1); near=q[:,2]>q[abs(y)<.3][:,2].max()-2.8; skin=np.array(R['tex'][::-1],np.float32); f=C.astype(np.float32); ball=np.hypot((x-1)/.47,(y-.035)/.175)
-    where={'eyes':soft(.85,1.2,ball)*soft(2.35,1.8,ball),'brows':soft(.36,.44,y)*soft(1.,.85,y)*soft(.15,.3,x)*soft(2.,1.8,x),'cheeks':soft(1.,.35,np.hypot((x-1.45)/1.15,(y+1.)/.95))}
+    where={'eyes':soft(.85,1.2,ball)*soft(2.35,1.8,ball),'wing':soft(1.3,1.44,x)*soft(1.,1.12,ball)*soft(2.05,1.95,x)*soft(-.3,-.2,y)*soft(.40,.31,y),'brows':soft(.36,.44,y)*soft(1.,.85,y)*soft(.15,.3,x)*soft(2.,1.8,x),'cheeks':soft(1.,.35,np.hypot((x-1.45)/1.15,(y+1.)/.95))}
     for what,much in R['makeup'].items():
         v=where[what]*near; T=I[(v[I].max(1)>0)&near[I].all(1)]; m=np.zeros((W,W),np.float32)
         for t,z in zip(np.round((U[T]%1.0000001*W-.5)*16).astype(np.int32),v[T].mean(1)): cv2.fillConvexPoly(m,t,float(z),shift=4)
-        m=cv2.GaussianBlur(m,(0,0),2.5)[...,None]*much
+        m=cv2.GaussianBlur(past(m,U,I),(0,0),2.5)[...,None]*much
         if what=='cheeks': s=cv2.GaussianBlur(f,(0,0),7); red=np.clip(s[...,2:]/np.maximum(s,1)/(skin[2]/skin),1,1.5); red[...,2]=1; f=f*red**m
         else: f=f*np.clip(skin/np.maximum(f,6),1,20)**m
-        print('make-up softened:',what,'on',int((m>.1).sum()),'points')
+        print('make-up softened:',what,'on',int((abs(m)>.1).sum()),'points')
     return f.clip(0,255).astype(np.uint8)
 def bodyTone(rgb):
     """The colour our own body has to have beside a picture whose skin has this one (as it is with Sophie's)."""
