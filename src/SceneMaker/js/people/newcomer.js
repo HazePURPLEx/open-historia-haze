@@ -28,8 +28,11 @@ const FAIR = ["ginger", "darkblonde", "honey", "blonde", "platinum"], LIGHT = [.
 // (Marcus's mouth comes out too large and too pale on light skin.)
 const FULL = "man-30-black-1";
 /** Whose eyes, nose, mouth and jaw a man of this family and age may have on this head. */
-const menFor = (head, part, { family, age, hairColour }) => headsToPick("him").filter((h) => h.key !== head.key && canMix("him", h.key) && (
-  !(h.key === FULL && part !== "jaw" && family !== h.family) && (part === "nose" ? true : part === "eyes" ? isOf(h, family) && !(h.lends && h.family !== family) && (!h.beard || age >= LINED) && (h.family === family || !FAIR.includes(hairColour)) : !h.beard && (part === "jaw" || (matesOf(head, part).includes(h) && !(h.lends && FAIR.includes(hairColour))) || (head.beard && !h.lends))));
+const menFor = (head, part, { family, age, hairColour }) => headsToPick("him").filter((h) => {
+  if (h.key === head.key || !canMix("him", h.key) || (h.key === FULL && part !== "jaw" && family !== h.family)) return false; const fair = FAIR.includes(hairColour), lent = h.lends && h.family !== family;
+  if (part === "nose") return true; if (part === "eyes") return isOf(h, family) && !lent && (!h.beard || age >= LINED) && (h.family === family || !fair);
+  return !h.beard && (part === "jaw" || (matesOf(head, part).includes(h) && !(h.lends && fair)) || (head.beard && !h.lends));
+});
 
 /** The heads that somebody of this family and age may have, the first of them their own. */
 export const headsFor = (who, name, { family = "", age = 29 } = {}) => {

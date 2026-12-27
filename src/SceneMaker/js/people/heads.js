@@ -98,6 +98,11 @@ export const underHead = (figure, fit) => {
         to[v * 3] = pos[p] * (1 + k); to[v * 3 + 2] = pos[p + 2] + z * k;
       } } };
 };
+/** How far out the skin that is seen is, where our own neck is `r` from its middle (`mid`, z) in the direction `a` at height `y`: less where the head's neck covers it (as `sink` has it). */
+export const slimOn = ({ cut, fade, z0, round }, a, y, r, mid) => {
+  const k = soft(cut, cut + fade * .5, y); if (!k) return r; const s = Math.sin(a), c = Math.cos(a); let to = r;
+  for (let i = 0; i < 4; i++) { const x = s * to, z = mid + c * to - z0; to = Math.min(r, to * round(Math.atan2(x, z), y) / Math.hypot(x, z)); } return r + (to - r) * k;
+};
 const UNDER = .0012;   // (metres our neck lies under the head's, where both are there)
 
 /** Where the painted eyes of a head look (`look` of its material): `x`, `y` as a face has them (lookX, lookY: -1 to 1), `near`: one over how many metres away what they look at is, as two eyes turn in to something near. In halves of the distance between the eyes, from an eyeball .39 of that wide. */
