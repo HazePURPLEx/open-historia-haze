@@ -883,7 +883,7 @@ export const applyScienceOps = (science, ops, { date = "", round = 0, public: fr
     if (fields.funding !== undefined && fundingOf(fields.funding)) fields.funding = fundingOf(fields.funding);
     // What only the space tree has (space/age/tree.js) is found there and nowhere else, whoever writes its name; one of the same name that is on
     // his own tree is a thing of its own.
-    if (["tech", "research", "steal", "discovery", "manifest"].includes(kind) && op !== "remove" && op !== "stop" && ageTechNamed(name) && !spaceTechNamed(name) && !s.tree.some((entry) => same(entry.name, name))) { notes.push(`refused: ${ageTechNamed(name).name} is found on the Space screen`); continue; }
+    if (["tech", "research", "steal", "discovery", "manifest"].includes(kind) && op !== "remove" && op !== "stop" && ageTechNamed(name)?.side === "space" && !spaceTechNamed(name) && !s.tree.some((entry) => same(entry.name, name))) { notes.push(`refused: ${ageTechNamed(name).name} is found on the Space screen`); continue; }
     // Under the tech shield nobody takes the player's technology: a theft the story wrote is refused.
     if (kind === "stolen" && s.settings.shield) { notes.push(`refused: ${fields.by || "a power"} cannot steal ${name || "a technology"} through the tech shield`); continue; }
     if (kind === "tech" && name) {

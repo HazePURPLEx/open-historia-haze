@@ -10,6 +10,8 @@ export const FIRST_LINES = Object.freeze(["Engines", "Ships", "Living", "Worlds"
 export const SPACE_LINES = Object.freeze([...FIRST_LINES, ...FURTHER_LINES]);
 export const LINES = Object.freeze([...SPACE_LINES, ...EARTH_LINES]);
 export { EARTH_LINES } from "./techsMore.js";
+// From this level on, the way to a goal goes by the Thinking Star (tree.js).
+export const FAR = 9;
 // How long one of each level takes at plain pace and standard funding, in days: set for how fast he really is (check_tree.py).
 export const DAYS = Object.freeze([225, 450, 750, 1200, 1650, 2250, 3000, 3500, 4125, 4750]);
 // What one of each level costs a year at standard funding while it is under way, in pounds.

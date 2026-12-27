@@ -13,6 +13,7 @@ import { withThe } from "../../withThe.js";
 import { clean, fold } from "../atWork.js";
 import { here, SALES } from "./aloft.js";
 import { paid, shipPart, three } from "./fleets.js";
+import { moreBy } from "./gains.js";
 import { knows } from "./knows.js";
 import { MARKET, sold } from "./market.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
@@ -23,8 +24,8 @@ export const STATION_DAYS = STATION.days;
 // What a country pays a month for so many stations of his: less for each, the more it has (market.js).
 const powerMonth = (many) => sold(many * STATION.month, "power"), stationsOf = (world, country, date = "") => ageOf(world).sells.filter((row) => row.what === "power" && here(row, country) && (!date || row.on <= date)).reduce((sum, row) => sum + row.many, 0);
 // The part of it that one row of his brings; and what so many more would, beside those it has or has coming.
-export const saleMonth = (world, one, date, all = stationsOf(world, one.country, date)) => (all ? (powerMonth(all) * one.many) / all : 0);
-export const moreMonth = (world, country, many = 1) => { const had = country ? stationsOf(world, country) : 0; return powerMonth(had + many) - powerMonth(had); };
+export const saleMonth = (world, one, date, all = stationsOf(world, one.country, date)) => (all ? (powerMonth(all) * moreBy(world, "sunPower", date) * one.many) / all : 0);
+export const moreMonth = (world, country, many = 1) => { const had = country ? stationsOf(world, country) : 0; return (powerMonth(had + many) - powerMonth(had)) * moreBy(world, "sunPower"); };
 
 // --- Pressing a button -----------------------------------------------------------------------------------------------------------------------------
 // A power station built for a country, or metal sold to it. { world, sale, cost } or { world, problem }.

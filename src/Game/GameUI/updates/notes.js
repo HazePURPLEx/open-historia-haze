@@ -81,13 +81,26 @@ const NEW_UPDATES = [
         theme: "spaceAge",
         scene: "tree",
         title: "The space age",
-        lead: "Space has a tree of its own now: 65 technologies, from your first rocket to doors across the whole galaxy. No other country is anywhere near you.",
+        lead: "Space has a tree of its own now, from your first rocket to doors across the whole galaxy, and it never comes to an end. No other country is anywhere near you.",
         sections: [
           { heading: "Pick where you're going", icon: "map", items: ["Open Space and press Research. Press the one you want, and everything it needs first is taken up by itself.", "The way to it lights up in gold, with the day you'll have it as things stand."] },
-          { heading: "Six at once", icon: "gear", items: ["Engines, ships, living, worlds, industry and stars each work on one at a time. Tick Keep every line busy and none of them ever stands still.", "Change your mind whenever you like. One you put aside keeps what's done."] },
+          { heading: "Eight at once", icon: "gear", items: ["Engines, ships, living, worlds, industry and stars each work on one at a time, and so do places and living together. Tick Keep every line busy and none of them ever stands still.", "Change your mind whenever you like. One you put aside keeps what's done."] },
           { heading: "As fast as you are", icon: "star", items: ["Your mind, your powers, your AIs and your best free laboratory all speed it up, and so do some of the finds.", "One choice sets what you spend on all of it, from nothing to full. If you can't pay for a day, it waits till you can: nothing is lost and nothing is owed."] },
+          { heading: "Worlds with secrets", icon: "eye", items: ["Press Places and people for twenty more. The seas of Titan, a dead star and the middle of the galaxy each want somebody of yours there first.", "When a line has nothing left to find it goes on in steps, for ever. Each one gives you a little more."] },
         ],
         button: "Open the way",
+      },
+      {
+        theme: "spaceAge",
+        scene: "earth",
+        title: "New on Earth",
+        lead: "Thirty things to find without leaving the ground, in medicine, energy, machines, food and land, and materials. You need nothing in space to begin.",
+        sections: [
+          { heading: "On the Science screen", icon: "gear", items: ["Open Science and press New on Earth. All five lines can work at once, beside everything you have in space.", "Each one moves something you already have: how fast you heal, what your homes and companies bring in, your robots, your soldiers, and how much a country needs you."] },
+          { heading: "Stay the age you are", icon: "heart", items: ["Find No More Ageing and you can stop growing older, and give the same to people you know.", "It is only for people who are 21 or older by what is written on their card."] },
+          { heading: "Give it away", icon: "star", items: ["Give a country anything you've found. It lives better by it, and comes to need you."] },
+        ],
+        button: "Get to work",
       },
       {
         theme: "spaceAge",

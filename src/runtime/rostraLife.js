@@ -8,6 +8,7 @@
 // Nobody's secrets are given to it: of the people he knows it has a name, an age, the work the world knows them by and
 // whether they know him. Never their title, notes, feelings or orders, where a scenario keeps what nobody may learn.
 // Plain data and rules, no React and no AI.
+import { ageNow } from "./ages.js";
 import { ageOn, normalizeCharacter } from "./character.js";
 import { playerIsPerson } from "./groups.js";
 import { homeOf, movePersonStat, personStatValue } from "./person.js";
@@ -57,7 +58,7 @@ export const ROSTRA_PEOPLE_MOST = 24;
 export const rostraPeopleOf = (world, { date = "" } = {}) => list(world?.circle?.people)
   // (Nor does somebody he only buys from abroad post about their life where everybody can read it: turf/suppliers.js.)
   .filter((person) => clean(person?.name) && person.group !== "secret" && !(person.group === "people" && supplierNamed(person.name)) && !["dead", "missing", "captured"].includes(person.status))
-  .map((person) => ({ name: clean(person.name), role: clean(person.role), where: clean(person.where), age: person.born && date ? ageOn(person.born, date) : null, knows: KNOWS[person.stage] || (person.stage === "met" || clean(person.met) ? "has met him" : "") }))
+  .map((person) => ({ name: clean(person.name), role: clean(person.role), where: clean(person.where), age: person.born && date && ageOn(person.born, date) !== null ? ageNow(person, date) : null, knows: KNOWS[person.stage] || (person.stage === "met" || clean(person.met) ? "has met him" : "") }))
   // (Nobody under 18 is given to it.)
   .filter((person) => person.age === null || person.age === undefined || person.age >= 18)
   .sort((a, b) => Number(Boolean(b.knows)) - Number(Boolean(a.knows)))

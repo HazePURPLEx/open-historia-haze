@@ -68,7 +68,7 @@ export function Trip({ world, id, date, said, when }) {
 
 // What takes him further: what is under way in the space tree, and the way to it; or, with `only`, those of it that something here needs.
 export function Further({ world, player, when, said, onTree, only = null }) {
-  const rows = ageTechs(world), left = rows.filter((one) => one.status !== "found"), going = left.filter((one) => one.status === "going"), next = left.filter((one) => one.status === "open"), shown = only ? left.filter((one) => only.includes(one.name)) : going.length ? going : next.slice(0, 3);
+  const rows = ageTechs(world).filter((one) => one.side === "space"), left = rows.filter((one) => one.status !== "found"), going = left.filter((one) => one.status === "going"), next = left.filter((one) => one.status === "open" && !one.nobody), shown = only ? left.filter((one) => only.includes(one.name)) : going.length ? going : next.slice(0, 3);
   if (only && !shown.length) return null;
   return <article>
     <small>{only ? "What it needs" : "Getting further"}</small>

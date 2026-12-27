@@ -11,6 +11,7 @@ import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { placeAt, placeName, placeSaid } from "../places.js";
 import { coloniesOf, doesOf } from "./colony.js";
 import { shipsAt } from "./fleets.js";
+import { moreBy } from "./gains.js";
 import { knows } from "./knows.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { placeOf } from "./roads.js";
@@ -56,7 +57,7 @@ export const lacksOf = (world, place, date, { ground, builders } = worksOn(world
 export const paceOf = (world, place, date) => {
   const works = worksOn(world, place, date), all = works.ground + works.builders; if (!all || !canGreen(place)) return NONE;
   const lacks = lacksOf(world, place, date, works); if (lacks.world) return NONE;
-  const day = Math.round((WORK * 4 * Math.sqrt(all / 4) * (FASTER.find(([tech]) => knows(world, tech, date))?.[1] || 1) * MILLION) / YEAR);
+  const day = Math.round((WORK * 4 * Math.sqrt(all / 4) * (FASTER.find(([tech]) => knows(world, tech, date))?.[1] || 1) * moreBy(world, "green", date) * MILLION) / YEAR);
   return lacks.bars.map((one) => (one ? 0 : day));
 };
 // Whether there is anything to show of it yet: he lives there, or something of it is found or done.

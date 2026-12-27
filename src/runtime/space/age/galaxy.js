@@ -10,6 +10,7 @@ import { clean } from "../atWork.js";
 import { pay } from "../program.js";
 import { coloniesOf } from "./standing.js";
 import { GREAT_PLACES, REGION_COUNT, REGION_WORLDS, REGIONS, regionAt } from "./galaxyShape.js";
+import { moreBy } from "./gains.js";
 import { knows } from "./knows.js";
 import { sold, shareSold } from "./market.js";
 import { runnerOf } from "./people.js";
@@ -109,7 +110,7 @@ const spread = (world, day) => {
 // What a full region brings in a month at its full price, in pounds. Looked over on the first of each month. One that somebody runs for him brings a quarter
 // more. All of them sell to the one market (market.js), so that each more brings more, and less than the one before it; the centre doubles what comes of it.
 const BRINGS = 1e10;
-const goodsOf = (one) => one.share * (one.run ? 1.25 : 1) * BRINGS, goodsOfAll = (world) => regionsOf(world).reduce((sum, one) => sum + goodsOf(one), 0), doubled = (world) => (reached(world, "centre") ? 2 : 1);
+const goodsOf = (one) => one.share * (one.run ? 1.25 : 1) * BRINGS, goodsOfAll = (world) => regionsOf(world).reduce((sum, one) => sum + goodsOf(one), 0), doubled = (world) => (reached(world, "centre") ? 2 : 1) * moreBy(world, "galaxy");
 const bringsOf = (world) => Math.round(sold(goodsOfAll(world), "galaxy") * doubled(world));
 // One region's part of that.
 export const regionBrings = (world, one) => Math.round(goodsOf(one) * shareSold(goodsOfAll(world), "galaxy") * doubled(world));

@@ -3,7 +3,7 @@
 // (GameUI/you/BodyAndLooks.jsx). It sets what he has set on the page; every other slider, his clothes and their colours stay as he has them.
 import { anybody } from "../SceneMaker/js/people/anybody.js";
 import { DEFAULT_LOOK, SHAPES } from "../SceneMaker/js/people/names.js";
-import { ageOn } from "./ages.js";
+import { ageNow } from "./ages.js";
 import { appearanceOf, CHOICES } from "./appearance.js";
 import { BUILD_SHAPES } from "./firstLook.js";
 import { madeLists } from "./makerKeep.js";
@@ -28,7 +28,7 @@ export const figureOf = (character, { shape = {}, look = {} } = {}) => {
   return { shape: nextShape, look: nextLook };
 };
 // Him as he begins where he has made nobody of himself: as Body and looks says, and the rest as his name gives it. The same man in the editor and in a scene.
-export const himAsSaid = (character, name, date = "") => figureOf(character, anybody("him", name, { age: ageOn(character?.born, date) }));
+export const himAsSaid = (character, name, date = "") => figureOf(character, anybody("him", name, { age: ageNow(character, date) }));
 // agesIn (sceneMoves.js) with him in it: `him()`, his look where he has made none.
 export const looksHere = (world, you, date) => Object.assign(agesIn(world, date), { him: () => (you && world?.character ? himAsSaid(world.character, you, date) : null) });
 // What the maker is asked to keep: { id, value }. His card there, by his name in this game, or a new one. The small picture on it and his
