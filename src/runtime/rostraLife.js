@@ -182,7 +182,7 @@ export const withRostraSettled = (world, { payload = {}, country = "", from = ""
   const notes = [];
   if (done.gained) notes.push(`${count(done.gained)} new followers`);
   if (person && Object.keys(done.users).length) {
-    const kept = normalizeVentures(next.ventures);
+    const kept = normalizeVentures(next.ventures), came = new Map(), due = new Set(unsettledPosts(feed, round).map((post) => post.id));
     const ventures = kept.ventures.map((venture) => {
       const sent = done.users[venture.id];
       if (!sent || ["idea", "building", "closed"].includes(venture.stage)) return venture;
@@ -190,10 +190,17 @@ export const withRostraSettled = (world, { payload = {}, country = "", from = ""
       const audience = Math.min(Math.max(venture.audience, reachOf(venture) || Infinity), venture.audience + Math.min(sent, Math.max(500, venture.audience)));
       const gained = audience - venture.audience;
       if (!(gained > 0)) return venture;
+      came.set(venture.id, gained / sent);
       notes.push(`${venture.name}: ${count(gained)} more from Rostra`);
       return { ...venture, audience, ...(gained >= venture.audience * 0.05 ? { momentum: "rising", buzz: Math.min(2, (Number(venture.buzz) || 0) + BUZZ) } : {}) };
     });
-    next = { ...next, ventures: { ...kept, ventures } };
+    // (A post says how many it brought who could come in, not all it sent to one that was full: BUGS.md B-583.)
+    const socialFeed = next.socialFeed.map((post) => {
+      if (!due.has(post.id) || !post.users) return post;
+      const { users, ...rest } = post, many = Math.round(users * (came.get(clean(post.ven || post.about)) || 0));
+      return many ? { ...rest, users: many } : rest;
+    });
+    next = { ...next, socialFeed, ventures: { ...kept, ventures } };
   }
   const points = done.fame[""] || 0;
   const profile = person ? personStatValue(next, PUBLIC_PROFILE) : null;
