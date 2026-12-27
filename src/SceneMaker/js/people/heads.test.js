@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack } from "./data.js"; import { Figure } from "./figure.js"; import { WHOLE_HEADS, fitHead, headMaterial, openRims, paintHead, seat, soundHead, underHead } from "./heads.js";
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack } from "./data.js"; import { Figure } from "./figure.js"; import { WHOLE_HEADS, fitHead, headMaterial, hatOn, openRims, paintHead, seat, soundHead, underHead } from "./heads.js"; import { skullOf } from "./wear.js";
 const dir = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)); globalThis.fetch = async (f) => new Response(fs.readFileSync(dir + f));
 // A head made up here (a ball on a tube, in halves of the distance between the eyes): his own change, this one doesn't.
 const made = (who) => { const pos = [], at = (y, r) => { for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; pos.push(Math.sin(a) * r, y, Math.cos(a) * r); } }; for (let y = -4.5; y <= -2.6; y += .1) at(y, 1.9); for (let y = -1.4; y <= 4; y += .3) at(y, 3); const I = []; for (let v = 0; v + 48 <= pos.length / 3; v += 24) for (let i = 0; i < 24; i++) { const j = (i + 1) % 24; I.push(v + i, v + j, v + 24 + i, v + j, v + 24 + j, v + 24 + i); } return { data: { pos: Float32Array.from(pos), I: Uint32Array.from(I), meta: { who, at: { lips: [0, -2, 4], chin: [0, -2.8, 3.6], eye: [1, 0, 3.5], lobe: [2.2, -1.1, .7] } } } }; };
@@ -30,6 +30,14 @@ test("the skull our hair is set on is the one that asking every point of it give
     for (let i = 0; i <= 5; i++) for (let j = 0; j <= 5 - i; j++) { const u = i / 5, w = j / 5, q = 1 - u - w, [x, y, z] = [0, 1, 2].map((k) => c[0][k] * u + c[1][k] * w + c[2][k] * q), d = Math.hypot(x, y, z), o = Math.round((Math.asin(y / d) / Math.PI + .5) * (ROWS - 1)) * ROUND + Math.round((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1 * ROUND) % ROUND; if (d > out[o]) out[o] = d; } }
   let seen = 0; for (let r = 1; r < ROWS - 1; r++) for (let g = 0; g < ROUND; g++) { let s = 0, w = 0, whole = true; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const v = out[(r + i) * ROUND + (g + j + ROUND) % ROUND], k = (2 - Math.abs(i)) * (2 - Math.abs(j)); if (!v) whole = false; s += k * v; w += k; } if (!whole) continue; seen++; assert.ok(Math.abs(got.skull[r * ROUND + g] - s / w) < 1e-7, `${r} ${g}`); }
   assert.ok(seen > 4000, `${seen}`);
+});
+test("a hat sits over the brows of every head, clear of the eyes, and nothing of the skull comes through it", async () => {
+  const bodies = {}; for (const who of ["her", "him"]) (bodies[who] = new Figure(await openPack(`${who}.bin`))).set({});
+  for (const { key, who, bald } of WHOLE_HEADS) {
+    const f = bodies[who], B = f.data.meta.bones, at = (n) => Array.from(f.joints.subarray(B.indexOf(n) * 6, B.indexOf(n) * 6 + 3)), fit = fitHead(f, { data: await openPack(`${key}.head.bin`) }), on = hatOn(fit, at("head"), bald), s = skullOf({ figure: on, headPoints: () => on.ids, at, bone: (n) => B.indexOf(n) });
+    const [, y, z] = on.mouth.forehead, up = y - fit.lies.eye[1]; assert.ok(up > .035 && up < .060, `${key} ${up}`); assert.ok(z > fit.lies.eye[2] - .010 && s.top > .05 && s.top < .16, `${key} ${z} ${s.top}`);
+    let out = -9; for (const i of on.ids) { const [u, v, k] = s.inn(on.pos[i * 3], on.pos[i * 3 + 1], on.pos[i * 3 + 2]), r = Math.hypot(u, v, k); if (k > .012) out = Math.max(out, r - s.reach(Math.atan2(u, v), Math.asin(k / r))); } assert.ok(out < (bald ? .0045 : .0095), `${key} ${out}`);   // (a cap is a centimetre off the skull there; hair of its own may use most of that)
+  }
 });
 for (const h of WHOLE_HEADS) test(`${h.name}: what is over her eyes when they are shut, and the colour of her neck, are skin`, async () => {
   const { shut, ring } = await openPack(`${h.key}.head.bin`); assert.equal(shut.length, 2 * 44 * 64 * 4); assert.equal(ring.length, 24 * 4);
