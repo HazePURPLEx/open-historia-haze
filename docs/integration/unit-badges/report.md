@@ -1,7 +1,8 @@
 # Unit badges: our own drawings in place of the borrowed ones
 
 **27 December 2026 · Claude (thread "Draw our own unit badges") · `claude/project-thread-o8dlil`.** Built on `try/editor` `06a4bcba8`
-(check it with `git ls-remote origin try/editor`). **Not to be joined until the owner has said yes to the picture below.**
+(check it with `git ls-remote origin try/editor`). The owner said yes to the picture
+below on 27 December 2026, 20:05 UTC.
 
 ## For the owner
 The 19 white badges on the units of a war used to come from a free icon site, game-icons.net, and the game had to credit it. They are
@@ -53,6 +54,6 @@ The picture above was drawn by the game's own counter code, at the size it has o
 **New interface strings:** none.
 
 ## Open
-- The owner's yes to the look. After it: Claude F checks, then Alpha joins it.
+- Claude F checks it, then Alpha joins it into the test version.
 - Not checked: a whole war played in the browser, and the "Rise to power" notice with the new badges. Both use the same shapes in the
   same square.
