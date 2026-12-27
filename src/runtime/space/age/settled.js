@@ -1,11 +1,13 @@
 /*! Open Historia — what stands on a world, and in which of its lands © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Several colonies and bases of his can stand on one world, each in a land of its own (lands.js), beside the bases of countries. Whoever asks for "the
 // colony there" asks here for the one in a land, or for all of them. Pure.
+import { isGameDate } from "../../gameDates.js";
 import { spaceBodyOf } from "../../markerFamily.js";
 import { SPACE_SITES } from "../../spaceSites.js";
 import { surfacePlaceOf } from "../../spaceSurface.js";
 import { baseOn, handedOver, normalizeSpace } from "../atWork.js";
 import { landsOn, landWhere, standsAt } from "./lands.js";
+import { vaultOf } from "./vault.js";
 import { coloniesOf, stageOf, STAGES } from "./standing.js";
 
 const clean = (value) => String(value ?? "").trim(), idOf = (one) => clean(one?.id) || clean(one?.name);
@@ -23,11 +25,11 @@ export const freeLands = (world, place) => { const taken = new Set(homesOn(world
 
 // Not one that is only planned, or that is gone.
 const GONE = new Set(["planned", "abandoned", "destroyed"]), HALF = new Set(["under_construction", "inactive"]);
-/** The bases countries and companies have on the Moon and Mars, and those the story built him that he doesn't run yet: [{ id, name, owner, land, lng, lat }], with `faint` on one that isn't working. */
+/** The bases countries and companies have on the Moon and Mars, and those the story built him that he doesn't run yet: [{ id, name, owner, note, from, land, lng, lat }], `from` the day it was founded, with `faint` on one that isn't working. */
 export const othersOn = (world, place) => {
   if (!SPACE_SITES[place]) return [];
   const his = new Set(normalizeSpace(world?.hisSpace).bases.map((one) => one.marker).filter(Boolean));
-  return (world?.markers || []).filter((one) => spaceBodyOf(one) === place && clean(one?.name) && !GONE.has(clean(one?.status).toLowerCase()) && !clean(one?.id).startsWith("his-space:") && !his.has(idOf(one))).map((one) => { const { lng, lat } = surfacePlaceOf(one); return { id: idOf(one), name: clean(one.name), owner: clean(one.ownerCode), land: landWhere(place, lng, lat)?.id || "", lng, lat, ...(HALF.has(clean(one.status).toLowerCase()) ? { faint: true } : {}) }; });
+  return (world?.markers || []).filter((one) => spaceBodyOf(one) === place && clean(one?.name) && !GONE.has(clean(one?.status).toLowerCase()) && !clean(one?.id).startsWith("his-space:") && !his.has(idOf(one))).map((one) => { const { lng, lat } = surfacePlaceOf(one); return { id: idOf(one), name: clean(one.name), owner: clean(one.ownerCode), note: clean(one.note), from: isGameDate(one.foundedAt) ? one.foundedAt : "", land: landWhere(place, lng, lat)?.id || "", lng, lat, ...(HALF.has(clean(one.status).toLowerCase()) ? { faint: true } : {}) }; });
 };
 // Who a land belongs to, by who is in it: he, wherever he has anybody; else whoever has the most bases there that work, the first of those with as many.
 const heldBy = (his, others) => {
@@ -43,7 +45,7 @@ export const HIS_COLOUR = "#e0b04c";
  * What is drawn on a globe on a day, a row for each of its lands: { id, name, good, near, lng, lat, edge, his, others, people, holder, colour }.
  *   his      [{ id, name, people, colony, lng, lat }], with `size` for a colony, 0 (a camp) to 5 (a homeworld), for its lights; `due` for one on its way
  *   others   othersOn's       holder  holderOf's       people  his there       colour  its holder's, "" where it is nobody's
- * What stands in no land (a base of the story's on a world with no map) has a row of its own, with no id. `colourOf(owner)`: a country's own colour.
+ * What stands in no land (a base of the story's on a world with no map, or the Vault, `vault` true and for him alone) has a row of its own, with no id. `colourOf(owner)`: a country's own colour.
  */
 export const spotsSeen = (world, place, date, { colourOf = () => "" } = {}) => {
   const own = homesOn(world, place), theirs = othersOn(world, place);
@@ -51,5 +53,6 @@ export const spotsSeen = (world, place, date, { colourOf = () => "" } = {}) => {
     const holder = heldBy(his.filter((one) => one.since <= date), others);
     return { ...land, his: his.map(({ since, land: _land, ...one }) => ({ ...one, ...(one.colony ? { size: STAGES.indexOf(stageOf(one.people)) } : {}), ...(since > date ? { due: since } : {}) })), others, people: his.reduce((sum, one) => sum + (one.since <= date ? one.people : 0), 0), holder, colour: holder.kind === "his" ? HIS_COLOUR : holder.kind ? colourOf(holder.name) : "" };
   };
-  return [...landsOn(place).map(({ beside: _beside, named: _named, ...land }) => row(land, own.filter((one) => one.land === land.id), theirs.filter((one) => one.land === land.id))), ...own.filter((one) => !one.land).map((one) => row({ id: "", name: one.name, good: "", near: "", lng: one.lng, lat: one.lat, edge: null }, [one], [])), ...theirs.filter((one) => !one.land).map((one) => row({ id: "", name: one.name, good: "", near: "", lng: one.lng, lat: one.lat, edge: null }, [], [one]))];
+  const { lng, lat, ...vault } = vaultOf(world) || {}, alone = (name, at, his, others) => row({ id: "", name, good: "", near: "", lng: at.lng, lat: at.lat, edge: null }, his, others);
+  return [...landsOn(place).map(({ beside: _beside, named: _named, ...land }) => row(land, own.filter((one) => one.land === land.id), theirs.filter((one) => one.land === land.id))), ...own.filter((one) => !one.land).map((one) => alone(one.name, one, [one], [])), ...theirs.filter((one) => !one.land).map((one) => alone(one.name, one, [], [one])), ...(vault.place === place ? [{ ...alone("The Vault", { lng, lat }, [], []), vault: true }] : [])];
 };

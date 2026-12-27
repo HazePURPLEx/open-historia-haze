@@ -40,14 +40,14 @@ export function EarthCard({ world, player, when, said, go, onTree }) {
       {space.craft.filter((one) => one.kind === "satellites").reverse().slice(0, 8).map((one) => <label className="oh-space-line" key={one.id}><span data-no-translate="">{one.name}{one.count > 1 ? ` (${one.count})` : ""}</span><select value={one.job} disabled={said.busy} onChange={(event) => { const next = event.target.value; void said.write((was) => withJob(was, one.id, next, when)); }}>{Object.entries(JOBS).map(([key, each]) => <option key={key} value={key}>{each.label}</option>)}</select></label>)}
       {story.map(({ marker }) => <label className="oh-space-line" key={idOf(marker)}><span data-no-translate="">{marker.name}</span><select value={space.jobs[idOf(marker)]?.job || ""} disabled={said.busy} onChange={(event) => { const next = event.target.value; void said.write((was) => withStoryJob(was, player, idOf(marker), next, when)); }}><option value="" disabled>Give it work</option>{Object.entries(JOBS).map(([key, each]) => <option key={key} value={key}>{each.label}</option>)}</select></label>)}
     </article>}
-    <BasesHere place="orbit" world={world} player={player} when={when} said={said} />
+    <BasesHere place="orbit" world={world} player={player} when={when} said={said} go={go} />
     <GoYourself place="orbit" world={world} when={when} said={said} />
     <NewBase place="orbit" world={world} player={player} when={when} said={said} onTree={onTree} />
     <article>
       <small>The way up</small>
       <p>{wayOf(world, date) === "ride" ? "You hire a place on other people's rockets. Research Rocketry to fly your own, from your own launch site." : wayOf(world, date) === "own" ? "Your own rockets carry ten satellites at a time. Research Reusable Rockets and a launch costs a quarter." : "Your rockets land and fly again, forty satellites at a time."}</p>
       {knows(world, "Reusable Rockets") && (space.business ? <><p>Others pay to ride on them: <b>{launchesOn(space, date) === 1 ? "1 launch" : `${launchesOn(space, date)} launches`}</b> a month now, and more as the years go by.</p><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, false, when))}>Stop carrying other people&apos;s things</button></> : <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, true, when))}>Open a launch business, {moneySaid(priceOf.business())}</button>)}
-      <button type="button" className="oh-win-quiet" onClick={() => go("")}>See what would take you further</button>
+      <button type="button" className="oh-win-quiet" onClick={() => go({ level: 2, star: "sun", place: "" })}>See what would take you further</button>
     </article>
   </>;
 }
