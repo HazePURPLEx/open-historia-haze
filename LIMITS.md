@@ -1,6 +1,6 @@
 # Limits: what the game stops, hides or refuses
 
-Alpha's order of 25 December, 20:50, from the owner's word at 20:45. Each team lists its own; **he** says what stays. Nothing on it is taken out, and nothing new is put in, before his word. The two rules he wants: adult content is always 18 or over, and the law of the country he is in is kept to there.
+Alpha's order of 25 December, 20:50, from the owner's word at 20:45. Each team lists its own; **he** says what stays. Nothing on it is taken out, and nothing new is put in, before his word. The two rules he wants: Fate content is always 18 or over, and the law of the country he is in is kept to there.
 
 ## Game (Claude G, 25 December 2026, from the code of `team/game`)
 

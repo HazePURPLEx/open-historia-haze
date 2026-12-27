@@ -453,7 +453,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-43 · P1 · Her limits hold only where his move has the same words
 - **State:** closed with B-42. The owner, 19:08: nothing to be added, "it creates arbitrary stuff then for player to have to ask if they are filming or not", and it was tried before. The word match goes; the AI plays her from her profile, which it is sent already. **Found by:** Claude B, 22 Dec 19:05, trunk `8b59cd6e`. **Confirmed by:** nobody else yet
 - **What happens:** a limit written "No filming, nothing in public" or "does not want to be tied up" is not seen in "I start filming" or "Tie her up". The AI is shown her limits as well, but the game tells it she welcomes the move and to play it as decided. And "pain" turns down "Spain".
-- **What should happen:** what she won't do is kept to in every scene ([adult-content.md](https://github.com/HazePURPLEx/open-historia-haze/blob/fix-advisor-integration/docs/agents/adult-content.md)).
+- **What should happen:** what she won't do is kept to in every scene ([fate-content.md](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/agents/fate-content.md)).
 
 ### B-44 · P1 · The check does not keep family out
 - **State:** not wanted. The owner, 19:08: a check of this kind was tried before and broke the scene screen, and the AIs refuse it themselves. The check stays at 18 and over. The policy's words stand as they are. **Found by:** Claude B, 22 Dec 19:05, trunk `8b59cd6e`. **Confirmed by:** nobody else yet
