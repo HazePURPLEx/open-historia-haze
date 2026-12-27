@@ -200,6 +200,7 @@ import {
 import { collapseRepeatedWorldContext, collapseRepeatsInsideJob, templateAlreadySays } from "./promptDedupe.js";
 import {
   PROJECT_EFFECTS_RULE,
+  boardIsEmpty,
   buildJumpProjectsDirective,
   buildJumpProjectsRules,
   JUMP_PROJECTS_RULES_HEADING,
@@ -3466,7 +3467,7 @@ const forActiveFeatures = (tool, { calm = false, life = false, orders = false, e
   const shown = withEventImpacts(withEventAudience(withoutFeaturesOff(grouped), hostingSharedGame()));
   // (And no country stats: a life-sim game keeps none.)
   // (And no country game's parts: its politics, relations and laws; at peace, its wars too: withoutCountryGame.)
-  const lived = life ? withoutCountryGame(withoutPolityStats(withLifeKinds(shown, true)), { calm, orders, elections }) : withLifeKinds(shown, false);
+  const lived = life ? withoutCountryGame(withoutPolityStats(withLifeKinds(shown, true)), { calm, orders, elections, shared: hostingSharedGame() }) : withLifeKinds(shown, false);
   return frontsOn() && !calm ? withWarFigures(withFrontOrders(lived)) : lived;
 };
 
@@ -21397,8 +21398,11 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         // its size, unless a provider has refused one (ceilingAfterRefusal, kept per payer below).
         const geminiCeiling = spending.gemini ?? (carriedSkipRules() ? true : taskMayReachGemini(skipTaskKey));
         const foldedSkipCeiling = geminiCeiling || foldedSkipCeilings.has(spending.who) ? foldedSkipCeilingFor(spending.who) : Infinity;
+        // A life at peace with nothing on the board and no Action this round: its prompt has no word on the board
+        // (lifeSkipText.js leaves an empty one out), so the function offers no field for it either.
+        const idleBoard = Boolean(state.life && segmentVariables.lifeCalm && !segmentVariables.lifeOrders) && boardIsEmpty(segmentVariables.projectsSummary);
         const fitOptions = {
-          wanted: { board: true, agentReports: dueAgentJobs.length > 0, history: true },
+          wanted: { board: !idleBoard, agentReports: dueAgentJobs.length > 0, history: true },
           historyDue: Boolean(dueHistoryJob),
           boardShown: Boolean(state.foldedPrep?.board),
           ceiling: foldedSkipCeiling,
