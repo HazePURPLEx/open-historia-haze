@@ -23,8 +23,8 @@ const HEAD = "[In space, kept by the game] ", END = "What is built, moved or fou
 const WORLD = Object.freeze({ rain: "with its first sea", green: "green", earth: "a second Earth" });
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const dayOf = (date, year) => { const [y, month, day] = date.split("-"); return `${Number(day)} ${MONTHS[Number(month) - 1]}${y === year ? "" : ` ${Number(y)}`}`; };
-// (Not told: what he finds, what countries do and ask, what he is to decide, where he is, and the small news of a month.)
-const QUIET = new Set(["found", "country", "ask", "choice", "you", "life", "launched", "added", "power"]);
+// (Only these are told: never what he finds, what countries do and ask, what he is to decide, where he is, or the small news of a month.)
+const TOLD = new Set(["world", "stage", "star", "gate", "colony", "built", "dug", "founded", "arrived", "home"]);
 
 const fit = (parts) => { for (const one of parts()) if (one.length <= LINE_MOST) return one; return ""; };
 // `to`: the days until then are still to come (a skip); without it the line looks back to `from`, the day the last one began.
@@ -34,7 +34,7 @@ export const spaceLine = (world, player, { date = "", from = date, to = "" } = {
   const fleets = fleetsOf(world).length, craft = Object.values(satellitesOn(world, date)).reduce((sum, one) => sum + one, 0);
   let after = world, since = from, until = date;
   if (isGameDate(to) && diffGameDays(date, to) > 0) { try { after = settleSpace(world, player, date, to).world; } catch { after = world; } since = from; until = to; }
-  const big = since < until ? bigFirst(after, { from: since, to: until }).filter((row) => !QUIET.has(row.what)) : [];
+  const big = since < until ? bigFirst(after, { from: since, to: until }).filter((row) => TOLD.has(row.what)) : [];
   if (!homes.length && !fleets && !craft && !big.length) return "";
   const year = until.split("-")[0], needs = new Map();
   for (const one of ageOf(world).sells.filter((each) => each.country && each.on <= date)) needs.set(one.country, one.what);

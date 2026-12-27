@@ -24,7 +24,9 @@ import { runnerOf, runnerSaid } from "./people.js";
 import { withColony, withKind, withPeople } from "./colony.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
 import { withHimAboard } from "./him.js";
+import { NOVA } from "./novaWorld.js";
 import { bestEngine, colonyAt, ENGINE_FINDS, placeOf, roadOn, starOf, whereSaid } from "./roads.js";
+import { vaultSince } from "./vault.js";
 import { withSeen } from "./starMap.js";
 
 export { fleetAt, fleetNamed, fleetsOf, fleetsOver, howMany, ORDERS, SHIP_KEYS, SHIPS, soldiersEach } from "./aloft.js";
@@ -88,7 +90,7 @@ const nextPlace = (world, { at, order }) => {
   return goal === at ? "" : goal;
 };
 const goodsOnly = (fleet) => ({ goods: fleet.order?.do === "trade" && howMany(fleet.ships) === fleet.ships.freighter });
-// How long its trade takes, there and back and in port at both ends, for one that came home on a day.
+// How long its trade takes, there and back and in port at both ends, for one that came home on a day. (The first round has as long in port as the rest.)
 const roundOf = (world, fleet, home, leaves) => {
   const from = placeOf(world, fleet.order.from), to = placeOf(world, fleet.order.to), out = roadOn(world, from, to, leaves, goodsOnly(fleet)), back = out && roadOn(world, to, from, addGameDays(out.arrives, portDays(world, fleet, to, out.arrives)), goodsOnly(fleet));
   return back ? Math.max(1, diffGameDays(home, back.arrives)) : 0;
@@ -98,7 +100,7 @@ const setOff = (world, fleet, day) => {
   if (!to) return null;
   const turn = ORDERS[fleet.order.do].round && fleet.came ? addGameDays(fleet.came, portDays(world, fleet, fleet.at, day)) : day, ready = turn > day ? turn : day, road = roadOn(world, fleet.at, to, ready, goodsOnly(fleet));
   if (!road) return null;
-  const atHome = fleet.at === placeOf(world, fleet.order.from), round = fleet.order.do === "trade" ? (atHome ? roundOf(world, fleet, fleet.came || day, ready) : fleet.round) : 0;
+  const atHome = fleet.at === placeOf(world, fleet.order.from), round = fleet.order.do === "trade" ? (atHome ? roundOf(world, fleet, fleet.came || addGameDays(ready, -portDays(world, fleet, fleet.at, day)), ready) : fleet.round) : 0;
   return { ...fleet, leg: { from: fleet.at, to, left: road.leaves, due: road.arrives, engine: road.engine }, round, ...(fleet.order.do === "carry" && atHome ? { aboard: (fleet.ships.ark || 0) * settlersEach(world, day) } : {}) };
 };
 const joined = (fleet, day) => { const here = list(fleet.joining).filter((one) => one.on <= day); return here.length ? { ...fleet, ships: here.reduce((ships, one) => added(ships, one.ships), fleet.ships), joining: fleet.joining.filter((one) => one.on > day) } : fleet; };
@@ -167,8 +169,8 @@ const withMoved = (world, day, ids = null, change = (fleet) => fleet) => {
 };
 
 // --- The yards ------------------------------------------------------------------------------------------------------------------------------------------
-// Where he can build ships on a day: the dock over the Earth, and each colony with a Shipyard. [{ at, name }].
-export const yardsOf = (world, date) => [...(knows(world, "Orbital Dock", date) ? [{ at: "earth", name: "The dock over the Earth" }] : []), ...ageOf(world).colonies.filter((one) => list(one.plots).some((plot) => plot?.what === "shipyard" && plot.on && plot.on <= date)).map((one) => ({ at: one.id, name: one.name }))];
+// Where he can build ships on a day: the dock over the Earth, each colony with a Shipyard, and the capital (nova.js). [{ at, name }].
+export const yardsOf = (world, date) => [...(knows(world, "Orbital Dock", date) ? [{ at: "earth", name: "The dock over the Earth" }] : []), ...ageOf(world).colonies.filter((one) => one.place === ageOf(world).capital?.place || list(one.plots).some((plot) => plot?.what === "shipyard" && plot.on && plot.on <= date)).map((one) => ({ at: one.id, name: one.name }))];
 const atOnce = (world, date) => (knows(world, "World Factories", date) ? 10 : 1);
 // The day all of an order is finished, with those before it in its line.
 export const yardDone = (world, id, date) => {
@@ -231,7 +233,7 @@ export const withOrder = (world, player, id, { do: what = "", from = "earth", to
   if (kind.needs && !fleet.ships[kind.needs]) return { world, problem: `There is no ${SHIPS[kind.needs].label} in it.` };
   if (kind.tech && !knows(world, kind.tech, date)) return { world, problem: `You need the ${kind.tech} first: a ship has to come down through the air.` };
   const target = kind.to === "country" ? clean(to) : kind.to ? to : "earth", goal = kind.to === "country" || !kind.to ? "earth" : placeOf(world, to), start = kind.round ? placeOf(world, from) : "";
-  if (!target || !goal) return { world, problem: kind.to === "country" ? "Choose which country." : "Choose where." };
+  if (!target || !goal || [goal, start].some((one) => one === NOVA && !vaultSince(world, date))) return { world, problem: kind.to === "country" ? "Choose which country." : "Choose where." };
   if (kind.round && (!start || start === goal)) return { world, problem: "Choose two different places." };
   if (what === "carry" && !colonyAt(world, to) && !starOf(goal)) return { world, problem: "You have no colony there yet." };
   if (what === "trade" && ![start, goal].every((place) => tradePlaces(world, date).some((key) => placeOf(world, key) === place))) return { world, problem: "Nobody of yours is there to trade with yet." };

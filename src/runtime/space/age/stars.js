@@ -4,6 +4,8 @@
 // A made one has a number after its star's name (Tau Ceti II), a real one its letter (Proxima Centauri b), so that neither passes for the other.
 // A world's key is `p:<star>:<n>`, counted outwards. places.js placeAt gives one in the shape of any other place. Knows nothing of a game. Pure.
 
+import { NOVA_STAR, NOVA_WORLD } from "./novaWorld.js";
+
 // ra in hours and dec in degrees (J2000), ly light years; `bright` and `heavy` against the Sun: nearly, and only for how warm a world is. `real`: [its
 // letter, how heavy against the Earth, the days of its year].
 const star = (name, ra, dec, ly, kind, look, bright, heavy, real = [], more = {}) => Object.freeze({ key: name.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-"), name, ra, dec, ly, kind, look, bright, heavy, real, ...more });
@@ -49,7 +51,8 @@ export const STARS = Object.freeze([
   star("55 Cancri", 8.8766, 28.331, 41.05, "orange star, with a small red one", "orange", 0.58, 0.9, [["e", 7.74, 0.7365], ["b", 255, 14.65], ["c", 51, 44.4], ["f", 48.5, 260.58], ["d", 1027, 5084]]),
   star("51 Pegasi", 22.9578, 20.769, 50.64, "star like the Sun", "yellow", 1.36, 1.06, [["b", 146, 4.23]]),
 ]);
-const BY_KEY = new Map(STARS.map((one) => [one.key, one]));
+// (And one that is on no list: novaWorld.js.)
+const BY_KEY = new Map([...STARS, NOVA_STAR].map((one) => [one.key, one]));
 export const starNamed = (key) => BY_KEY.get(key) || null;
 
 // --- Where they stand -----------------------------------------------------------------------------------------------------------------------------
@@ -82,7 +85,7 @@ const kindOf = (one, n, heavy, warm) => (heavy >= 10 ? "giant" : warm > 700 ? "l
 const sizeSaid = (heavy, giant) => (giant ? (heavy > 1500 ? "Far heavier than Jupiter" : heavy > 200 ? "About as big as Jupiter" : heavy > 60 ? "About as big as Saturn" : "About as big as Neptune") : heavy < 0.25 ? "Smaller than Mars" : heavy < 0.6 ? "Smaller than the Earth" : heavy < 1.6 ? "About as big as the Earth" : heavy < 4 ? "Half as wide again as the Earth" : "Nearly twice as wide as the Earth");
 const yearSaid = (days) => { const years = days / YEAR; return days < 1.5 ? "less than a day" : days < 400 ? `${Math.round(days)} days` : years < 1.95 ? "more than a year of ours" : `${Math.round(years)} of ours`; };
 
-const made = new Map();
+const made = new Map(), ALONE = Object.freeze([NOVA_WORLD]);
 // All round a star, the nearest to it first, each in the shape of a place (places.js) and with more:
 //   kind, says     what it is           real    astronomers know of it        warm, year     in kelvin with no air; in days
 //   good, bars     what its ground is good for (spots.js); how it is found (green.js)       roof    too small to hold air for long
@@ -90,6 +93,7 @@ const made = new Map();
 //   skin, globe    which globe its ground looks like, and which it looks like from space (Game/Space/globes.js): two for a giant, whose moon he lands on
 export const worldsRound = (key) => {
   if (made.has(key)) return made.get(key);
+  if (key === NOVA_STAR.key) return ALONE;
   const one = starNamed(key); if (!one) return [];
   const rows = one.real.map(([letter, heavy, year]) => ({ letter, heavy, year, warm: warmth(one, year) }));
   // (Many round a star with none known, one to three more round one with some, none where they were all found: further out than those astronomers see,

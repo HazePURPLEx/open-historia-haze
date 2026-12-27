@@ -8,9 +8,9 @@ static int pop(){int r=heap[0],i=heap[--hn],k=0;for(;;){int c=2*k+1;if(c>=hn)bre
 static void P(int i,float*p){float la=(90-(i/W+.5f)*180/H)*D2R,lo=((i%W+.5f)*360/W-180)*D2R;p[0]=cosf(la)*cosf(lo);p[1]=sinf(la);p[2]=cosf(la)*sinf(lo);}
 static void blur(float*a,int r,int n){while(n--){for(int y=0;y<H;y++){float la=(90-(y+.5f)*180/H)*D2R;int R=r/fmaxf(.12f,cosf(la));if(R>400)R=400;double s=0;for(int k=-R;k<=R;k++)s+=a[y*W+((k+W)%W)];for(int x=0;x<W;x++){tmp[y*W+x]=s/(2*R+1);s+=a[y*W+(x+R+1)%W]-a[y*W+(x-R+W)%W];}}
  for(int x=0;x<W;x++)for(int y=0;y<H;y++){float s=0;int c=0;for(int k=-r;k<=r;k+=2){int Y=y+k;if(Y<0||Y>=H)continue;s+=tmp[Y*W+x];c++;}a[y*W+x]=s/c;}}}
-int main(){FILE*g=fopen("h.f4","rb");fread(h,4,H*W,g);fclose(g);const float SEA=-1900;
+int main(int n_,char**v_){const float ROUGH=n_>1?atof(v_[1]):420;FILE*g=fopen("h.f4","rb");fread(h,4,H*W,g);fclose(g);const float SEA=-1900;
  #pragma omp parallel for
- for(int i=0;i<H*W;i++){float p[3];P(i,p);float n=fbm(p[0]*38,p[1]*38,p[2]*38,5)-.5f;h[i]+=n*420;}
+ for(int i=0;i<H*W;i++){float p[3];P(i,p);float n=fbm(p[0]*38,p[1]*38,p[2]*38,5)-.5f;h[i]+=n*ROUGH;}
  for(int i=0;i<H*W;i++){f[i]=h[i];to[i]=-1;if(h[i]<SEA){dn[i]=1;push(i);}}
  while(hn){int i=pop(),x=i%W,y=i/W;ord[on++]=i;for(int b=-1;b<2;b++)for(int a=-1;a<2;a++){int Y=y+b;if((!a&&!b)||Y<0||Y>=H)continue;int j=Y*W+(x+a+W)%W;if(dn[j])continue;dn[j]=1;to[j]=i;f[j]=fmaxf(h[j],f[i]+.02f);push(j);}}
  for(int i=0;i<H*W;i++){float la=(90-(i/W+.5f)*180/H)*D2R;acc[i]=cosf(la);}

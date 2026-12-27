@@ -156,6 +156,30 @@ const NEW_UPDATES = [
         ],
         button: "Look up",
       },
+      {
+        theme: "spaceAge",
+        scene: "stars",
+        title: "The near stars",
+        lead: "Forty real stars on a map of their own, where they really stand, with 175 worlds to send your ships to.",
+        sections: [
+          { heading: "Go closer", icon: "map", items: ["Find the Star Map, or an engine that can leave for a star, then open Space and press The near stars. Drag to turn it, and press a star to see its worlds.", "Real planets are where astronomers found them. The rest are ours, and the same in every game."] },
+          { heading: "Be the first there", icon: "eye", items: ["Nobody knows what a world is like until a ship of yours has been to its star. A few already have air and seas, and three of the stars have something nobody has seen up close.", "Send an Ark and its people found a colony there, on any world you choose."] },
+          { heading: "One step away", icon: "star", items: ["With Star Gates, build one ring at the Sun and one at a star, and whole fleets step through on the day they leave.", "Colonies, trade, green worlds and research all work out there as they do on Mars."] },
+        ],
+        button: "Set off",
+      },
+      {
+        theme: "spaceAge",
+        scene: "vault",
+        title: "The Vault on the Moon",
+        lead: "In Rise to Power there is a Vault under the Moon, and nobody alive knows of it but you. What it holds is faster than light.",
+        sections: [
+          { heading: "Go yourself", icon: "map", items: ["Its place is marked on your Moon, on the map and on the Space screen. A probe or a crew finds nothing there: only you do.", "You need a ship of your own that reaches the Moon."] },
+          { heading: "Bring its ring", icon: "eye", items: ["The Vault Ring opens it, and Valeria's trail leads to that. Without it the door stays shut, and waits for you.", "The day you stand there with the ring, it opens by itself."] },
+          { heading: "In a new game", icon: "star", items: ["Import Rise to Power 1.2 and start a new game to have it. Games you have already begun stay as they are.", "Everywhere else, you work out faster than light on the space tree."] },
+        ],
+        button: "To the Moon",
+      },
     ],
   },
   // GameUI/scene.jsx, GameUI/night/, runtime/circle.js, settingUp.js (docs/integration/bed-screen/).
@@ -803,7 +827,7 @@ const NEW_UPDATES = [
             "Open You: the bars, their levels and what moved each this month. Press one for its levels and what builds it.",
             "After a time skip, Your month lists every rise with its reason, and a new level is news.",
             "Your Advisor plays to your best ones, and says what would bring up one that's in your way. Tell it something no record shows, like a speech that landed, and that counts too.",
-            "To have them, import Rise to Power 1.1 and start a new game. Games you have already begun keep the stats they had.",
+            "To have them, import Rise to Power 1.2 and start a new game. Games you have already begun keep the stats they had.",
           ],
         },
       ],
@@ -1298,7 +1322,7 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // scenarios/Fate-Rise-to-Power-1.1-Scenario.zip, made by scripts/scenarios/rise-to-power.mjs.
+  // scenarios/Fate-Rise-to-Power-1.2-Scenario.zip, made by scripts/scenarios/rise-to-power.mjs.
   {
     id: "2026-12-fate-rise-to-power",
     kind: "minor",

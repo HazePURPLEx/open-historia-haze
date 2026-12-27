@@ -4,9 +4,10 @@
 //   rivers    red the rivers, green how damp the ground is
 //   clouds    red the clouds and their storms, green the thin high cloud, blue the damp ground again
 //   base      what it looks like today; `merc`: that one is in the map's own projection
-// Mars has its real ones, measured from orbit (public/mars/CREDITS.txt). Another world's are made from the skin its globe has (globes.js): the dark
+// Mars and the Moon have their real ones, measured from orbit (public/mars/CREDITS.txt, public/moon/CREDITS.txt), and Nova Prime its own, made up (docs/integration/space-age/look/nova.c). Another world's are made from the skin its globe has (globes.js): the dark
 // ground low and the bright ground high, spread as Mars's heights are, so that the same numbers bring the same amount of sea. Pure but for loadMaps.
 import { placeAt } from "../../../runtime/space/places.js";
+import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { SKIN, skinOf } from "../globes.js";
 
 export const LOWEST = -8000, STEP = 8, SEA_DRY = -9900;
@@ -27,8 +28,9 @@ const softened = (from, w, h, r) => {
   for (let x = 0; x < w; x += 1) for (let y = 0; y < h; y += 1) { let sum = 0, n = 0; for (let k = Math.max(0, y - r); k <= Math.min(h - 1, y + r); k += 1) { sum += across[k * w + x]; n += 1; } out[y * w + x] = sum / n; }
   return out;
 };
+const skinFor = (place) => placeAt(place)?.skin || SKIN_FOR[place] || place;
 export const roughMaps = (place) => {
-  const { w, h } = SKIN, { data } = skinOf(placeAt(place)?.skin || SKIN_FOR[place] || place), light = new Float32Array(w * h), heights = new Uint8ClampedArray(w * h * 4), rivers = new Uint8ClampedArray(w * h * 4), base = new Uint8ClampedArray(w * h * 4);
+  const { w, h } = SKIN, { data } = skinOf(skinFor(place)), light = new Float32Array(w * h), heights = new Uint8ClampedArray(w * h * 4), rivers = new Uint8ClampedArray(w * h * 4), base = new Uint8ClampedArray(w * h * 4);
   for (let n = 0; n < light.length; n += 1) light[n] = data[n * 3] * 0.3 + data[n * 3 + 1] * 0.59 + data[n * 3 + 2] * 0.11;
   const wide = softened(softened(light, w, h, 9), w, h, 9), near = softened(light, w, h, 1), all = near.map((one, n) => one * 0.45 + wide[n] * 1.2), rank = Uint32Array.from(all.keys()).sort((a, b) => all[a] - all[b]), metres = new Float32Array(w * h);
   // (By how much of the ball each row really is.)
@@ -46,10 +48,18 @@ const pointsOf = async (url) => {
   return { w: canvas.width, h: canvas.height, data: g.getImageData(0, 0, canvas.width, canvas.height).data };
 };
 const kept = new Map(), once = (key, make) => { if (!kept.has(key)) kept.set(key, make().catch((error) => { kept.delete(key); throw error; })); return kept.get(key); };
-const file = (name) => once(name, () => pointsOf(`${BASE}mars/${name}`));
+const file = (path) => once(path, () => pointsOf(`${BASE}${path}`));
+// The worlds that have maps of their own, under public/: heights, rivers, clouds, and what they look like today.
+export const FILES = Object.freeze({
+  mars: ["mars/heights.webp", "mars/rivers.webp", "mars/clouds.webp", "mars/mars.jpg"],
+  moon: ["moon/heights.webp", "moon/rivers.webp", "moon/clouds.webp", "moon/moon.jpg"],
+  [NOVA]: ["nova/heights.webp", "nova/rivers.webp", "nova/clouds.webp", "nova/base.webp"],
+});
+// The made ones, shared by every world that wears that skin.
+export const loadSkin = (skin) => once(`skin:${skin}`, async () => ({ ...roughMaps(skin), clouds: await file("mars/clouds.webp") }));
 // Everything of one world, fetched or made the first time it is looked at.
 export const loadMaps = (place) => once(`world:${place}`, async () => {
-  if (place !== "mars") return { ...roughMaps(place), clouds: await file("clouds.webp") };
-  const [heights, rivers, clouds, base] = await Promise.all(["heights.webp", "rivers.webp", "clouds.webp", "mars.jpg"].map(file));
-  return { heights, rivers, clouds, base: { ...base, merc: true } };
+  if (!FILES[place]) return loadSkin(skinFor(place));
+  const [heights, rivers, clouds, base] = await Promise.all(FILES[place].map((path) => file(path)));
+  return { heights, rivers, clouds, base: { ...base, merc: FILES[place][3].endsWith(".jpg") } };
 });
