@@ -160,10 +160,11 @@ test("a grown child of his is an adult on their name, and still nobody for a sce
   assert.equal(markShown(world("1990-04-01"), "Rose Smith", DATE), "adult"); assert.equal(markShown(world("2010-04-01"), "Rose Smith", DATE), "child");
   assert.deepEqual(passes(world("1990-04-01"), "Rose Smith"), NO);
 });
-test("nothing new is asked of the AI until the owner has seen the words", () => {
-  assert.equal(MARKS_ASKED, false);
+test("the AI is asked for a mark where the years aren't clear, in the words the owner said yes to and no more", () => {
+  assert.equal(MARKS_ASKED, true);
   const world = people({ name: "Olu Bright" });
-  for (const said of [ageRule(), skipAgeField(), agesAsked(world), advisorCircleBlock(world.circle, { date: DATE }), skipCircleBlock(world.circle, { date: DATE })]) assert.doesNotMatch(said, /grown:/);
-  for (const said of [ageRule(true), skipAgeField(true), agesAsked(world, true)]) assert.match(said, /grown: /);
+  for (const said of [ageRule(), skipAgeField(), agesAsked(world), advisorCircleBlock(world.circle, { date: DATE }), skipCircleBlock(world.circle, { date: DATE })]) assert.match(said, /grown: /);
+  for (const said of [ageRule(false), skipAgeField(false), agesAsked(world, false)]) assert.doesNotMatch(said, /grown:/);
+  assert.deepEqual([ageRule, skipAgeField, (marks) => agesAsked(world, marks)].map((words) => words(true).length - words(false).length), [124, 58, 53]);
   assert.deepEqual(agelessIn(people({ name: "Mara Finch", grown: "adult" }, { name: "Olu Bright" }, { name: "Ivy Lane", grown: "adult", stage: "friend" })).sort(), ["Ivy Lane", "Olu Bright"], "an adult he hardly knows is no longer asked after");
 });

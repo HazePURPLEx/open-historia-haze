@@ -6,7 +6,7 @@
 
 ## For the owner
 JAX is Ageless: nobody asks for his age, on his card, for how he looks or in a scene. Everybody else carries Adult or Child on their page, so you needn't find out anybody's date of birth. You learn their real age and birthday once you know them: they work for you, they are a friend, family or a partner (or were), or you have met them and get on well. Somebody of 17 turns Adult by themselves on their 18th birthday.
-Waiting on you: whether the AI may be told that it can write adult or child where it doesn't know the years (the words are below, switched off).
+The AI may write adult or child where it doesn't know the years, as you agreed. Nothing is waiting on you.
 
 ## What changed
 Two pieces, each a commit of its own, and one small mend after the merge (`dd3db9cfb`).
@@ -30,7 +30,7 @@ Two pieces, each a commit of its own, and one small mend after the merge (`dd3db
 - No mark and no age: asked, as before. A missing mark is never taken for Adult, and nothing is read out of words.
 
 ## The AI
-**Nothing new is sent.** The words below are written and tested but off (`MARKS_ASKED` in `circle.js`), until the owner says yes. A line that says `grown: adult` or `grown: child` is understood already.
+**Switched on, on the owner's yes** to these exact words (a decision card, 27 December, 19:40 UTC; `MARKS_ASKED` in `circle.js`). At most 235 characters more, and nothing else.
 
 - Rules for people's cards, 124 characters more: "Where it isn't clear, leave it out: the game asks him." becomes "Where the years aren't clear but it is plain which they are, write grown: adult or grown: child instead, just as truly. Where neither is clear, leave both out: the game asks him."
 - In a time skip, 58 more: "left out where it isn't clear" becomes "where only that is plain, grown: <adult or child> instead; neither where it isn't clear".
@@ -60,6 +60,8 @@ Played in a new game of Rise to Power with a pretend AI, one week and back:
 ![On a phone, and the contact card in the game's phone](phone.webp)
 
 No "0", "NaN" or empty age was seen on any of these pages or in what the AI was sent.
+
+- After switching the AI's words on: the 368 test files that touch the cards, setting up or the AI's text. Two tests held the old words and now hold the new; otherwise only the known ones and the catalog's.
 
 ## Players see
 No entry and no strings were added here, as asked; they are for whoever joins it.
