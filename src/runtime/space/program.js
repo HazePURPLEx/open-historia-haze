@@ -290,6 +290,7 @@ export const firstSteps = (world, place, date) => named(world, { kind: "crew", p
 const worthOf = (row) => (row.find ? PLACES[row.place].hard * 1.5e6 : 0) + (row.what === "home" && row.kind === "probe" ? PLACES[row.place].hard * 4e6 : 0);
 
 // --- A skip's days ---------------------------------------------------------------------------------------------------------------------------------------------------
+const daysSaid = (days) => (days === 1 ? "1 day" : `${count(days)} days`);
 const pennies = (value) => Math.round(value * 100) / 100;
 // { world, to, happened, ofAge, money: { in, out }, unpaid }: `to` the day it ended, `ofAge` what happened of the space age. The same whether the days are gone through at once or a few at a time,
 // for whoever has too little as well: it takes what he holds, down to nothing and never further, and `unpaid` is what there was nothing left for. Nothing of his stops for
@@ -311,12 +312,12 @@ export const spaceDays = function* (world, player, from, to, { round = 0, until 
   const days = diffGameDays(from, to);
   let next = holdingNow(age.world, player, held);
   const income = pennies(wallet.in / 100 - finds), out = pennies(wallet.out / 100);
-  if (income) next = withMoneyIn(next, player, { amount: income, text: `Space, ${count(days)} days`, date: to, taxable: true }).world;
+  if (income) next = withMoneyIn(next, player, { amount: income, text: `Space, ${daysSaid(days)}`, date: to, taxable: true }).world;
   if (finds) next = withMoneyIn(next, player, { amount: finds, text: "What your ships found", date: to, taxable: true }).world;
   if (wallet.spent) next = holdingNow(next, player, holdingOf(next, player) - wallet.spent);
   const research = pennies(wallet.waited / 100), keeping = pennies((wallet.out - wallet.waited) / 100);
-  if (keeping) next = withMoneyOut(next, player, { amount: keeping, text: `Keeping ${age.money.out > research ? "what you have" : "your people"} in space, ${count(days)} days`, date: to }).world;
-  if (research) next = withMoneyOut(next, player, { amount: research, text: `Space research, ${count(days)} days`, date: to }).world;
+  if (keeping) next = withMoneyOut(next, player, { amount: keeping, text: `Keeping ${age.money.out > research ? "what you have" : "your people"} in space, ${daysSaid(days)}`, date: to }).world;
+  if (research) next = withMoneyOut(next, player, { amount: research, text: `Space research, ${daysSaid(days)}`, date: to }).world;
   // What he had booked, and went up on its day: the last three, for the map to show.
   for (const row of rows.filter((one) => one.what === "launched").slice(-3)) { const space = normalizeSpace(next.hisSpace), one = [...space.craft, ...space.bases].find((each) => each.id === row.id); if (one?.from) next = goingUp(next, { id: one.id, from: one.from, date: one.left, round, player, name: one.name }); }
   return { world: put(next, () => ({}), to), to, happened: rows, ofAge: age.happened, money: { in: pennies(wallet.in / 100), out }, unpaid: pennies(wallet.short / 100) };

@@ -30,6 +30,7 @@ import { riskPct } from "./nightSums.js";
 import { hisFinishes, nightByLabel } from "./scene.js";
 import { keepsPerson } from "./person.js";
 import { sceneGate } from "./sceneGate.js";
+import { hearsHim } from "./space/age/earthWaits.js";
 import { findForm } from "./threeFormsRecords.js";
 
 export const GROWN = 18;
@@ -527,8 +528,8 @@ const trimmed = (h) => {
   return over > 0 ? { ...h, chronicle: h.chronicle.filter((entry) => !entry.own || (over -= 1) < 0) } : h;
 };
 // The world after the days from `from` to `to`, and the births in them: { world, births } as birthsDue gives them. A night is
-// looked at on the morning after it, so each is once, however the days are skipped.
-export const settleExpecting = (world, from, to) => {
+// looked at on the morning after it, so each is once, however the days are skipped. `of(mother)`: only of those, the others' days are left for another call.
+export const settleExpecting = (world, from, to, { of = () => true } = {}) => {
   let h = normalizeHousehold(world?.household);
   const end = gameDateDayNumber(to);
   const nothing = { world, births: [] };
@@ -540,7 +541,7 @@ export const settleExpecting = (world, from, to) => {
   const nights = new Map();
   if (looks) for (const night of h.log.nights) {
     const day = gameDateDayNumber(night.date);
-    if (day !== null && day >= start && day < end && isOpen(h, night)) nights.set(day, [...(nights.get(day) || []), night]);
+    if (day !== null && day >= start && day < end && of(night.name) && isOpen(h, night)) nights.set(day, [...(nights.get(day) || []), night]);
   }
   // What each has ahead of it: read again only where the records changed.
   let rows = null, kids = null, planned = null;
@@ -549,14 +550,14 @@ export const settleExpecting = (world, from, to) => {
   const plans = () => {
     if (planned === h.pregnancies) return rows;
     planned = h.pregnancies;
-    rows = h.pregnancies.flatMap((p) => { const days = stepDays(p); return days ? [{ id: p.id, days, lived: lives(p), steps: new Map(Object.entries(days).filter(([step]) => step !== "due" && step !== "late").map(([step, day]) => [day, step])), decide: decideDay(p, days.ready) }] : []; });
+    rows = h.pregnancies.flatMap((p) => { const days = of(p.mother) && stepDays(p); return days ? [{ id: p.id, days, lived: lives(p), steps: new Map(Object.entries(days).filter(([step]) => step !== "due" && step !== "late").map(([step, day]) => [day, step])), decide: decideDay(p, days.ready) }] : []; });
     return rows;
   };
   let raised = null;
   const children = () => {
     if (raised === h.children) return kids;
     raised = h.children;
-    kids = h.children.map((child) => ({ id: child.id, steps: childSteps(world, h, child).filter((step) => step.n > start && step.n <= end), decide: decideDay(child, start), child })).filter((kid) => (kid.steps.length || kid.decide < Infinity) && lives(kid.child));
+    kids = h.children.filter((child) => of(child.mother)).map((child) => ({ id: child.id, steps: childSteps(world, h, child).filter((step) => step.n > start && step.n <= end), decide: decideDay(child, start), child })).filter((kid) => (kid.steps.length || kid.decide < Infinity) && lives(kid.child));
     return kids;
   };
   // Those due by a day that has already been are born on the first day there is.
@@ -569,7 +570,7 @@ export const settleExpecting = (world, from, to) => {
         const roll = rollOf(`${foldName(name)}|${night}`, "night");
         if (roll < chanceFrom(world, h, one, night, roll)) h = { ...h, expecting: [...list(h.expecting), { mother: name, conceived: night }] };
       }
-      for (const entry of list(h.expecting)) h = waitingOn(world, h, entry, day, today());
+      for (const entry of list(h.expecting)) if (of(entry.mother)) h = waitingOn(world, h, entry, day, today());
       for (const { id, steps, days, decide, lived } of plans()) {
         // (One due today is born today, and nothing else is said of it.)
         if (day >= days.due || !lived) continue;
@@ -589,9 +590,9 @@ export const settleExpecting = (world, from, to) => {
         if (late && p.kind === "secret") h = withRow(h, "pregnancies", id, (row) => ({ ...row, kind: "lover", raisedBy: "" }));
         if (home) h = withLife(p.kind === "secret" ? withRow(h, "pregnancies", id, (row) => ({ ...row, kind: h.brides.some((bride) => same(bride.name, p.mother)) ? "Bride" : "lover", raisedBy: "" })) : h, "pregnancies", id, { lives: "you" });
       }
-      const born = birthsDue(trimmed(h), today(), { say: birthSaid(world) });
+      const others = h.pregnancies.filter((p) => !of(p.mother)), born = birthsDue(trimmed(others.length ? { ...h, pregnancies: h.pregnancies.filter((p) => of(p.mother)) } : h), today(), { say: birthSaid(world) });
       births.push(...born.births);
-      h = born.household;
+      h = others.length ? { ...born.household, pregnancies: [...others, ...born.household.pregnancies] } : born.household;
     }
     if (day > start) for (const { id, steps, decide } of children()) {
       if (day >= decide) h = decides(world, h, "children", h.children.find((row) => row.id === id), today());
@@ -730,7 +731,8 @@ export const expectingOf = (world, date, { mother = "" } = {}) => {
     mine: h.pregnancies.some(hers) && keepsPerson(world) && ageOn(world.character?.born, date) === null,
     ages: [...new Set([...h.pregnancies, ...h.children].filter((row) => hers(row) && unknown(row)).map((row) => row.mother))],
     pregnancies: h.pregnancies.filter((p) => hers(p) && lived(p) && !isDead(world, p.mother)).map((p) => {
-      const term = termOf(p), week = weekOf(p, date), days = term && isGameDate(date) ? diffGameDays(date, term.due) : null;
+      // (With the Earth stopped for him, hers stands as he left it, unless she is with him.)
+      const on = hearsHim(world, date, [p.mother]) ? date : world.hisSpace.age.stopped.since, term = termOf(p), week = weekOf(p, on), days = term && isGameDate(on) ? diffGameDays(on, term.due) : null;
       const sexes = p.life?.sexes || [];
       return {
         id: p.id, mother: p.mother, week, part: week === null ? 0 : Math.min(100, Math.round((week / 40) * 100)),

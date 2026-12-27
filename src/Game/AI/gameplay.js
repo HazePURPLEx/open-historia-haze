@@ -11810,7 +11810,7 @@ const applySimulationResult = async ({
     }
     const before = normalizeHousehold(worldWithImpacts.household);
     // Each pregnancy and child lived through the period's days, the births in them (runtime/expecting.js). No request.
-    // (Children were born on their day while he was away, whoever carried them: runtime/space/age/stopped.js.)
+    // (Children were born on their day while he was away: runtime/space/age/stopped.js withThoseLeft.)
     const lived = away ? { world: worldWithImpacts, births: [] } : settleExpecting(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
     worldWithImpacts = lived.world;
     const born = { household: normalizeHousehold(worldWithImpacts.household), births: lived.births };

@@ -12,14 +12,16 @@
 //
 // Pure, but for the time it takes.
 import { addGameDays, diffGameDays, isGameDate } from "../../gameDates.js";
+import { ageOn } from "../../ages.js";
 import { fortuneOf } from "../../character.js";
 import { isLive } from "../../commitments.js";
 import { leaderOf, samePerson } from "../../leadersChanged.js";
+import { hisSeats } from "../../races.js";
 import { beatsAfterVotes } from "../../votes.js";
 import { laterBy, withOfficesPassed, yearsOnEarth } from "./awayYears.js";
 import { AWAY } from "./dials.js";
 import { himOn } from "./him.js";
-import { monthsOn, stoppedOf, withEarthGoing } from "./stopped.js";
+import { monthsOn, stoppedOf, withEarthGoing, withThoseLeft } from "./stopped.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const pounds = (value) => { const n = Math.abs(value), at = [[1e12, "tn"], [1e9, "bn"], [1e6, "m"]].find(([size]) => n >= size); return `${value < 0 ? "-" : ""}£${at ? `${Number((n / at[0]).toPrecision(3)).toLocaleString("en-GB")}${at[1]}` : Math.round(n).toLocaleString("en-GB")}`; };
@@ -59,7 +61,7 @@ export const readyForHome = async (bundle, { beats = [], land = null } = {}, { r
   const queued = list(bundle.actions).filter((action) => action?.status === "planned");
   return {
     // (His Actions are for the days after he is back: they stay queued just as he wrote them, for his next skip.)
-    bundle: { ...bundle, actions: list(bundle.actions).filter((action) => !queued.includes(action)), game: { ...game, gameDate: from, ...(Object.keys(over).length ? { scriptedEventState: { ...fired, ...over } } : {}) }, world: withoutSpaceTurns(waited(ran.world, since, days)) },
+    bundle: { ...bundle, actions: list(bundle.actions).filter((action) => !queued.includes(action)), game: { ...game, gameDate: from, ...(Object.keys(over).length ? { scriptedEventState: { ...fired, ...over } } : {}) }, world: withThoseLeft(withoutSpaceTurns(waited(ran.world, since, days)), to) },
     away: { since, to, from, game, world, actions: bundle.actions, events: ran.events, passed: passed.map(({ date, title }) => ({ date, title: clean(title) })), held: ran.held, old: ran.old, waits: queued.length },
   };
 };
@@ -97,30 +99,47 @@ export const homecomingBlock = (away, { most = AWAY.most } = {}) => {
 // The Earth goes round again, and an office nobody was named for is empty rather than kept by somebody past the age.
 export const withHome = (world, away) => withEarthGoing(withOfficesPassed(world, away.old));
 
-const LEADERS = 8, VOTES = 12, CALENDAR = 12, BIRTHS = 6, PLANS = 4;
+const LEADERS = 8, VOTES = 12, CALENDAR = 12, BIRTHS = 6, PLANS = 4, CHILDREN = 8, PAID = 4, SEATS = 3;
 const lastOf = (rows, most, more) => (rows.length > most ? [...rows.slice(-most), `${more} ${many(rows.length - most, "more", "more")} before them.`] : rows);
 const year = (date) => String(date).slice(0, 4);
 const leads = (world, country) => leaderOf(world, country);
 const scoreOf = (world, country) => Number(world?.powerStatus?.byPolity?.[country]?.score) || 0;
-// The page "While you were away": { since, to, parts: [{ title, lines }] }, kept with the turn's "What changed" (whatChanged.js).
+const fold = (value) => clean(value).toLowerCase();
+const agedSaid = (years) => (years > 0 ? `${years} now` : "not one yet");
+// His children who are about, with how old each is on a day, the eldest first.
+const childrenOn = (world, date) => { const died = new Set(list(world.circle?.people).filter((one) => one?.status === "dead").map((one) => fold(one.name))); return list(world.household?.children).filter((child) => isGameDate(child?.born) && child.born <= date && !died.has(fold(child.name))).sort((a, b) => (a.born < b.born ? -1 : 1)).map((child) => ({ ...child, years: ageOn(child.born, date) ?? 0 })); };
+// What he paid by the month and has paid off, or came to its end: { said }.
+const paidOff = (before, after, since, to) => {
+  const now = new Map(list(after.character?.possessions).map((one) => [one?.id, one]));
+  return [
+    ...list(before.character?.possessions).filter((one) => one?.owed > 0 && now.has(one.id) && !(now.get(one.id).owed > 0)).map((one) => `What you owed on ${one.name} is paid off.`),
+    ...list(before.character?.regular).filter((one) => one?.kind === "cost" && isGameDate(one.until) && one.until > since && one.until <= to).map((one) => `${one.name}: the last of it was paid on ${daySaid(one.until)}.`),
+  ].slice(0, PAID);
+};
+// The page "While you were away": { since, to, parts: [{ title, lines }] }, kept with the turn's "What changed" (whatChanged.js). His own news first, those
+// born at the top of it; then who leads, how they voted, and the rest of the world.
 export const awayPage = (away, after) => {
-  const { since, to, game, world: before, events, passed, held, waits } = away, home = clean(before.person?.home), had = fortuneOf(before, game.country), has = fortuneOf(after, game.country), parts = [];
+  const { since, to, game, world: before, events, passed, held, waits } = away, home = clean(before.person?.home), has = fortuneOf(after, game.country), parts = [];
   const add = (title, lines) => { if (lines.length) parts.push({ title, lines: lines.map(clean) }); };
-  add("Votes and governments", lastOf(events.filter((event) => event.title && isGameDate(event.date)).map((event) => `${year(event.date)}: ${clean(event.title)}`), VOTES, "And"));
-  const countries = Object.keys(before.politicalActors?.byPolity || {}).filter((country) => { const then = leads(before, country).name; return then && !samePerson(then, leads(after, country).name); })
-    .sort((a, b) => (b === home) - (a === home) || scoreOf(before, b) - scoreOf(before, a) || (a < b ? -1 : 1));
-  add("Who leads now", [...countries.slice(0, LEADERS).map((country) => { const { name } = leads(after, country), then = leads(before, country).name; return name ? `${country}: ${name}, after ${then}` : `${country}: ${then} has left office. Nobody is named yet`; }),
-    ...(countries.length > LEADERS ? [`And somebody new leads ${many(countries.length - LEADERS, "other country", "other countries")}.`] : [])]);
-  const born = list(after.household?.children).filter((child) => isGameDate(child.born) && child.born > since && child.born <= to);
-  add("Born while you were away", [...born.slice(0, BIRTHS).map((child) => `${child.name || "A child"}, on ${daySaid(child.born)}${child.mother ? `, to ${child.mother}` : ""}`), ...(born.length > BIRTHS ? [`And ${born.length - BIRTHS} more. They are all on your People screen.`] : [])]);
-  add("What happened, as in real life", lastOf(passed.map((one) => `${year(one.date)}: ${one.title}`), CALENDAR, "And"));
-  const days = new Map(list(before.schedule?.plans).map((plan) => [plan?.id, plan?.date])), plans = list(after.schedule?.plans).filter((plan) => plan?.status === "planned" && days.has(plan.id) && days.get(plan.id) !== plan.date);
+  const children = childrenOn(after, to), born = children.filter((child) => child.born > since), older = children.filter((child) => child.born <= since);
+  add("Born while you were away", [...born.slice(0, BIRTHS).map((child) => `${child.name || "A child"}, on ${daySaid(child.born)}${child.mother ? `, to ${child.mother}` : ""}: ${agedSaid(child.years)}`), ...(born.length > BIRTHS ? [`And ${born.length - BIRTHS} more. They are all on your People screen.`] : [])]);
+  // (What he held the day he stopped the Earth: what space has brought him since is in what he has now.)
+  const had = stoppedOf(before)?.had ?? null, seats = hisSeats(before).filter((seat) => hisSeats(after).some((one) => one.id === seat.id)), days = new Map(list(before.schedule?.plans).map((plan) => [plan?.id, plan?.date])), plans = list(after.schedule?.plans).filter((plan) => plan?.status === "planned" && days.has(plan.id) && days.get(plan.id) !== plan.date);
   add("Your own", [
-    ...(had !== null && has !== null ? [`Your pay came in, and your bills and taxes went out, for all those days at once${had === has ? "" : `: you had ${pounds(had)} before that, and have ${pounds(has)} now`}.`] : []),
+    ...(older.length ? [`Your children: ${older.slice(0, CHILDREN).map((child) => `${child.name || "one with no name yet"} is ${agedSaid(child.years)}`).join(", ")}${older.length > CHILDREN ? `, and ${older.length - CHILDREN} more` : ""}.`] : []),
+    ...(has !== null ? [`Your pay came in, and your bills and taxes went out, for all those days at once.${had === null ? "" : ` You had ${pounds(had)} the day you stopped the Earth, and have ${pounds(has)} now${stoppedOf(before) && to > since ? ", with what space brought you" : ""}.`}`] : []),
+    ...paidOff(before, after, since, to),
+    ...seats.slice(0, SEATS).map((seat) => `You are still ${seat.title}.`),
     `Nothing went against you${[held.led.length ? held.led.join(", ") : "", held.wars ? many(held.wars, "war of yours", "wars of yours") : "", held.votes.length ? many(held.votes.length, "vote of yours", "votes of yours") : ""].filter(Boolean).reduce((said, one, at, all) => `${said}${at ? (at === all.length - 1 ? " and " : ", ") : ": "}${one}`, "")}${held.led.length || held.wars || held.votes.length ? " waited for you." : "."}`,
     ...plans.slice(0, PLANS).map((plan) => `${plan.what} waited for you: it is on ${daySaid(plan.date)} now.`),
     ...(plans.length > PLANS ? [`And ${many(plans.length - PLANS, "other plan", "other plans")} of yours waited as well.`] : []),
     ...(waits ? [`${many(waits, "Action of yours is", "Actions of yours are")} still queued, for your next skip.`] : []),
   ]);
+  const countries = Object.keys(before.politicalActors?.byPolity || {}).filter((country) => { const then = leads(before, country).name; return then && !samePerson(then, leads(after, country).name); })
+    .sort((a, b) => (b === home) - (a === home) || scoreOf(before, b) - scoreOf(before, a) || (a < b ? -1 : 1));
+  add("Who leads now", [...countries.slice(0, LEADERS).map((country) => { const { name } = leads(after, country), then = leads(before, country).name; return name ? `${country}: ${name}, after ${then}` : `${country}: ${then} has left office. Nobody is named yet`; }),
+    ...(countries.length > LEADERS ? [`And somebody new leads ${many(countries.length - LEADERS, "other country", "other countries")}.`] : [])]);
+  add("Votes and governments", lastOf(events.filter((event) => event.title && isGameDate(event.date)).map((event) => `${year(event.date)}: ${clean(event.title)}`), VOTES, "And"));
+  add("What happened, as in real life", lastOf(passed.map((one) => `${year(one.date)}: ${one.title}`), CALENDAR, "And"));
   return { since, to, parts };
 };

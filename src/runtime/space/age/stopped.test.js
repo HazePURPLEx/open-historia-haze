@@ -1,6 +1,8 @@
 /*! Open Historia — the Earth stopped: skips of space only, what waits, and coming home © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { fortuneOf } from "../../character.js";
+import { expectingOf } from "../../expecting.js";
 import { diffGameDays } from "../../gameDates.js";
 import { normalizeHousehold } from "../../household.js";
 import { awayPageOn, whatChangedOn, withSpaceChanged } from "../../whatChanged.js";
@@ -34,7 +36,7 @@ test("he stops it only once he is up there, and only that is kept of it", () => 
   assert.match(cantStop(world(), DAY), /Go up there/);
   const { date, world: at } = up(), next = withEarthStopped(at, { date, round: 4 }).world;
   assert.equal(cantStop(at, date), "");
-  assert.deepEqual(stoppedOf(next), { since: date, round: 4 });
+  assert.deepEqual(stoppedOf(next), { since: date, round: 4, with: ["Mia Reed"] });
   assert.equal(isEarthStopped(at), false);
   assert.match(withEarthStopped(next, { date }).problem, /already/);
   // Started again, the game is what it was to the byte.
@@ -95,18 +97,29 @@ test("it ends early for what needs him at once, and for nothing else", () => {
   assert.equal(settleSpaceOnly(asked({ stops: true }), ME, on, to).to, to);
 });
 
-test("a child is born on the day, whoever carries it, and never twice", () => {
+test("a child of whoever is with him is born on its day, and one on the Earth is told of when he is back, on its own day too", async () => {
   const pregnancies = ["Mia Reed", "Ana Cole"].map((mother) => ({ id: `preg-${mother}`, mother, kind: "lover", conceived: "2030-02-01", due: "2030-11-08" }));
-  const { date, world: at } = stopped({ household: normalizeHousehold({ lovers: [{ name: "Mia Reed" }, { name: "Ana Cole" }], settings: { begins: "let" }, pregnancies }) }), to = monthsOn(date, 12);
-  const once = settleSpaceOnly(at, ME, date, to), again = settleSpaceOnly(once.world, ME, to, monthsOn(to, 12));
-  assert.deepEqual(once.births.map((one) => one.mother).sort(), ["Ana Cole", "Mia Reed"]);
-  assert.equal(again.births.length, 0);
-  assert.equal(again.world.household.children.length, once.world.household.children.length);
-  const told = withSpaceChanged(at, once.world, { from: date, to, round: 5, births: once.births.filter((one) => one.mother === "Mia Reed") });
-  const family = whatChangedOn(told, to).find((part) => part.system === "family");
-  assert.equal(family.lines.length, 1);
-  assert.match(family.lines[0], /Mia Reed/);
+  const { date, world: at } = stopped({ politicalActors: politics(), household: normalizeHousehold({ lovers: [{ name: "Mia Reed" }, { name: "Ana Cole" }], settings: { begins: "let" }, pregnancies }) }), to = monthsOn(date, 12);
+  const once = settleSpaceOnly(at, ME, date, to), again = settleSpaceOnly(once.world, ME, to, monthsOn(to, 12)), mothers = (one) => one.household.children.map(({ mother }) => mother).sort();
+  assert.deepEqual(once.births.map((one) => one.mother), ["Mia Reed"]); assert.equal(again.births.length, 0); assert.deepEqual(mothers(again.world), ["Mia Reed"]);
+  assert.deepEqual(again.world.household.pregnancies.map(({ mother }) => mother), ["Ana Cole"]);
+  const [hers] = expectingOf(again.world, again.to).pregnancies; if (hers) assert.ok(hers.days > 0, "she stands as he left her");
+  const told = withSpaceChanged(at, once.world, { from: date, to, round: 5, births: once.births }), family = whatChangedOn(told, to).find((part) => part.system === "family");
+  assert.equal(family.lines.length, 1); assert.match(family.lines[0], /Mia Reed/);
   assert.ok((whatChangedOn(told, to).find((part) => part.system === "space")?.lines.length || 0) <= AWAY.lines);
+  const { bundle, away } = await readyForHome({ game: { country: ME, gameDate: again.to, round: 9 }, world: again.world, actions: [], events: [], chats: [] });
+  assert.deepEqual(mothers(bundle.world), ["Ana Cole", "Mia Reed"]); assert.deepEqual(bundle.world.household.children.map(({ born }) => born), ["2030-11-08", "2030-11-08"]); assert.equal(bundle.world.household.pregnancies.length, 0);
+  assert.match(awayPage(away, withHome(bundle.world, away)).parts[0].lines.join(" "), /to Ana Cole: 1 now/);
+});
+
+test("the page on coming home has his own news first, from the day he stopped the Earth", async () => {
+  const { date, world: at } = up({ politicalActors: politics(), household: normalizeHousehold({ children: [{ id: "c", name: "Leo", mother: "Ana Cole", born: "2028-06-10" }] }) });
+  const could = { ...at, person: { ...at.person, stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { ...at.person.values, fortune: 2e9 } }, character: { ...at.character, regular: [{ id: "r", name: "Business loan", kind: "cost", amount: 2500, every: "month", from: "2029-01-01", until: monthsOn(date, 5) }], possessions: [{ id: "h", name: "The house", value: 9, quantity: 1, owed: 5 }] } };
+  const had = fortuneOf(could, ME), start = withEarthStopped(could, { date, round: 4, player: ME }).world, to = monthsOn(date, 36), later = settleSpaceOnly(start, ME, date, to).world;
+  assert.equal(had, 2e9); assert.equal(stoppedOf(later).had, had);
+  const { bundle, away } = await readyForHome({ game: { country: ME, gameDate: to, round: 9 }, world: later, actions: [], events: [], chats: [] }), after = withHome({ ...bundle.world, character: { ...bundle.world.character, possessions: [{ id: "h", name: "The house", value: 9, quantity: 1 }] } }, away);
+  const [first] = awayPage({ ...away, passed: [{ date: "2031-01-01", title: "A comet" }] }, after).parts, said = first.lines.join(" ");
+  assert.equal(first.title, "Your own"); assert.match(said, /Leo is \d now/); assert.match(said, /Business loan: the last of it was paid on/); assert.match(said, /What you owed on The house is paid off/); assert.match(said, /You had £2bn the day you stopped the Earth/);
 });
 
 test("home is reached by the day it takes, or at once where he is home", () => {

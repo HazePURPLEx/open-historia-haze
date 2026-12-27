@@ -1,11 +1,12 @@
 /*! Open Historia — the Earth stopped, while he works in space for as long as he likes © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // He is up there himself and stops the Earth. From then on only space moves: a skip there is `settleSpaceOnly`, no request to the AI and nothing of the
-// Earth's, except that a child due is born on its day, whoever carries it. When he starts it again the Earth is caught up in one skip, from the day he
+// Earth's, except that a child of somebody who is with him is born on its day (those on the Earth he hears of when he is back). When he starts it again the Earth is caught up in one skip, from the day he
 // stopped it to the day it is by then (awayYears.js, awayTold.js; Game/AI/spaceSkip.js writes them all).
 //
-//   age.stopped   { since: the day he stopped it, round }, and nothing else is kept
+//   age.stopped   { since: the day he stopped it, round, with: who was up there with him, had: what he held that day }, and nothing else is kept
 //
 // While it stands, program.js never settles a day of space twice. Pure.
+import { fortuneOf } from "../../character.js";
 import { isGameDate } from "../../gameDates.js";
 import { settleExpecting } from "../../expecting.js";
 import { withSameMap } from "../../polityIdentity.js";
@@ -28,10 +29,14 @@ export const cantStop = (world, date) => {
   const now = himOn(world, date);
   return !now || now.state === "waiting" ? "Go up there yourself first." : now.state !== "there" ? "Wait until you are there." : "";
 };
-export const withEarthStopped = (world, { date, round = 1 }) => {
-  const problem = cantStop(world, date);
-  return problem ? { world, problem } : { world: withAgeOn(world, date, () => ({ stopped: { since: date, round } })) };
+export const withEarthStopped = (world, { date, round = 1, player = "" }) => {
+  const problem = cantStop(world, date), had = player ? fortuneOf(world, player) : null;
+  return problem ? { world, problem } : { world: withAgeOn(world, date, () => ({ stopped: { since: date, round, with: (himOn(world, date)?.with || []).map((one) => one.name), ...(Number.isFinite(had) ? { had } : {}) } })) };
 };
+// Whether somebody, by name, was up there with him as he stopped it, and so lives on with him; null while it goes round.
+const nearHim = (world) => { const near = stoppedOf(world)?.with.map((name) => name.trim().toLowerCase()); return near ? (name) => near.includes(String(name ?? "").trim().toLowerCase()) : null; };
+// The days of whoever stayed on the Earth, from the one he stopped it on: their children are born, and grow. Once, as he starts it again.
+export const withThoseLeft = (world, to) => { const near = nearHim(world); return near ? settleExpecting(world, stoppedOf(world).since, to, { of: (name) => !near(name) }).world : world; };
 export const withEarthGoing = (world) => (stoppedOf(world) ? withAge(world, () => ({ stopped: null })) : world);
 
 // How far one press may go: [{ years, months, to }], each ending on the day he is home, where he has set one.
@@ -54,7 +59,7 @@ export const spaceOnlyDays = function* (world, player, from, until, { round = 0,
   while (!done?.world) { if (done?.stopsOn) to = done.stopsOn; done = yield* spaceDays(world, player, from, to, { round, until: (day, now) => { seen?.(now); return ends(day, now); } }); }
   to = done.to;
   // (Children come when they come. What was born is on the record by its day, so it is counted here and never again.)
-  const lived = settleExpecting(done.world, from, to);
+  const near = nearHim(world), lived = settleExpecting(done.world, from, to, near ? { of: near } : {});
   return { world: withAgeOn(lived.world, to, () => ({})), to, happened: done.happened, ofAge: done.ofAge, births: lived.births };
 };
 const through = (days) => { let at = days.next(); while (!at.done) at = days.next(); return at.value; };
