@@ -11,6 +11,7 @@
 
 import { normalizeBet } from "./sizeBets.js";
 import { openerOf } from "./sceneOpeners.js";
+import { MIRROR_FORMS } from "./mirrorsRecords.js";
 import { NIGHT_PACES, closenessOf, howOf, paceOf, turnedDown } from "./nightSums.js";
 import { practicesFor } from "./sceneLedger.js";
 import { SCENE_TALLY, SCENE_TRACKER, bandRule, bandsOf, finishesOf, normalizeBedroom, stageRule, whereOf } from "./bedroom.js";
@@ -377,6 +378,8 @@ export const normalizeScene = (raw) => {
     ...(clean(raw.plan) ? { plan: clean(raw.plan).slice(0, 60) } : {}),
     // How he chose for it to begin (sceneOpeners.js).
     ...(openerOf(raw.opener) ? { opener: raw.opener } : {}),
+    // Which of his lives he is tonight (lust.js): it goes on the night as it is filed, and no AI is told.
+    ...(MIRROR_FORMS.includes(raw.form) ? { form: raw.form } : {}),
     beats: list(raw.beats).map(normalizeSessionBeat).filter((beat) => beat.text),
   };
 };
@@ -386,9 +389,9 @@ export const sceneSnapshotMatches = (expected, current) => {
   return Boolean(before && after && JSON.stringify(before) === JSON.stringify(after));
 };
 // A new scene: with whom (names), where, on what day, and the story just before it (the Advisor's last reply).
-export const newScene = ({ with: women = [], place = "", date = "", before = "", plan = "", opener = "", fresh = [] } = {}) => normalizeScene({
+export const newScene = ({ with: women = [], place = "", date = "", before = "", plan = "", opener = "", form = "", fresh = [] } = {}) => normalizeScene({
   id: `scene-${date || "now"}-${Math.random().toString(36).slice(2, 8)}`,
-  with: list(women).map((name) => ({ name })), place, started: date, before, plan, opener, fresh, beats: [],
+  with: list(women).map((name) => ({ name })), place, started: date, before, plan, opener, form, fresh, beats: [],
 });
 // The names in "SEX > Joanne and Clemency, at the cottage": the women, and the place after "at"/"in" when given.
 export const readSceneAsk = (text) => {

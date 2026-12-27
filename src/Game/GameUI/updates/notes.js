@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/lust.js, nightCounts.js, GameUI/people/LustTab.jsx (docs/integration/lust/).
+  {
+    id: "2026-12-lust",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Lust",
+      items: [
+        "The log in People is now Lust: everyone you've been with, her name larger and redder the more she wants you.",
+        "Every night she has with you makes her want you more. Press her name for her numbers, and to start a scene.",
+        "Play a scene as the Warlord, the Architect or the Paragon and it helps you for a week, by up to 20% for each woman: armies and streets, winning people over, or fame and trust.",
+        "When a scene ends you see what was counted, and can put it right before it's filed. If the game can't tell where you finished, it asks you.",
+        "The full table, the agreed nights, your lovers and your black card are folded at the bottom of the page.",
+      ],
+    }],
+  },
   // runtime/net/, Game/Net/, PoliticalMap/netLayer.js and netMarks.js (docs/integration/the-net/).
   {
     id: "2026-12-the-net",

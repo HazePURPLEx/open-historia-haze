@@ -112,7 +112,7 @@ test("a text is filed under the person on his cards, by a first name or by who t
 
 test("a woman of his household is told her own record, and a private channel its rules, when texting", () => {
   const gameplay = read("../Game/AI/gameplay.js");
-  assert.match(gameplay, /herRecordBlock\(world\.household, author, \{ date: normalizeString\(bundle\.game\?\.gameDate\), leader: him, bedroom: false \}\)/);
+  assert.match(gameplay, /herRecordBlock\(world\.household, author, \{ date: normalizeString\(bundle\.game\?\.gameDate\), leader: him, bedroom: false, wants: wantsLine\(world, author, /);
   assert.match(gameplay, /const told = chatOnlyRules\(world, \{ conversation: true, speakingAs: name \}\);\n\s*if \(told\) \{ const about = rulesAbout\(rulesForTurn\(told\), namesOf\(name\)\)/);
   // (Anyone else: their own entry alone, HazePURPLEx, 2026-12-17.)
   assert.match(gameplay, /const own = ownRules\(rulesForTurn\(normalizeString\(world\?\.chatRules\)\), name\);/);

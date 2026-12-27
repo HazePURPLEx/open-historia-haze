@@ -18,7 +18,7 @@ export function UnderworldTab({ world, city, date, player, round, onMap }) {
   return <>
     <article className="ohc-card oh-under-you"><small>Your streets</small>
       <h3 data-no-translate>{`${mine.length} of ${ground.length} in ${city.name}`}</h3>
-      <p>{`You fight as ${Math.round(hisMen(world))} men: ${Math.round(himself(world))} for yourself, and those of your streets and of the gangs that stand with you. Your streets bring ${fmt(mine.reduce((sum, one) => sum + one.pays, 0) + tradeMonth(world))} a month, in cash.`}</p>
+      <p>{`You fight as ${Math.round(hisMen(world, undefined, date))} men: ${Math.round(himself(world))} for yourself, and those of your streets and of the gangs that stand with you. Your streets bring ${fmt(mine.reduce((sum, one) => sum + one.pays, 0) + tradeMonth(world))} a month, in cash.`}</p>
       {mine.length > 0 && <><p>Open one to run dealers, rackets or a house there.</p>{mine.map((one) => <StreetPart key={one.id} area={one} {...common} />)}</>}
       {fights.length > 0 && <><small>Fights</small><ul>{fights.map((one) => <li key={one.id}><b data-no-translate>{one.area ? areaById(one.area).name : gangById(one.gang).name}</b><span>{`yours on ${dayOf(one.due)}`}</span></li>)}</ul></>}
       <div className="oh-person-press"><button type="button" data-strong="" onClick={() => { showOnFlat({ turf: city.id }); onMap?.(); }}>Show it on the map</button></div>
