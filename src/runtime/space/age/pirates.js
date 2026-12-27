@@ -11,10 +11,10 @@ import { fortuneOf, withMoneyIn, withMoneyOut } from "../../character.js";
 import { addGameDays } from "../../gameDates.js";
 import { fleetOf, fleetsOf, whereIs } from "./aloft.js";
 import { ECONOMY_DIALS, PIRATE_DIALS as DIALS } from "./dials.js";
-import { daysBetween, routesOf, starAt } from "./economy.js";
+import { daysBetween, lineStage, routesOf, starAt } from "./economy.js";
 import { starsIn } from "./farStars.js";
 import { fleetPart } from "./fleets.js";
-import { LINES } from "./lines.js";
+import { goodAt, LINES } from "./lines.js";
 import { NOVA_STAR } from "./novaWorld.js";
 import { guardOf, isArmed, waitsOn, warshipsAt } from "./raids.js";
 import { ageOf, told, withAge } from "./record.js";
@@ -26,6 +26,7 @@ import { pickOf } from "./waits.js";
 const SUN = "sun", first = (date) => `${date.slice(0, -2)}01`, monthAfter = (date, many = 1) => { let on = first(date); for (let n = 0; n < many; n += 1) on = first(addGameDays(on, 32)); return on; };
 const monthsOf = (date) => { const [year, month] = date.split("-"); return Number(year) * 12 + Number(month); }, monthsIn = (from, to) => monthsOf(to) - monthsOf(from);
 export const starSaid = (key) => (!key || key === SUN ? "the Sun" : starNamed(key)?.name || key);
+export const goodSaid = (world, key, date) => { const line = LINES.find((one) => one.key === key); return line ? goodAt(line, lineStage(world, line, date)) : "Goods"; };
 const roadSaid = ({ from, to }) => `the road from ${starSaid(from)} to ${starSaid(to)}`;
 const money = (value) => (value >= 1e9 ? `£${Number((value / 1e9).toPrecision(3))}bn` : value >= 1e6 ? `£${Number((value / 1e6).toPrecision(3))}m` : `£${Math.round(value).toLocaleString("en-GB")}`);
 
@@ -67,7 +68,7 @@ const beaten = (world, player, day) => {
 const raided = (world, player, day, roads) => {
   const { pirates } = ageOf(world), { next, got } = pirates; if (!next || next.on > day) return { world };
   const done = without(world, "next", "got"), road = roads.find(({ id }) => id === next.road) || routesOf(world).find(({ id }) => id === next.road); if (!road || next.on !== day) return { world: done };
-  if (got) { const name = LINES.find(({ key }) => key === got.line)?.name.toLowerCase() || "goods", said = row(day, road.id, `Pirates took ${got.loads.toLocaleString("en-GB")} loads of ${name} on ${roadSaid(road)}. Nobody was hurt`); return { world: set(done, { taken: (pirates.taken || 0) + 1 }, said), row: said }; }
+  if (got) { const said = row(day, road.id, `Pirates took ${got.loads.toLocaleString("en-GB")} loads of ${goodSaid(world, got.line, day).toLowerCase()} on ${roadSaid(road)}. Nobody was hurt`); return { world: set(done, { taken: (pirates.taken || 0) + 1 }, said), row: said }; }
   const guard = guardOf(world, road, day);
   if (guard) { if (pirates.turned) return { world: done }; const said = row(day, road.id, `Pirates saw ${guard.name} at the end of ${roadSaid(road)}, and turned back`); return { world: set(done, { turned: day }, said), row: said }; }
   if (!road.fleet || waitsOn(world, road, day)) return { world: done };

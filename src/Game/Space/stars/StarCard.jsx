@@ -10,6 +10,7 @@ import { gateOpen, goodKnown, hisStar, seenOn } from "../../../runtime/space/age
 import { KINDS, starNamed, worldsRound } from "../../../runtime/space/age/stars.js";
 import { peopleSaid } from "../colonySaid.js";
 import { Lines } from "../Lines.jsx";
+import { PirateBase, Roads } from "../Roads.jsx";
 import { daySaid, farSaid } from "../spaceView.js";
 import { Gate } from "./Gate.jsx";
 import { GoodFor, NotKnown } from "./GoodFor.jsx";
@@ -22,6 +23,7 @@ export const StarCard = (shared) => (starNamed(shared.at.star) ? <Star key={shar
 function Star({ world, player, when, said, at, go, onTree }) {
   const { star } = at, { date } = when, one = starNamed(star), worlds = worldsRound(star), seen = seenOn(world, star, date), good = goodKnown(world, star, date), his = hisStar(world, star, date), road = roadOn(world, "earth", worlds[0].key, date);
   return <>
+    <PirateBase {...{ world, player, when, said, at, go, onTree }} />
     <article>
       <p className="oh-space-says">{capital(one.kind)}, {farSaid(star)} away.</p>
       {one.wonder && <p>{one.wonder}</p>}
@@ -37,6 +39,7 @@ function Star({ world, player, when, said, at, go, onTree }) {
       {worlds.map((it) => <World key={it.key} it={it} good={good} {...{ world, date, go }} />)}
     </article>
     <Lines world={world} date={date} at={star} />
+    <Roads {...{ world, player, when, said, at, go, onTree }} />
     <Gate star={star} world={world} player={player} when={when} said={said} onTree={onTree} />
   </>;
 }
