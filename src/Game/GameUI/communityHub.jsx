@@ -442,7 +442,7 @@ const describeScenarioTiledBasemap = (bundle) => {
     : " Players installing it are offered its detailed maps from the official list, with their sizes, as part of the install.";
   if (!unlisted.length) return offered;
   const names = unlisted.map((map) => map.name).join(", ");
-  const notListed = ` Not on the official Open Historia list: ${names}. Players see the drawn map it is shown over instead. To get one added, use ⤴ on it in the Map Editor's Maps window (My Maps → Your detailed maps): the Open Historia team reviews it and adds it to the list.`;
+  const notListed = ` Not on the official list: ${names}. Players see the drawn map it is shown over instead. To get one added, use ⤴ on it in the Map Editor's Maps window (My Maps → Your detailed maps): the Open Historia team reviews it and adds it to the list.`;
   return (unlisted.length < detailed.length ? offered : "") + notListed;
 };
 

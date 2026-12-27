@@ -169,7 +169,7 @@ test("the scene screen's wiring: its own task, the end filed with its own Undo, 
   assert.match(gameplay, /return \{ \.\.\.next, pendingSceneCompletion: completion \}/);
   assert.match(gameplay, /runJsonTask\("sceneBeat"/);
   assert.match(gameplay, /runJsonTask\("sceneEnd"/);
-  assert.match(gameplay, /advisorHouseholdBlock\(\{ \.\.\.world\.household, bedroom: bedroomForBeat\(bedroom, momentOfBeat\(.*\)\) \}, \{ date, scene: true, focus: .*, screen: true, filing: taskKey === "sceneEnd" \}\)/);
+  assert.match(gameplay, /advisorHouseholdBlock\(\{ \.\.\.world\.household, bedroom: bedroomForBeat\(bedroom, momentOfBeat\(.*\)\) \}, \{ date, scene: true, focus: .*, screen: true, filing: taskKey === "sceneEnd", under: underAges\(world, date\) \}\)/);
 });
 
 test("the scene starts from the Advisor's own opening reply, her bar comes through without the women's list, and a beat streams as it is written", async () => {
@@ -422,7 +422,7 @@ test("a scene is only ever with adults whose age is known, and nothing else is a
     assert.match(gate([name]).problem, why);
     assert.equal(gate(["Clemency Ashworth", name]).ok, false, `${name} with another`);
   }
-  assert.equal(gate(["Lorraine Zandarian"]).problem, "Lorraine Zandarian is family.", "nor with his mother (docs/agents/adult-content.md)");
+  assert.equal(gate(["Lorraine Zandarian"]).problem, "Lorraine Zandarian is family.", "nor with his mother (docs/agents/fate-content.md)");
   assert.equal(gate(["Gone Now"]).ok, true, "his own rules decide the rest");
   assert.deepEqual(gate(["Nell Draycott"]).needsAge, ["Nell Draycott"], "an age on no record is asked for");
   assert.deepEqual(gate(["Just Maybe"]).needsAge, ["Just Maybe"], "a year that may still be seventeen settles nothing");

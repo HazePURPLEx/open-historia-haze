@@ -2590,7 +2590,7 @@ const rebindListener = (nextHost) => {
 httpServer.on("error", (error) => {
   if (rebinding) return;
   if (error?.code === "EADDRINUSE") {
-    console.error(`Port ${PORT} is already in use — Open Historia is probably already running.`);
+    console.error(`Port ${PORT} is already in use — Fate is probably already running.`);
     console.error("Close the other instance (the ⏻ button in the game stops it), or set the");
     console.error(`PORT environment variable to run this one on a different port.`);
     // Inside the desktop app this is the app's own process, and exiting it

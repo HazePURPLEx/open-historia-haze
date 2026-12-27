@@ -152,14 +152,14 @@ export function PersonPage({ one, world, date, player, people, commands, texting
           {!unmet && <Said label="Notes">{ofYou(notes)}</Said>}
           {!notes && !card?.where && !profile.looks && !profile.personality && !profile.life && !record?.looks && !one.job && <p>Nothing written down about them yet.</p>}
           <Row label="Also known as">{profile.aka}</Row>
-          <Row label="Band">{profile.band}</Row>
+          {!young && <Row label="Band">{profile.band}</Row>}
           {!locked && <div className="oh-person-press">
             {card && <button type="button" onClick={onEdit}>Edit</button>}
-            <button type="button" onClick={() => setNaming(!naming)}>Nickname and band</button>
+            <button type="button" onClick={() => setNaming(!naming)}>{young ? "Nickname" : "Nickname and band"}</button>
             {card && (sure ? <><span>Remove them?</span><button type="button" data-danger="" onClick={async () => { setSure(false); await people.remove(card); onGone(); }}>Remove</button><button type="button" onClick={() => setSure(false)}>Keep</button></>
               : <button type="button" data-danger="" onClick={() => setSure(true)}>Remove</button>)}
           </div>}
-          {naming && <RecordForm collection="profiles" initial={kept.profile || { name }} busy={busy} onCancel={() => setNaming(false)} onSave={async (values) => {
+          {naming && <RecordForm collection="profiles" without={young ? ["band"] : []} initial={kept.profile || { name }} busy={busy} onCancel={() => setNaming(false)} onSave={async (values) => {
             // A band he set himself is his: the Advisor never changes it (runtime/household.js).
             const mine = String(values.band ?? "") !== String(kept.profile?.band ?? "") ? { bandBy: "you" } : {};
             if (await home((h) => withRecord(h, "profiles", { ...values, ...mine, name: kept.profile?.name || name }))) setNaming(false);
@@ -197,7 +197,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
           <Row label="Found out">{record?.foundOut ? [day(record.foundOut), record.foundBy].filter(Boolean).join(": ") : ""}</Row>
           <Row label="Last seen or heard from">{one.seen && !unmet ? day(one.seen) : ""}</Row>
           <Row label="On your phone">{[lists.texts ? `${lists.texts} text${lists.texts === 1 ? "" : "s"}` : "", contact?.number ? "Has your number" : ""].filter(Boolean).join(" · ")}</Row>
-          {!locked && alive && (!unmet || contact?.card) && <div className="pol-line"><span>Your black card</span><button type="button" className="oh-win-quiet" disabled={busy} onClick={() => home((h) => withRecord(h, "contacts", { ...(contact || { name }), card: !contact?.card }))}>{contact?.card ? "Take it back" : "Give them one"}</button></div>}
+          {!locked && alive && (contact?.card || (!unmet && !young)) && <div className="pol-line"><span>Your black card</span><button type="button" className="oh-win-quiet" disabled={busy} onClick={() => home((h) => withRecord(h, "contacts", { ...(contact || { name }), card: !contact?.card }))}>{contact?.card ? "Take it back" : "Give them one"}</button></div>}
         </Card>
         {(together || agreed.length > 0) && <Card title="Your nights" at={7}>
           <Together together={together} profile={null} />

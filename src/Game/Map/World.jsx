@@ -1255,7 +1255,8 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
         // the centre between the two edges by itself. (Bounds of -180..180 given
         // by hand do the same until the map has no size, a hidden tab, a first
         // layout, when they throw in its transform.)
-        renderWorldCopies={!noWrap && !under}
+        // (The ground under the flat map goes round with it: PoliticalMap/round.js.)
+        renderWorldCopies={!noWrap}
         // Cap MapLibre's per-source out-of-view tile-retention cache. Left unset it
         // sizes dynamically to ~(ceil(w/tileSize)+1)*(ceil(h/tileSize)+1)*5 tiles PER
         // source — ~270 at 1080p but ~800 at a 3840x2160 desktop viewport, and

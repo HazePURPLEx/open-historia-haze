@@ -61,7 +61,8 @@ const LINE_OF = {
 // Dates a new record usually starts on the game's own day.
 const FILL_DATES = new Set(["since", "date", "firstNight", "bloomed", "lastSpoke", "from"]);
 
-export const RecordForm = ({ collection, initial, busy, onSave, onCancel, ranks = [] }) => {
+// `without`: boxes left out, such as the band on the page of somebody under 18.
+export const RecordForm = ({ collection, initial, busy, onSave, onCancel, ranks = [], without = [] }) => {
   const [values, setValues] = useState(() => ({ ...(collection === "arrangements" && !initial ? { active: true } : {}), ...(collection === "order" && !initial ? { rank: ranks[0] || "" } : {}), ...(initial || {}) }));
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   const first = FIELDS[collection][0][0];
@@ -71,7 +72,7 @@ export const RecordForm = ({ collection, initial, busy, onSave, onCancel, ranks 
       onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }}
       style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}
     >
-      {FIELDS[collection].map(([key, label, type]) => (
+      {FIELDS[collection].filter(([key]) => !without.includes(key)).map(([key, label, type]) => (
         <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "text", "looks", "with", "every", "acts", "personality", "life", "likes", "limits"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
           {type === "rank" ? (
@@ -403,11 +404,11 @@ const PeopleOf = ({ collection, records, household, onOpen, empty }) => {
     </>
   );
 };
-// A black card given by hand, to anyone on his cards or contacts who holds none.
-export const GiveCard = ({ household, circle, busy, write }) => {
+// A black card given by hand, to anyone on his cards or contacts who holds none. (`under`: nobody under 18 is offered it: sceneGate.js.)
+export const GiveCard = ({ household, circle, under = () => false, busy, write }) => {
   const [name, setName] = useState("");
   const held = new Set(blackCardHolders(household).map((holder) => fold(holder.name)));
-  const names = [...new Set([...circle.people.filter((person) => person.status !== "dead").map((person) => person.name), ...household.contacts.map((contact) => contact.name)])].filter((other) => !held.has(fold(other))).sort((a, b) => a.localeCompare(b));
+  const names = [...new Set([...circle.people.filter((person) => person.status !== "dead").map((person) => person.name), ...household.contacts.map((contact) => contact.name)])].filter((other) => !held.has(fold(other)) && !under(other)).sort((a, b) => a.localeCompare(b));
   if (!names.length) return null;
   const give = async () => {
     const contact = household.contacts.find((entry) => fold(entry.name) === fold(name));
