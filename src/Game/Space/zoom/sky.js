@@ -110,7 +110,7 @@ export const createStars = (canvas) => {
   };
 
   // (The Ring lies flatter than the worlds go round, so that he sees far into it.)
-  const worldsAt = (spot) => round.flatMap(({ one }, n) => (one.field && lastPlaces[n] ? [{ ...spot(lastPlaces[n]), size: one.size }] : [])); let lastPlaces = [];
+  const worldsAt = (spot, far_) => round.flatMap(({ one }, n) => (one.field && lastPlaces[n] ? [{ ...spot(lastPlaces[n]), size: one.size / far_ }] : [])); let lastPlaces = [];
   const point = new THREE.Vector3(), LEANS = new THREE.Euler(-0.42, 0.16, 0);
   // `view`: { x, y, far }. `stars`: rows for `dots`. `star`: the one he is at, { x, y, tint, much }. `places`: where each of its worlds is, { x, y, much, sun, spin }.
   const draw = ({ view, stars, star, places, lines, sky, hoop: round_ = null, works = [], seconds = 0, home, homeMuch = 0, gap = 16, loose = 0, ball: near = null, few = 1 }) => {
@@ -119,7 +119,7 @@ export const createStars = (canvas) => {
     const seen = []; for (const row of stars) { if (row.one.hole) continue; seen.push(row); if (row.one.pair) { const k = ((row.size * 0.2) / row.at.k); seen.push({ ...row, rx: row.rx + k, ry: row.ry - k * 0.5, size: row.size * 0.62, tint: LIGHT[row.one.pair] }); } } dots.show(seen);
     holes.draw(stars.filter(({ one }) => one.hole).map((row) => ({ one: row.one, x: row.rx, y: row.ry, size: row.size, much: row.seen })), width, height, seconds);
     clouds.show(cloudsAround(view)); if (homeSky.key !== home.key) homeSky = { key: home.key, much: 0 }; homeSky.much = Math.min(1, homeSky.much + gap / 900); sky_.draw(home, homeMuch * homeSky.much, width / height);
-    const at_ = spot(home), dot = (2 * HALF_LENS) / height; comets.draw({ star: at_, far, much: loose, lines, dot, seconds }); rocks.draw({ star: at_, far, much: loose, fields: worldsAt(spot), ball: near && { ...near, ...spot(near), size: near.size / far }, seconds, tall: height / 2 / HALF_LENS, ratio, few });
+    const at_ = spot(home), dot = (2 * HALF_LENS) / height; comets.draw({ star: at_, far, much: loose, lines, dot, seconds }); rocks.draw({ star: at_, far, much: loose, fields: worldsAt(spot, far), ball: near && { ...near, ...spot(near), size: near.size / far }, seconds, tall: height / 2 / HALF_LENS, ratio, few });
     for (const { m, wide } of grains) { const much = clamp((wide * 5.6 - far) / (wide * 2.4), 0, 1), cx = x / wide, cy = y / wide, a = Math.floor(cx), b = Math.floor(cy); m.uniforms.much.value = much; m.uniforms.k.value = wide / far; m.uniforms.off.value.set(a - cx, b - cy); m.uniforms.mid.value.set(((a % 512) + 512) % 512, ((b % 512) + 512) % 512); }
     fire.mesh.visible = Boolean(star) && star.much > 0.003;
     if (fire.mesh.visible) { fire.mesh.position.set((star.x - x) / far, (star.y - y) / far, 0); fire.size(Math.max(2.1, ((star.size || STAR) / far / HALF_LENS) * height / 2), width, height); fire.m.uniforms.tint.value.setRGB(...star.tint); fire.m.uniforms.much.value = star.much; fire.m.uniforms.huge.value = star.look === "giant" ? 1 : 0; fire.m.uniforms.seconds.value = seconds; }
