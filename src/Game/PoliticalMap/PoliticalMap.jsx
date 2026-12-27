@@ -54,6 +54,7 @@ import { electorsAll, useWatching, wholeWar, wonBy } from "./useWatching.js";
 import { RobotsHere } from "./RobotsHere.jsx";
 import { SpendHere } from "./SpendHere.jsx";
 import { FromAbove } from "./FromAbove.jsx";
+import { FleetsOver } from "../Space/FleetsOver.jsx";
 import { OrbitsOver } from "../Space/OrbitsOver.jsx";
 import { WarBox } from "./WarBox.jsx";
 import { cityById, cityIn } from "../../runtime/turf/areas.js";
@@ -380,6 +381,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   return <div className="oh-flat" data-bar={onBar ? "" : undefined} data-card={showCard || (net && (into || !phone)) ? "" : undefined} data-events={events ? "" : undefined}>
     <canvas ref={men} className="oh-flat-sky" aria-hidden="true" />
     <OrbitsOver world={world} player={player} date={date} view={viewNow} shown={showRobots && !net} />
+    <FleetsOver world={world} date={date} model={model} view={viewNow} shown={showRobots && !net} />
     <canvas ref={sky} className="oh-flat-sky" hidden aria-hidden="true" />
     <canvas ref={canvas} tabIndex={0} aria-label={net ? "The Net: a map of every country's systems. Arrow keys move it, plus and minus zoom." : "Political map of the world. Arrow keys move it, plus and minus zoom. The lists on the card do the same as clicking."} />
     <div className="oh-flat-top" ref={top}>

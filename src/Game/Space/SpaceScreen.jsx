@@ -12,6 +12,7 @@ import { ensureScreenStyles } from "../GameUI/characterScreen.jsx";
 import { useEscape } from "../GameUI/useEscape.js";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { ColonyPage } from "./ColonyPage.jsx";
+import { fleetAt, fleetNamed, fleetsOf } from "../../runtime/space/age/fleets.js";
 import { EarthCard } from "./EarthCard.jsx";
 import { FleetsCard, hasFleets } from "./Fleets.jsx";
 import { OverviewCard } from "./OverviewCard.jsx";
@@ -34,9 +35,14 @@ const looked = new Map();
 const PAGES = { fleets: "Your fleets" }, titleOf = (key) => PAGES[key] || placeName(key);
 const LAPSE_MOST = 420, LAPSE_FIRST = 45;
 
+// Where one of his fleets is looked at: close up where it stands, and on its road where it is on its way. (A world round another star has no picture here yet.)
+const fleetPlace = (world, id, date) => { const now = world && id && fleetAt(world, id, date); return !now || now.state === "flying" ? "" : now.from === "earth" ? "orbit" : PLACES[now.from] ? now.from : ""; };
+// What is open as he comes: a fleet has the page of the fleets, with itself picked. `look`: where the planets' picture is while that page is beside it.
+const openAt = (world, date, place, pick) => { const id = place === "fleets" && !pick && fleetsOf(world).length === 1 ? fleetsOf(world)[0].id : pick; return id && fleetNamed(world, id) ? { place: "fleets", pick: id, look: fleetPlace(world, id, date) } : { place, pick }; };
+
 // The planets, or one colony of his in their place.
 export function SpaceScreen({ game = "", onClose }) {
-  const [colony, setColony] = useState(""), [at, setAt] = useState(() => { const wanted = takeWantedSpace(); return { place: wanted?.place || "", pick: wanted?.craft || "", tree: Boolean(wanted?.tree) }; });
+  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", [colony, setColony] = useState(""), [at, setAt] = useState(() => { const wanted = takeWantedSpace(); return { ...openAt(world, date, wanted?.place || "", wanted?.craft || ""), tree: Boolean(wanted?.tree) }; });
   return colony ? <ColonyScreen id={colony} onBack={() => setColony("")} onClose={onClose} /> : <Planets game={game} onClose={onClose} at={at} setAt={setAt} onColony={setColony} />;
 }
 function ColonyScreen({ id, onBack, onClose }) {
@@ -51,9 +57,11 @@ function Planets({ game, onClose, at, setAt, onColony }) {
   const canvas = useRef(null), box = useRef(null), card = useRef(null), sky = useRef(null), fresh = useRef(null);
   const unread = useUnseenEventIds().size > 0;
   useEffect(() => { ensureScreenStyles(); }, []);
-  const back = useCallback(() => { if (plan) setPlan(null); else if (at.tree && at.tech) setAt((was) => ({ ...was, tech: "" })); else if (at.tree || at.place || at.pick) setAt({ place: "", pick: "" }); else onClose(); }, [plan, at, setAt, onClose]);
+  const back = useCallback(() => { if (plan) setPlan(null); else if (at.tree && at.tech) setAt((was) => ({ ...was, tech: "" })); else if (at.place === "fleets" && at.look) setAt({ place: "fleets", pick: "" }); else if (at.tree || at.place || at.pick) setAt({ place: "", pick: "" }); else onClose(); }, [plan, at, setAt, onClose]);
   useEscape(back);
-  const go = useCallback((place, pick = "") => { setPlan(null); setAt({ place, pick }); }, [setAt]);
+  const latest = useRef(null);
+  useEffect(() => { latest.current = { world, date }; });
+  const go = useCallback((place, pick = "") => { setPlan(null); setAt(openAt(latest.current?.world, latest.current?.date, place, pick)); }, [setAt]);
   // The space tree, on one of its technologies where one is named: its page takes the place of the planets.
   const onTree = useCallback((tech = "") => { setPlan(null); setAt({ place: "", pick: "", tree: true, tech }); }, [setAt]);
   useEffect(() => onWantedSpace(() => { const wanted = takeWantedSpace(); if (wanted?.tree) onTree(); else if (wanted) go(wanted.place, wanted.craft); }), [go, onTree]);
@@ -62,7 +70,7 @@ function Planets({ game, onClose, at, setAt, onColony }) {
   const room = useCallback(() => { const own = box.current?.getBoundingClientRect(), its = card.current?.getBoundingClientRect(), row = box.current?.querySelector("nav")?.getBoundingClientRect(); if (!own || !its) return [0, 0, 0, 0]; return own.width <= 760 ? [52, 6, own.bottom - its.top + 6, 6] : [40, own.right - its.left + 10, row ? Math.max(56, own.bottom - row.top + 4) : 56, 14]; }, []);
 
   useEffect(() => {
-    const own = createSky(canvas.current, { room, still: reduceMotionEnabled, onPick: (one) => { if (one.craft) setAt((was) => ({ place: was.place, pick: one.craft })); else if (one.base) fresh.current?.(one.base); else go(one.place); } });
+    const own = createSky(canvas.current, { room, still: reduceMotionEnabled, onPick: (one) => { if (one.craft) setAt((was) => ({ place: was.place, pick: one.craft })); else if (one.fleet) go("fleets", one.fleet); else if (one.base) fresh.current?.(one.base); else go(one.place); }, onGone: () => setAt((was) => ({ ...was, look: "" })) });
     sky.current = own;
     const fit = () => { const size = box.current?.getBoundingClientRect(); if (size?.width) own.resize(size.width, size.height, Math.min(2, window.devicePixelRatio || 1)); };
     fit();
@@ -72,9 +80,12 @@ function Planets({ game, onClose, at, setAt, onColony }) {
     document.fonts?.load("600 12px Figtree").then(() => { if (!gone) own.again(); }).catch(() => {});
     return () => { gone = true; watch.disconnect(); own.destroy(); sky.current = null; };
   }, [room, go, setAt]);
+  // (The ships are 3D, and are only fetched for somebody who has some.)
+  const has = Boolean(seen?.fleets.length);
+  useEffect(() => { if (!has) return undefined; let gone = false; void import("./ships/pictures.js").then((ships) => ships.shipPictures()).then((maker) => { if (!gone) sky.current?.fly(maker); }); return () => { gone = true; }; }, [has]);
   // (A base pressed in the view opens the place it stands on.)
   useEffect(() => { fresh.current = (id) => { const base = [...(seen?.bases || [])].find((one) => one.id === id); go(base ? base.place : "orbit"); }; });
-  useEffect(() => { if (seen) sky.current?.show({ ...seen, names: NAMES, place: PAGES[at.place] ? "" : at.place, pick: at.pick, plan: plan && !plan.near ? plan : null }); }, [seen, at, plan]);
+  useEffect(() => { if (seen) sky.current?.show({ ...seen, names: NAMES, place: PAGES[at.place] ? at.look || "" : at.place, pick: at.pick, plan: plan && !plan.near ? plan : null }); }, [seen, at, plan]);
   useEffect(() => { if (["moon", "mars"].includes(at.place)) { let gone = false; void pictureSkin(at.place).then((skin) => { if (skin && !gone) sky.current?.wear(at.place, skin); }); return () => { gone = true; }; } return undefined; }, [at.place]);
   const opened = useRef(false);
   useEffect(() => { if (!date || opened.current) return; opened.current = true; const was = looked.get(game); looked.set(game, date); if (!at.place) sky.current?.lapse(was === undefined ? LAPSE_FIRST : Math.min(LAPSE_MOST, daysSince(was, date))); }, [date, game, at.place]);
@@ -99,7 +110,7 @@ function Planets({ game, onClose, at, setAt, onColony }) {
       {unread ? <p>Finish reading the latest events first. This page has what came of them.</p>
         : at.tree ? <ResearchCard {...shared} pick={at.tech || ""} onPick={onTree} />
         : at.place === "orbit" ? <EarthCard key="orbit" {...shared} />
-          : at.place === "fleets" ? <FleetsCard {...shared} />
+          : at.place === "fleets" ? <FleetsCard {...shared} open={at.pick} onOpen={(pick) => (pick ? go("fleets", pick) : setAt({ place: "fleets", pick: "" }))} />
           : at.place ? <PlaceCard key={at.place} place={at.place} pick={at.pick} {...shared} />
             : <OverviewCard {...shared} pick={at.pick} onPick={(pick) => setAt({ place: "", pick })} />}
     </aside>
