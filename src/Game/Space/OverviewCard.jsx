@@ -30,7 +30,7 @@ export function OverviewCard({ world, player, when, said, go, pick, onPick, onTr
       {bases.map((base) => { const now = baseOn(base, date); return <button type="button" className="oh-win-row" key={base.id} onClick={() => go(base.place)}><span data-no-translate="">{base.name}</span><em>{now.people === 1 ? "1 person" : `${now.people} people`}, {base.place === "orbit" ? "in orbit" : `on ${placeSaid(base.place)}`}</em></button>; })}
       {there.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go(one.to, one.id)}><span data-no-translate="">{one.name}</span><em>At {placeSaid(one.to)}</em></button>)}
       <FleetsRow world={world} go={go} />
-      {months.length > 0 && <p className="oh-power-sum">{made >= 0 ? <>It brings you <b>{moneySaid(made)}</b> a month.</> : <>It costs you <b>{moneySaid(made)}</b> a month.</>}</p>}
+      {months.length > 0 && <p className="oh-power-sum">{made >= 0 ? <>It brings you <b>{moneySaid(made)}</b> a month, before tax.</> : <>It costs you <b>{moneySaid(made)}</b> a month.</>}</p>}
     </article>}
     {going.length > 0 && <article>
       <small>On the way</small>
