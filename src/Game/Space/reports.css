@@ -1,0 +1,7 @@
+/*! Open Historia — the rows of reports from space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+ul.oh-reports { display:grid; gap:.1rem; list-style:none; margin:.2rem 0 0; padding:0; }
+ul.oh-reports button.oh-tap-row { background:transparent; border:0; border-left:3px solid var(--line, rgba(244,241,234,.2)); color:var(--ink); cursor:pointer; display:block; font:inherit; font-size:.96rem; line-height:1.4; padding:.35rem .7rem; text-align:left; width:100%; }
+ul.oh-reports [data-bad] button.oh-tap-row { border-left-color:#e0563a; }
+ul.oh-reports button.oh-tap-row:hover b { color:#f0cd8b; }
+ul.oh-reports em { color:var(--soft, #bfc5cb); display:block; font-size:.86rem; font-style:normal; }
+.oh-space button.oh-runs-short { color:#ff9c86; text-align:left; }

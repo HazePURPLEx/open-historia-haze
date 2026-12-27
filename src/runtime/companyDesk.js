@@ -25,7 +25,7 @@ import { pendingSiteCost, planCompany, siteBudget, withinTerm } from "./companyM
 import { VENTURE_KINDS, GROWING_STAGES, SITE_FULL, companyMonthly, routinesOf, settleVentures, withLaunch, directorRoleOf, isClientWork, isPlace, reachOf, normalizeVentures, payerOf, staffNeeded, marketingOf, usualOf, venturesOwners, withVenture, monthlyIncome, boostOf, roomIn } from "./ventures.js";
 import { USUAL_TIERS } from "./ventureTiers.js";
 import { businessCommand, enterpriseOf } from "./enterprise.js";
-import { fortuneOf, ownFunds, withMoneyIn, withMoneyOut } from "./character.js";
+import { businessOwner, fortuneOf, normalizeCharacter, ownFunds, withMoneyIn, withMoneyOut } from "./character.js";
 import { aisOf, withAi } from "./ais.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { futureKnowledgeOf } from "./foresight.js";
@@ -54,6 +54,11 @@ export const startKinds = () => [...Object.entries(VENTURE_KINDS).map(([key, kin
 
 export const companyOf = (world, name) => list(world?.character?.businesses).find((business) => same(business?.name, name) && business.account && !["closed", "sold"].includes(business.status)) || null;
 
+// Who starts it: `options.by`, "him" or one of his identities, else whoever he is out as (character.js businessOwner). { name: "" for himself, holds }
+const starterOf = (world, player, by) => {
+  const name = businessOwner(world?.character, by), identity = name ? normalizeCharacter(world?.character).identities.find((one) => same(one.name, name)) : null;
+  return identity ? { name: identity.name, holds: identity.fortune || 0 } : { name: "", holds: fortuneOf(world, player) };
+};
 // { world, text }. Throws with the reason when nothing can be done; nothing is half done.
 export const startBusiness = (world, player, date, options = {}) => {
   const kind = oneLine(options.kind, 30);
@@ -73,25 +78,26 @@ export const startBusiness = (world, player, date, options = {}) => {
     return { world: next, text: notes.join(" ") };
   }
   if (normalizeVentures(next.ventures).ventures.some((venture) => same(venture.name, name))) fail("You already have a business of that name.");
-  let owner = "";
+  const starter = starterOf(next, player, options.by), whose = starter.name ? `${starter.name}'s` : "your";
+  let owner = starter.name;
   if (ownership === "company") {
     const existing = companyOf(next, options.company);
     const newName = oneLine(options.newCompany || (!existing ? options.company : ""), 80);
     if (!existing && !newName) fail("Choose the company that owns it, or name a new one.");
     if (!existing && list(next.character?.businesses).some((business) => same(business?.name, newName))) fail("A business of that name exists without a company account.");
     if (!existing) {
-      const business = { id: `biz-${fold(newName).replace(/ /g, "-").slice(0, 40)}`, name: newName, kind: "company", status: "running", account: true, bank: 0, stake: 100, since: date };
+      const business = { id: `biz-${fold(newName).replace(/ /g, "-").slice(0, 40)}`, name: newName, kind: "company", status: "running", account: true, bank: 0, stake: 100, since: date, ...(starter.name ? { heldBy: starter.name } : {}) };
       next = { ...next, character: { ...(next.character || {}), businesses: [...list(next.character?.businesses), business] } };
       notes.push(`${newName} registered with its own account.`);
     }
     owner = existing?.name || newName;
     if (cash > 0) {
-      const funds = fortuneOf(next, player);
-      if (!Number.isFinite(funds) || funds < cash) fail(`Your account holds ${pounds(funds || 0)}: not enough for ${pounds(cash)}.`);
-      const out = withMoneyOut(next, player, { amount: cash, text: `Starting cash for ${name}, into ${owner}`, date });
+      const funds = starter.holds;
+      if (!Number.isFinite(funds) || funds < cash) fail(`${starter.name ? `${starter.name}'s` : "Your"} account holds ${pounds(funds || 0)}: not enough for ${pounds(cash)}.`);
+      const out = withMoneyOut(next, player, { amount: cash, text: `Starting cash for ${name}, into ${owner}`, date, from: starter.name });
       if (cents(out.paid) !== cash) fail("The transfer did not go through. Nothing changed.");
       next = withMoneyIn(out.world, player, { amount: cash, company: owner, date, text: `Starting cash for ${name}` }).world;
-      notes.push(`${pounds(cash)} moved from your account into ${owner}.`);
+      notes.push(`${pounds(cash)} moved from ${whose} account into ${owner}.`);
     }
   }
   const operator = OPERATORS.includes(options.operator) ? options.operator : "you";
@@ -115,7 +121,7 @@ export const startBusiness = (world, player, date, options = {}) => {
   }
   // (Run for him, and told to grow: whoever runs it brings him each new place to say yes to. It asked for none, and stayed one café.)
   if (ownership === "company" && STRATEGIES.includes(options.strategy)) next = withPolicy(next, player, owner, { mode: options.strategy, ...(operator === "advisor" && options.strategy !== "conserve" ? { manager: { kind: "advisor", name: normalizeVentures(next.ventures).settings.manager || "Your chief", style: "balanced", rating: 5 }, scope: { expand: true } } : {}) });
-  notes.unshift(`${name} (${VENTURE_KINDS[kind].label.toLowerCase()}) started${owner ? ` under ${owner}` : " in your own name"}${operator === "advisor" ? ", run for you" : ""}${foresight ? ", with a head start from what you know of the years ahead" : ""}.${operator === "you" ? " It isn't open yet: press Launch now on its page when you want it to be." : ""}`);
+  notes.unshift(`${name} (${VENTURE_KINDS[kind].label.toLowerCase()}) started${ownership !== "company" && starter.name ? ` in ${starter.name}'s name` : owner ? ` under ${owner}` : " in your own name"}${operator === "advisor" ? ", run for you" : ""}${foresight ? ", with a head start from what you know of the years ahead" : ""}.${operator === "you" ? " It isn't open yet: press Launch now on its page when you want it to be." : ""}`);
   return { world: next, text: notes.join(" ") };
 };
 
@@ -128,7 +134,7 @@ export const whatItTakes = (world, player, date, options = {}) => {
   const kind = oneLine(options.kind, 30);
   if (!VENTURE_KINDS[kind] || kind === "other" || !isGameDate(date)) return null;
   let made;
-  try { made = startBusiness({ ...world, ventures: { settings: world?.ventures?.settings, ventures: [] }, character: { ...(world?.character || {}), ais: options.operator === "ai" ? world?.character?.ais : [] } }, player, date, { kind, name: TRIAL, operator: options.operator, ai: options.ai }).world; } catch { return null; }
+  try { made = startBusiness({ ...world, ventures: { settings: world?.ventures?.settings, ventures: [] }, character: { ...(world?.character || {}), ais: options.operator === "ai" ? world?.character?.ais : [] } }, player, date, { kind, name: TRIAL, operator: options.operator, ai: options.ai, by: "him" }).world; } catch { return null; }
   let record = withLaunch(made.ventures, made.ventures.ventures[0].id, "now", { date });
   // (Its launch always the same one, so the form says the same each time it is looked at.)
   record = { ...record, ventures: record.ventures.map((venture) => ({ ...venture, id: "trial", releases: venture.releases.map((release) => ({ ...release, id: "trial" })) })) };
@@ -142,7 +148,7 @@ export const whatItTakes = (world, player, date, options = {}) => {
   }
   let sum = 0, out = 0, at = -1;
   results.forEach((result, step) => { sum += result; if (sum < out) { out = sum; at = step; } });
-  const company = options.ownership === "company", held = company ? (companyOf(world, options.company) ? Number(companyOf(world, options.company).bank) || 0 : 0) + (Number(options.startingCash) || 0) : ownFunds(world, player);
+  const company = options.ownership === "company", held = company ? (companyOf(world, options.company) ? Number(companyOf(world, options.company).bank) || 0 : 0) + (Number(options.startingCash) || 0) : starterOf(world, player, options.by).name ? starterOf(world, player, options.by).holds : ownFunds(world, player);
   const last = results.slice(-4).reduce((all, result) => all + result, 0);
   return { out: cents(-out), pays: last > 0 && at < results.length - 1 ? (at + 1) / 4 : null, makes: cents(last), held: Number.isFinite(held) && held !== null ? held : null };
 };

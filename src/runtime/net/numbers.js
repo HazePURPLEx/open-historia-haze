@@ -33,6 +33,8 @@ export const STRENGTH = Object.freeze([
 ]);
 // Beside a country that is all his, the days are this much of what they were.
 export const BESIDE = 0.5;
+// And this much of what they were with a satellite of his up, whatever it is for: his AIs reach every country from above.
+export const FROM_ABOVE = 0.5;
 
 // Notice, 0 to 100 in each country: what each thing adds the day he does it, what a siphon adds a month while it runs, and what goes a month.
 // `chaosMore`: chaos where there is chaos already adds this much of the first one's. All six of an ordinary country come to 60 and not 240,

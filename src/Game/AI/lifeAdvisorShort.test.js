@@ -4,21 +4,29 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { LIFE_FORMATTING_DIRECTIVE, lifeAdvisorTemplate, withoutNothingTold } from "./lifeAdvisor.js";
 import { describeWeatherForAdvisor } from "./advisorWeather.js";
-import { advisorGovernmentBlock, fileGovernmentReply } from "../../runtime/government.js";
+import { playerIsPerson } from "../../runtime/groups.js";
+import { advisorGovernmentBlock, fileGovernmentReply, governmentHand } from "../../runtime/government.js";
 import { advisorRostraContext } from "../../runtime/advisorRostra.js";
 import { advisorScienceBlock, nativeFiguresOn } from "../../runtime/science.js";
 
 const prompts = JSON.parse(readFileSync(new URL("./defaultPrompts.json", import.meta.url), "utf8"));
 
-test("a government with no bodies: how to set the first one up, and all of it from then on", () => {
-  const none = advisorGovernmentBlock({}, { player: "Zandar", life: true });
-  assert.match(none, /^\[Zandar's Government: Its Own Bodies, Kept by the Game\]/);
-  assert.match(none, /\[GOVERNMENT\] add \| name:/);
-  assert.ok(none.length < advisorGovernmentBlock({}, { player: "Zandar" }).length / 2);
-  // A line in that form is filed, and then the whole of it is told.
-  const world = fileGovernmentReply({}, "Done.\n[GOVERNMENT] add | name: The Privy Council | kind: council | status: active | head: Ada Lowe | officials: three of his oldest friends | powers: may advise him | needs: any spending | rules: meets on Mondays", { date: "2016-01-01" }).world;
-  assert.equal(world.government.institutions[0].name, "The Privy Council");
-  assert.equal(advisorGovernmentBlock(world.government, { life: true }), advisorGovernmentBlock(world.government, {}));
+test("one person who leads no country founds no body of state: the Advisor is told of no line the game would refuse", () => {
+  const line = "Done.\n[GOVERNMENT] add | name: The Privy Council | kind: council | status: active";
+  const world = { groups: { Zandar: { name: "Zandar", kind: "person" } } };
+  assert.ok(playerIsPerson({ ...world, groups: { ...world.groups } }, "Zandar"));
+  const refused = fileGovernmentReply(world, line, { polity: "Zandar" });
+  assert.equal(refused.changed, false);
+  assert.match(refused.reply, /once you lead it/);
+  const hand = governmentHand(world, "Zandar");
+  assert.equal(advisorGovernmentBlock({}, { player: "Zandar", hand }), "");
+  // A scenario's own bodies are still told, to read.
+  const given = fileGovernmentReply({}, line, { date: "2016-01-01" }).world.government;
+  const told = advisorGovernmentBlock(given, { player: "Zandar", hand });
+  assert.match(told, /The Privy Council/);
+  assert.doesNotMatch(told, /\[GOVERNMENT\]/);
+  // Whoever plays a country has all of it, as before.
+  assert.match(advisorGovernmentBlock({}, { player: "Zandar" }), /\[GOVERNMENT\] <add\|update\|remove>/);
 });
 
 test("the weather: every zone that has any, the rest clear", () => {

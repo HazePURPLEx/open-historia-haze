@@ -5,6 +5,7 @@ import React, { useMemo, useState } from "react";
 import { normalizeHousehold } from "../../../runtime/household.js";
 import { normalizeCharacter } from "../../../runtime/character.js";
 import { ageNow } from "../../../runtime/ages.js";
+import { livingWith } from "../../../runtime/expecting.js";
 import { residentsOf } from "../../../runtime/property.js";
 import { Expecting } from "../expecting.jsx";
 import { HomeLife } from "../HomeLife.jsx";
@@ -19,7 +20,7 @@ const Name = ({ circle, name }) => { const known = circle.people.find((person) =
 
 export function HomeTab({ world, people, date, open }) {
   const { circle, household, locked, busy, home: write } = people, sheet = normalizeCharacter(world?.character), home = sheet.possessions.find((item) => item.home);
-  const family = circle.people.filter((person) => person.stage === "family" || person.stage === "wife"), living = home ? residentsOf(home) : [];
+  const family = circle.people.filter((person) => person.stage === "family" || person.stage === "wife"), living = livingWith(world, date, home ? residentsOf(home) : []);
   const list = { locked, busy, write, household, onOpen: open };
   return <>
     <div className="oh-win-two">

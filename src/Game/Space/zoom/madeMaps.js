@@ -2,20 +2,13 @@
 // A world round any star, drawn like Mars is (world/globeGl.js): its heights, its damp ground and its colours, worked out from its name alone, so it is
 // the same each time and nothing of it is kept in a save. A few rows at a time, so that nothing on the screen waits.
 import { LOWEST, STEP } from "../world/worldMaps.js";
+import { paintOf } from "../world/worldPaint.js";
 import { cloudy, madeGround, seedOf } from "../../../runtime/space/age/madeGround.js";
 
 export { seedOf };
-// Low ground, middle, high, and what lies on it in patches.
-const PAINT = {
-  rock: [["#4c3a30", "#9a6a48", "#c79a70", "#6b4636"], ["#3b3a3a", "#7d766c", "#b3aa9a", "#57514b"], ["#5a4a2c", "#a88a52", "#d6bf88", "#7a6238"], ["#2e3336", "#5f6a6c", "#9aa3a0", "#73604c"], ["#5b2f22", "#a45a3a", "#d39a72", "#7a3a28"], ["#4a4038", "#8c8468", "#c8c0a0", "#5c6048"]],
-  lava: [["#1a1210", "#2e2320", "#54443c", "#ff6a1a"], ["#14100f", "#3a2520", "#6a4a3a", "#ff8a2a"]],
-  ice: [["#8fb0c4", "#d2dfe8", "#f4f8fa", "#7d95a8"], ["#a8a49a", "#ddd6c8", "#f6f2ea", "#9a7a5c"], ["#6f9ab0", "#b8d4dc", "#eef6f8", "#c89a86"]],
-  sea: [["#5c5a48", "#8a8264", "#b8ae90", "#4c5a48"], ["#4a4644", "#7c7068", "#aea298", "#5a5046"]],
-  green: [["#7a6a48", "#9a8658", "#b8a888", "#86603c"], ["#6a5a48", "#8c7a5c", "#a89c88", "#74523a"]],
-};
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)), mix = (a, b, t) => { const k = Math.min(1, Math.max(0, t)); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }, soft = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 export function* madeMaps({ key, kind }, w = 768, h = 384) {
-  const { paint, at: groundAt } = madeGround({ key, kind }), looks = PAINT[kind] || PAINT.rock, [low, mid, high, patch] = looks[Math.floor(paint * looks.length)].map(rgb);
+  const { at: groundAt } = madeGround({ key, kind }), [low, mid, high, patch] = paintOf({ key, kind }).map(rgb);
   const heights = new Uint8ClampedArray(w * h * 4), rivers = new Uint8ClampedArray(w * h * 4), base = new Uint8ClampedArray(w * h * 4);
   for (let row = 0; row < h; row += 1) {
     const la = (0.5 - (row + 0.5) / h) * Math.PI, y = Math.sin(la), r = Math.cos(la);

@@ -21,6 +21,7 @@ import { readingWorld } from "../worldLookups.js";
 import { hasFigures } from "../countryParts.js";
 import { HEAD_NAMES, countryView, headWord } from "../countryTold.js";
 import { feelingOf, withSumsBegun } from "../countrySums.js";
+import { fromSpaceSaid } from "../space/age/aloft.js";
 import { BACKS_AT, backersAmong } from "../space/age/backers.js";
 import { compareGameDates } from "../gameDates.js";
 import { armyIn, leaderOf, samePerson } from "../leadersChanged.js";
@@ -140,7 +141,7 @@ const layersOf = (world, { date = "", beats = [], find = null, locate = null, ab
   }
   // Who backs him in space, who would, and the rest (space/age/backers.js): there from the first day, so that he knows of it.
   let near = null; const back = (id) => { near ??= new Map(backersAmong(world, { date: on, player }).map((one) => [one.country, one])); const land = holds.get(id), one = near.get(land); return land ? { side: one?.back && !one.back.off ? 0 : one?.may ? 1 : 2, by: one?.back || one?.may ? 24 : 0, say: one?.say || 0 } : null; };
-  if (holds.size) layers.push({ key: "space", name: "Space", kind: "sides", countries: null, sides: ["Backs you in space", "Would if you ask", "Not yet"], ahead: [0, 1, 2], colours: ["#ffc04a", "#4fae7f", "#6d7480"], value: back, say: ({ side, say }) => (side === 0 ? "Backs you" : side === 1 ? "Would if you ask" : `Your grip is ${say} of ${BACKS_AT}`), short: ({ say }) => String(say) });
+  if (holds.size) layers.push({ key: "space", name: "Backers", kind: "sides", countries: null, sides: ["Backs you in space", "Would if you ask", "Not yet"], ahead: [0, 1, 2], colours: ["#ffc04a", "#4fae7f", "#6d7480"], value: back, say: ({ side, say }) => (side === 0 ? "Backs you" : side === 1 ? "Would if you ask" : `Your grip is ${say} of ${BACKS_AT}`), short: ({ say }) => String(say) });
   layers.push({ key: "wars", name: "Wars", kind: "wars", countries: null, value: (id) => { const war = wars.get(id), { damage } = keptOf(world, id); return war || damage >= 0.5 ? { war: Boolean(war), damage } : null; }, say: ({ war, damage }) => [war ? "Warzone" : "", damageWord(damage)].filter(Boolean).join(", "), short: ({ damage }) => damageWord(damage) });
   return [...layers, ...(mapKnown(world) ? hisOf(world, on, { find, locate }).layers : [])];
 };
@@ -210,6 +211,8 @@ const viewOf = (world, country, { date = "", beats = [] } = {}) => {
     { key: "his", name: "In charge", say: army ? `You, with ${army}` : "" },
     { key: "people", name: "People", say: statOf("people").say(people), value: people },
     ...["out", "made"].flatMap((key) => (own && Number.isFinite(own[key]) ? [{ key, name: statOf(key).name, say: statOf(key).say(own[key]), value: own[key] }] : [])),
+    // (What his power, metal and medicine do for it: space/age/aloft.js. High up, so that he sees it without asking for the rest.)
+    ...(() => { const comes = fromSpaceSaid(world, country, on); return comes ? [{ key: "space", name: "From you in space", ...comes }] : []; })(),
     { key: "headOfState", name: "Head of state", say: army || samePerson(nameOf(government.headOfState), leader.name) ? "" : nameOf(government.headOfState) },
     { key: "leader", name: "Runs the government", say: army ? "" : leader.name },
     { key: "inPower", name: "In power", say: army ? "" : parties.filter((party) => party.ruling || list(government.rulingPartyIds).includes(party.id)).map((party) => party.name).join(", ") },

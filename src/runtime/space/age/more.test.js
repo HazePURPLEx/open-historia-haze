@@ -9,14 +9,14 @@ import { contractParts, neededFor, worksBetter } from "../../stateContracts.js";
 import { techAtWork } from "../../techAtWork.js";
 import { settleSpace } from "../program.js";
 import { RESEARCH } from "./dials.js";
-import { gainOf, lessBy, moreBy, stepsGain } from "./gains.js";
+import { gainOf, lessBy, moreBy } from "./gains.js";
 import { knows, normalizeTree, stepsBy } from "./knows.js";
 import { givenInSpace, programmeOf, withGiven } from "./programmes.js";
 import { ageOf } from "./record.js";
 import { spaceLine } from "./spaceLine.js";
-import { costsOf, daysOf, EARTH_LINES, FIRST, LINES, stepName, techNamed, techsOf, TREE } from "./techs.js";
-import { GAINS, MORE, NAMED_PLACES } from "./techsMore.js";
-import { ageTechs, dayOf, stepOf, treeOf, withAllLines, withFound, withFunding, wayTo, withGoal, withResearch, withRest } from "./tree.js";
+import { costsOf, daysOf, EARTH_LINES, FIRST, leastOf, LINES, stepName, techNamed, techsOf, TREE } from "./techs.js";
+import { GAINS, gainSaid, MORE, NAMED_PLACES } from "./techsMore.js";
+import { ageTechs, dayOf, stepOf, treeOf, withAllLines, withFound, withFunding, wayTo, withGoal, withResearch, withRest, withWay } from "./tree.js";
 
 const HIM = "Zed Smith", DAY = "2017-07-15", when = { date: DAY, round: 19 };
 const game = ({ fortune = 1e12, hisSpace, character = {} } = {}) => ({
@@ -43,7 +43,7 @@ test("the names hold together: each its own, each does something the game asks f
 
 test("Earth's lines are for anybody, with nothing in space, at Earth's days and prices, and leave space's alone", () => {
   const start = ok(withResearch(game(), "Gene Reading", when)); assert.deepEqual(start.hisSpace.bases, []); assert.equal(start.hisSpace.site, null); assert.deepEqual(going(start), ["Gene Reading"]);
-  assert.equal(dayOf(game(), HIM, "Gene Reading", when), addGameDays(DAY, RESEARCH.earthDays[0])); assert.equal(costsOf(techNamed("Gene Reading")), RESEARCH.earthCosts[0]);
+  assert.equal(dayOf(game(), HIM, "Gene Reading", when), addGameDays(DAY, Math.ceil(RESEARCH.earthDays[0] * RESEARCH.takes.Medicine))); assert.equal(costsOf(techNamed("Gene Reading")), RESEARCH.earthCosts[0]);
   const every = ok(withAllLines(game(), true, when, "earth")); assert.deepEqual(going(every).map((name) => techNamed(name).side), EARTH_LINES.map(() => "earth")); assert.ok(!treeOf(every).all);
   assert.ok(!going(ok(withAllLines(game(), true, when))).some((name) => techNamed(name).side === "earth"), "a game that keeps every line busy already pays for none of these");
   // The way to one goes through other lines of Earth, and never through space.
@@ -79,20 +79,35 @@ test("a place has to have somebody of his, or a laboratory, before what is there
   const left = { ...one, hisSpace: { ...one.hisSpace, bases: [base(DAY, { closed: addGameDays(DAY, 100) })] } }; assert.ok(treeOf(run(left, 300)).going.length || knows(run(left, 300), "Titan's Seas"));
 });
 
-test("a line with nothing left goes on in steps, each a quarter longer, as a count, and never past its limit", () => {
+test("a line with nothing left goes on in steps for ever, each a little longer and dearer, kept as a count", () => {
   const done = found(line("Medicine").concat(line("Machines"), line("Materials"))), step = stepOf(done, "Medicine"); assert.equal(step.name, "Medicine, step 1"); assert.equal(stepOf(game(), "Medicine"), null);
   assert.match(withResearch(game(), "Medicine, step 1", when).problem, /everything else/); assert.match(withResearch(done, "Medicine, step 2", when).problem, /everything else/); assert.ok(withFound(done, ["Medicine, step 1"], DAY).world);
-  const top = techNamed("Perfect Health"), days = (n) => daysOf(techNamed(stepName("Medicine", n))); assert.deepEqual([days(1) / daysOf(top), days(8) / days(7)], [1.25, 1.25]); assert.equal(costsOf(techNamed(stepName("Medicine", 3))), costsOf(top));
+  const { days, least, more, earthCost, spaceCost } = RESEARCH.step, by = RESEARCH.takes.Medicine, one = (n, of = "Medicine") => techNamed(stepName(of, n));
+  for (const n of [1, 2, 11, 500]) { const longer = 1 + more * (n - 1); for (const [is, want] of [[daysOf(one(n)), days * by * longer], [leastOf(one(n)), least * by * longer], [costsOf(one(n)), earthCost * longer], [costsOf(one(n, "Ships")), spaceCost * longer]]) assert.ok(Math.abs(is / want - 1) < 1e-9); }
   const start = ok(withResearch(done, "Medicine, step 1", when)); let world = run(start, 365 * 150); const n = stepsBy(world, "Medicine"); assert.ok(n >= 2, n); assert.deepEqual(going(world), [stepName("Medicine", n + 1)]); assert.equal(treeOf(world).found.length, treeOf(done).found.length);
   assert.ok(knows(world, "Medicine, step 1")); assert.ok(!knows(world, stepName("Medicine", n + 1))); assert.equal(stepsBy(world, "Medicine", addGameDays(treeOf(world).steps.Medicine.on, -1)), n - 1);
   // Put aside it stays aside, whatever else is found, and nothing done of it is lost.
   world = withRest(world, stepName("Medicine", n + 1)).world; const kept = treeOf(world).going[0].done; world = ok(withFound(world, ["Better Seeds"], addGameDays(DAY, 365 * 150))); assert.deepEqual([going(world), treeOf(world).going[0].done], [[], kept]);
-  for (const how of Object.values(RESEARCH.steps)) { let last = 0; assert.ok(Math.abs(stepsGain(how, 1) - how.first) < 1e-12); for (let many = 1; many <= 5000; many += 1) { const now = stepsGain(how, many); assert.ok(now > last && now < how.most); last = now; } }
-  assert.equal(gainOf({ hisSpace: { age: { tree: { steps: { Medicine: { n: 1, on: DAY } } } } } }, "healing"), 0.02);
+});
+
+test("a step brings one of two things, as he chooses or each in turn, always as much as the last, and counts from its day", () => {
+  // Every line has two that the game asks for, each more of something and never less, and no line has the two of another.
+  const all = Object.values(RESEARCH.steps); for (const ways of all) { assert.equal(Object.keys(ways).length, 2); for (const [key, by] of Object.entries(ways)) assert.ok(GAINS[key] && !/ less\b/.test(gainSaid(key, by)) && by > 0 && by <= 0.05, key); }
+  assert.equal(new Set(all.map((ways) => Object.keys(ways).sort().join())).size, all.length);
+  const { healing, training } = RESEARCH.steps.Medicine, base = found(line("Medicine").concat(line("Machines"), line("Materials"))), had = { healing: gainOf(base, "healing"), training: gainOf(base, "training") }, more = (world, key, date) => Math.round((gainOf(world, key, date) - had[key]) * 1e6) / 1e6;
+  const next = (world, days) => ok(withFound(world, [stepOf(world, "Medicine").name], addGameDays(DAY, days)));
+  let world = next(next(next(base, 10), 20), 30); assert.deepEqual([more(world, "healing"), more(world, "training")], [2 * healing, training], "in turn");
+  assert.deepEqual([more(world, "healing", addGameDays(DAY, 29)), more(world, "healing", addGameDays(DAY, 30)), more(world, "training", addGameDays(DAY, 29))], [healing, 2 * healing, training]);
+  world = ok(withWay(world, "Medicine", "healing")); assert.equal(stepOf(world, "Medicine").way, "healing"); world = next(next(world, 40), 50); assert.deepEqual([more(world, "healing"), more(world, "training")], [4 * healing, training]);
+  assert.deepEqual(stepOf(world, "Medicine").ways.map(({ key, has }) => [key, Math.round(has * 100)]), [["healing", 16], ["training", 4]]); world = ok(withWay(world, "Medicine", "")); assert.equal(stepOf(world, "Medicine").way, "training"); assert.equal(treeOf(world).ways, undefined);
+  assert.ok(withWay(world, "Medicine", "rent").problem); assert.ok(withWay(world, "Nothing", "rent").problem); assert.deepEqual(normalizeTree(JSON.parse(JSON.stringify(treeOf(world)))), treeOf(world));
+  // A count that says nothing of what they brought still has all of them.
+  const plain = normalizeTree({ steps: { Medicine: { n: 5, on: DAY } } }).steps.Medicine; assert.deepEqual(plain.did, { healing: 3, training: 2 });
+  assert.match(withFound(base, ["Medicine, step 1"], DAY).happened[0].says, /^Medicine, step 1 is done\. You heal 4% faster$/);
 });
 
 test("a year in one skip and in 365 comes to the same, to the penny, with all of it under way", () => {
-  const start = ok(withAllLines(ok(withAllLines(found([...line("Medicine"), ...line("Living together"), "Better Seeds", "Life Support"], game({ fortune: 3e8, character: { possessions: [{ id: "h", name: "Flat", category: "Properties", quantity: 1, value: 5e5, let: 36500 }] } })), true, when, "earth")), true, when));
+  const start = ok(withAllLines(ok(withAllLines(found([...line("Medicine"), ...line("Living together"), "Better Seeds", "Life Support"], game({ fortune: 3e12, character: { possessions: [{ id: "h", name: "Flat", category: "Properties", quantity: 1, value: 5e5, let: 36500 }] } })), true, when, "earth")), true, when));
   const near = ok(withFunding({ ...start, hisSpace: { ...start.hisSpace, age: { ...ageOf(start), tree: { ...ageOf(start).tree, going: treeOf(start).going.map((one, at) => ({ ...one, done: 90 + at })) } } } }, "crash"));
   const whole = run(near, 365), days = run(near, 365, 1), weeks = run(near, 365, 7); assert.ok(treeOf(whole).found.length + stepsBy(whole, "Medicine") > treeOf(near).found.length);
   for (const other of [days, weeks]) { assert.deepEqual(ageOf(other), ageOf(whole)); assert.equal(other.person.values.Fortune, whole.person.values.Fortune); }
@@ -102,7 +117,7 @@ test("a hundred years of it leave a small record, and a game with none of it non
   let world = ok(withAllLines(ok(withAllLines(found(TREE.map((one) => one.name)), true, when, "earth")), true, when)); const size = (one) => JSON.stringify({ steps: one.hisSpace.age.tree.steps || {}, going: one.hisSpace.age.tree.going }).length;
   world = run(world, 36525); assert.ok(size(world) < 2500, size(world)); assert.equal(treeOf(world).found.length, TREE.length); assert.equal(treeOf(world).going.length, LINES.length);
   const old = game({ hisSpace: { on: DAY, age: { on: DAY, tree: { found: [{ name: "Rocketry", on: DAY }] } } } }); assert.deepEqual(Object.keys(normalizeTree(old.hisSpace.age.tree)), ["found", "going", "goal", "funding"]); assert.deepEqual(Object.keys(run(old, 30).hisSpace.age.tree), ["found"]);
-  assert.deepEqual(normalizeTree({ steps: { Medicine: { n: "x" }, Nonsense: { n: 2, on: DAY }, Energy: { n: 2.7, on: DAY } }, going: [{ name: "Energy, step 9", since: DAY }, { name: "Energy, step 3", since: DAY }] }).steps, { Energy: { n: 2, on: DAY } });
+  assert.deepEqual(normalizeTree({ steps: { Medicine: { n: "x" }, Nonsense: { n: 2, on: DAY }, Energy: { n: 2.7, on: DAY } }, going: [{ name: "Energy, step 9", since: DAY }, { name: "Energy, step 3", since: DAY }] }).steps, { Energy: { n: 2, on: DAY, did: { sunPower: 1, power: 1 }, last: "sunPower" } });
 });
 
 test("Undo puts all of it back, to the byte", () => {

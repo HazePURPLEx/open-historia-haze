@@ -3,15 +3,15 @@
 // legislature and anything else, one card each, set up as he likes: active at once, or planned to become real with
 // the next time skip. The Advisor keeps them up to date; each time skip has every active one act and records what it
 // did. Every change here enters the history of changes as the player's own, with its Undo. Not while a turn is being
-// worked out, nor in a shared game.
+// worked out, nor in a shared game. In a game played as one person they are set up country by country, on the Power
+// screen (`place`), while he leads that country; otherwise they are only read.
 
 import React, { useMemo, useState } from "react";
 import { DateInput } from "./dateInput.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
-import { playerIsPerson } from "../../runtime/groups.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { INSTITUTION_KINDS, INSTITUTION_STATUSES, institutionNameTaken, normalizeGovernment, withInstitution, withoutInstitution } from "../../runtime/government.js";
+import { INSTITUTION_KINDS, INSTITUTION_STATUSES, governmentHand, bodiesOf, institutionNameTaken, normalizeGovernment, withInstitution, withoutInstitution } from "../../runtime/government.js";
 import { withContact } from "../../runtime/contacts.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -175,16 +175,18 @@ const InstitutionCard = ({ entry, locked, onEdit, onRemove, onTalk }) => {
   );
 };
 
-export const GovernmentPanel = ({ onClose = null, inPage = false }) => {
+export const GovernmentPanel = ({ onClose = null, inPage = false, place = "" }) => {
   const game = useRuntimeState("game", selectGame);
-  const stored = useRuntimeState("world", selectGovernment);
-  const government = useMemo(() => normalizeGovernment(stored), [stored]);
+  const world = useRuntimeState("world", (value) => value);
+  const hand = useMemo(() => governmentHand(world, game.country), [world, game.country]);
+  const all = useMemo(() => normalizeGovernment(selectGovernment(world)), [world]);
+  const government = useMemo(() => (hand && place ? bodiesOf(world, game.country, place, hand) : all), [all, hand, world, game.country, place]);
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [tab, setTab] = useState("institutions");
-  const personal = useRuntimeState("world", world => playerIsPerson(world, game.country));
-  const locked = inSharedGame() || personal;
+  const leading = hand && (place ? hand.find(place) : hand.countries[0] || "");
+  const locked = inSharedGame() || Boolean(hand && !leading);
 
   const write = async (change) => {
     if (locked) return false;
@@ -193,7 +195,8 @@ export const GovernmentPanel = ({ onClose = null, inPage = false }) => {
     try {
       assertNoTurnRunning();
       await mutateWorldState((world) => {
-        if (inSharedGame() || playerIsPerson(world, game.country)) throw new Error("This government is read-only.");
+        const now = governmentHand(world, game.country);
+        if (inSharedGame() || (now && !(place ? now.find(place) : now.countries.length))) throw new Error("This government is read-only.");
         return withRecordChange(world, { ...world, government: change(normalizeGovernment(world?.government)) }, { source: "You (Government)", date: game.gameDate, round: game.round, player: game.country });
       });
       return true;
@@ -223,22 +226,22 @@ export const GovernmentPanel = ({ onClose = null, inPage = false }) => {
 
   const page = (
       <>
-        {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>{personal ? "A personal instruction cannot change state institutions." : "In a shared game the host keeps the government."}</div> : null}
+        {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>{inSharedGame() ? "In a shared game the host keeps the government." : "You can set up and change institutions here once you lead this country."}</div> : null}
         {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
         {tab === "changes" ? <RecordChangesList sections={["government"]} /> : (
           <>
-            {editing && !editing.id && <div style={{ marginBottom: "0.8rem" }}><InstitutionForm initial={editing} busy={busy} onCancel={() => setEditing(null)} onSave={async (values) => { if (await write((g) => withInstitution(g, values))) setEditing(null); }} /></div>}
+            {editing && !editing.id && <div style={{ marginBottom: "0.8rem" }}><InstitutionForm initial={editing} busy={busy} onCancel={() => setEditing(null)} onSave={async (values) => { if (await write((g) => withInstitution(g, leading ? { ...values, country: leading } : values))) setEditing(null); }} /></div>}
             {!locked && !editing && <button type="button" onClick={() => setEditing({})} style={{ ...pill(false), marginBottom: "0.8rem" }}>Set up an institution</button>}
             {government.institutions.length === 0 && !editing && <div style={soft}>{locked ? "No institutions yet." : "No institutions yet. Set one up here, or tell the Advisor what you want built."}</div>}
             <div style={{ display: "grid", gap: "0.8rem", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
               {government.institutions.map((entry) => (editing?.id === entry.id
                 ? <InstitutionForm key={entry.id} initial={entry} busy={busy} onCancel={() => setEditing(null)} onSave={async (values) => {
                   // A rename onto another card's name is refused, never written over that card (review, 2026-12-10).
-                  const taken = institutionNameTaken(government, { ...values, id: entry.id });
+                  const taken = institutionNameTaken(all, { ...values, id: entry.id });
                   if (taken) { setError(`Institution ${taken.name} already exists.`); return; }
                   if (await write((g) => withInstitution(g, { ...values, id: entry.id }))) setEditing(null);
                 }} />
-                : <InstitutionCard key={entry.id} entry={entry} locked={locked} onEdit={() => setEditing(entry)} onRemove={() => write((g) => withoutInstitution(g, entry.id))} onTalk={() => talk(entry)} />))}
+                : <InstitutionCard key={entry.id} entry={entry} locked={locked || Boolean(hand && !hand.has(entry))} onEdit={() => setEditing(entry)} onRemove={() => write((g) => withoutInstitution(g, entry.id))} onTalk={() => talk(entry)} />))}
             </div>
           </>
         )}

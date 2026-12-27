@@ -4,6 +4,7 @@
 import { companyKey, ventureKey } from "../GameUI/business/keys.js";
 import { openCharacterTab } from "../GameUI/characterTabs.js";
 import { openPower } from "../GameUI/power/openPower.js";
+import { openSpace } from "../Space/openSpace.js";
 import { openPeople, openPersonPage } from "../GameUI/personOpen.js";
 
 const TABS = Object.freeze({ properties: "properties", possessions: "possessions", business: "corporation", study: "work", robots: "robots" });
@@ -11,6 +12,7 @@ export const openHis = ({ open, name, kind = "" }) => {
   // (A business its own page, not the list.)
   if (TABS[open]) openCharacterTab(TABS[open], kind === "business" ? name : "");
   else if (open === "power") openPower({ tab: "standing" });
+  else if (open === "space") openSpace({ place: "orbit" });
   else if (open === "circle") openPersonPage(name);
   else if (open === "household") openPeople({ tab: "followers" });
 };
@@ -31,9 +33,10 @@ const bringToCard = (id) => {
   requestAnimationFrame(look);
 };
 const PERSON = new Set(["circle", "friend", "agent", "people"]);
-// Where a thing on the map is opened: { person }, or { tab, one, card } of his sheet, `card` the record's id; null for a structure, which has no page.
+// Where a thing on the map is opened: { person }, or { tab, one, card } of his sheet, `card` the record's id; { place } in Space for his launch site and his port; null for a structure, which has no page.
 export const pageOfThing = ({ kind, id = "", name, venture = false }) => {
   if (PERSON.has(kind)) return { person: name };
+  if (kind === "launch" || kind === "port") return { place: "orbit" };
   if (kind === "structure") return null;
   if (kind === "robot") return { tab: "robots", one: "", card: "" };
   if (kind === "business") return { tab: "corporation", one: venture && id ? ventureKey(id) : companyKey(name), card: "" };
@@ -44,7 +47,7 @@ export const pageOfThing = ({ kind, id = "", name, venture = false }) => {
 export const openLife = (row) => {
   const page = pageOfThing(row);
   if (!page) return false;
-  if (page.person) openPersonPage(page.person); else openCharacterTab(page.tab, page.one);
+  if (page.place) openSpace(page); else if (page.person) openPersonPage(page.person); else openCharacterTab(page.tab, page.one);
   if (page.card) bringToCard(page.card);
   return true;
 };

@@ -68,8 +68,19 @@ const withBegunToday = (state, before, counted, date) => {
   return world === state.world ? state : { ...state, world };
 };
 
-export const runDays = (world, options) => withSameMap(() => daysOf(world, options));
-const daysOf = (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world, land = null, books = null, wars = true } = {}) => {
+export const runDays = (world, options) => withSameMap(() => { const days = daysOf(world, options); let at = days.next(); while (!at.done) at = days.next(); return at.value; });
+// The same with the page left free between them, for the years he was away in space (space/age/awayYears.js): `rest(day)` is waited for every so often.
+export const runDaysSlowly = async (world, options, { rest = async () => {}, most = 40 } = {}) => {
+  const days = daysOf(world, options);
+  for (;;) {
+    const at = withSameMap(() => { const until = Date.now() + most; let one = days.next(); while (!one.done && Date.now() < until) one = days.next(); return one; });
+    if (at.done) return at.value;
+    await rest(at.value);
+  }
+};
+// (`next`: what day is looked at after one, in a period too long for every one of them: (day, world) => day; and `begin`: the world as such a day finds
+// it, (world, day) => world. Every day, and as the one before left it, for a skip.)
+const daysOf = function* (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world, land = null, books = null, wars = true, next = null, begin = null } = {}) {
   let state = { world, events: [], settled: [], notes: [] };
   const steps = stepsOf().filter((step) => wars || step !== warsDay);
   const days = isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : null;
@@ -91,8 +102,8 @@ const daysOf = (world, { from = "", to = "", beats = [], fired = null, given = {
     if (!due.has(date)) due.set(date, { stands: [], pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [], kept: [] });
     due.get(date)[part].push({ ...row, date });
   }
-  for (let n = 0; n <= days; n += 1) {
-    const date = n ? addGameDays(from, n) : from;
+  for (let n = 0, date = from; n <= days; date = next ? next(date, state.world) : addGameDays(from, n + 1), n = next ? diffGameDays(from, date) : n + 1) {
+    if (begin) state = { ...state, world: begin(state.world, date) };
     // (`world` may hold who leads it at the skip's end: on a day before they took over, it is whoever they took over from.)
     const leads = (country) => list(given.leaders).find((one) => one?.country === country && one.from && isGameDate(one.date) && compareGameDates(one.date, date) > 0)?.from || leaderOf(state.world, country).name;
     const today = { date, from, to, beats, fired, land, ahead: list(given.leaders).filter((one) => one?.country && one.from && isGameDate(one.date) && compareGameDates(one.date, date) > 0), given: { ...NONE, ...due.get(date), told: list(given.told), settled: list(given.settled), named: list(given.pushes), web: given.web ?? null, house: list(given.house) } };
@@ -109,6 +120,7 @@ const daysOf = (world, { from = "", to = "", beats = [], fired = null, given = {
     counted = today.given.staff.at(-1) ?? counted;
     state = withBegunToday(state, before, counted, date);
     for (const change of [...today.given.leaders, ...leadersChanged(before, state.world)]) state = { ...state, world: withNewLeader(state.world, { ...change, date, was: at }) };
+    yield date;
   }
   if (nets) onNet(world.net);
   if (skies) onSpace(world.hisSpace);

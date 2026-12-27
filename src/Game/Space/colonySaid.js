@@ -6,7 +6,9 @@ import { GOODS } from "../../runtime/space/age/spots.js";
 import { moneySaid } from "./spaceView.js";
 
 const count = (value) => Math.round(value).toLocaleString("en-GB");
-export const peopleSaid = (n) => (n === 1 ? "1 person" : `${count(n)} people`);
+// (From ten million in words: a homeworld's are ten figures long.)
+export const manySaid = (n) => (n >= 1e9 ? `${(Math.floor(n / 1e7) / 100).toLocaleString("en-GB")} billion` : n >= 1e7 ? `${(Math.floor(n / 1e5) / 10).toLocaleString("en-GB")} million` : count(n));
+export const peopleSaid = (n) => (n === 1 ? "1 person" : `${manySaid(n)} people`);
 export const lowerName = (what) => districtOf(what)?.name.toLowerCase() || "";
 // The metal something he builds takes (economy.js metalFor): what is in store, and what the rest of it costs.
 export const metalSaid = ({ loads, has, price }) => (has >= loads - 0.05 ? `${count(loads)} ${loads < 1.5 ? "load" : "loads"}, all in store` : has >= 0.5 ? `${count(loads)} loads: ${count(has)} in store, the rest from the Earth for ${moneySaid(price)} of that` : `${count(Math.max(1, loads))} ${loads < 1.5 ? "load" : "loads"} from the Earth, ${moneySaid(price)} of that`);
@@ -31,7 +33,7 @@ export const whySaid = (would, what) => [
   ...(would.power ? ["Power beside it: a quarter more"] : []),
   ...(would.ground ? [`Good ground for it, with ${Object.values(GOODS).find((one) => one.what === what).says}: a quarter more`] : []),
 ];
-export const firstSaid = (first, left) => (!first ? "" : first.why === "full" ? (left > 0 ? `Homes are what it needs: there is room for only ${count(left)} more.` : "Homes are what it needs: it is full.") : first.why === "lacks" ? `It has no ${lowerName(first.what)} yet.` : `${districtOf(first.what).name}: it would do the most here.`);
+export const firstSaid = (first, left) => (!first ? "" : first.why === "full" ? (left > 0 ? `Homes are what it needs: there is room for only ${count(left)} more.` : "Homes are what it needs: it is full.") : first.why === "room" ? "Homes: it takes many more to be the next size." : first.why === "lacks" ? `It has no ${lowerName(first.what)} yet.` : `${districtOf(first.what).name}: it would do the most here.`);
 export const daysOf = (n) => (n <= 1 ? "tomorrow" : `in ${count(n)} days`);
 // The ground it stands on, { seed, near }: the same for a base and for the colony it becomes. (One from before there were lands keeps the ground it had, with nothing beside it.)
 export const groundOf = (colony) => (colony.land ? landGround(colony.place, colony.land) : { seed: [...`${colony.place}:${colony.base || colony.id}`].reduce((sum, one) => (sum * 31 + one.charCodeAt(0)) % 9973, 7), near: "" });

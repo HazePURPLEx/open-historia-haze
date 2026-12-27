@@ -28,6 +28,13 @@ Beards came after this: [beards.md](beards.md).
 
 ## Weak
 
-- **Six men.** White men under 56 are all Callum with other features; three to five of them in one room look related.
+- **Six men.** White men under 56 used to be all Callum with other features. Since round 2 (below) they aren't, but there is still one young white man's head by itself.
 - Women over 44 are Vivian, Naomi or Estelle with each other's features.
 - Somebody who grows older in a long game changes to an older head once, at 44, 49 or 56.
+
+## Round 2: white men who aren't brothers
+
+- **Three heads for them** instead of one: `also` in `heads.json` says which other families a head may stand for, and in which skins (Mateo and Arjun, in fair ones). `lends` says which of its parts may go to somebody of another family (Arjun: nose and jaw only). Walter's head is for men from 47 too, with another's mouth and jaw, so without his grey beard.
+- **The build of the face** goes by the name: broad or narrow, long or short, all of it together, and six lines by themselves (`linesOf` in `newcomer.js`). Heavier men have fuller faces.
+- **Brows** take the colour of the hair (`brows`, 0 to 1, a slider for everybody on a bald whole head). Marcus's nose, mouth and eyes don't go to lighter men: too large and too pale there.
+- `newcomer.test.js` holds these. Women are as they were.

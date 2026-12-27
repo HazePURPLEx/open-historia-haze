@@ -1,6 +1,12 @@
 /*! Open Historia — the space tree's page. AGPL-3.0-or-later. */
 /* It fills what the card at the right leaves of the Space screen, whatever that is: 1366 wide as well as 1920. Plain colours, and nothing that moves. */
-.oh-tree { background: #0a0c0f; bottom: 0; box-sizing: border-box; display: grid; gap: .5rem .6rem; grid-template: auto auto minmax(0, 1fr) auto / 4.6rem minmax(0, 1fr); left: 0; padding: 4.9rem 1.1rem .8rem 1.25rem; position: absolute; right: 25.5rem; top: 0; }
+.oh-tree { background: #0a0c0f; bottom: 0; box-sizing: border-box; display: grid; gap: .5rem .6rem; grid-template: auto auto minmax(0, 1fr) auto / 4.6rem minmax(0, 1fr); left: 0; padding: 4.9rem 1.1rem .8rem 1.25rem; position: absolute; right: 25.5rem; top: 0; container-type: inline-size; overflow: auto hidden; scrollbar-color: #4b545d transparent; scrollbar-width: thin; }
+/* Where it is wider than its page it goes sideways, and its two buttons and the names of the lines stay where they are. */
+.oh-tree-pages, .oh-tree-lines { left: 0; position: sticky; }
+.oh-tree { user-select: none; }
+.oh-tree-lines { background: #0a0c0f; left: -1.25rem; margin-left: -1.25rem; padding-left: 1.25rem; z-index: 2; }
+.oh-tree-lines::before { background: inherit; bottom: 100%; content: ""; height: 3.4rem; left: 0; position: absolute; right: 0; }
+.oh-tree-pages { max-width: calc(100cqw - 2.4rem); z-index: 2; }
 .oh-tree-layers { display: grid; grid-column: 2; grid-template-columns: repeat(10, minmax(0, 1fr)); }
 .oh-tree-layers > div { border-bottom: 2px solid var(--gold); margin: 0 .3rem; padding-bottom: .3rem; }
 .oh-tree-layers b { color: var(--ink); display: block; font-size: .92rem; font-weight: 700; }
@@ -21,6 +27,12 @@
 .oh-tree-map > button[data-state=going] { background: #2a2214; border-color: var(--gold); color: var(--ink); }
 .oh-tree-map > button[data-state=found] { background: #d6a54b; border-color: #d6a54b; color: #14100a; }
 .oh-tree-map > button[data-opens]:not([data-state=found]) { box-shadow: inset 0 3px 0 #a88440; }
+/* A find that opens better goods: a dot on its corner. */
+.oh-tree-map > button[data-goods] { overflow: visible; }
+.oh-tree-map > button[data-goods] > i { border-radius: 0 0 8px 8px; overflow: hidden; }
+.oh-tree-map > button[data-goods]::after, .oh-tree-key span[data-goods]::before { background: #f4f1ea; border: none; border-radius: 50%; content: ""; height: 7px; width: 7px; }
+.oh-tree-map > button[data-goods]::after { box-shadow: 0 0 0 2px #0a0c0f; position: absolute; right: -2px; top: -2px; }
+.oh-tree-key span[data-goods]::before { vertical-align: .08rem; }
 .oh-tree-map > button[data-state][data-goal] { box-shadow: 0 0 0 3px #f4f1ea; }
 .oh-tree-map > button[aria-pressed=true] { outline: 3px solid #f4f1ea; outline-offset: 1px; z-index: 1; }
 /* (With one pressed, what it has nothing to do with stands back: darker, and never see-through, for the lines run behind.) */
@@ -42,6 +54,8 @@
 .oh-tree-goal > button:not(.oh-win-quiet):hover { color: var(--gold); }
 :is(.oh-space, .oh-earth) .oh-space-trip:disabled { color: var(--soft); cursor: default; }
 :is(.oh-space, .oh-earth) .oh-space-trip:disabled:hover > span { color: var(--soft); }
+:is(.oh-space, .oh-earth) .oh-tree-name button { flex: none; font-size: .95rem; }
+:is(.oh-space, .oh-earth) .oh-space-trip > p { color: var(--soft); font-size: .88rem; font-weight: 500; margin: .15rem 0 0; }
 .oh-tree-steps > div { flex: 1; }
 .oh-tree-steps > div button { flex: 1; }
 .oh-tree-done { margin: .6rem 0 .3rem; }

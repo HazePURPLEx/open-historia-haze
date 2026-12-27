@@ -8,24 +8,25 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { GroundFlat } from "./ground/GroundFlat.jsx";
+import { ringsOf } from "./ground/land.js";
 import "./ground/ground.css";
 
 export function Ground({ place = "mars", seed = 0, near = "", shore = "", plots, free, pick = -1, bars, towers = false, flat = false, onPick, onPace, onFlat, patient = false, label = "The colony from the air" }) {
   const box = useRef(null), canvas = useRef(null), own = useRef(null), press = useRef(onPick), paced = useRef(onPace), latest = useRef(null), told = useRef(onFlat), slow = useRef(!patient), [failed, setFailed] = useState(false), [ready, setReady] = useState(false);
   useEffect(() => { press.current = onPick; paced.current = onPace; told.current = onFlat; slow.current = !patient; });
-  const shown = flat || failed;
+  const shown = flat || failed, rings = ringsOf(plots || [], free || []);
   useEffect(() => {
     if (shown) return undefined; let gone = false, scene = null, watch = null; setReady(false);
     void (async () => {
       try {
         const { createGround } = await import("./ground/scene.js"); if (gone) return;
-        scene = await createGround(canvas.current, { place, seed, near, shore, still: reduceMotionEnabled, onPick: (at) => press.current?.(at), onPace: (it) => paced.current?.(it), onSlow: () => { if (!slow.current) return; setFailed(true); told.current?.("slow"); } }); if (gone) { scene.destroy(); return; }
+        scene = await createGround(canvas.current, { place, seed, near, shore, rings, still: reduceMotionEnabled, onPick: (at) => press.current?.(at), onPace: (it) => paced.current?.(it), onSlow: () => { if (!slow.current) return; setFailed(true); told.current?.("slow"); } }); if (gone) { scene.destroy(); return; }
         own.current = scene; scene.show(latest.current); const fit = () => { const size = box.current?.getBoundingClientRect(); if (size?.width) scene.resize(size.width, size.height); }; fit(); watch = new ResizeObserver(fit); watch.observe(box.current); setReady(true);
       } catch (error) { console.warn("The ground in 3D couldn't be drawn, so it is shown from above.", error); if (!gone) { setFailed(true); told.current?.("none"); } }
     })();
     return () => { gone = true; watch?.disconnect(); if (own.current) { own.current.destroy(); own.current = null; } };
     // (another land is another scene; what stands on it is told to the one there is (below).)
-  }, [place, seed, near, shore, shown]);
+  }, [place, seed, near, shore, rings, shown]);
   useEffect(() => { latest.current = { plots, free, pick, bars, towers }; own.current?.show(latest.current); }, [plots, free, pick, bars, towers]);
   const home = useCallback(() => own.current?.home(), []);
   return <div className="oh-ground" ref={box}>

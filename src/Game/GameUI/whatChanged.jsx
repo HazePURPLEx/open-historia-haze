@@ -5,12 +5,14 @@
 // of each part leads to its page (docs/integration/one-look/plan.md: everything leads somewhere).
 import React, { lazy, Suspense } from "react";
 import { usesPhoneForChats } from "./hudDock.js";
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import "./window/openSpot.js";
 import { goTo } from "./window/trail.js";
 import { openCharacterTab } from "./characterTabs.js";
 import { goToNet } from "../PoliticalMap/store.js";
 import { openSpace } from "../Space/openSpace.js";
+import { Reports } from "../Space/Reports.jsx";
 
 // (What draws a world or a colony is only fetched where a skip has one to show.)
 const HappenedPicture = lazy(() => import("../Space/HappenedPicture.jsx"));
@@ -38,13 +40,25 @@ const WhatChanged = ({ parts }) => {
   return <section className="oh-events-changed" aria-label="What changed" data-oh-what-changed="">
     <h3>What changed for you</h3>
     <div>
-      {parts.map(({ system, title, lines }) => <div key={system}>
+      {parts.map(({ system, title, lines, reports }) => <div key={system}>
         {personal && PAGES[system] ? <button type="button" className="oh-win-quiet oh-tap-row" onClick={() => lead(system, home)}><span>{title}</span><span aria-hidden="true"> ›</span></button> : <small>{title}</small>}
-        {system === "space" && to && <Suspense fallback={null}><HappenedPicture {...{ from, to }} /></Suspense>}
-        {lines.map((line) => <p key={line} data-no-translate>{line}</p>)}
+        {system === "space" && to && !reports && <Suspense fallback={null}><HappenedPicture {...{ from, to }} /></Suspense>}
+        {reports ? <Reports reports={reports} /> : lines.map((line) => <p key={line} data-no-translate>{line}</p>)}
       </div>)}
     </div>
   </section>;
 };
+
+// "While you were away": all that went on on Earth while it was stopped for him, on the turn he came home by (runtime/space/age/homecoming.js awayPage).
+export const WhileYouWereAway = ({ page }) => page?.parts?.length > 0 && <section className="oh-events-changed" aria-label="While you were away" data-oh-while-away="">
+  <h3>While you were away</h3>
+  <p>{formatGameDateReadable(page.since, "MMMM Do, YYYY")} to {formatGameDateReadable(page.to, "MMMM Do, YYYY")}</p>
+  <div>
+    {page.parts.map(({ title, lines }) => <div key={title}>
+      <small>{title}</small>
+      {lines.map((line) => <p key={line} data-no-translate>{line}</p>)}
+    </div>)}
+  </div>
+</section>;
 
 export default WhatChanged;
