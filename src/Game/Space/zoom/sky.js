@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { sameDice, starsOf } from "../../../runtime/space/age/galaxyShape.js";
 import { C, HALF_LENS, S, STAR, clamp, ln, smooth } from "./levels.js";
 
-export const LIGHT = Object.freeze({ red: [1, 0.55, 0.36], orange: [1, 0.74, 0.46], yellow: [1, 0.93, 0.78], white: [0.82, 0.9, 1] });
+export const LIGHT = Object.freeze({ red: [1, 0.55, 0.36], orange: [1, 0.74, 0.46], yellow: [1, 0.93, 0.78], white: [0.82, 0.9, 1], dead: [0.9, 0.94, 1] });
 // (Light is added to what lies under this picture.)
 const GLOW = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 const DOT = "varying vec3 tint; varying float seen; void main() { float d = length(gl_PointCoord - .5) * 2.; float a = (smoothstep(1., .0, d) * .35 + smoothstep(.42, .1, d)) * seen; if (a < .004) discard; gl_FragColor = vec4(tint * a, 1.); }";

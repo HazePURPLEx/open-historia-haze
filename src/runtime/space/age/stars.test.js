@@ -12,7 +12,7 @@ import { barsOf, canGreen, giftsAt, worldTech } from "./green.js";
 import { ageOf } from "./record.js";
 import { roadOn, whereSaid } from "./roads.js";
 import { GOODS, spotsOn } from "./spots.js";
-import { gateOpen, hisStars, mapNeeds, seenOn, withGate, wondersSeen } from "./starMap.js";
+import { gateOpen, hisStars, engineNeeds, goodKnown, seenOn, withGate, wondersSeen } from "./starMap.js";
 import { KINDS, lightYears, STARS, starOf, starWorld, worldsRound } from "./stars.js";
 import { paceOfLine } from "./tree.js";
 
@@ -53,8 +53,9 @@ test("a world round another star is a place like any other", () => {
   for (const none of ["p:tau-ceti:99", "p:nowhere:1", "p::", "tau-ceti", ""]) { assert.equal(placeAt(none), null); assert.equal(roadOn(world(["Warp One"]), "earth", none, DAY), null); }
 });
 
-test("nobody meets the map before he has found it, and ships reach a star with the engine for it", () => {
-  assert.equal(mapNeeds(world(), DAY), "Star Map"); assert.equal(mapNeeds(world(["Star Map"]), DAY), ""); assert.equal(mapNeeds(world(["Torch Engine"]), DAY), "Star Map"); assert.equal(mapNeeds(world(["Antimatter Engine"]), DAY), "");
+test("a ship leaves for a star with the engine for it, and the Star Map tells what every world is good for", () => {
+  assert.equal(engineNeeds(world(), DAY), "Antimatter Engine"); assert.equal(engineNeeds(world(["Star Map"]), DAY), "Antimatter Engine"); assert.equal(engineNeeds(world(["Torch Engine"]), DAY), "Antimatter Engine"); assert.equal(engineNeeds(world(["Antimatter Engine"]), DAY), "");
+  assert.equal(goodKnown(world(), "tau-ceti", DAY), false); assert.equal(goodKnown(world(["Star Map"]), "tau-ceti", DAY), true);
   const years = (found, place = "p:proxima-centauri:2") => { const road = roadOn(world(found), "earth", place, DAY); return road && diffGameDays(DAY, road.arrives) / 365.25; };
   assert.equal(years([]), null); assert.ok(Math.abs(years(["Torch Engine"]) - 42.5) < 2); assert.ok(Math.abs(years(["Torch Engine", "Antimatter Engine"]) - 9.4) < 0.6); assert.ok(Math.abs(years(["Warp One"]) - 0.425) < 0.03);
   assert.equal(withOrder(world(["Warp One"], [fleet({ scout: 1 })]), HIM, "fleet-1", { do: "go", to: "p:nowhere:1" }, when).problem, "Choose where.");

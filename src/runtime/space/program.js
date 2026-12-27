@@ -57,7 +57,7 @@ export const two = (value) => (value > 0 ? Number(value.toPrecision(3)) : 0);
 const fuelled = (world, date) => normalizeSpace(world?.hisSpace).bases.some((base) => base.place === "moon" && baseOn(base, date)?.parts.water);
 export const lift = (world, place, loads, date) => { const way = WAYS_UP[wayOf(world, date)]; return doorSays("ridesFree", world) ? 0 : way.heavy * placeAt(place).hard * loads * (placeAt(place).near || !fuelled(world, date) ? 1 : 0.75) * launchShare(siteOf(world)); };
 export const priceOf = {
-  satellites: (world, many, date) => { const way = WAYS_UP[wayOf(world, date)]; return two(many * 4e5 * makes(world) + (doorSays("ridesFree", world) ? 0 : (many * way.each + way.launch) * launchShare(siteOf(world)))); },
+  satellites: (world, many, date) => satellitesUp(world, many, date).price,
   probe: (world, place, { home = false } = {}, date) => two(((6e6 * makes(world)) + lift(world, place, 1, date)) * (home ? 1.5 : 1)),
   crew: (world, place, people, date) => two((25e6 + 2e6 * people) * makes(world) + lift(world, place, 2, date)),
   base: (world, place, people, date) => two(({ orbit: 4e7, moon: 6e7, mars: 1.2e8 }[place] || 2e8) * makes(world) + 1e6 * people + lift(world, place, 3, date)),
@@ -75,17 +75,18 @@ export const WORKS = 2e4;
 const internet = (sats) => (sats ? (3.2e6 * sats * 5.5) / (sats + 300) : 0);
 // All of it, the space age's own rows after the rest (age/money.js).
 export const monthOn = (world, date) => [...nearMonthOn(world, date), ...monthOfAge(world, date)];
+// What so many people in a base cost a month: food, air and ships.
+export const keepOf = (world, place, people, date, parts = {}) => people * (KEEP[place] || KEEP_FAR) * WAYS_UP[wayOf(world, date)].keep * (parts.farm ? 0.67 : 1) * (parts.water ? 0.75 : 1) * (knows(world, "Living off the Land", date) ? 0.8 : 1);
 // The satellites, others' launches and the bases: what is here and not in the space age. A base that is a colony now is counted there.
 const nearMonthOn = (world, date) => {
-  const space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), each = knows(world, "Small Satellites", date) ? BETTER : 1, keep = WAYS_UP[wayOf(world, date)].keep, rows = [];
+  const space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), each = knows(world, "Small Satellites", date) ? BETTER : 1, rows = [];
   if (sats.internet) rows.push({ key: "internet", name: "Internet from orbit", amount: internet(sats.internet * each) });
   if (sats.weather) rows.push({ key: "weather", name: "Weather forecasts", amount: sats.weather * each * 15e3 });
   if (space.business && by(date, space.business.since)) rows.push({ key: "business", name: "Others' launches", amount: launchesOn(space, date) * 1.5e6 });
   for (const base of space.bases) {
     const now = handedOver(base, date) ? null : baseOn(base, date);
     if (!now) continue;
-    const saves = (now.parts.farm ? 0.67 : 1) * (now.parts.water ? 0.75 : 1) * (knows(world, "Living off the Land", date) ? 0.8 : 1);
-    rows.push({ key: base.id, base: base.id, name: `${base.name}: food, air and ships`, amount: -now.people * (KEEP[base.place] || KEEP_FAR) * keep * saves });
+    rows.push({ key: base.id, base: base.id, name: `${base.name}: food, air and ships`, amount: -keepOf(world, base.place, now.people, date, now.parts) });
     const made = (now.parts.works ? now.parts.works * Math.min(200, now.people) * WORKS : 0) + (now.parts.visitors ? now.parts.visitors * (VISITORS[base.place] || VISITORS_FAR) : 0);
     if (made) rows.push({ key: `${base.id}:made`, base: base.id, name: base.name, amount: made });
   }
@@ -138,6 +139,13 @@ const nameFor = (world, said, usual = "") => {
 };
 // Where a rocket of his leaves from: his own site, once he flies his own; else the first place that hires one out.
 export const siteOf = (world) => { const { site } = normalizeSpace(world?.hisSpace), own = wayOf(world) !== "ride"; return site && (site.own || !own) ? site : own ? null : { name: PADS[0].name, lng: PADS[0].lng, lat: PADS[0].lat }; };
+// What so many satellites go up on, the cheapest there is: { way, from, price }, `most` how many can go at once. (A place on somebody else's rocket is there to be
+// had for a few whatever he has found: his own need a launch site, and a whole one for a single satellite costs more.)
+export const satellitesUp = (world, many = 1, date = "") => {
+  const { site } = normalizeSpace(world?.hisSpace), best = wayOf(world, date), ways = [{ way: "ride", from: site && !site.own ? site : { name: PADS[0].name, lng: PADS[0].lng, lat: PADS[0].lat } }, ...(best !== "ride" && site?.own ? [{ way: best, from: site }] : [])], most = WAYS_UP[ways.at(-1).way].most;
+  const price = ({ way, from }) => two(many * 4e5 * makes(world) + (doorSays("ridesFree", world) ? 0 : (many * WAYS_UP[way].each + WAYS_UP[way].launch) * launchShare(from)));
+  return ways.slice(ways.length > 1 && many > WAYS_UP.ride.most ? 1 : 0).map((one) => ({ ...one, price: price(one), most })).reduce((a, b) => (b.price < a.price ? b : a));
+};
 // Where he could have one: { name, lng, lat, own, price }. A launch site the story built him, and what he owns that stands on the map, cost nothing.
 export const sitesFor = (world, player, home = "") => {
   const mine = [...list(world?.markers).filter((one) => fold(one?.ownerCode) === fold(player) && fold(one?.kind).replace(/[_-]+/g, " ") === "launch site" && !["destroyed", "abandoned", "planned"].includes(fold(one?.status))), ...list(world?.character?.possessions).filter((one) => Number.isFinite(one?.lng) && Number.isFinite(one?.lat) && isProperty(one))]
@@ -162,11 +170,11 @@ const launched = (world, one, when, player) => (by(when.date, one.left) ? goingU
 const ready = (world) => (siteOf(world) ? "" : "Choose where your rockets leave from first.");
 // Satellites of one job, up today. { world, craft, cost } or { world, problem }.
 export const withSatellites = (world, player, { job = "internet", many = 1, name = "" } = {}, when) => {
-  const way = WAYS_UP[wayOf(world)], number = Math.max(1, Math.min(way.most, Math.floor(Number(many)) || 1)), cost = priceOf.satellites(world, number, when.date), no = ready(world);
-  if (no || !JOBS[job]) return { world, problem: no || "Choose what they are for." };
+  const number = Math.max(1, Math.min(satellitesUp(world).most, Math.floor(Number(many)) || 1)), { from, price: cost } = satellitesUp(world, number, when.date);
+  if (!JOBS[job]) return { world, problem: "Choose what they are for." };
   const called = nameFor(world, name), paid = pay(world, player, cost, `${number === 1 ? "A satellite" : `${number} satellites`}, ${called}`, when.date);
   if (paid.problem) return { world, problem: paid.problem };
-  const one = { id: nextId(normalizeSpace(world?.hisSpace), slug(called)), name: called, kind: "satellites", job, count: number, to: "orbit", engine: "rocket", from: siteOf(world), left: when.date, due: when.date };
+  const one = { id: nextId(normalizeSpace(world?.hisSpace), slug(called)), name: called, kind: "satellites", job, count: number, to: "orbit", engine: "rocket", from, left: when.date, due: when.date };
   return { world: famous(launched(put(paid.world, (space) => ({ craft: [...space.craft, one] }), when.date), one, when, player), "", when.date, one.id), craft: one, cost };
 };
 // The ways there are to go somewhere now: each engine he has that can take it, the soonest there first.

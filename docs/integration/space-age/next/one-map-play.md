@@ -14,3 +14,9 @@ Each tries a part as a player would, mends what is wrong in it there and then, a
 | Research | The notice's pages, every line that leads to a page that is gone, a game played as a country | Step 4, from the fifty finds: which find opens each stage |
 
 Nothing the AI is told changes, and nothing is switched on for it, till HazePURPLEx has seen the words and their size.
+
+## Older saves
+
+This update needs a new game, so nothing is converted and nothing is tested on a save from before. A new game gets `"saveKind": 2` in its `game.json`; a save without it
+says that it is from before the update, and its file is left alone (`SAVE_KIND` in `server/libraryStore.js`). To go on with a test game of your own, add that line to it
+and start the server again.

@@ -9,9 +9,11 @@
 .oh-space-map[data-going] > :not(.oh-space-box) { opacity: 0; pointer-events: none; transition: opacity .15s; }
 
 /* The names over it, and the places he can go down to. */
-.oh-zoom-names span { color: #e3e7eb; font: 600 14px/1.3 Figtree, system-ui, sans-serif; pointer-events: none; text-shadow: 0 0 4px #000, 0 1px 3px #000; }
+.oh-zoom-names span { color: #f4f1ea; font: 600 14px/1.3 Figtree, system-ui, sans-serif; pointer-events: none; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 5px #000, 0 1px 3px #000; }
 .oh-zoom-names .gold { color: #f0cd8b; }
-.oh-zoom-names .soft { color: #b4bcc4; font-size: 13px; font-weight: 500; }
+/* (The middle is the brightest place there is.) */
+.oh-zoom-names .plate { background: rgba(16, 22, 27, .82); border-radius: 6px; padding: 1px 7px; }
+.oh-zoom-names .soft { color: #dfe4e8; font-size: 13px; font-weight: 500; }
 .oh-zoom-names i { border: 1.5px solid #d6a54b; border-radius: 50%; left: 0; opacity: 0; position: absolute; top: 0; transition: opacity .12s; }
 .oh-zoom-names u { background: rgba(7, 9, 12, .55); border: 2px solid #e3e7eb; border-radius: 50%; height: 10px; left: -7px; opacity: 0; position: absolute; top: -7px; width: 10px; }
 .oh-zoom-names u.his { background: #d6a54b; border-color: #fff3d8; }
@@ -53,6 +55,9 @@
 /* Research and the countries take the map's place beside their card. */
 .oh-space-over { background: #0b0f13; bottom: 0; color: var(--ink); left: var(--beside, 0px); position: fixed; right: 0; top: 0; z-index: 1; }
 /* The table has the screen to itself, above the row of buttons. */
-.oh-space-map .oh-space-over > * { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); right: calc(31.25rem + var(--oh-right-drawer-safe-offset, 0px) + env(safe-area-inset-right, 0px)); }
+.oh-space-map .oh-space-over > * { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); overflow: auto; padding-bottom: .5rem; padding-top: .6rem; right: calc(31.25rem + var(--oh-right-drawer-safe-offset, 0px) + env(safe-area-inset-right, 0px)); top: 4.3rem; }
 .oh-space-map > [hidden] { display: none; }
+/* (With the events open beside them there is too little room for all of it: then it is moved along, and stays big enough to read.) */
+.oh-space-over > .oh-tree { grid-template-columns: 4.6rem minmax(44rem, 1fr); }
+.oh-space-over > .oh-lands { grid-template-columns: repeat(6, minmax(8.2rem, 1fr)); }
 @media (prefers-reduced-motion: reduce) { .oh-space-box { transition: none; } }

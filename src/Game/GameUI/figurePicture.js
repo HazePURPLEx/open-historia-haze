@@ -6,7 +6,8 @@ import React from "react";
 import { normalizeCharacter } from "../../runtime/character.js";
 import { figureDressed, pictureKey } from "../../runtime/figureClothes.js";
 import { madeLists } from "../../runtime/makerKeep.js";
-import { hereNow } from "../../runtime/sceneMoves.js";
+import { himAsSaid } from "../../runtime/figureMatch.js";
+import { madeFor } from "../../runtime/sceneMoves.js";
 
 const KEPT = "oh-his-pictures", MOST = 20, WIDE = 280, HIGH = 640, DARK = "#14191e", WAIT = 250;
 const read = () => { try { const all = JSON.parse(localStorage.getItem(KEPT) || "[]"); return Array.isArray(all) ? all.filter((one) => one?.key && one?.url) : []; } catch { return []; } };
@@ -31,15 +32,16 @@ const openStudio = async () => {
 
 // The address of the newest picture of him there is, "" for none: the last one stands till the next is ready. `you`: his name in the maker; "" for
 // no picture (his age isn't known to be 18 or over).
-export const useHisPicture = (sheet, { you = "" } = {}) => {
+export const useHisPicture = (sheet, { you = "", date = "" } = {}) => {
   const [url, setUrl] = React.useState(() => (you ? read()[0]?.url || "" : "")), [made, setMade] = React.useState(() => madeLists.now("people")), studio = React.useRef(null), queue = React.useRef(Promise.resolve()), wanted = React.useRef("");
   React.useEffect(() => { let gone = false; const stop = madeLists.listen("people", (all) => { if (!gone) setMade(all || []); }); madeLists.load("people").catch(() => { if (!gone) setMade((was) => was || []); }); return () => { gone = true; stop(); }; }, []);
   React.useEffect(() => () => { wanted.current = ""; const open = studio.current; studio.current = null; void queue.current.then(() => open).then((one) => one?.shut()).catch(() => {}); }, []);
   const figure = React.useMemo(() => {
     if (!made || !you) return null;
-    const his = hereNow({ made, you }).him, own = his && (Object.keys(his.look).length || Object.keys(his.shape).length) ? { shape: his.shape, look: his.look } : null;
-    return figureDressed(normalizeCharacter(sheet), { kept: own });
-  }, [made, sheet, you]);
+    // (The same man as in the editor and in a scene, where he has made nobody of himself.)
+    const his = normalizeCharacter(sheet);
+    return figureDressed(his, { kept: madeFor(made, you, "him") || himAsSaid(his, you, date) });
+  }, [made, sheet, you, date]);
   const key = figure ? pictureKey(figure) : "";
   React.useEffect(() => {
     if (!key) return undefined;
