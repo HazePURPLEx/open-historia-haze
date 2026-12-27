@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The Political map from far off (docs/integration/map-zoom/report.md).
+  {
+    id: "2026-12-clearer-map",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "A clearer map",
+      items: [
+        "With a country open on Political, the rest of the world keeps its colours as you zoom out. The one you opened has a white line round it.",
+        "The sea is slate blue, with a paler edge along the coasts.",
+        "War marks move off the names of countries wherever there is room.",
+      ],
+    }],
+  },
   // Everything the game tells the AI, his to change (docs/integration/open-rules/README.md).
   {
     id: "2026-12-every-rule",
