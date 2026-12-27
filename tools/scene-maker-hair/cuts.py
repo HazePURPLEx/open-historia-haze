@@ -160,6 +160,19 @@ def globe(c,r):
         N=H.skull_n(X-C0); p=(X-c)/r; n=N/r; a=(n*n).sum(-1); b=(p*n).sum(-1); q=(p*p).sum(-1)-1; s=(-b+np.sqrt(np.maximum(b*b-a*q,0)))/a; return np.maximum(s,least)*np.sqrt(np.clip(d/rise,0,1))
     return out
 def her_afro(H): g=globe((0,.052,-.030),(.132,.124,.132)); return coils(H,lambda X,d:g(H,X,d,.034),r=.0062,w=.0076,gap=.0074,seed=2,edge=4.),{}
+def sides(f,to,ahead,lane,back=-.088):
+    """hair that falls in front of the shoulders (`to` 1) or behind them (-1), as is settled where it grows: before her shoulder, at -.128, it is far enough forward or back to have no corner to turn on top (see `drop`). `lane`: how far to the side each hangs from there down"""
+    def g(X,s,d):
+        o=f(X,s,d); k=np.where(to>0,st(ahead[0],ahead[1],X[:,1]),st(.025,-.060,X[:,1])); o[:,2]+=k*to*1.1*np.clip((np.where(to>0,ahead[2],back)-X[:,2])*to/.05,0,1); o[:,0]-=np.where(to>0,st(.05,-.06,X[:,1]),.55*st(.02,-.20,X[:,1]))*np.sign(X[:,0])*1.1*np.clip((np.abs(X[:,0])-lane)/.04,-.6,1); return o
+    return g
+def lanes(x,to,front=(.058,.108),behind=(.003,.098)):
+    """for braids: a lane each, in the order in which they pass the neck by themselves (`x`: how far to the side, there), and which of four layers it lies in"""
+    lane=np.zeros(len(x)); deep=np.zeros(len(x))
+    for sg in(1,-1):
+        for t,(x0,x1) in((1,front),(-1,behind)):
+            i=np.flatnonzero((np.sign(x+1e-9)==sg)&(to==t)); i=i[np.argsort(np.abs(x[i]))]; m=len(i)
+            if m: lane[i]=x0+(x1-x0)*(np.arange(m)+.5)/m; deep[i]=np.arange(m)*(1 if t>0 else 3)%4
+    return lane,deep
 def _BOX(H):
     K=721; a=np.linspace(-180,180,K); E=H.edge(a); E[-1]=E[0]; E[:,1]-=.0010; D0=nrm(E-C0); pl=part_line(H,0,0,z1=-.05); a0,a1=pl[0]-C0,pl[-1]-C0; ab=a1-a0; t=np.clip(((E-C0-a0)*ab).sum(1)/(ab@ab),0,1); po=nrm(a0+t[:,None]*ab)
     def at(u,r): i=np.interp(u%1,np.linspace(0,1,K),np.arange(K)); j=np.minimum(i.astype(int),K-2); w=(i-j)[...,None]; q=r[...,None]; return (D0[j]*(1-w)+D0[j+1]*w)*(1-q)+(po[j]*(1-w)+po[j+1]*w)*q
@@ -170,7 +183,9 @@ def _BOX(H):
             g=5; x=np.linspace(0,1,g); U,Rr=np.meshgrid(x,x,indexing='ij'); eu=.0006/(per/n); er=.0005/max(1e-4,np.linalg.norm(np.diff(H.on(at(np.full(2,(c+.5)/n),rows[i:i+2])),axis=0))); uu=(c+(i%2)*.5+eu+(1-2*eu)*U)/n; rr=rows[i]+(rows[i+1]-rows[i])*(er*(i>0)+(1-er*(1+(i>0)))*Rr); X=H.on(at(uu,rr)); n_=H.skull_n(X-C0); d=np.maximum(np.abs(U-.5),np.abs(Rr-.5))*2; h=.0009+.0042*(1-d**2.2); X=X+n_*h[...,None]; ce=X[g//2,g//2]; Tt=nrm(flat(ce-X,n_)+1e-6); Tt[g//2,g//2]=nrm(flat(np.array([0,-1.,-.2]),n_[g//2,g//2]))
             du=np.gradient(X,axis=0);dr=np.gradient(X,axis=1); nn=nrm(np.cross(dr,du)); nn=nn*np.sign((nn*n_).sum(-1,keepdims=True)); I=np.arange(g*g).reshape(g,g)+b; A,B,C,Dd=I[:-1,:-1].ravel(),I[1:,:-1].ravel(),I[:-1,1:].ravel(),I[1:,1:].ravel(); F.append(np.r_[np.stack([A,B,C],1),np.stack([B,Dd,C],1)]); b+=g*g; ang=np.arctan2(Rr-.5,U-.5); sq=np.abs(((ang/np.pi*2)%2)-1); V.append(X.reshape(-1,3));N.append(nn.reshape(-1,3));T.append(Tt.reshape(-1,3));uv.append(np.stack([(5.1+.8*sq)/8,.010+.30*(1-d)],2).reshape(-1,2)); Rt.append(ce); rk.append(i)
     n=sum(len(x) for x in V); ms=[dict(V=np.concatenate(V),N=np.concatenate(N),T=np.concatenate(T),uv=np.concatenate(uv),F=np.concatenate(F),loose=np.zeros(n),rand=np.random.default_rng(1).random(len(Rt)).repeat(25))]
-    R=np.array(Rt); rk=np.array(rk); n=len(R); rng=np.random.default_rng(8); N=H.skull_n(R-C0); f=fall_field(H,pl[0]*1.6-pl[-1]*.6,pl[-1],sweep=.30,split=-.034,fwd=.4); D=nrm(flat(f(R,0,None),N))+N*.7; hh=+.0040+.0010*rk+.0022*rng.random(n); P=grow(H,R,D,.62,lambda s,X:hh*(1-np.exp(-s/.012))+.002,f,M=110,turn=.024,cling=.7,hug=.7); s=arc(P); y=P[...,1]; k0=np.where((y<0).any(1),(y<0).argmax(1),y.shape[1]-1); s0=s[np.arange(n),k0]; P=cut(P,s<=(s0+.300-.03*rng.random(n))[:,None]); P=wavy(H,P,.0022*rng.uniform(.5,1.5,n),rng.uniform(.10,.16,n),rng.uniform(0,6.28,n),start=.05,full=.15,lift=.3)
+    R=np.array(Rt); rk=np.array(rk); n=len(R); rng=np.random.default_rng(8); N=H.skull_n(R-C0); f0=fall_field(H,pl[0]*1.6-pl[-1]*.6,pl[-1],sweep=.30,split=-.034,fwd=.0); to=np.where(H.az(R)<100.,1.,-1.); free=sides(f0,to,(.060,-.030,.058),np.full(n,.2)); D=nrm(flat(free(R,0,None),N))+N*.7; hh=+.0040+.0010*rk+.0022*rng.random(n); 
+    lay=lambda f,deep=np.zeros(n):grow(H,R,D,.62,lambda s,X:hh*(1-np.exp(-s/.012))+.002+.0085*deep*st(.06,-.06,X[:,1]),f,M=110,turn=.024,cling=.7,hug=.7)
+    P=lay(free); lane,deep=lanes(P[np.arange(n),(P[...,1]<-.03).argmax(1),0],to); P=lay(sides(f0,to,(.060,-.030,.050+.007*deep),lane),deep); s=arc(P); y=P[...,1]; k0=np.where((y<0).any(1),(y<0).argmax(1),y.shape[1]-1); s0=s[np.arange(n),k0]; P=cut(P,s<=(s0+.300-.03*rng.random(n))[:,None]); P=wavy(H,P,.0022*rng.uniform(.5,1.5,n),rng.uniform(.10,.16,n),rng.uniform(0,6.28,n),start=.05,full=.15,lift=.3)
     n=sum(len(m['V']) for m in ms); ms[0]['crest']=np.clip(.45+.55*np.clip((ms[0]['uv'][:,1]-.01)/.30,0,1),0,1)
     L=arc(P)[:,-1]; ms.append(plaits(H,P,.0072,seed=5)); e=P[:,-9:]; d=nrm(e[:,-1]-e[:,0]); Q=e[:,-1:]-d[:,None]*.006+d[:,None]*np.linspace(0,.026,12)[None,:,None]; ms.append(tresses(H,Q,.009,3,th=.8,seg=3,arch=np.radians([190.,90.,-10.]),root=.9,tip=.2,seed=3)); return ms
 def her_braids(H):
