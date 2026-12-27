@@ -38,9 +38,11 @@ To see whether a commit is in the test version:
 | Report a Bug opens a filled-in report on our own GitHub | `80805a138`, in the tip of this branch | In since round 8, `8ba2969c3` | [bug reports](../bug-reports/README.md) |
 | The update check: a version is no longer missed, the button answers truly | `02faacbd8`, in the tip of this branch | In since round 8, `8ba2969c3` | [update check](../update-check/README.md) |
 | Words on a card that say under 18 always count (B-590) | `c89a24469` | In since round 8, `8ba2969c3` | [ages and marks](../ages-and-marks/report.md), at the end |
-| The game is called Fate on screen, Lobbies is out, a shorter bar inside a game | `18baad8e2`, in the tip of this branch | With Alpha, round 9 | [the name Fate](../fate-name/README.md) |
-| Nobody under 18 rated or given a black card | `5f43b6f16` | With Alpha, round 9 | [ages and marks](../ages-and-marks/report.md), the last section |
-| The flat maps go round, no black at the side | `1f02267f6`, in the tip of this branch | With Alpha, after round 9 | [maps go round](../maps-go-round/report.md) |
+| The game is called Fate on screen, Lobbies is out, a shorter bar inside a game | `18baad8e2`, in the tip of this branch | In since round 9, `fbf6f5e16` | [the name Fate](../fate-name/README.md) |
+| Nobody under 18 rated or given a black card | `5f43b6f16` | In since round 9, `fbf6f5e16` | [ages and marks](../ages-and-marks/report.md), the last section |
+| The flat maps go round, no black at the side | `1f02267f6`, in the tip of this branch | In since round 10, `b8848df6d` | [maps go round](../maps-go-round/report.md) |
+| Interface size, 80 to 110% in Settings; the map editor's side panel follows it | `decdd6966`, in the tip of this branch | With Alpha; Ctrl + and - keep their old steps | [interface size](../interface-size/README.md) |
+| A hidden test switch on the Earth map (`?mapFillProbe=1`) taken out; the game's menu solid on Political | `bdf2222fd` | With Alpha, round 11 | none: `src/Game/Map/`, one line in `settings.jsx` |
 | The night's bugs, clothes and hair (26 to 27 December) | in `be65550c5` | In | [bugs](../bug-groups/), [looks](../looks-130/) |
 
 **`de6eda3b8` must be joined with a normal merge, not squashed:** the Community page's list names a commit inside it.

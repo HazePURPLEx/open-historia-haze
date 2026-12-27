@@ -902,6 +902,24 @@ app.post("/api/desktop/display-mode", jsonParser, (req, res) => {
   res.json(bridge.set(mode));
 });
 
+// The interface's size in the desktop app: its window's zoom, in percent
+// (electron/main.cjs installInterfaceSize). As with the display mode, only the
+// machine running the game has the window; a browser keeps a size of its own.
+const desktopInterfaceSize = (req) => (isLoopbackAddress(req.socket?.remoteAddress) ? globalThis.__ohInterfaceSize || null : null);
+app.get("/api/desktop/interface-size", (req, res) => {
+  const bridge = desktopInterfaceSize(req);
+  res.json(bridge ? bridge.get() : { supported: false, size: 100 });
+});
+app.post("/api/desktop/interface-size", jsonParser, (req, res) => {
+  const bridge = desktopInterfaceSize(req);
+  const size = Number(req.body?.size);
+  if (![80, 90, 100, 110].includes(size)) {
+    res.status(400).json({ error: "Invalid interface size" });
+    return;
+  }
+  res.json(bridge ? bridge.set(size) : { supported: false, size: 100 });
+});
+
 // The Advisor's microphone through the system's own speech recognition
 // (electron/speechSystem.cjs): one turn per request, answered as JSON lines
 // (ready, partial, final, error, end) as they come. The turn ends when the

@@ -22,6 +22,7 @@ import { heldByHim, helpGiven, liveWars, sideIn, takenByHim } from "./wars.js";
 import { industryHold, lovedIn } from "./industry.js";
 import { staffIn } from "./ventureAbroad.js";
 import { doorSays } from "./doorsSay.js";
+import { ruleNumber } from "./rules/numbers.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -93,5 +94,5 @@ export const gripsWorth = (world, countries, { date = "", player = "" } = {}) =>
     || neededFor(world?.deals, country, date).length > 0 || techNeeds(world, country, date).length > 0 || spaceNeeds(world, country, date).length > 0 || industryHold(world?.ventures, country, home).length > 0 || hisSeats(world, country).length > 0 || people(country));
 };
 // Would they do what he asks? One answer for a vote, a law or a war: yes if they're his, if he is that far up, or if they owe him.
-export const LISTENS_AT = 60;
-export const listens = (person, grip) => Boolean(person?.his) || (grip?.value || 0) >= LISTENS_AT || Boolean(person?.owes);
+export const listensAt = (world) => ruleNumber(world, "n-say");
+export const listens = (person, grip, world = null) => Boolean(person?.his) || (grip?.value || 0) >= listensAt(world) || Boolean(person?.owes);

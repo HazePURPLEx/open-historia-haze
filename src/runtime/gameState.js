@@ -1,5 +1,6 @@
 /*! Open Historia — portions (troop deployments + era troop types) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import { generationText } from "./generationLimits.js";
+import { normalizeBuiltInRules } from "./rules/builtIn.js";
 import { normalizePromptReference, normalizePromptSnapshot } from "./promptSnapshot.js";
 import { normalizeCanonFacts, normalizeHistoryEras, normalizeHistoryYears } from "./historyTiers.js";
 import { JSON_URLS, getPrimedScenarioRegionCatalog, loadTurnRestorePoint, primeJson, publishJsonWriteBatch, readJson, reportPerfOperation, writeJson } from "./assets.js";
@@ -463,6 +464,8 @@ export const WORLD_DEFAULTS = {
   makerRules: "",
   // His own rules for intimacy scenes (sceneRules.js).
   intimacyRules: "",
+  // What he changed or deleted of the rules built into the game (rules/builtIn.js).
+  builtInRules: "",
   startingTimelineText: "",
   units: [],
 };
@@ -4937,6 +4940,7 @@ export const normalizeWorldState = (world) => {
     cannotGenerate: generationText(nextWorld.cannotGenerate),
     makerRules: generationText(nextWorld.makerRules),
     intimacyRules: generationText(nextWorld.intimacyRules),
+    builtInRules: normalizeBuiltInRules(nextWorld.builtInRules),
     startingTimelineText: normalizeOptionalString(nextWorld.startingTimelineText),
     units,
     // Pruned against the units computed just above, on every read AND write, so

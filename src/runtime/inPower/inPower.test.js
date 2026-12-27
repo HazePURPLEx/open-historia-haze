@@ -9,7 +9,7 @@ import { LATER } from "./later.js";
 
 // (Not on the map by name yet: a request to regions/, 2026-12-23.)
 const NOT_YET = ["Washington"];
-test("everyone in power has what a page needs, and a real one only what was public", () => {
+test("everyone in power has what a page needs, the same for all, and nothing is made up against a real one", () => {
   const ids = new Set(), names = new Set();
   for (const country of COUNTRIES_WITH_A_CAST) {
     const cast = castOf(country);
@@ -22,7 +22,8 @@ test("everyone in power has what a page needs, and a real one only what was publ
       assert.ok(one.weight >= 1 && one.weight <= 5 && one.asks.length >= 2 && one.asks.every((ask) => ask.say && ["", "owes", "his"].includes(ask.needs)), at);
       assert.ok(placeNamed(one.province, country) || NOT_YET.includes(one.province), `${at}: ${one.province} is not on the map`);
       for (const [id, side] of Object.entries(one.leans)) assert.ok(VOTES.find((vote) => vote.id === id)?.sides.some((entry) => entry.name === side), `${at}: ${id} ${side}`);
-      if (one.real) assert.deepEqual([one.doings, one.secret, one.asks.every((ask) => !ask.needs)], [[], undefined, true], `${at}: a real person has nothing invented`);
+      assert.ok(["owes", "his"].some((needs) => one.asks.some((ask) => ask.needs === needs)), `${at}: something to ask of one who owes him`);
+      if (one.real) assert.deepEqual([one.doings, one.secret], [[], undefined], `${at}: no private life is made up for a real person`);
       else assert.ok(one.doings.length >= 6 && new Set(one.doings).size === one.doings.length && one.secret, at);
     }
     assert.ok(cast.filter((one) => !one.real).length >= cast.length / 2, `${country}: mostly invented`);
@@ -40,7 +41,7 @@ test("what they have been doing is the same however often it is read, newest fir
   assert.equal(then.length, 3);
   assert.deepEqual(latelyOf(denise, "2016-02-21"), then);
   assert.ok(then[0].date > then[1].date && then[0].date <= "2016-02-21");
-  assert.deepEqual(latelyOf(inPowerNamed("Theresa May"), "2016-02-21"), []);
+  const may = latelyOf(inPowerNamed("Theresa May"), "2016-02-21"); assert.equal(may.length, 3); assert.ok(may.every(({ text }) => DOINGS.office.includes(text)), "a real one: days at work, and no other line");
   assert.deepEqual(latelyOf(denise, "2015-01-01"), []);
   // (To the end of 2020 there is always something lately, for everybody invented; and all of their own is seen.)
   for (const country of COUNTRIES_WITH_A_CAST) for (const one of castOf(country).filter((each) => !each.real)) {

@@ -16,6 +16,7 @@ import { isSameFeatureSelection, useCardScreenPos } from "./mapCards.js";
 import { useEventsById } from "./eventLookup.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { markerFamilyOf } from "../../runtime/markerFamily.js";
+import { sized } from "../../runtime/interfaceSize.js";
 
 let _setSelection = null;
 let _currentSelection = null;
@@ -258,7 +259,7 @@ const FeaturePopup = () => {
   const population = Number(feature.population);
   const statusMeta = markerStatusMeta(feature.status);
 
-  const POPUP_WIDTH = 220;
+  const POPUP_WIDTH = sized(220);
 
   // From a city or structure to the region under it, as a click on that
   // region would open it (Nations.jsx hands over the region's selection).
