@@ -44,7 +44,7 @@ import { Controls } from "./night/Controls.jsx";
 import { Hero } from "./night/Hero.jsx";
 import { Story } from "./night/Story.jsx";
 import { NIGHT_CSS } from "./night/nightStyles.js";
-import { CLOSENESS, PACES, notesOf, partOf, restSaid, voicesOf, whySaid, wholeNight } from "./night/nightView.js";
+import { CLOSENESS, PACES, asYou, notesOf, partOf, restSaid, voicesOf, whySaid, wholeNight } from "./night/nightView.js";
 
 const selectWorld = (world) => world ?? null;
 // Each woman's colour in a group scene: rose first, as with one; never purple.
@@ -165,8 +165,8 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   // What she did with his last move and why, and how they both are, as the game decided it (runtime/sceneDrive.js).
   const turn = drive?.turns.at(-1), herNowIs = drive?.now?.[alone], himNow = drive?.now?.[HIM];
   const driveSaid = !group && drive ? <>
-    {turn ? <p data-oh-her-turn>{`${turn.action.replace(/[.!]$/, "")}, because ${turn.reason}.`}{turn.initiative ? <strong> Her move.</strong> : null}</p> : last ? <p>{lastSaid(last)}</p> : null}
-    {herNowIs && himNow ? <p>{first(alone)} {wantWord(herNowIs.desire).replace("him", "you")}, {tiredWord(herNowIs.stamina)}. You {youWantWord(himNow.desire)}, {tiredWord(himNow.stamina)}.</p> : null}</> : null;
+    {turn ? <p data-oh-her-turn>{asYou(`${turn.action.replace(/[.!]$/, "")}, because ${turn.reason}.`)}{turn.initiative ? <strong> Her move.</strong> : null}</p> : last ? <p>{lastSaid(last)}</p> : null}
+    {herNowIs && himNow ? <p>{first(alone)} {asYou(wantWord(herNowIs.desire))}, {tiredWord(herNowIs.stamina)}. You {youWantWord(himNow.desire)}, {tiredWord(himNow.stamina)}.</p> : null}</> : null;
   const choices = group ? [{ key: "checkin", label: "Check in with her", move: "Check in with her" }, { key: "lead", label: "Let her lead", move: "Let her lead" }, { key: "stop", label: "Stop here", move: "Stop" }] : alone ? contextChoices(world, { ...scene, pace: how.pace }, { date }) : [];
   const quiet = !busy && !waiting && (onAgain || onTakeBack);
   const tabs = edge ? [] : tabsOf({

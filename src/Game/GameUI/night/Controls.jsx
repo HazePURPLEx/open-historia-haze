@@ -20,8 +20,9 @@ export const Controls = ({ night, part, how, set, send, busy, women, group, colo
   const position = positions.find((one) => one.name === how.position), fill = mine ? night.fill[mine.name] : null, swallowed = mine ? night.swallowed[mine.name] : 0, anal = mine ? night.anal[mine.name] : 0;
   const go = (move, label = move, main = false) => <button type="button" className={main ? "oh-night-go" : undefined} disabled={off} onClick={() => send(move)}>{label}</button>;
   const names = (label) => <div className="oh-night-names" role="group" aria-label={label}>{women.map((woman) => <button type="button" key={woman.name} aria-pressed={woman.name === mine?.name} onClick={() => pickWhom(woman.name)} data-no-translate><span className="oh-night-dot" style={{ background: colourOf(woman.name) }} aria-hidden="true" />{first(woman.name)}</button>)}</div>;
+  // (Never is on her own tab, and is no news on every beat.)
   // What fits now, as her side has it (sceneDrive.js contextChoices); with several women there, the two that go for whoever is shown. (Stop is at the foot.)
-  const fits = choices.filter((choice) => choice.key !== "stop"), why = [night.tension.why.length ? `Tension: ${night.tension.why.join(". ")}.` : "", fillWhy(fill)].filter(Boolean);
+  const fits = choices.filter((choice) => choice.key !== "stop"), why = [night.tension.why.length ? `Tension: ${night.tension.why.join(". ")}.` : "", fill?.why === "never" ? "" : fillWhy(fill)].filter(Boolean);
   const now = <>
     {part === "after" ? null : <div className="oh-night-set">
       {together ? <Pick label={pastHer(how.closeness, night.comfort) ? "Closeness, past her comfort" : "Closeness, she's comfortable"} name="Closeness" row="three" options={CLOSENESS} value={how.closeness} set={(key) => set({ closeness: key })} /> : null}
