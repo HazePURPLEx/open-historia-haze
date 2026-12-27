@@ -538,6 +538,8 @@ const NEW_UPDATES = [
         "Coats, jackets and shirts sit properly on people who sit down, whatever their size.",
         "Scenes you saved can be opened from People, under Make a scene.",
         "Hugs, sitting with a knee up on the sofa and kneeling down in front of it look right.",
+        "Somebody who sits on a lap is held, and the two look at each other.",
+        "Legs no longer go through the sofa, and arms no longer go through each other at the end of a hug or a kiss.",
         "A night that ends at a kiss ends on the two of you, not on an empty bed.",
         "Box braids hang as separate braids, in front of the shoulders and behind them.",
         "Half-up hair and long waves fall smoothly over the collarbone.",
