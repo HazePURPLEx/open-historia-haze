@@ -19,8 +19,8 @@ import { coverAt, flowsAt, fromEarth, heldBy, powerOf, starAt, storeAt } from ".
 import { backersAmong, BACKS_AT } from "./backers.js";
 import { districtOf } from "./districts.js";
 import { fleetsOf } from "./fleets.js";
-import { governorAt, holderOfPost, overIt, postsOf, rankOf, starPost } from "./governed.js";
-import { postName } from "./governors.js";
+import { governorAt, holderOfPost, overIt, postsOf, quietSince, rankOf, starPost } from "./governed.js";
+import { feelsForgotten, postName } from "./governors.js";
 import { galaxySum, REGION_COUNT } from "./galaxy.js";
 import { BAR_TECHS, barsOf, canGreen, stageOfWorld, takesOf, worldTech } from "./green.js";
 import { LINES, richOf } from "./lines.js";
@@ -81,7 +81,7 @@ const TROUBLES = [
   ({ world, date, homes }) => homes.filter((one) => leftIn(world, one, date) < roomOf(world, one, date) * 0.05 && !(heldBy(world, one, date)?.size.people - 1 <= one.people) && freePlots(world, one, date).length > 0 && !one.plots.some((plot) => plot.what === "homes" && plot.on > date)).slice(0, 1)
     .map((one) => ({ line: "people", place: one.place, key: `room:${one.id}`, words: `${one.name} is full. Build ${some("homes")}, and it grows again.`, go: { colony: one.id, pick: "homes" } })),
   // A governor who has had enough.
-  ({ world }) => postsOf(world).filter((one) => one.run && one.run !== "robots" && one.loyal < GOVERNOR_DIALS.unhappy).sort((a, b) => a.loyal - b.loyal).slice(0, 1).map(({ key }) => ({ line: "people", place: rankOf(key) === "world" ? key : "", key: `governor:${key}`, words: `${holderOfPost(world, key).name}, who governs ${postName(world, key)}, is unhappy there. Promote them, or choose somebody else.`, go: rankOf(key) === "world" ? { place: key } : rankOf(key) === "star" ? { star: key.slice(2) } : { level: 4, region: Number(key.slice(1)) } })),
+  ({ world, date }) => postsOf(world).filter((one) => one.run && one.run !== "robots" && (one.loyal < GOVERNOR_DIALS.unhappy || feelsForgotten(world, one.key, date))).sort((a, b) => a.loyal - b.loyal).slice(0, 1).map(({ key, ...row }) => ({ line: "people", place: rankOf(key) === "world" ? key : "", key: `governor:${key}`, words: feelsForgotten(world, key, date) ? `${holderOfPost(world, key).name}, who governs ${postName(world, key)}, has heard nothing from you for ${Math.floor(diffGameDays(quietSince(row), date) / 365.25)} years. Go and see them, or send a present.` : `${holderOfPost(world, key).name}, who governs ${postName(world, key)}, is unhappy there. ${rankOf(key) === "sector" ? "Send a present" : "Promote them"}, or choose somebody else.`, go: rankOf(key) === "world" ? { place: key } : rankOf(key) === "star" ? { star: key.slice(2) } : { level: 4, region: Number(key.slice(1)) } })),
   // What a world being made green waits for.
   ({ world, date }) => Object.keys(ageOf(world).worlds).filter((place) => canGreen(place, world) && !coloniesOf(world, date).some((one) => one.place === place) && takesOf(world, place, date).some(Boolean) && starOf(place)).slice(0, 1).map((place) => ({ line: "people", place, key: `green:${place}`, words: `${placeName(place)} needs people of yours nearby to go on turning green.`, go: { place } })),
 ];
