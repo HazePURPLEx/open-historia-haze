@@ -8,9 +8,11 @@
 //               kind   "satellites" (that many, one job), "probe", "crew"
 //               left, due   the day it goes up (which may be ahead: it waits for the planets to line up) and the day it is there
 //   bases     [{ id, name, place, site, left, since, people, engine, adds: [{ what, count, left, on }], marker, closed }]
-//               adds   what was sent after it: a part (PARTS) or "people"; `marker`: one the story built, which he runs
+//               adds   what was sent after it: a part (PARTS) or "people"; `marker`: one the story built, which he runs; `colony`,
+//               `handed`: the colony it has grown into, and from which day (age/carry.js): from then on all it is and does is the colony's
 //   jobs      { <a story satellite's id>: { job, since } }
 //   business  { since }: others' things on his rockets          on   the last day it was all worked out to
+//   age       the space age: his tree, ships, colonies and all that comes after (age/record.js). Not there while there is none of it
 //
 // Where everything is on a day is worked out from those dates each time, and never kept: so it is the same however the time is cut.
 // Nothing of it is told to the AI. Pure.
@@ -18,6 +20,9 @@ import { isGameDate } from "../gameDates.js";
 import { isSpaceStation, spaceBodyOf } from "../markerFamily.js";
 import { JOBS, PARTS, PLACES } from "./places.js";
 import { ENGINES } from "./orbits.js";
+import { normalizeAge } from "./age/record.js";
+import { standsOn } from "./age/plots.js";
+import { GOODS } from "./age/spots.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 export const clean = (value, most = 80) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -37,16 +42,18 @@ const addOf = (raw) => (PARTS[raw?.what] || raw?.what === "people") && day(raw.o
 const baseOf = (raw) => {
   const id = clean(raw?.id), name = clean(raw?.name), since = day(raw?.since);
   if (!id || !name || !since || !PLACES[raw?.place]) return null;
-  return { id, name, place: raw.place, site: clean(raw.site) || PLACES[raw.place].lands, left: day(raw.left) || since, since, people: whole(raw.people, 1e6), engine: ENGINES[raw.engine] ? raw.engine : "rocket", adds: list(raw.adds).map(addOf).filter(Boolean), ...(spot(raw.from) ? { from: spot(raw.from) } : {}), ...(clean(raw.marker) ? { marker: clean(raw.marker) } : {}), ...(day(raw.closed) ? { closed: raw.closed } : {}) };
+  return { id, name, place: raw.place, site: clean(raw.site) || PLACES[raw.place].lands, left: day(raw.left) || since, since, people: whole(raw.people, 1e6), engine: ENGINES[raw.engine] ? raw.engine : "rocket", adds: list(raw.adds).map(addOf).filter(Boolean), ...(spot(raw.from) ? { from: spot(raw.from) } : {}), ...(clean(raw.marker) ? { marker: clean(raw.marker) } : {}), ...(day(raw.closed) ? { closed: raw.closed } : {}), ...(GOODS[raw.good] ? { good: raw.good } : {}), ...(clean(raw.colony) && day(raw.handed) ? { colony: clean(raw.colony), handed: raw.handed } : {}) };
 };
 const unique = (rows) => { const seen = new Set(); return rows.filter((one) => one && !seen.has(one.id) && seen.add(one.id)); };
 const seen = new WeakMap();
 export const normalizeSpace = (raw) => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { site: null, craft: [], bases: [], jobs: {}, business: null, on: "" };
-  if (!seen.has(raw)) seen.set(raw, { site: spot(raw.site), craft: unique(list(raw.craft).map(craftOf)).slice(-CRAFT_MOST), bases: unique(list(raw.bases).map(baseOf)).slice(0, 60), jobs: Object.fromEntries(Object.entries(raw.jobs && typeof raw.jobs === "object" ? raw.jobs : {}).filter(([id, one]) => clean(id) && JOBS[one?.job]).map(([id, one]) => [id, { job: one.job, since: day(one.since) }])), business: day(raw.business?.since) ? { since: raw.business.since } : null, on: day(raw.on) });
+  if (!seen.has(raw)) { const age = normalizeAge(raw.age); seen.set(raw, { site: spot(raw.site), craft: unique(list(raw.craft).map(craftOf)).slice(-CRAFT_MOST), bases: unique(list(raw.bases).map(baseOf)).slice(0, 60), jobs: Object.fromEntries(Object.entries(raw.jobs && typeof raw.jobs === "object" ? raw.jobs : {}).filter(([id, one]) => clean(id) && JOBS[one?.job]).map(([id, one]) => [id, { job: one.job, since: day(one.since) }])), business: day(raw.business?.since) ? { since: raw.business.since } : null, on: day(raw.on), ...(age ? { age } : {}) }); }
   return seen.get(raw);
 };
-export const hasSpace = (world) => { const { craft, bases, jobs, business } = normalizeSpace(world?.hisSpace); return Boolean(craft.length || bases.length || Object.keys(jobs).length || business); };
+// The record with its space age changed (or gone: null), as read already: the ships and bases beside it are not read over again.
+export const spaceWithAge = (raw, change) => { const { age: _was, ...space } = normalizeSpace(raw), made = { ...space, ...(change ? { age: change } : {}) }; seen.set(made, made); return made; };
+export const hasSpace = (world) => { const { craft, bases, jobs, business, age } = normalizeSpace(world?.hisSpace); return Boolean(craft.length || bases.length || Object.keys(jobs).length || business || age); };
 
 // --- What the story put up for him -----------------------------------------------------------------------------------------------------
 const UP = new Set(["", "active", "damaged"]);
@@ -74,6 +81,8 @@ export const baseOn = (base, date) => {
   return { people: base.people + come.filter((one) => one.what === "people").reduce((sum, one) => sum + one.count, 0), parts, room: ROOM_AT_FIRST + (parts.homes || 0) * 10 };
 };
 export const ROOM_AT_FIRST = 6;
+// Whether what a base earns, costs and does is its colony's by a day, and no longer counted here.
+export const handedOver = (base, date) => Boolean(base?.colony) && by(date, base.handed);
 
 // --- What it does for him on Earth (techAtWork.js) -----------------------------------------------------------------------------------------
 // EVERY SIZE HERE IS A FIRST GUESS. A satellite each time does a little less than the one before it, up to `most`.
@@ -82,10 +91,11 @@ const BETTER = 1.5;
 export const MOST = Object.freeze({ growth: 0.25, costs: 0.08, soldiers: 0.25, learning: 0.2 });
 export const spaceAtWork = (world, date = "", { better = false } = {}) => {
   const space = normalizeSpace(world?.hisSpace);
-  if (!space.craft.length && !space.bases.length && !Object.keys(space.jobs).length) return null;
+  if (!space.craft.length && !space.bases.length && !Object.keys(space.jobs).length && !space.age?.colonies) return null;
   const now = date || space.on, sats = satellitesOn(world, now), each = better ? BETTER : 1;
-  const labs = space.bases.filter((base) => baseOn(base, now)?.parts.lab).length;
+  const labs = space.bases.filter((base) => !handedOver(base, now) && baseOn(base, now)?.parts.lab).length + colonyLabs(space).filter(({ plot, from }) => by(now, from) && standsOn(plot, now) === "lab").length;
   return { growth: upTo(MOST.growth, 20, sats.phones * each), costs: upTo(MOST.costs, 20, sats.weather * each), soldiers: upTo(MOST.soldiers, 20, sats.watch * each), learning: Math.min(MOST.learning, labs * 0.04) };
 };
-// The days within a period, its first and last apart, on which a laboratory of his opens up there.
-export const labsOpening = (world, from, to) => { const { bases } = normalizeSpace(world?.hisSpace), days = bases.flatMap((base) => base.adds.filter((one) => one.what === "lab").map((one) => (one.on > base.since ? one.on : base.since))); return [...new Set(days)].filter((date) => date > from && date < to).sort(); };
+// The laboratories of his colonies, by the plots they stand on (age/colony.js), and the days within a period, its first and last apart, on which one opens.
+const colonyLabs = (space) => list(space.age?.colonies).flatMap((one) => { const from = space.bases.find((base) => base.colony === one?.id)?.handed || one?.since; return list(one?.plots).filter((plot) => day(plot?.on) && (plot.what === "lab" || plot.was === "lab")).map((plot) => ({ plot, from })); });
+export const labsOpening = (world, from, to) => { const space = normalizeSpace(world?.hisSpace), days = space.bases.flatMap((base) => base.adds.filter((one) => one.what === "lab").map((one) => (one.on > base.since ? one.on : base.since)).filter((date) => !handedOver(base, date))).concat(colonyLabs(space).filter(({ plot, from }) => plot.what === "lab" && plot.on > from).map(({ plot }) => plot.on)); return [...new Set(days)].filter((date) => date > from && date < to).sort(); };

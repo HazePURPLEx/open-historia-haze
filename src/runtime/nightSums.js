@@ -27,12 +27,13 @@ export const turnedDown = (beat) => beat?.turn?.sexual === false && !HIS_REST.in
 
 // A beat's `how`, tidied: only the fields that were set; null for none. `declined`: what he had asked for in one she turned down, for writing it again and for
 // saying what she said no to; it is never a setting. `ask`: he finished in it and nothing says where, so he is asked (nightCounts.js) and it is counted nowhere till he says.
+// `grip`: what The Grip was set to as it was played, so that switching it later moves no beat before.
 export const howOf = (raw) => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const how = {
     closeness: closenessOf(raw.closeness), pace: paceOf(raw.pace), position: clean(raw.position).slice(0, 60),
     where: one(raw.where, WHERES), whom: clean(raw.whom).slice(0, 80), gift: clean(raw.gift).slice(0, 120),
-    ask: raw.ask === true && !one(raw.where, WHERES), held: raw.held === true, shower: raw.shower === true, protection: one(raw.protection, ["used", "none"]),
+    ask: raw.ask === true && !one(raw.where, WHERES), held: raw.held === true, shower: raw.shower === true, protection: one(raw.protection, ["used", "none"]), grip: clean(raw.grip).toLowerCase().slice(0, 40),
     declined: raw.declined && typeof raw.declined === "object" ? howOf({ ...raw.declined, declined: null }) : null,
   };
   const kept = Object.fromEntries(Object.entries(how).filter(([, value]) => value));

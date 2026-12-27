@@ -1,0 +1,25 @@
+/*! Open Historia — the galaxy's own look. AGPL-3.0-or-later. */
+/* Its buttons, its card and its lettering are the flat maps' (PoliticalMap/politicalMap.css), and so is how it makes room for a drawer. */
+.oh-galaxy { --bg: #05070a; --you: #d6a54b; }
+.oh-galaxy canvas { background: var(--bg); }
+.oh-galaxy-top { background: rgba(16, 22, 27, .82); border-radius: 8px; left: calc(.75rem + env(safe-area-inset-left, 0px)); padding: 8px 12px 9px; pointer-events: none; position: fixed; top: calc(4.8rem + env(safe-area-inset-top, 0px)); z-index: 9990; }
+.oh-galaxy[data-events] .oh-galaxy-top { background: rgba(16, 22, 27, .82); border-radius: 8px; left: calc(1rem + var(--beside) + env(safe-area-inset-left, 0px)); }
+.oh-galaxy-top h1 { font-size: 26px; font-weight: 800; line-height: 1.1; margin: 0 0 4px; }
+.oh-galaxy-top p { color: var(--soft); margin: 0; }
+.oh-galaxy-top .oh-galaxy-over { color: var(--ink); font-weight: 600; margin-top: 10px; }
+.oh-galaxy-marks { inset: 0; overflow: hidden; pointer-events: none; position: fixed; z-index: 1; }
+.oh-galaxy-marks > span { left: 0; position: absolute; text-shadow: 0 0 5px var(--bg), 0 0 3px var(--bg), 0 0 1px var(--bg); top: 0; visibility: hidden; white-space: nowrap; }
+.oh-galaxy-marks i { border: 2px solid #e9edf1; border-radius: 50%; box-sizing: border-box; height: 12px; left: -6px; position: absolute; top: -6px; width: 12px; }
+.oh-galaxy-marks b, .oh-galaxy-marks small { display: block; left: 13px; line-height: 1.2; position: absolute; }
+.oh-galaxy-marks b { font-size: 15px; font-weight: 700; top: -10px; }
+.oh-galaxy-marks small { color: #cfd5da; font-size: 13px; top: 8px; }
+/* (Those to the left of the Sun are named on their left, or they would stand over it.) */
+.oh-galaxy-marks > :is([data-at=eagle], [data-at=perseus]) :is(b, small) { left: auto; right: 13px; text-align: right; }
+/* (The middle is the brightest place there is: its name stands on a dark plate of its own, a little off it.) */
+.oh-galaxy-marks > [data-at=centre] :is(b, small) { background: rgba(16, 22, 27, .86); box-sizing: border-box; left: 40px; padding: 0 8px; width: 122px; }
+.oh-galaxy-marks > [data-at=centre] b { border-radius: 8px 8px 0 0; padding-top: 3px; top: -21px; }
+.oh-galaxy-marks > [data-at=centre] small { border-radius: 0 0 8px 8px; padding-bottom: 4px; top: 0; }
+.oh-galaxy-marks > [data-at=centre] i { border-color: #10161b; }
+.oh-galaxy-marks > [data-at=sun] i { background: #ffe9bd; border-color: var(--you); }
+.oh-galaxy-pace { background: rgba(16, 22, 27, .82); border-radius: 8px; bottom: calc(8.4rem + env(safe-area-inset-bottom, 0px)); color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; left: calc(.75rem + env(safe-area-inset-left, 0px)); margin: 0; padding: 3px 10px; pointer-events: none; position: fixed; z-index: 9990; }
+.oh-galaxy[data-events] .oh-galaxy-pace { left: calc(.75rem + var(--beside) + env(safe-area-inset-left, 0px)); }

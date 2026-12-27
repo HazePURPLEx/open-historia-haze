@@ -11,22 +11,26 @@
 import { fortuneOf, withMoneyIn, withMoneyOut } from "../character.js";
 import { addGameDays, diffGameDays, isGameDate } from "../gameDates.js";
 import { personStatRow, personStatValue, withPersonStat } from "../person.js";
-import { applyScienceOps, isDiscovered, normalizeScience } from "../science.js";
 import { spaceSiteNamed } from "../spaceSites.js";
 import { normalizeStrikes, STRIKES_KEPT_MOST } from "../strikes.js";
-import { techAtWork, withTechOnStat, worksOf } from "../techAtWork.js";
-import { baseOn, clean, fold, hasSpace, normalizeSpace, ROOM_AT_FIRST, satellitesOn, storySpace } from "./atWork.js";
+import { techAtWork, withTechOnStat } from "../techAtWork.js";
+import { baseOn, clean, fold, handedOver, hasSpace, normalizeSpace, ROOM_AT_FIRST, satellitesOn, storySpace } from "./atWork.js";
 import { ENGINE_KEYS, journeyOf } from "./orbits.js";
-import { JOBS, PADS, PARTS, PLACE_KEYS, PLACES, placeSaid, SPACE_TECHS, spaceTechNamed } from "./places.js";
+import { JOBS, PADS, PARTS, PLACE_KEYS, PLACES, placeSaid, spaceTechNamed } from "./places.js";
+import { knows } from "./age/knows.js";
 import { hasYourStats, lustGain, withReason } from "../yourStats.js";
 import { doorSays } from "../doorsSay.js";
+import { monthOfAge } from "./age/money.js";
+import { partsOf } from "./age/parts.js";
+import { ageOf } from "./age/record.js";
+import { GOODS } from "./age/spots.js";
+import { settleAge } from "./age/settle.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const count = (value) => Math.round(value).toLocaleString("en-GB");
 const by = (date, on) => Boolean(on) && on <= date;
 
 // --- What he knows ---------------------------------------------------------------------------------------------------------------------
-export const knows = (world, name, date = "") => list(world?.science?.discoveries).some((one) => fold(one?.name) === fold(name) && !(date && one.date && String(one.date) > String(date)));
 const ENGINE_TECH = Object.freeze({ ion: "Ion Engine", nuclear: "Nuclear Engine", fusion: "Fusion Engine" });
 export const enginesOf = (world, date = "") => ENGINE_KEYS.filter((key) => !ENGINE_TECH[key] || knows(world, ENGINE_TECH[key], date));
 // How his things get up there: a place on somebody else's rocket, one of his own, or one that lands and flies again.
@@ -42,32 +46,12 @@ export const needsFor = (world, place, { people = false, stay = false } = {}) =>
   return (people ? ["Life Support", ...(far && (stay || beyond) ? ["Living off the Land"] : []), ...(beyond ? ["Long Voyages"] : [])] : []).filter((name) => !knows(world, name));
 };
 
-// --- The technologies ---------------------------------------------------------------------------------------------------------------------
-// Which field of his tree they belong to: one called Space where the scenario has it, else the one that makes things.
-const fieldFor = (science) => { const fields = normalizeScience(science).settings.fields; return (fields.find((one) => fold(one.name) === "space") || fields.find((one) => fold(one.name) === "craft") || fields.find((one) => worksOf(one) === "craft") || fields.at(-1))?.name || ""; };
-// Each with how it stands: { ...tech, field, status: "found" | "researching" | "open" | "locked", missing, progress }.
-export const spaceTechs = (world) => {
-  const science = normalizeScience(world?.science), field = fieldFor(science);
-  return SPACE_TECHS.map((one) => {
-    const missing = one.requires.filter((name) => !isDiscovered(science, name)), going = science.research.find((row) => fold(row.tech) === fold(one.name));
-    return { ...one, field: science.tree.find((row) => fold(row.name) === fold(one.name))?.field || field, status: isDiscovered(science, one.name) ? "found" : going ? "researching" : missing.length ? "locked" : "open", missing, ...(going ? { progress: going.progress, project: going } : {}) };
-  });
-};
-// One put on his tree, and begun. (By its own name on a tree that has it already, that one stands.)
-export const startSpaceTech = (world, name, { date = "", round = 0 } = {}) => {
-  const one = spaceTechs(world).find((row) => fold(row.name) === fold(name));
-  if (!one || one.status !== "open") return { world, problem: one?.status === "locked" ? `${one.name} needs ${one.missing.join(" and ")} first.` : `${one?.name || "That"} is under way or found already.` };
-  const has = normalizeScience(world?.science).tree.some((row) => fold(row.name) === fold(one.name));
-  const ops = [...(has ? [] : [{ kind: "tech", op: "add", fields: { name: one.name, field: one.field, tier: String(one.tier), requires: one.requires.join(", "), description: one.description } }]), { kind: "research", op: "start", fields: { tech: one.name } }];
-  return { world: { ...world, science: applyScienceOps(world?.science, ops, { date, round }).science }, note: `Research on ${one.name} began` };
-};
-
 // --- What things cost ------------------------------------------------------------------------------------------------------------------------
-const makes = (world) => techAtWork(world).making.cost;
-const two = (value) => (value > 0 ? Number(value.toPrecision(3)) : 0);
+export const makes = (world) => techAtWork(world).making.cost;
+export const two = (value) => (value > 0 ? Number(value.toPrecision(3)) : 0);
 // (Fuel made on the Moon: going past it costs a quarter less.)
 const fuelled = (world, date) => normalizeSpace(world?.hisSpace).bases.some((base) => base.place === "moon" && baseOn(base, date)?.parts.water);
-const lift = (world, place, loads, date) => { const way = WAYS_UP[wayOf(world, date)]; return doorSays("ridesFree", world) ? 0 : way.heavy * PLACES[place].hard * loads * (PLACES[place].near || !fuelled(world, date) ? 1 : 0.75); };
+export const lift = (world, place, loads, date) => { const way = WAYS_UP[wayOf(world, date)]; return doorSays("ridesFree", world) ? 0 : way.heavy * PLACES[place].hard * loads * (PLACES[place].near || !fuelled(world, date) ? 1 : 0.75); };
 export const priceOf = {
   satellites: (world, many, date) => { const way = WAYS_UP[wayOf(world, date)]; return two(many * (4e5 * makes(world) + (doorSays("ridesFree", world) ? 0 : way.each)) + (doorSays("ridesFree", world) ? 0 : way.launch)); },
   probe: (world, place, { home = false } = {}, date) => two(((6e6 * makes(world)) + lift(world, place, 1, date)) * (home ? 1.5 : 1)),
@@ -80,19 +64,23 @@ export const priceOf = {
 
 // --- What it earns, and what it costs to keep, on a day (pounds a month) --------------------------------------------------------------------------
 const MONTH = 365 / 12, BETTER = 1.5;
-const KEEP = { orbit: 4e4, moon: 6e4, mars: 1e5 }, VISITORS = { orbit: 1.2e6, moon: 1.6e6, mars: 2e6 };
+// (By the place, and what it is anywhere further. A colony counts by the same: age/colony.js.)
+export const KEEP = { orbit: 4e4, moon: 6e4, mars: 1e5 }, KEEP_FAR = 1.5e5, VISITORS = { orbit: 1.2e6, moon: 1.6e6, mars: 2e6 }, VISITORS_FAR = 2.4e6;
 const internet = (sats) => (sats ? (3.2e6 * sats * 5.5) / (sats + 300) : 0);
-export const monthOn = (world, date) => {
+// All of it, the space age's own rows after the rest (age/money.js).
+export const monthOn = (world, date) => [...nearMonthOn(world, date), ...monthOfAge(world, date)];
+// The satellites, others' launches and the bases: what is here and not in the space age. A base that is a colony now is counted there.
+const nearMonthOn = (world, date) => {
   const space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), each = knows(world, "Small Satellites", date) ? BETTER : 1, keep = WAYS_UP[wayOf(world, date)].keep, rows = [];
   if (sats.internet) rows.push({ key: "internet", name: "Internet from orbit", amount: internet(sats.internet * each) });
   if (sats.weather) rows.push({ key: "weather", name: "Weather forecasts", amount: sats.weather * each * 15e3 });
   if (space.business && by(date, space.business.since)) rows.push({ key: "business", name: "Others' launches", amount: launchesOn(space, date) * 1.5e6 });
   for (const base of space.bases) {
-    const now = baseOn(base, date);
+    const now = handedOver(base, date) ? null : baseOn(base, date);
     if (!now) continue;
     const saves = (now.parts.farm ? 0.67 : 1) * (now.parts.water ? 0.75 : 1) * (knows(world, "Living off the Land", date) ? 0.8 : 1);
-    rows.push({ key: base.id, base: base.id, name: `${base.name}: food, air and ships`, amount: -now.people * (KEEP[base.place] || 1.5e5) * keep * saves });
-    const made = (now.parts.works ? now.parts.works * Math.min(200, now.people) * 6e4 : 0) + (now.parts.visitors ? now.parts.visitors * (VISITORS[base.place] || 2.4e6) : 0);
+    rows.push({ key: base.id, base: base.id, name: `${base.name}: food, air and ships`, amount: -now.people * (KEEP[base.place] || KEEP_FAR) * keep * saves });
+    const made = (now.parts.works ? now.parts.works * Math.min(200, now.people) * 6e4 : 0) + (now.parts.visitors ? now.parts.visitors * (VISITORS[base.place] || VISITORS_FAR) : 0);
     if (made) rows.push({ key: `${base.id}:made`, base: base.id, name: base.name, amount: made });
   }
   return rows;
@@ -103,7 +91,7 @@ export const spaceAYear = (world, date = "") => { const rows = hasSpace(world) ?
 // Over some days, to the penny and however they are cut: each day's own pence. { in, out }.
 const over = (world, from, to) => {
   const days = Math.max(0, diffGameDays(from, to) || 0), all = { in: 0, out: 0 };
-  for (let n = 1; n <= days; n += 1) for (const { amount } of monthOn(world, addGameDays(from, n))) all[amount > 0 ? "in" : "out"] += Math.round((Math.abs(amount) / MONTH) * 100);
+  for (let n = 1; n <= days; n += 1) for (const { amount } of nearMonthOn(world, addGameDays(from, n))) all[amount > 0 ? "in" : "out"] += Math.round((Math.abs(amount) / MONTH) * 100);
   return { in: all.in / 100, out: all.out / 100 };
 };
 
@@ -152,7 +140,7 @@ export const sitesFor = (world, player, home = "") => {
   const had = new Set(mine.map((one) => fold(one.name)));
   return [...mine, ...pads.filter((one) => !had.has(fold(one.name)))];
 };
-const pay = (world, player, amount, text, date) => {
+export const pay = (world, player, amount, text, date) => {
   const holds = fortuneOf(world, player);
   if (Number.isFinite(holds) && holds !== null && holds < amount) return { problem: `That costs £${count(amount)}, and you have £${count(holds)}.` };
   return { world: amount ? withMoneyOut(world, player, { amount, text, date }).world : world };
@@ -193,18 +181,19 @@ export const withCraft = (world, player, { kind = "probe", to = "", engine = "",
   return { world: famous(launched(put(paid.world, (space) => ({ craft: [...space.craft, one] }), when.date), one, when, player), "", when.date, one.id), craft: one, cost };
 };
 // Somewhere to live. Its first six leave with it; more go as he sends them, and as there is room.
-export const withBase = (world, player, { place = "moon", site = "", engine = "", name = "" } = {}, when) => {
+export const withBase = (world, player, { place = "moon", site = "", good = "", engine = "", name = "" } = {}, when) => {
   const needs = needsFor(world, place, { people: true, stay: true }), go = PLACES[place] ? waysTo(world, place, when.date, { people: true }).find((one) => !engine || one.engine === engine) : null, no = ready(world), cost = go ? priceOf.base(world, place, ROOM_AT_FIRST, when.date) : 0;
   if (no || needs.length || !go) return { world, problem: no || (needs.length ? `You need ${needs.join(" and ")} first.` : "Nothing you have can reach it.") };
   const called = nameFor(world, name, place === "orbit" ? "Station One" : `${place === "ceres" ? "Ceres" : PLACES[place].name.replace(/^The /, "")} Base`), paid = pay(world, player, cost, `${called}, ${place === "orbit" ? "in orbit" : `on ${placeSaid(place)}`}`, when.date);
   if (paid.problem) return { world, problem: paid.problem };
-  const one = { id: nextId(normalizeSpace(world?.hisSpace), slug(called)), name: called, place, site: PLACES[place].sites.includes(site) ? site : PLACES[place].lands, left: go.leaves, since: go.arrives, people: ROOM_AT_FIRST, engine: go.engine, from: siteOf(world), adds: [] };
+  const one = { id: nextId(normalizeSpace(world?.hisSpace), slug(called)), name: called, place, site: PLACES[place].sites.includes(site) ? site : PLACES[place].lands, left: go.leaves, since: go.arrives, people: ROOM_AT_FIRST, engine: go.engine, from: siteOf(world), adds: [], ...(GOODS[good] ? { good } : {}) };
   return { world: famous(launched(put(paid.world, (space) => ({ bases: [...space.bases, one] }), when.date), one, when, player), "", when.date, one.id), base: one, cost };
 };
 // Something more for a base he has: a part, or people. It goes on the next ship.
 export const withAdded = (world, player, { base: id = "", what = "", many = 0 } = {}, when) => {
   const base = normalizeSpace(world?.hisSpace).bases.find((one) => one.id === id), now = base && { people: base.people, ...baseOn({ ...base, since: "0001-01-01", adds: base.adds.map((one) => ({ ...one, on: "0001-01-01" })) }, when.date) };
   if (!base || !now || base.closed) return { world, problem: "There is nobody there." };
+  if (base.colony) return { world, problem: "It is a colony now: build on its own ground." };
   if (what !== "people" && (!PARTS[what] || (PARTS[what].ground && base.place === "orbit"))) return { world, problem: "That can't be built there." };
   const number = what === "people" ? Math.min(Math.max(1, Math.floor(Number(many)) || 4), now.room - now.people) : 1, no = ready(world);
   if (no || number < 1) return { world, problem: no || "It is full. Send more homes first." };
@@ -276,18 +265,21 @@ const famous = (world, from, to, id = "") => {
 const worthOf = (row) => (row.find ? PLACES[row.place].hard * 1.5e6 : 0) + (row.what === "home" && row.kind === "probe" ? PLACES[row.place].hard * 4e6 : 0);
 
 // --- A skip's days ---------------------------------------------------------------------------------------------------------------------------------------------------
-// { world, happened, money: { in, out }, unpaid }. The same whether the days are gone through at once or a few at a time.
+const pennies = (value) => Math.round(value * 100) / 100;
+// { world, happened, ofAge, money: { in, out }, unpaid }: `ofAge` what happened of the space age. The same whether the days are gone through at once or a few at a time.
 export const settleSpace = (world, player, from, to, { round = 0 } = {}) => {
-  if (!hasSpace(world) || !isGameDate(from) || !isGameDate(to) || !(diffGameDays(from, to) > 0)) return { world, happened: [], money: { in: 0, out: 0 }, unpaid: 0 };
-  const rows = happened(world, from, to), sums = over(world, from, to), finds = rows.reduce((sum, row) => sum + worthOf(row), 0), days = diffGameDays(from, to);
-  let next = famous(world, from, to);
+  if (!hasSpace(world) || !isGameDate(from) || !isGameDate(to) || !(diffGameDays(from, to) > 0)) return { world, happened: [], ofAge: [], money: { in: 0, out: 0 }, unpaid: 0 };
+  // (The space age first: a base that became a colony in these days is the colony's from that day.)
+  const age = settleAge(famous(world, from, to), player, from, to), near = over(age.world, from, to), sums = { in: pennies(near.in + age.money.in), out: pennies(near.out + age.money.out) };
+  const rows = happened(world, from, to), finds = rows.reduce((sum, row) => sum + worthOf(row), 0), days = diffGameDays(from, to);
+  let next = age.world;
   if (sums.in) next = withMoneyIn(next, player, { amount: sums.in, text: `Space, ${count(days)} days`, date: to, taxable: true }).world;
   if (finds) next = withMoneyIn(next, player, { amount: finds, text: "What your ships found", date: to, taxable: true }).world;
   const holds = fortuneOf(next, player), short = sums.out > 0 && Number.isFinite(holds) && holds !== null && holds < sums.out;
-  if (sums.out && !short) next = withMoneyOut(next, player, { amount: sums.out, text: `Keeping your people in space, ${count(days)} days`, date: to }).world;
+  if (sums.out && !short) next = withMoneyOut(next, player, { amount: sums.out, text: `Keeping ${age.money.out ? "what you have" : "your people"} in space, ${count(days)} days`, date: to }).world;
   // What he had booked, and went up on its day: the last three, for the map to show.
   for (const row of rows.filter((one) => one.what === "launched").slice(-3)) { const space = normalizeSpace(next.hisSpace), one = [...space.craft, ...space.bases].find((each) => each.id === row.id); if (one?.from) next = goingUp(next, { id: one.id, from: one.from, date: one.left, round, player, name: one.name }); }
-  return { world: put(next, () => ({}), to), happened: rows, money: { in: Math.round((sums.in + finds) * 100) / 100, out: short ? 0 : sums.out }, unpaid: short ? sums.out : 0 };
+  return { world: put(next, () => ({}), to), happened: rows, ofAge: age.happened, money: { in: Math.round((sums.in + finds) * 100) / 100, out: short ? 0 : sums.out }, unpaid: short ? sums.out : 0 };
 };
 
 // --- In words -----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -301,7 +293,7 @@ const SAYS = {
 };
 export const saidOf = (row) => SAYS[row.what](row).replace(/\.$/, "");
 // For the card after a skip (whatChanged.js): the furthest thing first.
-export const spaceChanged = (_before, after, { from = "", to = "" } = {}) => (hasSpace(after) ? happened(after, from, to).filter((row) => row.what !== "back").sort((a, b) => ["home", "launched", "added", "arrived", "founded"].indexOf(b.what) - ["home", "launched", "added", "arrived", "founded"].indexOf(a.what) || PLACES[b.place].hard - PLACES[a.place].hard).map((row) => `${saidOf(row)}.`) : []);
+export const spaceChanged = (_before, after, { from = "", to = "" } = {}) => (hasSpace(after) ? happened(after, from, to).filter((row) => row.what !== "back").sort((a, b) => ["home", "launched", "added", "arrived", "founded"].indexOf(b.what) - ["home", "launched", "added", "arrived", "founded"].indexOf(a.what) || PLACES[b.place].hard - PLACES[a.place].hard).map((row) => `${saidOf(row)}.`).concat(ageOf(after).told.filter((row) => row.says && (!from || row.on > from) && row.on <= to).reverse().map((row) => `${row.says}.`)) : []);
 
 // What a press or an undo did, for the history of changes (recordChanges.js).
 export const spaceMoved = (before, after) => {
@@ -311,6 +303,8 @@ export const spaceMoved = (before, after) => {
   notes.push(...[...was.craft, ...was.bases].filter((one) => !has.has(one.id)).map((one) => `${one.name}: taken back`));
   if (now.site && JSON.stringify(now.site) !== JSON.stringify(was.site)) notes.push(`Rockets leave from ${now.site.name}`);
   if (Boolean(now.business) !== Boolean(was.business)) notes.push(now.business ? "A launch business opened" : "The launch business closed");
+  const old = ageOf({ hisSpace: before }), age = ageOf({ hisSpace: after });
+  if (old !== age) for (const part of partsOf()) notes.push(...(part.moved?.(old, age) || []));
   return notes.length ? notes : ["What you have in space changed"];
 };
 
@@ -325,4 +319,4 @@ export const spaceMarkers = (world, player, date) => {
     ...bases.filter((one) => !one.marker && baseOn(one, now)).map((one) => row(`his-space:${one.id}`, one.name, one.place === "orbit" ? "space station" : one.place === "moon" ? "moon base" : one.place === "mars" ? "mars base" : "", one.from, siteSpot(one))).filter((one) => one.kind)];
 };
 const siteSpot = (one) => { const found = spaceSiteNamed(one.place, one.site); return found ? { surface: { lng: found.lng, lat: found.lat } } : {}; };
-export { PLACE_KEYS, spaceTechNamed };
+export { knows, PLACE_KEYS, spaceTechNamed };

@@ -53,6 +53,83 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The space age (runtime/space/age/, Game/Space/; docs/integration/space-age/build.md). It grows a stage at a time: each part adds its own page.
+  {
+    id: "2026-12-space-age",
+    kind: "major",
+    date: "2026-12-27",
+    banners: [
+      {
+        theme: "spaceAge",
+        scene: "tree",
+        title: "The space age",
+        lead: "Space has a tree of its own now: 65 technologies, from your first rocket to doors across the whole galaxy. No other country is anywhere near you.",
+        sections: [
+          { heading: "Pick where you're going", icon: "map", items: ["Open Space and press Research. Press the one you want, and everything it needs first is taken up by itself.", "The way to it lights up in gold, with the day you'll have it as things stand."] },
+          { heading: "Six at once", icon: "gear", items: ["Engines, ships, living, worlds, industry and stars each work on one at a time. Tick Keep every line busy and none of them ever stands still.", "Change your mind whenever you like. One you put aside keeps what's done."] },
+          { heading: "As fast as you are", icon: "star", items: ["Your mind, your powers, your AIs and your best free laboratory all speed it up, and so do some of the finds.", "One choice sets what you spend on all of it, from nothing to full."] },
+        ],
+        button: "Open the way",
+      },
+      {
+        theme: "spaceAge",
+        scene: "fleets",
+        title: "Ships and fleets",
+        lead: "Build ships at a dock over the Earth, put them into fleets, and give each fleet one order. It goes on with that by itself until you say otherwise.",
+        sections: [
+          { heading: "Six kinds of ship", icon: "gear", items: ["Scouts, Freighters, Builders, Cruisers, Arks full of settlers, and one flagship that is yours alone.", "Find the Orbital Dock, then open Space and press Your fleets. You see the price and the day before you build."] },
+          { heading: "Eight orders", icon: "map", items: ["Go somewhere, trade, carry people, make a world green, fight, guard a country, stand over one, or come home.", "Change your mind on the way and it turns round from where it is. Each fleet has its own name, colour and somebody you know to lead it."] },
+          { heading: "Faster every time", icon: "star", items: ["Find a better engine and every ship has it at its next port. One still on a slow road is fetched on by a faster ship.", "More trips is more money: a Freighter to Mars earns seven times as much with a Torch as with Fusion."] },
+          { heading: "Watch them fly", icon: "eye", items: ["Every fleet is on the planets with its name and its road. Press one that's in port to see it close up, and it sets off as you give the order.", "A fleet guarding a country, fighting there or standing over it flies above it on the Political map."] },
+        ],
+        button: "Launch",
+      },
+      {
+        theme: "spaceAge",
+        scene: "colonies",
+        title: "Colonies",
+        lead: "A base can grow into a town, a city and a world of its own, and you choose what stands where, on its own ground in 3D.",
+        sections: [
+          { heading: "Go down to it", icon: "map", items: ["Open Space, press a world you have a base on, then Build a colony here. Every base becomes one by itself when you find Domes.", "Turn the land round, come closer, or look at it from straight above."] },
+          { heading: "Twelve districts", icon: "gear", items: ["Homes, farms, works, a shipyard, a garrison and seven more. Some do better beside each other, and you see it before you build.", "It opens on what the colony needs most, with the price, the day it's ready and what it brings. One press is enough."] },
+          { heading: "Or leave it to somebody", icon: "star", items: ["Send somebody you know, or your robots, to run it, and it builds itself while you do other things.", "Children are born there and people come from the Earth. From a town on, say what it's for, and those districts do twice as much."] },
+        ],
+        button: "Break ground",
+      },
+    ],
+  },
+  // GameUI/scene.jsx, GameUI/night/, runtime/circle.js, settingUp.js (docs/integration/bed-screen/).
+  {
+    id: "2026-12-one-screen-scenes",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "The scene screen, on one screen",
+      items: [
+        "It all stands in one place now: the picture clear on top, the story and what you do on the left, the bars and five tabs on the right: Now, Positions, Powers, Her and You.",
+        "The story writes down how old people are as they come into it, so you are asked far less often. Anyone under 18 stays out, and where an age isn't clear you are still asked.",
+        "When the chat comes to a scene it offers it under the reply, with who and how old they are. Press Start, or Change to pick everything yourself.",
+        "One End scene. Whether you both agreed throughout is now a tick on the page of the night's counts.",
+        "The Grip works by its setting, for both of you, and only the powers that do something in a scene are shown there.",
+        "While Three Lives is set to one of your lives, that is who you are that night.",
+      ],
+    }],
+  },
+  // runtime/smallScenes.js WIDE, SceneMaker/js/stage/covers.js `over` (docs/integration/bed-camera/).
+  {
+    id: "2026-12-pictures-in-bed",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Better pictures in bed",
+      items: [
+        "In bed, the picture shows the two of you: the camera is nearer, and the covers no longer fill half of it.",
+        "Seven of the positions are seen from a better place, so that you see both faces.",
+        "Hands, elbows and straps no longer come up through the covers.",
+        "The black strip at the side of the wide pictures is gone.",
+      ],
+    }],
+  },
   // SceneMaker/js/page/bring.js, move/glb.js, fit.js, own.js (docs/integration/own-moves/report.md).
   {
     id: "2026-12-your-own-moves",

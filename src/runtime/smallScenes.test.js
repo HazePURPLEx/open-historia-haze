@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"; import { test } from "node:test";
-import { PICTURES_AT, PICTURE_OF, pictureFor } from "./smallScenes.js"; import { SMALL } from "../SceneMaker/js/small/index.js";
+import { PAST_THE_ROOM, PICTURES_AT, PICTURE_OF, pictureFor, wideView } from "./smallScenes.js"; import { SMALL } from "../SceneMaker/js/small/index.js";
 const practices = [{ name: "Missionary" }, { name: "Spooning" }, { name: "Something of his own" }, { name: "Inside her", finish: true }];
 test("every picture named here is made", () => { const made = new Set(SMALL.map((scene) => scene.key)); for (const key of [...Object.values(PICTURE_OF), ...Object.values(PICTURES_AT).flat()]) assert.ok(made.has(key), key); });
 test("a position's own picture, and it stays while he does other things", () => {
@@ -12,3 +12,9 @@ test("only the exact name counts, and one of his own always gets the same pictur
   const one = pictureFor({ step: "together", asked: ["Something of his own"], practices, beats: 2 }); assert.equal(pictureFor({ step: "together", asked: ["Something of his own"], practices, beats: 9 }), one);
 });
 test("the end of the night has its own", () => { assert.ok(PICTURES_AT.after.includes(pictureFor({ step: "after", asked: ["Missionary"], practices, beats: 7 }))); assert.ok(pictureFor()); });
+test("across the top, those the covers would hide are seen from a place of their own, and only there; past the room is a wall, not black", () => {
+  const of = (key) => SMALL.find((scene) => scene.key === key);
+  for (const key of ["above-him", "above-her", "facing", "tight", "fingers", "wall", "behind"]) { const { view } = of(key), wide = wideView(key, view, 3.4); assert.notDeepEqual(wide, view, key); assert.ok(wide[1] < view[1], key); assert.deepEqual(wideView(key, view, 1), view, key); }
+  assert.ok(wideView("above-him", of("above-him").view, 3.4)[2] > 0 && wideView("above-her", of("above-her").view, 3.4)[2] < 0); assert.match(PAST_THE_ROOM, /^#[0-9a-f]{6}$/); assert.notEqual(PAST_THE_ROOM, "#000000");
+  assert.equal(of("her-kisses").covers.arms, true);
+});

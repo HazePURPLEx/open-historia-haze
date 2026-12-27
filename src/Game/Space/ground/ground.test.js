@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { DISTRICT_KEYS, DISTRICTS, districtOf } from "../../../runtime/space/age/districts.js";
+import { middleOf, plotNear, PLOTS_MOST } from "../../../runtime/space/age/plots.js";
+import { PLACE_KEYS } from "../../../runtime/space/places.js";
+import { districtGeometry, KINDS, parkTrees } from "./buildings.js";
+import { flatPicture, flatTrees } from "./flat.js";
+import { DOMED, DUG } from "./kinds.js";
+import { domeOf, heightOn, landAt, landNet, MIDDLE, PAD, seaOf, SIZE, tallOf, treeNow, treeSpots } from "./land.js";
+import { soilOf } from "./soils.js";
+
+const whole = (many, seed) => { const work = landNet(many, seed); for (;;) { const now = work.next(); if (now.done) return now.value; } };
+const NET = whole(160), TREES = treeSpots(NET), DEAD = { air: 0.01, warmth: 0.3, water: 0.05, life: 0 }, GREEN = { air: 0.76, warmth: 0.88, water: 0.76, life: 0.62 }, EARTH = { air: 1, warmth: 1, water: 0.95, life: 1 };
+
+test("every plot of a colony as large as it gets lies on dry, level ground, whichever piece of land it is", () => {
+  const sea = seaOf(EARTH); assert.ok(sea > seaOf(GREEN) && seaOf(DEAD) < -5);
+  for (const seed of [0, 1, 2, 3, 77]) for (let at = 0; at < PLOTS_MOST; at += 1) { const mid = middleOf(at, SIZE), high = landAt(mid.x + MIDDLE.x, mid.y + MIDDLE.y, seed); if (Math.hypot(mid.x, mid.y) < 4.2) assert.ok(high > 0.03 && high < PAD + 0.04, `seed ${seed}, plot ${at}: ${high}`); }
+});
+
+test("the land is the same each time, and another colony's is another", () => {
+  assert.equal(landAt(3.3, -5.1, 4), landAt(3.3, -5.1, 4)); assert.ok(Math.abs(landAt(3.3, -8, 4) - landAt(3.3, -8, 5)) > 1e-3);
+  assert.ok(Math.abs(heightOn(NET, 1.234, 2.345) - landAt(1.234, 2.345)) < 0.05);
+});
+
+test("life brings trees one at a time, none before there is any and none in the sea", () => {
+  const many = (bars) => TREES.filter((one) => treeNow(one, bars.life, seaOf(bars)) > 0), few = many(GREEN), lots = many(EARTH);
+  assert.equal(many(DEAD).length, 0); assert.ok(few.length > 1000 && lots.length > 2 * few.length); assert.ok(lots.every((one) => one.ground > seaOf(EARTH)));
+  let last = 0; for (let life = 0; life <= 1; life += 0.05) { const now = many({ ...EARTH, life }).length; assert.ok(now >= last); last = now; }
+});
+
+test("the domes come down when the air can be breathed, and then the city goes up", () => { assert.equal(domeOf(GREEN), 1); assert.equal(domeOf(EARTH), 0); assert.ok(tallOf(EARTH) > 2 * tallOf(GREEN)); });
+
+test("there is a model for each of the twelve districts, standing on its own plot, and the same one each time", () => {
+  assert.deepEqual([...KINDS].sort(), [...DISTRICT_KEYS, "site"].sort()); assert.equal(DISTRICTS.length, 12); for (const one of DISTRICTS) for (const key of one.better) assert.ok(districtOf(key)); for (const key of [...DOMED, ...DUG]) assert.ok(districtOf(key));
+  for (const what of KINDS) for (const at of [0, 5, 40]) for (const towers of [false, true]) {
+    const g = districtGeometry(what, at, { tall: 1, towers }), p = g.attributes.position, n = g.attributes.normal; assert.ok(p.count > 40, what); assert.equal(g.attributes.color.count, p.count);
+    for (let i = 0; i < p.count; i += 1) { assert.ok([p.getX(i), p.getY(i), p.getZ(i)].every(Number.isFinite)); assert.ok(Math.hypot(p.getX(i), p.getZ(i)) <= SIZE * 1.02, `${what} reaches over its edge: ${Math.hypot(p.getX(i), p.getZ(i)) / SIZE}`); assert.ok(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 0.2, what); }
+    assert.ok(Math.max(...g.index.array) < p.count); assert.deepEqual(districtGeometry(what, at, { tall: 1, towers }).attributes.position.array, p.array);
+  }
+  assert.ok(parkTrees(3).length > 15);
+});
+
+test("the plan from above is the same place: sea where the 3D has sea, no trees on the plots", () => {
+  const w = 96, h = 73, dry = flatPicture(NET, DEAD, "mars", w, h), wet = flatPicture(NET, EARTH, "mars", w, h), corner = ((h - 4) * w + w - 6) * 4; assert.equal(dry.data.length, w * h * 4);
+  assert.ok(wet.data[corner + 2] > wet.data[corner] * 1.5 && dry.data[corner] > dry.data[corner + 2]);
+  const taken = (x, y) => plotNear(x, y, SIZE) === 0, trees = flatTrees(TREES, EARTH, taken); assert.ok(trees.length > 500 && trees.every((one) => !taken(one.x - MIDDLE.x, one.y - MIDDLE.y))); assert.equal(flatTrees(TREES, DEAD, taken).length, 0);
+});
+
+test("every place he can settle has a ground of its own", () => { for (const place of PLACE_KEYS) if (place !== "orbit") { const soil = soilOf(place); assert.ok(["dust", "sand", "rust", "cliff", "leaf", "deep"].every((key) => /^#[0-9a-f]{6}$/.test(soil[key])), place); } assert.equal(soilOf("nowhere"), soilOf("mars")); });

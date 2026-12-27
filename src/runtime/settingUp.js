@@ -9,8 +9,10 @@
 //
 // Both only ever ask for what is blank; nothing here changes a record.
 import { normalizeCharacter, regularTimes } from "./character.js";
+import { ageNumber } from "./ages.js";
 import { normalizeCircle } from "./circle.js";
 import { normalizeHousehold } from "./household.js";
+import { robotNamed } from "./robotPeople.js";
 import { GROWING_STAGES, normalizeVentures } from "./ventures.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
 
@@ -54,7 +56,6 @@ export const unfinishedIn = (world, { date = "" } = {}) => {
   for (const person of normalizeCircle(world?.circle).people) {
     if (["dead", "retired"].includes(person.status)) continue;
     if (person.group === "secret" && !person.deal && !person.loyalty) add(person.name, "a secret agent with no deal: deal, on a [CIRCLE] update line");
-    if (["talking", "dating", "girlfriend", "wife"].includes(person.stage) && !person.born) add(person.name, "no birth date, so the game cannot tell how old they are: born, on a [CIRCLE] update line, from what the story has said of their age");
   }
   for (const cult of normalizeHousehold(world?.household).cults) {
     const blank = [cult.ranks ? "" : "ranks", cult.rules ? "" : "rules", cult.duties ? "" : "duties"].filter(Boolean);
@@ -63,13 +64,28 @@ export const unfinishedIn = (world, { date = "" } = {}) => {
   return gaps;
 };
 
+// Everybody whose age is on no record: those he is with or talking to first, then the newest. (A robot has no age, and the dead need none.)
+const CLOSE = ["wife", "girlfriend", "dating", "talking"];
+export const agelessIn = (world) => {
+  const household = normalizeHousehold(world?.household), fold = (value) => String(value ?? "").trim().toLowerCase();
+  const said = new Set([household.brides, household.girlfriends, household.profiles, household.lovers, household.contacts].flat().filter((record) => ageNumber(record.age) !== null).map((record) => fold(record.name)));
+  return normalizeCircle(world?.circle).people.filter((person) => !person.born && person.status !== "dead" && !said.has(fold(person.name)) && !robotNamed(world, person.name))
+    .map((person, at) => [CLOSE.includes(person.stage) ? CLOSE.indexOf(person.stage) : CLOSE.length, -at, person.name]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, , name]) => name);
+};
+
 const TOLD = 6;
+// Their ages apart from the rest: of anything else a sensible figure will do, and of an age never.
+const agesAsked = (world) => {
+  const names = agelessIn(world).slice(0, TOLD);
+  return names.length ? `[No Age on Their Card]\n${names.join(", ")}. Where the story has said or plainly shown how old one of them is, file it in this reply: [CIRCLE] update | name: <name> | age: <years>. Their true age, never a guess; where it isn't clear, leave them out and say nothing of it.` : "";
+};
 export const unfinishedBlock = (world, { date = "" } = {}) => {
-  const gaps = unfinishedIn(world, { date });
-  if (!gaps.length) return "";
+  const gaps = unfinishedIn(world, { date }), ages = agesAsked(world);
+  if (!gaps.length) return ages;
   return [
     "[Half Set Up: Finish These in This Reply]",
     "These were set up with something missing. Fill each in with its line, with what the story has said of it or else a sensible figure, whatever he is talking about, and leave out of the story that you did:",
     ...gaps.slice(0, TOLD).map(({ name, what }) => `- ${name}: ${what}.`),
+    ...(ages ? ["", ages] : []),
   ].join("\n");
 };

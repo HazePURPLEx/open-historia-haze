@@ -45,10 +45,12 @@ import { parseAmount } from "./character.js";
 import { militaryLookup } from "./militaryStats.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 import { powerEffectsOf } from "./powerEffects.js";
-import { techAtWork } from "./techAtWork.js";
+import { techAtWork, worksOf } from "./techAtWork.js";
 import { statsAtWork, withReason } from "./yourStats.js";
 import { labsOpening } from "./space/atWork.js";
 import { spaceTechNamed } from "./space/places.js";
+import { knows } from "./space/age/knows.js";
+import { techNamed as ageTechNamed } from "./space/age/techs.js";
 import { fromDesigns } from "./net/military.js";
 import { netSteps } from "./net/works.js";
 import { FORESIGHT_SKIP, researchBoostOf } from "./ais.js";
@@ -443,6 +445,9 @@ export const withKnownTechs = (science, { world = null, player = "" } = {}) => {
   const known = s.tree
     .filter((tech) => !isDiscovered(s, tech.name) && tech.tier < s.settings.grantedFrom && tech.tier <= (tiers.get(foldName(tech.field)) || 0))
     .map((tech) => ({ name: tech.name, field: tech.field, tier: tech.tier, secret: tech.secret, known: true }));
+  // (And one of those that take him into space, on this tree or needed by something on it, once he has found it in the space tree.)
+  const asked = new Map(s.tree.flatMap((tech) => [tech.name, ...tech.requires]).map((name) => spaceTechNamed(name)).filter((one) => one && !isDiscovered(s, one.name) && !known.some((row) => same(row.name, one.name)) && knows(world, one.name)).map((one) => [one.name, one]));
+  known.push(...[...asked.values()].map((one) => ({ name: one.name, field: s.tree.find((tech) => same(tech.name, one.name))?.field || spaceField(s), tier: one.tier, known: true })));
   return known.length ? normalizeScience({ ...s, discoveries: [...s.discoveries, ...known] }) : s;
 };
 // --- The tech shield --------------------------------------------------------------------------------
@@ -515,28 +520,22 @@ export const STANDING_POINTS = 2 * DEFAULT_SCIENCE_SETTINGS.tierStep;
 // Research is up to five times faster for a field far enough ahead of the others (it was 2.5, reached at about 60
 // points ahead, so a score past 100 did nothing for it).
 export const STANDING_RANGE = Object.freeze([0.5, 5]);
-// How many percent a project moves a day, and why: { perDay, factors }.
-export const paceOf = (science, project, { world = null, player = "" } = {}) => {
-  const s = normalizeScience(science);
-  const tech = s.tree.find((entry) => same(entry.name, project.tech));
-  const tier = tech?.tier || 1;
-  const field = tech?.field || "";
+// What makes him fast in a field, and what it all comes to from `start`: { factors, all }. The one place it is worked out: for a project on his tree
+// (paceOf), and for the space tree (hisPace).
+const makesFast = (s, { field, lab = null, hers = null, finds }, { world, player }, start = 1) => {
   const fieldStat = s.settings.fields.find((entry) => same(entry.name, field))?.stat || "";
   const stat = ownStatValue(world, player, fieldStat);
   const standing = fieldStat ? fieldStanding(s, { world, player }).find((entry) => entry.stat === fieldStat) : null;
-  const lab = s.labs.find((entry) => same(entry.name, project.lab));
   const team = s.scientists.filter((person) => person.status === "working" && lab && same(person.lab, lab.name));
-  const hers = lab ? null : doorSays("labOfHers", world, s.research, project);
   const labPoints = hers ? hers.quality : lab ? lab.quality + (lab.field && !same(lab.field, field) ? -10 : 0) + team.reduce((sum, person) => sum + person.skill, 0) : 0;
   const factors = {
-    funding: FUNDING[project.funding]?.speed ?? 1,
     // Against the other powers' average in the field: level is 1, each STANDING_POINTS ahead one more, behind one
     // less, from STANDING_RANGE[0] to [1]. With no one else to measure against, by the score alone, as it was.
     stat: stat === null ? 1 : standing?.average !== null && standing?.average !== undefined
       ? round2(clamp(1 + (stat - standing.average) / (2 * s.settings.tierStep), STANDING_RANGE[0], STANDING_RANGE[1]))
       : 0.5 + clamp(stat, 0, 100) / 100,
     lab: clamp(1 + labPoints / 100, 0.8, 2),
-    momentum: Math.min(2, 1 + 0.05 * s.discoveries.filter((entry) => same(entry.field, field)).length),
+    momentum: Math.min(2, 1 + 0.05 * finds),
   };
   // His own powers, where he is one person with a sheet ("learning ×2", runtime/powerEffects.js); a nation has none.
   const learning = powerEffectsOf(world?.character, { stronger: statsAtWork(world).powers }).learning;
@@ -553,8 +552,27 @@ export const paceOf = (science, project, { world = null, player = "" } = {}) => 
   // The designs of the armies that are his on the Net (net/military.js).
   const designs = fromDesigns(world);
   if (designs !== 1) factors.designs = designs;
-  const perDay = (100 / s.settings.baseDays[tier - 1]) * factors.funding * factors.stat * factors.lab * factors.momentum * learning * found * door * boost.factor * designs;
-  return { perDay: Math.round(perDay * 1000) / 1000, factors };
+  return { factors, all: start * factors.stat * factors.lab * factors.momentum * learning * found * door * boost.factor * designs };
+};
+// How many percent a project moves a day, and why: { perDay, factors }.
+export const paceOf = (science, project, { world = null, player = "" } = {}) => {
+  const s = normalizeScience(science);
+  const tech = s.tree.find((entry) => same(entry.name, project.tech));
+  const tier = tech?.tier || 1;
+  const field = tech?.field || "";
+  const lab = s.labs.find((entry) => same(entry.name, project.lab));
+  const funding = FUNDING[project.funding]?.speed ?? 1;
+  const { factors, all } = makesFast(s, { field, lab, hers: lab ? null : doorSays("labOfHers", world, s.research, project), finds: s.discoveries.filter((entry) => same(entry.field, field)).length }, { world, player }, (100 / s.settings.baseDays[tier - 1]) * funding);
+  return { perDay: Math.round(all * 1000) / 1000, factors: { funding, ...factors } };
+};
+// The field of his that space belongs to: one called Space where the scenario has it, else the one that makes things.
+const spaceField = (s) => (s.settings.fields.find((one) => foldName(one.name) === "space") || s.settings.fields.find((one) => foldName(one.name) === "craft") || s.settings.fields.find((one) => worksOf(one) === "craft") || s.settings.fields.at(-1))?.name || "";
+// How many times plain pace he goes at in the space tree (space/age/tree.js), which is kept apart from his own: in whichever of his laboratories
+// nothing is being researched in does the most for it, with `finds` of the tree's own as its momentum. Funding is the tree's, and is not in it.
+export const hisPace = (world, player, { finds = 0 } = {}) => {
+  const s = normalizeScience(world?.science), field = spaceField(s), work = { tech: "", lab: "", funding: "standard" }, hers = doorSays("labOfHers", world, [...s.research, work], work);
+  const free = s.labs.filter((lab) => !s.research.some((project) => project.funding !== "paused" && same(project.lab, lab.name)));
+  return Math.max(...[{}, ...(hers ? [{ hers }] : []), ...free.map((lab) => ({ lab }))].map((where) => makesFast(s, { field, finds, ...where }, { world, player }).all));
 };
 export const yearlyCostOf = (science, project) => {
   const s = normalizeScience(science);
@@ -863,6 +881,9 @@ export const applyScienceOps = (science, ops, { date = "", round = 0, public: fr
       if (["lab", "scientist", "research"].includes(kind) || known) delete fields.field;
     }
     if (fields.funding !== undefined && fundingOf(fields.funding)) fields.funding = fundingOf(fields.funding);
+    // What only the space tree has (space/age/tree.js) is found there and nowhere else, whoever writes its name; one of the same name that is on
+    // his own tree is a thing of its own.
+    if (["tech", "research", "steal", "discovery", "manifest"].includes(kind) && op !== "remove" && op !== "stop" && ageTechNamed(name) && !spaceTechNamed(name) && !s.tree.some((entry) => same(entry.name, name))) { notes.push(`refused: ${ageTechNamed(name).name} is found on the Space screen`); continue; }
     // Under the tech shield nobody takes the player's technology: a theft the story wrote is refused.
     if (kind === "stolen" && s.settings.shield) { notes.push(`refused: ${fields.by || "a power"} cannot steal ${name || "a technology"} through the tech shield`); continue; }
     if (kind === "tech" && name) {

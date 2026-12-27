@@ -1,0 +1,113 @@
+{
+ "note": "How far each country had come on 1 January 2016, from memory: check before it goes in the game. Any other country is at 0 and buys what it needs.",
+ "steps": [
+  "satellites on somebody else's rocket",
+  "its own rockets",
+  "its own people in orbit",
+  "people on the Moon",
+  "a base on the Moon",
+  "people on Mars"
+ ],
+ "countries": [
+  {
+   "country": "United States",
+   "step": 3,
+   "says": "Its people live on the International Space Station. It has no ship to take them till 2020: they ride on Russian rockets."
+  },
+  {
+   "country": "Russia",
+   "step": 3,
+   "says": "Its rockets carry everybody who goes to the Station."
+  },
+  {
+   "country": "China",
+   "step": 3,
+   "says": "A small station of its own, and a craft that landed on the Moon in 2013."
+  },
+  {
+   "country": "France",
+   "step": 2,
+   "says": "The European rockets go up from Kourou, with Germany, Italy and Britain in it."
+  },
+  {
+   "country": "Japan",
+   "step": 2,
+   "says": "Its own rockets, and freight to the Station."
+  },
+  {
+   "country": "India",
+   "step": 2,
+   "says": "Its own rockets, and a craft round Mars since 2014."
+  },
+  {
+   "country": "Israel",
+   "step": 2,
+   "says": "Small satellites on its own rocket."
+  },
+  {
+   "country": "Iran",
+   "step": 2,
+   "says": "Small satellites on its own rocket."
+  },
+  {
+   "country": "North Korea",
+   "step": 2,
+   "says": "One small satellite, in 2012."
+  },
+  {
+   "country": "Ukraine",
+   "step": 1,
+   "says": "Builds rockets and engines for others."
+  },
+  {
+   "country": "South Korea",
+   "step": 1,
+   "says": "Its first rocket had a Russian half."
+  },
+  {
+   "country": "United Kingdom",
+   "step": 1,
+   "says": "Builds satellites. One of its own is on the Station from December 2015."
+  },
+  {
+   "country": "Germany",
+   "step": 1,
+   "says": "Builds much of what Europe flies."
+  },
+  {
+   "country": "Italy",
+   "step": 1,
+   "says": "Built much of the Station's rooms."
+  },
+  {
+   "country": "Canada",
+   "step": 1,
+   "says": "Built the Station's arm."
+  },
+  {
+   "country": "Brazil",
+   "step": 1,
+   "says": "Has a launch site near the Equator."
+  },
+  {
+   "country": "Australia",
+   "step": 1,
+   "says": "Listens: the great dishes."
+  },
+  {
+   "country": "Spain",
+   "step": 1,
+   "says": "Part of Europe's programme."
+  },
+  {
+   "country": "Saudi Arabia",
+   "step": 1,
+   "says": "Satellites."
+  },
+  {
+   "country": "Turkey",
+   "step": 1,
+   "says": "Satellites."
+  }
+ ]
+}
