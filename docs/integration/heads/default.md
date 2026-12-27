@@ -24,9 +24,10 @@ One commit of its own: the nine `{who}.faces-<family>.bin`, the 17 named faces i
 - Five people in one scene, no graphics card, against the version before: opening the editor 4.4 seconds (4.3), the scene's picture 5.3 (5.1), everybody there and dressed 25 (18). 27 megabytes are read from the disk instead of 11, as each mixed face reads up to five heads. `soak.mjs`: nothing grows.
 - The lighter setting has the same heads.
 
+Beards came after this: [beards.md](beards.md).
+
 ## Weak
 
-- **A beard can't be seen on these heads**, but for Walter's own. "Short beard" on Body and looks is still told to the story and isn't in the picture.
 - **Six men.** White men under 56 are all Callum with other features; three to five of them in one room look related.
 - Women over 44 are Vivian, Naomi or Estelle with each other's features.
 - Somebody who grows older in a long game changes to an older head once, at 44, 49 or 56.

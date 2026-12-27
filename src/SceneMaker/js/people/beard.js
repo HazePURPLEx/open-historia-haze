@@ -1,6 +1,6 @@
 // A full beard for him: thick locks, each rooted at one place of his skin (three points of it, and how much of each), so that it goes with every face and with every
 // look on it. The skin's own paint is the stubble (look.beard); from GROWN on these tufts come out of it, longer the further the slider is pushed.
-import { BufferAttribute, BufferGeometry } from "three"; import { BEND, JAW } from "./mouth.js";
+import { BufferAttribute, BufferGeometry } from "three"; import { BEND, JAW, KIND } from "./mouth.js";
 export const GROWN = .55;
 /** How long the tufts are, 0..1, for this much beard. */
 export const beardLength = (v) => { const t = Math.min(1, Math.max(0, ((Number.isFinite(+v) ? +v : 0) - GROWN) / (1 - GROWN))); return t && .30 + .70 * t; };
@@ -38,11 +38,16 @@ const nearest = (near, p) => { let best = [-1, 9]; for (const reach of [.25, .7,
 /** Which corner of that head each tuft is rooted in, and how many corners a tuft has. */
 export const tuftsOn = (d, D, H) => {
   const to = laidOn(D, H), T = d.on.length / 3, { near } = jawline(H), at = new Int32Array(T); for (let t = 0; t < T; t++) { const p = [0, 0, 0]; for (let k = 0; k < 3; k++) for (let c = 0; c < 3; c++) p[c] += D.pos[d.on[t * 3 + k] * 3 + c] * d.by[t * 3 + k] / 255; at[t] = Math.max(0, nearest(near, to(...p))[0]); }
+  // Under the jaw some would stand by themselves, as loose dots: they go to where hair is.
+  const P = H.pos, far = (a, b) => (P[a * 3] - P[b * 3]) ** 2 + (P[a * 3 + 1] - P[b * 3 + 1]) ** 2 + (P[a * 3 + 2] - P[b * 3 + 2]) ** 2, by = Array.from(at, (a) => at.reduce((n, b) => n + (far(a, b) < .16), -1)), thick = at.filter((_, t) => by[t] >= 12), low = H.meta.at.lips[1] - .6;
+  for (let t = 0; t < T; t++) if (by[t] < 11 && P[at[t] * 3 + 1] < low) at[t] = thick.reduce((best, b) => (far(at[t], b) < far(at[t], best) ? b : best));
   return { at, each: d.off.length / d.on.length };
 };
 /** How much stubble each corner of the head has (0 to 255): all of it among the roots of the tufts (`at`, as tuftsOn has it), so that it ends where a full beard does, in one soft line; it goes on further down the throat than up the cheek. */
 export const stubbleOn = (H, at) => {
   const P = H.pos, out = new Uint8Array(P.length / 3), { ids } = jawline(H), DOWN = .55, R = Float32Array.from([...new Set(at)].flatMap((r) => [P[r * 3], P[r * 3 + 1], P[r * 3 + 2]]));
+  // (and the skin that was cut in two where the lips part)
+  for (let i = H.skinned ?? out.length; i < out.length; i++) if ([KIND.skin, KIND.slit].includes(Math.round(H.lips[i * 4 + 2] / 40))) ids.push(i);
   for (const i of ids) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; let sum = 0; for (let r = 0; r < R.length && sum < 10; r += 3) { const v = R[r + 1] - y, h = v * (v > 0 ? DOWN : 1.2), a = R[r] - x, b = R[r + 2] - z, d = a * a + b * b + h * h; if (d < .5) sum += Math.exp(-d / .085); } out[i] = Math.round(255 * soft(.2, 10, sum)); }
   return out;
 };
