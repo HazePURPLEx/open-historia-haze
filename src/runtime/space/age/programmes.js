@@ -126,7 +126,8 @@ export const givenInSpace = (world, date = "") => (world?.hisSpace?.age?.countri
 // (Power and metal are sold by sales.js, and gates come with the stars: each joins this list with the job that builds it.)
 // `month`: pounds a month, when they pay. `needs`: how much they come to need him for it, of a hundred (grip.js). `can`: whether he has it to give.
 const kind = (label, asks, need, month, needs, can) => Object.freeze({ label, asks, need, month, needs, can });
-const settled = (world, date) => normalizeSpace(world?.hisSpace).bases.find((one) => { const now = baseOn(one, date); return now && now.people > 0; }) || null;
+// (Where people of his live: a base, one that has grown into a colony, or a colony that was one from the start.)
+const settled = (world, date) => normalizeSpace(world?.hisSpace).bases.find((one) => { const now = baseOn(one, date); return now && now.people > 0; }) || list(ageOf(world).colonies).find((one) => day(one?.since) && one.since <= date && one.people > 0) || null;
 const has = (...names) => (world, date) => names.every((name) => knows(world, name, date));
 export const KINDS = Object.freeze({
   ride: kind("Places on your rockets", "wants its people carried into orbit on your rockets", "rides", 4e6, 3, has("Rocketry", "Life Support")),

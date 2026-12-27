@@ -2,13 +2,15 @@
 // One page for each big part of it, told apart by the banner's `scene`:
 //   tree   the space tree itself, as the Space screen has it (Space/treeSpots.js): press one of four and the way to it lights up from the first
 //          rocket on, a level at a time
-//   fleets  his ships between the Earth and Mars, and how fast they are with each engine: press one and they go at its pace
+//   colonies  a colony from above, as its own page draws it: press a size and it is that big
 //   lands   how far the countries have come, as the Space screen has it: press one and what he gives it takes it a step further
+//   fleets  his ships between the Earth and Mars, and how fast they are with each engine: press one and they go at its pace
 // With Reduce motion the way is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
 import { programmeOf, PROGRAMME_STEPS } from "../../../../runtime/space/age/programmes.js";
 import { techNamed, TREE, wayTo } from "../../../../runtime/space/age/tree.js";
+import { GroundFlat } from "../../../Space/ground/GroundFlat.jsx";
 import { HALF, LEVELS, ROADS, SPOTS } from "../../../Space/treeSpots.js";
 import { FeatureCards, Plate, Reveal, noticeDate, useNarrow, useStill } from "../updateKit.jsx";
 import { AGE_GOLD, AGE_INK, AGE_LINE, AGE_NIGHT, AGE_PALE, AGE_PANEL, AGE_SOFT } from "./spaceAgeChrome.js";
@@ -74,6 +76,24 @@ const FleetsPage = ({ still, narrow }) => {
   );
 };
 
+const CITY = "homes park homes homes farm homes lab water works homes homes park homes farm farm lab port shipyard works homes homes homes park homes farm farm mine water garrison power power mine mine air air shipyard port".split(" ").map((what, at) => ({ at, what }));
+const SIZES = [{ name: "Camp", plots: 3, says: "Six people." }, { name: "Outpost", plots: 7, says: "A hundred people." }, { name: "Town", plots: 19, says: "A thousand people, under glass." }, { name: "City", plots: 37, says: "Fifty thousand people, and towers in the middle." }];
+const MARS = { air: 0.01, warmth: 0.3, water: 0.05, life: 0 };
+const ColoniesPage = ({ narrow }) => {
+  const [name, setName] = useState("Town"), one = SIZES.find((each) => each.name === name), plots = useMemo(() => CITY.slice(0, one.plots), [one]);
+  return (
+    <div style={{ alignItems: "center", display: "grid", gap: narrow ? "1rem" : "1.8rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 1.35fr) minmax(0, 1fr)" }}>
+      <div inert="" style={{ background: "#9c5630", borderRadius: "12px", height: narrow ? "15rem" : "clamp(14rem, 40vh, 24rem)", overflow: "hidden", position: "relative" }}><GroundFlat bars={MARS} label="A colony from above" place="mars" plots={plots} seed={7} /></div>
+      <div style={{ display: "grid", gap: narrow ? "0.8rem" : "1.1rem" }}>
+        <div aria-label="How large it is" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+          {SIZES.map((each) => <button aria-pressed={name === each.name} key={each.name} onClick={() => setName(each.name)} style={{ background: name === each.name ? AGE_GOLD : "transparent", border: `1px solid ${name === each.name ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: name === each.name ? AGE_NIGHT : AGE_PALE, cursor: "pointer", font: "700 0.9rem Figtree, system-ui, sans-serif", minHeight: "2.4rem", padding: "0.3rem 1rem" }} type="button">{each.name}</button>)}
+        </div>
+        <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: 0 }}><b style={{ color: AGE_GOLD }}>{one.says}</b><br />{`Room for ${Math.max(7, one.plots)} districts.`}</p>
+      </div>
+    </div>
+  );
+};
+
 const LANDS = ["United States", "China", "Japan", "France", "India", "United Kingdom", "Brazil", "Nigeria"], FIRST = Object.fromEntries(LANDS.map((name) => [name, programmeOf({}, name, "2016-01-06").step])), LAST = PROGRAMME_STEPS.length - 1;
 const LandsPage = ({ narrow }) => {
   const [at, setAt] = useState(FIRST), [last, setLast] = useState(""), helped = last && at[last] > FIRST[last];
@@ -99,7 +119,7 @@ const LandsPage = ({ narrow }) => {
   );
 };
 
-const PAGES = { tree: TreePage, fleets: FleetsPage, lands: LandsPage };
+const PAGES = { tree: TreePage, colonies: ColoniesPage, fleets: FleetsPage, lands: LandsPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

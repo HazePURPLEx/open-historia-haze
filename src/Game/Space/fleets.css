@@ -32,4 +32,6 @@
 .oh-space-line > .oh-fleet-colours button[aria-pressed=true] { background: transparent; border-color: var(--gold); }
 .oh-space > nav .oh-space-page { border-color: rgba(214, 165, 75, .5); color: #f0cd8b; }
 .oh-space aside .oh-space-go { scroll-margin-bottom: 1.2rem; }
+.oh-space .oh-ship { background: none; display: block; grid-column: 1 / -1; height: auto; inset: auto; justify-self: center; max-width: 100%; position: static; }
+.oh-space-jobs button[data-locked] .oh-ship { opacity: .5; }
 @media (max-height: 800px) { .oh-fleet-dos { gap: .3rem; } .oh-fleet-dos button { min-height: 2.15rem; padding-block: .1rem; } }
