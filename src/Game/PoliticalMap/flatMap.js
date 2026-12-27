@@ -211,9 +211,10 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   const onCancel = (event) => { fingers.delete(event.pointerId); };
   const onLeave = (event) => { hoverAt = null; lifePressed = ""; if (event.pointerType === "mouse" && scene.point(null, view)) drawMen(); if (hover || squadOn || lifeOn || streetOn) { streetOn = ""; hover = squadOn = lifeOn = null; draw(); } };
   // (Turned further out than the whole world, a few times over: he goes on up, into space.)
-  let outward = 0, lastOut = 0;
+  // (Come down out of space by the wheel, the same turn of it takes him no nearer: a new one does.)
+  let outward = 0, lastOut = 0, landed = 0, carried = 0;
   const onWheel = (event) => {
-    event.preventDefault(); const now = performance.now(); if (event.deltaY > 0 && view.k <= least() * 1.001) { outward = now - lastOut < 700 ? outward + 1 : 1; lastOut = now; if (outward === 1) onEdge(); if (outward > 2) { outward = 0; onOut?.(); return; } } else outward = 0;
+    event.preventDefault(); const now = performance.now(); if (now - carried < 220 && now - landed < 1600) { carried = now; return; } if (event.deltaY > 0 && view.k <= least() * 1.001) { outward = now - lastOut < 700 ? outward + 1 : 1; lastOut = now; if (outward === 1) onEdge(); if (outward > 2) { outward = 0; onOut?.(); return; } } else outward = 0;
     zoomBy(Math.exp(-event.deltaY * (event.deltaMode ? 0.05 : event.ctrlKey ? 0.01 : 0.0016)), ...at(event));
   };
   const onKey = (event) => {
@@ -266,7 +267,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     },
     goHome: () => go(home()),
     // Come down on it out of space: over a place at once, so near, and a little nearer still.
-    land: ([x, y], k) => { halt(); Object.assign(view, kept({ x, y, k })); onView(view); draw(); go({ x, y, k: k * 1.3 }); },
+    land: ([x, y], k) => { landed = carried = performance.now(); halt(); Object.assign(view, kept({ x, y, k })); onView(view); draw(); go({ x, y, k: k * 1.3 }); },
     // Where it is, or is on its way to.
     place: () => { const { x, y, k } = goal || view; return { x, y, k }; },
     // `width` and `height` in the page's pixels. The first time it is where he left it, or the whole world; after that it stays where it is.
