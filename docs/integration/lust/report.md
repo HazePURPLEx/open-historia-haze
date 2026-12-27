@@ -5,7 +5,7 @@
 ## For the owner
 The log in People is now Lust. Everyone you've been with is there, larger and redder the more she wants you, with the old log, the agreed nights, your lovers and your black card folded at the bottom. A scene played as the Warlord, the Architect or the Paragon helps you for a week, and the game remembers which you were last. At the end of a scene you see what was counted, and can put it right before it is filed.
 
-Waiting for you: one short line to the AI on how much she wants you. It is written, and off till you say yes.
+The AI is told how much she wants you in one short line, since your yes on its size (27 December, 01:47).
 
 ## What changed
 - `src/runtime/lust.js`: every number and every line of it. Lust is read from the log each time and kept nowhere. 5 a night and 3 for each finish inside her, to 100. A log from before nights were listed counts whole.
@@ -18,7 +18,7 @@ Waiting for you: one short line to the AI on how much she wants you. It is writt
 ## Tests
 - New: `lust.test.js`, `nightCounts.test.js`, three whole nights in `theNight.test.js` (played, undone and played again; asked and put right; one long skip against several short). The 449 test files that touch what changed pass (4,680 tests); the rest of the suite was not run.
 - [ten-scenes.mjs](ten-scenes.mjs), the plan's ten scenes: before, two were counted in the wrong place. Now neither is, and both are asked. The one where the AI forgets that he finished can be put right at the end.
-- AI requests: unchanged. `lust.js` `TOLD_TO_AI` is false, so `wantsLine` gives "" everywhere it is asked for. On, it is one line of 70 or 96 characters for a woman at "Lusts after you" or above, in her own record: her texts (a request of about 18,500), her scenes (about 41,500), and the Advisor where a turn names her. Never in a skip.
+- AI requests: one line more, on his yes (`lust.js` `TOLD_TO_AI`, `wantsLine`): one line of 70 or 96 characters for a woman at "Lusts after you" or above, in her own record: her texts (a request of about 18,500), her scenes (about 41,500), and the Advisor where a turn names her. Never in a skip.
 
 ## Players see
 Update notice `2026-12-lust` (minor). [The page](page.webp), [on a phone](page-phone.webp), [starting a scene](start.webp), [the look at the end](end.webp). Played in the browser on Rise to Power with a pretend AI and invented records: a night from the page to its end, asked, put right, filed, and the bonus running. Changed after that build and only tested in code: one question at a time at the end, and nobody is "free tonight" once he has had a night that day.
@@ -30,5 +30,4 @@ Update notice `2026-12-lust` (minor). [The page](page.webp), [on a phone](page-p
 
 ## Open
 - On a night with several, the look at the end puts right where, and not with whom.
-- His yes on the AI line: then `TOLD_TO_AI` becomes true, and nothing else.
 - Every number is a first guess, all in `LUST`.

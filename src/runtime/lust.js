@@ -6,7 +6,7 @@
 //   formBonus(world, form, date)   what his nights as that one of his lives add that day (0.15: 15%), and over(world, form, from, to) as a day of a period has it
 //   bonusesNow(world, date)        for him to read: [{ form, by, days, does }]
 //   lustPage(world, date)          the page in People: { women: [{ name, score, … }], needsAge: [names] }
-//   wantsLine(world, name)         the one line the AI has of it, for her own record: off for now (TOLD_TO_AI)
+//   wantsLine(world, name)         the one line the AI has of it, for her own record (TOLD_TO_AI)
 //   mindOf(name, score, date)      one line of what is on her mind, written here and by no AI
 //
 // It has no other side: nothing about her work, her moods or her life goes by it, nothing fades, and nothing here decides for her. She can say no as she always
@@ -94,8 +94,8 @@ export const withFormOnNight = (world, scene) => (scene?.id && MIRROR_FORMS.incl
 
 // --- For the AI ---------------------------------------------------------------------------------------------------------------------------------
 // One short line on each of them who lusts after him or more, with the rest of her own record where she is in the story: her chats, her scenes, and the Advisor where a turn names
-// her. Never in a skip, which is told nothing of the bedroom. OFF until he has seen its size and said yes (docs/integration/lust/report.md): then this is true.
-export const TOLD_TO_AI = false;
+// her. Never in a skip, which is told nothing of the bedroom. On since he saw its size and said yes (HazePURPLEx, 2026-12-27).
+export const TOLD_TO_AI = true;
 export const wantsLine = (world, name, { date = "", leader = "", told = TOLD_TO_AI } = {}) => {
   const log = told && name ? logOf(world) : null, step = log ? lustStep(scoreIn(log, name)) : 0, him = leader || "him"; // i18n-ignore: for the AI
   if (step < 2 || !sceneGate(world, [name], { date }).ok) return "";

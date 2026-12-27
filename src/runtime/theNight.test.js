@@ -538,3 +538,18 @@ test("nights told in skips make her want him more and give no week, and one long
   assert.ok(long[0] > 0 && long[2].every((by) => by === 0));
   assert.deepEqual(lustPage(store.world, store.game.gameDate).women.map((her) => her.name), [NADIA]);
 });
+
+test("her scene is told how much she wants him in one line, once, and a skip isn't told it", async () => {
+  start({ household: { log: { columns: ["sex"], rows: [{ name: NADIA, times: 12, counts: { sex: 12 }, lastNight: "2016-01-20" }, { name: ROSA, times: 2, counts: { sex: 2 }, lastNight: "2016-01-20" }], nights: [] } } });
+  const lines = (task) => calls.filter((call) => call.task === task).map((call) => call.prompt.split("She lusts after").length - 1);
+  begin([NADIA]);
+  await beat();
+  assert.deepEqual(lines("sceneBeat"), [1]);
+  await game.cancelScene(store.world.scene.id);
+  begin([ROSA]);
+  await beat();
+  assert.deepEqual(lines("sceneBeat"), [1, 0]);
+  await game.cancelScene(store.world.scene.id);
+  await skipTo(7);
+  assert.ok(lines("jumpForward").length > 0 && lines("jumpForward").every((times) => times === 0));
+});

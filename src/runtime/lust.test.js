@@ -104,14 +104,14 @@ test("what his week does: soldiers as the Warlord, Fame and Trust gained as the 
   assert.equal(lustGain({ ...world("paragon"), person: { name: "Alex Marsh" } }, "reputation", 5, { date: DAY }), 5);
 });
 
-test("the AI is told nothing of it until he says so; then one short line for those who lust after him, by the gate", () => {
+test("the AI is told one short line of those who lust after him, by the gate, and nothing of anybody else", () => {
   const world = worldOf({ people: [person(NADIA), person(ROSA), person("Ida Bell", { born: "" })], rows: [row(NADIA, 11, 0), row(ROSA, 30, 0), row("Ida Bell", 30, 0)] });
-  assert.equal(TOLD_TO_AI, false);
-  assert.equal(wantsLine(world, ROSA, { date: DAY }), "");
-  const lines = [NADIA, ROSA, "Ida Bell", "Nobody Here"].map((name) => wantsLine(world, name, { date: DAY, told: true }));
+  assert.equal(TOLD_TO_AI, true);
+  assert.equal(wantsLine(world, ROSA, { date: DAY, told: false }), "");
+  const lines = [NADIA, ROSA, "Ida Bell", "Nobody Here"].map((name) => wantsLine(world, name, { date: DAY }));
   assert.ok(lines[0].startsWith("She lusts after him") && lines[1].startsWith("She can't get enough of him") && lines.every((line) => line.length < 110));
   assert.deepEqual(lines.slice(2), ["", ""]);
-  assert.equal(wantsLine(worldOf({ rows: [row(NADIA, 9, 0)] }), NADIA, { date: DAY, told: true }), "");
+  assert.equal(wantsLine(worldOf({ rows: [row(NADIA, 9, 0)] }), NADIA, { date: DAY }), "");
   const on = herRecordBlock(world.household, ROSA, { date: DAY, wants: lines[1] }), off = herRecordBlock(world.household, ROSA, { date: DAY });
   assert.equal(on.length - off.length, lines[1].length + 3);
 });
