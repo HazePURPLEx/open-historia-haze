@@ -4,7 +4,7 @@
 // What the words mean in numbers is dials.js LINE_DIALS. Nothing is told to the AI. Pure.
 import { pathOf } from "../orbits.js";
 import { PLACE_KEYS, placeAt } from "../places.js";
-import { LINE_DIALS } from "./dials.js";
+import { ECONOMY_DIALS, LINE_DIALS } from "./dials.js";
 import { flowsAt } from "./economy.js";
 import { starNamed, worldsRound } from "./stars.js";
 
@@ -33,6 +33,10 @@ export const LINES = Object.freeze([
 
 // What it is at a stage (0 is the first): of a line with none named for it, the last it has.
 export const goodAt = (line, stage) => line.goods[Math.min(stage, line.goods.length - 1)] || line.name;
+
+// What a find opens of it all, for its card in the space tree: [{ line, good, instead, times, where, size }], `instead` the good it is better than, `times` how much a district makes with it for each load it made at first, `where` as above, and
+// `size` the key of what a colony can grow into from then on (dials.js opens). Empty for a find that opens none.
+export const goodsOpenedBy = (name) => LINES.flatMap((line) => line.opens.flatMap((find, n) => (find && find === name ? [{ line: line.name, good: goodAt(line, n), instead: goodAt(line, n - 1), times: Math.round(ECONOMY_DIALS.stage ** n * 10) / 10, where: line.where?.[n] || "", size: Object.entries(ECONOMY_DIALS.opens).find(([, [key, stage]]) => key === line.key && stage === n + 1)?.[0] || "" }] : [])));
 
 // The five sorts of ground there are, one rule for the Sun's worlds and for every other star's: those by the kind they are (stars.js KINDS).
 const SORT_OF_KIND = Object.freeze({ green: "soil", sea: "cloud", rock: "rock", lava: "rock", ice: "ice", giant: "gas" });

@@ -3,6 +3,7 @@
 //
 //   sea      the first sea on a world wants a name                            asked the day it first rains there
 //   runner   a colony has grown to a town, and nobody governs that world        asked that day
+//   rich     two of his colonies want the same find                           asked on the day it is made (surprises.js)
 //   dig      where people of his live they made two finds: which first?       about every eight months, on the day of the month's news (waits.js)
 //   wish     a governor of his asks for something big (governors.js)             on the day of the month's news
 //
@@ -21,6 +22,7 @@ import { ageOf, told, withAge } from "./record.js";
 import { coloniesOf, stageOf, STAGES, TOWN } from "./standing.js";
 import { treeOf } from "./knows.js";
 import { choicesIn, choicesOf, choiceSaid, isNewsDay, pickOf, withChoices } from "./waits.js";
+import { withRich } from "./surprises.js";
 
 export { choicesOf, choiceSaid } from "./waits.js";
 const OPEN_MOST = 3, DIG_EVERY = 240, DIG_FIRST = 60, LATER = 365;
@@ -66,6 +68,7 @@ export const withChoice = (world, player, id, answer, when) => {
   if (one.kind === "sea") { const done = withSeaName(world, one.about, answer, when); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (one.kind === "runner") { const done = answer ? withGovernor(world, one.about, answer, when) : { world }; return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (one.kind === "wish") { const done = withWish(world, player, one, answer === "yes", when); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
+  if (one.kind === "rich") { const done = withRich(world, player, one, answer, when.date); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (!one.finds.includes(answer)) return { world, problem: "Choose one of the two." };
   const done = dug(world, player, { ...one, find: answer }, when.date), other = one.finds.find((key) => key !== answer);
   return { world: withChoices(settledNow(done.world, one, when.date), ({ later }) => ({ later: [...later, { on: addGameDays(when.date, LATER), about: one.about, name: one.name, find: other }] })) };

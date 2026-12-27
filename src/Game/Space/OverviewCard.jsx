@@ -19,6 +19,7 @@ import { WhereYouAre } from "./Him.jsx";
 import { Governor, whoGoes } from "./Governor.jsx";
 import { Lines } from "./Lines.jsx";
 import { NextUp } from "./NextUp.jsx";
+import { Roads } from "./Roads.jsx";
 import { SalesCard } from "./Sales.jsx";
 import { roadOn } from "../../runtime/space/age/roads.js";
 import { Gate } from "./stars/Gate.jsx";
@@ -53,6 +54,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
     </article>}
     <Governor world={world} post={starPost("sun")} when={when} said={said} onUp={(post) => go(whoGoes(post))} />
     <Lines world={world} date={date} at="sun" />
+    <Roads {...{ world, player, when, said, go, onTree }} at={{ star: "sun" }} />
     <SalesCard world={world} player={player} when={when} said={said} />
     {(knows(world, "Star Gates", date) || gateOn(world, "sun")) && <Gate star="sun" {...{ world, player, when, said, onTree }} />}
     {back.length > 0 && <article><small>What has happened</small>{(all ? back : back.slice(0, 4)).map((row) => <p key={`${row.id}:${row.what}:${row.date}:${row.part || row.place || ""}`} className="oh-space-news"><em data-no-translate="">{daySaid(row.date)}</em>{row.says || saidOf(row)}.</p>)}{back.length > 4 && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${back.length}`}</button>}</article>}
