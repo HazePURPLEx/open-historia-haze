@@ -49,7 +49,6 @@ const speedOf = (world, date) => {
   const seeds = knows(world, "Seed Ships", date), a_year = DIALS.fills.find(([tech]) => !tech || knows(world, tech, date))[1] * (seeds ? DIALS.seedShips : 1) * (reached(world, "eagle", date) ? DIALS.eagle : 1);
   return { pace: Math.round((a_year * MILLION) / YEAR), wait: Math.round(TENTH * MILLION), to: seeds ? DIALS.sendsWithSeeds : DIALS.sends };
 };
-};
 
 // --- As it stands ------------------------------------------------------------------------------------------------------------------------------------------
 const clockOf = (age) => ({ grown: 0, pace: 0, wait: 0, to: 0, brings: 0, ...age.galaxy });
