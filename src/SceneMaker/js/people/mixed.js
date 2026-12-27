@@ -26,12 +26,16 @@ export const mixShape = (S, B, from) => {
   const near = (name, mark) => { const v = S.meta.marks[name]; return [0, 1, 2].map((c) => { const o = v * 3 + c; let own = 1, s = P[o]; for (const { i, H } of parts) { own -= w(v, i); s += w(v, i) * (mark(H.meta)[c] - at(H)[o]); } return +(s + own * (mark(B.meta)[c] - at(B)[o])).toFixed(3); }); }, marks = Object.fromEntries(Object.keys(B.meta.at).map((k) => [k, near(k, (x) => x.at[k])])), eyes = from.eyes ?? B, nose = from.nose ?? B;
   const meta = { ...B.meta, at: marks, corner: near("corner", (x) => [...x.corner, x.at.lips[2]]).slice(0, 2), slopes: S.meta.slopes, sides: nose.meta.sides }; for (const k of ["iris", "eyes", "lashes"]) { delete meta[k]; if (eyes.meta[k] !== undefined) meta[k] = eyes.meta[k]; } if (meta.sides === undefined) delete meta.sides;
   // (the skin of a shut eye goes with the eyes, in the colour of the rest of her)
-  let shut = B.shut; if (from.eyes) { const by = toned(B, eyes); shut = Uint8Array.from(eyes.shut, (v, o) => (o % 4 === 3 ? v : BACK[Math.min(FINE, Math.round(LIN[v] * by[o % 4] * FINE))])); }
+  let shut = B.shut; if (from.eyes) { const by = toned(B, eyes); shut = Uint8Array.from(eyes.shut, (v, o) => (o % 4 === 3 ? v : BACK[Math.min(FINE, Math.round(by[o % 4][v] * FINE))])); }
   return { meta, pos, nor, uv: S.uv, I: S.I, dark: S.dark, shut, ring: B.ring, ...(eyes.lie && { lie: eyes.lie }) };
 };
-const toned = (B, H) => B.meta.tone.map((v, c) => v / H.meta.tone[c]);
+const bright = (r, g, b) => .2126 * r + .7152 * g + .0722 * b, lighterBy = (B, H) => Math.max(0, B.meta.tone.reduce((sum, v, c) => sum + Math.log2(v / H.meta.tone[c]), 0) / 3);
+/** What each of the 256 steps of red, green and blue on `H` is in the skin of `B`. On skin much lighter than her own, what stands out from it (the light on a nose) stands out less, or it would go white. */
+export const toned = (B, H) => { const g = 1 / (1 + .35 * lighterBy(B, H)); return B.meta.tone.map((v, c) => LIN.map((l) => v * (l / H.meta.tone[c]) ** g)); };
+/** The lips of dark skin on much lighter skin: as bright beside it as they are beside their own, they would be white. There they are darker than the skin round them, as lips are on it, and keep what is pink in them, a little warmer. Null where that isn't so. */
+export const lipsOn = (B, H) => { const much = Math.min(1, lighterBy(B, H) / .8); return much > .05 ? { much, from: bright(...H.meta.tone), by: B.meta.tone.map((v, c) => v / H.meta.tone[c] * [1.12, .94, .8][c]) } : null; };
 
-/** The pictures, four bytes to a point, written into her own (`base`: { colour, slopes }). `from`: [{ part (its number), by (toned), colour, slopes }]; `mask`: which part is where, half as wide and in two halves (eyes, nose, mouth; jaw, the eyeball); `size`: how wide the pictures are. Gives way now and then. */
+/** The pictures, four bytes to a point, written into her own (`base`: { colour, slopes }). `from`: [{ part (its number), by (as `toned` gives it), lips (lipsOn, for the mouth), colour, slopes }]; `mask`: which part is where, half as wide and in two halves (eyes, nose, mouth; jaw, the eyeball, the lips); `size`: how wide the pictures are. Gives way now and then. */
 export function* mixPictures(size, base, mask, from) {
   const half = size / 2, wide = size, SPOT = [[0, 0], [0, 1], [0, 2], [half, 0]], few = from.map((f) => ({ ...f, dx: SPOT[f.part][0], ch: SPOT[f.part][1] })), g = new Float32Array(few.length), C = base.colour, S = base.slopes;
   for (let y = 0; y < size; y++) {
@@ -39,7 +43,8 @@ export function* mixPictures(size, base, mask, from) {
     for (let x = 0; x < size; x++) {
       const u = Math.max(0, Math.min(half - 1.001, (x - .5) / 2)), x0 = u | 0, fx = u - x0, o0 = y0 * wide + x0, o1 = o0 + wide, at = (dx, ch) => { const a = (o0 + dx) * 4 + ch, b = (o1 + dx) * 4 + ch; return ((mask[a] * (1 - fx) + mask[a + 4] * fx) * (1 - fy) + (mask[b] * (1 - fx) + mask[b + 4] * fx) * fy) / 255; };
       let sum = 0; for (let i = 0; i < few.length; i++) sum += g[i] = at(few[i].dx, few[i].ch); if (sum < .002) continue; if (sum > 1) { for (let i = 0; i < few.length; i++) g[i] /= sum; sum = 1; }
-      const o = (y * size + x) * 4, own = 1 - sum, ball = few[0].part ? 0 : at(half, 1); for (let c = 0; c < 3; c++) { let l = own * LIN[C[o + c]], s = own * S[o + c]; for (let i = 0; i < few.length; i++) { const f = few[i], by = f.part ? f.by[c] : f.by[c] * (1 - ball) + ball; l += g[i] * by * LIN[f.colour[o + c]]; s += g[i] * f.slopes[o + c]; } C[o + c] = BACK[l >= 1 ? FINE : Math.round(l * FINE)]; S[o + c] = Math.round(s); }
+      const o = (y * size + x) * 4, own = 1 - sum, ball = few[0].part ? 0 : at(half, 1); for (const f of few) if (f.lips) { f.far = f.lips.much * at(half, 2); if (f.far) { const L = Math.max(.02, bright(LIN[f.colour[o]], LIN[f.colour[o + 1]], LIN[f.colour[o + 2]]) / f.lips.from); f.lit = (.40 + .13 * Math.min(2, L)) / L; } }
+      for (let c = 0; c < 3; c++) { let l = own * LIN[C[o + c]], s = own * S[o + c]; for (let i = 0; i < few.length; i++) { const f = few[i], v = f.colour[o + c], by = f.far ? f.by[c][v] * (1 - f.far) + LIN[v] * f.lips.by[c] * f.lit * f.far : f.by[c][v]; l += g[i] * (f.part ? by : by * (1 - ball) + LIN[v] * ball); s += g[i] * f.slopes[o + c]; } C[o + c] = BACK[l >= 1 ? FINE : Math.round(l * FINE)]; S[o + c] = Math.round(s); }
     }
   }
 }
@@ -56,7 +61,7 @@ export class Mixer {
   async open(who, key, mix) {
     const names = [...new Set([key, ...Object.values(mix)])], [S, ...heads] = await Promise.all([this.#pack(`shared.${who}.bin`), ...names.map((k) => this.#pack(`${k}.mix.bin`))]), of = (k) => heads[names.indexOf(k)], from = Object.fromEntries(Object.entries(mix).map(([p, k]) => [p, of(k)])), data = mixShape(S, of(key), from), breath = () => new Promise((r) => setTimeout(r));
     await breath(); const mask = await this.#points(`shared.${who}.parts.webp`), base = {}; base.colour = await this.#points(`${key}.mix-c.webp`); base.slopes = await this.#points(`${key}.mix-n.webp`); const had = new Map(), bits = [];
-    for (const [p, k] of Object.entries(mix)) { if (!had.has(k)) had.set(k, { colour: (await this.#points(`${k}.mix-c.webp`)).data, slopes: (await this.#points(`${k}.mix-n.webp`)).data }); bits.push({ part: PARTS.indexOf(p), by: toned(of(key), of(k)), ...had.get(k) }); }
+    for (const [p, k] of Object.entries(mix)) { if (!had.has(k)) had.set(k, { colour: (await this.#points(`${k}.mix-c.webp`)).data, slopes: (await this.#points(`${k}.mix-n.webp`)).data }); bits.push({ part: PARTS.indexOf(p), by: toned(of(key), of(k)), lips: p === "mouth" ? lipsOn(of(key), of(k)) : null, ...had.get(k) }); }
     const work = mixPictures(base.colour.width, { colour: base.colour.data, slopes: base.slopes.data }, mask.data, bits); let last = performance.now(); while (!work.next().done) if (performance.now() - last > 24) { await breath(); last = performance.now(); }
     return { data, ...base };
   }
