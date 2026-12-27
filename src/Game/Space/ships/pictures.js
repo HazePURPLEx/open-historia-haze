@@ -1,0 +1,83 @@
+/*! Open Historia — his ships, drawn from their models from any side © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The planets, the Earth's sky and the Political map are all flat pictures, so a ship is made into one as well: once for each kind, way and size, off
+// the 3D model (docs/integration/space-age/look/ships/, saved by save.py), and kept. Forty fleets are then forty times laying down a small picture.
+// The plates' joints are worked out from where a point is, as Blender does it for ships.webp. Where there is no 3D, `picture` gives null, and whoever
+// asked draws a light instead.
+import * as THREE from "three";
+
+const FILE = `${import.meta.env?.BASE_URL || "/"}space-age/ships.bin`, RAD = Math.PI / 180;
+export const WAYS = 72, BURNS = 3, SIZES = Object.freeze([24, 40, 64, 104, 168, 272, 440, 640]);
+
+// { paint, ships: { <kind>: { size, places, normals, paints, corners, solid, long, middle, flames } } } out of the file.
+export const readShips = (buffer) => {
+  const view = new DataView(buffer), length = view.getUint32(0, true), told = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length))), start = 4 + length, ships = {};
+  for (const [key, one] of Object.entries(told.ships)) {
+    const at = start + one.at, places = new Float32Array(one.points * 3), normals = new Float32Array(one.points * 3), paints = new Float32Array(one.points);
+    let low = Infinity, high = -Infinity;
+    for (let n = 0; n < one.points; n += 1) { for (let k = 0; k < 3; k += 1) { places[n * 3 + k] = view.getInt16(at + n * 12 + k * 2, true) / 32767 * one.big; normals[n * 3 + k] = view.getInt8(at + n * 12 + 8 + k) / 120; } paints[n] = view.getUint8(at + n * 12 + 6); low = Math.min(low, places[n * 3]); high = Math.max(high, places[n * 3]); }
+    const from = at + one.points * 12, corners = one.wide ? new Uint32Array(buffer.slice(from, from + one.corners * 4)) : new Uint16Array(buffer.slice(from, from + one.corners * 2));
+    ships[key] = { size: one.size, places, normals, paints, corners, solid: one.solid, long: high - low, middle: (high + low) / 2, flames: one.flames };
+  }
+  return { paint: told.paint, ships };
+};
+
+const HULL = (paints) => ({
+  vertexShader: "attribute float paint; varying vec3 at, face; varying float kind; void main() { at = position; kind = paint; face = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+  fragmentShader: `precision highp float; varying vec3 at, face; varying float kind; uniform vec3 colour[${paints}]; uniform vec4 how[${paints}]; uniform vec3 eye, lit;
+float dice(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+vec3 lamp(vec3 way, vec3 light, vec3 n, vec3 c, vec4 h) { float d = max(dot(n, way), 0.), g = 2. / max(h.x * h.x * h.x, .004), s = pow(max(dot(n, normalize(way + eye)), 0.), g) * (g + 8.) * .02; return light * d * (c * (1. - .7 * h.y) + mix(vec3(.05), c, h.y) * min(s, 3.)); }
+void main() {
+  int k = int(kind + .5); vec3 c = colour[k]; vec4 h = how[k]; vec3 n = normalize(face);
+  if (h.w > 0.) { vec3 flat_ = normalize(cross(dFdx(at), dFdy(at))); vec2 p = vec2(at.x, abs(flat_.z) > .6 ? at.y : at.z); float tall = h.w * .55, row = floor(p.y / tall), x = p.x + mod(row, 2.) * h.w * .37, col = floor(x / h.w); vec2 q = vec2(x - col * h.w, p.y - row * tall), wide = max(vec2(length(dFdx(p)), length(dFdy(p))) * .75, vec2(.014)); wide = vec2(max(wide.x, wide.y)); vec2 e = min(q, vec2(h.w, tall) - q);
+    float gap = 1. - min(smoothstep(0., wide.x * 1.6, e.x), smoothstep(0., wide.y * 1.6, e.y)); c *= 1. - .14 * dice(vec2(col, row)); c = mix(c, c * vec3(.22, .24, .28), gap * min(1., .022 / wide.x + .06)); }
+  vec3 sum = c * vec3(.085, .125, .19) + lamp(lit, vec3(1.22, 1.08, .88), n, c, h) + lamp(normalize(vec3(-lit.x * .7, .35, -.55)), vec3(.13, .30, .52), n, c, h) + lamp(vec3(0., 1., 0.), vec3(.07, .13, .20), n, c, h);
+  sum = mix(sum, colour[k] * 1.25, h.z); float a = k == ${paints - 1} ? .26 : 1.; if (k == ${paints - 1}) sum += .5 * pow(1. - abs(dot(n, eye)), 2.5);
+  gl_FragColor = vec4(pow(clamp(sum, 0., 1.), vec3(1. / 2.2)) * a, a);
+}`,
+});
+const FLAME = {
+  vertexShader: "varying vec3 face; varying float along; void main() { along = position.x; face = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+  fragmentShader: "precision highp float; varying vec3 face; varying float along; uniform vec3 eye; void main() { float edge = abs(dot(normalize(face), eye)), a = pow(1. - along, 1.3) * smoothstep(0., .75, edge); vec3 c = mix(vec3(1., .94, .78), mix(vec3(1., .66, .25), vec3(1., .33, .08), smoothstep(.35, 1., along)), smoothstep(0., .4, along)); gl_FragColor = vec4(c * a, a * .55); }",
+};
+
+export const createShips = (file, { canvas = document.createElement("canvas"), most = 900 } = {}) => {
+  const { paint, ships } = readShips(file), renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true }), scene = new THREE.Scene(), turn = new THREE.Group(), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 200), kept = new Map(), built = new Map(), eye = new THREE.Vector3(), lit = new THREE.Vector3(), own = [];
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor(0, 0); renderer.setPixelRatio(1); scene.add(turn); turn.rotation.order = "YZX";
+  const uniforms = { eye: { value: eye }, lit: { value: lit }, colour: { value: paint.map(([hex]) => { const c = new THREE.Color(hex); return new THREE.Vector3(c.r, c.g, c.b); }) }, how: { value: paint.map(([, rough, metal, shines, plate]) => new THREE.Vector4(rough, metal, shines, plate)) } };
+  const mix = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
+  const hull = new THREE.ShaderMaterial({ ...HULL(paint.length), uniforms, ...mix }), glass = new THREE.ShaderMaterial({ ...HULL(paint.length), uniforms, ...mix, transparent: true, depthWrite: false }), fire = new THREE.ShaderMaterial({ ...FLAME, uniforms: { eye: { value: eye } }, ...mix, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const cone = new THREE.CylinderGeometry(0.03, 1, 1, 18, 6, true); cone.rotateZ(-Math.PI / 2); cone.translate(0.5, 0, 0);
+  { const p = cone.attributes.position; for (let n = 0; n < p.count; n += 1) { const x = p.getX(n), r = Math.hypot(p.getY(n), p.getZ(n)) || 1, wide = x < 0.12 ? 0.92 + x * 0.7 : 1.0 * (1 - ((x - 0.12) / 0.88) ** 0.85) + 0.02; p.setY(n, p.getY(n) / r * wide); p.setZ(n, p.getZ(n) / r * wide); } cone.computeVertexNormals(); }
+  own.push(hull, glass, fire, cone);
+  // (Blender stands its ships on z; here up is y.)
+  const shipOf = (kind) => {
+    if (built.has(kind)) return built.get(kind);
+    const one = ships[kind], shape = new THREE.BufferGeometry(), group = new THREE.Group(), body = new THREE.Group(), flames = new THREE.Group();
+    shape.setAttribute("position", new THREE.BufferAttribute(one.places, 3)); shape.setAttribute("normal", new THREE.BufferAttribute(one.normals, 3)); shape.setAttribute("paint", new THREE.BufferAttribute(one.paints, 1)); shape.setIndex(new THREE.BufferAttribute(one.corners, 1)); shape.addGroup(0, one.solid, 0); shape.addGroup(one.solid, one.corners.length - one.solid, 1);
+    const mesh = new THREE.Mesh(shape, [hull, glass]); mesh.frustumCulled = false; body.add(mesh);
+    for (const [x, y, z, r, l] of one.flames) { const flame = new THREE.Mesh(cone, fire); flame.position.set(x, y, z); flame.scale.set(-l, r, r); flame.userData.long = l; flame.frustumCulled = false; flame.renderOrder = 2; flames.add(flame); }
+    body.add(flames); body.rotation.x = -Math.PI / 2; body.position.x = -one.middle; group.add(body); own.push(shape); built.set(kind, { group, flames, long: one.long, size: one.size }); return built.get(kind);
+  };
+  // `kind` seen from `up` degrees above, flying `way` degrees round (0 to the right, 90 away from him), its nose `nose` degrees up, `long` pixels from end to
+  // end. `burn`: how hard its engines go, 0 to 1. `flick`: which of the flames' three lengths. { canvas, side, middle: how much of the side is ship }.
+  const picture = (kind, { way = 0, up = 35, nose = 0, long = 64, burn = 1, flick = 0, ratio = 1 } = {}) => {
+    if (!ships[kind] || renderer.getContext().isContextLost()) return null;
+    const turned = ((Math.round(way / 360 * WAYS) % WAYS) + WAYS) % WAYS, want = SIZES.find((size) => size >= long * ratio) || SIZES.at(-1), fire_ = Math.round(burn * 3) / 3, id = `${kind}:${turned}:${Math.round(up)}:${Math.round(nose)}:${want}:${fire_}:${fire_ ? flick % BURNS : 0}`;
+    const had = kept.get(id);
+    if (had) { kept.delete(id); kept.set(id, had); return had; }
+    const one = shipOf(kind), side = Math.ceil(want * 1.6), half = one.long * 0.8;
+    canvas.width === side && canvas.height === side || renderer.setSize(side, side, false);
+    camera.left = -half; camera.right = half; camera.top = half; camera.bottom = -half; camera.position.set(0, Math.sin(up * RAD) * 90, Math.cos(up * RAD) * 90); camera.lookAt(0, 0, 0); camera.updateProjectionMatrix(); eye.copy(camera.position).normalize(); lit.set(0.42, 0.72, 0.55).normalize();
+    turn.clear(); turn.add(one.group); turn.rotation.set(0, turned / WAYS * 2 * Math.PI, nose * RAD); one.flames.visible = fire_ > 0;
+    for (const flame of one.flames.children) flame.scale.x = -flame.userData.long * fire_ * [1, 0.86, 1.1][flick % BURNS];
+    renderer.render(scene, camera);
+    const made = document.createElement("canvas"); made.width = side; made.height = side; made.getContext("2d").drawImage(canvas, 0, 0);
+    const now = { canvas: made, share: 1.6 }; kept.set(id, now); if (kept.size > most) kept.delete(kept.keys().next().value);
+    return now;
+  };
+  return { picture, sizeOf: (kind) => ships[kind]?.size || 1, kept: () => kept.size, dispose: () => { kept.clear(); for (const one of own) one.dispose(); renderer.dispose(); renderer.forceContextLoss(); } };
+};
+
+// One maker for the whole page, begun the first time a fleet is to be seen; null where it could not be.
+let asked = null;
+export const shipPictures = () => (asked ??= fetch(FILE).then((answer) => { if (!answer.ok) throw new Error(`The ships: ${answer.status}`); return answer.arrayBuffer(); }).then((file) => createShips(file)).catch((error) => { console.warn("[ships]", error); asked = null; return null; }));
