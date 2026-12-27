@@ -1163,7 +1163,7 @@ const selectCardNames = (world) => (world?.circle?.people || []).filter((person)
 const selectPartner = (world) => currentPartner(world?.household);
 const selectHouseholdForScene = (world) => world?.household ?? null;
 
-const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResizeEnd, onOpenActions, onOpenProjects, requestedPrompt, onConsumeRequest }) => {
+const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResizeEnd, onOpenActions, onOpenProjects, requestedPrompt, onConsumeRequest, onFormSent }) => {
     const [messages, setMessages]   = useState([]);
     const [input, setInput]         = useState("");
     const [requestMode, setRequestMode] = useState("chat");
@@ -1294,6 +1294,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         }).catch(() => {});
         return () => { live = false; };
     }, []);
+    // The bar's button no longer counts it once it is sent (startFormWaiting.js).
+    const formSent = hasBootstrapped && activeThreadId === CHIEF_ADVISOR_THREAD && startFormSent(startForm, messages);
+    useEffect(() => { if (formSent) onFormSent?.(); }, [formSent, onFormSent]);
     const inputRef = useRef(null);
     const [isResizing, setIsResizing] = useState(false);
     const [handleHover, setHandleHover] = useState(false);
