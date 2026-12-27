@@ -2466,4 +2466,51 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 
 ### B-585 · P1 · An Action that sends more men than he has sends only what he has
 - **How:** and one that sends a unit still being made is refused. Against the owner's rule that Actions happen exactly as written.
-- **State:** with the thread "Fix bugs outside space", group 8.
+- **See it:** new game of Rise to Power, a security firm or a unit with 50 men, then an Action "send 5,000 of my men into Kosovo", and skip a week: 50 go. Then make a unit in Power and send it by an Action before it is ready: refused.
+- **Where:** `src/runtime/hisPart.js`.
+- **State:** open, nobody has it, 27 Dec 20:05 (Claude F). Not begun. Report: `docs/integration/bugs-outside-space/group-7-war-rostra-shared.md`, Questions.
+
+### B-586 · P2 · Army units made while he is The Emperor are paid from his own bank
+- **How:** become The Emperor, make a unit in Power, look at both banks.
+- **Why:** He decided on 27 Dec (18:55) that The Emperor pays for a firm bought as him; units weren't asked about. A question to him first.
+- **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
+
+### B-587 · P3 · "The war between United States and United Kingdom" lacks its "the"
+- **How:** a war between the two, any page of it.
+- **Why:** The AI reads the same words, so mending them there sends it a few characters more: mend the pages only, or ask him.
+- **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
+
+### B-588 · P3 · Exporting a game of Fate warns that its map "isn't a scenario the other machine can download"
+- **How:** Rise to Power, export the game.
+- **Why:** Every copy of the game has that map. The warning could be dropped for it.
+- **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
+
+### B-589 · P3 · Elections go on in a capital that is occupied
+- **How:** take the United Kingdom, skip past the vote for Mayor of London.
+- **Why:** A thought, not a mend: we'd leave it to the story.
+- **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
+
+### B-590 · P2 · An old birth date beats an age under 18 written on the same card
+- **How:** add somebody described as "15-year-old neighbour" with a birth date in 1990: Adult. Without the date the words win and block.
+- **Why:** As it was before the marks. `childByCard` and `markOf` in `src/runtime/ages.js` and `sceneGate.js`. Change it only so that the check gets stricter. Report: `docs/integration/ages-and-marks/report.md`, Known.
+- **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
+
+### B-591 · P2 · Some orders can be undone, but no page lists them
+- **How:** new game, Power, Stand for something, Councillor, Stand, then look for its Undo. A trading mandate and an order in space are the same.
+- **Why:** The lists ask only for some kinds (`character`, `household`, `circle`, `schedule`, `government`); these are saved with only `votes`, `ventures` or `hisSpace`. One list of every kind on You, Settings and All records mends all three (`RecordChangesList`). Found by "Test finished work with Alpha".
+- **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
+
+### B-592 · P3 · The event that ends a war by a peace shows two new armies
+- **How:** end a war by peace and look at its event: "Moldova Field Army", "2 map changes". No such unit is in the save.
+- **Why:** `nativeCombatantSpawn`, `src/Game/AI/nativeUnitDirector.js` and `gameplay.js`. Found by "Test finished work with Alpha".
+- **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
+
+### B-593 · P3 · "You have nobody called Ghosts to send" while they are being made or on their way home
+- **How:** make a unit called Ghosts and send it at once.
+- **Why:** It should give the day they are ready. `src/runtime/hisPart.js`. B-579 mended the same for sending with no name. Found by "Test finished work with Alpha".
+- **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
+
+### B-594 · P3 · A year in one press takes about 12 seconds
+- **How:** a long game, skip a year.
+- **Why:** The days are gone through about five times. It wants a plan first: `docs/integration/speed/whole-game.md`, What was left.
+- **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
