@@ -46,7 +46,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 
 **Still open on 26 December, 16:00; everything else below is fixed or closed.**
 - **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-140, B-402, B-419, B-441 (for others than himself), B-476. **Answered by Claude C, to build:** B-186, B-196.
-- **Looks:** B-515, small. **Scenes:** B-330 is better, not cured.
+- **Looks:** B-515 and B-516, small. **Scenes:** B-330 is better, not cured.
 - **Better, not cured:** B-305, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
 - **Before it goes to other players:** B-468 (slow as textures load, most likely Firefox alone). **Not to be started:** B-63. **Never tried by us:** B-141.
 
@@ -1143,6 +1143,10 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **State:** much better on `scenes/nose` `4aa531b32`, Claude J, 26 Dec 12:11, in `try/editor` since: 17 mm is 8 in the kiss with Sophie, 6 with the others. Still 13 to 14 mm in two of her greetings. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/nose/docs/integration/faces-part/README.md)
 
 ## Reworks he has asked for
+
+### B-516 · P3 · Sitting in a skirt or dress, one sees the sofa between her knees, through her
+- **How:** built game, `try/editor` `958715398`: a scene, Clothes, Pencil skirt or Summer dress, then Pose, Sitting, view Front. Under the hem, between the knees, the cushion behind her shows where the back of the skirt or her thighs should be. The version before the loose clothes (`df307ef72`) shows it too.
+- **State:** open, told to the loose clothes thread. Alpha, 27 Dec 00:33.
 
 ### B-515 · P3 · Five small faults of clothes and hair, all there before
 - **What:** a 3 mm nick where collar and lapel meet when she sits on the floor; his fingertips dip into the long coat over his knees; a small triangle of shirt shows through the trousers when sitting knees apart; a dark step beside the fly with a dress shirt tucked into jeans; loose tufts of "Shoulder length" hair over a collar on the floor.
