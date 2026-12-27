@@ -20,6 +20,7 @@ Her shirt, jumper, camisole and dress, and his T-shirt and hoodie, now fall like
 - **Under a jacket** (`easeOut`, `movesWith` in `layers.js`): loose cloth stands further out than the old did, and came through the jacket at the hem. It now goes in with the jacket, level, less and less below its hem, and moves with the bones the jacket has. This is worked out once for each pair of garments.
 - **On a lap under a jacket** (`laidWith`): the top goes where the jacket goes, all its layers alike, so a knitted band and the cloth over it stay together.
 - **The dress's hem over the knees** (`pleat` in `Tie.onLap`): a deep pleat's two sides lay in one place, and looked torn there. They are laid out beside each other now. Skirts without deep pleats are as they were.
+- **Tucked in to a skirt** (`#tuckIn`, `#waist` in `people.js`): a loose top was cut off at the skirt's waistband and stood out round it, and once she sat one looked in through the gap. It is drawn in to the waistband now, as under a belt (`gathered`), and goes on down inside it.
 - **Thin straps** (`strapsUp` in `nape.js`) went into the skin on top of the shoulder. They lie on it now.
 - **Small:** the strip inside a hem no longer comes through where the hem curves (`garment.py`); her camisole's straps lie on her back; `look.mjs` can photograph two people together (`with`).
 
