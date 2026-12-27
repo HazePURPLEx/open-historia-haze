@@ -41,6 +41,8 @@ const PLAYERS = {
   all: { ring: "2019-01-01", doors: 3, has: 150e6, earns: 20e6, share: 0.85, back: 120, labs: true, all: true, goals: ["Reusable Rockets", "Orbital Dock", "Living off the Land", "Sun Power", "Torch Engine", "Domes", "Asteroid Mines", "Ark Ships", "First Green", "Antimatter Engine", "Warp One", "Thinking Star", "A Thousand Doors"] },
   little: { has: 3e6, earns: 1e6, share: 0.2, back: 36, small: true, goals: ["Reusable Rockets", "Life Support", "Orbital Dock", "Living off the Land"] },
 };
+// What counts as something new: not the month's news, a ship built, a sale or a load brought home.
+const NEW = new Set(["found", "vault", "colony", "stage", "world", "star", "region", "great", "galaxy", "full", "country"]);
 const NEAR = worldsRound("tau-ceti").find((one) => one.kind !== "gas")?.key || worldsRound("tau-ceti")[0].key;
 const BUYERS = ["United Kingdom", "Germany", "Japan", "India", "France", "Italy", "Brazil", "Canada", "South Korea", "Spain", "Australia", "Mexico", "Indonesia", "Turkey", "Netherlands", "Saudi Arabia", "Poland", "Sweden", "Belgium", "Argentina", "Thailand", "Nigeria", "Egypt", "South Africa", "Pakistan", "Bangladesh", "Vietnam", "Philippines", "Malaysia", "Colombia", "Chile", "Norway", "Austria", "Denmark", "Ireland", "Israel", "Finland", "Portugal", "Greece", "United States"];
 
@@ -146,7 +148,7 @@ export const play = (who, years = YEARS, start = START) => {
     for (let n = 0; n < steps; n += 1) {
       const next = n === steps - 1 ? `${Number(at.slice(0, 4)) + (at.slice(5, 7) === "01" && n ? 0 : 1)}-01-01` : addGameDays(at, Math.round(365 / steps));
       const before = holds(world); world = act(world, who, at); took += before - holds(world);
-      const done = settleSpace(world, ME, at, next); happened.push(...done.ofAge.filter((one) => !["back", "trade", "news"].includes(one.what))); world = withMoneyIn(done.world, ME, { amount: who.earns * (12 / steps), text: "From what he has on Earth", date: next }).world; at = next;
+      const done = settleSpace(world, ME, at, next); happened.push(...done.ofAge.filter((one) => NEW.has(one.what))); world = withMoneyIn(done.world, ME, { amount: who.earns * (12 / steps), text: "From what he has on Earth", date: next }).world; at = next;
       const homes = coloniesOf(world, at).filter((one) => starOf(one.place)), sum = galaxySum(world);
       first("The Vault opened", vaultOf(world)?.opened); first("Warp One", treeOf(world).found.find((one) => one.name === "Warp One")?.on); first("Colony round another star", homes.map((one) => one.since).sort()[0]); first("City on Nova Prime", homes.find((one) => one.place === NOVA)?.since);
       first("First region", Object.values(ageOf(world).regions).map((one) => one.begun).sort()[0]); first("The Far Door", treeOf(world).found.find((one) => one.name === "The Far Door")?.on); if (foundBy(world, at).size === TREE.length) first("Every technology", at); if (sum.begun === REGION_COUNT) first("Every region begun", at); if (sum.full === REGION_COUNT) first("All of it full", at);
@@ -163,7 +165,7 @@ const people = (value) => (value >= 1e9 ? `${(value / 1e9).toFixed(1)}bn` : valu
 const SOURCES = ["satellites", "bases", "ships", "colonies", "power", "galaxy", "countries", "research"];
 export const table = (rows) => [`| Year | Found | Engine | Ships | Colonies, people | Mars | Regions, full | Power stations | ${SOURCES.map((one) => one[0].toUpperCase() + one.slice(1)).join(" | ")} | Space in all | Spent on building | Fortune |`, `|${" --- |".repeat(11 + SOURCES.length)}`,
   ...rows.map((row) => `| ${row.year} | ${row.found} | ${row.engine.replace(" Engine", "") || "Rockets"} | ${Object.entries(row.ships).map(([key, many]) => `${many} ${key[0].toUpperCase()}`).join(" ") || "-"} | ${row.colonies ? `${row.colonies}, ${people(row.people)}` : row.bases ? `${row.bases} base${row.bases > 1 ? "s" : ""}` : "-"} | ${row.green || "-"} | ${row.regions[0] ? row.regions.join(", ") : "-"} | ${row.stations || "-"} | ${SOURCES.map((one) => { const net = (row.money[`${one} in`] || 0) + (row.money[`${one} out`] || 0); return net ? pounds(net) : "-"; }).join(" | ")} | ${pounds(row.space)} | ${pounds(row.spent)} | ${pounds(row.has)} |`)].join("\n");
-// The longest he waits with nothing new: neither found, founded, grown, reached nor begun.
+// The longest he waits with nothing new.
 export const waits = (happened, from, to) => { const days = [from, ...new Set(happened.map((one) => one.on)), to].sort(); return days.slice(1).map((day, n) => ({ from: days[n], days: diffGameDays(days[n], day) })).sort((a, b) => b.days - a.days).slice(0, 4); };
 const all = {};
 for (const name of WHO) {
