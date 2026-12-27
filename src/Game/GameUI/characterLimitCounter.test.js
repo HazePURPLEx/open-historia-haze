@@ -28,7 +28,7 @@ test("Rostra and both statistic editors share the display while retaining their 
   const rostra = read("./social.jsx");
   const advanced = read("./AdvancedStatsWorkspace.jsx");
   const basic = read("./StatsSheetEditor.jsx");
-  assert.ok(rostra.includes("<CharacterLimitCounter length={length} limit={SOCIAL_POST_MAX_CHARS}"));
+  assert.ok(rostra.includes("<CharacterLimitCounter length={length} limit={postMost()}"));
   assert.ok(advanced.includes("<CharacterLimitCounter length={length} limit={maxLength}"));
   assert.ok(advanced.includes("setLength(event.currentTarget.value.length)"));
   for (const name of ["MAX_STAT_DESCRIPTION_CHARS", "MAX_STAT_INFLUENCE_CHARS"]) {

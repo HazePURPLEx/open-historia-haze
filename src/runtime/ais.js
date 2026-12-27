@@ -4,6 +4,7 @@
 // ""), job: { kind: "venture" | "research" | "trading" | "other" | "", venture, what } }, one job each, on the character
 // (character.ais). An AI running a venture works on it four times a week (ventures.js routinesOf), what the game counts
 // as the most work can do: it grows up to twice as fast. Every story request is told the rest. Pure.
+import { keptOf, mostOf } from "./rules/numbers.js";
 import { lineBody, taggedLine } from "./recordLine.js";
 import { futureKnowledgeOf } from "./foresight.js";
 import { countOf } from "./workshopRecords.js";
@@ -14,7 +15,6 @@ const oneLine = (value, most = 120) => String(value ?? "").replace(/\s+/g, " ").
 // ventures like Jax and do anything he needs" (HazePURPLEx, 2026-12-18).
 export const AI_JOBS = Object.freeze([["", "No job yet"], ["everything", "Run everything, like JAX"], ["venture", "Run a venture"], ["company", "Run a company or a role in it"], ["research", "Research"], ["trading", "Trading"], ["other", "Something else"]]);
 const KINDS = AI_JOBS.map(([kind]) => kind);
-export const AIS_MOST = 30;
 // "The AIs can also have built in agents so the number of minor and advanced AI can increase as a hierarchy (think how
 // you are, maybe set a leveling like claude logic is?)" (HazePURPLEx, 2026-12-18): a tier each, as Claude's small,
 // middle and top models, and how many agents of its own it runs beneath it.
@@ -25,7 +25,6 @@ export const AIS_MOST = 30;
 export const AI_TIERS = Object.freeze([["minor", "Minor"], ["medium", "Medium"], ["advanced", "Advanced"], ["core", "Core"]]);
 export const AI_POWER = Object.freeze({ minor: 1, medium: 10, advanced: 100, core: 1000 });
 export const RUNS = Object.freeze({ medium: 20, advanced: 5, core: 5 });
-export const COUNT_MOST = 100000;
 // What trading earns a week for each point of power at work (his to change: "£20 a point").
 export const TRADE_A_WEEK = 20;
 export const AI_VENTURE_SESSIONS = 4;
@@ -76,7 +75,7 @@ export const normalizeAi = (raw, at = 0) => {
   return {
     id: oneLine(raw?.id, 60) || `ai-${at + 1}`, name, good: oneLine(raw?.good, 300), on: oneLine(raw?.on, 80),
     tier: AI_TIERS.some(([key]) => key === raw?.tier) ? raw.tier : raw?.tier === "standard" ? "medium" : "medium",
-    count: Math.max(1, Math.min(COUNT_MOST, Math.trunc(Number(raw?.count)) || 1)),
+    count: Math.max(1, Math.min(keptOf("m-copies"), Math.trunc(Number(raw?.count)) || 1)),
     job: { kind, venture: kind === "venture" ? oneLine(raw?.job?.venture, 80) : "", ...(kind === "company" ? { company: oneLine(raw?.job?.company, 80) } : {}), what: oneLine(raw?.job?.what, 200) },
     // (Older saves have none of these: every permission on, general, not paused, nothing remembered.)
     specialty: SPECIALTY_KEYS.includes(raw?.specialty) ? raw.specialty : "general",
@@ -96,13 +95,13 @@ export const mindsSettled = (ais, builds) => {
   const low = (value) => oneLine(value).toLowerCase(), body = (ai) => list(builds).find((build) => low(build?.name) === low(ai.on));
   return list(ais).flatMap((ai) => (!ai.on || (body(ai) && body(ai).worker !== false) ? [ai] : ai.made && !ai.job?.kind && !ai.good && !list(ai.memory).length && !(ai.count > 1) ? [] : [{ ...ai, on: "" }]));
 };
-export const aisOf = (character) => list(character?.ais).map(normalizeAi).filter(Boolean).slice(0, AIS_MOST);
+export const aisOf = (character) => list(character?.ais).map(normalizeAi).filter(Boolean).slice(0, keptOf("m-ais"));
 // The number of the newest AI he has made (`aisMade`), whether he still has it: an id is never given twice, or a new AI would take over what
 // was left to one he removed (its place on the Net, a fund it runs, its pay).
 export const aisMadeOf = (character) => Math.max(0, Math.trunc(Number(character?.aisMade)) || 0, ...aisOf(character).map((ai) => Number(/^ai-(\d+)$/.exec(ai.id)?.[1]) || 0));
 export const withNewAi = (character, { name = "", good = "", on = "" } = {}) => {
   const ais = aisOf(character);
-  if (!oneLine(name) || ais.length >= AIS_MOST) return character;
+  if (!oneLine(name) || ais.length >= mostOf("m-ais")) return character;
   // (Advanced to start: one needs nobody above it to work.)
   const made = aisMadeOf(character) + 1;
   return { ...character, aisMade: made, ais: [...ais, normalizeAi({ id: `ai-${made}`, name, good, on, tier: "advanced", job: {} })] };

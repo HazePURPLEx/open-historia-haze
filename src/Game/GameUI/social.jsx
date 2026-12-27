@@ -40,7 +40,7 @@ import {
   POLL_CHOICES_MAX,
   POLL_CHOICES_MIN,
   POLL_CHOICE_MAX_CHARS,
-  SOCIAL_POST_MAX_CHARS,
+  postMost,
   PHOTO_MAX_CHARS,
   mentionsPlayer,
   newestPostNumber,
@@ -585,7 +585,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
   const missing = life && canAct && !writingMore && Boolean(lastSkip?.fromDate) && lastSkip.fromDate !== lastSkip.date && feed.length > 0
     && !feed.some((post) => post.kind !== "player" && Number(post.round) === Number(lastSkip.round));
   const length = Array.from(draft.trim()).length;
-  const tooLong = length > SOCIAL_POST_MAX_CHARS;
+  const tooLong = length > postMost();
   const typedChoices = (choices ?? []).map((choice) => choice.trim()).filter(Boolean);
   const pollReady = !choices || typedChoices.length >= POLL_CHOICES_MIN;
   const ready = Boolean(draft.trim() || photo?.trim()) && (!choices || Boolean(draft.trim())) && !tooLong && canPost && pollReady;
@@ -965,7 +965,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
                   <PollIcon />
                 </button>}
                 <span style={{ marginLeft: "auto" }} />
-                <CharacterLimitCounter length={length} limit={SOCIAL_POST_MAX_CHARS} warningColor={WARN} mutedColor={INK_FAINT}/>
+                <CharacterLimitCounter length={length} limit={postMost()} warningColor={WARN} mutedColor={INK_FAINT}/>
                 <button
                   type="button"
                   className="oh-tap-row"

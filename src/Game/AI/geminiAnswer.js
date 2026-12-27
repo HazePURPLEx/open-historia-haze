@@ -65,6 +65,7 @@
 //
 // streamAssembly.js still assembles partialArgs if they ever arrive, so the day
 // the field reaches this API, asking for it is the only change.
+import { asHeSays } from "../../runtime/rules/builtIn.js";
 import { toGeminiSchema } from "./geminiSchema.js";
 import { buildAnswerFormatBlock } from "./schemaOutline.js";
 import { readGeminiStreamedResponse } from "./streamAssembly.js";
@@ -198,13 +199,13 @@ export async function askGeminiAnswer(io, {
     // first time the text form is asked for, which may be after a refused call.
     let answerFormat = "";
     const answerFormatBlock = () => {
-        answerFormat ||= buildAnswerFormatBlock(tool.schema, { first: Object.keys(tool.schema?.properties ?? {})[0] || "" });
+        answerFormat ||= asHeSays(buildAnswerFormatBlock(tool.schema, { first: Object.keys(tool.schema?.properties ?? {})[0] || "" }));
         return answerFormat;
     };
     // What a text-form request adds after the prompt: the note above where the
     // prompt has lookup rules, then the contract.
     const textAnswerParts = () => [
-        ...(lookupDeclarations.length ? [{ text: GEMINI_TEXT_ANSWER_NOTE }] : []),
+        ...(lookupDeclarations.length ? [{ text: asHeSays(GEMINI_TEXT_ANSWER_NOTE) }] : []),
         { text: answerFormatBlock() },
     ];
 

@@ -1,15 +1,16 @@
 // Puts the four parts together: the place, the people, the movement and the page. In his game this is the one thing that is called:
 //   const maker = await openMaker(element, { base, ask, you, known, portraits, here, only, reach, back, real, portrait });   …   maker.dispose();
+import { mostOf } from "../../runtime/rules/numbers.js";
 import { createCrew } from "./crew.js";
 import { ACTS, FACES, FINGERS, LINKS, LOOKS, PARTS, READY, STARTS, blankPose, blankAnimation, copyPose, mend, mendAnimation } from "./move/move.js";
 import { createLoading, startPage } from "./page/page.js";
 import { loadPeople, COLOURS, DEFAULT_LOOK, EYE_COLOURS, HAIR_COLOURS, SHAPES, SKINS, WARDROBE, WHOLE_HEADS } from "./people/people.js";
-import { KINDS as EXTRAS, MOST as EXTRAS_MOST, FREE_MOST, SLIDERS as EXTRA_SLIDERS, SPOTS as EXTRA_SPOTS, mendAll as mendExtras, soundTo as placeFrom, staysApart } from "./parts/parts.js";
-import { mendPieces, PIECES, PIECES_MOST, PIECE_SLIDERS } from "./parts/pieces.js";
+import { KINDS as EXTRAS, SLIDERS as EXTRA_SLIDERS, SPOTS as EXTRA_SPOTS, mendAll as mendExtras, soundTo as placeFrom, staysApart } from "./parts/parts.js";
+import { mendPieces, PIECES, PIECE_SLIDERS } from "./parts/pieces.js";
 import { loadInside } from "./people/inside.js";
 import { createStage } from "./stage/stage.js";
 
-export const lists = { ACTS, FACES, FINGERS, LINKS, LOOKS, PARTS, READY, STARTS, COLOURS, DEFAULT_LOOK, EYE_COLOURS, HAIR_COLOURS, SHAPES, SKINS, WARDROBE, WHOLE_HEADS, blankPose, blankAnimation, copyPose, mend, mendAnimation, EXTRAS, EXTRAS_MOST, FREE_MOST, EXTRA_SLIDERS, EXTRA_SPOTS, mendExtras, placeFrom, staysApart, PIECES, PIECES_MOST, PIECE_SLIDERS, mendPieces };
+export const lists = { ACTS, FACES, FINGERS, LINKS, LOOKS, PARTS, READY, STARTS, COLOURS, DEFAULT_LOOK, EYE_COLOURS, HAIR_COLOURS, SHAPES, SKINS, WARDROBE, WHOLE_HEADS, blankPose, blankAnimation, copyPose, mend, mendAnimation, EXTRAS, get EXTRAS_MOST() { return mostOf("m-parts"); }, get FREE_MOST() { return mostOf("m-drawn"); }, get PIECES_MOST() { return mostOf("m-moved"); }, EXTRA_SLIDERS, EXTRA_SPOTS, mendExtras, placeFrom, staysApart, PIECES, PIECE_SLIDERS, mendPieces };
 const weak = () => (globalThis.navigator?.deviceMemory || 8) < 4 || (globalThis.navigator?.hardwareConcurrency || 8) < 4;
 
 

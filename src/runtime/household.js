@@ -16,6 +16,7 @@
 // What a night counts is the scenario's own: the log's columns are whatever the reports count, added as they first
 // appear. Pure, and runs in bare node.
 
+import { keptOf, mostOf, noneTooMany } from "./rules/numbers.js";
 import { parseAmount, sumEvery, sumPer } from "./amounts.js";
 import { keepLive } from "./keepLive.js";
 import { ageNumber, statedAges } from "./ages.js";
@@ -36,7 +37,8 @@ import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 
 // The mark on a night a time skip's story logged (skipNights.js), kept where a standing arrangement's id is.
 export const FROM_SKIP = "skip";
-export const HOUSEHOLD_MOST = Object.freeze({ brides: 200, girlfriends: 200, pregnancies: 100, children: 400, chronicle: 600, lovers: 600, nights: 2000, columns: 16, order: 400, contacts: 600, arrangements: 60, profiles: 600, cults: 12 });
+export const HOUSEHOLD_MOST = Object.freeze({ get brides() { return keptOf("m-wives"); }, get girlfriends() { return keptOf("m-girlfriends"); }, pregnancies: 100, get children() { return keptOf("m-children"); }, chronicle: 600, get lovers() { return keptOf("m-lovers"); }, nights: 2000, columns: 16, order: 400, contacts: 600, arrangements: 60, profiles: 600, get cults() { return keptOf("m-groups"); } });
+const COUNTED = Object.freeze({ brides: "m-wives", girlfriends: "m-girlfriends", lovers: "m-lovers", children: "m-children", cults: "m-groups" });
 export const PREGNANCY_KINDS = Object.freeze(["Bride", "lover", "secret"]);
 export const DEFAULT_HOUSEHOLD_SETTINGS = Object.freeze({
   recordsKeeper: "Velvet",
@@ -1117,7 +1119,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     const match = (cult) => sameCult(cult.name, name);
     const was = h.cults.find(match);
     if (op === "remove") return was ? { household: { ...h, cults: h.cults.filter((cult) => !match(cult)) }, notes: [`${was.name} disbanded`] } : { household: h, notes };
-    if (!was && h.cults.length >= HOUSEHOLD_MOST.cults) return { household: h, notes };
+    if (!was && h.cults.length >= mostOf("m-groups")) return { household: h, notes };
     const given = pick({ head: fields.head, ranks: fields.ranks, rules: fields.rules, duties: fields.duties, secret: fields.secret !== undefined ? yes(fields.secret) : undefined, voice: fields.voice }, ["head", "ranks", "rules", "duties", "secret", "voice"]);
     // "Spread it in Leeds": it takes root there from this day (regions/his/faith.js). Only ever by a line of his.
     const place = oneLine(fields.place, 80);
@@ -1386,7 +1388,7 @@ export const applyOps = (household, ops, options = {}) => {
       notes.push(...done.notes);
     }
   }
-  return { household: normalizeHousehold(h), changed, notes, refused: [...new Set(refused)] };
+  return { household: noneTooMany(COUNTED, normalizeHousehold(household), normalizeHousehold(h)), changed, notes, refused: [...new Set(refused)] };
 };
 
 // --- [HOUSEHOLD] lines ------------------------------------------------------------------
@@ -2807,7 +2809,7 @@ export const withRecord = (household, collection, record) => {
   if (collection === "pregnancies") { const one = next.at(at), began = dateOf(one.conceived); if (began && !dateOf(one.due)) next[at < 0 ? next.length - 1 : at] = { ...one, due: addGameDays(began, h.settings.pregnancyDays) || "" }; }
   // (A line of the game's own he has written over is his, and told like any other.)
   if (at >= 0 && next[at].own && next[at].text !== h.chronicle[at].text) { const { own: _own, told: _told, ...his } = next[at]; next[at] = his; }
-  return normalizeHousehold({ ...h, [collection]: next });
+  return noneTooMany(COUNTED, h, normalizeHousehold({ ...h, [collection]: next }));
 };
 // One he wrote down with no dates at all is counted from the day he did: with none it stood still for ever, never told of and never born (B-104).
 export const withPregnanciesDated = (household, date) => {
@@ -2818,7 +2820,7 @@ export const withPregnanciesDated = (household, date) => {
 export const withCult = (household, values) => {
   const h = normalizeHousehold(household);
   const at = values?.id ? h.cults.findIndex((cult) => cult.id === values.id) : -1;
-  if (at < 0 && h.cults.length >= HOUSEHOLD_MOST.cults) return h;
+  if (at < 0 && h.cults.length >= mostOf("m-groups")) return h;
   const cults = at < 0 ? [...h.cults, { members: [], ...values, id: "" }] : h.cults.map((cult, index) => (index === at ? { ...cult, ...values, members: cult.members } : cult));
   return normalizeHousehold({ ...h, cults });
 };

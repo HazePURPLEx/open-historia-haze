@@ -240,7 +240,7 @@ test("a Gemini skip is asked for as JSON text with this block, and no schema is 
   assert.ok(body.length > 1000, "askGeminiAnswer is in geminiAnswer.js");
   assert.match(source, /export const geminiAnswersAsText = \(model, \{ watched = false \} = \{\}\) => geminiFunctionCallRefusals\.has\(model\)\s*\n\s*\|\| \(watched && !geminiJsonAnswerRefusals\.has\(model\)\);/);
   assert.match(body, /let asText = Boolean\(tool\) && geminiAnswersAsText\(model, \{ watched: typeof onToolStream === "function" \}\);/);
-  assert.match(body, /answerFormat \|\|= buildAnswerFormatBlock\(tool\.schema, \{ first: Object\.keys\(tool\.schema\?\.properties \?\? \{\}\)\[0\] \|\| "" \}\);/);
+  assert.match(body, /answerFormat \|\|= asHeSays\(buildAnswerFormatBlock\(tool\.schema, \{ first: Object\.keys\(tool\.schema\?\.properties \?\? \{\}\)\[0\] \|\| "" \}\)\);/);
   assert.match(body, /\.\.\.\(form === "json" \? \{ responseMimeType: "application\/json" \} : \{\}\),/);
   assert.equal(/responseSchema/.test(body), false, "the skip's contract does not fit in one (measured), so none is sent");
   assert.match(body, /\.\.\.\(form === "json" \|\| form === "lookups" \? textAnswerParts\(\) : \[\]\),/, "its own part, after the prompt");
