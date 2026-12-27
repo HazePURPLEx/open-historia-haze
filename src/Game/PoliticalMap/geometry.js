@@ -7,8 +7,10 @@
 // array, x, y, x, y, …. Pure: no canvas, no page.
 
 export const EARTH_KM = 6378.137;
-const WORLD_KM = 2 * Math.PI * EARTH_KM;
-export const lngOf = (x) => (x / WORLD_KM) * 360;
+export const WORLD_KM = 2 * Math.PI * EARTH_KM;
+// The map goes round (round.js): a place past its edge, east or west, is the one it comes to on the other side.
+export const wrapped = (x) => (Math.abs(x) > WORLD_KM / 2 + 1e-6 ? x - Math.round(x / WORLD_KM) * WORLD_KM : x);
+export const lngOf = (x) => (wrapped(x) / WORLD_KM) * 360;
 export const latOf = (y) => ((2 * Math.atan(Math.exp(-y / EARTH_KM)) - Math.PI / 2) * 180) / Math.PI;
 export const placeOf = (lng, lat) => [(lng / 360) * WORLD_KM, -EARTH_KM * Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360))];
 // Pixels to a kilometre at a zoom of the world map's, whose world is 512 pixels wide at nought.
@@ -55,7 +57,7 @@ export const thinned = (points, off) => {
 const FAR_KM = 7;
 
 // The file as the map reads it: { near, far: each border's points, rounded off and from far off; ends: [first, last] of each, as
-// keys; areas: Map(id → [border numbers of every ring, ~n where it runs backwards]) }.
+// keys; areas: Map(id → [border numbers of every ring, ~n where it runs backwards]); east: how far east the land goes }.
 export const readShapes = (file) => {
   const [sx, sy] = file.scale, [tx, ty] = file.move, near = [], far = [], ends = [];
   for (const arc of file.arcs) {
@@ -70,7 +72,49 @@ export const readShapes = (file) => {
     near.push(rounded(points));
     far.push(thinned(points, FAR_KM));
   }
-  return { near, far, ends, areas: new Map(Object.entries(file.areas).map(([id, polygons]) => [id, polygons.flat(1)])) };
+  let east = WORLD_KM / 2;
+  for (const points of near) for (let at = 0; at < points.length; at += 2) if (points[at] > east) east = points[at];
+  return { near, far, ends, east, areas: new Map(Object.entries(file.areas).map(([id, polygons]) => [id, polygons.flat(1)])) };
+};
+// The same file with the land that is cut in two at 180° made whole: the end of Siberia and Wrangel Island. The piece in the west goes round to the
+// east, where the rest of it is, and the cut between them is one border, which is no country's edge. So that land lies past the edge, up to `east`.
+const CUT = 100, CLOSE = 50; // in the file's own steps, an eighth of a kilometre: how long a cut is at least, and how near two ends are the same place
+export const madeWhole = (file) => {
+  const most = Math.round(WORLD_KM / file.scale[0]);
+  if (Math.abs(file.move[0] + WORLD_KM / 2) > 1) return file;
+  const arcs = [...file.arcs], lines = new Map(), pieces = new Map(), cuts = { west: [], east: [] };
+  const readLine = (arc) => { const line = []; let x = 0, y = 0; for (let at = 0; at < arc.length; at += 2) { x += arc[at]; y += arc[at + 1]; line.push([x, y]); } return line; };
+  // Each border that runs along the edge is parted there: the numbers of its pieces, and which of them is the cut.
+  file.arcs.forEach((arc, n) => {
+    let x = 0, cut = 0;
+    for (let at = 0; at < arc.length && !cut; at += 2) { x += arc[at]; if (at && !arc[at] && Math.abs(arc[at + 1]) > CUT && (x === 0 || x === most)) cut = at / 2; }
+    if (!cut) return;
+    const line = readLine(arc), own = [];
+    [line.slice(0, cut), line.slice(cut - 1, cut + 1), line.slice(cut)].forEach((piece, part) => {
+      if (piece.length < 2) return;
+      const number = own.length ? arcs.push(null) - 1 : n;
+      own.push(number); lines.set(number, piece);
+      if (part === 1) cuts[x ? "east" : "west"].push(number);
+    });
+    pieces.set(n, own);
+  });
+  // The two sides of a cut are the same border, and the west's ends are where the east's are.
+  const same = new Map();
+  for (const west of cuts.west) for (const east of cuts.east) {
+    const [a, b] = lines.get(west), [c, d] = lines.get(east), back = Math.abs(a[1] - d[1]) < CLOSE && Math.abs(b[1] - c[1]) < CLOSE;
+    if (!back && !(Math.abs(a[1] - c[1]) < CLOSE && Math.abs(b[1] - d[1]) < CLOSE)) continue;
+    same.set(west, back ? ~east : east);
+    for (const [from, to] of back ? [[a, d], [b, c]] : [[a, c], [b, d]]) { const [x, y] = from; for (const line of lines.values()) for (const point of line) if (point[0] === x && point[1] === y) point[1] = to[1]; }
+  }
+  const round = new Set(), areas = Object.fromEntries(Object.entries(file.areas).map(([id, polygons]) => [id, polygons.map((polygon) => polygon.map((ring) => {
+    if (!ring.some((arc) => pieces.has(arc < 0 ? ~arc : arc))) return ring;
+    const all = ring.flatMap((arc) => { const own = pieces.get(arc < 0 ? ~arc : arc); return !own ? [arc] : arc < 0 ? [...own].reverse().map((one) => ~one) : own; }), isWest = all.some((arc) => same.has(arc < 0 ? ~arc : arc));
+    return all.map((arc) => { const n = arc < 0 ? ~arc : arc; if (same.has(n)) return arc < 0 ? ~same.get(n) : same.get(n); if (isWest) round.add(n); return arc; });
+  }))]));
+  const written = (line, by) => line.flatMap(([x, y], at) => (at ? [x - line[at - 1][0], y - line[at - 1][1]] : [x + by, y]));
+  for (const [n, line] of lines) arcs[n] = written(line, round.has(n) ? most : 0);
+  for (const n of round) if (!lines.has(n)) arcs[n] = [arcs[n][0] + most, ...arcs[n].slice(1)];
+  return { ...file, arcs, areas };
 };
 
 // The outline of some areas together: [[border number, or ~number where it runs backwards, …], …], a list a ring. An area with no

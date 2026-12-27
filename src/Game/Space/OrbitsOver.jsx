@@ -6,7 +6,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { normalizeSpace } from "../../runtime/space/atWork.js";
 import { LAUNCH_REACHED_ORBIT_EVENT } from "../Map/strikeScene.js";
-import { placeOf } from "../PoliticalMap/geometry.js";
+import { placeOf, WORLD_KM } from "../PoliticalMap/geometry.js";
+import { turnsOf } from "../PoliticalMap/round.js";
 import { groundUnder, trackFrom } from "./groundTrack.js";
 import { skyOf } from "./spaceView.js";
 
@@ -31,19 +32,20 @@ export function OrbitsOver({ world, player, date, view, shown }) {
     const own = canvas.current, g = own.getContext("2d");
     const draw = () => {
       if (!stillGoing()) { setFlying(false); return; }
-      const see = latest.current.view();
-      if (!see || document.hidden) return;
-      const wide = Math.round(see.width * see.ratio), high = Math.round(see.height * see.ratio), now = performance.now(), still = reduceMotionEnabled();
+      const map = latest.current.view();
+      if (!map || document.hidden) return;
+      const wide = Math.round(map.width * map.ratio), high = Math.round(map.height * map.ratio), now = performance.now(), still = reduceMotionEnabled();
       if (own.width !== wide || own.height !== high) { own.width = wide; own.height = high; }
-      g.setTransform(see.ratio, 0, 0, see.ratio, 0, 0); g.clearRect(0, 0, see.width, see.height);
-      for (const id of latest.current.up) {
+      g.setTransform(map.ratio, 0, 0, map.ratio, 0, 0); g.clearRect(0, 0, map.width, map.height);
+      // (On every turn of the world he sees: PoliticalMap/round.js.)
+      for (const see of turnsOf(map, { past: 60 })) for (const id of latest.current.up) {
         const fresh = began.get(id), age = fresh ? (now - fresh.at) / 1000 : 0, fade = fresh && age < FRESH_S ? Math.min(1, (FRESH_S - age) / 4) : 0;
         if (!fade) continue;
         // (It gathers speed as it goes up into its circle, and trails no further back than where it left its rocket.)
-        const track = fresh.track, turn = ((still ? 0 : age < 10 ? (age * age) / 20 : age - 5) / ROUND_S) * Math.PI * 2, at = (back) => { const spot = groundUnder(track, Math.max(0, turn - back * 0.035)), [x, y] = placeOf(spot.lng, spot.lat); return [see.width / 2 + (x - see.x) * see.k, see.height / 2 + (y - see.y) * see.k]; }, [x, y] = at(0);
+        const track = fresh.track, turn = ((still ? 0 : age < 10 ? (age * age) / 20 : age - 5) / ROUND_S) * Math.PI * 2, at = (back) => { const spot = groundUnder(track, Math.max(0, turn - back * 0.035)), [x, y] = placeOf(spot.lng, spot.lat); return [see.width / 2 + (x - see.x) * see.k, see.height / 2 + (y - see.y) * see.k]; }, [x, y] = at(0), round = WORLD_KM * see.k;
         if (x < -60 || y < -60 || x > see.width + 60 || y > see.height + 60) continue;
         let [px, py] = [x, y];
-        for (let back = 1; back <= TRAIL; back += 1) { const [tx, ty] = at(back); if (Math.abs(tx - px) < 200) { g.strokeStyle = `rgba(214,165,75,${0.5 * fade * (1 - back / TRAIL)})`; g.lineWidth = 1.4; g.beginPath(); g.moveTo(px, py); g.lineTo(tx, ty); g.stroke(); } [px, py] = [tx, ty]; }
+        for (let back = 1; back <= TRAIL; back += 1) { const [ax, ty] = at(back), tx = ax + Math.round((px - ax) / round) * round; if (Math.abs(tx - px) < 200) { g.strokeStyle = `rgba(214,165,75,${0.5 * fade * (1 - back / TRAIL)})`; g.lineWidth = 1.4; g.beginPath(); g.moveTo(px, py); g.lineTo(tx, ty); g.stroke(); } [px, py] = [tx, ty]; }
         if (now - fresh.at < RING_MS && !still) for (const start of [0, 0.5]) { const t = (((now - fresh.at) / RING_MS) * 3 + start) % 1; g.strokeStyle = `rgba(214,165,75,${(1 - t) * (1 - (now - fresh.at) / RING_MS)})`; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 5 + t * 26, 0, Math.PI * 2); g.stroke(); }
         g.globalAlpha = fade; g.fillStyle = "rgba(214,165,75,.22)"; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill(); g.fillStyle = "#6f94c4"; g.fillRect(x - 5, y - 0.9, 3.4, 1.8); g.fillRect(x + 1.6, y - 0.9, 3.4, 1.8); g.fillStyle = "#fff3da"; g.beginPath(); g.arc(x, y, 1.7, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
       }
