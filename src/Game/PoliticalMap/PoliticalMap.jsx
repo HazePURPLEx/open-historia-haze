@@ -356,6 +356,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
       const what = takeShown();
       if (!what) return;
       if (what.turf) { const one = cityById(what.turf); if (one) { setToTurf((times) => times + 1); asked.current = null; flown.current = { land: one.country, pick: null }; setOpen({ land: one.country, pick: null, layer: "turf" }); } return; }
+      if (what.bounds) { flyFlat(what); return; }
       const { province = "", country = "", lng, lat } = what, holder = model.province.get(province)?.holder;
       if (holder) flyFlat({ province }); else if (model.country.has(country)) choose({ land: country, pick: null }); else if (Number.isFinite(lng)) flyFlat({ lng, lat, zoom: 6, open: true });
       // (Back to the map as it was, with nothing open; or it is gone, and another's card would be taken for its own.)

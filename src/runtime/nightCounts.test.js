@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { askedNow, finishesTonight, nightTally, roomForOne, withActTonight, withFinishAt, withOneMore } from "./nightCounts.js";
-import { beatFromAnswer, newScene, normalizeScene, withActsPlayed, withSceneBeat } from "./scene.js";
+import { askedNow, finishesTonight, nightTally, roomForOne, withActTonight, roomForHers, withFinishAt, withHersTonight, withOneMore } from "./nightCounts.js";
+import { beatFromAnswer, sceneNightReport, throatTonight, newScene, normalizeScene, withActsPlayed, withSceneBeat } from "./scene.js";
 import { nightAhead, nightEnds, nightOf, withNight } from "./sceneNight.js";
 import { withRestPlayed } from "./restOfNight.js";
 import { normalizeHousehold } from "./household.js";
@@ -66,4 +66,24 @@ test("what was done is switched on or off for the night", () => {
   assert.equal(count(withActTonight(scene, household, "Oral (him)", true))["Oral (him)"], 1);
   assert.equal(count(withActTonight(scene, household, "Sex", false)).Sex, 0);
   assert.equal(nightTally(scene, household).find((row) => row.label === "Cum outside").act, false);
+});
+
+test("one he pressed is the one that is counted, though the answer names neither or the other of two that go to the same place", () => {
+  const two = normalizeHousehold({ bedroom: { labels: "Sex, Swallowed", practices: [{ name: "Missionary", label: "Sex" }, { name: "On her tongue", label: "Swallowed", finish: true }, { name: "Down her throat", label: "Swallowed", finish: true }] } }), there = { ...world, household: two };
+  const pressed = (acts) => { const scene = play([["Go on"]]), asked = "Finish: Down her throat", turn = { kind: "move", response: "welcomes", sexual: true }, ahead = nightAhead(there, scene, { asked, how: { position: "Missionary", closeness: "all", pace: "steady", whom: ADA }, date: DAY, turn });
+    const beat = beatFromAnswer(scene, { text: "…", women: [{ name: ADA, bar: 50 }], him: 60, came: ["Him"], acts }, { asked, turn, how: ahead.how, household: two }); return withSceneBeat(scene, withActsPlayed(withNight(beat, ahead, { world: there, scene, how: beat.how, date: DAY }), two)); };
+  for (const acts of [[], ["On her tongue"], ["Down her throat"]]) { const scene = pressed(acts); assert.deepEqual([throatTonight(scene, two, ADA), finishesTonight(scene, two)[0].name], [1, "Down her throat"]); }
+  assert.equal(throatTonight(withFinishAt(pressed([]), two, 2, "On her tongue"), two, ADA), 0);
+});
+
+test("her own are put right one at a time, and with several, who he finished with", () => {
+  const scene = play([["Go on"], ["Go on", { came: ["her"] }]]), hers = (one) => one.beats.filter((beat) => beat.came.includes(ADA)).length, was = hers(scene);
+  assert.ok(was >= 1);
+  assert.equal(hers(withHersTonight(scene, ADA, false)), was - 1);
+  const full = [1, 2, 3].reduce((now) => withHersTonight(now, ADA), scene); assert.equal(hers(full), 2, "no more than the beats it could have been in");
+  assert.equal(roomForHers(full, ADA), false); assert.equal(hers(withHersTonight(scene, "Nobody")), was);
+  const BO = "Bo Example", both = { ...scene, with: [ADA, BO], beats: scene.beats.map((beat, at) => ({ ...beat, women: [ADA, BO].map((name) => ({ name, pct: 50, part: "with" })), ...(at === 2 ? { came: ["Him"], acts: ["Down her throat"], how: { ...beat.how, where: "swallowed", whom: ADA } } : {}) })) };
+  const there = normalizeHousehold({ bedroom: { practices: [{ name: "Missionary" }, { name: "Down her throat", counts: "cum swallow", finish: true }] } }), moved = withFinishAt(both, there, 2, "Down her throat", BO);
+  assert.deepEqual([both, moved].map((one) => [ADA, BO].map((name) => throatTonight(one, there, name))), [[1, 0], [0, 1]]);
+  const [forAda, forBo] = sceneNightReport(moved, there, { date: DAY }).split("Bo Example:"); assert.ok(!/throat/.test(forAda) && /down her throat 1/.test(forBo), "each has her own on the log");
 });

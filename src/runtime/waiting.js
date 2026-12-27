@@ -23,7 +23,8 @@ const people = (world, { date }) => askedLately(world?.circle?.people, date).map
 // Whom one of his web would introduce him to (webWorks.js): each for its month, as somebody's want is, met or not.
 const brought = (world, { date }) => (Array.isArray(world?.web?.brought) ? world.web.brought : []).filter((one) => { const gone = one?.date && date ? diffGameDays(one.date, date) : null; return gone !== null && gone >= 0 && gone < 30; }).map((one) => ({ id: `web:${one.id}`, what: "Somebody a woman of yours would introduce you to" }));
 // (And what a country asks of him in space: space/age/programmes.js.)
-const SOURCES = [crisis, people, brought, spaceWaiting];
+const space = (world, at) => spaceWaiting(world, at);
+const SOURCES = [crisis, people, brought, space];
 
 export const waitingFor = (world, { date = "" } = {}) => {
   const seen = new Set();

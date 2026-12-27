@@ -6,7 +6,7 @@
 //   formBonus(world, form, date)   what his nights as that one of his lives add that day (0.15: 15%), and over(world, form, from, to) as a day of a period has it
 //   bonusesNow(world, date)        for him to read: [{ form, by, days, does }]
 //   lustPage(world, date)          the page in People: { women: [{ name, score, … }], needsAge: [names] }
-//   wantsLine(world, name)         the one line the AI has of it, for her own record (TOLD_TO_AI)
+//   wantsLine(world, name)         what the AI has of it, for her own record: how much she wants him, and how good it is for her (TOLD_TO_AI)
 //   mindOf(name, score, date)      one line of what is on her mind, written here and by no AI
 //
 // It has no other side: nothing about her work, her moods or her life goes by it, nothing fades, and nothing here decides for her. She can say no as she always
@@ -96,13 +96,23 @@ export const withFormOnNight = (world, scene) => (scene?.id && MIRROR_FORMS.incl
 const wantsNothing = (h, card, name) => realPolitician(name) || realPolitician(card?.name) || card?.status === "dead" || card?.stage === "ex" || card?.standing === "hostile" || [...h.brides, ...h.girlfriends, ...h.lovers].some((one) => one.died && same(one.name, name));
 
 // --- For the AI ---------------------------------------------------------------------------------------------------------------------------------
+// How good it is for her is something the two of them can talk about ("a intemacy thing between partners they can discuss", HazePURPLEx, 2026-12-27): told of
+// whoever he is with now, by the same gate. Her count is "at least": nights from before it was kept, and those of a skip, have none, and none counted says nothing.
 // One short line on each of them who lusts after him or more, with the rest of her own record where she is in the story: her chats, her scenes, and the Advisor where a turn names
 // her. Never in a skip, which is told nothing of the bedroom. On since he saw its size and said yes (HazePURPLEx, 2026-12-27).
 export const TOLD_TO_AI = true;
+const SEEING = ["dating", "girlfriend", "wife"];
+const isHis = (h, card, name) => SEEING.includes(card?.stage) || [...h.brides, ...h.girlfriends, ...h.lovers.filter((lover) => lover.status !== "ended")].some((one) => same(one.name, name));
 export const wantsLine = (world, name, { date = "", leader = "", told = TOLD_TO_AI } = {}) => {
-  const log = told && name ? logOf(world) : null, step = log ? lustStep(scoreIn(log, name)) : 0, him = leader || "him"; // i18n-ignore: for the AI
-  if (step < 2 || wantsNothing(log.h, findPerson(world.circle, name, { loose: false }), name) || !sceneGate(world, [name], { date }).ok) return "";
-  return step === 2 ? `She lusts after ${him}: alone with him, she tells him what she's been thinking about, in detail.` : `She can't get enough of ${him}: alone with him, she starts it herself.`;
+  const log = told && name ? logOf(world) : null, him = leader || "him"; // i18n-ignore: for the AI
+  if (!log || !lustOf(world, name)) return "";
+  const card = findPerson(world.circle, name, { loose: false }), step = lustStep(scoreIn(log, name));
+  if (wantsNothing(log.h, card, name) || !sceneGate(world, [name], { date }).ok) return "";
+  const hers = log.h.log.rows.find((one) => same(one.name, name))?.counts[HER_OWN] || 0;
+  return [
+    step === 2 ? `She lusts after ${him}: alone with him, she tells him what she's been thinking about, in detail.` : step > 2 ? `She can't get enough of ${him}: alone with him, she starts it herself.` : "",
+    isHis(log.h, card, name) ? `${hers ? `She has come at least ${hers === 1 ? "once" : `${hers} times`} with ${him}. ` : ""}How good it is for her, and what she'd like more of, is hers to bring up in private, honestly and in her own way.` : "",
+  ].filter(Boolean).join(" ");
 };
 
 // --- The page -----------------------------------------------------------------------------------------------------------------------------------

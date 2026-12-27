@@ -2,6 +2,7 @@
 // One page for each big part of it, told apart by the banner's `scene`:
 //   tree   the space tree itself, as the Space screen has it (Space/treeSpots.js): press one of four and the way to it lights up from the first
 //          rocket on, a level at a time
+//   fleets  his ships between the Earth and Mars, and how fast they are with each engine: press one and they go at its pace
 // With Reduce motion the way is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
@@ -44,7 +45,34 @@ const TreePage = ({ still, narrow }) => {
   );
 };
 
-const PAGES = { tree: TreePage };
+// (What fleets.js comes to, near and far years alike: fleets.test.js holds it to these.)
+const PACES = [{ name: "Fusion Engine", there: "2 months", trips: 4, every: 15 }, { name: "Torch Engine", there: "4 days", trips: 28, every: 5 }, { name: "Warp One", there: "the same day", trips: 52, every: 2.4 }];
+const HULLS = [["#d2473d", 0], ["#d2473d", 0.045], ["#d2473d", 0.09], ["#4c8fd6", 0.42], ["#4c8fd6", 0.465], ["#d6a54b", 0.7]];
+const OUT = "M168 172 C 340 40, 660 40, 836 150", HOME = "M836 178 C 660 300, 340 300, 168 200";
+const Hull = ({ colour }) => <g><path d="M20 0 L4 -7 L-16 -7 L-16 7 L4 7 Z" fill={colour} stroke={AGE_INK} strokeWidth="1.4" /><rect fill={AGE_NIGHT} height="4" rx="1" width="7" x="2" y="-2" /><path d="M-16 -4 L-27 0 L-16 4 Z" fill={AGE_INK} /></g>;
+const FleetsPage = ({ still, narrow }) => {
+  const [name, setName] = useState("Fusion Engine"), pace = PACES.find((one) => one.name === name), at = [[330, 92, -20], [430, 72, -8], [560, 71, 6], [700, 268, 170], [590, 283, 176], [330, 262, 198]];
+  return (
+    <div>
+      <svg aria-label="Your fleets between the Earth and Mars" role="img" style={{ background: AGE_PANEL, borderRadius: "12px", display: "block", width: "100%" }} viewBox="0 22 1000 296">
+        {[OUT, HOME].map((road) => <path d={road} fill="none" key={road} stroke={AGE_LINE} strokeDasharray="3 9" strokeLinecap="round" strokeWidth="2.4" />)}
+        <circle cx="110" cy="185" fill="#2f6fae" r="66" /><path d="M66 150 q22 -28 48 -18 q14 22 -8 32 q-30 8 -40 -14 Z M118 190 q28 -8 40 12 q-6 32 -30 34 q-18 -18 -10 -46 Z" fill="#4f9a5b" />
+        <circle cx="888" cy="165" fill="#b4552f" r="46" /><path d="M856 150 q22 -14 40 0 q-14 14 -40 0 Z M888 182 q18 -8 30 4 q-14 14 -30 -4 Z" fill="#8f3f22" />
+        <text fill={AGE_SOFT} fontSize="19" fontWeight="600" textAnchor="middle" x="110" y="284">Earth</text><text fill={AGE_SOFT} fontSize="19" fontWeight="600" textAnchor="middle" x="888" y="244">Mars</text>
+        {HULLS.map(([colour, behind], n) => (still ? <g key={n} transform={`translate(${at[n][0]} ${at[n][1]}) rotate(${at[n][2]})`}><Hull colour={colour} /></g>
+          : <g key={`${name}:${n}`}><Hull colour={colour} /><animateMotion begin={`${-behind * pace.every}s`} dur={`${pace.every}s`} path={`${OUT} L836 178 ${HOME.replace("M836 178 ", "")} Z`} repeatCount="indefinite" rotate="auto" /></g>))}
+      </svg>
+      <div style={{ display: "grid", gap: narrow ? "0.8rem" : "1.6rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "auto minmax(0, 1fr)", alignItems: "center", marginTop: "1rem" }}>
+        <div aria-label="Which engine they have" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+          {PACES.map((one) => <button aria-pressed={name === one.name} key={one.name} onClick={() => setName(one.name)} style={{ background: name === one.name ? AGE_GOLD : "transparent", border: `1px solid ${name === one.name ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: name === one.name ? AGE_NIGHT : AGE_PALE, cursor: "pointer", font: "700 0.9rem Figtree, system-ui, sans-serif", minHeight: "2.4rem", padding: "0.3rem 1rem" }} type="button">{one.name}</button>)}
+        </div>
+        <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: 0 }}><b style={{ color: AGE_GOLD }}>{pace.there === "the same day" ? "At Mars the same day." : `At Mars in ${pace.there}.`}</b> {`About ${pace.trips} trips there and back in a year.`}</p>
+      </div>
+    </div>
+  );
+};
+
+const PAGES = { tree: TreePage, fleets: FleetsPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

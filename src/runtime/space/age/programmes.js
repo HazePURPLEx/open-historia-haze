@@ -11,6 +11,7 @@
 //
 // Nothing here is told to the AI, and nothing of it is ever a rival, a threat or a loss. EVERY SUM OF MONEY IS A FIRST GUESS. Pure.
 import { addGameDays, diffGameDays, isGameDate } from "../../gameDates.js";
+import { roomToAsk } from "../../waiting.js";
 import { baseOn, normalizeSpace } from "../atWork.js";
 import { spaceTechNamed } from "../places.js";
 import { foundOn, knows } from "./knows.js";
@@ -59,9 +60,16 @@ const stands = (one, date, from = "on") => !(date && one[from] > date) && !(one.
 // What he has given a country, wherever he gave it: here, or (one of the nine) on his Science screen.
 const giftsTo = (world, country) => [...countriesOf(world).given.filter((one) => same(one.country, country)).map(({ on }) => on), ...list(world?.science?.shared).filter((one) => same(one?.country, country) && spaceTechNamed(one?.name) && day(one.date)).map((one) => one.date)].sort();
 const roads = new Map();
+// The days he found what each step takes: read once for one state of his finds.
+let lastFinds = { found: null, own: null, finds: [] };
+const findsOf = (world) => {
+  const found = world?.hisSpace?.age?.tree?.found, own = world?.science?.discoveries;
+  if (!lastFinds.finds.length || lastFinds.found !== found || lastFinds.own !== own) lastFinds = { found, own, finds: TAKES.map((name) => (name ? foundOn(world, name) || (knows(world, name) ? CHECKED_TO : "") : "0")) };
+  return lastFinds.finds;
+};
 // Every step a country takes, by the day: [{ step, on, says }]. It ends where he himself has still to find what it takes.
 const roadOf = (world, country) => {
-  const own = OWN.get(fold(country)) || { country, rows: [], programme: false }, gifts = giftsTo(world, country), finds = TAKES.map((name) => (name ? foundOn(world, name) || (knows(world, name) ? CHECKED_TO : "") : "0")), key = [fold(country), ...gifts, "/", ...finds].join("|");
+  const own = OWN.get(fold(country)) || { country, rows: [], programme: false }, gifts = giftsTo(world, country), finds = findsOf(world), key = [fold(country), ...gifts, "/", ...finds].join("|");
   if (roads.has(key)) return roads.get(key);
   const road = [], real = [...own.rows], pace = Math.round((YEARS - 2 + (hash(`${own.country} pace`) % 5)) * 365.25), left = [...gifts];
   let step = 0, since = "";
@@ -139,7 +147,7 @@ const askers = (world, date) => {
     return key === "ride" ? step < 3 : step > 0;
   }).map((country) => ({ country, kind: key })));
 };
-// The next day somebody may ask: the twelfth of every third month.
+// The next day somebody may ask: the twelfth of every third month, where he has not two things waiting for him already.
 const nextAsking = (from) => { const [year, month] = from.split("-").map(Number); for (let ahead = 0; ahead < 5; ahead += 1) { const at = month + ahead, on = `${String(year + Math.floor((at - 1) / 12)).padStart(4, "0")}-${String(((at - 1) % 12) + 1).padStart(2, "0")}-12`; if (at % 3 === 0 && on > from) return on; } return ""; };
 const asked = (world, date) => {
   const { asks } = countriesOf(world), all = asks.length < OPEN_MOST ? askers(world, date) : [];
@@ -164,9 +172,9 @@ export const spaceNeeds = (world, country, date = "") => (world?.hisSpace?.age?.
 export const spaceWaiting = (world, { date = "" } = {}) => (world?.hisSpace?.age?.countries ? countriesOf(world).asks.map((one) => ({ id: one.id, what: askSaid(one) })) : []).concat(world?.hisSpace?.age?.countries && date ? countriesOf(world).deals.filter((one) => { const gone = diffGameDays(one.since, date); return gone >= 0 && gone < 30; }).map((one) => ({ id: `ask:${one.id.slice(5)}`, what: askSaid(one) })) : []);
 
 // --- The part (parts.js) -----------------------------------------------------------------------------------------------------------------------------
-// Whose steps are news: those with a programme, and those he has helped.
+// What is news: people going up, or further, from a country with a programme; and any step of one he has helped.
 const newsOf = (world) => [...new Set([...PROGRAMME_COUNTRIES.filter((name) => name !== "Soviet Union"), ...countriesOf(world).given.map((one) => one.country)])];
-const stepsIn = (world, from, to) => newsOf(world).flatMap((country) => roadOf(world, country).filter((one) => !one.more && one.on > from && one.on <= to).map((one) => ({ country, ...one }))).sort((a, b) => a.on.localeCompare(b.on) || a.country.localeCompare(b.country));
+const stepsIn = (world, from, to) => newsOf(world).flatMap((country) => roadOf(world, country).filter((one) => !one.more && (one.step > 2 || giftsTo(world, country).length) && one.on > from && one.on <= to).map((one) => ({ country, ...one }))).sort((a, b) => a.on.localeCompare(b.on) || a.country.localeCompare(b.country));
 const FAR = "9999-12-31";
 export const countriesPart = {
   key: "countries",
@@ -176,7 +184,7 @@ export const countriesPart = {
     return step && ask ? (step < ask ? step : ask) : step || ask;
   },
   onDay: (world, date, { from }) => {
-    const happened = stepsIn(world, from, date).map(({ country, step, on }) => ({ on, what: "country", id: country, step, says: `${country} ${NEWS[step]}` })), one = nextAsking(addGameDays(date, -1)) === date ? asked(world, date) : null;
+    const happened = stepsIn(world, from, date).map(({ country, step, on }) => ({ on, what: "country", id: country, step, says: `${country} ${NEWS[step]}` })), one = nextAsking(addGameDays(date, -1)) === date && roomToAsk(world, { date }) > 0 ? asked(world, date) : null;
     let next = one ? put(world, ({ asks }) => ({ asks: [...asks, one] })) : world;
     if (one) happened.push({ on: date, what: "ask", id: one.id, says: askSaid(one) });
     if (happened.length) next = withAge(next, (age) => told(age, ...happened));

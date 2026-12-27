@@ -71,7 +71,35 @@ const NEW_UPDATES = [
         ],
         button: "Open the way",
       },
+      {
+        theme: "spaceAge",
+        scene: "fleets",
+        title: "Ships and fleets",
+        lead: "Build ships at a dock over the Earth, put them into fleets, and give each fleet one order. It goes on with that by itself until you say otherwise.",
+        sections: [
+          { heading: "Six kinds of ship", icon: "gear", items: ["Scouts, Freighters, Builders, Cruisers, Arks full of settlers, and one flagship that is yours alone.", "Find the Orbital Dock, then open Space and press Your fleets. You see the price and the day before you build."] },
+          { heading: "Eight orders", icon: "map", items: ["Go somewhere, trade, carry people, make a world green, fight, guard a country, stand over one, or come home.", "Change your mind on the way and it turns round from where it is. Each fleet has its own name, colour and somebody you know to lead it."] },
+          { heading: "Faster every time", icon: "star", items: ["Find a better engine and every ship has it at its next port. One still on a slow road is fetched on by a faster ship.", "More trips is more money: a Freighter to Mars earns seven times as much with a Torch as with Fusion."] },
+        ],
+        button: "Launch",
+      },
     ],
+  },
+  // SceneMaker/js/page/bring.js, move/glb.js, fit.js, own.js (docs/integration/own-moves/report.md).
+  {
+    id: "2026-12-your-own-moves",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Your own moves",
+      items: [
+        "In the scene editor, press Add a move, then Add one from a file, and pick a GLB with a move you made yourself.",
+        "Tick the moves you want from it, name them, and watch each one on your own people before you keep it.",
+        "They stay on a list of your own, for any scene, until you delete them. The files never leave your computer.",
+        "Feet that stand stay where they are, and clothes and hair move along as always.",
+        "One person does each move. In Meshy, download it as GLB with the Mixamo skeleton.",
+      ],
+    }],
   },
   // runtime/lust.js, nightCounts.js, GameUI/people/LustTab.jsx (docs/integration/lust/).
   {
@@ -85,6 +113,8 @@ const NEW_UPDATES = [
         "Every night she has with you makes her want you more. Press her name for her numbers, and to start a scene.",
         "Play a scene as the Warlord, the Architect or the Paragon and it helps you for a week, by up to 20% for each woman: armies and streets, winning people over, or fame and trust.",
         "When a scene ends you see what was counted, and can put it right before it's filed. If the game can't tell where you finished, it asks you.",
+        "Each of them now has her own count of her orgasms and of how often you finished down her throat. You can put both right at the end of a night.",
+        "How good it is for her is something you can talk about now: ask her by text, or see if she brings it up.",
         "The full table, the agreed nights, your lovers and your black card are folded at the bottom of the page.",
       ],
     }],
@@ -245,6 +275,9 @@ const NEW_UPDATES = [
         "Hats can be worn with every whole head now, Hazel and Sophie too: the cap, the beanie, the wide-brimmed hat, the flat cap and the fedora.",
         "Mix their features: under Whose head, choose whose eyes, nose, mouth and jaw a woman's whole head gets. All her own again takes it back.",
         "Make-up works on every whole head: the Make-up slider under Hair and skin paints lips, eyes and cheeks. It goes along when they blink and smile, and on a mixed face too.",
+        "Surprise me now makes a new woman out of the whole heads: one's face with another's eyes, nose, mouth or jaw, and other hair and skin. Press it again for another.",
+        "Glasses sit where they should on every face, men's and women's: on the nose, close to the eyes and over the ears. Sunglasses are dark on the whole heads now, and clear glass is clear.",
+        "Roll necks end below the chin on women with a whole head.",
       ],
     }],
   },
@@ -315,7 +348,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Clothes that hang like clothes",
       items: [
-        "Her T-shirt, shirt, blouse, jumper, camisole, pyjama top, dress and slip dress hang like real cloth now, with real folds. So do his T-shirt, hoodie, polo and shirts.",
+        "Her tops, skirt and dresses hang like real cloth now, with real folds: from her vest, blouse and hoodie to her long dress. So do his T-shirt, vest, polo, shirts, jumper and hoodie.",
         "When somebody sits down, their top lies across their lap, over whatever they wear below.",
         "A loose top stays neat under a jacket, and tucks in to a skirt or trousers.",
         "With her arms folded, you no longer see where her arm ends inside the sleeve.",

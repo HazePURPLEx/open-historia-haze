@@ -71,6 +71,8 @@ test("ten years in one skip, by the month and by the week: the same steps, the s
   const start = game({ found: found("Rocketry", "Life Support", "Living off the Land", "Sun Power"), goal: "Warp One", all: true, funding: "low" }), sold = (() => { const later = run(start, DAY, 200, 200); return ok(withAnswer(later, asksOf(later)[0].id, "sell", { date: addGameDays(DAY, 200) })); })(), from = addGameDays(DAY, 200);
   const [whole, months, weeks] = [3650, 30, 7].map((cut) => run(sold, from, 3650, cut));
   for (const other of [months, weeks]) { assert.deepEqual(other.hisSpace.age, whole.hisSpace.age); assert.equal(fortuneOf(other, HIM), fortuneOf(whole, HIM)); }
-  assert.ok(whole.hisSpace.age.told.some((row) => row.says === "Germany has reached orbit with its own rocket") || whole.hisSpace.age.on < "2026-09-05"); assert.ok(whole.hisSpace.age.told.some((row) => row.what === "country"));
+  // Germany's own rocket of September 2026 is no news of his; and a country he helps is, on its day.
+  assert.ok(!whole.hisSpace.age.told.some((row) => row.id === "Germany")); const helped = run(ok(withGiven(sold, "Chad", "Rocketry", { date: from })), from, 365, 365);
+  assert.deepEqual(helped.hisSpace.age.told.filter((row) => row.id === "Chad").map(({ on, says }) => [on, says]), [[addGameDays(from, 300), "Chad has its first satellite"]]);
 });
 test("a game with nothing of the space age is left as it is", () => { const bare = game(); delete bare.hisSpace.age; assert.equal(settleSpace(bare, HIM, DAY, "2017-01-06").world.hisSpace.age, undefined); assert.deepEqual(waitingFor(bare, { date: DAY }), []); });
