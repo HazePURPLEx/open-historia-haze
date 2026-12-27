@@ -106,6 +106,11 @@ export const worldsRound = (key) => {
   if (made.has(key)) return made.get(key);
   if (key === NOVA_STAR.key) return ALONE;
   const one = starNamed(key); if (!one) return [];
+  const all = worldsOf(one); made.set(key, all); return all;
+};
+// The same for any star at all, as long as it is always told of in the same words: nothing of it is kept.
+export const worldsOf = (one) => {
+  const { key } = one;
   const rows = one.real.map(([letter, heavy, year]) => ({ letter, heavy, year, warm: warmth(one, year) }));
   // (Many round a star with none known, one to three more round one with some, none where they were all found: further out than those astronomers see,
   // or nearer in where they only see one that is far away.)
@@ -121,7 +126,7 @@ export const worldsRound = (key) => {
       good: kind !== "lava" && warm > 380 ? "sun" : pick(is.good, chance(key, n, "good")), bars: Object.freeze(is.bars.map((bar, which) => (which === 1 && (kind === "rock" || giant) ? Math.round(Math.max(2, Math.min(100, (warm - 130) / 3))) : bar))), roof: giant || kind === "lava" || heavy < 0.3, soil: kind === "rock" && warm > 380 ? "mercury" : pick(is.soil, chance(key, n, "soil")), skin, globe: giant ? pick(warm > 170 ? ["jupiter", "saturn"] : is.globe, chance(key, n, "globe")) : skin,
     });
   }));
-  made.set(key, all); return all;
+  return all;
 };
 const STAR = /^p:([^:]+):(\d+)$/;
 // The star a world goes round, "" for one of the Sun's or for no such world; and the world itself, or null.
