@@ -59,3 +59,5 @@ The five garments are made again; nothing in the game's own code changed. The lo
 New: `fuller.test.js` (a skirt hangs on down from a belly and nothing moves on the usual body; what is sewn on stays on the cloth). Nothing more is sent to the AI.
 
 Run on this branch with the test version of 27 December, 07:00 (`51ec0bc5c`) in it: the Scene Maker's tests, 483 passed; the four head-shape files; `tools/scene-maker-speed/soak.mjs`, all right, nothing grew after 10 people. Not run: the full suite and a build.
+
+Second round, with the test version of 27 December (`c2acf5173`) in it: the Scene Maker's tests and those of the game that use it, 508 passed, 0 failed. The four head-shape files, the soak, the full suite and a build were not run again: only garments were made again.
