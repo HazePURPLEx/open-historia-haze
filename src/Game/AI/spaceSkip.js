@@ -4,7 +4,7 @@
 // ordinary skip's (gameplay.js simulateTimelineJump, `home`), which makes one.
 import { JSON_URLS, readJson } from "../../runtime/assets.js";
 import { assertCampaignUnchanged } from "../../runtime/campaignGuard.js";
-import { mutateWorldState, readGameStateBundle, readInterceptsState, writeCanonicalTurnState } from "../../runtime/gameState.js";
+import { mutateCanonicalTurnState, mutateWorldState, readGameStateBundle, readInterceptsState } from "../../runtime/gameState.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { himOn } from "../../runtime/space/age/him.js";
 import { cantStop, goingHome, settleSpaceSlowly, stepsAhead, stoppedOf, withEarthGoing, withEarthStopped } from "../../runtime/space/age/stopped.js";
@@ -53,11 +53,18 @@ const skipTo = async (bundle, to, { onProgress, signal, campaignId, start = bund
   // (He hears at once of a child of somebody who is with him; of the others when he is back.)
   const near = new Set(list(himOn(start, from)?.with).map((one) => one.name.toLowerCase())), births = done.births.filter((birth) => near.has(String(birth.mother).toLowerCase()));
   const nextGame = { ...game, gameDate: done.to, round }, changed = withSpaceChanged(bundle.world, done.world, { from, to: done.to, round, births });
-  const world = { ...changed, simulationHistory: turnOf(done.world, { from, to: done.to, round }) };
+  const lived = { ...changed, simulationHistory: turnOf(done.world, { from, to: done.to, round }) };
   const { colors, saved } = await keep(campaignId, bundle, { to: done.to });
   stops();
   assertCampaignUnchanged(campaignId, activeCampaignId());
-  await writeCanonicalTurnState({ actions: bundle.actions, chats: bundle.chats, events: bundle.events, game: nextGame, colors, world }, { expectedGameId: campaignId });
+  // (Only what these days changed is written, onto the game as it stands by now: anything else saved while they were worked out is left as it is.)
+  const ours = Object.fromEntries(Object.entries(lived).filter(([key, value]) => value !== bundle.world[key]));
+  let world = lived;
+  await mutateCanonicalTurnState((now) => {
+    if (now.game.gameDate !== from || (now.game.round || 1) !== (game.round || 1)) throw new Error("The game moved on while this was worked out. Nothing was written.");
+    world = { ...now.world, ...ours };
+    return { game: { ...now.game, gameDate: done.to, round }, world };
+  }, { expectedGameId: campaignId });
   if (typeof window !== "undefined") window.dispatchEvent(new Event("oh:turn-complete"));
   // (Sooner than he asked: something needs him, up there.)
   return { ...bundle, colors, game: nextGame, world, generation: { source: "game", fallbackReason: "" }, restorePointSaved: saved, stoppedShort: done.to < to };

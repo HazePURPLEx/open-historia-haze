@@ -14,6 +14,7 @@ import { Choices } from "./Choices.jsx";
 import { peopleSaid } from "./colonySaid.js";
 import { FleetsRow } from "./Fleets.jsx";
 import { WhereYouAre } from "./Him.jsx";
+import { EarthStopped } from "./SpaceTime.jsx";
 import { SalesCard } from "./Sales.jsx";
 import { roadOn } from "../../runtime/space/age/roads.js";
 import { daySaid, moneySaid, onTheWay, spanSaid, waySaid } from "./spaceView.js";
@@ -27,6 +28,7 @@ export function OverviewCard({ world, player, when, said, go, pick, onPick, onTr
   const back = happened(world, "", date).filter((row) => row.what !== "back").concat(ageOf(world).told.filter((row) => row.says && row.on <= date).map((row) => ({ ...row, date: row.on }))).reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)), [all, setAll] = useState(false), asks = asksOf(world);
   return <>
     <WhereYouAre world={world} when={when} said={said} />
+    <EarthStopped world={world} date={date} />
     <Choices {...{ world, player, when, said, onColony, onWorld }} />
     {asks.length > 0 && <article className="oh-lands-first"><small>{asks.length === 1 ? "A country asks you for something" : `${asks.length} countries ask you for something`}</small>{asks.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => onOthers(one.country)}><span>{askSaid(one)}</span><em>Answer</em></button>)}</article>}
     {nothing && <article><h3>Nothing of yours is up there yet</h3><p>A satellite can go up today, on somebody else&apos;s rocket. Your own rockets, people, the Moon and the planets come after.</p><button type="button" className="oh-space-go" onClick={() => go("orbit")}>Start with a satellite</button></article>}

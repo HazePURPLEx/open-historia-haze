@@ -17,7 +17,6 @@ import { ageOf, withAge, withAgeOn } from "./record.js";
 import { choicesOf } from "./waits.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
-const fold = (value) => String(value ?? "").trim().toLowerCase();
 
 // { since, round }, or null while the Earth goes round as ever.
 export const stoppedOf = (world) => (world?.hisSpace?.age?.stopped ? ageOf(world).stopped : null);
@@ -34,24 +33,10 @@ export const withEarthStopped = (world, { date, round = 1 }) => {
 };
 export const withEarthGoing = (world) => (stoppedOf(world) ? withAge(world, () => ({ stopped: null })) : world);
 
-// What waits for the Earth, in a line each. `with`: the names of those who are up there with him.
-export const EARTH_WAITS = Object.freeze({
-  skip: "The Earth is stopped. Skip time in space, or start the Earth again.",
-  order: "The Earth is stopped, so orders there wait until you start it again.",
-  text: "The Earth is stopped. Whoever isn't with you hears from you when you start it again.",
-  date: "The Earth is stopped, so plans there wait until you start it again.",
-  advisor: "The Earth is stopped, so your Advisor waits. The galaxy's own answers as ever.",
-  scene: "The Earth is stopped. Only those who are with you can be in a scene.",
-});
-// The names of those he can talk to while it is: whoever is up there with him. null while the Earth goes round.
-export const withHimNow = (world, date) => (stoppedOf(world) ? list(himOn(world, date)?.with).map((one) => one.name) : null);
-// Whether somebody hears him now.
-export const hearsHim = (world, date, name) => { const near = withHimNow(world, date); return !near || near.some((one) => fold(one) === fold(name)); };
-
 // How far one press may go: [{ years, months, to }], each ending on the day he is home, where he has set one.
 export const monthsOn = (date, months) => { const [year, month, day] = date.split("-").map(Number), at = year * 12 + month - 1 + months, last = new Date(Date.UTC(2000 + (Math.floor(at / 12) % 400), (at % 12) + 1, 0)).getUTCDate(); return `${String(Math.floor(at / 12)).padStart(4, "0")}-${String((at % 12) + 1).padStart(2, "0")}-${String(Math.min(day, last)).padStart(2, "0")}`; };
 const homeOn = (world, to) => { const due = ageOf(world).him?.back?.due; return due && due < to ? due : to; };
-export const stepsAhead = (world, date) => AWAY.steps.map((step) => ({ ...step, to: monthsOn(date, step.years * 12 + step.months) })).filter(({ to }) => isGameDate(to)).map((step) => ({ ...step, to: homeOn(world, step.to) })).filter(({ to }) => to > date);
+export const stepsAhead = (world, date) => AWAY.steps.map((step) => ({ ...step, to: monthsOn(date, step.years * 12 + step.months) })).filter(({ to }) => isGameDate(to)).map((step) => ({ ...step, to: homeOn(world, step.to) })).filter(({ to }, at, all) => to > date && (at === 0 || all[at - 1].to !== to));
 
 // Something put before him that needs him at once: a choice with `stops`, on the day it comes.
 const asks = (day, world) => choicesOf(world).open.some((one) => one.stops === true && one.on === day);

@@ -82,7 +82,7 @@ const roundOf = (value) => {
   return Number.isFinite(round) ? round : null;
 };
 
-// The day he stopped the Earth to work in space (gameplay.js captureTheDayHeLeft) is
+// The day he stopped the Earth to work in space (gameplay.js captureRollbackSnapshot, `left`) is
 // kept beside them, marked `left`: it is no turn, and never one of these.
 export const restorePointsFor = (snapshots, { round } = {}) => {
   const list = (Array.isArray(snapshots) ? snapshots : []).filter((snapshot) => snapshot?.left !== true);

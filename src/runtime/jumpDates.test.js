@@ -47,7 +47,7 @@ test("the jump, the preset labels and the custom row all use jumpTargetDate", ()
   const read = (relative) => readFileSync(new URL(relative, import.meta.url), "utf8");
 
   const gameplay = read("../Game/AI/gameplay.js");
-  assert.match(gameplay, /const targetDate = jumpTargetDate\(originDate, safeDays\);/);
+  assert.match(gameplay, /const targetDate = away \? away\.to : jumpTargetDate\(originDate, safeDays\);/);
 
   const time = read("../Game/GameUI/time.jsx");
   const label = /const jumpLandingLabel = [\s\S]*?;\r?\n/.exec(time)?.[0] ?? "";

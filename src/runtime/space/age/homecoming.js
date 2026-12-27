@@ -120,4 +120,3 @@ export const awayPage = (away, after) => {
   ]);
   return { since, to, parts };
 };
-export const awayPageOn = (world, date) => (world?.whatChanged?.away && world.whatChanged.to === date ? world.whatChanged.away : null);

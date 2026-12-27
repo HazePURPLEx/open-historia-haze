@@ -453,7 +453,7 @@ export const SheetScreen = ({ which, onClose }) => {
     hush.current?.();
     setBusy(true);
     try {
-      assertNoTurnRunning();
+      assertNoTurnRunning({ kind: which === "business" ? "order" : "space" });
       // Entered in the history of changes as the player's own (runtime/recordChanges.js).
       await mutateWorldState((world) => withRecordChange(world, change(world), { source: which === "business" ? "You (Business)" : "You (Your page)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }));
       return true;
@@ -472,7 +472,7 @@ export const SheetScreen = ({ which, onClose }) => {
     hush.current?.();
     setBusy(true);
     try {
-      assertNoTurnRunning();
+      assertNoTurnRunning({ kind: which === "business" ? "order" : "space" });
       await mutateWorldState((world) => withRecordChange(world, fileCharacterReply(world, line, { player: game?.country || "", date: game?.gameDate || "" }).world, { source: which === "business" ? "You (Business)" : "You (Your page)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }));
       return true;
     } catch (caught) {

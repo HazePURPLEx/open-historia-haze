@@ -152,7 +152,7 @@ export const PlanChip = ({ plan }) => {
   const remove = async () => {
     setBusy(true);
     try {
-      assertNoTurnRunning();
+      assertNoTurnRunning({ kind: "date" });
       await mutateWorldState((world) => ({ ...world, schedule: withoutPlan(world.schedule, plan.id) }));
     } catch (failure) {
       console.warn("[phone] the plan stays:", failure?.message || failure);

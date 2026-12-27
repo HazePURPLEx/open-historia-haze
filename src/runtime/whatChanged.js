@@ -82,3 +82,6 @@ export const withSpaceChanged = (before, after, { from = "", to = "", round = 0,
 // The page for the turn that ended on `date`: [{ system, title, lines }], empty for one with nothing to say.
 export const whatChangedOn = (world, date) => (world?.whatChanged?.to && world.whatChanged.to === date
   ? SYSTEMS.flatMap(({ system, title }) => { const part = list(world.whatChanged.parts).find((one) => one?.system === system); return part && list(part.lines).length ? [{ system, title, lines: list(part.lines).map(clean).slice(0, world.whatChanged.earth ? AWAY.lines : LINES_MOST) }] : []; }) : []);
+
+// "While you were away", for the turn that ended on `date`, or null.
+export const awayPageOn = (world, date) => (world?.whatChanged?.away && world.whatChanged.to === date ? world.whatChanged.away : null);

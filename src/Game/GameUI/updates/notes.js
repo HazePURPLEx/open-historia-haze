@@ -133,8 +133,9 @@ const NEW_UPDATES = [
         lead: "Go to any world a ship of yours can reach, or live aboard your flagship, with whoever you like. Your life goes on wherever you are.",
         sections: [
           { heading: "Bring somebody", icon: "heart", items: ["Open Space, press a world, then Go there yourself. Choose who comes, and stay a week, a month, or for good.", "Aboard your flagship you are wherever it is, whatever order you give it."] },
-          { heading: "Nothing stops for it", icon: "calendar", items: ["Your plans, your work and your training go on up there. Nights are with whoever came, until you live there and they all come to you.", "Your calls, texts, dates and scenes know where you are."] },
+          { heading: "Your life comes along", icon: "calendar", items: ["Your plans, your work and your training go on up there. Nights are with whoever came, until you live there and they all come to you.", "Your calls, texts, dates and scenes know where you are."] },
           { heading: "Home when you like", icon: "phone", items: ["When somebody on Earth is waiting for you, your calendar says you're away, with the day you'd be back and a button to come home.", "While you're up there, nobody on Earth can arrest you."] },
+          { heading: "Or stop the Earth", icon: "sun", items: ["Once you're up there, press Stop the Earth on the Timeline or in Space. Then only space moves on: a month, a year or ten years at a press, as often as you like.", "Nothing goes against you on Earth meanwhile. Go home, and one page tells you all you missed: the votes, who leads now, and who was born.", "Not what you wanted? Back to the day you left takes back all of it."] },
         ],
         button: "Pack a bag",
       },

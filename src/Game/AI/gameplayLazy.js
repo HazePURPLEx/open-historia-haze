@@ -18,7 +18,13 @@
 import { inSharedGame, requestFromHost } from "../../multiplayer/client/sharedGameBridge.js";
 import { RATINGS_ASKED_MOST } from "../../multiplayer/game/messages.js";
 import { readGameData, readWorldStateView } from "../../runtime/gameState.js";
+import { getRuntimeValue } from "../../runtime/runtimeStore.js";
 import { sharedStatSheetClaim } from "../../runtime/sharedStatSheetClaim.js";
+import { EARTH_WAITS, isEarthStopped } from "../../runtime/space/age/earthWaits.js";
+import { setEarthWaits } from "./simulationStatus.js";
+
+// (What waits while he has stopped the Earth: simulationStatus.js reads no game itself.)
+setEarthWaits((kind) => (isEarthStopped(getRuntimeValue("world")) ? EARTH_WAITS[kind] : ""));
 
 let modulePromise = null;
 

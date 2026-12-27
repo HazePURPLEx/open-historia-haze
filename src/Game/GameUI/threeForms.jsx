@@ -54,7 +54,7 @@ const useForms = ({ date, player, round }) => {
     setBusy(true);
     setError("");
     try {
-      assertNoTurnRunning();
+      assertNoTurnRunning({ kind: "space" });
       await mutateWorldState((now) => {
         const before = normalizeHousehold(now?.household);
         return withRecordChange(now, { ...now, household: normalizeHousehold({ ...before, forms: next(before.forms) }) }, { source: "You (Ledgers)", date, round, player });

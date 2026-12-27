@@ -330,7 +330,8 @@ import { spaceLine } from "../../runtime/space/age/spaceLine.js";
 import { toldToFight } from "../../runtime/space/age/aloft.js";
 import { AWAY } from "../../runtime/space/age/dials.js";
 import { awayPage, beatsAtHome, homecomingBlock, readyForHome, withHome } from "../../runtime/space/age/homecoming.js";
-import { EARTH_WAITS, stoppedOf } from "../../runtime/space/age/stopped.js";
+import { EARTH_WAITS, hearsHim, isEarthStopped } from "../../runtime/space/age/earthWaits.js";
+import { stoppedOf } from "../../runtime/space/age/stopped.js";
 import { splitNetLines } from "../../runtime/net/byChat.js";
 import { skipNetBlock } from "../../runtime/net/forAi.js";
 import { withNetOrders } from "../../runtime/net/kept.js";
@@ -905,6 +906,7 @@ import {
   NO_RESPONSE_BODY_NOTE,
   RESPONSE_CUT_SHORT_REMARK,
   assertNoTurnRunning,
+  earthWaitsFor,
   attemptHeldTurn,
   beginSimulation,
   discardHeldTurns,
@@ -3345,7 +3347,10 @@ An army may take a region in this period wherever what has led up to it makes th
 // Players], one line each (spiesOnPlayers.js whoSpiesBlock).
 
 // The world and the game a skip's records are read from: those stored. (Coming home from space, those of the years worked out: segmentVariables `cameHome`.)
-const jumpRecordsOf = (variables) => (variables?.cameHome ? [variables.cameHome.world, variables.cameHome.game] : Promise.all([readWorldState({ force: false }), readGameData()]));
+const jumpRecordsOf = (variables) => {
+  if (variables?.cameHome) return [variables.cameHome.world, variables.cameHome.game];
+  return Promise.all([readWorldState({ force: false }), readGameData()]);
+};
 
 // ---- A time skip's standing rules ---------------------------------------------
 // Everything a skip is told about how its answer is recorded that no turn of a
@@ -6740,7 +6745,7 @@ const rehydratePendingBatches = () => {
 };
 
 export const pollPendingBatches = async () => {
-  if (pendingBatches.size === 0 || isSimulationBusy()) return;
+  if (pendingBatches.size === 0 || isSimulationBusy() || earthWaitsFor()) return;
   for (const [customId, entry] of [...pendingBatches]) {
     // A batch waits, unretrieved, while a campaign other than the one that
     // submitted it is open: its applier writes through the open campaign's
@@ -12359,7 +12364,7 @@ const applySimulationResult = async ({
     // (Coming home from space takes back the coming home alone: the game as it was that day, the Earth still stopped.)
     game: away ? away.game : baseGame,
     // As it is stored: with nothing lent (runtime/seatBoards.js).
-    world: withBoardsHome(away ? away.world : baseWorld, { before: away ? away.world : baseWorld, game: baseGame }),
+    world: away ? away.world : withBoardsHome(baseWorld, { before: baseWorld, game: baseGame }),
     events: baseEvents,
     actions: away ? away.actions : baseActions,
     chat: baseChats,
@@ -14873,6 +14878,7 @@ export const generateRostraPosts = async ({ signal } = {}) => {
   const campaign = activeCampaignId();
   const bundle = worldView(await readGameStateBundle({ force: true }));
   const world = normalizeWorldState(bundle.world);
+  if (isEarthStopped(world)) throw new Error(EARTH_WAITS.order);
   const gameDate = normalizeString(bundle.game?.gameDate);
   const round = Number(bundle.game?.round) || 0;
   const variables = await buildTemplateVariables(bundle, { taskKey: "rostraFeed" });
@@ -15186,6 +15192,7 @@ export const answerRostraMessage = async ({ person, text, signal, again = false 
   const campaign = activeCampaignId();
   let bundle = await readGameStateBundle({ force: true });
   const date = normalizeString(bundle.game?.gameDate);
+  if (!hearsHim(bundle.world, date, [author])) throw new Error(EARTH_WAITS.text);
   const round = Number(bundle.game?.round) || 0;
   const country = normalizeString(bundle.game?.country);
   const countryName = toCountryName(country) || country;
@@ -15366,6 +15373,7 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   const campaign = activeCampaignId();
   let bundle = await readGameStateBundle({ force: true });
   const date = normalizeString(bundle.game?.gameDate);
+  if (!hearsHim(bundle.world, date, [author])) throw new Error(EARTH_WAITS.text);
   const round = Number(bundle.game?.round) || 0;
   // (A robot of his answers while it has a voice, and is never asked as a person is: runtime/robotPeople.js.)
   const role = normalizeString(person?.role), built = robotNamed(bundle.world, author), robot = built ? { robot: built.id } : {};
@@ -15423,6 +15431,7 @@ export const answerPhoneGroup = async ({ id, text, signal, again = false } = {})
   const date = normalizeString(bundle.game?.gameDate);
   const round = Number(bundle.game?.round) || 0;
   if (!message || !groupOf(bundle.world?.phone, id)) throw new Error("There is nothing to send, or no such group.");
+  if (!hearsHim(bundle.world, date, groupOf(bundle.world.phone, id).members)) throw new Error(EARTH_WAITS.text);
   await mutateWorldState((latest) => (again && groupEndsWithHis(groupOf(latest.phone, id), message) ? null : { ...latest, phone: withGroupMessages(normalizePhone(latest.phone), id, [{ from: "player", text: message, date, round, waits: true }]) }));
   const leftOnRead = async () => {
     await mutateWorldState((latest) => (leftCampaign(campaign) ? null : { ...latest, phone: withGroupLeft(normalizePhone(latest.phone), id) }));
@@ -15482,6 +15491,7 @@ export const findDates = async ({ signal } = {}) => {
   const campaign = activeCampaignId();
   const bundle = await readGameStateBundle({ force: true });
   const world = normalizeWorldState(bundle.world);
+  if (isEarthStopped(world)) throw new Error(EARTH_WAITS.date);
   const date = normalizeString(bundle.game?.gameDate);
   const character = normalizeCharacter(world.character);
   const age = ageOn(character.born, date);
@@ -15980,7 +15990,7 @@ const movePeopleNotesToPhone = (world, chats, { date = "", round = 0, alsoFrom =
 };
 let phoneTextInFlight = false;
 export const sendPhoneTextFirst = async ({ signal } = {}) => {
-  if (phoneTextInFlight || isSimulationBusy() || inSharedGame()) return null;
+  if (phoneTextInFlight || isSimulationBusy() || earthWaitsFor() || inSharedGame()) return null;
   phoneTextInFlight = true;
   try {
     const campaign = activeCampaignId();
@@ -16772,7 +16782,7 @@ const revealInProgress = async () => {
 // Called on a timer by the UI. Picks ONE live agent and has it report, or does
 // nothing at all — every failure is silent, exactly like the diplomacy drip.
 export const maybeGatherIntelligence = async ({ chance = SPY_REPORT_CHANCE } = {}) => {
-  if (spyReportInFlight || isSimulationBusy()) return null;
+  if (spyReportInFlight || isSimulationBusy() || earthWaitsFor()) return null;
   if (!isActiveFeatureEnabled("espionage")) return null;
   // Nobody pressed anything: this is background work (requestBudget.js),
   // always on, under the day's fixed cap ("same with background spy stuff",
@@ -19974,6 +19984,7 @@ const sceneStepFailed = (generation, what) => {
 // that event, with the player's angle when they gave one. The offer is spent.
 export const createInteractive = async ({ eventId = "", angle = "", force = true } = {}) => {
   if (isSimulationBusy()) throw new Error("A turn is being generated; wait for it to finish before starting a scene.");
+  assertNoTurnRunning();
   beginSimulation();
   try {
     // The scene starts from the moment the player is looking at: never from
@@ -20050,6 +20061,7 @@ const peaceRegionCatalog = () => loadRegionCatalog().catch(() => []);
 // Resolves { ok, error, accepted, to, offerId }.
 export const answerDiplomacy = async ({ op = "", ref = "", terms = null, to = "", chatId = "", messageId = "" } = {}) => {
   if (isSimulationBusy()) throw new Error("A turn is being generated; wait for it to finish.");
+  assertNoTurnRunning();
   const game = await readGameData();
   // (A peace taken may annex a country or cede regions by name, and refusing a
   // call to arms may break a treaty with an area clause: they are found on the map.)
@@ -24483,7 +24495,7 @@ export const previewGameMasterRevision = async (previousPreview, requestedEdit) 
     throw new Error("The previous GM preview is missing its validated transaction. Generate a fresh preview.");
   }
   if (!GAME_MASTER_MODE_SET.has(mode)) throw new Error("The previous GM preview mode is invalid.");
-  assertNoTurnRunning();
+  assertNoTurnRunning({ kind: "space" });
 
   beginSimulation();
   try {
@@ -24616,7 +24628,7 @@ export const applyGameMasterPreview = async (preview, { fence = null } = {}) => 
   }
   // A turn running or held writes back the world and events it read, and this
   // transaction would be gone when it landed.
-  assertNoTurnRunning();
+  assertNoTurnRunning({ kind: "space" });
 
   // (Given back when a shared game's host lets its entry go, as statsWrite's is.)
   beginSimulation();
@@ -25106,7 +25118,7 @@ const noteVoiceText = (player) => [
 
 export const processPendingEventOutreach = async ({ debug = false } = {}) => {
   if (eventReactionInFlight) return debug ? { processed: 0, reason: "already-in-flight", retryAfterMs: 1000 } : null;
-  if (isSimulationBusy()) return debug ? { processed: 0, reason: "simulation-busy", retryAfterMs: 5000 } : null;
+  if (isSimulationBusy() || earthWaitsFor()) return debug ? { processed: 0, reason: "simulation-busy", retryAfterMs: 5000 } : null;
 
   eventReactionInFlight = true;
   const reactionCampaign=activeCampaignId();
@@ -26307,7 +26319,7 @@ const appendSightingEvent = async (bundle, sighting, unitOps, campaign = "") => 
 };
 
 export const maybeSendIdleDiplomacy = async () => {
-  if (idleDiplomacyInFlight || isSimulationBusy()) return null;
+  if (idleDiplomacyInFlight || isSimulationBusy() || earthWaitsFor()) return null;
   // One cadence, the feature's own (see the comment above idleDiplomacyInFlight),
   // for the whole pulse: zero when the player turned "Countries write to me
   // between time skips" off, or idle diplomacy is off for this game, and then
