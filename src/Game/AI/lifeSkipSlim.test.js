@@ -29,7 +29,7 @@ test("its answer has no country game's fields: politics and treaties always, war
     for (const key of [...LIFE_DROPPED_IMPACTS, ...CALM_DROPPED_IMPACTS, ...LIFE_DROPPED_FIELDS, ...CALM_DROPPED_FIELDS]) assert.ok(!required.includes(key), key);
   }
   assert.ok(JSON.stringify(calm.schema).length < JSON.stringify(tool.schema).length / 2);
-  assert.match(gameplay, /const lived = life \? withoutCountryGame\(withoutPolityStats\(withLifeKinds\(shown, true\)\), \{ calm, orders, elections \}\)/);
+  assert.match(gameplay, /const lived = life \? withoutCountryGame\(withoutPolityStats\(withLifeKinds\(shown, true\)\), \{ calm, orders, elections, shared: hostingSharedGame\(\) \}\)/);
 });
 
 test("its rules: no politics machinery, diplomacy ledger, laws or state spying; at peace no units, ground or war ledger", () => {

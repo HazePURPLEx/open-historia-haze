@@ -26,8 +26,8 @@ const softLight = LIT.replace("reflectedLight.directDiffuse += irradiance * diff
   vec3 soft = clamp((raw + w) / ((1. + w) * (1. + w)), 0., 1.);
   reflectedLight.directDiffuse += soft * directLight.color * diffuseBRDF * (1. - F);
 #ifdef TIGHT
-  // thin skin, the ears', lets light from behind through, red; and the finest down on it catches light that comes along it
-  reflectedLight.directDiffuse += directLight.color * diffuseBRDF * vec3(1.1, .34, .20) * (thinSkin * saturate(-raw.r) * .15) + directLight.color * sqrt(diffuseBRDF) * soft * (.055 * pow(1. - saturate(dot(smoothN, geometryViewDir)), 3.));
+  // thin skin, the ears', lets light from behind through, red; and the finest down on it catches light that comes along it (at the very edge of a finger the colour can come out a hair below nothing, which has no root: one such point was a white block in a close-up)
+  reflectedLight.directDiffuse += directLight.color * diffuseBRDF * vec3(1.1, .34, .20) * (thinSkin * saturate(-raw.r) * .15) + directLight.color * sqrt(max(diffuseBRDF, vec3(0.))) * soft * (.055 * pow(1. - saturate(dot(smoothN, geometryViewDir)), 3.));
   { PhysicalMaterial wet = material; wet.roughness = max(material.roughness * .46, .14); reflectedLight.directSpecular += irradiance * BRDF_GGX(directLight.direction, geometryViewDir, geometryNormal, wet) * tight; }
 #endif`);
 // hair: a narrow clear streak and a wide one in the hair's own colour, both across the strands, and light that comes round and a little through it
@@ -367,7 +367,8 @@ export const hairMaterial = (strips, bars, first = null) => {
   return m;
 };
 
-export const metalMaterial = (colour, still) => build({ color: colour, roughness: .28, metalness: 1 }, {}, {}, still ? "metal-still" : "metal", { still });
+/** `front`: how much nearer it is drawn than it is, below `cutY` (a necklace that lies over a top: the top is itself drawn nearer than it is). */
+export const metalMaterial = (colour, still) => build({ color: colour, roughness: .28, metalness: 1 }, still ? {} : { vhead: "uniform float front, cutY;", behind: BEHIND("(-front * (1. - smoothstep(cutY - .012, cutY, position.y)))") }, still ? {} : { front: { value: 0 }, cutY: { value: 9 } }, still ? "metal-still" : "metal", { still });
 /** The lens of glasses. Clear glass only adds what it mirrors to what is seen through it, so it never darkens it. */
 export const glassMaterial = (dark) => new MeshStandardMaterial(dark ? { color: "#0d0c0b", roughness: .12, metalness: 0, transparent: true, opacity: .88, depthWrite: false } : { color: "#000000", roughness: .06, metalness: 0, transparent: true, opacity: .45, blending: AdditiveBlending, depthWrite: false });
 

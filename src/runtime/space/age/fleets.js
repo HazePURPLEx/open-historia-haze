@@ -23,8 +23,10 @@ import { baseOn, clean, fold, normalizeSpace } from "../atWork.js";
 import { placeAt } from "../places.js";
 import { added, fleetAt, fleetNamed, fleetOf, fleetsOf, flying, howMany, isAtWar, ORDERS, OVER, shareOf, SHIP_KEYS, SHIPS, whereIs, whole } from "./aloft.js";
 import { canGreen } from "./green.js";
+import { backedPeople, backedPrice } from "./backing.js";
 import { ECONOMY_DIALS, PEOPLE_DIALS } from "./dials.js";
 import { billOf, metalFor, restAt, starAt, withMetal } from "./economy.js";
+import { lessBy, moreBy } from "./gains.js";
 import { foundOn, knows } from "./knows.js";
 import { shareSold } from "./market.js";
 import { runnerOf, runnerSaid } from "./people.js";
@@ -86,12 +88,12 @@ export const shipsAt = (world, place, what, date, { green = false } = {}) => fle
 
 // --- Prices -----------------------------------------------------------------------------------------------------------------------------------------
 // What part of its price anything built up there costs him.
-export const shipPart = (world, date) => techAtWork(world).making.cost * (knows(world, "Moon Mines", date) ? 2 / 3 : 1);
+export const shipPart = (world, date) => techAtWork(world).making.cost * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * lessBy(world, "aloft", date);
 export const priceOfShip = (world, what, date = "") => (SHIPS[what] ? three(SHIPS[what].price * shipPart(world, date)) : 0);
 // (With the metal it takes that isn't in store where it is built: economy.js.)
 export const metalOfShips = (world, what, many, at, date) => { const star = starAt(placeOf(world, at) || "earth"), loads = SHIPS[what].price * many * ECONOMY_DIALS.shipMetal; return { star, ...metalFor(world, star, loads, date) }; };
 export const priceOfShips = (world, what, many, at, date) => (SHIPS[what] ? priceOfShip(world, what, date) * many + metalOfShips(world, what, many, at, date).price : 0);
-const keepShare = (world, date) => (knows(world, "Robot Crews", date) ? 0.5 : 1) * (knows(world, "Sun Swarm", date) ? 0.5 : 1);
+const keepShare = (world, date) => (knows(world, "Robot Crews", date) ? 0.5 : 1) * (knows(world, "Sun Swarm", date) ? 0.5 : 1) * lessBy(world, "shipKeep", date);
 // (Fuel made where a fleet goes: a colony with Water at either end of its order saves it a tenth of what it costs to run, and more Water more, up to a third.)
 const waterAt = (world, fleet, date) => { const ends = new Set([fleet.order?.from, fleet.order?.to].map((key) => key && placeOf(world, key)).filter(Boolean)); return ends.size ? withKind(world, "water", date).filter((one) => ends.has(one.place)).reduce((sum, one) => sum + one.does, 0) : 0; };
 export const fuelShare = (world, fleet, date) => Math.max(2 / 3, 1 - 0.1 * waterAt(world, fleet, date));
@@ -119,7 +121,7 @@ const roundOf = (world, fleet, home, leaves) => {
 // to go since it was last there. { people, id, took }: `id` the colony they leave.
 const boards = (world, fleet, day) => {
   const room = (fleet.ships.ark || 0) * settlersEach(world, day), place = placeOf(world, fleet.order.from), from = place === "earth" ? null : colonyAt(world, fleet.order.from);
-  if (!from) return { people: Math.min(room, Math.floor(PEOPLE_DIALS.earth * Math.min(PEOPLE_DIALS.waiting, fleet.took ? diffGameDays(fleet.took, day) / MONTH : PEOPLE_DIALS.waiting))), took: day };
+  if (!from) return { people: Math.min(room, Math.floor((PEOPLE_DIALS.earth + backedPeople(world, day)) * Math.min(PEOPLE_DIALS.waiting, fleet.took ? diffGameDays(fleet.took, day) / MONTH : PEOPLE_DIALS.waiting))), took: day };
   return { people: Math.min(room, Math.floor((from.people * PEOPLE_DIALS.aboard) / 100)), id: from.id };
 };
 const setOff = (world, fleet, day, out = null) => {
@@ -355,7 +357,7 @@ export const fleetPart = {
     const yards = withFinished(world, day), fleets = withMoved(yards.world, day);
     return { world: fleets.world, happened: [...yards.happened, ...fleets.happened] };
   },
-  month: (world, date) => { const share = shareSold(fleetsOf(world).reduce((sum, one) => sum + tradeOf(world, one, date), 0), "trade"); return fleetsOf(world).flatMap((one) => [
+  month: (world, date) => { const share = shareSold(fleetsOf(world).reduce((sum, one) => sum + tradeOf(world, one, date), 0), "trade") * moreBy(world, "trade", date); return fleetsOf(world).flatMap((one) => [
     { key: one.id, fleet: one.id, name: `${one.name}: crews and fuel`, amount: -keepOf(world, list(one.joining).reduce((ships, each) => added(ships, each.ships), one.ships), date) * fuelShare(world, one, date) - billOf(world, one, date) },
     ...(tradeOf(world, one, date) ? [{ key: `${one.id}:made`, fleet: one.id, name: one.name, amount: tradeOf(world, one, date) * share }] : []),
   ]); },

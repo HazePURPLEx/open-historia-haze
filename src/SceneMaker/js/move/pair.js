@@ -173,6 +173,7 @@ export class Pair {
     // A hand on an arm goes to where that arm is now that its elbow points where it does. (One round the shoulders lies too high up for that to matter.)
     if (this.track) for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) if (kinds[b][k].some((l) => l.w > 0 && /^(own)?arm$|^elbow$/.test(l.key) && !this.folded(b, k, l))) { this.aim(b, k, 1); this.bendTo(b, k, this.track.look ? this.chosen[b][k] : this.track.point[b][k]); }
     if (!this.track) { this.settle(); for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) if (this.outOf(b, k, t8, true)) { add(this.wrists[b][k], this.wrists[b][k], t8); this.bendTo(b, k, this.chosen[b][k]); } }
+    if (!this.track || this.track.look) for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) if (!kinds[b][k].length && !this.free[b][k]) this.offThigh(b, k);
     for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) { if (this.track?.fing) this.fing[b][k].set(this.track.fing[b][k]); else { this.touch(b, k); if (!this.track && this.outOf(b, k, t8, true)) for (let j = 0; j < 15; j += 1) this.fing[b][k][j] += this.closed[j]; } { const B = this.b[b]; qput((B.bare ||= [q4(), q4()])[k], B.L[B.a[k].fingers[0]]); } for (let f = 0; f < 5; f += 1) { this.bow(this.b[b], this.b[b].a[k], f, this.fing[b][k]); this.b[b].digit(k, f, this.ends ||= [v3(), v3(), v3()]); } }
   }
   // Arms that are folded: there each hand is on the arm that the other one has, and they are left as they lie.
@@ -277,6 +278,12 @@ export class Pair {
   bow(B, A, f, D) { const at = f * 3; if (f) { for (let m = 0; m < 3; m += 1) if (D[at + m]) { const q = B.L[A.fingers[at + m]]; turn(q2, A.curl, D[at + m]); qmul(q, q, q2); } return; } const q = B.L[A.fingers[0]]; if (D[1]) { turn(q2, A.curl, D[1]); qmul(q, q2, q); } if (!(D[0] > 0)) return; spin(t4, q, B.off[A.fingers[1]]); norm(t4, t4); cross(t8, t4, A.aside); const l = len(t8); if (l < .03) return; mul(t8, t8, 1 / l); turn(q2, t8, Math.min(D[0], Math.atan2(l, dot(t4, A.aside)))); qmul(q, q2, q); }
   // A loose hand never ends up inside the other one, nor in themselves.
   clearOf(b, k, to) { this.offShoulder(b, k, to, 1); if (this.track && !this.track.look) { add(to, to, this.track.clear[b][k]); return; } const was = put(t7, to); this.push2(b, k, to); if (this.asLaid) lerp(to, to, was, this.asLaid); sub(this.pushed[b][k], to, was); }
+  // A hand that hangs is looked at once more when its elbow has found its way: a thick sleeve or a broad chest holds the elbow out, and then the hand
+  // points further in than the line from the shoulder that `push2` goes by, and its first finger was in the thigh. (What it moves is kept in `pushed`, so it plays as it is posed.)
+  offThigh(b, k) {
+    const share = 1 - this.asLaid; if (share < .01) return; const B = this.b[b], A = B.a[k]; for (let n = 0; n < 4; n += 1) {
+      cross(t6, B.palmD[k], B.palmN[k]); set(t8, 0, 0, 0); let most = 0; for (let i = 1; i <= 2; i += 1) for (let o = -1; o <= 1; o += 1) { addMul(t3, B.wrist[k], B.palmD[k], A.handLong * i * .9); addMul(t3, t3, t6, o * .032); const r = hinge(B.cover.depth(t3, t5, ARMS | 6144, .04) + .012, .006); if (r > most) { most = r; t5[1] *= .3; mul(t8, t5, r); } }
+      if (most < .0008) return; mul(t8, t8, share * .9); add(this.wrists[b][k], this.wrists[b][k], t8); add(this.pushed[b][k], this.pushed[b][k], t8); this.bendTo(b, k, this.chosen[b][k]); } }
   // An arm folds only so far: a loose hand never comes nearer its own shoulder than that.
   offShoulder(b, k, to, share) { share *= 1 - this.asLaid; const B = this.b[b]; sub(t2, to, B.sh[k]); const d = len(t2) || 1e-5, r = hinge(B.a[k].len * .45 - d, .03); if (r > 0) addMul(to, to, t2, r / d * share); }
   push2(b, k, to) {

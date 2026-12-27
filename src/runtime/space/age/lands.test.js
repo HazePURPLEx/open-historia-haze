@@ -11,8 +11,10 @@ import { colonyBy, coloniesOf } from "./colony.js";
 import { fleetNamed, orderSaid, withOrder } from "./fleets.js";
 import { madeGround, seaLevel } from "./madeGround.js";
 import { NOVA } from "./novaWorld.js";
-import { hasMap, landAt, landSeed, landsOn, landWhere, standsAt } from "./lands.js";
+import { landAt, landSeed, landsOn, landWhere, standsAt } from "./lands.js";
 import { freeLands, HIS_COLOUR, holderOf, homeAt, homesOn, spotsSeen } from "./settled.js";
+import { LAND_DIALS } from "./dials.js";
+import { bestFree, freeBest } from "./spread.js";
 import { GOODS, goodOf, NEAR } from "./spots.js";
 import { STARS, worldsRound } from "./stars.js";
 
@@ -25,32 +27,44 @@ const world = (hisSpace = {}, age = {}, more = {}) => ({
 });
 const ok = (done) => { assert.equal(done.problem, undefined, done.problem); return done.world; }, json = (value) => JSON.parse(JSON.stringify(value));
 const run = (start, days, step = days) => { let next = start, at = DAY; const end = addGameDays(DAY, days); while (at < end) { const day = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = json(settleSpace(next, HIM, at, day).world); at = day; } return next; };
-const old = (more) => ({ id: "colony-1", name: "Ares", place: "mars", site: "Jezero Crater", spot: { lng: 77.58, lat: 18.38 }, good: "flat", since: "2029-01-01", base: "", run: "", calling: "", own: true, people: 6, plots: [], next: [], ...more });
+const old = (more) => ({ id: "colony-1", name: "Ares", place: "mars", site: "Jezero Crater", spot: { lng: 77.58, lat: 18.38 }, good: "flat", since: "2029-01-01", base: "", calling: "", people: 6, plots: [], next: [], ...more });
 
 test("every solid world has several lands, more on a larger one, always the same, each with a name and a use of its own", () => {
   const made = STARS.slice(0, 14).flatMap(({ key }) => worldsRound(key)), all = [...PLACE_KEYS.filter((key) => key !== "orbit").map(placeAt), ...made, placeAt(NOVA)];
   for (const it of all) {
-    const lands = landsOn(it.key), names = lands.map(({ name }) => name); if (!hasMap(it.key)) assert.ok(lands.length >= 4 && lands.length <= 14, `${it.key}: ${lands.length}`);
+    const lands = landsOn(it.key), names = lands.map(({ name }) => name), [least, most] = LAND_DIALS[it.key === "mars" ? "mars" : ["moon", "venus", "mercury"].includes(it.key) ? "near" : it.kind === "green" ? "rare" : !it.kind || it.kind === "giant" ? "small" : "star"]; assert.ok(lands.length >= least && lands.length <= most, `${it.key}: ${lands.length}`);
     assert.equal(new Set(lands.map(({ id }) => id)).size, lands.length, it.key); assert.equal(new Set(names).size, lands.length, it.key);
-    for (const one of lands) { assert.ok(GOODS[one.good] && NEAR.includes(one.near) && one.id && Math.abs(one.lng) <= 180 && Math.abs(one.lat) <= 90, `${it.key} ${one.name}`); assert.equal(landAt(it.key, one.id), one); assert.equal(landAt(it.key, one.name), one); assert.equal(goodOf(one), one.good); assert.equal(landWhere(it.key, one.lng, one.lat), one); assert.equal(Boolean(one.edge), hasMap(it.key)); }
+    for (const one of lands) { assert.ok(GOODS[one.good] && NEAR.includes(one.near) && one.id && Math.abs(one.lng) <= 180 && Math.abs(one.lat) <= 90, `${it.key} ${one.name}`); assert.equal(landAt(it.key, one.id), one); assert.equal(landAt(it.key, one.name), one); assert.equal(goodOf(one), one.good); assert.equal(landWhere(it.key, one.lng, one.lat), one); assert.equal(Boolean(one.edge), ["mars", "moon"].includes(it.key)); }
     assert.ok(new Set(lands.map(({ good }) => good)).size > 1, it.key); assert.equal(landAt(it.key), lands[0]); assert.equal(landAt(it.key, "nowhere"), null);
   }
-  assert.equal(landsOn("moon").length, 14); assert.deepEqual(landsOn("orbit"), []); assert.deepEqual(landsOn("p:nowhere:1"), []);
-  const by = (least, most) => { const some = made.filter(({ heavy, kind }) => kind !== "giant" && heavy >= least && heavy < most).map(({ key }) => landsOn(key).length); return some.reduce((sum, one) => sum + one, 0) / some.length; }; assert.ok(by(2.5, 10) > by(0.6, 2.5) && by(0.6, 2.5) > by(0, 0.6));
+  assert.equal(landsOn("moon").length, 16); assert.deepEqual(landsOn("orbit"), []); assert.deepEqual(landsOn("p:nowhere:1"), []);
+  const by = (least, most) => { const some = made.filter(({ heavy, kind }) => kind !== "giant" && kind !== "green" && heavy >= least && heavy < most).map(({ key }) => landsOn(key).length); return some.reduce((sum, one) => sum + one, 0) / some.length; }; assert.ok(by(2.5, 10) > by(0.6, 2.5) && by(0.6, 2.5) > by(0, 0.6));
 });
 
-test("the lands of Mars are the whole of it: every point is in one and no more, and neighbours share a border point for point", () => {
-  const all = landsOn("mars"), key = ([lng, lat]) => `${lng},${lat}`; assert.ok(all.length >= 28 && all.length <= 34); assert.equal(all[0].id, landWhere("mars", 77.58, 18.38).id);
+test("the lands of Mars and of the Moon are the whole of it: every point is in one and no more, and neighbours share a border point for point", () => { for (const on of ["mars", "moon"]) {
+  const all = landsOn(on), key = ([lng, lat]) => `${lng},${lat}`; assert.equal(all[0].id, on === "mars" ? landWhere(on, 77.58, 18.38).id : landWhere(on, 0, -89.9).id);
   const pairs = new Map(); for (const one of all) one.edge.forEach((at, n) => { const next = one.edge[(n + 1) % one.edge.length]; assert.notEqual(key(at), key(next), one.id); const step = `${key(at)}>${key(next)}`; assert.ok(!pairs.has(step), `${one.id}: ${step}`); pairs.set(step, one.id); });
   // (Each step of a border is gone the other way by the land beside it, and by none twice: so there is no gap and nothing lies over anything.)
   for (const [step, own] of pairs) { const other = pairs.get(step.split(">").reverse().join(">")); assert.ok(other && other !== own, `${own}: ${step}`); const { beside } = all.find(({ id }) => id === own); assert.ok(beside.includes(other)); }
   for (const { id, beside } of all) for (const other of beside) assert.ok(all.find((one) => one.id === other).beside.includes(id));
   let own = 0; const from = all.map((one) => ({ one, r: 0 }));
-  for (let n = 0; n < 1200; n += 1) { const lat = (Math.asin(1 - (2 * (n + 0.5)) / 1200) * 180) / Math.PI, lng = ((n * 137.508) % 360) - 180, land = landWhere("mars", lng, lat); assert.ok(land); own += 1; from.find(({ one }) => one === land).r += 1; }
-  assert.equal(own, 1200); assert.ok(from.every(({ r }) => r > 3 && r < 110), from.map(({ one, r }) => `${one.id} ${r}`).join(", ")); assert.equal(landWhere("mars", 0, 90).id, "planum-boreum"); assert.equal(landWhere("mars", 50, -90).id, "planum-australe");
+  for (let n = 0; n < 1200; n += 1) { const lat = (Math.asin(1 - (2 * (n + 0.5)) / 1200) * 180) / Math.PI, lng = ((n * 137.508) % 360) - 180, land = landWhere(on, lng, lat); assert.ok(land); own += 1; from.find(({ one }) => one === land).r += 1; }
+  assert.equal(own, 1200); assert.ok(from.every(({ r }) => r > 3 && r < 190), from.map(({ one, r }) => `${one.id} ${r}`).join(", "));
+  }
+  assert.equal(landWhere("mars", 0, 90).id, "planum-boreum"); assert.equal(landWhere("mars", 50, -90).id, "planum-australe");
   // The sites older bases stand at are each in the land they are part of.
-  const where = (name) => { const { lng, lat } = SPACE_SITES.mars.find((one) => one.name === name); return landWhere("mars", lng, lat).id; };
-  assert.deepEqual(["Olympus Mons", "Arsia Mons", "Valles Marineris", "Hellas Planitia", "Utopia Planitia", "Arcadia Planitia", "Elysium Planitia", "Meridiani Planum", "Acidalia Planitia", "Chryse Planitia", "Korolev Crater"].map(where), ["olympus", "tharsis", "marineris", "hellas", "utopia", "arcadia", "elysium", "meridiani", "acidalia", "chryse", "vastitas-borealis"]);
+  const where = (name, on = "mars") => { const { lng, lat } = SPACE_SITES[on].find((one) => one.name === name); return landWhere(on, lng, lat).id; };
+  assert.deepEqual(["Olympus Mons", "Arsia Mons", "Valles Marineris", "Hellas Planitia", "Utopia Planitia", "Arcadia Planitia", "Elysium Planitia", "Meridiani Planum", "Acidalia Planitia", "Chryse Planitia", "Korolev Crater"].map((name) => where(name)), ["olympus", "tharsis", "marineris", "hellas", "utopia", "arcadia", "elysium", "meridiani", "acidalia", "chryse", "vastitas-borealis"]);
+  assert.deepEqual(SPACE_SITES.moon.map(({ name }) => where(name, "moon")), ["shackleton", "shackleton", "shackleton", "aitken", "peary", "tranquility", "imbrium", "serenitatis", "crisium", "procellarum", "copernicus", "tycho", "procellarum", "procellarum"]);
+});
+
+test("whoever runs a world finds its best free region: what is short there first, then the nearest to his own, and never one that a country is in", () => {
+  let now = ok(withBase(world(), HIM, { place: "mars", land: "isidis", name: "Ares" }, when)); const first = freeBest(now, "mars", DAY); assert.equal(first.length, landsOn("mars").length - 1); assert.ok(!first.some(({ id }) => id === "isidis"));
+  assert.equal(bestFree(now, "mars", DAY), first[0]); assert.deepEqual(freeBest(now, "mars", DAY), first); assert.equal(bestFree(now, "orbit", DAY), null);
+  const theirs = { ...now, markers: [...(now.markers || []), { id: "m", name: "Red Flag", kind: "mars base", body: "mars", ownerCode: "China", status: "active", surface: { lng: first[0].lng, lat: first[0].lat } }] };
+  if (holderOf(theirs, "mars", first[0].id, DAY).kind) assert.notEqual(bestFree(theirs, "mars", DAY).id, first[0].id);
+  // Till there is none left, each once.
+  const small = landsOn("ceres"), went = []; for (let n = 0; n < small.length; n += 1) { const land = bestFree(now, "ceres", DAY); went.push(land.id); now = ok(withBase(now, HIM, { place: "ceres", land: land.id, name: `Home ${n}` }, when)); } assert.equal(new Set(went).size, small.length); assert.equal(bestFree(now, "ceres", DAY), null);
 });
 
 test("a place to land is what its ground is: above the sea, a shore beside it, ice near a pole", () => {
@@ -113,6 +127,6 @@ test("a globe shows every land with who is in it: his by their size, his bases, 
   assert.deepEqual(at("tharsis").his.map(({ name, colony, lng }) => [name, colony, lng]), [["Dawn", false, -112]]); assert.equal(at("hellas").his[0].due, "2030-05-01"); assert.deepEqual([at("hellas").holder.kind, at("hellas").people], ["", 0]); assert.equal(holderOf(now, "mars", "hellas", "2030-06-01").kind, "his");
   assert.deepEqual(at("elysium").others.map(({ name, owner }) => [name, owner]), [["Artemis", "United States"]]); assert.equal(at("elysium").colour, "colour of United States"); assert.deepEqual(holderOf(now, "mars", "elysium", DAY), { kind: "other", name: "United States" });
   assert.equal(at("utopia").others[0].faint, true); assert.deepEqual(holderOf(now, "mars", "utopia", DAY), { kind: "", name: "" }); assert.equal(at("utopia").colour, "");
-  // On the Moon, which has no map of lands yet, what stands by itself is by itself.
-  const moon = spotsSeen({ ...now, markers: [marker("Gateway", { kind: "moon base", surface: { lng: 5, lat: -66 } })] }, "moon", DAY); assert.equal(moon.length, 15); assert.deepEqual([moon[14].id, moon[14].others[0].name, moon[14].edge], ["", "Gateway", null]);
+  // On the Moon too, whoever stands somewhere stands in a land; in one with no map of them beforehand, in the one whose middle is nearest.
+  const moon = spotsSeen({ ...now, markers: [marker("Gateway", { kind: "moon base", surface: { lng: 5, lat: -66 } })] }, "moon", DAY); assert.equal(moon.length, 16); assert.deepEqual(moon.filter(({ others }) => others.length).map(({ id, others }) => [id, others[0].name]), [["tycho", "Gateway"]]);
 });

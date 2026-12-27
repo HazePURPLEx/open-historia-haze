@@ -6,7 +6,7 @@
 // Pure, and runs in bare node.
 
 import { spaceAYear } from "./space/program.js";
-import { ageOn, bornFromAge, normalizeBorn } from "./ages.js";
+import { ageOn, bornFromAge, hasStopped, normalizeBorn } from "./ages.js";
 import { CIRCLE_MOST, STAGES, normalizeCircle, withPerson } from "./circle.js";
 import { seatsAYear } from "./seatPay.js";
 import { fileCharacterReply, fortuneOf, normalizeCharacter, purseOf, withMoneyOut, yearlyMoney } from "./character.js";
@@ -17,7 +17,7 @@ import { tradeMonth } from "./turf/trade.js";
 import { firmSays } from "./firmSays.js";
 import { keepAYear, keepPart } from "./units.js";
 import { familyDays } from "./expecting.js";
-import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
+import { addGameDays, diffGameDays, formatGameDateReadable, isGameDate } from "./gameDates.js";
 import { normalizeHousehold, withGifts, withRecord } from "./household.js";
 import { normalizeSchedule, weeksPlan, whenInDay } from "./schedule.js";
 import { withDateSeen } from "./phoneGroups.js";
@@ -42,7 +42,7 @@ export const birthdaysAhead = (circle, today, days = 60) => {
     // (One born on 29 February keeps it on the 28th where the year has no 29th.)
     const day = [year, year + 1].map((on) => `${on}-${born[1]}-${born[2]}`).map((date) => (isGameDate(date) ? date : date.replace(/\d\d$/, "28"))).find((date) => isGameDate(date) && diffGameDays(today, date) >= 0);
     const away = day ? diffGameDays(today, day) : Infinity;
-    return away <= days ? { name: person.name, date: day, turns: ageOn(person.born, day), days: away } : null;
+    return away <= days ? { name: person.name, date: day, turns: hasStopped(person, day) ? null : ageOn(person.born, day), days: away } : null;
   }).filter(Boolean).sort((a, b) => a.days - b.days);
 };
 // The next fourteen days he has something on, and what comes round every day said once: { every: [what], days: [{ date,
@@ -163,7 +163,7 @@ export const placesOf = (world, { home = "", today = "" } = {}) => {
   const add = (kind, name, what, more = {}) => { const place = clean(name, 120); if (place && !places.some((entry) => entry.kind === kind && fold(entry.name) === fold(place) && entry.what === what)) places.push({ kind, name: place, what, ...more }); };
   for (const plan of schedule.plans) {
     const away = isGameDate(today) ? diffGameDays(today, plan.date) : -1;
-    if (plan.status === "planned" && plan.where && away >= 0 && away <= CALENDAR_DAYS) add("plan", plan.where, [plan.what, [dayWord(plan.date, today) || plan.date, whenInDay(plan)].filter(Boolean).join(", "), plan.with].filter(Boolean).join(" · "));
+    if (plan.status === "planned" && plan.where && away >= 0 && away <= CALENDAR_DAYS) add("plan", plan.where, [plan.what, [dayWord(plan.date, today) || formatGameDateReadable(plan.date, "D MMM"), whenInDay(plan)].filter(Boolean).join(", "), plan.with].filter(Boolean).join(" · "));
   }
   if (home) add("home", home, "Home");
   for (const item of character.possessions.filter((entry) => entry.category === "Properties" && !entry.secret)) add("property", item.location || item.name, item.location ? item.name : "Yours");

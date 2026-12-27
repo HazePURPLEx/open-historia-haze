@@ -34,9 +34,9 @@ def to_sections(H,Ps,s0s,k,seed=0,pull=(.25,.85),span=(-.05,.20),wave=None,layer
 FULL={**LONG,'mid':(.0150,.0100,.0235,(0,1),1,.06),'top':(.0128,.0156,.0195,(0,1,3),1,.09)}
 FOURS=np.radians([194.,128.,52.,-14.])
 def drop(H,p,L,k=24,uneven=.06,seed=0,seg=26,volume=1.,rise=.040,layers=LONG,field=None,wave=None,crown_z=-.045,part_at=88.,sweep=.22,narrow=.085,pull=(.18,.55),keep=None,limit=None,tip=.24,reach=dict(under=.2,mid=.095,top=.055,fine=.075),rows=True,shoulders=True,before=None,wrap=1.1,flat_top=.55,strips=None,short_front=0.,span=(-.05,.20),thick=.46,taper=.50,layer=.014,apart=None):
-    """hair let down from a parting p: in layers that lie as they grow, the ones from the parting outermost; L: metres below the ear. before: dict(narrow, ahead, k, beside), for the locks that go in front of the shoulders alone, another way for them (few sections, or their waves cross there). beside: how many degrees further back locks come a little forward too, and to where, to cover her neck from the side; those behind stay as they are without it"""
+    """hair let down from a parting p: in layers that lie as they grow, the ones from the parting outermost; L: metres below the ear. before: dict(narrow, ahead, k, beside, wave), for the locks that go in front of the shoulders alone, another way for them (few sections, or their waves cross there). beside: how many degrees further back locks come a little forward too, and to where, to cover her neck from the side; those behind stay as they are without it"""
     pl=part_line(H,*p,z1=crown_z); A,B=pl[0],pl[-1]; A2=A+(A-B)*.6; f=field or fall_field(H,A2,B,sweep=sweep,split=-9,fwd=0.)
-    def paths(narrow,ahead=(.025,-.060,.036),k=k,beside=(0.,-.088)):
+    def paths(narrow,ahead=(.025,-.060,.036),k=k,beside=(0.,-.088),wave=wave):
         it=[]; ahead_of=[]
         for li,(name,(gap,h,w,sp,cols,tw)) in enumerate(layers.items()):
             if strips: sp=strips.get(name,sp)
@@ -122,7 +122,7 @@ def her_topknot(H):
     return [crown(H,flow=back_edge(G))]+ms,{}
 def her_halfup(H):
     p=(0,0); G=H.on(np.array([[0,.30,-.95]]))[0]; hi=lambda X,d=0.:X[:,1]>.066+d+.10*np.clip(-X[:,2]-.02,0,.05)
-    ms,pl,f=drop(H,p,.290,k=22,uneven=.09,seg=30,volume=1.35,rise=.070,rows=False,keep=lambda R,name:~hi(R,.012)|((name=='under')&~hi(R,.024)),reach=dict(under=1.,mid=1.,top=1.,fine=1.),flat_top=0.,part_at=110.,narrow=.095,sweep=.50,pull=(.15,.42),wave=dict(amp=.0130,long=.160,start=(-.09,.05),lift=.75,end=1.2,lag=.14),layers=dict(under=(.0220,.0028,.040,(5,),1,0.),mid=(.0200,.0090,.034,(0,1),1,.06),top=(.0205,.0135,.030,(0,1,3),1,.08)),seed=21)
+    ms,pl,f=drop(H,p,.290,k=22,uneven=.09,seg=30,volume=1.35,rise=.070,rows=False,keep=lambda R,name:~hi(R,.012)|((name=='under')&~hi(R,.024)),reach=dict(under=1.,mid=1.,top=1.,fine=1.),flat_top=0.,part_at=105.,narrow=.095,before=dict(narrow=.060,ahead=(.060,-.030,.062),k=10,wave=dict(amp=.0070,long=.230,start=(-.22,-.07),lift=.7,end=1.2,lag=.06)),sweep=.50,pull=(.15,.42),wave=dict(amp=.0130,long=.160,start=(-.09,.05),lift=.75,end=1.2,lag=.14),layers=dict(under=(.0220,.0028,.040,(5,),1,0.),mid=(.0200,.0090,.034,(0,1),1,.06),top=(.0205,.0135,.030,(0,1,3),1,.08)),seed=21)
     g,nG=gathered(H,G,where=hi,layers=((.0165,.0050,.031,(7,0),1.),(.0155,.0095,.027,(0,3),.060)),bump=.005,out=.010,seg=9); ax=nrm(nG+np.array([0,-1.5,0])); ms+=g+[tail(H,G+nG*.002,nG,.29,16,axis=nrm(nG*.4+np.array([0,-1.,0])),r0=.008,r1=.034,wave=(.012,.150),turn=.010,ends=.30,h=.024,seg=24,w=.030,field=lambda X,s,d:np.array([0,-1.,.45])+0*X),tie(H,G+nG*.010,nG,.0105,w=.009),wisps(H,[(46,.21,.013),(-47,.20,.013)],3,h=.005)]
     return [crown(H,flow=back_edge(G))]+ms,{}
 def plaited(H,C,r,per,seed=0,seg_per=7,flat_=.62,tip=.45):

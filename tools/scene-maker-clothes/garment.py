@@ -157,6 +157,7 @@ def unsliver(P,uv,T,flat=.998,rounds=6):
     return T
 def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cotton',tiles=None,hem=.010,thick=.0012,shade=None,part=None,relief=None,meta=None,cover=True,occl=(),q=80,detail=.6,extra_parts=(),flat_from=None,save=True,cover2=None,follows=None,sleeve=None,bare=None,part_of=None,margin=.024,every=.045,dense=None,arms=.024,on_skin=False):
     """on_skin: it lies on the skin at its upper edge, and is not held clear of underwear there (which is not drawn under it). V,F_: dropped cloth, fine. lab: pattern piece of each triangle. relief(P,uv,chart..) not used yet"""
+    lies_=on_skin; on_skin=on_skin is not False
     tiles=tiles or dict(cotton=.018,jersey=.022,knit=.05,denim=.020,wool=.022,satin=.02,crepe=.012,leather=.05,rubber=.04)[fabric]; t0=time.time(); up=up or {}; flats=[e for e in extra_parts if 'flat' in e]; src,uvm,tri,S,fl_=cut_charts(V if flat_from is None else flat_from,F_,lab,up,[e['flat'] for e in flats])
     for e,fq in zip(flats,fl_): e['uv']=fq/S
     uv=uvm/S
@@ -267,6 +268,7 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     if NEW: fn_=normals(V,F_); K.add('tn',np.round(fn_[cKDTree(V).query(pos)[1]]*127).astype(np.int8))   # which way is out at each point, for the hems that are turned in as well
     fr_=np.zeros(len(g2),np.uint8); b=len(P)+(sum(2*len(r) for r in loops(gi[low])) if hem else 0)
     for ep in extra_parts: fr_[b:b+len(ep['V'])]=1 if ep.get('free') else 0; b+=len(ep['V'])
+    if on_skin: K.add('lies',np.round(lies_[cKDTree(V).query(pos)[1]]*255).astype(np.uint8))   # how much each point lies on her skin, whatever her shape (lieOn, nape.js)
     if fr_.any(): K.add('free',np.packbits(fr_[go],bitorder='little'))   # (a collar is never pushed in under a jacket)
     if GW is not None: si_,sw_=four(GW); K.add('si',si_); K.add('sw',sw_)
     if PT.any(): K.add('part',np.round(PT).astype(np.uint8))

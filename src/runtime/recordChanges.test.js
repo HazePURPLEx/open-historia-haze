@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  RECORD_SECTIONS, RECORD_UNDO_MOST, describeRecordChanges, normalizeRecordChanges, recordChangeFor, undoPlanFor, undoRecordChange, withRecordChange,
+  RECORD_SECTIONS, RECORD_UNDO_MOST, describeRecordChanges, normalizeRecordChanges, recordChangeFor, undoPlanFor, undoRecordChange, withRecordChange, withUnsaved,
 } from "./recordChanges.js";
 import { applyOps, normalizeHousehold, readHouseholdLines } from "./household.js";
 import { fileCharacterReply } from "./character.js";
@@ -80,7 +80,7 @@ test("a time skip's changes are history only, and a change before one cannot be 
 
 test("every writer enters its changes in the history, and replies show theirs", () => {
   const filing = readFileSync(new URL("../Game/AI/householdFiling.js", import.meta.url), "utf8");
-  assert.match(filing, /return withRecordChange\(since \? \{ \.\.\.world, \.\.\.since \} : world, outcome\.world, \{\n\s*id: journalId, source: source \|\| \(advisor \? "Advisor"/);
+  assert.match(filing, /const entry = \{\n\s*id: journalId, source: source \|\| \(advisor \? "Advisor"[^;]*;[^;]*withRecordChange\(since \? \{ \.\.\.world, \.\.\.since \} : world, outcome\.world, entry\)/);
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
   assert.doesNotMatch(main, /fileHouseholdReply\(written, \{ advisor: true, journalId: opts\?\.recordChangeId \|\| "" \}\)/);
   assert.match(main, /const \{ recordChangeId: _changeId, \.\.\.forProvider \} = opts \|\| \{\};/);
@@ -332,4 +332,17 @@ test("a job, a course, regular money, cash and an identity are told by name, and
   const both = withRecordChange(start, { ...start, government: { institutions: [{ name: "Central Bank", kind: "agency" }] }, character: { ...start.character, cash: 70 } }, { source: "Advisor", player: "NR" });
   assert.ok(both.recordChanges[0].notes.includes("Cash on you: +£50"));
   assert.deepEqual(governmentChangesSinceSkip(normalizeRecordChanges(both.recordChanges)), ["Government: + Central Bank"]);
+});
+
+test("what a reply could not save is kept with what it saved, or by itself, and never told to the skip", async () => {
+  const { governmentChangesSinceSkip } = await import("./government.js");
+  const before = start(), after = { ...before, government: { institutions: [{ name: "Central Bank", kind: "agency" }] } };
+  const entry = { id: "a", source: "Advisor", player: "NR", messageId: "m" };
+  const both = withUnsaved(withRecordChange(before, after, entry), ["Dinner: no day"], entry);
+  assert.deepEqual(both.recordChanges.map((row) => [row.notes, row.unsaved, row.undoable]), [[["Government: + Central Bank"], ["Dinner: no day"], true]]);
+  assert.deepEqual(governmentChangesSinceSkip(both.recordChanges), ["Government: + Central Bank"]);
+  const alone = withUnsaved(before, ["Dinner: no day"], entry);
+  assert.deepEqual(normalizeRecordChanges(alone.recordChanges).map((row) => [row.notes, row.unsaved, row.undoable, row.messageId]), [[[], ["Dinner: no day"], false, "m"]]);
+  assert.equal(withUnsaved(before, [], entry), before);
+  assert.equal(withUnsaved(before, ["x"], {}), before);
 });

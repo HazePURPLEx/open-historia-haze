@@ -29,6 +29,7 @@ import { whereSaid } from "./regions/whereSaid.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { goodTimesOf, moreFor } from "./goodTimes.js";
 import { occasionsOf } from "./household.js";
+import { saidDay } from "./saidDay.js";
 import { KNOWN, crowdBy, growthBy, knownSaid, stayBy, supplyBy, takesBy, wageBy, workBy } from "./firmKnown.js";
 import { PAYING_USUAL, USUAL_TIERS, VERDICTS, buzzAfter, buzzGrowth, buzzWord, moveTiers, normalizeTiers, paidOf, readTiers, releaseEffect, sizeLabels, sizeOf, tierTakings, tierUsers, tiersFromSubscription, withPaid } from "./ventureTiers.js";
 import { doorSays } from "./doorsSay.js";
@@ -300,10 +301,10 @@ const launchSaid = (value, today) => {
   const said = oneLine(value, 200);
   if (!said) return null;
   if (/^(now|today|immediately|live|yes)\b/i.test(said) || (isGameDate(today) && dateOf(said) && diffGameDays(dateOf(said), today) >= 0)) return { launch: "now" };
-  if (dateOf(said)) return { launch: dateOf(said) };
   if (/^(none|no|not set|unset|cancel(led)?|off|-)$/i.test(said)) return { launch: "" };
   const held = said.match(/^(?:on |put on |keep on )?(?:hold|held|paused?|wait(?:ing)?)\b[\s:,;–—-]*(.*)$/i);
-  return held ? { launch: "hold", hold: held[1].replace(/^until\s+/i, "") } : null;
+  if (held) return { launch: "hold", hold: held[1].replace(/^until\s+/i, "") };
+  return saidDay(said, today) ? { launch: saidDay(said, today) } : null;
 };
 // Out in the world from today, with its launch as a release whose effect the next skip works out.
 const goneLive = (venture, date, releaseId = newId("rel")) => {
@@ -922,8 +923,11 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
   const ordered = {};
   const notes = [];
   const touched = new Set();
-  for (const { op, fields } of list(ops)) {
+  for (const { op, fields: written } of list(ops)) {
     if (op === "buy") continue;
+    // (A release's day in words is that day; one that is no day, "the spring", leaves it planned. Both had come out the day they were told.)
+    const fields = { ...written };
+    if (fields.date !== undefined && !/^\s*(now|immediately)\b/i.test(fields.date)) { const day = saidDay(fields.date, date); if (day) fields.date = day; else delete fields.date; }
     // (His own Action's line is filed as his Advisor's would be: a new venture, its price, its wage.)
     const own = fromSkip && isHisOrder(fields.action, orders);
     const skip = fromSkip && !own;
