@@ -178,7 +178,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const go = (to) => {
     line = null;
     const next = to.star || star, l = to.l, m = view(); if (next.key !== star.key) { const apart = Math.hypot(next.x - star.x, next.y - star.y), high = Math.max(now.l, Math.min(ln(Math.max(NEARBY, apart * 1.15)), dl.whole())); fly = [{ l: high }, { star: next }, { world: to.world ?? null, spot: to.spot, l, mid: to.mid }]; }
-    else { const goal = to.world === undefined ? ball : worldFor(to.world, to.spot ? "ground" : l), other = goal !== ball && ball && now.l < ln(SYSTEM * 0.4); fly = [...(other ? [{ l: ln(SYSTEM * 0.62) }] : []), { ...(to.world !== undefined ? { world: goal } : {}), spot: to.spot, l, mid: to.mid }]; }
+    else { const goal = to.world === undefined ? ball : ball && ball.solid && ball.place === to.world ? ball : worldFor(to.world, to.spot ? "ground" : l), other = goal !== ball && ball && now.l < ln(SYSTEM * 0.4); fly = [...(other ? [{ l: ln(SYSTEM * 0.62) }] : []), { ...(to.world !== undefined ? { world: goal } : {}), spot: to.spot, l, mid: to.mid }]; }
     off.x = off.y = pan.x = pan.y = 0; const c = middle(now.l); drift = { x: m.x - c.x, y: m.y - c.y }; step();
   };
   // (`world`: one of them, a place of the game's, "first" for the best of them, or null. `l`: how far off, or "world" or "ground".)
@@ -244,7 +244,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
       // (It turns by itself only while he is far enough off to see all of it, and never against his hand.)
       if (!hand && !still() && look.turns && !bound) lon -= gap * 0.00002 * smooth(ln(wholeWorld(ball.size)), ln(wholeWorld(ball.size) * 1.7), l);
       if (bound && spot) turnTo(spot, 0, 0, (1 - Math.exp(-gap / 240)) * smooth(ln(SYSTEM * 0.6), ln(wholeWorld(ball.size) * 1.2), l)); else if (held && !hand && Math.abs(aim - l) > 0.0005) turnTo(held, (held.px - here.x) / size, (here.y - held.py) / size, 1);
-      const what = worldLook(ball.place === "orbit" ? "" : ball.of && ball.place !== "moon" ? "" : ball.place, ball.bars); globe.draw({ ...what, roof: 0, R: size * R, x: here.x * R, y: (H - here.y) * R, lon, tilt, drift: day * 0.0006, sun: ball.lit, towns: spotsHere().filter((one) => one.people > 0).map((one) => townOf(one, one.people)) });
+      const what = worldLook(ball.place === "orbit" ? "" : ball.of && !["moon", "saturn"].includes(ball.place) ? "" : ball.place, ball.bars); globe.draw({ ...what, roof: 0, R: size * R, x: here.x * R, y: (H - here.y) * R, lon, tilt, drift: day * 0.0006, sun: ball.lit, towns: spotsHere().filter((one) => one.people > 0).map((one) => townOf(one, one.people)) });
     }
     // Its ground: through the haze, and down.
     const floor = ball ? ln(landing(ball.size)) : 0, stands = ball?.solid && !ball.earth; if (stands && !hand && maps.has(ball.key) && l < ln(wholeWorld(ball.size) * 0.62) && aim < ln(wholeWorld(ball.size) * 0.62)) void wantGround(ball);
