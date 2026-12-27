@@ -1,5 +1,5 @@
 // Skin, cloth, hair, eyes and lashes. All are three's own standard material with a few lines put in, so room lights, shadows and fog work as for anything else.
-import { MeshStandardMaterial, MeshDepthMaterial, MeshDistanceMaterial, RGBADepthPacking, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, Vector2, Vector3, Vector4, ShaderChunk, NoColorSpace, CustomBlending, OneFactor, ZeroFactor, NoBlending } from "three";
+import { MeshStandardMaterial, MeshDepthMaterial, MeshDistanceMaterial, RGBADepthPacking, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, Vector2, Vector3, Vector4, ShaderChunk, NoColorSpace, CustomBlending, AdditiveBlending, OneFactor, ZeroFactor, NoBlending } from "three";
 import { skinned } from "./skeleton.js";
 import { PRESS_PARS, PRESS } from "../move/press.js";
 
@@ -294,7 +294,7 @@ export const clothMaterial = (map, weave, lap, bars, loose) => {
     head: "varying float vPart, vRest, vLift; bool outer; uniform float cutY, falls; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard, flatly; vec3 fuzzC;" + PRINT,
     colour: /* glsl */`
       if (vRest < cutY + (falls > 0. ? .050 * step(1.5, vPart) : 0.)) discard;   // (a loose top goes on down inside a skirt's waistband, #waist in people.js; its buttons there would stand out through it)
-      outer = gl_FrontFacing || (falls > 0. && dot(vNormal, vViewPosition) > 0.);
+      outer = gl_FrontFacing || (${loose === "skirt" ? "true" : "falls > 0."} && dot(vNormal, vViewPosition) > 0.);
       // flatly: 0 where the picture is drawn out along a narrow strip (the stand inside a collar, a turned edge): its grain is stripes there, and a lamp lit them up
       { vec3 p = dFdx(vViewPosition), q = dFdy(vViewPosition); vec2 a = dFdx(vP), b = dFdy(vP); float even = 2. * abs(a.x * b.y - a.y * b.x) * length(cross(p, q)) / max(dot(a, a) * dot(q, q) - 2. * dot(a, b) * dot(p, q) + dot(b, b) * dot(p, p), 1e-20); flatly = smoothstep(.10, .32, even); }
       cM = texture2D(clothMap, vP); cM.a = mix(.5, cM.a, flatly); isTrim = smoothstep(.5, .9, vPart) * (1. - smoothstep(1.1, 1.5, vPart)); isHard = smoothstep(1.5, 1.9, vPart);
@@ -352,7 +352,8 @@ export const hairMaterial = (strips, bars, first = null) => {
 };
 
 export const metalMaterial = (colour, still) => build({ color: colour, roughness: .28, metalness: 1 }, {}, {}, still ? "metal-still" : "metal", { still });
-export const glassMaterial = (dark) => new MeshStandardMaterial({ color: dark ? "#0d0c0b" : "#dfe8ee", roughness: dark ? .12 : .04, metalness: 0, transparent: true, opacity: dark ? .88 : .10, depthWrite: false });
+/** The lens of glasses. Clear glass only adds what it mirrors to what is seen through it, so it never darkens it. */
+export const glassMaterial = (dark) => new MeshStandardMaterial(dark ? { color: "#0d0c0b", roughness: .12, metalness: 0, transparent: true, opacity: .88, depthWrite: false } : { color: "#000000", roughness: .06, metalness: 0, transparent: true, opacity: .45, blending: AdditiveBlending, depthWrite: false });
 
 // `tone`: their skin's: in a dark face the same white looks far brighter, and the lids and the brow throw less light back on it
 export const eyeMaterial = (tone = new Color("#dcae90")) => {

@@ -14,7 +14,7 @@ import { openerOf } from "./sceneOpeners.js";
 import { MIRROR_FORMS } from "./mirrorsRecords.js";
 import { NIGHT_PACES, closenessOf, howOf, paceOf, turnedDown } from "./nightSums.js";
 import { practicesFor } from "./sceneLedger.js";
-import { SCENE_TALLY, SCENE_TRACKER, bandRule, bandsOf, finishesOf, normalizeBedroom, stageRule, whereOf } from "./bedroom.js";
+import { SCENE_TALLY, SCENE_TRACKER, THROAT, bandRule, bandsOf, finishesOf, isThroat, normalizeBedroom, stageRule, whereOf } from "./bedroom.js";
 import { stageOf, tiersOf } from "./household.js";
 import { easeText } from "./sceneEase.js";
 import { beginsOf, chanceOn } from "./expectingRecords.js";
@@ -469,7 +469,9 @@ export const withActsPlayed = (beat, household) => {
   const practices = practicesFor(normalizeBedroom(household?.bedroom), list(beat.women).length || 1), find = (act) => practices.find((practice) => fold(practice.name) === fold(act));
   const { where, position } = beat.how, finishes = practices.filter((practice) => practice.finish);
   // (Elsewhere is no one place: only what was named.)
-  const done = list(beat.came).includes("Him") && where ? list(beat.acts).map(find).find((practice) => practice?.finish && whereOf(practice) === where) || (where !== "elsewhere" && finishes.find((practice) => whereOf(practice) === where)) : null;
+  // (The one he pressed first: of two that go to the same place, the answer names neither or the wrong one.)
+  const pressed = finishes.find((practice) => fold(practice.name) === fold(finishAsked(beat.asked)) && whereOf(practice) === where);
+  const done = list(beat.came).includes("Him") && where ? pressed || list(beat.acts).map(find).find((practice) => practice?.finish && whereOf(practice) === where) || (where !== "elsewhere" && finishes.find((practice) => whereOf(practice) === where)) : null;
   return { ...beat, acts: [find(position)?.name, done?.name, ...list(beat.acts).filter((act) => !find(act))].filter(Boolean) };
 };
 // The scene with one more beat, and its settings as that beat left them.
@@ -514,6 +516,11 @@ export const sceneCounts = (scene, { finishes = [] } = {}) => {
     for (const who of list(beat.came)) came[who] = (came[who] || 0) + 1;
   }
   return { acts: [...acts.entries()].map(([key, { name, peaks, alone, times }]) => ({ name, count: finish.has(key) ? times : alone ? 1 : peaks })), came };
+};
+// How many times tonight he finished down her throat (bedroom.js isThroat): hers alone, by who he was with.
+export const throatTonight = (scene, household, name) => {
+  const s = normalizeScene(scene), named = new Set(practicesFor(normalizeBedroom(household?.bedroom), list(s?.with).length || 1).filter(isThroat).map((practice) => fold(practice.name)));
+  return list(s?.beats).filter((beat) => list(beat.acts).some((act) => named.has(fold(act))) && fold(beat.how?.whom || s.with[0]) === fold(name)).length;
 };
 // How many times he has finished tonight.
 export const hisFinishes = (scene) => list(scene?.beats).filter((beat) => list(beat.came).includes("Him")).length;
@@ -656,8 +663,9 @@ export const sceneNightReport = (scene, household, { date = "", place = "", chro
     const role = clean(with_?.partnerRole).split(",")[0];
     lines.push(`${name}: ${bride ? "wife" : girlfriend ? "girlfriend" : "lover"} | ${partner ? `cheating on ${partner}${role ? `, ${role}` : ""}` : "single"}${before ? "" : " | first night"}`);
     // The acts are the night's: with several women each is filed with all of them, as the Advisor's report does. Her own
-    // peaks are hers alone, in her log's "orgasm" column (HazePURPLEx's own column, 2026-12-15).
-    const hers = [...acts.map((act) => `${act.name} ${act.count}`), ...(came[name] ? [`orgasm ${came[name]}`] : [])];
+    // peaks are hers alone, in her log's "orgasm" column (HazePURPLEx's own column, 2026-12-15), and so is him down her throat.
+    const throat = throatTonight(s, h, name);
+    const hers = [...acts.filter((act) => fold(act.name) !== THROAT).map((act) => `${act.name} ${act.count}`), ...(came[name] ? [`orgasm ${came[name]}`] : []), ...(throat ? [`${THROAT} ${throat}`] : [])];
     if (hers.length) lines.push(`Acts: ${hers.join(", ")}`);
     if (chronicle) lines.push(`Chronicle: ${chronicle}`);
   }

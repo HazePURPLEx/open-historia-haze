@@ -66,6 +66,8 @@ export const lifeGrown = (before, after) => {
   for (const study of list(after?.character?.studies)) if (study?.status === "finished" && studies.get(idOf(study))?.status !== "finished") facts.push({ what: "course", date: study.ends, why: `${study.name}, finished` });
   const found = were(before?.science?.discoveries, (one) => fold(one.name));
   if (before?.science !== after?.science) for (const one of list(after?.science?.discoveries)) if (!one?.known && !found.has(fold(one?.name))) facts.push({ what: "research", date: one.date, why: `${one.name}, found` });
+  // (And what he found in the space tree: space/age/tree.js.)
+  if (before?.hisSpace !== after?.hisSpace) { const had = were(before?.hisSpace?.age?.tree?.found, (one) => one.name); for (const one of list(after?.hisSpace?.age?.tree?.found)) if (!had.has(one.name)) facts.push({ what: "research", date: one.on, why: `${one.name}, found` }); }
   const mark = (build) => `${idOf(build)}|${build.mark || 1}`, builds = were(before?.character?.builds, mark);
   for (const build of list(after?.character?.builds)) if (build?.status === "ready" && [undefined, "building"].includes(builds.get(mark(build))?.status)) facts.push({ what: "built", size: { gadget: "small", robot: "medium" }[build.size] || "large", date: build.ready, why: `${build.name}, built` });
   return facts;

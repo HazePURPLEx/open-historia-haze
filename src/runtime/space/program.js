@@ -11,13 +11,13 @@
 import { fortuneOf, withMoneyIn, withMoneyOut } from "../character.js";
 import { addGameDays, diffGameDays, isGameDate } from "../gameDates.js";
 import { personStatRow, personStatValue, withPersonStat } from "../person.js";
-import { applyScienceOps, isDiscovered, normalizeScience } from "../science.js";
 import { spaceSiteNamed } from "../spaceSites.js";
 import { normalizeStrikes, STRIKES_KEPT_MOST } from "../strikes.js";
-import { techAtWork, withTechOnStat, worksOf } from "../techAtWork.js";
+import { techAtWork, withTechOnStat } from "../techAtWork.js";
 import { baseOn, clean, fold, handedOver, hasSpace, normalizeSpace, ROOM_AT_FIRST, satellitesOn, storySpace } from "./atWork.js";
 import { ENGINE_KEYS, journeyOf } from "./orbits.js";
-import { JOBS, PADS, PARTS, PLACE_KEYS, PLACES, placeSaid, SPACE_TECHS, spaceTechNamed } from "./places.js";
+import { JOBS, PADS, PARTS, PLACE_KEYS, PLACES, placeSaid, spaceTechNamed } from "./places.js";
+import { knows } from "./age/knows.js";
 import { hasYourStats, lustGain, withReason } from "../yourStats.js";
 import { doorSays } from "../doorsSay.js";
 import { monthOfAge } from "./age/money.js";
@@ -30,7 +30,6 @@ const count = (value) => Math.round(value).toLocaleString("en-GB");
 const by = (date, on) => Boolean(on) && on <= date;
 
 // --- What he knows ---------------------------------------------------------------------------------------------------------------------
-export const knows = (world, name, date = "") => list(world?.science?.discoveries).some((one) => fold(one?.name) === fold(name) && !(date && one.date && String(one.date) > String(date)));
 const ENGINE_TECH = Object.freeze({ ion: "Ion Engine", nuclear: "Nuclear Engine", fusion: "Fusion Engine" });
 export const enginesOf = (world, date = "") => ENGINE_KEYS.filter((key) => !ENGINE_TECH[key] || knows(world, ENGINE_TECH[key], date));
 // How his things get up there: a place on somebody else's rocket, one of his own, or one that lands and flies again.
@@ -44,26 +43,6 @@ export const wayOf = (world, date = "") => (knows(world, "Reusable Rockets", dat
 export const needsFor = (world, place, { people = false, stay = false } = {}) => {
   const far = !["orbit", "moon"].includes(place), beyond = far && !["mars", "venus"].includes(place);
   return (people ? ["Life Support", ...(far && (stay || beyond) ? ["Living off the Land"] : []), ...(beyond ? ["Long Voyages"] : [])] : []).filter((name) => !knows(world, name));
-};
-
-// --- The technologies ---------------------------------------------------------------------------------------------------------------------
-// Which field of his tree they belong to: one called Space where the scenario has it, else the one that makes things.
-const fieldFor = (science) => { const fields = normalizeScience(science).settings.fields; return (fields.find((one) => fold(one.name) === "space") || fields.find((one) => fold(one.name) === "craft") || fields.find((one) => worksOf(one) === "craft") || fields.at(-1))?.name || ""; };
-// Each with how it stands: { ...tech, field, status: "found" | "researching" | "open" | "locked", missing, progress }.
-export const spaceTechs = (world) => {
-  const science = normalizeScience(world?.science), field = fieldFor(science);
-  return SPACE_TECHS.map((one) => {
-    const missing = one.requires.filter((name) => !isDiscovered(science, name)), going = science.research.find((row) => fold(row.tech) === fold(one.name));
-    return { ...one, field: science.tree.find((row) => fold(row.name) === fold(one.name))?.field || field, status: isDiscovered(science, one.name) ? "found" : going ? "researching" : missing.length ? "locked" : "open", missing, ...(going ? { progress: going.progress, project: going } : {}) };
-  });
-};
-// One put on his tree, and begun. (By its own name on a tree that has it already, that one stands.)
-export const startSpaceTech = (world, name, { date = "", round = 0 } = {}) => {
-  const one = spaceTechs(world).find((row) => fold(row.name) === fold(name));
-  if (!one || one.status !== "open") return { world, problem: one?.status === "locked" ? `${one.name} needs ${one.missing.join(" and ")} first.` : `${one?.name || "That"} is under way or found already.` };
-  const has = normalizeScience(world?.science).tree.some((row) => fold(row.name) === fold(one.name));
-  const ops = [...(has ? [] : [{ kind: "tech", op: "add", fields: { name: one.name, field: one.field, tier: String(one.tier), requires: one.requires.join(", "), description: one.description } }]), { kind: "research", op: "start", fields: { tech: one.name } }];
-  return { world: { ...world, science: applyScienceOps(world?.science, ops, { date, round }).science }, note: `Research on ${one.name} began` };
 };
 
 // --- What things cost ------------------------------------------------------------------------------------------------------------------------
@@ -338,4 +317,4 @@ export const spaceMarkers = (world, player, date) => {
     ...bases.filter((one) => !one.marker && baseOn(one, now)).map((one) => row(`his-space:${one.id}`, one.name, one.place === "orbit" ? "space station" : one.place === "moon" ? "moon base" : one.place === "mars" ? "mars base" : "", one.from, siteSpot(one))).filter((one) => one.kind)];
 };
 const siteSpot = (one) => { const found = spaceSiteNamed(one.place, one.site); return found ? { surface: { lng: found.lng, lat: found.lat } } : {}; };
-export { PLACE_KEYS, spaceTechNamed };
+export { knows, PLACE_KEYS, spaceTechNamed };
