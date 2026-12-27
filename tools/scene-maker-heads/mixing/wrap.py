@@ -59,7 +59,7 @@ def wrap(a,A,b,B,log=print):
     for o,s in ((0,1),(3,-1)):
         ta,tb=Ea[o][1:],Eb[o][1:]; va,vb=ta-la[1:],tb-lb[1:]; sc=np.linalg.norm(vb)/np.linalg.norm(va); an=np.arctan2(vb[1],vb[0])-np.arctan2(va[1],va[0]); Ro=np.array([[np.cos(an),-np.sin(an)],[np.sin(an),np.cos(an)]]); side=VA[:,0]*s>0; laid[side]=np.c_[(VA[side][:,0]-(Ea[o][0]+s*la[0])/2)*sc+(Eb[o][0]+s*lb[0])/2,(VA[side][:,1:]-(ta+la[1:])/2)@Ro.T*sc+(tb+lb[1:])/2]; print('ear larger by',round(sc,3),'turned',round(np.degrees(an),1))
     # and each nostril: as a whole, as wide and as deep as hers, a hair further in, so that it never comes through the skin round it
-    fast=np.clip((ear-.9)/.1,0,1); inA=np.zeros(n,bool); inA[wa[A['dark']>110]]=True; dB=np.zeros(len(VB)); np.maximum.at(dB,wb,B['dark'] if B['dark'] is not None else 0); inB=dB>(110 if (dB>110).sum()>200 else np.quantile(dB[dB>0],.7))
+    fast=np.clip((ear-.9)/.1,0,1); inA=np.zeros(n,bool); inA[wa[A['dark']>110]]=True; dB=np.zeros(len(VB)); np.maximum.at(dB,wb,B['dark'] if B['dark'] is not None else 0); inB=dB>(110 if (dB>110).sum()>200 else min(np.quantile(dB[dB>0],.7),dB.max()-1))
     both=[]
     for s in (1,-1): p,q=VA[inA&(VA[:,0]*s>0)],VB[inB&(VB[:,0]*s>0)]; k_=np.clip(q.std(0)/p.std(0),.8,1.45); k_=1+(k_-1)*.8; both.append((VA-p.mean(0))*k_+q.mean(0)+[0,.01,0]); print('nostril wider, higher, deeper by',k_.round(2))
     m_=np.clip(VA[:,0]/.30+.5,0,1)[:,None]; m_=m_*m_*(3-2*m_); to=both[0]*m_+both[1]*(1-m_); ins=inA*1.; full=np.zeros(n)

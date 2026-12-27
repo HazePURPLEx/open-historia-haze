@@ -2,7 +2,9 @@
 
 In the scene editor, under Body, Face, a whole head can have another's eyes (with the brows), nose, mouth and jaw. The owner asked for it as an option on 27 December 2026.
 
-![Three mixed women beside the women they come from](mixing-three-women.jpg)
+![The option in the editor](mixing-editor.webp)
+
+![Six mixed women; each name is the head, then whose features she has](mixing-six-women.webp)
 
 ## How it works
 Every Meshy head has its own mesh and its own picture layout, so parts can't be swapped as they are. Clara's mesh is wrapped onto each of the others, and their colours and relief are carried over into her picture layout. After that every place on one face is the same place on every other, and the scene maker puts a face together when somebody wears one: each feature keeps its own form, what doesn't meet is spread over the whole face, and the skin takes the colour of the head it goes on.
@@ -21,4 +23,5 @@ A new head joins with two commands: [tools/scene-maker-heads/mixing/README.md](.
 - Thick lashes that Meshy modelled (Amara's) come out thinner.
 - The ears of a mixed face have the shape of Clara's, laid where hers are.
 - Mouths stay shut and the editor's make-up still doesn't work, as on all his heads.
+- A close look at the nostrils and the corners of the mouth shows small dark points on some.
 - Sophie can't be mixed (her hair is part of her head). Men can't yet: they need a shared mesh of their own.
