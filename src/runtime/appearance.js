@@ -2,7 +2,7 @@
 // "an actual thing that the advisor and other NPC'S see and realise" (HazePURPLEx, 2026-12-25): his body, face, hair, marks and clothes, each
 // set by him on You, Body and looks, beside the text he had (character.js `body`, never touched) and his mark out of ten (`looks`, which
 // only he picks). Kept on his sheet:
-//   character.appearance  { height, build, defined, face, eyes, hair, hairColour, beard, skin, dress, marks: [{ id, what, where }],
+//   character.appearance  { height, build, defined, eyes, hair, hairColour, beard, skin, dress, marks: [{ id, what, where }],
 //                           log: [{ id, date, what, was }], training: { defined, build, noBuild } }
 // A field holds one of the choices' keys, or words of his own or the story's. What the story changes (his hair, beard, clothes and marks, and
 // nothing else) is kept in `log` with what it was, and can be put back. So is what training does (`training`: the sessions since the last
@@ -15,12 +15,12 @@ export const HEIGHT = Object.freeze({ min: 120, max: 230 });
 // (From least to most: training goes up them, a step at a time.)
 export const BUILDS = pairs([["slim", "Slim"], ["lean", "Lean"], ["athletic", "Athletic"], ["muscular", "Muscular"], ["big", "Big"]]);
 export const DEFINED = pairs([["soft", "Soft"], ["some", "A little defined"], ["defined", "Defined"], ["very", "Very defined"]]);
-// The colours and hair are the scene maker's own, so that his figure can be made to match. (A face is one of the heads there, and has no word of its own: what was set here before stays as it was said.)
+// The colours and hair are the scene maker's own, so that his figure can be made to match. (A face is one of the heads there and has no word of its own here.)
 export const CHOICES = Object.freeze({
-  build: BUILDS, defined: DEFINED, face: [], eyes: taken(EYE_COLOURS), hair: taken(WARDROBE.him.hair), hairColour: taken(HAIR_COLOURS),
+  build: BUILDS, defined: DEFINED, eyes: taken(EYE_COLOURS), hair: taken(WARDROBE.him.hair), hairColour: taken(HAIR_COLOURS),
   beard: pairs([["none", "Clean-shaven"], ["stubble", "Stubble"], ["short", "Short beard"], ["full", "Full beard"]]), skin: taken(SKINS),
 });
-export const LABELS = Object.freeze({ height: "Height", build: "Build", defined: "How defined you are", face: "Face", eyes: "Eyes", hair: "Hair", hairColour: "Hair colour", beard: "Beard", skin: "Skin", dress: "How you dress" });
+export const LABELS = Object.freeze({ height: "Height", build: "Build", defined: "How defined you are", eyes: "Eyes", hair: "Hair", hairColour: "Hair colour", beard: "Beard", skin: "Skin", dress: "How you dress" });
 const FIELDS = Object.keys(LABELS), STORY = new Set(["hair", "hairColour", "beard", "dress"]);
 export const MARKS_MOST = 12, LOG_MOST = 12;
 // Training he has kept: this many sessions for each step up (his yes, 2026-12-25).
@@ -89,7 +89,7 @@ export const withTraining = (character, sessions, { date = "" } = {}) => {
 };
 
 // A record line's fields ("look set | hair: shaved | mark: a scar, left cheek"): { character, notes }. `story`: from a time skip, which may change
-// what a day can change of him and never his height, build, face or skin.
+// what a day can change of him and never his height, build or skin.
 export const applyLookLine = (character, fields, { date = "", story = false } = {}) => {
   const said = { ...fields, hairColour: fields.hairColour ?? fields.haircolour ?? fields.haircolor, dress: fields.dress ?? fields.clothes ?? fields.style };
   const set = Object.fromEntries(FIELDS.filter((field) => (!story || STORY.has(field)) && line(said[field])).map((field) => [field, chosen(field, said[field])]).filter(([, value]) => value));
@@ -113,7 +113,7 @@ export const appearanceText = (character, { brief = false } = {}) => {
   const bits = [
     a.height ? `${a.height} cm` : "", a.build ? small("build", a.build) : "", a.defined && !brief ? small("defined", a.defined) : "",
     hair, a.eyes ? `${small("eyes", a.eyes)} eyes` : "", a.beard ? small("beard", a.beard) : "",
-    !brief && a.face ? `face: ${small("face", a.face)}` : "", !brief && a.skin ? `${small("skin", a.skin)} skin` : "",
+    !brief && a.skin ? `${small("skin", a.skin)} skin` : "",
   ].filter(Boolean);
   const marks = brief ? [] : list(a.marks).map((one) => `${one.what}${one.where ? ` (${one.where})` : ""}`);
   return [bits.length ? `${bits.join(", ")}.` : "", marks.length ? `Marks: ${marks.join(", ")}.` : "", a.dress && !brief ? `Dresses: ${a.dress}.` : ""].filter(Boolean).join(" ");
