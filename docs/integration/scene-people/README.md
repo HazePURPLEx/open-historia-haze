@@ -12,16 +12,18 @@ Everything below is on the branch `claude/project-thread-fk59se`, and from there
 
 | What | Read | State on 27 December, 20:15 |
 |---|---|---|
-| The owner's own heads, made in Meshy, on our bodies; how to add one | [heads/add-a-head.md](../heads/add-a-head.md), [heads/README.md](../heads/README.md) | 35 heads in the test version; Owen and Seraphina's own in `6aa5a0384` |
-| Everybody without a look of their own starts from one of those heads | [heads/default.md](../heads/default.md) | in the test version |
+| The owner's own heads, made in Meshy, on our bodies; how to add one | [heads/add-a-head.md](../heads/add-a-head.md), [heads/README.md](../heads/README.md) | 35 heads in the test version; Owen and Seraphina's own in `6aa5a0384`; Sophie Sterling's and Valeria's own in the last round |
+| Everybody without a look of their own starts from one of those heads | [heads/how-people-get-faces.md](../heads/how-people-get-faces.md) (start there), [heads/default.md](../heads/default.md) | in the test version; beards and brows by name in the last round |
 | Mixing features, "Surprise me", make-up, beards, glasses, hats, eyes that meet, mouths that open | [mixing](../heads/mixing.md), [surprise](../heads/surprise.md), [make-up](../heads/make-up.md), [beards](../heads/beards.md), [glasses](../heads/glasses.md), [hats](../heads/hats.md), [eyes](../heads/eyes.md), [mouths](../heads/mouths.md) | in the test version |
 | Face has a button and a page of its own in the editor | [heads/face-panel.md](../heads/face-panel.md) | in the test version |
 | Sizes of heads, arms and hands on tall, short and heavy people | [proportions/report.md](../proportions/report.md) | in the test version |
-| Clothes and hair, all rounds, and how to make a garment or a hairstyle | [hair-and-clothes/README.md](../hair-and-clothes/README.md) | rounds 1 to 3 in the test version, 4 in `6aa5a0384`, 5 after it |
-| Poses for the new bodies: hugs, kisses, on the lap, on the sofa | [round 1](../poses-new-bodies/report.md), [2](../poses-new-bodies/round-2.md), [3](../poses-new-bodies/round-3.md) | 1 and 2 in the test version, 3 after `6aa5a0384` |
+| Clothes and hair, all rounds, and how to make a garment or a hairstyle | [hair-and-clothes/README.md](../hair-and-clothes/README.md) | rounds 1 to 3 in the test version, 4 in `6aa5a0384`, 5 in the last round |
+| Poses for the new bodies: hugs, kisses, on the lap, on the sofa | [poses-new-bodies/README.md](../poses-new-bodies/README.md) | rounds 1 and 2 in the test version, 3 in the last round |
 | Finer hands, hairline, necks | [looks-130](../looks-130/README.md) | in the test version |
 | Your own moves, from a file made with Meshy's Text to Motion | [own-moves](../own-moves) | in the test version |
 | The editor's memory and speed | [editor-memory/report.md](../editor-memory/report.md) | in the test version |
+
+**"The last round"** is the newest commit on `claude/project-thread-fk59se`, on top of `6aa5a0384`. If a line above says that something isn't in the test version yet, ask with the command above: it may be by now.
 
 A warning about the test version between `f536b4841` and the joining of poses round 3: in a kiss a broad couple's arms press 44 mm into each other. Round 3 mends it.
 
@@ -91,11 +93,13 @@ What a player would notice gets a line in the update notice `2026-12-more-heads`
 - Everybody has the same teeth. A wide hat brim goes into the other's forehead in a kiss. Feet are a little small and knees a little high.
 - Weak spots of each head: `tools/scene-maker-heads/heads.json` and [heads/README.md](../heads/README.md).
 
+- "Surprise me" gives no man a beard yet, and some heavier men have very full cheeks.
+- Seraphina's green and Valeria's red eyes are very strong. Looks of their own for the three women (hair, eyes, clothes) are made in the thread "Give three women their own looks"; the owner sees pictures before they are joined.
+
 **Clothes and hair:** the list at the end of [hair-and-clothes/README.md](../hair-and-clothes/README.md).
 
 **Poses and scenes** (numbers are the [board's](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BUGS.md))
-- B-413: wrists in the dance go a little into each other for a short man with a tall woman. B-330 can be closed.
-- B-507: the nose goes 13 to 16 mm into the cheek in a kiss on the cheek.
+- B-413: wrists in the dance go a little into each other for a short man with a tall woman. B-330 and B-507 can be closed.
 - B-520: in Missionary the covers still take the left third of the picture. B-556: the top of his head is cut off as the kiss starts.
 - A shin goes into the seat when two hug sitting on the sofa; a tall man's arms cross hers as they let go after a kiss; walking arm in arm with a tall man.
 - The end of a night that stops at a kiss was changed and never seen in the built game.
