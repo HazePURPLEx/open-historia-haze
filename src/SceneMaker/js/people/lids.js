@@ -23,7 +23,7 @@ export const lids = (figure, side, ways = Object.keys(WAYS), loose = false) => {
   // (Only done again when an edge has moved by more than can be seen: a twentieth of a millimetre, and six times that while a slider is still being pulled, `loose`: at rest a lid is only a little way down.)
   const mark = [...ux, ...at.map((v) => v * .1), ...ut.map((v) => v * .012), ...lt.map((v) => v * .012)], was = (figure.lids ??= {})[key], most = loose ? 3e-4 : 5e-5; if (was?.length === mark.length && mark.every((v, i) => Math.abs(v - was[i]) < most)) return null; figure.lids[key] = mark;
   const big = Math.max(1, (figure.eyeSize?.[side > 0 ? "left" : "right"] || 0) / data.meta.eyes[side > 0 ? "left" : "right"].r);   // (a larger eye has larger lids: they shut as far from its middle as they reach)
-  const still = data.meta.ends.find((e) => e.scan && e.face === figure.face)?.lively ? .27 : .72;   // (how far over the lid's edge the skin goes with it. Where the brow lies close over a large eye it stays out of that, or a blink creased it)
+  const still = .72;   // (how far over the lid's edge the skin goes with it. Where the brow lies close over a large eye it stays out of that, or a blink creased it)
   const mid = (ux[0] + ux.at(-1)) / 2, a = facing(pos, r, new Float32Array(pos.length));
   return Object.fromEntries(ways.map((way) => {
     const move = new Float32Array(pos.length), much = new Float32Array(pos.length / 3), to = WAYS[way];

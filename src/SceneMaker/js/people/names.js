@@ -1,5 +1,5 @@
 // What can be chosen: body and face sliders, clothes, hair, colours. Words here are what he reads.
-import white from "./family/white.js"; import mideast from "./family/mideast.js"; import eastasian from "./family/eastasian.js"; import african from "./family/african.js"; import best from "./family/best.js";
+import white from "./family/white.js"; import mideast from "./family/mideast.js"; import eastasian from "./family/eastasian.js"; import african from "./family/african.js";
 const s = (key, label, group, more) => ({ key, label, group, min: -1, max: 1, default: 0, ...more });
 
 export const SHAPES = [
@@ -25,12 +25,8 @@ export const SHAPES = [
 export const shapesOf = (who) => SHAPES.filter((x) => !x.who || x.who === who);
 
 const o = (key, label) => ({ key, label }), late = (key, label) => ({ key, label, late: true });   // (late: chosen by hand only; what an AI is told and whom a name makes stay as they were)
-/** The faces to start from (look.face); every slider works on top of any of them. The first is the one everybody has who says nothing. */
-export const FAMILIES = [white, mideast, eastasian, african, best];
-export const HEADS = {
-  her: [o("", "Classic"), o("sharp", "Sharp and high-cheeked"), o("soft", "Soft and round"), o("long", "Long and narrow"), o("strong", "Strong jaw"), o("heart", "Heart-shaped"), o("almond", "Almond eyes"), o("full", "Full lips"), o("fine", "Fine and tall"), o("broad", "Broad cheekbones"), o("deep", "Deep-set eyes"), ...FAMILIES.flatMap((f) => f.her)],
-  him: [o("", "Classic"), o("square", "Square jaw"), o("lean", "Lean and high-cheeked"), o("long", "Long and narrow"), o("round", "Round and friendly"), o("almond", "Almond eyes"), o("full", "Full lips"), o("deep", "Strong nose"), ...FAMILIES.flatMap((f) => f.him)],
-};
+/** The families of faces: the colours that go with each. */
+export const FAMILIES = [white, mideast, eastasian, african];
 // `unsaid`: left out of the lists that "Describe" sends the AI (page/describe.js), as what is `late` is.
 export const WARDROBE = {
   him: {
@@ -97,8 +93,3 @@ export const DEFAULT_LOOK = {
 };
 /** What a face can be told to do, 0..1 each; after the first ten, what expressions.js adds. */
 export const FACE_KEYS = ["open", "wide", "round", "smile", "press", "tongue", "browUp", "frown", "blinkL", "blinkR", "cheek", "lift", "down", "browIn", "browL", "tuck", "smirk", "teeth", "narrow", "stare"];
-/** Marks on the face (look.marks). Where they are is told from their left eye (`e`) and the middle of their lips (`l`), in metres. */
-const mark = (key, label, at) => ({ key, label, at });
-export const BEAUTY = [mark("none", "None"), mark("lip", "Over the lip", (e, l) => [.0145, l[1] + .0115]), mark("cheek", "Cheek", (e) => [-e[0] - .010, e[1] - .027]), mark("eye", "Under the eye", (e) => [e[0] + .0165, e[1] - .0125]), mark("chin", "Chin", (e, l) => [-.0105, l[1] - .0205])];
-export const SCARS = [mark("none", "None"), mark("brow", "Through the brow", (e) => [e[0] + .012, e[1] + .032, e[0] + .006, e[1] + .013]), mark("cheek", "Cheek", (e) => [-e[0] - .013, e[1] - .021, -e[0] + .003, e[1] - .036]), mark("lip", "Over the lip", (e, l) => [-.0095, l[1] + .0045, -.0125, l[1] + .0165]), mark("chin", "Chin", (e, l) => [.004, l[1] - .019, .0125, l[1] - .026])];
-export const spotOf = (list, key, e, l) => list.find((m) => m.key === key)?.at?.(e, l) ?? null;
