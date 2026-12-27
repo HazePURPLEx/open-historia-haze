@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/page/bring.js, move/glb.js, fit.js, own.js (docs/integration/own-moves/report.md).
+  {
+    id: "2026-12-your-own-moves",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Your own moves",
+      items: [
+        "In the scene editor, press Add a move, then Add one from a file, and pick a GLB with a move you made yourself.",
+        "Tick the moves you want from it, name them, and watch each one on your own people before you keep it.",
+        "They stay on a list of your own, for any scene, until you delete them. The files never leave your computer.",
+        "Feet that stand stay where they are, and clothes and hair move along as always.",
+        "One person does each move. In Meshy, download it as GLB with the Mixamo skeleton.",
+      ],
+    }],
+  },
   // runtime/lust.js, nightCounts.js, GameUI/people/LustTab.jsx (docs/integration/lust/).
   {
     id: "2026-12-lust",
