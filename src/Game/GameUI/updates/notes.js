@@ -55,7 +55,7 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
   // GameUI/scene.jsx, GameUI/night/, runtime/circle.js, settingUp.js (docs/integration/bed-screen/).
   {
-    id: "2026-12-scene-screen",
+    id: "2026-12-one-screen-scenes",
     kind: "minor",
     date: "2026-12-27",
     banners: [{
