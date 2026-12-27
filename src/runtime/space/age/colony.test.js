@@ -63,6 +63,15 @@ test("a district does a quarter more beside what it likes, beside Power and on t
   assert.deepEqual(Object.values(CALLINGS).filter((one) => !DISTRICT_KEYS.includes(one.what)), []);
 });
 
+test("what its districts do is the same on a day however many other days were asked for first, and as its people grow or it is given a calling", () => {
+  const { world: now, id } = settled({ plots: [...plots("homes", "park", "power"), { at: 3, what: "park", since: "2030-05-01", on: "2030-09-01" }, { at: 4, what: "lab", since: "2030-05-01", on: "2030-10-01", was: "farm" }], people: 2000 }), colony = colonyBy(now, id), all = (one, date) => DISTRICT_KEYS.map((what) => doesOf(one, what, date)), days = ["2030-08-31", "2030-09-01", "2030-09-30", "2030-10-01", "2031-01-01"];
+  // (A new list of the same plots is worked out from nothing.)
+  const fresh = (one) => ({ ...one, plots: [...one.plots] }), first = days.map((date) => all(fresh(colony), date));
+  assert.deepEqual([...days].reverse().map((date) => all(colony, date)).reverse(), first); assert.deepEqual(days.map((date) => all({ ...colony, people: 5e6 }, date)), first);
+  assert.deepEqual(first.map((row) => [row[DISTRICT_KEYS.indexOf("farm")] > 0, row[DISTRICT_KEYS.indexOf("lab")] > 0]), [[true, false], [true, false], [true, false], [false, true], [false, true]]);
+  const park = { ...colony, calling: "paradise" }; assert.deepEqual(all(park, days[1]), all(fresh(park), days[1])); assert.notDeepEqual(all(park, days[1]), first[1]); assert.deepEqual(all({ ...park, people: 900 }, days[1]), first[1]);
+});
+
 test("it is as large as its people make it, past the first seven plots only under Domes, and each stage's homes are enough to reach the next", () => {
   assert.deepEqual([0, 100, 1000, 5e4, 1e7, 1e9].map((n) => stageOf(n).key), STAGES.map((one) => one.key));
   const size = (people, techs) => { const { world: now, id } = settled({ people }, { techs }); return plotsOf(now, colonyBy(now, id), DAY); };

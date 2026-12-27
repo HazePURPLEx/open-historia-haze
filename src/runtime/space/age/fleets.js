@@ -18,7 +18,7 @@ import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { techAtWork } from "../../techAtWork.js";
 import { baseOn, clean, fold, normalizeSpace } from "../atWork.js";
 import { placeAt } from "../places.js";
-import { added, fleetAt, fleetNamed, fleetOf, fleetsOf, flying, howMany, isAtWar, ORDERS, OVER, shareOf, SHIP_KEYS, SHIPS, whole } from "./aloft.js";
+import { added, fleetAt, fleetNamed, fleetOf, fleetsOf, flying, howMany, isAtWar, ORDERS, OVER, shareOf, SHIP_KEYS, SHIPS, whereIs, whole } from "./aloft.js";
 import { foundOn, knows } from "./knows.js";
 import { shareSold } from "./market.js";
 import { runnerOf, runnerSaid } from "./people.js";
@@ -69,7 +69,7 @@ const saved = new WeakMap(), tidied = (fleets) => fleets.map((fleet) => { if (!s
 // Those that stand over a country, told to fight it: what he said would follow (standoff.js).
 export const withFleetsIn = (world, country, date, by = "") => withAge(world, () => ({ fleets: tidied(fleetsOf(world).map((one) => (one.order?.do === "stand" && fold(one.order.to) === fold(country) ? { ...one, order: { ...one.order, do: "fight", on: date, war: true, ...(by ? { by } : {}) } } : one))) }));
 // How many of a kind stand at a place on a day, those told to make it green only where `green`: for the ground (colony.js) and the works (green.js).
-export const shipsAt = (world, place, what, date, { green = false } = {}) => fleetsOf(world).filter((one) => { const now = fleetAt(world, one.id, date); return now.state !== "flying" && now.from === place && (!green || one.order?.do === "green"); }).reduce((sum, one) => sum + (one.ships[what] || 0), 0);
+export const shipsAt = (world, place, what, date, { green = false } = {}) => fleetsOf(world).reduce((sum, one) => { if (!one.ships[what] || (green && one.order?.do !== "green")) return sum; const now = whereIs(one, date); return now.state !== "flying" && now.from === place ? sum + one.ships[what] : sum; }, 0);
 
 // --- Prices -----------------------------------------------------------------------------------------------------------------------------------------
 // What part of its price anything built up there costs him.

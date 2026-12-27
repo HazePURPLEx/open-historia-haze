@@ -26,8 +26,22 @@ export const treeOf = (world) => normalizeTree(world?.hisSpace?.age?.tree);
 export const treeEmpty = (tree) => !tree.found.length && !tree.going.length && !tree.goal && !tree.all && tree.funding === "standard";
 
 const after = (date, on) => Boolean(date && on && String(on) > String(date));
-const inScience = (world, name) => (spaceTechNamed(name) ? list(world?.science?.discoveries).find((one) => fold(one?.name) === fold(name)) || null : null);
+// (Asked thousands of times in a skip: a technology's name is made plain once, and what he has found is put under its names once for each record.)
+const plain = new Map(), PLAIN_MOST = 1000;
+const said = (name) => { if (typeof name !== "string") return fold(name); let one = plain.get(name); if (one === undefined) { if (plain.size >= PLAIN_MOST) plain.clear(); plain.set(name, one = fold(name)); } return one; };
+const under = new WeakMap(), NONE = new Map();
+const foundBy = (world) => {
+  const found = world?.hisSpace?.age?.tree?.found; if (!Array.isArray(found)) return NONE;
+  let by = under.get(found); if (!by) { under.set(found, by = new Map()); for (const one of found) { const name = fold(one?.name), had = by.get(name); if (had) had.push(one); else by.set(name, [one]); } }
+  return by;
+};
+const OLD = new Map();
+const isOld = (name) => { const key = said(name); if (!OLD.has(key)) { if (OLD.size >= PLAIN_MOST) OLD.clear(); OLD.set(key, Boolean(spaceTechNamed(name))); } return OLD.get(key); };
+const inScience = (world, name) => (isOld(name) ? list(world?.science?.discoveries).find((one) => fold(one?.name) === said(name)) || null : null);
 // Whether he has found it, by a day where one is given.
-export const knows = (world, name, date = "") => list(world?.hisSpace?.age?.tree?.found).some((one) => fold(one?.name) === fold(name) && !after(date, one.on)) || [inScience(world, name)].some((one) => one && !after(date, one.date));
+export const knows = (world, name, date = "") => {
+  if (foundBy(world).get(said(name))?.some((one) => !after(date, one?.on))) return true;
+  const old = inScience(world, name); return Boolean(old) && !after(date, old.date);
+};
 // The day he found it, or "".
-export const foundOn = (world, name) => { const own = list(world?.hisSpace?.age?.tree?.found).find((one) => fold(one?.name) === fold(name)); return own?.on || inScience(world, name)?.date || ""; };
+export const foundOn = (world, name) => { const own = foundBy(world).get(said(name))?.[0]; return own?.on || inScience(world, name)?.date || ""; };
