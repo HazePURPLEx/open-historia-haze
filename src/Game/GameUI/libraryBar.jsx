@@ -81,7 +81,7 @@ import { splitScenarioBundleImage, unresolvedBundleBackground } from "../../runt
 import { noteMissingBasemapTried, retryMissingBasemap } from "../../runtime/missingBasemap.js";
 import { zipBundle, looksLikeZip } from "../../runtime/bundleZip.js";
 import { SCENARIO_LICENSE_FILE, SCENARIO_LICENSE_TEXT } from "../../runtime/scenarioLicense.js";
-import { formatGameDateShort } from "../../runtime/gameDates.js";
+import { formatGameDateReadable, formatGameDateShort } from "../../runtime/gameDates.js";
 import { getStoredLanguage } from "../../runtime/i18n.js";
 import { ECONOMIC_DISPLAY_CURRENCIES, normalizeEconomicDisplayCurrency } from "../../runtime/economicDisplayCurrency.js";
 import { splitBundleFiles } from "../../runtime/bundleFiles.js";
@@ -103,6 +103,7 @@ import { acceptFor } from "../../runtime/fileAccept.js";
 import { playerCountryAfterSave, scenarioAfterWorkshopRenames } from "../../Editor/playerCountryAfterSave.js";
 import { warGeographyOf, warGeographyWorldPatch } from "../../Editor/warGeographyDoc.js";
 import { ORIGINAL_GAME_URL } from "../../runtime/communityLinks.js";
+import { titleWithoutVersion } from "../../runtime/scenarioTitle.js";
 import { downloadHubScenario, fetchHubPosts, fetchPostComments, hubUpdateReason, readScenarioBundleBytes, refreshPublishedRecord } from "../../runtime/hubPosts.js";
 import { isBlockedContributor, missingBasemapOfBundle, scenarioCopyOfHubFile, withContributorBlocked } from "../../../server/hubProvenance.js";
 import { isCommunityPost } from "../../../server/ourCommunity.js";
@@ -1054,7 +1055,7 @@ const ScenarioCard = ({ onClone, onEdit, onPlay, onSelect, onUpdate, scenario, s
 // player came to press; the other three are occasional, and none of them is
 // destructive, which is why Archive stays out here on its own.
 // Leaving the shared game a guest's stand-in card stands for, from the menu:
-// as its own Leave does (multiplayer/ui/SharedGameOverlay.jsx), every cache
+// as its own Leave does (multiplayer/client/sharedGame.js), every cache
 // back to this device's own game. Loaded only when pressed; the card is listed
 // only while a shared game is open, its code loaded already.
 const leaveSharedGameFromCard = async () => {
@@ -3488,13 +3489,13 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   const activeCountryName = useCountryDisplayName(activeGame?.country || "", { wait: !gameEntered });
   // The day it is in the open game itself: the library's own is the day the game was opened on (BUGS.md B-22).
   const liveDate = useRuntimeState("game", selectGameDate);
-  const summaryText = useMemo(() => {
-    if (activeGame) {
-      return `${activeGame.name} / ${activeCountryName || "No country"} / ${liveDate || activeGame.currentDate || "No date"}`;
-    }
-
-    return "No active game";
-  }, [activeGame, activeCountryName, liveDate]);
+  // The scenario on top, and who he is and the day under it ("yes" to the shorter bar, HazePURPLEx, 2026-12-27).
+  const barScenario = activeGame ? scenarios.find((entry) => entry.id === activeGame.scenarioId) : null;
+  const barTitle = titleWithoutVersion(barScenario?.name || activeGame?.scenarioName || activeGame?.name || "") || "Fate";
+  const barDate = liveDate || activeGame?.currentDate || "";
+  const barLine = activeGame
+    ? [activeCountryName, formatGameDateReadable(barDate) || barDate].filter(Boolean).join(" · ")
+    : "No active game";
 
   const isMobile = useIsMobile();
   const touch = useTouchPrimary();
@@ -4333,8 +4334,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
           >
             <img alt="Fate" src="/logo.png" style={{ borderRadius: "7px", flexShrink: 0, height: "1.85rem", width: "1.85rem" }} />
             <div style={{ minWidth: 0, lineHeight: 1.15 }}>
-              <div style={{ color: "rgba(255,255,255,0.94)", fontSize: "0.72rem", fontWeight: 850 }}>Fate</div>
-              <div style={{ color: "rgba(226,226,229,0.42)", fontSize: "0.6rem", marginTop: "0.12rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{summaryText}</div>
+              <div data-no-translate style={{ color: "rgba(255,255,255,0.94)", fontSize: "0.72rem", fontWeight: 850, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={barTitle}>{barTitle}</div>
+              <div style={{ color: "rgba(226,226,229,0.42)", fontSize: "0.6rem", marginTop: "0.12rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{barLine}</div>
             </div>
           </div>
           <button

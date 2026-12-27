@@ -344,7 +344,7 @@ test("politics at home appears once in preview and in history", () => {
 
 test("the history leaves out what told of playing with others, and nothing else", async () => {
   const { TAKEN_OUT, withoutTakenOut } = await import("./takenOut.js");
-  const all = HISTORY_UPDATES, shown = withoutTakenOut(all);
+  const all = UPDATES, shown = withoutTakenOut(all);
   for (const ref of TAKEN_OUT) assert.ok(all.some((update) => update.id === ref.split("#")[0]), ref);
   const whole = TAKEN_OUT.filter((ref) => !ref.includes("#"));
   assert.equal(shown.some((update) => whole.includes(update.id)), false);
