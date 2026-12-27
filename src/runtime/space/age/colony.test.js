@@ -8,7 +8,7 @@ import { PLACE_KEYS, spaceTechNamed } from "../places.js";
 import { monthOn, settleSpace, spaceMoved } from "../program.js";
 import { spaceChanged } from "./whatHappened.js";
 import { readyToCarry, withCarried } from "./carry.js";
-import { CALLINGS, chooses, colonyBy, colonyOn, coloniesOf, doesOf, freePlots, plotOn, plotsOf, priceOfDistrict, roomOf, SHIPLOAD, stageOf, STAGES, whoCanRun, withCalling, withColony, withDistrict, withKind, withoutNext, withOwnHand, withPeople, withRunner, withSettlers, wouldDo } from "./colony.js";
+import { CALLINGS, chooses, COLONIES, opensMore, colonyBy, colonyOn, coloniesOf, doesOf, freePlots, plotOn, plotsOf, priceOfDistrict, roomOf, SHIPLOAD, stageOf, STAGES, whoCanRun, withCalling, withColony, withDistrict, withKind, withoutNext, withOwnHand, withPeople, withRunner, withSettlers, wouldDo } from "./colony.js";
 import { DISTRICT_KEYS } from "./districts.js";
 import { besidePlot } from "./plots.js";
 import { ageOf, withAge } from "./record.js";
@@ -86,7 +86,7 @@ test("what he can't pay for is not lost: it waits, nothing is taken, and it is b
 });
 
 test("it is run only by somebody he knows, living and grown up, or by his robots", () => {
-  const people = [["p1", "Mia Reed"], ["p2", "Tom Hale", { status: "dead" }], ["p3", "Ivy Smith", { born: "2016-05-01" }], ["p4", "Max Smith"], ["p5", "Ada Smith"], ["p6", "Lily Smith"]].map(([id, name, more]) => ({ id, name, group: "circle", ...more })), household = { children: [{ name: "Max Smith", born: "2020-01-01" }, { name: "Ada Smith", born: "2005-01-01" }, { name: "Lily Smith" }] };
+  const people = [["p1", "Mia Reed"], ["p2", "Tom Hale", { status: "dead" }], ["p3", "Ivy Smith", { born: "2016-05-01" }], ["p4", "Max Smith"], ["p5", "Ada Smith"], ["p6", "Lily Smith"], ["p7", "Una Vance", { group: "people" }]].map(([id, name, more]) => ({ id, name, group: "circle", ...more })), household = { children: [{ name: "Max Smith", born: "2020-01-01" }, { name: "Ada Smith", born: "2005-01-01" }, { name: "Lily Smith" }] };
   const { world: now, id } = settled({}, { circle: { people }, household });
   assert.deepEqual(whoCanRun(now, DAY).map((one) => one.name), ["Ada Smith", "Mia Reed"]);
   for (const no of ["p2", "p3", "p4", "p6", "nobody"]) assert.ok(withRunner(now, id, no, when).problem, no);
@@ -131,4 +131,15 @@ test("with Colony Seeds a new colony begins as a town of a thousand, and with Ci
     const start = world({ techs: [...TECHS, name], bases: [base] }), fresh = withColony(start, { name: "New", place: "mars" }, DAY), grown = withCarried(start, "b", DAY);
     for (const { world: now, id } of [fresh, grown]) { const one = colonyBy(now, id); assert.equal(one.people, people); assert.equal(stageOf(one.people).key, stage); }
   }
+});
+
+test("what opens more ground: the next size that has more, and Domes, never an outpost", () => {
+  const at = (people, techs) => { const { world: now, id } = settled({ people }, { techs }), more = opensMore(now, colonyBy(now, id), DAY); return more && [more.stage?.key || "", more.domes]; };
+  assert.deepEqual(at(6, TECHS), ["town", true]); assert.deepEqual(at(150, DOMED), ["town", false]); assert.deepEqual(at(2000, TECHS), ["", true]); assert.deepEqual(at(2000, DOMED), ["city", false]); assert.equal(at(2e7, DOMED), null);
+});
+
+test("the first district on a base: the history says that one is begun, not what the base had already", () => {
+  const base = { id: "b", name: "Moon Base", place: "moon", site: "Shackleton Crater", left: "2029-12-01", since: "2029-12-04", people: 6, engine: "rocket", adds: [{ what: "works", count: 1, left: "2029-12-10", on: "2029-12-13" }, { what: "farm", count: 1, left: "2029-12-10", on: "2029-12-13" }] };
+  const before = world({ bases: [base] }), carried = withCarried(before, "b", DAY), { world: after } = withDistrict(carried.world, HIM, { colony: carried.id, at: 2, what: "homes" }, when);
+  assert.deepEqual(COLONIES.moved({ colonies: [] }, { ...ageOf(after), on: DAY }), ["Moon Base: a colony, on the Moon", "Moon Base: homes begun"]);
 });
