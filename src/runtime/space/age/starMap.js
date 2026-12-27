@@ -1,7 +1,7 @@
 /*! Open Historia — what he has of the near stars © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // `age.stars`: { <star>: { seen, gate } }, and `sun` for the Sun's own gate. The stars and their worlds are stars.js's, the same for everybody; this is
 // what is his: where a ship of his has been (`seen`, the first day), and where a ring stands (`gate`, the day it opens). A telescope shows how big a
-// world is and what it looks like; what it is good for is known once a ship has been to its star, or from the Star Map. Ships go there by the fleets' own orders (fleets.js), and
+// world is and what it looks like; what it is good for is known once a ship has been to its star, or from the Star Map (of the ten nearest, from the Great Telescope). Ships go there by the fleets' own orders (fleets.js), and
 // an Ark that comes where nobody lives founds a colony there. EVERY SIZE HERE IS A FIRST GUESS. Nothing is told to the AI. Pure.
 import { addGameDays } from "../../gameDates.js";
 import { AGE_ENGINE_KEYS, AGE_ENGINES } from "../orbits.js";
@@ -18,8 +18,10 @@ import { vaultSince } from "./vault.js";
 export const engineNeeds = (world, date) => (AGE_ENGINE_KEYS.slice(1).some((key) => knows(world, AGE_ENGINES[key].tech, date)) ? "" : "Antimatter Engine");
 const rowOf = (world, star) => ageOf(world).stars[star || "sun"] || {};
 export const seenOn = (world, star, date = "") => { const { seen } = rowOf(world, star); return seen && (!date || seen <= date) ? seen : ""; };
-// Whether he knows what a star's worlds are good for: a ship of his has been, or he has the Star Map, which tells it of every star.
-export const goodKnown = (world, star, date) => Boolean(seenOn(world, star, date)) || knows(world, "Star Map", date);
+// Whether he knows what a star's worlds are good for: a ship of his has been, or he has the Star Map, which tells it of every star; or it is one of the
+// ten nearest, and he has the Great Telescope.
+const NEAREST = new Set([...STARS].sort((a, b) => a.ly - b.ly).slice(0, 10).map(({ key }) => key));
+export const goodKnown = (world, star, date) => Boolean(seenOn(world, star, date)) || knows(world, "Star Map", date) || (NEAREST.has(star) && knows(world, "Great Telescope", date));
 // The day a star's ring opens, or opened.
 export const gateOn = (world, star) => rowOf(world, star).gate || "";
 export const gateOpen = (world, star, date) => { const on = gateOn(world, star); return Boolean(on) && on <= date; };

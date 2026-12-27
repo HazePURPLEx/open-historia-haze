@@ -272,13 +272,15 @@ export const RESEARCH = Object.freeze({
   // What each technology does: 0.1 is a tenth more (or less, for what a thing costs). What each word means is in gains.js.
   does: Object.freeze({
     "Gene Reading": { healing: 0.1 }, "Grown Organs": { healing: 0.15 }, "Quick Mending": { recovery: 0.2 }, "No More Ageing": {}, "Stronger Bodies": { training: 0.2, hospitals: 0.25 }, "Perfect Health": { healing: 0.25, lasting: 0.1 },
-    "Better Batteries": { costs: 0.01 }, "Power Roofs": { rent: 0.05 }, "Small Reactors": { power: 0.25 }, "Star in a Bottle": { making: 0.05, costs: 0.02 }, "Power Through the Air": { sunPower: 0.15 }, "Endless Power": { costs: 0.03, power: 0.25 },
+    "Better Batteries": { costs: 0.02 }, "Power Roofs": { rent: 0.08 }, "Small Reactors": { power: 0.25 }, "Star in a Bottle": { making: 0.05, costs: 0.02 }, "Power Through the Air": { sunPower: 0.15 }, "Endless Power": { costs: 0.03, power: 0.25 },
     "Helping Hands": { making: 0.04 }, "Thinking Machines": { learning: 0.04 }, "Robot Builders": { workshop: 0.15 }, "Dark Factories": { making: 0.08 }, "Machines That Learn": { robots: 0.15 }, "Machines That Mend Themselves": { costs: 0.03, parts: 0.1 },
     "Better Seeds": { food: 0.25 }, "Tower Farms": { growth: 0.02 }, "Green Deserts": { rent: 0.05 }, "Clean Water Everywhere": { hospitals: 0.15, food: 0.15 }, "New Islands": { rent: 0.08 }, "Food From Air": { food: 0.5, colonyKeep: 0.05 },
     "Strong Glass": { homes: 0.25 }, "Light Steel": { parts: 0.05 }, "Soft Armour": { guardsHold: 0.1, holding: 0.05 }, "Printed Houses": { rent: 0.05, roads: 0.25 }, "Living Metal": { workshop: 0.1, robots: 0.05 }, "Sky Cable": { aloft: 0.05 },
-    "Moon Bricks": { aloft: 0.03 }, "Old Martian Water": { colonyKeep: 0.03 }, "Cloud Ships of Venus": { green: 0.05 }, "The Heart of Mercury": { colonyMoney: 0.03 }, "The Salt of Ceres": { parts: 0.05, making: 0.03 }, "Life Under the Ice": { healing: 0.15 }, "Titan's Seas": { shipKeep: 0.05 }, "Cold Thinking": { learning: 0.05 }, "The Dead Star": { soldiers: 0.05, holding: 0.05 }, "The Middle of Everything": { tree: 0.1 },
+    "Moon Bricks": { aloft: 0.05 }, "Old Martian Water": { colonyKeep: 0.05 }, "Cloud Ships of Venus": { green: 0.05 }, "The Heart of Mercury": { colonyMoney: 0.03 }, "The Salt of Ceres": { parts: 0.05, making: 0.03 }, "Life Under the Ice": { healing: 0.15 }, "Titan's Seas": { shipKeep: 0.05 }, "Cold Thinking": { learning: 0.05 }, "The Dead Star": { soldiers: 0.05, holding: 0.05 }, "The Middle of Everything": { tree: 0.1 },
     "Town Charters": { come: 0.05 }, "Shared Money": { trade: 0.05 }, "Open Courts": { colonyKeep: 0.03 }, "Free Harbours": { trade: 0.05 }, "Far Schools": { learning: 0.03 }, "Common Guard": { holding: 0.05 }, "Citizens of Space": { come: 0.1 }, "One Law": { colonyMoney: 0.05 }, "The Great Council": { needed: 0.25 }, "A Thousand Peoples": { galaxy: 0.05 },
   }),
+  // The same for those of space's first technologies that do it beside what their own words say, or instead (techs.js has the words).
+  alsoDoes: Object.freeze({ "Turning Cities": Object.freeze({ come: 0.1 }) }),
   // The steps after a line's last technology, which never end. How many days the first takes at plain pace with standard money, how few it can take; and how
   // much longer each one after it takes, of what the first did (0.1: the eleventh twice as long). What they cost is in `late`.
   step: Object.freeze({ days: 20000, least: 400, more: 0.1 }),

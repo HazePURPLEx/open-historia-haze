@@ -53,7 +53,7 @@ test("Earth's lines are for anybody, with nothing in space, at Earth's days and 
 
 test("each moves the sum it names, from the day it is found and by no more than it says", () => {
   const was = techAtWork(game()), now = techAtWork(found(["Gene Reading", "Quick Mending", "Better Batteries", "Star in a Bottle", "Thinking Machines", "Robot Builders", "Light Steel", "Soft Armour", "The Dead Star"]));
-  assert.deepEqual([now.healing, now.recovery, now.companies.costs, now.learning, now.workshop, now.parts, now.making.capacity], [1.1, 1.2, 0.97, 1.04, 1.15, 0.95, 1.05]); assert.deepEqual([now.holding, now.soldiers, now.guardsHold], [1.1, 1.05, 1.1]); assert.equal(was.healing, 1);
+  assert.deepEqual([now.healing, now.recovery, now.companies.costs, now.learning, now.workshop, now.parts, now.making.capacity], [1.1, 1.2, 0.96, 1.04, 1.15, 0.95, 1.05]); assert.deepEqual([now.holding, now.soldiers, now.guardsHold], [1.1, 1.05, 1.1]); assert.equal(was.healing, 1);
   assert.equal(techAtWork(found(["Gene Reading"]), { date: "2016-12-31" }).healing, 1, "not before the day");
   const deals = [{ id: "d", status: "accepted", signed: "2017-01-01", state: { country: "Kenya", does: "food", size: "large" } }], fed = found(["Better Seeds"]), more = worksBetter(fed, DAY);
   assert.deepEqual(more, { food: 0.25 }); assert.deepEqual([neededFor(deals, "Kenya", DAY), neededFor(deals, "Kenya", DAY, more)], [[], []].map(() => []));
@@ -64,7 +64,7 @@ test("each moves the sum it names, from the day it is found and by no more than 
 
 test("the rent his homes bring goes up by it, by the day", () => {
   const home = { possessions: [{ id: "h", name: "Flat", category: "Properties", quantity: 1, value: 5e5, let: 36500, tenant: "Ann" }] }, world = found(["Power Roofs", "Green Deserts"], game({ fortune: 1000, character: home })), paid = run(world, 365);
-  assert.equal(Math.round(paid.person.values.Fortune - 1000), 3650); assert.equal(run(game({ fortune: 1000, character: home }), 365).person.values.Fortune, 1000);
+  assert.equal(Math.round(paid.person.values.Fortune - 1000), 4745); assert.equal(run(game({ fortune: 1000, character: home }), 365).person.values.Fortune, 1000);
 });
 
 test("a place has to have somebody of his, or a laboratory, before what is there can be looked into", () => {

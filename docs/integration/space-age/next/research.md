@@ -34,8 +34,8 @@ Both are times what its line takes, on Earth and in space: Food and land 0.7, Me
 
 | Level | Name | Needs | What he reads | The sum it moves | How much |
 |---|---|---|---|---|---|
-| 1 | Better Batteries | nothing | A battery that lasts a month. Your companies cost 1% less to run. | what his companies cost to run | 1% |
-| 2 | Power Roofs | Better Batteries | Every roof you own makes more power than the house under it needs. Your homes pay 5% more rent. | the rent his homes pay him | 5% |
+| 1 | Better Batteries | nothing | A battery that lasts a month. Your companies cost 2% less to run. | what his companies cost to run | 2% |
+| 2 | Power Roofs | Better Batteries | Every roof you own makes more power than the house under it needs. Your homes pay 8% more rent. | the rent his homes pay him | 8% |
 | 3 | Small Reactors | Power Roofs | A power station that comes on a lorry, and lights a city. A country you power under a contract gets 25% more from it, and needs you 25% more. | contracts for a country's power and water: the same | 25% |
 | 4 | Star in a Bottle | Small Reactors, Light Steel | The fire of the Sun, held in a room. Your factories make 5% more. Your companies cost 2% less to run. | how much his factories make; what his companies cost to run | 5%; 2% |
 | 5 | Power Through the Air | Star in a Bottle | No wires, anywhere. Countries pay 15% more for your power from space. | what countries pay for power from space | 15% |
@@ -82,8 +82,8 @@ Days and prices are the tree's own, by level, and the fewest days: 60 at level 1
 
 | Level | Name | Needs | What he reads | The sum it moves | How much |
 |---|---|---|---|---|---|
-| 2 | Moon Bricks | Life Support, somebody or a laboratory at the Moon | Bricks out of Moon dust, baked by the Sun. Building anything off the Earth costs 3% less. | what building off the Earth costs | 3% |
-| 3 | Old Martian Water | Living off the Land, somebody or a laboratory at Mars | Water that has lain under Mars since there were seas there. Your colonies need 3% less of everything. | what his colonies need | 3% |
+| 2 | Moon Bricks | Life Support, somebody or a laboratory at the Moon | Bricks out of Moon dust, baked by the Sun. Building anything off the Earth costs 5% less. | what building off the Earth costs | 5% |
+| 3 | Old Martian Water | Living off the Land, somebody or a laboratory at Mars | Water that has lain under Mars since there were seas there. Your colonies need 5% less of everything. | what his colonies need | 5% |
 | 4 | Cloud Ships of Venus | Long Voyages, somebody or a laboratory at Venus | How to live in a sky, and how to change one. Worlds turn green 5% faster. | how fast worlds turn green | 5% |
 | 4 | The Heart of Mercury | Long Voyages, somebody or a laboratory at Mercury | Metal from the planet that is nearly all metal. Your colonies make 3% more. | what his colonies make | 3% |
 | 5 | The Salt of Ceres | Asteroid Mines, Long Voyages, somebody or a laboratory at Ceres | What the bright spots are made of, and what can be made of them. Parts in the Workshop cost 5% less. Your factories make 3% more. | what parts cost in the Workshop; how much his factories make | 5%; 3% |

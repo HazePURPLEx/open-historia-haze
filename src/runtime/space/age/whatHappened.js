@@ -20,9 +20,12 @@ export const bigFirst = (world, { from = "", to = "" } = {}) => (hasSpace(world)
   ...happened(world, from, to).filter((row) => row.what !== "back").map((row) => ({ on: row.date, what: row.what, id: row.id, place: row.place, says: saidOf(row), size: CRAFT[row.what] + PLACES[row.place].hard / 100, craft: row.kind })),
   ...ageOf(world).told.filter((row) => row.says && (!from || row.on > from) && row.on <= to).map((row) => ({ ...row, size: sizeOf(row) })),
 ].sort((a, b) => b.size - a.size || (a.on < b.on ? 1 : a.on > b.on ? -1 : 0)) : []);
-// For the card after a skip. (A base that stands there and is a colony in the same days: that it stands there comes first, the colony at once after it.)
+// What was found in those days, the furthest up the tree first: [{ id, on, says }], `says` what it does.
+export const foundIn = (world, { from = "", to = "" } = {}) => ageOf(world).told.filter((row) => row.what === "found" && techNamed(row.id) && (!from || row.on > from) && row.on <= to).map(({ id, on, says }) => { const tech = techNamed(id); return { id, on, level: tech.level, says: tech.step ? `${says.slice(says.indexOf(". ") + 2)}.` : tech.gives }; }).sort((a, b) => b.level - a.level || (a.on < b.on ? 1 : a.on > b.on ? -1 : 0));
+export const foundChanged = (_before, after, days) => foundIn(after, days).map(({ id, says }) => `${id}: ${says}`);
+// For the card after a skip; what was found is a part of its own there. (A base that stands there and is a colony in the same days: that it stands there comes first, the colony at once after it.)
 export const spaceChanged = (_before, after, { from = "", to = "" } = {}) => {
-  const rows = bigFirst(after, { from, to }), bases = rows.length ? normalizeSpace(after.hisSpace).bases : [];
+  const rows = bigFirst(after, { from, to }).filter(({ what }) => what !== "found"), bases = rows.length ? normalizeSpace(after.hisSpace).bases : [];
   for (const colony of rows.filter((row) => row.what === "colony")) {
     const base = bases.find((one) => one.colony === colony.id), stands = base ? rows.findIndex((row) => row.what === "founded" && row.id === base.id) : -1, at = rows.indexOf(colony);
     if (stands > at) rows.splice(at, 0, ...rows.splice(stands, 1));

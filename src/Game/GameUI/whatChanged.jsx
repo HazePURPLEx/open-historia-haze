@@ -16,6 +16,7 @@ import { Reports } from "../Space/Reports.jsx";
 
 // (What draws a world or a colony is only fetched where a skip has one to show.)
 const HappenedPicture = lazy(() => import("../Space/HappenedPicture.jsx"));
+const FoundNow = lazy(() => import("../Space/WorthNow.jsx").then((made) => ({ default: made.FoundNow })));
 
 // Where each part of it is kept: his country's pages on Power, by name, or it opens on whichever country he looked at last.
 const PAGES = Object.freeze({
@@ -27,10 +28,11 @@ const PAGES = Object.freeze({
   places: { screen: "power", tab: "standing" },
   wars: { screen: "power", tab: "wars" },
   net: { map: true },
+  found: { space: true, tree: true },
   space: { space: true },
 });
 const homeOf = (world) => String(world?.person?.home ?? "").trim();
-const lead = (system, home) => { const page = PAGES[system]; if (page.map) { goToNet(); return; } if (page.space) { openSpace(); return; } if (!goTo(page.screen === "power" ? { ...page, place: home } : page)) openCharacterTab(page.tab); };
+const lead = (system, home) => { const page = PAGES[system]; if (page.map) { goToNet(); return; } if (page.space) { openSpace(page.tree ? { tree: true } : {}); return; } if (!goTo(page.screen === "power" ? { ...page, place: home } : page)) openCharacterTab(page.tab); };
 
 const daysOf = (world) => (world?.whatChanged?.to ? `${world.whatChanged.from} ${world.whatChanged.to}` : "");
 
@@ -43,7 +45,7 @@ const WhatChanged = ({ parts }) => {
       {parts.map(({ system, title, lines, reports }) => <div key={system}>
         {personal && PAGES[system] ? <button type="button" className="oh-win-quiet oh-tap-row" onClick={() => lead(system, home)}><span>{title}</span><span aria-hidden="true"> ›</span></button> : <small>{title}</small>}
         {system === "space" && to && !reports && <Suspense fallback={null}><HappenedPicture {...{ from, to }} /></Suspense>}
-        {reports ? <Reports reports={reports} /> : lines.map((line) => <p key={line} data-no-translate>{line}</p>)}
+        {reports ? <Reports reports={reports} /> : personal && system === "found" && to ? <Suspense fallback={null}><FoundNow {...{ from, to }} /></Suspense> : lines.map((line) => <p key={line} data-no-translate>{line}</p>)}
       </div>)}
     </div>
   </section>;

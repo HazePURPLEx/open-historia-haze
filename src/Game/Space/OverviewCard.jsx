@@ -75,7 +75,7 @@ export function Trip({ world, id, date, said, when }) {
   return <div className="oh-space-days">
     <ol>{days.map(([day, what]) => <li key={what} data-done={day <= date ? "" : undefined}><span>{what}</span><em data-no-translate="">{daySaid(day)}</em></li>)}</ol>
     {one.people > 0 && <p>{one.people === 1 ? "1 person" : `${one.people} people`} aboard.</p>}
-    {found && <p>It found: {found.find}</p>}
+    {found && <p>It found: {[found.find, ...(found.rest || [])].join(". ")}</p>}
     {!one.back && now.state === "there" && <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withHomeward(was, id, when))}>Bring it home at the next chance</button>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </div>;
