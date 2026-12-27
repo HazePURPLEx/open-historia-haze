@@ -9,7 +9,8 @@ Everything this team began is finished and written down. The last pieces are bei
 - **Who.** The owner says what is wanted. A coordinator hands out the jobs. Three managers check work: F (how people look; since 27 December also bugs outside space, speed, ages), E (scenes and heads), G (the game and space). Alpha alone joins work into the test version.
 - **One job, one helper, one branch.** The helper branches from the newest `try/editor`, builds, runs the tests near the change, writes a report in `docs/integration/<topic>/`, pushes, and sends the manager the commit.
 - **The manager** merges it into a branch of their own, reads the diff, runs the near tests again, tries it in code or in the built game, adds the notice and strings, pushes, and sends Alpha one commit with what to look at.
-- **Alpha** joins it onto a copy of `try/editor`, builds, runs the full suite, plays it, and only then pushes.
+- **With every commit goes a short plain list for the owner** (since 27 December, 22:56). First everything the owner did not ask for, however small: a mend, a check, a button, a help line, a word sent to the AI. Then what they did ask for. If it isn't certain that they asked, it goes at the top. Helpers write it for the manager, the manager for Alpha. Nothing joins the test version or goes to the test client before the owner has said yes to the list.
+- **Alpha** joins it onto a copy of `try/editor`, builds, runs the full suite, plays it, and pushes once the owner has said yes to the list.
 - **Two files are the manager's alone:** `src/Game/GameUI/updates/notes.js` and `public/lang/catalog-en.json`. Every helper would clash there, so helpers put their lines in their report.
 - **A changed rule of play is a question to the owner,** never a helper's or a manager's choice.
 
