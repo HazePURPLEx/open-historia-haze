@@ -3761,7 +3761,7 @@ const SettingsMenu = ({
             alignItems: "stretch",
             justifyContent: "flex-start",
             height: "auto",
-            background: "var(--oh-ui-overlay, rgba(32,32,35,0.63))",
+            background: "var(--oh-ui-overlay, var(--oh-hud-bg-strong))",
             border: "1px solid var(--oh-ui-line, var(--oh-hud-border))",
             boxShadow: "var(--oh-hud-shadow)",
         }}

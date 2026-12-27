@@ -6,7 +6,7 @@ import { lids, lowLashes } from "./lids.js"; import { lining, MORE, OF_LIDS, apa
 import { PeopleSkeleton } from "./skeleton.js";
 import { alongJaw, beardGeometry, beardLength, faceBeard, fitBeard, fitWhole, stubbleOn, tuftsOn, wholeBeard } from "./beard.js";
 import { skinMaterial, HIDES, clothMaterial, eyeMaterial, lashMaterial, hairMaterial, metalMaterial, glassMaterial, hairShadow, clothShadow, shadowMaterials, picture, flat, FABRICS, PATTERNS } from "./materials.js";
-import { glasses, faceOf, earrings } from "./extras.js"; import { edgeOf, tuckedAway, gathered, IN_CODE, METALS, SMALL, made, skullOf, underHat } from "./wear.js";
+import { glasses, faceOf, earrings, clasp } from "./extras.js"; import { edgeOf, tuckedAway, gathered, IN_CODE, METALS, SMALL, made, skullOf, underHat } from "./wear.js";
 import { createPress, pressOn } from "../move/press.js";
 import { aside, atNape, throughNeck } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { slanting, above, easeOut, endAt, hidden, inside, intoBoot, intoSkirt, laidWith, movesWith, pairUp, rims, sharing, skirtLap } from "./layers.js";
 import { unpackSculpt } from "./sculpt.js"; import { between, plainFar, rounded } from "./round.js"; import { Clay, patchOf } from "./clay.js";
@@ -459,6 +459,12 @@ class Person {
     this.extras = []; const { glasses: g, earrings: e } = this.look.wear, at = this.#asMade(), large = this.figure.grown, put = (geo, mat) => { const m = new Mesh(geo.scale(large, large, large), mat); m.castShadow = !mat.transparent; if (mat.transparent) m.renderOrder = 6; /* (after a head of his own, which is painted at 5) */ this.bones.head.add(m); this.extras.push(m); };
     if (g && g !== "none") { const s = glasses({ ...at, face: this.#skinAt() }, g); put(s.frame, g === "round" || g === "aviator" ? metalMaterial("#b89a62", true) : new MeshStandardMaterial({ color: "#1b1512", roughness: .35 })); put(s.lens, glassMaterial(g === "aviator" || g === "shades")); }
     if (e && e !== "none") for (const [geo, way] of earrings(at, e)) put(geo, way === "pearl" ? new MeshStandardMaterial({ color: "#e9e1d3", roughness: .24 }) : metalMaterial(this.#metalOf("earrings"), true));
+    const pin = this.worn.hair?.data.meta.clasp; if (pin && !this.headless) put(clasp({ at: this.#onHair(this.worn.hair, pin).map((v) => v / large), out: pin.out }), metalMaterial(METALS.gold, true));
+  }
+  /** Where a place on the hair as it was made (`at`) is on the head they have, in that head's own space. */
+  #onHair(h, { at }) {
+    const P = h.data.pos, Q = h.mesh.geometry.attributes.position.array, n = 24; h.near ??= Array.from({ length: P.length / 3 }, (_, i) => [Math.hypot(P[i * 3] - at[0], P[i * 3 + 1] - at[1], P[i * 3 + 2] - at[2]), i * 3]).sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]);
+    return this.figure.own.head.map((o, c) => at[c] + h.near.reduce((s, i) => s + Q[i + c] - P[i + c], 0) / n - o);
   }
   #metal(slot, key, g) {
     const f = this.figure, d = g.data, n = d.pos.length / 3, geo = new BufferGeometry(), nor = normals(d.pos, d.I, new Float32Array(n * 3)), tie = g.tie ??= new Tie(f, d.pos, nor, d.meta.tie), sk = g.bones ??= tie.bones(f);

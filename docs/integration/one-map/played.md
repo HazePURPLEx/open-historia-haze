@@ -6,7 +6,7 @@ Claude H, 26 December 2026, `one-map/played`, on `team/map` `25efd7542`. Rise to
 
 **Works, on both looks:** the build (3 minutes, 5.5 GB allowed); old saves open; Atlas and back moves nothing (compared to the dot); the labels, icons and numbers by distance, down to the streets; the list of a number and of "Not on the map yet"; a home put down with a press on the Atlas; the gold edges; Find me, Whole world, Look back and its film; Economy; Turf; Space and back; a war opened from its mark; January's snow.
 
-**Strikes and bombers fly the same over both.** Set going by hand (`?mapFillProbe=1`): in his kind of game the story sends none, only his own shows do.
+**Strikes and bombers fly the same over both.** Set going by hand (with a test switch in the address, taken out since): in his kind of game the story sends none, only his own shows do.
 
 ![Three missiles and two bombers over Syria: Political above, Atlas below](played-strikes.webp)
 

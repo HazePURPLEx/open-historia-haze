@@ -155,18 +155,6 @@ const WAR_ROOM_TROOP_NAME_MIN_ZOOM = 6;
 const WAR_ROOM_ACCENT = "#2bc1f3";
 const NOTHING = ["==", ["get", "what"], "nothing"];
 
-// Opt-in only, with the map's other probe (?mapFillProbe=1, or localStorage
-// oh:mapFillProbe = "1"): lets a test hold the playing at a day of its choice.
-const isFrontProbeEnabled = () => {
-  if (typeof window === "undefined") return false;
-  try {
-    if (new URLSearchParams(window.location.search).get("mapFillProbe") === "1") return true;
-    return window.localStorage?.getItem("oh:mapFillProbe") === "1";
-  } catch {
-    return false;
-  }
-};
-
 // A battlefield's picture: a canvas a few pixels to a cell, and where on the
 // map its four corners lie. The map lays a picture out evenly between its
 // corners as IT measures the world, which is how a battlefield's cells are
@@ -910,48 +898,6 @@ const FrontLayers = () => {
       for (const entry of playRef.current.values()) handOver(entry, Boolean(rafRef.current));
     };
 
-    let probe = null;
-    if (isFrontProbeEnabled()) {
-      probe = {
-        // Holds every battlefield at a day of its run (the last day when none
-        // is given) and draws it.
-        seek: (day) => {
-          stop();
-          for (const entry of playRef.current.values()) {
-            entry.day = Number.isFinite(day) ? Math.max(entry.stage.start, Math.min(entry.stage.end, day)) : entry.stage.end;
-          }
-          paint(true);
-          return [...playRef.current.values()].map((entry) => ({ name: entry.target.view.name, day: entry.day, of: entry.stage.end }));
-        },
-        // Plays every battlefield's run from its beginning.
-        replay: () => {
-          stop();
-          let longest = 0;
-          for (const entry of playRef.current.values()) {
-            entry.start = entry.stage.start;
-            entry.until = entry.stage.end;
-            entry.day = entry.start;
-            longest = Math.max(longest, entry.until - entry.start);
-          }
-          play(longest);
-          return durationRef.current;
-        },
-        state: () => [...playRef.current.values()].map((entry) => ({
-          name: entry.target.view.name,
-          day: entry.day,
-          start: entry.start,
-          until: entry.until,
-          of: entry.stage.end,
-          playing: Boolean(rafRef.current),
-          picture: [entry.picture.canvas.width, entry.picture.canvas.height],
-          painted: entry.picture.player.bounds,
-        })),
-        // Which layer draws the ground, and how much of it was drawn last frame.
-        ground: () => ({ layer: groundLayerRef.current ? FRONT_GROUND_LAYER_ID : null, drawn: groundLayerRef.current?.drawn ?? 0, areas: groundAreasRef.current.map((area) => ({ key: area.key, regions: area.regionIds.length, corners: area.positions.length / 2 })) }),
-      };
-      window.__OH_FRONTS__ = probe;
-    }
-
     const stopSync = startFrontsSync();
     const unsubscribe = subscribeFronts(sync);
     sync();
@@ -967,7 +913,6 @@ const FrontLayers = () => {
       setFrontShownOwners([]);
       unsubscribe();
       stopSync();
-      if (probe && window.__OH_FRONTS__ === probe) delete window.__OH_FRONTS__;
     };
   }, [map]);
 
