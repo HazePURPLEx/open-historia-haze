@@ -19,7 +19,7 @@ import { raidOn, waitsOn, withTaken } from "./raids.js";
 import { aiAt, ledBy } from "./governed.js";
 import { ageOf, withAge } from "./record.js";
 import { roadOn } from "./roads.js";
-import { coloniesOf, doesOf, stageOf, STAGES } from "./standing.js";
+import { coloniesOf, doesOf, stageOf, STAGES, wideOf } from "./standing.js";
 import { regionOfStar, starNamed, starOf } from "./stars.js";
 
 const SUN = "sun", month1 = (date) => `${date.slice(0, -2)}01`, near = (value) => Math.round(value * 10) / 10;
@@ -55,7 +55,7 @@ export const flowOf = (world, colony, date, lines = LINES) => {
     const stage = lineStage(world, line, date), better = DIALS.stage ** stage, does = Object.entries(line.from).reduce((sum, [what, share]) => sum + share * doesOf(colony, what, date), 0) + (line.key === "ships" && gifts.water ? 1 : 0);
     // (Light counts for the Sun's power alone. From fusion on it is the same everywhere, and never less than the light gives.)
     const good = line.stays ? Math.max(rich[line.key] ?? 1, stage ? better : 0) : (rich[line.key] ?? 1) * better * (green ? DIALS.green[line.key] ?? 1 : 1);
-    return [line.key, { made: each * ((line.stays ? DIALS.ownPower : 0) + does * good * ledBy(world, colony.place, line.key)), need: each * (DIALS.needs[line.key]?.[size] ?? 0) * (line.stays && aiAt(world, colony.place) ? 1 + GOVERNOR_DIALS.aiPower / 100 : 1) * uses }];
+    return [line.key, { made: each * wideOf(colony) * ((line.stays ? DIALS.ownPower : 0) + does * good * ledBy(world, colony.place, line.key)), need: each * (DIALS.needs[line.key]?.[size] ?? 0) * (line.stays && aiAt(world, colony.place) ? 1 + GOVERNOR_DIALS.aiPower / 100 : 1) * uses }];
   }));
 };
 const adding = (all) => { const sum = {}; for (const one of all) for (const [key, { made, need }] of Object.entries(one)) { sum[key] ??= { made: 0, need: 0 }; sum[key].made += made; sum[key].need += need; } return sum; };

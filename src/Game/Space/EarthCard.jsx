@@ -8,6 +8,7 @@ import { launchSaves } from "../../runtime/space/launchSite.js";
 import { knows, launchesOn, monthOn, newName, priceOf, satellitesUp, siteOf, sitesFor, WAYS_UP, wayOf, withJob, withSatellites, withSite, withSpaceBusiness, withStoryJob } from "../../runtime/space/program.js";
 import { BasesHere, NewBase } from "./Bases.jsx";
 import { GoYourself } from "./Him.jsx";
+import { Choices } from "./Choices.jsx";
 import { NextUp } from "./NextUp.jsx";
 import { moneySaid } from "./spaceView.js";
 
@@ -35,6 +36,7 @@ export function EarthCard({ world, player, when, said, go, onTree }) {
     <button type="button" className="oh-win-quiet" onClick={() => go({ level: 2, star: "sun", place: "" })}>See what would take you further</button>
   </article>;
   return <>
+    <Choices {...{ world, player, when, said }} onWorld={(place) => go({ place })} />
     <NextUp {...{ world, player, when, go, onTree }} here="orbit" most={2} />
     {first && wayUp}
     <article>

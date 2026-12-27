@@ -208,10 +208,11 @@ export const countriesPart = {
     return step && ask ? (step < ask ? step : ask) : step || ask;
   },
   onDay: (world, date, { from, room }) => {
-    const happened = stepsIn(world, from, date).map(({ country, step, on }) => ({ on, what: "country", id: country, step, says: `${theCountry(country)} ${NEWS[step]}` })), one = nextAsking(addGameDays(date, -1)) === date && room?.(world) > 0 ? asked(world, date) : null;
+    const happened = stepsIn(world, from, date).map(({ country, step, on }) => ({ on, what: "country", id: country, step, says: `${theCountry(country)} ${NEWS[step]}` })), asking = nextAsking(addGameDays(date, -1)) === date;
     // (What he never answered is asked no more after a year.)
-    const old = nextAsking(addGameDays(date, -1)) === date && asksOf(world).some((each) => diffGameDays(each.on, date) >= WAITS);
-    let next = one || old ? put(world, ({ asks }) => ({ asks: [...asks.filter((each) => diffGameDays(each.on, date) < WAITS), ...(one ? [one] : [])] })) : world;
+    const fresh = asking && asksOf(world).some((each) => diffGameDays(each.on, date) >= WAITS) ? put(world, ({ asks }) => ({ asks: asks.filter((each) => diffGameDays(each.on, date) < WAITS) })) : world;
+    const one = asking && room?.(fresh) > 0 ? asked(fresh, date) : null;
+    let next = one ? put(fresh, ({ asks }) => ({ asks: [...asks, one] })) : fresh;
     if (one) happened.push({ on: date, what: "ask", id: one.id, says: askSaid(one) });
     if (happened.length) next = withAge(next, (age) => told(age, ...happened));
     return { world: next, happened };
