@@ -48,8 +48,10 @@ export const OVER = new Set(["fight", "guard", "stand", "help"]);
 const ARMED = new Set(["fight", "guard", "stand"]);
 
 // --- His fleets as they are read ----------------------------------------------------------------------------------------------------------------
+// (A fleet that comes into port has the same ships as before.)
+const ships = new WeakMap(), shipsOf = (raw) => { if (!raw || typeof raw !== "object") return whole(raw); if (!ships.has(raw)) { const made = whole(raw); ships.set(raw, made); ships.set(made, made); } return ships.get(raw); };
 const read = new WeakMap();
-export const fleetOf = (raw) => { if (!read.has(raw)) { const made = { ...raw, name: raw.name || "Fleet", ships: whole(raw.ships), at: raw.at || "earth", order: ORDERS[raw.order?.do] ? raw.order : null, leg: raw.leg?.due && raw.leg?.left ? raw.leg : null }; read.set(raw, made); read.set(made, made); } return read.get(raw); };
+export const fleetOf = (raw) => { if (!read.has(raw)) { const made = { ...raw, name: raw.name || "Fleet", ships: shipsOf(raw.ships), at: raw.at || "earth", order: ORDERS[raw.order?.do] ? raw.order : null, leg: raw.leg?.due && raw.leg?.left ? raw.leg : null }; read.set(raw, made); read.set(made, made); } return read.get(raw); };
 const rows = new WeakMap(), rowsOf = (raw) => { if (!rows.has(raw)) rows.set(raw, raw.map(fleetOf)); return rows.get(raw); };
 export const fleetsOf = (world) => [...rowsOf(ageOf(world).fleets)];
 export const fleetNamed = (world, id) => rowsOf(ageOf(world).fleets).find((one) => one.id === id) || null;

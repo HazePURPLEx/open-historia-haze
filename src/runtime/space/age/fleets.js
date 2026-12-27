@@ -73,6 +73,8 @@ const tradeOf = (world, one, date) => (one.order?.do === "trade" && one.round &&
 const fuelsAt = (world, one) => placeOf(world, one.order?.from) || "earth";
 export const fuelledOf = (world, one, date) => restAt(world, starAt(fuelsAt(world, one)), "ships", date);
 export const burnersOf = (world) => fleetsOf(world).filter((one) => one.order).map((one) => ({ id: one.id, place: fuelsAt(world, one), takes: { ships: SHIP_KEYS.reduce((sum, key) => sum + (one.ships[key] || 0) * SHIPS[key].price, 0) * ECONOMY_DIALS.shipFuel } }));
+// The same in a word, for a sum that goes by it and by nothing else of his ships (kept.js): which star each burns it at, and where his Builders make a world green.
+export const takesFuel = (world, date) => burnersOf(world).map((one) => `${one.id}:${starAt(one.place)}:${one.takes.ships}`).concat(fleetsOf(world).filter((one) => one.ships.builder && one.order?.do === "green").map((one) => { const now = whereIs(one, date); return `${one.id}:${one.ships.builder}:${one.order.to}:${now.state === "flying" ? "" : now.from}`; })).join("|");
 // Where there is something to trade: the Earth, wherever people of his live, and the asteroids once he mines them.
 export const tradePlaces = (world, date) => {
   const { bases } = normalizeSpace(world?.hisSpace), had = new Set(), all = ["earth", ...ageOf(world).colonies.map(({ id }) => id), ...bases.filter((base) => base.place !== "orbit" && baseOn(base, date)).map(({ place }) => place), ...(knows(world, "Asteroid Mines", date) ? ["ceres"] : [])];
@@ -99,7 +101,7 @@ const keepShare = (world, date) => (knows(world, "Robot Crews", date) ? 0.5 : 1)
 // (Fuel made where a fleet goes: a colony with Water at either end of its order saves it a tenth of what it costs to run, and more Water more, up to a third.)
 const waterAt = (world, fleet, date) => { const ends = new Set([fleet.order?.from, fleet.order?.to].map((key) => key && placeOf(world, key)).filter(Boolean)); return ends.size ? withKind(world, "water", date).filter((one) => ends.has(one.place)).reduce((sum, one) => sum + one.does, 0) : 0; };
 export const fuelShare = (world, fleet, date) => Math.max(2 / 3, 1 - 0.1 * waterAt(world, fleet, date));
-export const keepOf = (world, ships, date) => SHIP_KEYS.reduce((sum, key) => sum + (ships?.[key] || 0) * SHIPS[key].keep, 0) * keepShare(world, date);
+export const keepOf = (world, ships, date, share = keepShare(world, date)) => SHIP_KEYS.reduce((sum, key) => sum + (ships?.[key] || 0) * SHIPS[key].keep, 0) * share;
 export const paid = (world, player, amount, text, date) => { const holds = fortuneOf(world, player); return Number.isFinite(holds) && holds !== null && holds < amount ? { problem: `That costs £${count(amount)}, and you have £${count(holds)}.` } : { world: withMoneyOut(world, player, { amount, text, date }).world }; };
 
 // --- On the move -------------------------------------------------------------------------------------------------------------------------------------
@@ -362,9 +364,9 @@ export const fleetPart = {
     const yards = withFinished(now.some((one, n) => one !== were[n]) ? withAge(world, () => ({ fleets: tidied(now) })) : world, day), fleets = withMoved(yards.world, day);
     return { world: fleets.world, happened: [...yards.happened, ...fleets.happened] };
   },
-  month: (world, date) => { const share = shareSold(fleetsOf(world).reduce((sum, one) => sum + tradeOf(world, one, date), 0), "trade") * moreBy(world, "trade", date); return fleetsOf(world).flatMap((one) => [
-    { key: one.id, fleet: one.id, name: `${one.name}: crews and fuel`, amount: -keepOf(world, list(one.joining).reduce((ships, each) => added(ships, each.ships), one.ships), date) * fuelShare(world, one, date) - billOf(world, one, date) },
-    ...(tradeOf(world, one, date) ? [{ key: `${one.id}:made`, fleet: one.id, name: one.name, amount: tradeOf(world, one, date) * share }] : []),
+  month: (world, date) => { const fleets = fleetsOf(world), keep = keepShare(world, date), trades = new Map(fleets.map((one) => [one.id, tradeOf(world, one, date)])), share = shareSold(fleets.reduce((sum, one) => sum + trades.get(one.id), 0), "trade") * moreBy(world, "trade", date); return fleets.flatMap((one) => [
+    { key: one.id, fleet: one.id, name: `${one.name}: crews and fuel`, amount: -keepOf(world, list(one.joining).reduce((ships, each) => added(ships, each.ships), one.ships), date, keep) * fuelShare(world, one, date) - billOf(world, one, date) },
+    ...(trades.get(one.id) ? [{ key: `${one.id}:made`, fleet: one.id, name: one.name, amount: trades.get(one.id) * share }] : []),
   ]); },
   moved: (was, now) => {
     const had = new Map(was.fleets.map((one) => [one.id, one])), has = new Set(now.fleets.map((one) => one.id)), notes = [];

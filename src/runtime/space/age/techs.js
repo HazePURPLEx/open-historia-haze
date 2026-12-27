@@ -99,7 +99,10 @@ const stepNamed = (said) => {
 };
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const BY_NAME = new Map(TREE.map((one) => [fold(one.name), one]));
-export const techNamed = (name) => { const said = fold(name); return BY_NAME.get(said) || stepNamed(said); };
+const lookUp = (name) => { const said = fold(name); return BY_NAME.get(said) || stepNamed(said); };
+// (A long skip asks it tens of thousands of times, of the same few names: so each is looked up once.)
+const asked = new Map(), ASKED_MOST = 2000;
+export const techNamed = (name) => { if (typeof name !== "string") return lookUp(name); let one = asked.get(name); if (one === undefined) { if (asked.size >= ASKED_MOST) asked.clear(); asked.set(name, one = lookUp(name)); } return one; };
 // How many days it takes at plain pace with standard money, and what it costs a year: by its level, on Earth and in space; and a step by its line's last.
 const longer = (tech) => (RESEARCH.takes[tech.line] || 1) * (tech.step ? RESEARCH.stepLonger ** tech.step : 1);
 export const daysOf = (tech) => (tech.side === "earth" ? RESEARCH.earthDays : DAYS)[tech.level - 1] * longer(tech);

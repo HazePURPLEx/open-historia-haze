@@ -56,9 +56,10 @@ export const moodSaid = (one) => (one.left ? "Gone their own way" : MOODS.find((
 export const sizeOf = (world, one) => one.of.reduce((all, key) => (one.kind === "countries" ? { ...all, countries: all.countries + 1 } : one.kind === "company" ? { ...all, places: all.places + 1 } : isRegion(key) ? { ...all, worlds: all.worlds + (regionOf(world, numberOf(key))?.worlds || 0) } : { ...all, people: all.people + (colonyBy(world, key)?.people || 0) }), { people: 0, worlds: 0, countries: 0, places: 0 });
 
 // --- What they bring ------------------------------------------------------------------------------------------------------------------------
-const YEAR = 365.25;
+// (Whole years on their own day of the month, the last there was by a day: a skip stops there, so that the sum is the same however it is cut.)
+const DAY_OF = 20, yearsOf = (from, date) => { const [year, month, day] = date.split("-").map(Number), before = year * 12 + month - (day < DAY_OF ? 1 : 0), [began, since, on] = from.split("-").map(Number); return Math.floor(Math.max(0, before - (began * 12 + since + (on > DAY_OF ? 1 : 0))) / 12); };
 // Pounds a month, by themselves (a company, a group), before what they keep.
-const ownMonth = (one, date) => (one.kind === "company" ? DIAL.companyMonth * Math.min(DIAL.companyMost, 1 + DIAL.companyGrows * Math.floor(Math.max(0, since(one.since, date) || 0) / YEAR)) : one.kind === "countries" ? DIAL.countryMonth * one.of.length : 0);
+const ownMonth = (one, date) => (one.kind === "company" ? DIAL.companyMonth * Math.min(DIAL.companyMost, 1 + DIAL.companyGrows * yearsOf(one.since, date)) : one.kind === "countries" ? DIAL.countryMonth * one.of.length : 0);
 // (What comes of their colonies and regions is paid as that, colony.js and galaxy.js: here it is only added up.)
 const homesMonth = (world, one, date) => one.of.reduce((sum, key) => { if (isRegion(key)) { const row = regionOf(world, numberOf(key)); return sum + (row ? regionBrings(world, row, date) : 0); } const colony = colonyBy(world, key); return sum + (colony ? moneyOf(world, colony, date).makes : 0); }, 0);
 export const monthOfFaction = (world, one, date) => (one.kind === "company" || one.kind === "countries" ? ownMonth(one, date) * bringsNow(one, date) : homesMonth(world, one, date));
@@ -241,7 +242,7 @@ const comingUp = (world, day) => {
 
 // --- Its days (parts.js) -----------------------------------------------------------------------------------------------------------------------------------
 // The twentieth of each month: after what countries ask (the twelfth) and what is told of life up there (the fourteenth).
-const DAY_OF = 20, inMonth = (month) => `${month}-${DAY_OF}`, isTheirDay = (day) => day.endsWith(`-${DAY_OF}`);
+const inMonth = (month) => `${month}-${DAY_OF}`, isTheirDay = (day) => day.endsWith(`-${DAY_OF}`);
 const nextOf = (from) => { const on = inMonth(from.slice(0, -3)); if (on > from) return on; const [year, month] = from.split("-").map(Number); return inMonth(`${String(month === 12 ? year + 1 : year).padStart(4, "0")}-${String((month % 12) + 1).padStart(2, "0")}`); };
 // What is no longer there at all (a colony undone back to a base, a country that is gone) is no longer theirs.
 const stands = (world, one, key) => (one.kind === "company" ? true : one.kind === "countries" ? !dissolved(world, key) : isRegion(key) ? Boolean(ageOf(world).regions[numberOf(key)]) : Boolean(colonyBy(world, key)));

@@ -24,6 +24,7 @@ import { fleetNamed, fleetsOf, withOrder } from "./fleets.js";
 import { regionName } from "./galaxy.js";
 import { giftsOfPerson, governorAt, holderOfPost, MODES, GOALS, overIt, postOf, postsOf, quietSince, rankOf, ruleAt, sectorPost, starPost, withPost, withPosts } from "./governed.js";
 import { BAR_TECHS, canGreen, worldTech } from "./green.js";
+import { byColonies, keptBy } from "./kept.js";
 import { knows } from "./knows.js";
 import { landSaid } from "./lands.js";
 import { LINES } from "./lines.js";
@@ -236,6 +237,8 @@ const supplies = (world, day) => {
   return next;
 };
 const SEASONS = new Set(["01", "04", "07", "10"]);
+// (What they are paid is another only when a post is, or where his people live.)
+const pays = keptBy("governors' pay", byColonies, (world, date) => postsOf(world).filter(({ key, run }) => run && run !== "robots" && hasPost(world, key, date)).map((one) => ({ key: `post:${one.key}`, name: `${holderOfPost(world, one.key).name}, who governs ${postName(world, one.key)}`, amount: -DIALS.pay[rankOf(one.key)] })));
 export const GOVERNORS = Object.freeze({
   key: "governors",
   nextDay: (age, from) => (Object.keys(age.posts).length ? nextMonth(from) : ""),
@@ -252,7 +255,7 @@ export const GOVERNORS = Object.freeze({
     }
     return { world: supplies(next, day), happened };
   },
-  month: (world, date) => postsOf(world).filter(({ key, run }) => run && run !== "robots" && hasPost(world, key, date)).map((one) => ({ key: `post:${one.key}`, name: `${holderOfPost(world, one.key).name}, who governs ${postName(world, one.key)}`, amount: -DIALS.pay[rankOf(one.key)] })),
+  month: (world, date) => pays(world, date),
   // (Loyalty and what was spent come and go by the month and are no news. Who took over by themselves is told on its day.)
   moved: (was, now) => {
     const name = (key) => postName({ hisSpace: { age: now } }, key), said = [];

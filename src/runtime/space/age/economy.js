@@ -10,8 +10,9 @@ import { fortuneOf } from "../../character.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { backedPeople, backedPull } from "./backing.js";
 import { ECONOMY_DIALS as DIALS, GOVERNOR_DIALS, PEOPLE_DIALS } from "./dials.js";
-import { barsOf, giftsAt, greensOf, worksOn } from "./green.js";
+import { barsOf, giftsAt, greensOf, stageOfWorld, worksOn } from "./green.js";
 import { lessBy, moreBy } from "./gains.js";
+import { asKept } from "./kept.js";
 import { knows } from "./knows.js";
 import { goodAt, LINES, richOf } from "./lines.js";
 import { burnersOf } from "./fleets.js";
@@ -19,7 +20,7 @@ import { raidOn, waitsOn, withTaken } from "./raids.js";
 import { aiAt, ledBy } from "./governed.js";
 import { ageOf, withAge } from "./record.js";
 import { roadOn } from "./roads.js";
-import { coloniesOf, doesOf, stageOf, STAGES, wideOf } from "./standing.js";
+import { coloniesOf, doesOf, stageOf, STAGES, standing, wideOf } from "./standing.js";
 import { regionOfStar, starNamed, starOf } from "./stars.js";
 import { growsAt, leftWith, sendsAt } from "./theirs.js";
 
@@ -51,7 +52,17 @@ const riches = new Map(), richHere = (place) => { if (!riches.has(place)) riches
 // --- One colony ------------------------------------------------------------------------------------------------------------------------------------------
 // { <line>: { made, need } }, loads a month. (People who have stopped work keep to themselves what they have to spare; those who have left live by their own,
 // and what they still trade is all there is of them here: theirs.js.)
+// (Asked over and over in a month in which one colony after another is gone through, and only that one is another: so each is kept with what it goes by.)
+const flows = new WeakMap(), starsSince = new WeakMap();
+const firstStar = (world) => { const { colonies } = ageOf(world); if (!starsSince.has(colonies)) starsSince.set(colonies, coloniesOf(world).filter((one) => starOf(one.place)).map(({ since }) => since).sort()[0] || ""); return starsSince.get(colonies); };
 export const flowOf = (world, colony, date, lines = LINES) => {
+  if (lines !== LINES) return flowNow(world, colony, date, lines);
+  const { posts, factions, worlds, regions, tree } = ageOf(world), on = month1(date), star = firstStar(world), left = leftWith(world, colony.id), had = flows.get(colony);
+  const by = [on, standing(colony, date), posts, factions, worlds[colony.place]?.bars ? stageOfWorld(barsOf(world, colony.place)) : null, regions, tree.found, tree.steps, world?.science, Boolean(star) && star <= on, sendsAt(world, colony.id, date), left];
+  if (had && had.by.every((one, n) => one === by[n])) return asKept("a colony's goods", had.of, () => flowNow(world, colony, date, lines));
+  const of = flowNow(world, colony, date, lines); flows.set(colony, { by, of }); return of;
+};
+const flowNow = (world, colony, date, lines) => {
   const size = sizeOf(colony), each = DIALS.sizes[size], rich = (lines === LINES ? richHere(colony.place) : richOf(colony.place, lines) || {}), on = month1(date), gifts = giftsAt(world, colony.place, on), { green } = gifts, sends = sendsAt(world, colony.id, date), left = Boolean(leftWith(world, colony.id)), uses = lessBy(world, "colonyKeep", on);
   return Object.fromEntries(lines.filter((line) => line.from).map((line) => {
     const stage = lineStage(world, line, date), better = DIALS.stage ** stage, does = Object.entries(line.from).reduce((sum, [what, share]) => sum + share * doesOf(colony, what, date), 0) + (line.key === "ships" && gifts.water ? 1 : 0);
@@ -61,16 +72,18 @@ export const flowOf = (world, colony, date, lines = LINES) => {
     return [line.key, left ? { made: line.stays ? 0 : over * sends, need: 0 } : { made: line.stays ? made : made - over * (1 - sends), need }];
   }));
 };
-const adding = (all) => { const sum = {}; for (const one of all) for (const [key, { made, need }] of Object.entries(one)) { sum[key] ??= { made: 0, need: 0 }; sum[key].made += made; sum[key].need += need; } return sum; };
+const adding = (all) => { const sum = {}; for (const one of all) for (const key in one) { const to = (sum[key] ??= { made: 0, need: 0 }); to.made += one[key].made; to.need += one[key].need; } return sum; };
 
 // --- A place, a star, a region ----------------------------------------------------------------------------------------------------------------------------
 const greenId = (place) => `green:${place}`;
 // The same for any of them: a colony's id, a place's key, a star's ("sun" is ours) or a region's number. Null where nothing of his is.
 const isRegion = (key) => /^\d+$/.test(String(key ?? ""));
-const isAt = (key) => ({ id, place }) => id === key || place === key || starAt(place) === key || (isRegion(key) && regionOfStar(starOf(place)) === Number(key));
+const isAt = (key) => { const region = isRegion(key); return ({ id, place }) => id === key || place === key || starAt(place) === key || (region && regionOfStar(starOf(place)) === Number(key)); };
 // What the worlds that are being made green take (green.js) and what his fleets burn (fleets.js), as rows of the same shape: they make nothing.
 // [{ id, place, takes: { <line>: loads a month } }]
 const greens = keptOf((world, date) => greensOf(world, date)), takers = keptOf((world, date) => [...greens(world, date).map((one) => ({ ...one, id: greenId(one.place) })), ...burnersOf(world)]), needing = ({ takes }) => Object.fromEntries(Object.entries(takes).map(([key, need]) => [key, { made: 0, need }]));
+// How far each world has come and what it takes, in a word: for a sum that goes by that, and not by every day it is a little greener.
+export const greenSaid = (world, date) => { const { worlds } = ageOf(world); return JSON.stringify([greens(world, date), Object.keys(worlds).map((place) => worlds[place]?.bars && stageOfWorld(barsOf(world, place)).key)]); };
 export const flowsAt = (world, key, date, lines = LINES) => {
   const all = key ? [...coloniesOf(world, date).filter(isAt(key)).map((one) => flowOf(world, one, date, lines)), ...takers(world, date).filter(isAt(key)).map(needing)] : [];
   return all.length ? adding([Object.fromEntries(lines.filter((line) => line.from).map((line) => [line.key, { made: 0, need: 0 }])), ...all]) : null;
