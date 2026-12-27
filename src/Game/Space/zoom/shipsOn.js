@@ -10,7 +10,7 @@ import { starOf } from "../../../runtime/space/age/stars.js";
 import { drawFleet, inkOf } from "../ships/drawFleet.js";
 import { fewOf, inFormation, seatOn, shareOn, wayOf } from "../ships/formation.js";
 import { daySaid, skyOf } from "../spaceView.js";
-import { clamp, ln, REACH, smooth } from "./levels.js";
+import { clamp, ln, outOf, REACH, smooth } from "./levels.js";
 
 const TAU = Math.PI * 2, INK = "191,197,203", GOLD = "214,165,75", LIT = "#f0cd8b", GATE = "127,223,227", FONT = "Figtree, system-ui, sans-serif";
 // (The ships are seen from as high as the ground is: levels.js SLANT.)
@@ -18,9 +18,6 @@ const UP = 46, ARRIVES = 1.9, LEAVES = 2.4, PLAN = 1.5;
 const hash = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const near = (key) => (key === "orbit" ? "earth" : key);
-// How far from the Sun something so many AU from it is drawn, in light years: the far planets are drawn nearer, or the near ones would be inside the Sun.
-const farOf = (au) => Math.log(1 + au / 0.2), LAST = farOf(41);
-export const outOf = (au) => (REACH * farOf(au)) / LAST;
 
 // --- The sums, for the tests too ------------------------------------------------------------------------------------------------------------------
 // A road over the ground, as a way from 0 to 1: { x, y } in light years. `spot(key)`: where a place or a star is, `sun` the Sun.

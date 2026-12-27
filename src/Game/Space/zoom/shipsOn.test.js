@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { planetAt } from "../../../runtime/space/orbits.js";
 import { NEAR_STARS, REACH, THE_SUN } from "./levels.js";
-import { cut, outOf, roadOver, together } from "./shipsOn.js";
+import { outOf } from "./levels.js";
+import { cut, roadOver, together } from "./shipsOn.js";
 
 const sun = THE_SUN, near = (a, b, by) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < by, `${JSON.stringify(a)} is not at ${JSON.stringify(b)}`);
 const ground = (key, date) => { const at = planetAt(key, date), out = outOf(at.r); return { x: sun.x + out * Math.cos(at.angle), y: sun.y + out * Math.sin(at.angle) }; };

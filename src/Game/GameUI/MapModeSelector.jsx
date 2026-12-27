@@ -12,7 +12,7 @@ import AtlasControl from "../Map/atlas/host/AtlasControl.jsx";
 import { toggleAtlas, useAtlasSession } from "../Map/atlas/host/session.js";
 import { useDockGeometry } from "./hudDock.js";
 import { flyToHim, getWhereHeIs, subscribeWhereHeIs } from "../Map/whereHeIs.js";
-import { firstMode, useFlatMap } from "../PoliticalMap/store.js";
+import { firstMode, flatSpot, useFlatMap } from "../PoliticalMap/store.js";
 import { isSpaceShown, onSpaceShown, openSpace, shutSpace } from "../Space/openSpace.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { asksOf } from "../../runtime/space/age/programmes.js";
@@ -355,7 +355,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
               ground is a press further in. While he stands on one, this is the way back up. */}
           {his && <button
             type="button"
-            onClick={() => openSpace({ place: onMoon ? body : "" })}
+            onClick={() => { if (inSpace) shutSpace(); else openSpace(onMoon ? { place: body } : { rise: flatSpot() || {} }); }}
             title={waits ? `Space: ${waits === 1 ? "something waits" : `${waits} things wait`} for your answer` : "Space: the planets, your satellites and your ships"}
             aria-label={waits ? `Space, ${waits} waiting for your answer` : "Space"}
             aria-pressed={onMoon || inSpace}

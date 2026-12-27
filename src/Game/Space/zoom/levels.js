@@ -13,6 +13,10 @@ export const SLANT = (44 * Math.PI) / 180, HALF_LENS = Math.tan((16 * Math.PI) /
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ln = Math.log, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 // How far round a star its last planet goes, how large a star is, and how far off all of it is seen.
 export const REACH = 0.03, STAR = 0.0017, SYSTEM = 0.104, NEARBY = 34;
+// How far out from the Sun something so many AU from it is drawn: the planets one after another, evenly, so that none is on top of the next, and what is
+// between two of them as far along as it really is.
+const PATHS = [0.387, 0.723, 1, 1.524, 2.77, 5.2, 9.54, 19.2, 30.1, 39.5];
+export const outOf = (au) => { const n = PATHS.findIndex((one) => au < one), rank = n < 0 ? 9 + Math.min(1, Math.log(au / 39.5)) : n === 0 ? au / 0.387 - 1 : n - 1 + Math.log(au / PATHS[n - 1]) / Math.log(PATHS[n] / PATHS[n - 1]); return REACH * (0.17 + 0.83 * (rank / 9)); };
 // How far off a world of size `r` is seen whole, where its ground takes over from its globe, and as near as he comes.
 export const wholeWorld = (r) => r * 7.4, landing = (r) => r * 1.22, lowest = (r) => r * 0.27;
 

@@ -63,6 +63,13 @@ export const offNet = () => { if (onNet() || onGalaxy()) setMapSettingValue(MAP_
 // To the Net, from what is told of it (GameUI/whatChanged.jsx).
 export const goToNet = () => { setMapBody("earth"); setMapSettingValue(MAP_SETTING_KEYS.mapMode, "net"); };
 
+// Between this map and space (Space/SpaceMap.jsx): `flatSpot` is what is in the middle of it, { lng, lat }, and `landOnFlat` brings him down over a place, as
+// near as he was to the globe (`radius`, in the window's pixels). Both do nothing where this map isn't the one behind it.
+let ends = null;
+export const flatSpot = () => ends?.spot() || null;
+export const landOnFlat = (at) => Boolean(ends?.land(at));
+export const onFlatEnds = (its) => { ends = its; return () => { if (ends === its) ends = null; }; };
+
 // Somebody asks for a place, { lng, lat, zoom }, { bounds: [[west, south], [east, north]] } or { province: "<its id>" }, which opens it. True where this map took him there.
 // (From the galaxy he is brought back to the Earth for it.)
 export const flyFlat = (to) => { if (flight || !onGalaxy() || getMapBody() !== "earth") return Boolean(flight?.(to)); showOnFlat(to); return true; };
