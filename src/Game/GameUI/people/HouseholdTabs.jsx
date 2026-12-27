@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from "react";
 import { normalizeHousehold } from "../../../runtime/household.js";
 import { normalizeCharacter } from "../../../runtime/character.js";
-import { ageOn } from "../../../runtime/ages.js";
+import { ageNow } from "../../../runtime/ages.js";
 import { residentsOf } from "../../../runtime/property.js";
 import { Expecting } from "../expecting.jsx";
 import { HomeLife } from "../HomeLife.jsx";
@@ -28,7 +28,7 @@ export function HomeTab({ world, people, date, open }) {
         <div className="pol-line"><span>Lives with you</span><b>{living.length ? living.map((name, at) => <React.Fragment key={name}>{at ? ", " : ""}<Name circle={circle} name={name} /></React.Fragment>) : "Nobody yet"}</b></div>
       </Part>
       <Part title="Family">
-        {family.map((person) => { const age = ageOn(person.born, date); return <div className="pol-line" key={person.id}><span data-no-translate>{person.stage === "wife" ? "Wife" : toYou(person.relationship || person.title || "Family")}</span><b><Name circle={circle} name={person.name} /><em>{person.status === "dead" ? "Passed away" : age}</em></b></div>; })}
+        {family.map((person) => { const age = ageNow(person, date); return <div className="pol-line" key={person.id}><span data-no-translate>{person.stage === "wife" ? "Wife" : toYou(person.relationship || person.title || "Family")}</span><b><Name circle={circle} name={person.name} /><em>{person.status === "dead" ? "Passed away" : age}</em></b></div>; })}
         <div className="pol-line"><span>Children</span><b data-no-translate>{household.children.length || "None"}</b></div>
       </Part>
     </div>

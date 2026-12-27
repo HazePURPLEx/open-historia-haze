@@ -2,7 +2,7 @@
 // Whoever he pressed (docs/integration/the-architect/plan.md): what she is to him, how high and where, all his to say and to change any day;
 // how far he is with her; what he has learned; and once she is his, what she does for him. The game never classes her for him.
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ageOn } from "../../../runtime/ages.js";
+import { ageNow } from "../../../runtime/ages.js";
 import { fileCharacterReply, normalizeCharacter } from "../../../runtime/character.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { diffGameDays, formatGameDateReadable } from "../../../runtime/gameDates.js";
@@ -150,7 +150,7 @@ export function WebWoman({ id, web, win = null, onGone = () => {}, named = true 
   // (Under or over the drawing, on a narrow screen: brought to where he can see it.)
   useEffect(() => { if (globalThis.matchMedia?.("(max-width: 1100px)").matches) box.current?.scrollIntoView({ block: "start" }); }, [id]);
   if (!her) return null;
-  const { card } = her, own = normalizeWeb(world?.web).classes, kind = classOf(world, her.class), gives = kind && her.level ? GIVES[kind.helps] : null, age = ageOn(card.born, date), by = her.by ? womanOf(world, her.by) || homeOne(world, her.by) : null, along = comeAlong(world).filter((one) => one.id !== her.id), brought = womenOf(world).filter((one) => one.by === her.id);
+  const { card } = her, own = normalizeWeb(world?.web).classes, kind = classOf(world, her.class), gives = kind && her.level ? GIVES[kind.helps] : null, age = ageNow(card, date), by = her.by ? womanOf(world, her.by) || homeOne(world, her.by) : null, along = comeAlong(world).filter((one) => one.id !== her.id), brought = womenOf(world).filter((one) => one.by === her.id);
   const set = (what) => write((now) => classed(now, her.id, what));
   return <section className="ohc-card oh-web-her" aria-label={her.name} ref={box}>
     {named && <h3><Link to={{ kind: "person", id: card.id, name: her.name }}>{her.name}</Link></h3>}

@@ -5,7 +5,7 @@
 // it is kept. A page of somebody he hasn't met yet says what he could know, and what he doesn't yet.
 import React, { useMemo, useState } from "react";
 import { affairsOf } from "../../../runtime/affairs.js";
-import { ageOn } from "../../../runtime/ages.js";
+import { ageNow } from "../../../runtime/ages.js";
 import { keepsBedroom } from "../../../runtime/bedroom.js";
 import { ROMANTIC_STAGES, STAGES, atWork, neverMet, saysStage, worksForHim } from "../../../runtime/circle.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
@@ -89,7 +89,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
   const [sure, setSure] = useState(false), [naming, setNaming] = useState(false);
   const { card, name } = one, { busy, locked, home } = people, household = people.household;
   const kept = useMemo(() => personOf(household, name), [household, name]), profile = profileOf(household, name) || {}, record = recordOf(household, name) || one.record;
-  const age = card ? ageOn(card.born, date) : null, young = age !== null && age < 18, works = Boolean(card) && worksForHim(card), alive = !one.gone;
+  const age = card ? ageNow(card, date) : null, young = age !== null && age < 18, works = Boolean(card) && worksForHim(card), alive = !one.gone;
   const stage = card?.stage || one.stage, romance = ["talking", "dating", "girlfriend", "wife"].includes(stage), unmet = one.place === "new";
   const rating = card && canRateLooks(household, name, age ?? NaN) ? Number(profile.attraction) || 0 : 0;
   const together = togetherWith(household, name), lines = personLines(household, kept).map(toYou);

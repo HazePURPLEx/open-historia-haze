@@ -9,7 +9,7 @@ import { techAtWork } from "../../techAtWork.js";
 import { enginesOf, wayOf } from "../program.js";
 import { SPACE_TECHS } from "../places.js";
 import { normalizeTree } from "./knows.js";
-import { COSTS, DAYS } from "./techs.js";
+import { COSTS, DAYS, FIRST, FIRST_LINES, techNamed } from "./techs.js";
 import { ageOf } from "./record.js";
 import { ageTechs, costOf, daysLeft, foundBy, knows, LINES, paceOfLine, TREE, treeOf, standsStill, treePart, withAllLines, withFound, withFunding, withGoal, withResearch, withRest } from "./tree.js";
 
@@ -35,9 +35,9 @@ const going = (world) => treeOf(world).going.filter((one) => !one.rests).map((on
 
 test("the 65 are the plan's own, and hold together", () => {
   const plan = JSON.parse(fs.readFileSync(new URL("../../../../docs/integration/space-age/tree.json", import.meta.url)));
-  assert.equal(TREE.length, 65);
-  assert.deepEqual(TREE.map(({ name, line, level, needs, gives, moves }) => ({ name, branch: line, level, needs: [...needs], gives, moves })), plan);
-  assert.deepEqual([...new Set(TREE.map((one) => one.line))].sort(), [...LINES].sort());
+  assert.equal(FIRST.length, 65);
+  assert.deepEqual(FIRST.map(({ name, line, level, needs, gives, moves }) => ({ name, branch: line, level, needs: [...needs], gives, moves })), plan);
+  assert.deepEqual([...new Set(FIRST.map((one) => one.line))].sort(), [...FIRST_LINES].sort());
   for (const one of TREE) for (const need of one.needs) assert.ok(TREE.find((each) => each.name === need).level <= one.level, `${one.name} needs ${need}`);
   for (const { name } of SPACE_TECHS) assert.ok(TREE.some((one) => one.name === name), name);
 });
@@ -47,10 +47,10 @@ test("the one he is after takes up what it needs, one in each line, lowest level
   const days = daysLeft(start, HIM, "Rocketry", DAY); assert.equal(days, DAYS[0]);
   const { world, rows } = over(start, DAY, addGameDays(DAY, 20000)); assert.deepEqual(rows.map((row) => row.id), ["Rocketry", "Reusable Rockets", "Nuclear Engine", "Lift Engine"]);
   assert.deepEqual([rows[0].on, rows[0].what, rows[0].says], [addGameDays(DAY, days), "found", "You found Rocketry"]); assert.equal(treeOf(world).goal, ""); assert.deepEqual(going(world), []);
-  // Six at once, and never two in a line.
+  // Seven at once (the eighth of space's lines needs somebody to be there), and never two in a line.
   const all = ok(withAllLines(game(), true, when)); assert.equal(going(all).length, 4, "two lines have nothing without a need at first");
   let next = all, most = 0; for (let at = DAY, n = 0; n < 40; n += 1) { const to = addGameDays(at, 60); next = over(next, at, to).world; at = to; const lines = going(next).map((name) => TREE.find((one) => one.name === name).line); assert.equal(new Set(lines).size, lines.length); most = Math.max(most, lines.length); }
-  assert.equal(most, 6);
+  assert.equal(most, 7);
 });
 
 test("a year in one go, in weeks and in 365 comes to the same, a laboratory opening off the Earth among it", () => {
@@ -74,10 +74,11 @@ test("how long it takes is the plan's sum, at his own pace", () => {
     }
     return done;
   };
-  const sums = plan(TREE.map((one) => one.name)), { rows } = over(ok(withAllLines(game(), true, when)), DAY, addGameDays(DAY, 1500000)); assert.equal(rows.length, 65);
-  for (const row of rows) assert.ok(Math.abs(diffGameDays(DAY, row.on) / sums.get(row.id) - 1) < 0.02, `${row.id}: ${diffGameDays(DAY, row.on)} and ${sums.get(row.id)}`);
+  const all = TREE.filter((one) => one.side === "space" && !one.place), found = (world) => over(world, DAY, addGameDays(DAY, 1500000)).rows.filter((row) => !techNamed(row.id).step), sums = plan(all.map((one) => one.name)), rows = found(ok(withAllLines(game(), true, when))); assert.equal(rows.length, 75);
+  // (The far schools and the steps that go on for ever make it a little quicker than the plan's own sum.)
+  for (const row of rows) assert.ok(Math.abs(diffGameDays(DAY, row.on) / sums.get(row.id) - 1) < 0.04, `${row.id}: ${diffGameDays(DAY, row.on)} and ${sums.get(row.id)}`);
   // As he really is, his mind four times as quick and with a good laboratory, the whole of it is some two hundred years, and half that at full funding (dials.js).
-  const him = game({ learning: 4, labs: [{ name: "The Lab", field: "Craft", quality: 50 }] }), years = (world) => diffGameDays(DAY, over(world, DAY, addGameDays(DAY, 1500000)).rows.at(-1).on) / 365.25, plain = years(ok(withAllLines(him, true, when)));
+  const him = game({ learning: 4, labs: [{ name: "The Lab", field: "Craft", quality: 50 }] }), years = (world) => diffGameDays(DAY, found(world).at(-1).on) / 365.25, plain = years(ok(withAllLines(him, true, when)));
   assert.ok(plain > 170 && plain < 230, plain); const quick = years(ok(withAllLines(ok(withFunding(him, "crash")), true, when))); assert.ok(Math.abs(quick - plain / 2) < 2, quick);
 });
 

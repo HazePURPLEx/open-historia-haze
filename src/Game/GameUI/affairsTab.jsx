@@ -28,14 +28,14 @@ const Tag = ({ tone, children }) => (
 const Line = ({ label, value }) => (value ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}><span style={faint}>{label}: </span>{value}</div> : null);
 
 const day = (date) => formatGameDateReadable(date, "D MMM YYYY") || date;
-const ageText = (born, date) => {
-  const age = ageAt(born, date);
+const ageText = (child, date) => {
+  const age = ageAt(child.born, date, child);
   return age === null ? "" : age === 0 ? "under a year" : `${age}`;
 };
 
 export const ChildRow = ({ child, date, fmt }) => (
   <div data-oh-affair-child="" style={{ borderLeft: "2px solid rgba(244,241,234,0.12)", marginTop: "0.25rem", paddingLeft: "0.5rem" }}>
-    <div style={{ fontSize: "0.95rem", fontWeight: 700 }}><span data-no-translate>{child.name || "Not yet named"}</span>{child.born ? <span style={{ ...soft, fontWeight: 400 }}> · born <span data-no-translate>{day(child.born)}</span>{ageText(child.born, date) ? <>, <span data-no-translate>{ageText(child.born, date)}</span></> : null}</span> : null}</div>
+    <div style={{ fontSize: "0.95rem", fontWeight: 700 }}><span data-no-translate>{child.name || "Not yet named"}</span>{child.born ? <span style={{ ...soft, fontWeight: 400 }}> · born <span data-no-translate>{day(child.born)}</span>{ageText(child, date) ? <>, <span data-no-translate>{ageText(child, date)}</span></> : null}</span> : null}</div>
     <div data-no-translate style={soft}>{[child.raisedBy ? `raised by ${child.raisedBy}${child.secret ? " as his own" : ""}` : "", child.secret ? `suspicion ${child.suspicion}/100` : "", child.path ? `heading for ${child.path}` : ""].filter(Boolean).join(" · ")}</div>
   </div>
 );
