@@ -169,7 +169,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const worldFor = (it, l) => (it === "first" ? bestWorld() : typeof it === "string" ? worlds.find((one) => one.place === it && (l !== "ground" || one.solid || one.earth)) || null : worlds.includes(it) ? it : null);
   const step = () => {
     const next = fly[0]; if (!next || next.begun) return; next.begun = true; const was = view(); if (next.star) arrive(next.star);
-    if (next.world !== undefined) { const to = worldFor(next.world, next.l); if (to !== ball) spot = null; ball = to; } if (next.spot) { spot = spotsHere().find((one) => one.id === String(next.spot)) || null; bound = Boolean(spot); }
+    if (next.world !== undefined) { const to = worldFor(next.world, next.l); if (to !== ball) spot = null; ball = to; } if (next.spot !== undefined) { spot = (next.spot && spotsHere().find((one) => one.id === String(next.spot))) || null; bound = Boolean(spot); }
     const c = middle(now.l); drift = { x: was.x - c.x, y: was.y - c.y }; if (next.l !== undefined) aim = next.l === "world" ? ln(wholeWorld((ball || worlds[0]).size)) : next.l === "region" ? ln(landing((ball || worlds[0]).size) * 2) : next.l === "ground" ? Math.max(bottom(), ln(landing((ball || worlds[0]).size) * 0.5)) : next.l;
   };
   const bestWorld = () => worlds.find((one) => one.earth) || worlds.find((one) => one.kind === "green") || worlds.find((one) => one.kind === "sea") || worlds.find((one) => one.solid) || worlds[0];
@@ -177,7 +177,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   // Anywhere, in the game's own words (SpaceMap.jsx, `at`).
   const wayTo = ({ level, region, star: key, place, spot: id }) => {
     const to = key ? starBy(key) : place ? starBy(starOf(place)) : region ? farStar(starsIn(region)[0]) : star, near = level ?? (id ? 0 : place ? 1 : key ? 2 : region ? 4 : 2); if (!to) return null;
-    return { star: to, world: near < 2 ? place || (to.key === star.key && ball) || "first" : null, spot: id || "", l: near === 0 ? "ground" : near === 1 ? (id ? "region" : "world") : near === 2 ? ln(SYSTEM) : near === 3 ? ln(NEARBY) : region ? ln(8200) : dl.whole() };
+    return { star: to, world: near < 2 ? place || (to.key === star.key && ball) || "first" : null, spot: near < 2 ? id || "" : undefined, l: near === 0 ? "ground" : near === 1 ? (id ? "region" : "world") : near === 2 ? ln(SYSTEM) : near === 3 ? ln(NEARBY) : region ? ln(8200) : dl.whole() };
   };
   const to = (at) => { const way = wayTo(at); if (!way) return; if (way.star.key === star.key && way.world === undefined) return; held = null; go(way); if (way.l === dl.whole()) { off.x = off.y = 0; } };
   // The same with no way there: for the first picture.
@@ -281,7 +281,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (event.target.closest?.("[data-own]") && !hand) { pointer = null; return; } const at = whereAt(event); pointer = at; if (!hand) return; const dx = at[0] - hand.at[0], dy = at[1] - hand.at[1]; hand.moved += Math.hypot(dx, dy); if (hand.moved < 4) return; hand.at = at; letGo(); aim = clamp(aim, now.l - 3, now.l + 3);
     const l = now.l, k = HALF_LENS / (H / 2);
     if (ball && l < ln(landing(ball.size) * 1.1)) { if (ground) { const g = ground.own.view; ground.own.look({ yaw: g.yaw - dx * 0.22, tilt: g.tilt + dy * 0.16 }); } }
-    else if (ball && l < ln(ball.size * 14)) { hand.spin = true; bound = false; held = null; if (!ground) spot = null; const turn = 1 / Math.max(60, (ball.size / Math.exp(l)) / k); lon -= dx * turn; tilt = clamp(tilt + dy * turn, -1.2, 1.35); }
+    else if (ball && l < ln(ball.size * 14)) { hand.spin = true; bound = false; held = null; spot = null; const turn = 1 / Math.max(60, (ball.size / Math.exp(l)) / k); lon -= dx * turn; tilt = clamp(tilt + dy * turn, -1.2, 1.35); }
     else if (l < dl.pick) { pan.x = clamp(pan.x - dx * k, -0.5, 0.5); pan.y = clamp(pan.y + (dy * k) / C, -0.5, 0.5); now.x -= dx * k * Math.exp(l); now.y += ((dy * k) / C) * Math.exp(l); }
     else { const far = Math.exp(aim), x = now.x - dx * k * Math.exp(l), y = now.y + ((dy * k) / C) * Math.exp(l), out = Math.hypot(x, y); if (out < 52000) { keep(x, y, aim); now.x = x; now.y = y; } void far; }
   };
