@@ -72,6 +72,7 @@ import {
     getStoredLanguage,
     setStoredChatLanguage,
 } from "../../runtime/i18n.js";
+import { foundSlow } from "../Space/lighter.js";
 import { LABEL_FONT_SUGGESTIONS, MAP_SETTING_KEYS, getMapSetting, getMapSettingDefaultOn, setMapSetting, setMapSettingValue, useMapSetting, useMapSettingDefaultOn, useMapSettingValue, useSystemReducedMotion, usePolityLabelMaxZoom, setPolityLabelMaxZoom } from "../../runtime/mapSettings.js";
 import { POLITY_LABEL_MIN_ZOOM, POLITY_LABEL_MAX_ZOOM, POLITY_LABEL_DEFAULT_MAX_ZOOM, POLITY_LABEL_ZOOM_STEP } from "../../runtime/polityLabelVisibility.js";
 import { SCENARIO_TERRAIN_PAINTED } from "../Map/scenarioTerrain.js";
@@ -2512,6 +2513,26 @@ const PerformanceModeSetting = () => {
     );
 };
 
+// The lighter picture of space for slower computers (Game/Space/lighter.js).
+const LIGHTER_SPACE_CHOICES = [
+    { key: "auto", label: "By itself, where space runs slowly" },
+    { key: "on", label: "Always" },
+    { key: "off", label: "Never" },
+];
+const LighterSpaceSetting = () => {
+    const choice = useMapSettingValue(MAP_SETTING_KEYS.spaceLighter, "auto");
+    return (
+        <div style={fieldGroupStyle}>
+        <label style={labelStyle} htmlFor="game-lighter-space">Lighter picture of space</label>
+        <select id="game-lighter-space" value={choice} onChange={(event) => setMapSettingValue(MAP_SETTING_KEYS.spaceLighter, event.target.value)} style={{ ...inputStyle, cursor: "pointer" }}>
+        {LIGHTER_SPACE_CHOICES.map((entry) => <option key={entry.key} value={entry.key} style={{ color: "black" }}>{entry.label}</option>)}
+        </select>
+        <div style={helperStyle}>For a slower computer: a coarser picture, fewer stars, and worlds that don't turn by themselves.</div>
+        {foundSlow() && <div style={helperStyle}>It's lighter now, because space ran slowly here.</div>}
+        </div>
+    );
+};
+
 // How much of each time skip is about the player's own country (AI/playerFocus.js).
 // Kept with the GAME rather than on this device, unlike its neighbours in this
 // section: a Spotlight war campaign should not decide how the next sandbox game
@@ -3145,6 +3166,7 @@ const SettingsWorkspace = ({
                     }}
                     />
                     {systemReducedMotion && <div style={{ ...helperStyle, marginTop: "-0.6rem", marginBottom: "0.6rem" }}>On, following your system setting for reduced motion.</div>}
+                    <LighterSpaceSetting />
                 </SettingsSection>
                 <PrivacySection
                 discordPresenceOn={mapSettings.discordPresence}
