@@ -8,12 +8,19 @@ import { WOMEN } from "./inPower/people.js";
 import { trulyLives } from "./inPower/leaders.js";
 import { canEditLook, lookFor } from "./lookAlone.js";
 import { sceneGate } from "./sceneGate.js";
+import { BRITISH_DAYS } from "./laterBritain.js";
+import { LATER_VOTES } from "./votesLater.js";
 import { photosFrom, portraitIn } from "./personPhotos.js";
 import { drawable, hereNow } from "./sceneMoves.js";
 import { REAL_ONES } from "./sceneRules.js";
 import { PORTRAIT_SHAPES, PORTRAIT_WARDROBE, freshPortrait, portraitPerson } from "../SceneMaker/js/page/portrait.js";
 import { WARDROBE } from "../SceneMaker/js/people/names.js";
 
+// (Whoever stands in a vote to come is named in leaders.js by hand, as votesLater.js can't be read from there.)
+test("everybody of the later votes is known to live", () => {
+  const names = [...LATER_VOTES.flatMap((row) => [row.from, ...(row.acting || []), ...row.sides.map((side) => side.who)]), ...BRITISH_DAYS.flatMap((day) => [day.leader, day.to])].filter(Boolean);
+  for (const name of names) assert.ok(trulyLives({ politicalActors: { byPolity: { Somewhere: { leader: { name } } } } }, name), name);
+});
 const all = COUNTRIES_WITH_A_CAST.flatMap((country) => castOf(country)), read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 test("who is one: the game's own list of the real ones, by name, and nobody else", () => {
   assert.equal(REAL_POLITICIANS, all.filter((one) => one.real).length); assert.ok(REAL_ONES.includes(`The ${REAL_POLITICIANS} real politicians`), "the rules page says how many");
