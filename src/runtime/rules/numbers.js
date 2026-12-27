@@ -1,0 +1,25 @@
+/*! Open Historia — the numbers the game keeps to, his to change © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The rules that aren't told to the AI but worked out by the code: how many, how often, how long. They stand on the Rules & AI page beside the others
+// (GameUI/BuiltInRules.jsx), and what a scenario makes of one is kept with them (world.builtInRules, builtIn.js), as a number. Deleted, there is no such
+// limit. Left alone, each is what it always was. Pure.
+import { changesOf } from "./builtIn.js";
+
+export const NUMBERS = Object.freeze([
+  { id: "n-asks", usual: 2, text: "At most {n} things a month wait for your answer: requests, offers, crises. The rest is told as news." },
+  { id: "n-steps", usual: 3, text: "About {n} people in your life move a step towards what they want in a month." },
+  { id: "n-left", usual: 35, text: "A bar on your You screen that nothing has built for {n} days loses a point a week, never under where it began." },
+  { id: "n-say", usual: 60, none: 0, text: "A leader does what you ask once your say in their country is {n} of 100, or when they owe you one." },
+  { id: "n-cash", usual: 1, only: true, text: "The black market takes cash only." },
+  { id: "n-projects", usual: 4, text: "A time skip opens at most {n} new projects for the other countries." },
+  { id: "n-projects-each", usual: 3, text: "Each of the other countries has at most {n} projects open at once." },
+  { id: "n-bodies", usual: 2, text: "A time skip founds at most {n} new government bodies by itself." },
+]);
+const MOST = 1000, by = new Map(NUMBERS.map((one) => [one.id, one]));
+export const usualOf = (id) => by.get(id).usual;
+// What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
+export const ruleNumber = (world, id) => {
+  const { usual, none = MOST } = by.get(id), said = world?.builtInRules ? changesOf(world)[id] : undefined;
+  if (said === undefined) return usual;
+  const number = Math.floor(Number(said)); return !said.trim() ? none : Number.isFinite(number) && number >= 0 ? Math.min(MOST, number) : usual;
+};
+export const ruleHolds = (world, id) => !(world?.builtInRules && changesOf(world)[id]?.trim() === "");

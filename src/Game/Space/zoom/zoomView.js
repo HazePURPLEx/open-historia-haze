@@ -27,6 +27,7 @@ import { LOOKS } from "../ground/near.js";
 import { cutLands } from "./cutLands.js";
 import { createLandsOn } from "./landsOn.js";
 import { createShipsOn } from "./shipsOn.js";
+import { RING } from "../works/real/ring.js";
 import { LIGHT, createStars } from "./sky.js";
 
 const AIRLESS = new Set(["mercury", "moon", "ceres", "pluto"]), GIANTS = { jupiter: 17, saturn: 14, uranus: 11, neptune: 11 };
@@ -256,7 +257,9 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     const lines = smooth(ln(1.2), ln(0.2), l) * smooth(ln(0.006), ln(0.03), l), size = ball ? (ball.size / v.far / HALF_LENS) * (H / 2) : 0, close = ball ? smooth(ln(landing(ball.size) * 1.5), ln(landing(ball.size)), l) : 0;
     const to = ball && spotOf(ball), here = to && seenAt(v, W, H, to.x, to.y), detailed = ball?.solid && maps.has(ball.key) ? smooth(12, 34, size) : 0;
     const places = worlds.map((one) => { const at = spotOf(one), seen = smooth(ln(1.1), ln(0.25), l), dx = star.x - at.x, dy = star.y - at.y, d = Math.hypot(dx, dy) || 1, sun = [dx / d * 0.9, (dy / d) * C * 0.9 + 0.18, -(dy / d) * S * 0.9 + 0.85], turned = ball ? 1 - smooth(ln(ball.size * 9), ln(ball.size * 45), l) : 0; [-0.66, 0.36, 0.72].forEach((n, i) => { sun[i] = mix(sun[i], n, turned); }); const long = Math.hypot(...sun); one.lit = sun.map((n) => n / long); return { x: at.x, y: at.y, much: seen * (one === ball || !ball ? 1 : smooth(ln(ball.size * 9), ln(ball.size * 28), l) || (one.of === ball || ball.of === one ? smooth(ln(ball.size * 2.6), ln(ball.size * 6), l) : 0)), sun: one.lit, spin: one === ball ? -lon : day * 0.03 * one.spin + one.turn, near: one === ball || one === target?.world, hidden: one === ball && detailed > 0.995, rings: 1 }; });
-    sky.draw({ view: v, stars: rows, star: { x: star.x, y: star.y, tint: LIGHT[star.look] || LIGHT.yellow, much: Math.max(fire, l < ln(1.6) ? 1 : 0) * (ball ? smooth(ln(ball.size * 9), ln(ball.size * 38), l) : 1), size: 0.0017 * ({ red: 0.62, orange: 0.82, yellow: 1, white: 1.35, dead: 0.4 }[star.look] || 1) }, places, lines, sky: smooth(ln(1500), ln(60), l) });
+    // (The Ring: as large as leaves the first of the worlds outside it.)
+    const large = 0.0017 * ({ red: 0.62, orange: 0.82, yellow: 1, white: 1.35, dead: 0.4 }[star.look] || 1), clear = ball ? smooth(ln(ball.size * 9), ln(ball.size * 38), l) : 1, built = clear > 0.003 ? ships.works(star, { view: v, W, H, seenAt }).map((one) => ({ ...one, much: one.much * clear, seconds: still() ? 0 : day })) : [], found = built.find(({ key }) => key === "ring"), hoop = found && { ...found, size: Math.max(large, (0.76 * Math.min(REACH, ...worlds.map(({ out = REACH }) => out))) / RING.round), fine: look.sharp > 1 };
+    sky.draw({ view: v, stars: rows, hoop, works: built.filter((one) => one !== found), star: { x: star.x, y: star.y, tint: LIGHT[star.look] || LIGHT.yellow, much: Math.max(fire, l < ln(1.6) ? 1 : 0) * clear, size: large }, places, lines, sky: smooth(ln(1500), ln(60), l) });
 
     // The ball he is at, in all its detail.
     ballOn.style.opacity = detailed * (1 - close); if (detailed > 0 && close < 1) {
@@ -295,7 +298,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (still() || (seenOften += 1) % 20 === 0) overIt = covered(); covers = [...overIt, ...ships.covers()]; label(list); mark(v);
     if (ball && l < ln(SYSTEM)) home.place = ball.place;
     const tell = { l, level: ball && l < ln(landing(ball.size) * 1.05) ? 0 : ball && l < ln(wholeWorld(ball.size) * 2.2) ? 1 : l < ln(0.5) ? 2 : l < ln(400) ? 3 : 4, star, world: ball, spot: spot?.id || "", worlds, waiting: Boolean(waits && aim < floor + 0.4), flying: fly.length > 0, region: v.far < 14000 ? regionAt(v.x, v.y) : null, near: Math.hypot(v.x - THE_SUN.x, v.y - THE_SUN.y) < 300, pace: pace.length > 20 ? 1000 / [...pace].sort((a, b) => a - b)[pace.length >> 1] : 0, scale: scaleOf(l) };
-    ships.draw({ view: v, W, H, seenAt, spotOf: whereIs, seconds: still() ? null : day, covered: overIt }); onTell(tell);
+    ships.draw({ view: v, W, H, seenAt, spotOf: whereIs, seconds: still() ? null : day, covered: overIt, sizes: { ring: hoop?.size, star: large } }); onTell(tell);
   };
   // Where a place, a star or a region is in this picture, in light years on the galaxy's map; null where it isn't in it.
   const whereIs = (key) => { if (key === "sun") return THE_SUN; if (/^r\d+$/.test(key)) { const one = REGIONS[key.slice(1) - 1]; return one ? { x: one.x, y: one.y } : null; } const place = key === "earth" ? "orbit" : key, one = worlds.find((it) => it.place === place && !(it.of && it.place !== "moon")); if (one) return { ...spotOf(one), size: one.size }; const away = starOf(place); if (placeAt(place) || place === "orbit") { const its = starBy(away); return its && its.key !== star.key ? its : its ? { x: its.x, y: its.y } : null; } return starBy(key); };

@@ -5,8 +5,8 @@
 //
 // They are written as they were on the first day; later.js says what has moved on since (asOf).
 //
-// Two sorts. A REAL one has only what was public on the first day of the game: an office, a party, a law or a vote they were after.
-// No doings, no secret, nothing private, and nothing to press but what anyone may ask of a politician. An INVENTED one has all of it.
+// Two sorts, and the same page for both (people.js). Of a REAL one only what was public is written: an office, a party, a law or a vote they were
+// after, and days at work (doings.js `office`); no secret and nothing private. `real` is shown nowhere.
 //
 //   { id, name, real, role, party, province, wants, stuck, opening, weight, doings, asks: [{ say, needs }], secret, leans }
 //   party    by the name the country's own record has (or a power bloc's); "" for none
@@ -58,14 +58,14 @@ const EVERY = 14, BEGAN = "2015-12-20";
 const seed = (text) => [...text].reduce((hash, letter) => Math.imul(hash ^ letter.codePointAt(0), 16777619) >>> 0, 2166136261);
 const shuffled = (lines, by) => lines.map((line, index) => [seed(`${by}:${index}:${line}`), line]).sort((a, b) => a[0] - b[0]).map(([, line]) => line);
 const lines = new Map();
-const linesOf = (person) => { if (!lines.has(person.id)) lines.set(person.id, { own: shuffled(person.doings, person.id), trade: shuffled(DOINGS[tradeOf(person.id)], person.id) }); return lines.get(person.id); };
+const linesOf = (person) => { if (!lines.has(person.id)) lines.set(person.id, { own: shuffled(person.doings || [], person.id), trade: shuffled(DOINGS[tradeOf(person.id, person.real)], person.id) }); return lines.get(person.id); };
 const FIRST = 2;
 const doingAt = (person, n) => {
   const { own, trade } = linesOf(person), ownSoFar = (at) => Math.min(own.length, at < FIRST ? at : FIRST + Math.ceil((at - FIRST) / 3)), used = ownSoFar(n);
   return ownSoFar(n + 1) > used ? own[used] : trade[(n - used) % trade.length];
 };
 export const latelyOf = (person, date, most = 3, { voted = [] } = {}) => {
-  if (!person?.doings?.length || !isGameDate(date)) return [];
+  if ((!person?.doings?.length && !person?.real) || !isGameDate(date)) return [];
   const offset = seed(person.id) % EVERY, days = diffGameDays(BEGAN, date) - offset, told = [];
   for (let n = Math.floor(days / EVERY); n >= 0 && told.length < most; n -= 1) told.push({ date: addGameDays(BEGAN, offset + n * EVERY), text: doingAt(person, n) });
   return [...voted.filter((one) => isGameDate(one?.date) && one.date <= date && (diffGameDays(one.date, date) ?? 0) <= EVERY * most), ...told].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, most);

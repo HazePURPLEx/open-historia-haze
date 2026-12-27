@@ -84,7 +84,6 @@ export const SIZES = Object.freeze(["small", "medium", "large"]);
 export const TOLD = Object.freeze({ small: 2, medium: 4, large: 8, huge: 15 });
 export const CHOSE = 1;
 // Left alone this many days, with nothing of his behind it, a bar loses a point a week, and never goes under where he began.
-export const LEFT_ALONE_DAYS = 35;
 export const EASES_A_WEEK = 1;
 // His form eases off by itself: from the very best to nothing in four weeks. At its worst it does nothing at all.
 export const FORM_DAYS = 28;

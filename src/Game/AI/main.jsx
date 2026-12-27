@@ -70,6 +70,7 @@ import { PROJECT_EFFECTS_RULE } from "./projectsDirective.js";
 import { withDifficultyPriority } from "../../runtime/difficulty.js";
 import { withGenerationLimits } from "../../runtime/generationLimits.js";
 import { withSceneRules } from "../../runtime/sceneRules.js";
+import { applyRules, applyToLookups, applyToTalk, rulesOfWorld, withRuleChanges } from "../../runtime/rules/builtIn.js";
 import { guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
 import {
     ADVISOR_ACTION_COMPLETION_MAX_TOKENS,
@@ -3147,11 +3148,12 @@ export async function callAI(systemPrompt, history, opts = {}) {
     // interactive event): together they decide whether an Agent entry answers
     // the call (providerConfig.js entryServesCall).
     const {
-        languageMode = "ui", logLabel = "", __debug: debugMeta = null, __debugSink: debugSink = null, __metricsSink: metricsSink = null, __pinnedModel: pinnedModel = null, lookups = null,
+        languageMode = "ui", logLabel = "", __debug: debugMeta = null, __debugSink: debugSink = null, __metricsSink: metricsSink = null, __pinnedModel: pinnedModel = null, lookups: lookupsAsked = null,
         requestKind = PLAYER_REQUEST, onRequest: observeRequest = null, spender = "", agentKind = "",
         groupDebug = null,
         ...providerOpts
     } = opts;
+    let lookups = lookupsAsked, ruleChangesHere = [];
     // The difficulty's priority line opens every system prompt the game sends
     // about the player's world (runtime/difficulty.js): a time skip, a leader,
     // the advisor, an interactive event, a director. Here, because every call
@@ -3180,12 +3182,21 @@ export async function callAI(systemPrompt, history, opts = {}) {
         if (providerOpts.sharedPrefixEnd != null && Number.isFinite(Number(providerOpts.sharedPrefixEnd))) {
             providerOpts.sharedPrefixEnd = Number(providerOpts.sharedPrefixEnd) + lead;
         }
+        // And the game's own rules as his scenario has them (runtime/rules/builtIn.js): changed or deleted, last of all. None changed, and nothing here runs.
+        const changes = ruleChangesHere = await rulesOfWorld(world);
+        if (changes.length) {
+            history = applyToTalk(history, changes);
+            lookups = applyToLookups(lookups, changes);
+            const his = applyRules({ systemPrompt, staticPrefixEnd: providerOpts.staticPrefixEnd, sharedPrefixEnd: providerOpts.sharedPrefixEnd, tool: providerOpts.tool }, changes);
+            systemPrompt = his.systemPrompt;
+            for (const key of ["staticPrefixEnd", "sharedPrefixEnd", "tool"]) if (providerOpts[key] != null) providerOpts[key] = his[key];
+        }
     } catch {
         // Without the save the call goes out as it was built.
     }
-    const directive = languageMode === "none" ? ""
+    const directive = withRuleChanges(languageMode === "none" ? ""
         : languageMode === "chat" ? chatLanguageDirective()
-        : languageDirective();
+        : languageDirective(), ruleChangesHere);
     if (directive) {
         systemPrompt = `${systemPrompt}\n\n${directive}`;
     }
@@ -5767,6 +5778,9 @@ export async function submitAIBatch({ customId, systemPrompt, history, taskKey, 
         const led = withDifficultyPriority({ systemPrompt: limited.systemPrompt, taskKey, difficulty: savedGame?.difficulty, staticPrefixEnd: limited.staticPrefixEnd });
         systemPrompt = led.systemPrompt;
         staticPrefixEnd = led.staticPrefixEnd;
+        const changes = await rulesOfWorld(world);
+        if (changes.length) ({ systemPrompt, staticPrefixEnd, tool } = applyRules({ systemPrompt, staticPrefixEnd, tool }, changes));
+        history = applyToTalk(history, changes);
     } catch {
         // Without the save the batch goes out as it was built.
     }

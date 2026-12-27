@@ -13,7 +13,7 @@ import { drawFleet, inkOf } from "../ships/drawFleet.js";
 import { fewOf, inFormation, seatOn, shareOn, wayOf } from "../ships/formation.js";
 import { daySaid, skyOf } from "../spaceView.js";
 import { clamp, ln, outOf, REACH, smooth } from "./levels.js";
-import { drawWorks, plannedWork, withLinks, worksDrawn } from "./worksOn.js";
+import { drawWorks, plannedWork, withLinks, worksDrawn, worksNear } from "./worksOn.js";
 
 const TAU = Math.PI * 2, INK = "191,197,203", GOLD = "214,165,75", LIT = "#f0cd8b", GATE = "127,223,227", RED = "224,96,79", FONT = "Figtree, system-ui, sans-serif";
 // (The ships are seen from as high as the ground is: levels.js SLANT.)
@@ -65,7 +65,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
 
   // --- One picture --------------------------------------------------------------------------------------------------------------------------------------
   // `covered`: what lies over the zoom, [[left, top, right, bottom]], so that no name is written under it.
-  const draw = ({ view, W: w, H: h, seenAt, spotOf, seconds = null, covered = [] }) => {
+  const draw = ({ view, W: w, H: h, seenAt, spotOf, seconds = null, covered = [], sizes = {} }) => {
     W = w; H = h; hits = []; words = []; boxes = covered.map((one) => [...one]);
     const next = Math.min(2, globalThis.devicePixelRatio || 1), wide = Math.round(W * next), high = Math.round(H * next); if (canvas.width !== wide || canvas.height !== high) { canvas.width = wide; canvas.height = high; blank = true; } ratio = next;
     if (!blank) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, wide, high); blank = true; }
@@ -95,7 +95,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
     const split = (road, share, one, { before, after, thick = 1.4, dash = [3, 5] }) => { const n = Math.ceil(share * 48), at = road.way(share); line([...road.points.slice(0, n), at], before, thick); line([at, ...road.points.slice(n)], after, Math.max(1, thick - 0.3), dash); };
 
     // --- The great works, and the one he is thinking of.
-    { const plan = plannedWork(), all = plan ? [...works, withLinks(what.world, plan)] : works; if (all.length) for (const { star, ...at } of drawWorks(all, { g, view, seen, spotOf, H, inside, say, seconds, rest })) hits.push({ ...at, what: { star, level: 2 } }); }
+    { const plan = plannedWork(), all = plan ? [...works, withLinks(what.world, plan)] : works; if (all.length) for (const { star, ...at } of drawWorks(all, { g, view, seen, spotOf, H, inside, say, seconds, rest, sizes })) hits.push({ ...at, what: { star, level: 2 } }); }
 
     // --- The gates: with one at the Sun every other is one step from it; without it they are one step from each other.
     const gates = Object.entries(stars).filter(([, one]) => one.gate).map(([key, one]) => { const at = spotOf(key); return at && { key, open: one.gate <= what.date, on: one.gate, x: at.x + REACH * 1.12 * Math.cos(2.45), y: at.y + REACH * 1.12 * Math.sin(2.45), star: at }; }).filter(Boolean), hub = gates.find((one) => one.key === "sun" && one.open) || gates.find((one) => one.open);
@@ -236,6 +236,8 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
       if (sky.fleets.length && !wanted) { wanted = true; void import("../ships/pictures.js").then((all) => all.shipPictures()).then((maker) => { if (!gone) ships = maker; }); }
     },
     draw,
+    // The great works at a star, for sky.js to draw: worksNear's rows.
+    works: ({ key, x, y }, { view, W: w, H: h, seenAt }) => worksNear(works, key, { x, y }, { view, H: h, seen: (p) => seenAt(view, w, h, p.x, p.y) }),
     // What is under the pointer, { fleet } | { fleets } | { craft } | { base }, or null; and a press there, true where it was on something of his.
     at: (x, y) => hitAt(x, y)?.what || null,
     press: (x, y) => { const hit = hitAt(x, y); if (hit) onPick(hit.what); return Boolean(hit); },

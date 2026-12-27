@@ -22,11 +22,12 @@ import { directLawCountries } from "./domesticPoliticsContext.js";
 import { playerIsPerson } from "./groups.js";
 import { STAT_EFFECT_RULE } from "./circle.js";
 import { withThe } from "./withThe.js";
+import { ruleNumber, usualOf } from "./rules/numbers.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 export const INSTITUTION_KINDS = Object.freeze(["charter", "court", "register", "treasury", "foreign office", "legislature", "ministry", "agency", "council", "other"]);
 export const INSTITUTION_STATUSES = Object.freeze(["planned", "active", "suspended", "abolished"]);
 export const GOVERNMENT_MOST = Object.freeze({ institutions: 40, deeds: 30 });
-export const GOVERNMENT_SKIP_ADDS_MOST = 2;
+export const GOVERNMENT_SKIP_ADDS_MOST = usualOf("n-bodies");
 const FIELD_MOST = Object.freeze({ name: 80, head: 80, officials: 600, powers: 1500, needs: 800, rules: 3000, notes: 600 });
 const TEXT_FIELDS = Object.freeze(["head", "officials", "powers", "needs", "rules", "notes"]);
 
@@ -222,7 +223,7 @@ export const withoutGovernmentLines = (reply) => String(reply ?? "").replace(/\r
 // one an event founds by name is added (an add line), at most GOVERNMENT_SKIP_ADDS_MOST a skip. { government, changed, notes }
 const SKIP_FIELDS = Object.freeze(["status", "head", "officials"]);
 // `hand`: one person's (governmentHand): a body of a country he doesn't lead is neither founded nor changed; `refused` says so.
-export const applyGovernmentOps = (government, ops, { date = "", skip = false, polity = "", hand = null } = {}) => {
+export const applyGovernmentOps = (government, ops, { date = "", skip = false, polity = "", hand = null, most = GOVERNMENT_SKIP_ADDS_MOST } = {}) => {
   let g = normalizeGovernment(government);
   const notes = [];
   const refused = [];
@@ -249,7 +250,7 @@ export const applyGovernmentOps = (government, ops, { date = "", skip = false, p
       if (!skip) notes.push(`${oneLine(fields.name, 60)}: not on the cards (an add line makes a new one)`);
       continue;
     }
-    if (!found && skip && added >= GOVERNMENT_SKIP_ADDS_MOST) continue;
+    if (!found && skip && added >= most) continue;
     const next = found ? { ...found } : { name, status: "active", founded: date, deeds: [], ...(country ? { country } : {}) };
     const allowed = skip && found ? SKIP_FIELDS : ["kind", ...TEXT_FIELDS, "status", "founded", "alone"];
     for (const key of allowed) {
@@ -390,7 +391,7 @@ const sentenceNaming = (event, entry, leaders, polity = "") => {
 // `player`: his own name, which leads nothing in the news (ledIn). `hand`: one person's, whose other bodies stand as they are.
 export const settleGovernment = (world, { before = world?.government, lines = [], events = [], date = "", polity = "", player = "", hand = null } = {}) => {
   const ops = readGovernmentLines(list(lines).map(String).join("\n"), { tagged: false });
-  const filed = applyGovernmentOps(world?.government, ops, { date, skip: true, polity, hand });
+  const filed = applyGovernmentOps(world?.government, ops, { date, skip: true, polity, hand, most: ruleNumber(world, "n-bodies") });
   let g = filed.government;
   const was = normalizeGovernment(before).institutions;
   if (!g.institutions.length) return { world, notes: filed.notes, heard: [], quiet: [], founded: [] };

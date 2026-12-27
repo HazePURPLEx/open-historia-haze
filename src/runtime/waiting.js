@@ -11,9 +11,9 @@ import { crisesOf } from "./countrySums.js";
 import { diffGameDays } from "./gameDates.js";
 import { spaceWaiting } from "./space/age/programmes.js";
 import { choicesWaiting } from "./space/age/waits.js";
+import { ruleNumber } from "./rules/numbers.js";
 import { askedLately } from "./wants.js";
 
-export const ASKS_A_MONTH = 2;
 // (A crisis and all it brings are one thing, however many parts of a country are in it.)
 const crisis = (world) => (Array.isArray(world?.countrySums) ? world.countrySums : []).filter(({ country }) => isHome(world, country)).flatMap(({ country }) => {
   const parts = crisesOf(world, country);
@@ -31,6 +31,6 @@ export const waitingFor = (world, { date = "" } = {}) => {
   const seen = new Set();
   return SOURCES.flatMap((source) => source(world, { date })).filter((one) => one?.id && !seen.has(one.id) && seen.add(one.id));
 };
-export const roomToAsk = (world, { date = "" } = {}) => Math.max(0, ASKS_A_MONTH - waitingFor(world, { date }).length);
+export const roomToAsk = (world, { date = "" } = {}) => Math.max(0, ruleNumber(world, "n-asks") - waitingFor(world, { date }).length);
 // The same over a whole skip: two for each month in it, less what already waits as it begins.
-export const roomIn = (world, { from = "", to = "" } = {}) => Math.max(0, ASKS_A_MONTH * Math.max(1, Math.round((diffGameDays(from, to) || 0) / 30)) - waitingFor(world, { date: from }).length);
+export const roomIn = (world, { from = "", to = "" } = {}) => Math.max(0, ruleNumber(world, "n-asks") * Math.max(1, Math.round((diffGameDays(from, to) || 0) / 30)) - waitingFor(world, { date: from }).length);
