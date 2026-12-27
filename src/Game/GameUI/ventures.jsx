@@ -26,6 +26,7 @@ import { BasedAt, selectPremises } from "./companyAccount.jsx";
 import { VentureAbroad } from "./ventureAbroad.jsx";
 import { VentureChoices, VentureSentence } from "./ventureStanding.jsx";
 import { VentureRival } from "./ventureNext.jsx";
+import { wornIdentity } from "../../runtime/character.js";
 import { withFirmBought } from "../../runtime/firmsForSale.js";
 import { polityDisplayName } from "../../runtime/polityNames.js";
 import { withOpenIn, withoutOpenIn } from "../../runtime/ventureAbroad.js";
@@ -458,7 +459,7 @@ const Part = ({ title, at = 9, children }) => <section className="ohc-card" aria
 export const NewVenture = ({ desk, fmt, onDone }) => (
   <>
       <div style={{ ...soft, marginBottom: "0.4rem" }}>Your channels, games, apps, podcasts, music, books, shops and businesses. Once out, each grows by itself and pays whoever owns it. Your work, your staff and what you release make it grow faster, and it never fades for want of them.</div>
-    <VentureForm initial={{ started: desk.date }} others={desk.ventures.filter((one) => one.stage !== "closed").map((one) => one.name)} fmt={fmt} busy={desk.busy} owners={desk.owners} manager={desk.manager} onSave={async (values) => { if (await desk.save(values)) onDone(String(values.name).trim()); }} onCancel={() => onDone("")} />
+    <VentureForm initial={{ started: desk.date, owner: wornIdentity(desk.world?.character)?.name || "" }} others={desk.ventures.filter((one) => one.stage !== "closed").map((one) => one.name)} fmt={fmt} busy={desk.busy} owners={desk.owners} manager={desk.manager} onSave={async (values) => { if (await desk.save(values)) onDone(String(values.name).trim()); }} onCancel={() => onDone("")} />
   </>
 );
 export const VentureEdit = ({ desk, venture, fmt, onDone }) => {

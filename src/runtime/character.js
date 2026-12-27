@@ -693,6 +693,13 @@ export const wornIdentity = (character) => {
   const c = normalizeCharacter(character);
   return c.wearing ? c.identities.find((identity) => identity.id === c.wearing && identity.status !== "burned") || null : null;
 };
+// Whose a business he buys or starts now is ("The Emperor pays and owns it", HazePURPLEx, 2026-12-27): whoever is named, himself where that is
+// him ("him": ""), and where nobody is, the identity he is wearing, whose bank then pays.
+const HIMSELF = /^(him|himself|he|his|his own|me|myself|mine|the player)$/i;
+export const businessOwner = (character, owner = "") => {
+  const said = String(owner ?? "").trim();
+  return HIMSELF.test(said) ? "" : said && !/^(none|-)$/i.test(said) ? said : wornIdentity(character)?.name || "";
+};
 // The identity a record is held by (its heldBy names one of his), or null: then it is the identity's, not his.
 export const holderOf = (character, record) => {
   const held = oneLine(record?.heldBy, 100);
@@ -2548,7 +2555,7 @@ export const wearingBlock = (character) => {
     (() => {
       const c = normalizeCharacter(character);
       const gear = identityHoldings(c, identity).possessions;
-      return `As ${identity.name} he has ${money(identity.fortune)} in that man's bank and ${money(identity.cash)} in cash on him${gear.length ? `, and ${identity.name}'s gear: ${gear.map((item) => `${item.name}${item.wearing ? " (wearing)" : ""}`).join(", ")}` : ""}. What he buys, spends and earns now is ${identity.name}'s: write its lines with no held by (or held by: ${identity.name}), and held by: him only for his own.`;
+      return `As ${identity.name} he has ${money(identity.fortune)} in that man's bank and ${money(identity.cash)} in cash on him${gear.length ? `, and ${identity.name}'s gear: ${gear.map((item) => `${item.name}${item.wearing ? " (wearing)" : ""}`).join(", ")}` : ""}. What he buys, spends and earns now is ${identity.name}'s: write its lines with no held by (or held by: ${identity.name}), and held by: him only for his own. A business he starts or a firm he buys now: owner: ${identity.name}; owner: him only where he pays for it himself.`;
     })(),
   ].join("\n");
 };

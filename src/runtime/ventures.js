@@ -920,7 +920,7 @@ const audienceAfter = (now, said) => {
 // his own Actions this period. A skip's line that names one of them (action: <id>) is his author instruction: its staff
 // and marketing are taken as he gave them, whoever manages it (B-2, 2026-12-21). Any other line is the story's, and a
 // manager's decisions stand over it. `unmanaged`: the ventures before their managers' turn. `ordered` in the answer: what he set so, by venture id.
-export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false, owners = null, controls = {}, mayLaunch = true, orders = [], unmanaged = null } = {}) => {
+export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false, owners = null, controls = {}, mayLaunch = true, orders = [], unmanaged = null, as = "" } = {}) => {
   let v = normalizeVentures(record);
   const ordered = {};
   // `warnings`: a day he gave that is none the game can read, said under the reply. ("In March" had been left out without a word.)
@@ -942,7 +942,8 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
       continue;
     }
     if (!found && (skip || op !== "add")) continue;
-    const base = found || { name: fields.name, started: date, releases: [], history: [] };
+    // (`as`: the identity he is wearing. One he starts as that man is that man's, unless its line says whose it is.)
+    const base = found || { name: fields.name, started: date, releases: [], history: [], ...(as ? { owner: as } : {}) };
     const his = !skip || ownerOf(base, owners) !== "other";
     // A place or a client firm, new or turned into one, starts with its kind's usual pay, staff and wage (usualOf), under
     // whatever the line says.
@@ -1110,10 +1111,10 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
 };
 
 // The Advisor's reply: its [VENTURE] lines filed and taken out. { world, changed, notes, reply }
-export const fileVentureReply = (world, reply, { date = "", mayLaunch = true } = {}) => {
+export const fileVentureReply = (world, reply, { date = "", mayLaunch = true, as = "" } = {}) => {
   const ops = readVentureLines(reply, { tagged: true });
   if (!ops.length) return { world, changed: false, notes: [], warnings: [], reply: String(reply ?? "") };
-  const done = applyVentureOps(world?.ventures, ops, { date, mayLaunch });
+  const done = applyVentureOps(world?.ventures, ops, { date, mayLaunch, as });
   return { world: done.changed ? withNamesFollowed(world, { ...world, ventures: done.ventures }) : world, changed: done.changed, notes: done.notes, warnings: done.warnings, reply: withoutVentureLines(reply) };
 };
 
