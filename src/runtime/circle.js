@@ -21,7 +21,7 @@
 
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
-import { ageNow, ageNumber, ageOn, bornFromAge, normalizeBorn } from "./ages.js";
+import { GROWN, ageNow, ageNumber, ageOn, bornFromAge, childByCard, isAgeless, normalizeBorn } from "./ages.js";
 import { normalizeFigure } from "./firstLook.js";
 import { ADVISOR_WANTS, WANTS_ASKED, WANTS_ROOM, WANTS_TOLD, byLatest, fitting, ownWantText, skipWantsText, wantBits, wantOf, withWantLine } from "./wants.js";
 import { statsAtWork } from "./yourStats.js";
@@ -141,7 +141,11 @@ export const stageSince = (person) => {
 };
 // Whether he commands them: his inner circle and his secret agents, whatever else they are to him.
 export const worksForHim = (person) => person?.group === "circle" || person?.group === "secret";
-const underAge = (person, date) => { const age = ageOn(person?.born, dateOf(date)); return age !== null && age < 18; };
+const underAge = (person, date) => { const age = ageOn(person?.born, dateOf(date)); return childByCard(person) || (age !== null && age < 18); };
+// Whether he knows somebody well enough to know how old they are (marks.js): they are talking, seeing each other, friends or family, or were; they work
+// for him; or he has met them and they get on. Till then he sees Adult, Child or Ageless.
+const TOLD_AGE = new Set(["talking", "dating", "girlfriend", "wife", "ex", "friend", "family"]);
+export const knowsAge = (person) => Boolean(person) && (worksForHim(person) || TOLD_AGE.has(person.stage) || (!neverMet(person) && ["warm", "close"].includes(person.standing)));
 // Whether `stage` may be someone's on `date`: nothing romantic for one known to be under 18.
 export const stageAllowed = (person, stage, date = "") => !ROMANTIC_STAGES.includes(stage) || !underAge(person, date);
 
@@ -169,6 +173,9 @@ export const normalizePerson = (raw) => {
   person.born = normalizeBorn(raw.born);
   // The day they stopped growing older (ages.js ageNow), where he gave them that: only where it is so.
   const stopped = dateOf(raw.stopped); if (stopped) person.stopped = stopped;
+  // Not human and ageless, and whether they are an adult or a child in form and mind (ages.js): facts, only where they are said.
+  if (isAgeless(raw)) Object.assign(person, { human: false, ageless: true });
+  if (GROWN.includes(raw.grown)) person.grown = raw.grown;
   // The country their family is from (his yes, 2026-12-25), for how somebody he has made no look for looks (sceneMoves.js agesIn): only where it is said.
   const origin = oneLine(raw.origin, 60); if (origin) person.origin = origin;
   // How they are described, as choices of his (firstLook.js): for how they are drawn, and never told to the AI.
@@ -265,20 +272,48 @@ export const nameTaken = (circle, person) => {
 
 // --- The panel's own edits ---------------------------------------------------------------------------
 
+const factsOf = (person) => Object.fromEntries(["stopped", "human", "ageless", "grown"].filter((key) => person[key] !== undefined).map((key) => [key, person[key]]));
 export const withPerson = (circle, person) => {
   const c = normalizeCircle(circle);
   const read = normalizePerson(person);
   if (!read) return c;
   // (The day somebody stopped growing older is never set by what is said of them: only ageless.js gives it, and their card keeps it.)
-  const { stopped: _said, ...next } = read;
+  // (Nor is it ever made up here that somebody is ageless, or grown: those facts stay as their card has them, and a new card has none.)
+  const { stopped: _said, human: _human, ageless: _ageless, grown: _grown, ...next } = read;
   // By its id first: a card renamed onto another's name overwrote that one. Such a rename is refused (nameTaken).
   const byId = next.id ? c.people.findIndex((p) => p.id === next.id) : -1;
   if (byId >= 0 && nameTaken(c, next)) return c;
   const at = byId >= 0 ? byId : c.people.findIndex((p) => fold(p.name) === fold(next.name));
-  const people = at < 0 ? [...c.people, next] : c.people.map((p, i) => (i === at ? { ...next, ...(p.stopped ? { stopped: p.stopped } : {}), id: p.id, ...(p.orders !== next.orders ? { ordersPeriods: 0 } : {}) } : p));
+  const people = at < 0 ? [...c.people, next] : c.people.map((p, i) => (i === at ? { ...next, ...factsOf(p), id: p.id, ...(p.orders !== next.orders ? { ordersPeriods: 0 } : {}) } : p));
   // The rest of the circle is kept: its sync marks (people.js) say which cards he removed, and without them a card
   // removed by hand came back from the phone (the Oxford game's "Nan", removed three times, HazePURPLEx, 2026-12-13).
   return normalizeCircle({ ...c, people });
+};
+// Somebody said to be an adult or a child, where no age says it: the one way that fact gets on a card, by his own hand or a line. A child is never made an
+// adult by it; nor is anybody ageless, whose scenario says it or he gives them an age when asked. An adult by this mark alone can still be told to be a child.
+export const withGrown = (circle, name, grown) => {
+  const c = normalizeCircle(circle), person = resolvePerson(c.people, name, { loose: false });
+  if (!person || !GROWN.includes(grown) || person.born || person.grown === grown || (grown === "adult" && (person.grown || isAgeless(person)))) return c;
+  return { ...c, people: c.people.map((one) => (one === person ? { ...one, grown } : one)) };
+};
+// The age of somebody marked a child, written down: under 18 it takes the mark's place, so that they grow up by it. (18 or over it is not theirs.)
+const withChildsAge = (circle, name, born, date) => {
+  const person = resolvePerson(circle.people, name, { loose: false }), age = ageOn(born, date);
+  if (person?.grown !== "child" || isAgeless(person) || age === null || age >= 18) return circle;
+  const { grown: _grown, ...rest } = person;
+  return { ...circle, people: circle.people.map((one) => (one === person ? { ...rest, born: normalizeBorn(born) } : one)) };
+};
+// An age he types on their card. Nobody who is a child there is made 18 or older by it, nor has it rubbed out: { circle, problem }.
+export const withBornTyped = (circle, id, born, date) => {
+  const c = normalizeCircle(circle), person = c.people.find((one) => one.id === id), day = dateOf(date), typed = normalizeBorn(born);
+  if (!person || typed === person.born) return { circle: c, problem: "" };
+  if (underAge(person, day)) {
+    if (!typed && !person.born) return { circle: c, problem: "" };
+    if (typed && !person.born && person.grown !== "child" && (ageOn(typed, day) ?? 99) >= 18) return { circle: c, problem: `What is written on ${person.name}'s card says they are under 18. If that is of somebody else, change those words first.` };
+    if (!typed || (ageOn(typed, day) ?? 99) >= 18) return { circle: c, problem: `${person.name} is a child on their card. They become an adult on their 18th birthday, and not by hand.` };
+    if (person.grown === "child") return { circle: withChildsAge(c, person.name, typed, day), problem: "" };
+  }
+  return { circle: { ...c, people: c.people.map((one) => (one === person ? { ...one, born: typed } : one)) }, problem: "" };
 };
 // Who they are, in one line: their title and role said once where one holds the other ("Junior writer" and "Junior
 // writer at a London culture magazine").
@@ -428,8 +463,12 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
     // Only where their card says nothing yet (B-518): an age that is there is changed on their card, by his own hand, and no line
     // makes somebody older. What his records already say of their age comes before what the line says.
     const born = normalizeBorn(fields.born) || (fields.age !== undefined ? bornFromAge(fields.age, dateOf(date)) : "");
-    if (born && !base.born) next.born = bornFromAge(aged?.(next.name), dateOf(date)) || born;
-    else if (born && ageApart(born, base.born) > 1) notes.push(`${base.name}: how old they are is on their card already, and is changed there`);
+    // (Somebody ageless is given no age by a line. One that says under 18 is written down all the same: nothing gets round that.)
+    const noAge = isAgeless(base) && (ageOn(born, dateOf(date)) ?? 99) > 18;
+    // (Nor is somebody marked a child made any older by one: only an age under 18 is taken, below.)
+    if (born && base.grown === "child" && (ageOn(born, dateOf(date)) ?? 99) >= 18) notes.push(`${base.name} is a child on their card, so that age was left out`);
+    if (born && !base.born && !noAge && base.grown !== "child") next.born = bornFromAge(aged?.(next.name), dateOf(date)) || born;
+    else if (born && base.born && ageApart(born, base.born) > 1) notes.push(`${base.name}: how old they are is on their card already, and is changed there`);
     // Where their family is from: his word or the Advisor's, and from a skip only where the card says nothing yet.
     if (oneLine(fields.origin, 60) && (!skip || !base.origin)) next.origin = fields.origin;
     // What they are to him now: its own field, or how things stand said in one of its words ("relationship: dating").
@@ -449,7 +488,14 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
     if ((next.group === "people") && dateOf(date)) next.lastSeen = dateOf(fields.seen) || dateOf(date);
     // (Everybody new starts out friendly, once his Charm is among the best: yourStats.js. One said to be cold or hostile is as said.)
     if (friendly && !found && ["", "neutral"].includes(next.standing || "")) next.standing = "warm";
-    const after = withPerson(c, next);
+    let after = withPerson(c, next);
+    if (born && base.grown === "child") after = withChildsAge(after, next.name, born, dateOf(date));
+    // An adult or a child, said as a plain fact where their age isn't clear.
+    const grown = fold(fields.grown);
+    if (GROWN.includes(grown)) {
+      after = withGrown(after, next.name, grown);
+      if (grown === "adult" && underAge(base, date)) notes.push(`${base.name} is a child on their card, and stays one till they are 18`);
+    }
     if (JSON.stringify(after) === JSON.stringify(c)) continue;
     c = after;
     if (wanted.asked) places -= 1;
@@ -583,7 +629,8 @@ const personLine = (p, { deeds = 0, date = "", wants = false, owes = false } = {
   const bits = [
     p.title ? `${p.name}, ${p.title}` : p.name,
     p.role,
-    age === null ? "" : `age ${/^-?\d+$/.test(p.born) ? "about " : ""}${age}`,
+    // (A child by their mark is told as one, in the place of the age: the story must know it.)
+    age === null ? (p.grown === "child" && p.status !== "dead" ? "a child" : "") : `age ${/^-?\d+$/.test(p.born) ? "about " : ""}${age}`,
     p.species ? `species: ${p.species}` : "",
     p.powers ? `powers: ${p.powers}` : "",
     p.deal ? `the deal: ${p.deal}` : "",
@@ -653,7 +700,14 @@ const wantersOf = (circle, about = "", room = WANTS_ROOM.skip) => {
 // Their age goes down with them (the owner's yes, 2026-12-27: "is there no way for age of people to be done automatically"), so that he is not asked for
 // it before every scene. A new character's is part of making them up; of anybody else, only what the story shows. The check is not here: sceneGate.js.
 // i18n-ignore: the model's instructions, never shown.
-export const AGE_RULE = "- Their age goes on the add line, always (age: <years>): somebody you bring into the story yourself has one from the start, and of anybody else write what the story says or plainly shows. It is their true age, children and teenagers too, never one chosen so that something can happen. Where it isn't clear, leave it out: the game asks him.";
+// The words that let it say Adult or Child where the years aren't clear: read when they come (withGrown), and asked for only once the owner has seen them.
+export const MARKS_ASKED = false;
+const AGES_ASKED = "- Their age goes on the add line, always (age: <years>): somebody you bring into the story yourself has one from the start, and of anybody else write what the story says or plainly shows. It is their true age, children and teenagers too, never one chosen so that something can happen. Where it isn't clear, leave it out: the game asks him.";
+const MARKS_TOO = "- Their age goes on the add line, always (age: <years>): somebody you bring into the story yourself has one from the start, and of anybody else write what the story says or plainly shows. It is their true age, children and teenagers too, never one chosen so that something can happen. Where the years aren't clear but it is plain which they are, write grown: adult or grown: child instead, just as truly. Where neither is clear, leave both out: the game asks him.";
+export const ageRule = (marks = MARKS_ASKED) => (marks ? MARKS_TOO : AGES_ASKED);
+export const AGE_RULE = ageRule();
+// The same on a skip's own line.
+export const skipAgeField = (marks = MARKS_ASKED) => (marks ? "age: <their true age in years, whatever it is; where only that is plain, grown: <adult or child> instead; neither where it isn't clear>" : "age: <their true age in years, whatever it is; left out where it isn't clear>");
 const ADVISOR_GRAMMAR = [
   "To change the cards, add one line per change at the end of the reply (the game files them and takes them out of what is shown):",
   "[CIRCLE] <add|update|remove> | name: <name> | field: value | field: value",
@@ -767,7 +821,7 @@ export const skipCircleBlock = (whole, { player = "", date = "", from = date, to
     ...(normalizeCircle(circle).people.some((p) => p.group === "secret") ? [`Secret agents: nobody in the world knows they work for ${who}. Their work shows in this period's events only as its results (a leak, a sudden change of heart, an accident, a vote that turns), never credited to him or named as his, unless an event of this period exposes one: then write it, with status: exposed.`] : []),
     ...(normalizeCircle(circle).people.some((p) => p.group === "people") ? [`The people in ${who}'s life carry on with their own lives this period; one who meets him or hears of what he did may think better or worse of him. When an event changes how one of them gets on with him, write: circle update | name: <name> | standing: <hostile, cold, neutral, warm or close> | feels: <why, a few words> | deed: <what happened between them>, and where it is their first meeting, met: <where and how, and the day>. Where an event changes what one of them is to him, add stage: <met, known, talking, dating, friend, or ex where it plainly ended>; never girlfriend or wife, which only ${who} decides. One with a relationship of their own is with that person until an event changes it: then write circle update | name: <name> | partner: <who, and how it stands; none when it ends>.`] : []),
     "When an event has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line, their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, exposed, retired or dead> | deed: <what they did, a few words> | orders: done (only when their orders were carried out or failed for good). Give only the fields that changed.",
-    `When one has ${who} appoint, recruit, summon or create someone by name to serve him, befriend someone, make a secret deal with someone to work for him, or meet someone who will plainly matter in his life (a new boss, a teacher, a neighbour, a rival), add them: circle add | name: <name> | group: <circle, friend, secret or people> | title: <title> | role: <role> | species: <species, if not human> | deal: <for a secret agent, the deal> | where: <where they are, or for people where he knows them from> | standing: <for people, how they get on with him> | origin: <the country their family is from> | age: <their true age in years, whatever it is; left out where it isn't clear>. Only people the events name, and never someone already listed. Never remove anyone.`,
+    `When one has ${who} appoint, recruit, summon or create someone by name to serve him, befriend someone, make a secret deal with someone to work for him, or meet someone who will plainly matter in his life (a new boss, a teacher, a neighbour, a rival), add them: circle add | name: <name> | group: <circle, friend, secret or people> | title: <title> | role: <role> | species: <species, if not human> | deal: <for a secret agent, the deal> | where: <where they are, or for people where he knows them from> | standing: <for people, how they get on with him> | origin: <the country their family is from> | ${skipAgeField()}. Only people the events name, and never someone already listed. Never remove anyone.`,
   ].join("\n");
 };
 

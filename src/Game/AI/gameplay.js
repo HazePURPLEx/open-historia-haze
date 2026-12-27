@@ -403,7 +403,7 @@ import { endsWithHis, normalizeRostra, profileOf, rostraPrivatePromptBlock, thre
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
 import { beatFromAnswer, discretionOf, sceneSnapshotMatches, momentOfBeat, nightByLabel, normalizeScene, paceAsked, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, tookPart, withActsPlayed, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
 import { driveOfScene, groupTurn, groupTurnText, lastEncounterText, nextTurn, outTonight, turnAsPlayed, turnText, withEncounterKept, withoutEncounter, withoutTypedIn } from "../../runtime/sceneDrive.js";
-import { sceneGate } from "../../runtime/sceneGate.js";
+import { saidUnderAge, sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
@@ -15274,7 +15274,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     first ? "" : herWebText(world, author, { date: normalizeString(bundle.game?.gameDate), list: "records" }),
     kept,
   ] : [];
-  const card = author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false, wants: wantsLine(world, author, { date: normalizeString(bundle.game?.gameDate), leader: him }) }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
+  const card = author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false, adult: !saidUnderAge(world, author, normalizeString(bundle.game?.gameDate)), wants: wantsLine(world, author, { date: normalizeString(bundle.game?.gameDate), leader: him }) }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
   // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
   // (Its markers taken off, every section whole: runtime/ruleSections.js.)
   const rules = author ? rulesOfPerson(world, author, "The game's rules for you and his people (they hold over anything else):") : "";
@@ -19513,11 +19513,11 @@ export const runChatActionBatch = async ({
       ...(keepsHousehold(bundle.world)
         ? [
           ...aiParticipants.map((name) => {
-            const record = herRecordBlock(bundle.world.household, name, { date: normalizeString(bundle.game?.gameDate), leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, name), bedroom: false, wants: wantsLine(bundle.world, name, { date: normalizeString(bundle.game?.gameDate), leader: leaderOf(bundle.world, player) }) });
+            const record = herRecordBlock(bundle.world.household, name, { date: normalizeString(bundle.game?.gameDate), leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, name), bedroom: false, adult: !saidUnderAge(bundle.world, name, normalizeString(bundle.game?.gameDate)), wants: wantsLine(bundle.world, name, { date: normalizeString(bundle.game?.gameDate), leader: leaderOf(bundle.world, player) }) });
             return record ? `${record}\nOnly ${name} knows this: the others here do not, and never speak of it unless she tells them.` : "";
           }),
           (() => {
-            const adults = aiParticipants.filter((name) => herBedroomBlock(bundle.world.household, name, { leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, name) }));
+            const adults = aiParticipants.filter((name) => !saidUnderAge(bundle.world, name, normalizeString(bundle.game?.gameDate)) && herBedroomBlock(bundle.world.household, name, { leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, name) }));
             return adults.length ? `${herBedroomBlock(bundle.world.household, adults[0], { leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, adults[0]) })}\nThese rules are for ${adults.join(", ")} alone, and for no one else here.` : "";
           })(),
         ]

@@ -369,6 +369,20 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/sceneGate.js markOf, runtime/marks.js (docs/integration/ages-and-marks/report.md)
+  {
+    id: "2026-12-adult-child-ageless",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Adult, Child or Ageless",
+      items: [
+        "Everybody's page says Adult, Child or Ageless, so you no longer have to find out dates of birth.",
+        "JAX is Ageless: nobody asks how old he is any more.",
+        "Get to know somebody and you learn their real age and birthday.",
+      ],
+    }],
+  },
   // runtime/character.js businessOwner (docs/integration/bugs-outside-space/group-6-firms-children-emperor.md)
   {
     id: "2026-12-the-emperors-firms",

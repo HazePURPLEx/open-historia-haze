@@ -187,6 +187,7 @@ import { SETTING_UP, unfinishedBlock } from "../../runtime/settingUp.js";
 import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, isPrivateChannelChat, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { wantsLine } from "../../runtime/lust.js";
 import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
+import { saidUnderAge } from "../../runtime/sceneGate.js";
 import { besideHimText, highText, theirHighText } from "../../runtime/drugs.js";
 import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, normalizeCharacter, presenceCharacterBlock, readCharacterLines, wornIdentity } from "../../runtime/character.js";
 import { powersLastBlock } from "../../runtime/powersInPlay.js";
@@ -4959,7 +4960,7 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
     // A woman of the household is shown her own record with him, and nobody else's (runtime/household.js).
     // (Never one of his circle, his government's institutions or a cult: runtime/contacts.js channelKindOf. Review, 2026-12-10.)
     const herRecord = speaker && keepsHousehold(worldData) && !channelKindOf(worldData, participantName(speaker))
-      ? herRecordBlock(worldData?.household, participantName(speaker), { date: gameData?.gameDate || "", leader: identity.playerNames[0] || "", loose: isPersonContact(worldData, participantName(speaker)), wants: wantsLine(worldData, participantName(speaker), { date: gameData?.gameDate || "", leader: identity.playerNames[0] || "" }) })
+      ? herRecordBlock(worldData?.household, participantName(speaker), { date: gameData?.gameDate || "", leader: identity.playerNames[0] || "", loose: isPersonContact(worldData, participantName(speaker)), adult: !saidUnderAge(worldData, participantName(speaker), gameData?.gameDate || ""), wants: wantsLine(worldData, participantName(speaker), { date: gameData?.gameDate || "", leader: identity.playerNames[0] || "" }) })
       : "";
     // The player's own person (runtime/character.js): how he looks and what he can do, for every scene.
     const playerInPerson = keepsCharacter(worldData) ? [presenceCharacterBlock(worldData?.character, { player: identity.playerNames[0] || "", date: gameData?.gameDate || "", to: speaker ? participantName(speaker) : "" }),
