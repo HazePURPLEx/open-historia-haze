@@ -65,16 +65,6 @@ const isFlat = (map) => {
   }
 };
 
-const isProbeEnabled = () => {
-  if (typeof window === "undefined") return false;
-  try {
-    if (new URLSearchParams(window.location.search).get("mapFillProbe") === "1") return true;
-    return window.localStorage?.getItem("oh:mapFillProbe") === "1";
-  } catch {
-    return false;
-  }
-};
-
 const StrikeLayers = () => {
   const { current: mapRef } = useMap();
   const map = mapRef?.getMap?.() ?? mapRef ?? null;
@@ -85,8 +75,6 @@ const StrikeLayers = () => {
   // What is being played: [{ plan, begins (ms) }].
   const playingRef = useRef([]);
   const frameRef = useRef(0);
-  // (A moment the clock is stopped at, for looking at one by hand: the probe's.)
-  const heldRef = useRef(null);
   const worldRef = useRef(world);
   const strikesRef = useRef(strikes);
   const layerRef = useRef(null);
@@ -110,7 +98,7 @@ const StrikeLayers = () => {
       }
     };
     const frame = () => {
-      const now = heldRef.current ?? performance.now();
+      const now = performance.now();
       // A formation's own strike (runtime/fronts/beams.js) waits for the battlefields' replay of its turn to end, so
       // that it fires from the counter where the replay leaves it: put off for as long as the replay runs.
       const replayEnds = frontsReplayEndsAt();
@@ -176,7 +164,6 @@ const StrikeLayers = () => {
     if (!always && reduceMotionEnabled()) return [];
     let entries = null;
     const known = () => (entries ??= knownPlaces());
-    heldRef.current = null;
     const now = performance.now();
     const flat = isFlat(map);
     const kmPerPixel = kmPerPixelOf(map);
@@ -280,33 +267,6 @@ const StrikeLayers = () => {
     strikeQueue.played(wanted.map(({ id }) => id));
     if (wanted.length > 0) playRef.current(wanted, { always: true });
   }), []);
-
-  // For looking at it by hand (?mapFillProbe=1, as the fronts have).
-  useEffect(() => {
-    if (!isProbeEnabled()) return undefined;
-    const probe = {
-      // Plays strikes given as records ({ id, weapon, count, down, from: { lng, lat }, to: { lng, lat } }), or the world's own.
-      play: (list) => playRef.current(normalizeStrikes(Array.isArray(list) && list.length > 0 ? list.map((strike, index) => ({ id: `probe-${index}`, owner: "probe", ...strike })) : strikesRef.current), { always: true }),
-      state: () => ({ playing: playingRef.current.map((entry) => ({ id: entry.plan.id, at: Math.round(performance.now() - entry.begins) / 1000, lasts: entry.plan.lasts })), strikes: strikesRef.current.length, drawn: layerRef.current?.drawn ?? 0, layer: Boolean(map?.getLayer?.(STRIKE_LAYER_ID)) }),
-      // Stops the clock with every strike being played at a moment of its own
-      // time, in seconds, for a still picture: whenever the map next draws, that
-      // moment is what it draws. Playing anything starts the clock again.
-      hold: (seconds) => {
-        const now = performance.now();
-        heldRef.current = now;
-        for (const entry of playingRef.current) entry.begins = now - seconds * 1000;
-        cancelAnimationFrame(frameRef.current);
-        try {
-          map.triggerRepaint();
-        } catch { /* the map is gone */ }
-        return playingRef.current.length;
-      },
-    };
-    window.__OH_STRIKES__ = probe;
-    return () => {
-      if (window.__OH_STRIKES__ === probe) delete window.__OH_STRIKES__;
-    };
-  }, [map]);
 
   return null;
 };

@@ -494,7 +494,8 @@ test("the strikes are wired to the map and to the Events panel", () => {
   // Its layer is put back after a change of style, in its place in the order.
   assert.match(layers, /map\.on\("styledata", put\)/);
   assert.match(layers, /enforceMapLayerOrder\(map\)/);
-  assert.match(layers, /window\.__OH_STRIKES__ = probe/);
+  // No debug hook on the page (the owner's rule, 27 December 2026).
+  assert.doesNotMatch(layers, /window\.__OH/);
   // The Events panel: the map goes to where an event's strikes fly as he comes to it, and its card can play them again.
   const panel = read("../GameUI/time.jsx");
   assert.match(panel, /strikeBounds\(strikesOfEvent\(worldStrikesRef\.current, activeVisibleEvent\.id\)\) \?\? deriveEventFocusBounds/);

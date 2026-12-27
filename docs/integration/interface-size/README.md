@@ -63,8 +63,15 @@ No rules of play, hidden switches or new keys.
 
 ## Open
 - Not tried on Windows itself.
-- Not looked at: the scenario designer and the map editor at 80% and 110%.
 - In the desktop app the names on the map shrink and grow with the size, as they always did with Ctrl and -. In a browser they keep theirs.
 - A browser's own zoom can't be read by a page, so there it comes on top; the setting says so.
 - Somebody whose browser has a default letter size other than 16px will now see the parts once written in `px` follow it, as the rest already did.
 - The setting isn't shown on phones and tablets, and does nothing in the Android build.
+
+## Checked by Claude F, 27 December 2026
+Built and opened in Chromium at 1280×720, at 80%, 100% and 110%, in the long test game.
+- **The scenario designer**, all seven pages: right at each size. At 110% its row on the left is a little taller than the window and scrolls.
+- **The map editor:** the letters and buttons followed, but the panel at the side stayed 268 px wide at every size. Mended: it is as wide as the size says, and the map gets the rest (`src/Editor/EditorSidebar.jsx`, `sidebarWidth()`).
+- **In the game**, with the Advisor open: the map, Phone, You, People, Business, Power, Science, Actions, search, the Atlas and Space. Nothing runs out of the window and no button lies on another. The open search box lies over a corner of the Advisor on so narrow a window; it does at 100% too, and did before.
+- The notice and the strings are in.
+- Not tried: Windows itself.

@@ -30,16 +30,6 @@ const PLAY_MS_PER_DAY = 320;
 const PLAY_MS_LEAST = 1400;
 const PLAY_MS_MOST = 10000;
 
-const isProbeEnabled = () => {
-  if (typeof window === "undefined") return false;
-  try {
-    if (new URLSearchParams(window.location.search).get("mapFillProbe") === "1") return true;
-    return window.localStorage?.getItem("oh:mapFillProbe") === "1";
-  } catch {
-    return false;
-  }
-};
-
 const NONE = Object.freeze([]);
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const selectTransports = (world) => (Array.isArray(world?.transports) ? world.transports : NONE);
@@ -122,10 +112,10 @@ const TransportLayers = () => {
 
   // Plays moves ([{ id, from, to, days }]): each carrier goes from where it was
   // drawn to where it is, every one at its own pace over the same days.
-  const play = (moves, { always = false } = {}) => {
+  const play = (moves) => {
     cancelAnimationFrame(frameRef.current);
     shownRef.current = new Map();
-    if (moves.length === 0 || (!always && (reduceMotionEnabled() || (typeof document !== "undefined" && document.hidden)))) {
+    if (moves.length === 0 || reduceMotionEnabled() || (typeof document !== "undefined" && document.hidden)) {
       drawRef.current();
       return 0;
     }
@@ -153,33 +143,14 @@ const TransportLayers = () => {
   });
 
   // A turn that has landed: every carrier that went further is played there.
-  const movedRef = useRef([]);
   useEffect(() => {
     const before = beforeRef.current;
     beforeRef.current = transports;
     // (The first the map sees of a game is drawn as it stands, not played.)
     const moves = before ? transportMoves(before, transports) : [];
-    if (moves.length > 0) movedRef.current = moves;
     playRef.current(moves);
     return () => cancelAnimationFrame(frameRef.current);
   }, [transports]);
-
-  // For looking at it by hand (?mapFillProbe=1, as the fronts have): the last
-  // turn's voyages played again, or failing that every carrier from where it set out.
-  useEffect(() => {
-    if (!isProbeEnabled()) return undefined;
-    const probe = {
-      replay: () => {
-        const moves = movedRef.current.length > 0 ? movedRef.current : transportMoves(null, beforeRef.current ?? []);
-        return { moves, ms: playRef.current(moves, { always: true }) };
-      },
-      state: () => ({ playing: [...shownRef.current], transports: (beforeRef.current ?? []).map(({ id, status, gone, km, medium, owner }) => ({ id, status, gone, km, medium, owner })) }),
-    };
-    window.__OH_TRANSPORTS__ = probe;
-    return () => {
-      if (window.__OH_TRANSPORTS__ === probe) delete window.__OH_TRANSPORTS__;
-    };
-  }, []);
 
   const any = transports.length > 0;
   useEffect(() => {
