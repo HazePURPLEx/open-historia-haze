@@ -8145,6 +8145,7 @@ const resolveRegionControlOps = async (containers, world, { exactRegionIdsOnly =
     renderedRegions,
   });
 
+  let groupsWorld = null;
   for (let index = 0; index < containers.length; index += 1) {
     const targetImpacts = containers[index]?.impacts;
     if (!targetImpacts || typeof targetImpacts !== "object") continue;
@@ -8157,8 +8158,10 @@ const resolveRegionControlOps = async (containers, world, { exactRegionIdsOnly =
 
     // A town a government took back from a side the map does not show
     // (resolveRegionTransfers): the group holding it there, if one is, lets it go.
-    const worldGroups = normalizeWorldState(world);
-    for (const { regionId, group } of normalizeArray(proxyContainers[index]?.impacts?.__groupReleases)) {
+    // (The world is put in order only where there is one: a skip has a dozen events, and mostly none.)
+    const releases = normalizeArray(proxyContainers[index]?.impacts?.__groupReleases);
+    const worldGroups = releases.length ? (groupsWorld ??= normalizeWorldState(world)) : null;
+    for (const { regionId, group } of releases) {
       const holding = normalizeString(worldGroups.groupAreas?.[regionId])
         || Object.keys(worldGroups.groups ?? {}).find((name) => name.toLowerCase() === normalizeString(group).toLowerCase())
         || "";
