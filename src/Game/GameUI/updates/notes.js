@@ -432,6 +432,7 @@ const NEW_UPDATES = [
         "Roll necks end below the chin on women with a whole head.",
         "Two people with whole heads look at each other now: when they talk or stand close their eyes meet, go to the other's lips, and glance away for a moment.",
         "Mouths open now on every whole head, mixed faces too: they talk, laugh and kiss with their lips apart, and their eyes narrow a little in a laugh.",
+        "Patterns on the skin, such as freckles, spots, stripes and scales, run on over the neck and the face of a whole head now, instead of stopping at the neck.",
         "The scene editor stays quick however long you use it, and Surprise me brings somebody new in about half the time.",
         "On a phone, the scene editor's messages stand lower, so they no longer cover the face of whoever you are making.",
       ],
