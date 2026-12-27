@@ -189,6 +189,32 @@ test("restore points travel beside the bundle, not inside it", () => {
   assert.deepEqual(result.afterRestore, result.sent, "and gets them back verbatim");
 });
 
+// Undo in a copy that stood beside its original said "The last turn has no restore point." under a count of six, and its
+// home politics stood still: both still named the original's id.
+test("a game that gets another id here keeps its restore points and its records under that id", () => {
+  const point = { id: "snap-9", round: 9, campaignId: "test-campaign", state: { world: { domesticPolitics: { campaignId: "test-campaign" } } } };
+  const root = buildDataDir({ snapshots: [point] });
+  const result = runStore(root, `
+    const { readFileSync, writeFileSync } = await import("node:fs");
+    const worldPath = process.env.OH_DATA_DIR + "/games/test-campaign/world.json";
+    writeFileSync(worldPath, JSON.stringify({ ...JSON.parse(readFileSync(worldPath, "utf8")), domesticPolitics: { campaignId: "test-campaign", countries: [] } }));
+    const bundle = store.exportGameBundle("test-campaign");
+    const imported = store.importGameBundle(bundle).game.id;
+    store.writeGameSnapshots(imported, store.readGameSnapshots("test-campaign"), { from: bundle.game.id });
+    const copy = store.createGame({ id: "the-copy", seedGameId: "test-campaign" }).game.id;
+    const politics = (id) => store.getGameDetails(id).data.world.domesticPolitics.campaignId;
+    ${report(`{ imported, politics: politics(imported), copy: politics(copy), original: politics("test-campaign"), points: store.readGameSnapshots(imported), kept: store.readGameSnapshots("test-campaign") }`)}
+  `);
+
+  assert.notEqual(result.imported, "test-campaign");
+  assert.equal(result.politics, result.imported);
+  assert.equal(result.points[0].campaignId, result.imported);
+  assert.equal(result.points[0].state.world.domesticPolitics.campaignId, result.imported);
+  assert.equal(result.copy, "the-copy");
+  assert.equal(result.original, "test-campaign");
+  assert.deepEqual(result.kept, [point], "the original keeps its own");
+});
+
 test("a name already in the library gains (imported); a free one does not", () => {
   const root = buildDataDir();
   const result = runStore(root, `
