@@ -53,10 +53,10 @@ export const nobodyYet = (p) => !Object.keys(p?.look || {}).length && !Object.ke
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), apart = (a, b) => { const to = rgb(b); return rgb(a).reduce((sum, v, i) => sum + (v - to[i]) ** 2, 0); };
 /** Where a chosen skin or eye colour goes on a head: the eyes as they are chosen, the skin as the nearest of the shades that look right on it. */
-export const chosenOn = (look, { eyes = "", skin = "" } = {}) => {
-  const head = WHOLE_HEADS.find((h) => h.key === look.head); if (!head || (!eyes && !skin)) return look; const on = { ...look.heads?.[head.key] }, hex = SKINS.find((s) => s.key === skin)?.hex;
-  if (eyes) on.eyes = eyes; if (skin) on.skin = hex && head.skins?.length && familiesWith(skin).includes(head.family) ? [...head.skins].sort((a, b) => apart(a, hex) - apart(b, hex))[0] : skin;
-  return { ...look, heads: { ...look.heads, [head.key]: on } };
+export const chosenOn = (look, { eyes = "", skin = "", beard = null } = {}) => {
+  const head = WHOLE_HEADS.find((h) => h.key === look.head); if (!head || (!eyes && !skin && beard === null)) return look; const on = { ...look.heads?.[head.key] }, hex = SKINS.find((s) => s.key === skin)?.hex;
+  if (beard) on.beard = beard; else if (beard === 0) delete on.beard; if (eyes) on.eyes = eyes; if (skin) on.skin = hex && head.skins?.length && familiesWith(skin).includes(head.family) ? [...head.skins].sort((a, b) => apart(a, hex) - apart(b, hex))[0] : skin;
+  const heads = { ...look.heads, [head.key]: on }; if (!Object.keys(on).length) delete heads[head.key]; return { ...look, heads };
 };
 /** The families of faces that a skin is found in. */
 export const familiesWith = (skin) => FAMILIES.filter((f) => f.skins.includes(skin)).map((f) => f.key);

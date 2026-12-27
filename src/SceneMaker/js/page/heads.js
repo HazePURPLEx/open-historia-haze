@@ -5,8 +5,8 @@ export const headsFor = (heads, who) => (heads || []).filter((h) => h.who === wh
 /** Puts a head on a look. */
 export const putHead = (look, who, key) => { const head = soundHead(who, key); if (head) look.head = head; else delete look.head; return look; };
 /** Does this work on her with that head on? (`head`: its line in WHOLE_HEADS, or null for our own face, on which everything works.)
-    `hair` on a bald one; else what its line says it `does`: face (the face's sliders, but for those in `not`), start (the face to start from), shape (by hand), skin, eyes, makeup. (Hats go on every head.) */
-export const can = (head, what) => !head || (what === "hair" ? Boolean(head.bald) : (head.does || []).includes(what));
+    `hair` on a bald one; else what its line says it `does`: face (the face's sliders, but for those in `not`), start (the face to start from), shape (by hand), skin, eyes, makeup. A `beard` grows on every man's but one made with its own. (Hats go on every head.) */
+export const can = (head, what) => !head || (what === "hair" ? Boolean(head.bald) : what === "beard" ? head.who === "him" && !head.beard : (head.does || []).includes(what));
 export const moves = (head, slider) => !head || slider.group !== "Face" || (can(head, "face") && !(head.not || []).includes(slider.key));
 // What is set on a head is kept by itself, for each of them: look.heads = { hazel: { shape: { noseLength: .4 }, skin, eyes, … } }. What isn't there is as the head was made, and what was
 // set for our own face (shape, look.skin …) is never touched by it.

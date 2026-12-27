@@ -45,3 +45,8 @@ test("nobody else is read from the words of a page", () => {
   const world = { character: him, circle: { people: [{ id: "k", name: "Katya Orlova", born: "1990-01-01", notes: "Six foot, pale grey eyes and long dark blonde hair." }] } }, bare = { ...world, circle: { people: [{ id: "k", name: "Katya Orlova", born: "1990-01-01" }] } }, her = (w) => hereNow({ you: "Nat Bryce", names: ["Katya Orlova"], ageOf: looksHere(w, "Nat Bryce", "2016-01-01") }).her;
   assert.deepEqual(her(world), her(bare));
 });
+test("the beard he chose stands on the head he has, and goes when he is clean-shaven", async () => {
+  const { WHOLE_HEADS } = await import("../SceneMaker/js/people/heads-list.js"), of = (beard, look) => figureOf({ appearance: { beard } }, { look }), key = WHOLE_HEADS.find((h) => h.who === "him" && !h.beard).key, much = (one) => one.look.heads?.[key]?.beard;
+  const [stubble, short, full] = ["stubble", "short", "full"].map((b) => much(of(b, { head: key }))); assert.ok(0 < stubble && stubble < .55 && .55 < short && short < full && full === 1);
+  const bearded = { head: key, heads: { [key]: { beard: 1, eyes: "blue" } } }; assert.deepEqual(of("none", bearded).look.heads, { [key]: { eyes: "blue" } }); assert.equal(much(of("", bearded)), 1); assert.equal(much(of("a goatee", bearded)), 1);
+});

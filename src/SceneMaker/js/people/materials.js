@@ -367,7 +367,8 @@ export const hairMaterial = (strips, bars, first = null) => {
   return m;
 };
 
-export const metalMaterial = (colour, still) => build({ color: colour, roughness: .28, metalness: 1 }, {}, {}, still ? "metal-still" : "metal", { still });
+/** `front`: how much nearer it is drawn than it is, below `cutY` (a necklace that lies over a top: the top is itself drawn nearer than it is). */
+export const metalMaterial = (colour, still) => build({ color: colour, roughness: .28, metalness: 1 }, still ? {} : { vhead: "uniform float front, cutY;", behind: BEHIND("(-front * (1. - smoothstep(cutY - .012, cutY, position.y)))") }, still ? {} : { front: { value: 0 }, cutY: { value: 9 } }, still ? "metal-still" : "metal", { still });
 /** The lens of glasses. Clear glass only adds what it mirrors to what is seen through it, so it never darkens it. */
 export const glassMaterial = (dark) => new MeshStandardMaterial(dark ? { color: "#0d0c0b", roughness: .12, metalness: 0, transparent: true, opacity: .88, depthWrite: false } : { color: "#000000", roughness: .06, metalness: 0, transparent: true, opacity: .45, blending: AdditiveBlending, depthWrite: false });
 

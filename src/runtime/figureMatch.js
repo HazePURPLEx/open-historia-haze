@@ -12,8 +12,9 @@ import { agesIn, hereNow } from "./sceneMoves.js";
 
 const TALL = SHAPES.find((one) => one.key === "height" && one.who === "him");
 export const FIGURE_HEIGHT = Object.freeze({ min: TALL.min, max: TALL.max });
-// (The maker's own sliders, -1 to 1; abs from 0.)
+// (The maker's own sliders, -1 to 1; abs and the beard from 0.)
 const ABS = { soft: 0, some: 0.3, defined: 0.65, very: 1 };
+const BEARD = { none: 0, stubble: 0.45, short: 0.62, full: 1 };
 const known = (field, value) => CHOICES[field].some((one) => one.key === value);
 
 // { shape, look } with what he has set on it. A word of the story's own that the maker has no such thing for is passed over.
@@ -23,12 +24,11 @@ export const figureOf = (character, { shape = {}, look = {} } = {}) => {
   Object.assign(nextShape, BUILD_SHAPES.him[a.build] || {});
   if (a.defined in ABS) nextShape.abs = ABS[a.defined];
   for (const field of ["eyes", "hair", "hairColour", "skin"]) if (a[field] && known(field, a[field])) nextLook[field] = a[field];
-  // (With one of his whole heads on, his eyes and skin are the head's, so what he chose goes there too.)
-  return { shape: nextShape, look: chosenOn(nextLook, { eyes: known("eyes", a.eyes) ? a.eyes : "", skin: known("skin", a.skin) ? a.skin : "" }) };
+  // (With one of his whole heads on, his eyes, skin and beard are the head's, so what he chose goes there too.)
+  return { shape: nextShape, look: chosenOn(nextLook, { eyes: known("eyes", a.eyes) ? a.eyes : "", skin: known("skin", a.skin) ? a.skin : "", beard: BEARD[a.beard] ?? null }) };
 };
 // Him as he begins where he has made nobody of himself: as Body and looks says, and the rest as his name gives it. The same man in the editor and in a scene.
 // He begins with one of the whole heads, as everybody does: of a family that has the skin, eyes and hair he chose, where he chose any.
-// (A beard chosen there can't be seen on these heads yet.)
 export const himAsSaid = (character, name, date = "") => { const { skin = "", eyes = "", hairColour = "" } = appearanceOf(character), among = skin || eyes || hairColour ? familiesLike({ skin, eyes, hairColour }) : [], family = among.length ? familyOf("him", name, { among }) : ""; return figureOf(character, newcomer("him", name, { age: ageOn(character?.born, date), family })); };
 // agesIn (sceneMoves.js) with him in it: `him()`, his look where he has made none.
 export const looksHere = (world, you, date) => Object.assign(agesIn(world, date), { him: () => (you && world?.character ? himAsSaid(world.character, you, date) : null) });
