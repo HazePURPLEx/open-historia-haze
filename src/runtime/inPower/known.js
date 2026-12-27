@@ -15,13 +15,14 @@ import { HIS, womenOf } from "../theWeb.js";
 import { openVotes, votesOf } from "../votes.js";
 import { wantOf } from "../wants.js";
 import { castOf, latelyOf } from "./index.js";
+import { realLeader } from "./leaders.js";
+import { NO_VOTES, OPEN } from "./people.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLowerCase();
 const nameOf = (person) => clean(person?.name || (typeof person === "string" ? person : ""));
 const GONE = new Set(["dead", "retired"]);
-const MEET = [{ say: "Ask for a meeting", needs: "" }];
 
 // --- His own people in office ---------------------------------------------------------------------------------------------------------------
 // By their post, as high as those above are counted who hold the like of it: whoever leads the country, whoever heads its state or its government
@@ -51,7 +52,7 @@ const standsText = (card, his, owes) => (his ? "Yours" : owes ? "Owes you" : STA
 
 // [{ id, name, real, role, party, colour, province, weight, wants, soFar, stuck, opening, stands, met, his, owes, asks: [{ say, needs, open }],
 //    lately: [{ date, text }], leans: [{ vote, side }], card }], whoever counts for most first. `card`: the id of his own card of them.
-export const peopleInPower = (world, country, { date = "", beats = [] } = {}) => {
+export const peopleInPower = (world, country, { date = "", beats = [], player = "" } = {}) => {
   const profile = getPoliticalProfile(world, country), parties = list(profile?.parties), government = profile?.government || {}, leader = leaderOf(world, country);
   const cards = normalizeCircle(world?.circle).people, cardOf = (name) => cards.find((card) => samePerson(card.name, name)) || null;
   const votes = openVotes(world, { date, beats }), title = fold(leader.title) || "prime minister";
@@ -76,7 +77,9 @@ export const peopleInPower = (world, country, { date = "", beats = [] } = {}) =>
   // Those the record names that nobody has written up: who leads it and who heads the state, with what the country itself is after.
   const written = [[leader.name, leader.title || "Leader", ruling[0]?.name || "", list(profile?.goals)[0], list(profile?.domesticPressures)[0]], [nameOf(government.headOfState), "Head of state", "", "", ""]]
     .filter(([name], at, all) => name && !has(name) && all.findIndex(([other]) => samePerson(other, name)) === at)
-    .map(([name, role, party, wants, stuck]) => ({ id: `record:${fold(name).replace(/[^\p{L}\p{N}]+/gu, "-")}`, name, real: true, role, party, province: "", weight: role === "Head of state" ? 2 : 5, wants: clean(wants), stuck: clean(stuck), opening: "", doings: [], asks: MEET, leans: {} }));
+    .map(([name, role, party, wants, stuck]) => ({ id: `record:${fold(name).replace(/[^\p{L}\p{N}]+/gu, "-")}`, name, real: true, role, party, province: "", weight: role === "Head of state" ? 2 : 5, wants: clean(wants), stuck: clean(stuck), opening: "", doings: [], asks: fold(name) === fold(country) ? NO_VOTES.slice(0, 1) : parties.length > 1 && role !== "Head of state" ? OPEN : NO_VOTES, leans: {} }));
+  // (He may lead it himself, or somebody of his own: what they do is in his game, and none of it is made up here.)
+  const himself = (name) => Boolean(clean(player)) && samePerson(name, player);
   return [...written, ...cast].filter((one) => !died.some((name) => samePerson(name, one.name))).flatMap((one) => {
     const card = cardOf(one.name), { wants, soFar, owes } = card ? wantOf(card) : {};
     if (card && GONE.has(card.status)) return [];
@@ -86,7 +89,7 @@ export const peopleInPower = (world, country, { date = "", beats = [] } = {}) =>
       wants: wants || one.wants, soFar: soFar || "", stuck: wants && wants !== one.wants ? "" : one.stuck, opening: card ? "" : one.opening, stands: card ? standsText(card, his, owes) : "",
       met: Boolean(card), his, owes: owes || "", card: card?.id || "",
       asks: list(one.asks).map(({ say, needs }) => ({ say, needs, open: !needs || his || (needs === "owes" && Boolean(owes)) })),
-      lately: latelyOf(one, date, 3, { voted: votedOf(one) }), leans: votes.filter((vote) => vote.country === country && one.leans?.[vote.id]).map((vote) => ({ vote: vote.name, side: one.leans[vote.id] })),
+      lately: written.includes(one) && (himself(one.name) || (card && !realLeader(world, one.name))) ? [] : latelyOf(one, date, 3, { voted: votedOf(one) }), leans: votes.filter((vote) => vote.country === country && one.leans?.[vote.id]).map((vote) => ({ vote: vote.name, side: one.leans[vote.id] })),
     }];
   }).sort((a, b) => b.weight - a.weight);
 };

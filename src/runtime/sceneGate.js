@@ -8,6 +8,7 @@
 
 import { ageNumber, ageOn, childByCard, isAgeless, normalizeBorn } from "./ages.js";
 import { findPerson, kinOf } from "./circle.js";
+import { trulyLives } from "./inPower/leaders.js";
 import { adultByRecords, inShape, normalizeHousehold } from "./household.js";
 import { isGameDate } from "./gameDates.js";
 import { keepsPerson } from "./person.js";
@@ -77,8 +78,8 @@ const isFamily = (household, card, name, same) => {
 };
 // { ok, problem, needsAge: [names] } for a scene with `names` on `date`. `problem`: why there is none, for him to read;
 // `needsAge`: those whose age is on no record, where that is all that is missing. `ageOnly`: their age and nothing else (a lunch
-// with his mother asks it too), unless `family` says that they may be nobody of his family either. Who is real is never guessed at here: a name
-// can't say it. That rule is written in words, on the Rules & AI page and to the AI (bedroom.js FIXED_RULE; HazePURPLEx, 2026-12-25).
+// with his mother asks it too), unless `family` says that they may be nobody of his family either, nor a real person: by the game's
+// own lists (inPower/leaders.js trulyLives) and no guess, as the fixed line on the Rules & AI page says (sceneRules.js).
 export const sceneGate = (world, names, { date = "", ageOnly = false, family = !ageOnly } = {}) => {
   const no = (problem) => ({ ok: false, problem, needsAge: [] });
   const wanted = [...new Set(list(names).map(clean).filter(Boolean))];
@@ -92,6 +93,7 @@ export const sceneGate = (world, names, { date = "", ageOnly = false, family = !
   const household = inShape(world?.household);
   const needsAge = [];
   for (const name of wanted) {
+    if (family && trulyLives(world, name)) return no(`${name} can't be in an intimate scene.`);
     const card = findPerson(world?.circle, name, { loose: false });
     const known = clean(card?.name) || name;
     if (!ageOnly && card && household.personal?.some(r => r.id === card.id && r.paused)) return no(known + " has declined.");

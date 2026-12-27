@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { COUNTRIES_WITH_A_CAST, REAL_POLITICIANS, castOf, realPolitician } from "./inPower/index.js";
 import { WOMEN } from "./inPower/people.js";
-import { canEditLook } from "./lookAlone.js";
+import { trulyLives } from "./inPower/leaders.js";
+import { canEditLook, lookFor } from "./lookAlone.js";
+import { sceneGate } from "./sceneGate.js";
 import { photosFrom, portraitIn } from "./personPhotos.js";
 import { drawable, hereNow } from "./sceneMoves.js";
 import { REAL_ONES } from "./sceneRules.js";
@@ -47,7 +49,16 @@ test("the portrait is their face; the newest of it and a photo is shown, and tak
   assert.equal(now([]), A); assert.equal(now([{ name: "David Cameron", at: 9, picture: B }]), B); assert.equal(now([{ name: "David Cameron", at: 2, picture: B }]), A); assert.equal(now([{ name: "David Cameron", at: 9, picture: "" }]), "");
   assert.ok(photosFrom([], [], [drawn]).cards.has("david cameron")); assert.equal(portraitIn([drawn], "david cameron").look.hair, "short"); assert.equal(portraitIn(null, "x"), null); assert.equal(portraitIn([{ name: "x", what: "{" }], "x"), null);
 });
-test("in Power: a portrait for the listed ones, the editor for the invented ones, and nothing to press for whoever only the record names", () => {
-  const tab = read("../Game/GameUI/power/PoliticiansTab.jsx"); assert.match(tab, /look = \(born && world\) \|\| realPolitician\(person\.name\) \?/); assert.match(tab, /\{look\?\.shown && <EditLook/); assert.doesNotMatch(tab, /person\.real && <EditLook/);
+test("wherever anybody in power is met: the same press, a portrait for whoever truly lives or only the record names, the whole editor for the invented ones", () => {
+  const tab = read("../Game/GameUI/power/PoliticiansTab.jsx"); assert.match(tab, /lookFor\(world, person\.name, date\)/); assert.match(tab, /\{look\?\.shown && <EditLook/); assert.doesNotMatch(tab, /person\.real && <EditLook/);
   assert.equal(realPolitician("Queen Elizabeth II"), null);
+  const office = (leader, state) => ({ politicalSystem: "Parliamentary", leader: { name: leader }, government: { headOfGovernment: { name: leader, title: "Prime Minister" }, headOfState: { name: state } } });
+  const world = { character: { born: "1997-03-19" }, circle: { people: [{ id: "p1", name: "Mark Phillips", born: "1990-01-01" }, { id: "p2", name: "Denise Okafor" }] }, politicalActors: { byPolity: { Canada: office("Justin Trudeau", "Queen Elizabeth II"), Ruritania: office("Ada Holm", "Ada Holm") } } }, day = "2016-03-04";
+  for (const [name, country] of [["Justin Trudeau", "Canada"], ["Queen Elizabeth II", "Canada"], ["Ada Holm", "Ruritania"]]) { const look = lookFor(world, name, day); assert.deepEqual([look.shown, look.ready, look.portrait?.country], [true, true, country], name); }
+  assert.ok(trulyLives(world, "Justin Trudeau")); assert.equal(trulyLives(world, "Ada Holm"), null, "one the story made up"); assert.equal(trulyLives(world, "Mark Phillips"), null, "a friend with a leader's name, who holds no office");
+  assert.equal(lookFor(world, "Mark Phillips", day).portrait, null);
+  assert.deepEqual([lookFor(world, "Denise Okafor", day).ready, lookFor(world, "Denise Okafor", day).origin], [true, "United Kingdom"], "met, and nobody has written her age on her card");
+  assert.equal(lookFor({ ...world, circle: { people: [{ name: "Denise Okafor", grown: "child" }] } }, "Denise Okafor", day).ready, false, "his card comes first");
+  assert.match(sceneGate(world, ["Justin Trudeau"], { date: day }).problem, /can't be in an intimate scene/); assert.match(sceneGate(world, ["Theresa May"], { date: day }).problem, /can't be in an intimate scene/);
+  const press = read("../Game/GameUI/editLook.jsx"); assert.doesNotMatch(press, /portrait"\}|their portrait"/);
 });
