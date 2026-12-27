@@ -47,13 +47,32 @@ function ColonyRow({ colony, world, date, onOpen }) {
     <button type="button" className="oh-space-go" onClick={onOpen}>Go down to it</button>
   </article>;
 }
+const Sending = ({ base, room, options, world, player, when, said }) => <div className="oh-space-sites">
+  <button type="button" className="oh-win-row" disabled={said.busy || room < 1} onClick={() => void said.write((was) => withAdded(was, player, { base: base.id, what: "people", many: Math.min(room, 10) }, when), null, { stay: true })}><span>{room < 1 ? "More people" : `${Math.min(room, 10)} more people`}</span><em>{room < 1 ? "No room yet" : moneySaid(priceOf.people(world, base.place, Math.min(room, 10), when.date))}</em></button>
+  {options.map(([key, one]) => <button type="button" className="oh-win-row" key={key} disabled={said.busy} onClick={() => void said.write((was) => withAdded(was, player, { base: base.id, what: key }, when), null, { stay: true })}><span>{one.label}<i>{one.does}</i></span><em>{moneySaid(priceOf.part(world, base.place, key, when.date))}</em></button>)}
+</div>;
+// What it has and what is coming, how many more there is room for, and what else can be sent.
+const plannedFor = (base, parts, people, coming) => {
+  const planned = { ...parts }; for (const one of coming) if (one.what !== "people") planned[one.what] = (planned[one.what] || 0) + one.count;
+  const room = 6 + (planned.homes || 0) * 10 - people - coming.filter((one) => one.what === "people").reduce((sum, one) => sum + one.count, 0), once = ["farm", "water", "lab"];
+  return { room, options: Object.entries(PARTS).filter(([key, one]) => !(one.ground && base.place === "orbit") && !(once.includes(key) && planned[key])) };
+};
+const Coming = ({ coming }) => coming.map((one, n) => <p key={`${one.what}:${one.on}:${n}`} className="oh-space-under">{one.what === "people" ? peopleSaid(one.count) : PARTS[one.what].label}, there on <span data-no-translate="">{daySaid(one.on)}</span></p>);
+function Leaving({ base, world, player, when, said }) {
+  const { room, options } = plannedFor(base, {}, base.people, base.adds);
+  return <article><small>Leaves soon</small><h3 data-no-translate="">{base.name}</h3><p>Leaves on <b data-no-translate="">{daySaid(base.left)}</b>. There on <b data-no-translate="">{daySaid(base.since)}</b>, with {peopleSaid(base.people)}.</p>
+    <Coming coming={base.adds} />
+    <p>What you send before then goes with them. What you send later waits for the next ship.</p>
+    <Sending {...{ base, room, options, world, player, when, said }} />
+    {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+  </article>;
+}
 function Base({ base, world, player, when, said, go }) {
   const { date } = when, now = baseOn(base, date), [adding, setAdding] = useState(false), [shutting, setShutting] = useState(false);
-  if (!now) return <article><small>On its way</small><h3 data-no-translate="">{base.name}</h3><p>{base.left > date ? <>Leaves on <b data-no-translate="">{daySaid(base.left)}</b>. </> : null}There on <b data-no-translate="">{daySaid(base.since)}</b>, with {peopleSaid(base.people)}.</p></article>;
-  const month = monthOn(world, date).filter((row) => row.base === base.id), made = month.filter((row) => row.amount > 0).reduce((sum, row) => sum + row.amount, 0), kept = month.filter((row) => row.amount < 0).reduce((sum, row) => sum - row.amount, 0), ship = supplyOf(world, base, date), coming = base.adds.filter((one) => one.on > date), has = Object.entries(now.parts), planned = { ...now.parts };
-  for (const one of coming) if (one.what !== "people") planned[one.what] = (planned[one.what] || 0) + one.count;
-  const room = 6 + (planned.homes || 0) * 10 - now.people - coming.filter((one) => one.what === "people").reduce((sum, one) => sum + one.count, 0), once = ["farm", "water", "lab"];
-  const options = Object.entries(PARTS).filter(([key, one]) => !(one.ground && base.place === "orbit") && !(once.includes(key) && planned[key]));
+  // (Until it leaves, whatever he sends goes on the same ship: to another planet the next one may leave two years later.)
+  if (!now && base.left > date) return <Leaving {...{ base, world, player, when, said }} />;
+  if (!now) return <article><small>On its way</small><h3 data-no-translate="">{base.name}</h3><p>There on <b data-no-translate="">{daySaid(base.since)}</b>, with {peopleSaid(base.people)}.</p></article>;
+  const month = monthOn(world, date).filter((row) => row.base === base.id), made = month.filter((row) => row.amount > 0).reduce((sum, row) => sum + row.amount, 0), kept = month.filter((row) => row.amount < 0).reduce((sum, row) => sum - row.amount, 0), ship = supplyOf(world, base, date), coming = base.adds.filter((one) => one.on > date), has = Object.entries(now.parts), { room, options } = plannedFor(base, now.parts, now.people, coming);
   return <article>
     <small>{base.place === "orbit" ? "Your station" : "Your base"}</small><h3 data-no-translate="">{base.name}</h3>
     {base.place !== "orbit" && <p data-no-translate="">{base.site}</p>}
@@ -62,13 +81,10 @@ function Base({ base, world, player, when, said, go }) {
     {made > 0 && <div className="oh-space-line"><span>Makes</span><b>{moneySaid(made)} a month</b></div>}
     {ship && <div className="oh-space-line"><span>Next ship</span><b data-no-translate="">{ship.leaves <= date && ship.arrives > date ? `There on ${daySaid(ship.arrives)}` : `Leaves on ${daySaid(ship.leaves)}`}</b></div>}
     {has.length > 0 && <ul className="oh-space-parts">{has.map(([key, n]) => <li key={key}><b>{PARTS[key].label}{n > 1 ? ` (${n})` : ""}</b><span>{PARTS[key].does}</span></li>)}</ul>}
-    {coming.map((one, n) => <p key={`${one.what}:${one.on}:${n}`} className="oh-space-under">{one.what === "people" ? peopleSaid(one.count) : PARTS[one.what].label}, there on <span data-no-translate="">{daySaid(one.on)}</span></p>)}
+    <Coming coming={coming} />
     {base.place !== "orbit" && <><button type="button" className="oh-space-go" onClick={() => go({ colony: base.id })}>Build a colony here</button><p className="oh-space-under">See its ground and choose where each thing goes. It grows into a town, and then a city.</p></>}
     <button type="button" className="oh-win-quiet" aria-expanded={adding} onClick={() => setAdding(!adding)}>Send something there</button>
-    {adding && <div className="oh-space-sites">
-      <button type="button" className="oh-win-row" disabled={said.busy || room < 1} onClick={() => void said.write((was) => withAdded(was, player, { base: base.id, what: "people", many: Math.min(room, 10) }, when), null, { stay: true })}><span>{room < 1 ? "More people" : `${Math.min(room, 10)} more people`}</span><em>{room < 1 ? "No room yet" : moneySaid(priceOf.people(world, base.place, Math.min(room, 10), date))}</em></button>
-      {options.map(([key, one]) => <button type="button" className="oh-win-row" key={key} disabled={said.busy} onClick={() => void said.write((was) => withAdded(was, player, { base: base.id, what: key }, when), null, { stay: true })}><span>{one.label}<i>{one.does}</i></span><em>{moneySaid(priceOf.part(world, base.place, key, date))}</em></button>)}
-    </div>}
+    {adding && <Sending {...{ base, room, options, world, player, when, said }} />}
     <button type="button" className="oh-win-quiet" onClick={() => setShutting(!shutting)}>Bring everybody home</button>
     {shutting && <p>It shuts today, and its people come back on the next ship. <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withBaseShut(was, base.id, when))}>Shut it</button></p>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
@@ -90,6 +106,7 @@ export function NewBase({ place, land = "", world, player, when, said, onTree, g
       <div className="oh-space-line"><span>There on</span><b data-no-translate="">{daySaid(go.arrives)}</b></div>
       <div className="oh-space-line"><span>With a</span><b>{ENGINES[go.engine].label}</b></div>
       <div className="oh-space-line"><span>Costs to keep</span><b>{moneySaid(keepOf(world, place, 6, date))} a month</b></div>
+      {!go.now && <p className="oh-space-under">Rockets leave for another planet only when the two stand right for it. What you send before then, a farm or homes, goes with them.</p>}
       {!PLACES[place].near && place !== "orbit" && <FleetsFaster world={world} place={place} date={date} than={go.arrives} />}
       <button type="button" className="oh-space-go" disabled={said.busy || poor || !site} onClick={() => void said.write((was) => withBase(was, player, { place, land: at?.id || "", name, engine: go.engine }, when), () => setOpen(false))}>{go.now ? "Launch today" : "Book it"}, {moneySaid(price)}</button>
       {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}

@@ -33,6 +33,7 @@ import { regionName } from "./galaxy.js";
 import { goodSaid, piratesOn, starSaid } from "./pirates.js";
 import { ageOf } from "./record.js";
 import { isArmed } from "./raids.js";
+import { daysTill, LONG, shipWait } from "./shipWait.js";
 import { coloniesOf, STAGES, stageOf } from "./standing.js";
 import { factionName } from "./factions.js";
 import { factionsOf, leftWith } from "./theirs.js";
@@ -53,8 +54,10 @@ const main = (line) => Object.keys(line.from)[0], MORE = Object.freeze({ farm: "
 // Each looks at all his colonies on a day and gives rows, the worst first.
 // (Those who have left see to themselves: theirs.js.)
 const bySize = (world, date) => coloniesOf(world, date).filter((one) => !leftWith(world, one.id)).sort((a, b) => b.people - a.people);
-// The colony to build a district in: the one whose ground is best for that line, with a plot free if any has.
-const bestFor = (world, line, homes, date) => [...homes].sort((a, b) => Number(freePlots(world, b, date).length > 0) - Number(freePlots(world, a, date).length > 0) || (richOf(b.place)?.[line.key] || 0) - (richOf(a.place)?.[line.key] || 0) || b.people - a.people)[0];
+// The colony to build a district in: with a plot free if any has, where it doesn't wait long for its ship (shipWait.js), and then the one whose ground is best for that line.
+const bestFor = (world, line, homes, date) => [...homes].sort((a, b) => Number(freePlots(world, b, date).length > 0) - Number(freePlots(world, a, date).length > 0) || Number(daysTill(world, a, date) > LONG) - Number(daysTill(world, b, date) > LONG) || (richOf(b.place)?.[line.key] || 0) - (richOf(a.place)?.[line.key] || 0) || b.people - a.people)[0];
+// (Said where even the best of them waits.)
+const late = (world, home, date) => { const wait = shipWait(world, home, date); return wait ? ` It takes ${span(wait.days)}: ${wait.now ? "the ship is that long on its way" : `the next ship leaves on ${daySaid(wait.leaves)}`}.` : ""; };
 // What he does about it: build more, or nothing where more is on its way already.
 const mend = (homes, what, date, otherwise) => { const soon = homes.flatMap(({ plots }) => plots).filter((plot) => plot.what === what && plot.on > date).map(({ on }) => on).sort()[0]; return soon ? `More is being built, and is ready in ${span(diffGameDays(date, soon))}.` : otherwise; };
 // A line his people go short of, or will within some months, round each star.
@@ -64,7 +67,7 @@ const shorts = ({ world, date, homes }) => [...new Set(homes.map((one) => starAt
     const cover = coverAt(world, star, line.key, date), lacks = flows[line.key].need - flows[line.key].made, months = lacks > 0 && !(star === "sun" && buys[line.key]) ? store[line.key] / lacks : Infinity, where = star === "sun" ? "Your colonies" : `Your people round ${starNamed(star)?.name || "that star"}`;
     if (cover > 0.95 && !(months < DIALS.soon && store[line.key] > 0)) return [];
     const home = bestFor(world, line, here, date), name = here.length === 1 ? home.name : where;
-    return [{ line: line.key, place: home.place, key: `short:${star}:${line.key}`, bad: cover > 0.95 ? 0.2 : 1 - cover + (line.key === "people" ? 1 : 0), words: `${name} ${cover > 0.95 ? `${here.length === 1 ? "has" : "have"} ${wordFor(line)} in store for ${span(Math.max(1, months * 30.4))}${star === "sun" ? ", and after that the Earth sends it for money" : ""}` : `${here.length === 1 ? "gets" : "get"} ${Math.round(cover * 100)}% of the ${wordFor(line)} ${here.length === 1 ? "it needs" : "they need"}`}. ${mend(here, main(line), date, `Build ${some(main(line), here)} in ${home.name}.`)}`, go: { colony: home.id, pick: main(line) } }];
+    return [{ line: line.key, place: home.place, key: `short:${star}:${line.key}`, bad: cover > 0.95 ? 0.2 : 1 - cover + (line.key === "people" ? 1 : 0), words: `${name} ${cover > 0.95 ? `${here.length === 1 ? "has" : "have"} ${wordFor(line)} in store for ${span(Math.max(1, months * 30.4))}${star === "sun" ? ", and after that the Earth sends it for money" : ""}` : `${here.length === 1 ? "gets" : "get"} ${Math.round(cover * 100)}% of the ${wordFor(line)} ${here.length === 1 ? "it needs" : "they need"}`}. ${mend(here, main(line), date, `Build ${some(main(line), here)} in ${home.name}.${late(world, home, date)}`)}`, go: { colony: home.id, pick: main(line) } }];
   });
 }).sort((a, b) => b.bad - a.bad);
 const TROUBLES = [
