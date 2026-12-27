@@ -36,10 +36,14 @@ const WIDE = Object.freeze({
 });
 // What is past the end of the room, where a wide picture shows it: the colour of the wall in that light, not black.
 export const PAST_THE_ROOM = "#857a66";
-export const wideView = (key, view, shape) => {
+// Standing, dressed: how far up they come depends on who they are, so both their heads are found and kept in it (B-556). `heads`: how high each is, where
+// the neck meets it, in metres. OVER: from there to the top of the hair; UNDER: down to the shoulder; HALF: half of what is seen, at a metre.
+const STANDING = Object.freeze(["dance", "first-kiss", "hug"]), OVER = 0.27, UNDER = 0.14, HALF = Math.tan(Math.PI / 12);
+export const wideView = (key, view, shape, heads = []) => {
   if (!Array.isArray(view) || !(shape > WIDE_FROM)) return view;
   const own = WIDE[key]; if (own) return own;
-  const [on, far, ...rest] = view; return [on, far * NEARER, ...rest];
+  const [on, far, ...rest] = view, nearer = far * NEARER; if (!STANDING.includes(key) || !heads.length || !heads.every(Number.isFinite)) return [on, nearer, ...rest];
+  const top = Math.max(...heads) + OVER, away = Math.max(nearer, (top - Math.min(...heads) + UNDER) / (2 * HALF)); return [[on[0], top - away * HALF, on[2]], away, ...rest];
 };
 // Two of the ready pictures are of the two of them dressed, though they stand for positions in bed: there they wear what the others in bed do. (Under the
 // covers together, nothing but what the covers hide; on the edge of the bed there are none, so only the top half of what they have on is off.)
