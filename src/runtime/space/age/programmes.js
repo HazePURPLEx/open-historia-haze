@@ -15,13 +15,15 @@ import { addGameDays, diffGameDays, isGameDate } from "../../gameDates.js";
 import { withThe } from "../../withThe.js";
 import { baseOn, normalizeSpace } from "../atWork.js";
 import { spaceTechNamed } from "../places.js";
-import { here, metalFreighters, SALES } from "./aloft.js";
+import { here, metalFreighters } from "./aloft.js";
 import { byFinds, keptBy } from "./kept.js";
 import { foundOn, knows } from "./knows.js";
 import { CHECKED_TO, FIRSTS, PLANS, ROWS } from "./programmeRows.js";
 import { normalizeBacks } from "./backing.js";
 import { ageOf, told, withAge } from "./record.js";
+import { SALES } from "./salesKinds.js";
 import { techNamed } from "./techs.js";
+import { countsNow } from "./countsNow.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -193,8 +195,8 @@ export const withoutAsk = (world, id) => ({ world: put(world, ({ asks }) => ({ a
 export const withDealEnded = (world, id, when) => ({ world: put(world, ({ deals }) => ({ deals: deals.map((one) => (one.id === id && !one.till ? { ...one, till: when.date } : one)) })) });
 // What a country needs him for up there: [{ what, worth }], as grip.js counts the rest.
 export const spaceNeeds = (world, country, date = "") => (world?.hisSpace?.age?.countries ? dealsOf(world, country, date).map((one) => ({ what: one.kind === "seat" ? "Their people live at your base" : one.kind === "ride" ? "Their people go up on your rockets" : `They depend on your ${KINDS[one.kind].need} from space`, worth: Math.round(KINDS[one.kind].needs * (one.free ? HALF_WORTH : 1)) })).sort((a, b) => b.worth - a.worth) : []);
-// For the count of what waits for him (waiting.js): what is open, and what he was asked in the last thirty days.
-export const spaceWaiting = (world, { date = "" } = {}) => (world?.hisSpace?.age?.countries ? countriesOf(world).asks.map((one) => ({ id: one.id, what: askSaid(one) })) : []).concat(world?.hisSpace?.age?.countries && date ? countriesOf(world).deals.filter((one) => { const gone = diffGameDays(one.since, date); return gone >= 0 && gone < 30; }).map((one) => ({ id: `ask:${one.id.slice(5)}`, what: askSaid(one) })) : []);
+// For the count of what waits for him (waiting.js): what is open and not left for long (waits.js), and what he was asked in the last thirty days.
+export const spaceWaiting = (world, { date = "" } = {}) => (world?.hisSpace?.age?.countries ? countriesOf(world).asks.filter((one) => countsNow(one.on, date)).map((one) => ({ id: one.id, what: askSaid(one) })) : []).concat(world?.hisSpace?.age?.countries && date ? countriesOf(world).deals.filter((one) => { const gone = diffGameDays(one.since, date); return gone >= 0 && gone < 30; }).map((one) => ({ id: `ask:${one.id.slice(5)}`, what: askSaid(one) })) : []);
 
 // --- The part (parts.js) -----------------------------------------------------------------------------------------------------------------------------
 // What is news: people going up, or further, from a country with a programme; and any step of one he has helped.

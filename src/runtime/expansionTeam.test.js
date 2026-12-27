@@ -44,7 +44,7 @@ test("only the assigned working specialist helps and an early slot cannot cancel
   active.character.ais[0].paused=true;
   assert.equal(firm(skip(active,44,48)).expansion.date,day(54));
   const reviewed=skip(w,44,48);
-  reviewed.character.businesses[0].bank=10;
+  reviewed.character.businesses[0]={...reviewed.character.businesses[0],bank:10};
   const waiting=skip(reviewed,48,54);
   assert.equal(firm(waiting).expansion.date,day(58));
   assert.equal(firm(waiting).capacity,400);

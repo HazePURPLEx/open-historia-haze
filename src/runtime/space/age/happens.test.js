@@ -10,6 +10,7 @@ import { whatChangedOn, withWhatChanged } from "../../whatChanged.js";
 import { normalizeSpace } from "../atWork.js";
 import { settleSpace, spaceMoved } from "../program.js";
 import { choicesOf, FINDS, findBrings, withChoice } from "./choices.js";
+import { ASK_DIALS } from "./dials.js";
 import { governorAt } from "./governed.js";
 import { withGovernor } from "./governors.js";
 import { colonyBy, withColony, withPeople } from "./colony.js";
@@ -84,7 +85,7 @@ test("two finds: the one he digs is his at once, the other a year later, and nei
   assert.ok(withChoice(asked, HIM, one.id, "gold", when).problem);
   // Something under way in the space tree is further for one of them.
   const studied = game({ age: { tree: { going: [{ name: "Domes", since: DAY, done: 20 }] } } }), layer = { id: "d", kind: "dig", on: DAY, about: "base-1", name: "Halley", finds: ["layer", "cave"] }, dug = withChoice(withAge(studied, () => ({ choices: { open: [layer] } })), HIM, "d", "layer", { date: DAY }).world;
-  assert.equal(ageOf(dug).tree.going[0].done, 30);
+  assert.equal(ageOf(dug).tree.going[0].done, 20 + ASK_DIALS.mind);
 });
 test("what waits up there counts among the two a month, and no more come while two wait", () => {
   let next = game(), at = DAY; for (let month = 0; month < 36; month += 1) { const on = addGameDays(at, 30); next = settleSpace(next, HIM, at, on).world; at = on; assert.ok(waitingFor(next, { date: at }).length <= 2); }

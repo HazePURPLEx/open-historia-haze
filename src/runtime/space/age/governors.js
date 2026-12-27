@@ -22,7 +22,7 @@ import { districtOf } from "./districts.js";
 import { coverAt, daysBetween, flowsAt, routesOf, starAt, storeAt, withRoute } from "./economy.js";
 import { fleetNamed, fleetsOf, withOrder } from "./fleets.js";
 import { regionName } from "./galaxy.js";
-import { giftsOfPerson, governorAt, holderOfPost, MODES, GOALS, overIt, postOf, postsOf, quietSince, rankOf, ruleAt, sectorPost, starPost, withPost, withPosts } from "./governed.js";
+import { giftsOfPerson, governorAt, holderOfPost, MODES, GOALS, overIt, postOf, postsOf, quietSince, rankOf, ruleAt, sectorPost, starPost, wantsNothing, withPost, withPosts } from "./governed.js";
 import { BAR_TECHS, canGreen, worldTech } from "./green.js";
 import { byColonies, keptBy } from "./kept.js";
 import { knows } from "./knows.js";
@@ -62,7 +62,7 @@ export const whoCanGovern = (world, key, date) => {
   const rank = rankOf(key), posts = postsOf(world).filter((one) => one.run && one.run !== "robots"), at = new Map(posts.map((one) => [one.run, one.key])), ups = [];
   // (Promoted from a world to its star, and from either to their region, once they have governed for a year.)
   if (rank !== "world") for (const one of posts) if (one.key !== key && (overIt(one.key) === key || overIt(overIt(one.key)) === key) && diffGameDays(one.since, date) >= DIALS.served) { const { name, good, keen } = holderOfPost(world, one.key); ups.push({ id: one.run, name, good, keen, from: "post", at: one.key }); }
-  const known = whoCanRun(world, date).filter(({ id }) => !ups.some((one) => one.id === id)).map(({ id, name }) => ({ id, name, ...giftsOfPerson(id), from: "known", at: at.get(id) || "" }));
+  const known = whoCanRun(world, date).filter(({ id }) => !ups.some((one) => one.id === id)).map(({ id, name }) => ({ id, name, ...giftsOfPerson(world, id), from: "known", at: at.get(id) || "" }));
   const locals = rank === "world" ? localsOf(world, key, date).filter(({ id }) => !at.has(id)).map(({ id, who }) => ({ id, name: who.name, good: who.good, keen: Boolean(who.keen), from: "local", at: "" })) : [];
   return [...ups, ...known, ...locals, { id: "robots", name: "", good: "", keen: false, from: "robots", at: "" }];
 };
@@ -75,7 +75,7 @@ export const withGovernor = (world, key, id, when) => {
   if (!id) return { world: withPost(world, key, () => HELD, date) };
   if (id !== "robots" && !whoCanGovern(world, key, date).some((one) => one.id === id)) return { world, problem: "They can't go." };
   const old = id === "robots" ? null : postsOf(world).find((one) => one.run === id), raised = old && RANKS.indexOf(rankOf(key)) > RANKS.indexOf(rankOf(old.key)), who = old?.who || (id.startsWith("local:") ? localsAt(key, date).find((one) => one.id === id)?.who : null);
-  const loyal = Math.min(100, (old?.loyal ?? 55 + pickOf(`loyal ${id}`, 20)) + (raised ? DIALS.raised : 0));
+  const loyal = wantsNothing(world, id) ? 100 : Math.min(100, (old?.loyal ?? 55 + pickOf(`loyal ${id}`, 20)) + (raised ? DIALS.raised : 0));
   return { world: withPosts(world, { ...(old ? { [old.key]: HELD } : {}), [key]: seated(id, who, date, loyal) }, date) };
 };
 /** Gives what is governed for him to one of those who grew up there, where there is one: what people who want a leader of their own ask (factions.js). */
@@ -166,7 +166,7 @@ export const wishesOn = (world, player, date) => {
 /** His answer to one: { world } or { world, problem }. */
 export const withWish = (world, player, one, yes, when) => {
   if (yes) { const done = WISHES[one.what]?.yes(world, player, one, when) || { world, problem: "That is no longer needed." }, by = !done.problem && governorAt(done.world, one.about); return by && !by.ai && rankOf(by.key) === "sector" ? { ...done, world: withPost(done.world, by.key, () => ({ seen: when.date }), when.date) } : done; }
-  const by = governorAt(world, one.about); return { world: by && !by.ai ? withPost(world, by.key, ({ loyal }) => ({ loyal: Math.max(0, loyal - DIALS.refused) }), when.date) : world };
+  const by = governorAt(world, one.about); return { world: by && !by.ai && !wantsNothing(world, by.run) ? withPost(world, by.key, ({ loyal }) => ({ loyal: Math.max(0, loyal - DIALS.refused) }), when.date) : world };
 };
 
 // --- A present ------------------------------------------------------------------------------------------------------------------------------------------------
@@ -181,7 +181,7 @@ export const withPresent = (world, player, key, when) => {
   return paid.problem ? { world, problem: paid.problem } : { world: withThanks(paid.world, key, when.date, { gift: when.date }) };
 };
 /** Whether whoever governs a sector has had nothing of him for so long that they mind. */
-export const feelsForgotten = (world, key, date) => { const row = postOf(world, key); return Boolean(row.run) && row.run !== "robots" && rankOf(key) === "sector" && !leftWith(world, key) && diffGameDays(quietSince(row), date) >= QUIET.quiet; };
+export const feelsForgotten = (world, key, date) => { const row = postOf(world, key); return Boolean(row.run) && row.run !== "robots" && rankOf(key) === "sector" && !wantsNothing(world, row.run) && !leftWith(world, key) && diffGameDays(quietSince(row), date) >= QUIET.quiet; };
 // (Him there: on a world of that region, or anywhere in it.)
 const isIn = (world, key, day) => { const place = heIsOn(world, day); return Boolean(starOf(place)) && sectorPost(regionOfStar(starOf(place))) === key; };
 
@@ -193,7 +193,7 @@ const moods = (world, day) => {
   const hungry = new Set(coloniesOf(world, day).filter((one) => one.hungry).map((one) => governorAt(world, one.place)?.key)), change = {};
   for (const { key, run, since, loyal } of postsOf(world)) {
     if (!run || run === "robots") continue;
-    const kept = rankOf(key) !== "sector" && holderOfPost(world, key).keen && diffGameDays(since, day) >= DIALS.years * 365, worse = (hungry.has(key) ? DIALS.hungry : 0) + (kept ? DIALS.keen : 0) + (feelsForgotten(world, key, day) ? QUIET.loses : 0), next = worse ? Math.max(0, loyal - worse) : loyal < DIALS.most ? Math.min(DIALS.most, loyal + DIALS.well) : loyal;
+    const kept = rankOf(key) !== "sector" && holderOfPost(world, key).keen && diffGameDays(since, day) >= DIALS.years * 365, worse = (hungry.has(key) ? DIALS.hungry : 0) + (kept ? DIALS.keen : 0) + (feelsForgotten(world, key, day) ? QUIET.loses : 0), next = wantsNothing(world, run) ? 100 : worse ? Math.max(0, loyal - worse) : loyal < DIALS.most ? Math.min(DIALS.most, loyal + DIALS.well) : loyal;
     if (next !== loyal) change[key] = { loyal: next };
     if (rankOf(key) === "sector" && isIn(world, key, day)) change[key] = { ...change[key], seen: day };
   }

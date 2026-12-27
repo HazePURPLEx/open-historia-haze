@@ -42,6 +42,10 @@ const sameRestorePoint = (stored, entry) =>
   && stored.toDate === entry.toDate
   && stored.capturedAt === entry.capturedAt;
 
+// A restore point the store has already, as a turn sends it again: which one it is, without its state. It is taken from its slot, and a store that
+// has it no more refuses the list (planRestorePointSlots), so that the sender sends every one whole (src/runtime/assets.js writeJson `wire`).
+export const storedRestorePoint = (snap) => ({ ...restorePointIndexEntry(snap), stored: true });
+
 // How to store `list` (newest first) over what the index holds now (`prior`:
 // index entries, each with its `slot`). `slotFor(id, attempt)` names a slot for a
 // restore point, trying the next attempt while the name is taken. Returns the
@@ -69,6 +73,7 @@ export const planRestorePointSlots = (prior, list, { slotFor, reuse = true } = {
   const writes = [];
   entries.forEach((entry, index) => {
     if (entry.slot) return;
+    if (snapshots[index]?.stored === true) throw new Error("A restore point that was to be kept is not stored.");
     let slot = "";
     for (let attempt = 0; !slot || taken.has(slot); attempt += 1) slot = slotFor(String(entry.id ?? ""), attempt);
     taken.add(slot);

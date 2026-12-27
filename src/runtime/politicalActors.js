@@ -7,6 +7,7 @@ import { normalizePoliticalPressureState } from "./politicalPressure.js";
 import { normalizePoliticalIssueKey } from "./politicalIssueRegistry.js";
 import { PARTY_ROLES, findIdeology } from "./politics.js";
 import { lookedUp } from "./worldLookups.js";
+import { isSameData } from "./settledRows.js";
 import { nameKey } from "../../server/nameKey.js";
 import { isLatinName } from "../../server/nameId.js";
 
@@ -1053,19 +1054,6 @@ export const normalizePoliticalActorRecord = (value, fallbackPolityKey = "") => 
 // twice, is put in order as it comes. (Compared and copied it takes about a third of the time.)
 const LAST_RECORDS_MOST = 600;
 const lastRecords = new Map();
-const isSameData = (a, b) => {
-    if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return Object.is(a, b);
-    if (Array.isArray(a)) {
-        if (!Array.isArray(b) || a.length !== b.length) return false;
-        for (let index = 0; index < a.length; index += 1) if ((index in a) !== (index in b) || !isSameData(a[index], b[index])) return false;
-        return true;
-    }
-    if (Array.isArray(b) || Object.getPrototypeOf(a) !== Object.prototype) return false;
-    const keys = Object.keys(a), others = Object.keys(b);
-    if (keys.length !== others.length) return false;
-    for (let index = 0; index < keys.length; index += 1) if (keys[index] !== others[index] || !isSameData(a[keys[index]], b[keys[index]])) return false;
-    return true;
-};
 const holdsOneTwice = (value, seen = new Set()) => {
     if (value === null || typeof value !== "object") return false;
     if (seen.has(value)) return true;

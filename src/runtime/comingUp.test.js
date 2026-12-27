@@ -3,7 +3,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { calendarWith, comingUp, promisedAhead } from "./comingUp.js";
-import { CALENDAR_DAYS, calendarOf } from "./phoneLife.js";
+import { CALENDAR_DAYS, birthdaysAhead, calendarOf, noNumberOf } from "./phoneLife.js";
+import { notMetOnRecord } from "./phoneTexts.js";
+import { planSuggestions } from "./weekPlanner.js";
 
 const today = "2016-01-07";
 const world = () => ({
@@ -90,4 +92,23 @@ test("what B2 found in the days: nothing missing on a day away, and nothing said
   assert.ok(ahead.filter((row) => row.what === "Radio").length > 5, "one a week is still on each of its days");
   assert.deepEqual(ahead.filter((row) => row.kind === "birthday").map((row) => [row.what, row.date, row.more]), [["Leo", "2016-01-20", "1"], ["Ada", "2016-08-02", "2"]]);
   assert.ok(later.some((row) => row.what === "Ada") && !ahead.some((row) => row.kind === "baby"));
+});
+
+test("somebody he has never met is offered as nobody he knows, and his own birthday is there", () => {
+  const plan = (id, name) => ({ id, date: "2016-01-20", part: "evening", what: `See ${name}`, with: name, status: "planned" });
+  const w = {
+    character: { born: "1996-01-15" },
+    schedule: { plans: [plan("p-1", "Tess Rowan"), plan("p-2", "Maya Osei")] },
+    circle: { people: [{ name: "Tess Rowan", group: "people", title: "Editor", born: "1980-01-12" }, { name: "Maya Osei", group: "people", met: "at the boxing club", born: "1990-01-13" }] },
+  };
+  assert.deepEqual(birthdaysAhead(w.circle, today).map((row) => row.name), ["Maya Osei"]);
+  assert.deepEqual(w.circle.people.map((person) => noNumberOf(w, person)), [true, false]);
+  const offered = Object.fromEntries(planSuggestions(w).map(({ group, plans }) => [group, plans.map((one) => one.what)]));
+  assert.deepEqual([offered.People, offered["Haven't met"]], [["See Maya Osei"], ["Meet Tess Rowan"]]);
+  const rows = comingUp(w, today);
+  assert.deepEqual(rows.filter((row) => row.kind === "own-birthday").map((row) => [row.date, row.what]), [["2016-01-15", "20"]]);
+  assert.deepEqual(promisedAhead(rows, (name) => notMetOnRecord(w, name)).map((row) => row.what), ["See Maya Osei"]);
+  // Once he has texted her, he has her number.
+  const texted = { ...w, phone: { threads: [{ author: "Tess Rowan", messages: [{ from: "player", text: "Hello", date: today }] }] } };
+  assert.equal(noNumberOf(texted, w.circle.people[0]), false);
 });

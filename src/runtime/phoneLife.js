@@ -7,7 +7,7 @@
 
 import { spaceAYear } from "./space/program.js";
 import { ageOn, bornFromAge, hasStopped, normalizeBorn } from "./ages.js";
-import { CIRCLE_MOST, STAGES, normalizeCircle, withPerson } from "./circle.js";
+import { CIRCLE_MOST, STAGES, neverMet, normalizeCircle, withPerson } from "./circle.js";
 import { seatsAYear } from "./seatPay.js";
 import { fileCharacterReply, fortuneOf, normalizeCharacter, purseOf, withMoneyOut, yearlyMoney } from "./character.js";
 import { pressOfficerOf } from "./press.js";
@@ -20,8 +20,9 @@ import { familyDays } from "./expecting.js";
 import { addGameDays, diffGameDays, formatGameDateReadable, isGameDate } from "./gameDates.js";
 import { normalizeHousehold, withGifts, withRecord } from "./household.js";
 import { normalizeSchedule, weeksPlan, whenInDay } from "./schedule.js";
-import { withDateSeen } from "./phoneGroups.js";
-import { normalizePhone, textThreadWith, withText } from "./phoneTexts.js";
+import { datingMatch, withDateSeen } from "./phoneGroups.js";
+import { mirrorNamed, mirrorsOf } from "./mirrors.js";
+import { normalizePhone, strangerToHim, textThreadWith, withText } from "./phoneTexts.js";
 import { GROWING_STAGES, VENTURE_KINDS, boostOf, stageNow, hisOwnBusinesses, capacityOf, expectedMonthly, isClientWork, isPlace, monthlyIncome, normalizeVentures, payerOf, priceOver, reachOf, routinesOf, shareOf, staffCover, staffNeeded, unitOf, venturesOwners, withAiStaff } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -31,12 +32,16 @@ const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
 
 // --- Calendar -------------------------------------------------------------------------------------------
 
+// One of the world's he hasn't met, nor so much as texted: nobody whose birthday, or number, he has (BUGS.md B-549).
+const stranger = (person) => person.group === "people" && !person.stage && neverMet(person);
+// Whether he has no number of hers: nothing between them, no match on the dating app, and not one of the Mirrors, who know him from before.
+export const noNumberOf = (world, person) => stranger(person) && strangerToHim(world, person.name) && !datingMatch(world?.phone, person.name) && !mirrorNamed(mirrorsOf(world), person.name);
 // The birthdays of the living on his cards in the `days` from `today`, soonest first: [{ name, date, turns, days }].
 // Only those whose day is known: a year alone has none.
 export const birthdaysAhead = (circle, today, days = 60) => {
   if (!isGameDate(today)) return [];
   const year = Number(today.match(/^-?\d+/)[0]);
-  return normalizeCircle(circle).people.filter((person) => person.status !== "dead").map((person) => {
+  return normalizeCircle(circle).people.filter((person) => person.status !== "dead" && !stranger(person)).map((person) => {
     const born = normalizeBorn(person.born).match(/^-?\d+-(\d{2})-(\d{2})$/);
     if (!born) return null;
     // (One born on 29 February keeps it on the 28th where the year has no 29th.)
@@ -129,6 +134,14 @@ export const takeOutCash = (world, player, { amount = 0, date = "" } = {}) => {
   if (bank === null || !(Number(bank) >= sum)) return { world, taken: 0, problem: "You don't have that much in the bank." };
   const next = fileCharacterReply(world, `[CHARACTER] cash withdraw | amount: ${sum}`, { player, date }).world;
   return { world: next, taken: cents(purseOf(next, player).cash - cash), problem: "" };
+};
+// And back: the cash he has on him paid into his bank, which only the Advisor could do (BUGS.md B-547). { world, paid, problem }
+export const payInCash = (world, player, { amount = 0, date = "" } = {}) => {
+  const sum = cents(amount), { bank, cash } = purseOf(world, player);
+  if (!(sum > 0)) return { world, paid: 0, problem: "Say how much." };
+  if (bank === null || !(Number(cash) >= sum)) return { world, paid: 0, problem: "You don't have that much in cash." };
+  const next = fileCharacterReply(world, `[CHARACTER] cash deposit | amount: ${sum}`, { player, date }).world;
+  return { world: next, paid: cents(cash - purseOf(next, player).cash), problem: "" };
 };
 // What the Gifts app offers, with what each costs; anything else he names himself at his own price.
 export const GIFTS = Object.freeze([

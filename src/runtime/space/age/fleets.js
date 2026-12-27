@@ -128,12 +128,18 @@ const boards = (world, fleet, day) => {
   if (!from) return { people: Math.min(room, Math.floor((PEOPLE_DIALS.earth + backedPeople(world, day)) * Math.min(PEOPLE_DIALS.waiting, fleet.took ? diffGameDays(fleet.took, day) / MONTH : PEOPLE_DIALS.waiting))), took: day };
   return { people: Math.min(room, Math.floor((from.people * PEOPLE_DIALS.aboard) / 100)), id: from.id };
 };
+// How short a road is, in days, for an Ark to wait for a month's people before it goes again.
+const ARK_WAITS = 10;
 const setOff = (world, fleet, day, out = null) => {
   const to = nextPlace(world, fleet);
   if (!to) return null;
-  const turn = ORDERS[fleet.order.do].round && fleet.came ? addGameDays(fleet.came, portDays(world, fleet, fleet.at, day)) : day, ready = turn > day ? turn : day, road = roadOn(world, fleet.at, to, ready, goodsOnly(fleet));
+  const atHome = fleet.at === placeOf(world, fleet.order.from), turn = ORDERS[fleet.order.do].round && fleet.came ? addGameDays(fleet.came, portDays(world, fleet, fleet.at, day)) : day, soon = turn > day ? turn : day;
+  let ready = soon, road = roadOn(world, fleet.at, to, ready, goodsOnly(fleet));
+  // (Where the road takes days, an Ark that has made it already waits for the people of a whole month, and leaves on the first of the next: as many go, and
+  // a skip stops for each once a month and not every other day.)
+  if (road && fleet.order.do === "carry" && atHome && fleet.trips && !soon.endsWith("-01") && diffGameDays(ready, road.arrives) <= ARK_WAITS) { ready = addGameDays(`${soon.slice(0, -2)}01`, 32); ready = `${ready.slice(0, -2)}01`; road = roadOn(world, fleet.at, to, ready, goodsOnly(fleet)); }
   if (!road) return null;
-  const atHome = fleet.at === placeOf(world, fleet.order.from), round = fleet.order.do === "trade" ? (atHome ? roundOf(world, fleet, fleet.came || addGameDays(ready, -portDays(world, fleet, fleet.at, day)), ready) : fleet.round) : 0;
+  const round = fleet.order.do === "trade" ? (atHome ? roundOf(world, fleet, fleet.came || addGameDays(ready, -portDays(world, fleet, fleet.at, day)), ready) : fleet.round) : 0;
   let taken = {};
   if (fleet.order.do === "carry" && atHome && !fleet.aboard) { const { people, id, took } = boards(world, fleet, day); taken = { aboard: people, ...(took ? { took } : {}) }; if (id && people) out?.left.push({ id, people }); }
   return { ...fleet, leg: { from: fleet.at, to, left: road.leaves, due: road.arrives, engine: road.engine }, round, ...taken };

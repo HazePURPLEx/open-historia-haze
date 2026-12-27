@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { fileCharacterReply, withMoneyIn } from "./character.js";
 import { buildRecap, recapFor, recapTitle, withRecap } from "./recap.js";
 import { normalizeSchedule, settleSchedule, withPlan } from "./schedule.js";
+import { addGameDays } from "./gameDates.js";
+import { tidyDiary } from "./tidyLife.js";
 
 const person = (values) => ({ stats: [{ key: "intellect", label: "Intellect", kind: "number" }, { key: "charm", label: "Charm", kind: "number" }], values });
 
@@ -139,4 +141,12 @@ test("what one of his identities took in is a line of its own, in none of his su
   assert.equal(alone.money, null);
   assert.deepEqual(normalizeSchedule(withRecap({}, alone)).recaps[0].theirs, [{ name: "The Emperor", amount: 10 }]);
   assert.equal(buildRecap({ before, after: afterSkip(), from: "2016-01-01", to: "2016-01-08" }).theirs, undefined);
+});
+
+test("a year's skip counts his days by place, though the diary has put the old months together (B-546)", () => {
+  const days = Array.from({ length: 366 }, (_, n) => ({ date: addGameDays("2016-01-01", n + 1), where: "London", items: ["Work"], ...(n >= 40 && n < 45 ? { status: "away", note: "Paris: a break" } : {}) }));
+  const schedule = tidyDiary({ settings: { home: "London" }, diary: days }, "2017-01-01");
+  assert.ok(schedule.diary.length < 366);
+  const recap = buildRecap({ after: { schedule }, from: "2016-01-01", to: "2017-01-01" });
+  assert.deepEqual(recap.places, [{ where: "London", days: 361, away: false }, { where: "Paris", days: 5, away: true }]);
 });

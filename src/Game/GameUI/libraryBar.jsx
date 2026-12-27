@@ -2126,6 +2126,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   const exitToMenu = () => {
     setMenuOverGame(true);
     setMenuOpen(true);
+    // The Games page lists each game as it was when the list was last read: day one, for a game begun since (BUGS.md B-544).
+    refreshLibraryCatalog({ force: true }).catch(() => {});
   };
   // The menu closes over the game that is ALREADY the active one, with the
   // library opening nothing: hosting a lobby (the game the player has is the

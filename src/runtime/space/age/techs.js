@@ -94,7 +94,7 @@ export const stepName = (line, step) => `${line}, step ${step}`;
 const stepsMade = new Map(), STEP = /^(.+), step ([1-9]\d{0,3})$/;
 const stepNamed = (said) => {
   const [, start, number] = STEP.exec(said) || [], line = start && LINES.find((one) => one.toLowerCase() === start); if (!line) return null;
-  const name = stepName(line, number); if (!stepsMade.has(name)) stepsMade.set(name, Object.freeze({ name, line, step: Number(number), level: Math.max(...techsOf(line).map((one) => one.level)), side: sideOf(line), needs: Object.freeze(techsOf(line).map((one) => one.name)), gives: "", moves: RESEARCH.steps[line].does }));
+  const name = stepName(line, number); if (!stepsMade.has(name)) stepsMade.set(name, Object.freeze({ name, line, step: Number(number), level: Math.max(...techsOf(line).map((one) => one.level)), side: sideOf(line), needs: Object.freeze(techsOf(line).map((one) => one.name)), gives: "", moves: Object.keys(RESEARCH.steps[line]).join(", ") }));
   return stepsMade.get(name);
 };
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -103,11 +103,11 @@ const lookUp = (name) => { const said = fold(name); return BY_NAME.get(said) || 
 // (A long skip asks it tens of thousands of times, of the same few names: so each is looked up once.)
 const asked = new Map(), ASKED_MOST = 2000;
 export const techNamed = (name) => { if (typeof name !== "string") return lookUp(name); let one = asked.get(name); if (one === undefined) { if (asked.size >= ASKED_MOST) asked.clear(); asked.set(name, one = lookUp(name)); } return one; };
-// How many days it takes at plain pace with standard money, and what it costs a year: by its level, on Earth and in space; and a step by its line's last.
-const longer = (tech) => (RESEARCH.takes[tech.line] || 1) * (tech.step ? RESEARCH.stepLonger ** tech.step : 1);
-export const daysOf = (tech) => (tech.side === "earth" ? RESEARCH.earthDays : DAYS)[tech.level - 1] * longer(tech);
+// How many days it takes at plain pace with standard money, and what it costs a year: by its level, on Earth and in space; and a step by how many came before it.
+const takes = (tech) => RESEARCH.takes[tech.line] || 1, STEP_IS = RESEARCH.step, longer = ({ step }) => 1 + STEP_IS.more * (step - 1);
+export const daysOf = (tech) => (tech.step ? STEP_IS.days * longer(tech) : (tech.side === "earth" ? RESEARCH.earthDays : DAYS)[tech.level - 1]) * takes(tech);
 // And the fewest days it takes, whoever he is and whatever he spends.
-export const leastOf = (tech) => RESEARCH.least[tech.level - 1] * longer(tech);
-export const costsOf = (tech) => (tech.side === "earth" ? RESEARCH.earthCosts : COSTS)[tech.level - 1];
+export const leastOf = (tech) => (tech.step ? STEP_IS.least * longer(tech) : RESEARCH.least[tech.level - 1]) * takes(tech);
+export const costsOf = (tech) => (tech.step ? STEP_IS[tech.side === "earth" ? "earthCost" : "spaceCost"] * longer(tech) : (tech.side === "earth" ? RESEARCH.earthCosts : COSTS)[tech.level - 1]);
 // Everything one of them rests on, itself left out.
 export const needsOf = (name, seen = new Set()) => { for (const need of techNamed(name)?.needs || []) if (!seen.has(need)) { seen.add(need); needsOf(need, seen); } return seen; };

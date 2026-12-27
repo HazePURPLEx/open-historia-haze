@@ -5,8 +5,9 @@ import { fileCharacterReply, normalizeCharacter } from "./character.js";
 import { applyDealOps, normalizeDeals, readDealLines } from "./deals.js";
 import { applyScienceOps, readScienceLines } from "./science.js";
 import { applyInvestorOps, readInvestorLines } from "./investors.js";
-import { saidDay } from "./saidDay.js";
-import { applyVentureOps, readVentureLines } from "./ventures.js";
+import { saidDay, saidMonth, saidWhen } from "./saidDay.js";
+import { fileScheduleReply } from "./schedule.js";
+import { applyVentureOps, fileVentureReply, readVentureLines } from "./ventures.js";
 
 const FRIDAY = "2016-01-01";
 
@@ -67,4 +68,32 @@ test("what an investor's line asks and cannot be done is told, and nothing moves
     const done = applyInvestorOps(world, readInvestorLines(line), { date: FRIDAY, player: "Rowan Marsh" });
     assert.deepEqual([done.changed, done.notes.length, done.warnings.length], [false, 0, 1], line);
   }
+});
+
+test("a month or a week is a day to begin from, for a launch, a release, a job and a deal", () => {
+  const today = "2016-01-09";
+  for (const [said, day] of [["in March", "2016-03-01"], ["March 2017", "2017-03-01"], ["mid-March", "2016-03-15"], ["the end of February", "2016-02-29"], ["next month", "2016-02-01"], ["next week", "2016-01-11"], ["in January", "2016-01-31"], ["3 March", "2016-03-03"],
+    ["after March", ""], ["March or April", ""], ["the spring", ""], ["soon", ""]]) assert.equal(saidWhen(said, today), day, said);
+  assert.equal(saidMonth("December", today, { past: true }), "2015-12-01");
+  assert.equal(saidMonth("March", "-0044-02-10"), "-0044-03-01");
+  const start = { ventures: { ventures: [{ id: "w", name: "Wave", kind: "app", stage: "growing" }, { id: "z", name: "Zed", kind: "app", stage: "building" }] } };
+  const file = (line) => fileVentureReply(start, line, { date: today });
+  assert.equal(file("[VENTURE] update | name: Zed | launch: in March").world.ventures.ventures[1].launch, "2016-03-01");
+  assert.equal(file("[VENTURE] release | name: Wave | what: v2 | date: next month").world.ventures.ventures[0].releases[0].date, "2016-02-01");
+  const deal = applyDealOps(normalizeDeals({}), readDealLines("[DEAL] add | with: Northgate Media | about: a film | starts: March 2016"), { date: today }).deals.deals[0];
+  assert.equal(deal.starts, "2016-03-01");
+  const rent = (from) => normalizeCharacter(fileCharacterReply({ character: {} }, `[CHARACTER] regular add | name: Rent | amount: 500 | every: month | from: ${from}`, { player: "Rowan Marsh", date: today }).world.character).regular[0].from;
+  assert.deepEqual([rent("January"), rent("March")], ["2016-01-01", "2016-03-01"]);
+});
+
+test("a launch or a release for a day that can't be read says so, and a month is no day for a plan", () => {
+  const start = { ventures: { ventures: [{ id: "w", name: "Wave", kind: "app", stage: "growing" }, { id: "z", name: "Zed", kind: "app", stage: "building", launch: "2016-05-01" }] } };
+  const file = (line) => fileVentureReply(start, line, { date: FRIDAY });
+  const launch = file("[VENTURE] update | name: Zed | launch: when it feels right");
+  assert.deepEqual([launch.world.ventures.ventures[1].launch, launch.warnings], ["2016-05-01", ['Zed: "when it feels right" is not a day the game can read, so its launch day is as it was']]);
+  assert.deepEqual(file("[VENTURE] release | name: Wave | what: v2 | date: the spring").warnings, ['Wave: "the spring" is not a day the game can read, so "v2" has no day of its own']);
+  assert.deepEqual(file("[VENTURE] release | name: Wave | what: v2 | date: now").warnings, []);
+  assert.deepEqual(file("[VENTURE] update | name: Zed | launch: hold").warnings, []);
+  const plan = fileScheduleReply({ schedule: {} }, "[SCHEDULE] plan add | date: in March | what: Dinner", { date: FRIDAY });
+  assert.equal(plan.warnings.length, 1);
 });

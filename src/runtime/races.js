@@ -29,7 +29,7 @@ import { countriesHeLeads, frontedFor, hisOffices, leaderOf, samePerson, withOff
 import { movementsNow } from "./movements.js";
 import { personStatValue } from "./person.js";
 import { getPoliticalProfile, getPoliticalProfileKey, isParliamentarySystem } from "./politicalActors.js";
-import { applyPoliticalActorOperation } from "./politicalActorOps.js";
+import { applyPoliticalActorOperation, withOwnPolitics } from "./politicalActorOps.js";
 import { resolveScriptedPolityIdentity } from "./polityIdentity.js";
 import { withSumsAt, withSumsBegun } from "./countrySums.js";
 import { dayOf, figuresOf } from "./regions/figures.js";
@@ -268,7 +268,7 @@ const withPartyOf = (world, race, id, date) => ({ ...world, votes: list(world.vo
 }) });
 const newId = (world, date) => { const used = new Set(list(world?.votes).map((entry) => entry?.id)); for (let n = 1; ; n += 1) { const id = `race:${date}:${n}`; if (!used.has(id)) return id; } };
 const operated = (world, operation) => {
-  const copy = { ...world, politicalActors: structuredClone(world.politicalActors) }, { op: _op, polityKey: _key, ...args } = operation;
+  const copy = withOwnPolitics(world), { op: _op, polityKey: _key, ...args } = operation;
   return applyPoliticalActorOperation(copy, { ...operation, argsJson: JSON.stringify(args) }).applied ? copy : world;
 };
 // A party's words in a sentence and an id for a new one.

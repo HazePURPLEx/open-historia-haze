@@ -24,6 +24,7 @@ import { GLOBE_TOP_LAT, MERCATOR_TOP_LAT, seasonTintField, seasonTintHeight } fr
 import { SEASON_TINT_PROTOCOL, SEASON_TINT_TILE_SIZE, setSeasonTintPicture } from "./seasonTintTiles.js";
 import { ensureSeasonTintProtocol } from "./mapLibreSetup.js";
 import { useLayerOrder } from "./useLayerOrder.js";
+import { useUnhurried } from "./unhurried.js";
 
 const SOURCE = "seasons-tint-source";
 const LAYERS = ["seasons-tint"];
@@ -48,8 +49,8 @@ const SeasonLayers = ({ isGlobe = false, afar = false }) => {
   const switchedOn = useMapSettingDefaultOn(MAP_SETTING_KEYS.seasonsWeather);
   const seasons = useRuntimeState("world", selectSeasons);
   const zones = useRuntimeState("world", selectZones);
-  const date = useRuntimeState("game", selectDate);
-  const shown = switchedOn && seasons;
+  const date = useUnhurried(useRuntimeState("game", selectDate), afar);
+  const shown = switchedOn && seasons && date !== null;
 
   // A phone is given a smaller picture: it is a blend, and a quarter of the pixels blends as well.
   const width = useMemo(() => (isConstrainedDevice() ? 256 : 512), []);
