@@ -50,7 +50,7 @@ const slotRules = (slot, f, pos, sleeveless, skirt) => {
 // Lets the page draw and answer before going on. Nothing without a page, or with one nobody looks at (a browser holds its clocks back there).
 const breath = () => (globalThis.document && !document.hidden ? new Promise((done) => setTimeout(done, 0)) : null);
 
-const PLAITED = /hair-(braid|sidebraids)$/;   // (one plait, or two)
+const PLAITED = /hair-(braid|sidebraids)$/, ROUNDED = /hair-(medium|straight|flowing|blunt)$/;   // (one plait, or two; and the hair that goes over her shoulder in a bend: in waves, plaits and short ends the same makes a knot or a tear there)
 class Person {
   constructor(lib, who, data) {
     this.lib = lib; this.who = who; this.version = 0; this.press = createPress(); this.figure = new Figure(data);
@@ -412,7 +412,7 @@ class Person {
   }
   #toLay(h, on, hair, rests, top) {
     const f = this.figure, d = f.data, names = f.meta.bones, as = names.map((n, i) => (/^(upper|lower)arm|^wrist|^finger/.test(n) ? names.indexOf(`shoulder01.${n.slice(-1)}`) : i));
-    return { hair, rests, on: h.data.meta.close ? [] : [{ pos: f.pos, nor: f.nor }, ...on.map((w) => ({ pos: without(w.pos, w.data.lip), nor: w.nor }))], /* (a close cut lies on the skin already: a shirt's collar behind it pushed it out into the air) */ top, skins: [{ pos: f.pos, I: d.si, W: d.sw }, ...on.filter((w) => w.sk).map((w) => ({ pos: w.pos, I: w.sk.I, W: w.sk.W }))], ...this.#napeOf(h, hair), as, tris: h.data.I, head: names.indexOf("head"), plaited: PLAITED.test(h.key) };
+    return { hair, rests, on: h.data.meta.close ? [] : [{ pos: f.pos, nor: f.nor }, ...on.map((w) => ({ pos: without(w.pos, w.data.lip), nor: w.nor }))], /* (a close cut lies on the skin already: a shirt's collar behind it pushed it out into the air) */ top, skins: [{ pos: f.pos, I: d.si, W: d.sw }, ...on.filter((w) => w.sk).map((w) => ({ pos: w.pos, I: w.sk.I, W: w.sk.W }))], ...this.#napeOf(h, hair), as, tris: h.data.I, ...(ROUNDED.test(h.key) ? { tan: h.data.tan, nor: h.data.nor } : {}), head: names.indexOf("head"), plaited: PLAITED.test(h.key) };
   }
   /** The bones hair goes with before it is laid: its own, and at the nape of a close cut those of the skin it lies on, the whole head's where one is on. */
   #napeOf(h, hair) {
@@ -420,7 +420,7 @@ class Person {
     return atNape(hair, w ? { pos: w.pos, I: w.si, W: w.sw } : { pos: f.pos, I: d.si, W: d.sw }, own.I, own.W, f.joints[f.meta.bones.indexOf("head") * 6 + 1] + .05);
   }
   #laid(lay) {
-    const { h, hung, hair, rests } = lay, g = h.mesh.geometry.attributes; this.lay = null; this.held = false; clearTimeout(lay.timer); g.position.array.set(hair); g.position.needsUpdate = true; h.rests = rests; h.lies = lay.now; h.over = lay.over; h.laid = hair.map((v, i) => v - hung[i]); g.skinIndex.array.set(h.bones.I); g.skinWeight.array.set(h.bones.W); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true;
+    const { h, hung, hair, rests } = lay, g = h.mesh.geometry.attributes; this.lay = null; this.held = false; clearTimeout(lay.timer); g.position.array.set(hair); g.position.needsUpdate = true; h.rests = rests; h.lies = lay.now; h.over = lay.over; h.laid = hair.map((v, i) => v - hung[i]); g.skinIndex.array.set(h.bones.I); g.skinWeight.array.set(h.bones.W); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true; if (h.bones.tan) { g.tan.array.set(h.bones.tan); g.normal.array.set(h.bones.nor); g.tan.needsUpdate = g.normal.needsUpdate = true; }
     const a = g.ha; for (let i = 0; i < rests.length; i++) a.array[i * 4] = Math.round(h.data.ha[i * 4] * (1 - .92 * rests[i])); a.needsUpdate = true;   // (what rests on her does not swing into her)
     { const g2 = h.mesh.geometry, f = this.figure, root = f.joints[f.meta.bones.indexOf("neck01") * 6 + 1], far = aside(hung, hair, h.data.I, root - .08), deep = throughNeck(hung, f, root, h.data.I), off = far && deep ? far.map((v, i) => v | deep[i]) : far ?? deep, was = h.off; h.off = off; if (off || was) { h.all ??= g2.index.array; h.whole = off ? h.all.filter((_, i) => !off[h.all[i - i % 3]]) : h.all; g2.setIndex(attr(h.whole, 1)); } }
     h.sway = a.array.slice(); this.#underHat(h); h.mesh.visible = !this.headless; this.#dropOld(); this.nudged = (this.nudged || 0) + 1; lay.end(); this.lib.woke?.();
@@ -429,7 +429,7 @@ class Person {
   #onPillow(h, k) {
     const g = h.mesh.geometry.attributes, old = h.pillow; if (!k && !old) return; const f = this.figure;
     if (!old || old.seen !== g.position.version) {   // (it was laid or fitted anew, standing up)
-      const o = f.meta.bones.indexOf("head") * 6, hy = f.joints[o + 1], z0 = f.joints[o + 2] + .010, skull = this.whole ? this.whole.fit.pos : f.pos; let low = 9; for (let i = 0; i < skull.length; i += 3) if (skull[i + 1] > hy + .02 && Math.abs(skull[i]) < .05) low = Math.min(low, skull[i + 2]); const up = { pos: g.position.array.slice(), nor: Float32Array.from(h.data.nor), tan: Float32Array.from(h.data.tan), open: Uint8Array.from({ length: g.ha.count }, (_, i) => h.data.ha[i * 4 + 1]) }; h.pillow = { up, k: 0, lies: this.#laidBack(h, up, { uv: g.uv.array, I: h.all ?? h.mesh.geometry.index.array }, { hy, z0, low: low - .012, braided: PLAITED.test(h.key) }) }; }
+      const o = f.meta.bones.indexOf("head") * 6, hy = f.joints[o + 1], z0 = f.joints[o + 2] + .010, skull = this.whole ? this.whole.fit.pos : f.pos; let low = 9; for (let i = 0; i < skull.length; i += 3) if (skull[i + 1] > hy + .02 && Math.abs(skull[i]) < .05) low = Math.min(low, skull[i + 2]); const way = h.bones?.nor ? h.bones : h.data, /* (not the picture's own: laid anew while she lies down, that is turned for the pillow already) */ up = { pos: g.position.array.slice(), nor: Float32Array.from(way.nor), tan: Float32Array.from(way.tan), open: Uint8Array.from({ length: g.ha.count }, (_, i) => h.data.ha[i * 4 + 1]) }; h.pillow = { up, k: 0, lies: this.#laidBack(h, up, { uv: g.uv.array, I: h.all ?? h.mesh.geometry.index.array }, { hy, z0, low: low - .012, braided: PLAITED.test(h.key) }) }; }
     const w = h.pillow; if (Math.abs(w.k - k) < .004 && !(k === 0 && w.k) && w.seen) return; w.k = k; for (const [a, b] of [["position", "pos"], ["normal", "nor"], ["tan", "tan"]]) { layMix(g[a].array, w.up[b], w.lies[b], k); g[a].needsUpdate = true; } { const A = g.ha.array, O = w.up.open, L = w.lies.open; for (let i = 0; i < O.length; i++) A[i * 4 + 1] = O[i] + Math.max(0, 215 - O[i]) * L[i] / 255 * k; g.ha.needsUpdate = true; } w.seen = g.position.version; if (!k) h.pillow = null;
   }
   /** Hair as it lies on a pillow: its locks are found among the points it was made with, and those for its round bends come between them again. */
