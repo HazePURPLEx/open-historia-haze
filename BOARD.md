@@ -53,6 +53,8 @@
 - `8e5207b4d`: and every built-in rule on the scenario's Rules & AI page, to change or delete, all but the four always on; politicians and family in ordinary scenes; the twelve great works as they would really look; the interface size.
 - `d3c4f3e91`: and four small faults in space mended: a fleet pressed on the map opens the Fleets page on it, a finished great work is told first, the 21st, 22nd and 23rd Fleet, whole numbers of loads.
 
+**Before anything joins:** the owner's yes to a short list of what is in it, what was not asked for at the top ([HANDOVER.md](HANDOVER.md), section 5).
+
 **In the test version, `try/editor` `d3c4f3e91`, for you to look at**
 - **The space age, stage one:** Space, then Research: 65 technologies from the first rocket to doors across the galaxy, six lines at once. Press the one you want and all it needs is taken up by itself. With the Orbital Dock: ships and fleets, each with one order it goes on with.
 - **The space age, stage three:** fleets that fight, guard or stand over a country, or carry help to one; worlds that slowly turn green (press Mars, then See Mars from space); and a page of how far each country has come, which can ask you for rides, room, power and metal.

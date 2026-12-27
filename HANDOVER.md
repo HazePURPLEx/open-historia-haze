@@ -39,13 +39,14 @@ They stand in `AGENTS.md` on `try/editor`, and win over everything here. Those t
 ## 4. Where things stand
 **In the test version, `try/editor` (the test client still has `8e5207b4d`, until Claude E's mend of ordinary scenes is in): `d3c4f3e91`, 27 Dec 22:46.** What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
 
-**Coming next, not joined yet:** "Make space look less bland" (black holes, asteroids, more kinds of planets): Claude G checks it, and the owner sees pictures first. With it, the Fleets page scrolls to the fleet pressed on the map. Before that, a mend of ordinary scenes: a lap or lying down that is refused has to put the bodies back too (`src/SceneMaker/js/page/page.js`, `ordinary.js`; Claude E).
+**Coming next, not joined yet:** waiting for the owner's yes: `space/step-6` `9a50bb8b6` (the Fleets page scrolls to the fleet pressed on the map). "Make space look less bland" (black holes, asteroids, more kinds of planets): Claude G checks it, and the owner sees pictures first. With it, the Fleets page scrolls to the fleet pressed on the map. Before that, a mend of ordinary scenes: a lap or lying down that is refused has to put the bodies back too (`src/SceneMaker/js/page/page.js`, `ordinary.js`; Claude E).
 
 **The rules page:** everything the game tells the AI is collected in `src/runtime/rules/catalog.js`. After changing any of those words run `node scripts/rules/build.mjs`, or `rules.test.js` fails. Report: `docs/integration/open-rules/README.md`.
 
 **Still to come from the managers:** this page says so when it is in. Till then see section 2 of [BOARD.md](BOARD.md).
 
 ## 5. How a piece of work gets in
+0. **The owner's yes first** (since 27 December, 22:55). Whoever hands over work sends a short plain list of what is in it: at the top everything the owner did not ask for, however small, then what was asked for. Nothing joins `try/editor` or goes to `test-client` until the owner has said yes to that list.
 1. **Fetch it by name:** `git fetch origin "+refs/heads/<branch>:refs/remotes/origin/<branch>"`. Join it on a copy of the newest `try/editor`: `git merge --no-ff <commit>`.
 2. **Two files clash nearly every time:** `src/Game/GameUI/updates/notes.js` and `public/lang/catalog-en.json`. Keep both sides. A notice's closing lines (`],`, `}],`, `},`) are shared by the two sides of a clash, so each entry needs its own again. The catalogue stays sorted.
 3. **Read the change:** what it sends the AI, word lists, the age check, the player's name written in, what happens without a graphics card.
