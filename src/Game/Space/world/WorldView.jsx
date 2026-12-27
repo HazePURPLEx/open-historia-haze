@@ -9,7 +9,7 @@ import { ballOf } from "../globes.js";
 import { clamp, onBall, rimOf, townOf, worldLook } from "./worldLook.js";
 import { loadMaps } from "./worldMaps.js";
 import { worldSkin } from "./worldSkin.js";
-import "./world.css";
+import "./globe.css";
 
 const START = Object.freeze({ lon: -0.75, tilt: 0.2, near: 1 }), SPIN = 0.03, SCALES = [0.4, 0.6, 0.8, 1, 1.5, 2], SLOW_MS = 26, QUICK_MS = 9;
 // Where the first sea is, for its name: the northern lowland of Mars; elsewhere the middle of the lowest ground.

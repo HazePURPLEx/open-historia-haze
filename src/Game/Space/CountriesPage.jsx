@@ -10,6 +10,8 @@ import { daySaid, moneySaid } from "./spaceView.js";
 import "./countries.css";
 
 const COLUMNS = [1, 2, 3, 4, 5, 6];
+// (Apollo is over: the six landings of 1969 to 1972 are no country's step today, and nobody has been back.)
+const MOON = 4, LAST_WALK = "1972-12-14";
 // How far he could go himself: what takes people into orbit takes them to the Moon.
 const hisReach = (world, date) => { const can = (name) => knows(world, name, date); return can("Life Support") ? (can("Living off the Land") ? 6 : 4) : can("Rocketry") ? 2 : 1; };
 
@@ -23,7 +25,7 @@ export function CountriesPage({ world, date, pick, onPick }) {
         <div>
           {[...named, ...(all ? more : [])].map((one) => <button type="button" key={one.country} data-small={one.programme ? undefined : ""} data-buys={buying.has(one.country) ? "" : undefined} aria-pressed={pick === one.country} onClick={() => onPick(pick === one.country ? "" : one.country)}><span data-no-translate="">{one.country}</span>{asking.has(one.country) && <i>Asks</i>}</button>)}
           {more.length > 0 && <button type="button" className="oh-lands-more" onClick={() => setAll(!all)}>{all ? "Show fewer" : `And ${more.length} more`}</button>}
-          {!here.length && <p>{step <= reach ? "Only you could" : "Nobody yet"}</p>}
+          {!here.length && <p>{step === MOON && date > LAST_WALK && !rows.some((one) => one.step > MOON) ? "Nobody since 1972" : step <= reach ? "Only you could" : "Nobody yet"}</p>}
         </div>
       </section>;
     })}
