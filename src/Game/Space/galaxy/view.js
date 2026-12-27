@@ -149,7 +149,7 @@ export const createGalaxyView = (canvas) => {
     // (Nearer than that only its light is left, as something far behind him: every star and line of it goes out before it, as from there on they would
     // stay where they are on the screen while all else grows. The stars he flies among are zoom/sky.js's.)
     const near = clamp(Math.log(whole() / now.far) / Math.log(whole() / 9000), 0, 1), out = clamp((now.far - CLOSE) / CLOSE, 0, 1), dots = out * out * (3 - 2 * out); stand({ ...now, far: Math.max(CLOSE, now.far) });
-    haze.material.uniforms.much.value = 1 - .7 * near; haze.material.uniforms.near.value = near; stars.uniforms.near.value = near; gold.near.value = near; clouds.m.uniforms.much.value = 0.5 + 0.25 * near; sky.uniforms.much.value = dots; stars.uniforms.much.value = dots; gold.much.value = dots; lines.opacity = (.2 + .06 * near) * dots;
+    haze.material.uniforms.much.value = 1 - .7 * near; haze.material.uniforms.near.value = near; stars.uniforms.near.value = near; gold.near.value = near; clouds.m.uniforms.much.value = (0.5 + 0.25 * near) * (0.25 + 0.75 * dots); sky.uniforms.much.value = dots; stars.uniforms.much.value = dots; gold.much.value = dots; lines.opacity = (.2 + .06 * near) * dots;
     for (const { m, points, wide } of grains) { const much = clamp((wide * 1.2 - now.far) / (wide * .5), 0, 1) * dots; m.uniforms.much.value = much; points.visible = much > .01; m.uniforms.here.value.set(now.x, now.y); m.uniforms.mid.value.set(Math.floor(now.x / m.uniforms.wide.value), Math.floor(now.y / m.uniforms.wide.value)); }
     renderer.render(scene, camera);
   };

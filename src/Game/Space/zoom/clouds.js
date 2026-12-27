@@ -59,11 +59,11 @@ export const FAR_CLOUDS = Object.freeze((() => {
   for (const arm of ARMS) { const many = Math.round((arm.to - arm.from) * arm.bright * 0.06); for (let n = 0; n < many; n += 1) { const at = onArm(arm, arm.from + 12 + ((n + dice() * 0.9) / many) * (arm.to - arm.from - 24), (dice() - 0.5) * arm.wide * 1.5); if (Math.hypot(at.x, at.y) < 3.2 * KPC) continue; rows.push({ ...at, size: 1000 + 2900 * dice() ** 2, hue: pick(dice, ALONG), shape: Math.floor(dice() * 8), turn: dice() * 6.28, much: 0.4 + 0.6 * dice() }); } }
   return rows.map(Object.freeze);
 })());
-// Those among the stars: of three sizes, so that some are there from wherever he looks. Placed from the view's own middle, as all of sky.js is. `[how far apart, how large, from how far off]`.
-const BETWEEN = [[1500, 620, 3600], [380, 170, 900], [96, 44, 230]], squares = new Map();
+// Those among the stars: of five sizes, so that some are there from wherever he looks, and one he is deep inside of fades. Placed from the view's own middle, as all of sky.js is. `[how far apart, how large, from how far off]`.
+const BETWEEN = [[1500, 620, 3600], [560, 235, 1350], [210, 88, 510], [80, 33, 190], [31, 12.5, 72]], squares = new Map();
 const inSquare = (level, a, b) => {
   const key = `${level}:${a}:${b}`; if (squares.has(key)) return squares.get(key);
-  const dice = sameDice(Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ (level * 7919 + 3)), [wide, size] = BETWEEN[level], own = dice() < 0.62 ? { x: (a + dice()) * wide, y: (b + dice()) * wide, size: size * (0.6 + 0.8 * dice()), turn: dice() * 6.28, shape: Math.floor(dice() * 8), hue: null, much: 0.4 + 0.5 * dice() } : null;
+  const dice = sameDice(Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ (level * 7919 + 3)), [wide, size] = BETWEEN[level], own = dice() < 0.8 ? { x: (a + dice()) * wide, y: (b + dice()) * wide, size: size * (0.6 + 0.8 * dice()), turn: dice() * 6.28, shape: Math.floor(dice() * 8), hue: null, much: 0.4 + 0.5 * dice() } : null;
   if (own) own.hue = hueAt(own.x, own.y, dice); if (squares.size > 2000) squares.clear(); squares.set(key, own); return own;
 };
 // (Each region of the galaxy has two colours of its own, and most of what is in it has one of those.)
@@ -71,7 +71,7 @@ const own = (n) => { const dice = sameDice(n * 389 + 71), a = Math.floor(dice() 
 const hueAt = (x, y, dice) => { const n = regionAt(x, y)?.n; return n && dice() < 0.85 ? pick(dice, own(n)) : pick(dice); };
 export const cloudsAround = ({ x, y, far }) => {
   const rows = [], l = ln(far);
-  BETWEEN.forEach(([wide, size, from], level) => { const seen = smooth(ln(from), ln(from * 0.45), l) * smooth(ln(size * 0.07), ln(size * 0.4), l); if (seen < 0.01) return; const n = Math.min(5, Math.ceil((far * 0.75 + size) / wide)), a = Math.floor(x / wide), b = Math.floor(y / wide); for (let i = -n; i <= n; i += 1) for (let j = -n; j <= n; j += 1) { const one = inSquare(level, a + i, b + j); if (one) rows.push({ ...one, x: (one.x - x) / far, y: (one.y - y) / far, size: one.size / far, much: one.much * seen }); } });
+  BETWEEN.forEach(([wide, size, from], level) => { const seen = smooth(ln(from), ln(from * 0.45), l) * smooth(ln(size * 0.4), ln(size * 1.1), l); if (seen < 0.01) return; const n = Math.min(5, Math.ceil((far * 0.75 + size) / wide)), a = Math.floor(x / wide), b = Math.floor(y / wide); for (let i = -n; i <= n; i += 1) for (let j = -n; j <= n; j += 1) { const one = inSquare(level, a + i, b + j); if (one) rows.push({ ...one, x: (one.x - x) / far, y: (one.y - y) / far, size: one.size / far, much: one.much * seen }); } });
   return rows;
 };
 
