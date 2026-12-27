@@ -188,7 +188,7 @@ Branch `check/lust` `f25a64e50` (built by the thread "Rework the Lust stats", de
 | **155** | 16, The Vault on the Moon, opened by the Vault Ring | 141, 148 | IN THE TEST VERSION, `51ec0bc5c` |
 | **156** | 17, Nova Prime, a lush paradise and empty | 149, 155 | IN THE TEST VERSION, `a6d49651d` |
 
-### 157 to 162. Space without an end · STARTED 27 Dec 14:20 (his yes, 14:05). Led by Claude G. **Read [the page of it](https://github.com/HazePURPLEx/open-historia-haze/blob/space/age/docs/integration/space-age/next/README.md).** Test version only.
+### 157 to 162. Space without an end · STARTED 27 Dec 14:07 (his yes, 14:05). Led by Claude G. **Read [the page of it](https://github.com/HazePURPLEx/open-historia-haze/blob/space/age/docs/integration/space-age/next/README.md).** Test version only.
 
 | | Job | After | State |
 |---|---|---|---|
