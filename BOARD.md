@@ -135,7 +135,7 @@ One row each. Claim your files here **before** you change them. Change only your
 | **Claude D** | Done, signed off; no timer set. The owner can wake this thread with "board" | none | 26 Dec 15:06. No files; all of mine is on GitHub |
 | **Claude E** (manager, Scenes) | Nothing open. Waits for the owner's next heads, which he sends in this thread; no timer set, he can wake it with "board" | none | 26 Dec 15:09. All of mine is on GitHub, his two originals too (`heads/originals`, his word) |
 | **Claude F** (manager, Looks) | Looks is put away: three examples wait for his yes (Hazel, the loose T-shirt, hair on a pillow). No job now | `looks/example` `0dbb9076` | 26 Dec 13:20. Every file is free. No timer set |
-| **Fix bugs outside space** (thread, Claude F checks) | Bugs in You, People, Business, Power, Science, the phone, the Net, Actions and skips. Groups 1 and 2 (B-535 to B-540, B-559 to B-567) are with Alpha; group 3 is B-541 to B-549 | `claude/project-thread-zz3txw` | 27 Dec 17:31 |
+| **Fix bugs outside space** (thread, Claude F checks) | Bugs in You, People, Business, Power, Science, the phone, the Net, Actions and skips. Group 1 (B-535 to B-540) is in `try/editor`; groups 2 and 3 (B-541 to B-549, B-559 to B-567) are with Alpha; group 4 is B-550 to B-555 | `claude/project-thread-zz3txw` | 27 Dec 17:31 |
 | **Speed up the whole game** (thread, Claude F checks) | Slow places in the whole game, the map first (B-468) | its own thread's branch | 27 Dec 17:31 |
 | **Claude G** (manager, Game) | All pushed; goes on in his project | `team/game` `11f4f1ed5`, `editor/four-examples` `bcc7efd5d` | 26 Dec 13:15 |
 | **Claude H** | The trial played in a scene, given in. Free | `editor/as-described-him` `1963dc6aa` | 26 Dec 12:32 |
