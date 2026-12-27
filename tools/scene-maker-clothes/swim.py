@@ -106,8 +106,8 @@ def lace_set(who):
     def want(s,P): return np.maximum(low(s,P,brief(s,P,.062,.96,.66)),high(s,P,cups(s,P,low_=.080,mid=.020,peak=.094,side=.030,edge=.018,back=.012)))
     def sew(s,w): lacy(w,(('tophigh',.020),('waist',.022),('leg',.014))); w.hem('toplow',.008,light=-.05); b=bust(s); m=(w.lab==3); w.h-=np.where(m,ridge(np.abs(w.x)-b[0]*.98,.0,.0014)*.0006*(w.y<b[1]-.012),0); return w.done()
     return next_to(who,'laceset',want,sew,firm=.010,parts=lambda s,X,F_:straps_(s,X,F_,.0090)+[front_bow(s,X,F_)],fabric='jersey',meta=dict(rough=.90),detail=.35)
-def straps_(s,X,F_,wide):
-    o=straps(s,X,F_,wide); [e.update(light=True) for e in o]; return o
+def straps_(s,X,F_,wide,behind=0.):
+    o=straps(s,X,F_,wide,behind=behind); [e.update(light=True) for e in o]; return o
 def front_bow(s,X,F_,low_=False):
     C=Cloth(X,F_); q=X[(np.abs(X[:,0])<.006)&(X[:,2]>0)&((X[:,1]<s.waisty) if low_ else (X[:,1]>s.waisty))]; p=q[np.argmax(q[:,1])]-[0,.006,0]; P,N_=C.on(p[None]); return bow(P[0]+N_[0]*.0010,N_[0],np.array([0,1.,0]),.0095,.0050,.014)
 def bralette(who):
@@ -158,7 +158,7 @@ def pyjamatop(who):
 def chemise(who):
     s=fit(who); h=s.h
     def sew(s,w,y0): d,a=w.edge('hem'); lace(w,d,a,.030,.020); d,a=w.where(lambda Q:Q[:,1]>s.waisty+.1); lace(w,d,a,.024); w.h-=ridge(w.seam,0,.0012)*.0004; w.h-=np.where(w.lab<6,ridge(w.y,bust(s)[1]-.074*h,.0015)*.0007,0); w.sh-=np.where(w.lab<6,ridge(w.y,bust(s)[1]-.074*h,.0014)*.07,0); return w.done()
-    return gown(who,'chemise',lambda s:s.waisty+.004,lambda d:.13+.13*sm(.10,.35,d),lambda s:s.crotch-.185*h,None,None,sew=sew,pleats=9,deep=.011,start=.10,above=lambda s,V:folds(s,V,.0022,.0,.0026,.0024,seed=25),seed=25,hip=.011,ease=.0070,drape=let_swing(who,.09,stiff=.50,noise=.003,seed=26,wide=100),fabric='cotton',cuts=[lambda s,P:strapped(s,.078,.030,.014,.026)(P)],target=9000,parts=lambda s,X,F_:straps_(s,X,F_,.0095)+[front_bow(s,X,F_)],pinedge=lambda s,V:strapped(s,.078,.030,.014,.026)(V)<.012,meta=dict(rough=.90),detail=.45,bare=no_straps(s))
+    return gown(who,'chemise',lambda s:s.waisty+.004,lambda d:.13+.13*sm(.10,.35,d),lambda s:s.crotch-.185*h,None,None,sew=sew,pleats=9,deep=.011,start=.10,above=lambda s,V:folds(s,V,.0022,.0,.0026,.0024,seed=25),seed=25,hip=.011,ease=.0070,drape=let_swing(who,.09,stiff=.50,noise=.003,seed=26,wide=100),fabric='cotton',cuts=[lambda s,P:strapped(s,.078,.030,.014,.026)(P)],target=9000,lies=True,parts=lambda s,X,F_:straps_(s,X,F_,.0095,.0050)+[front_bow(s,X,F_)],pinedge=lambda s,V:strapped(s,.078,.030,.014,.026)(V)<.012,meta=dict(rough=.90),detail=.45,bare=no_straps(s))
 def sash(s,X,F_,y,wide,tails=(.24,.21),part=0,x0=.018):
     """a robe's belt: tied at the front, its ends hanging"""
     o=belt_round(s,X,F_,y,wide,part,thick=.0050); [e.update(light=True) for e in o]; C=Cloth(X,F_); p,n=on_surface(X,F_,np.array([x0,y])); p=p+n*.0055; side=np.cross([0,1.,0],n); side/=np.linalg.norm(side); up=np.array([0,1.,0])
