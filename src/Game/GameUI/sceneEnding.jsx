@@ -49,7 +49,9 @@ export const SceneLook = ({ played = false, player = "", busy = false, error = "
   const world = useRuntimeState("world", selectWorld), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "")), country = useRuntimeState("game", (game) => String(game?.country ?? "")), scene = world?.scene, keep = React.useRef(null);
   const [agreed, setAgreed] = React.useState(false), canAgree = React.useMemo(() => Boolean(!played && world?.scene && closingParticipant(world, world.scene)), [played, world]);
   // Done pressed while something he put right is still being saved: it is filed the moment that is in, with it, and never refused as a scene that changed.
-  const [saving, setSaving] = React.useState(0), [pressed, setPressed] = React.useState(false), putRight = (fn) => { setSaving((n) => n + 1); void Promise.resolve(change(fn)).finally(() => setSaving((n) => n - 1)); };
+  const [saving, setSaving] = React.useState(0), [pressed, setPressed] = React.useState(false), last = React.useRef(Promise.resolve());
+  // (One at a time, each on what the one before it left: of two pressed quickly the second would find a scene that had changed, and be dropped.)
+  const putRight = (fn) => { setSaving((n) => n + 1); last.current = last.current.then(() => change(fn)).catch(() => {}).finally(() => setSaving((n) => n - 1)); };
   keep.current = busy ? () => {} : saving ? () => setPressed(true) : () => onKeep(world, canAgree && agreed);
   React.useEffect(() => { if (pressed && !saving) { setPressed(false); if (!error) keep.current(); } }, [pressed, saving, error]);
   useEscape(() => keep.current());
