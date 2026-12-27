@@ -17,6 +17,7 @@ import { withSeaName } from "./green.js";
 import { NEWS } from "./newsRows.js";
 import { spacePosts, withSpacePosts } from "./posts.js";
 import { ageOf, told, withAge } from "./record.js";
+import { PIECE_MOST } from "./factionsTold.js";
 import { LINE_MOST, spaceLine } from "./spaceLine.js";
 import { bigFirst } from "./whatHappened.js";
 
@@ -95,7 +96,7 @@ test("the line is facts only, with what will really come about, and never longer
   const agreed = readFileSync(new URL("../../../../docs/integration/space-age/told.txt", import.meta.url), "utf8"); assert.ok(agreed.includes("[In space, kept by the game]")); assert.equal(LINE_MOST, 457);
   assert.equal(spaceLine({}, HIM, { date: DAY }), ""); assert.equal(spaceLine(game({ bases: [] }), HIM, { date: DAY }), "");
   const world = full(), ran = withGovernor(world, "mars", "robots", { date: DAY }).world, line = spaceLine(ran, HIM, { date: DAY, to: "2030-06-01" });
-  assert.match(line, /^\[In space, kept by the game\] He has 3 bases and colonies \(Ares on Mars, with its first sea, 49,990 people, run by his robots; Tranquility on the Moon, 1,200 people; Station One in orbit, 6 people\)\. In these days: Ares is a city now, with [\d,]+ people \(\d+ [A-Z][a-z]+\)\. People up there who speak for themselves [^:]*: the people of Ares, content\. What is built/); assert.ok(line.length <= LINE_MOST);
+  assert.match(line, /^\[In space, kept by the game\] He has 3 bases and colonies \(Ares on Mars, with its first sea, 49,990 people, run by his robots; Tranquility on the Moon, 1,200 people; Station One in orbit, 6 people\)\. In these days: Ares is a city now, with [\d,]+ people \(\d+ [A-Z][a-z]+\)\. People up there who speak for themselves [^:]*: the people of Ares, content\. What is built/); assert.ok(line.length <= LINE_MOST + PIECE_MOST); assert.ok(spaceLine(ran, HIM, { date: DAY, to: "2030-06-01", factions: false }).length <= LINE_MOST);
   // What the skip then does is what it said; and the world itself is as it was.
   const after = settleSpace(ran, HIM, DAY, "2030-06-01").world; assert.ok(spaceLine(after, HIM, { date: "2030-06-01", from: DAY }).includes(line.match(/Ares is a city now[^)]*\)/)[0])); assert.match(spaceLine(after, HIM, { date: "2030-06-01", from: DAY }), /Since last time: /);
   // Neither the tree, nor the countries' own steps, nor what waits, nor the news of a month.

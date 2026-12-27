@@ -211,7 +211,7 @@ export const InvestorsTab = ({ game, sheet, fortune, locked, fmt }) => {
       {over.length > 0 && (
         <details style={{ marginTop: "0.6rem" }}>
           <summary style={{ ...soft, cursor: "pointer" }}>Earlier offers</summary>
-          {over.map((offer) => <div key={offer.id} style={soft}><span data-no-translate>{`${offer.date} · ${offer.who} · ${fmt(offer.money)} · ${offer.kind === "whole" ? offer.what : `${offer.percent}% ${offer.what}`}`}</span> · <span>{ENDED[offer.status]}</span></div>)}
+          {over.map((offer) => <div key={offer.id} style={soft}><span data-no-translate>{`${dayOf(offer.date)} · ${offer.who} · ${fmt(offer.money)} · ${offer.kind === "whole" ? offer.what : `${offer.percent}% ${offer.what}`}`}</span> · <span>{ENDED[offer.status]}</span></div>)}
         </details>
       )}
     </>

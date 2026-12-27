@@ -139,3 +139,9 @@ test("a long skip in parts: what is left to tell, and what a later part is told 
   const merged = mergeSegmentPayloads([{ events: [], characterUpdates: [win("the lottery"), win("a bet"), "stat | Charm | +1 | x"] }, { events: [], characterUpdates: [win("the lottery win"), win("a race", "a-2"), "stat | Charm | +1 | y"] }]);
   assert.deepEqual(merged.characterUpdates, [win("the lottery"), win("a bet"), "stat | Charm | +1 | x", win("a race", "a-2"), "stat | Charm | +1 | y"], "one Action's lines are one part's; the story's own go on");
 });
+
+test("a price by another name is still a price, and a first month beside regular money is paid", () => {
+  const kept = (...lines) => split(lines.map((line) => `${line} | action: a-1`)).his.map((entry) => entry.line);
+  assert.deepEqual(kept("item add | name: Jaguar | cost: £20,000", "spend | amount: 20k | on: car"), ["[CHARACTER] item add | name: Jaguar | cost: £20,000"]);
+  assert.equal(kept("regular add | name: Office | price: 1500 | every: month", "spend | amount: 1500 | on: first month").length, 2);
+});

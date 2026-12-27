@@ -7,7 +7,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
-import { card, field, pill, soft } from "./window/kit.js";
+import { card, dayOf, field, pill, soft } from "./window/kit.js";
 import { commanders, commandOf, activeRivals, pathsOf, issuePath, revisePath } from "../../runtime/pathOrders.js";
 
 const row = { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" };
@@ -59,11 +59,11 @@ export function Orders({ kind, title, agents, tasks, children, details, scope, h
     {error && <div role="alert" style={{ color: "#f28b82" }}>{error}</div>}
     {orders.reverse().map(o => <div key={o.id} style={{ ...row, borderTop: "1px solid rgba(244,241,234,0.12)", marginTop: 10, paddingTop: 8 }}>
       <span data-no-translate="">{o.name} · {o.target}</span>
-      <span>{tasks.find(t => t[0] === o.task)?.[1]} · {o.status} · {o.status === "active" ? o.due : o.ended}</span>
+      <span>{tasks.find(t => t[0] === o.task)?.[1]} · {o.status} · {dayOf(o.status === "active" ? o.due : o.ended)}</span>
       {o.rivalName && <span>Challenge · {o.rivalName}</span>}
       {o.history?.length > 0 && <details style={{ width: "100%" }}>
         <summary>Recent meetings</summary>
-        {o.history.map(h => <div key={h.date}>{h.date} · {h.progress} points
+        {o.history.map(h => <div key={h.date}>{dayOf(h.date)} · {h.progress} points
           {h.supported && " · Backed"} {h.joined.length > 0 && " · Joined " + h.joined.join(", ")}
           {h.promoted.length > 0 && " · Promoted " + h.promoted.join(", ")}</div>)}
       </details>}
