@@ -333,6 +333,7 @@ import { toldToFight } from "../../runtime/space/age/aloft.js";
 import { AWAY } from "../../runtime/space/age/dials.js";
 import { awayPage, beatsAtHome, homecomingBlock, readyForHome, withHome } from "../../runtime/space/age/homecoming.js";
 import { EARTH_WAITS, hearsHim, isEarthStopped } from "../../runtime/space/age/earthWaits.js";
+import { togetherSaid } from "../../runtime/space/age/together.js";
 import { goingHome, stoppedOf } from "../../runtime/space/age/stopped.js";
 import { splitNetLines } from "../../runtime/net/byChat.js";
 import { skipNetBlock } from "../../runtime/net/forAi.js";
@@ -15338,7 +15339,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
       phoneTextCard: [card || (author ? `${author}${role ? `, ${role}` : ""}. Nothing more is on his cards about you: be who that makes you.` : "You are whichever of his people writes (below)."), author ? dealsWithText(world.deals, author) : ""].filter(Boolean).join("\n\n"),
       phoneTextThread: thread?.messages?.length ? textThreadLines(thread, { player: him }) : "No texts between you yet.",
       phoneTextLife: [
-        `${him}${home ? `, who ${lives} ${home}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
+        `${him}${home ? `, who ${lives} ${home}${togetherSaid(world, normalizeString(bundle.game?.gameDate), author)}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
         people.length ? `The people in his life: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ")}.` : "",
       ].filter(Boolean).join("\n"),
       phoneTextRecent: [

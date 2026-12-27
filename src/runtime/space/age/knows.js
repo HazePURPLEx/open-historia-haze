@@ -32,8 +32,16 @@ const didIn = (line, one, n) => {
 };
 const waysIn = (raw) => Object.fromEntries(LINES.filter((line) => raw?.[line] && Object.hasOwn(RESEARCH.steps[line], raw[line])).map((line) => [line, raw[line]]));
 const stepsIn = (raw) => Object.fromEntries(LINES.map((line) => [line, raw?.[line]]).filter(([, one]) => one && Math.floor(Number(one.n)) > 0 && isGameDate(one.on)).map(([line, one]) => { const n = Math.min(STEPS_MOST, Math.floor(Number(one.n))); return [line, { n, on: one.on, ...didIn(line, one, n) }]; }));
+// (One list of finds is read once: while he looks into something the rest of the tree is another every day, and that list the same. Its steps the same way.)
+const foundOnce = new WeakMap();
+const foundRead = (raw) => {
+  if (!Array.isArray(raw)) return [];
+  if (!foundOnce.has(raw)) { const made = once(raw.map((one) => { const tech = techNamed(one?.name); return tech && !tech.step && isGameDate(one.on) ? { name: tech.name, on: one.on } : null; })); foundOnce.set(raw, made); foundOnce.set(made, made); }
+  return foundOnce.get(raw);
+};
+const stepsOnce = new WeakMap(), stepsRead = (raw) => { if (!raw || typeof raw !== "object") return stepsIn(raw); if (!stepsOnce.has(raw)) { const made = stepsIn(raw); stepsOnce.set(raw, made); stepsOnce.set(made, made); } return stepsOnce.get(raw); };
 export const normalizeTree = (raw) => {
-  const day = (value) => (isGameDate(value) ? value : ""), found = once(list(raw?.found).map((one) => { const tech = techNamed(one?.name); return tech && !tech.step && day(one.on) ? { name: tech.name, on: one.on } : null; })), has = new Set(found.map((one) => one.name)), busy = new Set(), steps = stepsIn(raw?.steps), ways = waysIn(raw?.ways);
+  const day = (value) => (isGameDate(value) ? value : ""), found = foundRead(raw?.found), has = new Set(found.map((one) => one.name)), busy = new Set(), steps = stepsRead(raw?.steps), ways = waysIn(raw?.ways);
   const going = once(list(raw?.going).map((one) => { const tech = techNamed(one?.name); return tech && !has.has(tech.name) && (!tech.step || tech.step === (steps[tech.line]?.n || 0) + 1) ? { name: tech.name, since: day(one.since), done: Math.max(0, Math.min(100, Number(one.done) || 0)), ...(Number(one.costs) > 0 ? { costs: Number(one.costs) } : {}), ...(one.rests ? { rests: true } : {}) } : null; }))
     // (Never two at once in one line: the later one rests.)
     .map((one) => { const { line } = techNamed(one.name); if (one.rests) return one; if (busy.has(line)) return { ...one, rests: true }; busy.add(line); return one; });
@@ -55,7 +63,7 @@ const foundBy = (world) => {
 };
 const OLD = new Map();
 const isOld = (name) => { const key = said(name); if (!OLD.has(key)) { if (OLD.size >= PLAIN_MOST) OLD.clear(); OLD.set(key, Boolean(spaceTechNamed(name))); } return OLD.get(key); };
-const inScience = (world, name) => (isOld(name) ? list(world?.science?.discoveries).find((one) => fold(one?.name) === said(name)) || null : null);
+const inScience = (world, name) => (isOld(name) ? list(world?.science?.discoveries).find((one) => said(one?.name) === said(name)) || null : null);
 // (A step of a line, by its number; and how many of them he has by a day. Each but the last was found before it.)
 const STEPPED = new Map();
 const stepSaid = (name) => { const key = said(name); if (!STEPPED.has(key)) { if (STEPPED.size >= PLAIN_MOST) STEPPED.clear(); const one = techNamed(name); STEPPED.set(key, one?.step ? one : null); } return STEPPED.get(key); };
