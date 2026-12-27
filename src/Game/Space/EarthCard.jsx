@@ -26,8 +26,17 @@ export function EarthCard({ world, player, when, said, go, onTree }) {
   const then = useMemo(() => { const now = normalizeSpace(world?.hisSpace); return doing({ ...world, hisSpace: { ...now, craft: [...now.craft, { id: "next", name: "-", kind: "satellites", job, count: number, to: "orbit", engine: "rocket", left: date, due: date }] } }, date)[job]; }, [world, date, job, number]);
   const space = normalizeSpace(world?.hisSpace), idOf = (marker) => clean(marker.id) || clean(marker.name), story = storySpace(world, player).filter((one) => one.place === "orbit" && !one.station);
   const choices = most <= 4 ? [1, 2, 4] : most <= 10 ? [1, 5, 10] : [1, 10, 40];
+  // Rockets of his own with nowhere to leave from: that is what he came here to mend, so it stands first.
+  const first = !site && wayOf(world, date) !== "ride", wayUp = <article>
+    <small>The way up</small>
+    <p>{wayOf(world, date) === "ride" ? "You hire a place on other people's rockets. Research Rocketry to fly your own, from your own launch site." : wayOf(world, date) === "own" ? "Your own rockets carry ten satellites at a time. Research Reusable Rockets and a launch costs a quarter." : "Your rockets land and fly again, forty satellites at a time."}</p>
+    {!site && <><p>You need a launch site of your own for them, and for people and bases.</p><button type="button" className="oh-space-go" data-quiet="" aria-expanded={building} onClick={() => setBuilding(!building)}>Build a launch site, {moneySaid(priceOf.pad())}</button>{building && <Sites world={world} player={player} said={said} when={when} onDone={() => setBuilding(false)} />}</>}
+    {knows(world, "Reusable Rockets") && (space.business ? <><p>Others pay to ride on them: <b>{launchesOn(space, date) === 1 ? "1 launch" : `${launchesOn(space, date)} launches`}</b> a month now, and more as the years go by.</p><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, false, when))}>Stop carrying other people&apos;s things</button></> : <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, true, when))}>Open a launch business, {moneySaid(priceOf.business())}</button>)}
+    <button type="button" className="oh-win-quiet" onClick={() => go({ level: 2, star: "sun", place: "" })}>See what would take you further</button>
+  </article>;
   return <>
     <NextUp {...{ world, player, when, go, onTree }} here="orbit" most={2} />
+    {first && wayUp}
     <article>
       <small>Put satellites up</small>
       <div className="oh-space-jobs" role="group" aria-label="What they are for">{Object.entries(JOBS).map(([key, one]) => <button type="button" key={key} aria-pressed={job === key} onClick={() => setJob(key)}><b>{one.label}</b>{sats[key] > 0 && <i>{sats[key]}</i>}<span>{one.does}</span>{does[key] && <em>Now: {does[key]}</em>}</button>)}</div>
@@ -49,13 +58,7 @@ export function EarthCard({ world, player, when, said, go, onTree }) {
     <BasesHere place="orbit" world={world} player={player} when={when} said={said} go={go} />
     <GoYourself place="orbit" world={world} when={when} said={said} />
     <NewBase place="orbit" world={world} player={player} when={when} said={said} onTree={onTree} go={go} />
-    <article>
-      <small>The way up</small>
-      <p>{wayOf(world, date) === "ride" ? "You hire a place on other people's rockets. Research Rocketry to fly your own, from your own launch site." : wayOf(world, date) === "own" ? "Your own rockets carry ten satellites at a time. Research Reusable Rockets and a launch costs a quarter." : "Your rockets land and fly again, forty satellites at a time."}</p>
-      {!site && <><p>You need a launch site of your own for them, and for people and bases.</p><button type="button" className="oh-space-go" data-quiet="" aria-expanded={building} onClick={() => setBuilding(!building)}>Build a launch site, {moneySaid(priceOf.pad())}</button>{building && <Sites world={world} player={player} said={said} when={when} onDone={() => setBuilding(false)} />}</>}
-      {knows(world, "Reusable Rockets") && (space.business ? <><p>Others pay to ride on them: <b>{launchesOn(space, date) === 1 ? "1 launch" : `${launchesOn(space, date)} launches`}</b> a month now, and more as the years go by.</p><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, false, when))}>Stop carrying other people&apos;s things</button></> : <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, true, when))}>Open a launch business, {moneySaid(priceOf.business())}</button>)}
-      <button type="button" className="oh-win-quiet" onClick={() => go({ level: 2, star: "sun", place: "" })}>See what would take you further</button>
-    </article>
+    {!first && wayUp}
   </>;
 }
 
