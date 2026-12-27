@@ -22,7 +22,9 @@ const STEP = SHARE.map((v, i) => v - (SHARE[i - 1] || 0)), NSTEP = NSHARE.map((v
 
 // Fingers: [how far the knuckles bend, how far the next joint does, how straight the first finger stays, spread, the thumb], in degrees from a
 // hand held quite flat (the third 0..1; the thumb from how it hangs by itself).
-export const HANDS = { relaxed: [23, 30, .25, .6, 6], flat: [7, 9, .1, 5, -8], curled: [48, 56, 0, 0, 20], hold: [36, 44, 0, -1, 20], point: [76, 88, .96, 0, 34], fist: [84, 96, 0, -2, 42], open: [-6, 2, 0, 9, -14], thumb: [84, 96, 0, 0, -24], wrap: [13, 15, .15, 5, 0], clasp: [54, 58, 0, -1, 20], laced: [56, 46, 0, 4, 12], cup: [12, 14, 0, 2, -54] };
+export const HANDS = { relaxed: [22, 32, .1, -3, 20], flat: [7, 9, .1, 0, -8], curled: [48, 56, 0, 0, 20], hold: [36, 44, 0, 1, 20], point: [76, 88, .96, 0, 34], fist: [84, 96, 0, -1, 42], open: [-6, 2, 0, 6, -14], thumb: [84, 96, 0, 0, -24], wrap: [13, 15, .15, .5, 0], clasp: [54, 58, 0, 0, 20], laced: [56, 46, 0, 3, 12], cup: [12, 14, 0, 1, -54] };
+
+const END = .32, sat = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));   // (the last joint of a finger hardly bends until the one before it does: bent as much in a hand at rest, it looked like a claw)
 
 const a1 = v3(), a2 = v3(), a3 = v3(), a4 = v3(), a5 = v3(), a6 = v3(), moved = v3(), qa = q4(), qb = q4(), qc = q4(), qd = q4(), qe = q4(), Y = v3(0, 1, 0), X = v3(1, 0, 0), Z = v3(0, 0, 1), DOWN = v3(0, -1, 0);
 
@@ -128,7 +130,7 @@ export class Body {
     }
     spin(a2, Q[f1], this.off[f2]); add(P[f2], P[f1], a2); spin(a2, Q[f2], this.off[wr]); add(P[wr], P[f2], a2); put(this.elbow[k], P[f1]); put(this.wrist[k], P[wr]); spin(this.palmN[k], Q[wr], A.palm); spin(this.palmD[k], Q[wr], A.hand); addMul(this.palmAt[k], P[wr], this.palmD[k], A.handLong * .78);
     // (`shape`: five numbers in the row, in degrees. Bent well back, the thumb also comes in to lie along the hand.)
-    const f = i + FING, spread = x[f + 3], straight = 1 - x[f + 2]; for (let j = 0; j < 15; j += 1) { const id = A.fingers[j], n = Math.floor(j / 3), m = j % 3, q = this.L[id]; if (n === 0) { const t = x[f + 4]; turn(q, A.tcurl, t * RAD * (m === 0 ? .55 : 1)); if (m === 0 && t < -20) { turn(qa, A.palm, (t + 20) * 1.6 * RAD * out * THUMB); qmul(q, qa, q); } continue; } const c = (m === 0 ? x[f] * (.82 + n * .075) : x[f + 1] * (m === 1 ? 1 : .62)) * (n === 1 ? straight : 1); turn(q, A.curl, c * RAD - A.bend[j]); if (m === 0 && spread) { turn(qa, A.palm, (2.5 - n) * -spread * RAD * out); qmul(q, qa, q); } }
+    const f = i + FING, spread = x[f + 3], straight = 1 - x[f + 2]; for (let j = 0; j < 15; j += 1) { const id = A.fingers[j], n = Math.floor(j / 3), m = j % 3, q = this.L[id]; if (n === 0) { const t = x[f + 4]; turn(q, A.tcurl, t * RAD * (m === 0 ? .55 : 1)); if (m === 0 && t < -20) { turn(qa, A.palm, (t + 20) * 1.6 * RAD * out * THUMB); qmul(q, qa, q); } continue; } const c = (m === 0 ? x[f] * (.82 + n * .075) : x[f + 1] * (m === 1 ? .9 + n * .04 : END + (.62 - END) * sat((x[f + 1] - 26) / 18))) * (n === 1 ? straight : 1); turn(q, A.curl, c * RAD - A.bend[j]); if (m === 0 && spread) { turn(qa, A.palm, (2.5 - n) * spread * RAD * out); qmul(q, qa, q); } }
   }
 
   // The fingers as bones: where each joint is and ends, from the wrist on. `at`: fifteen ends. Turns are read from L.
