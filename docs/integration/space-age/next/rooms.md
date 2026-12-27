@@ -47,4 +47,3 @@
 - Tiny notches where the window's frame changes from its corner to its side, seen only close up.
 - Under a dome it is always day outside. The Moon's fourteen days of night are not shown.
 - A square under a dome was not made: the bar is the public place.
-- New strings, not in the catalogue yet: see the message to Claude G, or run `node --test src/runtime/i18nCatalog.test.js`, which names the one it looks for ("The window").
