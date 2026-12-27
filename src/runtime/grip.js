@@ -8,8 +8,8 @@
 // Pure.
 import { jobsFrom } from "./countryParts.js";
 import { normalizeCharacter } from "./character.js";
-import { mayHoldPeople, peopleInPower } from "./inPower/known.js";
-import { frontedFor, hisOffices } from "./leadersChanged.js";
+import { hisInOffice, mayHoldPeople, peopleInPower } from "./inPower/known.js";
+import { frontedFor, hisOffices, samePerson } from "./leadersChanged.js";
 import { personStatValue } from "./person.js";
 import { hisSeats } from "./races.js";
 import { placeNamed } from "./regions/provinces.js";
@@ -61,7 +61,9 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
   // --- Business: by how much of the country works for him.
   const staff = staffOf(world, country), loved = lovedIn(world?.ventures, country, home), jobs = bounded(jobsFrom(country, staff) / 2, 10) * loved;
   // --- His people in power, and what he holds over anybody there.
-  const his = crowd.filter((one) => one.his), owing = crowd.filter((one) => one.owes && !one.his), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0), ground = heldByHim(world, country), taken = ground > 0 && takenByHim(world, country), needed = [...(ground > 0 ? [{ what: taken ? "Your army holds it" : "Your army holds some of it", worth: Math.max(1, Math.round(ground * GROUND)) }] : []), ...neededFor(world?.deals, country, date), ...techNeeds(world, country, date), ...industryHold(world?.ventures, country, home)];
+  // (Somebody of his who is written of there and holds a post besides counts once, by the higher of the two.)
+  const posts = hisInOffice(world, country, { date }), postOf = (name) => posts.find((one) => samePerson(one.name, name)), theirs = crowd.filter((one) => one.his || postOf(one.name));
+  const his = [...theirs.map((one) => ({ name: one.name, weight: Math.max(one.weight, postOf(one.name)?.weight || 0) })), ...posts.filter((post) => !theirs.some((one) => samePerson(one.name, post.name)))].sort((a, b) => b.weight - a.weight), owing = crowd.filter((one) => one.owes && !his.some((mine) => samePerson(mine.name, one.name))), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0), ground = heldByHim(world, country), taken = ground > 0 && takenByHim(world, country), needed = [...(ground > 0 ? [{ what: taken ? "Your army holds it" : "Your army holds some of it", worth: Math.max(1, Math.round(ground * GROUND)) }] : []), ...neededFor(world?.deals, country, date), ...techNeeds(world, country, date), ...industryHold(world?.ventures, country, home)];
   const rows = [
     { key: "known", name: here ? "You're known here" : "You're known there", got: bounded(known + given + moved + stood, GRIP_MOST.known), why: [...(stood ? ["You sent help when it was at war"] : []), ...gifts.map((gift) => gift.name), ...moves.filter((one) => one.worth).map((one) => one.name), ...behind.map((one) => `Everybody knows ${one.name}. Nobody knows it's you`)] },
     { key: "business", name: "Your business", got: jobs, why: staff && jobs ? [`${staff.toLocaleString("en-GB")} people work for you`, ...(loved > 1 ? ["You're known as good to work for"] : [])] : [] },
@@ -69,7 +71,7 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
     { key: "hold", name: "What you hold over them", got: bounded(needed.reduce((sum, one) => sum + one.worth, 0) + owing.length * OWED + Math.min(TURF_MOST, held), GRIP_MOST.hold), why: [...needed.map((one) => one.what), ...owing.map((one) => `${one.name} owes you`), ...turf.filter((one) => TURF[one.status]).map((one) => one.name)] },
   ].map((row) => ({ ...row, got: Math.round(row.got), most: GRIP_MOST[row.key] }));
   const sum = rows.reduce((total, row) => total + row.got, 0), seat = hisSeats(world, country).sort((a, b) => SEATS[b.kind] - SEATS[a.kind])[0] || null, front = frontedFor(world).find((one) => same(one.country, country))?.front || "", value = office?.leads || front || taken ? 100 : bounded(sum + Math.max(office ? OFFICE : 0, SEATS[seat?.kind] || 0), 99);
-  const step = STEPS.findLastIndex((one) => value >= one.at), face = step === 0 && rows[0].got >= FACE, chosen = step === 0 && !face && Boolean(office || seat), unseen = step === 0 && !face && needed.length > 0;
+  const step = STEPS.findLastIndex((one) => value >= one.at), face = step === 0 && rows[0].got >= FACE, chosen = step === 0 && !face && Boolean(office || seat), unseen = step === 0 && !face && (needed.length > 0 || his.length > 0);
   // (An MP on the bottom step was told that nobody there had heard of him.)
   return { country, value, step, title: face ? "A known face" : chosen ? "On the ladder" : STEPS[step].title, says: chosen ? "The people you stand for know your name. The rest of the country doesn't, yet." : face ? "People know who you are. Nobody in power does what you say yet." : unseen ? "Hardly anybody there has heard of you. The people running it have." : !step && sum > 0 ? "Hardly anybody there has heard of you." : STEPS[step].says, famous: rows[0].got >= FACE,
     foothold: Boolean(office || seat) || rows.slice(1).some((row) => row.got > 0), next: STEPS[step + 1]?.title || "", rows, office: office ? office.title : "", seat: seat ? seat.title : "", front, masked: frontedFor(world).some((one) => one.himself && same(one.country, country)), leads: Boolean(office?.leads || front || taken) };

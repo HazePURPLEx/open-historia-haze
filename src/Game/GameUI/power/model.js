@@ -5,7 +5,7 @@ import { readingWorld } from "../../../runtime/worldLookups.js";
 import { compareGameDates, diffGameDays, isGameDate } from "../../../runtime/gameDates.js";
 import { gripOf, listens } from "../../../runtime/grip.js";
 import { COUNTRIES_WITH_A_CAST } from "../../../runtime/inPower/index.js";
-import { peopleInPower } from "../../../runtime/inPower/known.js";
+import { hisInOffice, peopleInPower } from "../../../runtime/inPower/known.js";
 import { leaderOf, samePerson } from "../../../runtime/leadersChanged.js";
 import { directLawCountries } from "../../../runtime/domesticPoliticsContext.js";
 import { carriesLaw } from "../../../runtime/politicsDoor.js";
@@ -23,7 +23,9 @@ const electionOf = (world, place, { date, beats }) => {
 // (Whom everybody listens to, who leads what and how each vote stands go by the same index of every country: one for the whole of it.)
 export const powerView = (world, place, options) => readingWorld(world, () => viewOf(world, place, options));
 const viewOf = (world, place, { date = "", beats = [], player = "" } = {}) => {
-  const home = clean(world?.person?.home), leader = leaderOf(world, place).name, people = peopleInPower(world, place, { date, beats }).map((one) => ({ ...one, leads: samePerson(one.name, leader) })), grip = gripOf(world, place, { date, beats, player, people });
+  const home = clean(world?.person?.home), leader = leaderOf(world, place).name, posts = hisInOffice(world, place, { date }), yours = (one) => !one.his && posts.some((post) => samePerson(post.name, one.name));
+  // (A woman of his web who holds an office there is his on this screen too, whether or not she works in his circle: B-186.)
+  const people = peopleInPower(world, place, { date, beats }).map((one) => ({ ...one, ...(yours(one) ? { his: true, stands: "Yours" } : {}), leads: samePerson(one.name, leader) })), grip = gripOf(world, place, { date, beats, player, people });
   const cards = voteCards(world, { date, beats, far: true }).filter((vote) => vote.country === place), next = electionOf(world, place, { date, beats });
   // (The one there is a card of already isn't said again as the next: America's President, twice over, B-107.)
   const election = next && !cards.some((vote) => !vote.won && (vote.kind === "country" || vote.date === next.day)) ? next : null;

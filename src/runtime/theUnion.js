@@ -11,7 +11,7 @@
 // bringing one more round, and one country against it is enough to stop it.
 //
 // Who is a member is the game's own record (world.institutions, "eu"): 28 and 751 seats while Britain is in it, 27 and 705 when it isn't, whatever
-// history did. Its groups' seats are public results (results.elections.europa.eu), counted by Claude C; no member is named. Pure.
+// history did. Nothing in the story writes Britain out of it once Leave has won, so a day of a skip does (unionDay). Its groups' seats are public results (results.elections.europa.eu), counted by Claude C; no member is named. Pure.
 import { compareGameDates, isGameDate } from "./gameDates.js";
 import { withStatPushes } from "./countrySums.js";
 import { withThe } from "./hisOffice.js";
@@ -58,6 +58,17 @@ const unionOf = (world) => { const union = world?.institutions?.byId?.eu; return
 export const membersNow = (world) => [...new Set(list(unionOf(world)?.members).filter((one) => fold(one?.status || "member") === "member").map((one) => now(world, one.polity)).filter(Boolean))];
 export const inEurope = (world, country) => Boolean(country) && membersNow(world).some((one) => fold(one) === fold(now(world, country)));
 const peopleOf = (country) => armyOf(null, country).people;
+// Britain is out on the day it truly left, if Leave won in this game and nothing since says otherwise: a record of its joining again, or being let back
+// in, after the vote. As a step of a skip's days (countryDays.js), so one long skip and many short ones come to the same (B-196).
+const REFERENDUM = "eu-referendum-2016", OUT_ON = "2020-01-31", BACK_IN = new Set(["joined", "reinstated"]);
+export const unionDay = (state, { date }) => {
+  if (compareGameDates(date, OUT_ON) < 0) return state;
+  const { world } = state, vote = list(world?.votes).find((one) => one?.id === REFERENDUM)?.result, union = unionOf(world), britain = (name) => fold(now(world, name)) === fold(now(world, UK));
+  const member = vote?.side === "Leave" ? list(union?.members).find((one) => britain(one.polity)) : null;
+  if (!member || list(union.membershipHistory).some((one) => BACK_IN.has(one.action) && britain(one.polity) && isGameDate(one.date) && compareGameDates(one.date, vote.date) > 0)) return state;
+  const out = applyInstitutionMembershipResolution({ world, institutionId: "eu", op: "leave", polity: member.polity, date: OUT_ON, note: "Britain voted to leave." });
+  return out.error ? state : { ...state, world: { ...world, institutions: out.world.institutions } };
+};
 // His: he leads it, or runs it from behind, or has its House or its circle. `holds(country)`: whether he has those (theHouse.js `holdOf`).
 export const hisInEurope = (world, { player = "", holds = () => false } = {}) => {
   const leads = countriesHeLeads(world, player || world?.person?.name || "").map((one) => fold(now(world, one)));
