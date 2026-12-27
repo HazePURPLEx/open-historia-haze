@@ -69,23 +69,22 @@ What it was: the same sums worked out again for every colony, governor and day (
 
 ## Checked
 
-- **Exact:** after joining `space/one-map` `ae9a42e71`, 210 random plays through the four scripts in `scripts/space-age/check/`: the same in one skip, cut up, and with the Earth stopped. (310 more before that join.)
+- **Exact:** 320 random plays through the scripts in `scripts/space-age/check/`, 110 of them after joining `space/one-map` `049c0d716`: the same in one skip, cut up, and with the Earth stopped. (310 more in the round before.) 40 plays of `undo-fuzz.mjs` too.
 - **Undo, saves and "Back to the day you left"**, played in the browser with 40 colonies and everything going: `world.json` the same to the byte. Played again on the joined code: a year away, home, two Undos, the same to the byte. (Two, because the days of the way home are a turn of their own: after the first Undo he is back but the Earth is still stopped, and "Go home" catches it up again.)
 - **The page on coming home,** played after 1, 3 and 24 years: the money from the day he left, births only there and not before, ages, a loan that ended, his seat in Parliament, a plan that waited.
 - **"Start the Earth from here",** then an ordinary week with him still on Mars: he stays there, the AI is told so, and his queued Actions go with that skip.
 - **A call and a scene** with somebody who is with him. Whoever stayed on the Earth is refused in plain words and nothing is sent.
-- 1,146 near tests: all pass but the one for new texts (below).
+- **Tests** after that join: 1,180 near tests pass; one fails, for the new texts below. A production build works.
 
-**Not tried:** a real AI; the years going by at 1920x1080, under Reduce motion and on the Timeline; a production build and the full suite after this join.
+**Not tried:** a real AI; the years going by at 1920x1080, under Reduce motion and on the Timeline; the full suite after this join.
 
 ## Left
 
 1. **Coming home takes long** (18.6 s after 14 years). About 13 s are the years on Earth: the provinces of every country are read and cleaned again each day (`regionsOf`, `keptFrom` in `src/runtime/regions/kept.js`, 5.3 s) and so are the countries' sums (`normalizeSums` in `countrySums.js`, 3.5 s with the rest of that step). Keeping them, as `kept.js` does for space, is the way. It would help every ordinary skip too. The page isn't frozen meanwhile, but he can't read anything of it yet: showing "While you were away" before the AI has answered is the other half.
 2. **He can't take a seat in his own rocket** when it takes others to the station or the Moon; he goes there by his own trip only (`him.js`). Meant: the same price a seat, and from there he may stop the Earth as from Mars. Not begun.
 3. **A night up there is filed without its place** when "Where" is left empty. Filling it in puts the place's name, such as "Town 1, on Mars", in what the AI is later told of that night. That is more for the AI, so it needs the owner's yes first. Not begun.
-4. **The picture in a scene on Mars** is a city flat with a skyline at the window. That is the scene screen's.
-5. **A king can count as who leads a country** once a new one comes to the throne (Thailand after October 2016), so the page names him after the prime minister. It comes from `leaderIn` in `leadersChanged.js`: a country not marked as led by a parliament goes by the name the record gives as leader, and the change of king writes that.
-6. "What you need next" can say that colonies round the Sun have food for some weeks, although the Earth sends it (`nextUp.js`).
+4. **A king can count as who leads a country** once a new one comes to the throne (Thailand after October 2016), so the page names him after the prime minister. It comes from `leaderIn` in `leadersChanged.js`: a country not marked as led by a parliament goes by the name the record gives as leader, and the change of king writes that.
+5. "What you need next" can say that colonies round the Sun have food for some weeks, although the Earth sends it (`nextUp.js`).
 
 ## Texts for the catalogue
 
