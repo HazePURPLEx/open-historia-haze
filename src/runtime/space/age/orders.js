@@ -104,7 +104,7 @@ const AT_EARTH = ["earth", "dock over the earth"];
 const build = (world, said, { player, when }) => {
   const { date } = when, many = numberOf(said.count), what = bare(said.what);
   if (what === "gate" || what === "star gate") { const star = !said.where || bare(said.where) === "sun" ? "sun" : starCalled(world, said.where, date), done = star ? withGate(world, player, star, when) : unknown(said.where, "star", "Choose a star."); return { ...done, more: done.on ? `Open on ${dayIn(done.on)}` : "" }; }
-  if (what === "door" || what === "far door") return withDoor(world, player, regionNamed(world, said.where)?.n, when);
+  if (what === "door" || what === "far door") { const region = regionNamed(world, said.where); return region || !said.where ? withDoor(world, player, region?.n, when) : unknown(said.where, "region"); }
   const kind = kindNamed(said.what); if (!kind) return no(said.what ? `${said.what} is nothing that can be built.` : "Choose what to build.");
   if (kind.ship) {
     const yards = yardsOf(world, date), home = said.where && !AT_EARTH.includes(bare(said.where)) ? homeCalled(world, said.where) : { key: said.where ? "earth" : yards[0]?.at || "earth" }, into = said.for ? fleetCalled(world, said.for) : { key: "" };
