@@ -40,6 +40,7 @@ It writes the four files in `public/scene-maker/assets/people/`, the head's line
 | Freckles that Meshy smoothed away | `freckles` in `heads.json`: `[2.6, x, y, half]`: how strong, and in the picture's own points the middle between the eyes and half the distance between them |
 | Freckles that Meshy painted too strong, or that stop at the neck | `fade`: `{"face": 0.35, "neck": 1, "skull": 0.65}`, how much of them goes (Rowan) |
 | Thin threads hanging from an ear | `threads`: boxes like those of `smooth`, but on one side only |
+| Thin dark strokes painted on bare skin, beside the bridge of the nose | `strokes`: boxes seen from in front, `[x0, y0, x1, y1]`, both sides alike (Jade has `[0.2, -0.32, 0.38, 0.02]`) |
 | Orange or brown blotches on a shaved scalp, mostly on dark skin | `"shaved": 0` in `heads.json` |
 | Dark skin round the eyes that he wants lighter | `shadow`, 0 to 1 (Anika has 0.5) |
 | Make-up that Meshy painted on (dark eyes, heavy brows, blusher) | `makeup`, each part 0 to 1 (Elena has `{"eyes": 0.55, "brows": 0.3, "cheeks": 0.6}`) |
