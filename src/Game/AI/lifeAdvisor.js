@@ -33,6 +33,15 @@ Your prose is shown as GitHub-flavoured markdown in a narrow side panel. Use it 
 - No HTML, ever: he would see the tag itself, such as "<br>". Press return for a new line.
 - Never a "> " blockquote but for the text of a message he can send, per [Drafting Messages to Send]: anything else in one becomes a send button.`;
 
+// Lines of the game's details that only say there is nothing, or point at what is told in full elsewhere. By their exact words.
+const NOTHING_TOLD = [
+  /^World before round one: \(The pre-round-one briefing is reproduced in full earlier in this prompt\.\)\n/m,
+  /^Simulation rules: \(The scenario's simulation rules are reproduced in full earlier in this prompt\.\)\n/m,
+  /^Territorial changes from the base scenario:\nNo territorial changes from the base scenario are currently recorded\.\n\n?/m,
+  /^What each country is \(ideology, alignment, posture\)\.[^\n]*\nNo countries have defining tags\.\n\n?/m,
+];
+export const withoutNothingTold = (prompt) => NOTHING_TOLD.reduce((text, line) => text.replace(line, ""), String(prompt ?? ""));
+
 // Drafting a message: to a person or an office by name. Nobody here sits on an institution's council.
 export const LIFE_MESSAGE_DRAFT_DIRECTIVE = `[Drafting Messages to Send]
 Whenever you draft a message he could send right now, the literal text of it and not a summary, write it as a markdown blockquote (each line starting with "> "), and quote nothing else in the reply that way. After the blockquotes, add one fenced \`\`\`senddraft block holding a JSON array with one entry per draft, in the same order: {"targetType":"private","country":"<the exact name of the person, government or organisation it goes to>"}. Do not repeat the message in the JSON, and leave the block out when you drafted nothing.

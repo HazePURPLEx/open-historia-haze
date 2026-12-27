@@ -263,7 +263,7 @@ import { recordLinesOf, withoutAsked } from "../../runtime/advisorProposals.js";
 import { withNotRecorded } from "../../runtime/recordChanges.js";
 import { commitDomesticDecision } from "../../runtime/domesticPoliticsIntegration.js";
 import { domesticAdvisorContext } from "../../runtime/domesticPoliticsContext.js";
-import { LIFE_FORMATTING_DIRECTIVE, LIFE_MESSAGE_DRAFT_DIRECTIVE, lifeAdvisorTemplate } from "./lifeAdvisor.js";
+import { withoutNothingTold, LIFE_FORMATTING_DIRECTIVE, LIFE_MESSAGE_DRAFT_DIRECTIVE, lifeAdvisorTemplate } from "./lifeAdvisor.js";
 import { describeWeatherForAdvisor } from "./advisorWeather.js";
 import { describeWarsForAdvisor } from "./advisorWars.js";
 import { describeLeaderStanding, describeOurFigures, describeTerritoryForConversation } from "./standingContext.js";
@@ -4122,11 +4122,11 @@ async function buildAdvisorSystemPrompt({ actionRequest = null, recipient = null
 
     // The briefing and the rules also ride inside the world summary; keep one
     // copy of each, as runJsonTask does for the gameplay tasks.
-    const rendered = collapseRepeatedWorldContext(
+    const rendered = (lifeView ? withoutNothingTold : String)(collapseRepeatedWorldContext(
         renderConversationTemplate((lifeView ? lifeAdvisorTemplate : String)(guardPromptTemplate("advisor", promptPack.advisor, promptPack.bypassLengthLimit === true)), { ...variables, ...helperValues }),
         variables,
         { rules: withHisName(worldData?.simulationRules, gameData?.country) },
-    );
+    ));
     const groupLookups = discussionOnly || noLookups ? null : advisorGroupLookups({ world: worldData, player: gameData?.country || "" });
     const diplomaticLookups = discussionOnly || noLookups || !advisorGroupFunctionsAllowed()
         ? null : advisorDiplomaticLookups({ chats: chatData });
@@ -4185,7 +4185,7 @@ async function buildAdvisorSystemPrompt({ actionRequest = null, recipient = null
         discussionOnly || meetingMode ? "" : renderPendingAdvisorActionDrafts(
             pendingAdvisorActionDrafts(advisorData, actionData, recipient?.id || CHIEF_ADVISOR_THREAD)),
         typed || discussionOnly ? "" : lifeView ? stays(LIFE_MESSAGE_DRAFT_DIRECTIVE) : ADVISOR_MESSAGE_DRAFT_DIRECTIVE,
-        advisorRostraContext({feed:worldData?.socialFeed,round:gameData?.round,query:currentQuestion,enabled:isActiveFeatureEnabled("socialMedia")}),
+        advisorRostraContext({feed:worldData?.socialFeed,round:gameData?.round,query:currentQuestion,enabled:isActiveFeatureEnabled("socialMedia"),life:lifeView}),
         publicStatementContext(eventData,worldData,gameData),
         !typed && !lifeView && permitsPublicDraft(recipient?.id || CHIEF_ADVISOR_THREAD, recipient, { discussionOnly, meetingMode, sharedGame: isSharedMultiplayerSession() }) ? [
             "[Official public communications]",
@@ -4331,7 +4331,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const textsDirective = keepsPerson(worldData) ? phoneTextsPromptBlock(worldData, { round: Number(gameData?.round) || 0, player: gameData?.country || "the player" }) : "";
     // The player's science (runtime/science.js): the tree, research, labs, discoveries and the race, always, so that a
     // tree can be started from the Advisor.
-    const scienceDirective = advisorScienceBlock(worldData?.science, { world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "", round: Number(gameData?.round) || 0, describe: (key) => flattenStatSheetRows(statDefinition).find((row) => row.key === key)?.description || "" });
+    const scienceDirective = advisorScienceBlock(worldData?.science, { life: lifeView, world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "", round: Number(gameData?.round) || 0, describe: (key) => flattenStatSheetRows(statDefinition).find((row) => row.key === key)?.description || "" });
     // What is his in space (runtime/space/age/spaceLine.js): one line for his own Advisor, looking back to the day the last skip began. All of it there is.
     const spaceDirective = !recipient ? spaceLine(worldData, gameData?.country || "", { date: gameData?.gameDate || "", from: worldData?.whatChanged?.to === gameData?.gameDate ? worldData.whatChanged.from : gameData?.gameDate || "" }) : "";
     // His schedule (runtime/schedule.js): the coming week day by day and how to change it, in a game that keeps one or
