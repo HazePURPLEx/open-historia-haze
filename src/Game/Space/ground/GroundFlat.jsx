@@ -8,14 +8,14 @@ import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { districtOf } from "../../../runtime/space/age/districts.js";
 import { DOMED } from "./kinds.js";
 import { FLAT, flatPicture, flatTrees, MIDDLE, SIZE } from "./flat.js";
-import { domeOf, hash, landNet, treeSpots } from "./land.js";
+import { domeOf, hash, landNet, ringsOf, treeSpots } from "./land.js";
 import { iceAt } from "./near.js";
 import { SHORES } from "./novaLand.js";
 import { landOf } from "./soils.js";
 
 const MANY = 256, kept = new Map();
-// (The land of a colony never changes, so it is worked out once: about a tenth of a second, a little at a time.)
-const laidOut = (seed, place, shore, near) => { const key = `${shore || (place === NOVA ? NOVA : "")}:${seed}:${near}`; if (!kept.has(key)) { if (kept.size > 5) kept.delete(kept.keys().next().value); kept.set(key, (async () => { const work = landNet(MANY, seed, landOf(place, shore, near)); let last = performance.now(); for (;;) { const now = work.next(); if (now.done) return { net: now.value, spots: treeSpots(now.value, seed, 9.7).sort((a, b) => a.luck - b.luck) }; if (performance.now() - last > 12) { await new Promise((done) => setTimeout(done)); last = performance.now(); } } })()); } return kept.get(key); };
+// (The land of a colony changes only where a city makes room for itself, so it is worked out once: about a tenth of a second, a little at a time.)
+const laidOut = (seed, place, shore, near, rings) => { const key = `${shore || (place === NOVA ? NOVA : "")}:${seed}:${near}:${rings}`; if (!kept.has(key)) { if (kept.size > 5) kept.delete(kept.keys().next().value); kept.set(key, (async () => { const work = landNet(MANY, seed, landOf(place, shore, near, rings)); let last = performance.now(); for (;;) { const now = work.next(); if (now.done) return { net: now.value, spots: treeSpots(now.value, seed, 9.7).sort((a, b) => a.luck - b.luck) }; if (performance.now() - last > 12) { await new Promise((done) => setTimeout(done)); last = performance.now(); } } })()); } return kept.get(key); };
 const spot = (at) => { const mid = middleOf(at, SIZE); return { x: mid.x + MIDDLE.x, y: mid.y + MIDDLE.y }; };
 const HEX = (size) => cornersOf(SIZE * size).map((one) => `${one.x.toFixed(3)},${one.y.toFixed(3)}`).join(" "), WHOLE = HEX(0.97), LINE = HEX(0.94);
 
@@ -42,7 +42,8 @@ const FLOOR = { park: C.grass, garrison: "#7d7f5e" };
 
 export function GroundFlat({ place = "mars", seed = 0, near = "", shore = "", plots = [], free = [], pick = -1, bars, onPick, label = "The colony from above" }) {
   const canvas = useRef(null), [land, setLand] = useState(null), { air = 0, warmth = 0, water = 0, life = 0 } = bars || {};
-  useEffect(() => { let gone = false; void laidOut(seed, place, shore, near).then((it) => { if (!gone) setLand(it); }); return () => { gone = true; }; }, [seed, place, shore, near]);
+  const rings = ringsOf(plots || [], free || []);
+  useEffect(() => { let gone = false; void laidOut(seed, place, shore, near, rings).then((it) => { if (!gone) setLand(it); }); return () => { gone = true; }; }, [seed, place, shore, near, rings]);
   const now = useMemo(() => ({ air, warmth, water, life }), [air, warmth, water, life]);
   useEffect(() => { const own = canvas.current?.getContext("2d"); if (!own || !land) return; const picture = flatPicture(land.net, now, place, canvas.current.width, canvas.current.height, near === "ice" ? (x, y) => iceAt(near, x, -y, seed) : null); own.putImageData(new ImageData(picture.data, picture.w, picture.h), 0, 0); }, [land, now, place, near, seed]);
   const trees = useMemo(() => { if (!land) return null; const taken = new Set(plots.map((one) => one.at)); return flatTrees(land.spots, now, (x, y) => taken.has(plotNear(x, y, SIZE))); }, [land, now, plots]);

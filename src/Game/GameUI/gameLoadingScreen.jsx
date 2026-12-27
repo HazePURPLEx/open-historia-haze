@@ -2,12 +2,13 @@ import React, { useEffect, useRef, useState } from "react";
 import { useWorldState } from "../Map/useWorldState.js";
 import { SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT } from "../../runtime/mobileUi.js";
 import {
+  FLAT_MAP_DRAWN_EVENT,
   GAME_OPENING_EVENT,
   MAP_IDLE_EVENT,
   MAP_POLITIES_READY_EVENT,
+  mapShown,
   openingGameId,
   politiesReady,
-  politiesSettled,
 } from "../../runtime/mapReadiness.js";
 import { useGameEntered } from "../../runtime/gameEntry.js";
 
@@ -17,8 +18,9 @@ import { useGameEntered } from "../../runtime/gameEntry.js";
 // active game), so the hook starts fresh for every game. It comes up the moment
 // the library starts opening a game (oh:game-opening, while the old UI is
 // still mounted), stays until the polity layers are in for this game AND the
-// map has gone idle since (runtime/mapReadiness.js stamps every mark with the
-// game it was made for), and a hard ceiling makes sure a derivation that never
+// map has gone idle since, or the flat Political map over it is drawn
+// (runtime/mapReadiness.js stamps every mark with the game it was made for),
+// and a hard ceiling makes sure a derivation that never
 // answers cannot keep the player out.
 //
 // Nothing is opening until the player has opened a game (runtime/gameEntry.js):
@@ -38,7 +40,7 @@ export const LOADING_CEILING_MS = 60000;
 export const useGameLoading = () => {
   const entered = useGameEntered();
   const { worldKnown } = useWorldState({ wait: !entered });
-  const [phase, setPhase] = useState(() => (worldKnown && politiesSettled() ? "done" : "world"));
+  const [phase, setPhase] = useState(() => (worldKnown && mapShown() ? "done" : "world"));
   // Which game is being opened: the open game's screen is still up while the
   // library opens another, and the music asks (GameUI/main.jsx reopening).
   const [opening, setOpening] = useState(openingGameId);
@@ -59,7 +61,7 @@ export const useGameLoading = () => {
     };
     const check = () => {
       if (settled || !knownRef.current) return;
-      if (politiesSettled()) finish();
+      if (mapShown()) finish();
       else if (politiesReady()) setPhase((current) => (current === "done" ? current : "settling"));
     };
     // The status line moves on its own after a moment; the world read is quick.
@@ -79,6 +81,7 @@ export const useGameLoading = () => {
     };
     window.addEventListener(MAP_POLITIES_READY_EVENT, check);
     window.addEventListener(MAP_IDLE_EVENT, check);
+    window.addEventListener(FLAT_MAP_DRAWN_EVENT, check);
     window.addEventListener(GAME_OPENING_EVENT, reopen);
     arm();
     // Deferred so signals that already fired are handled like live ones.
@@ -86,6 +89,7 @@ export const useGameLoading = () => {
     return () => {
       window.removeEventListener(MAP_POLITIES_READY_EVENT, check);
       window.removeEventListener(MAP_IDLE_EVENT, check);
+      window.removeEventListener(FLAT_MAP_DRAWN_EVENT, check);
       window.removeEventListener(GAME_OPENING_EVENT, reopen);
       timers.forEach(clearTimeout);
     };
@@ -96,7 +100,7 @@ export const useGameLoading = () => {
   useEffect(() => {
     if (!entered || !worldKnown || phase === "done") return undefined;
     const timer = setTimeout(() => {
-      if (politiesSettled()) setPhase("done");
+      if (mapShown()) setPhase("done");
       else if (politiesReady()) setPhase((current) => (current === "done" ? current : "settling"));
     }, 0);
     return () => clearTimeout(timer);

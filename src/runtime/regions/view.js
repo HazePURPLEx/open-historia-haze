@@ -21,6 +21,7 @@ import { readingWorld } from "../worldLookups.js";
 import { hasFigures } from "../countryParts.js";
 import { HEAD_NAMES, countryView, headWord } from "../countryTold.js";
 import { feelingOf, withSumsBegun } from "../countrySums.js";
+import { fromSpaceSaid } from "../space/age/aloft.js";
 import { BACKS_AT, backersAmong } from "../space/age/backers.js";
 import { compareGameDates } from "../gameDates.js";
 import { armyIn, leaderOf, samePerson } from "../leadersChanged.js";
@@ -210,6 +211,8 @@ const viewOf = (world, country, { date = "", beats = [] } = {}) => {
     { key: "his", name: "In charge", say: army ? `You, with ${army}` : "" },
     { key: "people", name: "People", say: statOf("people").say(people), value: people },
     ...["out", "made"].flatMap((key) => (own && Number.isFinite(own[key]) ? [{ key, name: statOf(key).name, say: statOf(key).say(own[key]), value: own[key] }] : [])),
+    // (What his power, metal and medicine do for it: space/age/aloft.js. High up, so that he sees it without asking for the rest.)
+    ...(() => { const comes = fromSpaceSaid(world, country, on); return comes ? [{ key: "space", name: "From you in space", ...comes }] : []; })(),
     { key: "headOfState", name: "Head of state", say: army || samePerson(nameOf(government.headOfState), leader.name) ? "" : nameOf(government.headOfState) },
     { key: "leader", name: "Runs the government", say: army ? "" : leader.name },
     { key: "inPower", name: "In power", say: army ? "" : parties.filter((party) => party.ruling || list(government.rulingPartyIds).includes(party.id)).map((party) => party.name).join(", ") },

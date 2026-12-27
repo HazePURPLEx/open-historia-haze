@@ -118,7 +118,7 @@ No longer used by this page (look whether another still does):
 **What was wrong.** A step was as slow as its line's last find, so a space line had one every 14 to 31 years. Each brought less than the one before and all of them together ran into a limit, and there was nothing to choose.
 
 **Now** (`dials.js` `RESEARCH.step` and `RESEARCH.steps`):
-- The first step of any line takes 20,000 days at plain pace, never fewer than 400, times what its line takes (`takes`). Each after it takes and costs a tenth of that more: the eleventh twice as much, the twenty-first three times. It costs £500m a year on Earth and £10bn in space for the first.
+- The first step of any line takes 20,000 days at plain pace, never fewer than 400, times what its line takes (`takes`). Each after it takes a tenth of that more: the eleventh twice as long, the twenty-first three times. What they cost is in "Late money", below.
 - **Each line's steps can bring two things, and he chooses** on the step's card, whenever he likes, also for the one under way; or has each in turn. No two lines have the same two. Each step brings as much as the last, and there is no limit.
 - Only what is more of something is in the list: what costs less can't cost less for ever. Nothing that only quickens research is, since a step can't come sooner than its floor anyway. Colonies' keep, ships' keep, the green of worlds and research itself are therefore out of it; the finds that move those are as they were.
 - New among what they bring: the regions of the galaxy fill faster (`fills`, `galaxy.js` `speedOf`).
@@ -146,7 +146,7 @@ So in the year 160 of the game there are still two or three a year. The longest 
 
 (In those games power went up by 4% and 5% a step. It was three to five times what the others brought, so it is 3% now.) Power is best early and the galaxy late, and the more he has of one the less the next adds beside it. The other ten things (people for his colonies, how fast the galaxy fills, soldiers, healing and so on) bring no money of their own, so they are a choice of another kind.
 
-**For whoever has the economy:** by 2191 the new player holds £257tn with nothing to spend it on. Research takes about a twelfth of what comes in.
+(These games were played before "Late money". By 2191 the new player held £257tn, but the script never bought a door for him.)
 
 ## The tree beside the Advisor
 Where the page is narrower than the tree, it moves sideways: dragged, by the wheel or by its bar. The names of the lines and the two buttons at the top stay, and a find pressed anywhere is brought into view. Seen at 1366 by 768 with the Advisor open.
@@ -183,3 +183,59 @@ No longer used by this page (look whether another still does):
  "You have found all there was to find here. It goes on in steps, for ever: each takes a little longer than the one before, and gives a little."
 ]
 ```
+
+## Late money
+**What it costs now** (`dials.js` `RESEARCH.late`, `tree.js` `lateCosts`). A step, or a find of space's levels 9 and 10, costs by what space brings in:
+
+- One line of space costs 3.4% of what comes in a year, one of Earth 0.55%, once that is far more than £300bn. At £300bn it is half as large a part, and less below. All thirteen lines together can never pass 30%, or 33% at Full, which costs a tenth more for these and not three times.
+- It is settled on the day one is begun and kept with it (`going[].costs`), so it doesn't move under him, and a skip comes to the same however it is cut. The next one goes by what he has then.
+- Never less than £4bn a year for a step in space and £200m on Earth (it was £10bn and £500m), or than the level's own price. So somebody with little can still have one line going.
+- Levels 6 to 8 cost what they did. All three players have found those by 2042, so a higher price there would only have slowed the first thirty years.
+
+**What part of what comes in goes on research** (`play-money.mjs --who=new,steady,rich --years=100`), before and now:
+
+| | 2030 | 2040 | 2050 | 2065 | 2090 | 2115 |
+|---|---|---|---|---|---|---|
+| New | 4%, now 3% | 6%, now 9% | 12%, now 16% | 11%, now 16% | 10%, now 20% | 10%, now 23% |
+| Steady | 40%, now 17% | 49%, now 14% | 44%, now 18% | 34%, now 20% | 20%, now 23% | 17%, now 24% |
+| Very rich | 23%, now 16% | 24%, now 22% | 24%, now 24% | 18%, now 25% | 13%, now 27% | 11%, now 27% |
+
+The finds with a name come when they did or a little sooner: the steady player's last a year sooner, and the new player's last in 2093 and not 2102, for the regions his doors bring. The first thirty years are the same to within months.
+
+**What he holds after so many years**, before and now. The steady one can afford more in the middle, because Full used to take half of what came in:
+
+| | 25 | 50 | 75 | 100 |
+|---|---|---|---|---|
+| New | £2.5tn, now £2.5tn | £17tn, now £17tn | £44tn, now £13tn | £63tn, now £23tn |
+| Steady | £1.1tn, now £2.6tn | £3.5tn, now £3.9tn | £25tn, now £29tn | £38tn, now £42tn |
+| Very rich | £1.0tn, now £1.9tn | £11tn, now £11tn | £41tn, now £23tn | £51tn, now £78tn |
+
+(The new player falls mostly because the script buys him doors now: it never did, and that was the whole of his £257tn. It buys at most one each time it looks.)
+
+And by `long-game.mjs`, now, with what the next door costs him:
+
+| | 25 | 50 | 75 | 100 |
+|---|---|---|---|---|
+| Steady holds | £2.6tn | £3.0tn | £25tn | £20tn |
+| A door costs him | £180bn | £3.3tn | £14tn | £37tn |
+| `all` holds | £1.5tn | £2.7tn | £4.2tn | £26tn |
+| A door costs him | £320bn | £7.7tn | £38tn | £110tn |
+| `governors` holds | £218bn | £2.5tn | £13tn | £29tn |
+| A door costs him | £180bn | £1.1tn | £6.8tn | £20tn |
+
+**So dearer research doesn't empty his pocket, and can't.** It takes a quarter, and three quarters are still there. What he holds late goes up and down with one thing, the next door: a door costs £20bn times the square of the regions he will have, so by year 75 it is three to eight years of all he earns, and by 100 six to sixteen, and what looks like a pile is what he has saved towards it. The steady script lets itself spend a third of what it holds, so it waits until it has three times the price; one that spends nine tenths of it (tried in a copy) still held £32tn at 100 years, with nine more regions.
+
+What would help is something between a year's money and a door. That is a new thing to buy and not a number, so it isn't done here.
+
+**Played in the browser** (Chromium, 1366 by 768, the pretend AI), with a line that brings the one thing he chose and one with "Each in turn", begun on the page: five skips, 6 January 2016 to 8 June 2017. "Living, step 1" was done on 22 December 2016 and "Engines, step 3" on 14 March 2017 with what he chose, and the next step of each had begun by itself that day. "Undo last turn" pressed twice gave back `world.json` to the byte each time. No errors on the page. He brought in little in that game, so both cost the least there is; that dearer ones come to the same in one skip and in 300 days is a test (`more.test.js`).
+
+Two strings changed, for the catalogue:
+
+```json
+[
+ "Up to twice as fast, for up to three times the money.",
+ "Up to twice as fast, for up to three times the money. {{value}}"
+]
+```
+
+They replace the same two with "for three times the money". For the notice, if it wants a line: "Late research costs a part of what space brings you, and never more than a third of it for all of it."

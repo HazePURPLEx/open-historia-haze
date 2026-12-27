@@ -4,6 +4,7 @@ import test from "node:test";
 import { asColony, chooses, colonyBy, gainOf, wouldDo } from "../../runtime/space/age/colony.js";
 import { DISTRICT_KEYS } from "../../runtime/space/age/districts.js";
 import { daysOf, firstSaid, gainSaid, metalSaid, whySaid } from "./colonySaid.js";
+import { peopleSaid as said } from "./colonySaid.js";
 
 const DAY = "2030-01-01", add = (what) => ({ what, count: 1, left: "2028-01-01", on: "2028-06-01" });
 const world = (adds, people = 6) => ({ person: {}, science: { discoveries: ["Life Support", "Living off the Land"].map((name) => ({ name, date: "2020-01-01" })) }, hisSpace: { on: DAY, bases: [{ id: "b", name: "Ares", place: "mars", site: "Gale Crater", left: "2027-01-01", since: "2027-09-01", people, adds: adds.map(add) }] } });
@@ -25,3 +26,5 @@ test("it opens on what the colony needs, in a line of its own", () => {
 test("the metal it takes: what is in store, and what the rest costs from the Earth", () => {
   assert.equal(metalSaid({ loads: 30, has: 30, price: 0 }), "30 loads, all in store"); assert.match(metalSaid({ loads: 30, has: 12, price: 18.6e6 }), /^30 loads: 12 in store, the rest from the Earth for £18\.6m of that$/); assert.match(metalSaid({ loads: 3, has: 0, price: 3e6 }), /^3 loads from the Earth, £3m of that$/);
 });
+
+test("how many live there: to a head, and from ten million in words", () => { assert.deepEqual([1, 2676, 9999999, 239062560, 2e9, 3787500012].map(said), ["1 person", "2,676 people", "9,999,999 people", "239 million people", "2 billion people", "3.78 billion people"]); });

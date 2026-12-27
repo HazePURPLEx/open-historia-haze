@@ -4,6 +4,8 @@
 import { getPoliticalProfile } from "../politicalActors.js";
 import { sharesOf, votesOf, yearsOff } from "../votes.js";
 import { compareGameDates, diffGameDays, isGameDate } from "../gameDates.js";
+import { fitted, rowOf, seatsMoved, whole } from "../seatsVoted.js";
+import { laterVote } from "../votesLater.js";
 import { partyBackers } from "../movements.js";
 import { regionsOf } from "./kept.js";
 import { tableProvince } from "./provinces.js";
@@ -89,8 +91,20 @@ export const electorsOf = (world, vote, from, shares = null) => {
 // another has far more than twice the seats. As they went last time, by how each has done since: the cube of it, which is how seats
 // with one winner each go. Voted as last time, it comes to last time's seats. One new since has what its votes would win anybody.
 const CUBE = 3, TOUCH = 0.05;
+const countOf = (vote, each) => { const count = Object.fromEntries(vote.sides.map(({ name }) => [name, 0])); for (const row of each.values()) for (const [name, n] of Object.entries(row)) count[name] += n; return count; };
+// What an election of history's comes to in all, by its real seats (seatsVoted.js): { "<side>": how many }, or null for any other. A side with no real
+// seats of its own there (a new party, one that won none) has what its votes win it by the regions, and everybody else is the rest.
+const realTotals = (world, vote, count, shares) => {
+  const row = vote.race?.later ? rowOf(vote.race.later) : null, real = row && laterVote(vote.race.later)?.sides, rest = row && vote.sides.find((side) => isRest(vote, side))?.name;
+  if (!real || !rest) return null;
+  const now = shares || nationalShares(vote, world), sideOf = (id) => { const one = real.find((each) => each.id === id); return one && vote.sides.find((side) => [one.party, one.short].includes(partyOf(vote, side.name)))?.name; };
+  const moved = seatsMoved(row, (id) => { const one = real.find((each) => each.id === id), share = now.find(({ name }) => name === sideOf(id))?.share; return one?.start && Number.isFinite(share) ? share / one.start : 1; }), parts = {};
+  for (const [id, n] of Object.entries(moved)) { const name = sideOf(id) || rest; parts[name] = (parts[name] || 0) + n; }
+  for (const { name } of vote.sides) parts[name] ??= count[name];
+  return whole(parts, Object.values(count).reduce((sum, n) => sum + n, 0));
+};
 const seatsOf = (world, vote, from, shares) => {
-  const here = voteByProvince(world, vote, from, shares), count = Object.fromEntries(vote.sides.map(({ name }) => [name, 0])), each = new Map();
+  const here = voteByProvince(world, vote, from, shares), each = new Map(), claims = new Map();
   for (const [id, now] of here.at) {
     const one = realCountry(from).provinces[id.split("|")[1]], all = seatsIn(one), votes = partyIn(world, vote, from, one, "parties", 100), won = partyIn(world, vote, from, one, "seats", all);
     const usual = all / (Object.values(votes).reduce((sum, share) => sum + share ** CUBE, 0) || 1);
@@ -98,9 +112,10 @@ const seatsOf = (world, vote, from, shares) => {
     const rows = pull.map(({ name, by }) => ({ name, n: Math.floor((all * by) / sum), left: ((all * by) / sum) % 1 })).sort((a, b) => b.left - a.left);
     for (let left = all - rows.reduce((total, row) => total + row.n, 0), at = 0; left > 0; left -= 1, at += 1) rows[at % rows.length].n += 1;
     each.set(id, Object.fromEntries(rows.filter((row) => row.n > 0).map((row) => [row.name, row.n])));
-    for (const row of rows) count[row.name] += row.n;
+    claims.set(id, Object.fromEntries(pull.map(({ name, by }) => [name, (all * by) / sum])));
   }
-  return { count, each, unit: "seats" };
+  const count = countOf(vote, each), totals = realTotals(world, vote, count, shares), told = totals ? fitted(each, claims, totals) : each;
+  return { count: totals ? countOf(vote, told) : count, each: told, unit: "seats" };
 };
 // The votes of a country with something to show on the map on a day: open, or not long over. The next one first. (`known`: the day on
 // which it was plain who stands in it. Before that, only he has it on his map, once he has had a hand in it.)

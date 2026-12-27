@@ -15,6 +15,7 @@ import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { baseOn, handedOver, normalizeSpace } from "../atWork.js";
 import { placeAt, placeName, placeSaid } from "../places.js";
 import { colonyBy, withPeople } from "./colony.js";
+import { ASK_DIALS } from "./dials.js";
 import { governorAt } from "./governed.js";
 import { wishesOn, withGovernor, withWish } from "./governors.js";
 import { greenOn, withSeaName, WORLD_STAGES } from "./green.js";
@@ -38,7 +39,7 @@ export const FINDS = Object.freeze({
   platinum: find("A seam of platinum", "money"), iron: find("A buried mountain of iron and nickel", "money"), crystals: find("Crystals as long as an arm", "money"),
   layer: find("A layer in the ground nobody can explain", "mind"), glass: find("Glass that keeps light for hours", "mind"), sun: find("Ground that kept the story of the young Sun", "mind"),
 });
-const HEAD_START = 10, going = (world) => treeOf(world).going.filter((one) => !one.rests);
+const going = (world) => treeOf(world).going.filter((one) => !one.rests);
 // (Worth more the further away, and the more there are to dig it out.)
 const worthOf = (place, people) => Math.round((placeAt(place)?.hard || 4) * 20 * stageOf(people).find) * 1e6;
 const comeOf = (people) => Math.max(20, Math.round(people * 0.1));
@@ -47,7 +48,7 @@ const comeOf = (people) => Math.max(20, Math.round(people * 0.1));
 export const findBrings = (world, about, key, date) => {
   const colony = colonyBy(world, about), base = colony ? null : normalizeSpace(world?.hisSpace).bases.find((one) => one.id === about), { gives } = FINDS[key], place = (colony || base)?.place;
   if (gives === "room") return { gives, people: colony ? comeOf(colony.people) : 10, base: !colony };
-  return gives === "mind" && going(world, date).length ? { gives, points: HEAD_START } : { gives: "money", money: worthOf(place, colony?.people || 0) };
+  return gives === "mind" && going(world, date).length ? { gives, points: ASK_DIALS.mind } : { gives: "money", money: worthOf(place, colony?.people || 0) };
 };
 export const findSaid = (brings, money) => (brings.gives === "room" ? (brings.base ? "Homes for ten more people" : `${brings.people.toLocaleString("en-GB")} more people come to live there`) : brings.gives === "mind" ? `${brings.points}% more done of everything you are researching in the space tree` : `Worth ${money(brings.money)} on the Earth`);
 // A base that has become a colony since goes on as that.
