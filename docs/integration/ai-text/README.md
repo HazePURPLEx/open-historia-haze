@@ -36,9 +36,9 @@ Answers are still read with the full schema, so an answer that writes one of the
 
 ## Tests
 - `lifeOrderWords.test.js` (new): each long line is still in the source, every weapon named, every form's example passes the engine's own check.
-- The tests round it (skips, life, folded skip, politics, projects, shared games, prompt cache): 617 pass. Four tests that quoted the changed lines were brought up to date.
+- The tests round it (skips, life, folded skip, politics, projects, shared games, prompt cache): 618 pass. Four tests that quoted the changed lines were brought up to date.
 - The full suite was not run.
-- AI requests: the same number; each of these two is smaller, no other changes.
+- AI requests: the same number; each skip is smaller, the other kinds are unchanged.
 
 ## Players see
 No visual change, and no notice: nothing a player would notice.
