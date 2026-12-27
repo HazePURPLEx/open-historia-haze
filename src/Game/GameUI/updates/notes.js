@@ -110,6 +110,18 @@ const NEW_UPDATES = [
       },
       {
         theme: "spaceAge",
+        scene: "you",
+        title: "Go yourself",
+        lead: "Go to any world a ship of yours can reach, or live aboard your flagship, with whoever you like. Your life goes on wherever you are.",
+        sections: [
+          { heading: "Bring somebody", icon: "heart", items: ["Open Space, press a world, then Go there yourself. Choose who comes, and stay a week, a month, or for good.", "Aboard your flagship you are wherever it is, whatever order you give it."] },
+          { heading: "Nothing stops for it", icon: "calendar", items: ["Your plans, your work and your training go on up there. Nights are with whoever came, until you live there and they all come to you.", "Your calls, texts, dates and scenes know where you are."] },
+          { heading: "Home when you like", icon: "phone", items: ["When somebody on Earth is waiting for you, your calendar says you're away, with the day you'd be back and a button to come home.", "While you're up there, nobody on Earth can arrest you."] },
+        ],
+        button: "Pack a bag",
+      },
+      {
+        theme: "spaceAge",
         scene: "green",
         title: "Green worlds",
         lead: "Turn a dead world into one people can walk about on, and watch it happen from space: the real mountains of Mars, with the sea filling the lowest ground first.",
