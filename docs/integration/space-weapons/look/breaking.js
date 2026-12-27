@@ -57,7 +57,7 @@ export const createBreaking = (maps, { from = [0, 1, 0], road = [1, 0, 0] } = {}
         if (h < sea) { float d = sea - h; c = mix(mix(vec3(.05, .19, .2), vec3(.016, .075, .13), smoothstep(20., 500., d)), vec3(.007, .028, .062), smoothstep(400., 2600., d)); gloss = 1.; f = mix(q, face, 1. - shut); }
         else { c = mix(vec3(.23, .165, .095), vec3(.07, .095, .04), smoothstep(.42, .62, wet + (n1 - .5) * .3)); c = mix(c, vec3(.3, .25, .19), smoothstep(1500., 5200., h)); c *= .75 + .5 * n1; }
         float ice = smoothstep(62., 72., cold); c = mix(c, vec3(.62, .68, .74), ice); gloss *= 1. - ice;
-        // The weapon's note, going round the world under it: rings in the cloud, from under the bell outwards.
+        // The shake that goes round the world: rings in the cloud, from where the laser strikes outwards.
         float note = smoothstep(-.1, .12, part) * (1. - smoothstep(1., 1.3, part)), ring = sin(run * 150. - seconds * 9.) * exp(-run * 2.6) * note;
         vec2 cu = u + vec2(seconds * .0006, ring * .0022); float cd = textureLod(clouds, cu, 0.).r + (n1 - .5) * .09, cloud = smoothstep(.55, .76, cd + ring * .07 - .22 * note * smoothstep(.16, .0, run)) * .94; float cs = smoothstep(.55, .76, textureLod(clouds, cu - vec2(.004, .003), 0.).r) * .5;
         c *= 1. - cs; c = mix(c, vec3(.74, .76, .78), cloud); gloss *= 1. - cloud; f = normalize(mix(f, q, cloud * .7 * shut) + north * ring * .10);

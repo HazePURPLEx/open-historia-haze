@@ -6,8 +6,7 @@ import * as THREE from "three";
 import { fireOf } from "/src/Game/Space/zoom/sky.js";
 import { starsOf, sameDice } from "/src/runtime/space/age/galaxyShape.js";
 import { createBreaking } from "./breaking.js";
-import { createKnell } from "./knell.js";
-import { createClaw, createSpears } from "./destroyers.js";
+import { createLaserShip } from "./laserShip.js";
 import { createMoonship } from "./moonship.js";
 const q = new URLSearchParams(location.search), W = +q.get("w") || 1280, H = +q.get("h") || 720, what = q.get("what") || "break";
 const canvas = document.getElementById("c"), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); renderer.setClearColor(0x05070a, 1); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setPixelRatio(1); renderer.setSize(W, H);
@@ -22,17 +21,17 @@ const sunAt = (spot, size) => { const v = new THREE.Vector3(...spot), far = -v.c
 const mix = (a, b, t) => a + (b - a) * t, ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 let draw;
 if (what === "break") {
-  const [heights, clouds] = await Promise.all([load("/public/nova/heights.webp"), load("/public/nova/clouds.webp")]), W0 = new THREE.Vector3(-0.62, 0.72, 0.18).normalize(), road = new THREE.Vector3(1, 0.22, -0.55).normalize();
-  const world = createBreaking({ heights, clouds }, { from: W0.toArray(), road: road.toArray() }), bell = createKnell(), facing = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), W0); scene.add(world.group, bell.back); bell.order(4); const sun = [-0.62, 0.3, 0.62];
-  // `s`: seconds of the film. What has happened by then: the bell sounds from 1, the cracks run from 2.6 to 6.6, it opens then, and what is left drifts.
-  draw = (s, own = null) => { const part = s < 2.6 ? 0 : s < 6.6 ? ease((s - 2.6) / 4) * 0.98 : 0.98 + (s - 6.6) * 0.42, away = ease((s - 5.6) / 7), rings = ease((s - 0.6) / 1.4) * (1 - ease((s - 7.2) / 1.6)), back = ease((s - 6) / 7) * 0.9, hot = ease((s - 6.4) / 1.6) * Math.exp(-Math.max(0, s - 8) * 0.35);
-    const v = own || { at: [mix(0.55, 1.5, away), mix(0.3, 1.4, away), mix(5.0, 8.3, away)], to: [mix(-0.42, 0.0, away), mix(0.52, 0.45, away), 0], up: [0, 1, 0], lens: 36 }; look(v.at, v.to, v.up, v.lens); sunAt([200 * sun[0], 200 * sun[1], 200 * sun[2]], 3); world.set({ part, seconds: s, sun, eye: camera.position, turn: 2.2 + s * 0.012 });
-    const p = W0.clone().multiplyScalar(1.88 + back * 1.6); bell.set({ x: p.x, y: p.y, z: p.z, size: 0.4, facing, sun, eye: camera.position, seconds: s, rings, hot }); renderer.render(scene, camera); };
-} else if (what === "claw" || what === "spears") {
-  // One of the two shapes over the same world, that has begun to crack.
-  const [heights, clouds] = await Promise.all([load("/public/nova/heights.webp"), load("/public/nova/clouds.webp")]), UP = new THREE.Vector3(...{ claw: [-0.5, 0.8, 0.32], spears: [-0.42, 0.8, 0.44] }[what]).normalize(), world = createBreaking({ heights, clouds }, { from: UP.toArray() }), it = { claw: createClaw, spears: createSpears }[what](), sun = [-0.62, 0.3, 0.62];
-  const facing = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), UP).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), { claw: 0.25, spears: 0.5 }[what])), p = UP.clone().multiplyScalar(0); scene.add(world.group, it.back); it.order(4);
-  draw = (s, own = null, part = 0.62, hot = 0.25) => { const v = own || { at: [0.6, 0.5, 8.6], to: [-0.45, 0.62, 0], up: [0, 1, 0], lens: 34 }; look(v.at, v.to, v.up, v.lens); sunAt([200 * sun[0], 200 * sun[1], 200 * sun[2]], 3); world.set({ part, seconds: s, sun, eye: camera.position, turn: 2.24 }); it.set({ x: p.x, y: p.y, z: p.z, size: 1, facing, sun, eye: camera.position, seconds: s, rings: 1, hot }); renderer.render(scene, camera); };
+  const [heights, clouds] = await Promise.all([load("/public/nova/heights.webp"), load("/public/nova/clouds.webp")]), W0 = new THREE.Vector3(-0.74, 0.46, 0.5).normalize(), road = new THREE.Vector3(1, 0.1, -0.5).normalize();
+  const world = createBreaking({ heights, clouds }, { from: W0.toArray(), road: road.toArray() }), ship = createLaserShip(), facing = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), W0).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.6)); scene.add(world.group, ship.back); ship.order(4); const sun = [-0.3, 0.62, 0.72];
+  // `s`: seconds of the film. The ship comes in until 1.8 and fires from 2; the cracks run from 2.6 to 6.6, the world opens then, the laser goes out by 7.1, and the ship backs off while what is left drifts.
+  draw = (s, own = null) => { const part = s < 2.6 ? 0 : s < 6.6 ? ease((s - 2.6) / 4) * 0.98 : 0.98 + (s - 6.6) * 0.42, away = ease((s - 5.8) / 7), rings = ease((s - 2) / 0.35) * (1 - ease((s - 6.7) / 0.4)), off = (1 - ease(s / 1.8)) * 1.6 + ease((s - 7.1) / 7) * 2.2, hot = 0.4 * rings + ease((s - 6.4) / 1.6) * Math.exp(-Math.max(0, s - 8) * 0.35);
+    const v = own || { at: [mix(1.0, 1.9, away), mix(2.6, 2.4, away), mix(9.4, 11.2, away)], to: [mix(-1.75, -0.7, away), mix(1.25, 0.8, away), mix(0.8, 0.3, away)], up: [0, 1, 0], lens: 36 }; look(v.at, v.to, v.up, v.lens); sunAt([200 * sun[0], 200 * sun[1], 200 * sun[2]], 3); world.set({ part, seconds: s, sun, eye: camera.position, turn: 2.2 + s * 0.012 });
+    const p = W0.clone().multiplyScalar(off); ship.set({ x: p.x, y: p.y, z: p.z, size: 1, facing, sun, eye: camera.position, seconds: s, rings, hot }); renderer.render(scene, camera); };
+} else if (what === "ship") {
+  // The ship and its laser over a world that has begun to crack.
+  const [heights, clouds] = await Promise.all([load("/public/nova/heights.webp"), load("/public/nova/clouds.webp")]), UP = new THREE.Vector3(-0.74, 0.46, 0.5).normalize(), world = createBreaking({ heights, clouds }, { from: UP.toArray() }), it = createLaserShip(), sun = [-0.3, 0.62, 0.72], facing = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), UP).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.6));
+  scene.add(world.group, it.back); it.order(4);
+  draw = (s, own = null, part = 0.62, hot = 0.4) => { const v = own || { at: [-0.4, 1.2, 10.5], to: [-1.5, 0.95, 0], up: [0, 1, 0], lens: 34 }; look(v.at, v.to, v.up, v.lens); sunAt([200 * sun[0], 200 * sun[1], 200 * sun[2]], 3); world.set({ part, seconds: s, sun, eye: camera.position, turn: 2.24 }); it.set({ x: 0, y: 0, z: 0, size: 1, facing, sun, eye: camera.position, seconds: s, rings: 1, hot }); renderer.render(scene, camera); };
 } else {
   const [heights, clouds] = await Promise.all([load("/public/nova/heights.webp"), load("/public/nova/clouds.webp")]), world = createBreaking({ heights, clouds }), ship = createMoonship(); world.group.position.set(9.5, -8.6, -15); world.group.scale.setScalar(9); scene.add(world.group, ship.back); ship.order(7); const facing = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1, 0.42, 0.13)), sun = [0.42, 0.42, 0.72];
   draw = (s, own = null) => { const v = own || { at: [0.35, 0.35, 4.9], to: [-0.42, 0, 0], up: [0, 1, 0], lens: 33 }; look(v.at, v.to, v.up, v.lens); sunAt(own?.star || [300 * sun[0], 300 * sun[1], 300 * sun[2]], own?.star ? 5 : 3); const light = own?.sun || sun; world.group.visible = !own?.bare; world.set({ part: 0, seconds: s, sun: light, eye: camera.position, turn: 0.4 }); ship.set({ facing, sun: light, eye: camera.position, seconds: s }); renderer.render(scene, camera); };
