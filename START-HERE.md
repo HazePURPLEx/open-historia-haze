@@ -206,6 +206,7 @@ The other 400 or so branches are history, already merged or dropped, but for tho
 - **"What did I miss?"** after a skip is the Advisor's catch-up, in character, never a list from the records.
 - **Native events:** "A rival takes notice" and "A familiar face" were removed. A booked calibration test passes once its diary session is done. A prototype exists from the first passed test. Tests are booked at home, in the first free slot within two weeks. Nobody can be asked to review yet: the owner switched reviewers off again after the final integration (21 December). Encounters are simulated locally from dated records. Buttons send choice IDs. Never parse the player's words for a choice.
 - **Fate content** follows one policy for every agent: [docs/agents/fate-content.md](docs/agents/fate-content.md).
+- **The editor:** read [Editor rules](docs/agents/editor-rules.md).
 
 ## Waiting on the owner
 
