@@ -2216,7 +2216,8 @@ const TimelineHistoryPanel = ({
         <MarkdownStyleInjector />
         {archiveMode && <OlderEventsBrowser key={focusRequest?.seq ?? 0} events={archiveEvents} lookups={lookups} focusRequest={focusRequest} mode={mode} />}
         <div style={{ display: archiveMode ? "none" : "contents" }} onClickCapture={() => standAt({ ...here, event: pastTurn ? here.event : "" })}>
-        {!readingOn && changedCard}
+        {/* (A skip with no events has no last one for it to stand under.) */}
+        {(!readingOn || !totalEvents) && changedCard}
         {/* "Your week": his own period, where the game kept one for this turn's (GameUI/YourWeek.jsx). Open on the newest. */}
         {record && !live && <YourWeek key={record.id} from={record.fromDate} to={record.date} open={!pastTurn} />}
         {/* Native event cards (GameUI/nativeEvents): the same as the Advisor's, on the newest turn only. */}

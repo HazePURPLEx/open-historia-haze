@@ -74,6 +74,14 @@ export const growthOf = (world, colony, date) => {
   return { born: colony.people * (2.5 + Math.min(2.5, farms)), come: colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks };
 };
 // How many plots there are to build on: by what it has grown to, and past the first seven only under Domes (or where nobody needs one).
+// What opens more of its ground: { stage, domes }, the next size that has more (null at the size it is) and whether Domes are still to be found. Or null, once
+// it has all there is. (The camp said "an outpost", which has no more than a camp.)
+export const opensMore = (world, colony, date) => {
+  const domes = !knows(world, "Domes", date) && !giftsAt(world, colony.place, date).open, stage = stageOf(colony.people);
+  if (domes && stage.rings > 1) return { stage: null, domes };
+  const next = STAGES.find((one) => one.rings > stage.rings && one.people > stage.people) || null;
+  return next && { stage: next, domes };
+};
 export const plotsOf = (world, colony, date) => { const stage = stageOf(colony.people); return plotsWithin(stage.rings > 1 && !knows(world, "Domes", date) && !giftsAt(world, colony.place, date).open ? 1 : stage.rings); };
 export const freePlots = (world, colony, date) => { const taken = new Set(colony.plots.map((one) => one.at)); return Array.from({ length: plotsOf(world, colony, date) }, (_, at) => at).filter((at) => !taken.has(at)); };
 // Everything the page shows of one on a day.
@@ -208,7 +216,8 @@ export const COLONIES = Object.freeze({
   month: (world, date) => coloniesOf(world, date).flatMap((one) => { const { makes: made, costs } = moneyOf(world, one, date); return [{ key: one.id, colony: one.id, name: `${one.name}: food, air and ships`, amount: -costs }, { key: `${one.id}:made`, colony: one.id, name: one.name, amount: made }]; }),
   moved: (was, now) => now.colonies.flatMap((row) => {
     const old = was.colonies.find((one) => one.id === row.id), one = colonyRow(row); if (old === row) return [];
-    if (!old) return [`${one.name}: a colony, on ${placeSaid(one.place)}`, ...one.plots.filter((plot) => plot.since > one.since).map((plot) => `${one.name}: ${districtOf(plot.what).name.toLowerCase()} begun`)];
+    // (What a base had already isn't begun by his first district there.)
+    if (!old) return [`${one.name}: a colony, on ${placeSaid(one.place)}`, ...one.plots.filter((plot) => plot.since > one.since && !(one.base && plot.since < now.on)).map((plot) => `${one.name}: ${districtOf(plot.what).name.toLowerCase()} begun`)];
     const before = colonyRow(old), said = [];
     if (before.name !== one.name) said.push(`${before.name} is called ${one.name}`);
     for (const plot of one.plots) if (!before.plots.some((own) => own.at === plot.at && own.what === plot.what)) said.push(`${one.name}: ${districtOf(plot.what).name.toLowerCase()} begun`);

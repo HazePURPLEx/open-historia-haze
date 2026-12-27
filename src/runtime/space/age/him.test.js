@@ -16,7 +16,7 @@ const DAY = "2030-03-01", ME = "Zed Smith", when = { date: DAY, round: 3 };
 const TECHS = ["Orbital Dock", "Lift Engine", "Fusion Engine"];
 const world = ({ ships = { cruiser: 2 }, found = TECHS, ...more } = {}) => ({
   person: { name: ME, home: "United Kingdom", at: "Leeds", stats: [], values: {} }, character: { builds: [], identities: [], businesses: [] }, ventures: { ventures: [] }, regionOwnershipOverrides: {}, wars: [],
-  circle: { people: [{ id: "mia", name: "Mia Reed", group: "people", born: "2003-04-05" }, { id: "ana", name: "Ana Cole", group: "people", born: "2001-04-05" }, { id: "kit", name: "Kit Reed", group: "people", born: "2020-04-05" }, { id: "sam", name: "Sam Hart", group: "people", born: "1990-01-01", status: "captured" }, { id: "joe", name: "Joe Lund", group: "people", born: "1990-01-01", status: "dead" }] },
+  circle: { people: [{ id: "mia", name: "Mia Reed", group: "people", stage: "dating", born: "2003-04-05" }, { id: "ana", name: "Ana Cole", group: "people", stage: "met", born: "2001-04-05" }, { id: "kit", name: "Kit Reed", group: "people", born: "2020-04-05" }, { id: "sam", name: "Sam Hart", group: "people", born: "1990-01-01", status: "captured" }, { id: "joe", name: "Joe Lund", group: "people", born: "1990-01-01", status: "dead" }, { id: "una", name: "Una Vance", group: "people", born: "1990-01-01" }] },
   household: { arrangements: [], children: [] },
   schedule: { entries: [{ id: "w", kind: "work", what: "At the office", where: "Leeds", every: "Monday", active: true, from: "2029-01-01" }, { id: "s", kind: "appearance", what: "Radio show", where: "London", every: "Monday", active: true, from: "2029-01-01" }], settings: { home: "The Mill, Leeds" } },
   hisSpace: { on: DAY, age: { on: DAY, tree: { found: found.map((name) => ({ name, on: "2029-01-01" })) }, ...(ships ? { fleets: [{ id: "fleet-1", name: "Red Sails", ships, at: "earth" }] } : {}), colonies: [{ id: "col-1", name: "Ares", place: "mars", spot: 0, since: "2029-06-01", people: 60000, plots: [] }] } },
@@ -77,7 +77,7 @@ test("standing nights are kept with who came, and nobody else, till he is home",
   assert.deepEqual(nights(ok(withHim(world(), { to: "moon", stay: "lives" }, when))).map(Boolean), [true, true]);
 });
 
-test("who can come: grown up, alive and free", () => {
+test("who can come: grown up, alive, free, and somebody he has met", () => {
   assert.deepEqual(whoCanCome(world(), DAY).map((one) => one.name), ["Ana Cole", "Mia Reed"]);
   for (const id of ["kit", "sam", "joe", "nobody"]) assert.ok(withHim(world(), { to: "col-1", along: [id] }, when).problem);
 });

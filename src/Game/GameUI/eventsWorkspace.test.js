@@ -19,6 +19,12 @@ test("search matches long prose and categories, never expands reveal prefix or m
  assert.deepEqual(filterOlderEvents(e,"Politics"),[e[0]]);
  assert.deepEqual(e,before);
 });
+test("what the turn changed is shown in a skip with no events too, once and not twice",()=>{
+ const src=readFileSync(new URL("./time.jsx",import.meta.url),"utf8");
+ assert.match(src,/\{\(!readingOn \|\| !totalEvents\) && changedCard\}/);
+ // (The one under the last event stands inside the list, which a skip with none has not.)
+ assert.ok(src.indexOf("{readingOn && changedCard}")>src.indexOf('className="oh-events-list"'));
+});
 test("each event has its date and impacts before the headline, not a separate heading",()=>{
  const src=readFileSync(new URL("./time.jsx",import.meta.url),"utf8"),css=readFileSync(new URL("./eventsWorkspace.css",import.meta.url),"utf8");
  const card=src.slice(src.indexOf("const EventCard ="),src.indexOf("// Opens the standalone interactive event panel"));
