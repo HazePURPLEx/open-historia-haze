@@ -2227,7 +2227,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const [sceneError, setSceneError] = useState("");
     // How he is ending it, while he looks over its counts and before anything is filed ({ how }); null for no look.
     const [looking, setLooking] = useState(null);
-    const putRight = (change) => void putNightRight(String(scene?.start || ""), change).catch((error) => setSceneError(String(error?.message || error)));
+    const putRight = (change) => putNightRight(String(scene?.start || ""), change).catch((error) => setSceneError(String(error?.message || error)));
     const lookFirst = (how) => { if (sceneBusy) return; if (!scene?.happened) { void finishScene(how); return; } setSceneError(""); setLooking({ how }); };
     // (`agreed`: ticked by him on that page. What the two of them close it on goes by the scene as he has put it right.)
     const keepNight = (world, agreed = false) => {

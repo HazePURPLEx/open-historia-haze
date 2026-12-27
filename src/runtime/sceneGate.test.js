@@ -77,3 +77,18 @@ test("his own wife, girlfriend or lover is never kept from him by how her card i
   assert.equal(sceneGate(synced, ["Ruth Marlow"], { date: DATE, ageOnly: true }).ok, true);
   assert.equal(sceneGate(synced, ["Ruth Marlow"], { date: DATE, ageOnly: true, family: true }).ok, false);
 });
+
+test("no line of the story makes somebody the records have under 18 any older, whichever record says it (B-518, for those with no card)", async () => {
+  const { fileReply } = await import("./household.js"), DAY = "2016-03-14", world = (household) => ({ character: { born: "1980-01-01" }, circle: { people: [{ id: "n", name: "Noa Reed", status: "active" }] }, household });
+  for (const kind of ["profile", "girlfriend", "bride"]) {
+    const { household } = fileReply({}, `[HOUSEHOLD] ${kind} add | name: Noa Reed | age: 16 | job: student`, { date: DAY });
+    for (const line of [`[HOUSEHOLD] ${kind} update | name: Noa Reed | age: 21 | job: barista`, "[HOUSEHOLD] profile update | name: Noa Reed | age: 30 | job: barista", `[HOUSEHOLD] ${kind} remove | name: Noa Reed\n[HOUSEHOLD] ${kind} add | name: Noa Reed | age: 21`]) {
+      const told = fileReply(household, line, { date: DAY });
+      assert.equal(sceneGate(world(told.household), ["Noa Reed"], { date: DAY }).ok, false, line);
+      assert.ok(told.notes.some((note) => /changed there/.test(note)));
+    }
+    assert.ok(JSON.stringify(fileReply(household, `[HOUSEHOLD] ${kind} update | name: Noa Reed | age: 21 | job: barista`, { date: DAY }).household).includes("barista"), "the rest of the line is filed");
+  }
+  const grown = fileReply({}, "[HOUSEHOLD] profile add | name: Ada Example | age: 25", { date: DAY }).household;
+  assert.equal(fileReply(grown, "[HOUSEHOLD] profile update | name: Ada Example | age: 26", { date: DAY }).household.profiles[0].age, "26");
+});

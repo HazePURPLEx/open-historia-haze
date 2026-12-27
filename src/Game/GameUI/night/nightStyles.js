@@ -68,6 +68,8 @@ export const NIGHT_CSS = `
 .oh-night.still *{animation:none!important;transition:none!important}
 .oh-night-top button{display:grid;align-content:center;justify-items:center;line-height:1.25}.oh-night-top button small{font-size:12px;color:var(--mu)}
 .oh-night-note details{flex:1;min-width:150px}.oh-night-note summary{cursor:pointer}.oh-night-note details small{overflow-wrap:anywhere}
+/* (Done stays in view however long the counts are.) */
+.oh-night .oh-night-done{position:sticky;bottom:0;margin:0;padding:12px 0;background:var(--bg)}.oh-night-done button{min-height:60px}.oh-night table+.oh-night-seg{margin-top:10px}
 /* The ending page: the story and the line under it stand under the picture without scrolling. */
 @media(min-width:861px){.oh-night{--pic:clamp(230px,40vh,480px)}.oh-night-hero{height:var(--pic)}.oh-night-page{row-gap:16px}.oh-night-line{margin-top:-4px}.oh-night-page .oh-night-chat{height:max(190px,calc(100vh - var(--pic) - 156px))}}
 /* The scene screen: a bar, the picture, and the two halves under it. */
@@ -99,9 +101,10 @@ export const NIGHT_CSS = `
 @media(max-width:860px){
 .oh-night-page{grid-template-columns:minmax(0,1fr);gap:20px;padding:0 14px 20px}.oh-night-hero{margin:0 -14px;height:auto;background:none}.oh-night-pic{position:relative;inset:auto;aspect-ratio:1000/620}
 .oh-night-voices{position:static;margin:12px 14px 0;gap:10px;align-items:stretch}.oh-night button.oh-night-voice{max-width:none;flex:1;font-size:16px;padding:10px 14px}.oh-night button.oh-night-voice.hers{margin-left:0}
-.oh-night-bar{flex-wrap:wrap;padding:10px 14px}.oh-night-bar .oh-night-name{max-width:100%}.oh-night-top{justify-content:flex-start;gap:6px}.oh-night .oh-night-top button{min-height:44px}.oh-night .oh-night-rest>p{position:static;visibility:visible;max-width:none;margin-top:6px}
+.oh-night-bar{flex-wrap:wrap;padding:10px 14px}.oh-night-bar .oh-night-name{max-width:100%}.oh-night-top{justify-content:flex-start;gap:6px}.oh-night .oh-night-top button{min-height:44px}.oh-night .oh-night-rest{max-width:100%}.oh-night .oh-night-rest>p{position:static;visibility:visible;width:auto;max-width:none;margin-top:6px}
 .oh-night-two{grid-template-columns:minmax(0,1fr);padding:14px}.oh-night-screen .oh-night-hero{margin:0}.oh-night-screen .oh-night-panel{min-height:0}.oh-night-set,.oh-night-powers{grid-template-columns:1fr}.oh-night-foot{flex-wrap:wrap}.oh-night .oh-night-foot button{white-space:normal}.oh-night .oh-night-tabs button{min-height:44px}.oh-night-name,.oh-night-name.long{left:14px;top:12px;font-size:32px;max-width:calc(100% - 28px)}
 .oh-night-chat{height:440px;padding:16px}.oh-night-chat .new{font-size:20px}.oh-night-chat .new.long{font-size:18px}.oh-night-steps{gap:6px 12px}
-.oh-night-row button{padding:0 4px;font-size:15px}.oh-night-chips button,.oh-night-quiet button,.oh-night-seg button,.oh-night-hers button,.oh-night-note button{min-height:44px}.oh-night-big.three{grid-template-columns:1fr 1fr}}
+.oh-night-row button{padding:0 4px;font-size:15px}.oh-night-chips button,.oh-night-quiet button,.oh-night-seg button,.oh-night-hers button,.oh-night-note button{min-height:44px}.oh-night-big.three{grid-template-columns:1fr 1fr}
+.oh-night .oh-night-panel button:not(.oh-night-switch),.oh-night .oh-night-under button,.oh-night .oh-night-names button,.oh-night .oh-night-note button,.oh-night select{min-height:44px}.oh-night button.oh-night-switch{position:relative}.oh-night button.oh-night-switch::after{content:"";position:absolute;inset:-10px}}
 @media(prefers-reduced-motion:reduce){.oh-night *{animation:none!important;transition:none!important}}
 `;

@@ -30,7 +30,7 @@ export const partOf = (night, asked = []) => {
 };
 
 // The game's own lines on her side of a beat (sceneDrive.js, which the AI has too, as "he") as he reads them: "you".
-const HE_IS_YOU = [[/\bhe does\b/g, "you do"], [/\bhe leaves\b/g, "you leave"], [/\bhe's\b/g, "you've"], [/\bhe\b/g, "you"], [/\bhim\b/g, "you"], [/\bhis\b/g, "your"]];
+const HE_IS_YOU = [[/\bhe does\b/g, "you do"], [/\bhe leaves\b/g, "you leave"], [/\bhe's\b/g, "you've"], [/\bhe\b/g, "you"], [/\bhim\b/g, "you"], [/\bhis\b/g, "your"], [/\bthey know each other\b/g, "you know each other"]];
 export const asYou = (line) => HE_IS_YOU.reduce((said, [he, you]) => said.replace(he, you), String(line || ""));
 
 // Every reason the last beat moved each bar, hers first, and what in it was a moment worth keeping.

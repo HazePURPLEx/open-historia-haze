@@ -45,4 +45,5 @@ test("the ending has the words and the counts of the card, and none of the lines
 test("the game's own lines on her side say you for him", () => {
   assert.equal(asYou("Mara asks him to slow down, and he does, because he's shown her what he can do."), "Mara asks you to slow down, and you do, because you've shown her what you can do.");
   assert.equal(asYou("Mara washes his back, and shows the others there."), "Mara washes your back, and shows the others there.");
+  assert.equal(asYou("Mara makes the first move, before he can, because they know each other now."), "Mara makes the first move, before you can, because you know each other now.");
 });

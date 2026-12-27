@@ -1711,7 +1711,16 @@ export const fileReply = (household, reply, { date = "", reports = false, kinds 
         (fields.date && fields.date !== date)) return [];
     return [{ ...op, fields: { ...fields, __sceneId: sceneId } }];
   });
-  const done = applyOps(h, trustedOps, { date, cult, robot, young });
+  // An age under 18 on his records is made 18 or more by his own hand alone, as on a card (B-518, circle.js), and by no line, nor by taking her off and putting
+  // her on again in one reply: the check for a scene reads it (sceneGate.js).
+  const known = peopleIn(h), minor = (name) => [h.brides, h.girlfriends, h.profiles].flat().some((record) => same(record.name, nameIn(known, name)) && ageNumber(record.age) !== null && ageNumber(record.age) < 18), kept = [];
+  const told = trustedOps.map((op) => {
+    if (!["bride", "girlfriend", "profile"].includes(op.kind) || op.op === "remove" || !(ageNumber(op.fields?.age) >= 18) || !minor(op.fields.name)) return op;
+    kept.push(`${nameIn(known, op.fields.name)}: how old they are is on their page already, and is changed there`);
+    const { age: _age, ...fields } = op.fields;
+    return { ...op, fields };
+  });
+  const filed = applyOps(h, told, { date, cult, robot, young }), done = kept.length ? { ...filed, notes: [...filed.notes, ...new Set(kept)] } : filed;
   return { ...done, reply: withoutHouseholdLines(reply) };
 };
 
