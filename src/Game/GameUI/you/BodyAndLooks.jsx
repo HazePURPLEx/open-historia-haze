@@ -43,7 +43,7 @@ const Figure = ({ sheet, you, date, off }) => {
   const [said, setSaid] = useState("");
   const match = async () => { setSaid("Working…"); try { await matchMyFigure(sheet, you, date); setSaid("Done. It shows wherever your figure is seen. You can change it by hand with \"Edit how you look\", at the top of this page."); } catch { setSaid("The scene maker can't be reached, so nothing changed."); } };
   return <section><h3>Your figure in scenes</h3>
-    <p>Sets the height, build, face, hair, eyes, skin and beard of your figure from this page. Its clothes and other sliders stay as they are. It never changes by itself.</p>
+    <p>Sets the height, build, hair, eyes and skin of your figure from this page. Its head, clothes and other sliders stay as they are. It never changes by itself.</p>
     {sheet.appearance?.height > FIGURE_HEIGHT.max || sheet.appearance?.height < FIGURE_HEIGHT.min ? <p>The figure can be from 160 to 205 cm tall. Everybody is still told your own height.</p> : null}
     <button type="button" disabled={off || said === "Working…"} onClick={match}>Make my figure match</button>
     {said && <p role="status">{said}</p>}
@@ -85,7 +85,7 @@ export function BodyAndLooks({ sheet, locked, busy, write, figure = "", name = "
       {["build", "defined", "skin"].map((field) => <Choice key={field} field={field} value={a[field]} off={off} onPick={set} />)}
     </div></section>
     <Training a={a} off={off} set={set} />
-    <section><h3>Face and hair</h3><div className="oh-looks-fields">{[...(a.face ? ["face"] : []), "eyes", "hair", "hairColour", "beard"].map((field) => <Choice key={field} field={field} value={a[field]} off={off} onPick={set} />)}</div></section>
+    <section><h3>Eyes, hair and beard</h3><div className="oh-looks-fields">{["eyes", "hair", "hairColour", "beard"].map((field) => <Choice key={field} field={field} value={a[field]} off={off} onPick={set} />)}</div></section>
     <section><h3>Marks</h3><Marks marks={a.marks || []} off={off} onChange={(marks) => set({ marks })} /></section>
     <section><h3>In your words</h3><div className="oh-looks-fields">
       <Words key={`dress-${a.dress || ""}`} label={LABELS.dress} value={a.dress || ""} off={off} onSave={(dress) => set({ dress })} />
