@@ -16,12 +16,12 @@ export const canSell = (world, date) => KINDS.some((key) => knows(world, SALES[k
 function Country({ world, label, value, onPick, disabled = false, none = "Choose" }) {
   return <label className="oh-space-line"><span>{label}</span><select value={value} disabled={disabled} onChange={(event) => onPick(event.target.value)}><option value="">{none}</option>{landsFor(world, "", LANDS).map(([key, name]) => <option key={key} value={key} data-no-translate="">{name}</option>)}</select></label>;
 }
-export function SalesCard({ world, player, when, said }) {
-  const { date } = when, sells = ageOf(world).sells, [what, setWhat] = useState(""), [to, setTo] = useState(""), [many, setMany] = useState("1"), [open, setOpen] = useState("");
+export function SalesCard({ world, player, when, said, sent = "" }) {
+  const { date } = when, sells = ageOf(world).sells, [what, setWhat] = useState(SALES[sent] ? sent : ""), [to, setTo] = useState(""), [many, setMany] = useState("1"), [open, setOpen] = useState("");
   if (!canSell(world, date)) return null;
   const count = Math.max(1, Math.min(1000, Math.floor(Number(many)) || 1)), sale = { country: to, what, many: count }, tried = what && to ? withSale(world, player, sale, when) : null;
   const how = (one) => (!one.country ? "Nobody has it now" : one.what === "power" ? (one.on > date ? <>Ready on <span data-no-translate="">{daySaid(one.on)}</span></> : `${moneySaid(saleMonth(world, one, date))} a month`) : comes(world, one.what, date) ? (one.what === "medicine" || fromColonies(world, date).metal ? "From your colonies" : "From your Freighters") : one.what === "medicine" ? "Nothing yet: it takes a laboratory in a colony, and a Freighter that trades with the Earth" : "Nothing yet: no Freighters bring any");
-  return <article>
+  return <article data-form={SALES[sent] ? sent : undefined}>
     <small>What countries buy from you</small>
     {!sells.length && <p>A country that runs on what you bring from space needs you, and listens to you for it.</p>}
     {sells.map((one) => { const needs = one.country ? needsFromSpace(world, one.country, date).find((row) => row.what === SALES[one.what].need) : null; return <div key={one.id}>

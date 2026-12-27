@@ -56,7 +56,7 @@ test("the country's card has a row that says what comes from him and what it doe
 
 test("what he needs next leads to it: a laboratory first, then a country to sell to, then nothing", () => {
   const says = (now) => nextUp(now, ME, DAY, 40).find(({ key }) => key.startsWith("medicine"));
-  assert.match(says(world({ builds: ["homes"] })).words, /^Build a laboratory at Dust/); assert.deepEqual(says(world()).go, { star: "sun" }); assert.equal(says(sold(world(), "Portugal")), undefined);
+  assert.match(says(world({ builds: ["homes"] })).words, /^Build a laboratory at Dust/); assert.deepEqual(says(world()).go, { star: "sun", form: "medicine" }); assert.equal(says(sold(world(), "Portugal")), undefined);
 });
 
 test("the AI is told nothing of it, and a skip in bits comes to the same as in one", () => {

@@ -24,16 +24,16 @@ const doing = (world, date) => {
   return { internet: money.internet ? `${moneySaid(money.internet)} a month` : "", weather: [money.weather ? `${moneySaid(money.weather)} a month` : "", now.companies.costs < plain.companies.costs ? `companies cost ${percent(plain.companies.costs - now.companies.costs)} less` : ""].filter(Boolean).join(", "), phones: now.companies.growth > plain.companies.growth ? `companies grow ${percent(now.companies.growth - plain.companies.growth)} faster` : "", watch: now.soldiers > plain.soldiers ? `your soldiers fight ${percent(now.soldiers - plain.soldiers)} better` : "" };
 };
 
-export function EarthCard({ world, player, when, said, go, onTree }) {
+export function EarthCard({ world, player, when, said, at, go, onTree }) {
   const { date } = when, sats = satellitesOn(world, date), { most } = satellitesUp(world), site = siteOf(world), does = doing(world, date), has = Object.values(sats).some(Boolean);
-  const [job, setJob] = useState("internet"), [many, setMany] = useState(1), [name, setName] = useState(""), [sites, setSites] = useState(false), [building, setBuilding] = useState(false);
+  const [job, setJob] = useState("internet"), [many, setMany] = useState(1), [name, setName] = useState(""), [sites, setSites] = useState(false), [pressed, setBuilding] = useState(null), building = pressed ?? at.form === "site";
   const number = Math.min(many, most), { way, from, price } = satellitesUp(world, number, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
   // (What those of this job would do with the new ones among them, from the same sums.)
   const then = useMemo(() => { const now = normalizeSpace(world?.hisSpace); return doing({ ...world, hisSpace: { ...now, craft: [...now.craft, { id: "next", name: "-", kind: "satellites", job, count: number, to: "orbit", engine: "rocket", left: date, due: date }] } }, date)[job]; }, [world, date, job, number]);
   const space = normalizeSpace(world?.hisSpace), idOf = (marker) => clean(marker.id) || clean(marker.name), story = storySpace(world, player).filter((one) => one.place === "orbit" && !one.station);
   const choices = most <= 4 ? [1, 2, 4] : most <= 10 ? [1, 5, 10] : [1, 10, 40];
   // Rockets of his own with nowhere to leave from: that is what he came here to mend, so it stands first.
-  const first = !site && wayOf(world, date) !== "ride", wayUp = <article>
+  const first = !site && wayOf(world, date) !== "ride", wayUp = <article data-form={site ? "business" : "site"}>
     <small>The way up</small>
     <p>{wayOf(world, date) === "ride" ? "You hire a place on other people's rockets. Research Rocketry to fly your own, from your own launch site." : wayOf(world, date) === "own" ? "Your own rockets carry ten satellites at a time. Research Reusable Rockets and a launch costs a quarter." : "Your rockets land and fly again, forty satellites at a time."}</p>
     {!site && <><p>You need a launch site of your own for them, and for people and bases.</p><button type="button" className="oh-space-go" data-quiet="" aria-expanded={building} onClick={() => setBuilding(!building)}>Build a launch site, {moneySaid(priceOf.pad())}</button>{building && <Sites world={world} player={player} said={said} when={when} onDone={() => setBuilding(false)} />}</>}
