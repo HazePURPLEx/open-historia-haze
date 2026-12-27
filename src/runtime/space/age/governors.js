@@ -167,7 +167,7 @@ const moods = (world, day) => {
   }
   return change;
 };
-// Who is gone, and who takes over by themselves: the best of those who grew up there, or an AI where nobody has yet.
+// Who is gone, and who takes over by themselves: the best of those who live there, or an AI where nobody has yet.
 const gone = new WeakMap(), deadIn = (world) => { const circle = world?.circle; if (!circle || typeof circle !== "object") return new Set(); if (!gone.has(circle)) gone.set(circle, new Set(normalizeCircle(circle).people.filter(({ status }) => status === "dead").map(({ id }) => id))); return gone.get(circle); };
 const leaves = (world, { run, who }, day) => (who ? (ageOn(who.born, day) ?? 0) >= DIALS.stops : deadIn(world).has(run) || (day.endsWith("-01-01") && !canRun(world, personOf(world, run), day)));
 const after = (world, key, day, had) => {
