@@ -33,6 +33,8 @@ import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { CountriesCard, CountriesPage } from "./CountriesPage.jsx";
 import { FactionsCard } from "./Factions.jsx";
 import { groundOf } from "./colonySaid.js";
+import { flagSrc, flagColours } from "./FactionFlag.jsx";
+import { flagPlot, signsOf } from "./groundSigns.js";
 import { basesOf as theirBases } from "./ground/bases.js";
 import { EarthCard } from "./EarthCard.jsx";
 import { FleetsCard } from "./Fleets.jsx";
@@ -67,6 +69,8 @@ const left = new Map();
 const basesOf = (world) => normalizeSpace(world?.hisSpace).bases;
 const landOf = (world, one) => homesOn(world, one.place).find(({ id }) => id === one.id)?.land || "";
 const UNOWNED = "#8d9aa6";
+// The flag of a colony that rules itself now.
+const theirFlag = (world, colony) => { const one = leftWith(world, colony.id), at = one ? flagPlot(colony) : -1; return at < 0 ? [] : [{ at, colour: flagColours(one.id)[0], src: flagSrc(one) }]; };
 // Any way of asking for somewhere, as part of `at`. (A place, a colony or a fleet by itself is enough: the rest follows from it.)
 const partOf = (world, to) => {
   if (to.colony) { const one = colonyBy(world, to.colony) || basesOf(world).find(({ id }) => id === to.colony); return one ? { level: 0, place: one.place, star: starOf(one.place) || "sun", spot: landOf(world, one), colony: one.id, page: "", ...to } : {}; }
@@ -211,10 +215,10 @@ function useShows(world, player, date, at, ground, plan) {
     const standsAt = (place, spot) => {
       const home = homeAt(world, place, spot), colony = home?.colony ? coloniesOf(world, date).find((one) => one.id === home.id) : null;
       if (!colony) return { place, ...(spot && landAt(place, spot) ? landGround(place, spot) : {}) };
-      return { place, ...groundOf(colony), ...(spot && spot !== home.land ? landGround(place, spot) : {}), plots: colony.plots.map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), towers: colonyOn(world, colony, date).stage.rings >= 3, free: [], pick: -1 };
+      return { place, ...groundOf(colony), ...(spot && spot !== home.land ? landGround(place, spot) : {}), plots: colony.plots.map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), towers: colonyOn(world, colony, date).stage.rings >= 3, free: [], pick: -1, signs: signsOf(world, colony, date), flags: theirFlag(world, colony) };
     };
     // (With the bases countries have there beside it, or alone.)
-    const all = (place, spot) => { const is = { ...standsAt(place, spot), ...(ground && place === at.place && spot === at.spot ? ground : {}) }, flags = (spot && base.spots?.(place).find((one) => one.id === spot)?.flags) || []; if (!flags.length) return is; const theirs = theirBases(flags, [...(is.plots || []).map((one) => one.at), ...(is.free || [])]); return { towers: false, free: [], pick: -1, ...is, plots: [...(is.plots || []), ...theirs.plots], flags: theirs.flags }; };
+    const all = (place, spot) => { const is = { ...standsAt(place, spot), ...(ground && place === at.place && spot === at.spot ? ground : {}) }, flags = (spot && base.spots?.(place).find((one) => one.id === spot)?.flags) || []; if (!flags.length) return is; const theirs = theirBases(flags, [...(is.plots || []).map((one) => one.at), ...(is.free || [])]); return { towers: false, free: [], pick: -1, ...is, plots: [...(is.plots || []), ...theirs.plots], flags: [...(is.flags || []), ...theirs.flags] }; };
     return { ...base, region: at.level === 4 ? at.region : 0, ships: { world, player, date, plan: plan && !plan.near ? plan : null, pick: at.page === "fleets" ? at.pick : "" }, ground: all };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base, ground, plan, player, at.level, at.region, at.place, at.spot, at.page, at.pick]);

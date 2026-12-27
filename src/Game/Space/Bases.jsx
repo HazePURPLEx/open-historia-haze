@@ -42,7 +42,7 @@ function ColonyRow({ colony, world, date, onOpen }) {
   return <article>
     <small>{now.stage.name}</small><h3 data-no-translate="">{colony.name}</h3>
     <div className="oh-space-line"><span>Living there</span><b>{peopleCount(colony.people)}</b></div>
-    <div className="oh-space-line"><span>Districts</span><b>{now.built} of {now.size}</b></div>
+    <div className="oh-space-line"><span>Districts</span><b>{now.built} of {Math.max(now.size, now.built)}</b></div>
     <div className="oh-space-line"><span>Makes</span><b>{moneySaid(now.made)} a month</b></div>
     <button type="button" className="oh-space-go" onClick={onOpen}>Go down to it</button>
   </article>;

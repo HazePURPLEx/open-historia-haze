@@ -268,6 +268,11 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   return {
     /** `plots`: [{ at, what }], `bars`: { air, warmth, water, life }, `free`: plots he may build on, `pick`: the one he has pressed or -1, `towers`: a city, `flags`: [{ at, colour, src }] of the countries that have a base there (their plots have `theirs`, and cannot be pressed). Anything left out stays as it is. */
     show(next) { shown = { ...shown, ...next }; if (next.bars) bars = { ...BARE, ...next.bars }; draw(first); first = false; if (!raf) raf = requestAnimationFrame(tick); },
+    /** Where a point `up` over a plot is on the canvas, { x, y }; with -1 one over the far side of the whole town. */
+    where(at, up = at < 0 ? 0.3 : 0.4) {
+      const rings = Math.max(1, ...shown.plots.filter((one) => !one.theirs).map((one) => cellOf(one.at)?.ring || 0)), yaw = (view.yaw * Math.PI) / 180, back = rings * SIZE * 1.73 + SIZE, mid = at < 0 ? { x: MIDDLE.x + Math.sin(yaw) * back, z: MIDDLE.y - Math.cos(yaw) * back } : spotOf(at);
+      where.set(mid.x, PAD + up, mid.z).project(camera); return { x: (where.x + 1) * W / 2, y: (1 - where.y) * H / 2 };
+    },
     resize(w, h) { W = Math.round(w); H = Math.round(h); fit(); if (!first) render(); }, look, get view() { return { ...view }; }, home: () => look({ ...START }),
     // For a test and for a picture: one frame, as it stands.
     snap(at = 0) { u.time.value = at; Object.assign(view, aim); for (const it of rising) { it.size = 1; it.mesh.scale.y = 1; } rising = []; glaze(); renderer.shadowMap.needsUpdate = true; render(); return calls; },
