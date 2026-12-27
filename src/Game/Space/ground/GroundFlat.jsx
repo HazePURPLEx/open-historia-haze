@@ -30,6 +30,7 @@ const FROM_ABOVE = {
   port: () => [ball(0, 0, 0.72, C.tar, 1), ball(0, 0, 0.54, "none", 2, { stroke: C.gold, strokeWidth: 0.06 }), <ellipse key="3" cx="0" cy="0" rx="0.44" ry="0.13" fill={C.white} />],
   garrison: () => [...range(6).map((n) => ball(Math.cos((n * Math.PI) / 3) * 0.76, Math.sin((n * Math.PI) / 3) * 0.76, 0.09, C.dark, `t${n}`)), ...[-0.36, -0.12, 0.12].map((y) => box(-0.22, y, 0.3, 0.08, C.stone, y)), box(0.34, -0.12, 0.16, 0.3, C.dark, "h"), box(0.1, 0.44, 0.09, 0.05, C.red, "f")],
   park: (at) => [<ellipse key="p" cx="0.2" cy="-0.1" rx="0.37" ry="0.29" fill={C.pool} />, ...range(26).map((n) => { const t = hash(n, at, 21) * Math.PI * 2, r = Math.sqrt(hash(n, at, 22)) * 0.76, x = Math.cos(t) * r, y = Math.sin(t) * r; return Math.hypot((x - 0.2) / 1.25, y + 0.1) < 0.36 ? null : ball(x, y, 0.09, C.tree, n); })],
+  site: () => [box(-0.1, 0.05, 0.34, 0.26, C.stone, 1), ...[-0.42, -0.1, 0.22].map((x) => box(x, 0.05, 0.025, 0.26, C.dark, x)), box(0.26, -0.1, 0.44, 0.035, C.gold, 2), box(0.45, 0.5, 0.14, 0.08, C.white, 3), box(-0.4, -0.55, 0.16, 0.07, C.stone, 4)],
   air: () => [-0.33, 0.33].flatMap((x) => [ball(x, 0.02, 0.3, C.white, x), ball(x, 0.02, 0.19, C.tar, `${x}i`)]).concat(box(0, 0.56, 0.5, 0.1, C.dark, "b")),
 };
 const FLOOR = { park: C.grass, garrison: "#7d7f5e" };
@@ -47,7 +48,7 @@ export function GroundFlat({ place = "mars", seed = 0, plots = [], free = [], pi
     <svg viewBox={`${FLAT.x} ${FLAT.y} ${FLAT.w} ${FLAT.h}`} preserveAspectRatio="xMidYMid slice" role="group" aria-label={label}>
       <g>{trees?.map((one, n) => <circle key={n} cx={one.x} cy={one.y} r={one.r} fill={one.dark ? "#2b4f30" : "#446d34"} />)}</g>
       {free.map((at) => { const mid = spot(at); return <g key={`f${at}`} className="oh-ground-free" transform={`translate(${mid.x} ${mid.y})`} aria-label={`A free plot, number ${at + 1}`} {...press(at)}><polygon points={LINE} />{at === pick && <path d="M-.16 0H.16M0-.16V.16" />}</g>; })}
-      {plots.map(({ at, what }) => { const mid = spot(at); return <g key={at} className="oh-ground-plot" transform={`translate(${mid.x} ${mid.y})`} aria-label={districtOf(what)?.name || what} {...press(at)}><polygon points={WHOLE} fill={FLOOR[what] || "#a58d74"} /><g transform={`scale(${SIZE})`}>{FROM_ABOVE[what]?.(at)}</g>{glass > 0.02 && DOMED.includes(what) && <circle className="oh-ground-dome" r={SIZE * 0.8} opacity={glass} />}<polygon className="oh-ground-edge" points={WHOLE} /></g>; })}
+      {plots.map(({ at, what }) => { const mid = spot(at); return <g key={at} className="oh-ground-plot" transform={`translate(${mid.x} ${mid.y})`} aria-label={districtOf(what)?.name || "Being built"} {...press(at)}><polygon points={WHOLE} fill={FLOOR[what] || "#a58d74"} /><g transform={`scale(${SIZE})`}>{FROM_ABOVE[what]?.(at)}</g>{glass > 0.02 && DOMED.includes(what) && <circle className="oh-ground-dome" r={SIZE * 0.8} opacity={glass} />}<polygon className="oh-ground-edge" points={WHOLE} /></g>; })}
     </svg>
   </div>;
 }

@@ -98,7 +98,15 @@ const garrison = (m) => {
 const park = (m) => { m.slab(grass).disc(0.2, -0.1, 0.3, 0.012, pool, { sides: 22, wide: 1.25 }).disc(-0.42, 0.34, 0.1, 0.012, pave, { sides: 12 }).box(-0.12, 0.42, 0.34, 0.03, 0.008, pave).box(-0.2, 0, 0.03, 0.44, 0.008, pave); };
 const air = (m) => { m.slab(pave); for (const x of [-0.33, 0.33]) m.round(x, 0.02, [[0, 0.3], [0.2, 0.25], [0.42, 0.22], [0.62, 0.25], [0.62, 0.2], [0.5, 0.18]], white, { sides: 20, lid: tar }); m.box(0, 0.56, 0.5, 0.1, 0.14, dark, { roof }).box(0, -0.5, 0.3, 0.08, 0.2, stone, { windows: 1, roof: dark }); };
 
-const BUILD = { homes, farm, water, power, mine, works, lab, shipyard, port, garrison, park, air };
+// What stands on a plot while something is being built there: a crane, a frame half up, and what it is made of.
+const site = (m) => {
+  m.slab(pave).box(-0.1, 0.05, 0.34, 0.26, 0.05, stone);
+  for (const x of [-0.42, -0.1, 0.22]) for (const z of [-0.19, 0.29]) m.box(x, z, 0.025, 0.025, 0.34, dark);
+  m.box(-0.1, -0.19, 0.345, 0.02, 0.36, dark, { y: 0.33 }).box(-0.1, 0.29, 0.345, 0.02, 0.36, dark, { y: 0.33 });
+  m.box(0.5, -0.1, 0.035, 0.035, 0.95, gold).box(0.26, -0.1, 0.44, 0.03, 0.99, gold, { y: 0.95 }).box(0.66, -0.1, 0.07, 0.06, 0.97, dark, { y: 0.87 }).box(-0.08, -0.1, 0.008, 0.008, 0.95, dark, { y: 0.55 }).box(-0.08, -0.1, 0.07, 0.05, 0.56, stone, { y: 0.49 });
+  m.box(0.45, 0.5, 0.14, 0.08, 0.1, roof).box(0.1, 0.62, 0.1, 0.07, 0.07, gold).box(-0.4, -0.55, 0.16, 0.07, 0.08, stone);
+};
+const BUILD = { homes, farm, water, power, mine, works, lab, shipyard, port, garrison, park, air, site };
 export const KINDS = Object.freeze(Object.keys(BUILD));
 export const districtGeometry = (kind, at, how = {}) => { const m = maker(); (BUILD[kind] || ((own) => own.slab(pave)))(m, at, how); return m.done(); };
 // Where a park's own trees stand: [x, z, how big].

@@ -19,7 +19,8 @@ const SIZES = [["Camp", 1], ["Outpost", 7], ["Town", 19], ["City", 37], ["World"
 // What stands on each plot of the made-up city, from the middle outwards.
 const CITY = "homes park homes homes homes homes lab water works homes homes park homes farm farm lab port shipyard works homes homes homes park homes farm farm farm water garrison power power mine mine air air shipyard port homes homes park homes homes homes farm farm farm water lab garrison power power mine works mine air works homes park homes homes homes".split(" ");
 const cityOf = (many) => CITY.slice(0, many).map((what, at) => ({ at, what }));
-const ROOM = Array.from({ length: 61 }, (_, at) => at), START = 31, PLAY_MS = 24000;
+const freeOf = (plots, size) => { const taken = new Set(plots.map((one) => one.at)); return Array.from({ length: size }, (_, at) => at).filter((at) => !taken.has(at)); };
+const START = 31, PLAY_MS = 24000;
 
 export function GroundTrial() {
   const [plots, setPlots] = useState(() => cityOf(START)), [size, setSize] = useState(37), [far, setFar] = useState(0.72), [flat, setFlat] = useState(false), [pick, setPick] = useState(33), [what, setWhat] = useState("homes"), [pace, setPace] = useState(null), [playing, setPlaying] = useState(false), raf = useRef(0);
@@ -30,10 +31,10 @@ export function GroundTrial() {
     raf.current = requestAnimationFrame(go); return () => cancelAnimationFrame(raf.current);
   }, [playing]);
   // (In hundredths: the land is drawn anew for each, and no eye sees a smaller step.)
-  const shown = Math.round(far * 200) / 200, bars = useMemo(() => barsAt(shown), [shown]), taken = useMemo(() => new Set(plots.map((one) => one.at)), [plots]), free = useMemo(() => ROOM.filter((at) => at < size && !taken.has(at)), [size, taken]);
+  const shown = Math.round(far * 200) / 200, bars = useMemo(() => barsAt(shown), [shown]), free = useMemo(() => freeOf(plots, size), [plots, size]);
   const grow = useCallback((many) => { setSize(many); setPlots(cityOf(many)); setPick(-1); }, []);
   const choose = useCallback((at) => { setPick(at); const own = plots.find((one) => one.at === at); if (own) setWhat(own.what); }, [plots]);
-  const here = plots.find((one) => one.at === pick), put = () => { setPlots((was) => [...was.filter((one) => one.at !== pick), { at: pick, what }].sort((a, b) => a.at - b.at)); };
+  const here = plots.find((one) => one.at === pick), put = () => { setPlots((was) => [...was.filter((one) => one.at !== pick), { at: pick, what }].toSorted((a, b) => a.at - b.at)); };
   const own = districtOf(what);
   return <section className="ohc-screen oh-win oh-space oh-ground-trial" aria-label="The ground, a trial">
     <div className="oh-ground-trial-view">
