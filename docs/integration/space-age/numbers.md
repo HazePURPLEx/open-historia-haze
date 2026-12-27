@@ -69,6 +69,7 @@ Both were given the Vault's ring at the start of 2019. In a real game the story 
 "New" here is something found, founded, grown, reached or begun, not the month's news, a ship or a sale.
 - **Before the galaxy fills there is no long wait:** never more than about five months for either player.
 - **While the galaxy fills, up to 11 months** (steady, January to November 2025; six and a half for the other). Between the first full region and the last nothing is told. The map goes on turning gold. A line at some full regions, as there is for those begun, would fill it. That is a new thing to tell and not a number, so I left it.
+- **Who only does a little waits by choice:** two years from the end of 2017, saving £1m a month for the base and the ships, and longer once those stand, because that player stops looking for more.
 - **After it is full, years.** The longest was two and a half years for the steady player, and three and a half for the other. What is left is small colonies growing, other countries' first steps, and whatever he sends himself. No number mends that, only a slower tree or something new to do.
 - **It comes thick at the end of the tree:** steady finds 14 technologies in 2023, ten of them from October on. By then all research goes three times faster (the Thinking Star), and what was left is mostly quick for that pace. In 2024 the regions go from 50 to 480, and the money from £36bn to £537bn a year, then £4.3tn in 2025. A Thousand Doors does that, as the plan has it. I left both, because the pace is the owner's to judge.
 
