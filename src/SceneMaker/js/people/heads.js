@@ -155,6 +155,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb,hairTone*.45,vUnder*.72);diffuseColor.rgb=
   }; m.customProgramCacheKey = () => "whole-head"; return m;
 };
 
+/** This head as a hat meets it (skullOf in wear.js), with the head's joint at `hd`: { pos, ids (its points above the neck), mouth }. A hat comes as far down as on our own faces: to a little over the brows, and to the tops of the ears; on hair of the head's own it sits level, above what is tied up behind. */
+export const hatOn = ({ pos, lies, unit }, [, hy, hz], bald = true) => {
+  const ids = [], over = lies.eye[1] + 1.6 * unit, top = lies.lobe[1] + (bald ? 1.95 : 2.75) * unit; let front = -9; for (let i = 0; i < pos.length; i += 3) { const y = pos[i + 1] - hy; if (y > .03) ids.push(i / 3); if (Math.abs(y - over) < .15 * unit && Math.abs(pos[i]) < .3 * unit) front = Math.max(front, pos[i + 2] - hz); }
+  return { pos, ids, mouth: { forehead: [0, over, front], earL: [lies.lobe[0], top, lies.lobe[2]], earR: [-lies.lobe[0], top, lies.lobe[2]] } };
+};
+
 /** An arctangent (of y over x, all the way round) good to a hundred thousandth, in a third of the time: enough to know which of `seat`'s places a point is in, but at the very edge of one. */
 const arc = (y, x) => { const a = Math.abs(y), b = Math.abs(x), t = a < b ? a / b : b / (a || 1e-30), q = t * t, v = t * (.99997726 + q * (-.33262347 + q * (.19354346 + q * (-.11643287 + q * (.05265332 - q * .01172120))))), w = a < b ? v : Math.PI / 2 - v, r = x < 0 ? Math.PI - w : w; return y < 0 ? -r : r; };
 

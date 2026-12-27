@@ -10,7 +10,7 @@ import { glasses, faceOf, earrings } from "./extras.js"; import { edgeOf, tucked
 import { createPress, pressOn } from "../move/press.js";
 import { aside, throughNeck } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { above, easeOut, endAt, hidden, inside, intoBoot, intoSkirt, laidWith, movesWith, pairUp, rims, sharing, skirtLap } from "./layers.js";
 import { unpackSculpt } from "./sculpt.js"; import { Clay, patchOf } from "./clay.js";
-import { layMix, onPillow } from "./pillow.js"; import { WHOLE_HEADS, soundHead, openHead, headFrom, jawOf, fitHead, underHead, headGeometry, headMaterial, paintHead, seat } from "./heads.js"; import { Mixer, mixName, mixOf } from "./mixed.js";
+import { layMix, onPillow } from "./pillow.js"; import { WHOLE_HEADS, soundHead, openHead, headFrom, jawOf, fitHead, underHead, hatOn, headGeometry, headMaterial, paintHead, seat } from "./heads.js"; import { Mixer, mixName, mixOf } from "./mixed.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
 import { FAMILIES, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOURS, LID_COLOURS, WARDROBE, DEFAULT_LOOK, FACE_KEYS, BEAUTY, SCARS, spotOf } from "./names.js";
 import { drawnIn, facing, handsOf, placed } from "./hands.js";
@@ -153,10 +153,10 @@ class Person {
   /** Only this head's own sliders have moved: the body and the clothes are as they were. The hair is set on the new face once the slider rests, as that takes a moment. */
   #reface() {
     const w = this.whole, seat = w.seat, now = performance.now(), along = now - (this.facedAt ?? -9999) < 260; this.facedAt = now; this.#fitHead(true); clearTimeout(this.facing); if (this.extras?.length) this.#extras();
-    const rest = () => { if (this.gone || !this.whole) return; const h = this.worn.hair; if (h) h.lies = null; this.#seatAnew(); if (h) this.#drape(); this.version++; this.lib.woke?.(); }; if (!along) rest(); else { w.seat = seat; this.facing = setTimeout(rest, 170); }
+    const rest = () => { if (this.gone || !this.whole) return; const h = this.worn.hair; if (h) h.lies = null; if (this.small.hat) this.#small(true); this.#seatAnew(); if (h) this.#drape(); this.version++; this.lib.woke?.(); }; if (!along) rest(); else { w.seat = seat; this.facing = setTimeout(rest, 170); }
   }
   #fitHead(live = false) {
-    const w = this.whole, f = this.figure, fit = fitHead(f, w.got, live ? w.fit : null, this.look?.heads?.[w.key]?.shape), g = w.mesh.geometry.attributes, u = w.mesh.material.userData.u; w.fit = fit; w.was = w.seat ?? w.was; w.seat = null; w.under = underHead(f, fit);
+    const w = this.whole, f = this.figure, fit = fitHead(f, w.got, live ? w.fit : null, this.look?.heads?.[w.key]?.shape), g = w.mesh.geometry.attributes, u = w.mesh.material.userData.u; w.fit = fit; w.was = w.seat ?? w.was; w.seat = null; w.under = underHead(f, fit); this.skull = null;
     g.position.array.set(fit.pos); g.position.needsUpdate = true; g.normal.array.set(fit.turn); g.normal.needsUpdate = true; g.low.array.set(fit.low); g.low.needsUpdate = true; g.skinIndex.array.set(fit.si); g.skinWeight.array.set(fit.sw); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true; u.cut.value.set(fit.cut, fit.fade); u.throat.value.set(...[1, 2].map((c) => f.joints[f.data.meta.bones.indexOf("neck01") * 6 + c])); u.unit.value = fit.unit;
     const p = this.body.geometry.attributes.position; if (!this.off?.bones.has("head")) w.under.sink(p.array); p.needsUpdate = true;
     this.#lieOn();
@@ -227,10 +227,13 @@ class Person {
     return { figure: f, who: this.who, wear: this.look.wear, worn: here, at: (n) => [J[one(n) * 6], J[one(n) * 6 + 1], J[one(n) * 6 + 2]], bone: one, get skull() { return me.#skulled(); }, headPoints: () => pick("head", (i, x, y) => y > y0("head") + .03 && head(i) > 200), armPoints: (q) => { const w = arm(q); return pick(`arm${q}`, (i) => w(i) > 200); }, neckPoints: () => { const w = of(/arm|wrist|finger/); return pick("neck", (i, x, y) => abs(x) < .16 && y > y0("spine01") && y < y0("head") && head(i) < 128 && w(i) < 60); },
       get trunk() { return kept.trunk ??= f.tri.filter((_, i, T) => { const k = T[i - i % 3] * 3, y = d.pos[k + 1]; return abs(d.pos[k]) < .22 && y > y0("spine05") - .05 && y < y0("neck03"); }); } };
   }
-  #skulled() { return this.skull ??= skullOf({ figure: this.figure, headPoints: () => this.#body().headPoints(), at: (n) => { const k = this.figure.meta.bones.indexOf(n) * 6; return Array.from(this.figure.joints.subarray(k, k + 3)); }, bone: (n) => this.figure.meta.bones.indexOf(n) }); }
+  #skulled() {
+    if (this.skull) return this.skull; const { figure: f } = this, at = (n) => { const k = f.meta.bones.indexOf(n) * 6; return Array.from(f.joints.subarray(k, k + 3)); }, on = this.whole && hatOn(this.whole.fit, at("head"), this.whole.got.data.meta.bald);
+    return this.skull = skullOf({ figure: on ?? f, headPoints: () => on?.ids ?? this.#body().headPoints(), at, bone: (n) => f.meta.bones.indexOf(n) });
+  }
   /** What is made in code (wear.js), as they are now: put on, changed or taken off. `anew`: their shape has changed. */
   #small(anew = false) {
-    if (!this.look) return; const wear = this.look.wear, want = Object.fromEntries(SMALL.map((s) => [s, wear[s] && wear[s] !== "none" && (s !== "necklace" || IN_CODE.includes(wear[s])) && !(s === "hat" && this.whole) ? wear[s] : null])), now = JSON.stringify([want, Object.entries(this.worn).map(([k, w]) => [k, w.key, w.hair ? 0 : this.#shown(k) > .004])]); const same = now === this.smallest; if (!anew && same) return; this.smallest = now; let body = null;
+    if (!this.look) return; const wear = this.look.wear, want = Object.fromEntries(SMALL.map((s) => [s, wear[s] && wear[s] !== "none" && (s !== "necklace" || IN_CODE.includes(wear[s])) ? wear[s] : null])), now = JSON.stringify([want, Object.entries(this.worn).map(([k, w]) => [k, w.key, w.hair ? 0 : this.#shown(k) > .004])]); const same = now === this.smallest; if (!anew && same) return; this.smallest = now; let body = null;
     for (const slot of SMALL) {
       const key = want[slot], was = this.small[slot]; if (!key) { if (was) this.#drop(slot); continue; } let parts = []; try { parts = made(slot, key, body ??= this.#body(), same && was?.key === key ? was : null); } catch (e) { console.warn("people:", slot, key, e.message); } if (was && (was.key !== key || was.parts.length !== parts.length)) this.#drop(slot); const old = this.small[slot]?.parts;
       this.small[slot] = { key, found: parts.found, hides: parts[0]?.hides, parts: parts.map((p, i) => {
