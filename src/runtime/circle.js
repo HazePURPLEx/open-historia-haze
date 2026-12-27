@@ -21,7 +21,7 @@
 
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
-import { ageNow, ageNumber, ageOn, bornFromAge, normalizeBorn } from "./ages.js";
+import { GROWN, ageNow, ageNumber, ageOn, bornFromAge, isAgeless, normalizeBorn } from "./ages.js";
 import { normalizeFigure } from "./firstLook.js";
 import { ADVISOR_WANTS, WANTS_ASKED, WANTS_ROOM, WANTS_TOLD, byLatest, fitting, ownWantText, skipWantsText, wantBits, wantOf, withWantLine } from "./wants.js";
 import { statsAtWork } from "./yourStats.js";
@@ -141,7 +141,7 @@ export const stageSince = (person) => {
 };
 // Whether he commands them: his inner circle and his secret agents, whatever else they are to him.
 export const worksForHim = (person) => person?.group === "circle" || person?.group === "secret";
-const underAge = (person, date) => { const age = ageOn(person?.born, dateOf(date)); return age !== null && age < 18; };
+const underAge = (person, date) => { const age = ageOn(person?.born, dateOf(date)); return person?.grown === "child" || (age !== null && age < 18); };
 // Whether `stage` may be someone's on `date`: nothing romantic for one known to be under 18.
 export const stageAllowed = (person, stage, date = "") => !ROMANTIC_STAGES.includes(stage) || !underAge(person, date);
 
@@ -169,6 +169,9 @@ export const normalizePerson = (raw) => {
   person.born = normalizeBorn(raw.born);
   // The day they stopped growing older (ages.js ageNow), where he gave them that: only where it is so.
   const stopped = dateOf(raw.stopped); if (stopped) person.stopped = stopped;
+  // Not human and ageless, and whether they are an adult or a child in form and mind (ages.js): facts, only where they are said.
+  if (isAgeless(raw)) Object.assign(person, { human: false, ageless: true });
+  if (GROWN.includes(raw.grown)) person.grown = raw.grown;
   // The country their family is from (his yes, 2026-12-25), for how somebody he has made no look for looks (sceneMoves.js agesIn): only where it is said.
   const origin = oneLine(raw.origin, 60); if (origin) person.origin = origin;
   // How they are described, as choices of his (firstLook.js): for how they are drawn, and never told to the AI.
@@ -265,17 +268,19 @@ export const nameTaken = (circle, person) => {
 
 // --- The panel's own edits ---------------------------------------------------------------------------
 
+const factsOf = (person) => Object.fromEntries(["stopped", "human", "ageless", "grown"].filter((key) => person[key] !== undefined).map((key) => [key, person[key]]));
 export const withPerson = (circle, person) => {
   const c = normalizeCircle(circle);
   const read = normalizePerson(person);
   if (!read) return c;
   // (The day somebody stopped growing older is never set by what is said of them: only ageless.js gives it, and their card keeps it.)
-  const { stopped: _said, ...next } = read;
+  // (Nor is it ever made up here that somebody is ageless, or grown: those facts stay as their card has them, and a new card has none.)
+  const { stopped: _said, human: _human, ageless: _ageless, grown: _grown, ...next } = read;
   // By its id first: a card renamed onto another's name overwrote that one. Such a rename is refused (nameTaken).
   const byId = next.id ? c.people.findIndex((p) => p.id === next.id) : -1;
   if (byId >= 0 && nameTaken(c, next)) return c;
   const at = byId >= 0 ? byId : c.people.findIndex((p) => fold(p.name) === fold(next.name));
-  const people = at < 0 ? [...c.people, next] : c.people.map((p, i) => (i === at ? { ...next, ...(p.stopped ? { stopped: p.stopped } : {}), id: p.id, ...(p.orders !== next.orders ? { ordersPeriods: 0 } : {}) } : p));
+  const people = at < 0 ? [...c.people, next] : c.people.map((p, i) => (i === at ? { ...next, ...factsOf(p), id: p.id, ...(p.orders !== next.orders ? { ordersPeriods: 0 } : {}) } : p));
   // The rest of the circle is kept: its sync marks (people.js) say which cards he removed, and without them a card
   // removed by hand came back from the phone (the Oxford game's "Nan", removed three times, HazePURPLEx, 2026-12-13).
   return normalizeCircle({ ...c, people });
@@ -428,8 +433,10 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
     // Only where their card says nothing yet (B-518): an age that is there is changed on their card, by his own hand, and no line
     // makes somebody older. What his records already say of their age comes before what the line says.
     const born = normalizeBorn(fields.born) || (fields.age !== undefined ? bornFromAge(fields.age, dateOf(date)) : "");
-    if (born && !base.born) next.born = bornFromAge(aged?.(next.name), dateOf(date)) || born;
-    else if (born && ageApart(born, base.born) > 1) notes.push(`${base.name}: how old they are is on their card already, and is changed there`);
+    // (Somebody ageless is given no age by a line. One that says under 18 is written down all the same: nothing gets round that.)
+    const noAge = isAgeless(base) && (ageOn(born, dateOf(date)) ?? 99) > 18;
+    if (born && !base.born && !noAge) next.born = bornFromAge(aged?.(next.name), dateOf(date)) || born;
+    else if (born && base.born && ageApart(born, base.born) > 1) notes.push(`${base.name}: how old they are is on their card already, and is changed there`);
     // Where their family is from: his word or the Advisor's, and from a skip only where the card says nothing yet.
     if (oneLine(fields.origin, 60) && (!skip || !base.origin)) next.origin = fields.origin;
     // What they are to him now: its own field, or how things stand said in one of its words ("relationship: dating").

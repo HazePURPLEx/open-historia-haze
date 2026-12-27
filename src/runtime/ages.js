@@ -53,5 +53,14 @@ export const ageOn = (born, date) => {
 export const STOPS_FROM = 21;
 export const surelyGrown = (born, date) => { const age = ageOn(born, date); return age !== null && age - (YEAR.test(normalizeBorn(born)) ? 1 : 0) >= STOPS_FROM; };
 export const hasStopped = (person, date = "") => Boolean(person?.stopped) && surelyGrown(person.born, person.stopped) && (!date || String(person.stopped) <= String(date));
-// The age somebody is on `date`, to show and to tell: the one they stopped at, or the one the years have given them. Null where it isn't known.
-export const ageNow = (person, date) => ageOn(person?.born, hasStopped(person, date) ? person.stopped : date);
+// The age somebody is on `date`, to show and to tell: the one they stopped at, or the one the years have given them. Null where it isn't known, and
+// for somebody ageless; but an age under 18 is always given, whoever it is written of.
+export const ageNow = (person, date) => { const age = ageOn(person?.born, hasStopped(person, date) ? person.stopped : date); return isAgeless(person) && age !== null && age >= 18 ? null : age; };
+
+// --- Those who have no age ("people like jax should not have age requirments hes immortal", HazePURPLEx, 2026-12-27) ----------------------------------
+// Plain facts on a card, set where a scenario is made and nowhere else (circle.js withPerson keeps them, and lets nothing add them):
+//   human: false, ageless: true   not a human being, and doesn't age. One without the other is nothing.
+//   grown: "adult" | "child"      what they are in form and mind. Never filled in where it isn't said.
+// What the two come to is asked in one place, sceneGate.js markOf: there an age under 18 on any record comes first, whatever stands here.
+export const GROWN = Object.freeze(["adult", "child"]);
+export function isAgeless(person) { return person?.human === false && person?.ageless === true; }

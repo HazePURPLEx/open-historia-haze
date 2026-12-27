@@ -29,7 +29,7 @@ import { settleFound } from "./foundPeople.js";
 import { withRobotTexts } from "./robotPeople.js";
 import { foldName, normalizeHousehold, withPartings, withPersonRenamed, withStageRecord } from "./household.js";
 import { CIRCLE_MOST, ROMANTIC_STAGES, normalizeCircle, normalizePerson, saysStage, stageAllowed, stageNamed, stageSince, withStage } from "./circle.js";
-import { ageNow, ageNumber, bornFromAge } from "./ages.js";
+import { ageNow, ageNumber, bornFromAge, isAgeless } from "./ages.js";
 
 // What the shared fields hold at most, on every list (circle.js FIELD_MOST, household.js normalizeContact/Profile).
 export const PEOPLE_FIELD_MOST = Object.freeze({ notes: 800, relationship: 60, met: 240 });
@@ -404,6 +404,8 @@ export const settleAges = (world, date) => {
       const card = people[index];
       if (card.status === "dead") return record;
       if (!card.born) {
+        // (An age typed of somebody ageless makes them no birthday. It stays on its own record, where the scene's check reads it.)
+        if (isAgeless(card)) return record;
         const born = bornFromAge(record.age, date);
         if (!born) return record;
         people[index] = { ...card, born };

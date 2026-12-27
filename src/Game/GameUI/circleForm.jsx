@@ -7,7 +7,7 @@
 // her girlfriend record's (runtime/household.js): circle.jsx writes each where it belongs.
 
 import React, { useState } from "react";
-import { ageOn, normalizeBorn } from "../../runtime/ages.js";
+import { ageOn, isAgeless, normalizeBorn } from "../../runtime/ages.js";
 import { CIRCLE_STATUSES, ROMANTIC_STAGES, STAGES, STANDINGS, doesOf } from "../../runtime/circle.js";
 import { HEIGHT } from "../../runtime/appearance.js";
 import { FIGURE_LISTS, HAIR } from "../../runtime/firstLook.js";
@@ -17,6 +17,7 @@ import { drawnAs, hasOwnLook } from "../../runtime/lookAlone.js";
 import { useMade } from "../../runtime/makerKeep.js";
 import { WANT_MOST } from "../../runtime/wants.js";
 import { DateInput } from "./dateInput.jsx";
+import { unstaged } from "./people/model.js";
 import { LOOKS_LABEL, STAGE_LABEL, STANDING_LABEL, STATUS_LABEL, field, pill, profileOf, recordOf, soft } from "./circleKit.jsx";
 
 // Their age from what the form says: a date or a year, or an age typed as it is. NaN where it says none.
@@ -31,7 +32,7 @@ const draftOf = (person, household) => {
     ...person,
     does, doesWas: does,
     works: person.group === "circle" || person.group === "secret" ? person.group : "",
-    notHuman: Boolean(person.species),
+    notHuman: Boolean(person.species) || isAgeless(person),
     // Loyalty is how they see him, said once: an old card's is carried into it.
     feels: [person.feels, person.loyalty].filter(Boolean).join("; "),
     looks10: String(Number(profile.attraction) || ""), appearance: String(profile.looks || record.looks || ""),
@@ -69,8 +70,8 @@ const FigureChoices = ({ figure, who, saved, onChange }) => {
 
 export const PersonForm = ({ person, busy, gameDate = "", household = null, onSave, onCancel }) => {
   const [draft, setDraft] = useState(() => draftOf(person, household));
-  const age = ageTyped(draft.born, gameDate);
-  const young = age < 18;
+  const age = ageTyped(draft.born, gameDate), ageless = isAgeless(person) && !person.born;
+  const young = age < 18 || person.grown === "child";
   const rateable = canRateLooks(household, draft.name, age);
   const set = (key) => (event) => { const value = event.target.value; setDraft((was) => ({ ...was, [key]: value })); };
   const check = (key) => (event) => { const on = event.target.checked; setDraft((was) => ({ ...was, [key]: on })); };
@@ -85,17 +86,19 @@ export const PersonForm = ({ person, busy, gameDate = "", household = null, onSa
     <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(draft); }} style={{ display: "grid", gap: "1rem" }} data-oh-circle-form="">
       <Part title="Who they are">
         <Box label="Name">{text("name", 60)}</Box>
-        <Box label="Age (or the date or year they were born)">{text("born", 20)}</Box>
+        {/* (Somebody ageless has none to type; one an age has been written of all the same has the box, so that it can be put right.) */}
+        {ageless ? <div style={{ ...soft, alignContent: "start", display: "grid", gap: "0.15rem" }}><span>Age</span><b style={{ color: "#f4f1ea", padding: "0.35rem 0" }}>Ageless</b></div>
+          : <Box label="Age (or the date or year they were born)">{text("born", 20)}</Box>}
         <Box label="Family from (a country)">{text("origin", 60)}</Box>
         <Box label="What they do" wide>{text("does", 200)}</Box>
         {!draft.works && <Box label="Where you'd find them" wide>{text("where", 240)}</Box>}
-        {tick("notHuman", "Not human")}
+        {!isAgeless(person) && tick("notHuman", "Not human")}
         {draft.notHuman && <Box label="Species" wide>{text("species", 60)}</Box>}
       </Part>
       <Part title="You and them">
         <Box label="What they are to you">
           <select value={draft.stage || ""} onChange={set("stage")} style={field}>
-            <option value="">Not met yet</option>
+            <option value="">{unstaged({ group: draft.works })}</option>
             {STAGES.filter((stage) => !young || !ROMANTIC_STAGES.includes(stage)).map((stage) => <option key={stage} value={stage}>{STAGE_LABEL[stage]}</option>)}
           </select>
         </Box>

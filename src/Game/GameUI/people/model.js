@@ -59,6 +59,9 @@ export const tieOf = (card, { lover = false } = {}) => {
   return (said.length ? said : ["You haven't met"]).join(" · ");
 };
 
+// What stands where it is not yet said what somebody is to him ("Not met yet" stood on JAX, who works for him: 2026-12-27).
+export const unstaged = (card) => (card?.group === "secret" ? "Your secret agent" : card && worksForHim(card) ? "Works for you" : "Not met yet");
+
 // Who holds an office, by their name: { country, id, role, party, colour }. The people the game writes of (inPower/), and whoever a
 // country's own record says heads it.
 export const officesOf = (world, date = "") => {

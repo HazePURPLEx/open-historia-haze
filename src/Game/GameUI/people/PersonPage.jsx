@@ -15,7 +15,7 @@ import { keepsPerson } from "../../../runtime/person.js";
 import { lifeOf } from "../../../runtime/personalLife.js";
 import { askAdvisor, commandText } from "../../../runtime/quickCommands.js";
 import { isFollowing, withFollow } from "../../../runtime/rostraPeople.js";
-import { sceneGate } from "../../../runtime/sceneGate.js";
+import { markOf, sceneGate } from "../../../runtime/sceneGate.js";
 import { mix } from "../../PoliticalMap/paint.js";
 import { AffairsTab } from "../affairsTab.jsx";
 import { Expecting } from "../expecting.jsx";
@@ -34,7 +34,7 @@ import { LastNight } from "./LastNight.jsx";
 import { OnYourWeb } from "../web/OnYourWeb.jsx";
 import { ofYou } from "./text.js";
 import { FacePick, PhotoOr } from "./FacePhoto.jsx";
-import { leadsTo, onlyTexted, pastWith, tieOf, togetherSince } from "./model.js";
+import { unstaged, leadsTo, onlyTexted, pastWith, tieOf, togetherSince } from "./model.js";
 
 const FEW = 6;
 // What goes in his Advisor's box, for him to send or change: an Action like any other.
@@ -89,7 +89,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
   const [sure, setSure] = useState(false), [naming, setNaming] = useState(false);
   const { card, name } = one, { busy, locked, home } = people, household = people.household;
   const kept = useMemo(() => personOf(household, name), [household, name]), profile = profileOf(household, name) || {}, record = recordOf(household, name) || one.record;
-  const age = card ? ageNow(card, date) : null, young = age !== null && age < 18, works = Boolean(card) && worksForHim(card), alive = !one.gone;
+  const age = card ? ageNow(card, date) : null, mark = markOf(world, name, { date }), young = card?.grown === "child" || (age !== null && age < 18), works = Boolean(card) && worksForHim(card), alive = !one.gone;
   const stage = card?.stage || one.stage, romance = ["talking", "dating", "girlfriend", "wife"].includes(stage), unmet = one.place === "new";
   const rating = card && canRateLooks(household, name, age ?? NaN) ? Number(profile.attraction) || 0 : 0;
   const together = togetherWith(household, name), lines = personLines(household, kept).map(toYou);
@@ -97,7 +97,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
   const agreed = household.arrangements.filter((arrangement) => arrangementPeople(household, arrangement).some((who) => who.toLowerCase() === name.toLowerCase()));
   const private_ = card ? lifeOf(household, card) : null, rows = leadsTo(world, one, { date, at }), past = pastWith(world, one);
   const since = togetherSince(one, record);
-  const line = [one.job, toYou(one.tie || tieOf(card)), age === null ? "" : `${/^-?\d+$/.test(card.born) ? "about " : ""}${age}`].filter(Boolean).join(" · ");
+  const line = [one.job, toYou(one.tie || tieOf(card)), mark === "ageless" ? "Ageless" : age === null ? "" : `${/^-?\d+$/.test(card.born) ? "about " : ""}${age}`].filter(Boolean).join(" · ");
   const text = () => openTextsWith({ name, role: card ? cardRoleOf(card) : "" });
   const look = useMemo(() => canEditLook(world, name, date), [world, name, date]);
   const contact = household.contacts.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
@@ -149,7 +149,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
           <Said label="Their life">{profile.life}</Said>
           {!works && <Said label="Where you'd find them">{card?.where}</Said>}
           {!unmet && <Said label="Notes">{ofYou(notes)}</Said>}
-          {!notes && !card?.where && !profile.looks && !profile.personality && !profile.life && !record?.looks && <p>Nothing written down about them yet.</p>}
+          {!notes && !card?.where && !profile.looks && !profile.personality && !profile.life && !record?.looks && !one.job && <p>Nothing written down about them yet.</p>}
           <Row label="Also known as">{profile.aka}</Row>
           <Row label="Band">{profile.band}</Row>
           {!locked && <div className="oh-person-press">
@@ -180,7 +180,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
         <Card title="Between you" at={4}>
           {card && <div className="pol-line"><label htmlFor="oh-what-they-are">What they are to you</label>
             <select id="oh-what-they-are" disabled={locked || busy} value={card.stage || ""} onChange={(event) => people.stage(card, event.target.value)} style={{ ...field, width: "auto" }}>
-              <option value="">Not met yet</option>
+              <option value="">{unstaged(card)}</option>
               {STAGES.filter((each) => !young || !ROMANTIC_STAGES.includes(each)).map((each) => <option key={each} value={each}>{STAGE_LABEL[each]}</option>)}
             </select></div>}
           <Row label={romance && stage !== "talking" ? "Together since" : "Since"}>{since && day(since)}</Row>

@@ -6,9 +6,10 @@
 //
 // Pure, and runs in bare node.
 
-import { ageNumber, ageOn, normalizeBorn } from "./ages.js";
+import { ageNumber, ageOn, isAgeless, normalizeBorn } from "./ages.js";
 import { findPerson, kinOf } from "./circle.js";
 import { adultByRecords, inShape, normalizeHousehold } from "./household.js";
+import { isGameDate } from "./gameDates.js";
 import { keepsPerson } from "./person.js";
 import { robotNamed } from "./robotPeople.js";
 
@@ -30,16 +31,27 @@ const byAge = (value) => {
   const age = ageNumber(value);
   return age === null ? "" : age < ADULT ? "under" : "adult";
 };
-// What the records say of somebody's age on a day: "under" 18, "adult", or "" where none of them settles it.
-export const ageSaid = (world, name, { date = "", household = normalizeHousehold(world?.household) } = {}) => {
+// Whether something is written of an age that does not settle it: a birth year that may still be 17, "fourteen", "a teenager". A mark never answers for
+// it, so it is asked. A birth still to come (somebody built in 2115) is no age, nor is a record that says there is none.
+const NO_AGE = new Set(["", "ageless", "unknown", "not known", "none", "n/a", "-", "—"]);
+const bornOpen = (born, date) => Boolean(normalizeBorn(born)) && !bySaid(born, date) && (!isGameDate(date) || ageOn(born, date) !== null);
+const ageOpen = (value) => !NO_AGE.has(fold(value).replace(/\.$/, "")) && !byAge(value);
+// THE ONE ANSWER TO WHAT SOMEBODY IS, for how they look and for every scene alike: "child", "adult", "ageless" (and an adult), or "" where nothing settles
+// it, and he is asked. In this order:
+//   child     any record that says under 18, a child of his, or a card marked so. Nothing below is even looked at then, ageless or not.
+//   adult     an age of 18 or over on a record.
+//   ageless   their card says they are no human being and don't age, AND that they are an adult in form and mind (ages.js). Without the second: "".
+export const markOf = (world, name, { date = "", household = normalizeHousehold(world?.household) } = {}) => {
   const card = findPerson(world?.circle, name, { loose: false }), known = clean(card?.name) || name;
   const same = (record) => fold(record?.name) === fold(known) || fold(record?.name) === fold(name);
-  const said = [
-    bySaid(card?.born, date),
-    ...[...household.brides, ...household.girlfriends, ...household.profiles, ...household.lovers, ...household.contacts].filter(same).map((record) => byAge(record.age)),
-  ];
-  return said.includes("under") || !adultByRecords(household, known) ? "under" : said.includes("adult") ? "adult" : "";
+  const ages = [...household.brides, ...household.girlfriends, ...household.profiles, ...household.lovers, ...household.contacts].filter(same).map((record) => record.age);
+  const said = [bySaid(card?.born, date), ...ages.map(byAge)];
+  if (said.includes("under") || card?.grown === "child" || !adultByRecords(household, known)) return "child";
+  const adult = said.includes("adult") || (isAgeless(card) && card.grown === "adult" && !bornOpen(card.born, date) && !ages.some(ageOpen));
+  return !adult ? "" : isAgeless(card) ? "ageless" : "adult";
 };
+// The same, for whoever asks only of 18: "under", "adult", or "" where nothing settles it.
+export const ageSaid = (world, name, options) => ({ child: "under", adult: "adult", ageless: "adult" })[markOf(world, name, options)] || "";
 // Whether anything written down says somebody is under 18 on `date`: her card, or his records of her.
 export const saidUnderAge = (world, name, date = "") => ageSaid(world, name, { date }) === "under";
 // Whether a child of his is who a card or a name means: by name, by the day they were born where a card has them under another,
