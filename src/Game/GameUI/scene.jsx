@@ -293,7 +293,7 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, player = ""
           <button type="submit" className="oh-scene-btn her" disabled={!ready}>Start</button>
         </div>
       </form>
-      {looking ? <SceneMakerWindow you={player} only="people" here={hereNow({ made, you: player, names: everyone, ageOf: looksHere(inGame, player, dayNow) })} onClose={() => setLooking(false)} /> : null}
+      {looking ? <SceneMakerWindow you={player} only="people" checked={everyone} here={hereNow({ made, you: player, names: everyone, ageOf: looksHere(inGame, player, dayNow) })} onClose={() => setLooking(false)} /> : null}
     </div>
   );
 };

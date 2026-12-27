@@ -42,5 +42,5 @@ function LooksWindow({ name, who, you, made, world, date, born = "", origin = ""
     return aloneIn(one, who);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as it was when he pressed: a save in there must not begin it again
   }, []);
-  return <SceneMakerWindow you={you} only="people" here={here} onClose={onClose} />;
+  return <SceneMakerWindow you={you} only="people" here={here} checked={[name]} onClose={onClose} />;
 }

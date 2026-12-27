@@ -26,10 +26,13 @@ test("whose look can be changed from their page: a grown-up by their records, hi
   assert.equal(canEditLook(unknown, "Teddy Finch", date).shown, false);
   assert.equal(canEditLook({ ...world, character: { born: "2003-01-01" } }, "Mara Finch", date).shown, false, "he is a child himself");
 });
-test("whom the scene maker lets nobody save: a child, and his family but for how they look", () => {
+test("whom the scene maker lets nobody save: a child, somebody whose age isn't known, and his family but for how they look", () => {
   assert.ok(notInScenes(world, "Teddy Finch", date)); assert.ok(notInScenes(world, "Teddy Finch", date, { ageOnly: true }), "a child, whatever it is for");
   assert.ok(notInScenes(world, "Joan Vale", date)); assert.equal(notInScenes(world, "Joan Vale", date, { ageOnly: true }), "");
-  for (const name of ["Mara Finch", "Olu Bright", "Somebody Made Up", ""]) assert.equal(notInScenes(world, name, date), "", name);
+  for (const name of ["Mara Finch", "Somebody Made Up", ""]) assert.equal(notInScenes(world, name, date), "", name);
+  assert.equal(notInScenes(world, "Olu Bright", date), "Put their age on their card first.", "nobody whose age isn't known"); assert.equal(notInScenes(world, "Olu Bright", date, { checked: ["Olu Bright"] }), "", "it was asked as the scene was set up");
+  assert.ok(notInScenes(world, "Teddy Finch", date, { checked: ["Teddy Finch"] })); assert.ok(notInScenes({ ...world, character: {} }, "Teddy Finch", date), "his own age missing lets no child in");
+  assert.ok(notInScenes({ ...world, household: { contacts: [{ name: "Priya Shah" }] } }, "Priya Shah", date), "met, and with no card yet");
 });
 test("an invented politician he hasn't met: by the year kept of them, and by their card once they have one", () => {
   const born = bornInPower("gb-okafor");

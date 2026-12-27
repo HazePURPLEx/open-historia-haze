@@ -26,3 +26,8 @@ Notice `2026-12-found-at-once`, minor. `before-and-now.webp`.
 - Things always shows what is on his Things page, so clothes picked only in the scene maker differ from it until he changes. That is meant.
 - The old Face list on Body and looks, and the small pictures of hair and tops, are with the heads work.
 - Not played: a scene of the story itself with him in it (its pictures use the same `ownLook`; tests only), a shared game, the desktop app.
+
+## Checked by Claude F, 27 Dec 16:40
+- **Tightened:** the scene maker let somebody of his life with no known age through, and left everybody in while his own age was missing. Now they wait for an age, as on their page: not offered, not saved, and not shown where a look or a scene kept before has them (`notInScenes`, `runtime/lookAlone.js`; `sound` in `page/folk.js`, `nobodyReal` in `page/page.js`). Whoever "Start a scene" or their own page has already asked about passes (`checked`, `sceneStage.jsx`).
+- **Played on a new build,** in a new Rise to Power game from the game's own list: the maker closed till his date of birth is there; a child and somebody with no age refused by name, a grown-up saved; the same jumper and jeans in Things, the maker and a story scene; three systems on the Net; the House's card in Power.
+- **Rise to Power:** the 1.2 zip imported by the app's own reader before the game shipped it, then two starts: one copy, no second.

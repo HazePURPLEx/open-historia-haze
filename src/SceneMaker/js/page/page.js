@@ -24,8 +24,8 @@ export const startPage = ({ root, canvas, stage, crew, base = "assets/", xray = 
     root, canvas, stage, mover, over, signal, people, reach, askAI: ask, you, known, here, only, wearing, photos, real, barred, leaving: null, ...lists, ...(only === "portrait" ? { SHAPES: PORTRAIT_SHAPES, WARDROBE: PORTRAIT_WARDROBE } : {}), scene: null, id: null, m: 0, p: 0, sel: null, tool: null, who: "her", playing: false, at: null, speed: 1, inset: { left: 0, right: 0, top: 0, bottom: 0 }, width: 0, height: 0, narrow: false, touch: matchMedia("(pointer: coarse)").matches, dirty: false, closed: false, parts: null, linkState: [], fitting: false,
     get move() { return scene0(); }, get pose() { return scene0().poses[app.p]; }, get calm() { return calmly.matches; }, toggle, places: stage.places || [], now,
   };
-  // (A real politician of his game is in no scene: whoever has the name of one in a scene kept before this is the usual two again, under no name.)
-  app.nobodyReal = (scene) => { for (const { p } of everybody(scene)) if (real(p.npc) || real(p.name)) { for (const k of ["name", "npc", "id"]) delete p[k]; p.shape = {}; p.look = {}; } return scene; };
+  // (A real politician of his game is in no scene, nor is a child, his family or somebody whose age isn't known: whoever has the name of one in a scene kept before this is the usual two again, under no name.)
+  app.nobodyReal = (scene) => { for (const { p } of everybody(scene)) if (real(p.npc) || real(p.name) || barred(p.npc) || barred(p.name)) { for (const k of ["name", "npc", "id"]) delete p[k]; p.shape = {}; p.look = {}; } return scene; };
   const keep = createKeep({ where: "scenes", key: "maker-scenes", reach, sound: (o) => soundScene(o), changed: () => home?.show() }); app.keep = keep;
   // What his looks come to, with what he hasn't chosen filled in from the usual ones.
   app.lookOf = (w, who = app.scene.people[w]) => { const d = lists.DEFAULT_LOOK?.[w] || {}, l = who.look || {}; return { ...d, ...l, wear: { ...d.wear, ...l.wear }, colours: { ...d.colours, ...l.colours } }; };
