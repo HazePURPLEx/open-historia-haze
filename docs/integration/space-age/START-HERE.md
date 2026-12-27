@@ -29,6 +29,7 @@ It has no end date. It was agreed with the owner in seven steps on 27 December, 
 - He starts the first colony of a world; the rest can spread by themselves. A governor, a person or an AI, can run a world, and be promoted to a star and a region.
 - No going down into a gas giant. The view never locks and never turns by itself. The Earth's own maps stay as they are.
 - **What the AI is told is his to say, each time,** from the exact words and their length. He has said yes to the factions, to the note on coming home, with who leads after long years away and his queued Actions in it, and to telling somebody that he is up there with them (`TOLD` in `dials.js`; [next/told.md](next/told.md)). Anything new is built switched off until he has seen it.
+- **"Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic."** (27 December, 21:07, his words, for the whole game.) Name in your report anything he didn't ask for; he decides before it goes in.
 - **No new fixed or hidden rules** (27 December, 20:53, for the whole game). A new rule is put to him first, and he must be able to change it on the scenario's Rules & AI page. The rules of space were agreed with the plan, and most say what they do on their card, but their numbers are only in `dials.js`, not on that page. That is open.
 - Parked, not dropped: a second galaxy ([next/second-galaxy-parked.md](next/second-galaxy-parked.md) says where it lies and how to bring it back).
 
