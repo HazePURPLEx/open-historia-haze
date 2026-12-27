@@ -200,6 +200,7 @@ import {
 import { collapseRepeatedWorldContext, collapseRepeatsInsideJob, templateAlreadySays } from "./promptDedupe.js";
 import {
   PROJECT_EFFECTS_RULE,
+  boardIsEmpty,
   buildJumpProjectsDirective,
   buildJumpProjectsRules,
   JUMP_PROJECTS_RULES_HEADING,
@@ -334,6 +335,7 @@ import { withNetOrders } from "../../runtime/net/kept.js";
 import { settleNet } from "../../runtime/net/program.js";
 import { settleUses } from "../../runtime/net/works.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
+import { ageNow } from "../../runtime/ages.js";
 import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, powersNow, presenceCharacterBlock, sceneCharacterBlock, scenePowersText, withPowersUsed, settleCharacterPeriod, settleTaxes, withBuildsDone, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { canBuild, talkerText, talks, withTalkerJob, withWorkerDeeds, workersOf } from "../../runtime/workers.js";
@@ -342,7 +344,7 @@ import { homeOf, keepsPerson, personStatRow, readPersonLines, settlePersonDrift,
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { ownWantText } from "../../runtime/wants.js";
 import { roomIn } from "../../runtime/waiting.js";
-import { fileCircleSkipLines, findPerson, keepsCircle, normalizeCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
+import { fileCircleSkipLines, findPerson, keepsCircle, normalizeCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, withMetByPlans, worksForHim } from "../../runtime/circle.js";
 import { lightLifePrompt } from "./lifeSkipText.js";
 import { LIFE_ELECTION_RULE, LIFE_OFFICE_RULE, LIFE_ORDER_RULE, withLifeOrderLevers } from "./lifeOrderLevers.js";
 import { withOfficeChanges } from "../../runtime/officeChanges.js";
@@ -3467,7 +3469,7 @@ const forActiveFeatures = (tool, { calm = false, life = false, orders = false, e
   const shown = withEventImpacts(withEventAudience(withoutFeaturesOff(grouped), hostingSharedGame()));
   // (And no country stats: a life-sim game keeps none.)
   // (And no country game's parts: its politics, relations and laws; at peace, its wars too: withoutCountryGame.)
-  const lived = life ? withoutCountryGame(withoutPolityStats(withLifeKinds(shown, true)), { calm, orders, elections }) : withLifeKinds(shown, false);
+  const lived = life ? withoutCountryGame(withoutPolityStats(withLifeKinds(shown, true)), { calm, orders, elections, shared: hostingSharedGame() }) : withLifeKinds(shown, false);
   return frontsOn() && !calm ? withWarFigures(withFrontOrders(lived)) : lived;
 };
 
@@ -11607,7 +11609,9 @@ const applySimulationResult = async ({
     // The training he kept shows on him (appearance.js withTraining).
     const trained = days.world.character ? withTraining(days.world.character, trainingKept(worldWithImpacts, days, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)), { date: normalizeString(nextGame.gameDate) }) : { notes: [] };
     if (trained.notes.length) logDebugEvent("turn", `${trained.notes.join("; ")}.`, undefined, { verbose: true });
-    worldWithImpacts = trained.character && trained.character !== days.world.character ? { ...days.world, character: trained.character } : days.world;
+    const kept = trained.character && trained.character !== days.world.character ? { ...days.world, character: trained.character } : days.world;
+    // Whoever he saw by a plan of his own is somebody he has met.
+    worldWithImpacts = withMetByPlans(worldWithImpacts, kept);
     // His routines (schedule.js settleRoutines): what a period of keeping them built, moved by the game.
     if (days.gains?.length) logDebugEvent("turn", `Routines: ${days.gains.map((gain) => `${gain.stat} ${gain.change > 0 ? "+" : ""}${gain.change}`).join(", ")}.`, undefined, { verbose: true });
     if (days.days.length) {
@@ -15473,7 +15477,7 @@ export const findDates = async ({ signal } = {}) => {
     variables: {
       ...variables,
       phoneTextAsk: [
-        `Four people near him on a dating app, ${looking === "everyone" ? "women and men" : `all ${looking}`}, every one of them 18 or over and of an age that would truly be shown to someone of ${age}. Ordinary people of this place and time, each plainly unlike the others: different work, background, looks and reasons for being there. Not all are beautiful, clever or rich, and none is there because of who he is.`,
+        `Four people near him on a dating app, ${looking === "everyone" ? "women and men" : `all ${looking}`}, every one of them 18 or over and of an age that would truly be shown to someone of ${ageNow(character, date)}. Ordinary people of this place and time, each plainly unlike the others: different work, background, looks and reasons for being there. Not all are beautiful, clever or rich, and none is there because of who he is.`,
         `"likesHim" is their own free choice, ${datingLikesLine(world)}. "bio" is what they wrote about themselves, short and as people really write it; "looks" what their photos show, clothed and everyday, nothing sexual.`,
         known.length ? `None of these, whom he knows or has seen there: ${known.slice(-60).join(", ")}.` : "",
       ].filter(Boolean).join("\n\n"),
@@ -15567,7 +15571,7 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
     sceneDetail: detail?.id || "",
     sceneImpact: impact?.id || "",
     // His age beside his name, where a beat reads first (a nineteen-year-old written as twenty: HazePURPLEx, 2026-12-15).
-    sceneWho: `The scene is between ${him}${Number.isInteger(ageOn(normalizeCharacter(world.character).born, date)) ? ` (aged ${ageOn(normalizeCharacter(world.character).born, date)})` : ""} and ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.`,
+    sceneWho: `The scene is between ${him}${Number.isInteger(ageNow(normalizeCharacter(world.character), date)) ? ` (aged ${ageNow(normalizeCharacter(world.character), date)})` : ""} and ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.`,
     // ("Tonight matters", his list, 2026-12-16: the plan it came from, and what the place and the hour do to it.)
     sceneSetting: [openerText(scene), scene.beats.length < 2 ? heatText(world, names, date) : "", location ? `Where: ${location}.` : "", scene.started ? `When: ${scene.started}.` : "", plan ? `What they had planned: ${plan.what}${plan.where ? `, at ${plan.where}` : ""}${whenInDay(plan) ? `, ${whenInDay(plan)}` : ""}.` : "",
       "Where they are, the hour, the weather, who might hear or walk in, what each has on and what is to hand are part of it: use them, keep them the same from beat to beat, and let what went before (a date, an argument, good news, a long day) still be in the room."].filter(Boolean).join("\n") || "Where the story last left him.",
@@ -21404,8 +21408,11 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         // its size, unless a provider has refused one (ceilingAfterRefusal, kept per payer below).
         const geminiCeiling = spending.gemini ?? (carriedSkipRules() ? true : taskMayReachGemini(skipTaskKey));
         const foldedSkipCeiling = geminiCeiling || foldedSkipCeilings.has(spending.who) ? foldedSkipCeilingFor(spending.who) : Infinity;
+        // A life at peace with nothing on the board and no Action this round: its prompt has no word on the board
+        // (lifeSkipText.js leaves an empty one out), so the function offers no field for it either.
+        const idleBoard = Boolean(state.life && segmentVariables.lifeCalm && !segmentVariables.lifeOrders) && boardIsEmpty(segmentVariables.projectsSummary);
         const fitOptions = {
-          wanted: { board: true, agentReports: dueAgentJobs.length > 0, history: true },
+          wanted: { board: !idleBoard, agentReports: dueAgentJobs.length > 0, history: true },
           historyDue: Boolean(dueHistoryJob),
           boardShown: Boolean(state.foldedPrep?.board),
           ceiling: foldedSkipCeiling,

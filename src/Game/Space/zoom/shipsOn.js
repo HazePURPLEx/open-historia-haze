@@ -6,13 +6,14 @@
 import { diffGameDays, addGameDays } from "../../../runtime/gameDates.js";
 import { shipAt } from "../../../runtime/space/orbits.js";
 import { hisStars } from "../../../runtime/space/age/starMap.js";
+import { longRoads, piratesOn } from "../../../runtime/space/age/pirates.js";
 import { starOf } from "../../../runtime/space/age/stars.js";
 import { drawFleet, inkOf } from "../ships/drawFleet.js";
 import { fewOf, inFormation, seatOn, shareOn, wayOf } from "../ships/formation.js";
 import { daySaid, skyOf } from "../spaceView.js";
 import { clamp, ln, outOf, REACH, smooth } from "./levels.js";
 
-const TAU = Math.PI * 2, INK = "191,197,203", GOLD = "214,165,75", LIT = "#f0cd8b", GATE = "127,223,227", FONT = "Figtree, system-ui, sans-serif";
+const TAU = Math.PI * 2, INK = "191,197,203", GOLD = "214,165,75", LIT = "#f0cd8b", GATE = "127,223,227", RED = "224,96,79", FONT = "Figtree, system-ui, sans-serif";
 // (The ships are seen from as high as the ground is: levels.js SLANT.)
 const UP = 46, ARRIVES = 1.9, LEAVES = 2.4, PLAN = 1.5;
 const hash = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
@@ -42,10 +43,11 @@ export const cut = (p, q, [left, top, right, bottom]) => {
   return [{ x: p.x + dx * from, y: p.y + dy * from }, { x: p.x + dx * to, y: p.y + dy * to }];
 };
 
+const roadsOf = (world, date) => { const pirates = piratesOn(world, date), unsafe = new Set((pirates?.unsafe || []).map(({ id }) => id)); return { routes: longRoads(world, date).filter(({ fleet }) => !fleet).map((one) => ({ ...one, unsafe: unsafe.has(one.id) })), base: pirates?.base || "" }; };
 // onPick({ fleet } | { fleets } | { craft } | { base }): what he pressed.
 export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
   const g = canvas.getContext("2d");
-  let what = null, sky = null, stars = {}, plan = null, pick = "", ships = null, wanted = false, gone = false, blank = true, ratio = 1, hits = [], boxes = [], words = [], pose = null, lapse = null, kept = new Map(), W = 1, H = 1;
+  let what = null, sky = null, stars = {}, roads = { routes: [], base: "" }, plan = null, pick = "", ships = null, wanted = false, gone = false, blank = true, ratio = 1, hits = [], boxes = [], words = [], pose = null, lapse = null, kept = new Map(), W = 1, H = 1;
 
   // --- The pen -----------------------------------------------------------------------------------------------------------------------------------------
   const say = (text, x, y, { size = 12.5, bold = 600, colour = `rgba(${INK},.95)`, align = "center", alpha = 1, must = false } = {}) => {
@@ -102,6 +104,14 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
       }
       // (A gold ring round every star where people of his live.)
       if (close < 0.98) for (const [key, one] of Object.entries(stars)) { if (key !== "sun" && !one.colonies.length) continue; const p = spotOf(key), it = p && seen(p); if (it && inside(it)) circle(it.x, it.y, 10.5, `rgba(${GOLD},${(1 - close) * rest})`, 1.8); }
+    }
+
+    // --- The routes between his stars (a fleet that trades is on its own road), red where pirates can get at them; and the star those live at.
+    if (apart > 0.02) {
+      const close = smooth(ln(0.7), ln(0.25), l), much = apart * rest * (1 - 0.6 * close);
+      for (const one of roads.routes) { const a = spotOf(one.from), b = spotOf(one.to); if (a && b) { const ink = one.unsafe ? RED : GOLD; line([a, b], `rgba(${ink},${0.12 * much})`, 5); line([a, b], `rgba(${ink},${0.8 * much})`, 1.4, [2, 5]); } }
+      const p = roads.base && spotOf(roads.base), at = p && seen(p);
+      if (at && inside(at) && close < 0.98) { const alpha = (1 - close) * rest; circle(at.x, at.y, 10.5, `rgba(${RED},${alpha})`, 2); say("Pirates", at.x, at.y - 21, { colour: "#f0a497", bold: 700, size: 13, alpha }); hits.push({ x: at.x, y: at.y, r: 15, what: { star: roads.base, level: 2 } }); }
     }
 
     // --- His craft and their supplies, among the Sun's planets, and to the Moon.
@@ -213,7 +223,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
         const was = sky?.fleets.find((each) => each.id === pick), going = skyOf(world, player, date), it = going.fleets.find((each) => each.id === pick);
         // (The fleet he is looking at has been sent off: it is seen to go.)
         if (pose && !pose.leaves && was && !was.flying && it?.flying && one === pick) pose = { id: it.id, fleet: was, at: undefined, leaves: true };
-        what = { world, player, date }; sky = going; stars = hisStars(world, date); kept = new Map();
+        what = { world, player, date }; sky = going; stars = hisStars(world, date); roads = roadsOf(world, date); kept = new Map();
       }
       if (since > 0) lapse = { days: since };
       if (!next || next.near) plan = null; else if (!plan || ["from", "to", "engine", "leaves"].some((key) => plan[key] !== next[key])) plan = { ...next }; else plan = { ...next, begun: plan.begun };
