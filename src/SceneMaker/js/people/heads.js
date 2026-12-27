@@ -179,7 +179,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,hairTone*.45,vUnder*.72);diffuseColor.rgb=
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n{float k=(1.-.92*smoothstep(.10,.42,vDark))*(1.-.85*vSide);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k*(1.-rim);reflectedLight.indirectSpecular*=1.-rim;}")   // (in the nostrils and behind the sides of the nose, where no shadow is fine enough)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness*texture2D(roughnessMap,vRoughnessMapUv).b,.66,max(lidOn,lash));roughnessFactor=mix(roughnessFactor,.72,vLow*.85);roughnessFactor*=1.-.18*gloss;")
       .replace("#include <normal_fragment_maps>", "{vec2 q=(texture2D(normalMap,vNormalMapUv).xy*2.-1.)*(1.-lidOn);normal=normalize(tbn*vec3(q*normalScale,sqrt(max(.04,1.-dot(q,q)))));normal=normalize(mix(normal,normalize(vLid),even));}");
-  }; m.customProgramCacheKey = () => "whole-head"; m.addEventListener("dispose", () => { for (const t of [lids, lay, round, edges]) t.dispose(); }); return m;
+  }; m.customProgramCacheKey = () => "whole-head"; m.addEventListener("dispose", () => { for (const t of [lids, lay, round, edges, seen]) t.dispose(); }); return m;
 };
 
 /** This head as a hat meets it (skullOf in wear.js), with the head's joint at `hd`: { pos, ids (its points above the neck), mouth }. A hat comes as far down as on our own faces: to a little over the brows, and to the tops of the ears; on hair of the head's own it sits level, above what is tied up behind. */
