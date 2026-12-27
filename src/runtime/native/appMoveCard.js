@@ -34,7 +34,7 @@ const say = (key) => bootTranslate(APP_MOVE_TEXTS[key]);
 
 // The new app's APK when its feed cannot be read: the release's contractual
 // asset names (android-apk.yml, android-apk-beta.yml).
-const RELEASES = "https://github.com/Open-Historia/open-historia/releases/download";
+const RELEASES = "https://github.com/HazePURPLEx/open-historia-haze/releases/download";
 export const fallbackAppApk = (track) => (track === "beta"
   ? `${RELEASES}/android-beta/open-historia-beta.apk`
   : `${RELEASES}/android/open-historia.apk`);
