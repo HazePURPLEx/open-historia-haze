@@ -37,7 +37,6 @@ import { SETTLE_MARGIN_MS, awaitingSettledIdle, markMapIdle } from "../../runtim
 import { imageQuad } from "../../../server/mapProjection.js";
 import { cameraMaxBounds } from "./cameraBounds.js";
 import { useWorldBackground } from "./useWorldState.js";
-import { useMapBody } from "../../runtime/mapBody.js";
 import { useFlatMap } from "../PoliticalMap/store.js";
 import GroundUnder from "./GroundUnder.jsx";
 
@@ -316,36 +315,6 @@ const getReliefPaints = (basemapId) => {
 // ImageSource.setCoordinates throw — so we stop a hair short (the custom-bg-base
 // layer fills the negligible remaining sliver).
 
-// The Moon and Mars views (runtime/mapBody.js): the body's own surface is the
-// map. Each picture is a colour map of the body (public/moon/CREDITS.txt,
-// public/mars/CREDITS.txt), redrawn in the map's own Mercator projection, so it
-// lies true on the flat map and on the globe alike, out to ±85.05°; the poles
-// beyond it are the body's own colour.
-export const BODY_SURFACES = Object.freeze({
-  moon: Object.freeze({ url: "/moon/moon.jpg", ground: "#d8d4cf" }),
-  mars: Object.freeze({ url: "/mars/mars.jpg", ground: "#d98a64" }),
-});
-export const MOON_IMAGE_URL = BODY_SURFACES.moon.url;
-export const buildBodyStyle = (body) => {
-  const surface = BODY_SURFACES[body] ?? BODY_SURFACES.moon;
-  return {
-    version: 8,
-    sources: {
-      "body-surface": {
-        type: "image",
-        url: surface.url,
-        coordinates: imageQuad(null, { globe: false }),
-      },
-    },
-    layers: [
-      { id: "body-ground", type: "background", paint: { "background-color": surface.ground } },
-      { id: "body-surface-layer", type: "raster", source: "body-surface", paint: { "raster-fade-duration": 0 } },
-    ],
-    sky: { "atmosphere-blend": 0 },
-  };
-};
-export const buildMoonStyle = () => buildBodyStyle("moon");
-
 const buildWorldStyle = (basemapId, customBg, backgroundDeclared, isGlobe, terrainEnabled, offline = false) => {
   // A custom uploaded map replaces the ESRI basemap entirely — no satellite or
   // terrain tiles load at all (saves those requests), the uploaded map is the
@@ -577,8 +546,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
   // may not repeat sideways.
   const { noGlobe, noWrap } = useWorldBackground();
   // Where the game has the flat map, the Earth here is the ground under it, flat, and goes where that map goes (GroundUnder.jsx).
-  const body = useMapBody();
-  const under = useFlatMap().can && body === "earth";
+  const under = useFlatMap().can;
   const underRef = useRef(under);
   underRef.current = under;
   const projection = noGlobe || under ? "mercator" : requestedProjection;
@@ -783,8 +751,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
     customBg: boundsKind ? { kind: boundsKind, bounds: boundsBox ? JSON.parse(boundsBox) : null } : null,
     noWrap,
     globe: isGlobe,
-    away: body !== "earth",
-  }), [boundsKind, boundsBox, noWrap, isGlobe, body]);
+  }), [boundsKind, boundsBox, noWrap, isGlobe]);
 
   // The old NatGeo preset is a baked raster, so hiding country/city/province
   // names selectively is impossible. The screenshot variant uses Esri's public
@@ -835,24 +802,9 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
     terrainEnabled,
   ]);
 
-  // The Moon view shows the Moon's surface in place of the Earth's (MapScene.jsx draws only what is on it).
-  const onMoon = body !== "earth";
-  // Going to the Moon opens over its southern half, where its bases stand
-  // (runtime/spaceSurface.js), and to Mars over its middle; coming back finds
-  // the Earth where it was left.
-  const lastBodyRef = useRef(body);
-  const earthViewRef = useRef(null);
-  if (lastBodyRef.current !== body) {
-    if (lastBodyRef.current === "earth") earthViewRef.current = viewStateRef.current;
-    if (body === "moon") viewStateRef.current = { ...viewStateRef.current, longitude: 0, latitude: -74, zoom: 1.9, bearing: 0, pitch: 0 };
-    else if (body === "mars") viewStateRef.current = { ...viewStateRef.current, longitude: 0, latitude: 0, zoom: 2, bearing: 0, pitch: 0 };
-    else if (earthViewRef.current) viewStateRef.current = earthViewRef.current;
-    lastBodyRef.current = body;
-  }
-  const atlasOwner = useAtlasChoice({ globe: isGlobe, body, background: worldBackground || effectiveBgDeclared,
+  const atlasOwner = useAtlasChoice({ globe: isGlobe, background: worldBackground || effectiveBgDeclared,
     builtin: shownMap.kind === "builtin" && !natGeoDarkActive });
   const worldStyle = useMemo(() => {
-    if (onMoon) return buildBodyStyle(body);
     if (natGeoDarkActive) {
       return natGeoDarkStyle ?? buildWorldStyle(
         "atlas-relief-dark",
@@ -876,8 +828,6 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
     effectiveCustomBg,
     natGeoDarkActive,
     natGeoDarkStyle,
-    body,
-    onMoon,
     online,
     styleUsesGlobeCoords,
     terrainEnabled,
@@ -900,12 +850,9 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
   // political fills went grey when the network came back), and MapLibre will not
   // remove the DEM source while 3D terrain is using it.
   const connectivityKey = online ? "" : ":offline";
-  // (The Moon and Mars are other worlds altogether: each a map of its own, remounted.)
-  const mapInstanceKey = onMoon
-    ? `${body}:${projection}`
-    : natGeoDarkActive
-      ? `${basemapRenderKey}:natgeo-dark-${natGeoDarkStyle ? "ready" : "loading"}`
-      : `${basemapRenderKey}${connectivityKey}`;
+  const mapInstanceKey = natGeoDarkActive
+    ? `${basemapRenderKey}:natgeo-dark-${natGeoDarkStyle ? "ready" : "loading"}`
+    : `${basemapRenderKey}${connectivityKey}`;
   // 3D terrain deforms the mesh using the same raster-dem source that drives
   // the "hills" hillshade layer in buildWorldStyle. It only applies against the
   // real ESRI/NOAA basemap — a custom uploaded image or vector background has
@@ -916,7 +863,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
   // worry about GL state carried across projections no longer applies.
   const terrain = useMemo(
     () =>
-      terrainEnabled && online && !effectiveCustomBg && !effectiveBgDeclared && !onMoon
+      terrainEnabled && online && !effectiveCustomBg && !effectiveBgDeclared
         ? {
             source: "terrain-source",
             // Half what it was (15): "half the intensity of 3d terrain
@@ -925,7 +872,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
             exaggeration: 7.5,
           }
         : null,
-    [terrainEnabled, online, effectiveCustomBg, effectiveBgDeclared, onMoon],
+    [terrainEnabled, online, effectiveCustomBg, effectiveBgDeclared],
   );
   // The basemap's own style sources, which the "Loading tiles…" toast watches.
   const basemapSourceIds = useMemo(
@@ -1273,7 +1220,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
         key={mapInstanceKey}
         ref={mapRef}
         initialViewState={viewStateRef.current}
-        minZoom={onMoon ? 1.5 : 2.25}
+        minZoom={2.25}
         maxZoom={16}
         doubleClickZoom={false}
         maxBounds={maxBounds}
@@ -1341,7 +1288,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
         onMove={handleMove}
         onMoveEnd={handleMoveEnd}
       >
-        <MapScene isGlobe={isGlobe} body={body} atlasOwner={atlasOwner} />
+        <MapScene isGlobe={isGlobe} atlasOwner={atlasOwner} />
         {under && <GroundUnder />}
       </Map>
       {isGlobe && (

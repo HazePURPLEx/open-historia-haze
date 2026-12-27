@@ -5,7 +5,6 @@
 // Everything on it is the game's own sums (runtime/space/): nothing is told to the AI, and each press has its Undo in the history of changes.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
-import { setMapBody } from "../../runtime/mapBody.js";
 import { PLACE_KEYS, PLACES, placeName } from "../../runtime/space/places.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { ensureScreenStyles } from "../GameUI/characterScreen.jsx";
@@ -139,7 +138,7 @@ function Planets({ game, onClose, at, setAt, onColony, onWorld }) {
   useEffect(() => { if (!date || opened.current) return; opened.current = true; const was = looked.get(game); looked.set(game, date); if (!at.place) sky.current?.lapse(was === undefined ? LAPSE_FIRST : Math.min(LAPSE_MOST, daysSince(was, date))); }, [date, game, at.place]);
 
   // What goes up today is seen on the map: this makes way for it. (Not under Reduce motion, where nothing is.)
-  const up = useCallback(() => { if (reduceMotionEnabled()) return; setMapBody("earth"); left.set(game, latest.current); onClose(); }, [game, onClose]);
+  const up = useCallback(() => { if (reduceMotionEnabled()) return; left.set(game, latest.current); onClose(); }, [game, onClose]);
   const said = useSpaceSaid({ player, date, round, onUp: up });
   const when = useMemo(() => ({ date, round }), [date, round]);
   if (!world || !seen) return null;

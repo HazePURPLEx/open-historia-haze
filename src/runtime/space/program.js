@@ -322,7 +322,7 @@ export const spaceMoved = (before, after) => {
   return notes.length ? notes : ["What you have in space changed"];
 };
 
-// --- What the maps draw (Map/SpaceLayer.jsx, Map/MoonLayer.jsx) ---------------------------------------------------------------------------------------------------
+// --- What the maps draw (Map/SpaceLayer.jsx, Space/world/) ---------------------------------------------------------------------------------------------------
 // His satellites, stations and bases as the map's own structures are, so that the one drawing serves both: never kept, and never told to the AI.
 const DOTS_MOST = 40;
 export const spaceMarkers = (world, player, date) => {

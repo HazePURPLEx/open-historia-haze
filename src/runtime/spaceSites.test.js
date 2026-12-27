@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SPACE_SITES, spaceSiteNamed, spaceSiteNames } from "./spaceSites.js";
 import { surfacePlaceOf } from "./spaceSurface.js";
-import { moonBaseFeatures, DRAWN_LAT_LIMIT } from "../Game/Map/moonFeatures.js";
 
 test("a site is found by its name exactly, with or without its body named", () => {
   assert.equal(spaceSiteNamed("moon", "Shackleton Crater")?.lat, -89.9);
@@ -40,10 +39,8 @@ test("the time skip and the structure director are told the sites", () => {
   assert.match(gameplay, /spaceSiteNamed\(body, entry\.phrase\)/);
 });
 
-test("a base at a site stands there, and one beyond the map's edge is drawn at it", () => {
+test("a base at a site stands there, at the pole as well", () => {
   const site = spaceSiteNamed("moon", "Shackleton Crater");
   const base = { id: "m1", name: "Artemis Base", kind: "moon base", family: "space", status: "active", surface: { lng: site.lng, lat: site.lat } };
   assert.deepEqual(surfacePlaceOf(base), { lng: 0, lat: -89.9 });
-  const [drawn] = moonBaseFeatures([base]).features;
-  assert.deepEqual(drawn.geometry.coordinates, [0, -DRAWN_LAT_LIMIT]);
 });
