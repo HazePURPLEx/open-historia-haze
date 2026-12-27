@@ -239,13 +239,13 @@ export class Tie {
     }
   }
   /** For a skirt: from each point of its front to where it would lie on the legs, and which leg (0 right, 1 left). */
-  lap(figure, pos, nor, from, tri, mid, lift = 0) {
+  lap(figure, pos, nor, from, tri, mid, lift = 0, apart = 0) {
     const B = figure.pos, N = figure.nor, out = new Float32Array(this.n * 4);
     for (let i = 0; i < this.n; i++) {
       let x = 0, y = 0, z = 0, a = 0, b = 0, c = 0;
       for (let j = this.start[i]; j < this.start[i + 1]; j++) { const p = this.ix[j] * 3, w = this.we[j]; x += B[p] * w; y += B[p + 1] * w; z += B[p + 2] * w; a += N[p] * w; b += N[p + 1] * w; c += N[p + 2] * w; }
       const o = i * 3, len = Math.hypot(a, b, c) || 1, off = ((pos[o] - x) * a + (pos[o + 1] - y) * b + (pos[o + 2] - z) * c) / len, l = (.018 + .34 * Math.max(0, off)) / len, g = Math.min(1, Math.max(0, ((pos[o + 2] - mid) / (Math.hypot(pos[o], pos[o + 2] - mid) || 1) + .35) / .6)) * Math.min(1, Math.max(0, (from - pos[o + 1]) / .12));
-      if (lift) { const k = lift * g / len; out[i * 4] = a * k; out[i * 4 + 1] = b * k; out[i * 4 + 2] = c * k; out[i * 4 + 3] = Math.min(1, Math.max(0, pos[o] / .16 + .5)); continue; }   // (a top is only moved in or out, all its layers alike)
+      if (lift) { const k = lift * g / len * (apart ? Math.min(1, Math.max(0, (Math.abs(pos[o]) - .02) / apart)) : 1); out[i * 4] = a * k; out[i * 4 + 1] = b * k; out[i * 4 + 2] = c * k; out[i * 4 + 3] = Math.min(1, Math.max(0, pos[o] / .16 + .5)); continue; }   // (a top is only moved in or out, all its layers alike. `apart`: not in the middle, so many metres to either side, where there is no thigh for it to go behind and a jacket went in to the front of the trousers)
       out[i * 4] = (x + a * l - pos[o]) * g; out[i * 4 + 1] = (y + b * l - pos[o + 1]) * g * .3; out[i * 4 + 2] = (z + c * l - pos[o + 2]) * g; out[i * 4 + 3] = Math.min(1, Math.max(0, pos[o] / .16 + .5));
     }
     // evened out over the cloth, and the pleats let down flat, so that it lies whole over the lap
