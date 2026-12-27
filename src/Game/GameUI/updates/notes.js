@@ -379,7 +379,22 @@ const NEW_UPDATES = [
       items: [
         "Your game opens in a few seconds, however long you have been playing it.",
         "Skipping time takes the game about half as long. The time your AI takes to answer is its own.",
+        "The Power page answers at once, also in a long game.",
         "Nothing plays or looks any different.",
+      ],
+    }],
+  },
+  // server/ourCommunity.js (docs/integration/our-community/)
+  {
+    id: "2026-12-our-community",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Our own Community page",
+      items: [
+        "The Community page now shows our own scenarios, starting with Fate: Rise to Power 1.2. Import it there, or press Play.",
+        "Its links lead to our own GitHub. The buttons to Open Historia's Discord, Reddit and bug reports are gone.",
+        "A scenario you downloaded from Open Historia before stays yours to play.",
       ],
     }],
   },
