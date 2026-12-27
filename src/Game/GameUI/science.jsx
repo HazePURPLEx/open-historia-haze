@@ -5,7 +5,7 @@
 import React, { useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { SCIENTIST_STATUSES, TIERS, effectsText, withScienceRecord, withScienceSettings, withoutScienceRecord } from "../../runtime/science.js";
-import { techDoes } from "../../runtime/techAtWork.js";
+import { techSaid } from "../../runtime/techAtWork.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { hasYourStats } from "../../runtime/yourStats.js";
 import { action, card, field, pill, soft } from "./window/kit.js";
@@ -65,8 +65,8 @@ const RecordForm = ({ collection, initial, begin = null, science, busy, onSave, 
 
 // What a technology does in play for the one person whose life it is (runtime/techAtWork.js).
 export const TechDoes = ({ science, tech }) => {
-  const yours = useRuntimeState("world", hasYourStats), { label, does, own, opens } = techDoes(science, tech, { yours });
-  return <span style={{ ...soft, flexBasis: "100%" }}><b data-no-translate>{label}:</b> <span data-no-translate>{does}{own.length ? ` Also: ${own.join(", ")}.` : ""}{opens ? ` ${opens}` : ""}</span></span>;
+  const yours = useRuntimeState("world", hasYourStats), { label, says } = techSaid(science, tech, { yours });
+  return <span style={{ ...soft, flexBasis: "100%" }}><b data-no-translate>{label}:</b> <span data-no-translate>{says}</span></span>;
 };
 
 export const RecordList = ({ collection, records, science, locked, busy, write, empty, begin = null, extra = null, adds = true }) => {
