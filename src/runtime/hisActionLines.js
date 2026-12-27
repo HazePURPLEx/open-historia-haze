@@ -5,6 +5,7 @@
 // B-2 and B-11 to B-15). So a line may name the Action it comes from: "| action: <its id>". One that names an Action he
 // queued for this skip is filed as his Advisor's own lines are (Game/AI/hisActionFiling.js). Every other line keeps the
 // limits it had. By the id alone, never by the words of an event, an Action or a line.
+import { readCharacterLines } from "./character.js";
 import { lineBody, wordLine } from "./recordLine.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -117,9 +118,11 @@ const movedBy = (line, dealSums) => {
     const own = [fields._once, fields._amount].map((value) => Math.abs(sumIn(value))).filter(Boolean).map((sum) => ({ sum, out }));
     return [...own, ...dealSums(fields._with || "")].map((one) => (one.out ? -one.sum : one.sum));
   }
-  if (["earn", "spend"].includes(kind)) return [];
+  // (Regular money moves nothing on the day it is set up: a first month paid beside it is his.)
+  if (["earn", "spend", "regular"].includes(kind)) return [];
   if (op === "money") return [/\b(him|me|his)\b/i.test(fields._to || "") ? Math.abs(sumIn(fields._amount)) : /\b(him|me|his)\b/i.test(fields._from || "") ? -Math.abs(sumIn(fields._amount)) : 0];
-  const price = Math.abs(sumIn(fields._price));
+  // (Its price by any name the sheet takes for one: a car written with its "cost" was paid for twice.)
+  const price = Math.abs(sumIn(fields._price ?? (tag === "CHARACTER" ? readCharacterLines(line)[0]?.fields.price : 0)));
   return [["sell", "sold", "remove", "lose"].includes(op) ? price : -price];
 };
 const withoutPaidTwice = (his, dealSums = () => []) => {
