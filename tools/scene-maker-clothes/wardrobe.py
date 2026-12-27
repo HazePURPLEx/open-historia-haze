@@ -59,22 +59,28 @@ def folds(s,V,side=.0045,pull=.0030,waist=.0030,bust_=.0045,elbow=.0040,wrist=.0
             m=(V[:,0]*sg>0); d=d+np.where(m,lines(W,E,.004,seed+7+q)+lines(W+[2*np.pi*.055*h,0],E,.004,seed+7+q),0)*on
     return d
 def lap_points(who): return (lambda X:(X[:,1]<fit(who).hipy+.17)&(X[:,2]>-.01),.020)   # (finer where it bends over a lap: `dense` of garment.finish)
-def let_fall(who,more=.10,long=0.,arm=.8,stiff=.35,grav=.00010,steps=300,iters=40,skin=.006,noise=.004,seed=4,wide=60,band=0.,cuff=0.,down=False,over_bust=.004,from_=(-.01,.10),flat=None):
+def let_fall(who,more=.10,long=0.,arm=.8,stiff=.35,grav=.00010,steps=300,iters=40,skin=.006,noise=.004,seed=4,wide=60,band=0.,cuff=0.,down=False,over_bust=.004,from_=(-.01,.10),flat=None,held=None):
     """`drape` for a loose top: really let fall, as cloth, held at the shoulders. more: how much more of it there is round them than the shape has; long: and from top to bottom, which sinks on to a band that holds it.
-    arm: how much of that the sleeves have. band, cuff: how high a knitted band at the hem and at the wrists is, which stays where it is. down: a sleeve's cloth is measured down the arm (long ones), not straight down. from_: how far under the shoulders the extra cloth begins, and is all there. flat(s,X): 0 .. 1, where it stays without folds (under a pocket)"""
+    arm: how much of that the sleeves have. band, cuff: how high a knitted band at the hem and at the wrists is, which stays where it is. down: a sleeve's cloth is measured down the arm (long ones), not straight down. from_: how far under the shoulders the extra cloth begins, and is all there. flat(s,X): 0 .. 1, where it stays without folds (under a pocket). held(s): how high the waistband is that it is tucked into: from there down it stays as it is, and there is no more cloth than that"""
     def go(s,X,F_,b):
-        L=loops(F_); y=X[:,1]; ax=np.tile([0.,1.,0.],(len(X),1)); on=ease01(s.shy-from_[0],s.shy-from_[1],y); t=sleeve_t(s,X); w=np.maximum(on,ease01(0,.10,t)*arm)
+        L=loops(F_); y=X[:,1]; ax=np.tile([0.,1.,0.],(len(X),1)); on=ease01(s.shy-from_[0],s.shy-from_[1],y); t=sleeve_t(s,X); w=np.maximum(on,ease01(0,.10,t)*arm); yh=held(s) if held else -9.; w=np.where(t>0,w,w*ease01(yh,yh+.07,y))
         if who=='her' and over_bust is not None:   # (over the chest it lies on one even, rounded shape, as over what is worn beneath it, and not in between)
             c=bust(s)[1]; r=ndi.gaussian_filter(taut(s.torso(),c-.10,c+.13,s.X),[.016/H,.022/H,.012/H]); k=ease01(c-.095,c-.05,s.Y)*ease01(c+.12,c+.06,s.Y); b=np.minimum(b,np.where(k>0,r+over_bust+(1-k)*.03,.09)).astype(np.float32)
         if down:
             for n,q in(('L',1),('R',-1)): a=s.arm[n]; m=(t>0)&(X[:,0]*q>0); ax[m]=np.where((t[m]<1)[:,None],a[1]-a[0],a[2]-a[1])
         near=lambda ok:cKDTree(np.concatenate([X[l] for l in L if ok(X[l].mean(0))])).query(X)[0]; mid=lambda c:abs(c[0])<.05
         pin=(y>s.shy+.012)|(near(lambda c:mid(c) and c[1]>s.waisty)<.022)
+        if held: pin|=(t<=0)&(y<yh)
         if band: pin|=near(lambda c:mid(c) and c[1]<s.waisty)<band
         if cuff: pin|=near(lambda c:not mid(c))<cuff
         Y=drop(who,X,F_,(w*long,w*more,ax),stiff=stiff,grav=grav,steps=steps,iters=iters,skin=skin,pin=pin,noise=noise,seed=seed,wide=wide,g=b); Y=soften(Y,F_,3); Y=calm(Y,F_,flat(s,Y),60) if flat else Y
+        if held: k=np.where(t>0,1,ease01(yh-.015,yh+.010,y))[:,None]; Y=X+(Y-X)*k   # (what is in the trousers lies as it was made, or it comes through them)
         if who!='her' or over_bust is None: return Y
         p=bust(s); m=np.maximum(gauss(np.linalg.norm(Y-p,axis=1),.050),gauss(np.linalg.norm(Y-p*[-1,1,1],axis=1),.050)); return calm(Y,F_,np.clip(1.6*m,0,1),40)
+    return go
+def into_waistband(held,**kw):
+    """`field` for a loose top that is tucked in: from the waistband down it is as close to them as `kw` says (Suit.top), or it comes through the trousers"""
+    def go(s,g): k=ease01(held(s)-.005,held(s)+.050,s.Y); return g*k+s.top(**kw)*(1-k)
     return go
 def let_swing(who,more=.16,stiff=.5,grav=.00010,steps=300,iters=40,skin=.007,noise=.010,seed=4,wide=110,arm=.10):
     """`drape` for the skirt of a dress, or a skirt: let fall as cloth from its waist (y0), with more cloth round it the further down, so that it lies in folds of its own. arm: how much more the sleeves have"""
@@ -184,12 +190,12 @@ def shirt(who):
         d,a=w.edge('neck'); w.sh-=ridge(d,.002,.002)*.05; p=1-sm(.0155,.0165,ax); w.h+=np.where(fr,p*.0011,0); w.sh-=np.where(fr,ridge(ax,.0165,.0012)*.09,0); w.stitch(np.where(fr,ax,9),y,.0120,-.05); w.h+=np.where(fr,np.sin(y/.016+2*np.sin(y/.05))*.0004*p,0)
         yk=s.shy+.012*s.h; w.sh-=np.where(w.lab==0,ridge(y,yk-.05*s.h,.0012)*.08,0); w.h-=np.where(w.lab==0,ridge(y,yk-.05*s.h,.0016)*.0006,0); return w.done()
     def parts(s,X,F_):
-        from clothes import shirt_collar,placket; from pieces import Cloth; o=[shirt_collar(s,Cloth(X,F_),s.shy-.12*s.h,gap=.010,point=.026,spread_=.020)]; y0=X[[l for l in loops(F_) if top_loops(s)(X[l])=='neck'][0]]; y0=y0[y0[:,2]>s.neck[2]][:,1].min(); o.append(placket(s,y0,lie=.0066 if f else .0052))
+        from clothes import shirt_collar,placket; from pieces import Cloth; o=[shirt_collar(s,Cloth(X,F_),s.shy-.12*s.h,gap=.010,point=.026,spread_=.020)]; y0=X[[l for l in loops(F_) if top_loops(s)(X[l])=='neck'][0]]; y0=y0[y0[:,2]>s.neck[2]][:,1].min(); o.append(placket(s,y0,lie=.0066,low=.005 if f else .014))
         for i in range(6): y=y0-.012-i*.078*s.h; o.append(button(X,F_,np.array([0,y,.5]),.0052,n=10))
         return o
     hem=lambda s,P:s.hemy-.005*s.h+.035*s.h*sm(.06*s.h,.17*s.h,np.abs(P[:,0]))
     if f: return upper(who,'shirt',.0115,(.009,.013,.0095),.020,.21,end,hem,dict(rx=.074,rf=.09,rb=.062,front=.075,back=.03,vee=.035),lambda s,V:folds(s,V,.0018,.0030,.0010,.0,.0050,.0,.0040,4),rise=.22,skin=.0055,sew=sew,fabric='cotton',parts=parts,meta=dict(hard='#d9d3c6',falls=1),target=9000,detail=.45,drop=.045,drape=let_fall(who,.10,0.,.5,stiff=.55,cuff=.045,down=True,skin=.0055,seed=8,wide=80,from_=(.05,.20)),arms=.045,dense=lap_points(who))
-    return upper(who,'shirt',.0115 if not f else .009,(.0065,.0105,.011) if not f else (.006,.009,.009),.016,.32,end,hem,dict(rx=.070,rf=.085,rb=.062,front=.070,back=.028,vee=.028) if not f else dict(rx=.074,rf=.09,rb=.062,front=.075,back=.03,vee=.035),lambda s,V:folds(s,V,.0045,.0030,.0035,.0045,.0045,.0,.0030,4),rise=.40,skin=.0045,sew=sew,fabric='cotton',parts=parts,meta=dict(hard='#d9d3c6'),target=9000,detail=.45)
+    return upper(who,'shirt',.0145,(.0095,.0135,.0125),.019,.12,end,hem,dict(rx=.070,rf=.085,rb=.062,front=.070,back=.028,vee=.028),lambda s,V:folds(s,V,.0018,.0030,.0010,.0,.0050,.0,.0040,4),rise=.22,skin=.0055,sew=sew,fabric='cotton',parts=parts,meta=dict(hard='#d9d3c6',falls=1),target=9000,detail=.45,drop=.045,drape=let_fall(who,.06,0.,.8,stiff=.55,cuff=.045,down=True,skin=.0055,seed=8,wide=110,from_=(.06,.30)),arms=.045,dense=lap_points(who))
 
 # ---------- dresses and skirts ----------
 def dress_charts(s,V,F_,wy,sleeves,inset):
