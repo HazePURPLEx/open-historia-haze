@@ -2275,38 +2275,47 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 - **How:** new game of Rise to Power, then look round or skip a week without opening the Advisor. The game opens on the map; nothing points at the Advisor, where the form is. After the week: Fortune £0 and "Bills you couldn't pay £207" where the story promises £3,000, no age, Intellect 25 for the boy genius, and "Put your date of birth on the You screen first." on the You screen itself.
 - **Also:** at 1600x900 the form's Send button is below its fold, with empty space under it.
 - **State:** open.
+- **Taken** by the thread "Fix bugs outside space", 27 Dec (Claude F checks).
 
 ### B-542 · P2 · A gym, study or training session he plans himself builds nothing
 - **How:** plan "Gym session", "Study on my own" or "Train" one of his powers for a day and skip past it: ticked as done, and Fitness, Intellect and Power control stand still. The same session in a routine builds. You, Overview, Fitness promises "+1.3 A session at the gym". (`schedule.js`: only `settleRoutines` pays.) The body's training count does count it.
 - **State:** open.
+- **Taken** by the thread "Fix bugs outside space", 27 Dec (Claude F checks).
 
 ### B-543 · P2 · Somebody he has seen by a plan of his own stays under "Haven't met"
 - **How:** plan "See Harriet Penrose", skip past it, with an AI answer that writes no `met:` line. Charm +1.5, a memory, and she is in the week's People, yet still under Haven't met. B-479 mended the same for whom he meets in a skip.
 - **State:** open.
+- **Taken** by the thread "Fix bugs outside space", 27 Dec (Claude F checks).
 
 ### B-544 · P2 · After Exit Game the Games page shows the game as it was on day one
 - **How:** play to 30 June 2017 (round 10), Exit Game: "Jan 1, 2016 · Round 1 · Events 0". Going to Scenarios and back doesn't change it, Refresh does. The save is right, but it looks lost.
 - **State:** open.
+- **Taken** by the thread "Fix bugs outside space", 27 Dec (Claude F checks).
 
 ### B-545 · P2 · Two counts of the same general election
 - **How:** skip past 8 June 2017. The event, the vote's card and "What changed for you" say Conservatives 303, Labour 279, SNP 47, Lib Dems 5. You, Your three lives, The House says 317, 262, 35, 12. Read: `votes.js` counts region by region, `theHouse.js` starts from the real seats and moves them by share.
 - **State:** open.
+- **Taken** by the thread "Fix bugs outside space", 27 Dec (Claude F checks).
 
 ### B-546 · P2 · After a year's skip "Where you were" lists places called "London 31 days"
 - **How:** skip a year without travelling: "London 115 days, London 31 days: 5 days, London 30 days: 3 days, London 28 days: 1 day". The diary folds old days into one row a month whose place is "London 31 days", and the summary counts those rows as places (`recap.js`).
 - **State:** open.
+- **Taken** by the thread "Fix bugs outside space", 27 Dec (Claude F checks).
 
 ### B-547 · P2 · Cash can't be paid into the bank by a button, and his Fortune leaves it out
 - **How:** take a gang's four boroughs and skip a year: £1,271,765 in cash. Bank has "Take out cash" and nothing to pay it in; shops, firms for sale and shares take bank money only (£162,775). The Advisor can do it, but nothing says so. The year's summary has Fortune +£7,461 above Money in +£1,022,061, and the top of You shows £162,775 with no word of the cash.
 - **State:** open.
+- **Taken** by the thread "Fix bugs outside space", 27 Dec (Claude F checks).
 
 ### B-548 · P2 · "A date you remember" comes when the day has passed, and stays (B-178 again)
 - **How:** skip from 15 May to 23 June 2016: the warning of 16 June about the referendum, with "Put it in your diary", is first seen above that vote's result, so it can't be used. Skip on a year: "A different July: who leads the government here is not settled yet" stands beside "Theresa May Becomes Prime Minister" of the same day. The next skip, in June 2017, shows that card of July 2016 again, till he presses Noted.
 - **State:** open.
+- **Taken** by the thread "Fix bugs outside space", 27 Dec (Claude F checks).
 
 ### B-549 · P2 · People he has never met are offered as if he knew them, and his own birthday isn't there
 - **How:** first day of a new game: the planner's People, Contacts on the phone (with Text), birthdays in the calendar and in Coming up, "Tell one of them" on Your three lives, and the bands a partner can have (Sir Julian Marchbank among them). A plan to see one stands under Promised, Your word. His own birthday is in neither the calendar nor Coming up. (That he can text the Mirrors is meant.)
 - **State:** open.
+- **Taken** by the thread "Fix bugs outside space", 27 Dec (Claude F checks).
 
 ### B-550 · P3 · The skip buttons past a vote all show the same day, with no word why
 - **How:** on 20 March 2016, 3 months, 6 months and 1 year all say 5/5/2016, the day of the Mayor's vote. Also: those dates are written 5/5/2016 where the rest says 5 May 2016 (it may follow the browser's language), the Custom box is cut to "Cus", and two choices show without scrolling at 1600x900.
@@ -2343,3 +2352,39 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-558 · to ask · Fitness goes from 25 to 100 in about five weeks
 - **How:** gym three times a week in a new game, with the powers' ×2 and Basic Fitness: full on 7 February. Is the top meant to take months? And £450 of robot gives Intellect +8.2.
 - **State:** for Claude G to look at first. It may be what the powers are meant to do.
+
+### B-559 · P1 · A deal signed in an Action, its money on the deal's own line, paid nothing
+- **How:** an Action's lines with the sum on the deal's line and an "earn" beside it: neither was paid.
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+
+### B-560 · P1 · A car bought in an Action, its price written as a cost, was paid for twice
+- **How:** the item's cost and the spend beside it both left his Fortune.
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+
+### B-561 · P1 · Days in words were dropped, and a release with one came out at once
+- **How:** "3 March", "in two weeks" for a release, a launch, a deal, a job or a regular payment. Left: "in March" and "next month" are still not read (for group 3).
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+
+### B-562 · P1 · "£3,000 more" and "12 members" were read as billions and millions
+- **How:** the first letter of the next word was taken for the size of the sum.
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+
+### B-563 · P2 · A plan, a deal or a share sale that can't be saved was dropped without a word
+- **How:** told to the Advisor. The reply now has a line "Not saved:", with why.
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+
+### B-564 · P2 · Calling a company by its short name opened a second deal with it
+- **How:** "Northgate" for Northgate Media.
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+
+### B-565 · P3 · A lab told as "60/100" was kept as quality 0
+- **How:** a science line with the mark written so.
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+
+### B-566 · P3 · A company still being set up was shown making money
+- **How:** Business, a shop not open yet: "+£40,000 a year".
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+
+### B-567 · P3 · Days written 2016-01-15 on the last pages
+- **How:** the phone's Maps, a person's page, past investors, orders to rivals, what a leader did.
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
