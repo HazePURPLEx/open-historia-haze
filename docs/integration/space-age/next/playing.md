@@ -44,7 +44,7 @@ node scripts/space-age/play/make-game.mjs <base game> my-2041 /tmp/long/steady-2
 scripts/space-age/play/open.sh my-2041
 ```
 
-The base is any game of Rise to Power begun in the game itself **under the name the scripts play by** (`ME` in `play-money.mjs`). With another name Space shows only "Here" and "Countries", as for a player who leads a country. The files are `-10`, `-25` and `-50`: 1 January 2026, 2041 and 2066. The first skip of such a game bills all the tax that the script never paid, so don't judge money by it.
+The base is any game of Rise to Power begun in the game itself **under the name the scripts play by** (`ME` in `play-money.mjs`). With another name Space shows only "Here" and "Countries", as for a player who leads a country. The files are `-10`, `-25` and `-50`: 1 January 2026, 2041 and 2066. The scripts never pay income tax; `make-game.mjs` leaves the untaxed money out, or the first skip would take trillions at once.
 
 - **A day just before something:** copy the loop of `long-game.mjs`, go a month at a time, and write the world down before the month in which `settleSpace` tells of it (`done.ofAge`, by its `what`: `raid`, `pirates`, `storm`). Or set it in the game's `world.json` with the server stopped: a faction's `mood` under 30 makes a strike the next month.
 
@@ -87,9 +87,10 @@ With `window.ohSpaceTest = true` set before Space opens, `window.ohSpace.at()` s
 | A governor swaps a building | A factory for a farm where food ran short: "Farm, ready 31 August" stands over it. The page of what changed doesn't tell of it |
 | Stopping the Earth | Some months, then ten years, then home after seventeen: money, plans, births, votes and leaders. "Back to the day you left" was exact |
 | Research past the end, medicine sold abroad, several countries in one region | Once each |
-| Firefox 162 | The wheel from the Earth to the whole galaxy and down onto a planet at its centre; the ground of Mars with 61 plots. No lock, no spin, no errors |
+| The great works | In games of 2066 and 2091: found on the galaxy's card and under "What you need next", begun round a star and at the middle of the galaxy, one begun in a region by its governor, one finished in a skip (told with its picture, whose press goes to its star; the month's money adds up to the pound), Undo and reopening exact. What the Library's readers and the Mother Yard's ships do each New Year was not looked at in the game, only in tests |
+| Firefox 162 | The great works at the Sun and at a far star. The wheel from the Earth to the whole galaxy and down onto a planet at its centre; the ground of Mars with 61 plots. No lock, no spin, no errors |
 
-**Pace,** by script on 27 December, sixty years for each kind of player. The aim was a world of a billion people about 2065:
+**Pace,** by script on 27 December, sixty years for each kind of player. The aim was a world of a billion people about 2065. **The scripts pay no income tax, which is 30% of what space brings in,** so a real game has less money than these and may be slower:
 
 | Player | First colony | First star | A green world | A billion on one world | Short of energy somewhere |
 | --- | --- | --- | --- | --- | --- |
@@ -105,6 +106,15 @@ With `window.ohSpaceTest = true` set before Space opens, `window.ohSpace.at()` s
 - A faction that **leaves**, and winning it back. A governor of a star who breaks away.
 - The Vault with the ring, on the newest version.
 - Two things at once that both want to end a skip, such as a famine and a choice that can't wait.
+
+### Mended while playing the great works
+
+- "What you need next" never showed one: four older hints stood before it. It comes first among the next steps now.
+- The middle of the galaxy could not be pressed once another work stood over it. The Crown's row on the galaxy's card goes there.
+- On a card, what can be built stood under the pictures of everything finished.
+- A governor could begin one for trillions without a word, and the page still said the player could build it. It is told now, with what it costs.
+- Each month of building was a line of its own in his ledger, which holds 300: three works over ten years would have pushed the rest of his money off it. It is one line a skip, and one row on the page.
+- The names of two works round the same star ran into each other.
 
 ## Still open, worst first
 

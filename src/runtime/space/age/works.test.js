@@ -71,7 +71,9 @@ test("a long skip and a day at a time come to the same, and the AI is told nothi
 
 test("whoever governs a region begins them by themselves only when told to", () => {
   const run1 = (now) => withPost(now, `r${ONE}`, () => ({ run: "robots", since: DAY }), DAY), left = run(run1(world()), DAY, YEAR); assert.equal(worksOf(left)[0].status, "open");
-  const now = run(withPost(run1(world()), `r${ONE}`, () => ({ works: 1 }), DAY), DAY, YEAR); assert.equal(worksOf(now)[0].status, "building"); assert.equal(worksOf(now)[0].region, ONE); assert.ok(worksFor(now, `r${TWO}`, on(now)).length === 0);
+  const now = run(withPost(run1(world()), `r${ONE}`, () => ({ works: 1 }), DAY), DAY, YEAR); assert.equal(worksOf(now)[0].status, "building"); assert.equal(worksOf(now)[0].region, ONE);
+  // (Told, for it is his money, and what they began isn't told as something he could begin.)
+  const says = told(now, "canwork").map((row) => row.says); assert.match(says[0], /^Your governors began the Lighthouse, at .+ in all$/); assert.ok(!says.some((one) => /can build the Lighthouse/.test(one))); assert.ok(worksFor(now, `r${TWO}`, on(now)).length === 0);
 });
 
 // --- What each does ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -105,6 +107,12 @@ test("the Great Library finishes one thing each New Year's Day: what he chose, o
   const at = stood(tree(world(), going), "library", TAU), first = run(at, DAY, 1); assert.equal(told(first, "read").length, 0); assert.equal(readingOf(at, DAY)[0].name, "Turning Cities");
   const chose = withReading(at, "Far Laboratories", { date: DAY }).world; assert.equal(readingOf(chose, DAY)[0].name, "Far Laboratories"); const read = (now) => told(run(now, DAY, 366), "read").map(({ id }) => id); assert.deepEqual(read(at), ["Turning Cities"]); assert.deepEqual(read(chose), ["Far Laboratories"]);
   const line = LINES[0], step = stepName(line, 1), only = stood(tree(world(), [{ name: step, since: "2059-01-01", done: 1 }]), "library", TAU, { steps: 2059 }); assert.deepEqual(readingOf(only, "2061-01-01"), []); assert.equal(readingOf(only, "2062-01-01")[0].name, step);
+});
+
+test("what a work costs by the month is one line of his money for the whole skip, and another for the next", () => {
+  const lines = (now) => now.character.ledger.filter(({ text }) => text === "Building the Ring"), at = withWork(world(), "ring", "sun", { date: DAY, player: HIM }).world, year = settleSpace(at, HIM, DAY, "2061-01-01").world, more = settleSpace(year, HIM, "2061-01-01", "2061-03-02").world, month = workPrice(at, WORKS.find(({ key }) => key === "ring"), DAY) / 48;
+  assert.deepEqual(lines(year).map(({ amount, date }) => [Math.round(amount / 1e6), date]), [[Math.round((-12 * month) / 1e6), "2061-01-01"]]);
+  assert.deepEqual(lines(more).map(({ date }) => date), ["2061-01-01", "2061-03-01"]); assert.ok(Math.abs(lines(more)[1].amount + 2 * month) < 10);
 });
 
 test("the Mother Yard begins a colony every other year, at a star of his regions where he had none, and it can live", () => {

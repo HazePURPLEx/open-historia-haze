@@ -2,7 +2,7 @@
 // On the card of a star or a region: what stands there or is being built, and what he can begin there (`WorksHere`). On the galaxy's: all there are, as far as
 // he has heard of them (`AllWorks`). What each is, what it takes and what it does are runtime/space/age/works.js.
 import React, { useEffect, useState } from "react";
-import { readingOf, standsAt, starSaid, withReading, withWork, worksAt, worksFor, worksOf } from "../../../runtime/space/age/works.js";
+import { centre, readingOf, standsAt, starSaid, withReading, withWork, worksAt, worksFor, worksOf } from "../../../runtime/space/age/works.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { REACHING, workDone } from "../../../runtime/space/age/workDone.js";
 import { knownHere } from "./worksSaid.js";
@@ -14,22 +14,14 @@ import "./works.css";
 const MONTH = 30.4;
 // `part`: only what stands or is being built ("here"), or only what he can begin ("can"), for a card with something between them.
 export function WorksHere({ world, when, said, at, part = "" }) {
-  const where = at.region ? `r${at.region}` : at.star || "sun", { date } = when, here = part === "can" ? [] : worksAt(world, where, date), can = part === "here" ? [] : worksFor(world, where, date), [open, setOpen] = useState("");
+  const where = at.region ? `r${at.region}` : at.star || "sun", { date } = when, here = part === "can" ? [] : worksAt(world, where, date).sort((a, b) => (a.status === "done") - (b.status === "done")), can = part === "here" ? [] : worksFor(world, where, date), [open, setOpen] = useState("");
   // (What it would reach is on the map while he reads of it, and what one that stands here does reach.)
   const read = can.find(({ key }) => key === open) || (can.length === 1 && !here.length && !worksAt(world, where, date).length ? can[0] : null), stood = read ? null : here.find(({ key }) => REACHING.includes(key)), plan = read ? `${read.key}|${standsAt(read, where)}` : stood ? `${stood.key}|${stood.at}|1` : "";
   useEffect(() => { const [key, star, stands] = plan.split("|"); planWork(key ? { key, at: star, stands: Boolean(stands) } : null); return () => planWork(null); }, [plan]);
   if (!here.length && !can.length) return null;
   return <article className="oh-works">
     <small>{part === "can" ? "Great works you can build here" : "Great works"}</small>
-    {here.map((one) => <div key={one.key} className="oh-work"><WorkPicture one={one} built={one.status === "done" ? 1 : (one.paid || 0) / one.months} />
-      <h3>{one.name}</h3><p>{one.says}</p>
-      {one.status === "done" ? <><p className="oh-work-brings">{one.brings}</p>{one.key === "library" && <Reading {...{ world, when, said }} />}</> : <>
-        <div className="oh-galaxy-share" role="img" aria-label={`${Math.round(((one.paid || 0) / one.months) * 100)}% built`}><i style={{ width: `${Math.max(1, ((one.paid || 0) / one.months) * 100)}%` }} /></div>
-        <div className="oh-space-line"><span>Finished in</span><b>{spanSaid(one.left * MONTH)}</b></div>
-        <div className="oh-space-line"><span>It costs you</span><b>{moneySaid(one.month)} a month</b></div>
-        {one.still && <p className="oh-space-no">{`It has stood still since ${daySaid(one.still)}: there wasn't the money for it. It goes on by itself once there is.`}</p>}
-      </>}
-    </div>)}
+    {/* What he can begin comes first, then what is being built: below the pictures of all that stands here already, nobody would find them. */}
     {can.map((one) => { const shown = one === read; return <div key={one.key} className="oh-work" data-can="">
       {!shown ? <button type="button" className="oh-win-row oh-space-find" onClick={() => setOpen(one.key)}><span>{one.name}</span><em>{one.brings}</em></button> : <>
         <WorkPicture one={one} /><h3>{one.name}</h3><p>{one.says}</p><p className="oh-work-brings">{one.brings}</p>
@@ -39,6 +31,15 @@ export function WorksHere({ world, when, said, at, part = "" }) {
         <p className="oh-space-under">There is only ever one. A month you can't pay it stands still, and nothing is lost.</p>
       </>}
     </div>; })}
+    {here.map((one) => <div key={one.key} className="oh-work"><WorkPicture one={one} built={one.status === "done" ? 1 : (one.paid || 0) / one.months} />
+      <h3>{one.name}</h3><p>{one.says}</p>
+      {one.status === "done" ? <><p className="oh-work-brings">{one.brings}</p>{one.key === "library" && <Reading {...{ world, when, said }} />}</> : <>
+        <div className="oh-galaxy-share" role="img" aria-label={`${Math.round(((one.paid || 0) / one.months) * 100)}% built`}><i style={{ width: `${Math.max(1, ((one.paid || 0) / one.months) * 100)}%` }} /></div>
+        <div className="oh-space-line"><span>Finished in</span><b>{spanSaid(one.left * MONTH)}</b></div>
+        <div className="oh-space-line"><span>It costs you</span><b>{moneySaid(one.month)} a month</b></div>
+        {one.still && <p className="oh-space-no">{`It has stood still since ${daySaid(one.still)}: there wasn't the money for it. It goes on by itself once there is.`}</p>}
+      </>}
+    </div>)}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;
 }
@@ -56,6 +57,8 @@ export function AllWorks({ world, when, go }) {
   return <article className="oh-works">
     <small>Great works</small>
     {shown.map((one) => (one.at ? <button type="button" key={one.key} className="oh-win-row oh-space-find" data-his={one.status === "done" ? "" : undefined} onClick={() => go({ star: one.at, level: 2 })}><span>{one.name}</span><em>{one.status === "done" ? `Stands at ${starSaid(one.at)}` : `${Math.round(((one.paid || 0) / one.months) * 100)}% built, finished in ${spanSaid(one.left * MONTH)}`}</em></button>
-      : <p key={one.key} className="oh-work-row"><b>{one.name}</b><span>{one.brings} {one.status === "open" ? (one.in === "region" ? "Press a region of yours, and build it there." : one.in === "centre" ? "Press the middle of the galaxy, and build it there." : "Go to a star where people of yours live, and build it there.") : `Your builders need ${needSaid(one)} first.`}</span></p>))}
+      // (The middle of the galaxy is one place, and another work may stand over it on the map: a press here goes to its card.)
+      : one.status === "open" && one.in === "centre" ? <button type="button" key={one.key} className="oh-win-row oh-space-find" onClick={() => go({ level: 4, region: centre() })}><span>{one.name}</span><em>{one.brings} It is built in the middle of the galaxy: go there.</em></button>
+      : <p key={one.key} className="oh-work-row"><b>{one.name}</b><span>{one.brings} {one.status === "open" ? (one.in === "region" ? "Press a region of yours, and build it there." : "Go to a star where people of yours live, and build it there.") : `Your builders need ${needSaid(one)} first.`}</span></p>))}
   </article>;
 }
