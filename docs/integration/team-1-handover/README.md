@@ -46,6 +46,7 @@ To see whether a commit is in the test version:
 **`de6eda3b8` must be joined with a normal merge, not squashed:** the Community page's list names a commit inside it.
 
 ## What the owner decided
+- **For every AI, word for word** (27 December, 21:07): "Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic." Whatever goes beyond the ask is named in the report, and the owner sees it before it is joined.
 - **No new fixed or unshown rules in the game** (27 December, 20:53). Any new rule of play is asked of the owner first and can be changed on the scenario's Rules & AI page. The adult-content checks that exist stay, and gaps in them are closed.
 - Putting more money into a company or identity than the player has: the full sum moves and their Fortune stops at 0. Not a bug; never cap it.
 - A firm bought or a business started as The Emperor is paid from The Emperor's bank and is The Emperor's. If that bank can't cover it, the page offers the player's own money. Shares stay the player's.

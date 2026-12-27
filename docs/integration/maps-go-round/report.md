@@ -64,3 +64,9 @@ No new interface strings, no new rules of play. A line for the entry:
 - **Presses near 180 degrees:** Siberia's end, Wrangel, Fiji on both sides and New Zealand open the right land from four places of the map, and Siberia on the left, middle and right copy.
 - 830 tests of the maps and space pass on `1f02267f6`.
 - Still not tried: a real graphics card, a phone, the Windows client.
+
+## Beyond what was asked
+The owner asked for the maps to wrap around and for the black at the Atlas's side to go. These come with it, and are his to say no to:
+- **Find me, and any move to a place, takes the shorter way** over the Pacific. Before, it always went over the Atlantic.
+- **The Net's lines go the shorter way too,** and which countries are wired to each other can differ, as Japan and America now count as near.
+- **Siberia's far end and Wrangel Island are drawn whole.** Left cut, a line would stand in the middle of the land at 180 degrees.
