@@ -66,10 +66,10 @@ test("every way a scenario leaves the game says so", () => {
   }
   assert.ok(suggestion.includes("license: scenarioLicense()"));
   // And the screens, before the file is made.
-  assert.ok(hub.includes("Everything you publish to the Hub is released under CC BY 4.0."));
+  assert.ok(hub.includes("Everything you publish to the Community page is released under CC BY 4.0."));
   assert.ok(hub.includes("Only publish what you made yourself, or what you may share under this licence."));
-  assert.ok(hub.indexOf("Everything you publish to the Hub is released under CC BY 4.0.") < hub.indexOf("onClick={() => handlePublish(scenario)}"), "said before the scenario is chosen");
-  assert.ok(hub.includes("Scenarios on the Hub are released under CC BY 4.0."));
+  assert.ok(hub.indexOf("Everything you publish to the Community page is released under CC BY 4.0.") < hub.indexOf("onClick={() => handlePublish(scenario)}"), "said before the scenario is chosen");
+  assert.ok(hub.includes("Scenarios on the Community page are released under CC BY 4.0."));
   assert.ok(source("../Game/GameUI/AdvancedScenarioDesigner.jsx").includes("A scenario you post or share in any way is released under CC BY 4.0."));
   assert.ok(source("../Game/GameUI/ScenarioSuggestions.jsx").includes("Changes you suggest are released under CC BY 4.0, like the scenario they are for."));
 });

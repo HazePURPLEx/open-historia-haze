@@ -438,7 +438,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Our own Community page",
       items: [
-        "The Community page now shows our own scenarios, starting with Fate: Rise to Power 1.2. Import it there, or press Play.",
+        "The Community page now shows our own scenarios, starting with Fate: Rise to Power 1.2. It knows the copy that comes with the game, so just press Play.",
         "Its links lead to our own GitHub. The buttons to Open Historia's Discord, Reddit and bug reports are gone.",
         "A scenario you downloaded from Open Historia before stays yours to play.",
       ],
