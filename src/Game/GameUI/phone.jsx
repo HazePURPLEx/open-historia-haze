@@ -23,7 +23,7 @@ import { withoutUnseenChats } from "../../runtime/unseenEvents.js";
 import { isSimulationBusy } from "../AI/simulationStatus.js";
 import { unseenEventIdsFor } from "./useUnseenEvents.js";
 import { openCharacterTab } from "./characterTabs.js";
-import { useWayBack } from "./window/trail.js";
+import { onHisOwn, useWayBack } from "./window/trail.js";
 import { groupOf } from "../../runtime/phoneGroups.js";
 import { addUnsent } from "./phoneUnsent.js";
 import { usesPhoneForChats } from "./hudDock.js";
@@ -191,6 +191,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
     if (key === "you") { onOpenSheet?.("you"); return; }
     setRostraThread(null);
     setOpenFor({});
+    onHisOwn();
     setScreen(key);
     if (key === "bank") onSeenThread("ledger", seenOf(ledgerMarks));
     if (key === "news") onSeenThread("news", newsMarks.slice(-400));

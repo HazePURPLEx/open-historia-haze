@@ -585,6 +585,15 @@ export const yearlyCostOf = (science, project) => {
   const tier = s.tree.find((entry) => same(entry.name, project.tech))?.tier || 1;
   return round2(s.settings.yearlyCost[tier - 1] * s.settings.costScale * (FUNDING[project.funding]?.cost ?? 1));
 };
+// What the research going on costs in a year, as it stands, from the money kept under `stat` ("" for whichever it is): nothing for one paused or
+// stalled, or that only the player can grant. (It was in no sum of what goes out each year: BUGS.md B-553.)
+export const researchAYear = (science, stat = "") => {
+  if (!list(science?.research).length) return 0;
+  const s = normalizeScience(science);
+  if (stat && s.settings.moneyStat !== stat) return 0;
+  return round2(s.research.filter((project) => project.funding !== "paused" && !project.stalled && (s.tree.find((entry) => same(entry.name, project.tech))?.tier || 1) < s.settings.grantedFrom)
+    .reduce((sum, project) => sum + yearlyCostOf(s, project), 0));
+};
 // How far on he begins it, in percent: once his Intellect is among the best (yourStats.js), whatever he has finished in a field starts the next
 // one he takes up there so far along.
 const aheadOf = (s, project, world) => {
