@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/smallScenes.js WIDE, SceneMaker/js/stage/covers.js `over` (docs/integration/bed-camera/).
+  {
+    id: "2026-12-pictures-in-bed",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Better pictures in bed",
+      items: [
+        "In bed, the picture shows the two of you: the camera is nearer, and the covers no longer fill half of it.",
+        "Seven of the positions are seen from a better place, so that you see both faces.",
+        "Hands, elbows and straps no longer come up through the covers.",
+        "The black strip at the side of the wide pictures is gone.",
+      ],
+    }],
+  },
   // SceneMaker/js/page/bring.js, move/glb.js, fit.js, own.js (docs/integration/own-moves/report.md).
   {
     id: "2026-12-your-own-moves",
