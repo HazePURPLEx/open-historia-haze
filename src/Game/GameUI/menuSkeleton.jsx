@@ -80,9 +80,8 @@ export const CommunityCardSkeleton = () => (
   </div>
 );
 
-// The widths of the Community tab's controls: the search field, Refresh,
-// Publish to Hub, Open Hub, Join the Discord.
-const COMMUNITY_CONTROLS = ["4.6rem", "8.4rem", "6.4rem"];
+// The widths of the Community tab's controls: Refresh, Open on GitHub.
+const COMMUNITY_CONTROLS = ["4.6rem", "8.8rem"];
 
 // The Community tab while the hub's list of scenarios is on its way: its
 // browse grid's outlines (`gridTemplate`: communityHub.jsx's

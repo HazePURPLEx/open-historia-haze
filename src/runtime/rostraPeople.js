@@ -107,16 +107,18 @@ const normalizeThread = (raw, most = ROSTRA_MESSAGES_MOST) => {
 // `most`: how many messages a thread keeps (his phone keeps far more than Rostra).
 export const normalizeRostra = (raw, { most = ROSTRA_MESSAGES_MOST } = {}) => {
   const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
-  const follows = [];
+  // (Each person once, by their folded name: true the first time it is met. His phone comes through here too, with everybody who texts him.)
+  const firstOf = () => { const met = new Set(); return (author) => { const key = fold(author); if (key && met.has(key)) return false; met.add(key); return true; }; };
+  const follows = [], followed = firstOf();
   for (const entry of list(source.follows)) {
     const follow = normalizeFollow(entry);
-    if (follow && !follows.some((kept) => same(kept.author, follow.author))) follows.push(follow);
+    if (follow && followed(follow.author)) follows.push(follow);
   }
-  const threads = [];
+  const threads = [], written = firstOf();
   const taken = new Set();
   for (const entry of list(source.threads)) {
     const thread = normalizeThread(entry, most);
-    if (!thread || threads.some((kept) => same(kept.author, thread.author))) continue;
+    if (!thread || !written(thread.author)) continue;
     let id = thread.id;
     for (let n = threads.length + 1; !id || taken.has(id); n += 1) id = `dm${n}`;
     taken.add(id);

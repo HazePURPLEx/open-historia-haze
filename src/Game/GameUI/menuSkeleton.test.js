@@ -74,7 +74,7 @@ test("Community loading keeps 16:9 art and actual toolbar geometry",()=>{
   assert.equal(count(html,'class="oh-hub-editorial-body"'),6);
   const whole=render(skeleton.CommunitySkeleton,{count:2,gridTemplate:COMMUNITY_GRID,label:"Loading Community…",withHeader:true});
   assert.equal(count(whole,'class="oh-skeleton"'),2);
-  assert.equal(count(whole,"height:2rem"),3);
+  assert.equal(count(whole,"height:2rem"),2);
   for(const markup of [html,whole])assert.equal(seen(markup).trim(),"");
   assert.deepEqual(unseen(html),["Loading community scenarios…"]);
   assert.deepEqual(unseen(whole),["Loading Community…"]);

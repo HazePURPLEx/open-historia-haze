@@ -20,11 +20,11 @@ def side_wrap(H,k=1.1):
     """locks beside the face turn their flat side to the front"""
     def w(Q): f=st(-.03,.02,Q[...,2])*st(.10,.05,Q[...,1])*st(.03,.05,np.abs(Q[...,0])); return np.stack([0*f,0*f,f*k],-1)
     return w
-def lying(hh,rise,n):
-    """how high a lock lies: by its layer on the head; on the shoulders and chest in the order in which the locks hang, so that they never cut through one another"""
+def lying(hh,rise,n,layered=False):
+    """how high a lock lies: by its layer on the head; on the shoulders and chest in the order in which the locks hang, so that they never cut through one another. `layered`: those that hang free in front of her, side by side, keep to their layers all the way down"""
     z=np.zeros(n)
     def h(s,X):
-        up=X[:,1]>-.075; z[up]=X[up,2]; k=st(-.075,-.14,X[:,1]); o=np.where(z>-.034,(z+.034)/.075,(-.034-z)/.085); return (hh*(1-np.exp(-s/rise))+.0008)*(1-k)+k*(.0035+.0150*np.clip(o,0,1)+.10*hh)
+        up=X[:,1]>-.075; z[up]=X[up,2]; k=np.where(layered,0.,st(-.075,-.14,X[:,1])); o=np.where(z>-.034,(z+.034)/.075,(-.034-z)/.085); return (hh*(1-np.exp(-s/rise))+.0008)*(1-k)+k*(.0035+.0150*np.clip(o,0,1)+.10*hh)
     return h
 def loose(H,part=(0.,0.),below=.25,uneven=.02,layers=LOOSE,seed=0,seg=14,wave=None,field=None,volume=1.,rows=True,lo=.0012,crown=-.045,rise=.034,limit=None,keep=None,wrap=1.1,tips=None,group=None,tip=1.,hem=-9.,reach=dict(under=1.,mid=.085,top=.050,fine=.09)):
     pl=part_line(H,*part,z1=crown); A,B=pl[0],pl[-1]; A2=A+(A-B)*.6; field=field or fall_field(H,A2,B); it=[]

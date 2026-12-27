@@ -4,7 +4,7 @@
 // jobs, his routines, the people in his life and the women in his household, his powers and his businesses; then the
 // everyday things anyone does. Pure, and runs in bare node.
 import { normalizeCharacter } from "./character.js";
-import { neverMet, normalizeCircle } from "./circle.js";
+import { isStranger, normalizeCircle } from "./circle.js";
 import { normalizeHousehold } from "./household.js";
 import { ageSaid } from "./sceneGate.js";
 import { normalizeSchedule } from "./schedule.js";
@@ -23,7 +23,6 @@ export const EVERYDAY_PLANS = Object.freeze([
 ]);
 
 // [{ group, plans: [{ what, kind, where, with }] }], the empty groups left out.
-const stranger = (person) => person.group === "people" && !person.stage && neverMet(person);
 // The stages a date fits.
 const DATED = new Set(["talking", "dating", "girlfriend", "wife"]);
 export const planSuggestions = (world, { date = "" } = {}) => {
@@ -43,7 +42,7 @@ export const planSuggestions = (world, { date = "" } = {}) => {
     // His ventures (runtime/ventures.js): a plan named for one is work on it, and its audience grows by it.
     ["Ventures", ventureSuggestions(world?.ventures).map((what) => ({ what, kind: "project" }))],
     ["Routines", schedule.entries.filter((entry) => entry.active && entry.kind === "routine").map((entry) => ({ what: entry.what, kind: "training", where: entry.where, with: entry.with }))],
-    ["People", circle.people.filter((person) => person.status !== "dead" && person.status !== "missing" && person.status !== "captured" && person.group !== "secret" && !stranger(person))
+    ["People", circle.people.filter((person) => person.status !== "dead" && person.status !== "missing" && person.status !== "captured" && person.group !== "secret" && !isStranger(person))
       .map((person) => ({ what: `See ${person.name}`, kind: "social", with: person.name }))],
     // Whoever his cards say he is talking to, dating or with; of the household's, those the cards say nothing else of
     // (an ex or a friend is no date: runtime/circle.js STAGES).
@@ -56,7 +55,7 @@ export const planSuggestions = (world, { date = "" } = {}) => {
     // (Not those only for a scene: "Train The Grip" read as work in his workshop.)
     ["Powers", list(character.powers).filter((power) => !power.scene).map((power) => named(power.name)).filter(Boolean).map((name) => ({ what: `Train ${name}`, kind: "training" }))],
     // (Somebody he hasn't met isn't offered as one he knows, and can still be planned for: BUGS.md B-549.)
-    ["Haven't met", circle.people.filter((person) => stranger(person) && person.status !== "dead" && person.status !== "missing" && person.status !== "captured").map((person) => ({ what: `Meet ${person.name}`, kind: "social", with: person.name }))],
+    ["Haven't met", circle.people.filter((person) => isStranger(person) && person.status !== "dead" && person.status !== "missing" && person.status !== "captured").map((person) => ({ what: `Meet ${person.name}`, kind: "social", with: person.name }))],
     ["Everyday", EVERYDAY_PLANS.map((plan) => ({ ...plan }))],
   ];
   return groups.map(([group, plans]) => ({ group, plans: plans.map((plan) => ({ where: "", with: "", ...plan })) })).filter((entry) => entry.plans.length);

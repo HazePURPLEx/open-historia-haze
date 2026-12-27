@@ -4,6 +4,7 @@
 // People screen's own write, so each change enters the history of changes with its Undo.
 
 import React, { useEffect, useState } from "react";
+import { isStranger } from "../../runtime/circle.js";
 import { BEDROOM_MOST, bandRule, bandsOf, bedroomCardClash, favoursOf, isThroat, summaryLabelsOf, whereOf, withBedroomBands, withBedroomBar, withBedroomInches, withBedroomCard, withBedroomLabels, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
 import { knownWomen, stageOf, withBand, withHouseholdSettings, withSceneTrait } from "../../runtime/household.js";
 import { EXPERIENCE, SIZE_TASTE, easeOf } from "../../runtime/sceneEase.js";
@@ -273,7 +274,7 @@ const WhoIsInWhich = ({ household, circle, date, locked, busy, write }) => {
   const listed = [...new Set([...knownWomen(household), ...added])];
   const shown = listed.filter((name) => gate(name).ok);
   const ageless = listed.filter((name) => gate(name).needsAge.length);
-  const others = (circle?.people || []).filter((person) => person?.name && person.status !== "dead" && !listed.includes(person.name) && gate(person.name).ok).map((person) => person.name);
+  const others = (circle?.people || []).filter((person) => person?.name && person.status !== "dead" && !listed.includes(person.name) && !isStranger(person) && gate(person.name).ok).map((person) => person.name);
   return (
     <>
       {heading("Who's in which band")}

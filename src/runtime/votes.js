@@ -388,6 +388,19 @@ export const wonByText = (world, { id, side, shares }) => {
   const found = votesOf(world).find((one) => one.id === id), vote = VOTES.find((one) => one.id === id) || found, tally = tallyOf(found || { ...vote, pushes: [] }, world, vote.sides.map(({ name }) => ({ name, share: shares[name] ?? 0 }))), electors = tally?.count;
   return standing(vote).map(({ name }) => name).sort((a, b) => (b === side) - (a === side) || (electors ? electors[b] - electors[a] : (shares[b] ?? 0) - (shares[a] ?? 0))).slice(0, 3).map((name, at) => (electors ? `${electors[name]}${at ? "" : ` ${tally.unit}`}` : shown(shares[name] ?? 0))).join(" to ");
 };
+// The votes of a skip that he stood in, put somebody up for or did something for, as his own summary tells them (recap.js): one he lost
+// was in no part of it (B-555). [{ name, won, by, his: "won" | "lost" | absent where he worked for no one side, stood }].
+export const votesRecap = (before, after) => {
+  const had = new Set(normalizeVotes(before?.votes).filter((vote) => vote.result).map((vote) => vote.id));
+  return normalizeVotes(after?.votes).filter((vote) => vote.result && !had.has(vote.id) && !vote.race?.left).flatMap((kept) => {
+    const vote = { ...defOf(kept), ...kept }, given = new Map();
+    // (What was done over the Net is a secret of its own page.)
+    for (const push of besideNet(vote).pushes) given.set(push.side, (given.get(push.side) || 0) + (push.size === "wins" ? 1000 : push.points));
+    const [first, second] = [...given.entries()].sort((a, b) => b[1] - a[1]), side = vote.mine || (first && first[1] > (second?.[1] || 0) ? first[0] : "");
+    if (!vote.mine && !given.size) return [];
+    return [{ name: vote.name, won: sayOf(vote, vote.result.side), by: wonByText(after, { id: vote.id, ...vote.result }), ...(side ? { his: side === vote.result.side ? "won" : "lost" } : {}), ...(vote.race?.him ? { stood: true } : {}) }];
+  });
+};
 // A loop's start (countryDays.js): the numbers of the countries that vote, begun from their records.
 export const votesBegun = (state, { from, beats }) => {
   const home = homeNow(state.world);
