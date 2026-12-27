@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fileCharacterReply, withMoneyIn } from "./character.js";
-import { buildRecap, recapFor, recapTitle, withRecap } from "./recap.js";
+import { buildRecap, recapFor, recapTitle, withRecap, withVotesTold } from "./recap.js";
 import { normalizeSchedule, settleSchedule, withPlan } from "./schedule.js";
 import { addGameDays } from "./gameDates.js";
 import { tidyDiary } from "./tidyLife.js";
@@ -74,6 +74,7 @@ test("its title follows the period's length", () => {
   assert.equal(recapTitle(14), "Your fortnight");
   assert.equal(recapTitle(30), "Your month");
   assert.equal(recapTitle(90), "Your 90 days");
+  assert.equal(recapTitle(365), "Your year");
 });
 
 test("his businesses, his press and what waits for him, off the two worlds", () => {
@@ -149,4 +150,31 @@ test("a year's skip counts his days by place, though the diary has put the old m
   assert.ok(schedule.diary.length < 366);
   const recap = buildRecap({ after: { schedule }, from: "2016-01-01", to: "2017-01-01" });
   assert.deepEqual(recap.places, [{ where: "London", days: 361, away: false }, { where: "Paris", days: 5, away: true }]);
+});
+
+test("what he sold between two skips is in the next one's summary, in none of its sums (B-553)", () => {
+  const line = (date, text, amount) => ({ date, text, amount }), at = (ledger, schedule = {}) => ({ character: { ledger }, schedule });
+  const first = [line("2016-01-08", "Rent", -100)], one = buildRecap({ before: at([]), after: at(first), from: "2016-01-01", to: "2016-01-08" });
+  assert.equal(one.seen, 1); assert.equal(one.money.earlier, undefined);
+  // (A second rent on the same day is a line of its own: how many there were is what counts, not what they say.)
+  const between = [...first, line("2016-01-08", "Sold Night Owl", 180000), line("2016-01-08", "Rent", -100)], schedule = withRecap({}, one);
+  const two = buildRecap({ before: at(between, schedule), after: at([...between, line("2016-01-15", "Tax on what you sold", -54214)], schedule), from: "2016-01-08", to: "2016-01-15" });
+  assert.deepEqual([two.money.in, two.money.out], [0, 54214]);
+  assert.deepEqual(two.money.earlier.lines.map(({ text, amount }) => [text, amount]), [["Sold Night Owl", 180000], ["Rent", -100]]);
+  // Told once, and kept.
+  const kept = withRecap(schedule, two), after = [...between, line("2016-01-15", "Tax on what you sold", -54214)];
+  assert.deepEqual(normalizeSchedule(kept).recaps.at(-1).money.earlier, two.money.earlier);
+  assert.equal(buildRecap({ before: at(after, kept), after: at([...after, line("2016-01-22", "Food", -30)], kept), from: "2016-01-15", to: "2016-01-22" }).money.earlier, undefined);
+});
+
+test("a vote he lost is put into the summary once the period's days are gone through (B-555)", () => {
+  const race = { kind: "council", country: "United Kingdom", date: "2016-02-19", begun: "2016-01-08", title: "Councillor for Hackney", who: "Rowan Marsh", him: true, town: "Hackney", sides: [{ name: "Rowan Marsh", start: 10 }, { name: "Labour Party", short: "Labour", start: 40 }, { name: "Others", start: 50, rest: true }] };
+  const open = { id: "race:1", race, pushes: [] }, counted = { ...open, result: { date: "2016-02-19", side: "Labour Party", shares: { "Rowan Marsh": 10, "Labour Party": 40, Others: 50 } } }, period = { from: "2016-02-12", to: "2016-02-19" };
+  const mine = { people: ["Clem"], days: 7, ...period }, schedule = withRecap({}, mine);
+  const told = recapFor(withVotesTold({ schedule, votes: [counted] }, { votes: [open] }, period).schedule, period.from, period.to);
+  assert.deepEqual(told.votes.map(({ name, won, his, stood }) => [name, won, his, stood]), [["Hackney council seat", "Labour", "lost", true]]);
+  assert.deepEqual(told.people, ["Clem"], "the rest of it stays as it was");
+  assert.equal(recapFor(withVotesTold({ votes: [counted] }, { votes: [open] }, period).schedule, period.from, period.to).votes.length, 1, "with nothing else to tell it's still told");
+  const same = { schedule, votes: [counted] };
+  assert.equal(withVotesTold(same, same, period), same);
 });

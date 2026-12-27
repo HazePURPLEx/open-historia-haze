@@ -7,16 +7,16 @@ import { withRecordChange, undoRecordChange } from "../../recordChanges.js";
 import { scienceSheetText } from "../../science.js";
 import { contractParts, neededFor, worksBetter } from "../../stateContracts.js";
 import { techAtWork } from "../../techAtWork.js";
-import { settleSpace } from "../program.js";
+import { settleSpace, spaceAYear } from "../program.js";
 import { RESEARCH } from "./dials.js";
 import { gainOf, lessBy, moreBy } from "./gains.js";
 import { knows, normalizeTree, stepsBy } from "./knows.js";
 import { givenInSpace, programmeOf, withGiven } from "./programmes.js";
-import { ageOf } from "./record.js";
+import { ageOf, withAge } from "./record.js";
 import { spaceLine } from "./spaceLine.js";
 import { costsOf, daysOf, EARTH_LINES, FIRST, leastOf, LINES, stepName, techNamed, techsOf, TREE } from "./techs.js";
 import { GAINS, gainSaid, MORE, NAMED_PLACES } from "./techsMore.js";
-import { ageTechs, dayOf, stepOf, treeOf, withAllLines, withFound, withFunding, wayTo, withGoal, withResearch, withRest, withWay } from "./tree.js";
+import { ageTechs, costOf, dayOf, stepOf, treeOf, withAllLines, withFound, withFunding, wayTo, withGoal, withResearch, withRest, withWay } from "./tree.js";
 
 const HIM = "Zed Smith", DAY = "2017-07-15", when = { date: DAY, round: 19 };
 const game = ({ fortune = 1e12, hisSpace, character = {} } = {}) => ({
@@ -79,15 +79,33 @@ test("a place has to have somebody of his, or a laboratory, before what is there
   const left = { ...one, hisSpace: { ...one.hisSpace, bases: [base(DAY, { closed: addGameDays(DAY, 100) })] } }; assert.ok(treeOf(run(left, 300)).going.length || knows(run(left, 300), "Titan's Seas"));
 });
 
-test("a line with nothing left goes on in steps for ever, each a little longer and dearer, kept as a count", () => {
+test("a line with nothing left goes on in steps for ever, each a little longer, kept as a count", () => {
   const done = found(line("Medicine").concat(line("Machines"), line("Materials"))), step = stepOf(done, "Medicine"); assert.equal(step.name, "Medicine, step 1"); assert.equal(stepOf(game(), "Medicine"), null);
   assert.match(withResearch(game(), "Medicine, step 1", when).problem, /everything else/); assert.match(withResearch(done, "Medicine, step 2", when).problem, /everything else/); assert.ok(withFound(done, ["Medicine, step 1"], DAY).world);
-  const { days, least, more, earthCost, spaceCost } = RESEARCH.step, by = RESEARCH.takes.Medicine, one = (n, of = "Medicine") => techNamed(stepName(of, n));
-  for (const n of [1, 2, 11, 500]) { const longer = 1 + more * (n - 1); for (const [is, want] of [[daysOf(one(n)), days * by * longer], [leastOf(one(n)), least * by * longer], [costsOf(one(n)), earthCost * longer], [costsOf(one(n, "Ships")), spaceCost * longer]]) assert.ok(Math.abs(is / want - 1) < 1e-9); }
+  const { days, least, more } = RESEARCH.step, by = RESEARCH.takes.Medicine, one = (n, of = "Medicine") => techNamed(stepName(of, n));
+  for (const n of [1, 2, 11, 500]) { const longer = 1 + more * (n - 1); for (const [is, want] of [[daysOf(one(n)), days * by * longer], [leastOf(one(n)), least * by * longer], [costsOf(one(n)), RESEARCH.late.least.earth], [costsOf(one(n, "Ships")), RESEARCH.late.least.space]]) assert.ok(Math.abs(is / want - 1) < 1e-9); }
   const start = ok(withResearch(done, "Medicine, step 1", when)); let world = run(start, 365 * 150); const n = stepsBy(world, "Medicine"); assert.ok(n >= 2, n); assert.deepEqual(going(world), [stepName("Medicine", n + 1)]); assert.equal(treeOf(world).found.length, treeOf(done).found.length);
   assert.ok(knows(world, "Medicine, step 1")); assert.ok(!knows(world, stepName("Medicine", n + 1))); assert.equal(stepsBy(world, "Medicine", addGameDays(treeOf(world).steps.Medicine.on, -1)), n - 1);
   // Put aside it stays aside, whatever else is found, and nothing done of it is lost.
   world = withRest(world, stepName("Medicine", n + 1)).world; const kept = treeOf(world).going[0].done; world = ok(withFound(world, ["Better Seeds"], addGameDays(DAY, 365 * 150))); assert.deepEqual([going(world), treeOf(world).going[0].done], [[], kept]);
+});
+
+test("late research costs by what space brings him in, settled the day it is begun, and all of it never more than a third", () => {
+  const { from, half, full, least, space, earth } = RESEARCH.late, sum = LINES.reduce((all, one) => all + (EARTH_LINES.includes(one) ? earth : space), 0); assert.ok(sum * full <= 1 / 3 + 1e-9 && sum >= 0.25, sum);
+  // So many billions a month from the galaxy; and every line at its first step.
+  const every = found(TREE.map((one) => one.name)), rich = (many, world = every) => withAge(world, () => ({ regions: { 1: { begun: "2000-01-01", at: 0 } }, galaxy: { grown: 0, pace: 0, wait: 0, to: 0, brings: many * 1e9 } })), brings = (world) => spaceAYear(world, DAY).in;
+  const all = (world, funding = "standard") => { const on = ok(withFunding(ok(withAllLines(ok(withAllLines(world, true, when, "earth")), true, when)), funding)); assert.equal(going(on).length, LINES.length); return going(on).reduce((cost, name) => cost + costOf(on, name) * 12, 0); };
+  let last = 0; for (const many of [40, 80, 160, 320]) { const world = rich(many), part = all(world) / brings(world); assert.ok(brings(world) > half && part > last && all(world, "crash") / brings(world) <= 1 / 3, `${many}: ${part}`); last = part; } assert.ok(last > 0.25, last);
+  // Whoever has little still has one line going, and nothing with a level costs less than that says.
+  assert.equal(costOf(every, "Engines, step 1", "standard") * 12, least.space); assert.equal(costOf(every, "Medicine, step 1", "standard") * 12, least.earth); assert.ok(least.space <= costsOf(TREE.find((one) => one.level === from)));
+  for (const one of TREE.filter((each) => each.side === "earth" || each.level < from)) assert.equal(costOf(rich(320, game()), one.name, "standard") * 12, costsOf(one), one.name);
+  // Begun, it costs what it did that day, whatever he has since; put aside and taken up again as well. The next goes by what he has then.
+  const one = ok(withResearch(rich(40), "Engines, step 1", when)), cost = costOf(one, "Engines, step 1"), more = rich(160, one); assert.equal(costOf(rich(40), "Engines, step 1"), cost); assert.equal(costOf(more, "Engines, step 1"), cost);
+  const again = ok(withResearch(withRest(more, "Engines, step 1").world, "Engines, step 1", when)); assert.equal(costOf(again, "Engines, step 1"), cost); assert.deepEqual(normalizeTree(JSON.parse(JSON.stringify(treeOf(again)))), treeOf(again));
+  assert.ok(costOf(ok(withFound(again, ["Engines, step 1"], DAY)), "Engines, step 2") > 2 * cost);
+  // And the same in one skip as day by day, with steps found and begun on the way.
+  const start = ok(withFunding(ok(withAllLines(ok(withAllLines(rich(40), true, when, "earth")), true, when)), "crash")), near = withAge(start, (age) => ({ tree: { ...age.tree, going: age.tree.going.map((row, at) => ({ ...row, done: 90 + at / 2 })) } }));
+  const whole = run(near, 300), days = run(near, 300, 1); assert.deepEqual(ageOf(days), ageOf(whole)); assert.equal(days.person.values.Fortune, whole.person.values.Fortune); assert.ok(treeOf(whole).going.some((row) => row.costs !== treeOf(near).going.find((was) => was.name === row.name)?.costs));
 });
 
 test("a step brings one of two things, as he chooses or each in turn, always as much as the last, and counts from its day", () => {

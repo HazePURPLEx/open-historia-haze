@@ -42,7 +42,7 @@ test("a country he sells it to has better hospitals and needs him; it is shared 
 });
 
 test("metal his colonies dig beyond what they use lowers prices where he sells it, with no ship of his at the asteroids", () => {
-  const start = world({ people: 60000, builds: ["mine", "mine", "mine", "works", "works", "works", "mine", "mine", "mine"], found: ["Asteroid Mines"] }), one = sold(start, "Portugal", "metal"), { trade, prices } = partsFromSpace(one, "Portugal", DAY);
+  const start = world({ people: 5000, builds: ["mine", "mine", "mine", "works", "works", "works", "mine", "mine", "mine"], found: ["Asteroid Mines"] }), one = sold(start, "Portugal", "metal"), { trade, prices } = partsFromSpace(one, "Portugal", DAY);
   assert.ok(trade > 0 && prices > 0 && prices < HOME_DIALS.metal.prices); assert.equal(fromSpaceSaid(one, "Portugal", DAY).all[0].name, "Metal");
   assert.equal(fromColonies(world({ builds: ["homes"] }), DAY).metal, 0, "never less than none");
   assert.deepEqual(HOME_DIALS.digs, LINES.find(({ key }) => key === "building").from, "the same districts as the line");

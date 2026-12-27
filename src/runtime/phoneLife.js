@@ -7,7 +7,8 @@
 
 import { spaceAYear } from "./space/program.js";
 import { ageOn, bornFromAge, hasStopped, normalizeBorn } from "./ages.js";
-import { CIRCLE_MOST, STAGES, neverMet, normalizeCircle, withPerson } from "./circle.js";
+import { CIRCLE_MOST, STAGES, isStranger, normalizeCircle, withPerson } from "./circle.js";
+import { researchAYear } from "./science.js";
 import { seatsAYear } from "./seatPay.js";
 import { fileCharacterReply, fortuneOf, normalizeCharacter, purseOf, withMoneyOut, yearlyMoney } from "./character.js";
 import { pressOfficerOf } from "./press.js";
@@ -32,16 +33,14 @@ const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
 
 // --- Calendar -------------------------------------------------------------------------------------------
 
-// One of the world's he hasn't met, nor so much as texted: nobody whose birthday, or number, he has (BUGS.md B-549).
-const stranger = (person) => person.group === "people" && !person.stage && neverMet(person);
 // Whether he has no number of hers: nothing between them, no match on the dating app, and not one of the Mirrors, who know him from before.
-export const noNumberOf = (world, person) => stranger(person) && strangerToHim(world, person.name) && !datingMatch(world?.phone, person.name) && !mirrorNamed(mirrorsOf(world), person.name);
+export const noNumberOf = (world, person) => isStranger(person) && strangerToHim(world, person.name) && !datingMatch(world?.phone, person.name) && !mirrorNamed(mirrorsOf(world), person.name);
 // The birthdays of the living on his cards in the `days` from `today`, soonest first: [{ name, date, turns, days }].
 // Only those whose day is known: a year alone has none.
 export const birthdaysAhead = (circle, today, days = 60) => {
   if (!isGameDate(today)) return [];
   const year = Number(today.match(/^-?\d+/)[0]);
-  return normalizeCircle(circle).people.filter((person) => person.status !== "dead" && !stranger(person)).map((person) => {
+  return normalizeCircle(circle).people.filter((person) => person.status !== "dead" && !isStranger(person)).map((person) => {
     const born = normalizeBorn(person.born).match(/^-?\d+-(\d{2})-(\d{2})$/);
     if (!born) return null;
     // (One born on 29 February keeps it on the 28th where the year has no 29th.)
@@ -100,7 +99,8 @@ const streetsAYear = (world, date) => {
 // the phone's Bank, which each left something else out (BUGS.md B-64).
 export const moneyAYear = (world, player = "", { date = "" } = {}) => {
   const own = hisOwnBusinesses(world, player, { date }), streets = streetsAYear(world, date), sums = yearlyMoney(world?.character, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date, keepPart(world)), own, space: spaceAYear(world, date), seats: seatsAYear(world, date) });
-  return { ...sums, in: sums.in + streets, own, streets };
+  const research = researchAYear(world?.science, normalizeCharacter(world?.character).settings.fortuneStat);
+  return { ...sums, in: sums.in + streets, out: sums.out + research, own, streets, research };
 };
 // Whom he can send something to: the living on his cards he has met or texts, by name.
 export const reachablePeople = (world) => normalizeCircle(world?.circle).people

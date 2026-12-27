@@ -18,6 +18,7 @@ import "./eventsWorkspace.css";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 // "2016-01-04" as "4 Jan".
+const yearOf = (date) => String(date || "").slice(0, -6);
 const shortDate = (date) => {
   const [, month, day] = String(date || "").match(/-(\d{2})-(\d{2})$/) || [];
   return month ? `${Number(day)} ${MONTHS[Number(month) - 1] || ""}` : "";
@@ -101,7 +102,7 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
   return (
     <section className="oh-week" aria-label={title} data-oh-your-week="">
       <button type="button" className="oh-events-fold oh-tap-row" aria-expanded={open} onClick={() => setOpen((now) => !now)}>
-        <span><b>{title}</b> <span>{shortDate(recap.from)} – {shortDate(recap.to)}</span></span>
+        <span><b>{title}</b> <span>{shortDate(recap.from)}{yearOf(recap.from) === yearOf(recap.to) ? "" : ` ${yearOf(recap.from)}`} – {shortDate(recap.to)}{yearOf(recap.from) === yearOf(recap.to) ? "" : ` ${yearOf(recap.to)}`}</span></span>
         {!open && <em>{[startOpen && recap.business?.waiting.length ? `${recap.business.waiting.length} waiting for you` : "", recap.plans.length ? `${done} of ${plural(recap.plans.length, "plan")} done` : "", recap.stats.length ? plural(recap.stats.length, "stat") + " moved" : ""].filter(Boolean).join(" · ")}</em>}
       </button>
       {open && (
@@ -138,6 +139,15 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
               {recap.stats.filter((stat) => !stat.bar).map((stat) => { const money = stat.stat === row?.label; return <Row key={stat.stat} said={money ? fmt(stat.change, { signed: true }) : `${stat.change > 0 ? "+" : "−"}${Math.abs(stat.change).toLocaleString("en-GB", { maximumFractionDigits: 2 })}`}><span title={stat.from === null ? "" : money ? `${fmt(stat.from)} → ${fmt(stat.to)}` : `${stat.from} → ${stat.to}`}>{stat.stat}</span></Row>; })}
             </Section>
           )}
+          {recap.votes?.length > 0 && (
+            <Section title="Votes">
+              {recap.votes.map((vote) => (
+                <Row key={vote.name} said={vote.his ? <Change value={vote.his === "won" ? 1 : -1}>{vote.stood ? (vote.his === "won" ? "You won" : "You lost") : vote.his === "won" ? "Your side won" : "Your side lost"}</Change> : null}>
+                  <b data-no-translate>{vote.name}</b> <span data-no-translate>{[vote.won, vote.by].filter(Boolean).join(", ")}</span>
+                </Row>
+              ))}
+            </Section>
+          )}
           {recap.routines.length > 0 && (
             <Section title="Your routines">
               {recap.routines.map((routine) => <Row key={routine.what} said={`${routine.sessions} of ${routine.of}`}>{routine.what}</Row>)}
@@ -151,6 +161,11 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
               {recap.money.unpaid > 0 && <Row said={<Change value={-1}>{fmt(recap.money.unpaid)}</Change>}><b>Bills you couldn't pay</b></Row>}
               {recap.money.lines.map((line, index) => <Row key={`${line.text}-${index}`} soft said={<Change value={line.amount > 0 ? 1 : -1}>{fmt(line.amount, { signed: true })}</Change>}>{line.text}</Row>)}
               {recap.money.more && <Row soft said={<Change value={recap.money.more.amount > 0 ? 1 : -1}>{fmt(recap.money.more.amount, { signed: true })}</Change>}>{`${recap.money.more.count} smaller`}</Row>}
+              {recap.money.earlier && <>
+                <Row><b>Between this skip and the last</b></Row>
+                {recap.money.earlier.lines.map((line, index) => <Row key={`earlier-${index}`} soft said={<Change value={line.amount > 0 ? 1 : -1}>{fmt(line.amount, { signed: true })}</Change>}>{line.text}</Row>)}
+                {recap.money.earlier.more && <Row soft said={<Change value={recap.money.earlier.more.amount > 0 ? 1 : -1}>{fmt(recap.money.earlier.more.amount, { signed: true })}</Change>}>{`${recap.money.earlier.more.count} smaller`}</Row>}
+              </>}
               </>}
               {/* One of his identities' own, in none of the sums above. */}
               {(recap.theirs || []).map((row) => <Row key={`theirs-${row.name}`} said={<Change value={1}>{fmt(row.amount, { signed: true })}</Change>}><b data-no-translate>{row.name}</b> <span>took in</span></Row>)}

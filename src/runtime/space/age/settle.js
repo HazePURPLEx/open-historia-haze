@@ -5,6 +5,7 @@
 import { addGameDays, diffGameDays, isGameDate } from "../../gameDates.js";
 import { roomToAsk } from "../../waiting.js";
 import { normalizeSpace } from "../atWork.js";
+import { asKept } from "./kept.js";
 import { byTheDay, monthOfAge, payDay, purse, walletOf, withWallet } from "./money.js";
 import { partsOf } from "./parts.js";
 import { ageOf, withAge } from "./record.js";
@@ -27,18 +28,18 @@ export const ageDays = function* (world, player, from, to, each = null, wallet =
   if (near) for (let day = addGameDays(from, 1); day <= start; day = addGameDays(day, 1)) payDay(wallet, purse(pence), noRows(), near(world, day));
   if (!has || !(to > start)) return none;
   const parts = partsOf(), kept = parts.map((part) => part.begin?.(world, player, start)), happened = [];
-  let next = world, at = start, still = unpaid;
+  let next = world, at = start, still = unpaid, brings = null;
   const spend = (day, rows) => { const paid = payDay(wallet, all, rows, near?.(next, day)); still = paid ? "" : still || day; return paid ? 1 : 0; };
   while (at < to) {
     const age = ageOf(next), tomorrow = addGameDays(at, 1);
     // (What is overdue is done the day after, and never missed.)
     const day = parts.reduce((soonest, part, n) => { const due = part.nextDay?.(age, at, kept[n]) || ""; return isGameDate(due) && due < soonest ? (due > at ? due : tomorrow) : soonest; }, to);
-    // (What a month brings changes only on a day something is due, parts.js: so the quiet days between are read once.)
-    const quiet = diffGameDays(at, day) - 1, rows = quiet > 0 ? byTheDay(monthOfAge(next, tomorrow)) : null;
+    // (What a month brings changes only on a day something is due, parts.js: so the quiet days between go by what was read on the day before them.)
+    const quiet = diffGameDays(at, day) - 1, read = () => byTheDay(monthOfAge(next, tomorrow)), rows = quiet <= 0 ? null : brings ? asKept("a day's money", brings, read) : read();
     let paid = still ? 0 : 1;
     for (let n = 1; n <= quiet; n += 1) paid += spend(addGameDays(at, n), rows);
     next = withWallet(next, player, wallet, (now) => parts.reduce((was, part, n) => { const done = part.onDay?.(was, day, { from: at, player, kept: kept[n], paid, room: (then) => roomToAsk(then, { date: day }) }); if (done?.happened?.length) happened.push(...done.happened); return done?.world || was; }, now));
-    spend(day, byTheDay(monthOfAge(next, day)));
+    brings = byTheDay(monthOfAge(next, day)); spend(day, brings);
     at = day;
     parts.forEach((part, n) => part.after?.(next, day, kept[n]));
     each?.(day, next);

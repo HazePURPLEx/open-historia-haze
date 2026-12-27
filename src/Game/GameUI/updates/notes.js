@@ -113,7 +113,7 @@ const NEW_UPDATES = [
         lead: "Settle Mars region by region, build a city on it, then bring the rain. The mountains, canyons and lowlands are the real ones.",
         sections: [
           { heading: "Pick your ground", icon: "map", items: ["Mars has 32 regions, and every other solid world has places to come down. Each is good for something: ice, metal, sun or flat land.", "Several colonies fit on one world."] },
-          { heading: "Build it up", icon: "gear", items: ["A base becomes a town, then a city, then a world. Choose what stands where on its own ground in 3D.", "Or give the world a governor: somebody you know, somebody who lives there, or an AI. Leave it all to them, or have them ask you first.", "Promote the best one to a whole star, and later to a region of the galaxy.", "Signs over a colony show what is being built, a strike, a storm on its way, and who governs."] },
+          { heading: "Build it up", icon: "gear", items: ["A base becomes a town, then a city, then a world. Choose what stands where on its own ground in 3D.", "Or give the world a governor: somebody you know, somebody who lives there, or an AI. Leave it all to them, or have them ask you first.", "Promote the best one to a whole star, and later to a region of the galaxy. They swap a building there is too much of for one your people are short of.", "Signs over a colony show what is being built, a strike, a storm on its way, and who governs."] },
           { heading: "Make it green", icon: "sun", items: ["Bring air, warmth, water and life. The sea fills the lowest ground first, then come grass and forest, and people walk outside.", "It takes your power, metal, fuel and food, and stays green for good."] },
         ],
         button: "Break ground",
@@ -150,7 +150,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "Nine orders", icon: "gear", items: ["Find the Orbital Dock, then open Space and press Fleets.", "Go somewhere, trade, carry settlers, make a world green, fight, guard, stand over a country, bring help, or come home."] },
           { heading: "Over the Earth", icon: "swords", items: ["Cruisers count in a war, and when you demand something of a country.", "Freighters land with doctors and food. Power from the Sun and metal from the asteroids make countries need you."] },
-          { heading: "Between the stars", icon: "star", items: ["Open a route on a star's card, and what it has to spare goes to another every month.", "Pirates may take a load, never a ship. A Cruiser at the far end keeps a road safe.", "Find a better engine and every ship has it at its next port."] },
+          { heading: "Between the stars", icon: "star", items: ["Open a route on a star's card, and what it has to spare goes to another every month.", "Pirates may take a load, never a ship, and later they turn up in the far regions too. A Cruiser at the far end keeps a road safe.", "Find a better engine and every ship has it at its next port."] },
         ],
         button: "Launch",
       },
@@ -395,6 +395,23 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // docs/integration/bugs-outside-space/ (group 4)
+  {
+    id: "2026-12-said-plainly",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Said plainly",
+      items: [
+        "When the AI gives an answer the game can't use, it says so in plain words, and that nothing was changed.",
+        "The Timeline shows more skips at once, and says which vote stops a longer one.",
+        "What your research costs is in what goes out each year, and a business in debt no longer counts the same unpaid bill as a new loss every week.",
+        "A buyer's offer on Deals takes you to where you can say yes.",
+        "Your summary after a skip says what you sold or bought just before it, and how the votes you stood in went.",
+        "Each technology says what it does itself.",
+      ],
+    }],
+  },
   // docs/integration/bugs-outside-space/
   {
     id: "2026-12-better-first-week",
@@ -407,6 +424,7 @@ const NEW_UPDATES = [
         "A session you plan yourself trains you, and somebody you go and see has been met.",
         "People you haven't met are offered as that, and your own birthday is in your calendar.",
         "Pay cash in at your bank.",
+        "Become… lists your identities to pick from, and every borough has its name on the turf map.",
         "An election has one count: the House, the night and the map of regions say the same, and Britain in 2017 gives the real seats.",
       ],
     }],
@@ -514,7 +532,14 @@ const NEW_UPDATES = [
         "Heads, arms and hands have the size they have on real people, short or tall, and people stand straighter with their arms at their sides.",
         "Hands have clean fingertips and nails and longer fingers, and hang loosely when they rest.",
         "Dresses and tops with thin straps lie on her, at the neckline and over the shoulders, whatever her height and shape.",
+        "Coats, jackets and shirts sit properly on people who sit down, whatever their size.",
+        "Scenes you saved can be opened from People, under Make a scene.",
+        "Hugs, sitting with a knee up on the sofa and kneeling down in front of it look right.",
+        "A night that ends at a kiss ends on the two of you, not on an empty bed.",
         "Half-up hair falls softly in front of the shoulder.",
+        "Trousers sit properly on heavier people, a tucked-in shirt stays tucked in, and jeans, the mini skirt and leggings are more finely made.",
+        "Poses fit the new bodies: a kiss on the hand, an arm round somebody, a hand under the chin, a head on a shoulder, and sitting close on the sofa. Hands that hang stay clear of the thighs.",
+        "No more white specks on hands in close-ups.",
         "In the scene editor, Face has a button of its own beside Body: the heads at the top, then mixing, then the eyes, brows, nose, mouth, cheeks and jaw, all on one page. Press somebody's head and Change the face takes you there too.",
         "The first whole heads for a man: Callum, 35, Marcus, 30, Arjun, 40, Mateo, 28, Kenji, 30, and Walter, in his sixties, with a short grey beard. They are in the look editor, under Face.",
         "Men can have a beard on every whole head: stubble, a short one or a full one, with the Beard slider under Hair and skin or from Body and looks. It has the colour of their hair and goes along when they talk and smile. Walter keeps his own.",

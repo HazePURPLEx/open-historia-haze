@@ -33,7 +33,7 @@ import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { CountriesCard, CountriesPage } from "./CountriesPage.jsx";
 import { FactionsCard } from "./Factions.jsx";
 import { groundOf } from "./colonySaid.js";
-import { flagColours, flagSrc } from "./flagShapes.js";
+import { flagColours, pictureOf } from "./flagShapes.js";
 import { flagPlot, signsOf } from "./groundSigns.js";
 import { basesOf as theirBases } from "./ground/bases.js";
 import { EarthCard } from "./EarthCard.jsx";
@@ -70,7 +70,7 @@ const basesOf = (world) => normalizeSpace(world?.hisSpace).bases;
 const landOf = (world, one) => homesOn(world, one.place).find(({ id }) => id === one.id)?.land || "";
 const UNOWNED = "#8d9aa6";
 // The flag of a colony that rules itself now.
-const theirFlag = (world, colony) => { const one = leftWith(world, colony.id), at = one ? flagPlot(colony) : -1; return at < 0 ? [] : [{ at, colour: flagColours(one.id)[0], src: flagSrc(one) }]; };
+const theirFlag = (world, colony) => { const one = leftWith(world, colony.id), at = one ? flagPlot(colony) : -1; return at < 0 ? [] : [{ at, colour: flagColours(one.id)[0], src: pictureOf(one) }]; };
 // Any way of asking for somewhere, as part of `at`. (A place, a colony or a fleet by itself is enough: the rest follows from it.)
 const partOf = (world, to) => {
   if (to.colony) { const one = colonyBy(world, to.colony) || basesOf(world).find(({ id }) => id === to.colony); return one ? { level: 0, place: one.place, star: starOf(one.place) || "sun", spot: landOf(world, one), colony: one.id, page: "", ...to } : {}; }
@@ -210,7 +210,7 @@ function useShows(world, player, date, at, ground, plan) {
     const lines = (key) => { const row = barsAt(world, key, date); return row ? row.map((one) => one.has) : null; };
     // (Asked for with every picture, so worked out once for a day. A land is called by who lives in it, once somebody does: his own before a country's base.)
     const seen = new Map(), spots = (place) => { if (!seen.has(place)) seen.set(place, spotsSeen(world, place, date, { colourOf }).map(({ his: mine, others, holder, ...land }) => { const own = holder.kind === "his" || holder.kind === "left" ? mine.find((one) => !one.due) : null, home = own || others[0]; return { ...land, his: Boolean(own), left: holder.kind === "left", others: others.length > 0, flags: others.map(({ owner }) => ({ colour: colourOf(owner), src: flagOf(owner) })), ...(home && !home.wide ? { name: own || others.length === 1 ? home.name : land.name, lng: home.lng, lat: home.lat } : {}) }; }).concat(place === NOVA ? NOVA_PLACES.map(({ key, name, spot }) => ({ id: key, name, his: false, others: false, people: 0, edge: null, ...spot })) : [])); return seen.get(place); };
-    return { date, bars, lines, his, spots, marks: galaxyMarks(world), regions: regionsOf(world).map((one) => (leftWith(world, `r${one.n}`) ? { ...one, left: true } : one)), nova: knowsNova(world, date) };
+    return { date, bars, lines, his, spots, marks: galaxyMarks(world, date), regions: regionsOf(world).map((one) => (leftWith(world, `r${one.n}`) ? { ...one, left: true } : one)), nova: knowsNova(world, date) };
   }, [world, date, colourOf, flagOf]);
   return useMemo(() => {
     const standsAt = (place, spot) => {

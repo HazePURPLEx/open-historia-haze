@@ -34,7 +34,7 @@ export function BasesHere({ place, land, world, player, when, said, go }) {
 export function YoursHere({ place, world, player, when, go }) {
   const homes = homesOn(world, place).filter((one) => one.land), run = new Set(normalizeSpace(world?.hisSpace).bases.map((one) => one.marker).filter(Boolean)), story = storySpace(world, player).map(({ marker }) => ({ id: clean(marker.id) || clean(marker.name), name: marker.name, land: landOfMarker(place, marker), at: spaceBodyOf(marker) })).filter((one) => one.at === place && one.land && !run.has(one.id));
   if (!homes.length && !story.length) return null;
-  const row = (one, says, to) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go(to)}><span data-no-translate="">{one.name}<i>{landAt(place, one.land).name}</i></span><em>{says}</em></button>;
+  const row = (one, says, to) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go(to)}><span data-no-translate="">{one.name}{landAt(place, one.land).name !== one.name && <i>{landAt(place, one.land).name}</i>}</span><em>{says}</em></button>;
   return <article><small>Yours here</small>{homes.sort((a, b) => b.people - a.people).map((one) => row(one, one.left ? "They rule themselves" : one.since > when.date ? <>There on <span data-no-translate="">{daySaid(one.since)}</span></> : manyPeople(one.people), one.colony ? { colony: one.id } : { spot: one.land }))}{story.map((one) => row(one, "Nobody runs it", { spot: one.land }))}</article>;
 }
 function ColonyRow({ colony, world, date, onOpen }) {

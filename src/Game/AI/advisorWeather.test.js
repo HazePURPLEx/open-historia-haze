@@ -50,5 +50,5 @@ test("nothing when the scenario's wars have no weather, or there is none to tell
 test("it rides in the advisor's own system prompt, beside what it is told of the player's territory", () => {
   const main = fs.readFileSync(new URL("./main.jsx", import.meta.url), "utf8").split("\r\n").join("\n");
   assert.match(main, /import \{ describeWeatherForAdvisor \} from "\.\/advisorWeather\.js";/);
-  assert.match(main, /advisorTerritory,\n {8}describeWeatherForAdvisor\(\{ world: worldData, player: gameData\?\.country \|\| "", date: gameData\?\.gameDate \|\| "" \}\),/);
+  assert.match(main, /advisorTerritory,\n {8}describeWeatherForAdvisor\(\{ world: worldData, player: gameData\?\.country \|\| "", date: gameData\?\.gameDate \|\| "", life: lifeView \}\),/);
 });

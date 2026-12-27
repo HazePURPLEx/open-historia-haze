@@ -44,6 +44,12 @@ const POLITY = "[What a Polity Is]";
 // i18n-ignore: the model's instructions, never shown.
 const LIFE_OPENING = "We are making an A.I.-powered game told as a living timeline. The player lives one person's life; YOU simulate everybody else and the rest of the world.";
 const LIFE_POLITY = `${POLITY}\nA polity is a country or another body that acts in the world, and the player, one person, is written as one too. Its name is just its name, with no parentheses or descriptions added.`;
+// What the block put before every skip (runtime/difficulty.js withDifficultyPriority) says of the difficulty already: which way it tilts, that the
+// record and his Actions stand whatever it is. The rest of its section stays: the level's own way of judging, and the scenario's words.
+const DIFFICULTY = "[Difficulty]";
+const SAID_FIRST = /^The difficulty is ([^.\n]+)\. Difficulty decides how things tend to go for the player: .* each happens exactly as written, at every level\.$/;
+// i18n-ignore: the model's instructions, never shown.
+const difficultyLine = (line) => line.replace(SAID_FIRST, "The difficulty is $1, as the priority at the top says; it never changes the game's own accounts or geography.");
 // Where six capitals lie, for placing units and events by hand: a life's events name their city, and the engine finds it.
 const CITIES = "[City Coordinates]";
 // Ledgers with nothing in them, and rules for wars nobody is fighting.
@@ -139,6 +145,7 @@ export const lightLifePrompt = (prompt, { orders = false } = {}) => {
       continue;
     }
     if (emptyLedger(section) || section.heading === STANDING || section.heading === CITIES) continue;
+    if (section.heading === DIFFICULTY) { out.push(section.lines.map(difficultyLine).join("\n")); continue; }
     if (section.heading === POLITY) { out.push(`${LIFE_POLITY}\n`); continue; }
     if (section.heading === LEDGER) {
       const lines = section.lines.filter((line) => !LEDGER_RULES.test(line.trim()));
