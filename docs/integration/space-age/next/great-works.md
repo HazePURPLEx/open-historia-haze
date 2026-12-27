@@ -45,6 +45,8 @@ jj, 27 December, 20:17, of the first drawings: "they very cartooney". The Ring w
 | The card | `works/real/card.js` (`FROM`: from where each is seen, where its star is, `world`: the planet behind the Yard), `works/WorkPicture.jsx` |
 | On the map | `zoom/sky.js` (`drawWorks`, `TURNED`: how each is turned to him), `zoom/worksOn.js` (`worksNear` where and how large, `SHARE`, `UNDER` and `FEET` for their names) |
 
+**Added without being asked for:** the planet behind the Mother Yard on its card, so that its size can be seen. Nothing else beside the looks themselves.
+
 **To change how one looks,** open its file: the numbers at the top are its shape, in half heights (in sizes of its star for those round one). **After any change make its still picture again:** take its card at twice its size (736 by 336) and save it as webp under its key.
 
 **Speed:** in Firefox 162 with no graphics card at all, one picture of a card took 9 ms (Crown) to 107 ms (Library), and the first one 0.2 to 1.7 seconds. Somebody without a graphics card gets the still pictures by themselves. **Not checked:** a PC with a graphics card, where it should cost next to nothing.
