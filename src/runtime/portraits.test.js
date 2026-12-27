@@ -7,7 +7,6 @@ import { COUNTRIES_WITH_A_CAST, REAL_POLITICIANS, castOf, realPolitician } from 
 import { WOMEN } from "./inPower/people.js";
 import { trulyLives } from "./inPower/leaders.js";
 import { canEditLook, lookFor } from "./lookAlone.js";
-import { sceneGate } from "./sceneGate.js";
 import { BRITISH_DAYS } from "./laterBritain.js";
 import { LATER_VOTES } from "./votesLater.js";
 import { photosFrom, portraitIn } from "./personPhotos.js";
@@ -66,6 +65,6 @@ test("wherever anybody in power is met: the same press, a portrait for whoever t
   assert.equal(lookFor(world, "Mark Phillips", day).portrait, null);
   assert.deepEqual([lookFor(world, "Denise Okafor", day).ready, lookFor(world, "Denise Okafor", day).origin], [true, "United Kingdom"], "met, and nobody has written her age on her card");
   assert.equal(lookFor({ ...world, circle: { people: [{ name: "Denise Okafor", grown: "child" }] } }, "Denise Okafor", day).ready, false, "his card comes first");
-  assert.match(sceneGate(world, ["Justin Trudeau"], { date: day }).problem, /can't be in an intimate scene/); assert.match(sceneGate(world, ["Theresa May"], { date: day }).problem, /can't be in an intimate scene/);
+  assert.doesNotMatch(read("./sceneGate.js"), /inPower/, "a scene is asked for as it always was: no new check of names (his word, 2026-12-27)");
   const press = read("../Game/GameUI/editLook.jsx"); assert.doesNotMatch(press, /portrait"\}|their portrait"/);
 });

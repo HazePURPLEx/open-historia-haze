@@ -9,8 +9,8 @@ import { generationText } from "./generationLimits.js";
 export const SCENE_RULES_HEADING = "[RULES FOR INTIMACY SCENES — written by the player]";
 // (The Advisor too: "those are read by the advisor directly", HazePURPLEx, 2026-12-25 23:49.)
 export const SCENE_TASKS = Object.freeze(["sceneBeat", "sceneEnd", "advisor"]);
-// The words are bedroom.js ADULTS_ONLY, and the page shows them just as they are sent. The game looks at these itself as well, before a scene (sceneGate.js):
-export const CHECKED_TOO = "The game also checks ages, family and real people itself before a scene starts, going by your records. The rest is up to the AI.";
+// The words are bedroom.js ADULTS_ONLY, and the page shows them just as they are sent. Two of them the game looks at itself as well, before a scene:
+export const CHECKED_TOO = "The game also looks at ages and family itself before a scene starts, going by your records. The rest is up to the AI.";
 // The four that are fixed, and no more are to be ("DO NOT ADD FIXED RULES", HazePURPLEx, 2026-12-27), in short, at the top of the page of the intimacy rules. The whole of it, as the AI is given it, is bedroom.js ADULTS_ONLY.
 export const FIXED_RULES = Object.freeze([
   "Adults only. Nobody under 18, nobody whose age isn't certain, and nobody who looks or acts like a child.",
