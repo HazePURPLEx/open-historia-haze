@@ -1,0 +1,33 @@
+/*! Open Historia — asking a country to back him in space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The same few lines on a country's card on the Political map and on the Space screen: whether it backs him, what it sends, and what it takes where it
+// doesn't yet. All of it is runtime/space/age/backers.js, and none of it is told to the AI.
+import React, { useMemo } from "react";
+import { BACKS_AT, backingOf, withBacker, withoutBacker } from "../../runtime/space/age/backers.js";
+import { backedPeople, backedPrice, SENDS, wouldAdd } from "../../runtime/space/age/backing.js";
+import { daySaid } from "./spaceView.js";
+import { useSpaceSaid } from "./useSpaceSaid.js";
+import "./countries.css";
+
+const many = (value) => Math.round(value).toLocaleString("en-GB"), hundredths = (part) => Number((part * 100).toFixed(1));
+const GIVES = { people: (some) => `Up to ${many(some)} more people a month, as your colonies have room, and each fills quicker.`, works: (some) => `Ships and buildings cost ${hundredths(some)}% less.` };
+// What all who send the same bring him together.
+const ALL = { people: (world, date) => `All who send people: up to ${many(backedPeople(world, date))} a month.`, works: (world, date) => `All who send factories: ${hundredths(1 - backedPrice(world, date))}% off what you build.` };
+
+export function Backing({ world, country, player, when, said }) {
+  const { date } = when, { back, say, may } = useMemo(() => backingOf(world, country, { date, player }), [world, country, date, player]), ask = (sends) => void said.write((was) => withBacker(was, player, country, sends, when));
+  if (!back) return <>
+    <p>{may ? `Your grip there is ${say}, so it says yes. Choose what it sends.` : `It backs you once your grip there is ${BACKS_AT}. It is ${say} now.`}</p>
+    <div className="oh-backing">{Object.entries(SENDS).map(([key, one]) => <button type="button" key={key} disabled={said.busy || !may} onClick={() => ask(key)}><b>{one.name}</b><span>{GIVES[key](wouldAdd(world, key, date))}</span></button>)}</div>
+  </>;
+  const other = Object.keys(SENDS).find((key) => key !== back.sends);
+  return <>
+    <p>{back.off ? `It stopped on ${daySaid(back.off)}: your grip there is ${say}, and it takes ${BACKS_AT}. It begins again by itself once you have it back.` : `It ${SENDS[back.sends].sent}, since ${daySaid(back.since)}.`}</p>
+    {!back.off && <p>{ALL[back.sends](world, date)}</p>}
+    <div className="oh-backing-do"><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => ask(other)}>{other === "people" ? "Have its people instead" : "Have its factories instead"}</button><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withoutBacker(was, country))}>Stop</button></div>
+  </>;
+}
+// On a country's card on the Political map.
+export function BackHere({ world, country, player, date, round }) {
+  const said = useSpaceSaid({ player, date, round });
+  return <section className="oh-flat-above" aria-label="Backing you in space"><h3>Backing you in space</h3><Backing {...{ world, country, player, said }} when={{ date, round }} />{said.error && <p role="alert" className="warn">{said.error}</p>}</section>;
+}

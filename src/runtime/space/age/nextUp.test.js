@@ -10,7 +10,7 @@ import { NOVA } from "./novaWorld.js";
 import { starOf, worldsRound } from "./stars.js";
 
 const DAY = "2040-01-01", HIM = "Zed Smith", EARLY = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land"];
-const colony = (n, place, people, ...what) => ({ id: `colony-${n}`, name: `Home ${n}`, place, site: "", spot: { lng: 0, lat: 0 }, since: "2030-01-01", base: "", run: "", calling: "", own: true, people, got: 1, plots: what.map((one, at) => ({ at, what: one, since: "2029-01-01", on: "2029-06-01" })), next: [] });
+const colony = (n, place, people, ...what) => ({ id: `colony-${n}`, name: `Home ${n}`, place, site: "", spot: { lng: 0, lat: 0 }, since: "2030-01-01", base: "", calling: "", people, got: 1, plots: what.map((one, at) => ({ at, what: one, since: "2029-01-01", on: "2029-06-01" })), next: [] });
 const world = ({ money = 3e6, science = [], finds = [], space = {}, ...age } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" } },
   science: { discoveries: science.map((name) => ({ name, date: "2020-01-01" })) },

@@ -1,0 +1,69 @@
+/*! Open Historia — who governs a world, a star or a region, and what they may do by themselves © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The same on the card of a colony, a world, a star, the Sun and a region of the galaxy: `post` is whose it is (runtime/space/age/governed.js). Who can hold
+// one, what they do and what they ask first are runtime/space/age/governors.js; every size is dials.js GOVERNOR_DIALS.
+import React, { useMemo, useState } from "react";
+import { diffGameDays } from "../../runtime/gameDates.js";
+import { GOVERNOR_DIALS as DIALS } from "../../runtime/space/age/dials.js";
+import { GOALS, governorAt, holderOfPost, MODES, overIt, postOf, rankOf, ruleAt, skillsOf } from "../../runtime/space/age/governed.js";
+import { hasPost, postName, whoCanGovern, withGovernor, withRule } from "../../runtime/space/age/governors.js";
+import { moneySaid } from "./spaceView.js";
+import "./colony.css";
+import "./governor.css";
+
+const SPEND = [1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12], MORE = [1, 2, 3, 5, 10], FIRST_SHOWN = 5;
+const goodAtSaid = (key) => { const one = skillsOf().find((each) => each.key === key); return one ? `Good at ${one.name.toLowerCase()}: ${DIALS.good}% more of it` : ""; };
+const loyalSaid = (loyal) => (loyal < DIALS.unhappy ? "Unhappy" : loyal < 50 ? "Restless" : loyal < 75 ? "Loyal" : "Very loyal");
+const up = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+// Where a switch, a goal or a limit comes from, where it isn't set here.
+const fromSaid = (world, key) => `As ${postName(world, key)}`;
+
+/** `onUp(key)`: goes to the card of the post over this one. `write`: how a change is made, where it isn't `said.write` (ColonyCard.jsx). */
+export function Governor({ world, post, when, said, write = said.write, onUp = null }) {
+  const { date } = when, [open, setOpen] = useState(false), [all, setAll] = useState(false), can = useMemo(() => hasPost(world, post, date), [world, post, date]), people = useMemo(() => (open && can ? whoCanGovern(world, post, date) : []), [open, can, world, post, date]);
+  if (!can) return null;
+  const rank = rankOf(post), own = holderOfPost(world, post), mine = postOf(world, post), over = overIt(post), above = [over, over && overIt(over)].filter(Boolean).map((key) => holderOfPost(world, key)).find(Boolean), act = (change, done) => void write(change, done), name = postName(world, post);
+  const by = own || above, rule = rank === "world" ? ruleAt(world, post) : aboveRule(world, post, Boolean(by)), sets = (part, value) => act((was) => withRule(was, post, { [part]: value }, when)), served = own && !own.ai ? diffGameDays(own.since, date) : 0;
+  const pick = (id) => act((was) => withGovernor(was, post, id, when), () => setOpen(false)), shown = all ? people : people.filter((one, n) => n < FIRST_SHOWN || one.from === "local" || one.from === "robots");
+  return <article className="oh-governor">
+    <small>Who governs {name}</small>
+    {own ? <>
+      <h3>{own.ai ? "An AI" : <span data-no-translate="">{own.name}</span>}</h3>
+      {own.ai ? <p>{`Steady, and never unhappy. It takes ${DIALS.aiPower}% more power, and people have ${DIALS.aiFewer}% fewer children.`}</p> : <>
+        <p>{goodAtSaid(own.good)}.{own.keen ? " Wants to rise." : ""}</p>
+        <div className="oh-space-line"><span>{loyalSaid(own.loyal)}</span><b className="oh-governor-loyal" data-low={own.loyal < DIALS.unhappy ? "" : undefined} role="img" aria-label={`Loyalty ${Math.round(own.loyal)} of 100`}><i style={{ width: `${own.loyal}%` }} /></b></div>
+        <div className="oh-space-line"><span>Paid</span><b>{moneySaid(DIALS.pay[rank])} a month</b></div>
+        {onUp && over && served >= DIALS.served && !holderOfPost(world, over) && <button type="button" className="oh-win-quiet" onClick={() => onUp(over)}>{`Promote them to govern ${postName(world, over)}`}</button>}
+      </>}
+    </> : above ? <p>{above.ai ? "An AI" : <span data-no-translate="">{above.name}</span>}{`, who governs ${postName(world, above.key)}, looks after it as well.`}</p> : <p>Nobody yet, so nothing is done here unless you do it.</p>}
+    <button type="button" className={own ? "oh-win-quiet" : "oh-space-go"} data-quiet={own ? undefined : ""} aria-expanded={open} onClick={() => setOpen(!open)}>{own ? "Choose somebody else" : "Choose a governor"}</button>
+    {open && <div className="oh-colony-list">
+      {shown.filter(({ id }) => id !== own?.run).map((one) => <button type="button" className="oh-win-row" key={one.id} disabled={said.busy} onClick={() => pick(one.id)}><span>{one.from === "robots" ? "An AI" : <b data-no-translate="">{one.name}</b>}<i>{one.from === "robots" ? "Steady, but takes more power" : one.from === "post" ? `Governs ${postName(world, one.at)} now, and leaves it empty` : one.from === "local" ? "Grew up there" : one.at ? `Governs ${postName(world, one.at)} now` : "Somebody you know"}</i></span><em>{one.good ? skillsOf().find(({ key }) => key === one.good)?.name : ""}{one.keen ? ", wants to rise" : ""}</em></button>)}
+      {!all && shown.length < people.length && <button type="button" className="oh-win-quiet" onClick={() => setAll(true)}>{`Show ${people.length - shown.length} more`}</button>}
+      {own && <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => pick("")}>Nobody</button>}
+      {rank !== "world" && !people.some(({ from }) => from === "post") && <p className="oh-space-under">Whoever has governed a world of it for a year can be promoted to it.</p>}
+    </div>}
+    {by && <>
+      <div className="oh-colony-kinds oh-governor-modes" role="group" aria-label="What they do by themselves">{MODES.map((one) => <button type="button" key={one.key} disabled={said.busy} aria-pressed={rule.mode === one.key} onClick={() => sets("mode", mine.mode === one.key && above && above !== own ? null : one.key)}><b>{one.name}</b></button>)}</div>
+      <p className="oh-space-under">{MODES.find(({ key }) => key === rule.mode).says}{rule.mode !== "hand" ? " You are always asked before a world is made green or a new star is settled." : ""}{rule.at.mode && rule.at.mode !== post ? ` ${fromSaid(world, rule.at.mode)}.` : ""}</p>
+      {rule.mode !== "hand" && <>
+        <label className="oh-space-line"><span>Working towards</span><select value={rule.goal} disabled={said.busy} onChange={(event) => sets("goal", event.target.value)}>{GOALS.map((one) => <option key={one.key} value={one.key}>{one.name}</option>)}</select></label>
+        <label className="oh-space-line"><span>Spends at most</span><select value={rule.spend ?? ""} disabled={said.busy} onChange={(event) => sets("spend", event.target.value === "" ? null : Number(event.target.value))}><option value="">No limit</option><option value="0">Nothing</option>{[...new Set([...SPEND, ...(rule.spend ? [rule.spend] : [])])].sort((a, b) => a - b).map((one) => <option key={one} value={one}>{`${moneySaid(one)} a month`}</option>)}</select></label>
+        <label className="oh-space-line"><span>New colonies</span><select value={rule.more ?? ""} disabled={said.busy} onChange={(event) => sets("more", event.target.value === "" ? null : Number(event.target.value))}><option value="">As there is room</option><option value="0">None</option>{[...new Set([...MORE, ...(rule.more ? [rule.more] : [])])].sort((a, b) => a - b).map((one) => <option key={one} value={one}>{`Up to ${one} more`}</option>)}</select></label>
+        {["goal", "spend", "more"].some((part) => rule.at[part] && rule.at[part] !== post) && <p className="oh-space-under">{up(`${postName(world, ["goal", "spend", "more"].map((part) => rule.at[part]).find((key) => key && key !== post))} is set so, and this follows it until you choose here.`)}</p>}
+        {rule.at.spend && postOf(world, rule.at.spend).spent > 0 && <p className="oh-space-under">{`${moneySaid(postOf(world, rule.at.spend).spent)} of it is spent this month.`}</p>}
+      </>}
+    </>}
+    {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+  </article>;
+}
+// The same as ruleAt for a star or a region: what is set on it, or over it.
+const aboveRule = (world, post, run) => {
+  const chain = [post, overIt(post)].filter(Boolean), at = {}, of = (part, none) => { at[part] = chain.find((key) => postOf(world, key)[part] !== undefined) || ""; return at[part] ? postOf(world, at[part])[part] : none; };
+  return { mode: run ? of("mode", "help") : "hand", goal: of("goal", ""), spend: of("spend", null), more: of("more", null), at };
+};
+/** One line for a card that only has to say it: "Mia Reed builds here too". Nothing where he does it all himself. */
+export function GovernedLine({ world, place }) {
+  const rule = ruleAt(world, place), by = rule.mode !== "hand" && governorAt(world, place); if (!by) return null;
+  return <p className="oh-space-under">{by.ai ? "Your AI" : <span data-no-translate="">{by.name}</span>}{rule.mode === "auto" ? " chooses and builds on the first of each month, out of your money. You can still build here too." : " builds the small things on the first of each month, and asks you before anything big. You can still build here too."}</p>;
+}
+export const whoGoes = (post) => (rankOf(post) === "sector" ? { level: 4, region: Number(post.slice(1)) } : rankOf(post) === "star" ? { star: post.slice(2) } : { place: post });
