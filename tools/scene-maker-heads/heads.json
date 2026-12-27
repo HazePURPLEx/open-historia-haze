@@ -15,5 +15,6 @@
   "woman-55-white-1": {"name": "Vivian", "who": "her", "nostrils": [0.0337, 0.2379, 0.32], "sides": 0.05, "smooth": [[0.7, 0.55, -0.6, 3.2, 3.3, 4.6]], "flat": [[0.3, -0.95, 2.2, 2.0, -0.17, 5], [1.45, -0.42, 1.5, 2.4, 0.3, 4], [0.3, 0.25, 1.6, 2.5, 0.98, 5]], "tint": {"iris": [1.3, 1.35, 1.35], "lips": [1.1, 1.12, 1.12]}, "shadow": 1},
   "woman-28-latina-1": {"name": "Elena", "who": "her", "shadow": 0.6, "tint": {"iris": [2.5, 1.95, 1.45], "lips": [1.2, 1.24, 1.2]}, "makeup": {"eyes": 0.55, "brows": 0.3, "cheeks": 0.6}},
   "woman-25-black-1": {"name": "Imani", "who": "her", "slim": 0.86, "shaved": 0, "nostrils": [0.032, 0.2694, 0.2], "sides": 0.1, "shadow": 0.4},
-  "woman-27-middle-eastern-1": {"name": "Dalia", "who": "her", "soft": 1, "ears": 10, "nostrils": [0.0325, 0.2403, 0.32], "sides": 0.05, "smooth": [[-0.45, -1.8, 2.5, 0.45, -1.15, 6]], "shadow": 0.8, "tint": {"iris": [1.15, 1.3, 1.3], "lips": [1.25, 1.5, 1.52]}}
+  "woman-27-middle-eastern-1": {"name": "Dalia", "who": "her", "soft": 1, "ears": 10, "nostrils": [0.0325, 0.2403, 0.32], "sides": 0.05, "smooth": [[-0.45, -1.8, 2.5, 0.45, -1.15, 6]], "shadow": 0.8, "tint": {"iris": [1.15, 1.3, 1.3], "lips": [1.25, 1.5, 1.52]}},
+  "woman-50-black-1": {"name": "Estelle", "who": "her", "soft": 1, "shaved": 0, "slopes": 1, "mouth": [0.099, 0.0646], "nostrils": [0.0309, 0.1851, 0.25], "sides": 0.1, "lined": 1.7, "tint": {"lips": [0.93, 1, 1.06]}}
 }
