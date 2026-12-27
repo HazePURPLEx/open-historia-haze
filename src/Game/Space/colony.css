@@ -1,18 +1,12 @@
-/*! Open Historia — a colony's page. AGPL-3.0-or-later. */
-/* The ground fills it; the card at the right is the Space screen's own (space.css). */
-.oh-colony-ground { bottom: 0; left: 0; position: absolute; right: 25.5rem; top: 0; }
-.oh-colony > header { background: rgba(15, 19, 24, .86); border-radius: 14px; left: 1rem; padding: .55rem 1.1rem .65rem .7rem; top: 1rem; }
-.oh-colony > header h2 { text-shadow: none; }
-.oh-colony > header p { margin-left: 2.9rem; text-shadow: none; }
-.oh-colony-far { background: rgba(15, 19, 24, .82); border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; bottom: 1rem; color: var(--ink); cursor: pointer; font: 600 .86rem Figtree, system-ui, sans-serif; min-height: 2.3rem; padding: .3rem 1rem; position: absolute; right: 26.5rem; }
-.oh-colony-far:hover { background: rgba(35, 41, 48, .92); }
+/*! Open Historia — a colony's card. AGPL-3.0-or-later. */
+/* Beside the ground on the one map (space.css has the card itself). */
 .oh-colony-tabs { display: flex; gap: .4rem; margin: 0 0 .5rem; padding-right: 3rem; }
 .oh-colony-tabs button { background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: var(--soft); cursor: pointer; font-family: inherit; font-size: .92rem; font-weight: 700; min-height: 2.3rem; padding: .2rem 1rem; }
 .oh-colony-tabs button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); color: var(--ink); }
-.oh-colony aside .oh-colony-sums { padding: .5rem 0; }
+.oh-space .oh-colony .oh-colony-sums { padding: .5rem 0; }
 .oh-colony-sums .oh-space-line { min-height: 1.8rem; }
-.oh-colony aside article { padding: .7rem 0; }
-.oh-colony aside h3 { margin-top: .5rem; }
+.oh-space .oh-colony article { padding: .7rem 0; }
+.oh-space .oh-colony h3 { margin-top: .5rem; }
 .oh-colony-first { color: #f0cd8b !important; font-weight: 600; margin: .2rem 0 0 !important; }
 .oh-colony-kinds { display: grid; gap: .4rem; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: .6rem 0; }
 .oh-colony-kinds button { background: rgba(244, 241, 234, .04); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); cursor: pointer; display: grid; font: inherit; gap: .05rem; padding: .45rem .6rem .5rem; text-align: left; }
@@ -25,7 +19,6 @@
 .oh-colony-gain li { border-left: 2px solid var(--gold); margin: 0; padding-left: .7rem; }
 .oh-colony-gain li[data-why] { border-color: #7f9c6a; color: var(--soft); }
 article > .oh-colony-who { display: block; margin-top: .4rem; }
-.oh-colony aside .oh-colony-for { display: block; margin-top: .9rem; }
+.oh-space .oh-colony .oh-colony-for { display: block; margin-top: .9rem; }
 .oh-colony-list { margin-top: .9rem; }
-.oh-colony aside .oh-win-row[aria-pressed=true] > span { color: var(--gold); font-weight: 700; }
-@media (max-width: 760px) { .oh-colony-ground { bottom: 54%; right: 0; } .oh-colony-far { bottom: calc(54% + .6rem); right: .8rem; } }
+.oh-space aside .oh-win-row[aria-pressed=true] > span { color: var(--gold); font-weight: 700; }
