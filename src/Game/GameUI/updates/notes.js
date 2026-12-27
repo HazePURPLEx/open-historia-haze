@@ -134,11 +134,11 @@ const NEW_UPDATES = [
         theme: "spaceAge",
         scene: "earth",
         title: "New on Earth",
-        lead: "Thirty things to find without leaving the ground, in medicine, energy, machines, food and land, and materials.",
+        lead: "Thirty things to find without leaving the ground, and maps of the Earth that feed what you do above it.",
         sections: [
           { heading: "On the Science screen", icon: "gear", items: ["Open Science and press New on Earth. All five lines can work at once, beside everything you have in space.", "Each one moves something you already have, from how fast you heal to what your homes bring in."] },
           { heading: "Stay the age you are", icon: "heart", items: ["Find No More Ageing and you can stop growing older, and give the same to people you know.", "It is only for people who are 21 or older by what is written on their card."] },
-          { heading: "Give it away", icon: "star", items: ["Give a country anything you've found. It lives better by it, and comes to need you."] },
+          { heading: "Your maps work for space", icon: "map", items: ["Political, the Atlas and the Net each say at the top what they can do for you in space.", "Build a port on the Atlas and your Freighters land there. Launch from near the equator and it costs less.", "With a satellite of yours up, a break-in on the Net takes half the days."] },
         ],
         button: "Get to work",
       },
@@ -162,7 +162,6 @@ const NEW_UPDATES = [
         sections: [
           { heading: "Go yourself", icon: "heart", items: ["Open Space, go to a world and press Go there yourself. Choose who comes and how long you stay.", "Your plans, dates and calls go on up there, and nobody on Earth can arrest you."] },
           { heading: "Something every month", icon: "book", items: ["Your colonies write home, post on Rostra, and now and then leave something for you to decide.", "About once a year there's a surprise: a storm, a failed harvest, or a find two colonies both want. You hear of a storm a month before.", "The biggest thing in a skip comes first, with a picture. Press it and you are there."] },
-          { heading: "Where your rockets leave from", icon: "map", items: ["The nearer the equator, the less a launch costs. When you buy land, the map says what a rocket would save from there."] },
         ],
         button: "Pack a bag",
       },

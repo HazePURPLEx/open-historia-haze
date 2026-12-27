@@ -8,6 +8,8 @@ import { neverMet } from "../../circle.js";
 import { partsOf } from "../../hisPart.js";
 import { gripOf, gripsWorth } from "../../grip.js";
 import { lifeOnMap } from "../../lifeOnMap.js";
+import { portOf } from "../../space/age/port.js";
+import { siteOf } from "../../space/program.js";
 import { CITIES } from "../../turf/areas.js";
 import { cityGround } from "../../turf/ground.js";
 import { provinceOfBranch } from "../../ventureAbroad.js";
@@ -18,9 +20,9 @@ import { provincesOf, tableProvince } from "../provinces.js";
 import { followingsOf } from "./faith.js";
 import { robotsWhere } from "./robots.js";
 
-const OPEN = Object.freeze({ home: "properties", vehicle: "possessions", business: "business", study: "study", job: "study", robot: "robots", faith: "household", circle: "circle", friend: "circle", agent: "circle", people: "circle", seat: "power", movement: "power", turf: "power" });
+const OPEN = Object.freeze({ home: "properties", vehicle: "possessions", business: "business", study: "study", job: "study", robot: "robots", faith: "household", circle: "circle", friend: "circle", agent: "circle", people: "circle", seat: "power", movement: "power", turf: "power", launch: "space", port: "space" });
 // What counts most first: how the rows stand on a card.
-const ORDER = Object.freeze(["army", "turf", "seat", "movement", "home", "business", "robot", "faith", "circle", "friend", "agent", "people", "job", "study", "vehicle"]);
+const ORDER = Object.freeze(["army", "turf", "seat", "movement", "port", "launch", "home", "business", "robot", "faith", "circle", "friend", "agent", "people", "job", "study", "vehicle"]);
 const NAMED = 3; // of his boroughs, by name in their row
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -37,6 +39,10 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
   // (The people of his story are on the circle from the first day: none is his until he has met them, or a card would give them away.)
   const strangers = new Set((world?.circle?.people || []).filter(neverMet).map((one) => clean(one.name).toLowerCase()));
   for (const thing of things) if (!(OPEN[thing.kind] === "circle" && strangers.has(clean(thing.name).toLowerCase()))) put(thing, { kind: thing.kind, name: thing.name, say: thing.detail });
+  // Where his own rockets leave from, and where goods from space land.
+  const site = siteOf(world), port = portOf(world);
+  if (site?.own) put(site, { kind: "launch", name: site.name, say: "Your launch site" });
+  if (port) put(port, { kind: "port", name: port.name, say: "Your port for space" });
   // What he has sent to a war is in the biggest province of the country it is beside (hisPart.js), and nowhere else.
   const sent = partsOf(world).filter((one) => one.force && !one.coming);
   for (const one of sent) {
@@ -92,7 +98,7 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
 };
 
 // How much of him is in a place, 0 to 100, for the colour of it: a home and a business weigh most, and more of a kind weighs less.
-const WEIGHS = Object.freeze({ army: 60, seat: 20, turf: 15, movement: 15, home: 20, business: 25, robot: 12, faith: 15, circle: 10, friend: 6, agent: 10, people: 4, job: 8, study: 5, vehicle: 3 });
+const WEIGHS = Object.freeze({ army: 60, seat: 20, turf: 15, movement: 15, home: 20, business: 25, port: 20, launch: 15, robot: 12, faith: 15, circle: 10, friend: 6, agent: 10, people: 4, job: 8, study: 5, vehicle: 3 });
 export const holdOf = (rows) => {
   const kinds = {};
   for (const row of rows || []) kinds[row.kind] = (kinds[row.kind] || 0) + (["robot", "faith", "movement"].includes(row.kind) ? Math.log10(1 + row.count) : row.kind === "turf" ? row.held : 1);

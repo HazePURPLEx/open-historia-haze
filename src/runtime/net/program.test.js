@@ -8,7 +8,7 @@ import { recordChangeFor, undoRecordChange, withRecordChange } from "../recordCh
 import { backTo, withMoment } from "../rewind.js";
 import { normalizeNet } from "./kept.js";
 import { CAUGHT, DATA_CENTRE, NOTICE, STRENGTH, SYSTEMS } from "./numbers.js";
-import { daysFor, defenceOf, netStop, noticeFor, serversOf, settleNet, siphonsAdd, strengthOf, withAisOnNet, withAnswer, withBreakIn, withSite, withUse } from "./program.js";
+import { daysFor, defenceOf, netStop, noticeFor, ordinaryDays, seesFromAbove, serversOf, settleNet, siphonsAdd, strengthOf, withAisOnNet, withAnswer, withBreakIn, withSite, withUse } from "./program.js";
 import { netView } from "./view.js";
 
 const HIM = "Zed Smith", DAY = "2017-07-15", when = { date: DAY };
@@ -235,6 +235,16 @@ test("the big spy countries are better guarded from the start, by whatever name,
   assert.deepEqual([daysFor(world, "France"), daysFor(world, "Russia"), daysFor(world, "United States")], [3, 6, 7]);
   assert.ok(all("United States") < NOTICE.most, "all six at once doesn't have him caught by itself, on a strong network");
   assert.equal(defenceOf({ ...world, intelligence: { Russia: 30 } }, "Russia"), 30);
+});
+
+test("a satellite of his, whatever it is for, halves the days of every break-in, and nothing else of one", () => {
+  const world = ready(), up = (over = {}) => ({ ...world, hisSpace: { craft: [{ id: "craft-1", name: "One", kind: "satellites", job: "weather", count: 1, to: "orbit", engine: "rocket", left: "2015-01-01", due: "2015-01-01", ...over }] } }), sees = up();
+  assert.equal(seesFromAbove(world), false); assert.equal(seesFromAbove(sees), true);
+  assert.deepEqual(["United States", "Russia", "France"].map((name) => daysFor(sees, name)), [4, 3, 2]);
+  assert.deepEqual([daysFor(world, "United States", [], true), daysFor(sees, "United States", [], false), ordinaryDays(sees)], [4, 7, 2]);
+  assert.equal(noticeFor(sees, "United States", "breakIn", 6), noticeFor(world, "United States", "breakIn", 6));
+  const into = (from) => ok(withBreakIn(from, { country: "United States", systems: ["cameras"] }, { date: DAY, player: HIM })).net.countries[0].coming[0].done;
+  assert.equal(diffGameDays(into(sees), into(world)), 3);
 });
 
 test("a country he leads never catches him, and one that had stops looking; once somebody else leads it, it can again", () => {

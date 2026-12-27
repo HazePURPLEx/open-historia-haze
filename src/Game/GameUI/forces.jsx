@@ -66,6 +66,7 @@ const MODE_HINT = {
   "structure-place": "Click the map where this structure really is",
   "property-place": "Click the map where you want it, land or sea",
   "property-buy": "Click the map to buy it there, land or sea",
+  "port-place": "Click where you want your port, on land",
 };
 // The same instruction where there is no mouse to click with.
 const TOUCH_MODE_HINT = {
@@ -74,6 +75,7 @@ const TOUCH_MODE_HINT = {
   "structure-place": "Tap the map where this structure really is",
   "property-place": "Tap the map where you want it, land or sea",
   "property-buy": "Tap the map to buy it there, land or sea",
+  "port-place": "Tap where you want your port, on land",
 };
 
 const STATUS_LABEL = {

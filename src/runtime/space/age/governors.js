@@ -17,12 +17,12 @@ import { placeName, placeSaid } from "../places.js";
 import { pay } from "../program.js";
 import { flying } from "./aloft.js";
 import { chooses, colonyBy, leftOf, mostFor, priceOfDistrict, withColony, withCostSpent } from "./colony.js";
-import { GOVERNOR_DIALS as DIALS } from "./dials.js";
+import { FACTION_DIALS, GOVERNOR_DIALS as DIALS } from "./dials.js";
 import { districtOf } from "./districts.js";
 import { coverAt, daysBetween, flowsAt, routesOf, starAt, storeAt, withRoute } from "./economy.js";
 import { fleetNamed, fleetsOf, withOrder } from "./fleets.js";
 import { regionName } from "./galaxy.js";
-import { giftsOfPerson, governorAt, holderOfPost, MODES, GOALS, overIt, postOf, postsOf, rankOf, ruleAt, sectorPost, starPost, withPost, withPosts } from "./governed.js";
+import { giftsOfPerson, governorAt, holderOfPost, MODES, GOALS, overIt, postOf, postsOf, quietSince, rankOf, ruleAt, sectorPost, starPost, withPost, withPosts } from "./governed.js";
 import { BAR_TECHS, canGreen, worldTech } from "./green.js";
 import { knows } from "./knows.js";
 import { landSaid } from "./lands.js";
@@ -36,8 +36,9 @@ import { coloniesOf } from "./standing.js";
 import { regionOfStar, starNamed, starOf, STARS, worldsRound } from "./stars.js";
 import { heldBack, leftWith } from "./theirs.js";
 import { choicesIn, pickOf } from "./waits.js";
+import { heIsOn } from "./whereHe.js";
 
-const month1 = (date) => `${date.slice(0, -2)}01`, nextMonth = (from) => month1(addGameDays(month1(from), 32));
+const QUIET = FACTION_DIALS.governor, month1 = (date) => `${date.slice(0, -2)}01`, nextMonth = (from) => month1(addGameDays(month1(from), 32));
 const money = (value) => (value >= 1e9 ? `£${Number((value / 1e9).toPrecision(2))}bn` : value >= 1e6 ? `£${Number((value / 1e6).toPrecision(2))}m` : `£${Math.round(Number(value.toPrecision(2))).toLocaleString("en-GB")}`);
 const holdsOf = (world, player) => { const holds = fortuneOf(world, player); return Number.isFinite(holds) && holds !== null ? Math.max(0, holds) : Infinity; };
 
@@ -64,7 +65,7 @@ export const whoCanGovern = (world, key, date) => {
   const locals = rank === "world" ? localsOf(world, key, date).filter(({ id }) => !at.has(id)).map(({ id, who }) => ({ id, name: who.name, good: who.good, keen: Boolean(who.keen), from: "local", at: "" })) : [];
   return [...ups, ...known, ...locals, { id: "robots", name: "", good: "", keen: false, from: "robots", at: "" }];
 };
-const HELD = Object.freeze({ run: null, since: null, who: null, loyal: null });
+const HELD = Object.freeze({ run: null, since: null, who: null, loyal: null, seen: null, gift: null });
 const seated = (id, who, date, loyal) => ({ ...HELD, run: id, since: date, ...(who ? { who } : {}), ...(id === "robots" ? {} : { loyal }) });
 /** Gives a post to somebody, or with "" to nobody. One who held another leaves it, and is the more loyal for being promoted. { world } or { world, problem }. */
 export const withGovernor = (world, key, id, when) => {
@@ -163,20 +164,37 @@ export const wishesOn = (world, player, date) => {
 };
 /** His answer to one: { world } or { world, problem }. */
 export const withWish = (world, player, one, yes, when) => {
-  if (yes) return WISHES[one.what]?.yes(world, player, one, when) || { world, problem: "That is no longer needed." };
+  if (yes) { const done = WISHES[one.what]?.yes(world, player, one, when) || { world, problem: "That is no longer needed." }, by = !done.problem && governorAt(done.world, one.about); return by && !by.ai && rankOf(by.key) === "sector" ? { ...done, world: withPost(done.world, by.key, () => ({ seen: when.date }), when.date) } : done; }
   const by = governorAt(world, one.about); return { world: by && !by.ai ? withPost(world, by.key, ({ loyal }) => ({ loyal: Math.max(0, loyal - DIALS.refused) }), when.date) : world };
 };
+
+// --- A present ------------------------------------------------------------------------------------------------------------------------------------------------
+// Whoever governs a sector and hears nothing from him for years turns to those they govern (factions.js). A visit, a yes to what they ask and a present are all that takes.
+/** What one costs: { costs, from } where he can give another only from a day on; null where nobody but an AI governs it. */
+export const presentFor = (world, key, date) => { const { run, gift = "" } = postOf(world, key); return !run || run === "robots" || rankOf(key) !== "sector" || !hasPost(world, key, date) ? null : { costs: DIALS.pay.sector * QUIET.pay, from: gift && diffGameDays(gift, date) < QUIET.every ? addGameDays(gift, QUIET.every) : "" }; };
+/** Loyalty for something they had of him on a day. */
+export const withThanks = (world, key, date, more = {}) => (postOf(world, key).loyal === undefined ? world : withPost(world, key, ({ loyal }) => ({ loyal: Math.min(100, loyal + QUIET.thanks), seen: date, ...more }), date));
+export const withPresent = (world, player, key, when) => {
+  const one = presentFor(world, key, when.date); if (!one || one.from) return { world, problem: one ? "They had a present of you not long ago." : "Nobody you know governs it." };
+  const paid = pay(world, player, one.costs, `A present for ${holderOfPost(world, key).name}, who governs ${postName(world, key)}`, when.date);
+  return paid.problem ? { world, problem: paid.problem } : { world: withThanks(paid.world, key, when.date, { gift: when.date }) };
+};
+/** Whether whoever governs a sector has had nothing of him for so long that they mind. */
+export const feelsForgotten = (world, key, date) => { const row = postOf(world, key); return Boolean(row.run) && row.run !== "robots" && rankOf(key) === "sector" && !leftWith(world, key) && diffGameDays(quietSince(row), date) >= QUIET.quiet; };
+// (Him there: on a world of that region, or anywhere in it.)
+const isIn = (world, key, day) => { const place = heIsOn(world, day); return Boolean(starOf(place)) && sectorPost(regionOfStar(starOf(place))) === key; };
 
 // --- Their month (parts.js) ----------------------------------------------------------------------------------------------------------------------------------------------------
 // One new colony is off the limit he set, and its price off the month's.
 const startedOne = (world, place, cost, day) => { const { at } = ruleAt(world, place), next = withCostSpent(world, at.spend, cost, day); return at.more ? withPost(next, at.more, ({ more }) => ({ more: Math.max(0, more - 1) }), day) : next; };
-// Loyal or not, by the month: who goes hungry there, and how long somebody keen has been kept where they are.
+// Loyal or not, by the month: who goes hungry there, how long somebody keen has been kept where they are, and how long whoever governs a sector has heard nothing from him.
 const moods = (world, day) => {
   const hungry = new Set(coloniesOf(world, day).filter((one) => one.hungry).map((one) => governorAt(world, one.place)?.key)), change = {};
   for (const { key, run, since, loyal } of postsOf(world)) {
     if (!run || run === "robots") continue;
-    const kept = rankOf(key) !== "sector" && holderOfPost(world, key).keen && diffGameDays(since, day) >= DIALS.years * 365, worse = (hungry.has(key) ? DIALS.hungry : 0) + (kept ? DIALS.keen : 0), next = worse ? Math.max(0, loyal - worse) : loyal < DIALS.most ? Math.min(DIALS.most, loyal + DIALS.well) : loyal;
+    const kept = rankOf(key) !== "sector" && holderOfPost(world, key).keen && diffGameDays(since, day) >= DIALS.years * 365, worse = (hungry.has(key) ? DIALS.hungry : 0) + (kept ? DIALS.keen : 0) + (feelsForgotten(world, key, day) ? QUIET.loses : 0), next = worse ? Math.max(0, loyal - worse) : loyal < DIALS.most ? Math.min(DIALS.most, loyal + DIALS.well) : loyal;
     if (next !== loyal) change[key] = { loyal: next };
+    if (rankOf(key) === "sector" && isIn(world, key, day)) change[key] = { ...change[key], seen: day };
   }
   return change;
 };
@@ -245,6 +263,7 @@ export const GOVERNORS = Object.freeze({
       if (a.goal !== b.goal) said.push(`${cap(name(key))} works towards: ${(GOALS.find((one) => one.key === (b.goal || "")) || GOALS[0]).name.toLowerCase()}`);
       if (a.spend !== b.spend) said.push(b.spend === undefined ? `${cap(name(key))}: no limit on spending` : `${cap(name(key))}: up to ${money(b.spend)} a month`);
       if ((a.more ?? null) === null ? b.more !== undefined : b.more === undefined || b.more > a.more) said.push(b.more === undefined ? `${cap(name(key))}: as many new colonies as there is room for` : `${cap(name(key))}: up to ${b.more} new colonies`);
+      if (b.gift && a.gift !== b.gift) said.push(`A present for whoever governs ${name(key)}`);
       if (!a.green && b.green) said.push(`${cap(name(key))} is to be made green`);
       if ((b.may || 0) > (a.may || 0)) said.push(`${cap(name(key))}: up to ${money(b.may)} at a time without asking`);
     }

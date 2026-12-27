@@ -11,5 +11,6 @@ test("a press on a thing on the map opens that thing, not the whole of You", () 
   assert.equal(pageOfThing({ kind: "business", id: "v-3", name: "Marsh Lyon", venture: true }).one, "venture:v-3");
   assert.equal(pageOfThing({ kind: "robot", look: "robots", name: "Working robots" }).tab, "robots");
   assert.equal(pageOfThing({ kind: "structure", id: "m-1", name: "The dam" }), null);
+  for (const kind of ["launch", "port"]) assert.deepEqual(pageOfThing({ kind, name: "Kourou" }), { place: "orbit" });
   assert.deepEqual(pageOfThing({ kind: "friend", name: "Harriet Penrose" }), { person: "Harriet Penrose" });
 });
