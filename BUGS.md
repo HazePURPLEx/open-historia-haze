@@ -46,7 +46,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 
 **Still open on 26 December, 16:00; everything else below is fixed or closed.**
 - **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-140, B-402, B-419, B-441 (for others than himself), B-476. **Answered by Claude C, to build:** B-186, B-196.
-- **Looks:** B-515 and B-516, small. **Scenes:** B-330 is better, not cured; B-518 and B-519, found by reading.
+- **Looks:** B-517, and B-515, B-516 and B-518, small. **Scenes:** B-330 is better, not cured; B-518 and B-519, found by reading.
 - **Better, not cured:** B-305, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
 - **Before it goes to other players:** B-468 (slow as textures load, most likely Firefox alone). **Not to be started:** B-63. **Never tried by us:** B-141.
 
@@ -1152,6 +1152,14 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-519 · P3 · The way a scene was to begin is lost when an age is asked
 - **Where:** `startScene` in `src/Game/GameUI/advisor.jsx`: refused by the gate, it opens the form again with the names, the place and the plan, without `opener`.
 - **State:** open. Read in the code, not played. Found by the scenes thread, 27 Dec.
+
+### B-517 · P2 · Sitting, one sees through him between the hem of a loose top and his jeans
+- **How:** built game, `try/editor` `33dc09d1b`: a scene, his T-shirt, hoodie, polo or shirt with sleeves rolled, jeans, Pose, Sitting, view Front. Between his hands, under the hem, the cushion behind him and the inside of the top's back show. The smart shirts, tucked in, don't. Whether it was so before the loose clothes: not checked.
+- **State:** open, with the loose clothes thread. Alpha, 27 Dec 01:54.
+
+### B-518 · P3 · Three small faults of the second group of loose clothes
+- A loose top's edge is uneven beside the sarong's knot (there before); a skirt's waistband is a little wavy on a heavy build; his dress shirt gathers in one rather even fold at the back.
+- **State:** open. Claude F, 27 Dec.
 
 ### B-516 · P3 · Sitting in a skirt or dress, one sees the sofa between her knees, through her
 - **How:** built game, `try/editor` `958715398`: a scene, Clothes, Pencil skirt or Summer dress, then Pose, Sitting, view Front. Under the hem, between the knees, the cushion behind her shows where the back of the skirt or her thighs should be. The version before the loose clothes (`df307ef72`) shows it too.
