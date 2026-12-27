@@ -50,7 +50,7 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
     const size = r < 5 ? Math.max(1, Math.round(r * 2) / 2) : Math.round(r), turn = Math.round((((spin % 1) + 1) % 1) * (size < 20 ? 60 : 900)), light = sun.map((one) => Math.round(one * 14) / 14), id = `${key}:${size}:${turn}:${light.join()}`, slot = `${key}:${size}`;
     const had = balls.get(slot);
     if (had?.id === id) return had;
-    const made = ballOf(size * ratio > 26 ? fineOf(key) : smallOf(key).small, size * ratio, { sun: light, spin: turn / (size < 20 ? 60 : 900), lean: LEAN[key] || 0, air: AIR[key] || null }, had?.data);
+    const made = ballOf(size * ratio > 26 ? fineOf(key) : smallOf(key).small, size * ratio, { sun: light, spin: turn / (size < 20 ? 60 : 900), lean: LEAN[key] || 0, air: skins.get(key)?.rim ?? AIR[key] ?? null }, had?.data);
     const picture = had && had.canvas.width === made.size ? had.canvas : sheet(made.size, made.size); picture.getContext("2d").putImageData(new ImageData(made.data, made.size, made.size), 0, 0);
     const kept = { id, canvas: picture, data: made.data, size: made.size / ratio };
     if (balls.size > 48) balls.delete(balls.keys().next().value);
@@ -280,7 +280,8 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
     // The days since he last looked, gone through again as it opens: everything goes to where it is now.
     lapse: (days) => { if (still() || !(days > 0)) return; lapse = { at: clock, ms: 1900, days, back: days }; again(); },
     land: (fine, small) => { land = fine ? { fine, small } : false; skins.delete("earth"); for (const at of [...balls.keys()]) if (at.startsWith("earth:")) balls.delete(at); again(); },
-    wear: (key, skin) => { smallOf(key); skins.set(key, { ...skins.get(key), fine: skin, begun: null }); for (let n = making.length - 1; n >= 0; n -= 1) if (making[n].begun?.key === key) making.splice(n, 1); for (const at of [...balls.keys()]) if (at.startsWith(`${key}:`)) balls.delete(at); again(); },
+    // (A skin of its own for one: the pictures of the Moon and Mars, or a world as green as it is, with the colour of its rim.)
+    wear: (key, skin, { rim = null, small = null } = {}) => { smallOf(key); skins.set(key, { ...skins.get(key), fine: skin, begun: null, rim, ...(small ? { small } : {}) }); for (let n = making.length - 1; n >= 0; n -= 1) if (making[n].begun?.key === key) making.splice(n, 1); for (const at of [...balls.keys()]) if (at.startsWith(`${key}:`)) balls.delete(at); again(); },
     resize: (w, h, r) => { width = w; height = h; ratio = r; canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); balls.clear(); again(); },
     // The maker of ships' pictures (ships/pictures.js), once it is there.
     fly: (maker) => { ships = maker; again(); },

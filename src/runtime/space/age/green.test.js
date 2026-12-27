@@ -2,9 +2,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
-import { settleSpace, spaceMoved } from "../program.js";
+import { monthOn, settleSpace, spaceMoved } from "../program.js";
 import { colonyBy, plotsOf, priceOfDistrict, roomOf } from "./colony.js";
 import { barsAfter, barsOf, BAR_TECHS, daysUntil, greenOn, lacksOf, paceOf, stageOfWorld, START, withSeaName, WORLD_STAGES } from "./green.js";
+import { fuelShare } from "./fleets.js";
 import { ageOf } from "./record.js";
 
 const HIM = "Zed Smith", DAY = "2040-01-01", json = (value) => JSON.parse(JSON.stringify(value));
@@ -72,4 +73,10 @@ test("he names the sea once there is one, and it is told in the history of chang
 test("what the page says of the next stage is the day it comes", () => {
   const start = world({ bars: [30, 50, 30, 0] }), seen = greenOn(start, "mars", DAY), done = run(start, DAY, addGameDays(seen.on, 1), 5000);
   assert.equal(seen.next.key, "rain"); assert.equal(done.told.find((row) => row.stage === "rain")?.on, seen.on); assert.equal(greenOn(done.world, "mars", seen.on).first.rain, seen.on);
+});
+
+test("a fleet costs less to run where a colony at either end of its order has Water, up to a third", () => {
+  const start = world(), own = start.hisSpace.age.colonies[0], fleet = start.hisSpace.age.fleets[0], water = (many) => ({ ...start, hisSpace: { ...start.hisSpace, age: { ...start.hisSpace.age, colonies: [{ ...own, plots: [0, 7, 9, 11, 13].slice(0, many).map((at) => ({ at, what: "water", since: "2036-01-01", on: "2036-06-01" })) }] } } });
+  assert.equal(fuelShare(water(0), fleet, DAY), 1); assert.equal(fuelShare(water(1), fleet, DAY), 0.9); assert.equal(fuelShare(water(5), fleet, DAY), 2 / 3); assert.equal(fuelShare(water(5), { ...fleet, order: { do: "go", to: "moon" } }, DAY), 1);
+  assert.equal(monthOn(water(1), DAY).find((row) => row.fleet === "fleet-1").amount / monthOn(water(0), DAY).find((row) => row.fleet === "fleet-1").amount, 0.9);
 });

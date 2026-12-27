@@ -20,9 +20,8 @@ drawPolarCaps).
 
 heights.webp, rivers.webp and clouds.webp are for the globe of Mars turning
 green (src/Game/Space/world/). The heights come from the measured shape of
-Mars, the spherical harmonic model MarsTopo719 of Mark Wieczorek
-(https://doi.org/10.5281/zenodo.3870922), made from the laser altimeter of
-NASA's Mars Global Surveyor, and shared with pyshtools
+Mars, the spherical harmonic model MarsTopo719 of Mark Wieczorek,
+made from the laser altimeter of NASA's Mars Global Surveyor, and shared with pyshtools
 (https://github.com/SHTOOLS/SHTOOLS).
 
 Changes: worked out as heights on a 2048 x 1024 grid
