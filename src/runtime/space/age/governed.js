@@ -6,6 +6,7 @@
 //   run     an id in his circle, "robots" (an AI), "local:…" (one of those who live there) or nothing   who   a local: { name, good, keen, born }
 //   seen, gift   whoever governs a sector: the day he last did something for them, and of his last present
 //   loyal   0 to 100, for a person              mode, goal   MODES, GOALS            spend   pounds a month, at the most    spent   of it, this month
+//   guard   the fleet that is theirs, against pirates (governors.js)
 //   more    how many new colonies they may still start    may   the dearest thing he has said yes to    green   he has said they may make it green
 //
 // Only the record and what is read off it. Who may hold one and what they do is governors.js. Every size is dials.js GOVERNOR_DIALS. Nothing is told to the AI. Pure.
@@ -22,15 +23,16 @@ export const MODES = Object.freeze([
   { key: "help", name: "Help me", says: "They do the small things, and ask you before anything big." },
   { key: "auto", name: "Automatic", says: "They do it all, within the limits you set." },
 ].map(Object.freeze));
+// `finds`: which of two finds they have dug first (choices.js).
 // `likes`: the districts they build more of. `calling`: what they say a town is for.
 export const GOALS = Object.freeze([
   { key: "", name: "What it needs most", likes: [], calling: "" },
-  { key: "people", name: "More people", likes: ["homes", "farm", "park"], calling: "farm" },
-  { key: "building", name: "More metal", likes: ["mine"], calling: "factory" },
-  { key: "ships", name: "More fuel", likes: ["water"], calling: "trade" },
-  { key: "money", name: "More money", likes: ["works", "port"], calling: "factory" },
-  { key: "research", name: "Quicker research", likes: ["lab"], calling: "science" },
-  { key: "guard", name: "Safer worlds", likes: ["garrison", "shipyard"], calling: "fortress" },
+  { key: "people", name: "More people", finds: "room", likes: ["homes", "farm", "park"], calling: "farm" },
+  { key: "building", name: "More metal", finds: "money", likes: ["mine"], calling: "factory" },
+  { key: "ships", name: "More fuel", finds: "money", likes: ["water"], calling: "trade" },
+  { key: "money", name: "More money", finds: "money", likes: ["works", "port"], calling: "factory" },
+  { key: "research", name: "Quicker research", finds: "mind", likes: ["lab"], calling: "science" },
+  { key: "guard", name: "Safer worlds", finds: "room", likes: ["garrison", "shipyard"], calling: "fortress" },
 ].map(Object.freeze));
 export const goalOf = (key) => GOALS.find((one) => one.key === key) || GOALS[0];
 // What a person can be good at: any of the lines, or money.
@@ -53,6 +55,7 @@ const rowOf = (raw) => {
   if (held) { kept.run = run; kept.since = isGameDate(raw.since) ? raw.since : "2016-01-01"; if (who) kept.who = who; if (run !== "robots") kept.loyal = Math.max(0, Math.min(100, Number(raw.loyal ?? 50) || 0)); }
   if (MODES.some(({ key }) => key === raw.mode)) kept.mode = raw.mode; if (raw.goal !== undefined && GOALS.some(({ key }) => key === raw.goal)) kept.goal = raw.goal;
   for (const key of ["spend", "spent", "more", "may"]) { const n = raw[key] === undefined || raw[key] === null ? null : whole(raw[key]); if (n !== null) kept[key] = n; }
+  if (typeof raw.guard === "string" && raw.guard) kept.guard = raw.guard;
   for (const key of ["seen", "gift"]) if (held && run !== "robots" && isGameDate(raw[key])) kept[key] = raw[key];
   if (raw.green) kept.green = 1;
   read.set(raw, kept); return kept;

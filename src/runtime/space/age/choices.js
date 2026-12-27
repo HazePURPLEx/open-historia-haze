@@ -8,19 +8,26 @@
 //   dig      where people of his live they made two finds: which first?       about every eight months, on the day of the month's news (waits.js)
 //   wish     a governor of his asks for something big (governors.js)             on the day of the month's news
 //
+// NOT ASKED AT ALL: what he has answered for good (always.js), and which find is dug first where a governor of his is on Automatic: they choose, by what they work
+// towards. Both are done the day it would have been asked, as he would do it, and where they can't be (he hasn't the money) he is asked after all.
+//
 // What finds no room is asked on the next month's day. Every answer gets him something, there is no "no" but to a wish of a governor's or a faction's, and nothing is lost by waiting: the find he
 // leaves is dug a year later by itself. As it is kept: waits.js. EVERY SIZE HERE IS A FIRST GUESS. Pure.
 import { withMoneyIn } from "../../character.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { baseOn, handedOver, normalizeSpace } from "../atWork.js";
 import { placeAt, placeName, placeSaid } from "../places.js";
-import { colonyBy, withPeople } from "./colony.js";
+import { alwaysAt, alwaysKey, alwaysMoved, withAlways, withDone } from "./always.js";
+import { withAskAnswered } from "./asks.js";
+import { colonyBy, leftIn, roomOf, withPeople } from "./colony.js";
 import { ASK_DIALS } from "./dials.js";
-import { governorAt } from "./governed.js";
-import { wishesOn, withGovernor, withWish } from "./governors.js";
+import { withDid } from "./did.js";
+import { goalOf, governorAt, ruleAt } from "./governed.js";
+import { ungoverned, wishesOn, withGovernor, withSomebody, withWish } from "./governors.js";
 import { greenOn, withSeaName, WORLD_STAGES } from "./green.js";
 import { homesOf } from "./news.js";
 import { withFactionAnswer } from "./factions.js";
+import { asksOf } from "./programmes.js";
 import { ageOf, told, withAge } from "./record.js";
 import { coloniesOf, stageOf, STAGES, TOWN } from "./standing.js";
 import { treeOf } from "./knows.js";
@@ -79,6 +86,35 @@ export const withChoice = (world, player, id, answer, when) => {
   return { world: withChoices(settledNow(done.world, one, when.date), ({ later }) => ({ later: [...later, { on: addGameDays(when.date, LATER), about: one.about, name: one.name, find: other }] })) };
 };
 
+// --- What he needn't be asked ------------------------------------------------------------------------------------------------------------------------------
+/** What his answer to one is as what he always answers (always.js); "" for one that can't stand. */
+export const standingAnswer = (one, answer) => (one.kind === "dig" ? FINDS[answer]?.gives || "" : one.kind === "runner" ? (answer === "robots" ? "robots" : String(answer).startsWith("local:") ? "local" : "") : one.kind === "sea" ? "theirs" : one.kind === "rich" ? (answer === "share" ? "share" : "") : answer);
+/** His answer, and from now on the same whenever it is asked. { world } or { world, problem }. */
+export const withChoiceAlways = (world, player, id, answer, when) => {
+  const one = choicesOf(world).open.find((each) => each.id === id), own = one?.kind === "runner" && standingAnswer(one, answer), next = own && withSomebody(world, one.about, own, when.date);
+  // (Somebody for a world, and on Automatic, as for every one after it.)
+  const done = own && governorAt(next, one.about) ? { world: settledNow(next, one, when.date) } : withChoice(world, player, id, answer, when); if (done.problem || !one) return done;
+  return withAlways(done.world, alwaysKey(one), standingAnswer(one, answer), when);
+};
+// The answer to one of them out of what he always says: a find of the kind he wants first, a name for a sea, somebody for a world, or the very word.
+const wordFor = (one, answer) => (one.kind === "dig" ? one.finds.find((key) => FINDS[key].gives === answer) || "" : one.kind === "sea" ? `The Sea of ${one.name}` : answer);
+// Which find a governor on Automatic has dug first: by what they work towards, and with nothing said room where hardly any is left, and else money.
+const chosenBy = (world, one, day) => {
+  const colony = colonyBy(world, homeNow(world, one.about, day)); if (one.kind !== "dig" || !colony || ruleAt(world, colony.place).mode !== "auto") return "";
+  const { finds = "" } = goalOf(ruleAt(world, colony.place).goal), wants = finds || (leftIn(world, colony, day) < roomOf(world, colony, day) * 0.1 ? "room" : "money"); return one.finds.find((key) => FINDS[key].gives === wants) || one.finds[0];
+};
+const bySelf = (world, id) => withChoices(world, ({ done }) => ({ done: done.map((each) => (each.id === id ? { ...each, self: 1 } : each)) }));
+// One that is open, answered without him: the world after it, or null where it is his to answer.
+const answered = (world, player, one, day) => {
+  const key = alwaysKey(one), always = alwaysAt(world, key), word = always ? wordFor(one, always) : "", own = word ? "" : chosenBy(world, one, day); if (!word && !own) return null;
+  if (always && one.kind === "runner") { const next = withSomebody(world, one.about, always, day); return governorAt(next, one.about) ? withDone(bySelf(settledNow(next, one, day), one.id), key, day) : null; }
+  const done = withChoice(world, player, one.id, word || own, { date: day }); if (done.problem) return null;
+  const next = bySelf(done.world, one.id); return word ? withDone(next, key, day) : withDid(next, [{ place: colonyBy(next, homeNow(next, one.about, day)).place, what: "find" }], day, world);
+};
+// What was told of between the two.
+const since = (was, now) => { const had = new Set(ageOf(was).told); return ageOf(now).told.filter((row) => !had.has(row)); };
+const opened = (world, one, day) => withChoices(world, ({ open }) => ({ open: [...open, one], ...(one.kind === "dig" ? { dug: day } : {}) }));
+
 // --- What comes up (parts.js) --------------------------------------------------------------------------------------------------------------
 // (Asked for as it is needed: these files ask for one another.)
 const rains = (stage) => WORLD_STAGES.indexOf(stage) >= WORLD_STAGES.findIndex(({ key }) => key === "rain");
@@ -107,19 +143,29 @@ export const choicesPart = Object.freeze({
     const happened = []; let next = world;
     const due = choicesOf(next).later.filter((one) => one.on <= day);
     if (due.length) next = withChoices(next, ({ later }) => ({ later: later.filter((one) => one.on > day) }));
-    for (const one of due) { const done = dug(next, player, one, day); next = done.world; happened.push(...done.happened); }
+    for (const one of due) { const done = dug(next, player, one, day); happened.push(...since(next, done.world)); next = done.world; }
     // (Only on a day that is the same however the days are cut: the month's own, or the one on which it came about.)
     const monthly = isNewsDay(day), about = ageOf(next).told.filter((row) => row.on === day && row.on > from && ["world", "stage"].includes(row.what)).map(({ id }) => colonyBy(next, id)?.place || id);
     if (monthly || about.length) for (const one of comingUp(next, player, day, monthly).filter((each) => monthly || about.includes(each.about))) {
-      if (choicesOf(next).open.filter(({ kind }) => kind !== "faction").length >= OPEN_MOST || !(room?.(next) > 0)) break;
+      const without = answered(opened(next, one, day), player, one, day); if (without) { happened.push(...since(next, without)); next = without; continue; }
+      if (choicesOf(next).open.filter(({ kind }) => kind !== "faction").length >= OPEN_MOST || !(room?.(next) > 0)) continue;
       const row = { on: day, what: "choice", id: one.id, says: choiceSaid(one) };
-      next = withAge(withChoices(next, ({ open }) => ({ open: [...open, one], ...(one.kind === "dig" ? { dug: day } : {}) })), (age) => told(age, row)); happened.push(row);
+      next = withAge(opened(next, one, day), (age) => told(age, row)); happened.push(row);
+    }
+    // (What other parts brought him today, and once a month whatever still waits: people out there, a rich find, countries.)
+    if (Object.keys(ageOf(next).always).length) {
+      const was = next;
+      for (const one of choicesOf(next).open) if (monthly || one.on === day) next = answered(next, player, one, day) || next;
+      for (const one of asksOf(next)) { const key = `country:${one.kind}`, always = (monthly || one.on === day) && alwaysAt(next, key), done = always && withAskAnswered(next, player, one.id, always, { date: day, self: true }); if (done && !done.problem) next = withDone(done.world, key, day); }
+      const always = monthly && alwaysAt(next, "runner"); if (always) for (const key of ungoverned(next, day)) { const more = withSomebody(next, key, always, day); if (more !== next) next = withDone(more, "runner", day); }
+      happened.push(...since(was, next));
     }
     return { world: next, happened };
   },
   moved: (was, now) => {
     const before = choicesIn(was), after = choicesIn(now), had = new Set(before.done.map(({ id }) => id)), open = new Map(before.open.map((one) => [one.id, one])), dig = after.later.filter((one) => !before.later.includes(one));
+    const always = alwaysMoved(was, now);
     // (The sea's name, who governs and what a wish brings are told by their own parts.)
-    return after.done.filter(({ id }) => !had.has(id) && open.get(id)?.kind === "dig").map(({ id }) => { const one = open.get(id), left = dig.find((row) => row.about === one.about)?.find, first = one.finds.find((key) => key !== left); return `${one.name}: ${FINDS[first].name.replace(/^A /, "a ")} dug first`; });
+    return [...after.done.filter(({ id }) => !had.has(id) && open.get(id)?.kind === "dig").map(({ id }) => { const one = open.get(id), left = dig.find((row) => row.about === one.about)?.find, first = one.finds.find((key) => key !== left); return `${one.name}: ${FINDS[first].name.replace(/^A /, "a ")} dug first`; }), ...always];
   },
 });

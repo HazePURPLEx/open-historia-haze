@@ -4,3 +4,7 @@
 .oh-choice[data-folded] > small { flex: 1 0 100%; }
 .oh-choice[data-folded] > h3 { flex: 1 1 0; font-size: 1rem; margin: 0; }
 .oh-choice[data-folded] > .oh-choice-open { flex: none; margin: 0; width: auto; }
+.oh-choice > .oh-space-tick { margin-top: .5rem; }
+.oh-standing > div { align-items: center; border-top: 1px solid var(--line, rgba(244, 241, 234, .14)); display: flex; gap: .75rem; justify-content: space-between; padding: .6rem 0; }
+.oh-standing > div > span em { color: var(--soft); display: block; font-size: .85rem; font-style: normal; }
+.oh-standing > div > .oh-win-quiet { flex: none; margin: 0; width: auto; }
