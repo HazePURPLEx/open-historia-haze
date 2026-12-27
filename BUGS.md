@@ -53,12 +53,14 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 
 ## Open bugs
 
-**Still open on 27 December, 08:10; everything else below is fixed or closed.**
-- **His to say:** B-29, B-31 and B-32 (how much the AI reads).
-- **Looks, all small:** B-515 (a 3 mm collar nick, a faint step beside the fly), B-526 (a spot by a heavy man's thumb, a thin strap), B-528 (box braids at the nape), B-529 (the lighter clothes).
-- **Scenes:** B-522 (a finish he types; the counts at the end can be put right by hand). B-63 is mended by the new scene screen; what is left of it is his to say (whether his powers should help her stamina too).
-- **Better, not cured:** B-305, B-330, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
-- **For him to try:** B-468 (slow as textures load in Firefox; the scene editor's part is mended, the map was not measured).
+**Still open on 27 December, evening; everything else below is mended or closed, whatever an old entry's first line says.**
+- **Outside space, nobody has them:** B-585 (an Action that sends more men than he has; the one that breaks a rule of his), B-586 (a question to him first), B-587 to B-589, B-590 (the age check: only ever stricter), B-591 to B-595.
+- **His to say:** what else the AI needn't read (B-29, B-31; how far that has come: `docs/integration/ai-text/README.md`); whether his powers should help her stamina too (B-63).
+- **Looks, all small:** B-515, B-523 to B-525, B-527, B-529.
+- **Scenes:** B-413 (a short man with a tall woman), B-520 (the covers in bed, part of the picture), B-522 (a finish he types; the counts at the end can be put right by hand), B-557 (a night's ending, and the boathouse).
+- **Better, not cured:** B-305, B-483. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
+- **For him to try:** B-468 (slow as textures load in Firefox; the scene editor and the map are both quicker since).
+- **Space:** its small faults stand in `docs/integration/space-age/`, not here.
 
 Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it. **P2** wrong but minor or rare. **P3** cosmetic.
 
@@ -1153,6 +1155,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **State:** much better on `scenes/nose` `4aa531b32`, Claude J, 26 Dec 12:11, in `try/editor` since: 17 mm is 8 in the kiss with Sophie, 6 with the others. Still 13 to 14 mm in two of her greetings. [Before and now](https://github.com/HazePURPLEx/open-historia-haze/blob/scenes/nose/docs/integration/faces-part/README.md)
 
 ## Reworks he has asked for
+- **State, 27 Dec evening:** **closed.** Mended by Claude E's team, poses round 3 (`564212600`).
 
 ### B-518 · P2 · The story can write over an age that is already on somebody's card
 - **Where:** `src/runtime/circle.js`, `if (born) next.born = born`: a later `[CIRCLE]` line with `born` or `age` takes the place of the one there, even from under 18 to over. `sceneGate` reads that field.
@@ -2037,6 +2040,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **How:** the scene maker, `greet` in `tools/scene-maker-moves` (the usual couple), at 7 s: they go round each other, and his thigh and shin pass through her leg.
 - **Should:** step round it.
 - **State:** **Joined into `try/editor`, 26 Dec 22:13, `427e0ae7d`.** **better, not cured** on `claude/project-thread-mu52p2` `5f1d52d7a`, waiting for Claude E's check: two who walk close together draw apart on the way. In `greet`, the usual couple's worst went from 106 to 52 mm, for a tenth of a second; a short man with a tall woman still 102 mm for that moment. A helper of Claude E, 26 Dec. Before: measured in every scene with three couples: talk and kiss clean; in the dance 3 to 6 cm, a tenth to three tenths of a second at a time; in the hug 8 cm at 7.5 s for a fifth of a second. Deep (15 cm) only in `greet`, a scene of the tools that sends them a metre across the room in half a second while they hold each other. Not among the worst. Claude E, 25 Dec 18:50.
+- **State, 27 Dec evening:** **closed.** Mended by Claude E's team, poses round 3 (`564212600`).
 
 ### B-331 · P2 · A dark smudge in the armpit of a T-shirt when she lifts her arm
 

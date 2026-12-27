@@ -53,7 +53,7 @@ They stand in `AGENTS.md` on `try/editor`, and win over everything here. Those t
    So this must print nothing: `grep -E '^ *not ok' full.log | grep -v 'interface pack covers\|every shipped language'`. `server/discordInvites.test.js` and `server/relay.test.js` sometimes fail on a busy machine: run them alone. Don't change the files while it runs.
 7. **Play it** with a pretend AI: the tools and how to use them are in [repro/alpha](repro/alpha/README.md). Always: what is new, a skip, Undo (the save must be the same to the byte), and a restart of the server.
 8. **Push,** only if `try/editor` is still where you started: `git push origin <commit>:refs/heads/try/editor`, then `git push origin <commit>:refs/heads/test-client`.
-9. **The Windows build** follows by itself: the GitHub workflow `desktop-test.yml`, 10 to 13 minutes. See that it succeeded. The installed test client updates itself when it is opened. Installer: https://github.com/HazePURPLEx/open-historia-haze/releases/download/desktop-test/Open-Historia-Fate-Test-Setup.exe . More: `docs/integration/test-client/README.md`.
+9. **The Windows build** follows by itself: the GitHub workflow `desktop-test.yml`, 10 to 13 minutes. See that it succeeded, **and that https://github.com/HazePURPLEx/open-historia-haze/releases/download/desktop-test-chunks/payload-win.json names the new build** (or says `"format":"installer"`): on 27 December three versions were built and never reached an installed app, because that file still named an older one (`docs/integration/update-check/README.md`; mended since). The installed test client updates itself when it is opened. Installer: https://github.com/HazePURPLEx/open-historia-haze/releases/download/desktop-test/Open-Historia-Fate-Test-Setup.exe . More: `docs/integration/test-client/README.md`.
 10. **Write it down:** the good version in the list at the top of [BOARD.md](BOARD.md), section 4 here, the bugs it closes in [BUGS.md](BUGS.md).
 
 If a version turns out bad: every good one is in that list, each tested whole. Join a mend on top, or `git revert -m 1` the join; never push backwards by force.
@@ -68,8 +68,10 @@ If a version turns out bad: every good one is in that list, each tested whole. J
 | How the team works | [TEAM.md](TEAM.md) |
 | Jobs, bugs | [JOBS.md](JOBS.md), [BUGS.md](BUGS.md) (what is still open stands under "Open bugs") |
 | One piece of work | its report in `docs/integration/<topic>/` on `try/editor`: what was made, how it was checked, what is weak |
-| Space | `docs/integration/space-age/` (the newest is in `next/` and the pages of steps 1 to 3) |
-| Heads, hair, clothes, scenes | `docs/integration/heads/` (`add-a-head.md`), `hair-and-clothes/`, `poses-new-bodies/`, `scenes-simpler/` |
+| Space | `docs/integration/space-age/START-HERE.md` (Claude G's; till space step 4 is in, on the branch `space/one-map`) |
+| People and scenes: heads, hair, clothes, poses, the editor | `docs/integration/scene-people/README.md` (Claude E's page for whoever takes it over) |
+| Bugs outside space, speed, ages | `docs/integration/team-1-handover/README.md` (Claude F's) |
+| How versions are played, and tools for it | `docs/integration/final-testing/README.md` (the second tester's), [repro/alpha](repro/alpha/README.md) |
 | What the AI is sent, and how much | `docs/integration/ai-text/README.md` |
 
 ## 7. What nobody has checked
