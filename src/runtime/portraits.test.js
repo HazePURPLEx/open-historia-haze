@@ -42,12 +42,12 @@ test("pressed for them met or not, with no age asked; everybody else as before",
   const world = { character: {}, circle: { people: [{ name: "Olu Bright" }] } };
   assert.deepEqual(canEditLook(world, "David Cameron", "2016-03-04"), { shown: true, ready: true, why: "" }); assert.equal(canEditLook(world, "Olu Bright", "2016-03-04").ready, false);
 });
-test("in no scene: not drawn, not who the scene maker begins with, not one of his people", () => {
+test("in ordinary scenes, and not on the scene screen: not drawn there, nor who the maker begins with when it is opened from it", () => {
   assert.deepEqual(drawable(["Mara Finch", "Theresa May"]), ["Mara Finch"]);
   const made = [{ id: "a", name: "Theresa", what: JSON.stringify({ who: "her", npc: "Theresa May", look: { hair: "bob" } }) }];
   assert.deepEqual(hereNow({ made, you: "Rory Vale", names: ["Theresa May"] }).her, [{ away: true }]);
   assert.deepEqual(hereNow({ made, you: "Rory Vale", names: ["Theresa May", "Mara Finch"] }).her.map((one) => one.npc), ["Mara Finch"]); assert.equal(hereNow({ you: "David Cameron", names: ["Mara Finch"] }).him, null);
-  const folk = read("../SceneMaker/js/page/folk.js"), page = read("../SceneMaker/js/page/page.js"); assert.match(folk, /app\.real\(npc\) \|\| app\.real\(name\)/); assert.match(folk, /app\.real\(o\.npc\) \|\| app\.real\(o\.name\)\) return null/); assert.match(page, /app\.nobodyReal\(scene\)/);
+  const folk = read("../SceneMaker/js/page/folk.js"), page = read("../SceneMaker/js/page/page.js"); assert.match(folk, /if \(known && !known\.his\) Object\.assign\(p, portraitPerson/); assert.equal((page.match(/asOrdinary\(app\.scene, real\)/g) || []).length, 2, "as a scene is opened, and at each change");
 });
 test("the portrait is their face; the newest of it and a photo is shown, and taken off is off", () => {
   const A = "data:image/webp;base64,a", B = "data:image/webp;base64,b", drawn = { name: "David Cameron", at: 5, picture: A, what: JSON.stringify({ who: "him", shape: {}, look: { hair: "short" } }) };

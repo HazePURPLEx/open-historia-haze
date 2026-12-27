@@ -60,3 +60,17 @@
 .oh-rules-fixed small{color:var(--oh-grey-muted);font-size:.73rem}
 .oh-rules-fixed ol{margin:.5rem 0;padding-left:1.3rem;display:grid;gap:.28rem}.oh-rules-fixed li{list-style:decimal}
 .oh-rules-fixed p{margin:.5rem 0;color:var(--oh-grey-text)}
+/* The game's own rules, by heading (BuiltInRules.jsx). */
+.oh-built-rules{display:grid;gap:.45rem;align-content:start}
+.oh-built-rules input[type=search],.oh-built-rule textarea{width:100%;min-width:0;border:1px solid var(--oh-grey-border);border-radius:5px;background:var(--oh-grey-bg);color:var(--oh-grey-text);font:inherit;font-size:.82rem;line-height:1.5;padding:.5rem .6rem}
+.oh-built-rule textarea{resize:vertical}
+.oh-built-rules-heading{display:flex;width:100%;gap:.5rem;align-items:baseline;padding:.5rem .1rem;border:0;border-bottom:1px solid var(--oh-grey-border);background:transparent;color:var(--oh-grey-text);font:inherit;font-size:.86rem;text-align:left;cursor:pointer}
+.oh-built-rules-heading small{margin-left:auto;color:var(--oh-grey-muted);font-size:.73rem}
+.oh-built-rules ul{list-style:none;margin:0;padding:0}
+.oh-built-rule{padding:.6rem .1rem;border-bottom:1px solid var(--oh-grey-border);font-size:.82rem;line-height:1.5}
+.oh-built-rule p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.oh-built-rule[data-changed]{border-left:2px solid var(--oh-ui-accent);padding-left:.6rem}
+.oh-built-rule[data-deleted] p{text-decoration:line-through;color:var(--oh-grey-muted)}
+.oh-built-rule-does{display:flex;flex-wrap:wrap;gap:.9rem;align-items:center;margin-top:.3rem;font-size:.75rem;color:var(--oh-grey-muted)}
+.oh-built-rule-does button{border:0;padding:.15rem 0;background:transparent;color:var(--oh-ui-accent);font:inherit;cursor:pointer}
+.oh-built-rule-fixed{display:inline-flex;gap:.3rem;align-items:center}

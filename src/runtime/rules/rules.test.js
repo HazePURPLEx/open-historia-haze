@@ -21,6 +21,8 @@ test("only the four that are always on are fixed", () => {
   assert.equal(ADULTS_ONLY.split("\n").length, 5);
   const world = { builtInRules: withRule({}, find("1. Adults only")[RULE.id], "") };
   assert.deepEqual(ruleChanges(world, catalog.rules), []);
+  const small = ruleChanges({ builtInRules: withRule({}, "a", "") }, [["a", 0, "No family."], ["f", 0, "2. No family.", 1]]);
+  assert.equal(withRuleChanges("2. No family.\nNo family.\nEnd.", small), "2. No family.\nEnd.");
 });
 test("a rule he changes or deletes goes out as he has it, and with nothing changed nothing is touched", () => {
   const rule = ["a1", 0, "- {name} pays {money} a month, never more."], text = "Rules:\n- Rowan Marsh pays £5 a month, never more.\n- Another.\nEnd.";

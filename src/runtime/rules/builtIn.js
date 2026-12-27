@@ -34,13 +34,16 @@ const patternOf = (text) => {
   return { names, pattern: new RegExp(/\{[^{}\n]*\}$/.test(text) ? `${source}(?=\\n|$)` : source, "g") };
 };
 const BULLET = /^[ \t]*(?:[-•*]|\d+[.)])?[ \t]*$/;
-const applyOne = (text, rule, his) => {
+// Where the words of those that are always on stand, when a rule of his would be found inside one.
+const keptIn = (text, kept) => kept.flatMap((rule) => [...text.matchAll(patternOf(rule).pattern)].map((found) => [found.index, found.index + found[0].length]));
+const applyOne = (text, rule, his, kept = []) => {
   const first = rule.split(HOLE).filter((_, i) => i % 2 === 0).sort((a, b) => b.length - a.length)[0];
   if (!first || !text.includes(first)) return text;
-  const { names, pattern } = patternOf(rule), words = his.trim();
+  const { names, pattern } = patternOf(rule), words = his.trim(), always = keptIn(text, kept);
   let out = "", from = 0;
   for (const found of text.matchAll(pattern)) {
     let start = found.index, end = start + found[0].length;
+    if (always.some(([a, b]) => start < b && end > a)) continue;
     const said = words.replace(HOLE, (hole, name) => { const at = names.indexOf(name); return at < 0 ? hole : found[at + 1]; });
     if (!said) {
       // Deleted, and nothing else in its line: the line goes with it.
@@ -56,12 +59,13 @@ const applyOne = (text, rule, his) => {
 
 // `rules`: catalog.json's. The longest first, so that a rule inside another is his own to change as well.
 export const ruleChanges = (world, rules) => {
-  const his = changesOf(world);
-  return (rules || []).filter((rule) => !rule[RULE.fixed] && Object.hasOwn(his, rule[RULE.id]) && his[rule[RULE.id]].trim() !== rule[RULE.text]).map((rule) => [rule[RULE.text], his[rule[RULE.id]]]).sort((a, b) => b[0].length - a[0].length);
+  const his = changesOf(world), always = (rules || []).filter((rule) => rule[RULE.fixed]).map((rule) => rule[RULE.text]);
+  const inside = (text) => always.filter((one) => patternOf(text).pattern.test(one));
+  return (rules || []).filter((rule) => !rule[RULE.fixed] && Object.hasOwn(his, rule[RULE.id]) && his[rule[RULE.id]].trim() !== rule[RULE.text]).map((rule) => [rule[RULE.text], his[rule[RULE.id]], inside(rule[RULE.text])]).sort((a, b) => b[0].length - a[0].length);
 };
 export const withRuleChanges = (text, changes) => {
   if (!changes.length || typeof text !== "string" || !text) return text;
-  return changes.reduce((now, [rule, his]) => applyOne(now, rule, his), text);
+  return changes.reduce((now, [rule, his, kept]) => applyOne(now, rule, his, kept), text);
 };
 // The whole of a request: its text, the part of it a provider may keep between calls, and the form its answer is asked in.
 export const applyRules = ({ systemPrompt = "", staticPrefixEnd = null, sharedPrefixEnd = null, tool = undefined }, changes) => {
