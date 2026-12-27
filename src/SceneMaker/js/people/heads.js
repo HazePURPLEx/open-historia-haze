@@ -13,9 +13,12 @@ const TALL = { her: 1.68, him: 1.8 }, UNIT = { her: .02864, him: .0312 }, CHIN =
 
 /** The file and its two pictures. */
 export const openHead = async (at, key, onBytes) => {
-  const picture = async (name, colour) => { const res = await fetch(`${at}${key}.${name}.webp`); if (!res.ok) throw new Error(`${key}.${name}: ${res.status}`); const blob = await res.blob(); onBytes?.(blob.size); const t = new Texture(await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" })); t.flipY = false; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; if (colour) t.colorSpace = SRGBColorSpace; t.needsUpdate = true; return t; };
+  const picture = async (name, colour) => { const res = await fetch(`${at}${key}.${name}.webp`); if (!res.ok) throw new Error(`${key}.${name}: ${res.status}`); const blob = await res.blob(); onBytes?.(blob.size); return pictured(blob, colour); };
   const [data, map, slopes] = await Promise.all([openPack(`${at}${key}.head.bin`, onBytes), picture("head-c", true), picture("head-n")]); return { data, map, slopes };
 };
+const pictured = async (from, colour) => { const t = new Texture(await createImageBitmap(from, { colorSpaceConversion: "none", premultiplyAlpha: "none" })); t.flipY = false; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; if (colour) t.colorSpace = SRGBColorSpace; t.needsUpdate = true; return t; };
+/** The same of a face put together (mixed.js). */
+export const headFrom = async ({ data, colour, slopes }) => ({ mixed: true, data, map: await pictured(colour, true), slopes: await pictured(slopes) });
 
 const SOFTLY = [-.020, -.012, -.004, .004, .012, .020];   // (metres above and below a corner of the neck: how it bends is the middle of how each of these would)
 

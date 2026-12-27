@@ -24,6 +24,8 @@
 
 All 34 heads in a cap and a beanie or flat cap, front, side and back; every hat; 17 hairstyles of hers and 14 of his; forehead and ears at both ends of their sliders; short and heavy, tall and thin; talk, hug, kiss, dance; put on in the editor itself. Seven heads and faces without a hat, three views each, drawn before and after: not one point differs. 370 near tests pass, one of them new: over the brows of every head, and no skull through a hat.
 
+Joined with the mixing of features (`9be55e640`): two mixed faces in a cap, a beanie and the wide brim sit the same; 385 near tests pass.
+
 Not tried: his saves, a real graphics card.
 
 ## Weak

@@ -61,19 +61,38 @@ export const easeOut = (pair, side, was, pos, high) => {
   const list = goingWith(pair, side, high), by = list.map(([i, from, of]) => { const g = [0, 0, 0]; if (from[0] !== i) from.forEach((j, k) => { for (let c = 0; c < 3; c++) g[c] += (pos[j * 3 + c] - was[j * 3 + c]) * of[k] * (pair.to[i] < 0 ? 1 : 1 - pair.sure[i]); }); return g; });
   list.forEach(([i], n) => { for (let c = 0; c < 3; c++) pos[i * 3 + c] += by[n][c]; });
 };
+/** The bones of a garment, `own`, where some of its points share those of another, `outer`: `list` has [the point, points of the other one, how much of each]. */
+export const sharing = (own, outer, list, same = []) => {
+  const I = own.I.slice(), W = own.W.slice(), as = new Map(same);
+  for (const [i, from, of] of list) {
+    const all = new Map(), add = (g, p, k) => { for (let c = p * 4; c < p * 4 + 4; c++) if (g.W[c]) { const b = as.get(g.I[c]) ?? g.I[c]; all.set(b, (all.get(b) ?? 0) + g.W[c] * k); } }; add(own, i, 1 - of.reduce((m, v) => m + v, 0)); from.forEach((j, k) => add(outer, j, of[k]));
+    const most = [...all].sort((a, b) => b[1] - a[1]), fifth = most[4]?.[1] ?? 0, four = most.slice(0, 4).map(([b, v], c) => [b, v - (c ? fifth : 0)]), sum = four.reduce((m, v) => m + v[1], 0); let left = 255; for (let c = 3; c >= 0; c--) { const v = four[c]; I[i * 4 + c] = v ? v[0] : 0; left -= W[i * 4 + c] = v && c ? Math.round(v[1] / sum * 255) : 0; } W[i * 4] = left; }
+  return { I, W };
+};
 /** The front of a loose top hangs from the thighs; under a jacket it moves as the jacket does, or it would come through it with every step. Its bones and their shares (`own`, `outer`:
  *  { I, W }, four for each point), worked out once for each pair. `same`: bones counted as another, [from, to]. Four are kept, and what the fifth has is taken off them all: with
  *  that one simply left out, two points side by side that leave out a different one would part, and the hem would look torn. */
 export const movesWith = (pair, side, own, outer, high, same = []) => pair.bones ??= (() => {
-  const I = own.I.slice(), W = own.W.slice(), as = new Map(same);
-  for (const [i, from, of] of goingWith(pair, side, high)) {
-    const all = new Map(), add = (g, p, k) => { for (let c = p * 4; c < p * 4 + 4; c++) if (g.W[c]) { const b = as.get(g.I[c]) ?? g.I[c]; all.set(b, (all.get(b) ?? 0) + g.W[c] * k); } }; add(own, i, 1 - of.reduce((m, v) => m + v, 0)); from.forEach((j, k) => add(outer, pair.to[j], of[k]));
-    const most = [...all].sort((a, b) => b[1] - a[1]), fifth = most[4]?.[1] ?? 0, four = most.slice(0, 4).map(([b, v], c) => [b, v - (c ? fifth : 0)]), sum = four.reduce((m, v) => m + v[1], 0); let left = 255; for (let c = 3; c >= 0; c--) { const v = four[c]; I[i * 4 + c] = v ? v[0] : 0; left -= W[i * 4 + c] = v && c ? Math.round(v[1] / sum * 255) : 0; } W[i * 4] = left; pair.draw[i] *= Math.max(.4, 1 - of.reduce((m, v) => m + v, 0)); }   // (moving as the jacket does, it needs drawing in less: all of it would show a hoodie's band through the cloth that hangs over it)
+  const list = goingWith(pair, side, high), led = sharing(own, outer, list.map(([i, from, of]) => [i, from.map((j) => pair.to[j]), of]), same);
+  for (const [i, , of] of list) pair.draw[i] *= Math.max(.4, 1 - of.reduce((m, v) => m + v, 0));   // (moving as the jacket does, it needs drawing in less: all of it would show a hoodie's band through the cloth that hangs over it)
   const B = side.behind; if (B) for (let k = 0; k < B.length; k += 4) if (side.pos[B[k] * 3 + 1] < high) for (let e = 1; e < 4; e++) pair.draw[B[k]] = Math.max(pair.draw[B[k]], pair.draw[B[k + e]]);   // (the strip inside the hem at least as far in as the cloth before it; not a collar's)
-  return { I, W };
+  return led;
 })();
 /** And on a lap it goes where the jacket goes, all its layers alike (`to`, `outer`: as from Tie.lap, four numbers for each point; `to` is changed in place). */
 export const laidWith = (pair, side, to, outer, high) => { for (const [i, from, of] of goingWith(pair, side, high)) { const own = 1 - of.reduce((m, v) => m + v, 0); for (let c = i * 4; c < i * 4 + 3; c++) { let v = to[c] * own; from.forEach((j, k) => { v += outer[pair.to[j] * 4 + c - i * 4] * of[k]; }); to[c] = v; } } };
+/** A loose top that goes in to a skirt: from the waistband down it moves as the skirt does there, bones and lap, and over it (`far` metres) less and less, or a gap opens between the two when
+ *  they sit. `edge`: how high the waistband is at a point ((x, z) => y), `skip`: sleeves. [point, the skirt's points it goes with, how much with each]. */
+export const intoSkirt = (pos, skip, P, edge, far = .075, many = 4) => {
+  const side = .02, at = (v) => Math.floor(v / side), grid = new Map(), out = []; for (let j = 0; j < P.length / 3; j++) { const o = j * 3, k = key(at(P[o]), at(P[o + 1]), at(P[o + 2])), l = grid.get(k); if (l) l.push(j); else grid.set(k, [j]); }
+  for (let i = 0; i < pos.length / 3; i++) {
+    const o = i * 3, x = pos[o], z = pos[o + 2], top = edge(x, z), much = 1 - soft((pos[o + 1] - top - .004) / far); if (skip?.[i] || much <= .01 || pos[o + 1] < top - .20) continue;
+    const y = Math.min(pos[o + 1], top - .004), X = at(x), Y = at(y), Z = at(z); let best = []; for (let r = 2; r < 5 && best.length < many; r++) { best = []; for (let a = X - r; a <= X + r; a++) for (let b = Y - r; b <= Y + r; b++) for (let c_ = Z - r; c_ <= Z + r; c_++) for (const j of grid.get(key(a, b, c_)) ?? []) best.push([(P[j * 3] - x) ** 2 + (P[j * 3 + 1] - y) ** 2 + (P[j * 3 + 2] - z) ** 2, j]); }
+    if (!best.length) continue; best = best.sort((a, b) => a[0] - b[0]).slice(0, many); const of = best.map(([d]) => 1 / (d + .00002)), sum = of.reduce((m, v) => m + v, 0); out.push([i, best.map((b) => b[1]), of.map((v) => v / sum * much)]);
+  }
+  return out;
+};
+/** The same on a lap (`to`, `skirt`: four numbers for each point; `to` is changed in place). */
+export const skirtLap = (to, skirt, list) => { for (const [i, from, of] of list) { const own = 1 - of.reduce((m, v) => m + v, 0); for (let c = 0; c < 4; c++) { let v = to[i * 4 + c] * own; from.forEach((j, k) => { v += skirt[j * 4 + c] * of[k]; }); to[i * 4 + c] = v; } } };
 /** A shirt's collar lies on a waistcoat, not in it: where any of it isn't `gap` metres over it, all the layers of it there come up together, less where the waistcoat ends. */
 export const above = (pair, pos, P, N, gap = .004) => {
   const { over, sure } = pair; if (!over) return false; const n = over.length / 2;

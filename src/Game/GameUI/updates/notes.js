@@ -207,6 +207,7 @@ const NEW_UPDATES = [
         "Mina, Mali and Naomi are East or South-East Asian, Anika and Leila South Asian, Dalia and Yasmin Middle Eastern, Miriam Jewish, Elena and Camila Latina, and Imani, Nia and Estelle Black. Naomi and Estelle are about 50.",
         "All of them have a shaved head and wear every hairstyle.",
         "Hats can be worn with every whole head now, Hazel and Sophie too: the cap, the beanie, the wide-brimmed hat, the flat cap and the fedora.",
+        "Mix their features: under Whose head, choose whose eyes, nose, mouth and jaw a woman's whole head gets. All her own again takes it back.",
       ],
     }],
   },
@@ -277,9 +278,9 @@ const NEW_UPDATES = [
     banners: [{
       title: "Clothes that hang like clothes",
       items: [
-        "Her T-shirt, shirt, jumper, camisole and dress, and his T-shirt and hoodie, hang like real cloth now. They fall from the chest and shoulders, with real folds.",
+        "Her T-shirt, shirt, blouse, jumper, camisole, pyjama top, dress and slip dress hang like real cloth now, with real folds. So do his T-shirt, hoodie, polo and shirts.",
         "When somebody sits down, their top lies across their lap, over whatever they wear below.",
-        "A loose top stays neat under a jacket.",
+        "A loose top stays neat under a jacket, and tucks in to a skirt or trousers.",
         "With her arms folded, you no longer see where her arm ends inside the sleeve.",
       ],
     }],
