@@ -75,9 +75,21 @@ From here on the owner has the heads he sends go into the test version without a
 
 **Yasmin (`woman-27-middle-eastern-2`)**, an Arab woman of 27 with hazel eyes and strong brows.
 
-**Nia (`woman-25-black-2`)**, a slim-faced Black woman of 25, made from the owner's whole model (`cut.py`), as the top took nearly all the triangles of the smaller file. Her eyes are turned as balls are (`balls`). Weak: her lashes are a little thick up close, and there is a very slight bump in her throat from the side.
+**Nia (`woman-25-black-2`)**, a slim-faced Black woman of 25, made from the owner's whole model (`cut.py`), as the top took nearly all the triangles of the smaller file. Her eyes are turned as balls are (`balls`). Weak: her lashes are a little thick up close.
 
 ![The seven in the game: Jade, Nora, Hanna, Miriam, Camila, Yasmin, Nia](seven-more.webp)
+
+**Mateo (`man-28-latino-1`)**, a Latino man of 28 with brown eyes. The shadow of his shaved moustache is lightened (`stubble`).
+
+**Kenji (`man-30-east-asian-1`)**, an East Asian man of 30 with a square jaw and strong brows. Weak: a soft dent on his temple when the light comes from the side.
+
+**Walter (`man-62-white-1`)**, a white man in his sixties with a short grey beard, the first one. The beard is part of his picture, so the editor's beard isn't offered for him. The loose skin of his neck is laid on from the picture (`cords`). Weak: the beard is a little darker beside the mouth than in the picture, and the folds of his neck stop where the body's own neck starts.
+
+The buzz cut looks thin on all the men with these heads: that is the hair, not the head.
+
+![The three men in the game: Mateo, Kenji, Walter](three-men.webp)
+
+**Long hair from behind** no longer leaves the crown bare on a head that stands far forward (Anika, Astrid, Imani, Dalia, Rowan, Nia): a lock that was grown through the neck is left out only from the neck down (`throughNeck` in `drape.js`).
 
 ## What it does
 
