@@ -2320,32 +2320,32 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-550 · P3 · The skip buttons past a vote all show the same day, with no word why
 - **How:** on 20 March 2016, 3 months, 6 months and 1 year all say 5/5/2016, the day of the Mayor's vote. Also: those dates are written 5/5/2016 where the rest says 5 May 2016 (it may follow the browser's language), the Custom box is cut to "Cus", and two choices show without scrolling at 1600x900.
 - **State:** open.
-- **Taken** by the thread "Fix bugs outside space", 27 Dec (Claude F checks).
+- **Mended** by the thread "Fix bugs outside space", `32c2250ee`, checked by Claude F, with Alpha 27 Dec. Left: only two skip choices show without scrolling at 1600x900. The thread goes on with what is left.
 
 ### B-551 · P3 · When the AI fails the player reads the program's own words
 - **How:** a failed skip: `AI task "jumpForward" failed: …`. Dating: `AI task "datingProfiles" failed: profiles must hold at least one person.` An Action answered in prose: "The selected Advisor draft could not be validated after one correction. No proposal was executed." Also: a skip answered in the wrong shape, with no events and no summary, passes as a quiet week, with nothing said.
 - **State:** open.
-- **Taken** by the thread "Fix bugs outside space", 27 Dec (Claude F checks).
+- **Mended** by the thread "Fix bugs outside space", `32c2250ee`, checked by Claude F, with Alpha 27 Dec. Not seen again: a wrongly shaped skip passing as a quiet week (the game asks again, then says it failed).
 
 ### B-552 · P3 · Small things on You
 - **How:** Overview shows the first 8 powers that are on, with no word of the others (16 were on). After a year's skip a stat says "-26.9 this month". "+1.5 Charm: See Harriet Penrose with Harriet Penrose". The page shows his initials where everybody else has a face. Settings: "The stat that holds your Fortune (its key)". Powers, Memories and The bedroom say "he" and "his" where the rest says "you".
 - **State:** open.
-- **Taken** by the thread "Fix bugs outside space", 27 Dec (Claude F checks).
+- **Mended** by the thread "Fix bugs outside space", `32c2250ee`, checked by Claude F, with Alpha 27 Dec. Left: his initials where others have a face; "he" in the words of a scenario's powers. The thread goes on with what is left.
 
 ### B-553 · P3 · Small things in Business and money
 - **How:** "Companies 0" and "You have no company yet" beside a studio he owns and is offered £180,000 for. Deals shows only "Refuse investment" for a buyer of the whole firm; saying yes is on Investors. Sold between two skips, the £180,000 isn't in the next summary, only the £54,214 tax on it, which nothing told him of before. "30% of 180.71k earned" has no £. Research at £2,500 a year isn't in Going out. A business page says the same sentence twice.
 - **State:** open.
-- **Taken** by the thread "Fix bugs outside space", 27 Dec (Claude F checks).
+- **Mended** by the thread "Fix bugs outside space", `32c2250ee`, checked by Claude F, with Alpha 27 Dec. Left: a sale between two skips isn't in the next summary; one business page says a sentence twice. The thread goes on with what is left.
 
 ### B-554 · P3 · Underworld: the page's rule and its fights don't agree
 - **How:** new game with Fitness 100. "It takes twice their men divided by yours, in days": 58 men against 15 is 8 days, but every fight shows 1 day, and nothing says that a stat of his does it. On the turf map Westminster and Kensington have no name at the zoom the button opens.
 - **State:** open.
-- **Taken** by the thread "Fix bugs outside space", 27 Dec (Claude F checks).
+- **Mended** by the thread "Fix bugs outside space", `32c2250ee`, checked by Claude F, with Alpha 27 Dec. The rule was right, the page didn't say that at Fitness 5 every fight takes a day. Left: two boroughs have no name where the map opens. The thread goes on with what is left.
 
 ### B-555 · P3 · Small wording and looks outside scenes
 - **How:** "You've heard: Sophie Sterling's 62, her husband". "Together since" for somebody he is only talking to. An empty Events panel: "No event chain is available yet." "Your 365 days 23 Jun – 23 Jun". Every technology in a field has the same line, so Music Production makes robots fight better. A robot he has just built is folded away under "1 with no job". The chip "‹ Harriet Penrose" stays on top of the phone's other apps. "Become…" only types "AS >". The black market is behind a padlock with no word. The forms in Your days don't line up where a label takes two lines. His name is cut in the date bar ("FINN O'H…"), and his marker lies on London's name. A vote he lost isn't in his own summary.
 - **State:** open.
-- **Taken** by the thread "Fix bugs outside space", 27 Dec (Claude F checks).
+- **Mended** by the thread "Fix bugs outside space", `32c2250ee`, checked by Claude F, with Alpha 27 Dec. Left: one line for every technology of a field, "Become…" only types "AS >", the lock on the black market, forms in Your days, a lost vote in the summary. The thread goes on with what is left.
 
 ### B-556 · P2 · Scene screen: the top of his head is cut off in the kiss
 - **How:** Start a scene, then "Kiss her": in the picture of Getting close his head goes out of the frame from the forehead up, at 1600x900.
