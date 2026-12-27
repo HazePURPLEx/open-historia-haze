@@ -20,6 +20,7 @@ import { crewsOf } from "./space/age/aloft.js";
 import { CITIES } from "./turf/areas.js";
 import { formGrown, lifeGrown, lifeReached, PUTS_ON_FORM, withEased } from "./growingLife.js";
 import { EARNING_STAGES } from "./ventures.js";
+import { withSameMap } from "./polityIdentity.js";
 import { counted, hasYourStats, onForm, withMost } from "./yourStats.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -142,7 +143,8 @@ const monthsGrown = (after, from, to, bills) => monthsIn(from, to).flatMap((date
 // `after` with what is new on his records counted, and what that did, for an Undo: { world, grew: [{ stat, by, on, why }], most: { key: what it was } }.
 // `from` and `to`: a time skip's days, whose whole months count too (`bills`: he had some and none went unpaid); at once, `to` alone.
 // A skip also eases what was left alone. `wars` off: they are gone through later in the same skip, and counted then.
-export const grown = (before, after, { from = "", to = "", player = "", bills = false, wars = true } = {}) => {
+export const grown = (before, after, options) => withSameMap(() => grownNow(before, after, options));
+const grownNow = (before, after, { from = "", to = "", player = "", bills = false, wars = true } = {}) => {
   if (!hasYourStats(after) || !isGameDate(to)) return { world: after, grew: [], most: {} };
   const had = after.person.yours.most || mostGrown(before, {}, to).most, { facts, most } = mostGrown(after, had, to);
   const all = [...mirrorsGrown(before, after), ...businessGrown(before, after), ...streetsGrown(before, after), ...politicsGrown(before, after, player, wars), ...lifeGrown(before, after), ...formGrown(before, after, { from, to }), ...facts, ...(isGameDate(from) ? monthsGrown(after, from, to, bills) : [])]

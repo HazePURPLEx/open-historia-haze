@@ -46,15 +46,15 @@ const ARMED = new Set(["fight", "guard", "stand"]);
 // --- His fleets as they are read ----------------------------------------------------------------------------------------------------------------
 const read = new WeakMap();
 export const fleetOf = (raw) => { if (!read.has(raw)) { const made = { ...raw, name: raw.name || "Fleet", ships: whole(raw.ships), at: raw.at || "earth", order: ORDERS[raw.order?.do] ? raw.order : null, leg: raw.leg?.due && raw.leg?.left ? raw.leg : null }; read.set(raw, made); read.set(made, made); } return read.get(raw); };
-export const fleetsOf = (world) => ageOf(world).fleets.map(fleetOf);
-export const fleetNamed = (world, id) => fleetsOf(world).find((one) => one.id === id) || null;
+const rows = new WeakMap(), rowsOf = (raw) => { if (!rows.has(raw)) rows.set(raw, raw.map(fleetOf)); return rows.get(raw); };
+export const fleetsOf = (world) => [...rowsOf(ageOf(world).fleets)];
+export const fleetNamed = (world, id) => rowsOf(ageOf(world).fleets).find((one) => one.id === id) || null;
 export const flying = (fleet, date) => Boolean(fleet.leg) && fleet.leg.left <= date && fleet.leg.due > date;
 export const shareOf = (leg, date, part = 0) => { const from = leg.on || leg.left, had = leg.had || 0, days = diffGameDays(from, leg.due); return Math.min(1, had + (1 - had) * (days > 0 ? Math.min(1, Math.max(0, (diffGameDays(from, date) + part) / days)) : 1)); };
 // Where one is on a day, `part` of it gone: { from, to, part, state, over, left, due, engine }.
 //   state   "port" (part 0, from and to the same) | "loading" (in port, and leaves on `left`) | "flying"
-export const fleetAt = (world, id, date, part = 0) => {
-  const fleet = fleetNamed(world, id);
-  if (!fleet) return null;
+export const fleetAt = (world, id, date, part = 0) => { const fleet = fleetNamed(world, id); return fleet ? whereIs(fleet, date, part) : null; };
+export const whereIs = (fleet, date, part = 0) => {
   const over = fleet.at === "earth" && OVER.has(fleet.order?.do) ? fleet.order.to : "", { leg } = fleet;
   if (!leg || leg.due <= date) return { from: leg ? leg.to : fleet.at, to: leg ? leg.to : fleet.at, part: 0, state: "port", over };
   if (leg.left > date) return { from: fleet.at, to: fleet.at, part: 0, state: "loading", over: "", next: leg.to, left: leg.left, due: leg.due, engine: leg.engine };
@@ -88,6 +88,8 @@ export const isTold = (war) => !war.fight && list(war.zones).length > 0;
 // The wars a country is in that are on; and whether it is in one, or (`fought`) in one the game works out, which is where ships can fight.
 export const warsWith = (world, country) => list(world?.wars).filter((war) => ["active", "ceasefire"].includes(war?.status) && [...list(war.sideA), ...list(war.sideB)].some((name) => fold(name) === fold(country)));
 export const isAtWar = (world, country, { fought = false } = {}) => warsWith(world, country).some((war) => !fought || !isTold(war));
+// Whether it is at war with him: in a war of his own (wars.js), on the other side.
+export const againstHim = (world, country) => warsWith(world, country).some((war) => war.own === true && list(war.sideB).some((name) => fold(name) === fold(country)));
 
 // --- What countries take from him ---------------------------------------------------------------------------------------------------------------
 export const SALES = Object.freeze({

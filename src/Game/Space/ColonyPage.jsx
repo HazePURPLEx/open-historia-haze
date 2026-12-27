@@ -5,7 +5,7 @@
 import React, { useMemo, useState } from "react";
 import { fortuneOf } from "../../runtime/character.js";
 import { diffGameDays } from "../../runtime/gameDates.js";
-import { asColony, CALLINGS, chooses, colonyBy, colonyOn, DISTRICTS, gainOf, growthOf, mayChoose, plotOn, priceOfDistrict, readyOn, SHIPLOAD, whoCanRun, withCalling, withColonyName, withDistrict, withoutNext, withOwnHand, withRunner, withSettlers, wouldDo } from "../../runtime/space/age/colony.js";
+import { asColony, CALLINGS, chooses, colonyBy, colonyOn, DISTRICTS, gainOf, growthOf, mayChoose, opensMore, plotOn, priceOfDistrict, readyOn, SHIPLOAD, whoCanRun, withCalling, withColonyName, withDistrict, withoutNext, withOwnHand, withRunner, withSettlers, wouldDo } from "../../runtime/space/age/colony.js";
 import { districtOf } from "../../runtime/space/age/districts.js";
 import { canGreen } from "../../runtime/space/age/green.js";
 import { runnerSaid } from "../../runtime/space/age/people.js";
@@ -60,10 +60,10 @@ function Colony({ game = "", id, world, colony, player, when, said, first: wante
 function Build({ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab }) {
   const holds = fortuneOf(world, player), rich = (price) => !(Number.isFinite(holds) && holds !== null && holds < price), prices = useMemo(() => Object.fromEntries(DISTRICTS.map(({ key }) => [key, priceOfDistrict(world, colony, key, date)])), [world, colony, date]), ready = useMemo(() => readyOn(world, colony, date), [world, colony, date]);
   const busy = stands && stands.on > date, waits = colony.next.find((one) => one.at === at), under = colony.plots.filter((one) => one.on > date).sort((a, b) => (a.on < b.on ? -1 : 1)), who = runnerSaid(world, colony.run), own = what && !busy && stands?.what !== what;
-  const gain = own ? gainOf(world, colony, at, what, date) : null, would = own ? wouldDo(colony, at, what, date) : null, all = { at: null, what: "" };
+  const gain = own ? gainOf(world, colony, at, what, date) : null, would = own ? wouldDo(colony, at, what, date) : null, all = { at: null, what: "" }, more = opensMore(world, colony, date);
   return <article>
     <div className="oh-space-line"><span>Districts</span><b>{now.built} of {now.size}</b></div>
-    {at < 0 && <p>{now.free.length ? "Press a free plot, marked in gold." : now.after ? `Every plot is built on. More open when it is a ${now.after.name.toLowerCase()}. Press one to put something else there.` : "Every plot is built on. Press one to put something else there."}</p>}
+    {at < 0 && <p>{now.free.length ? "Press a free plot, marked in gold." : more?.stage && more.domes ? `Every plot is built on. More open when it is a ${more.stage.name.toLowerCase()}, once you have found Domes. Press one to put something else there.` : more?.stage ? `Every plot is built on. More open when it is a ${more.stage.name.toLowerCase()}. Press one to put something else there.` : more ? "Every plot is built on. More open once you have found Domes. Press one to put something else there." : "Every plot is built on. Press one to put something else there."}</p>}
     {at >= 0 && <>
       <h3>{busy ? `${districtOf(stands.what).name}, being built` : stands ? districtOf(stands.what).name : "Put a district here"}</h3>
       {!stands && first?.at === at && <p className="oh-colony-first">{firstSaid(first, now.room - colony.people)}</p>}
@@ -99,7 +99,7 @@ function People({ world, colony, player, date, now, said, act }) {
       <p className="oh-space-under">Parks bring more people, and farms more children.</p>
       {colony.coming.map((one, n) => <p key={`${one.on}:${n}`} className="oh-space-under">{peopleSaid(one.people)}, there on <span data-no-translate="">{daySaid(one.on)}</span></p>)}
       {go && <div className="oh-colony-list">{[10, SHIPLOAD].map((many) => { const price = priceOf.people(world, colony.place, many, date), poor = Number.isFinite(holds) && holds !== null && holds < price; return <button type="button" className="oh-win-row" key={many} disabled={said.busy || poor} onClick={() => act((was, own) => withSettlers(was, player, { colony: own, many }, { date }))}><span>Send {many} people<i>There on <span data-no-translate="">{daySaid(go.arrives)}</span></i></span><em>{moneySaid(price)}</em></button>; })}</div>}
-      {go && left - coming < 10 && left > 0 && <p className="oh-space-under">There are homes for {Math.max(0, left - coming).toLocaleString("en-GB")} more. Nobody is turned away, but they live close together.</p>}
+      {go && left - coming < 10 && left > 0 && <p className="oh-space-under">{left > coming ? <>There are homes for {(left - coming).toLocaleString("en-GB")} more. Nobody is turned away, but they live close together.</> : <>Those on their way take the last homes. Nobody is turned away, but they live close together.</>}</p>}
     </article>
     <article>
       <small>Who runs it</small>

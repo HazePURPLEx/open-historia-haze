@@ -21,7 +21,7 @@ import { fromAbove, leadsOf, strengthOf, takenByHim } from "../../wars.js";
 import { skipWarsBlock } from "../../warsTold.js";
 import { withYourStatsBegun, yourStatRows } from "../../yourStats.js";
 import { monthOn, settleSpace } from "../program.js";
-import { fleetsOver, helpCarried, inGarrisons, needsFromSpace } from "./aloft.js";
+import { againstHim, fleetsOver, helpCarried, inGarrisons, needsFromSpace } from "./aloft.js";
 import { priceOfShip, withOrder } from "./fleets.js";
 import { dealsOf, spaceNeeds, withAnswer, withGiven } from "./programmes.js";
 import { ageOf } from "./record.js";
@@ -62,6 +62,14 @@ test("in a war: Cruisers told to fight a country count for whoever it is at war 
   assert.equal(Math.round((of({ cruiser: 10 }, { do: "fight", to: "Big" }, ["Shields"]).all[1].go - without[1].go) * 1000), 20000); assert.equal(Math.round((of({ cruiser: 10 }, { do: "fight", to: "Big" }, ["Shields", "Star Lances", "Star Metal"]).all[1].go - without[1].go) * 1000), 125000);
   // One that stands over it for a demand is in no war; and none of them is ever written into the war's record.
   assert.deepEqual(of({ cruiser: 40 }, { do: "stand", to: "Big" }).all, without); assert.deepEqual(fights.now.wars[0].fight.help, []);
+});
+
+test("in a war of his own, a fleet that guards a country which comes in against him counts for nobody", () => {
+  const own = { ...WAR, id: "o", title: "His army in Big", own: true, sideA: [`${ME}'s army`], sideB: ["Big", "Small"] }, there = told(world({ ships: { cruiser: 40 }, wars: [own] }), { do: "guard", to: "Small" });
+  assert.equal(fleetsOver(there, "Small", DAY).length, 1); assert.deepEqual(fromAbove(there, own, DAY), []); assert.equal(againstHim(there, "Small"), true);
+  // Told to fight it, they count for him; and in a war that isn't his they guard it as ever.
+  assert.deepEqual(fromAbove(told(there, { do: "fight", to: "Small" }), own, DAY).map((one) => one.side), [0]);
+  const theirs = told(world({ ships: { cruiser: 40 }, wars: [WAR] }), { do: "guard", to: "Small" }); assert.deepEqual(fromAbove(theirs, WAR, DAY).map((one) => one.side), [1]); assert.equal(againstHim(theirs, "Small"), false);
 });
 
 test("the same war, with and without: Small keeps its land, however the time is cut, and nothing of his is worn", () => {

@@ -4,7 +4,8 @@
 // the flat one, BUGS.md B-61), the
 // view (diplomaticViews.js), the Relations view's focus country, the Blocs
 // view's institution, what the Government view colours by, and whether the
-// legend is open. They are kept for each game, on this device, like a game's
+// legend is open; and `opens`, whether the game opens on the galaxy and not the
+// Earth (Game/Space/galaxy/, once there is one). They are kept for each game, on this device, like a game's
 // basemap pick (runtime/basemapPick.js): a game opened again shows the map as
 // it was left, and a new game opens on the political map (the owner,
 // 2026-10-16). Never sent to the other players of a shared game.
@@ -27,6 +28,7 @@ export const DEFAULT_DIPLOMATIC_SETTINGS = Object.freeze({
   institution: "",
   axis: "regime",
   legendOpen: true,
+  opens: "",
 });
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
@@ -41,6 +43,7 @@ export const normalizeDiplomaticSettings = (value) => {
     institution: clean(source.institution),
     axis: normalizeGovernmentAxis(source.axis),
     legendOpen: source.legendOpen !== false,
+    opens: source.opens === "galaxy" ? "galaxy" : "",
   };
 };
 
@@ -94,7 +97,7 @@ export const subscribeDiplomaticMapState = (listener) => {
   return () => listeners.delete(listener);
 };
 
-const PERSISTED = ["mode", "view", "focus", "institution", "axis", "legendOpen"];
+const PERSISTED = ["mode", "view", "focus", "institution", "axis", "legendOpen", "opens"];
 
 // Changes what the map shows; what is kept for the game is written at once.
 export const setDiplomaticMapState = (patch, { storage = browserStorage() } = {}) => {

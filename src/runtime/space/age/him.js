@@ -19,6 +19,8 @@ import { canRun, personOf, whoCanRun } from "./people.js";
 import { baseBy, flagshipOf, worldOf } from "./whereHe.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { roadOn, whereSaid } from "./roads.js";
+import { NOVA } from "./novaWorld.js";
+import { vaultSince } from "./vault.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const later = (a, b) => (a > b ? a : b);
@@ -31,14 +33,16 @@ const groundSaid = (world, place) => GROUND[place] || (placeAt(place) ? placeSai
 export const spotSaid = (world, key, date) => {
   if (key === "flagship") { const at = worldOf(world, key, date); return `the flagship, ${at === "earth" ? "over" : "at"} ${whereSaid(world, at)}`; }
   const own = ageOf(world).colonies.find((one) => one.id === key || one.base === key) || baseBy(world, key), place = own?.place || key;
-  if (own) return place === "orbit" ? `${own.name}, in orbit` : `${own.name}, on ${groundSaid(world, place)}`;
+  // (A city he hasn't named has its world's name, which is said once.)
+  if (own) return place === "orbit" ? `${own.name}, in orbit` : own.name === groundSaid(world, place) ? own.name : `${own.name}, on ${groundSaid(world, place)}`;
   if (place === "venus") return "a ship high over Venus";
   return PLACES[place] && !GROUND[place] ? `${PLACES[place].lands}, on ${placeSaid(place)}` : groundSaid(world, place);
 };
 // Where he could stand on a world, his own first: [{ key, name }]. On any of them there is the ground itself.
 export const spotsOn = (world, place, date) => {
   const { colonies } = ageOf(world), own = colonies.filter((one) => one.place === place && one.since <= date), bases = normalizeSpace(world?.hisSpace).bases.filter((one) => one.place === place && !one.colony && baseOn(one, date));
-  return [...[...own, ...bases].map((one) => ({ key: one.id, name: clean(one.name) })), ...(placeAt(place) && place !== "orbit" ? [{ key: place, name: PLACES[place]?.lands || placeSaid(place) }] : [])];
+  const his = [...own, ...bases].map((one) => ({ key: one.id, name: clean(one.name) })), ground = PLACES[place]?.lands || placeSaid(place);
+  return [...his, ...(placeAt(place) && place !== "orbit" && !his.some(({ name }) => name === ground) ? [{ key: place, name: ground }] : [])];
 };
 
 // --- He himself, on a day ----------------------------------------------------------------------------------------------------------------------------
@@ -88,6 +92,7 @@ const hasShip = (world) => fleetsOf(world).some((one) => howMany(one.ships) > 0)
 export const wayFor = (world, key, date) => {
   const now = himOn(world, date), to = worldOf(world, key, date);
   if (!to) return { problem: "That is not there any more." };
+  if (to === NOVA && !vaultSince(world, date)) return { problem: "Choose where." };
   if (!hasShip(world)) return { problem: "You need a ship of your own first." };
   if (now && !["there", "waiting"].includes(now.state)) return { problem: "You are on your way. Wait until you are there, or turn round." };
   const from = startOf(world, now, date);

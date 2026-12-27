@@ -65,6 +65,11 @@ test("a colony grown to a town asks who runs it: robots, somebody he knows, or h
   assert.equal(one.about, id); assert.equal(colonyBy(withChoice(grown, HIM, one.id, "robots", when).world, id).run, "robots"); assert.equal(choicesOf(withRunner(grown, id, "robots", when).world).open.length, 0);
   const own = withChoice(grown, HIM, one.id, "", when).world; assert.equal(colonyBy(own, id).run, ""); assert.ok(!choicesOf(run(own, "2030-02-02", "2031-06-01", 90)).open.some(({ kind }) => kind === "runner")); assert.ok(withChoice(grown, HIM, one.id, "nobody-he-knows", when).problem);
 });
+test("two finds: never one that was made there before, while there is another of its kind", () => {
+  const all = Object.keys(FINDS), left = { room: "cave", money: "iron", mind: "sun" }, had = all.filter((key) => !Object.values(left).includes(key));
+  const before = game({ age: { told: had.slice(1).map((key) => ({ on: DAY, what: "dug", id: "base-1", find: key, says: "x" })), choices: { later: [{ on: "2035-01-01", about: "base-1", name: "Halley", find: had[0] }] } } });
+  for (const end of ["2030-06-01", "2030-07-01", "2030-08-01"]) { const one = choicesOf(run(before, addGameDays(end, -150), end, 30)).open.find(({ kind }) => kind === "dig"); assert.ok(one); for (const key of one.finds) assert.equal(key, left[FINDS[key].gives]); }
+});
 test("two finds: the one he digs is his at once, the other a year later, and neither is ever lost", () => {
   const end = "2030-08-01", asked = run(game(), DAY, end, 30), one = choicesOf(asked).open.find(({ kind }) => kind === "dig"), when = { date: end }; assert.equal(one.finds.length, 2); assert.notEqual(FINDS[one.finds[0]].gives, FINDS[one.finds[1]].gives);
   const gains = (was, now) => ({ money: fortuneOf(now, HIM) - fortuneOf(was, HIM), homes: normalizeSpace(now.hisSpace).bases[0].adds.filter(({ what }) => what === "homes").length });
@@ -107,4 +112,8 @@ test("the biggest comes first, and Rostra has it from the accounts of what is hi
   assert.equal(put.length, 1 + posts.length); assert.ok(normalizeSocialFeed(json(put)).some((post) => post.space)); assert.deepEqual(spokenPosts(put).map(({ id }) => id), ["p7"]); assert.deepEqual(promptPosts(put, { round: 4 }), promptPosts(feed, { round: 4 }));
   // A quiet month has its news there; a game with nothing up there nothing.
   const quiet = settleSpace(game(), HIM, DAY, "2030-02-01").world; assert.equal(spacePosts(quiet, { from: DAY, to: "2030-02-01" }).length, 1); assert.deepEqual(withSpacePosts({}, { from: DAY, to: "2030-02-01" }), {});
+});
+test("once his people are in the galaxy's regions the line says in how many, and it is still no longer", () => {
+  const world = withAge(full(), (age) => told({ ...age }, { on: "2030-01-02", what: "region", id: "r7", place: "r7", says: "Your people begin to fill the Sun's own region of the galaxy: the first of 480" })), there = withAge(world, () => ({ regions: { 7: { begun: "2030-01-02", at: 0 }, 8: { begun: "2030-01-02", at: 0 } } }));
+  const line = spaceLine(there, HIM, { date: "2030-01-03", from: DAY }); assert.match(line, /people in 2 of the galaxy's 480 regions/); assert.match(line, /: His people begin to fill the Sun's own region/); assert.ok(line.length <= LINE_MOST, String(line.length)); assert.doesNotMatch(spaceLine(full(), HIM, { date: DAY }), /galaxy/);
 });

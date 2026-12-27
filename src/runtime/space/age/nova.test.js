@@ -4,7 +4,9 @@ import test from "node:test";
 import { roomOf } from "./colony.js";
 import { fleetAt, withOrder, yardsOf } from "./fleets.js";
 import { greenOn } from "./green.js";
+import { himOn, spotSaid, spotsOn, withHim } from "./him.js";
 import { knowsNova, NOVA, novaOn, withNovaCapital } from "./nova.js";
+import { NOVA_WORLD } from "./novaWorld.js";
 import { ageOf } from "./record.js";
 import { hisStars, withGate } from "./starMap.js";
 import { STARS, worldsRound } from "./stars.js";
@@ -36,6 +38,17 @@ test("it is a second Earth from the first, with nobody on it, and three places o
   const now = world(), it = greenOn(now, NOVA, DAY); assert.equal(it.stage.key, "earth"); assert.equal(it.next, null); assert.equal(worldsRound("nova").length, 1);
   assert.equal(roomOf(world({ colonies: [home] }), home, DAY) > 0, true);
   assert.deepEqual(novaOn(now, DAY).places.map(({ key, her }) => [key, her?.name || ""]), [["headland", "First Woman"], ["river", ""], ["bay", ""]]);
+});
+test("he goes there himself, with whoever he likes, from the day he knows the way", () => {
+  const card = { id: "mia", name: "Mia Reed", group: "people", stage: "dating", born: "1995-04-05" }, with_her = (more) => ({ ...world(more), circle: { people: [card] } });
+  assert.equal(withHim(with_her({ opened: "" }), { to: NOVA, along: ["mia"], stay: "30" }, when).problem, "Choose where.");
+  const gone = withHim(with_her(), { to: NOVA, along: ["mia"], stay: "30" }, when), on = ageOf(gone.world).him.due; assert.equal(gone.problem, undefined);
+  assert.equal(himOn(gone.world, DAY).state, "going"); assert.deepEqual([himOn(gone.world, on).state, himOn(gone.world, on).where], ["there", "Nova Prime"]);
+  // A city there that he hasn't named has the world's name: that is one place to go to, said once.
+  const city = with_her({ colonies: [{ ...home, name: "Nova Prime" }] }); assert.deepEqual(spotsOn(city, NOVA, DAY), [{ key: "colony-1", name: "Nova Prime" }]); assert.equal(spotSaid(city, "colony-1", DAY), "Nova Prime"); assert.equal(spotSaid(with_her({ colonies: [home] }), "colony-1", DAY), "Landfall, on Nova Prime");
+});
+test("the first people build on the land behind the bay, not in the sea", () => {
+  const sent = withOrder(world(), HIM, "fleet-1", { do: "carry", to: NOVA }, when), there = settleSpace(sent.world, HIM, DAY, "2020-06-01"); assert.deepEqual(ageOf(there.world || there).colonies[0].spot, NOVA_WORLD.town);
 });
 test("the capital: once somebody lives there, ships are built there with no Shipyard, and it can be taken back", () => {
   assert.equal(withNovaCapital(world(), true, when).problem, "Somebody has to live there first.");

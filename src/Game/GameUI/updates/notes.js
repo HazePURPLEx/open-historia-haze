@@ -67,7 +67,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "Pick where you're going", icon: "map", items: ["Open Space and press Research. Press the one you want, and everything it needs first is taken up by itself.", "The way to it lights up in gold, with the day you'll have it as things stand."] },
           { heading: "Six at once", icon: "gear", items: ["Engines, ships, living, worlds, industry and stars each work on one at a time. Tick Keep every line busy and none of them ever stands still.", "Change your mind whenever you like. One you put aside keeps what's done."] },
-          { heading: "As fast as you are", icon: "star", items: ["Your mind, your powers, your AIs and your best free laboratory all speed it up, and so do some of the finds.", "One choice sets what you spend on all of it, from nothing to full."] },
+          { heading: "As fast as you are", icon: "star", items: ["Your mind, your powers, your AIs and your best free laboratory all speed it up, and so do some of the finds.", "One choice sets what you spend on all of it, from nothing to full. If you can't pay for a day, it waits till you can: nothing is lost and nothing is owed."] },
         ],
         button: "Open the way",
       },
@@ -170,6 +170,31 @@ const NEW_UPDATES = [
       },
       {
         theme: "spaceAge",
+        scene: "galaxy",
+        title: "The galaxy",
+        lead: "The whole galaxy is a map of its own, in 480 regions. Settle one and your people fill it, go on to the next by themselves, and turn it gold as they go.",
+        sections: [
+          { heading: "A map beside Political", icon: "map", items: ["It opens with your first colony round another star. Press Galaxy, and drag and zoom as on any map.", "Choose there whether the game opens on the Earth or on the galaxy. You can go back any day."] },
+          { heading: "Point the way", icon: "flag", items: ["They spread everywhere, towards the centre, a nebula or any region you press, or stay where they are.", "Put somebody you know in charge of a region, and it brings in more."] },
+          { heading: "Great places", icon: "star", items: ["Five of them, each with a prize for getting there: the Crab, the Eagle, Carina, the Perseus Arm, and the black hole in the middle."] },
+          { heading: "Any star you like", icon: "eye", items: ["Zoom into a region to see its stars, and press one for its worlds. Send an Ark to any of them, down to building one city yourself.", "With The Far Door, open a door to any region and people go through the same day. Then find A Thousand Doors."] },
+        ],
+        button: "Take all of it",
+      },
+      {
+        theme: "spaceAge",
+        scene: "tell",
+        title: "Say it and it's done",
+        lead: "Once your galaxy is open, your Advisor has a second chat beside the first. Say what you want done up there, in your own words.",
+        sections: [
+          { heading: "A chat of its own", icon: "phone", items: ["Open the Advisor and press The galaxy. It knows your colonies, fleets, regions and research, and the day it is.", "Your life on Earth stays in the other chat, and neither one mixes into the other."] },
+          { heading: "Whatever a button does", icon: "gear", items: ["Research, build, settle, send a fleet, put somebody in charge, sell, name a sea, or go yourself. Say several at once.", "Under the answer you see what came of each: the day, the price, or why it couldn't be done."] },
+          { heading: "Only what you say", icon: "eye", items: ["A question changes nothing. Nothing is done that you didn't ask for.", "One Undo takes back everything done by that answer."] },
+        ],
+        button: "Give the word",
+      },
+      {
+        theme: "spaceAge",
         scene: "vault",
         title: "The Vault on the Moon",
         lead: "In Rise to Power there is a Vault under the Moon, and nobody alive knows of it but you. What it holds is faster than light.",
@@ -181,6 +206,20 @@ const NEW_UPDATES = [
         button: "To the Moon",
       },
     ],
+  },
+  // runtime/polityIdentity.js withSameMap (docs/integration/space-age/speed.md).
+  {
+    id: "2026-12-long-skips-quicker",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Quicker skips",
+      items: [
+        "In a game with a lot in it, the game's own work on a long skip takes about a third of the time it did.",
+        "The page no longer freezes for seconds at a time while a skip is written into the record.",
+        "What happens in a skip is exactly the same as before.",
+      ],
+    }],
   },
   // GameUI/scene.jsx, GameUI/night/, runtime/circle.js, settingUp.js (docs/integration/bed-screen/).
   {

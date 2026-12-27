@@ -5,6 +5,7 @@ import { novaPart } from "./nova.js";
 import { salesPart } from "./sales.js";
 import { himPart } from "./him.js";
 import { GREEN } from "./green.js";
+import { GALAXY } from "./galaxy.js";
 import { STAR_GATES } from "./starMap.js";
 import { countriesPart } from "./programmes.js";
 import { newsPart } from "./news.js";
@@ -18,9 +19,12 @@ import { vaultPart } from "./vault.js";
 //   key
 //   begin(world, player, from)                       what it wants to know as it stood when the skip began (his pace): kept for all of the skip
 //   nextDay(age, from, kept)                         the next day after `from` on which something of it happens, or ""
-//   onDay(world, day, { from, player, kept, room })  { world, happened: [rows] }: all that is due by `day`. `from` is the last day worked out to
+//   onDay(world, day, { from, player, kept, paid, room })
+//                                                    { world, happened: [rows] }: all that is due by `day`. `from` is the last day worked out to,
+//                                                    `paid`: how many of the days since then a row that `waits` was paid for
 //                                                    `room(world)`: how many more things may be asked of him this month (waiting.js)
-//   month(world, date)                               [{ key, name, amount }], pounds a month, less than nothing for what it costs
+//   month(world, date)                               [{ key, name, amount }], pounds a month, less than nothing for what it costs.
+//                                                    `waits`: taken after all the rest, a whole day of it or none (research)
 //   moved(was, now)                                  lines for the history of changes, from the two records (ageOf)
 //
 // All but `key` may be left out. Two rules keep a year in one skip and in 365 the same:
@@ -31,8 +35,9 @@ import { vaultPart } from "./vault.js";
 // (A function and not a list: the parts' files ask for one another, and must all have been read first. The tree
 // stands before the fleets, and so do the Vault and the gates: an engine found on a day, or a gate that opens, is theirs that same day. And the ships before the colonies:
 // the people they bring that day are on the ground when their colony is looked at. The worlds come last: how fast they
-// turn green goes by what stands on them that day. What is told of life there, and what he is asked, come after all that happened that day.)
-const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, salesPart, COLONIES, himPart, GREEN, novaPart, countriesPart, newsPart, choicesPart];
+// turn green goes by what stands on them that day. The galaxy after all of those: a region begins with a colony, or with a technology, of the same day.
+// What is told of life there, and what he is asked, come after all that happened that day.)
+const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, salesPart, COLONIES, himPart, GREEN, novaPart, countriesPart, GALAXY, newsPart, choicesPart];
 let stand = null;
 export const partsOf = () => stand || PARTS_OF();
 // For tests only: other parts in their place, until it is called again with nothing.
