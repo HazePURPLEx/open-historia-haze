@@ -173,7 +173,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "Go yourself", icon: "map", items: ["Its place is marked on your Moon. A probe or a crew finds nothing there: only you do.", "You need a ship of your own that reaches the Moon."] },
           { heading: "Bring its ring", icon: "eye", items: ["The Vault Ring opens it, and Valeria's trail leads to that. Without it the door stays shut, and waits for you.", "The day you stand there with the ring, it opens by itself."] },
-          { heading: "In a new game", icon: "star", items: ["Import Rise to Power 1.2 and start a new game to have it.", "Everywhere else, you work out faster than light in space research."] },
+          { heading: "In a new game", icon: "star", items: ["Start a new game of Rise to Power, under Scenarios, to have it.", "Everywhere else, you work out faster than light in space research."] },
         ],
         button: "To the Moon",
       },
