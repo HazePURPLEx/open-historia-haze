@@ -56,3 +56,8 @@ export const openQuads = async (url, onBytes) => {
   for (let y = 0, o = 0; y < S; y++) { let a = y * W, b = (y + S) * W; for (const end = o + S; o < end; o++, a++, b++) out[o] = (d[a] & 255) | ((d[a + S] & 255) << 8) | ((d[b] & 255) << 16) | (d[b + S] << 24); }
   return { data: new Uint8Array(out.buffer), size: S };
 };
+
+/** Where make-up goes on it: the edges of its eyes and lips (tools/scene-maker-heads/rims.py), and how light the lips are. Without that file it can wear none. */
+export const openRims = (at, key, onBytes) => openPack(`${at}${key}.rims.bin`, onBytes).then(({ rims, meta }) => ({ rims, lit: meta.lit }), () => ({}));
+/** The points of a picture as they are, for the graphics card: nothing of their colours is changed on the way. One that is made already stays as it is. */
+export const bitmapOf = (from) => (typeof ImageBitmap === "function" && from instanceof ImageBitmap ? from : createImageBitmap(from, { colorSpaceConversion: "none", premultiplyAlpha: "none" }));
