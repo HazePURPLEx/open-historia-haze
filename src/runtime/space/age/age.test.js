@@ -5,7 +5,7 @@ import { fortuneOf, withMoneyIn } from "../../character.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { labsOpening, normalizeSpace, spaceAtWork } from "../atWork.js";
 import { monthOn, settleSpace, spaceAYear, spaceMoved, withAdded } from "../program.js";
-import { spaceChanged } from "./whatHappened.js";
+import { foundChanged, spaceChanged } from "./whatHappened.js";
 import { undoRecordChange, withRecordChange } from "../../recordChanges.js";
 import { backTo, withMoment } from "../../rewind.js";
 import { colonyOf, readyToCarry, withCarried } from "./carry.js";
@@ -146,7 +146,7 @@ test("a base carried into a colony takes everything with it, and is never counte
 test("what happened is said after a skip and in the history of changes", () => {
   standInParts([{ ...tech, moved: (was, now) => now.tree.found.slice(was.tree.found.length).map(({ name }) => `Found: ${name}`) }]);
   const before = world({ tree: { going: [{ name: "Domes", since: DAY, done: 50 }] } }), after = settleSpace(before, HIM, DAY, "2030-02-20");
-  assert.deepEqual(after.ofAge.map(({ id }) => id), ["Domes"]); assert.deepEqual(spaceChanged(before, after.world, { from: DAY, to: "2030-02-20" }), ["Domes is found."]);
+  assert.deepEqual(after.ofAge.map(({ id }) => id), ["Domes"]); assert.deepEqual(foundChanged(before, after.world, { from: DAY, to: "2030-02-20" }), ["Domes: Towns under glass: seven districts become nineteen."]); assert.deepEqual(spaceChanged(before, after.world, { from: DAY, to: "2030-02-20" }), []);
   assert.deepEqual(spaceMoved(before.hisSpace, after.world.hisSpace), ["Found: Domes"]);
 });
 

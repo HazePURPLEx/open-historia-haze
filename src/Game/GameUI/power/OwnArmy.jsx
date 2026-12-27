@@ -15,6 +15,7 @@ import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
 import { normalizeFormations, SHAPES } from "../../../runtime/formations.js";
 import { Formations } from "./Formations.jsx";
 import { UnitBadge } from "./UnitBadge.jsx";
+import { FromResearch } from "../../Space/WorthNow.jsx";
 
 const count = (value) => Number(value || 0).toLocaleString("en-GB");
 const about = (value) => count(value >= 1000 ? Number(value.toPrecision(2)) : value);
@@ -54,6 +55,7 @@ export function OwnArmy({ world, date, player, beats, round, names, onDesign }) 
   const land = country ? withThe(names(country)) : "";
   return <article className="ohc-card oh-own-army">
     <div className="war-name"><b>Your own army</b></div>
+    <FromResearch of={["soldiers", "holding", "guardsHold", "robots", "recovery", "lasting"]} />
     {!forces.length && !units.length && <p>Nobody yet. Design a unit of your own: people, clones, robots, anything. Robots from your Workshop and the guards of a security firm can go too.</p>}
     {others.map((one) => <div className="pol-line oh-army-line" key={one.id}><span><i className="oh-army-badge"><UnitBadge badge={one.badge} /></i><span><b data-no-translate>{one.name}</b><em><span data-no-translate>{count(one.count)}</span> <span>{one.kind === "guards" ? "guards" : one.count === 1 ? "robot" : "robots"}</span></em></span></span><b>{one.free < one.count ? <span className="oh-win-badge">{one.free ? "some away" : "away"}</span> : <span className="oh-win-badge">{conditionWord(one.condition)}</span>}</b></div>)}
     {units.map((unit) => <Unit key={unit.id} unit={unit} world={world} date={date} player={player} force={forces.find((one) => one.id === unit.id)} busy={busy} write={write} />)}

@@ -19,7 +19,7 @@ export const DOORS = Object.freeze({
   plan: ({ tab }) => openPlan(tab),
   // His phone, on one of its apps, or on what he and somebody have said.
   phone: ({ app, who }) => openPhoneAt({ app, who }),
-  science: ({ tab }) => openScience(tab),
+  science: ({ tab, find }) => openScience(tab, find),
   // (An event has another id once its turn is written, and is gone with a turn undone: the events are opened all the same.)
   events: ({ event }) => showEventOnTimeline(event, { open: true }),
   // The map is under every window: they are shut, and what was asked for is opened on it. Back there finds what he had open, on the map he had.

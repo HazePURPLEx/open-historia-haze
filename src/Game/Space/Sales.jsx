@@ -7,6 +7,7 @@ import { comes, fromColonies, needsFromSpace, SALES } from "../../runtime/space/
 import { ageOf } from "../../runtime/space/age/record.js";
 import { moreMonth, priceOfStation, saleMonth, STATION_DAYS, withSale, withSaleTo } from "../../runtime/space/age/sales.js";
 import { landsFor, named } from "./OverCountry.jsx";
+import { FromResearch } from "./WorthNow.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 
 const LANDS = [...new Set(Object.values(COUNTRY_NAMES))], KINDS = Object.keys(SALES);
@@ -26,6 +27,7 @@ export function SalesCard({ world, player, when, said, sent = "" }) {
   const shown = all || sells.length <= SHOWN + 1 ? sells : sells.slice(0, SHOWN);
   return <article data-form={SALES[sent] ? sent : undefined}>
     <small>What countries buy from you</small>
+    <FromResearch of={["sunPower", "needed"]} />
     {!sells.length && <p>A country that runs on what you bring from space needs you, and listens to you for it.</p>}
     {shown.map((one) => { const needs = one.country ? needsFromSpace(world, one.country, date).find((row) => row.what === SALES[one.what].need) : null; return <div key={one.id}>
       <button type="button" className="oh-win-row" aria-expanded={open === one.id} onClick={() => { said.clear(); setOpen(open === one.id ? "" : one.id); }}><span>{one.country ? <span data-no-translate="">{capital(named(one.country))}</span> : "No country"}</span><em>{one.what === "power" ? (one.many === 1 ? "1 power station" : `${one.many} power stations`) : one.what === "metal" ? "Metal" : "Medicine"}. {how(one)}</em></button>
