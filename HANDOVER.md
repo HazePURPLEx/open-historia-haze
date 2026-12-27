@@ -37,9 +37,9 @@ They stand in `AGENTS.md` on `try/editor`, and win over everything here. Those t
 - **It is a PC game.** No phone work. English only.
 
 ## 4. Where things stand
-**In the test version, `try/editor` and `test-client`: `8e5207b4d`, 27 Dec 22:30.** What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
+**In the test version, `try/editor` (the test client still has `8e5207b4d`, until Claude E's mend of ordinary scenes is in): `d3c4f3e91`, 27 Dec 22:46.** What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
 
-**Coming next, not joined yet:** four small faults in space, mended (`space/step-5` `dbda0e3cb`, Claude G), being tested as round 13. After it, "Make space look less bland" (black holes, asteroids, more kinds of planets): Claude G checks it, and the owner sees pictures first.
+**Coming next, not joined yet:** "Make space look less bland" (black holes, asteroids, more kinds of planets): Claude G checks it, and the owner sees pictures first. With it, the Fleets page scrolls to the fleet pressed on the map. Before that, a mend of ordinary scenes: a lap or lying down that is refused has to put the bodies back too (`src/SceneMaker/js/page/page.js`, `ordinary.js`; Claude E).
 
 **The rules page:** everything the game tells the AI is collected in `src/runtime/rules/catalog.js`. After changing any of those words run `node scripts/rules/build.mjs`, or `rules.test.js` fails. Report: `docs/integration/open-rules/README.md`.
 
