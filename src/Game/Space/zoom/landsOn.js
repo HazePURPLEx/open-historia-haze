@@ -7,18 +7,21 @@ const THEIRS = "#8d9aa6";
 export const createLandsOn = (canvas) => {
   const g = canvas.getContext("2d"); let W = 1, H = 1, ratio = 1, shown = [], blank = true;
   // (What is round the back is brought to the rim, so that a region half out of sight is cut off there.)
-  const outline = (edge, { x, y, size, lon, tilt }) => {
-    let front = false; const path = new Path2D(); edge.forEach(([lng, lat], n) => { const at = onBall(lng, lat, lon, tilt); if (at.z > 0) front = true; const far = at.z > 0 ? 1 : 1 / Math.max(1e-6, Math.hypot(at.x, at.y)), px = x + at.x * far * size, py = y - at.y * far * size; if (n) path.lineTo(px, py); else path.moveTo(px, py); });
-    path.closePath(); return front ? path : null;
+  const outline = (edge, { x, y, size, lon, tilt, sun }) => {
+    let front = false, day = 0, seen = 0; const long = sun ? Math.hypot(...sun) || 1 : 1; const path = new Path2D(); edge.forEach(([lng, lat], n) => { const at = onBall(lng, lat, lon, tilt); if (at.z > 0) { front = true; seen += 1; day += sun ? Math.min(1, Math.max(0, ((at.x * sun[0] + at.y * sun[1] + at.z * sun[2]) / long + 0.12) / 0.5)) : 1; } const far = at.z > 0 ? 1 : 1 / Math.max(1e-6, Math.hypot(at.x, at.y)), px = x + at.x * far * size, py = y - at.y * far * size; if (n) path.lineTo(px, py); else path.moveTo(px, py); });
+    path.closePath(); return front ? { path, day: 0.3 + 0.7 * (day / seen) } : null;
   };
   return {
     resize: (w, h, r) => { W = w; H = h; ratio = r; canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); },
     // `look`: { x, y (its middle on the window), size (its radius), lon, tilt, much, over, pick }.
     draw: (all, look) => {
       const rows = all.filter((one) => one.edge); if (!rows.length) { if (!blank) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); blank = true; } shown = []; return; }
-      blank = false; g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, W, H); shown = rows.map((one) => ({ one, path: outline(one.edge, look) })).filter(({ path }) => path);
-      for (const { one, path } of shown) { const held = one.colour || (one.others ? THEIRS : ""), lit = one.id === look.over || one.id === look.pick; if (!held && !lit) continue; g.globalAlpha = look.much * (held ? (lit ? 0.62 : 0.46) : 0.16); g.fillStyle = held || "#ffffff"; g.fill(path); }
+      blank = false; g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, W, H); shown = rows.map((one) => ({ one, ...outline(one.edge, look) })).filter(({ path }) => path);
+      // (Its colour thins out as he comes closer, so that the ground is seen through it: from there its border says whose it is. On the night side it is as dark as the ground: `day`, how much light a region has.)
+      const near = Math.min(1, Math.max(0, (look.size / Math.min(W, H) - 0.35) / 0.35)), fill = 0.38 - 0.28 * near;
+      for (const { one, path, day } of shown) { const held = one.colour || (one.others ? THEIRS : ""), lit = one.id === look.over || one.id === look.pick; if (!held && !lit) continue; g.globalAlpha = look.much * (held ? (fill + (one.id === look.over ? 0.08 : 0)) * day : 0.16); g.fillStyle = held || "#ffffff"; g.fill(path); }
       g.lineJoin = "round"; g.globalAlpha = look.much * 0.75; g.lineWidth = Math.min(2, 0.8 + look.size / 900); g.strokeStyle = "rgba(12,10,9,.85)"; for (const { path } of shown) g.stroke(path);
+      if (near > 0) for (const { one, path, day } of shown) { const held = one.colour || (one.others ? THEIRS : ""); if (!held) continue; g.save(); g.clip(path); g.globalAlpha = look.much * near * 0.75 * day; g.lineWidth = 9; g.strokeStyle = held; g.stroke(path); g.restore(); }
       const picked = shown.find(({ one }) => one.id === look.pick); if (picked) { g.globalAlpha = look.much; g.lineWidth = 2.5; g.strokeStyle = "#ffd98a"; g.stroke(picked.path); } g.globalAlpha = 1;
     },
     // The region under a point of the window, or null.

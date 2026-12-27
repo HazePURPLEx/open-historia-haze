@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { fortuneOf } from "../../runtime/character.js";
 import { baseOn, clean, normalizeSpace, storySpace } from "../../runtime/space/atWork.js";
-import { PARTS, PLACES, placeSaid } from "../../runtime/space/places.js";
+import { moonOf, PARTS, PLACES, placeSaid } from "../../runtime/space/places.js";
 import { keepOf, monthOn, needsFor, priceOf, siteOf, supplyOf, waysTo, withAdded, withBase, withBaseShut, withStoryBase } from "../../runtime/space/program.js";
 import { coloniesOf, colonyBy, colonyOn } from "../../runtime/space/age/colony.js";
 import { districtOf } from "../../runtime/space/age/districts.js";
@@ -84,7 +84,7 @@ export function NewBase({ place, land = "", world, player, when, said, onTree, g
   return <article>
     <small>Live there</small>
     {!open ? <><p>Six people go first, with a home, air and food. More follow when there is room.</p><button type="button" className="oh-space-go" data-quiet="" onClick={() => setOpen(true)}>Build {what}</button></> : <>
-      {!land && lands.length > 1 && <><label className="oh-space-line"><span>Where</span><select value={at.id} onChange={(event) => setPicked(event.target.value)}>{lands.map((one) => <option key={one.id} value={one.id}>{one.name}: {GOODS[one.good].name.toLowerCase()}</option>)}</select></label><GoodFor land={at} /></>}
+      {!land && lands.length > 1 && <><label className="oh-space-line"><span>{moonOf(place) ? <>Where on {moonOf(place)}</> : "Where"}</span><select value={at.id} onChange={(event) => setPicked(event.target.value)}>{lands.map((one) => <option key={one.id} value={one.id}>{one.name}: {GOODS[one.good].name.toLowerCase()}</option>)}</select></label><GoodFor land={at} /></>}
       <label className="oh-space-line"><span>Call it</span><input value={name} maxLength={40} placeholder={place === "orbit" ? "Station One" : `${PLACES[place].name.replace(/^The /, "")} Base`} onChange={(event) => setName(event.target.value)} /></label>
       <div className="oh-space-line"><span>{go.now ? "Leaves" : "Next chance"}</span><b data-no-translate="">{go.now ? "Today" : daySaid(go.leaves)}</b></div>
       <div className="oh-space-line"><span>There on</span><b data-no-translate="">{daySaid(go.arrives)}</b></div>

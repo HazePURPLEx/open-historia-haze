@@ -14,7 +14,7 @@ import { ageOf } from "../../runtime/space/age/record.js";
 import { homesOn } from "../../runtime/space/age/settled.js";
 import { goodKnown, seenOn } from "../../runtime/space/age/starMap.js";
 import { KINDS, starOf } from "../../runtime/space/age/stars.js";
-import { vaultOf } from "../../runtime/space/age/vault.js";
+import { vaultKeyOf, vaultOf } from "../../runtime/space/age/vault.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { craftOn, happened, homeOn, needsFor, newName, priceOf, siteOf, waysTo, withCraft } from "../../runtime/space/program.js";
 import { BasesHere, NeedsSite, NewBase, YoursHere } from "./Bases.jsx";
@@ -47,9 +47,12 @@ function SunWorld({ pick, ...shared }) {
   // (What it was like as it was found is no longer so once he has made something of it.)
   const stage = stageOfWorld(barsOf(world, place, date)).key, says = (stage !== stageOfWorld(asFound(place)).key && NOW_SAYS[stage]) || here.says;
   // (How to get there comes first, till somebody of his lives there.)
-  const lives = homesOn(world, place, date).length > 0, more = <><GreenHere {...shared} />{vaultOf(world)?.place === place && <VaultCard world={world} when={when} said={said} />}</>;
+  const lives = homesOn(world, place, date).length > 0, more = <GreenHere {...shared} />, vault = vaultOf(world)?.place === place ? <VaultCard world={world} when={when} said={said} /> : null;
+  // (The Vault stands first once he has what opens it, and before what a journey takes until then; opened, it has no hurry.)
+  const now = Boolean(vault) && !vaultOf(world).opened && Boolean(vaultKeyOf(world));
   return <>
-    <article><p className="oh-space-says">{says}</p>{place !== "moon" && <div className="oh-space-line"><span>From the Earth today</span><b>{kmSaid(km)}</b></div>}{here.lands !== here.name && <div className="oh-space-line"><span>{place === "venus" ? "Ships stop" : "Ships land"}</span><b data-no-translate="">{here.lands}</b></div>}</article>
+    <article><p className="oh-space-says">{says}</p>{place !== "moon" && <div className="oh-space-line"><span>From the Earth today</span><b>{kmSaid(km)}</b></div>}{/* (Only till somebody of his lives there: his ships go to them. On Venus they stay up in the clouds, and his bases stand on the ground.) */}{!lives && place !== "venus" && here.lands !== here.name && <div className="oh-space-line"><span>Ships land</span><b data-no-translate="">{here.lands}</b></div>}</article>
+    {now && vault}
     {craft.length > 0 && <article><small>Your ships</small>{craft.map((one) => <React.Fragment key={one.id}><button type="button" className="oh-win-row" aria-expanded={open === one.id} onClick={() => setOpen(open === one.id ? "" : one.id)}><span data-no-translate="">{one.name}</span><em>{{ waiting: "Waiting to leave", going: "On its way", there: "There", coming: "Coming home" }[craftOn(one, date).state]}</em></button>{open === one.id && <Trip world={world} id={one.id} date={date} said={said} when={when} />}</React.Fragment>)}</article>}
     {worldOf(world, ageOf(world).him?.at, date) === place && <><WhereYouAre world={world} when={when} said={said} /><EarthStopped brief world={world} date={date} /></>}
     <YoursHere {...shared} />
@@ -58,12 +61,14 @@ function SunWorld({ pick, ...shared }) {
     <BasesHere {...shared} land="" />
     <TheirsHere {...shared} />
     <LandsList {...shared} />
+    {!now && !vaultOf(world)?.opened && vault}
     {lives && more}
     <Go {...shared} />
     <NewBase {...shared} />
     {fleetsOf(world).length > 0 && <SendHere {...shared} />}
     <GoYourself place={place} world={world} when={when} said={said} go={shared.go} />
     {!lives && more}
+    {vaultOf(world)?.opened && vault}
     {found.length > 0 && <article><small>What you have found there</small>{found.map((row) => <p key={row.id} className="oh-space-news"><em data-no-translate="">{row.name}, {daySaid(row.date)}</em>{row.find}</p>)}</article>}
   </>;
 }
@@ -93,18 +98,20 @@ function StarWorld(shared) {
 
 // Sending something there: a craft or people, with which engine, and the road it would take drawn among the planets.
 function Go({ place, world, player, when, said, go, map, onTree }) {
-  const { date } = when, [kind, setKind] = useState("probe"), [home, setHome] = useState(false), [engine, setEngine] = useState(""), [name, setName] = useState(""), crew = kind === "crew", near = Boolean(PLACES[place].near);
+  const { date } = when, [kind, setKind] = useState("probe"), [home, setHome] = useState(false), [engine, setEngine] = useState(""), [engines, setEngines] = useState(false), [name, setName] = useState(""), crew = kind === "crew", near = Boolean(PLACES[place].near);
   const ways = useMemo(() => waysTo(world, place, date, { people: crew }), [world, place, date, crew]), way = ways.find((one) => one.engine === engine) || ways[0], back = way ? homeOn(world, place, way.arrives, { people: crew }) : "", needs = needsFor(world, place, { people: crew }), price = crew ? priceOf.crew(world, place, 4, date) : priceOf.probe(world, place, { home }, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price, site = siteOf(world);
   return <article>
     <small>Go there</small>
     <div className="oh-space-jobs" data-two="" role="group" aria-label="Who goes"><button type="button" aria-pressed={!crew} onClick={() => setKind("probe")}><b>A craft with nobody aboard</b><span>It looks, and tells you what it finds.</span></button><button type="button" aria-pressed={crew} onClick={() => setKind("crew")}><b>Four people</b><span>There, and home again.</span></button></div>
     {needs.length > 0 ? <Further world={world} player={player} when={when} said={said} onTree={onTree} only={needs} /> : <>
-      {ways.length > 1 && <div className="oh-space-ways" role="group" aria-label="Which engine">{ways.map((one) => <button type="button" key={one.engine} aria-pressed={way.engine === one.engine} onClick={() => setEngine(one.engine)}><b>{ENGINES[one.engine].label}</b><span>{spanSaid(one.days)} on the way</span><em data-no-translate="">There on {daySaid(one.arrives)}</em></button>)}</div>}
+      {/* (The quickest by itself: every one of them costs the same.) */}
+      {ways.length > 1 && engines && <div className="oh-space-ways" role="group" aria-label="Which engine">{ways.map((one) => <button type="button" key={one.engine} aria-pressed={way.engine === one.engine} onClick={() => setEngine(one.engine)}><b>{ENGINES[one.engine].label}</b><span>{spanSaid(one.days)} on the way</span><em data-no-translate="">There on {daySaid(one.arrives)}</em></button>)}</div>}
       {way && <>
         <div className="oh-space-line"><span>{way.now ? "Leaves" : "Next chance to leave"}</span><b data-no-translate="">{way.now ? "Today" : daySaid(way.leaves)}</b></div>
-        {/* (With more than one engine to choose from, each says both of itself above.) */}
-        {ways.length === 1 && <div className="oh-space-line"><span>There on</span><b data-no-translate="">{daySaid(way.arrives)}</b></div>}
-        {ways.length === 1 && <div className="oh-space-line"><span>On the way</span><b>{spanSaid(way.days)}</b></div>}
+        {/* (With the engines to choose from open, each says both of itself above.) */}
+        {!engines && <div className="oh-space-line"><span>There on</span><b data-no-translate="">{daySaid(way.arrives)}</b></div>}
+        {!engines && <div className="oh-space-line"><span>On the way</span><b>{spanSaid(way.days)}</b></div>}
+        {ways.length > 1 && !engines && <div className="oh-space-line"><span>With a</span><button type="button" className="oh-win-quiet" aria-expanded={false} onClick={() => setEngines(true)}>{ENGINES[way.engine].label}</button></div>}
         {(crew || home) && back && <div className="oh-space-line"><span>Home again on</span><b data-no-translate="">{daySaid(back)}</b></div>}
         {!near && <p className="oh-space-under">{ENGINES[way.engine].says}</p>}
         {!near && <FleetsFaster world={world} place={place} date={date} than={way.arrives} />}

@@ -69,3 +69,8 @@ test("people who say they will leave are not said twice on one card: while he is
   const rows = (open) => keys(nextUp(world({ money: 1e9, science: EARLY, colonies: [home], factions: [{ ...ares, ...(open.length ? { wants: "go", on: "2039-12-01" } : {}) }], choices: { open, done: [] } }), HIM, DAY));
   assert.equal(rows([])[0], "leaves:faction-1"); assert.ok(!rows([ask]).includes("leaves:faction-1"));
 });
+
+test("a find he has no money for says what he has, and one he can pay for doesn't", () => {
+  const row = (money) => nextUp(world({ money }), HIM, DAY).find(({ key }) => key === "rockets:Rocketry").words;
+  assert.match(row(0), /^Research Rocketry\. It costs £[\d,.a-z]+ a month, and you have £0\. /); assert.match(row(150e6), /^Research Rocketry\. It costs £[\d,.a-z]+ a month\. /);
+});

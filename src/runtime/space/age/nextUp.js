@@ -151,10 +151,10 @@ export const STEPS = Object.freeze([
 ].map(Object.freeze));
 
 // What he does about a find: research it, wait for it, or why it stands still. `goes`: whether something is under way for it.
-const findRow = ({ world, player, date }, step, tech) => {
+const findRow = ({ world, player, date, holds }, step, tech) => {
   const way = wayTo(world, tech), all = new Map(ageTechs(world).map((one) => [one.name, one])), going = way.map(({ name }) => all.get(name)).find((one) => one?.status === "going"), next = going || way.map(({ name }) => all.get(name)).find((one) => one && ["open", "rests", "next"].includes(one.status)) || all.get(tech), still = standsStill(world, player);
   const name = next.name === tech ? next.name : `${next.name}, on the way to ${tech},`, { funding } = treeOf(world), days = going && !going.science ? daysLeft(world, player, going.name, date) : null;
-  const how = going && still && !going.science ? `${name} stands still: a day of research costs ${money(still.day)}, and you have ${money(still.has)}.` : going && funding === "paused" && !going.science ? `${name} waits: you have stopped the money for research.` : going ? `${name} is under way${days ? `, with ${span(days)} to go` : ""}.` : `Research ${name}. It costs ${money(costOf(world, next.name))} a month.`;
+  const how = going && still && !going.science ? `${name} stands still: a day of research costs ${money(still.day)}, and you have ${money(still.has)}.` : going && funding === "paused" && !going.science ? `${name} waits: you have stopped the money for research.` : going ? `${name} is under way${days ? `, with ${span(days)} to go` : ""}.` : `Research ${name}. It costs ${money(costOf(world, next.name))} a month${holds < costOf(world, next.name) ? `, and you have ${money(holds)}` : ""}.`;
   return { line: step.line, place: step.place, key: `${step.key}:${next.name}`, words: `${how} ${step.why}`, go: { page: "research", pick: next.name } };
 };
 const stepRow = (all, step) => {

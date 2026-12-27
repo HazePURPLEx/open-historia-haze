@@ -17,7 +17,7 @@ import { techAtWork, withTechOnStat } from "../techAtWork.js";
 import { baseOn, clean, fold, handedOver, hasSpace, normalizeSpace, ROOM_AT_FIRST, satellitesOn, storySpace } from "./atWork.js";
 import { ENGINE_KEYS, journeyOf } from "./orbits.js";
 import { launchShare } from "./launchSite.js";
-import { JOBS, PADS, PARTS, PLACE_KEYS, placeAt, PLACES, placeSaid, spaceTechNamed } from "./places.js";
+import { JOBS, PADS, PARTS, PLACE_KEYS, placeAt, PLACES, placeSaid, POLAR, spaceTechNamed } from "./places.js";
 import { byFinds, keptBy } from "./age/kept.js";
 import { knows } from "./age/knows.js";
 import { hasYourStats, lustGain, withReason } from "../yourStats.js";
@@ -265,9 +265,9 @@ export const withBaseShut = (world, id, when) => ({ world: put(world, (space) =>
 export const happened = (world, from, to) => {
   const { craft, bases } = normalizeSpace(world?.hisSpace), rows = [], visits = {};
   const add = (date, what, one, more = {}) => { if (date) rows.push({ date, what, id: one.id, name: one.name, place: one.to || one.place, kind: one.kind || "base", ...(one.count ? { count: one.count } : {}), ...(one.people ? { people: one.people } : {}), ...more }); };
-  const landings = [...craft.filter((one) => one.kind !== "satellites").map((one) => ({ on: one.due, id: one.id, place: one.to })), ...bases.filter((one) => !one.marker).map((one) => ({ on: one.since, id: one.id, place: one.place }))].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : a.id < b.id ? -1 : 1));
-  // (What each finds: the place's finds in their order, whoever comes first the first.)
-  const found = new Map(landings.map(({ id, place }) => { const at = visits[place] || 0; visits[place] = at + 1; return [id, PLACES[place].finds[at] || ""]; }));
+  const landings = [...craft.filter((one) => one.kind !== "satellites").map((one) => ({ on: one.due, id: one.id, place: one.to })), ...bases.filter((one) => !one.marker).map((one) => ({ on: one.since, id: one.id, place: one.place, land: one.land }))].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : a.id < b.id ? -1 : 1));
+  // (What each finds: the place's finds in their order, whoever comes first the first. What is at a pole is left for who comes down there.)
+  const found = new Map(landings.map(({ id, place, land }) => { const had = (visits[place] ??= new Set()), off = land && landAt(place, land)?.near !== "ice", at = PLACES[place].finds.findIndex((_, n) => !had.has(n) && !(off && n === POLAR[place])); if (at >= 0) had.add(at); return [id, PLACES[place].finds[at] || ""]; }));
   for (const one of craft) { add(one.left, "launched", one); if (one.kind !== "satellites") add(one.due, "arrived", one, { find: found.get(one.id) }); if (one.back) { add(one.back.left, "back", one); add(one.back.due, "home", one); } }
   for (const one of bases) { if (!one.marker) { add(one.left, "launched", one); add(one.since, "founded", one, { find: found.get(one.id) }); } for (const each of one.adds) add(each.on, "added", one, { part: each.what, count: each.count }); }
   const order = { launched: 0, arrived: 1, founded: 1, added: 2, back: 3, home: 4 };
