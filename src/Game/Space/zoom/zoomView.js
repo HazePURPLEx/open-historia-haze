@@ -67,7 +67,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   let W = 1, H = 1, R = 1, frame = 0, gone = false, last = 0, day = 0, lon = 0, tilt = 0.34, spun = 0, worn = "", pointer = null, target = null, fly = [], drift = null, rows = [], pace = [], hand = null;
   const now = { x: SUN.x, y: SUN.y, l: 0 }, off = { x: 0, y: 0 }, pan = { x: 0, y: 0 }; let aim = 0;
   let star = THE_SUN, worlds = ofSun(has.date), ball = worlds.find((one) => one.earth), round = sky.build(worlds);
-  let lastBall = null, spot = null, standing = null, painted = new Map(), landed = false;
+  let spot = null, standing = null, painted = new Map(), landed = false;
   // (As green as he has made each of them, and the ones only known since then.)
   const greened = (all) => { for (const one of all) { const bars = !one.earth && has.bars(one.place); if (bars) one.bars = bars; } return all; }, worldsNow = () => greened(star.sun ? ofSun(has.date) : ofStar(star)), nearOnes = () => (has.nova ? [...NEAR_STARS, NOVA_SUN] : NEAR_STARS);
   const dl = { near: ln(80), pick: ln(0.6), whole: () => ln(galaxy.far()) };
@@ -110,6 +110,8 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   let ground = null, asked = "";
   const dropGround = () => { asked = ""; if (ground) { ground.own.destroy(); ground.canvas.remove(); ground = null; } };
   const spotsHere = () => (ball ? has.spots(ball.place) : []);
+  // Another world, which turns the side to him where most people of his live.
+  const choose = (one) => { if (one === ball) return; ball = one; spot = null; const home = spotsHere().filter((it) => it.his).sort((a, b) => b.people - a.people)[0]; if (home) { lon = (home.lng * Math.PI) / 180; tilt = clamp((home.lat * Math.PI) / 180, -1.2, 1.2); } };
   // (Where he goes down when he hasn't chosen: the place nearest to the middle of what he sees.)
   const under_ = () => { let best = null, most = -2; for (const one of spotsHere()) { const { z } = onBall(one.lng, one.lat, lon, tilt); if (z > most) { most = z; best = one; } } return best; };
   const piece = (one) => { const it = has.ground(one.place, spot?.id || "") || {}; return { place: it.place || one.place, seed: it.seed || 0, shore: it.shore || "", near: it.near || null }; };
@@ -149,7 +151,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (change < 0) {
       if (was > dl.near) { const m = middle(was), held = spotUnder({ ...m, far: wasFar }, W, H, px, py), k = far / wasFar, x = held.x + (m.x - held.x) * k, y = held.y + (m.y - held.y) * k; const one = nearestStar(px, py).one; if (next <= dl.near && one) { arrive(one); } else if (was > dl.near) roam(x, y); if (next <= dl.near) keep(x, y, next); else keep(x, y, next); }
       else if (was > dl.pick) { const { one } = fresh ? nearestStar(px, py, was) : { one: null }; if (one && one.key !== star.key && far > 0.8) { const m = middle(was); arrive(one); keep(m.x, m.y, was); } off.x *= 0.94; off.y *= 0.94; }
-      else if (!ball || (fresh && was > ln(wholeWorld(ball.size) * 2.6))) { const { one } = nearestWorld(px, py); if (one) { if (one !== ball) spot = null; ball = one; } }
+      else if (!ball || (fresh && was > ln(wholeWorld(ball.size) * 2.6))) { const { one } = nearestWorld(px, py); if (one) choose(one); }
       // (Close to a world he goes down to what he points at: that stays under the pointer.)
       if (ball?.solid && was < ln(wholeWorld(ball.size) * 1.6) && was > ln(landing(ball.size)) && (fresh || !held)) { const at = pointOn(px, py); held = at ? { ...at, px, py } : null; if (at && fresh && !fly.length) spot = null; }
       pan.x *= 0.8; pan.y *= 0.8;
@@ -169,7 +171,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const worldFor = (it, l) => (it === "first" ? bestWorld() : typeof it === "string" ? worlds.find((one) => one.place === it && (l !== "ground" || one.solid || one.earth)) || null : worlds.includes(it) ? it : null);
   const step = () => {
     const next = fly[0]; if (!next || next.begun) return; next.begun = true; const was = view(); if (next.star) arrive(next.star);
-    if (next.world !== undefined) { const to = worldFor(next.world, next.l); if (to !== ball) spot = null; ball = to; } if (next.spot !== undefined) { spot = (next.spot && spotsHere().find((one) => one.id === String(next.spot))) || null; bound = Boolean(spot); }
+    if (next.world !== undefined) { choose(worldFor(next.world, next.l)); } if (next.spot !== undefined) { spot = (next.spot && spotsHere().find((one) => one.id === String(next.spot))) || null; bound = Boolean(spot); }
     const c = middle(now.l); drift = { x: was.x - c.x, y: was.y - c.y }; if (next.l !== undefined) aim = next.l === "world" ? ln(wholeWorld((ball || worlds[0]).size)) : next.l === "region" ? ln(landing((ball || worlds[0]).size) * 2) : next.l === "ground" ? Math.max(bottom(), ln(landing((ball || worlds[0]).size) * 0.5)) : next.l;
   };
   const bestWorld = () => worlds.find((one) => one.earth) || worlds.find((one) => one.kind === "green") || worlds.find((one) => one.kind === "sea") || worlds.find((one) => one.solid) || worlds[0];
@@ -191,7 +193,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const pin = (here, size, much, list) => {
     pinned = []; if (much > 0.02) for (const one of spotsHere().slice(0, pins.length)) { const at = onBall(one.lng, one.lat, lon, tilt); if (at.z > 0.12) pinned.push({ one, x: here.x + at.x * size, y: here.y - at.y * size, seen: much * smooth(0.12, 0.35, at.z) }); }
     pins.forEach((on, n) => { const it = pinned[n]; on.style.opacity = it && !(it.one.edge && !it.one.his && !it.one.others) ? it.seen : 0; if (!it) return; on.className = it.one.his ? "his" : it.one.others ? "others" : ""; on.toggleAttribute("data-on", it.one.id === spot?.id); on.style.transform = `translate(${it.x.toFixed(1)}px,${it.y.toFixed(1)}px)`; });
-    for (const it of pinned) if (it.one.name && (!it.one.edge || size > 260 || it.one.his)) list.push({ name: it.one.name, x: it.x, y: it.y + 9, seen: it.seen, gold: it.one.his, soft: !it.one.his && it.one.id !== spot?.id, must: it.one.id === spot?.id });
+    for (const it of pinned) if (it.one.name && (!it.one.edge || size > 170 || it.one.his)) list.push({ name: it.one.name, x: it.x, y: it.y + 9, seen: it.seen, gold: it.one.his, soft: !it.one.his && it.one.id !== spot?.id, must: it.one.id === spot?.id });
   };
   const small = (bars) => bars.map((v) => `<b class="${v < 0 ? "short" : "spare"}" style="height:${Math.round(4 + Math.abs(v) * 10)}px"></b>`).join("");
   let covers = [], overIt = [], seenOften = 0;
