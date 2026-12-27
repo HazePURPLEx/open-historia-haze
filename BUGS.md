@@ -46,7 +46,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 
 **Still open on 27 December; everything else below is fixed or closed.**
 - **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-402, B-419, B-441 (for others than himself). **Answered by Claude C, to build:** B-186, B-196.
-- **Looks:** B-515, B-516, B-523, B-524, B-525, B-526 and B-527, small. **Scenes:** B-330 is better, not cured; B-522, to be confirmed on the new Lust counts.
+- **Looks:** B-515, B-523, B-525, B-526 and B-527, small. **Scenes:** B-330 is better, not cured; B-522, to be confirmed on the new Lust counts.
 - **Better, not cured:** B-305, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
 - **Before it goes to other players:** B-468 (slow as textures load, most likely Firefox alone; the editor's part is mended, for him to try). **Not to be started:** B-63. **Never tried by us:** B-141.
 
@@ -1169,12 +1169,12 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-516 · P3 · Sitting in a skirt or dress, one sees the sofa between her knees, through her
 - **How:** built game, `try/editor` `958715398`: a scene, Clothes, Pencil skirt or Summer dress, then Pose, Sitting, view Front. Under the hem, between the knees, the cushion behind her shows where the back of the skirt or her thighs should be. The version before the loose clothes (`df307ef72`) shows it too.
 - **State:** open, told to the loose clothes thread. Alpha, 27 Dec 00:33.
-- **Mended** by the loose clothes thread (the loose cushion isn't drawn inside whoever sits on it), checked, with Alpha at `077335cce` on `claude/project-thread-n5ytme`. Claude F, 27 Dec.
+- **Mended** by the loose clothes thread (the loose cushion isn't drawn inside whoever sits on it), checked, in `try/editor` `2f93a2d1f`. Claude F, 27 Dec.
 
 ### B-515 · P3 · Five small faults of clothes and hair, all there before
 - **What:** a 3 mm nick where collar and lapel meet when she sits on the floor; his fingertips dip into the long coat over his knees; a small triangle of shirt shows through the trousers when sitting knees apart; a dark step beside the fly with a dress shirt tucked into jeans; loose tufts of "Shoulder length" hair over a collar on the floor.
 - **State:** open, small. Found by Claude F's helper while mending B-214 and B-230, 26 Dec.
-- The tufts of hair over a collar: **mended**, with Alpha at `077335cce` on `claude/project-thread-n5ytme`. Claude F, 27 Dec. The rest is being worked on.
+- The tufts of hair over a collar: **mended**, in `try/editor` `2f93a2d1f`. Claude F, 27 Dec. The rest is being worked on.
 
 ### B-509 · P2 · A gift or money taken back stayed in the texts
 - **How:** send somebody money or a gift on the phone, then Undo it in the history: the money was back, but the text and their answer to it still stood, and the AI read that they had been given it.
@@ -2197,7 +2197,7 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-524 · P3 · Long hair goes through a hood or a roll neck from behind
 - **How:** scene maker, `try/editor` `ac6175960`: a woman with straight long hair in a hoodie, standing, seen from behind: the hood stands out through her hair. The roll neck: told by the thread that mixes the heads, not looked at by me.
 - **State:** open. Claude F, 27 Dec.
-- **Mended** by the hats thread, checked on 33 heads, with Alpha at `077335cce` on `claude/project-thread-n5ytme`. Claude F, 27 Dec.
+- **Mended** by the hats thread, checked on 33 heads, in `try/editor` `2f93a2d1f`. Claude F, 27 Dec.
 
 ### B-525 · P3 · The long coat over a dress, sitting, and at the armpit
 - **How:** the same version, her Summer dress and long coat, on the sofa: the coat stands open in a ragged edge over one thigh and her fingertips go into it. Standing, a fleck of the green dress shows through the coat below the armpit.
