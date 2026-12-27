@@ -124,7 +124,7 @@ export const headsFor = (world, one, date) => Math.max(0, Math.min(100, reasonsO
 
 // --- What they ask for, and his answers -------------------------------------------------------------------------------------------------------------
 const percent = (part) => `${Math.round(part * 100)}%`, bound = (mood) => Math.max(0, Math.min(100, mood));
-const put = (world, id, change, pressed = "") => (pressed ? withAgeOn : (now, _date, how) => withAge(now, how))(world, pressed, (age) => ({ factions: factionsIn(age).map((one) => (one.id === id ? tidyFaction({ ...one, ...change(one) }) : one)) }));
+const put = (world, id, change, pressed = "") => (pressed ? withAgeOn : (now, _date, how) => withAge(now, how))(world, pressed, (age) => ({ factions: list(age.factions).map((raw) => { const one = raw?.id === id && factionsIn(age).find((each) => each.id === id); return one ? tidyFaction({ ...one, ...change(one) }) : raw; }) }));
 // What a thing does once they have it, as he reads it.
 const doesSaid = (one, key) => {
   const { cut, more, grows } = WANTS[one.kind][key];
@@ -227,7 +227,7 @@ const DAY_OF = 20, inMonth = (month) => `${month}-${DAY_OF}`, isTheirDay = (day)
 const nextOf = (from) => { const on = inMonth(from.slice(0, -3)); if (on > from) return on; const [year, month] = from.split("-").map(Number); return inMonth(`${String(month === 12 ? year + 1 : year).padStart(4, "0")}-${String((month % 12) + 1).padStart(2, "0")}`); };
 // What is no longer there at all (a colony undone back to a base, a country that is gone) is no longer theirs.
 const stands = (world, one, key) => (one.kind === "company" ? true : one.kind === "countries" ? !dissolved(world, key) : isRegion(key) ? Boolean(ageOf(world).regions[numberOf(key)]) : Boolean(colonyBy(world, key)));
-const looked = (world, day) => { let next = world; for (const one of factionsOf(world)) { const of = one.of.filter((key) => stands(world, one, key)); if (of.length === one.of.length) continue; next = of.length ? put(next, one.id, () => ({ of })) : closed(withAge(next, (age) => ({ factions: factionsIn(age).filter(({ id }) => id !== one.id) })), one, day); } return next; };
+const looked = (world, day) => { let next = world; for (const one of factionsOf(world)) { const of = one.of.filter((key) => stands(world, one, key)); if (of.length === one.of.length) continue; next = of.length ? put(next, one.id, () => ({ of })) : closed(withAge(next, (age) => ({ factions: list(age.factions).filter((raw) => raw?.id !== one.id) })), one, day); } return next; };
 const month = (world, day) => {
   const happened = []; let next = looked(world, day);
   const tell = (id, what, says) => { const row = { on: day, what, id, says }; happened.push(row); next = withAge(next, (age) => told(age, row)); };

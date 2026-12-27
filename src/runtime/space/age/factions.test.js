@@ -116,6 +116,7 @@ test("what has gone its own way is theirs: some trade and no costs, nothing of i
   for (const done of [withDistrict(start, HIM, { colony: "colony-1", at: 6, what: "park" }, when), withGovernor(start, "mars", "robots", when), withSettlers(start, HIM, { colony: "colony-1" }, when)]) assert.ok(/themselves|reach/.test(done.problem), done.problem);
   assert.ok(withWonBack(start, HIM, "faction-1", when).problem.includes("time")); const day = { date: "2030-07-01" }, { costs } = winBack(start, one(start), day.date); assert.ok(costs > 0);
   const back = withWonBack(start, HIM, "faction-1", day).world; assert.equal(one(back).left, ""); assert.equal(Math.round(fortuneOf(start, HIM) - fortuneOf(back, HIM)), costs); assert.ok(!withGovernor(back, "mars", "", day).problem);
+  const two = faction(start, { kind: "company", name: "C", of: ["orbit"] }), after = withWonBack(two, HIM, "faction-1", day).world; assert.equal(ageOf(after).factions[1], ageOf(two).factions[1], "the others are saved as they were");
   const glad = faction(world, { left: "2029-06-20", mood: 58 }); assert.equal(winBack(glad, one(glad), day.date).costs, 0);
   const region = faction(withAge(game(), () => ({ regions: { 12: { begun: "1969-01-01", at: 0 } }, galaxy: { grown: 12e6, pace: 1, wait: 0, to: 0, brings: 0 } })), { kind: "stars", of: ["r12"], left: "2029-06-20" }), free = withAge(region, () => ({ factions: [] })); assert.ok(regionBrings(region, regionsOf(region)[0], DAY) < regionBrings(free, regionsOf(free)[0], DAY)); assert.equal(factionAt(region, "r12").id, "faction-1");
 });

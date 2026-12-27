@@ -17,7 +17,7 @@
 .oh-faction-row:hover { color: var(--gold); }
 .oh-faction-row .oh-faction-flag { width: 2.4rem; }
 .oh-faction-row em { color: var(--soft); display: block; font-size: .84rem; font-style: normal; font-weight: 600; }
-.oh-faction-mood { align-items: center; display: flex; gap: .7rem; }
+.oh-faction-mood { align-items: center; display: flex; gap: .7rem; margin-top: .3rem; }
 .oh-faction-mood b { color: var(--ink); flex: none; font-size: .86rem; min-width: 7rem; }
 .oh-faction-mood i { background: #2b333b; border-radius: 999px; display: block; flex: 1; height: .5rem; overflow: hidden; }
 .oh-faction-mood i u { background: #d6a54b; display: block; height: 100%; }

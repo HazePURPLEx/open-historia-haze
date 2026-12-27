@@ -103,7 +103,7 @@ function FactionCard({ one, world, player, when, said, onPick, go }) {
       <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || Boolean(gift.from)} onClick={() => void said.write((was) => withGift(was, player, one.id, when))}>Send them a present, {moneySaid(gift.costs)}</button>
       <p className="oh-space-under">{gift.from ? `They can have another from ${daySaid(gift.from)}.` : "They like you better at once. Once a year."}</p>
       {one.kind !== "countries" && <p>Go and see them, and they remember it for five years.</p>}
-      {(one.kind === "city" || one.kind === "stars") && !one.has.includes("lead") && <p>They like it when somebody you know runs what is theirs, and not a robot.</p>}
+      {(one.kind === "city" || one.kind === "stars") && !one.has.includes("lead") && <p>They like it when one of their own governs them, or somebody you know, and not an AI.</p>}
     </article>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </>;
