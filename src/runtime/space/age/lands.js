@@ -49,7 +49,8 @@ export const standsAt = (one, at = null) => {
   const own = one.land && landAt(one.place, one.land), site = SPACE_SITES[one.place]?.find(({ name }) => name === one.site), where = at || (known(one.spot) ? one.spot : site), land = own || (where ? landWhere(one.place, where.lng, where.lat) : landAt(one.place, one.site === placeAt(one.place)?.lands ? "" : one.site || ""));
   return { land, lng: (where || land)?.lng ?? 0, lat: (where || land)?.lat ?? 0 };
 };
-/** Which piece of ground a land is (Game/Space/ground/land.js): a number of its own. */
+/** Which piece of ground a land is (Game/Space/ground/land.js), a number of its own; and that with what lies beside it, for whoever draws it. */
 export const landSeed = (place, id) => 1 + (seedOf(`${place}:${id}`) % 9972);
+export const landGround = (place, id) => ({ seed: landSeed(place, id), near: landAt(place, id)?.near || "" });
 /** In the middle of a sentence: "Tharsis", "the long canyon". */
 export const landSaid = (land) => land.name.replace(/^The /, "the ");
