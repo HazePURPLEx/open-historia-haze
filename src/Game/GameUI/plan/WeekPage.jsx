@@ -5,6 +5,7 @@
 // under "Last time". Every change is entered in the history of changes as the player's own, with its Undo. Nothing is written while a turn is
 // being worked out, nor in a shared game.
 import React, { useEffect, useMemo, useState } from "react";
+import { EarthWaits } from "../../Space/EarthWaits.jsx";
 import { HeIsAway } from "../../Space/HeIsAway.jsx";
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "../../../runtime/advisorThreads.js";
 import { normalizeCharacter } from "../../../runtime/character.js";
@@ -99,7 +100,7 @@ export function WeekPage({ game, locked, offset, asked, onAsked }) {
   const write = async (change) => {
     setBusy(true); setError(""); setSure("");
     try {
-      assertNoTurnRunning();
+      assertNoTurnRunning({ kind: "date" });
       await mutateWorldState((world) => withRecordChange(world, { ...world, schedule: change(normalizeSchedule(world?.schedule)) }, { source: "You (Week Planner)", date: today, round: game.round, player: game.country }));
       return true;
     } catch (caught) {
@@ -112,6 +113,7 @@ export function WeekPage({ game, locked, offset, asked, onAsked }) {
   if (!start) return <p>The game has no date yet.</p>;
   return <div className="oh-plan-week">
     {locked && <p>In a shared game the host keeps the plans.</p>}
+    <EarthWaits kind="date" />
     {error && <p role="alert" className="oh-plan-wrong">{error}</p>}
     {!locked && <CatchUpStrip compact date={ahead} gameDate={today} />}
     {asked && !locked && <div className="ohc-card oh-plan-asked" data-oh-week-asked=""><p><b data-no-translate>{asked.what}</b> <span>Press + Plan on the day you want.</span></p><button type="button" className="oh-win-quiet" onClick={() => onAsked(null)}>Cancel</button></div>}

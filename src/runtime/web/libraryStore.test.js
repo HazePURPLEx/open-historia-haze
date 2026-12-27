@@ -130,9 +130,10 @@ const reset = async () => {
   await store.ensureSeeded();
 };
 
-const call = async (handler, method, path, body) => {
+const call = async (handler, method, address, body) => {
+  const [path, query = ""] = address.split("?");
   const segments = path.split("/").filter(Boolean);
-  const response = await handler({ method, segments, body, query: new URLSearchParams() });
+  const response = await handler({ method, segments, body, query: new URLSearchParams(query) });
   assert.ok(response, `${method} ${path} was not handled`);
   const text = await response.text();
   return { status: response.status, headers: response.headers, data: text ? JSON.parse(text) : null };
@@ -419,6 +420,26 @@ test("a game export carries the campaign's own colours, flags, tags and institut
   assert.deepEqual(ok(await runtime("GET", "colors")), { Testland: [10, 20, 30] });
   assert.deepEqual(ok(await runtime("GET", "flags")), { Testland: "flag.png" });
   assert.deepEqual(ok(await runtime("GET", "tags")), { Testland: ["tag"] });
+});
+
+test("an imported game, and a copy, hold their restore points and records under their own id", async () => {
+  await reset();
+  const id = await newGame("Undone");
+  const politics = { domesticPolitics: { campaignId: id, countries: [] } };
+  ok(await runtime("PUT", "world", { ...ok(await runtime("GET", "world")), ...politics }));
+  ok(await games("PUT", `${id}/snapshots`, [{ id: "snap-1", round: 1, campaignId: id, state: { world: politics } }]));
+
+  const bundle = ok(await games("GET", `${id}/export`));
+  const imported = ok(await games("POST", "import", bundle)).game.id;
+  assert.notEqual(imported, id);
+  ok(await games("PUT", `${imported}/snapshots?from=${bundle.game.id}`, ok(await games("GET", `${id}/snapshots`))));
+  const [point] = ok(await games("GET", `${imported}/snapshots`));
+  assert.equal(point.campaignId, imported);
+  assert.equal(point.state.world.domesticPolitics.campaignId, imported);
+  assert.equal(ok(await games("GET", imported)).data.world.domesticPolitics.campaignId, imported);
+  const copy = ok(await games("POST", "", { name: "Undone copy", seedGameId: id }), 201);
+  assert.equal(copy.data.world.domesticPolitics.campaignId, copy.game.id);
+  assert.equal(ok(await games("GET", `${id}/snapshots`))[0].campaignId, id);
 });
 
 test("a game export leaves out an optional asset the game has none of", async () => {

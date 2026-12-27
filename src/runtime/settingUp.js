@@ -9,8 +9,8 @@
 //
 // Both only ever ask for what is blank; nothing here changes a record.
 import { normalizeCharacter, regularTimes } from "./character.js";
-import { ageNumber } from "./ages.js";
-import { normalizeCircle } from "./circle.js";
+import { ageNumber, isAgeless } from "./ages.js";
+import { MARKS_ASKED, knowsAge, normalizeCircle } from "./circle.js";
 import { normalizeHousehold } from "./household.js";
 import { robotNamed } from "./robotPeople.js";
 import { GROWING_STAGES, normalizeVentures } from "./ventures.js";
@@ -64,20 +64,20 @@ export const unfinishedIn = (world, { date = "" } = {}) => {
   return gaps;
 };
 
-// Everybody whose age is on no record: those he is with or talking to first, then the newest. (A robot has no age, and the dead need none.)
+// Everybody whose age is on no record: those he is with or talking to first, then the newest. (One marked an adult or a child is asked of only once he knows them well enough to be told. A robot has no age, nor has somebody ageless, and the dead need none.)
 const CLOSE = ["wife", "girlfriend", "dating", "talking"];
 export const agelessIn = (world) => {
   const household = normalizeHousehold(world?.household), fold = (value) => String(value ?? "").trim().toLowerCase();
   const said = new Set([household.brides, household.girlfriends, household.profiles, household.lovers, household.contacts].flat().filter((record) => ageNumber(record.age) !== null).map((record) => fold(record.name)));
-  return normalizeCircle(world?.circle).people.filter((person) => !person.born && person.status !== "dead" && !said.has(fold(person.name)) && !robotNamed(world, person.name))
+  return normalizeCircle(world?.circle).people.filter((person) => !person.born && !isAgeless(person) && (!person.grown || knowsAge(person)) && person.status !== "dead" && !said.has(fold(person.name)) && !robotNamed(world, person.name))
     .map((person, at) => [CLOSE.includes(person.stage) ? CLOSE.indexOf(person.stage) : CLOSE.length, -at, person.name]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, , name]) => name);
 };
 
 const TOLD = 6;
 // Their ages apart from the rest: of anything else a sensible figure will do, and of an age never.
-const agesAsked = (world) => {
+export const agesAsked = (world, marks = MARKS_ASKED) => {
   const names = agelessIn(world).slice(0, TOLD);
-  return names.length ? `[No Age on Their Card]\n${names.join(", ")}. Where the story has said or plainly shown how old one of them is, file it in this reply: [CIRCLE] update | name: <name> | age: <years>. Their true age, never a guess; where it isn't clear, leave them out and say nothing of it.` : "";
+  return names.length ? `[No Age on Their Card]\n${names.join(", ")}. Where the story has said or plainly shown how old one of them is, file it in this reply: [CIRCLE] update | name: <name> | age: <years>${marks ? ", or grown: <adult or child> where only that is plain" : ""}. Their true age, never a guess; where it isn't clear, leave them out and say nothing of it.` : "";
 };
 export const unfinishedBlock = (world, { date = "" } = {}) => {
   const gaps = unfinishedIn(world, { date }), ages = agesAsked(world);

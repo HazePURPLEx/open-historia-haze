@@ -160,3 +160,15 @@ test("one in his own name is paid out of his bank and then the cash on him, and 
   const moved = split.character.ledger.reduce((sum, line) => sum + (line.amount || 0) + (line.cash || 0), 0);
   assert.equal(Math.round(moved * 100), Math.round((has(split) - 50100) * 100));
 });
+
+test("what new locations cost is a line of its own in the ledger, apart from what running it costs (B-569)", () => {
+  const ME = "Rowan Marsh", start = { person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "money" }], values: { fortune: 5e6 } }, character: { settings: { fortuneStat: "fortune" } },
+    ventures: { ventures: [{ id: "cafe", name: "Corner Coffee", kind: "cafe", stage: "growing", audience: 2400, sites: 3, siteRent: 1500, staff: 18, wage: 17000, quality: 60, orders: 1.5, price: 6, unitCost: 2, auto: true, started: "2015-01-01" }] } };
+  const { world } = settleBusiness(start, ME, { from: "2016-01-08", to: "2016-02-07" });
+  const said = Object.fromEntries(world.character.ledger.map((line) => [line.text, line.amount])), venture = world.ventures.ventures[0], opened = venture.last.opened;
+  assert.ok(opened > 0, "its manager opened one");
+  assert.equal(said["Corner Coffee: new locations"], -opened);
+  const run = Object.entries(said).find(([text]) => /^Corner Coffee: running costs, /.test(text))[1], taken = Object.entries(said).find(([text]) => /^Corner Coffee, /.test(text))[1];
+  assert.equal(Math.round((taken + run - opened) * 100), Math.round(venture.earned * 100), "the two together are what they were");
+  assert.ok(Math.abs(world.person.values.fortune - 5e6 - venture.earned) < 5, "and so is his Fortune");
+});

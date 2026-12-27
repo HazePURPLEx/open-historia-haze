@@ -4,6 +4,7 @@
 // (scene.js) and the flat one (flat.js), so they show the same place. Pure, and never by chance: the same `seed` is the same land each time.
 //
 // Measures: a plot is SIZE from its middle to a corner. x goes east and y south, as in runtime/space/age/plots.js; heights are in the same measure.
+import { plotsWithin, RINGS_MOST } from "../../../runtime/space/age/plots.js";
 import { nearAt } from "./near.js";
 
 export const SIZE = 0.8;
@@ -29,7 +30,11 @@ const CRATERS = [[-7.2, 3.6, 1.25], [-7.0, -3.4, 0.9], [1.2, -5.7, 0.55], [-4.4,
 
 // How high it is at a point. `seed` 0 is the plan's own piece of Mars; every other shifts the hills and nothing else, so that the plots always lie on
 // flat ground with the sea to the south-east. `lush`: a land nothing has ever fallen on, with no craters. `near`: what lies beside it (near.js).
-export const landAt = (x, y, seed = 0, lush = false, near = "") => {
+// `rings`: how many rings of plots it is levelled for, two at least: a city makes room for itself as it grows, and whatever was beside it begins further off.
+const LEVEL = [0, 0, 4.35, 5.4, 6.75];
+/** For the plots there are and those he may build on: the rows of either have `at`, or are its number. */
+export const ringsOf = (...plots) => { const last = plots.flat().reduce((most, one) => Math.max(most, one?.at ?? one ?? 0), 0); let rings = 2; while (rings < RINGS_MOST && last >= plotsWithin(rings)) rings += 1; return rings; };
+export const landAt = (x, y, seed = 0, lush = false, near = "", rings = 2) => {
   const n = -y, a = seed ? (hash(seed, 3, 1) - 0.5) * 400 : 0, b = seed ? (hash(seed, 5, 2) - 0.5) * 400 : 0;
   const w = cloudy(x * 0.3 + 3 + a, n * 0.3 + 8 + b, 1, 4) - 0.5;
   let h = (cloudy(x * 0.26 + w + 11 + a, n * 0.26 + 4 + w + b, 2, 8) - 0.5) * 1.9 + 0.12;
@@ -44,14 +49,15 @@ export const landAt = (x, y, seed = 0, lush = false, near = "") => {
   }
   if (near) h = nearAt(near, h, x, n, seed);
   const far = Math.hypot(x - MIDDLE.x, (y - MIDDLE.y) * 1.04);
-  if (far < 7) { const flat = step(6.1, 4.35, far + (cloudy(x * 0.9 + a, n * 0.9 + b, 4, 3) - 0.5) * 0.9); if (flat > 0) h = mix(h, 0.12 + 0.07 * (cloudy(x, n, 9, 4) - 0.5), flat); }
+  if (far < LEVEL[rings] + 2.65) { const flat = step(LEVEL[rings] + (rings > 2 ? 1.3 : 1.75), LEVEL[rings], far + (cloudy(x * 0.9 + a, n * 0.9 + b, 4, 3) - 0.5) * 0.9); if (flat > 0) h = mix(h, 0.12 + 0.07 * (cloudy(x, n, 9, 4) - 0.5), flat); }
   return h + (cloudy(x * 7, n * 7, 3, 4) - 0.5) * 0.035;
 };
 
 // --- What the four bars do to it ------------------------------------------------------------------------------------------------------------------
 // `bars`: { air, warmth, water, life }, each 0 to 1. Everything drawn comes from these alone, so what he sees is what he has.
 const DRY = -9;
-export const seaOf = ({ water = 0 } = {}) => (water < 0.1 ? DRY : mix(-2.6, -0.3, step(0.08, 0.95, water) ** 0.52));
+// (Without air there is no sea: what water there is lies frozen in the ground.)
+export const seaOf = ({ water: has = 0, air = 1 } = {}, water = has * step(0.04, 0.2, air)) => (water < 0.1 ? DRY : mix(-2.6, -0.3, step(0.08, 0.95, water) ** 0.52));
 export const coldOf = ({ warmth = 0 } = {}) => mix(-40, 16, warmth);
 // How much of a dome still stands (1) when the air can be breathed (0), and how high the city may build with it.
 export const domeOf = ({ air = 0 } = {}) => 1 - step(0.84, 0.97, air);

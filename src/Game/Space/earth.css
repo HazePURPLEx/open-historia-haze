@@ -1,7 +1,9 @@
 /*! Open Historia — research on Earth, on the Science screen. AGPL-3.0-or-later. */
 /* The space tree's page and card (research.css, space.css), standing in a window's page and not over the planets. */
 .oh-earth { align-items: start; display: grid; gap: 1.2rem; grid-template-columns: minmax(0, 1fr) 18.5rem; }
-.oh-earth .oh-tree { background: none; grid-template: auto 27rem auto / 4.7rem minmax(0, 1fr); padding: 0; position: static; }
+.oh-earth .oh-tree { background: none; grid-template: auto 27rem auto / 4.7rem minmax(0, 1fr); padding: 0; position: static; container-type: normal; overflow: visible; }
+.oh-earth .oh-tree-lines { background: none; left: 0; margin-left: 0; padding-left: 0; }
+.oh-earth .oh-tree-lines::before { content: none; }
 .oh-earth .oh-tree-layers { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .oh-earth .oh-tree-map > button { font-size: .74rem; line-height: 1.15; }
 .oh-earth > aside article { border-top: 1px solid var(--line); padding: .9rem 0; }

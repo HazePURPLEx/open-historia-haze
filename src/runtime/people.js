@@ -29,7 +29,7 @@ import { settleFound } from "./foundPeople.js";
 import { withRobotTexts } from "./robotPeople.js";
 import { foldName, normalizeHousehold, withPartings, withPersonRenamed, withStageRecord } from "./household.js";
 import { CIRCLE_MOST, ROMANTIC_STAGES, normalizeCircle, normalizePerson, saysStage, stageAllowed, stageNamed, stageSince, withStage } from "./circle.js";
-import { ageNow, ageNumber, bornFromAge } from "./ages.js";
+import { ageNow, ageNumber, bornFromAge, isAgeless, saysUnder } from "./ages.js";
 
 // What the shared fields hold at most, on every list (circle.js FIELD_MOST, household.js normalizeContact/Profile).
 export const PEOPLE_FIELD_MOST = Object.freeze({ notes: 800, relationship: 60, met: 240 });
@@ -311,6 +311,8 @@ export const syncPeople = (given, { date = "" } = {}) => {
     const typedIndex = typedAt.get(key);
     const typed = typedIndex === undefined ? null : settleGoal(card, nextPrivately[typedIndex].goal, was);
     if (typed && typed.goal !== (nextPrivately[typedIndex].goal || "")) { nextPrivately[typedIndex] = { ...nextPrivately[typedIndex], goal: typed.goal }; householdChanged = true; }
+    // (Nor do words that say they are under 18 go from a card because another list of theirs says something else now: ages.js childByCard.)
+    if (card.born) for (const field of ["notes", "relationship"]) if (settled[field] !== card[field] && saysUnder(card[field]) && !saysUnder(settled[field])) settled[field] = card[field];
     const cardWants = { ...ofStage, notes: settled.notes, relationship: settled.relationship, met: settled.met, since, lastSeen, ...(where !== card.where ? { where } : {}),
       ...(typed?.wants ? { wants: typed.wants } : {}), ...(loyal === key && !card.wants && !typed?.wants ? { noWants: true } : {}) };
     if (!sameRecord(card, cardWants)) { people[cardIndex] = { ...card, ...cardWants }; cardsChanged = true; }
@@ -404,9 +406,14 @@ export const settleAges = (world, date) => {
       const card = people[index];
       if (card.status === "dead") return record;
       if (!card.born) {
+        // (An age typed of somebody ageless makes them no birthday. It stays on its own record, where the scene's check reads it.)
+        // (Nor is a child by their mark made any older by one: under 18 it takes the mark's place, circle.js.)
+        if (isAgeless(card)) return record;
+        const { grown: _grown, ...unmarked } = card, child = card.grown === "child";
+        if (child && !(ageNumber(record.age) < 18)) return record;
         const born = bornFromAge(record.age, date);
         if (!born) return record;
-        people[index] = { ...card, born };
+        people[index] = { ...(child ? unmarked : card), born };
         cardsChanged = true;
         return record;
       }

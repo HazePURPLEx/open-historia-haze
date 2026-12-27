@@ -169,6 +169,7 @@ const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
 export const normalizeRecap = (raw) => {
   if (!raw || typeof raw !== "object" || !isGameDate(raw.from) || !isGameDate(raw.to)) return null;
   const rows = (value, most, shape) => list(value).map(shape).filter(Boolean).slice(0, most);
+  const theirs = rows(raw.theirs, 30, (row) => (oneLine(row?.name, 80) && (num(row.amount) > 0 || num(row.out) > 0) ? { name: oneLine(row.name, 80), amount: Math.max(0, num(row.amount)), ...(num(row.out) > 0 ? { out: num(row.out) } : {}) } : null));
   const lines = (value) => rows(value, 6, (line) => (oneLine(line?.text, 160) ? { text: oneLine(line.text, 160), amount: num(line.amount), date: dateOf(line.date) } : null));
   const more = (value) => (num(value?.count) > 0 ? { more: { count: Math.trunc(num(value.count)), amount: num(value.amount) } } : {});
   // (`earlier`: what moved after the skip before had landed and before this one began, in none of the sums.)
@@ -190,8 +191,8 @@ export const normalizeRecap = (raw) => {
     // The votes counted that he had a hand in: [{ name, won, by, his: "won" | "lost", stood }].
     ...(votes.length ? { votes } : {}),
     people: rows(raw.people, 12, (name) => oneLine(name, 80) || null),
-    // What each of his identities took in, which is none of his own money: [{ name, amount }].
-    ...(rows(raw.theirs, 30, (row) => (oneLine(row?.name, 80) && num(row.amount) > 0 ? { name: oneLine(row.name, 80), amount: num(row.amount) } : null)).length ? { theirs: rows(raw.theirs, 30, (row) => (oneLine(row?.name, 80) && num(row.amount) > 0 ? { name: oneLine(row.name, 80), amount: num(row.amount) } : null)) } : {}),
+    // What each of his identities took in, and paid out, which is none of his own money: [{ name, amount, out }].
+    ...(theirs.length ? { theirs } : {}),
     // His streets: the boroughs won and lost, and who has left his house on her own day (turf/trade.js streetsRecap).
     ...(raw.streets && typeof raw.streets === "object" ? { streets: { won: rows(raw.streets.won, 33, (name) => oneLine(name, 60) || null), lost: rows(raw.streets.lost, 33, (name) => oneLine(name, 60) || null), left: rows(raw.streets.left, 12, (name) => oneLine(name, 60) || null) } } : {}),
     ...(normalizeBusinessRecap(raw.business) ? { business: normalizeBusinessRecap(raw.business) } : {}),

@@ -22,7 +22,8 @@ import { musicSceneOf, noteGameDrawn, reopensDrawnGame, setMusicScene } from "..
 import { followScenarioMusic } from "../../runtime/scenarioMusic.js";
 import { useScenarioLanguagePack } from "../../runtime/useScenarioLanguagePack.js";
 import { useWarRoom } from "../Map/warRoomStore.js";
-import { DISCORD_URL, GITHUB_URL, REDDIT_URL, REPORT_BUG_URL } from "../../runtime/communityLinks.js";
+import { DISCORD_URL, GITHUB_URL, REDDIT_URL } from "../../runtime/communityLinks.js";
+import { useBugReport } from "./useBugReport.js";
 import { useCountryDisplayName } from "../../runtime/polityNames.js";
 import { DateWidget } from "./time";
 import { Other } from "./other";
@@ -864,6 +865,9 @@ const Main = ({
   // from far off, as the war room does (Map/troopDetail.js): what happened is
   // read in the panel, and where it happened is looked for on the map.
   const spaceOver = useSpaceOver();
+  // i18n-ignore: Help › Report a Bug, with what the team needs to know filled in, in English (runtime/bugReport.js).
+  const reportBugUrl = useBugReport({ open: isSettingsOpen, scenario: runtimeScenario?.name || "", date: liveGameDate || activeGame?.currentDate || "", panel: activeBottomPanel,
+    drawer: isAdvisorOpen ? "Advisor" : isCountryOpen ? "Country" : isCheatsOpen ? "Cheats" : "", space: spaceOver });
   const eventsOpen = activeBottomPanel === "history";
   useEffect(() => {
     showEveryTroop("events", eventsOpen);
@@ -1168,12 +1172,13 @@ const Main = ({
           discordUrl={DISCORD_URL}
           redditUrl={REDDIT_URL}
           githubUrl={GITHUB_URL}
-          reportBugUrl={REPORT_BUG_URL}
+          reportBugUrl={reportBugUrl}
           context={{
             gameName: activeGame?.name || "",
             scenarioName: runtimeScenario?.name || "",
             countryName: activeCountryName || activeGame?.country || "",
-            date: activeGame?.currentDate || "",
+            // (As it is now: the library's own entry is not refreshed every turn, and stayed a skip behind.)
+            date: liveGameDate || activeGame?.currentDate || "",
           }}
           initialSection={settingsInitialSection}
           scope={settingsScope}

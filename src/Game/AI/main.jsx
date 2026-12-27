@@ -187,6 +187,7 @@ import { SETTING_UP, unfinishedBlock } from "../../runtime/settingUp.js";
 import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, isPrivateChannelChat, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { wantsLine } from "../../runtime/lust.js";
 import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
+import { saidUnderAge } from "../../runtime/sceneGate.js";
 import { besideHimText, highText, theirHighText } from "../../runtime/drugs.js";
 import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, normalizeCharacter, presenceCharacterBlock, readCharacterLines, wornIdentity } from "../../runtime/character.js";
 import { powersLastBlock } from "../../runtime/powersInPlay.js";
@@ -215,7 +216,7 @@ import { hisOwnBusinesses, advisorVenturesBlock, keepsVentures, routinesOf, vent
 import { advisorScheduleBlock, keepsSchedule, plansWithBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { commitmentsBlock } from "../../runtime/commitments.js";
 import { everydayVoicesBlock, sceneUnderWay, voicesRollCall } from "../../runtime/bedroom.js";
-import { advisorGovernmentBlock, keepsGovernment, speakerGovernmentBlock } from "../../runtime/government.js";
+import { advisorGovernmentBlock, governmentHand, keepsGovernment, speakerGovernmentBlock } from "../../runtime/government.js";
 import { advisorScienceBlock } from "../../runtime/science.js";
 import { spaceLine } from "../../runtime/space/age/spaceLine.js";
 import * as advisorFiling from "./householdFiling.js";
@@ -4359,7 +4360,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const dealsDirective = keepsTerms ? [advisorAisBlock(worldData), advisorDealsBlock(worldData?.deals, { player: dealer }), personalScreens || worldData?.deals?.press?.length ? advisorPressBlock(worldData, { player: dealer }) : "", advisorInvestorsBlock(worldData, { player: dealer })].filter(Boolean).join("\n\n") : "";
     const settledLast = keepsTerms ? decisionsBlock(worldData?.deals, { player: dealer, grammar: !typed && !recipient }) : "";
     // His government's institutions (runtime/government.js), in a game that keeps any, or with the personal screens on.
-    const governmentDirective = keepsGovernment(worldData) || personalScreens ? advisorGovernmentBlock(worldData?.government, { player: gameData?.country || "", person: playerIsPerson(worldData, gameData?.country || "") }) : "";
+    const governmentDirective = keepsGovernment(worldData) || personalScreens ? advisorGovernmentBlock(worldData?.government, { player: gameData?.country || "", hand: governmentHand(worldData, gameData?.country || "") }) : "";
     // His voices' roll call (the Bedroom's voice cards, runtime/bedroom.js), once more at the very end: who speaks in
     // every reply, after everything else the prompt says.
     // (Not for a typed request: its draft is never filed, nor spoken in his voices. Review, 2026-12-10.)
@@ -4959,7 +4960,7 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
     // A woman of the household is shown her own record with him, and nobody else's (runtime/household.js).
     // (Never one of his circle, his government's institutions or a cult: runtime/contacts.js channelKindOf. Review, 2026-12-10.)
     const herRecord = speaker && keepsHousehold(worldData) && !channelKindOf(worldData, participantName(speaker))
-      ? herRecordBlock(worldData?.household, participantName(speaker), { date: gameData?.gameDate || "", leader: identity.playerNames[0] || "", loose: isPersonContact(worldData, participantName(speaker)), wants: wantsLine(worldData, participantName(speaker), { date: gameData?.gameDate || "", leader: identity.playerNames[0] || "" }) })
+      ? herRecordBlock(worldData?.household, participantName(speaker), { date: gameData?.gameDate || "", leader: identity.playerNames[0] || "", loose: isPersonContact(worldData, participantName(speaker)), adult: !saidUnderAge(worldData, participantName(speaker), gameData?.gameDate || ""), wants: wantsLine(worldData, participantName(speaker), { date: gameData?.gameDate || "", leader: identity.playerNames[0] || "" }) })
       : "";
     // The player's own person (runtime/character.js): how he looks and what he can do, for every scene.
     const playerInPerson = keepsCharacter(worldData) ? [presenceCharacterBlock(worldData?.character, { player: identity.playerNames[0] || "", date: gameData?.gameDate || "", to: speaker ? participantName(speaker) : "" }),
@@ -5421,7 +5422,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         commitmentsBlock(worldData, gameData?.country || ""),
         keepsCircle(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorCircleBlock(worldData?.circle, { player, date: gameData?.gameDate || "", about: `${asked}\n${message}` }) : "",
         keepsVentures(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorVenturesBlock(worldData?.ventures, { owners: venturesOwners(worldData, worldData?.person?.name || gameData?.country || ""), date: gameData?.gameDate || "", routines: routinesOf(worldData) }) : "",
-        keepsGovernment(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorGovernmentBlock(worldData?.government, { player, person: playerIsPerson(worldData, player) }) : "",
+        keepsGovernment(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorGovernmentBlock(worldData?.government, { player, hand: governmentHand(worldData, player) }) : "",
         // His deals, and what he has settled (runtime/deals.js).
         keepsDeals(worldData) || isActiveFeatureEnabled("personalScreens") ? [advisorDealsBlock(worldData?.deals, { player: worldData?.person?.name || player }), advisorPressBlock(worldData, { player: worldData?.person?.name || player }), advisorInvestorsBlock(worldData, { player: worldData?.person?.name || player }), decisionsBlock(worldData?.deals, { player: worldData?.person?.name || player })].join("\n\n") : "",
     ].filter(Boolean);

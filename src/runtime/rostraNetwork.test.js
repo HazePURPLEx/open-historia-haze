@@ -97,6 +97,10 @@ test("how a post went makes its numbers, his followers, the venture's users and 
   const [viral, toast] = after.socialFeed;
   assert.deepEqual([viral.went, viral.likedBy, toast.went], ["viral", ["Clemency Ashworth"], "quiet"], "one who has never heard of him does not like it; one passed over went quietly");
   assert.ok(viral.users > 400 && after.ventures.ventures[0].audience > 1100 && after.ventures.ventures[0].audience <= 2200);
+  assert.equal(viral.users, after.ventures.ventures[0].audience - w.ventures.ventures[0].audience, "it says how many came");
+  // (To a place that was full nobody new came in, and the post doesn't say they did: B-583.)
+  const full = { ...w, ventures: { ...w.ventures, ventures: w.ventures.ventures.map((venture, at) => (at ? venture : { ...venture, kind: "cafe", sites: 1, audience: 800 })) } }, seen = withRostraSettled(full, { ...period, payload: { reactions: [{ post: "p1", how: "viral" }] } }).world;
+  assert.deepEqual([seen.ventures.ventures[0].audience, seen.socialFeed[0].went, seen.socialFeed[0].users], [800, "viral", undefined]);
   const now = rostraAccounts(after, ME);
   assert.ok(now[0].followers > before[0].followers + 1000);
   assert.deepEqual([now[0].fans, now[2].fans], [["Clemency Ashworth"], ["Priya Nair"]]);

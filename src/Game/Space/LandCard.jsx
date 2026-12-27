@@ -4,7 +4,8 @@
 import React, { useMemo, useState } from "react";
 import { useCountryDisplayName } from "../../runtime/polityNames.js";
 import { storySpace } from "../../runtime/space/atWork.js";
-import { placeAt, placeSaid } from "../../runtime/space/places.js";
+import { groundName } from "../../runtime/space/places.js";
+import { factionBy, factionName } from "../../runtime/space/age/factions.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { starOf } from "../../runtime/space/age/stars.js";
 import { landAt } from "../../runtime/space/age/lands.js";
@@ -17,7 +18,6 @@ import { SendHere } from "./stars/SendHere.jsx";
 
 const NEAR_SAID = { ice: "Beside the ice.", crater: "Beside a great crater.", canyon: "Above a canyon.", mountain: "Under a mountain.", shore: "By a shore.", plain: "Open, level land." };
 export const Country = ({ code }) => { const name = useCountryDisplayName(code); return <span data-no-translate="">{name || code}</span>; };
-const whole = (place) => (["jupiter", "saturn", "uranus", "neptune", "ceres"].includes(place) ? placeAt(place).lands.replace(/^.*, /, "") : placeSaid(place));
 
 const FEW = 6;
 // Folded, those somebody else is in and the first free one of each kind (his own stand above it, YoursHere in Bases.jsx); or every one, his first. A far-off
@@ -30,7 +30,7 @@ export function LandsList({ place, world, when, go }) {
   if (rows.length < 2) return null;
   return <article>
     <small>{`Its ${rows.length} regions`}</small>
-    {shown.map((one) => <button type="button" className="oh-win-row" key={one.id} data-his={one.his.length ? "" : undefined} onClick={() => go({ spot: one.id })}><span>{one.name}{one.his.length > 0 ? <i>{one.people ? <><span data-no-translate="">{one.his[0].name}</span>, {peopleSaid(one.people)}</> : <>Yours, on its way</>}</i> : one.holder.name ? <i><Country code={one.holder.name} /></i> : null}</span><em>{GOODS[one.good].name}</em></button>)}
+    {shown.map((one) => <button type="button" className="oh-win-row" key={one.id} data-his={one.his.length ? "" : undefined} onClick={() => go({ spot: one.id })}><span>{one.name}{one.his.length > 0 ? <i>{one.his[0].wide ? <span data-no-translate="">{one.his[0].name}</span> : one.people ? <><span data-no-translate="">{one.his[0].name}</span>, {peopleSaid(one.people)}</> : <>Yours, on its way</>}</i> : one.holder.name ? <i>{one.others.length > 1 ? [...new Set(one.others.map(({ owner }) => owner))].filter(Boolean).map((owner, n) => <React.Fragment key={owner}>{n > 0 && ", "}<Country code={owner} /></React.Fragment>) : <Country code={one.holder.name} />}</i> : null}</span><em>{GOODS[one.good].name}</em></button>)}
     {rows.length > shown.length || all ? <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${rows.length}`}</button> : null}
   </article>;
 }
@@ -43,15 +43,15 @@ export const Theirs = ({ one }) => <article>
   {one.faint && <p className="oh-space-under">Nobody works there now.</p>}
 </article>;
 // (Those that stand in no land have no other place to be shown.)
-export const TheirsHere = ({ place, land = "", world, player }) => { const run = new Set(storySpace(world, player).map(({ marker }) => marker.id || marker.name)); return othersOn(world, place).filter((one) => one.land === land && !run.has(one.id)).map((one) => <Theirs key={one.id} one={one} />); };
+export const TheirsHere = ({ place, land = "", world, player, when }) => { const run = new Set(storySpace(world, player).map(({ marker }) => marker.id || marker.name)); return othersOn(world, place, when.date).filter((one) => one.land === land && !run.has(one.id)).map((one) => <Theirs key={one.id} one={one} />); };
 
 // What a land is, and whose.
 export function LandHead({ place, land, world, date, go }) {
   const holder = holderOf(world, place, land.id, date);
   return <article>
-    <button type="button" className="oh-win-quiet" onClick={() => go({ spot: "" })}>‹ All of {whole(place)}</button>
+    <button type="button" className="oh-win-quiet" onClick={() => go({ spot: "" })}>‹ All of {groundName(place)}</button>
     {place !== "venus" && <p>{NEAR_SAID[land.near]}</p>}
-    <div className="oh-space-line"><span>Whose it is</span><b>{holder.kind === "his" ? "Yours" : holder.kind ? <Country code={holder.name} /> : homeAt(world, place, land.id) ? "Yours soon" : "Nobody's yet"}</b></div>
+    <div className="oh-space-line"><span>Whose it is</span><b>{holder.kind === "his" ? "Yours" : holder.kind === "left" ? <span data-no-translate="">{factionName(world, factionBy(world, holder.name))}</span> : holder.kind ? <Country code={holder.name} /> : homeAt(world, place, land.id) ? "Yours soon" : "Nobody's yet"}</b></div>
     <GoodFor land={land} />
   </article>;
 }
@@ -61,7 +61,7 @@ export function LandCard({ place, land: id, world, player, when, said, go, map, 
   return <>
     <LandHead {...{ place, land, world, date, go }} />
     <BasesHere {...shared} />
-    <TheirsHere place={place} land={id} world={world} player={player} />
+    <TheirsHere place={place} land={id} world={world} player={player} when={when} />
     {!home && !star && <NewBase {...shared} />}
     {(star || fleetsOf(world).length > 0) && <SendHere {...shared} />}
   </>;

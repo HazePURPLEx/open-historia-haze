@@ -7,12 +7,15 @@
 //   fleets  his ships between the Earth and Mars, and how fast they are with each engine: press one and they go at its pace
 //   you     a week of his own up there, day by day: press where, and it is that week
 //   galaxy  the galaxy filling region by region by the game's own rules (Space/galaxy/NoticeGalaxy.jsx): press what they have found and it goes at that pace
+//   theirs  who else is up there: press who asks, and what he says to them
 //   vault   the Vault's door under the Moon, as its own card draws it: put the ring on and it opens
 // With Reduce motion the way, and a level, is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
+import { FACTION_DIALS } from "../../../../runtime/space/age/dials.js";
 import { EARTH_LINES, FIRST as THE65, techsOf } from "../../../../runtime/space/age/techs.js";
 import { techNamed, wayTo } from "../../../../runtime/space/age/tree.js";
+import { FactionFlag } from "../../../Space/FactionFlag.jsx";
 import { usePlayed } from "../../../Space/usePlayed.js";
 import { VaultDoor } from "../../../Space/VaultCard.jsx";
 import { WorldView } from "../../../Space/world/WorldView.jsx";
@@ -81,7 +84,7 @@ const TreePage = ({ still, narrow }) => {
 };
 
 // (What fleets.js comes to, near and far years alike: fleets.test.js holds it to these.)
-const PACES = [{ name: "Fusion Engine", there: "2 months", trips: 4, every: 15 }, { name: "Torch Engine", there: "4 days", trips: 28, every: 5 }, { name: "Warp One", there: "the same day", trips: 52, every: 2.4 }];
+const PACES = [{ name: "Nuclear Engine", there: "5 months", every: 34 }, { name: "Fusion Engine", there: "2 months", trips: 4, every: 15 }, { name: "Torch Engine", there: "4 days", trips: 28, every: 4 }];
 const HULLS = [["#d2473d", 0], ["#d2473d", 0.045], ["#d2473d", 0.09], ["#4c8fd6", 0.42], ["#4c8fd6", 0.465], ["#d6a54b", 0.7]];
 const OUT = "M168 172 C 340 40, 660 40, 836 150", HOME = "M836 178 C 660 300, 340 300, 168 200";
 const Hull = ({ colour }) => <g><path d="M20 0 L4 -7 L-16 -7 L-16 7 L4 7 Z" fill={colour} stroke={AGE_INK} strokeWidth="1.4" /><rect fill={AGE_NIGHT} height="4" rx="1" width="7" x="2" y="-2" /><path d="M-16 -4 L-27 0 L-16 4 Z" fill={AGE_INK} /></g>;
@@ -101,7 +104,7 @@ const FleetsPage = ({ still, narrow }) => {
         <div aria-label="Which engine they have" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
           {PACES.map((one) => <button aria-pressed={name === one.name} key={one.name} onClick={() => setName(one.name)} style={{ background: name === one.name ? AGE_GOLD : "transparent", border: `1px solid ${name === one.name ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: name === one.name ? AGE_NIGHT : AGE_PALE, cursor: "pointer", font: "700 0.9rem Figtree, system-ui, sans-serif", minHeight: "2.4rem", padding: "0.3rem 1rem" }} type="button">{one.name}</button>)}
         </div>
-        <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: 0 }}><b style={{ color: AGE_GOLD }}>{pace.there === "the same day" ? "At Mars the same day." : `At Mars in ${pace.there}.`}</b> {`About ${pace.trips} trips there and back in a year.`}</p>
+        <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: 0 }}><b style={{ color: AGE_GOLD }}>{`At Mars in ${pace.there}.`}</b> {pace.trips ? `About ${pace.trips} trips there and back in a year.` : "And it has to wait until the planets line up."}</p>
       </div>
     </div>
   );
@@ -155,13 +158,13 @@ const VaultPage = ({ still, narrow }) => {
   );
 };
 
-// (With Warp One he is there the same day: him.test.js holds the week to it.)
+// (A week of a longer stay.)
 const WHERES = [
   { name: "The Moon", disc: "#b9b6ad", marks: "#97948b", at: "Shackleton Crater", dinner: "Dinner for two at the edge of the crater", walk: "A walk in a sixth of your weight" },
   { name: "Mars", disc: "#b5573a", marks: "#93422b", at: "Your colony", dinner: "Dinner for two under the dome", walk: "A walk along the old river" },
   { name: "Your flagship", disc: "#3f7fb4", marks: "#5f9a5b", at: "Over the Earth", dinner: "Dinner for two with the Earth below", walk: "Once round the world before lunch" },
 ];
-const WEEK = [["Mon", () => "Off you go, and there the same day"], ["Tue", (one) => one.dinner], ["Wed", () => "Work, from there"], ["Thu", () => "A call home"], ["Fri", () => "The gym, as every Friday"], ["Sat", (one) => one.walk], ["Sun", () => "Home by the evening"]];
+const WEEK = [["Mon", () => "You wake up there"], ["Tue", (one) => one.dinner], ["Wed", () => "Work, from there"], ["Thu", () => "A call home"], ["Fri", () => "The gym, as every Friday"], ["Sat", (one) => one.walk], ["Sun", () => "One more look, then the way home"]];
 const YouPage = ({ narrow }) => {
   const [name, setName] = useState("Mars"), one = WHERES.find((each) => each.name === name);
   return (
@@ -179,12 +182,34 @@ const YouPage = ({ narrow }) => {
           <Reveal delay={0} key={name} name="ohUpdFade" style={{ color: AGE_INK, fontSize: "0.98rem", fontWeight: 600, lineHeight: 1.35, marginTop: narrow ? 0 : "0.4rem" }}>{what(one)}</Reveal>
         </section>)}
       </div>
-      <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: "1rem 0 0" }}>With Warp One you are there the same day. With today&apos;s ships the Moon takes three days, and Mars some months.</p>
+      <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: "1rem 0 0" }}>With today&apos;s ships the Moon takes three days, and Mars some months. With a Torch Engine the Moon is there the same day, and Mars in four.</p>
     </div>
   );
 };
 
-const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, vault: VaultPage };
+// Who asks, for what, and what each of his three answers does to how they feel (runtime/space/age/dials.js FACTION_DIALS).
+const PEOPLES = [{ kind: "company", name: "A company", asks: "They want fuel for their freighters." }, { kind: "countries", name: "Four countries", asks: "They want metal for their bases on the Moon." }, { kind: "city", name: "A city on Mars", asks: "They want a council of their own." }, { kind: "stars", name: "A people of the stars", asks: "They want to see the Earth, which none of them ever has." }];
+const ANSWERS = [["Give it", FACTION_DIALS.gives], ["Trade it", FACTION_DIALS.trades], ["Refuse", -FACTION_DIALS.refuses]];
+const TheirsPage = ({ still, narrow }) => {
+  const [kind, setKind] = useState("city"), [said, setSaid] = useState(0), one = PEOPLES.find((each) => each.kind === kind), [name, by] = ANSWERS[said], mood = FACTION_DIALS.start + by;
+  return (
+    <div style={{ display: "grid", gap: narrow ? "1rem" : "1.6rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 1fr) minmax(0, 1.2fr)" }}>
+      <div aria-label="Who asks" role="group" style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: narrow ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)" }}>
+        {PEOPLES.map((each, n) => <button aria-pressed={kind === each.kind} key={each.kind} onClick={() => setKind(each.kind)} style={{ alignItems: "center", background: AGE_PANEL, border: `2px solid ${kind === each.kind ? AGE_GOLD : AGE_LINE}`, borderRadius: "10px", color: AGE_INK, cursor: "pointer", display: "flex", font: "700 1rem Figtree, system-ui, sans-serif", gap: "0.8rem", minHeight: "3.4rem", padding: "0.4rem 0.9rem", textAlign: "left" }} type="button"><FactionFlag one={{ id: `faction-${n + 1}`, kind: each.kind }} />{each.name}</button>)}
+      </div>
+      <div style={{ background: AGE_PANEL, borderRadius: "12px", display: "grid", alignContent: "center", gap: "1rem", padding: narrow ? "1rem" : "1.4rem 1.6rem" }}>
+        <p style={{ color: AGE_INK, fontSize: "1.25rem", fontWeight: 700, lineHeight: 1.3, margin: 0 }}>{one.asks}</p>
+        <div aria-label="What you say" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+          {ANSWERS.map(([each], n) => <button aria-pressed={said === n} key={each} onClick={() => setSaid(n)} style={{ background: said === n ? AGE_GOLD : "transparent", border: `1px solid ${said === n ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: said === n ? AGE_NIGHT : AGE_INK, cursor: "pointer", font: "700 0.95rem Figtree, system-ui, sans-serif", minHeight: "2.75rem", padding: "0 1.15rem" }} type="button">{each}</button>)}
+        </div>
+        <div aria-label={`What they think of you: ${mood} of 100`} role="img" style={{ background: AGE_LINE, borderRadius: "999px", height: "10px", overflow: "hidden" }}><div style={{ background: by < 0 ? "#d2473d" : AGE_GOLD, borderRadius: "999px", height: "100%", transition: still ? "none" : ["width", "background-color"].map((each) => `${each} 500ms ease`).join(), width: `${mood}%` }} /></div>
+        <p style={{ color: AGE_PALE, fontSize: "0.98rem", lineHeight: 1.45, margin: 0 }}>{name === "Refuse" ? "They remember it for ten years. Enough of those and they stop work for a season." : name === "Give it" ? "They think a good deal better of you, and bring you more." : "You get something for it, and they think a little better of you."}</p>
+      </div>
+    </div>
+  );
+};
+
+const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

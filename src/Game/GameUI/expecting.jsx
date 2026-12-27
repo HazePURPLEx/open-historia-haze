@@ -33,7 +33,7 @@ const useWrite = (game) => {
     setBusy(true);
     setError("");
     try {
-      assertNoTurnRunning();
+      assertNoTurnRunning({ kind: "space" });
       await mutateWorldState((world) => withRecordChange(world, withHouseholdStats(change(world), game.country), { source: "You (Household)", date: game.gameDate || "", round: Number(game.round) || 0, player: game.country || "" }));
       return true;
     } catch (caught) {
@@ -132,6 +132,8 @@ const Pregnancy = ({ entry, locked, busy, act, alone }) => (
 
 const Child = ({ entry, locked, busy, act }) => {
   const [name, setName] = useState("");
+  const [open, setOpen] = useState(false);
+  const call = async (event) => { event.preventDefault(); if (await act({ id: entry.id, do: "call", value: name })) { setOpen(false); setName(""); } };
   return (
     <article style={card} data-oh-child="">
       <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
@@ -142,8 +144,9 @@ const Child = ({ entry, locked, busy, act }) => {
       {entry.born && <div style={soft}>Born <span data-no-translate>{[day(entry.born), entry.arrived].filter(Boolean).join(", ")}</span></div>}
       <div data-no-translate style={soft}>{[entry.lives, entry.knows].filter(Boolean).join(" · ")}</div>
       <Stands lines={entry.stands} />
-      {!locked && entry.mayName && (
-        <form onSubmit={(event) => { event.preventDefault(); act({ id: entry.id, do: "call", value: name }); }} style={row}>
+      {!locked && entry.mayRename && <div style={row}><Button on={open} disabled={busy} onClick={() => setOpen((was) => !was)}>Change the name</Button></div>}
+      {!locked && (entry.mayName || (entry.mayRename && open)) && (
+        <form onSubmit={call} style={row}>
           <input aria-label="Name" placeholder="A name for the baby" maxLength={80} value={name} onChange={(event) => setName(event.target.value)} style={field} />
           <button type="submit" disabled={busy || !name.trim()} style={pill(true)}>Name the baby</button>
         </form>

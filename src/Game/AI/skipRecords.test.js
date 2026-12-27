@@ -28,7 +28,7 @@ test("a retry of the player's failed events files none of the first answer's rec
   assert.match(live, /if \(amendRetry\) blocks\.push\("\[The Player's Records\]/);
   assert.match(live, /if \(keepsCharacter\(world\) && !amendRetry\)/);
   assert.match(live, /if \(\(keepsCircle\(world\) \|\| keepsCharacter\(world\) \|\| personalScreensOn\(\)\) && !amendRetry\)/);
-  assert.match(live, /if \(!amendRetry\) \{\n    const state = skipGovernmentBlock/);
+  assert.match(live, /if \(!amendRetry\) \{\n[^}]*const state = skipGovernmentBlock/);
   assert.match(live, /if \(keepsSchedule\(world\) && !amendRetry\)/);
 });
 
@@ -55,8 +55,7 @@ test("records are settled against the events that happened, quiet marked only fr
   assert.match(settle, /if \(marksQuiet\) \{\n\s*const work = settleCircleWork/);
   // The government's quiet put back as filing alone left it, and its lines filed even when no day passed.
   assert.match(settle, /if \(!marksQuiet && worldWithImpacts\.government !== governmentBefore\)/);
-  // (Never for a person's own government in a solo life: personal instructions cannot found or change institutions,
-  // the politics work, 2026-12-20.)
+  // (Never for a person who leads no country: runtime/government.js governmentHand.)
   assert.match(settle, /\} else if \(!personalGovernment && recordLines\.length\) \{[\s\S]*applyGovernmentOps\(worldWithImpacts\.government, readGovernmentLines\(recordLines\.join\("\\n"\), \{ tagged: false \}\)/);
 });
 

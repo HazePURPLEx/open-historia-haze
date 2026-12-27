@@ -6,7 +6,7 @@
 // both read and write them through these functions, so the two never disagree.
 //
 // hubOrigin — the post this scenario was downloaded from:
-//   { postId, bundleUrl, syncedAt, title?, author?, editedAt?, release? }
+//   { postId, bundleUrl, syncedAt, title?, author?, editedAt?, release?, fileAt? }
 //   bundleUrl is the post's file as the post names it. GitHub gives every
 //   re-upload a new URL, so it is both the update signal and the original to
 //   compare against when the player suggests changes back. It used to be
@@ -18,6 +18,10 @@
 //   link, made when the game still downloaded the post's own attachment, which
 //   nobody had looked inside; its card asks for an Update
 //   (src/runtime/hubPosts.js hubUpdateReason).
+//   fileAt is when that version of the file was made, so that an older one is
+//   never offered as an update.
+//   The copy of a scenario that ships with the game and is on our Community page
+//   carries the same link (server/bundledScenarios.js).
 //
 // hubPublished — the post this player made of their own scenario:
 //   { key, publishedAt, postIds[], author?, title?, suggestions[], blocked?[], checkedAt?, commentCounts? }
@@ -51,7 +55,7 @@
 //   background is the world.background of the version that referenced it, put
 //   in place once the download lands; reason is why it failed last time.
 
-import { communityFileUrl } from "./ourCommunity.js";
+import { communityFileUrl, isCommunityPost } from "./ourCommunity.js";
 
 const MAX_POST_IDS = 10;
 // Far more than a player unlinks by hand: the cap only bounds a damaged file.
@@ -119,6 +123,7 @@ export const normalizeHubOrigin = (raw) => {
   const author = text(raw.author, 100);
   const editedAt = isoOrNull(raw.editedAt);
   const release = hubReleaseUrl(raw.release);
+  const fileAt = isoOrNull(raw.fileAt);
   return {
     bundleUrl,
     postId,
@@ -127,6 +132,7 @@ export const normalizeHubOrigin = (raw) => {
     ...(author ? { author } : {}),
     ...(editedAt ? { editedAt } : {}),
     ...(release ? { release } : {}),
+    ...(fileAt ? { fileAt } : {}),
   };
 };
 
@@ -186,9 +192,11 @@ export const hubOriginForUpdate = (current, bundleOrigin) => {
 // so it has to travel inside the game's zip. The post and its file are all it
 // names: the release copy a link records is the one this library downloaded,
 // and whoever fetches the map stamps the one they download.
+// Never a file of our own community's: its list names the newest version only,
+// so an older one could not be fetched, and travels in the zip instead.
 export const fetchableHubOrigin = (origin) => {
   const normalized = normalizeHubOrigin(origin);
-  if (!normalized || normalized.editedAt) return null;
+  if (!normalized || normalized.editedAt || isCommunityPost(normalized.postId)) return null;
   return { bundleUrl: normalized.bundleUrl, postId: normalized.postId, syncedAt: normalized.syncedAt };
 };
 

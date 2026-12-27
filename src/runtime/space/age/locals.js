@@ -1,4 +1,4 @@
-/*! Open Historia — those who grew up on the worlds of his, and could govern one © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/*! Open Historia — those who live on the worlds of his, and could govern one © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Where enough people live there are always three who stand out. They are worked out from the world and the date alone, so they are the same whenever
 // they are looked at and cost a save nothing: only one who is given a post is kept (governed.js). All are grown up. Pure.
 import { skillsOf } from "./governed.js";

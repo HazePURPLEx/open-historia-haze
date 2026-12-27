@@ -998,8 +998,8 @@ const PromptSectionEditor = ({
 // A copy with an old link was downloaded from its post's own attachment, before
 // the hub checked the files it gives out; the game no longer downloads those,
 // so its card says so in the open, not only in a tooltip.
-const UPDATE_NEWER_TITLE = "A newer version of this scenario is on the community hub. Updating replaces this copy (existing games keep working).";
-const UPDATE_UNCHECKED_NOTE = "This copy was downloaded before the community hub started checking its files. Update it to get the checked copy.";
+const UPDATE_NEWER_TITLE = "A newer version of this scenario is on the Community page. Updating replaces this copy (existing games keep working).";
+const UPDATE_UNCHECKED_NOTE = "This copy was downloaded before the Community page started checking its files. Update it to get the checked copy.";
 
 // `updateReason` is why the copy should take its post's file again, or null.
 // For a copy as it was downloaded, Update takes New Game's place, as it always
@@ -2683,7 +2683,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     try {
       // The checked copy of the post's file, stamped with the link to renew:
       // the post, its file, and the release copy that was downloaded.
-      const bundle = await downloadHubScenario({ postId: post.id, bundleUrl: post.bundleUrl, title: post.title, author: post.author, flatMap: post.flatMap, update: true });
+      const bundle = await downloadHubScenario({ postId: post.id, bundleUrl: post.bundleUrl, title: post.title, author: post.author, flatMap: post.flatMap, fileAt: post.updatedAt, update: true });
       // Noted before the Update: it refreshes the library, and when a game on
       // this scenario is running its effect would otherwise download the
       // basemap that just failed again at once.
@@ -2819,7 +2819,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   };
 
   const handleForgetPost = async (scenario) => {
-    if (!window.confirm("Stop looking for suggested changes on your post? The post stays on the hub, but this cannot be undone: it can never be linked to this scenario again. Publishing the scenario again makes a new post.")) return;
+    if (!window.confirm("Stop looking for suggested changes on your post? The post stays on the Community page, but this cannot be undone: it can never be linked to this scenario again. Publishing the scenario again makes a new post.")) return;
     setCommunityBusy(true);
     try {
       adoptScenarioSummary(await saveScenario(scenario.id, { hubPublished: null }));
@@ -2838,7 +2838,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       const published = await refreshSuggestionsFor(scenario, { force: true });
       const waiting = openSuggestionsOf({ ...scenario, hubPublished: published }).length;
       setCommunityNote(!published?.postIds?.length
-        ? "Your post is not on the hub yet. Once you have posted it, the game finds it by itself."
+        ? "Your post is not on the Community page yet. Once you have posted it, the game finds it by itself."
         : waiting === 1 ? "1 suggestion waiting." : waiting ? `${waiting} suggestions waiting.` : "Checked just now: no suggested changes waiting.");
     } catch (nextError) {
       setCommunityNote(nextError.message);
@@ -3111,7 +3111,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       });
       // Restore points go back as the text they arrived as, so neither side ever
       // parses ~21 MB of them.
-      if (snapshotsText) await writeGameSnapshotsText(details.game.id, snapshotsText);
+      if (snapshotsText) await writeGameSnapshotsText(details.game.id, snapshotsText, { from: bundle.game?.id });
 
       await refreshLibraryCatalog({ force: true });
       setActiveTab("games");
@@ -4780,7 +4780,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                 </strong>
                 , which isn't in your library — so there is no map to open it on.
                 {pending.importedScenarioOrigin
-                  ? " It's on the community hub, so it can be fetched now."
+                  ? " It's on the Community page, so it can be fetched now."
                   : " Ask whoever sent you the game for the scenario file, then import it from the Scenarios tab."}
               </div>
               {/* Why Import & play did not work. Said here because no editor is
@@ -4816,7 +4816,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                   style={touchFit({ ...themeButtonStyle, minHeight: "2.6rem" }, touch)}
                   type="button"
                 >
-                  {pending.importedScenarioOrigin ? "Browse the community hub" : "Go to scenarios"}
+                  {pending.importedScenarioOrigin ? "Browse the Community page" : "Go to scenarios"}
                 </button>
                 <button
                   className="oh-tap-row"
@@ -4896,7 +4896,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                 {pending.scenario.name}
               </div>
               <div style={{ color: "rgba(255,255,255,0.62)", fontSize: "0.82rem", lineHeight: 1.5, margin: "0.5rem 0 1rem" }}>
-                You have changed this scenario since you downloaded it. Updating replaces it with the community hub's checked file, so your changes to it will be lost. To keep them, clone the scenario first. Games already started on it keep working.
+                You have changed this scenario since you downloaded it. Updating replaces it with the Community page's checked file, so your changes to it will be lost. To keep them, clone the scenario first. Games already started on it keep working.
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
                 <button

@@ -1,6 +1,6 @@
 /*! Open Historia — one world from space, as its four numbers have it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The ball fills what it is given; he turns it by dragging, comes nearer with the wheel, and it turns by itself, slowly, while he leaves it alone.
-//   place · bars { air, warmth, water, life }, 0 to 1 · towns [{ id, name, lng, lat, people }] · sea: what he called it
+//   place · bars { air, warmth, water, life }, 0 to 1 · towns [{ id, name, lng, lat, people, theirs: gone its own way }] · sea: what he called it
 //   inPage: it stands in a page that scrolls, so the wheel is the page's · mirrors, comets: whether they are at work there now · onSlow: it is drawn without the graphics card
 // Over it, on a canvas of its own: the mirrors going round, the comets coming down, and the names.
 import React, { useEffect, useRef, useState } from "react";
@@ -46,7 +46,7 @@ const drawNames = (g, R, look, { towns, sea, seaAt }, ratio) => {
   const write = (text, x, y, colour, font) => { g.font = font; g.lineWidth = 3.5 * ratio; g.strokeStyle = "rgba(8, 12, 18, .72)"; g.strokeText(text, x, y); g.fillStyle = colour; g.fillText(text, x, y); };
   if (sea && seaAt) { const { x, y, z } = onBall(seaAt.lng, seaAt.lat, look.lon, look.tilt); if (z > 0.25) { g.textAlign = "center"; g.globalAlpha = clamp((z - 0.25) * 5, 0, 1); write(sea, x * R, -y * R, "#d7ecf8", `italic 600 ${15 * ratio}px Figtree, system-ui, sans-serif`); } }
   g.textAlign = "left";
-  for (const one of towns) { const { x, y, z } = onBall(one.lng, one.lat, look.lon, look.tilt); if (z < 0.08) continue; g.globalAlpha = clamp((z - 0.08) * 6, 0, 1); g.fillStyle = "#e9b85c"; g.strokeStyle = "rgba(8, 12, 18, .8)"; g.lineWidth = 2 * ratio; g.beginPath(); g.arc(x * R, -y * R, 4 * ratio, 0, 7); g.stroke(); g.fill(); write(one.name, x * R + 9 * ratio, -y * R, "#f4f1ea", `600 ${13 * ratio}px Figtree, system-ui, sans-serif`); }
+  for (const one of towns) { const { x, y, z } = onBall(one.lng, one.lat, look.lon, look.tilt); if (z < 0.08) continue; g.globalAlpha = clamp((z - 0.08) * 6, 0, 1); g.fillStyle = one.theirs ? "#6bccbd" : "#e9b85c"; g.strokeStyle = "rgba(8, 12, 18, .8)"; g.lineWidth = 2 * ratio; g.beginPath(); g.arc(x * R, -y * R, 4 * ratio, 0, 7); g.stroke(); g.fill(); write(one.name, x * R + 9 * ratio, -y * R, "#f4f1ea", `600 ${13 * ratio}px Figtree, system-ui, sans-serif`); }
   g.globalAlpha = 1;
 };
 

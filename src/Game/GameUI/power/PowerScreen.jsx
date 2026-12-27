@@ -17,6 +17,7 @@ import { ADVISOR_PROMPT_EVENT } from "../../../runtime/quickCommands.js";
 import { useUnseenEventIds } from "../useUnseenEvents.js";
 import { OneWindow } from "../window/OneWindow.jsx";
 import { GovernmentPanel } from "../government.jsx";
+import { governmentHand, bodiesOf } from "../../../runtime/government.js";
 import { askAdvisor } from "../../../runtime/quickCommands.js";
 import { CountryTab } from "./CountryTab.jsx";
 import { HomeHere } from "./HomeHere.jsx";
@@ -74,6 +75,7 @@ export function PowerScreen({ onClose }) {
   const go = (next) => setAt((was) => ({ ...was, ...next }));
   const chips = [...new Set([home, place, ...(view?.elsewhere || []).filter((one) => one.foothold).map((one) => one.country)])].filter(Boolean).slice(0, 5);
   const others = useCountries(world).filter((country) => !chips.includes(country));
+  const governs = useMemo(() => Boolean(governmentHand(world, player)?.find(place)), [world, player, place]);
   const counted = Boolean(world && countryView(withSumsBegun(world, place, date), place));
   // (What a time skip did isn't given away here before he has read it.)
   const unread = useUnseenEventIds().size > 0;
@@ -96,7 +98,7 @@ export function PowerScreen({ onClose }) {
         {tab === "votes" && <VotesTab world={world} place={place} names={polityDisplayName} cards={view.cards} later={view.later} leaning={view.leaning} carriers={view.carriers} carries={view.carries} grip={view.grip} own={view.own} date={date} />}
         {tab === "country" && <>
           {counted ? <CountryTab world={world} place={place} date={date} beats={when.beats} onAsk={askAdvisor} /> : <PlainCountry world={world} place={place} when={when} />}
-          {view.own && (world?.government?.institutions || []).length > 0 && <article className="ohc-card oh-win-set"><small>What you've set up here</small><GovernmentPanel inPage /></article>}
+          {(governs || bodiesOf(world, player, place).institutions.length > 0) && <article className="ohc-card oh-win-set"><small>{governs ? "Your government here" : "Its institutions"}</small><GovernmentPanel inPage place={place} key={`government:${place}`} /></article>}
           <div className="oh-win-set"><HomeHere world={world} place={place} home={home} player={player} names={polityDisplayName} /></div>
         </>}
         {tab === "underworld" && <UnderworldTab world={world} city={city} date={date} player={player} round={round} onMap={onClose} />}

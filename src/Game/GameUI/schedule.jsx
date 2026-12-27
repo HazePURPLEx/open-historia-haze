@@ -124,7 +124,7 @@ export const ScheduleTab = ({ game, locked }) => {
     setBusy(true);
     setError("");
     try {
-      assertNoTurnRunning();
+      assertNoTurnRunning({ kind: "date" });
       await mutateWorldState((world) => withRecordChange(world, { ...world, schedule: change(normalizeSchedule(world?.schedule)) }, { source: "You (Schedule)", date, round: Number(game?.round) || 0, player: game?.country || "" }));
       return true;
     } catch (caught) {

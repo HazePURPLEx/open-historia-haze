@@ -52,6 +52,7 @@ import {
   normalizeMissingBasemap,
   pickHubProvenance,
 } from "./hubProvenance.js";
+import { movedCampaign } from "./campaignMove.js";
 import { planRestorePointSlots, publicRestorePointIndex } from "./restorePoints.js";
 import { scenarioMusicField } from "./scenarioMusic.js";
 import { scenarioLanguagePack, scenarioLanguagesField, withoutScenarioLanguages } from "./scenarioLanguages.js";
@@ -1485,11 +1486,11 @@ const seedGameJsonFilesFromScenario = (gameId, scenarioId) => {
 
 const seedGameJsonFilesFromGame = (gameId, sourceGameId) => {
   for (const [assetKey] of Object.entries(JSON_ASSET_FILES)) {
-    copyJsonFile(
-      getGameJsonPath(sourceGameId, assetKey),
-                 getGameJsonPath(gameId, assetKey),
-                 JSON_ASSET_DEFAULTS[assetKey],
-    );
+    const targetPath = getGameJsonPath(gameId, assetKey);
+    copyJsonFile(getGameJsonPath(sourceGameId, assetKey), targetPath, JSON_ASSET_DEFAULTS[assetKey]);
+    const copied = readJsonFile(targetPath, null);
+    const own = movedCampaign(copied, sourceGameId, gameId);
+    if (own !== copied) writeJsonFile(targetPath, own);
   }
 
   copyGameOptionalJsonAssets(gameId, sourceGameId);
@@ -4893,6 +4894,14 @@ const updateScenarioFromBundle = (scenarioId, bundle) => {
   return getScenarioDetails(scenarioId);
 };
 
+// The link of a scenario that ships with the game to its post on our Community
+// page (bundledScenarios.js): what it is now, and a new one, which is no edit.
+// A scenario the player unlinked stays unlinked (hubLinksAfterWrite).
+export const scenarioHubOrigin = (scenarioId) => readScenarioMeta(scenarioId).hubOrigin;
+export const linkScenarioToPost = (scenarioId, hubOrigin) => {
+  writeScenarioMeta(scenarioId, { hubOrigin }, { touch: false });
+};
+
 // A basemap payload as background.json holds it: { dataUrl } for an image,
 // { geojson } for a vector map. Mirrored by the web store.
 const basemapPayloadOf = (payload) => {
@@ -5035,6 +5044,8 @@ const exportGameBundle = (gameId) => {
       eyebrow: game.eyebrow,
       heroSubtitle: game.heroSubtitle,
       heroTitle: game.heroTitle,
+      // The id its records name it by (campaignMove.js).
+      id: gameId,
       name: game.name,
       subtitle: game.subtitle,
       updatedAt: game.updatedAt,
@@ -5153,7 +5164,7 @@ const importGameBundle = (bundle) => {
     if (value === undefined && OPTIONAL_GAME_BUNDLE_KEYS.has(assetKey)) continue;
     writeJsonFile(
       getGameJsonPath(gameId, assetKey),
-      cloneJson(value ?? JSON_ASSET_DEFAULTS[assetKey] ?? {}),
+      movedCampaign(cloneJson(value ?? JSON_ASSET_DEFAULTS[assetKey] ?? {}), meta.id, gameId),
     );
   }
   invalidateOwnerSchemaCache("game", gameId);
@@ -5178,10 +5189,11 @@ const readGameSnapshots = (gameId) => {
   return readRestorePoints(gameId);
 };
 
-const writeGameSnapshots = (gameId, snapshots) => {
+// `from`: the id the game had where they were captured (campaignMove.js).
+const writeGameSnapshots = (gameId, snapshots, { from = "" } = {}) => {
   ensureGameStore();
   getGameSummary(gameId);
-  storeRestorePoints(gameId, Array.isArray(snapshots) ? snapshots : [], { reuse: false });
+  storeRestorePoints(gameId, movedCampaign(Array.isArray(snapshots) ? snapshots : [], from, gameId), { reuse: false });
   return { ok: true };
 };
 
