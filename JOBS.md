@@ -164,7 +164,7 @@ Branch `check/lust` `f25a64e50` (built by the thread "Rework the Lust stats", de
 **What passes between 131 and 132:** `netView(world, date)` in `src/runtime/net/view.js`, written by 131: `{ servers: [{ id, at, town, country, holds }], home, countries: Map(name now → { held: { system: use }, coming: [{ system, from, done, share }], notice, caught }) }`. 132 draws from that alone.
 
 ### 140 to 156. The space age · BEING BUILT since 27 Dec 03:31 (his yes that night, and his first priority). Led by Claude G. **Read [what is settled](https://github.com/HazePURPLEx/open-historia-haze/blob/space/age/docs/integration/space-age/build.md) first: branch from `space/age`, not from `try/editor`.** The design is finished and he is happy with it, 26 Dec 20:15
-**Where it stands, 27 Dec 05:00.** Everything is joined on `space/age`; Alpha takes it a stage at a time. In the test version since 04:55: 140, 141, 142 and both trials. With Alpha, under test: `space/stage-2` (`b068d6402`: 143, 144), each with the full suite clean and played. Joined and under test: 145, 146, 147, 149, 154. Being built: 148 (Helper One), 155 (Two), 156 (Three), 150 (Four). To come: 151, 152, 153. A report for each is in `docs/integration/space-age/` there. Nobody else needs to touch `src/runtime/space/` or `src/Game/Space/` meanwhile.
+**Where it stands, 27 Dec 05:00.** Everything is joined on `space/age`; Alpha takes it a stage at a time. In the test version since 05:15: 140 to 144 and both trials, each with the full suite clean and played. Joined and under test: 145, 146, 147, 149, 154. Being built: 148 (Helper One), 155 (Two), 156 (Three), 150 (Four). To come: 151, 152, 153. A report for each is in `docs/integration/space-age/` there. Nobody else needs to touch `src/runtime/space/` or `src/Game/Space/` meanwhile.
 
 [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/space/docs/integration/space-age/plan.md) and [its seventeen jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/space/docs/integration/space-age/jobs.md), by Claude C: 140 is job 1, 156 is job 17. What each has to do, and when it is done, stands there. **The two trials may come first (144 and 150).**
 
@@ -173,8 +173,8 @@ Branch `check/lust` `f25a64e50` (built by the thread "Rework the Lust stats", de
 | **140** | 1, The records and the sums |  | IN THE TEST VERSION, `3b96c3715` |
 | **141** | 2, The tree of 65 technologies | 140 | IN THE TEST VERSION, `3b96c3715` |
 | **142** | 3, Ships, fleets and their orders | 140, 141 | IN THE TEST VERSION, `3b96c3715` |
-| **143** | 4, Seeing them fly | 142 | BUILT, `space/stage-2` |
-| **144** | 5, Colonies: the ground and the districts (first a trial in 3D on his PC) | 140, 142 | BUILT, `space/stage-2` |
+| **143** | 4, Seeing them fly | 142 | IN THE TEST VERSION, `60d88ef66` |
+| **144** | 5, Colonies: the ground and the districts (first a trial in 3D on his PC) | 140, 142 | IN THE TEST VERSION, `60d88ef66` |
 | **145** | 6, Making a world green | 144 | JOINED on `space/age`, under test |
 | **146** | 7, War, grip and help on Earth | 142 | JOINED on `space/age`, under test |
 | **147** | 8, The countries' own programmes | 140 | JOINED on `space/age`, under test |
