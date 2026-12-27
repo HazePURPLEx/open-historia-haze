@@ -24,7 +24,8 @@ export const keptBy = (name, by, make) => {
 const list = (value) => (Array.isArray(value) ? value : []), object = (value) => value || {};
 const daysOf = (make) => { const kept = new WeakMap(); return (part) => { if (!part || typeof part !== "object") return []; if (!kept.has(part)) kept.set(part, [...new Set(make(part).filter(Boolean))].sort()); return kept.get(part); }; };
 const come = (days, date) => { let low = 0, high = days.length; while (low < high) { const mid = (low + high) >> 1; if (days[mid] <= date) low = mid + 1; else high = mid; } return low; };
-const colonyDays = daysOf((colonies) => colonies.flatMap((one) => [one.since, ...list(one.plots).map(({ on }) => on), ...list(one.lands).map(({ on }) => on)])), gateDays = daysOf((stars) => Object.values(stars).map((one) => one?.gate));
+// (A colony at a time: on most days only one of them is another.)
+const colonyDays = daysOf((one) => [one.since, ...list(one.plots).map(({ on }) => on), ...list(one.lands).map(({ on }) => on)]), comeOf = (colonies, date) => colonies.reduce((sum, one) => sum + come(colonyDays(one), date), 0), gateDays = daysOf((stars) => Object.values(stars).map((one) => one?.gate));
 const rowDays = daysOf((rows) => rows.flatMap((one) => [one.on, one.strike])), begunDays = daysOf((regions) => Object.values(regions).map((one) => one?.begun)), stepDays = daysOf((steps) => Object.values(steps).map((one) => one?.on)), dated = daysOf((rows) => rows.map((one) => one?.date));
 
 // What his finds are by a day.
@@ -35,5 +36,5 @@ export const byColonies = (world, date) => { if (last.world !== world || last.da
 const colonyThings = (world, date) => {
   const age = ageOf(world), { bases } = normalizeSpace(world?.hisSpace);
   return [age.colonies, age.goods, age.posts, age.factions, age.stars, age.regions, age.routes, age.vault, world?.circle, bases, ...byFinds(world, date), date.slice(0, 7),
-    come(colonyDays(age.colonies), date), come(gateDays(age.stars), date), come(rowDays(age.factions), date), come(begunDays(age.regions), date), come(rowDays(age.routes), date)];
+    comeOf(age.colonies, date), come(gateDays(age.stars), date), come(rowDays(age.factions), date), come(begunDays(age.regions), date), come(rowDays(age.routes), date)];
 };

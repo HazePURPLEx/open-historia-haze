@@ -29,7 +29,7 @@ import { shipsAt, takesFuel } from "./fleets.js";
 import { shareSold } from "./market.js";
 import { lessBy, moreBy } from "./gains.js";
 import { besidePlot, isPlot, PLOTS_MOST, standsOn } from "./plots.js";
-import { CALLINGS, colonyBy, colonyRow, coloniesOf, doesOf, mayChoose, plotOn, soldiersOf, stageOf, STAGES, standing, TOWN, wideOf } from "./standing.js";
+import { CALLINGS, colonyBy, colonyRow, coloniesOf, doesOf, mayChoose, plotOn, soldiersOf, stageOf, STAGES, standing, TOWN, wideOf, wouldDoes } from "./standing.js";
 import { goodAt, LINES } from "./lines.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
 import { GOODS, goodOf } from "./spots.js";
@@ -47,9 +47,9 @@ const tidy = ({ bit, coming, hungry, ...one }) => ({ ...one, ...(bit ? { bit } :
 
 // --- What each district does ------------------------------------------------------------------------------------------------------------------
 // What a district put on a free plot would do there, and why: { does, beside, power, ground }.
-export const wouldDo = (colony, at, what, date) => {
-  const by = besidePlot(at).map((one) => plotOn(colony, one, "9999-12-31")?.what), liked = districtOf(what).better.filter((one) => by.includes(one)), row = { ...colony, plots: [...colony.plots.filter((one) => one.at !== at), { at, what, since: date, on: date }] };
-  return { does: plotOn(row, at, "9999-12-31").does, beside: liked, power: what !== "power" && by.includes("power"), ground: GOODS[goodOf(colony)]?.what === what };
+export const wouldDo = (colony, at, what) => {
+  const by = besidePlot(at).map((one) => plotOn(colony, one, "9999-12-31")?.what), liked = districtOf(what).better.filter((one) => by.includes(one));
+  return { does: wouldDoes(colony, at, what), beside: liked, power: what !== "power" && by.includes("power"), ground: GOODS[goodOf(colony)]?.what === what };
 };
 
 // --- Room, money and people -----------------------------------------------------------------------------------------------------------------------
@@ -66,11 +66,11 @@ const fullOf = (world, colony, date) => {
 };
 // (All his colonies sell to the same Earth, market.js: added up once for a day.)
 const fulls = new WeakMap();
-const fullsOf = (world, date) => { const kept = fulls.get(world); if (kept?.date === date) return kept.by; const by = new Map(coloniesOf(world, date).map((one) => [one.id, fullOf(world, one, date)])); fulls.set(world, { date, by }); return by; };
+const fullsOf = (world, date) => { const kept = fulls.get(world); if (kept?.date === date) return kept.by; const by = coloniesOf(world, date).map((one) => ({ id: one.id, full: fullOf(world, one, date) })); fulls.set(world, { date, by }); return by; };
 // Pounds a month: { makes, costs }.
 export const moneyOf = (world, colony, date) => {
   const full = fullOf(world, colony, date);
-  let others = 0; for (const [id, one] of fullsOf(world, date)) if (id !== colony.id) others += one;
+  let others = 0; for (const one of fullsOf(world, date)) if (one.id !== colony.id) others += one.full;
   const made = full * shareSold(others + full, "goods") * moreBy(world, "colonyMoney", month1(date));
   // (What it lacks of food, metal and fuel comes from the Earth, economy.js. What whoever lives there leaves him of the money, and nothing to pay where they rule themselves: theirs.js.)
   return { makes: made * bringsAt(world, colony.id, date), costs: billOf(world, colony, date) };
@@ -163,7 +163,7 @@ export const chooses = (world, colony, date) => {
 };
 // The plot for a kind of district: where it does the most, and does the most for what is beside it; the nearest to the middle of those.
 const bestOf = (later, free, what, date) => {
-  const worth = (at) => wouldDo(later, at, what, date).does + besidePlot(at).reduce((sum, one) => { const by = plotOn(later, one, date); return sum + (by && (what === "power" || districtOf(by.what).better.includes(what)) ? 0.2 : 0); }, 0);
+  const worth = (at) => wouldDoes(later, at, what) + besidePlot(at).reduce((sum, one) => { const by = plotOn(later, one, date); return sum + (by && (what === "power" || districtOf(by.what).better.includes(what)) ? 0.2 : 0); }, 0);
   return free.map((at) => ({ at, does: worth(at) })).reduce((best, one) => (one.does > best.does + 1e-9 ? one : best)).at;
 };
 // The same for one he only names (orders.js), or -1 where no plot is free.
@@ -226,13 +226,14 @@ const building = (world, id, day, player, spent, purse) => {
 };
 // Pounds a month of each. (Kept from one day to the next while only his ships move: most days of ten years are such days.)
 const monthRows = keptBy("colonies' money", (world, date) => [...byColonies(world, date), takesFuel(world, date), greenSaid(world, date)], (world, date) => coloniesOf(world, date).flatMap((one) => { const { makes: made, costs } = moneyOf(world, one, date); return [{ key: one.id, colony: one.id, name: `${one.name}: crops, steel and fuel from the Earth`, amount: -costs }, { key: `${one.id}:made`, colony: one.id, name: one.name, amount: made }]; }));
-// The days on which something of theirs is ready or somebody arrives, sorted; and the first of those who arrive.
-const ahead = new WeakMap(), daysAhead = (colonies) => { if (!ahead.has(colonies)) { const coming = colonies.flatMap((one) => list(one.coming).map((row) => row.on)).sort(); ahead.set(colonies, { comes: coming[0], all: [...new Set([...coming, ...colonies.flatMap((one) => list(one.plots).map((plot) => plot.on))])].sort() }); } return ahead.get(colonies); };
+// The days on which something of one is ready or somebody arrives there, sorted; and the first of all those after a day.
+const ahead = new WeakMap(), daysAhead = (one) => { if (!ahead.has(one)) ahead.set(one, [...list(one.coming), ...list(one.plots)].map(({ on }) => on).sort()); return ahead.get(one); };
+const nextOf = (colonies, from) => { let first = ""; for (const one of colonies) for (const day of daysAhead(one)) if (day > from) { if (!first || day < first) first = day; break; } return first; };
 export const COLONIES = Object.freeze({
   key: "colonies",
   begin: (world, player, from) => ({ lands: normalizeSpace(world?.hisSpace).bases.filter(canCarry).map((base) => base.since), from, late: knows(world, "Domes", from) && readyToCarry(world, from).length > 0 }),
   // (Somebody whose ship came in as he pressed something, and a base that could have been a colony already: the day after.)
-  nextDay: (age, from, kept) => ((daysAhead(age.colonies).comes || "9999-12-31") <= from || (kept?.late && kept.from === from) ? addGameDays(from, 1) : soonest([...(kept?.lands || []), ...(age.colonies.length ? [nextMonth(from)] : []), daysAhead(age.colonies).all.find((day) => day > from) || ""], from)),
+  nextDay: (age, from, kept) => (age.colonies.some((one) => list(one.coming).some((row) => row.on <= from)) || (kept?.late && kept.from === from) ? addGameDays(from, 1) : soonest([...(kept?.lands || []), ...(age.colonies.length ? [nextMonth(from)] : []), nextOf(age.colonies, from)], from)),
   onDay: (world, day, { player }) => {
     const happened = [], spent = new Map(), first = day === month1(day), purse = purseOf(world, player); let next = world;
     if (first) for (const { key, spent: was } of postsOf(next)) if (was) next = withPost(next, key, () => ({ spent: null }), day);

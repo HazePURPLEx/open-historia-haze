@@ -12,7 +12,7 @@ import { backedPeople, backedPull } from "./backing.js";
 import { ECONOMY_DIALS as DIALS, GOVERNOR_DIALS, PEOPLE_DIALS } from "./dials.js";
 import { barsOf, giftsAt, greensOf, stageOfWorld, worksOn } from "./green.js";
 import { lessBy, moreBy } from "./gains.js";
-import { asKept } from "./kept.js";
+import { asKept, keptBy } from "./kept.js";
 import { knows } from "./knows.js";
 import { goodAt, LINES, richOf } from "./lines.js";
 import { burnersOf } from "./fleets.js";
@@ -26,7 +26,8 @@ import { growsAt, leftWith, sendsAt } from "./theirs.js";
 
 const SUN = "sun", month1 = (date) => `${date.slice(0, -2)}01`, near = (value) => Math.round(value * 10) / 10;
 const sizeOf = (colony) => STAGES.indexOf(stageOf(colony.people));
-export const starAt = (place) => starOf(place) || SUN;
+const roundStars = new Map(), ROUND_MOST = 5000;
+export const starAt = (place) => { let star = roundStars.get(place); if (!star) { if (roundStars.size >= ROUND_MOST) roundStars.clear(); roundStars.set(place, star = starOf(place) || SUN); } return star; };
 // Whether a line goes from one place to another at all, or is used where it is made.
 const shared = (lines) => lines.filter((line) => line.from && !line.stays);
 
@@ -55,12 +56,19 @@ const riches = new Map(), richHere = (place) => { if (!riches.has(place)) riches
 // (Asked over and over in a month in which one colony after another is gone through, and only that one is another: so each is kept with what it goes by.)
 const flows = new WeakMap(), starsSince = new WeakMap();
 const firstStar = (world) => { const { colonies } = ageOf(world); if (!starsSince.has(colonies)) starsSince.set(colonies, coloniesOf(world).filter((one) => starOf(one.place)).map(({ since }) => since).sort()[0] || ""); return starsSince.get(colonies); };
+// What they all go by on a day, the same list for as long as none of it is another.
+let lately = { world: null, date: "", of: [] };
+const goesBy = (world, date) => {
+  if (lately.world === world && lately.date === date) return lately.of;
+  const { posts, factions, worlds, regions, tree } = ageOf(world), on = month1(date), star = firstStar(world), now = [date, posts, factions, worlds, on, regions, tree.found, tree.steps, world?.science, Boolean(star) && star <= on], { of: had } = lately;
+  lately = { world, date, of: had.length && now.every((one, n) => one === had[n]) ? had : now }; return lately.of;
+};
 export const flowOf = (world, colony, date, lines = LINES) => {
   if (lines !== LINES) return flowNow(world, colony, date, lines);
-  const { posts, factions, worlds, regions, tree } = ageOf(world), on = month1(date), star = firstStar(world), left = leftWith(world, colony.id), had = flows.get(colony);
-  const by = [on, standing(colony, date), posts, factions, worlds[colony.place]?.bars ? stageOfWorld(barsOf(world, colony.place)) : null, regions, tree.found, tree.steps, world?.science, Boolean(star) && star <= on, sendsAt(world, colony.id, date), left];
-  if (had && had.by.every((one, n) => one === by[n])) return asKept("a colony's goods", had.of, () => flowNow(world, colony, date, lines));
-  const of = flowNow(world, colony, date, lines); flows.set(colony, { by, of }); return of;
+  const all = goesBy(world, date), had = flows.get(colony), again = () => flowNow(world, colony, date, lines); if (had?.all === all) return asKept("a colony's goods", had.of, again);
+  const [, posts, factions, worlds, ...rest] = all, by = [posts, factions, ...rest, standing(colony, date), worlds[colony.place]?.bars ? stageOfWorld(barsOf(world, colony.place)) : null, sendsAt(world, colony.id, date), leftWith(world, colony.id)];
+  if (had && had.by.every((one, n) => one === by[n])) { had.all = all; return asKept("a colony's goods", had.of, again); }
+  const of = again(); flows.set(colony, { all, by, of }); return of;
 };
 const flowNow = (world, colony, date, lines) => {
   const size = sizeOf(colony), each = DIALS.sizes[size], rich = (lines === LINES ? richHere(colony.place) : richOf(colony.place, lines) || {}), on = month1(date), gifts = giftsAt(world, colony.place, on), { green } = gifts, sends = sendsAt(world, colony.id, date), left = Boolean(leftWith(world, colony.id)), uses = lessBy(world, "colonyKeep", on);
@@ -81,7 +89,10 @@ const isRegion = (key) => /^\d+$/.test(String(key ?? ""));
 const isAt = (key) => { const region = isRegion(key); return ({ id, place }) => id === key || place === key || starAt(place) === key || (region && regionOfStar(starOf(place)) === Number(key)); };
 // What the worlds that are being made green take (green.js) and what his fleets burn (fleets.js), as rows of the same shape: they make nothing.
 // [{ id, place, takes: { <line>: loads a month } }]
-const greens = keptOf((world, date) => greensOf(world, date)), takers = keptOf((world, date) => [...greens(world, date).map((one) => ({ ...one, id: greenId(one.place) })), ...burnersOf(world)]), needing = ({ takes }) => Object.fromEntries(Object.entries(takes).map(([key, need]) => [key, { made: 0, need }]));
+// (What a world takes is another where Air works are ready, not where a colony only grows: and one after another grows on the first of a month.)
+const airy = new WeakMap(), hasAir = ({ plots }) => { if (!airy.has(plots)) airy.set(plots, plots.some(({ what, was }) => what === "air" || was === "air")); return airy.get(plots); };
+const airOf = (world, date) => { let all = ""; for (const one of coloniesOf(world, date)) all += hasAir(one) ? `${one.place} ${doesOf(one, "air", date)}|` : `${one.place}|`; return all; };
+const greens = keptOf(keptBy("what green worlds take", (world, date) => { const { worlds, fleets, stars, tree } = ageOf(world); return [date, worlds, fleets, stars, tree.found, tree.steps, world?.science, airOf(world, date)]; }, greensOf)), takers = keptOf((world, date) => [...greens(world, date).map((one) => ({ ...one, id: greenId(one.place) })), ...burnersOf(world)]), needing = ({ takes }) => Object.fromEntries(Object.entries(takes).map(([key, need]) => [key, { made: 0, need }]));
 // How far each world has come and what it takes, in a word: for a sum that goes by that, and not by every day it is a little greener.
 export const greenSaid = (world, date) => { const { worlds } = ageOf(world); return JSON.stringify([greens(world, date), Object.keys(worlds).map((place) => worlds[place]?.bars && stageOfWorld(barsOf(world, place)).key)]); };
 export const flowsAt = (world, key, date, lines = LINES) => {
