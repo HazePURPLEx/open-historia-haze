@@ -37,7 +37,6 @@ import { isRatingEnabled, isTelemetryEnabled } from "../Game/AI/telemetry.js";
 import { requestDay, requestSettings } from "../Game/AI/requestBudget.js";
 import { readAdvisorGroupSettings } from "../Game/AI/advisorGroupSettings.js";
 import { deviceProfileForLog } from "./deviceProfile.js";
-import { presenceAllowed, presenceAvailable } from "./discordPresence.js";
 import { currentInterfaceSize } from "./interfaceSize.js";
 import { musicEnabled, musicVolume } from "./ambientMusic.js";
 import { GAME_BASEMAP_PICK_PREFIX } from "./basemapPick.js";
@@ -79,22 +78,10 @@ registerSettingsSnapshot("Display", () => [
     ["System reduced motion", onOff(systemPrefersReducedMotion())],
 ]);
 
-// Stored on, Discord is still only told by the desktop app and the local server
-// (runtime/discordPresence.js); the website and the Android app cannot reach it,
-// so there the file says the switch does nothing.
-const discordPresenceState = () => {
-    const state = onOff(presenceAllowed());
-    return presenceAvailable() ? state : `${state} (inactive: this build cannot reach Discord)`;
-};
-
 registerSettingsSnapshot("Sound", () => [
     ["Music", onOff(musicEnabled())],
     ["Music volume", `${musicVolume()}%`],
     ["Sound effects", onOff(getMapSettingDefaultOn(MAP_SETTING_KEYS.soundEffects))],
-]);
-
-registerSettingsSnapshot("Privacy", () => [
-    ["Show what I am playing on Discord", discordPresenceState()],
 ]);
 
 const gamesWithOwnBasemapPick = () => {

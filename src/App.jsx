@@ -1,7 +1,6 @@
 /*! Open Historia — portions (standalone map-editor mode) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import UI from "./Game/GameUI/main.jsx";
-import { useDiscordPresence } from "./runtime/discordPresence.js";
 
 // Lazy so OpenLayers is only fetched when the editor is actually opened.
 const MapEditor = lazy(() => import("./Editor/MapEditor.jsx"));
@@ -300,9 +299,7 @@ function GameApp() {
   );
 }
 
-// The standalone route has no game HUD to publish its activity.
 function StandaloneMapEditor() {
-  useDiscordPresence({ scene: "map-editor" });
   return (
     <Suspense fallback={<div style={{ position: "fixed", inset: 0, background: "#111113" }} />}>
       <MapEditor />

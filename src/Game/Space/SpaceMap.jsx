@@ -135,7 +135,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     try { own = createZoom(box.current, { still: reduceMotionEnabled, onTell, onPick: (one) => { if (one.fleet || one.fleets) go({ page: "fleets", pick: one.fleet || "" }); else if (one.craft) go({ page: "", pick: one.craft }); else if (one.base) { const base = basesOf(latest.current.world).find((it) => it.id === one.base); if (base) go({ place: base.place }); } else if (one.spot) go({ ...one, level: latest.current.at.spot === one.spot || latest.current.at.level === 0 ? 0 : 1 }); else go(one); }, onEarth: leave, earthMaps, covered, onReady }); } catch (error) { console.warn("[space]", error); setNone(true); onReady(); return () => root.classList.remove("oh-space-on"); }
     zoom.current = own; own.show(latest.current.shows); const { at: first } = latest.current, wanted = latest.current.rise;
     if (wanted) own.rise(wanted); else own.put({ level: first.level, star: first.place ? "" : first.star, place: first.place, region: first.level === 4 ? first.region : 0, spot: first.level < 2 ? first.spot : "" });
-    own.start(); if (import.meta.env?.DEV || window.ohSpaceTest) window.ohSpace = own;
+    own.start();
     return () => { zoom.current = null; own.destroy(); root.classList.remove("oh-space-on"); };
   }, [go, leave, onReady, see]);
   const shows = useShows(world, player, date, at, ground, plan);

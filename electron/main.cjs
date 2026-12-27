@@ -1328,29 +1328,6 @@ const reportFatalBootError = (error) => {
 
 // One instance only: a second launch would hit EADDRINUSE on the server port and
 // die, which reads to the player as "the app is broken".
-// Discord starts the game through this protocol when the player presses Join
-// on a friend's invitation to a shared game and the game is not running; once
-// it is, Discord hands over the game to join (server/discordPresence.js). The
-// id is the server's DISCORD_APPLICATION_ID. Installed builds only: a
-// development run would register the bare Electron binary.
-const DISCORD_APPLICATION_ID = "1529270119916896326";
-const registerDiscordLaunch = () => {
-  if (!app.isPackaged || String(process.env.OH_DISCORD_PRESENCE ?? "1") === "0") return;
-  // Windows keeps one handler for the link: it stays the client's.
-  if (IS_TEST) return;
-  // Said no on the installer's privacy page: no link handler, and one an
-  // earlier version of the app left behind comes off.
-  if (!INSTALL_OPTIONS.discordLaunch) {
-    try { app.removeAsDefaultProtocolClient(`discord-${DISCORD_APPLICATION_ID}`); } catch { /* nothing registered */ }
-    return;
-  }
-  try {
-    app.setAsDefaultProtocolClient(`discord-${DISCORD_APPLICATION_ID}`);
-  } catch {
-    // Without it Discord can still hand a join to a running game.
-  }
-};
-
 // The game's window, brought forward: by a second launch, and on macOS by a
 // click on the app in the Dock or in Finder while it is running, which starts
 // nothing new and used to show nothing either.
@@ -1368,7 +1345,6 @@ if (!app.requestSingleInstanceLock()) {
   logMain("info", "app.alreadyRunning", "Another copy of the app is running; it was brought forward and this start closed.");
   app.quit();
 } else {
-  registerDiscordLaunch();
   app.on("second-instance", bringGameForward);
   app.on("activate", bringGameForward);
   app.whenReady().then(boot).catch(reportFatalBootError);

@@ -105,7 +105,6 @@ in front.
 | `OH_RATE_LIMIT` | Requests a minute allowed from each other device. Default `1200`. This machine is exempt. |
 | `OH_RELAY_TIMEOUT_MS` | How long the AI relay waits for a generation to finish. Default ten minutes. |
 | `OH_ASSETS_DIR` | Where the map binaries are read from. |
-| `OH_DISCORD_PRESENCE` | Set to `0` and the server never tells Discord what you are playing. |
 | `OH_ALLOWED_HOSTS` | Beta only. Extra names the server answers to, comma-separated; `*` answers every name. |
 
 ## Running as a service
@@ -166,10 +165,6 @@ No accounts, and no game data leaves your machine. Your AI provider key is store
 sent only to the provider you configured.
 
 Nothing counts your visits: the game loads no analytics of any kind.
-
-If Discord is running on the same computer, the server tells it what you are playing, so your
-profile reads "Playing Open Historia" with your country, scenario and date. **Show what I am
-playing on Discord**, in the same Privacy section, turns it off.
 
 Importing a scenario from the Community Hub downloads its checked copy from GitHub, and GitHub's
 count of those downloads is what the hub shows as installs — the game reports nothing of its own.
