@@ -152,6 +152,13 @@ export const WORK_DIALS = Object.freeze({
   // How much more of each word of gains.js: how fast regions fill (the Cradle), what the galaxy brings and how much countries need him (the House).
   gains: Object.freeze({ cradle: Object.freeze({ fills: 0.25 }), house: Object.freeze({ galaxy: 0.25, needed: 0.25 }) }),
 });
+// The superweapons (weapons.js). What each costs and takes is on the Rules & AI page (rules/numbers.js), as he may change it there.
+export const WEAPON_DIALS = Object.freeze({
+  // What a year of space counts for at the least, in pounds, and how many months of it the fuel to destroy one world costs.
+  least: 1e11, fuel: 1,
+  // How much less those who want something of their own think of him for each world he destroys; how many live in the Errant Moon the day it is finished, and the Cruisers it counts as.
+  mood: 25, people: 20000, cruisers: 500,
+});
 export const SURPRISE_DIALS = Object.freeze({
   // His oldest colony is so many months old before the first; at least so many months lie between two; and from then on one month in so many brings one.
   first: 24, apart: 10, chance: 4,

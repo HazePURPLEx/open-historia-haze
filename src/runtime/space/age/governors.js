@@ -42,6 +42,7 @@ import { coloniesOf } from "./standing.js";
 import { regionOfStar, starNamed, starOf, STARS, worldsRound } from "./stars.js";
 import { heldBack, leftWith } from "./theirs.js";
 import { choicesIn, pickOf } from "./waits.js";
+import { isGone } from "./gone.js";
 import { hearsHim, inReach } from "./workDone.js";
 import { heIsOn } from "./whereHe.js";
 
@@ -139,7 +140,7 @@ const sayer = (one) => (one.ai ? "Your AI" : one.name);
 // The first star nobody of his lives round that a ship of his can reach, and the best world there.
 const nextStar = (world, date) => {
   const had = new Set(coloniesOf(world, date).map(({ place }) => starAt(place)));
-  for (const { key } of [...STARS].sort((a, b) => a.ly - b.ly)) { if (had.has(key) || key === "sun") continue; const all = worldsRound(key), best = all.find(({ kind }) => kind === "green") || all.find(({ kind }) => kind === "sea") || all[0]; if (best && roadOn(world, "earth", best.key, date)) return best; }
+  for (const { key } of [...STARS].sort((a, b) => a.ly - b.ly)) { if (had.has(key) || key === "sun") continue; const all = worldsRound(key).filter((one) => !isGone(world, one.key)), best = all.find(({ kind }) => kind === "green") || all.find(({ kind }) => kind === "sea") || all[0]; if (best && roadOn(world, "earth", best.key, date)) return best; }
   return null;
 };
 // Each: (world, player, date) to rows { id, about, what, name, says, … }, and what a yes does. `about` is a world.
