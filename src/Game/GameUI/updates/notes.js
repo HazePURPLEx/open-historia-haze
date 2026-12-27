@@ -394,6 +394,36 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/warsTold.js, runtime/hisPart.js, server/campaignMove.js (docs/integration/bugs-outside-space/group-7-war-rostra-shared.md)
+  {
+    id: "2026-12-your-army-abroad",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Your army abroad",
+      items: [
+        "A country your army takes has its own button in Power, and Your own army says how much of it you hold.",
+        "An army that can't get anywhere says so, and what to do about it.",
+        "With nobody free to send, you're told who is away and when the next are ready.",
+        "A post on Rostra says how many people it really brought to your business.",
+        "Undo works in a game somebody shared with you, and in one you moved over.",
+      ],
+    }],
+  },
+  // runtime/sceneGate.js markOf, runtime/marks.js (docs/integration/ages-and-marks/report.md)
+  {
+    id: "2026-12-adult-child-ageless",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Adult, Child or Ageless",
+      items: [
+        "Everybody's page says Adult, Child or Ageless, so you no longer have to find out dates of birth.",
+        "JAX is Ageless: nobody asks how old he is any more.",
+        "Get to know somebody and you learn their real age and birthday.",
+      ],
+    }],
+  },
   // runtime/character.js businessOwner (docs/integration/bugs-outside-space/group-6-firms-children-emperor.md)
   {
     id: "2026-12-the-emperors-firms",
@@ -580,17 +610,21 @@ const NEW_UPDATES = [
         "Scenes you saved can be opened from People, under Make a scene.",
         "Hugs, sitting with a knee up on the sofa and kneeling down in front of it look right.",
         "A night that ends at a kiss ends on the two of you, not on an empty bed.",
-        "Half-up hair falls softly in front of the shoulder.",
+        "Box braids hang as separate braids, in front of the shoulders and behind them.",
+        "Half-up hair and long waves fall smoothly over the collarbone.",
+        "No more thin dark lines along the folds of long trousers.",
+        "Skirts, coats and trousers lie on the seat when somebody sits, instead of sinking into it.",
         "Trousers sit properly on heavier people, a tucked-in shirt stays tucked in, and jeans, the mini skirt and leggings are more finely made.",
         "Poses fit the new bodies: a kiss on the hand, an arm round somebody, a hand under the chin, a head on a shoulder, and sitting close on the sofa. Hands that hang stay clear of the thighs.",
         "No more white specks on hands in close-ups.",
         "In the scene editor, Face has a button of its own beside Body: the heads at the top, then mixing, then the eyes, brows, nose, mouth, cheeks and jaw, all on one page. Press somebody's head and Change the face takes you there too.",
-        "The first whole heads for a man: Callum, 35, Marcus, 30, Arjun, 40, Mateo, 28, Kenji, 30, and Walter, in his sixties, with a short grey beard. They are in the look editor, under Face.",
+        "The first whole heads for a man: Owen, 25, with light stubble, Callum, 35, Marcus, 30, Arjun, 40, Mateo, 28, Kenji, 30, and Walter, in his sixties, with a short grey beard. They are in the look editor, under Face.",
         "Men can have a beard on every whole head: stubble, a short one or a full one, with the Beard slider under Hair and skin or from Body and looks. It has the colour of their hair, thins out softly on the cheek, runs into the sideburns, and goes along when they talk and smile. Walter keeps his own.",
         "Men no longer all look related: noses, jaws, brows, eyes, hair, skin and the build of the face differ from one to the next, and a very thick neck has no edge under the jaw.",
         "A Brows slider beside the eyes on every whole head: as they were made, or the colour of the hair.",
         "Necklaces lie on the neck all the way round, and a cross, a locket or a pendant hangs over the top instead of going under it.",
         "The small pictures of hair, clothes, hats and jewellery in the scene editor show the new heads and bodies.",
+        "Seraphina has a face of her own.",
         "Twenty-six more for a woman. Astrid, Clara, Daria, Emma, Freya, Hanna, Jade, Nora, Sienna, Tessa and Vera are white, and so are Rowan, with ginger brows and freckles, and Vivian, in her fifties.",
         "Mina, Mali and Naomi are East or South-East Asian, Anika and Leila South Asian, Dalia and Yasmin Middle Eastern, Miriam Jewish, Elena and Camila Latina, and Imani, Nia and Estelle Black. Naomi and Estelle are about 50.",
         "All of them have a shaved head and wear every hairstyle.",
