@@ -146,6 +146,8 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
       const box = drawFleet(g, ships, few, { x: at.x, y: at.y, way, up: UP, long, ratio, seconds, alpha: much }); if (!box) light(at.x, at.y, 2.4, { alpha: much, picked }); else boxes.push(box);
       names.push({ one, x: at.x, y: at.y, box, long, much, row, picked }); hits.push({ x: at.x, y: at.y, r: row ? 13 : Math.max(16, long * 0.7), what: { fleet: one.id } });
     }
+    // (The one that sets off is seen to go from the world it stood over, though its road has begun.)
+    if (pose?.leaves) { pose.at ??= seconds; const p = still || seconds - pose.at >= LEAVES ? null : spotOf(near(pose.fleet.at)), at = p && seen(p); if (at && inside(at, 200)) waiting.push({ one: pose.fleet, x: at.x, y: at.y, r: ((p.size || 0) / view.far) * at.k }); else pose = null; }
     // Round the world he has come close to; from further off, one ship beside it, with its name or how many they are. Over its ground, nothing.
     const byWorld = new Map(); for (const row of waiting) { const near_ = smooth(34, 74, row.r) * (1 - smooth(0.42, 0.62, row.r / H)); if (row.r > 34) { const id = `${Math.round(row.x)}:${Math.round(row.y)}`; if (!byWorld.has(id)) byWorld.set(id, { ...row, near: near_, all: [] }); byWorld.get(id).all.push(row.one); } }
     const over = (1 - smooth(34, 74, Math.max(0, ...waiting.map((row) => row.r))));
@@ -177,7 +179,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
     if (led) {
       if (pose?.id !== led.id) pose = { id: led.id, fleet: led, at: seconds };
       // (As large as lets all of it be seen, but for the last few of a big one.)
-      const seats = (led.whole ??= inFormation(led.ships)), across = seats.map((seat) => seatOn(seat, 7, 17).x), low = Math.min(...across) - 0.7, high = Math.max(...across) + 0.7, room = Math.min(W * 0.56, r * 3.6), long = clamp(room / (high - low), r * 0.24, Math.min(240, r * 0.85)), t = still ? 1 : clamp((seconds - (pose.at ?? seconds)) / (pose.leaves ? LEAVES : ARRIVES), 0, 1), off = pose.leaves ? ease(t) * t : (1 - t) ** 3, px = x - (long * (low + high)) / 2 + (pose.leaves ? off * W * 0.7 : -off * W * 0.7), py = y + r * 0.34 - (pose.leaves ? off * H * 0.45 : off * H * 0.16);
+      const seats = (led.whole ??= inFormation(led.ships)), across = seats.map((seat) => seatOn(seat, 7, 17).x), low = Math.min(...across) - 0.7, high = Math.max(...across) + 0.7, room = Math.min(W * 0.56, r * 3.6), long = clamp(room / (high - low), r * 0.24, Math.min(240, r * 0.85)), t = still ? 1 : clamp((seconds - pose.at) / (pose.leaves ? LEAVES : ARRIVES), 0, 1), off = pose.leaves ? ease(t) * t : (1 - t) ** 3, px = x - (long * (low + high)) / 2 + (pose.leaves ? off * W * 0.7 : -off * W * 0.7), py = y + r * 0.34 - (pose.leaves ? off * H * 0.45 : off * H * 0.16);
       const box = drawFleet(g, ships, seats, { x: px, y: py, way: 7, up: 17, nose: pose.leaves ? 9 : 3, long: long * (pose.leaves ? 1 - 0.75 * off : 1 - 0.45 * off), burn: pose.leaves || t < 1 ? 1 : 0.34, seconds, ratio, alpha: alpha * (pose.leaves ? 1 - Math.max(0, (t - 0.8) * 5) : 1) });
       if (!box) light(px, py, 4, { alpha, picked: true }); else if (t >= 1) { boxes.push(box); say(led.name, (box[0] + box[2]) / 2, Math.min(H - 40, box[3] + 16), { bold: 700, size: 14, colour: `rgb(${inkOf(led.colour)})`, alpha, must: true }); say(led.says, (box[0] + box[2]) / 2, Math.min(H - 22, box[3] + 34), { alpha, must: true }); }
       hits.push({ x: px, y: py, r: long * 0.6, what: { fleet: led.id } }); return;
