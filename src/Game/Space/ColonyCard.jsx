@@ -52,7 +52,7 @@ function Colony({ id, world, colony, player, when, said, wanted, opens, go, map,
         <div className="oh-space-line"><span>Homes for</span><b>{room}</b></div>
         {!theirs && colony.people > now.room && <p className="oh-space-under">{HOMELESS}</p>}
         <div className="oh-space-line"><span>{theirs ? "Brings you, in trade" : "Makes"}</span><b>{moneySaid(now.made)} a month</b></div>
-        {!theirs && <div className="oh-space-line"><span>From the Earth</span><b>{now.costs > 0 ? `${moneySaid(now.costs)} a month` : "Nothing"}</b></div>}
+        {!theirs && now.costs > 0 && <div className="oh-space-line"><span>What it buys from the Earth</span><b>{moneySaid(now.costs)} a month</b></div>}
         {now.after && <div className="oh-space-line"><span>{`${/^o/i.test(now.after.name) ? "An" : "A"} ${now.after.name.toLowerCase()} at`}</span><b>{peopleSaid(now.after.people)}</b></div>}
         {!theirs && now.held && <p className="oh-space-under">{`To grow into a ${now.held.size.name.toLowerCase()} it needs ${now.held.good.toLowerCase()}.`}</p>}
         {holder && <FactionRow one={holder} world={world} onOpen={() => onFactions(holder.id)} />}
