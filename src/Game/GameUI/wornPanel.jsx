@@ -94,7 +94,7 @@ const Share = ({ item, date, busy, onDone }) => {
 };
 
 export const WornPanel = ({ sheet, schedule, date, locked, busy, write, writeWorld, figure = "" }) => {
-  const picture = useHisPicture(sheet, { you: figure });
+  const picture = useHisPicture(sheet, { you: figure, date });
   const [at, setAt] = useState("");
   const [about, setAbout] = useState("");
   const [sharing, setSharing] = useState("");

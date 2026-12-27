@@ -84,7 +84,7 @@ export function ScienceScreen({ onOpenAdvisor, mapRef, financeRequest = null, on
         </>;
       }} />
       {/* (Those that take him into space have a tree of their own, which nobody is told: runtime/space/age/tree.js.) */}
-      {powered && <section className="ohc-card" aria-label="Space"><p>Rockets, engines and living on other worlds have their own technologies, on the Space screen.</p><div className="oh-win-top"><button type="button" onClick={() => { onClose(); openSpace({ tree: true }); }}>Open space research</button></div></section>}
+      {powered && <section className="ohc-card" aria-label="Space"><p>Rockets, engines and living on other worlds have a tree of their own, in Space.</p><div className="oh-win-top"><button type="button" onClick={() => { onClose(); openSpace({ tree: true }); }}>Open space research</button></div></section>}
     </div>}
     {tab === "ais" && <AisPanel sheet={sheet} ventures={world?.ventures} locked={locked} busy={busy} write={desk.write} />}
     {tab === "robots" && <RobotsTab sheet={sheet} locked={locked} busy={busy} fileLine={desk.fileLine} write={desk.write} date={game.date} onWorkshop={() => setAt("workshop")} onClose={onClose} />}

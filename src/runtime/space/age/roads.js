@@ -12,6 +12,7 @@ import { lightYears, starOf } from "./stars.js";
 export { starOf };
 // Where something is, by its key or by a colony's id: "" where there is no such place.
 export const placeOf = (world, key) => { if (key === "orbit" || key === "earth") return "earth"; if (placeAt(key)) return key; return ageOf(world).colonies.find((one) => one.id === key)?.place || ""; };
+// (By a world, the first he has there. The one in a land of it is settled.js's homeAt.)
 export const colonyAt = (world, key) => { const { colonies } = ageOf(world); return colonies.find((one) => one.id === key) || (key ? colonies.find((one) => one.place === key) : null) || null; };
 // In the middle of a sentence: "the Earth", "Mars", "Ares".
 export const whereSaid = (world, key) => (key === "earth" || key === "orbit" ? "the Earth" : placeAt(key) ? placeSaid(key) : colonyAt(world, key)?.name || "another star");

@@ -19,9 +19,6 @@ import {
   projectPoint,
   spaceHitAt,
   spaceObjectsOf,
-  earthBesideMoon,
-  capCellsOf,
-  CAP_EDGE,
   sublunarPoint,
   subMarsPoint,
 } from "./spaceScene.js";
@@ -175,7 +172,6 @@ test("it is drawn over the globe only, takes no pointer, and holds still under R
   const read = (relative) => fs.readFileSync(new URL(relative, import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const scene = read("./MapScene.jsx");
   assert.match(scene, /<SpaceLayer active=\{isGlobe\} \/>/);
-  assert.match(scene, /<SpaceLayer active=\{isGlobe\} body=\{body\} \/>/, "and on the Moon's and Mars's globe");
   const world = read("./World.jsx");
   const layer = read("./SpaceLayer.jsx");
   assert.match(world, /id="oh-globe-orbits"[\s\S]{0,260}pointerEvents: "none"/);
@@ -203,7 +199,7 @@ test("what is drawn can be clicked where it was drawn: a satellite or station by
   assert.deepEqual(drawSpaceScene({ canvas: recordingCanvas(), matrix: MATRIX, cameraPosition: CAMERA, width: 800, height: 600, objects: [] }), []);
   const layer = fs.readFileSync(new URL("./SpaceLayer.jsx", import.meta.url), "utf8");
   assert.match(layer, /addEventListener\("click", click, true\)/, "caught before the map has it");
-  assert.match(layer, /if \(hit\.body\) \{\s*setMapBody\(hit\.body\);/);
+  assert.match(layer, /if \(hit\.body\) \{\s*openSpace\(\{ place: hit\.body \}\);/, "the Moon or Mars pressed is Space, there");
   assert.match(layer, /onFeatureSelected\(\{\s*source: "marker"/);
 });
 
@@ -225,34 +221,4 @@ test("debris is grey pieces along the orbit; an arrival is ringed, and not when 
   const rings = (calls) => calls.filter(([name]) => name === "arc").length;
   assert.ok(rings(draw(sat, { New: 0.5 })) > rings(draw(sat)), "a new arrival is ringed");
   assert.equal(rings(draw(sat, { New: SPACE.arrivalSeconds + 1 })), rings(draw(sat)));
-});
-
-test("on the Moon's view the Earth is beside it toward the near side, and never seen from straight over the far side", () => {
-  const overNear = earthBesideMoon([0.3, 0.2, 3]);
-  assert.ok(overNear && overNear.point[2] > 0, "toward the near side");
-  assert.equal(earthBesideMoon([0, 0, -3]), null);
-  assert.ok(earthBesideMoon([0, 0, 3]).point[1] > 0, "straight over the near side: above the Moon");
-  const canvas = recordingCanvas();
-  drawSpaceScene({ canvas, matrix: MATRIX, cameraPosition: CAMERA, width: 800, height: 600, body: "moon", objects: spaceObjectsOf([marker("Sat", "satellite")]), sun: { lng: 90, lat: 0 } });
-  assert.ok(canvas.calls.some(([name, text]) => name === "fillText" && text === "Earth"));
-  const mars = recordingCanvas();
-  drawSpaceScene({ canvas: mars, matrix: MATRIX, cameraPosition: CAMERA, width: 800, height: 600, body: "mars", objects: [] });
-  assert.equal(mars.calls.some(([name, text]) => name === "fillText" && text === "Earth"), false);
-});
-
-test("the poles of the Moon and Mars are cells from the map's edge to the pole, laid from the body's own picture", () => {
-  for (const north of [true, false]) {
-    const cells = capCellsOf(north);
-    const lats = cells.flatMap((cell) => cell.corners.map(([, lat]) => Math.abs(lat)));
-    assert.equal(Math.min(...lats), CAP_EDGE);
-    assert.equal(Math.max(...lats), 90);
-    assert.ok(CAP_EDGE < 85.0511, "over the map's own edge");
-  }
-  const picture = { naturalWidth: 512, naturalHeight: 96 };
-  const canvas = recordingCanvas();
-  drawSpaceScene({ canvas, matrix: MATRIX, cameraPosition: [0, 2.6, 1.5], width: 800, height: 600, body: "mars", caps: picture, objects: [] });
-  assert.ok(canvas.calls.some(([name, image]) => name === "drawImage" && image === picture));
-  const layer = fs.readFileSync(new URL("./SpaceLayer.jsx", import.meta.url), "utf8");
-  assert.match(layer, /moon: "\/moon\/caps\.jpg", mars: "\/mars\/caps\.jpg"/);
-  for (const body of ["moon", "mars"]) assert.ok(fs.existsSync(new URL(`../../../public/${body}/caps.jpg`, import.meta.url)), body);
 });

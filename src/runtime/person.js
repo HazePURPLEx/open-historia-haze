@@ -152,29 +152,36 @@ export const homeBeforeUnread = (world, turn, unread) => {
   return first ? (first.fromAt || first.from || "") : null;
 };
 
-// A row of his stats by its key or its label, any case.
-export const personStatRow = (person, name) => {
-  const wanted = fold(name).replace(/[^a-z0-9]+/g, "");
-  if (!wanted) return null;
-  return normalizePerson(person).stats.find((stat) => [stat.key, stat.label].some((text) => fold(text).replace(/[^a-z0-9]+/g, "") === wanted)) ?? null;
+// A record that withPersonStat has just made is read already, and isn't read over again to find one figure in it or to set one: what he holds is asked and
+// set a few times on each day that a long skip in space stops at (space/age/money.js), and that was a third of the skip.
+const made = new WeakSet(), named = new WeakMap();
+const readPerson = (raw) => (made.has(raw) ? raw : normalizePerson(raw));
+const rowIn = ({ stats }, name) => {
+  let rows = named.get(stats); if (!rows) named.set(stats, rows = new Map());
+  if (!rows.has(name)) { const wanted = fold(name).replace(/[^a-z0-9]+/g, ""); rows.set(name, wanted ? stats.find((stat) => [stat.key, stat.label].some((text) => fold(text).replace(/[^a-z0-9]+/g, "") === wanted)) ?? null : null); }
+  return rows.get(name);
 };
+// A row of his stats by its key or its label, any case.
+export const personStatRow = (person, name) => rowIn(readPerson(person), name);
 
 // The value of one of his stats, by key or label; null where he has no such stat or no value for it.
 export const personStatValue = (world, name) => {
-  const person = normalizePerson(world?.person);
-  const stat = personStatRow(person, name);
+  const person = readPerson(world?.person);
+  const stat = rowIn(person, name);
   return stat && Object.hasOwn(person.values, stat.key) ? person.values[stat.key] : null;
 };
 
 // The world with one of his stats set (held to its range). { world, stat, before, after }; the world as it was where he
 // has no such stat.
 export const withPersonStat = (world, name, value) => {
-  const person = normalizePerson(world?.person);
-  const stat = personStatRow(person, name);
+  const person = readPerson(world?.person);
+  const stat = rowIn(person, name);
   const after = stat ? held(stat, value) : NaN;
   if (!stat || !Number.isFinite(after)) return { world, stat: null, before: null, after: null };
   const before = Object.hasOwn(person.values, stat.key) ? person.values[stat.key] : null;
-  return { world: { ...world, person: { ...person, values: { ...person.values, [stat.key]: after } } }, stat, before, after };
+  const next = { ...person, values: { ...person.values, [stat.key]: after } };
+  made.add(next);
+  return { world: { ...world, person: next }, stat, before, after };
 };
 // One of his stats moved by `delta`, as his discoveries have it (techAtWork.js): { world, stat, before, after } as withPersonStat. What
 // that adds is often less than one, so what is left over is kept on his person (`owed`) and counted the next time.

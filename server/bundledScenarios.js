@@ -1,5 +1,5 @@
 /*! Open Historia — scenarios that ship with the game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Fate ships with the game ("can you transfer fate onto the build by default", HazePURPLEx, 2026-12-13). Each folder
+// Fate and Fate: Rise to Power ("in the game's own list", yes, HazePURPLEx, 2026-12-27) ship with the game ("can you transfer fate onto the build by default", HazePURPLEx, 2026-12-13). Each folder
 // under server/seed/bundled is a scenario as an export zip holds it, unpacked: its scenario.json and the assets/ it
 // points to. On start the server brings each into the library:
 //   - on a first run (never seeded here, and not in the library) it is imported and selected, so it is the scenario
@@ -11,6 +11,7 @@
 //     brought it in, is the player's and is never written over: the new version comes in beside it, as
 //     "<name> (latest version)", and is kept up to date in its own right while the player leaves it as it is
 //     ("Fate's automatic update can overwrite your own edits", review, HazePURPLEx, 2026-12-13);
+//   - one the player had brought in himself that is this very version is left alone, and no second one comes in;
 //   - one the player deleted after it was seeded stays deleted, the latest-version copy too.
 // Which revision of each was last brought in is kept in the data directory, in bundled-scenarios.json.
 //
@@ -85,6 +86,16 @@ export const libraryStampOf = (store, id) => {
     return "";
   }
 };
+// Whether the library's copy already holds all this version does: the player had imported the same file before the game shipped it.
+const NOT_KEPT = new Set([...STAMP_IGNORED, "license"]);
+const holds = (copy, wanted) => {
+  if (!wanted || typeof wanted !== "object") return copy === wanted;
+  if (!copy || typeof copy !== "object" || Array.isArray(copy) !== Array.isArray(wanted) || (Array.isArray(wanted) && copy.length !== wanted.length)) return false;
+  return Object.keys(wanted).every((key) => NOT_KEPT.has(key) || holds(copy[key], wanted[key]));
+};
+const alreadyHas = (store, id, bundle) => {
+  try { return holds(store.exportScenarioBundle?.(id), JSON.parse(JSON.stringify(bundle))); } catch { return false; }
+};
 // What was recorded for a scenario: { revision, stamp }; a record from before stamps were kept is its revision alone.
 const recordOf = (value) => (typeof value === "string" ? { revision: value, stamp: "" } : value && typeof value === "object" ? { revision: String(value.revision || ""), stamp: String(value.stamp || "") } : null);
 export const LATEST_SUFFIX = "-latest";
@@ -124,6 +135,12 @@ export const seedBundledScenarios = async ({ store, dataDir, seedRoot = BUNDLED_
         store.updateScenarioFromBundle(id, bundle);
         marker[id] = { revision, stamp: libraryStampOf(store, id) };
         done.push(`updated ${id}`);
+        changed = true;
+        continue;
+      }
+      // The player's, and this very version: nothing to bring in. (It stays the player's: no stamp.)
+      if (!record && alreadyHas(store, id, bundle)) {
+        marker[id] = { revision, stamp: "" };
         changed = true;
         continue;
       }

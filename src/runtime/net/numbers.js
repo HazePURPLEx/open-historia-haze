@@ -11,6 +11,9 @@ export const MONTH = 365 / 12;
 
 // Servers: a data centre's price, how many it runs, and what each thing keeps busy.
 export const DATA_CENTRE = Object.freeze({ price: 20e6, runs: 50 });
+// His AIs run this many by themselves, with no data centre: the Net is his from the first day, small ("yes", HazePURPLEx, 2026-12-27: "JAX would run
+// two or three systems from the start"). A data centre's come on top.
+export const BY_THEMSELVES = 3;
 export const BUSY = Object.freeze({ held: 1, coming: 1, holding: 10 });
 
 // How good a country's defence is, 0 to 100, against an ordinary one's: everything it makes harder is times defence ÷ ORDINARY.

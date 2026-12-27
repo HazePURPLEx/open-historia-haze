@@ -27,7 +27,7 @@ const withMirror = (world, mirror) => ({ ...world, household: normalizeHousehold
 // --- Lines ----------------------------------------------------------------------------------------
 const TAGGED = taggedLine("LEDGER");
 const MIRROR = taggedLine("MIRROR");
-const numberOf = (value) => { const match = String(value ?? "").replace(/[£$€,\s]/g, "").match(/([+-]?)(\d+(?:\.\d+)?)(k|m|bn?)?/i); return match ? { sign: match[1], amount: Number(match[2]) * ({ k: 1e3, m: 1e6, b: 1e9, bn: 1e9 }[String(match[3] || "").toLowerCase()] || 1) } : null; };
+const numberOf = (value) => { const match = String(value ?? "").replace(/[£$€,\s]/g, "").match(/([+-]?)(\d+(?:\.\d+)?)(thousand|k|m|bn?)?/i); return match ? { sign: match[1], amount: Number(match[2]) * ({ thousand: 1e3, k: 1e3, m: 1e6, b: 1e9, bn: 1e9 }[String(match[3] || "").toLowerCase()] || 1) } : null; };
 const isYes = (value) => /^(y|yes|true|on|done)$/i.test(oneLine(value, 10));
 // "[LEDGER] mirror | name: Sophie Sterling | knows: yes | back: yes | left him: yes | hidden: -50000 | fed: today" and
 // "[LEDGER] pick | name: <a woman> | about: … | status: agreed": { world, changed, notes, reply }.

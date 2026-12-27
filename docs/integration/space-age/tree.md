@@ -34,8 +34,8 @@
 | 7 | **Great Arks** | 20,000 settlers at a time. | Ark Ships, Antimatter Engine |
 | 8 | **Fleet Mind** | One order to every fleet at once, and they turn round in no time: a third more trips. | Fast Talk, Robot Crews |
 | 9 | **Star Lances** | A cruiser counts for 10,000 soldiers. | Shields, Star Metal |
-| 9 | **Seed Ships** | Ships that land, build more of themselves and fly on. Every region fills three times faster, and sends on to four more, not two. | Fleet Mind, World Factories, Thinking Star |
-| 10 | **Worldships** | A city that flies: a million settlers at a time. | Great Arks, Warp Three |
+| 9 | **Seed Ships** | Ships that land, build more of themselves and fly on. Every region fills twice as fast, and sends people on to one more by itself. | Fleet Mind, World Factories, Thinking Star |
+| 10 | **Worldships** | A city that flies: a million settlers at a time, out of a world of yours. | Great Arks, Warp Three |
 
 ## Living
 
@@ -47,7 +47,7 @@
 | 4 | **Long Voyages** (now) | People can go as far as you can send a ship. | Living off the Land |
 | 5 | **Turning Cities** | A city in orbit round any world, turning so people have their weight. | Domes, Orbital Works |
 | 5 | **Long Sleep** | Years aboard pass like a night, and nobody grows older on the way. | Long Voyages |
-| 6 | **City Gardens** | Every colony feeds itself: nothing to pay to keep one. | Turning Cities |
+| 6 | **City Gardens** | Food grown in vats: every farm makes half as much again, and a colony can grow into a world of ten million. | Turning Cities |
 | 7 | **Colony Seeds** | A new colony begins as a town of 1,000. | City Gardens, Self-Building Machines |
 | 8 | **At Home Anywhere** | People live in the open on a world only half made green. | Colony Seeds, First Green |
 | 9 | **City Seeds** | A new colony begins as a city of 100,000. | At Home Anywhere, World Factories |
@@ -60,11 +60,11 @@
 | 4 | **Air Makers** | Works that make air you can see from space. | Sky Mirrors |
 | 4 | **Ice Steering** | Fleets push comets down onto a dry world, and seas begin. | Builder Ships, Sky Mirrors |
 | 5 | **First Green** | Moss, then grass, then forest. | Air Makers, Ice Steering |
-| 6 | **Roofed Worlds** | A sky under a roof, for worlds too small to hold air: the Moon, Ceres, Mercury, the far moons. | First Green, Turning Cities |
+| 6 | **Roofed Worlds** | A sky under a roof, for worlds that can't be made green: twice the room for people on the Moon, Mercury and their like. | First Green, Turning Cities |
 | 6 | **Cool Skies** | Shade for worlds that are too hot: Venus. | First Green, Sun Power |
 | 7 | **Weather Making** | Worlds turn green twice as fast. | First Green, Antimatter Engine |
 | 8 | **Second Earths** | Twice as fast again, round any star. | Weather Making, Warp One |
-| 9 | **Moved Worlds** | Planets put into better orbits: no world is too cold or too hot to be made green. | Second Earths, Star Metal |
+| 9 | **Moved Worlds** | Planets put into better orbits: a world you are making green is warm within a year or two, and takes no metal for it. | Second Earths, Star Metal |
 | 10 | **Worldmaker** | A dead rock to seas and forests in a year. | Moved Worlds, Star Harvest |
 
 ## Industry
@@ -96,5 +96,5 @@
 | 7 | **Thinking Star** | Machines round the Sun that do nothing but think. Everything on this tree goes three times faster. | Bending Space, Sun Swarm |
 | 8 | **First Wormhole** | A hole the size of a coin between two worlds of yours: news and goods go through at once. | Fast Talk, Sun Swarm |
 | 9 | **Star Gates** | A ring at each end, and whole fleets step through. A ship has to carry the second ring there first. | First Wormhole, World Factories, Warp Two |
-| 10 | **The Far Door** | The end of the tree. A wormhole to any star in the galaxy, with nothing at the other end. | Star Gates, Warp Three, Star Harvest |
-| 10 | **A Thousand Doors** | Doors that open doors. A region passes it on within three months, to six at once. | The Far Door, Seed Ships |
+| 10 | **The Far Door** | A wormhole to any star in the galaxy, with nothing at the other end. Open a door to any region. | Star Gates, Warp Three, Star Harvest |
+| 10 | **A Thousand Doors** | Doors that open doors. A door to any region costs you half of what it did. | The Far Door, Seed Ships |
