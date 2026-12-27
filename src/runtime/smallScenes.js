@@ -35,7 +35,7 @@ const WIDE = Object.freeze({
   fingers: [[-0.37, 0.75, -2.04], 0.85, 0, 60], wall: [[1.98, 1.63, -2.2], 1.1, 84, 6],
 });
 // What is past the end of the room, where a wide picture shows it: the colour of the wall in that light, not black.
-export const PAST_THE_ROOM = "#9c8f82";
+export const PAST_THE_ROOM = "#857a66";
 export const wideView = (key, view, shape) => {
   if (!Array.isArray(view) || !(shape > WIDE_FROM)) return view;
   const own = WIDE[key]; if (own) return own;
