@@ -33,4 +33,5 @@ export const WHOLE_HEADS = [
   { key: "woman-25-black-2", name: "Nia", who: "her", picture: "woman-25-black-2.head.webp", bald: true, does: ["face", "skin", "eyes"], not: ["age", "browThickness"] },
   { key: "man-28-latino-1", name: "Mateo", who: "him", picture: "man-28-latino-1.head.webp", bald: true, does: ["face", "skin", "eyes"], not: ["age", "browThickness"] },
   { key: "man-30-east-asian-1", name: "Kenji", who: "him", picture: "man-30-east-asian-1.head.webp", bald: true, does: ["face", "skin", "eyes"], not: ["age", "browThickness"] },
+  { key: "man-62-white-1", name: "Walter", who: "him", picture: "man-62-white-1.head.webp", bald: true, does: ["face", "skin", "eyes"], not: ["age", "browThickness"] },
 ];

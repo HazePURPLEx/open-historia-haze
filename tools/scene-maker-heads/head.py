@@ -42,6 +42,7 @@ def main(key,path,*_):
     if R.get('strokes'): C=unstroked(P,U,I,C,R)
     if R.get('lined'): C=lined(P,U,I,C,R)
     if R.get('freckles') and R.get('picture'): C=freckled(P,N,U,I,C,R,nz)   # (what is set by hand has been looked at as it is)
+    if R.get('cords') and R.get('picture'): C,P,N=corded(P,N,U,I,C,R,nz)
     w=np.unique(np.round(P,5),axis=0,return_inverse=True)[1].ravel(); n=w.max()+1; V=np.zeros((n,3)); V[w]=P; NN=np.zeros((n,3)); np.add.at(NN,w,N); NN/=np.linalg.norm(NN,axis=1,keepdims=True)+1e-9; J=w[I]
     thin=np.zeros(n,bool); s=R.get('strands')
     if s:   # a lock is skin close behind skin that faces the other way
@@ -226,6 +227,22 @@ def freckled(P,N,U,I,C,R,nz):
         if not m.any(): continue
         g=np.stack([l0[m],l1[m],l2[m]],1)@b; g=np.round(g).astype(int); k=spot[g[:,1].clip(0,2399),g[:,0].clip(0,1919)]; A=out[y0:y1,x0:x1]; A[m]=C[y0:y1,x0:x1][m]*k; n+=1
     print('freckles from the picture on',n,'triangles'); return out.clip(0,255).astype(np.uint8)
+def corded(P,N,U,I,C,R,nz):
+    """The loose skin on the front of an older neck, which Meshy smooths away: its folds and cords laid on from his picture, as shade and a little as shape. `cords`: [how strong, and in the picture's own points: the middle between the eyes (x, y), half the distance between them; how far down it may go, in halves of that distance from the eyes]. It ends softly before the join with the body, and at the sides of the neck."""
+    from scipy.ndimage import map_coordinates
+    much,cx,cy,d,end=R['cords']; ex,ey=R['eye']; W=C.shape[0]; q=(P-[0,ey,nz])/ex; chin=(R['chin']-ey)/ex; z=100/d; F=cv2.warpAffine(cv2.imread(R['picture']),np.float32([[z,0,200-cx*z],[0,z,100-cy*z]]),(400,800),flags=cv2.INTER_AREA,borderMode=cv2.BORDER_REPLICATE).astype(np.float32)   # (a hundred points to half the distance between the eyes)
+    soft=lambda a,b,v: np.clip((v-a)/(b-a),0,1); Y,X=np.mgrid[0:800,0:400].astype(np.float32); x,y=(X-200)/100,(100-Y)/100; w=soft(end,end+1,y)*soft(chin+.05,chin-.3,y)*(1-soft(.75,1.15,abs(x))); l=cv2.GaussianBlur(F,(0,0),2).mean(2); inside=(w>0).astype(np.float32); wide=cv2.GaussianBlur(l*inside,(0,0),32)/np.maximum(cv2.GaussianBlur(inside,(0,0),32),1e-3); line=np.clip(l/np.maximum(wide,1),.6,1.15)-1; line=line*w*much
+    at=lambda A,v: map_coordinates(A,[100-v[:,1]*100,v[:,0]*100+200],order=1)
+    front=soft(.1,.45,N[:,2])*(q[:,2]>-2.5); T=I[(front[I].min(1)>0)&(at(w,q)[I].max(1)>0)]; out=C.astype(np.float32); t2=(U[T]%1.0000001*W-.5)
+    for a,b,f in zip(t2,q[T],front[T]):
+        x0,y0=np.maximum(np.floor(a.min(0)).astype(int),0); x1,y1=np.minimum(np.ceil(a.max(0)).astype(int)+1,W); D=(a[1,1]-a[2,1])*(a[0,0]-a[2,0])+(a[2,0]-a[1,0])*(a[0,1]-a[2,1])
+        if x1<=x0 or y1<=y0 or abs(D)<1e-6: continue
+        yy,xx=np.mgrid[y0:y1,x0:x1]; l0=((a[1,1]-a[2,1])*(xx-a[2,0])+(a[2,0]-a[1,0])*(yy-a[2,1]))/D; l1=((a[2,1]-a[0,1])*(xx-a[2,0])+(a[0,0]-a[2,0])*(yy-a[2,1]))/D; l2=1-l0-l1; m=(l0>-.02)&(l1>-.02)&(l2>-.02)
+        if not m.any(): continue
+        g=np.stack([l0[m],l1[m],l2[m]],1); k=at(line,g@b)*(g@f); out[y0:y1,x0:x1][m]=C[y0:y1,x0:x1][m]*(1+k[:,None]*np.array([1.1,1.05,.8]))
+    deep=at(cv2.GaussianBlur(line,(0,0),4),q)*front*ex*R['cords'][0]*.35; P2=P+np.c_[0*deep,0*deep,deep]
+    w_=np.unique(np.round(P,5),axis=0,return_inverse=True)[1].ravel(); J=w_[I]; V=np.zeros((w_.max()+1,3)); V[w_]=P2; turn=lambda V: (lambda M: M/(np.linalg.norm(M,axis=1,keepdims=True)+1e-12))(sum(np.stack([np.bincount(J[:,i],np.cross(V[J[:,1]]-V[J[:,0]],V[J[:,2]]-V[J[:,0]])[:,c],len(V)) for c in range(3)],1) for i in range(3))); V0=np.zeros_like(V); V0[w_]=P; N2=N+(turn(V)-turn(V0))[w_]; N2/=np.linalg.norm(N2,axis=1,keepdims=True)+1e-12
+    print('neck folds from the picture on',len(T),'triangles, up to',round(float(abs(deep).max()/ex*32),2),'mm'); return out.clip(0,255).astype(np.uint8),V[w_],N2
 def faded(P,U,I,C,R,low,nz):
     """Freckles that Meshy painted, fainter: `fade` {"face": .., "neck": .., "skull": ..}, each 0 (as they are) to 1 (gone). Our body has none, so on the neck they go before the join, and from the jaw down they get fewer bit by bit. Not on eyes, brows, lips, nostrils and ears."""
     by={'face':0,'neck':1,'skull':0,**R['fade']}; ex,ey=R['eye']; W=C.shape[0]; q=(P-[0,ey,nz])/ex; x,y,z=abs(q[:,0]),q[:,1],q[:,2]; mx,my=R['mouth'][0]/ex,(R['mouth'][1]-ey)/ex; chin=(R['chin']-ey)/ex; soft=lambda a,b,v: np.clip((v-a)/(b-a),0,1); front=soft(1.2,2.2,z)

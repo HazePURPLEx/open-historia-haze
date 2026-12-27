@@ -37,6 +37,7 @@ It writes the four files in `public/scene-maker/assets/people/`, the head's line
 | Torn, jagged folds inside the ears | `ears` in `heads.json`: 10 or so (Sienna has 10) |
 | A neck much broader than ours, which steps in below the chin | `slim`: how broad it stays (Imani has 0.86). Not `smooth`: it folds the skin over itself there |
 | An older face looks younger than its picture | `lined`, 1 to 2: the lines it has get deeper, with `"slopes": 1` (Estelle); `folds`, about 1, with `freckles`: the lines of the picture are laid on (Naomi) |
+| The loose skin on an older neck, which Meshy smoothed away | `cords`: `[0.85, x, y, half, -5.4]`: how strong, the picture's points as in `freckles`, and how far down it may go (Walter) |
 | Freckles that Meshy smoothed away | `freckles` in `heads.json`: `[2.6, x, y, half]`: how strong, and in the picture's own points the middle between the eyes and half the distance between them |
 | Freckles that Meshy painted too strong, or that stop at the neck | `fade`: `{"face": 0.35, "neck": 1, "skull": 0.65}`, how much of them goes (Rowan) |
 | Thin threads hanging from an ear | `threads`: boxes like those of `smooth`, but on one side only |
