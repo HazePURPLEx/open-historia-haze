@@ -29,3 +29,11 @@ export const GALAXY_DIALS = Object.freeze({
   // What a full region brings a month at its full price, in pounds (past market.js's sum the price falls); how many times that where somebody runs it; and what the centre makes of it all.
   brings: 1e10, run: 1.25, centre: 2,
 });
+
+// --- What the Earth gives space (space/launchSite.js) ------------------------------------------------------------------------------------------------------
+export const EARTH_DIALS = Object.freeze({
+  // The part of a launch's price saved from the best place on Earth, the equator, where the ground itself turns fastest. (Nothing ever costs more than from far away.)
+  launchSaves: 0.25,
+  // How far from the equator, in degrees, nothing is saved any more: as far as northern Norway.
+  savesNothingFrom: 69.3,
+});
