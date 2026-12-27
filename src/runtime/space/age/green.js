@@ -11,6 +11,7 @@ import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { placeAt, placeName, placeSaid } from "../places.js";
 import { coloniesOf, doesOf } from "./colony.js";
 import { shipsAt } from "./fleets.js";
+import { giftIn, giftOf } from "./gifts.js";
 import { knows } from "./knows.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { placeOf } from "./roads.js";
@@ -53,7 +54,10 @@ export const lacksOf = (world, place, date, { ground, builders } = worksOn(world
   return { world: shut, bars: BAR_TECHS.map((tech, n) => (!knows(world, tech, date) ? tech : !(ground + builders) ? "works" : n === WATER && !builders ? "builder" : "")) };
 };
 // How much each bar rises in a day, in whole millionths of a point.
-export const paceOf = (world, place, date) => {
+export const paceOf = (world, place, date) => quicker(plainPace(world, place, date), giftOf(world, "green"));
+// (What the wonders he has found add to it, gifts.js: apart, as one may be found on a day after this has been worked out for it.)
+const quicker = (pace, gift) => (gift > 1 ? pace.map((one) => Math.round(one * gift)) : pace);
+const plainPace = (world, place, date) => {
   const works = worksOn(world, place, date), all = works.ground + works.builders; if (!all || !canGreen(place)) return NONE;
   const lacks = lacksOf(world, place, date, works); if (lacks.world) return NONE;
   const day = Math.round((WORK * 4 * Math.sqrt(all / 4) * (FASTER.find(([tech]) => knows(world, tech, date))?.[1] || 1) * MILLION) / YEAR);
@@ -97,15 +101,16 @@ const SAYS = Object.freeze({ thin: "has air you can feel: building there costs a
 const FIRSTS = new Set(["rain", "green", "earth"]);
 // (Round another star only where somebody of his is, or was at work: there are nearly two hundred of those.)
 const placesOf = (world) => { const { worlds, colonies, fleets } = ageOf(world); return new Set([...Object.keys(START), ...Object.keys(worlds), ...colonies.map(({ place }) => place), ...fleets.filter(({ order }) => order?.do === "green").map(({ order }) => placeOf(world, order.to))]); };
-const pacesOf = (world, date) => new Map([...placesOf(world)].filter(canGreen).map((place) => [place, paceOf(world, place, date)]).filter(([place, pace]) => pace.some((one, n) => one && barsOf(world, place)[n] < 100)));
+const pacesOf = (world, date) => new Map([...placesOf(world)].filter(canGreen).map((place) => [place, plainPace(world, place, date)]).filter(([place, pace]) => pace.some((one, n) => one && barsOf(world, place)[n] < 100)));
+const hurried = (age, kept) => { if (!kept) return []; const gift = giftIn(age, "green"); kept.now = gift > 1 ? new Map([...kept.paces].map(([place, pace]) => [place, quicker(pace, gift)])) : kept.paces; return kept.now; };
 export const GREEN = Object.freeze({
   key: "worlds",
   // (How fast each is going is what the days after go by, and is looked at again at the end of every day on which something happens.)
   begin: (world, _player, from) => ({ paces: pacesOf(world, from) }),
-  nextDay: (age, from, kept) => [...(kept?.paces || [])].map(([place, pace]) => { const bars = age.worlds[place]?.bars || asFound(place), next = stageAfter(bars), days = next ? daysUntil(bars, pace, next.needs) : Infinity; return Number.isFinite(days) ? addGameDays(from, Math.max(1, days)) : ""; }).filter(Boolean).sort()[0] || "",
+  nextDay: (age, from, kept) => [...hurried(age, kept)].map(([place, pace]) => { const bars = age.worlds[place]?.bars || asFound(place), next = stageAfter(bars), days = next ? daysUntil(bars, pace, next.needs) : Infinity; return Number.isFinite(days) ? addGameDays(from, Math.max(1, days)) : ""; }).filter(Boolean).sort()[0] || "",
   onDay: (world, day, { from, kept }) => {
     const happened = [], days = diffGameDays(from, day); let next = world;
-    for (const [place, pace] of kept?.paces || []) {
+    for (const [place, pace] of kept?.now || kept?.paces || []) {
       const was = barsOf(next, place), bars = barsAfter(was, pace, days), passed = WORLD_STAGES.slice(AT[stageOfWorld(was).key] + 1, AT[stageOfWorld(bars).key] + 1);
       const rows = passed.map(({ key }) => ({ on: day, what: "world", id: place, stage: key, says: `${placeName(place)} ${SAYS[key]}` })), first = Object.fromEntries(passed.filter(({ key }) => FIRSTS.has(key)).map(({ key }) => [key, day]));
       next = withAge(next, (age) => ({ worlds: { ...age.worlds, [place]: { ...age.worlds[place], bars, ...(Object.keys(first).length ? { first: { ...age.worlds[place]?.first, ...first } } : {}) } }, ...(rows.length ? told(age, ...rows) : {}) }));

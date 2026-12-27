@@ -29,7 +29,10 @@ import { withHimAboard } from "./him.js";
 import { NOVA } from "./novaWorld.js";
 import { bestEngine, colonyAt, ENGINE_FINDS, placeOf, roadOn, starOf, whereSaid } from "./roads.js";
 import { vaultSince } from "./vault.js";
+import { giftOf, wonderFound } from "./gifts.js";
+import { wonderSaid, withWondersTold } from "./galaxy.js";
 import { withSeen } from "./starMap.js";
+import { wonderAt } from "./wonders.js";
 
 export { fleetAt, fleetNamed, fleetsOf, fleetsOver, howMany, ORDERS, SHIP_KEYS, SHIPS, soldiersEach } from "./aloft.js";
 
@@ -74,7 +77,7 @@ export const shipsAt = (world, place, what, date, { green = false } = {}) => fle
 
 // --- Prices -----------------------------------------------------------------------------------------------------------------------------------------
 // What part of its price anything built up there costs him.
-export const shipPart = (world, date) => techAtWork(world).making.cost * (knows(world, "Moon Mines", date) ? 2 / 3 : 1);
+export const shipPart = (world, date) => techAtWork(world).making.cost * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) / giftOf(world, "ships");
 export const priceOfShip = (world, what, date = "") => (SHIPS[what] ? three(SHIPS[what].price * shipPart(world, date)) : 0);
 const keepShare = (world, date) => (knows(world, "Robot Crews", date) ? 0.5 : 1) * (knows(world, "Sun Swarm", date) ? 0.5 : 1);
 // (Fuel made where a fleet goes: a colony with Water at either end of its order saves it a tenth of what it costs to run, and more Water more, up to a third.)
@@ -179,7 +182,7 @@ const withMoved = (world, day, ids = null, change = (fleet) => fleet) => {
   const done = { world: withAge(world, (age) => ({ fleets: tidied(fleets), ...(more.length ? { helped: more.reduce((all, one) => ({ ...all, [one.order.to]: { on: all[one.order.to]?.on || sinceOf(one), ships: Math.max(all[one.order.to]?.ships || 0, one.ships.freighter) } }), helped) } : {}), ...(out.landed.length ? { colonies: age.colonies.map(landed) } : {}), ...(out.rows.length ? told(age, ...out.rows) : {}) })), happened: out.rows }, round = [];
   let next = done.world;
   const tell = (row) => { if (row) { round.push(row); next = withAge(next, (age) => told(age, row)); } };
-  for (const { star, fleet } of out.seen) { const one = withSeen(next, star, fleet, day); next = one.world; tell(one.row); }
+  for (const { star, fleet } of out.seen) { const wonder = wonderAt(star), had = !wonder || wonderFound(next, star), one = withSeen(next, star, fleet, day); next = one.world; tell(one.row); if (!had) { const it = withWondersTold(next, [{ on: day, what: "wonder", id: star, place: star, says: wonderSaid(wonder, `${fleet.name} has`) }]); next = it.world; round.push(...it.happened); } }
   // The first people on a world round another star. (Two Arks on one day, and the second brings hers to the first's.)
   for (const { fleet, place, people } of out.founded) {
     const there = colonyAt(next, place); if (there) { next = withPeople(next, there.id, people, day).world; continue; }

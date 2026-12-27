@@ -4,6 +4,7 @@
 // fleet is told something, built and moved is fleets.js's; how a sale is made, sales.js's. EVERY SIZE HERE IS A FIRST GUESS but those of plan.md. Pure.
 import { diffGameDays } from "../../gameDates.js";
 import { clean, fold, normalizeSpace } from "../atWork.js";
+import { giftOf } from "./gifts.js";
 import { coloniesOf, soldiersOf } from "./standing.js";
 import { knows } from "./knows.js";
 import { ageOf } from "./record.js";
@@ -27,7 +28,7 @@ export const howMany = (ships) => SHIP_KEYS.reduce((sum, key) => sum + (ships?.[
 export const added = (a, b) => Object.fromEntries(SHIP_KEYS.map((key) => [key, (a?.[key] || 0) + (b?.[key] || 0)]).filter(([, many]) => many > 0));
 export const whole = (ships) => added(Object.fromEntries(SHIP_KEYS.map((key) => [key, Math.max(0, Math.floor(Number(ships?.[key])) || 0)])), {});
 // Soldiers a Cruiser counts for on a day.
-export const soldiersEach = (world, date) => (knows(world, "Star Lances", date) ? 10000 : knows(world, "Shields", date) ? 2000 : 500);
+export const soldiersEach = (world, date) => Math.round((knows(world, "Star Lances", date) ? 10000 : knows(world, "Shields", date) ? 2000 : 500) * giftOf(world, "soldiers"));
 // `needs`: the ship that does it. `to`: a place, a colony of his, or a country.
 export const ORDERS = Object.freeze({
   go: { label: "Go somewhere", to: "place" },

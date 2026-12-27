@@ -7,7 +7,8 @@ import { AGE_ENGINE_KEYS, AGE_ENGINES, daysAcross, journeyOf, LIGHT_YEAR_KM, str
 import { placeAt, placeSaid } from "../places.js";
 import { knows } from "./knows.js";
 import { ageOf } from "./record.js";
-import { lightYears, starOf } from "./stars.js";
+import { galaxyOfRegion, reachedGalaxy } from "./galaxies.js";
+import { lightYears, regionOfStar, starOf } from "./stars.js";
 
 export { starOf };
 // Where something is, by its key or by a colony's id: "" where there is no such place.
@@ -26,6 +27,8 @@ const leg = (leaves, days, engine) => ({ leaves, arrives: addGameDays(leaves, da
 // The soonest road there for whoever is ready on a day: { leaves, arrives, engine }, or null. `goods`: only things go, no ships (First Wormhole).
 export const roadOn = (world, from, to, date, { goods = false } = {}) => {
   if (!from || !to || from === to || [from, to].some((one) => one !== "earth" && !placeAt(one))) return null;
+  // (Nowhere in another galaxy before the long door there has opened, galaxy.js.)
+  if ([from, to].some((one) => starOf(one) && !reachedGalaxy(ageOf(world), galaxyOfRegion(regionOfStar(starOf(one)))))) return null;
   if (knows(world, "The Far Door", date) || (goods && knows(world, "First Wormhole", date))) return leg(date, 0, bestEngine(world, date));
   const engines = fleetEngines(world, date), star = [starOf(from), starOf(to)];
   if (star[0] || star[1]) {
