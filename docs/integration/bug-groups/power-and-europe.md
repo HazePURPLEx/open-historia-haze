@@ -15,7 +15,7 @@ Power now counts your own people who hold office. A woman of yours in the Senate
 - **Britain** (`src/runtime/theUnion.js`, `unionDay`, a step in `countryDays.js`): on any day of a skip from 31 January 2020, if the kept result of the vote is Leave and Britain is still a member, it leaves, dated 31 January 2020. A record of its joining or being let back in after the vote stops that. No event and no news is written.
 
 ## Tests
-- 391 tests near the change passed; after a last one-line change to a sentence, those that touch it were run again and passed.
+- 391 tests near the change passed. After two last one-line changes (a sentence, and a note left out), those that touch them were run again and passed.
 - New tests: women in both US houses (15 of 30), a Chancellor of Germany (20, once, also if she sits in the Bundestag), one near the top in China, one who isn't his any more; one long skip against four short ones, an old save already in 2022, Remain, no vote, and Britain let back in before and after the day.
 - Played in the built game with a pretend AI: both on Power, and a month's skip from 20 January 2020 (Britain out, 27 members). The short skips were tested in code, not played.
 - **What the AI is sent:** `scripts/demo/nativeEvents.sh` before and after is the same to the byte. With the three women in the save, the Advisor's army, votes and diplomacy text is also the same. With Britain out, the Advisor's diplomacy text for a British player is 1,322 characters shorter.
@@ -23,7 +23,7 @@ Power now counts your own people who hold office. A woman of yours in the Senate
 
 ## Players see
 Screens: `/mnt/project-files/bugs/power-after.png`. No new strings. Notice lines, for Claude F:
-- "Power counts your own people who hold office: a senator, a minister near the top or a Chancellor who is yours."
+- "Power counts your own people who hold office: a senator, a member of parliament or a Chancellor who is yours."
 - "Britain leaves the European Union on 31 January 2020 if Leave won the vote."
 
 ## Open

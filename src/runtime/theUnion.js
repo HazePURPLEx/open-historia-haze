@@ -66,7 +66,7 @@ export const unionDay = (state, { date }) => {
   const { world } = state, vote = list(world?.votes).find((one) => one?.id === REFERENDUM)?.result, union = unionOf(world), britain = (name) => fold(now(world, name)) === fold(now(world, UK));
   const member = vote?.side === "Leave" ? list(union?.members).find((one) => britain(one.polity)) : null;
   if (!member || list(union.membershipHistory).some((one) => BACK_IN.has(one.action) && britain(one.polity) && isGameDate(one.date) && compareGameDates(one.date, vote.date) > 0)) return state;
-  const out = applyInstitutionMembershipResolution({ world, institutionId: "eu", op: "leave", polity: member.polity, date: OUT_ON, note: "Britain voted to leave." });
+  const out = applyInstitutionMembershipResolution({ world, institutionId: "eu", op: "leave", polity: member.polity, date: OUT_ON });
   return out.error ? state : { ...state, world: { ...world, institutions: out.world.institutions } };
 };
 // His: he leads it, or runs it from behind, or has its House or its circle. `holds(country)`: whether he has those (theHouse.js `holdOf`).
