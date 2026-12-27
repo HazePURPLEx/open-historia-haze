@@ -18,20 +18,24 @@ The people got bigger heads and longer arms, and some held poses no longer fitte
 - **An elbow well above its own shoulder** costs something now, so it is only there when nothing else fits. (`strain` in `move/pair.js`)
 - **Tool:** `node tools/scene-maker-moves/poses.mjs [couples] [part of a name]` prints what is off in each held pose. The same poses can be photographed with `shot.mjs` under the names in `HELD`.
 
+- **B-556, his head cut off in the kiss picture on the scene screen:** the three standing pictures there (first kiss, hug, slow dance) now find how high both heads are and stand far enough back. ![Before on the left, now on the right](heads-in.webp) (`src/runtime/smallScenes.js`)
+- **B-413:** measured again in the dance of four couples: hands 9 mm or less into each other. Can be closed.
+
 ## Tests
 - `node --test src/SceneMaker/js/move/*.test.js src/runtime/sceneMoves.test.js`: 53 of 53 pass, after joining with the test version.
-- How smooth all the scenes are, four couples, before and now: the biggest hand leap 34 mm, now 23; elbow 35, now 23; head 23, now 25. Scenes where a knee goes over 30 mm: 5, now 4.
+- How smooth all the scenes are, four couples, before and now: the biggest hand leap 34 mm, now 23; elbow 35, now 25; head 23, now 25. Scenes where a knee goes over 30 mm: 5, now 4.
 - The full suite was not run (near tests only).
 - AI requests: unchanged, nothing here is sent.
 
 ## Players see
 Lines for the notice (not in `notes.js`):
 - Poses fit the new bodies: a kiss on the hand, an arm round somebody, a hand under the chin, a head on a shoulder, and sitting close on the sofa.
+- On the scene screen, nobody's head is cut off any more in a kiss, a hug or a dance, however tall.
 
 No new strings.
 
 ## Open
-- **Hug, usual couple:** her elbow still stands at about eye height. It has to go over his shoulder to reach his neck; lower, it is inside him. Only 3 cm better than it was. A hand lower on his neck would be the real mend.
+- **Hug, usual couple:** her elbow still stands at about eye height. It has to go over his shoulder to reach his neck; lower, it is inside him. As good as unchanged. A hand lower on his neck would be the real mend.
 - **Kiss on the sofa:** their upper arms still press into each other a little, most with a short man and a tall woman.
 - **One foot tucked under on the sofa:** his shoe shows through his own thigh. Not mended.
 - **Arm in arm, tall man and short woman, and the broad couple:** his elbow is close to her face. Not mended.

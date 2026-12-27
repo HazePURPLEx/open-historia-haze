@@ -44,3 +44,10 @@ test("bills left unpaid are owed: charged first next time, half the staff walk, 
   assert.equal(unpaid.ventures[0].last.short, 40);
   assert.deepEqual(unpaid.settings, record.settings);
 });
+
+test("what it owes from before is charged again, and isn't told as a loss of these days as well", () => {
+  const settled = settleVentures({ ventures: [app({ owed: 5000, staff: 0, audience: 0, quality: 90, costs: 300 })] }, "2016-03-01", "2016-03-08"), after = settled.ventures.ventures[0];
+  assert.ok(settled.costs[0].amount > 5000);
+  assert.ok(after.earned < 0 && after.earned > -300, String(after.earned));
+  assert.equal(after.history.at(-1).earned, after.earned);
+});

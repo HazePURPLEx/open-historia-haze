@@ -139,7 +139,7 @@ export function VentureDetail({ world, game, one, rows, desk, fmt, locked, onGon
       {!locked && <div className="oh-person-press"><VentureOrders desk={desk} venture={venture} fmt={fmt} onEdit={() => setEditing(!editing)} onGone={onGone} /></div>}
     </Hero>
     {editing && !locked && <VentureEdit desk={desk} venture={venture} fmt={fmt} onDone={() => setEditing(false)} />}
-    <div className="oh-person-two"><VenturePage desk={desk} venture={venture} fmt={fmt} locked={locked}
+    <div className="oh-person-two"><VenturePage desk={desk} venture={venture} fmt={fmt} locked={locked} needs={one.needs}
       first={!one.gone && <Needs none={!one.needs.length}>{one.needs.map((need) => <p key={need} className="oh-person-warn" data-no-translate>{need}</p>)}</Needs>}
       beside={<LeadsTo rows={leads} />} /></div>
   </div>;

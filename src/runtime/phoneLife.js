@@ -7,7 +7,7 @@
 
 import { spaceAYear } from "./space/program.js";
 import { ageOn, bornFromAge, hasStopped, isAgeless, normalizeBorn } from "./ages.js";
-import { CIRCLE_MOST, STAGES, knowsAge, neverMet, normalizeCircle, withPerson } from "./circle.js";
+import { CIRCLE_MOST, STAGES, isStranger, knowsAge, normalizeCircle, withPerson } from "./circle.js";
 import { researchAYear } from "./science.js";
 import { seatsAYear } from "./seatPay.js";
 import { fileCharacterReply, fortuneOf, normalizeCharacter, purseOf, withMoneyOut, yearlyMoney } from "./character.js";
@@ -33,10 +33,8 @@ const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
 
 // --- Calendar -------------------------------------------------------------------------------------------
 
-// One of the world's he hasn't met, nor so much as texted: nobody whose birthday, or number, he has (BUGS.md B-549).
-const stranger = (person) => person.group === "people" && !person.stage && neverMet(person);
 // Whether he has no number of hers: nothing between them, no match on the dating app, and not one of the Mirrors, who know him from before.
-export const noNumberOf = (world, person) => stranger(person) && strangerToHim(world, person.name) && !datingMatch(world?.phone, person.name) && !mirrorNamed(mirrorsOf(world), person.name);
+export const noNumberOf = (world, person) => isStranger(person) && strangerToHim(world, person.name) && !datingMatch(world?.phone, person.name) && !mirrorNamed(mirrorsOf(world), person.name);
 // The birthdays of the living on his cards in the `days` from `today`, soonest first: [{ name, date, turns, days }].
 // Only those whose day is known: a year alone has none.
 // (Of those he knows well enough to know it: circle.js knowsAge.)
