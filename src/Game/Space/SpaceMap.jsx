@@ -33,7 +33,7 @@ import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { CountriesCard, CountriesPage } from "./CountriesPage.jsx";
 import { FactionsCard } from "./Factions.jsx";
 import { groundOf } from "./colonySaid.js";
-import { flagColours, flagSrc } from "./flagShapes.js";
+import { flagColours, pictureOf } from "./flagShapes.js";
 import { flagPlot, signsOf } from "./groundSigns.js";
 import { basesOf as theirBases } from "./ground/bases.js";
 import { EarthCard } from "./EarthCard.jsx";
@@ -70,7 +70,7 @@ const basesOf = (world) => normalizeSpace(world?.hisSpace).bases;
 const landOf = (world, one) => homesOn(world, one.place).find(({ id }) => id === one.id)?.land || "";
 const UNOWNED = "#8d9aa6";
 // The flag of a colony that rules itself now.
-const theirFlag = (world, colony) => { const one = leftWith(world, colony.id), at = one ? flagPlot(colony) : -1; return at < 0 ? [] : [{ at, colour: flagColours(one.id)[0], src: flagSrc(one) }]; };
+const theirFlag = (world, colony) => { const one = leftWith(world, colony.id), at = one ? flagPlot(colony) : -1; return at < 0 ? [] : [{ at, colour: flagColours(one.id)[0], src: pictureOf(one) }]; };
 // Any way of asking for somewhere, as part of `at`. (A place, a colony or a fleet by itself is enough: the rest follows from it.)
 const partOf = (world, to) => {
   if (to.colony) { const one = colonyBy(world, to.colony) || basesOf(world).find(({ id }) => id === to.colony); return one ? { level: 0, place: one.place, star: starOf(one.place) || "sun", spot: landOf(world, one), colony: one.id, page: "", ...to } : {}; }
