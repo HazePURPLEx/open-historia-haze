@@ -188,11 +188,11 @@ Branch `check/lust` `f25a64e50` (built by the thread "Rework the Lust stats", de
 | **155** | 16, The Vault on the Moon, opened by the Vault Ring | 141, 148 | IN THE TEST VERSION, `51ec0bc5c` |
 | **156** | 17, Nova Prime, a lush paradise and empty | 149, 155 | IN THE TEST VERSION, `a6d49651d` |
 
-### 157 to 162. Space without an end · STARTED 27 Dec 14:07 (his yes, 14:05). Led by Claude G. **Read [the page of it](https://github.com/HazePURPLEx/open-historia-haze/blob/space/age/docs/integration/space-age/next/README.md).** Test version only.
+### 157 to 162. Space without an end · **PAUSED by him, 27 Dec 15:09** ("Pause space, plan it first"): one plan for all of space comes first, and nothing new of space goes into `try/editor` till he says yes to it. What is built is kept and fitted to the plan. Only the galaxy map's mend for the moving stars still goes in. (Started 14:07, his yes of 14:05.) Led by Claude G. **Read [the page of it](https://github.com/HazePURPLEx/open-historia-haze/blob/space/age/docs/integration/space-age/next/README.md).** Test version only.
 
 | | Job | After | State |
 |---|---|---|---|
-| **157** | 1, The slower pace and the harder galaxy | none | CHECKED, on `space/age` `efbe1b5bd`, with Alpha to join |
+| **157** | 1, The slower pace and the harder galaxy | none | BUILT AND TESTED, HELD, NOT in `try/editor`. `space/age` `efbe1b5bd`: Alpha's build is clean, full suite 16,266 with only the 23 known fail; a skip, a region paid for and Undo of it played on 27 Dec, all exact |
 | **158** | 2, The space skip: the Earth stops while he works up there | none | STARTED, `space/next-2` |
 | **159** | 3, More research, on Earth and in space | none | BUILT, being checked with 157 |
 | **160** | 4, Factions in space | reads 159 | STARTED, `space/next-4` |
