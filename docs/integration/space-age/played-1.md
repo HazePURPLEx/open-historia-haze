@@ -9,7 +9,7 @@ Put into the save by hand, and nothing else: £5bn once, on 8 January 2016, and 
 1. By the Moon the Earth was drawn twice, once small and once very large behind the buttons.
 2. After a skip with no world events, "What changed for you" was not shown, so a base that landed was never told.
 3. A rocket still climbing on the map when a skip was over said "is on its way", days after it was there.
-4. "Run by", "Led by" and "With you" offered people he hasn't met, his enemies among them. In a new Rise to Power that leaves JAX. **For Claude G to say whether that is right.**
+4. "Run by", "Led by" and "With you" offered people he hasn't met, his enemies among them. In a new Rise to Power that leaves JAX. Claude G has since put the rule in one place.
 5. A full colony said "More open when it is a outpost", and an outpost opens no more. It says the size that does, and Domes where they are still to be found.
 6. The first district on a base wrote "begun" again for each part the base had.
 7. The countries' page said "Nobody since 1972" and "Only you could" with his people living there. It says "Only you".
@@ -35,7 +35,8 @@ A Rise to Power save from before the space age (no record of space in it) opens 
 
 | What I did | What I saw | What I expected |
 | --- | --- | --- |
-| Put £5bn in on 8 January 2016, one colony on Mars, robots building, two Arks | £24.9bn in the year to July 2018, then **£433bn** in the year to August 2019. The whole tree was found by late October 2018 | `numbers.md` has £338m to £2.4bn for 2019. I played `f71f66081`, before the second half of 153 was joined, so this wants one more look with the new money |
+| Put £5bn in on 8 January 2016, one colony on Mars, robots building, two Arks, played with the money as it was in `f71f66081` | £24.9bn from space in the year to July 2018, then £433bn in the year to August 2019 | Much less. The new money of 153, joined since, sees to it (below) |
+| Put two of those saves through a year each with the new money, by script, not on screen | From July 2018: £16.0bn becomes £22.1bn (it was £369bn). From July 2017, on full funding: £1.9bn is gone in twelve weeks, as research takes up to £1.09bn in 28 days against £240m coming in; the robots stop building at six districts, and it stays so all year | Perhaps right, as funding is his choice. But his month says "Keeping what you have in space, 28 days: −£1.09bn" and never names research, so he can't see where it went |
 | Skipped a year, then four days | The four days show Fortune down £6.5bn: the year's tax (30% of £24.9bn) is taken in the next skip. After the second year it was £130bn. No money is lost | The tax beside what it is for |
 | Two Arks on a round to Mars, with Great Arks | 182 million people carried in about two years, for £1m a month each; "Send 100 people" on a rocket costs £103m | Perhaps right, but the button makes no sense beside it |
 | Sent one satellite on his own first rocket | £4.37m; a hired place was £1.58m, and can't be chosen any more | To choose either |
