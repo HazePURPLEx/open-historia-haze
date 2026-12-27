@@ -46,7 +46,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 
 **Still open on 27 December; everything else below is fixed or closed.**
 - **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-402, B-419, B-441 (for others than himself). **Answered by Claude C, to build:** B-186, B-196.
-- **Looks:** B-515, B-516, B-523, B-524, B-525 and B-526, small. **Scenes:** B-330 is better, not cured; B-518 and B-519, found by reading; B-520, B-521; B-522, to be confirmed on the new Lust counts.
+- **Looks:** B-515, B-516, B-523, B-524, B-525, B-526 and B-527, small. **Scenes:** B-330 is better, not cured; B-518 and B-519, found by reading; B-520, B-521; B-522, to be confirmed on the new Lust counts.
 - **Better, not cured:** B-305, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
 - **Before it goes to other players:** B-468 (slow as textures load, most likely Firefox alone). **Not to be started:** B-63. **Never tried by us:** B-141.
 
@@ -2197,4 +2197,8 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 
 ### B-525 · P3 · The long coat over a dress, sitting, and at the armpit
 - **How:** the same version, her Summer dress and long coat, on the sofa: the coat stands open in a ragged edge over one thigh and her fingertips go into it. Standing, a fleck of the green dress shows through the coat below the armpit.
+- **State:** open. Claude F, 27 Dec.
+
+### B-527 · P3 · Two small faults left after the last group of loose clothes
+- (1) Her loose skirt, standing, seen from well below the hem: the leg ends in a ragged edge under the cloth (so since the third group; seen by Claude F). (2) A heavy man sitting in the robe: a corner of his T-shirt between the thighs, under its hem (told by the loose clothes thread).
 - **State:** open. Claude F, 27 Dec.
