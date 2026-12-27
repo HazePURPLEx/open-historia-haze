@@ -205,8 +205,8 @@ export const countriesPart = {
   moved: (was, now) => {
     const before = countriesIn(was), after = countriesIn(now), rows = [], key = (one) => `${one.country}:${one.name || one.kind}:${one.on || one.since}`, had = (all) => new Map(all.map((one) => [key(one), one]));
     const given = had(before.given), deals = had(before.deals), no = had(before.no);
-    for (const one of after.given) if (!given.has(key(one))) rows.push(`${one.name} given to ${one.country}`); else if (one.till && !given.get(key(one)).till) rows.push(`${one.name}: ${one.country} has no more help with it`);
-    for (const one of before.given) if (!had(after.given).has(key(one))) rows.push(`${one.name} not given to ${one.country} after all`);
+    for (const one of after.given) if (!given.has(key(one))) rows.push(`${one.name} given to ${withThe(one.country)}`); else if (one.till && !given.get(key(one)).till) rows.push(`${one.name}: ${withThe(one.country)} has no more help with it`);
+    for (const one of before.given) if (!had(after.given).has(key(one))) rows.push(`${one.name} not given to ${withThe(one.country)} after all`);
     for (const one of after.deals) if (!deals.has(key(one))) rows.push(`${one.country}: ${KINDS[one.kind].label.toLowerCase()}, ${one.free ? "for nothing" : "for money"}`); else if (one.till && !deals.get(key(one)).till) rows.push(`${one.country}: no more ${KINDS[one.kind].label.toLowerCase()}`);
     for (const one of after.no) if (!no.has(key(one))) rows.push(`${one.country}: no to ${KINDS[one.kind].label.toLowerCase()}`);
     return rows;

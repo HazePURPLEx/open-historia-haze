@@ -4,6 +4,8 @@ import { getPoliticalProfile } from "./politicalActors.js";
 // Legacy messages (no threadId) remain the chief advisor's; contact records
 // and other conversations share this array so every save/export path retains them.
 export const CHIEF_ADVISOR_THREAD = "chief";
+// The galaxy's own chat (space/age/galaxyAdvisor.js): nobody's contact, and never told to the Advisor or to anything else that asks an AI.
+export const GALAXY_THREAD = "galaxy";
 export const ADVISOR_PERSONALITY_MAX_CHARS = 1200;
 export const ADVISOR_CONTACT_ROLE = "advisor-contact";
 export const ADVISOR_GROUP_ROLE = "advisor-group";
@@ -350,7 +352,7 @@ export const withSavedActionReceipts = (current, saved) => {
 
 export const replaceAdvisorThread = (entries, threadId, messages, { clearNotices = false } = {}) => {
   const group = advisorGroups(entries).find((entry) => entry.id === threadId);
-  if (threadId !== CHIEF_ADVISOR_THREAD && !group && !advisorContacts(entries).some((entry) => entry.id === threadId)) {
+  if (threadId !== CHIEF_ADVISOR_THREAD && threadId !== GALAXY_THREAD && !group && !advisorContacts(entries).some((entry) => entry.id === threadId)) {
     throw new Error("Cannot write an unknown Advisor conversation.");
   }
   const source = array(entries);

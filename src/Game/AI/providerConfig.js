@@ -305,6 +305,8 @@ const INHERITED_TASK_PICKS = Object.freeze({
     // The Advisor Report ran as the stat-sheet task until it had its own key;
     // a player's stat-sheet pick still covers it until they give it one.
     countryBriefing: "countryStatSheet",
+    // The galaxy's Advisor answers on the model he picked for the Advisor.
+    galaxyAdvisor: "advisor",
 });
 
 // The host of an endpoint, for the diagnostics log: "localhost:11434" or

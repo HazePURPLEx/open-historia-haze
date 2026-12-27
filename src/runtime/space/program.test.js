@@ -99,7 +99,7 @@ test("a base has people, room, what it makes and costs, and its next ship", () =
 test("nobody who can't pay loses anything", () => {
   let now = world({ found: ALL, money: 1e9 }); now = ok(withSite(now, HIM, sitesFor(now, HIM)[0], when)); now = ok(withBase(now, HIM, { place: "moon" }, when));
   now = { ...now, person: { ...now.person, values: { ...now.person.values, fortune: 10 } } };
-  const after = settleSpace(now, HIM, "2017-08-01", "2018-01-15"); assert.ok(after.unpaid > 0); assert.ok(fortuneOf(after.world, HIM) >= 10); assert.equal(baseOn(normalizeSpace(after.world.hisSpace).bases[0], "2018-01-15").people, 6);
+  const after = settleSpace(now, HIM, "2017-08-01", "2018-01-15"); assert.ok(after.unpaid > 0); assert.equal(fortuneOf(after.world, HIM), 0, "what he has goes to it, and nothing more"); assert.equal(baseOn(normalizeSpace(after.world.hisSpace).bases[0], "2018-01-15").people, 6);
 });
 
 test("further, as he finds more; and quicker", () => {

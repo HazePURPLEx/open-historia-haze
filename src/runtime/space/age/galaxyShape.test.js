@@ -1,8 +1,7 @@
 /*! Open Historia — the galaxy's shape: its regions, its arms and where the great places are © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ARMS, EDGE, GREAT_PLACES, REGIONS, REGION_COUNT, SUN, armAt, armBy, besideRegion, onArm, regionAt, roundTheSky, starsOf } from "./shape.js";
-import { trialIn } from "../trial.js";
+import { ARMS, EDGE, GREAT_PLACES, REGIONS, REGION_COUNT, SUN, armAt, armBy, besideRegion, onArm, regionAt, roundTheSky, starsOf } from "./galaxyShape.js";
 
 test("480 regions, each with a name of its own, the Sun in the middle of its own", () => {
   assert.equal(REGIONS.length, REGION_COUNT);
@@ -37,10 +36,4 @@ test("an arm is where it was measured, and a spot on it is known for its own", (
 test("the same stars each time", () => {
   assert.deepEqual(starsOf(300), starsOf(300));
   assert.ok(starsOf(300).at.every(Number.isFinite));
-});
-
-test("only the address opens a trial", () => {
-  assert.equal(trialIn("?spaceTrial=galaxy"), "galaxy");
-  assert.equal(trialIn("?updateNotice=x"), "");
-  assert.equal(trialIn(), "");
 });

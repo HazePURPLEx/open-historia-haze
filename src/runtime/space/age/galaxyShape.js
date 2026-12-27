@@ -1,7 +1,7 @@
 /*! Open Historia — the shape of the galaxy: its arms, its 480 regions and the great places in it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Seen from above its north, in light years from the middle: the Sun stands under it, as on every map of it, `x` to the right and `y` up. Where the
 // arms run is measured on our side (Reid and others, 2019: docs/integration/space-age/stars-checked.md); the far side is their own curves carried on.
-// Pure, and the same each time: nothing here is by chance.
+// Pure, and the same each time: nothing here is by chance. The rules of his galaxy are galaxy.js's, its picture Game/Space/galaxy/view.js's.
 const DEG = Math.PI / 180;
 export const KPC = 3261.56;
 // (As far out as the arms' own paper sets the Sun. The middle itself is told as 27,000 light years, the last measurement, of 2019.)

@@ -11,6 +11,7 @@ import { placeAt } from "../../runtime/space/places.js";
 import { askForScene } from "../GameUI/sceneOpen.js";
 import { peopleSaid } from "./colonySaid.js";
 import { Ground } from "./Ground.jsx";
+import { YouThere } from "./Him.jsx";
 import { daySaid, spanSaid } from "./spaceView.js";
 import { barsNow } from "./world/worldLook.js";
 import { WorldView } from "./world/WorldView.jsx";
@@ -49,6 +50,7 @@ export function NovaPage({ world, player, when, said, onBack, onClose, onColony,
         <small>Where you stood</small>
         {now.places.map(({ key, name, form }) => <button type="button" className="oh-win-row" key={key} aria-pressed={key === at} onClick={() => setAt(key === at ? "" : key)}><span>{name}</span><em>As {LIFE[form]}</em></button>)}
       </article>
+      {!one && <YouThere place={NOVA} world={world} when={when} said={said} />}
       {!one && <article>
         <small>Your ships</small>
         {now.fleets.map(({ fleet, there, on }) => <p key={fleet.id}><span data-no-translate="">{fleet.name}</span> {there ? "is there." : <>gets there on <span data-no-translate="">{daySaid(on)}</span>.</>}</p>)}

@@ -2,13 +2,21 @@
 // The Sun in the middle and the plane of the Earth's equator laid flat round it, looked down on from a little above its edge; each star on a stem that
 // goes down, or up, to that plane, as docs/integration/space-age/galaxy-and-near-stars.webp has them. Everything out to twenty light years is to
 // scale; what is further is drawn nearer than it is, in its true direction, or seven stars would make all the others one small heap. Pure sums.
-import { STARS, starSpot } from "../../../runtime/space/age/stars.js";
+import { NOVA_STAR } from "../../../runtime/space/age/novaWorld.js";
+import { isFar, starNamed, STARS, starSpot } from "../../../runtime/space/age/stars.js";
 
+// How far a star is, in words.
+export const farSaid = (key) => { const { ly } = starNamed(key); return `${ly < 100 ? ly.toFixed(1) : (Math.round(ly / 10) * 10).toLocaleString("en-GB")} light years`; };
 export const TRUE = 20, RINGS = Object.freeze([5, 10, 15, 20]);
 const SHORT = 0.4;
 // { x to the right, y toward him, z up }, in light years as they are drawn. (The minus is so that it isn't the sky in a mirror: seen from the north,
 // the hours of the sky go round against the clock, as the planets do on the Space screen.)
 const drawn = new Map([["sun", { x: 0, y: 0, z: 0 }], ...STARS.map(({ key, ly }) => { const { x, y, z } = starSpot(key), k = ly <= TRUE ? 1 : (TRUE + (ly - TRUE) * SHORT) / ly; return [key, { x: -x * k, y: y * k, z: z * k }]; })]);
+// (The one that is on no list is a good way past them all: it stands at the edge, the way it really is, and only on the map of whoever knows of it.)
+drawn.set(NOVA_STAR.key, (() => { const { x, y, z } = starSpot(NOVA_STAR.key), k = 36 / NOVA_STAR.ly; return { x: -x * k, y: y * k, z: z * k }; })());
+// The stars on it: all of these, or, of a star in one of the galaxy's regions, that one alone, with its worlds.
+const NEAR = Object.freeze(["sun", ...STARS.map(({ key }) => key)]), KNOWN = Object.freeze([...NEAR, NOVA_STAR.key]);
+export const starsShown = (his = {}, star = "") => (isFar(star) ? [star] : his[NOVA_STAR.key] ? KNOWN : NEAR);
 export const spotOf = (key) => drawn.get(key || "sun") || drawn.get("sun");
 
 // Where a point is on the screen. `cam`: { x, y, z } what is in the middle, `turn` and `tilt` in radians, `scale` pixels to a light year; `mid`: the middle, in pixels.
@@ -17,7 +25,7 @@ export const onScreen = (point, cam, mid) => {
   return { x: mid.x + across * cam.scale, y: mid.y + (toward * Math.sin(cam.tilt) - dz * Math.cos(cam.tilt)) * cam.scale, near: toward * Math.cos(cam.tilt) + dz * Math.sin(cam.tilt) };
 };
 // How many pixels to a light year for all of them to be in sight in a room this big, from this side.
-export const wholeScale = (wide, high, cam) => { const all = [...drawn.values()].map((one) => onScreen(one, { x: 0, y: 0, z: 0, turn: cam.turn, tilt: cam.tilt, scale: 1 }, { x: 0, y: 0 })), most = (which) => Math.max(...all.map((one) => Math.abs(one[which]))); return Math.min(wide / 2 / most("x"), high / 2 / most("y")); };
+export const wholeScale = (wide, high, cam, keys = NEAR) => { const all = keys.map((key) => spotOf(key)).map((one) => onScreen(one, { x: 0, y: 0, z: 0, turn: cam.turn, tilt: cam.tilt, scale: 1 }, { x: 0, y: 0 })), most = (which) => Math.max(...all.map((one) => Math.abs(one[which]))); return Math.min(wide / 2 / most("x"), high / 2 / most("y")); };
 
 // Two that would be drawn on top of each other are drawn side by side: the second makes way (Proxima and Alpha Centauri are a fifth of a light year apart).
 export const apart = (points, least) => {

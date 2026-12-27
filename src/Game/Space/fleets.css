@@ -19,6 +19,7 @@
 .oh-fleet-in { border-left: 2px solid var(--gold); margin: 0 0 1rem .3rem; padding-left: .9rem; }
 .oh-space .oh-fleet-in > .oh-win-quiet, .oh-space .oh-fleet-order > .oh-win-quiet { display: block; }
 .oh-fleet-order { padding: .3rem 0 .4rem; }
+.oh-fleet-order > .oh-space-go + .oh-space-line { margin-top: .5rem; }
 .oh-fleet-dos { display: grid; gap: .4rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .4rem 0; }
 .oh-fleet-dos button { background: rgba(244, 241, 234, .04); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); cursor: pointer; display: grid; font: 600 .88rem Figtree, system-ui, sans-serif; gap: .05rem; min-height: 2.5rem; padding: .35rem .6rem; place-content: center; }
 .oh-fleet-dos b { font-weight: 600; }

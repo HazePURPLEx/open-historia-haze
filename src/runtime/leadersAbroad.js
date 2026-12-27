@@ -358,7 +358,7 @@ const withRow = (world, line, at) => {
   if (line.country === FRANCE && !samePerson(holderIn(world, country, "headOfState"), namedBy(row))) return world;
   const holder = holderIn(world, country, line.office);
   if (samePerson(holder, row.name) || !really(line, holder, at) || !isAbout(world, country, row.name)) return world;
-  const actor = getPoliticalProfile(world, country), government = actor.government || {}, next = { ...world, politicalActors: structuredClone(world.politicalActors) };
+  const actor = getPoliticalProfile(world, country), government = actor.government || {}, next = { ...world, politicalActors: { ...world.politicalActors, byPolity: { ...world.politicalActors.byPolity } } };
   // (Where the other office goes its own way here, it stays with whoever has it: Vučić had both of Serbia's for a month.)
   const alone = ABROAD.some((other) => other.country === line.country && other.office !== line.office);
   const ops = officeChangeOps(world, [{ polityKey: country, office: line.office, name: row.name }]).ops.filter((packed) => !alone || JSON.parse(packed.argsJson).office === line.office);

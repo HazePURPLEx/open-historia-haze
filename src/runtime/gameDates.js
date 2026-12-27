@@ -49,11 +49,14 @@ const utcMillis = ({ year, month, day }) => {
 // an author who spells the date a little differently still lands on the same
 // day. Month and day may be one or two digits. Year zero is not a year.
 // Nearly every date the game reads is its own ("2016-12-31"), and it reads them by the thousand: that spelling goes by the short way.
-const OWN_DATE = /^(\d{4})-(\d\d)-(\d\d)$/;
+const digit = (value, at) => { const one = value.charCodeAt(at) - 48; return one >= 0 && one <= 9 ? one : NaN; };
 const datePartsOf = (year, month, day) => (year === 0 || Math.abs(year) > MAX_ABS_YEAR || month < 1 || month > 12 || day < 1 || day > gameDateDaysInMonth(year, month) ? null : { year, month, day });
 export const parseGameDate = (value) => {
-  const own = typeof value === "string" && value.length === 10 ? OWN_DATE.exec(value) : null;
-  if (own) return datePartsOf(Number(own[1]), Number(own[2]), Number(own[3]));
+  if (typeof value === "string" && value.length === 10 && value.charCodeAt(4) === 45 && value.charCodeAt(7) === 45) {
+    // (NaN where one of them is no digit.)
+    const year = digit(value, 0) * 1000 + digit(value, 1) * 100 + digit(value, 2) * 10 + digit(value, 3), month = digit(value, 5) * 10 + digit(value, 6), day = digit(value, 8) * 10 + digit(value, 9);
+    if (year + month + day >= 0) return datePartsOf(year, month, day);
+  }
   let raw = text(value);
   if (!raw) return null;
   let bc = false;

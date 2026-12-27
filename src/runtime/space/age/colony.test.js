@@ -8,7 +8,7 @@ import { PLACE_KEYS, spaceTechNamed } from "../places.js";
 import { monthOn, settleSpace, spaceMoved } from "../program.js";
 import { spaceChanged } from "./whatHappened.js";
 import { readyToCarry, withCarried } from "./carry.js";
-import { CALLINGS, chooses, colonyBy, colonyOn, coloniesOf, doesOf, freePlots, plotOn, plotsOf, priceOfDistrict, roomOf, SHIPLOAD, stageOf, STAGES, whoCanRun, withCalling, withColony, withDistrict, withKind, withoutNext, withOwnHand, withPeople, withRunner, withSettlers, wouldDo } from "./colony.js";
+import { CALLINGS, chooses, COLONIES, opensMore, colonyBy, colonyOn, coloniesOf, doesOf, freePlots, plotOn, plotsOf, priceOfDistrict, roomOf, SHIPLOAD, stageOf, STAGES, whoCanRun, withCalling, withColony, withDistrict, withKind, withoutNext, withOwnHand, withPeople, withRunner, withSettlers, wouldDo } from "./colony.js";
 import { DISTRICT_KEYS } from "./districts.js";
 import { besidePlot } from "./plots.js";
 import { ageOf, withAge } from "./record.js";
@@ -51,6 +51,8 @@ test("his first district on a base makes a colony of it, and Domes make one of e
   assert.deepEqual(coloniesOf(once.world).map((one) => one.name), ["Red Hill", "Late"]); assert.deepEqual(daily.world.hisSpace, once.world.hisSpace); assert.deepEqual([daily.in, daily.out], [once.in, once.out]);
   assert.ok(once.ofAge.some((row) => row.what === "colony" && row.on === "2030-03-10")); assert.ok(spaceChanged(null, once.world, { from: DAY, to: "2031-01-01" }).some((line) => /Red Hill, on Mars, is a colony now/.test(line)));
   assert.equal(readyToCarry(once.world, "2031-01-01").length, 0);
+  // (One that lands and is a colony the same day: that it stands there is said first.)
+  const said = spaceChanged(null, once.world, { from: DAY, to: "2031-01-01" }), stands = said.findIndex((line) => line.startsWith("Late is standing on")); assert.ok(stands >= 0); assert.match(said[stands + 1], /^Late, on Mars, is a colony now/);
 });
 
 test("a district does a quarter more beside what it likes, beside Power and on the right ground, and double where the colony is for it; never less", () => {
@@ -61,6 +63,15 @@ test("a district does a quarter more beside what it likes, beside Power and on t
   for (const what of DISTRICT_KEYS) for (const at of freePlots(now, colony, DAY)) assert.ok(wouldDo(colony, at, what, DAY).does >= 1);
   assert.deepEqual(wouldDo(colony, 7, "homes", DAY).beside, besidePlot(7).includes(1) ? ["park"] : []);
   assert.deepEqual(Object.values(CALLINGS).filter((one) => !DISTRICT_KEYS.includes(one.what)), []);
+});
+
+test("what its districts do is the same on a day however many other days were asked for first, and as its people grow or it is given a calling", () => {
+  const { world: now, id } = settled({ plots: [...plots("homes", "park", "power"), { at: 3, what: "park", since: "2030-05-01", on: "2030-09-01" }, { at: 4, what: "lab", since: "2030-05-01", on: "2030-10-01", was: "farm" }], people: 2000 }), colony = colonyBy(now, id), all = (one, date) => DISTRICT_KEYS.map((what) => doesOf(one, what, date)), days = ["2030-08-31", "2030-09-01", "2030-09-30", "2030-10-01", "2031-01-01"];
+  // (A new list of the same plots is worked out from nothing.)
+  const fresh = (one) => ({ ...one, plots: [...one.plots] }), first = days.map((date) => all(fresh(colony), date));
+  assert.deepEqual([...days].reverse().map((date) => all(colony, date)).reverse(), first); assert.deepEqual(days.map((date) => all({ ...colony, people: 5e6 }, date)), first);
+  assert.deepEqual(first.map((row) => [row[DISTRICT_KEYS.indexOf("farm")] > 0, row[DISTRICT_KEYS.indexOf("lab")] > 0]), [[true, false], [true, false], [true, false], [false, true], [false, true]]);
+  const park = { ...colony, calling: "paradise" }; assert.deepEqual(all(park, days[1]), all(fresh(park), days[1])); assert.notDeepEqual(all(park, days[1]), first[1]); assert.deepEqual(all({ ...park, people: 900 }, days[1]), first[1]);
 });
 
 test("it is as large as its people make it, past the first seven plots only under Domes, and each stage's homes are enough to reach the next", () => {
@@ -82,11 +93,13 @@ test("what he can't pay for is not lost: it waits, nothing is taken, and it is b
   assert.ok(no.problem && no.world === poor);
   const waits = withDistrict(poor, HIM, { colony: id, at: 6, what: "park", wait: true }, when); assert.equal(fortuneOf(waits.world, HIM), 1e3); assert.deepEqual(colonyBy(waits.world, id).next, [{ at: 6, what: "park" }]);
   assert.deepEqual(colonyBy(withoutNext(waits.world, id, 6, when).world, id).next, []);
+  // (The money of the days before is his on that day, however long the skip.)
+  assert.deepEqual(run(waits.world, DAY, "2031-06-01", 9999).world.hisSpace, run(waits.world, DAY, "2031-06-01", 30).world.hisSpace);
   const later = colonyBy(run(waits.world, DAY, "2031-06-01", 30).world, id); assert.equal(later.next.length, 0); const built = later.plots.find((one) => one.at === 6); assert.equal(built.what, "park"); assert.ok(built.since.endsWith("-01") && built.since > DAY);
 });
 
 test("it is run only by somebody he knows, living and grown up, or by his robots", () => {
-  const people = [["p1", "Mia Reed"], ["p2", "Tom Hale", { status: "dead" }], ["p3", "Ivy Smith", { born: "2016-05-01" }], ["p4", "Max Smith"], ["p5", "Ada Smith"], ["p6", "Lily Smith"]].map(([id, name, more]) => ({ id, name, group: "circle", ...more })), household = { children: [{ name: "Max Smith", born: "2020-01-01" }, { name: "Ada Smith", born: "2005-01-01" }, { name: "Lily Smith" }] };
+  const people = [["p1", "Mia Reed"], ["p2", "Tom Hale", { status: "dead" }], ["p3", "Ivy Smith", { born: "2016-05-01" }], ["p4", "Max Smith"], ["p5", "Ada Smith"], ["p6", "Lily Smith"], ["p7", "Una Vance", { group: "people" }]].map(([id, name, more]) => ({ id, name, group: "circle", ...more })), household = { children: [{ name: "Max Smith", born: "2020-01-01" }, { name: "Ada Smith", born: "2005-01-01" }, { name: "Lily Smith" }] };
   const { world: now, id } = settled({}, { circle: { people }, household });
   assert.deepEqual(whoCanRun(now, DAY).map((one) => one.name), ["Ada Smith", "Mia Reed"]);
   for (const no of ["p2", "p3", "p4", "p6", "nobody"]) assert.ok(withRunner(now, id, no, when).problem, no);
@@ -131,4 +144,15 @@ test("with Colony Seeds a new colony begins as a town of a thousand, and with Ci
     const start = world({ techs: [...TECHS, name], bases: [base] }), fresh = withColony(start, { name: "New", place: "mars" }, DAY), grown = withCarried(start, "b", DAY);
     for (const { world: now, id } of [fresh, grown]) { const one = colonyBy(now, id); assert.equal(one.people, people); assert.equal(stageOf(one.people).key, stage); }
   }
+});
+
+test("what opens more ground: the next size that has more, and Domes, never an outpost", () => {
+  const at = (people, techs) => { const { world: now, id } = settled({ people }, { techs }), more = opensMore(now, colonyBy(now, id), DAY); return more && [more.stage?.key || "", more.domes]; };
+  assert.deepEqual(at(6, TECHS), ["town", true]); assert.deepEqual(at(150, DOMED), ["town", false]); assert.deepEqual(at(2000, TECHS), ["", true]); assert.deepEqual(at(2000, DOMED), ["city", false]); assert.equal(at(2e7, DOMED), null);
+});
+
+test("the first district on a base: the history says that one is begun, not what the base had already", () => {
+  const base = { id: "b", name: "Moon Base", place: "moon", site: "Shackleton Crater", left: "2029-12-01", since: "2029-12-04", people: 6, engine: "rocket", adds: [{ what: "works", count: 1, left: "2029-12-10", on: "2029-12-13" }, { what: "farm", count: 1, left: "2029-12-10", on: "2029-12-13" }] };
+  const before = world({ bases: [base] }), carried = withCarried(before, "b", DAY), { world: after } = withDistrict(carried.world, HIM, { colony: carried.id, at: 2, what: "homes" }, when);
+  assert.deepEqual(COLONIES.moved({ colonies: [] }, { ...ageOf(after), on: DAY }), ["Moon Base: a colony, on the Moon", "Moon Base: homes begun"]);
 });
