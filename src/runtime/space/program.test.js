@@ -7,7 +7,7 @@ import { personStatValue } from "../person.js";
 import { applyScienceOps } from "../science.js";
 import { techAtWork } from "../techAtWork.js";
 import { baseOn, normalizeSpace, satellitesOn } from "./atWork.js";
-import { craftOn, enginesOf, happened, lift, monthOn, needsFor, priceOf, settleSpace, sitesFor, spaceAYear, spaceMarkers, supplyOf, waysTo, wayOf, withAdded, withBase, withCraft, withHomeward, withSatellites, withSite, withSpaceBusiness, withStoryBase, withStoryJob } from "./program.js";
+import { craftOn, enginesOf, happened, lift, makes, monthOn, needsFor, priceOf, settleSpace, sitesFor, spaceAYear, spaceMarkers, supplyOf, two, waysTo, wayOf, withAdded, withBase, withCraft, withHomeward, withSatellites, withSite, withSpaceBusiness, withStoryBase, withStoryJob } from "./program.js";
 import { launchSaves } from "./launchSite.js";
 import { spaceChanged } from "./age/whatHappened.js";
 import { PLACE_KEYS, SPACE_TECHS } from "./places.js";
@@ -55,10 +55,12 @@ test("an old save, and one with only the story's own satellites, are as they wer
 
 test("his rockets leave from his own site, and a site of his own costs nothing more", () => {
   const his = world({ found: ["Rocketry"], markers: [{ id: "s", name: "Hackney Pad", kind: "launch site", ownerCode: HIM, lng: -0.05, lat: 51.55 }] });
-  assert.equal(wayOf(his), "own"); assert.match(withSatellites(his, HIM, {}, when).problem, /Choose where/);
+  assert.equal(wayOf(his), "own"); assert.match(withBase(world({ found: ["Rocketry", "Life Support"] }), HIM, { place: "moon" }, when).problem, /Choose where/);
+  // (A few satellites go up on somebody else's all the same, for what they did before he found it: and one alone goes on that even from a site of his own.)
+  const plain = priceOf.satellites(world(), 1, DAY); assert.equal(priceOf.satellites(his, 1, DAY), plain); assert.equal(fortuneOf(ok(withSatellites(his, HIM, {}, when)), HIM), 4e9 - plain);
   const [own, home] = sitesFor(his, HIM, "United Kingdom");
   assert.deepEqual([own.name, own.price, home.country], ["Hackney Pad", 0, "United Kingdom"]);
-  const placed = ok(withSite(his, HIM, own, when)), up = ok(withSatellites(placed, HIM, { many: 10 }, when));
+  const placed = ok(withSite(his, HIM, own, when)), up = ok(withSatellites(placed, HIM, { many: 10 }, when)); assert.equal(priceOf.satellites(placed, 1, DAY), plain); assert.ok(priceOf.satellites(placed, 10, DAY) < plain * 10);
   assert.equal(fortuneOf(placed, HIM), fortuneOf(his, HIM)); assert.deepEqual([up.strikes[0].from.lng, up.strikes[0].from.lat], [-0.05, 51.55]);
   assert.equal(fortuneOf(ok(withSite(his, HIM, home, when)), HIM), 4e9 - 3e6);
 });
@@ -145,5 +147,5 @@ test("his own land is a launch site, and the nearer the equator it is, the less 
   assert.deepEqual([0, 28.49, 45.96, 69.29, 85].map((lat) => launchSaves({ lat })), [0.25, 0.2, 0.13, 0, 0]);
   assert.deepEqual([launchSaves(null), launchSaves({ lat: -28.49 })], [0, 0.2]);
   const [north, south] = [costs(80), costs(0)]; assert.equal(south[1], north[1] * 0.75); assert.ok(south[0] < north[0]);
-  assert.deepEqual(costs(80), [priceOf.satellites({ ...his, hisSpace: undefined }, 10, DAY), lift({ ...his, hisSpace: undefined }, "mars", 3, DAY)], "no launch costs more than it did");
+  assert.deepEqual(costs(80), [two(4e6 * makes(his) + 4e6), lift({ ...his, hisSpace: undefined }, "mars", 3, DAY)], "no launch costs more than it did");
 });

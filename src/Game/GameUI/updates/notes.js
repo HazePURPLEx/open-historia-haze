@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // What a new game hid (docs/integration/found-at-once/).
+  {
+    id: "2026-12-found-at-once",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Easier to find",
+      items: [
+        "People has a new page, Make a scene. It opens the whole scene maker, and you don't have to be in a scene first.",
+        "You're the same man everywhere: your picture in Things, the scene maker and every scene show one face, in the clothes you have on. Clothes you pick in the scene maker stay until you change in Things.",
+        "The Net: your AIs run three systems by themselves, so you can break in from the first day, before you own a data centre.",
+        "Power, Votes and laws shows how much of the House is yours, and opens the House, Europe or your web.",
+        "The House and Europe can be looked at before anybody of yours sits there.",
+        "Fate: Rise to Power is in your list of scenarios. There's nothing to import.",
+      ],
+    }],
+  },
   // GameUI/you/StorySoFar.jsx, runtime/storySoFar.js (docs/integration/story-so-far/).
   {
     id: "2026-12-story-so-far",
@@ -84,7 +101,7 @@ const NEW_UPDATES = [
         lead: "Zoom from the ground of Mars to the whole galaxy, and stop anywhere on the way. It takes the place of the old Space screen and of the flat maps of the Moon and Mars.",
         sections: [
           { heading: "Get about", icon: "map", items: ["Press Space, or keep scrolling out from Political, and you rise off the Earth. Scroll back in to come home.", "Scroll in on a planet, a star or a region to go there, or press a level on the left."] },
-          { heading: "Look anywhere, today", icon: "eye", items: ["All of it is open from the first day, down to the ground of other worlds. Getting there is up to you.", "This update needs a new game."] },
+          { heading: "Look anywhere, today", icon: "eye", items: ["All of it is open from the first day, down to the ground of other worlds. Getting there is up to you.", "Running a country? You see the same map, with every country's bases on it.", "This update needs a new game."] },
           { heading: "One card beside it", icon: "book", items: ["The card on the right is about where you are: what you can do there, and the food, metal, fuel and power it makes and needs.", "What you need next tells you what is about to run out, or the next step.", "If the map runs slowly it draws a lighter picture by itself. You can choose that in the settings too, under Reduce motion."] },
         ],
         button: "Lift off",

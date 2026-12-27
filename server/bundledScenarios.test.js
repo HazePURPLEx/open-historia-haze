@@ -42,6 +42,24 @@ test("a first run adds it, selected, with its files put back; a restart does not
   assert.equal(store.calls.length, 1);
 });
 
+test("one the player had imported before the game shipped it is left alone where it is this version, and has the new one beside it where it isn't", async () => {
+  const seedRoot = temp(), dataDir = temp(), store = fakeStore(), first = fakeStore();
+  seedWith(seedRoot);
+  await seedBundledScenarios({ store: first, dataDir: temp(), seedRoot });
+  // (What an import adds of its own is no difference.)
+  store.library.set("fate", { ...first.library.get("fate"), data: { added: true } });
+  assert.deepEqual(await seedBundledScenarios({ store, dataDir, seedRoot }), []); assert.deepEqual([...store.library.keys()], ["fate"]);
+  seedWith(seedRoot, { subtitle: "newer" });
+  assert.deepEqual(await seedBundledScenarios({ store, dataDir, seedRoot }), ["kept your fate; added fate-latest"]);
+  const other = fakeStore(); other.library.set("fate", { ...first.library.get("fate"), scenario: { id: "fate", name: "Fate", subtitle: "older" } });
+  assert.deepEqual(await seedBundledScenarios({ store: other, dataDir: temp(), seedRoot }), ["kept your fate; added fate-latest"]);
+});
+
+test("Rise to Power ships as the file in scenarios/ has it", async () => {
+  const { default: JSZip } = await import("jszip"), zip = await JSZip.loadAsync(fs.readFileSync(new URL("../scenarios/Fate-Rise-to-Power-1.2-Scenario.zip", import.meta.url))), dir = path.join(BUNDLED_SEED_ROOT, "rise-to-power");
+  for (const [name, file] of Object.entries(zip.files)) if (!file.dir) assert.ok(fs.readFileSync(path.join(dir, name)).equals(await file.async("nodebuffer")), name);
+});
+
 test("a newer bundled copy updates the library's in place", async () => {
   const seedRoot = temp(), dataDir = temp(), store = fakeStore();
   seedWith(seedRoot);

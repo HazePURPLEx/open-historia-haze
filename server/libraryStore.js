@@ -1976,6 +1976,9 @@ const fileStamp = (targetPath) => {
 
 // What the library shows of a game's play: parsed only when one of its three
 // files changed since the last read (see the catalog cache above).
+// The kind of save this version makes. A new game is stamped with it, and a save without it is from before the update that needs a new game: the menu says
+// so and leaves the file alone (libraryBar.jsx). Raise it only for another update that older saves can't follow.
+const SAVE_KIND = 2;
 const readGameFigures = (gameId) => {
   const gamePath = getGameJsonPath(gameId, "game");
   const actionsPath = getGameJsonPath(gameId, "actions");
@@ -1989,6 +1992,7 @@ const readGameFigures = (gameId) => {
   const events = readJsonFile(eventsPath, []);
   const figures = {
     country: String(gameData?.country ?? "").trim(),
+    fromBefore: !(Number(gameData?.saveKind) >= SAVE_KIND),
     controlRevision: gameData?.playerControl?.revision??0,
     currentDate: String(gameData?.gameDate ?? "").trim(),
     eventCount: Array.isArray(events) ? events.length : 0,
@@ -2054,6 +2058,7 @@ const buildGameCatalog = () => {
       canDelete: true,
       country: figures.country,
       controlRevision: figures.controlRevision,
+      ...(figures.fromBefore ? { fromBefore: true } : {}),
        coverImageUrl: ownCoverImageUrl ?? scenario?.coverImageUrl ?? null,
        currentDate: figures.currentDate,
        eventCount: figures.eventCount,
@@ -2563,6 +2568,8 @@ const createGame = ({
       JSON_ASSET_DEFAULTS.game,
     );
   }
+
+  if (!cloning) mergeJsonAsset(getGameJsonPath(resolvedGameId, "game"), { saveKind: SAVE_KIND }, JSON_ASSET_DEFAULTS.game);
 
   // Seed copies (not deliberate game-to-game clones) cannot import a prior
   // fiscal settlement or start an activated ledger on a different date.

@@ -149,7 +149,7 @@ export const ScheduleTab = ({ game, locked }) => {
     <>
       <NativeReminders />
       {error && <div role="alert" style={{ color: "#f28b82", fontSize: "0.88rem", marginBottom: "0.5rem" }}>{error}</div>}
-      <div style={{ ...soft, marginBottom: "0.4rem" }}>The game runs your days: the Advisor and every time skip are told where you are, and each skip records the days it covers. Your nights are the ones agreed on the log in People.</div>
+      <div style={{ ...soft, marginBottom: "0.4rem" }}>The game runs your days: the Advisor and every time skip are told where you are, and each skip records the days it covers. Your nights are the ones agreed under Lust in People.</div>
 
       {schedule.clashes.length > 0 && (<>
         {heading("Last time skip, off the schedule")}
