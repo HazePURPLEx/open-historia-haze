@@ -13,9 +13,12 @@ const TALL = { her: 1.68, him: 1.8 }, UNIT = { her: .02864, him: .0312 }, CHIN =
 
 /** The file and its two pictures. */
 export const openHead = async (at, key, onBytes) => {
-  const picture = async (name, colour) => { const res = await fetch(`${at}${key}.${name}.webp`); if (!res.ok) throw new Error(`${key}.${name}: ${res.status}`); const blob = await res.blob(); onBytes?.(blob.size); const t = new Texture(await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" })); t.flipY = false; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; if (colour) t.colorSpace = SRGBColorSpace; t.needsUpdate = true; return t; };
+  const picture = async (name, colour) => { const res = await fetch(`${at}${key}.${name}.webp`); if (!res.ok) throw new Error(`${key}.${name}: ${res.status}`); const blob = await res.blob(); onBytes?.(blob.size); return pictured(blob, colour); };
   const [data, map, slopes] = await Promise.all([openPack(`${at}${key}.head.bin`, onBytes), picture("head-c", true), picture("head-n")]); return { data, map, slopes };
 };
+const pictured = async (from, colour) => { const t = new Texture(await createImageBitmap(from, { colorSpaceConversion: "none", premultiplyAlpha: "none" })); t.flipY = false; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; if (colour) t.colorSpace = SRGBColorSpace; t.needsUpdate = true; return t; };
+/** The same of a face put together (mixed.js). */
+export const headFrom = async ({ data, colour, slopes }) => ({ mixed: true, data, map: await pictured(colour, true), slopes: await pictured(slopes) });
 
 const SOFTLY = [-.020, -.012, -.004, .004, .012, .020];   // (metres above and below a corner of the neck: how it bends is the middle of how each of these would)
 
@@ -139,6 +142,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb,hairTone*.45,vUnder*.72);diffuseColor.rgb=
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness*texture2D(roughnessMap,vRoughnessMapUv).b,.66,max(lidOn,lash));roughnessFactor=mix(roughnessFactor,.72,vLow*.85);")
       .replace("#include <normal_fragment_maps>", "{vec2 q=(texture2D(normalMap,vNormalMapUv).xy*2.-1.)*(1.-lidOn);normal=normalize(tbn*vec3(q*normalScale,sqrt(max(.04,1.-dot(q,q)))));normal=normalize(mix(normal,normalize(vLid),even));}");
   }; m.customProgramCacheKey = () => "whole-head"; return m;
+};
+
+/** This head as a hat meets it (skullOf in wear.js), with the head's joint at `hd`: { pos, ids (its points above the neck), mouth }. A hat comes as far down as on our own faces: to a little over the brows, and to the tops of the ears; on hair of the head's own it sits level, above what is tied up behind. */
+export const hatOn = ({ pos, lies, unit }, [, hy, hz], bald = true) => {
+  const ids = [], over = lies.eye[1] + 1.6 * unit, top = lies.lobe[1] + (bald ? 1.95 : 2.75) * unit; let front = -9; for (let i = 0; i < pos.length; i += 3) { const y = pos[i + 1] - hy; if (y > .03) ids.push(i / 3); if (Math.abs(y - over) < .15 * unit && Math.abs(pos[i]) < .3 * unit) front = Math.max(front, pos[i + 2] - hz); }
+  return { pos, ids, mouth: { forehead: [0, over, front], earL: [lies.lobe[0], top, lies.lobe[2]], earR: [-lies.lobe[0], top, lies.lobe[2]] } };
 };
 
 /** An arctangent (of y over x, all the way round) good to a hundred thousandth, in a third of the time: enough to know which of `seat`'s places a point is in, but at the very edge of one. */

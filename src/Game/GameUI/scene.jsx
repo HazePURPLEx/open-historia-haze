@@ -28,6 +28,10 @@ import { useMade } from "../../runtime/makerKeep.js";
 import { drawable, hereNow, looksOf, madeFor, moveFor, movesFrom, ownPicture, playedBy, saidFor } from "../../runtime/sceneMoves.js";
 import { looksHere } from "../../runtime/figureMatch.js";
 import { paceOf } from "../../runtime/nightSums.js";
+import { askedNow, withFinishAt } from "../../runtime/nightCounts.js";
+import { lastForm } from "../../runtime/lust.js";
+import { hasYourStats } from "../../runtime/yourStats.js";
+import { FormPick } from "./night/FormPick.jsx";
 import { nightOf } from "../../runtime/sceneNight.js";
 import { pictureFor } from "../../runtime/smallScenes.js";
 import { HIM, contextChoices, driveOfScene, lastTimeOf, tiredWord, wantWord, youWantWord } from "../../runtime/sceneDrive.js";
@@ -83,7 +87,7 @@ const NOT_WHOLE = /^AI task "\w+" failed: \$/;
 // `onAddLike(name, act)`: "Add to what she likes" (her profile, at once).
 // `onRetry`: the move that could not be answered, sent again; `onStop`: the beat being written, stopped; `onAgain`: the
 // last beat written over from the same move; `onTakeBack`: the last beat taken back, with no request.
-export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", error = "", draft = null, onAddLike = null, onClose, player = "", onRetry = null, onStop = null, onAgain = null, onTakeBack = null }) => {
+export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", error = "", draft = null, onAddLike = null, onClose, player = "", onRetry = null, onStop = null, onAgain = null, onTakeBack = null, onPutRight = null }) => {
   // (Nor does it shut what is under the night while he is in it.)
   useEscape(() => {});
   const world = useRuntimeState("world", selectWorld), date = useRuntimeState("game", (game) => String(game?.gameDate ?? ""));
@@ -112,6 +116,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   const drive = React.useMemo(() => (alone ? driveOfScene(world, scene, { date }) : null), [world, scene, alone, date]);
   const last = React.useMemo(() => (alone ? lastTimeOf(world, alone, { date: scene.started || date, except: scene.id }) : null), [world, scene, alone, date]);
   const rest = React.useMemo(() => (busy || !scene?.beats?.length ? "" : restSaid(world, protection ? { ...scene, protection } : scene, { date })), [world, scene, protection, date, busy]);
+  const asked = React.useMemo(() => askedNow(scene), [scene]);
   if (!run) return null;
   // With the positions for as many women as are there (runtime/sceneLedger.js).
   const bedroom = bedroomForNight(normalizeBedroom(household?.bedroom), (run.with || []).length || sceneWomen(run).length || 1);
@@ -210,7 +215,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
           {cue && !waiting && !group && !edge ? <div className="oh-night-quiet"><button type="button" disabled={Boolean(busy)} onClick={() => send(cue.move, cue.pace ? { pace: paceOf(cue.pace) } : {})}>{cue.move}</button></div> : null}
         </section>
         <Controls night={night} part={part} how={how} set={(change) => setTouched((was) => ({ ...was, ...change }))} send={send} busy={busy} women={women} group={group} colourOf={colourOf} whom={herName} pickWhom={setPicked} finishes={finishes} asking={asking} setAsking={setAsking}
-          positions={positions} spotFound={spot.found} toPositions={() => positionsRef.current?.scrollIntoView({ behavior: reduceMotionEnabled() ? "auto" : "smooth", block: "start" })} choices={choices} drive={driveSaid} onEndNight={() => end(END_SCENE)} beats={run.beats.length} />
+          positions={positions} spotFound={spot.found} toPositions={() => positionsRef.current?.scrollIntoView({ behavior: reduceMotionEnabled() ? "auto" : "smooth", block: "start" })} choices={choices} drive={driveSaid} onEndNight={() => end(END_SCENE)} beats={run.beats.length} askWhere={asked && onPutRight ? (name) => onPutRight((now, h) => withFinishAt(now, h, asked.at, name)) : null} />
         {edge ? null : <Board positionsRef={positionsRef} bedroom={bedroom} household={household} run={run} beat={beat} busy={busy} waiting={waiting} group={group} women={women} herName={herName} pick={setPicked} colourOf={colourOf} how={how} send={send}
           moves={moves} showing={showing} play={play} make={() => setMaking(true)} gifts={giftsTonight(household, herName)} asks={asksTonight(normalizeForms(household?.forms), herName, { beats: [{ kept: run.kept }] })}
           voices={bedroom.voices.filter((voice) => voice.when === "sex" || voice.when === "woman")} withMirrors={mirrorMoves({ household }, (run.with || []).length ? run.with : [herName])} spot={spot}
@@ -231,7 +236,7 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, player = ""
   const [chosen, setChosen] = React.useState(() => (Array.isArray(initial.with) ? initial.with : []));
   const [other, setOther] = React.useState("");
   const [place, setPlace] = React.useState(initial.place || "");
-  const [opener, setOpener] = React.useState("");
+  const [opener, setOpener] = React.useState(""), [form, setForm] = React.useState(initial.form || "");
   // How they look, changed in the scene maker before the scene begins ("a option to use the editor to edit people before a scene", HazePURPLEx, 2026-12-25).
   const made = useMade("people"), [looking, setLooking] = React.useState(false), inGame = useRuntimeState("world", selectWorld), dayNow = useRuntimeState("game", (game) => String(game?.gameDate ?? ""));
   const known = [...new Set([...women, ...chosen])];
@@ -256,7 +261,7 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, player = ""
     <div className="oh-scene" role="dialog" aria-modal="true" aria-label="Start a scene" style={{ alignItems: "flex-start" }}>
       <style>{CSS}</style>
       <form className="oh-scene-card" style={{ maxHeight: "84vh", overflow: "auto", width: "min(560px, 100%)", padding: 18, display: "flex", flexDirection: "column", gap: 14, marginTop: "8vh" }}
-        onSubmit={(event) => { event.preventDefault(); if (ready) onStart({ with: everyone, place: place.trim(), plan: initial.plan || "", opener, ages: Object.fromEntries(gate.needsAge.map((name) => [name, ages[name]])) }); }}>
+        onSubmit={(event) => { event.preventDefault(); if (ready) onStart({ with: everyone, place: place.trim(), plan: initial.plan || "", opener, form, ages: Object.fromEntries(gate.needsAge.map((name) => [name, ages[name]])) }); }}>
         <h1 style={{ margin: 0, fontSize: 18, color: "#fff" }}>Start a scene</h1>
         <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <h2 className="oh-scene-h">Who with</h2>
@@ -282,6 +287,8 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, player = ""
           <h2 className="oh-scene-h">Where</h2>
           <input className="oh-scene-input" value={place} onChange={(event) => setPlace(event.target.value)} placeholder="Where the story is now, or somewhere else" aria-label="Where" />
         </section>
+        {hasYourStats(inGame) ? <section style={{ display: "flex", flexDirection: "column", gap: 8 }}><h2 className="oh-scene-h">Tonight you are</h2>
+          <div className="oh-scene-chips"><FormPick className="oh-scene-chip" value={form || lastForm(inGame)} set={setForm} /></div></section> : null}
         <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <h2 className="oh-scene-h">How it begins (or leave it to the story)</h2>
           <div className="oh-scene-chips">

@@ -8,7 +8,7 @@
 
 import { ageNumber, ageOn, normalizeBorn } from "./ages.js";
 import { findPerson, kinOf } from "./circle.js";
-import { adultByRecords, normalizeHousehold } from "./household.js";
+import { adultByRecords, inShape, normalizeHousehold } from "./household.js";
 import { keepsPerson } from "./person.js";
 import { robotNamed } from "./robotPeople.js";
 
@@ -77,7 +77,7 @@ export const sceneGate = (world, names, { date = "", ageOnly = false, family = !
   const him = bySaid(world?.character?.born, date);
   if (him === "under") return no("Scenes are for adults. Your character is under 18.");
   if (!him && keepsPerson(world)) return no("Scenes are for adults. Put your date of birth on the You screen first.");
-  const household = normalizeHousehold(world?.household);
+  const household = inShape(world?.household);
   const needsAge = [];
   for (const name of wanted) {
     const card = findPerson(world?.circle, name, { loose: false });

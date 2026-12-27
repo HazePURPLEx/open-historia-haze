@@ -8,6 +8,7 @@ import { rememberEncounter, privateContext } from "./privateContinuity.js";
 import { findPerson, withPerson } from "./circle.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
 import { herRecordBlock, normalizeHousehold, togetherWith, withSceneTrait } from "./household.js";
+import { wantsLine } from "./lust.js";
 import { diedOnHisCards, textThreadWith, withText } from "./phoneTexts.js";
 import { threadPromptLines } from "./rostraPeople.js";
 import { easeAfter } from "./sceneEase.js";
@@ -67,7 +68,7 @@ function partnerLines(world,name,card,date,him,cue) {
   const texts = threadPromptLines(thread, { player: him, most: TEXTS_TOLD });
   const deeds = (Array.isArray(card.deeds) ? card.deeds : []).slice(-6).map((deed) => `${deed.date ? `[${deed.date}] ` : ""}${clean(deed.text)}`);
   const nights = nightsRemembered(world?.sceneNights, name);
-  const record = herRecordBlock(world?.household, name, { date, leader: him, bedroom: false });
+  const record = herRecordBlock(world?.household, name, { date, leader: him, bedroom: false, wants: wantsLine(world, name, { date, leader: him }) });
   const profile = (world?.household?.profiles || []).find((entry) => clean(entry?.name).toLowerCase() === clean(name).toLowerCase());
   return [
     `## ${name}`,

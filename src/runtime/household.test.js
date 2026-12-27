@@ -686,7 +686,7 @@ test("a group table shows each woman her record without the Bedroom's rules, and
   assert.equal(herBedroomBlock(h, "Nobody"), "");
   const { readFileSync } = await import("node:fs");
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
-  assert.match(gameplay, /loose: isPersonContact\(bundle\.world, name\), bedroom: false \}\)/);
+  assert.match(gameplay, /loose: isPersonContact\(bundle\.world, name\), bedroom: false, wants: wantsLine\(/);
   assert.match(gameplay, /if \(!isSimulationBusy\(\)\) void noteHouseholdContact\(recipient\.name\);/);
   assert.match(gameplay, /if \(normalizeString\(playerMessage\) && !isSimulationBusy\(\)\) for \(const name of aiParticipants\) void noteHouseholdContact\(name\);/);
 });

@@ -116,7 +116,7 @@ export const underHat = (s, pos, ha, own, tail = false) => {
 
 // --- Belts ---------------------------------------------------------------------------------------------------------------------------------------------------------
 /** The top edge of trousers or a skirt, all the way round (its height at an angle), never below the cloth. */
-const edgeOf = (P, z0, n = 72) => {
+export const edgeOf = (P, z0, n = 72) => {
   let raw = Array(n).fill(-9); for (let i = 0; i < P.length; i += 3) { const a = (round(atan2(P[i], P[i + 2] - z0) / TAU * n) + n) % n; if (P[i + 1] > raw[a]) raw[a] = P[i + 1]; } const high = max(...raw), by = (q, i, d) => q[(i + d + n) % n]; raw = raw.map((v) => (v < high - .10 ? -9 : v)); for (let k = 0; k < n; k++) raw = raw.map((v, i) => (v > 0 ? v : max(by(raw, i, 1), by(raw, i, -1))));
   raw = raw.map((v, i) => max(v, by(raw, i, 1), by(raw, i, -1))); const even = (q, m) => { for (let k = 0; k < m; k++) q = q.map((v, i) => (v * 2 + by(q, i, 1) + by(q, i, -1)) / 4); return q; }; let top = even(raw, 24); for (let k = 0; k < 6; k++) { const up = even(raw.map((v, i) => max(0, v - top[i])), 12); top = top.map((v, i) => v + up[i]); }
   return (a) => { const x = ((a / TAU * n) % n + n) % n, i = Math.floor(x); return mix(top[i], top[(i + 1) % n], x - i); };
@@ -131,20 +131,27 @@ const tight = (P, z0, y, n = 64) => {
 const BELTS = { leather: [.034, .0030, .92], slim: [.017, .0024, .86], wide: [.054, .0030, 1] };
 /** Where a dress is narrowest. */
 const slimmest = (P, z0, low, high) => { let best = 9, y0 = low; for (let y = low; y < high; y += .01) { let r = 0, k = 0; for (let i = 0; i < P.length; i += 3) if (abs(P[i + 1] - y) < .008 && abs(P[i]) < .3) { r += hypot(P[i], P[i + 2] - z0); k++; } if (k > 8 && r / k < best) { best = r / k; y0 = y; } } return y0; };
-/** Drawn in by a belt (null if there was nothing to draw in): a top goes in to the trousers (or skirt, `P`) at their edge, a dress (no `P`) or a skirt (`skirt`) in under the belt round it, and both come out again softly. `pos` is changed in place; `skip` marks its sleeves. */
-export const gathered = (pos, P, at, key, skip, tri, skirt = false) => {
+/** Drawn in by a belt (null if there was nothing to draw in): a top goes in to the trousers (or skirt, `P`) at their edge, a dress (no `P`) or a skirt (`skirt`) in under the belt round it, and both come out again softly. `pos` is changed in place; `skip` marks its sleeves, and a tie. `even`: what is pressed in is evened out (not what was made to be tucked in: it has no more cloth there than goes in); "eased": only the way it went is. `deep`: how far inside the edge it lies; `fills`: and it comes out to there, too, where it was further in. */
+export const gathered = (pos, P, at, key, skip, tri, skirt = false, even = true, deep = .0045, fills = false) => {
   const z0 = at("spine04")[2] + .012, w = (BELTS[key] ?? BELTS.leather)[0], y0 = P || skirt ? undefined : slimmest(pos, z0, at("upperleg01.L")[1] + .10, at("spine02")[1] - .02), rim = skirt && edgeOf(pos, z0), edge = P ? edgeOf(P, z0) : skirt ? (a) => rim(a) + .0016 - w / 2 : () => y0, R = P ? tight(P, z0, (a) => edge(a) - .006) : null, A = P ? null : tight(pos, z0, (a) => edge(a) + w / 2 - .006), C = P ? null : tight(pos, z0, (a) => edge(a) - w / 2 + .006); if (P ? !R : !A || !C) return null; let any = false; const near = new Uint8Array(pos.length / 3), press = () => {
   for (let i = 0; i < pos.length / 3; i++) {
-    if (skip?.[i]) continue; const o = i * 3, x = pos[o], z = pos[o + 2] - z0, r = hypot(x, z); if (r > .4) continue; const a = atan2(x, z), up = pos[o + 1] - edge(a); if (up > .12 || up < -.12) continue; if (up > -.045 && up < .085) near[i] = 1; const past = P ? max(0, up) : max(0, abs(up) - w / 2 - .003), most = (P ? R(a) - .0045 : mix(C(a), A(a), clamp(up / w + .5)) - .0006) + past * (P ? .55 : .8) + 3.2 * past * past - (P ? .4 * max(0, -up) : 0);
+    if (skip?.[i]) continue; const o = i * 3, x = pos[o], z = pos[o + 2] - z0, r = hypot(x, z); if (r > .4) continue; const a = atan2(x, z), up = pos[o + 1] - edge(a); if (up > (fills ? .17 : .12) || up < -.12) continue; if (up > -.045 && up < (fills ? .13 : .085)) near[i] = 1; const past = P ? max(0, up) : max(0, abs(up) - w / 2 - .003), most = (P ? R(a) - deep : mix(C(a), A(a), clamp(up / w + .5)) - .0006) + past * (P ? .55 : .8) + 3.2 * past * past - (P ? .4 * max(0, -up) : 0);
     if (r > most) { pos[o] *= most / r; pos[o + 2] = z0 + z * most / r; any = true; }
-  } }; press(); if (!any) return null;
+    else if (fills && r > .04) { const to = r + min(.010, max(0, most - .002 - r)) * soft((.045 - up) / .035) * soft((up + .10) / .04); pos[o] *= to / r; pos[o + 2] = z0 + z * to / r; }
+  } }; const was = even === "eased" && pos.slice(); press(); if (!any) return null;
+  if (!even) return { y0, A, C };
+  if (was) {   // only how far each point went in is evened out, so that no fold ends in a sharp corner, and the weave and a button strip stay as they were
+    const by = new Float32Array(pos.length), sum = new Float32Array(pos.length), many = new Uint16Array(near.length), T = []; for (let i = 0; i < pos.length; i++) by[i] = pos[i] - was[i]; for (let t = 0; t < tri.length; t += 3) if ([0, 1, 2].some((e) => near[tri[t + e]])) T.push(tri[t], tri[t + 1], tri[t + 2]); const ids = [...new Set(T)].filter((i) => !skip?.[i]);
+    for (let k = 0; k < 10; k++) { for (const i of T) { many[i] = 0; sum[i * 3] = sum[i * 3 + 1] = sum[i * 3 + 2] = 0; } for (let t = 0; t < T.length; t++) { const p = T[t], q = T[t - t % 3 + (t + 1) % 3]; many[p]++; many[q]++; for (let c = 0; c < 3; c++) { sum[p * 3 + c] += by[q * 3 + c]; sum[q * 3 + c] += by[p * 3 + c]; } } for (const i of ids) for (let c = i * 3; c < i * 3 + 3; c++) by[c] += (sum[c] / many[i] - by[c]) * .6; }
+    for (const i of ids) for (let c = i * 3; c < i * 3 + 3; c++) pos[c] = was[c] + by[c]; press(); return { y0, A, C };
+  }
   // evened out there, as loose cloth pressed in falls over itself
   const T = []; for (let t = 0; t < tri.length; t += 3) if (near[tri[t]] || near[tri[t + 1]] || near[tri[t + 2]]) T.push(tri[t], tri[t + 1], tri[t + 2]); const S = new Float32Array(pos.length), many = new Uint16Array(near.length), ids = [...new Set(T)], ease = new Float32Array(near.length); for (const i of ids) if (near[i]) { const up = pos[i * 3 + 1] - edge(atan2(pos[i * 3], pos[i * 3 + 2] - z0)); ease[i] = P ? soft((.085 - up) / .05) : .5 * soft((w / 2 + .03 - abs(up)) / .02) * (skirt ? soft((w / 2 - .004 - up) / .01) : 1); }
   for (let k = 0; k < 12; k++) { for (const i of ids) { many[i] = 0; S[i * 3] = S[i * 3 + 1] = S[i * 3 + 2] = 0; } for (let t = 0; t < T.length; t += 3) for (let e = 0; e < 3; e++) { const p = T[t + e], q = T[t + (e + 1) % 3]; for (let c = 0; c < 3; c++) { S[p * 3 + c] += pos[q * 3 + c]; S[q * 3 + c] += pos[p * 3 + c]; } many[p]++; many[q]++; } for (const i of ids) if (ease[i]) for (let c = 0; c < 3; c++) pos[i * 3 + c] += (S[i * 3 + c] / many[i] - pos[i * 3 + c]) * .6 * ease[i]; }
   press(); return { y0, A, C };
 };
-/** Which triangles of a top (at rest) are well down inside the trousers it is tucked in to, all the way round. */
-export const tuckedAway = (P, V, I, trousers) => { const edge = edgeOf(trousers, 0), low = (v) => P[v * 3 + 1] < edge(atan2(P[v * 3], P[v * 3 + 2])) - .045; return Uint8Array.from({ length: I.length / 3 }, (_, t) => (low(V[I[t * 3]]) && low(V[I[t * 3 + 1]]) && low(V[I[t * 3 + 2]]) ? 1 : 0)); };
+/** Which triangles of a top (at rest) are well down inside the trousers it is tucked in to, all the way round: `deep` metres below their edge. */
+export const tuckedAway = (P, V, I, trousers, deep = .045) => { const edge = edgeOf(trousers, 0), low = (v) => P[v * 3 + 1] < edge(atan2(P[v * 3], P[v * 3 + 2])) - deep; return Uint8Array.from({ length: I.length / 3 }, (_, t) => (low(V[I[t * 3]]) && low(V[I[t * 3 + 1]]) && low(V[I[t * 3 + 2]]) ? 1 : 0)); };
 const belt = (key, b) => {
   const g = b.worn.bottom ?? b.worn.onepiece; if (!g) return []; const [w, thick, long] = BELTS[key] ?? BELTS.leather, P = g.pos, hips = b.at("upperleg01.L")[1], low = b.at("spine04")[1], dress = g === b.worn.onepiece, z0 = b.at("spine04")[2] + .012, m = new Make(), metal = new Make();
   // where it goes: the top of trousers or a skirt, all the way round; on a dress, where that is narrowest

@@ -12,7 +12,9 @@ import { useEscape } from "./useEscape.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { wasPlayedOut } from "./sceneOpen.js";
 import { NightEnding } from "./night/Ending.jsx";
-import { cardSaid } from "./night/nightView.js";
+import { NightCounts } from "./night/NightCounts.jsx";
+import { cardSaid, restSaid } from "./night/nightView.js";
+import { hasYourStats } from "../../runtime/yourStats.js";
 
 const LINGER = 4600;
 const CSS = `.oh-ending{position:fixed;inset:0;z-index:10050;background:#0b0908;color:#f0e6d6;font-family:Figtree,Inter,system-ui,sans-serif}
@@ -38,6 +40,16 @@ const Cells = ({ line, onClose }) => {
     <button type="button" className="oh-ending-skip" autoFocus onClick={() => shut.current()}>Skip</button></div>;
 };
 const selectWorld = (world) => world ?? null;
+// Before anything of it is filed: the night's counts, for him to put one right (night/NightCounts.jsx). The scene is on his world till he presses Done, so leaving here loses nothing.
+// `played`: he had the rest of it played out; `change(fn)`: the scene put right (AI/gameplay.js putNightRight); `onKeep(world)`: file it as it stands.
+export const SceneLook = ({ played = false, player = "", busy = false, error = "", change, onKeep }) => {
+  const world = useRuntimeState("world", selectWorld), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "")), country = useRuntimeState("game", (game) => String(game?.country ?? "")), scene = world?.scene, keep = React.useRef(null); keep.current = busy ? () => {} : () => onKeep(world);
+  useEscape(() => keep.current());
+  if (!scene?.with?.length) return null;
+  const names = { ...scene, with: scene.with.map((one) => one?.name || one) };
+  return createPortal(<NightEnding scene={names} night={null} ends={null} before={world} player={player || country} onClose={() => keep.current()}
+    counts={<><NightCounts scene={names} household={world.household} change={change} off={busy} forms={hasYourStats(world)} rest={played ? restSaid(world, scene, { date }) : ""} />{error ? <p role="alert" className="oh-night-note bad">{error}</p> : null}</>} />, document.body);
+};
 // `scene`: the night as it stood when he ended it (world.scene); `writing`: it is still being saved or written up; `text`: the write-up so far.
 export const SceneEnding = ({ scene, writing = false, text = "", player = "", onClose }) => {
   const world = useRuntimeState("world", selectWorld), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "")), country = useRuntimeState("game", (game) => String(game?.country ?? "")), shut = React.useRef(onClose); shut.current = onClose;

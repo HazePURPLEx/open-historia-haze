@@ -16,7 +16,8 @@ import { drugById } from "../drugs.js";
 import { areaById, CITIES, gangById } from "./areas.js";
 import { cityGround, gangsOf, payFor, withGangs } from "./ground.js";
 import { dealersBy } from "../moneyDoors.js";
-import { statsAtWork } from "../yourStats.js";
+import { hasYourStats, statsAtWork } from "../yourStats.js";
+import { formBonusOver } from "../lust.js";
 import { SHARES } from "./supplierList.js";
 import { supplyDays, supplyOf, suppliersKept, suppliersMoved, takenOver } from "./suppliers.js";
 
@@ -129,12 +130,13 @@ const PAID_AS = { dealer: "Dealers", racket: "Rackets", house: "The house" };
 export const settleTrade = (world, from, to) => {
   if (!world?.gangs || !isCanonicalGameDate(from) || !isCanonicalGameDate(to) || compareGameDates(to, from) <= 0) return { world, payments: [], left: [] };
   const sums = new Map(), runner = runnerIn(world), changed = supplyDays(world, from, to);
+  // (His dealers sell more in the week after a night of his as the Warlord, by the day: lust.js.)
   // (A dealer's month is cut at each day on which who supplies him changed.)
   const parts = earning(world).flatMap((one) => (one.drug ? [from, ...changed].map((day, n) => ({ ...one, month: dealerBrings(world, one.drug, one.area, day), since: one.since && compareGameDates(one.since, day) > 0 ? one.since : day, until: changed[n] })) : [one]));
   for (const one of parts) {
     const start = one.since && compareGameDates(one.since, from) > 0 ? one.since : from, end = one.until && compareGameDates(one.until, to) < 0 ? one.until : to;
     const to_ = runner(one.area), key = `${one.kind}|${to_}`;
-    sums.set(key, { text: PAID_AS[one.kind], to: to_, amount: (sums.get(key)?.amount || 0) + (one.month / MONTH) * Math.max(0, diffGameDays(start, end) || 0) });
+    sums.set(key, { text: PAID_AS[one.kind], to: to_, amount: (sums.get(key)?.amount || 0) + (one.month / MONTH) * Math.max(0, diffGameDays(start, end) || 0) * (one.kind === "dealer" && diffGameDays(start, end) > 0 && hasYourStats(world) ? 1 + formBonusOver(world, "warlord", start, end) : 1) });
   }
   const { women } = tradeOf(world), gone = women.filter((one) => one.until && compareGameDates(one.until, to) <= 0);
   return {

@@ -15,20 +15,21 @@ import { NIGHT_CSS } from "./nightStyles.js";
 import { STEPS, nightChanged } from "./nightView.js";
 
 // `scene`, `night`, `ends`, `before`: the night, how it left them, and his world, as they were when he ended it; `after`: his world now, or null until it is saved; `text`: the write-up;
+// `counts`: the night's counts to look over (NightCounts.jsx), before anything is filed: Done files it as it stands, and the page goes on from there;
 // `quiet`: something else is on top of it (the cells), so no picture is drawn.
-export const NightEnding = ({ scene, night, ends, before, player = "", after = null, text = "", writing = false, quiet = false, onClose }) => {
+export const NightEnding = ({ scene, night, ends, before, player = "", after = null, text = "", writing = false, quiet = false, counts = null, onClose }) => {
   const names = scene.with, first = names.map((name) => name.split(" ")[0]), title = first.length < 2 ? first.join("") : `${first.slice(0, -1).join(", ")} and ${first.at(-1)}`;
-  const rows = nightChanged(night, ends, { before, after, inches: normalizeBedroom(before?.household?.bedroom).inches }), made = useMade("people"), done = React.useRef(null);
+  const rows = counts ? [] : nightChanged(night, ends, { before, after, inches: normalizeBedroom(before?.household?.bedroom).inches }), made = useMade("people"), done = React.useRef(null);
   React.useEffect(() => { done.current?.focus({ preventScroll: true }); }, []);
   return <div className={`oh-night${reduceMotionEnabled() ? " still" : ""}`} role="dialog" aria-modal="true" aria-label="The end of the night"><style>{NIGHT_CSS}</style>
     <main className="oh-night-page">
       <Hero name={title} picture={quiet ? null : <SmallPicture picture={pictureFor({ step: "end", beats: scene.beats.length })} him={madeFor(made, player, "him") || looksHere(before, player, scene.started).him()} her={looksOf(made, names, null, agesIn(before, scene.started))[0] || null} />} />
       <div className="oh-night-line"><ol className="oh-night-steps" aria-label="How far the night has got">{STEPS.map(([key, label]) => <li key={key} className={key === "after" ? "on" : ""} aria-current={key === "after" ? "step" : undefined}>{label}</li>)}</ol>
-        <div className="oh-night-status" role="status">{writing ? "The night is being written up…" : "The night is written up"}</div></div>
+        <div className="oh-night-status" role="status">{counts ? "Look over tonight's counts, then press Done" : writing ? "The night is being written up…" : "The night is written up"}</div></div>
       <section aria-label="The scene"><Story beats={[...(scene.beats || []).map((beat) => beat.text), ...(text ? [text] : [])]} busy={writing && !text ? "end" : ""} waiting="The night is being written up…" opened /></section>
-      <section aria-label="What tonight changed"><h2 className="oh-night-lab" style={{ marginTop: 0 }}>What tonight changed</h2>
+      {counts ? <div>{counts}<div className="oh-night-big" style={{ gridTemplateColumns: "1fr" }}><button type="button" ref={done} className="on" onClick={onClose}>Done</button></div></div> : <section aria-label="What tonight changed"><h2 className="oh-night-lab" style={{ marginTop: 0 }}>What tonight changed</h2>
         <table><tbody>{rows.map(([what, said], at) => <tr key={at}>{what ? <><td>{what}</td><td>{said}</td></> : <td colSpan={2}>{said}</td>}</tr>)}</tbody></table>
         <div className="oh-night-big" style={{ gridTemplateColumns: "1fr" }}><button type="button" ref={done} className="on" onClick={onClose}>Done</button></div>
-        {writing ? <p className="oh-night-small">You can leave now: the write-up goes to the Advisor's chat when it's ready.</p> : null}</section>
+        {writing ? <p className="oh-night-small">You can leave now: the write-up goes to the Advisor's chat when it's ready.</p> : null}</section>}
     </main></div>;
 };

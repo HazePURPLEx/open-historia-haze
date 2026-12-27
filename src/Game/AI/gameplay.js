@@ -377,6 +377,7 @@ import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock } from "../../runtime/government.js";
 import { advisorHouseholdBlock, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keeperBlock, householdPeople, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { settleExpecting, withNightCame } from "../../runtime/expecting.js";
+import { wantsLine, withFormOnNight } from "../../runtime/lust.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -15250,7 +15251,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     first ? "" : herWebText(world, author, { date: normalizeString(bundle.game?.gameDate), list: "records" }),
     kept,
   ] : [];
-  const card = author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
+  const card = author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false, wants: wantsLine(world, author, { date: normalizeString(bundle.game?.gameDate), leader: him }) }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
   // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
   // (Its markers taken off, every section whole: runtime/ruleSections.js.)
   const rules = author ? rulesOfPerson(world, author, "The game's rules for you and his people (they hold over anything else):") : "";
@@ -15763,6 +15764,9 @@ export const cancelScene = async (expectedId = "") => {
 // The last beat taken back, with no request: the scene stands as it did before it.
 export const takeBackSceneBeat = async (expectedId = "") => editCurrentScene(expectedId,
   (latest, now) => now.beats.length > 1 ? withEncounterKept({ ...latest, scene: withoutLastBeat(now) }, withoutLastBeat(now), { date: now.started }) : null);
+// Something counted in it put right, with no request: `change(scene, household)` gives it as it was (runtime/nightCounts.js).
+export const putNightRight = async (expectedId, change) => editCurrentScene(expectedId,
+  (latest, now) => { const scene = normalizeScene(change(now, latest.household)); return scene ? withEncounterKept({ ...latest, scene }, scene, { date: now.started }) : null; });
 // The end of the scene: everything counted is saved the moment he ends it, its effects, its filing and its Undo together in one write, before anything is asked
 // of the AI. The write-up comes after and puts its words on the same night, the same record change and the same card (runtime/sceneWriteUp.js); where it
 // fails, or he has gone, the night stands as it was counted. The Advisor's summary is delivered from the durable pending completion. { completion } or null.
@@ -15845,7 +15849,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null, o
       if (happened) {
         // What the night leaves the two of them with (runtime/sceneNight.js), worked out from before any of it was filed; and on her own night in the log how
         // full of him it left her, and whether a child could come of it (runtime/expecting.js), for the morning after.
-        next = withNightCame({ ...next, sceneKeeps: nightKeeps(latest, scene, { date }).sceneKeeps }, scene, { ends });
+        next = withFormOnNight(withNightCame({ ...next, sceneKeeps: nightKeeps(latest, scene, { date }).sceneKeeps }, scene, { ends }), scene);
       }
       // Accepted beats already project this meeting into drive. Undo must
       // restore the history before this meeting, not its in-progress copy.
@@ -19485,7 +19489,7 @@ export const runChatActionBatch = async ({
       ...(keepsHousehold(bundle.world)
         ? [
           ...aiParticipants.map((name) => {
-            const record = herRecordBlock(bundle.world.household, name, { date: normalizeString(bundle.game?.gameDate), leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, name), bedroom: false });
+            const record = herRecordBlock(bundle.world.household, name, { date: normalizeString(bundle.game?.gameDate), leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, name), bedroom: false, wants: wantsLine(bundle.world, name, { date: normalizeString(bundle.game?.gameDate), leader: leaderOf(bundle.world, player) }) });
             return record ? `${record}\nOnly ${name} knows this: the others here do not, and never speak of it unless she tells them.` : "";
           }),
           (() => {
