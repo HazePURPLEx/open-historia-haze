@@ -149,5 +149,5 @@ export const withRecap = (schedule, recap) => {
 // The recap of the period from `from` to `to`, else null.
 export const recapFor = (schedule, from, to) => normalizeSchedule(schedule).recaps.find((row) => row.from === from && row.to === to) || null;
 
-// The card's title: "Your day", "Your week", "Your fortnight", "Your month", else "Your N days".
-export const recapTitle = (days) => (days <= 1 ? "Your day" : days < 6 ? `Your ${days} days` : days <= 8 ? "Your week" : days <= 16 ? "Your fortnight" : days <= 35 ? "Your month" : `Your ${days} days`);
+// The card's title: "Your day", "Your week", "Your fortnight", "Your month", "Your year", else "Your N days".
+export const recapTitle = (days) => (days <= 1 ? "Your day" : days < 6 ? `Your ${days} days` : days <= 8 ? "Your week" : days <= 16 ? "Your fortnight" : days <= 35 ? "Your month" : days >= 364 && days <= 367 ? "Your year" : `Your ${days} days`);

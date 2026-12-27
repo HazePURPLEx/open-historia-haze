@@ -42,6 +42,9 @@ export const goBack = () => {
 export const standAt = (spot) => set(spot, state.now?.screen === spot.screen ? state.behind : []);
 // Another page of the same window, chosen from its menu: what he came through inside it is behind him no more.
 export const afresh = (screen) => { let behind = state.behind; while (behind.length && behind.at(-1).screen === screen) behind = behind.slice(0, -1); set(state.now, behind); };
+// An app of his phone he opened himself: he has gone somewhere else, and there is nothing to go back to. ("‹ Harriet Penrose" stood over every
+// app after hers: BUGS.md B-555.)
+export const onHisOwn = () => set(state.now, []);
 // The panel that is open now (main.jsx), none for the map: another than where he is was opened by him, and none, shut by him. (It is told for them
 // all, those that don't stand on the window too, and a window that makes way for a page of its own, the unit designer, isn't left.)
 const PANELS = Object.freeze({ history: "events", social: "phone" });
