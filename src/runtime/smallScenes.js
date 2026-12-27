@@ -17,7 +17,10 @@ const GENERAL = Object.freeze(["facing", "brow", "over", "fingers", "tight", "na
 const seedOf = (text) => [...text].reduce((sum, letter) => (Math.imul(sum, 31) + letter.codePointAt(0)) >>> 0, 7);
 // position: the one that is set now; asked: what he has just pressed, before it is answered (or done so far, oldest first); step: how far the night has
 // got; practices: the Bedroom's; beats: how many exchanges. The peak and afterwards have their own, whatever the position.
-export const pictureFor = ({ step = "mood", position = "", asked = [], practices = [], beats = 0 } = {}) => {
+// (A night that ended before the bed ends in the room they were in: a bed nobody went to stood empty there, B-557. `reached`: the step it ended at.)
+const PARTED = Object.freeze({ mood: "sofa", close: "hug" });
+export const pictureFor = ({ step = "mood", position = "", asked = [], practices = [], beats = 0, reached = "" } = {}) => {
+  if (step === "end" && Object.hasOwn(PARTED, reached)) return PARTED[reached];
   const at = PICTURES_AT[step] || PICTURES_AT.mood, usual = at[Math.max(0, beats - 1) % at.length]; if (["after", "end", "peak"].includes(step)) return usual;
   const names = new Set(list(practices).filter((practice) => !practice?.finish).map((practice) => fold(practice?.name))), pressed = list(asked).map((move) => fold(clean(move).split(": ")[0].replace(/\s*\([^()]*$/, ""))), chosen = [fold(position), ...pressed].filter((move) => names.has(move)).at(-1);
   return chosen ? PICTURE_OF[chosen] || GENERAL[seedOf(chosen) % GENERAL.length] : usual;
