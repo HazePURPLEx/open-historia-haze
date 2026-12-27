@@ -2,13 +2,20 @@
 // As docs/integration/space-age/tree.json has them (a test holds the two together). Six lines, ten levels; `needs`: what is found first; `gives`: what
 // he gets by it, as he reads it; `moves`: the sum it moves, for whoever builds that; `opens`: it opens a new layer, or speeds everything up.
 // Its names are never sent to an AI, but for the nine that were on his Science tree before it (places.js SPACE_TECHS).
-const tech = (line, level, name, needs, gives, moves, opens = false) => Object.freeze({ name, line, level, needs: Object.freeze(needs), gives, moves, ...(opens ? { opens } : {}) });
-export const LINES = Object.freeze(["Engines", "Ships", "Living", "Worlds", "Industry", "Stars"]);
+import { RESEARCH } from "./dials.js";
+import { EARTH_LINES, FURTHER_LINES, MORE } from "./techsMore.js";
+
+const tech = (line, level, name, needs, gives, moves, opens = false) => Object.freeze({ name, line, level, side: "space", needs: Object.freeze(needs), gives, moves, ...(opens ? { opens } : {}) });
+export const FIRST_LINES = Object.freeze(["Engines", "Ships", "Living", "Worlds", "Industry", "Stars"]);
+export const SPACE_LINES = Object.freeze([...FIRST_LINES, ...FURTHER_LINES]);
+export const LINES = Object.freeze([...SPACE_LINES, ...EARTH_LINES]);
+export { EARTH_LINES } from "./techsMore.js";
 // How long one of each level takes at plain pace and standard funding, in days: set for how fast he really is (check_tree.py).
 export const DAYS = Object.freeze([225, 450, 750, 1200, 1650, 2250, 3000, 3500, 4125, 4750]);
 // What one of each level costs a year at standard funding while it is under way, in pounds.
 export const COSTS = Object.freeze([4e6, 8e6, 1.6e7, 4e7, 1e8, 2.5e8, 6e8, 1.5e9, 4e9, 1e10]);
-export const TREE = Object.freeze([
+// The 65 there were at first, which the plan holds; and with them all that came after (techsMore.js).
+export const FIRST = Object.freeze([
   tech("Engines", 1, "Rocketry", [], "Your own rockets, from your own launch site.", "now"),
   tech("Engines", 2, "Reusable Rockets", ["Rocketry"], "Rockets that land and fly again: a launch costs a quarter, and others pay to ride on yours.", "now"),
   tech("Engines", 2, "Ion Engine", ["Small Satellites"], "Craft with nobody aboard can leave any day, and reach the far planets years sooner.", "now"),
@@ -75,8 +82,26 @@ export const TREE = Object.freeze([
   tech("Stars", 10, "The Far Door", ["Star Gates", "Warp Three", "Star Harvest"], "The end of the tree. A wormhole to any star in the galaxy, with nothing at the other end.", "gates", true),
   tech("Stars", 10, "A Thousand Doors", ["The Far Door", "Seed Ships"], "Doors that open doors. A region passes it on within three months, to six at once.", "galaxy", true),
 ]);
+export const TREE = Object.freeze([...FIRST, ...MORE]);
+export const sideOf = (line) => (EARTH_LINES.includes(line) ? "earth" : "space");
+const inLine = Object.fromEntries(LINES.map((line) => [line, Object.freeze(TREE.filter((one) => one.line === line))]));
+export const techsOf = (line) => inLine[line] || [];
+
+// --- The steps that go on for ever ---------------------------------------------------------------------------------------------------------------
+// Once a line has nothing left to find it goes on by steps, "Engines, step 1" and so on: each is a technology like another, but that they are kept as a
+// count (knows.js) and that there is no last one.
+export const stepName = (line, step) => `${line}, step ${step}`;
+const stepsMade = new Map(), STEP = /^(.+), step ([1-9]\d{0,3})$/;
+const stepNamed = (said) => {
+  const [, start, number] = STEP.exec(said) || [], line = start && LINES.find((one) => one.toLowerCase() === start); if (!line) return null;
+  const name = stepName(line, number); if (!stepsMade.has(name)) stepsMade.set(name, Object.freeze({ name, line, step: Number(number), level: Math.max(...techsOf(line).map((one) => one.level)), side: sideOf(line), needs: Object.freeze(techsOf(line).map((one) => one.name)), gives: "", moves: RESEARCH.steps[line].does }));
+  return stepsMade.get(name);
+};
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const BY_NAME = new Map(TREE.map((one) => [fold(one.name), one]));
-export const techNamed = (name) => BY_NAME.get(fold(name)) || null;
+export const techNamed = (name) => { const said = fold(name); return BY_NAME.get(said) || stepNamed(said); };
+// How many days it takes at plain pace with standard money, and what it costs a year: by its level, on Earth and in space; and a step by its line's last.
+export const daysOf = (tech) => (tech.side === "earth" ? RESEARCH.earthDays : DAYS)[tech.level - 1] * (tech.step ? RESEARCH.stepLonger ** tech.step : 1);
+export const costsOf = (tech) => (tech.side === "earth" ? RESEARCH.earthCosts : COSTS)[tech.level - 1];
 // Everything one of them rests on, itself left out.
 export const needsOf = (name, seen = new Set()) => { for (const need of techNamed(name)?.needs || []) if (!seen.has(need)) { seen.add(need); needsOf(need, seen); } return seen; };
