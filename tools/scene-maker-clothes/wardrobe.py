@@ -89,6 +89,16 @@ def let_swing(who,more=.16,stiff=.5,grav=.00010,steps=300,iters=40,skin=.007,noi
         for n,q in(('L',1),('R',-1)): a=s.arm[n]; m=(t>0)&(X[:,0]*q>0); ax[m]=np.where((t[m]<1)[:,None],a[1]-a[0],a[2]-a[1])
         Y=drop(who,X,F_,(w*0,w,ax),stiff=stiff,grav=grav,steps=steps,iters=iters,skin=skin,pin=(t<=.02)&(y>y0-.006),noise=noise,seed=seed,wide=wide,g=b); return soften(Y,F_,3)
     return go
+def let_hang(who,more=.10,long=0.,stiff=.5,grav=.00010,steps=300,iters=40,skin=.005,noise=.003,seed=5,wide=100,cuff=0.,from_=(.05,.16)):
+    """`drape` for wide trousers: the legs let fall as cloth from the seat, with more cloth round each than its shape has. long: and down it, which sinks towards the shoe. cuff: how high a hem is that keeps its shape. from_: how far under the waist (y0) the extra cloth begins, and is all there"""
+    def go(s,X,F_,b,y0):
+        y=X[:,1]; on=ease01(y0-from_[0],y0-from_[1],y); ax=np.tile([0.,1.,0.],(len(X),1)); low=s.crotch-.03
+        for n,q in(('L',1),('R',-1)): a=s.leg[n]; m=(y<s.crotch)&(X[:,0]*q>0); ax[m]=np.where((y[m]>a[1][1])[:,None],a[0]-a[1],a[1]-a[2])
+        pin=y>y0-from_[0]
+        if cuff: pin|=cKDTree(np.concatenate([X[l] for l in loops(F_) if X[l,1].mean()<s.crotch])).query(X)[0]<cuff
+        Y=drop(who,X,F_,(on*long,on*more,ax),stiff=stiff,grav=grav,steps=steps,iters=iters,skin=skin,pin=pin,noise=noise,seed=seed,wide=wide,g=b); m=y<low; q=np.sign(X[:,0]); Y[m,0]=q[m]*np.maximum(Y[m,0]*q[m],np.minimum(X[m,0]*q[m],.003))   # (neither leg's cloth goes into the other's)
+        return soften(Y,F_,3)
+    return go
 def tee(who):
     f=who=='her'
     def sew(s,w): w.seams(); w.hem('hem',.022,rows=2,light=-.05); w.hem('cuff',.02,rows=2,light=-.05); w.rib('neck',.018 if f else .02); return w.done()
@@ -128,13 +138,13 @@ def leg_folds(s,V,wy,crotch=.0028,knee=.0030,ankle=.0050,side=.0020,seat=.0025,s
         if ankle: L+=[([Q(-80,ay+.105),Q(-15,ay+.052),Q(62,ay+.066)],ankle,.011),([Q(-20,ay+.108),Q(38,ay+.092),Q(110,ay+.150)],ankle*.8,.013),([Q(130,ay+.040),Q(180,ay+.080),Q(226,ay+.120)],ankle*.55,.014)]
         m=V[:,0]*sg>0; d+=np.where(m,lines(U,L,.005,seed+q)+lines(U+[2*np.pi*r,0],L,.005,seed+q),0)
     return d*ease01(wy-.05,wy-.11,y)*np.where(y>cy,ease01(0,.03,np.abs(V[:,0])),1)
-def lower(who,key,ease,hip_ease,sig,slope,end,waist,extra,skin=.004,sew=None,fabric='cotton',target=9000,meta=None,pinw=.035,blend=.025,soft=1,cuffy=None,dip=.012,parts=None,slot='bottom',leg=None,snug=False,old=None,up_=.034,**kw):
+def lower(who,key,ease,hip_ease,sig,slope,end,waist,extra,skin=.004,sew=None,fabric='cotton',target=9000,meta=None,pinw=.035,blend=.025,soft=1,cuffy=None,dip=.012,parts=None,slot='bottom',leg=None,snug=False,old=None,up_=.034,drape=None,**kw):
     """leg: half of how wide a leg is at the knee and at the hem. old: made to fall instead (the underwear's shorts), with these numbers for cloth.drop"""
     s=fit(who); g=s.legsfield(ease,sig,slope,hip_ease,blend,None,leg); wy=waist(s); up_=0 if snug else up_; az=s.leg['L'][2][2]; cuts=[waistline(s,wy,dip),(lambda P:P[:,1]-cuffy(s,P)-up_*sm(az-.050,az+.078,P[:,2])) if cuffy else (lambda P:leg_cut(s,P,end))]
     V,F_=cutout(s,g,cuts); lz=lambda P:P[:,2]-np.interp(P[:,1],[s.leg['L'][2][1],s.leg['L'][1][1],s.crotch,s.waisty+.1],[s.leg['L'][2][2]-.012,s.leg['L'][1][2]-.012,s.leg['L'][0][2]-.018,s.leg['L'][0][2]-.005])
     V,F_,(le,fr)=smooth_labels(V,F_,[lambda P:P[:,0],lz]); lab=le*1+fr*2; V0_=V.copy()
     if old: X=soften(evenloop(drop(who,V,F_,extra(s,V),skin=skin,pin=V[:,1]>wy-pinw-dip,**old),F_,26),F_,soft)
-    else: X=evenloop(settle(V,F_,extra(s,V,wy),np.where(s.Y<.13,.09,s.f['all']),skin),F_,10)
+    else: b=np.where(s.Y<.13,.09,s.f['all']); X=settle(V,F_,extra(s,V,wy),b,skin); X=evenloop(drape(s,X,F_,b,wy) if drape else X,F_,10)
     return finish(who,key,X,F_,lab,flat_from=V0_,target=target,fabric=fabric,shade=(lambda c:sew(s,Sew(c,X,F_,leg_loops(s)),wy)) if sew else None,meta=dict(slot=slot,**(meta or {})),extra_parts=parts(s,X,F_,wy) if parts else (),**kw)
 def jeans(who):
     f=who=='her'
