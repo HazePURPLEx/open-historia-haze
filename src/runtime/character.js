@@ -85,7 +85,8 @@ const same = (a, b) => Boolean(fold(a)) && fold(a) === fold(b);
 const list = (value) => (Array.isArray(value) ? value : []);
 const dateOf = (value) => { const said = oneLine(value, 20); return isGameDate(said) ? normalizeGameDate(said) : ""; };
 const yes = (value) => value === true || /^(y|yes|true|1|secret|wearing|on)$/i.test(oneLine(value, 10));
-const cents = (value) => Math.round(value * 100) / 100;
+// (Past £90 trillion a number can't hold its pence any more: whole pounds from there, HazePURPLEx's space age.)
+const cents = (value) => (Math.abs(value) >= 9e13 ? Math.round(value) : Math.round(value * 100) / 100);
 
 // "$250,000", "1.2m", "3 bn", "€40k", "12,5" → a number; NaN when there is none. As the Advisor also writes them
 // (review, 2026-12-10: "40m a year", "$2.5M/yr", "750,000 USD", "about 3m" and "2.5 million dollars" read as nothing,
