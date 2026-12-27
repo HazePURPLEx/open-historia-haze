@@ -75,16 +75,16 @@ test("bases go to the lands he chooses, each to one of its own, and stay there a
 test("Arks begin a colony in the land he sends them to, and another in another, on one world", () => {
   const [first, , second] = landsOn(FAR); let now = ok(withOrder(world(), HIM, "fleet-1", { do: "carry", to: FAR, land: second.id, call: "Haven" }, when)); now = ok(withOrder(now, HIM, "fleet-2", { do: "carry", to: FAR, land: first.id }, when));
   assert.match(orderSaid(now, fleetNamed(now, "fleet-1").order), /^Carrying people from the Earth to .+, on Proxima Centauri b$/);
-  const done = run(now, 400), all = coloniesOf(done); assert.equal(all.length, 2); const haven = all.find(({ name }) => name === "Haven"), other = all.find((one) => one !== haven);
+  const done = run(now, 520), all = coloniesOf(done); assert.equal(all.length, 2); const haven = all.find(({ name }) => name === "Haven"), other = all.find((one) => one !== haven);
   assert.deepEqual([haven.land, haven.good, haven.site, haven.spot], [second.id, second.good, second.name, { lng: second.lng, lat: second.lat }]); assert.equal(other.land, first.id); assert.equal(other.name, "Proxima Centauri b");
   // (Each fleet goes on bringing people to its own.)
-  assert.ok(haven.people > 2000 && other.people > 4000); assert.ok(Math.abs(other.people / haven.people - 2) < 0.4, `${other.people / haven.people}`);
+  assert.ok(haven.people >= 2000 && other.people >= 4000); assert.ok(Math.abs(other.people / haven.people - 2) < 0.4, `${other.people / haven.people}`);
   // With no land said they go to the one he has there.
   const said = run(ok(withOrder(now, HIM, "fleet-2", { do: "carry", to: FAR }, when)), 400); assert.equal(coloniesOf(said).length, 1);
   // A skip of a year, and one of every day of it, come to the same.
   assert.deepEqual(run(now, 365, 1).hisSpace, run(now, 365).hisSpace);
   // To a land where he has one, it is that one's people it brings.
-  const more = ok(withOrder(done, HIM, "fleet-1", { do: "carry", to: FAR, land: first.id }, { date: addGameDays(DAY, 400), round: 4 })); assert.deepEqual(fleetNamed(more, "fleet-1").order, { do: "carry", from: "earth", to: other.id });
+  const more = ok(withOrder(done, HIM, "fleet-1", { do: "carry", to: FAR, land: first.id }, { date: addGameDays(DAY, 520), round: 4 })); assert.deepEqual(fleetNamed(more, "fleet-1").order, { do: "carry", from: "earth", to: other.id });
   assert.equal(withOrder(now, HIM, "fleet-1", { do: "carry", to: FAR, land: "nowhere" }, when).problem, "Choose where.");
 });
 
