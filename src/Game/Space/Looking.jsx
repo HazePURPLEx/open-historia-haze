@@ -25,7 +25,7 @@ export function Looking({ at, world, when, go }) {
   if (place === "orbit") return <Earth world={world} />;
   if (place) return <World key={place} {...{ place, spot, world, when, go }} />;
   if (level === 3) return <Stars go={go} />;
-  return star === "sun" ? <Sun world={world} go={go} /> : <Star star={star} go={go} />;
+  return star === "sun" ? <Sun when={when} world={world} go={go} /> : <Star star={star} go={go} />;
 }
 
 function Galaxy({ go }) {
@@ -64,8 +64,8 @@ function Star({ star, go }) {
 }
 
 // Everybody's bases, a world at a time.
-function Sun({ world, go }) {
-  const orbit = roundEarth(world).length, rows = GROUNDS.flatMap((place) => othersOn(world, place).map((one) => ({ ...one, place })));
+function Sun({ world, when, go }) {
+  const orbit = roundEarth(world).length, rows = GROUNDS.flatMap((place) => othersOn(world, place, when.date).map((one) => ({ ...one, place })));
   return <>
     <article>
       <small>Who is out there</small>
@@ -87,7 +87,7 @@ function Earth({ world }) {
 }
 
 function World({ place, spot, world, when, go }) {
-  const { date } = when, here = PLACES[place], it = placeAt(place), land = spot && landAt(place, spot), theirs = othersOn(world, place);
+  const { date } = when, here = PLACES[place], it = placeAt(place), land = spot && landAt(place, spot), theirs = othersOn(world, place, date);
   if (land) return <>
     <LandHead {...{ place, land, world, date, go }} />
     {theirs.filter((one) => one.land === spot).map((one) => <Theirs key={one.id} one={one} />)}

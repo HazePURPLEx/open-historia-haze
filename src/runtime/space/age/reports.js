@@ -20,6 +20,7 @@ import { ageOf } from "./record.js";
 import { GOODS_SAID, monthsSaid, runsShort } from "./runsShort.js";
 import { coloniesOf, STAGES, stageOf } from "./standing.js";
 import { isFar, regionOfStar, starNamed, starOf } from "./stars.js";
+import { leftWith } from "./theirs.js";
 
 const count = (value) => Math.round(value).toLocaleString("en-GB"), number = (many, one, more) => (many === 1 ? `one ${one}` : `${count(many)} ${more}`);
 const an = (word) => `${/^[aeiou]/i.test(word) ? "an" : "a"} ${word.toLowerCase()}`;
@@ -32,10 +33,12 @@ const goTo = (key) => (regionIn(key) ? { region: regionIn(key) } : starNamed(key
 // All that is his at each key on a day: { homes, bases, people, worlds: [place] }.
 const standing = (world, date) => {
   const all = new Map(), at = (key) => { if (!all.has(key)) all.set(key, { homes: [], bases: [], people: 0 }); return all.get(key); };
-  for (const one of coloniesOf(world, date)) { const own = at(reportKey(one.place)); own.homes.push(one); own.people += one.people; }
+  for (const one of coloniesOf(world, date)) if (!leftWith(world, one.id)) { const own = at(reportKey(one.place)); own.homes.push(one); own.people += one.people; }
   for (const one of normalizeSpace(world?.hisSpace).bases) if (one.since <= date && !(one.closed && one.closed <= date) && !one.colony) { const own = at(reportKey(one.place)); own.bases.push(one); own.people += one.people || 0; }
   return all;
 };
+// Who has left him since: colonies by name, or the whole region (theirs.js).
+const goneSince = (before, after, date, key) => (leftWith(after, key) ? (leftWith(before, key) ? [] : [""]) : coloniesOf(after, date).filter((one) => reportKey(one.place) === key && leftWith(after, one.id) && !leftWith(before, one.id)).map(({ name }) => name));
 const greenest = (world, places, date) => Math.max(0, ...places.map((place) => WORLD_STAGES.indexOf(stageOfWorld(barsOf(world, place, date)))));
 const GREENER = Object.freeze({ thin: "has air you can almost breathe", rain: "has rain now", green: "is green now", earth: "is a second Earth now" });
 
@@ -44,6 +47,7 @@ const HEADS = [
   ({ now }) => (now.homes.some((one) => one.hungry > PEOPLE_DIALS.dies) ? { says: "reports a famine: people are dying of hunger", bad: true } : null),
   ({ now, short }) => { const food = short.find(({ line, out }) => out && line === "people"); return food ? { says: now.homes.some((one) => one.hungry > PEOPLE_DIALS.leaves) ? "reports a food shortage, and people are leaving" : "reports a food shortage", bad: true } : null; },
   ({ short }) => { const out = short.filter((one) => one.out); return out.length ? { says: `reports a shortage of ${out.map(({ line }) => GOODS_SAID[line]).join(" and ")}`, bad: true } : null; },
+  ({ gone }) => (gone.length ? { says: gone[0] ? `reports that ${some(gone)} ${gone.length === 1 ? "has left you and rules itself" : "have left you and rule themselves"} now` : "has left you and rules itself now", bad: true } : null),
   ({ short }) => (short.length ? { says: `reports ${GOODS_SAID[short[0].line]} for only ${monthsSaid(short[0].months)}`, bad: true } : null),
   ({ was, now, key, greener }) => (greener && !regionIn(key) ? { says: starNamed(key) ? `has a world that ${GREENER[greener]}` : GREENER[greener], good: Boolean(was || now) } : null),
   ({ was, now }) => { const big = biggest(now.homes), had = biggest(was?.homes || []); return big > had && now.homes.length && big > 0 ? { says: now.homes.length > 1 ? `has ${an(STAGES[big].name)} now` : `is ${an(STAGES[big].name)} now` } : null; },
@@ -80,7 +84,7 @@ export const reportsOf = (before, after, { from = "", to = "", ofAge = [] } = {}
   const rows = [...new Set([...has.keys(), ...had.keys(), ...regions.keys(), ...finds.keys(), ...visited, ...gates, ...worlds.keys()])].map((key) => {
     const was = had.get(key) || null, now = has.get(key) || { homes: [], bases: [], people: 0 }, places = worlds.get(key) || [], green = places.length ? greenest(after, places, to) : 0;
     const here = {
-      key, was, now, by: senderOf(after, key), short: short.filter((one) => now.homes.some(({ place }) => one.stars.includes(starAt(place)))), greener: green > (places.length ? greenest(before, places, from) : 0) ? WORLD_STAGES[green].key : "",
+      key, was, now, gone: goneSince(before, after, to, key), by: senderOf(after, key), short: short.filter((one) => now.homes.some(({ place }) => one.stars.includes(starAt(place)))), greener: green > (places.length ? greenest(before, places, from) : 0) ? WORLD_STAGES[green].key : "",
       share: regions.get(key) || 0, had: wereRegions.get(key) || 0, gate: gates.includes(key), seen: visited.includes(key), found: finds.get(key) || "",
       dark: now.homes.some((one) => stageOf(one.people) !== STAGES[0] && powerOf(after, one, to) < 0.9), built: now.homes.reduce((sum, one) => sum + one.plots.filter(({ on }) => within(on)).length, 0),
     };

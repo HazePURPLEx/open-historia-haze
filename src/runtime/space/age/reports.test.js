@@ -58,6 +58,12 @@ test("a report says who governs the place, where somebody does", () => {
   assert.match(reportsOf(before, after, { from: DAY, to: "2061-01-01" })[0].more, /^From Jane Vale\. 1,400 people/);
   const ai = world([colony("a", "Ares", FAR, 1400)], { posts: { "s:tau-ceti": { run: "robots", since: DAY } } }); assert.match(reportsOf(world([]), ai, { from: DAY, to: "2061-01-01" })[0].more, /^From the AI that governs it\./);
 });
+test("a colony that has left him says so once, and is nobody's to report on, or to stop for, after that", () => {
+  const faction = (left) => ({ factions: [{ id: "f1", kind: "city", name: "Ares", since: "2055-01-01", of: ["a"], mood: 5, has: [], no: [], ...(left ? { left } : {}) }], goods: { "tau-ceti": { people: 1, short: { people: 90 } } } });
+  const homes = [colony("a", "Ares", FAR, 5000), colony("b", "Bree", "mars", 400)], before = world(homes, faction("")), after = world(homes, faction("2060-06-01")), [first] = reportsOf(before, after, { from: DAY, to: "2061-01-01" });
+  assert.equal(first.says, "reports that Ares has left you and rules itself now"); assert.equal(first.bad, true); assert.equal(runsShort(after, "2061-01-01").length, 0);
+  assert.equal(reportsOf(after, after, { from: "2061-01-01", to: "2062-01-01" }).some(({ key }) => key === "tau-ceti"), false);
+});
 test("whoever runs a place may write its report, and the card shows them all, a line each", () => {
   const before = world([colony("a", "Ares", "mars", 900)]), after = world([colony("a", "Ares", "mars", 1400)]), voice = (_world, key) => (key === "mars" ? { says: "reports that you should see this", more: "Two new farms.", bad: false } : null);
   voices.push(voice);

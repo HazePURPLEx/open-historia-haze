@@ -23,7 +23,7 @@ export const MODES = Object.freeze([
 ].map(Object.freeze));
 // `likes`: the districts they build more of. `calling`: what they say a town is for.
 export const GOALS = Object.freeze([
-  { key: "", name: "Whatever it needs most", likes: [], calling: "" },
+  { key: "", name: "What it needs most", likes: [], calling: "" },
   { key: "people", name: "More people", likes: ["homes", "farm", "park"], calling: "farm" },
   { key: "building", name: "More metal", likes: ["mine"], calling: "factory" },
   { key: "ships", name: "More fuel", likes: ["water"], calling: "trade" },

@@ -5,11 +5,12 @@ import { AWAY, PEOPLE_DIALS } from "./dials.js";
 import { lastsOn, starAt } from "./economy.js";
 import { ageOf } from "./record.js";
 import { starNamed } from "./stars.js";
+import { leftWith } from "./theirs.js";
 
 export const GOODS_SAID = Object.freeze({ people: "food", building: "metal", ships: "fuel", energy: "power" });
 // [{ key, store, stars, line, months, cover, out, dying }], the worst first. `out`: there isn't enough already; else it lasts `months` more. `dying`: so long without food
 // that people die of it.
-const starving = (world, stars) => ageOf(world).colonies.some((one) => one.hungry > PEOPLE_DIALS.dies && stars.includes(starAt(one.place)));
+const starving = (world, stars) => ageOf(world).colonies.some((one) => one.hungry > PEOPLE_DIALS.dies && !leftWith(world, one.id) && stars.includes(starAt(one.place)));
 export const runsShort = (world, date) => lastsOn(world, date).map((one) => ({ ...one, out: one.cover < 0.95 })).filter(({ out, months }) => out || months <= AWAY.warns)
   .map((one) => ({ ...one, dying: one.line === "people" && one.out && starving(world, one.stars) })).map((one) => ({ ...one, key: `${one.store}:${one.line}:${one.dying ? "dying" : one.out ? "out" : "soon"}` })).sort((a, b) => Number(b.out) - Number(a.out) || Number(b.line === "people") - Number(a.line === "people") || a.cover - b.cover || a.months - b.months);
 export const monthsSaid = (months) => (months < 1 ? "less than a month" : Math.floor(months) === 1 ? "one month" : `${Math.floor(months)} months`);
