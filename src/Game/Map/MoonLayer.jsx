@@ -13,13 +13,16 @@ import { interceptBodyClick } from "../Selection/Regions";
 import { createOwnerRgbResolver, ownerDisplayCss } from "./ownerColors.js";
 import { useWorldState } from "./useWorldState.js";
 import { openSpace } from "../Space/openSpace.js";
-import { HIS_SPACE, useHisSpaceMarkers } from "../Space/useHisSpace.js";
+import { HIS_SPACE, useHisSpaceMarkers, useVaultOn } from "../Space/useHisSpace.js";
 import { MOON_BASE_LAYER_ID, UNOWNED, moonBaseFeatures, moonClaimFeatures } from "./moonFeatures.js";
+
+const VAULT_LAYER_ID = "his-vault-door";
 
 const MoonLayer = ({ body = "moon" }) => {
   const { current: map } = useMap();
   const { markers: built, polityOverrides } = useWorldState();
   const own = useHisSpaceMarkers();
+  const vault = useVaultOn(body);
   const markers = useMemo(() => (own.length ? [...(built ?? []), ...own] : built), [built, own]);
   const [colorMap, setColorMap] = useState({});
   useEffect(() => {
@@ -32,6 +35,7 @@ const MoonLayer = ({ body = "moon" }) => {
     return (owner) => ownerDisplayCss(resolve, owner, UNOWNED);
   }, [colorMap, polityOverrides]);
   const data = useMemo(() => moonBaseFeatures(markers, colourOf, body), [markers, colourOf, body]);
+  const door = useMemo(() => ({ type: "FeatureCollection", features: vault ? [{ type: "Feature", properties: { name: "The Vault" }, geometry: { type: "Point", coordinates: [vault.lng, vault.lat] } }] : [] }), [vault]);
   // Each base's claim round it, and where two powers' claims overlap (moonFeatures.js).
   const claims = useMemo(() => moonClaimFeatures(markers, colourOf, body), [markers, colourOf, body]);
 
@@ -43,6 +47,7 @@ const MoonLayer = ({ body = "moon" }) => {
     // where on this body it landed.
     const click = (event) => {
       if (interceptBodyClick({ lngLat: event.lngLat, body })) return;
+      if (instance.getLayer(VAULT_LAYER_ID) && instance.queryRenderedFeatures(event.point, { layers: [VAULT_LAYER_ID] })[0]) { openSpace({ place: body }); return; }
       const hit = instance.getLayer(MOON_BASE_LAYER_ID)
         ? instance.queryRenderedFeatures(event.point, { layers: [MOON_BASE_LAYER_ID] })[0]
         : null;
@@ -55,12 +60,10 @@ const MoonLayer = ({ body = "moon" }) => {
     const enter = () => { instance.getCanvas().style.cursor = "pointer"; };
     const leave = () => { instance.getCanvas().style.cursor = ""; };
     instance.on("click", click);
-    instance.on("mouseenter", MOON_BASE_LAYER_ID, enter);
-    instance.on("mouseleave", MOON_BASE_LAYER_ID, leave);
+    for (const layer of [MOON_BASE_LAYER_ID, VAULT_LAYER_ID]) { instance.on("mouseenter", layer, enter); instance.on("mouseleave", layer, leave); }
     return () => {
       instance.off("click", click);
-      instance.off("mouseenter", MOON_BASE_LAYER_ID, enter);
-      instance.off("mouseleave", MOON_BASE_LAYER_ID, leave);
+      for (const layer of [MOON_BASE_LAYER_ID, VAULT_LAYER_ID]) { instance.off("mouseenter", layer, enter); instance.off("mouseleave", layer, leave); }
     };
   }, [map, body]);
 
@@ -128,6 +131,32 @@ const MoonLayer = ({ body = "moon" }) => {
           "text-halo-color": "rgba(5, 8, 12, 0.9)",
           "text-halo-width": 1.6,
         }}
+      />
+    </Source>
+    {/* The Vault: a gold ring round a dark door, for him alone (Space/VaultCard.jsx). */}
+    <Source id="his-vault" type="geojson" data={door}>
+      <Layer
+        id={VAULT_LAYER_ID}
+        type="circle"
+        paint={{
+          "circle-color": "#14171a",
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 4.5, 6, 8],
+          "circle-stroke-color": "#d6a54b",
+          "circle-stroke-width": 2.6,
+        }}
+      />
+      <Layer
+        id="his-vault-name"
+        type="symbol"
+        layout={{
+          "text-field": ["get", "name"],
+          "text-font": ["Open Sans Semibold", "Arial Unicode MS Bold"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 1, 11, 6, 14],
+          "text-anchor": "left",
+          "text-offset": [0.9, 0],
+          "text-allow-overlap": true,
+        }}
+        paint={{ "text-color": "#f0cd8b", "text-halo-color": "rgba(5, 8, 12, 0.9)", "text-halo-width": 1.6 }}
       />
     </Source>
     </>

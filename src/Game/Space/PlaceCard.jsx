@@ -8,6 +8,8 @@ import { PLACES } from "../../runtime/space/places.js";
 import { showsGreen } from "../../runtime/space/age/green.js";
 import { craftOn, happened, needsFor, priceOf, siteOf, waysTo, withCraft } from "../../runtime/space/program.js";
 import { BasesHere, NewBase } from "./Bases.jsx";
+import { VaultCard } from "./VaultCard.jsx";
+import { vaultOf } from "../../runtime/space/age/vault.js";
 import { GoYourself, WhereYouAre } from "./Him.jsx";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { ageOf } from "../../runtime/space/age/record.js";
@@ -22,6 +24,7 @@ export function PlaceCard({ place, pick, world, player, when, said, onPlan, plan
       {["moon", "mars"].includes(place) && <button type="button" className="oh-win-quiet" onClick={() => { setMapBody(place); close(); }}>See the ground there</button>}</article>
     {craft.length > 0 && <article><small>Your ships</small>{craft.map((one) => <React.Fragment key={one.id}><button type="button" className="oh-win-row" aria-expanded={open === one.id} onClick={() => setOpen(open === one.id ? "" : one.id)}><span data-no-translate="">{one.name}</span><em>{{ waiting: "Waiting to leave", going: "On its way", there: "There", coming: "Coming home" }[craftOn(one, date).state]}</em></button>{open === one.id && <Trip world={world} id={one.id} date={date} said={said} when={when} />}</React.Fragment>)}</article>}
     {worldOf(world, ageOf(world).him?.at, date) === place && <WhereYouAre world={world} when={when} said={said} />}
+    {vaultOf(world)?.place === place && <VaultCard world={world} when={when} said={said} />}
     <GoYourself key={`you:${place}`} place={place} world={world} when={when} said={said} />
     <Go key={`go:${place}`} place={place} world={world} player={player} when={when} said={said} onPlan={onPlan} plan={plan} onTree={onTree} />
     <BasesHere place={place} world={world} player={player} when={when} said={said} onColony={onColony} />
