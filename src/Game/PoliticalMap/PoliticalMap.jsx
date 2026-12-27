@@ -6,7 +6,7 @@
 // It reads the world and changes nothing in it, and asks the AI for nothing.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getActiveWorldDirection } from "../../runtime/gameFeatures.js";
-import { getMapSettingValue, MAP_SETTING_KEYS, reduceMotionEnabled } from "../../runtime/mapSettings.js";
+import { getMapSettingValue, MAP_SETTING_KEYS, reduceMotionEnabled, useMapSettingValue } from "../../runtime/mapSettings.js";
 import { markFlatMapDrawn } from "../../runtime/mapReadiness.js";
 import { polityDisplayName, ensurePolityNames, subscribePolityNames } from "../../runtime/polityNames.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
@@ -58,7 +58,6 @@ import { RobotsHere } from "./RobotsHere.jsx";
 import { SpendHere } from "./SpendHere.jsx";
 import { BackHere } from "../Space/Backing.jsx";
 import { LaunchHere } from "./LaunchHere.jsx";
-import { MAP_SETTING_KEYS, useMapSettingValue } from "../../runtime/mapSettings.js";
 import { ForSpace } from "./ForSpace.jsx";
 import { FromAbove } from "./FromAbove.jsx";
 import { FleetsOver } from "../Space/FleetsOver.jsx";
@@ -94,7 +93,7 @@ const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Numb
 // of Political's buttons; what he had open on Political is as he left it when he goes back, and the other way about.
 export function PoliticalMap({ shapes, game = "", net = false, covered = false, drawer = 0, events = false }) {
   const world = useRuntimeState("world", (value) => value), phone = useIsMobile(), onBar = useMemo(() => usesPhoneForChats(world), [world]);
-  const onAtlas = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world";
+  const isAtlas = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world";
   const canvas = useRef(null), men = useRef(null), sky = useRef(null), over = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null), bar = useRef(null), zoom = useRef(null);
   // Where he left it (whereLeft.js): what is open, and what the map shows.
   const [open, setOpen] = useState(() => { const { land, pick, layer } = readLeft(game); return { land, pick, layer }; });
@@ -419,7 +418,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
           {watching.counted.map((vote) => <button key={vote.id} type="button" className="oh-flat-watch" onClick={() => showVote(vote)}><span>Watch the count</span>: <span data-no-translate>{vote.name}</span></button>)}
         </>}
       {/* (A country he has open says for itself on its card what Political is for.) */}
-      {!watch && !(net ? into : land && !onAtlas) && world && date && <ForSpace world={world} map={net ? "net" : onAtlas ? "atlas" : "political"} player={player} date={date} />}
+      {!watch && !(net ? into : land && !isAtlas) && world && date && <ForSpace world={world} map={net ? "net" : isAtlas ? "atlas" : "political"} player={player} date={date} />}
     </div>
     <div className="oh-flat-zoom" ref={zoom}>
       <button type="button" aria-label="Zoom in" onClick={() => map.current?.zoomBy(1.5)}>+</button>
