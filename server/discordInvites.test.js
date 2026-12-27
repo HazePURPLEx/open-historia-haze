@@ -13,7 +13,6 @@ import test from "node:test";
 import {
   JOIN_SECRET_PATTERN,
   OP_FRAME,
-  PRESENCE_BUTTON,
   activityFor,
   createDiscordPresence,
   createFrameReader,
@@ -72,7 +71,7 @@ test("Discord is shown a party and a join secret, and no button beside them", ()
   assert.equal(activityFor(normalizePresence({ scene: "menu", party: { token: TOKEN, players: 1, seats: 8 } })).details, "In a shared game's lobby");
   // A game played alone keeps its button and has no secret.
   const alone = activityFor(normalizePresence(game));
-  assert.deepEqual(alone.buttons, [PRESENCE_BUTTON]);
+  assert.equal(alone.buttons, undefined);
   assert.equal("secrets" in alone, false);
 });
 
@@ -132,17 +131,12 @@ test("old joins and requests are let go", async () => {
   presence.stop();
 });
 
-test("the routes, the popups, the party and Discord's launch are wired", () => {
+test("the routes, the party and Discord's launch are wired", () => {
   const server = read("./server.js");
   assert.match(server, /app\.get\("\/api\/presence\/inbox", \(req, res\) => \{\s+if \(!isLoopbackAddress\(req\.socket\?\.remoteAddress\)\)/);
   assert.match(server, /app\.post\("\/api\/presence\/answer", jsonParser, \(req, res\) => \{\s+if \(!isLoopbackAddress/);
-  const ui = read("../src/multiplayer/ui/DiscordInvites.jsx");
-  assert.match(ui, /await joinSharedGame\(\{ token: invite\.token, name: cleanPlayerName\(name\) \}\);\s+setInvite\(null\);\s+enterActiveGameFromOutside\(\);/);
-  assert.match(ui, /setDiscordParty\(available \? party : null\);/);
-  assert.match(ui, /if \(stopped \|\| !presenceAllowed\(\)\) return;/);
-  assert.match(ui, /A friend invited you to a shared game/);
-  assert.match(ui, /asks to join your shared game/);
-  assert.match(read("../src/App.jsx"), /<SharedGameOverlay \/>\s+<DiscordInvites \/>/);
+  // The page asks for none of it: the game is played alone (docs/integration/fate-name/).
+  assert.doesNotMatch(read("../src/App.jsx"), /multiplayer\//);
   assert.match(read("../src/runtime/discordPresence.js"), /const body = JSON\.stringify\(withParty\(presence, currentParty\)\);/);
   const main = read("../electron/main.cjs");
   const { DISCORD_APPLICATION_ID: serverId } = { DISCORD_APPLICATION_ID: read("./discordPresence.js").match(/DISCORD_APPLICATION_ID = "(\d+)"/)[1] };

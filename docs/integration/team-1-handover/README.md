@@ -38,6 +38,7 @@ To see whether a commit is in the test version:
 | Report a Bug opens a filled-in report on our own GitHub | `80805a138`, in the tip of this branch | With Alpha | [bug reports](../bug-reports/README.md) |
 | The update check: a version is no longer missed, the button answers truly | `02faacbd8`, in the tip of this branch | With Alpha | [update check](../update-check/README.md) |
 | Words on a card that say under 18 always count (B-590) | `c89a24469` | With Alpha | [ages and marks](../ages-and-marks/report.md), at the end |
+| The game is called Fate on screen, Lobbies is out, a shorter bar inside a game | `18baad8e2`, in the tip of this branch | With Alpha | [the name Fate](../fate-name/README.md) |
 | The night's bugs, clothes and hair (26 to 27 December) | in `be65550c5` | In | [bugs](../bug-groups/), [looks](../looks-130/) |
 
 **`de6eda3b8` must be joined with a normal merge, not squashed:** the Community page's list names a commit inside it.

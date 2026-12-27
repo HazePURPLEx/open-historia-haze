@@ -19,7 +19,13 @@
 // player another's address, but that is not a secret kept from them: an offer
 // carries its sender's addresses and is sealed with a key the invite token
 // alone derives, so a changed game that holds the token could read every
-// joiner's. The host's and the joiner's screens say so (ui/LobbiesTab.jsx).
+// joiner's.
+//
+// Nothing in the game opens any of this now: playing with others was taken out
+// (HazePURPLEx, 2026-12-27; docs/integration/fate-name/). What is left is what
+// the single-player game's own modules import (client/sharedGameBridge.js,
+// host/projection.js and more), which answers "not in a shared game", and the
+// layers behind it.
 
 export { createHostSession } from "./session/host.js";
 export { createClientSession } from "./session/client.js";

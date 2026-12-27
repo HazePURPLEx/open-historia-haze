@@ -19,8 +19,9 @@ test("the test app is an application of its own, beside the client", () => {
   assert.notEqual(value("productName"), build.productName);
   assert.match(value("productName"), /^[-_+0-9a-zA-Z .]+$/, "not usable as the install folder's name");
   assert.equal(channel.match(/TEST_APP_NAME = "([^"]+)"/)[1], value("productName"));
-  assert.equal(value("shortcutName"), value("productName"));
-  assert.equal(value("uninstallDisplayName"), value("productName"));
+  // What the player reads, and no name anything is looked up by.
+  assert.equal(value("shortcutName"), "Fate Test");
+  assert.equal(value("uninstallDisplayName"), "Fate Test");
   // Named before its data folder is asked for, or it would open the client's saves.
   assert.ok(bootstrap.indexOf('=== "test") app.setName(TEST_APP_NAME)') > 0);
   assert.ok(bootstrap.indexOf('=== "test") app.setName(TEST_APP_NAME)') < bootstrap.indexOf('app.getPath("userData")'));

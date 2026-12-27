@@ -13,6 +13,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP } from "../../../runtime/mobileUi.js";
 import { UPDATES } from "./businessNotice.js";
+import { withoutTakenOut } from "./takenOut.js";
 import { NOTICE_Z, formatUpdateDate, noticeDate, useStill, motion } from "./updateKit.jsx";
 import { UpdateNotice, chromeOf } from "./UpdateNotice.jsx";
 
@@ -20,6 +21,7 @@ const INK = "#f4f4f5";
 const SOFT = "rgba(244,244,245,0.66)";
 const FAINT = "rgba(244,244,245,0.42)";
 const LINE = "rgba(255,255,255,0.12)";
+const HISTORY = withoutTakenOut(UPDATES);
 // The month an update falls in, as the timeline heads it: "October 2026" (in the player's language).
 const monthOf = (date) => formatUpdateDate(String(date || "").slice(0, 7), { month: "long", year: "numeric" });
 
@@ -92,7 +94,7 @@ const UpdateCard = ({ update, onView, delay }) => {
 };
 
 // The timeline, over the main menu. `onClose` takes it away.
-export const UpdateHistory = ({ onClose, updates = UPDATES }) => {
+export const UpdateHistory = ({ onClose, updates = HISTORY }) => {
   const still = useStill();
   const [viewing, setViewing] = useState(null);
   const viewingRef = useRef(null);
@@ -130,7 +132,7 @@ export const UpdateHistory = ({ onClose, updates = UPDATES }) => {
           <img alt="" src="/logo.png" style={{ height: "2.2rem", width: "2.2rem" }} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: "1.05rem", fontWeight: 850 }}>Update history</div>
-            <div style={{ color: FAINT, fontSize: "0.74rem" }}>Every update to Open Historia, newest first.</div>
+            <div style={{ color: FAINT, fontSize: "0.74rem" }}>Every update to Fate, newest first.</div>
           </div>
           <button
             aria-label="Close"
