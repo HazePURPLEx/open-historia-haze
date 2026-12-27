@@ -188,6 +188,17 @@ Branch `check/lust` `f25a64e50` (built by the thread "Rework the Lust stats", de
 | **155** | 16, The Vault on the Moon, opened by the Vault Ring | 141, 148 | IN THE TEST VERSION, `51ec0bc5c` |
 | **156** | 17, Nova Prime, a lush paradise and empty | 149, 155 | IN THE TEST VERSION, `a6d49651d` |
 
+### 157 to 162. Space without an end · STARTED 27 Dec 14:20 (his yes, 14:05). Led by Claude G. **Read [the page of it](https://github.com/HazePURPLEx/open-historia-haze/blob/space/age/docs/integration/space-age/next/README.md).** Test version only.
+
+| | Job | After | State |
+|---|---|---|---|
+| **157** | 1, The slower pace and the harder galaxy | none | STARTED, `space/next-1` |
+| **158** | 2, The space skip: the Earth stops while he works up there | none | STARTED, `space/next-2` |
+| **159** | 3, More research, on Earth and in space | none | STARTED, `space/next-3` |
+| **160** | 4, Factions in space | reads 159 | STARTED, `space/next-4` |
+| **161** | 5, Wonders in every region, and the galaxy beyond ours | 157 | after 157, `space/next-5` |
+| **162** | 6, Playing it for a century | 157 to 160 | TO DO, `space/next-6` |
+
 ### 18. The next step of the criminal path: suppliers · JOINED, all three parts, 26 Dec 22:13, `427e0ae7d`
 Alpha, 26 Dec: dealers, rackets and the girls ARE built (`turf/trade.js`, 25 Dec) and in the client; this entry was out of date. Where the drugs come from is the suppliers (`docs/integration/suppliers/README.md`): his yes to building them 20:42, to the size of the AI text 21:39.
 
