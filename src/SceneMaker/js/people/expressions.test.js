@@ -17,6 +17,9 @@ test("a smile is in the cheeks and the eyes too, and an old scene that only know
 test("every face there is to choose is there, says something of its own, and eases into the next", () => {
   const seen = new Set(); for (const { key } of FACES) { assert.ok(LOOKS_LIKE[key], key); const s = JSON.stringify(at(key)); assert.ok(!seen.has(s), key); seen.add(s); } let was = at("sad", null, 0, "laugh"); for (let u = 0; u <= 1; u += .02) { const now = at("sad", null, u, "laugh"); for (const k in now) assert.ok(Math.abs(now[k] - was[k]) < .035, k); was = now; } const end = at("laugh"); for (const k in end) assert.ok(Math.abs(end[k] - was[k]) < .05, k);
 });
+test("eyes turn in to what is near, and not while they are shut in a kiss", () => {
+  const pair = (lipGap) => ({ ...PAIR, eyes: [[.2, .1, 2], [0, 0]], lipGap }), kiss = LIVE({ kiss: { w: 1, style: "slow", str: .5, beat: .5, lick: 0 } }); const now = faceInto({}, "calm", "calm", 0, 1, 1, pair(9), 0, null), then = faceInto({}, "calm", "calm", 0, 1, 1, pair(0), 0, kiss); assert.deepEqual([now.lookX, now.lookY, now.lookIn], [.2, .1, 2]); assert.deepEqual([then.lookX, then.lookY, then.lookIn], [0, 0, 0]); assert.equal(faceInto({}, "calm", "calm", 0, 1, 1, pair(9), 1, null).lookIn, 0);
+});
 test("talking: the mouth opens for a vowel, rounds for one and spreads for another, and shuts between", () => {
   const oh = at("calm", LIVE({ talk: 1, jaw: .4, vowel: 0 })), ee = at("calm", LIVE({ talk: 1, jaw: .4, vowel: 1 })), m = at("calm", LIVE({ talk: 1, jaw: .4, vowel: .2, lipsShut: 1 })), f = at("calm", LIVE({ talk: 1, jaw: .4, vowel: .9, lipsShut: 1 })); assert.ok(oh.round > .3 && oh.wide === 0 && ee.wide > .3 && ee.round === 0); assert.ok(oh.open > .15 && m.open < .05 && m.press > .4 && f.tuck > .5 && f.press === 0);
   const quiet = at("warm", LIVE({})), plain = at("warm"); assert.deepEqual(quiet, plain);
