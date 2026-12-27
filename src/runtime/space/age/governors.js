@@ -188,7 +188,7 @@ export const withWish = (world, player, one, yes, when) => {
 // --- A present ------------------------------------------------------------------------------------------------------------------------------------------------
 // Whoever governs a sector and hears nothing from him for years turns to those they govern (factions.js). A visit, a yes to what they ask and a present are all that takes.
 /** What one costs: { costs, from } where he can give another only from a day on; null where nobody but an AI governs it. */
-export const presentFor = (world, key, date) => { const { run, gift = "" } = postOf(world, key); return !run || run === "robots" || rankOf(key) !== "sector" || !hasPost(world, key, date) ? null : { costs: DIALS.pay.sector * QUIET.pay, from: gift && diffGameDays(gift, date) < QUIET.every ? addGameDays(gift, QUIET.every) : "" }; };
+export const presentFor = (world, key, date) => { const { run, gift = "" } = postOf(world, key); return !run || run === "robots" || rankOf(key) !== "sector" || !hasPost(world, key, date) || wantsNothing(world, run) ? null : { costs: DIALS.pay.sector * QUIET.pay, from: gift && diffGameDays(gift, date) < QUIET.every ? addGameDays(gift, QUIET.every) : "" }; };
 /** Loyalty for something they had of him on a day. */
 export const withThanks = (world, key, date, more = {}) => (postOf(world, key).loyal === undefined ? world : withPost(world, key, ({ loyal }) => ({ loyal: Math.min(100, loyal + QUIET.thanks), seen: date, ...more }), date));
 export const withPresent = (world, player, key, when) => {
@@ -251,7 +251,7 @@ const pirateJobs = (world, day) => {
 };
 /** Whether a governor's own Cruiser is after those pirates, or being built: nothing for him to do (nextUp.js). */
 export const seesToPirates = (world, near, date) => pirateJobs(world, date).some(({ key, near: of }) => of === near && key && (ageOf(world).yards.some(({ post }) => post === key) || Boolean(fleetNamed(world, postOf(world, key).guard)?.ships.cruiser)));
-const chased = (world, player, day) => {
+const chased = (world, player, day, from) => {
   let next = world; const sent = new Set();
   for (const { to, at, base, key } of pirateJobs(world, day)) {
     if (!key || sent.has(key) || ageOf(next).yards.some(({ post }) => post === key)) continue;
@@ -260,17 +260,17 @@ const chased = (world, player, day) => {
       // (Not while it is on its way, nor off to guard one road from another it guards already.)
       const here = starAt(fleet.at), waits = fleet.order && (fleet.order.do !== "go" || starAt(fleet.order.to) !== here), guards = [...(piratesOn(next, day)?.safe || []).map(({ guard }) => guard), farPiratesOn(next, day)?.guard].some((one) => one?.id === fleet.id);
       if (!target || flying(fleet, day) || waits || here === to || (guards && !base)) continue;
-      const went = withOrder(next, player, fleet.id, { do: "go", to: target }, { date: day }); if (!went.problem) { next = withDid(went.world, [{ place: at, what: "pirates" }], day, world); sent.add(key); } continue;
+      const went = withOrder(next, player, fleet.id, { do: "go", to: target }, { date: day }); if (!went.problem) { next = withDid(went.world, [{ place: at, what: "pirates" }], day, world, from); sent.add(key); } continue;
     }
     if (!knows(next, "Cruisers", day)) continue;
     const cost = priceOfShips(next, "cruiser", 1, "earth", day); if (cost > mostFor(rule, holdsOf(next, player)) || cost > leftOf(next, rule)) continue;
     const made = withShips(next, player, { what: "cruiser", post: key }, { date: day }); if (made.problem) continue;
-    next = withDid(withCostSpent(made.world, rule.at.spend, made.cost, day), [{ place: at, what: "ship", spent: made.cost }], day, world);
+    next = withDid(withCostSpent(made.world, rule.at.spend, made.cost, day), [{ place: at, what: "ship", spent: made.cost }], day, world, from);
   }
   return next;
 };
 // Goods for a star that will run short within months, from the one that has the most to spare.
-const supplies = (world, day) => {
+const supplies = (world, day, from) => {
   let next = world; const stars = [...new Set(coloniesOf(world, day).map(({ place }) => starAt(place)))]; if (stars.length < 2) return world;
   const flows = new Map(stars.map((star) => [star, flowsAt(world, star, day)])), over = (star, line) => { const { made, need } = flows.get(star)[line]; return made - need; };
   for (const star of stars) {
@@ -279,7 +279,7 @@ const supplies = (world, day) => {
     for (const { key, from, stays } of LINES) {
       if (!from || stays || over(star, key) >= 0 || (store[key] > -over(star, key) * DIALS.soon && coverAt(world, star, key, day) >= 1)) continue;
       const had = routesOf(next).filter((one) => one.to === star && one.line === key), giver = had.length < DIALS.routes && stars.filter((one) => one !== star && over(one, key) > 0 && !had.some((each) => each.from === one) && daysBetween(next, one, star, day)).sort((a, b) => over(b, key) - over(a, key))[0];
-      if (giver) next = withDid(withRoute(next, { from: giver, to: star, line: key }, day).world, [{ place: coloniesOf(world, day).find((one) => starAt(one.place) === star).place, what: "route" }], day, world);
+      if (giver) next = withDid(withRoute(next, { from: giver, to: star, line: key }, day).world, [{ place: coloniesOf(world, day).find((one) => starAt(one.place) === star).place, what: "route" }], day, world, from);
     }
   }
   return next;
@@ -290,19 +290,19 @@ const pays = keptBy("governors' pay", byColonies, (world, date) => postsOf(world
 export const GOVERNORS = Object.freeze({
   key: "governors",
   nextDay: (age, from) => (Object.keys(age.posts).length ? nextMonth(from) : ""),
-  onDay: (world, day, { player }) => {
+  onDay: (world, day, { from, player }) => {
     if (day !== month1(day) || !postsOf(world).some(({ run }) => run)) return { world, happened: [] };
     const happened = [], { change, rows } = successions(world, day), all = { ...moods(world, day), ...change }; let next = Object.keys(all).length ? withPosts(world, all) : world;
     if (rows.length) { next = withAge(next, (age) => told(age, ...rows)); happened.push(...rows); }
     const idea = ideas(next, day); if (idea) { next = idea.world; happened.push(idea.row); }
-    next = chased(next, player, day);
+    next = chased(next, player, day, from);
     if (!SEASONS.has(day.slice(5, 7))) return { world: next, happened };
     for (const { place } of governed(next, day)) {
       const rule = ruleAt(next, place); if (rule.mode !== "auto" || rule.more === 0) continue;
       const one = nextLand(next, place, day); if (!one || one.cost > mostFor(rule, holdsOf(next, player)) || one.cost > leftOf(next, rule)) continue;
-      const done = spreadTo(next, player, place, day); if (!done.problem) { next = withDid(startedOne(done.world, place, done.cost, day), [{ place, what: starOf(place) ? "land" : "colony", spent: done.cost }], day, next); happened.push(...done.happened); }
+      const done = spreadTo(next, player, place, day); if (!done.problem) { next = withDid(startedOne(done.world, place, done.cost, day), [{ place, what: starOf(place) ? "land" : "colony", spent: done.cost }], day, next, from); happened.push(...done.happened); }
     }
-    return { world: supplies(next, day), happened };
+    return { world: supplies(next, day, from), happened };
   },
   month: (world, date) => pays(world, date),
   // (Loyalty and what was spent come and go by the month and are no news. Who took over by themselves is told on its day.)

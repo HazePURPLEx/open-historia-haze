@@ -31,7 +31,8 @@ const Node = ({ name, under, disabled, onClick, warm = false }) => <button type=
 
 // On the date bar. `left`: the day he left, where it is still kept.
 export default function SpaceTime({ world, date, left = "", busy = false, press }) {
-  const now = ways(world, date), back = left && (now || left < date) ? <Node warm name="Back to the day you left" under={<>{daySaid(left)}. Everything since is taken back.</>} disabled={busy} onClick={() => press({ what: "back" })} /> : null;
+  // (It may take back a century, so it asks once more.)
+  const now = ways(world, date), [sure, setSure] = useState(""), asked = sure === date, back = left && (now || left < date) ? <Node warm name={asked ? "Yes, take it all back" : "Back to the day you left"} under={<>{daySaid(left)}. Everything since is taken back.</>} disabled={busy} onClick={() => { if (!asked) return setSure(date); setSure(""); press({ what: "back" }); }} /> : null;
   if (!now) return cantStop(world, date) && !back ? null : <>
     {!cantStop(world, date) && <><Line /><Node name="Stop the Earth" under="Only space moves on, for as long as you like." disabled={busy} onClick={() => press({ what: "stop" })} /></>}
     {back && <><Line />{back}</>}

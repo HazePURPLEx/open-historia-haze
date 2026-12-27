@@ -16,7 +16,7 @@ it can be run alone (`N 1`). The world it began from is kept in `/tmp/fz/out`. A
 to the lists `acts` or `more` in the script, or it is not being tested.
 
 Run them after any change under `src/runtime/space/`. The usual cause of a fault is written at the top of `src/runtime/space/age/parts.js` (two rules), and one more
-was found on 27 December: something read a sum in the middle of a day, before the part it belongs to had had its turn (`galaxyOn` in `galaxy.js`).
+was found on 27 December: something read a sum in the middle of a day, before the part it belongs to had had its turn (`filledTo` in `galaxy.js`).
 
 The near tests that say the same of fixed plays: `node --test src/runtime/space/age/allAtOnce.test.js src/runtime/space/age/stopped.test.js src/runtime/space/age/works.test.js`.
 

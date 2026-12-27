@@ -44,7 +44,7 @@ what is left: [everything-at-once.md](everything-at-once.md). Space as a whole: 
 
 1. **Ten years in one press and day by day are the same, to the byte.** Read the top of `parts.js` before a part is added or changed.
 2. **A new thing that changes a sum goes in that sum's key** in `kept.js`. `allAtOnce.test.js` works out every kept sum afresh and compares.
-3. **A sum read in the middle of a day** must not go by a part that hasn't had its turn yet. `galaxyOn` (`galaxy.js`) is how the galaxy is read then.
+3. **A sum read in the middle of a day** must not go by a part that hasn't had its turn yet. `filledTo` (`galaxy.js`) is how the galaxy is read then.
 4. **Nothing goes against him on the Earth while he is away.** `held` in `awayYears.js` is what is kept out of the days; anything new that could hurt him there belongs in it.
 5. **Nothing more goes to the AI** without the owner having seen the words and their length.
 

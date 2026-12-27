@@ -11,6 +11,7 @@ import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { comingOf, keepPart, normalizeUnits, readyOf, soldiers, unitTerms } from "../../../runtime/units.js";
 import { pounds, withUnitsGone, withUnitsMade } from "../../../runtime/unitsMade.js";
 import { conditionWord } from "../../../runtime/warForces.js";
+import { landsHeld } from "../../../runtime/wars.js";
 import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
 import { normalizeFormations, SHAPES } from "../../../runtime/formations.js";
 import { Formations } from "./Formations.jsx";
@@ -38,7 +39,7 @@ function Unit({ unit, world, date, force, busy, write, player }) {
 
 export function OwnArmy({ world, date, player, beats, round, names, onDesign }) {
   const [open, setOpen] = useState(false), [country, setCountry] = useState(""), [who, setWho] = useState(""), [said, setSaid] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
-  const forces = useMemo(() => forcesOf(world, { date }), [world, date]), free = forces.filter((one) => one.free > 0), waiting = marchesOf(world);
+  const forces = useMemo(() => forcesOf(world, { date }), [world, date]), free = forces.filter((one) => one.free > 0), waiting = marchesOf(world), holds = useMemo(() => landsHeld(world), [world]);
   const lands = useMemo(() => (open ? canMarchOn(world) : []), [open, world]);
   const going = useMemo(() => whoGoes(world, { name: who }, date).map((one) => ({ ...one, count: one.goes })), [world, who, date]), odds = useMemo(() => (country ? marchOdds(world, country, going) : null), [world, country, going]);
   const formations = normalizeFormations(world?.hisFormations).filter((one) => whoGoes(world, { name: one.name }, date).length > 0), chosen = formations.find((one) => one.name === who), name = said ?? armyName(world, player), units = normalizeUnits(world?.hisUnits), others = forces.filter((one) => one.kind !== "units");
@@ -61,6 +62,7 @@ export function OwnArmy({ world, date, player, beats, round, names, onDesign }) 
     {units.map((unit) => <Unit key={unit.id} unit={unit} world={world} date={date} player={player} force={forces.find((one) => one.id === unit.id)} busy={busy} write={write} />)}
     {!open && <Formations world={world} forces={forces} busy={busy} write={write} />}
     {waiting.map((one) => <div className="pol-line" key={one.war}><span><b data-no-translate>{one.as}</b><em data-no-translate>{`goes into ${withThe(names(one.country))} on the next day: ${one.what.join(", ")}`}</em></span><b><button type="button" className="oh-win-quiet" disabled={busy} onClick={() => void write((now) => ({ world: withoutMarch(now, one.war) }))}>Call it off</button></b></div>)}
+    {holds.map((one) => <div className="pol-line" key={`${one.army}|${one.country}`}><span><b data-no-translate>{names(one.country)}</b><em data-no-translate>{`${one.army} holds ${one.held >= one.of ? "all of it" : `${one.held} of its ${one.of} regions`}`}</em></span><b><span className="oh-win-badge">{one.yours ? "yours" : "in part"}</span></b></div>)}
     {!open && <div className="oh-person-press"><button type="button" data-strong={units.length ? undefined : ""} onClick={onDesign}>Design a unit</button>{free.length > 0 && <button type="button" onClick={() => setOpen(true)}>Send it into a country</button>}</div>}
     {open && <form className="oh-war-form" onSubmit={(event) => { event.preventDefault(); if (country) void write((now) => withWarOrder(now, { do: "march", country, name: who, as: name }, { date, player, beats })); }}>
       <select aria-label="Which country" value={country} onChange={(event) => setCountry(event.target.value)}><option value="">Which country?</option>{lands.map((one) => <option key={one} value={one} data-no-translate="">{names(one)}</option>)}</select>

@@ -11,7 +11,7 @@ import { isGameDate } from "../../gameDates.js";
 import { moneyOf } from "./colony.js";
 import { districtOf } from "./districts.js";
 import { flowOf } from "./economy.js";
-import { galaxyOn, regionBrings, regionOf } from "./galaxy.js";
+import { filledTo, regionBrings, regionOf } from "./galaxy.js";
 import { chainOf, rankOf } from "./governed.js";
 import { homesUnder } from "./governors.js";
 import { LINES } from "./lines.js";
@@ -30,20 +30,20 @@ const listed = (all) => (all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${
 const daySaid = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** How it stands under a post on a day, small enough to keep: [people, pounds a month, hundredths of each line's need made, and of a region how much of it is his]. */
-export const standsAt = (now, post, date) => {
-  const world = rankOf(post) === "sector" ? galaxyOn(now, date) : now;
+export const standsAt = (world, post, date) => {
   const homes = homesUnder(world, post, date), region = rankOf(post) === "sector" ? regionOf(world, post.slice(1)) : null, sums = LINES.map(() => ({ made: 0, need: 0 })); let people = 0, brings = region ? regionBrings(world, region, date) : 0;
   for (const one of homes) { const flow = flowOf(world, one, date), { makes, costs } = moneyOf(world, one, date); people += one.people; brings += makes - costs; LINES.forEach(({ key }, n) => { sums[n].made += flow[key].made; sums[n].need += flow[key].need; }); }
   return [people, Math.round(brings), ...sums.map(({ made, need }) => (need ? Math.min(999, Math.round((made / need) * 100)) : 100)), Math.round((region?.share || 0) * 100)];
 };
 const rowOf = (raw) => (raw && isGameDate(raw.on) && Array.isArray(raw.was) ? { on: raw.on, was: raw.was, n: raw.n || {}, spent: raw.spent || 0 } : null);
 export const didAt = (world, post) => rowOf(ageOf(world).did[post]);
-/** Puts what was done on a day with the rest, on the card of each place's world, star and region. `rows`: [{ place, what, many, spent }]. `before`: the world as it was, for the first of all. */
-export const withDid = (world, rows, date, before = world) => {
+/** Puts what was done on a day with the rest, on the card of each place's world, star and region. `rows`: [{ place, what, many, spent }]. `before`: the world as it was, for the first of all, and
+ * `from` the day it was last worked out to: its regions have filled up since (they are only looked at after the governors, parts.js). */
+export const withDid = (world, rows, date, before = world, from = date) => {
   if (!rows.length) return world;
   const { did } = ageOf(world), next = { ...did };
   for (const { place, what, many = 1, spent = 0 } of rows) for (const post of chainOf(place)) {
-    const old = next[post] || { on: date, was: standsAt(before, post, date) }; next[post] = { ...old, n: { ...old.n, [what]: (old.n?.[what] || 0) + many }, ...(old.spent || spent ? { spent: Math.round((old.spent || 0) + spent) } : {}) };
+    const old = next[post] || { on: date, was: standsAt(filledTo(before, from, date), post, date) }; next[post] = { ...old, n: { ...old.n, [what]: (old.n?.[what] || 0) + many }, ...(old.spent || spent ? { spent: Math.round((old.spent || 0) + spent) } : {}) };
   }
   return withAge(world, () => ({ did: next }));
 };

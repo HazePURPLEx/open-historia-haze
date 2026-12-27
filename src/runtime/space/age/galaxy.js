@@ -62,8 +62,8 @@ const uOf = (row, grown) => Math.max(0, grown - (row.at || 0)) / MILLION;
 export const galaxyOpen = (world) => { const age = world?.hisSpace?.age; return Boolean(age) && (Object.keys(age.regions || {}).length > 0 || (age.colonies || []).some((one) => starOf(one?.place)) || knows(world, "The Far Door")); };
 // Every region he is in: [{ n, name, begun, share, full, worlds, run, by, sent }].
 export const regionsOf = (world) => { const age = ageOf(world), { grown } = clockOf(age); return Object.entries(age.regions).map(([n, row]) => { const share = shareAt(uOf(row, grown)); return { n: Number(n), name: clean(row.name, 40) || regionNamed(n)?.name || "", begun: row.begun, by: row.by || "", run: postOf(world, sectorPost(n)).run || "", sent: row.sent || 0, share, full: share >= 1, worlds: Math.max(1, Math.round(share * REGION_WORLDS)) }; }); };
-// How it stands on a day, for whoever asks before the galaxy's own turn that day (parts.js): the days since it was last worked out are in it, however many a skip went over at once.
-export const galaxyOn = (world, date) => { const { on, grown, pace } = clockOf(ageOf(world)), days = on && pace ? diffGameDays(on, date) : 0; return days > 0 ? withAge(world, (age) => ({ galaxy: { ...age.galaxy, grown: grown + pace * days, on: date } })) : world; };
+/** The world with its regions as full on `day` as they get since `from`, when they were last worked out. */
+export const filledTo = (world, from, day) => { const was = clockOf(ageOf(world)), days = Math.max(0, diffGameDays(from, day)); return was.pace && days ? withAge(world, () => ({ galaxy: { ...was, grown: was.grown + was.pace * days } })) : world; };
 export const regionOf = (world, n) => regionsOf(world).find((one) => one.n === Number(n)) || null;
 // All of it in one line: { begun, full, worlds, share: of the whole galaxy, brings: a month }.
 export const galaxySum = (world) => { const all = regionsOf(world); return { begun: all.length, full: all.filter((one) => one.full).length, worlds: all.reduce((sum, one) => sum + one.worlds, 0), share: all.reduce((sum, one) => sum + one.share, 0) / REGION_COUNT, brings: clockOf(ageOf(world)).brings }; };
@@ -167,7 +167,7 @@ export const GALAXY = Object.freeze({
     const { regions } = ageOf(world), none = !Object.keys(regions).length, first = none ? coloniesOf(world, day).filter((one) => starOf(one.place)).sort((a, b) => (a.since < b.since ? -1 : a.since > b.since ? 1 : 0))[0] : null, arks = first ? [[regionOfStar(starOf(first.place)), "ark"]] : [];
     if (!arks.length && none) return { world };
     const was = clockOf(ageOf(world)), grown = was.grown + was.pace * Math.max(0, diffGameDays(from, day)), happened = [];
-    let next = withAge(world, () => ({ galaxy: { ...was, grown, on: day } }));
+    let next = withAge(world, () => ({ galaxy: { ...was, grown } }));
     const take = (done) => { next = done.world; happened.push(...done.happened); };
     if (arks.length) take(withBegun(next, arks, day));
     next = withSpeed(next, day);

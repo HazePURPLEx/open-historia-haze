@@ -36,7 +36,7 @@ export function GreenCard({ place, world, player, when, said, go, map, onTree })
       <p>{worksSaid(ground, builders)}{sent.length > 0 && ` ${sent.length === 1 ? "One fleet is" : `${sent.length} fleets are`} on the way.`}</p>
       {free.map((one) => <button type="button" className="oh-win-row" key={one.id} disabled={said.busy} onClick={() => write((was) => withOrder(was, player, one.id, { do: "green", to: place }, when))}><span>Send <span data-no-translate="">{one.name}</span></span><em>{one.ships.builder === 1 ? "1 Builder" : `${one.ships.builder} Builders`}</em></button>)}
       {here.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go({ colony: one.id, pick: "air" })}><span>Build Air works in <span data-no-translate="">{one.name}</span></span></button>)}
-      {!free.length && !sent.length && <button type="button" className="oh-win-row" onClick={() => go({ page: "fleets" })}><span>Build a fleet of Builders</span></button>}
+      {!free.length && !sent.length && <button type="button" className="oh-win-row" onClick={() => go({ page: "fleets", pick: "yard:builder" })}><span>Build a fleet of Builders</span></button>}
       <p className="oh-space-under">Four times as many go twice as fast.</p>
     </article>}
     {lifts && <article>

@@ -13,7 +13,7 @@ import { peopleSaid } from "../colonySaid.js";
 import { Governor, whoGoes } from "../Governor.jsx";
 import { Lines } from "../Lines.jsx";
 import { NextUp } from "../NextUp.jsx";
-import { PirateBase, Roads } from "../Roads.jsx";
+import { PirateBase, Roads, Storm } from "../Roads.jsx";
 import { daySaid, farSaid } from "../spaceView.js";
 import { WorksHere } from "../works/Works.jsx";
 import { Gate } from "./Gate.jsx";
@@ -28,6 +28,7 @@ function Star({ world, player, when, said, at, go, onTree }) {
   const { star } = at, { date } = when, one = starNamed(star), worlds = worldsRound(star), seen = seenOn(world, star, date), good = goodKnown(world, star, date), his = hisStar(world, star, date), road = roadOn(world, "earth", worlds[0].key, date);
   return <>
     <PirateBase {...{ world, player, when, said, at, go, onTree }} />
+    <Storm world={world} date={date} star={star} />
     {his.colonies.length > 0 && <NextUp {...{ world, player, when, go, onTree, star }} />}
     <article>
       <p className="oh-space-says">{capital(one.kind)}, {farSaid(star)} away.</p>

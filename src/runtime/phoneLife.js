@@ -6,8 +6,8 @@
 // Pure, and runs in bare node.
 
 import { spaceAYear } from "./space/program.js";
-import { ageOn, bornFromAge, hasStopped, normalizeBorn } from "./ages.js";
-import { CIRCLE_MOST, STAGES, isStranger, normalizeCircle, withPerson } from "./circle.js";
+import { ageOn, bornFromAge, hasStopped, isAgeless, normalizeBorn } from "./ages.js";
+import { CIRCLE_MOST, STAGES, isStranger, knowsAge, normalizeCircle, withPerson } from "./circle.js";
 import { researchAYear } from "./science.js";
 import { seatsAYear } from "./seatPay.js";
 import { fileCharacterReply, fortuneOf, normalizeCharacter, purseOf, withMoneyOut, yearlyMoney } from "./character.js";
@@ -37,16 +37,17 @@ const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
 export const noNumberOf = (world, person) => isStranger(person) && strangerToHim(world, person.name) && !datingMatch(world?.phone, person.name) && !mirrorNamed(mirrorsOf(world), person.name);
 // The birthdays of the living on his cards in the `days` from `today`, soonest first: [{ name, date, turns, days }].
 // Only those whose day is known: a year alone has none.
+// (Of those he knows well enough to know it: circle.js knowsAge.)
 export const birthdaysAhead = (circle, today, days = 60) => {
   if (!isGameDate(today)) return [];
   const year = Number(today.match(/^-?\d+/)[0]);
-  return normalizeCircle(circle).people.filter((person) => person.status !== "dead" && !isStranger(person)).map((person) => {
+  return normalizeCircle(circle).people.filter((person) => person.status !== "dead" && knowsAge(person)).map((person) => {
     const born = normalizeBorn(person.born).match(/^-?\d+-(\d{2})-(\d{2})$/);
     if (!born) return null;
     // (One born on 29 February keeps it on the 28th where the year has no 29th.)
     const day = [year, year + 1].map((on) => `${on}-${born[1]}-${born[2]}`).map((date) => (isGameDate(date) ? date : date.replace(/\d\d$/, "28"))).find((date) => isGameDate(date) && diffGameDays(today, date) >= 0);
     const away = day ? diffGameDays(today, day) : Infinity;
-    return away <= days ? { name: person.name, date: day, turns: hasStopped(person, day) ? null : ageOn(person.born, day), days: away } : null;
+    return away <= days ? { name: person.name, date: day, turns: hasStopped(person, day) || isAgeless(person) ? null : ageOn(person.born, day), days: away } : null;
   }).filter(Boolean).sort((a, b) => a.days - b.days);
 };
 // The next fourteen days he has something on, and what comes round every day said once: { every: [what], days: [{ date,
