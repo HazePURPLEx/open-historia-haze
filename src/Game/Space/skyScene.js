@@ -36,7 +36,7 @@ const painted = ({ size, data }) => { const canvas = sheet(size, size); canvas.g
 // `canvas` and what to call when something is pressed: onPick({ place } | { craft }). `room()`: what covers each side, [top, right, bottom, left]. `still()`: Reduce motion.
 export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGone = () => {}, room = () => [0, 0, 0, 0], still = () => false } = {}) => {
   const g = canvas.getContext("2d");
-  let view = { date: "2017-01-01", part: 0, craft: [], supplies: [], bases: [], satellites: [], stations: [], fleets: [], plan: null, place: "", pick: "" };
+  let view = { date: "2017-01-01", part: 0, craft: [], supplies: [], bases: [], satellites: [], stations: [], others: [], fleets: [], plan: null, place: "", pick: "" };
   let width = 1, height = 1, ratio = 1, frame = 0, last = 0, clock = 0, gone = false, move = null, cam = null, lapse = null, dirty = true, hits = [], hover = "", drawnAt = 0, ships = null, pose = null;
   const skins = new Map(), making = [], balls = new Map(), sprites = new Map();
 
@@ -205,6 +205,8 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
         if (p.front !== front) continue;
         const ahead = orbitPoint(spot, out, r, turn + 0.05, tilt, node); satellite(p.x, p.y, Math.atan2(ahead.y - p.y, ahead.x - p.x), Math.max(0.7, r / 170), fade, one.fresh && clock - one.fresh < 6000 ? (clock - one.fresh) / 6000 : null);
       }
+      // (Those of others: plain, never pressed, and on the near side as the Earth opens.)
+      view.others.forEach((one, n) => { const turn = n * 1.3 + 0.3 + (run * TAU) / 58, p = orbitPoint(spot, 1.22 + n * 0.05, r, turn, 0.42, 0.55); if (p.front !== front) return; g.save(); g.translate(p.x, p.y); g.rotate(-0.35); g.globalAlpha = fade; g.fillStyle = "#dfe4e8"; g.fillRect(-8, -1, 16, 2); g.fillRect(-8.5, -4.5, 3, 9); g.fillRect(5.5, -4.5, 3, 9); g.fillRect(-2, -2.5, 4, 5); g.restore(); g.globalAlpha = 1; say(one.name, p.x + 14, p.y - 9, { align: "left", colour: "#dfe4e8", alpha: fade }); });
       view.stations.forEach((one, n) => { const turn = n * 2 + 0.6 + (run * TAU) / 46, p = orbitPoint(spot, 1.34, r, turn, 0.34, -0.35); if (p.front !== front) return; station(p.x, p.y, Math.max(0.8, r / 150), fade); say(one.name, p.x + 18, p.y - 12, { align: "left", colour: "#f0cd8b", alpha: fade }); hits.push({ x: p.x, y: p.y, r: 18, base: one.id }); });
       for (const one of [...view.craft, ...view.supplies]) { if (!one.trip || ![one.trip.from, one.trip.to].includes("moon")) continue; const moon = bodyAt("moon", now, cam.z), earth = planet("earth", now), mx = spot.x + (moon.x - earth.x) * cam.z, my = spot.y + (moon.y - earth.y) * cam.z * FLAT, whole = Math.max(1, diffGameDays(one.trip.leaves, one.trip.arrives)), t = Math.max(0, Math.min(1, (diffGameDays(one.trip.leaves, now.date) + now.part) / whole)), k = one.trip.from === "moon" ? 1 - t : t; if (t <= 0 || t >= 1 || !front) continue; const bow = Math.sin(k * Math.PI) * r * 0.28; line([[0.1], [0.3], [0.5], [0.7], [0.9]].map(([s]) => ({ x: spot.x + (mx - spot.x) * s, y: spot.y + (my - spot.y) * s - Math.sin(s * Math.PI) * r * 0.28 })), { colour: `rgba(${GOLD},${0.4 * fade})`, dash: [3, 5] }); his(spot.x + (mx - spot.x) * k, spot.y + (my - spot.y) * k - bow, 2.4, { alpha: fade, picked: view.pick === one.id }); if (one.name) say(one.name, spot.x + (mx - spot.x) * k, spot.y + (my - spot.y) * k - bow - 14, { colour: "#f0cd8b", alpha: fade }); }
     } else if (front) lights(key, spot, r, spin, close);

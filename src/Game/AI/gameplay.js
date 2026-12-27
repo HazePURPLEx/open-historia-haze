@@ -325,6 +325,7 @@ import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { PADS } from "../../runtime/space/places.js";
 import { settleSpace } from "../../runtime/space/program.js";
+import { toldToFight } from "../../runtime/space/age/aloft.js";
 import { splitNetLines } from "../../runtime/net/byChat.js";
 import { skipNetBlock } from "../../runtime/net/forAi.js";
 import { withNetOrders } from "../../runtime/net/kept.js";
@@ -22756,7 +22757,7 @@ const calendarBeats = () => normalizeArray(getActiveWorldDirection()?.scriptedEv
 // his own that is told to go in (it waited for ever where no war was on, 2026-12-23).
 const toldToMarch = (world) => normalizeWarOrders(world?.warOrders).some((order) => order.do === "march");
 const warLandOf = async (world, game, { may = false } = {}) => {
-  if (!may && !liveWars(world).length && !toldToMarch(world)) return null;
+  if (!may && !liveWars(world).length && !toldToMarch(world) && !toldToFight(world)) return null;
   const [regions, cities] = await Promise.all([createRenderedRegionsReader()(), readFrontCities(world, game).catch(() => [])]);
   return landOf(regions, cities);
 };
