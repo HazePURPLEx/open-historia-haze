@@ -26,16 +26,21 @@ const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim();
 const fold = (value) => clean(value).toLowerCase();
 const nameOf = (holder) => clean(typeof holder === "string" ? holder : holder?.name);
-// (The same two names are asked about on every day of a skip: each pair is looked at once.)
-const pairs = new Map(), PAIRS_MOST = 4000;
+// (The same two names are asked about on every day of a skip, and everybody he knows against everybody in office for the Power page, some twenty
+// thousand pairs in a long game: each pair is looked at once.)
+let pairs = new Map(), kept = 0;
+const PAIRS_MOST = 40000;
 const alike = (a, b) => Boolean(fold(a) && fold(b)) && (fold(a) === fold(b) || isNamed(clean(a), clean(b)));
 export const samePerson = (a, b) => {
   if (!a || !b) return false;
-  const key = `${a}\n${b}`, had = pairs.get(key);
+  let others = pairs.get(a);
+  const had = others?.get(b);
   if (had !== undefined) return had;
-  if (pairs.size >= PAIRS_MOST) pairs.clear();
   const said = alike(a, b);
-  pairs.set(key, said);
+  if (kept >= PAIRS_MOST) { pairs = new Map(); kept = 0; others = undefined; }
+  if (!others) pairs.set(a, others = new Map());
+  others.set(b, said);
+  kept += 1;
   return said;
 };
 

@@ -379,7 +379,22 @@ const NEW_UPDATES = [
       items: [
         "Your game opens in a few seconds, however long you have been playing it.",
         "Skipping time takes the game about half as long. The time your AI takes to answer is its own.",
+        "The Power page answers at once, also in a long game.",
         "Nothing plays or looks any different.",
+      ],
+    }],
+  },
+  // server/ourCommunity.js (docs/integration/our-community/)
+  {
+    id: "2026-12-our-community",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Our own Community page",
+      items: [
+        "The Community page now shows our own scenarios, starting with Fate: Rise to Power 1.2. Import it there, or press Play.",
+        "Its links lead to our own GitHub. The buttons to Open Historia's Discord, Reddit and bug reports are gone.",
+        "A scenario you downloaded from Open Historia before stays yours to play.",
       ],
     }],
   },
@@ -392,9 +407,11 @@ const NEW_UPDATES = [
       title: "Said plainly",
       items: [
         "When the AI gives an answer the game can't use, it says so in plain words, and that nothing was changed.",
-        "The skip buttons say which vote stops a longer skip.",
-        "What your research costs is in what goes out each year.",
+        "The Timeline shows more skips at once, and says which vote stops a longer one.",
+        "What your research costs is in what goes out each year, and a business in debt no longer counts the same unpaid bill as a new loss every week.",
         "A buyer's offer on Deals takes you to where you can say yes.",
+        "Your summary after a skip says what you sold or bought just before it, and how the votes you stood in went.",
+        "Each technology says what it does itself.",
       ],
     }],
   },
@@ -410,6 +427,7 @@ const NEW_UPDATES = [
         "A session you plan yourself trains you, and somebody you go and see has been met.",
         "People you haven't met are offered as that, and your own birthday is in your calendar.",
         "Pay cash in at your bank.",
+        "Become… lists your identities to pick from, and every borough has its name on the turf map.",
         "An election has one count: the House, the night and the map of regions say the same, and Britain in 2017 gives the real seats.",
       ],
     }],

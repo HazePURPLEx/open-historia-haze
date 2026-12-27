@@ -315,6 +315,7 @@ Reads flags shared by other players from the hub's own list of posts (`hubIssues
 | Constant | Value |
 |---|---|
 | Hub repo | `Open-Historia/Open-historia-scenarios` (`server/hubProvenance.js`, handed on by `hubIssues.js`) |
+| Community page | our own list, `community/index.json` on `try/editor` (`server/ourCommunity.js`), never the hub's posts |
 | Flag posts | `fetchHubIssues("flag")`: the index's posts labelled `flag` (label must exist in the repo or GitHub drops it) |
 | Scenario posts | `fetchHubScenarioIssues()` — scanned for scenario posts carrying flags; the same list the Community tab and the basemap browser read |
 | Cache | 5 min, the index's own, in `hubFiles.js` |
