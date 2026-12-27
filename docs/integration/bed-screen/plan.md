@@ -64,10 +64,34 @@ His word, 27 December, 02:14: "can you also remove any powers show here that are
 - **One End scene.** It ends as "both agreed throughout" does wherever that button would show today (`closingParticipant`), and as the plain one does anywhere else.
 - **"You" everywhere** for him, in every part of this screen.
 - **Pregnancy says Never** when it is set to Never.
+- **The Grip brings them both on faster** (below).
+
+### The Grip
+
+His word, 27 December, 02:16: "ok fix that, it should basically make both reach orgasm faster". Now it makes his bar rise 15% faster on any setting, and hers not at all, though it says it builds her up.
+
+| Setting | His bar rises | Hers rises |
+|---|---|---|
+| Off | as without it | as without it |
+| Low | 15% faster | 15% faster |
+| Slow waves | 25% faster | 45% faster |
+| Flutter | 45% faster | 25% faster |
+| Hold | 50% faster | 50% faster |
+
+**Tried in the game's own sums,** with 104 made-up women, one he knows, at a steady pace. How many presses, on average, till he is on the edge, and till she finishes:
+
+| | Off | Now, any setting | Low | Slow waves | Flutter | Hold |
+|---|---|---|---|---|---|---|
+| He | 6 | 5 | 5 | 5 | 4 | 4 |
+| She | 9 | 9 | 8 | 7 | 7.3 | 6.3 |
+
+- `sceneNight.js`: `SUMS.him.grip` becomes one number for each setting, and `SUMS.her.grip` is new. For her, only the one he is with, and only in a position of sex, as his is. "The Grip" is said among her reasons too.
+- A setting it does not know counts as Low, so none is slower than now.
+- What the power says of itself stays, and the AI is sent nothing new. **The numbers are first guesses, his to change.**
 
 ## What stays
 
-- Every sum, and what a night counts. This is a change of the screen alone.
+- Every sum but The Grip's, and what a night counts.
 - What the AI is sent. The moves sent are the same words as now, less Slow down.
 - She can say no as now; Stop here is always in sight. Adults only, by `sceneGate`, and [the policy](../../agents/adult-content.md) holds: the pictures stay covered.
 - No flashing, no purple, no new gradients. Reduce motion is kept to.
@@ -78,12 +102,13 @@ A better place was found for one picture, by trying it in the built game: `above
 
 Further round than about 100 the room ends and the picture goes black at the right. Every other picture shown in bed needs its own place found and looked at, by eye.
 
-## Four jobs, in order
+## Five jobs, in order
 
 1. **The frame:** the bar, the picture, left and right, the foot. Also the choices under the typing box, and B-521.
 2. **The tabs:** the table above. The tab he was on stays as the night goes on. By keys too.
 3. **Slow down goes, one End scene, "you".** Fuck harder and Fuck rough only once they are together.
-4. **The camera,** for every picture in `PICTURE_OF` and those for Together (B-520). It touches no file of the other three, so it can go beside them.
+4. **The camera,** for every picture in `PICTURE_OF` and those for Together (B-520). It touches no file of the others, so it can go beside them.
+5. **The Grip:** the table above, with a test for each setting. It stands by itself and can go first.
 
 **Files:** `scene.jsx` (`SceneScreen`), `night/` (`Hero`, `Story`, `Controls`, `Board`, `Bars`, `nightStyles.js`), `smallScenes.js` and `stage.js` for the camera. Lust changes `scene.jsx` and `night/Ending.jsx` too: one of them at a time.
 
