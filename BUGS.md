@@ -50,7 +50,6 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 - **Scenes:** B-522 (a finish he types; the counts at the end can be put right by hand). B-63 is mended by the new scene screen; what is left of it is his to say (whether his powers should help her stamina too).
 - **Better, not cured:** B-305, B-330, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
 - **For him to try:** B-468 (slow as textures load in Firefox; the scene editor's part is mended, the map was not measured).
-- **Under test:** more of B-530 (corners in long hair over the shoulder).
 
 Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it. **P2** wrong but minor or rare. **P3** cosmetic.
 
@@ -2227,7 +2226,7 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 
 ### B-530 · P2 · Long loose waves bend in a step at the shoulder
 - **How:** "Long loose waves" over any top: the front locks fold over the shoulder in a hard, blocky step. Played in the built game, `try/editor` `3b96c3715`, by a helper; seen again by me on `bc5da1e2a`, usual and heavy.
-- **State:** better in `try/editor` `5cdb82c7f`: fewer corners in every style. Softer over the shoulder for four straight and shoulder-length styles: `9b7b6cd26`, under test. Some corners are left in the long loose waves. Claude F, 27 Dec.
+- **State:** mended in `try/editor` `be65550c5`, 27 Dec: straight and shoulder-length hair is laid softer, and both long styles of waves have new front locks. Left: half-up hair keeps a small step, and from the side a little of her neck shows in the waves.
 
 ### B-531 · P2 · What is under the pencil skirt shows through its front
 - **How:** Shirt tucked into the pencil skirt, heavy, standing: its shape stands out in the cloth. Played in the built game, `try/editor` `3b96c3715`, by a helper; seen again by me on `bc5da1e2a`.
