@@ -1,8 +1,8 @@
 /*! Open Historia — one world from space, and making it green © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useMemo, useState } from "react";
 import { coloniesOf } from "../../runtime/space/age/colony.js";
-import { greenOn, START } from "../../runtime/space/age/green.js";
-import { placeName, PLACES } from "../../runtime/space/places.js";
+import { asFound, greenOn } from "../../runtime/space/age/green.js";
+import { placeAt, placeName } from "../../runtime/space/places.js";
 import { GreenCard } from "./GreenCard.jsx";
 import { daySaid } from "./spaceView.js";
 import { usePlayed } from "./usePlayed.js";
@@ -12,12 +12,12 @@ import "./colony.css";
 
 // Its bars for drawing: today's, and about what they were a year ago.
 export const useWorldBars = (world, place, date, key, ready) => {
-  const now = useMemo(() => greenOn(world, place, date), [world, place, date]), bars = useMemo(() => barsNow(now.bars), [now]), before = useMemo(() => barsNow(now.bars.map((one, n) => Math.max(Math.min(one, START[place]?.[n] ?? 0), one - now.pace[n]))), [now, place]);
-  const played = usePlayed(key, bars, before, ready); return { ...played, now, again: () => played.again(barsNow(START[place] || [0, 0, 0, 0])) };
+  const { now, bars, before } = useMemo(() => { const it = greenOn(world, place, date), found = asFound(place); return { now: it, bars: barsNow(it.bars), before: barsNow(it.bars.map((one, n) => Math.max(Math.min(one, found[n]), one - it.pace[n]))) }; }, [world, place, date]);
+  const played = usePlayed(key, bars, before, ready); return { ...played, now, again: () => played.again(barsNow(asFound(place))) };
 };
 export function WorldPage({ game, place, world, player, when, said, onBack, onClose, onTree, onColony, onFleets }) {
   const [ready, setReady] = useState(false), { shown, playing, again, now } = useWorldBars(world, place, when.date, `${game}:${place}:space`, ready), sea = now.sea;
-  const towns = useMemo(() => coloniesOf(world, when.date).filter((one) => one.place === place).map((one) => ({ id: one.id, name: one.name, people: one.people, ...one.spot })), [world, place, when.date]), moon = PLACES[place].lands;
+  const towns = useMemo(() => coloniesOf(world, when.date).filter((one) => one.place === place).map((one) => ({ id: one.id, name: one.name, people: one.people, ...one.spot })), [world, place, when.date]), moon = placeAt(place)?.lands || "";
   return <section className="ohc-screen oh-win oh-space oh-colony" role="dialog" aria-label={`${placeName(place)} from space`}>
     <div className="oh-colony-ground"><WorldView place={place} bars={shown} towns={towns} sea={sea} mirrors={now.pace[1] > 0} comets={now.pace[2] > 0} label={`${placeName(place)} from space, as it is now`} onReady={() => setReady(true)} /></div>
     <header>

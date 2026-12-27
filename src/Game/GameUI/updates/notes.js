@@ -96,6 +96,18 @@ const NEW_UPDATES = [
         ],
         button: "Break ground",
       },
+      {
+        theme: "spaceAge",
+        scene: "green",
+        title: "Green worlds",
+        lead: "Turn a dead world into one people can walk about on, and watch it happen from space: the real mountains of Mars, with the sea filling the lowest ground first.",
+        sections: [
+          { heading: "Four things to bring", icon: "gear", items: ["Air, warmth, water and life. Build Air works on the ground, and send Builders with the order to make it green.", "Each says what moves it, or what to find first, and how much it gains in a year."] },
+          { heading: "See it change", icon: "map", items: ["Press a world, then See it from space. After a skip it goes by itself from how you last saw it to how it is now.", "Your colony's ground changes with it: frost, a shore, grass, then forest. When people can breathe, the domes come down."] },
+          { heading: "Worth it at every step", icon: "star", items: ["Building costs less, then there is twice the room, then ten times the room and nothing to pay to keep it.", "Mars first. Find more and you can do it to Venus, the Moon and any world at all."] },
+        ],
+        button: "Bring the rain",
+      },
     ],
   },
   // SceneMaker/js/page/bring.js, move/glb.js, fit.js, own.js (docs/integration/own-moves/report.md).

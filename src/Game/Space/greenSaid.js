@@ -13,8 +13,8 @@ export const barSaid = (now, n) => {
   return { text: held ? `${MOVES[n]}. It goes as far as air and water do.` : `${MOVES[n]}: ${yearly(now.pace[n])} more a year.`, tech: "" };
 };
 export const worksSaid = (ground, builders) => {
-  const air = Math.round(ground * 10) / 10, parts = [...(air ? [`Air works that do the work of ${air}`] : []), ...(builders ? [builders === 1 ? "1 Builder" : `${builders.toLocaleString("en-GB")} Builders`] : [])];
-  return parts.length ? `${parts.join(", and ")}.` : "Nothing yet. Air works on the ground do it, and Builders sent there.";
+  const parts = [...(ground ? [`${Math.max(1, Math.round(ground))} Air works`] : []), ...(builders ? [builders === 1 ? "1 Builder" : `${builders.toLocaleString("en-GB")} Builders`] : [])];
+  return parts.length ? `${parts.join(" and ")}.` : "Nothing yet. Air works on the ground do it, and Builders sent there.";
 };
 // Real names, of the low ground where the sea of each comes first: he may take one, or write his own.
 export const SEA_NAMES = Object.freeze({ mars: ["Vastitas Borealis", "Acidalia", "Utopia", "Chryse"], moon: ["Mare Imbrium", "Mare Tranquillitatis", "Mare Serenitatis"], venus: ["Atalanta", "Guinevere", "Sedna"], saturn: ["Kraken Mare", "Ligeia Mare"], mercury: ["Caloris", "Borealis"], jupiter: ["Valhalla", "Asgard"] });

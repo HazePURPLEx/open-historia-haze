@@ -5,7 +5,7 @@ import React, { useMemo, useState } from "react";
 import { coloniesOf } from "../../runtime/space/age/colony.js";
 import { fleetAt, fleetsOf, withOrder } from "../../runtime/space/age/fleets.js";
 import { BARS, greenOn, withSeaName, WORLD_STAGES } from "../../runtime/space/age/green.js";
-import { PLACES, placeSaid } from "../../runtime/space/places.js";
+import { placeSaid } from "../../runtime/space/places.js";
 import { barSaid, SEA_NAMES, worksSaid } from "./greenSaid.js";
 import { daySaid } from "./spaceView.js";
 import "./green.css";
@@ -20,7 +20,7 @@ export function GreenCard({ place, world, player, when, said, onTree, onColony, 
       <small>Making it green</small>
       <h3>{now.stage.name}</h3>
       {now.stage.gives && <p>{now.stage.gives}</p>}
-      {now.lacks.world && <p className="oh-green-shut">Nothing can be done with {placeSaid(place)} until you find {now.lacks.world}. <button type="button" className="oh-win-quiet" onClick={() => onTree(now.lacks.world)}>See it</button></p>}
+      {now.lacks.world && now.next && <p className="oh-green-shut">Nothing can be done with {placeSaid(place)} until you find {now.lacks.world}. <button type="button" className="oh-win-quiet" onClick={() => onTree(now.lacks.world)}>See it</button></p>}
       <ul className="oh-green-bars">{BARS.map(([key, label], n) => { const { text, tech } = barSaid(now, n); return <li key={key} data-bar={key}>
         <div><b>{label}</b><span>{now.bars[n] < 1 ? "None yet" : `${Math.floor(now.bars[n])}%`}</span></div>
         <div className="oh-green-bar" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(now.bars[n])}><i style={{ width: `${now.bars[n]}%` }} />{now.next && now.next.needs[n] > now.bars[n] && <u style={{ left: `${now.next.needs[n]}%` }} />}</div>
@@ -54,6 +54,6 @@ export function GreenRow({ place, world, date, onOpen }) {
     <small>Making it green</small><h3>{now.stage.name}</h3>
     <div className="oh-green-small" aria-hidden="true">{BARS.map(([key, label], n) => <span key={key} data-bar={key}><em>{label}</em><i className="oh-green-bar"><i style={{ width: `${now.bars[n]}%` }} /></i></span>)}</div>
     {now.next && now.on && <p>{now.next.name.replace(/^A /, "A ")}, on <span data-no-translate="">{daySaid(now.on)}</span></p>}
-    <button type="button" className="oh-space-go" data-quiet={now.pace.some(Boolean) ? undefined : ""} onClick={onOpen}>See {PLACES[place].lands !== PLACES[place].name && ["jupiter", "saturn", "uranus", "neptune", "ceres"].includes(place) ? "it" : placeSaid(place)} from space</button>
+    <button type="button" className="oh-space-go" data-quiet={now.pace.some(Boolean) ? undefined : ""} onClick={onOpen}>See {["jupiter", "saturn", "uranus", "neptune", "ceres"].includes(place) ? "it" : placeSaid(place)} from space</button>
   </article>;
 }

@@ -21,7 +21,7 @@ vec3 tone(vec3 c){c=max(c,0.)*.8;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=clamp(c
 float high(vec2 p){vec3 t=textureLod(heights,p,0.).rgb*255.;return -8000.+8.*(t.r*16.+t.g/17.);}
 void main(){
   vec2 p=(gl_FragCoord.xy-middle)/R;float r2=dot(p,p),r=sqrt(r2);float bl=st(.12,.62,air);
-  vec3 tau=mix(vec3(.085,.05,.028),vec3(.0272,.0612,.1564),bl)*pow(air,.75)+.03,sky=mix(vec3(.80,.46,.27),vec3(.30,.52,1.),bl);
+  vec3 tau=mix(vec3(.085,.05,.028),vec3(.0272,.0612,.1564),bl)*pow(air,.45)*1.05+.02,sky=mix(vec3(.80,.46,.27),vec3(.30,.52,1.),bl);
   tau=mix(tau,veilColour*.12,veil);sky=mix(sky,veilColour,veil);
   vec3 o=vec3(0.);float whole=0.;
   if(r<1.){
@@ -41,6 +41,8 @@ void main(){
     col=mix(col,g*(.75+.5*n1),st(0.,.42,grow));
     if(rv>0.&&lkOn>0.)col=mix(col,vec3(.03,.11,.15),st(.10,.6,rv)*lkOn*.85*st(-10.,-2.,temp));
     float snow=down(-9.,-20.,temp+(n1-.5)*14.+(n2-.5)*10.)*st(.10,.32,air)*st(.08,.30,wat)*mix(.65,1.,down(-14.,-26.,temp));col=mix(col,vec3(.84,.89,.94),snow*.94);
+    // (From the first year there is something to see: frost creeps out from the poles as soon as there is air to carry it, and thaws with the warmth.)
+    float edge=84.-44.*pow(clamp((air-.01)/.15,0.,1.),.6);col=mix(col,vec3(.80,.85,.90),st(edge,edge+11.,abs(lad)+(n2-.5)*16.+(n1-.5)*9.)*.78*down(2.,-14.,temp)*st(.008,.02,air));
     float ex=5.5,shine=0.;
     if(isSea||isLake){float d=isSea?sea-hh:lk;vec3 wc=mix(mix(hex(0x3c9a9e),hex(0x0f5478),st(20.,520.,d)),hex(0x062a4e),st(420.,2600.,d))*(.86+.28*n2);float ice=down(-5.,-13.,temp+(n1-.5)*13.);col=mix(wc,mix(vec3(.62,.76,.84),vec3(.88,.92,.95),n1),ice);shine=1.-ice;ex=.12+ice*.8;}
     else if(hh<sea+110.&&wat>.15)col=mix(col,hex(0xc9b083),.55*(1.-(hh-sea)/110.));
@@ -48,7 +50,7 @@ void main(){
     vec3 east=vec3(cos(turn),0.,-sin(turn)),n0=vec3(-sin(la)*sin(turn),cos(la),-sin(la)*cos(turn)),north=vec3(n0.x,n0.y*ct-n0.z*sn,n0.y*sn+n0.z*ct),e2=vec3(east.x,-east.z*sn,east.z*ct);
     vec3 nn=normalize(n-e2*dx*ex/26800.-north*dy*ex/26800.);float mu=dot(n,SUN),ml=dot(nn,SUN);
     // Cloud, and its shadow.
-    float cover=st(.10,.85,air)*st(.05,.55,wat),th=mix(.80,.535,cover);vec2 cu=uv+vec2(drift,0.);float cd=textureLod(clouds,cu,0.).r+(n1-.5)*.05,k1=st(th,th+.13,cd)*mix(.55,.97,cover),k2=st(.60,.80,textureLod(clouds,uv+vec2(drift*1.6+.3,0.),0.).g)*.40*st(.10,.5,air),shd=st(th,th+.13,textureLod(clouds,cu-vec2(.0035/cla,.0025),0.).r)*.55*cover;
+    float cover=st(.10,.85,air)*st(.05,.55,wat),th=mix(.80,.535,cover);vec2 cu=uv+vec2(drift,0.);float cd=textureLod(clouds,cu,0.).r+(n1-.5)*.05,k1=st(th,th+.13,cd)*mix(.55,.97,cover),k2=st(.60,.80,textureLod(clouds,uv+vec2(drift*1.6+.3,0.),0.).g)*.40*st(.01,.42,air),shd=st(th,th+.13,textureLod(clouds,cu-vec2(.0035/cla,.0025),0.).r)*.55*cover;
     float dl=st(-.06,.28,mu);vec3 li=exp(-tau/(max(mu,0.)+.10))*1.25;
     o=col*(li*max(0.,ml)*st(-.05,.1,mu)*(1.-shd)+sky*(.012+.055*air)*dl);
     if(shine>0.){vec3 hv=normalize(SUN+vec3(0.,0.,1.)),wn=normalize(n+vec3((n1-.5)*.05,(n2-.5)*.05,0.));float q=max(0.,dot(wn,hv)),s=pow(q,260.)*.85+pow(q,26.)*.05;o+=li*s*shine*(1.-shd)*(1.-k1)*st(0.,.15,mu)+sky*pow(1.-z,4.)*.12*dl*shine*air;}

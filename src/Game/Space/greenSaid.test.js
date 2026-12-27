@@ -12,5 +12,5 @@ test("each bar says what moves it, and by how much a year", () => {
 test("or what it waits for, with the technology to go to", () => {
   assert.deepEqual(barSaid(now({ lacks: { world: "", bars: ["Air Makers", "", "builder", "works"] } }), 0), { text: "Find Air Makers first.", tech: "Air Makers" });
   assert.match(barSaid(now({ lacks: { world: "", bars: ["", "", "builder", ""] } }), 2).text, /fleet with a Builder/);
-  assert.match(worksSaid(0, 0), /^Nothing yet/); assert.equal(worksSaid(2.25, 1), "Air works that do the work of 2.3, and 1 Builder.");
+  assert.match(worksSaid(0, 0), /^Nothing yet/); assert.equal(worksSaid(2.25, 1), "2 Air works and 1 Builder.");
 });

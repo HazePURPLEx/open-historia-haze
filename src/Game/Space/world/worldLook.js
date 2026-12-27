@@ -1,6 +1,7 @@
 /*! Open Historia — how a world looks from its four numbers © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The sums that globeGl.js (the graphics card) and worldSkin.js (without one) share, where a place on the ball is on the screen, and the way from the
 // numbers he last saw to those of today. `bars` here are 0 to 1. Pure.
+import { placeAt } from "../../../runtime/space/places.js";
 import { seaLevel } from "./worldMaps.js";
 
 const RAD = Math.PI / 180;
@@ -12,7 +13,7 @@ export const sameBars = (a, b) => Object.keys(b).every((key) => Math.abs(a[key] 
 
 // Venus hides under its own cloud until it has cooled, and Titan under its haze until it is warm. A world too small to hold air has a roof.
 const VEILS = Object.freeze({ venus: [0.86, 0.68, 0.38], saturn: [0.72, 0.42, 0.14] }), OPEN = new Set(["mars", "venus", "saturn"]);
-export const worldLook = (place, bars) => ({ bars, sea: seaLevel(bars.water), veil: VEILS[place] ? 0.96 * (1 - smooth(0.12, 0.62, bars.warmth)) : 0, veilColour: VEILS[place] || [0, 0, 0], roof: OPEN.has(place) ? 0 : smooth(0.05, 0.3, bars.air) });
+export const worldLook = (place, bars) => ({ bars, sea: seaLevel(bars.water), veil: VEILS[place] ? 0.96 * (1 - smooth(0.12, 0.62, bars.warmth)) : 0, veilColour: VEILS[place] || [0, 0, 0], roof: OPEN.has(place) || placeAt(place)?.roof === false ? 0 : smooth(0.05, 0.3, bars.air) });
 // The colour of its rim, 0 to 255: dust while the air is thin, blue once it is thick; null for none.
 export const rimOf = (bars) => { const t = smooth(0.12, 0.62, bars.air), k = Math.min(1, bars.air * 2.4); return bars.air < 0.005 ? null : [226 - 90 * t, 164 + 26 * t, 124 + 126 * t].map((one) => one * (0.55 + 0.45 * k)); };
 
