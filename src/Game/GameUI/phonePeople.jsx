@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { expectingOf } from "../../runtime/expecting.js";
 import { canRateLooks } from "../../runtime/household.js";
-import { ageOn } from "../../runtime/ages.js";
+import { ageNow } from "../../runtime/ages.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { doesOf, findPerson } from "../../runtime/circle.js";
 import { plansWith } from "../../runtime/phoneReplies.js";
@@ -65,7 +65,7 @@ const ContactCard = ({ person, world, today, onBack, onMessage, onCall, onGift, 
   const alive = person.status !== "dead";
   const next = plansWith(world.schedule, person.name, today)[0];
   const profile = profileOf(world.household, person.name) || {};
-  const age = ageOn(person.born, today), looks = Number(profile.attraction) > 0 && canRateLooks(world.household, person.name, age ?? NaN) ? Number(profile.attraction) : 0;
+  const age = ageNow(person, today), looks = Number(profile.attraction) > 0 && canRateLooks(world.household, person.name, age ?? NaN) ? Number(profile.attraction) : 0;
   const carrying = useMemo(() => expectingOf(world, today, { mother: person.name }).pregnancies[0] || null, [world, today, person.name]);
   return (
     <>

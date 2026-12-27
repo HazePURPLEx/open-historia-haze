@@ -9,7 +9,8 @@ import { byTheDay, monthOfAge, payDay, purse, walletOf, withWallet } from "./mon
 import { partsOf } from "./parts.js";
 import { ageOf, withAge } from "./record.js";
 
-const NO_ROWS = byTheDay([]);
+// (Made as it is asked for: the files of the parts ask for one another, and money.js may not have been read yet.)
+const noRows = () => byTheDay([]);
 
 // { world, money: { in, out }, happened }. Money in pounds, to the penny: it is for settleSpace to pay, by the wallet. What a part pays for itself on a
 // day (a ship begun) it has paid already.
@@ -21,7 +22,7 @@ export const settleAge = (world, player, from, to, each = null, wallet = walletO
   if (!isGameDate(from) || !isGameDate(to)) return none;
   // (A base of his alone is enough: what is told of it begins the record. And never the same day twice.)
   const { on, pence, unpaid } = ageOf(world), has = Boolean(world?.hisSpace?.age || normalizeSpace(world?.hisSpace).bases.length), start = !has || on > to ? to : on > from ? on : from, all = purse(pence);
-  if (near) for (let day = addGameDays(from, 1); day <= start; day = addGameDays(day, 1)) payDay(wallet, purse(pence), NO_ROWS, near(world, day));
+  if (near) for (let day = addGameDays(from, 1); day <= start; day = addGameDays(day, 1)) payDay(wallet, purse(pence), noRows(), near(world, day));
   if (!has || !(to > start)) return none;
   const parts = partsOf(), kept = parts.map((part) => part.begin?.(world, player, start)), happened = [];
   let next = world, at = start, still = unpaid;

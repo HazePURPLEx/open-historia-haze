@@ -14,6 +14,7 @@
 // Pure, and no money is worked out here.
 import { compareGameDates, isGameDate } from "./gameDates.js";
 import { whereSaid } from "./regions/whereSaid.js";
+import { gainOf } from "./space/age/gains.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -53,10 +54,14 @@ export const runsOn = (deal, date) => {
 export const contractsOf = (record, date = "", country = "") => list(record?.deals).filter((deal) => runsOn(deal, date) && (!country || fold(deal.state.country) === fold(country)));
 export const contractCountries = (record, date = "") => [...new Set(contractsOf(record, date).map((deal) => deal.state.country))];
 // What they do for a country on a day: { "<part>": points }.
-export const contractParts = (record, country, date = "") => contractsOf(record, date, country).reduce((parts, { state }) => { const { part } = DOES[state.does]; return { ...parts, [part]: Math.min(PART_MOST, (parts[part] || 0) + CONTRACT_SIZES[state.size]) }; }, {});
+// (`more`: how much more each kind of it does for them, by what he has found: { food: 0.25 }, worksBetter below.)
+export const contractParts = (record, country, date = "", more = {}) => contractsOf(record, date, country).reduce((parts, { state }) => { const { part } = DOES[state.does]; return { ...parts, [part]: Math.min(PART_MOST, (parts[part] || 0) + CONTRACT_SIZES[state.size] * (1 + (more[state.does] || 0))) }; }, {});
 // What he holds over them by it, for his standing there (grip.js): [{ what, worth }].
 export const NEEDS = Object.freeze({ small: 2, medium: 4, large: 8, huge: 14 });
-export const neededFor = (record, country, date = "") => contractsOf(record, date, country).map(({ state }) => ({ what: state.does === "loan" ? "They owe you money" : `They need you for their ${state.does}`, worth: NEEDS[state.size] }));
+export const neededFor = (record, country, date = "", more = {}) => contractsOf(record, date, country).map(({ state }) => ({ what: state.does === "loan" ? "They owe you money" : `They need you for their ${state.does}`, worth: Math.round(NEEDS[state.size] * (1 + (more[state.does] || 0))) }));
+// What he has found that makes a contract worth more to a country, by what it is for (space/age/dials.js).
+const BETTER = Object.freeze(["food", "power", "hospitals", "homes", "roads"]);
+export const worksBetter = (world, date = "") => Object.fromEntries(BETTER.map((key) => [key, gainOf(world, key, date)]).filter(([, by]) => by));
 
 // What it does to a country when he, or they, end one before its day: [{ country, stat, way, size, kind, what }]. `before` and `after`: the
 // deals. Letting them off a loan hurts nobody.
