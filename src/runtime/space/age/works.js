@@ -47,7 +47,7 @@ export const workNamed = (key) => WORKS.find((one) => one.key === key) || null;
 
 // The region the middle of the galaxy is in.
 let middle = 0;
-const centre = () => (middle ||= REGIONS.find(({ n }) => greatIn(n).some(({ key }) => key === "centre"))?.n || 0);
+export const centre = () => (middle ||= REGIONS.find(({ n }) => greatIn(n).some(({ key }) => key === "centre"))?.n || 0);
 // (Its name within a sentence: the Lighthouse.)
 export const midway = ({ name }) => name.replace(/^The /, "the ");
 const first = (date) => `${date.slice(0, -2)}01`, monthAfter = (date) => first(addGameDays(first(date), 32));

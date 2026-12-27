@@ -2,7 +2,7 @@
 // On the card of a star or a region: what stands there or is being built, and what he can begin there (`WorksHere`). On the galaxy's: all there are, as far as
 // he has heard of them (`AllWorks`). What each is, what it takes and what it does are runtime/space/age/works.js.
 import React, { useEffect, useState } from "react";
-import { readingOf, standsAt, starSaid, withReading, withWork, worksAt, worksFor, worksOf } from "../../../runtime/space/age/works.js";
+import { centre, readingOf, standsAt, starSaid, withReading, withWork, worksAt, worksFor, worksOf } from "../../../runtime/space/age/works.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { REACHING, workDone } from "../../../runtime/space/age/workDone.js";
 import { knownHere } from "./worksSaid.js";
@@ -56,6 +56,8 @@ export function AllWorks({ world, when, go }) {
   return <article className="oh-works">
     <small>Great works</small>
     {shown.map((one) => (one.at ? <button type="button" key={one.key} className="oh-win-row oh-space-find" data-his={one.status === "done" ? "" : undefined} onClick={() => go({ star: one.at, level: 2 })}><span>{one.name}</span><em>{one.status === "done" ? `Stands at ${starSaid(one.at)}` : `${Math.round(((one.paid || 0) / one.months) * 100)}% built, finished in ${spanSaid(one.left * MONTH)}`}</em></button>
-      : <p key={one.key} className="oh-work-row"><b>{one.name}</b><span>{one.brings} {one.status === "open" ? (one.in === "region" ? "Press a region of yours, and build it there." : one.in === "centre" ? "Press the middle of the galaxy, and build it there." : "Go to a star where people of yours live, and build it there.") : `Your builders need ${needSaid(one)} first.`}</span></p>))}
+      // (The middle of the galaxy is one place, and another work may stand over it on the map: a press here goes to its card.)
+      : one.status === "open" && one.in === "centre" ? <button type="button" key={one.key} className="oh-win-row oh-space-find" onClick={() => go({ level: 4, region: centre() })}><span>{one.name}</span><em>{one.brings} It is built in the middle of the galaxy: go there.</em></button>
+      : <p key={one.key} className="oh-work-row"><b>{one.name}</b><span>{one.brings} {one.status === "open" ? (one.in === "region" ? "Press a region of yours, and build it there." : "Go to a star where people of yours live, and build it there.") : `Your builders need ${needSaid(one)} first.`}</span></p>))}
   </article>;
 }
