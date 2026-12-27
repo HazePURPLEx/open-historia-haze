@@ -301,10 +301,13 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-27",
     banners: [{
-      title: "Power and Europe, put right",
+      title: "Your power, posts and money, put right",
       items: [
         "Power counts your own people who hold office: a senator, a member of parliament or a Chancellor who is yours.",
         "Britain leaves the European Union on 31 January 2020 if Leave won the vote.",
+        "Your seats, offices and paid posts stand on your page, and a seat in the House of Commons or in Congress pays what it really paid that year.",
+        "Your month says what your other identities took in, on a line of their own.",
+        "The same training put in your week twice for one morning counts once.",
       ],
     }],
   },
