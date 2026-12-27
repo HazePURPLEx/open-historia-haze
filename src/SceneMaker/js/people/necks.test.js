@@ -17,7 +17,7 @@ test("a head worn as it was made keeps the neck it had on a body of the usual we
   const f = new Figure(data), was = new Figure(data); f.jaw = jawOf(rowan); f.set({}); was.set({}); assert.deepEqual(f.pos, was.pos); f.jaw = null; f.set({ weight: .8 }); was.set({ weight: .8 }); assert.deepEqual(f.pos, was.pos); assert.equal(jawOf({ data: { meta: { who: "him" } } }), null);
 });
 test("a face put together stands higher, all of it alike, and its neck still reaches the body's all the way round", () => {
-  const a = stand({ data: both.data }, {}), b = stand(both, {}); a.f.jaw = b.f.jaw; a.f.set({}); a.fit = fitHead(a.f, { data: both.data }); assert.ok(Math.abs(chin(b) - chin(a) - .009) < .001, `${chin(b) - chin(a)}`);
+  const a = stand({ data: both.data }, {}), b = stand(both, {}); a.f.jaw = b.f.jaw; a.f.set({}); a.fit = fitHead(a.f, { data: both.data }); assert.ok(Math.abs(chin(b) - chin(a) - .009 * b.f.grown) < .001, `${chin(b) - chin(a)}`);
   const low = new Array(12).fill(9); for (let i = 0; i < b.fit.pos.length; i += 3) { const q = Math.floor((Math.atan2(b.fit.pos[i], b.fit.pos[i + 2] - b.fit.z0) / Math.PI + 1) * 6) % 12; low[q] = Math.min(low[q], b.fit.pos[i + 1]); } assert.ok(low.every((v) => v < b.fit.cut + .002), low.join());
 });
 test("a roll neck ends below the chin and lies round the neck, in one line; a jumper is left as it is", async () => {
