@@ -2,6 +2,7 @@
 // Everything said of a place here is as it is known to be. `hard`: how much more of a rocket it takes than going up into orbit. `lands`: where a
 // ship comes down, or stops. `finds`: what those who go there find, one a journey, in this order: never by chance.
 import { SPACE_SITES } from "../spaceSites.js";
+import { starWorld } from "./age/stars.js";
 
 const place = (key, name, hard, lands, says, finds, more = {}) => Object.freeze({ key, name, hard, lands, says, finds: Object.freeze(finds), sites: Object.freeze([lands]), ...more });
 const BODIES = [
@@ -19,7 +20,9 @@ const BODIES = [
 ];
 export const PLACES = Object.freeze(Object.fromEntries(BODIES.map((one) => [one.key, one])));
 export const PLACE_KEYS = Object.freeze(BODIES.map(({ key }) => key));
-export const placeName = (key) => PLACES[key]?.name || "";
+// What any place he can go to is like, whether it goes round the Sun or another star (`p:<star>:<n>`, age/stars.js): the one place to ask. Null where there is none.
+export const placeAt = (key) => PLACES[key] || starWorld(key);
+export const placeName = (key) => placeAt(key)?.name || "";
 // In the middle of a sentence: "to the Moon", "to Mars", "into Earth orbit".
 export const placeSaid = (key) => placeName(key).replace(/^The /, "the ");
 
@@ -36,7 +39,8 @@ export const PADS = Object.freeze([
 ].map(Object.freeze));
 
 // --- The technologies ----------------------------------------------------------------------------------------------------------------
-// Put on his tree when he starts one (startSpaceTech, program.js), and not before: the tree is told to his Advisor, and is his scenario's own.
+// The nine there were before the space tree (age/techs.js), which has them all: he researches them there. Begun by his Advisor they go on his own tree,
+// as they always did, and are found there.
 // `opens`: what he can do once it is found, as he reads it.
 const tech = (name, tier, requires, opens, description) => Object.freeze({ name, tier, requires: Object.freeze(requires), opens, description });
 export const SPACE_TECHS = Object.freeze([

@@ -20,6 +20,7 @@ import { movementsOf } from "./movements.js";
 import { pressOfficerOf } from "./press.js";
 import { seatsOf } from "./races.js";
 import { buildsOf, keepsSchedule, progressKey } from "./schedule.js";
+import { crewsOf, fleetsOver } from "./space/age/aloft.js";
 import { LEVELS, openDoors } from "./theWeb.js";
 import { CITIES } from "./turf/areas.js";
 import { gangsOf, menWithHim } from "./turf/ground.js";
@@ -66,6 +67,8 @@ export const lifeGrown = (before, after) => {
   for (const study of list(after?.character?.studies)) if (study?.status === "finished" && studies.get(idOf(study))?.status !== "finished") facts.push({ what: "course", date: study.ends, why: `${study.name}, finished` });
   const found = were(before?.science?.discoveries, (one) => fold(one.name));
   if (before?.science !== after?.science) for (const one of list(after?.science?.discoveries)) if (!one?.known && !found.has(fold(one?.name))) facts.push({ what: "research", date: one.date, why: `${one.name}, found` });
+  // (And what he found in the space tree: space/age/tree.js.)
+  if (before?.hisSpace !== after?.hisSpace) { const had = were(before?.hisSpace?.age?.tree?.found, (one) => one.name); for (const one of list(after?.hisSpace?.age?.tree?.found)) if (!had.has(one.name)) facts.push({ what: "research", date: one.on, why: `${one.name}, found` }); }
   const mark = (build) => `${idOf(build)}|${build.mark || 1}`, builds = were(before?.character?.builds, mark);
   for (const build of list(after?.character?.builds)) if (build?.status === "ready" && [undefined, "building"].includes(builds.get(mark(build))?.status)) facts.push({ what: "built", size: { gadget: "small", robot: "medium" }[build.size] || "large", date: build.ready, why: `${build.name}, built` });
   return facts;
@@ -81,6 +84,15 @@ export const lifeReached = (after, once) => {
   // The Warlord takes.
   for (const rival of list(after?.character?.rivals)) if (rival?.status === "broken") once(`e:${fold(rival.name)}`, { what: "enemyBroken", why: `${rival.name} is broken` });
   for (const country of takenByArmy(after)) once(`n:${fold(country)}`, { what: "nationTaken", why: `You took ${country}` });
+  // (And what his fleets do for each of them, on Earth: space/age/fleets.js, sales.js.)
+  const up = after?.hisSpace?.age;
+  if (up) {
+    const over = (country, date) => fleetsOver(after, country, date);
+    for (const { id, race, result } of list(after?.votes)) if (race?.kind === "rule" && result?.side === race.who && over(race.country, result.date).some((one) => one.do !== "guard")) once(`nf:${id}`, { what: "fleetFeared", date: result.date, why: `${race.country} gave in to your fleet` });
+    for (const war of list(after?.wars)) if (war?.status === "ended") for (const name of list(war.outcome?.lost)) if (over(name, war.endedDate).some((one) => one.do === "fight")) once(`fw:${war.id}`, { what: "fleetWar", date: war.endedDate, why: `Your fleet beat ${name}` });
+    for (const one of list(up.sells)) if (one.country && one.on <= (up.on || "")) once(`sn:${fold(one.country)}`, { what: "neededBy", date: one.on, why: `${one.country} needs what you have in space` });
+    for (const [country, one] of Object.entries(up.helped || {})) once(`sh:${fold(country)}`, { what: "helpCarried", date: one.on, why: `Your ships carried help to ${country}` });
+  }
   const h = after?.household;
   if (h) {
     const { shadow, legitimate, bastards } = childrenByLedger(h), child = (rows, key, fact) => { for (const one of rows.children) once(`${key}:${one.id || `${fold(one.mother)}|${fold(one.name)}|${one.born}`}`, fact(one)); };
@@ -123,7 +135,7 @@ const STANDS = {
   connections: (world) => { const powerful = powerfulNames(world); return owedBy(world).length > 0 || metOf(world).some((person) => alive(person) && ["warm", "close"].includes(person.standing) && powerful.has(fold(person.name))); },
   reputation: (world, { from }) => !isGameDate(world.person.yours.unpaid) || compareGameDates(world.person.yours.unpaid, from) <= 0,
   business: (world) => list(world?.ventures?.ventures).some((one) => EARNING_STAGES.includes(one?.stage)),
-  leadership: (world) => menWithHim(world) > 0 || list(world?.ventures?.ventures).some((one) => one?.stage !== "closed" && !one?.aiRun && Number(one?.staff) > 0),
+  leadership: (world) => menWithHim(world) > 0 || crewsOf(world) > 0 || list(world?.ventures?.ventures).some((one) => one?.stage !== "closed" && !one?.aiRun && Number(one?.staff) > 0),
   politicalInfluence: (world, { player }) => seatsOf(world).some((seat) => seat.him) || movementsOf(world).length > 0 || countriesHeLeads(world, player).length > 0,
   underworld: (world) => boroughs(world).length > 0 || list(world?.gangs?.dealers).length > 0 || Object.values(gangsOf(world).stands).some((stand) => stand?.how),
   publicProfile: (world) => Boolean(pressOfficerOf(world)) || list(world?.character?.businesses).some((firm) => !["closed", "sold"].includes(firm?.status) && list(firm?.directors).some((director) => list(director?.posts).length > 0)),

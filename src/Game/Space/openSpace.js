@@ -1,9 +1,9 @@
 /*! Open Historia — opening the Space screen from anywhere © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The map's Space button, a launch's caption, a satellite or a base pressed on a map: { place: a key of PLACES, craft: a craft's id }.
+// The map's Space button, a launch's caption, a satellite or a base pressed on a map: { place: a key of PLACES, craft: a craft's id, tree: true for the space tree, others: true for the countries }.
 const EVENT = "oh:open-space";
 let wanted = null;
 export const takeWantedSpace = () => { const at = wanted; wanted = null; return at; };
-export const openSpace = ({ place = "", craft = "" } = {}) => { wanted = { place, craft }; globalThis.window?.dispatchEvent(new Event(EVENT)); };
+export const openSpace = ({ place = "", craft = "", tree = false, others = false } = {}) => { wanted = { place, craft, tree, others }; globalThis.window?.dispatchEvent(new Event(EVENT)); };
 export const onWantedSpace = (take) => { window.addEventListener(EVENT, take); return () => window.removeEventListener(EVENT, take); };
 // Whether it is open, for the map's buttons: with it open, Political and Atlas changed the map under it and seemed to do nothing (B-109, 2026-12-24).
 const SHUT = "oh:shut-space", SHOWN = "oh:space-shown";

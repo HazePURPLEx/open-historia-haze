@@ -1,0 +1,39 @@
+/*! Open Historia — his fleets on the Space screen. AGPL-3.0-or-later. */
+.oh-space aside .oh-space-jobs button:disabled { cursor: default; }
+.oh-space aside .oh-space-jobs button[data-locked] { border-style: dashed; }
+.oh-space aside .oh-space-jobs button[data-locked] b { color: var(--soft); }
+.oh-space aside article > .oh-space-jobs { margin-top: .5rem; }
+.oh-fleet { border-top: 1px solid var(--line); }
+.oh-fleet:first-of-type, .oh-fleet .oh-space-trip { border-top: none !important; }
+.oh-fleet .oh-space-trip > span { align-items: center; display: flex; gap: .55rem; }
+.oh-fleet .oh-space-trip > em { font-weight: 500; }
+.oh-fleet[data-open] .oh-space-trip > span { color: var(--gold); }
+.oh-fleet-dot { --fleet: #d6a54b; background: var(--fleet); border-radius: 50%; box-shadow: 0 0 0 1px rgba(244, 241, 234, .25); display: inline-block; flex: none; height: .75rem; width: .75rem; }
+.oh-fleet-dot[data-colour=red] { --fleet: #d2473d; }
+.oh-fleet-dot[data-colour=blue] { --fleet: #4c8fd6; }
+.oh-fleet-dot[data-colour=green] { --fleet: #56a868; }
+.oh-fleet-dot[data-colour=white] { --fleet: #f0ede4; }
+.oh-fleet-dot[data-colour=orange] { --fleet: #e07b34; }
+.oh-fleet-dot[data-colour=teal] { --fleet: #3fa9a3; }
+.oh-fleet-dot[data-colour=brown] { --fleet: #91694a; }
+.oh-fleet-in { border-left: 2px solid var(--gold); margin: 0 0 1rem .3rem; padding-left: .9rem; }
+.oh-space .oh-fleet-in > .oh-win-quiet, .oh-space .oh-fleet-order > .oh-win-quiet { display: block; }
+.oh-fleet-order { padding: .3rem 0 .4rem; }
+.oh-fleet-dos { display: grid; gap: .4rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .4rem 0; }
+.oh-fleet-dos button { background: rgba(244, 241, 234, .04); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); cursor: pointer; display: grid; font: 600 .88rem Figtree, system-ui, sans-serif; gap: .05rem; min-height: 2.5rem; padding: .35rem .6rem; place-content: center; }
+.oh-fleet-dos b { font-weight: 600; }
+.oh-fleet-dos span { font-size: .76rem; font-weight: 500; }
+.oh-fleet-dos button:hover:not(:disabled) { background: rgba(244, 241, 234, .08); }
+.oh-fleet-dos button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); }
+.oh-fleet-dos button:disabled { color: var(--soft); cursor: default; }
+.oh-space .oh-fleet-in .oh-space-line input[type=number], .oh-space article > .oh-space-line input[type=number] { width: 6.5rem; }
+.oh-fleet-war { scroll-margin-bottom: 1.2rem; border: 1px solid #c4574c; border-radius: 10px; margin: .6rem 0 .3rem; padding: .6rem .8rem .7rem; }
+.oh-fleet-war p { margin: 0; }
+.oh-space-line .oh-fleet-colours { gap: .1rem; }
+.oh-space-line > .oh-fleet-colours button { align-items: center; border-color: transparent; display: flex; justify-content: center; min-height: 2rem; min-width: 1.75rem; padding: 0; }
+.oh-space-line > .oh-fleet-colours button[aria-pressed=true] { background: transparent; border-color: var(--gold); }
+.oh-space > nav .oh-space-page { border-color: rgba(214, 165, 75, .5); color: #f0cd8b; }
+.oh-space aside .oh-space-go { scroll-margin-bottom: 1.2rem; }
+.oh-space .oh-ship { background: none; display: block; grid-column: 1 / -1; height: auto; inset: auto; justify-self: center; max-width: 100%; position: static; }
+.oh-space-jobs button[data-locked] .oh-ship { opacity: .5; }
+@media (max-height: 800px) { .oh-fleet-dos { gap: .3rem; } .oh-fleet-dos button { min-height: 2.15rem; padding-block: .1rem; } }

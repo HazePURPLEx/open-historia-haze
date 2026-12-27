@@ -1,0 +1,91 @@
+/*! Open Historia — the space age, as it is kept © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// `world.hisSpace.age`: what he has beyond the satellites, craft and bases of atWork.js. Settled in docs/integration/space-age/build.md:
+//
+//   on        the last day it was all worked out to
+//   pence     { in, out }: what was left under a penny, in thousandths of one, for the next day (money.js)
+//   tree      { found: [{ name, on }], going: [{ name, since, done }], goal, funding }
+//   yards     [{ id, at, what, count, since, on }]                ships being built; at: "earth" or a colony's id
+//   fleets    [{ id, name, colour, lead, ships, at, order, leg, aboard }]
+//   colonies  [{ id, name, place, spot, since, base, run, calling, own, people, plots, next }]
+//   sells, helped              what countries take from him up there, and whom his ships have helped (sales.js)
+//   worlds, stars, regions      by their own key          towards, him, vault
+//   told      [{ on, what, id, … }]: the last 200 things that happened
+//
+// Saved as small as it is: a part with nothing in it is left out, and a game with nothing at all has no `age`. Read with ageOf, every part is
+// there. Each part's own file knows what is in its rows; here a row keeps all it came with, so a part nobody has built yet, or one from a newer
+// game, is never lost. What makes no sense (a row with no name to it, a day that is no day) is left out. Nothing here is told to the AI. Pure.
+import { isGameDate } from "../../gameDates.js";
+import { normalizeSpace, spaceWithAge } from "../atWork.js";
+
+const object = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : null);
+const list = (value) => (Array.isArray(value) ? value : []);
+const day = (value) => (isGameDate(value) ? value : "");
+export const TOLD_MOST = 200;
+
+const NONE = Object.freeze([]), NOTHING = Object.freeze({});
+const NO_TREE = Object.freeze({ found: NONE, going: NONE, goal: "", funding: "" });
+const EMPTY = Object.freeze({ on: "", pence: Object.freeze({ in: 0, out: 0 }), tree: NO_TREE, yards: NONE, fleets: NONE, colonies: NONE, sells: NONE, helped: NOTHING, worlds: NOTHING, stars: NOTHING, regions: NOTHING, towards: "", him: null, told: NONE });
+
+// Lists kept by a key of each row's own, the first of two alike.
+const rows = (value, key, fits = () => true) => { const had = new Set(), all = list(value), good = all.filter((one) => { const id = object(one)?.[key]; return typeof id === "string" && id && !had.has(id) && fits(one) && had.add(id); }); return good.length === all.length ? all : good; };
+const under = (value) => Math.max(0, Math.min(999, Math.floor(Number(value)) || 0));
+const READ = {
+  on: day,
+  pence: (raw) => { const all = { in: under(raw?.in), out: under(raw?.out) }; return all.in || all.out ? all : null; },
+  tree: (raw) => {
+    if (!object(raw)) return null;
+    const { found, going, goal, funding, ...more } = raw, has = rows(found, "name", (one) => day(one.on)), under_way = rows(going, "name", (one) => day(one.since));
+    const all = { ...more, ...(has.length ? { found: has } : {}), ...(under_way.length ? { going: under_way } : {}), ...(goal ? { goal } : {}), ...(funding ? { funding } : {}) };
+    return Object.keys(all).length ? all : null;
+  },
+  yards: (raw) => rows(raw, "id"), fleets: (raw) => rows(raw, "id"), colonies: (raw) => rows(raw, "id"),
+  sells: (raw) => rows(raw, "id", (one) => typeof one.country === "string" && day(one.on)), helped: object,
+  worlds: object, stars: object, regions: object,
+  told: (raw) => { const all = list(raw).filter((one) => day(one?.on) && typeof one.what === "string" && one.what); return all.length > TOLD_MOST ? all.slice(-TOLD_MOST) : all; },
+};
+const hasAny = (value) => (Array.isArray(value) ? value.length > 0 : object(value) ? Object.keys(value).length > 0 : value !== undefined && value !== null && value !== "" && value !== false);
+// (Days and pence alone are no space age.)
+const COUNTS = (key) => key !== "on" && key !== "pence";
+// (Each part is read once: what has been read is known by itself, so a big one costs nothing the second time.)
+const read = new Map(Object.keys(READ).map((key) => [key, new WeakMap()]));
+const partOf = (key, raw) => {
+  if (!READ[key]) return raw;
+  if (!raw || typeof raw !== "object") return READ[key](raw);
+  const kept = read.get(key);
+  if (!kept.has(raw)) { const made = READ[key](raw); kept.set(raw, made); if (made && typeof made === "object") kept.set(made, made); }
+  return kept.get(raw);
+};
+const ages = new WeakMap();
+// The record as it is saved, or null where there is nothing in it.
+export const normalizeAge = (raw) => {
+  if (!object(raw)) return null;
+  if (ages.has(raw)) return ages.get(raw);
+  const all = Object.entries(raw).map(([key, value]) => [key, partOf(key, value)]).filter(([, value]) => hasAny(value)), made = all.some(([key]) => COUNTS(key)) ? Object.fromEntries(all) : null;
+  ages.set(raw, made);
+  if (made) ages.set(made, made);
+  return made;
+};
+
+const whole = new WeakMap();
+// The record as it is read: every part there, empty or not. Never changed in place.
+export const ageOf = (world) => {
+  const kept = normalizeSpace(world?.hisSpace).age;
+  if (!kept) return EMPTY;
+  if (!whole.has(kept)) whole.set(kept, { ...EMPTY, ...kept, tree: kept.tree ? { ...NO_TREE, ...kept.tree } : NO_TREE });
+  return whole.get(kept);
+};
+// The world with some of it changed: `change` is given the record as it is read, and gives the parts that are different.
+export const withAge = (world, change) => ({ ...world, hisSpace: spaceWithAge(world?.hisSpace, normalizeAge({ ...normalizeSpace(world?.hisSpace).age, ...change(ageOf(world)) })) });
+// The same as he presses something, on a day of the game: his space is known to have got at least that far.
+export const withAgeOn = (world, date, change) => { const next = withAge(world, change), { on } = next.hisSpace; return date > on ? withAge({ ...next, hisSpace: { ...next.hisSpace, on: date } }, () => ({})) : next; };
+
+// An id nothing of his has, or had while it is still told of: "fleet-1", "colony-4".
+const LISTS = { fleet: "fleets", colony: "colonies", yard: "yards", sale: "sells" };
+export const newAgeId = (world, kind) => {
+  const age = ageOf(world), { craft, bases } = normalizeSpace(world?.hisSpace), start = `${kind}-`;
+  const last = [...list(age[LISTS[kind]]), ...age.told, ...craft, ...bases].reduce((most, { id }) => (typeof id === "string" && id.startsWith(start) && /^\d+$/.test(id.slice(start.length)) ? Math.max(most, Number(id.slice(start.length))) : most), 0);
+  return `${start}${last + 1}`;
+};
+// Something that happened, put with the rest: what withAge's `change` can give back as it is.
+//   row   { on, what, id, …, says }     `says`: the line he reads, one sentence without its full stop
+export const told = (age, ...more) => ({ told: [...list(age?.told), ...more.filter(Boolean)].slice(-TOLD_MOST) });

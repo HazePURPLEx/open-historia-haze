@@ -11,15 +11,15 @@ const SIDES = [1, -1, 1024, -1024, 1048576, -1048576];
 
 export function drape(...all) { const work = draping(...all); let r = work.next(); while (!r.done) r = work.next(); return r.value; }
 /** The same in small steps, each about a thousandth of a second: for long hair the whole is too much for one picture. `hair` is only right once it is done, and the surfaces have to stay as they are till then. */
-export function* draping(hair, surfaces, top, lies = null) {
+export function* draping(hair, surfaces, top, lies = null, high = top) {
   let low = Infinity; for (let i = 1; i < hair.length; i += 3) { if (hair[i] < low) low = hair[i]; if (lies) lies[(i - 1) / 3] = ease((top + .05 - hair[i]) / .12); }
-  if (low > top) return 0;
-  const near = []; for (const s of surfaces) { near.push(nearTo(s, low - DEEP, top + .035)); yield; } const had = Float32Array.from(hair), go = [0, 0, 0]; let moved = 0;
+  if (low > high) return 0;
+  const near = []; for (const s of surfaces) { near.push(nearTo(s, low - DEEP, high + .035)); yield; } const had = Float32Array.from(hair), go = [0, 0, 0], soon = .05 + Math.min(.04, high - top); let moved = 0;   // (`soon`: over how much of its way down it goes out: over a hood that is far, and more at once would be a fold)
   for (let round = 0; round < ROUNDS; round++) {
     // how far out the hair in each little box has to go, and which way: the most that any point of it needs
     const need = new Map(), seen = new Set(); let most = 0;
     for (let i = 0; i < hair.length; i += 3) {
-      const x = hair[i], y = hair[i + 1], z = hair[i + 2]; if (y > top) continue;
+      const x = hair[i], y = hair[i + 1], z = hair[i + 2]; if (y > high) continue;
       const k = key(Math.round(x / WIDE), Math.round(y / WIDE), Math.round(z / WIDE)); let v = need.get(k); if (!v) need.set(k, v = [0, 0, 0, 0]);
       const own = (Math.round(x / FINE) + 512) * 1048576 + (Math.round(y / FINE) + 512) * 1024 + Math.round(z / FINE) + 512; if (seen.has(own)) continue; seen.add(own); if (!(seen.size & 127)) yield;   // (the locks lie close: one point in every few millimetres speaks for those beside it)
       let far = 0, nx = 0, ny = 0, nz = 0; for (const s of near) { const d = s(x, y, z, go), w = LIFT - d; if (w > far) { far = w; [nx, ny, nz] = go; } }
@@ -28,13 +28,28 @@ export function* draping(hair, surfaces, top, lies = null) {
     if (most < 5e-4) break;
     yield; let g = widened(need); for (let r = 0; r < EVEN; r++) { yield; g = evened(g); }
     for (let i = 0; i < hair.length; i += 3) {
-      if (!(i % 9000)) yield; const y = hair[i + 1]; if (y > top) continue; const X = hair[i] / WIDE, Y = y / WIDE, Z = hair[i + 2] / WIDE, a = Math.floor(X), b = Math.floor(Y), e = Math.floor(Z); let px = 0, py = 0, pz = 0, W = 0;
+      if (!(i % 9000)) yield; const y = hair[i + 1]; if (y > high) continue; const X = hair[i] / WIDE, Y = y / WIDE, Z = hair[i + 2] / WIDE, a = Math.floor(X), b = Math.floor(Y), e = Math.floor(Z); let px = 0, py = 0, pz = 0, W = 0;
       for (let q = 0; q < 8; q++) { const u = q & 1, v = q >> 1 & 1, w = q >> 2, m = g.get(key(a + u, b + v, e + w)); if (!m) continue; const s = (u ? X - a : 1 - X + a) * (v ? Y - b : 1 - Y + b) * (w ? Z - e : 1 - Z + e); px += m[0] * s; py += m[1] * s; pz += m[2] * s; W += s; }
-      if (!(W > 0)) continue; const f = ease((top - y) / .05) / W; hair[i] += px * f; hair[i + 1] += py * f; hair[i + 2] += pz * f;
+      if (!(W > 0)) continue; const f = ease((high - y) / soon) / W; hair[i] += px * f; hair[i + 1] += py * f; hair[i + 2] += pz * f;
     }
   }
   for (let i = 0; i < hair.length; i += 3) if (Math.abs(hair[i] - had[i]) + Math.abs(hair[i + 1] - had[i + 1]) + Math.abs(hair[i + 2] - had[i + 2]) > 1e-4) moved++;
   return moved;
+}
+
+/** What hair is laid on, as it is seen from outside: { on, high } for `draping`. `on`: [{ pos, nor }], the body first; `top`: from where down hair is laid. Of cloth near the neck only the outside counts: not the side that
+ *  faces the neck (the inside of a roll neck, or the underside of a collar, drew hair in, and the cloth stood out through it), nor her back under a hood. And what stands up round the neck, a hood or a roll neck, has hair laid on it
+ *  from higher up (`high`), or it goes in to them there. */
+const STANDS = .005, OVER = .075, INSIDE = .30, ROUND = .26, CLOTH = .015, SPOT = .02;
+export function standing(on, top) {
+  let high = top; for (const { pos } of on.slice(1)) for (let i = 1; i < pos.length; i += 3) if (pos[i] > high) high = pos[i];
+  const body = on[0].pos; let z = 0, n = 0; for (let i = 0; i < body.length; i += 3) if (Math.abs(body[i + 1] - top) < .015 && Math.abs(body[i]) < .07) { z += body[i + 2]; n++; } z /= n || 1;
+  const outside = ({ pos, nor, ...more }) => {
+    const P = [], N = [], back = new Map(), spot = (i, a = 0, b = 0) => key(Math.round(pos[i] / SPOT) + a, Math.round(pos[i + 1] / SPOT) + b, 0), near = (i) => pos[i + 1] > top - INSIDE && Math.hypot(pos[i], pos[i + 2] - z) < ROUND, behind = (i) => nor[i + 2] < -.5 && pos[i + 2] < z && near(i);
+    for (let i = 0; i < pos.length; i += 3) if (behind(i)) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = spot(i, a, b); back.set(k, Math.min(back.get(k) ?? 9, pos[i + 2])); }   // (how far back it reaches about there; where it goes round to the side it reaches further beside itself)
+    for (let i = 0; i < pos.length; i += 3) { if (near(i) && pos[i] * nor[i] + (pos[i + 2] - z) * nor[i + 2] < 0) continue; if (behind(i) && pos[i + 2] > back.get(spot(i)) + CLOTH + SPOT * 1.5 * Math.abs(nor[i] / nor[i + 2])) continue; P.push(pos[i], pos[i + 1], pos[i + 2]); N.push(nor[i], nor[i + 1], nor[i + 2]); }
+    return { ...more, pos: Float32Array.from(P), nor: Float32Array.from(N) }; };
+  return { on: on.map((s, k) => (k ? outside(s) : s)), high: top + Math.min(1, (high - top) / STANDS) * (high + OVER - top) };
 }
 
 /** Which lock each point belongs to: the points that triangles join, by the lowest number among them. */
@@ -44,16 +59,18 @@ const known = new WeakMap(), ends = (tris, n) => { let of = known.get(tris); if 
 export function aside(hung, hair, tris) { const of = ends(tris, hair.length / 3), far = new Uint8Array(of.length); let any = false; for (let i = 0; i < of.length; i++) if (Math.abs(hair[i * 3] - hung[i * 3]) > ASIDE) far[of[i]] = 1, any = true; return any ? far.map((_, i) => far[of[i]]) : null; }
 
 /** Locks that were grown through the inside of her neck. Laid, they would come out of the front of a slim or a short one, as a band across the throat: from the neck down they are left out,
- *  and were never seen where they grew. What of them is above it stays: nothing lays that, and it covers the crown (on a head that stands far forward, half the locks there run down through the neck).
+ *  and were never seen where they grew. (One that hangs down her back, and is in the back half of the neck all the way, comes out at the nape, under the rest: it stays, or braids part there and show her neck.) What of them is above it stays: nothing lays that, and it covers the crown (on a head that stands far forward, half the locks there run down through the neck).
  *  `body`: { pos, nor }; `root`: how high the neck's lowest bone is. Which points those are (1), or null when there are none. */
-const NECK = { from: -.01, to: .06, wide: .06, deep: .015, room: .03 };
+const NECK = { from: -.01, to: .06, wide: .06, deep: .015, room: .03, nape: -.35, half: .038, hangs: .10 };
 export function throughNeck(hung, body, root, tris) {
   const P = [], N = []; for (let i = 0; i < body.pos.length; i += 3) { const y = body.pos[i + 1] - root; if (y > NECK.from - NECK.room && y < NECK.to + NECK.room && Math.abs(body.pos[i]) < NECK.wide + NECK.deep) { P.push(body.pos[i], body.pos[i + 1], body.pos[i + 2]); N.push(body.nor[i], body.nor[i + 1], body.nor[i + 2]); } }
-  const of = ends(tris, hung.length / 3), out = new Uint8Array(of.length); let any = false;
+  const of = ends(tris, hung.length / 3), out = new Uint8Array(of.length), ahead = new Float32Array(of.length).fill(-9), low = new Float32Array(of.length).fill(9); let any = false, back = 9;
+  for (let q = 0; q < P.length; q += 3) if (Math.abs(P[q]) < .02 && P[q + 1] > root && P[q + 1] < root + NECK.to) back = Math.min(back, P[q + 2]);
+  for (let i = 0; i < of.length; i++) { const l = of[i], y = hung[i * 3 + 1]; low[l] = Math.min(low[l], y); if (y < root + NECK.to) ahead[l] = Math.max(ahead[l], hung[i * 3 + 2]); }
   for (let i = 0; i < of.length; i++) {
     const x = hung[i * 3], y = hung[i * 3 + 1], z = hung[i * 3 + 2]; if (out[of[i]] || y < root + NECK.from || y > root + NECK.to || Math.abs(x) > NECK.wide) continue; let best = Infinity, n = 0;
     for (let q = 0; q < P.length; q += 3) { const d = (P[q] - x) ** 2 + (P[q + 1] - y) ** 2 + (P[q + 2] - z) ** 2; if (d < best) { best = d; n = q; } }
-    if ((x - P[n]) * N[n] + (y - P[n + 1]) * N[n + 1] + (z - P[n + 2]) * N[n + 2] < -NECK.deep) out[of[i]] = 1, any = true;
+    if ((x - P[n]) * N[n] + (y - P[n + 1]) * N[n + 1] + (z - P[n + 2]) * N[n + 2] < -NECK.deep && (N[n + 2] > NECK.nape || ahead[of[i]] > back + NECK.half || low[of[i]] > root - NECK.hangs)) out[of[i]] = 1, any = true;
   }
   return any ? out.map((_, i) => (hung[i * 3 + 1] < root + NECK.to ? out[of[i]] : 0)) : null;
 }

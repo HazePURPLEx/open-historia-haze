@@ -45,10 +45,10 @@ export const SUMS = Object.freeze({
   // How many presses he lasts at a steady pace, by how attractive she is, in his first, second, third and later stages.
   lasts: [[5, [6, 7, 8, 9]], [7, [3, 5, 7, 9]], [9, [2, 4, 6, 8]], [10, [2, 3, 5, 8]]],
   roundLonger: 0.25, olderCounts: 2, firstPressMost: 95,
-  him: { closeness: { tease: 0.65, close: 0.9, all: 1.15 }, pace: { gentle: 0.6, steady: 1, hard: 1.3, rough: 1.6 }, favours: { him: 1.15, both: 1, her: 0.9 }, band: { virgin: 1.3, tight: 1.25, accommodating: 0.9 }, grip: 1.15, tongue: 1.2, slowTime: 1.25 },
+  him: { closeness: { tease: 0.65, close: 0.9, all: 1.15 }, pace: { gentle: 0.6, steady: 1, hard: 1.3, rough: 1.6 }, favours: { him: 1.15, both: 1, her: 0.9 }, band: { virgin: 1.3, tight: 1.25, accommodating: 0.9 }, grip: { low: 1.15, "slow waves": 1.25, flutter: 1.45, hold: 1.5 }, tongue: 1.2, slowTime: 1.25 },
   // Hers. `base`, `pace`, `longer` and her own timing are tuned: the pace moves her less than it moves him, and each time
   // after the first tonight takes a quarter longer, as his rounds do.
-  her: { base: 8.5, longer: 0.25, closeness: { tease: 0.7, close: 1, all: 1.15 }, pace: { gentle: 0.85, steady: 1, hard: 1.1, rough: 1.2 }, liked: 1.2, spot: 1.5, lovedPace: 1.35, cream: [1, 1.06, 1.12, 1.18, 1.24], insideHer: 1.2, sensitive: 1.25, older: 0.8, piercing: 1.15, experience: { none: 0.75, some: 1, plenty: 1.2 }, easeFrom: 0.8, easeAdds: 0.4, drawnFrom: 0.8, drawnAdds: 0.04 },
+  her: { base: 8.5, longer: 0.25, closeness: { tease: 0.7, close: 1, all: 1.15 }, pace: { gentle: 0.85, steady: 1, hard: 1.1, rough: 1.2 }, liked: 1.2, spot: 1.5, lovedPace: 1.35, cream: [1, 1.06, 1.12, 1.18, 1.24], grip: { low: 1.15, "slow waves": 1.45, flutter: 1.25, hold: 1.5 }, insideHer: 1.2, sensitive: 1.25, older: 0.8, piercing: 1.15, experience: { none: 0.75, some: 1, plenty: 1.2 }, easeFrom: 0.8, easeAdds: 0.4, drawnFrom: 0.8, drawnAdds: 0.04 },
   drive: { low: 0.8, medium: 0.9, high: 1, "very high": 1.15 },
   tensionPull: 0.35,
   // Before a position has been picked they are only warming up, and both bars climb slower.
@@ -123,7 +123,8 @@ const nightFor = (world, scene, date = "") => {
   const stage = stageOf(h), tierAt = stage.tiers.findIndex((tier) => tier.name === stage.tier);
   // (No stages at all: as one in the middle of them. Not yet in the first one: as in it.)
   const at = !stage.tiers.length ? 1 : Math.max(0, tierAt), firstStage = stage.tiers.length > 0 && at === 0;
-  const power = (name) => { const found = character.powers.find((entry) => fold(entry.name) === name); return !found || fold(found.setting) === "off" ? "" : fold(found.setting) || "on"; };
+  const setTo = (name) => { const found = character.powers.find((entry) => fold(entry.name) === name); return found ? fold(found.setting) || "on" : ""; };
+  const power = (name) => { const now = setTo(name); return now === "off" ? "" : now; };
   // (What only asks after a person doesn't read hundreds of nights again for it.)
   const light = { ...w, character, household: { ...h, log: { ...h.log, nights: [] } } };
   const women = names.map((name) => {
@@ -145,8 +146,8 @@ const nightFor = (world, scene, date = "") => {
       // finish and hers came on the same step with nearly everybody, and a first-timer was as quick as anyone).
       own: [
         [H.experience[profile?.experience] || 1, { none: "it's all new to her", plenty: "she knows what she likes" }[profile?.experience]],
-        [H.easeFrom + (H.easeAdds * ease) / 100, ease < 40 ? "she's still getting used to him" : ease >= 75 ? "she's used to him" : ""],
-        [H.drawnFrom + H.drawnAdds * hers, hers >= 7 ? "she's very drawn to him" : ""], driveOf(light, name),
+        [H.easeFrom + (H.easeAdds * ease) / 100, ease < 40 ? "she's still getting used to you" : ease >= 75 ? "she's used to you" : ""],
+        [H.drawnFrom + H.drawnAdds * hers, hers >= 7 ? "she's very drawn to you" : ""], driveOf(light, name),
       ],
       // (Their texts today count from the start: dirtyTexts.js.)
       startsAt: Math.max(after === "hooked" ? SUMS.start.hooked : SUMS.start.her, day ? startsAt(heatOf(w, name, day)) || 0 : 0),
@@ -158,7 +159,7 @@ const nightFor = (world, scene, date = "") => {
   return {
     world: w, h, bedroom, names, women, positions, sexLabel, day, scene, stage: at, firstStage, rounds: stage.most || SUMS.noLimit,
     spots: spotPositions(bedroom), mirrors: new Set(mirrorMoves({ household: h }, names).map((entry) => fold(entry.move))),
-    creamer: power("the creamer"), grip: power("the grip"), slowTime: power("slow time"), recovers, drive: driveOf(light, HIM),
+    creamer: power("the creamer"), grip: setTo("the grip"), slowTime: power("slow time"), recovers, drive: driveOf(light, HIM),
     him: w.sceneKeeps?.him || null, startHim: (best >= 10 ? SUMS.start.ten : best >= 9 ? SUMS.start.nine : SUMS.start.him) * (firstStage ? 1 : 0.5),
     ready: (woman) => Math.max(0, SUMS.sensitive.him - (woman.score >= 9 ? 1 : 0) - recovers.length),
   };
@@ -173,8 +174,8 @@ const tensionAtStart = (night) => {
     (w) => w.nights > 0 && w.days > 0 && [Math.min(T.days, w.days * T.day), `${w.days} day${w.days === 1 ? "" : "s"} apart`],
     (w) => !w.nights && [T.first, `The first time with ${her(w)}`],
     (w) => !w.nights && w.taken && w.taken.knows !== "knows" && [T.behind, "The first time behind her partner's back"],
-    (w) => w.tattoo && [T.tattoo * (w.taken ? T.tattooTaken : 1), `His tattoo on ${her(w)}`],
-    (w) => T.last[w.after] && [T.last[w.after], { glowing: `Last time left ${her(w)} glowing`, hooked: `${she(w)}${many ? " is" : "'s"} hooked on him`, guilty: `${she(w)} felt guilty after last time` }[w.after]],
+    (w) => w.tattoo && [T.tattoo * (w.taken ? T.tattooTaken : 1), `Your tattoo on ${her(w)}`],
+    (w) => T.last[w.after] && [T.last[w.after], { glowing: `Last time left ${her(w)} glowing`, hooked: `${she(w)}${many ? " is" : "'s"} hooked on you`, guilty: `${she(w)} felt guilty after last time` }[w.after]],
   ];
   const found = kinds.map((kind) => night.women.map(kind).filter(Boolean).sort((a, b) => b[0] - a[0])[0]).filter(Boolean);
   if (TENSE_OPENERS.includes(night.scene.opener)) found.push([T.opener, { door: "Against the door", car: "In the back of the car", dare: "A dare", quiet: "Somebody could hear" }[night.scene.opener]]);
@@ -213,10 +214,17 @@ const usedIn = (beat, before) => { const said = beat.how?.protection || clean(be
 const times = (rows) => ({ by: rows.reduce((sum, [much]) => sum * much, 1), why: rows.filter(([much, why]) => why && Math.abs(much - 1) > 0.001).map(([, why]) => why) });
 const FULLNESS = [[100.5, "more than usual"], [80, "a lot"], [35, "the usual"], [0, "light"]];
 
+// What The Grip does for each of them in a beat, by its setting as the beat was played ("it should basically make both reach orgasm faster", 2026-12-27). A setting
+// that isn't one of its own counts as Low. A beat from before the setting was kept on it counts as it did: his bar alone, by whether it is on now.
+const gripIn = (how, night) => {
+  const him = SUMS.him.grip, her = SUMS.her.grip, set = how.grip;
+  if (!set) return night.grip && night.grip !== "off" ? { him: him.low, her: 1 } : { him: 1, her: 1 };
+  return set === "off" ? { him: 1, her: 1 } : { him: him[set] || him.low, her: her[set] || her.low };
+};
 // The night after one more beat. `forecast`: the beat is not written yet, so a bar of hers that gets there says so.
 const stepOn = (was, beat, night, { forecast = false } = {}) => {
   const s = { ...was, him: { ...was.him }, women: was.women.map((woman) => ({ ...woman, soft: Math.max(0, woman.soft - 1), wasSoft: woman.soft > 0, tried: [...woman.tried] })), out: [...was.out] };
-  const how = beat.how || {}, came = list(beat.came), S = SUMS;
+  const how = beat.how || {}, came = list(beat.came), S = SUMS, grip = gripIn(how, night);
   const last = { her: 0, him: 0, line: "", why: { her: [], him: [] }, moments: [], came: [], finish: null };
   s.last = last;
   s.condom = usedIn(beat, was.condom);
@@ -254,9 +262,9 @@ const stepOn = (was, beat, night, { forecast = false } = {}) => {
     const isFirst = !about.out.includes(fold(how.gift)) && !s.out.some((item) => same(item, how.gift));
     s.tension = clamp(s.tension + (isFirst ? S.tension.giftFirst : S.tension.gift), 0, 1);
     s.out.push(how.gift);
-    said.push(isFirst ? "what he gave her is out for the first time" : "she likes what he gave her");
+    said.push(isFirst ? "what you gave her is out for the first time" : "she likes what you gave her");
   }
-  if (night.mirrors.has(fold(saidOf(beat.asked)))) { s.tension = clamp(s.tension + S.tension.mirror, 0, 1); said.push("she knows him from before"); }
+  if (night.mirrors.has(fold(saidOf(beat.asked)))) { s.tension = clamp(s.tension + S.tension.mirror, 0, 1); said.push("she knows you from before"); }
 
   // The same again builds up in them both; a change lets it go, and she has it at once.
   const key = `${position}|${s.closeness}|${s.pace}`;
@@ -276,21 +284,21 @@ const stepOn = (was, beat, night, { forecast = false } = {}) => {
       s.him.at = Math.min(was.him.at, S.hold.to[Math.min(was.him.holds, S.hold.to.length - 1)]);
       s.him.holds += 1;
       s.load = Math.min(LOAD_MOST, s.load + S.hold.load);
-      last.why.him.push(`he held back: his load +${S.hold.load}`);
-    } else last.why.him.push("he takes a breath");
-  } else if (!finishing && resting) last.why.him.push("he's still sensitive, so his bar waits");
-  else if (!finishing && was.him.at >= 100) last.why.him.push("he's on the edge");
+      last.why.him.push(`you held back: your load +${S.hold.load}`);
+    } else last.why.him.push("you take a breath");
+  } else if (!finishing && resting) last.why.him.push("you're still sensitive, so your bar waits");
+  else if (!finishing && was.him.at >= 100) last.why.him.push("you're on the edge");
   else {
     const score = Math.min(10, about.score + (night.firstStage && about.older ? S.olderCounts : 0)), sex = isSex(night, s.position);
     const lasts = lastsFor(score, Math.min(3, night.stage)) * (1 + S.roundLonger * was.him.finishes) * (night.slowTime ? S.him.slowTime : 1);
     const { by, why } = times([
-      [100 / lasts], [S.him.closeness[s.closeness], { tease: "teasing keeps him waiting", all: "all in" }[s.closeness]], [S.him.pace[s.pace], { gentle: "gentle lets him last", hard: "hard brings him on", rough: "rough brings him on fast" }[s.pace]],
-      together ? [S.him.favours[favours], { him: "this position suits him", her: "this position is more hers" }[favours]] : [S.warm.him, "they're only warming up"],
-      [S.him.band[about.band] || 1, `${about.band} brings him on`], sex && night.grip ? [S.him.grip, "The Grip"] : [1], about.tongue && TONGUE_IN.has(position) ? [S.him.tongue, "her tongue piercing"] : [1],
+      [100 / lasts], [S.him.closeness[s.closeness], { tease: "teasing keeps you waiting", all: "all in" }[s.closeness]], [S.him.pace[s.pace], { gentle: "gentle lets you last", hard: "hard brings you on", rough: "rough brings you on fast" }[s.pace]],
+      together ? [S.him.favours[favours], { him: "this position suits you", her: "this position is more hers" }[favours]] : [S.warm.him, "they're only warming up"],
+      [S.him.band[about.band] || 1, `${about.band} brings you on`], sex && grip.him > 1 ? [grip.him, "The Grip"] : [1], about.tongue && TONGUE_IN.has(position) ? [S.him.tongue, "her tongue piercing"] : [1],
       pull, rub, night.drive,
     ]);
     if (was.him.finishes) why.push(`round ${was.him.finishes + 1} lasts longer`);
-    if (night.slowTime) why.push("Slow Time makes him last");
+    if (night.slowTime) why.push("Slow Time makes you last");
     s.him.at = Math.min(was.him.climbs ? 100 : S.firstPressMost, was.him.at + by);
     if (together) s.him.climbs += 1;
     last.why.him.push(...why);
@@ -307,12 +315,13 @@ const stepOn = (was, beat, night, { forecast = false } = {}) => {
     const share = with_ && woman.part !== "watching" ? 1 : S.aside[woman.part] ?? S.aside[""];
     const isSpot = with_ && together && s.closeness === w.closeness && (w.spot ? same(s.position, w.spot) : !night.spots.length), isPace = with_ && s.pace === w.pace;
     const { by, why } = times([
-      isSpot ? [S.her.spot, woman.found ? "that's her sweet spot" : "he's found her sweet spot"] : [1], isPace ? [S.her.lovedPace, woman.pace ? "she loves this pace" : "this is the pace she loves"] : [1],
+      isSpot ? [S.her.spot, woman.found ? "that's her sweet spot" : "you've found her sweet spot"] : [1], isPace ? [S.her.lovedPace, woman.pace ? "she loves this pace" : "this is the pace she loves"] : [1],
       // (What she loves is never the slower way for her: there it counts as much as the most of it does.)
       [isSpot ? S.her.closeness.all : S.her.closeness[s.closeness]], [isPace ? S.her.pace.rough : S.her.pace[s.pace]],
       with_ && together && w.liked.has(position) ? [S.her.liked, "she likes this position"] : [1],
-      woman.wasSoft && !woman.fresh ? [S.her.sensitive, "she's very sensitive"] : [1], woman.inside ? [S.her.insideHer, "he's finished inside her"] : [1],
+      woman.wasSoft && !woman.fresh ? [S.her.sensitive, "she's very sensitive"] : [1], woman.inside ? [S.her.insideHer, "you've finished inside her"] : [1],
       with_ && together ? [S.her.cream[cream], cream ? `The Creamer: ${CREAM_STAGES[cream].toLowerCase()}` : ""] : [1],
+      with_ && isSex(night, s.position) && grip.her > 1 ? [grip.her, "The Grip"] : [1],
       with_ && w.nipples && NIPPLES_IN.has(position) ? [S.her.piercing, "her nipple piercings"] : [1], with_ && w.hood && HOOD_IN.has(position) ? [S.her.piercing, "her clit hood piercing"] : [1],
       w.older && !woman.finishes ? [S.her.older, "she takes her time over the first one"] : [1], together ? [1] : [S.warm.her, "they're only warming up"],
       pull, rub, ...w.own, [(S.her.base * share) / (1 + S.her.longer * woman.finishes)],
@@ -370,10 +379,10 @@ const lineOf = (last, s, night) => {
   else if (isHer) parts.push(`${many ? who : "She"} finishes, and she's very sensitive now.`);
   if (!isHer) parts.push(`${many ? who : "Her"} +${Math.max(0, last.her)}${last.why.her[0] ? `, ${last.why.her[0]}` : ""}.`);
   if (others.length) parts.push(`${and(others)} finish${others.length > 1 ? "" : "es"} too.`);
-  if (finish) parts.push(finish.empty ? "He finishes, but he's empty, so nothing is added." : finish.safe ? "He finishes in a condom, so her bar stays as it was."
-    : finish.where === UNSAID ? "He finishes." : finish.where === "inside" ? `He finishes: her fill bar +${finish.added}.` : finish.where === "anal" ? `He finishes: anal +${finish.added}, no risk of a child.` : finish.where === "swallowed" ? `He finishes: swallowed +${finish.added}, no risk of a child.` : "He finishes elsewhere.");
-  else if (last.why.him[0]?.startsWith("he")) parts.push(`${last.why.him[0].charAt(0).toUpperCase()}${last.why.him[0].slice(1)}.`);
-  else parts.push(`Him +${Math.max(0, last.him)}.`);
+  if (finish) parts.push(finish.empty ? "You finish, but you're empty, so nothing is added." : finish.safe ? "You finish in a condom, so her bar stays as it was."
+    : finish.where === UNSAID ? "You finish." : finish.where === "inside" ? `You finish: her fill bar +${finish.added}.` : finish.where === "anal" ? `You finish: anal +${finish.added}, no risk of a child.` : finish.where === "swallowed" ? `You finish: swallowed +${finish.added}, no risk of a child.` : "You finish elsewhere.");
+  else if (last.why.him[0]?.startsWith("you")) parts.push(`${last.why.him[0].charAt(0).toUpperCase()}${last.why.him[0].slice(1)}.`);
+  else parts.push(`You +${Math.max(0, last.him)}.`);
   return parts.join(" ");
 };
 const beatsOf = (scene) => list(scene?.beats).filter((beat) => beat && typeof beat === "object" && clean(beat.text)).map((beat) => ({ ...beat, how: howOf(beat.how) }));
@@ -423,8 +432,8 @@ const drawn = (s, night) => {
     swallowed: pcts("swallowed"), anal: pcts("anal"),
     friction: Math.round(s.friction * 100),
     tags: [
-      cream ? `The Creamer: ${CREAM_STAGES[cream]}` : "", on ? "Her sweet spot" : "", s.him.at >= 100 ? "He's on the edge" : "", s.him.soft ? "He's sensitive" : "",
-      ...s.women.filter((woman) => woman.soft).map((woman) => (many ? `${first(woman.name)} is sensitive` : "She's sensitive")), past && s.position ? "Past her comfort" : "", s.load <= 0 ? "He's empty" : "",
+      cream ? `The Creamer: ${CREAM_STAGES[cream]}` : "", on ? "Her sweet spot" : "", s.him.at >= 100 ? "You're on the edge" : "", s.him.soft ? "You're sensitive" : "",
+      ...s.women.filter((woman) => woman.soft).map((woman) => (many ? `${first(woman.name)} is sensitive` : "She's sensitive")), past && s.position ? "Past her comfort" : "", s.load <= 0 ? "You're empty" : "",
     ].filter(Boolean),
     last: s.last,
   };
@@ -446,6 +455,7 @@ const howFor = (night, was, asked, given) => {
   if (["slow down", "speed up"].includes(fold(said)) && how.pace === was.pace) how.pace = NIGHT_PACES[Math.max(0, Math.min(3, at + (fold(said) === "speed up" ? 1 : -1)))];
   if (fold(said) === "hold back") how.held = true;
   if (fold(said) === fold(SHOWER_MOVE)) how.shower = true;
+  if (night.grip) how.grip = night.grip; else delete how.grip;
   const gift = how.gift || night.names.flatMap((name) => giftsTonight(night.h, name, Infinity)).find((entry) => same(entry.move, said))?.item;
   if (gift) how.gift = gift;
   const finish = finishAsked(asked), practice = finish && night.bedroom.practices.find((entry) => entry.finish && same(entry.name, finish));

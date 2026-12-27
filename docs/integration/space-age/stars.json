@@ -1,0 +1,407 @@
+{
+ "note": "Forty near stars, checked by web search on 27 December 2026: each with its page in stars-checked.md. ra in hours, dec in degrees (J2000), ly in light years. `known`: planets confirmed by December 2026.",
+ "stars": [
+  {
+   "name": "Proxima Centauri",
+   "ra": 14.4953,
+   "dec": -62.679,
+   "ly": 4.25,
+   "kind": "red dwarf",
+   "type": "M5.5Ve",
+   "known": [
+    "Proxima Centauri b, d"
+   ]
+  },
+  {
+   "name": "Alpha Centauri",
+   "ra": 14.6601,
+   "dec": -60.834,
+   "ly": 4.34,
+   "kind": "two stars like the Sun",
+   "type": "G2V + K1V",
+   "known": []
+  },
+  {
+   "name": "Barnard's Star",
+   "ra": 17.9635,
+   "dec": 4.693,
+   "ly": 5.96,
+   "kind": "red dwarf",
+   "type": "M4.0Ve",
+   "known": [
+    "Barnard's Star b, c, d, e"
+   ]
+  },
+  {
+   "name": "Wolf 359",
+   "ra": 10.9414,
+   "dec": 7.015,
+   "ly": 7.86,
+   "kind": "red dwarf",
+   "type": "M6.0V",
+   "known": []
+  },
+  {
+   "name": "Lalande 21185",
+   "ra": 11.0556,
+   "dec": 35.97,
+   "ly": 8.3,
+   "kind": "red dwarf",
+   "type": "M2.0V",
+   "known": [
+    "Lalande 21185 b, c"
+   ]
+  },
+  {
+   "name": "Sirius",
+   "ra": 6.7525,
+   "dec": -16.716,
+   "ly": 8.71,
+   "kind": "white star, with a white dwarf",
+   "type": "A1V + DA2",
+   "known": []
+  },
+  {
+   "name": "Luyten 726-8",
+   "ra": 1.6504,
+   "dec": -17.95,
+   "ly": 8.77,
+   "kind": "two red dwarfs",
+   "type": "M5.5Ve + M6.0Ve",
+   "known": []
+  },
+  {
+   "name": "Ross 154",
+   "ra": 18.8304,
+   "dec": -23.836,
+   "ly": 9.71,
+   "kind": "red dwarf",
+   "type": "M3.5Ve",
+   "known": []
+  },
+  {
+   "name": "Ross 248",
+   "ra": 23.6985,
+   "dec": 44.175,
+   "ly": 10.31,
+   "kind": "red dwarf",
+   "type": "M5.5Ve",
+   "known": []
+  },
+  {
+   "name": "Epsilon Eridani",
+   "ra": 3.5488,
+   "dec": -9.458,
+   "ly": 10.47,
+   "kind": "orange star",
+   "type": "K2V",
+   "known": [
+    "Epsilon Eridani b"
+   ]
+  },
+  {
+   "name": "Lacaille 9352",
+   "ra": 23.0978,
+   "dec": -35.853,
+   "ly": 10.72,
+   "kind": "red dwarf",
+   "type": "M0.5V",
+   "known": [
+    "Lacaille 9352 b, c, d, e"
+   ]
+  },
+  {
+   "name": "Ross 128",
+   "ra": 11.7957,
+   "dec": 0.804,
+   "ly": 11.01,
+   "kind": "red dwarf",
+   "type": "M4.0Vn",
+   "known": [
+    "Ross 128 b"
+   ]
+  },
+  {
+   "name": "61 Cygni",
+   "ra": 21.115,
+   "dec": 38.749,
+   "ly": 11.4,
+   "kind": "two orange stars",
+   "type": "K5.0V + K7.0V",
+   "known": []
+  },
+  {
+   "name": "Procyon",
+   "ra": 7.655,
+   "dec": 5.225,
+   "ly": 11.46,
+   "kind": "white star, with a white dwarf",
+   "type": "F5IV-V + white dwarf",
+   "known": []
+  },
+  {
+   "name": "Groombridge 34",
+   "ra": 0.3064,
+   "dec": 44.023,
+   "ly": 11.62,
+   "kind": "two red dwarfs",
+   "type": "M1.5V + M3.5V",
+   "known": [
+    "Groombridge 34 b, c"
+   ]
+  },
+  {
+   "name": "Epsilon Indi",
+   "ra": 22.056,
+   "dec": -56.786,
+   "ly": 11.87,
+   "kind": "orange star",
+   "type": "K5Ve",
+   "known": [
+    "Epsilon Indi b"
+   ]
+  },
+  {
+   "name": "Tau Ceti",
+   "ra": 1.7345,
+   "dec": -15.938,
+   "ly": 11.91,
+   "kind": "star like the Sun",
+   "type": "G8.5Vp",
+   "known": []
+  },
+  {
+   "name": "YZ Ceti",
+   "ra": 1.2085,
+   "dec": -16.999,
+   "ly": 12.12,
+   "kind": "red dwarf",
+   "type": "M4.5V",
+   "known": [
+    "YZ Ceti b, c, d"
+   ]
+  },
+  {
+   "name": "Luyten's Star",
+   "ra": 7.4568,
+   "dec": 5.226,
+   "ly": 12.35,
+   "kind": "red dwarf",
+   "type": "M3.5Vn",
+   "known": [
+    "Luyten's Star b, c"
+   ]
+  },
+  {
+   "name": "Teegarden's Star",
+   "ra": 2.8836,
+   "dec": 16.881,
+   "ly": 12.5,
+   "kind": "red dwarf",
+   "type": "M6.5V",
+   "known": [
+    "Teegarden's Star b, c, d"
+   ]
+  },
+  {
+   "name": "Kapteyn's Star",
+   "ra": 5.1946,
+   "dec": -45.018,
+   "ly": 12.83,
+   "kind": "red dwarf, eleven billion years old",
+   "type": "M1.5VI",
+   "known": []
+  },
+  {
+   "name": "Kruger 60",
+   "ra": 22.4665,
+   "dec": 57.696,
+   "ly": 13.07,
+   "kind": "two red dwarfs",
+   "type": "M3.0V + M4.0V",
+   "known": []
+  },
+  {
+   "name": "Wolf 1061",
+   "ra": 16.505,
+   "dec": -12.662,
+   "ly": 14.05,
+   "kind": "red dwarf",
+   "type": "M3.0V",
+   "known": [
+    "Wolf 1061 b, c, d"
+   ]
+  },
+  {
+   "name": "Van Maanen's Star",
+   "ra": 0.8194,
+   "dec": 5.389,
+   "ly": 14.07,
+   "kind": "white dwarf",
+   "type": "DZ7",
+   "known": []
+  },
+  {
+   "name": "Gliese 876",
+   "ra": 22.888,
+   "dec": -14.264,
+   "ly": 15.24,
+   "kind": "red dwarf",
+   "type": "M3.5V",
+   "known": [
+    "Gliese 876 b, c, d, e"
+   ]
+  },
+  {
+   "name": "Gliese 832",
+   "ra": 21.5594,
+   "dec": -49.009,
+   "ly": 16.2,
+   "kind": "red dwarf",
+   "type": "M1.5V",
+   "known": [
+    "Gliese 832 b"
+   ]
+  },
+  {
+   "name": "40 Eridani",
+   "ra": 4.2545,
+   "dec": -7.653,
+   "ly": 16.33,
+   "kind": "orange star, with two small ones",
+   "type": "K0.5V + white dwarf + red dwarf",
+   "known": []
+  },
+  {
+   "name": "Altair",
+   "ra": 19.8464,
+   "dec": 8.868,
+   "ly": 16.73,
+   "kind": "white star",
+   "type": "A7IV-Vn",
+   "known": []
+  },
+  {
+   "name": "70 Ophiuchi",
+   "ra": 18.0909,
+   "dec": 2.5,
+   "ly": 16.71,
+   "kind": "two orange stars",
+   "type": "K0V + K5V",
+   "known": []
+  },
+  {
+   "name": "Eta Cassiopeiae",
+   "ra": 0.8184,
+   "dec": 57.815,
+   "ly": 19.32,
+   "kind": "star like the Sun, with a small one",
+   "type": "G0V + K7V",
+   "known": []
+  },
+  {
+   "name": "82 Eridani",
+   "ra": 3.3321,
+   "dec": -43.07,
+   "ly": 19.7,
+   "kind": "star like the Sun",
+   "type": "G6V",
+   "known": [
+    "82 Eridani b, c, d"
+   ]
+  },
+  {
+   "name": "Delta Pavonis",
+   "ra": 20.1454,
+   "dec": -66.182,
+   "ly": 19.89,
+   "kind": "star like the Sun, older and swelling",
+   "type": "G8IV",
+   "known": []
+  },
+  {
+   "name": "Gliese 581",
+   "ra": 15.3241,
+   "dec": -7.722,
+   "ly": 20.55,
+   "kind": "red dwarf",
+   "type": "M3.0V",
+   "known": [
+    "Gliese 581 b, c, e"
+   ]
+  },
+  {
+   "name": "Gliese 667 C",
+   "ra": 17.3159,
+   "dec": -34.99,
+   "ly": 23.62,
+   "kind": "red dwarf",
+   "type": "M1.5V",
+   "known": [
+    "Gliese 667 C b, c"
+   ]
+  },
+  {
+   "name": "Vega",
+   "ra": 18.6156,
+   "dec": 38.784,
+   "ly": 25.05,
+   "kind": "white star",
+   "type": "A0Va",
+   "known": []
+  },
+  {
+   "name": "Fomalhaut",
+   "ra": 22.9608,
+   "dec": -29.622,
+   "ly": 25.13,
+   "kind": "white star",
+   "type": "A3V",
+   "known": []
+  },
+  {
+   "name": "61 Virginis",
+   "ra": 13.3068,
+   "dec": -18.311,
+   "ly": 27.84,
+   "kind": "star like the Sun",
+   "type": "G7V",
+   "known": [
+    "61 Virginis b, c, d"
+   ]
+  },
+  {
+   "name": "TRAPPIST-1",
+   "ra": 23.1082,
+   "dec": -5.041,
+   "ly": 40.66,
+   "kind": "very small red dwarf",
+   "type": "M8V",
+   "known": [
+    "TRAPPIST-1 b, c, d, e, f, g, h"
+   ]
+  },
+  {
+   "name": "55 Cancri",
+   "ra": 8.8766,
+   "dec": 28.331,
+   "ly": 41.05,
+   "kind": "orange star, with a small red one",
+   "type": "K0IV-V + M4.5V",
+   "known": [
+    "55 Cancri b, c, d, e, f"
+   ]
+  },
+  {
+   "name": "51 Pegasi",
+   "ra": 22.9578,
+   "dec": 20.769,
+   "ly": 50.64,
+   "kind": "star like the Sun",
+   "type": "G2V+",
+   "known": [
+    "51 Pegasi b"
+   ]
+  }
+ ]
+}

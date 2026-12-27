@@ -12,7 +12,7 @@ const width = (value, at) => { const from = STEPS[at].at, to = STEPS[at + 1].at;
 
 // How he stands, and why.
 function Standing({ grip, done, names }) {
-  const [more, setMore] = useState(false), roles = [grip.office, grip.seat].filter(Boolean), said = grip.rows.filter((row) => row.why.length > 0);
+  const [more, setMore] = useState(false), roles = [grip.office, grip.seat].filter(Boolean), said = grip.rows.map((row) => ({ ...row, why: [...(row.above || []), ...row.why] })).filter((row) => row.why.length > 0);
   return <article className="ohc-card oh-win-wide oh-standing">
     {(said.length > 0 || done.length > 0) && <button type="button" className="oh-win-quiet" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Less" : "What's in it"}</button>}
     <h3><span>{grip.leads ? "You lead" : grip.title}</span>{grip.leads ? " " : <> <span>in</span> </>}<span data-no-translate>{withThe(names(grip.country))}</span></h3>

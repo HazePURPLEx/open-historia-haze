@@ -88,7 +88,7 @@ export const LYING = [
   ]), -1.87, [[-.36, .87, -1.95], 1.3, -98, 10]),
   scene("her-kisses", "She kisses his neck", necks("her", 1), lead("her-kisses", 23, { him: .45 }, [
     [0, "look", 2.4, { both: { smile: .5 } }], [4.0, "kiss>look>.4", 1.9, { as: "brink", him: { smile: .4 } }], [5.8, "kiss>look>.12", 1.1, { as: "brink" }], [7.0, "kiss", .9, { him: { kiss: 0, shut: .95, smile: .45, grip: .8 } }], [9.8, "kiss2>brush>.35", 1.5, { as: "brush" }], [11.4, "kiss2", 1, { him: { kiss: 0, shut: .95, smile: .5, grip: .6 } }], [14.2, "brush", 1.8, { her: { smile: .5, shut: .5 }, him: { smile: .5, shut: .6 } }], [17.0, "brush>look>.6", 1.8, { as: "look" }], [19.2, "look", 1.6, { both: { smile: .55, laugh: .25 } }],
-  ]), -1.84, [[-.36, .85, -1.97], 1.4, 102, 6]),
+  ]), -1.84, [[-.36, .85, -1.97], 1.4, 102, 6], { covers: { edge: -1.84, arms: true } }),
   scene("his-kisses", "He kisses her neck", necks("him", -1), lead("his-kisses", 22, { her: .45 }, [
     [0, "look", 2.4], [3.4, "look", .5, { him: { eyes: 1 } }], [4.4, "kiss>look>.35", 1.9, { as: "brink" }], [6.4, "kiss", 1.1, { her: { kiss: 0, shut: .96, smile: .4, grip: .8 } }], [9.4, "kiss2>rest>.4", 1.6, { as: "brush" }], [11.0, "kiss2", 1, { her: { kiss: 0, shut: .96, smile: .5, grip: 1 } }], [14.0, "rest", 1.8, { him: { shut: .9, kiss: .6 }, her: { shut: .8, smile: .5 } }], [16.8, "rest>look>.6", 1.8, { as: "look" }], [19.0, "look", 1.5, { both: { smile: .5 } }],
   ]), -1.87, [[-.36, .88, -2.0], 1.2, -101, 9]),
