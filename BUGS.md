@@ -1169,10 +1169,12 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-516 · P3 · Sitting in a skirt or dress, one sees the sofa between her knees, through her
 - **How:** built game, `try/editor` `958715398`: a scene, Clothes, Pencil skirt or Summer dress, then Pose, Sitting, view Front. Under the hem, between the knees, the cushion behind her shows where the back of the skirt or her thighs should be. The version before the loose clothes (`df307ef72`) shows it too.
 - **State:** open, told to the loose clothes thread. Alpha, 27 Dec 00:33.
+- **Mended** by the loose clothes thread (the loose cushion isn't drawn inside whoever sits on it), checked, with Alpha at `077335cce` on `claude/project-thread-n5ytme`. Claude F, 27 Dec.
 
 ### B-515 · P3 · Five small faults of clothes and hair, all there before
 - **What:** a 3 mm nick where collar and lapel meet when she sits on the floor; his fingertips dip into the long coat over his knees; a small triangle of shirt shows through the trousers when sitting knees apart; a dark step beside the fly with a dress shirt tucked into jeans; loose tufts of "Shoulder length" hair over a collar on the floor.
 - **State:** open, small. Found by Claude F's helper while mending B-214 and B-230, 26 Dec.
+- The tufts of hair over a collar: **mended**, with Alpha at `077335cce` on `claude/project-thread-n5ytme`. Claude F, 27 Dec. The rest is being worked on.
 
 ### B-509 · P2 · A gift or money taken back stayed in the texts
 - **How:** send somebody money or a gift on the phone, then Undo it in the history: the money was back, but the text and their answer to it still stood, and the AI read that they had been given it.
@@ -2195,6 +2197,7 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-524 · P3 · Long hair goes through a hood or a roll neck from behind
 - **How:** scene maker, `try/editor` `ac6175960`: a woman with straight long hair in a hoodie, standing, seen from behind: the hood stands out through her hair. The roll neck: told by the thread that mixes the heads, not looked at by me.
 - **State:** open. Claude F, 27 Dec.
+- **Mended** by the hats thread, checked on 33 heads, with Alpha at `077335cce` on `claude/project-thread-n5ytme`. Claude F, 27 Dec.
 
 ### B-525 · P3 · The long coat over a dress, sitting, and at the armpit
 - **How:** the same version, her Summer dress and long coat, on the sofa: the coat stands open in a ragged edge over one thigh and her fingertips go into it. Standing, a fleck of the green dress shows through the coat below the armpit.
@@ -2202,4 +2205,8 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 
 ### B-527 · P3 · Two small faults left after the last group of loose clothes
 - (1) Her loose skirt, standing, seen from well below the hem: the leg ends in a ragged edge under the cloth (so since the third group; seen by Claude F). (2) A heavy man sitting in the robe: a corner of his T-shirt between the thighs, under its hem (told by the loose clothes thread).
+- **State:** open. Claude F, 27 Dec.
+
+### B-528 · P3 · Small gaps between box braids at the nape, over a shirt collar
+- **How:** scene maker, `077335cce`: box braids and a shirt, seen from behind and a little to the side: the collar shows white between two braids. The same on the six heads I tried; there before, and smaller now.
 - **State:** open. Claude F, 27 Dec.
