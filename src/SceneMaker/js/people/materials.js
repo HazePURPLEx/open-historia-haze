@@ -84,8 +84,8 @@ const AO = (v) => /* glsl */`
 
 // What a skin can have on it besides its own colour, worked out from where on the body a point is, so that it runs on over every seam:
 // 1 freckles, 2 spots, 3 stripes, 4 scales, 5 marble, 6 veins. Gives (how much of the second colour, how deep a groove). hideSet: how much, size, shine, glow.
-const HIDE = /* glsl */`
-varying vec3 vRest; uniform int hideKind; uniform vec3 hideB, hideGlow; uniform vec4 hideSet; vec2 hideP; uniform float aged, freckled, carved, lively; uniform sampler2D lines; uniform vec3 beautyAt; uniform vec4 scarAt; vec4 oldS;
+export const HIDE_AT = /* glsl */`
+uniform int hideKind; uniform vec3 hideB, hideGlow; uniform vec4 hideSet; vec2 hideP;
 vec3 hh(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 float hn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); float a = 0.; for (int k = 0; k < 8; k++) { vec3 o = vec3(k & 1, (k >> 1) & 1, k >> 2), w = mix(1. - f, f, o); a += hh(i + o).x * w.x * w.y * w.z; } return a; }
 vec3 hc(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9., b = 9., id = 0.; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 o = vec3(x, y, z), h = hh(i + o), d = o + h * .85 - f; float e = dot(d, d); if (e < a) { b = a; a = e; id = h.y; } else if (e < b) b = e; } return vec3(sqrt(a), sqrt(b), id); }
@@ -98,6 +98,8 @@ vec2 hideAt(vec3 p) {
   if (hideKind == 5) { vec3 q = p * 6. / s; float m = hn(q + 2.2 * vec3(hn(q + 3.1), hn(q + 7.7), hn(q + 11.3))); return vec2(smoothstep(.38, .62, m), 0.); }
   vec3 q = p * 11. / s; q += .9 * vec3(hn(q * 1.3), hn(q * 1.3 + 5.), hn(q * 1.3 + 9.)); float e = .06, a = hn(q), g = length(vec3(hn(q + vec3(e, 0., 0.)), hn(q + vec3(0., e, 0.)), hn(q + vec3(0., 0., e))) - a) / e, v = abs(a - .5) / max(g, .35), u = abs(hn(q * 2.3 + 4.) - .5); return vec2(max(smoothstep(.060, .018, v), .55 * smoothstep(.016, .003, u)), 0.);
 }`;
+const HIDE = /* glsl */`
+varying vec3 vRest; uniform float aged, freckled, carved, lively; uniform sampler2D lines; uniform vec3 beautyAt; uniform vec4 scarAt; vec4 oldS;` + HIDE_AT;
 /** The front of the neck under the chin has the neck itself between it and a light from behind. The lamps throw no shadow, so without this they draw a thin bright line down the side of the throat.
     `THROAT_AT`: how much a corner is of it, by where it is from the foot of the neck, in metres; `THROAT_BY`: how much of a light from there reaches it. */
 export const THROAT_AT = "varying vec3 vAhead; varying float vThroat; float atThroat(vec3 q) { return smoothstep(-.035, -.005, q.y) * smoothstep(-.014, .010, q.z - .4 * q.y) * smoothstep(.085, .060, abs(q.x)); }\n", THROAT_BY = "varying vec3 vAhead; varying float vThroat; float pastNeck(vec3 l) { return 1. - vThroat * smoothstep(-.1, -.5, dot(normalize(vAhead), l)); }\n";
