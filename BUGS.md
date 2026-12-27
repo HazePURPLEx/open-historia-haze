@@ -45,7 +45,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 ## Open bugs
 
 **Still open on 27 December; everything else below is fixed or closed.**
-- **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-402, B-419, B-441 (for others than himself). **Answered by Claude C, to build:** B-186, B-196.
+- **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-402, B-419, B-441 (for others than himself).
 - **Looks:** B-515, B-523, B-525, B-526 and B-527, small. **Scenes:** B-330 is better, not cured; B-522, to be confirmed on the new Lust counts.
 - **Better, not cured:** B-305, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
 - **Before it goes to other players:** B-468 (slow as textures load, most likely Firefox alone; the editor's part is mended, for him to try). **Not to be started:** B-63. **Never tried by us:** B-141.
@@ -1924,7 +1924,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 - **How:** women of his in both houses, five doors at the national level, two laws passed. Power, United States, My standing: "Your people in power 0/30", "What you hold over them 0/20". One line below: "It can be yours from behind".
 - **Should:** for the planner: do women of his who sit there count as his people in power, and an open door as what he holds?
 - **How sure:** seen in the game, a year with a pretend AI. The count is `grip.js`. **The same with a woman of his as Chancellor of Germany:** "Nobody yet in Germany", 0/30, "It takes 111" (Claude H, 26 Dec).
-- **State:** to build. Claude C, 26 Dec 16:40: they count as his people in power, by their post; an open door doesn't count as what he holds over them.
+- **State:** mended in `try/editor` `17c6b1b7c`, 27 Dec (Claude F's helper, read by Claude G). Claude C, 26 Dec 16:40: they count as his people in power, by their post; an open door doesn't count as what he holds over them.
 
 ### B-504 · P1 · Once a government of his has fallen, his AI forgets after two months that a woman of his leads the country
 
@@ -2097,7 +2097,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 **How:** Leave wins in June 2016 and the years go by. The game's list of members (`world.institutions`, "eu") keeps Britain till the story's own record says it left. Europe's table (job 125, 5d) goes by that list, so it can stand at 28 for years. **Open:** Claude C's to say, a day of the game's own or not. (Claude M, 26 Dec 07:45)
 
-**Answered** by Claude C, 26 Dec 16:40: out on 31 January 2020 if Leave won and nothing since says otherwise; the date to be checked. To build.
+**Answered** by Claude C, 26 Dec 16:40: out on 31 January 2020 if Leave won and nothing since says otherwise; the date to be checked. **Mended** in `try/editor` `17c6b1b7c`, 27 Dec: 31 January 2020 is the true day.
 
 ### B-197 · P2 · On the House's page he couldn't name himself as who comes next, and a president who is he himself could refuse him
 
