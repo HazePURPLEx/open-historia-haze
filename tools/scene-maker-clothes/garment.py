@@ -129,11 +129,11 @@ def unsliver(P,uv,T,flat=.998,rounds=6):
     def least(a,b,c):   # the smallest angle, as its cosine: less is rounder
         e=[P[b]-P[a],P[c]-P[b],P[a]-P[c]]; l=[max(np.linalg.norm(v),1e-9) for v in e]; return max(-(e[i]@e[i-1])/(l[i]*l[i-1]) for i in range(3))
     for _ in range(rounds):
-        E={}; done=0; used=set()
+        E={}; done=0; used=set(); e=[P[T[:,(k+1)%3]]-P[T[:,k]] for k in range(3)]; l=[np.maximum(np.linalg.norm(v,axis=1),1e-9) for v in e]; thin=np.max([-(e[k]*e[k-1]).sum(1)/(l[k]*l[k-1]) for k in range(3)],0)>.95   # (only where one of the two is a sliver)
         for t,f in enumerate(T):
             for k in range(3): E.setdefault((min(f[k],f[(k+1)%3]),max(f[k],f[(k+1)%3])),[]).append((t,k))
         for (a,b),w in E.items():
-            if len(w)!=2 or w[0][0] in used or w[1][0] in used: continue
+            if len(w)!=2 or not(thin[w[0][0]] or thin[w[1][0]]) or w[0][0] in used or w[1][0] in used: continue
             (t,k),(q,j)=w; a,b,c,d=T[t][k],T[t][(k+1)%3],T[t][(k+2)%3],T[q][(j+2)%3]
             if c==d or (min(c,d),max(c,d)) in E or T[q][j]!=b: continue
             n1,n2,m1,m2=area(a,b,c),area(b,a,d),area(c,d,b),area(d,c,a); s=n1+n2; s=s/max(np.linalg.norm(s),1e-15); L=[np.linalg.norm(v) for v in(n1,n2,m1,m2)]
