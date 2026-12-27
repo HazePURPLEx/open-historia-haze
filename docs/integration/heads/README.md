@@ -145,8 +145,6 @@ His word, 26 Dec 04:47: "yes to build face sliders if they look good yes the haz
 | Make-up, since 27 Dec ([how](make-up.md)) | Freckles and marks, beard; the sliders for Age and Brow thickness |
 | Looking at each other, glances, lids that follow, since 27 Dec ([how](eyes.md)) | A mouth that opens |
 
-Her eyes look straight ahead and don't follow anybody.
-
 ## For job 120
 
 - `WHOLE_HEADS` (`people/heads.js`, and from `people.js`): `[{ key, name, who, picture, bald }]`. The name `HEADS` was taken: those are the faces to start from.
