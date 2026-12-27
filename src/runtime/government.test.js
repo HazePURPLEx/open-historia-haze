@@ -100,10 +100,10 @@ test("wired in", () => {
   assert.match(read("../Game/AI/main.jsx"), /advisorGovernmentBlock\(worldData\?\.government/);
   assert.match(read("../Game/AI/main.jsx"), /speakerGovernmentBlock\(worldData\?\.government/);
   const gameplay = read("../Game/AI/gameplay.js");
-  assert.match(gameplay, /skipGovernmentBlock\(world\.government/);
-  assert.match(gameplay, /settleGovernment\(worldWithImpacts, \{[^}]*polity: normalizeString\(baseGame\?\.country\), player: leaderOf\(baseWorld, normalizeString\(baseGame\?\.country\)\) \}\)/);
-  assert.match(gameplay, /\|\| isGovernmentNews\(baseWorld\?\.government, event, \{ polity: normalizeString\(baseGame\?\.country\), player: leaderOf\(baseWorld, normalizeString\(baseGame\?\.country\)\) \}\)/);
-  assert.match(gameplay, /institutions: institutionsAtWork\(bundle\?\.world\?\.government\)/);
+  assert.match(gameplay, /skipGovernmentBlock\(governmentInHand\(world, playerName, hand\)/);
+  assert.match(gameplay, /settleGovernment\(worldWithImpacts, \{[^}]*polity: governed\?\.countries\[0\] \|\| normalizeString\(baseGame\?\.country\), player: governed \? normalizeString\(baseGame\?\.country\) : leaderOf\(baseWorld, normalizeString\(baseGame\?\.country\)\), hand: governed \}\)/);
+  assert.match(gameplay, /\|\| isGovernmentNews\(governmentInHand\(baseWorld, normalizeString\(baseGame\?\.country\), governedHand\), event, \{ polity: governedHand\?\.countries\[0\] \|\| normalizeString\(baseGame\?\.country\), player: governedHand \? normalizeString\(baseGame\?\.country\) : leaderOf\(baseWorld, normalizeString\(baseGame\?\.country\)\) \}\)/);
+  assert.match(gameplay, /institutions: institutionsAtWork\(hostingSharedGame\(\) \? bundle\?\.world\?\.government : governmentInHand\(bundle\?\.world, normalizeString\(bundle\?\.game\?\.country\)\)\)/);
   assert.match(read("../Game/GameUI/hudDock.js"), /"laws", "government", "you", "people", "business", "power"/);
   assert.match(read("../multiplayer/host/projection.js"), /"government",/);
 });

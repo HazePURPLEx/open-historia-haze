@@ -8,7 +8,7 @@ import { playerIsPerson } from "../../runtime/groups.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { inSharedGame, sharedGameRole, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { isFictionalWorld } from "../../runtime/scenarioCanon.js";
-import { readShapes } from "./geometry.js";
+import { madeWhole, readShapes } from "./geometry.js";
 import { shutSpace } from "../Space/openSpace.js";
 
 const SHAPES_URL = `${import.meta.env?.BASE_URL || "/"}maps/fate-provinces.json`;
@@ -23,7 +23,7 @@ const watch = (watcher) => { watchers.add(watcher); return () => watchers.delete
 const readNow = () => (failed ? "failed" : shapes);
 // Once a page: 900 KB, from the game's own files.
 export const loadShapes = () => (asked ??= fetch(SHAPES_URL).then((answer) => { if (!answer.ok) throw new Error(`The map's shapes: ${answer.status}`); return answer.json(); })
-  .then((file) => { shapes = readShapes(file); tell(); })
+  .then((file) => { shapes = readShapes(madeWhole(file)); tell(); })
   .catch((error) => { console.warn("[political map]", error); failed = true; asked = null; tell(); }));
 
 export const fitsShapes = (owners, areas) => { const ids = Object.keys(owners || {}); return ids.length > 0 && ids.filter((id) => areas.has(id)).length >= ids.length * ENOUGH; };
@@ -52,7 +52,8 @@ export const onNet = () => getMapSettingValue(MAP_SETTING_KEYS.mapMode, "politic
 export const offNet = () => { if (onNet()) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); };
 
 // To the Net, from what is told of it (GameUI/whatChanged.jsx).
-export const goToNet = () => { shutSpace(); setMapSettingValue(MAP_SETTING_KEYS.mapMode, "net"); };
+// `country`: the one to open there.
+export const goToNet = (country = "") => { shutSpace(); setMapSettingValue(MAP_SETTING_KEYS.mapMode, "net"); if (country) { sought = { net: country }; for (const asker of [...askers]) asker(); } };
 
 // Between this map and space (Space/SpaceMap.jsx): `flatSpot` is what is in the middle of it, { lng, lat }, and `landOnFlat` brings him down over a place, as
 // near as he was to the globe (`radius`, in the window's pixels). Both do nothing where this map isn't the one behind it.

@@ -167,9 +167,11 @@ def bridged(s,X,F_,much=.8,up=.10,down=.20,step=.008):
             h.append(q)
         Out[:,c]=np.maximum(0,z-np.interp(np.arange(len(ys)),h,z[h]))*~far[:,c]
     Out=ndi.gaussian_filter(Out,(1.2,1.5)); a=ndi.map_coordinates(Out,[(X[:,1]-y0)/step,(X[:,0]-xs[0])/step],order=1,mode='constant'); X=X.copy(); X[:,2]-=np.minimum(a,.030)*much*bk; return X
-def lower(who,key,ease,hip_ease,sig,slope,end,waist,extra,skin=.004,sew=None,fabric='cotton',target=9000,meta=None,pinw=.035,blend=.025,soft=1,cuffy=None,dip=.012,parts=None,slot='bottom',leg=None,snug=False,old=None,up_=.034,drape=None,gusset=0,**kw):
-    """leg: half of how wide a leg is at the knee and at the hem. old: made to fall instead (the underwear's shorts), with these numbers for cloth.drop. gusset: how much lower the leg of very short trousers is cut between the thighs, so that they stay whole there"""
-    s=fit(who); g=s.legsfield(ease,sig,slope,hip_ease,blend,None,leg); wy=waist(s); up_=0 if snug else up_; az=s.leg['L'][2][2]; cuts=[waistline(s,wy,dip),(lambda P:P[:,1]-cuffy(s,P)-up_*sm(az-.050,az+.078,P[:,2])) if cuffy else (lambda P:leg_cut(s,P,end)+gusset*(1-sm(.018,.055,np.abs(P[:,0]))))]
+def lower(who,key,ease,hip_ease,sig,slope,end,waist,extra,skin=.004,sew=None,fabric='cotton',target=9000,meta=None,pinw=.035,blend=.025,soft=1,cuffy=None,dip=.012,parts=None,slot='bottom',leg=None,snug=False,old=None,up_=.034,drape=None,gusset=0,apart=0,**kw):
+    """leg: half of how wide a leg is at the knee and at the hem. old: made to fall instead (the underwear's shorts), with these numbers for cloth.drop. gusset: how much lower the leg of very short trousers is cut between the thighs, so that they stay whole there. apart: half of the gap between two wide legs at the hem; without it they touch, and are one wall between the thighs all the way down"""
+    s=fit(who); g=s.legsfield(ease,sig,slope,hip_ease,blend,None,leg)
+    if apart: g=np.maximum(g,apart*np.clip((s.crotch-.012-s.Y)/.05,-1,1)-np.abs(s.X))
+    wy=waist(s); up_=0 if snug else up_; az=s.leg['L'][2][2]; cuts=[waistline(s,wy,dip),(lambda P:P[:,1]-cuffy(s,P)-up_*sm(az-.050,az+.078,P[:,2])) if cuffy else (lambda P:leg_cut(s,P,end)+gusset*(1-sm(.018,.055,np.abs(P[:,0]))))]
     V,F_=cutout(s,g,cuts); lz=lambda P:P[:,2]-np.interp(P[:,1],[s.leg['L'][2][1],s.leg['L'][1][1],s.crotch,s.waisty+.1],[s.leg['L'][2][2]-.012,s.leg['L'][1][2]-.012,s.leg['L'][0][2]-.018,s.leg['L'][0][2]-.005])
     V,F_,(le,fr)=smooth_labels(V,F_,[lambda P:P[:,0],lz]); lab=le*1+fr*2; V0_=V.copy()
     if old: X=soften(evenloop(drop(who,V,F_,extra(s,V),skin=skin,pin=V[:,1]>wy-pinw-dip,**old),F_,26),F_,soft)

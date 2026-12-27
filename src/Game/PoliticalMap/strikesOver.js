@@ -4,9 +4,7 @@
 // map's view as a plain matrix. A canvas of its own over the map, made the first time something flies, and still but while it does.
 import { createStrikeLayer } from "../Map/strikeCustomLayer.js";
 import { LAUNCH_REACHED_ORBIT_EVENT, planTurnStrikes, ringOf, strikeItemsAt } from "../Map/strikeScene.js";
-import { latOf } from "./geometry.js";
-
-const ROUND_KM = 2 * Math.PI * 6378.137;
+import { latOf, WORLD_KM as ROUND_KM } from "./geometry.js";
 
 // `view`: the map's own (flatMap.js). `still()`: Reduce motion.
 export const createStrikesOver = (canvas, view, { still = () => false } = {}) => {
@@ -32,7 +30,9 @@ export const createStrikesOver = (canvas, view, { still = () => false } = {}) =>
     gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true });
     if (!gl) { failed = true; return false; }
     layer = createStrikeLayer({ id: "flat-strikes", frame, onError: (error) => console.warn("[political map] a strike could not be drawn:", error) });
-    layer.onAdd({ getCanvas: () => canvas }, gl);
+    // (What of the world is on the screen, in degrees: it draws a strike on every turn of it there is.)
+    const edge = (side) => ((view.x + (side * view.width) / 2 / view.k) / ROUND_KM) * 360;
+    layer.onAdd({ getCanvas: () => canvas, getBounds: () => ({ getWest: () => edge(-1), getEast: () => edge(1) }) }, gl);
     return true;
   };
   const draw = () => {

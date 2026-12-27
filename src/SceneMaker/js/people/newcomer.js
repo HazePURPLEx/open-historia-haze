@@ -9,7 +9,7 @@ import { WHOLE_HEADS } from "./heads-list.js"; import { anybody, chance, familyO
 // A face made by hand for somebody of fifty is for those near it and older; the rest are for everybody younger. Nobody of twenty has the face of a man of forty.
 const OLD = 45, NEARLY = 6, YOUNGER = 15;
 // The heads there were when this was made: any of them may give a feature to any other. One that came later takes features from all before it and gives none to them, or people would change with every head he adds. (So the list is only ever added to at its end: newcomer.test.js.)
-export const FIRST = 34;
+export const FIRST = 36;
 const placeOf = (key) => WHOLE_HEADS.findIndex((h) => h.key === key), numberOf = (who, name, what) => chance(`${who} ${named(name)} ${what}`)();
 const ranked = (list, number) => list.map((h) => [number(h), h]).sort((a, b) => b[0] - a[0]).map(([, h]) => h);
 
@@ -20,7 +20,7 @@ const shaven = (h, age) => h.beard && age >= yearsOf(h) - YOUNGER && age < years
 const FREE = [["browHeight", .7], ["browAngle", .7], ["eyeSpacing", .5], ["eyeDepth", .7], ["eyeHood", .7], ["noseWidth", .8], ["noseBridge", .7], ["noseTip", .7], ["noseOut", .5], ["lips", .7], ["mouthWidth", .6], ["jawAngle", .7], ["chinPoint", .7], ["ears", .7]], MOVED = 6;
 /** How his face is built, broad or narrow, long or short, all of it together; and a few of its lines by themselves. */
 const linesOf = (go, weight = 0) => {
-  const far = () => { const v = go() * 2 - 1; return Math.sign(v || 1) * (.25 + .75 * Math.abs(v)); }, wide = far(), long = far(), full = wide * .35 + weight, out = { faceWidth: wide * .85, jaw: wide * .5, faceFullness: full, cheekHollow: -full * .8, chinLength: long * .8, forehead: long * .6, noseLength: long * .5 + (go() - .5) * .5 }, left = [...FREE];
+  const far = () => { const v = go() * 2 - 1; return Math.sign(v || 1) * (.25 + .75 * Math.abs(v)); }, wide = far(), long = far(), full = Math.min(.6, wide * .35 + weight), out = { faceWidth: wide * .85, jaw: wide * .5, faceFullness: full, cheekHollow: -full * .8, chinLength: long * .8, forehead: long * .6, noseLength: long * .5 + (go() - .5) * .5 }, left = [...FREE];
   for (let i = 0; i < MOVED; i += 1) { const [[k, most]] = left.splice(Math.floor(go() * left.length), 1); out[k] = far() * most; } return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Math.round(Math.min(1, Math.max(-1, v)) * 100) / 100]).filter(([, v]) => v));
 };
 // Fair hair doesn't go with the black brows of a head that is of another family by itself.
@@ -30,7 +30,7 @@ const FULL = "man-30-black-1";
 /** Whose eyes, nose, mouth and jaw a man of this family and age may have on this head. */
 const menFor = (head, part, { family, age, hairColour }) => headsToPick("him").filter((h) => {
   if (h.key === head.key || !canMix("him", h.key) || (h.key === FULL && part !== "jaw" && family !== h.family)) return false; const fair = FAIR.includes(hairColour), lent = h.lends && h.family !== family;
-  if (part === "nose") return true; if (part === "eyes") return isOf(h, family) && !lent && (!h.beard || age >= LINED) && (h.family === family || !fair);
+  if (part === "nose") return !h.beard || age >= LINED; if (part === "eyes") return isOf(h, family) && !lent && (!h.beard || age >= LINED) && (h.family === family || !fair);
   return !h.beard && (part === "jaw" || (matesOf(head, part).includes(h) && !(h.lends && fair)) || (head.beard && !h.lends));
 });
 
@@ -40,15 +40,25 @@ export const headsFor = (who, name, { family = "", age = 29 } = {}) => {
   // (Several of fifty in one room are soon more than there are such heads: then the younger ones of the family, before the same head twice.)
   const number = (h) => numberOf(who, name, h.key); return old.length ? [...ranked(old, number), ...ranked(young, number)] : ranked(near.length ? near : young.length ? young : of, number);
 };
+/** The beard a man has without anybody choosing one, by his name: about one in three from 25 up. Mostly stubble, some a short beard, seldom a full one. 0 is none. */
+const beardFor = (name, age) => {
+  const kind = numberOf("him", name, "beard") * 3, much = numberOf("him", name, "how much beard"); if (age < 25 || kind >= 1) return 0;
+  return Math.round((kind < .66 ? .43 + .09 * much : kind < .92 ? .59 + .09 * much : .82 + .18 * much) * 100) / 100;
+};
 // Whose features are on it, and its skin and eyes, by the name alone.
-const wornBy = (who, name, head, look, { family = head.family, age = yearsOf(head), weight = 0 } = {}) => {
+const wornBy = (who, name, head, look, { family = head.family, age = yearsOf(head), weight = 0, called = name } = {}) => {
   const at = Math.max(FIRST, placeOf(head.key)), mix = {}, on = {}, go = chance(`${who} ${named(name)} on ${head.key}`), him = who === "him", guest = head.family !== family && head.also?.[family], bare = him && shaven(head, age);
   const must = (part) => (guest && head.lends && !head.lends.includes(part)) || (bare && ["mouth", "jaw"].includes(part)) || (guest && part === "eyes" && FAIR.includes(look.hairColour));
   for (const part of PARTS) { const often = go() < OFTEN ? !(bare && part === "eyes") : must(part), from = him ? menFor(head, part, { family, age, hairColour: look.hairColour }) : matesOf(head, part), [first] = often ? ranked(from.filter((h) => placeOf(h.key) < at), (h) => numberOf(who, name, `${part} ${h.key}`)) : []; if (first) mix[part] = first.key; }
   if (Object.keys(mix).length) on.mix = mixOf(head.key, mix);
   const whose = WHOLE_HEADS.find((h) => h.key === mix.eyes) ?? head, other = go() < .5, one = go(), { eyes } = look; if (other) on.eyes = whose.irises ? whose.irises[Math.floor(one * whose.irises.length)] : whose.family !== "white" && [...GLOW, ...(him ? ["blue"] : [])].includes(eyes) ? "brown" : eyes;
   const shade = go() < .6, which = go(), skins = guest || head.skins; if ((shade || guest) && skins?.length) on.skin = skins[Math.floor(which * skins.length)];
-  if (him) { on.shape = linesOf(go, weight); on.brows = Math.round((LIGHT.includes(look.hairColour) ? .65 + .35 * go() : .6 * go()) * 100) / 100; } return on;
+  if (him) { on.shape = linesOf(go, weight); on.brows = Math.round((LIGHT.includes(look.hairColour) ? .65 + .35 * go() : .6 * go()) * 100) / 100;
+    // (Walter has his own, and so has whoever has his jaw)
+    const beard = !WHOLE_HEADS.find((h) => h.key === (mix.jaw || head.key)).beard && beardFor(called, age); if (beard) on.beard = beard; }
+  // (Few of the women's heads have brows as light as fair or red hair)
+  else if (FAIR.includes(look.hairColour)) on.brows = Math.round((.6 + .3 * numberOf(who, name, "brows")) * 100) / 100;
+  return on;
 };
 // (Where no head is of the family, they are of the head's.)
 const theirOwn = (head, { family, age, weight = 0 }) => ({ age, weight, family: isOf(head, family) ? family : head.family });
@@ -63,7 +73,7 @@ export const newcomers = (who, names, ageOf = null) => {
   return names.map((name) => {
     const from = ageOf?.from?.(name) || "", age = ageOf?.(name) ?? null, family = familyOf(who, name, { from }), made = anybody(who, name, { age, from }), heads = headsFor(who, name, { family, age: made.shape.age }); if (!heads.length) return made;
     const free = heads.find((h) => !taken.has(h.key)), head = free ?? heads[0], there = taken.get(head.key) || []; let on = wornBy(who, name, head, made.look, theirOwn(head, { family, ...made.shape }));
-    if (!free) { let best = -1; for (let i = 0; i < 12; i += 1) { const next = wornBy(who, i ? `${name} ${i}` : name, head, made.look, theirOwn(head, { family, ...made.shape })), far = Math.min(...there.map((o) => unlike(o, next))); if (far > best) { best = far; on = next; } if (far > 2) break; } }
+    if (!free) { let best = -1; for (let i = 0; i < 12; i += 1) { const next = wornBy(who, i ? `${name} ${i}` : name, head, made.look, { ...theirOwn(head, { family, ...made.shape }), called: name }), far = Math.min(...there.map((o) => unlike(o, next))); if (far > best) { best = far; on = next; } if (far > 2) break; } }
     taken.set(head.key, [...there, on]);
     // (Only the hair is another: they keep their own body and clothes.)
     let look = made.look; for (let i = 1; i < 24 && hairs.has(hairOf(look)); i += 1) { const other = anybody(who, `${name} ${i}`, { age: made.shape.age, from, family }).look; look = { ...look, hair: other.hair, hairColour: other.hairColour }; } hairs.add(hairOf(look));

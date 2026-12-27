@@ -10,6 +10,7 @@ import { whatChangedOn, withWhatChanged } from "../../whatChanged.js";
 import { normalizeSpace } from "../atWork.js";
 import { settleSpace, spaceMoved } from "../program.js";
 import { choicesOf, FINDS, findBrings, withChoice } from "./choices.js";
+import { ASK_DIALS } from "./dials.js";
 import { governorAt } from "./governed.js";
 import { withGovernor } from "./governors.js";
 import { colonyBy, withColony, withPeople } from "./colony.js";
@@ -17,6 +18,7 @@ import { withSeaName } from "./green.js";
 import { NEWS } from "./newsRows.js";
 import { spacePosts, withSpacePosts } from "./posts.js";
 import { ageOf, told, withAge } from "./record.js";
+import { PIECE_MOST } from "./factionsTold.js";
 import { LINE_MOST, spaceLine } from "./spaceLine.js";
 import { bigFirst } from "./whatHappened.js";
 
@@ -83,7 +85,7 @@ test("two finds: the one he digs is his at once, the other a year later, and nei
   assert.ok(withChoice(asked, HIM, one.id, "gold", when).problem);
   // Something under way in the space tree is further for one of them.
   const studied = game({ age: { tree: { going: [{ name: "Domes", since: DAY, done: 20 }] } } }), layer = { id: "d", kind: "dig", on: DAY, about: "base-1", name: "Halley", finds: ["layer", "cave"] }, dug = withChoice(withAge(studied, () => ({ choices: { open: [layer] } })), HIM, "d", "layer", { date: DAY }).world;
-  assert.equal(ageOf(dug).tree.going[0].done, 30);
+  assert.equal(ageOf(dug).tree.going[0].done, 20 + ASK_DIALS.mind);
 });
 test("what waits up there counts among the two a month, and no more come while two wait", () => {
   let next = game(), at = DAY; for (let month = 0; month < 36; month += 1) { const on = addGameDays(at, 30); next = settleSpace(next, HIM, at, on).world; at = on; assert.ok(waitingFor(next, { date: at }).length <= 2); }
@@ -95,7 +97,7 @@ test("the line is facts only, with what will really come about, and never longer
   const agreed = readFileSync(new URL("../../../../docs/integration/space-age/told.txt", import.meta.url), "utf8"); assert.ok(agreed.includes("[In space, kept by the game]")); assert.equal(LINE_MOST, 457);
   assert.equal(spaceLine({}, HIM, { date: DAY }), ""); assert.equal(spaceLine(game({ bases: [] }), HIM, { date: DAY }), "");
   const world = full(), ran = withGovernor(world, "mars", "robots", { date: DAY }).world, line = spaceLine(ran, HIM, { date: DAY, to: "2030-06-01" });
-  assert.match(line, /^\[In space, kept by the game\] He has 3 bases and colonies \(Ares on Mars, with its first sea, 49,990 people, run by his robots; Tranquility on the Moon, 1,200 people; Station One in orbit, 6 people\)\. In these days: Ares is a city now, with [\d,]+ people \(\d+ [A-Z][a-z]+\)\. What is built/); assert.ok(line.length <= LINE_MOST);
+  assert.match(line, /^\[In space, kept by the game\] He has 3 bases and colonies \(Ares on Mars, with its first sea, 49,990 people, run by his robots; Tranquility on the Moon, 1,200 people; Station One in orbit, 6 people\)\. In these days: Ares is a city now, with [\d,]+ people \(\d+ [A-Z][a-z]+\)\. People up there who speak for themselves [^:]*: the people of Ares, content\. What is built/); assert.ok(line.length <= LINE_MOST + PIECE_MOST); assert.ok(spaceLine(ran, HIM, { date: DAY, to: "2030-06-01", factions: false }).length <= LINE_MOST);
   // What the skip then does is what it said; and the world itself is as it was.
   const after = settleSpace(ran, HIM, DAY, "2030-06-01").world; assert.ok(spaceLine(after, HIM, { date: "2030-06-01", from: DAY }).includes(line.match(/Ares is a city now[^)]*\)/)[0])); assert.match(spaceLine(after, HIM, { date: "2030-06-01", from: DAY }), /Since last time: /);
   // Neither the tree, nor the countries' own steps, nor what waits, nor the news of a month.

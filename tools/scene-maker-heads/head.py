@@ -60,7 +60,7 @@ def main(key,path,*_):
         l=connected_components(coo_matrix((np.ones(len(T)*2),(np.r_[w[T[:,0]],w[T[:,1]]],np.r_[w[T[:,1]],w[T[:,2]]])),shape=(n,n)),directed=False)[1][w[T[:,0]]]; lone=np.bincount(l)[l]<120
         for i in np.unique(l[lone]): print('a loose bit, taken off:',(l==i).sum(),'triangles at',np.round(P[T[l==i]].reshape(-1,3).mean(0),4))
         T=T[~lone]
-    while len(T)<9000: P,N,U,T,w,V,NN=rounder(P,N,U,T,w,V,NN)   # (a head that Meshy gave few triangles)
+    while len(T)<R.get('fine',9000): P,N,U,T,w,V,NN=rounder(P,N,U,T,w,V,NN)   # (a head that Meshy gave few triangles: `fine`, how many it has to have)
     if R.get('tone'):   # Meshy came out darker than his picture: the skin (not eyes, brows and lashes, and the lips, which are pinker, only a little) from the one colour to the other
         g=np.power(np.arange(256)/255,2.2); a,b=(np.power(np.array(v[::-1])/255,2.2) for v in R['tone']); lift=np.stack([(255*np.clip(g*b[c]/a[c],0,1)**(1/2.2)).round() for c in range(3)],1).astype(np.uint8)[:,None]; f=C.astype(np.float32); m=np.clip((f.mean(2)-22)/40,0,1)*np.clip((f[...,2]-f[...,0]-8)/22,0,1); m*=1-.65*np.clip((f[...,0]/np.maximum(f[...,1],1)-R['tone'][0][2]/R['tone'][0][1]-.12)/.1,0,1); m=cv2.GaussianBlur(m,(0,0),3)[...,None]; n_=cv2.merge([cv2.LUT(C[...,c],lift[:,0,c]) for c in range(3)]); C=(f*(1-m)+n_*m).astype(np.uint8)
     # what the skin lost where a lock lay on it: each point of the picture gets its place on her, and what is darker than all round it there is wiped
@@ -72,7 +72,7 @@ def main(key,path,*_):
     l=connected_components(coo_matrix((np.ones(len(T)*2),(np.r_[T[:,0],T[:,1]],np.r_[T[:,1],T[:,2]])),shape=(len(u),)*2),directed=False)[1]; m=l.max()+1; lo=np.full((m,2),9.); hi=-lo; np.minimum.at(lo,l,uv); np.maximum.at(hi,l,uv)
     col,nor,uv=laid(C,S,Q,uv,l,m,lo,hi)
     cv2.imwrite(OUT+f'{key}.head-c.webp',col,[cv2.IMWRITE_WEBP_QUALITY,90]); cv2.imwrite(OUT+f'{key}.head-n.webp',nor,[cv2.IMWRITE_WEBP_QUALITY,90])
-    q=(p-[0,ey,nz])/ex; f=lambda x,y,wide=.25: float(q[(abs(q[:,0]-x)<wide)&(abs(q[:,1]-y)<.12)][:,2].max()); mx,my=R['mouth'][0]/ex,(R['mouth'][1]-ey)/ex; ch=(R['chin']-ey)/ex; no=q[(abs(q[:,0])<.4)&(q[:,1]<-.3)&(q[:,1]>my)]; lobe=[R['lobe'][0]/ex,(R['lobe'][1]-ey)/ex,(R['lobe'][2]-nz)/ex]
+    q=(p-[0,ey,nz])/ex; f=lambda x,y,wide=.25: next(float(v.max()) for r in (1,1.5,2,3,5) if len(v:=q[(abs(q[:,0]-x)<wide*r)&(abs(q[:,1]-y)<.12*r)&(q[:,2]>0)][:,2])); mx,my=R['mouth'][0]/ex,(R['mouth'][1]-ey)/ex; ch=(R['chin']-ey)/ex; no=q[(abs(q[:,0])<.4)&(q[:,1]<-.3)&(q[:,1]>my)]; lobe=[R['lobe'][0]/ex,(R['lobe'][1]-ey)/ex,(R['lobe'][2]-nz)/ex]   # (only in front, and looked for wider where a coarse head has no corner: else her forehead is found on the back of her head)
     k=Pack(); k.meta=dict(key=key,who=R['who'],size=R.get('size',1),bald=R.get('bald',False),skin=R['skin'],corner=[round(mx,3),round(my,3)],low=round((low-ey)/ex,3),at=dict(lips=[0,round(my,3),round(f(0,my),3)],chin=[0,round(ch+.25,3),round(f(0,ch+.25),3)],nose=[round(float(v),3) for v in no[no[:,2].argmax()]],forehead=[0,1.25,round(f(0,1.25),3)],crown=[0,round(float(q[:,1].max()),3),0],lobe=[round(v,3) for v in lobe],eye=[1,0,round(f(1,0),3)]))
     k.meta['slopes']=R.get('slopes',1); k.meta.update(dict(lashes=1) if R.get('lashes',own) else {}); k.meta.update({x:R[x] for x in('iris','eyes','sides') if x in R}); dark=np.zeros(len(q),np.uint8)
     if R.get('nostrils'):   # Meshy left them the colour of skin: how shut in each corner there is, by looking out of it in all directions

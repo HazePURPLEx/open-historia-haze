@@ -33,7 +33,7 @@ const useWrite = (game) => {
     setBusy(true);
     setError("");
     try {
-      assertNoTurnRunning();
+      assertNoTurnRunning({ kind: "space" });
       await mutateWorldState((world) => withRecordChange(world, withHouseholdStats(change(world), game.country), { source: "You (Household)", date: game.gameDate || "", round: Number(game.round) || 0, player: game.country || "" }));
       return true;
     } catch (caught) {

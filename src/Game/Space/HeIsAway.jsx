@@ -16,7 +16,7 @@ export function HeIsAway({ date, on = "", who = "", round = 0, player = "", butt
   if (!where) return null;
   const go = async () => {
     setBusy(true); setError("");
-    try { assertNoTurnRunning(); await mutateWorldState((was) => { const next = withHimHome(was, { date }); return next.problem ? was : withRecordChange(was, next.world, { source: "You (Space)", date, round, player }); }); } catch (caught) { setError(String(caught?.message || caught)); } finally { setBusy(false); }
+    try { assertNoTurnRunning({ kind: "space" }); await mutateWorldState((was) => { const next = withHimHome(was, { date }); return next.problem ? was : withRecordChange(was, next.world, { source: "You (Space)", date, round, player }); }); } catch (caught) { setError(String(caught?.message || caught)); } finally { setBusy(false); }
   };
   return <div data-oh-away="">
     <p style={{ margin: "0 0 .35rem" }}>{on && on > date ? "You will be away that day" : "You are away"}: <span data-no-translate="">{where}</span>.{home && back > date ? <> Come home now and you are back on <span data-no-translate="">{daySaid(back)}</span>{back > wanted ? ", after it" : ""}.</> : !home && back ? <> You are home on <span data-no-translate="">{daySaid(back)}</span>.</> : null}</p>

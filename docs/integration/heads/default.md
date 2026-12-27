@@ -4,9 +4,9 @@
 
 ## What there is now
 
-- **Everybody begins with one of the whole heads**, women and men: whoever is in a scene, him, the small pictures, the look editor, somebody added in the editor, the two a scene begins with, the portraits of Power, the six suppliers, and Seraphina (Clara's head), Sophie Sterling (Hazel's) and Valeria (Daria's).
+- **Everybody begins with one of the whole heads**, women and men: whoever is in a scene, him, the small pictures, the look editor, somebody added in the editor, the two a scene begins with, the portraits of Power, the six suppliers, and Seraphina, Sophie Sterling and Valeria (each with a head of her own since 27 December, evening: `seraphina.md`, `sophie-and-valeria.md`).
 - **The same name is the same person.** `people/newcomer.js`: `newcomer(who, name, { age, from })` puts a head on the body, hair and clothes that `anybody.js` makes. The country on the card gives the family of faces, as before; the age decides between young and older heads; three to four features in five come from other heads, as "Surprise me" does.
-- **A head that is added later moves only those who go to it.** Each head has a number of its own with each name, and the highest is theirs. The first 34 heads may give a feature to any other; a later one takes features and gives none. So `heads.json` is only ever added to at its end, and `newcomer.test.js` holds the first 34 in their order.
+- **A head that is added later moves only those who go to it.** Each head has a number of its own with each name, and the highest is theirs. The first 36 heads may (Tessa and Owen joined them on 27 December, before any of this had reached players) give a feature to any other; a later one takes features and gives none. So `heads.json` is only ever added to at its end, and `newcomer.test.js` holds the first 36 in their order.
 - **People seen together all differ** (`newcomers`): the next head of their own, and where a family has no more, the same head with other features. Hair is never the same twice.
 - **What is chosen on a card or on Body and looks** goes on the head: eyes as they are, skin as the nearest shade of that head. His own head is of a family that has the skin, eyes and hair he chose.
 - **A look from before** (`headed`) opens with the nearest head by family, age and skin, always the same one. Its eyes, make-up, hair, clothes and body stay; the old face, its sliders, marks and beard go. Whoever had a whole head already is as they were.
@@ -28,7 +28,7 @@ Beards came after this: [beards.md](beards.md).
 
 ## Weak
 
-- **Six men.** White men under 56 used to be all Callum with other features. Since round 2 (below) they aren't, but there is still one young white man's head by itself.
+- **Six men.** White men under 56 used to be all Callum with other features. Since round 2 (below) they aren't, and Owen is a second young white man.
 - Women over 44 are Vivian, Naomi or Estelle with each other's features.
 - Somebody who grows older in a long game changes to an older head once, at 44, 49 or 56.
 
@@ -37,4 +37,9 @@ Beards came after this: [beards.md](beards.md).
 - **Three heads for them** instead of one: `also` in `heads.json` says which other families a head may stand for, and in which skins (Mateo and Arjun, in fair ones). `lends` says which of its parts may go to somebody of another family (Arjun: nose and jaw only). Walter's head is for men from 47 too, with another's mouth and jaw, so without his grey beard.
 - **The build of the face** goes by the name: broad or narrow, long or short, all of it together, and six lines by themselves (`linesOf` in `newcomer.js`). Heavier men have fuller faces.
 - **Brows** take the colour of the hair (`brows`, 0 to 1, a slider for everybody on a bald whole head). Marcus's nose, mouth and eyes don't go to lighter men: too large and too pale there.
-- `newcomer.test.js` holds these. Women are as they were.
+- Nothing of Walter's goes to a man under 43: beside his nose there was a pale patch on young skin.
+- `newcomer.test.js` holds these. Women with fair or red hair have `brows` too, by the name; others are as they were. Under very fair hair brows stay a light brown, a good deal darker than the hair: as pale as the hair they looked green.
+
+![Fair women, before and now](fair-brows.webp)
+
+![Twelve named white men, before and now](white-men.webp)

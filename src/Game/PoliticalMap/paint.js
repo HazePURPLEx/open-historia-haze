@@ -7,6 +7,7 @@ import { paintTowns, townList, TOWNS_FROM, townsAt } from "./towns.js";
 import { badge, dot, fight, holesOf, scar } from "./marks.js";
 import { areaShape } from "./model.js";
 import { netMarksAt, paintNetMarks } from "./netMarks.js";
+import { namedRound, turnsOf } from "./round.js";
 
 export const PALETTE = Object.freeze(["#4d7ea3", "#3f8a80", "#8a8f4a", "#b98a4e", "#ad6448", "#5f9159", "#7d8b96", "#a4555c"]);
 export const SEA = "#10161b", PICKED = "#ffc04a", NOBODY = "#3a444c", UNKNOWN = "#2a333b", DIM = 0.72;
@@ -135,179 +136,197 @@ const drawTag = (g, view, text, { box }, lift = 0) => {
 //   ground              the Atlas is under it; redraw(), called once the towns' names are here
 //   lift                0 to 1, how far the picked one is out; names(country), its name as it is shown; phone
 //   off                 what stands over the map, [left, top, right, bottom] each, in pixels: no name is begun under it
+//   pointer             where the pointer is on the screen, [x, y], or null
+// The map goes round (round.js): what is drawn is drawn for each turn of the world on the screen, all the land first and then what is written on it.
+// Gives those turns as views, each with where its names and marks are: `named`, `homeAt`, `netAt`; the first is `view`'s own, which has them too.
+const STICKS_OUT = 90;
 export const paint = (g, model, view, state) => {
-  const { land, pick, hover, coloured = null, hurt = NONE, wars = false, him = null, places = [], scene = null, ground = false, taken = NONE, recolour = NONE, beside = NOBODY_ELSE, pulse = null, strong = null, wired = null, redraw, lift = 1, phone = false, off = [], names = (name) => name } = state;
+  const { land, pick, hover, coloured = null, hurt = NONE, wars = false, him = null, places = [], scene = null, ground = false, taken = NONE, recolour = NONE, beside = NOBODY_ELSE, pulse = null, strong = null, wired = null, redraw, lift = 1, phone = false, off = [], pointer = null, names = (name) => name } = state;
   const far = view.k < FAR_SCALE, px = 1 / view.k, k = view.k * view.ratio;
   g.setTransform(1, 0, 0, 1, 0, 0);
   // (`ground`: the Atlas is under it, with a sea of its own.)
   if (ground) g.clearRect(0, 0, view.width * view.ratio, view.height * view.ratio); else { g.fillStyle = SEA; g.fillRect(0, 0, view.width * view.ratio, view.height * view.ratio); }
   const wash = ground ? washOf(view.k, { land, stat: Boolean(coloured?.shade) }) : 1;
-  g.setTransform(k, 0, 0, k, (view.width / 2) * view.ratio - view.x * k, (view.height / 2) * view.ratio - view.y * k);
-  g.lineJoin = "round"; g.lineCap = "round";
   const open = land ? model.country.get(land) : null, picked = pick ? model.province.get(pick) : null;
   const shade = coloured?.shade || null, lit = (country) => (open ? country === open || beside.has(country.name) : !wars);
   const tint = (name, bright = true) => (recolour.has(name) ? (bright ? recolour.get(name) : mix(recolour.get(name), SEA, DIM)) : colourOf(model, name, bright));
   const staged = (shade ? null : scene?.staged(view, land)) || NOBODY_ELSE;
   const gold = picked && !shade ? goldOf(picked.shape.box, view) : 1, pickedColour = gold === 1 ? PICKED : gold ? mix(PICKED, tint(picked.holder), 1 - gold) : tint(picked.holder);
-  const hurtOnes = [...hurt.keys()].map((id) => model.province.get(id)).filter((province) => province && seen(province.shape.box, view));
+  const spaces = [...off], inside = [...off], turns = turnsOf(view, { east: model.shapes.east, past: STICKS_OUT }), middle = (box, view) => ((box[0] + box[2]) / 2 - view.x) * view.k + view.width / 2;
+  // (Of a place that is on the screen twice, the one its label is on: the nearest to the pointer, or to the middle.)
+  const nearest = (box, view, to) => turns.every((other) => Math.abs(middle(box, view) - to) <= Math.abs(middle(box, other) - to));
 
-  g.globalAlpha = wash;
-  if (!wash || (ground && shade && open)) { /* the ground itself */ } else if (shade && !open) for (const [colour, path] of worldPaths(model, coloured, far)) { g.fillStyle = colour; g.fill(path); }
-  else for (const country of model.countries) {
-    if (!seen(country.shape.box, view, 60)) continue;
-    g.fillStyle = tint(country.name, lit(country));
-    g.fill(landPath(country.shape, far));
-  }
-  if (wars && !open) for (const province of hurtOnes) { g.fillStyle = tint(province.holder); g.fill(landPath(province.shape)); }
-  g.globalAlpha = 1;
-  const lines = pathsOf(model);
-  g.strokeStyle = SEA;
-  g.lineWidth = (view.k > 0.12 ? 1.6 : 0.9) * px;
-  if (ground) g.globalAlpha = 0.8;
-  g.stroke(far ? lines.edgeFar ??= linePath(model.shapes.far, model.between) : lines.edge ??= linePath(model.shapes.near, model.between));
+  const landOn = (view) => {
+    g.setTransform(k, 0, 0, k, (view.width / 2) * view.ratio - view.x * k, (view.height / 2) * view.ratio - view.y * k);
+    g.lineJoin = "round"; g.lineCap = "round";
+    const hurtOnes = [...hurt.keys()].map((id) => model.province.get(id)).filter((province) => province && seen(province.shape.box, view));
 
-  g.globalAlpha = wash;
-  if (shade && open) for (const province of open.provinces) if (seen(province.shape.box, view)) { g.fillStyle = shade(province); g.fill(landPath(province.shape)); }
-  g.globalAlpha = 1;
-  if (!shade) {
-    if (ground) g.globalAlpha = 0.5;
-    for (const [area, who] of taken) {
-      const shape = areaShape(model.shapes, area);
-      if (!shape || !seen(shape.box, view)) continue;
-      g.fillStyle = tint(who, !open || who === open.name || beside.has(who)); g.fill(landPath(shape));
-      if (view.k > PROVINCE_LINES) { g.strokeStyle = SEA; g.globalAlpha = 0.35; g.lineWidth = px; g.stroke(landPath(shape)); g.globalAlpha = ground ? 0.5 : 1; }
+    g.globalAlpha = wash;
+    if (!wash || (ground && shade && open)) { /* the ground itself */ } else if (shade && !open) for (const [colour, path] of worldPaths(model, coloured, far)) { g.fillStyle = colour; g.fill(path); }
+    else for (const country of model.countries) {
+      if (!seen(country.shape.box, view, 60)) continue;
+      g.fillStyle = tint(country.name, lit(country));
+      g.fill(landPath(country.shape, far));
     }
+    if (wars && !open) for (const province of hurtOnes) { g.fillStyle = tint(province.holder); g.fill(landPath(province.shape)); }
     g.globalAlpha = 1;
-    scene?.ground(g, px);
-  }
+    const lines = pathsOf(model);
+    g.strokeStyle = SEA;
+    g.lineWidth = (view.k > 0.12 ? 1.6 : 0.9) * px;
+    if (ground) g.globalAlpha = 0.8;
+    g.stroke(far ? lines.edgeFar ??= linePath(model.shapes.far, model.between) : lines.edge ??= linePath(model.shapes.near, model.between));
 
-  if (hover && hover !== picked) {
-    const own = hover.holder === (land ?? NaN) || direct(hover, view);
-    g.fillStyle = own ? "rgba(255,255,255,.2)" : "rgba(255,255,255,.13)";
-    const shape = own ? hover.shape : model.country.get(hover.holder || "")?.shape;
-    if (shape) g.fill(landPath(shape, far && !own));
-  }
-
-  const inner = (name) => (lines.inner ??= new Map()).get(name) ?? (lines.inner.set(name, linePath(model.shapes.near, model.within.get(name) || [])), lines.inner.get(name));
-  g.strokeStyle = SEA;
-  g.lineWidth = 1.3 * px;
-  if (open) g.stroke(inner(open.name));
-  else if (view.k > PROVINCE_LINES) {
-    g.globalAlpha = Math.min(0.75, (view.k - PROVINCE_LINES) * 6);
-    for (const country of model.countries) if (seen(country.shape.box, view)) g.stroke(inner(country.name));
+    g.globalAlpha = wash;
+    if (shade && open) for (const province of open.provinces) if (seen(province.shape.box, view)) { g.fillStyle = shade(province); g.fill(landPath(province.shape)); }
     g.globalAlpha = 1;
-  }
-
-  // How strong he is: flat gold just inside the border, the countries of the whole world or, nearer, their regions.
-  if (strong) {
-    const near = Boolean(open) || view.k > PROVINCE_LINES;
-    g.strokeStyle = PICKED;
-    for (const [id, step] of near ? strong.regions : strong.countries) {
-      const one = (near ? model.province : model.country).get(id);
-      if (!one || one === picked || (open && one.holder !== land) || !seen(one.shape.box, view)) continue;
-      const path = landPath(one.shape, far && !near), box = one.shape.main || one.shape.box;
-      g.save(); g.clip(path); g.lineWidth = 2 * strongEdge(step, { near, small: Math.min(box[2] - box[0], box[3] - box[1]) * view.k }) * px; g.stroke(path); g.restore();
-      if (near) { g.lineWidth = px; g.stroke(path); } // (no dark thread where two of them meet)
+    if (!shade) {
+      if (ground) g.globalAlpha = 0.5;
+      for (const [area, who] of taken) {
+        const shape = areaShape(model.shapes, area);
+        if (!shape || !seen(shape.box, view)) continue;
+        g.fillStyle = tint(who, !open || who === open.name || beside.has(who)); g.fill(landPath(shape));
+        if (view.k > PROVINCE_LINES) { g.strokeStyle = SEA; g.globalAlpha = 0.35; g.lineWidth = px; g.stroke(landPath(shape)); g.globalAlpha = ground ? 0.5 : 1; }
+      }
+      g.globalAlpha = 1;
+      scene?.ground(g, px);
     }
-  }
 
-  // A war, and what it has left: over the colours, quieter where he is looking at something else.
-  const wounds = (province, path, quiet) => { const { war, damage } = hurt.get(province.id); scar(g, province, path, damage, px, { burning: Boolean(war), quiet }); if (war && !(shade && province.holder === land) && !staged.has(province.id)) fight(g, path, px, quiet); };
-  for (const province of hurtOnes) if (province !== picked) wounds(province, landPath(province.shape), Boolean(open && province.holder !== land) || Boolean(shade));
-
-  // What a time skip has just changed lights up once.
-  if (pulse?.light > 0) {
-    g.globalAlpha = pulse.light;
-    for (const id of pulse.ids) { const province = model.province.get(id); if (!province || province === picked || !seen(province.shape.box, view) || (open && province.holder !== land)) continue; g.fillStyle = "rgba(255,255,255,.34)"; g.fill(landPath(province.shape)); g.strokeStyle = "#fff"; g.lineWidth = 1.6 * px; g.stroke(landPath(province.shape)); }
-    g.globalAlpha = 1;
-  }
-
-  if (picked) {
-    const up = lift * (phone ? 5 : 8), path = landPath(picked.shape);
-    if (ground) { g.strokeStyle = "#05080a"; g.lineWidth = 5 * px; g.stroke(path); }
-    else { g.save(); g.translate(0, up * px * 0.8); g.fillStyle = g.strokeStyle = "#05080a"; g.lineWidth = 2 * px; g.fill(path); g.stroke(path); g.restore(); }
-    g.save(); if (!ground) { g.translate(0, -up * px * 0.5); g.fillStyle = shade ? shade(picked) : pickedColour; g.fill(path); }
-    if (hurt.has(picked.id)) wounds(picked, path, Boolean(shade));
-    g.strokeStyle = "#fff"; g.lineWidth = 2.2 * px; g.stroke(path); g.restore();
-  }
-
-  g.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
-  g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff";
-  const X = (x) => (x - view.x) * view.k + view.width / 2, Y = (y) => (y - view.y) * view.k + view.height / 2;
-  const unnamed = new Set(), spaces = [...off];
-  // (Where the names and marks are, on the map: the counters of a war and his robots keep off them, warScene.js and squads.js.)
-  view.named = scene || state.robots?.size || state.life?.length ? [] : null;
-  const carried = new Map();
-  for (const country of model.countries) {
-    if (!country.name || country === open) continue;
-    const had = spaces.length;
-    if (!drawName(g, view, names(country.name), country.shape.name, { most: 26, least: 9.5, weight: 700, shade: open ? 0.35 : 0.95, edge: ground || (Boolean(shade) && !open), taken: spaces })) unnamed.add(country);
-    else if (spaces.length > had) carried.set(country.name, spaces.at(-1));
-  }
-  // His own country always has its name, beside it where it is too small to carry it, and a press on that name opens it (flatMap.js).
-  const his = !open && state.home ? model.country.get(state.home) : null;
-  view.homeAt = null; view.homeName = his?.name || "";
-  if (his) {
-    const box = his.main, x = X((box[0] + box[2]) / 2), y = Y(box[1]), text = names(his.name);
-    if (unnamed.has(his) && far) {
-      g.font = `700 11px ${FONT}`;
-      const wide = g.measureText(text).width;
-      g.lineWidth = 3; g.strokeStyle = "rgba(16,22,27,.85)"; g.strokeText(text, x - wide / 2 - 6, y + 2); g.fillStyle = "#fff"; g.fillText(text, x - wide / 2 - 6, y + 2);
-      unnamed.delete(his);
-      spaces.push([x - wide - 9, y - 7, x - 3, y + 9]);
-      view.homeAt = [Math.min(x - wide - 12, X(box[0]) - 8), y - 10, Math.max(x, X(box[2])) + 8, Y(box[3]) + 8];
-    } else view.homeAt = [X(box[0]) - 10, y - 10, X(box[2]) + 10, Y(box[3]) + 10];
-  }
-  // (The picked one's name first, then the ones with the most room: a name that would run into one of those is left for the pointer to tell.)
-  const inside = [...off];
-  if (open) for (const province of [...open.provinces].sort((a, b) => (b === picked) - (a === picked) || b.shape.name[2] - a.shape.name[2])) {
-    const mine = province === picked, struck = hurt.get(province.id), under = mine && !shade ? pickedColour : shade ? shade(province) : "#000000", [x, y, half] = province.shape.name;
-    // (Where it is too small for its name and its mark both, the mark says more.)
-    if (!mine && struck && half * view.k <= 17) { unnamed.add(province); continue; }
-    // (Where he is standing on its name, it goes just above him.)
-    const down = him ? (y - him.y) * view.k : NaN, over = Math.abs(down) < 17 && Math.abs(him.x - x) * view.k < Math.min(half * view.k, 60) + 6 ? 17 + down : 0;
-    // (Over the ground the picked one isn't gold, and where a stat's colour is thin its names are as on the hills.)
-    const bare = ground && !(shade && wash > 0.75);
-    g.fillStyle = !bare && !over && (shade || mine) && isBright(under) && !(struck && (struck.war || struck.damage > 45)) ? "#12171c" : "#fff";
-    if (!drawName(g, view, province.name, [x, y, half * 1.12], { most: 17, least: 8.5, weight: mine ? 800 : 600, lift: (mine && !ground ? lift * 4 : 0) + over, edge: bare || (mine && over > 0), taken: inside })) unnamed.add(province);
-  } else if (view.k > PROVINCE_NAMES) for (const province of model.provinces) if (seen(province.shape.box, view)) {
-    const [x, y, half] = province.shape.name;
-    if (!drawName(g, view, province.name, [x, y, half * 0.8], { most: 13, least: 10, weight: 600, shade: ground ? 0.95 : 0.8, edge: ground || Boolean(shade), taken: spaces })) unnamed.add(province);
-  }
-
-  // What he holds on the Net, by the names and off them, and off the marks of a war and where he is (netMarks.js).
-  const wounded = marksOf(model, view, hurt, { open, picked, lift, phone, staged }), standing = him ? [[X(him.x) - 9, Y(him.y) - 9, X(him.x) + 9, Y(him.y) + 9]] : [];
-  const onNet = view.netAt = wired?.size ? netMarksAt(view, model, wired, { named: carried, taken: [...spaces, ...inside, ...standing, ...wounded.map(({ x, y, size }) => [x - size, y - size, x + size, y + size])] }) : [];
-  paintNetMarks(g, onNet, (name) => Boolean(open) && name !== land);
-  for (const { x, y, r } of onNet) { spaces.push([x - r - 2, y - r - 2, x + r + 2, y + r + 2]); view.named?.push({ x: (x - view.width / 2) / view.k + view.x, y: (y - view.height / 2) / view.k + view.y, half: r + 2, size: r * 2 + 4 }); }
-
-  // The towns, from near enough, off every name there is (towns.js).
-  if (view.k >= TOWNS_FROM) {
-    const said = new Map((open ? open.provinces : model.provinces).filter((one) => !unnamed.has(one) && seen(one.shape.box, view)).map(({ name, shape }) => [name, [X(shape.name[0]), Y(shape.name[1])]]));
-    paintTowns(g, view, townsAt(view, townList(redraw), { taken: [...spaces, ...inside, ...standing], said }));
-    g.textAlign = "center"; g.textBaseline = "middle";
-  }
-
-  if (view.k > PROVINCE_LINES || open) {
-    for (const { id, name, at } of places) {
-      const province = model.province.get(id);
-      if (!province || (open && province.holder !== land)) continue;
-      const spot = at || (holesOf(province)[1] ? [holesOf(province)[1].x, holesOf(province)[1].y] : province.shape.name), x = X(spot[0]), y = Y(spot[1]);
-      dot(g, x, y);
-      g.font = `700 12px ${FONT}`; g.textAlign = "left"; g.lineWidth = 3; g.strokeStyle = "rgba(16,22,27,.8)"; g.strokeText(name, x + 9, y); g.fillStyle = "#fff"; g.fillText(name, x + 9, y); g.textAlign = "center";
+    if (hover && hover !== picked) {
+      const own = hover.holder === (land ?? NaN) || direct(hover, view);
+      g.fillStyle = own ? "rgba(255,255,255,.2)" : "rgba(255,255,255,.13)";
+      const shape = own ? hover.shape : model.country.get(hover.holder || "")?.shape;
+      if (shape) g.fill(landPath(shape, far && !own));
     }
-    if (him) dot(g, X(him.x), Y(him.y), { him: true });
-  }
-  for (const mark of wounded) { g.globalAlpha = open && mark.holder !== land ? 0.45 : 1; badge(g, mark.x, mark.y, mark.size, mark); view.named?.push({ x: (mark.x - view.width / 2) / view.k + view.x, y: (mark.y - view.height / 2) / view.k + view.y, half: mark.size, size: mark.size * 2 }); }
-  g.globalAlpha = 1;
 
-  if (picked && unnamed.has(picked)) drawTag(g, view, picked.name, picked.shape, lift * 6);
-  if (hover && hover !== picked) {
-    const country = model.country.get(hover.holder || ""), value = shade && (!open || hover.holder === land) ? coloured.spread.of(hover)?.value : undefined, own = Boolean(open) || view.k > PROVINCE_LINES;
-    if (value !== undefined) drawTag(g, view, `${own || !country ? hover.name : `${hover.name}, ${names(country.name)}`}: ${coloured.layer.say(value)}`, hover.shape);
-    else if (unnamed.has(hover) && own) drawTag(g, view, hover.name, hover.shape);
-    else if (country && unnamed.has(country)) drawTag(g, view, names(country.name), { box: country.main });
-  }
+    const inner = (name) => (lines.inner ??= new Map()).get(name) ?? (lines.inner.set(name, linePath(model.shapes.near, model.within.get(name) || [])), lines.inner.get(name));
+    g.strokeStyle = SEA;
+    g.lineWidth = 1.3 * px;
+    if (open) g.stroke(inner(open.name));
+    else if (view.k > PROVINCE_LINES) {
+      g.globalAlpha = Math.min(0.75, (view.k - PROVINCE_LINES) * 6);
+      for (const country of model.countries) if (seen(country.shape.box, view)) g.stroke(inner(country.name));
+      g.globalAlpha = 1;
+    }
+
+    // How strong he is: flat gold just inside the border, the countries of the whole world or, nearer, their regions.
+    if (strong) {
+      const near = Boolean(open) || view.k > PROVINCE_LINES;
+      g.strokeStyle = PICKED;
+      for (const [id, step] of near ? strong.regions : strong.countries) {
+        const one = (near ? model.province : model.country).get(id);
+        if (!one || one === picked || (open && one.holder !== land) || !seen(one.shape.box, view)) continue;
+        const path = landPath(one.shape, far && !near), box = one.shape.main || one.shape.box;
+        g.save(); g.clip(path); g.lineWidth = 2 * strongEdge(step, { near, small: Math.min(box[2] - box[0], box[3] - box[1]) * view.k }) * px; g.stroke(path); g.restore();
+        if (near) { g.lineWidth = px; g.stroke(path); } // (no dark thread where two of them meet)
+      }
+    }
+
+    // A war, and what it has left: over the colours, quieter where he is looking at something else.
+    const wounds = (province, path, quiet) => { const { war, damage } = hurt.get(province.id); scar(g, province, path, damage, px, { burning: Boolean(war), quiet }); if (war && !(shade && province.holder === land) && !staged.has(province.id)) fight(g, path, px, quiet); };
+    for (const province of hurtOnes) if (province !== picked) wounds(province, landPath(province.shape), Boolean(open && province.holder !== land) || Boolean(shade));
+
+    // What a time skip has just changed lights up once.
+    if (pulse?.light > 0) {
+      g.globalAlpha = pulse.light;
+      for (const id of pulse.ids) { const province = model.province.get(id); if (!province || province === picked || !seen(province.shape.box, view) || (open && province.holder !== land)) continue; g.fillStyle = "rgba(255,255,255,.34)"; g.fill(landPath(province.shape)); g.strokeStyle = "#fff"; g.lineWidth = 1.6 * px; g.stroke(landPath(province.shape)); }
+      g.globalAlpha = 1;
+    }
+
+    if (picked) {
+      const up = lift * (phone ? 5 : 8), path = landPath(picked.shape);
+      if (ground) { g.strokeStyle = "#05080a"; g.lineWidth = 5 * px; g.stroke(path); }
+      else { g.save(); g.translate(0, up * px * 0.8); g.fillStyle = g.strokeStyle = "#05080a"; g.lineWidth = 2 * px; g.fill(path); g.stroke(path); g.restore(); }
+      g.save(); if (!ground) { g.translate(0, -up * px * 0.5); g.fillStyle = shade ? shade(picked) : pickedColour; g.fill(path); }
+      if (hurt.has(picked.id)) wounds(picked, path, Boolean(shade));
+      g.strokeStyle = "#fff"; g.lineWidth = 2.2 * px; g.stroke(path); g.restore();
+    }
+  };
+
+  const wordsOn = (view) => {
+    g.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
+    g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff";
+    const X = (x) => (x - view.x) * view.k + view.width / 2, Y = (y) => (y - view.y) * view.k + view.height / 2;
+    const unnamed = new Set();
+    // (Where the names and marks are, on the map: the counters of a war and his robots keep off them, warScene.js and squads.js.)
+    view.named = scene || state.robots?.size || state.life?.length ? [] : null;
+    const carried = new Map();
+    for (const country of model.countries) {
+      if (!country.name || country === open) continue;
+      const had = spaces.length;
+      if (!drawName(g, view, names(country.name), country.shape.name, { most: 26, least: 9.5, weight: 700, shade: open ? 0.35 : 0.95, edge: ground || (Boolean(shade) && !open), taken: spaces })) unnamed.add(country);
+      else if (spaces.length > had) carried.set(country.name, spaces.at(-1));
+    }
+    // His own country always has its name, beside it where it is too small to carry it, and a press on that name opens it (flatMap.js).
+    const his = !open && state.home ? model.country.get(state.home) : null;
+    view.homeAt = null; view.homeName = his?.name || "";
+    if (his) {
+      const box = his.main, x = X((box[0] + box[2]) / 2), y = Y(box[1]), text = names(his.name);
+      if (unnamed.has(his) && far) {
+        g.font = `700 11px ${FONT}`;
+        const wide = g.measureText(text).width;
+        g.lineWidth = 3; g.strokeStyle = "rgba(16,22,27,.85)"; g.strokeText(text, x - wide / 2 - 6, y + 2); g.fillStyle = "#fff"; g.fillText(text, x - wide / 2 - 6, y + 2);
+        unnamed.delete(his);
+        spaces.push([x - wide - 9, y - 7, x - 3, y + 9]);
+        view.homeAt = [Math.min(x - wide - 12, X(box[0]) - 8), y - 10, Math.max(x, X(box[2])) + 8, Y(box[3]) + 8];
+      } else view.homeAt = [X(box[0]) - 10, y - 10, X(box[2]) + 10, Y(box[3]) + 10];
+    }
+    // (The picked one's name first, then the ones with the most room: a name that would run into one of those is left for the pointer to tell.)
+    if (open) for (const province of [...open.provinces].sort((a, b) => (b === picked) - (a === picked) || b.shape.name[2] - a.shape.name[2])) {
+      const mine = province === picked, struck = hurt.get(province.id), under = mine && !shade ? pickedColour : shade ? shade(province) : "#000000", [x, y, half] = province.shape.name;
+      // (Where it is too small for its name and its mark both, the mark says more.)
+      if (!mine && struck && half * view.k <= 17) { unnamed.add(province); continue; }
+      // (Where he is standing on its name, it goes just above him.)
+      const down = him ? (y - him.y) * view.k : NaN, over = Math.abs(down) < 17 && Math.abs(him.x - x) * view.k < Math.min(half * view.k, 60) + 6 ? 17 + down : 0;
+      // (Over the ground the picked one isn't gold, and where a stat's colour is thin its names are as on the hills.)
+      const bare = ground && !(shade && wash > 0.75);
+      g.fillStyle = !bare && !over && (shade || mine) && isBright(under) && !(struck && (struck.war || struck.damage > 45)) ? "#12171c" : "#fff";
+      if (!drawName(g, view, province.name, [x, y, half * 1.12], { most: 17, least: 8.5, weight: mine ? 800 : 600, lift: (mine && !ground ? lift * 4 : 0) + over, edge: bare || (mine && over > 0), taken: inside })) unnamed.add(province);
+    } else if (view.k > PROVINCE_NAMES) for (const province of model.provinces) if (seen(province.shape.box, view)) {
+      const [x, y, half] = province.shape.name;
+      if (!drawName(g, view, province.name, [x, y, half * 0.8], { most: 13, least: 10, weight: 600, shade: ground ? 0.95 : 0.8, edge: ground || Boolean(shade), taken: spaces })) unnamed.add(province);
+    }
+
+    // What he holds on the Net, by the names and off them, and off the marks of a war and where he is (netMarks.js).
+    const wounded = marksOf(model, view, hurt, { open, picked, lift, phone, staged }), standing = him ? [[X(him.x) - 9, Y(him.y) - 9, X(him.x) + 9, Y(him.y) + 9]] : [];
+    const onNet = view.netAt = wired?.size ? netMarksAt(view, model, wired, { named: carried, taken: [...spaces, ...inside, ...standing, ...wounded.map(({ x, y, size }) => [x - size, y - size, x + size, y + size])] }) : [];
+    paintNetMarks(g, onNet, (name) => Boolean(open) && name !== land);
+    for (const { x, y, r } of onNet) { spaces.push([x - r - 2, y - r - 2, x + r + 2, y + r + 2]); view.named?.push({ x: (x - view.width / 2) / view.k + view.x, y: (y - view.height / 2) / view.k + view.y, half: r + 2, size: r * 2 + 4 }); }
+
+    // The towns, from near enough, off every name there is (towns.js).
+    if (view.k >= TOWNS_FROM) {
+      const said = new Map((open ? open.provinces : model.provinces).filter((one) => !unnamed.has(one) && seen(one.shape.box, view)).map(({ name, shape }) => [name, [X(shape.name[0]), Y(shape.name[1])]]));
+      paintTowns(g, view, townsAt(view, townList(redraw), { taken: [...spaces, ...inside, ...standing], said }));
+      g.textAlign = "center"; g.textBaseline = "middle";
+    }
+
+    if (view.k > PROVINCE_LINES || open) {
+      for (const { id, name, at } of places) {
+        const province = model.province.get(id);
+        if (!province || (open && province.holder !== land)) continue;
+        const spot = at || (holesOf(province)[1] ? [holesOf(province)[1].x, holesOf(province)[1].y] : province.shape.name), x = X(spot[0]), y = Y(spot[1]);
+        dot(g, x, y);
+        g.font = `700 12px ${FONT}`; g.textAlign = "left"; g.lineWidth = 3; g.strokeStyle = "rgba(16,22,27,.8)"; g.strokeText(name, x + 9, y); g.fillStyle = "#fff"; g.fillText(name, x + 9, y); g.textAlign = "center";
+      }
+      if (him) dot(g, X(him.x), Y(him.y), { him: true });
+    }
+    for (const mark of wounded) { g.globalAlpha = open && mark.holder !== land ? 0.45 : 1; badge(g, mark.x, mark.y, mark.size, mark); view.named?.push({ x: (mark.x - view.width / 2) / view.k + view.x, y: (mark.y - view.height / 2) / view.k + view.y, half: mark.size, size: mark.size * 2 }); }
+    g.globalAlpha = 1;
+
+    if (picked && unnamed.has(picked) && nearest(picked.shape.box, view, view.width / 2)) drawTag(g, view, picked.name, picked.shape, lift * 6);
+    if (hover && hover !== picked && nearest(hover.shape.box, view, pointer ? pointer[0] : view.width / 2)) {
+      const country = model.country.get(hover.holder || ""), value = shade && (!open || hover.holder === land) ? coloured.spread.of(hover)?.value : undefined, own = Boolean(open) || view.k > PROVINCE_LINES;
+      if (value !== undefined) drawTag(g, view, `${own || !country ? hover.name : `${hover.name}, ${names(country.name)}`}: ${coloured.layer.say(value)}`, hover.shape);
+      else if (unnamed.has(hover) && own) drawTag(g, view, hover.name, hover.shape);
+      else if (country && unnamed.has(country)) drawTag(g, view, names(country.name), { box: country.main });
+    }
+  };
+
+  for (const turn of turns) landOn(turn);
+  for (const turn of turns) wordsOn(turn);
+  namedRound(turns);
+  const { named, homeAt, homeName, netAt } = turns[0];
+  Object.assign(view, { named, homeAt, homeName, netAt });
+  return turns;
 };
 const NONE = new Map(), NOBODY_ELSE = new Set();
 

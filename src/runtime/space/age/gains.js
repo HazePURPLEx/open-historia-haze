@@ -4,16 +4,15 @@
 //   techAtWork.js     healing training recovery lasting costs growth making workshop parts robots soldiers holding guardsHold learning
 //   tree.js           rent             stateContracts.js, by way of grip.js and countrySums.js     food power hospitals homes roads
 //   sales.js          sunPower         aloft.js    needed        program.js, fleets.js, colony.js  aloft (what building off the Earth costs)
-//   fleets.js         trade shipKeep   colony.js   come colonyMoney colonyKeep     green.js  green     galaxy.js  galaxy     tree.js  tree
+//   fleets.js         trade shipKeep   colony.js   come colonyMoney colonyKeep     green.js  green     galaxy.js  galaxy fills     tree.js  tree
 // Only good comes of any of it. Asks nothing of the parts, so that it can be asked from anywhere. Pure.
 import { RESEARCH } from "./dials.js";
 import { MORE } from "./techsMore.js";
 
 const plain = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const DOES = new Map(MORE.map((one) => [plain(one.name), one.does]));
-const STEPS = Object.entries(RESEARCH.steps);
-// So many steps of a line together: the first brings `first`, each after it a little less, and all there can ever be never come to `most`.
-export const stepsGain = ({ first, most }, many) => (many > 0 ? (most * many) / (many + most / first - 1) : 0);
+// The lines whose steps can bring each word: { word: [[line, by]] }.
+const STEPS = {}; for (const [line, ways] of Object.entries(RESEARCH.steps)) for (const [key, by] of Object.entries(ways)) (STEPS[key] ||= []).push([line, by]);
 // (Once for each list of what he has found: { word: [[on, by]] }.)
 const kept = new WeakMap(), NONE = Object.freeze({});
 const byWord = (found) => {
@@ -24,7 +23,8 @@ export const gainOf = (world, key, date = "") => {
   const tree = world?.hisSpace?.age?.tree; if (!tree) return 0;
   let sum = 0;
   if (Array.isArray(tree.found)) for (const [on, by] of byWord(tree.found)[key] || []) if (!date || on <= date) sum += by;
-  if (tree.steps) for (const [line, how] of STEPS) if (how.does === key && tree.steps[line]?.n > 0) sum += stepsGain(how, tree.steps[line].n - (date && tree.steps[line].on > date ? 1 : 0));
+  // (Of a line's steps only the last is not yet his on a day before it.)
+  if (tree.steps) for (const [line, by] of STEPS[key] || []) { const had = tree.steps[line], many = had?.did?.[key] || 0; if (many) sum += by * (many - (date && had.on > date && had.last === key ? 1 : 0)); }
   return sum;
 };
 // So much more, and so much less, of a sum: 1 where he has found nothing for it. (What a thing costs never falls below half by it.)
