@@ -13,7 +13,6 @@ import { toggleAtlas, useAtlasSession } from "../Map/atlas/host/session.js";
 import { useDockGeometry } from "./hudDock.js";
 import { flyToHim, getWhereHeIs, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 import { firstMode, useFlatMap } from "../PoliticalMap/store.js";
-import { spaceTrial } from "../Space/trial.js";
 import { isSpaceShown, onSpaceShown, openSpace, shutSpace } from "../Space/openSpace.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { asksOf } from "../../runtime/space/age/programmes.js";
@@ -115,7 +114,7 @@ const useMapModeKeptPerGame = (mapMode) => {
   const gameId = String(activeGame?.id || "");
   useEffect(() => {
     const kept = loadDiplomaticMapStateForGame(gameId);
-    setMapSettingValue(MAP_SETTING_KEYS.mapMode, firstMode(kept.mode));
+    setMapSettingValue(MAP_SETTING_KEYS.mapMode, firstMode(kept.mode, kept.opens));
   }, [gameId]);
   useEffect(() => {
     const mode = mapMode === "diplomatic" ? "diplomatic" : "political";
@@ -182,7 +181,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   };
 
   // Where Political is the flat map (Game/PoliticalMap/), the one with its sea and hills has a button of its own.
-  const flat = useFlatMap().can;
+  const { can: flat, galaxyOpen } = useFlatMap();
   const player = useRuntimeState("game", selectCountry) || "", his = useRuntimeState("world", (world) => Boolean(world && player && playerIsPerson(world, player)), player) === true;
   // How many things up there wait for his answer: what countries ask, and what he is to decide.
   const waits = useRuntimeState("world", (world) => (world?.hisSpace?.age ? asksOf(world).length + choicesOf(world).open.length : 0)) || 0;
@@ -190,7 +189,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   const stale = flat && mapMode === "diplomatic";
   useEffect(() => { if (stale) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); }, [stale]);
   const isDiplo = mapMode === "diplomatic" && !onMoon && !stale;
-  const isWorld = flat && mapMode === "world" && !onMoon, isNet = flat && mapMode === "net" && !onMoon, isGalaxy = flat && spaceTrial("galaxy") && mapMode === "galaxy" && !onMoon, isPolitical = !isDiplo && !isWorld && !isNet && !isGalaxy && !onMoon;
+  const isWorld = flat && mapMode === "world" && !onMoon, isNet = flat && mapMode === "net" && !onMoon, isGalaxy = flat && galaxyOpen && mapMode === "galaxy" && !onMoon, isPolitical = !isDiplo && !isWorld && !isNet && !isGalaxy && !onMoon;
   // "keep the atlas toggle on as the map and then we can swap between political and atlas and space" (HazePURPLEx, 2026-12-24): there the other
   // map is the Atlas, with its streets on whenever he is on it, by whichever way he came. (Asked for only then: the flat map needs none of it.)
   const atlas = useAtlasSession(), atlasOff = isWorld && Boolean(atlas) && !atlas.enabled;
@@ -292,7 +291,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             gap: "0.2rem",
           }}
         >
-          {[["political", "Political", "Political map mode", MapIcon, isPolitical && !inSpace], ...(flat ? [["world", "Atlas", "The Atlas: the world, with its sea, hills and streets", AtlasIcon, isWorld && !inSpace], ["net", "The Net", "The Net: every country's systems, and which are yours", NetIcon, isNet && !inSpace]] : []), ...(flat && spaceTrial("galaxy") ? [["galaxy", "Galaxy", "The galaxy: all 480 regions of it", GalaxyIcon, isGalaxy && !inSpace]] : [])].map(([key, label, title, Icon, on]) => (
+          {[["political", "Political", "Political map mode", MapIcon, isPolitical && !inSpace], ...(flat ? [["world", "Atlas", "The Atlas: the world, with its sea, hills and streets", AtlasIcon, isWorld && !inSpace], ["net", "The Net", "The Net: every country's systems, and which are yours", NetIcon, isNet && !inSpace]] : []), ...(flat && galaxyOpen ? [["galaxy", "Galaxy", "The galaxy: all 480 regions of it", GalaxyIcon, isGalaxy && !inSpace]] : [])].map(([key, label, title, Icon, on]) => (
             <button
               key={key}
               type="button"

@@ -170,6 +170,19 @@ const NEW_UPDATES = [
       },
       {
         theme: "spaceAge",
+        scene: "galaxy",
+        title: "The galaxy",
+        lead: "The whole galaxy is a map of its own, in 480 regions. Settle one and your people fill it, go on to the next by themselves, and turn it gold as they go.",
+        sections: [
+          { heading: "A map beside Political", icon: "map", items: ["It opens with your first colony round another star. Press Galaxy, and drag and zoom as on any map.", "Choose there whether the game opens on the Earth or on the galaxy. You can go back any day."] },
+          { heading: "Point the way", icon: "flag", items: ["They spread everywhere, towards the centre, a nebula or any region you press, or stay where they are.", "Put somebody you know in charge of a region, and it brings in more."] },
+          { heading: "Great places", icon: "star", items: ["Five of them, each with a prize for getting there: the Crab, the Eagle, Carina, the Perseus Arm, and the black hole in the middle."] },
+          { heading: "Any star you like", icon: "eye", items: ["Zoom into a region to see its stars, and press one for its worlds. Send an Ark to any of them, down to building one city yourself.", "With The Far Door, open a door to any region and people go through the same day. Then find A Thousand Doors."] },
+        ],
+        button: "Take all of it",
+      },
+      {
+        theme: "spaceAge",
         scene: "vault",
         title: "The Vault on the Moon",
         lead: "In Rise to Power there is a Vault under the Moon, and nobody alive knows of it but you. What it holds is faster than light.",

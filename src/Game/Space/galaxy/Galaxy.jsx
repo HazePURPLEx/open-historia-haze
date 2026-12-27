@@ -1,24 +1,45 @@
-/*! Open Historia — the galaxy as a map mode: what stands over it, and the region he has open © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A mode beside Political, not a window over it, so that the Advisor and the rest can be open next to it (docs/integration/space-age/fits.md). It is the
-// empty galaxy for now, a trial: nothing in it is his yet, and it writes nothing to his game. `drawer`: how wide the one open on the right is.
-import React, { useCallback, useEffect, useRef, useState } from "react";
+/*! Open Historia — the galaxy as a map mode: what is his in it, and the region he has open © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// A mode beside Political, not a window over it, so that the Advisor and the rest can be open next to it (docs/integration/space-age/fits.md). There from
+// his first colony round another star (PoliticalMap/store.js). All of it is galaxy.js's own sums, and each press has its Undo in the history of changes.
+// Closer in, a region shows its stars; one pressed opens on the Space screen, with its worlds (stars/). `drawer`: how wide the one open on the right is.
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { useBackToClose } from "../../../runtime/backToClose.js";
-import { mapNeeds } from "../../../runtime/space/age/starMap.js";
+import { setDiplomaticMapState } from "../../../runtime/diplomaticMapSettings.js";
+import { starsIn } from "../../../runtime/space/age/farStars.js";
+import { fleetAt, fleetsOf } from "../../../runtime/space/age/fleets.js";
+import { daysToFull, doorPrice, galaxySum, greatIn, GREAT_PLACES, greatSaid, PRIZES, REGION_COUNT, REGIONS, regionBrings, regionName, regionOf, regionsOf, towardsSaid, withDoor, withRegionName, withRegionRun, withTowards } from "../../../runtime/space/age/galaxy.js";
+import { REGION_WORLDS, regionAt, SUN } from "../../../runtime/space/age/galaxyShape.js";
+import { knows } from "../../../runtime/space/age/knows.js";
+import { whoCanRun } from "../../../runtime/space/age/people.js";
+import { ageOf } from "../../../runtime/space/age/record.js";
+import { hisStars, mapNeeds } from "../../../runtime/space/age/starMap.js";
+import { isFar, starNamed, starOf } from "../../../runtime/space/age/stars.js";
+import { useUnseenEventIds } from "../../GameUI/useUnseenEvents.js";
+import { useDiplomaticMapState } from "../../Map/useDiplomaticView.js";
 import { openSpace } from "../openSpace.js";
+import { fleetLine, moneySaid, spanSaid } from "../spaceView.js";
 import { spaceTrial } from "../trial.js";
-import { GREAT_PLACES, REGION_COUNT, REGION_STARS, REGION_WORLDS } from "./shape.js";
+import { useSpaceSaid } from "../useSpaceSaid.js";
 import { createGalaxyView } from "./view.js";
 import "../../PoliticalMap/politicalMap.css";
 import "./galaxy.css";
 
-const dateOf = (game) => String(game?.gameDate ?? "");
-const million = (value) => `${Math.round(value / 1e6).toLocaleString("en-GB")} million`;
-const lightYears = (value) => `${(Math.round(value / 100) * 100).toLocaleString("en-GB")} light years`;
+const dateOf = (game) => String(game?.gameDate ?? ""), playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
+const short = (value) => (value < 10 ? String(Math.round(value * 10) / 10) : String(Math.round(value))), many = (value) => (value >= 1e9 ? `${short(value / 1e9)} billion` : value >= 1e6 ? `${short(value / 1e6)} million` : Math.round(value).toLocaleString("en-GB"));
+const lightYears = (value) => `${(Math.round(value / 100) * 100).toLocaleString("en-GB")} light years`, shareSaid = (share) => (share >= 1 ? "Full" : share < 0.01 ? "Just begun" : `${Math.min(99, Math.floor(share * 100))}% full`);
+// Closer than this a region's stars can be told apart.
+const STARS_FROM = 10500;
 // Where he left it, for as long as the page is open: he comes back from the Earth to the place he was looking at.
 let left = null;
+// His fleets out among the regions, or on their way there or back: { id, name, says, x, y }. (Those nearer are on the map of the near stars.)
+const fleetsOut = (world, date) => fleetsOf(world).flatMap((one) => {
+  const now = fleetAt(world, one.id, date), from = starOf(now.from), to = starOf(now.to), flying = now.state === "flying"; if (!isFar(from) && !(flying && isFar(to))) return [];
+  const spot = (star) => starNamed(isFar(star) ? star : "")?.spot || SUN, a = spot(from), b = flying ? spot(to) : a, part = flying ? now.part : 0;
+  return [{ id: one.id, name: one.name, says: fleetLine(world, one, date), x: a.x + (b.x - a.x) * part, y: a.y + (b.y - a.y) * part }];
+});
 
 // How smoothly it moves, for the trial: only while something does, as it isn't drawn otherwise.
 const usePace = () => {
@@ -31,19 +52,31 @@ const usePace = () => {
 };
 
 export default function Galaxy({ drawer = 0, events = false }) {
-  const canvas = useRef(null), marks = useRef(null), view = useRef(null), [open, setOpen] = useState(null), [over, setOver] = useState(null), [none, setNone] = useState(false), [said, pace] = usePace();
-  const date = useRuntimeState("game", dateOf) || "", world = useRuntimeState("world", (value) => value), needs = mapNeeds(world, date), near = useRef(null);
+  const canvas = useRef(null), marks = useRef(null), dots = useRef(null), ships = useRef(null), view = useRef(null), [open, setOpen] = useState(null), [over, setOver] = useState(null), [close, setClose] = useState(0), [none, setNone] = useState(false), [paceSaid, pace] = usePace();
+  const date = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0, live = useRuntimeState("world", (value) => value), unread = useUnseenEventIds().size > 0;
+  // (What a turn has brought is on the map once he has read of it.)
+  const [kept, setKept] = useState(live); useEffect(() => { if (!unread) setKept(live); }, [live, unread]);
+  const world = unread ? kept : live, rows = regionsOf(world), sum = galaxySum(world), fleets = world && date ? fleetsOut(world, date) : [], his = new Map(rows.map((one) => [one.n, one]));
+  const near = useRef(null), placed = useRef({ stars: [], fleets: [] }), stars = useMemo(() => (close ? starsIn(close) : []), [close]), needs = mapNeeds(world, date), said = useSpaceSaid({ player, date, round }), when = useMemo(() => ({ date, round }), [date, round]);
+  const seen = world && close ? hisStars(world, date) : {};
   // (The near stars are one map, the Space screen's: from here it opens as he goes closer to the Sun than this one does.)
   useEffect(() => { near.current = () => { if (!needs) openSpace({ place: "stars" }); }; });
+  const spots = JSON.stringify(fleets.map(({ x, y }) => [Math.round(x), Math.round(y)]));
+  useEffect(() => { placed.current = { stars, fleets: JSON.parse(spots).map(([x, y]) => ({ x, y })) }; view.current?.again(); }, [stars, spots]);
   useEffect(() => {
     const labels = [...marks.current.children], root = document.documentElement;
     // The names stay on their places as it moves: put there by hand, once a picture, and not by React.
-    const look = ({ screenOf, width, height }) => GREAT_PLACES.forEach((one, n) => { const { x, y, on } = screenOf(one.x, one.y), seen = on && x > -160 && y > -40 && x < width + 40 && y < height + 40; labels[n].style.visibility = seen ? "visible" : "hidden"; if (seen) labels[n].style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; });
+    const look = ({ screenOf, x: midX, y: midY, far, width, height }) => {
+      const put = (mark, spot) => { if (!mark || !spot) return; const { x, y, on } = screenOf(spot.x, spot.y), shown = on && x > -160 && y > -40 && x < width + 40 && y < height + 40; mark.style.visibility = shown ? "visible" : "hidden"; if (shown) mark.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
+      GREAT_PLACES.forEach((one, n) => put(labels[n], one)); [...(dots.current?.children || [])].forEach((mark, n) => put(mark, placed.current.stars[n]?.spot)); [...(ships.current?.children || [])].forEach((mark, n) => put(mark, placed.current.fleets[n]));
+      setClose(far < STARS_FROM ? regionAt(midX, midY)?.n || 0 : 0);
+    };
     let own = null;
     try { own = createGalaxyView(canvas.current, { onLook: look, onHover: setOver, onPick: setOpen, onPace: pace, onSun: () => near.current?.(), still: reduceMotionEnabled }); } catch (error) { console.warn("[galaxy]", error); setNone(true); return undefined; }
     view.current = own; root.classList.add("oh-flat-map"); if (left) own.goTo(left);
     return () => { left = own.where(); own.dispose(); view.current = null; root.classList.remove("oh-flat-map"); };
   }, [pace]);
+  useEffect(() => { view.current?.show(regionsOf(world)); }, [world]);
   useEffect(() => { view.current?.choose(open); }, [open]);
   useEffect(() => { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; view.current?.room({ left: events ? Math.min(37.5 * rem, Math.max(27 * rem, window.innerWidth * .34)) : 0, right: drawer }); }, [drawer, events]);
   const shut = useCallback(() => setOpen(null), []);
@@ -57,34 +90,79 @@ export default function Galaxy({ drawer = 0, events = false }) {
     if (way) view.current?.nudge(...way); else if (event.key === "+" || event.key === "=") view.current?.zoom(1 / 1.5); else if (event.key === "-") view.current?.zoom(1.5); else return;
     event.preventDefault();
   };
+  // (Beside its card, and not half under it.)
+  const closer = (one) => view.current?.toRegion(one, window.innerWidth > 760 ? 460 : 0);
+  const pick = (one) => { said.clear(); setOpen(one); }, overHis = over && his.get(over.n);
   return <div className="oh-flat oh-galaxy" data-card={open ? "" : undefined} data-events={events ? "" : undefined}>
     <canvas ref={canvas} tabIndex={0} onKeyDown={keys} aria-label="The galaxy, from above. Arrow keys move it, plus and minus zoom." />
-    <div className="oh-galaxy-marks" ref={marks} aria-hidden="true">{GREAT_PLACES.map((one) => <span key={one.key} data-at={one.key}><i /><b>{one.name}</b><small>{one.says}</small></span>)}</div>
+    <div className="oh-galaxy-marks" ref={marks} aria-hidden="true">{GREAT_PLACES.map((one) => <span key={one.key} data-at={one.key} data-his={his.has(regionAt(one.x, one.y)?.n) ? "" : undefined}><i /><b>{one.name}</b><small>{one.says}</small></span>)}</div>
+    <div className="oh-galaxy-marks oh-galaxy-stars" ref={dots}>{stars.map((one) => <button type="button" key={one.key} data-look={one.look} data-his={seen[one.key]?.colonies.length ? "" : undefined} onClick={() => openSpace({ place: "stars", craft: one.key })}><i /><b>{one.name}</b></button>)}</div>
+    <div className="oh-galaxy-marks oh-galaxy-ships" ref={ships}>{fleets.map((one) => <button type="button" key={one.id} title={one.says} onClick={() => openSpace({ place: "fleets", craft: one.id })}><i /><b data-no-translate="">{one.name}</b></button>)}</div>
     <div className="oh-galaxy-top">
       <h1>The galaxy</h1>
-      <p><span data-no-translate="">{date && formatGameDateReadable(date)}</span> · <span>{`None of its ${REGION_COUNT} regions is yours yet`}</span></p>
+      <p><span data-no-translate="">{date && formatGameDateReadable(date)}</span> · <span>{!sum.begun ? `None of its ${REGION_COUNT} regions is yours yet` : sum.begun === REGION_COUNT ? (sum.full === REGION_COUNT ? "All of it is yours, and full" : `Your people are in every region, ${sum.full} of them full`) : `${sum.begun} of ${REGION_COUNT} regions yours`}</span></p>
+      {sum.begun > 0 && <p>{many(sum.worlds)} {sum.worlds === 1 ? "world" : "worlds"} with your people on them{sum.brings > 0 && <>, <b>{moneySaid(sum.brings)}</b> a month</>}</p>}
+      {unread && <p>Finish reading the latest events to see what came of them here.</p>}
       {none && <p role="alert">The galaxy can't be drawn: this browser gives the game no 3D.</p>}
-      {over && over !== open && <p className="oh-galaxy-over">{over.name}</p>}
+      {sum.begun > 0 && sum.begun < REGION_COUNT && <Towards {...{ world, when, said, unread }} />}
+      <Opens />
+      {over && over !== open && <p className="oh-galaxy-over">{regionName(world, over.n)}{overHis && <em>{shareSaid(overHis.share)}</em>}</p>}
     </div>
-    {spaceTrial("galaxy") && <p className="oh-galaxy-pace">Trial: <span ref={said}>move it to see how smoothly it runs</span></p>}
+    {spaceTrial("galaxy") && <p className="oh-galaxy-pace">Trial: <span ref={paceSaid}>move it to see how smoothly it runs</span></p>}
     <div className="oh-flat-zoom">
       <button type="button" aria-label="Zoom in" onClick={() => view.current?.zoom(1 / 1.5)}>+</button>
       <button type="button" aria-label="Zoom out" onClick={() => view.current?.zoom(1.5)}>−</button>
       <button type="button" onClick={() => { shut(); view.current?.whole(); }}>Whole galaxy</button>
       <button type="button" onClick={() => view.current?.toSun()}>The Sun</button>
     </div>
-    {open && <aside className="oh-flat-card" aria-live="polite" key={open.n}>
-      <button type="button" className="oh-flat-close" aria-label="Close" onClick={shut}>✕</button>
-      <h2>{open.name}</h2>
-      {open.fromSun < 1 ? <p>The Earth is in it, and every star near it.</p> : <p>Nobody has been here.</p>}
-      <dl>
-        <div><dt>From the Sun</dt><dd>{open.fromSun < 1 ? "Around it" : lightYears(open.fromSun)}</dd></div>
-        <div><dt>Across</dt><dd>4,500 light years</dd></div>
-        <div><dt>Stars</dt><dd>{`About ${million(REGION_STARS)}`}</dd></div>
-        <div><dt>Worlds worth living on</dt><dd>{`About ${million(REGION_WORLDS)}`}</dd></div>
-      </dl>
-      <button type="button" className="oh-flat-more" onClick={() => view.current?.toRegion(open)}>Look closer</button>
-      {open.fromSun < 1 && (needs ? <p>{needs} opens the map of the stars near the Sun.</p> : <button type="button" className="oh-flat-more" onClick={() => openSpace({ place: "stars" })}>The near stars</button>)}
-    </aside>}
+    {open && <Region key={open.n} region={open} onClose={shut} onCloser={() => closer(open)} onPick={(one) => { pick(one); closer(one); }} {...{ world, player, when, said, needs, unread }} />}
   </div>;
+}
+
+// Which way his people spread: a select, with the region he has sent them to by its own card among them.
+function Towards({ world, when, said, unread }) {
+  const { towards } = ageOf(world), other = /^r\d+$/.test(towards);
+  return <><label className="oh-galaxy-line"><span>They spread</span><select value={towards} disabled={said.busy || unread} onChange={(event) => { const to = event.target.value; void said.write((was) => withTowards(was, to, when)); }}>
+    <option value="">Everywhere</option>{GREAT_PLACES.filter(({ key }) => key !== "sun").map((one) => <option key={one.key} value={one.key}>{`Towards ${greatSaid(one)}`}</option>)}{other && <option value={towards}>{`Towards ${regionName(world, towards.slice(1))}`}</option>}<option value="stop">Nowhere: they stay</option>
+  </select></label>{said.error && <p role="alert">{said.error}</p>}</>;
+}
+// Which map this game opens on. (Kept for each game, on this device: runtime/diplomaticMapSettings.js.)
+function Opens() {
+  const { opens } = useDiplomaticMapState();
+  return <p className="oh-galaxy-line" role="group" aria-label="Which map the game opens on"><span>The game opens on</span>{[["", "The Earth"], ["galaxy", "The galaxy"]].map(([key, name]) => <button type="button" key={name} aria-pressed={(opens || "") === key} onClick={() => setDiplomaticMapState({ opens: key })}>{name}</button>)}</p>;
+}
+
+function Region({ region, world, player, when, said, needs, unread, onClose, onCloser, onPick }) {
+  const { date } = when, { n } = region, own = regionOf(world, n), great = greatIn(n), days = own && !own.full ? daysToFull(world, n) : null, home = region.fromSun < 1, towards = ageOf(world).towards === `r${n}`, can = knows(world, "The Far Door", date), tried = !own && can ? withDoor(world, player, n, when) : null, busy = said.busy || unread, act = (change) => void said.write(change), somebody = ageOf(world).regions && Object.keys(ageOf(world).regions).length > 0;
+  const stars = starsIn(n), at = hisStars(world, date), who = whoCanRun(world, date), row = ({ key, name, ly }) => { const { colonies = [], seen = "" } = at[key] || {}; return <button type="button" className="oh-galaxy-star" key={key} data-his={colonies.length ? "" : undefined} onClick={() => openSpace({ place: "stars", craft: key })}><span>{name}</span><em>{colonies.length ? <span data-no-translate="">{colonies[0].name}</span> : seen ? "Your ships have been here" : lightYears(ly)}</em></button>; };
+  return <aside className="oh-flat-card" aria-live="polite">
+    <button type="button" className="oh-flat-close" aria-label="Close" onClick={onClose}>✕</button>
+    {own?.name && own.name !== region.name ? <><h2 data-no-translate="">{own.name}</h2><p>{region.name}</p></> : <h2>{region.name}</h2>}
+    {own ? <><p>{home ? "The Earth is in it, and every star near it. " : ""}{own.by === "door" ? "You opened a door here on " : own.by === "ark" ? "Your first Ark landed here on " : "Your people came on from another region on "}<span data-no-translate="">{formatGameDateReadable(own.begun)}</span>.</p>
+      <div className="oh-galaxy-share"><i style={{ width: `${Math.max(1, own.share * 100)}%` }} /></div></> : <p>{home ? "The Earth is in it, and every star near it. It begins to fill with your first colony round another star." : "Nobody has been here."}</p>}
+    {great.map((one) => <p key={one.key} className="oh-galaxy-prize"><b>{one.name}.</b> {PRIZES[one.key]}{own ? " It is yours." : ""}</p>)}
+    <dl>
+      {own ? <>
+        <div><dt>How full</dt><dd>{shareSaid(own.share)}</dd></div>
+        <div><dt>Worlds with your people on them</dt><dd>{many(own.worlds)}</dd></div>
+        {days !== null && <div><dt>Full in</dt><dd>{spanSaid(days)}</dd></div>}
+        <div><dt>Brings you</dt><dd>{own.share > 0.0001 ? <>{moneySaid(regionBrings(world, own))} a month</> : "Nothing yet"}</dd></div>
+        <div><dt><label htmlFor="oh-galaxy-name">Called</label></dt><dd><input id="oh-galaxy-name" key={own.name} defaultValue={own.name} maxLength={40} disabled={busy} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} onBlur={(event) => { const name = event.target.value; if (name.trim() !== own.name) act((was) => withRegionName(was, n, name, when)); }} /></dd></div>
+        <div><dt><label htmlFor="oh-galaxy-run">Run by</label></dt><dd><select id="oh-galaxy-run" value={own.run} disabled={busy} onChange={(event) => { const run = event.target.value; act((was) => withRegionRun(was, n, run, when)); }}><option value="">Nobody</option><option value="robots">Your robots</option>{who.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}</option>)}</select></dd><p>{own.run ? "It brings in a quarter more for that." : "With somebody in charge it brings in a quarter more."}</p></div>
+      </> : <>
+        <div><dt>From the Sun</dt><dd>{home ? "Around it" : lightYears(region.fromSun)}</dd></div>
+        <div><dt>Worlds worth living on</dt><dd>{`About ${many(REGION_WORLDS)}`}</dd></div>
+      </>}
+    </dl>
+    {!own && (can ? <><button type="button" className="oh-flat-more" disabled={busy || Boolean(tried.problem)} onClick={() => act((was) => withDoor(was, player, n, when))}>Open a door here, {moneySaid(doorPrice())}</button><p>{tried.problem || "People go through the same day, and it begins to fill."}</p></>
+      : <p>Your people come here by themselves as they spread, or on an Ark to one of its stars. <button type="button" className="oh-galaxy-link" onClick={() => openSpace({ tree: true, craft: "The Far Door" })}>The Far Door</button> would open the way in a day.</p>)}
+    {!own && somebody && <button type="button" className="oh-flat-more" disabled={busy} aria-pressed={towards} onClick={() => act((was) => withTowards(was, towards ? "" : `r${n}`, when))}>{towards ? "They are spreading this way" : "Spread this way"}</button>}
+    {said.error && <p role="alert">{said.error}</p>}
+    <button type="button" className="oh-flat-more" onClick={onCloser}>Look closer</button>
+    {home && (needs ? <p>{needs} opens the map of the stars near the Sun.</p> : <button type="button" className="oh-flat-more" onClick={() => openSpace({ place: "stars" })}>The near stars</button>)}
+    <h3>Stars to settle yourself</h3>
+    <div className="oh-galaxy-list">{stars.map(row)}</div>
+    {own?.sent > 0 && <p>{own.sent === 1 ? "It has sent people on to one more region." : `It has sent people on to ${own.sent} more.`}</p>}
+    {great.length === 0 && <nav aria-label="Great places"><small>Great places</small>{GREAT_PLACES.filter(({ key }) => PRIZES[key]).map((one) => <button type="button" key={one.key} className="oh-galaxy-link" onClick={() => onPick(REGIONS[regionAt(one.x, one.y).n - 1])}>{one.name}</button>)}</nav>}
+  </aside>;
 }
