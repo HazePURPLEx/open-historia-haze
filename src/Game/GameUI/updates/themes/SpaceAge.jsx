@@ -54,7 +54,7 @@ const FleetsPage = ({ still, narrow }) => {
   const [name, setName] = useState("Fusion Engine"), pace = PACES.find((one) => one.name === name), at = [[330, 92, -20], [430, 72, -8], [560, 71, 6], [700, 268, 170], [590, 283, 176], [330, 262, 198]];
   return (
     <div>
-      <svg aria-label="Your fleets between the Earth and Mars" role="img" style={{ background: AGE_PANEL, borderRadius: "12px", display: "block", width: "100%" }} viewBox="0 0 1000 340">
+      <svg aria-label="Your fleets between the Earth and Mars" role="img" style={{ background: AGE_PANEL, borderRadius: "12px", display: "block", width: "100%" }} viewBox="0 22 1000 296">
         {[OUT, HOME].map((road) => <path d={road} fill="none" key={road} stroke={AGE_LINE} strokeDasharray="3 9" strokeLinecap="round" strokeWidth="2.4" />)}
         <circle cx="110" cy="185" fill="#2f6fae" r="66" /><path d="M66 150 q22 -28 48 -18 q14 22 -8 32 q-30 8 -40 -14 Z M118 190 q28 -8 40 12 q-6 32 -30 34 q-18 -18 -10 -46 Z" fill="#4f9a5b" />
         <circle cx="888" cy="165" fill="#b4552f" r="46" /><path d="M856 150 q22 -14 40 0 q-14 14 -40 0 Z M888 182 q18 -8 30 4 q-14 14 -30 -4 Z" fill="#8f3f22" />

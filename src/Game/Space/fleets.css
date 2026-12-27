@@ -32,3 +32,4 @@
 .oh-space-line > .oh-fleet-colours button[aria-pressed=true] { background: transparent; border-color: var(--gold); }
 .oh-space > nav .oh-space-page { border-color: rgba(214, 165, 75, .5); color: #f0cd8b; }
 .oh-space aside .oh-space-go { scroll-margin-bottom: 1.2rem; }
+@media (max-height: 800px) { .oh-fleet-dos { gap: .3rem; } .oh-fleet-dos button { min-height: 2.15rem; padding-block: .1rem; } }
