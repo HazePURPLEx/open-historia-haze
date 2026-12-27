@@ -48,7 +48,7 @@ jj, 27 December, 20:17, of the first drawings: "they very cartooney". So the Rin
 - **As they are thought of now:** the Cage of Light, the Star Well, the Crown, the Lighthouse, the Long Bridge, the Mother Yard, the Voice, and the Cradle (as a cloud, the way the galaxy is made).
 - **They need another idea, not only better light:** the Great Library (a dark moon, cracked open, with thousands of lit windows down the walls of the crack, and no shelf of books), the House of All Worlds (a whole moon that is one pale city, lit at night), the Road of Lanterns (small captured stars in a row that grows smaller into the distance, and no lamps).
 
-**Checked:** in the game at 1920x1080 in Chromium and at 1366x768 in Firefox 162, on the map and on its card. In Firefox its card took 19 ms a picture with no graphics card at all, and 1.2 seconds the first time. **Not checked:** a PC with a graphics card, where it should cost next to nothing; the Ring at our own Sun; one half built on the map (on the card it was seen).
+**Checked:** in the game at 1920x1080 in Chromium and at 1366x768 in Firefox 162, on the map and on its card. In Firefox its card took 19 ms a picture with no graphics card at all, and 1.2 seconds the first time. **Not checked:** a PC with a graphics card, where it should cost next to nothing. (The Ring at our own Sun, a third built, was seen on the map as well.)
 
 ## The rules
 - **Price:** so many years of what space brings in, as it stands on the day he begins. It never changes after that. A year counts for £100bn at the least.
