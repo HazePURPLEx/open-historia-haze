@@ -294,7 +294,7 @@ export const runTypedAdvisorRequest = async ({ mode, context, ask, assertCurrent
     await assertCurrent();
     try { return { ...parseTypedAdvisorResponse(answer, mode, context), corrected: attempt === 1 }; }
     catch (error) {
-      if (attempt === 1) throw new Error("The selected Advisor draft could not be validated after one correction. No proposal was executed. " + String(error.message || error));
+      if (attempt === 1) throw Object.assign(new Error("The Advisor's answer couldn't be read, twice over, so nothing was proposed or done. Try again, or say it another way."), { technical: `Not valid after one correction: ${String(error.message || error)}` });
       correction = { problem: String(error.message || error).slice(0, 1200), previous: answerForRepair(answer) };
     }
   }

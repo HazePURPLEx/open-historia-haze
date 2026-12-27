@@ -48,6 +48,8 @@ const powerfulNames = (world) => new Set([
   ...list(world?.deals?.offers).map((offer) => String(offer?.who || "").split(",")[0]),
 ].map(fold).filter(Boolean));
 
+// ("See Harriet Penrose with Harriet Penrose": her name is said once.)
+const timeWith = (what, name) => (clean(what).toLowerCase().includes(name.toLowerCase()) ? clean(what) : `${clean(what) || "Time"} with ${name}`);
 export const lifeGrown = (before, after) => {
   const facts = [], were = (rows, key = idOf) => new Map(list(rows).map((one) => [key(one), one]));
   if (before?.circle !== after?.circle) {
@@ -59,10 +61,10 @@ export const lifeGrown = (before, after) => {
     facts.push(...plannedSessions(before, after));
     const plans = were(before?.schedule?.plans);
     for (const plan of list(after?.schedule?.plans)) if (plan?.status === "done" && clean(plan.with) && plans.get(idOf(plan))?.status !== "done") {
-      facts.push({ what: "dateKept", date: plan.date, why: `${clean(plan.what) || "Time"} with ${clean(plan.with)}` });
+      facts.push({ what: "dateKept", date: plan.date, why: timeWith(plan.what, clean(plan.with)) });
       // (With one of the women from his past lives who knows him, her life grows too.)
       const known = mirrorsOf(after).filter((one) => one.knows === "yes"), mirror = mirrorNamed(known, clean(plan.with)) || known.find((one) => clean(plan.with).toLowerCase().includes(one.name.toLowerCase()));
-      if (mirror) facts.push({ stat: mirror.form, by: 2, date: plan.date, why: `${clean(plan.what) || "Time"} with ${mirror.name}` });
+      if (mirror) facts.push({ stat: mirror.form, by: 2, date: plan.date, why: timeWith(plan.what, mirror.name) });
     }
   }
   const studies = were(before?.character?.studies);
