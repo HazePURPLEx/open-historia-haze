@@ -222,7 +222,7 @@ test("a jump's events end the day before its target, which is the player's; a da
 test("an unknown stop withholds maximum-window outcomes until settlement", async () => {
   const { readFileSync } = await import("node:fs");
   const game = readFileSync(new URL("./gameplay.js", import.meta.url), "utf8");
-  assert.match(game, /foughtBefore = mode === "auto" \? null : await forecastTurnFronts/);
+  assert.match(game, /foughtBefore = mode === "auto" \|\| away \? null : await forecastTurnFronts/);
   assert.match(game, /const forecast = mode === "auto"\s*\? "[^"]+"\s*: projectsForecastText/);
   assert.match(game, /targetDate: segmentTarget, openEnded: mode === "auto"/);
   assert.match(game, /projectOutcomes: openEnded \? \[\] : projectsPeriod/);

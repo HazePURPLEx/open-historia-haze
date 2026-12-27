@@ -36,7 +36,7 @@ const CameOf = ({ msg, changes, wait }) => {
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), entry = (Array.isArray(changes) ? changes : []).find((row) => row?.id === msg.changeId), plan = entry && !entry.undone ? undoPlanFor({ recordChanges: changes }, entry.id) : null, later = plan ? Math.max(0, plan.entries.length - 1) : 0;
   const undo = async () => {
     setBusy(true); setError("");
-    try { assertNoTurnRunning(); let why = ""; await mutateWorldState((world) => { const back = undoRecordChange(world, msg.changeId); why = back.blocked || ""; return why ? null : back.world; }, { asItWas: true }); if (why) setError(why); } catch (caught) { setError(String(caught?.message || caught)); } finally { setBusy(false); }
+    try { assertNoTurnRunning({ kind: "space" }); let why = ""; await mutateWorldState((world) => { const back = undoRecordChange(world, msg.changeId); why = back.blocked || ""; return why ? null : back.world; }, { asItWas: true }); if (why) setError(why); } catch (caught) { setError(String(caught?.message || caught)); } finally { setBusy(false); }
   };
   return (
     <div className="oh-ga-came" data-undone={entry?.undone ? "" : undefined}>
@@ -73,7 +73,7 @@ export const GalaxyAdvisor = ({ hidden = false, called = "", onClose }) => {
     const before = again ? live.current.slice(0, live.current.findLastIndex((one) => one.role === "user")) : live.current;
     let options;
     try {
-      assertNoTurnRunning();
+      assertNoTurnRunning({ kind: "space" });
       const { game, player, date, round } = await gameNow(); if (left()) return;
       const world = getRuntimeValue("world"), save = (rows) => mutatePlayerAdvisorState((stored) => replaceAdvisorThread(stored, GALAXY_THREAD, rows), options);
       options = playerWriteOptions(game, campaign);
