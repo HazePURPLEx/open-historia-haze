@@ -2226,7 +2226,7 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 
 ### B-530 · P2 · Long loose waves bend in a step at the shoulder
 - **How:** "Long loose waves" over any top: the front locks fold over the shoulder in a hard, blocky step. Played in the built game, `try/editor` `3b96c3715`, by a helper; seen again by me on `bc5da1e2a`, usual and heavy.
-- **State:** mended in `try/editor` `be65550c5`, 27 Dec: straight and shoulder-length hair is laid softer, and both long styles of waves have new front locks. Left: half-up hair keeps a small step, and from the side a little of her neck shows in the waves.
+- **State:** mended in `try/editor` `be65550c5`, 27 Dec: straight and shoulder-length hair is laid softer, and both long styles of waves have new front locks. Half-up hair falls softly too since `9a126afd5`.
 
 ### B-531 · P2 · What is under the pencil skirt shows through its front
 - **How:** Shirt tucked into the pencil skirt, heavy, standing: its shape stands out in the cloth. Played in the built game, `try/editor` `3b96c3715`, by a helper; seen again by me on `bc5da1e2a`.
@@ -2247,27 +2247,27 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 
 ### B-535 · P1 · A regular sum written as a cost was charged once, and the regular one kept at £0
 - **How:** "regular add | name: Rent | cost: £500" took £500 once and nothing after; "£1,500 a month" was kept as nothing.
-- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
+- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, **in the test version** `595b229da`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
 
 ### B-536 · P1 · Millions in deals and ventures were read as single pounds
 - **How:** an offer of "£1.2 million" was £1.20, an audience of "1.2 million" one person.
-- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
+- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, **in the test version** `595b229da`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
 
 ### B-537 · P1 · Selling part of a company sold all of it, its bank account too
 - **How:** "business sell | stake: 10 | price" took the whole company off him.
-- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
+- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, **in the test version** `595b229da`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
 
 ### B-538 · P1 · A plan told for "tomorrow" or "Friday" was dropped, and moving a plan did nothing
 - **How:** a plan line with the day named, or an update with the new day.
-- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
+- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, **in the test version** `595b229da`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
 
 ### B-539 · P2 · A new job, course, rent, cash or identity said only "Records changed"
 - **How:** under the reply and in the history of changes. Tested, not yet seen on the screen.
-- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
+- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, **in the test version** `595b229da`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
 
 ### B-540 · P2 · Money put into an identity left his Fortune with no line in his bank
 - **How:** "this month" on You was too high by that much. Tested, not yet seen on the screen.
-- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
+- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, **in the test version** `595b229da`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
 
 *(B-541 to B-558: played in a new game of Rise to Power on the built `try/editor` `6e420a337` with a pretend AI, 1 January 2016 to 30 June 2017, 1600x900, by the thread "Play the game for bugs", 27 Dec. Not tried again on `0f4f2bc4c`. None loses a save. Pictures: `bugs/played-new-game/` in the project files.)*
 
@@ -2361,36 +2361,36 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 
 ### B-559 · P1 · A deal signed in an Action, its money on the deal's own line, paid nothing
 - **How:** an Action's lines with the sum on the deal's line and an "earn" beside it: neither was paid.
-- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, **in the test version** `9a126afd5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
 
 ### B-560 · P1 · A car bought in an Action, its price written as a cost, was paid for twice
 - **How:** the item's cost and the spend beside it both left his Fortune.
-- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, **in the test version** `9a126afd5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
 
 ### B-561 · P1 · Days in words were dropped, and a release with one came out at once
 - **How:** "3 March", "in two weeks" for a release, a launch, a deal, a job or a regular payment. Left: "in March" and "next month" are still not read (for group 3).
-- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, **in the test version** `9a126afd5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
 
 ### B-562 · P1 · "£3,000 more" and "12 members" were read as billions and millions
 - **How:** the first letter of the next word was taken for the size of the sum.
-- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, **in the test version** `9a126afd5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
 
 ### B-563 · P2 · A plan, a deal or a share sale that can't be saved was dropped without a word
 - **How:** told to the Advisor. The reply now has a line "Not saved:", with why.
-- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, **in the test version** `9a126afd5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
 
 ### B-564 · P2 · Calling a company by its short name opened a second deal with it
 - **How:** "Northgate" for Northgate Media.
-- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, **in the test version** `9a126afd5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
 
 ### B-565 · P3 · A lab told as "60/100" was kept as quality 0
 - **How:** a science line with the mark written so.
-- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, **in the test version** `9a126afd5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
 
 ### B-566 · P3 · A company still being set up was shown making money
 - **How:** Business, a shop not open yet: "+£40,000 a year".
-- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, **in the test version** `9a126afd5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
 
 ### B-567 · P3 · Days written 2016-01-15 on the last pages
 - **How:** the phone's Maps, a person's page, past investors, orders to rivals, what a leader did.
-- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
+- **State:** mended by the thread "Fix bugs outside space", `6c1352c4d`, checked by Claude F, **in the test version** `9a126afd5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-2-not-saved-says-so.md`.
