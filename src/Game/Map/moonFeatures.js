@@ -10,8 +10,8 @@ export const UNOWNED = "rgb(235, 240, 255)";
 export const BODY_RADIUS_KM = Object.freeze({ moon: 1737.4, mars: 3389.5 });
 export const MOON_BASE_LAYER_ID = "moon-bases-marks";
 // The map reaches 85° from the equator; a base nearer a pole (Shackleton Crater is
-// at 89.9° south, runtime/spaceSites.js) is drawn at that edge, where it is seen.
-export const DRAWN_LAT_LIMIT = 84.5;
+// at 89.9° south, runtime/spaceSites.js) is drawn a little short of that edge, above the bar along the bottom of the screen.
+export const DRAWN_LAT_LIMIT = 82;
 const drawnPlaceOf = (marker) => {
   const own = surfacePlaceOf(marker);
   return own ? { lng: own.lng, lat: Math.max(-DRAWN_LAT_LIMIT, Math.min(DRAWN_LAT_LIMIT, own.lat)) } : null;

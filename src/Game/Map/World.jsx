@@ -783,7 +783,8 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
     customBg: boundsKind ? { kind: boundsKind, bounds: boundsBox ? JSON.parse(boundsBox) : null } : null,
     noWrap,
     globe: isGlobe,
-  }), [boundsKind, boundsBox, noWrap, isGlobe]);
+    away: body !== "earth",
+  }), [boundsKind, boundsBox, noWrap, isGlobe, body]);
 
   // The old NatGeo preset is a baked raster, so hiding country/city/province
   // names selectively is impossible. The screenshot variant uses Esri's public
