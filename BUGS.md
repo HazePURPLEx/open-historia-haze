@@ -2166,3 +2166,13 @@ Open. Found by Claude B, 27 Dec, in `try/editor` `958715398`, by ten made-up sce
 - **He types a finish and the answer leaves him out of `came`:** nothing is counted.
 
 No reading of his words (house rule). Two ways that need none: where the answer says he finished and not where, ask him with the finish buttons in place of guessing; and show the night's counts at its end, to put right before they are filed. Both are job 1 of the Lust design, which he has approved (`plan/lust`), with the ten scenes to run.
+
+### B-520 · P2 · In bed the covers fill nearly half the scene's picture, and the buttons lie over their faces
+- **How:** built game, `try/editor` `8cf2f5f8d`: a scene, Kiss her twice, so the step says Together. Missionary and Cowgirl both, at 1600x900 and 1366x768. The covers stand up in front of the camera on the left; the two of them are pushed to the right, under "Play the rest of the night" and the line about the rest of the night.
+- **Should:** the two of them in the middle of the picture, their faces clear, still covered.
+- **State:** open. Found by Claude B in a review of the scene screen he asked for, 27 Dec, pretend AI.
+
+### B-521 · P3 · "Pregnancy: Possible" on the scene screen while new pregnancies are set to Never
+- **How:** the same scene, set to Never on the save. Under Her it says Possible; the line beside her fill bar, the line under the leaving buttons and the ending all say Never.
+- **Where:** `CHANCE_WORDS` in `src/Game/GameUI/night/Board.jsx`, from `pregnancyChance`.
+- **State:** open. Claude B, 27 Dec.
