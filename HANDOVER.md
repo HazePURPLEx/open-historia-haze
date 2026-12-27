@@ -84,6 +84,6 @@ If a version turns out bad: every good one is in that list, each tested whole. J
 Written 27 Dec 20:05. **One page has all of it:** [the handover of Team 1](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-n5ytme/docs/integration/team-1-handover/README.md): how the team works, each piece with its commit and report, how to check, the traps, what is left.
 
 - **With Alpha, in this order:** group 6 of the bugs and the third speed batch (`c1d39e736`), the marks Adult, Child and Ageless (`de6eda3b8`, a normal merge, not squashed), group 7 of the bugs (`a433b97c1`).
-- **Nothing is half built.** What is known and not mended is B-585 to B-595 in [BUGS.md](BUGS.md).
+- **Nothing is half built.** What is known and not mended is B-585 to B-596 in [BUGS.md](BUGS.md).
 - **He has decided:** money put in beyond what he has moves in full and his Fortune stops at 0; a firm bought as The Emperor is The Emperor's and paid by him; the AI may write adult or child where it doesn't know an age.
 - **The age check** has one answer, `markOf` in `src/runtime/sceneGate.js`. It may get stricter, never looser.
