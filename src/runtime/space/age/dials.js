@@ -23,7 +23,7 @@ export const GALAXY_DIALS = Object.freeze({
   // A door to a region: this much, in pounds, times the square of how many regions he will then hold.
   door: 2e10,
   // What part of that he pays: with A Thousand Doors, with his people in the Perseus Arm, and for a region where a colony of his stands already. (All that are so together.)
-  thousandDoors: 0.25, perseus: 2 / 3, fromColony: 0.5,
+  thousandDoors: 0.5, perseus: 0.75, fromColony: 0.5,
   // How many times faster his space research goes for the Carina Nebula, and for the Crab.
   carina: 1.25, crab: 1.25,
   // What a full region brings a month at its full price, in pounds (past market.js's sum the price falls); how many times that where somebody runs it; and what the centre makes of it all.

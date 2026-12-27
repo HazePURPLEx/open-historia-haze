@@ -35,7 +35,7 @@ export const PRIZES = Object.freeze({
   centre: "Everything the galaxy brings you is doubled.",
   eagle: "Stars are being born here. Every region fills a quarter faster.",
   carina: "The largest stars there are. All your space research goes a quarter faster.",
-  perseus: "The way to the outer arms. Every door costs you a third less.",
+  perseus: "The way to the outer arms. Every door costs you a quarter less.",
   crab: "A star that turns thirty times a second, the best clock there is. All your space research goes a quarter faster.",
 });
 const PLACE_REGION = Object.freeze(Object.fromEntries(GREAT_PLACES.filter(({ key }) => PRIZES[key]).map(({ key, x, y }) => [key, regionAt(x, y).n])));
@@ -49,6 +49,8 @@ const speedOf = (world, date) => {
   const seeds = knows(world, "Seed Ships", date), a_year = DIALS.fills.find(([tech]) => !tech || knows(world, tech, date))[1] * (seeds ? DIALS.seedShips : 1) * (reached(world, "eagle", date) ? DIALS.eagle : 1);
   return { pace: Math.round((a_year * MILLION) / YEAR), wait: Math.round(TENTH * MILLION), to: seeds ? DIALS.sendsWithSeeds : DIALS.sends };
 };
+// Whether his people go on from region to region by themselves yet: then he can point the way.
+export const sendsOn = (world, date = "") => speedOf(world, date).to > 0;
 
 // --- As it stands ------------------------------------------------------------------------------------------------------------------------------------------
 const clockOf = (age) => ({ grown: 0, pace: 0, wait: 0, to: 0, brings: 0, ...age.galaxy });

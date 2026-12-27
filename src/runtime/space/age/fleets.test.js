@@ -7,7 +7,7 @@ import { undoRecordChange, withRecordChange } from "../../recordChanges.js";
 import { AGE_ENGINE_KEYS, daysAcross, ENGINE_KEYS, LIGHT_YEAR_KM } from "../orbits.js";
 import { spaceTechNamed } from "../places.js";
 import { monthOn, settleSpace } from "../program.js";
-import { fleetAt, fleetNamed, fleetsOf, fleetsOver, ORDERS, priceOfShip, SHIP_KEYS, SHIPS, shipsAt, tradePlaces, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "./fleets.js";
+import { fleetPart, fleetAt, fleetNamed, fleetsOf, fleetsOver, ORDERS, priceOfShip, SHIP_KEYS, SHIPS, shipsAt, tradePlaces, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "./fleets.js";
 import { ageOf, withAge } from "./record.js";
 import { roadOn } from "./roads.js";
 
@@ -125,10 +125,17 @@ test("an engine found on the way: every ship has it, one on the slow road is fet
 });
 
 test("an engine the space tree finds on a day is the fleets' that same day, however the days are cut", () => {
-  const start = world([], { tree: { found: ["Orbital Dock", "Lift Engine"].map((name) => ({ name, on: "2020-01-01" })), going: [{ name: "Torch Engine", since: "2029-01-01", done: 97 }] }, ...fleet({ freighter: 2 }) }), done = same(ok(withOrder(start, HIM, "fleet-1", { do: "trade", to: "mars" }, when)));
+  const start = world([], { tree: { found: ["Orbital Dock", "Lift Engine"].map((name) => ({ name, on: "2020-01-01" })), going: [{ name: "Torch Engine", since: "2029-01-01", done: 99.6 }] }, ...fleet({ freighter: 2 }) }), done = same(ok(withOrder(start, HIM, "fleet-1", { do: "trade", to: "mars" }, when)));
   const found = ageOf(done.world).tree.found.find(({ name }) => name === "Torch Engine");
   assert.ok(found.on > DAY && found.on < END); assert.equal(done.one.knew, "torch"); assert.ok(done.one.trips > 4);
   assert.equal(fleetNamed(settleSpace(start, HIM, DAY, found.on).world, "fleet-1").knew, "torch"); assert.equal(fleetNamed(settleSpace(start, HIM, DAY, addGameDays(found.on, -1)).world, "fleet-1").knew, "fusion");
+});
+
+test("by warp the rounds of a trade are gone through together, and come to the same as day by day: a port built on the way, and one more engine", () => {
+  const colony = { colonies: [{ id: "colony-1", name: "Ares", place: "mars", since: "2025-01-01", people: 2000, plots: [{ at: 0, what: "port", since: "2029-12-01", on: "2030-05-07" }] }] }, traded = ok(withOrder(world(["Torch Engine", "Antimatter Engine", "Warp One", ["Warp Two", "2030-08-11"]], { ...fleet({ freighter: 5 }), ...colony }), HIM, "fleet-1", { do: "trade", from: "earth", to: "mars" }, when));
+  const done = same(traded); assert.ok(done.one.trips > 40, done.one.trips); assert.equal(done.one.knew, "warp2"); assert.equal(done.one.round, 5, "four days at home and one in the port");
+  // Once settled it is nothing a skip stops for; an Ark is, as what it brings changes the colony.
+  const at = { world: done.world, from: END }, age = ageOf(done.world), next = fleetPart.nextDay(age, END, { ...at, best: "warp2", finds: [] }); assert.equal(next, ""); assert.notEqual(fleetPart.nextDay({ ...age, fleets: age.fleets.map((one) => ({ ...one, trips: 1 })) }, END, { ...at, best: "warp2", finds: [] }), "");
 });
 
 test("over the countries: at once from the ground, or when it is home, and it counts for more as he finds more", () => {
