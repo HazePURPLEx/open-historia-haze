@@ -10,7 +10,7 @@ const SHADE = .16;   // (how much of the cloth's colour is left)
 export const darkAt = (figure, robe = false) => {
   const J = figure.joints, o = figure.meta.bones.indexOf("upperleg01.L") * 6, y = J[o + 1], z = J[o + 2], P = figure.pos; let wide = J[o], front = 0, back = 0;
   for (let i = 0; i < P.length; i += 3) { if (Math.abs(P[i + 1] - y + .10) > .04 || Math.abs(P[i]) > J[o] * 2.3) continue; wide = Math.max(wide, Math.abs(P[i])); front = Math.max(front, P[i + 2] - z); back = Math.min(back, P[i + 2] - z); }
-  return [[wide - .02, y - .15, z + back], [wide + .002, y - .09, z], [J[o] * .9, y - .05, z + front], [J[o] * .8, y - (robe ? .06 : .02), z + front + (robe ? .17 : .04)]];
+  return [[wide - .02, y - .15, z + back], [wide + .002, y - .09, z], [J[o] * .9, y - .05, z + front], [J[o] * .6, y - (robe ? .06 : .02), z + front + (robe ? .08 : .04)]];
 };
 export class Dark {
   constructor(skeleton, bones) {
