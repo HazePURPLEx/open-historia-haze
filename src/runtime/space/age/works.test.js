@@ -127,9 +127,9 @@ test("the Road of Lanterns opens a door each New Year's Day, and none while he h
   assert.equal(by(run(withAge(at, () => ({ towards: "stop" })), DAY, 3 * YEAR)), 0);
 });
 
-test("the House of All Worlds brings a quarter more, and the Crown sends one more from each region, at the middle alone", () => {
+test("the House of All Worlds brings a quarter more, and the Crown sends one more from each full region, at the middle alone", () => {
   const brings = (now) => ageOf(run(now, DAY, 40)).galaxy.brings; assert.ok(Math.abs(brings(stood(world(), "house", TAU)) / brings(world()) - 1.25) < 0.03);
-  const to = (now) => ageOf(run(now, DAY, 40)).galaxy.to; assert.equal(to(stood(world(), "crown", "sun")), to(world()) + 1); const crown = WORKS.find(({ key }) => key === "crown");
+  const old = withAge(stood(world(), "crown", "sun"), () => ({ galaxy: { grown: 3e7 } })), sent = (now) => Object.values(ageOf(now).regions).reduce((most, row) => Math.max(most, row.sent || 0), 0); assert.equal(sent(same(old, 40)), sent(run(withAge(old, () => ({ works: {} })), DAY, 40)) + 1); assert.equal(sent(run(stood(world(), "crown", "sun"), DAY, 40)), sent(run(world(), DAY, 40))); const crown = WORKS.find(({ key }) => key === "crown");
   const middle = REGIONS.filter(({ n }) => standsAt(crown, `r${n}`)); assert.equal(middle.length, 1); assert.ok(greatIn(middle[0].n).some(({ key }) => key === "centre")); const many = { regions: REGIONS.filter(({ n }) => n !== middle[0].n).slice(0, 40).map(({ n }) => begun(n)), more: { works: Object.fromEntries(WORKS.slice(0, 11).map(({ key }) => [key, { at: TAU, since: DAY, price: 1, months: 1, paid: 1, on: DAY }])) } };
   assert.deepEqual(worksOf(world(many)).at(-1).lacks, { regions: 0, works: 0, centre: true }); assert.equal(worksOf(world({ ...many, regions: [...many.regions, begun(middle[0].n)] })).at(-1).status, "open");
 });

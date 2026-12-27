@@ -134,8 +134,8 @@ export const WORK_DIALS = Object.freeze({
   // What each step of them takes: so many regions of his and so many works finished before it opens; so many years of what space brings him, as it stands on
   // the day he begins one; and so many months to build.
   steps: Object.freeze([
-    { regions: 6, works: 0, years: 1, months: 48 }, { regions: 9, works: 2, years: 1.5, months: 60 }, { regions: 12, works: 5, years: 2, months: 72 },
-    { regions: 20, works: 8, years: 2.5, months: 96 }, { regions: 30, works: 10, years: 3, months: 144 },
+    { regions: 6, works: 0, years: 1, months: 48 }, { regions: 9, works: 2, years: 2, months: 60 }, { regions: 12, works: 5, years: 3, months: 72 },
+    { regions: 20, works: 8, years: 3, months: 96 }, { regions: 30, works: 10, years: 3, months: 144 },
   ].map(Object.freeze)),
   // What a year of space counts for at the least, in pounds.
   least: 1e11,
