@@ -1,5 +1,7 @@
 # The empty galaxy, to be tried (the first part of 150)
 
+**Since the one map (27 December): the galaxy's own map mode, its button and `?spaceTrial=galaxy` are gone.** See `next/one-map-b.md`.
+
 Written 27 December 2026 by helper Four. It shows nothing of a save and writes nothing to one.
 
 ## How to open it

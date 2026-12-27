@@ -19,8 +19,7 @@ import { OverviewCard } from "./OverviewCard.jsx";
 import { PlaceCard } from "./PlaceCard.jsx";
 import { mapNeeds } from "../../runtime/space/age/starMap.js";
 import { isFar, starNamed } from "../../runtime/space/age/stars.js";
-import { REGIONS } from "../../runtime/space/age/galaxy.js";
-import { goToGalaxy, useFlatMap } from "../PoliticalMap/store.js";
+import { galaxyOpen as isOpen, REGIONS } from "../../runtime/space/age/galaxy.js";
 import { CountriesCard, CountriesPage } from "./CountriesPage.jsx";
 import { asksOf } from "../../runtime/space/age/programmes.js";
 import { ResearchCard, ResearchTree } from "./ResearchPage.jsx";
@@ -32,7 +31,7 @@ import { WorldPage } from "./WorldPage.jsx";
 import { barsNow, rimOf, sameBars } from "./world/worldLook.js";
 import { loadMaps } from "./world/worldMaps.js";
 import { worldSkin } from "./world/worldSkin.js";
-import { onWantedSpace, takeWantedSpace, wantedSpace } from "./openSpace.js";
+import { onWantedSpace, openSpace, takeWantedSpace, wantedSpace } from "./openSpace.js";
 import { createSky } from "./skyScene.js";
 import { landMasks, pictureSkin } from "./skins.js";
 import { daySaid, daysSince, skyOf, spanSaid } from "./spaceView.js";
@@ -83,8 +82,8 @@ function Planets({ game, onClose, at, setAt, onColony, onWorld }) {
   const canvas = useRef(null), box = useRef(null), card = useRef(null), sky = useRef(null), fresh = useRef(null);
   const unread = useUnseenEventIds().size > 0;
   useEffect(() => { ensureScreenStyles(); }, []);
-  // Out of a star of the galaxy's regions, and out of the map of the near ones, is the galaxy: a map mode, so this makes way for it.
-  const { galaxyOpen } = useFlatMap(), toGalaxy = useCallback(() => { if (galaxyOpen) { goToGalaxy(); onClose(); } else setAt({ place: "stars", pick: "" }); }, [galaxyOpen, onClose, setAt]);
+  // Out of a star of the galaxy's regions, and out of the map of the near ones, is the galaxy.
+  const galaxyOpen = isOpen(world), toGalaxy = useCallback(() => { if (galaxyOpen) openSpace({ level: 4 }); else setAt({ place: "stars", pick: "" }); }, [galaxyOpen, setAt]);
   const back = useCallback(() => { if (plan) setPlan(null); else if (at.tree && at.tech) setAt((was) => ({ ...was, tech: "" })); else if (at.others && at.land) setAt((was) => ({ ...was, land: "" })); else if (at.place === "stars" && isFar(at.pick)) toGalaxy(); else if (at.place === "stars" && at.pick) setAt({ place: "stars", pick: "" }); else if (at.place === "fleets" && at.look) setAt({ place: "fleets", pick: "" }); else if (at.tree || at.others || at.place || at.pick) setAt({ place: "", pick: "" }); else onClose(); }, [plan, at, setAt, onClose, toGalaxy]);
   useEscape(back);
   const latest = useRef(null);

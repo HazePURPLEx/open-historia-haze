@@ -28,9 +28,9 @@ import { Other } from "./other";
 import { Toolbar } from "./chat";
 import MapModeSelector from "./MapModeSelector.jsx";
 import { SpaceHost } from "../Space/SpaceHost.jsx";
-import { isSpaceShown, shutSpace } from "../Space/openSpace.js";
+import { isSpaceShown, openSpace, shutSpace } from "../Space/openSpace.js";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
-import { getDiplomaticMapState } from "../../runtime/diplomaticMapSettings.js";
+import { loadDiplomaticMapStateForGame } from "../../runtime/diplomaticMapSettings.js";
 import { MapBack } from "./window/MapBack.jsx";
 import { panelIs } from "./window/trail.js";
 import { Search } from "./search";
@@ -138,8 +138,6 @@ const LazyAdvisorPanel = lazy(() =>
 );
 // The flat Political map (Game/PoliticalMap/): loaded with the first game that has one.
 const LazyPoliticalMap = lazy(() => import("../PoliticalMap/PoliticalMap.jsx"));
-// The galaxy (Game/Space/galaxy/), in its place while he looks at that.
-const LazyGalaxy = lazy(() => import("../Space/galaxy/Galaxy.jsx"));
 // Its sea alone while its shapes are read, or the map he isn't looking at would be there first (BUGS.md B-61).
 const FlatMapComing = () => <div aria-hidden="true" style={{ position: "fixed", inset: 0, background: "#10161b" }} />;
 const LazyCountryPanel = lazy(() =>
@@ -461,7 +459,7 @@ const Main = ({
   // typed into the settings, because every edit announces itself.
   const mainMenuOpen = useMainMenuOpen();
   // Whatever map he had, the next game he opens, this one too, is on its own (PoliticalMap/store.js). A game without one is as he left it.
-  useEffect(() => { if (mainMenuOpen && flat.can) openOnFlat(getDiplomaticMapState().opens); }, [mainMenuOpen, flat.can]);
+  useEffect(() => { if (mainMenuOpen && flat.can) openOnFlat(); }, [mainMenuOpen, flat.can]);
   // The menu was closed to open the page's first game, and that game has not
   // landed yet (the library enters it when it has; a flow that fails opens the
   // menu again). There is no game to show under the closed menu, so the cover
@@ -827,6 +825,10 @@ const Main = ({
   useEffect(() => {
     if (gameEntered && activeGame?.id && !showGameLoading) noteGameDrawn(activeGame.id);
   }, [gameEntered, activeGame?.id, showGameLoading]);
+  // "A switch then says which map the game opens on: the Earth or the galaxy" (docs/integration/space-age/plan.md, 5): the galaxy is the map of space
+  // from the furthest off, over the Earth's own. (Once the game is on show, and each time it is opened.)
+  const opensOut = gameEntered && !mainMenuOpen && !showGameLoading && flat.can ? String(activeGame?.id || "") : "";
+  useEffect(() => { if (opensOut && loadDiplomaticMapStateForGame(opensOut).opens === "galaxy") openSpace({ level: 4 }); }, [opensOut]);
   // The war room is there for troops built up on a border in peace too: open
   // then, it is no war, and its music is the game's ("if you have deployed
   // troops but no conflicts there should be no war music", the owner,
@@ -970,7 +972,7 @@ const Main = ({
       {showWebGLWarning && <WebGLWarningPopup />}
       {gameEntered && flat.shown && (
         <Suspense fallback={<FlatMapComing />}>
-          {flat.galaxy ? <div style={hudStyle}><LazyGalaxy key={activeGame?.id} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div> : !flat.shapes ? <FlatMapComing /> : <div style={hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} net={flat.net} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
+          {!flat.shapes ? <FlatMapComing /> : <div style={hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} net={flat.net} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
         </Suspense>
       )}
       <div data-oh-hud="" style={hudStyle}>
