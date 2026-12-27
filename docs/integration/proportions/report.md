@@ -26,3 +26,4 @@ Near tests of people, moves, stage and page; `soak.mjs`; pictures of women and m
 - Feet are a little small still, and knees a little high.
 - Not looked at on a real graphics card. The full suite is Alpha's.
 - A saved pose where a hand rests on something can sit a little differently, as the arms are longer.
+- Close by, at half a metre and with bare shoulders, the fold in front of the armpit is a line of small steps, 4 to 7 mm. The skin there is folded together by the hanging arm within one centimetre and goes through itself. Taking the arm hold over a wider strip would mend it and changes the shape of the shoulder, so it is left. From further off it can't be seen.
