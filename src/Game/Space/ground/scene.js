@@ -195,9 +195,11 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
     for (const at of shown.free || []) { if (taken.has(at) || !cellOf(at) || at === shown.pick) continue; const m = new Mesh(edge, line), mid = spotOf(at); m.position.set(mid.x, high(mid.x, mid.z), mid.z); m.renderOrder = 4; free.add(m); }
     const at = shown.pick; chosen.visible = Boolean(cellOf(at)); if (chosen.visible) { const mid = spotOf(at), on = taken.has(at); chosen.position.set(mid.x, high(mid.x, mid.z) + 0.01, mid.z); chosen.children[2].visible = chosen.children[0].visible = !on; }
   };
+  // (Thin air is full of its dust, so the sky is the colour of the ground: Mars is orange, and a tan world tan.)
+  const DUSK = [1, 3, 5].map((from) => parseInt(soil.dust.slice(from, from + 2), 16) / 255);
   const paint = () => {
-    const airy = step(0.12, 0.62, bars.air); u.sky.value.setRGB(mix(0.78, 0.34, airy), mix(0.47, 0.56, airy), mix(0.28, 1, airy)); if (soil.airless) u.sky.value.lerp(new Color(0.5, 0.52, 0.56), 1 - airy);
-    u.haze.value.setRGB(mix(0.56, 0.44, airy), mix(0.31, 0.62, airy), mix(0.18, 0.86, airy)); if (soil.airless) u.haze.value.lerp(new Color(0.012, 0.014, 0.018), 1 - airy); u.sun.value.setRGB(mix(1.45, 1.75, airy), mix(1.12, 1.56, airy), mix(0.86, 1.26, airy)); if (soil.airless) u.sun.value.lerp(new Color(1.7, 1.66, 1.58), 1 - airy);
+    const airy = step(0.12, 0.62, bars.air); u.sky.value.setRGB(mix(DUSK[0] * 1.28, 0.34, airy), mix(DUSK[1] * 1.6, 0.56, airy), mix(DUSK[2] * 1.76, 1, airy)); if (soil.airless) u.sky.value.lerp(new Color(0.5, 0.52, 0.56), 1 - airy);
+    u.haze.value.setRGB(mix(DUSK[0] * 0.92, 0.44, airy), mix(DUSK[1] * 1.07, 0.62, airy), mix(DUSK[2] * 1.15, 0.86, airy)); if (soil.airless) u.haze.value.lerp(new Color(0.012, 0.014, 0.018), 1 - airy); u.sun.value.setRGB(mix(1.45, 1.75, airy), mix(1.12, 1.56, airy), mix(0.86, 1.26, airy)); if (soil.airless) u.sun.value.lerp(new Color(1.7, 1.66, 1.58), 1 - airy);
     u.thick.value.x = mix(0.3, 0.42, bars.air); u.sea.value = seaOf(bars); u.cold.value = coldOf(bars); u.wet.value = bars.water; u.life.value = bars.life; u.thin.value = bars.air; u.overcast.value = step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water);
     sun.color.copy(u.sun.value); dome.color.copy(u.sky.value).multiplyScalar(0.34); dome.groundColor.copy(u.sky.value).multiplyScalar(0.034); fill.color.setRGB(0.06, 0.045, 0.035); scene.background = u.haze.value; water.visible = u.sea.value > -4; water.position.y = u.sea.value;
   };
