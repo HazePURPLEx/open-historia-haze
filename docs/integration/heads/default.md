@@ -37,4 +37,6 @@ Beards came after this: [beards.md](beards.md).
 - **Three heads for them** instead of one: `also` in `heads.json` says which other families a head may stand for, and in which skins (Mateo and Arjun, in fair ones). `lends` says which of its parts may go to somebody of another family (Arjun: nose and jaw only). Walter's head is for men from 47 too, with another's mouth and jaw, so without his grey beard.
 - **The build of the face** goes by the name: broad or narrow, long or short, all of it together, and six lines by themselves (`linesOf` in `newcomer.js`). Heavier men have fuller faces.
 - **Brows** take the colour of the hair (`brows`, 0 to 1, a slider for everybody on a bald whole head). Marcus's nose, mouth and eyes don't go to lighter men: too large and too pale there.
-- `newcomer.test.js` holds these. Women are as they were.
+- `newcomer.test.js` holds these. Women with fair or red hair have `brows` too, by the name; others are as they were. Under very fair hair brows stay a light brown, a good deal darker than the hair: as pale as the hair they looked green.
+
+![Fair women, before and now](fair-brows.webp)
