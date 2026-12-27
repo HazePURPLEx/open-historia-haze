@@ -68,8 +68,10 @@ export const withPost = (world, key, change, date) => withPosts(world, { [key]: 
 
 // --- Who holds one -------------------------------------------------------------------------------------------------------------------------------------------
 // What somebody he knows is like up there: worked out from who they are, so the same each time, and kept nowhere.
-export const giftsOfPerson = (id) => { const skills = skillsOf(); return { good: skills[pickOf(`good ${id}`, skills.length)].key, keen: pickOf(`keen ${id}`, 3) === 0 }; };
-const holding = (world, key, row) => (row.run === "robots" ? { key, run: row.run, ai: true, name: "", good: "", keen: false, loyal: 100, since: row.since } : row.run ? { key, run: row.run, ai: false, name: row.who?.name || personOf(world, row.run)?.name || "", ...(row.who ? { good: row.who.good, keen: Boolean(row.who.keen) } : giftsOfPerson(row.run)), loyal: row.loyal, since: row.since } : null);
+// (Somebody he has marked as wanting nothing for themselves, as his own Advisor's intelligence is, never wants to rise and is wholly his.)
+export const wantsNothing = (world, id) => Boolean(personOf(world, id)?.noWants);
+export const giftsOfPerson = (world, id) => { const skills = skillsOf(); return { good: skills[pickOf(`good ${id}`, skills.length)].key, keen: pickOf(`keen ${id}`, 3) === 0 && !wantsNothing(world, id) }; };
+const holding = (world, key, row) => (row.run === "robots" ? { key, run: row.run, ai: true, name: "", good: "", keen: false, loyal: 100, since: row.since } : row.run ? { key, run: row.run, ai: false, name: row.who?.name || personOf(world, row.run)?.name || "", ...(row.who ? { good: row.who.good, keen: Boolean(row.who.keen) } : giftsOfPerson(world, row.run)), loyal: !row.who && wantsNothing(world, row.run) ? 100 : row.loyal, since: row.since } : null);
 export const holderOfPost = (world, key) => holding(world, key, postOf(world, key));
 // (Asked for every colony of every month: kept for as long as no post changes.)
 const kept = new WeakMap(), bookOf = (world) => { const { posts } = ageOf(world); if (!kept.has(posts)) kept.set(posts, new Map()); return kept.get(posts); };

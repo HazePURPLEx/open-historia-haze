@@ -184,6 +184,12 @@ export const withSettlers = (world, player, { colony: id = "", many = 10 } = {},
   const cost = priceOf.people(world, colony.place, number, when.date), paid = pay(world, player, cost, `${colony.name}: ${count(number)} more people`, when.date);
   return paid.problem ? { world, problem: paid.problem } : { world: withRow(paid.world, id, ({ coming }) => ({ coming: [...coming, { people: number, on: go.arrives > when.date ? go.arrives : addGameDays(when.date, 1) }] }), when.date), on: go.arrives, cost };
 };
+// How many the Earth should send to a colony before it can grow by itself (a town does), a shipload at the most: 0 where some are on their way, where there
+// are hardly any homes free, or where no ship of his can take them.
+const FEWEST = 10;
+export const settlersFor = (world, colony, date) => { const free = leftIn(world, colony, date); return colony.people >= TOWN || list(colony.coming).length || free < FEWEST || heldBack(world, colony.id) || !waysTo(world, colony.place, date, { people: true })[0] ? 0 : Math.min(SHIPLOAD, free); };
+// The most of them that cost no more than so much, and that price: { many, cost }, or null.
+export const settlersWithin = (world, colony, most, date) => { const wanted = settlersFor(world, colony, date), each = [wanted, 50, 20, FEWEST].filter((many) => many && many <= wanted).map((many) => ({ many, cost: priceOf.people(world, colony.place, many, date) })); return wanted ? each.find(({ cost }) => cost <= most) || null : null; };
 // A colony from nothing, on a day (an Ark that has landed): { world, id }. One of a base of his is carry.js's.
 export const withColony = (world, { name, place, site = "", spot = null, land = "", good = "", people = 6, exact = false }, date) => { const id = newAgeId(world, "colony"), start = exact ? people : Math.max(people, seedsOf(world, date)); return { world: withAge(world, (age) => ({ colonies: [...age.colonies, { id, name: clean(name, 40) || "The colony", place, site, spot: spot || { lng: 0, lat: 0 }, ...(land ? { land } : {}), ...(GOODS[good] ? { good } : {}), since: date, base: "", calling: "", people: start, plots: [], next: [] }] })), id }; };
 
@@ -217,6 +223,9 @@ const building = (world, id, day, player, spent, purse) => {
     const cost = priceOfDistrict(next, colonyBy(next, id), one.what, day); if (cost > mostFor(rule, purse.left) || cost > leftOf(next, rule, spent) || !begin(one, false)) break;
     if (rule.at.spend) spent.set(rule.at.spend, (spent.get(rule.at.spend) || 0) + cost);
   }
+  // (And sends for people while there are too few of them for it to grow by itself.)
+  const go = settlersWithin(next, colonyBy(next, id), Math.min(purse.left, mostFor(rule, purse.left), leftOf(next, rule, spent)), day), sent = go && withSettlers(next, player, { colony: id, many: go.many }, { date: day });
+  if (sent && !sent.problem) { next = sent.world; purse.left -= go.cost; if (rule.at.spend) spent.set(rule.at.spend, (spent.get(rule.at.spend) || 0) + go.cost); }
   return next;
 };
 export const COLONIES = Object.freeze({
