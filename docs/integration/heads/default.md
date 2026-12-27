@@ -4,7 +4,7 @@
 
 ## What there is now
 
-- **Everybody begins with one of the whole heads**, women and men: whoever is in a scene, him, the small pictures, the look editor, somebody added in the editor, the two a scene begins with, the portraits of Power, the six suppliers, and Seraphina (her own since 27 December, evening: `seraphina.md`), Sophie Sterling (Hazel's) and Valeria (Daria's).
+- **Everybody begins with one of the whole heads**, women and men: whoever is in a scene, him, the small pictures, the look editor, somebody added in the editor, the two a scene begins with, the portraits of Power, the six suppliers, and Seraphina, Sophie Sterling and Valeria (each with a head of her own since 27 December, evening: `seraphina.md`, `sophie-and-valeria.md`).
 - **The same name is the same person.** `people/newcomer.js`: `newcomer(who, name, { age, from })` puts a head on the body, hair and clothes that `anybody.js` makes. The country on the card gives the family of faces, as before; the age decides between young and older heads; three to four features in five come from other heads, as "Surprise me" does.
 - **A head that is added later moves only those who go to it.** Each head has a number of its own with each name, and the highest is theirs. The first 34 heads may give a feature to any other; a later one takes features and gives none. So `heads.json` is only ever added to at its end, and `newcomer.test.js` holds the first 34 in their order.
 - **People seen together all differ** (`newcomers`): the next head of their own, and where a family has no more, the same head with other features. Hair is never the same twice.
