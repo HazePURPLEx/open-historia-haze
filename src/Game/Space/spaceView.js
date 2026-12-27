@@ -22,7 +22,7 @@ export const farSaid = (key) => { const { ly } = starNamed(key); return `${ly < 
 const DOTS = 48;
 // The two stations that aren't his, from the day people first lived there (docs/integration/space-age/programmes-checked.md).
 const OTHERS = [{ name: "International Space Station", from: "2000-11-02" }, { name: "China's station", from: "2021-06-17" }];
-// { craft: [{ id, name, trip | null, at, state }], supplies, bases, satellites, stations, others, fleets } for skyScene.js.
+// { craft: [{ id, name, trip | null, at, state }], supplies, bases, satellites, stations, others, fleets } for zoom/shipsOn.js.
 // (The Vault, for him alone.)
 const vaultSeen = (world) => { const vault = vaultOf(world); return vault ? { place: vault.place, lng: vault.lng, lat: vault.lat } : null; };
 export const skyOf = (world, player, date) => {

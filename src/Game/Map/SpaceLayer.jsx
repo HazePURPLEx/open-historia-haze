@@ -24,12 +24,11 @@
 // fetched the first time there is one to draw, and never before.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useMap } from "react-map-gl/maplibre";
-import { getNationColors } from "../../runtime/assets.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { getWorldPlaceIndex, subscribeWorldPlaceIndex } from "../../runtime/placeSearch.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { useWorldState } from "./useWorldState.js";
-import { createOwnerRgbResolver, ownerDisplayCss } from "./ownerColors.js";
+import { useOwnerColour } from "./useOwnerColour.js";
 import { globeTransitionOpacity, subsolarPoint } from "./globeSunMath.js";
 import { drawSpaceScene, releaseSpaceScene, spaceHitAt, spaceObjectsOf } from "./spaceScene.js";
 import { LAUNCH_REACHED_ORBIT_EVENT } from "./strikeScene.js";
@@ -56,35 +55,9 @@ const SpaceLayer = ({ active }) => {
   // (And what he put up himself: Space/useHisSpace.js.)
   const own = useHisSpaceMarkers();
   const markers = useMemo(() => (own.length ? [...(built ?? []), ...own] : built), [built, own]);
-  const [colorMap, setColorMap] = useState({});
-
-  // The owners' colours, re-read when they change, as MarkersLayer.jsx does.
-  useEffect(() => {
-    let cancelled = false;
-    let generation = 0;
-    const refreshColors = () => {
-      const current = ++generation;
-      getNationColors()
-        .then((next) => {
-          if (!cancelled && current === generation) setColorMap(next);
-        })
-        .catch(() => {});
-    };
-    refreshColors();
-    window.addEventListener("oh:colors-updated", refreshColors);
-    window.addEventListener("oh:active-game-changed", refreshColors);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("oh:colors-updated", refreshColors);
-      window.removeEventListener("oh:active-game-changed", refreshColors);
-    };
-  }, []);
 
   const objects = useMemo(() => spaceObjectsOf(markers), [markers]);
-  const colourOf = useMemo(() => {
-    const resolve = createOwnerRgbResolver(colorMap, polityOverrides);
-    return (owner) => ownerDisplayCss(resolve, owner, UNOWNED);
-  }, [colorMap, polityOverrides]);
+  const colourOf = useOwnerColour(polityOverrides, UNOWNED);
   // His fleets over a country, and their pictures once there is one.
   const hisSpace = useRuntimeState("world", selectHisSpace);
   const date = useRuntimeState("game", selectDate) || "";
