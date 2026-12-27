@@ -17,11 +17,13 @@ import { knows } from "./knows.js";
 import { monthOfAge } from "./money.js";
 import { dayIn } from "./orders.js";
 import { runnerSaid } from "./people.js";
+import { governorSaid, postSaid, sectorPost } from "./governed.js";
 import { asksOf, askSaid } from "./programmes.js";
 import { ageOf } from "./record.js";
 import { bestEngine, roadOn, whereSaid } from "./roads.js";
 import { STARS, worldsRound } from "./stars.js";
-import { ageTechs, dayOf, TREE, treeOf } from "./tree.js";
+import { ageTechs, dayOf, treeOf } from "./tree.js";
+import { FIRST } from "./techs.js";
 import { vaultSince } from "./vault.js";
 import { bigFirst } from "./whatHappened.js";
 
@@ -64,7 +66,7 @@ const nothingToDo = (world, fleet, date) => !fleet.order && fleetAt(world, fleet
 const coloniesSaid = (world, date, { colonies, names }) => {
   const all = [...coloniesOf(world, date)].sort((a, b) => b.people - a.people); if (!all.length) return "";
   const greenOf = (place) => { if (!canGreen(place, world)) return ""; const now = greenOn(world, place, date), { key } = stageOfWorld(barsOf(world, place, date)); return `${key === "dead" ? "" : `, ${lower(now.stage.name)}`}${now.next && now.on ? `, ${lower(now.next.name)} by ${now.on.slice(0, 4)}` : ""}`; };
-  const full = all.slice(0, colonies).map((one) => { const free = freePlots(world, one, date).length, going = one.plots.filter((plot) => plot.on > date).length; return `${one.name}${placeName(one.place) === one.name ? "" : ` (${placeSaid(one.place)})`}, ${short(one.people)}${one.calling ? `, ${lower(CALLINGS[one.calling].name)}` : ""}, ${one.run ? runnerSaid(world, one.run) : "nobody"}${greenOf(one.place)}${free ? `, ${some(free, "free plot")}` : ", no free plot"}${going ? `, ${going} being built` : ""}`; });
+  const full = all.slice(0, colonies).map((one) => { const free = freePlots(world, one, date).length, going = one.plots.filter((plot) => plot.on > date).length; return `${one.name}${placeName(one.place) === one.name ? "" : ` (${placeSaid(one.place)})`}, ${short(one.people)}${one.calling ? `, ${lower(CALLINGS[one.calling].name)}` : ""}, ${governorSaid(world, one.place) || "nobody"}${greenOf(one.place)}${free ? `, ${some(free, "free plot")}` : ", no free plot"}${going ? `, ${going} being built` : ""}`; });
   const rest = all.slice(colonies);
   return `Colonies (world, people, what for, who runs it, how green): ${full.join("; ")}.${rest.length ? ` ${full.length ? "Smaller" : "They are"}: ${few(rest.map((one) => one.name), names)}.` : ""}`;
 };
@@ -73,14 +75,16 @@ const fleetsSaid = (world, date, { fleets, names }) => {
   const size = (one) => SHIP_KEYS.reduce((sum, key) => sum + (one.ships[key] || 0) * SHIPS[key].price, 0), all = [...fleetsOf(world)].sort((a, b) => Number(nothingToDo(world, b, date)) - Number(nothingToDo(world, a, date)) || size(b) - size(a)); if (!all.length) return "Fleets: none.";
   const rest = all.slice(fleets); return `Fleets: ${all.slice(0, fleets).map((one) => fleetSaid(world, one, date)).join("; ")}.${rest.length ? ` Others: ${few(rest.map((one) => one.name), names)}.` : ""}`;
 };
+// (Of the 65 alone: what came after, on Earth and in space, is told to nobody.)
+const OURS = new Set(FIRST.map(({ name }) => name));
 const researchSaid = (world, player, date, { could }) => {
-  const all = ageTechs(world), going = all.filter((one) => one.status === "going").map((one) => `${one.name} ${Math.floor(one.done || 0)}%`), open = all.filter((one) => ["open", "rests"].includes(one.status)).map((one) => one.name), { goal, funding } = treeOf(world), day = goal ? dayOf(world, player, goal, { date }) : "";
+  const all = ageTechs(world).filter((one) => OURS.has(one.name)), going = all.filter((one) => one.status === "going").map((one) => `${one.name} ${Math.floor(one.done || 0)}%`), open = all.filter((one) => ["open", "rests"].includes(one.status)).map((one) => one.name), { goal: after, funding } = treeOf(world), goal = OURS.has(after) ? after : "", day = goal ? dayOf(world, player, goal, { date }) : "";
   return [going.length ? `Researching: ${going.join(", ")}.` : all.every((one) => one.status === "found") ? "Every technology of space is found." : "Researching: nothing.", goal ? `After: ${goal}${day ? `, about ${dayOn(day, date)}` : ""}.` : "", funding === "paused" ? "Nothing is being spent on it." : "", open.length && could ? `Could begin: ${few(open, could)}.` : ""].filter(Boolean).join(" ");
 };
 const waitingSaid = (world) => [...choicesOf(world).open.map((one) => `${choiceSaid(one)}${one.kind === "dig" ? ` (${one.finds.map((key) => FINDS[key].name).join(" or ")})` : ""}`), ...asksOf(world).map(askSaid)];
 const regionsSaid = (world, { regions }) => {
   const { begun, full, worlds } = galaxySum(world); if (!begun) return "";
-  const rows = regionsOf(world).sort((a, b) => b.share - a.share || a.n - b.n), near = rows.filter((one) => !one.full).slice(0, regions).map((one) => `${regionName(world, one.n)} ${one.share < 0.01 ? "just begun" : `${Math.floor(one.share * 100)}% full`}${one.run ? `, ${runnerSaid(world, one.run)}` : ""}`);
+  const rows = regionsOf(world).sort((a, b) => b.share - a.share || a.n - b.n), near = rows.filter((one) => !one.full).slice(0, regions).map((one) => `${regionName(world, one.n)} ${one.share < 0.01 ? "just begun" : `${Math.floor(one.share * 100)}% full`}${one.run ? `, ${postSaid(world, sectorPost(one.n))}` : ""}`);
   return `The galaxy: ${begun} of ${REGION_COUNT} regions begun${full ? `, ${full} full` : ""}, ${short(worlds)} worlds${near.length ? `; ${near.join("; ")}` : ""}.${sendsOn(world) ? ` Spreading: ${towardsSaid(ageOf(world).towards)}.` : ""}`;
 };
 // As much of it as there is room for: what is most his first, and names before counts.
@@ -111,7 +115,7 @@ const howLong = (days) => (days < 1 ? "the same day" : days < 700 ? some(days, "
 const inIt = (text, name) => { const said = ` ${fold(text).replace(/[^\p{L}\p{N}]+/gu, " ")} `, wanted = fold(name).replace(/[^\p{L}\p{N}]+/gu, " ").trim(); return said.includes(` ${wanted} `); };
 export const aboutNamed = (world, player, date, text) => {
   const rows = [];
-  for (const { name, needs, gives } of TREE) if (inIt(text, name)) { const has = knows(world, name, date), lacks = needs.filter((one) => !knows(world, one, date)), day = has ? "" : dayOf(world, player, name, { date }); rows.push(`${name}: ${has ? "found" : `${lacks.length ? `needs ${and(lacks)} first; ` : ""}${day ? `his about ${dayIn(day)} if he goes after it now` : "nothing is being spent on it"}`}. ${gives}`); }
+  for (const { name, needs, gives } of FIRST) if (inIt(text, name)) { const has = knows(world, name, date), lacks = needs.filter((one) => !knows(world, one, date)), day = has ? "" : dayOf(world, player, name, { date }); rows.push(`${name}: ${has ? "found" : `${lacks.length ? `needs ${and(lacks)} first; ` : ""}${day ? `his about ${dayIn(day)} if he goes after it now` : "nothing is being spent on it"}`}. ${gives}`); }
   const best = bestEngine(world, date), way = (place) => { const road = roadOn(world, "earth", place, date); return road ? `${howLong(diffGameDays(date, road.arrives))} from the Earth` : `out of reach with ${(AGE_ENGINES[best] || ENGINES[best]).label}`; };
   for (const star of STARS) if (inIt(text, star.name) && !(star.hidden && !vaultSince(world, date))) { const worlds = worldsRound(star.key); rows.push(`${star.name}: ${star.ly} light years, ${way(worlds[0].key)}. Its worlds: ${worlds.map((one) => `${one.name.slice(star.name.length + 1)} ${lower(placeAt(one.key).says.split(/[,.]/)[0])}`).join("; ")}.`); }
   let all = ""; for (const row of rows) if (all.length + row.length < ABOUT_MOST) all += `${all ? "\n" : ""}${row}`; return all ? `[About what he names]\n${all}` : "";

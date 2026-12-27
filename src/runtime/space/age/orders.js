@@ -11,11 +11,13 @@ import { PLACE_KEYS, placeAt, placeName, PLACES } from "../places.js";
 import { waysTo, withBase } from "../program.js";
 import { withAskAnswered } from "./asks.js";
 import { choicesOf, FINDS, withChoice } from "./choices.js";
-import { asColony, CALLINGS, DISTRICTS, plotFor, colonyBy, withCalling, withColonyName, withDistrict, withRunner, withSettlers } from "./colony.js";
+import { asColony, CALLINGS, DISTRICTS, plotFor, colonyBy, withCalling, withColonyName, withDistrict, withSettlers } from "./colony.js";
 import { starsIn } from "./farStars.js";
 import { fleetAt, fleetsOf, ORDERS, SHIP_KEYS, SHIPS, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "./fleets.js";
-import { GREAT_PLACES, regionName, REGIONS, withDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
+import { GREAT_PLACES, regionName, REGIONS, withDoor, withRegionName, withTowards } from "./galaxy.js";
 import { regionAt } from "./galaxyShape.js";
+import { holderOfPost, postsOf, sectorPost } from "./governed.js";
+import { hasPost, whoCanGovern, withGovernor } from "./governors.js";
 import { withSeaName } from "./green.js";
 import { himOn, whoCanCome, withHim, withHimHome, withHisStay } from "./him.js";
 import { NOVA_STAR } from "./novaWorld.js";
@@ -127,17 +129,22 @@ const settle = (world, said, { player, when }) => {
   const fleet = fleetWith(world, said.fleet, "ark", date); if (fleet.problem) return no(fleet.problem);
   return sent(withOrder(world, player, fleet.key, { do: "carry", from: "earth", to: there?.id || place, call: said["call it"] || "" }, when), fleet.key, date, said["call it"]);
 };
+const whoGoverns = (world) => postsOf(world).filter(({ run }) => run).map(({ key, run }) => ({ id: run, name: holderOfPost(world, key).name }));
 const runBy = (world, said, { player, when }) => {
-  const who = personCalled(world, said.who, when.date); return who.problem ? no(who.problem) : { ...givenTo(world, said, who, { player, when }), more: who.key ? `In charge: ${runnerSaid(world, who.key)}` : "" };
+  // (Those who grew up on a world of his can be asked too, by name.)
+  const locals = [...new Set(ageOf(world).colonies.map(({ place }) => place))].flatMap((place) => whoCanGovern(world, place, when.date)).concat(whoGoverns(world)).filter(({ id }) => id.startsWith("local:")).map(({ id, name }) => ({ key: id, name })), born = amongst(locals, said.who).row, who = born ? { key: born.key } : personCalled(world, said.who, when.date);
+  return who.problem ? no(who.problem) : { ...givenTo(world, said, who, { player, when }), more: who.key ? `In charge: ${born?.name || runnerSaid(world, who.key)}` : "" };
 };
+const homePlace = (world, id) => colonyBy(world, id)?.place || "";
 const givenTo = (world, said, who, { player, when }) => {
   const { date } = when;
-  const region = regionNamed(world, said.what); if (region) return withRegionRun(world, region.n, who.key, when);
+  const region = regionNamed(world, said.what); if (region) return withGovernor(world, sectorPost(region.n), who.key, when);
   const fleet = amongst(fleetsOf(world).map((one) => ({ key: one.id, name: one.name })), said.what).row, home = homeCalled(world, said.what);
   if (fleet && !home.key) return withFleet(world, player, { id: fleet.key, lead: who.key }, when);
+  const place = worldCalled(world, said.what, date); if (home.problem && hasPost(world, place, date)) return withGovernor(world, place, who.key, when);
   if (home.problem) return no(home.problem);
-  const asked = choicesOf(world).open.find((one) => one.kind === "runner" && one.about === home.key);
-  return asked && who.key ? withChoice(world, player, asked.id, who.key, when) : asHome(world, home.key, date, (own, id) => withRunner(own, id, who.key, when));
+  const asked = choicesOf(world).open.find((one) => one.kind === "runner" && one.about === homePlace(world, home.key));
+  return asked && who.key ? withChoice(world, player, asked.id, who.key, when) : asHome(world, home.key, date, (own, id) => withGovernor(own, colonyBy(own, id).place, who.key, when));
 };
 const fleetTold = (world, said, { player, when, countries }) => {
   const { date } = when, own = fleetCalled(world, said.name || said.fleet), doing = fold(said.do); if (own.problem) return no(own.problem);

@@ -10,6 +10,7 @@ import { ageTechs } from "../../runtime/space/age/tree.js";
 import { baseOn, normalizeSpace } from "../../runtime/space/atWork.js";
 import { knows } from "../../runtime/space/program.js";
 import { withThe } from "../../runtime/withThe.js";
+import { Backing } from "./Backing.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./countries.css";
 
@@ -77,7 +78,7 @@ export function CountriesCard({ world, player, when, said, pick, onPick, onTree,
 }
 
 function CountryCard({ country, world, player, when, said, onPick, onTree, looks }) {
-  const { date } = when, now = programmeOf(world, country, date), given = countriesOf(world).given.filter((one) => one.country === country && !one.till), deals = dealsOf(world, country, date), asks = asksOf(world).filter((one) => one.country === country), had = new Set(given.map((one) => one.name)), can = ageTechs(world).filter((one) => one.status === "found" && !had.has(one.name)), [name, setName] = useState(""), next = now.next;
+  const { date } = when, now = programmeOf(world, country, date), given = countriesOf(world).given.filter((one) => one.country === country && !one.till), deals = dealsOf(world, country, date), asks = asksOf(world).filter((one) => one.country === country), had = new Set(given.map((one) => one.name)), can = ageTechs(world).filter((one) => one.side === "space" && one.status === "found" && !had.has(one.name)), [name, setName] = useState(""), next = now.next;
   return <>
     <article>
       <button type="button" className="oh-win-quiet" onClick={() => onPick("")}>‹ All the countries</button>
@@ -91,6 +92,7 @@ function CountryCard({ country, world, player, when, said, onPick, onTree, looks
       <small>What it has from you</small>
       {deals.map((one) => <div className="oh-space-line" key={one.id}><span>{KINDS[one.kind].label}<br /><b>{one.free ? "For nothing" : `${moneySaid(KINDS[one.kind].month)} a month`}</b></span><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withDealEnded(was, one.id, when))}>Stop</button></div>)}
     </article>}
+    {!looks && <article><small>Backing you</small><Backing {...{ world, country, player, when, said }} /></article>}
     {!looks && <article>
       <small>Your technology</small>
       {given.map((one) => <div className="oh-space-line" key={one.name}><button type="button" className="oh-link" onClick={() => onTree(one.name)}>{one.name}</button><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withoutGiven(was, country, one.name, when))}>Stop helping them</button></div>)}
@@ -105,12 +107,13 @@ function CountryCard({ country, world, player, when, said, onPick, onTree, looks
 }
 
 // On a technology's own card: who has it from him, and one more to give it to.
-export function GiveTech({ name, world, when, said, onOthers }) {
-  const { given } = countriesOf(world), who = given.filter((one) => one.name === name && !one.till).map((one) => one.country), rows = useMemo(() => programmesOn(world, when.date).map((one) => one.country).sort((a, b) => a.localeCompare(b)), [world, when.date]), [country, setCountry] = useState("");
+// (`countries`: whom to choose from, for what is of the Earth, which takes nobody further in space.)
+export function GiveTech({ name, world, when, said, onOthers = null, countries = null }) {
+  const { given } = countriesOf(world), who = given.filter((one) => one.name === name && !one.till).map((one) => one.country), rows = useMemo(() => countries || programmesOn(world, when.date).map((one) => one.country).sort((a, b) => a.localeCompare(b)), [countries, world, when.date]), [country, setCountry] = useState("");
   return <article>
     <small>Give it to a country</small>
-    {who.map((one) => <button type="button" className="oh-win-row" key={one} onClick={() => onOthers(one)}><span data-no-translate="">{one}</span><em>Has it from you</em></button>)}
-    <p>It goes a step further in space within the year, lives better by it, and comes to need you.</p>
+    {who.map((one) => <button type="button" className="oh-win-row" key={one} disabled={!onOthers} onClick={() => onOthers(one)}><span data-no-translate="">{one}</span><em>Has it from you</em></button>)}
+    {countries ? <p>It lives better by it, and comes to need you.</p> : <p>It goes a step further in space within the year, lives better by it, and comes to need you.</p>}
     <label className="oh-space-line"><span>Country</span><select value={country} onChange={(event) => setCountry(event.target.value)}><option value="">Choose one</option>{rows.filter((one) => !who.includes(one)).map((one) => <option key={one} value={one}>{one}</option>)}</select></label>
     {country && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withGiven(was, country, name, when), () => setCountry(""))}>Give it to <span data-no-translate="">{withThe(country)}</span></button>}
   </article>;

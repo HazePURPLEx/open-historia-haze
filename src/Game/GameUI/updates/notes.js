@@ -122,12 +122,25 @@ const NEW_UPDATES = [
         theme: "spaceAge",
         scene: "tree",
         title: "Space research",
-        lead: "Space has a tree of its own: 65 technologies, from your first rocket to doors across the galaxy. No other country is anywhere near you.",
+        lead: "Space has a tree of its own: 85 technologies, from your first rocket to doors across the galaxy, and it never comes to an end.",
         sections: [
           { heading: "Pick where you're going", icon: "map", items: ["Open Space and press Research. Press the one you want, and everything it needs first is taken up by itself.", "The way to it lights up in gold, with the day you'll have it."] },
           { heading: "As fast as you are", icon: "star", items: ["Your mind, your powers, your AIs and your best laboratory all speed it up.", "One choice sets what you spend on all of it. If you can't pay for a day it waits: nothing is lost and nothing is owed."] },
+          { heading: "Better goods", icon: "gear", items: ["Some finds open the next stage of what your worlds live on: titanium after steel, fusion fuel after rocket fuel. Each says so on its card.", "Twenty more are under Places and people. Titan's seas and a dead star want somebody of yours there first."] },
         ],
         button: "Open the way",
+      },
+      {
+        theme: "spaceAge",
+        scene: "earth",
+        title: "New on Earth",
+        lead: "Thirty things to find without leaving the ground, in medicine, energy, machines, food and land, and materials.",
+        sections: [
+          { heading: "On the Science screen", icon: "gear", items: ["Open Science and press New on Earth. All five lines can work at once, beside everything you have in space.", "Each one moves something you already have, from how fast you heal to what your homes bring in."] },
+          { heading: "Stay the age you are", icon: "heart", items: ["Find No More Ageing and you can stop growing older, and give the same to people you know.", "It is only for people who are 21 or older by what is written on their card."] },
+          { heading: "Give it away", icon: "star", items: ["Give a country anything you've found. It lives better by it, and comes to need you."] },
+        ],
+        button: "Get to work",
       },
       {
         theme: "spaceAge",
@@ -137,7 +150,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "Nine orders", icon: "gear", items: ["Find the Orbital Dock, then open Space and press Fleets.", "Go somewhere, trade, carry settlers, make a world green, fight, guard, stand over a country, bring help, or come home."] },
           { heading: "Over the Earth", icon: "swords", items: ["Cruisers count in a war, and when you demand something of a country.", "Freighters land with doctors and food. Power from the Sun and metal from the asteroids make countries need you."] },
-          { heading: "Faster every time", icon: "star", items: ["Find a better engine and every ship has it at its next port. More trips are more money."] },
+          { heading: "Between the stars", icon: "star", items: ["Open a route on a star's card, and what it has to spare goes to another every month.", "Pirates may take a load, never a ship. A Cruiser at the far end keeps a road safe.", "Find a better engine and every ship has it at its next port."] },
         ],
         button: "Launch",
       },
@@ -148,7 +161,7 @@ const NEW_UPDATES = [
         lead: "Go to any world a ship of yours can reach, or live aboard your flagship, with whoever you like.",
         sections: [
           { heading: "Go yourself", icon: "heart", items: ["Open Space, go to a world and press Go there yourself. Choose who comes and how long you stay.", "Your plans, dates and calls go on up there, and nobody on Earth can arrest you."] },
-          { heading: "Something every month", icon: "book", items: ["Your colonies write home, post on Rostra, and now and then leave something for you to decide.", "The biggest thing in a skip comes first, with a picture. Press it and you are there."] },
+          { heading: "Something every month", icon: "book", items: ["Your colonies write home, post on Rostra, and now and then leave something for you to decide.", "About once a year there's a surprise: a storm, a failed harvest, or a find two colonies both want. You hear of a storm a month before.", "The biggest thing in a skip comes first, with a picture. Press it and you are there."] },
           { heading: "The other countries", icon: "flag", items: ["They go up too, on the days they really did, and you see their bases on the map. Give one a technology of yours and it comes to need you."] },
         ],
         button: "Pack a bag",
@@ -370,6 +383,21 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // docs/integration/bugs-outside-space/ (group 4)
+  {
+    id: "2026-12-said-plainly",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Said plainly",
+      items: [
+        "When the AI gives an answer the game can't use, it says so in plain words, and that nothing was changed.",
+        "The skip buttons say which vote stops a longer skip.",
+        "What your research costs is in what goes out each year.",
+        "A buyer's offer on Deals takes you to where you can say yes.",
+      ],
+    }],
+  },
   // docs/integration/bugs-outside-space/
   {
     id: "2026-12-better-first-week",
@@ -488,8 +516,13 @@ const NEW_UPDATES = [
         "Everybody has one of the new heads now, women and men: you, the people you know, everybody in your scenes, and the portraits. The same name always has the same face, and it goes by their country, their age and what you chose on their card. The older faces are gone. Anybody you saved with one opens with the new head nearest to it.",
         "Heads, arms and hands have the size they have on real people, short or tall, and people stand straighter with their arms at their sides.",
         "Hands have clean fingertips and nails and longer fingers, and hang loosely when they rest.",
+        "Dresses and tops with thin straps lie on her, at the neckline and over the shoulders, whatever her height and shape.",
+        "Half-up hair falls softly in front of the shoulder.",
         "In the scene editor, Face has a button of its own beside Body: the heads at the top, then mixing, then the eyes, brows, nose, mouth, cheeks and jaw, all on one page. Press somebody's head and Change the face takes you there too.",
         "The first whole heads for a man: Callum, 35, Marcus, 30, Arjun, 40, Mateo, 28, Kenji, 30, and Walter, in his sixties, with a short grey beard. They are in the look editor, under Face.",
+        "Men can have a beard on every whole head: stubble, a short one or a full one, with the Beard slider under Hair and skin or from Body and looks. It has the colour of their hair and goes along when they talk and smile. Walter keeps his own.",
+        "Necklaces lie round the neck again, and a cross or a locket hangs over the top instead of going under it.",
+        "The small pictures of hair, clothes, hats and jewellery in the scene editor show the new heads and bodies.",
         "Twenty-five more for a woman. Astrid, Clara, Daria, Emma, Freya, Hanna, Jade, Nora, Sienna and Vera are white, and so are Rowan, with ginger brows and freckles, and Vivian, in her fifties.",
         "Mina, Mali and Naomi are East or South-East Asian, Anika and Leila South Asian, Dalia and Yasmin Middle Eastern, Miriam Jewish, Elena and Camila Latina, and Imani, Nia and Estelle Black. Naomi and Estelle are about 50.",
         "All of them have a shaved head and wear every hairstyle.",

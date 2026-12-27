@@ -4,12 +4,15 @@ import React, { useEffect, useRef } from "react";
 import { AGE_ENGINES } from "../../../runtime/space/orbits.js";
 import { coloniesOf } from "../../../runtime/space/age/colony.js";
 import { shipsSaid } from "../../../runtime/space/age/fleets.js";
+import { starPost } from "../../../runtime/space/age/governed.js";
 import { barsOf } from "../../../runtime/space/age/green.js";
 import { roadOn } from "../../../runtime/space/age/roads.js";
 import { gateOpen, goodKnown, hisStar, seenOn } from "../../../runtime/space/age/starMap.js";
 import { KINDS, starNamed, worldsRound } from "../../../runtime/space/age/stars.js";
 import { peopleSaid } from "../colonySaid.js";
+import { Governor, whoGoes } from "../Governor.jsx";
 import { Lines } from "../Lines.jsx";
+import { PirateBase, Roads } from "../Roads.jsx";
 import { daySaid, farSaid } from "../spaceView.js";
 import { Gate } from "./Gate.jsx";
 import { GoodFor, NotKnown } from "./GoodFor.jsx";
@@ -22,6 +25,7 @@ export const StarCard = (shared) => (starNamed(shared.at.star) ? <Star key={shar
 function Star({ world, player, when, said, at, go, onTree }) {
   const { star } = at, { date } = when, one = starNamed(star), worlds = worldsRound(star), seen = seenOn(world, star, date), good = goodKnown(world, star, date), his = hisStar(world, star, date), road = roadOn(world, "earth", worlds[0].key, date);
   return <>
+    <PirateBase {...{ world, player, when, said, at, go, onTree }} />
     <article>
       <p className="oh-space-says">{capital(one.kind)}, {farSaid(star)} away.</p>
       {one.wonder && <p>{one.wonder}</p>}
@@ -36,7 +40,9 @@ function Star({ world, player, when, said, at, go, onTree }) {
       {!good && (worlds.length === 1 ? <NotKnown one onTree={onTree} /> : <NotKnown onTree={onTree} />)}
       {worlds.map((it) => <World key={it.key} it={it} good={good} {...{ world, date, go }} />)}
     </article>
+    <Governor world={world} post={starPost(star)} when={when} said={said} onUp={(post) => go(whoGoes(post))} />
     <Lines world={world} date={date} at={star} />
+    <Roads {...{ world, player, when, said, at, go, onTree }} />
     <Gate star={star} world={world} player={player} when={when} said={said} onTree={onTree} />
   </>;
 }

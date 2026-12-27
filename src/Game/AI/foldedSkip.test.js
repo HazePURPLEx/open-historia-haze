@@ -387,7 +387,9 @@ test("every skip is folded, with Save AI requests on or off, decided once", () =
   assert.equal(/state\.requests\?\.saving/.test(body), false, "whether requests are being saved no longer decides what a skip asks");
   assert.match(body, /if \(state\.folded && !state\.foldedPrep\) state\.foldedPrep = await prepareFoldedSkip\(/);
   // The same contract on every folded skip of a game where it fits (a provider caches the function with the prompt).
-  assert.match(body, /wanted: \{ board: true, agentReports: dueAgentJobs\.length > 0, history: true \},/);
+  // (Of a life, the board only where there is one or an Action may open one.)
+  assert.match(body, /const idleBoard = Boolean\(state\.life && segmentVariables\.lifeCalm && !segmentVariables\.lifeOrders\) && boardIsEmpty\(segmentVariables\.projectsSummary\);/);
+  assert.match(body, /wanted: \{ board: !idleBoard, agentReports: dueAgentJobs\.length > 0, history: true \},/);
   assert.match(body, /toolTransform: \(tool\) => foldJumpTool\(tool, riders\)/);
   assert.match(body, /if \(state\.folded && agentJobs\.length && segmentGeneration\?\.source !== "fallback"\) state\.foldedAgentAnswer = payload\[AGENT_REPORTS_FIELD\];/, "reports are read only where agents were due");
   assert.match(body, /const dueAgentJobs = state\.folded && isFinalSegment \?/, "the agents report once, with the last segment");
