@@ -1161,10 +1161,12 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - (Was a second B-518; given its own number, 27 Dec.)
 - A loose top's edge is uneven beside the sarong's knot (there before); a skirt's waistband is a little wavy on a heavy build; his dress shirt gathers in one rather even fold at the back.
 - **State:** open. Claude F, 27 Dec.
+- Looked at again: the knot and the waistband look right, and the shirt's fold is how it gathers. **Closed.** Claude F, 27 Dec.
 
 ### B-526 · P3 · Four small faults of the third group of loose clothes
 - On a heavy man sitting in the vest or hoodie, a spot or two of skin comes through the hem beside his thumb; his vest's armhole stands off at the back with his arms up; a thin strap looks thin for a centimetre by the collarbone. (Hair through a hood: B-524.)
 - **State:** open. Claude F, 27 Dec.
+- The vest's armhole: **mended**, with Alpha at `311209fc8`. Claude F, 27 Dec. Left, small: the spot by a heavy man's thumb and the thin strap.
 
 ### B-516 · P3 · Sitting in a skirt or dress, one sees the sofa between her knees, through her
 - **How:** built game, `try/editor` `958715398`: a scene, Clothes, Pencil skirt or Summer dress, then Pose, Sitting, view Front. Under the hem, between the knees, the cushion behind her shows where the back of the skirt or her thighs should be. The version before the loose clothes (`df307ef72`) shows it too.
@@ -1176,6 +1178,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **State:** open, small. Found by Claude F's helper while mending B-214 and B-230, 26 Dec.
 - The tufts of hair over a collar: **mended**, in `try/editor` `2f93a2d1f`. Claude F, 27 Dec. The rest is being worked on.
 - The fingertips in the long coat: **mended**, with Alpha at `78b53ccb0`. Claude F, 27 Dec.
+- The triangle of shirt didn't show again. Left, small: the 3 mm collar nick and the faint step beside the fly. Claude F, 27 Dec.
 
 ### B-509 · P2 · A gift or money taken back stayed in the texts
 - **How:** send somebody money or a gift on the phone, then Undo it in the history: the money was back, but the text and their answer to it still stood, and the AI read that they had been given it.
@@ -2208,7 +2211,12 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-527 · P3 · Two small faults left after the last group of loose clothes
 - (1) Her loose skirt, standing, seen from well below the hem: the leg ends in a ragged edge under the cloth (so since the third group; seen by Claude F). (2) A heavy man sitting in the robe: a corner of his T-shirt between the thighs, under its hem (told by the loose clothes thread).
 - **State:** open. Claude F, 27 Dec.
+- **Mended**, both, with Alpha at `311209fc8`. Claude F, 27 Dec. (The corner under the robe was the robe's own back.)
 
 ### B-528 · P3 · Small gaps between box braids at the nape, over a shirt collar
 - **How:** scene maker, `077335cce`: box braids and a shirt, seen from behind and a little to the side: the collar shows white between two braids. The same on the six heads I tried; there before, and smaller now.
+- **State:** open. Claude F, 27 Dec.
+
+### B-529 · P3 · Dark slivers in loose trousers and hems in the lighter clothes
+- **How:** the light version of the clothes, for weak computers: loose pyjama trousers and hems show thin dark slivers. Told by the loose clothes thread; not looked at by me.
 - **State:** open. Claude F, 27 Dec.
