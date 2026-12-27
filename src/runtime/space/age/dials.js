@@ -47,6 +47,12 @@ export const EARTH_DIALS = Object.freeze({
   launchSaves: 0.25,
   // How far from the equator, in degrees, nothing is saved any more: as far as northern Norway.
   savesNothingFrom: 69.3,
+  // His port, where Freighters land what they bring. What it costs him, wherever he puts it, and each time he moves it; and how many days a fleet
+  // stands there between two journeys (four at the Earth without one).
+  port: 1e7, portDays: 1,
+  // What the country it is in gets out of it, at most: how much it comes to need him (of a grip of 100), and how much better its trade is. And how
+  // many Freighters bring half of that.
+  portNeed: 14, portTrade: 12, portHalf: 5,
 });
 
 // --- The lines between the worlds (lines.js) -------------------------------------------------------------------------------------------------------------
@@ -172,13 +178,17 @@ export const PEOPLE_DIALS = Object.freeze({
 export const FACTION_DIALS = Object.freeze({
   // How many there are.
   most: 12, // at once, those who have left him among them
-  mostOf: Object.freeze({ company: 3, countries: 3, city: 4, stars: 4 }), // of each kind
+  mostOf: Object.freeze({ company: 3, countries: 3, city: 4, stars: 4, governor: 2 }), // of each kind
   apart: 730, // days at least from one to the next, so that they come one after another
   // What brings each about.
   company: Object.freeze({ after: 365, settled: 1095 }), // days his rockets have carried for others; and, for a second and a third, days he has had somebody living at another place
   countries: Object.freeze({ step: 5, together: 4 }), // how far a country's own programme has come (5: a base on the Moon), and how many countries go together in one
   city: Object.freeze({ hungry: 12 }), // months a town has gone hungry till it speaks for itself; a city does so anyway
   stars: Object.freeze({ after: 21915, together: 8, near: 12000 }), // days since the first people came there (sixty years); how many regions go together in one; and how near they are for that, in light years
+  // A governor of a sector who hears nothing from him: after so many days they lose `loses` of their loyalty a month. Below `below` those they govern stand behind them, at `start`,
+  // think of him by `leads` for each point of loyalty over 50 or under it, and can say they will go after `never` days. With loyalty and mood at `ends` again they are a faction no more.
+  // `thanks`: loyalty for anything they have of him; `pay` and `every`: a present costs so many months of their pay, and he can give one again after so many days.
+  governor: Object.freeze({ quiet: 2922, loses: 1, below: 25, start: 40, leads: 0.6, never: 730, ends: 55, thanks: 15, pay: 12, every: 365 }),
   // How the mood moves.
   start: 60, step: 1, // what it is at first; how far it goes in a month towards what they think of him
   thinks: 55, // what they think of him with nothing for him or against him

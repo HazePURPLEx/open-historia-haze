@@ -52,7 +52,8 @@ export const onNet = () => getMapSettingValue(MAP_SETTING_KEYS.mapMode, "politic
 export const offNet = () => { if (onNet()) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); };
 
 // To the Net, from what is told of it (GameUI/whatChanged.jsx).
-export const goToNet = () => { shutSpace(); setMapSettingValue(MAP_SETTING_KEYS.mapMode, "net"); };
+// `country`: the one to open there.
+export const goToNet = (country = "") => { shutSpace(); setMapSettingValue(MAP_SETTING_KEYS.mapMode, "net"); if (country) { sought = { net: country }; for (const asker of [...askers]) asker(); } };
 
 // Between this map and space (Space/SpaceMap.jsx): `flatSpot` is what is in the middle of it, { lng, lat }, and `landOnFlat` brings him down over a place, as
 // near as he was to the globe (`radius`, in the window's pixels). Both do nothing where this map isn't the one behind it.

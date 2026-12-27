@@ -10,8 +10,10 @@ import { colonyBy, growthOf, moneyOf, withColony, withDistrict, withKind, withSe
 import { FACTION_DIALS as DIAL } from "./dials.js";
 import { flowOf, flowsAt, storeAt } from "./economy.js";
 import { answersOf, factionBy, factionsOf, giftFor, factionAt, headsFor, nextWish, leftWith, monthOfFaction, WANTS, winBack, withGift, withWonBack } from "./factions.js";
-import { governorAt, withPost } from "./governed.js";
-import { withGovernor } from "./governors.js";
+import { starsIn } from "./farStars.js";
+import { governorAt, holderOfPost, postOf, withPost } from "./governed.js";
+import { feelsForgotten, presentFor, withGovernor, withPresent } from "./governors.js";
+import { worldsRound } from "./stars.js";
 import { regionBrings, regionsOf } from "./galaxy.js";
 import { sheetOf } from "./galaxyAdvisor.js";
 import { monthOfAge } from "./money.js";
@@ -143,4 +145,30 @@ test("Undo takes every press back whole, his money with it", () => {
     const next = press(before); assert.ok(!next.problem, next.problem); const undone = undoRecordChange(withRecordChange(before, next.world, { id: "c1", source: "player", date: DAY, player: HIM }), "c1");
     assert.equal(undone.blocked, ""); assert.deepEqual(json(undone.world.hisSpace), json(before.hisSpace)); assert.equal(fortuneOf(undone.world, HIM), fortuneOf(before, HIM));
   }
+});
+
+// --- Whoever governs a sector and is forgotten ---------------------------------------------------------------------------------------------------
+const YEAR1 = "2030-01-01";
+// Region 12 begun long ago, a colony of his round a star of it, a colony on Mars, and somebody who governs the region.
+const sector = (more = {}, { since = YEAR1 } = {}) => {
+  const place = `${starsIn(12)[0].key}`, far = withColony(game(), { name: "Farreach", place: worldsRound(place)[0].key, people: 20000 }, since), home = withColony(far.world, { name: "Ares", place: "mars", people: 20000 }, since);
+  return { far: far.id, home: home.id, world: withPost(withAge(home.world, () => ({ regions: { 12: { begun: since, at: 0 } }, galaxy: { grown: 12e6, pace: 14, wait: 6802775, to: 0, brings: 0 }, goods: { [starsIn(12)[0].key]: { people: 1e9, building: 1e9, ships: 1e9 } } })), "r12", () => ({ run: "local:somebody", who: { name: "Ada Vane", good: "people", keen: false, born: "2015-01-01" }, since, loyal: 60, ...more })) };
+};
+test("the governor of a sector he forgets: less loyal after eight years, then with those they govern a faction, said a year before they go, and never with the Sun's own worlds", () => {
+  const { world, far, home } = sector(), told1 = [], end = lives(world, YEAR1, "2062-01-01", "no", (now, at, all) => told1.push(...all.filter(({ id, what }) => factionBy(now, id)?.kind === "governor" || what === "left"))), on = (what) => told1.find((row) => row.what === what)?.on, now = factionsOf(end).find(({ kind }) => kind === "governor");
+  assert.ok(now && now.left, JSON.stringify(factionsOf(end))); assert.deepEqual([...now.of].sort(), [far, "r12"].sort()); assert.ok(!leftWith(end, home)); assert.ok(leftWith(end, far) && leftWith(end, "r12"));
+  assert.ok(diffGameDays(YEAR1, on("faction")) > DIAL.governor.quiet); assert.ok(on("faction") < on("warned") && on("warned") < on("left")); assert.ok(diffGameDays(on("warned"), on("left")) >= 366); assert.match(told1.find(({ what }) => what === "faction").says, /^The followers of Ada Vane: they govern the /);
+  const when = { date: "2062-01-01" }, back = withWonBack(end, HIM, now.id, when); if (!back.problem) assert.ok(holderOfPost(back.world, "r12").loyal >= DIAL.governor.thanks);
+});
+test("a present now and then, or a yes, and it never comes to that; and what they have of him makes them content again", () => {
+  const { world } = sector(); assert.ok(!feelsForgotten(world, "r12", "2037-12-01")); assert.ok(feelsForgotten(world, "r12", "2038-01-02"));
+  let next = world, at = YEAR1; while (at < "2060-01-01") { const day = addGameDays(at, 7 * 365); next = settleSpace(next, HIM, at, day).world; at = day; const gave = withPresent(next, HIM, "r12", { date: at }); assert.ok(!gave.problem, gave.problem); assert.ok(withPresent(gave.world, HIM, "r12", { date: at }).problem); next = gave.world; }
+  assert.ok(!factionsOf(next).some(({ kind }) => kind === "governor")); assert.ok(holderOfPost(next, "r12").loyal >= 80);
+  const cross = withAge(sector({ loyal: 20 }).world, () => ({ factions: [{ id: "faction-1", kind: "governor", post: "r12", name: "Ada Vane", since: "2029-06-20", of: ["r12"], mood: 40 }] })), day = { date: "2030-02-01" }, liked = withGift(cross, HIM, "faction-1", day).world; assert.equal(giftFor(cross, one(cross), day.date).costs, presentFor(cross, "r12", day.date).costs); assert.ok(withPresent(liked, HIM, "r12", day).problem); assert.equal(postOf(liked, "r12").loyal, 20 + DIAL.governor.thanks); assert.equal(postOf(liked, "r12").seen, day.date);
+  assert.ok(headsFor(liked, one(liked), day.date) > headsFor(cross, one(cross), day.date)); const calm = settleSpace(withPost(liked, "r12", () => ({ loyal: 80 })), HIM, day.date, "2032-02-01").world; assert.equal(factionsOf(calm).filter(({ kind }) => kind === "governor").length, 0);
+  const other = withPost(cross, "r12", () => ({ run: "robots", who: null, loyal: null })); assert.ok(headsFor(other, one(other), day.date) > headsFor(cross, one(cross), day.date), "an AI has nothing against him");
+});
+test("a forgotten governor in one skip, by the month and by the day is the very same record", () => {
+  const { world } = sector({ loyal: 26, since: "2020-01-01" }), end = "2031-06-01", once = run(world, YEAR1, end); assert.ok(factionsOf(once).some(({ kind }) => kind === "governor"));
+  for (const step of [30, 1]) assert.deepEqual(json(run(world, YEAR1, end, step).hisSpace), json(once.hisSpace));
 });

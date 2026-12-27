@@ -34,12 +34,13 @@ const TO_COME = [
   ["countries", "Groups of countries", "Once two countries have a base on the Moon."],
   ["city", "The people of your cities", `Once ${STAGES.find(({ key }) => key === "city").people.toLocaleString("en-GB")} people live in one, or a town has gone hungry for a year.`],
   ["stars", "People born round other stars", `${Math.round(FACTION_DIALS.stars.after / 365.25)} years after the first of them came there. None of them has ever seen the Earth.`],
+  ["governor", "Those behind a governor", `Once somebody who governs a region of the galaxy has heard nothing from you for ${Math.round(FACTION_DIALS.governor.quiet / 365.25)} years, and has had enough.`],
 ];
 
 // What they ask for, with its three answers, and what each does. (On the solar system's card as well: Choices.jsx.)
 export function FactionAsk({ one, world, said, date, answer }) {
   const go = one.wants === "go", how = answersOf(world, one, one.wants, date), { goods, cut } = WANTS[one.kind][one.wants], money = ({ costs, gets }) => (costs ? moneySaid(costs) : gets ? `You get ${moneySaid(gets)}` : "");
-  const names = go ? { give: one.kind === "city" || one.kind === "stars" ? "Let them rule themselves" : "Let them go their own way with you", trade: "Pay them to stay", no: "Say no" } : { give: goods ? "Send it to them" : "Give it to them", trade: goods ? "Sell it to them" : cut || how.trade.gets ? "Trade it" : "Let them build it", no: "Refuse" };
+  const names = go ? { give: ["city", "stars", "governor"].includes(one.kind) ? "Let them rule themselves" : "Let them go their own way with you", trade: "Pay them to stay", no: "Say no" } : { give: goods ? "Send it to them" : "Give it to them", trade: goods ? "Sell it to them" : cut || how.trade.gets ? "Trade it" : "Let them build it", no: "Refuse" };
   return <>
     {go && one.goes && <p>They go on <b data-no-translate="">{daySaid(one.goes)}</b> with what is theirs, unless you win them round.</p>}
     {["give", "trade", "no"].map((key) => <button type="button" className="oh-faction-answer" key={key} disabled={said.busy} onClick={() => answer(key)}><b>{names[key]}</b><em>{money(how[key])}</em><span>{how[key].does}.</span></button>)}
@@ -103,6 +104,7 @@ function FactionCard({ one, world, player, when, said, onPick, go }) {
       <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || Boolean(gift.from)} onClick={() => void said.write((was) => withGift(was, player, one.id, when))}>Send them a present, {moneySaid(gift.costs)}</button>
       <p className="oh-space-under">{gift.from ? `They can have another from ${daySaid(gift.from)}.` : "They like you better at once. Once a year."}</p>
       {one.kind !== "countries" && <p>Go and see them, and they remember it for five years.</p>}
+      {one.kind === "governor" && <p>Whatever they have of you, their governor has as well. Another governor, one who stands by you, calms them too.</p>}
       {(one.kind === "city" || one.kind === "stars") && !one.has.includes("lead") && <p>They like it when one of their own governs them, or somebody you know, and not an AI.</p>}
     </article>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}

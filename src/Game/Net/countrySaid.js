@@ -1,7 +1,7 @@
 /*! Open Historia — what a country's card on the Net says © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Read from the very sums a press then goes by (runtime/net/program.js), so what a button says is what it does. Pure.
 import { BUSY, SYSTEMS, USES } from "../../runtime/net/numbers.js";
-import { daysFor, defenceOf, leadsIt, netOn, noticeFor, serversOf, siphonsAdd } from "../../runtime/net/program.js";
+import { daysFor, defenceOf, leadsIt, netOn, noticeFor, seesFromAbove, serversOf, siphonsAdd } from "../../runtime/net/program.js";
 import { netView } from "../../runtime/net/view.js";
 import { intelligenceBand } from "../AI/standingContext.js";
 
@@ -23,9 +23,10 @@ export const caughtSaid = (world, date) => {
   return [...netView(world, date).countries].map(([country, there]) => caughtIn(now, country, there)).filter(Boolean).sort((a, b) => Boolean(a.how) - Boolean(b.how) || (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
 };
 
-// { caught, leads, defences, notice, allHis, days, rows: [{ system, his, use, coming: null or { done, share }, at, adds }], one, rest, whole }
+// { caught, leads, defences, notice, allHis, days, above, would, rows: [{ system, his, use, coming: null or { done, share }, at, adds }], one, rest, whole }
 //   leads  he leads it, so it never catches him
 //   days   to break into one of its systems, or into several at once; null with none of his AIs on the Net
+//   above  a satellite of his is up, and halves them; `would`, the days they would be with one, null where they are that already
 //   one    what the next system alone takes, and `rest` all he hasn't got there: { systems, servers, notice, missing }, `missing` the servers he is short of
 //   use    what one that is his is put to, "" for nothing; `at`, the names it is pointed at, and `adds`, the Notice each other use of it would add: { control, siphon, chaos }, a siphon's by the month
 //   whole  the same for all six at once, null for a use all of them are put to already; and null altogether till all six are his
@@ -37,5 +38,6 @@ export const countrySaid = (world, date, { country, neighbours = [], player = ""
   const allHis = rows.every((row) => row.his);
   const left = rows.filter((row) => !row.his && !row.coming).map((row) => row.system);
   const into = (systems) => { const servers = systems.length * BUSY.coming; return { systems, servers, notice: whole(noticeFor(now, country, "breakIn", systems.length)), missing: Math.max(0, servers - free) }; };
-  return { caught: caughtIn(now, country, there), leads: leadsIt(now, player, country), defences: DEFENCES[intelligenceBand(defenceOf(now, country))], notice: Math.floor(there.notice), allHis, days: daysFor(now, country, neighbours), rows: rows.map((row) => (row.his ? { ...row, at: there.at[row.system] || [], adds: adds([row.system]) } : row)), whole: allHis ? adds(SYSTEMS) : null, one: into(left.slice(0, 1)), rest: into(left) };
+  const above = seesFromAbove(now), days = daysFor(now, country, neighbours);
+  return { caught: caughtIn(now, country, there), leads: leadsIt(now, player, country), defences: DEFENCES[intelligenceBand(defenceOf(now, country))], notice: Math.floor(there.notice), allHis, days, above, would: above || days === null ? null : daysFor(now, country, neighbours, true), rows: rows.map((row) => (row.his ? { ...row, at: there.at[row.system] || [], adds: adds([row.system]) } : row)), whole: allHis ? adds(SYSTEMS) : null, one: into(left.slice(0, 1)), rest: into(left) };
 };

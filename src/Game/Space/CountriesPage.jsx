@@ -10,7 +10,7 @@ import { ageTechs } from "../../runtime/space/age/tree.js";
 import { baseOn, normalizeSpace } from "../../runtime/space/atWork.js";
 import { knows } from "../../runtime/space/program.js";
 import { withThe } from "../../runtime/withThe.js";
-import { Backing } from "./Backing.jsx";
+import { Backers, Backing } from "./Backing.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./countries.css";
 
@@ -63,6 +63,7 @@ export function CountriesCard({ world, player, when, said, pick, onPick, onTree,
       <p className="oh-space-says">How far each has come by itself. None of them goes a step you couldn&apos;t take yourself.</p>
       <p>Give one a technology of yours and it goes a step further within the year.</p>
     </article>
+    <Backers {...{ world, player, date, onPick }} />
     <article>
       <small>What they ask you for</small>
       {asks.map((one) => <Ask key={one.id} {...{ one, world, player, said, when, onPick }} />)}
