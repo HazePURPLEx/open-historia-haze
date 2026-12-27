@@ -2,35 +2,37 @@
 
 Built on Claude E's join `086f6ee41`. Before is that version.
 
-![Before and now, usual and heavy](long-hair-shoulder.webp)
+![Before and now, close up at her left shoulder](long-hair-shoulder.webp)
+
+**After Claude F's check:** only "Shoulder length", "Long and straight", "Long, straight fringe" and "Very long" are laid the new way. Close up, waves looked cut across and torn at the bend, which my pictures were too far off to show. Every other style is laid as at `086f6ee41`.
 
 ## What was found
 
 - The step was there before the last hair change (`dedb24107` has the same one, on a usual and a heavy body). That change didn't make it worse.
 - Cause: hair in the way of the shoulder was moved out within 5 cm of its length, so all its waves were pushed together there into a corner. It was also still lit as it hung before, so the corner showed as a pale line.
-- No new hair was needed, only better laying. The ledge in "Shoulder length" on a wide collar was the same fault.
+- For straight hair better laying is enough. Waves turn just where they meet the shoulder, and evening them out there tears them: they would need new hair. The ledge in "Shoulder length" on a wide collar was the same fault.
 
 ## What changed
 
 - The way each lock takes from her chin to her chest is evened out (`rounder`, drape.js), and hair that has to go far out starts higher up (`sooner`). Only beside her neck and in front of it.
 - Laid hair is lit the way it lies (`turned`).
-- As before: hair down her back, plaits of every kind, and hair over a hood or a roll neck, except for its light.
+- As before: every other style, hair down her back, and the shape over a hood or a roll neck. Which four styles: `ROUNDED`, people.js.
 - `people.js` belongs to the clothes thread. Three small places in it changed: what `#toLay` passes on, what `#laid` takes back, and the lying-down hair (`#onPillow`), which now reads the light from the laid hair.
 
 ## Checked
 
-- 13 long styles, old beside new. The final setting: from the front, side and back, on our own head and on Hazel, head straight and turned, usual and heavy, in a T-shirt, shirt and blouse. A thin body and lying down were looked at with the setting just before it, which rounds a little less; a dress with straps and the hoodie earlier still.
-- Hair inside her or her clothes, ten cases on the final setting: none in nine. In the tenth (long loose waves, heavy, T-shirt) it is under 0.05% of the points, the worst 17 mm deep. "Shoulder length" over a T-shirt went from 13% to none.
-- 516 near tests pass on the final setting. The 35 head-shape tests and the soak test (nothing grows after 10 people) passed just before the last change, which was one number in `drape.js`. The full suite was not run, nor Firefox.
+- Close up at the shoulder, old beside new: ten long styles from the front and from 35 degrees, usual and heavy. The new way helped four. "Long, curtain fringe", "Tousled bob" and "Soft fringe" were worse with it, and "Sleek, middle parting", "Wild loose waves" and "Natural curls" no better. The four were looked at from both sides, in a T-shirt, shirt and blouse, and on a heavy body; all but "Long, straight fringe" also on Hazel, thin, with her head turned.
+- Nine other styles (both loose waves, half up, curtain fringe, tousled bob, middle parting, box braids, wild loose waves, curls), on a usual and a heavy body in a T-shirt, are laid the same as at `086f6ee41`, number for number. The rest go the same way through the code but were not measured.
+- Hair inside her or her clothes, seven cases of "Shoulder length" and "Long and straight": none. "Shoulder length" over a T-shirt had 13% before.
+- 516 near tests pass. The 35 head-shape tests and the soak test passed before the last changes, which touch only how hair is laid. The full suite was not run, nor Firefox.
 - New tests in `drape.test.js`: a lock turns over the shoulder in a bend and stays out of it, and laid hair faces the way it lies.
 
 ## Weak
 
-- Waves are better, not perfect: "Long loose waves" and "Loose waves" still have a small notch at her left shoulder, most on a heavy body. Three stronger settings did not take it away. The waves were grown to turn just there, so getting rid of it wholly would take new hair for those two.
-- With half-up hair a small piece of her neck shows from the side, behind the front lock.
+- The step in the wavy styles and half-up hair is still there, as it was.
 - With her head turned far (50 degrees) the hair on that shoulder still folds sharply, as before.
-- Laying takes 5 to 40% longer (20 to 75 ms here), in the worker beside the page.
+- Laying those four styles takes 5 to 40% longer (20 to 75 ms here), in the worker beside the page.
 
 ## Notice line
 
-"Long hair falls more softly over the shoulder, instead of bending in a hard step."
+"Straight and shoulder-length hair falls softly over the shoulder, instead of bending in a hard step."

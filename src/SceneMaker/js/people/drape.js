@@ -14,8 +14,8 @@ export function drape(...all) { const work = draping(...all); let r = work.next(
 export function* draping(hair, surfaces, top, lies = null, high = top, tris = null) {
   let low = Infinity; for (let i = 1; i < hair.length; i += 3) { if (hair[i] < low) low = hair[i]; if (lies) lies[(i - 1) / 3] = ease((top + .05 - hair[i]) / .12); }
   if (low > high) return 0;
-  const open = high - top < OVER;   // (over a hood or a roll neck, which stand up all round, it is laid from higher up anyway, and bends softly: `soon`, below)
-  if (tris && open) { const mid = middle(surfaces[0].pos, top); yield* rounder(hair, top, tris, 0, false, mid); yield* rounder(hair, top, tris, 2, false, mid); }
+  const open = tris && high - top < OVER;   // (over a hood or a roll neck, which stand up all round, it is laid from higher up anyway, and bends softly: `soon`, below)
+  if (open) { const mid = middle(surfaces[0].pos, top); yield* rounder(hair, top, tris, 0, false, mid); yield* rounder(hair, top, tris, 2, false, mid); }
   const near = [], mid = middle(surfaces[0].pos, top); for (const s of surfaces) { near.push(nearTo(s, low - DEEP, high + .035)); yield; } const had = Float32Array.from(hair), go = [0, 0, 0], soon = .05 + Math.min(.04, high - top); let moved = 0;   // (`soon`: over how much of its way down it goes out: over a hood that is far, and more at once would be a fold)
   for (let round = 0; round < ROUNDS; round++) {
     // how far out the hair in each little box has to go, and which way: the most that any point of it needs
@@ -35,7 +35,7 @@ export function* draping(hair, surfaces, top, lies = null, high = top, tris = nu
       if (!(W > 0)) continue; const f = ease((high - y) / soon) / W; hair[i] += px * f; hair[i + 1] += py * f; hair[i + 2] += pz * f;
     }
   }
-  if (open) { yield* sooner(hair, had, top, mid); if (tris) yield* rounder(hair, top, tris, 2, true, mid); }
+  if (open) { yield* sooner(hair, had, top, mid); yield* rounder(hair, top, tris, 2, true, mid); }
   for (let i = 0; i < hair.length; i += 3) if (Math.abs(hair[i] - had[i]) + Math.abs(hair[i + 1] - had[i + 1]) + Math.abs(hair[i + 2] - had[i + 2]) > 1e-4) moved++;
   return moved;
 }
