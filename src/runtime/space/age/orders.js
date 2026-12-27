@@ -13,6 +13,7 @@ import { withAskAnswered } from "./asks.js";
 import { choicesOf, FINDS, withChoice } from "./choices.js";
 import { asColony, CALLINGS, DISTRICTS, plotFor, colonyBy, withCalling, withColonyName, withDistrict, withRunner, withSettlers } from "./colony.js";
 import { starsIn } from "./farStars.js";
+import { factionName, factionsOf, withFactionAnswer, withGift, withWonBack } from "./factions.js";
 import { fleetAt, fleetsOf, ORDERS, SHIP_KEYS, SHIPS, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "./fleets.js";
 import { GREAT_PLACES, regionName, REGIONS, withDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
 import { regionAt } from "./galaxyShape.js";
@@ -190,8 +191,14 @@ const answered = (world, said, { player, when, countries }) => {
   const home = homeCalled(world, said.to), dig = choicesOf(world).open.find((one) => one.kind === "dig" && one.about === home.key); if (!dig) return no("Nothing from there is waiting for you.");
   const find = dig.finds.find((key) => bare(FINDS[key].name).replace(/^a /, "") === bare(said.say).replace(/^a /, "")); return withChoice(world, player, dig.id, find || "", when);
 };
+// (By their name, or by the place they are of: "Ares" for the people of Ares.)
+const toFaction = (world, said, { player, when }) => {
+  const rows = factionsOf(world).flatMap((one) => { const name = factionName(world, one), of = "The people of "; return [{ key: one.id, name }, ...(name.startsWith(of) ? [{ key: one.id, name: name.slice(of.length) }] : [])]; }), one = pickOf(rows, said.name, "faction"); if (one.problem) return one;
+  const answer = { give: "give", trade: "trade", refuse: "no" }[fold(said.do)]; if (answer) return withFactionAnswer(world, player, one.key, answer, when);
+  return { present: withGift, "win back": withWonBack }[fold(said.do)]?.(world, player, one.key, when) || no("Say give, trade, refuse, present or win back.");
+};
 const DOES = Object.freeze({
-  research, build, settle, split, spread, "run by": runBy, fleet: fleetTold, him: himself, name: named, answer: answered,
+  research, build, settle, split, spread, "run by": runBy, fleet: fleetTold, him: himself, name: named, answer: answered, faction: toFaction,
   people: (world, said, { player, when }) => { const home = homeCalled(world, said.to); return home.problem ? no(home.problem) : asHome(world, home.key, when.date, (own, id) => { const done = withSettlers(own, player, { colony: id, many: numberOf(said.count || 10) }, when); return { ...done, more: done.on ? `There on ${dayIn(done.on)}` : "" }; }); },
   calling: (world, said, { when }) => { const home = homeCalled(world, said.colony); return home.problem ? no(home.problem) : asHome(world, home.key, when.date, (own, id) => (CALLINGS[fold(said.for)] ? withCalling(own, id, fold(said.for), when) : { problem: "Choose what it is for." })); },
   green: (world, said, { player, when }) => { const place = placeCalled(world, said.world, when.date), fleet = fleetWith(world, said.fleet, "builder", when.date); return place.problem || fleet.problem ? no(place.problem || fleet.problem) : sent(withOrder(world, player, fleet.key, { do: "green", to: placeAt(place.key) ? place.key : ageOf(world).colonies.find((one) => one.id === place.key)?.place || "" }, when), fleet.key, when.date); },

@@ -39,3 +39,8 @@ export const FACTIONS = Object.freeze({
   countryMonth: 9e6, // pounds a month of each country in a group
   leastMonth: 2e6, // what a present, a dock or their staying is priced by at the least, for people whose home brings him nothing yet
 });
+
+// What the AI is told of the new things up there. Off until the owner has seen how long each is: then nothing it gets is changed.
+export const TOLD = Object.freeze({
+  factions: false, // the factions: up to 440 characters more in the line of facts, and up to 480 and one order more in the galaxy Advisor's chat
+});

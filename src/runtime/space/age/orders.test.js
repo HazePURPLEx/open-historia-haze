@@ -8,6 +8,7 @@ import { withBase } from "../program.js";
 import { withAskAnswered } from "./asks.js";
 import { withChoice } from "./choices.js";
 import { asColony, plotFor, colonyBy, withCalling, withColonyName, withDistrict, withRunner, withSettlers } from "./colony.js";
+import { withFactionAnswer } from "./factions.js";
 import { withFleet, withJoined, withOrder, withShips } from "./fleets.js";
 import { greatIn, REGIONS, withDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
 import { withSeaName } from "./green.js";
@@ -69,6 +70,7 @@ test("every order said in chat comes to what its button does", () => {
   one("sell | what: power | to: Japan | count: 2", (was) => withSale(was, HIM, { country: "Japan", what: "power", many: 2 }, when)); one("give | tech: Orbital Dock | to: France", (was) => withGiven(was, "France", "Orbital Dock", when));
   const asked = withAge(world, () => ({ countries: { asks: [{ id: "ask:1", country: "Japan", kind: "ride", on: DAY }, { id: "ask:2", country: "France", kind: "power", on: DAY }] }, choices: { open: [{ id: "dig:1", kind: "dig", on: DAY, about: "colony-1", name: "Ares", finds: ["cave", "platinum"] }, { id: "sea:mars", kind: "sea", on: DAY, about: "mars", name: "Mars" }] } }));
   one("answer | to: Japan | say: for nothing", (was) => withAskAnswered(was, HIM, "ask:1", "give", when), asked); one("answer | to: France | say: yes", (was) => withAskAnswered(was, HIM, "ask:2", "sell", when), asked); one("answer | to: Ares | say: A seam of platinum", (was) => withChoice(was, HIM, "dig:1", "platinum", when), asked); one("name | what: the sea on Mars | call it: Amara's Sea", (was) => withChoice(was, HIM, "sea:mars", "Amara's Sea", when), asked);
+  const asking = withAge(world, () => ({ factions: [{ id: "faction-1", kind: "city", name: "Ares", since: "2030-01-20", of: ["colony-1"], mood: 60, wants: "council", on: DAY }] })); one("faction | name: the people of Ares | do: refuse", (was) => withFactionAnswer(was, HIM, "faction-1", "no", when), asking);
   assert.deepEqual([...all].sort(), [...ORDER_NAMES].sort(), "every order there is was tried");
 });
 

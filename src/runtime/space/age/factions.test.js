@@ -7,11 +7,12 @@ import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { settleSpace, spaceMoved } from "../program.js";
 import { choicesOf, choiceSaid, withChoice } from "./choices.js";
 import { colonyBy, growthOf, moneyOf, withColony, withDistrict, withKind, withRunner, withSettlers } from "./colony.js";
-import { FACTIONS } from "./dials.js";
-import { answersOf, factionBy, factionsOf, giftFor, holderOf, leftWith, monthOfFaction, WANTS, winBack, withGift, withWonBack } from "./factions.js";
+import { FACTIONS, TOLD } from "./dials.js";
+import { answersOf, factionBy, factionsOf, giftFor, holderOf, leftWith, monthOfFaction, WANTS, winBack, withFactionAnswer, withGift, withWonBack } from "./factions.js";
 import { regionBrings, regionsOf } from "./galaxy.js";
-import { sheetOf } from "./galaxyAdvisor.js";
+import { galaxyPrompt, MESSAGE_MOST, sheetOf } from "./galaxyAdvisor.js";
 import { monthOfAge } from "./money.js";
+import { withOrders } from "./orders.js";
 import { asksOf, withAnswer } from "./programmes.js";
 import { ageOf, withAge } from "./record.js";
 import { spaceLine } from "./spaceLine.js";
@@ -103,6 +104,20 @@ test("a present once a year; a company and a group pay by themselves", () => {
 test("not a word of them is told to any AI", () => {
   const { world } = city(game({ business: "2028-06-01" })), warned = run(faction(world, { since: "2020-01-20", struck: "2028-06-20", mood: 17, no: ["council", "trade", "taxes"].map((what) => ({ what, on: "2029-06-20" })) }), DAY, "2030-02-01");
   assert.ok(ageOf(warned).told.some(({ what }) => what === "warned")); for (const text of [spaceLine(warned, HIM, { date: "2030-02-01", from: DAY }), sheetOf(warned, HIM, "2030-02-01")]) assert.ok(!/people of Ares|leave you|council/i.test(text), text);
+});
+test("switched on, the factions are told of inside the limits, and nobody who left is said to be his; and he can answer them by chat", () => {
+  const { world } = city(), told = { factions: true }, when = { date: DAY };
+  assert.equal(TOLD.factions, false); assert.equal(spaceLine(world, HIM, { date: DAY, ...told }), spaceLine(world, HIM, { date: DAY })); assert.equal(galaxyPrompt(world, HIM, DAY, "", "", told), galaxyPrompt(world, HIM, DAY));
+  const asking = faction(world, { wants: "taxes", on: DAY, asked: DAY }), gone = faction(world, { left: "2028-06-20", mood: 20 }), line = spaceLine(asking, HIM, { date: DAY, ...told });
+  assert.match(line, /the people of Ares, content, asking him for taxes of their own/); assert.ok(line.length <= 900); assert.match(galaxyPrompt(asking, HIM, DAY, "", "", told), /\[SPACE\] faction \|[^]*Factions: The people of Ares/);
+  assert.match(spaceLine(gone, HIM, { date: DAY, ...told }), /on their own since 20 June 2028/); assert.ok(!/He has [^.]*Ares/.test(spaceLine(gone, HIM, { date: DAY, ...told })));
+  const many = withAge(world, () => ({ factions: Array.from({ length: 12 }, (_, n) => ({ id: `faction-${n}`, kind: "countries", name: `The Very Long Named League of ${n}`, since: "2020-01-20", of: ["Japan", "India"], mood: 45, wants: "say", on: DAY })) }));
+  const names = "Tell me of Tau Ceti, Epsilon Eridani, Proxima Centauri, Star Gates, A Thousand Doors, The Far Door, Shields and Warp Three", most = galaxyPrompt(many, HIM, DAY, names, "A Twenty Letter Name", told);
+  assert.ok(most.length <= MESSAGE_MOST, String(most.length)); assert.match(most, /Factions: /); assert.ok(spaceLine(many, HIM, { date: DAY, ...told }).length <= 900);
+  const said = (from, order) => { const done = withOrders(from, HIM, `[SPACE] faction | ${order}`, when); return { ...done.answers[0], world: done.world }; };
+  assert.deepEqual(json(said(asking, "name: Ares | do: give").world), json(withFactionAnswer(asking, HIM, "faction-1", "give", when).world)); assert.equal(one(said(asking, "name: the people of Ares | do: refuse").world).no.length, 1);
+  assert.equal(one(said(gone, "name: Ares | do: win back").world).left, ""); assert.equal(one(said(asking, "name: Ares | do: present").world).gift, DAY);
+  for (const order of ["name: Ares | do: shout", "name: Bob | do: give", "do: give"]) assert.equal(said(asking, order).done, false);
 });
 test("Undo takes every press back whole, his money with it", () => {
   const { world } = city(), asking = withAge(faction(world, { wants: "taxes", on: DAY, asked: DAY }), () => ({ choices: { open: [{ id: "x", kind: "faction", on: DAY, about: "faction-1", name: "x", want: "taxes", says: "x" }] } })), gone = faction(world, { left: "2028-06-20", mood: 20 }), when = { date: DAY };
