@@ -19,7 +19,8 @@
 - **Who does it:** Air works on the ground, and Builders ordered to make a world green, counted together. Four times as many go twice as fast. All four bars rise at the same pace.
 - **What each bar needs:** Air Makers, Sky Mirrors, Ice Steering (with at least one Builder there) and First Green. Life never gets ahead of air and water.
 - **How long Mars takes** to a second Earth, with 4 to 16 at work: about 29 to 15 years at first. Weather Making makes it twice as fast, Second Earths four times, Worldmaker 24 times.
-- **Other worlds:** Venus needs Cool Skies, the rest Roofed Worlds. With Moved Worlds none of them need it.
+- **Which worlds** (changed 27 December, step 2 of "Space design"): only those with soil or a thick sky, `GREEN_DIALS.suited`: Mars, Venus (it needs Cool Skies), and the green worlds and seas of other stars. What was begun on another one in an older game goes on. Roofed Worlds gives the others twice the room; with Moved Worlds a world warms ten times quicker and takes no metal for it.
+- **What it takes:** 60 loads for each point of a bar: air power, warmth metal, water fuel, life food. What people live on goes first; round the Sun the Earth sells what is short. Power is what the colonies on that world have over, and Builders bring their own. Round another star nothing moves until people of his live there.
 - **At Home Anywhere:** people live in the open, with ten times the room, from Green on.
 - **Nothing goes back.** If the works stop, it stands still.
 - **Mars and the Moon have measured heights** (the Moon since `globe.md`). On the others dark ground is taken as low and bright ground as high.

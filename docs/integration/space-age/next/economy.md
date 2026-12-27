@@ -2,7 +2,26 @@
 
 Replaces the five-goods design that stood here before. The owner agreed the lines and stages, energy as the
 fourth line, pirates, and "each zoom level is a stage, one rule at every level". Everything else is our pick.
-Nothing is built: it waits for the owner's yes to the one plan for space.
+
+**Built** (27 December 2026, after the owner's yes to all of the plan; test version only). Below this section is the design it was built from.
+
+| Where | What |
+| --- | --- |
+| `age/lines.js` | The lines and stages, as a list; `barsAt` for a colony, a world, a star or a region. |
+| `age/economy.js` | The sums: what is made and needed, stores, routes, the Earth's goods, who moves where, metal for what he builds. |
+| `age/green.js` | Going green: which worlds, what each bar takes. |
+| `age/fleets.js` | Metal for ships, fuel for fleets, who goes aboard an Ark. |
+| `age/nextUp.js` | "What you need next": `nextUp(world, player, date)` gives `{ line, place, key, words, go }`. |
+| `age/dials.js` | Every number: `ECONOMY_DIALS`, `PEOPLE_DIALS`, `GREEN_DIALS`, `NEXT_DIALS`. |
+
+- **Kept in a save:** `goods` (a few numbers for each store), `routes`, and `got` and `hungry` on a colony. An older game gets a year of goods for every colony.
+- **Order in a month:** what people live on, then routes, then fleets and worlds going green. The Earth sells what is short round the Sun, 1,000 loads of a line at most.
+- **Metal:** a district takes 3 loads times its colony's size, a ship one for each £10m of its price. What isn't in store comes from the Earth that day for its price: nothing is refused for it, or slower.
+- **Fuel:** a fleet with an order burns a load a month for each £1bn of ships. Its trade brings half without any.
+- **Arks** take a quarter of a colony at most, or from the Earth those who asked to go since that fleet was last there (2,000 a month, a year's worth at most).
+- **Played** (`scripts/space-age/play-money.mjs`, 60 years): the steady player has 129,000 people in 2030, 2m in 2040, 32m in 2050, 1.9bn in 2060; all-in 724,000, 29m, 2.2bn, 19bn. Fortunes keep growing.
+- **Ten years with 40 colonies:** 4.5 s, 3.3 s before the economy. The difference is what runners build now that something is short.
+- **Not built:** routes that open by themselves, prices of regions in people, pirates.
 
 | Stage | People | Building | Ships | Energy (names not confirmed) |
 | --- | --- | --- | --- | --- |

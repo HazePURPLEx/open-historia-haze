@@ -39,6 +39,7 @@ The repo ships to players through **rolling per-channel GitHub Releases**, drive
 | `main` | `.github/workflows/desktop-installer.yml` | The Windows, macOS and Linux installers (`Open-Historia-Setup.exe`, `Open-Historia-mac-{x64,arm64}.zip`, `Open-Historia-x86_64.AppImage`, `Open-Historia-amd64.deb`) and their update feeds on the **`desktop-stable`** release (run from the Actions tab, or push a `desktop-v*` tag). |
 | `main` | `.github/workflows/deploy-site.yml` | Deploys **openhistoria.com** (Cloudflare Pages) via `npm run build:site`. |
 | `beta` | `.github/workflows/desktop-beta.yml` | The "Open Historia Beta" installers on the **`desktop-beta`** pre-release, a separate app beside the stable one (run from the Actions tab on `beta`, or push a `desktop-beta-v*` tag). |
+| `test-client` | `.github/workflows/desktop-test.yml` | "Open Historia Fate Test", the owner's Windows test app, on the **`desktop-test`** pre-release: the test version beside the client, with its own saves. Alpha sends a version with `git push origin origin/try/editor:refs/heads/test-client`. |
 | `main` | `.github/workflows/android-apk.yml` | `open-historia.apk` on the **`android`** release (run from the Actions tab on `main`, or push an `android-v*` tag). |
 | `beta` | `.github/workflows/android-apk-beta.yml` | `open-historia-beta.apk` on the **`android-beta`** pre-release (run from the Actions tab on `beta`, or push an `android-beta-v*` tag). |
 | PRs into `beta`/`main`, pushes to `beta` | `.github/workflows/tests.yml` | Runs `npm test`; publishes nothing. |

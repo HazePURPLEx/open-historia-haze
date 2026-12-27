@@ -23,7 +23,7 @@ export const nape = (who, pos, nor, root) => {
     and long hair go along, and how tall she is stays as it is set. */
 const SHORT = .018, COMES = { neck01: [.12, .45], neck02: [.45, .78], neck03: [.78, 1], head: [1, 1] };   // (how much of it each bone's two ends come down)
 export const shorter = (data, much = SHORT) => {
-  const { meta } = data, e = meta.ends.findIndex((x) => x.always); if (e < 0 || !much || data.shorter) return data; const n = data.pos.length / 3, down = new Float32Array(n), ix = data[`m${e}i`], d = data[`m${e}d`], nj = data.joints.length;
+  const { meta } = data, e = meta.ends.findIndex((x) => x.always && !x.hands); if (e < 0 || !much || data.shorter) return data; const n = data.pos.length / 3, down = new Float32Array(n), ix = data[`m${e}i`], d = data[`m${e}d`], nj = data.joints.length;
   const by = meta.bones.map((b) => (COMES[b] ? (COMES[b][0] + COMES[b][1]) / 2 : 0)); for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) down[i] += by[data.si[i * 4 + c]] * data.sw[i * 4 + c] / 255;
   const all = new Map(); for (let j = 0; j < ix.length; j++) all.set(ix[j], [d[j * 3], d[j * 3 + 1], d[j * 3 + 2]]); for (let i = 0; i < n; i++) if (down[i] > .002) { const o = all.get(i) ?? [0, 0, 0]; o[1] -= down[i] * much * 1e4; all.set(i, o); }
   data[`m${e}i`] = Uint32Array.from(all.keys()); data[`m${e}d`] = Float32Array.from([...all.values()].flat());

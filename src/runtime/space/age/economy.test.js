@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { addGameDays } from "../../gameDates.js";
 import { settleSpace } from "../program.js";
-import { colonyBy, colonyOn, coloniesOf } from "./colony.js";
+import { colonyBy, colonyOn, coloniesOf, metalOfDistrict, priceOfDistrict, withDistrict } from "./colony.js";
+import { fleetPart, priceOfShips, withShips } from "./fleets.js";
 import { ECONOMY_DIALS as DIALS, PEOPLE_DIALS } from "./dials.js";
-import { coverAt, earthBill, earthPrice, flowOf, flowsAt, fromEarth, goodsMonth, heldBy, movesOn, powerOf, routesOf, storeAt, withoutRoute, withRoute } from "./economy.js";
+import { coverAt, earthBill, earthPrice, flowOf, flowsAt, fromEarth, goodsMonth, heldBy, metalFor, movesOn, powerOf, routesOf, storeAt, withoutRoute, withRoute } from "./economy.js";
 import { barsAt, LINES } from "./lines.js";
 import { ageOf, withAge } from "./record.js";
 import { NOVA } from "./novaWorld.js";
@@ -97,4 +98,23 @@ test("what is kept of it is a few numbers, and none of it before there is a colo
   assert.equal(ageOf(run(world([]), DAY, 366)).goods.sun, undefined);
   const many = run(world(Array.from({ length: 10 }, (_, n) => colony(n + 1, "mars", 1500, "farm", "mine"))), DAY, 366); assert.ok(JSON.stringify(ageOf(many).goods).length < 200, JSON.stringify(ageOf(many).goods));
   assert.equal(JSON.stringify(withAge(many, () => ({})).hisSpace), JSON.stringify(many.hisSpace));
+});
+
+test("what he builds takes metal: from the store first, and what is lacking comes from the Earth that day for its price", () => {
+  const bare = world([colony(1, "moon", 1500)], { finds: ["Orbital Dock"] }), stocked = withAge(bare, () => ({ goods: { sun: { building: 1000 } } })), own = colonyBy(bare, "colony-1"), loads = DIALS.district * DIALS.sizes[2];
+  assert.deepEqual(metalOfDistrict(bare, own, DAY), { loads, has: 0, price: earthPrice(loads) }); assert.equal(metalOfDistrict(stocked, own, DAY).price, 0); assert.ok(Math.abs((priceOfDistrict(bare, own, "farm", DAY) - priceOfDistrict(stocked, own, "farm", DAY)) / earthPrice(loads) - 1) < 0.03);
+  const built = withDistrict(stocked, HIM, { colony: "colony-1", at: 0, what: "farm" }, { date: DAY }); assert.ok(!built.problem, built.problem); assert.equal(storeAt(built.world, "sun", DAY).building, 1000 - loads); assert.equal(storeAt(withDistrict(bare, HIM, { colony: "colony-1", at: 0, what: "farm" }, { date: DAY }).world, "sun", DAY).building, 0);
+  // However much of it, never more than four times the price a load.
+  assert.equal(metalFor(bare, "sun", 1e5, DAY).price, 1e5 * DIALS.load * 4);
+  const dock = { ...stocked, science: { discoveries: [...stocked.science.discoveries, { name: "Orbital Dock", date: "2020-01-01" }] } }, ships = withShips(dock, HIM, { what: "freighter", many: 2 }, { date: DAY, round: 1 }); assert.ok(!ships.problem, ships.problem); assert.equal(storeAt(ships.world, "sun", DAY).building, 1000 - 24);
+  assert.ok(priceOfShips(bare, "freighter", 2, "earth", DAY) > priceOfShips(stocked, "freighter", 2, "earth", DAY));
+  // Round another star he keeps what they need there for a year.
+  const nova = starOf(NOVA), far = world([{ ...colony(1, NOVA, 1500), got: 1 }], { goods: { [nova]: { building: 100 } } }); assert.equal(metalFor(far, nova, 50, DAY).has, 0); assert.equal(metalFor(withAge(far, () => ({ goods: { [nova]: { building: 300 } } })), nova, 50, DAY).has, 50);
+});
+
+test("a fleet with something to do burns fuel, after what people need, and brings half as much without any", () => {
+  const sail = (money, order = { do: "trade", from: "earth", to: "mars" }) => ({ ...world([colony(1, "mars", 1500)], { money, fleets: [{ id: "fleet-1", name: "Red Sails", colour: "red", lead: "", ships: { freighter: 100 }, at: "earth", order, round: 30 }] }) }), made = (now) => fleetPart.month(now, DAY).find((row) => row.key === "fleet-1:made")?.amount;
+  const now = sail(1e12), need = (at) => barsAt(now, at, DAY).find(({ key }) => key === "ships").need; assert.ok(Math.abs(need("sun") - need("mars") - 12) < 1e-9); assert.equal(flowsAt(sail(1e12, null), "sun", DAY).ships.need, need("mars"));
+  const paid = goodsMonth(now, DAY, HIM), none = goodsMonth(sail(0), DAY, HIM); assert.ok(fromEarth(paid, DAY).ships >= 12); assert.equal(coverAt(none, "sun", "ships", DAY), 1); assert.ok(made(none) / made(paid) >= DIALS.noFuel && made(none) / made(paid) < 0.8);
+  assert.ok(fleetPart.month(paid, DAY)[0].amount < fleetPart.month(none, DAY)[0].amount, "and it is on that fleet's bill");
 });

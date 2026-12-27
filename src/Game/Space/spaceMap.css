@@ -52,4 +52,7 @@
 .oh-space-tabs i { background: var(--gold); border-radius: 999px; color: #14100a; font-size: .76rem; font-style: normal; font-weight: 800; margin-left: .35rem; padding: 0 .4rem; }
 /* Research and the countries take the map's place beside their card. */
 .oh-space-over { background: #0b0f13; bottom: 0; color: var(--ink); left: var(--beside, 0px); position: fixed; right: 0; top: 0; z-index: 1; }
+/* The table has the screen to itself, above the row of buttons. */
+.oh-space-map .oh-space-over > * { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); right: calc(31.25rem + var(--oh-right-drawer-safe-offset, 0px) + env(safe-area-inset-right, 0px)); }
+.oh-space-map > [hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .oh-space-box { transition: none; } }

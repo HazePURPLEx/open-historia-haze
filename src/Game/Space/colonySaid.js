@@ -8,6 +8,8 @@ import { moneySaid } from "./spaceView.js";
 const count = (value) => Math.round(value).toLocaleString("en-GB");
 export const peopleSaid = (n) => (n === 1 ? "1 person" : `${count(n)} people`);
 export const lowerName = (what) => districtOf(what)?.name.toLowerCase() || "";
+// The metal something he builds takes (economy.js metalFor): what is in store, and what the rest of it costs.
+export const metalSaid = ({ loads, has, price }) => (has >= loads - 0.05 ? `${count(loads)} ${loads < 1.5 ? "load" : "loads"}, all in store` : has >= 0.5 ? `${count(loads)} loads: ${count(has)} in store, the rest from the Earth for ${moneySaid(price)} of that` : `${count(Math.max(1, loads))} ${loads < 1.5 ? "load" : "loads"} from the Earth, ${moneySaid(price)} of that`);
 // Each of what it brings, the most telling first; or what it is for, where there is nobody there yet for it to tell.
 export const gainSaid = (gain, what) => {
   const all = [], some = Math.round(gain.come), more = Math.round(gain.born);

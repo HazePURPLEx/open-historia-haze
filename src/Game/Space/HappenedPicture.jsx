@@ -29,7 +29,7 @@ export const pictureOf = (world, from, to) => {
     const colony = coloniesOf(world, to).find(({ id }) => id === row.id), base = normalizeSpace(world?.hisSpace).bases.find(({ id }) => id === row.id), round = row.what === "star" ? worldsRound(row.id) : [], place = row.what === "world" ? row.id : round.length ? (round.find(({ kind }) => kind === "green") || round[0]).key : colony?.place || base?.place || row.place;
     if (colony && colony.plots.length >= ENOUGH) return { row, colony };
     if (row.what === "built") { const fleet = fleetsOf(world).find(({ id }) => id === row.id), ship = fleet && Object.keys(fleet.ships)[0]; if (ship) return { row, ship }; continue; }
-    if (place && place !== "orbit" && placeAt(place) && canGreen(place)) return { row, place };
+    if (place && place !== "orbit" && placeAt(place) && canGreen(place, world)) return { row, place };
   }
   return null;
 };

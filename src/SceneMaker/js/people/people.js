@@ -13,7 +13,7 @@ import { unpackSculpt } from "./sculpt.js"; import { between, plainFar, rounded 
 import { layMix, onPillow } from "./pillow.js"; import { WHOLE_HEADS, soundHead, openHead, headFrom, jawOf, fitHead, underHead, hatOn, headGeometry, headMaterial, headShadow, openMouth, lookOf, paintHead, seat } from "./heads.js"; import { mixName, mixOf } from "./mixed.js"; import { createMixing } from "./mixing.js"; import { jawFor } from "./mouth.js"; import { again, spare } from "./spare.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
 import { FAMILIES, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOURS, LID_COLOURS, WARDROBE, DEFAULT_LOOK, FACE_KEYS, BEAUTY, SCARS, spotOf } from "./names.js";
-import { drawnIn, facing, handsOf, placed } from "./hands.js";
+import { drawnIn, facing, handsOf, longer, placed } from "./hands.js";
 export { WHOLE_HEADS } from "./heads.js";
 export { SHAPES, WARDROBE, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOURS, LID_COLOURS, PAINT, DEFAULT_LOOK, HEADS, BEAUTY, SCARS } from "./names.js";
 
@@ -204,7 +204,7 @@ class Person {
   #fill(m, pos, nor) { const g = m.geometry; spread(pos, m.V, 3, g.attributes.position.array); spread(nor, m.V, 3, g.attributes.normal.array); g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; }
   /** Long hair comes down whole with her head (`always`, data.js), and is not pressed together beside her neck: how much further down than the skin near it each point goes. */
   #fall(w) {
-    if (w.data.fall !== undefined) return w.data.fall; const f = this.figure, d = f.data, e = d.meta.ends.findIndex((x) => x.always); if (e < 0) return w.data.fall = null; const ix = d[`m${e}i`], m = d[`m${e}d`], down = new Float32Array(f.n), all = d.jointEnds[e * d.joints.length + d.meta.bones.indexOf("head") * 6 + 1]; for (let i = 0; i < ix.length; i++) down[ix[i]] = m[i * 3 + 1] * 1e-4;
+    if (w.data.fall !== undefined) return w.data.fall; const f = this.figure, d = f.data, e = d.meta.ends.findIndex((x) => x.always && !x.hands); if (e < 0) return w.data.fall = null; const ix = d[`m${e}i`], m = d[`m${e}d`], down = new Float32Array(f.n), all = d.jointEnds[e * d.joints.length + d.meta.bones.indexOf("head") * 6 + 1]; for (let i = 0; i < ix.length; i++) down[ix[i]] = m[i * 3 + 1] * 1e-4;
     return w.data.fall = Float32Array.from({ length: w.tie.n }, (_, i) => { let v = all; for (let j = w.tie.start[i]; j < w.tie.start[i + 1]; j++) v -= down[w.tie.ix[j]] * w.tie.we[j]; return v; });
   }
   #fit(w, live = false) {
@@ -441,11 +441,13 @@ class Person {
   #stopLaying() { const { lay } = this; if (!lay) return; this.lay = null; this.held = false; lay.away?.drop(); clearTimeout(lay.timer); lay.end(); }
   #dropOld() { const o = this.oldHair; if (!o) return; this.oldHair = null; this.root.remove(o.mesh); o.mesh.geometry.dispose(); o.mat.dispose(); }
   /** The skin of the face as it is now, his own head's where one is on, for glasses to sit on (extras.js). */
-  #skinAt() { const f = this.figure, [a, b, c] = f.own.head, pos = this.whole ? this.whole.fit.pos : f.pos, n = this.whole ? pos.length : f.n * 3; return faceOf((put) => { for (let i = 0; i < n; i += 3) put(pos[i] - a, pos[i + 1] - b, pos[i + 2] - c); }, { ...this.mouth, ...this.eyes }); }
+  #skinAt() { const f = this.figure, [a, b, c] = f.own.head, pos = this.whole ? this.whole.fit.pos : f.pos, n = this.whole ? pos.length : f.n * 3; const g = f.grown; return faceOf((put) => { for (let i = 0; i < n; i += 3) put((pos[i] - a) / g, (pos[i + 1] - b) / g, (pos[i + 2] - c) / g); }, this.#asMade()); }
+  /** The places on their face as they would be on the head the body came with (build.js): glasses and earrings were made to that measure, and grow with the head after. */
+  #asMade() { const g = this.figure.grown; return Object.fromEntries(Object.entries({ ...this.mouth, ...this.eyes }).map(([k, at]) => [k, at.map((v) => v / g)])); }
   /** Glasses and earrings sit on the head and are cut to the face it has now. */
   #extras() {
     for (const m of this.extras ?? []) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); }
-    this.extras = []; const { glasses: g, earrings: e } = this.look.wear, at = { ...this.mouth, ...this.eyes }, put = (geo, mat) => { const m = new Mesh(geo, mat); m.castShadow = !mat.transparent; if (mat.transparent) m.renderOrder = 6; /* (after a head of his own, which is painted at 5) */ this.bones.head.add(m); this.extras.push(m); };
+    this.extras = []; const { glasses: g, earrings: e } = this.look.wear, at = this.#asMade(), large = this.figure.grown, put = (geo, mat) => { const m = new Mesh(geo.scale(large, large, large), mat); m.castShadow = !mat.transparent; if (mat.transparent) m.renderOrder = 6; /* (after a head of his own, which is painted at 5) */ this.bones.head.add(m); this.extras.push(m); };
     if (g && g !== "none") { const s = glasses({ ...at, face: this.#skinAt() }, g); put(s.frame, g === "round" || g === "aviator" ? metalMaterial("#b89a62", true) : new MeshStandardMaterial({ color: "#1b1512", roughness: .35 })); put(s.lens, glassMaterial(g === "aviator" || g === "shades")); }
     if (e && e !== "none") for (const [geo, way] of earrings(at, e)) put(geo, way === "pearl" ? new MeshStandardMaterial({ color: "#e9e1d3", roughness: .24 }) : metalMaterial(this.#metalOf("earrings"), true));
   }
@@ -617,7 +619,7 @@ class Person {
   setFace(face) {
     const f = this.face; Object.assign(f, face); const all = whole(f, this.shown ??= {}), get = (k) => all[k] || 0;
     const lid = this.who === "her" ? .15 : .05; // at ease the upper lid lies over the top of the iris
-    FACE_KEYS.forEach((k, i) => { let v = get(k); if (k.startsWith("blink")) v = lid * (1 - get("stare")) + (1 - lid) * v; this.head.morphTargetInfluences[i] = v; this.lashes.morphTargetInfluences[i] = v; }); if (this.beard) faceBeard(this.beard.mesh, get);
+    FACE_KEYS.forEach((k, i) => { let v = get(k); if (k.startsWith("blink")) v = lid * (1 - get("stare")) + (1 - lid) * v; if (!k.startsWith("blink") && !OF_LIDS.includes(k)) v *= this.figure.grown; this.head.morphTargetInfluences[i] = v; this.lashes.morphTargetInfluences[i] = v; });   // (the movements were made for the head as it came: they go as much further as it has grown, but for the lids', which are each face's own) if (this.beard) faceBeard(this.beard.mesh, (k) => get(k) * this.figure.grown);
     if (this.whole) { const u = this.whole.mesh.material.userData.u; u.blink.value.set(get("blinkL"), get("blinkR")); u.look.value.set(...lookOf(f.lookX, f.lookY, f.lookIn)); u.smile.value = Math.max(get("smile"), .6 * get("smirk")); if (this.whole.opens) { u.jaw.value.set(...jawFor(get)); u.squint.value = Math.max(0, u.smile.value * 2 - 1) * Math.min(1, get("open") * 4); } }
     this.throat.visible = !this.headless && this.head.visible && get("teeth") > .02;
     const x = (f.lookX || 0) * .5, y = -(f.lookY || 0) * .38; this.eyeL.rotation.set(y, x + .02, 0); this.eyeR.rotation.set(y, x - .02, 0); this.eyeMat.userData.u.look.value.set(Math.sin(x), -Math.sin(y));
@@ -662,7 +664,7 @@ class People {
   async load(onProgress) {
     let done = 0; const step = (p) => p.then((v) => { onProgress?.(++done / 2); return v; });
     const count = (n) => { this.bytes += n; };
-    const body = (who) => Promise.all([openPack(`${this.at}${who}.bin`, count), openPack(`${this.at}${who}.faces.bin`, count).catch(() => null), openPack(`${this.at}${who}.faces-hand.bin`, count).catch(() => null), ...FAMILIES.map((f) => (f[who].length ? openPack(`${this.at}${who}.faces-${f.key}.bin`, count).catch(() => null) : null))]).then(([b, ...all]) => { const d = shorter(all.reduce(withFaces, b)); d.sw = besideNeck(d, d); return d; });   // (without its faces a body is as it always was)
+    const body = (who) => Promise.all([openPack(`${this.at}${who}.bin`, count), openPack(`${this.at}${who}.faces.bin`, count).catch(() => null), openPack(`${this.at}${who}.faces-hand.bin`, count).catch(() => null), ...FAMILIES.map((f) => (f[who].length ? openPack(`${this.at}${who}.faces-${f.key}.bin`, count).catch(() => null) : null))]).then(([b, ...all]) => { const d = longer(shorter(all.reduce(withFaces, b)), who); d.sw = besideNeck(d, d); return d; });   // (without its faces a body is as it always was)
     [this.him, this.her] = await Promise.all([step(body("him")), step(body("her"))]);
     const eye = this.eye = new SphereGeometry(1, 28, 20); eye.rotateX(Math.PI / 2);
     const p = eye.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), r = Math.hypot(p.getX(i), p.getY(i)); if (z > 0 && r < .5) p.setZ(i, z + .055 * (1 - (r / .5) ** 2)); } eye.computeVertexNormals();

@@ -5,17 +5,24 @@
 //   who does it    Air works on the ground (colony.js), and Builders with the order to make it green (fleets.js); the more there are, the quicker
 //   what for       each bar needs its own technology, and water a Builder to steer the ice
 //   how fast       WORK points a year for one full work, twice that for four times as many, and faster with what he has found
+//   what it takes  each bar uses one of the four lines (BARS), so many loads for each point (dials.js GREEN_DIALS). Without them it waits; what the
+//                  colonies need goes first
+//   which worlds   those with soil or a thick sky (GREEN_DIALS suited). What was begun on another one, in an older game, goes on
 //
 // `first` is the day of the first rain, of the first green and of a second Earth; `named` what he called the sea. Nothing up there goes back. Pure.
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { placeAt, placeName, placeSaid } from "../places.js";
 import { coloniesOf, doesOf } from "./colony.js";
+import { GREEN_DIALS } from "./dials.js";
+import { greenBill, greenShare, suppliedAt } from "./economy.js";
 import { shipsAt } from "./fleets.js";
 import { knows } from "./knows.js";
+import { sortOf } from "./lines.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { placeOf } from "./roads.js";
 
-export const BARS = Object.freeze([["air", "Air"], ["warmth", "Warmth"], ["water", "Water"], ["life", "Life"]]);
+// Each with the line (lines.js) it takes.
+export const BARS = Object.freeze([["air", "Air", "energy"], ["warmth", "Warmth", "building"], ["water", "Water", "ships"], ["life", "Life", "people"]]);
 // As they are found, from the plan's sums (docs/integration/space-age/sums.mjs) and the look agreed for Mars.
 export const START = Object.freeze({ moon: [0, 45, 5, 0], mercury: [0, 100, 2, 0], venus: [100, 0, 2, 0], mars: [1, 30, 5, 0], ceres: [0, 10, 30, 0], jupiter: [0, 8, 40, 0], saturn: [90, 5, 25, 0], uranus: [0, 4, 40, 0], neptune: [1, 2, 40, 0], pluto: [1, 1, 40, 0] });
 const NONE = Object.freeze([0, 0, 0, 0]);
@@ -32,35 +39,49 @@ export const WORLD_STAGES = Object.freeze([
 ]);
 export const stageOfWorld = (bars) => WORLD_STAGES.findLast((stage) => stage.needs.every((need, n) => bars[n] >= need)) || WORLD_STAGES[0];
 const AT = Object.fromEntries(WORLD_STAGES.map(({ key }, n) => [key, n]));
-// What a world as far as this gives a colony on it: { build, water, room, free, open }. `anywhere`: he has found At Home Anywhere.
-export const giftsOf = (bars, anywhere = false) => { const at = AT[stageOfWorld(bars).key], open = at >= (anywhere ? AT.green : AT.earth); return { build: at >= AT.thin ? 0.75 : 1, water: at >= AT.rain, room: open ? 10 : at >= AT.green ? 2 : 1, free: at >= AT.earth, open }; };
-export const giftsAt = (world, place, date) => giftsOf(barsOf(world, place, date), knows(world, "At Home Anywhere", date));
+// What a world as far as this gives a colony on it: { build, water, green, room, free, open }. `anywhere`: he has found At Home Anywhere.
+export const giftsOf = (bars, anywhere = false) => { const at = AT[stageOfWorld(bars).key], open = at >= (anywhere ? AT.green : AT.earth); return { build: at >= AT.thin ? 0.75 : 1, water: at >= AT.rain, green: at >= AT.green, room: open ? 10 : at >= AT.green ? 2 : 1, free: at >= AT.earth, open }; };
+// (Where it can't be made green a roof with a sky under it gives the room.)
+export const giftsAt = (world, place, date) => { const gifts = giftsOf(barsOf(world, place, date), knows(world, "At Home Anywhere", date)); return sortOf(place) && !isSuited(place) && knows(world, "Roofed Worlds", date) ? { ...gifts, room: Math.max(gifts.room, GREEN_DIALS.roofed) } : gifts; };
 
 // --- How fast -------------------------------------------------------------------------------------------------------------------------------------
 const WORK = 0.8, MILLION = 1e6, FULL = 100 * MILLION, YEAR = 365.25;
 const FASTER = Object.freeze([["Worldmaker", 24], ["Second Earths", 4], ["Weather Making", 2]]);
 // What each bar needs him to have found, in the order of BARS.
 export const BAR_TECHS = Object.freeze(["Air Makers", "Sky Mirrors", "Ice Steering", "First Green"]);
-const WATER = 2, LIFE = 3;
-// What a world itself needs before anything can be done there: "" for Mars. (Too small to hold air: a roof with a sky under it.)
-export const worldTech = (place) => ({ mars: "", venus: "Cool Skies" })[place] ?? (placeAt(place)?.roof === false ? "" : "Roofed Worlds");
-export const canGreen = (place) => asFound(place) !== NONE;
+const WARMTH = 1, WATER = 2, LIFE = 3;
+// What a world itself needs before anything can be done there: "" for most.
+export const worldTech = (place) => ({ venus: "Cool Skies" })[place] || "";
+export const isSuited = (place) => GREEN_DIALS.suited.includes(sortOf(place));
+// Whether it can be made green: one that is suited, or that he had begun on.
+export const canGreen = (place, world = null) => isSuited(place) || Boolean(world && asFound(place) !== NONE && ageOf(world).worlds[place]?.bars);
 // { ground, builders }: what works on it on a day.
 export const worksOn = (world, place, date) => ({ ground: coloniesOf(world, date).filter((one) => one.place === place).reduce((sum, one) => sum + doesOf(one, "air", date), 0), builders: shipsAt(world, place, "builder", date, { green: true }) });
-// What is missing, for each bar and for the world: { world, bars: [tech, "builder", "works" or ""] }.
+// What is missing, for each bar and for the world: { world, bars: [tech, "builder", "works", "people" or ""] }. ("people": none of his live round that star, to make what it takes.)
 export const lacksOf = (world, place, date, { ground, builders } = worksOn(world, place, date)) => {
-  const need = worldTech(place), shut = need && !knows(world, need, date) && !knows(world, "Moved Worlds", date) ? need : "";
-  return { world: shut, bars: BAR_TECHS.map((tech, n) => (!knows(world, tech, date) ? tech : !(ground + builders) ? "works" : n === WATER && !builders ? "builder" : "")) };
+  const need = worldTech(place), shut = need && !knows(world, need, date) && !knows(world, "Moved Worlds", date) ? need : "", supplied = suppliedAt(world, place, date);
+  return { world: shut, bars: BAR_TECHS.map((tech, n) => (!knows(world, tech, date) ? tech : !(ground + builders) ? "works" : !supplied ? "people" : n === WATER && !builders ? "builder" : "")) };
 };
-// How much each bar rises in a day, in whole millionths of a point.
-export const paceOf = (world, place, date) => {
-  const works = worksOn(world, place, date), all = works.ground + works.builders; if (!all || !canGreen(place)) return NONE;
+// How much each bar would rise in a day with all it takes, in millionths of a point.
+const fullPace = (world, place, date) => {
+  const works = worksOn(world, place, date), all = works.ground + works.builders; if (!all || !canGreen(place, world)) return NONE;
   const lacks = lacksOf(world, place, date, works); if (lacks.world) return NONE;
-  const day = Math.round((WORK * 4 * Math.sqrt(all / 4) * (FASTER.find(([tech]) => knows(world, tech, date))?.[1] || 1) * MILLION) / YEAR);
-  return lacks.bars.map((one) => (one ? 0 : day));
+  const day = (WORK * 4 * Math.sqrt(all / 4) * (FASTER.find(([tech]) => knows(world, tech, date))?.[1] || 1) * MILLION) / YEAR;
+  return lacks.bars.map((one, n) => (one ? 0 : n === WARMTH && knows(world, "Moved Worlds", date) ? day * GREEN_DIALS.moved : day));
 };
+// Loads a month each bar takes as it rises, in the order of BARS. (A world put nearer its star warms by itself. Life that waits for air or water takes nothing.)
+export const takesOf = (world, place, date) => {
+  const pace = fullPace(world, place, date), bars = barsOf(world, place, date), waits = bars[LIFE] >= Math.min(bars[0], bars[WATER]) && [0, WATER].some((n) => bars[n] <= bars[LIFE] && !pace[n]);
+  return pace.map((one, n) => (bars[n] >= 100 || (n === LIFE && waits) || (n === WARMTH && knows(world, "Moved Worlds", date)) ? 0 : (one * YEAR * GREEN_DIALS.takes) / 12 / MILLION));
+};
+// How much of that it gets, 0 to 1 for each bar.
+export const sharesOf = (world, place, date) => takesOf(world, place, date).map((one, n) => (one ? greenShare(world, place, BARS[n][2], date, { takes: one, works: worksOn(world, place, date) }) : 1));
+// How much each bar rises in a day, in whole millionths of a point.
+export const paceOf = (world, place, date) => { const full = fullPace(world, place, date); if (!full.some(Boolean)) return NONE; const shares = sharesOf(world, place, date); return full.map((one, n) => Math.round(one * shares[n])); };
+// Every world that takes something on a day: [{ place, takes: { <line>: loads a month } }].
+export const greensOf = (world, date) => [...placesOf(world)].filter((place) => canGreen(place, world)).map((place) => ({ place, takes: Object.fromEntries(takesOf(world, place, date).map((one, n) => [BARS[n][2], one]).filter(([, one]) => one)) })).filter(({ takes }) => Object.keys(takes).length);
 // Whether there is anything to show of it yet: he lives there, or something of it is found or done.
-export const showsGreen = (world, place, date) => canGreen(place) && (Boolean(ageOf(world).worlds[place]) || coloniesOf(world, date).some((one) => one.place === place) || BAR_TECHS.some((tech) => knows(world, tech, date)) || shipsAt(world, place, "builder", date) > 0);
+export const showsGreen = (world, place, date) => canGreen(place, world) && (Boolean(ageOf(world).worlds[place]) || coloniesOf(world, date).some((one) => one.place === place) || BAR_TECHS.some((tech) => knows(world, tech, date)) || shipsAt(world, place, "builder", date) > 0);
 const inMillionths = (bars) => bars.map((one) => Math.round(one * MILLION));
 // The bars some days on. Life rises by itself up to what air and water allow and no further, and nothing ever goes back: so it comes to the same however
 // many days are taken at once.
@@ -75,13 +96,18 @@ export const daysUntil = (bars, pace, needs) => {
   const life = was[LIFE] >= want[LIFE] ? 0 : Math.max(days(LIFE, want[LIFE]), days(0, want[LIFE]), days(WATER, want[LIFE]));
   return Math.max(days(0, want[0]), days(1, want[1]), days(WATER, want[WATER]), life);
 };
+// The days until a bar is full, or life has come as far as it can: what it takes is another from then on, so a skip stops there (parts.js).
+const turnsIn = (bars, pace) => {
+  const fulls = [0, WARMTH, WATER, LIFE].filter((n) => pace[n] && bars[n] < 100).map((n) => daysUntil(bars, pace, NONE.map((_, at) => (at === n ? 100 : 0)))), most = Math.min(bars[0], bars[WATER]);
+  return [...fulls, ...(pace[LIFE] && bars[LIFE] < most ? [daysUntil(bars, pace, [0, 0, 0, most])] : [])].filter(Number.isFinite);
+};
 const stageAfter = (bars) => WORLD_STAGES[AT[stageOfWorld(bars).key] + 1] || null;
 
-// Everything a page shows of one on a day: { bars, stage, next, on, pace, works, lacks, first, sea }. `pace` in points a year, `on` the day the next stage
+// Everything a page shows of one on a day: { bars, stage, next, on, pace, works, lacks, takes, shares, first, sea }. `pace` in points a year, `on` the day the next stage
 // is reached as things stand, or "".
 export const greenOn = (world, place, date) => {
   const bars = barsOf(world, place, date), day = paceOf(world, place, date), next = stageAfter(bars), days = next ? daysUntil(bars, day, next.needs) : Infinity, row = ageOf(world).worlds[place];
-  return { bars, stage: stageOfWorld(bars), next, on: Number.isFinite(days) ? addGameDays(date, days) : "", pace: day.map((one, n) => (bars[n] >= 100 ? 0 : (one * YEAR) / MILLION)), works: worksOn(world, place, date), lacks: lacksOf(world, place, date), first: row?.first || {}, sea: row?.named?.sea || "" };
+  return { bars, stage: stageOfWorld(bars), next, on: Number.isFinite(days) ? addGameDays(date, days) : "", pace: day.map((one, n) => (bars[n] >= 100 ? 0 : (one * YEAR) / MILLION)), works: worksOn(world, place, date), lacks: lacksOf(world, place, date), takes: takesOf(world, place, date), shares: sharesOf(world, place, date), first: row?.first || {}, sea: row?.named?.sea || "" };
 };
 
 // --- The sea's name -----------------------------------------------------------------------------------------------------------------------------------
@@ -97,12 +123,12 @@ const SAYS = Object.freeze({ thin: "has air you can feel: building there costs a
 const FIRSTS = new Set(["rain", "green", "earth"]);
 // (Round another star only where somebody of his is, or was at work: there are nearly two hundred of those.)
 const placesOf = (world) => { const { worlds, colonies, fleets } = ageOf(world); return new Set([...Object.keys(START), ...Object.keys(worlds), ...colonies.map(({ place }) => place), ...fleets.filter(({ order }) => order?.do === "green").map(({ order }) => placeOf(world, order.to))]); };
-const pacesOf = (world, date) => new Map([...placesOf(world)].filter(canGreen).map((place) => [place, paceOf(world, place, date)]).filter(([place, pace]) => pace.some((one, n) => one && barsOf(world, place)[n] < 100)));
+const pacesOf = (world, date) => new Map([...placesOf(world)].filter((place) => canGreen(place, world)).map((place) => [place, paceOf(world, place, date)]).filter(([place, pace]) => pace.some((one, n) => one && barsOf(world, place)[n] < 100)));
 export const GREEN = Object.freeze({
   key: "worlds",
-  // (How fast each is going is what the days after go by, and is looked at again at the end of every day on which something happens.)
+  // (How fast each is going is what the days after go by, and is looked at again at the end of every day on which something happens: `after`.)
   begin: (world, _player, from) => ({ paces: pacesOf(world, from) }),
-  nextDay: (age, from, kept) => [...(kept?.paces || [])].map(([place, pace]) => { const bars = age.worlds[place]?.bars || asFound(place), next = stageAfter(bars), days = next ? daysUntil(bars, pace, next.needs) : Infinity; return Number.isFinite(days) ? addGameDays(from, Math.max(1, days)) : ""; }).filter(Boolean).sort()[0] || "",
+  nextDay: (age, from, kept) => [...(kept?.paces || [])].map(([place, pace]) => { const bars = age.worlds[place]?.bars || asFound(place), next = stageAfter(bars), days = Math.min(next ? daysUntil(bars, pace, next.needs) : Infinity, ...turnsIn(bars, pace)); return Number.isFinite(days) ? addGameDays(from, Math.max(1, days)) : ""; }).filter(Boolean).sort()[0] || "",
   onDay: (world, day, { from, kept }) => {
     const happened = [], days = diffGameDays(from, day); let next = world;
     for (const [place, pace] of kept?.paces || []) {
@@ -111,8 +137,10 @@ export const GREEN = Object.freeze({
       next = withAge(next, (age) => ({ worlds: { ...age.worlds, [place]: { ...age.worlds[place], bars, ...(Object.keys(first).length ? { first: { ...age.worlds[place]?.first, ...first } } : {}) } }, ...(rows.length ? told(age, ...rows) : {}) }));
       happened.push(...rows);
     }
-    if (kept) kept.paces = pacesOf(next, day);
     return { world: next, happened };
   },
+  after: (world, day, kept) => { kept.paces = pacesOf(world, day); },
+  // What the Earth sends for it (economy.js).
+  month: (world, date) => greensOf(world, date).map(({ place }) => ({ key: `green:${place}`, name: `Making ${placeSaid(place)} green`, amount: -greenBill(world, place, date) })).filter(({ amount }) => amount < 0),
   moved: (was, now) => Object.entries(now.worlds).filter(([place, row]) => row.named?.sea && row.named.sea !== was.worlds[place]?.named?.sea).map(([place, row]) => `The sea on ${placeSaid(place)} is called ${row.named.sea}`),
 });

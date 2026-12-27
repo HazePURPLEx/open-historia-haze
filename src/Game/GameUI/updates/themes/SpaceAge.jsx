@@ -31,8 +31,8 @@ const MapPage = ({ still, narrow }) => {
   const [at, setAt] = useState(1), one = LEVELS_SEEN[at];
   return (
     <div>
-      <div aria-label={`The map of space: ${one.name}`} role="img" style={{ aspectRatio: narrow ? "1.5" : "2.4", background: AGE_NIGHT, borderRadius: "12px", overflow: "hidden", position: "relative" }}>
-        {LEVELS_SEEN.map(({ name, file }, n) => <img alt="" key={name} src={`/space-age/${file}.webp`} style={{ height: "100%", inset: 0, objectFit: "cover", opacity: n === at ? 1 : 0, position: "absolute", transform: still || n === at ? "none" : `scale(${n < at ? 0.35 : 2.6})`, transition: still ? "none" : "opacity 600ms ease, transform 900ms cubic-bezier(.3,.1,.2,1)", width: "100%" }} />)}
+      <div aria-label={`The map of space: ${one.name}`} role="img" style={{ height: narrow ? "13.5rem" : "min(24rem, 32vh)", background: AGE_NIGHT, borderRadius: "12px", overflow: "hidden", position: "relative" }}>
+        {LEVELS_SEEN.map(({ name, file }, n) => <img alt="" key={name} src={`/space-age/${file}.webp`} style={{ height: "100%", inset: 0, objectFit: n === 1 && !narrow ? "contain" : "cover", opacity: n === at ? 1 : 0, position: "absolute", transform: still || n === at ? "none" : `scale(${n < at ? 0.35 : 2.6})`, transition: still ? "none" : "opacity 600ms ease, transform 900ms cubic-bezier(.3,.1,.2,1)", width: "100%" }} />)}
       </div>
       <div style={{ display: "grid", gap: narrow ? "0.8rem" : "1.6rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "auto minmax(0, 1fr)", alignItems: "center", marginTop: "1rem" }}>
         <div aria-label="How far off" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
