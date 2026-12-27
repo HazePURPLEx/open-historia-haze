@@ -110,7 +110,7 @@ def main(only):
         if d.get("blob"): b = dict(d["blob"]); b["at"] = F.put(raw[b["at"]:b["at"] + b["w"] * b["h"]]); d["blob"] = b
         return d
     for name in list(dict.fromkeys([*was["pieces"], *pieces.MADE])):
-        if name in pieces.MADE and (not only or name in only or name not in was["pieces"]): b = pieces.MADE[name]().baked(); meta["pieces"][name] = write(F, b, shaded(b), blob=None if name == "hanging" else under(b)); print(name, len(b["p"]), sum(len(i) for _, i in b["groups"]))
+        if name in pieces.MADE and (not only or name in only or name not in was["pieces"]): b = pieces.MADE[name]().baked(); meta["pieces"][name] = write(F, b, shaded(b), blob=None if name == "hanging" else under(b)); meta["pieces"][name].update({"loose": pieces.LOOSE[name]} if name in pieces.LOOSE else {}); print(name, len(b["p"]), sum(len(i) for _, i in b["groups"]))
         else: meta["pieces"][name] = carry(was["pieces"][name])
         b_ = meta["pieces"][name]["box"]; meta["pieces"][name]["box"] = [*sorted(b_[:2]), *sorted(b_[2:4]), *sorted(b_[4:])]   # (some were written front edge first)
     for name in ("living", "bedroom", *ROOMS):
