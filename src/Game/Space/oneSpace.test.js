@@ -27,7 +27,7 @@ test("the map's buttons have one for space, in every game, and none for the Moon
 test("the Moon or Mars pressed in the Earth's sky opens Space there, and a place on the Earth asked for shuts Space", () => {
   assert.match(read("Game/Map/SpaceLayer.jsx"), /if \(hit\.body\) \{\s*openSpace\(\{ place: hit\.body \}\);/);
   const store = read("Game/PoliticalMap/store.js");
-  for (const way of ["goToNet = () => { shutSpace();", "showOnFlat = (what) => { shutSpace();"]) assert.ok(store.includes(way), way);
+  for (const way of ["goToNet = (country = \"\") => { shutSpace();", "showOnFlat = (what) => { shutSpace();"]) assert.ok(store.includes(way), way);
   assert.match(read("Game/GameUI/search.jsx"), /shutSpace\(\);\n\s*const show = /);
   assert.match(read("Game/GameUI/time.jsx"), /if \(asked && bounds\) shutSpace\(\);/, "an event's own camera shuts nothing");
 });
@@ -43,5 +43,5 @@ test("in a game run as a country the map has a card to look at, and nothing on i
   const map = read("Game/Space/SpaceMap.jsx"), card = read("Game/Space/Looking.jsx");
   assert.match(map, /!person \? <Looking at=\{at\} world=\{world\} when=\{when\} go=\{go\} \/>\n\s*: <Here /);
   assert.match(map, /PAGES\.filter\(\(\[key\]\) => person \|\| TO_LOOK\.has\(key\)\)/); assert.match(map, /TO_LOOK = new Set\(\["", "countries"\]\)/);
-  assert.doesNotMatch(card, /\bsaid\b|mutateWorldState|fortuneOf|program\.js/); assert.match(card, /othersOn\(world, place\)/);
+  assert.doesNotMatch(card, /\bsaid\b|mutateWorldState|fortuneOf|program\.js/); assert.match(card, /othersOn\(world, place, when\.date\)/);
 });

@@ -13,7 +13,7 @@ New games only. Nothing here is told to the AI. Every number is in `dials.js`, `
 - Then at most one load in about three months: of a route what it carried that month (gone from the giver, never comes to the taker), of a fleet a month of what it earns, never more than he has. Never a ship, and nobody is hurt.
 - A Cruiser or the Flagship in port at the far star, or in the trading fleet itself, keeps the road safe. At home it guards nothing.
 - After three loads, or nine months in which every road was guarded, it is known where they live: a star near the end of the road, where nobody of his does. After that they come less often.
-- One warship that comes to that star ends it. He has twice what they took, at least £500m, and there are no others for ten years.
+- One warship that comes to that star ends it. He has twice what they took, at least £500m, and there are no others for five years.
 - Where it shows: "What you need next", the star's card, the near stars' card, red roads and a red ring on the map, the news of the month.
 
 ## Surprises (`surprises.js`)

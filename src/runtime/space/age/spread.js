@@ -6,14 +6,14 @@
 import { flowsAt, starAt } from "./economy.js";
 import { landsOn } from "./lands.js";
 import { LINES } from "./lines.js";
-import { homesOn, othersOn } from "./settled.js";
+import { homesOn, othersOn, standsIn } from "./settled.js";
 import { GOODS } from "./spots.js";
 
 const RAD = Math.PI / 180, onBall = ({ lng, lat }) => [Math.cos(lat * RAD) * Math.cos(lng * RAD), Math.cos(lat * RAD) * Math.sin(lng * RAD), Math.sin(lat * RAD)];
 const apart = (a, b) => { const p = onBall(a), q = onBall(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 /** Every free region of a world, the best first: lands.js landsOn's rows. */
 export const freeBest = (world, place, date) => {
-  const homes = homesOn(world, place), taken = new Set([...homes, ...othersOn(world, place)].map(({ land }) => land)), free = landsOn(place).filter(({ id }) => !taken.has(id)); if (free.length < 2) return free;
+  const homes = homesOn(world, place), taken = new Set(othersOn(world, place, date).map(({ land }) => land)), free = landsOn(place).filter(({ id }) => !taken.has(id) && !homes.some((one) => standsIn(one, id))); if (free.length < 2) return free;
   // (Power stays in the world it is made in; the rest is shared by every world round its star.)
   const here = flowsAt(world, place, date) || {}, all = flowsAt(world, starAt(place), date) || {}, has = new Map(LINES.map((line) => { const sum = (line.stays ? here : all)[line.key]; return [Object.keys(line.from)[0], sum?.need ? sum.made / sum.need : 1]; }));
   // (A land that is good for no line, for its view alone, comes after one for a line there isn't enough of.)

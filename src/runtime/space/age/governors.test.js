@@ -5,7 +5,7 @@ import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { spaceTechNamed } from "../places.js";
 import { settleSpace } from "../program.js";
 import { choicesOf, withChoice } from "./choices.js";
-import { chooses, colonyBy } from "./colony.js";
+import { chooses, colonyBy, roomOf } from "./colony.js";
 import { GOVERNOR_DIALS } from "./dials.js";
 import { flowOf, routesOf } from "./economy.js";
 import { governorAt, holderOfPost, postOf, ruleAt } from "./governed.js";
@@ -66,6 +66,11 @@ test("once enough people live there they go on to another land: by themselves on
   const asked = run(start, "2040-03-01"), wish = choicesOf(asked).open.find(({ what }) => what === "spread"); assert.ok(wish); assert.equal(coloniesOf(asked, "2040-03-01").length, 1); const yes = ok(withChoice(asked, HIM, wish.id, "yes", { date: "2040-03-01" })); assert.equal(coloniesOf(yes, "2040-03-01").length, 2);
   assert.equal(coloniesOf(yes, "2040-03-01").reduce((sum, one) => sum + one.people, 0), coloniesOf(asked, "2040-03-01").reduce((sum, one) => sum + one.people, 0), "nobody is made of nothing");
 });
+test("round another star a colony that goes on to another land stays one, with more room and more made", () => {
+  const [near] = worldsRound("proxima-centauri"), finds = TREE.map(({ name }) => name).filter((name) => !["First Wormhole", "The Far Door"].includes(name)), start = ok(withRule(ok(withGovernor(world([colony(1, near.key, 9e4, "", "homes", "farm", "power")], { finds }), near.key, "robots", when)), near.key, { mode: "auto", more: 1 }, when)), done = run(start, "2041-06-01"), one = coloniesOf(done, "2041-06-01");
+  assert.equal(one.length, 1); assert.equal(one[0].lands.length, 1); const bare = withAge(done, ({ colonies }) => ({ colonies: colonies.map(({ lands: _lands, ...all }) => all) })); assert.equal(roomOf(done, one[0], "2041-06-01"), 2 * roomOf(bare, colonyBy(bare, "colony-1"), "2041-06-01"));
+  assert.ok(flowOf(done, one[0], "2041-06-01").people.made > flowOf(bare, colonyBy(bare, "colony-1"), "2041-06-01").people.made * 1.9); assert.equal(postOf(done, near.key).more, 0);
+});
 test("a star that runs short gets a route by itself, and none where he does it by hand", () => {
   const [near] = worldsRound("proxima-centauri"), finds = TREE.map(({ name }) => name).filter((name) => !["First Wormhole", "The Far Door"].includes(name)), farm = colony(2, "mars", 2e5, "", ...Array(12).fill("farm"), "power", "power", "homes"), dry = { ...colony(1, near.key, 3e5, "", "power", "homes", "homes"), since: "2039-06-01" };
   const start = world([dry, farm], { finds }), go = (mode) => run(ok(withRule(ok(withGovernor(start, near.key, "robots", when)), near.key, { mode, spend: 0 }, when)), "2041-01-01"); assert.ok(routesOf(go("auto")).some(({ from, to, line }) => from === "sun" && to === "proxima-centauri" && line === "people")); assert.equal(routesOf(go("hand")).length, 0);
@@ -86,6 +91,10 @@ test("loyalty grows by itself, falls with a no and with hunger, and he can still
   const start = ok(withGovernor(world([MARS]), "mars", "p1", when)), was = postOf(start, "mars").loyal; assert.ok(postOf(run(start, "2040-12-02"), "mars").loyal > was);
   const left = withAge(ok(withRule(start, "mars", { mode: "hand" }, when)), () => ({ choices: { open: [{ id: "wish:build:mars:2039-01-01", kind: "wish", what: "build", on: "2039-01-01", about: "mars", name: "Mars", says: "x", cost: 1 }] } })); assert.equal(postOf(ok(withChoice(left, HIM, "wish:build:mars:2039-01-01", "no", when)), "mars").loyal, was - GOVERNOR_DIALS.refused); assert.ok(postOf(run(withAge(start, ({ colonies }) => ({ colonies: colonies.map((one) => ({ ...one, place: "p:tau-ceti:3", plots: [] })), posts: { "p:tau-ceti:3": { ...ageOf(start).posts.mars, mode: "hand" } } })), "2042-12-02"), "p:tau-ceti:3").loyal < was);
   assert.ok(ok(withGovernor(withAge(start, ({ posts }) => ({ posts: { mars: { ...posts.mars, loyal: 0 } } })), "mars", "robots", when)));
+});
+test("somebody who wants nothing for themselves never wants to rise, and is wholly his whatever happens", () => {
+  const plain = world([{ ...MARS, hungry: "2039-06-01" }]), his = { ...plain, circle: { people: plain.circle.people.map((one) => ({ ...one, noWants: true })) } }, start = ok(withGovernor(his, "mars", "p1", when));
+  assert.ok(whoCanGovern(his, "mars", DAY).filter(({ from }) => from === "known").every(({ keen }) => !keen)); assert.equal(holderOfPost(start, "mars").loyal, 100); assert.equal(holderOfPost(run(start, "2050-01-02"), "mars").loyal, 100);
 });
 test("two years in one skip and in many are the same, with everything automatic, and what changed is said", () => {
   const [near] = worldsRound("proxima-centauri"), finds = TREE.map(({ name }) => name).filter((name) => !["First Wormhole", "The Far Door", "Seed Ships"].includes(name)), start0 = world([{ ...MARS, people: 9e4 }, MOON, { ...colony(3, near.key, 7e4, "", "power", "homes"), since: "2039-06-01" }], { finds, money: 5e11 }), start = ok(withRule(ok(withGovernor(ok(withGovernor(start0, "s:sun", "p1", when)), near.key, "p2", when)), "s:sun", { mode: "auto", spend: 4e9 }, when)), end = "2042-01-20";

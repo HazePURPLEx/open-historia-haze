@@ -2,24 +2,27 @@
 // `age.choices`, as it is kept (choices.js has what each is and what comes of it):
 //
 //   open    [{ id, kind, on, about, name, finds }]     waits for him: "sea" (about: a world), "runner" (a world), "dig" (a base or a colony), "wish" (a world, with `what`: governors.js),
-//                                                        "rich" (a colony, and `other`, who wants the same: surprises.js)
+//                                                        "rich" (a colony, and `other`, who wants the same: surprises.js),
+//                                                      "faction" (people up there, theirs.js: `want`, `says`). `stops`: a skip of space alone stops for it
 //   done    [{ id, on }]                               what he has decided, so that it isn't asked again
 //   later   [{ on, about, name, find }]                the find he left for later, and the day it is dug
 //   dug     the day two finds were last made
 //
 // By itself, because the count of what waits (waiting.js) is asked for by files these days are made of. Pure.
 import { diffGameDays, isGameDate } from "../../gameDates.js";
+import { countsNow } from "./countsNow.js";
 import { governedIn } from "./governed.js";
 import { ageOf, withAge } from "./record.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
-export const CHOICE_KINDS = Object.freeze(["sea", "runner", "dig", "wish", "rich"]);
+export const CHOICE_KINDS = Object.freeze(["sea", "runner", "dig", "wish", "rich", "faction"]);
 const DONE_MOST = 200, NONE = Object.freeze({ open: [], done: [], later: [], dug: "" }), read = new WeakMap();
 export const choicesIn = (age) => {
   const raw = age?.choices; if (!raw || typeof raw !== "object") return NONE;
   if (!read.has(raw)) read.set(raw, { open: list(raw.open).filter((one) => one?.id && one.about && CHOICE_KINDS.includes(one.kind) && isGameDate(one.on)), done: list(raw.done).filter((one) => one?.id && isGameDate(one.on)), later: list(raw.later).filter((one) => one?.about && one.find && isGameDate(one.on)), dug: isGameDate(raw.dug) ? raw.dug : "" });
+  const asks = (one) => list(age.factions).some(({ id, wants }) => id === one.about && wants === one.want);
   // (A sea he has named on its own page, or a colony somebody runs by now, waits for nothing.)
-  const kept = read.get(raw), waits = ({ kind, about }) => (kind === "sea" ? !age.worlds?.[about]?.named?.sea : kind !== "runner" || !governedIn(age, about));
+  const kept = read.get(raw), waits = (one) => (one.kind === "faction" ? asks(one) : stillOpen(one)), stillOpen = ({ kind, about }) => (kind === "sea" ? !age.worlds?.[about]?.named?.sea : kind !== "runner" || !governedIn(age, about));
   return kept.open.every(waits) ? kept : { ...kept, open: kept.open.filter(waits) };
 };
 export const choicesOf = (world) => choicesIn(ageOf(world));
@@ -28,12 +31,12 @@ export const withChoices = (world, change) => withAge(world, (age) => {
   return { choices: Object.keys(kept).length ? kept : null };
 });
 // What one says, in a line: "The first sea on Mars wants a name".
-export const choiceSaid = (one) => ({ sea: `The first sea on ${one.name} wants a name`, runner: `${one.name} has grown up, and asks who will govern it`, wish: one.says || "A governor of yours asks you for something", dig: `Two finds were made at ${one.name}, and you choose which is dug first`, rich: `People of ${one.other?.name} found something precious at ${one.name}, and both want it` })[one.kind];
-// For the count of two a month (waiting.js): what is open, and what he was asked in the last thirty days.
+export const choiceSaid = (one) => ({ sea: `The first sea on ${one.name} wants a name`, runner: `${one.name} has grown up, and asks who will govern it`, wish: one.says || "A governor of yours asks you for something", dig: `Two finds were made at ${one.name}, and you choose which is dug first`, rich: `People of ${one.other?.name} found something precious at ${one.name}, and both want it`, faction: one.says })[one.kind];
+// For the count of two a month (waiting.js): what is open and not left for long, and what he was asked in the last thirty days.
 export const choicesWaiting = (world, { date = "" } = {}) => {
   if (!world?.hisSpace?.age?.choices) return [];
   const { open, done } = choicesOf(world), lately = (one) => { const gone = date ? diffGameDays(one.asked || one.on, date) : null; return gone !== null && gone >= 0 && gone < 30; };
-  return [...open.map((one) => ({ id: one.id, what: choiceSaid(one) })), ...done.filter(lately).map((one) => ({ id: one.id, what: "Decided this month" }))];
+  return [...open.filter((one) => countsNow(one.on, date)).map((one) => ({ id: one.id, what: choiceSaid(one) })), ...done.filter(lately).map((one) => ({ id: one.id, what: "Decided this month" }))];
 };
 
 // The one day of each month on which news comes down from where people of his live, and on which he may be asked something: the fourteenth, so that no

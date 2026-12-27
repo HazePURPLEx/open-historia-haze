@@ -2,7 +2,7 @@
 // The card beside the one map while he looks at the Sun and all that goes round it. `at.pick`: one of his ships on its way, on the card and on the map.
 import React, { useState } from "react";
 import { baseOn, normalizeSpace, satellitesOn, storySpace } from "../../runtime/space/atWork.js";
-import { JOBS, placeSaid } from "../../runtime/space/places.js";
+import { groundName, JOBS, placeSaid } from "../../runtime/space/places.js";
 import { askSaid, asksOf } from "../../runtime/space/age/programmes.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { starPost } from "../../runtime/space/age/governed.js";
@@ -12,6 +12,7 @@ import { galaxySum, REGION_COUNT } from "../../runtime/space/age/galaxy.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
 import { ageTechs, costFor, daysLeft, standsStill, withResearch } from "../../runtime/space/age/tree.js";
 import { craftOn, happened, knows, monthOn, saidOf, withHomeward } from "../../runtime/space/program.js";
+import { leftWith } from "../../runtime/space/age/theirs.js";
 import { Choices } from "./Choices.jsx";
 import { peopleSaid } from "./colonySaid.js";
 import { FleetsRow } from "./Fleets.jsx";
@@ -19,6 +20,7 @@ import { WhereYouAre } from "./Him.jsx";
 import { Governor, whoGoes } from "./Governor.jsx";
 import { Lines } from "./Lines.jsx";
 import { NextUp } from "./NextUp.jsx";
+import { EarthStopped } from "./SpaceTime.jsx";
 import { Roads } from "./Roads.jsx";
 import { SalesCard } from "./Sales.jsx";
 import { roadOn } from "../../runtime/space/age/roads.js";
@@ -28,20 +30,24 @@ import { daySaid, moneySaid, onTheWay, spanSaid, waySaid } from "./spaceView.js"
 // (A rocket hired for one trip never has the engines of the tree that only ships have: so beside its day, how soon a fleet of his could be there.)
 export const FleetsFaster = ({ world, place, date, than }) => { const road = than && fleetsOf(world).length ? roadOn(world, "earth", place, date) : null; return road && road.arrives < than ? <p className="oh-space-under">Your fleets are faster: one could be there on <span data-no-translate="">{daySaid(road.arrives)}</span>.</p> : null; };
 
-export function OverviewCard({ world, player, when, said, at, go, onTree, onOthers }) {
+export function OverviewCard({ world, player, when, said, at, go, onTree, onOthers, onFactions }) {
   const { date } = when, { pick } = at, onPick = (id) => go({ pick: id }), space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), many = Object.values(sats).reduce((sum, one) => sum + one, 0) + storySpace(world, player).filter((one) => one.place === "orbit" && !one.station && !space.jobs[one.marker.id || one.marker.name]).length;
   const going = onTheWay(world, date), there = space.craft.filter((one) => one.kind !== "satellites" && craftOn(one, date).state === "there"), colonies = coloniesOf(world, date), bases = space.bases.filter((base) => baseOn(base, date) && !colonies.some((one) => one.base === base.id)), months = monthOn(world, date), made = months.reduce((sum, row) => sum + row.amount, 0), nothing = !many && !going.length && !there.length && !bases.length && !colonies.length && !fleetsOf(world).length;
   const back = happened(world, "", date).filter((row) => row.what !== "back").concat(ageOf(world).told.filter((row) => row.says && row.on <= date).map((row) => ({ ...row, date: row.on }))).reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)), [all, setAll] = useState(false), asks = asksOf(world);
+  // (Where people of his go hungry, what to do about it comes before all that can wait.)
+  const hungry = colonies.some((one) => one.hungry > 0), next = <NextUp {...{ world, player, when, go, onTree }} />;
   return <>
     <WhereYouAre world={world} when={when} said={said} />
-    <Choices {...{ world, player, when, said }} onWorld={(place) => go({ place })} />
+    <EarthStopped world={world} date={date} />
+    {hungry && next}
+    <Choices {...{ world, player, when, said, onFactions }} onWorld={(place) => go({ place })} />
     {asks.length > 0 && <article className="oh-lands-first"><small>{asks.length === 1 ? "A country asks you for something" : `${asks.length} countries ask you for something`}</small>{asks.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => onOthers(one.country)}><span>{askSaid(one)}</span><em>Answer</em></button>)}</article>}
-    <NextUp {...{ world, player, when, go, onTree }} />
+    {!hungry && next}
     {!nothing && <article>
       <small>What you have</small>
       {many > 0 && <button type="button" className="oh-win-row" onClick={() => go({ place: "orbit" })}><span>{many === 1 ? "1 satellite" : `${many} satellites`}</span><em>{Object.entries(sats).filter(([, n]) => n).map(([job, n]) => `${n} ${JOBS[job].label.toLowerCase()}`).join(", ")}</em></button>}
-      {[...colonies].sort((a, b) => b.people - a.people).map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go({ colony: one.id })}><span data-no-translate="">{one.name}</span><em>{peopleSaid(one.people)}, on {placeSaid(one.place)}</em></button>)}
-      {bases.map((base) => { const now = baseOn(base, date); return <button type="button" className="oh-win-row" key={base.id} onClick={() => go({ place: base.place })}><span data-no-translate="">{base.name}</span><em>{now.people === 1 ? "1 person" : `${now.people} people`}, {base.place === "orbit" ? "in orbit" : `on ${placeSaid(base.place)}`}</em></button>; })}
+      {[...colonies].sort((a, b) => b.people - a.people).map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go({ colony: one.id })}><span data-no-translate="">{one.name}</span><em>{leftWith(world, one.id) ? "Rules itself, " : ""}{peopleSaid(one.people)}, on {groundName(one.place)}</em></button>)}
+      {bases.map((base) => { const now = baseOn(base, date); return <button type="button" className="oh-win-row" key={base.id} onClick={() => go({ place: base.place })}><span data-no-translate="">{base.name}</span><em>{now.people === 1 ? "1 person" : `${now.people} people`}, {base.place === "orbit" ? "in orbit" : `on ${groundName(base.place)}`}</em></button>; })}
       {there.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go({ place: one.to, pick: one.id })}><span data-no-translate="">{one.name}</span><em>At {placeSaid(one.to)}</em></button>)}
       <FleetsRow world={world} go={go} />
       {galaxySum(world).begun > 0 && <button type="button" className="oh-win-row" onClick={() => go({ level: 4 })}><span>The galaxy</span><em>{`${galaxySum(world).begun} of ${REGION_COUNT} regions`}</em></button>}

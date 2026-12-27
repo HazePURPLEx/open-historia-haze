@@ -3,7 +3,7 @@
 // A fleet takes the best engine he has found by the day it sets off. The four of today are orbits.js's, windows and all; the space age's own go
 // straight there any day. Pure.
 import { addGameDays } from "../../gameDates.js";
-import { AGE_ENGINE_KEYS, AGE_ENGINES, daysAcross, journeyOf, LIGHT_YEAR_KM, straightDays } from "../orbits.js";
+import { AGE_ENGINE_KEYS, AGE_ENGINES, daysAcross, journeyOf, LIGHT_YEAR_KM, steadyDays, straightDays } from "../orbits.js";
 import { placeAt, placeSaid } from "../places.js";
 import { knows } from "./knows.js";
 import { ageOf } from "./record.js";
@@ -23,6 +23,12 @@ export const ENGINE_FINDS = Object.freeze(FOUND_BY.map(([, tech]) => tech).filte
 export const fleetEngines = (world, date) => FOUND_BY.filter(([, tech]) => !tech || knows(world, tech, date)).map(([key]) => key);
 export const bestEngine = (world, date) => fleetEngines(world, date).at(-1);
 
+// Faster than light is for between the stars: from world to world round one of them a ship goes by the best engine below it. (So the Vault, which gives
+// Warp One long before its time, takes nothing from the engines he still has to find.)
+const inside = (engines) => engines.filter((key) => !AGE_ENGINES[key] || AGE_ENGINES[key].push);
+// What his ships go by, for whoever looks whether it is still so: the best there is, and with warp the best round one star too, "warp1+torch".
+export const engineKey = (world, date) => { const all = fleetEngines(world, date), own = inside(all).at(-1), best = all.at(-1); return best === own ? best : `${best}+${own}`; };
+const NEAR_DAYS = Object.freeze({ rocket: 259, nuclear: 166, fusion: 30 });
 const leg = (leaves, days, engine) => ({ leaves, arrives: addGameDays(leaves, days), engine });
 // The soonest road there for whoever is ready on a day: { leaves, arrives, engine }, or null. `goods`: only things go, no ships (First Wormhole).
 export const roadOn = (world, from, to, date, { goods = false } = {}) => {
@@ -32,12 +38,15 @@ export const roadOn = (world, from, to, date, { goods = false } = {}) => {
   if (star[0] || star[1]) {
     const { stars } = ageOf(world), gate = (one) => { const on = stars[one || "sun"]?.gate; return on && on <= date; };
     if (star[0] !== star[1] && gate(star[0]) && gate(star[1])) return leg(date, 0, engines.at(-1));
-    const far = star[0] === star[1] ? 0 : lightYears(star[0], star[1]), engine = engines.filter((key) => AGE_ENGINES[key]).at(-1);
-    // (Within one star's own planets it is as from here to Mars: a day at most by warp, days by a Torch.)
-    return far === null || !engine ? null : leg(date, Math.round(daysAcross(engine, far ? far * LIGHT_YEAR_KM : 2.25e8)), engine);
+    const far = star[0] === star[1] ? 0 : lightYears(star[0], star[1]);
+    // (Within one star's own planets it is as from here to Mars: days by a Torch, months by what came before it.)
+    if (far === 0) { const engine = inside(engines).at(-1); return leg(date, AGE_ENGINES[engine] ? Math.round(daysAcross(engine, 2.25e8)) : NEAR_DAYS[engine], engine); }
+    const engine = engines.filter((key) => AGE_ENGINES[key]).at(-1);
+    return far === null || !engine ? null : leg(date, Math.round(daysAcross(engine, far * LIGHT_YEAR_KM)), engine);
   }
-  const fast = engines.filter((key) => AGE_ENGINES[key]).at(-1);
-  if (fast) return leg(date, straightDays(from, to, fast, date), fast);
+  const own = inside(engines), fast = own.filter((key) => AGE_ENGINES[key]).at(-1);
+  // (With warp as well it is as long on any day, so that hundreds of rounds of a trade can be gone through together: fleets.js settledIn.)
+  if (fast) return leg(date, own.length < engines.length ? steadyDays(from, to, fast) : straightDays(from, to, fast, date), fast);
   const near = from === "moon" ? to === "earth" : to === "moon" && from === "earth", a = near ? from : from === "moon" ? "earth" : from, b = near ? to : to === "moon" ? "earth" : to;
-  return engines.map((engine) => ({ engine, ...journeyOf(a, b, engine, date) })).filter((one) => one.leaves).sort((x, y) => (x.arrives < y.arrives ? -1 : x.arrives > y.arrives ? 1 : 0)).map(({ leaves, arrives, engine }) => ({ leaves, arrives, engine }))[0] || null;
+  return own.map((engine) => ({ engine, ...journeyOf(a, b, engine, date) })).filter((one) => one.leaves).sort((x, y) => (x.arrives < y.arrives ? -1 : x.arrives > y.arrives ? 1 : 0)).map(({ leaves, arrives, engine }) => ({ leaves, arrives, engine }))[0] || null;
 };
