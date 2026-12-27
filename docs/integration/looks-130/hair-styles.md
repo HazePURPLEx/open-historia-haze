@@ -29,3 +29,14 @@ From Claude E's list for the editor and the people (hair). Built on `try/editor`
 ## Notice line
 
 "Hair looks more like hair: buzz cuts and fades are full, hairlines are soft, and fair and grey hair has fine strands."
+
+## Mended after Claude E's check
+
+![Close cuts at the neck, head bent forward and back, before and now](hair-styles-neck.webp)
+![Bare shoulders: top before, below now](hair-styles-shoulders.webp)
+
+- **Stubble in the air behind the neck.** Buzz cut, undercut and fade were grown to go with the head alone. At the nape they now go with the skin they lie on (`atNape`, drape.js), about 10 ms when the cut is laid.
+- **A lock missing in front of the ear.** With bare shoulders the ends of shorter hair go 5 to 6 cm out to the side, all together, and the rule that leaves out loops on her chest (`aside`) took them for such loops: 119 of the 344 locks of "Shoulder length" were left out. It now only looks at her chest, where the loops are; those eight in "Loose waves" are still left out. The version before had it too, over a camisole, and with box braids and two braids.
+- **Long hair lying down.** The points added for round bends come last in the list, and the pillow finds its locks by the order of their points, so part of the hair stayed up. It lies as before, with the added points between the others (`between`, round.js).
+
+Looked at, old beside new: every hat of hers with 25 styles and of his with 14; slip, camisole, off the shoulder and summer dress with 13 styles; heavy and thin with 13 of hers; heavy with seven of his; lying down with 12 of hers and six of his; the hug from Claude E's script. In Firefox 162, five styles on two heads open without a shader error. 516 near tests pass, and the soak test. (After those two runs the nape rule was narrowed from all short cuts to close ones; the tests of hair were run again.) The full suite was not run.

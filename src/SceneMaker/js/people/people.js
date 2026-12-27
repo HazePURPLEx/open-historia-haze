@@ -401,9 +401,9 @@ class Person {
     const f = this.figure, d = f.data, names = f.meta.bones, as = names.map((n, i) => (/^(upper|lower)arm|^wrist|^finger/.test(n) ? names.indexOf(`shoulder01.${n.slice(-1)}`) : i));
     return { hair, rests, on: [{ pos: f.pos, nor: f.nor }, ...on.map((w) => ({ pos: without(w.pos, w.data.lip), nor: w.nor }))], top, skins: [{ pos: f.pos, I: d.si, W: d.sw }, ...on.filter((w) => w.sk).map((w) => ({ pos: w.pos, I: w.sk.I, W: w.sk.W }))], ...this.#napeOf(h, hair), as, tris: h.data.I, head: names.indexOf("head"), plaited: PLAITED.test(h.key) };
   }
-  /** The bones hair goes with before it is laid: its own, and at the nape of a short cut those of the skin it lies on, the whole head's where one is on. */
+  /** The bones hair goes with before it is laid: its own, and at the nape of a close cut those of the skin it lies on, the whole head's where one is on. */
   #napeOf(h, hair) {
-    const f = this.figure, d = f.data, own = { I: h.data.si, W: h.data.sw }; if (!h.data.short && !h.data.meta.close) return own; const w = this.whole?.fit;
+    const f = this.figure, d = f.data, own = { I: h.data.si, W: h.data.sw }; if (!h.data.meta.close) return own; const w = this.whole?.fit;
     return atNape(hair, w ? { pos: w.pos, I: w.si, W: w.sw } : { pos: f.pos, I: d.si, W: d.sw }, own.I, own.W, f.joints[f.meta.bones.indexOf("head") * 6 + 1] + .05);
   }
   #laid(lay) {

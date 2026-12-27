@@ -114,7 +114,7 @@ export function* following(hair, top, skins, I, W, as, tris, head, plaited = fal
   return out;
 }
 
-/** Short hair at the nape goes where the skin under it goes: grown to go with the head alone, it stood in the air behind the neck when the head tipped back, and sank in when it bent forward. `skin`: { pos, I, W }, four bones
+/** A close cut at the nape goes where the skin under it goes: grown to go with the head alone, it stood in the air behind the neck when the head tipped back, and sank in when it bent forward. `skin`: { pos, I, W }, four bones
  *  to a point; `I`, `W`: the hair's own; `top`: only what is below that (metres) counts. The closer it lies, the more it goes along. Gives back the hair's new bones. */
 const NAPE = { cell: .02, wide: .004, near: .008, far: .03 };
 export function atNape(hair, { pos, I: SI, W: SW }, I, W, top) {
