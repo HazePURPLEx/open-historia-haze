@@ -23,11 +23,11 @@ test("who is one: the game's own list of the real ones, by name, and nobody else
 test("a portrait is a face and everyday clothes, always dressed", () => {
   assert.ok(PORTRAIT_SHAPES.every((s) => s.group === "Face" || ["height", "weight"].includes(s.key)));
   for (const who of ["him", "her"]) { assert.equal(PORTRAIT_WARDROBE[who].under, undefined); for (const kind of ["top", "bottom"]) assert.ok(!PORTRAIT_WARDROBE[who][kind].some((r) => r.key === "none")); }
-  const bare = portraitPerson({ who: "her", shape: { bust: 1, hips: 1, age: 50, noseLength: 9 }, look: { hair: "bob", skin: "fair", extras: [{}], strips: {}, sculpt: {}, pieces: {}, hide: {}, show: { top: 0 }, wear: { under: "laceset", top: "none", bottom: "none", onepiece: "chemise", over: "robe" } } });
-  assert.deepEqual(bare.shape, { noseLength: 1, age: 50 }); assert.deepEqual(Object.keys(bare.look).sort(), ["hair", "skin", "wear"]);
+  const bare = portraitPerson({ who: "her", shape: { bust: 1, hips: 1, age: 50, noseLength: 9 }, look: { head: "hazel", hair: "bob", skin: "fair", beard: 1, marks: {}, face: "sharp", extras: [{}], strips: {}, sculpt: {}, pieces: {}, hide: {}, show: { top: 0 }, wear: { under: "laceset", top: "none", bottom: "none", onepiece: "chemise", over: "robe" } } });
+  assert.deepEqual(bare.shape, { age: 50 }); assert.deepEqual(Object.keys(bare.look).sort(), ["hair", "head", "skin", "wear"]);
   assert.deepEqual([bare.look.wear.under, bare.look.wear.top, bare.look.wear.bottom, bare.look.wear.onepiece, bare.look.wear.over], ["bra", "blouse", "trousers", "none", "blazer"]);
   for (const who of ["him", "her"]) for (const kind of Object.keys(WARDROBE[who])) for (const { key } of WARDROBE[who][kind]) { const { wear } = portraitPerson({ who, look: { wear: { [kind]: key } } }).look; assert.ok(wear.top !== "none" && wear.bottom !== "none"); }
-  const fresh = freshPortrait("him", { shape: { age: 52 }, look: { face: "square", hair: "short", wear: { top: "vest" } } }); assert.deepEqual([fresh.look.face, fresh.look.wear.top, fresh.look.wear.over], ["square", "shirttie", "jacket"]);
+  const fresh = freshPortrait("him", { shape: { age: 52 }, look: { head: "man-35-white-1", hair: "short", wear: { top: "vest" } } }); assert.deepEqual([fresh.look.head, fresh.look.wear.top, fresh.look.wear.over], ["man-35-white-1", "shirttie", "jacket"]);
   assert.deepEqual(portraitPerson(JSON.parse(JSON.stringify(fresh))), fresh); for (const raw of [null, [], {}, { who: "it" }]) assert.equal(portraitPerson(raw), null);
 });
 test("pressed for them met or not, with no age asked; everybody else as before", () => {
