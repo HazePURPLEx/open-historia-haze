@@ -377,6 +377,7 @@ import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock } from "../../runtime/government.js";
 import { advisorHouseholdBlock, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keeperBlock, householdPeople, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { settleExpecting, withNightCame } from "../../runtime/expecting.js";
+import { withFormOnNight } from "../../runtime/lust.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -15763,6 +15764,9 @@ export const cancelScene = async (expectedId = "") => {
 // The last beat taken back, with no request: the scene stands as it did before it.
 export const takeBackSceneBeat = async (expectedId = "") => editCurrentScene(expectedId,
   (latest, now) => now.beats.length > 1 ? withEncounterKept({ ...latest, scene: withoutLastBeat(now) }, withoutLastBeat(now), { date: now.started }) : null);
+// Something counted in it put right, with no request: `change(scene, household)` gives it as it was (runtime/nightCounts.js).
+export const putNightRight = async (expectedId, change) => editCurrentScene(expectedId,
+  (latest, now) => { const scene = normalizeScene(change(now, latest.household)); return scene ? withEncounterKept({ ...latest, scene }, scene, { date: now.started }) : null; });
 // The end of the scene: everything counted is saved the moment he ends it, its effects, its filing and its Undo together in one write, before anything is asked
 // of the AI. The write-up comes after and puts its words on the same night, the same record change and the same card (runtime/sceneWriteUp.js); where it
 // fails, or he has gone, the night stands as it was counted. The Advisor's summary is delivered from the durable pending completion. { completion } or null.
@@ -15845,7 +15849,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null, o
       if (happened) {
         // What the night leaves the two of them with (runtime/sceneNight.js), worked out from before any of it was filed; and on her own night in the log how
         // full of him it left her, and whether a child could come of it (runtime/expecting.js), for the morning after.
-        next = withNightCame({ ...next, sceneKeeps: nightKeeps(latest, scene, { date }).sceneKeeps }, scene, { ends });
+        next = withFormOnNight(withNightCame({ ...next, sceneKeeps: nightKeeps(latest, scene, { date }).sceneKeeps }, scene, { ends }), scene);
       }
       // Accepted beats already project this meeting into drive. Undo must
       // restore the history before this meeting, not its in-progress copy.

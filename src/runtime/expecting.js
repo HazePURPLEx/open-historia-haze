@@ -109,7 +109,7 @@ const isDead = (world, name) => Boolean(name) && cardOf(world, name)?.status ===
 // --- What a night came to -----------------------------------------------------------------------------
 // The night's record keeps it as the scene ends. By exact records alone: what he set on the screen, and where he finished (scene.js `how.where`): nothing can
 // come of it but where it was inside her. A finish that says no place (a scene from before they did) goes by whether there was any sex at all, where the
-// Bedroom's labels have one called that.
+// Bedroom's labels have one called that. One he was asked about and never placed (`how.ask`) is no child: nothing is guessed.
 const SEX = "sex";
 // The women he finished inside in a scene, each once: `whom` of those beats, or the only one there.
 export const finishedInside = (scene) => {
@@ -122,7 +122,7 @@ export const cameOf = (scene, household, name = "") => {
   if (scene?.protection === "used") return "safe";
   if (!hisFinishes(scene)) return "no";
   const finishes = list(scene.beats).filter((beat) => list(beat.came).includes("Him"));
-  if (finishes.every((beat) => beat.how?.where)) { const inside = finishedInside(scene); return (name ? inside.some((who) => same(who, name)) : inside.length) ? "open" : "no"; }
+  if (finishes.every((beat) => beat.how?.where || beat.how?.ask)) { const inside = finishedInside(scene); return (name ? inside.some((who) => same(who, name)) : inside.length) ? "open" : "no"; }
   const labelled = nightByLabel(scene, household).find((entry) => foldName(entry.label) === SEX);
   return labelled && !labelled.count ? "no" : "open";
 };

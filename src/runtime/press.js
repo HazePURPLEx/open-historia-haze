@@ -22,7 +22,7 @@ import { HOME_KINDS, homeKindOf } from "./homeRise.js";
 import { mediaFor } from "./mediaDoor.js";
 import { MOMENTS, momentDue, momentNamed, momentTitle, momentTold } from "./moments.js";
 import { cityOf } from "./countryLife.js";
-import { statsAtWork, withReason } from "./yourStats.js";
+import { lustGain, statsAtWork, withReason } from "./yourStats.js";
 import { fortuneOf, livingHomeOf, parseAmount, withMoneyIn, withMoneyOut, worthOf } from "./character.js";
 import { doorSays } from "./doorsSay.js";
 
@@ -282,7 +282,7 @@ const settled = (world, coming, to) => {
     const joined = app && (users || buzz) ? withJoined(next.ventures, app.id, users, { buzz, date: to }) : null;
     if (joined) next = { ...next, ventures: joined.ventures };
     const now = personStatValue(next, PROFILE);
-    const raised = fame > 0 && now !== null ? movePersonStat(next, PROFILE, fame) : null;
+    const raised = fame > 0 && now !== null ? movePersonStat(next, PROFILE, lustGain(next, "publicProfile", fame, { date: entry.date })) : null;
     if (raised?.stat) next = withReason(next, raised.world, raised.stat.key, { date: entry.date, why: pressTitle(entry) });
     const rose = raised?.stat ? Math.round(raised.after - raised.before) : 0;
     // A party brings him people to know, where his life keeps count of them.

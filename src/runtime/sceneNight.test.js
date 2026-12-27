@@ -127,13 +127,12 @@ test("at 100 he is on the edge and nothing finishes for him; holding back, then 
   assert.equal(early.now.last.him, 0);
 });
 
-test("his own words finish him too, where they say, else where the position does", () => {
+test("his own words finish him too, where they say; where they don't, it is asked and never guessed", () => {
   const world = worldOf(), start = play(world, sceneOf(), "Go on", AT).scene;
-  const says = (acts, how = AT) => play(world, start, "He lets go", how, { came: ["Him"], acts }).beat.how.where;
-  assert.equal(says(["Missionary"]), "inside");
+  const how = (acts, at = AT) => play(world, start, "He lets go", at, { came: ["Him"], acts }).beat.how, says = (...at) => how(...at).where;
+  for (const unsaid of [how(["Missionary"]), how([], { ...AT, position: "Blowjob" })]) assert.deepEqual([unsaid.where, unsaid.ask], [undefined, true]);
   assert.equal(says(["On her tongue"]), "swallowed");
   assert.equal(says(["On her back"]), "elsewhere");
-  assert.equal(says([], { ...AT, position: "Blowjob" }), "elsewhere");
   assert.equal(says(["Inside her (anal)"], { ...AT, position: "Anal" }), "anal");
   const no = play(world, start, "Finish: Inside her", AT, { turn: { kind: "move", response: "declines", sexual: false } });
   assert.equal(no.now.him.finishes, 0);

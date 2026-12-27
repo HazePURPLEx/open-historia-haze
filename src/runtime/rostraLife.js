@@ -18,7 +18,7 @@ import { withThe } from "./hisOffice.js";
 import { companyVentures, isPlace, normalizeVentures, reachOf, unitOf } from "./ventures.js";
 import { managerRules, managersOf } from "./socialManager.js";
 import { normalizeDeals } from "./deals.js";
-import { statsAtWork, withReason } from "./yourStats.js";
+import { lustGain, statsAtWork, withReason } from "./yourStats.js";
 import { supplierNamed } from "./turf/supplierList.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -197,7 +197,7 @@ export const withRostraSettled = (world, { payload = {}, country = "", from = ""
   const points = done.fame[""] || 0;
   const profile = person ? personStatValue(next, PUBLIC_PROFILE) : null;
   if (points && profile !== null) {
-    const moved = movePersonStat(next, PUBLIC_PROFILE, points);
+    const moved = movePersonStat(next, PUBLIC_PROFILE, lustGain(next, "publicProfile", points, { date: to, from }));
     if (moved.stat && moved.after !== moved.before) { next = withReason(next, moved.world, moved.stat.key, { date: to, why: "A post that went round" }); notes.push(`${PUBLIC_PROFILE} +${moved.after - moved.before}`); }
   }
   const known = Object.entries(done.fame).filter(([key]) => key.startsWith("as:"));

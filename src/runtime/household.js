@@ -23,7 +23,7 @@ import { normalizeBets } from "./sizeBets.js";
 import { devotionOf, devotionWord } from "./devotion.js";
 import { normalizeDick } from "./dicksBookRecords.js";
 import { normalizeBests } from "./sexRecords.js";
-import { normalizeMirrors } from "./mirrorsRecords.js";
+import { MIRROR_FORMS, normalizeMirrors } from "./mirrorsRecords.js";
 import { normalizeFollowers, withStart } from "./regions/his/faith.js";
 import { normalizeForms } from "./threeFormsRecords.js";
 import { lineBody, taggedLine } from "./recordLine.js";
@@ -465,7 +465,9 @@ const nightExtras = (night) => {
   return { ...(count(night?.times) > 1 ? { times: count(night.times) } : {}), ...(Object.keys(counts).length ? { counts } : {}), ...(night?.shared === true ? { shared: true } : {}),
     // How full of him a played night left her (sceneNight.js), which the chance of a child goes by, and one with an older woman, which counts as two
     // towards his next stage.
-    ...(night?.fill !== null && night?.fill !== "" && Number.isFinite(Number(night?.fill ?? NaN)) ? { fill: Math.max(0, Math.min(100, Math.round(Number(night.fill)))) } : {}), ...(night?.older === true ? { older: true } : {}), ...(night?.hand === true ? { hand: true } : {}) };
+    ...(night?.fill !== null && night?.fill !== "" && Number.isFinite(Number(night?.fill ?? NaN)) ? { fill: Math.max(0, Math.min(100, Math.round(Number(night.fill)))) } : {}), ...(night?.older === true ? { older: true } : {}), ...(night?.hand === true ? { hand: true } : {}),
+    // Which of his lives he was, on a night he played himself: his bonus for the week after goes by it (lust.js).
+    ...(MIRROR_FORMS.includes(night?.form) ? { form: night.form } : {}) };
 };
 const COLUMN_RE = /^[\p{L}][\p{L}\p{N} '()-]{0,30}$/u; // brackets for a night label's column ("Cum inside (anal)")
 const normalizeColumns = (value) => [...new Set(list(value).map((column) => oneLine(column, 30).toLowerCase()).filter((column) => COLUMN_RE.test(column)))].slice(0, HOUSEHOLD_MOST.columns);
@@ -781,6 +783,7 @@ const actsOfNight = (h, night) => {
   const read = actsFrom(said);
   return said ? Object.fromEntries(Object.entries(read.__labels).map(([key, label]) => [label.toLowerCase().replace(/^count /, ""), Number(read[key]) || 0])) : night.counts || {};
 };
+export const actsOfNightIn = actsOfNight;
 // Her line of the log without one of her nights, and what it had brought: gone with her last one.
 const rowsLess = (rows, night, brought) => rows.flatMap((row) => {
   if (!same(row.name, night.name)) return [row];
