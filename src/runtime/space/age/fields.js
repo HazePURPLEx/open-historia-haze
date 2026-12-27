@@ -18,7 +18,7 @@ export const fieldsOf = (star) => {
   if (!star || star === "sun") return OURS; if (made.has(star)) return made.get(star);
   const one = starNamed(star), worlds = one ? worldsRound(star) : [], dice = sameDice(seedOf(star) + 88), all = [];
   if (worlds.length > 1 && dice() < 0.65) all.push(field(star, 1, `The belt of ${one.name}`, "A ring of broken stone right round the star. Whatever began to be a planet here never finished.", { after: dice() < 0.7 ? Math.floor(dice() * (worlds.length - 1)) : worlds.length - 1, size: 0.8 + 0.6 * dice() }));
-  for (const world of worlds) if (world.kind === "giant" && dice() < 0.4) all.push(field(star, all.length + 1, `The stones of ${world.name}`, `They go round the star on the same path as ${world.name}, and never catch it up.`, { by: world.key, ahead: dice() < 0.5 ? 1 : -1, size: 0.7 + 0.5 * dice() }));
+  for (const ball of worlds) if (ball.kind === "giant" && dice() < 0.4) all.push(field(star, all.length + 1, `The stones of ${ball.name}`, `They go round the star on the same path as ${ball.name}, and never catch it up.`, { by: ball.key, ahead: dice() < 0.5 ? 1 : -1, size: 0.7 + 0.5 * dice() }));
   if (made.size > 400) made.clear(); made.set(star, Object.freeze(all)); return made.get(star);
 };
 const KEY = /^f:([^:]+):(\d+)$/;
