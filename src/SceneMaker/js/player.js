@@ -14,7 +14,7 @@ import { asKept, idsOf, joinedBy, moveOf, peopleOf, poseAlone, standIns } from "
 import { WHO, soundMove, soundScene } from "./page/scene.js";
 import { mendAll } from "./parts/parts.js";
 import { mendCovers, mendView } from "./stage/bed-covers.js";
-import { DEFAULT_LOOK, loadPeople } from "./people/people.js";
+import { DEFAULT_LOOK, loadPeople } from "./people/people.js"; import { headed } from "./people/newcomer.js";
 import { createStage } from "./stage/stage.js"; import { createBedding } from "./stage/bedding.js";
 
 const weak = () => (globalThis.navigator?.deviceMemory || 8) < 4 || (globalThis.navigator?.hardwareConcurrency || 8) < 4;
@@ -46,7 +46,7 @@ export const openPlayer = async (root, { base = "assets/", light = weak(), quali
     async show({ place = "living", furniture = null, people = {}, more = null, on = "1", moves = null, others = null, covers = null, view = null } = {}) {
       stage.setPlace(place); stage.furniture(Array.isArray(furniture) && furniture.length ? furniture : null);
       scene = standIns(joinedBy(asKept(soundScene({ place, people, covers, view, ...(more ? { more, on } : {}), moves: moves || [{ poses: blankAnimation().poses }] })), others, blankPose(), (x, z) => stage.free(x, z))); crew.turn("1"); for (const c of crew.all()) if (!ids().includes(c.id)) crew.drop(c.id);
-      await Promise.all(ids().flatMap((id) => WHO.map(async (w) => { const one = peopleOf(scene, id)[w], c = crew.get(id), him = c.people[w]; if (one.shape) him.setShape(one.shape); await him.setLook(one.look && Object.keys(one.look).length ? one.look : DEFAULT_LOOK[w]); c.extras[w].set(mendAll(one.look?.extras)); c.pieces.set(w, one.look?.pieces); c.mover.absent?.(w, one.away ? (one.as ? "as" : true) : false); }))); if (gone) return;
+      await Promise.all(ids().flatMap((id) => WHO.map(async (w) => { const there = peopleOf(scene, id)[w], one = there.away ? there : headed(w, there, there.npc || there.name), c = crew.get(id), him = c.people[w]; if (one.shape) him.setShape(one.shape); await him.setLook(one.look && Object.keys(one.look).length ? one.look : DEFAULT_LOOK[w]); c.extras[w].set(mendAll(one.look?.extras)); c.pieces.set(w, one.look?.pieces); c.mover.absent?.(w, one.away ? (one.as ? "as" : true) : false); }))); if (gone) return;
       if (!doing) { const [p] = scene.moves[0].poses; for (const c of pairs()) c.mover.pose(poseAlone(p, c.id, scene)); loose(0); } seenNow(); lay(); if (framed !== place) { framed = place; frame(true); } else if (scene.covers || scene.view) frame(false); wake();
     },
     async play(move, { seconds = .9 } = {}) {

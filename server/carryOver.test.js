@@ -54,5 +54,5 @@ test("the desktop app carries over before its server reads the data folder, stab
   const carry = main.indexOf("carryOverLibrary({ appData: app.getPath(\"appData\"), userRoot: USER_ROOT })");
   assert.ok(carry > main.indexOf("const DATA_DIR = path.join(USER_ROOT"));
   assert.ok(carry < main.indexOf("process.env.OH_DATA_DIR = DATA_DIR"));
-  assert.match(main, /if \(!IS_BETA && !IS_MULTIPLAYER\) \{\n  try \{\n    carryOverLibrary/);
+  assert.match(main, /if \(!IS_BETA && !IS_MULTIPLAYER && !IS_TEST\) \{\n  try \{\n    carryOverLibrary/);
 });

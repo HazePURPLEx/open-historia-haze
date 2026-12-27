@@ -19,6 +19,8 @@ const { runLaunchUpdate } = require("./launchUpdate.cjs");
 const { BETA_APP_NAME, readChannel } = require("./channel.cjs");
 const { MULTIPLAYER_APP_NAME } = require("./channel.cjs");
 const { STABLE_APP_NAME } = require("./channel.cjs");
+const { TEST_APP_NAME } = require("./channel.cjs");
+const { borrowClientMap, followClientScenarios } = require("./clientLibrary.cjs");
 const { carryOverLibrary } = require("./carryOver.cjs");
 const { createLayeredUpdater } = require("./layeredUpdate.cjs");
 const { attachZoomKeys } = require("./zoomKeys.cjs");
@@ -55,9 +57,12 @@ const IS_BETA = CHANNEL === "beta";
 // official app and the beta, never over them. Its name is in
 // electron/channel.cjs with the beta's, for the same reason.
 const IS_MULTIPLAYER = CHANNEL === "multiplayer";
+// The owner's test app (electron/channel.cjs TEST_APP_NAME): a fourth application, beside the client, with its own
+// profile and update feed.
+const IS_TEST = CHANNEL === "test";
 // This fork ships as its own application, "Open Historia Fate": its own profile, saves and settings beside an
 // installed Open Historia, never over them (HazePURPLEx, 2026-12-12).
-const APP_NAME = IS_BETA ? BETA_APP_NAME : IS_MULTIPLAYER ? MULTIPLAYER_APP_NAME : STABLE_APP_NAME;
+const APP_NAME = IS_BETA ? BETA_APP_NAME : IS_MULTIPLAYER ? MULTIPLAYER_APP_NAME : IS_TEST ? TEST_APP_NAME : STABLE_APP_NAME;
 
 // Electron derives userData — the Chromium profile, and with it the single-instance
 // lock — from the app name, which for both builds would otherwise be package.json's
@@ -86,6 +91,11 @@ else app.setName(APP_NAME);
 // server/betaPackaging.test.js is what keeps the two honest.
 const BETA_UPDATE_MANIFEST =
   "https://github.com/HazePURPLEx/open-historia-haze/releases/download/desktop-beta/latest.json";
+
+// The test app's own feed, with the same two halves: this line and `publish` in electron-builder.test.yml
+// (server/testClientPackaging.test.js).
+const TEST_UPDATE_MANIFEST =
+  "https://github.com/HazePURPLEx/open-historia-haze/releases/download/desktop-test/latest.json";
 
 // Where the stable app's update screen sends a player who wants the beta: the
 // Windows installer itself, and elsewhere the release page, which lists the
@@ -117,7 +127,7 @@ const USER_ROOT = app.getPath("userData");
 const DATA_DIR = path.join(USER_ROOT, "server", "data");
 // The stable app was renamed "Open Historia Fate", so its profile moved: on its first start, a library left under the
 // old name is copied in, once, the old folder untouched (electron/carryOver.cjs). Before the server reads DATA_DIR.
-if (!IS_BETA && !IS_MULTIPLAYER) {
+if (!IS_BETA && !IS_MULTIPLAYER && !IS_TEST) {
   try {
     carryOverLibrary({ appData: app.getPath("appData"), userRoot: USER_ROOT });
   } catch (error) {
@@ -154,6 +164,10 @@ configureUiWords({ dataDir: DATA_DIR, langDirs: [path.join(__dirname, "..", "dis
 // neither and server.js keeps its own defaults.
 process.env.OH_CHANNEL = CHANNEL;
 if (IS_BETA) process.env.OH_DESKTOP_UPDATE_URL = BETA_UPDATE_MANIFEST;
+if (IS_TEST) process.env.OH_DESKTOP_UPDATE_URL = TEST_UPDATE_MANIFEST;
+// The page keeps its settings by address, port included, so the test app has a port of its own: beside an open client
+// it would otherwise land on another one each time and seem to forget the AI connection.
+if (IS_TEST && !process.env.PORT) process.env.PORT = "3100";
 
 // What the player switched off on the Windows installer's privacy page
 // (electron/installOptions.cjs); everything is on without it. Update checks off
@@ -320,7 +334,7 @@ const setupInstallerUpdater = () => {
 // folder, and the next start runs from it (electron/bootstrap.cjs). Typically
 // a few megabytes where the installer is about 140, and it works where the
 // installer cannot run in place at all (macOS, unsigned).
-const PAYLOAD_FEED = `https://github.com/HazePURPLEx/open-historia-haze/releases/download/${IS_BETA ? "desktop-beta-chunks" : "desktop-stable-chunks"}/`;
+const PAYLOAD_FEED = `https://github.com/HazePURPLEx/open-historia-haze/releases/download/${IS_BETA ? "desktop-beta-chunks" : IS_TEST ? "desktop-test-chunks" : "desktop-stable-chunks"}/`;
 const PAYLOAD_PLATFORM = { win32: "win", darwin: "mac", linux: "linux" }[process.platform] || "";
 // OH_PAYLOAD_FEED points a packaged build at a release served from this
 // machine, for testing an update end to end. From this machine only: the feed
@@ -708,6 +722,21 @@ const relocateOwnFolderMap = () => {
     logMain("info", "map.relocated", `Moved ${moved.length} map file(s) this app had downloaded into its own folder to the folder its server reads.`, { assets: moved });
   }
   return moved;
+};
+
+// The test app's start: the client's scenarios, and the map it has downloaded (electron/clientLibrary.cjs). The
+// client's folder is only read.
+const readFromClient = () => {
+  const clientRoot = path.join(app.getPath("appData"), STABLE_LIBRARY_NAME);
+  const done = followClientScenarios({ clientRoot, userRoot: USER_ROOT });
+  let map = 0;
+  try {
+    const { assets = [] } = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
+    map = borrowClientMap(assets.map((asset) => ({ source: path.join(clientRoot, asset.path), target: assetTarget(asset.path), bytes: asset.bytes })));
+  } catch {
+    // no manifest: missingAssets() says the same
+  }
+  logMain(done.failed.length ? "warn" : "info", "client.scenarios", done.found ? "Read the client's scenarios." : "No client on this computer.", { ...done, map });
 };
 
 const missingAssets = () => {
@@ -1160,7 +1189,7 @@ const boot = async () => {
     showWindow: openSetupWindow,
     // The stable app's update screen also offers the beta (setup.html); the
     // beta has nothing newer to offer.
-    send: (payload) => sendToSetup("setup:update", { ...payload, betaOffer: !IS_BETA }),
+    send: (payload) => sendToSetup("setup:update", { ...payload, betaOffer: !IS_BETA && !IS_TEST }),
     waitForLater: waitForUpdateLater,
     canRestart: () => !runsTranslocated(),
     log: logMain,
@@ -1176,6 +1205,7 @@ const boot = async () => {
   installSystemSpeech();
   relocateLegacyStockMap();
   relocateOwnFolderMap();
+  if (IS_TEST) readFromClient();
   let pending = missingAssets();
   while (pending.length) {
     await openSetupWindow();
@@ -1262,6 +1292,8 @@ const reportFatalBootError = (error) => {
 const DISCORD_APPLICATION_ID = "1529270119916896326";
 const registerDiscordLaunch = () => {
   if (!app.isPackaged || String(process.env.OH_DISCORD_PRESENCE ?? "1") === "0") return;
+  // Windows keeps one handler for the link: it stays the client's.
+  if (IS_TEST) return;
   // Said no on the installer's privacy page: no link handler, and one an
   // earlier version of the app left behind comes off.
   if (!INSTALL_OPTIONS.discordLaunch) {

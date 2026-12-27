@@ -11,6 +11,7 @@
 //
 //   node scripts/stamp-channel.mjs beta          -> the beta build
 //   node scripts/stamp-channel.mjs multiplayer   -> the multiplayer build
+//   node scripts/stamp-channel.mjs test          -> the owner's test app
 //   node scripts/stamp-channel.mjs stable        -> removes the stamp (the default)
 import fs from "node:fs";
 import path from "node:path";
@@ -18,7 +19,7 @@ import url from "node:url";
 
 const here = path.dirname(url.fileURLToPath(import.meta.url));
 const target = path.join(here, "..", "electron", "channel.json");
-const channel = ["beta", "multiplayer"].includes(process.argv[2]) ? process.argv[2] : "stable";
+const channel = ["beta", "multiplayer", "test"].includes(process.argv[2]) ? process.argv[2] : "stable";
 
 if (channel === "stable") {
   // Deleting rather than writing {"channel":"stable"} keeps the stable build

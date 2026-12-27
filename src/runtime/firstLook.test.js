@@ -27,7 +27,8 @@ test("nothing chosen changes nobody", () => {
 test("what is chosen is on the first look, and the rest of it stays", () => {
   const plain = seen({}), { shape, look } = seen({ figure: FIGURE });
   assert.deepEqual([shape.height, shape.muscle, shape.weight, look.eyes, look.hair, look.hairColour], [175, .3, -.05, "green", "bob", "ginger"]);
-  assert.deepEqual([shape.noseLength, look.face, look.skin, look.wear], [plain.shape.noseLength, plain.look.face, plain.look.skin, plain.look.wear]);
+  assert.deepEqual([look.head, look.skin, look.wear], [plain.look.head, plain.look.skin, plain.look.wear]);
+  assert.equal(look.heads[look.head].eyes, "green", "on the head she has on, where they are seen");
   const here = hereNow({ names: ["Ada Quill"], ageOf: agesIn(world({ figure: FIGURE }), DAY) }).her[0];
   assert.equal(JSON.stringify([here.shape, here.look]), JSON.stringify([shape, look]));
 });
@@ -39,7 +40,7 @@ test("a height past the maker's own is as near as it goes, and a hair only men h
 });
 
 test("a saved look is never touched", () => {
-  const what = { who: "her", name: "Ada", npc: "Ada Quill", shape: { height: 160 }, look: { eyes: "brown", hair: "wavy" } }, made = [{ id: "p1", name: "Ada", what: JSON.stringify(what) }];
+  const what = { who: "her", name: "Ada", npc: "Ada Quill", shape: { height: 160 }, look: { head: "hazel", heads: { hazel: { eyes: "brown" } }, hair: "wavy" } }, made = [{ id: "p1", name: "Ada", what: JSON.stringify(what) }];
   assert.deepEqual(seen({ figure: FIGURE }, made), { shape: what.shape, look: what.look });
   assert.equal(hasOwnLook(made, "ada quill"), true); assert.equal(hasOwnLook(made, "Someone Else"), false);
 });

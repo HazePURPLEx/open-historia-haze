@@ -85,7 +85,7 @@ export function BodyAndLooks({ sheet, locked, busy, write, figure = "", name = "
       {["build", "defined", "skin"].map((field) => <Choice key={field} field={field} value={a[field]} off={off} onPick={set} />)}
     </div></section>
     <Training a={a} off={off} set={set} />
-    <section><h3>Face and hair</h3><div className="oh-looks-fields">{["face", "eyes", "hair", "hairColour", "beard"].map((field) => <Choice key={field} field={field} value={a[field]} off={off} onPick={set} />)}</div></section>
+    <section><h3>Face and hair</h3><div className="oh-looks-fields">{[...(a.face ? ["face"] : []), "eyes", "hair", "hairColour", "beard"].map((field) => <Choice key={field} field={field} value={a[field]} off={off} onPick={set} />)}</div></section>
     <section><h3>Marks</h3><Marks marks={a.marks || []} off={off} onChange={(marks) => set({ marks })} /></section>
     <section><h3>In your words</h3><div className="oh-looks-fields">
       <Words key={`dress-${a.dress || ""}`} label={LABELS.dress} value={a.dress || ""} off={off} onSave={(dress) => set({ dress })} />

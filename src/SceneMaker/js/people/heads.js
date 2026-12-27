@@ -1,7 +1,7 @@
 // His own heads, made in Meshy, on our bodies (look.head). tools/scene-maker-heads/head.py makes the files.
 // The whole head is one piece: it blinks and smiles, its mouth opens (mouth.js), and its eyes, which are painted on, look aside by the picture `sight`.
 import { ShaderChunk, BufferGeometry, BufferAttribute, DataTexture, RepeatWrapping, MeshStandardMaterial, SRGBColorSpace, Texture, Vector2, Vector3, Vector4, Color, LinearFilter, RGFormat, LinearMipmapLinearFilter } from "three";
-import { bitmapOf, openPack, openRims } from "./data.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { reshape } from "./head-shape.js"; import { EYE_COLOURS, LID_COLOURS, LIP_COLOURS, SKINS } from "./names.js"; import { THROAT_AT, THROAT_BY, HIDE_AT, shadowMaterials } from "./materials.js"; import { BEND, HIDE, JAW, withMouth } from "./mouth.js";
+import { bitmapOf, openPack, openRims } from "./data.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { reshape } from "./head-shape.js"; import { BUILD, across } from "./build.js"; import { EYE_COLOURS, LID_COLOURS, LIP_COLOURS, SKINS } from "./names.js"; import { THROAT_AT, THROAT_BY, HIDE_AT, shadowMaterials } from "./materials.js"; import { BEND, HIDE, JAW, withMouth } from "./mouth.js";
 export { WHOLE_HEADS };
 
 /** The key of a head that this body can wear, or "". */
@@ -39,7 +39,7 @@ const neckOf = (pos, tri, low, high, x0, z0, most = .11) => {
 /** The head on this body as it is now: { pos, si, sw (every corner, on the body's own bones), lies (the places of the face, in the head's own space), sunk(y, x) } and what was cut where.
     Nothing of the face changes: only the neck, below the jaw, is led onto the skin of ours. `hung`: the bones of the last time, where only the shape has changed a little. `shape`: our face's sliders as they are set on this head (head-shape.js); `turn` is how each corner faces; `low`: how much it is neck, and goes over into the body's (colour, light, depth), and none of the face. */
 export const fitHead = (figure, head, hung = null, shape = null) => {
-  const { data: H } = head, { meta } = H, f = figure, B = f.data.meta.bones, J = (n) => { const o = B.indexOf(n) * 6; return [f.joints[o], f.joints[o + 1], f.joints[o + 2]]; }, k = 1 + .35 * (f.height - TALL[meta.who]), unit = UNIT[meta.who] * k * (meta.size ?? 1), down = (.25 - meta.at.chin[1]) * unit / k, own = ["neck01", "neck02", "neck03", "head"], [n1, n2, n3, hd] = own.map(J), tall = (hd[1] - n1[1]) / .108;
+  const { data: H } = head, { meta } = H, f = figure, B = f.data.meta.bones, J = (n) => { const o = B.indexOf(n) * 6; return [f.joints[o], f.joints[o + 1], f.joints[o + 2]]; }, k = (1 + .35 * (f.inner - TALL[meta.who])) * f.grown, unit = UNIT[meta.who] * k * (meta.size ?? 1), down = (.25 - meta.at.chin[1]) * unit / k, own = ["neck01", "neck02", "neck03", "head"], [n1, n2, n3, hd] = own.map(J), tall = (hd[1] - n1[1]) / .108;
   const cut = n1[1] + CUT * tall, band = BAND * tall, fade = FADE * tall, eye = hd[1] + (down - CHIN) * k, lift = head.mixed ? LIFT[meta.who] * k : 0, D = f.data, near = []; for (const v of D.bodyV) { const p = v * 3; if (f.pos[p + 1] > cut - .03 && f.pos[p + 1] < cut + band + .02 && Math.abs(f.pos[p]) < .08) near.push(v); }
   let front = -9, back = 9; for (const v of near) if (Math.abs(f.pos[v * 3 + 1] - cut) < .012) { front = Math.max(front, f.pos[v * 3 + 2]); back = Math.min(back, f.pos[v * 3 + 2]); } const z0 = (front + back) / 2;
   const skin = D.neckTri ??= (() => { const T = [], Y = D.joints[B.indexOf("neck01") * 6 + 1]; for (let t = 0; t < D.bodyI.length; t += 3) { const p = D.bodyV[D.bodyI[t]] * 3; if (D.pos[p + 1] > Y - .06 && D.pos[p + 1] < Y + .13 && Math.abs(D.pos[p]) < .11) T.push(D.bodyV[D.bodyI[t]], D.bodyV[D.bodyI[t + 1]], D.bodyV[D.bodyI[t + 2]]); } return T; })(), neck = neckOf(f.pos, skin, cut - .005, cut + band * .6, 0, z0);
@@ -80,7 +80,7 @@ export const fitHead = (figure, head, hung = null, shape = null) => {
 /** How wide her jaw is, for the neck to go by (`slimmer`, nape.js): { wide (metres, on somebody of the usual height), most (how much of that the neck may be) }; null for a man's. A face put together takes the neck most of them have. One worn as
     it was made keeps its own, but where that would be as wide as the jaw. */
 export const jawOf = ({ mixed, data: H }) => {
-  if (H.meta.who !== "her") return null; const unit = UNIT.her * (H.meta.size ?? 1), y = H.meta.at.chin[1] + .040 / unit; let wide = 0; for (let i = 0; i < H.pos.length; i += 3) if (Math.abs(H.pos[i + 1] - y) < .06 && H.pos[i + 2] > -.6) wide = Math.max(wide, Math.abs(H.pos[i])); return { wide: wide * 2 * unit, most: mixed ? .83 : .95 };
+  if (H.meta.who !== "her") return null; const unit = UNIT.her * (H.meta.size ?? 1), y = H.meta.at.chin[1] + .040 / unit, grown = BUILD.her.head / across("her", "neck02"); let wide = 0; for (let i = 0; i < H.pos.length; i += 3) if (Math.abs(H.pos[i + 1] - y) < .06 && H.pos[i + 2] > -.6) wide = Math.max(wide, Math.abs(H.pos[i])); return { wide: wide * 2 * unit * grown, most: mixed ? .83 : .95 };
 };
 
 /** Which of the body's own neck is under the head: `gone(v)`, not drawn; `sink(positions)`: what is under it is drawn in, so that no turn of the head brings it through. Only skin that is wholly under where
