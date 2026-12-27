@@ -26,7 +26,7 @@ const start = source.indexOf("const pageGoneWording = ");
 const end = source.indexOf("// --- end of a page that stops");
 assert.ok(start !== -1 && end > start, "could not find the page-stopped handler in electron/main.cjs");
 
-// The name each build calls itself (APP_NAME in electron/main.cjs).
+// The name each build calls itself (SHOWN_NAME in electron/main.cjs).
 const load = ({ appName = "Open Historia", response = 0 } = {}) => {
   const logs = [];
   const dialogs = [];
@@ -43,7 +43,7 @@ const load = ({ appName = "Open Historia", response = 0 } = {}) => {
     "dialog",
     "logMain",
     "app",
-    "APP_NAME",
+    "SHOWN_NAME",
     "uiWord",
     `${source.slice(start, end)}\nreturn { handlePageGone };`,
   )(dialog, logMain, app, appName, uiWord);

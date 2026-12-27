@@ -95,7 +95,7 @@ const usePresenceAllowed = () => {
 };
 
 // A shared game this player is in, which Discord offers friends to join
-// (multiplayer/ui/DiscordInvites.jsx sets it): { token, players, seats }, or
+// (nothing sets it since playing with others was taken out): { token, players, seats }, or
 // null. Kept here so the presence carries it without this module loading the
 // multiplayer code.
 let party = null;

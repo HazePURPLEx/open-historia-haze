@@ -183,7 +183,7 @@ export const createTiledBasemap = async ({ file, name, author, thumbnail, source
     info = await inspectTiledArchive(file);
     contentHash = await hashFile(file);
     if (expectedHash && contentHash !== expectedHash) {
-      throw new Error("This file is not the map it should be (its contents differ from the official list's). The release may have been replaced; tell the Open Historia team.");
+      throw new Error("This file is not the map it should be (its contents differ from the official list's). The release may have been replaced. Try again later.");
     }
     if (signal?.aborted) throw new Error("Cancelled.");
   } catch (error) {

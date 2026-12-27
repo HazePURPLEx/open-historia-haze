@@ -623,7 +623,7 @@ const assertSharedMapKept = (scenarioId) => {
 // A shared game's stand-in (server/sharedGameStandIn.js) is opened by its
 // shared game alone: never as a game of the player's, before or after.
 export const STAND_IN_CLOSED = "That game only showed a shared game, and is gone with it.";
-// And what hosting one is told (multiplayer/host/engineMain.js, ui/LobbiesTab.jsx).
+// And what hosting one is told (multiplayer/host/engineMain.js).
 export const STAND_IN_NOT_SHARED = "This game only showed a shared game you joined, so it cannot be shared. Open one of your own games to host.";
 const isStandInGame = (gameId) => (Array.isArray(lastCatalog?.games) ? lastCatalog.games : [])
   .some((game) => game?.id === gameId && game.standIn);
