@@ -263,7 +263,7 @@ import { recordLinesOf, withoutAsked } from "../../runtime/advisorProposals.js";
 import { withNotRecorded } from "../../runtime/recordChanges.js";
 import { commitDomesticDecision } from "../../runtime/domesticPoliticsIntegration.js";
 import { domesticAdvisorContext } from "../../runtime/domesticPoliticsContext.js";
-import { LIFE_MESSAGE_DRAFT_DIRECTIVE, lifeAdvisorTemplate } from "./lifeAdvisor.js";
+import { withoutNothingTold, LIFE_FORMATTING_DIRECTIVE, LIFE_MESSAGE_DRAFT_DIRECTIVE, lifeAdvisorTemplate } from "./lifeAdvisor.js";
 import { describeWeatherForAdvisor } from "./advisorWeather.js";
 import { describeWarsForAdvisor } from "./advisorWars.js";
 import { describeLeaderStanding, describeOurFigures, describeTerritoryForConversation } from "./standingContext.js";
@@ -4122,11 +4122,11 @@ async function buildAdvisorSystemPrompt({ actionRequest = null, recipient = null
 
     // The briefing and the rules also ride inside the world summary; keep one
     // copy of each, as runJsonTask does for the gameplay tasks.
-    const rendered = collapseRepeatedWorldContext(
+    const rendered = (lifeView ? withoutNothingTold : String)(collapseRepeatedWorldContext(
         renderConversationTemplate((lifeView ? lifeAdvisorTemplate : String)(guardPromptTemplate("advisor", promptPack.advisor, promptPack.bypassLengthLimit === true)), { ...variables, ...helperValues }),
         variables,
         { rules: withHisName(worldData?.simulationRules, gameData?.country) },
-    );
+    ));
     const groupLookups = discussionOnly || noLookups ? null : advisorGroupLookups({ world: worldData, player: gameData?.country || "" });
     const diplomaticLookups = discussionOnly || noLookups || !advisorGroupFunctionsAllowed()
         ? null : advisorDiplomaticLookups({ chats: chatData });
@@ -4178,14 +4178,14 @@ async function buildAdvisorSystemPrompt({ actionRequest = null, recipient = null
         // the player has been shown it, like everything here.
         describeWarsForAdvisor({ world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "" }),
         advisorTerritory,
-        describeWeatherForAdvisor({ world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "" }),
+        describeWeatherForAdvisor({ world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "", life: lifeView }),
         // (The seasons and the weather, which the map shows with no words:
         // advisorWeather.js.)
         typed ? "[Current Planned Actions]\n" + variables.plannedActionsWithIds : discussionOnly ? "" : lifeView ? `${stays(LIFE_ACTIONS_DIRECTIVE)}[Current Planned Actions]\n${variables.plannedActionsWithIds}` : buildAdvisorActionsDirective(variables.plannedActionsWithIds),
         discussionOnly || meetingMode ? "" : renderPendingAdvisorActionDrafts(
             pendingAdvisorActionDrafts(advisorData, actionData, recipient?.id || CHIEF_ADVISOR_THREAD)),
         typed || discussionOnly ? "" : lifeView ? stays(LIFE_MESSAGE_DRAFT_DIRECTIVE) : ADVISOR_MESSAGE_DRAFT_DIRECTIVE,
-        advisorRostraContext({feed:worldData?.socialFeed,round:gameData?.round,query:currentQuestion,enabled:isActiveFeatureEnabled("socialMedia")}),
+        advisorRostraContext({feed:worldData?.socialFeed,round:gameData?.round,query:currentQuestion,enabled:isActiveFeatureEnabled("socialMedia"),life:lifeView}),
         publicStatementContext(eventData,worldData,gameData),
         !typed && !lifeView && permitsPublicDraft(recipient?.id || CHIEF_ADVISOR_THREAD, recipient, { discussionOnly, meetingMode, sharedGame: isSharedMultiplayerSession() }) ? [
             "[Official public communications]",
@@ -4228,7 +4228,7 @@ async function buildAdvisorSystemPrompt({ actionRequest = null, recipient = null
             const block = buildPriorityRulesBlock(getActiveWorldDirection(), { person: lifeView });
             return block ? `${block}\nA command these rules or the scenario make the player's word (such as EVENT > or FIX >, where the scenario has them) still happens exactly as he writes it.` : "";
         })()),
-        typed ? "" : stays(ADVISOR_FORMATTING_DIRECTIVE),
+        typed ? "" : stays(lifeView ? LIFE_FORMATTING_DIRECTIVE : ADVISOR_FORMATTING_DIRECTIVE),
         // One-to-one replies retain their durable memory suffix. Group
         // speakers may pass without memory; shared batches use a JSON field.
         typed ? "" : stays(advisorMemoryDirectiveForMode(meetingMode)),
@@ -4331,7 +4331,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const textsDirective = keepsPerson(worldData) ? phoneTextsPromptBlock(worldData, { round: Number(gameData?.round) || 0, player: gameData?.country || "the player" }) : "";
     // The player's science (runtime/science.js): the tree, research, labs, discoveries and the race, always, so that a
     // tree can be started from the Advisor.
-    const scienceDirective = advisorScienceBlock(worldData?.science, { world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "", round: Number(gameData?.round) || 0, describe: (key) => flattenStatSheetRows(statDefinition).find((row) => row.key === key)?.description || "" });
+    const scienceDirective = advisorScienceBlock(worldData?.science, { life: lifeView, world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "", round: Number(gameData?.round) || 0, describe: (key) => flattenStatSheetRows(statDefinition).find((row) => row.key === key)?.description || "" });
     // What is his in space (runtime/space/age/spaceLine.js): one line for his own Advisor, looking back to the day the last skip began. All of it there is.
     const spaceDirective = !recipient ? spaceLine(worldData, gameData?.country || "", { date: gameData?.gameDate || "", from: worldData?.whatChanged?.to === gameData?.gameDate ? worldData.whatChanged.from : gameData?.gameDate || "" }) : "";
     // His schedule (runtime/schedule.js): the coming week day by day and how to change it, in a game that keeps one or
@@ -4359,7 +4359,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const dealsDirective = keepsTerms ? [advisorAisBlock(worldData), advisorDealsBlock(worldData?.deals, { player: dealer }), personalScreens || worldData?.deals?.press?.length ? advisorPressBlock(worldData, { player: dealer }) : "", advisorInvestorsBlock(worldData, { player: dealer })].filter(Boolean).join("\n\n") : "";
     const settledLast = keepsTerms ? decisionsBlock(worldData?.deals, { player: dealer, grammar: !typed && !recipient }) : "";
     // His government's institutions (runtime/government.js), in a game that keeps any, or with the personal screens on.
-    const governmentDirective = keepsGovernment(worldData) || personalScreens ? advisorGovernmentBlock(worldData?.government, { player: gameData?.country || "" }) : "";
+    const governmentDirective = keepsGovernment(worldData) || personalScreens ? advisorGovernmentBlock(worldData?.government, { player: gameData?.country || "", life: lifeView }) : "";
     // His voices' roll call (the Bedroom's voice cards, runtime/bedroom.js), once more at the very end: who speaks in
     // every reply, after everything else the prompt says.
     // (Not for a typed request: its draft is never filed, nor spoken in his voices. Review, 2026-12-10.)
@@ -5421,7 +5421,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         commitmentsBlock(worldData, gameData?.country || ""),
         keepsCircle(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorCircleBlock(worldData?.circle, { player, date: gameData?.gameDate || "", about: `${asked}\n${message}` }) : "",
         keepsVentures(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorVenturesBlock(worldData?.ventures, { owners: venturesOwners(worldData, worldData?.person?.name || gameData?.country || ""), date: gameData?.gameDate || "", routines: routinesOf(worldData) }) : "",
-        keepsGovernment(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorGovernmentBlock(worldData?.government, { player }) : "",
+        keepsGovernment(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorGovernmentBlock(worldData?.government, { player, life: lifeFocusOn(worldData, player) }) : "",
         // His deals, and what he has settled (runtime/deals.js).
         keepsDeals(worldData) || isActiveFeatureEnabled("personalScreens") ? [advisorDealsBlock(worldData?.deals, { player: worldData?.person?.name || player }), advisorPressBlock(worldData, { player: worldData?.person?.name || player }), advisorInvestorsBlock(worldData, { player: worldData?.person?.name || player }), decisionsBlock(worldData?.deals, { player: worldData?.person?.name || player })].join("\n\n") : "",
     ].filter(Boolean);
