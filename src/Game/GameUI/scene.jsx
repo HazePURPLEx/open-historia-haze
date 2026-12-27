@@ -236,7 +236,7 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, player = ""
   const [chosen, setChosen] = React.useState(() => (Array.isArray(initial.with) ? initial.with : []));
   const [other, setOther] = React.useState("");
   const [place, setPlace] = React.useState(initial.place || "");
-  const [opener, setOpener] = React.useState(""), [form, setForm] = React.useState(initial.form || "");
+  const [opener, setOpener] = React.useState(initial.opener || ""), [form, setForm] = React.useState(initial.form || "");
   // How they look, changed in the scene maker before the scene begins ("a option to use the editor to edit people before a scene", HazePURPLEx, 2026-12-25).
   const made = useMade("people"), [looking, setLooking] = React.useState(false), inGame = useRuntimeState("world", selectWorld), dayNow = useRuntimeState("game", (game) => String(game?.gameDate ?? ""));
   const known = [...new Set([...women, ...chosen])];

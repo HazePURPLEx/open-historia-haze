@@ -2320,7 +2320,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             await mutateWorldState((latest) => given.reduce((world, [name, age]) => withSaidAge(world, name, age, actorGame?.gameDate || ""), latest));
         }
         const gate = await gateFor(names);
-        if (!gate.ok) { setScenePicker({ with: names, place, plan, form }); return; }
+        if (!gate.ok) { setScenePicker({ with: names, place, plan, opener, form }); return; }
         const chief = await readAdvisorMessages({ force: true }).catch(() => []);
         // i18n-ignore: chat text the Advisor reads.
         const before = sceneBuildUp(advisorMessagesFor(chief, CHIEF_ADVISOR_THREAD), { him: actorGame?.country || "He" });

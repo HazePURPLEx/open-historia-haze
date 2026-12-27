@@ -89,6 +89,28 @@ test("how long he lasts: by how attractive she is and his stage, closeness, pace
   assert.equal(rise({ born: OLD }), rise({}));
 });
 
+test("The Grip brings them both on by its setting, only in a position of sex, and moves no beat already played", () => {
+  const gripped = (setting) => worldOf({ names: [PLAIN], powers: [{ name: "The Grip", settings: "Off, Low, Slow waves, Flutter, Hold, Something else", setting }] }), scene = () => sceneOf({ with: [PLAIN] });
+  const rises = (setting, how = {}) => { const { now, beat } = play(gripped(setting), scene(), "Go on", { ...AT, ...how }); return { him: now.last.him, her: now.last.her, why: now.last.why.her, beat }; };
+  const off = rises("Off");
+  for (const [setting, him, her] of [["Low", 1.15, 1.15], ["Slow waves", 1.25, 1.45], ["Flutter", 1.45, 1.25], ["Hold", 1.5, 1.5], ["Something else", 1.15, 1.15]]) {
+    const now = rises(setting);
+    near(now.him, off.him * him); near(now.her, off.her * her);
+    assert.ok(now.why.includes("The Grip"), setting);
+  }
+  // Nothing before a position is picked.
+  const kiss = (setting) => play(gripped(setting), scene(), "Kiss her", { closeness: "close", pace: "steady" }).now;
+  assert.deepEqual([kiss("Hold").him.at, kiss("Hold").women[0].at], [kiss("Off").him.at, kiss("Off").women[0].at]);
+  // Switched halfway: what was played stays as it was played, and the next one goes by the new setting.
+  const after = play(gripped("Off"), scene(), "Go on", AT).scene, bars = (setting) => { const now = nightOf(gripped(setting), after); return [now.him.at, now.women[0].at]; };
+  assert.deepEqual(bars("Hold"), bars("Off"));
+  // A beat from before the setting was kept on it counts as it did: his bar alone.
+  const old = { ...after, beats: after.beats.map((beat) => { const { grip: _set, ...how } = beat.how || {}; return { ...beat, how }; }) }, seen = (setting) => { const now = nightOf(gripped(setting), old); return [now.him.at, now.women[0].at]; };
+  assert.ok(seen("Hold")[0] > seen("Off")[0]);
+  assert.equal(seen("Hold")[1], seen("Off")[1]);
+  assert.deepEqual(seen("Hold"), seen("Low"));
+});
+
 test("he always gets two presses in a round, and a 10/10 has him further on from the start", () => {
   const world = worldOf({ played: 1, profile: { attraction: 10, band: "Virgin" }, lover: { cheatingOn: "Tom", tie: "married" }, nights: 0 });
   assert.equal(nightOf(world, sceneOf()).him.at, 25);

@@ -45,10 +45,10 @@ export const SUMS = Object.freeze({
   // How many presses he lasts at a steady pace, by how attractive she is, in his first, second, third and later stages.
   lasts: [[5, [6, 7, 8, 9]], [7, [3, 5, 7, 9]], [9, [2, 4, 6, 8]], [10, [2, 3, 5, 8]]],
   roundLonger: 0.25, olderCounts: 2, firstPressMost: 95,
-  him: { closeness: { tease: 0.65, close: 0.9, all: 1.15 }, pace: { gentle: 0.6, steady: 1, hard: 1.3, rough: 1.6 }, favours: { him: 1.15, both: 1, her: 0.9 }, band: { virgin: 1.3, tight: 1.25, accommodating: 0.9 }, grip: 1.15, tongue: 1.2, slowTime: 1.25 },
+  him: { closeness: { tease: 0.65, close: 0.9, all: 1.15 }, pace: { gentle: 0.6, steady: 1, hard: 1.3, rough: 1.6 }, favours: { him: 1.15, both: 1, her: 0.9 }, band: { virgin: 1.3, tight: 1.25, accommodating: 0.9 }, grip: { low: 1.15, "slow waves": 1.25, flutter: 1.45, hold: 1.5 }, tongue: 1.2, slowTime: 1.25 },
   // Hers. `base`, `pace`, `longer` and her own timing are tuned: the pace moves her less than it moves him, and each time
   // after the first tonight takes a quarter longer, as his rounds do.
-  her: { base: 8.5, longer: 0.25, closeness: { tease: 0.7, close: 1, all: 1.15 }, pace: { gentle: 0.85, steady: 1, hard: 1.1, rough: 1.2 }, liked: 1.2, spot: 1.5, lovedPace: 1.35, cream: [1, 1.06, 1.12, 1.18, 1.24], insideHer: 1.2, sensitive: 1.25, older: 0.8, piercing: 1.15, experience: { none: 0.75, some: 1, plenty: 1.2 }, easeFrom: 0.8, easeAdds: 0.4, drawnFrom: 0.8, drawnAdds: 0.04 },
+  her: { base: 8.5, longer: 0.25, closeness: { tease: 0.7, close: 1, all: 1.15 }, pace: { gentle: 0.85, steady: 1, hard: 1.1, rough: 1.2 }, liked: 1.2, spot: 1.5, lovedPace: 1.35, cream: [1, 1.06, 1.12, 1.18, 1.24], grip: { low: 1.15, "slow waves": 1.45, flutter: 1.25, hold: 1.5 }, insideHer: 1.2, sensitive: 1.25, older: 0.8, piercing: 1.15, experience: { none: 0.75, some: 1, plenty: 1.2 }, easeFrom: 0.8, easeAdds: 0.4, drawnFrom: 0.8, drawnAdds: 0.04 },
   drive: { low: 0.8, medium: 0.9, high: 1, "very high": 1.15 },
   tensionPull: 0.35,
   // Before a position has been picked they are only warming up, and both bars climb slower.
@@ -123,7 +123,8 @@ const nightFor = (world, scene, date = "") => {
   const stage = stageOf(h), tierAt = stage.tiers.findIndex((tier) => tier.name === stage.tier);
   // (No stages at all: as one in the middle of them. Not yet in the first one: as in it.)
   const at = !stage.tiers.length ? 1 : Math.max(0, tierAt), firstStage = stage.tiers.length > 0 && at === 0;
-  const power = (name) => { const found = character.powers.find((entry) => fold(entry.name) === name); return !found || fold(found.setting) === "off" ? "" : fold(found.setting) || "on"; };
+  const setTo = (name) => { const found = character.powers.find((entry) => fold(entry.name) === name); return found ? fold(found.setting) || "on" : ""; };
+  const power = (name) => { const now = setTo(name); return now === "off" ? "" : now; };
   // (What only asks after a person doesn't read hundreds of nights again for it.)
   const light = { ...w, character, household: { ...h, log: { ...h.log, nights: [] } } };
   const women = names.map((name) => {
@@ -158,7 +159,7 @@ const nightFor = (world, scene, date = "") => {
   return {
     world: w, h, bedroom, names, women, positions, sexLabel, day, scene, stage: at, firstStage, rounds: stage.most || SUMS.noLimit,
     spots: spotPositions(bedroom), mirrors: new Set(mirrorMoves({ household: h }, names).map((entry) => fold(entry.move))),
-    creamer: power("the creamer"), grip: power("the grip"), slowTime: power("slow time"), recovers, drive: driveOf(light, HIM),
+    creamer: power("the creamer"), grip: setTo("the grip"), slowTime: power("slow time"), recovers, drive: driveOf(light, HIM),
     him: w.sceneKeeps?.him || null, startHim: (best >= 10 ? SUMS.start.ten : best >= 9 ? SUMS.start.nine : SUMS.start.him) * (firstStage ? 1 : 0.5),
     ready: (woman) => Math.max(0, SUMS.sensitive.him - (woman.score >= 9 ? 1 : 0) - recovers.length),
   };
@@ -213,10 +214,17 @@ const usedIn = (beat, before) => { const said = beat.how?.protection || clean(be
 const times = (rows) => ({ by: rows.reduce((sum, [much]) => sum * much, 1), why: rows.filter(([much, why]) => why && Math.abs(much - 1) > 0.001).map(([, why]) => why) });
 const FULLNESS = [[100.5, "more than usual"], [80, "a lot"], [35, "the usual"], [0, "light"]];
 
+// What The Grip does for each of them in a beat, by its setting as the beat was played ("it should basically make both reach orgasm faster", 2026-12-27). A setting
+// that isn't one of its own counts as Low. A beat from before the setting was kept on it counts as it did: his bar alone, by whether it is on now.
+const gripIn = (how, night) => {
+  const him = SUMS.him.grip, her = SUMS.her.grip, set = how.grip;
+  if (!set) return night.grip && night.grip !== "off" ? { him: him.low, her: 1 } : { him: 1, her: 1 };
+  return set === "off" ? { him: 1, her: 1 } : { him: him[set] || him.low, her: her[set] || her.low };
+};
 // The night after one more beat. `forecast`: the beat is not written yet, so a bar of hers that gets there says so.
 const stepOn = (was, beat, night, { forecast = false } = {}) => {
   const s = { ...was, him: { ...was.him }, women: was.women.map((woman) => ({ ...woman, soft: Math.max(0, woman.soft - 1), wasSoft: woman.soft > 0, tried: [...woman.tried] })), out: [...was.out] };
-  const how = beat.how || {}, came = list(beat.came), S = SUMS;
+  const how = beat.how || {}, came = list(beat.came), S = SUMS, grip = gripIn(how, night);
   const last = { her: 0, him: 0, line: "", why: { her: [], him: [] }, moments: [], came: [], finish: null };
   s.last = last;
   s.condom = usedIn(beat, was.condom);
@@ -286,7 +294,7 @@ const stepOn = (was, beat, night, { forecast = false } = {}) => {
     const { by, why } = times([
       [100 / lasts], [S.him.closeness[s.closeness], { tease: "teasing keeps him waiting", all: "all in" }[s.closeness]], [S.him.pace[s.pace], { gentle: "gentle lets him last", hard: "hard brings him on", rough: "rough brings him on fast" }[s.pace]],
       together ? [S.him.favours[favours], { him: "this position suits him", her: "this position is more hers" }[favours]] : [S.warm.him, "they're only warming up"],
-      [S.him.band[about.band] || 1, `${about.band} brings him on`], sex && night.grip ? [S.him.grip, "The Grip"] : [1], about.tongue && TONGUE_IN.has(position) ? [S.him.tongue, "her tongue piercing"] : [1],
+      [S.him.band[about.band] || 1, `${about.band} brings him on`], sex && grip.him > 1 ? [grip.him, "The Grip"] : [1], about.tongue && TONGUE_IN.has(position) ? [S.him.tongue, "her tongue piercing"] : [1],
       pull, rub, night.drive,
     ]);
     if (was.him.finishes) why.push(`round ${was.him.finishes + 1} lasts longer`);
@@ -313,6 +321,7 @@ const stepOn = (was, beat, night, { forecast = false } = {}) => {
       with_ && together && w.liked.has(position) ? [S.her.liked, "she likes this position"] : [1],
       woman.wasSoft && !woman.fresh ? [S.her.sensitive, "she's very sensitive"] : [1], woman.inside ? [S.her.insideHer, "he's finished inside her"] : [1],
       with_ && together ? [S.her.cream[cream], cream ? `The Creamer: ${CREAM_STAGES[cream].toLowerCase()}` : ""] : [1],
+      with_ && isSex(night, s.position) && grip.her > 1 ? [grip.her, "The Grip"] : [1],
       with_ && w.nipples && NIPPLES_IN.has(position) ? [S.her.piercing, "her nipple piercings"] : [1], with_ && w.hood && HOOD_IN.has(position) ? [S.her.piercing, "her clit hood piercing"] : [1],
       w.older && !woman.finishes ? [S.her.older, "she takes her time over the first one"] : [1], together ? [1] : [S.warm.her, "they're only warming up"],
       pull, rub, ...w.own, [(S.her.base * share) / (1 + S.her.longer * woman.finishes)],
@@ -446,6 +455,7 @@ const howFor = (night, was, asked, given) => {
   if (["slow down", "speed up"].includes(fold(said)) && how.pace === was.pace) how.pace = NIGHT_PACES[Math.max(0, Math.min(3, at + (fold(said) === "speed up" ? 1 : -1)))];
   if (fold(said) === "hold back") how.held = true;
   if (fold(said) === fold(SHOWER_MOVE)) how.shower = true;
+  if (night.grip) how.grip = night.grip; else delete how.grip;
   const gift = how.gift || night.names.flatMap((name) => giftsTonight(night.h, name, Infinity)).find((entry) => same(entry.move, said))?.item;
   if (gift) how.gift = gift;
   const finish = finishAsked(asked), practice = finish && night.bedroom.practices.find((entry) => entry.finish && same(entry.name, finish));

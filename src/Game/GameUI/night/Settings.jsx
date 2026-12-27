@@ -2,7 +2,7 @@
 // His powers with a setting, how strong each one's drive is, and what they use, on the scene screen: each kept at once, and told to the next beat.
 import React from "react";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
-import { normalizeCharacter, powerReadiness, settingsOf, withPowerSetting } from "../../../runtime/character.js";
+import { powerReadiness, scenePowers, settingsOf, withPowerSetting } from "../../../runtime/character.js";
 import { onBirthControl, withBirthControl } from "../../../runtime/expecting.js";
 import { mutateWorldState } from "../../../runtime/gameState.js";
 import { LIBIDO_STEPS, libidoOf, libidoStep, withLibido, withoutLibido } from "../../../runtime/sceneDrive.js";
@@ -14,7 +14,7 @@ const keep = (change) => mutateWorldState(change).catch((failure) => console.war
 // it stays set for the next night ("a toggle during sex", HazePURPLEx, 2026-12-16).
 export const ScenePowers = ({ busy }) => {
   const stored = useRuntimeState("world", selectCharacter), date = useRuntimeState("game", (game) => String(game?.gameDate ?? ""));
-  const powers = React.useMemo(() => normalizeCharacter(stored).powers.filter((power) => power.settings), [stored]);
+  const powers = React.useMemo(() => scenePowers(stored), [stored]);
   if (!powers.length) return null;
   return (
     <section aria-label="His powers"><h2>His powers</h2>
