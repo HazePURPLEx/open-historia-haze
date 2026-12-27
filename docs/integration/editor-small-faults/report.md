@@ -43,7 +43,7 @@ Four lines in the notice `2026-12-tidier-scenes`.
 
 # Proposal: a first look that fits how somebody is described (B-441)
 
-Nothing of this is built.
+Ways 1 and 2 have been built since: `../first-look/report.md`.
 
 **What the game keeps apart today**
 

@@ -452,6 +452,8 @@ const NEW_UPDATES = [
         "In the scene editor, Surprise me keeps the view you chose, and People shows the whole person, hat and all.",
         "A scene you leave unfinished shows a picture of it in Your scenes.",
         "Going close in the scene editor, you no longer end up inside an armchair or the sofa.",
+        "On Edit of a person's page, choose their height, build, eyes, hair and hair colour, and they look like that in 3D until you save a look of your own for them.",
+        "Describe her, or him, in Edit how they look opens with what their card says. Press Generate, or change it first.",
       ],
     }],
   },
