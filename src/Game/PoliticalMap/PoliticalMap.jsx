@@ -84,7 +84,7 @@ const startOf = (game) => String(game?.startDate ?? "");
 const PULSE_MOST = 60, NEAR_KM = 25, LEFT_MS = 300, TOWN_PX = 14, INTO_K = 8;
 // (A heading is as wide as the page: its words are not.)
 const words = (heading) => { const range = document.createRange(); range.selectNodeContents(heading); return range; };
-const onAtlas = () => getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world";
+const atlasNow = () => getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world";
 const dateOf = (game) => String(game?.gameDate ?? "");
 const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
 
