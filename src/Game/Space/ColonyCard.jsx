@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fortuneOf } from "../../runtime/character.js";
 import { diffGameDays } from "../../runtime/gameDates.js";
-import { asColony, CALLINGS, chooses, colonyBy, colonyOn, DISTRICTS, gainOf, growthOf, mayChoose, opensMore, plotOn, priceOfDistrict, readyOn, SHIPLOAD, whoCanRun, withCalling, withColonyName, withDistrict, withoutNext, withOwnHand, withRunner, withSettlers, wouldDo } from "../../runtime/space/age/colony.js";
+import { asColony, CALLINGS, chooses, colonyBy, colonyOn, DISTRICTS, gainOf, growthOf, mayChoose, metalOfDistrict, opensMore, plotOn, priceOfDistrict, readyOn, SHIPLOAD, whoCanRun, withCalling, withColonyName, withDistrict, withoutNext, withOwnHand, withRunner, withSettlers, wouldDo } from "../../runtime/space/age/colony.js";
 import { districtOf } from "../../runtime/space/age/districts.js";
 import { canGreen } from "../../runtime/space/age/green.js";
 import { landSaid, standsAt } from "../../runtime/space/age/lands.js";
@@ -13,8 +13,9 @@ import { runnerSaid } from "../../runtime/space/age/people.js";
 import { standsOn } from "../../runtime/space/age/plots.js";
 import { placeSaid } from "../../runtime/space/places.js";
 import { priceOf, waysTo } from "../../runtime/space/program.js";
-import { daysOf, firstSaid, gainSaid, groundOf, lowerName, peopleSaid, whySaid } from "./colonySaid.js";
+import { daysOf, firstSaid, gainSaid, groundOf, lowerName, metalSaid, peopleSaid, whySaid } from "./colonySaid.js";
 import { GreenCard } from "./GreenCard.jsx";
+import { Lines } from "./Lines.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./colony.css";
 
@@ -36,7 +37,7 @@ function Colony({ id, world, colony, player, when, said, wanted, go, map, onTree
   const onPick = useCallback((next) => { says.current.clear(); setTab("build"); setMine({ at: next, what: "" }); }, [setTab, setMine]), { ground } = map, { seed, near } = groundOf(colony), towers = now.stage.rings >= 3, plots = useMemo(() => colony.plots.map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), [colony, date]);
   useEffect(() => { ground({ seed, near, plots, free: now.free, pick: at, towers, onPick }); }, [ground, seed, near, plots, now.free, at, towers, onPick]);
   useEffect(() => () => ground(null), [ground]);
-  const tabs = TABS.filter(([key]) => key !== "green" || canGreen(colony.place));
+  const tabs = TABS.filter(([key]) => key !== "green" || canGreen(colony.place, world));
   return <div className="oh-colony">
     <nav className="oh-colony-tabs" aria-label="What to do there">{tabs.map(([key, name]) => <button type="button" key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>{name}</button>)}</nav>
     {tab === "green" ? <GreenCard {...{ place: colony.place, world, player, when, said, map, onTree }} go={(to) => { if (to.colony === id || to.colony === colony.id) { setTab("build"); setMine({ at: null, what: to.pick || "" }); } else go(to); }} /> : <>
@@ -44,9 +45,11 @@ function Colony({ id, world, colony, player, when, said, wanted, go, map, onTree
         <p>{now.stage.name}{land?.named && land.name !== colony.name ? ` in ${landSaid(land)}` : ""}, on {placeSaid(colony.place)}</p>
         <div className="oh-space-line"><span>Living there</span><b>{peopleSaid(colony.people)}, room for {now.room.toLocaleString("en-GB")}</b></div>
         <div className="oh-space-line"><span>Makes</span><b>{moneySaid(now.made)} a month</b></div>
-        <div className="oh-space-line"><span>Costs to keep</span><b>{now.costs > 0 ? `${moneySaid(now.costs)} a month` : "Nothing"}</b></div>
+        <div className="oh-space-line"><span>From the Earth</span><b>{now.costs > 0 ? `${moneySaid(now.costs)} a month` : "Nothing"}</b></div>
         {now.after && <div className="oh-space-line"><span>{`${/^o/i.test(now.after.name) ? "An" : "A"} ${now.after.name.toLowerCase()} at`}</span><b>{peopleSaid(now.after.people)}</b></div>}
+        {now.held && <p className="oh-space-under">{`To grow into a ${now.held.size.name.toLowerCase()} it needs ${now.held.good.toLowerCase()}.`}</p>}
       </article>
+      <Lines world={world} date={date} at={id} place={colony.place} />
       {tab === "build" ? <Build {...{ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab }} /> : <People {...{ world, colony, player, date, now, said, act }} />}
       {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
     </>}
@@ -71,6 +74,7 @@ function Build({ world, colony, player, date, now, first, at, what, stands, said
         {own && <>
           <ul className="oh-colony-gain">{gainSaid(gain, what).map((line) => <li key={line}>{line}</li>)}{whySaid(would, what).map((line) => <li key={line} data-why="">{line}</li>)}</ul>
           <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => act((was, own1) => withDistrict(was, player, { colony: own1, at, what, wait: !rich(prices[what]) }, { date }), () => setMine(all))}>{rich(prices[what]) ? `Build ${lowerName(what)}, ${moneySaid(prices[what])}` : `Build ${lowerName(what)} when there is money`}</button>
+          <div className="oh-space-line"><span>Metal it takes</span><b>{metalSaid(metalOfDistrict(world, colony, date))}</b></div>
           <p className="oh-space-under">Ready {daysOf(diffGameDays(date, ready))}, on <span data-no-translate="">{daySaid(ready)}</span>.{rich(prices[what]) ? "" : ` It costs ${moneySaid(prices[what])}, and you have ${moneySaid(holds)}.`}</p>
         </>}
         {waits && <p className="oh-space-under">{districtOf(waits.what).name} waits here for the money. <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => act((was, own1) => withoutNext(was, own1, at, { date }))}>Forget it</button></p>}

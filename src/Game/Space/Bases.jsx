@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { fortuneOf } from "../../runtime/character.js";
 import { baseOn, clean, normalizeSpace, storySpace } from "../../runtime/space/atWork.js";
 import { PARTS, PLACES, placeSaid } from "../../runtime/space/places.js";
-import { monthOn, needsFor, priceOf, siteOf, supplyOf, waysTo, withAdded, withBase, withBaseShut, withStoryBase } from "../../runtime/space/program.js";
+import { keepOf, monthOn, needsFor, priceOf, siteOf, supplyOf, waysTo, withAdded, withBase, withBaseShut, withStoryBase } from "../../runtime/space/program.js";
 import { coloniesOf, colonyBy, colonyOn } from "../../runtime/space/age/colony.js";
 import { districtOf } from "../../runtime/space/age/districts.js";
 import { landAt, landSaid, landWhere } from "../../runtime/space/age/lands.js";
@@ -89,6 +89,7 @@ export function NewBase({ place, land = "", world, player, when, said, onTree, g
       <div className="oh-space-line"><span>{go.now ? "Leaves" : "Next chance"}</span><b data-no-translate="">{go.now ? "Today" : daySaid(go.leaves)}</b></div>
       <div className="oh-space-line"><span>There on</span><b data-no-translate="">{daySaid(go.arrives)}</b></div>
       <div className="oh-space-line"><span>With a</span><b>{ENGINES[go.engine].label}</b></div>
+      <div className="oh-space-line"><span>Costs to keep</span><b>{moneySaid(keepOf(world, place, 6, date))} a month</b></div>
       {!PLACES[place].near && place !== "orbit" && <FleetsFaster world={world} place={place} date={date} than={go.arrives} />}
       <button type="button" className="oh-space-go" disabled={said.busy || poor || !site} onClick={() => void said.write((was) => withBase(was, player, { place, land: at?.id || "", name, engine: go.engine }, when), () => setOpen(false))}>{go.now ? "Launch today" : "Book it"}, {moneySaid(price)}</button>
       {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}

@@ -52,9 +52,10 @@
 .oh-space-tabs i { background: var(--gold); border-radius: 999px; color: #14100a; font-size: .76rem; font-style: normal; font-weight: 800; margin-left: .35rem; padding: 0 .4rem; }
 /* Research and the countries take the map's place beside their card. */
 .oh-space-over { background: #0b0f13; bottom: 0; color: var(--ink); left: var(--beside, 0px); position: fixed; right: 0; top: 0; z-index: 1; }
-.oh-space-over > div { bottom: 4.6rem; overflow: auto; padding-bottom: .5rem; padding-top: .6rem; right: calc(31.2rem + var(--oh-right-drawer-safe-offset, 0px) + env(safe-area-inset-right, 0px)); top: 4.3rem; }
+/* The table has the screen to itself, above the row of buttons. */
+.oh-space-map .oh-space-over > * { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); overflow: auto; padding-bottom: .5rem; padding-top: .6rem; right: calc(31.25rem + var(--oh-right-drawer-safe-offset, 0px) + env(safe-area-inset-right, 0px)); top: 4.3rem; }
+.oh-space-map > [hidden] { display: none; }
 /* (With the events open beside them there is too little room for all of it: then it is moved along, and stays big enough to read.) */
 .oh-space-over > .oh-tree { grid-template-columns: 4.6rem minmax(44rem, 1fr); }
 .oh-space-over > .oh-lands { grid-template-columns: repeat(6, minmax(8.2rem, 1fr)); }
-.oh-space-map[data-over] :is(.oh-space-head, .oh-space-rail) { display: none; }
 @media (prefers-reduced-motion: reduce) { .oh-space-box { transition: none; } }

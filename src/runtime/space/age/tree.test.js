@@ -150,7 +150,7 @@ test("worked out with all else he has in space, a year in one skip and in 365 co
 
 test("with too little money research goes on for the days that are paid, and comes to the same in one skip as in 365", async () => {
   const { settleSpace } = await import("../program.js"), { fortuneOf } = await import("../../character.js");
-  const craft = [{ id: "a", name: "A", kind: "satellites", job: "weather", count: 40, to: "orbit", left: DAY, due: DAY }], end = addGameDays(DAY, 730);
+  const craft = [{ id: "a", name: "A", kind: "satellites", job: "weather", count: 8, to: "orbit", left: DAY, due: DAY }], end = addGameDays(DAY, 730);
   const him = (fortune, up) => ({ ...game({ hisSpace: { on: DAY, craft: up } }), person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune } }, character: { settings: { fortuneStat: "fortune" } } });
   const run = (start, step) => { let at = DAY, next = start, unpaid = 0; while (at < end) { const to = addGameDays(at, Math.min(step, diffGameDays(at, end))), done = settleSpace(next, HIM, at, to); next = done.world; unpaid += done.unpaid; at = to; } return { next, unpaid }; };
   const part = (world) => treeOf(world).found.length * 100 + treeOf(world).going.reduce((sum, one) => sum + one.done, 0);

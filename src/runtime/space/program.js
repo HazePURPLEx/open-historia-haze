@@ -75,17 +75,18 @@ export const WORKS = 2e4;
 const internet = (sats) => (sats ? (3.2e6 * sats * 5.5) / (sats + 300) : 0);
 // All of it, the space age's own rows after the rest (age/money.js).
 export const monthOn = (world, date) => [...nearMonthOn(world, date), ...monthOfAge(world, date)];
+// What so many people in a base cost a month: food, air and ships.
+export const keepOf = (world, place, people, date, parts = {}) => people * (KEEP[place] || KEEP_FAR) * WAYS_UP[wayOf(world, date)].keep * (parts.farm ? 0.67 : 1) * (parts.water ? 0.75 : 1) * (knows(world, "Living off the Land", date) ? 0.8 : 1);
 // The satellites, others' launches and the bases: what is here and not in the space age. A base that is a colony now is counted there.
 const nearMonthOn = (world, date) => {
-  const space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), each = knows(world, "Small Satellites", date) ? BETTER : 1, keep = WAYS_UP[wayOf(world, date)].keep, rows = [];
+  const space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), each = knows(world, "Small Satellites", date) ? BETTER : 1, rows = [];
   if (sats.internet) rows.push({ key: "internet", name: "Internet from orbit", amount: internet(sats.internet * each) });
   if (sats.weather) rows.push({ key: "weather", name: "Weather forecasts", amount: sats.weather * each * 15e3 });
   if (space.business && by(date, space.business.since)) rows.push({ key: "business", name: "Others' launches", amount: launchesOn(space, date) * 1.5e6 });
   for (const base of space.bases) {
     const now = handedOver(base, date) ? null : baseOn(base, date);
     if (!now) continue;
-    const saves = (now.parts.farm ? 0.67 : 1) * (now.parts.water ? 0.75 : 1) * (knows(world, "Living off the Land", date) ? 0.8 : 1);
-    rows.push({ key: base.id, base: base.id, name: `${base.name}: food, air and ships`, amount: -now.people * (KEEP[base.place] || KEEP_FAR) * keep * saves });
+    rows.push({ key: base.id, base: base.id, name: `${base.name}: food, air and ships`, amount: -keepOf(world, base.place, now.people, date, now.parts) });
     const made = (now.parts.works ? now.parts.works * Math.min(200, now.people) * WORKS : 0) + (now.parts.visitors ? now.parts.visitors * (VISITORS[base.place] || VISITORS_FAR) : 0);
     if (made) rows.push({ key: `${base.id}:made`, base: base.id, name: base.name, amount: made });
   }

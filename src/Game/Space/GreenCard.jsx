@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from "react";
 import { coloniesOf } from "../../runtime/space/age/colony.js";
 import { fleetAt, fleetsOf, withOrder } from "../../runtime/space/age/fleets.js";
-import { BARS, greenOn, withSeaName, WORLD_STAGES } from "../../runtime/space/age/green.js";
+import { BARS, canGreen, greenOn, withSeaName, WORLD_STAGES } from "../../runtime/space/age/green.js";
 import { placeSaid } from "../../runtime/space/places.js";
 import { barSaid, SEA_NAMES, takesSaid, worksSaid } from "./greenSaid.js";
 import { daySaid } from "./spaceView.js";
@@ -27,6 +27,7 @@ export function GreenCard({ place, world, player, when, said, go, map, onTree })
         <p>{text}{tech && !now.lacks.world && <button type="button" className="oh-win-quiet" onClick={() => onTree(tech)}>See it</button>}</p>
       </li>; })}</ul>
       {now.next ? <p className="oh-green-next"><b>Next: {now.next.name.replace(/^A /, "a ").replace(/^([TFG])/, (one) => one.toLowerCase())}</b>{now.on ? <>, on <span data-no-translate="">{daySaid(now.on)}</span></> : ", when every bar gets to its mark"}. {now.next.gives}</p> : <p className="oh-green-next"><b>There is nothing more to do here.</b> Nobody needs a dome.</p>}
+      {at < WORLD_STAGES.findIndex(({ key }) => key === "green") && <p className="oh-space-under">Once it is green it stays green: more food and more people, and less metal.</p>}
       {map?.again && at + (moving ? 1 : 0) > 0 && <button type="button" className="oh-win-quiet" disabled={map.playing} onClick={map.again}>See it from the beginning</button>}
     </article>
     {!now.lacks.world && now.next && <article>
@@ -50,6 +51,7 @@ export function GreenCard({ place, world, player, when, said, go, map, onTree })
 // The few words of it, and all of it once he asks (`first`: at once). The map draws the world: `map.again` plays it from the day it was found, `map.playing` while that goes on.
 export function GreenHere({ first = false, ...more }) {
   const { place, world, when } = more, [open, setOpen] = useState(first), now = useMemo(() => greenOn(world, place, when.date), [world, place, when.date]), takes = takesSaid(now);
+  if (!canGreen(place, world)) return <article className="oh-green"><small>Making it green</small><p>This world can&apos;t be made green: that takes one with soil, or a thick sky. Its ground stays as rich as you found it.</p></article>;
   if (open) return <><GreenCard {...more} /><button type="button" className="oh-win-quiet" onClick={() => setOpen(false)}>Show less of it</button></>;
   return <article className="oh-green">
     <small>Making it green</small><h3>{now.stage.name}</h3>

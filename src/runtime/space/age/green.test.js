@@ -4,8 +4,10 @@ import test from "node:test";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { monthOn, settleSpace, spaceMoved } from "../program.js";
 import { colonyBy, plotsOf, priceOfDistrict, roomOf } from "./colony.js";
-import { barsAfter, barsOf, BAR_TECHS, daysUntil, greenOn, lacksOf, paceOf, stageOfWorld, START, withSeaName, WORLD_STAGES } from "./green.js";
-import { fuelShare } from "./fleets.js";
+import { barsAfter, barsOf, BAR_TECHS, canGreen, daysUntil, giftsAt, greenOn, lacksOf, paceOf, stageOfWorld, START, withSeaName, WORLD_STAGES } from "./green.js";
+import { GREEN_DIALS } from "./dials.js";
+import { barsAt } from "./lines.js";
+import { fuelShare, withOrder } from "./fleets.js";
 import { ageOf } from "./record.js";
 
 const HIM = "Zed Smith", DAY = "2040-01-01", json = (value) => JSON.parse(JSON.stringify(value));
@@ -46,12 +48,11 @@ test("life rises only as far as air and water, and comes to the same however the
   }
 });
 
-test("each bar waits for what it needs and says what, and a world too small or too hot for its own technology", () => {
+test("each bar waits for what it needs and says what, and Venus for its own technology", () => {
   assert.deepEqual(lacksOf(world({ techs: [] }), "mars", DAY), { world: "", bars: BAR_TECHS });
   assert.deepEqual(lacksOf(world({ builders: 0 }), "mars", DAY).bars, ["", "", "builder", ""]);
   assert.deepEqual(lacksOf(world({ builders: 0, air: 0 }), "mars", DAY).bars, ["works", "works", "works", "works"]);
-  assert.equal(lacksOf(world({ place: "venus" }), "venus", DAY).world, "Cool Skies"); assert.equal(lacksOf(world({ place: "moon" }), "moon", DAY).world, "Roofed Worlds");
-  assert.deepEqual(paceOf(world({ place: "moon" }), "moon", DAY), [0, 0, 0, 0]); assert.ok(paceOf(world({ place: "moon", techs: [...BAR_TECHS, "Moved Worlds"] }), "moon", DAY)[0] > 0);
+  assert.equal(lacksOf(world({ place: "venus" }), "venus", DAY).world, "Cool Skies"); assert.equal(lacksOf(world({ place: "venus", techs: [...BAR_TECHS, "Cool Skies"] }), "venus", DAY).world, "");
   const still = run(world({ techs: [] }), DAY, addGameDays(DAY, 400), 400); assert.deepEqual(ageOf(still.world).worlds, {});
 });
 
@@ -79,4 +80,22 @@ test("a fleet costs less to run where a colony at either end of its order has Wa
   const start = world(), own = start.hisSpace.age.colonies[0], fleet = start.hisSpace.age.fleets[0], water = (many) => ({ ...start, hisSpace: { ...start.hisSpace, age: { ...start.hisSpace.age, colonies: [{ ...own, plots: [0, 7, 9, 11, 13].slice(0, many).map((at) => ({ at, what: "water", since: "2036-01-01", on: "2036-06-01" })) }] } } });
   assert.equal(fuelShare(water(0), fleet, DAY), 1); assert.equal(fuelShare(water(1), fleet, DAY), 0.9); assert.equal(fuelShare(water(5), fleet, DAY), 2 / 3); assert.equal(fuelShare(water(5), { ...fleet, order: { do: "go", to: "moon" } }, DAY), 1);
   assert.equal(monthOn(water(1), DAY).find((row) => row.fleet === "fleet-1").amount / monthOn(water(0), DAY).find((row) => row.fleet === "fleet-1").amount, 0.9);
+});
+
+test("only a world with soil or a thick sky can be made green, one begun in an older game goes on, and a roof gives the others room", () => {
+  assert.deepEqual(["mars", "venus", "moon", "mercury", "ceres", "saturn", "pluto", "orbit", "earth"].filter((place) => canGreen(place)), ["mars", "venus"]);
+  const moon = world({ place: "moon" }); assert.deepEqual(paceOf(moon, "moon", DAY), [0, 0, 0, 0]); assert.match(withOrder(moon, HIM, "fleet-1", { do: "green", to: "moon" }, { date: DAY }).problem, /can't be made green/);
+  const older = world({ place: "moon", bars: [30, 50, 10, 0] }); assert.ok(canGreen("moon", older) && paceOf(older, "moon", DAY)[0] > 0); assert.ok(barsOf(run(older, DAY, addGameDays(DAY, 400), 400).world, "moon")[0] > 30);
+  assert.equal(giftsAt(moon, "moon", DAY).room, 1); assert.equal(giftsAt(world({ place: "moon", techs: ["Roofed Worlds"] }), "moon", DAY).room, GREEN_DIALS.roofed); assert.equal(giftsAt(world({ techs: ["Roofed Worlds"] }), "mars", DAY).room, 1);
+});
+
+test("each bar takes its line, and waits without it: power on that world, the rest from its star, after what people live on", () => {
+  const now = world(), { takes, shares, pace } = greenOn(now, "mars", DAY); assert.ok(takes[0] > 0 && takes[1] === takes[0]); assert.ok(Math.abs((takes[0] * 12) / GREEN_DIALS.takes - pace[1]) < 0.01);
+  assert.ok(shares[0] >= 0.5 && shares[0] < 1, "Builders have power of their own"); assert.ok(pace[0] < pace[1]); assert.equal(barsAt(now, "mars", DAY).find(({ key }) => key === "building").need > barsAt(now, "colony-1", DAY).find(({ key }) => key === "building").need, true);
+  const poor = JSON.parse(JSON.stringify(now)); poor.person.values.fortune = 0; const after = run(poor, DAY, addGameDays(DAY, 100), 100).world, stuck = greenOn(after, "mars", addGameDays(DAY, 100)); assert.equal(stuck.pace[1], 0); assert.ok(stuck.pace[0] > 0, "power is not bought"); assert.equal(ageOf(after).goods.sun.slow.building, 100); assert.ok(!(ageOf(after).goods.sun.short?.building > 0), "his people have their year in store");
+  const bill = monthOn(run(now, DAY, addGameDays(DAY, 40), 40).world, addGameDays(DAY, 40)).find((row) => row.key === "green:mars"); assert.ok(bill?.amount < 0); assert.match(bill.name, /Mars/);
+});
+
+test("a world put into a better orbit warms ten times quicker, for no metal", () => {
+  const now = greenOn(world({ techs: [...BAR_TECHS, "Moved Worlds"] }), "mars", DAY), was = greenOn(world(), "mars", DAY); assert.ok(Math.abs(now.pace[1] / was.pace[1] - GREEN_DIALS.moved) < 0.01); assert.equal(now.takes[1], 0); assert.equal(now.shares[1], 1);
 });

@@ -8,7 +8,7 @@
 // when this is the app. `env.OH_CHANNEL` is what electron/main.cjs set from
 // electron/channel.cjs.
 
-export const APP_CHANNELS = Object.freeze(["stable", "beta", "multiplayer"]);
+export const APP_CHANNELS = Object.freeze(["stable", "beta", "multiplayer", "test"]);
 
 // `build`: the desktop app's own build id, `env.OH_DESKTOP_BUILD`, which
 // electron/main.cjs read from the release's electron/build-id.json. The page

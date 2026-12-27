@@ -15,6 +15,8 @@ import { Choices } from "./Choices.jsx";
 import { peopleSaid } from "./colonySaid.js";
 import { FleetsRow } from "./Fleets.jsx";
 import { WhereYouAre } from "./Him.jsx";
+import { Lines } from "./Lines.jsx";
+import { NextUp } from "./NextUp.jsx";
 import { SalesCard } from "./Sales.jsx";
 import { roadOn } from "../../runtime/space/age/roads.js";
 import { Gate } from "./stars/Gate.jsx";
@@ -31,7 +33,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
     <WhereYouAre world={world} when={when} said={said} />
     <Choices {...{ world, player, when, said }} onColony={(colony) => go({ colony })} onWorld={(place) => go({ place })} />
     {asks.length > 0 && <article className="oh-lands-first"><small>{asks.length === 1 ? "A country asks you for something" : `${asks.length} countries ask you for something`}</small>{asks.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => onOthers(one.country)}><span>{askSaid(one)}</span><em>Answer</em></button>)}</article>}
-    {nothing && <article><h3>Nothing of yours is up there yet</h3><p>A satellite can go up today, on somebody else&apos;s rocket. Your own rockets, people, the Moon and the planets come after.</p><button type="button" className="oh-space-go" onClick={() => go({ place: "orbit" })}>Start with a satellite</button></article>}
+    <NextUp {...{ world, player, when, go, onTree }} />
     {!nothing && <article>
       <small>What you have</small>
       {many > 0 && <button type="button" className="oh-win-row" onClick={() => go({ place: "orbit" })}><span>{many === 1 ? "1 satellite" : `${many} satellites`}</span><em>{Object.entries(sats).filter(([, n]) => n).map(([job, n]) => `${n} ${JOBS[job].label.toLowerCase()}`).join(", ")}</em></button>}
@@ -47,8 +49,8 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
       {going.map((one) => <button type="button" className="oh-space-trip" key={one.id} aria-pressed={pick === one.id} onClick={() => onPick(pick === one.id ? "" : one.id)}><span data-no-translate="">{one.name}</span><em>{waySaid(one)}</em><i aria-hidden="true"><b style={{ width: `${Math.round(one.share * 100)}%` }} /></i></button>)}
       {pick && <Trip world={world} id={pick} date={date} said={said} when={when} />}
     </article>}
+    <Lines world={world} date={date} at="sun" />
     <SalesCard world={world} player={player} when={when} said={said} />
-    <Further world={world} player={player} when={when} said={said} onTree={onTree} />
     {(knows(world, "Star Gates", date) || gateOn(world, "sun")) && <Gate star="sun" {...{ world, player, when, said, onTree }} />}
     {back.length > 0 && <article><small>What has happened</small>{(all ? back : back.slice(0, 4)).map((row) => <p key={`${row.id}:${row.what}:${row.date}:${row.part || row.place || ""}`} className="oh-space-news"><em data-no-translate="">{daySaid(row.date)}</em>{row.says || saidOf(row)}.</p>)}{back.length > 4 && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${back.length}`}</button>}</article>}
   </>;
@@ -68,19 +70,16 @@ export function Trip({ world, id, date, said, when }) {
   </div>;
 }
 
-// What takes him further: what is under way in the space tree, and what a line that stands idle could begin; or, with `only`, those of it that something here needs.
-export function Further({ world, player, when, said, onTree, only = null }) {
-  const rows = ageTechs(world), left = rows.filter((one) => one.status !== "found"), going = left.filter((one) => one.status === "going"), next = left.filter((one) => one.status === "open"), shown = only ? left.filter((one) => only.includes(one.name)) : [...going, ...next.filter((one) => !going.some(({ line }) => line === one.line)).slice(0, Math.max(0, 3 - going.length))], still = standsStill(world, player);
-  if (only && !shown.length) return null;
+// The finds that something here needs (`only`), and the way to each.
+export function Further({ world, player, when, said, onTree, only }) {
+  const shown = ageTechs(world).filter((one) => one.status !== "found" && only.includes(one.name)), still = standsStill(world, player); if (!shown.length) return null;
   return <article>
-    <small>{only ? "What it needs" : "Getting further"}</small>
-    {!left.length && <p>You have found everything there is to find about space.</p>}
-    {!only && going.length > 0 && next.length > 0 && !going.some((one) => !one.science) && <p>Nothing is under way in the space tree.</p>}
+    <small>What it needs</small>
     {shown.map((one) => { const days = !one.science && one.status !== "locked" ? daysLeft(world, player, one.name, when.date) : null; return <div className="oh-space-tech" key={one.name} data-state={one.status}>
       <div><b>{one.name}</b><p>{one.gives}</p>{one.status === "going" && <p className="oh-space-under">{Math.floor(one.done)}% done{!days ? "" : still ? ", waits for money" : `, ${spanSaid(days)} to go`}</p>}{one.status === "open" && days && <p className="oh-space-under">{spanSaid(days)}, {moneySaid(costFor(world, one.name, days))} in all</p>}{one.status === "locked" && <p className="oh-space-under">After {one.missing.join(" and ")}</p>}</div>
       {["open", "rests", "locked"].includes(one.status) ? <button type="button" disabled={said.busy} onClick={() => void said.write((was) => withResearch(was, one.name, when))}>{one.status === "locked" ? "Go after it" : "Research it"}</button> : <span>{one.status === "going" ? "Under way" : one.status === "next" ? "Next" : ""}</span>}
     </div>; })}
-    {onTree && <button type="button" className="oh-space-go" data-quiet="" onClick={() => onTree(only?.length === 1 ? only[0] : "")}>See all of space research</button>}
+    {onTree && <button type="button" className="oh-space-go" data-quiet="" onClick={() => onTree(only.length === 1 ? only[0] : "")}>See all of space research</button>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;
 }

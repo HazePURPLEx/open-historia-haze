@@ -1,0 +1,22 @@
+/*! Open Historia — what a place makes, of what it needs © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The four small bars of the map in words, for any card: a colony's id, a place, a star ("sun" is ours) or a region's number goes in as `at`, as for barsAt
+// (lines.js). Nothing is drawn where nothing of his is. A line added to LINES has its row here by itself.
+import React from "react";
+import { coverAt, lineStage, starAt, storeAt } from "../../runtime/space/age/economy.js";
+import { barsAt, goodAt, LINES } from "../../runtime/space/age/lines.js";
+import { starNamed } from "../../runtime/space/age/stars.js";
+
+const loads = (many) => Math.round(many).toLocaleString("en-GB");
+// `place`: where the store is that the place lives on.
+export function Lines({ world, date, at, place = at }) {
+  const rows = barsAt(world, at, date); if (!rows) return null;
+  const star = place === "sun" || starNamed(place) ? place : starAt(place), store = storeAt(world, star, date), lineOf = (key) => LINES.find((one) => one.key === key), goodOf = (key) => { const line = lineOf(key); return goodAt(line, lineStage(world, line, date)); };
+  const lacks = rows.filter(({ key, made, need }) => made < need && !lineOf(key).stays), short = lacks.filter(({ key, made, need }) => coverAt(world, star, key, date) < 1 || store[key] < need - made);
+  return <article className="oh-lines">
+    <small>What it makes, of what it needs in a month</small>
+    {rows.map(({ key, name, made, need }) => <div key={key} data-short={made < need ? "" : undefined}><b>{name}</b><span>{goodOf(key)}</span><em>{`${loads(made)} of ${loads(need)}`}</em><i><i style={{ width: `${need ? Math.min(100, (made / need) * 100) : 100}%` }} /></i></div>)}
+    {star === "sun" ? lacks.length > 0 && <p>The Earth sends what is missing, and you pay for it.</p>
+      : short.length > 0 ? <p data-no="">{`There isn't enough: ${short.map(({ key }) => goodOf(key).toLowerCase()).join(", ")}.${short.some(({ key }) => key === "people") ? " Without food, people leave." : ""}`}</p>
+        : lacks.length > 0 && <p>{`The store covers the rest: ${lacks.map(({ key }) => `${loads(store[key])} ${goodOf(key).toLowerCase()}`).join(", ")}.`}</p>}
+  </article>;
+}
