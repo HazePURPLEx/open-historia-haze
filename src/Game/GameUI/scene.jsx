@@ -21,11 +21,12 @@ import { mirrorMoves } from "../../runtime/mirrorMoves.js";
 import { closingParticipant } from "../../runtime/privateContinuity.js";
 import { comfortChoice } from "../../runtime/sizeImpact.js";
 import { PLAY_THE_REST } from "../../runtime/restOfNight.js";
+import { ageSeen } from "../../runtime/marks.js";
 import { discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, positionMark, pregnancyChance, sceneWomen, throatTonight } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { useMade } from "../../runtime/makerKeep.js";
-import { agesIn, drawable, hereNow, looksOf, moveFor, movesFrom, ownLook, ownPicture, playedBy, saidFor } from "../../runtime/sceneMoves.js";
+import { drawable, hereNow, looksOf, moveFor, movesFrom, ownLook, ownPicture, playedBy, saidFor } from "../../runtime/sceneMoves.js";
 import { looksHere } from "../../runtime/figureMatch.js";
 import { paceOf } from "../../runtime/nightSums.js";
 import { askedNow, withFinishAt } from "../../runtime/nightCounts.js";
@@ -309,12 +310,12 @@ export const SceneOffer = ({ with: names = [], check, busy = false, onStart, onC
     return () => { left = true; };
   }, [asked]);
   if (!names.length || !gate || (!gate.ok && !gate.needsAge.length)) return null;
-  const ageOf = agesIn(world, date), given = (name) => Number(ages[name]) || 0, tooYoung = gate.needsAge.find((name) => given(name) && given(name) < 18), ready = !busy && gate.needsAge.every((name) => given(name) >= 18 && given(name) <= 120);
+  const given = (name) => Number(ages[name]) || 0, tooYoung = gate.needsAge.find((name) => given(name) && given(name) < 18), ready = !busy && gate.needsAge.every((name) => given(name) >= 18 && given(name) <= 120);
   const who = andList(names.map((name) => name.split(" ")[0])), button = { border: "1px solid rgba(251,113,133,0.45)", borderRadius: 8, background: "transparent", color: "#fecdd3", cursor: "pointer", fontSize: "0.84rem", padding: "0.4rem 0.8rem" };
   return <form role="group" aria-label={`A scene with ${who}`} onSubmit={(event) => { event.preventDefault(); if (ready) onStart({ with: names, place: "", ages: Object.fromEntries(gate.needsAge.map((name) => [name, ages[name]])) }); }} style={{ alignItems: "center", background: "#2a1620", border: "1px solid rgba(251,113,133,0.55)", borderRadius: 12, display: "flex", flexWrap: "wrap", gap: "0.5rem 0.75rem", margin: "0 0.6rem 0.45rem", padding: "0.6rem 0.8rem" }}>
     <div style={{ flex: "1 1 14rem", minWidth: 0 }}>
       <div style={{ color: "#fff", fontSize: "0.92rem", fontWeight: 700 }}>{`A scene with ${who}`}</div>
-      <div style={{ color: "#fecdd3", fontSize: "0.82rem" }}><span data-no-translate>{names.map((name) => [name, ageOf(name)].filter(Boolean).join(", ")).join(" · ")}</span> · <span>Where the story is now</span></div>
+      <div style={{ color: "#fecdd3", fontSize: "0.82rem" }}><span data-no-translate>{names.map((name) => [name, ageSeen(world, name, date)].filter(Boolean).join(", ")).join(" · ")}</span> · <span>Where the story is now</span></div>
       {gate.needsAge.map((name) => <label key={name} style={{ alignItems: "center", color: "#fecdd3", display: "flex", fontSize: "0.84rem", gap: 10, marginTop: 6 }}><span>{`How old is ${name}? It isn't on their page yet.`}</span>
         <input type="number" min={1} max={120} value={ages[name] || ""} aria-label={`How old is ${name}?`} onChange={(event) => { const age = event.target.value; setAges((now) => ({ ...now, [name]: age })); }} style={{ background: "#12070b", border: "1px solid #5c2a3c", borderRadius: 8, color: "#fdf0f2", font: "inherit", padding: "0.3rem 0.5rem", width: "4.5rem" }} /></label>)}
       {tooYoung ? <div role="alert" style={{ color: "#fca5a5", fontSize: "0.82rem", marginTop: 4 }}>{`Scenes are for adults, so there are none with ${tooYoung}.`}</div> : null}

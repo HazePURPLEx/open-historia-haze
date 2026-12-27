@@ -4,7 +4,7 @@
 // knows, and those he hasn't met. Which, is read from what their card and the household already keep of them, a stage, a standing, whether
 // they work for him, and never from the words written about them. Nothing is stored, and nobody is made up. Pure.
 import { affairsOf } from "../../../runtime/affairs.js";
-import { ageNow, ageOn } from "../../../runtime/ages.js";
+import { ageNow, atLeast } from "../../../runtime/ages.js";
 import { atWork, doesOf, findPerson, neverMet, normalizeCircle, saysStage, stageSince, worksForHim } from "../../../runtime/circle.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { togetherDays } from "../../../runtime/people.js";
@@ -59,6 +59,9 @@ export const tieOf = (card, { lover = false } = {}) => {
   return (said.length ? said : ["You haven't met"]).join(" · ");
 };
 
+// What stands where it is not yet said what somebody is to him ("Not met yet" stood on JAX, who works for him: 2026-12-27).
+export const unstaged = (card) => (card?.group === "secret" ? "Your secret agent" : card && worksForHim(card) ? "Works for you" : "Not met yet");
+
 // Who holds an office, by their name: { country, id, role, party, colour }. The people the game writes of (inPower/), and whoever a
 // country's own record says heads it.
 export const officesOf = (world, date = "") => {
@@ -109,7 +112,7 @@ export const everybody = (world, date = "") => {
   const together = togetherDays(world);
   const rows = people.map((card) => {
     const lover = lovers.has(fold(card.name)), office = offices.get(fold(card.name)) || null, [place, group] = placeOf(card, office, lover);
-    const one = { name: card.name, card, stage: card.stage, place, group, gone: card.status === "dead", job: doesOf(card), lover, tie: tieOf(card, { lover }), age: ageNow(card, date), wants: card.status === "dead" ? "" : clean(card.wants), owes: card.status === "dead" ? "" : clean(card.owes), seen: [card.lastSeen, together.get(foldName(card.name)) || ""].sort().at(-1), office, rating: card.status === "dead" ? 0 : ratingOf(h, card.name, ageOn(card.born, date)) };
+    const one = { name: card.name, card, stage: card.stage, place, group, gone: card.status === "dead", job: doesOf(card), lover, tie: tieOf(card, { lover }), age: ageNow(card, date), wants: card.status === "dead" ? "" : clean(card.wants), owes: card.status === "dead" ? "" : clean(card.owes), seen: [card.lastSeen, together.get(foldName(card.name)) || ""].sort().at(-1), office, rating: card.status === "dead" ? 0 : ratingOf(h, card.name, atLeast(card, date)) };
     return { ...one, colour: toneOf(one) };
   });
   const has = new Set(rows.map((one) => fold(one.name))), born = new Set(h.children.map((child) => fold(child.name)));

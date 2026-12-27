@@ -15,6 +15,10 @@
 .oh-people-screen .oh-person-top em { font-size: .9rem; line-height: 1.35; }
 .oh-person-wants { color: var(--soft); font-size: .94rem; line-height: 1.45; overflow-wrap: anywhere; }
 .oh-person-wants b { color: var(--ink); font-weight: 500; }
+/* Adult, Child or Ageless, on their name (runtime/marks.js). */
+.oh-win .oh-mark { border: 1px solid #7d8790; border-radius: 999px; color: #c9ced4; display: inline-block; font-size: .78rem; font-style: normal; font-weight: 700; margin-left: .6rem; padding: .1rem .6rem; vertical-align: middle; }
+.oh-win .oh-mark[data-mark="child"] { border-color: #6f9ec0; color: #a9cbe2; }
+.oh-win .oh-mark[data-mark="ageless"] { border-color: #4f9a93; color: #8fd0c8; }
 .oh-people-screen .oh-person-who { color: var(--ink); font-size: 1rem; }
 .oh-people-screen .oh-person-press button { border: 1px solid rgba(244, 241, 234, .3); min-height: var(--tap); }
 .oh-people-screen .oh-person-press button:hover:not(:disabled) { border-color: var(--gold); }

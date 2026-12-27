@@ -3111,7 +3111,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       });
       // Restore points go back as the text they arrived as, so neither side ever
       // parses ~21 MB of them.
-      if (snapshotsText) await writeGameSnapshotsText(details.game.id, snapshotsText);
+      if (snapshotsText) await writeGameSnapshotsText(details.game.id, snapshotsText, { from: bundle.game?.id });
 
       await refreshLibraryCatalog({ force: true });
       setActiveTab("games");

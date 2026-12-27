@@ -15,8 +15,9 @@ import { normalizeForces } from "./warForces.js";
 import { landOf } from "./warLand.js";
 import { normalizeWarOrders } from "./warOrders.js";
 import { normalizeWarRecords } from "./warRecord.js";
-import { heldByHim, hisArmies, leadsOf, takenByHim } from "./wars.js";
+import { heldByHim, hisArmies, landsHeld, leadsOf, takenByHim } from "./wars.js";
 import { hisArmiesSaid, skipWarsBlock, splitArmyLines, warCards, warsChanged, warsForAdvisor } from "./warsTold.js";
+import { powerView } from "../Game/GameUI/power/model.js";
 import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 
 const square = (id, x, y, owner) => ({ properties: { id, name: `${owner} ${id}`, owner }, geometry: { type: "Polygon", coordinates: [[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y]]] } });
@@ -178,4 +179,30 @@ test("the Wars page has his own army on it, and what changed says it", () => {
 test("nobody fighting is said so, and what it holds is still his", () => {
   const after = play(march(world()).world, [200]);
   assert.match(warCards(after)[0].armies[0].text, /^Yours\. Nobody is fighting for it now\.$/);
+});
+
+test("why nobody can go is said: away, still being made, or nobody by that name (B-579)", () => {
+  const w = { ...world(), hisUnits: [{ id: "unit-titans", name: "Titans", kind: "robot", made: [{ count: 5000, ready: "2016-04-01" }] }] }, all = march(w).world;
+  assert.equal(march(w, { name: "Titans" }).problem, "5,000 Titans will be ready on 1 April.");
+  assert.equal(march(all).problem, "Zed Guard: already away. 5,000 Titans will be ready on 1 April.");
+  assert.equal(march(all, { name: "Zed Guard" }).problem, "Zed Guard: already away.");
+  assert.match(march(w, { name: "Ghosts" }).problem, /nobody called "Ghosts"/);
+  // And an Action's own line says the same.
+  const said = splitArmyLines(w, ["army | do: march | country: Small | name: Titans | action: a-1"], { events: [{ date: "2016-03-04", impacts: { actionIds: ["a-1"] } }], orders: ["a-1"], from: START, to: "2016-03-20", land });
+  assert.equal(said.refused[0].why, "5,000 Titans will be ready on 1 April.");
+});
+
+test("his page and what changed say what his army holds, that a country is his, and that it gets nowhere (B-581, B-582)", () => {
+  const sent = march(world()).world, after = play(sent, [200]);
+  assert.deepEqual(landsHeld(after), [{ army: ARMY, country: "Small", held: 9, of: 9, yours: true }]);
+  assert.match(warsChanged(sent, after)[0], /The Vanguard in Small is over: .*\. Small is yours\.$/);
+  assert.deepEqual(powerView(after, "Far", { date: "2016-10-01", player: ME }).elsewhere.filter((one) => one.foothold).map((one) => [one.country, one.title]), [["Small", "In charge"]]); // (B-580)
+  const small = march(world({ staff: 500 })).world, stood = play(small, [60]), more = play(stood, [30], addGameDays(START, 60));
+  assert.deepEqual(landsHeld(stood), []);
+  assert.equal(warCards(stood)[0].how, "The Vanguard has taken no ground: Small is too strong for it. Send more of yours, or bring it home.");
+  assert.equal(warsChanged(stood, more)[0], warCards(stood)[0].how);
+  // Told to hold, it isn't said to be too weak; and the AI is told what it was.
+  const holds = play(withWarOrder(stood, { do: "hold", country: ARMY }, { date: addGameDays(START, 60), player: ME }).world, [10], addGameDays(START, 60));
+  assert.doesNotMatch(warCards(holds)[0].how, /too strong/);
+  assert.match(warsForAdvisor(stood, { date: addGameDays(START, 60), player: ME, home: "Far" }), /Nobody is winning/);
 });
