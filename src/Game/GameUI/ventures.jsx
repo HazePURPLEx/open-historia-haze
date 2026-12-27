@@ -167,7 +167,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines, held, 
       {venture.cash && owner !== "identity" && <div style={{ ...soft, color: payer.company ? "#fdba74" : undefined }}>{payer.company ? `Paid in cash: its takings go into your pocket, not ${payer.company}'s account. Untick Paid in cash for them to go there.` : "Paid in cash, into the owner's pocket: its costs are paid from it too."}</div>}
       {last?.short > 0 && <div style={{ ...soft, color: "#f28b82" }}>{venture.cash ? "At the last count the cash ran out" : payer.company ? `At the last count ${payer.company}'s account ran out` : "At the last count your Fortune ran out"}: {fmt(last.short)} of its bills went unpaid.</div>}
       {venture.market > 0 && !place && !client && venture.audience >= reachOf(venture) && <div style={{ ...soft, color: "#86efac" }}>It has reached everyone it can where it is: take it somewhere new to grow.</div>}
-      {EARNING_STAGES.includes(venture.stage) && !rateOf(venture) && !venture.sale && !(venture.subscription && venture.paying) && !(venture.orders && venture.price) && <div style={soft}>It makes no money yet: set how it makes money (ads, a price, a subscription or orders).</div>}
+      {EARNING_STAGES.includes(venture.stage) && !rateOf(venture) && !venture.sale && !(venture.subscription && venture.paying) && !(venture.orders && venture.price) && !((place || client) && askedPrice(venture)) && <div style={soft}>It makes no money yet: set how it makes money (ads, a price, a subscription or orders).</div>}
     </>
   );
 };

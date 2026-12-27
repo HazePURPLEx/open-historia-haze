@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fileCharacterReply, withMoneyIn } from "./character.js";
-import { buildRecap, recapFor, recapTitle, withRecap } from "./recap.js";
+import { buildRecap, recapFor, recapTitle, withRecap, withVotesTold } from "./recap.js";
 import { normalizeSchedule, settleSchedule, withPlan } from "./schedule.js";
 import { addGameDays } from "./gameDates.js";
 import { tidyDiary } from "./tidyLife.js";
@@ -165,4 +165,16 @@ test("what he sold between two skips is in the next one's summary, in none of it
   const kept = withRecap(schedule, two), after = [...between, line("2016-01-15", "Tax on what you sold", -54214)];
   assert.deepEqual(normalizeSchedule(kept).recaps.at(-1).money.earlier, two.money.earlier);
   assert.equal(buildRecap({ before: at(after, kept), after: at([...after, line("2016-01-22", "Food", -30)], kept), from: "2016-01-15", to: "2016-01-22" }).money.earlier, undefined);
+});
+
+test("a vote he lost is put into the summary once the period's days are gone through (B-555)", () => {
+  const race = { kind: "council", country: "United Kingdom", date: "2016-02-19", begun: "2016-01-08", title: "Councillor for Hackney", who: "Rowan Marsh", him: true, town: "Hackney", sides: [{ name: "Rowan Marsh", start: 10 }, { name: "Labour Party", short: "Labour", start: 40 }, { name: "Others", start: 50, rest: true }] };
+  const open = { id: "race:1", race, pushes: [] }, counted = { ...open, result: { date: "2016-02-19", side: "Labour Party", shares: { "Rowan Marsh": 10, "Labour Party": 40, Others: 50 } } }, period = { from: "2016-02-12", to: "2016-02-19" };
+  const mine = { people: ["Clem"], days: 7, ...period }, schedule = withRecap({}, mine);
+  const told = recapFor(withVotesTold({ schedule, votes: [counted] }, { votes: [open] }, period).schedule, period.from, period.to);
+  assert.deepEqual(told.votes.map(({ name, won, his, stood }) => [name, won, his, stood]), [["Hackney council seat", "Labour", "lost", true]]);
+  assert.deepEqual(told.people, ["Clem"], "the rest of it stays as it was");
+  assert.equal(recapFor(withVotesTold({ votes: [counted] }, { votes: [open] }, period).schedule, period.from, period.to).votes.length, 1, "with nothing else to tell it's still told");
+  const same = { schedule, votes: [counted] };
+  assert.equal(withVotesTold(same, same, period), same);
 });

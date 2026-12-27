@@ -69,6 +69,13 @@ export const withBarsAgain = (schedule, before, after, { from = "", to = "" } = 
   const recap = hasYourStats(after) ? recapFor(schedule, from, to) : null;
   return recap ? withRecap(schedule, { ...recap, stats: [...recap.stats.filter((row) => !row.bar), ...barsSaid(before, after)] }) : schedule;
 };
+// The same with the votes counted in it that he stood in or did something for, won or lost (votes.js): they are counted as the period's
+// days are gone through, after the recap is written. One of its own where nothing else of his was there to tell.
+export const withVotesTold = (world, before, { from = "", to = "" } = {}) => {
+  const votes = votesRecap(before, world);
+  if (!votes.length || !isGameDate(from) || !isGameDate(to) || !(diffGameDays(from, to) > 0)) return world;
+  return { ...world, schedule: withRecap(world.schedule, { ...(recapFor(world.schedule, from, to) || { from, to, days: diffGameDays(from, to) }), votes }) };
+};
 // The recap of the period from `from` (the day the skip started on) to `to`, from the world before it and after it;
 // null where no day passed or nothing of his own life is there to tell.
 export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0, from = "", to = "" } = {}) => {
@@ -146,14 +153,11 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
   // His ventures, companies, press, deals and offers (recapBusiness.js).
   const business = businessRecap(before, after, { from, to, totals: ventureTotals });
 
-  // The votes counted in it that he stood in or did something for, won or lost (votes.js).
-  const votes = votesRecap(before, after);
-
   // His streets (turf/trade.js).
   const streets = streetsRecap(before, after);
 
-  if (!streets && !places.length && !plans.length && !routines.length && !stats.length && !money && !theirs.length && !people.length && !nights.length && !votes.length && !business) return null;
-  return normalizeRecap({ from, to, days, places, plans, routines, stats, money, people, nights, business, seen, ...(votes.length ? { votes } : {}), ...(theirs.length ? { theirs } : {}), ...(streets ? { streets } : {}) });
+  if (!streets && !places.length && !plans.length && !routines.length && !stats.length && !money && !theirs.length && !people.length && !nights.length && !business) return null;
+  return normalizeRecap({ from, to, days, places, plans, routines, stats, money, people, nights, business, seen, ...(theirs.length ? { theirs } : {}), ...(streets ? { streets } : {}) });
 };
 
 // His schedule with `recap` kept (one of the same period replaced), the newest RECAPS_KEPT.
