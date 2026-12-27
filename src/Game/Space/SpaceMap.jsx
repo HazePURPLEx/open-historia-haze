@@ -103,13 +103,13 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   useEffect(() => {
     let own = null; const root = document.documentElement; root.classList.add("oh-space-on");
     const covered = () => { const mine = box.current?.getBoundingClientRect(); return mine ? [head, rail, card].map((one) => one.current?.getBoundingClientRect()).filter(Boolean).map((one) => [one.left - mine.left - 6, one.top - mine.top - 6, one.right - mine.left + 6, one.bottom - mine.top + 6]) : []; };
-    const onTell = ({ level, star, world: on, spot, region, waiting, flying, scale }) => {
+    const onTell = ({ level, star, world: on, spot, region, near, waiting, flying, scale }) => {
       if (dot.current) dot.current.style.top = `${((4 - scale) / 4) * 100}%`; if (flying) return;
-      const was = now.current || latest.current.at, place = level < 2 ? on?.place || "" : "", next = { level, star: star.key, place, spot: level === 0 ? spot : level === 1 ? was.spot : "" }, over = level === 4 ? region?.n || 0 : 0, moon = level === 1 && on && !on.solid ? placeAt(on.place)?.lands || "" : "";
+      const was = now.current || latest.current.at, place = level < 2 ? on?.place || "" : "", next = { level, star: star.key, place, spot: level === 0 ? spot : level === 1 ? was.spot : "" }, over = level === 4 ? region?.n || 0 : 0, among = level === 3 && !near ? region?.n || 0 : 0, moon = level === 1 && on && !on.solid ? placeAt(on.place)?.lands || "" : "";
       setTold((had) => (had.waiting === waiting && had.over === over && had.moon === moon ? had : { waiting, over, moon }));
-      if (was.level === next.level && (level > 2 || was.star === next.star) && was.place === next.place && (level !== 0 || was.spot === next.spot)) { return; }
-      const { world: its, date: day } = latest.current, home = level === 0 ? homeAt(its, place, next.spot) : null, colony = home?.colony && home.since <= day ? home.id : ""; now.current = { ...was, ...next, colony, region: level === 4 ? was.region : 0 };
-      setAt((had) => ({ ...had, ...next, colony, region: level === 4 ? had.region : 0 }));
+      if (was.level === next.level && (level !== 3 || (was.region || 0) === among) && (level > 2 || was.star === next.star) && was.place === next.place && (level !== 0 || was.spot === next.spot)) { return; }
+      const { world: its, date: day } = latest.current, home = level === 0 ? homeAt(its, place, next.spot) : null, colony = home?.colony && home.since <= day ? home.id : ""; now.current = { ...was, ...next, colony, region: level === 4 ? was.region : among };
+      setAt((had) => ({ ...had, ...next, colony, region: level === 4 ? had.region : among }));
     };
     try { own = createZoom(box.current, { still: reduceMotionEnabled, onTell, onPick: (one) => { if (one.fleet || one.fleets) go({ page: "fleets", pick: one.fleet || "" }); else if (one.craft) go({ page: "", pick: one.craft }); else if (one.base) { const base = basesOf(latest.current.world).find((it) => it.id === one.base); if (base) go({ place: base.place }); } else if (one.spot) go({ ...one, level: latest.current.at.spot === one.spot || latest.current.at.level === 0 ? 0 : 1 }); else go(one); }, onEarth: leave, earthMaps, covered, onReady }); } catch (error) { console.warn("[space]", error); setNone(true); onReady(); return () => root.classList.remove("oh-space-on"); }
     zoom.current = own; own.show(latest.current.shows); const { at: first } = latest.current, wanted = latest.current.rise;
@@ -131,20 +131,20 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   const onPlayed = useCallback((place, its) => { played.current = its; zoom.current?.green(place, its?.playing ? its.shown : null); setPlaying(Boolean(its?.playing)); }, []);
   if (!world || !date) return null;
   const shared = { world, player, when, said, at, go, map, onTree, onOthers, close: onClose, plan, onPlan: setPlan, onColony: (colony) => go({ colony }), onWorld: (place) => go({ place }) };
-  const star = starNamed(at.star), here = nameOf(world, at), asks = asksOf(world).length, picked = at.pick || "";
+  const star = starNamed(at.star), here = nameOf(world, at), asks = asksOf(world).length, picked = at.pick || "", table = at.page === "research" || at.page === "countries";
   return <section className="ohc-screen oh-win oh-space oh-space-map" aria-label="Space" data-going={going ? "" : undefined} data-coming={ready ? undefined : ""} data-events={events ? "" : undefined}>
     <div className="oh-space-box" ref={box} style={free} role="application" aria-label="Space, from the ground to the galaxy. Scroll to come closer or go farther, drag to look round." />
     {at.place && at.place !== "orbit" && showsGreen(world, at.place, date) && <Turning key={`${game}:${at.place}`} {...{ world, date, game, onPlayed }} place={at.place} ready={at.level < 2 && ready} />}
-    <div className="oh-space-head" ref={head}>
-      <nav aria-label="Where you are"><button type="button" onClick={() => go({ level: 4 })}>The galaxy</button>{at.level < 4 && <button type="button" onClick={() => go({ level: 3, star: at.star })}>{at.star === "sun" || !star?.region ? "The near stars" : regionName(world, star.region)}</button>}{at.level < 3 && <button type="button" onClick={() => go({ star: at.star })}>{star?.name || "The Sun"}</button>}{at.level < 2 && at.place && <button type="button" onClick={() => go({ place: at.place })}>{placeSaid(at.place)}</button>}</nav>
+    <div className="oh-space-head" ref={head} hidden={table}>
+      <nav aria-label="Where you are"><button type="button" onClick={() => go({ level: 4 })}>The galaxy</button>{at.level < 4 && <button type="button" onClick={() => go({ level: 3, star: at.star })}>{at.level === 3 ? here : at.star === "sun" || !star?.region ? "The near stars" : regionName(world, star.region)}</button>}{at.level < 3 && <button type="button" onClick={() => go({ star: at.star })}>{star?.name || "The Sun"}</button>}{at.level < 2 && at.place && <button type="button" onClick={() => go({ place: at.place })}>{placeSaid(at.place)}</button>}</nav>
       <p>{told.waiting ? "Coming down" : at.level === 4 ? (told.over && told.over !== at.region ? regionName(world, told.over) : "Scroll in on any star, or press a region") : at.level === 3 ? "Scroll in on any star, or press it" : at.level === 2 ? "Scroll in on a planet, or press it" : at.place === "orbit" ? "Scroll in to go down to your maps" : at.level === 1 ? (told.moon ? `All cloud, with nowhere to land. Ships go to ${told.moon} beside it` : "Scroll in to go down to it") : "Drag to look round"}</p>
       {none && <p role="alert">Space can&apos;t be drawn: this browser gives the game no 3D.</p>}
     </div>
-    <div className="oh-space-rail" ref={rail} role="group" aria-label="How far off">
+    <div className="oh-space-rail" ref={rail} hidden={table} role="group" aria-label="How far off">
       <div>{[4, 3, 2, 1, 0].map((n) => <button type="button" key={n} aria-pressed={at.level === n} onClick={() => zoom.current?.level(n)}>{LEVELS[n]}</button>)}</div><i><b ref={dot} /></i>
       <span><button type="button" aria-label="Closer" onClick={() => zoom.current?.by(-0.75)}>+</button><button type="button" aria-label="Farther" onClick={() => zoom.current?.by(0.75)}>−</button></span>
     </div>
-    {(at.page === "research" || at.page === "countries") && <div className="oh-space oh-space-over">{at.page === "research" ? <ResearchTree world={world} pick={picked} onPick={onTree} /> : <CountriesPage world={world} date={date} pick={picked} onPick={onOthers} />}</div>}
+    {table && <div className="oh-space oh-space-over">{at.page === "research" ? <ResearchTree world={world} pick={picked} onPick={onTree} /> : <CountriesPage world={world} date={date} pick={picked} onPick={onOthers} />}</div>}
     <aside ref={card} aria-label={here}>
       <nav className="oh-space-tabs" aria-label="Space">{PAGES.map(([key, name]) => <button type="button" key={key} aria-pressed={at.page === key} onClick={() => setAt({ ...at, page: key, pick: "" })}>{name}{key === "countries" && asks > 0 && <i>{asks}</i>}</button>)}</nav>
       {!at.page && <h2>{here}</h2>}
@@ -159,12 +159,12 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
 export default SpaceMap;
 
 const placeSaid = (place) => (place === "orbit" ? "Earth" : placeName(place));
-const nameOf = (world, { level, region, star, place, spot, colony }) => (colony ? colonyBy(world, colony)?.name || basesOf(world).find((one) => one.id === colony)?.name || "" : place && spot ? NOVA_PLACES.find(({ key }) => key === spot && place === NOVA)?.name || landAt(place, spot)?.name || placeSaid(place) : place ? placeSaid(place) : level === 4 ? (region ? regionName(world, region) : "The galaxy") : level === 3 ? "The near stars" : star === "sun" ? "The solar system" : starNamed(star)?.name || "Space");
+const nameOf = (world, { level, region, star, place, spot, colony }) => (colony ? colonyBy(world, colony)?.name || basesOf(world).find((one) => one.id === colony)?.name || "" : place && spot ? NOVA_PLACES.find(({ key }) => key === spot && place === NOVA)?.name || landAt(place, spot)?.name || placeSaid(place) : place ? placeSaid(place) : level === 4 ? (region ? regionName(world, region) : "The galaxy") : level === 3 ? (region ? regionName(world, region) : "The near stars") : star === "sun" ? "The solar system" : starNamed(star)?.name || "Space");
 // What the card says of where he is.
 function Here(shared) {
   const { at } = shared;
   if (at.colony) return <ColonyCard {...shared} />;
-  if (at.level === 4) return at.region ? <RegionCard {...shared} /> : <GalaxyCard {...shared} />;
+  if (at.level === 4 || (at.level === 3 && at.region)) return at.region ? <RegionCard {...shared} /> : <GalaxyCard {...shared} />;
   if (at.place === "orbit") return <EarthCard {...shared} />;
   if (at.place) return <WorldCard {...shared} />;
   if (at.level === 2 && at.star === "sun") return <OverviewCard {...shared} pick={at.pick} onPick={(pick) => shared.go({ pick })} />;
