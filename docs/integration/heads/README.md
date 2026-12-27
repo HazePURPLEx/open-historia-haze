@@ -69,7 +69,15 @@ From here on the owner has the heads he sends go into the test version without a
 
 **Hanna (`woman-26-white-1`)**, a white woman of 26 with blue eyes and a softer, wider face. Weak: with her hair up and the light behind her, a thin light edge down the back of her jaw; her eyes look greyer in a warm room.
 
-![The three in the game: Jade, Nora, Hanna](three-more.webp)
+**Miriam (`woman-28-jewish-1`)**, a Jewish woman of 28 with brown eyes. Her moles, her brows and the shape of her nose are as Meshy made them; a dark dent above her lip is evened (`smooth`). Weak: her brows are a little darker than in her picture.
+
+**Camila (`woman-35-latina-1`)**, a Latina woman in her thirties with dark brown eyes. She sits a little further back on her neck (`neck`), or bare scalp showed through long hair from behind.
+
+**Yasmin (`woman-27-middle-eastern-2`)**, an Arab woman of 27 with hazel eyes and strong brows.
+
+**Nia (`woman-25-black-2`)**, a slim-faced Black woman of 25, made from the owner's whole model (`cut.py`), as the top took nearly all the triangles of the smaller file. Her eyes are turned as balls are (`balls`). Weak: her lashes are a little thick up close, and there is a very slight bump in her throat from the side.
+
+![The seven in the game: Jade, Nora, Hanna, Miriam, Camila, Yasmin, Nia](seven-more.webp)
 
 ## What it does
 
