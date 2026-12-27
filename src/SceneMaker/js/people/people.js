@@ -1,6 +1,6 @@
 // The people: him and her. See CONTRACT.md for what each call does.
 import { BackSide, Color, Group, Bone, SkinnedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, BufferGeometry, BufferAttribute, SphereGeometry, Matrix4, Vector2, Vector3, Quaternion } from "three";
-import { openPack, openQuads, withFaces } from "./data.js"; import { besideNeck, collarDown, rollDown, shorter, layDown, strapsUp, without } from "./nape.js";
+import { openPack, openQuads, withFaces } from "./data.js"; import { besideNeck, collarDown, rollDown, shorter, layDown, lieOn, strapsUp, without } from "./nape.js";
 import { DIP, Figure, Tie, normals, onPoints, spread, seatOf } from "./figure.js";
 import { lids, lowLashes } from "./lids.js"; import { lining, MORE, OF_LIDS, apart, expressions, whole } from "./expressions.js";
 import { PeopleSkeleton } from "./skeleton.js";
@@ -209,7 +209,7 @@ class Person {
   }
   #fit(w, live = false) {
     if (w.hair) { const p = w.mesh.geometry.attributes.position, fall = this.#fall(w); w.tie.move(this.figure, w.data.pos, p.array); if (fall) for (let i = 0; i < fall.length; i++) p.array[i * 3 + 1] += fall[i]; if (this.whole) this.#seat().move(p.array, w.data.meta.close ? w.data.edge : null); if (live && w.laid) for (let i = 0; i < w.laid.length; i++) p.array[i] += w.laid[i]; p.needsUpdate = true; if (live) this.#underHat(w); return; }
-    w.tie.move(this.figure, w.data.pos, w.pos); if (w.out) w.tie.ease(w.data.pos, w.pos, w.out, w.tri); if (w.out && !w.metal) this.#hang(w); if (!w.metal && /top|onepiece/.test(w.data.meta.slot) && !w.data.free) layDown(this.figure, w.tie, w.data, w.pos, w.tri); if (!w.metal && /top|onepiece|under/.test(w.data.meta.slot) && w.data.meta.sleeveless) { strapsUp(this.figure, w.tie, w.data, w.pos); const u = w.mat.userData.u, thin = w.data.strap?.length && w.data.meta.slot !== "under"; u.straps.value = this.figure.joints[this.figure.meta.bones.indexOf("neck01") * 6 + 1] - (thin ? .14 : .13); u.thin.value = thin ? .014 : .006; }   /* (from where they are on her, short or tall) */
+    w.tie.move(this.figure, w.data.pos, w.pos); if (w.out) w.tie.ease(w.data.pos, w.pos, w.out, w.tri); if (w.out && !w.metal) this.#hang(w); if (!w.metal && /top|onepiece/.test(w.data.meta.slot) && !w.data.free) layDown(this.figure, w.tie, w.data, w.pos, w.tri); if (w.data.lies) lieOn(this.figure, w.tie, w.data, w.pos); if (!w.metal && /top|onepiece|under/.test(w.data.meta.slot) && w.data.meta.sleeveless) { strapsUp(this.figure, w.tie, w.data, w.pos); const u = w.mat.userData.u, thin = w.data.strap?.length && w.data.meta.slot !== "under"; u.straps.value = this.figure.joints[this.figure.meta.bones.indexOf("neck01") * 6 + 1] - (thin ? .14 : .13); u.thin.value = thin ? .014 : .006; }   /* (from where they are on her, short or tall) */
     if (!w.metal && this.whole?.fit && this.who === "her" && w.data.meta.slot === "top") rollDown(this.whole.fit, w.pos); Tie.follow(w.data, w.pos, 3, w.data.pos); this.#patched(w, w.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor);
     if (w.lap && !live) w.lays = { pos: w.pos.slice(), nor: w.nor.slice(), J: this.figure.joints.slice() };   // (how it lies on a lap: worked out when somebody sits down in it)
   }

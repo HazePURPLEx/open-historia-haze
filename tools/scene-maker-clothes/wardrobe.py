@@ -37,6 +37,7 @@ def lie_down(s,X,F_,near=.0028,full=.006,far=.050):
     m=np.zeros(len(X))
     for r in range(5): h,_=over(X); m=m+even(np.clip(h-near,-.010,.012)*k,n if r<4 else n//3); m=np.maximum(m,0); X=X0-G*m[:,None]
     for r in range(4): h,_=over(X); need=np.maximum(0,near*.7-h)*(k>0); m=m-np.maximum(even(need,4),need*.7); X=X0-G*m[:,None]
+    s.lies=1-ease01(0.,far,d)   # (how much each point does: the game lays it on her again when she is another shape)
     return evenloop(X,F_,16)
 def skin_under(s,wide=.012):
     """how far off the skin itself each point is, and which way is out there. (The field cloth is made on, s.f['all'], is filled out round the bust)"""
@@ -49,7 +50,7 @@ def upper(who,key,ease,arm_ease,sig,slope,sleeve,hem,neck,extra,skin=.005,sew=No
     cuts=[lambda P:s.ring(P,**neck)]+([lambda P:s.sleeve_cut(P,sleeve)] if sleeves is True else [])+[lambda P:P[:,1]-hem(s,P)]+list(extra_cuts)
     V,F_=cutout(s,g,cuts); V,F_,lab=top_charts(s,V,F_,sleeves is True,inset,tilt); V0_=V.copy(); edge=cKDTree(V[np.concatenate([l for l in loops(F_) if V[l,1].mean()>s.waisty])]).query(V)[0]
     b=s.f['all'] if over_ is None else np.minimum(s.f['all'],over_+.0005); X=settle(V,F_,extra(s,V),b,skin if callable(ease) else min(skin,ease-.0012),pin=1-ease01(.0,.035,edge)); X=drape(s,X,F_,b) if drape else X; X=calm(X,F_,.8*gauss(pit(s,V),.045*s.h),8); X=evenloop(X,F_,10); X=lie_down(s,X,F_) if lies else X
-    return finish(who,key,X,F_,lab,up=UPS(V),flat_from=V0_,target=target,fabric=fabric,shade=(lambda c:sew(s,Sew(c,X,F_,top_loops(s)))) if sew else None,meta={'slot':'top','sleeveless':int(sleeves!=True),**meta},extra_parts=parts(s,X,F_) if parts else (),part=part(s,X) if part else None,sleeve=sleeve_points(F_,lab,len(X)) if sleeves is True else None,on_skin=lies,**kw)
+    return finish(who,key,X,F_,lab,up=UPS(V),flat_from=V0_,target=target,fabric=fabric,shade=(lambda c:sew(s,Sew(c,X,F_,top_loops(s)))) if sew else None,meta={'slot':'top','sleeveless':int(sleeves!=True),**meta},extra_parts=parts(s,X,F_) if parts else (),part=part(s,X) if part else None,sleeve=sleeve_points(F_,lab,len(X)) if sleeves is True else None,on_skin=s.lies if lies else False,**kw)
 
 def sleeve_t(s,V):
     """how far down the sleeve, 0 on the trunk"""
@@ -247,7 +248,7 @@ def gown(who,key,wy,flare,length,neck,sleeve=None,ease=.007,arm_ease=(.007,.010,
     full_=covered(who,X,F_,margin=.075 if NEW else .030); keep=covered(who,X,F_,margin=.022); sv,sq=skin_faces(who); cy=sv[sq][...,1].max(1); keep&=cy>(X[:,1].min()+.035 if NEW else max(yl+.16,s.crotch-.12)); 
     if NEW:   # (sitting, only the hem uncovers more: nothing is left out nearer than a hand's breadth above it, as high as it hangs on that side. A wide skirt's edge is far from the leg, so how near it is says too little)
         q=X[np.concatenate([l for l in loops(F_) if lw(X[l])=='hem'])]; ce=sv[sq].mean(1); an=lambda P:np.arctan2(P[:,0],P[:,2]-zc); o=np.argsort(an(q)); hy=np.interp(an(ce),an(q)[o],ndi.maximum_filter1d(q[o][:,1],max(3,len(o)//12),mode='wrap'),period=2*np.pi); full_&=sv[sq][...,1].min(1)>hy+.085; full_|=keep&(cy>y0-.05)
-    return finish(who,key,X,F_,lab,up=UPS(V),flat_from=V0_,target=target,fabric=fabric,shade=(lambda c:sew(s,Sew(c,X,F_,lw),y0)) if sew else None,meta=dict(slot=slot,sleeveless=int(sleeve is None),**kw.pop('meta',{})),cover=keep,cover2=full_,size=size,extra_parts=parts(s,X,F_) if parts else (),sleeve=sleeve_points(F_,lab,len(X)) if sleeve is not None else None,follows=dict(skirt=slot!='onepiece'),hem=.006 if NEW else .010,on_skin=lies,**kw)
+    return finish(who,key,X,F_,lab,up=UPS(V),flat_from=V0_,target=target,fabric=fabric,shade=(lambda c:sew(s,Sew(c,X,F_,lw),y0)) if sew else None,meta=dict(slot=slot,sleeveless=int(sleeve is None),**kw.pop('meta',{})),cover=keep,cover2=full_,size=size,extra_parts=parts(s,X,F_) if parts else (),sleeve=sleeve_points(F_,lab,len(X)) if sleeve is not None else None,follows=dict(skirt=slot!='onepiece'),hem=.006 if NEW else .010,on_skin=s.lies if lies else False,**kw)
 def dress(who):
     def sew(s,w,y0):
         w.seams(.0006,.0014); w.hem('hem',.020,light=-.04); w.hem('cuff',.010,light=-.04); w.hem('neck',.010,light=-.04); on=w.lab>5; w.h-=ridge(w.y,y0,.0016)*.0010; w.sh-=ridge(w.y,y0,.0016)*.10; g=np.arctan2(w.x,w.z-s.leg['L'][0][2]); w.h+=np.where(on&(w.y<y0-.01),np.sin(g*150+3*np.sin(g*23))*.0007*sm(.075,.012,y0-w.y),0); return w.done()
