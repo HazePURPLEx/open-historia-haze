@@ -1,0 +1,4 @@
+#!/bin/bash
+# bg <outname> : reads js on stdin, runs with ed.js prefix, waits up to 100s
+cat /tmp/pl/ed.js - > /tmp/pl/$1.js; (T=900 setsid /tmp/pl/do < /tmp/pl/$1.js > /tmp/pl/$1.out 2>&1; echo DONE >> /tmp/pl/$1.out) &
+for i in $(seq 1 105); do sleep 1; grep -q DONE /tmp/pl/$1.out 2>/dev/null && break; done; cat /tmp/pl/$1.out
