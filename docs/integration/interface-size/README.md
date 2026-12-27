@@ -55,7 +55,7 @@ Strings for `public/lang/catalog-en.json`, not added either. Until they are, `sr
 ## Beyond what was asked
 The owner asked for smaller or larger panels and said yes to four sizes in Settings. These came with it, for a yes or no:
 - **Ctrl with + and - in the desktop app** now moves in round steps (60, 70, 80, 90, 100, 110, 125, 150, 175, 200%). Before, each press was about 10% and gave uneven sizes. The two had to share a size so as not to add up.
-- **The desktop app remembers the size the keys gave**, also after a restart. Before, only the setting's four sizes would have needed it.
+- **The desktop app remembers a size chosen with the keys too**, also after a restart, as it is the same size as the setting's.
 - **Small letters stop shrinking** at 80% and 90%, so they stay readable.
 - **Two lines of help under the setting**: what it does, and how it goes with Ctrl + and -. A third line shows when the keys led to a size that is none of the four.
 
