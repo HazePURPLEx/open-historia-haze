@@ -24,16 +24,16 @@ Everything this team began is finished and written down. The last pieces are bei
 To see whether a commit is in the test version:
 `git fetch origin try/editor && git merge-base --is-ancestor <commit> origin/try/editor && echo in`
 
-| Work | Commit | State at 20:00 | Report |
+| Work | Commit | State at 20:10 | Report |
 |---|---|---|---|
 | Bugs outside space, groups 1 to 5 (B-535 to B-567) | `9b084cc24` | In since 19:15 | [the guide, groups 1 to 5](../bugs-outside-space/README.md) |
-| Group 6: firms, children, The Emperor (B-568 to B-578) | `95e6f61f5` | With Alpha | [group 6](../bugs-outside-space/group-6-firms-children-emperor.md) |
-| Group 7: war, Rostra, a shared game's Undo (B-579 to B-584) | `a433b97c1` | With Alpha | [group 7](../bugs-outside-space/group-7-war-rostra-shared.md) |
+| Group 6: firms, children, The Emperor (B-568 to B-578) | `95e6f61f5` | In since 20:03 (`1a9697e56`) | [group 6](../bugs-outside-space/group-6-firms-children-emperor.md) |
+| Group 7: war, Rostra, a shared game's Undo (B-579 to B-584) | `a433b97c1` | Being tested by Alpha as `db093eeb0` | [group 7](../bugs-outside-space/group-7-war-rostra-shared.md) |
 | Speed, batches 1 and 2 | `d7fb3c717` | In since 19:38 | [speed](../speed/whole-game.md) |
-| Speed, batch 3: a press that saves | `c1d39e736` | With Alpha | the same |
-| Adult, Child and Ageless marks | `de6eda3b8` | With Alpha | [ages and marks](../ages-and-marks/report.md) |
+| Speed, batch 3: a press that saves | `c1d39e736` | In since 20:03 | the same |
+| Adult, Child and Ageless marks | `de6eda3b8` | Being tested by Alpha as `db093eeb0` | [ages and marks](../ages-and-marks/report.md) |
 | Our own Community page | `7d6acf939` | In since 19:38 | [our community](../our-community/README.md) |
-| Shorter text to the AI | `f65faff89`, report `59b5bf8fc`, on `claude/project-thread-y3gk15` | With Alpha | `docs/integration/ai-text/README.md` on that branch |
+| Shorter text to the AI | `f65faff89`, report `59b5bf8fc`, on `claude/project-thread-y3gk15` | In since 20:03; the report still to be joined | `docs/integration/ai-text/README.md` on that branch |
 | The night's bugs, clothes and hair (26 to 27 December) | in `be65550c5` | In | [bugs](../bug-groups/), [looks](../looks-130/) |
 
 **`de6eda3b8` must be joined with a normal merge, not squashed:** the Community page's list names a commit inside it.
