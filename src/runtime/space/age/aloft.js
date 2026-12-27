@@ -4,7 +4,7 @@
 // fleet is told something, built and moved is fleets.js's; how a sale is made, sales.js's. EVERY SIZE HERE IS A FIRST GUESS but those of plan.md. Pure.
 import { diffGameDays } from "../../gameDates.js";
 import { clean, fold, normalizeSpace } from "../atWork.js";
-import { coloniesOf, soldiersOf } from "./colony.js";
+import { coloniesOf, soldiersOf } from "./standing.js";
 import { knows } from "./knows.js";
 import { ageOf } from "./record.js";
 import { placeOf } from "./roads.js";
