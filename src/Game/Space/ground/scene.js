@@ -11,7 +11,9 @@ import { cellOf, middleOf, plotNear, PLOTS_MOST } from "../../../runtime/space/a
 import { districtGeometry, parkTrees } from "./buildings.js";
 import { DOMED, DUG } from "./kinds.js";
 import { coldOf, domeOf, EDGE, hash, heightOn, landNet, MIDDLE, mix, PAD, seaOf, SIZE, step, tallOf, treeNow, treeSpots } from "./land.js";
-import { soilOf } from "./soils.js";
+import { markShape } from "./marks.js";
+import { SHORES } from "./novaLand.js";
+import { landOf, soilOf } from "./soils.js";
 
 const rgb = (hex) => new Color(hex);
 const BARE = Object.freeze({ air: 0, warmth: 0, water: 0, life: 0 });
@@ -104,13 +106,13 @@ const crown = (detail) => {
   g.setAttribute("color", new BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
 };
 
-/** `place`: whose soil it is (soils.js); `seed`: which piece of it; `still()`: Reduce motion; `onPick(at)`: a plot pressed, free or built on; `onPace({ fps, … })`: once a second, and with fps 0 when nothing moves and so nothing is drawn; `onSlow()`: this computer can't.
+/** `place`: whose soil it is (soils.js); `seed`: which piece of it; `shore`: one of the three of Nova Prime (novaLand.js), with nothing to build; `still()`: Reduce motion; `onPick(at)`: a plot pressed, free or built on; `onPace({ fps, … })`: once a second, and with fps 0 when nothing moves and so nothing is drawn; `onSlow()`: this computer can't.
     Rejects where the browser has no WebGL 2. */
-export const createGround = async (canvas, { place = "mars", seed = 0, still = () => false, onPick, onPace, onSlow, fine = true } = {}) => {
+export const createGround = async (canvas, { place = "mars", seed = 0, still = () => false, onPick, onPace, onSlow, fine = true, shore = "" } = {}) => {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.toneMapping = CustomToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = PCFShadowMap; renderer.info.autoReset = false;
   let gone = false; const breathe = () => new Promise((done) => setTimeout(done));
-  const net = await (async () => { const work = landNet(fine ? 512 : 320, seed); let last = performance.now(); for (;;) { const now = work.next(); if (now.done) return now.value; if (performance.now() - last > 14) { await breathe(); last = performance.now(); } } })();
-  const spots = treeSpots(net, seed), soil = soilOf(place), scene = new Scene(), camera = new PerspectiveCamera(24, 1, 1, 160), sun = new DirectionalLight(0xffffff, Math.PI), dome = new HemisphereLight(0xffffff, 0xffffff, Math.PI), fill = new AmbientLight(0xffffff, Math.PI);
+  const net = await (async () => { const work = landNet(fine ? 512 : 320, seed, landOf(place, shore)); let last = performance.now(); for (;;) { const now = work.next(); if (now.done) return now.value; if (performance.now() - last > 14) { await breathe(); last = performance.now(); } } })();
+  const spots = treeSpots(net, seed).filter((one) => !SHORES[shore] || Math.hypot(one.x - SHORES[shore].mark[0], one.y - SHORES[shore].mark[1]) > 1.05), soil = soilOf(place), scene = new Scene(), camera = new PerspectiveCamera(24, 1, 1, 160), sun = new DirectionalLight(0xffffff, Math.PI), dome = new HemisphereLight(0xffffff, 0xffffff, Math.PI), fill = new AmbientLight(0xffffff, Math.PI);
   const toSun = new Vector3(Math.cos((143 * Math.PI) / 180) * Math.cos((37 * Math.PI) / 180), Math.sin((37 * Math.PI) / 180), Math.sin((143 * Math.PI) / 180) * Math.cos((37 * Math.PI) / 180));
   sun.position.copy(toSun).multiplyScalar(40); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 13, bottom: -13, near: 10, far: 70 }); sun.shadow.mapSize.set(fine ? 4096 : 2048, fine ? 4096 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.018; sun.shadow.intensity = 0.94;
   scene.add(sun, sun.target, dome, fill);
@@ -145,6 +147,9 @@ export const createGround = async (canvas, { place = "mars", seed = 0, still = (
   // --- Stones lying about, until the grass is over most of them
   const STONES = 1500, stones = new InstancedMesh(new IcosahedronGeometry(1, 0), material(u, { key: "stone", colour: "diffuseColor.rgb*=.7+.6*texture2D(grain,vAt.xz*1.3).g;" }), STONES); stones.material.color.copy(rgb(soil.cliff)).lerp(rgb(soil.dust), 0.45); stones.castShadow = stones.receiveShadow = true; stones.frustumCulled = false; scene.add(stones);
   const rocks = Array.from({ length: STONES }, (_, n) => { const x = (hash(n, 1, 31) - 0.5) * 25, y = (hash(n, 2, 31) - 0.5) * 22, r = 0.022 + 0.085 * hash(n, 3, 31) ** 5; return { x, y, r, ground: heightOn(net, x, y), turn: hash(n, 4, 31) * 6.3, luck: hash(n, 5, 31), wide: 0.7 + 0.6 * hash(n, 6, 31) }; });
+
+  // --- What he left there, in another life (novaLand.js)
+  if (SHORES[shore]) { const [x, z] = SHORES[shore].mark, mark = new Mesh(markShape(shore), material(u, { key: "mark", vertexColors: true, colour: "diffuseColor.rgb*=.8+.4*texture2D(grain,vAt.xz*2.3+vAt.y).g;" })); mark.position.set(x, heightOn(net, x, z) - 0.03, z); mark.castShadow = mark.receiveShadow = true; scene.add(mark); }
 
   // --- The city
   const city = new Group(), walls = material(u, { key: "walls", vertexColors: true, vertex: "attribute float lit;varying float vLit;", place: "vLit=lit;", head: "varying float vLit;", colour: `diffuseColor.rgb*=.86+.28*texture2D(grain,vAt.xz*.9).g;${WALLS}`, side: DoubleSide }), built = new Map(); scene.add(city);
@@ -198,7 +203,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, still = (
   const draw = (fresh = false) => { paint(); build(fresh); dig(); plant(); strew(); glaze(); mark(); renderer.shadowMap.needsUpdate = true; changed = true; };
 
   // --- Looking round
-  const view = { ...LOOK, x: 0.25, z: -0.42 }, aim = { ...view };
+  const START = { ...LOOK, x: 0.25, z: -0.42, ...SHORES[shore]?.look }, view = { ...START }, aim = { ...view };
   const eye = () => {
     const yaw = (view.yaw * Math.PI) / 180, tilt = (view.tilt * Math.PI) / 180; camera.position.set(view.x - Math.sin(yaw) * Math.cos(tilt) * view.far, 0.1 + Math.sin(tilt) * view.far, view.z + Math.cos(yaw) * Math.cos(tilt) * view.far); const floor = heightOn(net, camera.position.x, camera.position.z) + 0.8; if (camera.position.y < floor) camera.position.y = floor; camera.lookAt(view.x, 0.1, view.z); u.shift.value = view.far - LOOK.far;
     // (The picture is as wide as the plan's however broad the window: only a tall one shows more above and below.)
@@ -246,7 +251,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, still = (
   return {
     /** `plots`: [{ at, what }], `bars`: { air, warmth, water, life }, `free`: plots he may build on, `pick`: the one he has pressed or -1, `towers`: a city. Anything left out stays as it is. */
     show(next) { shown = { ...shown, ...next }; if (next.bars) bars = { ...BARE, ...next.bars }; draw(first); first = false; if (!raf) raf = requestAnimationFrame(tick); },
-    resize(w, h) { W = Math.round(w); H = Math.round(h); fit(); if (!first) render(); }, look, get view() { return { ...view }; }, home: () => look({ ...LOOK, x: 0.25, z: -0.42 }),
+    resize(w, h) { W = Math.round(w); H = Math.round(h); fit(); if (!first) render(); }, look, get view() { return { ...view }; }, home: () => look({ ...START }),
     // For a test and for a picture: one frame, as it stands.
     snap(at = 0) { u.time.value = at; Object.assign(view, aim); for (const it of rising) { it.size = 1; it.mesh.scale.y = 1; } rising = []; glaze(); renderer.shadowMap.needsUpdate = true; render(); return calls; },
     step(n) { stepNow = Math.max(0, Math.min(STEPS.length - 1, n)); fit(); plant(); renderer.shadowMap.needsUpdate = true; },

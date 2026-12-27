@@ -51,3 +51,7 @@ test("a game without one has nothing of it, and one with it is kept, told in his
   const kept = withRecordChange(given, open, { source: "You (Space)", date, round: 3, player: ME }), done = undoRecordChange(kept, kept.recordChanges.at(-1).id), back = done.world || done;
   assert.equal(vaultSince(kept), date); assert.equal(vaultSince(back), ""); assert.ok(!knows(back, "Warp One")); assert.ok(!vaultKeyOf(back).wearing);
 });
+test("from the day it opens he knows which star Nova Prime is, and not a day before", async () => {
+  const { knowsNova } = await import("./nova.js"), gone = goes(world({ things: [RING] })), there = gone.him.due, later = play(ok(gone), [60]);
+  assert.equal(knowsNova(later, addGameDays(there, -1)), false); assert.equal(knowsNova(later, there), true); assert.equal(knowsNova(play(ok(goes(world())), [60]), addGameDays(DAY, 60)), false);
+});

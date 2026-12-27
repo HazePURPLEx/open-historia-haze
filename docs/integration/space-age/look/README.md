@@ -5,3 +5,5 @@ Not game code: the drawing tools behind [the film](../mars-turning-green.mp4) an
 `synth.py` makes the heights from the measured ones. `prep.c` works out lakes, rivers, damp places and two cloud maps, once. `globe.c` draws the planet and `ground.c` the land, each from the same numbers: air, warmth, water, life. `film.py` and `cut.py` put the film together.
 
 `ships/ships.py` builds the six ships, with `kit.py`, in Blender's Python (`pip install bpy`): `python ships.py front 100 48`, or `side` for the small ones on the maps.
+
+`nova.c` makes up the heights of Nova Prime (`./nova 3`, then `./prep`), and `nova_pack.py` packs them into `public/nova/`.

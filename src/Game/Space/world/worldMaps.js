@@ -4,9 +4,10 @@
 //   rivers    red the rivers, green how damp the ground is
 //   clouds    red the clouds and their storms, green the thin high cloud, blue the damp ground again
 //   base      what it looks like today; `merc`: that one is in the map's own projection
-// Mars has its real ones, measured from orbit (public/mars/CREDITS.txt). Another world's are made from the skin its globe has (globes.js): the dark
+// Mars has its real ones, measured from orbit (public/mars/CREDITS.txt), and Nova Prime its own, made up (docs/integration/space-age/look/nova.c). Another world's are made from the skin its globe has (globes.js): the dark
 // ground low and the bright ground high, spread as Mars's heights are, so that the same numbers bring the same amount of sea. Pure but for loadMaps.
 import { placeAt } from "../../../runtime/space/places.js";
+import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { SKIN, skinOf } from "../globes.js";
 
 export const LOWEST = -8000, STEP = 8, SEA_DRY = -9900;
@@ -46,9 +47,10 @@ const pointsOf = async (url) => {
   return { w: canvas.width, h: canvas.height, data: g.getImageData(0, 0, canvas.width, canvas.height).data };
 };
 const kept = new Map(), once = (key, make) => { if (!kept.has(key)) kept.set(key, make().catch((error) => { kept.delete(key); throw error; })); return kept.get(key); };
-const file = (name) => once(name, () => pointsOf(`${BASE}mars/${name}`));
+const file = (name, from = "mars") => once(`${from}/${name}`, () => pointsOf(`${BASE}${from}/${name}`));
 // Everything of one world, fetched or made the first time it is looked at.
 export const loadMaps = (place) => once(`world:${place}`, async () => {
+  if (place === NOVA) { const [heights, rivers, clouds, base] = await Promise.all(["heights.webp", "rivers.webp", "clouds.webp", "base.webp"].map((name) => file(name, "nova"))); return { heights, rivers, clouds, base: { ...base, merc: false } }; }
   if (place !== "mars") return { ...roughMaps(place), clouds: await file("clouds.webp") };
   const [heights, rivers, clouds, base] = await Promise.all(["heights.webp", "rivers.webp", "clouds.webp", "mars.jpg"].map(file));
   return { heights, rivers, clouds, base: { ...base, merc: true } };
