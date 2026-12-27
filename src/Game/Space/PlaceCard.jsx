@@ -5,19 +5,26 @@ import { setMapBody } from "../../runtime/mapBody.js";
 import { ENGINES, kmBetween } from "../../runtime/space/orbits.js";
 import { normalizeSpace } from "../../runtime/space/atWork.js";
 import { PLACES } from "../../runtime/space/places.js";
+import { showsGreen } from "../../runtime/space/age/green.js";
+import { coloniesOf } from "../../runtime/space/age/standing.js";
 import { craftOn, happened, needsFor, priceOf, siteOf, waysTo, withCraft } from "../../runtime/space/program.js";
 import { BasesHere, NewBase } from "./Bases.jsx";
+import { GreenRow } from "./GreenCard.jsx";
 import { Further, Trip } from "./OverviewCard.jsx";
 import { daySaid, kmSaid, moneySaid, spanSaid } from "./spaceView.js";
 
-export function PlaceCard({ place, pick, world, player, when, said, onPlan, plan, close, onTree, onColony }) {
+export function PlaceCard({ place, pick, world, player, when, said, onPlan, plan, close, onTree, onColony, onWorld }) {
   const { date } = when, here = PLACES[place], km = place === "moon" ? 0 : kmBetween("earth", place, date), found = happened(world, "", date).filter((row) => row.place === place && row.find), craft = normalizeSpace(world?.hisSpace).craft.filter((one) => one.to === place && one.kind !== "satellites" && craftOn(one, date).state !== "home"), [open, setOpen] = useState(pick);
+  // (Where people of his live comes first, with their world; where nobody does yet, how to go.)
+  const lives = coloniesOf(world, date).some((one) => one.place === place), green = onWorld && showsGreen(world, place, date) ? <GreenRow place={place} world={world} date={date} onOpen={() => onWorld(place)} /> : null;
   return <>
     <article><p className="oh-space-says">{here.says}</p>{place !== "moon" && <div className="oh-space-line"><span>From the Earth today</span><b>{kmSaid(km)}</b></div>}{here.lands !== here.name && <div className="oh-space-line"><span>{place === "venus" ? "Ships stop" : "Ships land"}</span><b data-no-translate="">{here.lands}</b></div>}
       {["moon", "mars"].includes(place) && <button type="button" className="oh-win-quiet" onClick={() => { setMapBody(place); close(); }}>See the ground there</button>}</article>
     {craft.length > 0 && <article><small>Your ships</small>{craft.map((one) => <React.Fragment key={one.id}><button type="button" className="oh-win-row" aria-expanded={open === one.id} onClick={() => setOpen(open === one.id ? "" : one.id)}><span data-no-translate="">{one.name}</span><em>{{ waiting: "Waiting to leave", going: "On its way", there: "There", coming: "Coming home" }[craftOn(one, date).state]}</em></button>{open === one.id && <Trip world={world} id={one.id} date={date} said={said} when={when} />}</React.Fragment>)}</article>}
-    <Go key={`go:${place}`} place={place} world={world} player={player} when={when} said={said} onPlan={onPlan} plan={plan} onTree={onTree} />
     <BasesHere place={place} world={world} player={player} when={when} said={said} onColony={onColony} />
+    {lives && green}
+    <Go key={`go:${place}`} place={place} world={world} player={player} when={when} said={said} onPlan={onPlan} plan={plan} onTree={onTree} />
+    {!lives && green}
     <NewBase place={place} world={world} player={player} when={when} said={said} onTree={onTree} />
     {found.length > 0 && <article><small>What you have found there</small>{found.map((row) => <p key={row.id} className="oh-space-news"><em data-no-translate="">{row.name}, {daySaid(row.date)}</em>{row.find}</p>)}</article>}
   </>;

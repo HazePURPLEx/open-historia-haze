@@ -78,11 +78,23 @@ const NEW_UPDATES = [
         lead: "Build ships at a dock over the Earth, put them into fleets, and give each fleet one order. It goes on with that by itself until you say otherwise.",
         sections: [
           { heading: "Six kinds of ship", icon: "gear", items: ["Scouts, Freighters, Builders, Cruisers, Arks full of settlers, and one flagship that is yours alone.", "Find the Orbital Dock, then open Space and press Your fleets. You see the price and the day before you build."] },
-          { heading: "Eight orders", icon: "map", items: ["Go somewhere, trade, carry people, make a world green, fight, guard a country, stand over one, or come home.", "Change your mind on the way and it turns round from where it is. Each fleet has its own name, colour and somebody you know to lead it."] },
+          { heading: "Nine orders", icon: "map", items: ["Go somewhere, trade, carry people, make a world green, fight, guard a country, stand over one, carry help to one, or come home.", "Change your mind on the way and it turns round from where it is. Each fleet has its own name, colour and somebody you know to lead it."] },
           { heading: "Faster every time", icon: "star", items: ["Find a better engine and every ship has it at its next port. One still on a slow road is fetched on by a faster ship.", "More trips is more money: a Freighter to Mars earns seven times as much with a Torch as with Fusion."] },
           { heading: "Watch them fly", icon: "eye", items: ["Every fleet is on the planets with its name and its road. Press one that's in port to see it close up, and it sets off as you give the order.", "A fleet guarding a country, fighting there or standing over it flies above it on the Political map."] },
         ],
         button: "Launch",
+      },
+      {
+        theme: "spaceAge",
+        scene: "above",
+        title: "What they do for the Earth",
+        lead: "A fleet over a country counts there, in a war, in a demand and in what people think of you. So does what you bring down from space.",
+        sections: [
+          { heading: "Over a country", icon: "swords", items: ["Cruisers fight beside whoever is at war with it, guard its own land, or stand over it while you demand something. Before you give the order you see what they count for and what stands against them.", "To fight a country that is at peace is to begin a war of your own. You are asked first, in so many words.", "Once you have the Lift Engine, soldiers from your colonies' garrisons come down with them."] },
+          { heading: "Help carried down", icon: "heart", items: ["Once you find the Lift Engine, Freighters land with doctors, food and tools. The country is better off while they are there, and people remember who sent them."] },
+          { heading: "Power and metal", icon: "sun", items: ["Sell a country power from the Sun, or metal from the asteroids. The more it runs on, the more it needs you and does what you ask.", "Metal your own Freighters bring makes everything in your factories cheaper too, and Star Metal makes your soldiers and robots a quarter better."] },
+        ],
+        button: "Take the high ground",
       },
       {
         theme: "spaceAge",
@@ -95,6 +107,30 @@ const NEW_UPDATES = [
           { heading: "Or leave it to somebody", icon: "star", items: ["Send somebody you know, or your robots, to run it, and it builds itself while you do other things.", "Children are born there and people come from the Earth. From a town on, say what it's for, and those districts do twice as much."] },
         ],
         button: "Break ground",
+      },
+      {
+        theme: "spaceAge",
+        scene: "green",
+        title: "Green worlds",
+        lead: "Turn a dead world into one people can walk about on, and watch it happen from space: the real mountains of Mars, with the sea filling the lowest ground first.",
+        sections: [
+          { heading: "Four things to bring", icon: "gear", items: ["Air, warmth, water and life. Build Air works on the ground, and send Builders with the order to make it green.", "Each says what moves it, or what to find first, and how much it gains in a year."] },
+          { heading: "See it change", icon: "map", items: ["Press a world, then See it from space. After a skip it goes by itself from how you last saw it to how it is now.", "Your colony's ground changes with it: frost, a shore, grass, then forest. When people can breathe, the domes come down."] },
+          { heading: "Worth it at every step", icon: "star", items: ["Building costs less, then there is twice the room, then ten times the room and nothing to pay to keep it.", "Mars first. Find more and you can do it to Venus, the Moon and any world at all."] },
+        ],
+        button: "Bring the rain",
+      },
+      {
+        theme: "spaceAge",
+        scene: "lands",
+        title: "The other countries",
+        lead: "They go up there too, on the days they really did, and on by themselves after that. None of them ever goes a step you couldn't take yourself.",
+        sections: [
+          { heading: "See how far they've come", icon: "map", items: ["Open Space and press Countries: satellites, rockets of their own, people in orbit, the Moon, Mars.", "The International Space Station and China's own go round the Earth from the days they were lived in."] },
+          { heading: "Give one a hand", icon: "star", items: ["Give a country any space technology you have, and it goes a step further within the year.", "It needs you for that, and what they need of you gives you a hold over them."] },
+          { heading: "They come to you", icon: "phone", items: ["Now and then one asks for places on your rockets, or room at your base.", "Sell it by the month, give it for nothing and be needed more, or say no. Nothing bad comes of a no."] },
+        ],
+        button: "Look up",
       },
     ],
   },
@@ -259,6 +295,19 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // docs/integration/bug-groups/
+  {
+    id: "2026-12-small-things-of-yours",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Power and Europe, put right",
+      items: [
+        "Power counts your own people who hold office: a senator, a member of parliament or a Chancellor who is yours.",
+        "Britain leaves the European Union on 31 January 2020 if Leave won the vote.",
+      ],
+    }],
+  },
   // runtime/recordChanges.js, Map/vnext/polityGeometry.js (docs/integration/undo/undo.md).
   {
     id: "2026-12-undo-everything",
@@ -288,6 +337,9 @@ const NEW_UPDATES = [
         "The collars of shirts, polos and pyjama tops lie on the shoulders, with no gap under the edge.",
         "In a hug, tops and dresses stay whole at the back under the hand that holds her.",
         "The back of a man's long coat no longer shows a ragged edge when he sits down.",
+        "Long hair lies over hoods, roll necks and shirt collars instead of going through them, also when they turn their head. The dark patches in long hair on the whole heads are gone.",
+        "Sitting at the end of the sofa in a skirt, a dress or a dressing gown, you no longer see the cushion through them.",
+        "In Firefox, the scene editor no longer stops and starts for several seconds after it opens.",
       ],
     }],
   },
@@ -323,6 +375,7 @@ const NEW_UPDATES = [
         "Surprise me now makes a new woman out of the whole heads: one's face with another's eyes, nose, mouth or jaw, and other hair and skin. Press it again for another.",
         "Glasses sit where they should on every face, men's and women's: on the nose, close to the eyes and over the ears. Sunglasses are dark on the whole heads now, and clear glass is clear.",
         "Roll necks end below the chin on women with a whole head.",
+        "On a phone, the scene editor's messages stand lower, so they no longer cover the face of whoever you are making.",
       ],
     }],
   },
@@ -393,7 +446,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Clothes that hang like clothes",
       items: [
-        "Her tops, skirt and dresses hang like real cloth now, with real folds: from her vest, blouse and hoodie to her long dress. So do his T-shirt, vest, polo, shirts, jumper and hoodie.",
+        "Her tops, skirt and dresses hang like real cloth now, with real folds: from her vest, blouse and hoodie to her long dress and jumpsuit. So do his T-shirt, vest, polo, shirts, jumper and hoodie, and the pyjamas and robes of both.",
         "When somebody sits down, their top lies across their lap, over whatever they wear below.",
         "A loose top stays neat under a jacket, and tucks in to a skirt or trousers.",
         "With her arms folded, you no longer see where her arm ends inside the sleeve.",

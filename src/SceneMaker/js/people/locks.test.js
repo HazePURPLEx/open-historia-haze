@@ -15,3 +15,8 @@ test("a lock that was grown through the inside of her neck is left out from ther
   const off = throughNeck(at(.01), body, 1.5, T); for (let i = 0; i < 42; i++) assert.equal(off[i], grown[i * 3 + 1] < 1.56 ? 1 : 0); assert.ok(off.slice(42).every((v) => v === 0));
   assert.equal(throughNeck(at(-.07), body, 1.5, T), null); assert.equal(throughNeck(at(.045), body, 1.5, T), null);
 });
+test("a braid down her back that starts in the back half of her neck stays, and a short lock from there does not", () => {
+  const pos = [], nor = []; for (let y = 1.4; y < 1.62; y += .01) for (let a = 0; a < 48; a++) { const t = a / 48 * Math.PI * 2; pos.push(Math.cos(t) * .05, y, Math.sin(t) * .05); nor.push(Math.cos(t), 0, Math.sin(t)); }
+  const body = { pos: Float32Array.from(pos), nor: Float32Array.from(nor) }, at = (low) => Float32Array.from([...lock(-.005, low, 1.7), ...lock(.2, low, 1.7)]).map((v, i) => (i % 3 === 2 ? -.025 : v));
+  assert.equal(throughNeck(at(1.2), body, 1.5, T), null); assert.ok(throughNeck(at(1.45), body, 1.5, T)?.some((v) => v));
+});

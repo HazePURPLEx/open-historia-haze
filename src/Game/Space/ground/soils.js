@@ -1,6 +1,8 @@
 /*! Open Historia — the colours of each world's ground © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // One set for each place he can settle, as its own pictures show it. `airless`: a black sky and white sunlight until there is air. The greens, the
 // beach and the sea are the Earth's, a little changed: they are what he brings.
+import { placeAt } from "../../../runtime/space/places.js";
+
 const LIVING = { moss: "#77713a", olive: "#858b48", leaf: "#55753a", beach: "#d8c08e", rime: "#e6ecf4", shoal: "#3fa3a0", deep: "#0b3f63" };
 const soil = (dust, sand, rust, cliff, more = {}) => Object.freeze({ ...LIVING, dust, sand, rust, cliff, ...more });
 const SOILS = Object.freeze({
@@ -15,4 +17,4 @@ const SOILS = Object.freeze({
   neptune: soil("#a89890", "#d4c4ba", "#7c6e68", "#948680", { airless: true }),
   pluto: soil("#8e6c54", "#cdb49a", "#5e4434", "#7a5e4a", { airless: true }),
 });
-export const soilOf = (place) => SOILS[place] || SOILS.mars;
+export const soilOf = (place) => SOILS[place] || SOILS[placeAt(place)?.soil] || SOILS.mars;
