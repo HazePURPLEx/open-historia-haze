@@ -29,13 +29,13 @@ export const skyOf = (world, player, date) => {
   return { craft: [...craft, ...going], supplies, bases, satellites: sats.flatMap((one) => Array.from({ length: Math.max(1, Math.round(one.count * share)) }, (_, n) => ({ id: `${one.id}:${n}` }))).slice(0, DOTS), stations: [...living.filter((base) => base.place === "orbit"), ...story.filter((one) => one.station && !run.has(idOf(one.marker))).map(({ marker }) => ({ id: idOf(marker), name: marker.name }))].map(({ id, name }) => ({ id, name })), fleets: fleetsIn(world, date), date };
 };
 // His fleets, for the same view: [{ id, name, colour, ships, leg, at, flying, says }]. `says`: the line under its name.
-export const fleetSaid = (world, fleet, date) => {
+export const fleetLine = (world, fleet, date) => {
   const now = fleetAt(world, fleet.id, date), days = now.due ? Math.max(0, diffGameDays(date, now.due)) : 0;
   if (now.state === "flying") return `To ${whereSaid(world, now.to)}, there in ${spanSaid(days)}`;
   if (now.state === "loading") return `Leaves for ${whereSaid(world, now.next)} ${diffGameDays(date, now.left) === 1 ? "tomorrow" : `in ${spanSaid(diffGameDays(date, now.left))}`}`;
   return now.over ? `Over ${now.over}` : fleet.order ? orderSaid(world, fleet.order) : "Waiting for you";
 };
-export const fleetsIn = (world, date) => fleetsOf(world).map((one) => { const now = fleetAt(world, one.id, date); return { id: one.id, name: one.name, colour: one.colour, ships: one.ships, leg: one.leg, at: now.state === "flying" ? "" : now.from, flying: now.state === "flying", over: now.over, says: fleetSaid(world, one, date) }; });
+export const fleetsIn = (world, date) => fleetsOf(world).map((one) => { const now = fleetAt(world, one.id, date); return { id: one.id, name: one.name, colour: one.colour, ships: one.ships, leg: one.leg, at: now.state === "flying" ? "" : now.from, flying: now.state === "flying", over: now.over, says: fleetLine(world, one, date) }; });
 // Everything of his on its way or waiting to go, the soonest first: [{ id, name, place, state, said, share, date }].
 export const onTheWay = (world, date) => {
   const space = normalizeSpace(world?.hisSpace), row = (one, now, to) => ({ id: one.id, name: one.name, place: to, state: now.state, share: now.state === "waiting" ? 0 : now.share, date: now.state === "waiting" ? now.leaves : now.arrives, days: now.days, people: one.people || 0 });

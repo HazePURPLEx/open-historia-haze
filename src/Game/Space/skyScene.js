@@ -155,14 +155,25 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
     if (away > 0.05 && !view.plan) {
       const onWay = ranked.map((one) => { const share = onRoad(one.leg) ? shareOn(one.leg, now.date, now.part) : null; if (share === null) return null; one.way ??= wayOf(one.leg); const spot = (s) => { const p = one.way(s); return p && at(flatOf({ r: Math.hypot(p.x, p.y), angle: Math.atan2(p.y, p.x) })); }; return { one, share, spot, here: spot(share) }; }).filter((each) => each?.here);
       for (const { one, share, spot, here } of onWay) { const strong = (view.pick === one.id ? 1 : view.pick ? 0.35 : 0.75) * away, road = Array.from({ length: 41 }, (_, n) => n / 40), ink = inkOf(one.colour); line([...road.filter((s) => s < share).map(spot), here], { colour: `rgba(${ink},${0.55 * strong})`, width: 1.4 }); line([here, ...road.filter((s) => s > share).map(spot)], { colour: `rgba(${ink},${0.6 * strong})`, width: 1.2, dash: [2, 5] }); }
-      const crowd = Math.max(0.6, Math.min(1, 1.25 - onWay.length / 40));
-      for (const { one, share, spot, here } of onWay) {
-        const ahead = spot(Math.min(1, share + 0.012)), back = spot(Math.max(0, share - 0.012)), way = Math.atan2(-(ahead.y - back.y) / FLAT, ahead.x - back.x) * 180 / Math.PI, long = (small ? 26 : Math.min(54, Math.max(34, width / 36))) * (view.pick === one.id ? 1.25 : crowd), few = (one.few ??= fewOf(one.ships)).slice(0, crowd < 0.8 && view.pick !== one.id ? 2 : 3);
+      const crowd = Math.max(0.6, Math.min(1, 1.25 - onWay.length / 40)), names = [], had = new Set();
+      // (Those that set off from one place on one day are one ship and a name each, in rows on the side away from the Sun, until their roads part.)
+      for (const first of onWay) {
+        const row = had.has(first) || first.share > 0.04 ? [] : onWay.filter((each) => !had.has(each) && each.share <= 0.04 && Math.hypot(each.here.x - first.here.x, each.here.y - first.here.y) < 26);
+        if (row.length > 1) for (const [n, each] of row.entries()) { each.row = n + 1; had.add(each); each.here = { x: first.here.x, y: first.here.y + (first.here.y < sun.y ? -1 : 1) * (22 + (n + 1) * (small ? 17 : 23)) }; }
+      }
+      for (const { one, share, spot, here, row } of onWay) {
+        const picked = view.pick === one.id, ahead = spot(Math.min(1, share + 0.012)), back = spot(Math.max(0, share - 0.012)), way = Math.atan2(-(ahead.y - back.y) / FLAT, ahead.x - back.x) * 180 / Math.PI, long = (small ? 26 : Math.min(54, Math.max(34, width / 36))) * (row ? 0.75 : picked ? 1.25 : crowd), few = (one.few ??= fewOf(one.ships)).slice(0, row ? 1 : crowd < 0.8 && !picked ? 2 : 3);
         const box = drawFleet(g, ships, few, { x: here.x, y: here.y, way, long, ratio, seconds: still() ? null : clock / 1000, alpha: away });
-        if (!box) his(here.x, here.y, 2.4, { alpha: away, picked: view.pick === one.id });
-        const under = box ? box[3] + 14 : here.y + 16, must = view.pick === one.id;
-        if (say(one.name, here.x, under, { size: small ? 11 : 13, bold: 700, colour: `rgb(${inkOf(one.colour)})`, alpha: away, must }) && !small) say(one.says, here.x, under + 18, { alpha: away * 0.9, must });
-        hits.push({ x: here.x, y: here.y, r: Math.max(16, long * 0.7), fleet: one.id });
+        if (!box) his(here.x, here.y, 2.4, { alpha: away, picked });
+        names.push({ one, here, box, row, long, picked });
+        hits.push({ x: here.x, y: here.y, r: row ? 13 : Math.max(16, long * 0.7), fleet: one.id });
+      }
+      // Their names after all the ships, the picked one's first: under it, or over it where another is in the way.
+      for (const { one, here, box, row, long, picked } of names.reverse()) {
+        const look = { size: small ? 11 : 13, bold: 700, colour: `rgb(${inkOf(one.colour)})`, alpha: away, must: picked };
+        if (row) { say(picked && !small ? `${one.name}: ${one.says}` : one.name, here.x + long * 0.9, here.y + 4, { ...look, align: "left" }); continue; }
+        const under = box ? box[3] + 14 : here.y + 16, over = (box ? box[1] : here.y - 8) - (small ? 5 : 23), line = say(one.name, here.x, under, look) ? under : say(one.name, here.x, over, look) ? over : null;
+        if (line !== null && !small) say(one.says, here.x, line + 18, { alpha: away * 0.9, must: picked });
       }
       // Those in port: one ship beside the planet, with its name, or how many they are.
       const ports = new Map(); for (const one of ranked) { if (shareOn(one.leg, now.date, now.part) !== null) continue; const key = one.at === "moon" ? "earth" : one.at; if (ports.has(key)) ports.get(key).push(one); else ports.set(key, [one]); }
@@ -260,7 +271,7 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
       const was = view, from = (was.plan ? "" : was.place), over = led(), old = new Set(was.satellites.map((one) => one.id));
       view = { ...view, ...what, satellites: (what.satellites || view.satellites).map((one) => (one.fresh === true ? { ...one, fresh: clock } : old.has(one.id) ? { ...one, fresh: was.satellites.find((each) => each.id === one.id).fresh } : one)), plan: what.plan ? { ...what.plan, at: was.plan && was.plan.leaves === what.plan.leaves && was.plan.to === what.plan.to && was.plan.engine === what.plan.engine ? was.plan.at : clock } : null };
       // (The fleet he is looking at has been sent off: it is seen to go before the view draws back.)
-      if (over && !pose?.leaves && view.pick === over.id && view.place === was.place && view.fleets.find((one) => one.id === over.id)?.flying && !still()) pose = { id: over.id, at: clock, fleet: over, leaves: true };
+      if (over && !pose?.leaves && view.pick === over.id && view.place === was.place && view.fleets.find((one) => one.id === over.id)?.flying) { if (still()) window.setTimeout(onGone); else pose = { id: over.id, at: clock, fleet: over, leaves: true }; }
       if (pose?.leaves && (view.pick !== pose.id || view.place !== was.place)) pose = null;
       const closer = led()?.id !== over?.id;
       if ((view.plan ? "" : view.place) !== from || (closer && !pose?.leaves)) move = still() ? null : { at: clock, ms: from && view.place && !view.plan ? 1700 : 1150, from: (move || closer) && cam ? cam : { key: from } };
