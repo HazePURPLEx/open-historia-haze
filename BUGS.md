@@ -2244,3 +2244,27 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-534 · P3 · Small things in the scene editor
 - **How:** "Surprise me" takes the camera off the face each time; at 1366x768 the top of the head is cut off in Clothes and People; an unfinished scene has an empty picture; the camera can go inside the furniture. Played in the built game, `try/editor` `3b96c3715`, by a helper.
 - **State:** mended in `try/editor` `5cdb82c7f`, 27 Dec. Claude F, 27 Dec.
+
+### B-535 · P1 · A regular sum written as a cost was charged once, and the regular one kept at £0
+- **How:** "regular add | name: Rent | cost: £500" took £500 once and nothing after; "£1,500 a month" was kept as nothing.
+- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
+
+### B-536 · P1 · Millions in deals and ventures were read as single pounds
+- **How:** an offer of "£1.2 million" was £1.20, an audience of "1.2 million" one person.
+- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
+
+### B-537 · P1 · Selling part of a company sold all of it, its bank account too
+- **How:** "business sell | stake: 10 | price" took the whole company off him.
+- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
+
+### B-538 · P1 · A plan told for "tomorrow" or "Friday" was dropped, and moving a plan did nothing
+- **How:** a plan line with the day named, or an update with the new day.
+- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
+
+### B-539 · P2 · A new job, course, rent, cash or identity said only "Records changed"
+- **How:** under the reply and in the history of changes. Tested, not yet seen on the screen.
+- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
+
+### B-540 · P2 · Money put into an identity left his Fortune with no line in his bank
+- **How:** "this month" on You was too high by that much. Tested, not yet seen on the screen.
+- **State:** mended by the thread "Fix bugs outside space", `588891d56`, checked by Claude F, with Alpha 27 Dec. Report: `docs/integration/bugs-outside-space/group-1-as-said.md`.
