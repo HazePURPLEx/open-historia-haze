@@ -53,5 +53,34 @@ export const ageOn = (born, date) => {
 export const STOPS_FROM = 21;
 export const surelyGrown = (born, date) => { const age = ageOn(born, date); return age !== null && age - (YEAR.test(normalizeBorn(born)) ? 1 : 0) >= STOPS_FROM; };
 export const hasStopped = (person, date = "") => Boolean(person?.stopped) && surelyGrown(person.born, person.stopped) && (!date || String(person.stopped) <= String(date));
-// The age somebody is on `date`, to show and to tell: the one they stopped at, or the one the years have given them. Null where it isn't known.
-export const ageNow = (person, date) => ageOn(person?.born, hasStopped(person, date) ? person.stopped : date);
+// The age somebody is on `date`, to show and to tell: the one they stopped at, or the one the years have given them. Null where it isn't known, and
+// for somebody ageless; but an age under 18 is always given, whoever it is written of.
+export const ageNow = (person, date) => { const age = ageOn(person?.born, hasStopped(person, date) ? person.stopped : date); return isAgeless(person) && age !== null && age >= 18 ? null : age; };
+
+// --- Those who have no age ("people like jax should not have age requirments hes immortal", HazePURPLEx, 2026-12-27) ----------------------------------
+// Plain facts on a card, which circle.js withPerson keeps and nothing said of them changes:
+//   human: false, ageless: true   not a human being, and doesn't age. One without the other is nothing. Set where a scenario is made, and nowhere else.
+//   grown: "adult" | "child"      what they are, in form and mind, where no age says it. Never filled in where it isn't said. circle.js withGrown is the
+//                                 one way to say it later, and never makes an adult of a child, nor of anybody ageless.
+// What the two come to is asked in one place, sceneGate.js markOf: there an age under 18 on any record comes first, whatever stands here.
+export const GROWN = Object.freeze(["adult", "child"]);
+// The youngest somebody can be on `date`: their age, 18 where only a mark says that they are an adult, NaN where nothing says. A child's mark is no age.
+export const atLeast = (person, date) => { const age = ageOn(person?.born, date); return childByCard(person) ? Math.min(age ?? 0, 17) : age ?? (person?.grown === "adult" ? 18 : NaN); };
+// Every age a text states of somebody ("16-year-old", "aged 17"), but for one said of a relative ("her 15-year-old son").
+const UNDER_AGE_WORDS = { ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17 };
+const RELATIVE = "(?![\\s-]+(?:son|sons|daughter|daughters|child|children|kid|kids|brother|brothers|sister|sisters|sibling|siblings|niece|nephew|cousin|stepson|stepdaughter)\\b)";
+export const statedAges = (said) => {
+  const text = String(said ?? "");
+  const ages = [];
+  const number = "(\\d{1,2}|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)";
+  for (const pattern of [`\\b${number}[\\s-]*(?:years?|yrs?)[\\s-]*old\\b${RELATIVE}`, `\\b${number}\\s*(?:y\\/?o|yo)\\b${RELATIVE}`, `\\bage[ds]?\\s*(?:of\\s*)?:?\\s*${number}\\b`]) {
+    for (const match of text.matchAll(new RegExp(pattern, "gi"))) ages.push(UNDER_AGE_WORDS[match[1].toLowerCase()] ?? Number(match[1]));
+  }
+  return ages;
+};
+// Whether a card is a child's: marked so, or with no day of birth and an age under 18 in what it says of them ("15-year-old neighbour"). No mark answers for that.
+export function childByCard(person) {
+  return person?.grown === "child" || (Boolean(person) && !person.born && statedAges([person.title, person.role, person.relationship, person.notes, person.feels].filter(Boolean).join(" \n ")).some((age) => age < 18));
+}
+
+export function isAgeless(person) { return person?.human === false && person?.ageless === true; }

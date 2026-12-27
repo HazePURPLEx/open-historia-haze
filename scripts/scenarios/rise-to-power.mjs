@@ -77,6 +77,11 @@ him.rivals = [{ name: "Sir Julian Marchbank", who: "Chief executive of Haverstoc
 const people = world.circle.people, delphine = people.find((one) => one.name === "Delphine Marchbank");
 people.splice(people.indexOf(delphine), 0, { name: "Sir Julian Marchbank", group: "people", title: "Chief executive of Haverstock Pryce", role: "Runs the drug firm Haverstock Pryce, and set its prices", where: "Holland Park, London", standing: "hostile", born: "1960-04-11",
   notes: "Set the price that killed Lorraine and has never thought about it since. Knighted in the 2016 New Year Honours for services to medicine. Charming on a stage, bored by patients, careful with lawyers. Wants to be Lord Marchbank, and to sell the firm at the top. Married to Delphine. Doesn't know him; not met yet." });
+// JAX is no human being and doesn't age, and is an adult in mind and in any form he is given ("hes immortal", HazePURPLEx, 2026-12-27; src/runtime/ages.js):
+// three plain facts, so no age is ever asked for. Everybody else here is human, with a date of birth.
+const jax = people.find((one) => one.name === "JAX"); if (!jax) throw new Error("JAX isn't there.");
+Object.assign(jax, { human: false, ageless: true, grown: "adult" });
+if (people.some((one) => one !== jax && !one.born)) throw new Error("Somebody has no date of birth.");
 // (Named here and listed by the game when its market opens, marketRegistry.js: the market's own record belongs to whatever name the player picks.)
 world.scenarioFirms = [{ name: "Haverstock Pryce", sector: "pharma", price: 6.4, shares: 60000000, float: 0.45, location: "London, United Kingdom" }];
 

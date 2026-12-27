@@ -4,9 +4,9 @@
 // what they are to him on their card and in the household both, her looks and who she is on her profile, a secret on her girlfriend's record.
 import { useState } from "react";
 import { inSharedGame } from "../../../multiplayer/client/sharedGameBridge.js";
-import { ageOn, bornFromAge, normalizeBorn } from "../../../runtime/ages.js";
+import { atLeast, bornFromAge, normalizeBorn } from "../../../runtime/ages.js";
 import { withCardsHandedOut } from "../../../runtime/character.js";
-import { ROMANTIC_STAGES, normalizeCircle, withPerson, withStage, withoutPerson, nameTaken } from "../../../runtime/circle.js";
+import { ROMANTIC_STAGES, normalizeCircle, withBornTyped, withGrown, withPerson, withStage, withoutPerson, nameTaken } from "../../../runtime/circle.js";
 import { withContact } from "../../../runtime/contacts.js";
 import { mutateWorldState } from "../../../runtime/gameState.js";
 import { homeAction } from "../../../runtime/homeLife.js";
@@ -69,7 +69,7 @@ export const usePeople = ({ game, circle }) => {
       if (nameTaken(circle, draft)) { setError(`${draft.name} already has a card.`); return ""; }
       // Born: a date or a year as typed, or their age now, kept as the year it gives (runtime/ages.js).
       const born = normalizeBorn(draft.born) && !/^\d{1,3}$/.test(String(draft.born).trim()) ? normalizeBorn(draft.born) : bornFromAge(draft.born, date);
-      const years = ageOn(born, date) ?? NaN, was = draft.id ? circle.people.find((person) => person.id === draft.id) : null;
+      const was = draft.id ? circle.people.find((person) => person.id === draft.id) : null, grown = was?.grown || draft.grown || "", years = atLeast({ born, grown }, date);
       const stage = years < 18 && ROMANTIC_STAGES.includes(draft.stage) ? "met" : draft.stage || "";
       const card = {
         ...withWantTyped(draft, draft, was), born, loyalty: "",
@@ -77,7 +77,10 @@ export const usePeople = ({ game, circle }) => {
         group: works || (stage === "friend" || stage === "family" ? "friend" : "people"), stage: was?.stage || "",
       };
       const saved = await people((read) => {
-        const world = was && was.name !== draft.name ? withRenamed(read, was.name, draft.name) : read;
+        // (How old they are first, as a child on their card is not made an adult by hand.)
+        const aged = was ? withBornTyped(read.circle, was.id, born, date) : { circle: read.circle, problem: "" };
+        if (aged.problem) throw Error(aged.problem);
+        const world = was && was.name !== draft.name ? withRenamed({ ...read, circle: aged.circle }, was.name, draft.name) : { ...read, circle: aged.circle };
         const next = staged(world, card, stage, date, { since: togetherSince, ...(stage === "girlfriend" ? { secret, deceiving, cover, suspicion: Number(suspicion) || 0, foundOut, foundBy } : {}) });
         // Her profile: her looks and number only where he changed them (they are then his: the Advisor never changes them), and who she is.
         let home = next.household ?? null;
@@ -86,7 +89,7 @@ export const usePeople = ({ game, circle }) => {
         if ((Number(looks10) || 0) !== (Number(profile().attraction) || 0)) home = withAttraction(home, draft.name, looks10, years);
         const self = { personality, life, likes, limits };
         if (Object.keys(self).some((key) => String(self[key]).trim() !== String(profile()[key] || ""))) home = withRecord(home, "profiles", { ...profile(), name: profile().name || draft.name, ...self });
-        return { ...next, ...(home ? { household: home } : {}) };
+        return { ...next, circle: withGrown(next.circle, draft.name, grown), ...(home ? { household: home } : {}) };
       });
       return saved ? String(draft.name).trim() : "";
     },

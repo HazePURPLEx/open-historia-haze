@@ -30,7 +30,7 @@ test("whom the scene maker lets nobody save: a child, somebody whose age isn't k
   assert.ok(notInScenes(world, "Teddy Finch", date)); assert.ok(notInScenes(world, "Teddy Finch", date, { ageOnly: true }), "a child, whatever it is for");
   assert.ok(notInScenes(world, "Joan Vale", date)); assert.equal(notInScenes(world, "Joan Vale", date, { ageOnly: true }), "");
   for (const name of ["Mara Finch", "Somebody Made Up", ""]) assert.equal(notInScenes(world, name, date), "", name);
-  assert.equal(notInScenes(world, "Olu Bright", date), "Put their age on their card first.", "nobody whose age isn't known"); assert.equal(notInScenes(world, "Olu Bright", date, { checked: ["Olu Bright"] }), "", "it was asked as the scene was set up");
+  assert.equal(notInScenes(world, "Olu Bright", date), "Their card has to say Adult or Ageless first.", "nobody whose age isn't known"); assert.equal(notInScenes(world, "Olu Bright", date, { checked: ["Olu Bright"] }), "", "it was asked as the scene was set up");
   assert.ok(notInScenes(world, "Teddy Finch", date, { checked: ["Teddy Finch"] })); assert.ok(notInScenes({ ...world, character: {} }, "Teddy Finch", date), "his own age missing lets no child in");
   assert.ok(notInScenes({ ...world, household: { contacts: [{ name: "Priya Shah" }] } }, "Priya Shah", date), "met, and with no card yet");
 });

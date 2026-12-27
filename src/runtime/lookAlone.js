@@ -1,6 +1,7 @@
 /*! Open Historia — one person of his game in the scene maker, by themselves © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // From somebody's page in People, and from his own on You (GameUI/editLook.jsx): the maker with nobody but them in it, to change how they look.
-// Asked before it can be pressed, by the scene's own check (sceneGate.js): a grown-up by their records, and nothing else (his word, 2026-12-25). The maker holds a man and a woman; the seat that isn't theirs is empty (`away`).
+// Asked before it can be pressed, by the scene's own check (sceneGate.js), so the two can't disagree: whoever is Adult or Ageless by their mark there, and
+// nobody else (his word, 2026-12-25 and 2026-12-27). The maker holds a man and a woman; the seat that isn't theirs is empty (`away`).
 import { ageOn } from "./ages.js";
 import { findPerson } from "./circle.js";
 import { realPolitician } from "./inPower/index.js";
@@ -10,10 +11,10 @@ import { supplierNamed } from "./turf/supplierList.js";
 
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const list = (value) => (Array.isArray(value) ? value : []);
-export const ADULT_ONLY = "Put their age on their card first.";
+export const ADULT_ONLY = "Their card has to say Adult or Ageless first.";
 export const OWN_AGE_FIRST = "Put your date of birth on the You screen first.";
 const ownAge = (born, date) => { const age = ageOn(born, date); return Number.isFinite(age) && age !== null ? age : null; };
-// { shown, ready, why }: whether the press is there at all, and whether it can be pressed. An age that isn't known, theirs or his, is asked for.
+// { shown, ready, why }: whether the press is there at all, and whether it can be pressed. Where nothing says what they are, or his own age isn't known, it is asked for.
 // `born`: when they were born, where that is kept somewhere else than on their card (an invented politician he hasn't met, inPower/born.js). It
 // counts only while his records say nothing of their age.
 // (A real politician has a portrait instead, a face and everyday clothes and in no scene, so no age is asked for: GameUI/editLook.jsx.)

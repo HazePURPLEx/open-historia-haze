@@ -505,6 +505,17 @@ export const takenByHim = (world, country) => {
   const held = heldByHim(world, country);
   return held >= ALL_OF_IT || (held >= GAVE_UP && list(world?.wars).some((war) => war?.own === true && war.status === "ended" && list(war.outcome?.lost).some((who) => same(who, country))));
 };
+// The land his own armies hold, for his page: [{ army, country, held, of, yours }], the most of a country first.
+export const landsHeld = (world) => {
+  const armies = new Map(hisArmies(world).map((name) => [fold(name), name])), owners = world?.regionOwnershipOverrides || {}, sovereigns = world?.regionSovereigntyOverrides || {}, all = new Map(), held = new Map();
+  if (!armies.size) return [];
+  for (const [id, holder] of Object.entries(owners)) {
+    const country = clean(sovereigns[id] || holder), army = armies.get(fold(holder));
+    all.set(country, (all.get(country) || 0) + 1);
+    if (army && !same(army, country)) held.set(`${army}|${country}`, { army, country, held: (held.get(`${army}|${country}`)?.held || 0) + 1 });
+  }
+  return [...held.values()].map((one) => ({ ...one, of: all.get(one.country), yours: takenByHim(world, one.country) })).sort((a, b) => b.held / b.of - a.held / a.of || (a.country < b.country ? -1 : 1));
+};
 // Who would come to a country's help if an army of his own went in (its name is on no treaty).
 export const wouldCome = (world, country) => [...new Set(defendersOf(world, country).filter(({ via }) => !(via?.kind === "institution" && NO_PROMISE.has(via.id))).map(({ ally }) => ally))].filter((ally) => armyOf(world, ally).size >= 1 && !(doorSays("quietIn", world, country) && doorSays("quietIn", world, ally)));
 // What a country that is attacked at home fights with, in ordinary soldiers (thousands).
