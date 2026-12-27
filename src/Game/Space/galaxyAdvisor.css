@@ -1,0 +1,27 @@
+/*! Open Historia — the galaxy's own chat in the Advisor's window © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/* Its words, its box and its colours are the Advisor's (GameUI/advisorDossier.css, advisorLook.css): here is only what it has of its own. */
+.oh-ga-tabs { border-bottom: 1px solid var(--oh-advisor-border); display: flex; flex: 0 0 auto; gap: .3rem; padding: .5rem .8rem 0; }
+.oh-ga-tabs button { background: none; border: none; border-bottom: 2px solid transparent; color: var(--oh-advisor-muted); cursor: pointer; font: inherit; font-size: .92rem; font-weight: 600; min-height: 2.5rem; padding: .3rem .8rem; }
+.oh-ga-tabs button:hover { color: inherit; }
+.oh-ga-tabs button[aria-selected="true"] { border-bottom-color: var(--oh-advisor-accent); color: #f4f1ea; }
+.oh-ga { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.oh-ga[hidden] { display: none; }
+.oh-ga-head { align-items: center; display: flex; flex: 0 0 auto; gap: .6rem; padding: .7rem .9rem .5rem 1.1rem; }
+.oh-ga-head h2 { flex: 1 1 0; font-size: 1.25rem; font-weight: 700; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oh-ga-head button { background: none; border: none; color: var(--oh-advisor-muted); cursor: pointer; font: inherit; font-size: .84rem; padding: .3rem .5rem; }
+.oh-ga-head button:hover { color: inherit; }
+.oh-ga-head .oh-ga-shut { font-size: 1.35rem; line-height: 1; }
+.oh-ga-none { color: var(--oh-advisor-muted); font-size: .92rem; line-height: 1.6; margin: 0; }
+.oh-ga-came { background: rgba(244, 241, 234, .04); border: 1px solid var(--oh-advisor-border); border-radius: 10px; font-size: .88rem; line-height: 1.5; margin-top: .7rem; padding: .55rem .75rem; }
+.oh-ga-came ul { display: grid; gap: .35rem; list-style: none; margin: 0; padding: 0; }
+.oh-ga-came li { color: #d9a3a0; display: grid; gap: .55rem; grid-template-columns: 1rem 1fr; }
+.oh-ga-came li[data-done] { color: inherit; }
+.oh-ga-came li i { font-style: normal; font-weight: 700; }
+.oh-ga-came li[data-done] i { color: #8fbf8a; }
+.oh-ga-came[data-undone] li { opacity: .5; text-decoration: line-through; }
+.oh-ga-came p { color: var(--oh-advisor-muted); margin: .4rem 0 0; }
+.oh-ga :is(.oh-ga-came, .oh-ga-again, .oh-ga-problem) button { background: none; border: none; color: #f0cd8b; cursor: pointer; font: inherit; font-weight: 600; min-height: 2rem; padding: 0 .3rem; text-decoration: underline; text-underline-offset: 3px; }
+.oh-ga button:disabled { cursor: default; opacity: .5; }
+.oh-ga-again { margin: .4rem 0 0; }
+.oh-ga-problem { color: #e6b8b0; flex: 0 0 auto; font-size: .88rem; margin: 0; padding: .4rem 1.1rem; }
+@media (max-width: 700px) { .oh-ga-came button, .oh-ga-again button, .oh-ga-problem button { min-height: 2.5rem; } }

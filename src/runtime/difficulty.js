@@ -375,6 +375,8 @@ export const TASKS_WITHOUT_DIFFICULTY = Object.freeze(new Set([
   "politicalWorldVerification",
   "scenarioTranslation",
   "scenarioPromptWriting",
+  // (The galaxy's Advisor decides nothing for him: it reads him the game's count and carries out what he says.)
+  "galaxyAdvisor",
   "campaignChronicle",
   "projectFinanceReview",
   "newPerson",

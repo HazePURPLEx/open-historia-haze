@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildPolityIdentityIndex, resolvePolityIdentity } from "./polityIdentity.js";
+import { buildPolityIdentityIndex, resolvePolityIdentity, resolveScriptedPolityIdentity, withSameMap } from "./polityIdentity.js";
 
 // The name folds remember their answers (2026-10-24). A remembered answer must
 // be the answer: the same resolution on a first and a later asking, for names
@@ -55,4 +55,37 @@ test("an index's polities are counted from the same regions as the index", () =>
   assert.deepEqual([...index.ownershipCounts], [["Aland", 2], ["Borduria", 1], ["Syldavia", 1]]);
   const declared = Object.fromEntries(index.declared.map((entry) => [entry.canonical, [entry.ownedRegions, entry.active]]));
   assert.deepEqual(declared, { Aland: [2, true], "Old Aland": [0, false], Borduria: [1, true] });
+});
+
+// A skip's days ask of thousands of worlds with one same map (2026-12-27: 66 s of a half year, down to 10).
+test("while a skip's days go on, a map is counted once, and a changed one afresh", () => {
+  let read = 0;
+  const map = { get R1() { read += 1; return "Aland"; }, get R2() { read += 1; return "Borduria"; } }, polityOverrides = { Aland: { name: "Aland", status: "dissolved" }, Borduria: { name: "Borduria", aliases: ["The Bordurians"], status: "" } };
+  const day = (n, more = {}) => ({ polityOverrides, regionOwnershipOverrides: map, day: n, ...more });
+  withSameMap(() => {
+    for (let n = 0; n < 50; n += 1) { assert.equal(resolveScriptedPolityIdentity(day(n), "The Bordurians"), "Borduria"); buildPolityIdentityIndex(day(n)); }
+    assert.equal(read, 2);
+    // Borduria falls: its land is another's in the record that takes the old one's place, and so it is no country any more.
+    assert.equal(resolveScriptedPolityIdentity(day(51, { regionOwnershipOverrides: { R1: "Aland", R2: "Aland" } }), "The Bordurians"), "");
+    assert.equal(resolveScriptedPolityIdentity(day(52, { polityOverrides: { ...polityOverrides, Borduria: { name: "Borduria" }, Bordurians: { name: "The Bordurians", status: "active" } } }), "The Bordurians"), "Bordurians");
+    assert.equal(resolveScriptedPolityIdentity(day(53), "The Bordurians"), "Borduria");
+  });
+  // Outside it nothing is kept: a turn writes into a map in place.
+  const own = { polityOverrides, regionOwnershipOverrides: { R1: "Borduria" } };
+  assert.equal(resolveScriptedPolityIdentity(own, "Borduria"), "Borduria");
+  own.regionOwnershipOverrides.R1 = "Aland";
+  assert.equal(resolveScriptedPolityIdentity(own, "Borduria"), "");
+  withSameMap(() => assert.equal(resolveScriptedPolityIdentity(own, "Borduria"), ""));
+  own.regionOwnershipOverrides.R1 = "Borduria";
+  withSameMap(() => assert.equal(resolveScriptedPolityIdentity(own, "Borduria"), "Borduria"));
+});
+
+test("a map of one's own is told apart from the world's", () => {
+  const shared = { polityOverrides: { Aland: { name: "Aland", status: "active" } }, regionOwnershipOverrides: { R1: "Aland" } };
+  withSameMap(() => {
+    assert.equal(resolveScriptedPolityIdentity(shared, "France"), "France");
+    assert.equal(resolveScriptedPolityIdentity({ ...shared, customRegions: true }, "France"), "");
+    assert.equal(resolveScriptedPolityIdentity({ ...shared, customRegions: true, ownerCodes: ["France"] }, "France"), "France");
+    assert.equal(resolveScriptedPolityIdentity(shared, "France"), "France");
+  });
 });

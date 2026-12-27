@@ -20,6 +20,7 @@ import { companyDoes } from "./industry.js";
 import { settleBuiltOn } from "./ventureReach.js";
 import { settleAbroad, staffAbroad, staffIn } from "./ventureAbroad.js";
 import { managerSaid, normalizeVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, shareOf, unitOf, venturesOwners, VENTURES_MOST } from "./ventures.js";
+import { withSameMap } from "./polityIdentity.js";
 
 export const BOOKS_DAYS = Object.freeze([1, 8, 15, 22]);
 // The longest there is between two of them (the 22nd to the 1st), and the most steps one skip takes (over five years of them).
@@ -155,7 +156,8 @@ const asOneLine = (rows, posted) => {
 // in its place among them, so his businesses read each country as it stands that day (goodTimes.js) and the country the people
 // they have by then. What the days come to by themselves is not kept: the turn settles them after, with these people.
 const staffOn = (record, home) => { const abroad = staffAbroad(record, home), does = companyDoes(record, home); return { staff: staffIn(record, home, home), ...(Object.keys(abroad).length ? { abroad } : {}), ...(Object.keys(does).length ? { does } : {}) }; };
-export const settleBusiness = (world, player, { from = "", to = "", lines = [], orders = [], days = null } = {}) => {
+export const settleBusiness = (world, player, options) => withSameMap(() => settledBusiness(world, player, options));
+const settledBusiness = (world, player, { from = "", to = "", lines = [], orders = [], days = null } = {}) => {
   const began = normalizeVentures(world?.ventures);
   const steps = booksSteps(began, from, to);
   const totals = new Map();

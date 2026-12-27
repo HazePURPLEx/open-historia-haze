@@ -188,9 +188,9 @@ const knownPace = (world, fight, side, date, all) => { const his = list(fight.he
 const inShape = (fight, side, date, all, shape) => Math.max(0, Math.min(1, list(fight.help).filter((one) => one.side === side && shapeOn(one) === shape && isThere(one, date)).reduce((sum, one) => sum + (goesOf(one) * one.condition) / 100, 0) / Math.max(0.001, all)));
 const partThat = (fight, side, date, all, what) => Math.max(0, Math.min(1, mixed(fight, side, date, all, (one) => (doesIt(one, what) ? 2 : 1)) - 1));
 // His Cruisers over it that day (space/age/fleets.js), as rows of help beside the others: those told to fight a country count for whoever it is at
-// war with, those that guard one for it, and only where it stands. Nothing on Earth reaches them, so they never wear; and they are read afresh each
+// war with, those that guard one for it, and only where it stands. In a war of his own none of them ever counts against him, whoever comes into it. Nothing on Earth reaches them, so they never wear; and they are read afresh each
 // day, never kept in the war's record.
-export const fromAbove = (world, war, date) => (world?.hisSpace?.age ? membersOf(war).flatMap((names, side) => names.flatMap((country) => fleetsOver(world, country, date).filter((one) => one.do !== "stand")
+export const fromAbove = (world, war, date) => (world?.hisSpace?.age ? membersOf(war).flatMap((names, side) => names.flatMap((country) => fleetsOver(world, country, date).filter((one) => one.do !== "stand" && !(war.own === true && (one.do === "fight" ? 1 - side : side) === 1))
   .map((one) => ({ side: one.do === "fight" ? 1 - side : side, by: "", what: one.name, thousands: one.soldiers / 1000, from: date, his: true, condition: 100, ...(one.do === "guard" ? { guards: true } : {}), force: { kind: "fleet", id: one.id, name: one.name, count: one.cruisers } })))) : []);
 const withThose = (fight, above) => (above.length ? { ...fight, help: [...list(fight.help), ...above] } : fight);
 // What each side brings to it that day, in ordinary soldiers (thousands), and what it is made of.

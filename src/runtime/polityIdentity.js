@@ -205,13 +205,37 @@ const chooseUnique = (candidates) => {
   };
 };
 
-// (Every region's owner counted once for both: it is most of the index's cost.)
-export const buildPolityIdentityIndex = (world) => lookedUp(world, "polityIdentityIndex", () => {
+// A skip's days (countryDays.js) make a new world of each day, but the map and its countries are the same two records until one of them really
+// changes, and then it is a new record: nothing in them writes into the old one. So for as long as `work` goes on, an index is kept by those two.
+// Never outside it: a turn does write into them in place (gameState.js). `work` must be synchronous.
+let onRecords = null;
+export const withSameMap = (work) => {
+  const outer = onRecords;
+  onRecords ??= new WeakMap();
+  try { return work(); } finally { onRecords = outer; }
+};
+const indexOf = (world) => {
   const ownershipCounts = countOwnedRegions(world);
   return {
     declared: buildDeclaredPolities(world, ownershipCounts),
     ownershipCounts,
   };
+};
+const isRecord = (value) => Boolean(value) && typeof value === "object";
+// What is kept of a world's two records while `work` goes on, or null: { index, names }.
+const keptOf = (world) => {
+  if (!onRecords) return null;
+  const map = world?.regionOwnershipOverrides, countries = world?.polityOverrides;
+  if (!isRecord(map) || !isRecord(countries)) return null;
+  let on = onRecords.get(map);
+  if (!on) onRecords.set(map, on = new WeakMap());
+  if (!on.has(countries)) on.set(countries, { index: null, names: new Map(), custom: false, codes: null });
+  return on.get(countries);
+};
+// (Every region's owner counted once for both: it is most of the index's cost.)
+export const buildPolityIdentityIndex = (world) => lookedUp(world, "polityIdentityIndex", () => {
+  const kept = keptOf(world);
+  return kept ? (kept.index ??= indexOf(world)) : indexOf(world);
 });
 
 export const resolvePolityIdentity = (
@@ -410,8 +434,17 @@ export const resolvePolityIdentity = (
 
 // Resolve an authored target or human seat through the canonical identity
 // registry. Ambiguous/missing identities cannot satisfy either predicate.
+// (A skip's days ask it of the same few names thousands of times: an answer goes by the map and its countries, and by the two marks of a map of one's own.)
 export const resolveScriptedPolityIdentity = (world, value) => {
   if (typeof value !== "string" || !value.trim()) return "";
+  const kept = keptOf(world);
+  if (!kept) return lookedUp(world, "scriptedIdentity", () => scriptedIdentity(world, value), value);
+  const custom = Boolean(world.customRegions), codes = world.ownerCodes;
+  if (kept.custom !== custom || kept.codes !== codes) Object.assign(kept, { custom, codes, names: new Map() });
+  if (!kept.names.has(value)) kept.names.set(value, scriptedIdentity(world, value));
+  return kept.names.get(value);
+};
+const scriptedIdentity = (world, value) => {
   const result = resolvePolityIdentity(value, world, {
     allowUnknown: false, requireActive: true, allowStockBase: !world?.customRegions,
   });

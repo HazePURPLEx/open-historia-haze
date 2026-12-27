@@ -5,6 +5,7 @@
 export const MARKET = Object.freeze({
   trade: 1e8, // all his Freighters together
   goods: 2e8, // all his colonies together
+  galaxy: 2e9, // all the regions of the galaxy together
   power: 1.46e8, // each country by itself: its first power station
 });
 // What so much of it (`full`, at its full price) brings; and what part of the full price that is.

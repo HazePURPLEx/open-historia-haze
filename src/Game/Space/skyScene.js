@@ -130,7 +130,7 @@ export const createSky = (canvas, { onPick = () => {}, onHover = () => {}, onGon
     // The planets, the furthest first.
     const focus = view.place === "orbit" ? "earth" : view.place, order = ON.map((key) => ({ key, p: planet(key, now) })).sort((a, b) => a.p.y - b.p.y);
     for (const { key, p } of order) {
-      const alpha = key === focus || (focus === "moon" && key === "earth") ? 1 : away;
+      const alpha = key === focus ? 1 : focus === "moon" && key === "earth" ? Math.max(0, 1 - close / 0.4) : away; // (Close by the Moon the Earth is the small ball below, not both.)
       if (alpha <= 0) continue;
       const spot = at(p), r = sizeOf(key, cam.z), out = Math.hypot(p.x, p.y) || 1, light = sunOn(p, out, key === focus ? close : 0), spin = (still() ? 0 : (clock / 90000) * TURNS[key]) + (key === "earth" ? 0.02 : 0.1), hers = view.bases.filter((one) => one.place === key);
       if (key === focus) nearby(key, spot, r, light, spin, close, now, false);

@@ -18,7 +18,7 @@ export function SpaceHost() {
   useEffect(() => onWantedSpace(() => { setSaid(null); setOpen(game); }), [game]);
   useEffect(() => {
     let timer = 0;
-    const up = (event) => { const next = launchSaid(getRuntimeValue("world"), String(getRuntimeValue("game")?.country ?? ""), event?.detail?.id); if (!next) return; setSaid(next); window.clearTimeout(timer); timer = window.setTimeout(() => setSaid(null), SAID_MS); };
+    const up = (event) => { const next = launchSaid(getRuntimeValue("world"), String(getRuntimeValue("game")?.country ?? ""), event?.detail?.id, String(getRuntimeValue("game")?.gameDate ?? "")); if (!next) return; setSaid(next); window.clearTimeout(timer); timer = window.setTimeout(() => setSaid(null), SAID_MS); };
     window.addEventListener(LAUNCH_REACHED_ORBIT_EVENT, up);
     return () => { window.removeEventListener(LAUNCH_REACHED_ORBIT_EVENT, up); window.clearTimeout(timer); };
   }, []);
