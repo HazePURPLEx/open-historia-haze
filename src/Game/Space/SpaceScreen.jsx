@@ -62,8 +62,8 @@ const openAt = (world, date, place, pick, more = {}) => { if (place === "stars")
 
 // The planets, or one colony of his in their place, or one world close up (`globe`: its place).
 export function SpaceScreen({ game = "", onClose }) {
-  // (Looked at here, and taken once it is up: the first drawing may be begun twice over.)
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", [own, setOwn] = useState({ colony: "", what: "", globe: "" }), [at, setAt] = useState(() => { const wanted = wantedSpace(), was = left.get(game); if (was?.date === date && !wanted?.place && !wanted?.craft && !wanted?.tree && !wanted?.others) return was.at; const first = openAt(world, date, wanted?.place || "", wanted?.craft || ""); return { ...first, ...(wanted?.tree ? { pick: "", tech: wanted.craft } : {}), tree: first.tree || Boolean(wanted?.tree), others: Boolean(wanted?.others) }; });
+  // (Both are let go of once it stands, and not while it is drawn: that may begin twice.)
   useEffect(() => { takeWantedSpace(); left.delete(game); }, [game]);
   const planets = (next = null) => { if (next) setAt({ place: "", pick: "", ...next }); setOwn({ colony: "", what: "", globe: "" }); }, onTree = (tech = "") => planets({ tree: true, tech }), onFleets = () => planets({ place: "fleets" });
   const onColony = (colony, what = "") => setOwn((was) => ({ colony, what, globe: "", back: was.globe })), onWorld = (globe) => setOwn({ colony: "", what: "", globe });

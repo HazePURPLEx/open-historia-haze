@@ -47,7 +47,7 @@ export function GalaxyPage({ still, narrow }) {
   }, [gone, turn, still, narrow]);
   return (
     <div>
-      <canvas aria-label="The galaxy, filling with his people region by region" height={HIGH * 1.6} ref={canvas} role="img" style={{ background: "#06080b", borderRadius: "12px", display: "block", width: "100%" }} width={WIDE * 1.6} />
+      <canvas aria-label="The galaxy, filling with his people region by region" height={HIGH * 1.6} ref={canvas} role="img" style={{ background: "#06080b", borderRadius: "12px", display: "block", margin: "0 auto", maxWidth: "96vh", width: "100%" }} width={WIDE * 1.6} />
       <div style={{ alignItems: "center", display: "grid", gap: narrow ? "0.8rem" : "1.6rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "auto minmax(0, 1fr)", marginTop: "1rem" }}>
         <div aria-label="What they have found" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
           {WAYS.map(([name], n) => <button aria-pressed={way === n} key={name} onClick={() => { setWay(n); setTurn(turn + 1); }} style={{ background: way === n ? AGE_GOLD : "transparent", border: `1px solid ${way === n ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: way === n ? AGE_NIGHT : AGE_PALE, cursor: "pointer", font: "700 0.9rem Figtree, system-ui, sans-serif", minHeight: "2.4rem", padding: "0.3rem 1rem" }} type="button">{name}</button>)}
