@@ -28,8 +28,9 @@ test("the way from one to the other, and what goes over it", () => {
   const { x, y, z } = onBall(0, 0, 0, 0); assert.deepEqual([x, y, z], [0, 0, 1]); assert.ok(onBall(180, 0, 0, 0).z < 0); assert.ok(townOf({ lng: 0, lat: 0 }, 1e6)[3] > townOf({ lng: 0, lat: 0 }, 1000)[3]);
 });
 test("every world fetches maps that are there", async (t) => {
-  const asked = [], real = { Image: globalThis.Image, document: globalThis.document }; t.after(() => Object.assign(globalThis, real));
-  globalThis.Image = class { naturalWidth = 1; naturalHeight = 1; set src(url) { asked.push(url); } async decode() {} };
+  const asked = [], real = { Image: globalThis.Image, document: globalThis.document, fetch: globalThis.fetch }; t.after(() => Object.assign(globalThis, real));
+  globalThis.fetch = async (url) => { asked.push(url); return { blob: async () => new Blob() }; };
+  globalThis.Image = class { naturalWidth = 1; naturalHeight = 1; async decode() {} };
   globalThis.document = { createElement: () => ({ getContext: () => ({ drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(4) }) }) }) };
   for (const [place, files] of Object.entries(FILES)) { asked.length = 0; const maps = await loadMaps(place); assert.deepEqual(asked.sort(), files.map((path) => `/${path}`).sort(), place); for (const key of ["heights", "rivers", "clouds", "base"]) assert.ok(maps[key].data, `${place}: ${key}`); }
   asked.length = 0; const { clouds } = await loadMaps("ceres"); assert.ok(clouds.data);

@@ -12,7 +12,7 @@ import { ageOf } from "../../runtime/space/age/record.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
 import { worldsRound } from "../../runtime/space/age/stars.js";
 import { bigFirst } from "../../runtime/space/age/whatHappened.js";
-import { seedOf } from "./colonySaid.js";
+import { groundOf } from "./colonySaid.js";
 import { GroundFlat } from "./ground/GroundFlat.jsx";
 import { openSpace } from "./openSpace.js";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
@@ -29,7 +29,7 @@ export const pictureOf = (world, from, to) => {
     const colony = coloniesOf(world, to).find(({ id }) => id === row.id), base = normalizeSpace(world?.hisSpace).bases.find(({ id }) => id === row.id), round = row.what === "star" ? worldsRound(row.id) : [], place = row.what === "world" ? row.id : round.length ? (round.find(({ kind }) => kind === "green") || round[0]).key : colony?.place || base?.place || row.place;
     if (colony && colony.plots.length >= ENOUGH) return { row, colony };
     if (row.what === "built") { const fleet = fleetsOf(world).find(({ id }) => id === row.id), ship = fleet && Object.keys(fleet.ships)[0]; if (ship) return { row, ship }; continue; }
-    if (place && place !== "orbit" && placeAt(place) && canGreen(place)) return { row, place };
+    if (place && place !== "orbit" && placeAt(place) && canGreen(place, world)) return { row, place };
   }
   return null;
 };
@@ -42,9 +42,9 @@ export default function HappenedPicture({ from, to }) {
   const box = useRef(null), [seen, setSeen] = useState(false), some = Boolean(it);
   useEffect(() => { if (!some || !box.current) return undefined; const watch = new IntersectionObserver(([one]) => setSeen(one.isIntersecting)); watch.observe(box.current); return () => watch.disconnect(); }, [some]);
   if (!it) return null;
-  return <button type="button" ref={box} className="oh-happened" aria-label={it.row.says} title="See it on the Space screen" onClick={() => openSpace({ place: ship ? "fleets" : at.includes(":") ? "" : at })}>
+  return <button type="button" ref={box} className="oh-happened" aria-label={it.row.says} title="See it in Space" onClick={() => openSpace({ place: ship ? "fleets" : at })}>
     <span inert aria-hidden="true" data-size={colony ? (plots.length <= 7 ? "small" : plots.length <= 19 ? "town" : undefined) : undefined}>
-      {!seen ? null : colony ? <GroundFlat {...{ plots, bars }} place={at} seed={seedOf(colony)} label={colony.name} /> : ship ? <ShipPicture kind={ship} long={210} high={120} /> : <WorldView inPage place={place} bars={bars} towns={towns} sea={ageOf(world).worlds[place]?.named?.sea || ""} label={placeSaid(place)} />}
+      {!seen ? null : colony ? <GroundFlat {...{ plots, bars }} place={at} {...groundOf(colony)} label={colony.name} /> : ship ? <ShipPicture kind={ship} long={210} high={120} /> : <WorldView inPage place={place} bars={bars} towns={towns} sea={ageOf(world).worlds[place]?.named?.sea || ""} label={placeSaid(place)} />}
     </span>
   </button>;
 }

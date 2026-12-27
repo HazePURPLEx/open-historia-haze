@@ -1,30 +1,34 @@
 /*! Open Historia — the galaxy's page of the space age's notice © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The galaxy filling from the Sun, by the game's own rules (runtime/space/age/galaxy.js): press what his people have found and it is gone through again,
-// at that pace. With Reduce motion the button gives the year half of it is his, standing still. One flat canvas: nothing is a gradient, nothing purple.
+// at that pace, with a region he opens himself every ten years, or every five by doors. With Reduce motion the button gives the year half of it is his, or how far they are at the end, standing still. One flat canvas: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { addGameDays, diffGameDays } from "../../../runtime/gameDates.js";
-import { ageOf } from "../../../runtime/space/age/record.js";
+import { addGameDays } from "../../../runtime/gameDates.js";
+import { ageOf, withAge } from "../../../runtime/space/age/record.js";
 import { GALAXY, GREAT_PLACES, regionsOf, REGION_COUNT, REGIONS } from "../../../runtime/space/age/galaxy.js";
 import { EDGE, REGION_CORNERS, starsOf } from "../../../runtime/space/age/galaxyShape.js";
 import { TREE } from "../../../runtime/space/age/tree.js";
 import { AGE_GOLD, AGE_LINE, AGE_NIGHT, AGE_PALE } from "../../GameUI/updates/themes/spaceAgeChrome.js";
 
-const FROM = "2040-01-01", WAYS = Object.freeze([["Warp Three", ["The Far Door", "Seed Ships", "A Thousand Doors"]], ["Seed Ships", ["A Thousand Doors"]], ["A Thousand Doors", []]]);
+const FROM = "2040-01-01", STEP = 730, LONGEST = 600 * 365;
+// What they have found, and how many years from one region he opens to the next.
+const WAYS = Object.freeze([["Warp Three", ["The Far Door", "Seed Ships", "A Thousand Doors"], 10], ["The Far Door", ["Seed Ships", "A Thousand Doors"], 5], ["Seed Ships", ["A Thousand Doors"], 5]]);
+const NEAREST = [...REGIONS].sort((a, b) => a.fromSun - b.fromSun);
 const LAY = 0.57, PLAYS = 7000, WIDE = 1000, HIGH = 560, STARS = 9000, SCALE = (WIDE * 0.47) / EDGE;
 const spot = (x, y) => [WIDE / 2 + x * SCALE, HIGH / 2 - y * SCALE * LAY];
-// { steps: [[days from the first colony, [[region, how full]]]], end }: how it stands on each day something in it changes.
-const goneThrough = (without) => {
-  let world = { hisSpace: { age: { tree: { found: TREE.filter(({ name }) => !without.includes(name)).map(({ name }) => ({ name, on: "2039-01-01" })) }, colonies: [{ id: "colony-1", name: "", place: "p:tau-ceti:3", since: "2039-12-31", people: 1 }] } } }, day = FROM; const steps = [];
-  for (let turn = 0; turn < 2000; turn += 1) {
-    const to = GALAXY.nextDay(ageOf(world), day) || addGameDays(day, 1); world = GALAXY.onDay(world, to, { from: day }).world; day = to;
-    const rows = regionsOf(world); steps.push([diffGameDays(FROM, day), rows.map(({ n, share }) => [n, share])]); if (rows.length === REGION_COUNT && rows.every((one) => one.full)) break;
+// { steps: [[days from the first colony, [[region, how full]]]], end }: how it stands every two years, till it is all full or six centuries have gone.
+const goneThrough = (without, every) => {
+  let world = { hisSpace: { age: { tree: { found: TREE.filter(({ name }) => !without.includes(name)).map(({ name }) => ({ name, on: "2039-01-01" })) }, colonies: [{ id: "colony-1", name: "", place: "p:tau-ceti:3", since: "2039-12-31", people: 1 }] } } }, day = FROM, opened = 0; const steps = [];
+  for (let days = STEP; days <= LONGEST; days += STEP) {
+    const to = addGameDays(day, STEP); world = GALAXY.onDay(world, to, { from: day }).world; day = to;
+    if (days / 365 >= (opened + 1) * every) { opened += 1; const one = NEAREST.find(({ n }) => !ageOf(world).regions[n]); if (one) world = withAge(world, ({ regions, galaxy }) => ({ regions: { ...regions, [one.n]: { begun: day, at: galaxy.grown, by: "door" } } })); }
+    const rows = regionsOf(world); steps.push([days, rows.map(({ n, share }) => [n, share])]); if (rows.length === REGION_COUNT && rows.every((one) => one.full)) break;
   }
   return { steps, end: steps.at(-1)[0] };
 };
-const ago = (days) => { const months = Math.round(days / 30.4); return months < 24 ? `${months} ${months === 1 ? "month" : "months"}` : days < 3650 ? `${(days / 365.25).toFixed(1)} years` : `${Math.round(days / 365.25)} years`; };
+const ago = (days) => `${Math.round(days / 365)} years`;
 
 export function GalaxyPage({ still, narrow }) {
-  const [way, setWay] = useState(2), [turn, setTurn] = useState(0), canvas = useRef(null), said = useRef(null), gone = useMemo(() => goneThrough(WAYS[way][1]), [way]);
+  const [way, setWay] = useState(2), [turn, setTurn] = useState(0), canvas = useRef(null), said = useRef(null), gone = useMemo(() => goneThrough(WAYS[way][1], WAYS[way][2]), [way]);
   useEffect(() => {
     const own = canvas.current, g = own.getContext("2d"), k = own.width / WIDE, back = document.createElement("canvas"); back.width = own.width; back.height = own.height;
     // What never changes, once: its stars and the lines of its regions.

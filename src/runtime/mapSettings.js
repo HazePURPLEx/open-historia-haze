@@ -39,6 +39,9 @@ export const MAP_SETTING_KEYS = {
     hideCountryLabels: "map_hide_country_labels",
     disableIdleRotation: "map_disable_idle_rotation",
     disableEventCamera: "map_disable_event_camera",
+    // The lighter picture of space: "on", "off", or unset for by itself where it
+    // runs slowly (Game/Space/lighter.js).
+    spaceLighter: "space_lighter",
     // Not a map setting, but the same localStorage-toggle mechanism: when ON,
     // an AI task gives up when the model goes quiet — 5 minutes part-way through
     // an answer, 15 with no answer at all — and falls back to canned events. Off
@@ -247,6 +250,7 @@ const VALUE_SETTING_LABELS = {
     [MAP_SETTING_KEYS.polityLabelMaxZoom]: "Polity name visibility",
     [MAP_SETTING_KEYS.musicVolume]: "Music volume",
     [MAP_SETTING_KEYS.scenarioTerrain]: "Scenario terrain",
+    [MAP_SETTING_KEYS.spaceLighter]: "Lighter picture of space",
 };
 
 export function setMapSettingValue(key, value) {

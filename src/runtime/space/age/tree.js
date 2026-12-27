@@ -75,6 +75,8 @@ export const dayOf = (world, player, name, when) => {
 };
 // What one costs a month while it is under way.
 export const costOf = (world, name, funding = treeOf(world).funding) => { const tech = techNamed(name); return tech ? (COSTS[tech.level - 1] * (FUNDING[funding] || FUNDING.standard).cost) / 12 : 0; };
+// And for so many days of it.
+export const costFor = (world, name, days) => (costOf(world, name) * 12 * days) / 365;
 
 // --- What is taken up ----------------------------------------------------------------------------------------------------------------------------
 // Each line that stands idle goes on: with what the goal needs first, then with what he had put aside, then, where he wants every line busy, with
@@ -136,29 +138,34 @@ export const withFound = (world, names, date) => {
 
 // --- A skip's days (settle.js) ------------------------------------------------------------------------------------------------------------------------
 const FAR_AHEAD = 40000;
-// Why nothing goes on, where that is for want of money: { since, day: what a day of it costs, has: what he holds }, or null.
-export const standsStill = (world, player) => { const { unpaid } = ageOf(world), tree = treeOf(world), month = active(tree).reduce((sum, one) => sum + costOf(world, one.name, tree.funding), 0); return unpaid && month ? { since: unpaid, day: (month * 12) / 365, has: Math.max(0, fortuneOf(world, player) || 0) } : null; };
+// What a day of all that is under way costs, and what he holds (null where the game keeps no fortune of his).
+export const purseOf = (world, player) => { const tree = treeOf(world), has = fortuneOf(world, player); return { day: (active(tree).reduce((sum, one) => sum + costOf(world, one.name, tree.funding), 0) * 12) / 365, has: Number.isFinite(has) && has !== null ? Math.max(0, has) : null }; };
+// Why nothing goes on, where that is for want of money: { day, has }, or null.
+export const standsStill = (world, player) => { const { day, has } = purseOf(world, player); return day && (ageOf(world).unpaid || (has !== null && has < day)) ? { day, has: has || 0 } : null; };
 const active = (tree) => (tree.funding === "paused" ? [] : tree.going.filter((one) => !one.rests));
 // What each has done by a day, from what it had on the last day worked out: for the days that were paid for (settle.js).
-const moved = (world, player, from, day, paid = Math.max(0, diffGameDays(from, day) || 0)) => {
+const moved = (world, player, from, day, paid = Math.max(0, diffGameDays(from, day) || 0), known = null) => {
   const tree = treeOf(world), days = paid, on = new Set(active(tree).map((one) => one.name));
   if (!on.size) return tree.going;
-  const paces = pacesOn(world, player, from);
+  const paces = known || pacesOn(world, player, from);
   return tree.going.map((one) => (on.has(one.name) ? { ...one, done: Math.min(100, Math.round(one.done * MILLION + days * Math.round(perDay(paces, techNamed(one.name), tree.funding) * MILLION)) / MILLION) } : one));
 };
 export const treePart = {
   key: "tree",
   begin: (world, player, from) => ({ world, player, from }),
   // The next day one is found, or a laboratory opens off the Earth, after which all of it goes faster.
-  nextDay: (age, from, { world, player }) => {
+  nextDay: (age, from, kept) => {
+    const { world, player } = kept;
     const now = { ...world, hisSpace: { ...world.hisSpace, age } }, tree = treeOf(now), rows = active(tree);
     if (!rows.length) return "";
-    const paces = pacesOn(now, player, from), days = rows.map((one) => addGameDays(from, daysTo(one.done, perDay(paces, techNamed(one.name), tree.funding)))), labs = labsOpening(world, from, addGameDays(from, FAR_AHEAD))[0];
+    const paces = pacesOn(now, player, from); Object.assign(kept, { at: from, of: age, paces });
+    const days = rows.map((one) => addGameDays(from, daysTo(one.done, perDay(paces, techNamed(one.name), tree.funding)))), labs = labsOpening(world, from, addGameDays(from, FAR_AHEAD))[0];
     return [...days, ...(labs ? [labs] : [])].sort((a, b) => (diffGameDays(a, b) > 0 ? -1 : 1))[0];
   },
-  onDay: (world, day, { from, player, paid }) => {
+  onDay: (world, day, { from, player, paid, kept }) => {
     if (!treeOf(world).going.length) return { world, happened: [] };
-    const going = moved(world, player, from, day, paid), done = going.filter((one) => one.done >= 100 && !one.rests).map((one) => one.name);
+    // (How fast it goes was worked out just now, to know which day this is.)
+    const going = moved(world, player, from, day, paid, kept?.at === from && kept.of === ageOf(world) ? kept.paces : null), done = going.filter((one) => one.done >= 100 && !one.rests).map((one) => one.name);
     const next = put(world, () => ({ going }));
     return done.length ? withFound(next, done, day) : { world: takeUp(next, day), happened: [] };
   },

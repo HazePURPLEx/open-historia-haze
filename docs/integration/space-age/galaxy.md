@@ -1,6 +1,10 @@
 # The space age: the galaxy (job 150)
 
+**Since the one map (27 December): the galaxy's own map mode, its button and `?spaceTrial=galaxy` are gone.** See `next/one-map-b.md`.
+
 **27 December 2026 · Helper Four · `claude/project-thread-jgl6m7`.** Built on `space/age` `474ed86c0`.
+
+> **Harder since that evening** ([next/job-1.md](next/job-1.md)): who sends on, what a region costs and how fast one fills are told there. What is below about those is as it was first.
 
 ## For the owner
 The whole galaxy is a map of its own, beside Political, from the day you have a colony round another star (or The Far Door).

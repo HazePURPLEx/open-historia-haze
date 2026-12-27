@@ -21,6 +21,6 @@ const SOILS = Object.freeze({
   pluto: soil("#8e6c54", "#cdb49a", "#5e4434", "#7a5e4a", { airless: true }),
   [NOVA]: soil("#6f7040", "#8f9252", "#5a5636", "#757560", { moss: "#6d8a3c", olive: "#7f9b45", leaf: "#477236", beach: "#ead9a8", shoal: "#3fc0b8", deep: "#0d4a86" }),
 });
-// The land of a place, for landNet: one of Nova Prime's three shores, or its own ground, which nothing has ever fallen on; else the plan's.
-export const landOf = (place, shore = "") => (shore ? (x, y) => shoreAt(shore, x, y) : place === NOVA ? (x, y, seed) => landAt(x, y, seed, true) : landAt);
+// The land of a place, for landNet: one of Nova Prime's three shores, or its own ground, which nothing has ever fallen on; else the plan's. `near`: what lies beside it (near.js).
+export const landOf = (place, shore = "", near = "") => (shore ? (x, y) => shoreAt(shore, x, y) : place === NOVA || near ? (x, y, seed) => landAt(x, y, seed, place === NOVA, near) : landAt);
 export const soilOf = (place) => SOILS[place] || SOILS[placeAt(place)?.soil] || SOILS.mars;

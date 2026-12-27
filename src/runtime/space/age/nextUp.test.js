@@ -1,0 +1,52 @@
+/*! Open Historia — what he needs next in space: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { colonyBy } from "./colony.js";
+import { NEXT_DIALS } from "./dials.js";
+import { goodsMonth, lacksMost } from "./economy.js";
+import { LINES } from "./lines.js";
+import { nextUp, STEPS } from "./nextUp.js";
+import { NOVA } from "./novaWorld.js";
+import { starOf, worldsRound } from "./stars.js";
+
+const DAY = "2040-01-01", HIM = "Zed Smith", EARLY = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land"];
+const colony = (n, place, people, ...what) => ({ id: `colony-${n}`, name: `Home ${n}`, place, site: "", spot: { lng: 0, lat: 0 }, since: "2030-01-01", base: "", run: "", calling: "", own: true, people, got: 1, plots: what.map((one, at) => ({ at, what: one, since: "2029-01-01", on: "2029-06-01" })), next: [] });
+const world = ({ money = 3e6, science = [], finds = [], space = {}, ...age } = {}) => ({
+  person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" } },
+  science: { discoveries: science.map((name) => ({ name, date: "2020-01-01" })) },
+  hisSpace: { on: DAY, site: null, bases: [], ...space, ...(finds.length || Object.keys(age).length ? { age: { on: DAY, ...(finds.length ? { tree: { found: finds.map((name) => ({ name, on: "2021-01-01" })) } } : {}), ...age } } : {}) },
+});
+const site = { name: "Unst", lng: 0, lat: 60, own: true }, keys = (rows) => rows.map(({ key }) => key);
+
+test("on the first day of a new game it says what to do, with little money and with much, and what that costs", () => {
+  for (const money of [0, 3e6, 150e6]) {
+    const rows = nextUp(world({ money }), HIM, DAY); assert.deepEqual(keys(rows), ["satellite", "rockets:Rocketry", "moon:Life Support"]); assert.deepEqual(rows[1].go, { page: "research", pick: "Rocketry" });
+    assert.equal(/and you have/.test(rows[0].words), money < 1.3e6); assert.ok(rows.every(({ line, words, go }) => LINES.some(({ key }) => key === line) && words.length < 220 && Object.keys(go).length), JSON.stringify(rows));
+  }
+  assert.ok(nextUp({}, HIM, DAY).length > 0, "and in a game with nothing of space in it at all");
+});
+
+test("research that stands still for want of money says so, and not how long it has to go", () => {
+  const under = { tree: { found: [], going: [{ name: "Life Support", since: "2039-06-01", done: 40 }] } }, of = (now) => nextUp(now, HIM, DAY).find(({ key }) => key === "moon:Life Support").words;
+  assert.match(of(world({ money: 1e8, science: ["Rocketry"], ...under })), /^Life Support is under way, with .+ to go\. People can live on the Moon then\.$/); assert.match(of(world({ money: 100, science: ["Rocketry"], unpaid: "2039-12-01", ...under })), /^Life Support stands still: a day of research costs £[\d,]+, and you have £100\./);
+});
+
+test("the steps go outward one after another, and each is gone once he has taken it", () => {
+  const own = { science: EARLY, space: { site }, money: 1e9 }, first = nextUp(world(own), HIM, DAY); assert.deepEqual(keys(first).slice(0, 2), ["satellite", "moon"]);
+  assert.deepEqual(keys(nextUp(world({ ...own, space: {} }), HIM, DAY)).slice(0, 2), ["satellite", "site"]);
+  const moon = nextUp(world({ ...own, colonies: [colony(1, "moon", 50, "homes", "farm", "power")] }), HIM, DAY); assert.ok(!keys(moon).includes("moon") && !keys(moon).includes("satellite")); assert.ok(keys(moon).includes("mars"), JSON.stringify(keys(moon)));
+  assert.equal(new Set(STEPS.map(({ key }) => key)).size, STEPS.length); assert.ok(moon.length <= NEXT_DIALS.rows);
+});
+
+test("what goes wrong comes first: food that runs out, power, a size that is shut, no room", () => {
+  const nova = starOf(NOVA), far = (goods) => world({ science: EARLY, space: { site }, money: 1e9, colonies: [colony(1, NOVA, 5000, "homes", "power", "power")], goods: { [nova]: goods } });
+  const soon = nextUp(far({ people: 40, building: 900, ships: 900 }), HIM, DAY); assert.equal(soon[0].key, `short:${nova}:people`); assert.match(soon[0].words, /^Home 1 has food in store for 2 months?\. Build more farms in Home 1\.$|^Home 1 has food in store for \d weeks\./); assert.deepEqual(soon[0].go, { colony: "colony-1", pick: "farm" });
+  const none = nextUp(goodsMonth(far({ building: 900, ships: 900 }), DAY, HIM), HIM, DAY); assert.match(none[0].words, /gets \d+% of the food it needs/);
+  const town = nextUp(world({ science: EARLY, space: { site }, money: 1e12, colonies: [colony(1, "moon", 4.9e4, "homes", "homes", "homes", "homes", "homes")] }), HIM, DAY); assert.match(town.find(({ key }) => key === "power:colony-1").words, /makes 50% of the power it needs/); assert.match(town.find(({ key }) => key === "held:colony-1").words, /can be a city once you have Titanium\. Find Orbital Works\./);
+  assert.ok(town.some(({ key }) => STEPS.some((step) => key.startsWith(step.key))), "and still one step further out");
+});
+
+test("whoever runs a colony grows food on poor ground too, where he lives on none that is better round that star", () => {
+  const rock = worldsRound("tau-ceti").find(({ kind }) => kind === "rock")?.key; assert.ok(rock); const homes = [colony(1, rock, 5000, "homes", "power", "power", "mine", "water")], now = world({ finds: ["Domes"], colonies: homes });
+  assert.equal(lacksMost(now, colonyBy(now, "colony-1"), DAY), "farm");
+});

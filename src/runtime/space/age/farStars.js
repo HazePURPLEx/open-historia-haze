@@ -2,7 +2,7 @@
 // A region has some 400 million of them, and nobody has a list: these are the twelve a map shows as he comes close, made up, and always the same ones, in
 // every game and each time he looks. `r<region>-<n>` is one's key, and stars.js starNamed gives it as it gives one of the forty: so a world round it
 // is `p:r123-4:3`, and ships, prices, colonies, soils and green worlds take that as they take any other. Knows nothing of a game. Pure.
-import { REGIONS, REGION_CORNERS, REGION_COUNT, REGION_WIDE, sameDice, SUN } from "./galaxyShape.js";
+import { regionAt, REGIONS, REGION_CORNERS, REGION_COUNT, REGION_WIDE, sameDice, SUN } from "./galaxyShape.js";
 
 export const STARS_EACH = 12;
 // (One name for each of the 5,760, and never the same twice: so many beginnings, middles and ends, gone through in a stride that meets them all.)
@@ -29,4 +29,25 @@ export const starsIn = (n) => {
   made.set(n, all); return all;
 };
 const KEY = /^r(\d{1,3})-(\d{1,2})$/;
-export const farStar = (key) => { const at = KEY.exec(key || ""); return at ? starsIn(Number(at[1]))[Number(at[2]) - 1] || null : null; };
+
+// --- And every other star he can come close to -----------------------------------------------------------------------------------------------------
+// The stars of one square of the galaxy, 13 light years across: always the same ones, made as he comes near and never kept, so a save has nothing of them
+// until he does something there. `m<across>-<up>-<n>` is one's key (both counted from 5,000, so that there is no minus in it), and it is a star like any
+// other: starNamed gives it, and worlds, ships, prices and colonies take it. x and y are where it is on the galaxy's map.
+export const SQUARE = 13, IN_SQUARE = 4, MIDDLE_OF = 5000;
+const FIRST = ["Al", "Bel", "Cor", "Da", "El", "Hal", "Is", "Kel", "Lor", "Mar", "Nor", "Or", "Per", "Ral", "Sel", "Tal", "Ul", "Ver"], LAST = ["an", "es", "ix", "oth", "el", "und", "ara", "elis", "umar", "ador", "ikos", "even", "otis", "anos", "isa", "une"];
+const MANY = [["red", "red dwarf", 0.01, 0.3], ["red", "red dwarf", 0.02, 0.35], ["red", "red dwarf", 0.008, 0.25], ["orange", "orange star", 0.35, 0.8], ["yellow", "star like the Sun", 1, 1], ["orange", "orange star", 0.25, 0.75], ["white", "white star", 12, 1.9], ["yellow", "star like the Sun", 0.8, 0.92]];
+const squares = new Map();
+export const starsOfSquare = (a, b) => {
+  const id = `${a + MIDDLE_OF}-${b + MIDDLE_OF}`; if (squares.has(id)) return squares.get(id);
+  const dice = sameDice(Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ 77), all = [];
+  for (let n = 0; n < IN_SQUARE; n += 1) {
+    const x = (a + (n % 2 + 0.12 + dice() * 0.76) / 2) * SQUARE, y = (b + ((n >> 1) + 0.12 + dice() * 0.76) / 2) * SQUARE, [look, kind, bright, heavy] = MANY[Math.floor(dice() * MANY.length)], name = `${FIRST[Math.floor(dice() * FIRST.length)]}${LAST[Math.floor(dice() * LAST.length)]} ${10 + Math.floor(dice() * 989)}`, green = dice() < 0.16 && look !== "white", region = regionAt(x, y);
+    // (None close to the Sun, where the real ones are, and none outside the galaxy.)
+    if (region && Math.hypot(x - SUN.x, y - SUN.y) > 24) all.push(Object.freeze({ key: `m${id}-${n}`, name, region: region.n, spot: Object.freeze({ x, y, z: 0 }), x, y, ly: Math.hypot(x - SUN.x, y - SUN.y), kind, look, bright, heavy, real: Object.freeze([]), made: true, ...(green ? { green: true } : {}) }));
+  }
+  if (squares.size > 3000) squares.clear(); squares.set(id, all); return all;
+};
+const MADE = /^m(\d{1,4})-(\d{1,4})-([0-3])$/;
+const madeStar = (key) => { const at = MADE.exec(key || ""); return at ? starsOfSquare(Number(at[1]) - MIDDLE_OF, Number(at[2]) - MIDDLE_OF).find((one) => one.key === key) || null : null; };
+export const farStar = (key) => { const at = KEY.exec(key || ""); return at ? starsIn(Number(at[1]))[Number(at[2]) - 1] || null : madeStar(key); };

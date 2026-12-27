@@ -1,18 +1,22 @@
 /*! Open Historia — a colony in words © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // What a district would bring, why it does more on one plot than on another, and which he is shown first: from colony.js's sums. Pure.
 import { districtOf } from "../../runtime/space/age/districts.js";
+import { landGround } from "../../runtime/space/age/lands.js";
 import { GOODS } from "../../runtime/space/age/spots.js";
 import { moneySaid } from "./spaceView.js";
 
 const count = (value) => Math.round(value).toLocaleString("en-GB");
 export const peopleSaid = (n) => (n === 1 ? "1 person" : `${count(n)} people`);
 export const lowerName = (what) => districtOf(what)?.name.toLowerCase() || "";
+// The metal something he builds takes (economy.js metalFor): what is in store, and what the rest of it costs.
+export const metalSaid = ({ loads, has, price }) => (has >= loads - 0.05 ? `${count(loads)} ${loads < 1.5 ? "load" : "loads"}, all in store` : has >= 0.5 ? `${count(loads)} loads: ${count(has)} in store, the rest from the Earth for ${moneySaid(price)} of that` : `${count(Math.max(1, loads))} ${loads < 1.5 ? "load" : "loads"} from the Earth, ${moneySaid(price)} of that`);
 // Each of what it brings, the most telling first; or what it is for, where there is nobody there yet for it to tell.
 export const gainSaid = (gain, what) => {
   const all = [], some = Math.round(gain.come), more = Math.round(gain.born);
   if (gain.room > 0) all.push(`Room for ${count(gain.room)} more people`);
   if (gain.makes > 500) all.push(`Makes ${moneySaid(gain.makes)} more a month`);
-  if (gain.costs < -500) all.push(`Costs ${moneySaid(-gain.costs)} less a month to keep`);
+  if (gain.costs < -500) all.push(`Costs ${moneySaid(-gain.costs)} less a month from the Earth`);
+  for (const { good, more: loads } of gain.goods || []) all.push(`${loads < 10 ? Math.round(loads * 10) / 10 : count(loads)} more ${good.toLowerCase()} a month`);
   if (some > 0) all.push(`${some === 1 ? "1 more person comes" : `${count(some)} more people come`} each month`);
   if (more > 0) all.push(`${more === 1 ? "1 more child" : `${count(more)} more children`} each month`);
   if (gain.soldiers > 0) all.push(`${count(gain.soldiers)} soldiers`);
@@ -29,5 +33,5 @@ export const whySaid = (would, what) => [
 ];
 export const firstSaid = (first, left) => (!first ? "" : first.why === "full" ? (left > 0 ? `Homes are what it needs: there is room for only ${count(left)} more.` : "Homes are what it needs: it is full.") : first.why === "lacks" ? `It has no ${lowerName(first.what)} yet.` : `${districtOf(first.what).name}: it would do the most here.`);
 export const daysOf = (n) => (n <= 1 ? "tomorrow" : `in ${count(n)} days`);
-// Which piece of land it stands on: the same for a base and for the colony it becomes.
-export const seedOf = (colony) => [...`${colony.place}:${colony.base || colony.id}`].reduce((sum, one) => (sum * 31 + one.charCodeAt(0)) % 9973, 7);
+// The ground it stands on, { seed, near }: the same for a base and for the colony it becomes. (One from before there were lands keeps the ground it had, with nothing beside it.)
+export const groundOf = (colony) => (colony.land ? landGround(colony.place, colony.land) : { seed: [...`${colony.place}:${colony.base || colony.id}`].reduce((sum, one) => (sum * 31 + one.charCodeAt(0)) % 9973, 7), near: "" });

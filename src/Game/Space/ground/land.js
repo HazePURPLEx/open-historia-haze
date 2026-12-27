@@ -4,6 +4,8 @@
 // (scene.js) and the flat one (flat.js), so they show the same place. Pure, and never by chance: the same `seed` is the same land each time.
 //
 // Measures: a plot is SIZE from its middle to a corner. x goes east and y south, as in runtime/space/age/plots.js; heights are in the same measure.
+import { nearAt } from "./near.js";
+
 export const SIZE = 0.8;
 // The middle of the plots stands a little west and south of the land's own.
 export const MIDDLE = Object.freeze({ x: -0.55, y: 0.15 });
@@ -26,8 +28,8 @@ export const cloudy = (x, y, z, turns) => { let sum = 0, size = 0.5, all = 0; fo
 const CRATERS = [[-7.2, 3.6, 1.25], [-7.0, -3.4, 0.9], [1.2, -5.7, 0.55], [-4.4, 6.6, 0.8], [6.8, 6.4, 1.1], [-10, 0.2, 1], [-4.2, -6.6, 0.6]];
 
 // How high it is at a point. `seed` 0 is the plan's own piece of Mars; every other shifts the hills and nothing else, so that the plots always lie on
-// flat ground with the sea to the south-east. `lush`: a land nothing has ever fallen on, with no craters.
-export const landAt = (x, y, seed = 0, lush = false) => {
+// flat ground with the sea to the south-east. `lush`: a land nothing has ever fallen on, with no craters. `near`: what lies beside it (near.js).
+export const landAt = (x, y, seed = 0, lush = false, near = "") => {
   const n = -y, a = seed ? (hash(seed, 3, 1) - 0.5) * 400 : 0, b = seed ? (hash(seed, 5, 2) - 0.5) * 400 : 0;
   const w = cloudy(x * 0.3 + 3 + a, n * 0.3 + 8 + b, 1, 4) - 0.5;
   let h = (cloudy(x * 0.26 + w + 11 + a, n * 0.26 + 4 + w + b, 2, 8) - 0.5) * 1.9 + 0.12;
@@ -40,6 +42,7 @@ export const landAt = (x, y, seed = 0, lush = false) => {
     d += (cloudy(x * 1.5 + a, n * 1.5 + b, k, 3) - 0.5) * 0.35;
     h += 0.36 * r * (Math.exp(-((d - 1) ** 2) * 10) - 1.35 * Math.exp(-d * d * 2.4));
   }
+  if (near) h = nearAt(near, h, x, n, seed);
   const far = Math.hypot(x - MIDDLE.x, (y - MIDDLE.y) * 1.04);
   if (far < 7) { const flat = step(6.1, 4.35, far + (cloudy(x * 0.9 + a, n * 0.9 + b, 4, 3) - 0.5) * 0.9); if (flat > 0) h = mix(h, 0.12 + 0.07 * (cloudy(x, n, 9, 4) - 0.5), flat); }
   return h + (cloudy(x * 7, n * 7, 3, 4) - 0.5) * 0.035;
