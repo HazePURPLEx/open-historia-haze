@@ -7,10 +7,10 @@ import { placeAt } from "../places.js";
 import { settleSpace } from "../program.js";
 import { STARS_EACH, starsIn } from "./farStars.js";
 import { withOrder } from "./fleets.js";
-import { daysToFull, galaxyLearns, galaxySum, GREAT_PLACES, galaxyOpen, PRIZES, reached, regionName, regionOf, REGIONS, REGION_COUNT, regionsOf, shareAt, towardsSaid, withDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
+import { daysToFull, galaxyLearns, galaxySum, GREAT_PLACES, galaxyOpen, PRIZES, reached, regionBrings, regionName, regionOf, REGIONS, REGION_COUNT, regionsOf, shareAt, towardsSaid, withDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
 import { regionAt } from "./galaxyShape.js";
 import { monthOfAge } from "./money.js";
-import { ageOf } from "./record.js";
+import { ageOf, withAge } from "./record.js";
 import { lightYears, regionOfStar, starNamed, worldsRound } from "./stars.js";
 import { TREE, withGoal } from "./tree.js";
 
@@ -90,5 +90,9 @@ test("a door, an Ark, a great place, somebody to run it, and what it brings", ()
 
 test("a game with none of it has none of it, and a full galaxy is small in a save", () => {
   const none = run(world(["Warp Two"]), 400); assert.equal(none.hisSpace.age.regions, undefined); assert.equal(none.hisSpace.age.galaxy, undefined);
-  const full = run(world(TREE.map((one) => one.name), HOME), 1300, 1300); assert.equal(galaxySum(full).full, REGION_COUNT); assert.ok(JSON.stringify(full.hisSpace.age.regions).length < 40000); assert.ok(ageOf(full).told.some((row) => row.what === "full" && row.says.includes("whole galaxy is yours")));
+  const full = run(world(TREE.map((one) => one.name), HOME), 1300, 1300);
+  // All of it brings less than every country spends (some £28tn a year), a region its part of it, and each more brings more.
+  const some = (many, run_by) => { const { regions } = ageOf(full), now = withAge(full, () => ({ regions: Object.fromEntries(Object.entries(regions).slice(0, many).map(([n, row]) => [n, { ...row, run: run_by }])) })); return regionsOf(now).reduce((sum, one) => sum + regionBrings(now, one), 0); };
+  assert.ok(some(480, "robots") * 12 > 4e12 && some(480, "robots") * 12 < 1.4e13, `${some(480, "robots") * 12}`); assert.ok(some(480, "") < some(480, "robots") && some(479, "") < some(480, "") && some(240, "") > some(480, "") / 2);
+  assert.ok(Math.abs(some(480, "") - galaxySum(full).brings) < 480); assert.equal(galaxySum(full).full, REGION_COUNT); assert.ok(JSON.stringify(full.hisSpace.age.regions).length < 40000); assert.ok(ageOf(full).told.some((row) => row.what === "full" && row.says.includes("whole galaxy is yours")));
 });

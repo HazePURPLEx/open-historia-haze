@@ -3,14 +3,15 @@
 // { grown, pace, wait, to, brings }. A region begins the day an Ark founds a colony in it, a door is opened there, or one beside it sends people on.
 // From then it fills by itself, slowly, then fast, then slowly to the end, and once it is a tenth full it sends on to others, the way he has pointed.
 // All of them fill at the same pace, by the best he has found, so there is one clock for them all: `grown`, whole millionths, and `at` is what it stood
-// at as a region began. How full one is comes from the two, and is kept nowhere. The table in plan.md 5 is what the sizes come from; the money is A
-// FIRST GUESS. Nothing up there is ever lost. Nothing here is told to the AI. Pure.
+// at as a region began. How full one is comes from the two, and is kept nowhere. The table in plan.md 5 is what the sizes come from, and numbers.md
+// what the money comes to. Nothing up there is ever lost. Nothing here is told to the AI. Pure.
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { clean } from "../atWork.js";
 import { pay } from "../program.js";
 import { coloniesOf } from "./standing.js";
 import { GREAT_PLACES, REGION_COUNT, REGION_WORLDS, REGIONS, regionAt } from "./galaxyShape.js";
 import { knows } from "./knows.js";
+import { sold, shareSold } from "./market.js";
 import { runnerOf } from "./people.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { regionOfStar, starOf } from "./stars.js";
@@ -105,10 +106,13 @@ const spread = (world, day) => {
 };
 
 // --- Money ----------------------------------------------------------------------------------------------------------------------------------------------------
-// What a full region brings in a month, in pounds. Looked over on the first of each month. One that somebody runs for him brings a quarter more.
+// What a full region brings in a month at its full price, in pounds. Looked over on the first of each month. One that somebody runs for him brings a quarter
+// more. All of them sell to the one market (market.js), so that each more brings more, and less than the one before it; the centre doubles what comes of it.
 const BRINGS = 1e10;
-const bringsOf = (world) => Math.round(regionsOf(world).reduce((sum, one) => sum + one.share * (one.run ? 1.25 : 1), 0) * BRINGS * (reached(world, "centre") ? 2 : 1));
-export const regionBrings = (world, one) => Math.round(one.share * (one.run ? 1.25 : 1) * BRINGS * (reached(world, "centre") ? 2 : 1));
+const goodsOf = (one) => one.share * (one.run ? 1.25 : 1) * BRINGS, goodsOfAll = (world) => regionsOf(world).reduce((sum, one) => sum + goodsOf(one), 0), doubled = (world) => (reached(world, "centre") ? 2 : 1);
+const bringsOf = (world) => Math.round(sold(goodsOfAll(world), "galaxy") * doubled(world));
+// One region's part of that.
+export const regionBrings = (world, one) => Math.round(goodsOf(one) * shareSold(goodsOfAll(world), "galaxy") * doubled(world));
 const firstAfter = (day) => { const [year, month] = day.split("-").map(Number); return `${month === 12 ? year + 1 : year}-${String(month === 12 ? 1 : month + 1).padStart(2, "0")}-01`; };
 
 // --- What he does himself -------------------------------------------------------------------------------------------------------------------------------------

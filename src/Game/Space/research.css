@@ -48,6 +48,7 @@
 .oh-tree-done > i { background: rgba(244, 241, 234, .12); border-radius: 3px; display: block; height: 5px; margin-top: .35rem; overflow: hidden; }
 .oh-tree-done > i > b { background: var(--gold); display: block; height: 100%; }
 .oh-space .oh-tree-is { color: #f0cd8b; font-weight: 700; margin-top: .6rem; }
+.oh-space .oh-tree-still { border-left: 2px solid #d6a54b; margin: .3rem 0 .7rem; padding-left: .7rem; }
 .oh-space .oh-tree-name { align-items: baseline; display: flex; gap: 1rem; justify-content: space-between; margin: 0; padding: .35rem 0; }
 .oh-space .oh-tree-name[data-has] em { color: #f0cd8b; }
 @media (max-width: 760px) {

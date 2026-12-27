@@ -183,8 +183,9 @@ const nextMonth = (from) => month1(addGameDays(month1(from), 32));
 const soonest = (days, from) => days.filter((day) => day > from).sort()[0] || "";
 // Each month: births, and those who come to live there; then what waits, and what she builds.
 const monthOver = (world, id, day) => { const was = colonyBy(world, id), left = roomOf(world, was, day) - was.people, { born, come } = growthOf(world, was, day), all = Math.round(born + come) + was.bit, more = Math.max(0, Math.min(left, Math.floor(all / 1000))); return withRow(world, id, () => ({ people: was.people + more, bit: left > more ? all % 1000 : 0 })); };
-const building = (world, id, day, player, purse) => {
-  let next = world;
+const building = (world, id, day, player) => {
+  // (What he holds that day: settle.js.)
+  const holds = fortuneOf(world, player), purse = { left: Number.isFinite(holds) && holds !== null ? holds : Infinity }; let next = world;
   const begin = (one) => { const now = colonyBy(next, id), cost = priceOfDistrict(next, now, one.what, day); if (cost > purse.left) return false; const paid = pay(next, player, cost, `${now.name}: ${districtOf(one.what).name.toLowerCase()}`, day); if (paid.problem) return false; purse.left -= cost; next = withRow(paid.world, id, (row) => begun(row, one, day, readyOn(next, now, day))); return true; };
   for (const one of colonyBy(next, id).next) if (!begin(one)) break;
   const now = colonyBy(next, id);
@@ -194,11 +195,10 @@ const building = (world, id, day, player, purse) => {
 };
 export const COLONIES = Object.freeze({
   key: "colonies",
-  // (What he has as a skip begins, for what waits and for what she builds: the skip's own takings are paid at its end.)
-  begin: (world, player, from) => { const holds = fortuneOf(world, player); return { purse: { left: Number.isFinite(holds) && holds !== null ? holds : Infinity }, lands: normalizeSpace(world?.hisSpace).bases.filter(canCarry).map((base) => base.since), from, late: knows(world, "Domes", from) && readyToCarry(world, from).length > 0 }; },
+  begin: (world, player, from) => ({ lands: normalizeSpace(world?.hisSpace).bases.filter(canCarry).map((base) => base.since), from, late: knows(world, "Domes", from) && readyToCarry(world, from).length > 0 }),
   // (Somebody whose ship came in as he pressed something, and a base that could have been a colony already: the day after.)
   nextDay: (age, from, kept) => (age.colonies.some((one) => list(one.coming).some((row) => row.on <= from)) || (kept?.late && kept.from === from) ? addGameDays(from, 1) : soonest([...(kept?.lands || []), ...(age.colonies.length ? [nextMonth(from)] : []), ...age.colonies.flatMap((one) => [...list(one.plots).map((plot) => plot.on), ...list(one.coming).map((row) => row.on)])], from)),
-  onDay: (world, day, { player, kept }) => {
+  onDay: (world, day, { player }) => {
     const happened = []; let next = world;
     const tell = (row) => { if (row) { happened.push(row); next = withAge(next, (age) => told(age, row)); } };
     // Under Domes every base of his on solid ground is a colony.
@@ -208,7 +208,7 @@ export const COLONIES = Object.freeze({
       if (landed) next = withRow(next, id, (now) => ({ people: now.people + landed, coming: now.coming.filter((one) => one.on > day) }));
       // (What a new district took the place of is gone the day it is ready.)
       if (was.plots.some((plot) => plot.was && plot.on <= day)) next = withRow(next, id, (now) => ({ plots: now.plots.map((plot) => { if (!plot.was || plot.on > day) return plot; const { was: _old, ...ready } = plot; return ready; }) }));
-      if (day === month1(day) && was.since < day) { next = monthOver(next, id, day); next = building(next, id, day, player, kept?.purse || { left: 0 }); }
+      if (day === month1(day) && was.since < day) { next = monthOver(next, id, day); next = building(next, id, day, player); }
       tell(grew(was, colonyBy(next, id), day));
     }
     return { world: next, happened };
