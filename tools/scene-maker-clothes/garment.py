@@ -114,6 +114,27 @@ def on_faces(P,T,Q,k=48):
         t=i[:,n]; a,b,c_=A[t],B[t],C[t]; u,v,q=b-a,c_-a,Q-a; uu,vv,uv=(u*u).sum(1),(v*v).sum(1),(u*v).sum(1); d=np.maximum(uu*vv-uv*uv,1e-16); x=(vv*(q*u).sum(1)-uv*(q*v).sum(1))/d; y=(uu*(q*v).sum(1)-uv*(q*u).sum(1))/d
         w=np.maximum(np.stack([1-x-y,x,y],1),0); w/=w.sum(1,keepdims=True); r=np.linalg.norm(Q-(a*w[:,:1]+b*w[:,1:2]+c_*w[:,2:]),axis=1); m=r<best-1e-7; best[m]=r[m]; at[m]=t[m]; W[m]=w[m]
     return T[at],W
+def unsliver(P,uv,T,flat=.998,rounds=6):
+    """On flat cloth the thinning leaves triangles with no height, whose corners lie in one row: over a belly they open as creases. The side two of them share is laid the other way, wherever that makes them rounder and the cloth stays as flat. P, uv: of every corner."""
+    T=T.copy()
+    def area(a,b,c): return np.cross(P[b]-P[a],P[c]-P[a])
+    def least(a,b,c):   # the smallest angle, as its cosine: less is rounder
+        e=[P[b]-P[a],P[c]-P[b],P[a]-P[c]]; l=[max(np.linalg.norm(v),1e-9) for v in e]; return max(-(e[i]@e[i-1])/(l[i]*l[i-1]) for i in range(3))
+    for _ in range(rounds):
+        E={}; done=0; used=set()
+        for t,f in enumerate(T):
+            for k in range(3): E.setdefault((min(f[k],f[(k+1)%3]),max(f[k],f[(k+1)%3])),[]).append((t,k))
+        for (a,b),w in E.items():
+            if len(w)!=2 or w[0][0] in used or w[1][0] in used: continue
+            (t,k),(q,j)=w; a,b,c,d=T[t][k],T[t][(k+1)%3],T[t][(k+2)%3],T[q][(j+2)%3]
+            if c==d or (min(c,d),max(c,d)) in E or T[q][j]!=b: continue
+            n1,n2,m1,m2=area(a,b,c),area(b,a,d),area(c,d,b),area(d,c,a); s=n1+n2; s=s/max(np.linalg.norm(s),1e-15); L=[np.linalg.norm(v) for v in(n1,n2,m1,m2)]
+            if min(L[2:])<1e-8 or m1@s<flat*L[2] or m2@s<flat*L[3] or n1@s<flat*L[0]-1e-9 or n2@s<flat*L[1]-1e-9: continue
+            u=lambda x,y,z:(uv[y]-uv[x])[0]*(uv[z]-uv[x])[1]-(uv[y]-uv[x])[1]*(uv[z]-uv[x])[0]
+            if u(c,d,b)*u(d,c,a)<=0 or u(c,d,b)*(u(a,b,c)+u(b,a,d))<=0: continue
+            if max(least(c,d,b),least(d,c,a))<max(least(a,b,c),least(b,a,d))-1e-4: T[t]=(c,d,b); T[q]=(d,c,a); used|={t,q}; done+=1
+        if not done: break
+    return T
 def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cotton',tiles=None,hem=.010,thick=.0012,shade=None,part=None,relief=None,meta=None,cover=True,occl=(),q=80,detail=.6,extra_parts=(),flat_from=None,save=True,cover2=None,follows=None,sleeve=None,bare=None,part_of=None,margin=.024,every=.045,dense=None,arms=.024):
     """V,F_: dropped cloth, fine. lab: pattern piece of each triangle. relief(P,uv,chart..) not used yet"""
     tiles=tiles or dict(cotton=.018,jersey=.022,knit=.05,denim=.020,wool=.022,satin=.02,crepe=.012,leather=.05,rubber=.04)[fabric]; t0=time.time(); up=up or {}; flats=[e for e in extra_parts if 'flat' in e]; src,uvm,tri,S,fl_=cut_charts(V if flat_from is None else flat_from,F_,lab,up,[e['flat'] for e in flats])
@@ -131,6 +152,7 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     use=np.unique(np.concatenate([low.ravel(),lo2.ravel()])); mp=np.full(len(src),-1); mp[use]=np.arange(len(use)); low,lo2=mp[low],mp[lo2]; cs=src[use]; cuv=uv[use]; cpt=pt[use]
     gsrc,gi=np.unique(cs,return_inverse=True); P=V[gsrc]
     if cover is not False and not (NEW and (meta or {}).get('slot')=='shoes'): P=clear_of_skin(who,P,gi[low],pin_rim=True,over=NEW and (meta or {}).get('slot')!='under' and ((meta or {}).get('slot') or True),rounds=14 if NEW else 7)
+    low,lo2=unsliver(P[gi],cuv,low),unsliver(P[gi],cuv,lo2)
     # pictures: the fine cloth against the thin mesh, piece by piece
     gn=normals(P,gi[low]); hi,hh=raster(uv,tri,np.c_[N3,X],size)
     A=np.c_[gn[gi],P[gi]]; lo_,lh=raster(cuv,low,A,size); ok=(hh>=0)&(lh>=0)

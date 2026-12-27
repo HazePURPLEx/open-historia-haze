@@ -208,12 +208,17 @@ class Person {
   }
   #fit(w, live = false) {
     if (w.hair) { const p = w.mesh.geometry.attributes.position, fall = this.#fall(w); w.tie.move(this.figure, w.data.pos, p.array); if (fall) for (let i = 0; i < fall.length; i++) p.array[i * 3 + 1] += fall[i]; if (this.whole) this.#seat().move(p.array); if (live && w.laid) for (let i = 0; i < w.laid.length; i++) p.array[i] += w.laid[i]; p.needsUpdate = true; if (live) this.#underHat(w); return; }
-    w.tie.move(this.figure, w.data.pos, w.pos); if (w.out) w.tie.ease(w.data.pos, w.pos, w.out, w.tri); if (!w.metal && /top|onepiece/.test(w.data.meta.slot) && !w.data.free) layDown(this.figure, w.tie, w.data, w.pos, w.tri); if (!w.metal && /top|onepiece|under/.test(w.data.meta.slot) && w.data.meta.sleeveless) strapsUp(this.figure, w.tie, w.data, w.pos); if (!w.metal && this.whole?.fit && this.who === "her" && w.data.meta.slot === "top") rollDown(this.whole.fit, w.pos); Tie.follow(w.data, w.pos, 3, w.data.pos); this.#patched(w, w.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor);
+    w.tie.move(this.figure, w.data.pos, w.pos); if (w.out) w.tie.ease(w.data.pos, w.pos, w.out, w.tri); if (w.out && !w.metal) this.#hang(w); if (!w.metal && /top|onepiece/.test(w.data.meta.slot) && !w.data.free) layDown(this.figure, w.tie, w.data, w.pos, w.tri); if (!w.metal && /top|onepiece|under/.test(w.data.meta.slot) && w.data.meta.sleeveless) strapsUp(this.figure, w.tie, w.data, w.pos); if (!w.metal && this.whole?.fit && this.who === "her" && w.data.meta.slot === "top") rollDown(this.whole.fit, w.pos); Tie.follow(w.data, w.pos, 3, w.data.pos); this.#patched(w, w.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor);
     if (w.lap && !live) w.lays = { pos: w.pos.slice(), nor: w.nor.slice(), J: this.figure.joints.slice() };   // (how it lies on a lap: worked out when somebody sits down in it)
   }
 
   /** Whether what is laid out over the lap is their top: one cut loose, that hangs over what they wear below, with nothing over it (a jacket keeps it in). */
   #lying(w = this.worn.top) { return Boolean(w && w === this.worn.top && w.data.meta.falls && !this.worn.bottom?.lap && !this.#tucks() && !(this.worn.over && !this.worn.over.through)); }
+  /** A skirt, and the skirt of a dress, hang on down from a belly or hips that have grown: see Tie.hang. */
+  #hang(w) {
+    const { slot, legs } = w.data.meta, { joints, meta } = this.figure.data, y = (n, c = 1) => joints[meta.bones.indexOf(n) * 6 + c]; if (!w.lap || legs || !/bottom|onepiece/.test(slot)) return;
+    Tie.hang(w.data.pos, w.pos, y("upperleg01.L", 2), y("upperleg01.L") + .16);
+  }
   /** Whether these are short trousers: they end above the knee. */
   #short(w) { if (!w || w !== this.worn.bottom || w.lap) return false; const D = w.data; if (D.ends === undefined) { D.ends = 9; for (let i = 1; i < D.pos.length; i += 3) D.ends = Math.min(D.ends, D.pos[i]); } const { joints, meta } = this.figure.data; return D.ends > joints[meta.bones.indexOf("lowerleg01.L") * 6 + 1] + .04; }
   /** A top lies on short trousers, and further forward on the bare legs below them: those are put to `on`. */
