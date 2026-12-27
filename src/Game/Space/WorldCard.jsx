@@ -12,8 +12,7 @@ import { landAt } from "../../runtime/space/age/lands.js";
 import { NOVA } from "../../runtime/space/age/nova.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { homesOn } from "../../runtime/space/age/settled.js";
-import { GOODS } from "../../runtime/space/age/spots.js";
-import { seenOn } from "../../runtime/space/age/starMap.js";
+import { goodKnown, seenOn } from "../../runtime/space/age/starMap.js";
 import { KINDS, starOf } from "../../runtime/space/age/stars.js";
 import { vaultOf } from "../../runtime/space/age/vault.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
@@ -26,8 +25,9 @@ import { Lines } from "./Lines.jsx";
 import { NovaCard } from "./NovaCard.jsx";
 import { FleetsFaster, Further, Trip } from "./OverviewCard.jsx";
 import { daySaid, kmSaid, moneySaid, spanSaid } from "./spaceView.js";
+import { GoodFor, NotKnown } from "./stars/GoodFor.jsx";
+import { SeeWay } from "./SeeWay.jsx";
 import { SendHere } from "./stars/SendHere.jsx";
-import { useRoad } from "./theirWay.js";
 import { VaultCard } from "./VaultCard.jsx";
 
 export function WorldCard({ at, ...more }) {
@@ -62,15 +62,17 @@ function SunWorld({ pick, ...shared }) {
   </>;
 }
 
-// A world round another star. What it is like, and so what each of its lands is good for, is told once a ship of his has been to its star.
+// A world round another star. What it looks like anybody can see. What it is good for the Star Map tells, or a ship of his that has been to its star;
+// what there is to find on it, and its lands, only the ship.
 function StarWorld(shared) {
-  const { place, world, when, said } = shared, { date } = when, it = placeAt(place), star = starOf(place), seen = Boolean(seenOn(world, star, date));
+  const { place, world, when, said, onTree } = shared, { date } = when, it = placeAt(place), star = starOf(place), seen = Boolean(seenOn(world, star, date));
   return <>
     <article>
-      {seen && <p className="oh-space-says">{it.says}</p>}<p>{it.about}</p>
-      {seen ? <><p className="oh-space-under">{it.finds.join(" ")}</p>
-        <div className="oh-space-line"><span>What it is</span><b>{KINDS[it.kind].name}</b></div>
-        <div className="oh-space-line"><span>Its ground is good for</span><b>{GOODS[it.good].name}</b></div></> : <p className="oh-space-under">A telescope shows how big it is. What it is like is known once a ship of yours has been here.</p>}
+      <p className="oh-space-says">{it.says}</p><p>{it.about}</p>
+      {seen && <p className="oh-space-under">{it.finds.join(" ")}</p>}
+      <div className="oh-space-line"><span>What it is</span><b>{KINDS[it.kind].name}</b></div>
+      {seen && <div className="oh-space-line"><span>Ships land</span><b>{it.lands}</b></div>}
+      {goodKnown(world, star, date) ? <GoodFor place={place} /> : <NotKnown one onTree={onTree} />}
     </article>
     <YoursHere {...shared} />
     <Lines world={world} date={date} at={place} />
@@ -86,8 +88,6 @@ function StarWorld(shared) {
 function Go({ place, world, player, when, said, go, map, onTree }) {
   const { date } = when, [kind, setKind] = useState("probe"), [home, setHome] = useState(false), [engine, setEngine] = useState(""), [name, setName] = useState(""), crew = kind === "crew", near = Boolean(PLACES[place].near);
   const ways = useMemo(() => waysTo(world, place, date, { people: crew }), [world, place, date, crew]), way = ways.find((one) => one.engine === engine) || ways[0], back = way ? homeOn(world, place, way.arrives, { people: crew }) : "", needs = needsFor(world, place, { people: crew }), price = crew ? priceOf.crew(world, place, 4, date) : priceOf.probe(world, place, { home }, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price, site = siteOf(world);
-  // (The road is worked out again for another engine while he is looking at it.)
-  const [looking, setLooking] = useState(false); useRoad(map, looking && !near && way ? roadFor(place, way) : null);
   return <article>
     <small>Go there</small>
     <div className="oh-space-jobs" data-two="" role="group" aria-label="Who goes"><button type="button" aria-pressed={!crew} onClick={() => setKind("probe")}><b>A craft with nobody aboard</b><span>It looks, and tells you what it finds.</span></button><button type="button" aria-pressed={crew} onClick={() => setKind("crew")}><b>Four people</b><span>There, and home again.</span></button></div>
@@ -100,10 +100,10 @@ function Go({ place, world, player, when, said, go, map, onTree }) {
         {(crew || home) && back && <div className="oh-space-line"><span>Home again on</span><b data-no-translate="">{daySaid(back)}</b></div>}
         {!near && <p className="oh-space-under">{ENGINES[way.engine].says}</p>}
         {!near && <FleetsFaster world={world} place={place} date={date} than={way.arrives} />}
-        {!near && <button type="button" className="oh-win-quiet" aria-pressed={looking} onClick={() => setLooking(!looking)}>{looking ? "Back to it" : "See the way there"}</button>}
+        {!near && <SeeWay map={map} plan={roadFor(place, way)} />}
         {!crew && <label className="oh-space-tick"><input type="checkbox" checked={home} onChange={(event) => setHome(event.target.checked)} /><span>Have it bring back what it finds</span></label>}
         <label className="oh-space-line"><span>Call it</span><input value={name} maxLength={40} placeholder={newName(world)} onChange={(event) => setName(event.target.value)} /></label>
-        <button type="button" className="oh-space-go" disabled={said.busy || poor || !site} onClick={() => void said.write((was) => withCraft(was, player, { kind, to: place, engine: way.engine, home, people: 4, name }, when), () => { setName(""); setLooking(false); })}>{way.now ? "Launch today" : "Book it"}, {moneySaid(price)}</button>
+        <button type="button" className="oh-space-go" disabled={said.busy || poor || !site} onClick={() => void said.write((was) => withCraft(was, player, { kind, to: place, engine: way.engine, home, people: 4, name }, when), () => setName(""))}>{way.now ? "Launch today" : "Book it"}, {moneySaid(price)}</button>
         {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}
         <NeedsSite world={world} go={go} />
         {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
