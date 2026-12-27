@@ -34,7 +34,7 @@ All here, without a graphics card, before and after on the same machine.
 
 On a PC with a graphics card, expect something nearer the lower rows: about a third off the wait, and stops about half as long.
 
-**The same looks:** nine people (six women, three men) drawn by the old and the new version, two pictures each: identical to the pixel, once both had been posed a second time (because of the knees). The shapes are the same too, but for two bone weights of 225,868 on two of the heads, off by 1 in 255.
+**The same looks:** nine people (six women with Meshy heads, three men with our own face) drawn by the old and the new version, two pictures each: identical to the pixel, once both had been posed a second time (because of the knees). The shapes are the same too, but for two bone weights of 225,868 on two of the heads, off by 1 in 255.
 
 ## The soak test
 `node tools/scene-maker-speed/soak.mjs` (about a minute and a half; it needs Playwright). 24 people one after another, always the same ones, with undo and redo, saving, and two scenes in the old form opened in between. It ends with 1 if memory, pictures or shapes grow after the tenth, if something undone, saved or opened isn't what it was, or if the page reports an error. The new version passes. The old one fails, on memory and on pictures. Give it another folder to test another copy of the game.
