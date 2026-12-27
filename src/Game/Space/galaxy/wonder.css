@@ -1,0 +1,6 @@
+/*! Open Historia — a wonder on a page. AGPL-3.0-or-later. */
+.oh-wonder { margin: 4px 0 10px; }
+.oh-wonder-picture { aspect-ratio: 16 / 9; background: #07090c; border-radius: 10px; display: block; margin: 0 0 8px; width: 100%; }
+.oh-wonder b { color: #f0cd8b; display: block; font-size: 16px; line-height: 1.25; margin: 0 0 4px; }
+.oh-wonder p { margin: 0 0 6px; }
+.oh-wonder strong { color: #f0cd8b; font-weight: 600; }

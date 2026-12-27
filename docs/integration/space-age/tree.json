@@ -682,7 +682,7 @@
    "The Far Door",
    "Seed Ships"
   ],
-  "gives": "Doors that open doors. A door to any region costs you half of what it did.",
+  "gives": "Doors that open doors. A door to any region costs you half of what it did, and one long enough can be built to another galaxy.",
   "moves": "galaxy"
  }
 ]

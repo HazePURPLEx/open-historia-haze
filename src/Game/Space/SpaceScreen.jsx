@@ -19,7 +19,8 @@ import { OverviewCard } from "./OverviewCard.jsx";
 import { PlaceCard } from "./PlaceCard.jsx";
 import { mapNeeds } from "../../runtime/space/age/starMap.js";
 import { isFar, starNamed } from "../../runtime/space/age/stars.js";
-import { REGIONS } from "../../runtime/space/age/galaxy.js";
+import { galaxyOfRegion, regionNamed } from "../../runtime/space/age/galaxies.js";
+import { showGalaxy } from "./galaxy/which.js";
 import { goToGalaxy, useFlatMap } from "../PoliticalMap/store.js";
 import { CountriesCard, CountriesPage } from "./CountriesPage.jsx";
 import { asksOf } from "../../runtime/space/age/programmes.js";
@@ -84,7 +85,7 @@ function Planets({ game, onClose, at, setAt, onColony, onWorld }) {
   const unread = useUnseenEventIds().size > 0;
   useEffect(() => { ensureScreenStyles(); }, []);
   // Out of a star of the galaxy's regions, and out of the map of the near ones, is the galaxy: a map mode, so this makes way for it.
-  const { galaxyOpen } = useFlatMap(), toGalaxy = useCallback(() => { if (galaxyOpen) { goToGalaxy(); onClose(); } else setAt({ place: "stars", pick: "" }); }, [galaxyOpen, onClose, setAt]);
+  const { galaxyOpen } = useFlatMap(), toGalaxy = useCallback(() => { if (galaxyOpen) { if (isFar(at.pick)) showGalaxy(galaxyOfRegion(starNamed(at.pick).region).index); goToGalaxy(); onClose(); } else setAt({ place: "stars", pick: "" }); }, [galaxyOpen, onClose, setAt, at.pick]);
   const back = useCallback(() => { if (plan) setPlan(null); else if (at.tree && at.tech) setAt((was) => ({ ...was, tech: "" })); else if (at.others && at.land) setAt((was) => ({ ...was, land: "" })); else if (at.place === "stars" && isFar(at.pick)) toGalaxy(); else if (at.place === "stars" && at.pick) setAt({ place: "stars", pick: "" }); else if (at.place === "fleets" && at.look) setAt({ place: "fleets", pick: "" }); else if (at.tree || at.others || at.place || at.pick) setAt({ place: "", pick: "" }); else onClose(); }, [plan, at, setAt, onClose, toGalaxy]);
   useEscape(back);
   const latest = useRef(null);
@@ -152,7 +153,7 @@ function Planets({ game, onClose, at, setAt, onColony, onWorld }) {
     {at.others && <CountriesPage world={world} date={date} pick={at.land || ""} onPick={onOthers} />}
     <header>
       <h2>{at.place || at.tree || at.others ? <button type="button" onClick={back} aria-label="Back">‹</button> : null}{at.tree ? "Space research" : at.others ? "The countries in space" : at.place === "orbit" ? "Earth" : at.place === "stars" && starNamed(at.pick) ? starNamed(at.pick).name : at.place ? titleOf(at.place) : "Space"}</h2>
-      <p data-no-translate="">{daySaid(date)}</p>{at.place === "stars" && isFar(at.pick) && <p>{REGIONS[starNamed(at.pick).region - 1].name}</p>}{at.place === "stars" && !at.pick && <p>Forty real ones, where they really are. Gold is yours.</p>}
+      <p data-no-translate="">{daySaid(date)}</p>{at.place === "stars" && isFar(at.pick) && <p>{regionNamed(starNamed(at.pick).region).name}</p>}{at.place === "stars" && !at.pick && <p>Forty real ones, where they really are. Gold is yours.</p>}
     </header>
     <button type="button" className="ohc-close oh-win-close" aria-label="Close" onClick={onClose}>✕</button>
     {!at.tree && !at.others && <nav aria-label="Where to look"><button type="button" className="oh-space-research" onClick={() => onTree()}>Research</button><button type="button" onClick={() => onOthers()}>Countries{asks > 0 && <i>{asks}</i>}</button>{at.place === "stars" ? <><button type="button" onClick={() => go("")}>The planets</button>{galaxyOpen && <button type="button" onClick={toGalaxy}>The galaxy</button>}</> : PLACE_KEYS.map((key) => <button type="button" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{key === "orbit" ? "Earth" : placeName(key).replace(/^The (?=Moon)/, "")}</button>)}{knowsNova(world, date) && <button type="button" onClick={() => onWorld(NOVA)}>{placeName(NOVA)}</button>}{Object.entries(PAGES).filter(([key]) => at.place === key || (key === "stars" ? !mapNeeds(world, date) : hasFleets(world, date))).map(([key, name]) => <button type="button" className="oh-space-page" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{name}</button>)}</nav>}

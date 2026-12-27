@@ -73,7 +73,7 @@ export const TREE = Object.freeze([
   tech("Stars", 8, "First Wormhole", ["Fast Talk", "Sun Swarm"], "A hole the size of a coin between two worlds of yours: news and goods go through at once.", "trips"),
   tech("Stars", 9, "Star Gates", ["First Wormhole", "World Factories", "Warp Two"], "A ring at each end, and whole fleets step through. A ship has to carry the second ring there first.", "gates", true),
   tech("Stars", 10, "The Far Door", ["Star Gates", "Warp Three", "Star Harvest"], "A wormhole to any star in the galaxy, with nothing at the other end. Open a door to any region.", "gates", true),
-  tech("Stars", 10, "A Thousand Doors", ["The Far Door", "Seed Ships"], "Doors that open doors. A door to any region costs you half of what it did.", "galaxy", true),
+  tech("Stars", 10, "A Thousand Doors", ["The Far Door", "Seed Ships"], "Doors that open doors. A door to any region costs you half of what it did, and one long enough can be built to another galaxy.", "galaxy", true),
 ]);
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const BY_NAME = new Map(TREE.map((one) => [fold(one.name), one]));

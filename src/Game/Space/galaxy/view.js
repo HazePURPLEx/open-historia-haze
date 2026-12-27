@@ -3,15 +3,17 @@
 // Its light (the haze of the arms, the dust in them, the glow of the middle) is worked out once on the graphics card and kept as one picture; over it lie
 // the stars as points, and further in finer ones come up, thick where the picture is bright, so there is always something nearer to see.
 // His regions lie over it in gold, brighter as they fill, with the lights of their worlds coming on one by one (`show`).
-// Drawn again only while something moves: left alone it costs nothing.
+// Drawn again only while something moves: left alone it costs nothing. Any galaxy of runtime/space/age/galaxies.js is drawn so, by its own arms and light (`of`).
 import * as THREE from "three";
-import { ARMS, EDGE, KPC, REGION_COUNT, REGION_CORNERS, REGIONS, SUN, regionAt, starsOf } from "../../../runtime/space/age/galaxyShape.js";
+import { MILKY } from "../../../runtime/space/age/galaxies.js";
+import { KPC, REGION_CORNERS } from "../../../runtime/space/age/galaxyShape.js";
 
-const HALF = 17 * KPC, SLANT = 44 * Math.PI / 180, LENS = 32, NEAREST = 2600, STARS = 130000, LIGHTS = 70, GRAIN = 900, DEEP = 0x05070a, GOLD = 0xd6a54b;
+const SLANT = 44 * Math.PI / 180, LENS = 32, NEAREST = 2600, STARS = 130000, LIGHTS = 70, GRAIN = 900, DEEP = 0x05070a, GOLD = 0xd6a54b;
 const RAD = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // The light of it, in kiloparsecs from the middle. (Colours on a map of the sky, worked out for each point of it: no surface of the game's is shaded so.)
-const LIGHT = `
+const num = (value) => Number(value).toFixed(4);
+const lightOf = ({ arms: ARMS, light: { half, fade, disc, mid, warm, blue = 1, ring = null } }) => `
 precision highp float; varying vec2 spot;
 uniform vec4 bend[${ARMS.length}]; uniform vec4 reach[${ARMS.length}]; uniform vec3 look[${ARMS.length}];
 float dice(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -19,7 +21,7 @@ float wave(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
 float cloud(vec2 p) { float v = 0., a = .5; for (int i = 0; i < 6; i++) { v += a * wave(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return v; }
 float wound(float from, float to, float t) { return exp(-(to - from) * t); }
 void main() {
-  vec2 p = spot * 17.; float r0 = length(p);
+  vec2 p = spot * ${num(half)}; float r0 = length(p);
   vec2 q = p + (vec2(cloud(p * .55 + 3.), cloud(p * .55 + 19.)) - .5) * (.35 + .11 * r0); float r = length(q), round = atan(-q.x, -q.y);
   float light = 0., dust = 0., fresh = 0.;
   for (int a = 0; a < ${ARMS.length}; a++) for (int k = -1; k <= 1; k++) {
@@ -28,12 +30,13 @@ void main() {
     float ends = smoothstep(reach[a].z, reach[a].z + .8, b) * smoothstep(reach[a].w, reach[a].w - .9, b) * (.55 + .9 * cloud(vec2(b * 2.6 + float(a) * 9., at * .6))), off = (r - at) / wide, in_ = (r - at + wide * .95) / (wide * .5);
     light += look[a].y * ends * exp(-.5 * off * off); fresh += look[a].y * ends * exp(-2.2 * off * off); dust += look[a].y * ends * exp(-.5 * in_ * in_) * smoothstep(.34, .62, cloud(p * .9 + float(a) * 5.));
   }
-  float fade = smoothstep(16.3, 10.5, r0), thick = cloud(p * 1.5), fine = cloud(p * 4.5 + 11.), knots = smoothstep(.64, .8, cloud(p * 2.7 + 40.));
-  vec2 bar = mat2(.8660, -.5, .5, .8660) * p; float mid = exp(-pow(bar.x * bar.x / 1.15 + bar.y * bar.y / 7.5, .62) * 1.5), heart = exp(-r0 * 1.7);
-  float disc = exp(-r0 / 4.1) * fade;
-  vec3 c = vec3(1., .80, .55) * (mid * .72 + heart * .75) + vec3(.80, .74, .70) * disc * (.32 + .3 * thick) + vec3(.40, .60, 1.) * light * fade * (.05 + .85 * thick * thick * (.45 + fine) + .10 * fine);
+  float fade = smoothstep(${num(fade[0])}, ${num(fade[1])}, r0), thick = cloud(p * 1.5), fine = cloud(p * 4.5 + 11.), knots = smoothstep(.64, .8, cloud(p * 2.7 + 40.));
+  vec2 bar = mat2(.8660, -.5, .5, .8660) * p; float mid = exp(-pow(bar.x * bar.x / ${num(mid[0])} + bar.y * bar.y / ${num(mid[1])}, .62) * 1.5), heart = exp(-r0 * 1.7);
+  float disc = exp(-r0 / ${num(disc)}) * fade;
+  vec3 c = vec3(1., .80, .55) * (mid * .72 + heart * .75) * ${num(warm)} + vec3(.80, .74, .70) * disc * (.32 + .3 * thick) + vec3(.40, .60, 1.) * ${num(blue)} * light * fade * (.05 + .85 * thick * thick * (.45 + fine) + .10 * fine);
   c += vec3(.95, .34, .36) * knots * fresh * fade * .55 * smoothstep(2.6, 4.5, r0);
-  float web = smoothstep(.50, .60, cloud(p * 1.9 + 70. + fine * .8)) * light; float lane = clamp(web * .38 + dust * 1.05 * smoothstep(.30, .62, thick * .65 + fine * .5) + .30 * smoothstep(.55, .75, fine) * smoothstep(9., 3., r0), 0., 1.) * smoothstep(1.2, 3., r0) * fade;
+${ring ? `  float fire = exp(-pow((r - ${num(ring[0])}) / ${num(ring[1])}, 2.)); c += vec3(1., .50, .30) * fire * ${num(ring[2])} * (.04 + thick * thick * (.35 + fine)) + vec3(1., .30, .34) * fire * knots * .5;
+` : ""}  float web = smoothstep(.50, .60, cloud(p * 1.9 + 70. + fine * .8)) * light; float lane = clamp(web * .38 + dust * 1.05 * smoothstep(.30, .62, thick * .65 + fine * .5) + .30 * smoothstep(.55, .75, fine) * smoothstep(9., 3., r0), 0., 1.) * smoothstep(1.2, 3., r0) * fade;
   c *= 1. - lane * vec3(.62, .74, .84); c = 1. - exp(-c * 1.35);
   float stars = clamp(mid + heart + disc * .7 + light * fade * .75, 0., 1.) * (1. - lane * .7);
   gl_FragColor = vec4(sqrt(c), stars);
@@ -50,7 +53,8 @@ void main() {
 const FLAT = "varying vec2 spot; void main() { spot = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }";
 const DOT = "varying vec3 tint; varying float seen; void main() { float d = length(gl_PointCoord - .5) * 2.; float a = smoothstep(1., .15, d); if (a * seen < .004) discard; gl_FragColor = vec4(tint * a * seen, 1.); }";
 
-export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}, onPick = () => {}, onPace = () => {}, onSun = () => {}, still = () => false } = {}) => {
+export const createGalaxyView = (canvas, { of = MILKY, onLook = () => {}, onHover = () => {}, onPick = () => {}, onPace = () => {}, onSun = () => {}, still = () => false } = {}) => {
+  const { arms: ARMS, edge: EDGE, home: SUN, regions: REGIONS, regionAt, starsOf } = of, HALF = of.light.half * KPC, REGION_COUNT = REGIONS.length, FIRST = REGIONS[0].n;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setClearColor(DEEP, 1); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;   // (its colours are written as they are to be seen)
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(LENS, 1, 100, 1e6), own = [], keep = (one) => { own.push(one); return one; };
@@ -65,7 +69,7 @@ export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}
   const sheet = keep(new THREE.PlaneGeometry(2, 2));
   const bake = () => {
     const from = (d) => d * RAD, tan = (d) => Math.tan(d * RAD);
-    const paint = new THREE.ShaderMaterial({ vertexShader: "varying vec2 spot; void main() { spot = uv * 2. - 1.; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: LIGHT, depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: {
+    const paint = new THREE.ShaderMaterial({ vertexShader: "varying vec2 spot; void main() { spot = uv * 2. - 1.; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: lightOf(of), depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: {
       bend: { value: ARMS.map((a) => new THREE.Vector4(from(a.at), a.r, tan(a.before), tan(a.after))) }, reach: { value: ARMS.map((a) => new THREE.Vector4(from(a.seen[0]), from(a.seen[1]), from(a.from), from(a.to))) }, look: { value: ARMS.map((a) => new THREE.Vector3(tan(a.on), a.bright, a.wide)) } } });
     const mesh = new THREE.Mesh(sheet, paint), stage = new THREE.Scene(); mesh.frustumCulled = false; stage.add(mesh); renderer.setRenderTarget(picture); renderer.render(stage, camera); renderer.setRenderTarget(null); paint.dispose();
   };
@@ -106,7 +110,7 @@ export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}
     const points = Object.assign(new THREE.Points(g, m), { renderOrder: 2, frustumCulled: false }); scene.add(points); return { m, points, wide };
   });
 
-  // The 480, as thin lines; the one under the pointer and the one he has pressed.
+  // Its regions, as thin lines; the one under the pointer and the one he has pressed.
   const lines = (() => {
     const seen = new Set(), at = []; for (const { x, y } of REGIONS) REGION_CORNERS.forEach((a, n) => { const b = REGION_CORNERS[(n + 1) % 6], ends = [[x + a.x, y + a.y], [x + b.x, y + b.y]], key = ends.map(([u, v]) => `${Math.round(u)}:${Math.round(v)}`).sort().join("|"); if (seen.has(key)) return; seen.add(key); at.push(ends[0][0], ends[0][1], 0, ends[1][0], ends[1][1], 0); });
     const g = keep(new THREE.BufferGeometry()); g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3)); const m = keep(new THREE.LineBasicMaterial({ color: 0xaeb9c6, transparent: true, opacity: .13, depthTest: false, depthWrite: false })); scene.add(Object.assign(new THREE.LineSegments(g, m), { renderOrder: 3, frustumCulled: false })); return m;
@@ -134,7 +138,7 @@ export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}
       fragmentShader: "uniform float near; varying float edge, much; void main() { if (much <= 0.) discard; float px = fwidth(edge), rim = 1. - smoothstep(.8, 1.7, (1. - edge) / px); float a = mix((.13 + .37 * much) * (1. - .72 * near), .5 + .4 * much, rim); gl_FragColor = vec4(mix(vec3(.66, .47, .18), vec3(.93, .74, .38), max(much * .7, rim * .6)), a); }" }));
     const dots = keep(new THREE.ShaderMaterial({ ...glow, uniforms: { ratio: { value: 1 }, near }, fragmentShader: DOT, vertexShader: "attribute float when, full; uniform float ratio, near; varying vec3 tint; varying float seen; void main() { tint = vec3(1., .84, .52); seen = full > 0. && when <= full ? .5 + .5 * near : 0.; gl_PointSize = (1.5 + 2.6 * near) * ratio; gl_Position = seen > 0. ? projectionMatrix * modelViewMatrix * vec4(position, 1.) : vec4(2., 2., 2., 1.); }" }));
     const mesh = Object.assign(new THREE.Mesh(ground, cover), { renderOrder: 2.5, frustumCulled: false, visible: false }), sparks = Object.assign(new THREE.Points(points, dots), { renderOrder: 2.6, frustumCulled: false, visible: false }); scene.add(mesh, sparks);
-    return { dots, near, set: (rows) => { const all = ground.attributes.full, each = points.attributes.full; all.array.fill(0); each.array.fill(0); for (const { n, share } of rows) { const much = Math.max(.02, share); all.array.fill(much, (n - 1) * 18, n * 18); each.array.fill(much, (n - 1) * LIGHTS, n * LIGHTS); } all.needsUpdate = true; each.needsUpdate = true; mesh.visible = rows.length > 0; sparks.visible = rows.length > 0; } };
+    return { dots, near, set: (rows) => { const all = ground.attributes.full, each = points.attributes.full; all.array.fill(0); each.array.fill(0); for (const { n, share } of rows) { const much = Math.max(.02, share); const at = n - FIRST; all.array.fill(much, at * 18, (at + 1) * 18); each.array.fill(much, at * LIGHTS, (at + 1) * LIGHTS); } all.needsUpdate = true; each.needsUpdate = true; mesh.visible = rows.length > 0; sparks.visible = rows.length > 0; } };
   })();
 
   // --- Looking -------------------------------------------------------------------------------------------------------------------------
@@ -204,6 +208,7 @@ export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}
     // His regions: [{ n, share }].
     show: (rows) => { gold.set(rows); ask(); }, again: ask,
     choose: (region) => { chosen = region; mark(pressed, chosen); mark(edge, chosen); ask(); },
+    // (What `toSun` goes to is whatever its map is laid out round.)
     // What lies over it at the sides (the Advisor, a card): the middle of the galaxy keeps to the middle of what is left.
     room: (next) => { if (next.left === pad.left && next.right === pad.right) return; const all = aim.far >= whole() * .999; pad = next; if (all) aim.far = whole(); ask(); },
     wheel, where: () => ({ ...now }), screenOf: (x, y, z) => { stand(now); return screenOf(x, y, z); },

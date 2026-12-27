@@ -9,6 +9,10 @@ import { knows } from "../../../runtime/space/program.js";
 import { coloniesOf } from "../../../runtime/space/age/colony.js";
 import { fleetAt, fleetsOf, ORDERS, settlersEach, shipsSaid, SHIPS, withOrder } from "../../../runtime/space/age/fleets.js";
 import { barsOf, BARS, canGreen, stageOfWorld } from "../../../runtime/space/age/green.js";
+import { galaxyOfRegion, reachedGalaxy } from "../../../runtime/space/age/galaxies.js";
+import { wonderFound } from "../../../runtime/space/age/gifts.js";
+import { wonderAt } from "../../../runtime/space/age/wonders.js";
+import { ageOf } from "../../../runtime/space/age/record.js";
 import { placeOf, roadOn } from "../../../runtime/space/age/roads.js";
 import { GOODS } from "../../../runtime/space/age/spots.js";
 import { gateFleets, gateOpen, gatePrice, hisStar, hisStars, seenOn, withGate } from "../../../runtime/space/age/starMap.js";
@@ -19,6 +23,7 @@ import { YouThere } from "../Him.jsx";
 import { daySaid, fleetLine, moneySaid, spanSaid } from "../spaceView.js";
 import { farSaid as far } from "./chart.js";
 import { createChart } from "./chartView.js";
+import { Wonder } from "../galaxy/Wonder.jsx";
 import { worldBall } from "./worldBall.js";
 import "./stars.css";
 
@@ -68,7 +73,7 @@ function AllStars({ world, when, go, onTree, onWorld, at }) {
     {flying.length > 0 && <article><small>On the way</small>{flying.map((one) => <button type="button" className="oh-space-trip" key={one.id} aria-pressed={at.fleet === one.id} onClick={() => go("stars", "", { fleet: at.fleet === one.id ? "" : one.id })}><span data-no-translate="">{one.name}</span><em>{one.says}</em><i aria-hidden="true"><b style={{ width: `${Math.round(one.part * 100)}%` }} /></i></button>)}{at.fleet && flying.some((one) => one.id === at.fleet) && <button type="button" className="oh-win-quiet" onClick={() => go("fleets", at.fleet)}>Its orders and ships</button>}</article>}
     {his[NOVA_STAR.key] && <article><small>The way only you know</small><button type="button" className="oh-win-row" onClick={() => onWorld(NOVA)}><span>{NOVA_WORLD.name}</span><em>{far(NOVA_STAR.key)}</em></button></article>}
     {mine.length > 0 && <article><small>Where you have been</small>{mine.map(row)}</article>}
-    {further.length > 0 && <article><small>Further out in the galaxy</small>{further.slice(0, 12).map((key) => row(starNamed(key)))}</article>}
+    {further.length > 0 && <article><small>Further out</small>{further.slice(0, 12).map((key) => row(starNamed(key)))}</article>}
     <article><small>{mine.length ? "The others" : "The nearest first"}</small>{(all ? rest : rest.slice(0, 8)).map(row)}{rest.length > 8 && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${rest.length}`}</button>}</article>
     <article><button type="button" className="oh-win-row" onClick={() => go("stars", "sun")}><span>The Sun</span><em>{gateOpen(world, "sun", date) ? "Its gate is open" : "Home"}</em></button></article>
   </>;
@@ -79,16 +84,17 @@ function SunCard({ world, player, when, said, go, onTree }) {
 }
 
 function StarCard({ star, at, world, player, when, said, go, onTree, onColony, onWorld }) {
-  const { date } = when, one = starNamed(star), worlds = worldsRound(star), seen = seenOn(world, star, date), his = hisStar(world, star, date), road = roadOn(world, "earth", worlds[0].key, date), open = at.world || "";
+  const { date } = when, one = starNamed(star), worlds = worldsRound(star), seen = seenOn(world, star, date), his = hisStar(world, star, date), road = roadOn(world, "earth", worlds[0].key, date), open = at.world || "", there = isFar(star) ? galaxyOfRegion(one.region) : null, shut = Boolean(there) && !reachedGalaxy(ageOf(world), there), wonder = there && wonderAt(star), found = Boolean(wonder) && wonderFound(world, star);
   return <>
     <article>
       <p className="oh-space-says">{capital(one.kind)}, {far(star)} away.</p>
       {one.wonder && <p>{one.wonder}</p>}
       {one.wonder && <p className="oh-space-under">There is only one like it{seen ? ": all your space research goes a tenth faster since you came." : ". Get a ship there, and all your space research goes a tenth faster."}</p>}
-      <div className="oh-space-line"><span>From the Earth</span><b>{road ? roadSaid(road, date) === "One step" ? gateOpen(world, star, date) && gateOpen(world, "sun", date) ? "One step, by the gate" : "One step, by The Far Door" : `${roadSaid(road, date)} by ${AGE_ENGINES[road.engine]?.label || "ship"}` : "Out of reach"}</b></div>
-      {!road && <button type="button" className="oh-win-quiet" onClick={() => onTree("Antimatter Engine")}>You need an engine that can leave for a star</button>}
+      <div className="oh-space-line"><span>From the Earth</span><b>{road ? roadSaid(road, date) === "One step" ? gateOpen(world, star, date) && gateOpen(world, "sun", date) ? "One step, by the gate" : there?.index ? "One step, by the long door" : "One step, by The Far Door" : `${roadSaid(road, date)} by ${AGE_ENGINES[road.engine]?.label || "ship"}` : "Out of reach"}</b></div>
+      {shut ? <p className="oh-space-under">It is in {there.said}. The long door there has to open first.</p> : !road && <button type="button" className="oh-win-quiet" onClick={() => onTree("Antimatter Engine")}>You need an engine that can leave for a star</button>}
       {seen && <div className="oh-space-line"><span>Your first ship came</span><b data-no-translate="">{daySaid(seen)}</b></div>}
     </article>
+    {wonder && (found ? <article><small>A wonder</small><Wonder one={wonder} named /></article> : <article><small>Something is here</small><p>It shows on every telescope, and nobody can say what it is. {shut ? "Whoever gets here first will see." : "The first ship of yours to come finds out at once, and so do your people when they fill the region."}</p></article>)}
     {his.fleets.length > 0 && <article><small>Your fleets here</small>{his.fleets.map((fleet) => <button type="button" className="oh-win-row" key={fleet.id} onClick={() => go("fleets", fleet.id)}><span data-no-translate="">{fleet.name}</span><em>{shipsSaid(fleet.ships)}</em></button>)}</article>}
     <article>
       <small>{worlds.length === 1 ? "Its world" : `Its ${worlds.length} worlds`}</small>

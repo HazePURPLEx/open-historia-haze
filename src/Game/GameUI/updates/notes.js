@@ -194,8 +194,8 @@ const NEW_UPDATES = [
         sections: [
           { heading: "A map beside Political", icon: "map", items: ["It opens with your first colony round another star. Press Galaxy, and drag and zoom as on any map.", "Choose there whether the game opens on the Earth or on the galaxy. You can go back any day."] },
           { heading: "Point the way", icon: "flag", items: ["Open the next region from a colony of yours there, or by a door. Each costs more than the one before.", "With Seed Ships they go on to the next by themselves: everywhere, towards the centre, or to any region you press.", "Put somebody you know in charge of a region, and it brings in more."] },
-          { heading: "Great places", icon: "star", items: ["Five of them, each with a prize for getting there: the Crab, the Eagle, Carina, the Perseus Arm, and the black hole in the middle."] },
-          { heading: "Any star you like", icon: "eye", items: ["Zoom into a region to see its stars, and press one for its worlds. Send an Ark to any of them, down to building one city yourself.", "With The Far Door, open a door to any region and people go through the same day."] },
+          { heading: "Places worth the trip", icon: "star", items: ["Five great places, each with a prize for getting there: the Crab, the Eagle, Carina, the Perseus Arm, and the black hole in the middle.", "Every region has three to six wonders of its own, each with its picture. A ship of yours finds one at once, and each does you a little good for ever: faster ships, better soldiers, visitors who pay."] },
+          { heading: "Any star you like", icon: "eye", items: ["Zoom into a region to see its stars, and press one for its worlds. Send an Ark to any of them, down to building one city yourself.", "With The Far Door, open a door to any region and people go through the same day.", "With A Thousand Doors, build a door to Andromeda: another galaxy, with a map of its own, twice the regions, and harder to fill."] },
         ],
         button: "Take all of it",
       },
