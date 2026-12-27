@@ -206,7 +206,7 @@ const NEW_UPDATES = [
         "Eighteen more for a woman. Astrid, Clara, Daria, Emma, Freya, Sienna and Vera are white, and so are Rowan, with ginger brows and freckles, and Vivian, in her fifties.",
         "Mina, Mali and Naomi are East or South-East Asian, Anika and Leila South Asian, Dalia Middle Eastern, Elena Latina, and Imani and Estelle Black. Naomi and Estelle are about 50.",
         "All of them have a shaved head and wear every hairstyle.",
-        "Surprise me now makes a new woman from one of the whole heads, with other hair, skin and eyes. Press it again for another.",
+        "Mix their features: under Whose head, choose whose eyes, nose, mouth and jaw a woman's whole head gets. All her own again takes it back.",
       ],
     }],
   },

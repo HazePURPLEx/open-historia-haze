@@ -10,7 +10,7 @@ import { glasses, earrings } from "./extras.js"; import { tuckedAway, gathered, 
 import { createPress, pressOn } from "../move/press.js";
 import { aside, throughNeck } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { above, easeOut, endAt, hidden, inside, intoBoot, laidWith, movesWith, pairUp, rims } from "./layers.js";
 import { unpackSculpt } from "./sculpt.js"; import { Clay, patchOf } from "./clay.js";
-import { layMix, onPillow } from "./pillow.js"; import { WHOLE_HEADS, soundHead, openHead, fitHead, underHead, headGeometry, headMaterial, paintHead, seat } from "./heads.js";
+import { layMix, onPillow } from "./pillow.js"; import { WHOLE_HEADS, soundHead, openHead, headFrom, fitHead, underHead, headGeometry, headMaterial, paintHead, seat } from "./heads.js"; import { Mixer, mixName, mixOf } from "./mixed.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
 import { FAMILIES, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOURS, LID_COLOURS, WARDROBE, DEFAULT_LOOK, FACE_KEYS, BEAUTY, SCARS, spotOf } from "./names.js";
 import { drawnIn, facing, handsOf, placed } from "./hands.js";
@@ -146,7 +146,7 @@ class Person {
     const [, y, z] = f.mouth.lips, s = (f.eyes.left[1] - y) / .0625; this.throat.position.set(0, y - .005 * s, z - .038 * s); this.throat.scale.set(.028 * s, .021 * s, .020 * s); }
   /** One of his own heads (look.head, heads.js) in the place of ours, hair and all; null: ours again. The body takes its skin. */
   #ownHead(key, got) {
-    const was = this.whole; if ((was?.key ?? "") === (got ? key : "")) return false; if (was) { this.whole = null; this.meshes.splice(this.meshes.indexOf(was.mesh), 1); this.root.remove(was.mesh); was.mesh.geometry.dispose(); was.mesh.material.dispose(); if (!got) this.meshes.unshift(this.head); }
+    const was = this.whole; if ((was?.key ?? "") === (got ? key : "") && (was?.got ?? null) === got) return false; if (was) { this.whole = null; this.meshes.splice(this.meshes.indexOf(was.mesh), 1); this.root.remove(was.mesh); was.mesh.geometry.dispose(); was.mesh.material.dispose(); if (!got) this.meshes.unshift(this.head); }
     if (got) { const mesh = this.#add(headGeometry(got), headMaterial(got), null); mesh.customDepthMaterial = this.lib.shadow.depth; mesh.customDistanceMaterial = this.lib.shadow.dist; mesh.renderOrder = 5; this.whole = { key, got, mesh }; for (const h of [this.worn.hair]) if (h) h.lies = null; if (!was) this.meshes.splice(this.meshes.indexOf(this.head), 1); }   // (what is not drawn is nothing a hand could come to lie on either)
     const own = !got; this.head.visible = own; this.lashes.visible = own; this.eyeL.visible = this.eyeR.visible = own; this.turning = true; this.setShape(this.shape); this.turning = false; this.setFace({}); return true;   // (the hair is laid once, when all of them is on: setLook)
   }
@@ -298,7 +298,7 @@ class Person {
   /** The files of a look that aren't here yet, as a promise of all of them (one that can't be had counts as here); null when there is nothing to wait for. */
   coming(look) {
     const d = DEFAULT_LOOK[this.who], late = Object.values(this.#wants({ hair: look?.hair === "long" ? "wavy" : look?.hair ?? d.hair, wear: { ...d.wear, ...look?.wear } })).filter((key) => key && key !== "none" && !this.lib.here.has(`${this.who}.${key}`));
-    const own = soundHead(this.who, look?.head), head = own && !this.lib.here.has(`${own}.head`) ? [this.lib.head(own).catch(() => null)] : [];
+    const own = soundHead(this.who, look?.head), mix = look?.heads?.[own]?.mix, head = own && !this.lib.hasHead(own, mix) ? [this.lib.head(own, mix).catch(() => null)] : [];
     return late.length || head.length ? Promise.all(head.concat(late.map((key) => this.lib.garment(this.who, key).then(async (g) => { const wait = !g.tie && breath(); if (wait) { await wait; if (!this.gone) this.#tied(g, key); } }).catch(() => null)))) : null;   // (and fitted, or the face would be there before the clothes)
   }
   /** Changes clothes, hair and colours. The new things show when their files are in; the promise says when all of it is, long hair laid and all, or with `early` when they have the new things on. `whole`: it is somebody else, so nothing of the last one stays, not even their hair till the new is laid. */
@@ -308,7 +308,7 @@ class Person {
     { const s = typeof L.sculpt === "string" ? L.sculpt : ""; const face = typeof L.face === "string" ? L.face : ""; if (s !== (this.sculpted ?? "") || face !== (this.figure.face ?? "")) { this.sculpted = s; const f = this.figure; f.face = face; f.sculpt = s ? unpackSculpt(s, f.n, f.n + (this.patch?.pts.length || 0)) : null; this.setShape(this.shape, true); } }   // (the face they start from, and what was shaped by hand)
     if (!this.whole) this.skin.userData.u.tone.value.set(hexOf(SKINS, L.skin, d.skin)); this.skin.userData.u.hairTone.value.set(hexOf(HAIR_COLOURS, L.hairColour, d.hairColour)); this.skin.userData.u.beard.value = Math.min(1, Math.max(0, +(L.beard ?? 0))); this.#paint(); this.#marks(); this.eyeMat.userData.u.iris.value.set(hexOf(EYE_COLOURS, L.eyes, d.eyes));
     { const h = L.hide || {}, u = this.skin.userData.u, n = (v, lo, hi, or) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or); u.hideKind.value = Math.max(0, HIDES.indexOf(h.pattern)); u.hideB.value.set(hexOf(COLOURS, h.colour, "navy")); u.hideGlow.value.set(hexOf(COLOURS, h.light, "#7fe3ff")); u.hideSet.value.set(n(h.much, 0, 1, .7), n(h.size, .3, 3, 1), n(h.shine, 0, 1, .5), n(h.glow, 0, 1, 0)); }
-    const want = this.#wants(L), own = soundHead(this.who, L.head), whole_ = own ? this.lib.head(own).catch((e) => { console.warn("people: head", own, e.message); return null; }) : null;
+    const want = this.#wants(L), own = soundHead(this.who, L.head), whole_ = own ? this.lib.head(own, L.heads?.[own]?.mix).catch((e) => { console.warn("people: head", own, e.message); return null; }) : null;
     const turn = this.turn = {}, bring = (slot, key, tries = 3) => this.lib.garment(this.who, key).then(async (g) => { const wait = !whole && !g.tie && breath(); if (wait) { await wait; if (!this.gone) this.#tied(g, key); } return [slot, key, g]; }).catch((e) => tries > 1 && slot === "under" ? bring(slot, key, tries - 1) : (console.warn("people:", key, e.message), [slot, key, null]));
     const on = Promise.all(Object.entries(want).map(([slot, key]) => key === "none" ? [slot, key, null] : bring(slot, key))).then(async (got) => {
       const head = whole_ && await whole_; if (this.gone) return; if (this.turn !== turn) return this.settled; const unseen = !this.root.visible;
@@ -626,10 +626,18 @@ class People {
     })().catch((e) => { this.packs.delete(n); throw e; }));
     return this.packs.get(n);
   }
-  /** One of his own heads: only fetched when somebody wears it. */
-  head(key) { return (this.heads ??= {})[key] ??= openHead(this.at, key, (b) => { this.bytes += b; }).then((h) => { this.#tex(h.map); this.#tex(h.slopes); this.here.add(`${key}.head`); return h; }).catch((e) => { delete this.heads[key]; throw e; }); }
+  /** One of his own heads: only fetched when somebody wears it. `mix`: whose eyes, nose, mouth and jaw it has, where they are another's (mixed.js); if that can't be had, the head as it was made. */
+  head(key, mix = null) { const m = mixOf(key, mix); return m ? this.#mixed(key, m).catch((e) => { console.warn("people: mixed", key, e.message); return this.head(key); }) : this.#head(key); }
+  hasHead(key, mix) { const m = mixOf(key, mix); return m ? Boolean(this.mixes?.get(mixName(key, m))?.got) : this.here.has(`${key}.head`); }
+  /** Faces put together: kept as long as somebody wears them, and the last few besides (each is two large pictures). */
+  #mixed(key, mix) {
+    const all = this.mixes ??= new Map(), id = mixName(key, mix), old = all.get(id); if (old) { all.delete(id); all.set(id, old); return old.head; }
+    const one = { head: (this.mixer ??= new Mixer(this.at, (b) => { this.bytes += b; })).open(WHOLE_HEADS.find((h) => h.key === key).who, key, mix).then(async (m) => { const h = await headFrom(m); if (this.over) { h.map.dispose(); h.slopes.dispose(); } return one.got = h; }).catch((e) => { all.delete(id); throw e; }) }; all.set(id, one);
+    const worn = (o) => !o.got || [...this.made].some((p) => p.whole?.got === o.got); let spare = [...all.values()].filter((o) => !worn(o)).length; for (const [i, o] of all) { if (spare <= 2) break; if (worn(o)) continue; all.delete(i); o.got.map.dispose(); o.got.slopes.dispose(); spare--; } return one.head;
+  }
+  #head(key) { return (this.heads ??= {})[key] ??= openHead(this.at, key, (b) => { this.bytes += b; }).then((h) => { this.#tex(h.map); this.#tex(h.slopes); this.here.add(`${key}.head`); return h; }).catch((e) => { delete this.heads[key]; throw e; }); }
   create(who) { const p = new Person(this, who, this[who]); this.made.add(p); return p; }
-  dispose() { for (const p of [...this.made]) p.dispose(); for (const t of this.textures) t.dispose(); this.eye.dispose(); this.shadow.depth.dispose(); this.shadow.dist.dispose(); this.packs.clear(); }
+  dispose() { for (const p of [...this.made]) p.dispose(); for (const t of this.textures) t.dispose(); this.over = true; for (const o of this.mixes?.values() ?? []) { o.got?.map.dispose(); o.got?.slopes.dispose(); } this.mixes?.clear(); this.eye.dispose(); this.shadow.depth.dispose(); this.shadow.dist.dispose(); this.packs.clear(); }
 }
 
 /** loadPeople(onProgress?, { light, base }) or loadPeople({ light, base, onProgress }). base: the folder the assets are served from. */

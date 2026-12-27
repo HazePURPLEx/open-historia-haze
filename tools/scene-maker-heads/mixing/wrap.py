@@ -1,8 +1,10 @@
-"""One mesh wrapped onto another head, and that head's colours and slopes laid out in the mesh's own picture layout. python3 wrap.py template target -> w-target.npz"""
+"""One mesh wrapped onto another head, and that head's colours and slopes laid out in the mesh's own picture layout. """
 import sys,time,numpy as np,cv2; from scipy.spatial import cKDTree; from scipy.sparse import coo_matrix,diags,identity; from scipy.sparse.linalg import splu,factorized; from scipy.interpolate import RBFInterpolator
-from marks import load
+from marks import load,marksOf,WORK
 from matplotlib.path import Path; from scipy.spatial import ConvexHull
-def weld(p): u,i=np.unique(np.round(p,4),axis=0,return_inverse=True); return u,i.ravel()
+def weld(p):
+    """The places of a head, each once, in the order its corners come to them (which squeezes well), and the place of every corner."""
+    _,f,i=np.unique(np.round(p,4),axis=0,return_index=True,return_inverse=True); o=np.argsort(f); r=np.empty(len(o),int); r[o]=np.arange(len(o)); return p[f[o]].copy(),r[i.ravel()]
 def normals(V,T):
     c=V[T]; f=np.cross(c[:,1]-c[:,0],c[:,2]-c[:,0]); N=np.stack([sum(np.bincount(T[:,k],f[:,a],len(V)) for k in range(3)) for a in range(3)],1); return N/(np.linalg.norm(N,axis=1,keepdims=True)+1e-12)
 def samples(V,N,T,step=.02):
@@ -41,15 +43,16 @@ def mine(A,V,T,wa):
 def lift(q,V,N):
     """Marks of the picture straight ahead, put on the head."""
     f=N[:,2]>.05; t=cKDTree(V[f][:,:2]); d,j=t.query(q,k=8); z=V[f][j][...,2]; w=1/(d+.01); front=z.max(1,keepdims=True); w=w*(z>front-.25); return np.c_[q,(z*w).sum(1)/w.sum(1)]
-def wrap(a,b,log=print):
-    A,B=load(a),load(b); VA,wa=weld(A['p']); VB,wb=weld(B['p']); TA,TB=wa[A['I']],wb[B['I']]; TA0=TA; TA=TA[(TA[:,0]!=TA[:,1])&(TA[:,1]!=TA[:,2])&(TA[:,0]!=TA[:,2])]; NA,NB=normals(VA,TA),normals(VB,TB)
+def wrap(a,A,b,B,log=print):
+    VA,wa=weld(A['p']); VB,wb=weld(B['p']); TA,TB=wa[A['I']],wb[B['I']]; TA0=TA; TA=TA[(TA[:,0]!=TA[:,1])&(TA[:,1]!=TA[:,2])&(TA[:,0]!=TA[:,2])]; NA,NB=normals(VA,TA),normals(VB,TB)
     if (NA*A['n'][np.unique(wa,return_index=True)[1]]).sum(1).mean()<0: raise SystemExit('inside out')
-    qa,qb=np.load(f'marks-{a}.npy'),np.load(f'marks-{b}.npy'); keep=np.ones(478,bool); keep[[10,109,338,67,297,103,332]]=True; La,Lb=lift(qa,VA,NA),lift(qb,VB,NB); ok=(NA[cKDTree(VA).query(La)[1],2]>.35)&(NB[cKDTree(VB).query(Lb)[1],2]>.35); La,Lb=La[ok],Lb[ok]; Ea,Eb=ears(VA),ears(VB); log('ears',Ea.round(2).tolist(),Eb.round(2).tolist())
+    qa,qb=marksOf(a,A),marksOf(b,B); keep=np.ones(478,bool); keep[[10,109,338,67,297,103,332]]=True; La,Lb=lift(qa,VA,NA),lift(qb,VB,NB); ok=(NA[cKDTree(VA).query(La)[1],2]>.35)&(NB[cKDTree(VB).query(Lb)[1],2]>.35); La,Lb=La[ok],Lb[ok]; Ea,Eb=ears(VA),ears(VB); log('ears',Ea.round(2).tolist(),Eb.round(2).tolist())
     ex=lambda V:np.array([V[V[:,1].argmax()],V[np.where(abs(V[:,0])<.4,V[:,2],9).argmin()],[0,V[:,1].min()+.3,V[(abs(V[:,1]-V[:,1].min()-.3)<.1)][:,2].min()],[0,V[:,1].min()+.3,V[(abs(V[:,1]-V[:,1].min()-.3)<.1)][:,2].max()]])
     Ka,Kb=crease(VA,NA),crease(VB,NB); log('under the chin\n',np.c_[Ka,Kb].round(2)); nos,ear=mine(A,VA,TA,wa); own=np.maximum(nos,ear); Pa,Pb=np.r_[La,Ea,Ka,ex(VA)],np.r_[Lb,Eb,Kb,ex(VB)]; _,i=np.unique(np.round(Pa/.06),axis=0,return_index=True); X=VA+RBFInterpolator(Pa[i],(Pb-Pa)[i],kernel='linear',smoothing=.02,degree=1)(VA)
     n=len(VA); E=np.unique(np.sort(np.r_[TA[:,[0,1]],TA[:,[1,2]],TA[:,[2,0]]],1),axis=0); ln=np.linalg.norm(VA[E[:,0]]-VA[E[:,1]],axis=1)+.004; w=.02/ln; W=coo_matrix((np.r_[w,w],(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(n,n)).tocsr(); deg=np.asarray(W.sum(1)).ravel(); L=diags(1/deg)@(diags(deg)-W); LL=(L.T@L).tocsc()
     sp,sn,st,sb=samples(VB,NB,TB,.025); tree=cKDTree(np.c_[sp,sn*.25]); be=np.sort(np.r_[TB[:,[0,1]],TB[:,[1,2]],TB[:,[2,0]]],1); u,c=np.unique(be,axis=0,return_counts=True); rim=np.zeros(len(VB),bool); rim[u[c==1].ravel()]=True; rim&=VB[:,1]<-3.8; log('samples',len(sp)); ma=cKDTree(VA).query(np.r_[La,Ka])[1]; Lb=np.r_[Lb,Kb]
-    trust=(1-own)*np.clip(np.linalg.norm(VA-[-.87,-2.92,1.45],axis=1)/.25-.6,0,1); tie=diags(1/deg)@W; eyes=np.clip(1.5-np.hypot((abs(VA[:,0])-1.05)/.55,(VA[:,1]-.05)/.33),0,1)*(VA[:,2]>2); eyes=np.maximum(eyes,1.2*np.clip((-2.4-VA[:,1])/.3,0,1)*np.clip((-.05-NA[:,1])/.3,0,1)*(VA[:,2]>.6))   # (and the hollow under the jaw)
+    line=np.concatenate([np.linspace(p,q,20) for p,q in zip(Ka[:-1],Ka[1:])]); fold=cKDTree(line).query(VA)[0]; trust=(1-own)*np.clip((fold-.12)/.4,0,1)**1.5   # (and in the hollow where the jaw meets the neck, which is folded on every head in its own way, the skin follows what lies round it)
+    tie=diags(1/deg)@W; eyes=np.clip(1.5-np.hypot((abs(VA[:,0])-1.05)/.55,(VA[:,1]-.05)/.33),0,1)*(VA[:,2]>2); eyes=np.maximum(eyes,1.2*np.clip((-2.4-VA[:,1])/.3,0,1)*np.clip((-.05-NA[:,1])/.3,0,1)*(VA[:,2]>.6))   # (and the hollow under the jaw)
     # each ear is laid as a whole where hers is: turned, moved and made larger, not kneaded
     laid=VA.copy()
     laid=VA.copy(); la,lb=(np.array(h['meta']['at']['lobe']) for h in(A,B))   # (by the lobe, which is marked on every head, the top, and how far it stands out)
@@ -76,7 +79,7 @@ def wrap(a,b,log=print):
             # (the bend that has been taken stays counted: the whole way from where the first plate laid it)
             rh+=(fast*3)[:,None]*(laid-X); S=S+diags(fast*3); rh=rh-stiff*(LL@(X-X0)) if r or _ else rh; X0=X if not(r or _) else X0; X=X+splu(S.tocsc()).solve(rh)
         N=normals(X,TA); d,j=tree.query(np.c_[X,N*.25],workers=-1); b=onto(X,st[j],VB,TB); t=(VB[TB[st[j]]]*b[...,None]).sum(1); far=np.linalg.norm(t-X,axis=1); face=(X[:,2]>1.5)&(X[:,1]>-3.8); log('round',r,'off by (eye-halves): face median %.4f 99%% %.4f; all median %.4f 99%% %.4f'%(np.median(far[face]),np.quantile(far[face],.99),np.median(far),np.quantile(far,.99)),round(time.time()-T0,1),'s')
-    return A,B,VA,wa,TA0,X,VB,wb,TB,(sp,sn,st),nos,ear
+    return VA,wa,TA0,X,VB,wb,TB,(sp,sn,st),nos,ear
 T0=time.time()
 def raster(uv,T,W):
     """For every point of a picture: which triangle covers it, and where in it."""
@@ -91,21 +94,41 @@ def raster(uv,T,W):
 def slant(V,T,uv,I):
     """How the picture's two directions lie on each triangle, as the scene maker reckons them."""
     c=V[T]; e1,e2=c[:,1]-c[:,0],c[:,2]-c[:,0]; t=uv[I]; d1,d2=t[:,1]-t[:,0],t[:,2]-t[:,0]; N=np.cross(e1,e2); A=(N**2).sum(1,keepdims=True)+1e-18; p,q=np.cross(e2,N)/A,np.cross(N,e1)/A; gu=p*d1[:,:1]+q*d2[:,:1]; gv=p*d1[:,1:]+q*d2[:,1:]; s=1/np.sqrt(np.maximum((gu**2).sum(1),(gv**2).sum(1))+1e-18)[:,None]; return gu*s,gv*s
-if __name__=='__main__':
-    a,b=sys.argv[1:3]; A,B,VA,wa,TA,X,VB,wb,TB,(sp,sn,st),nos,ear=wrap(a,b)
-    # one spot under the jaw where the shared mesh is creased: evened out (the shared mesh wants mending there itself)
-    spot=np.clip(1.6-np.linalg.norm(VA-[-.87,-2.92,1.45],axis=1)/.32,0,1)[:,None]; T_=TA[(TA[:,0]!=TA[:,1])&(TA[:,1]!=TA[:,2])&(TA[:,0]!=TA[:,2])]; E_=np.unique(np.sort(np.r_[T_[:,[0,1]],T_[:,[1,2]],T_[:,[2,0]]],1),axis=0); G_=coo_matrix((np.ones(2*len(E_)),(np.r_[E_[:,0],E_[:,1]],np.r_[E_[:,1],E_[:,0]])),shape=(len(X),)*2).tocsr(); G_=diags(1/np.asarray(G_.sum(1)).ravel())@G_
-    for i in range(80): X=X+(G_@X-X)*spot*.7
-
-    import os; f=f'raster-{a}.npz'
-    if os.path.exists(f): z=np.load(f); tri,bar=z['tri'],z['bar']
-    else: tri,bar=raster(A['uv'],A['I'],2048); np.savez(f,tri=tri,bar=bar)
-    print('raster',round(time.time()-T0,1)); on=tri>=0; ti=tri[on]; ba=bar[on].clip(0,1); ba/=ba.sum(1,keepdims=True); N=normals(X,TA[(TA[:,0]!=TA[:,1])&(TA[:,1]!=TA[:,2])&(TA[:,0]!=TA[:,2])]); p=(X[TA[ti]]*ba[...,None]).sum(1); n=(N[TA[ti]]*ba[...,None]).sum(1); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9
-    d,j=cKDTree(np.c_[sp,sn*.12]).query(np.c_[p,n*.12],workers=-1); t=st[j]; bb=onto(p,t,VB,TB); uv=(B['uv'][B['I'][t]]*bb[...,None]).sum(1)*2048-.5; print('colours found',round(time.time()-T0,1)); m1,m2=(np.zeros((2048,2048),np.float32) for _ in range(2)); m1[on],m2[on]=uv[:,0],uv[:,1]
+def unfolded(V,X,T,ear):
+    """Where the skin was pushed over itself (the hollow under the jaw, the edge of a nostril): there it goes along with what lies round it, until no triangle faces far away from where it did. The ears lie as they were laid."""
+    n=len(V); E=np.unique(np.sort(np.r_[T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]],1),axis=0); G=coo_matrix((np.ones(2*len(E)),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(n,n)).tocsr(); G=diags(1/np.maximum(np.asarray(G.sum(1)).ravel(),1))@G
+    side=lambda P:(lambda f:f/(np.linalg.norm(f,axis=1,keepdims=True)+1e-12))(np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]])); was=side(V); D=X-V; said=[]
+    for r in range(8):
+        bad=((side(V+D)*was).sum(1)<.3)&(ear[T].max(1)<.5); said.append(int(bad.sum()))
+        if not bad.any(): break
+        m=np.zeros(n); m[T[bad].ravel()]=1
+        for _ in range(3+r): m=np.maximum(m,(G@m>.12)*1.)
+        for _ in range(5): m=np.maximum(m*.999,G@m)
+        m=m[:,None]
+        for _ in range(40): D=D+(G@D-D)*m*.8
+    print('folded triangles:',*said); return V+D
+def hollow(A,VA,T):
+    """How much each place is in the hollow where the jaw goes over into the neck, 0 to 1, from ear to ear. Every head is folded there in its own way, and what lies closest on it is now the jaw and now the neck: there the mesh keeps its own skin."""
+    K=crease(VA,normals(VA,T)); l=np.array(A['meta']['at']['lobe']); up=lambda k,s:k+(np.array([abs(l[0])*s,l[1]-.35,l[2]])-k)*.7; K=np.r_[[up(K[0],np.sign(K[0][0]))],K,[up(K[-1],np.sign(K[-1][0]))]]
+    line=np.concatenate([np.linspace(p,q,25) for p,q in zip(K[:-1],K[1:])]); k=np.clip((.62-cKDTree(line).query(VA)[0])/.38,0,1); return k*k*(3-2*k)
+def spread(v,free,G,by=400):
+    """`v` as it is where `free` is 0, and going over evenly where it is 1."""
+    f=free[:,None]
+    for _ in range(by): v=v+(G@v-v)*f
+    return v
+def around(n,T):
+    E=np.unique(np.sort(np.r_[T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]],1),axis=0); G=coo_matrix((np.ones(2*len(E)),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(n,n)).tocsr(); return diags(1/np.maximum(np.asarray(G.sum(1)).ravel(),1))@G
+def rebuilt(a,A,b,B,cover):
+    """The head `b` on the mesh of `a`: { X (its places), nor (how each corner is turned), C, S (its pictures) }. `cover`: which triangle lies on each point of the picture (raster)."""
+    global T0; T0=time.time(); VA,wa,TA,X,VB,wb,TB,(sp,sn,st),nos,ear=wrap(a,A,b,B); tri,bar=cover; ok=TA[(TA[:,0]!=TA[:,1])&(TA[:,1]!=TA[:,2])&(TA[:,0]!=TA[:,2])]; X=unfolded(VA,X,ok,ear); G=around(len(VA),ok); dip=hollow(A,VA,ok)*(1-ear); X=VA+spread(X-VA,dip,G)
+    on=tri>=0; ti=tri[on]; ba=bar[on].clip(0,1); ba/=ba.sum(1,keepdims=True); N=normals(X,TA[(TA[:,0]!=TA[:,1])&(TA[:,1]!=TA[:,2])&(TA[:,0]!=TA[:,2])]); p=(X[TA[ti]]*ba[...,None]).sum(1); n=(N[TA[ti]]*ba[...,None]).sum(1); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9
+    d,j=cKDTree(np.c_[sp,sn*.12]).query(np.c_[p,n*.12],workers=-1); t=st[j]; bb=onto(p,t,VB,TB); uv=(B['uv'][B['I'][t]]*bb[...,None]).sum(1)*2048-.5; m1,m2=(np.zeros((2048,2048),np.float32) for _ in range(2)); m1[on],m2[on]=uv[:,0],uv[:,1]
     C=cv2.remap(B['C'],m1,m2,cv2.INTER_CUBIC); S=cv2.remap(B['S'],m1,m2,cv2.INTER_LINEAR).astype(np.float32)
-    gu,gv=slant(VB,TB,B['uv'],B['I']); hu,hv=slant(X,TA,A['uv'],A['I']); s=S[on]; qx,qy=s[:,2]/127.5-1,s[:,1]/127.5-1; ap=np.linalg.norm(p-(VB[TB[t]]*bb[...,None]).sum(1),axis=1); hold=np.exp(-(ap/.035)**2); qx,qy=qx*hold,qy*hold; D=gu[t]*qx[:,None]-gv[t]*qy[:,None]; dot=lambda x,y:(x*y).sum(1); U,Vv=hu[ti],hv[ti]; uu,vv,uvv=dot(U,U),dot(Vv,Vv),dot(U,Vv); det=np.maximum(uu*vv-uvv**2,.05); x_=(vv*dot(D,U)-uvv*dot(D,Vv))/det; y_=(uu*dot(D,Vv)-uvv*dot(D,U))/det; S[on]=np.c_[s[:,0],((1-y_)*127.5).clip(0,255),((x_+1)*127.5).clip(0,255)]; fl=(spot[:,0][TA[ti]]*ba).sum(1)[:,None]; S[on]=np.c_[S[on][:,:1],S[on][:,1:]*(1-fl)+127.5*fl]; S=S.round().astype(np.uint8)
-    lin=lambda c:(c/255.)**2.2; near=(ear>.03)&(ear<.6); mv=near[TA].all(1)[ti]; mv[::1]&=True; ca,cb=lin(A['C'][on][mv].astype(float)),lin(C[on][mv].astype(float)); by=np.median(cb,0)/np.median(ca,0); print('skin beside the ears, times',by.round(2)); near=(nos>.03)&(nos<.5); mv=near[TA].all(1)[ti]; by2=np.median(lin(C[on][mv].astype(float)),0)/np.median(lin(A['C'][on][mv].astype(float)),0); print('and beside the nostrils',by2.round(2)); f_=(ear[TA[ti]]*ba).sum(1)[:,None]>0; e=(np.maximum(ear,np.clip((nos-.6)/.4,0,1))[TA[ti]]*ba).sum(1)[:,None]; own=(255*(lin(A['C'][on].astype(float))*np.where(f_,by,by2)).clip(0,1)**(1/2.2)); C[on]=(C[on]*(1-e)+own*e).round().clip(0,255).astype(np.uint8); S[on]=(S[on]*(1-e)+A['S'][on]*e).round().astype(np.uint8)
-    # how each corner faces on the original, and its dark nostrils
-    k=(np.linalg.norm(A['p'],axis=1)>-1); q=X[wa]; nn=N[wa]; _,j=cKDTree(np.c_[sp,sn*.12]).query(np.c_[q,nn*.12],workers=-1); t=st[j]; bb=onto(q,t,VB,TB); nor=(B['n'][B['I'][t]]*bb[...,None]).sum(1); nor/=np.linalg.norm(nor,axis=1,keepdims=True)+1e-9; h=np.exp(-(np.linalg.norm(q-(VB[TB[t]]*bb[...,None]).sum(1),axis=1)/.025)**2)[:,None]; h*=(1-np.maximum(np.maximum(ear,nos),spot[:,0])[wa])[:,None]; nor=nor*h+nn*(1-h); nor/=np.linalg.norm(nor,axis=1,keepdims=True)+1e-9; dark=A['dark'].astype(float)
+    gu,gv=slant(VB,TB,B['uv'],B['I']); hu,hv=slant(X,TA,A['uv'],A['I']); s=S[on]; qx,qy=s[:,2]/127.5-1,s[:,1]/127.5-1; ap=np.linalg.norm(p-(VB[TB[t]]*bb[...,None]).sum(1),axis=1); hold=np.exp(-(ap/.035)**2); qx,qy=qx*hold,qy*hold; D=gu[t]*qx[:,None]-gv[t]*qy[:,None]; dot=lambda x,y:(x*y).sum(1); U,Vv=hu[ti],hv[ti]; uu,vv,uvv=dot(U,U),dot(Vv,Vv),dot(U,Vv); det=np.maximum(uu*vv-uvv**2,.05); x_=(vv*dot(D,U)-uvv*dot(D,Vv))/det; y_=(uu*dot(D,Vv)-uvv*dot(D,U))/det; S[on]=np.c_[s[:,0],((1-y_)*127.5).clip(0,255),((x_+1)*127.5).clip(0,255)]; S=S.round().astype(np.uint8)
+    lin=lambda c:(c/255.)**2.2; near=(ear>.03)&(ear<.6); mv=near[TA].all(1)[ti]; ca,cb=lin(A['C'][on][mv].astype(float)),lin(C[on][mv].astype(float)); by=np.median(cb,0)/np.median(ca,0); print('skin beside the ears, times',by.round(2)); near=(nos>.03)&(nos<.5); mv=near[TA].all(1)[ti]; by2=np.median(lin(C[on][mv].astype(float)),0)/np.median(lin(A['C'][on][mv].astype(float)),0); print('and beside the nostrils',by2.round(2)); f_=(ear[TA[ti]]*ba).sum(1)[:,None]>0; e=(np.maximum(ear,np.clip((nos-.6)/.4,0,1))[TA[ti]]*ba).sum(1)[:,None]; own=(255*(lin(A['C'][on].astype(float))*np.where(f_,by,by2)).clip(0,1)**(1/2.2)); C[on]=(C[on]*(1-e)+own*e).round().clip(0,255).astype(np.uint8); S[on]=(S[on]*(1-e)+A['S'][on]*e).round().astype(np.uint8)
+    # in the hollow under the jaw: the mesh's own skin, in the colour of what lies round it
+    first=np.unique(wa,return_index=True)[1]; at=(A['uv'][first]*2048-.5).round().astype(int).clip(0,2047); r=np.log((lin(C[at[:,1],at[:,0]].astype(float))+.004)/(lin(A['C'][at[:,1],at[:,0]].astype(float))+.004)); r=spread(spread(r,np.ones(len(r)),G,12),np.minimum(1,dip*3),G); e=(dip[TA[ti]]*ba).sum(1)[:,None]; own=255*(lin(A['C'][on].astype(float))*np.exp((r[TA[ti]]*ba[...,None]).sum(1))).clip(0,1)**(1/2.2); C[on]=(C[on]*(1-e)+own*e).round().clip(0,255).astype(np.uint8); S[on]=(S[on]*(1-e)+A['S'][on]*e).round().astype(np.uint8)
+    # how each corner faces on the original, but where the mesh kept its own
+    q=X[wa]; nn=N[wa]; _,j=cKDTree(np.c_[sp,sn*.12]).query(np.c_[q,nn*.12],workers=-1); t=st[j]; bb=onto(q,t,VB,TB); nor=(B['n'][B['I'][t]]*bb[...,None]).sum(1); nor/=np.linalg.norm(nor,axis=1,keepdims=True)+1e-9; h=np.exp(-(np.linalg.norm(q-(VB[TB[t]]*bb[...,None]).sum(1),axis=1)/.025)**2)[:,None]; h*=(1-np.maximum(np.maximum(ear,nos),dip)[wa])[:,None]; nor=nor*h+nn*(1-h); nor/=np.linalg.norm(nor,axis=1,keepdims=True)+1e-9
     from scipy.ndimage import distance_transform_edt as far; g=far(~on,return_distances=False,return_indices=True); C=C[g[0],g[1]]; S=S[g[0],g[1]]
-    np.savez(f'w-{b}.npz',q=q,nor=nor,dark=dark); cv2.imwrite(f'w-{b}.c.png',C); cv2.imwrite(f'w-{b}.n.png',S); print('done',round(time.time()-T0,1))
+    return dict(X=X,nor=nor,C=C,S=S)

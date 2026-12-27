@@ -1,6 +1,6 @@
 // His own whole heads (look.head, people/heads.js) in the editor: which can be picked, and what of a look does nothing while one is on, so that it isn't shown.
 // What was chosen for our own face stays in the look, and is all there again with "Our own". Pure.
-import { soundHead } from "../people/heads.js"; import { LOOKS_LIKE } from "../move/face.js";
+import { soundHead } from "../people/heads.js"; import { LOOKS_LIKE } from "../move/face.js"; import { canMix, mixOf } from "../people/mixed.js";
 
 export const headsFor = (heads, who) => (heads || []).filter((h) => h.who === who);
 /** Puts a head on a look, or takes it off (""). */
@@ -17,6 +17,12 @@ export const setOnHead = (look, head, f) => {
   const was = onHead(look, head), rec = { ...was, shape: { ...was.shape } }; f(rec); for (const k of Object.keys(rec)) if (rec[k] === undefined || rec[k] === "" || (rec[k] && typeof rec[k] === "object" && !Object.keys(rec[k]).length)) delete rec[k];
   const all = { ...look.heads, [head.key]: rec }; if (!Object.keys(rec).length) delete all[head.key]; if (Object.keys(all).length) look.heads = all; else delete look.heads; return look;
 };
+/** The heads whose eyes, nose, mouth and jaw can go on this one: none, for one that can't be mixed. */
+export const mixesWith = (heads, head) => (head && canMix(head.who, head.key) ? headsFor(heads, head.who).filter((h) => h.key !== head.key && canMix(head.who, h.key)) : []);
+/** What of this head is another's: { nose: "hazel" }, or {}. */
+export const mixOn = (look, head) => (head && mixOf(head.key, onHead(look, head).mix)) || {};
+/** Another's `part` on it, or her own again (""). */
+export const setMix = (look, head, part, key) => setOnHead(look, head, (r) => { r.mix = { ...mixOn(look, head), [part]: key }; if (!key) delete r.mix[part]; });
 /** Somebody described anew ({ shape, look }) with this head on: what it can do of that, on the head. */
 export const describedOn = (look, head, got, shapes) => setOnHead(look, head, (rec) => {
   if (can(head, "face")) rec.shape = Object.fromEntries(shapes.filter((s) => s.group === "Face" && moves(head, s) && typeof got.shape?.[s.key] === "number" && got.shape[s.key] !== s.default).map((s) => [s.key, got.shape[s.key]])); for (const k of ["skin", "eyes", "beard", "makeup"]) if (can(head, k) && got.look?.[k] !== undefined) rec[k] = got.look[k];
@@ -28,5 +34,5 @@ const NAMES = [["hair", "hair"], ["skin", "skin colour"], ["eyes", "eye colour"]
 export const headWords = (W, head) => {
   const not = (more) => NAMES.filter(([k]) => (k !== "beard" || W.him === "him") && !can(head, k) && (more || !["marks", "hat"].includes(k))).map(([, l]) => l), own = [...(can(head, "face") ? [] : ["face"]), ...not()], off = not(true);
   return { face: own.length ? `${W.His} ${said(own)} ${own.length > 1 ? "are" : "is"} part of this head, so there's nothing to set for ${own.length > 1 ? "them" : "it"} here. Choose Our own to have ${own.length > 1 ? "all of that" : "it"} back.` : "", ...Object.fromEntries([["skin", off.filter((l) => l !== "hats")], ["clothes", off.filter((l) => l === "hats")]].map(([k, l]) => [k, l.length ? `${big(said(l))} can't be changed with this head on. For that, choose Our own under Body, Face.` : ""])),
-    shape: `This head keeps its own shape. The rest of ${W.him} can be shaped.`, missing: `This head couldn't be opened, so ${W.He.toLowerCase()} has our own face for now. Your choice is kept.`, made: `${W.His} head stays the one you chose.` };
+    shape: `This head keeps its own shape. The rest of ${W.him} can be shaped.`, missing: `This head couldn't be opened, so ${W.He.toLowerCase()} has our own face for now. Your choice is kept.`, unmixed: `This mix couldn't be opened, so ${W.his} features are ${W.his} own for now. Your choice is kept.`, made: `${W.His} head stays the one you chose.` };
 };

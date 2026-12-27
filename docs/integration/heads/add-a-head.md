@@ -57,6 +57,10 @@ It writes the four files in `public/scene-maker/assets/people/`, the head's line
 
 **On a man:** his neck is broad, and where it is cut the tool used to drop its sides (frayed edge, a step in the colour): mended here. Meshy also leaves pinholes where the top meets the neck: shut by the tool. A shaved head's shadow is part of the picture and stays.
 
+## Let her features be mixed
+
+When a woman's head is finished: `python3 shared.py <key>` in `tools/scene-maker-heads/mixing/`, then `many.py` once more, and look at her beside the original ([how](../../../tools/scene-maker-heads/mixing/README.md)). After that the editor offers her eyes, nose, mouth and jaw for the other women too. A head changed later needs it again. Men not yet.
+
 ## Show him, then hand over
 
 1. One picture for the owner: his own picture on the left, the head in the game beside it (front, turned, side, with hair, in a scene). Say what is weak. He doesn't have to answer.

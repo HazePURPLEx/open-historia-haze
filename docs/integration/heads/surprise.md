@@ -1,5 +1,7 @@
 # "Surprise me" with his heads
 
+**Not switched on (27 December 2026).** The button in the editor is still the old one: the owner sees a new group first. To switch it on, `surprise` in `page/folk.js` calls `anyhead` (it did in `cf4677f1c`), and its notice line goes back in.
+
 **26 December 2026 · branch `claude/project-thread-3t9p2q`.** Built on `try/editor` `427e0ae7d`. Second try: he turned the first down ("deformed", 22:43).
 
 ![Six of his heads untouched, and a new woman from each: front and turned](anyheads.webp)
