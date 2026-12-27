@@ -80,7 +80,7 @@ const NEW_UPDATES = [
           { heading: "Six kinds of ship", icon: "gear", items: ["Scouts, Freighters, Builders, Cruisers, Arks full of settlers, and one flagship that is yours alone.", "Find the Orbital Dock, then open Space and press Your fleets. You see the price and the day before you build."] },
           { heading: "Nine orders", icon: "map", items: ["Go somewhere, trade, carry people, make a world green, fight, guard a country, stand over one, carry help to one, or come home.", "Change your mind on the way and it turns round from where it is. Each fleet has its own name, colour and somebody you know to lead it."] },
           { heading: "Faster every time", icon: "star", items: ["Find a better engine and every ship has it at its next port. One still on a slow road is fetched on by a faster ship.", "More trips is more money: a Freighter to Mars earns seven times as much with a Torch as with Fusion."] },
-          { heading: "Watch them fly", icon: "eye", items: ["Every fleet is on the planets with its name and its road. Press one that's in port to see it close up, and it sets off as you give the order.", "A fleet guarding a country, fighting there or standing over it flies above it on the Political map."] },
+          { heading: "Watch them fly", icon: "eye", items: ["Every fleet is on the planets with its name and its road. Press one that's in port to see it close up, and it sets off as you give the order.", "A fleet guarding a country, fighting there or standing over it flies above it on the Political map, and on the 3D globe where a game has one."] },
         ],
         button: "Launch",
       },
@@ -124,7 +124,7 @@ const NEW_UPDATES = [
         theme: "spaceAge",
         scene: "green",
         title: "Green worlds",
-        lead: "Turn a dead world into one people can walk about on, and watch it happen from space: the real mountains of Mars, with the sea filling the lowest ground first.",
+        lead: "Turn a dead world into one people can walk about on, and watch it happen from space: the real mountains of Mars and craters of the Moon, with the sea filling the lowest ground first.",
         sections: [
           { heading: "Four things to bring", icon: "gear", items: ["Air, warmth, water and life. Build Air works on the ground, and send Builders with the order to make it green.", "Each says what moves it, or what to find first, and how much it gains in a year."] },
           { heading: "See it change", icon: "map", items: ["Press a world, then See it from space. After a skip it goes by itself from how you last saw it to how it is now.", "Your colony's ground changes with it: frost, a shore, grass, then forest. When people can breathe, the domes come down."] },

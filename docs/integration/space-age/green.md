@@ -22,7 +22,7 @@
 - **Other worlds:** Venus needs Cool Skies, the rest Roofed Worlds. With Moved Worlds none of them need it.
 - **At Home Anywhere:** people live in the open, with ten times the room, from Green on.
 - **Nothing goes back.** If the works stop, it stands still.
-- **Only Mars has measured heights.** On the others, the Moon too, dark ground is taken as low and bright ground as high. The plan asked for a real map of the Moon; it does not have one.
+- **Mars and the Moon have measured heights** (the Moon since `globe.md`). On the others dark ground is taken as low and bright ground as high.
 - **Names for the sea** on Mars are offered from real places there: Vastitas Borealis, Acidalia, Utopia, Chryse. He can write his own.
 - **No flashes.** A comet comes down and leaves a small cloud. With Reduce motion there are none, and nothing turns by itself.
 - **Water districts save fuel:** a tenth less for each at either end of a fleet's order, up to a third (`fuelShare` in `fleets.js`).
@@ -36,7 +36,7 @@
 - **What the AI is sent:** two skips of 30 days with the mock AI, three times: with no space age, with a colony, and with Mars passing its first rain and its sea named. The first requests were identical. In the second, only the figure of his money differed.
 - Going back to an earlier moment (`backTo` in `rewind.js`) gives the world's old bars back exactly.
 
-**A fault found late:** until `space/ground` after `ce2646407`, the globe never turned and no comet fell, because the check for Reduce motion always said yes. Mended. No test guards it; it was seen by filming the page.
+**A fault found late:** until `space/ground` after `ce2646407`, the globe never turned and no comet fell, because the check for Reduce motion always said yes. Mended. `world/turning.test.js` guards it: it opens the real component with a pretend screen and clock.
 
 ## Not checked
 
