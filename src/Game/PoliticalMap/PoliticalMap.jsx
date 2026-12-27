@@ -84,7 +84,7 @@ const startOf = (game) => String(game?.startDate ?? "");
 const PULSE_MOST = 60, NEAR_KM = 25, LEFT_MS = 300, TOWN_PX = 14, INTO_K = 8;
 // (A heading is as wide as the page: its words are not.)
 const words = (heading) => { const range = document.createRange(); range.selectNodeContents(heading); return range; };
-const onAtlas = () => getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world";
+const atlasNow = () => getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world";
 const dateOf = (game) => String(game?.gameDate ?? "");
 const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
 
@@ -215,9 +215,9 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   // The screen a game opens under may go once this is what he sees, in its own letters: the frame after the one it is drawn in
   // (runtime/mapReadiness.js). Not for the Atlas, whose ground is the world map's.
   useEffect(() => {
-    if (!ready || onAtlas()) return undefined;
+    if (!ready || atlasNow()) return undefined;
     let gone = false;
-    const tell = () => requestAnimationFrame(() => requestAnimationFrame(() => { if (!gone && !onAtlas()) markFlatMapDrawn(); }));
+    const tell = () => requestAnimationFrame(() => requestAnimationFrame(() => { if (!gone && !atlasNow()) markFlatMapDrawn(); }));
     Promise.resolve(document.fonts?.load("700 20px Figtree")).then(tell, tell);
     return () => { gone = true; };
   }, [game, ready]);

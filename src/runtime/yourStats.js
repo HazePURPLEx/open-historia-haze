@@ -173,7 +173,7 @@ export const normalizeYours = (raw) => {
   return {
     began: only(raw.began, Number.isFinite), last: only(raw.last, isGameDate),
     log: list(raw.log).filter((row) => isRecord(row) && KEYS.includes(row.stat) && Number.isFinite(row.by) && isGameDate(row.on))
-      .map((row) => ({ on: row.on, stat: row.stat, why: clean(row.why), by: two(row.by), times: Math.max(1, Math.round(Number(row.times) || 1)) })).slice(-LOG_MOST),
+      .map((row) => ({ on: row.on, stat: row.stat, why: clean(row.why), by: two(row.by), times: Math.max(1, Math.round(Number(row.times) || 1)), ...(Number(row.over) > 30 ? { over: Math.round(row.over) } : {}) })).slice(-LOG_MOST),
     ...(value > 0 && isGameDate(raw.form.on) ? { form: { value: two(Math.min(MOST, value)), on: raw.form.on } } : {}),
     ...(isRecord(raw.most) ? { most: Object.fromEntries(Object.entries(raw.most).filter(([, many]) => Number(many) > 0).map(([key, many]) => [key, Number(many)])) } : {}),
     ...(isGameDate(raw.unpaid) ? { unpaid: raw.unpaid } : {}),
@@ -193,19 +193,21 @@ export const withYourStatsBegun = (world) => {
 // The rows a scenario ships for them, as person.js keeps its stats.
 export const yourStatRows = () => [...BARS, ...LIVES, POWER_CONTROL].map(({ key, label, icon, color }) => ({ key, label, kind: "index", icon, color, prefix: "", suffix: "", decimals: 0, compact: false, minimum: 0, maximum: MOST }));
 
-const logged = (log, { on, stat, why, by }) => {
+// `over`: the days it came about in, where a long skip had it all at once ("Left alone for a while", a year of it).
+const logged = (log, { on, stat, why, by, over = 0 }) => {
   const at = log.findIndex((row) => row.stat === stat && row.why === why && month(row.on) === month(on) && Math.sign(row.by) === Math.sign(by));
-  if (at < 0) return [...log, { on, stat, why, by, times: 1 }].slice(-LOG_MOST);
+  const long = over > 30 ? { over } : {};
+  if (at < 0) return [...log, { on, stat, why, by, times: 1, ...long }].slice(-LOG_MOST);
   const row = log[at];
-  return [...log.slice(0, at), ...log.slice(at + 1), { on: on > row.on ? on : row.on, stat, why, by: two(row.by + by), times: row.times + 1 }];
+  return [...log.slice(0, at), ...log.slice(at + 1), { on: on > row.on ? on : row.on, stat, why, by: two(row.by + by), times: row.times + 1, ...long }];
 };
 // One bar moved by `delta`, whole hundredths, with its day and reason: { world, before, after }. Up, it counts as built that day.
-const moved = (world, key, delta, { date, why }) => {
+const moved = (world, key, delta, { date, why, spread = 0 }) => {
   const person = world.person, before = exactly(person, key), after = two(Math.min(MOST, Math.max(0, before + delta)));
   const whole = Math.floor(after + 1e-9), { [key]: _had, ...others } = person.owed || {}, over = two(after - whole), owed = { ...others, ...(over ? { [key]: over } : {}) };
   const { owed: _owed, ...rest } = person, yours = person.yours;
   return { before, after, world: { ...world, person: { ...rest, values: { ...person.values, [key]: whole }, ...(Object.keys(owed).length ? { owed } : {}),
-    yours: { ...yours, ...(delta > 0 ? { last: { ...yours.last, [key]: date > (yours.last[key] || "") ? date : yours.last[key] } } : {}), ...(after === before ? {} : { log: logged(yours.log, { on: date, stat: key, why: clean(why), by: two(after - before) }) }) } } } };
+    yours: { ...yours, ...(delta > 0 ? { last: { ...yours.last, [key]: date > (yours.last[key] || "") ? date : yours.last[key] } } : {}), ...(after === before ? {} : { log: logged(yours.log, { on: date, stat: key, why: clean(why), by: two(after - before), over: spread }) }) } } } };
 };
 
 // Something he did, on `date`, for the reason `why` (a few words, his to read: "the gym", "Sutton is yours"):
@@ -246,9 +248,9 @@ export const ungrown = (world, { grew = [], most = {}, last = {}, form = null } 
   return { ...next, person: { ...next.person, yours: normalizeYours({ ...rest, last: Object.fromEntries(kept), ...(fit ? { form: fit } : {}) }) } };
 };
 // A bar as it stands on a skip's last day (growingLife.js withEased): what last built it, or kept it up, and what being left alone took off it.
-export const eased = (world, key, { last = "", by = 0, date = "", why = "" }) => {
+export const eased = (world, key, { last = "", by = 0, date = "", why = "", over = 0 }) => {
   const kept = world.person.yours.last[key] === last ? world : withYours(world, { last: { ...world.person.yours.last, [key]: last } });
-  return by > 0 ? moved(kept, key, -by, { date, why }).world : kept;
+  return by > 0 ? moved(kept, key, -by, { date, why, spread: over }).world : kept;
 };
 // A bar moved where it is moved in its own way (press, Rostra, research, a line of the story): `after` with the day and the reason kept, as with
 // whatever is counted here.
@@ -307,7 +309,8 @@ export const lately = (world, key) => list(world?.person?.yours?.log).filter((ro
 // (The same reason in two months is one.)
 const together = (rows) => [...rows.reduce((all, row) => { const had = all.get(row.why); return all.set(row.why, had ? { ...had, by: had.by + row.by, times: had.times + row.times } : row); }, new Map()).values()];
 const reasons = (rows) => ({ by: two(rows.reduce((sum, row) => sum + row.by, 0)), why: together(rows).sort((a, b) => Math.abs(b.by) - Math.abs(a.by)).slice(0, 2).map(({ why, times }) => ({ why, times })) });
-export const lastMonth = (world, key, date) => { const rows = isGameDate(date) ? lately(world, key).filter((row) => diffGameDays(row.on, date) >= 0 && diffGameDays(row.on, date) < 30) : []; return rows.length ? reasons(rows) : null; };
+// (Of what came about over longer, a month's share: "-26.9 this month" stood after a year's skip, BUGS.md B-552.)
+export const lastMonth = (world, key, date) => { const rows = isGameDate(date) ? lately(world, key).filter((row) => diffGameDays(row.on, date) >= 0 && diffGameDays(row.on, date) < 30).map((row) => (row.over > 30 ? { ...row, by: two(row.by * 30 / row.over) } : row)) : []; return rows.length ? reasons(rows) : null; };
 // What a period did to each: [{ key, label, from, to, by, why, level }], the biggest first; `level` where it is a new one.
 export const barsMoved = (before, after) => {
   if (!hasYourStats(before) || !hasYourStats(after)) return [];
