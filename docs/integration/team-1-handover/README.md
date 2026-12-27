@@ -66,7 +66,7 @@ To see whether a commit is in the test version:
 - Rows of the player's records are shared between worlds and must never be changed in place (`src/runtime/settledRows.js`): make a new row.
 - After any change to the Rise to Power scenario: commit it, run `node scripts/community/build-index.mjs`, commit what it writes. Otherwise the Community page downloads the old one, and a test fails.
 - Some tests read the source text, so a harmless change of a call can fail them. Update the pattern, never drop the test.
-- The age check has one answer, `markOf` in `src/runtime/sceneGate.js`. Under 18, by date, mark or words on the card, blocks before anything else; a missing mark is asked for and never taken for adult. It may be made stricter, never looser. The policy: [adult content](../../agents/adult-content.md).
+- The age check has one answer, `markOf` in `src/runtime/sceneGate.js`. Under 18, by date, mark or words on the card, blocks before anything else; a missing mark is asked for and never taken for adult. It may be made stricter, never looser. The policy: [Fate content](../../agents/fate-content.md).
 
 ## What is left
 - **Join what is with Alpha** (the table above).
