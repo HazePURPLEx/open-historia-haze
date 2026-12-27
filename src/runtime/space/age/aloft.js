@@ -61,8 +61,8 @@ export const fleetAt = (world, id, date, part = 0) => {
 };
 // Those over a country with Cruisers in them: [{ id, name, do, cruisers, soldiers }].
 export const fleetsOver = (world, country, date) => fleetsOf(world).filter((one) => ARMED.has(one.order?.do) && fold(one.order.to) === fold(country) && one.ships.cruiser && fleetAt(world, one.id, date).over).map((one) => ({ id: one.id, name: one.name, do: one.order.do, cruisers: one.ships.cruiser, soldiers: one.ships.cruiser * soldiersEach(world, date) }));
-// The countries one of his fleets has gone to begin a war with, on his word, each with the day he said so: [{ country, on }]. And whether he has told any to.
-export const foughtFromAbove = (world, date) => fleetsOf(world).filter((one) => one.order?.do === "fight" && one.order.war && one.ships.cruiser && fleetAt(world, one.id, date).over).map((one) => ({ country: one.order.to, on: one.order.on || "" }));
+// The countries one of his fleets has gone to begin a war with, on his word, each with the day he said so and his name: [{ country, on, by }]. And whether he has told any to.
+export const foughtFromAbove = (world, date) => fleetsOf(world).filter((one) => one.order?.do === "fight" && one.order.war && one.ships.cruiser && fleetAt(world, one.id, date).over).map((one) => ({ country: one.order.to, on: one.order.on || "", by: one.order.by || "" }));
 export const toldToFight = (world, countries = null) => fleetsOf(world).some((one) => ["fight", "guard"].includes(one.order?.do) && (!countries || countries.includes(fold(one.order.to))));
 // How many Freighters are carrying help to a country on a day; and how many bring metal home from the asteroids, once they have been there and back.
 const helping = (world, fleet, date) => fleet.order?.do === "help" && Boolean(fleet.ships.freighter) && Boolean(fleetAt(world, fleet.id, date).over);
@@ -71,8 +71,11 @@ export const metalFreighters = (world, date) => (knows(world, "Asteroid Mines", 
 // Everybody aboard, for how many people he leads (growing.js).
 const CREW = 20;
 export const crewsOf = (world) => fleetsOf(world).reduce((sum, one) => sum + howMany(one.ships), 0) * CREW;
-// Whether a country is in a war that is on.
-export const isAtWar = (world, country) => list(world?.wars).some((war) => ["active", "ceasefire"].includes(war?.status) && [...list(war.sideA), ...list(war.sideB)].some((name) => fold(name) === fold(country)));
+// A war against somebody who holds no country on the map is the story's to tell: the game works out no day of it (wars.js).
+export const isTold = (war) => !war.fight && list(war.zones).length > 0;
+// The wars a country is in that are on; and whether it is in one, or (`fought`) in one the game works out, which is where ships can fight.
+export const warsWith = (world, country) => list(world?.wars).filter((war) => ["active", "ceasefire"].includes(war?.status) && [...list(war.sideA), ...list(war.sideB)].some((name) => fold(name) === fold(country)));
+export const isAtWar = (world, country, { fought = false } = {}) => warsWith(world, country).some((war) => !fought || !isTold(war));
 
 // --- What countries take from him ---------------------------------------------------------------------------------------------------------------
 export const SALES = Object.freeze({

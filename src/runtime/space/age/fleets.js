@@ -58,7 +58,7 @@ export const tradePlaces = (world, date) => {
 const tidy = (fleet) => Object.fromEntries(Object.entries(fleet).filter(([key, value]) => key === "ships" || (value !== null && value !== undefined && value !== "" && value !== 0 && !(Array.isArray(value) && !value.length))));
 const saved = new WeakMap(), tidied = (fleets) => fleets.map((fleet) => { if (!saved.has(fleet)) saved.set(fleet, tidy(fleet)); return saved.get(fleet); });
 // Those that stand over a country, told to fight it: what he said would follow (standoff.js).
-export const withFleetsIn = (world, country, date) => withAge(world, () => ({ fleets: tidied(fleetsOf(world).map((one) => (one.order?.do === "stand" && fold(one.order.to) === fold(country) ? { ...one, order: { ...one.order, do: "fight", on: date, war: true } } : one))) }));
+export const withFleetsIn = (world, country, date, by = "") => withAge(world, () => ({ fleets: tidied(fleetsOf(world).map((one) => (one.order?.do === "stand" && fold(one.order.to) === fold(country) ? { ...one, order: { ...one.order, do: "fight", on: date, war: true, ...(by ? { by } : {}) } } : one))) }));
 // How many of a kind stand at a place on a day, those told to make it green only where `green`: for the ground (colony.js) and the works (green.js).
 export const shipsAt = (world, place, what, date, { green = false } = {}) => fleetsOf(world).filter((one) => { const now = fleetAt(world, one.id, date); return now.state !== "flying" && now.from === place && (!green || one.order?.do === "green"); }).reduce((sum, one) => sum + (one.ships[what] || 0), 0);
 
@@ -217,9 +217,9 @@ export const withOrder = (world, player, id, { do: what = "", from = "earth", to
   if (what === "carry" && !colonyAt(world, to)) return { world, problem: "You have no colony there yet." };
   if (what === "trade" && ![start, goal].every((place) => tradePlaces(world, date).some((key) => placeOf(world, key) === place))) return { world, problem: "Nobody of yours is there to trade with yet." };
   if (what === "green" && (goal === "earth" || goal === "orbit")) return { world, problem: "The Earth is green already." };
-  const peace = what === "fight" && !isAtWar(world, target);
-  if (peace && !war) return { world, begins: true, problem: `${target} is in no war. To fight it is to begin one.` };
-  const order = { do: what, ...(kind.round ? { from } : {}), ...(kind.to ? { to: target } : {}), ...(kind.to === "country" ? { on: date } : {}), ...(peace ? { war: true } : {}) }, now = flying(fleet, date) ? "" : fleet.at;
+  const peace = what === "fight" && !isAtWar(world, target, { fought: true });
+  if (peace && !war) return { world, begins: true, problem: `You are at peace with ${target}. To fight it is to begin a war.` };
+  const order = { do: what, ...(kind.round ? { from } : {}), ...(kind.to ? { to: target } : {}), ...(kind.to === "country" ? { on: date } : {}), ...(peace ? { war: true, ...(clean(player) ? { by: clean(player) } : {}) } : {}) }, now = flying(fleet, date) ? "" : fleet.at;
   // (A round is taken up at whichever end it comes to.)
   const first = !kind.round ? goal : now ? (now === start ? goal : start) : fleet.leg.to === goal ? goal : start;
   if (now ? now !== first && !roadOn(world, now, first, date) : fleet.leg.to !== first && !roadOn(world, fleet.leg.to, first, date)) return { world, problem: "Nothing you have can reach it." };

@@ -7,6 +7,7 @@ import { ageOf } from "../../runtime/space/age/record.js";
 import { ageTechs, daysLeft, withResearch } from "../../runtime/space/age/tree.js";
 import { craftOn, happened, monthOn, saidOf, withHomeward } from "../../runtime/space/program.js";
 import { FleetsRow } from "./Fleets.jsx";
+import { SalesCard } from "./Sales.jsx";
 import { daySaid, moneySaid, onTheWay, spanSaid, waySaid } from "./spaceView.js";
 
 export function OverviewCard({ world, player, when, said, go, pick, onPick, onTree }) {
@@ -28,6 +29,7 @@ export function OverviewCard({ world, player, when, said, go, pick, onPick, onTr
       {going.map((one) => <button type="button" className="oh-space-trip" key={one.id} aria-pressed={pick === one.id} onClick={() => onPick(pick === one.id ? "" : one.id)}><span data-no-translate="">{one.name}</span><em>{waySaid(one)}</em><i aria-hidden="true"><b style={{ width: `${Math.round(one.share * 100)}%` }} /></i></button>)}
       {pick && <Trip world={world} id={pick} date={date} said={said} when={when} />}
     </article>}
+    <SalesCard world={world} player={player} when={when} said={said} />
     <Further world={world} player={player} when={when} said={said} onTree={onTree} />
     {back.length > 0 && <article><small>What has happened</small>{(all ? back : back.slice(0, 4)).map((row) => <p key={`${row.id}:${row.what}:${row.date}:${row.part || row.place || ""}`} className="oh-space-news"><em data-no-translate="">{daySaid(row.date)}</em>{row.says || saidOf(row)}.</p>)}{back.length > 4 && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${back.length}`}</button>}</article>}
   </>;

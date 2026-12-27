@@ -34,7 +34,7 @@
 // two leaders' standing from the country's own sums (countrySums.js) and moves it there: it keeps none of its own.
 //
 // Pure.
-import { fleetsOver, foughtFromAbove } from "./space/age/aloft.js";
+import { fleetsOver, foughtFromAbove, isAtWar, isTold } from "./space/age/aloft.js";
 import { techArms, techAtWork, techInWar } from "./techAtWork.js";
 import { statsAtWork } from "./yourStats.js";
 import { compareGameDates, diffGameDays, addGameDays, isGameDate } from "./gameDates.js";
@@ -511,7 +511,7 @@ export const wouldCome = (world, country) => [...new Set(defendersOf(world, coun
 export const defenceOf = (world, country, friends = []) => (weightOf(standing(world, country, armyOf(world, country)), EFFORT.large) + friends.reduce((sum, one) => sum + weightOf(standing(world, one, armyOf(world, one)), EFFORT.medium, true), 0)) * HOME;
 // A war the story tells, as one side of it holds no country on the map: what he puts into it stands on its record, and the story says what
 // comes of it. Nothing of his wears there.
-export const isTold = (war) => !war.fight && list(war.zones).length > 0;
+export { isTold };
 // Whoever he calls home: by who they are, and by their formation where it was that he called.
 const isCalled = (one, op) => one.force?.id === op.force.id && !one.to && (!op.force.form || one.force.form?.id === op.force.form.id);
 const withPartTold = (world, war, op, date) => {
@@ -574,9 +574,9 @@ export const ownWar = (world, country, { date = "", player = "", as = "" } = {})
   return { id: live?.id || waiting?.war || `own-${slug(country)}-${date}`, title: live?.title || `${name} in ${withThe(country)}`, as: name, live: Boolean(live) };
 };
 // A country one of his fleets has come to begin a war with, on his word: an army of his own, as one sent in is, and begun once for each time he says so.
-const begunFromAbove = (world, land, date) => foughtFromAbove(world, date).reduce((next, { country, on }) => {
-  if (liveWars(next).some((war) => sideIn(war, country) >= 0) || list(next.wars).some((war) => war.own === true && same(leadsOf(war)[1], country) && compareGameDates(war.startedDate, on) >= 0) || !homeOf(next, land, country).ids.size) return next;
-  const { id, title, as } = ownWar(next, country, { date }), done = begun(next, land, { id, title, status: "active", sideA: [as], sideB: [country], startedDate: date, lastUpdatedDate: date, his: true, own: true }, date);
+const begunFromAbove = (world, land, date) => foughtFromAbove(world, date).reduce((next, { country, on, by }) => {
+  if (isAtWar(next, country, { fought: true }) || list(next.wars).some((war) => war.own === true && same(leadsOf(war)[1], country) && compareGameDates(war.startedDate, on) >= 0) || !homeOf(next, land, country).ids.size) return next;
+  const { id, title, as } = ownWar(next, country, { date, player: by }), done = begun(next, land, { id, title, status: "active", sideA: [as], sideB: [country], startedDate: date, lastUpdatedDate: date, his: true, own: true }, date);
   return { ...done.world, wars: [...list(next.wars), done.war] };
 }, world);
 // The members a war's record has now: whoever is new comes in that day, and whoever has gone is gone.

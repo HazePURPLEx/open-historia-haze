@@ -74,11 +74,15 @@ test("the same war, with and without: Small keeps its land, however the time is 
 
 test("a war is begun only by his word that it is one, and an Undo before the skip keeps the peace", () => {
   const start = world({ ships: { cruiser: 400 } }), asked = withOrder(start, ME, "fleet-1", { do: "fight", to: "Small" }, when);
-  assert.equal(asked.begins, true); assert.equal(asked.world, start); assert.match(asked.problem, /no war/);
+  assert.equal(asked.begins, true); assert.equal(asked.world, start); assert.match(asked.problem, /at peace/);
+  // A war the story tells is none the game fights: to fight a country that is only in one is to begin its own, and that is what happens.
+  const story = { ...WAR, id: "s", title: "The Rising", sideA: ["Small"], sideB: ["Rebels"], zones: [{ name: "the hills" }] }, risen = world({ ships: { cruiser: 400 }, wars: [story] }); assert.equal(withOrder(risen, ME, "fleet-1", { do: "fight", to: "Small" }, when).begins, true); assert.ok(takenByHim(play(told(risen, { do: "fight", to: "Small", war: true }), [300]), "Small"));
   const said = told(start, { do: "fight", to: "Small", war: true }), kept = withRecordChange(start, said, { source: "You (Space)", date: DAY, round: 3, player: ME });
   assert.deepEqual(play(undoRecordChange(kept, kept.recordChanges.at(-1).id).world, [60]).wars, []);
   const after = same(said, 300), war = after.wars.find((one) => one.own);
-  assert.deepEqual([leadsOf(war)[1], war.startedDate, war.status], ["Small", DAY, "ended"]); assert.ok(takenByHim(after, "Small")); assert.equal(after.wars.length, 1, "once, and not again when it is over");
+  assert.deepEqual([leadsOf(war)[1], war.startedDate, war.status], ["Small", DAY, "ended"]);
+  // (In a game that keeps his name nowhere else, it is still called after him.)
+  assert.equal(play(told({ ...start, person: { ...start.person, name: "" } }, { do: "fight", to: "Small", war: true }), [2]).wars[0].title, "Zed Smith's army in Small"); assert.ok(takenByHim(after, "Small")); assert.equal(after.wars.length, 1, "once, and not again when it is over");
   // Told to fight one that was at war and is not any more: nobody's peace is broken.
   const over = told(world({ ships: { cruiser: 400 }, wars: [WAR] }), { do: "fight", to: "Small" }); assert.equal(play({ ...over, wars: [] }, [30]).wars.length, 0);
   // Called home, it is over once nothing is held.

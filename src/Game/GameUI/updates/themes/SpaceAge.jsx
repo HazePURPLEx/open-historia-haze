@@ -2,6 +2,7 @@
 // One page for each big part of it, told apart by the banner's `scene`:
 //   tree   the space tree itself, as the Space screen has it (Space/treeSpots.js): press one of four and the way to it lights up from the first
 //          rocket on, a level at a time
+//   above   his ships over a country: press what they do there, and it is seen
 //   fleets  his ships between the Earth and Mars, and how fast they are with each engine: press one and they go at its pace
 // With Reduce motion the way is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
@@ -72,7 +73,37 @@ const FleetsPage = ({ still, narrow }) => {
   );
 };
 
-const PAGES = { tree: TreePage, fleets: FleetsPage };
+// (What each order over a country does: aloft.js, wars.js, takeover.js. The ships stand where the order puts them, and the lines are what they do from there.)
+const OVER = [
+  { name: "Fight", says: "They count for the side that is at war with it. A Cruiser is worth 500 soldiers, and 10,000 once you find Star Lances.", hull: "#d2473d", ships: [[560, 70], [625, 98], [690, 70]], lines: [[560, 84, 540, 205], [625, 112, 640, 212], [690, 84, 725, 220]], land: "#a9554a" },
+  { name: "Guard", says: "They fight for its own land, whoever comes for it. They wait there as long as you like, and go into nobody else's.", hull: "#4c8fd6", ships: [[505, 118], [625, 70], [745, 118]], lines: [], shield: true, land: "#5f9f8f" },
+  { name: "Carry help", says: "Freighters land with doctors, food and tools. Hospitals, schools and safety rise while they are there.", hull: "#d6a54b", ships: [[540, 190], [630, 100], [715, 196]], lines: [], drops: true, land: "#5a9a58" },
+  { name: "Sell power", says: "A station gathers sunlight and sends it down: £146m a month for you, and a country that runs on you.", hull: "", ships: [], lines: [], station: true, land: "#c9a552" },
+];
+const AbovePage = ({ still, narrow }) => {
+  const [name, setName] = useState("Fight"), one = OVER.find((row) => row.name === name), eased = still ? undefined : { transition: "transform 600ms ease, fill 500ms ease" };
+  return (
+    <div>
+      <svg aria-label={`Your ships over a country: ${name}`} role="img" style={{ background: AGE_PANEL, borderRadius: "12px", display: "block", width: "100%" }} viewBox={narrow ? "350 10 550 300" : "0 10 1000 300"}>
+        {[[70, 60], [160, 130], [300, 40], [410, 110], [860, 60], [950, 130], [800, 34]].map(([x, y]) => <circle cx={x} cy={y} fill={AGE_SOFT} key={x} r="2" />)}
+        <circle cx="560" cy="1180" fill="#2f6fae" r="980" />
+        <path d="M60 330 L90 292 L170 262 L250 254 L300 268 L330 300 L320 330 Z M850 330 L842 296 L880 262 L940 270 L1000 292 L1000 330 Z" fill="#4f7f57" />
+        <path d="M430 330 L440 262 L480 232 L560 214 L650 218 L740 230 L800 258 L790 330 Z" fill={one.land} stroke={AGE_INK} strokeWidth="2" style={eased} />
+        {one.shield && <path d="M400 268 A 236 190 0 0 1 850 268" fill="none" stroke="#9fc6ea" strokeDasharray="16 9" strokeWidth="4" />}
+        {one.lines.map(([x1, y1, x2, y2], n) => <line key={n} stroke="#f0ede4" strokeDasharray="14 12" strokeLinecap="round" strokeWidth="4" x1={x1} x2={x2} y1={y1} y2={y2}>{!still && <animate attributeName="stroke-dashoffset" dur="0.7s" from="26" repeatCount="indefinite" to="0" />}</line>)}
+        {one.station && <g><path d="M625 104 L560 226 L690 226 Z" fill="#f0cd8b" opacity=".45" /><rect fill="#27435f" height="30" stroke={AGE_INK} strokeWidth="1.6" width="120" x="485" y="64" /><rect fill="#27435f" height="30" stroke={AGE_INK} strokeWidth="1.6" width="120" x="645" y="64" />{[525, 565, 685, 725].map((x) => <line key={x} stroke={AGE_INK} strokeWidth="1.2" x1={x} x2={x} y1="64" y2="94" />)}<circle cx="625" cy="80" fill={AGE_GOLD} r="22" stroke={AGE_INK} strokeWidth="2" /></g>}
+        {one.drops && [[540, 224], [715, 232]].map(([x, y]) => <g key={x} transform={`translate(${x} ${y})`}>{[-24, 0, 24].map((dx) => <rect fill="#f0ede4" height="13" key={dx} stroke={AGE_NIGHT} strokeWidth="1.4" width="17" x={dx - 8} y="0" />)}</g>)}
+        {one.ships.map(([x, y], n) => <g key={n} style={{ ...eased, transform: `translate(${x}px, ${y}px) scale(1.5)` }}><Hull colour={one.hull} /></g>)}
+      </svg>
+      <div style={{ display: "grid", gap: narrow ? "0.8rem" : "1.6rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "auto minmax(0, 1fr)", alignItems: "center", marginTop: "1rem" }}>
+        <div aria-label="What your ships do there" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>{OVER.map((row) => <button aria-pressed={name === row.name} key={row.name} onClick={() => setName(row.name)} style={{ background: name === row.name ? AGE_GOLD : "transparent", border: `1px solid ${name === row.name ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: name === row.name ? AGE_NIGHT : AGE_PALE, cursor: "pointer", font: "700 0.9rem Figtree, system-ui, sans-serif", minHeight: "2.4rem", padding: "0.3rem 1rem" }} type="button">{row.name}</button>)}</div>
+        <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: 0, minHeight: narrow ? "4.2em" : "2.9em" }}>{one.says}</p>
+      </div>
+    </div>
+  );
+};
+
+const PAGES = { tree: TreePage, fleets: FleetsPage, above: AbovePage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

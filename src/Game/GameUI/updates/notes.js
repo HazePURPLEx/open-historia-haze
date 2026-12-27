@@ -78,10 +78,22 @@ const NEW_UPDATES = [
         lead: "Build ships at a dock over the Earth, put them into fleets, and give each fleet one order. It goes on with that by itself until you say otherwise.",
         sections: [
           { heading: "Six kinds of ship", icon: "gear", items: ["Scouts, Freighters, Builders, Cruisers, Arks full of settlers, and one flagship that is yours alone.", "Find the Orbital Dock, then open Space and press Your fleets. You see the price and the day before you build."] },
-          { heading: "Eight orders", icon: "map", items: ["Go somewhere, trade, carry people, make a world green, fight, guard a country, stand over one, or come home.", "Change your mind on the way and it turns round from where it is. Each fleet has its own name, colour and somebody you know to lead it."] },
+          { heading: "Nine orders", icon: "map", items: ["Go somewhere, trade, carry people, make a world green, fight, guard a country, stand over one, carry help to one, or come home.", "Change your mind on the way and it turns round from where it is. Each fleet has its own name, colour and somebody you know to lead it."] },
           { heading: "Faster every time", icon: "star", items: ["Find a better engine and every ship has it at its next port. One still on a slow road is fetched on by a faster ship.", "More trips is more money: a Freighter to Mars earns seven times as much with a Torch as with Fusion."] },
         ],
         button: "Launch",
+      },
+      {
+        theme: "spaceAge",
+        scene: "above",
+        title: "What they do for the Earth",
+        lead: "A fleet over a country counts there, in a war, in a demand and in what people think of you. So does what you bring down from space.",
+        sections: [
+          { heading: "Over a country", icon: "swords", items: ["Cruisers fight beside whoever is at war with it, guard its own land, or stand over it while you demand something. Before you give the order you see what they count for and what stands against them.", "To fight a country that is at peace is to begin a war of your own. You are asked first, in so many words."] },
+          { heading: "Help carried down", icon: "heart", items: ["Once you find the Lift Engine, Freighters land with doctors, food and tools. The country is better off while they are there, and people remember who sent them."] },
+          { heading: "Power and metal", icon: "sun", items: ["Sell a country power from the Sun, or metal from the asteroids. The more it runs on, the more it needs you and does what you ask.", "Metal your own Freighters bring makes everything in your factories cheaper too, and Star Metal makes your soldiers and robots a quarter better."] },
+        ],
+        button: "Take the high ground",
       },
     ],
   },
