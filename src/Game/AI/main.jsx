@@ -70,6 +70,7 @@ import { PROJECT_EFFECTS_RULE } from "./projectsDirective.js";
 import { withDifficultyPriority } from "../../runtime/difficulty.js";
 import { withGenerationLimits } from "../../runtime/generationLimits.js";
 import { withSceneRules } from "../../runtime/sceneRules.js";
+import { applyRules, rulesOfWorld } from "../../runtime/rules/builtIn.js";
 import { guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
 import {
     ADVISOR_ACTION_COMPLETION_MAX_TOKENS,
@@ -3180,6 +3181,13 @@ export async function callAI(systemPrompt, history, opts = {}) {
         if (providerOpts.sharedPrefixEnd != null && Number.isFinite(Number(providerOpts.sharedPrefixEnd))) {
             providerOpts.sharedPrefixEnd = Number(providerOpts.sharedPrefixEnd) + lead;
         }
+        // And the game's own rules as his scenario has them (runtime/rules/builtIn.js): changed or deleted, last of all. None changed, and nothing here runs.
+        const changes = await rulesOfWorld(world);
+        if (changes.length) {
+            const his = applyRules({ systemPrompt, staticPrefixEnd: providerOpts.staticPrefixEnd, sharedPrefixEnd: providerOpts.sharedPrefixEnd, tool: providerOpts.tool }, changes);
+            systemPrompt = his.systemPrompt;
+            for (const key of ["staticPrefixEnd", "sharedPrefixEnd", "tool"]) if (providerOpts[key] != null) providerOpts[key] = his[key];
+        }
     } catch {
         // Without the save the call goes out as it was built.
     }
@@ -5765,8 +5773,8 @@ export async function submitAIBatch({ customId, systemPrompt, history, taskKey, 
         const savedGame = await readJson(JSON_URLS.game, { defaultValue: {} });
         const world = await readJson(JSON_URLS.world, { defaultValue: {}, clone: false }).catch(() => null), limited = withGenerationLimits({ ...withSceneRules({ systemPrompt, taskKey, world, staticPrefixEnd }), taskKey, world });
         const led = withDifficultyPriority({ systemPrompt: limited.systemPrompt, taskKey, difficulty: savedGame?.difficulty, staticPrefixEnd: limited.staticPrefixEnd });
-        systemPrompt = led.systemPrompt;
-        staticPrefixEnd = led.staticPrefixEnd;
+        const changes = await rulesOfWorld(world), his = changes.length ? applyRules({ systemPrompt: led.systemPrompt, staticPrefixEnd: led.staticPrefixEnd, tool }, changes) : { ...led, tool };
+        ({ systemPrompt, staticPrefixEnd, tool } = his);
     } catch {
         // Without the save the batch goes out as it was built.
     }

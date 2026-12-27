@@ -83,9 +83,9 @@ export const sceneGate = (world, names, { date = "", ageOnly = false, family = !
   const no = (problem) => ({ ok: false, problem, needsAge: [] });
   const wanted = [...new Set(list(names).map(clean).filter(Boolean))];
   if (!wanted.length) return no("Say who the scene is with.");
-  // (A robot is on nobody's records, so there is no age of its own to know: the check for 18 and over, and no other.)
+  // (A robot is no rule of its own any more, his word, 2026-12-27: it is adults only, as for everybody, so it has to have a card that says so. With one it isn't found here.)
   const robot = wanted.find((name) => robotNamed(world, name));
-  if (robot) return no(`${robot} is a robot, so the game has no age for it.`);
+  if (robot) return no(`${robot} needs a card that says Adult first.`);
   const him = bySaid(world?.character?.born, date);
   if (him === "under") return no("Scenes are for adults. Your character is under 18.");
   if (!him && keepsPerson(world)) return no("Scenes are for adults. Put your date of birth on the You screen first.");

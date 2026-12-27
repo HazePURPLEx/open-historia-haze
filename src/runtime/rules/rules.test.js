@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { CATALOG, catalogText } from "../../../scripts/rules/build.mjs";
+import { FIXED } from "../../../scripts/rules/fixed.mjs";
+import { hasGuidance } from "../../Game/AI/promptGuidance.js";
+import { ADULTS_ONLY } from "../bedroom.js";
+import { normalizeWorldState } from "../gameState.js";
+import { RULE, applyRules, changesOf, isDeleted, ruleChanges, withRule, withRuleChanges } from "./builtIn.js";
+
+const catalog = JSON.parse(fs.readFileSync(CATALOG, "utf8")), find = (start) => catalog.rules.find((rule) => rule[RULE.text].startsWith(start));
+test("no secret rules: everything the code tells the AI is on the list, and the list is the code's own words", () => {
+  assert.equal(fs.readFileSync(CATALOG, "utf8") === catalogText(), true, "run node scripts/rules/build.mjs");
+  assert.ok(catalog.rules.length > 3000); assert.equal(new Set(catalog.rules.map((rule) => rule[RULE.id])).size, catalog.rules.length);
+  const pages = new Set(["simulationRules", "chatRules", "generationLimits", "makerRules", "intimacyRules"]);
+  for (const [section] of catalog.headings) assert.ok(pages.has(section) || hasGuidance(section), section);
+});
+test("only the four that are always on are fixed", () => {
+  const fixed = catalog.rules.filter((rule) => rule[RULE.fixed]).map((rule) => rule[RULE.text]);
+  assert.deepEqual([...FIXED].filter((text) => !fixed.includes(text)), [], "each is still said by the code");
+  assert.equal(ADULTS_ONLY.split("\n").length, 5);
+  const world = { builtInRules: withRule({}, find("1. Adults only")[RULE.id], "") };
+  assert.deepEqual(ruleChanges(world, catalog.rules), []);
+});
+test("a rule he changes or deletes goes out as he has it, and with nothing changed nothing is touched", () => {
+  const rule = ["a1", 0, "- {name} pays {money} a month, never more."], text = "Rules:\n- Rowan Marsh pays £5 a month, never more.\n- Another.\nEnd.";
+  const change = (his) => ruleChanges({ builtInRules: withRule({}, "a1", his) }, [rule]);
+  assert.equal(withRuleChanges(text, change("- {name} pays whatever he likes, not {money}.")), "Rules:\n- Rowan Marsh pays whatever he likes, not £5.\n- Another.\nEnd.");
+  assert.equal(withRuleChanges(text, change("")), "Rules:\n- Another.\nEnd."); assert.equal(withRuleChanges(text, []), text);
+  assert.deepEqual(change(rule[2]), [], "his words the same as the game's");
+  const inside = ruleChanges({ builtInRules: withRule({}, "b", "") }, [["b", 0, "Never this."]]);
+  assert.equal(withRuleChanges("One. Never this. Two.", inside), "One. Two."); assert.equal(withRuleChanges("- Never this.\nTwo.", inside), "Two.");
+  const prompt = "Never this. Kept.\n---\nNever this. Live.", end = prompt.indexOf("---"), tool = { name: "x", schema: { type: "object", description: "Never this. A form." } };
+  const sent = applyRules({ systemPrompt: prompt, staticPrefixEnd: end, sharedPrefixEnd: null, tool }, inside);
+  assert.equal(sent.systemPrompt, "Kept.\n---\nLive."); assert.equal(sent.systemPrompt.slice(sent.staticPrefixEnd), "---\nLive."); assert.equal(sent.tool.schema.description, "A form."); assert.equal(sent.tool.schema.type, "object");
+});
+test("every rule on the list can be found, changed and deleted in the words the game sends", () => {
+  let missed = 0;
+  for (const rule of catalog.rules) {
+    if (rule[RULE.fixed]) continue;
+    const said = rule[RULE.text].replace(/\{([^{}\n]*)\}/g, "Some Thing"), out = withRuleChanges(`Before.\n${said}\nAfter.`, [[rule[RULE.text], ""]]);
+    if (out !== "Before.\nAfter.") { missed += 1; if (missed < 5) console.log(rule[RULE.text].slice(0, 200), "→", out.slice(0, 200)); }
+  }
+  assert.equal(missed, 0);
+});
+test("a scenario and a game made from it keep his changes, and an Undo of one is the game's own words again", () => {
+  const his = withRule({ builtInRules: withRule({}, "b2", "") }, "a1", "Mine.");
+  assert.equal(his, '{"a1":"Mine.","b2":""}'); assert.equal(normalizeWorldState({ builtInRules: his }).builtInRules, his); assert.equal(normalizeWorldState({}).builtInRules, "");
+  assert.equal(normalizeWorldState({ builtInRules: "not a list" }).builtInRules, ""); assert.deepEqual(changesOf({ builtInRules: his }), { a1: "Mine.", b2: "" });
+  assert.ok(isDeleted({ builtInRules: his }, "b2") && !isDeleted({ builtInRules: his }, "a1")); assert.equal(withRule({ builtInRules: '{"a1":"Mine."}' }, "a1", null), "");
+  for (const file of ["../../../server/libraryStore.js", "../web/storeConstants.js", "../../multiplayer/host/projection.js", "../../Game/GameUI/libraryBar.jsx"]) assert.match(fs.readFileSync(new URL(file, import.meta.url), "utf8"), /"intimacyRules",\n\s*"builtInRules",/, file);
+  assert.equal((fs.readFileSync(new URL("../../Game/AI/main.jsx", import.meta.url), "utf8").match(/await rulesOfWorld\(world\)/g) || []).length, 2, "both ways out");
+});

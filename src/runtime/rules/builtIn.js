@@ -1,0 +1,80 @@
+/*! Open Historia — the rules built into the game, and what a scenario makes of them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "you can't put secret rules in my game … i want them written rules into the senario … that includes every rule" (HazePURPLEx, 2026-12-27).
+// Everything the game's own code tells the AI is listed in catalog.json, collected from the code itself (scripts/rules/build.mjs; rules.test.js keeps it
+// complete), and stands in the Guidance column of the Scenario Designer's Rules & AI page (GameUI/BuiltInRules.jsx). What he changes there is kept in the
+// scenario, and in a game made from it, as `world.builtInRules`: a text, {"<id of a rule>":"<his words>"}, with "" for one he deleted. Whatever he leaves
+// alone isn't in it, so the game's own words can still get better. With nothing changed, what is sent is the same to the byte.
+//
+// His words take the place of the game's where every request goes out (AI/main.jsx callAI), so no way of building one can go round them. Pure.
+export const RULE = Object.freeze({ id: 0, heading: 1, text: 2, fixed: 3 });
+
+export const changesOf = (world) => {
+  const kept = world?.builtInRules;
+  if (!kept) return {};
+  let read = kept;
+  if (typeof kept === "string") { try { read = JSON.parse(kept); } catch { return {}; } }
+  if (!read || typeof read !== "object" || Array.isArray(read)) return {};
+  return Object.fromEntries(Object.entries(read).filter(([id, text]) => /^[\w-]{1,40}$/.test(id) && (typeof text === "string" || typeof text === "number")).map(([id, text]) => [id, String(text).replace(/\r\n?/g, "\n")]));
+};
+// In one order always, so that the same changes are the same text.
+export const changesText = (changes) => { const ids = Object.keys(changes || {}).sort(); return ids.length ? JSON.stringify(Object.fromEntries(ids.map((id) => [id, changes[id]]))) : ""; };
+export const normalizeBuiltInRules = (value) => changesText(changesOf({ builtInRules: value }));
+// `text` null: back to the game's own words.
+export const withRule = (world, id, text) => { const next = { ...changesOf(world) }; if (text === null) delete next[id]; else next[id] = text; return changesText(next); };
+export const isDeleted = (world, id) => changesOf(world)[id]?.trim() === "";
+
+const HOLE = /\{([^{}\n]*)\}/g;
+const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// A rule as it stands in a request: whatever the game puts into it (a name, a sum) is taken along, and stands in his words under the same name.
+const patternOf = (text) => {
+  const names = [], parts = text.split(HOLE);
+  let source = "";
+  parts.forEach((part, i) => { if (i % 2) { names.push(part); source += "([^\\n]*?)"; } else source += literal(part); });
+  // (A rule that ends in what is put into it: to the end of its line.)
+  return { names, pattern: new RegExp(/\{[^{}\n]*\}$/.test(text) ? `${source}(?=\\n|$)` : source, "g") };
+};
+const BULLET = /^[ \t]*(?:[-•*]|\d+[.)])?[ \t]*$/;
+const applyOne = (text, rule, his) => {
+  const first = rule.split(HOLE).filter((_, i) => i % 2 === 0).sort((a, b) => b.length - a.length)[0];
+  if (!first || !text.includes(first)) return text;
+  const { names, pattern } = patternOf(rule), words = his.trim();
+  let out = "", from = 0;
+  for (const found of text.matchAll(pattern)) {
+    let start = found.index, end = start + found[0].length;
+    const said = words.replace(HOLE, (hole, name) => { const at = names.indexOf(name); return at < 0 ? hole : found[at + 1]; });
+    if (!said) {
+      // Deleted, and nothing else in its line: the line goes with it.
+      const line = text.lastIndexOf("\n", start - 1) + 1, close = text.indexOf("\n", end), stop = close < 0 ? text.length : close;
+      if (line >= from && BULLET.test(text.slice(line, start)) && !text.slice(end, stop).trim()) { start = line; end = close < 0 ? stop : stop + 1; }
+      else if (text[end] === " " && (start === 0 || /\s/.test(text[start - 1]))) end += 1;
+    }
+    out += text.slice(from, start) + said;
+    from = end;
+  }
+  return out + text.slice(from);
+};
+
+// `rules`: catalog.json's. The longest first, so that a rule inside another is his own to change as well.
+export const ruleChanges = (world, rules) => {
+  const his = changesOf(world);
+  return (rules || []).filter((rule) => !rule[RULE.fixed] && Object.hasOwn(his, rule[RULE.id]) && his[rule[RULE.id]].trim() !== rule[RULE.text]).map((rule) => [rule[RULE.text], his[rule[RULE.id]]]).sort((a, b) => b[0].length - a[0].length);
+};
+export const withRuleChanges = (text, changes) => {
+  if (!changes.length || typeof text !== "string" || !text) return text;
+  return changes.reduce((now, [rule, his]) => applyOne(now, rule, his), text);
+};
+// The whole of a request: its text, the part of it a provider may keep between calls, and the form its answer is asked in.
+export const applyRules = ({ systemPrompt = "", staticPrefixEnd = null, sharedPrefixEnd = null, tool = undefined }, changes) => {
+  if (!changes.length) return { systemPrompt, staticPrefixEnd, sharedPrefixEnd, tool };
+  const text = String(systemPrompt ?? ""), marks = [staticPrefixEnd, sharedPrefixEnd].map((mark) => (mark != null && Number.isFinite(Number(mark)) ? Math.min(text.length, Math.max(0, Number(mark))) : null));
+  const cuts = [...new Set([0, ...marks.filter((mark) => mark !== null), text.length])].sort((a, b) => a - b), moved = new Map([[0, 0]]);
+  let out = "";
+  for (let i = 1; i < cuts.length; i += 1) { out += withRuleChanges(text.slice(cuts[i - 1], cuts[i]), changes); moved.set(cuts[i], out.length); }
+  const deep = (value) => (typeof value === "string" ? withRuleChanges(value, changes) : Array.isArray(value) ? value.map(deep) : value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype ? Object.fromEntries(Object.entries(value).map(([key, one]) => [key, key === "description" || (one && typeof one === "object") ? deep(one) : one])) : value);
+  return { systemPrompt: out, staticPrefixEnd: marks[0] === null ? staticPrefixEnd : moved.get(marks[0]), sharedPrefixEnd: marks[1] === null ? sharedPrefixEnd : moved.get(marks[1]), tool: tool ? deep(tool) : tool };
+};
+
+let catalog = null;
+// The list is as long as a book, so it is only fetched where a scenario has changed something, or where he reads it.
+export const loadCatalog = async () => (catalog ??= (await import("./catalog.json", { with: { type: "json" } })).default);
+export const rulesOfWorld = async (world) => (world?.builtInRules && Object.keys(changesOf(world)).length ? ruleChanges(world, (await loadCatalog()).rules) : []);

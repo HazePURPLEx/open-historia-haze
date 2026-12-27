@@ -13,7 +13,7 @@ import {documentOutline} from "../../runtime/documentOutline.js";
 import {generationBlock} from "../../runtime/generationLimits.js";
 import {ALWAYS,PRESET} from "../../SceneMaker/js/page/describe.js";
 import {ADULTS_ONLY} from "../../runtime/bedroom.js";
-import {CHECKED_TOO,FIXED_RULES,FIXED_WAYS_ROUND,sceneRulesBlock} from "../../runtime/sceneRules.js";
+import {CHECKED_TOO,FIXED_RULES,sceneRulesBlock} from "../../runtime/sceneRules.js";
 import "./designerRulesAI.css";
 
 const RULES={key:"simulationRules",label:"Simulation Rules",description:"Scenario-wide instructions for how this world should develop."};
@@ -44,7 +44,6 @@ function FixedRules(){
  return <section className="oh-rules-fixed" aria-label={uiString("Always on")}>
   <header><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v7H3V7h1Zm2 0h4V5a2 2 0 0 0-4 0v2Z" fill="currentColor"/></svg><strong>Always on</strong><small>The same in every scenario</small></header>
   <ol>{FIXED_RULES.map(rule=><li key={rule}>{rule}</li>)}</ol>
-  <small>{FIXED_WAYS_ROUND} The exact words your AI is given are on the right.</small>
  </section>;
 }
 function WritingAssistant({form,scenarioId,section,segment,value,englishDefault,busy,onApply}){
