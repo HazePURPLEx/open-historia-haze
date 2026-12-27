@@ -2,6 +2,7 @@
 import { COLONIES } from "./colony.js";
 import { fleetPart } from "./fleets.js";
 import { salesPart } from "./sales.js";
+import { himPart } from "./him.js";
 import { treePart } from "./tree.js";
 
 // Each part is an object its own file gives, and is put in this list, in the order they are worked out on a day. settle.js and money.js go
@@ -22,7 +23,7 @@ import { treePart } from "./tree.js";
 // (A function and not a list: the parts' files ask for one another, and must all have been read first. The tree
 // stands before the fleets: an engine it finds on a day is theirs that same day. And the ships before the colonies:
 // the people they bring that day are on the ground when their colony is looked at.)
-const PARTS_OF = () => [treePart, fleetPart, salesPart, COLONIES];
+const PARTS_OF = () => [treePart, fleetPart, salesPart, COLONIES, himPart];
 let stand = null;
 export const partsOf = () => stand || PARTS_OF();
 // For tests only: other parts in their place, until it is called again with nothing.

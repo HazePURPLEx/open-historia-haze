@@ -7,6 +7,7 @@ import { ageOf } from "../../runtime/space/age/record.js";
 import { ageTechs, daysLeft, withResearch } from "../../runtime/space/age/tree.js";
 import { craftOn, happened, monthOn, saidOf, withHomeward } from "../../runtime/space/program.js";
 import { FleetsRow } from "./Fleets.jsx";
+import { WhereYouAre } from "./Him.jsx";
 import { SalesCard } from "./Sales.jsx";
 import { daySaid, moneySaid, onTheWay, spanSaid, waySaid } from "./spaceView.js";
 
@@ -15,6 +16,7 @@ export function OverviewCard({ world, player, when, said, go, pick, onPick, onTr
   const going = onTheWay(world, date), there = space.craft.filter((one) => one.kind !== "satellites" && craftOn(one, date).state === "there"), bases = space.bases.filter((base) => baseOn(base, date)), months = monthOn(world, date), made = months.reduce((sum, row) => sum + row.amount, 0), nothing = !many && !going.length && !there.length && !bases.length && !fleetsOf(world).length;
   const back = happened(world, "", date).filter((row) => row.what !== "back").concat(ageOf(world).told.filter((row) => row.says && row.on <= date).map((row) => ({ ...row, date: row.on }))).reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)), [all, setAll] = useState(false);
   return <>
+    <WhereYouAre world={world} when={when} said={said} />
     {nothing && <article><h3>Nothing of yours is up there yet</h3><p>A satellite can go up today, on somebody else&apos;s rocket. Your own rockets, people, the Moon and the planets come after.</p><button type="button" className="oh-space-go" onClick={() => go("orbit")}>Start with a satellite</button></article>}
     {!nothing && <article>
       <small>What you have</small>

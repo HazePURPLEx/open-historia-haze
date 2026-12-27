@@ -93,6 +93,14 @@ const normalizeAway = (raw, index = -1) => {
     source: oneLine(raw.source, 40) || "you",
   };
 };
+// Days he is up there (`there`: his own journeys in space, written by space/age/him.js and by nothing else): on Mars, on a ship on the way. Unlike a day away
+// they take nothing from his plan: he trains, works and keeps his dates where he is. Only an appearance waits, and a night with somebody who
+// isn't there with him (`with`), unless he lives there (`lives`), and they come. No `until`: till he says.
+const normalizeThere = (raw) => {
+  const date = dateOf(raw?.date), until = dateOf(raw?.until), where = oneLine(raw?.where, 120);
+  return date && where && (!until || diffGameDays(date, until) >= 0) ? { date, until, where, with: list(raw.with).map((name) => oneLine(name, 80)).filter(Boolean), ...(raw.lives ? { lives: true } : {}) } : null;
+};
+const THERE_MOST = 60;
 // (`month`: a whole month of long ago in one entry: tidyLife.js.)
 const normalizeDiary = (raw) => {
   const date = dateOf(raw?.date);
@@ -181,6 +189,7 @@ export const normalizeSchedule = (raw) => {
   return {
     entries: keepLive(list(source.entries).map((raw, index) => normalizeEntry(raw, index)).filter(Boolean), SCHEDULE_MOST.entries, (entry) => (entry.active ? 0 : 1)).slice(0, SCHEDULE_MOST.entries),
     away: list(source.away).map((raw, index) => normalizeAway(raw, index)).filter(Boolean).sort((a, b) => compareGameDates(a.date, b.date)).slice(-SCHEDULE_MOST.away),
+    ...(list(source.there).length ? { there: list(source.there).map(normalizeThere).filter(Boolean).sort((a, b) => compareGameDates(a.date, b.date)).slice(-THERE_MOST) } : {}),
     diary: list(source.diary).map(normalizeDiary).filter(Boolean).slice(-SCHEDULE_MOST.diary),
     clashes: list(source.clashes).map(normalizeClash).filter(Boolean).slice(-SCHEDULE_MOST.clashes),
     plans: [...new Map(list(source.plans).map(normalizePlan).filter(Boolean).map((plan) => [plan.id, plan])).values()].sort(byDayAndPart).slice(-SCHEDULE_MOST.plans),
@@ -228,7 +237,7 @@ export const withPlanDone = (schedule, id) => {
 };
 export const keepsSchedule = (world) => {
   const s = normalizeSchedule(world?.schedule);
-  return Boolean(s.entries.length || s.away.length || s.settings.home || s.plans.length);
+  return Boolean(s.entries.length || s.away.length || s.there?.length || s.settings.home || s.plans.length);
 };
 
 // --- The panel's own changes (Game/GameUI/schedule.jsx) ----------------------------------------------
@@ -351,6 +360,18 @@ const rarity = (entry) => {
 };
 const awayOn = (schedule, date) => schedule.away.findLast((away) => away.date === date || (away.until && diffGameDays(away.date, date) >= 0 && diffGameDays(date, away.until) >= 0)) || null;
 
+const thereOn = (schedule, date) => (schedule.there || []).findLast((one) => compareGameDates(one.date, date) <= 0 && (!one.until || compareGameDates(date, one.until) <= 0)) || null;
+// Whether somebody is with him on such a day: always, where he lives there.
+const withHimThere = (there, name) => !there || there.lives || there.with.some((one) => fold(one) === fold(name));
+// Where he is up there on a day, or null: { where, with, lives }. (Away on Earth by a line of its own, he is there and not here.)
+export const upThere = (world, date) => { const s = normalizeSchedule(world?.schedule); return s.there && isGameDate(date) && !awayOn(s, date) ? thereOn(s, date) : null; };
+// The place's name alone, for a line that says where he is (nothing more is sent than was); "" on the Earth.
+export const upThereSaid = (world, date) => upThere(world, date)?.where || "";
+// Whether a place is one of those: no map of the Earth has it, and nobody is asked where it is.
+export const isUpThere = (world, where) => Boolean(where) && (normalizeSchedule(world?.schedule).there || []).some((one) => fold(one.where) === fold(where));
+// Whether a standing night with somebody can't be, that day: he is up there and they aren't.
+export const apartOn = (world) => { const s = normalizeSchedule(world?.schedule); return s.there ? (date, name) => !awayOn(s, date) && !withHimThere(thereOn(s, date), name) : null; };
+
 // One day's plan: { date, where, near, items: [{ kind, what, where, with }], nights: [names], away }. Where he is: a
 // day away's place, else an appearance's, else the most particular place for the day, else his home.
 // The schedule and the household read once for many days (a skip plans up to PERIOD_DAYS_MOST of them), and who
@@ -363,20 +384,20 @@ const plannerOf = (world, { household = null } = {}) => {
 };
 export const dayPlan = (world, date, options = {}) => plannerOf(world, options)(date);
 const planOne = (s, arrangements, date) => {
-  const away = awayOn(s, date);
+  const away = awayOn(s, date), there = away || !s.there ? null : thereOn(s, date);
   const due = s.entries.filter((entry) => onDay(entry, date));
   const places = due.filter((entry) => entry.kind === "place").sort((a, b) => rarity(b) - rarity(a));
   const items = away ? [] : [
-    ...due.filter((entry) => entry.kind !== "place").map((entry) => ({ id: entry.id, kind: entry.kind, what: entry.what, where: entry.where, with: entry.with })),
+    ...due.filter((entry) => entry.kind !== "place" && !(there && entry.kind === "appearance")).map((entry) => ({ id: entry.id, kind: entry.kind, what: entry.what, where: entry.where, with: entry.with })),
     // His plans for the day (the Week Planner), in the order of the day's parts.
     ...s.plans.filter((plan) => plan.date === date).map((plan) => ({ id: plan.id, kind: "plan", part: plan.part, ...(plan.time ? { time: plan.time } : {}), what: plan.what, where: plan.where, with: plan.with, ...(plan.outfit ? { outfit: plan.outfit } : {}) })),
   ];
   const shown = items.find((item) => item.kind === "appearance" && item.where);
-  const where = away ? away.where || "away" : shown?.where || places[0]?.what || s.settings.home;
-  const near = away || shown ? "" : places[0]?.near || "";
+  const where = away ? away.where || "away" : there ? there.where : shown?.where || places[0]?.what || s.settings.home;
+  const near = away || there || shown ? "" : places[0]?.near || "";
   const nights = away ? [] : arrangements.filter(({ arrangement }) => occasionsOf(arrangement, addGameDays(date, -1), date).includes(date))
-    .flatMap(({ people }) => people);
-  return { date, where, near, items, nights: [...new Map(nights.map((name) => [fold(name), name])).values()], away };
+    .flatMap(({ people }) => people).filter((name) => withHimThere(there, name));
+  return { date, where, near, items, nights: [...new Map(nights.map((name) => [fold(name), name])).values()], away, ...(there ? { there } : {}) };
 };
 // The days after `from` up to `to` (at most PERIOD_DAYS_MOST, the last of them).
 export const periodDays = (from, to) => {

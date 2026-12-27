@@ -1,0 +1,162 @@
+/*! Open Historia — he himself in space: where he goes, who comes with him, and the way home © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// He can go anywhere a ship of his goes, and stay as long as he likes. What the rest of his life reads is his days (schedule.js `there`), written here as
+// he sets off: so his texts, calls, dates, scenes and the story know the place in the line they have already, and his plans go on where he is.
+//
+//   age.him    { at, with: [ids], since, from, left, due, back: { left, due } | null, lives } | null
+//     at         where he is, or is going: a colony's or a base's id, a key of places.js, or "flagship"
+//     from       where he set off from ("" the Earth), on `left`; there on `due`
+//     back       when he comes home; null till he says       lives   he lives there: his nights are there too
+//   age.been   { <place>: the first day he stood there }, for good (the first steps are worth something; and the Vault asks it)
+//
+// Whoever comes is somebody he knows and is grown up (people.js). Nothing on the way goes wrong. Pure.
+import { addGameDays, diffGameDays } from "../../gameDates.js";
+import { normalizeSchedule } from "../../schedule.js";
+import { baseOn, clean, normalizeSpace } from "../atWork.js";
+import { PLACES, placeSaid } from "../places.js";
+import { firstSteps } from "../program.js";
+import { fleetAt, fleetsOf, howMany } from "./aloft.js";
+import { canRun, personOf, whoCanRun } from "./people.js";
+import { ageOf, told, withAge, withAgeOn } from "./record.js";
+import { placeOf, roadOn, whereSaid } from "./roads.js";
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const later = (a, b) => (a > b ? a : b);
+
+// --- Where things are ------------------------------------------------------------------------------------------------------------------------------
+export const flagshipOf = (world) => fleetsOf(world).find((one) => one.ships.flagship || list(one.joining).some((each) => each.ships?.flagship)) || null;
+const baseBy = (world, id) => normalizeSpace(world?.hisSpace).bases.find((one) => one.id === id) || null;
+// The world a place is on, on a day: a key of places.js, or "earth".
+export const worldOf = (world, key, date) => {
+  if (key === "flagship") { const ship = flagshipOf(world), now = ship && fleetAt(world, ship.id, date); return now ? (now.state === "flying" ? now.to : now.from) : ""; }
+  const base = baseBy(world, key);
+  return base ? (base.place === "orbit" ? "earth" : base.place) : key ? placeOf(world, key) : "earth";
+};
+// (The far planets have no ground: what is his there stands on a moon of theirs.)
+const GROUND = Object.freeze({ jupiter: "Callisto", saturn: "Titan", uranus: "Titania", neptune: "Triton", ceres: "Ceres" });
+const groundSaid = (world, place) => GROUND[place] || (PLACES[place] ? placeSaid(place) : whereSaid(world, place));
+// In words: "Ares, on Mars", "Jezero Crater, on Mars", "the flagship, over the Earth".
+export const spotSaid = (world, key, date) => {
+  if (key === "flagship") { const at = worldOf(world, key, date); return `the flagship, ${at === "earth" ? "over" : "at"} ${whereSaid(world, at)}`; }
+  const own = ageOf(world).colonies.find((one) => one.id === key || one.base === key) || baseBy(world, key), place = own?.place || key;
+  if (own) return place === "orbit" ? `${own.name}, in orbit` : `${own.name}, on ${groundSaid(world, place)}`;
+  if (place === "venus") return "a ship high over Venus";
+  return PLACES[place] && !GROUND[place] ? `${PLACES[place].lands}, on ${placeSaid(place)}` : groundSaid(world, place);
+};
+// Where he could stand on a world, his own first: [{ key, name }]. On any of them there is the ground itself.
+export const spotsOn = (world, place, date) => {
+  const { colonies } = ageOf(world), own = colonies.filter((one) => one.place === place && one.since <= date), bases = normalizeSpace(world?.hisSpace).bases.filter((one) => one.place === place && !one.colony && baseOn(one, date));
+  return [...[...own, ...bases].map((one) => ({ key: one.id, name: clean(one.name) })), ...(PLACES[place] && place !== "orbit" ? [{ key: place, name: PLACES[place].lands }] : [])];
+};
+
+// --- He himself, on a day ----------------------------------------------------------------------------------------------------------------------------
+const namesOf = (world, ids) => list(ids).map((id) => personOf(world, id)).filter((one) => one && one.status !== "dead").map(({ id, name }) => ({ id, name }));
+// { state, at, where, to, left, due, back, with, lives } or null, where he is on the Earth.
+//   state   "waiting" (for the day it leaves) | "going" | "there" | "coming"
+export const himOn = (world, date) => {
+  const { him } = ageOf(world);
+  if (!him || (him.back && him.back.due <= date)) return null;
+  const state = date < him.left ? "waiting" : date < him.due ? "going" : him.back && him.back.left <= date ? "coming" : "there";
+  return { ...him, state, where: spotSaid(world, state === "waiting" && him.from ? him.from : him.at, date), to: spotSaid(world, him.at, date), with: namesOf(world, him.with), back: him.back || null };
+};
+// (Free to go, too: nobody somebody else holds.)
+const canCome = (world, person, date) => canRun(world, person, date) && person.status !== "captured";
+export const whoCanCome = (world, date) => whoCanRun(world, date).filter(({ id }) => canCome(world, personOf(world, id), date));
+
+// His days as they come out of it, from a day on: [{ date, until, where, with, lives }] (schedule.js).
+const daysOf = (world, date) => {
+  const { him } = ageOf(world);
+  if (!him) return [];
+  const names = namesOf(world, him.with).map((one) => one.name), row = (from, end, where, lives = false) => (from && (!end || end > from) ? [{ date: from, until: end ? addGameDays(end, -1) : "", where, with: names, ...(lives ? { lives: true } : {}) }] : []);
+  const on = later(him.due, date), end = him.back?.left || "", ship = him.at === "flagship" ? flagshipOf(world)?.leg : null, lives = Boolean(him.lives);
+  // (Aboard the flagship he is wherever it is, day by day.)
+  const flies = ship && ship.due > on, there = !flies ? row(on, end, spotSaid(world, him.at, on), lives)
+    : [...row(on, later(ship.left, on), spotSaid(world, "flagship", on), lives), ...row(later(ship.left, on), end && end < ship.due ? end : ship.due, `the flagship, on the way to ${whereSaid(world, ship.to)}`, lives), ...row(ship.due, end, spotSaid(world, "flagship", ship.due), lives)];
+  return [
+    ...(him.from && date < him.left ? row(date, him.left, spotSaid(world, him.from, date)) : []),
+    ...(date < him.due ? row(later(him.left, date), him.due, `the ship to ${him.at === "flagship" ? "the flagship" : whereSaid(world, worldOf(world, him.at, him.due))}`) : []),
+    ...there.filter(() => !end || end > on),
+    ...(him.back ? row(later(him.back.left, date), him.back.due, "the ship home") : []),
+  ];
+};
+// The world with his days as they now come out, from a day on. Those gone by stay as they were: a skip still has to read them.
+export const withHisDays = (world, date) => {
+  const had = list(world?.schedule?.there), before = had.filter((one) => one.date < date).map((one) => (!one.until || one.until >= date ? { ...one, until: addGameDays(date, -1) } : one)), there = [...before, ...daysOf(world, date)];
+  if (!had.length && !there.length) return world;
+  const { there: _there, ...schedule } = world.schedule ? normalizeSchedule(world.schedule) : normalizeSchedule({});
+  return { ...world, schedule: { ...schedule, ...(there.length ? { there } : {}) } };
+};
+
+// The same where the flagship he is aboard has a new order (fleets.js withOrder).
+export const withHimAboard = (world, date) => (ageOf(world).him?.at === "flagship" ? withHisDays(world, date) : world);
+
+// --- The way ------------------------------------------------------------------------------------------------------------------------------------------
+const hasShip = (world) => fleetsOf(world).some((one) => howMany(one.ships) > 0);
+// How he would get to a place from where he is, on a ship of his own, for nothing: { leaves, arrives, engine } or { problem }.
+export const wayFor = (world, key, date) => {
+  const now = himOn(world, date), to = worldOf(world, key, date);
+  if (!to) return { problem: "That is not there any more." };
+  if (!hasShip(world)) return { problem: "You need a ship of your own first." };
+  if (now && !["there", "waiting"].includes(now.state)) return { problem: "You are on your way. Wait until you are there, or turn round." };
+  const from = startOf(world, now, date);
+  if (from === to) return { leaves: date, arrives: date, engine: "" };
+  return roadOn(world, from, to, date) || { problem: "No ship of yours can reach it yet." };
+};
+const startOf = (world, now, date) => (!now || (now.state === "waiting" && !now.from) ? "earth" : worldOf(world, now.state === "waiting" ? now.from : now.at, date));
+// The way home from a place, for whoever is ready on a day: whatever he has takes him.
+const homeFrom = (world, place, date) => (place === "earth" ? { left: date, due: date } : ((road) => (road ? { left: road.leaves, due: road.arrives } : { left: date, due: date }))(roadOn(world, place, "earth", date)));
+
+// --- Pressing a button ----------------------------------------------------------------------------------------------------------------------------------
+// He goes. `stay`: a number of days there, "open" (till he says) or "lives". { world, him } or { world, problem }.
+export const withHim = (world, { to = "", along = [], stay = "open" } = {}, when) => {
+  const { date } = when, ids = [...new Set(list(along))];
+  if (!ids.every((id) => canCome(world, personOf(world, id), date))) return { world, problem: "Not everybody you chose can come." };
+  const way = wayFor(world, to, date), was = ageOf(world).him, here = himOn(world, date);
+  if (way.problem) return { world, problem: way.problem };
+  const { leaves: left, arrives: due } = way, from = here ? (here.state === "waiting" ? was.from || "" : was.at) : "", back = backAfter(world, to, due, stay);
+  const him = { at: to, since: date, left, due, ...(from ? { from } : {}), ...(ids.length ? { with: ids } : {}), ...(back ? { back } : {}), ...(stay === "lives" ? { lives: true } : {}) };
+  const set = withAgeOn(world, date, () => ({ him })), arrived = due <= date ? withArrived(set, date) : { world: set };
+  return { world: withHisDays(arrived.world, date), him };
+};
+const backAfter = (world, key, due, stay) => (Number(stay) > 0 ? homeFrom(world, worldOf(world, key, due), addGameDays(due, Math.min(36500, Math.floor(Number(stay))))) : null);
+// He goes home by the next road, or turns round where he is; one not gone yet is only called off.
+export const withHimHome = (world, when) => {
+  const { date } = when, now = himOn(world, date), { him } = ageOf(world);
+  if (!now) return { world, problem: "You are on the Earth." };
+  if (now.state === "coming") return { world, problem: "You are on your way home." };
+  const back = now.state === "waiting" && !him.from ? null : now.state === "waiting" ? homeFrom(world, worldOf(world, him.from, date), date) : now.state === "going" ? { left: date, due: addGameDays(date, Math.max(0, diffGameDays(him.left, date))) } : homeFrom(world, worldOf(world, him.at, date), date);
+  const at = now.state === "waiting" && him.from ? him.from : him.at, next = !back || back.due <= date ? null : { ...him, at, ...(now.state === "going" ? { turned: true } : {}), left: now.state === "waiting" ? date : him.left, due: now.state === "there" ? him.due : date, back };
+  return { world: withHisDays(withAgeOn(world, date, () => ({ him: next })), date), back: back || { left: date, due: date } };
+};
+// Who is with him, changed where he is; and how long he stays: "open", "lives", or a number of days from today.
+export const withHisStay = (world, { along = null, stay = null } = {}, when) => {
+  const { date } = when, { him } = ageOf(world), now = himOn(world, date);
+  if (!now) return { world, problem: "You are on the Earth." };
+  const ids = along && [...new Set(along)];
+  if (ids && !ids.every((id) => canCome(world, personOf(world, id), date))) return { world, problem: "Not everybody you chose can come." };
+  const { back: _back, lives: _lives, with: _with, ...rest } = him, back = stay === null ? him.back : backAfter(world, him.at, later(him.due, date), stay), lives = stay === null ? him.lives : stay === "lives", names = ids || him.with;
+  if (stay !== null && now.state === "coming") return { world, problem: "You are on your way home." };
+  return { world: withHisDays(withAgeOn(world, date, () => ({ him: { ...rest, ...(names?.length ? { with: names } : {}), ...(back ? { back } : {}), ...(lives ? { lives: true } : {}) } })), date) };
+};
+
+// --- The part (parts.js) --------------------------------------------------------------------------------------------------------------------------------
+// He is there: the first time on a world it is told, and his name grows by it.
+const withArrived = (world, day) => {
+  const { him, been } = ageOf(world), place = worldOf(world, him.at, day), first = place !== "earth" && !been[place], names = namesOf(world, him.with).map((one) => one.name), row = { on: day, what: "you", id: "you", place, says: `You ${him.at === "flagship" ? "are aboard" : "reached"} ${spotSaid(world, him.at, day)}${names.length ? `, with ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}` : ""}` };
+  const next = withAge(world, (age) => ({ him: { ...him, there: true }, ...(first ? { been: { ...been, [place]: day } } : {}), ...told(age, row) }));
+  return { world: first && PLACES[place] ? firstSteps(next, place, day) : next, happened: [row] };
+};
+export const himPart = {
+  key: "him",
+  nextDay: (age, from) => { const { him } = age; if (!him) return ""; return [him.there || him.turned ? "" : him.due, him.back?.due, ...(him.at === "flagship" ? age.fleets.filter((one) => one.ships?.flagship).flatMap((one) => [one.leg?.left, one.leg?.due]) : [])].filter((day) => day && day > from).sort()[0] || ""; },
+  onDay: (world, day) => {
+    const { him } = ageOf(world);
+    if (!him) return { world };
+    let next = world, happened = [];
+    if (!him.there && !him.turned && him.due <= day) ({ world: next, happened } = withArrived(next, him.due));
+    const { him: now } = ageOf(next);
+    if (now.back && now.back.due <= day) { const row = { on: now.back.due, what: "you", id: "you", place: "earth", says: "You are home on the Earth" }; next = withAge(next, (age) => ({ him: null, ...told(age, row) })); happened = [...happened, row]; }
+    else if (now.at === "flagship") next = withHisDays(next, day);
+    return { world: next, happened };
+  },
+  moved: (was, now) => (was.him === now.him ? [] : now.him?.back && was.him && !was.him.back && was.him.at === now.him.at ? ["You are coming home"] : now.him && (!was.him || was.him.at !== now.him.at) ? ["You are going yourself"] : now.him ? ["Who is with you, or how long you stay"] : ["You stay on the Earth"]),
+};

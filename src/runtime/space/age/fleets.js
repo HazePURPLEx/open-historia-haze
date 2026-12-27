@@ -22,6 +22,7 @@ import { added, fleetAt, fleetNamed, fleetOf, fleetsOf, flying, howMany, isAtWar
 import { foundOn, knows } from "./knows.js";
 import { runnerOf, runnerSaid } from "./people.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
+import { withHimAboard } from "./him.js";
 import { bestEngine, colonyAt, ENGINE_FINDS, placeOf, roadOn, starOf, whereSaid } from "./roads.js";
 
 export { fleetAt, fleetNamed, fleetsOf, fleetsOver, howMany, ORDERS, SHIP_KEYS, SHIPS, soldiersEach } from "./aloft.js";
@@ -208,7 +209,7 @@ const withFinished = (world, day) => {
 export const withOrder = (world, player, id, { do: what = "", from = "earth", to = "", war = false } = {}, when) => {
   const fleet = fleetNamed(world, id), kind = ORDERS[what], { date } = when;
   if (!fleet) return { world, problem: "That fleet is not there any more." };
-  if (!kind) return { world: withAgeOn(world, date, () => ({ fleets: tidied(fleetsOf(world).map((one) => (one === fleet ? tidy({ ...fleet, order: null, round: 0, ...(flying(fleet, date) ? {} : { leg: null }) }) : one))) })) };
+  if (!kind) return { world: withHimAboard(withAgeOn(world, date, () => ({ fleets: tidied(fleetsOf(world).map((one) => (one === fleet ? tidy({ ...fleet, order: null, round: 0, ...(flying(fleet, date) ? {} : { leg: null }) }) : one))) })), date) };
   if (kind.needs && !fleet.ships[kind.needs]) return { world, problem: `There is no ${SHIPS[kind.needs].label} in it.` };
   if (kind.tech && !knows(world, kind.tech, date)) return { world, problem: `You need the ${kind.tech} first: a ship has to come down through the air.` };
   const target = kind.to === "country" ? clean(to) : kind.to ? to : "earth", goal = kind.to === "country" || !kind.to ? "earth" : placeOf(world, to), start = kind.round ? placeOf(world, from) : "";
@@ -226,7 +227,7 @@ export const withOrder = (world, player, id, { do: what = "", from = "earth", to
   if (kind.round && !roadOn(world, start, goal, date)) return { world, problem: "Nothing you have can reach it." };
   const told_to = { ...fleet, order, round: 0, trips: 0, brought: 0, came: "", leg: now ? null : turned(world, fleet, first, date) };
   const done = withMoved(withAgeOn(world, date, () => ({})), date, [id], () => told_to);
-  return { world: done.world, order, happened: done.happened };
+  return { world: withHimAboard(done.world, date), order, happened: done.happened };
 };
 // The road of one that is on its way, for where it is wanted now.
 const turned = (world, { leg }, wanted, date) => {
