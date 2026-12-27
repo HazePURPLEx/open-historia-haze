@@ -1,5 +1,5 @@
 // Skin, cloth, hair, eyes and lashes. All are three's own standard material with a few lines put in, so room lights, shadows and fog work as for anything else.
-import { MeshStandardMaterial, MeshDepthMaterial, MeshDistanceMaterial, RGBADepthPacking, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, Vector2, Vector3, Vector4, ShaderChunk, NoColorSpace, CustomBlending, OneFactor, ZeroFactor, NoBlending } from "three";
+import { MeshStandardMaterial, MeshDepthMaterial, MeshDistanceMaterial, RGBADepthPacking, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, Vector2, Vector3, Vector4, ShaderChunk, NoColorSpace, CustomBlending, AdditiveBlending, OneFactor, ZeroFactor, NoBlending } from "three";
 import { skinned } from "./skeleton.js";
 import { PRESS_PARS, PRESS } from "../move/press.js";
 
@@ -352,7 +352,8 @@ export const hairMaterial = (strips, bars, first = null) => {
 };
 
 export const metalMaterial = (colour, still) => build({ color: colour, roughness: .28, metalness: 1 }, {}, {}, still ? "metal-still" : "metal", { still });
-export const glassMaterial = (dark) => new MeshStandardMaterial({ color: dark ? "#0d0c0b" : "#dfe8ee", roughness: dark ? .12 : .04, metalness: 0, transparent: true, opacity: dark ? .88 : .10, depthWrite: false });
+/** The lens of glasses. Clear glass only adds what it mirrors to what is seen through it, so it never darkens it. */
+export const glassMaterial = (dark) => new MeshStandardMaterial(dark ? { color: "#0d0c0b", roughness: .12, metalness: 0, transparent: true, opacity: .88, depthWrite: false } : { color: "#000000", roughness: .06, metalness: 0, transparent: true, opacity: .45, blending: AdditiveBlending, depthWrite: false });
 
 // `tone`: their skin's: in a dark face the same white looks far brighter, and the lids and the brow throw less light back on it
 export const eyeMaterial = (tone = new Color("#dcae90")) => {

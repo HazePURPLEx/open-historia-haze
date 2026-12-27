@@ -1,5 +1,5 @@
 // One person's body: the sliders moved into one shape, once, whenever they change. Then plain skinning.
-import { shapesOf } from "./names.js"; import { nape } from "./nape.js";
+import { shapesOf } from "./names.js"; import { nape, slimmer } from "./nape.js";
 
 /** Smooth outward direction at every point, from the triangles round it. */
 export const normals = (pos, tri, out, more) => {
@@ -68,6 +68,7 @@ export class Figure {
     const height = this.shapes.find((s) => s.key === "height");
     meta.ends.forEach((e, i) => { k[i] = 0; if (e.k === "height") return; const c = e.always ? 1 : e.face ? Number(e.face === this.face) : Math.max(0, (pull(e.k) - (e.from || 0)) * e.s / (e.per || 1)); if (c) add(i, k[i] = c); });
     const tall = (a) => a[meta.crown * 3 + 1] - a[meta.sole * 3 + 1];
+    if (this.jaw) { const e = meta.ends.findIndex((x) => x.k === "neck" && x.s < 0), c = e < 0 ? 0 : Math.min(slimmer(data, move, k, this.jaw), 1.7 - k[e]); if (c > 0) { add(e, c); k[e] += c; } }   // (a neck for the head that is worn: nape.js)
     const miss = want.height / 100 - (tall(data.pos) + tall(move)), e = meta.ends.findIndex((x) => x.k === "height" && x.s === (miss < 0 ? -1 : 1));
     const d = data[`m${e}d`], per = (d[meta.crown * 3 + 1] - d[meta.sole * 3 + 1]) * 1e-4;
     if (Math.abs(miss) > 5e-4) add(e, k[e] = miss / per);
