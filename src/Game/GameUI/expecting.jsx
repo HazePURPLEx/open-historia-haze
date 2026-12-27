@@ -22,7 +22,8 @@ const chosen = { background: "rgba(214,165,75,0.14)", borderColor: "#d6a54b", co
 const Button = ({ on = undefined, children, ...rest }) => <button type="button" aria-pressed={on} style={{ ...pill(), ...(on ? chosen : {}) }} {...rest}>{children}</button>;
 
 const selectGame = (game) => game;
-const selectWorld = (world) => ({ household: world?.household, circle: world?.circle, character: world?.character, person: world?.person });
+// (Whether the Earth is stopped, and who is up there with him, for those he hears nothing of till he is back.)
+const selectWorld = (world) => { const stopped = world?.hisSpace?.age?.stopped; return { household: world?.household, circle: world?.circle, character: world?.character, person: world?.person, ...(stopped ? { hisSpace: { age: { stopped } }, schedule: world.schedule } : {}) }; };
 const day = (date) => formatGameDateReadable(date, "D MMMM YYYY");
 
 // His own write of it, entered in the history of changes, where it can be undone.

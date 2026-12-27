@@ -15,7 +15,7 @@ const noRows = () => byTheDay([]);
 
 // { world, money: { in, out }, happened }. Money in pounds, to the penny: it is for settleSpace to pay, by the wallet. What a part pays for itself on a
 // day (a ship begun) it has paid already.
-//   each(day, world)    told each day it stops at, for whoever needs it as it stood then (skies.js)
+//   each(day, world)    told each day it stops at, for whoever needs it as it stood then (skies.js); it ends on that day where that gives "stop"
 //   wallet, near        what he holds as the days go by (money.js), and near(world, day) → { in, out } in pence for what of his space is not the age's
 // Research moves only for the days he has paid for (`paid`, parts.js): `unpaid` on the record is the day since when he couldn't.
 export const settleAge = (...of) => { const days = ageDays(...of); let at = days.next(); while (!at.done) at = days.next(); return at.value; };
@@ -42,7 +42,8 @@ export const ageDays = function* (world, player, from, to, each = null, wallet =
     brings = byTheDay(monthOfAge(next, day)); spend(day, brings);
     at = day;
     parts.forEach((part, n) => part.after?.(next, day, kept[n]));
-    each?.(day, next);
+    // (Whoever is told may have it end there: the days until then are the same however far it was to go.)
+    if (each?.(day, next) === "stop") to = day;
     yield day;
   }
   return { world: withAge(next, () => ({ on: to, pence: all.over, unpaid: still })), money: { in: all.in / 100, out: all.out / 100 }, happened };

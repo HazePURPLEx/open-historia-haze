@@ -6,7 +6,8 @@
 // 2026-10-10). "make it so when beta is merged to main this popup is removed
 // from the stable app" (the owner, 2026-11-02): the dialog is gone here, so the
 // merge into main takes it out of the stable app. The update window's own
-// Download the beta button stays.
+// Download the beta button stays in it, hidden while this project publishes no
+// beta (OTHER_BUILDS_PUBLISHED in main.cjs).
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -23,7 +24,7 @@ test("no dialog asks the player to download the beta when the game opens", () =>
   assert.doesNotMatch(main, /download the beta version for the best experience/);
 });
 
-test("the update window still offers the beta's download, opened in the player's browser", () => {
+test("the update window can still offer the beta's download, opened in the player's browser", () => {
   const main = read("../electron/main.cjs");
   assert.match(main, /ipcMain\.handle\("setup:open-beta", \(\) => shell\.openExternal\(BETA_DOWNLOAD_URL\)\)/);
   const page = read("../electron/setup.html");

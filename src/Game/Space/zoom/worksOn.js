@@ -62,7 +62,7 @@ const FAR = Object.freeze({
   // A ring of light round the whole heart of the galaxy, with points standing up from it.
   crown: ({ g, on, much, turn, wide }) => { const r = REGION_WIDE * 0.95, ring = round(on, r, 72); if (!sharp(ring)) return; for (const [thick, by] of [[14, 0.1], [7, 0.2], [2.6, 1]]) stroke(g, `rgba(255,224,150,${by * much})`, thick, ring); const h = clamp(wide * 0.34, 8, 90); for (let n = 0; n < 12; n += 1) { const a = (n / 12 + turn * 0.25) * TAU, l = on(r * Math.cos(a - 0.09), r * Math.sin(a - 0.09)), m = on(r * Math.cos(a), r * Math.sin(a)), e = on(r * Math.cos(a + 0.09), r * Math.sin(a + 0.09)); g.fillStyle = `rgba(255,224,150,${0.75 * much})`; path(g, [l, { x: m.x, y: m.y - h }, e]); g.closePath(); g.fill(); spark(g, `rgba(255,250,235,${much})`, { x: m.x, y: m.y - h, deep: 1 }, 1.8); } },
 });
-// (How far under the middle of its star the name of each of those round one stands, in sizes of the star.)
+// (How far under the middle of its star the name of each of those round one stands, in sizes of the star; and each at least a line under the one before.)
 const UNDER = Object.freeze({ ring: 1.5, well: 1.1, cage: 2.1, crown: 1.3 });
 // (How large each of the others is beside its star: half for what is far wider than it is tall, and no more than leaves the worlds there to be seen.)
 const SHARE = Object.freeze({ lighthouse: 0.75, voice: 0.72, library: 0.4, house: 0.36 });
@@ -87,7 +87,7 @@ export const drawWorks = (works, { g, view, seen, spotOf, H, inside, say, second
     if (near <= 0.02) continue;
     // Round its star; or beside it, further out than the worlds that go round it, one after another.
     const says = done ? one.name : `${one.name}, ${Math.round(built * 100)}% built`, around = Boolean(UNDER[one.key]);
-    if (around) { const r = Math.max(3, ((sizes[one.key] || sizes.star || STAR) / view.far) * at.k); if (inside(at)) say(says, at.x, at.y + r * (UNDER[one.key] || 1.2) + 13 + (beside.get(`${one.at}:r`) || 0), { colour: "#f0cd8b", bold: 700, size: 13, alpha: near * rest, must: true }); beside.set(`${one.at}:r`, (beside.get(`${one.at}:r`) || 0) + 17); continue; }
+    if (around) { const r = Math.max(3, ((sizes[one.key] || sizes.star || STAR) / view.far) * at.k), under = Math.max(at.y + r * UNDER[one.key] + 13, (beside.get(`${one.at}:r`) ?? -Infinity) + 17); if (inside(at)) say(says, at.x, under, { colour: "#f0cd8b", bold: 700, size: 13, alpha: near * rest, must: true }); beside.set(`${one.at}:r`, under); continue; }
     const many = beside.get(one.at) || 0, { by, half: size } = besideOf(one.key, spot, many, { view, seen, H }); beside.set(one.at, many + 1);
     if (inside(by, size * 5)) say(says, by.x, by.y + size * (FEET[one.key] || 1.05) + 14, { colour: "#f0cd8b", bold: 700, size: 13, alpha: near * rest });
   }

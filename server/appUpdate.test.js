@@ -170,3 +170,48 @@ test("failed release HTTP responses still report local desktop capability", asyn
   assert.deepEqual(unknown, {}, "unknown tracks still return no update information");
   delete globalThis.__ohAutoUpdate;
 });
+
+test("the button's check asks the release itself, and says when it could not be reached", async (t) => {
+  const networkFetch = globalThis.fetch;
+  let answer = () => Promise.resolve(new Response(JSON.stringify({ build: "300" }), { status: 200 }));
+  let asked = 0;
+  t.mock.method(globalThis, "fetch", (resource, options) => {
+    if (String(resource).startsWith(base)) return networkFetch(resource, options);
+    asked += 1;
+    return answer();
+  });
+  const realNow = Date.now;
+  let ahead = 10 * 60 * 1000; // past whatever the tests above left in the cache
+  t.mock.method(Date, "now", () => realNow() + ahead);
+  const get = async (query = "") => (await networkFetch(`${base}/api/app-update?track=desktop${query}`)).json();
+
+  assert.equal((await get()).buildId, "300");
+  ahead += 60 * 1000;
+  answer = () => Promise.resolve(new Response(JSON.stringify({ build: "301" }), { status: 200 }));
+  assert.equal((await get()).buildId, "300", "the check that runs by itself keeps its three minutes");
+  assert.equal((await get("&fresh=1")).buildId, "301", "the button does not");
+  const before = asked;
+  await get("&fresh=1");
+  assert.equal(asked, before, "pressed again at once, it is not asked again");
+
+  ahead += 60 * 1000;
+  for (const failure of [() => Promise.reject(new Error("offline")), () => Promise.resolve(new Response("", { status: 503 }))]) {
+    answer = failure;
+    const offline = await get("&fresh=1");
+    assert.equal(offline.unreachable, true);
+    assert.equal(offline.buildId, "301", "what was known is still there for the banner");
+  }
+});
+
+test("with update checks switched off in the installer, the button is told so and nothing is asked", async (t) => {
+  const networkFetch = globalThis.fetch;
+  t.mock.method(globalThis, "fetch", (resource, options) => {
+    assert.ok(String(resource).startsWith(base), "GitHub was asked");
+    return networkFetch(resource, options);
+  });
+  process.env.OH_UPDATE_CHECKS = "0";
+  t.after(() => { delete process.env.OH_UPDATE_CHECKS; });
+  const reply = await (await fetch(`${base}/api/app-update?track=desktop&fresh=1`)).json();
+  assert.equal(reply.checksOff, true);
+  assert.equal(reply.buildId, undefined);
+});

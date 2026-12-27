@@ -130,3 +130,66 @@ test("Fate ships in the seed, and the installer packs it", () => {
   const files = JSON.parse(fs.readFileSync(path.join(BUNDLED_SEED_ROOT, "..", "..", "..", "package.json"), "utf-8")).build.files;
   assert.ok(files.includes("server/**") && !files.some((entry) => /^!server\/seed/.test(entry)));
 });
+
+// On our Community page too: a store that keeps each copy's link, as the real one does (an import has none, an Update marks it edited).
+const linkStore = () => {
+  const store = fakeStore(), links = new Map();
+  return { ...store, links, scenarioHubOrigin: (id) => links.get(id) ?? null, linkScenarioToPost: (id, link) => links.set(id, link) };
+};
+const onPage = (root, version) => {
+  const post = { postId: 1000001, bundleUrl: `https://x/${version}.zip`, fileAt: `2026-12-${20 + version}T00:00:00.000Z` };
+  fs.writeFileSync(path.join(root, "fate", "community.json"), JSON.stringify(post));
+  return post;
+};
+
+test("one that is on the Community page is linked to it, as an import from there would be", async () => {
+  const seedRoot = temp(), dataDir = temp(), store = linkStore();
+  seedWith(seedRoot);
+  // A game from before the link: the next start links it, once, unless the player changed it.
+  await seedBundledScenarios({ store, dataDir, seedRoot });
+  assert.equal(store.links.size, 0);
+  const first = onPage(seedRoot, 1);
+  assert.deepEqual(await seedBundledScenarios({ store, dataDir, seedRoot }), []);
+  assert.deepEqual(store.links.get("fate"), first);
+  store.links.clear(); // (unlinked by the player: not linked again)
+  await seedBundledScenarios({ store, dataDir, seedRoot });
+  assert.equal(store.links.size, 0);
+  // A new game, and then a new version with the game.
+  const fresh = linkStore(), freshDir = temp();
+  await seedBundledScenarios({ store: fresh, dataDir: freshDir, seedRoot });
+  assert.deepEqual(fresh.links.get("fate"), first);
+  seedWith(seedRoot, { subtitle: "new rules" });
+  const second = onPage(seedRoot, 2);
+  assert.deepEqual(await seedBundledScenarios({ store: fresh, dataDir: freshDir, seedRoot }), ["updated fate"]);
+  assert.deepEqual(fresh.links.get("fate"), second);
+});
+
+test("a changed copy from before the link is not linked: it is the player's", async () => {
+  const seedRoot = temp(), dataDir = temp(), store = linkStore();
+  seedWith(seedRoot);
+  await seedBundledScenarios({ store, dataDir, seedRoot });
+  edit(store, "fate");
+  onPage(seedRoot, 1);
+  await seedBundledScenarios({ store, dataDir, seedRoot });
+  assert.equal(store.links.size, 0);
+});
+
+test("a copy updated from the Community page is still the game's: no older version replaces it, no second one comes in", async () => {
+  const seedRoot = temp(), dataDir = temp(), store = linkStore();
+  seedWith(seedRoot); onPage(seedRoot, 1);
+  await seedBundledScenarios({ store, dataDir, seedRoot });
+  store.library.get("fate").scenario.subtitle = "third, from the page";
+  store.links.set("fate", { postId: 1000001, bundleUrl: "https://x/3.zip", fileAt: "2026-12-23T00:00:00.000Z" });
+  seedWith(seedRoot, { subtitle: "second" }); onPage(seedRoot, 2);
+  assert.deepEqual(await seedBundledScenarios({ store, dataDir, seedRoot }), []);
+  assert.equal(store.library.get("fate").scenario.subtitle, "third, from the page");
+  seedWith(seedRoot, { subtitle: "fourth" }); const fourth = onPage(seedRoot, 4);
+  assert.deepEqual(await seedBundledScenarios({ store, dataDir, seedRoot }), ["updated fate"]);
+  assert.deepEqual(store.links.get("fate"), fourth);
+  // Edited since: the player's, with the new one beside it.
+  store.links.set("fate", { ...fourth, editedAt: "2026-12-25T00:00:00.000Z" }); edit(store, "fate");
+  seedWith(seedRoot, { subtitle: "fifth" }); const fifth = onPage(seedRoot, 5);
+  assert.deepEqual(await seedBundledScenarios({ store, dataDir, seedRoot }), ["kept your fate; added fate-latest"]);
+  assert.deepEqual(store.links.get("fate-latest"), fifth);
+  assert.deepEqual([...store.library.keys()], ["fate", "fate-latest"]);
+});

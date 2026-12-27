@@ -326,8 +326,10 @@ export const AWAY = Object.freeze({
   looks: 3,              // after those, how many months pass between two looks at it (a vote, or a leader who comes, is on its own day whatever this says)
   windsUp: 3,            // the last years, in which every country's numbers are followed day by day again; between the two they rest
   oldest: 85,            // nobody abroad stays in office past this age
+  handsOver: 90,         // how many days after its last vote a President with no term left is out of office for certain (`TOLD.offices`)
   taken: 60,             // how old somebody in office is taken to be on the day he left, where the game has no age for them
   named: 24,             // how many offices the story is asked to give a new name, the ones he knows first
+  votes: 6,              // how many votes abroad that nobody has told of it is asked to settle at once, the oldest first (`TOLD.offices`)
   told: 12,              // how many of the last months the story tells of, on coming home; what came before them is told by the game alone
   most: 2000,            // the most characters the story is sent on top of an ordinary skip, on coming home
   lines: 8,              // the most lines of his family on "What changed" after a skip of space only
@@ -339,5 +341,7 @@ export const AWAY = Object.freeze({
 // The factions: seen and switched on by HazePURPLEx, 2026-12-27.
 export const TOLD = Object.freeze({
   factions: true, // the factions: up to 440 characters more in the line of facts, and up to 480 and one order more in the galaxy Advisor's chat
+  offices: true, // coming home after a year or more: whose terms ran out, and the votes abroad nobody has told of (homecoming.js; the words and sizes: everything-at-once.md)
+  waits: true, // coming home with Actions still queued: that they are for the next skip, 88 characters more, and only then (homecoming.js)
   together: true, // that whoever he texts or calls is up there with him: 28 characters more, and only then (together.js)
 });

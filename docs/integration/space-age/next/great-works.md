@@ -26,29 +26,28 @@ There are twelve enormous things to build in space, one of each in the whole gal
 | 11 | The House of All Worlds | a star | The galaxy brings a quarter more, and countries need him a quarter more | 28, 8 | 3, 8 |
 | 12 | The Crown | the centre of the galaxy, once he holds it | From then on each region that fills up sends people on to one more | 40, 10 | 3, 12 |
 
-## The looks, second try: the Ring first
-jj, 27 December, 20:17, of the first drawings: "they very cartooney". So the Ring is made anew, as the planets are, and **shown to jj before any other is touched**. The rules are not changed.
+## The looks: made as they would be, not drawn
+jj, 27 December, 20:17, of the first drawings: "they very cartooney". The Ring was made anew first, as the planets are, and shown to jj; at 20:47 jj chose "Yes, make all eleven" for the rest. The old drawings are gone from the code. The rules were not changed.
 
-![The Ring before and now](great-works-ring.webp)
+![All twelve on their cards](great-works-real.webp)
 
-- **On the map** it stands round its star, half of it behind the star and half before. It is as large as leaves the first of the worlds outside it. **On its card** he sees it from just over its own ground. It goes round once in five minutes.
-- Its land, seas, cloud and the lights of its towns are worked out once on the graphics card; no picture is fetched. It is always noon under its star; plates that go round between the two make the nights.
-- While it is being built, the part that stands is finished and the rest is a bare frame.
-- **A still picture** (`public/space-age/works/ring.webp`, 17 KB) is on the card under Reduce motion, with the lighter picture of space, after a skip, where there is no 3D, and until the moving one is there.
+- Each is one thing in 3D, the same on its card and on the map, lit by its own star alone, so it has a dark side. Nothing is fetched: plates, windows, craters and clouds are worked out on the graphics card.
+- **Three have a new design:** the Great Library (a dark moon split open, reading rooms lit down both walls of the crack), the House of All Worlds (a moon that is one city, with a spire at its top), the Road of Lanterns (small stars caught in hoops, a trail of light from one to the next).
+- **While one is being built,** what stands is finished and the rest is a bare frame. The Cage has no frame: its plates come row by row. The Library's shelves light up from the top down.
+- **On the map** the Ring, the Well, the Cage and the Crown go round their star; the others stand outside the last of its worlds. They are drawn far larger than life, as the planets are.
+- **A still picture** of each (`public/space-age/works/<key>.webp`, 10 to 43 KB) is on the card under Reduce motion, with the lighter picture of space, after a skip, where there is no 3D, and until the moving one is there. On the map nothing of them moves under Reduce motion.
 
 | What | Where (`src/Game/Space/`) |
 | --- | --- |
-| The Ring itself, for both places | `works/ringGl.js` (`RING` its shape, `LAND` and `SKY` its ground, `INSIDE`, `OUTSIDE`, `WALL` how each is lit) |
-| Its card | `works/workGl.js` (`FROM`: from where it is seen), `works/WorkPicture.jsx` (`REAL`: which are made like this) |
-| On the map | `zoom/sky.js` (`fireOf` the star, `greatRing`), `zoom/zoomView.js` (how large), `zoom/worksOn.js` (`ringAt`, its name) |
+| What they are made of: plates, beams, lights, the star that hides what is behind it | `works/real/kit.js` (`hull`, `many`, `lights`, `HEART`, `workOf`) |
+| The works | `works/real/`: `tower.js` Lighthouse, `mast.js` Voice, `yard.js` Mother Yard, `cage.js`, `well.js`, `crown.js`, `moon.js` Library and House, `lanterns.js`, `bridge.js`, `cradle.js`, `ring.js` (by itself: it has ground, and needs more than `kit.js` can do) |
+| Which key is which | `works/real/index.js` (`MADE`; `AROUND`: those that go round their star, but for the Ring) |
+| The card | `works/real/card.js` (`FROM`: from where each is seen, where its star is, `world`: the planet behind the Yard), `works/WorkPicture.jsx` |
+| On the map | `zoom/sky.js` (`drawWorks`, `TURNED`: how each is turned to him), `zoom/worksOn.js` (`worksNear` where and how large, `SHARE`, `UNDER` and `FEET` for their names) |
 
-**To make another like it:** a file of its own beside `ringGl.js`, a row in `FROM` and in `REAL`, a still picture, and its place in `sky.js`. Then its drawing in `drawWork.js` can go. The Ring's is still there, unused, in case jj wants it back.
+**To change how one looks,** open its file: the numbers at the top are its shape, in half heights (in sizes of its star for those round one). **After any change make its still picture again:** take its card at twice its size (736 by 336) and save it as webp under its key.
 
-**Which of the others would do in this manner** (my view, jj hasn't been asked about each):
-- **As they are thought of now:** the Cage of Light, the Star Well, the Crown, the Lighthouse, the Long Bridge, the Mother Yard, the Voice, and the Cradle (as a cloud, the way the galaxy is made).
-- **They need another idea, not only better light:** the Great Library (a dark moon, cracked open, with thousands of lit windows down the walls of the crack, and no shelf of books), the House of All Worlds (a whole moon that is one pale city, lit at night), the Road of Lanterns (small captured stars in a row that grows smaller into the distance, and no lamps).
-
-**Checked:** in the game at 1920x1080 in Chromium and at 1366x768 in Firefox 162, on the map and on its card. In Firefox its card took 19 ms a picture with no graphics card at all, and 1.2 seconds the first time. **Not checked:** a PC with a graphics card, where it should cost next to nothing. (The Ring at our own Sun, a third built, was seen on the map as well.)
+**Speed:** in Firefox 162 with no graphics card at all, one picture of a card took 9 ms (Crown) to 107 ms (Library), and the first one 0.2 to 1.7 seconds. Somebody without a graphics card gets the still pictures by themselves. **Not checked:** a PC with a graphics card, where it should cost next to nothing.
 
 ## The rules
 - **Price:** so many years of what space brings in, as it stands on the day he begins. It never changes after that. A year counts for £100bn at the least.
@@ -72,7 +71,7 @@ jj, 27 December, 20:17, of the first drawings: "they very cartooney". So the Rin
 | **Every number** | `dials.js`, `WORK_DIALS` |
 | What they do elsewhere | `gains.js` (Cradle, House), `standing.js` (Ring), `economy.js` (Well, Cage), `farPirates.js` and `pirates.js` (Lighthouse), `theirs.js`, `factions.js`, `governors.js` (Voice), `galaxy.js` (Bridge, Lanterns, Cradle, Crown) |
 | Sums that are kept between days | `kept.js`, `economy.js` |
-| Pictures and the look beside a star | `works/drawWork.js` (`DRAWS`; `ROUND` are those that go round their star), `works/WorkPicture.jsx` |
+| Pictures and the look beside a star | `works/real/`, see "The looks" above; `works/WorkPicture.jsx` |
 | The look on the galaxy, sizes beside a star | `zoom/worksOn.js` (`FAR`, `SHARE`) |
 | Cards | `works/Works.jsx`, in `StarCard.jsx`, `RegionCard.jsx`, `GalaxyCard.jsx`, `OverviewCard.jsx`, `Governor.jsx`, `HappenedPicture.jsx` |
 
@@ -80,7 +79,7 @@ jj, 27 December, 20:17, of the first drawings: "they very cartooney". So the Rin
 1. A row in `WORKS`: key, name, where it stands, step, what it is, what it brings, what is said when it is done.
 2. What it does. Once on the day: `FINISHED`. Each year: `YEARLY`. A share more of something: a row in `WORK_DIALS.gains`. Anything else: ask `workDone`, `reaches` or `inReach` where that sum is made. If it reaches the regions round it, add it to `REACHING`.
 3. **If it changes a sum that is kept, that sum's key must have `worksSaid` in it.** `byFinds` and `byColonies` have it already, and so has a day's money in `economy.js`. Forget it, and the game goes on with yesterday's figure.
-4. Its look: one drawing in `DRAWS`, one in `FAR`. No gradients, no purple, no flashing. `turn` stands still under Reduce motion.
+4. Its look: a file in `works/real/` and its row in `MADE`, a row in `FROM` (`card.js`), a still picture, and one in `FAR` (`worksOn.js`) for the galaxy; one that goes round its star also in `AROUND` and `UNDER`. No gradients, no purple, no flashing. `turn` stands still under Reduce motion.
 5. A test in `works.test.js`. `allAtOnce.test.js` finishes every work in the list by itself and compares one skip with a day at a time.
 
 ### To check it
@@ -137,8 +136,8 @@ The times of a skip were measured while other plays ran beside them, so they are
 - What the game sends the AI, caught with a pretend AI over three skips, an Advisor question and the posts that go with them: not a word of the works.
 
 ## Open
-- **Not tried:** Firefox; Reduce motion in the game itself; the governor's row pressed in the game (its rule is tested); the full suite.
-- **Beside its star** a work may cover the name of a planet behind it (the Library does).
+- **Not tried:** Reduce motion in the game itself; the governor's row pressed in the game (its rule is tested); the full suite.
+- **Beside its star** a work may cover the name of a planet behind it (the Library does, a little).
 - **A skip of ten years takes 36 s for the rich player** at the end, with 200 colonies at 126 stars. It goes by how many colonies he has.
 - **Money still piles up** late in the game, though less than without the works. The price of a door grows with the square of how many regions he holds, so late on nobody can pay one: more regions come from the Bridge, the Lanterns and the Crown then.
 - The careful player begins the first in 2044, a little sooner than the 2050 that was wanted. `WORK_DIALS.steps[0].regions` moves it.

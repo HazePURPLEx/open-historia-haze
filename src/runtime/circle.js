@@ -21,7 +21,7 @@
 
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
-import { GROWN, ageNow, ageNumber, ageOn, bornFromAge, childByCard, isAgeless, normalizeBorn } from "./ages.js";
+import { CARD_WORDS, GROWN, ageNow, ageNumber, ageOn, bornFromAge, childByCard, isAgeless, normalizeBorn, saysUnder } from "./ages.js";
 import { normalizeFigure } from "./firstLook.js";
 import { ADVISOR_WANTS, WANTS_ASKED, WANTS_ROOM, WANTS_TOLD, byLatest, fitting, ownWantText, skipWantsText, wantBits, wantOf, withWantLine } from "./wants.js";
 import { statsAtWork } from "./yourStats.js";
@@ -176,6 +176,8 @@ export const normalizePerson = (raw) => {
   // Not human and ageless, and whether they are an adult or a child in form and mind (ages.js): facts, only where they are said.
   if (isAgeless(raw)) Object.assign(person, { human: false, ageless: true });
   if (GROWN.includes(raw.grown)) person.grown = raw.grown;
+  // Somebody with no birth date whose card says in words that they are under 18 is marked a child from then on: no line, form or new words lift it.
+  if (!person.born && childByCard(person)) person.grown = "child";
   // The country their family is from (his yes, 2026-12-25), for how somebody he has made no look for looks (sceneMoves.js agesIn): only where it is said.
   const origin = oneLine(raw.origin, 60); if (origin) person.origin = origin;
   // How they are described, as choices of his (firstLook.js): for how they are drawn, and never told to the AI.
@@ -309,7 +311,7 @@ export const withBornTyped = (circle, id, born, date) => {
   if (!person || typed === person.born) return { circle: c, problem: "" };
   if (underAge(person, day)) {
     if (!typed && !person.born) return { circle: c, problem: "" };
-    if (typed && !person.born && person.grown !== "child" && (ageOn(typed, day) ?? 99) >= 18) return { circle: c, problem: `What is written on ${person.name}'s card says they are under 18. If that is of somebody else, change those words first.` };
+    if (typed && person.grown !== "child" && (ageOn(typed, day) ?? 99) >= 18 && (ageOn(person.born, day) ?? 0) >= 18) return { circle: c, problem: `What is written on ${person.name}'s card says they are under 18. If that is of somebody else, change those words first.` };
     if (!typed || (ageOn(typed, day) ?? 99) >= 18) return { circle: c, problem: `${person.name} is a child on their card. They become an adult on their 18th birthday, and not by hand.` };
     if (person.grown === "child") return { circle: withChildsAge(c, person.name, typed, day), problem: "" };
   }
@@ -446,6 +448,11 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
       }
       if (key === "standing") {
         if (standingOf(fields[key])) next.standing = standingOf(fields[key]);
+        continue;
+      }
+      // Words that say they are under 18, beside a birth date, are taken off by his own hand alone, on their page (ages.js childByCard).
+      if (base.born && CARD_WORDS.includes(key) && saysUnder(base[key]) && !saysUnder(fields[key])) {
+        notes.push(`${base.name}: what their card says of an age under 18 is changed by you, on their page`);
         continue;
       }
       // "partner: none" (a break-up) takes it off.

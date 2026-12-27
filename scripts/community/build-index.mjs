@@ -2,6 +2,8 @@
 // Writes community/index.json, which the Community page reads (server/ourCommunity.js), out of the scenario files
 // named below. Run it from the repository once a new version of one is committed and pushed:
 //   node scripts/community/build-index.mjs
+// For a scenario that also ships with the game it writes server/seed/bundled/<bundled>/community.json, by which the game
+// knows its own copy for this one (server/bundledScenarios.js).
 // A scenario's address holds the commit it was last changed in, so a new version is a new address, and players with
 // an unedited copy are offered the update.
 
@@ -18,7 +20,7 @@ const FOLDER = path.join(ROOT, "community");
 
 // What the page lists. A scenario keeps its number for good, whatever its version; a new one takes the next.
 const SCENARIOS = [
-  { number: FIRST_COMMUNITY_POST, file: "Fate-Rise-to-Power-1.2-Scenario.zip", featured: true },
+  { number: FIRST_COMMUNITY_POST, file: "Fate-Rise-to-Power-1.2-Scenario.zip", featured: true, bundled: "rise-to-power" },
 ];
 const AUTHOR = { login: "HazePURPLEx", avatar_url: "https://avatars.githubusercontent.com/u/342094603?v=4" };
 
@@ -29,7 +31,7 @@ const PICTURE_TYPES = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "
 const files = {};
 const posts = [];
 const pictures = new Set();
-for (const { number, file, featured } of SCENARIOS) {
+for (const { number, file, featured, bundled } of SCENARIOS) {
   const from = `scenarios/${file}`;
   if (git("status", "--porcelain", "--", from)) throw new Error(`${from} has changes that aren't committed.`);
   const [commit, changedAt] = git("log", "-1", "--format=%H %cI", "--", from).split(" ");
@@ -65,6 +67,10 @@ for (const { number, file, featured } of SCENARIOS) {
     file: from,
     sha256: sha256(bytes),
   });
+  if (bundled) {
+    const link = { postId: number, bundleUrl: address, release: address, title: scenario.name, author: AUTHOR.login, fileAt: at };
+    fs.writeFileSync(path.join(ROOT, "server/seed/bundled", bundled, "community.json"), `${JSON.stringify(link, null, 2)}\n`);
+  }
 }
 for (const name of fs.readdirSync(FOLDER)) {
   if (/\.(png|jpg|webp)$/.test(name) && !pictures.has(name)) fs.rmSync(path.join(FOLDER, name));

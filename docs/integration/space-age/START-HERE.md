@@ -28,7 +28,9 @@ It has no end date. It was agreed with the owner in seven steps on 27 December, 
 - Nothing on Earth goes against him while the Earth is stopped. On a skip of space each planet sends **one** report, never single events.
 - He starts the first colony of a world; the rest can spread by themselves. A governor, a person or an AI, can run a world, and be promoted to a star and a region.
 - No going down into a gas giant. The view never locks and never turns by itself. The Earth's own maps stay as they are.
-- **What the AI is told is his to say, each time,** from the exact words and their length. He has said yes to the factions, to the note on coming home, and to telling somebody that he is up there with them (`TOLD` in `dials.js`; [next/told.md](next/told.md)). Anything new is built switched off until he has seen it.
+- **What the AI is told is his to say, each time,** from the exact words and their length. He has said yes to the factions, to the note on coming home, with who leads after long years away and his queued Actions in it, and to telling somebody that he is up there with them (`TOLD` in `dials.js`; [next/told.md](next/told.md)). Anything new is built switched off until he has seen it.
+- **"Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic."** (27 December, 21:07, his words, for the whole game.) Name in your report anything he didn't ask for; he decides before it goes in.
+- **No new fixed or hidden rules** (27 December, 20:53, for the whole game). A new rule is put to him first, and he must be able to change it on the scenario's Rules & AI page. The rules of space were agreed with the plan, and most say what they do on their card, but their numbers are only in `dials.js`, not on that page. That is open.
 - Parked, not dropped: a second galaxy ([next/second-galaxy-parked.md](next/second-galaxy-parked.md) says where it lies and how to bring it back).
 
 ## How it is built
@@ -58,12 +60,27 @@ NODE_OPTIONS=--max-old-space-size=4600 npm run build && PORT=3000 node server/se
 npm test                                                            # about twenty minutes; 23 known failures, all language packs
 node scripts/space-age/long-game.mjs --who=steady                   # a hundred years by script, 1 to 3 minutes; also all, governors
 node scripts/space-age/play-money.mjs --who=new --years=30          # month by month, from the first day
+node scripts/space-age/check/skip-fuzz.mjs 1 100                    # random plays: one long skip against the same days cut up (README.md there has the rest)
 ```
 
 How to play it by hand, with a pretend AI and in Firefox, and what was never played: see [next/playing.md](next/playing.md).
 
+## What is left
+
+Finished on `claude/project-thread-jgl6m7` and waiting for the owner's yes: the **looks** of the great works. The owner found the first ones too much like a drawing; all twelve are remade in 3D ([next/great-works.md](next/great-works.md), "The looks"). The rules of them are in already.
+
+Questions for the owner, none of them begun:
+
+1. Every rule of space changeable on the scenario's Rules & AI page: now the numbers are only in `dials.js`.
+2. From 2020 on a new player waits up to 289 days with nothing new found. Should a long find show something half way? ([next/research-guide.md](next/research-guide.md))
+3. With little money at the start, the pages don't lead to what earns it. A proposal is in [next/earth.md](next/earth.md).
+4. Spare food and fuel have no use late on, and money piles up. ([next/economy-and-governors.md](next/economy-and-governors.md), [next/long-game.md](next/long-game.md))
+5. Can somebody who stopped ageing still have children past 50 by their real age? Now: no.
+
+Small faults, worst first, and what nobody has played yet: the end of [next/playing.md](next/playing.md). Above all: a real AI, a graphics card, and fifty years by hand in one game.
+
 ## Branches
 
-- `try/editor`: the test version. Space reached it in steps, frozen as `space/step-1`, `space/step-2` and `space/step-3`.
+- `try/editor`: the test version. Space reached it in steps, frozen as `space/step-1` to `space/step-4`.
 - `space/one-map`: where everything of space is joined first. Newer than the test version until the next step is handed over.
 - `space/zoom-trial`, `space/next-2`, `space/next-4`, `space/next-told`: earlier trials, all replaced by what is on `space/one-map`.
