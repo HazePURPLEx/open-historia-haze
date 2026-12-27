@@ -51,13 +51,13 @@ From a new game of Rise to Power, with £3m and with £150m: all three lines, th
 
 | Steady player | Before: people, money | Now: people, money | Made more by year 5, year 10 |
 | --- | --- | --- | --- |
-| One country sends its people | 3.0, 0 months | 7.2, 0.5 months | £44m, £4.8bn |
-| One country's factories | 0.6, 0.7 | 1.5, 2.7 | £0.4bn, £7.4bn |
-| The port | 3.2, 2.9 | 1.7, 1.0 | £55m, £6.1bn (for £100m) |
-| The best launch site | 0.8, 0.5 | 1.7, 1.4 | £0.2bn, £1.5bn |
-| People, port and site together | not played | 9.9, 2.5 | £0.3bn, £10.8bn |
+| One country sends its people | 3.0, 0 months | 7.2, 0.3 months | £22m, £5.1bn |
+| One country's factories | 0.6, 0.7 | 1.5, 2.4 | £0.4bn, £7.7bn |
+| The port | 3.2, 2.9 | 1.7, 0.8 | £34m, £6.4bn (for £100m) |
+| The best launch site | 0.8, 0.5 | 1.7, 1.1 | £0.2bn, £1.8bn |
+| People, port and site together | not played | 9.9, 2.3 | £0.3bn, £11.1bn |
 
-- Sizes now: a country's people 3,000 a month and 60 in a hundred more to each colony (were 2,000 and 25); factories 20 in a hundred off (was 5); half off a launch at the equator (was a quarter); the port £100m and 2 days (was £10m and 1, which was a must: thousands of times its price back).
+- Sizes now: a country's people 3,000 a month and 60 in a hundred more to each colony (were 2,000 and 25); factories 20 in a hundred off (was 5); half off a launch at the equator (was a quarter), which also takes two fifths and not a fifth off the rides hired from Florida; the port £100m and 2 days (was £10m and 1, which was a must: thousands of times its price back).
 - Who goes all in gains about as much (people, port and site: 8.5 months), but his games differ by a month or two either way, by when an Ark leaves. Somebody who begins with £3m has no colony in ten years, with help or without: only money moves, by up to £0.13bn.
 
 ## Open

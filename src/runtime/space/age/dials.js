@@ -55,6 +55,18 @@ export const EARTH_DIALS = Object.freeze({
   portNeed: 14, portTrade: 12, portHalf: 5,
 });
 
+// --- What comes down to the Earth again (aloft.js) --------------------------------------------------------------------------------------------------------
+export const HOME_DIALS = Object.freeze({
+  // How many loads of metal a month, over from what his colonies round the Sun need, are as much as one Freighter brings from the asteroids.
+  loads: 100,
+  // The districts that dig it, and how much of one each counts for (the same as the Building line, lines.js).
+  digs: Object.freeze({ mine: 1, works: 0.5 }),
+  // How much lower prices get at most in a country with his power, and with his metal (of 100); and how much better its hospitals with his medicine.
+  power: Object.freeze({ prices: 8 }), metal: Object.freeze({ prices: 6 }), medicine: Object.freeze({ services: 14 }),
+  // How many laboratories bring half of what medicine can, one of a camp as 1, of a town as 10 (ECONOMY_DIALS.sizes); and how much a country comes to need him for it, at most.
+  half: 10, need: 12,
+});
+
 // --- The lines between the worlds (lines.js) -------------------------------------------------------------------------------------------------------------
 export const LINE_DIALS = Object.freeze({
   // How much more or less a place makes of a line it is rich in, fair at, or poor in.
