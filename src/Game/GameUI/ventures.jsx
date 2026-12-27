@@ -89,6 +89,8 @@ const Trend = ({ history }) => {
 const OWNER_WORD = { identity: "Held under your identity", joint: "Yours together with them", other: "Theirs" };
 // Its figures: its audience, what it grows by a month on its own as it is, what a month brings at this size and where
 // it goes, its staff, and the last time skip line by line.
+// What its manager did, as it is kept (ventures.js managerSaid), with its one sum of money shown as money.
+const managerMoney = (said, fmt) => said.replace(/\bmarketing (-?[\d,.]+) a week \(/, (kept, sum) => { const amount = Number(sum.replaceAll(",", "")); return Number.isFinite(amount) ? `marketing ${fmt(amount)} a week (` : kept; });
 const VentureFigures = ({ venture: saved, fmt, owners, manager, routines, held, above = [] }) => {
   // As his AIs stand now, not at the last time skip.
   const venture = withAiStaff(saved, routines);
@@ -149,7 +151,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines, held, 
       {full && client && <div style={{ ...soft, color: "#86efac" }}>{venture.auto ? `Its people are fully booked: ${manager} hires as it grows.` : `Its people are fully booked. Take on staff, or hand it to ${manager}, to win more clients.`}</div>}
       {(place || client) && priceOver(venture) > 1.05 && <div style={{ ...soft, color: "#fdba74" }}>It charges more than people think it is worth, so it wins fewer and loses more. Better quality lets it charge more.</div>}
       {(place || client) && venture.known !== "cheap" && EARNING_STAGES.includes(venture.stage) && fairPrice(venture) > askedPrice(venture) * 1.15 && <div style={soft}>{`At this quality it could charge up to ${fmt(fairPrice(venture), { pence: fairPrice(venture) < 100 })} without losing anyone (now ${fmt(askedPrice(venture), { pence: askedPrice(venture) < 100 })}).`}</div>}
-      {last?.auto && <div style={{ ...soft, color: "#93c5fd" }} data-no-translate>{last.auto}</div>}
+      {last?.auto && <div style={{ ...soft, color: "#93c5fd" }} data-no-translate>{managerMoney(last.auto, fmt)}</div>}
       {marketingOf(venture) !== "none" && <div style={soft}>{`Marketing: ${MARKETING_LEVELS[marketingOf(venture)].label}${!venture.marketing && venture.auto ? ` (${manager}'s choice)` : ""} · ${fmt(week.promo)} a week`}{venture.promo ? <> · <span data-no-translate>{venture.promo}</span></> : ""}</div>}
       {marketingOf(venture) === "none" && venture.promo && <div style={soft}>Running: <span data-no-translate>{venture.promo}</span> · no marketing behind it</div>}
       <BasedAt name={venture.name} premisesSaid={premisesSaid} style={soft} />
