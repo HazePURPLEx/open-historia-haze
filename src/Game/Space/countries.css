@@ -20,7 +20,7 @@
 @media (max-width: 760px) { .oh-lands { bottom: 54%; grid-template-columns: repeat(6, 9rem); overflow-x: auto; right: 0; } }
 /* Asking one to back him: on its card here, and on the Political map's. */
 .oh-backing { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); margin-top: 10px; }
-.oh-backing button { background: transparent; border: 1px solid rgba(244, 241, 234, .3); border-radius: 10px; color: inherit; cursor: pointer; display: grid; font: inherit; gap: 3px; min-height: 44px; padding: 9px 12px; text-align: left; }
+.oh-backing button { align-content: start; background: transparent; border: 1px solid rgba(244, 241, 234, .3); border-radius: 10px; color: inherit; cursor: pointer; display: grid; font: inherit; gap: 3px; min-height: 44px; padding: 9px 12px; text-align: left; }
 .oh-flat-card .oh-backing { grid-template-columns: 1fr; }
 .oh-flat-card .oh-backing button { align-content: start; border-radius: 10px; justify-items: start; padding: 9px 12px; white-space: normal; }
 .oh-backing button b { font-size: 15px; font-weight: 700; }
