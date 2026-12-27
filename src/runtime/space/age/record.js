@@ -7,7 +7,7 @@
 //   tree      { found: [{ name, on }], going: [{ name, since, done }], goal, funding }
 //   yards     [{ id, at, what, count, since, on }]                ships being built; at: "earth" or a colony's id
 //   fleets    [{ id, name, colour, lead, ships, at, order, leg, aboard }]
-//   colonies  [{ id, name, place, spot, since, base, run, calling, own, people, plots, next }]
+//   colonies  [{ id, name, place, site, spot, land, since, base, run, calling, own, people, plots, next }]
 //   sells, helped              what countries take from him up there, and whom his ships have helped (sales.js)
 //   worlds, stars, regions      by their own key          towards
 //   vault                       what only he knows of, where a scenario has it (vault.js)

@@ -4,7 +4,7 @@ import { diffGameDays } from "../../runtime/gameDates.js";
 import { baseOn, clean, normalizeSpace, storySpace } from "../../runtime/space/atWork.js";
 import { PLACES } from "../../runtime/space/places.js";
 import { craftOn, supplyOf } from "../../runtime/space/program.js";
-import { spaceSiteNamed } from "../../runtime/spaceSites.js";
+import { standsAt } from "../../runtime/space/age/lands.js";
 import { fleetAt, fleetsOf, orderSaid } from "../../runtime/space/age/fleets.js";
 import { withThe } from "../../runtime/withThe.js";
 import { whereSaid } from "../../runtime/space/age/roads.js";
@@ -28,7 +28,7 @@ export const skyOf = (world, player, date) => {
   const going = space.bases.filter((base) => !base.closed && !base.marker && base.left <= date && base.since > date).map((base) => ({ id: base.id, name: base.name, state: "going", at: "", trip: { from: "earth", to: base.place, engine: base.engine, leaves: base.left, arrives: base.since } }));
   const living = space.bases.filter((base) => baseOn(base, date));
   const supplies = living.filter((base) => base.place !== "orbit").flatMap((base) => { const ship = supplyOf(world, base, date); return ship && ship.leaves < date && ship.arrives > date ? [{ id: `${base.id}:supply`, trip: { from: "earth", to: base.place, engine: ship.engine, leaves: ship.leaves, arrives: ship.arrives } }] : []; });
-  const spot = (base, marker) => marker?.surface || spaceSiteNamed(base.place, base.site) || {};
+  const spot = (base, marker) => marker?.surface || standsAt(base);
   const run = new Set(space.bases.map((one) => one.marker).filter(Boolean)), idOf = (marker) => clean(marker.id) || clean(marker.name);
   const bases = [...living.filter((base) => base.place !== "orbit").map((base) => { const at = spot(base, story.find((one) => idOf(one.marker) === base.marker)?.marker); return { id: base.id, name: base.name, place: base.place, lng: at.lng, lat: at.lat }; }), ...story.filter((one) => one.place !== "orbit" && !run.has(idOf(one.marker))).map(({ marker, place }) => ({ id: idOf(marker), name: marker.name, place, lng: marker.surface?.lng, lat: marker.surface?.lat }))];
   const sats = [...space.craft.filter((one) => one.kind === "satellites" && one.due <= date), ...story.filter((one) => one.place === "orbit" && !one.station).map(({ marker }) => ({ id: idOf(marker), count: 1 }))], all = sats.reduce((sum, one) => sum + one.count, 0), share = Math.min(1, DOTS / Math.max(1, all));

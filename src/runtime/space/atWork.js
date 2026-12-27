@@ -7,7 +7,7 @@
 //   craft     [{ id, name, kind, job, count, from, engine, to, left, due, people, back: { left, due } }]
 //               kind   "satellites" (that many, one job), "probe", "crew"
 //               left, due   the day it goes up (which may be ahead: it waits for the planets to line up) and the day it is there
-//   bases     [{ id, name, place, site, left, since, people, engine, adds: [{ what, count, left, on }], marker, closed }]
+//   bases     [{ id, name, place, site, land, left, since, people, engine, adds: [{ what, count, left, on }], marker, closed }]
 //               adds   what was sent after it: a part (PARTS) or "people"; `marker`: one the story built, which he runs; `colony`,
 //               `handed`: the colony it has grown into, and from which day (age/carry.js): from then on all it is and does is the colony's
 //   jobs      { <a story satellite's id>: { job, since } }
@@ -42,7 +42,7 @@ const addOf = (raw) => (PARTS[raw?.what] || raw?.what === "people") && day(raw.o
 const baseOf = (raw) => {
   const id = clean(raw?.id), name = clean(raw?.name), since = day(raw?.since);
   if (!id || !name || !since || !PLACES[raw?.place]) return null;
-  return { id, name, place: raw.place, site: clean(raw.site) || PLACES[raw.place].lands, left: day(raw.left) || since, since, people: whole(raw.people, 1e6), engine: ENGINES[raw.engine] ? raw.engine : "rocket", adds: list(raw.adds).map(addOf).filter(Boolean), ...(spot(raw.from) ? { from: spot(raw.from) } : {}), ...(clean(raw.marker) ? { marker: clean(raw.marker) } : {}), ...(day(raw.closed) ? { closed: raw.closed } : {}), ...(GOODS[raw.good] ? { good: raw.good } : {}), ...(clean(raw.colony) && day(raw.handed) ? { colony: clean(raw.colony), handed: raw.handed } : {}) };
+  return { id, name, place: raw.place, site: clean(raw.site) || PLACES[raw.place].lands, left: day(raw.left) || since, since, people: whole(raw.people, 1e6), engine: ENGINES[raw.engine] ? raw.engine : "rocket", adds: list(raw.adds).map(addOf).filter(Boolean), ...(spot(raw.from) ? { from: spot(raw.from) } : {}), ...(clean(raw.marker) ? { marker: clean(raw.marker) } : {}), ...(day(raw.closed) ? { closed: raw.closed } : {}), ...(GOODS[raw.good] ? { good: raw.good } : {}), ...(clean(raw.land) ? { land: clean(raw.land) } : {}), ...(clean(raw.colony) && day(raw.handed) ? { colony: clean(raw.colony), handed: raw.handed } : {}) };
 };
 const unique = (rows) => { const seen = new Set(); return rows.filter((one) => one && !seen.has(one.id) && seen.add(one.id)); };
 const seen = new WeakMap();
