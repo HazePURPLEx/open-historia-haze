@@ -27,3 +27,4 @@ Sophie and Hazel as the owner made them in Meshy, before they were fitted to the
 - `woman-50-black-1.glb`: bald, 300,000 triangles, as it came (26 December 2026); no moves in it. The front picture it was made from is beside it, `woman-50-black-1.png`; the picture itself says it was made by AI.
 - `woman-25-white-2.glb`: bald, 300,000 triangles, as it came (26 December 2026); no moves in it. The front picture it was made from is beside it, `woman-25-white-2.png`. Made from typed words, no real person named.
 - `woman-27-white-2.glb`: bald, 300,000 triangles, as it came (27 December 2026); no moves in it. The front picture it was made from is beside it, `woman-27-white-2.png`; the picture itself says it was made by AI.
+- `woman-28-white-2.glb`: bald, 298,566 triangles, as it came (27 December 2026); no moves in it. The front picture it was made from is beside it, `woman-28-white-2.png`. Grown out of the earlier made-up heads, no real person named.
