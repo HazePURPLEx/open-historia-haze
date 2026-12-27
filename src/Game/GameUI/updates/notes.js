@@ -398,7 +398,7 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // SceneMaker/js/people/expressions.js, move/play.js, move/ready.js (docs/integration/small-scene-faults/report.md).
+  // SceneMaker/js/people/expressions.js, move/play.js, move/ready.js (docs/integration/small-scene-faults/report.md); page/page.js, folk.js, stage/stage.js (docs/integration/editor-small-faults/report.md).
   {
     id: "2026-12-tidier-scenes",
     kind: "minor",
@@ -409,6 +409,10 @@ const NEW_UPDATES = [
         "Open mouths and smiles look right close up: the inside of the mouth is dark, the back teeth keep their shape, and nothing pokes through under the chin.",
         "When two people walk close together to somewhere new, they draw apart a little on the way, so their legs hardly touch.",
         "On the sofa in Talk, her far arm is whole. It used to sink into the cushions at the elbow.",
+        "Save somebody in Edit how they look and their face becomes their small picture everywhere their letters stood. A photo you have put on them stays.",
+        "In the scene editor, Surprise me keeps the view you chose, and People shows the whole person, hat and all.",
+        "A scene you leave unfinished shows a picture of it in Your scenes.",
+        "Going close in the scene editor, you no longer end up inside an armchair or the sofa.",
       ],
     }],
   },
