@@ -36,6 +36,12 @@ export const EARTH_DIALS = Object.freeze({
   launchSaves: 0.25,
   // How far from the equator, in degrees, nothing is saved any more: as far as northern Norway.
   savesNothingFrom: 69.3,
+  // His port, where Freighters land what they bring. What it costs him, wherever he puts it, and each time he moves it; and how many days a fleet
+  // stands there between two journeys (four at the Earth without one).
+  port: 1e7, portDays: 1,
+  // What the country it is in gets out of it, at most: how much it comes to need him (of a grip of 100), and how much better its trade is. And how
+  // many Freighters bring half of that.
+  portNeed: 14, portTrade: 12, portHalf: 5,
 });
 
 // --- The lines between the worlds (lines.js) -------------------------------------------------------------------------------------------------------------

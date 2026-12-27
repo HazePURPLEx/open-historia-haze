@@ -24,11 +24,12 @@ import { placeAt } from "../places.js";
 import { added, fleetAt, fleetNamed, fleetOf, fleetsOf, flying, howMany, isAtWar, ORDERS, OVER, shareOf, SHIP_KEYS, SHIPS, whereIs, whole } from "./aloft.js";
 import { canGreen } from "./green.js";
 import { backedPeople, backedPrice } from "./backing.js";
-import { ECONOMY_DIALS, PEOPLE_DIALS } from "./dials.js";
+import { EARTH_DIALS, ECONOMY_DIALS, PEOPLE_DIALS } from "./dials.js";
 import { billOf, metalFor, restAt, starAt, withMetal } from "./economy.js";
 import { foundOn, knows } from "./knows.js";
 import { shareSold } from "./market.js";
 import { runnerOf, runnerSaid } from "./people.js";
+import { portOf } from "./port.js";
 import { withCarried } from "./carry.js";
 import { withColony, withKind, withPeople } from "./colony.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
@@ -100,9 +101,9 @@ export const keepOf = (world, ships, date) => SHIP_KEYS.reduce((sum, key) => sum
 export const paid = (world, player, amount, text, date) => { const holds = fortuneOf(world, player); return Number.isFinite(holds) && holds !== null && holds < amount ? { problem: `That costs £${count(amount)}, and you have £${count(holds)}.` } : { world: withMoneyOut(world, player, { amount, text, date }).world }; };
 
 // --- On the move -------------------------------------------------------------------------------------------------------------------------------------
-// Days in port between two roads: four at home and three at the far end, two each once the fleets have one mind, and one where a colony has a Port.
+// Days in port between two roads: four at home and three at the far end, two each once the fleets have one mind, and one where a colony has a Port, or at the Earth where he has.
 const built = (world, place, what, date) => ageOf(world).colonies.some((one) => one.place === place && list(one.plots).some((plot) => plot?.what === what && plot.on && plot.on <= date));
-const portDays = (world, fleet, place, date) => (built(world, place, "port", date) ? 1 : knows(world, "Fleet Mind", date) ? 2 : place === placeOf(world, fleet.order.from) ? 4 : 3);
+const portDays = (world, fleet, place, date) => (place === "earth" && portOf(world) ? EARTH_DIALS.portDays : built(world, place, "port", date) ? 1 : knows(world, "Fleet Mind", date) ? 2 : place === placeOf(world, fleet.order.from) ? 4 : 3);
 // Where its order takes it next from where it is, or "" where it stays.
 const nextPlace = (world, { at, order }) => {
   if (!order) return "";

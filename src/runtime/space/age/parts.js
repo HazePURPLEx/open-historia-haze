@@ -12,6 +12,7 @@ import { STAR_GATES } from "./starMap.js";
 import { backersPart } from "./backers.js";
 import { countriesPart } from "./programmes.js";
 import { newsPart } from "./news.js";
+import { portPart } from "./portBuilt.js";
 import { choicesPart } from "./choices.js";
 import { treePart } from "./tree.js";
 import { vaultPart } from "./vault.js";
@@ -42,7 +43,7 @@ import { vaultPart } from "./vault.js";
 // just before the colonies, which grow by it, and the worlds have turned greener before either: both go by how
 // green they are that day. Governors look at their worlds once that is done. The galaxy after all of those: a region begins with a colony, or with a technology, of the same day.
 // What is told of life there, and what he is asked, come after all that happened that day.)
-const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, salesPart, GREEN, ECONOMY, COLONIES, GOVERNORS, himPart, novaPart, countriesPart, backersPart, GALAXY, newsPart, choicesPart];
+const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, salesPart, GREEN, ECONOMY, COLONIES, GOVERNORS, himPart, novaPart, countriesPart, backersPart, portPart, GALAXY, newsPart, choicesPart];
 let stand = null;
 export const partsOf = () => stand || PARTS_OF();
 // For tests only: other parts in their place, until it is called again with nothing.

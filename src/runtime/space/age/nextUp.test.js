@@ -20,7 +20,7 @@ const site = { name: "Unst", lng: 0, lat: 60, own: true }, keys = (rows) => rows
 
 test("on the first day of a new game it says what to do, with little money and with much, and what that costs", () => {
   for (const money of [0, 3e6, 150e6]) {
-    const rows = nextUp(world({ money }), HIM, DAY); assert.deepEqual(keys(rows), ["satellite", "rockets:Rocketry", "moon:Life Support"]); assert.deepEqual(rows[1].go, { page: "research", pick: "Rocketry" });
+    const rows = nextUp(world({ money }), HIM, DAY); assert.deepEqual(keys(rows), ["satellite", "rockets:Rocketry", "moon:Life Support", "port"]); assert.deepEqual(rows[1].go, { page: "research", pick: "Rocketry" });
     assert.equal(/and you have/.test(rows[0].words), money < 1.3e6); assert.ok(rows.every(({ line, words, go }) => LINES.some(({ key }) => key === line) && words.length < 220 && Object.keys(go).length), JSON.stringify(rows));
   }
   assert.ok(nextUp({}, HIM, DAY).length > 0, "and in a game with nothing of space in it at all");
