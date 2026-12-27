@@ -363,6 +363,7 @@ const NEW_UPDATES = [
         "The back of a man's long coat no longer shows a ragged edge when he sits down.",
         "Long hair lies over hoods, roll necks and shirt collars instead of going through them, also when they turn their head. The dark patches in long hair on the whole heads are gone.",
         "Sitting at the end of the sofa in a skirt, a dress or a dressing gown, you no longer see the cushion through them.",
+        "Sitting down in a long coat or a dressing gown over a dress, the cloth lies neatly over the lap and the seat, and a hand no longer tears the hem of a skirt.",
         "In Firefox, the scene editor no longer stops and starts for several seconds after it opens.",
       ],
     }],
