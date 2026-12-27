@@ -19,7 +19,6 @@ export const rulesOfSection = (catalog, section) => {
   return section === "simulationRules" && catalog ? [{ heading: "Numbers the game keeps to", rules: NUMBERS.map((one) => [one.id, -1, one.text, 0, one]) }, ...groups] : groups;
 };
 
-const Lock = () => <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v7H3V7h1Zm2 0h4V5a2 2 0 0 0-4 0v2Z" fill="currentColor" /></svg>;
 
 function Rule({ rule, his, busy, onChange }) {
   const [id, , text, fixed, number] = rule, usual = number ? String(number.usual) : text, changed = typeof his === "string" && his.trim() !== usual, deleted = changed && !his.trim();
@@ -30,7 +29,7 @@ function Rule({ rule, his, busy, onChange }) {
     {draft === null ? null : number ? <input type="number" min={0} max={999} aria-label={uiString("Your number for this rule")} autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} />
       : <textarea aria-label={uiString("Your words for this rule")} data-no-translate autoFocus rows={Math.min(14, Math.max(2, Math.ceil(draft.length / 80)))} value={draft} onChange={(event) => setDraft(event.target.value)} />}
     <div className="oh-built-rule-does">
-      {fixed ? <span className="oh-built-rule-fixed"><Lock /> <span>Always on</span></span>
+      {fixed ? <span className="oh-built-rule-fixed">Always on</span>
         : draft !== null ? <><button type="button" disabled={busy} onClick={keep}>Keep</button><button type="button" onClick={() => setDraft(null)}>Cancel</button></>
           : <>
             {!deleted && !number?.only && <button type="button" disabled={busy} onClick={() => setDraft(changed ? his : usual)}>Change</button>}

@@ -74,4 +74,4 @@
 .oh-built-rule[data-deleted] p{text-decoration:line-through;color:var(--oh-grey-muted)}
 .oh-built-rule-does{display:flex;flex-wrap:wrap;gap:.9rem;align-items:center;margin-top:.3rem;font-size:.75rem;color:var(--oh-grey-muted)}
 .oh-built-rule-does button{border:0;padding:.15rem 0;background:transparent;color:var(--oh-ui-accent);font:inherit;cursor:pointer}
-.oh-built-rule-fixed{display:inline-flex;gap:.3rem;align-items:center}
+

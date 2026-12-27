@@ -45,7 +45,7 @@ const EMPTY_PACK=Object.freeze({});
 // The four rules that hold whatever a scenario writes, first on their page so that nobody has to look for them. No others are ever fixed.
 function FixedRules(){
  return <section className="oh-rules-fixed" aria-label={uiString("Always on")}>
-  <header><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v7H3V7h1Zm2 0h4V5a2 2 0 0 0-4 0v2Z" fill="currentColor"/></svg><strong>Always on</strong><small>The same in every scenario</small></header>
+  <header><strong>Always on</strong><small>The same in every scenario</small></header>
   <ol>{FIXED_RULES.map(rule=><li key={rule}>{rule}</li>)}</ol>
  </section>;
 }
