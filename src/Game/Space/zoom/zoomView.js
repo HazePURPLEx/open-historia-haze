@@ -114,8 +114,9 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const view = () => ({ x: now.x, y: now.y, far: Math.exp(now.l) });
 
   // --- The ground of the world he is over: the piece of it at the place he goes down to -------------------------------------------------------
-  let ground = null, asked = "";
-  const dropGround = () => { asked = ""; if (ground) { ground.own.destroy(); ground.canvas.remove(); ground = null; } };
+  // (The one he was on before stays as it is, unseen and still, so that going back there is no wait: never more than that one.)
+  let ground = null, asked = "", kept = null;
+  const letGoOf = (one) => { one?.own.destroy(); one?.canvas.remove(); }, dropGround = () => { asked = ""; if (ground) { letGoOf(kept); kept = ground; kept.canvas.style.display = "none"; kept.own.rest(true); ground = null; } };
   // (Each region with its border: its own, or as it was cut from what he sees. Those of a giant are on the moon beside it.)
   const cut = new Map(); let bordered = { from: null, by: null, all: [] };
   const cutHere = () => { const one = ball, with_ = one && one.solid && !one.earth && maps.get(one.key); if (!with_ || cut.has(one.place)) return; if (cut.size > 80) cut.clear(); const mine = has.spots(one.place); if (mine.some(({ edge }) => edge)) { cut.set(one.place, null); return; } cut.set(one.place, null); run(cutLands(one.place, with_.heights)).then((edges) => { cut.set(one.place, edges); }); };
@@ -133,10 +134,12 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const beside = () => { const tall = overIt.filter(([, , , foot]) => foot > H * 0.5), left = Math.max(...tall.filter(([, , right]) => right < W / 2).map(([, , right]) => right)), right = Math.min(...tall.filter(([from]) => from > W / 2).map(([from]) => from)); return Number.isFinite(left) && Number.isFinite(right) ? Math.max(0, (left + right - W) / 2) : 0; };
   const standAs = () => { const it = has.ground(ball?.place, spot?.id || "") || {}; return { plots: it.plots || [], free: it.free || [], pick: it.pick ?? -1, towers: Boolean(it.towers), flags: it.flags || [], signs: it.signs || [], bars: ball.bars }; };
   const wantGround = async (one) => {
-    if (!spot) { spot = under_(); } const what = piece(one), key = `${one.place}:${JSON.stringify(what)}`; if (asked === key || one.earth || !one.solid) return; dropGround(); asked = key; const { createGround } = await import("../ground/scene.js"); if (asked !== key) return;
+    if (!spot) { spot = under_(); } const what = piece(one), key = `${one.place}:${JSON.stringify(what)}`; if (asked === key || one.earth || !one.solid) return; const again = kept?.key === key ? kept : null; if (again) kept = null; dropGround(); asked = key;
+    if (again) { ground = again; ground.part = undefined; ground.canvas.style.display = ""; if (ground.W !== W || ground.H !== H) ground.own.resize(W, H); standing = standAs(); ground.own.show(standing); return; }
+    const { createGround } = await import("../ground/scene.js"); if (asked !== key) return;
     const canvas = document.createElement("canvas"); Object.assign(canvas.style, { position: "absolute", inset: 0, width: "100%", height: "100%" }); low.append(canvas);
-    const own = await createGround(canvas, { ...what, still, fine: look.sharp > 1, onPick: (at) => has.ground(ball?.place, spot?.id || "")?.onPick?.(at) }); if (asked !== key || gone) { own.destroy(); canvas.remove(); return; }
-    own.resize(W, H); standing = standAs(); own.show(standing); ground = { key, own, canvas, place: one.place, near: what.near };
+    const own = await createGround(canvas, { ...what, still, fine: look.sharp > 1, wanted: () => asked === key && !gone, onPick: (at) => has.ground(ball?.place, spot?.id || "")?.onPick?.(at) }); if (asked !== key || gone) { own?.destroy(); canvas.remove(); return; }
+    own.resize(W, H); standing = standAs(); own.show(standing); ground = { key, own, canvas, place: one.place, near: what.near, W, H };
   };
 
   // --- What can be pressed, and what is under the pointer
@@ -261,7 +264,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     // (Until it is laid out he is in the haze over it.)
     if (stands && !ready && l < floor + 0.06) now.l = floor + 0.06;
     if (ball?.earth && l < floor + 0.1 && !landed) { landed = true; const turns = ((lon * 180) / Math.PI + 540) % 360; onEarth({ lng: ((turns + 360) % 360) - 180, lat: (tilt * 180) / Math.PI, radius: size }); } if (landed && l < floor + 0.02) now.l = floor + 0.02; if (landed && l > floor + 0.5) landed = false;
-    low.style.opacity = ready ? close : 0; low.style.visibility = close > 0 && ready ? "visible" : "hidden";
+    low.style.opacity = ready ? close : 0; low.style.visibility = close > 0 && ready ? "visible" : "hidden"; ground?.own.rest(!(close > 0 && ready));
     if (close > 0 && ready) { const part = clamp((floor - l) / (floor - ln(lowest(ball.size))), 0, 1); const wide = broad(), side = beside(); if (ground.part === undefined || Math.abs(ground.part - part) > 0.002 || ground.wide !== wide || ground.side !== side) { const fresh = ground.part === undefined, moved = fresh || Math.abs(ground.part - part) > 0.002; Object.assign(ground, { part, wide, side }); ground.own.look({ far: 34 * (8.5 / 34) ** part * wide, side, ...((part < ARRIVED && moved) || fresh ? { tilt: mix(80, LOOKS[ground.near]?.tilt ?? 36, smooth(0.02, ARRIVED, part)) } : {}), ...(fresh ? { yaw: -10 } : {}) }); } }
     const cloud = ball && (stands || ball.earth) ? smooth(floor + 0.75, floor + 0.12, l) * (1 - smooth(floor - 0.02, floor - 0.42, l)) : 0; haze.style.opacity = cloud * (waits ? mix(0.6, 1, smooth(floor + 0.3, floor + 0.08, l)) : ball?.earth ? 1 : ball?.airless ? 0.35 : 0.82); if (cloud > 0) haze.style.background = ball.airless ? "#0b0d10" : ball.earth ? "#cfdbe4" : ball.bars.air > 0.3 && !["venus", "saturn"].includes(ball.place) ? "#c3d2dc" : ball.place === "venus" ? "#c9a468" : "#a9724d";
 
@@ -325,7 +328,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const away = () => { pointer = null; }, heard = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", () => { hand = null; }], ["pointerleave", away], ["wheel", wheel, { passive: false }]];
   for (const [name, take, how] of heard) box.addEventListener(name, take, how);
 
-  const fit = () => { overIt = covered(); const at = box.getBoundingClientRect(); W = Math.max(1, at.width); H = Math.max(1, at.height); R = Math.min(1.75, look.sharp, globalThis.devicePixelRatio || 1); sky.resize(W, H, R); ballOn.width = Math.round(W * R); ballOn.height = Math.round(H * R); ground?.own.resize(W, H); lands.resize(W, H, R); };
+  const fit = () => { overIt = covered(); const at = box.getBoundingClientRect(); W = Math.max(1, at.width); H = Math.max(1, at.height); R = Math.min(1.75, look.sharp, globalThis.devicePixelRatio || 1); sky.resize(W, H, R); ballOn.width = Math.round(W * R); ballOn.height = Math.round(H * R); if (ground) { ground.own.resize(W, H); Object.assign(ground, { W, H }); } lands.resize(W, H, R); };
   const watch = new ResizeObserver(fit); watch.observe(box); fit(); now.l = aim = ln(wholeWorld(ball.size)); Object.assign(now, middle(aim)); lon = -0.1;
   const own = {
     start: () => { frame = requestAnimationFrame(draw); }, to, put, by: (change) => by(W / 2, H / 2, change), stops,
@@ -351,7 +354,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     green: (place, bars) => { for (const one of worlds) if (one.place === place) one.bars = bars || has.bars(place) || one.bars; if (ground && ball?.place === place) ground.own.show({ bars: ball.bars }); },
     // For a picture: no clock of its own, one picture after another.
     tick: (ms) => paint(ms), at: () => ({ ...now, aim, star, world: ball, worlds, lon, tilt, spot, fly: fly.length, ground: Boolean(ground), dressed: worlds.filter((one) => skins.has(one.key)).length }), set: (l) => { letGo(); now.l = aim = l; Object.assign(now, middle(l)); },
-    destroy: () => { gone = true; dropLook(); cancelAnimationFrame(frame); watch.disconnect(); for (const [name, take, how] of heard) box.removeEventListener(name, take, how); dropGround(); ships.destroy(); galaxy.dispose(); sky.destroy(); globe.destroy(); box.replaceChildren(); },
+    destroy: () => { gone = true; dropLook(); cancelAnimationFrame(frame); watch.disconnect(); for (const [name, take, how] of heard) box.removeEventListener(name, take, how); dropGround(); letGoOf(kept); ships.destroy(); galaxy.dispose(); sky.destroy(); globe.destroy(); box.replaceChildren(); },
   };
   return own;
 };

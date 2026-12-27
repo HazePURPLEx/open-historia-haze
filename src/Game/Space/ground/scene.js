@@ -12,10 +12,12 @@ import { districtGeometry, parkTrees } from "./buildings.js";
 import { flagOn } from "./flag.js";
 import { DOMED, DUG } from "./kinds.js";
 import { coldOf, domeOf, EDGE, hash, heightOn, landNet, MIDDLE, mix, PAD, seaOf, SIZE, step, tallOf, treeNow, treeSpots } from "./land.js";
+import { laidOut } from "./laidOut.js";
 import { markShape } from "./marks.js";
 import { SHORES } from "./novaLand.js";
 import { iceAt, iceLeft, LOOKS } from "./near.js";
-import { landOf, soilOf } from "./soils.js";
+import { NOISE, REACH, spotRows, WIDE } from "./numbers.js";
+import { soilOf } from "./soils.js";
 
 const rgb = (hex) => new Color(hex);
 const BARE = Object.freeze({ air: 0, warmth: 0, water: 0, life: 0 });
@@ -27,20 +29,10 @@ const SLOW_MS = 24, QUICK_MS = 9, HOPELESS_MS = 125;
 // The light of the plan's pictures: three.js's own tone curves grey these colours.
 ShaderChunk.tonemapping_pars_fragment = ShaderChunk.tonemapping_pars_fragment.replace("vec3 CustomToneMapping( vec3 color ) { return color; }", "vec3 CustomToneMapping( vec3 color ) { vec3 c = max( color, 0. ) * .896 * toneMappingExposure; return clamp( c * ( 2.51 * c + .03 ) / ( c * ( 2.43 * c + .59 ) + .14 ), 0., 1. ); }");
 
-// Smooth noise that repeats, as a picture: what makes soil, grass and waves uneven. Two kinds, one in each channel.
-const NOISE = 512, CELLS = 16;
+// (The same for every ground, and so worked out once: numbers.js.)
+let grainOf = null;
 const noisePicture = () => {
-  const data = new Uint8Array(NOISE * NOISE * 2);
-  for (let kind = 0; kind < 2; kind += 1) {
-    const sum = new Float32Array(NOISE * NOISE); let size = 0.5, all = 0;
-    for (let turn = 0; turn < 5; turn += 1) {
-      const cells = CELLS << turn, wide = NOISE / cells, at = Float32Array.from({ length: cells * cells }, (_, n) => hash(n % cells, Math.floor(n / cells), 40 + kind * 10 + turn));
-      for (let y = 0; y < NOISE; y += 1) { const cy = Math.floor(y / wide), v = step(0, 1, y / wide - cy), up = cy * cells, down = ((cy + 1) % cells) * cells; for (let x = 0; x < NOISE; x += 1) { const cx = Math.floor(x / wide), u = step(0, 1, x / wide - cx), r = (cx + 1) % cells; sum[y * NOISE + x] += size * mix(mix(at[up + cx], at[up + r], u), mix(at[down + cx], at[down + r], u), v); } }
-      all += size; size *= 0.5;
-    }
-    for (let n = 0; n < sum.length; n += 1) data[n * 2 + kind] = Math.round((sum[n] / all) * 255);
-  }
-  const t = new DataTexture(data, NOISE, NOISE, RGFormat); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const t = new DataTexture(grainOf, NOISE, NOISE, RGFormat); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 };
 
 // Everything far away takes the colour of the air, and the end of the land is never seen.
@@ -108,19 +100,21 @@ const crown = (detail) => {
   g.setAttribute("color", new BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
 };
 
-/** `place`: whose soil it is (soils.js); `seed`: which piece of it; `near`: what lies beside it (near.js); `rings`: how many rings of plots it is levelled for (land.js ringsOf); `shore`: one of the three of Nova Prime (novaLand.js), with nothing to build; `still()`: Reduce motion; `onPick(at)`: a plot pressed, free or built on; `onPace({ fps, … })`: once a second, and with fps 0 when nothing moves and so nothing is drawn; `onSlow()`: this computer can't.
+/** `place`: whose soil it is (soils.js); `seed`: which piece of it; `near`: what lies beside it (near.js); `rings`: how many rings of plots it is levelled for (land.js ringsOf); `shore`: one of the three of Nova Prime (novaLand.js), with nothing to build; `still()`: Reduce motion; `onPick(at)`: a plot pressed, free or built on; `onPace({ fps, … })`: once a second, and with fps 0 when nothing moves and so nothing is drawn; `onSlow()`: this computer can't; `wanted()`: no once he has gone on,
+    and then it gives null.
     Rejects where the browser has no WebGL 2. */
-export const createGround = async (canvas, { place = "mars", seed = 0, near = "", still = () => false, onPick, onPace, onSlow, fine = true, shore = "", rings = 2 } = {}) => {
+export const createGround = async (canvas, { place = "mars", seed = 0, near = "", still = () => false, onPick, onPace, onSlow, fine = true, shore = "", rings = 2, wanted = () => true } = {}) => {
+  const net = await laidOut({ many: fine ? 512 : 320, place, seed, near, shore, rings, noise: !grainOf }, wanted); if (!net || !wanted()) return null; if (net.noise) grainOf = net.noise;
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.toneMapping = CustomToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = PCFShadowMap; renderer.info.autoReset = false;
-  let gone = false; const breathe = () => new Promise((done) => setTimeout(done));
-  const net = await (async () => { const work = landNet(fine ? 512 : 320, seed, landOf(place, shore, near, rings)); let last = performance.now(); for (;;) { const now = work.next(); if (now.done) return now.value; if (performance.now() - last > 14) { await breathe(); last = performance.now(); } } })();
-  const spots = treeSpots(net, seed).filter((one) => !SHORES[shore] || Math.hypot(one.x - SHORES[shore].mark[0], one.y - SHORES[shore].mark[1]) > 1.05), soil = soilOf(place), scene = new Scene(), camera = new PerspectiveCamera(24, 1, 1, 160), sun = new DirectionalLight(0xffffff, Math.PI), dome = new HemisphereLight(0xffffff, 0xffffff, Math.PI), fill = new AmbientLight(0xffffff, Math.PI);
+  let gone = false, resting = false, drawn = false; const breathe = () => new Promise((done) => { setTimeout(done); });
+  await breathe();
+  const spots = spotRows(net.spots), soil = soilOf(place), scene = new Scene(), camera = new PerspectiveCamera(24, 1, 1, 160), sun = new DirectionalLight(0xffffff, Math.PI), dome = new HemisphereLight(0xffffff, 0xffffff, Math.PI), fill = new AmbientLight(0xffffff, Math.PI);
   const toSun = new Vector3(Math.cos((143 * Math.PI) / 180) * Math.cos((37 * Math.PI) / 180), Math.sin((37 * Math.PI) / 180), Math.sin((143 * Math.PI) / 180) * Math.cos((37 * Math.PI) / 180));
   sun.position.copy(toSun).multiplyScalar(40); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 13, bottom: -13, near: 10, far: 70 }); sun.shadow.mapSize.set(fine ? 4096 : 2048, fine ? 4096 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.018; sun.shadow.intensity = 0.94;
   scene.add(sun, sun.target, dome, fill);
 
   // How high the ground is, as a picture for the sea to read its depth from.
-  const REACH = 26, WIDE = 384, deepness = new DataTexture(Uint16Array.from({ length: WIDE * WIDE }, (_, n) => DataUtils.toHalfFloat(heightOn(net, (((n % WIDE) + 0.5) / WIDE - 0.5) * 2 * REACH, ((Math.floor(n / WIDE) + 0.5) / WIDE - 0.5) * 2 * REACH))), WIDE, WIDE, RedFormat, HalfFloatType); deepness.magFilter = deepness.minFilter = LinearFilter; deepness.needsUpdate = true;
+  const deepness = new DataTexture(Uint16Array.from(net.deep, DataUtils.toHalfFloat), WIDE, WIDE, RedFormat, HalfFloatType); deepness.magFilter = deepness.minFilter = LinearFilter; deepness.needsUpdate = true;
   const u = {
     haze: { value: new Color() }, thick: { value: new Vector2(0.3, 0) }, shift: { value: 0 }, grain: { value: noisePicture() }, time: { value: 0 }, overcast: { value: 0 }, sky: { value: new Color() }, sun: { value: new Color() }, toSun: { value: toSun },
     sea: { value: -9 }, cold: { value: -40 }, wet: { value: 0 }, life: { value: 0 }, thin: { value: 0 }, ground: { value: deepness }, reach: { value: REACH },
@@ -128,13 +122,9 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   };
 
   // --- The land
-  const side = net.many + 1, own = net.height.slice(), pos = new Float32Array(side * side * 3), hollow = new Float32Array(side * side), index = new Uint32Array(net.many * net.many * 6);
-  for (let j = 0, n = 0; j < side; j += 1) for (let i = 0; i < side; i += 1, n += 1) { pos[n * 3] = net.line[i]; pos[n * 3 + 1] = own[n]; pos[n * 3 + 2] = net.line[j]; }
-  for (let j = 0, n = 0; j < net.many; j += 1) for (let i = 0; i < net.many; i += 1) { const a = j * side + i, b = a + 1, c = a + side, d = c + 1; index[n++] = a; index[n++] = c; index[n++] = b; index[n++] = b; index[n++] = c; index[n++] = d; }
-  // Hollows get less of the sky: how far a point lies under the middle of those round it.
-  for (const r of [3, 8]) for (let j = 0; j < side; j += 1) for (let i = 0; i < side; i += 1) { const at = (a, b) => own[Math.min(side - 1, Math.max(0, j + b)) * side + Math.min(side - 1, Math.max(0, i + a))], low = (at(-r, 0) + at(r, 0) + at(0, -r) + at(0, r) + at(-r, -r) + at(r, r) + at(-r, r) + at(r, -r)) / 8 - own[j * side + i]; hollow[j * side + i] = Math.min(1, hollow[j * side + i] + Math.max(0, low) * (r === 3 ? 1.1 : 0.8)); }
+  const side = net.many + 1, own = net.height, { pos } = net;
   await breathe();
-  const landShape = new BufferGeometry(); landShape.setAttribute("position", new BufferAttribute(pos, 3).setUsage(DynamicDrawUsage)); landShape.setAttribute("hollow", new BufferAttribute(hollow, 1)); landShape.setAttribute("frost", new BufferAttribute(Float32Array.from({ length: side * side }, (_, n) => iceAt(near, net.line[n % side], -net.line[Math.floor(n / side)], seed)), 1)); landShape.setIndex(new BufferAttribute(index, 1)); landShape.computeVertexNormals();
+  const landShape = new BufferGeometry(); landShape.setAttribute("position", new BufferAttribute(pos, 3).setUsage(DynamicDrawUsage)); landShape.setAttribute("normal", new BufferAttribute(net.normal, 3)); landShape.setAttribute("hollow", new BufferAttribute(net.hollow, 1)); landShape.setAttribute("frost", new BufferAttribute(net.frost, 1)); landShape.setIndex(new BufferAttribute(net.index, 1));
   const land = new Mesh(landShape, material(u, { key: "land", vertex: "attribute float hollow,frost;varying float vHollow,vFrost;", place: "vHollow=hollow;vFrost=frost;", head: SOIL, colour: LAND })); land.castShadow = land.receiveShadow = true; scene.add(land);
   await breathe();
 
@@ -146,8 +136,6 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
 
   // --- Trees: one crown drawn thousands of times
   const TREES = 12000 + 61 * 46, woods = new InstancedMesh(crown(1), material(u, { key: "tree", vertexColors: true, colour: "diffuseColor.rgb*=.75+.5*texture2D(grain,vAt.xz*1.9).g;" }), TREES); woods.castShadow = woods.receiveShadow = true; woods.count = 0; woods.frustumCulled = false; woods.instanceColor = new InstancedBufferAttribute(new Float32Array(TREES * 3), 3); scene.add(woods);
-  // (In the order of their luck, so that a slower card draws fewer of them, evenly.)
-  spots.sort((a, b) => a.luck - b.luck);
 
   // --- Stones lying about, until the grass is over most of them
   const STONES = 1500, stones = new InstancedMesh(new IcosahedronGeometry(1, 0), material(u, { key: "stone", colour: "diffuseColor.rgb*=.7+.6*texture2D(grain,vAt.xz*1.3).g;" }), STONES); stones.material.color.copy(rgb(soil.cliff)).lerp(rgb(soil.dust), 0.45); stones.castShadow = stones.receiveShadow = true; stones.frustumCulled = false; scene.add(stones);
@@ -258,13 +246,15 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const told = () => ({ ...calls, trees: woods.count, dpr: renderer.getPixelRatio(), step: stepNow });
   const lively = () => water.visible || u.overcast.value > 0;
   const tick = (now) => {
-    if (gone) return; raf = requestAnimationFrame(tick); if (document.hidden || !W) { last = 0; return; } const ms = last ? now - last : 16; last = now;
+    if (gone || (resting && drawn)) { raf = 0; return; } raf = requestAnimationFrame(tick); if (document.hidden || !W) { last = 0; return; } const ms = last ? now - last : 16; last = now;
     let turned = false; for (const key of ["yaw", "tilt", "far", "x", "z", "side"]) { const off = aim[key] - view[key]; if (Math.abs(off) > 1e-3) { view[key] += off * Math.min(1, ms * 0.012); turned = true; } else view[key] = aim[key]; }
     if (rising.length) { for (const it of rising) { it.size = Math.min(1, it.size + ms / 700); it.mesh.scale.y = Math.max(0.02, step(0, 1, it.size)); } rising = rising.filter((it) => it.size < 1); glaze(); renderer.shadowMap.needsUpdate = true; changed = true; }
-    const go = lively() && !still(); if (go) u.time.value += Math.min(50, ms) / 1000; if (!(changed || turned || go)) { last = 0; if (second) { second = frames = 0; onPace?.({ ...told(), fps: 0 }); } return; } if (!second) second = now; changed = false; render(); if (ms < 4000) pace(ms);
+    const go = lively() && !still(); if (go) u.time.value += Math.min(50, ms) / 1000; if (!(changed || turned || go)) { last = 0; if (second) { second = frames = 0; onPace?.({ ...told(), fps: 0 }); } return; } if (!second) second = now; changed = false; render(); drawn = true; if (ms < 4000) pace(ms);
     frames += 1; if (now - second > 1000) { onPace?.({ ...told(), fps: Math.round((frames * 1000) / (now - second)) }); frames = 0; second = now; }
   };
   let first = true;
+  // (The card's own programs are made ready beside the page, so that the first picture doesn't wait for them.)
+  paint(); await breathe(); await renderer.compileAsync(scene, camera).catch(() => {});
   return {
     /** `plots`: [{ at, what }], `bars`: { air, warmth, water, life }, `free`: plots he may build on, `pick`: the one he has pressed or -1, `towers`: a city, `flags`: [{ at, colour, src }] of the countries that have a base there (their plots have `theirs`, and cannot be pressed). Anything left out stays as it is. */
     show(next) { shown = { ...shown, ...next }; if (next.bars) bars = { ...BARE, ...next.bars }; draw(first); first = false; if (!raf) raf = requestAnimationFrame(tick); },
@@ -274,6 +264,8 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
       where.set(mid.x, PAD + up, mid.z).project(camera); return { x: (where.x + 1) * W / 2, y: (1 - where.y) * H / 2 };
     },
     resize(w, h) { W = Math.round(w); H = Math.round(h); fit(); if (!first) render(); }, look, get view() { return { ...view }; }, home: () => look({ ...START }),
+    /** Nobody sees it (`on`): once there is a picture of it no more are drawn, until it is wanted again. */
+    rest(on) { if (on === resting) return; resting = on; if (on) return; changed = true; last = 0; if (!raf && !first) raf = requestAnimationFrame(tick); },
     // For a test and for a picture: one frame, as it stands.
     snap(at = 0) { u.time.value = at; Object.assign(view, aim); for (const it of rising) { it.size = 1; it.mesh.scale.y = 1; } rising = []; glaze(); renderer.shadowMap.needsUpdate = true; render(); return calls; },
     step(n) { stepNow = Math.max(0, Math.min(STEPS.length - 1, n)); fit(); plant(); renderer.shadowMap.needsUpdate = true; },
