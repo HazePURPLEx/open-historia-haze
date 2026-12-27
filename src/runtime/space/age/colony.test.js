@@ -82,8 +82,10 @@ test("what its districts do is the same on a day however many other days were as
 test("it is as large as its people make it, past the first seven plots only under Domes, and each stage's homes are enough to reach the next", () => {
   assert.deepEqual([0, 100, 1000, 5e4, 1e7, 1e9].map((n) => stageOf(n).key), STAGES.map((one) => one.key));
   const size = (people, techs) => { const { world: now, id } = settled({ people }, { techs }); return plotsOf(now, colonyBy(now, id), DAY); };
-  assert.deepEqual([6, 100, 1000, 5e4, 1e7, 1e9].map((n) => size(n, DOMED)), [7, 7, 19, 37, 61, 61]); assert.equal(size(5e4, TECHS), 7);
-  STAGES.slice(0, -1).forEach((stage, n) => { const next = STAGES[n + 1], many = { 7: 4, 19: 7, 37: 13, 61: 17 }[size(Math.max(6, stage.people), DOMED)], { world: now, id } = settled({ people: Math.max(6, stage.people), plots: plots(...Array.from({ length: many }, () => "homes")) }); assert.ok(roomOf(now, colonyBy(now, id), DAY) >= next.people, `${stage.key}: ${roomOf(now, colonyBy(now, id), DAY)}`); });
+  assert.deepEqual([6, 100, 999, 1000, 5e4, 1e7, 1e9, 1e10].map((n) => size(n, DOMED)), [7, 7, 7, 10, 28, 48, 61, 61]); assert.equal(size(5e4, TECHS), 7);
+  // (From a town on the next plot is never far off: a third more people, and it opens.)
+  for (let people = 1000; size(people, DOMED) < 61; people = Math.ceil(people * 1.5)) assert.ok(size(people * 1.5, DOMED) > size(people, DOMED), `${people}`);
+  STAGES.slice(0, -1).forEach((stage, n) => { const next = STAGES[n + 1], many = { camp: 4, outpost: 4, town: 7, city: 13, world: 17 }[stage.key], { world: now, id } = settled({ people: Math.max(6, stage.people), plots: plots(...Array.from({ length: many }, () => "homes")) }); assert.ok(roomOf(now, colonyBy(now, id), DAY) >= next.people, `${stage.key}: ${roomOf(now, colonyBy(now, id), DAY)}`); });
 });
 
 test("one built on another takes its place the day it is ready, and until then the old one goes on", () => {
@@ -124,7 +126,7 @@ test("from six people to a million, with a ship of a hundred now and then and no
   let { world: now, id } = governed(settled({}, { techs: [...DOMED, "Orbital Works"] })), at = DAY, years = 0; const seen = [];
   while (colonyBy(now, id).people < 1e6 && years < 40) { if (years < 2) now = withSettlers(now, HIM, { colony: id, many: SHIPLOAD }, { date: at }).world; const next = addGameDays(at, 365), done = run(now, at, next); seen.push(...done.ofAge.filter((row) => row.what === "stage").map((row) => row.says)); now = done.world; at = next; years += 1; }
   const colony = colonyBy(now, id), state = colonyOn(now, colony, at); console.log(`# a million after ${years} years: ${state.stage.name}, ${state.built} of ${state.size} plots, ${colony.people} people, makes £${Math.round(state.made / 1e6)}m a month, costs £${Math.round(state.costs / 1e6)}m`); console.log(`# ${seen.join(" | ")}`);
-  assert.ok(colony.people >= 1e6 && years <= 25, `${years} years, ${colony.people}`); assert.ok(seen.some((line) => /is a town now/.test(line)) && seen.some((line) => /is a city now/.test(line)));
+  assert.ok(colony.people >= 1e6 && years <= 30, `${years} years, ${colony.people}`); assert.ok(seen.some((line) => /is a town now/.test(line)) && seen.some((line) => /is a city now/.test(line)));
   assert.ok(roomOf(now, colony, at) >= colony.people);
 });
 
@@ -152,8 +154,8 @@ test("with Colony Seeds a new colony begins as a town of a thousand, and with Ci
 });
 
 test("what opens more ground: the next size that has more, and Domes, never an outpost", () => {
-  const at = (people, techs) => { const { world: now, id } = settled({ people }, { techs }), more = opensMore(now, colonyBy(now, id), DAY); return more && [more.stage?.key || "", more.domes]; };
-  assert.deepEqual(at(6, TECHS), ["town", true]); assert.deepEqual(at(150, DOMED), ["town", false]); assert.deepEqual(at(2000, TECHS), ["", true]); assert.deepEqual(at(2000, DOMED), ["city", false]); assert.equal(at(2e7, DOMED), null);
+  const at = (people, techs) => { const { world: now, id } = settled({ people }, { techs }), more = opensMore(now, colonyBy(now, id), DAY); return more && [more.people, more.domes]; };
+  assert.deepEqual(at(6, TECHS), [1000, true]); assert.deepEqual(at(150, DOMED), [1000, false]); assert.deepEqual(at(2000, TECHS), [0, true]); assert.deepEqual(at(2000, DOMED), [2400, false]); assert.equal(at(1e9, DOMED), null);
 });
 
 test("the first district on a base: the history says that one is begun, not what the base had already", () => {

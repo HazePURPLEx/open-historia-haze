@@ -57,6 +57,12 @@ export const LINE_DIALS = Object.freeze({
   brightest: 3, fades: 2.4,
 });
 
+// --- A colony's ground (colony.js) ------------------------------------------------------------------------------------------------------------------------
+export const PLOT_DIALS = Object.freeze({
+  // How many plots a colony starts with, and how many it has by the time so many people live there. Between two of them they open one by one, each at so many times more people than the one before.
+  first: 7, opens: Object.freeze([[1e3, 10], [5e4, 28], [1e7, 48], [1e9, 61]].map(Object.freeze)),
+});
+
 // --- The economy (economy.js) ----------------------------------------------------------------------------------------------------------------------------
 // Everything here is in loads a month. Six sizes of a colony, in this order: camp, outpost, town, city, world, homeworld.
 export const ECONOMY_DIALS = Object.freeze({
@@ -64,7 +70,7 @@ export const ECONOMY_DIALS = Object.freeze({
   sizes: Object.freeze([1, 2, 10, 60, 400, 2500]),
   // How many districts' worth of each line a colony needs. A line that isn't named needs nothing.
   needs: Object.freeze({
-    people: Object.freeze([1, 1, 2, 6, 12, 18]), building: Object.freeze([0.5, 1, 1.5, 5, 10, 14]), ships: Object.freeze([0.5, 0.5, 1, 3, 6, 8]), energy: Object.freeze([1, 1, 2, 4, 6, 9]),
+    people: Object.freeze([1, 1, 2, 8, 24, 60]), building: Object.freeze([0.5, 1, 1.5, 6, 18, 40]), ships: Object.freeze([0.5, 0.5, 1, 4, 10, 18]), energy: Object.freeze([1, 1, 2, 5, 11, 20]),
   }),
   // How many times more each stage of a line makes than the one before it.
   stage: 1.5,
@@ -158,6 +164,8 @@ export const GOVERNOR_DIALS = Object.freeze({
 export const PEOPLE_DIALS = Object.freeze({
   // How many times more children are born than the 2.5 to 5 in a thousand a month that farms give, and how many times that again on a world wholly green.
   births: 2, green: 4,
+  // What part of that a colony keeps by its size, camp to homeworld: the more live there, the slower it grows.
+  slower: Object.freeze([1, 1, 1, 0.7, 0.5, 0.3]),
   // How many people the Earth sends a month, and how many in a thousand a month his own cities and worlds do.
   earth: 2000, own: 3,
   // How many people go aboard Arks at once: out of a hundred of those living where they load, and from the Earth as many as have asked to go since
