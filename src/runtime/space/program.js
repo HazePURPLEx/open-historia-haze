@@ -16,7 +16,7 @@ import { normalizeStrikes, STRIKES_KEPT_MOST } from "../strikes.js";
 import { techAtWork, withTechOnStat } from "../techAtWork.js";
 import { baseOn, clean, fold, handedOver, hasSpace, normalizeSpace, ROOM_AT_FIRST, satellitesOn, storySpace } from "./atWork.js";
 import { ENGINE_KEYS, journeyOf } from "./orbits.js";
-import { JOBS, PADS, PARTS, PLACE_KEYS, PLACES, placeSaid, spaceTechNamed } from "./places.js";
+import { JOBS, PADS, PARTS, PLACE_KEYS, placeAt, PLACES, placeSaid, spaceTechNamed } from "./places.js";
 import { knows } from "./age/knows.js";
 import { hasYourStats, lustGain, withReason } from "../yourStats.js";
 import { doorSays } from "../doorsSay.js";
@@ -51,7 +51,7 @@ export const makes = (world) => techAtWork(world).making.cost;
 export const two = (value) => (value > 0 ? Number(value.toPrecision(3)) : 0);
 // (Fuel made on the Moon: going past it costs a quarter less.)
 const fuelled = (world, date) => normalizeSpace(world?.hisSpace).bases.some((base) => base.place === "moon" && baseOn(base, date)?.parts.water);
-export const lift = (world, place, loads, date) => { const way = WAYS_UP[wayOf(world, date)]; return doorSays("ridesFree", world) ? 0 : way.heavy * PLACES[place].hard * loads * (PLACES[place].near || !fuelled(world, date) ? 1 : 0.75); };
+export const lift = (world, place, loads, date) => { const way = WAYS_UP[wayOf(world, date)]; return doorSays("ridesFree", world) ? 0 : way.heavy * placeAt(place).hard * loads * (placeAt(place).near || !fuelled(world, date) ? 1 : 0.75); };
 export const priceOf = {
   satellites: (world, many, date) => { const way = WAYS_UP[wayOf(world, date)]; return two(many * (4e5 * makes(world) + (doorSays("ridesFree", world) ? 0 : way.each)) + (doorSays("ridesFree", world) ? 0 : way.launch)); },
   probe: (world, place, { home = false } = {}, date) => two(((6e6 * makes(world)) + lift(world, place, 1, date)) * (home ? 1.5 : 1)),
@@ -164,7 +164,8 @@ export const withSatellites = (world, player, { job = "internet", many = 1, name
   return { world: famous(launched(put(paid.world, (space) => ({ craft: [...space.craft, one] }), when.date), one, when, player), "", when.date, one.id), craft: one, cost };
 };
 // The ways there are to go somewhere now: each engine he has that can take it, the soonest there first.
-export const waysTo = (world, place, date, { people = false } = {}) => enginesOf(world, date).filter((engine) => !people || engine !== "ion").map((engine) => ({ engine, ...journeyOf("earth", place, engine, date) })).filter((one) => one.leaves)
+// (To a world round another star there are no trips of this kind, only his fleets: age/fleets.js.)
+export const waysTo = (world, place, date, { people = false } = {}) => (PLACES[place] ? enginesOf(world, date) : []).filter((engine) => !people || engine !== "ion").map((engine) => ({ engine, ...journeyOf("earth", place, engine, date) })).filter((one) => one.leaves)
   .filter((one, _at, all) => !(PLACES[place].near && all.some((other) => other !== one && other.days < one.days))).sort((a, b) => (a.arrives < b.arrives ? -1 : a.arrives > b.arrives ? 1 : 0));
 // The way home for whoever is ready on `date`, with the best he has.
 const wayHome = (world, place, date, people) => waysHome(world, place, date, people)[0] || null;
@@ -258,9 +259,12 @@ const famous = (world, from, to, id = "") => {
   const all = happened(world, "", to).filter((row) => ["arrived", "founded"].includes(row.what) || (row.what === "launched" && row.kind === "satellites"));
   return all.filter((row) => (id ? row.id === id : row.date > from)).reduce((next, row) => {
     const first = all.find((one) => one.what === row.what && one.place === row.place && Boolean(one.people) === Boolean(row.people) && (one.kind === "satellites") === (row.kind === "satellites")) === row;
-    return Object.entries(NAMES_IT).reduce((state, [key, size]) => { const stat = personStatRow(state?.person, key === "scientificReputation" && hasYourStats(state) ? "reputation" : key), up = size(row, first); return stat && up ? withReason(state, withPersonStat(state, stat.key, (personStatValue(state, stat.key) ?? 0) + lustGain(state, stat.key, withTechOnStat(state, stat, up), { date: row.date })).world, stat.key, { date: row.date, why: row.name || "What you have up there" }) : state; }, next);
+    return named(next, row, first);
   }, world);
 };
+const named = (world, row, first) => Object.entries(NAMES_IT).reduce((state, [key, size]) => { const stat = personStatRow(state?.person, key === "scientificReputation" && hasYourStats(state) ? "reputation" : key), up = size(row, first); return stat && up ? withReason(state, withPersonStat(state, stat.key, (personStatValue(state, stat.key) ?? 0) + lustGain(state, stat.key, withTechOnStat(state, stat, up), { date: row.date })).world, stat.key, { date: row.date, why: row.name || "What you have up there" }) : state; }, world);
+// He stood on a world himself, for the first time, off a ship of his own: worth to his name what a crew's landing is (age/him.js).
+export const firstSteps = (world, place, date) => named(world, { kind: "crew", place, people: 1, date, name: `You stood on ${placeSaid(place)}` }, true);
 // (What those who go somewhere find is worth something to those who study it: paid the day it is told of.)
 const worthOf = (row) => (row.find ? PLACES[row.place].hard * 1.5e6 : 0) + (row.what === "home" && row.kind === "probe" ? PLACES[row.place].hard * 4e6 : 0);
 

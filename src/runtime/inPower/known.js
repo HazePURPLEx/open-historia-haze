@@ -4,10 +4,14 @@
 // somebody they are a card of his own like anybody else (circle.js, wants.js), and only there. Whoever leads the country is whoever its
 // record says, whoever this file was written with (docs/integration/the-map/README.md, step 4). Pure.
 import { normalizeCircle, worksForHim } from "../circle.js";
+import { countryNow } from "../countryNow.js";
 import { formatGameDateReadable } from "../gameDates.js";
 import { leaderOf, samePerson } from "../leadersChanged.js";
 import { seenColour } from "../partyColour.js";
 import { getPoliticalProfile } from "../politicalActors.js";
+import { seatsOf } from "../races.js";
+import { membersOf } from "../theHouse.js";
+import { HIS, womenOf } from "../theWeb.js";
 import { openVotes, votesOf } from "../votes.js";
 import { wantOf } from "../wants.js";
 import { castOf, latelyOf } from "./index.js";
@@ -18,6 +22,28 @@ const fold = (value) => clean(value).toLowerCase();
 const nameOf = (person) => clean(person?.name || (typeof person === "string" ? person : ""));
 const GONE = new Set(["dead", "retired"]);
 const MEET = [{ say: "Ask for a meeting", needs: "" }];
+
+// --- His own people in office ---------------------------------------------------------------------------------------------------------------
+// By their post, as high as those above are counted who hold the like of it: whoever leads the country, whoever heads its state or its government
+// besides, a seat in its House or its Senate, how near the top she stands where nobody votes, a council's, a party's. (Women of his in both houses
+// of Congress and one as Chancellor counted for nothing: B-186.) A door of hers that is open is no post.
+const POST = Object.freeze({ leads: 5, government: 4, state: 2, seat: 2, senate: 3, party: 3, council: 1, top: 4, runs: 3, inside: 2 });
+const about = (card) => Boolean(card) && !GONE.has(card.status);
+// Everybody who is his: those who work for him, and the women of his web once they are his.
+const namesOfHis = (world) => [...normalizeCircle(world?.circle).people.filter((card) => about(card) && worksForHim(card)).map((card) => card.name), ...womenOf(world).filter((her) => her.step >= HIS && about(her.card)).map((her) => her.name)];
+// [{ name, weight }], each once and by the highest post they hold.
+export const hisInOffice = (world, country, { date = "" } = {}) => {
+  const names = namesOfHis(world), found = new Map();
+  if (!names.length) return [];
+  const put = (name, weight) => { const his = clean(name) && names.find((one) => samePerson(one, name)); if (his) found.set(his, Math.max(found.get(his) || 0, weight)); };
+  const government = getPoliticalProfile(world, country)?.government || {};
+  put(leaderOf(world, country).name, POST.leads);
+  put(nameOf(government.headOfGovernment), POST.government);
+  put(nameOf(government.headOfState), POST.state);
+  for (const seat of seatsOf(world)) if (!seat.him && fold(countryNow(world, seat.country) || seat.country) === fold(country)) put(seat.who, POST[seat.kind === "parliament" ? "seat" : seat.kind] || 0);
+  for (const one of membersOf(world, country, { date })) if (one.house || one.ring) put(one.her.name, one.ring ? POST[one.ring] : one.house === "Senate" ? POST.senate : POST.seat);
+  return [...found].filter(([, weight]) => weight > 0).map(([name, weight]) => ({ name, weight }));
+};
 
 // Where a card of his stands with him, in a line; "" for one that says nothing yet.
 const STANDS = { hostile: "Works against you", cold: "Doesn't like you", neutral: "Knows who you are", warm: "Likes you", close: "On your side" };
@@ -64,11 +90,18 @@ export const peopleInPower = (world, country, { date = "", beats = [] } = {}) =>
     }];
   }).sort((a, b) => b.weight - a.weight);
 };
-// Whether anybody of a country's could be his or owe him, told by names alone: (country) => yes or no. (Only somebody with a card can be either.)
+// Whether anybody of a country's could be his or owe him, told by names alone: (country) => yes or no. (Only somebody with a card can be either. Where
+// those of his have a seat is looked up once, by where they are: asked of every country there is, it took half a second.)
 export const mayHoldPeople = (world, { date = "" } = {}) => {
-  const cards = normalizeCircle(world?.circle).people.filter((card) => !GONE.has(card.status) && (worksForHim(card) || wantOf(card).owes));
-  if (!cards.length) return () => false;
-  return (country) => { const names = [leaderOf(world, country).name, nameOf(getPoliticalProfile(world, country)?.government?.headOfState), ...castOf(country, date).map((one) => one.name)].filter(Boolean); return cards.some((card) => names.some((name) => samePerson(card.name, name))); };
+  const women = womenOf(world).filter((her) => her.step >= HIS && about(her.card)), names = [...new Set([...normalizeCircle(world?.circle).people.filter((card) => about(card) && (worksForHim(card) || wantOf(card).owes)), ...women].map((one) => one.name))];
+  if (!names.length) return () => false;
+  const called = (country) => countryNow(world, country) || country, lands = new Set([...women.map((her) => her.place.country || her.place.province.split("|")[0]), ...seatsOf(world).filter((seat) => !seat.him).map((seat) => seat.country)].filter(Boolean).map(called));
+  const seated = new Set([...lands].filter((country) => hisInOffice(world, country, { date }).length > 0));
+  return (country) => {
+    if (seated.has(country)) return true;
+    const government = getPoliticalProfile(world, country)?.government, there = [leaderOf(world, country).name, nameOf(government?.headOfState), nameOf(government?.headOfGovernment), ...castOf(country, date).map((one) => one.name)].filter(Boolean);
+    return names.some((name) => there.some((one) => samePerson(name, one)));
+  };
 };
 // How the ones who count lean on a vote: { "<side>": how much they weigh in all }. For who would win a fight inside a party or a cabinet.
 export const leaningsOf = (people, vote) => people.reduce((all, one) => { const side = one.leans.find((lean) => lean.vote === vote)?.side; return side ? { ...all, [side]: (all[side] || 0) + one.weight } : all; }, {});

@@ -44,3 +44,9 @@ test("a loose top moves as the skirt it goes in to, from the waistband down, so 
       const lap = new Float32Array(top.pos.length / 3 * 4).fill(1), hers = new Float32Array(skirt.pos.length / 3 * 4).fill(3); skirtLap(lap, hers, list); for (const [i] of list) if (up(i) < 0) assert.ok(Math.abs(lap[i * 4] - 3) < .001); for (let i = 0; i < arm.length; i++) if (!on.has(i)) assert.equal(lap[i * 4], 1);
     } }
 });
+for (const [key, shape] of [["dress", {}], ["skirt", {}], ["skirt", { weight: 1 }]]) test(`the back of a loose ${key} that ends at the knee lies flat under the thighs to its hem, not in a bunch between the calves: ${JSON.stringify(shape)}`, async () => {
+  const f = new Figure(await openPack("her.bin")), names = f.data.meta.bones; f.set(shape); const J = f.joints, o = names.indexOf("upperleg01.L") * 6, d = await openPack(`her.${key}.bin`), tri = onPoints(d.I, d.V), out = Float32Array.from(d.tn, (v) => v / 127), tie = new Tie(f, d.pos, out, d.meta.tie), pos = new Float32Array(d.pos.length); tie.move(f, d.pos, pos); tie.ease(d.pos, pos, out, tri);
+  const to = tie.onLap(f, pos, J[o + 1] + .02, tri, J[o + 2], J[names.indexOf("lowerleg01.L") * 6 + 1]), strip = new Set(d.behind.filter((_, i) => i % 4 === 0)); let low = 9; for (let i = 1; i < pos.length; i += 3) low = Math.min(low, pos[i]);
+  const deep = (moved) => { const z = []; for (let i = 0; i < pos.length / 3; i++) if (!strip.has(i) && pos[i * 3 + 1] < low + .012 && Math.abs(pos[i * 3]) < .07 && pos[i * 3 + 2] < J[o + 2] - .04) z.push(pos[i * 3 + 2] + moved * to[i * 4 + 2]); assert.ok(z.length > 8, `${z.length}`); return Math.max(...z) - Math.min(...z); };
+  assert.ok(deep(1) < .012 && deep(1) < deep(0) * .5, `${deep(0)} ${deep(1)}`);
+});

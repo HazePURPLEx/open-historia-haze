@@ -9,7 +9,7 @@ import { normalizeFormations } from "../../../runtime/formations.js";
 import { forcesOf, saysIn, whoGoes, withWarOrder } from "../../../runtime/hisPart.js";
 import { withThe } from "../../../runtime/hisOffice.js";
 import { withRecordChange } from "../../../runtime/recordChanges.js";
-import { isOwn, sideIn } from "../../../runtime/wars.js";
+import { fromAbove, isOwn, sideIn } from "../../../runtime/wars.js";
 import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
 import { FormationsAtWar } from "./Formations.jsx";
 
@@ -25,6 +25,8 @@ export function WarPart({ world, war, date, player, beats, round, home, names, o
   const [first, second] = war.leads, own = isOwn(war, 0);
   // Whose army would do as he says: the two that lead it, and his own country, in it or not.
   const armies = useMemo(() => [...new Set([first, second, home].filter(Boolean))].filter((country) => !own || country !== second).map((country) => ({ country, leads: country === first || country === second, inIt: sideIn((world?.wars || []).find((one) => one.id === war.id), country) >= 0, ...saysIn(world, country, { date, beats, player }) })), [world, war.id, first, second, own, home, date, beats, player]);
+  // His fleets over either side of it: told what to do on the Space screen, and never moved from here.
+  const fleets = useMemo(() => fromAbove(world, (world?.wars || []).find((one) => one.id === war.id) || {}, date), [world, war.id, date]);
   const say = async (row) => {
     setBusy(true); setError("");
     try {
@@ -45,7 +47,8 @@ export function WarPart({ world, war, date, player, beats, round, home, names, o
       <span><b data-no-translate>{one.order ? names(one.country) : one.text}</b><em data-no-translate>{one.order ? `${one.text}, from the next day` : own && one.country === first ? (one.coming ? "on the way" : "in it") + (one.coming ? "" : `, since ${formatGameDateReadable(one.since, "D MMM")}`) : `${one.word === "on the way" ? "for" : "beside"} ${names(one.country)}${one.coming ? "" : `, since ${formatGameDateReadable(one.since, "D MMM")}`}`}</em></span>
       <b>{one.force ? <button type="button" className="oh-win-quiet" disabled={busy} onClick={() => void say({ do: "home", name: one.force.name })}>Bring them home</button> : null}{one.word && <span className="oh-win-badge">{one.word}</span>}</b>
     </div>)}
-    {!war.yours.length && <p>{war.told ? "Nothing yet. Send help, and the story says what comes of it." : "Nothing yet. You give orders and send help; the war decides how it goes."}</p>}
+    {fleets.map((one) => <div className="pol-line" key={`${one.force.id}:${one.side}`}><span><b data-no-translate>{one.what}</b><em>{war.told ? "Over it now. Write an Action to say what it does here." : <>{one.guards ? "Guards from above" : "Fights from above"}{", worth "}{Math.round(one.thousands * 1000).toLocaleString("en-GB")}{" soldiers"}</>}</em></span></div>)}
+    {!war.yours.length && !fleets.length && <p>{war.told ? "Nothing yet. Send help, and the story says what comes of it." : "Nothing yet. You give orders and send help; the war decides how it goes."}</p>}
     <FormationsAtWar world={world} yours={war.yours} busy={busy} onSay={(row) => void say(row)} />
     <div className="oh-person-press">
       <button type="button" aria-expanded={open === "send"} onClick={() => setOpen(open === "send" ? "" : "send")}>Send help</button>

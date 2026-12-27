@@ -5,6 +5,7 @@
 // under "Last time". Every change is entered in the history of changes as the player's own, with its Undo. Nothing is written while a turn is
 // being worked out, nor in a shared game.
 import React, { useEffect, useMemo, useState } from "react";
+import { HeIsAway } from "../../Space/HeIsAway.jsx";
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "../../../runtime/advisorThreads.js";
 import { normalizeCharacter } from "../../../runtime/character.js";
 import { addGameDays, diffGameDays, formatGameDateReadable, isGameDate } from "../../../runtime/gameDates.js";
@@ -132,6 +133,7 @@ export function WeekPage({ game, locked, offset, asked, onAsked }) {
             <p><PlanName what={plan.what} who={plan.with} />{plan.where ? <span data-no-translate>, {plan.where}</span> : null}<span>, </span>{plan.time ? <span data-no-translate>{timeLabel(plan.time)}</span> : <span>{PART_SAID[plan.part] || "any time"}</span>}
               {plan.status === "planned" && plan.outfit && <em><span>Wearing</span> <span data-no-translate>{plan.outfit}</span></em>}
               {plan.status !== "planned" && <em data-no-translate>{plan.status === "done" ? "Done" : "Missed"}{plan.outcome ? `: ${plan.outcome}` : ""}</em>}</p>
+            {!locked && plan.status === "planned" && plan.with && <HeIsAway date={today} on={plan.date} who={plan.with} round={game.round} player={game.country} button={{ className: "oh-win-quiet" }} />}
             {!locked && <span className="oh-plan-press">
               {/* Today's date with someone: the night itself on the scene screen (advisor.jsx listens). */}
               {plan.status === "planned" && plan.kind === "date" && plan.with && day.date === today && <button type="button" className="oh-win-quiet" onClick={() => askForScene({ with: peopleOfPlan(plan), place: plan.where || "", start: true, plan: plan.id })}>Start the night</button>}

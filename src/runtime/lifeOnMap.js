@@ -16,7 +16,7 @@ import { holderOf, normalizeCharacter } from "./character.js";
 import { findPerson, normalizeCircle } from "./circle.js";
 import { residentsOf } from "./property.js";
 import { normalizePlaceText } from "./placeSearch.js";
-import { dayPlan, normalizeSchedule } from "./schedule.js";
+import { dayPlan, normalizeSchedule, isUpThere } from "./schedule.js";
 import { supplierNamed, SUPPLIERS } from "./turf/supplierList.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 
@@ -179,7 +179,7 @@ export const keptAt = (possessions, location, locate) => {
 //   unplaced  [{ kind, name, place }] what could not be found: `place` the name not found ("" where none is given)
 //   towns     [{ name, lng, lat }] property he has not put on the map yet, by the town it is said to be in: not drawn
 export const lifeOnMap = (world, date, find) => {
-  const locate = typeof find === "function" ? find : () => null;
+  const locate = (said) => (typeof find === "function" && !isUpThere(world, said) ? find(said) : null);
   const unplaced = [];
   const ask = (kind, name, place) => unplaced.push({ kind, name: oneLine(name, 120), place: oneLine(place, 120) });
 
@@ -202,7 +202,7 @@ export const lifeOnMap = (world, date, find) => {
   if (named) {
     const found = locate(where) || (day?.near ? locate(day.near) : null);
     if (found) him = { lng: found.lng, lat: found.lat, where, away: Boolean(day?.away) };
-    else if (!inHome) ask("whereabouts", "where he is", where);
+    else if (!inHome && !day?.there) ask("whereabouts", "where he is", where);
   } else if (!schedule.settings.home) {
     ask("home", "his home", "");
   }
@@ -354,7 +354,7 @@ export const unplacedBlock = (unplaced) => {
 // few days, as a trip lasts days. `find` as lifeOnMap's.
 export const LIFE_DAYS_MOST = 120;
 export const lifePlacesOf = (world, from, to, find) => {
-  const locate = typeof find === "function" ? find : () => null;
+  const locate = (said) => (typeof find === "function" && !isUpThere(world, said) ? find(said) : null);
   const points = [];
   const add = (at, why) => { if (at && finite(at.lng, at.lat)) points.push({ lng: at.lng, lat: at.lat, why }); };
   const days = isGameDate(from) && isGameDate(to) ? Math.max(0, diffGameDays(from, to)) : 0;
