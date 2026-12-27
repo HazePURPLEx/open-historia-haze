@@ -621,6 +621,7 @@ import {
   renamePolityInGame,
 } from "../../../server/polityRename.js";
 import { nameId } from "../../../server/nameId.js";
+import { storedRestorePoint } from "../../../server/restorePoints.js";
 import { renderTemplateCached, staticPrefixEndOf } from "./promptLayout.js";
 import { attachAttemptOutcome, attachSkipTiming, finishAiRecord, normalizeParsedSummary } from "./telemetry.js";
 import {
@@ -6997,9 +6998,9 @@ const IMPLICIT_WHOLE_COUNTRY_LIMIT = 3;
 const createRenderedRegionsReader = () => {
   let read = null;
   const reader = () => {
+    // (Not forced: what was read a moment ago for the same skip is the map as it is. A change of it drops that copy: assets.js.)
     read ??= readJson(JSON_URLS.regionsGeojson, {
       defaultValue: null,
-      force: true,
       clone: false,
     }).catch(() => null);
     return read;
@@ -8142,6 +8143,7 @@ const resolveRegionControlOps = async (containers, world, { exactRegionIdsOnly =
     renderedRegions,
   });
 
+  let groupsWorld = null;
   for (let index = 0; index < containers.length; index += 1) {
     const targetImpacts = containers[index]?.impacts;
     if (!targetImpacts || typeof targetImpacts !== "object") continue;
@@ -8154,8 +8156,10 @@ const resolveRegionControlOps = async (containers, world, { exactRegionIdsOnly =
 
     // A town a government took back from a side the map does not show
     // (resolveRegionTransfers): the group holding it there, if one is, lets it go.
-    const worldGroups = normalizeWorldState(world);
-    for (const { regionId, group } of normalizeArray(proxyContainers[index]?.impacts?.__groupReleases)) {
+    // (The world is put in order only where there is one: a skip has a dozen events, and mostly none.)
+    const releases = normalizeArray(proxyContainers[index]?.impacts?.__groupReleases);
+    const worldGroups = releases.length ? (groupsWorld ??= normalizeWorldState(world)) : null;
+    for (const { regionId, group } of releases) {
       const holding = normalizeString(worldGroups.groupAreas?.[regionId])
         || Object.keys(worldGroups.groups ?? {}).find((name) => name.toLowerCase() === normalizeString(group).toLowerCase())
         || "";
@@ -9424,7 +9428,10 @@ const captureRollbackSnapshot = async ({ campaignId = "", round, fromDate, toDat
     snapshot.bytes = JSON.stringify(snapshot).length;
     // The read and the copies above took a moment: the list is this campaign's.
     assertCampaignUnchanged(campaignId, activeCampaignId(), "restore point");
-    await writeJson(JSON_URLS.snapshots, restorePointsWithin([snapshot, ...list]), {
+    // (Only the new one goes to the store whole: it has the others, up to 24 MB of them.)
+    const points = restorePointsWithin([snapshot, ...list]);
+    await writeJson(JSON_URLS.snapshots, points, {
+      wire: points.map((point) => (point === snapshot ? point : storedRestorePoint(point))),
       cacheClone: false,
       cloneResult: false,
       echo: false,

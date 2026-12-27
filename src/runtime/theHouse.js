@@ -32,7 +32,7 @@ import { withThe } from "./hisOffice.js";
 import { withProclaimedLaw } from "./laws.js";
 import { leaderOf, samePerson } from "./leadersChanged.js";
 import { getPoliticalProfile } from "./politicalActors.js";
-import { applyPoliticalActorOperation } from "./politicalActorOps.js";
+import { applyPoliticalActorOperation, withOwnPolitics } from "./politicalActorOps.js";
 import { elects, seatsOf } from "./races.js";
 import { lineBody, taggedLine } from "./recordLine.js";
 import { voteNight } from "./regions/votesHere.js";
@@ -308,7 +308,7 @@ export const countOf = (world, vote, { date = "", player = vote.him || "" } = {}
 
 // --- The day ------------------------------------------------------------------------------------------------------------------------------------------
 const operated = (world, operation) => {
-  const copy = { ...world, politicalActors: structuredClone(world.politicalActors) }, { op: _op, polityKey: _key, ...args } = operation;
+  const copy = withOwnPolitics(world), { op: _op, polityKey: _key, ...args } = operation;
   return applyPoliticalActorOperation(copy, { ...operation, argsJson: JSON.stringify(args) }).applied ? copy : world;
 };
 // The head of government gives way, and nobody else: a president stays.

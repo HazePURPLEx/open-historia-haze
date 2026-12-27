@@ -13,6 +13,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { storedRestorePoint } from "../../../server/restorePoints.js";
 import { treasuryIntakeReviewFor } from "../../../server/treasuryIntakeReview.js";
 
 const db = new Map();
@@ -681,6 +682,18 @@ test("a runtime write that asks for no reply gets none", async () => {
   assert.equal(response.headers.get("Preference-Applied"), "return=minimal");
   assert.equal(await response.text(), "");
   assert.deepEqual(ok(await runtime("GET", "snapshots")), [SNAPSHOT]);
+});
+
+test("a turn's restore points already stored are sent by name, and one that isn't stored is refused", async () => {
+  await reset();
+  await newGame("Turns");
+  const second = { ...SNAPSHOT, id: `${SNAPSHOT.id}-next` }, third = { ...SNAPSHOT, id: `${SNAPSHOT.id}-third` };
+  ok(await runtime("PUT", "snapshots", [SNAPSHOT]));
+  ok(await runtime("PUT", "snapshots", [second, storedRestorePoint(SNAPSHOT)]));
+  assert.deepEqual(ok(await runtime("GET", "snapshots")), [second, SNAPSHOT]);
+  const refused = await runtime("PUT", "snapshots", [second, storedRestorePoint(third)]).then((answer) => answer.status ?? answer, () => 500);
+  assert.ok(Number(refused) >= 400, "not stored: the sender sends them whole");
+  assert.deepEqual(ok(await runtime("GET", "snapshots")), [second, SNAPSHOT]);
 });
 
 test("the lean catalog rows heal themselves against the records", async () => {

@@ -28,6 +28,7 @@ import { saidDay } from "./saidDay.js";
 import { withTechOnStat } from "./techAtWork.js";
 import { barValue, counted as countedBar, hasYourStats, isYourBar } from "./yourStats.js";
 import { thereOn } from "./upThere.js";
+import { settledRows } from "./settledRows.js";
 
 export const SCHEDULE_KINDS = Object.freeze(["place", "appearance", "work", "routine"]);
 export const SCHEDULE_MOST = Object.freeze({ entries: 120, away: 200, diary: 400, clashes: 20, plans: 300 });
@@ -189,12 +190,14 @@ export const normalizeRecap = (raw) => {
     nights: rows(raw.nights, 8, (row) => (oneLine(row?.name, 80) ? { name: oneLine(row.name, 80), count: Math.max(1, Math.trunc(num(row.count))) } : null)),
   };
 };
+const thereIn = (source) => list(source?.there).map(normalizeThere).filter(Boolean).sort((a, b) => compareGameDates(a.date, b.date)).slice(-THERE_MOST);
+const recapAsIs = settledRows(normalizeRecap);
 export const normalizeSchedule = (raw) => {
   const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   return {
     entries: keepLive(list(source.entries).map((raw, index) => normalizeEntry(raw, index)).filter(Boolean), SCHEDULE_MOST.entries, (entry) => (entry.active ? 0 : 1)).slice(0, SCHEDULE_MOST.entries),
     away: list(source.away).map((raw, index) => normalizeAway(raw, index)).filter(Boolean).sort((a, b) => compareGameDates(a.date, b.date)).slice(-SCHEDULE_MOST.away),
-    ...(list(source.there).length ? { there: list(source.there).map(normalizeThere).filter(Boolean).sort((a, b) => compareGameDates(a.date, b.date)).slice(-THERE_MOST) } : {}),
+    ...(list(source.there).length ? { there: thereIn(source) } : {}),
     diary: list(source.diary).map(normalizeDiary).filter(Boolean).slice(-SCHEDULE_MOST.diary),
     clashes: list(source.clashes).map(normalizeClash).filter(Boolean).slice(-SCHEDULE_MOST.clashes),
     plans: [...new Map(list(source.plans).map(normalizePlan).filter(Boolean).map((plan) => [plan.id, plan])).values()].sort(byDayAndPart).slice(-SCHEDULE_MOST.plans),
@@ -210,7 +213,7 @@ export const normalizeSchedule = (raw) => {
     // What the last time skip's routines did: [{ what, sessions, of, stat, change }].
     kept: list(source.kept).map((row) => ({ what: oneLine(row?.what, 120), sessions: Math.max(0, Math.trunc(Number(row?.sessions)) || 0), of: Math.max(0, Math.trunc(Number(row?.of)) || 0) })).filter((row) => row.what).slice(0, 40),
     gains: list(source.gains).map((row) => ({ stat: oneLine(row?.stat, 60), change: Number(row?.change) })).filter((row) => row.stat && Number.isFinite(row.change) && row.change !== 0).slice(0, 40),
-    recaps: list(source.recaps).map(normalizeRecap).filter(Boolean).slice(-RECAPS_KEPT),
+    recaps: list(source.recaps).map((row) => recapAsIs(row)).filter(Boolean).slice(-RECAPS_KEPT),
   };
 };
 // His next plan still to come after `today` (not today's: that one is his to play now), for the Timeline's "Skip to
@@ -371,8 +374,9 @@ const withHimThere = (there, name) => !there || there.lives || there.with.some((
 export const upThere = (world, date) => { const s = normalizeSchedule(world?.schedule); return s.there && isGameDate(date) && !awayOn(s, date) ? thereOn(s, date) : null; };
 // The place's name alone, for a line that says where he is (nothing more is sent than was); "" on the Earth.
 export const upThereSaid = (world, date) => upThere(world, date)?.where || "";
-// Whether a place is one of those: no map of the Earth has it, and nobody is asked where it is.
-export const isUpThere = (world, where) => Boolean(where) && (normalizeSchedule(world?.schedule).there || []).some((one) => fold(one.where) === fold(where));
+// Whether a place is one of those: no map of the Earth has it, and nobody is asked where it is. (Asked of every place on the map: his days up
+// there are read by themselves.)
+export const isUpThere = (world, where) => Boolean(where) && thereIn(world?.schedule).some((one) => fold(one.where) === fold(where));
 // Whether a standing night with somebody can't be, that day: he is up there and they aren't.
 export const apartOn = (world) => { const s = normalizeSchedule(world?.schedule); return s.there ? (date, name) => !awayOn(s, date) && !withHimThere(thereOn(s, date), name) : null; };
 

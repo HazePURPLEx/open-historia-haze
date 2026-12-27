@@ -25,6 +25,7 @@ import { ageNumber, ageOn, bornFromAge, normalizeBorn } from "./ages.js";
 import { normalizeFigure } from "./firstLook.js";
 import { ADVISOR_WANTS, WANTS_ASKED, WANTS_ROOM, WANTS_TOLD, byLatest, fitting, ownWantText, skipWantsText, wantBits, wantOf, withWantLine } from "./wants.js";
 import { statsAtWork } from "./yourStats.js";
+import { settledRows } from "./settledRows.js";
 export const CIRCLE_GROUPS = Object.freeze(["circle", "friend", "secret", "people"]);
 // "if theres is a women / a teacher / a boss we want to keep track of theres no real system for this" (HazePURPLEx,
 // 2026-12-13): the People column, everyone else in his life (a teacher, a boss, a colleague, a neighbour, a rival),
@@ -181,13 +182,14 @@ export const normalizePerson = (raw) => {
   return { ...person, ...wantOf(raw) };
 };
 
+const personAsIs = settledRows(normalizePerson);
 export const normalizeCircle = (raw) => {
   const source = raw && typeof raw === "object" ? raw : {};
   const taken = new Set();
   const names = new Set();
   const people = [];
   for (const entry of list(source.people)) {
-    const person = normalizePerson(entry);
+    const person = personAsIs(entry);
     // One card a name.
     if (!person || names.has(fold(person.name))) continue;
     names.add(fold(person.name));
@@ -195,7 +197,7 @@ export const normalizeCircle = (raw) => {
     let index = people.length;
     while (!id || taken.has(id)) id = `person-${(index += 1)}`;
     taken.add(id);
-    people.push({ ...person, id });
+    people.push(person.id === id ? person : { ...person, id });
     if (people.length >= CIRCLE_MOST.people) break;
   }
   // What each person's shared fields said the last time the lists were brought into line (runtime/people.js
@@ -243,7 +245,16 @@ const resolvePerson = (people, name, { loose = true } = {}) => {
   });
   return hits.length === 1 ? hits[0] : null;
 };
-export const findPerson = (circle, name, options) => resolvePerson(normalizeCircle(circle).people, name, options);
+// (The map asks for one after another of the same circle: its people are read through once.)
+let lastAsked = { given: [], people: [] };
+const peopleOf = (circle) => {
+  const given = list(circle?.people);
+  if (!given.length || given.length !== lastAsked.given.length || given.some((one, index) => one !== lastAsked.given[index])) lastAsked = { given: [...given], people: normalizeCircle(circle).people };
+  return lastAsked.people;
+};
+export const findPerson = (circle, name, options) => resolvePerson(peopleOf(circle), name, options);
+// Whether a name is a person's of that name, said as findPerson lets it be: one name asked of one other, with no card to read.
+export const isNamed = (own, name) => { const named = oneLine(own, FIELD_MOST.name); return Boolean(named && resolvePerson([{ name: named }], name)); };
 // Whether a card saved from the panel would take a name another card has.
 export const nameTaken = (circle, person) => {
   const name = fold(person?.name);
