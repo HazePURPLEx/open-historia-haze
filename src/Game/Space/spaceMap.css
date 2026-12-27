@@ -17,6 +17,7 @@
 .oh-zoom-names i { border: 1.5px solid #d6a54b; border-radius: 50%; left: 0; opacity: 0; position: absolute; top: 0; transition: opacity .12s; }
 .oh-zoom-names u { background: rgba(7, 9, 12, .55); border: 2px solid #e3e7eb; border-radius: 50%; height: 10px; left: -7px; opacity: 0; position: absolute; top: -7px; width: 10px; }
 .oh-zoom-names u.his { background: #d6a54b; border-color: #fff3d8; }
+.oh-zoom-names u.left { background: #6bccbd; border-color: #e2fbf6; }
 .oh-zoom-names u.others { background: #7f8d99; }
 .oh-zoom-names u[data-on] { box-shadow: 0 0 0 4px rgba(214, 165, 75, .55); }
 .oh-zoom-names em { align-items: flex-end; display: flex; gap: 2px; height: 15px; justify-content: center; margin-top: 1px; }

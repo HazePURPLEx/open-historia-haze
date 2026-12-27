@@ -200,9 +200,9 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const pins = Array.from({ length: 40 }, () => { const one = document.createElement("u"); names.prepend(one); return one; }); let pinned = [];
   const pin = (here, size, much, list) => {
     pinned = []; if (much > 0.02) for (const one of spotsHere().slice(0, pins.length)) { const at = onBall(one.lng, one.lat, lon, tilt); if (at.z > 0.12) pinned.push({ one, x: here.x + at.x * size, y: here.y - at.y * size, seen: much * (one.edge && !one.his ? smooth(0.3, 0.5, at.z) : smooth(0.12, 0.35, at.z)) }); }
-    pins.forEach((on, n) => { const it = pinned[n]; on.style.opacity = it && !(it.one.edge && !it.one.his && !it.one.others) ? it.seen : 0; if (!it) return; on.className = it.one.his ? "his" : it.one.others ? "others" : ""; on.toggleAttribute("data-on", it.one.id === spot?.id); on.style.transform = `translate(${it.x.toFixed(1)}px,${it.y.toFixed(1)}px)`; });
+    pins.forEach((on, n) => { const it = pinned[n]; on.style.opacity = it && !(it.one.edge && !it.one.his && !it.one.others) ? it.seen : 0; if (!it) return; on.className = it.one.left ? "left" : it.one.his ? "his" : it.one.others ? "others" : ""; on.toggleAttribute("data-on", it.one.id === spot?.id); on.style.transform = `translate(${it.x.toFixed(1)}px,${it.y.toFixed(1)}px)`; });
     // (Where somebody is, before the lands nobody is in.)
-    for (const it of [...pinned].sort((a, b) => Number(Boolean(b.one.his || b.one.others)) - Number(Boolean(a.one.his || a.one.others)))) if (it.one.name && (!it.one.edge || size > 170 || it.one.his || it.one.others)) list.push({ name: it.one.name, x: it.x, y: it.y + 9, seen: it.seen, gold: it.one.his, soft: !it.one.his && !it.one.others && it.one.id !== spot?.id, must: it.one.id === spot?.id });
+    for (const it of [...pinned].sort((a, b) => Number(Boolean(b.one.his || b.one.others)) - Number(Boolean(a.one.his || a.one.others)))) if (it.one.name && (!it.one.edge || size > 170 || it.one.his || it.one.others)) list.push({ name: it.one.name, x: it.x, y: it.y + 9, seen: it.seen, gold: it.one.his && !it.one.left, soft: !it.one.his && !it.one.others && it.one.id !== spot?.id, must: it.one.id === spot?.id });
   };
   const small = (bars) => { const row = document.createElement("em"); for (const v of bars) { const bar = document.createElement("b"); bar.className = v < 0 ? "short" : "spare"; bar.style.height = `${Math.round(4 + Math.abs(v) * 10)}px`; row.append(bar); } return row; };
   let covers = [], overIt = [], seenOften = 0;
@@ -320,7 +320,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     // He comes up from the Earth's own map, all of which he was looking at, with `lng`, `lat` in the middle: it is a ball now, about as large.
     rise: ({ lng = 0, lat = 40 } = {}) => { put({ level: 1, place: "orbit" }); lon = (lng * Math.PI) / 180; tilt = clamp((lat * Math.PI) / 180, -1.2, 1.2); now.l = ln(wholeWorld(ball.size) * 0.62); Object.assign(now, middle(now.l)); aim = ln(wholeWorld(ball.size)); rose = carried = performance.now(); if (!ready) rising = 1; },
     /** What the game knows, any part of it: date · bars(place): how green, or null · lines(key): the bars of its lines, or null · his: places and stars with
-        people of his · spots(place): where he can go down, [{ id, name, lng, lat, his, others, people }] · ground(place, spot): what stands there · marks:
+        people of his · spots(place): where he can go down, [{ id, name, lng, lat, his, left: his no more (theirs.js), others, people }] · ground(place, spot): what stands there · marks:
         names in the galaxy · ships: { world, player, date, plan, pick } · regions: rows for its gold · region: the one he has open · nova: it is known. */
     show: (next) => {
       const was = has; has = { ...has, ...next };

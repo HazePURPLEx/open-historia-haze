@@ -23,7 +23,7 @@ import { bestEngine, roadOn, whereSaid } from "./roads.js";
 import { STARS, worldsRound } from "./stars.js";
 import { ageTechs, dayOf, TREE, treeOf } from "./tree.js";
 import { vaultSince } from "./vault.js";
-import { bigFirst } from "./whatHappened.js";
+import { bigFirst, OF_FACTIONS } from "./whatHappened.js";
 
 export const SHEET_MOST = 1300, ABOUT_MOST = 600;
 
@@ -77,7 +77,8 @@ const researchSaid = (world, player, date, { could }) => {
   const all = ageTechs(world), going = all.filter((one) => one.status === "going").map((one) => `${one.name} ${Math.floor(one.done || 0)}%`), open = all.filter((one) => ["open", "rests"].includes(one.status)).map((one) => one.name), { goal, funding } = treeOf(world), day = goal ? dayOf(world, player, goal, { date }) : "";
   return [going.length ? `Researching: ${going.join(", ")}.` : all.every((one) => one.status === "found") ? "Every technology of space is found." : "Researching: nothing.", goal ? `After: ${goal}${day ? `, about ${dayOn(day, date)}` : ""}.` : "", funding === "paused" ? "Nothing is being spent on it." : "", open.length && could ? `Could begin: ${few(open, could)}.` : ""].filter(Boolean).join(" ");
 };
-const waitingSaid = (world) => [...choicesOf(world).open.map((one) => `${choiceSaid(one)}${one.kind === "dig" ? ` (${one.finds.map((key) => FINDS[key].name).join(" or ")})` : ""}`), ...asksOf(world).map(askSaid)];
+// (What factions ask waits on his screen, and is told here only once he has said so.)
+const waitingSaid = (world) => [...choicesOf(world).open.filter(({ kind }) => kind !== "faction").map((one) => `${choiceSaid(one)}${one.kind === "dig" ? ` (${one.finds.map((key) => FINDS[key].name).join(" or ")})` : ""}`), ...asksOf(world).map(askSaid)];
 const regionsSaid = (world, { regions }) => {
   const { begun, full, worlds } = galaxySum(world); if (!begun) return "";
   const rows = regionsOf(world).sort((a, b) => b.share - a.share || a.n - b.n), near = rows.filter((one) => !one.full).slice(0, regions).map((one) => `${regionName(world, one.n)} ${one.share < 0.01 ? "just begun" : `${Math.floor(one.share * 100)}% full`}${one.run ? `, ${runnerSaid(world, one.run)}` : ""}`);
@@ -91,7 +92,7 @@ const SIZES = Object.freeze([
 export const sheetOf = (world, player, date) => {
   const him = himOn(world, date), engine = bestEngine(world, date), holds = fortuneOf(world, player), month = monthOfAge(world, date), sum = (sign) => month.filter((row) => row.amount * sign > 0).reduce((all, row) => all + row.amount, 0);
   const people = coloniesOf(world, date).reduce((all, one) => all + one.people, 0), yards = ageOf(world).yards, prices = SHIP_KEYS.filter((key) => key !== "flagship" && knows(world, "Orbital Dock", date) && knows(world, SHIPS[key].tech, date)).map((key) => `${SHIPS[key].label} ${pounds(priceOfShip(world, key, date))}`);
-  const waits = waitingSaid(world), last = bigFirst(world, { from: "", to: date }).filter((row) => row.on && diffGameDays(row.on, date) <= 120), where = !him ? "on the Earth" : `${him.state === "there" ? "at" : him.state === "coming" ? "on his way home from" : "going to"} ${him.where}${him.with.length ? `, with ${and(him.with.map((one) => one.name))}` : ""}`;
+  const waits = waitingSaid(world), last = bigFirst(world, { from: "", to: date }).filter((row) => row.on && !OF_FACTIONS.includes(row.what) && diffGameDays(row.on, date) <= 120), where = !him ? "on the Earth" : `${him.state === "there" ? "at" : him.state === "coming" ? "on his way home from" : "going to"} ${him.where}${him.with.length ? `, with ${and(him.with.map((one) => one.name))}` : ""}`;
   const sheet = (size) => [
     `[The game's count, ${dayIn(date)}] He is ${where}.${Number.isFinite(holds) && holds !== null ? ` He has ${pounds(holds)}.` : ""} Space brings ${pounds(sum(1))} a month and costs ${pounds(sum(-1))}. People off the Earth: ${short(people)}.`,
     `Fastest: ${(AGE_ENGINES[engine] || ENGINES[engine]).label}. ${researchSaid(world, player, date, size)}`,

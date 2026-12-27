@@ -10,9 +10,11 @@ import { techNamed } from "./techs.js";
 
 // How big each is: a second Earth above all, then worlds and cities, stars, his own first steps, a new colony, ships; what is only news of a month last.
 const WORLD = Object.freeze({ thin: 7, rain: 10, green: 11, earth: 13 }), CRAFT = Object.freeze({ founded: 7, home: 6.5, arrived: 6, added: 2, launched: 3 });
-const TOLD = Object.freeze({ vault: 12, full: 12, galaxy: 9.6, great: 9.5, region: 6.5, star: 9, gate: 9, you: 8.5, colony: 8, power: 6, built: 5.5, found: 5, choice: 4.5, dug: 4.4, ask: 4, reached: 4, fetched: 3.5, country: 3, life: 1 });
+const TOLD = Object.freeze({ vault: 12, full: 12, left: 11, warned: 10, returned: 9, galaxy: 9.6, great: 9.5, region: 6.5, star: 9, gate: 9, you: 8.5, colony: 8, faction: 7, strike: 6.8, stayed: 6, power: 6, built: 5.5, found: 5, choice: 4.5, wish: 4.5, worked: 4.2, dug: 4.4, ask: 4, reached: 4, fetched: 3.5, country: 3, life: 1 });
 // (Of several found, the furthest up the tree first.)
 const sizeOf = (row) => (row.what === "found" ? TOLD.found + (techNamed(row.id)?.level || 0) * 0.04 : row.what === "world" ? WORLD[row.stage] : row.what === "stage" ? 5 + STAGES.findIndex(({ key }) => key === row.stage) * 1.6 : TOLD[row.what]) || 4;
+// What is told of the people who want something of their own (factions.js): never to any AI, until he has seen what that comes to.
+export const OF_FACTIONS = Object.freeze(["faction", "wish", "strike", "worked", "warned", "stayed", "left", "returned"]);
 // [{ on, what, id, place, stage, says, size }] after `from` and by `to`: `says` one sentence without its full stop.
 export const bigFirst = (world, { from = "", to = "" } = {}) => (hasSpace(world) ? [
   ...happened(world, from, to).filter((row) => row.what !== "back").map((row) => ({ on: row.date, what: row.what, id: row.id, place: row.place, says: saidOf(row), size: CRAFT[row.what] + PLACES[row.place].hard / 100, craft: row.kind })),

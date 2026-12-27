@@ -1,0 +1,35 @@
+/*! Open Historia — those up there who want something of their own. AGPL-3.0-or-later. */
+.oh-faction-list { display: grid; gap: .5rem; margin: .6rem 0; }
+.oh-faction-list > button { background: #171c21; border: 1px solid #39434c; border-radius: 12px; color: var(--ink); cursor: pointer; display: grid; font: 600 .9rem/1.35 Figtree, system-ui, sans-serif; gap: .15rem .75rem; grid-template-columns: 2.9rem minmax(0, 1fr); padding: .7rem .8rem; text-align: left; width: 100%; }
+.oh-faction-list > button:hover { border-color: var(--gold); }
+.oh-faction-list > button[data-left] { background: transparent; border-style: dashed; }
+.oh-faction-list strong { font-size: 1rem; font-weight: 800; line-height: 1.2; }
+.oh-faction-list > button > span { color: var(--soft); grid-column: 2; }
+.oh-faction-list > button > span[data-asks] { color: #f0cd8b; }
+.oh-faction-flag { border-radius: 3px; display: block; flex: none; height: auto; width: 2.9rem; }
+.oh-faction-head { align-items: center; display: flex; gap: .8rem; margin: .4rem 0; }
+.oh-faction-head h3 { margin: 0; }
+.oh-faction-flag[data-big] { width: 4.4rem; }
+.oh-faction-coming { align-items: start; display: grid; font-size: .9rem; gap: .1rem .75rem; grid-template-columns: 2.9rem minmax(0, 1fr); margin-top: .7rem; }
+.oh-faction-coming .oh-faction-flag { grid-row: span 2; opacity: .75; }
+.oh-faction-coming span { color: var(--soft); }
+.oh-faction-row { align-items: center; background: transparent; border: none; color: var(--ink); cursor: pointer; display: flex; font: 700 .92rem/1.3 Figtree, system-ui, sans-serif; gap: .7rem; min-height: 2.6rem; padding: .2rem 0; text-align: left; width: 100%; }
+.oh-faction-row:hover { color: var(--gold); }
+.oh-faction-row .oh-faction-flag { width: 2.4rem; }
+.oh-faction-row em { color: var(--soft); display: block; font-size: .84rem; font-style: normal; font-weight: 600; }
+.oh-faction-mood { align-items: center; display: flex; gap: .7rem; }
+.oh-faction-mood b { color: var(--ink); flex: none; font-size: .86rem; min-width: 7rem; }
+.oh-faction-mood i { background: #2b333b; border-radius: 999px; display: block; flex: 1; height: .5rem; overflow: hidden; }
+.oh-faction-mood i u { background: #d6a54b; display: block; height: 100%; }
+.oh-faction-mood[data-mood=high] i u { background: #7fb069; }
+.oh-faction-mood[data-mood=low] i u { background: #cf5f45; }
+.oh-faction-had { display: grid; gap: .25rem; list-style: none; margin: .3rem 0 .5rem; padding: 0; }
+.oh-faction-had li { padding-left: 1.5rem; position: relative; }
+.oh-faction-had li::before { color: #7fb069; content: "✓"; font-weight: 800; left: 0; position: absolute; }
+.oh-faction-had li[data-no]::before { color: #e0604f; content: "✕"; }
+.oh-space .oh-faction-answer { align-items: baseline; background: #171c21; border: 1px solid #39434c; border-radius: 10px; color: var(--ink); cursor: pointer; display: grid; font: 600 .86rem/1.35 Figtree, system-ui, sans-serif; gap: .15rem .8rem; grid-template-columns: minmax(0, 1fr) auto; margin-top: .5rem; padding: .65rem .8rem; text-align: left; width: 100%; }
+.oh-space .oh-faction-answer:hover:not(:disabled) { border-color: var(--gold); }
+.oh-space .oh-faction-answer:disabled { cursor: default; opacity: .55; }
+.oh-faction-answer b { font-size: .98rem; font-weight: 800; }
+.oh-faction-answer em { color: #f0cd8b; font-style: normal; font-weight: 800; }
+.oh-faction-answer span { color: var(--soft); grid-column: 1 / -1; }

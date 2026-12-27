@@ -5,6 +5,7 @@
 import { diffGameDays } from "../../gameDates.js";
 import { clean, fold, normalizeSpace } from "../atWork.js";
 import { coloniesOf, soldiersOf } from "./standing.js";
+import { leftWith } from "./theirs.js";
 import { knows } from "./knows.js";
 import { ageOf } from "./record.js";
 import { placeOf } from "./roads.js";
@@ -64,7 +65,7 @@ export const whereIs = (fleet, date, part = 0) => {
 // come down in ships, so it takes the Lift Engine. { <fleet id>: soldiers aboard }.
 const ROOM = Object.freeze({ cruiser: 500, ark: 1000, flagship: 5000 }), landed = new WeakMap();
 export const roomFor = (ships) => Object.entries(ROOM).reduce((sum, [key, each]) => sum + (ships?.[key] || 0) * each, 0);
-export const inGarrisons = (world, date) => (inSpace(world) && ageOf(world).colonies.length ? coloniesOf(world, date).reduce((sum, one) => sum + soldiersOf(one, date), 0) : 0);
+export const inGarrisons = (world, date) => (inSpace(world) && ageOf(world).colonies.length ? coloniesOf(world, date).filter((one) => !leftWith(world, one.id)).reduce((sum, one) => sum + soldiersOf(one, date), 0) : 0);
 const aboardOn = (world, date) => {
   const space = world?.hisSpace, kept = landed.get(space); if (kept?.date === date) return kept.aboard;
   let left = knows(world, "Lift Engine", date) ? inGarrisons(world, date) : 0;

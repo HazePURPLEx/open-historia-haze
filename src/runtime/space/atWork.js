@@ -97,5 +97,7 @@ export const spaceAtWork = (world, date = "", { better = false } = {}) => {
   return { growth: upTo(MOST.growth, 20, sats.phones * each), costs: upTo(MOST.costs, 20, sats.weather * each), soldiers: upTo(MOST.soldiers, 20, sats.watch * each), learning: Math.min(MOST.learning, labs * 0.04) };
 };
 // The laboratories of his colonies, by the plots they stand on (age/colony.js), and the days within a period, its first and last apart, on which one opens.
-const colonyLabs = (space) => list(space.age?.colonies).flatMap((one) => { const from = space.bases.find((base) => base.colony === one?.id)?.handed || one?.since; return list(one?.plots).filter((plot) => day(plot?.on) && (plot.what === "lab" || plot.was === "lab")).map((plot) => ({ plot, from })); });
+// (Those of a colony that has gone its own way work for it alone, age/theirs.js.)
+const gone = (space, id) => list(space.age?.factions).some((one) => one.left && list(one.of).includes(id));
+const colonyLabs = (space) => list(space.age?.colonies).filter((one) => !gone(space, one?.id)).flatMap((one) => { const from = space.bases.find((base) => base.colony === one?.id)?.handed || one?.since; return list(one?.plots).filter((plot) => day(plot?.on) && (plot.what === "lab" || plot.was === "lab")).map((plot) => ({ plot, from })); });
 export const labsOpening = (world, from, to) => { const space = normalizeSpace(world?.hisSpace), days = space.bases.flatMap((base) => base.adds.filter((one) => one.what === "lab").map((one) => (one.on > base.since ? one.on : base.since)).filter((date) => !handedOver(base, date))).concat(colonyLabs(space).filter(({ plot, from }) => plot.what === "lab" && plot.on > from).map(({ plot }) => plot.on)); return [...new Set(days)].filter((date) => date > from && date < to).sort(); };
