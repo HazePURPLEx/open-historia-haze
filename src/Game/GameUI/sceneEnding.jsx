@@ -14,6 +14,8 @@ import { wasPlayedOut } from "./sceneOpen.js";
 import { NightEnding } from "./night/Ending.jsx";
 import { NightCounts } from "./night/NightCounts.jsx";
 import { cardSaid, restSaid } from "./night/nightView.js";
+import { lifeOn } from "../../runtime/lust.js";
+import { closingParticipant } from "../../runtime/privateContinuity.js";
 import { hasYourStats } from "../../runtime/yourStats.js";
 
 const LINGER = 4600;
@@ -41,14 +43,18 @@ const Cells = ({ line, onClose }) => {
 };
 const selectWorld = (world) => world ?? null;
 // Before anything of it is filed: the night's counts, for him to put one right (night/NightCounts.jsx). The scene is on his world till he presses Done, so leaving here loses nothing.
-// `played`: he had the rest of it played out; `change(fn)`: the scene put right (AI/gameplay.js putNightRight); `onKeep(world)`: file it as it stands.
+// `played`: he had the rest of it played out; `change(fn)`: the scene put right (AI/gameplay.js putNightRight); `onKeep(world, agreed)`: file it as it stands,
+// `agreed`: he has ticked that both agreed throughout. It is there to tick only where the two of them can close it on that, and is never filed by itself.
 export const SceneLook = ({ played = false, player = "", busy = false, error = "", change, onKeep }) => {
-  const world = useRuntimeState("world", selectWorld), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "")), country = useRuntimeState("game", (game) => String(game?.country ?? "")), scene = world?.scene, keep = React.useRef(null); keep.current = busy ? () => {} : () => onKeep(world);
+  const world = useRuntimeState("world", selectWorld), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "")), country = useRuntimeState("game", (game) => String(game?.country ?? "")), scene = world?.scene, keep = React.useRef(null);
+  const [agreed, setAgreed] = React.useState(false), canAgree = React.useMemo(() => Boolean(!played && world?.scene && closingParticipant(world, world.scene)), [played, world]);
+  keep.current = busy ? () => {} : () => onKeep(world, canAgree && agreed);
   useEscape(() => keep.current());
   if (!scene?.with?.length) return null;
   const names = { ...scene, with: scene.with.map((one) => one?.name || one) };
   return createPortal(<NightEnding scene={names} night={null} ends={null} before={world} player={player || country} onClose={() => keep.current()}
-    counts={<><NightCounts scene={names} household={world.household} change={change} off={busy} forms={hasYourStats(world)} rest={played ? restSaid(world, scene, { date }) : ""} />{error ? <p role="alert" className="oh-night-note bad">{error}</p> : null}</>} />, document.body);
+    counts={<><NightCounts scene={names} household={world.household} change={change} off={busy} forms={hasYourStats(world)} power={lifeOn(world)} rest={played ? restSaid(world, scene, { date }) : ""}>
+      {canAgree ? <label className="oh-night-tick"><input type="checkbox" checked={agreed} disabled={busy} onChange={(event) => setAgreed(event.target.checked)} /><span>Both agreed throughout<small>It adds to how the two of you stand</small></span></label> : null}</NightCounts>{error ? <p role="alert" className="oh-night-note bad">{error}</p> : null}</>} />, document.body);
 };
 // `scene`: the night as it stood when he ended it (world.scene); `writing`: it is still being saved or written up; `text`: the write-up so far.
 export const SceneEnding = ({ scene, writing = false, text = "", player = "", onClose }) => {

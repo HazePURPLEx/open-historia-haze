@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SETTING_UP, unfinishedBlock, unfinishedIn } from "./settingUp.js";
+import { SETTING_UP, unfinishedBlock, agelessIn, unfinishedIn } from "./settingUp.js";
 import { fileVentureReply, settleVentures } from "./ventures.js";
 
 const date = "2016-02-12";
@@ -23,12 +23,17 @@ test("what stands half set up is named, with the line that fixes it; nothing set
     household: { cults: [{ name: "The Roses", ranks: "Bud, Rose" }] },
   };
   const said = unfinishedIn(world, { date }).map(({ name, what }) => `${name}: ${what}`);
-  assert.equal(said.length, 6, said.join("\n"));
+  assert.equal(said.length, 5, said.join("\n"));
   assert.match(said[0], /^C: nothing says what it is/);
   assert.match(said.find((line) => line.startsWith("Zandarian")), /location, on a \[CHARACTER\]/);
   assert.match(said.find((line) => line.startsWith("The Roses")), /no rules, duties/);
   assert.ok(!said.some((line) => /^(D|E|Old Ltd|Charity|Passer-by)/.test(line)));
   assert.match(unfinishedBlock(world, { date }), /^\[Half Set Up: Finish These in This Reply\]/);
+  // Everybody with no age, those he is with first and then the newest: told apart, for an age is never a sensible figure.
+  assert.deepEqual(agelessIn(world), ["Ida", "Passer-by", "Mo"]);
+  assert.match(unfinishedBlock(world, { date }), /\n\n\[No Age on Their Card\]\nIda, Passer-by, Mo\. Where the story has said or plainly shown/);
+  assert.match(unfinishedBlock({ circle: { people: [{ name: "Ida" }] } }, { date }), /^\[No Age on Their Card\]/);
+  assert.deepEqual(agelessIn({ circle: { people: [{ name: "Ida", born: "1990" }, { name: "Mo", status: "dead" }, { name: "Jo" }] }, household: { profiles: [{ name: "Jo", age: "31" }] } }), []);
   assert.equal(unfinishedBlock({}, { date }), "");
   for (const tag of ["venture add", "venture release", "business add", "job add", "item add", "circle add", "cult add", "identity add", "plan add", "turf add"]) assert.ok(SETTING_UP.includes(tag), tag);
 });

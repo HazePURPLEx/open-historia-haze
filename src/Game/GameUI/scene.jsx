@@ -13,7 +13,7 @@ import React from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { asksTonight, bedroomForNight } from "../../runtime/sceneLedger.js";
 import { normalizeForms } from "../../runtime/threeFormsRecords.js";
-import { normalizeBedroom } from "../../runtime/bedroom.js";
+import { finishesOf, isThroat, normalizeBedroom } from "../../runtime/bedroom.js";
 import { stageOf } from "../../runtime/household.js";
 import { OPENERS, giftsTonight } from "../../runtime/sceneOpeners.js";
 import { spotState } from "../../runtime/herSpot.js";
@@ -21,15 +21,15 @@ import { mirrorMoves } from "../../runtime/mirrorMoves.js";
 import { closingParticipant } from "../../runtime/privateContinuity.js";
 import { comfortChoice } from "../../runtime/sizeImpact.js";
 import { PLAY_THE_REST } from "../../runtime/restOfNight.js";
-import { discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
+import { discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, positionMark, pregnancyChance, sceneWomen, throatTonight } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { useMade } from "../../runtime/makerKeep.js";
-import { drawable, hereNow, looksOf, madeFor, moveFor, movesFrom, ownPicture, playedBy, saidFor } from "../../runtime/sceneMoves.js";
+import { agesIn, drawable, hereNow, looksOf, madeFor, moveFor, movesFrom, ownPicture, playedBy, saidFor } from "../../runtime/sceneMoves.js";
 import { looksHere } from "../../runtime/figureMatch.js";
 import { paceOf } from "../../runtime/nightSums.js";
 import { askedNow, withFinishAt } from "../../runtime/nightCounts.js";
-import { lastForm } from "../../runtime/lust.js";
+import { lastForm, lifeOn } from "../../runtime/lust.js";
 import { hasYourStats } from "../../runtime/yourStats.js";
 import { FormPick } from "./night/FormPick.jsx";
 import { nightOf } from "../../runtime/sceneNight.js";
@@ -38,12 +38,13 @@ import { HIM, contextChoices, driveOfScene, lastTimeOf, tiredWord, wantWord, you
 import { endedBy } from "./sceneOpen.js";
 import { SceneMakerWindow, SceneStage, SmallPicture } from "./sceneStage.jsx";
 import { useEscape } from "./useEscape.js";
-import { Board } from "./night/Board.jsx";
+import { Bar } from "./night/Bar.jsx";
+import { tabsOf } from "./night/Board.jsx";
 import { Controls } from "./night/Controls.jsx";
 import { Hero } from "./night/Hero.jsx";
 import { Story } from "./night/Story.jsx";
 import { NIGHT_CSS } from "./night/nightStyles.js";
-import { CLOSENESS, PACES, STEPS, notesOf, partOf, restSaid, voicesOf, whySaid, wholeNight } from "./night/nightView.js";
+import { CLOSENESS, PACES, asYou, notesOf, partOf, restSaid, voicesOf, whySaid, wholeNight } from "./night/nightView.js";
 
 const selectWorld = (world) => world ?? null;
 // Each woman's colour in a group scene: rose first, as with one; never purple.
@@ -76,8 +77,6 @@ const lastSaid = (last) => {
   return last.stopped ? `${ago} you stopped early, and she'll take tonight as it comes.` : last.highlight ? `${ago}: she still remembers "${last.highlight}".` : `${ago}: ${last.satisfaction >= 70 ? "she's been wanting more since." : "a quiet one."}`;
 };
 
-// What a button that leaves the night does, under its name.
-const Says = ({ name, what }) => <><span>{name}</span><small>{what}</small></>;
 // An answer of the AI's that wasn't as it was asked for: its own words are one press away.
 const NOT_WHOLE = /^AI task "\w+" failed: \$/;
 
@@ -105,9 +104,9 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
     if (busy || !protection || !scene?.id || scene.protection === protection) return;
     keeping.current = mutateWorldState((latest) => (latest?.scene?.id === scene.id ? { ...latest, scene: { ...latest.scene, protection } } : null)).catch((failure) => console.warn("[scene] that could not be set:", failure?.message || failure));
   }, [busy, protection, scene?.id, scene?.protection]);
-  const [cancelling, setCancelling] = React.useState(false), [asking, setAsking] = React.useState(false);
+  const [asking, setAsking] = React.useState(false), [tab, setTab] = React.useState("now");
   const [input, setInput] = React.useState(""), [picked, setPicked] = React.useState(""), [likedAdded, setLikedAdded] = React.useState("");
-  const inputRef = React.useRef(null), positionsRef = React.useRef(null);
+  const inputRef = React.useRef(null);
   // His own moves and the people he has made (the scene maker, runtime/sceneMoves.js), and which of them is being shown.
   const scenes = useMade("scenes"), made = useMade("people"), moves = React.useMemo(() => movesFrom(scenes), [scenes]);
   const [showing, setShowing] = React.useState(""), [making, setMaking] = React.useState(false);
@@ -166,39 +165,28 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   // What she did with his last move and why, and how they both are, as the game decided it (runtime/sceneDrive.js).
   const turn = drive?.turns.at(-1), herNowIs = drive?.now?.[alone], himNow = drive?.now?.[HIM];
   const driveSaid = !group && drive ? <>
-    {turn ? <p data-oh-her-turn>{`${turn.action.replace(/[.!]$/, "")}, because ${turn.reason}.`}{turn.initiative ? <strong> Her move.</strong> : null}</p> : last ? <p>{lastSaid(last)}</p> : null}
-    {herNowIs && himNow ? <p>{first(alone)} {wantWord(herNowIs.desire)}, {tiredWord(herNowIs.stamina)}. You {youWantWord(himNow.desire)}, {tiredWord(himNow.stamina)}.</p> : null}</> : null;
+    {turn ? <p data-oh-her-turn>{asYou(`${turn.action.replace(/[.!]$/, "")}, because ${turn.reason}.`)}{turn.initiative ? <strong> Her move.</strong> : null}</p> : last ? <p>{lastSaid(last)}</p> : null}
+    {herNowIs && himNow ? <p>{first(alone)} {asYou(wantWord(herNowIs.desire))}, {tiredWord(herNowIs.stamina)}. You {youWantWord(himNow.desire)}, {tiredWord(himNow.stamina)}.</p> : null}</> : null;
   const choices = group ? [{ key: "checkin", label: "Check in with her", move: "Check in with her" }, { key: "lead", label: "Let her lead", move: "Let her lead" }, { key: "stop", label: "Stop here", move: "Stop" }] : alone ? contextChoices(world, { ...scene, pace: how.pace }, { date }) : [];
   const quiet = !busy && !waiting && (onAgain || onTakeBack);
+  const tabs = edge ? [] : tabsOf({
+    bedroom, household, run, beat, busy, waiting, group, women, herName, pick: setPicked, colourOf, how, send, moves, showing, play, make: () => setMaking(true), gifts: giftsTonight(household, herName),
+    asks: asksTonight(normalizeForms(household?.forms), herName, { beats: [{ kept: run.kept }] }), voices: bedroom.voices.filter((voice) => voice.when === "sex" || voice.when === "woman"),
+    withMirrors: mirrorMoves({ household }, (run.with || []).length ? run.with : [herName]), spot, chance: pregnancyChance(household, herName, { protection, date }), protection, setProtection,
+    discretion: discretionOf(household, herName), moments: herMoments(household, herName), likes, limits, profile, attraction: { his: herNight?.his || 0, hers: herNight?.hers || 0 },
+    hers: { came: herNight?.finishes || 0, throat: finishesOf(bedroom).some(isThroat) ? throatTonight(scene, household, night.women.find((woman) => herOnRecord(household, woman.name) === herName)?.name || herName) : null }, stage, most: stage.most ?? null,
+    finished: night.him.finishes, holds: holdBacksIn(run), load: night.load, world,
+  });
   return (
-    <div className={`oh-night${reduceMotionEnabled() ? " still" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
+    <div className={`oh-night oh-night-screen${reduceMotionEnabled() ? " still" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
       <style>{NIGHT_CSS}</style>
-      <main className="oh-night-page">
-        <Hero name={group ? names : first(herName) || "The scene"} picture={shown} voices={busy ? [] : voices} busy={Boolean(busy)}>
-          <button type="button" disabled={Boolean(busy) || waiting} aria-describedby={rest ? "oh-night-rest" : undefined} onClick={() => end(PLAY_THE_REST)}><Says name="Play the rest of the night" what="By itself, then written up" /></button>
-          {participant && run.happened && !group && <button type="button" disabled={Boolean(busy) || waiting} onClick={() => end({ mutualRun: run, participant })}>End scene · both agreed throughout</button>}
-          <button type="button" disabled={Boolean(busy)} onClick={() => end(END_SCENE)}><Says name="End scene" what="Written up and filed" /></button>
-          {/* "should be a cancel scene option" (HazePURPLEx, 2026-12-18): off the screen with nothing written or filed. */}
-          {onCancel ? (cancelling ? <div role="group" aria-label="Cancel scene">
-            <span>Cancel it? Nothing is filed.</span>
-            <button type="button" disabled={Boolean(busy)} onClick={() => { setCancelling(false); onCancel(); }}>Yes, cancel</button>
-            <button type="button" onClick={() => setCancelling(false)}>No</button></div> : <button type="button" disabled={Boolean(busy)} onClick={() => setCancelling(true)}><Says name="Cancel scene" what="As if it never was" /></button>) : null}
-          <button type="button" onClick={onClose}><Says name="Back to chat" what="It waits for you" /></button>
-          {rest ? <p id="oh-night-rest">{rest}</p> : null}
-        </Hero>
-        <div className="oh-night-line">
-          <ol className="oh-night-steps" aria-label="How far the night has got">{STEPS.map(([key, label]) => <li key={key} className={key === step ? "on" : ""} aria-current={key === step ? "step" : undefined}>{label}</li>)}</ol>
-          <div className="oh-night-status" role="status">{player ? <span>{player} · </span> : null}<span>{run.beats.length} {run.beats.length === 1 ? "exchange" : "exchanges"}</span> · <span>{busy === "end" ? "Finishing scene…" : busy ? "Writing response…" : error ? "It didn't come back" : waiting ? "Ready to begin" : "Awaiting your next choice"}</span></div>
-        </div>
-        <section aria-label="The scene">
+      <Bar name={group ? names : first(herName) || "The scene"} step={step} rest={rest} busy={Boolean(busy)} waiting={waiting} onRest={() => end(PLAY_THE_REST)} onEnd={() => end(END_SCENE)} onCancel={onCancel} onClose={onClose}
+        status={<><span>{run.beats.length} {run.beats.length === 1 ? "exchange" : "exchanges"}</span> · <span>{busy === "end" ? "Finishing scene…" : busy ? "Writing response…" : error ? "It didn't come back" : waiting ? "Ready to begin" : "Your next choice"}</span></>} />
+      <Hero picture={shown} voices={busy ? [] : voices} busy={Boolean(busy)} />
+      <main className="oh-night-two">
+        <section className="oh-night-told" aria-label="The scene">
           <Story beats={run.beats.map((one) => one.text)} busy={busy} draft={draft?.text || ""} move={busy === "beat" ? draft?.move || "" : ""} line={night.last.line} why={whySaid(night.last)} notes={notesOf(night)} waiting={busy === "end" ? "The night is being written up…" : busy ? (run.beats.length ? "The next beat is being written…" : "The scene is beginning…") : "…"} />
-          <form className="oh-night-own" onSubmit={sendOwn}>
-            <label htmlFor="oh-scene-own" className="hide">Your own move or words</label>
-            <input id="oh-scene-own" ref={inputRef} value={input} onChange={(event) => setInput(event.target.value)} placeholder="Or type your own move, or what he says" />
-            <button type="submit" disabled={Boolean(busy) || !input.trim()}>Send</button>
-          </form>
-          {night.tags.length ? <div className="oh-night-tags">{night.tags.map((tag) => <span key={tag}>{tag}</span>)}</div> : null}
-          {busy === "beat" && onStop ? <div className="oh-night-quiet"><button type="button" onClick={onStop}>Stop</button></div> : null}
+          {/* What has to be answered stands between the story and the line he writes in, so that it is never out of sight. */}
           {busy === "end" ? <p className="oh-night-small">The night is being written up and filed…</p> : null}
           {waiting && !busy && !error ? <div className="oh-night-note"><p>It hasn&apos;t begun yet.</p><button type="button" onClick={() => (onRetry ? onRetry() : send("Begin the scene"))}>Begin</button></div> : null}
           {error ? <div role="alert" className="oh-night-note bad">{NOT_WHOLE.test(error) ? <details><summary>The story didn&apos;t come back whole. Nothing is lost.</summary><small data-no-translate>{error}</small></details> : <p>{error}</p>}{!busy && (onRetry || waiting) ? <button type="button" onClick={() => (onRetry ? onRetry() : send("Begin the scene"))}>Try again</button> : null}</div> : null}
@@ -207,20 +195,22 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
             <button type="button" disabled={Boolean(busy)} onClick={() => { setInput("Steer it: "); inputRef.current?.focus(); }}>Steer it</button></div> : null}
           {run.liked && onAddLike && !busy && !edge && likedAdded !== `${herName}|${run.liked}` && positionMark(household, herName, run.liked) !== "liked" ? <div className="oh-night-note" role="group" aria-label="She loved that"><p>{`She loved that: ${run.liked}.`}</p>
             <button type="button" onClick={() => { onAddLike(herName, run.liked); setLikedAdded(`${herName}|${run.liked}`); }}>Add to what she likes</button></div> : null}
-          {quiet ? <div className="oh-night-quiet">
-            {onAgain ? <button type="button" onClick={onAgain}>Write that again</button> : null}
-            {onTakeBack && run.beats.length > 1 ? <button type="button" onClick={onTakeBack}>Take that back</button> : null}</div> : null}
-          {beat.choices?.length && !edge ? <><h4 id="oh-night-does">What he does</h4><div className="oh-night-chips" role="group" aria-labelledby="oh-night-does">
+          <form className="oh-night-own" onSubmit={sendOwn}>
+            <label htmlFor="oh-scene-own" className="hide">Your own move or words</label>
+            <input id="oh-scene-own" ref={inputRef} value={input} onChange={(event) => setInput(event.target.value)} placeholder="Type your own move, or what you say" />
+            <button type="submit" disabled={Boolean(busy) || !input.trim()}>Send</button>
+          </form>
+          {beat.choices?.length && !edge ? <><h4 id="oh-night-does">What you do</h4><div className="oh-night-chips" role="group" aria-labelledby="oh-night-does">
             {beat.choices.map((choice, index) => <button type="button" key={`${index}-${choice}`} disabled={Boolean(busy)} onClick={() => send(choice)}>{choice}</button>)}</div></> : null}
-          {cue && !waiting && !group && !edge ? <div className="oh-night-quiet"><button type="button" disabled={Boolean(busy)} onClick={() => send(cue.move, cue.pace ? { pace: paceOf(cue.pace) } : {})}>{cue.move}</button></div> : null}
+          {quiet || busy === "beat" && onStop || night.tags.length ? <div className="oh-night-under">
+            {busy === "beat" && onStop ? <button type="button" onClick={onStop}>Stop</button> : null}
+            {quiet && onAgain ? <button type="button" onClick={onAgain}>Write that again</button> : null}
+            {quiet && onTakeBack && run.beats.length > 1 ? <button type="button" onClick={onTakeBack}>Take that back</button> : null}
+            {night.tags.length ? <div className="oh-night-tags">{night.tags.map((tag) => <span key={tag}>{tag}</span>)}</div> : null}</div> : null}
         </section>
         <Controls night={night} part={part} how={how} set={(change) => setTouched((was) => ({ ...was, ...change }))} send={send} busy={busy} women={women} group={group} colourOf={colourOf} whom={herName} pickWhom={setPicked} finishes={finishes} asking={asking} setAsking={setAsking}
-          positions={positions} spotFound={spot.found} toPositions={() => positionsRef.current?.scrollIntoView({ behavior: reduceMotionEnabled() ? "auto" : "smooth", block: "start" })} choices={choices} drive={driveSaid} onEndNight={() => end(END_SCENE)} beats={run.beats.length} askWhere={asked && onPutRight ? (name) => onPutRight((now, h) => withFinishAt(now, h, asked.at, name)) : null} />
-        {edge ? null : <Board positionsRef={positionsRef} bedroom={bedroom} household={household} run={run} beat={beat} busy={busy} waiting={waiting} group={group} women={women} herName={herName} pick={setPicked} colourOf={colourOf} how={how} send={send}
-          moves={moves} showing={showing} play={play} make={() => setMaking(true)} gifts={giftsTonight(household, herName)} asks={asksTonight(normalizeForms(household?.forms), herName, { beats: [{ kept: run.kept }] })}
-          voices={bedroom.voices.filter((voice) => voice.when === "sex" || voice.when === "woman")} withMirrors={mirrorMoves({ household }, (run.with || []).length ? run.with : [herName])} spot={spot}
-          chance={pregnancyChance(household, herName, { protection, date })} protection={protection} setProtection={setProtection} discretion={discretionOf(household, herName)} moments={herMoments(household, herName)} likes={likes} limits={limits} profile={profile}
-          attraction={{ his: herNight?.his || 0, hers: herNight?.hers || 0 }} stage={stage} most={stage.most ?? null} finished={night.him.finishes} holds={holdBacksIn(run)} load={night.load} world={world} />}
+          positions={positions} spotFound={spot.found} choices={choices} cue={cue && !waiting && !group ? { move: cue.move, go: () => send(cue.move, cue.pace ? { pace: paceOf(cue.pace) } : {}) } : null} drive={driveSaid} onEndNight={() => end(END_SCENE)} beats={run.beats.length}
+          askWhere={asked && onPutRight ? (name) => onPutRight((now, h) => withFinishAt(now, h, asked.at, name)) : null} tab={tab} setTab={setTab} tabs={tabs} />
       </main>
       {making ? <SceneMakerWindow you={player} here={hereNow({ made, you: player, names: seen, ageOf })} onClose={() => setMaking(false)} /> : null}
     </div>
@@ -236,7 +226,7 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, player = ""
   const [chosen, setChosen] = React.useState(() => (Array.isArray(initial.with) ? initial.with : []));
   const [other, setOther] = React.useState("");
   const [place, setPlace] = React.useState(initial.place || "");
-  const [opener, setOpener] = React.useState(""), [form, setForm] = React.useState(initial.form || "");
+  const [opener, setOpener] = React.useState(initial.opener || ""), [form, setForm] = React.useState(initial.form || "");
   // How they look, changed in the scene maker before the scene begins ("a option to use the editor to edit people before a scene", HazePURPLEx, 2026-12-25).
   const made = useMade("people"), [looking, setLooking] = React.useState(false), inGame = useRuntimeState("world", selectWorld), dayNow = useRuntimeState("game", (game) => String(game?.gameDate ?? ""));
   const known = [...new Set([...women, ...chosen])];
@@ -288,7 +278,7 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, player = ""
           <input className="oh-scene-input" value={place} onChange={(event) => setPlace(event.target.value)} placeholder="Where the story is now, or somewhere else" aria-label="Where" />
         </section>
         {hasYourStats(inGame) ? <section style={{ display: "flex", flexDirection: "column", gap: 8 }}><h2 className="oh-scene-h">Tonight you are</h2>
-          <div className="oh-scene-chips"><FormPick className="oh-scene-chip" value={form || lastForm(inGame)} set={setForm} /></div></section> : null}
+          <div className="oh-scene-chips"><FormPick className="oh-scene-chip" value={form || lastForm(inGame)} power={lifeOn(inGame)} set={setForm} /></div></section> : null}
         <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <h2 className="oh-scene-h">How it begins (or leave it to the story)</h2>
           <div className="oh-scene-chips">
@@ -303,6 +293,33 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, player = ""
       {looking ? <SceneMakerWindow you={player} only="people" here={hereNow({ made, you: player, names: everyone, ageOf: looksHere(inGame, player, dayNow) })} onClose={() => setLooking(false)} /> : null}
     </div>
   );
+};
+
+// A scene the chat has come to, offered under the reply: who, how old they are, where, and Start. Only what no record settles is asked, and Change opens the
+// picker with all of it. `with`: [names]; `check(names)`: the gate, as the picker has it; nothing is offered with anybody it is not open to.
+export const SceneOffer = ({ with: names = [], check, busy = false, onStart, onChange, onClose }) => {
+  const world = useRuntimeState("world", selectWorld), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "")), [gate, setGate] = React.useState(null), [ages, setAges] = React.useState({});
+  const asked = names.join("\u0000"), checkRef = React.useRef(check); checkRef.current = check;
+  React.useEffect(() => {
+    let left = false; setGate(null); setAges({});
+    if (asked) void Promise.resolve(checkRef.current(asked.split("\u0000"))).then((answer) => { if (!left) setGate(answer); });
+    return () => { left = true; };
+  }, [asked]);
+  if (!names.length || !gate || (!gate.ok && !gate.needsAge.length)) return null;
+  const ageOf = agesIn(world, date), given = (name) => Number(ages[name]) || 0, tooYoung = gate.needsAge.find((name) => given(name) && given(name) < 18), ready = !busy && gate.needsAge.every((name) => given(name) >= 18 && given(name) <= 120);
+  const who = andList(names.map((name) => name.split(" ")[0])), button = { border: "1px solid rgba(251,113,133,0.45)", borderRadius: 8, background: "transparent", color: "#fecdd3", cursor: "pointer", fontSize: "0.84rem", padding: "0.4rem 0.8rem" };
+  return <form role="group" aria-label={`A scene with ${who}`} onSubmit={(event) => { event.preventDefault(); if (ready) onStart({ with: names, place: "", ages: Object.fromEntries(gate.needsAge.map((name) => [name, ages[name]])) }); }} style={{ alignItems: "center", background: "#2a1620", border: "1px solid rgba(251,113,133,0.55)", borderRadius: 12, display: "flex", flexWrap: "wrap", gap: "0.5rem 0.75rem", margin: "0 0.6rem 0.45rem", padding: "0.6rem 0.8rem" }}>
+    <div style={{ flex: "1 1 14rem", minWidth: 0 }}>
+      <div style={{ color: "#fff", fontSize: "0.92rem", fontWeight: 700 }}>{`A scene with ${who}`}</div>
+      <div style={{ color: "#fecdd3", fontSize: "0.82rem" }}><span data-no-translate>{names.map((name) => [name, ageOf(name)].filter(Boolean).join(", ")).join(" · ")}</span> · <span>Where the story is now</span></div>
+      {gate.needsAge.map((name) => <label key={name} style={{ alignItems: "center", color: "#fecdd3", display: "flex", fontSize: "0.84rem", gap: 10, marginTop: 6 }}><span>{`How old is ${name}? It isn't on their page yet.`}</span>
+        <input type="number" min={1} max={120} value={ages[name] || ""} aria-label={`How old is ${name}?`} onChange={(event) => { const age = event.target.value; setAges((now) => ({ ...now, [name]: age })); }} style={{ background: "#12070b", border: "1px solid #5c2a3c", borderRadius: 8, color: "#fdf0f2", font: "inherit", padding: "0.3rem 0.5rem", width: "4.5rem" }} /></label>)}
+      {tooYoung ? <div role="alert" style={{ color: "#fca5a5", fontSize: "0.82rem", marginTop: 4 }}>{`Scenes are for adults, so there are none with ${tooYoung}.`}</div> : null}
+    </div>
+    <button type="submit" className="oh-tap" disabled={!ready} style={{ ...button, background: "#fb7185", borderColor: "transparent", color: "#1a0b10", fontWeight: 700, opacity: ready ? 1 : .5 }}>Start</button>
+    <button type="button" className="oh-tap" onClick={onChange} style={button}>Change</button>
+    <button type="button" className="oh-tap" onClick={onClose} style={{ ...button, borderColor: "transparent" }}>Not now</button>
+  </form>;
 };
 
 // The scene's card in the Advisor's chat (advisor.jsx): while it lasts, who with and Open; once it ends, a heading over

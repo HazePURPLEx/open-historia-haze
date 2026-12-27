@@ -21,7 +21,7 @@
 
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
-import { ageOn, bornFromAge, normalizeBorn } from "./ages.js";
+import { ageNumber, ageOn, bornFromAge, normalizeBorn } from "./ages.js";
 import { ADVISOR_WANTS, WANTS_ASKED, WANTS_ROOM, WANTS_TOLD, byLatest, fitting, ownWantText, skipWantsText, wantBits, wantOf, withWantLine } from "./wants.js";
 import { statsAtWork } from "./yourStats.js";
 export const CIRCLE_GROUPS = Object.freeze(["circle", "friend", "secret", "people"]);
@@ -335,11 +335,20 @@ export const withoutCircleLines = (reply) => String(reply ?? "").replace(/\r/g, 
 // skip at most was a rule of ours, out at his word on 2026-12-25). An update for someone not on the cards adds nobody. { circle, changed, notes }
 // The stages a skip may write: never the two that are his own word, nor any to change a girlfriend or wife but an end.
 const skipMayStage = (person, stage) => (HIS_WORD_STAGES.includes(person?.stage) ? stage === "ex" : !HIS_WORD_STAGES.includes(stage));
+// The years between two born values, whatever is known of each: a date, or a year alone.
+const ageApart = (one, other) => { const year = (born) => Number(String(born).replace(/-\d\d-\d\d$/, "")); return Math.abs(year(one) - year(other)); };
+// How old his household and his phone say somebody is: the youngest, where they don't agree.
+const agedIn = (world) => (name) => {
+  const ages = ["brides", "girlfriends", "profiles", "lovers", "contacts"].flatMap((key) => list(world?.household?.[key]))
+    .filter((record) => fold(record?.name) === fold(name)).map((record) => ageNumber(record.age)).filter((age) => age !== null);
+  return ages.length ? String(Math.min(...ages)) : "";
+};
 const SKIP_FIELDS = Object.freeze(["where", "status", "standing", "feels", "partner"]);
 const SKIP_ADD_FIELDS = Object.freeze(["title", "role", "species", "powers", "deal", "where", "orders", "status", "standing", "feels", "partner"]);
 // `room`: how many more of them may bring him something that waits for his answer (waiting.js roomIn).
 // `robot`: whether a name is a robot's he built and nobody else's (robotPeople.js); no card is made of one.
-export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0, robot = null, friendly = false } = {}) => {
+// `aged`: the age his other records have for a name, "" where they have none (agedIn).
+export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0, robot = null, friendly = false, aged = null } = {}) => {
   let c = normalizeCircle(circle);
   // (Those dead before it began: "feels happy" was filed on Tom Ashby after his funeral, BUGS.md B-79. A skip that has one die may still say how.)
   const dead = new Set(skip ? c.people.filter((person) => person.status === "dead").map((person) => person.id) : []);
@@ -393,8 +402,11 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
     // New orders, or orders ended, start their count again.
     if (found && fields.orders !== undefined && oneLine(fields.orders, 400) !== found.orders) next.ordersPeriods = 0;
     // When they were born: a date or a year, or an age as of the day it is told ("age: 52").
+    // Only where their card says nothing yet (B-518): an age that is there is changed on their card, by his own hand, and no line
+    // makes somebody older. What his records already say of their age comes before what the line says.
     const born = normalizeBorn(fields.born) || (fields.age !== undefined ? bornFromAge(fields.age, dateOf(date)) : "");
-    if (born) next.born = born;
+    if (born && !base.born) next.born = bornFromAge(aged?.(next.name), dateOf(date)) || born;
+    else if (born && ageApart(born, base.born) > 1) notes.push(`${base.name}: how old they are is on their card already, and is changed there`);
     // Where their family is from: his word or the Advisor's, and from a skip only where the card says nothing yet.
     if (oneLine(fields.origin, 60) && (!skip || !base.origin)) next.origin = fields.origin;
     // What they are to him now: its own field, or how things stand said in one of its words ("relationship: dating").
@@ -427,14 +439,14 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
 export const fileCircleReply = (world, reply, { date = "", robot = null } = {}) => {
   const ops = readCircleLines(reply, { tagged: true });
   if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
-  const applied = applyCircleOps(world?.circle, ops, { date, robot, friendly: statsAtWork(world).startsFriendly });
+  const applied = applyCircleOps(world?.circle, ops, { date, robot, friendly: statsAtWork(world).startsFriendly, aged: agedIn(world) });
   return { world: applied.changed ? { ...world, circle: applied.circle } : world, changed: applied.changed, notes: applied.notes, reply: withoutCircleLines(reply) };
 };
 // A time skip's lines (its characterUpdates). { world, changed, notes }
 export const fileCircleSkipLines = (world, lines, { date = "", room = 0, robot = null } = {}) => {
   const ops = readCircleLines(list(lines).map(String).join("\n"), { tagged: false });
   if (!ops.length) return { world, changed: false, notes: [] };
-  const applied = applyCircleOps(world?.circle, ops, { date, skip: true, room, robot, friendly: statsAtWork(world).startsFriendly });
+  const applied = applyCircleOps(world?.circle, ops, { date, skip: true, room, robot, friendly: statsAtWork(world).startsFriendly, aged: agedIn(world) });
   return { world: applied.changed ? { ...world, circle: applied.circle } : world, changed: applied.changed, notes: applied.notes };
 };
 
@@ -615,12 +627,17 @@ const wantersOf = (circle, about = "", room = WANTS_ROOM.skip) => {
   };
 };
 
+// Their age goes down with them (the owner's yes, 2026-12-27: "is there no way for age of people to be done automatically"), so that he is not asked for
+// it before every scene. A new character's is part of making them up; of anybody else, only what the story shows. The check is not here: sceneGate.js.
+// i18n-ignore: the model's instructions, never shown.
+export const AGE_RULE = "- Their age goes on the add line, always (age: <years>): somebody you bring into the story yourself has one from the start, and of anybody else write what the story says or plainly shows. It is their true age, children and teenagers too, never one chosen so that something can happen. Where it isn't clear, leave it out: the game asks him.";
 const ADVISOR_GRAMMAR = [
   "To change the cards, add one line per change at the end of the reply (the game files them and takes them out of what is shown):",
   "[CIRCLE] <add|update|remove> | name: <name> | field: value | field: value",
   "Fields: group (circle, friend, secret or people), title, role, species, powers, deal (a secret agent's agreement: what they do for him and what he gives them), where (where they are and what they are doing), orders (what they do without being asked), status (active, wounded, missing, captured, exposed, retired or dead), loyalty, standing (how they get on with him: hostile, cold, neutral, warm or close), feels (why, or how they see him, a few words), met (where and how he met them), stage (what they are to him: met, known, talking, dating, girlfriend, wife, ex, friend or family), relationship (only what the stage does not say, in a word or two: cooling off, rivals, client), partner (who they are with other than him, by name, and how it stands: \"Hugo Carrington, on-off boyfriend\"; none when it ends), born (when they were born: YYYY-MM-DD, or the year; or age: <years> as of today, and the game keeps their age from then on), origin (the country their family is from), notes (what is known of them, written whole as it should now read: it replaces what was there, and is the same note as her contact's and profile's, so write it on one of them only; facts about them, never a remark about the filing such as \"unchanged\"), " + ADVISOR_WANTS + ", deed (something they just did, a few words: it is added to their record).",
   "Keep the cards up to date yourself, without being asked; he never has to add anyone by hand:",
   "- Add someone the moment the story makes them his: he appoints, recruits, hires, summons or creates them, they swear themselves to him, or he takes them on as an agent, commander, advisor or guard (group: circle); or he and someone become friends (group: friend); or he makes a secret deal with anyone or anything to work for him unknown to the world, or sends someone in as a hidden agent (group: secret, with the deal). Fill in every field the story has given (title, role, species, powers, where, orders); leave out what it has not.",
+  AGE_RULE,
   "- Write a deed line whenever one of them does something in the story, and an update when they are sent somewhere, given new orders, hurt, lost or killed. Use their names exactly as the cards have them, and never add someone who is already there.",
   "- People: everyone else in his life who will come up again: a teacher, a boss, a colleague, a classmate, a neighbour, a landlord, a doctor, a coach, a rival (group: people). Add one the second time they appear, or the first time if they plainly matter (his new boss, his form tutor), always with met where he has met them (where and how, and the day). role is who they are to him (\"maths teacher at Westbrook Academy\"); where is where he knows them from, his school or job named exactly as his Character sheet has it; standing and feels say how they get on with him and why. Move their standing when the story changes it (he aces her exam: warm; he skips three shifts: cold), with a deed for what happened between them. They are not his to command: they do what they would do.",
   "- Everyone in his life has one card here, the women he courts or sleeps with too: the game gives one to everyone in the household's records and on his phone, and keeps a person's notes, where they met and how things stand (relationship) the same on her card and her contact. Her romance itself (nights, lover, profile) is filed in the household's records; never remove her card when she becomes romantic.",
@@ -705,7 +722,7 @@ export const skipCircleBlock = (whole, { player = "", date = "", from = date, to
     ...(normalizeCircle(circle).people.some((p) => p.group === "secret") ? [`Secret agents: nobody in the world knows they work for ${who}. Their work shows in this period's events only as its results (a leak, a sudden change of heart, an accident, a vote that turns), never credited to him or named as his, unless an event of this period exposes one: then write it, with status: exposed.`] : []),
     ...(normalizeCircle(circle).people.some((p) => p.group === "people") ? [`The people in ${who}'s life carry on with their own lives this period; one who meets him or hears of what he did may think better or worse of him. When an event changes how one of them gets on with him, write: circle update | name: <name> | standing: <hostile, cold, neutral, warm or close> | feels: <why, a few words> | deed: <what happened between them>, and where it is their first meeting, met: <where and how, and the day>. Where an event changes what one of them is to him, add stage: <met, known, talking, dating, friend, or ex where it plainly ended>; never girlfriend or wife, which only ${who} decides. One with a relationship of their own is with that person until an event changes it: then write circle update | name: <name> | partner: <who, and how it stands; none when it ends>.`] : []),
     "When an event has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line, their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, exposed, retired or dead> | deed: <what they did, a few words> | orders: done (only when their orders were carried out or failed for good). Give only the fields that changed.",
-    `When one has ${who} appoint, recruit, summon or create someone by name to serve him, befriend someone, make a secret deal with someone to work for him, or meet someone who will plainly matter in his life (a new boss, a teacher, a neighbour, a rival), add them: circle add | name: <name> | group: <circle, friend, secret or people> | title: <title> | role: <role> | species: <species, if not human> | deal: <for a secret agent, the deal> | where: <where they are, or for people where he knows them from> | standing: <for people, how they get on with him> | origin: <the country their family is from>. Only people the events name, and never someone already listed. Never remove anyone.`,
+    `When one has ${who} appoint, recruit, summon or create someone by name to serve him, befriend someone, make a secret deal with someone to work for him, or meet someone who will plainly matter in his life (a new boss, a teacher, a neighbour, a rival), add them: circle add | name: <name> | group: <circle, friend, secret or people> | title: <title> | role: <role> | species: <species, if not human> | deal: <for a secret agent, the deal> | where: <where they are, or for people where he knows them from> | standing: <for people, how they get on with him> | origin: <the country their family is from> | age: <their true age in years, whatever it is; left out where it isn't clear>. Only people the events name, and never someone already listed. Never remove anyone.`,
   ].join("\n");
 };
 

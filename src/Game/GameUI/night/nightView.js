@@ -16,7 +16,7 @@ const whole = (value) => Math.round(Number(value) || 0);
 export const STEPS = Object.freeze([["mood", "Setting the mood"], ["close", "Getting close"], ["together", "Together"], ["peak", "The peak"], ["after", "Afterwards"]]);
 export const CLOSENESS = Object.freeze(HOW_CLOSE.map((key) => [key, CLOSENESS_LABEL[key]]));
 export const PACES = Object.freeze(NIGHT_PACES.map((key) => [key, PACE_LABEL[key]]));
-export const FAVOURS = Object.freeze({ him: "favours him", her: "favours her", both: "favours both" });
+export const FAVOURS = Object.freeze({ him: "favours you", her: "favours her", both: "favours both" });
 export const paceAt = (pace) => Math.max(0, NIGHT_PACES.indexOf(pace));
 export const pastHer = (closeness, comfort) => (CLOSENESS_AT[closeness] || 0) > (Number(comfort?.at) || 0);
 // Which of the right-hand side's choices fit: the first moves, together, the edge (he is at the top, and lets go or doesn't), or after a finish of his. The
@@ -29,8 +29,12 @@ export const partOf = (night, asked = []) => {
   return ["mood", "close"].includes(night.step) && !asked.some((move) => moveAlone(move) === BED_MOVE) ? night.step : "together";
 };
 
+// The game's own lines on her side of a beat (sceneDrive.js, which the AI has too, as "he") as he reads them: "you".
+const HE_IS_YOU = [[/\bhe does\b/g, "you do"], [/\bhe leaves\b/g, "you leave"], [/\bhe's\b/g, "you've"], [/\bhe\b/g, "you"], [/\bhim\b/g, "you"], [/\bhis\b/g, "your"]];
+export const asYou = (line) => HE_IS_YOU.reduce((said, [he, you]) => said.replace(he, you), String(line || ""));
+
 // Every reason the last beat moved each bar, hers first, and what in it was a moment worth keeping.
-export const whySaid = (last) => [["Her", last?.why?.her], ["Him", last?.why?.him]].filter(([, why]) => list(why).length).map(([who, why]) => `${who}: ${why.join(", ")}.`);
+export const whySaid = (last) => [["Her", last?.why?.her], ["You", last?.why?.him]].filter(([, why]) => list(why).length).map(([who, why]) => `${who}: ${why.join(", ")}.`);
 export const notesOf = (night) => {
   const moments = list(night.last.moments), close = CLOSENESS_LABEL[night.spot.closeness];
   return [moments.includes("spot") ? `★ ${[night.spot.position, close].filter(Boolean).join(", ")}: her sweet spot. She'll remember it.` : "", moments.includes("lasted") ? "The first time you've lasted like that with her. She'll remember it." : ""].filter(Boolean);
@@ -53,7 +57,7 @@ export const wholeNight = (night, names = []) => {
 };
 
 // "25%, pregnancy risk 17%", or why there is none.
-const NO_RISK = Object.freeze({ condom: "he's wearing a condom, so nothing is added", pill: "she's on the pill, so there's no risk", never: "new pregnancies are set to Never", carrying: "she's already expecting", days: "it isn't one of her days, so there's no risk" });
+const NO_RISK = Object.freeze({ condom: "you're wearing a condom, so nothing is added", pill: "she's on the pill, so there's no risk", never: "new pregnancies are set to Never", carrying: "she's already expecting", days: "it isn't one of her days, so there's no risk" });
 export const fillSaid = (fill) => {
   const at = whole(fill?.at), why = NO_RISK[fill?.why] || "";
   return !at ? "Empty" : `${at}%, ${why || `pregnancy risk ${whole(fill?.risk)}%`}`;
@@ -67,7 +71,7 @@ const profileIn = (household, name) => list(household?.profiles).find((one) => f
 // (sceneNight.js nightEnds, null where nothing passed between them), and his world before and after it was saved.
 export const nightChanged = (night, ends, { before = null, after = null, inches = 0 } = {}) => {
   if (!ends) return [["Tonight", "Nothing happened between them"]];
-  const n = wholeNight(night), several = n.women.length > 1, rows = [["He finished", n.him.finishes ? times(n.him.finishes) : "Not tonight"]];
+  const n = wholeNight(night), several = n.women.length > 1, rows = [["You finished", n.him.finishes ? times(n.him.finishes) : "Not tonight"]];
   for (const woman of n.women) {
     const who = woman.name.split(" ")[0], end = ends.women[woman.name], of = (alone, among) => (several ? among : alone); if (!end) continue;
     rows.push([of("She finished", `${who} finished`), end.finishes ? times(end.finishes) : "Not tonight"], [of("Her fill bar", `${who}'s fill bar`), end.fill ? `${end.fill}%` : "Empty"], [of("Pregnancy risk", `${who}, pregnancy risk`), `${end.risk}%`]);
@@ -83,7 +87,7 @@ export const nightChanged = (night, ends, { before = null, after = null, inches 
     if (takesOf(now) !== takesOf(was)) rows.push([of("She can take", `${who} can take`), inchesOf(now, inches) ? `${inchesOf(now, inches)} of your ${inches} inches` : `${takesOf(was)}% to ${takesOf(now)}%`]);
   }
   if (n.creamer.on) rows.push(["The Creamer", n.creamer.stage || "None"]);
-  rows.push(["His load", n.load.empty ? "Empty" : `${whole(n.load.at)}%`]);
+  rows.push(["Your load", n.load.empty ? "Empty" : `${whole(n.load.at)}%`]);
   if (ends.him.emptied && ends.him.most > (n.load.most || 100)) rows.push(["", `You emptied it, so you hold more from now on: ${ends.him.most}% of what you began with.`]);
   if (after) { const was = stageOf(before?.household), now = stageOf(after.household); if (now.count !== was.count || now.tier !== was.tier) rows.push(["Stage", `${now.tier || "No stage yet"}, ${now.count}${now.next ? ` of ${now.next.from}` : ""}`]); }
   return rows;
