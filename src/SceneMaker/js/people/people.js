@@ -50,7 +50,7 @@ const slotRules = (slot, f, pos, sleeveless, skirt) => {
 // Lets the page draw and answer before going on. Nothing without a page, or with one nobody looks at (a browser holds its clocks back there).
 const breath = () => (globalThis.document && !document.hidden ? new Promise((done) => setTimeout(done, 0)) : null);
 
-const PLAITED = /hair-(braid|sidebraids)$/;   // (one plait, or two)
+const PLAITED = /hair-(braid|sidebraids)$/, WOVEN = /braids?$/;   // (one plait, or two; and any plaits)
 class Person {
   constructor(lib, who, data) {
     this.lib = lib; this.who = who; this.version = 0; this.press = createPress(); this.figure = new Figure(data);
@@ -412,7 +412,7 @@ class Person {
   }
   #toLay(h, on, hair, rests, top) {
     const f = this.figure, d = f.data, names = f.meta.bones, as = names.map((n, i) => (/^(upper|lower)arm|^wrist|^finger/.test(n) ? names.indexOf(`shoulder01.${n.slice(-1)}`) : i));
-    return { hair, rests, on: h.data.meta.close ? [] : [{ pos: f.pos, nor: f.nor }, ...on.map((w) => ({ pos: without(w.pos, w.data.lip), nor: w.nor }))], /* (a close cut lies on the skin already: a shirt's collar behind it pushed it out into the air) */ top, skins: [{ pos: f.pos, I: d.si, W: d.sw }, ...on.filter((w) => w.sk).map((w) => ({ pos: w.pos, I: w.sk.I, W: w.sk.W }))], ...this.#napeOf(h, hair), as, tris: h.data.I, tan: h.data.tan, nor: h.data.nor, head: names.indexOf("head"), plaited: PLAITED.test(h.key) };
+    return { hair, rests, on: h.data.meta.close ? [] : [{ pos: f.pos, nor: f.nor }, ...on.map((w) => ({ pos: without(w.pos, w.data.lip), nor: w.nor }))], /* (a close cut lies on the skin already: a shirt's collar behind it pushed it out into the air) */ top, skins: [{ pos: f.pos, I: d.si, W: d.sw }, ...on.filter((w) => w.sk).map((w) => ({ pos: w.pos, I: w.sk.I, W: w.sk.W }))], ...this.#napeOf(h, hair), as, tris: h.data.I, ...(WOVEN.test(h.key) ? {} : { tan: h.data.tan, nor: h.data.nor }), head: names.indexOf("head"), plaited: PLAITED.test(h.key) };
   }
   /** The bones hair goes with before it is laid: its own, and at the nape of a close cut those of the skin it lies on, the whole head's where one is on. */
   #napeOf(h, hair) {

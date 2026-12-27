@@ -2,10 +2,10 @@
 // copied as it is at that moment; where there is none (the tests, an old browser) or it breaks, the page does it itself, as it always did. Either way the same work and the same numbers.
 import { draping, following, standing, turned } from "./drape.js";
 
-/** What there is to do, in small steps. `hair` and `rests` are filled in; gives back the hair's new bones, and which way it runs and faces (`tan`, `nor`) where those are given. `on`: what it can lie on, [{ pos, nor }], or nothing (a close cut stays where it is, with its own bones); `skins`: whose bones it goes with, [{ pos, I, W }].
+/** What there is to do, in small steps. `hair` and `rests` are filled in; gives back the hair's new bones, and which way it runs and faces (`tan`, `nor`) where those are given: only then are its locks rounded over the shoulder (plaits are not: they stay as they are plaited). `on`: what it can lie on, [{ pos, nor }], or nothing (a close cut stays where it is, with its own bones); `skins`: whose bones it goes with, [{ pos, I, W }].
  *  (Over a hood or a roll neck it goes with that from halfway up what is laid there: with her head turned, the hair on the far side went through it.) */
 export function* laying({ hair, rests, on, top, skins, I, W, as, tris, head, plaited, tan, nor }) {
-  if (!on.length) return tan ? { I, W, tan, nor } : { I, W }; const hung = hair.slice(), up = standing(on, top); yield* draping(hair, up.on, top, rests, up.high, tris);
+  if (!on.length) return { I, W }; const hung = hair.slice(), up = standing(on, top); yield* draping(hair, up.on, top, rests, up.high, tan ? tris : null);
   const bones = yield* following(hair, (top + up.high) / 2, skins, I, W, as, tris, head, plaited); yield; return tan ? Object.assign(bones, turned(tris, hung, hair, tan, nor)) : bones;
 }
 
