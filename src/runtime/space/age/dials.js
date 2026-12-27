@@ -316,4 +316,5 @@ export const AWAY = Object.freeze({
 // The factions: seen and switched on by HazePURPLEx, 2026-12-27.
 export const TOLD = Object.freeze({
   factions: true, // the factions: up to 440 characters more in the line of facts, and up to 480 and one order more in the galaxy Advisor's chat
+  together: false, // that whoever he texts or calls is up there with him: 28 characters more, and only then (together.js)
 });
