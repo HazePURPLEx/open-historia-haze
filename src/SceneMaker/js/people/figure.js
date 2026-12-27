@@ -204,11 +204,11 @@ export class Tie {
     for (let k = 0; k < on.at.length; k++) for (let e = 0; e < 3; e++) { let v = 0; for (let j = on.start[k]; j < on.start[k + 1]; j++) { const q = on.to[j] * 3 + e; v += (to[q] - from[q]) * on.w[j]; } to[on.at[k] * 3 + e] = from[on.at[k] * 3 + e] + v; }
   }
   /** Cloth that hangs goes on down from where the body has grown under it, and not in again beneath a belly: whatever it is further out at one height, all the way round, it is
-      nearly that a little lower down (`slope`: how much less for each metre, in front and behind). For somebody of the usual shape nothing moves. `high`: from where it hangs. */
-  static hang(from, to, mid, high, slope = [.08, .4]) {
+      nearly that a little lower down (`slope`: how much less for each metre, in front and behind). For somebody of the usual shape nothing moves. `high`: from where it hangs. `skip`: 1 for the points it doesn't count (sleeves). */
+  static hang(from, to, mid, high, slope = [.08, .4], skip = null) {
     const A = 48, H = .015, n = from.length / 3; let low = 9, most = 0; for (let i = 0; i < n * 3; i++) most = Math.max(most, Math.abs(to[i] - from[i])); if (most < 1e-4) return; for (let i = 1; i < n * 3; i += 3) low = Math.min(low, from[i]);
     const ROWS = Math.ceil((high - low) / H) + 2; if (ROWS < 4) return; const G = new Float32Array(ROWS * A), W = new Float32Array(ROWS * A), Q = new Float32Array(ROWS * A); const at = (o) => { const x = from[o], z = from[o + 2] - mid, r = Math.hypot(x, z) || 1; return [(Math.atan2(x, z) / (2 * Math.PI) + 1) % 1 * A, (high - from[o + 1]) / H, x / r, z / r]; };
-    for (let o = 0; o < n * 3; o += 3) { if (from[o + 1] > high + H) continue; const [a, b, sx, sz] = at(o), d = (to[o] - from[o]) * sx + (to[o + 2] - from[o + 2]) * sz, r = Math.max(0, Math.min(ROWS - 1, Math.round(b))) * A + Math.round(a) % A; G[r] += d; Q[r] += Math.hypot(from[o], from[o + 2] - mid); W[r]++; }
+    for (let o = 0; o < n * 3; o += 3) { if (from[o + 1] > high + H || skip?.[o / 3]) continue; const [a, b, sx, sz] = at(o), d = (to[o] - from[o]) * sx + (to[o + 2] - from[o + 2]) * sz, r = Math.max(0, Math.min(ROWS - 1, Math.round(b))) * A + Math.round(a) % A; G[r] += d; Q[r] += Math.hypot(from[o], from[o + 2] - mid); W[r]++; }
     // (a place with no thread of its own is like those beside it)
     const filled = (G) => { for (let i = 0; i < ROWS * A; i++) G[i] = W[i] ? G[i] / W[i] : NaN; for (let k = 0; k < 24 && G.some(Number.isNaN); k++) { const was = G.slice(); for (let r = 0; r < ROWS; r++) for (let a = 0; a < A; a++) if (Number.isNaN(was[r * A + a])) { let v = 0, c = 0; for (const j of [r * A + (a + 1) % A, r * A + (a + A - 1) % A, r ? (r - 1) * A + a : -1, r < ROWS - 1 ? (r + 1) * A + a : -1]) if (j >= 0 && !Number.isNaN(was[j])) { v += was[j]; c++; } if (c) G[r * A + a] = v / c; } } return G.map((v) => v || 0); };
     const evened = (G, times) => { for (let k = 0; k < times; k++) { const m = G.slice(); for (let r = 0; r < ROWS; r++) for (let a = 0; a < A; a++) G[r * A + a] = (m[r * A + a] * 2 + m[r * A + (a + 1) % A] + m[r * A + (a + A - 1) % A] + m[Math.max(0, r - 1) * A + a] + m[Math.min(ROWS - 1, r + 1) * A + a]) / 6; } return G; };
@@ -220,7 +220,7 @@ export class Tie {
     const go = evened(was.map((v, i) => v + more[i]), 4);
     // where it hangs free it lies even, whatever the skin under it does
     for (let o = 0; o < n * 3; o += 3) {
-      if (from[o + 1] > high) continue; const [a, b, sx, sz] = at(o), r = Math.min(ROWS - 2, Math.floor(b)), v = b - r, q = Math.floor(a) % A, u = a - Math.floor(a), read = (G) => (G[r * A + q] * (1 - u) + G[r * A + (q + 1) % A] * u) * (1 - v) + (G[(r + 1) * A + q] * (1 - u) + G[(r + 1) * A + (q + 1) % A] * u) * v;
+      if (from[o + 1] > high || skip?.[o / 3]) continue; const [a, b, sx, sz] = at(o), r = Math.min(ROWS - 2, Math.floor(b)), v = b - r, q = Math.floor(a) % A, u = a - Math.floor(a), read = (G) => (G[r * A + q] * (1 - u) + G[r * A + (q + 1) % A] * u) * (1 - v) + (G[(r + 1) * A + q] * (1 - u) + G[(r + 1) * A + (q + 1) % A] * u) * v;
       const free = Math.min(1, read(more) / .008), d = (to[o] - from[o]) * sx + (to[o + 2] - from[o + 2]) * sz, g = Math.max(-.003, read(go) - d) * free; to[o] += sx * g; to[o + 2] += sz * g;
     }
   }

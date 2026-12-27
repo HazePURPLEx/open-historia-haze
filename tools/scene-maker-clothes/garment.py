@@ -7,11 +7,19 @@ from PIL import Image
 from rays import Rays
 UNDER={'her':['bra','croptop'],'him':['trunks','boxers']}
 
+def pieces(f):
+    """which piece every triangle belongs to, where nothing joins them"""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    u,i=np.unique(f,return_inverse=True); i=i.reshape(-1,3); a=np.concatenate([i[:,0],i[:,1]]); b=np.concatenate([i[:,1],i[:,2]]); return connected_components(coo_matrix((np.ones(len(a)),(a,b)),shape=(len(u),)*2),False)[1][i[:,0]]
 def cut_charts(V,F_,lab,up,more=()):
     """lab: which pattern piece each triangle is. Gives drawn corners: src point, uv (metres, packed), triangles"""
     src=[];uv=[];tri=[];off=0;ch=[]
+    whole=[]   # (the two fronts of an open jacket hang on to nothing of each other: each is a piece of its own, or they would be painted one over the other)
     for k in np.unique(lab):
-        f=F_[lab==k]; u,i=np.unique(f,return_inverse=True); i=i.reshape(-1,3); q=flatten(V[u],i); 
+        f=F_[lab==k]; w=pieces(f); n=np.bincount(w); whole+=[(k,f[w==j]) for j in range(len(n))] if len(n)==2 and n.min()>.3*n.sum() else [(k,f)]
+    for k,f in whole:
+        u,i=np.unique(f,return_inverse=True); i=i.reshape(-1,3); q=flatten(V[u],i); 
         # keep the picture the right way round
         a=q[i[:,1]]-q[i[:,0]]; b=q[i[:,2]]-q[i[:,0]]
         if (a[:,0]*b[:,1]-a[:,1]*b[:,0]).sum()<0: q[:,0]*=-1

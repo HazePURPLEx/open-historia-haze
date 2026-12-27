@@ -260,7 +260,11 @@ def slip(who):
     return gown(who,'slip',lambda s:s.waisty+.004,lambda d:.02+.20*sm(.20,.6,d),lambda s:s.leg['L'][1][1]-.10*h,None,None,sew=sew,pleats=9,deep=.011,start=.25,above=lambda s,V:folds(s,V,.0018,.0,.0024,.0022,seed=7),seed=7,hip=.0065,ease=.0055,drape=let_swing(who,.10,stiff=.40,noise=.004,seed=7,wide=90),fabric='satin',cuts=[lambda s,P:strapped(s,.064,.030)(P)],target=9500,parts=lambda s,X,F_:straps(s,X,F_,behind=.0085),pinedge=lambda s,V:strapped(s,.064,.030)(V)<.012,meta=dict(rough=.56),detail=.25,bare=no_straps(s))
 def belt_round(s,X,F_,y,wide,part=0,thick=.0036,buckle=True):
     """a belt at the height y"""
-    C=Cloth(X,F_); P=[]; r=Rays((X,F_)); c=np.array([0,y,s.zmid(np.array([y]))[0]]); th=np.linspace(0,2*np.pi,73); D=np.stack([np.sin(th),0*th,np.cos(th)],1); t,d,_,_=r.run(c-0*D,D); d=np.where(t>=0,d,np.nan); d=np.where(np.isfinite(d),d,np.nanmedian(d)); d=np.minimum(d,ndi.median_filter(d,9,mode='wrap')+.004); d[:-1]=ndi.gaussian_filter1d(d[:-1],1.5,mode='wrap'); d[-1]=d[0]; P=c+D*d[:,None]; N_=D; o=strip(P,N_,wide,thick,part=part); f=np.cross(o['V'][o['F'][:,1]]-o['V'][o['F'][:,0]],o['V'][o['F'][:,2]]-o['V'][o['F'][:,0]])
+    r=Rays((X,F_)); th=np.linspace(0,2*np.pi,73); D=np.stack([np.sin(th),0*th,np.cos(th)],1)
+    def out(y):   # how far out the cloth is, all the way round at this height
+        t,d,_,_=r.run(np.array([0,y,z0])-0*D,D); d=np.where(t>=0,d,np.nan); d=np.where(np.isfinite(d),d,np.nanmedian(d)); d=np.minimum(d,ndi.median_filter(d,9,mode='wrap')+.004); d[:-1]=ndi.gaussian_filter1d(d[:-1],1.5,mode='wrap'); d[-1]=d[0]; return d
+    # it leans as the cloth under it does, from its one edge to the other: an upright hoop stands off above a waist
+    z0=s.zmid(np.array([y]))[0]; lo,mid,hi=out(y-wide*.42),out(y),out(y+wide*.42); lean=(hi-lo)/(wide*.84); d=np.maximum(mid,(lo+hi)/2); P=np.array([0,y,z0])+D*d[:,None]; N_=D-lean[:,None]*np.array([0,1.,0]); N_/=np.linalg.norm(N_,axis=1,keepdims=True); o=strip(P,N_,wide,thick,part=part); f=np.cross(o['V'][o['F'][:,1]]-o['V'][o['F'][:,0]],o['V'][o['F'][:,2]]-o['V'][o['F'][:,0]])
     if (f*np.tile(N_,(4,1))[o['F'][:,0]]).sum()<0: o['F']=o['F'][:,::-1]
     o['stiff']=False; L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; o['flat']=np.concatenate([np.c_[L,np.full(len(L),k*wide)] for k in(0,.05,.95,1)]); return [o]
 def jumpsuit(who):
