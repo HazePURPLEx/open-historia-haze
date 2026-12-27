@@ -115,7 +115,7 @@ const AskForm = ({ voice, kind, records, date, label, placeholder = "", button =
     const keep = kind === "training" && formsOf(records.forms, name).some((one) => one.kind === "training" && one.status === "agreed");
     if (keep || await records.change((forms) => withForm(forms, entry))) { askAdvisor(WORDS[kind](name, said)); if (!options) setWhat(""); }
   };
-  if (!records.women.length) return <div style={soft}>Nobody to ask yet. Anyone you meet whose age is on her card can be picked here.</div>;
+  if (!records.women.length) return <div style={soft}>Nobody to ask yet. Anyone you meet whose page says Adult or Ageless can be picked here.</div>;
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (ready) void ask(); }} style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.55rem" }} aria-label={label}>
       <Who women={records.women} value={name} onChange={setName} />

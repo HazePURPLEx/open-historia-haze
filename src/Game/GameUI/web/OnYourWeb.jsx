@@ -1,4 +1,4 @@
-/*! Open Historia — "Put her on the web", on anybody's page © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/*! Open Historia — "Put them on your web", on anybody's page © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React from "react";
 import { classOf, webGate, womanOf } from "../../../runtime/theWeb.js";
 import { placeSaid } from "../../../runtime/webShape.js";
@@ -17,6 +17,6 @@ export function OnYourWeb({ name }) {
   const kind = her && classOf(world, her.class)?.name, place = her && placeSaid(her.place);
   return <section className="ohc-card" aria-label="Your web" style={{ order: 5 }}><small>Your web</small>
     {her ? <><div className="pol-line"><span>{STEP_SAID[her.step]}</span><b data-no-translate>{[kind, place].filter(Boolean).join(", ")}</b></div><button type="button" className="oh-win-quiet" onClick={() => goTo(WEB_SPOT)}>See your web</button></>
-      : <><form className="oh-web-put" onSubmit={(event) => { event.preventDefault(); put(name); }}>{asks && <AskAge name={asked.known} age={age} onAge={setAge} />}<button type="submit" className="oh-win-quiet" disabled={busy || (asks && !age)}>Put her on the web</button></form>{error && <p role="alert" className="oh-web-no">{error}</p>}</>}
+      : <><form className="oh-web-put" onSubmit={(event) => { event.preventDefault(); put(name); }}>{asks && <AskAge name={asked.known} age={age} onAge={setAge} />}<button type="submit" className="oh-win-quiet" disabled={busy || (asks && !age)}>Put them on your web</button></form>{error && <p role="alert" className="oh-web-no">{error}</p>}</>}
   </section>;
 }
