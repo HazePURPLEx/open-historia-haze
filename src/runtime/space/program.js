@@ -24,7 +24,7 @@ import { holdingNow, holdingOf, monthOfAge, walletOf } from "./age/money.js";
 import { partsOf } from "./age/parts.js";
 import { ageOf } from "./age/record.js";
 import { GOODS } from "./age/spots.js";
-import { settleAge } from "./age/settle.js";
+import { ageDays } from "./age/settle.js";
 import { withSameMap } from "../polityIdentity.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -278,12 +278,19 @@ const pennies = (value) => Math.round(value * 100) / 100;
 // { world, happened, ofAge, money: { in, out }, unpaid }: `ofAge` what happened of the space age. The same whether the days are gone through at once or a few at a time,
 // for whoever has too little as well: it takes what he holds, down to nothing and never further, and `unpaid` is what there was nothing left for. Nothing of his stops for
 // it but research, which goes on for the days that are paid (age/settle.js).
-export const settleSpace = (world, player, from, to, options) => withSameMap(() => settledSpace(world, player, from, to, options));
-const settledSpace = (world, player, from, to, { round = 0 } = {}) => {
+export const settleSpace = (world, player, from, to, options) => withSameMap(() => { const days = spaceDays(world, player, from, to, options); let at = days.next(); while (!at.done) at = days.next(); return at.value; });
+// The same, a stretch of days at a time (age/stopped.js). `until(day, world)`: true on a day that it is to end with.
+export const spaceDays = function* (world, player, from, to, { round = 0, until = null } = {}) {
+  // (While the Earth stands still, and as it catches up, what has been worked out up here is never worked out again.)
+  const { stopped } = ageOf(world), { on: done } = normalizeSpace(world?.hisSpace);
+  if (stopped && done > from) from = done;
   if (!hasSpace(world) || !isGameDate(from) || !isGameDate(to) || !(diffGameDays(from, to) > 0)) return { world, happened: [], ofAge: [], money: { in: 0, out: 0 }, unpaid: 0 };
   const rows = happened(world, from, to), finds = rows.reduce((sum, row) => sum + worthOf(row), 0), days = diffGameDays(from, to), start = famous(world, from, to), wallet = walletOf(start, player), held = wallet.has;
   const found = rows.reduce((all, row) => { const worth = worthOf(row); return worth ? { ...all, [row.date]: (all[row.date] || 0) + worth * 100 } : all; }, {});
-  const age = settleAge(start, player, from, to, null, wallet, (now, day) => { const near = nearDay(now, day); return found[day] ? { ...near, in: near.in + found[day] } : near; });
+  let last = "", age = null;
+  const walk = ageDays(start, player, from, to, until && ((day, now) => { if (!last && until(day, now)) last = day; }), wallet, (now, day) => { const near = nearDay(now, day); return found[day] ? { ...near, in: near.in + found[day] } : near; });
+  // (What it comes to is worked out for the days it was asked for: one that is to end sooner is asked for again, to that day.)
+  while (!age) { const at = walk.next(); if (at.done) age = at.value; else if (last && last < to) return { stopsOn: last }; else yield at.value; }
   // (In his ledger it is a line each for the whole of the skip: so his fortune is put back to what it was, and moved by those.)
   let next = holdingNow(age.world, player, held);
   const income = pennies(wallet.in / 100 - finds), out = pennies(wallet.out / 100);

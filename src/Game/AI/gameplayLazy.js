@@ -86,6 +86,12 @@ export const generateScenarioPrehistory = async (...args) => (await gameplay()).
 
 // --- Rollback ---------------------------------------------------------------
 export const rollBackToSnapshot = hostOnly(async (...args) => (await gameplay()).rollBackToSnapshot(...args));
+// The Earth stopped while he works in space (spaceSkip.js, runtime/space/age/stopped.js), and one press back to the day he left.
+const spaceSkips = () => import("./spaceSkip.js");
+export const stopTheEarth = hostOnly(async (...args) => (await spaceSkips()).stopTheEarth(...args));
+export const skipInSpace = hostOnly(async (...args) => (await spaceSkips()).skipInSpace(...args));
+export const startTheEarth = hostOnly(async (...args) => (await spaceSkips()).startTheEarth(...args));
+export const backToTheDayYouLeft = hostOnly(async (...args) => (await spaceSkips()).backToTheDayYouLeft(...args));
 // Intervene: stop the last turn after the events revealed so far (intervene.js).
 export const canInterveneInLastTurn = async (...args) => (await gameplay()).canInterveneInLastTurn(...args);
 export const interveneAfterEvent = hostOnly(async (...args) => (await gameplay()).interveneAfterEvent(...args));

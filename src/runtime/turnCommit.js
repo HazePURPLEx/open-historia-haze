@@ -82,14 +82,23 @@ const roundOf = (value) => {
   return Number.isFinite(round) ? round : null;
 };
 
+// The day he stopped the Earth to work in space (gameplay.js captureTheDayHeLeft) is
+// kept beside them, marked `left`: it is no turn, and never one of these.
 export const restorePointsFor = (snapshots, { round } = {}) => {
-  const list = Array.isArray(snapshots) ? snapshots : [];
+  const list = (Array.isArray(snapshots) ? snapshots : []).filter((snapshot) => snapshot?.left !== true);
   const current = roundOf(round);
   if (current === null) return list;
   return list.filter((snapshot) => {
     const at = roundOf(snapshot?.round);
     return at === null || at < current;
   });
+};
+
+// That one, while the game is at or past its round: undone further back than the
+// day he left, the days he left on never came. Works on the index entries too.
+export const theDayHeLeft = (snapshots, { round } = {}) => {
+  const current = roundOf(round);
+  return (Array.isArray(snapshots) ? snapshots : []).find((snapshot) => snapshot?.left === true && (current === null || roundOf(snapshot.round) <= current)) ?? null;
 };
 
 export const NO_RESTORE_POINT_NOTE = "The last turn has no restore point.";

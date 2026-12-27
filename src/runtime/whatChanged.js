@@ -7,6 +7,7 @@
 // the turn did and not what he has done since; undoing the turn takes it back with the rest.
 //
 //   whatChanged  { from, to, round, parts: [{ system, lines }], was: { <country>: { growth, … } }, end: [a country's sums] }
+//   away: { since, to, parts: [{ title, lines }] } where he came home from space in it (space/age/homecoming.js awayPage)
 //
 // `was`: a country's numbers as the last skip left them, for the changes its page shows. `end`: how this one leaves them, for the
 // next to be compared with: what he does in a chat between two skips moves them there and then, and no card told him of a Prime
@@ -21,6 +22,7 @@ import { politicsChanged } from "./politicsTold.js";
 import { regionsChanged } from "./regions/view.js";
 import { netChanged } from "./net/told.js";
 import { peopleChanged } from "./wants.js";
+import { AWAY } from "./space/age/dials.js";
 import { spaceChanged } from "./space/age/whatHappened.js";
 import { warsChanged } from "./warsTold.js";
 
@@ -45,15 +47,17 @@ const tenths = (values) => Object.fromEntries(PART_KEYS.map((part) => [part, Mat
 const endOf = (world) => normalizeSums(world?.countrySums).map(({ real: _real, ...entry }) => ({ ...entry, now: tenths(entry.now), log: entry.log.filter((row) => row.date === entry.on) }));
 // The world the last skip left, as far as countries go. One counted for the first time since, in a chat, stood at its start.
 const lastLeft = (before, from) => {
-  const last = before?.whatChanged, kept = last?.to === from ? last : null;
+  // (Days of space only leave the countries as they were: `earth`, the day the last skip that touched them ended.)
+  const last = before?.whatChanged, kept = (last?.earth || last?.to) === from ? last : null;
   if (Array.isArray(kept?.end)) return { ...before, countrySums: kept.end };
   const begun = (entry) => !kept?.was?.[entry?.country] && Boolean(entry?.led || entry?.healed);
   return { ...before, countrySums: list(before?.countrySums).filter((entry) => !begun(entry)) };
 };
 
-export const withWhatChanged = (before, after, { from = "", to = "", round = 0, player = "" } = {}) => {
+export const withWhatChanged = (before, after, { from = "", to = "", round = 0, player = "", away = null } = {}) => {
   const left = lastLeft(before, from);
-  const parts = SYSTEMS.map(({ system, lines }) => ({ system, lines: [...new Set(list(lines(system === "country" ? left : before, after, { from, to, player })).map(clean).filter(Boolean))].slice(0, LINES_MOST) })).filter((part) => part.lines.length);
+  // (Home from space, the page of those years says who won and who leads.)
+  const parts = SYSTEMS.filter(({ system }) => !away || system !== "politics").map(({ system, lines }) => ({ system, lines: [...new Set(list(lines(system === "country" ? left : before, after, { from, to, player })).map(clean).filter(Boolean))].slice(0, LINES_MOST) })).filter((part) => part.lines.length);
   // (A country first counted in this skip was at its start before it, as countryChanged reads it.)
   const had = normalizeSums(left.countrySums), first = normalizeSums(after?.countrySums).filter(({ country }) => !had.some((entry) => entry.country === country));
   // (Somebody new leads it: the leader's own is counted from where theirs began.)
@@ -61,12 +65,20 @@ export const withWhatChanged = (before, after, { from = "", to = "", round = 0, 
   const was = Object.fromEntries([...had.map((entry) => [entry.country, entry.now]), ...first.map((entry) => [entry.country, entry.start])]
     .map(([country, now]) => [country, tenths({ ...now, ...ledNow(country) })]));
   const end = endOf(after);
-  if (!parts.length && !Object.keys(was).length) {
+  if (!parts.length && !Object.keys(was).length && !away) {
     const { whatChanged: _old, ...rest } = after;
     return _old === undefined ? after : rest;
   }
-  return { ...after, whatChanged: { from, to, round, parts, was, ...(end.length ? { end } : {}) } };
+  return { ...after, whatChanged: { from, to, round, parts, was, ...(end.length ? { end } : {}), ...(away ? { away } : {}) } };
+};
+// After a skip of space only (space/age/stopped.js): what happened up there, and whoever was born to somebody who is with him. The countries' own stay as
+// the last skip on Earth left them, whose day `earth` is.
+const bornSaid = ({ mother, children }) => `${mother} had ${children.length > 1 ? (children.length === 2 ? "twins" : `${children.length} children`) : { female: "a daughter", male: "a son" }[children[0]?.life?.sex] || "a child"}.`;
+export const withSpaceChanged = (before, after, { from = "", to = "", round = 0, births = [] } = {}) => {
+  const last = before?.whatChanged, parts = [["family", births.map((birth) => `${bornSaid(birth).slice(0, -1)} on ${birth.born}.`)], ["space", spaceChanged(before, after, { from, to })]]
+    .map(([system, lines]) => ({ system, lines: [...new Set(lines.map(clean).filter(Boolean))].slice(0, AWAY.lines) })).filter((part) => part.lines.length);
+  return { ...after, whatChanged: { from, to, round, parts, was: last?.was || {}, ...(last?.end ? { end: last.end } : {}), earth: last?.earth || last?.to || from } };
 };
 // The page for the turn that ended on `date`: [{ system, title, lines }], empty for one with nothing to say.
 export const whatChangedOn = (world, date) => (world?.whatChanged?.to && world.whatChanged.to === date
-  ? SYSTEMS.flatMap(({ system, title }) => { const part = list(world.whatChanged.parts).find((one) => one?.system === system); return part && list(part.lines).length ? [{ system, title, lines: list(part.lines).map(clean).slice(0, LINES_MOST) }] : []; }) : []);
+  ? SYSTEMS.flatMap(({ system, title }) => { const part = list(world.whatChanged.parts).find((one) => one?.system === system); return part && list(part.lines).length ? [{ system, title, lines: list(part.lines).map(clean).slice(0, world.whatChanged.earth ? AWAY.lines : LINES_MOST) }] : []; }) : []);
