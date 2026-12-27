@@ -37,6 +37,9 @@ A skip is the same to the byte with nothing changed on the page (2 requests, 168
 - Before the start form is sent, a made-up politician's look button asks for the player's date of birth first and a real one's doesn't. After it they are the same.
 - Not looked at: phone width, Firefox, politicians' phone contacts in a new game, a real AI.
 
+## Tests
+The full suite: 16,664 tests, 24 failures. 23 are the known language packs. The last is `i18nCatalog.test.js`, which asks for the 24 strings below and passes once the manager has added them.
+
 ## Notice lines (not in `notes.js`)
 - Every rule the game gives your AI is on the scenario's Rules & AI page now. Change one, delete one, or put it back.
 - The numbers the game keeps to are there too, such as how many things a month wait for your answer.
@@ -47,3 +50,56 @@ A skip is the same to the byte with nothing changed on the page (2 requests, 168
 "Built into the game" · "What the game itself tells your AI. Change or delete any of it for this scenario. Words in { } are filled in by the game." · "Find a rule" · "No rule here has that in it." · "Your words for this rule" · "Your number for this rule" · "Keep" · "Change" · "Delete" · "Put back" · "Deleted here" · "Changed here" · "Always on" · "The same in every scenario" · "How long a passage can be" and the text under it · "Numbers the game keeps to" · the eight texts of `NUMBERS` · the headings in `catalog.js` · `CHECKED_TOO` · `FIXED_RULES` · "That doesn't go in a scene with X." · "There is no X-ray with X in the scene." · "X needs a card that says Adult first." · "X can't be on your web."
 
 "Edit their portrait" and "Edit your portrait" are still in the catalogue and aren't used any more.
+
+What `i18nCatalog.test.js` asks for, exactly:
+
+```
+Numbers the game keeps to
+
+Your number for this rule
+
+Always on
+
+Put back
+
+Deleted here
+
+Changed here
+
+Find a rule
+
+No rule here has that in it.
+
+The same in every scenario
+
+Built into the game
+
+What the game itself tells your AI. Change or delete any of it for this scenario. Words in
+
+are filled in by the game.
+
+What the game itself tells your AI. Change or delete any of it for this scenario. Words in { } are filled in by the game.
+
+How long a passage can be
+
+Each passage you write has its own limit. What the game itself tells your AI is in each section, under "Built into the game".
+
+At most {n} things a month wait for your answer: requests, offers, crises. The rest is told as news.
+
+About {n} people in your life move a step towards what they want in a month.
+
+A bar on your You screen that nothing has built for {n} days loses a point a week, never under where it began.
+
+A leader does what you ask once your say in their country is {n} of 100, or when they owe you one.
+
+The black market takes cash only.
+
+A time skip opens at most {n} new projects for the other countries.
+
+Each of the other countries has at most {n} projects open at once.
+
+A time skip founds at most {n} new government bodies by itself.
+
+Rules built into the game
+
+```

@@ -101,7 +101,7 @@ export const buildCatalog = () => {
   }
   return { headings, rules: [...rules.values()].map(({ id, at, text, fixed }) => (fixed ? [id, at, text, 1] : [id, at, text])) };
 };
-export const catalogText = () => { const { headings, rules } = buildCatalog(); return `// Made by scripts/rules/build.mjs: change the rule where the code says it, and run that.\nexport default {"headings":${JSON.stringify(headings)},\n"rules":[\n${rules.map((rule) => JSON.stringify(rule)).join(",\n")}\n]}\n`; };
+export const catalogText = () => { const { headings, rules } = buildCatalog(); return `// Made by scripts/rules/build.mjs: change the rule where the code says it, and run that.\n// i18n-ignore: what the AI is told, word for word, and shown as it is.\nexport default {"headings":${JSON.stringify(headings)},\n"rules":[\n${rules.map((rule) => JSON.stringify(rule)).join(",\n")}\n]}\n`; };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const text = catalogText(), same = fs.existsSync(CATALOG) && fs.readFileSync(CATALOG, "utf8") === text;
