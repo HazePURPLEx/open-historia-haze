@@ -63,6 +63,14 @@ From here on the owner has the heads he sends go into the test version without a
 
 ![The eight in the game: Dalia, Rowan, Mali, Daria, Vera, Emma, Naomi, Estelle](eight-more.webp)
 
+**Jade (`woman-27-white-2`)**, a tanned woman of 27 with dark brown eyes and a slight smile. Meshy painted two thin dark strokes beside the bridge of her nose: off (`strokes`). A torn fold in her ear shone white: evened (`ears`, 30). Weak: a dark eye line stays; the top took most of her triangles, so only 15,000 are on the head.
+
+**Nora (`woman-28-white-2`)**, a North American woman of 28 with brown eyes, lightly tanned. The crease under her nose stays skin (the fourth number of `nostrils`). Weak: a thin dark eye line, and a soft shade beside her nose.
+
+**Hanna (`woman-26-white-1`)**, a white woman of 26 with blue eyes and a softer, wider face. Weak: with her hair up and the light behind her, a thin light edge down the back of her jaw; her eyes look greyer in a warm room.
+
+![The three in the game: Jade, Nora, Hanna](three-more.webp)
+
 ## What it does
 
 - `look.head` is the key of a head (`sophie`); missing, unknown, or its file not there: our own face, and the choice stays in the look.
