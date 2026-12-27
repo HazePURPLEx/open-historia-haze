@@ -2404,47 +2404,47 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 
 ### B-568 · P2 · A full business was called shrinking
 - **How:** Business, a place at 95% full or over.
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `95e6f61f5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `1a9697e56`**, 27 Dec 20:00. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
 
 ### B-569 · P2 · A growing firm read as a failing one: new locations were counted as running costs
 - **How:** Money, the skip's summary, the firm's page.
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `95e6f61f5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `1a9697e56`**, 27 Dec 20:00. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
 
 ### B-570 · P3 · "You can still change it" of a baby's name, and nothing let him
 - **How:** the child's card.
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `95e6f61f5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `1a9697e56`**, 27 Dec 20:00. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
 
 ### B-571 · P3 · "Lives with you: Nobody yet" above a child with him
 - **How:** People, Home.
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `95e6f61f5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `1a9697e56`**, 27 Dec 20:00. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
 
 ### B-572 · P3 · A baby without a name stood under its mother's name
 - **How:** Family commitments.
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `95e6f61f5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `1a9697e56`**, 27 Dec 20:00. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
 
 ### B-573 · P2 · The Bank app didn't say what The Emperor has in his bank
 - **How:** the phone, while he is an identity.
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `95e6f61f5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `1a9697e56`**, 27 Dec 20:00. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
 
 ### B-574 · P3 · The game menu's date stayed a skip behind
 - **How:** the menu.
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `95e6f61f5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `1a9697e56`**, 27 Dec 20:00. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
 
 ### B-575 · P3 · "Dormant" beside "You are him now"
 - **How:** identities on You.
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `95e6f61f5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `1a9697e56`**, 27 Dec 20:00. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
 
 ### B-576 · P3 · "Marketing 3,604 a week" without its £
 - **How:** a business's page.
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `95e6f61f5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `1a9697e56`**, 27 Dec 20:00. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
 
 ### B-577 · P2 · What an identity paid out was left out of the skip's summary
 - **How:** Your month.
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `95e6f61f5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `1a9697e56`**, 27 Dec 20:00. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
 
 ### B-578 · P3 · A year's money stood as "this month" beside Fortune
 - **How:** You, after a long skip.
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `95e6f61f5`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `1a9697e56`**, 27 Dec 20:00. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
 
 ### B-579 · P2 · "You have nobody free to send" to somebody with 5,000 men in training or away
 - **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `a433b97c1`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-7-war-rostra-shared.md`.
