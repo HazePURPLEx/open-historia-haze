@@ -75,7 +75,8 @@ const withKept = (world, change) => ({ ...world, deals: { ...(world?.deals || {}
 // --- What there is to sell -------------------------------------------------------------------------------
 export const companiesOf = (world) => normalizeCharacter(world?.character).businesses.filter((b) => !b.heldBy && !["closed", "sold"].includes(b.status));
 const companyNamed = (world, name) => companiesOf(world).find((b) => fold(b.name) === fold(name)) || null;
-const hisVentures = (world, leader = "") => { const owners = venturesOwners(world, leader); return normalizeVentures(world?.ventures).ventures.filter((venture) => EARNING_STAGES.includes(venture.stage) && ownerOf(venture, owners) === "him"); };
+// (One of an identity's of his is his to sell too: what it fetches goes into that man's bank.)
+const hisVentures = (world, leader = "") => { const owners = venturesOwners(world, leader); return normalizeVentures(world?.ventures).ventures.filter((venture) => EARNING_STAGES.includes(venture.stage) && ["him", "identity"].includes(ownerOf(venture, owners))); };
 export const ventureForSale = (world, name, leader = "") => hisVentures(world, leader).find((venture) => fold(venture.name) === fold(name)) || null;
 export const floatOf = (world, name) => kept(world).floats.find((one) => fold(one.company) === fold(name)) || null;
 const fame = (world) => Number(personStatValue(world, "Public profile")) || 0;

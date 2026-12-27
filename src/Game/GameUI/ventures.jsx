@@ -26,6 +26,7 @@ import { BasedAt, selectPremises } from "./companyAccount.jsx";
 import { VentureAbroad } from "./ventureAbroad.jsx";
 import { VentureChoices, VentureSentence } from "./ventureStanding.jsx";
 import { VentureRival } from "./ventureNext.jsx";
+import { wornIdentity } from "../../runtime/character.js";
 import { withFirmBought } from "../../runtime/firmsForSale.js";
 import { polityDisplayName } from "../../runtime/polityNames.js";
 import { withOpenIn, withoutOpenIn } from "../../runtime/ventureAbroad.js";
@@ -89,6 +90,8 @@ const Trend = ({ history }) => {
 const OWNER_WORD = { identity: "Held under your identity", joint: "Yours together with them", other: "Theirs" };
 // Its figures: its audience, what it grows by a month on its own as it is, what a month brings at this size and where
 // it goes, its staff, and the last time skip line by line.
+// What its manager did, as it is kept (ventures.js managerSaid), with its one sum of money shown as money.
+const managerMoney = (said, fmt) => said.replace(/\bmarketing (-?[\d,.]+) a week \(/, (kept, sum) => { const amount = Number(sum.replaceAll(",", "")); return Number.isFinite(amount) ? `marketing ${fmt(amount)} a week (` : kept; });
 const VentureFigures = ({ venture: saved, fmt, owners, manager, routines, held, above = [] }) => {
   // As his AIs stand now, not at the last time skip.
   const venture = withAiStaff(saved, routines);
@@ -138,6 +141,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines, held, 
             last.opened ? `new locations −${fmt(last.opened)}` : "",
             last.spent - last.wages - (last.rent || 0) - (last.opened || 0) > 0.5 ? `costs −${fmt(last.spent - last.wages - (last.rent || 0) - (last.opened || 0))}` : "",
           ].filter(Boolean).map((part) => ` · ${part}`).join("")}
+          {last.opened > 0 && Number.isFinite(last.revenue - last.spent) && <div style={{ color: "#f4f1ea" }}>{`Without the new locations it made ${fmt(last.revenue - last.spent + last.opened, { signed: true })}.`}</div>}
         </div>
       )}
       {/* (Not again where the page has it above, under what it needs from him.) */}
@@ -149,7 +153,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines, held, 
       {full && client && <div style={{ ...soft, color: "#86efac" }}>{venture.auto ? `Its people are fully booked: ${manager} hires as it grows.` : `Its people are fully booked. Take on staff, or hand it to ${manager}, to win more clients.`}</div>}
       {(place || client) && priceOver(venture) > 1.05 && <div style={{ ...soft, color: "#fdba74" }}>It charges more than people think it is worth, so it wins fewer and loses more. Better quality lets it charge more.</div>}
       {(place || client) && venture.known !== "cheap" && EARNING_STAGES.includes(venture.stage) && fairPrice(venture) > askedPrice(venture) * 1.15 && <div style={soft}>{`At this quality it could charge up to ${fmt(fairPrice(venture), { pence: fairPrice(venture) < 100 })} without losing anyone (now ${fmt(askedPrice(venture), { pence: askedPrice(venture) < 100 })}).`}</div>}
-      {last?.auto && <div style={{ ...soft, color: "#93c5fd" }} data-no-translate>{last.auto}</div>}
+      {last?.auto && <div style={{ ...soft, color: "#93c5fd" }} data-no-translate>{managerMoney(last.auto, fmt)}</div>}
       {marketingOf(venture) !== "none" && <div style={soft}>{`Marketing: ${MARKETING_LEVELS[marketingOf(venture)].label}${!venture.marketing && venture.auto ? ` (${manager}'s choice)` : ""} · ${fmt(week.promo)} a week`}{venture.promo ? <> · <span data-no-translate>{venture.promo}</span></> : ""}</div>}
       {marketingOf(venture) === "none" && venture.promo && <div style={soft}>Running: <span data-no-translate>{venture.promo}</span> · no marketing behind it</div>}
       <BasedAt name={venture.name} premisesSaid={premisesSaid} style={soft} />
@@ -458,7 +462,7 @@ const Part = ({ title, at = 9, children }) => <section className="ohc-card" aria
 export const NewVenture = ({ desk, fmt, onDone }) => (
   <>
       <div style={{ ...soft, marginBottom: "0.4rem" }}>Your channels, games, apps, podcasts, music, books, shops and businesses. Once out, each grows by itself and pays whoever owns it. Your work, your staff and what you release make it grow faster, and it never fades for want of them.</div>
-    <VentureForm initial={{ started: desk.date }} others={desk.ventures.filter((one) => one.stage !== "closed").map((one) => one.name)} fmt={fmt} busy={desk.busy} owners={desk.owners} manager={desk.manager} onSave={async (values) => { if (await desk.save(values)) onDone(String(values.name).trim()); }} onCancel={() => onDone("")} />
+    <VentureForm initial={{ started: desk.date, owner: wornIdentity(desk.world?.character)?.name || "" }} others={desk.ventures.filter((one) => one.stage !== "closed").map((one) => one.name)} fmt={fmt} busy={desk.busy} owners={desk.owners} manager={desk.manager} onSave={async (values) => { if (await desk.save(values)) onDone(String(values.name).trim()); }} onCancel={() => onDone("")} />
   </>
 );
 export const VentureEdit = ({ desk, venture, fmt, onDone }) => {
