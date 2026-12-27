@@ -3,26 +3,12 @@
 // it is a button to its card. The ships are the same pictures as on the planets (ships/pictures.js); this holds a canvas over the map, moved with it.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
-import { polityDisplayName } from "../../runtime/polityNames.js";
-import { fleetAt, fleetsOf, orderSaid } from "../../runtime/space/age/fleets.js";
 import { openSpace } from "./openSpace.js";
 import { drawFleet, inkOf } from "./ships/drawFleet.js";
-import { fewOf, inFormation, seatOn } from "./ships/formation.js";
+import { seatOn } from "./ships/formation.js";
+import { fleetsAbove } from "./ships/overLand.js";
 
-const STEP_MS = 90, UP = 50, WAY = 14, FAR = 30, TOP = { flagship: 1, cruiser: 7, scout: 2, ark: 1, builder: 1, freighter: 2 }, NOBODY = [];
-const fold = (text) => String(text || "").trim().toLowerCase();
-const shorter = (ships) => Object.fromEntries(Object.entries(ships).map(([kind, many]) => [kind, Math.min(TOP[kind] || 0, many)]));
-
-// Each fleet that is over a country, with the country's middle and its main land, in the map's own km: [{ id, name, colour, few, all, spot, box, nth }].
-export const fleetsAbove = (world, date, model) => {
-  const many = new Map();
-  return fleetsOf(world).flatMap((one) => {
-    const over = fleetAt(world, one.id, date)?.over, country = over && model.countries.find(({ name }) => fold(name) === fold(over) || fold(polityDisplayName(name)) === fold(over));
-    if (!country) return [];
-    const nth = many.get(country.name) || 0; many.set(country.name, nth + 1);
-    return [{ id: one.id, name: one.name, colour: one.colour, does: orderSaid(world, one.order), few: fewOf(one.ships), all: inFormation(shorter(one.ships)), spot: country.shape.name, box: country.main, nth }];
-  });
-};
+const STEP_MS = 90, UP = 50, WAY = 14, FAR = 30, NOBODY = [];
 // Where one is on the screen and how long a Cruiser is there: one small ship for all of them over a small country or the whole world, and never so big that they hide the land.
 export const placeAbove = (one, see) => {
   const w = (one.box[2] - one.box[0]) * see.k, h = (one.box[3] - one.box[1]) * see.k, long = Math.max(FAR, Math.min(72, w * 0.11, h * 0.15));

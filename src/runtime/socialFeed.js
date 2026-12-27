@@ -254,6 +254,8 @@ export const normalizeSocialPost = (raw) => {
   if (kind !== "player" && REACH_SET.has(clean(raw.reach))) post.reach = clean(raw.reach);
   const mentions = [...new Set(list(raw.mentions).map((name) => clip(name, COUNTRY_LIMIT)).filter(Boolean))].slice(0, MAX_POST_MENTIONS);
   if (kind !== "player" && mentions.length) post.mentions = mentions;
+  // Put there by the game itself, from what is his in space (space/age/posts.js): never told to the AI (spokenPosts).
+  if (kind !== "player" && raw.space === true) post.space = true;
   // Whose seat wrote a player's post: in a shared game, which person's country.
   if (kind === "player" && clean(raw.by)) post.by = clip(raw.by, COUNTRY_LIMIT);
   // Written while he wore one of his identities (runtime/character.js): the world reads it as that man's, never his,
@@ -307,6 +309,9 @@ export const normalizeSocialFeed = (raw) => {
   // whose original was deleted does anywhere.
   return kept.map((post) => (post.quote && !ids.has(post.quote) ? { ...post, quoteGone: true } : post));
 };
+
+// The feed as anything sent to the AI may have it: without what the game put there itself from what is his in space.
+export const spokenPosts = (feed) => normalizeSocialFeed(feed).filter((post) => !post.space);
 
 const nextNumber = (feed) => list(feed).reduce((high, post) => Math.max(high, postNumber(post?.id)), 0) + 1;
 
@@ -782,7 +787,7 @@ export const rostraWaveStands = (world, turn, period = {}) => Boolean(turn) && t
 export const rostraPeriodRules = ({ players = [], persons = [], from = "", to = "", feed = [], follows = [], round = 0, amount = "normal", days = null } = {}) => {
   const wanted = rangeText(wavePostRange(amount, days ?? (isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : 30)));
   const people = list(players).map(clean).filter(Boolean);
-  const posts = normalizeSocialFeed(feed);
+  const posts = spokenPosts(feed);
   const recent = posts.slice(-ROSTRA_PERIOD_RECENT).map((post) => describePost(post, posts, round)).filter(Boolean);
   const names = list(follows).map(clean).filter(Boolean);
   return [
@@ -806,7 +811,7 @@ export const PLACE_ROSTRA_POSTS = 8;
 export const placeRostraLines = (feed, { country = "" } = {}) => {
   const name = clean(country);
   if (!name) return "";
-  const posts = normalizeSocialFeed(feed);
+  const posts = spokenPosts(feed);
   return [...posts]
     .reverse()
     .filter((post) => same(post.country, name) || (post.kind === "player" && same(post.by, name)))
@@ -822,7 +827,7 @@ export const placeRostraLines = (feed, { country = "" } = {}) => {
 // else, at most SOCIAL_PROMPT_POSTS. The block keeps them in this order while
 // they fit in SOCIAL_PROMPT_CHARS, and lists what it kept oldest first.
 export const promptPosts = (feed, { round = 0 } = {}) => {
-  const posts = normalizeSocialFeed(feed);
+  const posts = spokenPosts(feed);
   const newestFirst = [...posts].reverse();
   const recent = (post) => Number(round) - Number(post.round) <= 1;
   const picked = new Map();

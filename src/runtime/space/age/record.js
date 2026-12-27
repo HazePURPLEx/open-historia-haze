@@ -8,7 +8,8 @@
 //   fleets    [{ id, name, colour, lead, ships, at, order, leg, aboard }]
 //   colonies  [{ id, name, place, spot, since, base, run, calling, own, people, plots, next }]
 //   sells, helped              what countries take from him up there, and whom his ships have helped (sales.js)
-//   worlds, stars, regions      by their own key          towards, vault
+//   worlds, stars, regions      by their own key          towards
+//   vault                       what only he knows of, where a scenario has it (vault.js)
 //   him, been                   where he himself is, and the first day he stood on each world (him.js)
 //   told      [{ on, what, id, … }]: the last 200 things that happened
 //
@@ -25,7 +26,7 @@ export const TOLD_MOST = 200;
 
 const NONE = Object.freeze([]), NOTHING = Object.freeze({});
 const NO_TREE = Object.freeze({ found: NONE, going: NONE, goal: "", funding: "" });
-const EMPTY = Object.freeze({ on: "", pence: Object.freeze({ in: 0, out: 0 }), tree: NO_TREE, yards: NONE, fleets: NONE, colonies: NONE, sells: NONE, helped: NOTHING, worlds: NOTHING, stars: NOTHING, regions: NOTHING, towards: "", him: null, been: NOTHING, told: NONE });
+const EMPTY = Object.freeze({ on: "", pence: Object.freeze({ in: 0, out: 0 }), tree: NO_TREE, yards: NONE, fleets: NONE, colonies: NONE, sells: NONE, helped: NOTHING, worlds: NOTHING, stars: NOTHING, regions: NOTHING, towards: "", him: null, been: NOTHING, vault: null, told: NONE });
 
 // Lists kept by a key of each row's own, the first of two alike.
 const rows = (value, key, fits = () => true) => { const had = new Set(), all = list(value), good = all.filter((one) => { const id = object(one)?.[key]; return typeof id === "string" && id && !had.has(id) && fits(one) && had.add(id); }); return good.length === all.length ? all : good; };
@@ -41,7 +42,7 @@ const READ = {
   },
   yards: (raw) => rows(raw, "id"), fleets: (raw) => rows(raw, "id"), colonies: (raw) => rows(raw, "id"),
   sells: (raw) => rows(raw, "id", (one) => typeof one.country === "string" && day(one.on)), helped: object,
-  him: object, been: object, worlds: object, stars: object, regions: object,
+  him: object, been: object, vault: object, worlds: object, stars: object, regions: object,
   told: (raw) => { const all = list(raw).filter((one) => day(one?.on) && typeof one.what === "string" && one.what); return all.length > TOLD_MOST ? all.slice(-TOLD_MOST) : all; },
 };
 const hasAny = (value) => (Array.isArray(value) ? value.length > 0 : object(value) ? Object.keys(value).length > 0 : value !== undefined && value !== null && value !== "" && value !== false);
