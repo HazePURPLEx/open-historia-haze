@@ -24,6 +24,7 @@
 // piece at a time, and merges it with mergePackedSaves, its settings winning
 // over the new app's.
 
+import { movedCampaign } from "../../../server/campaignMove.js";
 import { DEFAULT_SCENARIO_ID } from "./storeConstants.js";
 
 // The same six bytes public/save-move/sender.js writes (saveMove.test.js checks).
@@ -251,6 +252,8 @@ export const mergePackedSaves = async (packed, db, storage, { settingsWin = fals
     }
     const scenarioId = record.meta?.scenarioId;
     if (scenarioId && scenarioIdMap.has(scenarioId)) record.meta.scenarioId = scenarioIdMap.get(scenarioId);
+    if (record.json) record.json = movedCampaign(record.json, from, record.id);
+    if (record.snapshots) record.snapshots = movedCampaign(record.snapshots, from, record.id);
     gameIdMap.set(from, record.id);
     gameIds.add(record.id);
     await db.idbPut(STORES.games, record);
@@ -281,16 +284,16 @@ export const mergePackedSaves = async (packed, db, storage, { settingsWin = fals
       const entries = row.entries.map((item) => {
         const slot = String(item?.slot ?? "");
         const moved = slot.startsWith(`${row.id}/`) ? `${to}/${slot.slice(row.id.length + 1)}` : `${to}/${slot}`;
-        slots.set(slot, moved);
+        slots.set(slot, { slot: moved, from: row.id, to });
         return { ...item, slot: moved };
       });
       await db.idbPut(STORES.snapshotIndex, { ...row, id: to, entries });
     }
     for (const entry of byStore("snapshots")) {
       const row = await packed.read(entry);
-      const slot = slots.get(String(row?.id ?? ""));
-      if (!slot) continue;
-      await db.idbPut(STORES.snapshots, { ...row, id: slot });
+      const place = slots.get(String(row?.id ?? ""));
+      if (!place) continue;
+      await db.idbPut(STORES.snapshots, { ...movedCampaign(row, place.from, place.to), id: place.slot });
     }
   }
 
@@ -303,9 +306,10 @@ export const mergePackedSaves = async (packed, db, storage, { settingsWin = fals
   }
   // A kept time skip goes with its game, under the id the game has here.
   for (const { key, value } of parkedTurns) {
-    const id = gameIdMap.get(String(key).slice(PARKED_TURN.length));
+    const from = String(key).slice(PARKED_TURN.length);
+    const id = gameIdMap.get(from);
     if (!id || !value || typeof value !== "object" || (await db.kvGet(`${PARKED_TURN}${id}`, null)) != null) continue;
-    await db.kvPut(`${PARKED_TURN}${id}`, { ...value, campaignId: id });
+    await db.kvPut(`${PARKED_TURN}${id}`, { ...movedCampaign(value, from, id), campaignId: id });
   }
 
   // The lists the library is drawn from: what arrived goes after what is here,

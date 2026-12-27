@@ -4,7 +4,8 @@
 // director), whoever posts on Rostra, and the politicians of his country (inPower/known.js). What is said of each is only what
 // he could know. And whoever he asked
 // for himself (foundPeople.js). Nothing else is stored. Pure.
-import { ageOn } from "../../../runtime/ages.js";
+import { MARK_LABEL, markShown } from "../../../runtime/marks.js";
+import { markOf } from "../../../runtime/sceneGate.js";
 import { foundOf } from "../../../runtime/foundPeople.js";
 import { normalizeCircle, plainName } from "../../../runtime/circle.js";
 import { normalizeHousehold } from "../../../runtime/household.js";
@@ -33,16 +34,16 @@ export const strangersOf = (world, rows, { date = "", beats = [], player = "", n
   const put = (one) => {
     if (!clean(one.name) || taken.has(who(one.name))) return;
     taken.add(who(one.name));
-    all.push({ job: "", age: null, heard: "", said: "", country: "", card: null, office: null, knows: [], good: "", ...one, name: clean(one.name) });
+    all.push({ job: "", mark: "", heard: "", said: "", country: "", card: null, office: null, knows: [], good: "", ...one, name: clean(one.name) });
   };
   // Whoever he knows that is with them: how he could get to them.
   const known = new Map();
   for (const one of people) { const with_ = who(clean(one.partner).split(",")[0]); if (with_) known.set(with_, [...(known.get(with_) || []), { name: one.name, how: clean(one.partner).split(",").slice(1).join(",").trim() }]); }
   const knows = (name) => known.get(who(name)) || [];
 
-  for (const one of rows) if (one.place === "new") put({ key: `card:${one.card.id}`, name: one.name, job: one.job, age: one.age, group: one.card.talent ? "gift" : near.has(fold(one.name)) ? "near" : "heard", colour: one.colour, heard: ofYou(clean(one.card.notes || one.card.where)), card: one.card, office: one.office, rating: one.rating, knows: knows(one.name), good: clean(one.card.talent) });
+  for (const one of rows) if (one.place === "new") put({ key: `card:${one.card.id}`, name: one.name, job: one.job, mark: markShown(world, one.name, date), group: one.card.talent ? "gift" : near.has(fold(one.name)) ? "near" : "heard", colour: one.colour, heard: ofYou(clean(one.card.notes || one.card.where)), card: one.card, office: one.office, rating: one.rating, knows: knows(one.name), good: clean(one.card.talent) });
   // Whoever he asked his AI for, till he has met them (foundPeople.js); on his cards already, their way in is said on theirs.
-  for (const one of foundOf(world)) if (!one.met) { const had = all.find((each) => fold(each.name) === fold(one.name)); if (had) had.meet = one.meet; else put({ key: `found:${one.id}`, id: one.id, name: one.name, job: one.job, age: ageOn(one.born, date), group: "found", colour: FOUND, heard: one.known, where: one.place, meet: one.meet, real: Boolean(one.real), knows: knows(one.name) }); }
+  for (const one of foundOf(world)) if (!one.met) { const had = all.find((each) => fold(each.name) === fold(one.name)); if (had) had.meet = one.meet; else put({ key: `found:${one.id}`, id: one.id, name: one.name, job: one.job, mark: markOf({ circle: { people: [{ name: one.name, born: one.born }] } }, one.name, { date }), group: "found", colour: FOUND, heard: one.known, where: one.place, meet: one.meet, real: Boolean(one.real), knows: knows(one.name) }); }
   // (A partner is written "Hugh Alder, 62, her husband": his age is no tie, and "Celia Alder's her husband" is nobody's English.)
   const tieOf = (how) => how.map((part) => part.trim()).filter((part) => part && !/^\d+$/.test(part)).join(", ").replace(/^(?:her|his|their) /, "");
   // Those his own records name: who somebody of his is with, who her partner is, and who is on the board of a company.
@@ -61,6 +62,6 @@ export const strangersOf = (world, rows, { date = "", beats = [], player = "", n
 
 // Whether what he typed in "Find somebody" is anywhere in what is shown of them: every word of it, in any order.
 export const fits = (one, typed) => {
-  const said = fold([one.name, one.job, one.heard, one.said, one.country, one.office?.province, one.age, one.where].filter(Boolean).join(" "));
+  const said = fold([one.name, one.job, one.heard, one.said, one.country, one.office?.province, MARK_LABEL[one.mark], one.where].filter(Boolean).join(" "));
   return fold(typed).split(" ").every((word) => said.includes(word));
 };
