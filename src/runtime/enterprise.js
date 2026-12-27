@@ -1,4 +1,5 @@
 /*! Open Historia — dated company operations. AGPL-3.0-or-later. */
+import { mostOf } from "./rules/numbers.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { beginPrototype } from "./factoryResearch.js";
 import { withKnownTechs } from "./science.js";
@@ -841,7 +842,7 @@ function investmentCommand(w,e,cmd,date) {
 // Where he has as many companies as there can be, it stays an income, as every takeover was before 23 December.
 function withItsPeople(w,issuer,bought,date) {
   const v=normalizeVentures(w.ventures);
-  if (v.ventures.length>=VENTURES_MOST.ventures || v.ventures.some(x=>x.id===bought.business || key(x.name)===key(issuer.name))) return w;
+  if (v.ventures.length>=mostOf("m-ventures") || v.ventures.some(x=>x.id===bought.business || key(x.name)===key(issuer.name))) return w;
   bought.venture=bought.business;
   return {...w,ventures:{...w.ventures,ventures:[...v.ventures,listedAsVenture({name:issuer.name,sector:issuer.sector,revenue:issuer.revenue,margin:issuer.margin,location:issuer.location,owner:issuer.name},bought.business,date)]}};
 }

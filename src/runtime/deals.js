@@ -19,6 +19,7 @@
 //
 // Only he accepts, refuses, counters or settles anything: from the card, or by telling his Advisor. A time skip moves
 // the other side alone, and the records' check signs nothing. Pure.
+import { keptOf, noneTooMany } from "./rules/numbers.js";
 import { saidWhen } from "./saidDay.js";
 import { keepLive } from "./keepLive.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
@@ -52,7 +53,7 @@ const numberOf = (value) => {
 let made = 0;
 const newId = (kind) => `${kind}-${globalThis.crypto?.randomUUID?.().slice(0, 8) || `${Date.now().toString(36)}${(made += 1)}`}`;
 
-export const DEALS_MOST = Object.freeze({ deals: 40, terms: 14, history: 20, decisions: 60 });
+export const DEALS_MOST = Object.freeze({ get deals() { return keptOf("m-deals"); }, terms: 14, history: 20, decisions: 60 });
 export const DECISION_MOST = 200;
 export const DEAL_STATUSES = Object.freeze(["talking", "accepted", "declined", "off", "ended", "quiet"]);
 export const EVERY = Object.freeze({ week: 7, month: 365.25 / 12, quarter: 365.25 / 4, year: 365.25 });
@@ -181,7 +182,7 @@ const told = (deal, date, text) => [...deal.history, { date, text }];
 export const withDeal = (record, values, { date = "" } = {}) => {
   const kept = normalizeDeals(record);
   const at = kept.deals.findIndex((deal) => deal.id === values?.id);
-  return normalizeDeals({ ...kept, deals: at >= 0 ? kept.deals.map((deal, index) => (index === at ? { ...deal, ...values } : deal)) : [...kept.deals, { started: date, ...values, id: values?.id || newId("deal") }] });
+  return noneTooMany({ deals: "m-deals" }, kept, normalizeDeals({ ...kept, deals: at >= 0 ? kept.deals.map((deal, index) => (index === at ? { ...deal, ...values } : deal)) : [...kept.deals, { started: date, ...values, id: values?.id || newId("deal") }] }));
 };
 export const withoutDeal = (record, id) => { const kept = normalizeDeals(record); return { ...kept, deals: kept.deals.filter((deal) => deal.id !== id) }; };
 // He takes it up again, where it was left.
@@ -561,6 +562,7 @@ export const applyDealOps = (record, ops, { date = "", skip = false, maySign = t
     }
     if (!fresh && !notes.some((note) => note.includes(next.with)) && JSON.stringify(kept.deals.find((one) => one.id === next.id)) !== JSON.stringify(found)) notes.push(`Deal with ${next.with} updated`);
   }
+  kept = noneTooMany({ deals: "m-deals" }, normalizeDeals(record), kept);
   return { deals: kept, changed: JSON.stringify(kept) !== JSON.stringify(normalizeDeals(record)), notes, warnings };
 };
 const applyDecisionOps = (record, ops, { date = "" } = {}) => {
