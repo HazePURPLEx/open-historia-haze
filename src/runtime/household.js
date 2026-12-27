@@ -18,7 +18,7 @@
 
 import { parseAmount, sumEvery, sumPer } from "./amounts.js";
 import { keepLive } from "./keepLive.js";
-import { ageNumber } from "./ages.js";
+import { ageNumber, statedAges } from "./ages.js";
 import { personalRecords, appearanceRecords, careFields, routineProgress } from "./personalRecords.js";
 import { normalizeBets } from "./sizeBets.js";
 import { devotionOf, devotionWord } from "./devotion.js";
@@ -1841,17 +1841,6 @@ export const personLines = (household, person) => {
 // Any of her records counts: a girlfriend's or a profile's age, and an age stated in her profile, her notes or her contact
 // ("16-year-old", "aged 17"), not a Bride's age alone (review, 2026-12-10). An age said of a relative of hers ("her
 // 15-year-old son") is not hers.
-const UNDER_AGE_WORDS = { ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17 };
-const RELATIVE = "(?![\\s-]+(?:son|sons|daughter|daughters|child|children|kid|kids|brother|brothers|sister|sisters|sibling|siblings|niece|nephew|cousin|stepson|stepdaughter)\\b)";
-const statedAges = (said) => {
-  const text = String(said ?? "");
-  const ages = [];
-  const number = "(\\d{1,2}|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)";
-  for (const pattern of [`\\b${number}[\\s-]*(?:years?|yrs?)[\\s-]*old\\b${RELATIVE}`, `\\b${number}\\s*(?:y\\/?o|yo)\\b${RELATIVE}`, `\\bage[ds]?\\s*(?:of\\s*)?:?\\s*${number}\\b`]) {
-    for (const match of text.matchAll(new RegExp(pattern, "gi"))) ages.push(UNDER_AGE_WORDS[match[1].toLowerCase()] ?? Number(match[1]));
-  }
-  return ages;
-};
 const adultOnRecord = (h, person) => {
   if (h.children.some((child) => child.name && same(child.name, person.name))) return false;
   for (const record of [person.bride, person.girlfriend, person.profile]) {
@@ -1886,7 +1875,7 @@ const herAffairLines = (h, name, him) => {
   ].filter(Boolean);
 };
 
-export const herRecordBlock = (household, speaker, { date = "", leader = "", loose = false, bedroom: withBedroom = true, wants = "" } = {}) => {
+export const herRecordBlock = (household, speaker, { date = "", leader = "", loose = false, bedroom: withBedroom = true, wants = "", adult = true } = {}) => {
   const h = asTold(normalizeHousehold(household));
   if (!speaker || keeperRole(speaker, h) || isPrivateChannel(speaker, h) || cultNamed(h, speaker)) return "";
   const name = nameForIn(h, speaker, { loose });
@@ -1910,8 +1899,8 @@ export const herRecordBlock = (household, speaker, { date = "", leader = "", loo
   const person = { ...found, chronicle: found.chronicle.filter((entry) => !others.some((other) => mentions(entry.text, other))) };
   const him = leader || "him";
   // The Bedroom's rules (runtime/bedroom.js), her side of a scene with him; never for one under 18 by her record, nor
-  // one of his children.
-  const bedroom = withBedroom && adultOnRecord(h, found) ? bedroomBlock(h.bedroom, { for: "her", leader }) : "";
+  // one of his children. `adult`: false where her card says so and no record here does (sceneGate.js saidUnderAge).
+  const bedroom = withBedroom && adult && adultOnRecord(h, found) ? bedroomBlock(h.bedroom, { for: "her", leader }) : "";
   return [
     `[${name}'s Own Record with ${him}, Kept by the Game]`,
     `What ${name} knows of her own life with ${him}${date ? `, as it stands on ${date}` : ""}: she remembers all of it and it is true. It is hers alone: she knows nothing of any other woman's record from it.`,
@@ -1923,7 +1912,7 @@ export const herRecordBlock = (household, speaker, { date = "", leader = "", loo
     // to nor whom he keeps it from (review, 2026-12-12: her chat knew only "Lover, cheating on …").
     ...herAffairLines(h, name, him).map((line) => `- ${line}`),
     // The cults she is in: their rules and their duties, as hers (an adult's only).
-    ...person.cults.flatMap(({ cult }) => cultText(cult, { duties: adultOnRecord(h, found) })).map((line) => line),
+    ...person.cults.flatMap(({ cult }) => cultText(cult, { duties: adult && adultOnRecord(h, found) })).map((line) => line),
     ...(bedroom ? ["", bedroom, "", herNightReport(name, him)] : []),
   ].join("\n");
 };
@@ -1957,12 +1946,12 @@ export const withoutReportBlocks = (reply) => {
 
 // The Bedroom's rules for her side of a scene, as herRecordBlock gives them: for a group table, where they are the
 // same for every woman and are shown once, not once per woman.
-export const herBedroomBlock = (household, speaker, { leader = "", loose = false } = {}) => {
+export const herBedroomBlock = (household, speaker, { leader = "", loose = false, adult = true } = {}) => {
   const h = normalizeHousehold(household);
   if (!speaker || keeperRole(speaker, h) || isPrivateChannel(speaker, h) || cultNamed(h, speaker)) return "";
   const name = nameForIn(h, speaker, { loose });
   const found = name ? personIn(h, name) : null;
-  return isKnownPerson(found) && adultOnRecord(h, found) ? bedroomBlock(h.bedroom, { for: "her", leader }) : "";
+  return adult && isKnownPerson(found) && adultOnRecord(h, found) ? bedroomBlock(h.bedroom, { for: "her", leader }) : "";
 };
 
 // --- The calendar ---------------------------------------------------------------------------

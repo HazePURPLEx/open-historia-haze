@@ -87,6 +87,20 @@ def screenB(w, h):
     im, d, W, H = new(w, h, "#f6f6f4"); d.rectangle([0, 0, W, H * .08], fill="#3f4a4f"); d.rectangle([W * .20, H * .14, W * .80, H], fill="#ffffff", outline="#d4d6d4", width=3); d.rectangle([W * .26, H * .20, W * .58, H * .235], fill="#3a4247"); r = np.random.default_rng(6); [d.rectangle([W * .26, H * (.30 + i * .04), W * (.26 + .48 * (r.uniform(.4, .7) if i % 6 == 5 else 1)), H * (.312 + i * .04)], fill="#b4b9ba") for i in range(16)]; return im
 def till(w, h):
     im, d, W, H = new(w, h, "#e9e7e0"); d.rectangle([0, 0, W * .32, H], fill="#ffffff"); [d.rectangle([W * .04, H * (.10 + i * .09), W * .26, H * (.125 + i * .09)], fill="#b9b6ad") for i in range(6)]; [d.rounded_rectangle([W * (.36 + i * .205), H * (.08 + j * .22), W * (.545 + i * .205), H * (.26 + j * .22)], 10, fill=["#c98a5e", "#7f9184", "#5d7f90", "#c9b06a"][(i + 2 * j) % 4]) for i in range(3) for j in range(4)]; return im
+# What is on a ship's screens: the way, how the ship is, and a chart of the stars.
+def way(w, h):
+    im, d, W, H = new(w, h, "#0c1a24"); r = np.random.default_rng(21); [d.ellipse([x - k, y - k, x + k, y + k], fill="#6f8f9c") for x, y, k in zip(r.uniform(0, W, 90), r.uniform(0, H, 90), r.uniform(.6, 2.2, 90))]; c = (W * .30, H * .52)
+    for i, k in enumerate((.10, .17, .26, .38)): d.ellipse([c[0] - W * k, c[1] - W * k * .42, c[0] + W * k, c[1] + W * k * .42], outline="#2f5a68", width=3); a = 1.1 + i * 1.7; x, y = c[0] + W * k * np.cos(a), c[1] + W * k * .42 * np.sin(a); d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=["#c9a06a", "#7fb2a6", "#c9683f", "#d9c79a"][i])
+    d.ellipse([c[0] - 14, c[1] - 14, c[0] + 14, c[1] + 14], fill="#f0d08a"); d.line([(W * (.35 + .22 * t), H * (.44 - .26 * np.sin(t * 2.6))) for t in np.linspace(0, 1, 30)], fill="#e2a45a", width=5); [d.rectangle([W * .76, H * (.14 + i * .12), W * (.80 + .15 * v), H * (.19 + i * .12)], fill="#4f8d8a" if i % 3 else "#e2a45a") for i, v in enumerate((.9, .5, .7, .95, .4, .8, .6))]; return im
+def state(w, h):
+    im, d, W, H = new(w, h, "#0f1c22"); d.polygon([(W * a, H * b) for a, b in ((.08, .52), (.20, .40), (.46, .38), (.54, .28), (.58, .38), (.60, .52), (.58, .66), (.54, .76), (.46, .66), (.20, .64))], outline="#7fb2a6", width=5); [d.line([(W * x, H * .40), (W * x, H * .64)], fill="#35606a", width=3) for x in (.24, .31, .38, .45)]
+    [d.rounded_rectangle([W * (.66 + .105 * (i % 3)), H * (.14 + .26 * (i // 3)), W * (.75 + .105 * (i % 3)), H * (.32 + .26 * (i // 3))], 6, fill=["#2f5a68", "#4f8d8a", "#2f5a68", "#c98a4a", "#2f5a68", "#4f8d8a", "#4f8d8a", "#2f5a68", "#2f5a68"][i]) for i in range(9)]; return im
+def chart(w, h):
+    im, d, W, H = new(w, h, "#0b1720"); r = np.random.default_rng(8)
+    for k in (.14, .27, .40, .485): d.ellipse([W * (.5 - k), H * (.5 - k), W * (.5 + k), H * (.5 + k)], outline="#2c5562", width=3)
+    [d.line([(W * .5, H * .5), (W * (.5 + .485 * np.cos(a)), H * (.5 + .485 * np.sin(a)))], fill="#1c3b47", width=2) for a in np.arange(12) * np.pi / 6]
+    for i in range(110): a, k = r.uniform(0, 6.28), r.uniform(.03, .46); b = 1.5 + 4 * r.random() ** 4; x, y = W * (.5 + k * np.cos(a)), H * (.5 + k * np.sin(a)); d.ellipse([x - b, y - b, x + b, y + b], fill=["#cfe0e4", "#f0d08a", "#e2a45a", "#8fc3c0"][r.integers(4)])
+    return im
 WANT = [("harbour", harbour, 384, 256), ("menu", menu, 624, 384), ("board", board, 520, 306), ("map", plan, 360, 252), ("skyline", skyline, 336, 224), ("hills", hills, 340, 240), ("dunes", dunes, 340, 240), ("circles", circles, 256, 256), ("stones", stones, 256, 256), ("clock", clock, 192, 192), ("leaf", leaf, 216, 312), ("moon", moon, 216, 312), ("cups", cups, 200, 280), ("beans", beans, 200, 280), ("poster", poster, 224, 311), ("screenA", screenA, 384, 226), ("screenB", screenB, 384, 226), ("till", till, 256, 176)]
 def paint(out=None):
     """Lays them side by side; gives where each is, as [u0, v0, u1, v1] with v up."""
@@ -95,6 +109,11 @@ def paint(out=None):
         if x + w + 4 > S: x, y, tall = 4, y + tall + 8, 0
         if out is not None:
             p = fn(w, h).resize((w, h), Image.LANCZOS); p = p if name in ("screenA", "screenB", "till", "board") else grain(p, 3, i); im.paste(p.resize((w + 8, h + 8)), (x - 4, y - 4)); im.paste(p, (x, y))
+        AT[name] = [(x + .5) / S, 1 - (y + h - .5) / S, (x + w - .5) / S, 1 - (y + .5) / S]; x += w + 8; tall = max(tall, h)
+    # (These came later, and lie below all others: what is made already looks for its print where that has always been.)
+    y, x, tall = y + tall + 6, 4, 0
+    for name, fn, w, h in (("way", way, 288, 104), ("state", state, 288, 104), ("chart", chart, 104, 104)):
+        if out is not None: p = fn(w, h).resize((w, h), Image.LANCZOS); im.paste(p.resize((w + 8, h + 8)), (x - 4, y - 4)); im.paste(p, (x, y))
         AT[name] = [(x + .5) / S, 1 - (y + h - .5) / S, (x + w - .5) / S, 1 - (y + .5) / S]; x += w + 8; tall = max(tall, h)
     used = y + tall + 4; assert used <= S, used
     if out is not None: im.save(out, quality=88, method=6)

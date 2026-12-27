@@ -18,9 +18,9 @@ test("save-owner recovery creates a separate imported campaign and copies only c
   assert.match(dialog, /exportGameBundle\(game\.id\)/);
   assert.match(dialog, /prepareProjectRecoveryBundle\(bundle,/);
   assert.match(dialog, /const snapshots = canCopySnapshots \? await readGameSnapshotsText\(game\.id\) : null;[\s\S]*?await importGameBundle\(repaired\)/);
-  assert.match(dialog, /await writeGameSnapshotsText\(newGameId, snapshots\)/);
+  assert.match(dialog, /await writeGameSnapshotsText\(newGameId, snapshots, \{ from: game\.id \}\)/);
   assert.match(dialog, /\(activeWarning \|\| historyWarning\) && !window\.confirm\(/);
-  assert.match(dialog, /if \(snapshots !== null\) await writeGameSnapshotsText\(newGameId, snapshots\)/);
+  assert.match(dialog, /if \(snapshots !== null\) await writeGameSnapshotsText\(newGameId, snapshots, \{ from: game\.id \}\)/);
   assert.doesNotMatch(dialog, /writeWorldState\(|mutateWorldState\(/);
 });
 

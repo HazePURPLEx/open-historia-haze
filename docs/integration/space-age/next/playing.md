@@ -1,0 +1,120 @@
+# Playing space, to check it
+
+For somebody who has to try space by hand and has seen none of the talks about it. First read [START-HERE.md](../START-HERE.md). Written 27 December 2026 by the thread that played it: how to do it, what was played, what never was, and what is still open.
+
+Tests say that the sums are right. They do not say that a player finds a thing, that he knows what to do next, or that the game opens at all. All of the worst faults were found by playing.
+
+## Build it and start it
+
+```bash
+npx vite build                    # about four minutes, and one at a time. It must end in "built in"
+export OH_PLAY=/tmp/oh-play       # where the pictures, the logs and the kept requests go
+cd scripts/space-age/play
+node pretend-ai.mjs &             # an AI that costs nothing: port 4555
+node browser.mjs &                # a browser that stays open and does what it is sent: port 4600, 1600 by 900
+./open.sh <game id>               # starts the game's server on port 3000, and opens that game on its Space
+```
+
+Nothing here may use a real AI. The pretend one answers every request with an empty answer, so a skip runs but nothing is told. Every request is kept in `$OH_PLAY/req/`: that is how to see what the AI is told, and that a change sends it no more than before.
+
+`browser.mjs` needs Playwright, which isn't part of this project. Where Node doesn't find it, `PLAYWRIGHT` names a file beside it.
+
+Send the browser a piece of JavaScript, and what it returns is printed. The helpers are listed at the top of `helpers.js`:
+
+```bash
+echo 'await S.open({level:1,star:"sun",place:"mars"}); await shot("mars"); return await S.card(900)' | ./play.sh
+echo 'return await S.skip("1 month")' | ./play.sh
+```
+
+**Look at the picture, each time.** The words of a page can be read and its buttons pressed while something lies over it. A new browser shows a language page, a page of colours, the vault door (opened by pressing its wheel) and the AI's set-up, one after the other and all over the game; `open.sh` presses through them.
+
+Without a graphics card it draws two to ten pictures a second. A flight to another star takes half a minute then and two seconds on a real machine, and until it ends the card is still that of the place he came from. That isn't a fault. Say nothing about speed from such a machine, except one thing against another on it.
+
+The map's pictures of the Earth (`server.arcgisonline.com`) may be blocked where you work. "Failed to fetch" in the log is only that.
+
+## A new game, and one with a large empire
+
+- **A new game:** Scenarios, Fate: Rise to Power, and play as a person. It is the one that matters: what cannot be found from day one doesn't exist for the player.
+- **A large empire:** nobody has the time to play for fifty years. A script plays, and what it made is put into a game that opens:
+
+```bash
+mkdir -p /tmp/long
+node scripts/space-age/long-game.mjs --who=steady --years=50 --keep=/tmp/long     # about a minute. Also: all, governors
+node scripts/space-age/play/make-game.mjs <base game> my-2041 /tmp/long/steady-25.json 2041-01-01
+scripts/space-age/play/open.sh my-2041
+```
+
+The base is any game of Rise to Power begun in the game itself **under the name the scripts play by** (`ME` in `play-money.mjs`). With another name Space shows only "Here" and "Countries", as for a player who leads a country. The files are `-10`, `-25` and `-50`: 1 January 2026, 2041 and 2066. The first skip of such a game bills all the tax that the script never paid, so don't judge money by it.
+
+- **A day just before something:** copy the loop of `long-game.mjs`, go a month at a time, and write the world down before the month in which `settleSpace` tells of it (`done.ofAge`, by its `what`: `raid`, `pirates`, `storm`). Or set it in the game's `world.json` with the server stopped: a faction's `mood` under 30 makes a strike the next month.
+
+## Firefox
+
+The owner plays in it, so what draws is tried there too. No package manager has it here, but conda-forge does, and that host is usually allowed:
+
+1. Take the newest `firefox-*.conda` and `geckodriver-*.conda` from `https://conda.anaconda.org/conda-forge/linux-64/`. The names are in `repodata.json.zst` there.
+2. A `.conda` file is a zip. Inside is `pkg-*.tar.zst`: unpack it with Python's `zstandard` and `tarfile`.
+3. Give it a screen, for without a window it doesn't draw the maps, then drive it:
+
+```bash
+Xvfb :77 -screen 0 1600x950x24 +extension GLX &
+DISPLAY=:77 LIBGL_ALWAYS_SOFTWARE=1 NO_PROXY=127.0.0.1,localhost <unpacked>/bin/geckodriver --port 4700 &
+export FIREFOX=<unpacked>/bin/FirefoxApp/firefox
+python3 -I scripts/space-age/play/firefox.py new
+python3 -I scripts/space-age/play/firefox.py go http://localhost:3000/
+python3 -I scripts/space-age/play/firefox.py wheel 120 45 560 430      # from the Earth out to the galaxy
+python3 -I scripts/space-age/play/firefox.py shot /tmp/a.png
+```
+
+With `window.ohSpaceTest = true` set before Space opens, `window.ohSpace.at()` says where the view is. Read it at every picture to see that nothing locks or turns by itself. Its `lon` and `tilt` are in radians.
+
+## Before you say that a join is good
+
+1. **Build it and open the game.** Twice a join passed every test and the game stopped as it opened (two things of one name in `PoliticalMap.jsx`, which no test reads).
+2. Open Political, Atlas, The Net and Space.
+3. Skip a week, and a year. Read the page of what changed: is each line true, and is anything missing that he would ask about?
+4. Undo, and look whether the date and the money are back.
+
+## Played, and right
+
+| What | How far |
+| --- | --- |
+| A new game's first year | Research, launch site, satellites, paying passengers, a base on the Moon, a colony with a governor |
+| Venus, the Moon, Mars, Nova Prime | Regions, ground, making green |
+| Other stars | A route between two of them, a famine and its mending, governors, a storm: its sign over the port, and ships that wait |
+| Pirates | From the first warning to the end: a load taken, their star marked on the galaxy, a Cruiser built and sent, their stores taken |
+| Factions | They ask, trade and remember. A strike, with its sign over the city until its last day |
+| A governor swaps a building | A factory for a farm where food ran short: "Farm, ready 31 August" stands over it. The page of what changed doesn't tell of it |
+| Stopping the Earth | Some months, then ten years, then home after seventeen: money, plans, births, votes and leaders. "Back to the day you left" was exact |
+| Research past the end, medicine sold abroad, several countries in one region | Once each |
+| Firefox 162 | The wheel from the Earth to the whole galaxy and down onto a planet at its centre; the ground of Mars with 61 plots. No lock, no spin, no errors |
+
+**Pace,** by script on 27 December, sixty years for each kind of player. The aim was a world of a billion people about 2065:
+
+| Player | First colony | First star | A green world | A billion on one world | Short of energy somewhere |
+| --- | --- | --- | --- | --- | --- |
+| Careful | 2018 | September 2022 | 2031 | July 2065 | In 21 of the years, never for a tenth of his people |
+| Rich | 2017 | March 2023 | 2031 | July 2063 | Nearly every year from 2042, never for a tenth of his people after 2023 |
+| Governors | 2017 | September 2024 | 2035 | July 2063 | In 16 of the years, for a tenth of his people in four |
+
+## Never played by anybody
+
+- With a **real AI**: what it makes of factions, of the note on coming home, and of the facts line.
+- On a machine with a **graphics card**: how smooth it is, and what the skies and the ground look like at full speed.
+- **Fifty years by hand** in one game. Everything after about 2040 was looked at in games a script had made.
+- A faction that **leaves**, and winning it back. A governor of a star who breaks away.
+- The Vault with the ring, on the newest version.
+- Two things at once that both want to end a skip, such as a famine and a choice that can't wait.
+
+## Still open, worst first
+
+1. **Coming home, who leads.** With an AI that names nobody, the leaders of the day he left still lead seventeen years later. In what the AI is sent, the line about people who would have died or left office is dropped as soon as other offices are listed (`homecomingBlock`). It changes what the AI is told: the owner sees the words first.
+2. **The same note asks for his queued Actions "this period",** though they are kept for the next skip. The same rule.
+3. **He can send people to the Moon but can't go himself** until he has a ship of his own. His own rockets could take him.
+4. **Spare food and fuel have no use** late in the game: only metal and medicine can be sold. A question of the economy.
+5. **After many years away** "What changed for you" lists the votes of provinces from different elections without their dates.
+6. **Sums that read oddly late on:** 2,077 worlds in the galaxy bring £2.56m a month while Mars alone brings £2.56bn; a town of 2,000 people makes £265m; factions ask for £4m to £9m from somebody who earns billions.
+7. **The Cruiser at the pirates' star** says "Waiting for you" on the day it gets there. It ends them the day after; the card should say so.
+8. **A base of six becomes a city of 100,000** the moment it is made a colony, once City Seeds is found. The card doesn't say so beforehand.
+
+Points 1 to 3 were handed to "Build space settling and ships" on 27 December: look at [job-2.md](job-2.md) before you begin on them. Everything else from the three lists of faults is mended; [small-faults.md](small-faults.md) says how.

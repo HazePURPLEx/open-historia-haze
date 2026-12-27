@@ -10,7 +10,7 @@ It has no end date. It was agreed with the owner in seven steps on 27 December, 
 
 | Step | What | Page |
 | --- | --- | --- |
-| 1 | One map from the ground to the galaxy | [next/one-map.md](next/one-map.md) and its parts `one-map-a.md` to `one-map-d.md`, [galaxy-drawing.md](galaxy-drawing.md) |
+| 1 | One map from the ground to the galaxy | **[next/the-one-map.md](next/the-one-map.md) (begin here)**, [next/rooms.md](next/rooms.md) (rooms for scenes up there), [next/one-map.md](next/one-map.md) and its parts `one-map-a.md` to `one-map-d.md`, [galaxy-drawing.md](galaxy-drawing.md) |
 | 2 | Four lines every place makes and needs (people, building, ships, energy), regions on every world, trade between the stars, governors | [next/economy-and-governors.md](next/economy-and-governors.md); how it was measured: [next/economy.md](next/economy.md), [next/governors.md](next/governors.md) |
 | 3 | What the Earth's maps do for space, and what space gives the Earth | [next/earth.md](next/earth.md) |
 | 4 | Research on Earth and in space, and steps that never end | [next/research-guide.md](next/research-guide.md); what a new player finds and when: [next/research-first-years.md](next/research-first-years.md) |
@@ -60,7 +60,7 @@ node scripts/space-age/long-game.mjs --who=steady                   # a hundred 
 node scripts/space-age/play-money.mjs --who=new --years=30          # month by month, from the first day
 ```
 
-How to play it by hand, with a pretend AI and in Firefox, and what was never played: see the page on playing space in [next/](next/).
+How to play it by hand, with a pretend AI and in Firefox, and what was never played: see [next/playing.md](next/playing.md).
 
 ## Branches
 

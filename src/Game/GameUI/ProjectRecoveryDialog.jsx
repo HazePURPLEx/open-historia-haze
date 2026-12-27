@@ -90,7 +90,7 @@ export default function ProjectRecoveryDialog({ game, onClose }) {
       try {
         // Full source history stays intact. Undoing to an old over-cap restore
         // point will require this same recovery flow again; never rewrite it.
-        if (snapshots !== null) await writeGameSnapshotsText(newGameId, snapshots);
+        if (snapshots !== null) await writeGameSnapshotsText(newGameId, snapshots, { from: game.id });
       } catch (reason) {
         setError(`Recovered copy created, but its restore points could not be copied: ${String(reason?.message || reason)}. The original campaign and restore points remain untouched.`);
         return;

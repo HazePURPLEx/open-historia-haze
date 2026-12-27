@@ -6,10 +6,11 @@ import { compareGameDates, diffGameDays, isGameDate } from "../../../runtime/gam
 import { gripOf, listens } from "../../../runtime/grip.js";
 import { COUNTRIES_WITH_A_CAST } from "../../../runtime/inPower/index.js";
 import { hisInOffice, peopleInPower } from "../../../runtime/inPower/known.js";
-import { leaderOf, samePerson } from "../../../runtime/leadersChanged.js";
+import { countriesHeLeads, leaderOf, samePerson } from "../../../runtime/leadersChanged.js";
 import { directLawCountries } from "../../../runtime/domesticPoliticsContext.js";
 import { carriesLaw } from "../../../runtime/politicsDoor.js";
 import { nextElectionOf, voteCards, votesOf } from "../../../runtime/votes.js";
+import { landsHeld } from "../../../runtime/wars.js";
 
 const clean = (value) => String(value ?? "").trim();
 const DONE = 5, SOON = 3, FAR = 366; // further off than this, a date says more than the days left
@@ -38,7 +39,8 @@ const viewOf = (world, place, { date = "", beats = [], player = "" } = {}) => {
   ].slice(0, SOON);
   // What he has done there: his pushes for a side, the last first.
   const done = all.flatMap((vote) => vote.pushes.filter((push) => clean(push.what)).map((push) => ({ date: isGameDate(push.date) ? push.date : "", what: `${clean(push.what)} (${vote.sides.find((side) => side.name === push.side)?.short || push.side})` }))).sort((a, b) => compareGameDates(b.date || "0001-01-01", a.date || "0001-01-01")).slice(0, DONE);
-  const places = [...new Set([home, ...COUNTRIES_WITH_A_CAST])].filter((country) => country && country !== place);
+  // (And any he leads or his army holds some of, which stood nowhere but in the long list: BUGS.md B-580.)
+  const places = [...new Set([home, ...COUNTRIES_WITH_A_CAST, ...countriesHeLeads(world, player), ...landsHeld(world).map((one) => one.country)])].filter((country) => country && country !== place);
   return {
     place, home, people, grip, cards, leaning, coming, done,
     later: election ? [{ id: "election", name: "The next election", when: election.when }] : [],

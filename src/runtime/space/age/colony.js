@@ -256,7 +256,7 @@ export const COLONIES = Object.freeze({
   begin: (world, player, from) => ({ lands: normalizeSpace(world?.hisSpace).bases.filter(canCarry).map((base) => base.since), from, late: knows(world, "Domes", from) && readyToCarry(world, from).length > 0 }),
   // (Somebody whose ship came in as he pressed something, and a base that could have been a colony already: the day after.)
   nextDay: (age, from, kept) => (age.colonies.some((one) => list(one.coming).some((row) => row.on <= from)) || (kept?.late && kept.from === from) ? addGameDays(from, 1) : soonest([...(kept?.lands || []), ...(age.colonies.length ? [nextMonth(from)] : []), nextOf(age.colonies, from)], from)),
-  onDay: (world, day, { player }) => {
+  onDay: (world, day, { from, player }) => {
     const happened = [], spent = new Map(), did = [], first = day === month1(day), purse = purseOf(world, player); let next = world;
     if (first) for (const { key, spent: was } of postsOf(next)) if (was) next = withPost(next, key, () => ({ spent: null }), day);
     const tell = (row) => { if (row) { happened.push(row); next = withAge(next, (age) => told(age, row)); } };
@@ -275,7 +275,7 @@ export const COLONIES = Object.freeze({
     }
     if (purse.bill) next = pay(next, player, purse.bill, `Built by your governors: ${count(purse.many)} ${purse.many === 1 ? "district" : "districts"}`, day).world || next;
     for (const [key, pounds] of spent) next = withCostSpent(next, key, pounds, day);
-    next = withDid(next, did, day, world);
+    next = withDid(next, did, day, world, from);
     return { world: next, happened };
   },
   month: (world, date) => monthRows(world, date),
