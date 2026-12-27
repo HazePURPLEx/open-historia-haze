@@ -6,7 +6,8 @@
 // It reads the world and changes nothing in it, and asks the AI for nothing.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getActiveWorldDirection } from "../../runtime/gameFeatures.js";
-import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
+import { getMapSettingValue, MAP_SETTING_KEYS, reduceMotionEnabled } from "../../runtime/mapSettings.js";
+import { markFlatMapDrawn } from "../../runtime/mapReadiness.js";
 import { polityDisplayName, ensurePolityNames, subscribePolityNames } from "../../runtime/polityNames.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { MAP_CARD_OPENED } from "../../runtime/mobileUi.js";
@@ -78,6 +79,7 @@ const startOf = (game) => String(game?.startDate ?? "");
 const PULSE_MOST = 60, NEAR_KM = 25, LEFT_MS = 300, TOWN_PX = 14, INTO_K = 8;
 // (A heading is as wide as the page: its words are not.)
 const words = (heading) => { const range = document.createRange(); range.selectNodeContents(heading); return range; };
+const onAtlas = () => getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world";
 const dateOf = (game) => String(game?.gameDate ?? "");
 const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
 
@@ -204,6 +206,15 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     return () => { window.clearTimeout(waiting); left(); window.removeEventListener("resize", fit); classList.remove("oh-flat-map"); own.destroy(); over.current.destroy(); map.current = over.current = null; };
   }, [room, names, game]);
   useLayoutEffect(() => { map.current?.setModel(model); }, [model]);
+  // The screen a game opens under may go once this is what he sees, in its own letters: the frame after the one it is drawn in
+  // (runtime/mapReadiness.js). Not for the Atlas, whose ground is the world map's.
+  useEffect(() => {
+    if (!ready || onAtlas()) return undefined;
+    let gone = false;
+    const tell = () => requestAnimationFrame(() => requestAnimationFrame(() => { if (!gone && !onAtlas()) markFlatMapDrawn(); }));
+    Promise.resolve(document.fonts?.load("700 20px Figtree")).then(tell, tell);
+    return () => { gone = true; };
+  }, [game, ready]);
   const home = world?.person?.home || "", where = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs), him = useMemo(() => { if (!where) return null; const [x, y] = placeOf(where.lng, where.lat); return { x, y }; }, [where]);
   const places = useMemo(() => Object.entries(regionsOf(world).kept).flatMap(([id, one]) => one.cities.map(({ name, lng, lat }) => ({ id, name, at: Number.isFinite(lng) && Number.isFinite(lat) ? placeOf(lng, lat) : null }))), [world]);
   // His robots, each squad where its job is: on the plain map and on Yours, as they are today.
