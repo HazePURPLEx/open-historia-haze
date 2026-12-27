@@ -36,6 +36,6 @@ const officesOf = (world) => {
 export const officeOf = (world, name) => { const all = officesOf(world); return all.get(fold(name)) || all.get(fold(plainName(name))) || ""; };
 // A real leader abroad, while they are in office, as { name, who: "", country }, or null. (`who` isn't kept: he is asked once whether it is a woman or a man.)
 export const realLeader = (world, name) => { const country = officeOf(world, name); return country && listed().has(bare(name)) ? { id: "", name: String(name).replace(/\s+/g, " ").trim(), who: "", country } : null; };
-// Whoever truly lives, by the game's own lists and nothing else: in no intimate scene, not in Lust and not on the web (sceneRules.js says so to him), and a portrait
-// in the editor. Everything else in the game is the same for them as for anybody.
+// Whoever truly lives, by the game's own lists and nothing else: in ordinary scenes only in the scene maker (sceneRules.js says so to him), and a portrait in the
+// editor. Lust and the web go by the politicians of Power alone (index.js realPolitician). Everything else in the game is the same for them as for anybody.
 export const trulyLives = (world, name) => realPolitician(name) || realLeader(world, name);
