@@ -63,7 +63,7 @@ export function EarthCard({ world, player, when, said, go, onTree }) {
       {story.map(({ marker }) => <label className="oh-space-line" key={idOf(marker)}><span data-no-translate="">{marker.name}</span><select value={space.jobs[idOf(marker)]?.job || ""} disabled={said.busy} onChange={(event) => { const next = event.target.value; void said.write((was) => withStoryJob(was, player, idOf(marker), next, when)); }}><option value="" disabled>Give it work</option>{Object.entries(JOBS).map(([key, each]) => <option key={key} value={key}>{each.label}</option>)}</select></label>)}
     </article>}
     <BasesHere place="orbit" world={world} player={player} when={when} said={said} go={go} />
-    <GoYourself place="orbit" world={world} when={when} said={said} />
+    <GoYourself place="orbit" world={world} when={when} said={said} go={go} />
     <NewBase place="orbit" world={world} player={player} when={when} said={said} onTree={onTree} go={go} />
     {!first && wayUp}
     <Port world={world} poor={Number.isFinite(holds) && holds !== null && holds < priceOfPort()} holds={holds} />

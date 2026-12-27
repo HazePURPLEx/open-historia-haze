@@ -150,13 +150,13 @@ const STANDS = {
 export const standsBehind = (world, key, { from = "", player = "" } = {}) => routineFor(world, key) || Boolean(STANDS[key]?.(world, { from, player }));
 
 // A skip's end: whatever has something of his behind it is as good as built today; anything else, left alone past its days, eases by the week,
-// never under where he began, and the same however the days are cut.
+// never under where he began, and the same however the days are cut. (`away`: the Earth was stopped for these days, and nothing of his was left alone.)
 const weeksGone = (days) => Math.max(0, Math.floor((days - LEFT_ALONE_DAYS) / 7));
-export const withEased = (world, { from = "", to = "", player = "" } = {}) => {
+export const withEased = (world, { from = "", to = "", player = "", away = false } = {}) => {
   if (!isGameDate(from) || !isGameDate(to) || compareGameDates(to, from) <= 0) return world;
   return Object.keys(world.person.yours.began).reduce((next, key) => {
     const last = next.person.yours.last[key] || from;
-    if (standsBehind(world, key, { from, player })) return eased(next, key, { last: to });
+    if (away || standsBehind(world, key, { from, player })) return eased(next, key, { last: to });
     const weeks = weeksGone(diffGameDays(last, to)) - weeksGone(Math.max(0, diffGameDays(last, from))), room = barValue(next, key) - next.person.yours.began[key];
     return eased(next, key, { last, by: Math.max(0, Math.min(room, weeks * EASES_A_WEEK)), date: to, why: "Left alone for a while", over: diffGameDays(from, to) });
   }, world);

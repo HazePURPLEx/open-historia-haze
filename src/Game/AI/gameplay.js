@@ -11850,7 +11850,7 @@ const applySimulationResult = async ({
   }
   // What he did in it builds him, each on its own day (runtime/growing.js); its wars once they are gone through, below.
   const growing = { to: normalizeString(nextGame.gameDate), player: normalizeString(nextGame.country) || normalizeString(baseGame.country) };
-  worldWithImpacts = grown(baseWorld, worldWithImpacts, { ...growing, from: normalizeString(baseGame.gameDate), bills: billsPaid, wars: !result.loop }).world;
+  worldWithImpacts = grown(baseWorld, worldWithImpacts, { ...growing, from: normalizeString(baseGame.gameDate), bills: billsPaid, wars: !result.loop, away: Boolean(away) }).world;
   const grownThrough = worldWithImpacts;
   const recordSource = result.mode === "interactive" ? "Scene" : reveal === "shown" ? "Intervene" : "Time skip";
   worldWithImpacts = withRecordChange(baseWorld, worldWithImpacts, {
