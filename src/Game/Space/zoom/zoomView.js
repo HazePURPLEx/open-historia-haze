@@ -54,6 +54,8 @@ const ofStar = (star) => {
   return all;
 };
 
+// How far down over the ground he is brought (0 the haze, 1 between the houses): there he sees all of the colony, and what lies behind it.
+const ARRIVED = 0.36;
 /** `box`: what it fills · `earthMaps(clouds)`: the Earth's own pictures · `onTell`: where he is, with every picture · `onPick`: what he pressed that isn't
     a star or a world: { region }, { place, spot }, or a ship, a craft or a base of his (shipsOn.js) · `onEarth`: he has come down on the Earth, and its own maps take over ·
     `covered()`: parts of the box with something over them, [left, top, right, bottom] · `onReady`:
@@ -173,7 +175,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const step = () => {
     const next = fly[0]; if (!next || next.begun) return; next.begun = true; const was = view(); if (next.star) arrive(next.star);
     if (next.world !== undefined) { choose(worldFor(next.world, next.l)); } if (next.spot !== undefined) { spot = (next.spot && spotsHere().find((one) => one.id === String(next.spot))) || null; bound = Boolean(spot); }
-    const c = middle(now.l); drift = { x: was.x - c.x, y: was.y - c.y }; if (next.l !== undefined) aim = next.l === "world" ? ln(wholeWorld((ball || worlds[0]).size)) : next.l === "region" ? ln(landing((ball || worlds[0]).size) * 2) : next.l === "ground" ? bottom() + 0.1 : next.l;
+    const c = middle(now.l); drift = { x: was.x - c.x, y: was.y - c.y }; if (next.l !== undefined) aim = next.l === "world" ? ln(wholeWorld((ball || worlds[0]).size)) : next.l === "region" ? ln(landing((ball || worlds[0]).size) * 2) : next.l === "ground" ? mix(ln(landing((ball || worlds[0]).size)), bottom(), ARRIVED + 0.01) : next.l;
   };
   const bestWorld = () => worlds.find((one) => one.earth) || worlds.find((one) => one.kind === "green") || worlds.find((one) => one.kind === "sea") || worlds.find((one) => one.solid) || worlds[0];
   const starBy = (key) => (!key || key === "sun" ? THE_SUN : [...NEAR_STARS, NOVA_SUN].find((one) => one.key === key) || (() => { const one = starNamed(key); return one ? (one.made ? one : farStar(one)) : null; })());
@@ -192,7 +194,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   // The places he can go down to on a world, and those of his there.
   const pins = Array.from({ length: 40 }, () => { const one = document.createElement("u"); names.prepend(one); return one; }); let pinned = [];
   const pin = (here, size, much, list) => {
-    pinned = []; if (much > 0.02) for (const one of spotsHere().slice(0, pins.length)) { const at = onBall(one.lng, one.lat, lon, tilt); if (at.z > 0.12) pinned.push({ one, x: here.x + at.x * size, y: here.y - at.y * size, seen: much * smooth(0.12, 0.35, at.z) }); }
+    pinned = []; if (much > 0.02) for (const one of spotsHere().slice(0, pins.length)) { const at = onBall(one.lng, one.lat, lon, tilt); if (at.z > 0.12) pinned.push({ one, x: here.x + at.x * size, y: here.y - at.y * size, seen: much * (one.edge && !one.his ? smooth(0.3, 0.5, at.z) : smooth(0.12, 0.35, at.z)) }); }
     pins.forEach((on, n) => { const it = pinned[n]; on.style.opacity = it && !(it.one.edge && !it.one.his && !it.one.others) ? it.seen : 0; if (!it) return; on.className = it.one.his ? "his" : it.one.others ? "others" : ""; on.toggleAttribute("data-on", it.one.id === spot?.id); on.style.transform = `translate(${it.x.toFixed(1)}px,${it.y.toFixed(1)}px)`; });
     for (const it of pinned) if (it.one.name && (!it.one.edge || size > 170 || it.one.his)) list.push({ name: it.one.name, x: it.x, y: it.y + 9, seen: it.seen, gold: it.one.his, soft: !it.one.his && it.one.id !== spot?.id, must: it.one.id === spot?.id });
   };
@@ -238,7 +240,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (stands && !ready && l < floor + 0.06) now.l = floor + 0.06;
     if (ball?.earth && l < floor + 0.1 && !landed) { landed = true; const turns = ((lon * 180) / Math.PI + 540) % 360; onEarth({ lng: ((turns + 360) % 360) - 180, lat: (tilt * 180) / Math.PI, radius: size }); } if (landed && l < floor + 0.02) now.l = floor + 0.02; if (landed && l > floor + 0.5) landed = false;
     low.style.opacity = ready ? close : 0; low.style.visibility = close > 0 && ready ? "visible" : "hidden";
-    if (close > 0 && ready) { const part = clamp((floor - l) / (floor - bottom()), 0, 1); if (ground.part === undefined || Math.abs(ground.part - part) > 0.002) { ground.part = part; ground.own.look({ far: 34 * (8.5 / 34) ** part, tilt: mix(80, LOOKS[ground.near]?.tilt ?? 27, smooth(0.02, 0.85, part)), yaw: -10 }); } }
+    if (close > 0 && ready) { const part = clamp((floor - l) / (floor - bottom()), 0, 1); if (ground.part === undefined || Math.abs(ground.part - part) > 0.002) { const fresh = ground.part === undefined; ground.part = part; ground.own.look({ far: 34 * (8.5 / 34) ** part, ...(part < ARRIVED || fresh ? { tilt: mix(80, LOOKS[ground.near]?.tilt ?? 36, smooth(0.02, ARRIVED, part)) } : {}), ...(fresh ? { yaw: -10 } : {}) }); } }
     const cloud = ball && (stands || ball.earth) ? smooth(floor + 0.75, floor + 0.12, l) * (1 - smooth(floor - 0.02, floor - 0.42, l)) : 0; haze.style.opacity = cloud * (waits ? mix(0.6, 1, smooth(floor + 0.3, floor + 0.08, l)) : ball?.earth ? 1 : ball?.airless ? 0.35 : 0.82); if (cloud > 0) haze.style.background = ball.airless ? "#0b0d10" : ball.earth ? "#cfdbe4" : ball.bars.air > 0.3 && !["venus", "saturn"].includes(ball.place) ? "#c3d2dc" : ball.place === "venus" ? "#c9a468" : "#a9724d";
 
     // Names, and what he is pointing at.
@@ -254,7 +256,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     lands.draw(mapped > 0.02 ? spotsHere() : [], { x: here?.x, y: here?.y, size, lon, tilt, much: mapped, over: target?.spot?.id, pick: spot?.id });
     if (still() || (seenOften += 1) % 20 === 0) overIt = covered(); covers = [...overIt, ...ships.covers()]; label(list); mark(v);
     if (ball && l < ln(SYSTEM)) home.place = ball.place;
-    const tell = { l, level: ball && l < ln(landing(ball.size) * 1.05) ? 0 : ball && l < ln(wholeWorld(ball.size) * 2.2) ? 1 : l < ln(0.5) ? 2 : l < ln(400) ? 3 : 4, star, world: ball, spot: spot?.id || "", worlds, waiting: Boolean(waits && aim < floor + 0.4), flying: fly.length > 0, region: regionAt(v.x, v.y), pace: pace.length > 20 ? 1000 / [...pace].sort((a, b) => a - b)[pace.length >> 1] : 0, scale: scaleOf(l) };
+    const tell = { l, level: ball && l < ln(landing(ball.size) * 1.05) ? 0 : ball && l < ln(wholeWorld(ball.size) * 2.2) ? 1 : l < ln(0.5) ? 2 : l < ln(400) ? 3 : 4, star, world: ball, spot: spot?.id || "", worlds, waiting: Boolean(waits && aim < floor + 0.4), flying: fly.length > 0, region: v.far < 14000 ? regionAt(v.x, v.y) : null, pace: pace.length > 20 ? 1000 / [...pace].sort((a, b) => a - b)[pace.length >> 1] : 0, scale: scaleOf(l) };
     ships.draw({ view: v, W, H, seenAt, spotOf: whereIs, seconds: still() ? null : day, covered: overIt }); onTell(tell);
   };
   // Where a place, a star or a region is in this picture, in light years on the galaxy's map; null where it isn't in it.

@@ -83,7 +83,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   const [kept, setKept] = useState(live); useEffect(() => { if (!unread) setKept(live); }, [live, unread]);
   const world = unread ? kept : live, said = useSpaceSaid({ player, date, round, onUp: () => { if (!reduceMotionEnabled()) onClose(); } }), when = useMemo(() => ({ date, round }), [date, round]);
   const [at, setAt] = useState(() => { const wanted = wantedSpace(), to = wanted && askedFor(wanted); return { ...NOWHERE, ...(left.get(game) || {}), page: "", ...(to ? partOf(live, to) : {}) }; });
-  const [told, setTold] = useState({ waiting: false, over: 0 }), [ground, setGround] = useState(null), [plan, setPlan] = useState(null), [none, setNone] = useState(false), [free, setFree] = useState({ left: 0, width: "100%" });
+  const [told, setTold] = useState({ waiting: false, over: 0, moon: "" }), [ground, setGround] = useState(null), [plan, setPlan] = useState(null), [none, setNone] = useState(false), [free, setFree] = useState({ left: 0, width: "100%" });
   const box = useRef(null), card = useRef(null), head = useRef(null), rail = useRef(null), dot = useRef(null), zoom = useRef(null), latest = useRef(null), now = useRef(null);
   useEffect(() => { left.set(game, at); });
 
@@ -105,8 +105,8 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     const covered = () => { const mine = box.current?.getBoundingClientRect(); return mine ? [head, rail, card].map((one) => one.current?.getBoundingClientRect()).filter(Boolean).map((one) => [one.left - mine.left - 6, one.top - mine.top - 6, one.right - mine.left + 6, one.bottom - mine.top + 6]) : []; };
     const onTell = ({ level, star, world: on, spot, region, waiting, flying, scale }) => {
       if (dot.current) dot.current.style.top = `${((4 - scale) / 4) * 100}%`; if (flying) return;
-      const was = now.current || latest.current.at, place = level < 2 ? on?.place || "" : "", next = { level, star: star.key, place, spot: level === 0 ? spot : level === 1 ? was.spot : "" }, over = level === 4 ? region?.n || 0 : 0;
-      setTold((had) => (had.waiting === waiting && had.over === over ? had : { waiting, over }));
+      const was = now.current || latest.current.at, place = level < 2 ? on?.place || "" : "", next = { level, star: star.key, place, spot: level === 0 ? spot : level === 1 ? was.spot : "" }, over = level === 4 ? region?.n || 0 : 0, moon = level === 1 && on && !on.solid ? placeAt(on.place)?.lands || "" : "";
+      setTold((had) => (had.waiting === waiting && had.over === over && had.moon === moon ? had : { waiting, over, moon }));
       if (was.level === next.level && (level > 2 || was.star === next.star) && was.place === next.place && (level !== 0 || was.spot === next.spot)) { return; }
       const { world: its, date: day } = latest.current, home = level === 0 ? homeAt(its, place, next.spot) : null, colony = home?.colony && home.since <= day ? home.id : ""; now.current = { ...was, ...next, colony, region: level === 4 ? was.region : 0 };
       setAt((had) => ({ ...had, ...next, colony, region: level === 4 ? had.region : 0 }));
@@ -137,7 +137,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     {at.place && at.place !== "orbit" && showsGreen(world, at.place, date) && <Turning key={`${game}:${at.place}`} {...{ world, date, game, onPlayed }} place={at.place} ready={at.level < 2 && ready} />}
     <div className="oh-space-head" ref={head}>
       <nav aria-label="Where you are"><button type="button" onClick={() => go({ level: 4 })}>The galaxy</button>{at.level < 4 && <button type="button" onClick={() => go({ level: 3, star: at.star })}>{at.star === "sun" || !star?.region ? "The near stars" : regionName(world, star.region)}</button>}{at.level < 3 && <button type="button" onClick={() => go({ star: at.star })}>{star?.name || "The Sun"}</button>}{at.level < 2 && at.place && <button type="button" onClick={() => go({ place: at.place })}>{placeSaid(at.place)}</button>}</nav>
-      <p>{told.waiting ? "Coming down" : at.level === 4 ? (told.over && told.over !== at.region ? regionName(world, told.over) : "Scroll in on any star, or press a region") : at.level === 3 ? "Scroll in on any star, or press it" : at.level === 2 ? "Scroll in on a planet, or press it" : at.place === "orbit" ? "Scroll in to go down to your maps" : at.level === 1 ? "Scroll in to go down to it" : "Drag to look round"}</p>
+      <p>{told.waiting ? "Coming down" : at.level === 4 ? (told.over && told.over !== at.region ? regionName(world, told.over) : "Scroll in on any star, or press a region") : at.level === 3 ? "Scroll in on any star, or press it" : at.level === 2 ? "Scroll in on a planet, or press it" : at.place === "orbit" ? "Scroll in to go down to your maps" : at.level === 1 ? (told.moon ? `All cloud, with nowhere to land. Ships go to ${told.moon} beside it` : "Scroll in to go down to it") : "Drag to look round"}</p>
       {none && <p role="alert">Space can&apos;t be drawn: this browser gives the game no 3D.</p>}
     </div>
     <div className="oh-space-rail" ref={rail} role="group" aria-label="How far off">
@@ -188,7 +188,7 @@ function useShows(world, player, date, at, ground, plan) {
     const bars = (place) => (green[place]?.bars ? barsNow(greenOn(world, place, date).bars) : START[place] ? barsNow(START[place]) : placeAt(place)?.bars ? barsNow(placeAt(place).bars) : null);
     const lines = (key) => { const row = barsAt(world, key, date); return row ? row.map((one) => one.has) : null; };
     // (Asked for with every picture, so worked out once for a day. A land is called by who of his lives in it, once somebody does.)
-    const seen = new Map(), spots = (place) => { if (!seen.has(place)) seen.set(place, spotsSeen(world, place, date, { colourOf }).map(({ his: mine, others, holder, ...land }) => { const home = holder.kind === "his" ? mine.find((one) => one.since <= date) : null; return { ...land, his: Boolean(home), others: others.length > 0, ...(home ? { name: home.name, lng: home.lng, lat: home.lat } : {}) }; }).concat(place === NOVA ? NOVA_PLACES.map(({ key, name, spot }) => ({ id: key, name, his: false, others: false, people: 0, edge: null, ...spot })) : [])); return seen.get(place); };
+    const seen = new Map(), spots = (place) => { if (!seen.has(place)) seen.set(place, spotsSeen(world, place, date, { colourOf }).map(({ his: mine, others, holder, ...land }) => { const home = holder.kind === "his" ? mine.find((one) => !one.due) : null; return { ...land, his: Boolean(home), others: others.length > 0, ...(home ? { name: home.name, lng: home.lng, lat: home.lat } : {}) }; }).concat(place === NOVA ? NOVA_PLACES.map(({ key, name, spot }) => ({ id: key, name, his: false, others: false, people: 0, edge: null, ...spot })) : [])); return seen.get(place); };
     return { date, bars, lines, his, spots, marks: galaxyMarks(world), regions: regionsOf(world), nova: knowsNova(world, date) };
   }, [world, date, colourOf]);
   return useMemo(() => {
