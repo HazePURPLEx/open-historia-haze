@@ -82,10 +82,13 @@ export function WebPage() {
   const lands = useMemo(() => countriesOf(world), [world]), join = useMemo(() => couldJoin(world, { date }), [world, date]), here = lands.find((one) => one.country === land) ? land : lands[0]?.country, all = lands.reduce((sum, one) => sum + one.count, 0), her = womanOf(world, picked);
   // (The House and Europe are there to look at before anybody of his is in them: his own country's, or the one he came to see.)
   const [state, setState] = useState(asked?.land || ""), home = String(world?.person?.home || "").trim(), states = useMemo(() => { const all = [...new Set([...houseLands(world, web.player), home, state].filter(Boolean))]; return all.some((one) => inEurope(world, one)) && !all.includes(EUROPE) ? [...all, EUROPE] : all; }, [world, web.player, home, state]);
-  useEffect(() => onWantedWeb(() => { const wanted = takeWantedWeb(); if (wanted) { setView(wanted.view); setState(wanted.land); setPicked(""); } }), []);
+  // (Come to from elsewhere, it is what he sees, and not the top of the Architect's page: once the window has put its page where it begins.)
+  const box = useRef(null), [came, setCame] = useState(asked ? 1 : 0);
+  useEffect(() => onWantedWeb(() => { const wanted = takeWantedWeb(); if (wanted) { setView(wanted.view); setState(wanted.land); setPicked(""); setCame((was) => was + 1); } }), []);
+  useEffect(() => { if (!came) return undefined; const timer = setTimeout(() => box.current?.scrollIntoView({ block: "start" }), 60); return () => clearTimeout(timer); }, [came]);
   // (Whoever has just come onto it has no place yet: that is where she is shown.)
   const pickByName = (name) => { setPicked(name); setLand(""); };
-  return <section className="oh-web" aria-label="Your web">
+  return <section className="oh-web" aria-label="Your web" ref={box}>
     <div className="ohc-card oh-web-main">
       <header><div><h3>Your web</h3><p>{view === "house" ? "Ringed in white: your women who sit there, and the friends each brings. They vote as you ask." : all ? "Solid: she works for you. Outlined: she's yours. Dashed: you're still after her. A line: who brought her." : "Nobody is on it until you put her there. Find her as you find anybody: meet her, or ask who is the best at something. Then say here what she is to you."}</p></div>
         <div className="oh-web-chips" role="group" aria-label="How to see it"><button type="button" className="oh-web-chip" aria-pressed={view === "web"} onClick={() => setView("web")}>The web</button><button type="button" className="oh-web-chip" aria-pressed={view === "house"} onClick={() => setView("house")}>The House</button>{all > 0 && <button type="button" className="oh-web-chip" aria-pressed={view === "list"} onClick={() => setView("list")}>A list</button>}</div></header>

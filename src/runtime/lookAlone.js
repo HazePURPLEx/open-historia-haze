@@ -27,10 +27,10 @@ export const canEditLook = (world, name, date, { born = "" } = {}) => {
 export const canEditOwnLook = (born, date) => { const age = ownAge(born, date); return { shown: age === null || age >= 18, ready: age !== null && age >= 18, why: age === null ? OWN_AGE_FIRST : "" }; };
 
 // Why somebody may be in no scene at all, however it is begun, "" where nothing says so: the scene's own check (sceneGate.js). An age that isn't known is
-// asked for where a scene of the story begins. (His own is asked for first, by whatever opens the maker.)
-export const notInScenes = (world, name, date) => {
+// asked for where a scene of the story begins. (His own is asked for first, by whatever opens the maker. `ageOnly`: only how they look is being made, which his family may have too.)
+export const notInScenes = (world, name, date, { ageOnly = false } = {}) => {
   if (!fold(name) || fold(name) === fold(world?.character?.name) || !ageOn(world?.character?.born, date)) return "";
-  const gate = sceneGate(world, [name], { date });
+  const gate = sceneGate(world, [name], { date, ageOnly });
   return gate.ok || gate.needsAge.length ? "" : gate.problem;
 };
 

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { OWN_AGE_FIRST, aloneIn, canEditLook, canEditOwnLook, drawnAs, isAlone } from "./lookAlone.js";
+import { OWN_AGE_FIRST, aloneIn, canEditLook, canEditOwnLook, drawnAs, isAlone, notInScenes } from "./lookAlone.js";
 import { hereNow } from "./sceneMoves.js";
 import { bornInPower } from "./inPower/born.js";
 import { castOf, COUNTRIES_WITH_A_CAST } from "./inPower/index.js";
@@ -25,6 +25,11 @@ test("whose look can be changed from their page: a grown-up by their records, hi
   assert.deepEqual(canEditLook(unknown, "Mara Finch", date), { shown: true, ready: false, why: OWN_AGE_FIRST });
   assert.equal(canEditLook(unknown, "Teddy Finch", date).shown, false);
   assert.equal(canEditLook({ ...world, character: { born: "2003-01-01" } }, "Mara Finch", date).shown, false, "he is a child himself");
+});
+test("whom the scene maker lets nobody save: a child, and his family but for how they look", () => {
+  assert.ok(notInScenes(world, "Teddy Finch", date)); assert.ok(notInScenes(world, "Teddy Finch", date, { ageOnly: true }), "a child, whatever it is for");
+  assert.ok(notInScenes(world, "Joan Vale", date)); assert.equal(notInScenes(world, "Joan Vale", date, { ageOnly: true }), "");
+  for (const name of ["Mara Finch", "Olu Bright", "Somebody Made Up", ""]) assert.equal(notInScenes(world, name, date), "", name);
 });
 test("an invented politician he hasn't met: by the year kept of them, and by their card once they have one", () => {
   const born = bornInPower("gb-okafor");

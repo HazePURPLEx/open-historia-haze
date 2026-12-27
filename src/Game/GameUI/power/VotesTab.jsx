@@ -22,6 +22,7 @@ export function VotesTab({ world, place, names, cards, later, leaning, carriers,
     {later.length > 0 && <article className="ohc-card"><small>{cards.length ? "After that" : "To come"}</small>
       {later.map((one) => <div className="pol-line" key={one.id}><span data-no-translate>{one.name}</span><b data-no-translate>{one.when}</b></div>)}
     </article>}
+    <YoursInTheHouse world={world} place={place} date={date} />
     <article className="ohc-card"><small>Your law</small>
       <p>{grip.leads ? "Say it and it's law." : grip.value >= 60 ? "The government puts your law forward. Say what you want." : carries ? <><span data-no-translate>{carries}</span> <span>puts your law forward. Say what you want.</span></> : carriers.length ? <><span>Say what you want in your own words.</span> <span data-no-translate>{carriers.slice(0, 2).join(" and ")}</span> <span>could carry it.</span></> : "Say what you want in your own words. You'll need somebody inside to carry it."}</p>
       <form onSubmit={(event) => { event.preventDefault(); if (said) { askAdvisor([`I want a law in ${withThe(names(place))}: ${said}`, carries && !grip.leads ? `${carries} puts it forward for me.` : ""].filter(Boolean).join("\n")); setLaw(""); } }}>
@@ -29,7 +30,6 @@ export function VotesTab({ world, place, names, cards, later, leaning, carriers,
         <button type="submit" disabled={!said}>Tell your Advisor</button>
       </form>
     </article>
-    <YoursInTheHouse world={world} place={place} date={date} />
     {own ? <article className="ohc-card oh-win-wide"><small>The law book</small><LawsPanel inPage /></article>
       : <article className="ohc-card"><small>Laws in force</small>{inForce.length ? inForce.map((one) => <div key={one.id}><b data-no-translate>{one.title}</b><p data-no-translate>{one.summary}</p></div>) : <p>None passed since the game began that you know of.</p>}</article>}
   </div>;
