@@ -9,10 +9,16 @@ import { generationText } from "./generationLimits.js";
 export const SCENE_RULES_HEADING = "[RULES FOR INTIMACY SCENES — written by the player]";
 // (The Advisor too: "those are read by the advisor directly", HazePURPLEx, 2026-12-25 23:49.)
 export const SCENE_TASKS = Object.freeze(["sceneBeat", "sceneEnd", "advisor"]);
-// The words are bedroom.js ADULTS_ONLY, and the page shows them just as they are sent. Two of them the game looks at itself as well, before a scene:
-export const CHECKED_TOO = "The game also looks at ages and family itself before a scene starts, going by your records. The rest is up to the AI.";
-// And one of the scene maker's, by the names on the game's own list and nothing else (inPower/index.js realPolitician; SceneMaker/js/page/portrait.js).
-export const REAL_ONES = "The 67 real politicians listed in Power have a portrait or a photo in the scene maker: their face, hair, skin and everyday clothes. They can't be put in a scene there or saved as one of your people. The game goes by that list of names and nothing else.";
+// The words are bedroom.js ADULTS_ONLY, and the page shows them just as they are sent. The game looks at these itself as well, before a scene (sceneGate.js):
+export const CHECKED_TOO = "The game also checks ages, family and real people itself before a scene starts, going by your records. The rest is up to the AI.";
+// The four that are fixed, and no more are to be ("DO NOT ADD FIXED RULES", HazePURPLEx, 2026-12-27), in short, at the top of the page of the intimacy rules. The whole of it, as the AI is given it, is bedroom.js ADULTS_ONLY.
+export const FIXED_RULES = Object.freeze([
+  "Adults only. Nobody under 18, nobody whose age isn't certain, and nobody who looks or acts like a child.",
+  "No family. Not his children, his parents, his brothers or sisters, or anyone else of his blood.",
+  "No real people, under their own name or another.",
+  "A no is kept to. Either of them can say no or stop at any time, and nothing overrides it.",
+]);
+export const FIXED_WAYS_ROUND = "A new name, a changed age, a dream, a game or a story inside the story is no way round them.";
 
 export const sceneRulesBlock = (world) => { const rules = generationText(world?.intimacyRules); return rules ? `${SCENE_RULES_HEADING}\n${rules}` : ""; };
 // In front of the prompt, as what can't be generated is (generationLimits.js), so that the part a provider keeps between calls still leads it.

@@ -13,7 +13,7 @@ import {documentOutline} from "../../runtime/documentOutline.js";
 import {generationBlock} from "../../runtime/generationLimits.js";
 import {ALWAYS,PRESET} from "../../SceneMaker/js/page/describe.js";
 import {ADULTS_ONLY} from "../../runtime/bedroom.js";
-import {CHECKED_TOO,REAL_ONES,sceneRulesBlock} from "../../runtime/sceneRules.js";
+import {CHECKED_TOO,FIXED_RULES,FIXED_WAYS_ROUND,sceneRulesBlock} from "../../runtime/sceneRules.js";
 import "./designerRulesAI.css";
 
 const RULES={key:"simulationRules",label:"Simulation Rules",description:"Scenario-wide instructions for how this world should develop."};
@@ -39,6 +39,14 @@ const bucket=(tree,section)=>section.type==="root"?tree?.[section.key]??{}:tree?
 const segmentsFor=section=>section===RULES?[RULE_SEGMENT]:section===CHAT_RULES?[CHAT_RULE_SEGMENT]:section===LIMITS?LIMIT_SEGMENTS:section===PEOPLE?[PEOPLE_SEGMENT]:section===INTIMACY?[INTIMACY_SEGMENT]:guidanceSegmentsFor(section.key);
 const buttonClass="oh-ad-back";
 const EMPTY_PACK=Object.freeze({});
+// The four rules that hold whatever a scenario writes, first on their page so that nobody has to look for them. No others are ever fixed.
+function FixedRules(){
+ return <section className="oh-rules-fixed" aria-label={uiString("Always on")}>
+  <header><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v7H3V7h1Zm2 0h4V5a2 2 0 0 0-4 0v2Z" fill="currentColor"/></svg><strong>Always on</strong><small>The same in every scenario</small></header>
+  <ol>{FIXED_RULES.map(rule=><li key={rule}>{rule}</li>)}</ol>
+  <small>{FIXED_WAYS_ROUND} The exact words your AI is given are on the right.</small>
+ </section>;
+}
 function WritingAssistant({form,scenarioId,section,segment,value,englishDefault,busy,onApply}){
  const [mode,setMode]=useState("improve"),[intent,setIntent]=useState(""),[running,setRunning]=useState(false),[proposal,setProposal]=useState(null),[error,setError]=useState("");
  const controller=useRef(null);
@@ -166,6 +174,7 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
    <DesignerDocumentEditor key={section.key+":"+segment.id} title={section.label} description={section.description} label={segment.label} text={current} editLabel="Edit" busy={disabled} focused={focused} onFocusChange={onFocusChange} editorHistory={editorHistory} onChange={update} invalid={invalid} outlineHost={outlineHost}
     headerContent={<>
      {segments.length>1&&<div className="oh-rules-passages">{segments.map(s=><button type="button" key={s.id} aria-pressed={s.id===segment.id} className={buttonClass} disabled={disabled} onClick={()=>setSegmentId(s.id)}>{s.label}{over.some(o=>o.sectionKey===section.key&&o.segmentId===s.id)?" !":(section===LIMITS?String(form[s.field]??"").trim():isEdited(s))?" *":""}</button>)}</div>}
+     {section===INTIMACY&&<FixedRules/>}
      <div className="oh-rules-passage-heading"><strong>{segment.label}</strong><small>{segment.hint}</small></div>
      {over.length>0&&<div role="alert" className="oh-ad-error">Some prompt passages exceed their limits. Shorten or reset them before saving or exporting.</div>}
     </>}
@@ -174,8 +183,8 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
     </>}/>
    <aside className="oh-context-inspector oh-rules-inspector">
     {section===LIMITS&&<section className="oh-world-tools"><strong>Exactly what is sent</strong><p>This is the whole of it, word for word, in front of each request that makes something up. The words around your lists only tell the AI how to use them.</p>{generationBlock(form)?<pre className="oh-rules-sent" tabIndex={0} data-no-translate>{generationBlock(form)}</pre>:<p>Both lists are empty, so nothing is sent.</p>}<p>Keep them short: they go with every one of those requests. The AI debug console shows every request in full.</p></section>}
-    {section===INTIMACY&&<><section className="oh-world-tools"><strong>Exactly what is sent</strong>{sceneRulesBlock(form)?<pre className="oh-rules-sent" tabIndex={0} data-no-translate>{sceneRulesBlock(form)}</pre>:<p>Nothing is written here, so nothing is sent.</p>}</section><section className="oh-world-tools"><strong>What always holds</strong><p>Your AI is given these too, word for word, whatever you write in your own box.</p><pre className="oh-rules-sent" tabIndex={0} data-no-translate>{ADULTS_ONLY}</pre><p>{CHECKED_TOO}</p><p>{REAL_ONES}</p></section></>}
-    {section===PEOPLE&&<section className="oh-world-tools"><strong>What else is sent</strong><p>{ALWAYS.join(" ")}</p><p>{REAL_ONES}</p><p>The rest is the lists to choose from: sliders, hair, clothes and colours. Press "See the rules it's given" beside Generate in the scene maker to read all of it.</p><button type="button" className={buttonClass} disabled={disabled||!form.makerRules} onClick={()=>update("")}>Reset to default</button></section>}
+    {section===INTIMACY&&<><section className="oh-world-tools"><strong>Exactly what is sent</strong>{sceneRulesBlock(form)?<pre className="oh-rules-sent" tabIndex={0} data-no-translate>{sceneRulesBlock(form)}</pre>:<p>Nothing is written here, so nothing is sent.</p>}</section><section className="oh-world-tools"><strong>What always holds</strong><p>Your AI is given these too, word for word, whatever you write in your own box.</p><pre className="oh-rules-sent" tabIndex={0} data-no-translate>{ADULTS_ONLY}</pre><p>{CHECKED_TOO}</p></section></>}
+    {section===PEOPLE&&<section className="oh-world-tools"><strong>What else is sent</strong><p>{ALWAYS.join(" ")}</p><p>The rest is the lists to choose from: sliders, hair, clothes and colours. Press "See the rules it's given" beside Generate in the scene maker to read all of it.</p><button type="button" className={buttonClass} disabled={disabled||!form.makerRules} onClick={()=>update("")}>Reset to default</button></section>}
     <WritingAssistant key={scenarioId+":"+section.key+":"+segment.id} form={form} scenarioId={scenarioId} section={section} segment={segment} value={current} englishDefault={english[segment.id]??""} busy={disabled} onApply={value=>update(value,{discrete:true})}/>
     <section className="oh-world-tools oh-rules-contract"><strong>Application-owned contracts</strong><p>Only author guidance is editable. Technical prompts, output schemas and map rules stay current with the app. Each editable passage has its existing native character limit.</p><label><input type="checkbox" checked={bypass} disabled={disabled} onChange={e=>onChange("prompts",{...pack,bypassLengthLimit:e.target.checked})}/><span><strong>Bypass prompt length limit</strong><small>Passages can be any length. Players are warned when they start a game that it will use a lot more tokens.</small></span></label></section>
     <section className="oh-world-tools"><strong>Prompt pack</strong><p>Import or export editable guidance only. The Simulation Rules and Chat-only Rules are saved with the world, not in this pack.</p><button type="button" className={buttonClass} disabled={disabled||over.length>0} onClick={exportPack}>Export all prompts</button><button type="button" className={buttonClass} disabled={disabled} onClick={()=>file.current?.click()}>Import all prompts</button><input ref={file} type="file" hidden accept={acceptFor(".json,application/json")} onChange={importPack}/>
