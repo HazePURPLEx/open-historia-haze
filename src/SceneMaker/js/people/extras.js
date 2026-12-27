@@ -1,5 +1,5 @@
-// Glasses and earrings, made for the face they sit on.
-import { BufferGeometry, BufferAttribute, CatmullRomCurve3, TubeGeometry, SphereGeometry, TorusGeometry, Vector3 } from "three";
+// Glasses and earrings, made for the face they sit on, and a clasp for hair.
+import { BufferGeometry, BufferAttribute, CatmullRomCurve3, TubeGeometry, Matrix4, SphereGeometry, TorusGeometry, Vector3 } from "three";
 
 const merge = (list) => {
   const n = list.reduce((a, g) => a + g.attributes.position.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), I = []; let at = 0;
@@ -51,4 +51,11 @@ export const earrings = ({ lobeL, lobeR }, kind) => {
     const drop = new SphereGeometry(1, 12, 10), v = drop.attributes.position; for (let i = 0; i < v.count; i++) { const h = v.getY(i), k = h > 0 ? 1 - h * .55 : 1; v.setXYZ(i, v.getX(i) * .0034 * k, h * .0085, v.getZ(i) * .0034 * k); } drop.computeVertexNormals(); drop.translate(x + s * .001, y - .0215, z);
     metal.push(ball(.0020, x, y, z), tube([[x, y, z], [x + s * .0006, y - .007, z], [x + s * .001, y - .0135, z]], .00045, 4, false), drop);
   } return [[metal, "metal"], [pearl, "pearl"]].filter(([l]) => l.length).map(([l, way]) => [merge(l), way]);
+};
+/** A clasp that holds hair back at the side: three small flowers of beads on two bent bars. It sits at `at` in the head's own space and faces `out`. */
+export const clasp = ({ at, out }) => {
+  const z = new Vector3(...out).normalize(), x = new Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), all = [], to = new Matrix4().makeBasis(x, y, z).setPosition(...at), ball = (r, a, b, c) => { const g = new SphereGeometry(r, 10, 8); g.translate(a, b, c); all.push(g); }, round = (a) => -a * a * 9;   // (it bends with her head)
+  for (const [a, b, r] of [[0, 0, 1], [-.0135, -.0022, .72], [.0135, .0022, .72]]) { ball(.0030 * r, a, b, .0030 + round(a)); for (let i = 0; i < 6; i++) { const t = i * Math.PI / 3 + r; ball(.0026 * r, a + Math.cos(t) * .0056 * r, b + Math.sin(t) * .0056 * r, .0018 + round(a)); } }
+  for (const s of [1, -1]) all.push(tube([-.021, -.011, 0, .011, .021].map((a) => [a, s * (.0082 - Math.abs(a) * .28) + a * .16, .0006 + round(a)]), .0010, 24, false));
+  return merge(all).applyMatrix4(to);
 };

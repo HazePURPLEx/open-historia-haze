@@ -19,6 +19,8 @@ In this folder: `node dump.mjs; python3 heads.py; python3 strips.py` (3 minutes)
 
 - **`before`** (`drop` in `cuts.py`, 27 December): another way for the locks that go in front of the shoulders, and only those. The two loose waves have it: they start forwards higher up and hang in front of the shoulder, in few sections, so that nothing bends on top of it and no two waves cross. What hangs behind is grown as it was. `beside` brings a few locks from behind them a little forward, to cover her neck from the side; on "Loose waves" that spoilt the front. Before the first build: `mkdir x`.
 
+- **Seraphina's, Valeria's and Sophie Sterling's own hair** (27 December): the last three of `best.py`, each with a shape of her own. `docs/integration/three-women/README.md`.
+
 ## Still weak
 - His textured crop: a thin bare strip in front of the ear, close up.
 - Tied-up hair has about a third more points than it had, long hair about as many. For B-303 (what hair costs to paint), nothing is done here.
